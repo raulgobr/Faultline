@@ -14,6 +14,7 @@ export class Loops{
   }
   // `from` is a place in the world. `delay` lets a distant collapse arrive as
   // late as its crash does. `solid` sounds are not ducked by louder events.
+  // `glide` is how fast pitch, tone and place follow, for what flies past.
   set(name,spec){
     const from=spec.from||EAR,level=finite((spec.level||0)*from.level)
     let loop=this.live.get(name)
@@ -24,19 +25,19 @@ export class Loops{
       loop=this.start(spec,speed)
       this.live.set(name,loop)
     }
-    const {last}=loop,at=this.ctx.currentTime+(spec.delay||0),smooth=spec.smooth??.12
+    const {last}=loop,at=this.ctx.currentTime+(spec.delay||0),{smooth=.12,glide}=spec
     loop.silent=null
     // Skip changes too small to hear. They would only fill the timeline.
     if(Math.abs(level-last.level)>Math.max(.0003,last.level*.05))loop.gain.gain.setTargetAtTime(last.level=level,at,smooth)
-    if(Math.abs(speed-last.speed)>.006)loop.node.playbackRate.setTargetAtTime(last.speed=speed,at,.06)
+    if(Math.abs(speed-last.speed)>.006)loop.node.playbackRate.setTargetAtTime(last.speed=speed,at,glide??.06)
     const tone=limit(spec.hz*(this.rate<1?.6:1),20,20000)
-    if(Math.abs(tone-last.tone)>last.tone*.03)loop.band.frequency.setTargetAtTime(last.tone=tone,at,.08)
+    if(Math.abs(tone-last.tone)>last.tone*.03)loop.band.frequency.setTargetAtTime(last.tone=tone,at,glide??.08)
     if(loop.air){
       const air=limit(Math.min(spec.cut??20000,from.cut??20000,absorption(from.distance??0)),60,20000)
-      if(Math.abs(air-last.air)>last.air*.05)loop.air.frequency.setTargetAtTime(last.air=air,at,.07)
+      if(Math.abs(air-last.air)>last.air*.05)loop.air.frequency.setTargetAtTime(last.air=air,at,glide??.07)
     }
     const pan=finite(from.pan)
-    if(loop.pan&&Math.abs(pan-last.pan)>.015)loop.pan.pan.setTargetAtTime(last.pan=pan,at,.05)
+    if(loop.pan&&Math.abs(pan-last.pan)>.015)loop.pan.pan.setTargetAtTime(last.pan=pan,at,glide??.05)
   }
   // Starts at its own pitch, so that nothing chirps as it fades in.
   start({texture,q=.6,cut,from,send,solid},speed){

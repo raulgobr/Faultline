@@ -1,6 +1,8 @@
 // Listening positions and scripted events. Static scenes play sounds in the
 // real city without breaking it. Simulated scenes run the arena and forward
 // its events exactly as src/main.js does.
+import {flights,course,shot,warn,standout} from './flight.js'
+
 const once=(at,action)=>({at,action})
 const boom=(p,size=9.65)=>g=>g.play('blast',p,size)
 // The same avenue corner throughout, with clear and covered points around it.
@@ -33,6 +35,17 @@ const landing=once(5.6,g=>{
   g.play('impact',[30,2,34],16,{kind:'falling',materialMass:1600,velocity:null})
   g.play('dust',[30,2,34],16)
 })
+// Everything at once: a collapse, gunfire, two jets that pass in turn, two
+// missiles close behind each other and the warning.
+const raid=(()=>{
+  const first=course({eye:plaza,up:60,side:20,at:6}),second=course({eye:plaza,up:75,side:-30,at:7.2,speed:-150})
+  const near=shot(plaza,{start:5}),next=shot(plaza,{start:5.6,miss:9,dir:-1})
+  return {units:t=>[first.jet(t),second.jet(t)],missiles:t=>[near.missile(t),next.missile(t)],script:[
+    ...warn,once(5,g=>g.play('missileLaunch',[plaza[0]-400,plaza[1]+1,plaza[2]-5],1)),
+    once(5.6,g=>g.play('missileLaunch',[plaza[0]+400,plaza[1]+1,plaza[2]-9],1)),
+    once(6,g=>g.play('jetPass',first.where(6),first.miss)),once(7.2,g=>g.play('jetPass',second.where(7.2),second.miss)),
+    ...Array.from({length:40},(_,i)=>once(4+i*.122,g=>g.play('auto',plaza,1)))].sort((a,b)=>a.at-b.at)}
+})()
 const tower={sim:true,shooter:plaza,aim:[25.5,37.5,31.4],fire:36,event:.2}
 
 export const scenes={
@@ -66,6 +79,11 @@ export const scenes={
   'storeys-far':{seconds:11,eye:[56,3,-470],look:[0,0,1],event:1,script:[...storeys,landing]},
   'mayhem':{sim:true,shooter:plaza,own:true,seconds:16,eye:plaza,look:[25.5,37.5,31.4],event:.2,
     volley:[[25.5,37.5,31.4,0],[-28,22,28,0],[28,18,28,3],[84,30,28,0],[-28,14,28,0],[84,20,84,0]]},
+  ...flights,
+  'warning-collapse':{...tower,seconds:13,eye:plaza,look:[25.5,37.5,31.4],own:true,script:warn,probe:(m,{beep})=>standout(m,beep)},
+  'air-raid':{sim:true,shooter:plaza,own:true,seconds:14,eye:plaza,look:[25.5,37.5,31.4],event:.2,...raid,
+    volley:[[25.5,37.5,31.4,0],[-28,22,28,0],[28,18,28,3],[84,30,28,0],[-28,14,28,0],[84,20,84,0]],
+    probe:(m,{beep})=>standout(m,beep)},
   'autocannon':{seconds:5,eye:corner,look:north,event:1,script:Array.from({length:18},(_,i)=>once(1+i*.122,g=>{
     g.play('auto',corner,1);g.play('pierce',[1,5,-22],2.8)}))},
   'ambience-street':{seconds:8,eye:corner,look:north},

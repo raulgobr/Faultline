@@ -8,11 +8,13 @@ import {Effects} from '/src/game/effects.js'
 import {Response} from '/src/game/response.js'
 import {vec,seeded} from '/src/game/common.js'
 import {scenes} from './scenes.js'
-import {measure,picture} from './analysis.js'
+import {measure,picture,questions} from './analysis.js'
 
 const dt=1/60,rate=48000
 const source=new URLSearchParams(location.search).get('audio')||'/src/game/audio.js'
 const {AudioFX}=await import(/* @vite-ignore */source)
+// What the mixer itself says about its tones. An older copy says nothing.
+const tones=await import(/* @vite-ignore */source.replace(/audio\.js$/,'audio-flight.js')).then(m=>m.tones,()=>null)||{}
 const point=a=>vec(a[0],a[1],a[2])
 const at=(list,p)=>list.length?list[Math.min(list.length-1,Math.floor(list.length*p))]:0
 
@@ -61,6 +63,13 @@ function aim(player,eye,target){
   player.yaw=Math.atan2(-d.x,-d.z)
   player.pitch=Math.asin(d.y)
   player.orient()
+}
+
+// Units and missiles that a scene moves by hand keep their identity from one
+// frame to the next, as in the game. An entry of null has left the sky.
+function actors(){
+  const cast=[]
+  return states=>states.map((state,i)=>state&&Object.assign(cast[i]??={},state,{p:point(state.p)})).filter(Boolean)
 }
 
 async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
@@ -121,14 +130,17 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
   arena.detail=detail
   if(scene.fires)fx.fires=scene.fires.map(p=>({p:point(p)}))
   if(scene.shooter)aim(player,scene.shooter,scene.aim||scene.volley[0])
-  const updates=[],frames=[],script=(scene.script||[]).slice()
+  const updates=[],frames=[],script=(scene.script||[]).slice(),units=actors(),missiles=actors()
+  // In a simulated scene the simulation must not see what the scene flies.
+  const heard=scene.sim&&(scene.units||scene.missiles)?Object.create(arena,{response:{value:{}}}):arena
   let accumulator=0,tick=0
   const advance=k=>{
     const t=k*dt,started=performance.now()
     cost=0
     const slow=!!scene.slow?.(t)
     while(script.length&&script[0].at<=t+1e-6)script.shift().action(sound)
-    if(scene.units)arena.response.units=scene.units(t).map(u=>({...u,p:point(u.p)}))
+    if(scene.units&&heard===arena)arena.response.units=units(scene.units(t))
+    if(scene.missiles&&heard===arena)arena.response.missiles=missiles(scene.missiles(t))
     if(scene.saw)arena.melee=scene.saw(t)
     if(scene.sim){
       accumulator+=dt*(slow?.25:1)
@@ -146,10 +158,12 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
         tick++
       }
     }
+    if(heard!==arena)Object.assign(heard.response,{shots:arena.response.shots,
+      units:[...arena.response.units,...units(scene.units?.(t)||[])],missiles:missiles(scene.missiles?.(t)||[])})
     const speed=scene.fly?.(t)??0
     eye.addScaledVector(dir,speed*dt)
     const s=performance.now()
-    audio.update(eye,dir,speed,slow,false,false,arena,fx)
+    audio.update(eye,dir,speed,slow,false,false,heard,fx)
     updates.push(performance.now()-s)
     cost+=performance.now()-s
     frames.push(cost)
@@ -175,7 +189,8 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
   updates.sort((a,b)=>a-b);frames.sort((a,b)=>a-b)
   const mean=a=>+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(4)
   silent.sort((a,b)=>b.size-a.size)
-  return {rate,seconds:scene.seconds,pcm:await base64(new Blob([mixed])),png:await base64(blob),...result.report,
+  const probe=scene.probe?.(questions(left,right,rate,result.report),tones)
+  return {rate,seconds:scene.seconds,pcm:await base64(new Blob([mixed])),png:await base64(blob),...result.report,...(probe&&{probe}),
     cpu:{unlockMs:+unlockMs.toFixed(1),updateMean:mean(updates),updateP95:+at(updates,.95).toFixed(3),updateMax:+at(updates,1).toFixed(3),
       frameMean:mean(frames),frameP95:+at(frames,.95).toFixed(3),frameMax:+at(frames,1).toFixed(3),
       renderShare:+(elapsed/scene.seconds/10).toFixed(2)},

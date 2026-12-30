@@ -174,31 +174,36 @@ const weapons={
   }}
 }
 
+// Seconds from the rail until the motor of a missile burns.
+const IGNITION=.17
+// Pitch of the missile warning, from far away to about to hit.
+export const tone=close=>1750+520*close
 // Jets and what they fire. The engines themselves are in audio-flight.js.
 const aircraft={
   // `size` is the distance at the closest point, in metres.
-  jetPass:{gate:.3,sources:4,most:2,fade:1.1,weight:1.5,deep:true,send:.45,loud:metres=>1.1+.5*limit(1-metres/160,0,1),
+  jetPass:{gate:.3,sources:4,most:2,fade:1.1,weight:1.5,deep:true,send:.45,loud:metres=>1.6+.6*limit(1-metres/200,0,1),
     play(s){
-      const near=limit(1-s.size/160,0,1)
-      s.take('rip',{level:1.3+.5*near,rate:1.02+.12*near})
-      if(near>.1)s.take('crack',{level:1.1*near,rate:.82})
-      s.take('thump',{level:.35+.45*near,rate:.72,deep:true})
-      s.take('roll',{level:.42+.3*s.built,rate:.78,deep:true,at:.12})
+      const near=limit(1-s.size/200,0,1)
+      s.take('rip',{level:2.4+.6*near,rate:1.02+.12*near})
+      if(near>.1)s.take('crack',{level:1.6*near,rate:.82})
+      s.take('thump',{level:.45+.5*near,rate:.72,deep:true})
+      s.take('roll',{level:.5+.35*s.built,rate:.78,deep:true,at:.12})
     }},
-  // The motor lights with a bang and pulls away along the rail.
-  missileLaunch:{gate:.12,sources:5,most:3,fade:.6,weight:1.6,deep:true,send:.4,loud:()=>1.3,play(s){
-    s.take('crack',{level:1.1,rate:1.2})
-    s.take('fireball',{level:.95,rate:1.5})
-    s.take('thump',{level:.5,rate:1.4,deep:true})
-    s.sweep('air',5200,900,.62,1.05,.02,.05,.9)
-    s.sweep('air',1500,420,.5,1.5,.05,.12,.7)
+  // The missile drops off the rail, then its motor lights with a bang and pulls
+  // away. It is far off and must still be noticed, so its flame counts as large.
+  missileLaunch:{gate:.12,sources:5,most:3,fade:.6,weight:2.4,deep:true,send:.4,radius:()=>120,loud:()=>1.5,play(s){
+    s.take('crack',{level:2.1,rate:1.15,at:IGNITION})
+    s.take('fireball',{level:1.9,rate:1.45,at:IGNITION})
+    s.take('thump',{level:.85,rate:1.3,deep:true,at:IGNITION})
+    s.sweep('air',4600,850,1.1,1.05,IGNITION+.02,.05,.9)
+    s.sweep('air',1500,420,.85,1.6,IGNITION+.05,.12,.7)
   }},
   // One beep in the headset for each that the simulation sends. The pitch lies
   // where a collapse is thin and the ear is keen, and never varies by chance.
   missileWarning:{...menu,gate:.045,sources:2,most:4,fade:.06,weight:6,play(s){
-    const close=limit(s.size,0,1),hz=1750+520*close,level=.15+.055*close
+    const close=limit(s.size,0,1),hz=tone(close),level=.085+.035*close
     s.sweep('triangle',hz,hz,level,.082,0,.004,0,.05)
-    s.sweep('sine',hz*1.5,hz*1.5,level*.42,.078,.001,.004,0,.046)
+    s.sweep('sine',hz*1.5,hz*1.5,level*.55,.078,.001,.004,0,.046)
   }}
 }
 
