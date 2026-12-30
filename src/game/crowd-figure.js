@@ -29,7 +29,11 @@ const ease=(from,to,rate)=>Math.abs(to-from)<.004?to:from+(to-from)*rate
 function react(crowd,a,dt){
   const figure=a.figure??=memory(),{spectacle}=crowd
   if(a.dusted>crowd.time)figure.dust=Math.min(1,(figure.dust??0)+dt*.45)
-  if(a.dead||a.role!=='civilian')return figure
+  if(a.dead)return figure
+  if(a.role!=='civilian'){
+    figure.raise=ease(figure.raise??0,a.aiming?1:0,1-Math.exp(-dt*11))
+    return figure
+  }
   let brace=0,look=0
   if(a.panic>0&&!a.injury&&!a.airborne){
     // Shield the head close to what fell, longest where it is still near.
