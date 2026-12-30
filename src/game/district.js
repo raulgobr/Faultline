@@ -5,6 +5,7 @@ import { northbank } from './northbank.js'
 import {roads} from './harbor.js'
 import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
+import {FAR,farShore} from './far-shore.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 const STONE = [0xe3c7a6,0xc0bbb5,0xad9891,0xd4c9ba,0xb7af9e]
@@ -346,106 +347,12 @@ function streets(city,rng) {
   })
 }
 
-// The integer material variant also selects a wall texture in the software
-// renderer. The fractional part gives each lot its own bay and floor spacing.
-const shoreFinishes=[
-  [0x476879,0x354f60,0x49616c,0x41586b],
-  [0x727d84,0x9a9891,0x89857d,0x86939b],
-  [0xd6c4a4,0xab9b82,0xb7ac9a,0xc0ad90],
-  [0x8b5642,0x755347,0x9b6b51,0x856254],
-  [0xa69f94,0x8d8982,0x94897c,0xc0b5a6],
-  [0x586e7b,0x566776,0x476875,0x788987]
-]
-const lowRise=[1,2,3,3,4],office=[0,0,1,2,3,4,5],highRise=[0,0,1,2,5,5]
-function shoreTower(box,x,z,w,d,height,row,crown,rng){
-  const landmark=crown>=0
-  const family=landmark?[2,5,0,4][crown]:
-    seededChoice(rng,height<55?lowRise:height<113?office:highRise)
-  const tint=seededChoice(rng,shoreFinishes[family]),seed=family+.015+rng()*.97
-  const stepped=landmark?crown!==1:row<6&&height>81&&rng()<(family===2?.77:.43)
-  // The deep rows have wider lots to keep the instance count down. A
-  // slender tower need not fill a whole block just because it is far away.
-  const lot=seed-family
-  if(row>=5&&height>90){
-    w*=.61+.32*lot
-    d*=.78+.18*lot
-  }
-  // Street-facing wings and setback terraces share a footprint. Every
-  // lower mass reaches slightly below the quay to close the bottom edge.
-  if(!landmark&&!stepped&&row<5&&height>52&&rng()<.23){
-    const side=rng()<.5?1:-1, wing=w*(.24+.12*rng()), h=height*(.43+.32*rng())
-    box(x+side*(w-wing)*.5,h*.5-.2,z+d*.05,wing,h+.4,d*.8,tint,M.FAR,seed)
-    x-=side*wing*.5
-    w-=wing
-  }
-  const top=stepped?height*(.66+.17*rng()):height
-  box(x,top*.5-.2,z,w,top+.4,d,tint,M.FAR,seed)
-  if(stepped){
-    const nw=w*(.63+.16*rng()),nd=d*(.64+.18*rng())
-    x+=(w-nw)*(rng()-.5)*.81
-    z+=(d-nd)*(rng()-.5)*.81
-    w=nw
-    d=nd
-    box(x,(top+height)*.5,z,w,height-top,d,tint,M.FAR,seed)
-  }
-  if(!landmark){
-    if(row<5&&height>43&&rng()<.63){
-      const ox=x+(rng()-.5)*w*.36,oz=z+(rng()-.5)*d*.32
-      const h=2.3+rng()*5.4
-      box(ox,height+h*.5,oz,w*(.29+.26*lot),h,d*(.29+.19*lot),ROOF)
-      if(height>93&&rng()<.46){
-        box(ox,height+h+.65,oz,w*.24,1.3,d*.28,STEEL)
-        const pole=6+rng()*13
-        box(ox,height+h+1.3+pole*.5,oz,.6,pole,.6,STEEL)
-      }
-    }else if(row===0&&height<=43&&lot<.32){
-      // Low stair heads and a few offset elevator overruns pick out
-      // the roof edges above the line of warehouses on the quay.
-      box(x+w*.18,height+1.9,z+d*.09,w*.19,3.8,d*.23,STEEL)
-    }else if(row<=5&&height>124&&lot>.4){
-      box(x-w*.13,height+5,z,w*.64,10,d*.73,0x69757c)
-    }
-    return
-  }
-  // The principal roofs should remain identifiable in silhouette, including
-  // when their lower tiers disappear behind the foreground buildings.
-  const rise=17+rng()*13
-  if(crown===0){
-    box(x,height+rise*.5,z,w*.67,rise,d*.67,tint,M.FAR,seed)
-    box(x,height+rise+8,z,w*.57,16,d*.53,0xab9a84,M.PLAIN,0,'cabin')
-    box(x,height+rise+19,z,w*.25,6,d*.24,0x917d61)
-    box(x,height+rise+26,z,w*.13,8,d*.14,0xb3a99b)
-    box(x,height+rise+40,z,1.41,36,1.41,STEEL)
-    box(x,height+rise+58.2,z,.86,.55,.86,0xd95634,M.GLOW)
-  }else if(crown===1){
-    // Paired glazed fins rise past a recessed mechanical floor.
-    box(x,height+4,z,w*.9,8,d*.86,ROOF)
-    for(const s of [-1,1]){
-      const h=rise*(s>0?1.18:.82)
-      box(x+s*w*.41,height+h*.5,z,w*.18,h,d*.96,tint,M.FAR,seed)
-      box(x+s*w*.41,height+h+.65,z,w*.18,1.3,d*.96,0xb2b1ab)
-    }
-  }else if(crown===2){
-    box(x+w*.16,height+rise*.5,z,w*.54,rise,d*.84,tint,M.FAR,seed)
-    box(x-w*.24,height+rise*.22,z,w*.26,rise*.44,d*.68,tint,M.FAR,seed)
-    box(x+w*.27,height+rise+5,z,w*.24,10,d*.59,0x697781)
-    box(x+w*.31,height+rise+21,z,1.22,22,1.22,STEEL)
-  }else{
-    box(x,height+6,z,w*.79,12,d*.76,tint,M.FAR,seed)
-    box(x,height+16,z,w*.58,8,d*.56,0xb8aa98)
-    box(x,height+27,z,w*.41,14,d*.41,0x596765,M.PLAIN,0,'cabin')
-    box(x,height+38,z,w*.16,8,d*.16,0x716451)
-  }
-}
-
 function bridges(city) {
   city.bridges=[]
   const fixed=city.fixed
   fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER))
-  // Local -Z points toward the far shore. Each section occupies a quadrant
-  // of the skyline so the corners meet without crossing building footprints.
+  // Local -Z points toward the far shore, whose blocks come from far-shore.js.
   for(let k=0;k<4;k++){
-    const rng=seeded(319013+7919*k)
     const shore=[], road=roads[k]
     const box=(x,y,z,w,h,d,c,mat=M.PLAIN,seed=0,shape='box')=>
       shore.push(part(x,y,-z,w,h,d,c,mat,ID,shape,seed))
@@ -456,64 +363,6 @@ function bridges(city) {
     box(EDGE+16,-2.65,EDGE+8,4,4.53,27,0x665f58)
     if(road!==null)city.bridges.push(createBridge(k,road))
 
-    const bank=shore.length
-    // Stagger the bulkheads, warehouse sheds, ferry piers and breakwaters.
-    // The long inland blocks share a low base extending into the haze.
-    box(0,-2.6,1030,k%2?880:3240,5,1180,0x535454)
-    for(let i=-5;i<=5;i++){
-      const x=i*79,front=394+rng()*32
-      box(x,-2.46,front*.5+221,79,5,442-front,0x8c8275)
-      const slip=x+(i%2?24:-25), len=20+30*rng()
-      if(Math.abs(slip)<385&&(road===null||Math.abs(road-slip)>20)){
-        box(slip,-2.1,front-len*.5,12,4.2,len+1,0x9a8b78)
-        if((i+k)%3===0){
-          box(slip,2.6,front-len*.45,9,5.3,len*.68,0x8e7563,M.FAR,3+rng())
-          box(slip,5.56,front-len*.45,10,.65,len*.7,0x6a7074)
-        }else if(i%2){
-          box(slip+9,-2.63,front-len,30,4.64,4,0x625f54)
-        }
-      }
-      for(const s of [-1,1]){
-        const bx=x+s*18
-        if(Math.abs(bx)>395||road!==null&&Math.abs(road-bx)<25)continue
-        const h=7+Math.floor(rng()*6)*3.7
-        const style=rng()<.6?3:4
-        box(bx,h*.5,front+12,29+rng()*5,h,19,seededChoice(rng,shoreFinishes[style]),M.FAR,style+rng())
-      }
-    }
-
-    // Deep rows use wider blocks for low-cost silhouettes in the haze.
-    // Group the tall buildings around local commercial centres, with a mix
-    // of flat glass roofs, stepped stone crowns and narrow broadcast spires.
-    const centres=[[-3,5],[-5,2],[-2,6],[-4,3]][k]
-    const crowns=[[2,0],[1,3],[0,2],[3,1]][k]
-    const rows=[[470,43],[526,45],[587,48],[657,53],[736,61],[830,72],
-      [948,88],[1096,106],[1286,129],[1498,159]]
-    for(let r=0;r<rows.length;r++){
-      const [distance,pitch]=rows[r], count=Math.floor(distance/pitch)-1
-      for(let i=-count;i<=count;i++){
-        const x=i*pitch+(rng()-.5)*pitch*.13
-        const z=distance+(rng()-.5)*pitch*.17
-        if(road!==null&&r<3&&Math.abs(x-road)<pitch*.5+8)continue
-        const centre=Math.min(Math.abs(i-centres[0]),Math.abs(i-centres[1]))
-        const peak=Math.max(0,1-centre*.22-Math.abs(r-3)*.125)
-        const spire=r===3&&centre===0
-        const crown=crowns[i<0?0:1]
-        const height=spire?[202,164,217,178][crown]+48*rng():r===0?17+rng()*31:
-          25+peak*73+Math.pow(rng(),1.7)*(r>5?128:76)+rng()*27
-        const w=pitch*(.55+rng()*.27),d=pitch*(.7+rng()*.31)
-        shoreTower(box,x,z,w,d,height,r,spire?crown:-1,seeded(761613+k*53887+r*2671+i*113))
-      }
-    }
-    // Fill each diagonal once where the two grids meet.
-    for(const [z,w] of [[504,42],[598,31],[689,39],[778,27],[913,65],[1040,54],[1145,86],[1350,92]]){
-      const h=35+rng()*(z<750?84:132)
-      shoreTower(box,z,z,w,w,h,z<750?3:7,-1,seeded(45647+z*13+k*7121))
-    }
-    // Leave the channels, new shoreline and ferry platforms in the
-    // playable world. Move complete city blocks, including every roof.
-    const shift=k===0?408:k===2?0:150
-    for(let i=bank;i<shore.length;i++)shore[i].p.z-=shift
     if(k===1||k===3){
       // Outer ferry terminals continue into the distant port, beyond
       // the end of the player-accessible loading pier.
@@ -529,11 +378,11 @@ function bridges(city) {
           box(road+side*.17,.064,z,.10,.01,16,0xe2af43)
         }
         for(let i=0;i<4;i++)box(road+side*16,-.28,466+i*13,1.62,1.11,1.82,0x292d30,M.METAL)
-        box(road+side*16,3.12,483,7.31,6.24,21,0x835b40,M.FAR,3.41)
+        box(road+side*16,3.12,483,7.31,6.24,21,0x835b40,M.FAR,FAR.BRICK+.41)
         box(road+side*16,6.29,483,7.85,.29,21.8,0x505751,M.METAL)
       }
     }
-    fixed.push(...placed(shore,vec(),rot(0,k*HALF_PI)))
+    fixed.push(...placed(shore,vec(),rot(0,k*HALF_PI)),...farShore(k,road))
   }
 }
 

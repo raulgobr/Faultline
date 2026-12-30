@@ -1,7 +1,36 @@
 // Named cameras and scripted events shared by every capture.
 // Group: one fresh seeded city. Steps run in order.
+import {people} from './people.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
+// Close-ups of vehicles, people and metalwork. The spots are looked up at run
+// time, because traffic and pedestrians move whenever their code changes.
+const spots=`(()=>{
+  const {cars,crowd,city}=run.arena,round=v=>v.toArray().map(x=>+x.toFixed(2))
+  const closest=(list,x,z)=>list.slice().sort((a,b)=>Math.hypot(a.p.x-x,a.p.z-z)-Math.hypot(b.p.x-x,b.p.z-z))[0]
+  const on=(o,eye,at)=>({eye:round(vec(...eye).applyQuaternion(o.q).add(o.p)),target:round(vec(...at).applyQuaternion(o.q).add(o.p))})
+  const car=closest(cars.filter(c=>c.kind==='car'),1.8,74),suv=closest(cars.filter(c=>c.kind==='suv'),5.5,91)
+  const cab=closest(cars.filter(c=>c.kind==='cab'),-1.8,38),people=crowd.people.filter(a=>!a.pending)
+  const walker=closest(people,18,66),other=closest(people,10.7,89),lamp=closest(run.arena.lamps,8,65)
+  const facing=(a,side,far,up)=>{const turn=Math.atan2(a.face.x,a.face.z)+side,s=Math.sin(turn),c=Math.cos(turn)
+    return {eye:round(vec(a.p.x+s*far,a.p.y+up,a.p.z+c*far)),target:round(vec(a.p.x,a.p.y+up-.1,a.p.z))}}
+  run.spots={
+    'car-rear':on(car,[-2.5,.95,4.3],[0,-.1,.6]),'car-front':on(car,[2.3,.65,-4.5],[0,-.15,-.5]),
+    'car-side':on(car,[-4.4,.55,-.5],[0,-.1,0]),'car-wheel':on(car,[-2.3,-.1,-2.3],[-.9,-.35,-1.4]),
+    'suv-front':on(suv,[-2.6,.7,-4.6],[0,0,-.5]),'cab-front':on(cab,[2.4,.9,-4.9],[0,0,-.4]),
+    'cab-rear':on(cab,[2.7,.9,4.9],[0,0,.4]),
+    'person-front':facing(walker,.5,2.3,1.35),'person-face':facing(walker,.35,.95,1.6),
+    'person-back':facing(other,2.7,2.4,1.4),
+    'lamp-post':{eye:round(vec(lamp.p.x-2.6,2.3,lamp.p.z+3.4)),target:round(vec(lamp.p.x,3.5,lamp.p.z))},
+    'hydrant':{eye:[9.6,1.5,42.6],target:[7.8,.5,40.9]},'shop':{eye:[4,2.1,58],target:[14,3.6,48]},
+    'roof-vents':{eye:[31.5,79.4,22],target:[37,77.5,28]},'cover':{eye:[-1.2,1.7,46.5],target:[-3.4,0,44.2]}
+  }
+  run.crash=suv
+  return Object.fromEntries(Object.entries(run.spots).map(([k,v])=>[k,v.eye.join(' ')]))
+})()`
+const near=(name,fov=45,extra={})=>({shot:name,spot:name,fov,...extra})
+const tool=k=>({shot:'device-'+k,eye:[3,12,96],target:[9,14,60],fov:72,gun:true})
 export const groups={
+  people,
   city:[
     {tick:16},
     still('start',[3,66,96],[25.5,43.2,31.4],72,{gun:true}),
@@ -72,6 +101,18 @@ export const groups={
     {tick:20},still('meteor-090',[-14,12,78],[0,1,30],66),
     {tick:60},still('meteor-150',[-14,12,78],[0,1,30],66),
     {tick:240},still('meteor-390',[-14,12,78],[0,1,30],66)
+  ],
+  finish:[
+    {tick:16},{eval:spots},
+    near('car-rear'),near('car-front'),near('car-side',42),near('car-wheel',40),near('suv-front'),near('cab-front'),near('cab-rear'),
+    near('person-front',40),near('person-face',34),near('person-back',40),near('lamp-post',50),near('hydrant',46),near('shop',58),
+    near('roof-vents',60),near('cover',50),
+    ...[0,1,2,3].flatMap(k=>[{eval:`(()=>{run.camera.weapon=${k}
+      for(let i=0;i<90;i++)run.weapon.update(1/60,run.arena.time+i/60,16/9,run.camera,run.arena)})()`},tool(k)]),
+    {eval:`(()=>{const c=run.crash,n=vec(-.3,0,-1).applyQuaternion(c.q)
+      run.arena.damageVehicle(c,vec(-.6,-.1,-2.3).applyQuaternion(c.q).add(c.p),n.negate(),.5)
+      run.spots.crash=run.spots['suv-front'];return c.damage})()`},
+    {tick:4},near('crash')
   ],
   cars:[
     {tick:16},
