@@ -9,6 +9,7 @@ import {tree} from './flora.js'
 import {FAR,farShore} from './far-shore.js'
 import {boatParts} from './boats.js'
 import {dressStreets} from './street-plan.js'
+import {petrolStations} from './petrol-lots.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 // Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
@@ -429,5 +430,6 @@ export function district({expanded=true}={}) {
   dressStreets(city)
   bridges(city)
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
+  petrolStations(city)
   return city
 }
