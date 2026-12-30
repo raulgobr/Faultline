@@ -2,6 +2,7 @@ import {Euler} from 'three'
 import {vec,quat,rot,seeded,TAU,PITCH,clamp,damp,FORWARD,UP,MAT,ARMOR_DELAY} from './common.js'
 import {buildUnit,updateUnit,shedRotor,rememberRotor,strikeRotor} from './fleet.js'
 import {bridgeShot} from './bridge-damage.js'
+import {shellStrike} from './autocannon.js'
 import {waterPoint} from './world.js'
 import {approach,driveUnit,deflectUnit,streetAccess,streetTarget} from './dispatch.js'
 import {destination,relocate} from './navigation.js'
@@ -71,6 +72,10 @@ function coversFire(u,fire,t){
   const spot=u.stopped?u.p:u.route?.goal
   return !!spot&&fireReachable(fire,spare.set(spot.x,0,spot.z))
 }
+// However many tanks are firing, they open at most two bays a second.
+const BREACH_INTERVAL=.5
+// Seconds between the last confirmed sighting and the first fading star.
+const SIGHT_COOLDOWN=9
 function cover(arena,origin,dir,range,u){
   const ph=arena.physics
   return ph.responseRay?ph.responseRay(origin,dir,range,u):ph.ray(origin,dir,range,u)
@@ -89,6 +94,7 @@ export class Response {
     this.units=[]
     this.parked=[]
     this.shots=[]
+    this.nextBreach=0
     this.wrecks=[]
     this.reserve={}
     this.rejected={}
@@ -162,7 +168,7 @@ export class Response {
 
   report(amount){
     const t=this.arena.time
-    if(this.hidden||this.searching||t-this.disabled<3||this.arena.score.ended)return
+    if(this.hidden||this.searching||this.arena.unpaid||t-this.disabled<3||this.arena.score.ended)return
     if(!this.points){
       this.since=t
       this.remember()
@@ -227,7 +233,7 @@ export class Response {
       return d<=range&&(d<.1||!cover(arena,observer,sight.multiplyScalar(1/d),d-.06,unit))
     }
     for(const u of this.units){
-      if(u.hp<=0||!vision[u.kind]||u.failing||u.dislodged&&!u.stopped||!u.p)continue
+      if(u.hp<=0||!vision[u.kind]||u.failing||u.leaving||u.dislodged&&!u.stopped||!u.p)continue
       // Dismounted officers have individual sight lines below.
       if(u.kind==='patrol'&&u.crew?.length===2)continue
       this.hadObservers=true
@@ -252,6 +258,9 @@ export class Response {
     if(this.sighted()){
       if(this.searching)this.acquire()
       else this.remember()
+      // Nobody calls off a chase while the target is in plain sight. Stars
+      // only fade behind cover, out of range or after vanishing.
+      this.coolAt=Math.max(this.coolAt||0,t+SIGHT_COOLDOWN)
       return
     }
     if(!this.searching){
@@ -597,6 +606,8 @@ export class Response {
         this.arena.emit('splash',sea,s.heavy?3.7:.5)
       }else if(block){
         this.arena.emit(s.heavy?'pierce':'spark',block.p,s.heavy?3.5:.32,block.normal)
+        if(s.heavy&&this.arena.time>=this.nextBreach&&shellStrike(this.arena,block,dir))
+          this.nextBreach=this.arena.time+BREACH_INTERVAL
         if(block.obj?.kind==='bridge')bridgeShot(this.arena,block,s.heavy?'heavy':'light',dir)
       }else{
         s.p.addScaledVector(s.v,dt)

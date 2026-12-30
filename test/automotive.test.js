@@ -4,9 +4,11 @@ import {MAT,vec,seeded} from '../src/game/common.js'
 import {geometry} from '../src/game/geometry.js'
 import {coach} from '../src/game/automotive-coach.js'
 import {vehicleShapes} from '../src/game/automotive.js'
+import {wheelParts} from '../src/game/automotive-wheels.js'
 import {cabShapes} from '../src/game/automotive-cab.js'
 import {styleOf,commuter} from '../src/game/automotive-parts.js'
 import {buildUnit} from '../src/game/fleet.js'
+import {massOf} from '../src/game/physics.js'
 import {traffic} from '../src/game/traffic.js'
 
 // The meshes are drawn with their backs culled, so a hole, a flipped triangle
@@ -172,4 +174,27 @@ test('The traffic mix deals every style in a repeatable order',()=>{
     assert.ok(count(kind)>share,`${kind} ${count(kind).toFixed(3)}`)
   }
   assert.ok(new Set([0,1,2,3,4,5,6,7].map(commuter)).size===3)
+})
+
+test('No light shows between a tyre, its rim and the chassis side of a wheel',()=>{
+  for(const design of [{},{rim:.6,face:'steel'},{rim:.56,face:'steel'},{rim:.72}])for(const x of [-1,1]){
+    const {tyre,barrel,disc}=wheelParts(x,.4,0,.4,.25,design)
+    const lists={near:[tyre,barrel,disc],far:[{...tyre,shape:'tyreFar'},{...barrel,shape:'rimFar'}]}
+    for(const [level,parts] of Object.entries(lists)){
+      const mesh=soup(parts),rng=seeded(3)
+      for(const side of [-1,1])for(let i=0;i<80;i++){
+        const a=rng()*Math.PI*2,r=Math.sqrt(rng())*.36,from=vec(x+side*2,.4+rng()*.3,rng()-.5)
+        const seen=look(mesh,from,vec(x,.4+r*Math.cos(a),r*Math.sin(a)).sub(from).normalize())
+        assert.ok(seen.hit&&seen.front,`${level} rim ${design.rim} seen from ${side} at ${r.toFixed(3)}`)
+      }
+    }
+  }
+})
+
+test('Every car record keeps one field layout and the weight of its model',()=>{
+  const cars=traffic(),layouts=new Set(cars.map(c=>Object.keys(c).join()))
+  // A second layout makes the driving loop look every field up twice.
+  assert.equal(layouts.size,1)
+  const mass=kind=>massOf(cars.find(c=>c.kind===kind))
+  assert.ok(mass('hatch')<mass('car')&&mass('car')<mass('van')&&mass('van')<mass('tanker'))
 })

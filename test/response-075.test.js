@@ -250,11 +250,34 @@ test('RES-03 a shore patrol holds its post during a midspan search and leaves af
   assert.ok(r.units.length===1&&r.units[0].route.goal.z<-500)
 })
 
+test('RES-05 stars hold while a unit sees the player and fade once the player hides',t=>{
+  const {a,r,player,park}=scene(t)
+  r.level=2
+  r.points=260
+  r.coolAt=5
+  r.dispatch=Infinity
+  const car=park(r.deploy('patrol',player.eye),0,-27)
+  const run=seconds=>{for(let i=Math.round(seconds/dt);i>0;i--){a.time+=dt;r.updateLevel()}}
+  assert.ok(r.sighted())
+  run(60)
+  assert.equal(r.level,2,'an open view keeps the chase going')
+  car.body.setTranslation(vec(0,1,-900),true)
+  car.p.set(0,1,-900)
+  assert.ok(!r.sighted())
+  run(12)
+  assert.equal(r.level,2,'the search starts before a star fades')
+  run(9)
+  assert.equal(r.level,1)
+  run(10)
+  assert.equal(r.level,0)
+})
+
 test('RES-04 last-star stand-down preserves a visible collider and model, then clears behind the camera',t=>{
   const {a,r,c,player,park}=scene(t)
   r.level=1
   r.points=10
   r.coolAt=17
+  r.observe=99 // the crew looks the other way while the last star runs out
   const car=park(r.deploy('patrol',player.eye),0,-27)
   car.age=17
   a.time=17

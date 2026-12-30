@@ -67,6 +67,7 @@ test('SIGHT-02 aircraft fly home, and vanish only once nobody can see them',t=>{
     face(u.p)
     step()
     assert.ok(u.leaving&&r.units.includes(u)&&a.objects.includes(u))
+    assert.ok(!r.sighted(),'a crew on its way home reports nothing')
     let seconds=0,seen=true,distance=0
     if(!watched)turn(Math.atan2(u.p.x-r.player.eye.x,u.p.z-r.player.eye.z))
     while(r.units.includes(u)&&seconds<40){

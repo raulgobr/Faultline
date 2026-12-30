@@ -20,6 +20,7 @@ import {deploy,nozzle,firefight,respond} from './crowd-crews.js'
 import {MOOD,traitOf,readMood,hesitate,trip,rise,limp,forget} from './crowd-mood.js'
 import {Danger} from './crowd-danger.js'
 import {inView} from './spawn-sight.js'
+import {RING,nearMiss} from './crowd-blast.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -140,7 +141,11 @@ export class CrowdSim{
       if(Math.abs(p.x-tower.x)<tower.w*.5+r&&Math.abs(p.z-tower.z)<tower.d*.5+r)return true
     }
     const items=this.bins.get(tile(p.x,p.z))
-    if(items)for(const item of items)if(item!==ignore&&overlaps(item,p.x,p.z,r))return true
+    if(items)for(const item of items){
+      // The outline of a wreck must not bar the door to its own driver.
+      if(item===ignore||ignore&&item.piece===ignore)continue
+      if(overlaps(item,p.x,p.z,r))return true
+    }
     if(this.parkedOver(p,r,ignore))return true
     const x0=Math.floor((p.x-r)/TILE),x1=Math.floor((p.x+r)/TILE)
     const z0=Math.floor((p.z-r)/TILE),z1=Math.floor((p.z+r)/TILE)
@@ -300,17 +305,20 @@ export class CrowdSim{
   }
   impact(p,radius,strength=8,source=null,firstResidentID=null){
     let count=0
-    this.nearby(p,radius,a=>{
+    // Residents exposed by this very blast are only tested for a direct hit.
+    const reach=firstResidentID===null?radius*RING:radius
+    this.nearby(p,reach,a=>{
       if(firstResidentID!==null&&(a.id<firstResidentID||!a.resident))return
       // A surface impact exposes the near side of a wall. End the probe
       // just before the point of contact to avoid hitting that surface.
       blastOrigin.copy(a.p).addScaledVector(UP,crewHeight(a))
       towardBlast.subVectors(p,blastOrigin)
       const d2=towardBlast.lengthSq()
-      if(d2>=radius*radius)return
+      if(d2>=reach*reach)return
       const dist=Math.sqrt(d2)
       if(dist>.06&&this.arena.physics?.ray?.(blastOrigin,towardBlast.normalize(),dist-.04,source,true))return
-      if(this.kill(a,towardBlast.negate(),strength*(1-.64*dist/radius)))count++
+      if(dist>=radius)nearMiss(this,a,p,towardBlast.negate(),(dist-radius)/(reach-radius))
+      else if(this.kill(a,towardBlast.negate(),strength*(1-.64*dist/radius)))count++
     })
     return count
   }

@@ -276,6 +276,17 @@ export function clearTurn(car,turn,key,side,grid){
   return true
 }
 
+// Free road up to a car that is turning, for someone who drives straight at
+// it or past it. Halfway round, its corners reach far beyond its width.
+export function turnerRoom(car,other,fx,fz){
+  const {p,q,s}=other,dx=p.x-car.p.x,dz=p.z-car.p.z,along=dx*fx+dz*fz
+  if(along<=0)return Infinity
+  const ox=-2*q.y*q.w,oz=2*q.y*q.y-1
+  const facing=Math.abs(ox*fx+oz*fz),across=Math.abs(ox*fz-oz*fx)
+  if(Math.abs(dz*fx-dx*fz)>(across*s.z+facing*s.x+car.s.x)*.5+.2)return Infinity
+  return along-(facing*s.z+across*s.x+car.s.z)*.5
+}
+
 // Hand the new pose to the solver, unless this body is switched off.
 export function follow(car){
   if(car.parked)return
