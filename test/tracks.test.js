@@ -90,3 +90,27 @@ test('Trunk and head of a walking person carry two numbers, swinging limbs none'
   assert.deepEqual([...new Set(['boot','thigh','handLeft'].flatMap(of))],[0])
   assert.equal(new Set(parts.map(o=>o.number).filter(n=>n>1)).size,2)
 })
+test('Two people in the same outfit keep their own heads',()=>{
+  const arena={city:{towers:[],props:[]},cars:[],ruins:[],score:new Score()},crowd=arena.crowd=new Crowd(arena)
+  while(crowd.people.length)crowd.remove(crowd.people.length-1)
+  crowd.refreshBins()
+  const pair=[crowd.add(vec(-.7,.02,20)),crowd.add(vec(.8,.02,20))],eye=vec(0,1.67,24),scene=new SceneBatches()
+  pair[1].style=pair[0].style
+  scene.eye=eye
+  const draw=()=>{
+    crowd.build({eye,q:ID,quality:'high',aspect:16/9})
+    scene.moving.reset()
+    scene.tracks.begin()
+    scene.placePeople(crowd,eye,false)
+    const {array,count}=scene.moving.shapes.get('face')
+    return Array.from({length:count},(_,i)=>({p:vec(...array.slice(i*16,i*16+3)),number:Math.floor(array[i*16+7]/TAG)}))
+  }
+  draw()
+  for(const a of pair)a.p.z-=.02
+  const faces=draw()
+  assert.equal(faces.length,2)
+  for(const f of faces){
+    assert.ok(f.number>1)
+    assert.ok(back(scene.tracks,f.number,f.p).distanceTo(f.p)<.15,'a head came from another body')
+  }
+})

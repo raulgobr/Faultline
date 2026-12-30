@@ -4,6 +4,7 @@ import {vec,MAT as M} from '../src/game/common.js'
 import {district} from '../src/game/district.js'
 import {geometry} from '../src/game/geometry.js'
 import {sail} from '../src/game/sculptures.js'
+import {SceneBatches} from '../src/game/render-scene.js'
 
 const triangles=mesh=>Array.from({length:mesh.length/24},(_,t)=>[0,1,2].map(k=>{
   const i=t*24+k*8
@@ -53,4 +54,13 @@ test('A sail keeps its proportions at any height',()=>{
   const small=sail(2,0x446655),large=sail(4,0x446655)
   assert.ok(Math.abs(large.s.x/small.s.x-2)<1e-9&&Math.abs(large.s.z/small.s.z-2)<1e-9)
   assert.ok(small.s.x<2&&small.s.z<2)
+})
+
+test('A sculpture that has been knocked loose keeps the shadow of its own shape',()=>{
+  const scene=new SceneBatches(),work=district().props.find(o=>o.kind==='sculpture')
+  scene.shadowObjects.reset()
+  scene.castOther(work)
+  const cast=[...scene.shadowObjects.shapes].filter(([,batch])=>batch.count).map(([shape])=>shape)
+  assert.ok(cast.includes('sail'),cast.join())
+  assert.equal(scene.shadowObjects.shapes.get('sail').count,work.parts.filter(a=>a.shape==='sail').length)
 })
