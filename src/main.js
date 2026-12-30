@@ -17,15 +17,17 @@ import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
 import {bladeRay} from './game/melee.js'
 import {Faults} from './faults.js'
+import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
 import {TOOLS} from './game/common.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
+import {drive,look,nearest} from './game/pilot.js'
 
 const audio=new AudioFX()
 const targetCanvas=document.getElementById('targets')
-const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout']
+const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft']
   .map(id=>document.getElementById(id)))
 const stats=new Scoreboard()
 const clock=new StepClock(stepSize)
@@ -33,6 +35,8 @@ const budget=new FrameBudget()
 const meter=new FrameMeter()
 const motion=new CollapseMotion()
 const faults=new Faults()
+// Finds nothing as long as there is no file for vehicles.
+const guide=new Guide(nearest)
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
@@ -97,8 +101,11 @@ input=new Input(graphics.canvas,{
       input.lookX=input.lookY=0
       return player.focus(target)
     }
-    if(key==='KeyV')return vanish(!player.vanished)
-    if(player.vanished&&['Fire','Enter','KeyE'].includes(key))vanish(false)
+    if(key==='KeyV'){
+      player.dismount(arena)
+      return vanish(!player.vanished)
+    }
+    if(player.vanished&&['Fire','Enter','KeyE','KeyZ'].includes(key))vanish(false)
     player.action(key,arena,ui,audio)
   },
   cycle:inc=>player.action('Digit'+((player.weapon+inc+TOOLS.length)%TOOLS.length+1),arena,ui,audio)
@@ -230,7 +237,7 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
-  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj)
+  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
 }
 
 // The next city is generated, settled and drawn behind the menu or the
@@ -429,7 +436,7 @@ function simulate(steps,dt){
   if(!map.visible&&input.held('KeyX'))player.focus(targets.focus(arena,player),dt)
   // Mouse look and flight remain responsive during time dilation. The rigid
   // body solver and every weapon share a fixed 60 Hz simulation clock.
-  if(dt>0&&!map.visible){
+  if(dt>0&&!map.visible&&!player.craft){
     const moves=Math.ceil(dt/stepSize-.01)
     const rescue=player.waterRescue
     for(let i=0;i<moves;i++)player.move(dt/moves,input,arena)
@@ -438,7 +445,9 @@ function simulate(steps,dt){
   for(let i=0;i<steps;i++){
     // The picture blends the last two states, so only the last step matters.
     if(i===steps-1&&clock.alpha<1)motion.beforeStep(arena)
-    arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire(),rate:player.rate})
+    // A vehicle belongs to the city: it moves with the clock of the solver.
+    arena.step(stepSize,player.craft?drive(arena,player,map.visible?null:input,stepSize):
+      {origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire(),rate:player.rate})
     arena.crowd.step(stepSize,player.eye,player)
     fx.step(stepSize,arena)
     arena.dust.step(stepSize,arena)
@@ -447,6 +456,7 @@ function simulate(steps,dt){
 function draw(rendering,age){
   const view=compose(player,rendering)
   motion.frame(view,clock.alpha)
+  look(arena,player,view,age)
   if(!paint(run,view,clock.dt))return recover()
   capture.drawn(graphics)
   if(performanceInfo)measure(view,age)
@@ -457,7 +467,7 @@ function paint({arena,player,fx,device},view,dt){
   view.people=graphics.people
   arena.crowd.build(view)
   const weapon=device.update(dt,elapsed,view.aspect,player,arena)
-  const visibleWeapon=player.cleanView||capture.clean||player.vanished?null:weapon
+  const visibleWeapon=player.cleanView||capture.clean||player.vanished||player.craft?null:weapon
   const effects=fx.build(arena,view,player)
   return graphics.draw(arena,view,effects,visibleWeapon)
 }
@@ -473,11 +483,13 @@ function overlay({arena,player,fx},view){
   targetCanvas.hidden=!ui.settings.targets||player.cleanView||!arena.response.level
   if(!targetCanvas.hidden)targets.draw(arena,view,player)
   const tool=TOOLS[player.weapon]
-  const solid=arena.held||player.cleanView?null:arena.physics.ray(player.eye,player.dir,175,null,true)
+  const solid=arena.held||player.cleanView?null:player.craft?player.craft.aim:arena.physics.ray(player.eye,player.dir,175,null,true)
   const target=solid?.obj
-  const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished?
+  const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished&&!player.craft?
     bladeRay(arena,player.eye,player.dir,tool.reach,solid):solid
   const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
+  const news=guide.look(arena,player,elapsed)
+  if(news)ui.notify(news,4200)
   ui.update({
     view,simTime:arena.time,strikes:arena.strikes,spread:dispersion(arena),
     throwState:arena.held&&!player.cleanView?throwState(arena,player.eye,player.dir):null,
@@ -488,7 +500,8 @@ function overlay({arena,player,fx},view){
     melee:arena.melee,targetDistance:aim?.dist??Infinity,
     target:label,cleanView:player.cleanView,hidden:player.vanished,arrival:player.arrival,response:arena.response,
     hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
-    locked:input.locked,firing:input.held('Fire')||input.held('Enter')
+    locked:input.locked,firing:input.held('Fire')||input.held('Enter'),
+    craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip
   })
 }
 function loop(now) {

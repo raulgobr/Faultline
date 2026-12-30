@@ -6,6 +6,8 @@ import {limit} from './audio-space.js'
 export const CEILING=.97
 const KNEE=.62,OVERDRIVE=2.4
 const OPEN=20000,SLOWED=1700
+// What the rubber of a mask lets through to the ears.
+const HOODED=4300
 // Slow motion halves every pitch. What drops below hearing would only push
 // the limiter around.
 const SUBSONIC=30
@@ -82,38 +84,59 @@ export class Mix{
     })
     // A slap crosses the street and comes back from the other side.
     this.slaps.forEach((slap,i)=>chain(slap.level,gain(.42),this.slaps[1-i].delay))
-    this.tail=gain(0)
-    this.tail.connect(this.dry)
+    // What follows is diffuse. Streets and rooms have replies of their own,
+    // and only the one around the listener is fed.
     this.sendTail=filter('highpass',130)
-    this.hall=null
-    this.diffuse=false
+    this.wet.connect(this.sendTail)
+    this.replies={}
+    this.halls={}
+    this.fed=null
   }
-  reply(buffer){
-    this.hall=this.ctx.createConvolver()
-    this.hall.buffer=buffer
-    this.sendTail.connect(this.hall)
-    this.hall.connect(this.tail)
+  reply(name,buffer){if(buffer)this.replies[name]=buffer}
+  // A hall is built when somebody first enters such a place.
+  hall(name){
+    if(!this.halls[name]&&this.replies[name]){
+      const {gain}=kit(this.ctx),node=this.ctx.createConvolver(),level=gain(0)
+      node.buffer=this.replies[name]
+      chain(node,level,this.dry)
+      this.halls[name]={node,level}
+    }
+    return this.halls[name]
+  }
+  // The hall that is left behind still rings out.
+  feed(name){
+    if(name===this.fed||name&&!this.hall(name))return
+    if(this.fed)this.sendTail.disconnect(this.halls[this.fed].node)
+    if(name)this.sendTail.connect(this.halls[name].node)
+    this.fed=name
   }
   level(value,smooth=.015){this.master.gain.setTargetAtTime(value,this.ctx.currentTime,smooth)}
-  // The streets around the listener decide how much of a sound returns.
+  // The streets around the listener decide how much of a sound returns. `hard`
+  // is what the floor and the walls of a room leave of it.
   room(r,t,detail){
-    const built=limit((r.gain-.021)/.16,0,1)
+    const built=limit((r.gain-.021)/.16,0,1),hard=r.hard??.7
     this.slaps.forEach((slap,i)=>{
       const side=i?r.right:r.left
-      slap.delay.delayTime.setTargetAtTime(r.inside?.021+i*.008:side.delay,t,.16)
-      slap.level.gain.setTargetAtTime(r.inside?.3:.03+.5*side.gain,t,.1)
+      slap.delay.delayTime.setTargetAtTime(r.inside?.013+i*.008:side.delay,t,.16)
+      slap.level.gain.setTargetAtTime(r.inside?.24*hard:.03+.5*side.gain,t,.1)
     })
-    this.tail.gain.setTargetAtTime(r.inside?.35:.07+.93*built,t,.15)
-    const diffuse=detail>0&&!!this.hall
-    if(diffuse!==this.diffuse){
-      this.diffuse=diffuse
-      if(diffuse)this.wet.connect(this.sendTail)
-      else this.wet.disconnect(this.sendTail)
-    }
+    this.feed(detail>0?r.inside?'room':'street':null)
+    if(this.fed)this.halls[this.fed].level.gain.setTargetAtTime(r.inside?.9*hard:.07+.93*built,t,.15)
   }
   slow(on,t){
-    this.tone.frequency.cancelScheduledValues(t)
-    this.tone.frequency.setTargetAtTime(on?SLOWED:OPEN,t,on?.13:.3)
+    this.slowed=on
+    this.shade(t,on?.13:.3)
+  }
+  hood(on,t){
+    if(on===!!this.hooded)return
+    this.hooded=on
+    this.shade(t,.09)
+  }
+  // Slow motion and a mask both take the top off the world.
+  shade(t,smooth){
+    const {frequency}=this.tone
+    frequency.cancelScheduledValues(t)
+    frequency.setTargetAtTime(this.slowed?SLOWED:this.hooded?HOODED:OPEN,t,smooth)
   }
   duck(at,level,hold=.28){
     const depth=limit(1-level*.9,.16,1)

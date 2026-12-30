@@ -27,9 +27,10 @@ export class Manner{
     this.haste=1-.24*old
     // Long steps at a slow beat, or short quick ones.
     this.reach=between(.95,1.05)*(1-.09*old)
-    this.stoop=between(-.02,.065)+.17*old
+    this.brisk=1/(Math.sqrt(style.size)*this.reach)
+    this.stoop=between(-.03,.085)+.17*old
     this.chin=between(-.07,.08)
-    this.swing=between(.6,1.32)*(1-.35*old)
+    this.swing=between(.5,1.45)*(1-.35*old)
     this.left=between(.78,1.16)
     this.right=between(.78,1.16)*(style.bag?.62:1)
     this.elbow=between(.13,.33)

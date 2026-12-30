@@ -19,7 +19,7 @@ layout(std140) uniform Frame{
   mat4 sunVP[3];       // world to shadow clip: 0 close-up, 1 city, 2 far shore
   vec3 eye; float time;
   vec3 sun; float sunOn;        // direction towards the sun
-  vec3 sunColor; float exposure;// sun irradiance divided by pi
+  vec3 sunColor; float visor;   // sun irradiance divided by pi. The vision mask, see visor.js
   vec4 screen;                  // width, height, 1/width, 1/height of the render targets
   vec4 jitter;                  // clip-space jitter: this frame xy, last frame zw
   vec4 climate;                 // evening light, cloud cover, wetness, sun strength

@@ -192,7 +192,7 @@ export class CrowdRig extends PartPool{
     }
     // Crew members keep their uniforms when their role changes on retreat.
     const {style}=a,{size}=style,look=outfit(style,a.occupation??a.role)
-    const g=stance(a,pose,look),{shift,start,weight}=g,armed=weapon.take(a,look)
+    const g=stance(a,pose,look,lod===2),{shift,start,weight}=g,armed=weapon.take(a,look)
     if(armed)weapon.shoulderIt(g)
     let {x:sin,z:cos}=pose.face
     if(a.bodyYaw){

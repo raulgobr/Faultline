@@ -20,15 +20,14 @@ test('Every member of the Frame block sits where the packed data puts it',()=>{
   const f=new FrameState(),{offsets,size}=block(frameBlock,'Frame')
   f.sun.set(.6,.8,0)
   f.sunColor=[3,2,1]
-  f.exposure=.7
   f.sunOn=.9
   for(const z of [5,4])f.begin({time:5},view({eye:vec(1,2,z),q:rot(.2,.4,0),slow:true}),look,640,360)
-  f.begin({time:5.05},view({eye:vec(1.5,2,3),q:rot(.2,.5,0),slow:true}),look,640,360)
+  f.begin({time:5.05},view({eye:vec(1.5,2,3),q:rot(.2,.5,0),slow:true,mask:.7}),look,640,360)
   f.sunVP.forEach((m,i)=>m.makeTranslation(i+1,i+2,i+3))
   const data=f.pack(),tangent=Math.tan(35*Math.PI/180),v=p=>[p.x,p.y,p.z]
   const expected={viewProj:f.viewProj.elements,invViewProj:f.invViewProj.elements,cleanViewProj:f.cleanViewProj.elements,
     prevViewProj:f.prevViewProj.elements,view:f.view.elements,proj:f.proj.elements,invDevice:f.invDevice.elements,
-    sunVP:f.sunVP.flatMap(m=>m.elements),eye:v(f.eye),time:[5.05],sun:v(f.sun),sunOn:[.9],sunColor:[3,2,1],exposure:[.7],
+    sunVP:f.sunVP.flatMap(m=>m.elements),eye:v(f.eye),time:[5.05],sun:v(f.sun),sunOn:[.9],sunColor:[3,2,1],visor:[.7],
     screen:[640,360,1/640,1/360],jitter:f.jitter,climate:look.climate,rightDir:v(f.right),tanX:[tangent*640/360],
     upDir:v(f.up),tanY:[tangent],quality:[2],slow:[1],frameIndex:[3],cameraCut:[0]}
   assert.deepEqual(Object.keys(offsets).sort(),Object.keys(expected).sort(),'a member without data, or data without a member')

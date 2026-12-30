@@ -76,13 +76,16 @@ export class Person{
     this.turned=0
     this.tripAt=0
     this.down=0
-    // When they last started at a bang, and when they went down.
-    this.jolt=0
+    // When they last started at a bang, from where and how much, and when they
+    // went down.
+    this.jolt=this.joltX=this.joltZ=0
     this.fell=0
     this.partner=null
-    // Somebody they talk to, and somebody they walk along with arm in arm.
+    // Somebody they talk to, and somebody they walk along with arm in arm, on
+    // their left (1) or right (-1).
     this.friend=null
     this.escort=null
+    this.grip=1
     this.limp=0
     this.limpSide=1
     this.limpUntil=0
@@ -131,6 +134,9 @@ export class Person{
     // A fall.
     this.fallPose=null
     this.impactBody=null
+    // Joints on their way down or on the ground, and blood on the clothes.
+    this.ragdoll=null
+    this.wounds=null
     this.fallDir=null
     this.deathAge=0
     this.deathGroundAge=0

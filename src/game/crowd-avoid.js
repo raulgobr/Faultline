@@ -51,6 +51,9 @@ export function refreshLoose(crowd){
   bins.markMovers()
   for(const unit of arena.response?.units||[])if(unit.p.y<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
   for(const unit of arena.response?.parked||[])if(unit.p.y<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
+  // What the player took from the army or the police is in neither list.
+  const driven=arena.physics?.driven
+  if(driven?.military&&driven.p.y<=4.5)insert(bins,driven.p,UNIT_REACH,UNIT_REACH,driven)
 }
 export function refreshBins(crowd){
   refreshLoose(crowd)
@@ -112,7 +115,7 @@ function avoidVehicle(item,p,wish,canStop,goal){
   // It lies among the loose obstacles, with its true outline.
   if(item.active&&item.vehicle&&item.resting)return
   const dx=p.x-item.p.x,dz=p.z-item.p.z
-  const free=item.turn?.travel||item.military&&item.v&&item.q
+  const free=item.turn?.travel||(item.military||item.tyres)&&item.v&&item.q
   const lateral=(item.s?.x||2)*.5+.45
   let speed,fx,fz
   if(free){
@@ -151,7 +154,7 @@ function avoidPeople(crowd,a,p,wish,bin){
   const listening=!a.panic&&a.role==='civilian'&&(!a.heardAt||a.heardAt>time+.25)
   for(let i=0;i<bin.length;i++){
     const other=bin[i]
-    if(other===a)continue
+    if(other===a||other===a.escort)continue
     const q=other.p,dx=p.x-q.x,dz=p.z-q.z
     const close=dx<PERSON_WIDTH&&dx>-PERSON_WIDTH&&dz<PERSON_WIDTH&&dz>-PERSON_WIDTH
     if(!close&&!(listening&&other.warnUntil>time))continue

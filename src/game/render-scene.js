@@ -88,6 +88,7 @@ export class SceneBatches{
     this.ruins=[]
     this.lost=[]
     this.bridges=[]
+    this.storeys=new Map()
   }
   setup(arena){
     this.terrain.reset()
@@ -98,6 +99,7 @@ export class SceneBatches{
     this.bridges=(arena.bridges||[]).map(bridge=>({bridge,revision:bridge.revision,still:SETTLED,resident:false,casts:false,distance:1e9}))
     this.props=new StreetProps(arena)
     this.ruins=[]
+    this.storeys.clear()
     this.ruinVersion=this.version=-1
     this.roomVersion=null
     this.arranged=false
@@ -124,6 +126,7 @@ export class SceneBatches{
     for(const g of this.far)g.visible=this.visible(g.center.x-eye.x,g.center.y-eye.y,g.center.z-eye.z,g.radius)
     this.placeTowers(arena,eye,detail)
     this.placeRuins(arena,eye,detail)
+    this.placeStoreys(arena.indoors)
     this.placeBridges()
     // What was set loose leaves the resident lists in the frame it moves.
     this.props.track(arena)
@@ -132,6 +135,7 @@ export class SceneBatches{
     this.arranged=true
     if(castShadows)this.castStill(casterReach[detail],detail)
     this.moving.reset()
+    arena.indoors?.draw(this.moving)
     this.tracks.begin(castShadows)
     this.ground.begin(detail,arena)
     this.lightGround(eye)
@@ -154,6 +158,7 @@ export class SceneBatches{
     this.version=arena.revision
     for(const entry of this.towers){
       const b=entry.b
+      if(entry.gates!==b.gateRevision){entry.gates=b.gateRevision;entry.stale=true}
       if(edited&&(entry.cache!==b.shapeCache||entry.paint!==b.paint)){
         entry.cache=b.shapeCache
         entry.paint=b.paint
@@ -174,6 +179,18 @@ export class SceneBatches{
         entry.mounted=mounted
         this.mounted.put(entry,mounted?mountedCasters(draft.reset(),b):null)
       }
+    }
+  }
+  // Walls, stairs and furniture of the storeys that are open to the player.
+  placeStoreys(indoors){
+    if(!indoors||!indoors.storeys.size&&!this.storeys.size)return
+    for(const storey of this.storeys.keys())if(!indoors.storeys.has(storey)){
+      this.storeys.delete(storey)
+      this.world.put(storey)
+    }
+    for(const storey of indoors.storeys)if(this.storeys.get(storey)!==storey.version){
+      this.storeys.set(storey,storey.version)
+      this.world.put(storey,draft.reset().parts(storey.parts)??draft)
     }
   }
   // Deposits grow independently. Only the models that gained a layer are

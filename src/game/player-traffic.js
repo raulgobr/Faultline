@@ -102,9 +102,11 @@ export class PlayerTraffic{
   constructor(){
     this.poses=[]
     this.count=0
+    this.aboard=false
   }
   watch(car,eye){
-    if(!car.body||!car.active&&!car.speed||car.p.distanceToSquared(eye)>100)return
+    // Somebody who drives cannot be run over on foot.
+    if(this.aboard||!car.body||!car.active&&!car.speed||car.p.distanceToSquared(eye)>100)return
     const pose=this.poses[this.count++]??={p:vec(),q:quat()}
     pose.car=car
     pose.p.copy(car.p)
