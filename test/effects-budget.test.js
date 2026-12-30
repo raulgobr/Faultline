@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Effects} from '../src/game/effects.js'
 import {vec,quat,FORWARD} from '../src/game/common.js'
-import {chipLimit,spriteLimit} from '../src/game/effects-kinds.js'
+import {SMOKE,chipLimit,spriteLimit} from '../src/game/effects-kinds.js'
 import {heatLight} from '../src/render/particles-heat.js'
 
 const dt=1/60,eye=vec(0,12,60)
@@ -114,6 +114,22 @@ test('an explosion stops being white hot within half a second',()=>{
   assert.ok(hottest()<.66)
   run(fx,arena,1.6)
   assert.ok(hottest()<.12)
+})
+
+test('blast smoke is marked apart from the smoke of a fire',()=>{
+  const seeds=(seconds,...event)=>{
+    const fx=new Effects(),arena=world(),found=[]
+    fx.emit(...event)
+    run(fx,arena,seconds)
+    fx.build(arena,view(),player)
+    const {array,count}=fx.alpha.shapes.get('billboard')
+    for(let o=0;o<count*16;o+=16)if(array[o+7]===SMOKE&&array[o+10]>=0)found.push(array[o+9])
+    return found
+  }
+  const car={p:vec(5,1,30),s:vec(2,1,4),vehicle:true}
+  const blast=seeds(.4,'blast',vec(0,6,20),9,eye),soot=seeds(3,'fire',car.p,2,eye,null,car)
+  assert.ok(blast.some(s=>s>=1))
+  assert.ok(soot.length>0&&soot.every(s=>s<1))
 })
 
 test('the dust volume takes over from the large dust sprites',()=>{

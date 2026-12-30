@@ -43,8 +43,10 @@ void main(){
   vec3 axis=rotation.z<0.?vec3(0.,1.,0.):normalize(vec3(cos(a),.35*sin(a*3.),sin(a)));
   roll=flame?mat3(1.):turned(axis,center.w*1.6);
 
-  // Fire that has just gone off pushes the dust in front of it away.
-  veil=vec3(mix(throughDust(eye,center.xyz),1.,clamp(rotation.z*1.4,0.,.85)),dustShade(center.xyz));
+  // A blast (seed from 1 up) pushes the dust in front of it away until its
+  // smoke has aged. Fires inside the cloud and their soot stay behind it.
+  float push=rotation.y>=1.?clamp(.5-.5*rotation.x+rotation.z*1.4,0.,.92):0.;
+  veil=vec3(mix(throughDust(eye,center.xyz),1.,push),dustShade(center.xyz));
   skyTop=cityIrradiance(center.xyz,vec3(0.,1.,0.))*veil.z;
   skyLow=cityIrradiance(center.xyz,vec3(0.,-1.,0.))*veil.z;
   lamp=vec3(0.);
@@ -123,7 +125,7 @@ vec4 march(vec3 dir,float from,float to,float scene,float noiseStep){
   int steps=int(clamp((flame?5.:dust?4.:6.)+cover*3.,4.,quality>1.5?9.:6.));
   if(quality<.5)steps=3;
   float dt=(to-from)/float(steps),metres=dt*span;
-  float a=state.y,zoom=dust?clamp(.3+reach*.022,.3,.75):.5+.05*min(reach*.25,3.);
+  float a=state.y,zoom=dust?clamp(.3+reach*.022,.3,.75):mix(.5,.36,clamp(state.z*2.5,0.,1.))+.05*min(reach*.25,3.);
   vec3 shift=vec3(a*7.31,a*3.77+(dust?0.:-state.x*.12),a*5.19);
   float lod=clamp(log2(zoom/reach*96.*from*texel.y*tanY*2.),0.,4.);
   // Optical depth through the middle follows the opacity of the sprite.
@@ -133,8 +135,8 @@ vec4 march(vec3 dir,float from,float to,float scene,float noiseStep){
   float phase=.72+(dust?.85:.4)*pow(max(forward,0.),5.)+.12*forward*forward;
   float lit=sunlightFast(eye+dir*mix(from,to,noiseStep))*min(state.w,1.)*veil.y;
   // Thin out in front of walls and streets over a good distance, so that
-  // window frames do not print through as stripes.
-  float soft=span/clamp(reach*.45,.25,3.5);
+  // window frames do not print through as stripes. Fire clings to them.
+  float soft=span/mix(clamp(reach*.45,.25,3.5),.25,clamp(state.z*4.,0.,1.));
   vec3 beam=sunColor*lit*phase;
   float open=.42+.58*min(state.w,1.);
   vec3 sum=vec3(0.);
