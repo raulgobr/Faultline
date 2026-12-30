@@ -36,8 +36,7 @@ const meter=new FrameMeter()
 const motion=new CollapseMotion()
 const faults=new Faults()
 // Finds nothing as long as there is no file for vehicles.
-const pilot=Object.values(import.meta.glob('./game/pilot.js',{eager:true}))[0]
-const guide=new Guide((arena,player)=>pilot?.nearest(arena,player)??null)
+const guide=new Guide(nearest)
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
