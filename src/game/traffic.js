@@ -236,7 +236,8 @@ export function crumple(car,where,normal,amount) {
     const patch=distance(a.p[side])
     const vertical=Math.exp(-((at[up]-a.p[up])**2)/(car.s[up]*.6)**2)
     const interior=a.cabin||a.cabinHull
-    const weight=patch*(.46+.54*vertical)*(interior?localDamage:1)
+    // The panes stay in their pillars, while seats and driver keep their place.
+    const weight=patch*(.46+.54*vertical)*(interior&&!a.glazed?localDamage:1)
     if(a.coachwork&&axis==='z'){
       const span=Math.max(0,sign*a.p.z+half-reach*.29)
       bendCorners(a,sign,span,depth*(.46+.54*vertical),patch,distance)

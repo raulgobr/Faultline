@@ -29,7 +29,7 @@ test('Road traffic retains its own glazing, paint and working lamps without fitt
     assert.ok(c.outline.every(a=>c.roadParts.includes(a)))
     assert.ok(c.lights.every(a=>c.roadParts.includes(a)&&a.color===0xff4924))
     if(kind==='cab')assert.ok(c.outline.some(a=>a.mat===MAT.GLOW))
-    if(kind==='tanker')assert.ok(c.outline.some(a=>a.shape==='drum'))
+    if(kind==='tanker')assert.ok(c.outline.some(a=>a.shape==='vessel'))
     c.velocity=c.speed
     view(c,80)
     assert.ok(c.lights.every(a=>a.color===0xcb2812))

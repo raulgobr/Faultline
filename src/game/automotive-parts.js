@@ -1,15 +1,12 @@
 import {vec,rot,part,ID,MAT as M,link} from './common.js'
 import {coach} from './automotive-coach.js'
-import {wheelBox,nominal} from './automotive-wheels.js'
+import {wheelParts} from './automotive-wheels.js'
 import {tankerStyle} from './automotive-truck.js'
 
 // Part lists for the road vehicles. A car is about thirty instances of large
 // shared meshes: painted shell, black trim, cage, glass, lamps and wheels.
 export const PAINT=[0xebe4da,0xbfbfc1,0x444955,0x41586e,0x873230,0xcacccd,0x1b2537,0x414446,0x282f2e,0x245572]
 export const RUBBER=0x15181e,STEEL=0x9c9d9a,DARK=0x272f39
-// Wheels and drums lie on their side. The street side of a wheel is local -Y.
-export const cross=rot(0,0,Math.PI*.5)
-const crossLeft=rot(0,0,-Math.PI*.5)
 export const reverse=rot(0,Math.PI)
 // Painted and numbered panels are filled in for each car.
 export const paintSlot=-1,plateSlot=36,taxiSlot=34
@@ -79,13 +76,10 @@ export class StyleSheet{
     this.trim.push(Object.assign(a,flags))
     return a
   }
-  wheel(x,y,z,r,width,{rim=.68,face='alloy',steered=z<0,colour=0xb9bcbf}={}){
-    const right=x>0,q=right?cross:crossLeft,d=2*r,inner=2*nominal.rim/wheelBox.s[0]*d*(rim/.68)
-    const tyre=part(x,y,z,d,width,d,RUBBER,M.TIRE,q,'tyre')
-    const barrel=part(x,y,z,inner*1.026,width,inner*1.026,0x2c2e31,M.METAL,q,'rim')
-    const disc=part(x,y,z,width,inner,inner,colour,M.METAL,ID,face+(right?'R':'L'))
-    this.piece(tyre,{far:'tyreFar',low:'rod',road:true,rolling:true,mount:q})
-    this.piece(barrel,{far:'rimFar',rolling:true,mount:q})
+  wheel(x,y,z,r,width,{steered=z<0,...look}={}){
+    const {tyre,barrel,disc,mount}=wheelParts(x,y,z,r,width,look)
+    this.piece(tyre,{far:'tyreFar',low:'rod',road:true,rolling:true,mount})
+    this.piece(barrel,{far:'rimFar',rolling:true,mount})
     this.detail(disc,{rolling:true,spoke:true,thin:true})
     this.spokes.push({spoke:disc,angle:x*2+z})
     if(steered)this.steering.push({x,z,parts:[tyre,barrel,disc]})
@@ -117,7 +111,7 @@ function carStyle(kind,model){
   sheet.piece(part(0,spec.floor??.33,0,spec.keel??1.24,.26,length-1,0x15191c))
   sheet.piece(mesh('Shell',paintSlot,M.CAB),{...levels('Shell',true),outline:true,coachwork:true})
   sheet.piece(mesh('Cage',paintSlot,M.CAB),{...levels('Cage',true),outline:true,thin:true})
-  sheet.piece(mesh('Glass',0x15232c,M.GLASS),{...levels('Glass',true),outline:true,cabin:true,param:2})
+  sheet.piece(mesh('Glass',0x15232c,M.GLASS),{...levels('Glass',true),outline:true,cabin:true,glazed:true,param:2})
   sheet.piece(mesh('Black',TRIM,M.CAB),{...levels('Black'),coachwork:true,thin:true})
   sheet.piece(mesh('Lens',0x7a1015,M.CAB),{...levels('Lens'),coachwork:true,thin:true})
   for(const side of [-1,1])for(const [piece,color] of [['Head',0xfff3d9],['Stop',0xca2a19]]){
