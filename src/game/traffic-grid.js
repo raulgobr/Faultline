@@ -136,7 +136,9 @@ export class TrafficGrid {
       return
     }
     const n=Math.round(car.along/PITCH),d=car.along-n*PITCH,half=car.s.z*.5
-    if(d<=(car.velocity<.5?overrun:0)-11.08-half||d>=4+half)return
+    // An abandoned car only counts if it stands on the lanes of the other
+    // street. Everybody else is on the way across.
+    if(car.abandoned?Math.abs(d)>3.1+half:d<=(car.velocity<.5?overrun:0)-11.08-half||d>=4+half)return
     const junction=this.junction(car,n)
     if(junction>=0)this.inBox[junction]|=1<<car.axis
   }

@@ -211,8 +211,9 @@ function chooseTurn(car,pos,side,crossing,gridState){
   const exiting=avenue&&joint===(car.sign>0?quay:arrival)
   // The waterfront streets can feed the bridge directly. A closed
   // span reverts to the ordinary perimeter turn toward the district.
+  // More drivers leave the centre this way, or the north bank would drain.
   const feeder=car.axis&&joint===PITCH&&car.bridge?.roadOpen&&
-    (across*PITCH===quay||across*PITCH===arrival)&&Math.abs(code)%3===1
+    (across*PITCH===quay?Math.abs(code)%3>0:across*PITCH===arrival&&Math.abs(code)%3===1)
   if(!ahead&&!forced&&!feeder&&(through||entering||Math.abs(code)%(exiting?3:5)!==0))return
   const right=car.axis?car.sign:-car.sign
   const lo=car.axis?grid.top:grid.left,hi=car.axis?grid.bottom:grid.right

@@ -204,7 +204,7 @@ test('After a collapse drivers brake, turn round or run, and the streets around 
   assert.ok(horns.length>3&&lamps.size>=2)
   const after=near(),moving=after.filter(c=>Math.abs(c.velocity)>.5)
   assert.ok(after.length<before*.7,`${after.length} of ${before} cars are still there`)
-  assert.ok(moving.length<=2)
+  assert.ok(moving.length<=4&&moving.every(c=>c.nerve),'whoever still moves is on the way out')
   // A few drivers left their cars for good.
   const empty=cars.filter(c=>c.abandoned)
   assert.ok(empty.length>0&&empty.length===a.alarm.gone,`${empty.length} empty cars`)

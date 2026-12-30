@@ -110,7 +110,7 @@ export function lineRoom(car,crossing,gap,pos,key,side,time,braking,grid,look,dt
         if(grid)grid.claims[turn.junction]=car
       }
     }
-  }else if(grid&&gap<26){
+  }else if(!stop&&grid&&gap<26){
     const junction=grid.junction(car,Math.round(crossing/PITCH))
     const claimed=grid.claims[junction]
     // A right turn on the opposite approach never crosses this lane.
@@ -123,8 +123,8 @@ export function lineRoom(car,crossing,gap,pos,key,side,time,braking,grid,look,dt
     car.denied+=look
     if(car.denied>patience){
       car.denied=0
+      car.refused++
       car.turn=reconsider(car,turn,crossing,pos,side,grid)
-      car.refused=car.turn===turn?car.refused+1:0
     }
   }
   return Math.max(0,gap)
