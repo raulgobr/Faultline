@@ -43,9 +43,10 @@ vec2 crossing(vec3 dir,float limit){
   vec3 a=(dustCorner.xyz-eye)*inv,b=(dustCorner.xyz+dustSpan-eye)*inv,low=min(a,b),high=max(a,b);
   return vec2(max(max(low.x,low.y),max(low.z,0.)),min(min(high.x,high.y),min(high.z,limit)));
 }
-// Leaves a few metres of view around the eye, however thick the cloud.
+// However thick the cloud, whatever is within about 13 metres of the eye stays
+// readable: more than half of its light gets through.
 float roomToSee(float raw,float t){
-  return min(raw,mix(.075,RANGE,smoothstep(6.,60.,t)))*smoothstep(.4,5.5,t);
+  return min(raw,mix(.05,RANGE,smoothstep(12.,52.,t)))*smoothstep(.4,5.5,t);
 }
 float thickness(vec3 p,float near,float blur){
   vec3 place=dustPlace(p);

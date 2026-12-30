@@ -11,9 +11,13 @@ export const MAX_STEP=1/30
 const SOURCES=160,QUADS=3072,FLOATS=16
 const SETTLE=.32,WEIGHT=14,LIFT=7.5,SWIRL=.75
 const WIND=[1.7,-.9]
-// Dust fades by itself in FADE seconds, faster once the air has been quiet
-// for a while. Nothing visible is left after REST seconds.
-const FADE=42,REST=78
+// Seconds until dust is old, then the shares it loses per second while young
+// and when old, and how much faster thick old dust clears. A street that was
+// buried is back in view to 25 m after 15 s and to 150 m after 40 s.
+const FADING=[6.2,.02,.012,.95]
+// Once nothing new was raised for LULL seconds the rest goes too. After REST
+// seconds the simulation sleeps.
+const LULL=38,REST=80
 const PHASE=1.6 // seconds before detail noise is laid out afresh, or shear smears it
 const LEAN=.34,LEAN_MAX=46 // how far the grid moves towards the player
 
@@ -306,11 +310,11 @@ export class Dust{
     this.into(s.width,s.height,v[1],d[1])
     p.carry.use().tex('velocity',v[0]).tex('density',d[0]).tex('roofs',this.roofs).set('dt',dt).set('fall',SETTLE)
     ctx.quad()
-    const age=Math.max(0,(this.quiet-FADE*.8)/(REST-FADE*.8))
+    const age=Math.max(0,(this.quiet-LULL)/(REST-LULL))
     this.into(s.width,s.height,v[2],d[2])
     p.force.use().tex('velocity',v[0]).tex('density',d[0]).tex('carriedVelocity',v[1]).tex('carriedDensity',d[1])
       .tex('curl',this.curl).tex('roofs',this.roofs).set('dt',dt).set('fall',SETTLE).set('weight',WEIGHT).set('lift',LIFT)
-      .set('swirl',SWIRL).set('fade',1/FADE+age*.22).set('age',age).set('wind',WIND)
+      .set('swirl',SWIRL).set('fading',FADING).set('age',age).set('wind',WIND)
     ctx.quad()
     this.inject(sources)
     this.solve()
@@ -364,7 +368,8 @@ export class Dust{
     this.into(s.width,s.height,this.density[2])
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count)
     p.set('moving',1)
-    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+    // Colour is pushed air, alpha marks the dust there as fresh.
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
     this.into(s.width,s.height,this.velocity[2])
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count)
     gl.disable(gl.BLEND)

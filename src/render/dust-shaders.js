@@ -1,7 +1,7 @@
 import {gridGLSL,layeredMain} from './dust-grid.js'
 
 // The passes of the dust simulation, in the order dust.js runs them.
-//   velocity  xyz in m/s
+//   velocity  xyz in m/s, w how fresh the dust there is: 1 when raised, 0 when old
 //   density   r mineral dust and g soot as extinction per metre, b heat,
 //             a air forced out of this cell per second (this step only)
 // Extinction 1 means that one metre of cloud hides 63% of what is behind it.
@@ -73,7 +73,8 @@ void main(){
 // front down the street.
 export const forceShader=s=>gridGLSL(s)+solids+`
 uniform sampler2D velocity,density,carriedVelocity,carriedDensity,curl;
-uniform float dt,fall,weight,lift,swirl,fade,age;
+uniform float dt,fall,weight,lift,swirl,age;
+uniform vec4 fading; // seconds of youth, loss per second when young and old, clumping when old
 uniform vec2 wind;
 layout(location=0) out vec4 newVelocity;
 layout(location=1) out vec4 newDensity;
@@ -92,13 +93,13 @@ void main(){
   if(solid(c)){
     // Walls repeat the air beside them, so dust touches the facades and
     // smooth lookups next to a wall lose nothing.
-    vec4 sum=vec4(0.);float n=0.;
+    vec4 sum=vec4(0.);float n=0.,fresh=0.;
     for(int i=0;i<4;i++){
       ivec3 a=c+ivec3(i==0?-1:i==1?1:0,0,i==2?-1:i==3?1:0);
       if(a.x<0||a.z<0||a.x>=N.x||a.z>=N.z||solid(a))continue;
-      sum+=texelFetch(density,at(a),0);n+=1.;
+      sum+=texelFetch(density,at(a),0);fresh+=texelFetch(velocity,at(a),0).w;n+=1.;
     }
-    newVelocity=vec4(0.);
+    newVelocity=vec4(0.,0.,0.,fresh/max(n,1.));
     newDensity=vec4(sum.rgb/max(n,1.),0.);
     return;
   }
@@ -108,6 +109,7 @@ void main(){
   vec4 v=texelFetch(carriedVelocity,px,0)+.5*(v0-grid(carriedVelocity,p+move));
   bounds(velocity,p-move,low,high);
   v=clamp(v,low,high);
+  float youngest=high.w;
   vec4 d=texelFetch(carriedDensity,px,0);
   if(within(p-move+sink)){
     d+=.5*(d0-grid(carriedDensity,p+move-sink));
@@ -128,11 +130,15 @@ void main(){
   v.xz+=(wind*smoothstep(0.,60.,(float(c.y)+.5)*CELL)-v.xz)*(1.-exp(-dt*.035));
   float speed=length(v.xyz);
   v.xyz*=min(1.,48./max(speed,1e-3));
-  // Thin remains go first. Dust near the ground also falls out onto it.
-  float loss=fade+(c.y==0?.02:0.);
-  dust=max(0.,dust*exp(-dt*loss)-dt*.0004*(1.+age*6.));
-  soot=max(0.,soot*exp(-dt*(loss+.03))-dt*.0006);
-  newVelocity=vec4(v.xyz,0.);
+  // Clean air takes the age of the dust beside it, or mixing at the edge
+  // would make a new cloud look old.
+  float fresh=max(0.,mix(youngest,v.w,smoothstep(.002,.03,dust+soot))-dt/fading.x),young=smoothstep(.2,.6,fresh);
+  // Young dust hides everything. Later its grains clump and rain out, the
+  // thickest parts first, so the street comes back into view.
+  float loss=mix(fading.z,fading.y,young)+age*.25+(1.-young)*fading.w*(dust+soot),keep=1./(1.+dt*loss);
+  dust=max(0.,dust*keep-dt*.0001*(1.+age*12.));
+  soot=max(0.,soot*keep/(1.+dt*.03)-dt*.0002);
+  newVelocity=vec4(v.xyz,fresh);
   newDensity=vec4(min(dust,4.),min(soot,4.),heat*exp(-dt*.42),0.);
 }
 `
