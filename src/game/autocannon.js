@@ -5,6 +5,7 @@ import { breakTile, nearestTile } from './structure.js'
 import { markColumn } from './column-impact.js'
 import { bridgeShot } from './bridge-damage.js'
 import { dispersion, markStrike } from './sighting.js'
+import { intercept } from './missiles.js'
 
 const slot=4
 const flightSpeed=371
@@ -121,6 +122,7 @@ export function advanceRound(arena,shot,dt){
   const dir=shot.v.clone().normalize()
   // Swept segment catches thin columns between two consecutive solver steps.
   const reach=shot.v.length()*dt+.005
+  if(intercept(arena,shot.p,dir,reach,dt))return false
   const hit=arena.physics.ray(shot.p,dir,reach,arena.held,true)
   const surface=waterPoint(shot.p,dir,hit?.dist??reach)
   const contact=arena.crowd?.personRay?.(shot.p,dir,hit?.dist??reach)

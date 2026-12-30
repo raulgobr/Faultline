@@ -8,7 +8,7 @@ import { Physics, gravity, halfExtent, stepSize, massOf } from './physics.js'
 import { Score } from './score.js'
 import { GuidedCars } from './guided-cars.js'
 import { DriverAlarm } from './driver-alarm.js'
-import { advanceTraffic, traffic, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
+import { advanceTraffic, traffic, updateSignals, crumple, TrafficGrid, crashSeverity } from './traffic.js'
 import {
   breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, blastExposure
 } from './structure.js'
@@ -23,8 +23,10 @@ import { liftPeople } from './crowd-lift.js'
 import { bridgeShot,bridgeBlast,bridgeImpact } from './bridge-damage.js'
 import { advanceBridges,settleBridges } from './bridge-collapse.js'
 import {advanceDriver,driverImpact,retireDriver} from './drivers.js'
+import { explodeCar, writeOff } from './car-wreck.js'
 import { exposeOffices } from './interior.js'
 import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
+import { intercept } from './missiles.js'
 import { launchVector, leadPath, markStrike } from './sighting.js'
 import { advanceHazards } from './hazards.js'
 import { releaseDispatch } from './dispatch.js'
@@ -132,7 +134,7 @@ export class Arena {
   }
 
   award(p,points,category,chain) {
-    if(this.unpaid)return
+    if(this.unpaid||chain?.unpaid)return
     const before = this.score.total
     this.score.add(points,category,chain)
     if (this.score.total>before) this.emit('hit',p.clone(),this.score.total-before)
@@ -312,8 +314,10 @@ export class Arena {
       const hit = this.physics.ray(shot.p,dir,reach,null,true)
       const surface=waterPoint(shot.p,dir,hit?.dist??reach)
       const contact=shot.kind==='impulse'&&this.crowd?.personRay?.(shot.p,dir,hit?.dist??reach)
+      const missile=shot.kind==='impulse'&&intercept(this,shot.p,dir,hit?.dist??reach,dt)
       shot.life -= dt
-      if (contact) {
+      if (missile) this.blast(missile,IMPULSE_RADIUS,dir)
+      else if (contact) {
         markStrike(this,contact.p,{person:true})
         resolveContact(this.crowd,contact,dir,9.5,'impulse')
         this.emit('contact',contact.p)
@@ -568,7 +572,7 @@ export class Arena {
     const size = Math.min(7,Math.sqrt(tiles.length)*1.2)
     this.emit('shatter',p.clone(),size,outward,breakMix(tiles,b))
     this.crowd?.uncover?.(b,tiles)
-    this.award(p,tiles.reduce((v,t)=>v+(t.wall?125:75),0),'structure')
+    this.award(p,tiles.reduce((v,t)=>v+(t.wall?125:75),0),'structure',chain)
     // Nothing is left of a storey that has lost its last bay.
     if(!b.front)lower(this,b,chain)
     const joint = weakestJoint(b)
@@ -581,7 +585,7 @@ export class Arena {
       }
       // The first failing strike owns delayed shears, even when a later
       // impact accelerates the collapse or hits a different storey.
-      chain=b.failure?.chain??chain??this.score.beginChain()
+      chain=b.failure?.chain??chain??this.score.beginChain(this.unpaid)
       b.failure = {joint,source:p.clone(),at,chain}
     } else if (isolated.length && b.failure) {
       // The released corner can unload a marginal joint during its
@@ -693,51 +697,7 @@ export class Arena {
   }
 
   wreck(obj) {
-    if(obj.wrecked || !obj.body)return
-    this.activate(obj)
-    obj.wrecked=true
-    obj.fuse=undefined
-    driverImpact(this,obj,true)
-    const tanker=obj.kind==='tanker'
-    // Vent the fuel tank off-centre. Loose parts start with v + omega x r
-    // and the remaining chassis receives their opposite ejection impulses.
-    const charge=vec(0,tanker?.2:-.23,tanker?.87:1.04).applyQuaternion(obj.q).add(obj.p)
-    const velocity=toVec(obj.body.linvel()), omega=toVec(obj.body.angvel())
-    const com=toVec(obj.body.worldCom())
-    const panels=detachPanels(obj)
-    const panelMass=tanker?.055:.023
-    this.physics.shedMass(obj,panelMass*panels.length)
-    for (const part of obj.full) {
-      part.color = part.mat===MAT.GLASS ? 0x13181e : part.mat===MAT.METAL?0x55514d:0x393631
-      if (part.mat===MAT.GLOW||part.cabin) part.mat=MAT.PLAIN
-    }
-    // The ground reflects pressure back into a low vehicle. A car already in
-    // flight retains its trajectory instead of jumping upwards a second time.
-    const road=this.physics.ray(obj.p,vec(0,-1,0),obj.s.y*.5+3,obj)
-    if(road){
-      const reflection=clamp(1-(road.dist-obj.s.y*.5)/3,0,1)
-      this.kick(obj,UP.clone().multiplyScalar(obj.mass*reflection*(tanker?8.6:6.1)),charge)
-    }
-    this.score.destroy(obj)
-    this.award(obj.p,tanker?3000:750,'vehicle')
-    this.emit('fire',obj.p.clone(),tanker?4.8:2.1,null,obj)
-    this.blast(charge,tanker?17.5:5.5,null,null,obj)
-    for(const panel of panels) {
-      const local=panel.p.clone()
-      if(local.y>0)local.y+=.21
-      else local.z+=Math.sign(local.z)*.18
-      const centre=local.applyQuaternion(obj.q).add(obj.p)
-      const arm=centre.clone().sub(com)
-      const ejection=centre.clone().sub(charge).normalize().addScaledVector(UP,.7)
-        .add(this.scatter(.39)).setLength(this.range(8,19))
-      const q=obj.q.clone().multiply(panel.q), size=panel.s.clone()
-      size.y=Math.max(.08,size.y)
-      const fragment={p:centre,q,s:size,kind:'panel',active:true,rubble:true,
-        mass:panelMass,parts:[{...panel,p:vec(),q:ID,color:0x62584d,mat:MAT.METAL}]}
-      const v=vec().crossVectors(omega,arm).add(velocity).add(ejection)
-      this.addRubble(fragment,v)
-      this.kick(obj,v.clone().sub(velocity).multiplyScalar(-fragment.mass),centre)
-    }
+    explodeCar(this,obj)
   }
 
   // At a contact point angular velocity can add a substantial closing speed
@@ -960,8 +920,7 @@ export class Arena {
         if(a.military&&a.hp>0)this.response?.damage(a,a.p,a.hp)
         if(a.vehicle&&!a.wrecked){
           a.wrecked=true
-          this.score.destroy(a)
-          this.award(a.p,a.kind==='tanker'?3000:750,'vehicle')
+          writeOff(this,a)
         }
         a.body.setLinearDamping(1.63)
         a.body.setAngularDamping(1.75)

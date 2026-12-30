@@ -45,15 +45,18 @@ test('several destroyed buildings escalate faster than the same number of floors
   assert.equal(many.r.level,2)
 })
 
-test('a major incident earns all six tiers without skipping dispatch intervals or requiring extra shots',()=>{
+test('a major incident earns all six tiers one after another without requiring extra shots',()=>{
   const s=incident()
-  damage(s.score,16,12)
+  damage(s.score,4,12)
+  assert.ok(s.r.points>600&&s.r.points<700)
+  while(s.r.targetLevel<6)s.score.destroy({kind:'bridge'})
+  const {points}=s.r
   assert.equal(s.r.pending,6)
   assert.equal(s.r.level,0)
   let previous=0
   for(const [i,delay] of [15,30,42,45,51,60].entries()){
     const at=s.r.advance
-    assert.ok(at-previous>=delay*.4-1e-8 && at-previous<=delay)
+    assert.ok(at-previous>=4-1e-8 && at-previous<=delay)
     s.advance(at-.01)
     assert.equal(s.r.level,i)
     s.advance(at)
@@ -61,8 +64,45 @@ test('a major incident earns all six tiers without skipping dispatch intervals o
     assert.equal(s.r.pending,5-i)
     previous=at
   }
+  assert.equal(s.r.points,points)
   assert.deepEqual(s.stars.map(([n])=>n),[1,2,3,4,5,6])
-  assert.ok(previous>90 && previous<243)
+})
+
+test('the more of the city is gone, the sooner the next star comes',()=>{
+  const times=[1,2,3,4,6,8,11].map(n=>{
+    const s=incident()
+    damage(s.score,n,12)
+    const at=[]
+    while(s.r.pending){
+      s.advance(s.r.advance)
+      at.push(s.arena.time)
+    }
+    return at
+  })
+  // One or two buildings are ordinary trouble.
+  assert.equal(times[0][0],15)
+  assert.equal(times[1][0],15)
+  assert.ok(times[1][1]>30)
+  for(let i=1;i<times.length;i++)for(const [star,at] of times[i-1].entries()){
+    assert.ok(times[i][star]<=at+1e-9,'star '+(star+1)+' after '+times[i][star]+' s instead of '+at)
+  }
+  // From six on, everything comes within half a minute, still star by star.
+  assert.equal(times.at(-1).length,6)
+  for(const at of times.slice(4)){
+    assert.ok(at.at(-1)<30,'last star after '+at.at(-1))
+    assert.ok(at.every((time,i)=>!i||time-at[i-1]>=4-1e-9))
+  }
+})
+
+test('destruction during the wait brings the next star forward',()=>{
+  const s=incident()
+  damage(s.score,1,12)
+  s.advance(6)
+  assert.equal(s.r.level,0)
+  damage(s.score,9,12)
+  assert.ok(s.r.advance<=6)
+  s.advance(6.02)
+  assert.equal(s.r.level,1)
 })
 
 test('one distinct vehicle counts once and weighted severity ignores the arcade multiplier',()=>{

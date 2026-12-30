@@ -45,6 +45,7 @@ export function collapse(arena,b){
   const s=shear(b,joint,source),{seam}=s
   b.leaning??={dir:s.dir.clone(),amount:clamp((joint.eccentricity??0)*8/b.w,.25,1)}
   s.chain=chain
+  s.unpaid=!!chain.unpaid
   arena.crowd?.occupants?.detach(b,arena.crowd.time)
   arena.changed.add(b)
   const p=vec(b.x,b.top+H*.5,b.z),floors=1+s.layers.length
@@ -138,12 +139,28 @@ function strikeBlock(arena,s,at,radius,dir,round){
   return true
 }
 
+// Whoever started a chain of damage is paid for everything in it. Nobody is
+// for what the missiles of the city's own forces have started.
+const charge=(arena,chain)=>{arena.unpaid=!!chain?.unpaid}
 export function advanceFalls(arena,dt){
+  try{advance(arena,dt)}finally{arena.unpaid=false}
+}
+function advance(arena,dt){
   for(const b of arena.city.towers){
-    if(b.failure&&arena.time>=b.failure.at)collapse(arena,b)
-    if(b.front)watchStump(arena,b)
-    if(b.spoil||b.cellar||b.lobes?.size)bury(arena,b)
+    if(b.failure&&arena.time>=b.failure.at){
+      charge(arena,b.failure.chain)
+      collapse(arena,b)
+    }
+    if(b.front){
+      charge(arena,b.front.chain)
+      watchStump(arena,b)
+    }
+    if(b.spoil||b.cellar||b.lobes?.size){
+      charge(arena,b.spoilChain)
+      bury(arena,b)
+    }
   }
+  arena.unpaid=false
   emptyQueue(arena)
   if(!arena.falling.length)return
   flattenCars(arena,dt)
@@ -158,12 +175,17 @@ export function advanceFalls(arena,dt){
   const contacts=advanceBlocks(blocks,world,dt)
   for(const c of contacts){
     if(!c.s.body||c.other&&!c.other.body)continue
+    charge(arena,c.s.chain)
     greet(arena,c)
     c.s.loaded=true
     if(isYielding(c))c.s.yielding=true
     crush(arena,c)
   }
-  for(const s of blocks)if(s.body&&!s.hanging)follow(arena,s,contacts)
+  for(const s of blocks)if(s.body&&!s.hanging){
+    charge(arena,s.chain)
+    follow(arena,s,contacts)
+  }
+  arena.unpaid=false
   flushStruck(arena)
   forgetContacts()
 }

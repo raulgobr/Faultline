@@ -1,11 +1,21 @@
 import {vec,FORWARD,UP,clamp,TAU} from './common.js'
 import {crewHeight,hostileCrew} from './crowd.js'
 
-const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER'}
-const RATED={patrol:75,helicopter:125,apc:160,tank:240}
+const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',
+  fighter:'F-16',missile:'MISSILE'}
+const FALLING={helicopter:'HELI · FALLING',fighter:'F-16 · FALLING'}
+const RATED={patrol:75,helicopter:125,apc:160,tank:240,fighter:110}
+const REACH={officer:111,troop:111,fighter:950,missile:950},NEARBY=315
 // X chooses firepower first, then remaining health. A powerless falling
 // aircraft stays trackable when no active enemy remains in sight.
-const POWER={tank:6,helicopter:5,apc:4,troop:3,officer:2,patrol:1}
+const POWER={missile:8,fighter:7,tank:6,helicopter:5,apc:4,troop:3,officer:2,patrol:1}
+// Jets and missiles come first once they are close enough to be hit. Further
+// away they must not pull the aim off everything else.
+const IN_RANGE={missile:380,fighter:430}
+function powerOf(m){
+  if(m.obj.failing)return 0
+  return m.dist>(IN_RANGE[m.kind]??Infinity)?.5:POWER[m.kind]
+}
 const INK='#130d16df', RED='#ff5451', ORANGE='#ff7746', LOCK='#ffbd48'
 const byPriority=(a,b)=>a.score-b.score
 const byThreat=(a,b)=>b.power-a.power||(b.obj.hp??1)-(a.obj.hp??1)||
@@ -119,19 +129,21 @@ export class Targets{
       if(person)m.point.y+=crewHeight(obj)
       m.delta.subVectors(m.point,eye)
       m.dist=m.delta.length()
-      if(m.dist<.43 || m.dist>(person?111:315))return
+      if(m.dist<.43 || m.dist>(REACH[kind]??NEARBY))return
       m.cos=m.delta.dot(dir)/m.dist
-      m.power=obj.failing?0:POWER[kind]
+      m.power=powerOf(m)
       m.locked=this.lock===obj
       m.score=1-m.cos+Math.min(.112,m.dist*.00067)-(m.locked?.165:0)
       m.pulse=clamp(1-((arena.time??0)-(obj.lastShot??-Infinity))/.67,0,1)
       if(!tracking&&!m.locked)m.score-=.12*m.pulse
+      if(kind==='missile'){m.score-=2;m.pulse=1}
       m.tint=m.locked?LOCK:person?ORANGE:RED
       list.push(m)
     }
     for(const unit of response.units){
       if(NAMES[unit.kind]&&unit.hp>0)consider(unit,unit.kind,false)
     }
+    for(const missile of response.missiles||[])if(!missile.struck)consider(missile,'missile',false)
     for(const person of arena.crowd?.armed??arena.crowd?.people??[]){
       if(!hostileCrew(person,response))continue
       consider(person,person.role==='patrol'?'officer':'troop',true)
@@ -174,8 +186,8 @@ export class Targets{
       // round's flight. Track ahead only for projectile weapons.
       const speed=player.weapon===4?371:player.weapon===0?156:0
       if(speed&&m.obj.v){
-        const flight=m.dist/speed
-        const point=this.lead.copy(m.point).addScaledVector(m.obj.v,Math.min(flight+.042,.93))
+        const flight=this.meet(m,player.eye,speed)
+        const point=this.lead.copy(m.point).addScaledVector(m.obj.v,flight+.042)
         if(player.weapon===4)point.y+=4.905*flight*flight
         return point
       }
@@ -183,6 +195,17 @@ export class Targets{
     }
     this.lock=null
     return null
+  }
+
+  // Seconds until a round and its target are at the same place. A jet covers
+  // more than its own distance in that time, so close in on the answer.
+  meet(m,eye,speed){
+    const fast=m.kind==='fighter'||m.kind==='missile',most=fast?2:.93
+    let flight=Math.min(most,m.dist/speed)
+    if(fast)for(let i=0;i<4;i++){
+      flight=Math.min(most,this.lead.copy(m.point).addScaledVector(m.obj.v,flight).distanceTo(eye)/speed)
+    }
+    return flight
   }
 
   project(m,w,h,f,k){
@@ -215,7 +238,7 @@ export class Targets{
 
   label(m,w,h,k){
     const c=this.ctx
-    const title=m.obj.failing?'HELI · FALLING':NAMES[m.kind],range=Math.round(m.dist)+' m'
+    const title=m.obj.failing?FALLING[m.kind]:NAMES[m.kind],range=Math.round(m.dist)+' m'
     const titleWidth=c.measureText(title).width
     const width=Math.ceil(titleWidth+c.measureText(range).width+25*k)
     const height=21*k,r=m.r+(m.locked?10:6)*k

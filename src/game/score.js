@@ -1,7 +1,7 @@
 import { RUN_TIME } from './common.js'
 
 export const DESTRUCTION={
-  tower:'Buildings',floors:'Floors lost',bridge:'Bridges',helicopter:'Helicopters',tank:'Tanks',
+  tower:'Buildings',floors:'Floors lost',bridge:'Bridges',helicopter:'Helicopters',fighter:'F-16s',tank:'Tanks',
   patrol:'Police cars',apc:'Armored carriers',engine:'Fire engines',tanker:'Fuel tankers',traffic:'Civilian cars'
 }
 export const FATALITIES={
@@ -42,8 +42,9 @@ export class Score {
   }
   // Keep the cause on physical fragments, independent of the combo clock.
   // Weak membership avoids retaining buildings in a saved results screen.
-  beginChain(){
-    const chain={id:++this.sequence,buildings:0,floors:0,points:0}
+  // Nobody is paid for a building that a missile of the F-16s has brought down.
+  beginChain(unpaid=false){
+    const chain={id:++this.sequence,buildings:0,floors:0,points:0,unpaid:!!unpaid}
     this.links.set(chain,new WeakSet())
     return chain
   }
@@ -65,6 +66,7 @@ export class Score {
         if(floors<=0)return
         this.lostFloors.set(object,lost)
       }
+      if(chain?.unpaid)return
       this.floors+=floors
       this.counts.floors+=floors
       const members=this.links.get(chain)

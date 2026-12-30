@@ -1,3 +1,4 @@
+import {writeOff} from './car-wreck.js'
 import {UP} from './common.js'
 import {onLand} from './world.js'
 import {halfExtent} from './physics.js'
@@ -96,8 +97,7 @@ export function swallow(arena,o){
     o.cabinDamage=1
     driverImpact(arena,o,true)
     o.wrecked=true
-    arena.score.destroy(o)
-    arena.award(o.p,o.kind==='tanker'?3000:750,'vehicle')
+    writeOff(arena,o)
   }
   arena.remove(o)
 }

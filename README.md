@@ -103,13 +103,17 @@ The first patrol takes 15 seconds of simulation time after a report. Separate co
 | 3 | 16.8–42 seconds | Helicopter and armored support |
 | 4 | 18–45 seconds | Tanks |
 | 5 | 20.4–51 seconds | Additional air support |
-| 6 | 24–60 seconds | Full mobilization |
+| 6 | 24–60 seconds | Two F-16s with guided missiles, on top of everything else |
+
+**Tear down a lot of the city and the stars come much faster.** From the third fallen building on every wait gets shorter. From the sixth on, the first patrol leaves after 5 seconds and each further star follows after about 4.
 
 These intervals apply once enough damage has been reported. Patrol officers engage at short range and low altitude. Helicopters and military units can engage higher and farther away. Turrets must turn toward you before firing. A damaged helicopter can trail smoke, shed its rotor and fall. Fire engines respond to fires independently. Your armor recovers after a break in incoming hits. When it runs out, the game redeploys you.
 
+**The F-16s** come in from more than a kilometre away, fire up to two missiles each on the way, pass low overhead and turn around for the next run. A missile follows you while it sees you. The HUD shows **Missile incoming**, a marker shows where it is, and beeps get faster as it comes closer. Break its view with a building, vanish with **V**, or shoot it down: hold **X** to aim at it once it is within 380 m. A direct hit costs about 8% armor. What it hits instead of you takes real damage, and that damage gives you no points and no stars. A jet that is shot down trails smoke and crashes into whatever is below. It is worth 1,500 points.
+
 **V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet and out of sight eventually lowers the wanted level.
 
-Red and orange rings mark enemies. Gold marks the current focus. **X** prioritizes tanks, helicopters, armored carriers, soldiers, officers and patrol cars, in that order. Among equal threats, the enemy with the most health left takes priority. A falling helicopter is a last resort. Walls, other people and rubble can block a lock. Release **X** to resume manual aim.
+Red and orange rings mark enemies. Gold marks the current focus. **X** prioritizes missiles and F-16s in range, then tanks, helicopters, armored carriers, soldiers, officers and patrol cars, in that order. Among equal threats, the enemy with the most health left takes priority. A falling helicopter is a last resort. Walls, other people and rubble can block a lock. Release **X** to resume manual aim.
 
 **Run stats** also appear on pause and at the end of Time attack. Each vehicle counts once, including secondary wrecks. A building counts at its first collapse and later failures add only newly lost floors. A bridge counts once when no driving route remains across it. Evacuations and fatalities are tracked separately. Fatalities give no damage points.
 
@@ -200,10 +204,10 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
   - City: `arena.js`, `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js`, `flora.js`, `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `far-*.js`.
   - Destruction: `structure.js`, `collapse.js`, `front.js`, `crush-front.js`, `block.js`, `snap.js`, `crumple.js`, `footing.js`, `spoil.js`, `debris.js`, `burial.js`, `physics.js`, `solver.js`, `column-impact.js`, `masonry.js`, `tower-parts.js`, `bearings.js`, `crush.js`, `fracture-detail.js`, `section-contact.js`, `pile-contact.js`, `roof-support.js`, `held-impact.js`, `meteor-roof.js`, `craters.js`, `crater-mesh.js`, `ruins.js`, `ruin-model.js`, `wreckage.js`, `rubble-impact.js`.
   - Bridges: `bridge-*.js`.
-  - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js`, `driver-alarm.js`, `player-traffic.js`, `movers.js`, `fleet.js`.
+  - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `movers.js`, `fleet.js`.
   - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`.
   - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js`, `sighting.js`, `head-mesh.js`, `body-mesh.js`.
-  - Pursuit: `response.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
+  - Pursuit: `response.js` (stars and units), `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software.js` and `software-materials.js` are the CPU fallback.
   - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes).

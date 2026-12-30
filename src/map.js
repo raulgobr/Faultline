@@ -249,6 +249,10 @@ function traffic(c,arena,view,k,clock){
       road(c,-5,0,10,0,1.68,tint)
       road(c,0,-5,0,10,1.68,tint)
       circle(c,0,0,2.7,'#20141d',tint,1.4)
+    }else if(u.kind==='fighter'){
+      c.rotate(Math.atan2(u.v.x,-u.v.z))
+      c.beginPath();c.moveTo(0,-8);c.lineTo(6,6);c.lineTo(0,3);c.lineTo(-6,6);c.closePath()
+      c.fillStyle=tint;c.fill()
     }else{
       c.rotate(Math.PI/4)
       rect(c,0,0,6.6,6.6,'#15141c')
@@ -256,6 +260,7 @@ function traffic(c,arena,view,k,clock){
     }
     c.restore()
   }
+  for(const {p} of arena.response?.missiles||[])circle(c,p.x,p.z,k*2.6,'#fff2c2',color.enemy,k*1.2)
 }
 
 function locator(c,player,k){

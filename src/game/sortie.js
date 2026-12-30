@@ -1,0 +1,254 @@
+import {Matrix4} from 'three'
+import {vec,clamp,damp,UP,FORWARD} from './common.js'
+import {WATER,onLand,waterPoint} from './world.js'
+import {updateUnit} from './fleet.js'
+import {cover,inView} from './spawn-sight.js'
+import {approach,launchMissile} from './missiles.js'
+
+// The two F-16s of the sixth star. Each runs in from far away, fires on the way,
+// roars past the target, pulls up into a hard turn and comes back from another
+// side. The flight is a coordinated turn: lift only ever points out of the top
+// of the aircraft, so it has to roll before it can turn.
+const GRAVITY=9.81
+const CRUISE=150,DASH=188    // m/s
+const PULL=7.4*GRAVITY
+const ROLL=3.7               // rad/s
+const FAR=1250               // where they come from and vanish
+const EXTEND=640             // a pass ends this far behind the target
+const PASS=520               // turning away further out than this is no pass
+const OVER=26,SPAN=15        // clearance above and beside the roofs
+const REACH=700,CLOSE=250    // launch distances
+const LOOK=.12               // seconds between two looks at the roofs ahead
+const AHEAD=12,STRIDE=.33    // places looked at, and seconds between them
+export const STORES=4
+const course=vec(),f=vec(),want=vec(),axis=vec(),right=vec(),nose=vec(),top=vec(),basis=new Matrix4()
+const heading=(x,z)=>Math.atan2(-x,-z)
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+
+// Comes from a side that the player does not watch. The second one joins the
+// first, so that they arrive as a pair.
+export function enter(response,u,target,n){
+  const {arena}=response,side=n%2?1:-1
+  const lead=response.units.find(a=>a.kind==='fighter'&&!a.failing&&a.phase==='run'&&!a.passes)
+  if(lead){
+    course.set(lead.v.x,0,lead.v.z).normalize()
+    u.p.copy(lead.p).addScaledVector(course,-90)
+    u.p.x-=course.z*48*side
+    u.p.z+=course.x*48*side
+    u.p.y+=14
+  }else{
+    const first=response.rng()*Math.PI*2
+    for(let i=0;i<9;i++){
+      const angle=first+i*2.4
+      u.p.set(target.x+Math.sin(angle)*FAR,target.y+150,target.z-Math.cos(angle)*FAR)
+      if(!inView(arena,u.p,u.p.y))break
+    }
+    course.set(target.x-u.p.x,0,target.z-u.p.z).normalize()
+  }
+  u.v.copy(course).multiplyScalar(CRUISE)
+  u.top=vec(0,1,0)
+  u.stick={pitch:0,roll:0}
+  Object.assign(u,{phase:'run',side,passes:0,stores:STORES,nextShot:0,nextLook:0,nearest:Infinity,climb:-Infinity,
+    speed:CRUISE,burner:.35,load:1,rate:0,lane:side*(14+response.rng()*24),band:lead?19:0,failing:false})
+  pose(u,1)
+  return u
+}
+
+function roofAt(arena,x,z){
+  let height=0
+  for(const b of arena.city.towers){
+    if(!b.rows.length||Math.abs(x-b.x)>b.w*.5+SPAN||Math.abs(z-b.z)>b.d*.5+SPAN)continue
+    height=Math.max(height,b.top)
+    for(const {p,s,cosmetic} of b.crown||[])if(!cosmetic)height=Math.max(height,p.y+s.y*.5)
+  }
+  return height
+}
+// How fast it has to climb to clear every roof along the turn that it is in.
+function climbNeeded(arena,u,to,rate){
+  const V=Math.max(80,Math.hypot(u.v.x,u.v.z))
+  let angle=heading(u.v.x,u.v.z),{x,z}=u.p,left=Math.abs(to),need=-Infinity
+  for(let i=1;i<=AHEAD;i++){
+    const turn=Math.min(left,rate*STRIDE)
+    left-=turn
+    angle+=turn*Math.sign(to)
+    x-=Math.sin(angle)*V*STRIDE
+    z-=Math.cos(angle)*V*STRIDE
+    const roof=roofAt(arena,x,z)
+    if(roof)need=Math.max(need,(roof+OVER+u.band*.5-u.p.y)/(i*STRIDE))
+  }
+  return need
+}
+
+// Turns the path toward the course and height within the limits of roll rate
+// and load. Staying clear of the ground comes first, the turn gets the rest.
+function steer(u,dt,to,height,speed,limit=PULL){
+  const V=Math.max(60,u.v.length()),flat=Math.max(1,Math.hypot(u.v.x,u.v.z))
+  const vy=Math.max(clamp((height-u.p.y)*.55,-38,62),Math.min(u.climb,95))
+  const rise=clamp((vy-u.v.y)*1.7,-.8*GRAVITY,4.6*GRAVITY)+GRAVITY
+  const room=Math.sqrt(Math.max(0,limit*limit-rise*rise))
+  const turn=clamp(to*1.7*V,-room,room)
+  f.copy(u.v).divideScalar(V)
+  // A positive turn goes to the left, seen from above.
+  want.set(u.v.z/flat*turn,rise,-u.v.x/flat*turn)
+  want.addScaledVector(f,-want.dot(f))
+  const lift=want.length()
+  want.divideScalar(Math.max(.1,lift))
+  u.top.addScaledVector(f,-u.top.dot(f)).normalize()
+  const angle=Math.atan2(axis.crossVectors(u.top,want).dot(f),u.top.dot(want))
+  const rate=lift>2?clamp(angle*5,-ROLL,ROLL):0
+  u.top.applyAxisAngle(f,rate*dt)
+  const held=lift*Math.max(0,u.top.dot(want))
+  u.v.addScaledVector(u.top,held*dt)
+  u.v.y-=GRAVITY*dt
+  u.v.setLength(damp(V,speed,.6,dt))
+  u.load=held/GRAVITY
+  u.stick.pitch=damp(u.stick.pitch,clamp((u.load-1)/5,-1,1),7,dt)
+  u.stick.roll=damp(u.stick.roll,rate/ROLL,9,dt)
+}
+
+// The nose points slightly above the path, more so under load.
+function pose(u,load){
+  f.copy(u.v).normalize()
+  u.top.addScaledVector(f,-u.top.dot(f)).normalize()
+  const lift=.02+.017*clamp(load,0,8)
+  nose.copy(f).multiplyScalar(Math.cos(lift)).addScaledVector(u.top,Math.sin(lift))
+  top.copy(u.top).multiplyScalar(Math.cos(lift)).addScaledVector(f,-Math.sin(lift))
+  right.crossVectors(nose,top)
+  u.q.setFromRotationMatrix(basis.makeBasis(right,top,nose.negate()))
+}
+
+function pass(response,u){
+  const {arena,player}=response,now=heading(u.v.x,u.v.z),angle=1.25
+  u.phase='break'
+  u.passes++
+  // Break to the side with the lower roofs.
+  const left=climbNeeded(arena,u,angle,.42),other=climbNeeded(arena,u,-angle,.42)
+  if(Math.abs(left-other)>6)u.side=left<other?1:-1
+  u.out=now+angle*u.side
+  arena.emit('jetPass',u.p.clone(),u.p.distanceTo(player.eye),u.v.clone().normalize(),u)
+}
+function plan(response,u,target,away){
+  const dx=target.x-u.p.x,dz=target.z-u.p.z,d=Math.max(1,away)
+  if(u.phase==='break'){
+    if(away<EXTEND)return u.out
+    u.phase=u.stores>0&&response.level>=6?'run':'home'
+    u.side*=-1
+    u.nearest=Infinity
+  }
+  if(u.phase==='home')return heading(-dx,-dz)
+  u.nearest=Math.min(u.nearest,away)
+  if(away>u.nearest+6&&u.nearest<PASS){
+    pass(response,u)
+    return u.out
+  }
+  // Aim past the target on one side. A pass is louder and safer than a crash.
+  const lane=Math.min(1,away/120)*u.lane
+  return heading(dx/d+dz/d*lane/d,dz/d-dx/d*lane/d)
+}
+
+const heights={run:0,break:74,home:130}
+// Returns true once the aircraft has left the scene.
+export function flySortie(response,u,dt){
+  const {arena,player}=response,target=response.lastKnown,t=arena.time
+  u.viewDistance=u.p.distanceTo(player.eye)
+  if(u.failing)return plunge(response,u,dt)
+  if(response.level<6&&u.age>4&&u.phase==='run')u.phase='home'
+  const away=Math.hypot(target.x-u.p.x,target.z-u.p.z)
+  let to=wrap(plan(response,u,target,away)-heading(u.v.x,u.v.z))
+  // Halfway round it must not change its mind about the direction.
+  if(Math.abs(to)>2.3)to=Math.abs(to)*u.side
+  if(t>=u.nextLook){
+    u.nextLook=t+LOOK
+    u.climb=climbNeeded(arena,u,to,PULL*.9/CRUISE)
+  }
+  const dash=u.phase!=='run'
+  steer(u,dt,to,target.y+(target.y>60?46:90)+u.band+heights[u.phase],dash?DASH:CRUISE)
+  u.burner=damp(u.burner,dash?1:.3,2.2,dt)
+  f.copy(u.v).normalize()
+  const wall=cover(arena,u.p,f,u.v.length()*dt+8,u)
+  if(wall)return crash(response,u,wall)
+  advance(u,dt,t,u.load)
+  if(u.phase==='run')engage(response,u,target,away,t)
+  if(u.phase!=='home'||away<FAR)return false
+  if(!u.stores)response.reserve.fighter=t+9
+  return away>FAR+500||!inView(arena,u.p,u.p.y,u)
+}
+function advance(u,dt,t,load){
+  u.p.addScaledVector(u.v,dt)
+  u.speed=u.v.length()
+  pose(u,load)
+  updateUnit(u,dt,t,FORWARD)
+  u.body.setNextKinematicTranslation(u.p)
+  u.body.setNextKinematicRotation(u.q)
+}
+
+// Two missiles on every pass, if one of them has a way to the target.
+const MEMORY=5
+function engage(response,u,target,away,t){
+  const {arena,player,seenAt}=response
+  if(u.stores<=0||t<u.nextShot||t<response.nextMissile||away>REACH||away<CLOSE)return
+  if(response.hidden||response.level<6||player.arrival>0||t<response.reactAt||!(t-seenAt<MEMORY))return
+  const x=(target.x-u.p.x)/away,z=(target.z-u.p.z)/away
+  if(f.set(u.v.x,0,u.v.z).normalize().x*x+f.z*z<.9)return
+  const via=approach(arena,u,target)
+  if(!via){
+    u.nextShot=t+.2
+    return
+  }
+  launchMissile(response,u,via)
+  u.stores--
+  u.nextShot=t+(u.stores%2?.6:6)
+  response.nextMissile=t+.35
+}
+
+// A hit jet is out of the fight. It burns, rolls and comes down somewhere.
+export function wound(response,u,p,amount,dir){
+  const {arena}=response
+  u.hp=Math.max(1,u.hp-amount)
+  arena.emit('spark',p.clone(),Math.min(amount*.04,3),dir)
+  if(u.failing||u.hp>u.maxHp*.45)return
+  u.failing=true
+  u.failureAt=arena.time
+  u.smokeAt=u.burner=0
+  u.spin=(u.stick.roll<0?-1:1)*(1.5+response.rng()*1.4)
+  arena.emit('blast',u.p.clone(),4.5,dir)
+}
+function plunge(response,u,dt){
+  const {arena}=response,t=arena.time,age=t-u.failureAt
+  f.copy(u.v).normalize()
+  u.top.applyAxisAngle(f,u.spin*Math.min(1,age*1.5)*dt)
+  // What is left of the lift turns with the wings and soon gives out.
+  u.v.addScaledVector(u.top,GRAVITY*.55*Math.exp(-age*.7)*dt)
+  u.v.y-=GRAVITY*1.1*dt
+  u.v.multiplyScalar(Math.exp(-.05*dt))
+  f.copy(u.v).normalize()
+  const step=u.v.length()*dt,wall=cover(arena,u.p,f,step+5,u)
+  const sea=waterPoint(u.p,f,wall?.dist??step)
+  if(wall||sea||age>14||u.p.y<WATER-4)return crash(response,u,wall,sea)
+  if(t>=u.smokeAt){
+    u.smokeAt=t+.035
+    arena.emit('exhaust',vec(0,.2,6).applyQuaternion(u.q).add(u.p),1.7,u.v)
+  }
+  advance(u,dt,t,.5)
+  return false
+}
+
+// Whoever brought it down answers for the damage where it lands.
+function crash(response,u,wall,sea){
+  const {arena}=response,dir=f.copy(u.v).normalize().clone(),p=(wall?.p??sea??u.p).clone()
+  const before=arena.unpaid
+  arena.unpaid=!u.failing
+  try{
+    if(sea)arena.emit('splash',p,11)
+    arena.blast(p.clone(),wall?11:7,dir,wall?.obj?.kind==='tower'?arena.physics.ray(u.p,dir,wall.dist+3,u,true):null,u)
+    const bowl=wall?.obj?.kind==='ground'&&onLand(p.x,p.z)&&arena.craters?.hit(p,14,false)
+    if(bowl)arena.excavate(bowl,p)
+    u.crashed=true
+    u.failing=false
+    u.p.copy(p).addScaledVector(dir,-5)
+    u.v.copy(dir).multiplyScalar(15).setY(Math.max(1.5,-dir.y*4))
+    u.body.setTranslation(u.p,true)
+    response.damage(u,p,u.hp,dir)
+  }finally{arena.unpaid=before}
+  return false
+}

@@ -108,7 +108,11 @@ function grow(arena,r){
   const h=rise+(rng()-.5)*.032+(last?0:r.fill??0)
   const step={p:vec(x,r.p.y+r.s.y+h*.5,z),s:vec(w,h,d),q:ID,finish:r.latest}
   const before=r.volume
-  if(!r.elevated&&arena.active)engulf(arena,r,step)
+  if(!r.elevated&&arena.active){
+    const unpaid=arena.unpaid
+    arena.unpaid=!!(unpaid||r.latest?.chain?.unpaid)
+    try{engulf(arena,r,step)}finally{arena.unpaid=unpaid}
+  }
   r.steps.push(step)
   r.s.y+=h
   r.revision=++arena.ruinRevision

@@ -1,0 +1,64 @@
+import {vec,ID,UP,MAT,clamp,toVec} from './common.js'
+import {detachPanels} from './traffic.js'
+import {driverImpact} from './drivers.js'
+
+// Whoever hit or moved a vehicle last is credited with its loss, unless that
+// was one of the city's own missiles.
+export function writeOff(arena,car){
+  if(arena.unpaid||car.unpaid)return
+  arena.score.destroy(car)
+  arena.award(car.p,car.kind==='tanker'?3000:750,'vehicle')
+}
+
+// The tank goes up. What the explosion breaks belongs to the same cause.
+export function explodeCar(arena,obj){
+  if(obj.wrecked||!obj.body)return
+  const before=arena.unpaid
+  arena.unpaid=!!(before||obj.unpaid)
+  try{explode(arena,obj)}finally{arena.unpaid=before}
+}
+function explode(arena,obj){
+  arena.activate(obj)
+  obj.wrecked=true
+  obj.fuse=undefined
+  driverImpact(arena,obj,true)
+  const tanker=obj.kind==='tanker'
+  // Vent the fuel tank off-centre. Loose parts start with v + omega x r
+  // and the remaining chassis receives their opposite ejection impulses.
+  const charge=vec(0,tanker?.2:-.23,tanker?.87:1.04).applyQuaternion(obj.q).add(obj.p)
+  const velocity=toVec(obj.body.linvel()), omega=toVec(obj.body.angvel())
+  const com=toVec(obj.body.worldCom())
+  const panels=detachPanels(obj)
+  const panelMass=tanker?.055:.023
+  arena.physics.shedMass(obj,panelMass*panels.length)
+  for (const part of obj.full) {
+    part.color = part.mat===MAT.GLASS ? 0x13181e : part.mat===MAT.METAL?0x55514d:0x393631
+    if (part.mat===MAT.GLOW||part.cabin) part.mat=MAT.PLAIN
+  }
+  // The ground reflects pressure back into a low vehicle. A car already in
+  // flight retains its trajectory instead of jumping upwards a second time.
+  const road=arena.physics.ray(obj.p,vec(0,-1,0),obj.s.y*.5+3,obj)
+  if(road){
+    const reflection=clamp(1-(road.dist-obj.s.y*.5)/3,0,1)
+    arena.kick(obj,UP.clone().multiplyScalar(obj.mass*reflection*(tanker?8.6:6.1)),charge)
+  }
+  writeOff(arena,obj)
+  arena.emit('fire',obj.p.clone(),tanker?4.8:2.1,null,obj)
+  arena.blast(charge,tanker?17.5:5.5,null,null,obj)
+  for(const panel of panels) {
+    const local=panel.p.clone()
+    if(local.y>0)local.y+=.21
+    else local.z+=Math.sign(local.z)*.18
+    const centre=local.applyQuaternion(obj.q).add(obj.p)
+    const arm=centre.clone().sub(com)
+    const ejection=centre.clone().sub(charge).normalize().addScaledVector(UP,.7)
+      .add(arena.scatter(.39)).setLength(arena.range(8,19))
+    const q=obj.q.clone().multiply(panel.q), size=panel.s.clone()
+    size.y=Math.max(.08,size.y)
+    const fragment={p:centre,q,s:size,kind:'panel',active:true,rubble:true,
+      mass:panelMass,parts:[{...panel,p:vec(),q:ID,color:0x62584d,mat:MAT.METAL}]}
+    const v=vec().crossVectors(omega,arm).add(velocity).add(ejection)
+    arena.addRubble(fragment,v)
+    arena.kick(obj,v.clone().sub(velocity).multiplyScalar(-fragment.mass),centre)
+  }
+}

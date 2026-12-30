@@ -81,6 +81,7 @@ export function emptyQueue(arena){
   for(const {obj,plate,push,speed,s,b} of queue.splice(0,perStep)){
     const v=push.clone().multiplyScalar(speed)
     v.y=Math.min(0,s.velocity.y*(speed>9?.12:.45))
+    arena.unpaid=!!s.chain?.unpaid
     if(plate){
       const piece=arena.piece(plate,v)
       piece.originTower=b

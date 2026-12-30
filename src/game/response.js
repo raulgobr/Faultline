@@ -9,18 +9,24 @@ import {destination,relocate} from './navigation.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
 import {pedestrianHead} from './crowd-model.js'
-import {inView,flyIn} from './spawn-sight.js'
+import {cover,inView,flyIn} from './spawn-sight.js'
+import {enter,flySortie,wound} from './sortie.js'
+import {advanceMissiles,upset} from './missiles.js'
 
 // Each new building is a separate incident. Subsequent shears of the
 // same tower add only newly lost floors. An arcade combo never changes this.
 const severity={
-  tower:125,floors:3,bridge:160,traffic:14,tanker:42,patrol:38,apc:65,engine:35,tank:93,helicopter:80,
+  tower:125,floors:3,bridge:160,traffic:14,tanker:42,patrol:38,apc:65,engine:35,tank:93,helicopter:80,fighter:120,boat:55,
   civilian:9,officer:17,trooper:17,firefighter:13
 }
 const ratings=[0,1,205,430,745,1130,1650]
 const delays=[15,30,42,45,51,60,Infinity]
-const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Air assault','Full mobilization']
-const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240}
+// Someone who tears down a lot of the city does not have to wait for the next
+// star. From about three buildings on every interval shrinks, down to these
+// seconds at about six.
+const HASTY=[5,4,4,4,4,4,Infinity],RUIN=[450,950]
+const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Air assault','F-16 air strike']
+const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110}
 const waves=[
   [],
   ['patrol'],
@@ -28,7 +34,7 @@ const waves=[
   ['patrol','helicopter','apc','patrol'],
   ['patrol','helicopter','apc','tank','patrol','apc'],
   ['patrol','helicopter','apc','tank','helicopter','patrol','apc','tank'],
-  ['patrol','helicopter','apc','tank','helicopter','tank','apc','helicopter','patrol','tank']
+  ['fighter','fighter','patrol','helicopter','apc','tank','helicopter','tank','apc','helicopter','patrol','tank']
 ]
 const complements=waves.map(wave=>{
   const slots={}
@@ -47,10 +53,10 @@ function reinforcementOrder(target,streets){
 
 const weapons=new Set(['shoot','auto','throw','well','meteor','cutterPulse','melee'])
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15}
+const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16}
 const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
 const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0,'YXZ'),attitude=quat()
-const vision={helicopter:207,tank:159,apc:129,patrol:76}
+const vision={fighter:420,helicopter:207,tank:159,apc:129,patrol:76}
 const settleTime=.64
 const parkedLimit=8
 // Aircraft hurry to the scene and home again, and are gone beyond this range.
@@ -76,10 +82,6 @@ function coversFire(u,fire,t){
 const BREACH_INTERVAL=.5
 // Seconds between the last confirmed sighting and the first fading star.
 const SIGHT_COOLDOWN=9
-function cover(arena,origin,dir,range,u){
-  const ph=arena.physics
-  return ph.responseRay?ph.responseRay(origin,dir,range,u):ph.ray(origin,dir,range,u)
-}
 
 // Each star adds active units. Heat tracks physical damage before the arcade
 // combo multiplier, so one long combo cannot skip every response tier.
@@ -94,6 +96,9 @@ export class Response {
     this.units=[]
     this.parked=[]
     this.shots=[]
+    this.missiles=[]
+    this.nextMissile=this.beepAt=0
+    this.incoming=Infinity // metres to the nearest missile that follows the player
     this.nextBreach=0
     this.wrecks=[]
     this.reserve={}
@@ -128,6 +133,7 @@ export class Response {
   get label(){
     if(this.arena.time-this.disabled<2.8)return 'Armor restored'
     if(!this.level)return this.points>0?'Report pending':''
+    if(this.incoming<Infinity)return 'Missile incoming'
     if(this.searching)return this.areaReported?'Search expanding':'Searching'
     return labels[this.level]
   }
@@ -145,6 +151,7 @@ export class Response {
       this.phase(kind==='vanish',p)
       return
     }
+    if(kind==='blast'&&this.missiles.length)upset(this,p,size)
     if(kind==='blast'||kind==='fire'||kind==='collapse'){
       if(kind!=='blast'||size>=5){
         this.fireSite=p.clone()
@@ -174,7 +181,9 @@ export class Response {
     // shorten later dispatches, with a lower limit on each interval.
     const excess=this.level>0&&this.level<6?this.points/ratings[this.level+1]-1:0
     const rate=1+clamp(excess*.78,0,1.5)
-    this.advance=this.since+delays[this.level]/rate
+    const haste=clamp((this.points-RUIN[0])/(RUIN[1]-RUIN[0]),0,1)
+    const wait=delays[this.level]/rate
+    this.advance=this.since+(haste?wait+(Math.min(wait,HASTY[this.level])-wait)*haste:wait)
   }
 
   report(amount){
@@ -247,6 +256,8 @@ export class Response {
       if(u.hp<=0||!vision[u.kind]||u.failing||u.leaving||u.dislodged&&!u.stopped||!u.p)continue
       // Dismounted officers have individual sight lines below.
       if(u.kind==='patrol'&&u.crew?.length===2)continue
+      // Jets are far away most of the time and do not count as a witness there.
+      if(u.kind==='fighter'&&u.p.distanceTo(player.eye)>vision.fighter)continue
       this.hadObservers=true
       if(visible(u.p,u.kind==='helicopter'?-.65:(u.s?.y??2)*.5+.32,vision[u.kind],u))return true
     }
@@ -338,6 +349,7 @@ export class Response {
     const eye=this.player.eye
     const range=eye.distanceTo(origin)
     if(kind==='patrol')return range<42 && eye.y-origin.y<12
+    if(kind==='fighter')return this.level>=6 && range<760
     if(kind==='helicopter')return this.level>=3 && range<198
     if(kind==='apc')return this.level>=3 && range<125
     if(kind==='tank')return this.level>=4 && range<154
@@ -357,7 +369,8 @@ export class Response {
     this.spare[kind]=null
     Object.assign(u,{military:true,maxHp:health[kind],hp:health[kind],v:vec(),speed:0,age:0,fired:0,burst:0,
       stopped:false,cooldown:1.55+this.rng()*.52,site:target.clone(),p:vec(),q:rot(),order:n})
-    if(kind==='helicopter'){
+    if(kind==='fighter')enter(this,u,target,n)
+    else if(kind==='helicopter'){
       // Reuse a vacant altitude band after a loss, even when the middle
       // aircraft fell first. A search starts independently of camera yaw.
       let prior=0
@@ -417,7 +430,7 @@ export class Response {
     if(this.searched)return
     if(this.hidden||!this.level||t<this.dispatch)return
     const active=this.strength,eligible=this.eligible
-    active.apc=active.patrol=active.helicopter=active.tank=eligible.length=0
+    active.apc=active.patrol=active.helicopter=active.tank=active.fighter=eligible.length=0
     let total=0
     for(const u of this.units)if(u.hp>0&&u.kind!=='engine'&&!u.leaving){
       active[u.kind]++
@@ -434,7 +447,7 @@ export class Response {
       const order=reinforcementOrder(this.lastKnown,streetAccess(this.arena,this.lastKnown))
       // Spread the first response across roles. A failed approach lets
       // the next available type attempt a route on the existing retry beat.
-      const rank=k=>order.indexOf(k)+1.85*active[k]
+      const rank=k=>(k==='fighter'?-9:order.indexOf(k))+1.85*active[k]
         +(this.rejected[k]>t?10+this.rejected[k]-t:0)
       eligible.sort((a,b)=>rank(a)-rank(b))
     }
@@ -582,9 +595,10 @@ export class Response {
   hurt(shot){
     const t=this.arena.time
     if(this.hidden||this.player.arrival>0||t-this.lastHurt<.22)return
-    const power=shot.heavy?1.5:.33
-    // A very strong shield limits incoming damage even at six stars.
-    const cap=Math.min(power,Math.max(0,2.1*(t-this.lastHurt)))
+    const power=shot.power??(shot.heavy?1.5:.33)
+    // A very strong shield limits incoming damage even at six stars. Only a
+    // missile gets through it at once, and there are never many of those.
+    const cap=shot.power??Math.min(power,Math.max(0,2.1*(t-this.lastHurt)))
     this.hp=Math.max(0,this.hp-cap)
     this.hit=.54
     this.lastHurt=t
@@ -692,6 +706,14 @@ export class Response {
 
   damage(u,p,amount,dir=UP,contactImpulse=null){
     if(!u.military||!u.body||u.hp<=0||amount<=0)return
+    if(u.kind==='fighter'&&!u.crashed){
+      wound(this,u,p,amount,dir)
+      if(amount>8){
+        this.contact={kind:u.kind,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:this.arena.time+(u.failing?1.55:.59)}
+        this.arena.award(u.p,35)
+      }
+      return
+    }
     u.hp=Math.max(0,u.hp-amount)
     const aircraft=u.kind==='helicopter'
     if(aircraft && u.hp>0 && !u.failing)this.loseControl(u,dir)
@@ -730,9 +752,9 @@ export class Response {
       if(a.mat===MAT.GLOW)a.mat=MAT.PLAIN
     }
     u.parts=u.full
-    this.wrecks.push({u,at:t+24,burst:!u.submerged,airborne:aircraft&&!u.submerged})
-    this.arena.score.destroy(u)
-    this.arena.award(u.p,u.kind==='engine'?150:620,'vehicle')
+    this.wrecks.push({u,at:t+24,burst:!u.submerged&&u.kind!=='fighter',airborne:aircraft&&!u.submerged})
+    if(!this.arena.unpaid)this.arena.score.destroy(u)
+    this.arena.award(u.p,u.kind==='engine'?150:u.kind==='fighter'?1500:620,'vehicle')
     if(!u.submerged)this.arena.emit('fire',u.p.clone(),u.kind==='tank'?4.2:3,null,u)
   }
 
@@ -881,6 +903,12 @@ export class Response {
       const u=this.units[i]
       if(u.hp<=0||!u.body){this.units.splice(i,1);continue}
       u.age+=dt
+      if(u.kind==='fighter'){
+        if(!flySortie(this,u,dt))continue
+        this.arena.remove(u)
+        this.units.splice(i,1)
+        continue
+      }
       if(u.failing){
         this.descend(u,dt,t)
         continue
@@ -935,6 +963,7 @@ export class Response {
     }
     this.reinforcements()
     this.advanceShots(dt)
+    advanceMissiles(this,dt)
   }
 }
 
