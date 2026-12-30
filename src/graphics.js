@@ -1,8 +1,9 @@
 import {Renderer} from './render/renderer.js'
 import {loadArt,releaseArt} from './render/art.js'
 import {SoftwareRenderer} from './game/software.js'
-import {CardClock} from './game/card.js'
+import {CardClock,drained} from './game/card.js'
 import {renderSize} from './game/viewport.js'
+import {mark} from './game/progress.js'
 
 const options={alpha:false,depth:false,antialias:false,powerPreference:'high-performance'}
 const patience=6000        // milliseconds for the browser to give the context back
@@ -15,12 +16,14 @@ const steady=180           // a window being dragged keeps its image until it re
 export class Graphics{
   // `replaced(canvas)` after the canvas element had to be exchanged,
   // `interrupted()` when drawing stops, `simple(reason)` when WebGL is given up.
-  constructor(canvas,{replaced=()=>{},interrupted=()=>{},simple=()=>{},base='/'}={}){
+  // `opening()` tells the look and quality of the first frame.
+  constructor(canvas,{replaced=()=>{},interrupted=()=>{},simple=()=>{},opening=()=>({look:'day',quality:2}),base='/'}={}){
     this.canvas=canvas
-    this.events={replaced,interrupted,simple}
+    this.events={replaced,interrupted,simple,opening}
     this.base=base
     this.losses=[]
     this.renderer=this.next=null
+    this.practised=null      // the renderer that has drawn everything once
     this.reason=''
     this.largest=4096
     this.gl=this.open()
@@ -109,19 +112,27 @@ export class Graphics{
     return this.completing??=this.finish(pause).finally(()=>{this.completing=null})
   }
   async load(pause){
-    await this.restored()
-    const {gl}=this,images=await loadArt({base:this.base,upright:!gl,done:()=>pause('picture')})
+    if(this.gl?.isContextLost())await this.restored()
+    const {gl}=this
+    let renderer
+    try{renderer=gl&&Renderer.open(gl,this.events.opening().quality)}
+    catch(error){return this.refuse(gl,'The graphics driver rejected this renderer',error)}
+    mark('passes')
+    const images=await loadArt({base:this.base,upright:!gl,done:()=>pause('picture')})
     if(this.gl!==gl||gl?.isContextLost())return
+    mark('pictures')
     if(!gl){
-      const renderer=new SoftwareRenderer(this.canvas,images)
+      renderer=new SoftwareRenderer(this.canvas,images)
       if(!renderer.ctx)throw Error('No canvas is available for drawing')
       this.renderer=renderer
       return
     }
     try{
-      this.next=await Renderer.build(gl,images,pause)
+      await renderer.furnish(images,pause)
       releaseArt(images)
-    }catch(error){this.refuse(gl,'The graphics driver rejected this renderer',error)}
+      this.next=renderer
+      mark('textures')
+    }catch(error){this.refuse(gl,'The graphics driver rejected a picture',error)}
   }
   // A context that is lost on the way starts over. A driver that refuses
   // gets the simple renderer.
@@ -133,11 +144,36 @@ export class Graphics{
       if(!next)continue
       this.next=null
       try{
-        next.allQualities()
+        const opening=this.events.opening()
+        for(const _ of next.shadersFor(opening.quality));
         await next.ctx.compiled(pause)
+        mark('programs')
+        for(const step of next.settle(opening)){await drained(gl);mark(step)}
+        mark('renderer')
         if(gl===this.gl&&!gl.isContextLost())this.renderer=next
       }catch(error){this.refuse(gl,'The graphics driver rejected a shader',error)}
     }
+  }
+  // Everything that the look and quality of the moment need.
+  async provide(pause){
+    await this.complete(pause)
+    if(!this.gl)return
+    for(const _ of this.renderer.shadersFor(this.events.opening().quality));
+    await this.renderer.ctx.compiled(pause)
+  }
+  // Shaders of the other qualities, one after the other for as long as nobody
+  // plays. A quality that is needed earlier compiles its own at once.
+  async spare(idle){
+    const {renderer}=this
+    if(this.sparing||!renderer?.shadersFor)return
+    this.sparing=true
+    try{
+      for(const quality of [1,2])for(const _ of renderer.shadersFor(quality)){
+        await renderer.ctx.compiled(()=>new Promise(done=>setTimeout(done,6)))
+        if(renderer!==this.renderer||!idle())return
+      }
+    }catch(error){console.warn('A shader for another quality failed',error)}
+    finally{this.sparing=false}
   }
   // Errors after a lost context say nothing about the driver.
   refuse(gl,reason,error){

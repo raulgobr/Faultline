@@ -67,8 +67,9 @@ function laneShut(grid,street,key,across,from,to,lane,margin){
   const low=Math.min(from,to),high=Math.max(from,to)
   for(const h of grid.streets[street]){
     const along=h.p[key]
-    if(h.radius||h.owner||h.bottom>1.6||Math.max(h.rx,h.rz)<.5||along<low||along>high)continue
-    if(h.resting!==false&&Math.abs(h.p[across]-lane)<margin+(key==='x'?h.rz:h.rx))return true
+    if(h.radius||h.owner&&!h.owner.abandoned||h.bottom>1.6||Math.max(h.rx,h.rz)<.5||along<low||along>high)continue
+    // Past a car that is stuck across the road there may be just enough room.
+    if(h.resting!==false&&Math.abs(h.p[across]-lane)<margin-(h.owner?.3:0)+(key==='x'?h.rz:h.rx))return true
   }
   for(const other of grid.lanes[laneIndex(street,to<from?-1:1)]){
     if(other.abandoned&&other.p[key]>low&&other.p[key]<high)return true
@@ -191,6 +192,7 @@ export function bridgeClearance(car){
 export function planTurn(car,pos,side,crossing,gridState){
   if(car.turn||crossing-pos>43||car.planned===crossing)return car.turn
   car.planned=crossing
+  car.refused=0
   return chooseTurn(car,pos,side,crossing,gridState)
 }
 
@@ -199,11 +201,8 @@ export function planTurn(car,pos,side,crossing,gridState){
 function chooseTurn(car,pos,side,crossing,gridState){
   const across=Math.round(car.p[side]/PITCH)
   const grid=localGrid(car.axis?car.p.z:crossing*car.sign)
-  const outward=car.axis?crossing>=(car.sign>0?grid.right:-grid.left)*PITCH:
-    crossing>=(car.sign>0?grid.bottom:-grid.top)*PITCH
-  const through=outward&&!car.axis&&across===1&&car.bridge?.roadOpen&&
-      (car.sign===-1&&crossing===-quay||car.sign===1&&crossing===arrival)
-  const forced=outward&&!through
+  const through=ontoBridge(car,across,crossing)
+  const forced=atEdge(car,grid,crossing)&&!through
   const key=car.axis?'x':'z',joint=crossing*car.sign,margin=car.s.x*.5+.52
   const ahead=laneCut(gridState,car.street,key,side,joint,joint+PITCH*car.sign,car.p[side],margin)
   const code=(car.serial??0)*17+Math.round(crossing/PITCH)*7+across*13+car.axis*3
@@ -231,16 +230,51 @@ function chooseTurn(car,pos,side,crossing,gridState){
       else if(!forced)return
     }
   }
-  const left=sign!==right
+  car.turn=turnRecord(car,pos,side,crossing,street,sign)
+  return car.turn
+}
+
+// Streets end at the shore. Only the avenue continues, over the bridge.
+const atEdge=(car,grid,crossing)=>crossing>=(car.axis?car.sign>0?grid.right:-grid.left:car.sign>0?grid.bottom:-grid.top)*PITCH
+const ontoBridge=(car,across,crossing)=>!car.axis&&across===1&&!!car.bridge?.roadOpen&&
+  (car.sign===-1&&crossing===-quay||car.sign===1&&crossing===arrival)
+
+function turnRecord(car,pos,side,crossing,street,sign){
+  const left=sign!==(car.axis?car.sign:-car.sign)
   const corner=crossing+(left?laneOffset:-laneOffset)
   const radius=Math.min(corner-pos,(left?8.73:6.42)+(car.kind==='tanker'?1.69:0))
-  if(radius<3)return
+  if(radius<3)return null
   const junction=car.axis?car.street*streetCount+street:street*streetCount+car.street
   // The outer bridge lane still tapers toward the centre when it plans the
   // turn off the span. Start the arc from the lane it will have reached.
   const origin=car.span&&car.outside?PITCH-car.sign*laneOffset:car.p[side]
-  return car.turn={street,sign,junction,left,radius,enter:corner-radius,travel:0,optional:!forced&&!ahead,
+  return {street,sign,junction,left,radius,enter:corner-radius,travel:0,
     length:radius*Math.PI*.5,origin,crossing,corner,committed:false}
+}
+
+// Every way out of the next junction that is open to this driver.
+export function turnOptions(car,pos,side,crossing,gridState){
+  const across=Math.round(car.p[side]/PITCH),grid=localGrid(car.axis?car.p.z:crossing*car.sign)
+  const key=car.axis?'x':'z',joint=crossing*car.sign,margin=car.s.x*.5+.52
+  const lo=car.axis?grid.top:grid.left,hi=car.axis?grid.bottom:grid.right
+  const street=streetAt(1-car.axis,Math.round(crossing/PITCH)*car.sign),right=car.axis?car.sign:-car.sign
+  const turns=[]
+  for(const sign of [right,-right]){
+    if(across+sign<lo||across+sign>hi)continue
+    if(laneCut(gridState,street,side,key,car.p[side],car.p[side]+PITCH*sign,
+      (crossing+(sign===right?-laneOffset:laneOffset))*car.sign,margin))continue
+    const turn=turnRecord(car,pos,side,crossing,street,sign)
+    if(turn)turns.push(turn)
+  }
+  return {turns,through:(!atEdge(car,grid,crossing)||ontoBridge(car,across,crossing))&&
+    !laneCut(gridState,car.street,key,side,joint,joint+PITCH*car.sign,car.p[side],margin)}
+}
+
+// The stop line at the far end of the block that begins at this junction.
+export function blockEnd(axis,street,sign,crossing){
+  const z=(crossing+1)*sign
+  if(!axis&&z<quay&&z>arrival)return sign*(sign<0?arrival:quay)-11.35
+  return crossing+PITCH-11.35
 }
 
 // A left turn yields to the opposing flow. Reserve neither a blocked
@@ -294,6 +328,26 @@ export function follow(car){
   car.body.setNextKinematicRotation(car.q)
 }
 
+// Position and heading after t metres of a turn. Before the arc t is negative.
+const pose={x:0,z:0,fx:0,fz:0}
+export function arcPose(car,turn,t){
+  const a=Math.max(0,Math.min(Math.PI*.5,t/turn.radius)),sin=Math.sin(a),cos=Math.cos(a)
+  const along=car.sign*(turn.enter+turn.radius*sin+Math.min(0,t))
+  const across=turn.origin+turn.sign*(turn.radius*(1-cos)+Math.max(0,t-turn.length))
+  pose.x=car.axis?along:across
+  pose.z=car.axis?across:along
+  pose.fx=car.axis?car.sign*cos:turn.sign*sin
+  pose.fz=car.axis?turn.sign*sin:car.sign*cos
+  return pose
+}
+export function placeOnArc(car){
+  const {x,z,fx,fz}=arcPose(car,car.turn,car.turn.travel)
+  car.p.x=x
+  car.p.z=z
+  car.q.setFromAxisAngle(UP,Math.atan2(-fx,-fz))
+  car.v??=vec()
+  car.v.set(fx*car.velocity,0,fz*car.velocity)
+}
 export function travelLane(car,key,side,pos,travel){
   const turn=car.turn
   if(!turn||!turn.committed||pos+travel<=turn.enter){
@@ -301,16 +355,8 @@ export function travelLane(car,key,side,pos,travel){
     return
   }
   turn.travel+=turn.travel?travel:pos+travel-turn.enter
-  const t=turn.travel
-  const a=Math.min(Math.PI*.5,t/turn.radius),sin=Math.sin(a),cos=Math.cos(a)
-  car.p[key]=car.sign*(turn.enter+turn.radius*sin)
-  car.p[side]=turn.origin+turn.sign*(turn.radius*(1-cos)+Math.max(0,t-turn.length))
-  const fx=car.axis?car.sign*cos:turn.sign*sin
-  const fz=car.axis?turn.sign*sin:car.sign*cos
-  car.q.setFromAxisAngle(UP,Math.atan2(-fx,-fz))
-  car.v??=vec()
-  car.v.set(fx*car.velocity,0,fz*car.velocity)
-  if(t>=turn.length){
+  placeOnArc(car)
+  if(turn.travel>=turn.length){
     car.axis=1-car.axis
     car.sign=turn.sign
     car.street=turn.street

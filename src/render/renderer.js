@@ -64,14 +64,36 @@ export class Renderer{
     this.cutMap=new DataMap(ctx,false)
     this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
   }
-  // The same with a pause after every picture, for a page that shows a menu
-  // meanwhile. Shaders compile in the background until `ctx.compiled()`.
-  static async build(gl,images,pause){
-    const ctx=new RenderContext(gl,images),steps=textureSteps(ctx,images)
+  // Loading in pieces. First all passes and their shaders, without a single
+  // picture: the browser compiles on its own while the page does other work.
+  static open(gl,quality){
+    const ctx=new RenderContext(gl)
+    ctx.textures={}
+    const renderer=new Renderer(gl,{},ctx)
+    for(const _ of renderer.shadersFor(quality));
+    return renderer
+  }
+  // Then the pictures.
+  async furnish(images,pause){
+    const steps=textureSteps(this.ctx,images)
     let step
     while(!(step=steps.next()).done)await pause('texture')
-    ctx.textures=step.value
-    return new Renderer(gl,images,ctx)
+    Object.assign(this.textures,step.value)
+    this.ctx.images=images
+  }
+  // Last, once the shaders are there, what the first frame would otherwise
+  // prepare all at once.
+  *settle({look,quality}){
+    this.resize(quality);yield 'images'
+    this.dust.allocate(quality);yield 'dust'
+    this.particles.noise?.texture;yield 'noise'
+    this.setLook(look);yield 'sky'
+    this.ctx.verify()
+  }
+  // Shaders that differ between qualities, one per step.
+  *shadersFor(quality){
+    yield* this.volume.shadersFor(quality)
+    yield* this.dust.shadersFor(quality)
   }
   set profile(hook){this.ctx.profile=hook}
   get profile(){return this.ctx.profile}
@@ -117,9 +139,6 @@ export class Renderer{
     this.shadows.reset(arena)
     this.cityVersion=undefined
   }
-  // Some passes create the shaders of a quality when it is first used. Ask
-  // for all of them, so that none has to compile during play.
-  allQualities(){for(const quality of [0,1,2])this.resize(quality)}
   // Drops smoke, marks and image history, but keeps the city on the card.
   forget(){
     this.dust.clear()

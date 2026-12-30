@@ -208,6 +208,7 @@ export function piece(arena,part,velocity,whole=false){
     rubble:true, active:true, kind:'rubble'
   }
   obj.p.y = Math.max(arena.streetHeight(obj.p)+s.y*.5+.03,obj.p.y)
+  obj.unpaid = arena.unpaid
   arena.addRubble(obj,velocity)
   return obj
 }

@@ -220,6 +220,7 @@ export class AudioFX {
   }
   pause(){
     this.contact=null
+    this.towers=this.room=null
     this.alarm=null
     this.nextReflection=0
     this.physics=null

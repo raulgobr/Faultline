@@ -1,10 +1,10 @@
 import {PITCH,clamp} from './common.js'
-import {planTurn,clearTurn,travelLane,follow,crossingRoom,nextJunction,turnerRoom,
+import {planTurn,travelLane,follow,crossingRoom,nextJunction,turnerRoom,
   bridgeClearance,bridgeLane,bridgeSpeed,axleLost,breakingDeck} from './road-course.js'
 import {sideDriving,sideCoast} from './quay-traffic.js'
 import {playerRoom} from './player-traffic.js'
-import {clearance,overrun} from './traffic-grid.js'
-import {light} from './signals.js'
+import {arcRoom,obstruction} from './obstacles.js'
+import {claimRoom,lineRoom,stuckGap} from './junctions.js'
 import {updateCar} from './car-motion.js'
 
 const none=[]
@@ -12,69 +12,6 @@ const none=[]
 // distance (squared) a driver decides on every fourth tick and holds that
 // acceleration in between, so the car itself still moves on each tick.
 const attentive=120**2,stride=4
-
-// Approach lights and queues using stopping distance. A newly arrived wreck
-// can demand more deceleration than the tires can deliver. In that case the
-// car becomes a dynamic body before contact, carrying its actual momentum.
-function obstruction(car,hazards,fx,fz){
-  const half=car.s.z*.5,x=Math.abs(fx),z=Math.abs(fz)
-  let obstacle=Infinity
-  for(let i=0;i<hazards.length;i++){
-    const h=hazards[i]
-    if(h.bottom>car.s.y)continue
-    const dx=h.p.x-car.p.x,dz=h.p.z-car.p.z
-    if(Math.abs(dz*fx-dx*fz)>car.s.x*.5+z*h.rx+x*h.rz+clearance)continue
-    const along=dx*fx+dz*fz
-    let length=x*h.rx+z*h.rz
-    if(h.radius){
-      // The rear bumper may overhang a fresh cut while both axles
-      // remain supported. Let a car heading away finish clearing it.
-      if(along<0)continue
-      const side=Math.max(0,Math.abs(dz*fx-dx*fz)-car.s.x*.5-clearance)
-      if(side>=h.radius)continue
-      length=Math.sqrt(h.radius*h.radius-side*side)
-    }
-    if(along+length<-half)continue
-    obstacle=Math.min(obstacle,along-half-length)
-  }
-  return obstacle
-}
-
-// Distance to a line this driver has to respect, or Infinity. Claims the
-// junction for a turn as soon as the way through is clear.
-function lineRoom(car,turn,crossing,gap,key,side,time,braking,grid,lead){
-  const line=crossing*car.sign,v=car.velocity
-  const state=car.axis?light(time,1,line,car.p.z):light(time,0,car.p.x,line)
-  let stop=state===0||state===1&&gap>=v*v/(2*braking)
-  if(turn){
-    if(!turn.committed&&gap<29){
-      if(!stop&&!clearTurn(car,turn,key,side,grid))stop=true
-      // Commit before the line, also when the next look comes later.
-      if(!stop&&gap<.27+v*lead){
-        turn.committed=true
-        if(grid)grid.claims[turn.junction]=car
-      }
-    }
-  }else if(grid&&gap<26){
-    const junction=grid.junction(car,Math.round(crossing/PITCH))
-    const claimed=grid.claims[junction]
-    // A right turn on the opposite approach never crosses this lane.
-    if(claimed&&(claimed.axis!==car.axis||claimed.sign===car.sign||claimed.turn?.left)||
-      grid.inBox[junction]&(2-car.axis))stop=true
-  }
-  // Whoever has driven past the line goes on. Whoever stands there waits.
-  return stop&&!turn?.committed&&(gap>=-.12||turn||v<.5&&gap>=-overrun)?Math.max(0,gap):Infinity
-}
-
-// Someone who turns into or across this lane belongs to another lane until
-// the turn is complete, and may have to stop halfway.
-function claimRoom(car,pos,fx,fz,grid){
-  const n=Math.round(pos/PITCH)
-  if(!grid||Math.abs(pos-n*PITCH)>18)return Infinity
-  const other=grid.claims[grid.junction(car,n)]
-  if(!other||other===car||other.active)return Infinity
-  return Math.max(0,turnerRoom(car,other,fx,fz)-.7)
-}
 
 // Fastest approach that still leaves room for the cars ahead. The grid keeps
 // each lane in travelling order. A loose list of peers is searched in full.
@@ -97,7 +34,8 @@ function queueSpeed(car,fx,fz,braking,dt,ordered){
     // reaction time. When the gap is already gone, release both bodies
     // at their actual speeds for the contact solver.
     const leadRun=lead>0?lead*lead/(other.kind==='tanker'?13.4:17.6):0
-    const available=Math.max(0,spacing-1.61+leadRun)
+    // Behind a driver who is stuck, everybody keeps room to pull out.
+    const available=Math.max(0,spacing-(other.nerve?.mode==='wait'?stuckGap:1.61)+leadRun)
     const reaction=.45*braking
     limit=Math.min(limit,Math.sqrt(2*braking*available+reaction*reaction)-reaction)
     if(closing>.25&&spacing<.045+closing*dt)car.queueContact=other
@@ -120,14 +58,10 @@ export function drive(car,dt,time,hazards=none,grid,look=dt) {
   const distanceToGap=bridgeClearance(car)
   if(distanceToGap<0)return true
   const crossing=nextJunction(car,pos)
-  let turn=planTurn(car,pos,side,crossing,grid)
+  planTurn(car,pos,side,crossing,grid)
   const gap=crossing-pos-11.35-car.s.z*.5
-  if(turn?.optional&&!turn.committed&&gap<1.6&&v<.3){
-    // A missed green should never trap an entire lane. After a full
-    // cycle a driver may continue straight and choose a later turn.
-    turn.waitingSince??=time
-    if(time-turn.waitingSince>22)car.turn=turn=null
-  }
+  let room=lineRoom(car,crossing,gap,pos,key,side,time,braking,grid,look,dt)
+  const {turn}=car
   const fx=turn?.travel?-2*car.q.y*car.q.w:car.axis?car.sign:0
   const fz=turn?.travel?2*car.q.y*car.q.y-1:car.axis?0:car.sign
   const hasty=time<car.panicUntil
@@ -137,15 +71,15 @@ export function drive(car,dt,time,hazards=none,grid,look=dt) {
     const turnSpeed=Math.sqrt(turn.radius*(truck?2.36:3.47))
     target=Math.min(target,Math.sqrt(turnSpeed**2+2*braking*Math.max(0,turn.enter-pos)))
   }
-  let room=lineRoom(car,turn,crossing,gap,key,side,time,braking,grid,look-dt)
   room=Math.min(room,crossingRoom(car,grid?.hitBins,fx,fz,braking,look),claimRoom(car,pos,fx,fz,grid))
   target=Math.min(target,queueSpeed(car,fx,fz,braking,dt,!!grid))
-  let obstacle=Math.min(distanceToGap,obstruction(car,hazards,fx,fz))
-  if(turn?.travel&&grid)obstacle=Math.min(obstacle,obstruction(car,grid.streets[turn.street],fx,fz))
+  const bends=turn?.committed&&grid?.quiet
+  const obstacle=Math.min(distanceToGap,!bends?obstruction(car,hazards,fx,fz):grid.quiet(car)?Infinity:
+    arcRoom(car,turn,grid,turn.travel||pos-turn.enter,v*v/(2*braking)+5))
   car.obstacle=obstacle
   // Stop short of rubble with enough road left to turn round, and at the
   // edge of a street that a disaster has shut.
-  const alarm=grid?.alarm,berth=alarm?4.1+(car.serial%4)*.7:1.42
+  const alarm=grid?.alarm,berth=alarm&&!bends?4.1+(car.serial%4)*.7:1.42
   if(alarm?.zones.length&&!turn?.travel)room=Math.min(room,alarm.room(car,pos))
   const available=Math.min(room,Math.max(0,obstacle-berth),playerRoom(grid?.player,car,fx,fz))
   target=Math.min(target,Math.sqrt(2*braking*Math.max(0,available-v*look*.5)))

@@ -4,7 +4,10 @@ import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {Player} from '../src/game/player.js'
 import {Response} from '../src/game/response.js'
-import {vec} from '../src/game/common.js'
+import {shellStrike} from '../src/game/autocannon.js'
+import {Crowd} from '../src/game/crowd.js'
+import {advanceHazards} from '../src/game/hazards.js'
+import {vec,quat} from '../src/game/common.js'
 
 await Physics.ready()
 
@@ -49,4 +52,42 @@ test('tank shells dent and shove a parked car without blowing it up',t=>{
   assert.ok(car.active&&car.damage>.3&&car.damage<.94)
   assert.ok(!car.wrecked&&car.fuse===undefined)
   assert.equal(arena.score.total,0)
+})
+
+test('any number of shells scars a small building but never brings it down or credits the player',t=>{
+  const {arena,r}=range(t),view=vec(0,900,0),dir=vec(0,-1,0)
+  const b=arena.city.towers.filter(b=>b.rows.length>5&&b.rows.length<12).sort((a,c)=>a.w*a.d-c.w*c.d)[0]
+  const floors=b.rows.length
+  const shell=(tile,row)=>shellStrike(arena,{p:tile.p.clone(),obj:b,tile,row,normal:vec(0,0,1)},vec(0,0,-1))
+  let hits=0
+  for(let pass=0;pass<4;pass++)for(const row of b.rows.slice(0,3))for(const tile of row.tiles){
+    if(tile.alive&&shell(tile,row))hits++
+    arena.step(dt,{origin:view,dir})
+  }
+  for(let i=0;i<4/dt;i++)arena.step(dt,{origin:view,dir})
+  assert.ok(hits>=3&&b.rows.slice(0,3).every(row=>row.scar&&row.load>=row.capacity*.8))
+  assert.ok(b.rows.length===floors&&!b.failure&&!arena.falling.length)
+  assert.deepEqual([arena.score.total,arena.score.collapses,r.points,r.level],[0,0,0,0])
+  // Nobody shells a building that is about to fall.
+  const [row]=b.rows,tile=row.tiles.find(tile=>tile.alive)
+  row.load=row.capacity
+  b.failure={}
+  assert.equal(shell(tile,row),false)
+  b.failure=null
+  assert.equal(shell(tile,row),true)
+})
+
+test('people hit by debris from a tank shell do not raise the stars',t=>{
+  const {arena,r}=range(t),crowd=arena.crowd=new Crowd(arena)
+  const strike=unpaid=>{
+    while(crowd.people.length)crowd.remove(crowd.people.length-1)
+    const person=crowd.add(vec(0,0,0))
+    arena.active.clear()
+    arena.active.add({p:vec(0,1),q:quat(),s:vec(.2,.2,.2),mass:.08,beforeV:vec(24),beforeW:vec(),unpaid})
+    advanceHazards(arena,dt)
+    assert.ok(person.dead&&!arena.unpaid)
+    return r.points
+  }
+  assert.equal(strike(true),0)
+  assert.ok(strike(false)>0)
 })

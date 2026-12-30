@@ -100,6 +100,8 @@ export const groups={
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),
   city:[
+    still('shops',[-10.4,1.8,75.5],[-14.6,2.5,82.5],58),
+    still('bakery',[-10.2,1.8,97],[-15.6,2.3,86],58),
     {tick:16},
     still('start',[3,66,96],[25.5,43.2,31.4],72,{gun:true}),
     still('street',[4.5,1.86,82],[-.8,3.8,40],60),

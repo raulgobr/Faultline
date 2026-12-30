@@ -2,6 +2,7 @@ import {clamp,ID,quat,UP,vec} from './common.js'
 import {WORLD} from './world.js'
 import {crewHeight} from './crowd-person.js'
 import {TILE} from './crowd-grid.js'
+import {swung} from './held-impact.js'
 
 // Crowd.hitBins contains live feet positions, padded by the capsule radius
 // at cell boundaries. No Rapier colliders or all-pairs scans for pedestrians.
@@ -153,6 +154,7 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
       if(vehicle&&vehicleContact(a,obj,.335*size))continue
       if(!fast&&(!load||!pinned(a)))continue
       const power=clamp(speed.length()*.58,3,19)
+      if(obj.route)crowd.arena.score?.excuse?.(a)
       crowd.kill(a,speed.normalize(),power)
       if(vehicle&&!obj.active)obj.impactStopUntil=crowd.arena.time+3
     }
@@ -209,7 +211,11 @@ export function advanceHazards(arena,dt){
     if(!s.hanging)trace(crowd,s,s.velocity,spin.copy(s.axis).multiplyScalar(s.spin),dt,3)
   }
   for(const obj of arena.active){
-    if(obj.beforeV&&obj!==arena.held)advanceDebris(crowd,obj,dt)
+    // A gripped object is harmless until it is swung hard.
+    if(!obj.beforeV||obj===arena.held&&!swung(obj))continue
+    arena.unpaid=!!obj.unpaid
+    advanceDebris(crowd,obj,dt)
+    arena.unpaid=false
   }
   advanceTraffic(crowd,arena.cars,dt)
   if(arena.response)for(const u of arena.response.units){

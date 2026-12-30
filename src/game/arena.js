@@ -18,6 +18,8 @@ import { breakMix, dropIslands, crash, split, piece, addRubble, land } from './d
 import { collapse, advanceFalls } from './collapse.js'
 import { roofStrike,ejectRoof } from './meteor-roof.js'
 import { rubbleImpact } from './rubble-impact.js'
+import { ram, follow, RAM_SPEED } from './held-impact.js'
+import { liftPeople } from './crowd-lift.js'
 import { bridgeShot,bridgeBlast,bridgeImpact } from './bridge-damage.js'
 import { advanceBridges,settleBridges } from './bridge-collapse.js'
 import {advanceDriver,driverImpact,retireDriver} from './drivers.js'
@@ -173,26 +175,33 @@ export class Arena {
     }
     this.held = obj
     obj.thrown = 0
+    obj.grip = null
+    obj.unpaid = false
     this.physics.hold(obj,true)
     obj.body.setAngvel(this.scatter(.6),true)
     this.emit('grab',obj.p.clone(),1)
     return true
   }
 
-  hold(origin,dir,dt=stepSize) {
+  // The viewer keeps full speed in slow motion. `pace` is how much faster than
+  // the city that is, and the grip has to keep up with it.
+  hold(origin,dir,dt=stepSize,pace=1) {
     const a=this.held
     const radius=halfExtent(a.s,a.q,dir)
     const dist=Math.max(a.s.x,a.s.y,a.s.z)*.5+5
-    const hit=this.physics.ray(origin,dir,dist+radius,a,true)
+    const rush=follow(a,origin,dir,dt*pace)
+    // The grip draws an object back from a wall. Rushing at the wall drives
+    // the object into it instead.
+    const hit=rush<RAM_SPEED && this.physics.ray(origin,dir,dist+radius,a,true)
     const reach=hit ? clamp(hit.dist-radius-.28,radius+.8,dist) : dist
     const desired=origin.clone().addScaledVector(dir,reach)
     desired.y+=.22+.085*Math.sin(3.2*this.time)
     desired.y=Math.max(desired.y,this.streetHeight(desired)+halfExtent(a.s,a.q,UP)+.16)
     // A damped, force-limited servo preserves a sense of inertia. Heavier
     // targets lag the reticle, and solid walls still arrest the actual body.
-    const response=1-Math.exp(-dt*23/Math.sqrt(1+a.mass*.14))
-    const v=desired.sub(a.p).multiplyScalar(9).clampLength(0,112)
-    const delta=v.sub(a.body.linvel()).multiplyScalar(response).clampLength(0,1290*dt)
+    const response=1-Math.exp(-dt*pace*23/Math.sqrt(1+a.mass*.14))
+    const v=desired.sub(a.p).multiplyScalar(9*pace).clampLength(0,112*pace)
+    const delta=v.sub(a.body.linvel()).multiplyScalar(response).clampLength(0,1290*dt*pace*pace)
     a.body.applyImpulse(delta.multiplyScalar(a.mass),true)
     a.body.setAngvel(toVec(a.body.angvel()).lerp(vec(.035,.31,.025),response),true)
   }
@@ -421,6 +430,7 @@ export class Arena {
         const velocity = toVec(a.body.linvel()).lerp(target,1-Math.exp(-7*dt))
         a.body.setLinvel(velocity,true)
       }
+      if(this.crowd)liftPeople(this.crowd,p,tightening,dt)
     }
   }
 
@@ -708,7 +718,14 @@ export class Arena {
   }
 
   resolve(a,b,hit) {
-    if(!a || !b || a===this.held || b===this.held)return
+    if(!a || !b)return
+    if(a===this.held || b===this.held)return ram(this,a,b,hit)
+    // What a responder's shell broke loose is not the player's doing either,
+    // unless the player throws something at it.
+    if((a.unpaid||b.unpaid)&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+      this.unpaid=true
+      try{return this.resolve(a,b,hit)}finally{this.unpaid=false}
+    }
     if(a.active&&!a.body||b.active&&!b.body)return
     const {point,normal}=hit
     // Retain the actual contact patch even for soft landings, or for a
@@ -804,7 +821,9 @@ export class Arena {
     if (a.thrown>0 && speed>4) {
       a.thrown=0
       a.body.enableCcd(false)
-      if(!a.vehicle)this.blast(p,clamp(5+Math.sqrt(energy)*.056,6.6,10.3),normal.clone().negate(),{obj:b,p,...target},a)
+      // Something as light as a bin or a lamp post dents, it does not go off
+      // like a grenade.
+      if(!a.vehicle&&a.mass>=.5)this.blast(p,clamp(5+Math.sqrt(energy)*.056,6.6,10.3),normal.clone().negate(),{obj:b,p,...target},a)
       this.award(p,375)
     }
     // Crushing is governed by closing energy per tonne, not world speed.
@@ -829,7 +848,7 @@ export class Arena {
     }
   }
 
-  step(dt,{origin,dir,weapon=0,fire=false}) {
+  step(dt,{origin,dir,weapon=0,fire=false,rate=1}) {
     if (this.score.ended) return
     this.viewer=origin
     this.time+=dt
@@ -843,7 +862,7 @@ export class Arena {
     advanceBridges(this,dt)
     settleRuins(this)
     this.rebuild()
-    if (this.held) this.hold(origin,dir,dt)
+    if (this.held) this.hold(origin,dir,dt,1/rate)
     updateSignals(this.lamps,this.time)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
