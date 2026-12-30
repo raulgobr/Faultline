@@ -1,0 +1,47 @@
+{
+  "area": "Craters, rubble and ground contact",
+  "scope": "An intact 0.7.4 city for plaza walks and Street destinations. Separate flat-ground fixtures use the production physics, crater, rubble, grapple and falling-section code. Lead meteor tests omit the secondary rocks. Geometry comparisons use game models without rendering.",
+  "control": "The first lead rock cut 3.23 m into the road. At maximum depth the collision surface and terrain sampler agreed within 0.01 mm at 441 positions. The first of 120 permanent piles kept all nine solid steps and its original 2.77 m height after extra deposits.",
+  "findings": [
+    {
+      "title": "Large slabs on a rubble pile extend above the solid cover",
+      "priority": "P2",
+      "kind": "approximation",
+      "observed": "In one settled nine-step pile, 711 downward rays crossed at least 10 cm of a modeled floor slab. Of those rays, 376 met solid cover more than 50 cm below the slab’s top and 108 traveled over a metre farther. The largest slab discrepancy was 1.98 m on a 5.02 m plate. Aiming at that surface would hit a much lower step.",
+      "evidence": "ground.json rubble.plateHits, plateHalf, plateOne and worstPlate. src/game/ruin-model.js:152–168, 231–240, src/game/physics.js:128–135, 389–397.",
+      "repro": "In the empty-ground fixture, settle 120 m³ at the origin. Cast a vertical ray every 25 cm across a 15 m square. Compare each ray with the six oriented plate models and the actual solid terraces. The thin decorative rods are excluded from these counts.",
+      "fix": "Constrain each large slab’s tilt and overhang against several tread samples when the pile is built. Give the few remaining high projections simple solid shapes. Keep the small decorative pieces outside the physics budget.",
+      "accept": "Repeat the plate survey across several pile sizes. Keep exposed floor plates within one 0.38 m climbing step of the collision surface. Check the same positions with cover and grapple rays."
+    },
+    {
+      "title": "Undercutting a rubble pile pulls the grapple beneath the surface",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "The hook initially matched the solid crest at 2.77 m. One excavation beside the heap lowered the crest to 2.43 m but pulled the attached hook down to −0.33 m. After three edits the hook was 4.73 m below the crest. A separate hook on the excavated street released on the first edit. A distant hook stayed in place.",
+      "evidence": "ground.json grapple.rows. src/game/ruins.js:20–58, src/game/grapple.js:12–16, 26–42 and src/game/player.js:35–49.",
+      "repro": "In the fixture, deposit 120 m³ of masonry at x = 8.5, z = 0. Settle it, hook its top with Q and apply the lead impact at the origin. Run settlement and refresh the attachment after each edit.",
+      "fix": "Anchor to the actual tread under the hook. When the pile changes, follow the tread’s exposed face or release the cable if another layer covers it. The base can drop several metres while the top moves very little.",
+      "accept": "During each of the three edits the hook either releases or stays within 5 cm of the exposed tread. Keep the two road controls unchanged."
+    },
+    {
+      "title": "The round sculpture base has invisible square corners",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "All four probes 7.78 m from the plaza center hit the 0.61 m plinth, whose visible radius is only 6 m. The pavement is at 0.22 m. Street relocation accepted all four positions at the higher level. A walk that stayed at least 6.99 m from the center ended 39 cm above the adjoining control walk.",
+      "evidence": "ground.json plaza.corners, outside, walk and controlWalk. src/game/district.js:369–384, src/game/geometry.js:55–58, src/game/arena.js:80–88, src/game/physics.js:103–108 and src/game/craters.js:162–167.",
+      "repro": "In the intact plaza walk west from x = 35.9 at z = 89.5, then at z = 90.9. The probe also selects Street at each corner, including x = 33.5, z = 89.5.",
+      "fix": "Use the plinth’s twelve-sided outline for its walkable surface and for the height contributed to the crater mesh. Keep the surrounding paving separate.",
+      "accept": "The four exterior samples and both walks stay on the 0.22 m paving. The interior probe at x = 28, z = 89.5 still hits the plinth. Repeat after excavating one edge."
+    },
+    {
+      "title": "A four-centimetre aim shift switches wall excavation on or off",
+      "priority": "P2",
+      "kind": "approximation",
+      "observed": "At the 23 m radius limit a direct lead impact 14.24 m from center struck a wall only 1.82 m below the street. It changed nothing. Moving the aim outward to 14.28 m cut another 1.41 m. The merge rule sends the first hit to the already capped center. Only 1,539 of 65,536 terrain cells were in use.",
+      "evidence": "ground.json craters.inside, outside, cells and centerAfter. src/game/craters.js:180–204, src/game/arena.js:282–294 and src/game/sighting.js:41–45.",
+      "repro": "In the isolated terrain probe deepen the origin with repeated lead impacts until the depth is 12 m. Trace the next lead rocks to the two offsets on the positive x-axis and pass each actual collision point into excavation.",
+      "fix": "When merging would do nothing, check whether a local cut at the hit point could still remove material. Retain the depth and cell limits and blend the new cut into the existing basin.",
+      "accept": "Both wall samples respond to a direct strike on equivalent mature terrain. The center stays at −12 m and hits on the capped bottom do not allocate more patches."
+    }
+  ]
+}

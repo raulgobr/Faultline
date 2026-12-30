@@ -1,0 +1,106 @@
+import {resolveContact} from './outcomes.js'
+import { MAT, TOOLS, clamp } from './common.js'
+import { WATER,onLand,waterPoint } from './world.js'
+import { breakTile, nearestTile } from './structure.js'
+import { markColumn } from './column-impact.js'
+import { bridgeShot } from './bridge-damage.js'
+import { dispersion, markStrike } from './sighting.js'
+
+const slot=4
+const flightSpeed=371
+
+export function coolBarrel(arena,dt) {
+  if(arena.overheat>0) {
+    arena.overheat=Math.max(0,arena.overheat-dt)
+    arena.heat=Math.max(.12,arena.heat-dt*.42)
+  } else if(arena.time-(arena.lastRound??-1)>.18) {
+    arena.heat=Math.max(0,arena.heat-dt*.31)
+  }
+}
+
+// Rounds have their own time of flight. The first shot of a cold burst is
+// accurate. Recoil and sustained barrel heat then open the spread.
+export function fireRound(arena,origin,dir){
+  const spread=dispersion(arena)
+  const v=dir.clone().add(arena.scatter(spread)).normalize().multiplyScalar(flightSpeed)
+  arena.projectiles.push({kind:'auto',p:origin.clone(),v,life:1.26})
+  arena.heat=Math.min(1,arena.heat+.0335)
+  arena.lastRound=arena.time
+  if(arena.heat===1)arena.overheat=2.12
+  arena.cooldowns[slot]=arena.overheat||TOOLS[slot].cooldown
+  arena.emit('auto',origin.clone(),1,dir)
+}
+
+function strike(arena,hit,dir){
+  const {p,obj}=hit
+  const normal=hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
+  arena.emit('pierce',p.clone(),obj.kind==='tower'?2.8:1.8,normal)
+  if(obj.kind==='ground'||obj.kind==='ruin')return
+  if(obj.kind==='bridge')return bridgeShot(arena,hit,'round',dir)
+  if(obj.kind==='tower'){
+    const picked=hit.tile?.alive && hit.row ? hit : nearestTile(obj,p)
+    if(!picked)return
+    const {row,tile}=picked
+    const thickness=hit.part?.pillar||tile.strength>1?3:hit.part?.mat===MAT.CONCRETE?2:1
+    tile.boreHits=(tile.boreHits||0)+1
+    if(tile.boreHits>=thickness){
+      if(breakTile(row,tile))arena.wound(obj,[tile],p,'cut')
+      arena.rebuild()
+    }else{
+      obj.paint=(obj.paint||0)+1
+      if(markColumn(hit,tile,dir)){
+        row.pitted=true
+        obj.boreRevision=(obj.boreRevision||0)+1
+        arena.changed.add(obj)
+        arena.rebuild()
+      }else arena.revision++
+      arena.award(p,42)
+    }
+  }else if(obj.military){
+    arena.response?.damage(obj,p,45,dir)
+  }else if(obj.kind==='falling'){
+    obj.damage?.(p,3.8,dir,true)
+  }else{
+    arena.activate(obj)
+    if(!obj.body)return
+    const m=Math.max(.008,obj.body.mass())
+    const impulse=dir.clone().multiplyScalar(clamp(1.46,0,m*26))
+    obj.body.applyImpulseAtPoint(impulse,p,true)
+    if(obj.vehicle&&!obj.wrecked){
+      arena.damageVehicle(obj,p,normal,.315)
+      obj.boreHits=(obj.boreHits||0)+1
+      if(obj.boreHits>=(obj.kind==='tanker'?2:3))arena.ignite(obj,.12)
+    }else if(obj.kind==='section' && !obj.thrown){
+      obj.breakAt=Math.min(obj.breakAt,arena.time+.12)
+    }
+    if(!obj.hit){arena.award(p,75);obj.hit=true}
+  }
+}
+
+export function advanceRound(arena,shot,dt){
+  shot.v.y-=9.81*dt
+  const dir=shot.v.clone().normalize()
+  // Swept segment catches thin columns between two consecutive solver steps.
+  const reach=shot.v.length()*dt+.005
+  const hit=arena.physics.ray(shot.p,dir,reach,arena.held,true)
+  const surface=waterPoint(shot.p,dir,hit?.dist??reach)
+  const contact=arena.crowd?.personRay?.(shot.p,dir,hit?.dist??reach)
+  if(contact){
+    markStrike(arena,contact.p,{person:true})
+    resolveContact(arena.crowd,contact,dir,3.8,'auto')
+    arena.emit('contact',contact.p)
+    return false
+  }
+  if(surface){
+    arena.emit('splash',surface,1.35)
+    return false
+  }
+  if(hit){
+    markStrike(arena,hit.p,hit.obj)
+    strike(arena,hit,dir)
+    return false
+  }
+  shot.p.addScaledVector(shot.v,dt)
+  shot.life-=dt
+  return shot.life>0 && shot.p.y>(arena.city?.expanded?(onLand(shot.p.x,shot.p.z)?-17:WATER):0)
+}

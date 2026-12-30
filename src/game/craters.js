@@ -1,0 +1,378 @@
+import {vec,clamp} from './common.js'
+import {CENTRAL,NORTH,landAt} from './world.js'
+
+const span=16, stride=span+1, count=stride*stride
+const maxRadius=23, maxDepth=12, maxSites=2048, maxCells=65536
+const key=(x,z)=>Math.floor(x/span)*128+Math.floor(z/span)
+// Adjacent patches both contain their shared row of vertices, including
+// any paving whose outer edge lies exactly on that row.
+const intersects=(a,b)=>a.right>=b.left&&a.left<=b.right&&a.bottom>=b.top&&a.top<=b.bottom
+const inside=(a,x,z)=>x>=a.left&&x<=a.right&&z>=a.top&&z<=a.bottom
+const distance=(a,x,z)=>Math.max(a.left-x,x-a.right,a.top-z,z-a.bottom)
+const id=a=>[a.left,a.top,a.right,a.bottom].join(',')
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+const noise=(x,z)=>{
+  let n=Math.imul(x,91648253)^Math.imul(z,59368961)
+  n=Math.imul(n^(n>>>16),0x7feb352d)
+  return (n^(n>>>15))/2147483648
+}
+
+// The plaza's drum has twelve straight edges. Use them for both the
+// intact solid and the elevation of any new terrain vertices inside it.
+function drumOutline({p,s,q}){
+  return Array.from({length:12},(_,i)=>{
+    const a=i*Math.PI/6
+    return vec(Math.sin(a)*s.x*.5,0,Math.cos(a)*s.z*.5).applyQuaternion(q).add(p)
+  })
+}
+
+function inOutline(poly,x,z){
+  let a=poly.at(-1)
+  for(const b of poly){
+    if((b.z-a.z)*(x-a.x)-(b.x-a.x)*(z-a.z)<-1e-7)return false
+    a=b
+  }
+  return true
+}
+
+// Intersect the convex outline with an uncut rectangle. Tangencies
+// disappear instead of making a zero-area triangle or vertical sliver.
+function clip(poly,k,bound,sign){
+  if(!poly.length)return poly
+  const kept=[]
+  let a=poly.at(-1),d=sign*(a[k]-bound)
+  for(const b of poly){
+    const e=sign*(b[k]-bound)
+    if(d*e<0&&Math.abs(d)>1e-7&&Math.abs(e)>1e-7)kept.push(a.clone().lerp(b,d/(d-e)))
+    if(e>=-1e-7)kept.push(b)
+    a=b
+    d=e
+  }
+  return kept
+}
+
+function plinth(ph,{outline,y,h,owner},rect){
+  let poly=outline
+  if(rect){
+    poly=clip(clip(poly,'x',rect.left,1),'x',rect.right,-1)
+    poly=clip(clip(poly,'z',rect.top,1),'z',rect.bottom,-1)
+  }
+  const n=poly.length
+  if(n<3)return null
+  const points=[],indices=[]
+  for(const sign of [1,-1])for(const p of poly)points.push(p.x,y+sign*h*.5,p.z)
+  for(let i=1;i<n-1;i++)indices.push(0,i,i+1,n,n+i+1,n+i)
+  for(let i=0;i<n;i++){
+    const j=(i+1)%n
+    indices.push(i,i+n,j,j,i+n,j+n)
+  }
+  return ph.groundMesh(Float32Array.from(points),Uint32Array.from(indices),owner)
+}
+
+// Compress horizontal runs into rectangles, extending identical runs across
+// consecutive rows. The outer edges retain the exact, sub-metre kerb line.
+function rectangles(area,step,cut){
+  const left=Math.floor(area.left/step),right=Math.ceil(area.right/step)
+  const top=Math.floor(area.top/step),bottom=Math.ceil(area.bottom/step)
+  const boxes=[]
+  let previous=new Map()
+  for(let j=top;j<bottom;j++){
+    const row=new Map()
+    for(let i=left;i<right;){
+      if(cut(i,j)){i++;continue}
+      const start=i++
+      while(i<right&&!cut(i,j))i++
+      const end=Math.min(area.right,i*step),old=previous.get(start)
+      const r=old?.right===end?old:{
+        left:Math.max(area.left,start*step),right:end,top:Math.max(area.top,j*step)
+      }
+      if(r!==old)boxes.push(r)
+      r.bottom=Math.min(area.bottom,(j+1)*step)
+      row.set(start,r)
+    }
+    previous=row
+  }
+  return boxes
+}
+
+function layer(bounds,c,y,h,ph){
+  return {...bounds,boxes:new Map([[id(bounds),c]]),y,h,owner:ph.targets.get(c.handle)}
+}
+
+// Distant parcels keep their previous collider handles and sleeping bodies.
+function rebuildFlat(ph,surface,step,cut){
+  const next=new Map()
+  for(const a of rectangles(surface,step,cut)){
+    const k=id(a)
+    let c=surface.boxes.get(k)
+    if(c)surface.boxes.delete(k)
+    else if(surface.outline){
+      c=plinth(ph,surface,a)
+      if(!c)continue
+    }
+    else c=ph.solid(vec((a.left+a.right)*.5,surface.y,(a.top+a.bottom)*.5),
+      vec(a.right-a.left,surface.h,a.bottom-a.top),surface.owner)
+    next.set(k,c)
+  }
+  for(const c of surface.boxes.values())ph.release(c)
+  surface.boxes=next
+}
+
+function makePatch(x,z,land,layers,foundations){
+  const area={left:Math.max(x,land.left),right:Math.min(x+span,land.right),
+    top:Math.max(z,land.top),bottom:Math.min(z+span,land.bottom)}
+  const p={x,z,area,high:-Infinity,vertices:new Float32Array(count*3),mask:new Float32Array(count),
+    base:new Float32Array(count),strength:new Float32Array(count),cells:new Uint8Array(span*span)}
+  const pavement=layers.filter(a=>intersects(a,area))
+  const padding={left:x-4,right:x+span+4,top:z-4,bottom:z+span+4}
+  const walls=foundations.filter(a=>intersects(a,padding))
+  for(let j=0;j<=span;j++)for(let i=0;i<=span;i++){
+    const k=i+j*stride,u=x+i,v=z+j
+    let base=0
+    for(const a of pavement)if(inside(a,u,v)&&(!a.outline||inOutline(a.outline,u,v)))base=Math.max(base,a.y+a.h*.5)
+    p.vertices[k*3]=u
+    p.vertices[k*3+1]=p.base[k]=base
+    p.vertices[k*3+2]=v
+    // Reserve a full neutral cell at foundations so no sloping triangle
+    // extends underneath a supported wall or breaks into the channel.
+    let edge=Math.min(u-land.left,land.right-u,v-land.top,land.bottom-v)
+    for(const b of walls)edge=Math.min(edge,distance(b,u,v))
+    p.strength[k]=smooth((edge-1)/2.45)
+  }
+  return p
+}
+
+function carve(p,bowl){
+  const {x,z,radius,depth}=bowl,phase=(x*.091+z*.13)%6.28
+  let changed=false
+  for(let k=0;k<count;k++){
+    if(!p.strength[k])continue
+    const u=p.vertices[k*3],v=p.vertices[k*3+2]
+    const dx=u-x,dz=v-z,d2=dx*dx+dz*dz
+    if(d2>=radius*radius)continue
+    const r=Math.sqrt(d2)/radius,angle=Math.atan2(dz,dx),rough=noise(u,v)
+    const teeth=.031*Math.sin(angle*5+phase)+.022*Math.cos(angle*9-phase)+.024*rough
+    const t=r*(1+smooth((r-.21)/.62)*(.078+teeth))
+    if(t>=1)continue
+    const weight=p.strength[k],mask=weight*(1-smooth((t-.86)/.14))
+    // A broad rounded bowl transitions into fragmented ejecta. Keep
+    // chipped edges on the rim while leaving the central descent smooth.
+    const rim=smooth(1-Math.abs(t-.853)/.147)*(.322+.17*rough+.081*Math.sin(angle*11+phase))
+    const cut=depth*Math.min(1,(1-smooth(t/.875))*(1+.029*rough*r))
+    const delta=weight*(rim-cut),old=p.vertices[3*k+1]-p.base[k]
+    // A fresh hit never raises an already excavated floor. Its outward
+    // moving wall progressively consumes the old raised lip.
+    const next=old>=0&&delta>0?Math.max(old,delta):Math.min(old,delta)
+    const y=Math.fround(p.base[k]+next),m=Math.fround(Math.max(p.mask[k],mask))
+    if(y===p.vertices[3*k+1]&&m===p.mask[k])continue
+    p.vertices[3*k+1]=y
+    p.mask[k]=m
+    // Conservative bound. A later cut can lower the old high point.
+    if(y>p.high)p.high=y
+    changed=true
+  }
+  return changed
+}
+
+function triangulate(p,ph,owner){
+  const indices=[],{area,x,z,mask,cells}=p
+  let added=0
+  for(let j=area.top-z;j<area.bottom-z;j++)for(let i=area.left-x;i<area.right-x;i++){
+    const k=j*stride+i
+    if(!(mask[k]||mask[k+1]||mask[k+stride]||mask[k+stride+1]))continue
+    if(!cells[j*span+i]){cells[j*span+i]=1;added++}
+    indices.push(k,k+stride,k+1,k+1,k+stride,k+stride+1)
+  }
+  p.indices=Uint32Array.from(indices)
+  // The rendered triangles are also the precise collision surface. Flat
+  // rectangles fill the rest of the patch at road level, under the paving.
+  const verts=Array.from(p.vertices)
+  for(const a of rectangles(area,1,(i,j)=>cells[(j-z)*span+(i-x)])){
+    const k=verts.length/3
+    verts.push(a.left,0,a.top,a.right,0,a.top,a.left,0,a.bottom,a.right,0,a.bottom)
+    indices.push(k,k+2,k+1,k+1,k+2,k+3)
+  }
+  if(p.collider)ph.release(p.collider)
+  p.collider=ph.groundMesh(Float32Array.from(verts),Uint32Array.from(indices),owner)
+  return added
+}
+
+function interpolate(array,k,s,u,v){
+  if(u+v<=1)return (1-u-v)*array[k]+u*array[k+s]+v*array[k+stride*s]
+  return (u+v-1)*array[k+(stride+1)*s]+(1-u)*array[k+stride*s]+(1-v)*array[k+s]
+}
+
+export class Craters{
+  constructor(arena,cellLimit=maxCells){
+    this.physics=arena.physics
+    this.physics.craters=this
+    this.list=[]
+    this.patches=new Map()
+    this.cellCount=0
+    this.cellLimit=clamp(Math.floor(cellLimit),0,maxCells)
+    this.layers=[]
+    this.land=new Map()
+    this.foundations=(arena.city?.towers||[]).map(b=>({
+      left:b.x-b.w*.5,right:b.x+b.w*.5,top:b.z-b.d*.5,bottom:b.z+b.d*.5
+    }))
+    this.revision=0
+  }
+  mount(a,owner){
+    const ph=this.physics
+    if(a.shape!=='drum')return this.register(a,ph.solid(a.p,a.s,owner,a.q))
+    const outline=drumOutline(a)
+    const c=plinth(ph,{outline,y:a.p.y,h:a.s.y,owner})
+    return this.register(a,c,outline)
+  }
+  register(a,c,outline=null){
+    const {p,s,q}=a
+    const turn=Math.abs((q?.y||0)**2-.5)<.001
+    const w=(turn?s.z:s.x)*.5,d=(turn?s.x:s.z)*.5
+    const surface=layer({left:p.x-w,right:p.x+w,top:p.z-d,bottom:p.z+d},c,p.y,s.y,this.physics)
+    surface.outline=outline
+    this.layers.push(surface)
+    return c
+  }
+  hit(p,radius,first=true){
+    if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(radius)||radius<=0)return null
+    const ph=this.physics,land=landAt(p.x,p.z,1.25)
+    if(land!==CENTRAL&&land!==NORTH)return null
+    if(p.y>3||p.y< -maxDepth-.1||this.foundations.some(b=>inside(b,p.x,p.z)))return null
+    let ground=this.land.get(land)
+    if(!ground){
+      const c=ph.landColliders.get(land)
+      if(!c)return null
+      this.land.set(land,ground=layer(land,c,-2,4,ph))
+    }
+    let target=-1,nearest=Infinity
+    for(const [i,b] of this.list.entries()){
+      const d=(b.x-p.x)**2+(b.z-p.z)**2
+      if(d<nearest&&d<(b.radius*.62)**2){nearest=d;target=i}
+    }
+    // Keep all existing damage. Gradually reduce the small satellite
+    // impacts as the terrain approaches its maximum triangle budget.
+    const scale=first?1:1-.45*smooth((this.cellCount/Math.max(1,this.cellLimit)-.5)/.43)
+    const reach=clamp(radius*(first?.54:.409)*scale,2.95,maxRadius)
+    const depth=clamp(radius*(first?.19:.121)*scale,.79,maxDepth)
+    // Each positive lattice node can touch one more cell on either axis.
+    // Bound a new footprint by its enclosing square before editing any
+    // shared vertices. Already excavated cells can always deepen.
+    const room=(Math.floor(Math.sqrt(this.cellLimit-this.cellCount))-2)*.5
+    let old=this.list[target],bowl
+    if(old){
+      const spread=old.radius+(first?1.12:.45)+.125*(maxRadius-old.radius)
+      bowl={
+        x:old.x,z:old.z,
+        radius:Math.max(old.radius,Math.min(room,maxRadius,Math.max(reach,spread))),
+        depth:Math.min(maxDepth,Math.max(depth,old.depth+(first?.53:.239)+.15*(maxDepth-old.depth)))
+      }
+      if(bowl.depth===old.depth&&bowl.radius===old.radius){
+        // A capped basin can still have a shallow wall. Let the actual
+        // contact cut a new pocket there, just like a strike outside the
+        // merge radius. Keep impacts on the exhausted bottom allocation-free.
+        const floor=this.heightAt(p.x,p.z)??0
+        if(nearest<1||floor<=-Math.min(depth,reach*.5,room*.5))return null
+        old=null
+      }
+    }
+    if(!old){
+      if(room<2.95||this.list.length>=maxSites)return null
+      const r=Math.min(room,reach)
+      bowl={x:p.x,z:p.z,radius:r,depth:Math.min(depth,r*.5)}
+    }
+    const edge=bowl.radius+1, changed=[]
+    let opened=false,edited=false
+    for(let x=Math.floor((bowl.x-edge)/span)*span;x<=bowl.x+edge;x+=span){
+      for(let z=Math.floor((bowl.z-edge)/span)*span;z<=bowl.z+edge;z+=span){
+        if(x>=land.right||z>=land.bottom||x+span<=land.left||z+span<=land.top)continue
+        const k=key(x,z),existing=this.patches.get(k)
+        const patch=existing||makePatch(x,z,land,this.layers,this.foundations)
+        if(!carve(patch,bowl))continue
+        edited=true
+        if(!existing){
+          opened=true
+          this.patches.set(k,patch)
+        }
+        const added=triangulate(patch,ph,ground.owner)
+        patch.version=this.revision+1
+        if(added){
+          this.cellCount+=added
+          changed.push(patch.area)
+        }
+      }
+    }
+    if(!edited)return null
+    if(opened){
+      rebuildFlat(ph,ground,span,(i,j)=>this.patches.has(i*128+j))
+      ph.landColliders.delete(land)
+    }
+    if(changed.length){
+      const cut=(i,j)=>{
+        const p=this.patches.get(key(i,j))
+        return p&&p.cells[(j-p.z)*span+(i-p.x)]
+      }
+      for(const surface of this.layers)if(changed.some(a=>intersects(a,surface)))rebuildFlat(ph,surface,1,cut)
+    }
+    if(old)this.list[target]=bowl
+    else this.list.push(bowl)
+    this.revision++
+    return bowl
+  }
+  sample(x,z,height){
+    const p=this.patches.get(key(x,z))
+    if(!p||x<p.x||x>=p.x+span||z<p.z||z>=p.z+span)return height?null:0
+    const i=Math.floor(x),j=Math.floor(z),k=(j-p.z)*stride+(i-p.x)
+    const mask=interpolate(p.mask,k,1,x-i,z-j)
+    if(!height)return mask
+    return mask>0?interpolate(p.vertices,3*k+1,3,x-i,z-j):null
+  }
+  heightAt(x,z){return this.sample(x,z,true)}
+  maskAt(x,z){return this.sample(x,z,false)}
+  // A crest may sit between all four corners of a slab. Only inspect
+  // changed vertices directly under the low hulls near the excavation.
+  // The actual rotated box, not its footprint, must contain the vertex.
+  peakContact({p,hulls,frame},at,depth){
+    const basis=frame.basis
+    // Keep an intact corner landing, including the harbour datum.
+    if(depth>=0&&!this.maskAt(at.x,at.z))return -1
+    let best=depth,budget=4096
+    for(const h of hulls){
+      const cy=p.y+h.offset.y,low=cy-h.y
+      if(low>1)continue
+      const cx=p.x+h.offset.x,cz=p.z+h.offset.z
+      const w=h.x??frame.x,d=h.z??frame.z
+      const left=Math.ceil(cx-w),right=Math.floor(cx+w)
+      const back=Math.ceil(cz-d),front=Math.floor(cz+d)
+      for(let u=Math.floor(left/span)*span;u<=right;u+=span){
+        for(let v=Math.floor(back/span)*span;v<=front;v+=span){
+          const a=this.patches.get(key(u,v))
+          if(!a||a.high<low)continue
+          const endX=Math.min(right,u+span-1),endZ=Math.min(front,v+span-1)
+          for(let z=Math.max(back,v);z<=endZ;z++){
+            let k=(z-v)*stride+Math.max(left,u)-u
+            nodes:for(let x=Math.max(left,u);x<=endX;x++,k++){
+              if(--budget<0)return best
+              if(!a.mask[k])continue
+              const y=a.vertices[3*k+1]
+              if(y<low+Math.max(0,best))continue
+              // Find the vertical translation that clears this vertex
+              // through whichever downward face it intersects first.
+              let lift=Infinity
+              for(let i=0;i<3;i++){
+                const n=basis[i],extent=i===0?h.half.x:i===1?h.half.y:h.half.z
+                const local=(x-cx)*n.x+(y-cy)*n.y+(z-cz)*n.z
+                if(Math.abs(local)>extent)continue nodes
+                if(Math.abs(n.y)>1e-7)lift=Math.min(lift,(extent+Math.sign(n.y)*local)/Math.abs(n.y))
+              }
+              if(lift>best){
+                best=lift
+                at.set(x,y,z)
+              }
+            }
+          }
+        }
+      }
+    }
+    return best
+  }
+}

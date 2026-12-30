@@ -1,0 +1,521 @@
+{
+  "fixture": "Northbank Bridge only. Actual physics rays, Arena.cut, support, collision, map and scoring paths. No traffic or adjacent city.",
+  "stepSeconds": 0.016666666666666666,
+  "isolatedShoulder": {
+    "hitsXYZ": [
+      [
+        50.375,
+        0.12,
+        -324.375
+      ],
+      [
+        54.125,
+        0.12,
+        -328.125
+      ],
+      [
+        54.125,
+        0.1003,
+        -331.875
+      ],
+      [
+        50.375,
+        0.12,
+        -335.625
+      ],
+      [
+        48.2349,
+        21.7687,
+        -311.0049
+      ]
+    ],
+    "cableOn": {
+      "tick": 168,
+      "standingPanels": 30,
+      "failedPending": 0,
+      "snapped": 1,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "supportedByCable": true,
+      "liveNeighbors": [],
+      "panelMoving": false,
+      "failureQueued": false,
+      "sag": 0.0826,
+      "probe": [
+        {
+          "point": [
+            50.375,
+            -0.6473,
+            -328.1251
+          ],
+          "collides": true,
+          "surfaceY": 0.05269388340309371
+        },
+        {
+          "point": [
+            50.375,
+            -0.6778,
+            -331.8749
+          ],
+          "collides": true,
+          "surfaceY": 0.022244912879937927
+        }
+      ]
+    },
+    "cableOffAfter8s": {
+      "tick": 648,
+      "standingPanels": 30,
+      "failedPending": 0,
+      "snapped": 2,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "supportedByCable": false,
+      "liveNeighbors": [],
+      "panelMoving": false,
+      "failureQueued": false,
+      "sag": 0.3195,
+      "probe": [
+        {
+          "point": [
+            50.3809,
+            -1.128,
+            -328.1211
+          ],
+          "collides": true,
+          "surfaceY": -0.4271768851295731
+        },
+        {
+          "point": [
+            50.3809,
+            -1.1881,
+            -331.8706
+          ],
+          "collides": true,
+          "surfaceY": -0.4872507453138326
+        }
+      ]
+    },
+    "shoulderSizeXZ": [
+      3.75,
+      7.5
+    ]
+  },
+  "connected": {
+    "hitsXYZ": [
+      [
+        50.375,
+        0.12,
+        -331.875
+      ],
+      [
+        54.125,
+        0.0956,
+        -331.875
+      ],
+      [
+        61.625,
+        0.12,
+        -335.625
+      ],
+      [
+        54.1253,
+        0.0447,
+        -335.6249
+      ]
+    ],
+    "cuts": [
+      [
+        12,
+        1
+      ],
+      [
+        12,
+        3
+      ],
+      [
+        13,
+        6
+      ],
+      [
+        13,
+        2
+      ]
+    ],
+    "tick": 288,
+    "standingPanels": 30,
+    "failedPending": 0,
+    "snapped": 1,
+    "roadOpen": true,
+    "map": "Damaged",
+    "bridgesLost": 0,
+    "jointZ": -333.75,
+    "integerLaneMasks": [
+      12,
+      5
+    ],
+    "commonLaneMask": 4,
+    "sampledCenters": 271,
+    "commonCenters": 43
+  },
+  "diagonal": {
+    "hitsXYZ": [
+      [
+        50.375,
+        0.12,
+        -331.875
+      ],
+      [
+        54.125,
+        0.0956,
+        -331.875
+      ],
+      [
+        61.625,
+        0.12,
+        -335.625
+      ],
+      [
+        57.8747,
+        -0.022,
+        -335.6252
+      ]
+    ],
+    "cuts": [
+      [
+        12,
+        1
+      ],
+      [
+        12,
+        3
+      ],
+      [
+        13,
+        6
+      ],
+      [
+        13,
+        4
+      ]
+    ],
+    "tick": 288,
+    "standingPanels": 30,
+    "failedPending": 0,
+    "snapped": 1,
+    "roadOpen": true,
+    "map": "Damaged",
+    "bridgesLost": 0,
+    "jointZ": -333.75,
+    "integerLaneMasks": [
+      12,
+      3
+    ],
+    "commonLaneMask": 0,
+    "sampledCenters": 271,
+    "commonCenters": 0
+  },
+  "pierLow": {
+    "hitsXYZ": [
+      [
+        65.175,
+        9.25,
+        -292
+      ],
+      [
+        65.175,
+        9.25,
+        -292
+      ]
+    ],
+    "first": {
+      "tick": 12,
+      "standingPanels": 30,
+      "failedPending": 0,
+      "snapped": 0,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "condition": 0.3864,
+      "top": 51
+    },
+    "second": {
+      "tick": 12,
+      "standingPanels": 30,
+      "failedPending": 9,
+      "snapped": 14,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "stumpTop": 9,
+      "shaftBase": 9.5,
+      "shaftHeight": 41.5,
+      "gap": 0.5,
+      "braces": [
+        true,
+        false
+      ]
+    },
+    "halfSecond": {
+      "tick": 42,
+      "standingPanels": 30,
+      "failedPending": 9,
+      "snapped": 14,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "stillTipping": true,
+      "angle": 0.1066,
+      "minimumShaftY": 9.375,
+      "clearAboveStump": 0.375,
+      "midGapRay": null
+    },
+    "hingeDuration": 0.85,
+    "after4s": {
+      "tick": 252,
+      "standingPanels": 17,
+      "failedPending": 0,
+      "snapped": 28,
+      "roadOpen": false,
+      "map": "Closed",
+      "bridgesLost": 1
+    }
+  },
+  "pierHigh": {
+    "hitsXYZ": [
+      [
+        65.175,
+        15.75,
+        -292
+      ],
+      [
+        65.175,
+        15.75,
+        -292
+      ]
+    ],
+    "first": {
+      "tick": 12,
+      "standingPanels": 30,
+      "failedPending": 0,
+      "snapped": 0,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "condition": 0.3864,
+      "top": 51
+    },
+    "second": {
+      "tick": 12,
+      "standingPanels": 30,
+      "failedPending": 9,
+      "snapped": 14,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "stumpTop": 9,
+      "shaftBase": 15.75,
+      "shaftHeight": 35.25,
+      "gap": 6.75,
+      "braces": [
+        true,
+        false
+      ]
+    },
+    "halfSecond": {
+      "tick": 42,
+      "standingPanels": 30,
+      "failedPending": 9,
+      "snapped": 14,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "stillTipping": true,
+      "angle": 0.1068,
+      "minimumShaftY": 15.6247,
+      "clearAboveStump": 6.6247,
+      "midGapRay": null
+    },
+    "hingeDuration": 0.85,
+    "after4s": {
+      "tick": 252,
+      "standingPanels": 13,
+      "failedPending": 0,
+      "snapped": 34,
+      "roadOpen": false,
+      "map": "Closed",
+      "bridgesLost": 1
+    }
+  },
+  "pierNext": {
+    "hitsXYZ": [
+      [
+        65.175,
+        16.25,
+        -292
+      ],
+      [
+        65.175,
+        16.25,
+        -292
+      ]
+    ],
+    "first": {
+      "tick": 12,
+      "standingPanels": 30,
+      "failedPending": 0,
+      "snapped": 0,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "condition": 0.3864,
+      "top": 51
+    },
+    "second": {
+      "tick": 12,
+      "standingPanels": 30,
+      "failedPending": 9,
+      "snapped": 14,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "stumpTop": 16,
+      "shaftBase": 16.5,
+      "shaftHeight": 34.5,
+      "gap": 0.5,
+      "braces": [
+        true,
+        false
+      ]
+    },
+    "halfSecond": {
+      "tick": 42,
+      "standingPanels": 30,
+      "failedPending": 9,
+      "snapped": 14,
+      "roadOpen": true,
+      "map": "Damaged",
+      "bridgesLost": 0,
+      "stillTipping": true,
+      "angle": 0.1069,
+      "minimumShaftY": 16.3747,
+      "clearAboveStump": 0.3747,
+      "midGapRay": null
+    },
+    "hingeDuration": 0.85,
+    "after4s": {
+      "tick": 252,
+      "standingPanels": 19,
+      "failedPending": 0,
+      "snapped": 26,
+      "roadOpen": false,
+      "map": "Closed",
+      "bridgesLost": 1
+    }
+  },
+  "fan": {
+    "hitsXYZ": [
+      [
+        48.2349,
+        21.81,
+        -311
+      ],
+      [
+        48.2348,
+        20.31,
+        -307.25
+      ],
+      [
+        48.2349,
+        23.31,
+        -314.75
+      ],
+      [
+        48.2347,
+        18.81,
+        -303.5
+      ]
+    ],
+    "history": [
+      {
+        "tick": 0,
+        "standingPanels": 30,
+        "failedPending": 0,
+        "snapped": 0,
+        "roadOpen": true,
+        "map": "Open",
+        "bridgesLost": 0
+      },
+      {
+        "tick": 15,
+        "standingPanels": 30,
+        "failedPending": 0,
+        "snapped": 1,
+        "roadOpen": true,
+        "map": "Damaged",
+        "bridgesLost": 0,
+        "sags": [
+          0,
+          0,
+          0.0904,
+          0
+        ]
+      },
+      {
+        "tick": 30,
+        "standingPanels": 30,
+        "failedPending": 0,
+        "snapped": 2,
+        "roadOpen": true,
+        "map": "Damaged",
+        "bridgesLost": 0,
+        "sags": [
+          0,
+          0.1807,
+          0.2096,
+          0
+        ]
+      },
+      {
+        "tick": 45,
+        "standingPanels": 30,
+        "failedPending": 0,
+        "snapped": 3,
+        "roadOpen": true,
+        "map": "Damaged",
+        "bridgesLost": 0,
+        "sags": [
+          0,
+          0.3289,
+          0.4193,
+          0.2711
+        ]
+      },
+      {
+        "tick": 60,
+        "standingPanels": 30,
+        "failedPending": 2,
+        "snapped": 4,
+        "roadOpen": true,
+        "map": "Damaged",
+        "bridgesLost": 0,
+        "sags": [
+          0.3615,
+          0.6812,
+          0.7092,
+          0.4481
+        ]
+      },
+      {
+        "tick": 270,
+        "standingPanels": 28,
+        "failedPending": 0,
+        "snapped": 6,
+        "roadOpen": false,
+        "map": "Closed",
+        "bridgesLost": 1
+      }
+    ]
+  }
+}

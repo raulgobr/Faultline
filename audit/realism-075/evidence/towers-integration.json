@@ -1,0 +1,128 @@
+{
+  "towers": 109,
+  "index": 4,
+  "initialFloors": 10,
+  "afterCorner": {
+    "frame": 300,
+    "remaining": 10,
+    "attachedLevels": 10,
+    "residents": {
+      "room": 223,
+      "evacuated": 1,
+      "transit": 6,
+      "dead": 7,
+      "active": 6,
+      "displaced": 25
+    },
+    "supportedUpperBays": 68,
+    "failures": 0,
+    "buildings": 0,
+    "floors": 0,
+    "bestChain": 0,
+    "otherDamagedBuildings": [],
+    "vehicles": 0,
+    "displaced": 25,
+    "evacuated": 1,
+    "fatalities": {
+      "civilian": 7,
+      "officer": 0,
+      "trooper": 0,
+      "firefighter": 0
+    },
+    "alarmed": 1,
+    "furthestAlarm": 0,
+    "alert": 0,
+    "piles": 2,
+    "elevated": 2,
+    "events": {
+      "shatter": {
+        "count": 3,
+        "maxDistance": 15.9
+      },
+      "impact": {
+        "count": 22,
+        "maxDistance": 35.6
+      },
+      "slabLand": {
+        "count": 4,
+        "maxDistance": 15.9
+      }
+    }
+  },
+  "releases": [
+    {
+      "frame": 306,
+      "building": 4,
+      "seam": 7,
+      "chain": 1,
+      "remaining": 7,
+      "scoredFloors": 3
+    },
+    {
+      "frame": 332,
+      "building": 4,
+      "seam": 4,
+      "chain": 1,
+      "remaining": 4,
+      "scoredFloors": 6
+    }
+  ],
+  "afterSecondary": {
+    "frame": 600,
+    "remaining": 4,
+    "attachedLevels": 4,
+    "residents": {
+      "room": 97,
+      "evacuated": 2,
+      "transit": 3,
+      "dead": 15,
+      "displaced": 151
+    },
+    "supportedUpperBays": 0,
+    "failures": 2,
+    "buildings": 1,
+    "floors": 6,
+    "bestChain": 0,
+    "otherDamagedBuildings": [],
+    "vehicles": 0,
+    "displaced": 151,
+    "evacuated": 3,
+    "fatalities": {
+      "civilian": 15,
+      "officer": 0,
+      "trooper": 0,
+      "firefighter": 0
+    },
+    "alarmed": 1,
+    "furthestAlarm": 0,
+    "alert": 0,
+    "piles": 11,
+    "elevated": 11,
+    "events": {
+      "shatter": {
+        "count": 14,
+        "maxDistance": 15.9
+      },
+      "impact": {
+        "count": 101,
+        "maxDistance": 35.6
+      },
+      "slabLand": {
+        "count": 20,
+        "maxDistance": 16.2
+      },
+      "collapse": {
+        "count": 2,
+        "maxDistance": 0
+      },
+      "fire": {
+        "count": 1,
+        "maxDistance": 14.7
+      }
+    }
+  },
+  "mismatches": 0,
+  "invalidPiles": 0,
+  "peakRubble": 106,
+  "peakPiles": 11
+}

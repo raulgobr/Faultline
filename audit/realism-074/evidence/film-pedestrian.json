@@ -1,0 +1,789 @@
+{
+ "scene": "pedestrian",
+ "method": "Northbank at street level. A single Arc cutter pulse at tick 1 after 16 settling steps. The camera, NPC and player are not repositioned after contact.",
+ "seed": 10987,
+ "gl": "llvmpipe (LLVM 20.1.2, 256 bits) OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5",
+ "inputOrigin": [
+  65.94850068977743,
+  1.88,
+  -534.7430412674005
+ ],
+ "target": [
+  66.74850068977743,
+  1.24,
+  -537.7430412674005
+ ],
+ "individual": {
+  "id": 831,
+  "start": [
+   66.74850068977743,
+   0.22,
+   -537.7430412674005
+  ],
+  "size": 0.985450357476715
+ },
+ "events": {
+  "casualty": {
+   "first": 1,
+   "last": 1,
+   "count": 1
+  },
+  "contact": {
+   "first": 1,
+   "last": 1,
+   "count": 1
+  }
+ },
+ "frames": [
+  {
+   "name": "pedestrian-0",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 16,
+   "calls": 55,
+   "n": 0,
+   "t": 0,
+   "present": true,
+   "dead": false,
+   "settled": false,
+   "age": 0,
+   "parts": 38,
+   "maxSide": 0.597,
+   "root": [
+    66.749,
+    0.22,
+    -537.743
+   ],
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-1",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 17,
+   "calls": 62,
+   "n": 1,
+   "t": 0.017,
+   "present": true,
+   "dead": true,
+   "settled": false,
+   "age": 0.017,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.755,
+    0.22,
+    -537.78
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-16",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 32,
+   "calls": 54,
+   "n": 16,
+   "t": 0.267,
+   "present": true,
+   "dead": true,
+   "settled": false,
+   "age": 0.267,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.81,
+    0.22,
+    -538.105
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-30",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 46,
+   "calls": 54,
+   "n": 30,
+   "t": 0.5,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 0.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-65",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 81,
+   "calls": 54,
+   "n": 65,
+   "t": 1.083,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 1.083,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-240",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 256,
+   "calls": 56,
+   "n": 240,
+   "t": 4,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 4,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-600",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 616,
+   "calls": 57,
+   "n": 600,
+   "t": 10,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 10,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-660",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 676,
+   "calls": 56,
+   "n": 660,
+   "t": 11,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 11,
+   "parts": 25,
+   "maxSide": 0.262,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-690",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 706,
+   "calls": 56,
+   "n": 690,
+   "t": 11.5,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 11.5,
+   "parts": 25,
+   "maxSide": 0.082,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "pedestrian-735",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 751,
+   "calls": 57,
+   "n": 735,
+   "t": 12.25,
+   "present": false,
+   "dead": true,
+   "settled": true,
+   "age": 12,
+   "parts": 0,
+   "maxSide": 0,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ],
+   "points": 0,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  }
+ ],
+ "transition": [
+  {
+   "n": 0,
+   "present": true,
+   "dead": false,
+   "settled": false,
+   "age": 0,
+   "parts": 38,
+   "maxSide": 0.597,
+   "root": [
+    66.749,
+    0.22,
+    -537.743
+   ]
+  },
+  {
+   "n": 1,
+   "present": true,
+   "dead": true,
+   "settled": false,
+   "age": 0.017,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.755,
+    0.22,
+    -537.78
+   ]
+  },
+  {
+   "n": 30,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 0.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 60,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 1,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 90,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 1.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 120,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 2,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 150,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 2.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 180,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 3,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 210,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 3.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 240,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 4,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 270,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 4.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 300,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 330,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 5.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 360,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 6,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 390,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 6.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 420,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 7,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 450,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 7.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 480,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 8,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 510,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 8.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 540,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 9,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 570,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 9.5,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 600,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 10,
+   "parts": 25,
+   "maxSide": 0.523,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 630,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 10.5,
+   "parts": 25,
+   "maxSide": 0.442,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 660,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 11,
+   "parts": 25,
+   "maxSide": 0.262,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 690,
+   "present": true,
+   "dead": true,
+   "settled": true,
+   "age": 11.5,
+   "parts": 25,
+   "maxSide": 0.082,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 720,
+   "present": false,
+   "dead": true,
+   "settled": true,
+   "age": 12,
+   "parts": 0,
+   "maxSide": 0,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  },
+  {
+   "n": 721,
+   "present": false,
+   "dead": true,
+   "settled": true,
+   "age": 12,
+   "parts": 0,
+   "maxSide": 0,
+   "root": [
+    66.813,
+    0.22,
+    -538.121
+   ]
+  }
+ ]
+}

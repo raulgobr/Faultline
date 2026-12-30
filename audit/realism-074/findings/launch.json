@@ -1,0 +1,14 @@
+{
+ "area":"Bridge traffic and falling decks",
+ "scope":"Eight seconds in the full city at High detail after 16 initial ticks. The same seed, player position and direction were used in an undamaged control and a three-shot Northbank replay. The probe tracks original vehicle identities and samples velocities immediately before and after the physics step.",
+ "control":"In the quiet run, the same car stayed at y = 0.965 m at every sample. No bridge or car was destroyed. The damage run reproduced the rendered sequence’s final tally of one closed crossing, 19 cars and 105,241 points.",
+ "findings":[{
+   "title":"Deck contact launches a slow car over 42 metres upward",
+   "priority":"P1","kind":"bug",
+   "observed":"Car 805 entered dynamic motion on step 199. In a single physics step its vertical speed changed from +0.059 to +26.676 m/s. The only reported contacts were two deck contacts. No blast occurred that step. The car rose 42.42 m from its first post-step position and reached y = 42.581 m at 6.2 seconds. A taxi in the same run climbed 21.11 m.",
+   "evidence":"launch.json topRises[0–1], blasts and carPath. Compare quiet.json carPath. src/game/road-course.js:117–136, src/game/traffic.js:774–784, src/game/arena.js:1109–1117 and 1149–1165. The jump occurs inside the contact step. The precise source of the impulse needs further isolation.",
+   "repro":"Use the bridge replay at (100, 21, −344) facing (64, 12, −292). Hold Impulse for 74 ticks, then release. Follow the car at initial fleet index 805 through the first eight seconds. Repeat with no shots.",
+   "fix":"Measure contact penetration and deck velocity at each wheel on the transition tick. Transfer the last non-overlapping pose, release the car as support diverges and separate it from the deck without turning an overlap correction into launch speed.",
+   "accept":"On the recorded transition, verify that contact no longer creates the large upward impulse. Log the approaching surface speed and explanation for every rebound. Test an intact lane, a sinking deck, a real blast and a direct hit from a falling beam."
+ }]
+}

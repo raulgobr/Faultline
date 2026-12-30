@@ -1,0 +1,184 @@
+{
+  "stepSeconds": 0.016666666666666666,
+  "traffic": {
+    "kind": "suv",
+    "serial": 0,
+    "start": [
+      -166.18,
+      0.845,
+      -134.61986
+    ],
+    "size": [
+      2,
+      1.62,
+      4.56
+    ],
+    "player": [
+      -165.98,
+      1.735,
+      -141.61986
+    ],
+    "initialSpeed": 10.63555,
+    "arrivalGrace": 0,
+    "steps": 90,
+    "eyeInside": 0,
+    "torsoInside": 0,
+    "peakHorizontalShift": 2.10953,
+    "end": [
+      -166.18,
+      0.845,
+      -140.95852
+    ],
+    "endSpeed": 0,
+    "endPlayer": [
+      -165.98,
+      1.67,
+      -143.72939
+    ],
+    "forwardDistance": -0.66134
+  },
+  "thinBarrier": {
+    "thickness": 0.08,
+    "boostSteps": 30,
+    "firstWall": {
+      "travel": 3.56496,
+      "speed": 0
+    },
+    "firstShot": [
+      0,
+      199.99825,
+      -3.96
+    ],
+    "secondWall": {
+      "travel": 11.565,
+      "speed": 0
+    },
+    "secondShot": [
+      0,
+      199.99218,
+      -11.96
+    ],
+    "noWall": {
+      "travel": 20.63127,
+      "speed": 54.89766
+    }
+  },
+  "cutter": {
+    "steps": 60,
+    "held": {
+      "pulses": 15,
+      "firstFiveSteps": [
+        0,
+        4,
+        8,
+        12,
+        16
+      ],
+      "firstHit": [
+        0,
+        200,
+        -11.96
+      ]
+    },
+    "alternate": {
+      "pulses": 15,
+      "firstFiveSteps": [
+        0,
+        4,
+        8,
+        12,
+        16
+      ],
+      "firstHit": [
+        0,
+        200,
+        -11.96
+      ]
+    }
+  },
+  "parked": {
+    "kind": "suv",
+    "serial": 15,
+    "initialRayHitsVehicle": true,
+    "halfLength": 2.28,
+    "initialDistance": 5,
+    "finalDistance": 2.68243,
+    "eye": [
+      -117.505,
+      1.6727,
+      28.19456
+    ],
+    "speed": 0.00461
+  },
+  "masts": [
+    {
+      "tower": [
+        28,
+        -140
+      ],
+      "eye": [
+        25.4,
+        87.268,
+        -128.88
+      ],
+      "originalHeight": 10.70069,
+      "stillMounted": false,
+      "grabbedHeight": 10.70069,
+      "freeFragmentHeights": [],
+      "freeTotalHeight": 0,
+      "freeColliders": 0,
+      "grabbedCollider": true,
+      "grabbedCenter": [
+        25.4,
+        87.268,
+        -135.13
+      ]
+    },
+    {
+      "tower": [
+        84,
+        -140
+      ],
+      "eye": [
+        81.4,
+        50.8906,
+        -129.4
+      ],
+      "originalHeight": 13.18917,
+      "stillMounted": false,
+      "grabbedHeight": 13.18917,
+      "freeFragmentHeights": [],
+      "freeTotalHeight": 0,
+      "freeColliders": 0,
+      "grabbedCollider": true,
+      "grabbedCenter": [
+        81.4,
+        50.8906,
+        -135.65
+      ]
+    },
+    {
+      "tower": [
+        140,
+        -140
+      ],
+      "eye": [
+        136.88,
+        114.50269,
+        -128.88
+      ],
+      "originalHeight": 12.23529,
+      "stillMounted": false,
+      "grabbedHeight": 12.23529,
+      "freeFragmentHeights": [],
+      "freeTotalHeight": 0,
+      "freeColliders": 0,
+      "grabbedCollider": true,
+      "grabbedCenter": [
+        136.88,
+        114.50269,
+        -135.13
+      ]
+    }
+  ]
+}

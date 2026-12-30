@@ -1,0 +1,195 @@
+{
+  "version": "0.7.4",
+  "scope": "Northbank without traffic or city. 60 Hz. Metres and seconds.",
+  "waterY": -3.6,
+  "control": {
+    "index": 12,
+    "attack": "one Arc cut",
+    "duration": 3,
+    "firstSag": 0.083,
+    "release": null,
+    "peakDrops": 0,
+    "lastCellLoss": {
+      "time": 0.017,
+      "remaining": 7
+    },
+    "roadOpen": true,
+    "scored": 0,
+    "eventsAtWater": 1,
+    "liveDrops": 0,
+    "deckFragments": [],
+    "survivingPanels": 30
+  },
+  "midpoint": {
+    "index": 14,
+    "attack": "single Impulse",
+    "duration": 3,
+    "firstSag": 0.117,
+    "release": {
+      "time": 0.633,
+      "sag": 0.999,
+      "liveCells": 4,
+      "remainingRoadM2": 58.125,
+      "fragments": 2,
+      "massT": 69.75,
+      "newLoosePieces": 2,
+      "chipMassT": 0.318,
+      "footingIntact": false
+    },
+    "peakDrops": 2,
+    "lastCellLoss": {
+      "time": 0.067,
+      "remaining": 4
+    },
+    "roadOpen": false,
+    "scored": 1,
+    "eventsAtWater": 10,
+    "liveDrops": 0,
+    "deckFragments": [
+      {
+        "massT": 34.875,
+        "releaseTime": 0.633,
+        "dynamic": true,
+        "firstHullWet": 0.683,
+        "firstSplash": 0.683,
+        "lagSteps": 0,
+        "gone": 1.683,
+        "topVsWaterAtRemoval": -0.854,
+        "colliderGone": true
+      },
+      {
+        "massT": 34.875,
+        "releaseTime": 0.633,
+        "dynamic": true,
+        "firstHullWet": 0.683,
+        "firstSplash": 0.683,
+        "lagSteps": 0,
+        "gone": 1.683,
+        "topVsWaterAtRemoval": -0.837,
+        "colliderGone": true
+      }
+    ],
+    "survivingPanels": 29
+  },
+  "overWater": {
+    "index": 12,
+    "attack": "four Arc cuts across one row",
+    "duration": 3,
+    "firstSag": 0.083,
+    "release": {
+      "time": 0.8,
+      "sag": 1.073,
+      "liveCells": 4,
+      "remainingRoadM2": 56.25,
+      "fragments": 1,
+      "massT": 67.5,
+      "newLoosePieces": 2,
+      "chipMassT": 1.85,
+      "footingIntact": false
+    },
+    "peakDrops": 1,
+    "lastCellLoss": {
+      "time": 0.317,
+      "remaining": 4
+    },
+    "roadOpen": false,
+    "scored": 1,
+    "eventsAtWater": 12,
+    "liveDrops": 0,
+    "deckFragments": [
+      {
+        "massT": 67.5,
+        "releaseTime": 0.8,
+        "dynamic": true,
+        "firstHullWet": 0.817,
+        "firstSplash": 0.817,
+        "lagSteps": 0,
+        "gone": 2.317,
+        "topVsWaterAtRemoval": -0.844,
+        "colliderGone": true
+      }
+    ],
+    "survivingPanels": 29
+  },
+  "aboveFooting": {
+    "index": 7,
+    "attack": "four Arc cuts across one row",
+    "duration": 3,
+    "firstSag": null,
+    "release": {
+      "time": 0.833,
+      "sag": 0,
+      "liveCells": 4,
+      "remainingRoadM2": 60,
+      "fragments": 4,
+      "massT": 22.208,
+      "newLoosePieces": 2,
+      "chipMassT": 1.85,
+      "footingIntact": true
+    },
+    "peakDrops": 4,
+    "lastCellLoss": {
+      "time": 0.317,
+      "remaining": 4
+    },
+    "lastStanding": {
+      "time": 0.817,
+      "laneTop": 0.12,
+      "footingTop": -0.1,
+      "firstBelowRay": "deck"
+    },
+    "roadOpen": false,
+    "scored": 1,
+    "eventsAtWater": 0,
+    "liveDrops": 4,
+    "deckFragments": [
+      {
+        "massT": 4.172,
+        "releaseTime": 0.833,
+        "dynamic": true
+      },
+      {
+        "massT": 6.932,
+        "releaseTime": 0.833,
+        "dynamic": true
+      },
+      {
+        "massT": 6.932,
+        "releaseTime": 0.833,
+        "dynamic": true
+      },
+      {
+        "massT": 4.172,
+        "releaseTime": 0.833,
+        "dynamic": true
+      }
+    ],
+    "survivingPanels": 29
+  },
+  "cables": [
+    {
+      "side": 0,
+      "hitCorrect": true,
+      "initialLength": 71.765,
+      "stepsInsideDeck": 0,
+      "deepestM": 0,
+      "firstPenetration": null,
+      "lastPenetration": null,
+      "gone": 7.017,
+      "roadOpen": true,
+      "splashes": 1
+    },
+    {
+      "side": 1,
+      "hitCorrect": true,
+      "initialLength": 71.765,
+      "stepsInsideDeck": 0,
+      "deepestM": 0,
+      "firstPenetration": null,
+      "lastPenetration": null,
+      "gone": 7.017,
+      "roadOpen": true,
+      "splashes": 1
+    }
+  ]
+}

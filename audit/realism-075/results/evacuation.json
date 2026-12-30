@@ -1,0 +1,33 @@
+{
+  "slug": "evacuation",
+  "items": [
+    {
+      "id": "EVA-01",
+      "change": "The crowd keeps falling residents active through landing. A roof lost after takeoff now leads to the next surviving slab. Landing also cancels downward momentum so a fallen body stays on that surface.",
+      "result": "The support-loss test records two deaths at both viewpoints and zero removals in flight. A 4 m fall was safe even with an expired actor timer. Further breaks during 12 m and 36 m indoor falls each produced one death on the correct slab. The jumper survived a roof tile breaking in flight and landed one floor lower.",
+      "status": "fixed",
+      "limit": "The support-loss fixture removes all storeys at once to isolate the fall from debris impacts."
+    },
+    {
+      "id": "EVA-02",
+      "change": "The run counter tracks unresolved residents when their storey or the slab directly under their room disappears. Confirmed outcomes, active residents and people in a surviving lobby stay separate. A second collapse closes pending departures from a lost lobby on the next step.",
+      "result": "All 37,172 records survived the two-shot replay. The 513 residents on 14 lost storeys included 502 unresolved, three active and eight dead. No record lacked an outcome or active state, down from 503. Local slab losses added 27 unresolved for 529 total. A 720-step series with 155 wall openings ended with 901 unresolved on lost storeys and 111 on missing slabs, 17 confirmed resident deaths and four resident evacuations. It found no duplicate outcomes or invalid exits.",
+      "status": "fixed",
+      "limit": "The supplemental evacuation-counts.json and evacuation-series.json measure resident states. Both are scripted replays. Unknown outcomes can stay unresolved. The game does not simulate a separate body for every closed-room resident."
+    },
+    {
+      "id": "EVA-03",
+      "change": "Residents wait for a temporarily blocked door and retry the available routes up to eight times at increasing intervals. A permanently blocked exit leaves a shelter record if its floor survives.",
+      "result": "One tick of blocked exits now yields one evacuation after the obstruction clears, up from zero. The same resident kept their clothing. A permanently blocked fixture released the queue slot after eight retries with zero deaths and zero evacuations.",
+      "status": "fixed",
+      "limit": "The fixture simulates debris at all four doors. Residents sheltered after the retry window have no guaranteed later exit."
+    },
+    {
+      "id": "EVA-04",
+      "change": "The five available activation slots now prioritize residents within the blast radius and then those who lost support. Only newly activated residents receive the opening blast check after the walls and debris update.",
+      "result": "The first Impulse activated five people inside its 8.009 m radius, up from zero. The closest was 1.294 m away. Reversing the broken tile order preserved the selected people. A separate obstruction test protected the shielded resident and excluded the earlier actor from the second check.",
+      "status": "fixed",
+      "limit": "The model checks line of sight after breakage and keeps the existing activation cap. The unchanged 0.7.4 probe has a fixed version label. Its transferredInRange field includes newly displaced people because it reads the away flag. The subjects list measures actual activations."
+    }
+  ]
+}

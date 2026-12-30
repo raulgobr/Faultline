@@ -1,0 +1,3184 @@
+{
+  "slides": [
+    [
+      "Collapse",
+      "oldfly1-345",
+      "tower73-345",
+      "The roof stays down",
+      "At 5.12 seconds a second roof gives way. In 0.3 the physics solver launched an intact stack of floors. In 0.7.3 the slabs break apart and carry their momentum into a widening dust cloud.",
+      "Watch the skyline above the center building. Step through the times to see where the paths diverge.",
+      "0.3",
+      "0.7.3"
+    ],
+    [
+      "Impact",
+      "oldside-222",
+      "side73-222",
+      "The first tower hits its neighbor",
+      "The top of the tower rotates into the building across the street. Both views show the sixth simulation step after that first collision. Smaller fragments spread out from the contact area.",
+      "Compare the gap between the towers and the material that falls into the street.",
+      "0.3",
+      "0.7.3"
+    ],
+    [
+      "Debris",
+      "punch73-221",
+      "punch73-525",
+      "Loose pieces break through a second wall",
+      "This close view follows the same collapse. The first slab breaks a bay 54 m up the neighboring tower. A smaller piece breaks through the floor below 0.3 seconds later. Further impacts strip away the corner down to street level.",
+      "Follow the vertical line of the corner windows. The fire, debris and the opening remain after the dust passes.",
+      "0.7.3",
+      "3.68 s",
+      "8.75 s"
+    ],
+    [
+      "Rubble",
+      "newruin-low",
+      "ruin73-low",
+      "The site after a 19-story collapse",
+      "Both images show a three-shot sequence after twelve seconds. Rubble keeps brick, concrete and glass from its source building. The larger piles support the player and vehicles.",
+      "Look at the edge of the pile by the road. You can climb the larger terraces. Small fragments are decorative.",
+      "0.4",
+      "0.7.3"
+    ],
+    [
+      "Northbank",
+      "fleet73-north",
+      "fleet73-garden",
+      "Across the water",
+      "A second district adds 24 blocks and 30 destructible buildings. The bridge leads to a waterfront promenade, parks, health services, shops and homes.",
+      "Select Northbank on the map. The two views show the northern approach and a neighborhood park.",
+      "0.7.3",
+      "Approach",
+      "Park"
+    ],
+    [
+      "Services",
+      "fleet73-market",
+      "fleet73-clinic",
+      "Groceries and urgent care",
+      "Quay Market has a covered sidewalk and produce stands. Union Hospital has a red canopy over its urgent care entrance. The two places have different footprints and use the same structural damage system.",
+      "Choose a landmark in the map list to preview its location. Select Street to land outside.",
+      "0.7.3",
+      "Quay Market",
+      "Union Hospital"
+    ],
+    [
+      "Traffic",
+      "fleet73-approach",
+      "fleet73-crossing07",
+      "Four lanes on the water",
+      "The fleet includes 702 drivers and 180 parked cars. On Northbank Bridge, traffic spreads into two lanes each way. Drivers merge as the road narrows at the shore.",
+      "Compare the approach with the center of the span. The marked centerline separates opposing traffic.",
+      "0.7.3",
+      "Approach",
+      "Midspan"
+    ],
+    [
+      "Deck",
+      "joint73-0",
+      "joint73-300",
+      "One section drops into the harbor",
+      "A single Impulse round hits the road between bridge towers. A deck section detaches and takes its support away from vehicles. The road closes before the next group reaches the gap.",
+      "Look for the exposed edge of the pavement and the first stopped drivers.",
+      "0.7.3",
+      "Intact",
+      "5.00 s"
+    ],
+    [
+      "Pier",
+      "pier73-0",
+      "pier73-230",
+      "Failure spreads from a pier",
+      "Three Impulse rounds strike one support. At 1.6 seconds the through route closes. More stays go slack and the tower leans out over the water. Traffic on unsupported sections falls with the deck.",
+      "Watch the near tower and the cars on the right half of the span.",
+      "0.7.3",
+      "Intact",
+      "3.83 s"
+    ],
+    [
+      "Rooftop",
+      "tankOriginal73",
+      "reportroof73-932",
+      "The water tank no longer absorbs both shots",
+      "The left side shows the reported screenshot after two Impulse hits. The replay uses an estimated camera match. The first shot tore the tank loose. A second shot reached the structure and brought down three of ten floors.",
+      "Compare the roof against the hotel behind it. The replay shows the building after 15.5 seconds, when the smoke has cleared.",
+      "0.7.3",
+      "Player screenshot",
+      "Replay · 0.7.3"
+    ],
+    [
+      "Spire",
+      "spire73-0",
+      "spire73-361",
+      "A meteor hits the metal crown",
+      "The first fragment hits the roof assembly. The impulse travels into the supports under the stepped roof. Six seconds into this replay, 16 of the original 30 floors still stand.",
+      "Follow the tip of the mast down to the roofline as the upper floors peel away.",
+      "0.7.3",
+      "Before",
+      "6.02 s"
+    ],
+    [
+      "Craters",
+      "soil73-260",
+      "soil73-739",
+      "A second hit widens and deepens the hole",
+      "The two strikes target the same Northbank intersection. The central crater grows from 9.18 to 12.03 m in radius and its nominal depth increases from 3.23 to 5.08 m. Smaller impacts change the shape of the rim.",
+      "Watch the lane markings and curb. Actual depth at a point depends on its distance from the strike, overlapping craters and nearby foundations.",
+      "0.7.3",
+      "One strike",
+      "Two strikes"
+    ],
+    [
+      "Basin",
+      "below73-260",
+      "below73-1150",
+      "Below street level",
+      "The view is 1.66 m above the crater floor at the center of the same intersection. The first meteor strike excavated 3.23 m. After a third barrage the floor was 8.57 m below the street.",
+      "Compare the height of the rim against the shop windows. Use Street on the map to land inside a crater and Space to fly out.",
+      "0.7.3",
+      "One strike",
+      "Three strikes"
+    ],
+    [
+      "Weapons",
+      "garden73-katana",
+      "garden73-axe",
+      "A sweeping blade and an overhead swing",
+      "The katana alternates left and right with a 2.25 m reach. The heavier axe reaches 2 m. The head follows a steeper arc and takes longer to recover. Each swing meets the first surface along the stroke.",
+      "Press 6 or 8 and click. Look for sparks as the katana glances off a lantern in Linden Gardens. The axe strikes wood with a different sound.",
+      "0.7.3",
+      "Katana",
+      "Axe"
+    ],
+    [
+      "Chainsaw",
+      "garden73-idle",
+      "garden73-throttle",
+      "The cutting bar moves forward under power",
+      "Hold the attack button to drive the chain. The cutting teeth reach 1.8 m from the player. A short tap makes a single pass. Wood, metal and glass produce distinct sounds and fragments.",
+      "Watch the chain links and the supporting hand. A tree takes several cuts before the trunk comes loose.",
+      "0.7.3",
+      "Idle",
+      "Cutting"
+    ],
+    [
+      "Sidewalk",
+      "before50-rush",
+      "now50-rush",
+      "Five times the street population",
+      "Both cameras look down the same pavement 13 seconds after launch. The original 160 routes are joined by 640 more walkers across 64 blocks. Their pace and direction vary, and they share the sidewalk with people leaving buildings.",
+      "Follow the group passing the tree. Pedestrians waiting for a crossing still count toward the starting population."
+    ],
+    [
+      "Crossing",
+      "before50-stop",
+      "now50-stop",
+      "A crossing shared with traffic",
+      "Pedestrians check whether there is time to cross. Drivers follow the projected path of a person in their lane and brake before the crossing. A late start waits until the next phase.",
+      "Look at the person on the stripes and the car to the right. The signal and camera time are the same in both runs."
+    ],
+    [
+      "Interiors",
+      "before50-atrium",
+      "now50-atrium",
+      "A room behind each pane",
+      "A ray through the glass can now meet a floor, a ceiling, a side wall or the rear of the room. People and desks sit at their own depths. Lighting and furnishings stay consistent around the corner.",
+      "Compare the visible ceiling and the back wall. In the game, move sideways about three meters from the glass."
+    ],
+    [
+      "Breach",
+      "crack2-shot18",
+      "breach50-shot18",
+      "Furniture follows its floor",
+      "The glass and supports break around an office. A desk and chair can now come loose from the spot where they stood. People on a supported floor seek a route inside. A missing slab makes them fall.",
+      "The wall breaks in both versions. Look behind the opening and along the fractured edges, 19 simulation ticks after the cut."
+    ],
+    [
+      "Column",
+      "before50-sidehit",
+      "now50-sidehit",
+      "Two hits on a concrete column",
+      "Two angled 50 mm rounds strike the same post. The revised surface has a chipped rim and a deeper center. A follow-up collision ray enters the recess before hitting solid material.",
+      "Watch the damaged face of the post. These hits precede the third round that breaks the bay."
+    ],
+    [
+      "Taxi",
+      "before50-dent",
+      "now50-dent",
+      "A localized corner impact",
+      "The same strike near the taxi’s front corner bends the panel and moves nearby trim. The opposite chassis rail carries less of the deformation. A surviving window still reveals the driver.",
+      "Compare the two headlamps, the hood and the wheel arch nearest the camera."
+    ],
+    [
+      "Light",
+      "light-v04-cover",
+      "light-v05-cover",
+      "Walls block the flash",
+      "A test flash starts inside the lobby behind the window. The revised pass checks both faces of the walls, so the blast lights the room without flooding the pavement outside.",
+      "Compare the light on the paving, columns and next entrance. This check isolates the flash from smoke and debris."
+    ],
+    [
+      "Harbor",
+      "before50-docks",
+      "now50-docks",
+      "The pier continues into the water",
+      "A coarse reflection of the bridge and quay fills gaps when a surface is out of frame. The support, footing and deck share the dimensions of the bridge mesh.",
+      "Look below the waterline at the nearest pier. Turn down in the game to move the actual tower out of view."
+    ],
+    [
+      "Skyline",
+      "before50-start",
+      "now50-start",
+      "The view from the starting point",
+      "Merged floors now keep the same suite pattern as individual panes. Cornices and mast supports remain on the skyline, and small trim recedes before the building switches to its simpler model.",
+      "Fly toward a tower, then back away while watching the roofline and the spacing between windows."
+    ]
+  ],
+  "frames": [
+    219,
+    254,
+    310,
+    330,
+    345,
+    370,
+    420
+  ],
+  "media": [
+    "oldfly1-345",
+    "tower73-345",
+    "oldside-222",
+    "side73-222",
+    "punch73-221",
+    "punch73-525",
+    "newruin-low",
+    "ruin73-low",
+    "fleet73-north",
+    "fleet73-garden",
+    "fleet73-market",
+    "fleet73-clinic",
+    "fleet73-approach",
+    "fleet73-crossing07",
+    "joint73-0",
+    "joint73-300",
+    "pier73-0",
+    "pier73-230",
+    "tankOriginal73",
+    "reportroof73-932",
+    "spire73-0",
+    "spire73-361",
+    "soil73-260",
+    "soil73-739",
+    "below73-260",
+    "below73-1150",
+    "garden73-katana",
+    "garden73-axe",
+    "garden73-idle",
+    "garden73-throttle",
+    "before50-rush",
+    "now50-rush",
+    "before50-stop",
+    "now50-stop",
+    "before50-atrium",
+    "now50-atrium",
+    "crack2-shot18",
+    "breach50-shot18",
+    "before50-sidehit",
+    "now50-sidehit",
+    "before50-dent",
+    "now50-dent",
+    "light-v04-cover",
+    "light-v05-cover",
+    "before50-docks",
+    "now50-docks",
+    "before50-start",
+    "now50-start",
+    "oldfly1-219",
+    "tower73-219",
+    "oldfly1-254",
+    "tower73-254",
+    "oldfly1-310",
+    "tower73-310",
+    "oldfly1-330",
+    "tower73-330",
+    "oldfly1-370",
+    "tower73-370",
+    "oldfly1-420",
+    "tower73-420"
+  ],
+  "bench": [
+    {
+      "start": [
+        101.99,
+        102.7,
+        102.76,
+        103.16,
+        103.19,
+        103.35,
+        103.73,
+        103.81,
+        103.91,
+        104.05,
+        104.25,
+        104.32,
+        104.37,
+        104.46,
+        104.52,
+        105.21,
+        105.27,
+        105.34,
+        106.17,
+        106.56,
+        106.86,
+        107.31,
+        107.42,
+        107.69,
+        107.9,
+        108.37,
+        108.78,
+        108.9,
+        108.95,
+        109.23,
+        110.64,
+        112.15,
+        112.17
+      ],
+      "window": [
+        71,
+        71.24,
+        71.48,
+        71.61,
+        71.88,
+        72.02,
+        72.11,
+        72.17,
+        72.26,
+        72.35,
+        72.44,
+        72.46,
+        72.74,
+        72.81,
+        72.95,
+        73,
+        73.06,
+        73.59,
+        73.8,
+        74.98,
+        75.11,
+        75.12,
+        75.17,
+        75.36,
+        75.47,
+        75.57,
+        75.63,
+        75.69,
+        76.43,
+        76.59,
+        76.67,
+        77.07,
+        77.37
+      ],
+      "street": [
+        75.95,
+        76.27,
+        76.34,
+        76.56,
+        76.56,
+        76.68,
+        76.88,
+        76.88,
+        76.91,
+        77.09,
+        77.17,
+        77.26,
+        77.34,
+        77.34,
+        77.6,
+        77.71,
+        77.75,
+        78.05,
+        78.44,
+        78.68,
+        78.89,
+        79.02,
+        80.16,
+        80.24,
+        80.81,
+        80.94,
+        81.37,
+        81.97,
+        82.05,
+        82.31,
+        83.27,
+        83.97,
+        85.53
+      ]
+    },
+    {
+      "start": [
+        82.17,
+        82.97,
+        83.61,
+        83.72,
+        84.19,
+        84.59,
+        84.82,
+        85.17,
+        85.63,
+        85.99,
+        86.06,
+        86.25,
+        86.82,
+        86.89,
+        86.94,
+        86.96,
+        86.97,
+        87.11,
+        87.23,
+        87.3,
+        87.33,
+        87.45,
+        87.6,
+        87.73,
+        88.53,
+        88.54,
+        89.54,
+        89.56,
+        90.06,
+        90.21,
+        90.52,
+        93.89,
+        96.69
+      ],
+      "window": [
+        39.73,
+        40.68,
+        40.77,
+        40.9,
+        40.96,
+        40.99,
+        41.4,
+        41.58,
+        41.61,
+        41.76,
+        41.82,
+        41.88,
+        41.9,
+        41.91,
+        41.99,
+        42.08,
+        42.1,
+        42.13,
+        42.45,
+        42.46,
+        42.48,
+        42.74,
+        42.75,
+        42.84,
+        43.03,
+        43.04,
+        43.27,
+        43.31,
+        43.89,
+        43.96,
+        43.97,
+        44.26,
+        46.7
+      ],
+      "street": [
+        76.74,
+        76.81,
+        76.83,
+        77.22,
+        77.26,
+        77.35,
+        78.5,
+        79.35,
+        80.32,
+        80.4,
+        80.91,
+        80.95,
+        81.13,
+        81.87,
+        81.91,
+        82.06,
+        82.61,
+        83,
+        83.02,
+        83.41,
+        83.49,
+        83.97,
+        84.03,
+        84.18,
+        84.3,
+        84.42,
+        85.16,
+        85.23,
+        85.94,
+        85.95,
+        86.24,
+        87.66,
+        89.73
+      ]
+    },
+    {
+      "start": [
+        95.01,
+        93.13,
+        93.23,
+        103.74,
+        93.6,
+        94.52,
+        98.52,
+        96.11,
+        95.89,
+        96.74,
+        92.41,
+        97.2,
+        98.12,
+        97.07,
+        94.08,
+        96.5,
+        96.23,
+        98.24,
+        96.33,
+        94.23,
+        95.42,
+        98.6,
+        96.9,
+        98.66,
+        92.68,
+        104.07,
+        101.49,
+        105.86,
+        97.93,
+        110.66,
+        106.54,
+        105.97,
+        95.13
+      ],
+      "window": [
+        46.85,
+        43.74,
+        44.33,
+        53.36,
+        52.67,
+        52.29,
+        51.14,
+        46.33,
+        46.6,
+        41.82,
+        49.62,
+        48.22,
+        45,
+        44.3,
+        46.79,
+        50.71,
+        43.96,
+        43.21,
+        44.53,
+        43.33,
+        44.98,
+        41.98,
+        44.44,
+        44.88,
+        45.33,
+        44.47,
+        45.28,
+        44.03,
+        44.99,
+        43.57,
+        44.5,
+        44.07,
+        42.67
+      ],
+      "street": [
+        93.15,
+        97.01,
+        86.3,
+        91.09,
+        96.21,
+        89.15,
+        90.11,
+        92.76,
+        88.15,
+        91.61,
+        96.12,
+        91.24,
+        89.82,
+        88.8,
+        88.99,
+        89.75,
+        85.98,
+        85.06,
+        86.18,
+        85.79,
+        86.14,
+        84.04,
+        84.46,
+        88,
+        85.71,
+        83.86,
+        88.9,
+        87.97,
+        92.28,
+        91.02,
+        86.73,
+        90.54,
+        87.35
+      ]
+    },
+    {
+      "start": [
+        98.45,
+        96.96,
+        96.35,
+        98.28,
+        96.69,
+        97.79,
+        98.08,
+        98.73,
+        98.43,
+        100.17,
+        99.66,
+        95.12,
+        93.83,
+        94.15,
+        95.94,
+        94.8,
+        94.99,
+        94.03,
+        93.93,
+        93.38,
+        94.24,
+        94.44,
+        103.55,
+        100.09,
+        100.34,
+        114.22,
+        102.91,
+        106.44,
+        101.59,
+        100.94,
+        102.84,
+        113.92,
+        105.64
+      ],
+      "window": [
+        44.84,
+        44.31,
+        43.05,
+        42.39,
+        44.82,
+        44.26,
+        43.01,
+        42.72,
+        44.04,
+        43.76,
+        44.06,
+        42.93,
+        43.9,
+        43.09,
+        43.62,
+        45,
+        43.28,
+        42.8,
+        43.54,
+        43.67,
+        43.37,
+        42.43,
+        45.42,
+        45.31,
+        46.23,
+        44.48,
+        45.38,
+        44.38,
+        43.7,
+        43.94,
+        44.6,
+        44.07,
+        44.63
+      ],
+      "street": [
+        89.23,
+        96.8,
+        91.26,
+        88.93,
+        89.47,
+        92.17,
+        92.92,
+        90.65,
+        90.38,
+        90.88,
+        89.37,
+        88,
+        90.85,
+        90.27,
+        89.9,
+        88.34,
+        88.16,
+        89.05,
+        89.3,
+        89.06,
+        88.77,
+        89.74,
+        91.28,
+        90.68,
+        92.16,
+        93.86,
+        89.73,
+        88.95,
+        89.83,
+        88.57,
+        89.99,
+        93.2,
+        98.6
+      ]
+    },
+    {
+      "start": [
+        110.49,
+        110.46,
+        107.1,
+        106.91,
+        108.11,
+        109.38,
+        106.89,
+        107.99,
+        108.59,
+        107.88,
+        107.95,
+        115.54,
+        116.44,
+        114.43,
+        116.74,
+        113.85,
+        108.66,
+        110.55,
+        108.28,
+        108,
+        107.82,
+        109.68,
+        117.88,
+        115.26,
+        111.77,
+        111.4,
+        110.49,
+        108.71,
+        108.6,
+        111.6,
+        109.05,
+        110.01,
+        112.62
+      ],
+      "window": [
+        56.62,
+        57.32,
+        59.65,
+        57.2,
+        56.72,
+        58.25,
+        61.47,
+        56.27,
+        59.51,
+        58.45,
+        56.83,
+        55.92,
+        56.44,
+        57.78,
+        55.78,
+        55.73,
+        56.01,
+        55.71,
+        55.84,
+        61.35,
+        56.26,
+        55.63,
+        59.18,
+        59.05,
+        63.53,
+        56.43,
+        55.74,
+        56.2,
+        55.83,
+        55.58,
+        56.94,
+        56.22,
+        55.91
+      ],
+      "street": [
+        104.95,
+        110.55,
+        109.26,
+        103.32,
+        102.06,
+        103.38,
+        101.08,
+        101.13,
+        102.41,
+        102.39,
+        102.52,
+        103.02,
+        104.18,
+        104.22,
+        101.64,
+        104.01,
+        104.42,
+        100.88,
+        103.76,
+        102.34,
+        103.12,
+        104.64,
+        106.07,
+        106.91,
+        110.84,
+        107.88,
+        104.43,
+        103.54,
+        105.43,
+        106.54,
+        109.97,
+        106.57,
+        108.54
+      ]
+    }
+  ],
+  "stats": [
+    {
+      "pieces": 27,
+      "crashes": 2,
+      "peak": 19,
+      "longest": 4.12,
+      "flat": 0,
+      "rise": 116.25,
+      "riseAfterDrop": 116.42,
+      "speed": 53.97,
+      "up": 53.87,
+      "angular": 3.7,
+      "initialUp": 3.12,
+      "width": 14.82,
+      "highest": 187.13,
+      "maxSize": 7.6,
+      "maxLoose": 195,
+      "impacts": [
+        [
+          3.6,
+          9,
+          -9.11,
+          -3.7,
+          4.08,
+          0.4,
+          63.97,
+          "tower"
+        ],
+        [
+          5.12,
+          3,
+          0.26,
+          -9.64,
+          0.01,
+          0.03,
+          60.22,
+          "tower"
+        ]
+      ],
+      "dumps": [
+        [
+          219,
+          19,
+          72.14,
+          2.42
+        ],
+        [
+          240,
+          18,
+          69.27,
+          -1.21
+        ],
+        [
+          254,
+          16,
+          66.77,
+          -3.47
+        ],
+        [
+          270,
+          14,
+          63.73,
+          -6.02
+        ],
+        [
+          300,
+          11,
+          51.06,
+          -11.61
+        ],
+        [
+          310,
+          19,
+          73.78,
+          53.47
+        ],
+        [
+          330,
+          17,
+          90.91,
+          49.31
+        ],
+        [
+          345,
+          16,
+          102.85,
+          46.24
+        ],
+        [
+          360,
+          15,
+          114.03,
+          43.21
+        ],
+        [
+          370,
+          13,
+          121.06,
+          41.21
+        ],
+        [
+          390,
+          8,
+          134.13,
+          37.26
+        ],
+        [
+          420,
+          4,
+          151.3,
+          31.46
+        ],
+        [
+          450,
+          2,
+          165.6,
+          25.82
+        ],
+        [
+          480,
+          2,
+          177.12,
+          20.31
+        ],
+        [
+          510,
+          2,
+          185.92,
+          14.95
+        ],
+        [
+          540,
+          1,
+          115.7,
+          -7.95
+        ]
+      ]
+    },
+    {
+      "pieces": 52,
+      "crashes": 2,
+      "peak": 49,
+      "longest": 3.75,
+      "flat": 0,
+      "rise": 0.06,
+      "riseAfterDrop": 0.06,
+      "speed": 37.18,
+      "up": 0.99,
+      "angular": 11.21,
+      "initialUp": 1.15,
+      "width": 4.31,
+      "highest": 77.16,
+      "maxSize": 3.68,
+      "maxLoose": 195,
+      "impacts": [
+        [
+          3.6,
+          9,
+          -9.11,
+          -3.7,
+          4.08,
+          0.4,
+          63.97,
+          "tower"
+        ],
+        [
+          5.12,
+          3,
+          0.26,
+          -9.64,
+          0.01,
+          0.03,
+          60.22,
+          "tower"
+        ]
+      ],
+      "dumps": [
+        [
+          219,
+          37,
+          76.88,
+          0.49
+        ],
+        [
+          240,
+          37,
+          74.23,
+          -2.92
+        ],
+        [
+          254,
+          37,
+          71.83,
+          -5.16
+        ],
+        [
+          270,
+          37,
+          68.47,
+          -7.68
+        ],
+        [
+          300,
+          34,
+          61.17,
+          -12.32
+        ],
+        [
+          310,
+          49,
+          72.1,
+          -3.29
+        ],
+        [
+          330,
+          48,
+          69.02,
+          -6.47
+        ],
+        [
+          345,
+          45,
+          66.04,
+          -8.82
+        ],
+        [
+          360,
+          42,
+          62.48,
+          -11.14
+        ],
+        [
+          370,
+          41,
+          59.8,
+          -12.68
+        ],
+        [
+          390,
+          30,
+          54.62,
+          -15.62
+        ],
+        [
+          420,
+          6,
+          45.64,
+          -18.95
+        ]
+      ]
+    },
+    {
+      "pieces": 52,
+      "crashes": 2,
+      "peak": 50,
+      "longest": 3.62,
+      "flat": 0,
+      "rise": 0.06,
+      "riseAfterDrop": 0.06,
+      "speed": 37.51,
+      "up": 0.99,
+      "angular": 7.44,
+      "initialUp": 1.15,
+      "width": 4.31,
+      "highest": 77.18,
+      "maxSize": 3.68,
+      "maxLoose": 195,
+      "impacts": [
+        [
+          3.6,
+          9,
+          -9.11,
+          -3.7,
+          4.08,
+          0.4,
+          63.97,
+          "tower"
+        ],
+        [
+          5.12,
+          3,
+          0.26,
+          -9.64,
+          0.01,
+          0.03,
+          60.22,
+          "tower"
+        ]
+      ],
+      "dumps": [
+        [
+          219,
+          37,
+          76.95,
+          0.49
+        ],
+        [
+          240,
+          37,
+          74.69,
+          -2.92
+        ],
+        [
+          254,
+          36,
+          72.55,
+          -5.16
+        ],
+        [
+          270,
+          35,
+          69.47,
+          -7.68
+        ],
+        [
+          300,
+          35,
+          61.97,
+          -12.32
+        ],
+        [
+          310,
+          49,
+          72.07,
+          -2.99
+        ],
+        [
+          330,
+          47,
+          68.85,
+          -6.18
+        ],
+        [
+          345,
+          45,
+          65.76,
+          -8.54
+        ],
+        [
+          360,
+          42,
+          62.1,
+          -10.86
+        ],
+        [
+          370,
+          42,
+          59.35,
+          -12.4
+        ],
+        [
+          390,
+          28,
+          54.29,
+          -15.93
+        ],
+        [
+          420,
+          8,
+          45.2,
+          -20.36
+        ],
+        [
+          450,
+          1,
+          33.92,
+          -24.68
+        ],
+        [
+          480,
+          1,
+          20.52,
+          -28.88
+        ]
+      ]
+    },
+    {
+      "pieces": 52,
+      "crashes": 2,
+      "peak": 49,
+      "longest": 3.53,
+      "flat": 0,
+      "rise": 0.06,
+      "riseAfterDrop": 0.21,
+      "speed": 36.54,
+      "up": 1.33,
+      "angular": 13.36,
+      "initialUp": 1.15,
+      "width": 4.31,
+      "highest": 77.18,
+      "maxSize": 3.96,
+      "maxLoose": 195,
+      "impacts": [
+        [
+          3.6,
+          9,
+          -9.11,
+          -3.7,
+          4.08,
+          0.4,
+          63.97,
+          "tower"
+        ],
+        [
+          5.12,
+          3,
+          0.26,
+          -9.64,
+          0.01,
+          0.03,
+          60.22,
+          "tower"
+        ]
+      ],
+      "dumps": [
+        [
+          219,
+          37,
+          76.9,
+          0.49
+        ],
+        [
+          240,
+          37,
+          74.22,
+          -2.92
+        ],
+        [
+          254,
+          36,
+          71.8,
+          -5.16
+        ],
+        [
+          270,
+          36,
+          68.42,
+          -7.68
+        ],
+        [
+          300,
+          34,
+          59.58,
+          -0.79
+        ],
+        [
+          310,
+          49,
+          72.03,
+          -2.41
+        ],
+        [
+          330,
+          45,
+          68.57,
+          -5.61
+        ],
+        [
+          345,
+          43,
+          65.31,
+          -7.98
+        ],
+        [
+          360,
+          38,
+          61.8,
+          -11.11
+        ],
+        [
+          370,
+          33,
+          59.15,
+          -10.18
+        ],
+        [
+          390,
+          22,
+          52.6,
+          -17.09
+        ],
+        [
+          420,
+          4,
+          11.84,
+          -2.14
+        ]
+      ]
+    }
+  ],
+  "checks": {
+    "files": 50,
+    "tests": 373,
+    "passed": 373,
+    "steps": 18000,
+    "loose": 195,
+    "piles": 79,
+    "units": 12,
+    "stars": 6,
+    "colliders": 7885,
+    "rss": 609,
+    "samples": [
+      {
+        "seconds": 30,
+        "score": 1673476,
+        "peakRubble": 195,
+        "ruins": 14,
+        "rssMiB": 454,
+        "peakStars": 2,
+        "peakUnits": 4,
+        "objects": 2660,
+        "falling": 1,
+        "crowd": 1075,
+        "colliders": 4449,
+        "bridges": 1,
+        "craters": 8,
+        "cells": 712
+      },
+      {
+        "seconds": 60,
+        "score": 4161492,
+        "peakRubble": 195,
+        "ruins": 23,
+        "rssMiB": 494,
+        "peakStars": 3,
+        "peakUnits": 5,
+        "objects": 2635,
+        "falling": 0,
+        "crowd": 1057,
+        "colliders": 5256,
+        "bridges": 1,
+        "craters": 20,
+        "cells": 1820
+      },
+      {
+        "seconds": 90,
+        "score": 6336212,
+        "peakRubble": 195,
+        "ruins": 28,
+        "rssMiB": 529,
+        "peakStars": 4,
+        "peakUnits": 8,
+        "objects": 2634,
+        "falling": 0,
+        "crowd": 1077,
+        "colliders": 5587,
+        "bridges": 2,
+        "craters": 22,
+        "cells": 2003
+      },
+      {
+        "seconds": 120,
+        "score": 8182964,
+        "peakRubble": 195,
+        "ruins": 33,
+        "rssMiB": 544,
+        "peakStars": 5,
+        "peakUnits": 10,
+        "objects": 2622,
+        "falling": 0,
+        "crowd": 1078,
+        "colliders": 6011,
+        "bridges": 2,
+        "craters": 28,
+        "cells": 2621
+      },
+      {
+        "seconds": 150,
+        "score": 10664140,
+        "peakRubble": 195,
+        "ruins": 41,
+        "rssMiB": 562,
+        "peakStars": 6,
+        "peakUnits": 10,
+        "objects": 2597,
+        "falling": 0,
+        "crowd": 1072,
+        "colliders": 6297,
+        "bridges": 3,
+        "craters": 32,
+        "cells": 2974
+      },
+      {
+        "seconds": 180,
+        "score": 13177244,
+        "peakRubble": 195,
+        "ruins": 47,
+        "rssMiB": 578,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2593,
+        "falling": 1,
+        "crowd": 1049,
+        "colliders": 6499,
+        "bridges": 3,
+        "craters": 35,
+        "cells": 3259
+      },
+      {
+        "seconds": 210,
+        "score": 14688508,
+        "peakRubble": 195,
+        "ruins": 56,
+        "rssMiB": 586,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2571,
+        "falling": 0,
+        "crowd": 969,
+        "colliders": 6750,
+        "bridges": 3,
+        "craters": 41,
+        "cells": 3797
+      },
+      {
+        "seconds": 240,
+        "score": 17640940,
+        "peakRubble": 195,
+        "ruins": 64,
+        "rssMiB": 594,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2559,
+        "falling": 0,
+        "crowd": 948,
+        "colliders": 7163,
+        "bridges": 3,
+        "craters": 45,
+        "cells": 4144
+      },
+      {
+        "seconds": 270,
+        "score": 19930684,
+        "peakRubble": 195,
+        "ruins": 72,
+        "rssMiB": 600,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2535,
+        "falling": 2,
+        "crowd": 903,
+        "colliders": 7676,
+        "bridges": 3,
+        "craters": 52,
+        "cells": 4762
+      },
+      {
+        "seconds": 300,
+        "score": 21280628,
+        "peakRubble": 195,
+        "ruins": 79,
+        "rssMiB": 609,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2507,
+        "falling": 1,
+        "crowd": 785,
+        "colliders": 7885,
+        "bridges": 3,
+        "craters": 59,
+        "cells": 5443
+      }
+    ],
+    "extended": [
+      {
+        "seconds": 30,
+        "score": 1673476,
+        "peakRubble": 195,
+        "ruins": 14,
+        "rssMiB": 456,
+        "peakStars": 2,
+        "peakUnits": 4,
+        "objects": 2660,
+        "falling": 1,
+        "crowd": 1075,
+        "colliders": 4449,
+        "bridges": 1,
+        "craters": 8,
+        "cells": 712
+      },
+      {
+        "seconds": 60,
+        "score": 4161492,
+        "peakRubble": 195,
+        "ruins": 23,
+        "rssMiB": 496,
+        "peakStars": 3,
+        "peakUnits": 5,
+        "objects": 2635,
+        "falling": 0,
+        "crowd": 1057,
+        "colliders": 5256,
+        "bridges": 1,
+        "craters": 20,
+        "cells": 1820
+      },
+      {
+        "seconds": 90,
+        "score": 6336212,
+        "peakRubble": 195,
+        "ruins": 28,
+        "rssMiB": 533,
+        "peakStars": 4,
+        "peakUnits": 8,
+        "objects": 2634,
+        "falling": 0,
+        "crowd": 1077,
+        "colliders": 5587,
+        "bridges": 2,
+        "craters": 22,
+        "cells": 2003
+      },
+      {
+        "seconds": 120,
+        "score": 8182964,
+        "peakRubble": 195,
+        "ruins": 33,
+        "rssMiB": 548,
+        "peakStars": 5,
+        "peakUnits": 10,
+        "objects": 2622,
+        "falling": 0,
+        "crowd": 1078,
+        "colliders": 6011,
+        "bridges": 2,
+        "craters": 28,
+        "cells": 2621
+      },
+      {
+        "seconds": 150,
+        "score": 10664140,
+        "peakRubble": 195,
+        "ruins": 41,
+        "rssMiB": 565,
+        "peakStars": 6,
+        "peakUnits": 10,
+        "objects": 2597,
+        "falling": 0,
+        "crowd": 1072,
+        "colliders": 6297,
+        "bridges": 3,
+        "craters": 32,
+        "cells": 2974
+      },
+      {
+        "seconds": 180,
+        "score": 13177244,
+        "peakRubble": 195,
+        "ruins": 47,
+        "rssMiB": 580,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2593,
+        "falling": 1,
+        "crowd": 1049,
+        "colliders": 6499,
+        "bridges": 3,
+        "craters": 35,
+        "cells": 3259
+      },
+      {
+        "seconds": 210,
+        "score": 14688508,
+        "peakRubble": 195,
+        "ruins": 56,
+        "rssMiB": 589,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2571,
+        "falling": 0,
+        "crowd": 969,
+        "colliders": 6750,
+        "bridges": 3,
+        "craters": 41,
+        "cells": 3797
+      },
+      {
+        "seconds": 240,
+        "score": 17640940,
+        "peakRubble": 195,
+        "ruins": 64,
+        "rssMiB": 597,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2559,
+        "falling": 0,
+        "crowd": 948,
+        "colliders": 7163,
+        "bridges": 3,
+        "craters": 45,
+        "cells": 4144
+      },
+      {
+        "seconds": 270,
+        "score": 19930684,
+        "peakRubble": 195,
+        "ruins": 72,
+        "rssMiB": 605,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2535,
+        "falling": 2,
+        "crowd": 903,
+        "colliders": 7676,
+        "bridges": 3,
+        "craters": 52,
+        "cells": 4762
+      },
+      {
+        "seconds": 300,
+        "score": 21280628,
+        "peakRubble": 195,
+        "ruins": 79,
+        "rssMiB": 611,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2507,
+        "falling": 1,
+        "crowd": 785,
+        "colliders": 7885,
+        "bridges": 3,
+        "craters": 59,
+        "cells": 5443
+      },
+      {
+        "seconds": 330,
+        "score": 22752108,
+        "peakRubble": 195,
+        "ruins": 84,
+        "rssMiB": 615,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2486,
+        "falling": 2,
+        "crowd": 694,
+        "colliders": 8014,
+        "bridges": 3,
+        "craters": 66,
+        "cells": 6017
+      },
+      {
+        "seconds": 360,
+        "score": 23989412,
+        "peakRubble": 195,
+        "ruins": 90,
+        "rssMiB": 618,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2470,
+        "falling": 1,
+        "crowd": 678,
+        "colliders": 8148,
+        "bridges": 3,
+        "craters": 72,
+        "cells": 6481
+      },
+      {
+        "seconds": 390,
+        "score": 25324620,
+        "peakRubble": 195,
+        "ruins": 99,
+        "rssMiB": 622,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2450,
+        "falling": 1,
+        "crowd": 651,
+        "colliders": 8308,
+        "bridges": 3,
+        "craters": 76,
+        "cells": 6821
+      },
+      {
+        "seconds": 420,
+        "score": 26797892,
+        "peakRubble": 195,
+        "ruins": 106,
+        "rssMiB": 625,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2436,
+        "falling": 0,
+        "crowd": 591,
+        "colliders": 8436,
+        "bridges": 3,
+        "craters": 83,
+        "cells": 7423
+      },
+      {
+        "seconds": 450,
+        "score": 28294276,
+        "peakRubble": 195,
+        "ruins": 110,
+        "rssMiB": 626,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2412,
+        "falling": 1,
+        "crowd": 568,
+        "colliders": 8500,
+        "bridges": 3,
+        "craters": 87,
+        "cells": 7766
+      },
+      {
+        "seconds": 480,
+        "score": 29153692,
+        "peakRubble": 195,
+        "ruins": 116,
+        "rssMiB": 628,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2385,
+        "falling": 0,
+        "crowd": 505,
+        "colliders": 8595,
+        "bridges": 3,
+        "craters": 88,
+        "cells": 8038
+      },
+      {
+        "seconds": 510,
+        "score": 29784180,
+        "peakRubble": 195,
+        "ruins": 119,
+        "rssMiB": 628,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2352,
+        "falling": 0,
+        "crowd": 451,
+        "colliders": 8626,
+        "bridges": 3,
+        "craters": 88,
+        "cells": 8038
+      },
+      {
+        "seconds": 540,
+        "score": 30053322,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 628,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2326,
+        "falling": 0,
+        "crowd": 423,
+        "colliders": 8640,
+        "bridges": 3,
+        "craters": 94,
+        "cells": 8294
+      },
+      {
+        "seconds": 570,
+        "score": 30077562,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 629,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2294,
+        "falling": 0,
+        "crowd": 396,
+        "colliders": 8622,
+        "bridges": 3,
+        "craters": 98,
+        "cells": 8629
+      },
+      {
+        "seconds": 600,
+        "score": 30154997,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 630,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2277,
+        "falling": 0,
+        "crowd": 373,
+        "colliders": 8679,
+        "bridges": 3,
+        "craters": 104,
+        "cells": 9204
+      },
+      {
+        "seconds": 630,
+        "score": 30197032,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 630,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2265,
+        "falling": 0,
+        "crowd": 339,
+        "colliders": 8720,
+        "bridges": 3,
+        "craters": 105,
+        "cells": 9260
+      },
+      {
+        "seconds": 660,
+        "score": 30209212,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 630,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2248,
+        "falling": 0,
+        "crowd": 333,
+        "colliders": 8685,
+        "bridges": 3,
+        "craters": 105,
+        "cells": 9428
+      },
+      {
+        "seconds": 690,
+        "score": 30209792,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 631,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2241,
+        "falling": 0,
+        "crowd": 335,
+        "colliders": 8669,
+        "bridges": 3,
+        "craters": 105,
+        "cells": 9503
+      },
+      {
+        "seconds": 720,
+        "score": 30301682,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 631,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2158,
+        "falling": 0,
+        "crowd": 311,
+        "colliders": 8560,
+        "bridges": 3,
+        "craters": 107,
+        "cells": 9641
+      },
+      {
+        "seconds": 750,
+        "score": 30315057,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 632,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2170,
+        "falling": 0,
+        "crowd": 302,
+        "colliders": 8601,
+        "bridges": 3,
+        "craters": 108,
+        "cells": 9690
+      },
+      {
+        "seconds": 780,
+        "score": 30342657,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 632,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2168,
+        "falling": 0,
+        "crowd": 292,
+        "colliders": 8582,
+        "bridges": 3,
+        "craters": 110,
+        "cells": 9816
+      },
+      {
+        "seconds": 810,
+        "score": 30389622,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 632,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2153,
+        "falling": 0,
+        "crowd": 277,
+        "colliders": 8559,
+        "bridges": 3,
+        "craters": 115,
+        "cells": 10071
+      },
+      {
+        "seconds": 840,
+        "score": 30407127,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 632,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2110,
+        "falling": 0,
+        "crowd": 268,
+        "colliders": 8549,
+        "bridges": 3,
+        "craters": 121,
+        "cells": 10437
+      },
+      {
+        "seconds": 870,
+        "score": 30409952,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 632,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2107,
+        "falling": 0,
+        "crowd": 269,
+        "colliders": 8570,
+        "bridges": 3,
+        "craters": 124,
+        "cells": 10671
+      },
+      {
+        "seconds": 900,
+        "score": 30414222,
+        "peakRubble": 195,
+        "ruins": 120,
+        "rssMiB": 632,
+        "peakStars": 6,
+        "peakUnits": 12,
+        "objects": 2092,
+        "falling": 0,
+        "crowd": 258,
+        "colliders": 8530,
+        "bridges": 3,
+        "craters": 126,
+        "cells": 10735
+      }
+    ]
+  },
+  "sweep": [
+    [
+      {
+        "yaw": -0.335,
+        "pitch": -0.28,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.28,
+        "hold": 170,
+        "pieces": 31,
+        "rise": 0,
+        "up": 5.11
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.35,
+        "hold": 36,
+        "pieces": 27,
+        "rise": 116.25,
+        "up": 53.83
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.35,
+        "hold": 170,
+        "pieces": 27,
+        "rise": 125.59,
+        "up": 54.43
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.43,
+        "hold": 36,
+        "pieces": 30,
+        "rise": 0.91,
+        "up": 7.61
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.43,
+        "hold": 170,
+        "pieces": 30,
+        "rise": 0.85,
+        "up": 15.35
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.64,
+        "hold": 36,
+        "pieces": 19,
+        "rise": 0.37,
+        "up": 2.37
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.64,
+        "hold": 170,
+        "pieces": 28,
+        "rise": 28.68,
+        "up": 24.51
+      },
+      {
+        "yaw": -1.424,
+        "pitch": -0.48,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -1.424,
+        "pitch": -0.48,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.625,
+        "pitch": -0.34,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.625,
+        "pitch": -0.34,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.428,
+        "pitch": -0.62,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.428,
+        "pitch": -0.62,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.201,
+        "pitch": -1,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.201,
+        "pitch": -1,
+        "hold": 170,
+        "pieces": 15,
+        "rise": 6.14,
+        "up": 10.84
+      },
+      {
+        "yaw": 1.434,
+        "pitch": -0.12,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.434,
+        "pitch": -0.12,
+        "hold": 170,
+        "pieces": 34,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 2.039,
+        "pitch": -0.25,
+        "hold": 36,
+        "pieces": 12,
+        "rise": 0,
+        "up": 17.35
+      },
+      {
+        "yaw": 2.039,
+        "pitch": -0.25,
+        "hold": 170,
+        "pieces": 12,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.068,
+        "pitch": -0.37,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.068,
+        "pitch": -0.37,
+        "hold": 170,
+        "pieces": 3,
+        "rise": 4.68,
+        "up": 9.03
+      },
+      {
+        "yaw": 0.908,
+        "pitch": -0.37,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.908,
+        "pitch": -0.37,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      }
+    ],
+    [
+      {
+        "yaw": -0.335,
+        "pitch": -0.28,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.28,
+        "hold": 170,
+        "pieces": 29,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.35,
+        "hold": 36,
+        "pieces": 52,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.35,
+        "hold": 170,
+        "pieces": 52,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.43,
+        "hold": 36,
+        "pieces": 38,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.43,
+        "hold": 170,
+        "pieces": 67,
+        "rise": 0.06,
+        "up": 1.92
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.64,
+        "hold": 36,
+        "pieces": 38,
+        "rise": 0.01,
+        "up": 0.88
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.64,
+        "hold": 170,
+        "pieces": 53,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -1.424,
+        "pitch": -0.48,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -1.424,
+        "pitch": -0.48,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.625,
+        "pitch": -0.34,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.625,
+        "pitch": -0.34,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.428,
+        "pitch": -0.62,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.428,
+        "pitch": -0.62,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.201,
+        "pitch": -1,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.201,
+        "pitch": -1,
+        "hold": 170,
+        "pieces": 27,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": 1.434,
+        "pitch": -0.12,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.434,
+        "pitch": -0.12,
+        "hold": 170,
+        "pieces": 83,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": 2.039,
+        "pitch": -0.25,
+        "hold": 36,
+        "pieces": 24,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 2.039,
+        "pitch": -0.25,
+        "hold": 170,
+        "pieces": 24,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.068,
+        "pitch": -0.37,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.068,
+        "pitch": -0.37,
+        "hold": 170,
+        "pieces": 6,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.908,
+        "pitch": -0.37,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.908,
+        "pitch": -0.37,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      }
+    ],
+    [
+      {
+        "yaw": -0.335,
+        "pitch": -0.28,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.28,
+        "hold": 170,
+        "pieces": 29,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.35,
+        "hold": 36,
+        "pieces": 52,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.35,
+        "hold": 170,
+        "pieces": 52,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.43,
+        "hold": 36,
+        "pieces": 38,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.43,
+        "hold": 170,
+        "pieces": 58,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.64,
+        "hold": 36,
+        "pieces": 38,
+        "rise": 0.01,
+        "up": 0.29
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.64,
+        "hold": 170,
+        "pieces": 50,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -1.424,
+        "pitch": -0.48,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -1.424,
+        "pitch": -0.48,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.625,
+        "pitch": -0.34,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.625,
+        "pitch": -0.34,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.428,
+        "pitch": -0.62,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.428,
+        "pitch": -0.62,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.201,
+        "pitch": -1,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.201,
+        "pitch": -1,
+        "hold": 170,
+        "pieces": 27,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": 1.434,
+        "pitch": -0.12,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.434,
+        "pitch": -0.12,
+        "hold": 170,
+        "pieces": 77,
+        "rise": 0.06,
+        "up": 1.74
+      },
+      {
+        "yaw": 2.039,
+        "pitch": -0.25,
+        "hold": 36,
+        "pieces": 24,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 2.039,
+        "pitch": -0.25,
+        "hold": 170,
+        "pieces": 24,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.068,
+        "pitch": -0.37,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.068,
+        "pitch": -0.37,
+        "hold": 170,
+        "pieces": 6,
+        "rise": 0,
+        "up": 0.8
+      },
+      {
+        "yaw": 0.908,
+        "pitch": -0.37,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.908,
+        "pitch": -0.37,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      }
+    ],
+    [
+      {
+        "yaw": -0.335,
+        "pitch": -0.28,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.28,
+        "hold": 170,
+        "pieces": 29,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.35,
+        "hold": 36,
+        "pieces": 52,
+        "rise": 0.06,
+        "up": 1
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.35,
+        "hold": 170,
+        "pieces": 52,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.43,
+        "hold": 36,
+        "pieces": 48,
+        "rise": 0.06,
+        "up": 1.28
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.43,
+        "hold": 170,
+        "pieces": 44,
+        "rise": 0.06,
+        "up": 1.2
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.64,
+        "hold": 36,
+        "pieces": 38,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -0.335,
+        "pitch": -0.64,
+        "hold": 170,
+        "pieces": 38,
+        "rise": 0.07,
+        "up": 0.99
+      },
+      {
+        "yaw": -1.424,
+        "pitch": -0.48,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -1.424,
+        "pitch": -0.48,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.625,
+        "pitch": -0.34,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.625,
+        "pitch": -0.34,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.428,
+        "pitch": -0.62,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.428,
+        "pitch": -0.62,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.201,
+        "pitch": -1,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.201,
+        "pitch": -1,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.434,
+        "pitch": -0.12,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 1.434,
+        "pitch": -0.12,
+        "hold": 170,
+        "pieces": 76,
+        "rise": 0.06,
+        "up": 0.95
+      },
+      {
+        "yaw": 2.039,
+        "pitch": -0.25,
+        "hold": 36,
+        "pieces": 62,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": 2.039,
+        "pitch": -0.25,
+        "hold": 170,
+        "pieces": 65,
+        "rise": 0.06,
+        "up": 0.99
+      },
+      {
+        "yaw": -2.068,
+        "pitch": -0.37,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": -2.068,
+        "pitch": -0.37,
+        "hold": 170,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.908,
+        "pitch": -0.37,
+        "hold": 36,
+        "pieces": 0,
+        "rise": 0,
+        "up": 0
+      },
+      {
+        "yaw": 0.908,
+        "pitch": -0.37,
+        "hold": 170,
+        "pieces": 21,
+        "rise": 0.01,
+        "up": 0.21
+      }
+    ]
+  ],
+  "footfall": [
+    {
+      "walkers": 160,
+      "indoor": 32497,
+      "samples": [
+        {
+          "seconds": 10,
+          "alive": 160,
+          "walking": 159,
+          "moved5m": 160,
+          "travel10m": 159,
+          "streetParts": 185,
+          "indoorDrawn": 390,
+          "MiB": 274
+        },
+        {
+          "seconds": 20,
+          "alive": 160,
+          "walking": 157,
+          "moved5m": 160,
+          "travel10m": 160,
+          "streetParts": 188,
+          "indoorDrawn": 390,
+          "MiB": 274
+        },
+        {
+          "seconds": 30,
+          "alive": 160,
+          "walking": 156,
+          "moved5m": 160,
+          "travel10m": 160,
+          "streetParts": 175,
+          "indoorDrawn": 390,
+          "MiB": 275
+        },
+        {
+          "seconds": 40,
+          "alive": 160,
+          "walking": 155,
+          "moved5m": 160,
+          "travel10m": 160,
+          "streetParts": 161,
+          "indoorDrawn": 390,
+          "MiB": 275
+        },
+        {
+          "seconds": 50,
+          "alive": 160,
+          "walking": 158,
+          "moved5m": 160,
+          "travel10m": 160,
+          "streetParts": 119,
+          "indoorDrawn": 390,
+          "MiB": 275
+        },
+        {
+          "seconds": 60,
+          "alive": 160,
+          "walking": 154,
+          "moved5m": 160,
+          "travel10m": 160,
+          "streetParts": 129,
+          "indoorDrawn": 390,
+          "MiB": 275
+        }
+      ],
+      "simMs": {
+        "median": 0.771,
+        "p95": 0.921,
+        "p99": 1.101
+      },
+      "crowdMs": {
+        "median": 0.032,
+        "p95": 0.148,
+        "p99": 0.183
+      },
+      "buildMs": {
+        "median": 0.449,
+        "p95": 0.803,
+        "p99": 1.051
+      },
+      "speedMps": {
+        "median": 1.376,
+        "p95": 1.623,
+        "p99": 1.644
+      },
+      "moved": 160
+    },
+    {
+      "walkers": 800,
+      "indoor": 32497,
+      "samples": [
+        {
+          "seconds": 10,
+          "alive": 800,
+          "walking": 764,
+          "moved5m": 797,
+          "travel10m": 745,
+          "streetParts": 504,
+          "indoorDrawn": 390,
+          "MiB": 292
+        },
+        {
+          "seconds": 20,
+          "alive": 800,
+          "walking": 686,
+          "moved5m": 800,
+          "travel10m": 782,
+          "streetParts": 561,
+          "indoorDrawn": 390,
+          "MiB": 294
+        },
+        {
+          "seconds": 30,
+          "alive": 800,
+          "walking": 671,
+          "moved5m": 800,
+          "travel10m": 800,
+          "streetParts": 600,
+          "indoorDrawn": 390,
+          "MiB": 296
+        },
+        {
+          "seconds": 40,
+          "alive": 800,
+          "walking": 715,
+          "moved5m": 800,
+          "travel10m": 800,
+          "streetParts": 664,
+          "indoorDrawn": 390,
+          "MiB": 297
+        },
+        {
+          "seconds": 50,
+          "alive": 800,
+          "walking": 704,
+          "moved5m": 800,
+          "travel10m": 800,
+          "streetParts": 667,
+          "indoorDrawn": 390,
+          "MiB": 299
+        },
+        {
+          "seconds": 60,
+          "alive": 800,
+          "walking": 699,
+          "moved5m": 800,
+          "travel10m": 800,
+          "streetParts": 737,
+          "indoorDrawn": 390,
+          "MiB": 300
+        }
+      ],
+      "simMs": {
+        "median": 1.509,
+        "p95": 1.901,
+        "p99": 2.151
+      },
+      "crowdMs": {
+        "median": 0.411,
+        "p95": 0.652,
+        "p99": 0.838
+      },
+      "buildMs": {
+        "median": 0.972,
+        "p95": 1.497,
+        "p99": 1.943
+      },
+      "speedMps": {
+        "median": 1.27,
+        "p95": 1.59,
+        "p99": 1.646
+      },
+      "moved": 800
+    },
+    {
+      "walkers": 1040,
+      "central": 800,
+      "northbank": 240,
+      "promenade": 24,
+      "indoor": 37172,
+      "samples": [
+        {
+          "seconds": 10,
+          "alive": 1040,
+          "walking": 962,
+          "moved5m": 1039,
+          "travel10m": 981,
+          "streetParts": 504,
+          "indoorDrawn": 390,
+          "MiB": 345
+        },
+        {
+          "seconds": 20,
+          "alive": 1040,
+          "walking": 914,
+          "moved5m": 1040,
+          "travel10m": 1026,
+          "streetParts": 578,
+          "indoorDrawn": 390,
+          "MiB": 346
+        },
+        {
+          "seconds": 30,
+          "alive": 1040,
+          "walking": 914,
+          "moved5m": 1040,
+          "travel10m": 1040,
+          "streetParts": 496,
+          "indoorDrawn": 390,
+          "MiB": 347
+        },
+        {
+          "seconds": 40,
+          "alive": 1040,
+          "walking": 925,
+          "moved5m": 1040,
+          "travel10m": 1040,
+          "streetParts": 552,
+          "indoorDrawn": 390,
+          "MiB": 348
+        },
+        {
+          "seconds": 50,
+          "alive": 1040,
+          "walking": 945,
+          "moved5m": 1040,
+          "travel10m": 1040,
+          "streetParts": 508,
+          "indoorDrawn": 390,
+          "MiB": 349
+        },
+        {
+          "seconds": 60,
+          "alive": 1040,
+          "walking": 954,
+          "moved5m": 1040,
+          "travel10m": 1040,
+          "streetParts": 525,
+          "indoorDrawn": 390,
+          "MiB": 350
+        }
+      ],
+      "traffic": {
+        "total": 882,
+        "capable": 702,
+        "parked": 180,
+        "rollingAny": 702,
+        "meanRolling": 398.29,
+        "averageDistanceM": 216.42,
+        "samples": [
+          {
+            "seconds": 0,
+            "rolling": 702,
+            "bridges": {
+              "northbank": {
+                "total": 32,
+                "rolling": 32
+              },
+              "west": {
+                "total": 28,
+                "rolling": 28
+              },
+              "east": {
+                "total": 28,
+                "rolling": 28
+              }
+            }
+          },
+          {
+            "seconds": 10,
+            "rolling": 374,
+            "bridges": {
+              "northbank": {
+                "total": 32,
+                "rolling": 26
+              },
+              "west": {
+                "total": 26,
+                "rolling": 26
+              },
+              "east": {
+                "total": 26,
+                "rolling": 26
+              }
+            }
+          },
+          {
+            "seconds": 20,
+            "rolling": 428,
+            "bridges": {
+              "northbank": {
+                "total": 31,
+                "rolling": 27
+              },
+              "west": {
+                "total": 26,
+                "rolling": 26
+              },
+              "east": {
+                "total": 26,
+                "rolling": 26
+              }
+            }
+          },
+          {
+            "seconds": 30,
+            "rolling": 401,
+            "bridges": {
+              "northbank": {
+                "total": 29,
+                "rolling": 18
+              },
+              "west": {
+                "total": 26,
+                "rolling": 26
+              },
+              "east": {
+                "total": 26,
+                "rolling": 26
+              }
+            }
+          },
+          {
+            "seconds": 40,
+            "rolling": 379,
+            "bridges": {
+              "northbank": {
+                "total": 31,
+                "rolling": 18
+              },
+              "west": {
+                "total": 26,
+                "rolling": 26
+              },
+              "east": {
+                "total": 26,
+                "rolling": 26
+              }
+            }
+          },
+          {
+            "seconds": 50,
+            "rolling": 358,
+            "bridges": {
+              "northbank": {
+                "total": 31,
+                "rolling": 23
+              },
+              "west": {
+                "total": 26,
+                "rolling": 26
+              },
+              "east": {
+                "total": 26,
+                "rolling": 26
+              }
+            }
+          },
+          {
+            "seconds": 60,
+            "rolling": 362,
+            "bridges": {
+              "northbank": {
+                "total": 31,
+                "rolling": 12
+              },
+              "west": {
+                "total": 26,
+                "rolling": 26
+              },
+              "east": {
+                "total": 26,
+                "rolling": 26
+              }
+            }
+          }
+        ]
+      },
+      "simMs": {
+        "median": 4.255,
+        "p95": 5.718,
+        "p99": 7.254
+      },
+      "crowdMs": {
+        "median": 0.75,
+        "p95": 1.329,
+        "p99": 1.815
+      },
+      "buildMs": {
+        "median": 1.142,
+        "p95": 1.624,
+        "p99": 2.11
+      },
+      "speedMps": {
+        "median": 1.276,
+        "p95": 1.587,
+        "p99": 1.642
+      },
+      "moved": 1040
+    }
+  ],
+  "contact": {
+    "impacts": 104,
+    "chips": 89,
+    "breaks": 15,
+    "slabs": 8,
+    "loose": 7,
+    "bays": 56,
+    "buildings": 4,
+    "floors": 17,
+    "bestChain": 2,
+    "piles": 13
+  }
+}

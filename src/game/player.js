@@ -1,0 +1,187 @@
+import {vec,rot,clamp,FORWARD,TOOLS} from './common.js'
+import {clearAerial} from './navigation.js'
+import {attachGrapple,followGrapple} from './grapple.js'
+import {onLand} from './world.js'
+import {PlayerTraffic} from './player-traffic.js'
+
+export class Player {
+  constructor(){
+    this.weapon=0
+    this.slow=false
+    this.cleanView=false
+    this.vanished=false
+    this.arrival=0
+    this.traffic=new PlayerTraffic()
+    this.respawn()
+  }
+  respawn(arena){
+    const plaza=vec(3,66,96)
+    const safe=arena?clearAerial(arena,plaza):plaza
+    if(!safe)return false
+    this.eye=safe
+    this.velocity=vec()
+    this.liftSample=null
+    this.waterRescue=0
+    this.waterGuard=false
+    this.yaw=-.335
+    this.pitch=-.28
+    this.flying=true
+    this.tether=null
+    this.grounded=false
+    this.dx=this.dy=0
+    this.orient()
+    return true
+  }
+  get tether(){return this.anchor?.p??null}
+  set tether(p){this.anchor=p?{p,blocked:0}:null}
+  followAnchor(craters){
+    if(!this.anchor)return
+    const support=this.anchor.obj
+    // A ground grapple has no moving body. Release it if a crater cuts
+    // away its patch, while leaving grips across town undisturbed.
+    if(craters&&support?.kind==='ground'&&this.anchor.groundRevision!==craters.revision){
+      const {x,y,z}=this.anchor.p
+      const floor=craters.heightAt(x,z)
+      this.anchor.groundRevision=craters.revision
+      if(floor!=null&&Math.abs(floor-y)>.12||floor==null&&y<-.12){
+        this.tether=null
+        return
+      }
+    }
+    if(!followGrapple(this.anchor)||support?.kind==='bridge'&&!support.standing)this.tether=null
+  }
+  orient(){
+    this.q=rot(this.pitch,this.yaw)
+    this.dir=FORWARD.clone().applyQuaternion(this.q)
+  }
+  action(key,arena,ui,audio){
+    if(key.startsWith('Digit')){
+      const index=Number(key.slice(5))-1
+      if(!TOOLS[index]||this.weapon===index)return
+      arena.melee=null
+      this.weapon=index
+      audio.play('equip')
+    }else if(key==='KeyE'){
+      if(!arena.grab(this.eye,this.dir))ui.notify('Aim at a vehicle, object or building')
+    }else if(key==='KeyT'){
+      this.slow=!this.slow
+      audio.play('slow')
+    }else if(key==='KeyH'){
+      this.cleanView=!this.cleanView
+    }else if(key==='KeyF'){
+      this.flying=!this.flying
+      if(this.flying){
+        if(this.velocity.y<0)this.velocity.y*=.36
+        this.grounded=false
+      }
+    }else if(key==='Space'){
+      if(!this.flying||this.grounded)this.velocity.y=14
+      this.flying=true
+    }else if(key==='KeyQ'){
+      const hit=arena.physics.ray(this.eye,this.dir,290,arena.held)
+      if(!hit){this.tether=null;ui.notify('Aim at a surface to grapple');return}
+      this.anchor=attachGrapple(hit)
+      // Recheck the exact attachment when one half-lane is torn away,
+      // even if the remaining width of the same panel is still standing.
+      if(hit.obj?.kind==='bridge')this.anchor.hulls=hit.obj.hulls
+      if(hit.obj?.kind==='ground')this.anchor.groundRevision=arena.craters?.revision
+      this.flying=true
+      audio.play('grapple')
+    }else if(key==='KeyR'){
+      if(this.respawn(arena))ui.notify('Back at the plaza')
+      else ui.notify('Plaza obstructed')
+    }
+  }
+  look(dt,input,settings){
+    const held=k=>Number(input.held(k))
+    const speed=.00208*settings.sensitivity
+    this.dx=input.lookX*speed+(held('ArrowRight')-held('ArrowLeft'))*dt*1.78
+    this.dy=input.lookY*speed+(held('ArrowDown')-held('ArrowUp'))*dt*1.49
+    input.lookX=input.lookY=0
+    this.yaw-=this.dx
+    this.pitch=clamp(this.pitch-this.dy,-1.546,1.546)
+    this.orient()
+  }
+  focus(target,dt){
+    if(!target||target.distanceToSquared(this.eye)<.04)return
+    const to=target.clone().sub(this.eye).normalize()
+    const yaw=Math.atan2(-to.x,-to.z)
+    const delta=Math.atan2(Math.sin(yaw-this.yaw),Math.cos(yaw-this.yaw))
+    // Snap on a tap, then follow motion smoothly while X remains down.
+    const turn=dt===undefined?1:1-Math.exp(-dt*17)
+    this.yaw+=delta*turn
+    this.pitch=clamp(this.pitch+(Math.asin(clamp(to.y,-1,1))-this.pitch)*turn,-1.546,1.546)
+    this.orient()
+  }
+  move(dt,input,arena) {
+    if(dt<=0)return
+    // Keep driver perception independent of whether pursuit is enabled.
+    if(arena.trafficGrid)arena.trafficGrid.player=this
+    this.arrival=Math.max(0,this.arrival-dt)
+    this.waterRescue=Math.max(0,this.waterRescue-dt)
+    if((this.waterGuard||this.waterRescue)&&onLand(this.eye.x,this.eye.z)){
+      this.waterGuard=false
+      this.waterRescue=0
+    }
+    if(!input.held('KeyC'))this.waterGuard=false
+    if(this.waterRescue>0)this.flying=true
+    const held=k=>Number(input.held(k))
+    const side=held('KeyD')-held('KeyA')+input.stickX
+    const forward=held('KeyW')-held('KeyS')-input.stickY
+    const ascend=held('Space')-(this.waterGuard?0:held('KeyC'))
+    const sprint=held('ShiftLeft')||held('ShiftRight')
+    const speed=this.flying?(sprint?57:22):(sprint?15:7.8)
+    const v=this.velocity
+    // A step or a rising terrace can lift the character. It contributes
+    // to the measured speed for that frame, never to a second jump.
+    if(v.y===this.liftSample)v.y=this.liftCarry
+    this.liftSample=null
+    if(!input.held('KeyQ'))this.tether=null
+    else this.followAnchor(arena.craters)
+    if(this.tether&&this.eye.distanceTo(this.tether)<3)this.tether=null
+    const desired=vec(side,0,-forward).applyAxisAngle(vec(0,1,0),this.yaw)
+    if(this.flying)desired.y=ascend
+    desired.clampLength(0,1).multiplyScalar(speed)
+    if(this.tether)desired.multiplyScalar(.72).add(this.tether.clone().sub(this.eye).setLength(57))
+    if(this.waterRescue>0){
+      v.y=Math.max(0,v.y)
+      desired.y=Math.max(this.eye.y<2.5?7.2:0,desired.y)
+    }
+    const mix=1-Math.exp(-dt*(this.tether?10:this.flying?6.6:14))
+    v.x+=(desired.x-v.x)*mix
+    v.z+=(desired.z-v.z)*mix
+    v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*dt)
+    const previous=this.eye.clone(),requestedY=v.y
+    this.grounded=arena.physics.move(this.eye,v.clone().multiplyScalar(dt))
+    // Let a broken deck drop away first. Recover below road level, then
+    // ease into a hover high enough to fly back over the seawall. Holding
+    // descent during the fall cannot retrigger the rescue every half second.
+    if(this.eye.y<=.15&&!onLand(this.eye.x,this.eye.z)){
+      this.eye.y=.15
+      this.waterGuard=true
+      this.waterRescue=.5
+      this.flying=true
+      this.grounded=false
+      this.tether=null
+    }
+    // Retain tangential motion after sliding. Stop pushing an accumulated
+    // sprint speed into a wall and drive the HUD and sound from real travel.
+    v.subVectors(this.eye,previous).divideScalar(dt)
+    if(this.grounded&&requestedY<0&&ascend<0)this.flying=false
+    if(v.y>Math.max(0,requestedY)+.03){
+      this.liftSample=v.y
+      this.liftCarry=Math.max(0,requestedY)
+    }
+    if(this.anchor){
+      this.anchor.blocked=v.lengthSq()<4?this.anchor.blocked+dt:0
+      if(this.anchor.blocked>.2)this.tether=null
+    }
+  }
+  view(settings) {
+    // Vehicles advance after player movement and before the effects pass.
+    this.followAnchor()
+    // Keep the camera exactly aligned with the ray used for aiming.
+    return {eye:this.eye.clone(),q:this.q.clone(),fov:settings.fov,quality:settings.quality,slow:this.slow}
+  }
+}
+

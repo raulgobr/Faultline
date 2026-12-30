@@ -1,0 +1,37 @@
+{
+  "area": "Tower collapse and rubble",
+  "scope": "Six fresh v0.7.4 cities at 60 physics steps per second. Three fixtures staged matching corner cuts in one ten-storey tower. Three replays fired two Impulse shots from the opening view, then tested 50 mm rounds, nearby blasts or support loss. Weapon input and scripted positions used the game simulation. Rendering, crowd events and responders were excluded.",
+  "control": "The opening collapse damaged seven bays in the neighboring tower. Seven storeys lodged between two supports with no measured drift over 20 steps. A blast at the bearing released the section on the next step. Five seconds later, ten of the 13 solid piles contained material from the original tower. The physics world had 3,942 tracked colliders and one player capsule.",
+  "findings": [
+    {
+      "title": "One extra isolated bay pulls down five floors",
+      "priority": "P1",
+      "kind": "bug",
+      "observed": "A separated 12-bay corner broke away locally. Leaving one more bay on that corner made the game remove five of ten floors within 0.4 seconds. All 81 surviving bays in the upper four floors fell together, including 68 with direct support. Both cases retained 17 uninterrupted vertical paths and 79.6% of the damaged floor’s capacity. The solver treats any disconnected group larger than half a floor as failure of the whole floor beneath it.",
+      "evidence": "towers.json island12, island13 and island16, especially intactPaths, retainedLoadFraction, fallingBays and standingFloors. src/game/structure.js:111–129, 156–168 and 182–198. src/game/arena.js:502–525 and 554–570.",
+      "repro": "Use the staged fixture at X 84, Z −140. Isolate a 2 × 2 corner on the top four storeys. Trim either four or three roof bays, then cut the final connection beneath the corner. The probe targets the exact bays directly.",
+      "fix": "Track which bays belong to the isolated group. Release that group as its own section and recompute loads on the remaining structure before scheduling a full-floor collapse.",
+      "accept": "The 12-, 13- and 16-bay fixtures each detach only their own corner and leave the 68 supported bays attached. A separate complete cut across the floor must still release the whole upper section."
+    },
+    {
+      "title": "Seven 50 mm hits shatter a section with both supports intact",
+      "priority": "P2",
+      "kind": "design",
+      "observed": "At a corner seam, six rounds left the lodged section in place. The seventh broke all seven storeys into 29 loose sections, 0.8 seconds after the first hit. All 158 remaining bays were still intact and both support reserves read 100%. Each hit adds 0.76 to a shared damage counter even when the local damage check removes nothing. Crossing 5 forces the entire section to shatter.",
+      "evidence": "towers.json rounds.hits, rounds.live and rounds.looseSections. src/game/autocannon.js:60–64. src/game/arena.js:594–605 and 711–754. src/game/bearings.js:43–71.",
+      "repro": "Replay two opening Impulse shots. After the section lodges, hold weapon 5 from 2 m away at the outer corner where two floors meet. The rounds probe uses the actual weapon and scripted aim.",
+      "fix": "Accumulate impact damage on the struck member. Recalculate bearings and remaining connections after a local break. Reserve full breakup for a loss of support, enough material failure or a substantial impact.",
+      "accept": "Seven hits on the same seam may damage that area. They must leave the supported section in place while all 158 bays and both bearing reserves remain unchanged. The support blast must still release it."
+    },
+    {
+      "title": "A two-centimetre change switches off blast damage",
+      "priority": "P2",
+      "kind": "approximation",
+      "observed": "A blast with a 9.65 m radius placed 1.01 m outside the lodged section’s side removed zero bays. At 0.99 m it removed 13. The moving-section check ignores blast radius and skips every blast beyond 1 m horizontally or 2.5 m vertically in local coordinates.",
+      "evidence": "towers.json blasts.at1.01 and blasts.at0.99. src/game/arena.js:406–434. src/game/structure.js:60–85 and 250–265.",
+      "repro": "Use the blasts fixture on the lodged opening section. Place two radial explosions along the same surface normal, farther one first, with no simulation step between them.",
+      "fix": "Test blast radius against the surviving collision shapes. Pass the remaining blast strength into local damage and keep the safeguard against instant breakup from a secondary shock.",
+      "accept": "At both offsets, the blast reaches the same nearby bays within rounding tolerance. A control outside the blast radius causes no damage. Neither nearby blast should force the whole section apart on its own."
+    }
+  ]
+}

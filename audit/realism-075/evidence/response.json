@@ -1,0 +1,180 @@
+{
+  "patrol": [
+    {
+      "report": {
+        "civilian": 1,
+        "points": 10,
+        "damageScore": 0,
+        "advance": 15
+      },
+      "firstDispatch": 15,
+      "initialOfficers": 2,
+      "lastIncident": {
+        "officers": 0,
+        "points": 10,
+        "level": 1,
+        "survivingOfficers": 2,
+        "completedDeployment": true
+      },
+      "reappeared": 24.1,
+      "reacquired": 26.717,
+      "shotsAfterReturn": 24,
+      "at": 39.6,
+      "survivingOfficers": 2,
+      "carsSent": 1,
+      "vehiclesRemaining": 1,
+      "level": 1
+    },
+    {
+      "report": {
+        "civilian": 1,
+        "points": 10,
+        "damageScore": 0,
+        "advance": 15
+      },
+      "firstDispatch": 15,
+      "initialOfficers": 2,
+      "lastIncident": {
+        "officers": 2,
+        "points": 44,
+        "level": 1,
+        "survivingOfficers": 0,
+        "completedDeployment": true
+      },
+      "reappeared": 24.367,
+      "reacquired": 35.25,
+      "shotsAfterReturn": 0,
+      "at": 39.867,
+      "survivingOfficers": 2,
+      "carsSent": 2,
+      "vehiclesRemaining": 1,
+      "level": 1
+    }
+  ],
+  "fires": [
+    {
+      "separation": 39,
+      "firstTruck": [
+        -15.913,
+        1.805,
+        1.86
+      ],
+      "firstExtinguished": true,
+      "firstFirefighters": 2,
+      "firefightersLost": 0,
+      "secondCallAt": 9,
+      "secondRouteAvailable": true,
+      "nearestFirstCrew": 52.185,
+      "mostEngines": 2,
+      "firstSprayAtSecondFire": 16.817,
+      "secondFireNaturalLifetime": 12,
+      "secondExpiredAt": 17.7,
+      "observedLifetime": 8.7
+    },
+    {
+      "separation": 44,
+      "firstTruck": [
+        -15.913,
+        1.805,
+        1.86
+      ],
+      "firstExtinguished": true,
+      "firstFirefighters": 2,
+      "firefightersLost": 0,
+      "secondCallAt": 9,
+      "secondRouteAvailable": true,
+      "nearestFirstCrew": 57.166,
+      "mostEngines": 2,
+      "firstSprayAtSecondFire": 16.817,
+      "secondFireNaturalLifetime": 12,
+      "secondExpiredAt": 17.7,
+      "observedLifetime": 8.7
+    },
+    {
+      "separation": 0,
+      "firstTruck": [
+        -15.913,
+        1.805,
+        1.86
+      ],
+      "firstExtinguished": true,
+      "firstFirefighters": 2,
+      "firefightersLost": 0,
+      "secondCallAt": 9,
+      "secondRouteAvailable": true,
+      "nearestFirstCrew": 13.808,
+      "mostEngines": 1,
+      "firstSprayAtSecondFire": 9.017,
+      "secondFireNaturalLifetime": 12,
+      "secondExpiredAt": 10.717,
+      "observedLifetime": 1.717
+    },
+    {
+      "separation": 0,
+      "firstTruck": [
+        -15.913,
+        1.805,
+        1.86
+      ],
+      "firstExtinguished": true,
+      "firstFirefighters": 2,
+      "firefightersLost": 2,
+      "secondCallAt": 9,
+      "secondRouteAvailable": true,
+      "nearestFirstCrew": null,
+      "mostEngines": 1,
+      "firstSprayAtSecondFire": 16.817,
+      "secondFireNaturalLifetime": 12,
+      "secondExpiredAt": 17.7,
+      "observedLifetime": 8.7
+    }
+  ],
+  "bridge": [
+    {
+      "z": -244,
+      "report": {
+        "closed": true,
+        "bridgeCount": 1,
+        "points": 164.28
+      },
+      "dispatches": [
+        {
+          "order": 1,
+          "t": 15,
+          "goal": [
+            40.108,
+            -222.14
+          ]
+        }
+      ],
+      "retired": [],
+      "level": 0,
+      "searching": false,
+      "liveOfficers": 0,
+      "shots": 18
+    },
+    {
+      "z": -349,
+      "report": {
+        "closed": true,
+        "bridgeCount": 1,
+        "points": 164.28
+      },
+      "dispatches": [
+        {
+          "order": 1,
+          "t": 15,
+          "goal": [
+            40.108,
+            -222.14
+          ]
+        }
+      ],
+      "retired": [],
+      "level": 0,
+      "searching": false,
+      "liveOfficers": 0,
+      "shots": 0
+    }
+  ]
+}

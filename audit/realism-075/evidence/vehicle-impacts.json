@@ -1,0 +1,1592 @@
+{
+  "version": "0.7.5",
+  "simulationHz": 60,
+  "seed": 71,
+  "scope": "One stock sedan moving north at 0.57 m/s. One Northbank bridge. Ordinary weapon inputs. No rendering, replacement forces, crowd or dispatch. Positions in metres, velocities in m/s, mass in tonnes. The brace hits a guided car, so the first momentum transfer occurs during contact resolution after the solver. Rebounds list solver changes above 1.8 m/s upward. Prior and current are the touching surfaces and one sampled point velocity per surface. An upward change can leave a falling car still descending.",
+  "intact": {
+    "initial": {
+      "panel": 12,
+      "position": [
+        57.82,
+        0.965,
+        -329.65
+      ],
+      "mass": 1.48,
+      "velocity": [
+        0,
+        0,
+        -0.57
+      ]
+    },
+    "shots": [],
+    "events": [],
+    "contacts": [],
+    "rebounds": [],
+    "ticks": 180,
+    "peakY": 0.965,
+    "rise": 0,
+    "maxUpwardSpeed": 0,
+    "endPosition": [
+      57.82,
+      0.965,
+      -331.36
+    ],
+    "damage": 0,
+    "vehicleLosses": 0
+  },
+  "sinking": {
+    "initial": {
+      "panel": 12,
+      "position": [
+        57.82,
+        0.965,
+        -329.65
+      ],
+      "mass": 1.48,
+      "velocity": [
+        0,
+        0,
+        -0.57
+      ]
+    },
+    "shots": [
+      {
+        "tick": 1,
+        "weapon": "Cutter",
+        "target": "stay",
+        "panel": 12,
+        "origin": [
+          50.375,
+          21.81,
+          -311
+        ],
+        "direction": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "tick": 7,
+        "weapon": "Cutter",
+        "target": "stay",
+        "panel": 12,
+        "origin": [
+          61.617,
+          21.837,
+          -311
+        ],
+        "direction": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "tick": 13,
+        "weapon": "Cutter",
+        "target": "stay",
+        "panel": 13,
+        "origin": [
+          50.375,
+          23.31,
+          -314.75
+        ],
+        "direction": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "tick": 19,
+        "weapon": "Cutter",
+        "target": "stay",
+        "panel": 13,
+        "origin": [
+          61.609,
+          23.364,
+          -314.745
+        ],
+        "direction": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "tick": 25,
+        "weapon": "Cutter",
+        "target": "stay",
+        "panel": 11,
+        "origin": [
+          50.375,
+          20.31,
+          -307.25
+        ],
+        "direction": [
+          -1,
+          0,
+          0
+        ]
+      },
+      {
+        "tick": 31,
+        "weapon": "Cutter",
+        "target": "stay",
+        "panel": 11,
+        "origin": [
+          61.601,
+          20.391,
+          -307.264
+        ],
+        "direction": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "events": [],
+    "contacts": [
+      {
+        "tick": 26,
+        "other": "deck",
+        "mass": 135,
+        "position": [
+          58.85,
+          -0.192,
+          -328.442
+        ],
+        "contactPointVelocity": [
+          -0.162,
+          -0.665,
+          -0.061
+        ],
+        "normalTowardCar": [
+          -0.016,
+          1,
+          -0.009
+        ],
+        "closing": 0.682,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0,
+          -1.512,
+          -0.569
+        ],
+        "damage": 0
+      },
+      {
+        "tick": 60,
+        "other": "deck",
+        "mass": 135,
+        "position": [
+          58.861,
+          -1.539,
+          -328.51
+        ],
+        "contactPointVelocity": [
+          -0.599,
+          -1.517,
+          -0.538
+        ],
+        "normalTowardCar": [
+          -0.019,
+          1,
+          -0.008
+        ],
+        "closing": 2.115,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0.003,
+          -3.687,
+          0.053
+        ],
+        "damage": 0
+      }
+    ],
+    "rebounds": [],
+    "maxSolverDeltaY": {
+      "tick": 61,
+      "delta": 0.843,
+      "before": [
+        0.003,
+        -3.687,
+        0.053
+      ],
+      "after": [
+        -0.47,
+        -2.844,
+        -0.439
+      ],
+      "prior": [
+        {
+          "surface": "deck",
+          "pointVelocity": [
+            -0.59,
+            -1.57,
+            -0.537
+          ],
+          "normalTowardCar": [
+            -0.019,
+            1,
+            -0.008
+          ]
+        }
+      ],
+      "current": [
+        {
+          "surface": "deck",
+          "pointVelocity": [
+            -0.578,
+            -1.572,
+            -0.528
+          ],
+          "normalTowardCar": [
+            -0.027,
+            1,
+            -0.014
+          ]
+        }
+      ]
+    },
+    "handoff": {
+      "tick": 25,
+      "beforeInput": [
+        0,
+        -1.187,
+        -0.569
+      ],
+      "beforeSolver": [
+        0,
+        -1.187,
+        -0.57
+      ],
+      "afterSolver": [
+        0,
+        -1.35,
+        -0.57
+      ],
+      "afterContacts": [
+        0,
+        -1.35,
+        -0.57
+      ],
+      "position": [
+        57.82,
+        0.633,
+        -329.888
+      ],
+      "damage": 0
+    },
+    "failure": {
+      "tick": 25,
+      "sag": 0.346,
+      "rate": 1.325
+    },
+    "panelReleased": 59,
+    "wrecked": 97,
+    "submerged": 97,
+    "ticks": 180,
+    "peakY": 0.968,
+    "rise": 0.003,
+    "maxUpwardSpeed": 0.151,
+    "endPosition": [
+      56.639,
+      -10.875,
+      -330.823
+    ],
+    "damage": 0,
+    "vehicleLosses": 1
+  },
+  "blast": {
+    "initial": {
+      "panel": 7,
+      "position": [
+        57.82,
+        0.965,
+        -291.65
+      ],
+      "mass": 1.48,
+      "velocity": [
+        0,
+        0,
+        -0.57
+      ]
+    },
+    "shots": [
+      {
+        "tick": 1,
+        "weapon": "Impulse",
+        "target": "car",
+        "origin": [
+          52,
+          0.67,
+          -291.65
+        ],
+        "direction": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "events": [
+      {
+        "tick": 2,
+        "kind": "blast",
+        "position": [
+          56.825,
+          0.67,
+          -291.65
+        ],
+        "size": 9.65
+      },
+      {
+        "tick": 2,
+        "kind": "crumple",
+        "position": [
+          57.101,
+          0.395,
+          -291.653
+        ],
+        "size": 7
+      },
+      {
+        "tick": 14,
+        "kind": "fire",
+        "position": [
+          61.552,
+          3.669,
+          -291.623
+        ],
+        "size": 2.1
+      },
+      {
+        "tick": 14,
+        "kind": "blast",
+        "position": [
+          61.739,
+          3.362,
+          -290.62
+        ],
+        "size": 5.5
+      }
+    ],
+    "contacts": [
+      {
+        "tick": 2,
+        "other": "rubble",
+        "mass": 0.347,
+        "position": [
+          57.289,
+          2.074,
+          -291.47
+        ],
+        "contactPointVelocity": [
+          1.561,
+          6.944,
+          1.452
+        ],
+        "normalTowardCar": [
+          0.162,
+          -0.987,
+          -0.015
+        ],
+        "closing": 13.368,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          22.895,
+          18.691,
+          -0.591
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 10,
+        "other": "pier",
+        "mass": 913,
+        "position": [
+          62.086,
+          2.74,
+          -290.294
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          -0.595,
+          0.804,
+          0
+        ],
+        "closing": -0.348,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          22.027,
+          14.437,
+          -0.584
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 11,
+        "other": "pier",
+        "mass": 913,
+        "position": [
+          62.861,
+          3.812,
+          -292.987
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          -1,
+          0,
+          0
+        ],
+        "closing": 21.525,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          21.663,
+          14.376,
+          -0.593
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 13,
+        "other": "pier",
+        "mass": 913,
+        "position": [
+          62.873,
+          3.503,
+          -290.376
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          -0.999,
+          0,
+          0.045
+        ],
+        "closing": 9.994,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          4.088,
+          6.357,
+          3.157
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 23,
+        "other": "brace",
+        "mass": 74,
+        "position": [
+          62.417,
+          5.524,
+          -290.227
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          -1,
+          0
+        ],
+        "closing": 1.688,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          -2.178,
+          3.469,
+          1.376
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 46,
+        "other": "rubble",
+        "mass": 0.347,
+        "position": [
+          58.514,
+          3.328,
+          -292.293
+        ],
+        "contactPointVelocity": [
+          0.478,
+          0.282,
+          0.112
+        ],
+        "normalTowardCar": [
+          0.888,
+          -0.347,
+          -0.301
+        ],
+        "closing": 1.79,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          -2.556,
+          -4.145,
+          0.173
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 65,
+        "other": "deck",
+        "mass": 4.172,
+        "position": [
+          60.223,
+          0.08,
+          -290.068
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 8.045,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          -2.329,
+          -7.164,
+          0.198
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 65,
+        "other": "deck",
+        "mass": 4.172,
+        "position": [
+          60.529,
+          0.102,
+          -289.532
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 8.492,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          -2.329,
+          -7.164,
+          0.198
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 87,
+        "other": "footing",
+        "mass": 510,
+        "position": [
+          57.796,
+          -0.13,
+          -293.369
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 5.698,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          -3.155,
+          -4.177,
+          -1.971
+        ],
+        "damage": 1
+      },
+      {
+        "tick": 96,
+        "other": "footing",
+        "mass": 510,
+        "position": [
+          57.759,
+          -0.107,
+          -290.182
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 2.936,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          -1.496,
+          -1.606,
+          0.278
+        ],
+        "damage": 1
+      }
+    ],
+    "rebounds": [
+      {
+        "tick": 66,
+        "delta": 6.38,
+        "before": [
+          -2.329,
+          -7.164,
+          0.198
+        ],
+        "after": [
+          -3.205,
+          -0.784,
+          -2.002
+        ],
+        "prior": [
+          {
+            "surface": "deck",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ],
+        "current": [
+          {
+            "surface": "deck",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              -0.002,
+              1,
+              0.001
+            ]
+          }
+        ]
+      },
+      {
+        "tick": 88,
+        "delta": 3.657,
+        "before": [
+          -3.155,
+          -4.177,
+          -1.971
+        ],
+        "after": [
+          -1.574,
+          -0.52,
+          0.249
+        ],
+        "prior": [
+          {
+            "surface": "footing",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ],
+        "current": [
+          {
+            "surface": "footing",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ]
+      }
+    ],
+    "maxSolverDeltaY": {
+      "tick": 66,
+      "delta": 6.38,
+      "before": [
+        -2.329,
+        -7.164,
+        0.198
+      ],
+      "after": [
+        -3.205,
+        -0.784,
+        -2.002
+      ],
+      "prior": [
+        {
+          "surface": "deck",
+          "pointVelocity": [
+            0,
+            0,
+            0
+          ],
+          "normalTowardCar": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "current": [
+        {
+          "surface": "deck",
+          "pointVelocity": [
+            0,
+            0,
+            0
+          ],
+          "normalTowardCar": [
+            -0.002,
+            1,
+            0.001
+          ]
+        }
+      ]
+    },
+    "handoff": {
+      "tick": 2,
+      "beforeInput": [
+        0,
+        0,
+        -0.569
+      ],
+      "beforeSolver": [
+        25.08,
+        21.981,
+        -0.809
+      ],
+      "afterSolver": [
+        22.895,
+        18.691,
+        -0.591
+      ],
+      "afterContacts": [
+        22.895,
+        18.691,
+        -0.591
+      ],
+      "position": [
+        58.199,
+        1.244,
+        -291.668
+      ],
+      "damage": 1
+    },
+    "failure": {
+      "tick": 2,
+      "sag": 0,
+      "rate": 0
+    },
+    "wrecked": 14,
+    "panelReleased": 33,
+    "ticks": 180,
+    "peakY": 4.479,
+    "rise": 3.514,
+    "maxUpwardSpeed": 18.691,
+    "endPosition": [
+      57.898,
+      0.709,
+      -291.765
+    ],
+    "damage": 1,
+    "vehicleLosses": 1
+  },
+  "beam": {
+    "initial": {
+      "panel": 7,
+      "position": [
+        57.82,
+        0.965,
+        -291.65
+      ],
+      "mass": 1.48,
+      "velocity": [
+        0,
+        0,
+        -0.57
+      ]
+    },
+    "shots": [
+      {
+        "tick": 1,
+        "weapon": "Cutter",
+        "target": "brace",
+        "origin": [
+          57.82,
+          3,
+          -292
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "tick": 7,
+        "weapon": "Cutter",
+        "target": "brace",
+        "origin": [
+          57.82,
+          3,
+          -292
+        ],
+        "direction": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "events": [
+      {
+        "tick": 35,
+        "kind": "crumple",
+        "position": [
+          57.003,
+          1.793,
+          -290.388
+        ],
+        "size": 1.754
+      },
+      {
+        "tick": 106,
+        "kind": "crumple",
+        "position": [
+          56.24,
+          2.178,
+          -291.905
+        ],
+        "size": 1.227
+      }
+    ],
+    "contacts": [
+      {
+        "tick": 35,
+        "other": "brace",
+        "mass": 37,
+        "position": [
+          57.003,
+          1.793,
+          -290.388
+        ],
+        "contactPointVelocity": [
+          1.658,
+          -9.39,
+          1.572
+        ],
+        "normalTowardCar": [
+          0,
+          -1,
+          -0.006
+        ],
+        "closing": 9.376,
+        "guidedBefore": true,
+        "carAfterResolve": [
+          0,
+          -9.016,
+          -0.628
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 35,
+        "other": "brace",
+        "mass": 37,
+        "position": [
+          56.925,
+          1.794,
+          -290.684
+        ],
+        "contactPointVelocity": [
+          1.598,
+          -9.436,
+          1.588
+        ],
+        "normalTowardCar": [
+          0,
+          -1,
+          -0.006
+        ],
+        "closing": 9.422,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0,
+          -9.016,
+          -0.628
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 35,
+        "other": "brace",
+        "mass": 37,
+        "position": [
+          56.924,
+          1.751,
+          -290.688
+        ],
+        "contactPointVelocity": [
+          1.637,
+          -9.436,
+          1.584
+        ],
+        "normalTowardCar": [
+          -0.024,
+          -1,
+          0
+        ],
+        "closing": 9.393,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0,
+          -9.016,
+          -0.628
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 36,
+        "other": "deck",
+        "mass": 144,
+        "position": [
+          56.866,
+          0.092,
+          -293.471
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 5.138,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0,
+          -9.172,
+          -0.627
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 36,
+        "other": "deck",
+        "mass": 144,
+        "position": [
+          57.9,
+          -0.01,
+          -290.63
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 17.411,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0,
+          -9.172,
+          -0.627
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 36,
+        "other": "deck",
+        "mass": 144,
+        "position": [
+          57.379,
+          0.055,
+          -289.748
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 26.573,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0,
+          -9.172,
+          -0.627
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 36,
+        "other": "deck",
+        "mass": 144,
+        "position": [
+          57.874,
+          0.081,
+          -289.744
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 23.456,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0,
+          -9.172,
+          -0.627
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 36,
+        "other": "footing",
+        "mass": 510,
+        "position": [
+          56.876,
+          -0.174,
+          -290.638
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 23.865,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          0,
+          -9.172,
+          -0.627
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 45,
+        "other": "brace",
+        "mass": 37,
+        "position": [
+          58.104,
+          2.589,
+          -292.723
+        ],
+        "contactPointVelocity": [
+          -2.256,
+          2.561,
+          0.804
+        ],
+        "normalTowardCar": [
+          0.055,
+          -0.984,
+          -0.169
+        ],
+        "closing": 2.215,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          -2.341,
+          2.925,
+          0.589
+        ],
+        "damage": 0.292
+      },
+      {
+        "tick": 51,
+        "other": "footing",
+        "mass": 510,
+        "position": [
+          56.514,
+          -0.101,
+          -290.049
+        ],
+        "contactPointVelocity": [
+          0,
+          0,
+          0
+        ],
+        "normalTowardCar": [
+          0,
+          1,
+          0
+        ],
+        "closing": 2.317,
+        "guidedBefore": false,
+        "carAfterResolve": [
+          -2.415,
+          -4.365,
+          2.141
+        ],
+        "damage": 0.292
+      }
+    ],
+    "rebounds": [
+      {
+        "tick": 37,
+        "delta": 13.558,
+        "before": [
+          0,
+          -9.172,
+          -0.627
+        ],
+        "after": [
+          -1.455,
+          4.385,
+          -3.32
+        ],
+        "prior": [
+          {
+            "surface": "deck",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "surface": "footing",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ],
+        "current": [
+          {
+            "surface": "brace",
+            "pointVelocity": [
+              1.702,
+              -9.674,
+              1.559
+            ],
+            "normalTowardCar": [
+              0.138,
+              -0.99,
+              -0.039
+            ]
+          },
+          {
+            "surface": "deck",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "tick": 39,
+        "delta": 6.487,
+        "before": [
+          -0.342,
+          -3.016,
+          0.544
+        ],
+        "after": [
+          -1.798,
+          3.471,
+          1.788
+        ],
+        "prior": [
+          {
+            "surface": "brace",
+            "pointVelocity": [
+              -2.546,
+              -2.213,
+              0.999
+            ],
+            "normalTowardCar": [
+              0.155,
+              -0.987,
+              -0.051
+            ]
+          },
+          {
+            "surface": "deck",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ],
+        "current": [
+          {
+            "surface": "brace",
+            "pointVelocity": [
+              -2.523,
+              -2.127,
+              1.02
+            ],
+            "normalTowardCar": [
+              0.12,
+              -0.991,
+              -0.058
+            ]
+          },
+          {
+            "surface": "deck",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "tick": 40,
+        "delta": 3.267,
+        "before": [
+          -1.798,
+          3.471,
+          1.788
+        ],
+        "after": [
+          -2.782,
+          6.739,
+          0.579
+        ],
+        "prior": [
+          {
+            "surface": "brace",
+            "pointVelocity": [
+              -4.64,
+              2.899,
+              0.26
+            ],
+            "normalTowardCar": [
+              0.12,
+              -0.991,
+              -0.058
+            ]
+          },
+          {
+            "surface": "deck",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ],
+        "current": [
+          {
+            "surface": "brace",
+            "pointVelocity": [
+              -4.445,
+              3.178,
+              0.302
+            ],
+            "normalTowardCar": [
+              0.178,
+              -0.98,
+              -0.092
+            ]
+          },
+          {
+            "surface": "deck",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "tick": 111,
+        "delta": 2.258,
+        "before": [
+          0.454,
+          -3.825,
+          1.532
+        ],
+        "after": [
+          0.348,
+          -1.567,
+          0.636
+        ],
+        "prior": [
+          {
+            "surface": "rubble",
+            "pointVelocity": [
+              -0.001,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              -0.009,
+              1,
+              0
+            ]
+          },
+          {
+            "surface": "footing",
+            "pointVelocity": [
+              0,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0,
+              1,
+              0
+            ]
+          }
+        ],
+        "current": [
+          {
+            "surface": "rubble",
+            "pointVelocity": [
+              -1.804,
+              -0.325,
+              2.021
+            ],
+            "normalTowardCar": [
+              0.014,
+              0.996,
+              0.083
+            ]
+          },
+          {
+            "surface": "rubble",
+            "pointVelocity": [
+              -0.001,
+              0,
+              0
+            ],
+            "normalTowardCar": [
+              0.011,
+              0.997,
+              0.072
+            ]
+          }
+        ]
+      }
+    ],
+    "braceReleased": 7,
+    "handoff": {
+      "tick": 35,
+      "beforeInput": [
+        0,
+        0,
+        -0.569
+      ],
+      "beforeSolver": [
+        0,
+        0,
+        -0.569
+      ],
+      "afterSolver": [
+        0,
+        0,
+        -0.571
+      ],
+      "afterContacts": [
+        0,
+        -9.016,
+        -0.628
+      ],
+      "position": [
+        57.82,
+        0.965,
+        -291.983
+      ],
+      "damage": 0.292
+    },
+    "maxSolverDeltaY": {
+      "tick": 37,
+      "delta": 13.558,
+      "before": [
+        0,
+        -9.172,
+        -0.627
+      ],
+      "after": [
+        -1.455,
+        4.385,
+        -3.32
+      ],
+      "prior": [
+        {
+          "surface": "deck",
+          "pointVelocity": [
+            0,
+            0,
+            0
+          ],
+          "normalTowardCar": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "surface": "footing",
+          "pointVelocity": [
+            0,
+            0,
+            0
+          ],
+          "normalTowardCar": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "current": [
+        {
+          "surface": "brace",
+          "pointVelocity": [
+            1.702,
+            -9.674,
+            1.559
+          ],
+          "normalTowardCar": [
+            0.138,
+            -0.99,
+            -0.039
+          ]
+        },
+        {
+          "surface": "deck",
+          "pointVelocity": [
+            0,
+            0,
+            0
+          ],
+          "normalTowardCar": [
+            0,
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    "failure": {
+      "tick": 43,
+      "sag": 0,
+      "rate": 0
+    },
+    "panelReleased": 74,
+    "ticks": 180,
+    "peakY": 1.446,
+    "rise": 0.481,
+    "maxUpwardSpeed": 6.739,
+    "endPosition": [
+      57.487,
+      0.934,
+      -291.373
+    ],
+    "damage": 0.497,
+    "vehicleLosses": 0
+  }
+}

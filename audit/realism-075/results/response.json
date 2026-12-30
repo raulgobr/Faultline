@@ -1,0 +1,33 @@
+{
+  "slug": "response",
+  "items": [
+    {
+      "id": "RES-01",
+      "change": "After both officers dismount, sight checks follow the officers, including the head position of a kneeling or recovering officer. If both die, the car leaves the active patrol roster and a ten-second replacement delay begins.",
+      "result": "The original test detected the player 2.616 seconds after returning with no officers alive. The same test now regains contact after 10.883 seconds through a new patrol. Two replacement officers dismounted before the test ended. The control still dispatched at 15 seconds and fired 24 times after the player returned. In another test both injured officers kept their place in the patrol and regained sight over a 1.42 m wall only as they rose.",
+      "status": "fixed",
+      "limit": "The dispatch replay uses empty streets. Traffic and blocked routes can delay a replacement."
+    },
+    {
+      "id": "RES-02",
+      "change": "Dispatch checks the 41 m hose reach of surviving firefighters and the planned parking spot for incoming trucks. Blocked doors get a short unloading allowance. A truck that lost its entire crew releases its slot.",
+      "result": "The fire 39 m from a previous call and the fire at a truck that lost both firefighters each went out after 8.7 seconds. Both previously burned for the full 12 seconds. With the original crew alive and in range, the second fire lasted 1.717 seconds and needed no extra truck. An injured crew stopped both hoses, retained the call and resumed suppression on recovery.",
+      "status": "fixed",
+      "limit": "Two active engines remain the limit. The replay uses fixed fire lifetimes and clear roads. Structures can still block the water stream."
+    },
+    {
+      "id": "RES-03",
+      "change": "Ground dispatch and retirement now use the same accessible quay for offshore incidents. Sight, search and weapon checks retain the player's true reported location.",
+      "result": "One midspan closure sent one patrol over 36 seconds, down from three. The near-shore control retained one patrol and 18 shots. A separate district-change test confirmed that the previous unit can still give way to a new one.",
+      "status": "fixed",
+      "limit": "Ground vehicles still stage at the shore for an offshore incident."
+    },
+    {
+      "id": "RES-04",
+      "change": "Nearby ground vehicles leave active service with their emergency lights off and remain physical obstacles after the final star clears. Cleanup checks distance and camera direction.",
+      "result": "The patrol previously removed at 27.062 m remained in the bridge replay. At 27 m the focused test retained its model in the draw list and its collision body in physics, traffic and pedestrian checks. Turning away released it. Destroying a parked car transferred it to the wreck pool once.",
+      "status": "fixed",
+      "limit": "Up to eight off-duty ground vehicles remain nearby. The farthest can be recycled on overflow. The rendering check inspected scene geometry without drawing a browser frame."
+    }
+  ]
+}

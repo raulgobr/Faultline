@@ -1,0 +1,37 @@
+{
+  "area": "Player collisions, grabbing and weapon timing",
+  "scope": "The probe uses the 0.7.4 city, vehicle and crowd simulation, response system and player controller. It measures collisions and weapon events at 60 simulation steps per second without drawing frames. It adds two temporary walls high above town for controlled tests.",
+  "control": "Boosting for half a second covered 20.63 m in open air. An 8 cm wall at 4 m stopped the player at 3.56 m. Removing it let the player reach 11.57 m before the next wall. Machine gun rounds hit the front faces at 3.96 and 11.96 m respectively.",
+  "findings": [
+    {
+      "title": "An approaching SUV passes through the player",
+      "priority": "P1",
+      "kind": "bug",
+      "observed": "An SUV crossed the player at 10.64 m/s. The camera point was inside the vehicle’s collision shapes for 17 steps (0.28 s) and the torso center for 27 (0.45 s). The player shifted only 1.02 m. A parked SUV correctly stopped a sprinting player 2.68 m from its center.",
+      "evidence": "player.json → traffic, parked. src/main.js:352–362, src/game/player.js:150–165, src/game/physics.js:89–92 and 423–443, src/game/arena.js:1108–1116.",
+      "repro": "The probe places the player on the road 7 m ahead and 20 cm off the centerline of the first SUV in the starting fleet, disables arrival protection and supplies no movement for 90 steps. In play, stand in a busy lane facing oncoming traffic.",
+      "fix": "Include the visible player in drivers’ obstacle checks. Sweep the vehicle’s travel against the player after each physics step and move the player to a clear position on contact. Preserve the existing armor and camera settings.",
+      "accept": "Repeat centered and offset approaches with the SUV moving and with it parked. The camera must never enter a solid vehicle. A moving car must stop or displace the player to a clear spot."
+    },
+    {
+      "title": "Grabbing a rooftop mast duplicates the shaft",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "Each of three grabs removed the mounted shaft but produced both an intact held shaft and three separate pieces with collision bodies. The pieces alone accounted for the full original lengths of 10.70, 13.19 and 12.24 m.",
+      "evidence": "player.json → masts. src/game/arena.js:128–144 and 502–528, src/game/roof-support.js:68–105 and 110–138.",
+      "repro": "Fly level with the middle of a rooftop antenna and press E on its metal shaft. The first probe starts at (25.40, 87.27, −128.88) and aims along negative Z at the tower centered on (28, −140).",
+      "fix": "Reserve the grabbed fitting before the roof releases debris. Hand that piece to the player and only split material left behind.",
+      "accept": "Across all three towers the mounted, held and loose lengths should add up to one original shaft. Unrelated detached fittings should still fall."
+    },
+    {
+      "title": "Releasing the Arc cutter bypasses its pulse interval",
+      "priority": "P3",
+      "kind": "design",
+      "observed": "Holding fire for one simulated second produced 15 contact sparks. Alternating one step on and one off produced 30 at the same spot. Each release clears the delay. The alternating sequence would require 7.5 taps per real second in quarter-speed mode.",
+      "evidence": "player.json → cutter. src/game/arena.js:185–189, 209–221, 319–322 and 1099–1101. src/main.js:349–362.",
+      "repro": "The probe aims at a fixed wall for two 60-step runs. One holds fire continuously. The other taps on every second step. It counts contact events, without assuming twice the structural damage.",
+      "fix": "Keep the next allowed pulse time across releases. If rapid tapping is an intentional bonus, document the mechanic.",
+      "accept": "If the intent is a common pulse limit, both input patterns should produce at most 15 pulses in 60 steps and preserve the first tap."
+    }
+  ]
+}

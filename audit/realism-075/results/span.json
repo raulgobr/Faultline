@@ -1,0 +1,26 @@
+{
+  "slug": "span",
+  "items": [
+    {
+      "id": "SPA-01",
+      "change": "The pier cap carries a thin road surface flush with the suspended lanes. A failed surface splits into solid pieces that settle on the cap. A later loss of support lets them fall.",
+      "result": "Four cuts across panel 7 left the other lane surfaces at 0.12 m above datum until release. The diagnostic ray hit the road first. Four dynamic pieces totalling 22.208 t remained on the pier at three seconds. The previous build lost all four cells and left just two chips. The matching cut over open water still released a 67.5 t slab.",
+      "status": "fixed",
+      "limit": "The broken pieces use simplified rectangular collision shapes with clearance around the pier columns. They share the existing cap of 32 dynamic pieces per crossing."
+    },
+    {
+      "id": "SPA-02",
+      "change": "The cable solver checks each link against surviving tilted road strips, lets the ends drop through holes and generates a small splash on the first fast water entry.",
+      "result": "Each Northbank midpoint cut went from 41 steps of cable penetration to zero and generated one splash. Tests also sampled whole links over the thin pier surface and on both side bridges. A socket fell through the missing shoulder.",
+      "status": "fixed",
+      "limit": "Loose cables use a lightweight solver against standing roadway. They can still cross other cables or vehicles and retire after about seven simulated seconds."
+    },
+    {
+      "id": "SPA-03",
+      "change": "Spray starts at the first submerged corner of a bridge fragment. Water drag accounts for the immersed share of each collision box. Removal waits until the highest box clears the surface.",
+      "result": "The two Impulse fragments splashed at 0.683 s and the cutter slab at 0.817 s. All three splashed on their first wet step, down from seven or eight steps of delay. Their highest collision surfaces were at least 0.83 m underwater on removal. Each fragment generated one primary splash.",
+      "status": "fixed",
+      "limit": "Immersion uses the vertical extent of each rotated box as a volume estimate. The replay uses the unchanged 0.7.4 probe, whose version field is hardcoded."
+    }
+  ]
+}

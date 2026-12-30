@@ -1,0 +1,186 @@
+# Faultline 0.7.5
+
+**[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, artwork and fonts. You can copy that single file to another computer.
+
+Faultline is an original first-person destruction sandbox set in Breakwater City, a fictional waterfront city inspired by New York. Fly between towers, tear out a floor, follow the falling section and see where the damage spreads. **Sandbox** has no time limit. **Time attack** gives you two minutes to build a score.
+
+**Version 0.7.5 keeps Clear daylight (A).** This release revises bridge failures, vehicle impacts, pedestrian reactions, evacuation, dispatch, tower fractures and terrain contact. Open [Faultline-Realism-Results.html](Faultline-Realism-Results.html) for the comparison with the [0.7.4 audit](Faultline-Realism-Audit.html). See the [side-by-side comparisons](Faultline-Compare.html). In the game, use **G** to change the lighting and **J** to check frame times.
+
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.7.5** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. The [previous 0.7.4 game](archive/v0.7.4/Faultline.html), the [0.7.3 game](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html) remain available separately.
+
+## First flight
+
+1. **Try a chain collapse.** From the opening view, aim about one floor lower on the tower ahead. Hold the left mouse button until the second Impulse bolt fires, then release. Turn slightly left and press **T** to watch the upper floors hit the next building in slow motion. Press **T** again to restore normal speed and **B** to see the damage.
+2. **Follow the traffic.** Press **M** and select **Northbank** in the bridge row. Choose **Air**, then **Reappear**. Fly along the deck toward the waterfront. Try **2** on a cable anchorage or **1** on the road between the towers. Watch the deck flex, cars brake and unsupported sections drop into the harbor.
+3. **Explore on foot.** On the map, use **Find a landmark** to select **Linden Gardens** or **Ferry Courts**. Choose **Street** and reappear. Equip the chainsaw with **7**, approach a tree until the reticle brackets close and hold the attack button against the trunk.
+4. **Compare two meteor strikes.** Press **Space** to rise, then **4**. Aim at the metal crown of a building and follow the lead meteor's marker. After cooldown, aim at a clear stretch of road. The roof sheds damaged parts while the street develops a crater you can enter. Hold **Space** to fly out.
+5. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
+
+See [Northbank](Faultline-Northbank.jpg), [the bridge](Faultline-bridge.png), [a span falling](Faultline-bridge-collapse.jpg) and [the rubble left by a tower](Faultline-rubble.png).
+
+## Controls
+
+| Action | Keyboard and mouse |
+| --- | --- |
+| Move and boost | WASD and Shift |
+| Aim | Mouse or arrow keys |
+| Fire, strike or throw a held object | Left click or Enter |
+| Equip a weapon or power | 1–8 or mouse wheel |
+| Grab a vehicle, loose object or building panel, then throw it | Right click or E, then repeat |
+| Pull yourself toward a surface | Hold Q |
+| Launch or rise | Space |
+| Descend in flight | C, including C + W |
+| Toggle flight | F |
+| Return to the plaza | R |
+| Vanish or reappear | V |
+| Open or dismiss the teleport map | M |
+| Move the map marker | Click, arrows for 1 m or Shift + arrows for 10 m |
+| Reappear at the marker | Reappear button, Enter on the map or double-click |
+| Face the strongest exposed enemy | Tap X, or hold X to track |
+| Toggle quarter-speed simulation | T |
+| Show or hide run stats | B |
+| Cycle Clear daylight, Golden hour and After rain with WebGL 2 | G |
+| Show or hide lighting, resolution, quality, FPS and frame times | J |
+| Save a PNG without the HUD during play | K or the camera button |
+| Save a PNG without the HUD or weapon | Shift + K |
+| Toggle the HUD and weapon | H |
+| Recapture the mouse | L or click the game |
+| Pause or resume | Esc or P |
+
+On touchscreens, drag on the left to move and the right to aim. Tap a slot to equip it. The large button fires, swings, saws or throws according to what you're holding. Tap the map, stats or pause button for those views. Landscape gives the widest view.
+
+Use **C** to descend. Browsers can reserve **Ctrl + W** for closing the tab. Faultline requests protection for W during fullscreen play and a close warning during a run. Browser and system settings determine whether those protections work.
+
+## Weapons and powers
+
+| Key | Equipment | How to use it |
+| --- | --- | --- |
+| 1 | Impulse | Fire explosive bolts. Aim low on a tower to take support away from more floors. |
+| 2 | Arc cutter | Tap for a local cut. Hold on the opening to hit the next exposed support. |
+| 3 | Gravity well | Pull loose objects and parts of nearby structures inward over several pulses before the final blast. |
+| 4 | Meteor strike | Call down six rocks. The marker predicts where the first one will hit. **Intercept** means something lies in its path. |
+| 5 | 50 mm machine gun | Use short bursts to chip a column or damage a vehicle. Heat widens the sight and an overheated barrel needs time to cool. |
+| 6 | Katana | Slash across the target within 2.25 m. Hold to alternate cuts from right and left. |
+| 7 | Chainsaw | Tap for one cut or hold to keep sawing within 1.8 m. Keep contact to cut through a tree. |
+| 8 | Axe | Swing down from overhead within 2 m. Repeated blows can fell a tree or dent a car. |
+
+The melee brackets close when a target is within reach. Keep moving with a walking target until contact, especially during the slower axe swing. A flash confirms contact. The swing stops at the first person or solid surface it strikes. Metal, wood, glass and concrete give different feedback. Use the ranged tools for structural damage to buildings and bridges.
+
+A grabbed object follows the aim point with its own inertia. Watch for **Pulling in**, **Throw clear** or **Throw blocked** before releasing it. A wheel or corner can catch a nearby wall. Grapples follow moving surfaces and release when the attachment breaks.
+
+## Districts, bridges and terrain
+
+The central island has 79 destructible buildings. Northbank adds 30 more across 24 blocks, with a waterfront promenade, two hospitals, markets, apartments, a library and parks. The city starts with 800 pedestrians in central Breakwater and 240 in Northbank. The distant skyline is scenery.
+
+The starting fleet has 702 drivers and 180 parked cars. Northbank Bridge starts with 32 vehicles on the deck. Each side crossing has 30 cars circulating between the bridge and its approaches. The map shows where a crossing has lost support.
+
+**Northbank Bridge** carries through traffic between the two districts. **West Harbor Bridge** and **East Harbor Bridge** run to waterfront landings where cars turn around. All three crossings have walkable decks, individual roadway sections, cable stays, anchors and supporting piers. A hit can tear out part of a lane while adjacent lanes remain. Losing enough support can make the deck sag, twist and fail in sequence. Drivers brake for queues, wrecks and holes. Cars that lose wheel support carry their momentum into the fall.
+
+**M** opens a live map with **Overview**, **Breakwater** and **Northbank** views. Use a bridge button to inspect gaps and the **Open**, **Damaged** or **Closed** status. Landmark labels track damage. The map also shows fires, emergency crews, pursuit units and ground rubble.
+
+Choose **Street** for a road, intact deck or accessible crater floor, **Roof** for a surviving roof, or **Air** to set an altitude. Check the proposed landing before confirming. The game searches for a clear spot and can switch to flight over gaps or water. If the surface changes just as you confirm, check the revised landing and press **Reappear** again.
+
+Rooftop masts, collars and machinery can intercept a meteor high above the occupied floors. Impact damage travels into their roof supports. Street impacts change the visible ground and its collision surface together. Repeated strikes can widen and deepen the same crater. Foundations and shorelines limit excavation. Vehicles, pedestrians and loose debris respond to the altered terrain.
+
+## Pursuit and scoring
+
+The score multiplier increases every three full scoring steps, up to **8×**. Small chips and minor prop hits contribute a quarter step each. Score again within **3.5 seconds** to keep the combo. The combo clock and Time attack timer use real time, including slow motion and map use. Pausing stops them.
+
+A **chain collapse** follows the physical cause of the damage. A slab or a smaller piece of masonry can break a neighboring building after the combo expires. The HUD shows the connected buildings and lost floors. **B** shows your largest chain alongside the run totals.
+
+The first patrol takes 15 seconds of simulation time after a report. Separate collapses, lost floors, closed bridges, destroyed vehicles and casualties determine the response. Losing seven floors each from three buildings draws a stronger response than losing 21 floors from one. Firing into empty space alone can earn only one star. A countdown under the stars shows the next dispatch and pending levels.
+
+| Stars | Delay from previous level | Response |
+| --- | --- | --- |
+| 1 | 15 seconds from first report | Patrol |
+| 2 | 12–30 seconds | Police backup |
+| 3 | 16.8–42 seconds | Helicopter and armored support |
+| 4 | 18–45 seconds | Tanks |
+| 5 | 20.4–51 seconds | Additional air support |
+| 6 | 24–60 seconds | Full mobilization |
+
+These intervals apply once enough damage has been reported. Patrol officers engage at short range and low altitude. Helicopters and military units can engage higher and farther away. Turrets must turn toward you before firing. A damaged helicopter can trail smoke, shed its rotor and fall. Fire engines respond to fires independently. Your armor recovers after a break in incoming hits. When it runs out, the game redeploys you.
+
+**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet eventually lowers the wanted level.
+
+Red and orange rings mark enemies. Gold marks the current focus. **X** prioritizes tanks, helicopters, armored carriers, soldiers, officers and patrol cars, in that order. Among equal threats, the enemy with the most health left takes priority. A falling helicopter is a last resort. Walls, other people and rubble can block a lock. Release **X** to resume manual aim.
+
+**Run stats** also appear on pause and at the end of Time attack. Each vehicle counts once, including secondary wrecks. A building counts at its first collapse and later failures add only newly lost floors. A bridge counts once when no driving route remains across it. Evacuations and fatalities are tracked separately. Fatalities give no damage points.
+
+**The lower part of B shows current conditions.** Injured counts people still recovering from a nonfatal strike, including those walking again. Trapped counts drivers waiting for a safe way out of a damaged vehicle. Displaced counts residents with missing floor support whose fate remains unknown. These counts give no points and stay out of lifetime totals. A driver or resident counts as evacuated once on reaching a safe sidewalk. Someone evacuated earlier can die later in the same run.
+
+Hits use the detailed pose. A glancing hit can cause a stagger, an interrupted stride or a kneel before the person gets up and moves away. The contact region, tool and earlier injuries affect the outcome. These are game rules. A direct hit to the torso or head still registers immediately as fatal. A driver may leave a stopped vehicle, be trapped or die. Emergency units can remain parked after their crews stand down.
+
+## Graphics, saves and recovery
+
+- **Lighting.** Clear daylight is the default for new players and existing 0.7.3 settings. Choose another preset under **Settings → Lighting** or press **G** during play. The game remembers your choice when browser storage is available.
+- **Frame times.** Press **J** for the current rendering resolution and quality. Every two seconds the meter shows FPS, the longest frame and how many frames took more than 100 ms. The game reduces detail during sustained slowdowns and keeps the image sharp when simulation work accounts for the slowdown.
+- **Slow frames.** A desktop browser with WebGL 2 and hardware acceleration gives the full lighting, glass reflections, shadows and smoke. Leave **Adjust detail to maintain FPS** enabled. If needed, lower **Quality** to Medium or Low. **Settings** also controls field of view, look sensitivity, enemy markers, audio and the FPS display.
+- **Compatibility graphics.** If WebGL 2 is unavailable, the game starts with simpler CPU graphics at Low detail and muted audio. Use the speaker button to enable sound. If the graphics context fails during play, the game tries to switch renderers while keeping the run alive. Lighting presets require WebGL 2.
+- **Lost mouse aim.** Press **L** after a screenshot or focus change to request capture without firing. Ordinary cursor movement and the arrow keys still work without capture.
+- **Stuck or falling.** Use **Space** to launch, **R** to return to the plaza, or **M** to select a clear arrival. Falling through a broken span engages flight over the water. Release **C** before descending again.
+- **Run interrupted.** If a message appears, record the displayed version and error. Close it and start a fresh run. If the portable file is missing or damaged, rebuild it from source using the steps below.
+- **Saved records.** Restarting, reloading or returning to the main menu ends the current city. All-time totals, settings and the Time attack best use local browser storage when permitted. A different browser, profile or file location can show different records. Private browsing and clearing site data can remove saved records.
+
+## How the simulation works
+
+A bridge tracks connected roadway cells, cable attachments and supports. An isolated lane can fall away while the far lane stays open. Cars become free rigid bodies before a severed joint sinks through their chassis. The short rotation around a broken pier uses a simplified hinge. Detached pieces use rigid-body physics.
+
+Each structural bay has its own damage and support. A falling section can scrape another building, lodge against it, slide off a weakened support or transfer enough force to start another collapse. A hanging section can take further damage. Smaller slabs, vehicles and wrecks use rigid-body physics. The large-section solver approximates pivoting, fracture and impact. Collision shapes are simplified.
+
+Floors leave solid rubble where they land. You can climb it, grapple onto it or use it for cover. A supported roof pile leaves the route underneath open until the support fails. Ground piles can settle as the terrain changes. The simulation merges nearby deposits, retains up to 120 piles and recycles loose debris within a 195-body budget. Stepped collision surfaces approximate the masonry. Small details such as exposed rebar and glass are decorative.
+
+Move sideways past a window to see the desks shift against the back wall. Nearby rooms have floors, ceilings, walls and distinct lighting. A breach can release furniture and residents. Evacuees check doors and landing space, with timed travel through the stairs. The game limits how many residents enter active play at once. Closed-room figures and drivers visible through windshields have no separate collision bodies. Active people can be struck by weapons, moving rubble, vehicles and falling floors.
+
+The renderer skips geometry hidden behind intact walls and opens those sightlines as walls break. Close traffic uses curved bodywork, individual wheel arches, drivers and tinted windscreens. The room renderer draws up to 390 visible indoor figures on High, 263 on Medium, 148 on Low and 106 in compatibility mode. Simulation and drawing costs are measured separately so a physics spike need not reduce resolution.
+
+## Development
+
+Use Node.js 22.12 or later and npm in this folder. Install the locked dependencies and launch the development server.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local address printed by Vite. The development entry point is `index.html`. Run `npm run build` to write the static site to `dist/` and rebuild `Faultline.html`. The portable build embeds the Rapier WebAssembly module, assets and notices, then replaces the previous file once assembly succeeds. Use `npm run preview` to serve the built site locally.
+
+### Verification
+
+Start with the checks closest to the change. For example, the following commands test first-person poses, ferry traffic and repeated hits on a column.
+
+```sh
+npm test -- test/melee-models.test.js
+npm test -- test/quay-traffic.test.js
+npm test -- --test-name-pattern=R028 test/column-impact.test.js
+```
+
+For a broader check, run each command separately. The simulation scripts run without a browser and leave saved results untouched.
+
+| Command | What it checks |
+| --- | --- |
+| `npm test` | Runs test files serially with a 512 MiB JavaScript old-space limit per process. |
+| `npm run replay` | Replays two Impulse shots over 890 steps and checks fragment motion and neighboring impacts against the recorded baseline. |
+| `npm run check:collapse` | Tries 12 aim directions and two burst lengths in fresh cities without responders, crowds or effects. |
+| `npm run check:walkers` | Follows the original street population in both districts for a minute. Checks walking distance and survival, vehicle motion and traffic on each bridge. |
+| `npm run stress` | Simulates five minutes of damage across both districts, including bridge failures, craters, debris, crowds and all six response levels. Use `npm run stress -- --long` for 15 simulated minutes. |
+| `npm run audit` | Validates the findings and rebuilds the offline report from the saved frames, templates and measurements in `audit/`. |
+
+The stress run samples memory every 30 simulated seconds and skips rendering. See the [interactive audit](Faultline-audit.html) for the recorded comparisons, test references and performance data for the documented builds. Rebuilding the report uses its saved measurements. The audit works offline and exports filtered findings to CSV.
+
+For the 0.7.5 realism results, see [audit/realism-075/README.md](audit/realism-075/README.md). The older reports keep their original measurements. Run `python3 audit/realism-075/build.py` to package the saved 0.7.5 evidence.
+
+### Source guide
+
+- `src/main.js`, `src/game/input.js`, `player.js`, `viewport.js` and `performance.js` manage the loop, movement, screenshots, frame times and adaptive rendering.
+- `src/game/arena.js`, `structure.js`, `physics.js`, `meteor-roof.js`, `craters.js` and `ruins.js` handle structural damage, contacts and terrain.
+- `src/game/bridge-model.js`, `bridge-damage.js`, `bridge-collapse.js` and `bridge-stays.js` handle the crossings.
+- `src/game/device.js`, `autocannon.js`, `melee.js` and `melee-models.js` handle weapons, swings and first-person models.
+- `src/game/district.js`, `boroughs.js`, `northbank.js`, `interior.js`, `traffic.js`, `automotive.js` and `quay-traffic.js` generate and populate the city.
+- `src/game/response.js`, `dispatch.js`, `fleet.js`, `crowd.js`, `person-contact.js`, `outcomes.js`, `drivers.js`, `occupants.js` and `hazards.js` handle pursuit, crews and pedestrians.
+- `src/game/renderer.js`, `render-scene.js`, `occlusion.js`, `ground-light.js`, `shaders.js` and `software.js` implement the rendering paths. `looks.js` defines the lighting presets, with Clear daylight first.
+- `src/map.js`, `src/stats.js`, `src/ui.js` and `index.html` contain the map, reports and menus.
+
+The [gameplay preview](Faultline-preview.mp4) uses scripted cameras and the game's own physics, graphics and sound effects. Select **Play here without sound** in the [audit](Faultline-audit.html#evidence) for a self-contained, silent 540p copy. Use the separate MP4 for full resolution and stereo audio. It was rendered offline at 720p with the interface hidden. The footage illustrates the simulation. Use the FPS counter in a live session to measure performance on your machine.
+
+[Artwork sources and prompts](ARTWORK.md) document the ten original images. Sound effects are synthesized locally in `src/game/audio.js`. Third-party notices for Three.js, Rapier, Ubuntu Sans and Ubuntu Sans Mono are in `dist/NOTICES.txt` and embedded in the portable file.

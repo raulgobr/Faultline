@@ -1,0 +1,26 @@
+{
+  "slug": "towers",
+  "items": [
+    {
+      "id": "TOW-01",
+      "change": "Trace connected bays back to the foundation. Release isolated corners as falling debris, recompute the remaining loads and cancel a pending shear if losing the corner restores support.",
+      "result": "The 12-, 13- and 16-bay corners left all 68 supported upper bays and ten floors standing. Previously the last two removed five floors. A second test unloaded a weakened lower joint during its 293 ms warning and prevented a stale collapse. In a 600-step simulation with residents and responders, the corner displaced 25 occupants and earned zero floor credit. Two later failures scored three floors apiece and one building. Totals matched the entire 109-tower city at every step. Only the target was alarmed, and every elevated rubble pile retained a live support.",
+      "status": "fixed",
+      "limit": "Detached groups use representative rigid slabs carrying the group's masonry volume, capped at twelve extra bodies per fracture. Isolated single bays use the small debris path. The corner and secondary damage tests select exact bays by script."
+    },
+    {
+      "id": "TOW-02",
+      "change": "Accumulate autocannon hits on each struck bay in the rotated section. After a break, recompute the connected pieces, remaining hulls and reactions at both supports. Remove the hit-count trigger for a whole-section shatter.",
+      "result": "Seven 50 mm seam hits previously shattered all seven storeys into 29 sections. The same burst now breaks two of 158 bays. Both supports hold with 99.7% and 99.8% reserve. A full through-cut detached 75 bays from a supported 25-bay piece in a separate test. A direct support blast still freed the lodged section. The 890-step opening replay matched all reference measurements.",
+      "status": "fixed",
+      "limit": "Impact damage is tracked per structural bay. Small cracks within a bay and individual reinforcing bars are not simulated."
+    },
+    {
+      "id": "TOW-03",
+      "change": "Check the blast radius against the surviving collision boxes in the section's rotated coordinates. Use distance for spin attenuation and the existing per-bay strength test for local damage.",
+      "result": "A 9.65 m blast at 1.01 m from the lodged section now breaks 13 bays, up from zero. Repeating at 0.99 m leaves the same 145 bays intact. Independent fresh tilted sections lost identical bays at the two offsets. Blasts beyond the radius or wholly inside a cleared opening miss.",
+      "status": "fixed",
+      "limit": "The collision boxes follow surviving bay outlines. Blast damage still samples each bay at its centre."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "slug": "player",
+  "items": [
+    {
+      "id": "PLA-01",
+      "change": "Drivers brake for a visible player in their path. When braking distance runs out, the vehicle moves the player clear with the same step limit used for walking. A player blocked by a wall can ride up onto the vehicle when there is headroom.",
+      "result": "The original 90-step SUV probe recorded zero steps with the camera or torso inside the vehicle, down from 17 and 27. The SUV braked from 10.64 m/s to rest and pushed the player 2.11 m without reducing armor. Further tests kept the player on the road during uphill and downhill impacts. Losing the road after a push from shore triggered one water rescue and allowed a new grapple.",
+      "status": "fixed",
+      "limit": "Nearby road vehicles use an oriented box around their collision shapes. The player can contact that box a little before the visible bodywork. If solid obstacles block both the push and the lift, there is no forced teleport."
+    },
+    {
+      "id": "PLA-02",
+      "change": "The grab removes the chosen fitting from the roof before the broken supporting bay releases nearby debris.",
+      "result": "All three antennas stayed intact in the player’s grip. The replay found zero duplicate shaft pieces, down from three per antenna. Other detached roof fittings still fell.",
+      "status": "fixed",
+      "limit": ""
+    },
+    {
+      "id": "PLA-03",
+      "change": "The Arc cutter retains its previous pulse delay across releases, weapon changes and vanishing.",
+      "result": "Held fire and alternating taps both made 15 contacts per simulated second against the same wall. Tapping previously produced 30. The first tap still landed immediately.",
+      "status": "fixed",
+      "limit": "The check counts contact pulses. Damage also depends on the material and whether the target remains in the beam."
+    }
+  ]
+}

@@ -1,0 +1,563 @@
+{
+  "method": "Real tool contacts with viewer near and far, level clear street. Values at contact, 0.75 s and 7.5 s. One fresh actor per trial.",
+  "trials": [
+    {
+      "far": false,
+      "tool": 1,
+      "x": 0.6,
+      "y": 1,
+      "start": {
+        "state": "standing",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 0,
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "walking",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 0,
+        "speed": 1.421,
+        "moved": 0.92
+      },
+      "after450": {
+        "state": "walking",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 0,
+        "speed": 1.422,
+        "moved": 10.521
+      }
+    },
+    {
+      "far": false,
+      "tool": 1,
+      "x": 0.105,
+      "y": 0.35,
+      "aim": "leg",
+      "start": {
+        "state": "staggered",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "guarded",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 3.612,
+        "moved": 0.844
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.163,
+        "moved": 34.301
+      }
+    },
+    {
+      "far": false,
+      "tool": 4,
+      "x": 0.105,
+      "y": 0.35,
+      "aim": "leg",
+      "start": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0.002,
+        "moved": 0.142
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.885,
+        "moved": 11.448
+      }
+    },
+    {
+      "far": false,
+      "tool": 1,
+      "x": 0,
+      "y": 1.14,
+      "aim": "torso",
+      "start": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 0.14
+      },
+      "after450": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 0.14
+      }
+    },
+    {
+      "far": false,
+      "tool": 4,
+      "x": 0,
+      "y": 1.14,
+      "aim": "torso",
+      "start": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 1.012
+      },
+      "after450": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 1.012
+      }
+    },
+    {
+      "far": false,
+      "tool": 5,
+      "x": 0,
+      "y": 0.37,
+      "start": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0.001,
+        "moved": 0.088
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.873,
+        "moved": 14.495
+      }
+    },
+    {
+      "far": false,
+      "tool": 6,
+      "x": 0.105,
+      "y": 0.46,
+      "aim": "leg",
+      "start": {
+        "state": "staggered",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "guarded",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 3.571,
+        "moved": 0.779
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.163,
+        "moved": 34.236
+      }
+    },
+    {
+      "far": false,
+      "tool": 7,
+      "x": 0.3,
+      "y": 0.5,
+      "start": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "arm",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "arm",
+        "speed": 0.001,
+        "moved": 0.09
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.884,
+        "moved": 10.669
+      }
+    },
+    {
+      "far": true,
+      "tool": 1,
+      "x": 0.6,
+      "y": 1,
+      "start": {
+        "state": "standing",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 0,
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "walking",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 0,
+        "speed": 1.419,
+        "moved": 0.843
+      },
+      "after450": {
+        "state": "walking",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 0,
+        "speed": 1.422,
+        "moved": 10.515
+      }
+    },
+    {
+      "far": true,
+      "tool": 1,
+      "x": 0.105,
+      "y": 0.35,
+      "aim": "leg",
+      "start": {
+        "state": "staggered",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "guarded",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 3.612,
+        "moved": 0.844
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.163,
+        "moved": 34.166
+      }
+    },
+    {
+      "far": true,
+      "tool": 4,
+      "x": 0.105,
+      "y": 0.35,
+      "aim": "leg",
+      "start": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0.002,
+        "moved": 0.142
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.885,
+        "moved": 11.332
+      }
+    },
+    {
+      "far": true,
+      "tool": 1,
+      "x": 0,
+      "y": 1.14,
+      "aim": "torso",
+      "start": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 0.14
+      },
+      "after450": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 0.14
+      }
+    },
+    {
+      "far": true,
+      "tool": 4,
+      "x": 0,
+      "y": 1.14,
+      "aim": "torso",
+      "start": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 1.012
+      },
+      "after450": {
+        "state": "fatal",
+        "injured": 0,
+        "deaths": 1,
+        "points": 0,
+        "contacts": 1,
+        "speed": 0,
+        "moved": 1.012
+      }
+    },
+    {
+      "far": true,
+      "tool": 5,
+      "x": 0,
+      "y": 0.37,
+      "start": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0.001,
+        "moved": 0.088
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.869,
+        "moved": 14.389
+      }
+    },
+    {
+      "far": true,
+      "tool": 6,
+      "x": 0.105,
+      "y": 0.46,
+      "aim": "leg",
+      "start": {
+        "state": "staggered",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "guarded",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "leg",
+        "speed": 3.571,
+        "moved": 0.779
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.163,
+        "moved": 34.091
+      }
+    },
+    {
+      "far": true,
+      "tool": 7,
+      "x": 0.3,
+      "y": 0.5,
+      "start": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "arm",
+        "speed": 0,
+        "moved": 0
+      },
+      "after45": {
+        "state": "incapacitated",
+        "injured": 1,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "bodyPart": "arm",
+        "speed": 0.001,
+        "moved": 0.09
+      },
+      "after450": {
+        "state": "escaping",
+        "injured": 0,
+        "deaths": 0,
+        "points": 0,
+        "contacts": 1,
+        "speed": 5.884,
+        "moved": 10.55
+      }
+    }
+  ]
+}

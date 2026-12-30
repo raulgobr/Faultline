@@ -1,0 +1,33 @@
+{
+  "slug": "hazards",
+  "items": [
+    {
+      "id": "HAZ-01",
+      "change": "Test downward movement against the upper torso for heavy rubble and gradually reduce the impact speed threshold as mass rises.",
+      "result": "Both 2 m drops resolved on tick 21. The lighter block went from 35 live torso overlaps to zero. Each drop counted one fatality, gave zero points and spared the person 2 m away. On the populated sidewalk, 29 overlap ticks fell to zero. A second pedestrian at the edge of the same block was also struck.",
+      "status": "fixed",
+      "limit": "A capsule and a torso sample approximate body contact. All 1,040 walkers survived a separate 60 s unprovoked run."
+    },
+    {
+      "id": "HAZ-02",
+      "change": "Index substantial settled pieces in nearby crowd cells. Follow the box edges and constrain the final stride. Ignore removed, lifted and fast-moving pieces.",
+      "result": "The walker took a 1.54 m detour, crossed to the far side and spent zero ticks inside concrete, down from 60 ticks. Turning the block, removing it and scattering small chips passed separate checks.",
+      "status": "fixed",
+      "limit": "The local steering grid targets a refresh every 0.10 seconds or 0.146 seconds on Low. It approximates tilted pieces with horizontal footprints."
+    },
+    {
+      "id": "HAZ-03",
+      "change": "Support feet on the actual tread as each rubble layer grows and limit sideways corrections at steep edges. Route approaching walkers around the mound.",
+      "result": "Deposits of 5, 60 and 150 m³ caused zero lateral movement, down from 2.60, 4.97 and 6.61 m. Through 90 ticks of growth the walker remained on top, rising less than 0.33 m per tick. The distant walker stayed put.",
+      "status": "fixed",
+      "limit": "This applies to ground piles. Elevated rubble uses separate building support rules."
+    },
+    {
+      "id": "HAZ-04",
+      "change": "Steer arriving civilians around nearby live flames at their height. Check for intervening cover and clear the steering adjustment when the fire goes out.",
+      "result": "The late arrival panicked and came no closer than 3.0073 m to a fire of radius 2.88 m. Exposure fell from 3.50 s to zero. Wall and upper floor controls kept their heading. The walker passed through after extinction.",
+      "status": "fixed",
+      "limit": "Steering considers the nearest flame on the same level. Continuous burn damage is outside this change."
+    }
+  ]
+}

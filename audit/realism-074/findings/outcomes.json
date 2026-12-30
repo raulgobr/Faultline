@@ -1,0 +1,14 @@
+{
+ "area":"Pedestrian outcomes",
+ "scope":"Five weapon paths with a stationary pedestrian in a level-road fixture. Each used a single tap and up to 40 weapon ticks, stopping at first registered death. Each was repeated facing away. This measures the game’s state transitions, without making medical predictions.",
+ "control":"All five facing-away controls missed. All five contacts recorded one fatality and zero damage points. The striking tools applied their distinct wind-up times.",
+ "findings":[{
+  "title":"Five different direct hits all jump straight to a fatality",
+  "priority":"P1","kind":"design",
+  "observed":"The Arc cutter and 50 mm round set the fatal flag on the first tick. Chainsaw, katana and axe did so on ticks 10, 14 and 23 respectively, at the first contact. The attack paths call the same death routine without a recoverable contact state. The animation can differ, but these paths cannot produce a flinch, injury, escape or assisted recovery instead.",
+  "evidence":"outcomes.json taps and people.json arc. src/game/arena.js:209–220 and 270–276, src/game/autocannon.js:83–95, src/game/melee.js:29–45, src/game/crowd.js:309–345.",
+  "repro":"Run people.mjs with --outcomes. Compare the first contact tick and fatality count in each pair. The test isolates weapon timing and leaves the target stationary.",
+  "fix":"Separate registering a contact from resolving its consequences. Let a glancing contact interrupt movement, a stronger one cause a fall or incapacity, and a confirmed fatal outcome update the tally once. Preserve zero damage points for casualties.",
+  "accept":"Demonstrate an unobstructed miss, a glancing reaction followed by recovery, an incapacitated person and an independently confirmed fatality. Only the last changes the fatality count. Repeat in and out of view."
+ }]
+}

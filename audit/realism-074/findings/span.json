@@ -1,0 +1,37 @@
+{
+  "area": "Falling bridge sections and cables",
+  "scope": "Six isolated Northbank Bridge runs used the 0.7.4 Arena.step loop, weapon rays and rigid bodies at 60 Hz. The fixture omitted traffic, crowds and buildings. Measurements cover collision shapes, cable points and splash events. These are simulation results without rendered footage. Panel and cell numbers start at zero.",
+  "control": "One Arc cut left seven of eight road cells intact and all 30 panels standing for 3 seconds. A midspan Impulse caused 1.00 m of sag and released two 34.875 t pieces at 0.633 s. Both sank and lost their colliders at 1.517 s, with their highest collision surfaces at least 0.14 m underwater. The bridge counted once.",
+  "findings": [
+    {
+      "title": "The roadway sinks into an intact pier footing",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "After four cross-lane cuts, 60 m² of road remained on the pier. At 0.817 s a surviving lane surface lay 0.561 m below the solid footing's top. A downward ray hit the footing first. At 0.833 s the game removed all four remaining cells and produced just two chips weighing 1.85 t in total. Over open water the same cuts released a 67.5 t slab plus the chips.",
+      "evidence": "span.json aboveFooting.lastStanding, aboveFooting.release and overWater.release. src/game/bridge-model.js:161–167, src/game/bridge-collapse.js:269–306.",
+      "repro": "In the fixture, fire the Arc cutter straight down at cells 0, 2, 4 and 6 of panel 7 at 0.1 s intervals. Check the surviving second lane from above. Repeat on panel 12 over water.",
+      "fix": "Give the deck its own bearing surface above the footing. Stop sag when the underside reaches it, then settle the surviving road as a broken slab or a few solid remnants on top. Keep the existing limit on moving pieces.",
+      "accept": "Before and after failure, a ray toward surviving roadway over the footing should meet road or deposited rubble before the footing. The open-water control should still fall freely."
+    },
+    {
+      "title": "Cut cables pass through intact roadway",
+      "priority": "P2",
+      "kind": "approximation",
+      "observed": "In separate tests on both sides, a severed 71.8 m cable had a simulated point more than 5 cm inside road concrete on 41 physics steps. The deepest point reached 0.691 m into a 1.4 m slab at 3.483 s. The road stayed open. Both cables disappeared at 5.65 s without a splash event.",
+      "evidence": "span.json cables[0] and cables[1], especially stepsInsideDeck, deepestM and panelIndex. src/game/bridge-stays.js:33–37, 60–79, 82–111. src/game/bridge-model.js:71–84.",
+      "repro": "With a fresh fixture for each side, cut the midpoint of the stay attached to panel 14. Check free cable points against the actual standing road boxes. Ignore railings, sockets and contacts within 5 cm of a surface.",
+      "fix": "During the existing cable length solver, check moving points and long segments against nearby surviving deck boxes. Allow them to slide over the edge or drop through an actual hole. Trigger one small water effect on a fast crossing.",
+      "accept": "Repeat both cuts. No free point should penetrate an intact slab by more than 5 cm. A cut made above an opening should still let the cable fall through."
+    },
+    {
+      "title": "Falling girders enter the harbor before the splash",
+      "priority": "P3",
+      "kind": "approximation",
+      "observed": "The first two Impulse fragments touched water at 0.683 s. Their splash flags arrived at 0.817 s, eight steps later. In the cutter run, a girder reached 1.019 m below the waterline before the slab triggered a splash. The immersion calculation uses the slab dimensions and misses the steel beneath it.",
+      "evidence": "span.json midpoint.deckFragments and overWater.deckFragments, especially firstHullWet, lagSteps and maxUnsplashedDepth. src/game/bridge-model.js:105–112, src/game/bridge-collapse.js:242–261 and 336–360.",
+      "repro": "Use the fixture's single Impulse above panel 14 or four cuts on panel 12. Compare the lowest rotated collision box with the water level at −3.6 m on each step. Track that specific fragment's splash flag to exclude spray from smaller chips.",
+      "fix": "Use the lowest submerged girder or slab corner for first contact and spray position. Scale drag as the larger slab enters, with one primary splash per fragment.",
+      "accept": "The first splash should fall within one physics step of contact in both runs. Keep the retirement check below the highest surviving collision surface and prevent repeat splashes."
+    }
+  ]
+}

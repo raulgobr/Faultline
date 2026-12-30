@@ -1,0 +1,450 @@
+{
+ "scene": "recovery",
+ "method": "Northbank at street level. A single cold round directed at the lower silhouette, then no input. The witness camera tracks the walk from the same offset.",
+ "seed": 10987,
+ "gl": "llvmpipe (LLVM 20.1.2, 256 bits) OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5",
+ "inputOrigin": [
+  65.94850068977743,
+  1.88,
+  -534.7430412674005
+ ],
+ "target": [
+  66.81850068977742,
+  0.54,
+  -537.7430412674005
+ ],
+ "individual": {
+  "id": 831,
+  "start": [
+   66.74850068977743,
+   0.22,
+   -537.7430412674005
+  ],
+  "size": 0.985450357476715
+ },
+ "events": {
+  "contact": {
+   "first": 1,
+   "last": 1,
+   "count": 1
+  }
+ },
+ "frames": [
+  {
+   "name": "recovery-0",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.61850068977743,
+    1.8599999999999999,
+    -536.9730412674005
+   ],
+   "target": [
+    66.74850068977743,
+    1,
+    -537.9030412674005
+   ],
+   "fov": 47,
+   "step": 16,
+   "calls": 55,
+   "n": 0,
+   "t": 0,
+   "dead": false,
+   "injured": 0,
+   "down": false,
+   "speed": 1.397,
+   "root": [
+    66.749,
+    0.22,
+    -537.743
+   ],
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "recovery-30",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.65661515358686,
+    1.8599999999999999,
+    -537.1345127740009
+   ],
+   "target": [
+    66.78661515358687,
+    1,
+    -538.0645127740008
+   ],
+   "fov": 47,
+   "step": 46,
+   "calls": 57,
+   "n": 30,
+   "t": 0.5,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0.016,
+   "root": [
+    66.787,
+    0.22,
+    -537.905
+   ],
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "recovery-120",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.65699045870661,
+    1.8599999999999999,
+    -537.1361027500113
+   ],
+   "target": [
+    66.78699045870661,
+    1,
+    -538.0661027500113
+   ],
+   "fov": 47,
+   "step": 136,
+   "calls": 57,
+   "n": 120,
+   "t": 2,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0,
+   "root": [
+    66.787,
+    0.22,
+    -537.906
+   ],
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "recovery-270",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.653906902278344,
+    1.8599999999999999,
+    -538.2353162683013
+   ],
+   "target": [
+    66.78390690227835,
+    1,
+    -539.1653162683012
+   ],
+   "fov": 47,
+   "step": 286,
+   "calls": 62,
+   "n": 270,
+   "t": 4.5,
+   "dead": false,
+   "injured": 1,
+   "down": false,
+   "speed": 2.438,
+   "root": [
+    66.784,
+    0.22,
+    -539.005
+   ],
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "recovery-330",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.69274599264691,
+    1.8599999999999999,
+    -540.6883091435259
+   ],
+   "target": [
+    66.82274599264692,
+    1,
+    -541.6183091435258
+   ],
+   "fov": 47,
+   "step": 346,
+   "calls": 63,
+   "n": 330,
+   "t": 5.5,
+   "dead": false,
+   "injured": 1,
+   "down": false,
+   "speed": 2.455,
+   "root": [
+    66.823,
+    0.22,
+    -541.458
+   ],
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "recovery-440",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    63.802450673591316,
+    1.8599999999999999,
+    -548.6283682198414
+   ],
+   "target": [
+    66.93245067359132,
+    1,
+    -549.5583682198413
+   ],
+   "fov": 47,
+   "step": 456,
+   "calls": 64,
+   "n": 440,
+   "t": 7.333,
+   "dead": false,
+   "injured": 0,
+   "down": false,
+   "speed": 5.798,
+   "root": [
+    66.932,
+    0.22,
+    -549.398
+   ],
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  }
+ ],
+ "transition": [
+  {
+   "n": 0,
+   "dead": false,
+   "injured": 0,
+   "down": false,
+   "speed": 1.397,
+   "root": [
+    66.749,
+    0.22,
+    -537.743
+   ]
+  },
+  {
+   "n": 1,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 1.229,
+   "root": [
+    66.758,
+    0.22,
+    -537.783
+   ]
+  },
+  {
+   "n": 30,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0.016,
+   "root": [
+    66.787,
+    0.22,
+    -537.905
+   ]
+  },
+  {
+   "n": 60,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0,
+   "root": [
+    66.787,
+    0.22,
+    -537.906
+   ]
+  },
+  {
+   "n": 90,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0,
+   "root": [
+    66.787,
+    0.22,
+    -537.906
+   ]
+  },
+  {
+   "n": 120,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0,
+   "root": [
+    66.787,
+    0.22,
+    -537.906
+   ]
+  },
+  {
+   "n": 150,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0,
+   "root": [
+    66.787,
+    0.22,
+    -537.906
+   ]
+  },
+  {
+   "n": 180,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0,
+   "root": [
+    66.787,
+    0.22,
+    -537.906
+   ]
+  },
+  {
+   "n": 210,
+   "dead": false,
+   "injured": 1,
+   "down": true,
+   "speed": 0,
+   "root": [
+    66.787,
+    0.22,
+    -537.906
+   ]
+  },
+  {
+   "n": 240,
+   "dead": false,
+   "injured": 1,
+   "down": false,
+   "speed": 0.89,
+   "root": [
+    66.786,
+    0.22,
+    -537.937
+   ]
+  },
+  {
+   "n": 270,
+   "dead": false,
+   "injured": 1,
+   "down": false,
+   "speed": 2.438,
+   "root": [
+    66.784,
+    0.22,
+    -539.005
+   ]
+  },
+  {
+   "n": 300,
+   "dead": false,
+   "injured": 1,
+   "down": false,
+   "speed": 2.455,
+   "root": [
+    66.799,
+    0.22,
+    -540.231
+   ]
+  },
+  {
+   "n": 330,
+   "dead": false,
+   "injured": 1,
+   "down": false,
+   "speed": 2.455,
+   "root": [
+    66.823,
+    0.22,
+    -541.458
+   ]
+  },
+  {
+   "n": 360,
+   "dead": false,
+   "injured": 1,
+   "down": false,
+   "speed": 2.455,
+   "root": [
+    66.851,
+    0.22,
+    -542.686
+   ]
+  },
+  {
+   "n": 390,
+   "dead": false,
+   "injured": 0,
+   "down": false,
+   "speed": 5.422,
+   "root": [
+    66.891,
+    0.22,
+    -544.208
+   ]
+  },
+  {
+   "n": 420,
+   "dead": false,
+   "injured": 0,
+   "down": false,
+   "speed": 6.449,
+   "root": [
+    66.989,
+    0.22,
+    -547.331
+   ]
+  },
+  {
+   "n": 440,
+   "dead": false,
+   "injured": 0,
+   "down": false,
+   "speed": 5.798,
+   "root": [
+    66.932,
+    0.22,
+    -549.398
+   ]
+  }
+ ]
+}

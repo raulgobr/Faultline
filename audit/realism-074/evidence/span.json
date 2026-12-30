@@ -1,0 +1,191 @@
+{
+  "version": "0.7.4",
+  "scope": "Northbank without traffic or city. 60 Hz. Metres and seconds.",
+  "waterY": -3.6,
+  "control": {
+    "index": 12,
+    "attack": "one Arc cut",
+    "duration": 3,
+    "firstSag": 0.083,
+    "release": null,
+    "peakDrops": 0,
+    "lastCellLoss": {
+      "time": 0.017,
+      "remaining": 7
+    },
+    "roadOpen": true,
+    "scored": 0,
+    "eventsAtWater": 0,
+    "liveDrops": 0,
+    "deckFragments": [],
+    "survivingPanels": 30
+  },
+  "midpoint": {
+    "index": 14,
+    "attack": "single Impulse",
+    "duration": 3,
+    "firstSag": 0.117,
+    "release": {
+      "time": 0.633,
+      "sag": 0.999,
+      "liveCells": 4,
+      "remainingRoadM2": 58.125,
+      "fragments": 2,
+      "massT": 69.75,
+      "newLoosePieces": 2,
+      "chipMassT": 0.318,
+      "footingIntact": false
+    },
+    "peakDrops": 2,
+    "lastCellLoss": {
+      "time": 0.067,
+      "remaining": 4
+    },
+    "roadOpen": false,
+    "scored": 1,
+    "eventsAtWater": 8,
+    "liveDrops": 0,
+    "deckFragments": [
+      {
+        "massT": 34.875,
+        "releaseTime": 0.633,
+        "dynamic": true,
+        "firstHullWet": 0.683,
+        "maxUnsplashedDepth": 0.728,
+        "firstSplash": 0.817,
+        "lagSteps": 8,
+        "gone": 1.517,
+        "topVsWaterAtRemoval": -0.153,
+        "colliderGone": true
+      },
+      {
+        "massT": 34.875,
+        "releaseTime": 0.633,
+        "dynamic": true,
+        "firstHullWet": 0.683,
+        "maxUnsplashedDepth": 0.729,
+        "firstSplash": 0.817,
+        "lagSteps": 8,
+        "gone": 1.517,
+        "topVsWaterAtRemoval": -0.14,
+        "colliderGone": true
+      }
+    ],
+    "survivingPanels": 29
+  },
+  "overWater": {
+    "index": 12,
+    "attack": "four Arc cuts across one row",
+    "duration": 3,
+    "firstSag": 0.083,
+    "release": {
+      "time": 0.8,
+      "sag": 1.073,
+      "liveCells": 4,
+      "remainingRoadM2": 56.25,
+      "fragments": 1,
+      "massT": 67.5,
+      "newLoosePieces": 2,
+      "chipMassT": 1.85,
+      "footingIntact": false
+    },
+    "peakDrops": 1,
+    "lastCellLoss": {
+      "time": 0.317,
+      "remaining": 4
+    },
+    "roadOpen": false,
+    "scored": 1,
+    "eventsAtWater": 10,
+    "liveDrops": 0,
+    "deckFragments": [
+      {
+        "massT": 67.5,
+        "releaseTime": 0.8,
+        "dynamic": true,
+        "firstHullWet": 0.817,
+        "maxUnsplashedDepth": 1.019,
+        "firstSplash": 0.933,
+        "lagSteps": 7,
+        "gone": 2.133,
+        "topVsWaterAtRemoval": -0.118,
+        "colliderGone": true
+      }
+    ],
+    "survivingPanels": 29
+  },
+  "aboveFooting": {
+    "index": 7,
+    "attack": "four Arc cuts across one row",
+    "duration": 3,
+    "firstSag": 0.183,
+    "release": {
+      "time": 0.833,
+      "sag": 0.839,
+      "liveCells": 4,
+      "remainingRoadM2": 60,
+      "fragments": 0,
+      "massT": 0,
+      "newLoosePieces": 2,
+      "chipMassT": 1.85,
+      "footingIntact": true
+    },
+    "peakDrops": 0,
+    "lastCellLoss": {
+      "time": 0.317,
+      "remaining": 4
+    },
+    "lastStanding": {
+      "time": 0.817,
+      "laneTop": -0.661,
+      "footingTop": -0.1,
+      "firstBelowRay": "footing"
+    },
+    "roadOpen": false,
+    "scored": 1,
+    "eventsAtWater": 0,
+    "liveDrops": 0,
+    "deckFragments": [],
+    "survivingPanels": 29
+  },
+  "cables": [
+    {
+      "side": 0,
+      "hitCorrect": true,
+      "initialLength": 71.765,
+      "stepsInsideDeck": 41,
+      "deepestM": 0.691,
+      "firstPenetration": 0.967,
+      "lastPenetration": 4.7,
+      "deepestAt": 3.483,
+      "panelIndex": 7,
+      "point": [
+        54.348,
+        -0.571,
+        -293.172
+      ],
+      "gone": 5.65,
+      "roadOpen": true,
+      "splashes": 0
+    },
+    {
+      "side": 1,
+      "hitCorrect": true,
+      "initialLength": 71.765,
+      "stepsInsideDeck": 41,
+      "deepestM": 0.691,
+      "firstPenetration": 0.967,
+      "lastPenetration": 4.7,
+      "deepestAt": 3.483,
+      "panelIndex": 7,
+      "point": [
+        57.652,
+        -0.571,
+        -293.172
+      ],
+      "gone": 5.65,
+      "roadOpen": true,
+      "splashes": 0
+    }
+  ]
+}

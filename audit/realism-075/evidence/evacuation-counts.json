@@ -1,0 +1,85 @@
+{
+  "version": "0.7.5",
+  "timeline": [
+    {
+      "step": 0,
+      "count": 37172,
+      "floorsLost": 0,
+      "totals": {
+        "room": 37172
+      },
+      "lost": {},
+      "partial": {},
+      "orphaned": 0,
+      "displaced": 0,
+      "evacuated": 0,
+      "civilianDeaths": 0
+    },
+    {
+      "step": 30,
+      "count": 37172,
+      "floorsLost": 0,
+      "totals": {
+        "room": 37133,
+        "displaced": 34,
+        "dead": 5
+      },
+      "lost": {},
+      "partial": {
+        "displaced": 34,
+        "dead": 5
+      },
+      "orphaned": 0,
+      "displaced": 34,
+      "evacuated": 0,
+      "civilianDeaths": 5
+    },
+    {
+      "step": 90,
+      "count": 37172,
+      "floorsLost": 10,
+      "totals": {
+        "room": 36823,
+        "displaced": 339,
+        "dead": 6,
+        "active": 4
+      },
+      "lost": {
+        "displaced": 339,
+        "dead": 6,
+        "active": 4
+      },
+      "partial": {},
+      "orphaned": 0,
+      "displaced": 339,
+      "evacuated": 0,
+      "civilianDeaths": 6
+    },
+    {
+      "step": 240,
+      "count": 37172,
+      "floorsLost": 14,
+      "totals": {
+        "room": 36623,
+        "displaced": 529,
+        "active": 5,
+        "transit": 3,
+        "dead": 12
+      },
+      "lost": {
+        "displaced": 502,
+        "active": 3,
+        "dead": 8
+      },
+      "partial": {
+        "displaced": 27,
+        "active": 2,
+        "dead": 3
+      },
+      "orphaned": 0,
+      "displaced": 529,
+      "evacuated": 0,
+      "civilianDeaths": 12
+    }
+  ]
+}

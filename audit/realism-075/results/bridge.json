@@ -1,0 +1,26 @@
+{
+  "slug": "bridge",
+  "items": [
+    {
+      "id": "BRI-01",
+      "change": "Trace shared deck edges to cable sockets, pier caps and abutments. Release isolated pieces as separate bodies and rebuild the surviving surface. Refresh the slope when a neighboring span falls.",
+      "result": "The 3.75 × 7.5 m shoulder stayed up with its cable intact. Eight seconds after the cable broke, both collision rays cleared and both surface checks returned no road. All 30 panels remained standing and the through lanes stayed open.",
+      "status": "fixed",
+      "limit": "The support search follows the edges of eight cells per deck panel. Whole panels still fail progressively."
+    },
+    {
+      "id": "BRI-02",
+      "change": "Cut the stump and shaft on one plane. Pivot at the contact edge, yield to trapped braces and release the shaft if its bearing disappears. Eject chips clear of the cut face.",
+      "result": "The 6.75 m gap at the 15.75 m shot disappeared. Both the stump top and shaft base were at 15.65 m. The 9.25, 15.75 and 16.25 m trials all had zero clearance at release and after half a second. Cutting away the footing freed both shafts immediately.",
+      "status": "fixed",
+      "limit": "The brief hinge models contact and resistance with a prescribed rotation. The released pieces use rigid body physics."
+    },
+    {
+      "id": "BRI-03",
+      "change": "Check lane continuity across each half-panel and require two rows of connected paving for lateral movement.",
+      "result": "The staggered cuts left zero of 271 sampled centers usable across the joint. The map closed the bridge and counted one loss with all 30 panels standing. Moving one cut restored 43 usable centers, Damaged status and zero losses.",
+      "status": "fixed",
+      "limit": "The crossing check approximates lane changes on a grid. Individual drivers can still encounter obstacles on the road."
+    }
+  ]
+}

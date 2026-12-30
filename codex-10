@@ -1,0 +1,4 @@
+#!/bin/sh
+# Start Codex with up to ten concurrent subagents, leaving the global config intact.
+set -eu
+exec codex -c agents.max_concurrent_threads_per_session=10 "$@"

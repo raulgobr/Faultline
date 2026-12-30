@@ -1,0 +1,189 @@
+{
+  "drops": [
+    {
+      "heightM": 1.4,
+      "baseM": 2,
+      "massT": 4.8825,
+      "peakDescentMps": 6.2673,
+      "deathTick": 21,
+      "liveTorsoInsideTicks": 0,
+      "liveTorsoInsideAtEnd": false,
+      "clearBy2mDead": false,
+      "fatalities": 1,
+      "points": 0
+    },
+    {
+      "heightM": 1.44,
+      "baseM": 2,
+      "massT": 5.022,
+      "peakDescentMps": 6.2673,
+      "deathTick": 21,
+      "liveTorsoInsideTicks": 0,
+      "liveTorsoInsideAtEnd": false,
+      "clearBy2mDead": false,
+      "fatalities": 1,
+      "points": 0
+    },
+    {
+      "heightM": 1.4,
+      "baseM": 4,
+      "massT": 4.8825,
+      "peakDescentMps": 8.7778,
+      "deathTick": 40,
+      "liveTorsoInsideTicks": 0,
+      "liveTorsoInsideAtEnd": false,
+      "clearBy2mDead": false,
+      "fatalities": 1,
+      "points": 0
+    }
+  ],
+  "resting": [
+    {
+      "obstacle": false,
+      "bodySleeping": null,
+      "responseRayBlocked": false,
+      "playerFinalXM": 3,
+      "liveTorsoInsideTicks": 0,
+      "maxDetourM": 0,
+      "finalXM": 2.8455,
+      "dead": false
+    },
+    {
+      "obstacle": true,
+      "bodySleeping": true,
+      "responseRayBlocked": true,
+      "playerFinalXM": -1.1437,
+      "liveTorsoInsideTicks": 0,
+      "maxDetourM": 1.5448,
+      "finalXM": 1.7978,
+      "dead": false
+    }
+  ],
+  "piles": [
+    {
+      "volumeM3": 0,
+      "firstLayerHeightM": 0,
+      "shiftInOneTickM": 0,
+      "playerShiftM": 0,
+      "playerLiftM": 0,
+      "reportedSpeedMps": 0,
+      "clearShiftM": 0,
+      "dead": false
+    },
+    {
+      "volumeM3": 5,
+      "firstLayerHeightM": 0.3116,
+      "shiftInOneTickM": 0,
+      "playerShiftM": 0,
+      "playerLiftM": 0.3169,
+      "reportedSpeedMps": 0,
+      "clearShiftM": 0,
+      "dead": false
+    },
+    {
+      "volumeM3": 60,
+      "firstLayerHeightM": 0.3116,
+      "shiftInOneTickM": 0,
+      "playerShiftM": 0,
+      "playerLiftM": 0.3168,
+      "reportedSpeedMps": 0,
+      "clearShiftM": 0,
+      "dead": false
+    },
+    {
+      "volumeM3": 150,
+      "firstLayerHeightM": 0.3116,
+      "shiftInOneTickM": 0,
+      "playerShiftM": 0,
+      "playerLiftM": 0.3167,
+      "reportedSpeedMps": 0,
+      "clearShiftM": 0,
+      "dead": false
+    }
+  ],
+  "fire": [
+    {
+      "mode": "noFire",
+      "seconds": 3.8,
+      "burningSeconds": 0,
+      "fireRadiusM": 0,
+      "minFeetDistanceToFireM": null,
+      "aliveWithinRadiusSeconds": 0,
+      "aliveInsideHalfRadiusSeconds": 0,
+      "panicked": false,
+      "dead": false,
+      "finalZM": 3.1001,
+      "fatalities": 0
+    },
+    {
+      "mode": "arrivedLater",
+      "seconds": 3.8,
+      "burningSeconds": 3.8,
+      "fireRadiusM": 2.88,
+      "minFeetDistanceToFireM": 3.0073,
+      "aliveWithinRadiusSeconds": 0,
+      "aliveInsideHalfRadiusSeconds": 0,
+      "panicked": true,
+      "dead": false,
+      "finalZM": 1.8309,
+      "fatalities": 0
+    },
+    {
+      "mode": "presentAtBlast",
+      "seconds": 3.8,
+      "burningSeconds": 3.8,
+      "fireRadiusM": 2.88,
+      "minFeetDistanceToFireM": 3.3123,
+      "aliveWithinRadiusSeconds": 0,
+      "aliveInsideHalfRadiusSeconds": 0,
+      "panicked": false,
+      "dead": true,
+      "finalZM": -12.4056,
+      "fatalities": 1
+    }
+  ],
+  "falls": [
+    {
+      "heightM": 4,
+      "dead": false,
+      "seconds": 0.9,
+      "landingYM": 0.02,
+      "fatalities": 0
+    },
+    {
+      "heightM": 12,
+      "dead": true,
+      "seconds": 1.5667,
+      "landingYM": 0.02,
+      "fatalities": 1
+    }
+  ],
+  "shore": [
+    {
+      "startingXM": 120,
+      "coastXM": 236,
+      "finalXM": 126.2233,
+      "dead": true,
+      "immobileWithOutwardVelocitySeconds": 0,
+      "peakBlockedSpeedMps": 0
+    },
+    {
+      "startingXM": 232,
+      "coastXM": 236,
+      "finalXM": 234,
+      "dead": true,
+      "immobileWithOutwardVelocitySeconds": 0.7167,
+      "peakBlockedSpeedMps": 9.6769
+    }
+  ],
+  "citySidewalk": {
+    "x": 10.74,
+    "z": 28,
+    "massT": 4.8825,
+    "peakDescentMps": 6.2673,
+    "liveTorsoInsideTicks": 0,
+    "torsoInsideWithCoverRayBlockedTicks": 0,
+    "dead": true,
+    "fatalities": 2
+  }
+}

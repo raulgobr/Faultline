@@ -1,0 +1,493 @@
+{
+ "scene": "tower",
+ "method": "From the opening position with pitch −0.35 and yaw −0.335. Hold Impulse for the first 36 ticks and release.",
+ "seed": 10987,
+ "gl": "llvmpipe (LLVM 20.1.2, 256 bits) OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5",
+ "inputOrigin": [
+  3,
+  66,
+  96
+ ],
+ "target": [
+  23.07439115532689,
+  43.71164251539567,
+  38.33503715095782
+ ],
+ "events": {
+  "shoot": {
+   "first": 1,
+   "last": 34,
+   "count": 2
+  },
+  "blast": {
+   "first": 24,
+   "last": 513,
+   "count": 7
+  },
+  "creak": {
+   "first": 62,
+   "last": 359,
+   "count": 6
+  },
+  "collapse": {
+   "first": 76,
+   "last": 378,
+   "count": 5
+  },
+  "casualty": {
+   "first": 79,
+   "last": 525,
+   "count": 14
+  }
+ },
+ "frames": [
+  {
+   "name": "tower-0",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    3,
+    66,
+    96
+   ],
+   "target": [
+    23.07439115532689,
+    36.71164251539567,
+    38.33503715095782
+   ],
+   "fov": 72,
+   "step": 0,
+   "calls": 40,
+   "n": 0,
+   "t": 0,
+   "towers": 0,
+   "floors": 0,
+   "falling": 0,
+   "pieces": 0,
+   "piles": 0,
+   "visibleCasualtyModels": 0,
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "tower-36",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    3,
+    66,
+    96
+   ],
+   "target": [
+    23.07439115532689,
+    36.71164251539567,
+    38.33503715095782
+   ],
+   "fov": 72,
+   "step": 36,
+   "calls": 51,
+   "n": 36,
+   "t": 0.6,
+   "towers": 0,
+   "floors": 0,
+   "falling": 0,
+   "pieces": 39,
+   "piles": 0,
+   "visibleCasualtyModels": 0,
+   "points": 2550,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "tower-63",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    3,
+    66,
+    96
+   ],
+   "target": [
+    23.07439115532689,
+    36.71164251539567,
+    38.33503715095782
+   ],
+   "fov": 72,
+   "step": 63,
+   "calls": 57,
+   "n": 63,
+   "t": 1.05,
+   "towers": 0,
+   "floors": 0,
+   "falling": 0,
+   "pieces": 64,
+   "piles": 0,
+   "visibleCasualtyModels": 0,
+   "points": 4925,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "tower-100",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    3,
+    66,
+    96
+   ],
+   "target": [
+    23.07439115532689,
+    36.71164251539567,
+    38.33503715095782
+   ],
+   "fov": 72,
+   "step": 100,
+   "calls": 57,
+   "n": 100,
+   "t": 1.667,
+   "towers": 1,
+   "floors": 10,
+   "falling": 1,
+   "pieces": 73,
+   "piles": 0,
+   "visibleCasualtyModels": 2,
+   "points": 21325,
+   "civilian": 2,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "tower-154",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    3,
+    66,
+    96
+   ],
+   "target": [
+    23.07439115532689,
+    36.71164251539567,
+    38.33503715095782
+   ],
+   "fov": 72,
+   "step": 154,
+   "calls": 57,
+   "n": 154,
+   "t": 2.567,
+   "towers": 1,
+   "floors": 10,
+   "falling": 1,
+   "pieces": 78,
+   "piles": 0,
+   "visibleCasualtyModels": 6,
+   "points": 21875,
+   "civilian": 6,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "tower-240",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    3,
+    66,
+    96
+   ],
+   "target": [
+    23.07439115532689,
+    36.71164251539567,
+    38.33503715095782
+   ],
+   "fov": 72,
+   "step": 240,
+   "calls": 61,
+   "n": 240,
+   "t": 4,
+   "towers": 2,
+   "floors": 14,
+   "falling": 1,
+   "pieces": 178,
+   "piles": 0,
+   "visibleCasualtyModels": 7,
+   "points": 57415,
+   "civilian": 7,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "tower-360",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    3,
+    66,
+    96
+   ],
+   "target": [
+    23.07439115532689,
+    36.71164251539567,
+    38.33503715095782
+   ],
+   "fov": 72,
+   "step": 360,
+   "calls": 61,
+   "n": 360,
+   "t": 6,
+   "towers": 2,
+   "floors": 16,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 0,
+   "visibleCasualtyModels": 10,
+   "points": 99725,
+   "civilian": 10,
+   "evacuated": 1,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "tower-540",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    3,
+    66,
+    96
+   ],
+   "target": [
+    23.07439115532689,
+    36.71164251539567,
+    38.33503715095782
+   ],
+   "fov": 72,
+   "step": 540,
+   "calls": 63,
+   "n": 540,
+   "t": 9,
+   "towers": 2,
+   "floors": 17,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 12,
+   "visibleCasualtyModels": 14,
+   "points": 209845,
+   "civilian": 14,
+   "evacuated": 3,
+   "traffic": 5,
+   "stars": 0
+  }
+ ],
+ "transition": [
+  {
+   "n": 0,
+   "towers": 0,
+   "floors": 0,
+   "falling": 0,
+   "pieces": 0,
+   "piles": 0,
+   "visibleCasualtyModels": 0,
+   "fatalities": 0
+  },
+  {
+   "n": 30,
+   "towers": 0,
+   "floors": 0,
+   "falling": 0,
+   "pieces": 39,
+   "piles": 0,
+   "visibleCasualtyModels": 0,
+   "fatalities": 0
+  },
+  {
+   "n": 60,
+   "towers": 0,
+   "floors": 0,
+   "falling": 0,
+   "pieces": 39,
+   "piles": 0,
+   "visibleCasualtyModels": 0,
+   "fatalities": 0
+  },
+  {
+   "n": 90,
+   "towers": 1,
+   "floors": 10,
+   "falling": 1,
+   "pieces": 73,
+   "piles": 0,
+   "visibleCasualtyModels": 1,
+   "fatalities": 1
+  },
+  {
+   "n": 120,
+   "towers": 1,
+   "floors": 10,
+   "falling": 1,
+   "pieces": 78,
+   "piles": 0,
+   "visibleCasualtyModels": 6,
+   "fatalities": 6
+  },
+  {
+   "n": 150,
+   "towers": 1,
+   "floors": 10,
+   "falling": 1,
+   "pieces": 78,
+   "piles": 0,
+   "visibleCasualtyModels": 6,
+   "fatalities": 6
+  },
+  {
+   "n": 180,
+   "towers": 1,
+   "floors": 10,
+   "falling": 1,
+   "pieces": 78,
+   "piles": 0,
+   "visibleCasualtyModels": 6,
+   "fatalities": 6
+  },
+  {
+   "n": 210,
+   "towers": 1,
+   "floors": 10,
+   "falling": 1,
+   "pieces": 78,
+   "piles": 0,
+   "visibleCasualtyModels": 7,
+   "fatalities": 7
+  },
+  {
+   "n": 240,
+   "towers": 2,
+   "floors": 14,
+   "falling": 1,
+   "pieces": 178,
+   "piles": 0,
+   "visibleCasualtyModels": 7,
+   "fatalities": 7
+  },
+  {
+   "n": 270,
+   "towers": 2,
+   "floors": 15,
+   "falling": 1,
+   "pieces": 195,
+   "piles": 0,
+   "visibleCasualtyModels": 7,
+   "fatalities": 7
+  },
+  {
+   "n": 300,
+   "towers": 2,
+   "floors": 15,
+   "falling": 1,
+   "pieces": 195,
+   "piles": 0,
+   "visibleCasualtyModels": 8,
+   "fatalities": 8
+  },
+  {
+   "n": 330,
+   "towers": 2,
+   "floors": 16,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 0,
+   "visibleCasualtyModels": 8,
+   "fatalities": 8
+  },
+  {
+   "n": 360,
+   "towers": 2,
+   "floors": 16,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 0,
+   "visibleCasualtyModels": 10,
+   "fatalities": 10
+  },
+  {
+   "n": 390,
+   "towers": 2,
+   "floors": 17,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 9,
+   "visibleCasualtyModels": 12,
+   "fatalities": 12
+  },
+  {
+   "n": 420,
+   "towers": 2,
+   "floors": 17,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 12,
+   "visibleCasualtyModels": 12,
+   "fatalities": 12
+  },
+  {
+   "n": 450,
+   "towers": 2,
+   "floors": 17,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 12,
+   "visibleCasualtyModels": 12,
+   "fatalities": 12
+  },
+  {
+   "n": 480,
+   "towers": 2,
+   "floors": 17,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 12,
+   "visibleCasualtyModels": 13,
+   "fatalities": 13
+  },
+  {
+   "n": 510,
+   "towers": 2,
+   "floors": 17,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 12,
+   "visibleCasualtyModels": 13,
+   "fatalities": 13
+  },
+  {
+   "n": 540,
+   "towers": 2,
+   "floors": 17,
+   "falling": 0,
+   "pieces": 195,
+   "piles": 12,
+   "visibleCasualtyModels": 14,
+   "fatalities": 14
+  }
+ ]
+}

@@ -1,0 +1,144 @@
+import { RUN_TIME } from './common.js'
+
+export const DESTRUCTION={
+  tower:'Buildings',floors:'Floors lost',bridge:'Bridges',helicopter:'Helicopters',tank:'Tanks',
+  patrol:'Police cars',apc:'Armored carriers',engine:'Fire engines',tanker:'Fuel tankers',traffic:'Civilian cars'
+}
+export const FATALITIES={
+  civilian:'Civilians',officer:'Police officers',trooper:'Soldiers',firefighter:'Firefighters'
+}
+const personnel={patrol:'officer',apc:'trooper',engine:'firefighter',civilian:'civilian'}
+
+export class Score {
+  constructor(mode='free'){
+    this.mode=mode
+    this.left=RUN_TIME
+    this.total=0
+    this.counts=Object.fromEntries(Object.keys(DESTRUCTION).map(key=>[key,0]))
+    this.fatalities=Object.fromEntries(Object.keys(FATALITIES).map(key=>[key,0]))
+    this.counted=new WeakSet()
+    this.lostFloors=new WeakMap()
+    this.safe=new WeakSet()
+    this.evacuated=0
+    this.displaced=0
+    this.trapped=0
+    this.injured=0
+    this.treating=new WeakSet()
+    this.chain=null
+    this.chainTime=0
+    this.chains=0
+    this.bestChain=0
+    this.sequence=0
+    this.links=new WeakMap()
+    this.floors=0
+    this.collapses=0
+    this.vehicles=0
+    this.hits=0
+    this.progress=0
+    this.multiplier=1
+    this.peak=1
+    this.comboTime=0
+    this.ended=false
+  }
+  // Keep the cause on physical fragments, independent of the combo clock.
+  // Weak membership avoids retaining buildings in a saved results screen.
+  beginChain(){
+    const chain={id:++this.sequence,buildings:0,floors:0,points:0}
+    this.links.set(chain,new WeakSet())
+    return chain
+  }
+  evacuate(person){
+    if(this.ended||!person||person.dead||this.safe.has(person))return false
+    this.safe.add(person)
+    this.evacuated++
+    this.onEvacuated?.(person)
+    return true
+  }
+  destroy(object,floors=0,chain){
+    if(this.ended||!object)return
+    if(object.kind==='tower'&&floors>0){
+      // The same structure can shear several times. Use the actual change
+      // in height so duplicate notifications cannot add phantom floors.
+      if(object.rows && Number.isInteger(object.floorsAtStart)){
+        const lost=object.floorsAtStart-object.rows.length
+        floors=lost-(this.lostFloors.get(object)??0)
+        if(floors<=0)return
+        this.lostFloors.set(object,lost)
+      }
+      this.floors+=floors
+      this.counts.floors+=floors
+      const members=this.links.get(chain)
+      if(members){
+        chain.floors+=floors
+        if(!members.has(object)){
+          members.add(object)
+          if(++chain.buildings===2)this.chains++
+        }
+        if(chain.buildings>=2){
+          this.chain=chain
+          this.bestChain=Math.max(this.bestChain,chain.buildings)
+          this.chainTime=4.5
+        }
+      }
+      this.onDestroyed?.('floors',floors)
+      this.onIncident?.('floors',floors)
+    }
+    if(this.counted.has(object))return
+    const key=Object.hasOwn(DESTRUCTION,object.kind)?object.kind:object.vehicle?'traffic':null
+    if(!key)return
+    this.counted.add(object)
+    this.counts[key]++
+    this.onDestroyed?.(key,1)
+    this.onIncident?.(key,1)
+  }
+  hurt(person){
+    if(!this.ended&&!this.treating.has(person)){
+      this.treating.add(person)
+      this.injured++
+    }
+  }
+  recovered(person){
+    if(!this.ended&&this.treating.delete(person))this.injured--
+  }
+  casualty(person){
+    if(this.ended||!person||this.counted.has(person))return
+    this.recovered(person)
+    const key=personnel[person.occupation??person.role]
+    if(!key)return
+    this.counted.add(person)
+    this.fatalities[key]++
+    this.onCasualty?.(key,1)
+    this.onIncident?.(key,1)
+  }
+  add(value, event='hit',chain){
+    if(this.ended || value<=0)return
+    if(event==='vehicle')this.vehicles++
+    if(event==='collapse')this.collapses++
+    // Chips and breakaway props contribute a quarter step. A newly lost
+    // load-bearing bay advances a full step even at the low interior rate.
+    this.progress+=event==='hit'&&value<100?.25:1
+    this.multiplier=Math.min(8,1+Math.floor(this.progress/3))
+    this.peak=Math.max(this.peak,this.multiplier)
+    const points=Math.round(value*this.multiplier)
+    this.total+=points
+    if(event==='collapse'&&this.links.has(chain))chain.points+=points
+    this.comboTime=3.5
+    this.hits++
+  }
+  tick(seconds){
+    this.chainTime=Math.max(0,this.chainTime-seconds)
+    if(this.mode==='rush'){
+      this.left=Math.max(0,this.left-seconds)
+      // Repeated fixed-frame subtraction can leave picoseconds on the clock.
+      if(this.left<1e-8)this.left=0
+      this.ended=this.left===0
+    }
+    this.comboTime=Math.max(0,this.comboTime-seconds)
+    if(this.comboTime<1e-8){
+      this.comboTime=0
+      this.hits=0
+      this.progress=0
+      this.multiplier=1
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "area": "Traffic and driver outcomes",
+  "scope": "A seven-second, 60 Hz replay used the full starting city, traffic and crowd. It included one Northbank Impulse and a separate East Harbor cut. Dispatch and rendering were off. A reduced road fixture used seven real cars and four civilians in isolated lanes for 2.5 seconds. A separate driver-only test froze East Harbor with and without the missing patch.",
+  "control": "At 10 m/s with 17 m of warning the sedan slowed to 0.334 m/s and kept 3.109 m clear. A 13 m/s rear impact released both cars in one tick, pushed the lead car to 7.03 m/s and dented both. An empty parked car dropped into a crater. Three wrecks counted exactly once each, including two that later sank. All 30 West Harbor cars were moving at seven seconds.",
+  "findings": [
+    {
+      "title": "Ordinary traffic can drive through a pedestrian",
+      "priority": "P1",
+      "kind": "bug",
+      "observed": "With only 0.45 m to brake, a sedan travelling at 10 m/s passed through a civilian. A point 0.925 m above the feet stayed inside the car hull for 35 simulation steps during landing recovery and 36 steps when upright, about 0.6 seconds. Both people survived without an impact reaction. A sedan released into rigid-body motion at the same starting speed registered a fatal impact on the first step. Guided cars skip contact checks below 12 m/s.",
+      "evidence": "traffic.json road.tests and road.counters. src/game/traffic.js:818–848, src/game/hazards.js:74–89 and 100–112, src/game/arena.js:1110–1117 and 1185–1187.",
+      "repro": "Run the reduced road fixture. Place a civilian in the lane 0.45 m beyond the bumper. Compare the guided, upright and released cases against the 17 m braking control.",
+      "fix": "When braking cannot prevent a collision, test the swept hull against nearby pedestrians in either driving state. Use relative speed to choose a physical reaction and separate people from the vehicle even below the fatality threshold.",
+      "accept": "The close cases must produce a consistent response without a living torso crossing the chassis. The 17 m control must still brake safely. Each person can count at most once."
+    },
+    {
+      "title": "Bridge wrecks leave driver outcomes unrecorded",
+      "priority": "P2",
+      "kind": "design",
+      "observed": "Three occupied cars were destroyed after one Northbank hit. Two sank and were removed. The score recorded three cars, zero civilian deaths and zero evacuations. Each car had a driver model but no tracked person. The game documents this simplification, so the counters cannot establish what happened to any of those drivers.",
+      "evidence": "traffic.json bridge.before, bridge.lost and bridge.counters. README.md:127, src/game/traffic.js:18–48 and 273–295, src/game/render-scene.js:441–443, src/game/arena.js:914–942 and 1168–1182.",
+      "repro": "In the seeded full-city replay, fire Impulse straight down from (56, 8, −345.125) into Northbank deck 14. Follow cars 793, 794 and 811 for seven seconds.",
+      "fix": "Keep a lightweight occupant record per occupied car. Resolve escape, entrapment or loss from cabin damage and submersion. Spawn a pedestrian only when a clear exit exists. Keep destruction scoring separate.",
+      "accept": "Account for each of the three drivers exactly once across explosion and later immersion. Empty parked cars produce no driver event. A driver who escapes retains the same identity."
+    },
+    {
+      "title": "A hole in one lane stops traffic in the intact lane",
+      "priority": "P2",
+      "kind": "approximation",
+      "observed": "The East Harbor driver model treats alternating lanes as a single queue. A single missing inner-lane patch reduced passing cars in the outer lane from five to one in 18 seconds. Five cars stopped in each lane. The outer track remained continuous across the sampled 140 m, and the isolated test excluded debris, collisions and pedestrians.",
+      "evidence": "traffic.json bridge.eastCut, bridge.driverOnlyEast and bridge.openLaneMasks. src/game/quay-traffic.js:90–117 and 166–186. The full replay includes debris and separate physical impacts.",
+      "repro": "Compare the same 30 seeded East Harbor drivers on a stationary deck before and after a cutter hit on panel 17, cell 4. Count outward crossings at x = 366.125 m. The fixture uses the production driver code with no moving physics bodies.",
+      "fix": "Choose the leader in the same lane on straight stretches. Keep a shared queue near turnarounds and merges where the two paths converge.",
+      "accept": "The inner lane must stop short of the gap. Over 18 seconds at least four of the original five outer-lane crossings should still occur without collisions or cars crossing a missing patch."
+    }
+  ]
+}

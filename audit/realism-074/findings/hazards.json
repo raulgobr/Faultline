@@ -1,0 +1,47 @@
+{
+  "area": "Pedestrians around debris, falls and fire",
+  "scope": "Paired flat-ground fixtures ran the real 60 Hz arena, crowd and effects steps with a physics floor and no traffic or buildings. A separate drop used the populated city with one scripted bystander and block. Torso overlap means a point 1 m above the pedestrian’s feet lay inside the oriented collider. These tests read simulation state without rendering.",
+  "control": "Dropping the same 4.88 t block from 4 m produced exactly one civilian fatality, zero points and no harm to the bystander 2 m away. A 4 m pedestrian fall ended in recovery while a 12 m fall recorded one fatality. Both landed at the road surface. See drops and falls.",
+  "findings": [
+    {
+      "title": "A falling concrete block passes through a living pedestrian",
+      "priority": "P1",
+      "kind": "bug",
+      "observed": "On a populated city sidewalk, a 4.8825 t block fell 2 m and passed through a surviving pedestrian. Their torso was inside the block for 29 ticks (0.48 s). A responder’s line-of-sight test hit the block on every one of those ticks. On empty ground the overlap lasted 35 ticks. Making the block 4 cm taller raised its mass to 5.022 t and caused a fatality at tick 26. Both peaked at 6.27 m/s. At 5 t the code abruptly lowers its contact threshold from 7 to 4 m/s.",
+      "evidence": "drops[0–2], citySidewalk. src/game/hazards.js:59–90, 100–106. src/game/arena.js:1126–1187. src/game/physics.js:16–38. src/game/physics.js:398–413",
+      "repro": "In the probe, drop a 1.5 × 1.4 × 1.5 m concrete block from rest onto a waiting civilian. Repeat with a 1.44 m tall block, then repeat the original from twice the height.",
+      "fix": "Test substantial downward contact independently of the fast-hit cutoff. Use closing speed and remaining clearance to decide whether the person can move aside or is pinned. Keep the existing cheap rejection for tiny chips.",
+      "accept": "Neither block can pass through an upright survivor. Both 2 m drops resolve contact without a sharp outcome change from the 4 cm difference. The offset bystander stays safe and each fatality counts once."
+    },
+    {
+      "title": "Pedestrians walk through debris that blocks the player",
+      "priority": "P1",
+      "kind": "bug",
+      "observed": "With or without a settled concrete block, a walker went straight from x = −3 m to +2.85 m. Their torso was inside the solid block for 60 ticks, one full second. The block stopped the player at −1.14 m and blocked responder sight. Steering collects fallen city props but skips new loose rubble.",
+      "evidence": "resting[0–1]. src/game/crowd.js:783–818, 873–886. src/game/physics.js:398–413, 423–443",
+      "repro": "Let a 1.4 m tall block settle for three seconds on the probe’s flat road. Start a walker at x = −3 m with a destination beyond it. Compare against an empty road and a player controller following the same line.",
+      "fix": "Index settled loose debris large enough to obstruct a walker in the existing local obstacle grid. Remove or refresh those entries when the piece moves, breaks or gets recycled.",
+      "accept": "The walker waits or detours without any torso overlap. Removing the block restores the straight route. Small scattered fragments leave the route open."
+    },
+    {
+      "title": "New rubble piles move bystanders several metres in one tick",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "Three deposits moved a waiting bystander 2.60, 4.97 and 6.61 m sideways in 1/60 s at a reported speed of zero. Each first layer was just 0.312 m high. The same layers lifted the player 0.317 m without moving them sideways. A bystander 15 m away stayed put.",
+      "evidence": "piles[0–3]. src/game/ruins.js:89–126, 249–285. src/game/crowd.js:109–122, 722–727, 873–879. src/game/physics.js:423–434",
+      "repro": "Use deposit directly under a stationary civilian with 5, 60 and 150 cubic metres of material. Advance one fixed step. This isolates pile growth from any blast or falling debris.",
+      "fix": "Lift feet onto a shallow new layer when clear. For greater obstructions, resolve actual overlap with each step and limit sideways corrections. Preserve blocked paths around a steep mound.",
+      "accept": "A shallow deposit underfoot gives bounded vertical movement and no sudden sideways jump. A remote control stays still. Subsequent growth cannot trap an upright walker inside the mound."
+    },
+    {
+      "title": "Late arrivals walk straight through active street fires",
+      "priority": "P2",
+      "kind": "approximation",
+      "observed": "A walker arriving one tick after a blast spent 3.50 s inside the fire’s 2.88 m radius and 1.73 s inside half that radius. The walker never panicked and finished at the same position as on an empty road. A walker already present at the blast died. The evacuation check recognises fire, but ordinary movement has no persistent fire avoidance.",
+      "evidence": "fire[0–2]. src/game/effects.js:362–365, 514–573, 830. src/game/crowd.js:394–424, 887–936. src/game/arena.js:406–410",
+      "repro": "Trigger a ground blast with a 12 m radius on the fixture road. Add a pedestrian 3 m from its centre one tick later and give them a destination on the far side. Compare with no blast and with a pedestrian already present.",
+      "fix": "Add persistent, height-aware fire avoidance to local steering. Account for walls and extinguished flames. If sustained exposure is intended to affect survival, model duration separately from the initial explosion.",
+      "accept": "An arriving walker reacts before traversing the active core. A fire behind cover or on another floor leaves the route open, and extinguishing the fire restores normal movement."
+    }
+  ]
+}

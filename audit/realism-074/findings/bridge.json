@@ -1,0 +1,37 @@
+{
+  "area":"Bridge supports and failure sequence",
+  "scope":"Seven Northbank Bridge trials used the game’s physics rays, Arc cutter hit handling, structural solver, contacts, map status and score at 60 steps per second. The fixture omitted traffic and nearby buildings to isolate the cuts. Coordinates and panel IDs are in the probe, with IDs starting at zero.",
+  "control":"One cut cable produced 9 cm of sag after 0.25 seconds. The first three cuts on the same side left all 30 panels standing. Cutting a fourth neighboring cable queued two failures. Both panels fell, the map closed the crossing and the score counted it once. Two equal hits to one tower leg also released its 14 cables and the upper brace while the lower brace survived the initial break.",
+  "findings":[
+    {
+      "title":"An isolated lane hangs in the air after its last cable snaps",
+      "priority":"P1",
+      "kind":"bug",
+      "observed":"Four cuts isolated a 3.75 × 7.5 m strip of roadway and railing. After its sole cable was severed, it sagged with the rest of the panel and stopped. Eight seconds later both halves still blocked downward rays and supported the game’s surface check. No neighboring deck cells touched its edges and no failure was pending.",
+      "evidence":"isolatedShoulder.cableOn, isolatedShoulder.cableOffAfter8s and isolatedShoulder.shoulderSizeXZ. src/game/bridge-collapse.js:161–207 evaluates the whole panel. Lines 215–241 and 272–279 separate disconnected pieces only after the whole panel releases.",
+      "repro":"In the fixture, cut cells 1 on panel 11, 2 and 3 on panel 12, then 0 on panel 13. Cut the cable on the left of panel 12 and inspect both remaining shoulder cells eight seconds later.",
+      "fix":"When a patch, joint or cable breaks, follow shared edges from each surviving deck piece to its actual anchors and neighboring supports. Release disconnected pieces and rebuild the remaining surface and collision shapes without dropping intact lanes.",
+      "accept":"With the cable attached, verify that the cut strip still has a support path. After severing it, require the unsupported strip to fall, both old deck rays to clear and the other through lanes to remain usable."
+    },
+    {
+      "title":"A broken tower leg rotates around a point 6.75 m above its stump",
+      "priority":"P1",
+      "kind":"bug",
+      "observed":"Two cuts at 15.75 m left a 9 m stump. The 35.25 m upper shaft pivoted in midair for 0.85 seconds. After half a second its lowest corner was still 6.62 m above the stump and a ray through the gap hit nothing. Moving the same two shots just 0.5 m higher reduced the initial gap from 6.75 m to 0.5 m.",
+      "evidence":"pierHigh.second, pierHigh.halfSecond and pierHigh.hingeDuration against pierNext.second and pierLow.second. src/game/bridge-model.js:173–176 divides the shaft into height bands. src/game/bridge-collapse.js:63–83 and 107–119 place the stump at a band boundary and the pivot near the shot.",
+      "repro":"In fresh fixtures, fire two Arc cutter pulses 0.2 seconds apart into the same outer face of the first right tower leg at 15.75 m, then repeat at 16.25 m. Inspect the stump and upper shaft during the first half second.",
+      "fix":"Use one fracture plane for the stump and the upper shaft, including both collision shapes. Keep a hinge only while the surfaces still touch. Release an unsupported shaft immediately if a section is blown away.",
+      "accept":"Repeat both heights and sweep shots across the other height boundaries. Every hinged shaft must touch its stump at the pivot within the modeled fracture tolerance. A shaft separated by open air must begin falling on the next step."
+    },
+    {
+      "title":"A corner contact counts as a drivable crossing",
+      "priority":"P2",
+      "kind":"bug",
+      "observed":"Four staggered cuts left only the right two lanes on one side of a joint and the left two on the other. The sides shared no lane. None of 271 sampled positions supported a 1.6 m footprint on both sides, yet the bridge stayed open internally, the map showed Damaged and the score counted zero bridges lost. Moving one cut restored a shared lane and 43 valid positions.",
+      "evidence":"diagonal and connected, including cuts, integerLaneMasks, commonLaneMask, commonCenters, map and bridgesLost. src/game/bridge-model.js:85–90 reduces each panel to whole lanes. src/game/bridge-collapse.js:145–157 allows a diagonal change across the joint. src/map.js:166–169 reads that result.",
+      "repro":"At the joint near z = −333.75 in the fixture, cut cells 1 and 3 on panel 12, then 6 and 4 on panel 13. For the connected control, move the last cut to cell 2. Wait four seconds and compare the map and score.",
+      "fix":"Track passable half-lanes across each seam. Require a shared strip wide enough for a vehicle. Allow lateral moves where neighboring lanes have enough continuous paving for a lane change.",
+      "accept":"The staggered cuts must change the map to Closed and award one bridge loss, even with 30 panels still standing. The control must stay Damaged with a route through and zero losses."
+    }
+  ]
+}

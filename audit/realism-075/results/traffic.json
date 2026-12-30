@@ -1,0 +1,26 @@
+{
+  "slug": "traffic",
+  "items": [
+    {
+      "id": "TRA-01",
+      "change": "Guided and released vehicles check their moving hulls against pedestrians. Closing speed and the contact face distinguish a bump from a direct strike. Guided drivers brake after a fatal contact and can resume after three seconds.",
+      "result": "At 10 m/s with 0.45 m of warning, all three close cases registered one loss each on the first step. Live torso overlap dropped from 35 and 36 steps to zero. Both guided cars stopped at 1.15 s. The 17 m control kept 3.109 m clear and the 2.4 m/s bump pushed the pedestrian clear without a death.",
+      "status": "fixed",
+      "limit": "The response uses a pedestrian capsule and vehicle hulls. The unchanged replay script still labels traffic.json as 0.7.4."
+    },
+    {
+      "id": "TRA-02",
+      "change": "Each moving vehicle carries a driver record. A clear exit promotes the same person to the street crowd. Cabin crush, detonation, sustained fire and immersion can cause a loss. Trapped occupants remain visible in the tally. Empty cars have no driver.",
+      "result": "With fire and response enabled, one Northbank hit left three wrecks. Drivers 793, 794 and 811 died in sustained fire once each. Two wrecks later sank without a second loss. Driver 812 remained trapped at seven seconds. The original two-hit run without fire recorded three immersion deaths among four wrecks. Tests also verified blocked exits, identity after escape, safe arrival, empty cars and unchanged destruction points.",
+      "status": "fixed",
+      "limit": "The single-hit replay is recorded in traffic-drivers.json. Drivers wait for crowd capacity and a clear street exit on either main island. They can stay trapped offshore."
+    },
+    {
+      "id": "TRA-03",
+      "change": "When a ferry route is obstructed, drivers follow the nearest vehicle in their lane on the straight. They rejoin one queue where the paths converge at each turnaround.",
+      "result": "In 18 seconds on the isolated East Harbor deck, outer-lane crossings after the cut rose from one to five, matching the intact route. Four inner-lane cars stopped and none crossed the gap. A 60-second regression found no releases or sampled overlaps.",
+      "status": "fixed",
+      "limit": "This isolates following behavior. Debris and impacts can still block both lanes. The full city recorded no East Harbor crossings in the first seven seconds after the cut."
+    }
+  ]
+}

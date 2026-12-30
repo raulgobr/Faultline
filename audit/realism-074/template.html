@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faultline 0.7.4 — Realism audit</title>
+<style>
+@font-face{font-family:Ubuntu;src:url('public/fonts/UbuntuSans.ttf')}@font-face{font-family:Mono;src:url('public/fonts/UbuntuSansMono.ttf')}
+:root{color-scheme:dark;--bg:#0b1115;--paper:#121c22;--line:#2c3941;--ink:#f3f5f4;--dim:#a6bac5;--amber:#ffb24c;--mint:#68dcc2;--red:#ff8879;--mono:Mono,monospace}
+*{box-sizing:border-box}html{scroll-padding-top:72px}body{margin:0 auto;width:min(1350px,93%);background:var(--bg);color:var(--ink);font:16px/1.53 Ubuntu,system-ui,sans-serif}
+a{color:var(--amber);text-decoration:none}a:hover{text-decoration:underline}button,input,select{font:inherit;color:inherit;accent-color:var(--amber)}button,select,input[type=search],.btn{display:inline-block;background:var(--paper);padding:9px 14px;border:1px solid #3e4c55;border-radius:5px;font-weight:550;font-size:14px;cursor:pointer}button:hover,select:hover,.btn:hover{border-color:var(--amber)}button[aria-pressed=true],.primary{background:var(--amber);color:#141718;border-color:var(--amber)}a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+nav,.flex,.bar,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar,footer{justify-content:space-between}nav{padding:16px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;gap:22px}nav a{font-size:14px;color:var(--dim)}.brand{font-size:21px;font-weight:800;letter-spacing:-.6px;color:white;line-height:1}.brand i{display:inline-block;width:6px;transform:skew(-22deg);height:18px;background:var(--amber);box-shadow:8px 0 var(--amber),16px 0 var(--amber);margin:0 23px -1px 5px}
+small,.small{color:var(--dim);font-size:14px}.code,.badge,.number,th,dt{font:600 12px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase}.code{color:var(--amber)}nav .code{margin-right:auto;white-space:nowrap}h1,h2,h3,p{margin:0}p{color:#c3d0d6}h1{font-size:clamp(35px,4.2vw,58px);letter-spacing:-.048em;line-height:1.04}h2{font-size:clamp(26px,3vw,36px);line-height:1.14;letter-spacing:-.032em}h3{font-size:21px;letter-spacing:-.02em;line-height:1.2}
+.intro{display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px;padding:31px 0 23px}.intro p{max-width:780px;font-size:clamp(16px,1.3vw,19px);margin-top:11px}.facts{display:flex;gap:20px}.facts div{padding:0 0 0 17px;border-left:1px solid var(--line)}.facts b{font-size:32px;line-height:1.05;display:block}.facts span{display:block;color:var(--dim);font-size:13px;margin-top:6px}.hot{color:var(--red)}
+section{padding:38px 0;border-top:1px solid var(--line)}.block{margin-bottom:20px}.block .code{display:block;margin-bottom:8px}.block p{margin-top:10px;max-width:92ch}#replay{border:0;padding:0 0 34px}
+.duo{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(300px,1fr);gap:clamp(16px,2.4vw,36px)}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.stage{position:relative;background:#141d22;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden}.stage img{display:block;width:100%;height:100%;object-fit:contain}.badge{display:block;padding:6px 11px;background:#071219da;border-radius:4px;color:#fff;position:absolute;left:13px;top:13px;font-size:12px}
+#slider{min-width:0;flex:1;margin:0;cursor:ew-resize}.scrub{flex-wrap:nowrap;gap:12px;margin-top:11px}.scrub button{padding:4px 13px;font-size:18px}#pos{font:13px var(--mono);color:var(--dim);min-width:57px;text-align:right}
+aside{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}aside h2{margin:10px 0 13px;max-width:23ch}aside p{font-size:16px}#readout{display:grid;grid-template-columns:1fr 1fr;width:100%;margin:16px 0;gap:12px}#readout div{border-top:1px solid var(--line);padding-top:7px}dt{font-size:11px;color:var(--dim)}dd{margin:2px 0 0;font-weight:600;line-height:1.15;font-size:23px}
+#frameNote{color:var(--mint);font-size:15px;min-height:45px}#inspect{margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{border:1px solid var(--line);padding:clamp(16px,2vw,28px);border-radius:8px;background:var(--paper)}.card h3{margin:7px 0 10px}.card p{margin:8px 0}.card svg{width:100%;display:block}.card .code{color:var(--mint)}
+#gridzone{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin-top:10px}#gridzone svg{max-height:232px}#legend div{margin-bottom:12px;font-size:14px}#legend strong{font:600 23px var(--mono);display:block}.plot{margin-top:26px}.card .tabs{margin:15px 0 0}.rules{counter-reset:idx}.rules>div{border-top:1px solid var(--line);display:grid;grid-template-columns:50px 1fr;gap:6px;padding:21px 0 17px}.rules>div:before{counter-increment:idx;content:"0" counter(idx);color:var(--amber);font:600 24px var(--mono)}.rules p{margin:7px 0}.rules button{font:13px var(--mono);padding:3px 8px;color:var(--dim)}
+.fields{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:16px 0}input[type=search]{flex:1;min-width:185px;cursor:text}#shown{margin-left:auto;color:var(--mint)}.item{border-top:1px solid var(--line)}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}.item summary{display:grid;grid-template-columns:44px 68px 1fr auto 17px;gap:12px;align-items:center;padding:15px 2px}.item summary:hover,.item[open] summary{color:var(--amber)}.item summary:after{content:'+';font-size:19px;color:var(--dim);text-align:right}.item[open] summary:after{content:'−'}.grade{padding:4px 8px;text-align:center;border-radius:4px;font:600 13px var(--mono);color:#a7cef1;background:#1a303e}.P1{color:var(--red);background:#422429}.P2{color:#ffc463;background:#392f20}.number{font-size:12px;color:var(--dim)}.tag{font-size:13px;color:var(--dim)}
+.content{background:var(--paper);padding:22px;border-radius:4px;margin:0 0 20px;max-width:100%;overflow-wrap:anywhere}.content>p{font-size:17px;color:var(--ink);max-width:92ch}.content dl{margin:16px 0;display:grid;grid-template-columns:135px 1fr;gap:12px}.content dt{margin-top:4px}.content dd{font:400 15px/1.5 Ubuntu,system-ui,sans-serif;color:#c6d3da}.content a{font-size:14px}.content .code{margin-bottom:7px;display:block}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;margin:10px 0 16px}th,td{text-align:right;font-family:var(--mono);padding:13px 10px;border-bottom:1px solid var(--line)}th{color:var(--dim)}td{font-size:15px}th:first-child,td:first-child{text-align:left;padding-left:1px}
+#controls details{border-top:1px solid var(--line);padding:13px 0}#controls summary{color:var(--ink);font-weight:550}#controls summary:before{content:'+ ';color:var(--mint)}#controls details[open] summary:before{content:'− '}#controls p,#method p{margin:10px 0;max-width:105ch}#controls a{margin-right:18px}.hash{overflow-wrap:anywhere;font:13px var(--mono);color:var(--dim)}footer{border-top:1px solid var(--line);padding:24px 0}
+@media(max-width:980px){.intro{grid-template-columns:1fr}.facts div:first-child{padding-left:0;border-left:0}.facts b{font-size:24px}.duo{grid-template-columns:1fr}#readout{grid-template-columns:repeat(4,1fr)}aside h2{max-width:none}.cards{grid-template-columns:1fr}nav{gap:15px}.item summary .tag{display:none}.item summary{grid-template-columns:42px 60px 1fr 16px;gap:9px}}
+@media(max-width:690px){body{width:91%}nav{position:static;gap:9px 17px}nav .code{min-width:45%;text-align:right;margin-left:auto;margin-right:0}.brand{font-size:18px}.intro{padding-top:18px}nav a{font-size:13px}.tabs button{padding:8px 10px;font-size:13px}.facts{gap:14px}.facts div{padding-left:11px}.item summary{grid-template-columns:40px 1fr 16px}.item summary .number{display:none}.item summary b{font-size:15px}.content{padding:16px}.content dl{grid-template-columns:1fr;gap:4px}.content dt{margin-top:12px}#readout{grid-template-columns:1fr 1fr}select{max-width:100%;flex:1}#query{width:100%;flex:auto}#legend strong{font-size:20px}.code{font-size:11px}.rules>div{grid-template-columns:35px 1fr}.badge{font-size:10px}.facts span{font-size:12px}section{padding:24px 0}}
+
+.duo>*,.stage,aside,.card,.rules>div>div{min-width:0}.stage{width:100%}
+@media(max-width:690px){nav .code{letter-spacing:0;font-size:10px;min-width:auto}nav{justify-content:space-between;gap:12px 8px}nav .brand{margin-right:auto}nav a:not(.brand){font-size:12px}#scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
+<body id="top">
+<nav><a class="brand" href="#top"><i></i>FAULTLINE</a><span class="code">Alpha 0.7.4 &nbsp; / &nbsp; 30 Dec 2026</span><a href="#replay">Replays</a><a href="#checks">Contact tests</a><a href="#register">Findings</a><a href="#plan">Fix order</a><a href="#method">Evidence</a></nav>
+<main>
+<header class="intro"><div><h1>Realism audit</h1><p>The city looks convincing from a distance. Up close, the road can hang over water, a slow car can fly and the camera can change who survives.</p></div>
+<div class="facts"><div><b>37</b><span>Findings</span></div><div><b class="hot">12</b><span>High priority</span></div><div><b>36</b><span>Game frames</span></div></div></header>
+<section id="replay">
+<div class="tabs" id="scenes"></div>
+<div class="duo"><div>
+<a class="stage" target="_blank" rel="noopener" id="full"><img id="frame" alt=""><span class="badge" id="time"></span></a>
+<div class="flex scrub"><button id="prev" aria-label="Previous frame">←</button><input id="slider" type="range" min="0" step="1" aria-label="Select a recorded frame"><button id="next" aria-label="Next frame">→</button><span id="pos"></span></div>
+</div>
+<aside><span class="code" id="case"></span><h2 id="story"></h2><p id="desc"></p><dl id="readout"></dl><p id="frameNote"></p><button id="inspect">See related finding ↓</button></aside>
+</div></section>
+<section id="checks"><div class="block"><span class="code">01 &nbsp;·&nbsp; Measured behavior</span><h2>Where contact breaks down</h2><p>These two tests compare what the game draws with what its simulation accepts.</p></div>
+<div class="cards">
+<div class="card"><span class="code">Pedestrians &nbsp; / &nbsp; 4 m away</span><h3>Which shots register?</h3><div class="tabs"><button id="stand">Standing</button><button id="run">Running</button></div><div id="gridzone"><div id="mask"></div><div id="legend"></div></div><p id="gridtext"></p><p class="small">Each square represents one ray in a 2 cm grid. Two fixed poses, 8,910 samples each. These counts describe the poses tested.</p></div>
+<div class="card"><span class="code">Northbank &nbsp; / &nbsp; Car 805</span><h3>From a crawl to 42 metres up</h3><p>The car switched from following a traffic lane to moving under physics. In one step its vertical speed changed from 0.06 to 26.68 m/s. Only deck contacts were recorded that step.</p><div class="plot" id="plot"></div><p>Three runs traced the same path. Without the shots, the car’s center stayed at 0.965 m in every sample.</p><p class="small">The jump happened inside the contact solver. Its exact source still needs isolating.</p></div>
+</div></section>
+<section><div class="block"><span class="code">02 &nbsp;·&nbsp; Casualty accounting</span><h2>Where did the people go?</h2></div>
+<div class="cards"><div class="card"><h3>503 residents left without an outcome</h3><p>Two shots removed 14 floors in four seconds. Of 513 residents registered on those floors, 10 were marked away. The other 503 had no departure or evacuation assignment. They remain unaccounted for. The city recorded seven civilian deaths in total.</p><p>In a separate test, moving the viewpoint 80 m farther away removed an airborne resident at 27.47 m. The same fall recorded two deaths up close and one from farther away.</p></div>
+<div class="card"><h3>Every tested direct hit was final</h3><p>Five single-tap tests made a stationary pedestrian a recorded fatality on the first contact. The five facing-away controls all missed. No death awarded damage points.</p><p>Drivers have the opposite problem. In a separate bridge test three occupied vehicles were destroyed, two sank and the game recorded no driver outcome. The simulation cannot distinguish escape, entrapment and loss.</p></div></div></section>
+<section id="register"><div class="block"><span class="code">03 &nbsp;·&nbsp; Findings register</span><div class="bar"><h2>37 findings</h2><a class="btn" href="audit/realism-074/findings.csv" download>Export all 37 · CSV ↓</a></div>
+<p>21 bugs, 11 approximations and 5 design gaps. Select any row for the observed result, reproduction steps, source references and a proposed acceptance test.</p><p class="small" id="priority"></p></div>
+<div class="fields"><input id="query" type="search" placeholder="Search findings or IDs" aria-label="Search results">
+<select id="severity" aria-label="Priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option></select>
+<select id="area" aria-label="Area"><option value="">All areas</option></select>
+<select id="kind" aria-label="Type"><option value="">All types</option><option value="bug">Bug</option><option value="approximation">Approximation</option><option value="design">Design gap</option></select><button id="reset">Reset</button><span class="code" id="shown" aria-live="polite"></span></div>
+<div id="items"></div></section>
+<section id="plan"><div class="block"><span class="code">04 &nbsp;·&nbsp; Recommendations</span><h2>What to fix first</h2><p>Start with the cases where the player sees an object in one place and the game treats it as if it were somewhere else. Repeat these scenarios after each change.</p></div><div id="fixes" class="rules"></div></section>
+<section id="cost"><div class="block"><span class="code">05 &nbsp;·&nbsp; Simulation cost</span><h2>How much time does a collapse take?</h2><p>In the damaged runs, 59 of 1,440 simulation steps alone took longer than a 60 FPS frame budget. The quiet runs had 19. A frame can include multiple simulation steps and still needs time for drawing.</p></div>
+<div class="tablewrap"><table><thead><tr><th>Scenario</th><th>Median</th><th>95th pct.</th><th>Worst</th><th>Over 16.67 ms</th><th>Peak RSS</th></tr></thead><tbody id="times"></tbody></table></div>
+<p class="small" id="perf"></p><br><p id="protect"></p></section>
+<section id="method"><div class="block"><span class="code">06 &nbsp;·&nbsp; Evidence and controls</span><h2>What passed and how it was tested</h2><p id="methodtext"></p><p id="limits"></p><p>Timing, contact shapes and bookkeeping were checked separately from appearance. The street sequence also shows visible seams at the elbows, simplified faces and a coat that shrinks with the body. Improving the models would help close views once contact and motion agree.</p></div>
+<div id="controls"></div><p class="small">Build fingerprint for Faultline.html</p><p class="hash" id="sha"></p>
+<div class="flex"><a href="audit/realism-074/README.md">Reproduction notes</a><a href="audit/realism-074/index.json">Evidence index</a><a href="Faultline-Realism-Audit.md">Text report</a></div></section>
+</main><footer><span class="small">Breakwater City &nbsp; / &nbsp; v0.7.4 &nbsp; / &nbsp; Audit only. Game unchanged.</span><a href="#top">Back to top ↑</a></footer>
+<script>
+const d=@@DATA@@
+const $=id=>document.getElementById(id),put=(k,t)=>$(k).textContent=t
+const base='audit/realism-074/',esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const scenes={
+ shoulder:['Severed lane','A section of road hangs in midair','Look at the strip of asphalt in the foreground. Four cuts severed its shared edges. A fifth cut removed the cable. The road surface still supported both collision probes eight seconds later.','BRI-01',7],
+ bridge:['Bridge collapse','One pier breaks, then 17 panels go','Three Impulse shots were fired toward the near tower. The first two struck the pier. The third continued past the opening. The road closed once, then failures spread to 17 of 30 panels by five seconds.','LAU-01',6],
+ pedestrian:['Pedestrian','A fallen figure shrinks in plain sight','One Arc cutter contact registers immediately. Keep watching the same patch of sidewalk. At ten seconds the model begins to shrink, although the camera stays close. Its largest part measures half as much at eleven seconds.','PEO-04',7],
+ tower:['Tower collapse','Fourteen floors lost in four seconds','Two Impulse shots set off a chain of failures. At four seconds, 503 of the residents on missing floors still had no tracked departure. The death and evacuation counts below cover the entire city.','EVA-02',5]
+}
+let key='shoulder',index=7
+$('scenes').innerHTML=Object.entries(scenes).map(([k,s])=>'<button data-scene="'+k+'">'+s[0]+'</button>').join('')
+function draw(){
+ const frames=d.films[key].frames,s=scenes[key]
+ index=(index+frames.length)%frames.length
+ const f=frames[index],img=base+'frames/day-'+f.name+'.png'
+ $('frame').src=img;$('frame').alt=s[0]+' at '+f.t+' seconds';$('full').href=img
+ put('time',f.t.toFixed(2)+' s   /   Step '+f.n);put('pos',(index+1)+' / '+frames.length)
+ $('slider').max=frames.length-1;$('slider').value=index
+ put('case','Full city   /   '+s[0]);put('story',s[1]);put('desc',s[2])
+ const stats={
+  shoulder:{'Shared edges':f.neighbors,'Cable':f.cable?'Attached':'Cut','Deck hits':f.collisions+' / 2','Fall queued':f.pending?'Yes':'No'},
+  bridge:{'Panels lost':f.lost+' / 30','Road':f.road==='open'?'Open':'Closed','Cars destroyed':f.traffic,'Civilian deaths':f.civilian},
+  pedestrian:{'Tracked':f.present?'Yes':'No','Model parts':f.parts,'Longest part':Math.round(f.maxSide*1000)/10+' cm','Civilian deaths':f.civilian},
+  tower:{'Floors lost':f.floors,'Solid piles':f.piles,'Civilian deaths':f.civilian,'Evacuated':f.evacuated}
+ }
+ const notes={
+  shoulder:f.cable?(f.neighbors?'The original support path is still connected.':'The last cable is still connected.'):'Cable gone for '+((f.n-181)/60).toFixed(2)+' seconds. Both collision checks still hit asphalt.',
+  bridge:f.pending?f.pending+' more panels are scheduled to fall.':f.lost?f.falling+' detached members remain in the bridge physics set.':'No deck panels have separated yet.',
+  pedestrian:f.present?(f.dead?'The tally already includes this pedestrian.':'The walker is still moving.'):'The model is gone. The tally still records one death.',
+  tower:f.floors?f.towers+' building'+(f.towers===1?' has':'s have')+' lost floors. '+f.falling+' sections remain in the collapse solver.':'No floors have detached yet.'
+ }
+ $('readout').innerHTML=Object.entries(stats[key]).map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')
+ put('frameNote',notes[key]);put('inspect','Inspect '+s[3]+' ↓')
+ document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===key))
+}
+$('scenes').onclick=e=>{if(e.target.dataset.scene){key=e.target.dataset.scene;index=scenes[key][4];draw()}}
+$('prev').onclick=()=>{index--;draw()};$('next').onclick=()=>{index++;draw()};$('slider').oninput=e=>{index=+e.target.value;draw()}
+$('inspect').onclick=()=>jump(scenes[key][3])
+function graph(pose){
+ const {width:w,height:h,grids}=d.grid, grid=grids[pose]
+ const colors=['','#68dcc2','#ff8879','#c9d7dd']
+ let paths=['','','',''],counts=[0,0,0,0]
+ for(let j=0;j<h;j++)for(let i=0;i<w;){
+  const k=+grid[j*w+i],start=i
+  while(i<w&&+grid[j*w+i]===k){counts[k]++;i++}
+  if(k)paths[k]+='M'+start+' '+(h-j-1)+'h'+(i-start)+'v1H'+start+'z'
+ }
+ $('mask').innerHTML='<svg role="img" aria-label="Projected pedestrian and registered contact area" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges">'+paths.map((v,k)=>'<path d="'+v+'" fill="'+colors[k]+'"/>').join('')+'</svg>'
+ $('legend').innerHTML=[2,1,3].map(k=>'<div><strong style="color:'+colors[k]+'">'+counts[k].toLocaleString('en-US')+'</strong>'+['','Visible but missed','Hit in empty space','Visible and hit'][k]+'</div>').join('')
+ put('gridtext',Math.round(100*counts[2]/(counts[2]+counts[3]))+'% of accepted rays missed the visible model in this pose. The upright contact shape stays in place as the limbs move.')
+ for(const id of ['run','stand'])$(id).setAttribute('aria-pressed',pose===id)
+}
+$('run').onclick=()=>graph('run');$('stand').onclick=()=>graph('stand')
+function chart(){
+ const x=t=>42+t/480*433,y=v=>179-v*3.4
+ const line=(p,c)=>'<polyline points="'+p.map(a=>[x(a[0]),y(a[2])].join(',')).join(' ')+'" stroke="'+c+'" stroke-width="3" fill="none"/>'
+ $('plot').innerHTML='<svg viewBox="0 0 500 225" role="img" aria-label="Car height above the game origin over eight seconds" font-size="13" fill="#c6d5dd" font-family="Mono, monospace">'+
+ [0,10,20,30,40].map(n=>'<path d="M42 '+y(n)+'H475" stroke="#30414b"/><text x="0" y="'+(y(n)+4)+'">'+n+'m</text>').join('')+
+ [0,2,4,6,8].map(n=>'<text x="'+x(n*60)+'" y="207" text-anchor="middle">'+n+' s</text>').join('')+
+ line(d.quiet,'#68dcc2')+line(d.car,'#ffb24c')+'<circle cx="'+x(372)+'" cy="'+y(42.581)+'" r="4" fill="#ffb24c"/><text x="335" y="17" fill="#ffb24c">42.58 m</text><text x="56" y="158" fill="#68dcc2">Quiet run</text><text x="225" y="86" fill="#ffb24c">Collapse</text></svg>'
+}
+const fields=['area','kind','severity','query']
+const typeName=a=>a.kind==='design'?'design gap':a.kind
+$('area').innerHTML+=Object.entries(d.groups).map(([k,v])=>'<option value="'+k+'">'+esc(v.label)+'</option>').join('')
+const link=(path,text)=>'<a href="'+base+path+'" target="_blank" rel="noopener">'+text+' ↗</a>'
+const probe=k=>k==='outcomes'?'people':k
+function list(){
+ const [g,k,p,s]=fields.map(id=>$(id).value)
+ const rows=d.rows.filter(a=>(!g||a.group===g)&&(!p||a.priority===p)&&(!k||a.kind===k)&&Object.values(a).join(' ').toLowerCase().includes(s.trim().toLowerCase())).sort((a,b)=>a.priority.localeCompare(b.priority))
+ put('shown',rows.length+' / '+d.rows.length)
+ $('items').innerHTML=rows.map(a=>'<details class="item" id="'+a.id+'"><summary><span class="grade '+a.priority+'">'+a.priority+'</span><span class="number">'+a.id+'</span><b>'+esc(a.title)+'</b><span class="tag">'+esc(d.groups[a.group].label)+' · '+typeName(a)+'</span></summary><div class="content"><span class="code">'+a.id+' · '+typeName(a)+'</span><p>'+esc(a.observed)+'</p><dl>'+[['repro','Reproduce'],['evidence','Evidence'],['fix','Proposed fix'],['accept','Pass condition']].map(([key,title])=>'<dt>'+title+'</dt><dd>'+esc(a[key])+'</dd>').join('')+'</dl><div class="flex">'+link('evidence/'+a.group+'.json','Measurements')+link('probes/'+probe(a.group)+'.mjs','Test script')+'</div></div></details>').join('')||'<p>No matching findings. Reset the filters to see all 37.</p>'
+}
+function reset(){fields.forEach(id=>$(id).value='');list()}
+function jump(id){reset();$(id).open=true;$(id).scrollIntoView({block:'start'});$(id).firstElementChild.focus({preventScroll:true})}
+fields.forEach(id=>$(id).oninput=list);$('reset').onclick=reset
+$('fixes').innerHTML=d.fixes.map(([t,b,ids])=>'<div><div><h3>'+esc(t)+'</h3><p>'+esc(b)+'</p><div class="flex">'+ids.split(' ').map(id=>'<button data-jump="'+id+'">'+id+'</button>').join('')+'</div></div></div>').join('')
+$('fixes').onclick=e=>{if(e.target.dataset.jump)jump(e.target.dataset.jump)}
+$('times').innerHTML=d.timings.map(t=>'<tr><td>'+t.name+'</td><td>'+t.p50.toFixed(2)+' ms</td><td>'+t.p95.toFixed(2)+' ms</td><td>'+t.worst.toFixed(2)+' ms</td><td>'+t.over+' / 1,440</td><td>'+t.mem+' MiB</td></tr>').join('')
+$('controls').innerHTML=Object.entries(d.groups).map(([k,g])=>'<details><summary>'+esc(g.area)+'</summary><p>'+esc(g.scope)+'</p><p><strong>Control result</strong> &nbsp; '+esc(g.control)+'</p>'+link('evidence/'+k+'.json','Measurements')+link('probes/'+probe(k)+'.mjs','Script')+'</details>').join('')+
+ '<details><summary>Full-city frame data and input positions</summary>'+Object.entries(d.films).map(([k,f])=>'<p>'+esc(f.method)+' '+link('evidence/film-'+k+'.json',scenes[k][0])+'</p>').join('')+link('probes/film.mjs','Capture script')+'</details>'+
+ '<details><summary>Regression checks and timing runs</summary><p>'+d.suite.length+' serial test files passed. Expand the logs for file names, durations and memory samples.</p>'+Array.from({length:8},(_,i)=>link('evidence/suite-'+(i+1)+'.log','Batch '+(i+1))).join('')+'<p>'+['quiet','launch'].flatMap(k=>['','-2','-3'].map((s,i)=>link('evidence/'+k+s+'.json',k+' '+(i+1)))).join('')+'</p></details>'
+for(const [id,k] of Object.entries({perf:'perf',protect:'protection',methodtext:'method',limits:'limits',sha:'sha',priority:'priority'}))put(id,d[k])
+draw();graph('run');chart();list()
+if(d.rows.some(a=>'#'+a.id===location.hash))jump(location.hash.slice(1))
+</script></body></html>

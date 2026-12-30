@@ -1,0 +1,381 @@
+{
+  "units": "Metres at 60 simulation ticks per second. Fixed eye [0,1.67,24] and actor [0,0.02,20].",
+  "grid": {
+    "stepM": 0.02,
+    "standing": {
+      "size": 0.952,
+      "total": 8910,
+      "onMesh": 1525,
+      "hit": 2470,
+      "emptyHit": 980,
+      "meshMiss": 35
+    },
+    "running": {
+      "size": 0.952,
+      "total": 8910,
+      "onMesh": 1365,
+      "hit": 2470,
+      "emptyHit": 1576,
+      "meshMiss": 471
+    }
+  },
+  "arc": {
+    "center": {
+      "aimAtZ20": [
+        0,
+        1.05
+      ],
+      "onMesh": true,
+      "nearestMeshSampleM": 0,
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15,
+      "casualtyEvents": 1,
+      "contacts": 1
+    },
+    "besideHead": {
+      "aimAtZ20": [
+        0.24,
+        1.63
+      ],
+      "onMesh": false,
+      "nearestMeshSampleM": 0.14,
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15,
+      "casualtyEvents": 1,
+      "contacts": 1
+    },
+    "wideMiss": {
+      "aimAtZ20": [
+        0.48,
+        1.63
+      ],
+      "onMesh": false,
+      "nearestMeshSampleM": 0.3394,
+      "dead": false,
+      "points": 0,
+      "civilians": 0,
+      "responseSeverity": 1,
+      "pending": 1,
+      "dispatchAt": 15,
+      "casualtyEvents": 0,
+      "contacts": 0
+    },
+    "runningShoe": {
+      "aimAtZ20": [
+        0.5,
+        0.09
+      ],
+      "onMesh": true,
+      "nearestMeshSampleM": 0,
+      "dead": false,
+      "points": 0,
+      "civilians": 0,
+      "responseSeverity": 1,
+      "pending": 1,
+      "dispatchAt": 15,
+      "casualtyEvents": 0,
+      "contacts": 0
+    }
+  },
+  "liveGait": {
+    "noHit": {
+      "speed": 5.85,
+      "dead": false,
+      "impactBody": false,
+      "atContact": {
+        "boot": 0,
+        "hand": 0,
+        "face": 0,
+        "coat": 0
+      },
+      "afterOneTick": {
+        "boot": 0.2276,
+        "hand": 0.1695,
+        "face": 0.1015,
+        "coat": 0.1015
+      }
+    },
+    "coldRound": {
+      "speed": 5.85,
+      "dead": true,
+      "impactBody": false,
+      "atContact": {
+        "boot": 0.4893,
+        "hand": 0.9475,
+        "face": 0.2378,
+        "coat": 0.1185
+      },
+      "afterOneTick": {
+        "boot": 0.5719,
+        "hand": 0.8653,
+        "face": 0.1422,
+        "coat": 0.0781
+      }
+    },
+    "meleeContact": {
+      "speed": 5.85,
+      "dead": true,
+      "impactBody": true,
+      "atContact": {
+        "boot": 0.0151,
+        "hand": 0,
+        "face": 0,
+        "coat": 0.0382
+      },
+      "afterOneTick": {
+        "boot": 0.0618,
+        "hand": 0.0857,
+        "face": 0.0798,
+        "coat": 0.1044
+      }
+    }
+  },
+  "coldRound": {
+    "inFront": {
+      "barrierZ": 21,
+      "firstSolidM": 2.9751,
+      "dead": false,
+      "points": 0,
+      "civilians": 0,
+      "responseSeverity": 1,
+      "pending": 1,
+      "dispatchAt": 15,
+      "casualtyEvents": 0,
+      "contacts": 0
+    },
+    "behind": {
+      "barrierZ": 19.35,
+      "firstSolidM": 4.6448,
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15,
+      "casualtyEvents": 1,
+      "contacts": 1,
+      "repeatedKill": false,
+      "targetableAgain": false,
+      "immediateJumpM": {
+        "boot": 0.0163,
+        "hand": 0.1439,
+        "face": 0.0891,
+        "coat": 0.0284
+      },
+      "samples": [
+        {
+          "tick": 15,
+          "listed": true,
+          "settled": false,
+          "rootZ": 19.2879,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        },
+        {
+          "tick": 30,
+          "listed": true,
+          "settled": false,
+          "rootZ": 19.0009,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        },
+        {
+          "tick": 90,
+          "listed": true,
+          "settled": true,
+          "rootZ": 18.9945,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        }
+      ],
+      "firstTickJumpM": {
+        "boot": 0.0711,
+        "hand": 0.1127,
+        "face": 0.1601,
+        "coat": 0.0815
+      },
+      "final": {
+        "dead": true,
+        "points": 0,
+        "civilians": 1,
+        "responseSeverity": 10,
+        "pending": 1,
+        "dispatchAt": 15,
+        "casualtyEvents": 1,
+        "contacts": 1
+      }
+    },
+    "open": {
+      "barrierZ": null,
+      "firstSolidM": null,
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15,
+      "casualtyEvents": 1,
+      "contacts": 1,
+      "repeatedKill": false,
+      "targetableAgain": false,
+      "immediateJumpM": {
+        "boot": 0.0163,
+        "hand": 0.1439,
+        "face": 0.0891,
+        "coat": 0.0284
+      },
+      "samples": [
+        {
+          "tick": 15,
+          "listed": true,
+          "settled": false,
+          "rootZ": 19.2879,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        },
+        {
+          "tick": 30,
+          "listed": true,
+          "settled": false,
+          "rootZ": 19.0009,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        },
+        {
+          "tick": 90,
+          "listed": true,
+          "settled": true,
+          "rootZ": 18.9945,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        },
+        {
+          "tick": 600,
+          "listed": true,
+          "settled": true,
+          "rootZ": 18.9945,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        },
+        {
+          "tick": 660,
+          "listed": true,
+          "settled": true,
+          "rootZ": 18.9945,
+          "parts": 25,
+          "coatWidthM": 0.2272
+        },
+        {
+          "tick": 690,
+          "listed": true,
+          "settled": true,
+          "rootZ": 18.9945,
+          "parts": 25,
+          "coatWidthM": 0.071
+        },
+        {
+          "tick": 720,
+          "listed": false,
+          "settled": true,
+          "rootZ": 18.9945,
+          "parts": 0,
+          "coatWidthM": null
+        },
+        {
+          "tick": 721,
+          "listed": false,
+          "settled": true,
+          "rootZ": 18.9945,
+          "parts": 0,
+          "coatWidthM": null
+        }
+      ],
+      "firstTickJumpM": {
+        "boot": 0.0711,
+        "hand": 0.1127,
+        "face": 0.1601,
+        "coat": 0.0815
+      },
+      "final": {
+        "dead": true,
+        "points": 0,
+        "civilians": 1,
+        "responseSeverity": 10,
+        "pending": 1,
+        "dispatchAt": 15,
+        "casualtyEvents": 1,
+        "contacts": 1
+      }
+    },
+    "running": {
+      "barrierZ": null,
+      "firstSolidM": null,
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15,
+      "casualtyEvents": 1,
+      "contacts": 1,
+      "repeatedKill": false,
+      "targetableAgain": false,
+      "immediateJumpM": {
+        "boot": 0.4618,
+        "hand": 1.0374,
+        "face": 0.2593,
+        "coat": 0.1577
+      },
+      "samples": [
+        {
+          "tick": 15,
+          "listed": true,
+          "settled": false,
+          "rootZ": 19.2365,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        },
+        {
+          "tick": 30,
+          "listed": true,
+          "settled": false,
+          "rootZ": 18.8015,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        },
+        {
+          "tick": 90,
+          "listed": true,
+          "settled": true,
+          "rootZ": 18.69,
+          "parts": 25,
+          "coatWidthM": 0.4545
+        }
+      ],
+      "firstTickJumpM": {
+        "boot": 0.4864,
+        "hand": 1.0101,
+        "face": 0.2142,
+        "coat": 0.1413
+      },
+      "final": {
+        "dead": true,
+        "points": 0,
+        "civilians": 1,
+        "responseSeverity": 10,
+        "pending": 1,
+        "dispatchAt": 15,
+        "casualtyEvents": 1,
+        "contacts": 1
+      }
+    }
+  }
+}

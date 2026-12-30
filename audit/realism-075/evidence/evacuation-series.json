@@ -1,0 +1,200 @@
+{
+  "version": "0.7.5",
+  "steps": 720,
+  "sweeps": [
+    [
+      108,
+      5
+    ],
+    [
+      272,
+      2
+    ],
+    [
+      436,
+      0
+    ]
+  ],
+  "checks": {
+    "invalidDoors": 0,
+    "duplicatedActors": 0,
+    "duplicateDeaths": 0,
+    "duplicateEvacuations": 0,
+    "unresolvedFallsRemoved": 0,
+    "unsupportedFeet": 0,
+    "untracked": 0,
+    "orphanedTrips": 0,
+    "badScore": 0,
+    "wrongIndoorCount": 0
+  },
+  "metrics": {
+    "wounds": 76,
+    "openings": 155,
+    "shears": 7,
+    "doorExits": 4,
+    "windowExits": 0,
+    "retries": 0,
+    "activatedUnderCover": 17,
+    "falls": 15,
+    "safeLandings": 6,
+    "fatalLandings": 0,
+    "peakActive": 1068,
+    "peakWaiting": 17
+  },
+  "activeResidents": 21,
+  "residentDeaths": 17,
+  "residentEvacuations": 4,
+  "evacuatedLaterDied": 0,
+  "timeline": [
+    {
+      "step": 0,
+      "count": 37172,
+      "floorsLost": 0,
+      "totals": {
+        "room": 37172
+      },
+      "lost": {},
+      "partial": {},
+      "displaced": 0,
+      "evacuated": 0,
+      "civilianDeaths": 0
+    },
+    {
+      "step": 120,
+      "count": 37172,
+      "floorsLost": 10,
+      "totals": {
+        "room": 36805,
+        "displaced": 350,
+        "active": 7,
+        "dead": 10
+      },
+      "lost": {
+        "displaced": 339,
+        "dead": 8,
+        "active": 2
+      },
+      "partial": {
+        "displaced": 11,
+        "active": 4,
+        "dead": 2
+      },
+      "displaced": 350,
+      "evacuated": 0,
+      "civilianDeaths": 10
+    },
+    {
+      "step": 240,
+      "count": 37172,
+      "floorsLost": 18,
+      "totals": {
+        "room": 36468,
+        "displaced": 684,
+        "transit": 3,
+        "active": 3,
+        "dead": 14
+      },
+      "lost": {
+        "displaced": 641,
+        "active": 3,
+        "dead": 14
+      },
+      "partial": {
+        "displaced": 43
+      },
+      "displaced": 684,
+      "evacuated": 0,
+      "civilianDeaths": 14
+    },
+    {
+      "step": 360,
+      "count": 37172,
+      "floorsLost": 20,
+      "totals": {
+        "room": 36352,
+        "transit": 11,
+        "displaced": 790,
+        "evacuated": 2,
+        "dead": 17
+      },
+      "lost": {
+        "displaced": 726,
+        "dead": 17
+      },
+      "partial": {
+        "displaced": 64
+      },
+      "displaced": 790,
+      "evacuated": 3,
+      "civilianDeaths": 19
+    },
+    {
+      "step": 480,
+      "count": 37172,
+      "floorsLost": 23,
+      "totals": {
+        "room": 36204,
+        "evacuated": 4,
+        "transit": 8,
+        "displaced": 939,
+        "dead": 17
+      },
+      "lost": {
+        "displaced": 828,
+        "dead": 17
+      },
+      "partial": {
+        "displaced": 111
+      },
+      "displaced": 939,
+      "evacuated": 6,
+      "civilianDeaths": 23
+    },
+    {
+      "step": 600,
+      "count": 37172,
+      "floorsLost": 25,
+      "totals": {
+        "room": 36130,
+        "evacuated": 4,
+        "transit": 9,
+        "displaced": 1012,
+        "dead": 17
+      },
+      "lost": {
+        "displaced": 901,
+        "evacuated": 1,
+        "dead": 17
+      },
+      "partial": {
+        "displaced": 111
+      },
+      "displaced": 1012,
+      "evacuated": 7,
+      "civilianDeaths": 24
+    },
+    {
+      "step": 720,
+      "count": 37172,
+      "floorsLost": 25,
+      "totals": {
+        "room": 36130,
+        "evacuated": 4,
+        "transit": 9,
+        "displaced": 1012,
+        "dead": 17
+      },
+      "lost": {
+        "displaced": 901,
+        "evacuated": 1,
+        "dead": 17
+      },
+      "partial": {
+        "displaced": 111
+      },
+      "displaced": 1012,
+      "evacuated": 8,
+      "civilianDeaths": 24
+    }
+  ]
+}

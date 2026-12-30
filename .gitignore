@@ -1,0 +1,19 @@
+node_modules/
+dist/
+output/
+.playwright-cli/
+.claude/
+*.log
+.DS_Store
+# Large generated deliverables and captures stay on disk only.
+Faultline*.html
+Faultline*.zip
+Faultline*.png
+Faultline*.jpg
+Faultline*.mp4
+archive/
+audit/media/
+audit/preview.mp4
+audit/realism-*/frames/
+graphics-lab/
+tools/gpu/out/

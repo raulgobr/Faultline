@@ -1,0 +1,39 @@
+// Contact geometry comes from the registered pose. These are game responses
+// on the simulation clock, shared by close and distant actors. Effects, LOD
+// and the articulated fall pool never decide whether someone survives.
+export function resolveContact(crowd,hit,direction,power,weapon,variant){
+  const {person:a,p,bodyPart}=hit
+  if(!a||a.dead)return false
+  const limb=bodyPart==='arm'||bodyPart==='leg'
+  const previous=a.injury
+  if(!limb||weapon==='impulse'||previous?.down){
+    return crowd.kill(a,direction,power,{weapon,variant,bodyPart,point:p.clone()})
+  }
+  // A light graze interrupts a stride. A hard hit, or another hit before
+  // balance returns, forces a longer stop, followed by a guarded walk.
+  const down=!!previous||power>=3||bodyPart==='leg'&&power>=2
+  const pause=down?2.45+power*.4:.34+power*.08
+  const duration=pause+(down?2.4:.6)
+  if(!previous)crowd.arena.score?.hurt?.(a)
+  const side=Math.sign((p.x-a.p.x)*a.face.z-(p.z-a.p.z)*a.face.x)||(a.id%2?1:-1)
+  crowd.captureReaction?.(a)
+  a.injury={down,bodyPart,side,duration,remaining:duration,pause}
+  a.recover=Math.max(a.recover,pause)
+  a.aiming=false
+  a.jet=null
+  a.cooldown=Math.max(a.cooldown||0,pause)
+  a.v.x=a.v.x*.24+direction.x*Math.min(1.45,power*.43)
+  a.v.z=a.v.z*.24+direction.z*Math.min(1.45,power*.43)
+  if(a.role==='civilian')crowd.alarm(a,p)
+  return true
+}
+
+export function recoverContact(crowd,a,dt){
+  const injury=a.injury
+  injury.pause-=dt
+  injury.remaining-=dt
+  if(injury.remaining<=0){
+    a.injury=null
+    crowd.arena.score?.recovered?.(a)
+  }else if(injury.pause>0)a.recover=Math.max(a.recover,injury.pause)
+}

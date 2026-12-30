@@ -1,0 +1,515 @@
+import R from '@dimforge/rapier3d-compat'
+import { vec, ID, H, EDGE, MAT, toVec, clamp } from './common.js'
+import { roofFeature } from './roof-support.js'
+import { deckCell } from './bridge-model.js'
+import {WORLD as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand} from './world.js'
+
+// Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
+// 1 m/s. A separate layer keeps tiny chips from locking up large piles.
+const WORLD=1, SOLID=2, RUBBLE=4, PLAYER=8, FALLING=16, HELD=32, CHIP=64
+const groups=(type,mask=0xffff)=>(type<<16)|mask
+const box = s => R.ColliderDesc.cuboid(s.x*.5,s.y*.5,s.z*.5)
+export const stepSize=1/60
+export const gravity=9.81
+let initialized
+
+export function massOf(obj) {
+  if(obj.mass)return obj.mass
+  const {s,kind}=obj
+  const volume=s.x*s.y*s.z
+  switch(kind) {
+    case 'tanker':return 13.4
+    case 'suv':return 2.04
+    case 'cab':return 1.66
+    case 'car':return 1.48
+    case 'desk':return .052
+    case 'chair':return .014
+    case 'lamp':return .164
+    case 'bin':return .042
+    case 'tree':return volume*.29
+    case 'sculpture':return 3.8
+    case 'section':return clamp(volume*.14,5,120)
+    default: {
+      const mat=obj.parts?.[0]?.mat
+      const window=mat===MAT.GLASS||mat>=MAT.FACADE&&mat<MAT.ROOF
+      // The glass collider includes its hollow aluminium frame, and the
+      // envelope of a rubble cluster includes voids between the fragments.
+      return clamp(volume*(window?.19:obj.parts?.length>3?.48:1.55),.008,28)
+    }
+  }
+}
+
+function collisionGroups(obj) {
+  if(obj.kind==='falling')return groups(FALLING,WORLD|SOLID|RUBBLE|HELD)
+  if(!obj.rubble)return groups(SOLID)
+  return obj.mass<.05?groups(CHIP,WORLD|SOLID|RUBBLE|HELD):groups(RUBBLE)
+}
+
+// Project the half extents of an oriented box onto a world-space axis.
+export function halfExtent(s,q,axis) {
+  const local=axis.clone().applyQuaternion(q.clone().invert())
+  return .5*(Math.abs(local.x)*s.x+Math.abs(local.y)*s.y+Math.abs(local.z)*s.z)
+}
+
+// One mesh replaces hundreds of static Rapier objects. Each box occupies 12
+// consecutive triangles so ray features still identify the exact struck part.
+const triangles=[0,4,6,0,6,2, 1,3,7,1,7,5, 0,1,5,0,5,4,
+  2,6,7,2,7,3, 0,2,3,0,3,1, 4,5,7,4,7,6]
+function shell(parts){
+  const vertices=new Float32Array(parts.length*24)
+  const indices=new Uint32Array(parts.length*36)
+  const corner=vec()
+  for(let i=0;i<parts.length;i++){
+    const {p,q,s}=parts[i].geometry || parts[i].part
+    for(let n=0;n<8;n++){
+      corner.set((n&1?.5:-.5)*s.x,(n&2?.5:-.5)*s.y,(n&4?.5:-.5)*s.z)
+      corner.applyQuaternion(q).add(p).toArray(vertices,(i*8+n)*3)
+    }
+    for(let n=0;n<36;n++)indices[i*36+n]=triangles[n]+i*8
+  }
+  return R.ColliderDesc.trimesh(vertices,indices).setFriction(.79).setCollisionGroups(groups(WORLD))
+}
+
+export class Physics {
+  static async ready(){await (initialized ??= R.init())}
+  constructor(){
+    const scene=this.scene=new R.World({x:0,y:-gravity,z:0})
+    scene.timestep=stepSize
+    this.events=new R.EventQueue(true)
+    this.targets=new Map()
+    this.features=new Map()
+    // Only structural debris sliding on a tower needs persistent contacts.
+    // Other collision pairs continue through the ordinary start-event path.
+    this.wallPairs=new Map()
+    this.freshSteps=[]
+    this.dirty=false
+    // Keep an untouched district as one cuboid. On its first impact
+    // Craters takes over the slab and preserves the other coastlines.
+    this.landColliders=new Map([[CENTRAL,this.solid(vec(0,-2,0),vec(EDGE*2,4,EDGE*2),{kind:'ground'})]])
+    this.probe=scene.createCollider(R.ColliderDesc.capsule(.54,.36).setCollisionGroups(groups(PLAYER,0)))
+    this.controller=scene.createCharacterController(.035)
+    this.controller.enableAutostep(.38,.25,false)
+    this.controller.setSlideEnabled(true)
+  }
+  expandHarbor(){
+    if(this.harbor)return
+    this.harbor=true
+    for(const coast of [NORTH,EAST_PAD,WEST_PAD]){
+      const {left,right,top,bottom}=coast
+      const c=this.solid(vec((left+right)*.5,-2,(top+bottom)*.5),vec(right-left,4,bottom-top),{kind:'ground'})
+      this.landColliders.set(coast,c)
+    }
+  }
+  solid(p,s,owner,q=ID){
+    const c=this.scene.createCollider(box(s).setTranslation(p.x,p.y,p.z).setRotation(q)
+      .setFriction(.79).setCollisionGroups(groups(WORLD)))
+    this.targets.set(c.handle,owner)
+    this.dirty=true
+    return c
+  }
+  groundMesh(vertices,indices,owner){
+    const shape=R.ColliderDesc.trimesh(vertices,indices).setFriction(.79).setCollisionGroups(groups(WORLD))
+    const c=this.scene.createCollider(shape)
+    this.targets.set(c.handle,owner)
+    this.dirty=true
+    return c
+  }
+  mountBridge(u){
+    if(u.collider)this.remove(u)
+    if(!u.hulls.length)return
+    // Keep the hundreds of resting bridge members outside simulation
+    // islands. Only a visibly moving member needs a rigid body.
+    u.colliders=u.hulls.map(h=>{
+      const p=h.p.clone().applyQuaternion(u.q).add(u.p)
+      return this.solid(p,h.s,u,u.q.clone().multiply(h.q))
+    })
+    u.collider=u.colliders[0]
+  }
+  terrace(ruin,step){
+    // Independent thin boxes let Rapier's character controller test the
+    // next tread without striking the vertical side of the entire heap.
+    const c=this.solid(step.p,step.s,ruin)
+    ruin.colliders??=[]
+    ruin.colliders.push(c)
+    ruin.collider??=c
+    this.freshSteps.push(step)
+  }
+  release(c){
+    this.targets.delete(c.handle)
+    this.features.delete(c.handle)
+    this.scene.removeCollider(c,true)
+    this.dirty=true
+  }
+  // Keep the tower hollow. Consecutive panes and uprights share a collider
+  // until one is broken. Retain the original tile for each floor, so aiming
+  // at a protruding rib removes its support, even outside the floor footprint.
+  rebuild(b) {
+    const old=b.shapeCache || new Map()
+    const cache=b.shapeCache=new Map()
+    const mesh=(key,parts)=>{
+      if(!parts.length)return
+      let c=old.get(key)
+      if(!c){
+        c=this.scene.createCollider(shell(parts))
+        this.targets.set(c.handle,b)
+        this.features.set(c.handle,{mesh:parts})
+        this.dirty=true
+      }
+      old.delete(key)
+      cache.set(key,c)
+    }
+    const uprights=new Map(), facade=[], slabs=[]
+
+    const column=(row,tile,part)=>{
+      const {p,s,q}=part
+      const data={row,tile,part}
+      if(s.y!==H || q.x || q.z || Math.abs(p.y-tile.p.y)>.001) {
+        facade.push(data)
+        return
+      }
+      const key=[p.x,p.z,s.x,s.z,q.y,q.w].join('/')
+      let run=uprights.get(key)
+      if(!run||run.at(-1).row.f+1!==row.f){
+        if(run)finish(key,run)
+        uprights.set(key,run=[])
+      }
+      run.push(data)
+    }
+    const finish=(key,run)=>{
+      const {row,part}=run[0],{p,s,q}=part
+      facade.push({run,geometry:{p:vec(p.x,p.y+H*(run.length-1)*.5,p.z),
+        s:vec(s.x,H*run.length,s.z),q}})
+    }
+    for(const row of b.rows){
+      for(const tile of row.tiles)if(tile.alive){
+        for(const part of tile.parts)if(!part.cosmetic)column(row,tile,part)
+      }
+      if(!row.scar){
+        slabs.push({part:row.slab,row})
+        continue
+      }
+      // Only a breached storey needs individual runs of intact slab.
+      for(let i=0;i<b.nx;i++)for(let j=0;j<b.nz;){
+        const first=row.tiles[i*b.nz+j]
+        if(!first.alive){j++;continue}
+        const begin=j
+        while(j<b.nz && row.tiles[i*b.nz+j].alive)j++
+        const p=first.slab.p.clone()
+        p.z+=b.dz*(j-begin-1)*.5
+        slabs.push({row,geometry:{p,s:vec(b.dx,.27,b.dz*(j-begin)),q:ID}})
+      }
+    }
+    for(const [key,run] of uprights)finish(key,run)
+    // Keep floor runs in their own mesh. A breached tower still contributes
+    // at most three broad-phase entries, while feature() resolves each tile.
+    const damage=b.rows.map(r=>r.scar).join(',')
+    mesh('facade:'+damage+':'+facade.length+':'+(b.boreRevision||0),facade)
+    mesh('slabs:'+damage,slabs)
+    // The spire beacon and metal collars extend past their supporting
+    // shafts. Include their exposed lips when aiming at the skyline.
+    const roof=b.crown.filter(part=>!part.cosmetic||b.landmark&&part.mat===MAT.GLOW&&
+      (part.shape==='ball'||part.shape==='drum')).map(part=>({part,roof:true}))
+    mesh('roof:'+roof.length+':'+(b.roofRevision||0),roof)
+    for(const c of old.values())this.release(c)
+    b.colliders=[...cache.values()]
+    b.dirty=false
+  }
+  feature(handle,p,face=0) {
+    const owner=this.targets.get(handle)
+    if(owner?.kind==='bridge'&&owner.role==='deck'&&owner.standing){
+      const point=p.clone().sub(owner.p).applyQuaternion(owner.q.clone().invert())
+      return {tile:deckCell(owner,point)}
+    }
+    let data=this.features.get(handle)
+    if(data?.mesh)data=data.mesh[Math.floor(face/12)%data.mesh.length]
+    if(!data)return
+    if(data.roof)return roofFeature(this.targets.get(handle),data.part,p)
+    if(data.run){
+      const first=data.run[0]
+      const f=Math.floor((p.y-first.part.p.y)/H+.5)
+      return data.run[clamp(f,0,data.run.length-1)]
+    }
+    if(!data.row || data.tile)return data
+    const b=this.targets.get(handle)
+    const i=clamp(Math.floor((p.x-b.x+b.w*.5)/b.dx),0,b.nx-1)
+    const j=clamp(Math.floor((p.z-b.z+b.d*.5)/b.dz),0,b.nz-1)
+    const tile=data.row.tiles[i*b.nz+j]
+    return {row:data.row,tile,part:tile.slab}
+  }
+  mount(obj) {
+    if(obj.kind==='lamp'){
+      // Include crossbars, lamp heads, housings and poles. The signal lenses
+      // sit flush with the housings, so they need no overlapping volumes.
+      obj.hulls=obj.parts.filter(a=>a.s.y>.11||a.s.x>1||a.s.z>1)
+    }
+    if(!obj.hulls){
+      obj.collider=this.solid(obj.p,obj.s,obj,obj.q)
+      return
+    }
+    // A fixed lamp has a single mesh instead of one broad-phase entry for
+    // every pole, arm and housing. On release attach() uses the original
+    // component hulls to recover their mass and angular inertia.
+    const {x,y,z}=obj.p
+    const desc=shell(obj.hulls.map(part=>({part}))).setTranslation(x,y,z).setRotation(obj.q)
+    obj.collider=this.scene.createCollider(desc)
+    this.targets.set(obj.collider.handle,obj)
+    this.dirty=true
+  }
+  attach(obj,kinematic=false){
+    const {p,q,s}=obj
+    obj.q=q.clone()
+    obj.mass=massOf(obj)
+    const desc=kinematic ? R.RigidBodyDesc.kinematicPositionBased():R.RigidBodyDesc.dynamic()
+    desc.setTranslation(p.x,p.y,p.z).setRotation(q)
+    if(!kinematic)desc.setAngularDamping(.72).setLinearDamping(obj.mass<.06?.23:.052)
+    const body=obj.body=this.scene.createRigidBody(desc)
+    // Guided responders and falling towers are both kinematic. Enable their
+    // contacts on the falling body only, leaving normal traffic inexpensive.
+    const types=R.ActiveCollisionTypes.DEFAULT | (obj.kind==='falling'?R.ActiveCollisionTypes.KINEMATIC_KINEMATIC:0)
+    if(kinematic && obj.vehicle && obj.hulls){
+      // A guided car only needs one query shape. Keep its exact contours,
+      // including wheel gaps, and switch to compound solids on first impact.
+      const skin=shell(obj.hulls.map(part=>({part}))).setMass(obj.mass)
+        .setCollisionGroups(collisionGroups(obj)).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
+      obj.collider=this.scene.createCollider(skin,body)
+      obj.colliders=[obj.collider]
+      this.targets.set(obj.collider.handle,obj)
+      this.dirty=true
+      return body
+    }
+    const hulls=obj.hulls || [{p:vec(),q:ID,s}]
+    const weights=hulls.map(a=>a.weight||a.s.x*a.s.y*a.s.z)
+    const total=weights.reduce((a,b)=>a+b,0)
+    obj.colliders=hulls.map((a,i)=>{
+      const c=this.scene.createCollider(box(a.s).setTranslation(a.p.x,a.p.y,a.p.z).setRotation(a.q)
+        .setActiveCollisionTypes(types).setCollisionGroups(collisionGroups(obj)).setMass(obj.mass*weights[i]/total)
+        .setRestitution(obj.vehicle?.09:obj.masonry?.025:.125).setFriction(obj.vehicle?.64:.81)
+        .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS),body)
+      this.targets.set(c.handle,obj)
+      return c
+    })
+    obj.collider=obj.colliders[0]
+    this.dirty=true
+    return body
+  }
+  reshape(obj){
+    obj.hulls.forEach(({p,s},i)=>{
+      const c=obj.colliders[i]
+      c.setHalfExtents(s.clone().multiplyScalar(.5))
+      c.setTranslationWrtParent(p)
+    })
+    obj.body.recomputeMassPropertiesFromColliders()
+    this.dirty=true
+  }
+  // Read persistent axle manifolds from the last solver step. New contact
+  // events alone miss loaded tyres riding a long kerb or rubble terrace.
+  wheelSupport(car){
+    const tire=car.tireSupport??={normal:vec(),load:0,adjacent:[],up:vec()}
+    const {normal,adjacent,up}=tire
+    up.set(0,1,0).applyQuaternion(car.q)
+    if(up.y<.45)return null
+    normal.set(0,0,0)
+    tire.load=0
+    const narrow=this.scene.narrowPhase
+    for(let i=0;i<car.hulls.length;i++){
+      if(!car.hulls[i].axle)continue
+      const handle=car.colliders[i].handle
+      adjacent.length=0
+      narrow.contactPairsWith(handle,h=>adjacent.push(h))
+      for(const h of adjacent)narrow.contactPair(handle,h,(m,flipped)=>{
+        if(!m.numSolverContacts())return
+        let load=0
+        for(let k=0;k<m.numContacts();k++)load+=m.contactImpulse(k)
+        if(load<1e-6)return
+        const n=m.normal(),sign=flipped?1:-1
+        if(sign*n.y<.38||sign*up.dot(n)<.6)return
+        normal.addScaledVector(n,sign*load)
+        tire.load+=load
+      })
+    }
+    if(!tire.load)return null
+    normal.normalize()
+    return tire
+  }
+  shedMass(obj,mass) {
+    const ratio=(obj.mass-mass)/obj.mass
+    for(const c of obj.colliders)c.setMass(c.mass()*ratio)
+    obj.mass-=mass
+    obj.body.recomputeMassPropertiesFromColliders()
+  }
+  awaken(obj){
+    if(!obj.body){
+      for(const c of obj.colliders||[obj.collider])this.release(c)
+      this.attach(obj)
+    }else if(obj.body.isKinematic()){
+      const velocity=obj.vehicle?vec(0,0,-obj.velocity).applyQuaternion(obj.q):obj.body.linvel()
+      // A late fracture can release a car already riding down a moving
+      // panel. Carry its measured descent across the change of body type.
+      // Discontinuous drops are loss of support, not a downward impulse.
+      if(obj.vehicle&&(obj.span||obj.deck)&&obj.bridge?.moving?.size){
+        const descent=obj.body.linvel().y
+        if(descent<velocity.y&&descent> -4.5)velocity.y=descent
+      }
+      // Reinsert the compound body so a moving guide joins a dynamic
+      // solver island immediately, including tanks and aircraft wrecks.
+      if(obj.hulls){
+        this.remove(obj)
+        this.attach(obj)
+      }else obj.body.setBodyType(R.RigidBodyType.Dynamic,true)
+      obj.body.setAngularDamping(.49)
+      obj.body.setLinearDamping(.045)
+      obj.body.setLinvel(velocity,true)
+      if(obj.vehicle&&obj.turn){
+        const {travel,left,radius}=obj.turn
+        if(travel)obj.body.setAngvel(vec(0,(left?1:-1)*obj.velocity/radius,0),true)
+        obj.turn=obj.v=null
+      }
+    }
+    obj.active=true
+  }
+  hold(obj,on){
+    const mask=on ? groups(HELD,WORLD|SOLID|RUBBLE|FALLING) : collisionGroups(obj)
+    for(const c of obj.colliders)c.setCollisionGroups(mask)
+    obj.body.setGravityScale(on?0:1,true)
+    obj.body.enableCcd(true)
+  }
+  remove(obj){
+    if(!obj.collider)return
+    if(obj.kind==='ruin'&&this.freshSteps.length){
+      this.freshSteps=this.freshSteps.filter(step=>!obj.steps.includes(step))
+    }
+    if(obj.body){
+      for(const c of obj.colliders){
+        this.targets.delete(c.handle)
+        this.wallPairs.delete(c.handle)
+      }
+      this.scene.removeRigidBody(obj.body)
+      this.dirty=true
+    }else for(const c of obj.colliders||[obj.collider])this.release(c)
+    obj.collider=obj.colliders=obj.body=null
+  }
+  sync(){
+    if(!this.dirty)return
+    this.scene.updateSceneQueries()
+    this.dirty=false
+  }
+  ray(origin,dir,max=400,skip=null,includeDebris=false) {
+    this.sync()
+    const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
+      undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|CHIP:0)),skip?.collider,skip?.body)
+    if(!hit)return null
+    const p=origin.clone().addScaledVector(dir,hit.toi)
+    const handle=hit.collider.handle
+    return {p,normal:toVec(hit.normal),dist:hit.toi,obj:this.targets.get(handle),...this.feature(handle,p,hit.featureId)}
+  }
+  // Hostile sight and projectiles share the same cover. A held vehicle or
+  // loose slab can screen the player. A shower of chips cannot blind a crew.
+  responseRay(origin,dir,max,skip=null){
+    this.sync()
+    this.coverFilter??=collider=>{
+      const a=this.targets.get(collider.handle)
+      if(!a?.rubble)return true
+      const s=a.s
+      return a.mass>=.1&&Math.max(s.x*s.y,s.x*s.z,s.y*s.z)>=.64
+    }
+    const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
+      undefined,groups(WORLD,WORLD|SOLID|FALLING|RUBBLE|HELD),skip?.collider,skip?.body,this.coverFilter)
+    if(!hit)return null
+    return {p:origin.clone().addScaledVector(dir,hit.toi),normal:toVec(hit.normal),
+      dist:hit.toi,obj:this.targets.get(hit.collider.handle)}
+  }
+  launchBlocked(obj,dir,range){
+    this.sync()
+    const mask=groups(WORLD,WORLD|SOLID|RUBBLE|FALLING)
+    for(const c of obj.colliders){
+      if(this.scene.castShape(c.translation(),c.rotation(),dir,c.shape,range,false,
+        undefined,mask,undefined,obj.body))return true
+    }
+    return false
+  }
+  move(eye,delta){
+    this.sync()
+    // A terrace can form under a stationary player between movement ticks.
+    // Lift just the feet that it displaced, leaving ordinary ascent to
+    // Rapier's autostep and a flying player completely unaffected.
+    for(const {p,s} of this.freshSteps){
+      const feet=eye.y-1.64
+      if(feet<p.y-s.y*.5-.05||feet>p.y+s.y*.5)continue
+      if(Math.abs(eye.x-p.x)<s.x*.5 && Math.abs(eye.z-p.z)<s.z*.5)
+        eye.y=p.y+s.y*.5+1.68
+    }
+    this.freshSteps.length=0
+    this.probe.setTranslation({x:eye.x,y:eye.y-.74,z:eye.z})
+    this.controller.computeColliderMovement(this.probe,delta,undefined,groups(WORLD,WORLD|SOLID|RUBBLE|FALLING))
+    const actual=this.controller.computedMovement()
+    eye.add(actual)
+    limitToLand(eye,this.harbor?BOUNDS:CENTRAL,1)
+    const solid=!this.harbor||onLand(eye.x,eye.z)
+    const ground=solid?this.craters?.heightAt(eye.x,eye.z)??0:WATER
+    eye.y=clamp(eye.y,ground+1.67,232)
+    return this.controller.computedGrounded()||solid&&eye.y<=ground+1.68
+  }
+  step() {
+    this.scene.step(this.events)
+    this.dirty=false
+    const contacts=[]
+    const read=(a,b,first,second,patch=null,ongoing=false)=>{
+      // Read the contact patch before mutating the scene. The reported normal
+      // points out of the second surface, toward the first body.
+      this.scene.narrowPhase.contactPair(a,b,(manifold,flipped)=>{
+        const count=manifold.numSolverContacts()
+        if(!count)return
+        const point=vec()
+        for(let i=0;i<count;i++)point.add(manifold.solverContactPoint(i))
+        point.divideScalar(count)
+        const normal=toVec(manifold.normal()).multiplyScalar(flipped?1:-1)
+        let impulse=0
+        for(let i=0;i<manifold.numContacts();i++)impulse+=manifold.contactImpulse(i)
+        contacts.push([first,second,{point,normal,impulse,patch,ongoing,first:this.feature(a,point,flipped?manifold.subshape2():manifold.subshape1()),
+          second:this.feature(b,point,flipped?manifold.subshape1():manifold.subshape2())}])
+      })
+    }
+    this.events.drainCollisionEvents((a,b,started)=>{
+      const first=this.targets.get(a),second=this.targets.get(b)
+      if(!first||!second||first===second)return
+      const owner=first.kind==='tower'?second:second.kind==='tower'?first:null
+      if(owner?.rubble&&(owner.originTower||owner.masonry||owner.kind==='section')&&
+        owner.originTower!==(owner===first?second:first)){
+        const [h,k]=owner===first?[a,b]:[b,a]
+        let surfaces=this.wallPairs.get(h)
+        if(!started){surfaces?.delete(k);return}
+        if(!surfaces)this.wallPairs.set(h,surfaces=new Map())
+        surfaces.set(k,{tower:owner===first?second:first,tiles:new WeakSet(),fresh:true})
+      }else if(started)read(a,b,first,second)
+    })
+    for(const [h,surfaces] of this.wallPairs){
+      const obj=this.targets.get(h)
+      for(const [k,patch] of surfaces){
+        if(!obj||patch.tower!==this.targets.get(k)){surfaces.delete(k);continue}
+        if(patch.fresh||obj.speedBefore>3||obj.beforeW&&Math.hypot(obj.beforeW.x,obj.beforeW.y,obj.beforeW.z)>2){
+          const before=contacts.length
+          read(h,k,obj,patch.tower,patch,!patch.fresh)
+          if(contacts.length>before)patch.fresh=false
+        }
+      }
+      if(!surfaces.size)this.wallPairs.delete(h)
+    }
+    return contacts
+  }
+  read(obj){
+    obj.p.copy(obj.body.translation())
+    obj.q.copy(obj.body.rotation())
+  }
+  dispose(){
+    if(!this.scene)return
+    this.events.free()
+    this.scene.free()
+    this.targets.clear()
+    this.features.clear()
+    this.wallPairs.clear()
+    this.freshSteps.length=0
+    this.landColliders.clear()
+    this.craters=null
+    this.scene=this.events=this.controller=this.probe=null
+  }
+}

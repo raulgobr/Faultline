@@ -1,0 +1,333 @@
+import {clamp,EDGE,PITCH,SIDE,UP,vec} from './common.js'
+import {localGrid,northGrid} from './world.js'
+import {end} from './harbor.js'
+
+export const streetCount=SIDE*2+1, laneOffset=1.82
+export const spanPace=.57
+export const laneIndex=(street,sign)=>street*2+Number(sign>0)
+export const streetsTotal=streetCount*2+northGrid.bottom-northGrid.top+1
+// North-south streets at the same X share hazard bins. East-west lanes
+// keep their original numbers on the island, followed by Northbank.
+export const streetAt=(axis,i)=>!axis?SIDE+i:i<-SIDE?streetCount*2+i-northGrid.top:streetCount+SIDE+i
+const quay=-SIDE*PITCH,arrival=northGrid.bottom*PITCH
+
+// Share the circular road cutouts between approach planning and traffic.
+// The street index uses bounds, the last braking probe uses the actual rim.
+const records=new WeakMap(),empty=[]
+export function roadCutouts(field){
+  if(!field?.list?.length)return empty
+  const cached=records.get(field)
+  if(cached&&cached.revision===field.revision&&cached.list.length===field.list.length)return cached.list
+  const list=[],bins=new Map()
+  let max=0
+  for(const p of field.list){
+    const r=p.radius,key=Math.floor(p.x/PITCH)*64+Math.floor(p.z/PITCH)
+    const h={p,a:{kind:'crater'},radius:r,rx:r,rz:r,x:r,z:r,bottom:0}
+    max=Math.max(max,r)
+    list.push(h)
+    let bin=bins.get(key)
+    if(!bin)bins.set(key,bin=[])
+    bin.push(h)
+  }
+  records.set(field,{list,bins,max,revision:field.revision})
+  return list
+}
+
+export function nearbyCutouts(field,p,reach,into){
+  if(!roadCutouts(field).length)return
+  const {bins,max}=records.get(field),r=reach+max
+  const left=Math.floor((p.x-r)/PITCH),right=Math.floor((p.x+r)/PITCH)
+  const top=Math.floor((p.z-r)/PITCH),bottom=Math.floor((p.z+r)/PITCH)
+  for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
+    const bin=bins.get(i*64+j)
+    if(bin)for(const h of bin)if(Math.abs(h.p.x-p.x)<reach+h.x&&Math.abs(h.p.z-p.z)<reach+h.z)into.push(h)
+  }
+}
+
+// Center checks miss the leading axle of a bus or an engine parked
+// across the lip. Match the wheelbase and sample both sides of the track.
+export function axleLost(field,u){
+  if(!field?.list?.length)return false
+  const {p,q,s}=u
+  const fx=-2*(q.x*q.z+q.y*q.w),fz=2*(q.x*q.x+q.y*q.y)-1
+  const span=s.z*(u.kind==='tanker'?.36:.31),track=s.x*.425
+  const low=field.heightAt(p.x,p.z)
+  if(low!=null&&Math.abs(low)>.16)return true
+  for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
+    const h=field.heightAt(p.x+i*span*fx-j*track*fz,p.z+i*span*fz+j*track*fx)
+    if(h!=null&&Math.abs(h)>.16)return true
+  }
+  return false
+}
+
+function laneCut(grid,street,key,across,from,to,lane,margin){
+  if(!grid?.cutouts?.length)return false
+  for(const h of grid.streets[street]){
+    if(!h.radius)continue
+    const along=h.p[key]-clamp(h.p[key],Math.min(from,to),Math.max(from,to))
+    const side=h.p[across]-lane
+    if(along*along+side*side<(h.radius+margin)**2)return true
+  }
+  return false
+}
+
+export function nextJunction(car,pos){
+  if(!car.axis&&car.p.z<quay&&car.p.z>arrival)return car.sign*(car.sign<0?arrival:quay)
+  return (Math.floor(pos/PITCH)+1)*PITCH
+}
+
+const probe=vec()
+function surface(bridge,car,z){
+  if(z> -EDGE||z< -end)return 0
+  return bridge.surfaceAt(probe.set(car.p.x,0,z),.77)
+}
+
+// On the approaches two lanes zip into one. Keep the longitudinal order
+// of the stream, so a car always owns its space in the receiving lane.
+// The tapers finish before either driver has to choose the next turn.
+export function bridgeLane(car){
+  const d=-car.p.z
+  const onSpan=d>=EDGE&&d<=end
+  if(onSpan||car.span){
+    car.span=onSpan
+    car.outside??=car.serial%2===0
+    car.ramp=0
+    if(car.outside){
+      const shift=2.96
+      const t=clamp(Math.min(d-EDGE,end-d)/32,0,1)
+      car.p.x=PITCH-car.sign*(laneOffset+shift*t*t*(3-2*t))
+      car.ramp=shift*6*t*(1-t)*(d<(EDGE+end)*.5?1:-1)/32
+      car.q.setFromAxisAngle(UP,Math.atan2(-car.ramp,-car.sign))
+    }
+  }
+  return onSpan
+}
+
+// Drivers ease off on the last straight before merging into the slower
+// bridge stream. Preserve their free-flow cruise speed on the far shore.
+export function bridgeSpeed(car,cruise){
+  if(car.span)return cruise*spanPace
+  const approach=car.sign<0?EDGE+car.p.z:-end-car.p.z
+  if(approach<0||approach>31)return cruise
+  return Math.min(cruise,Math.sqrt((cruise*spanPace)**2+5.4*approach))
+}
+
+// A guide can follow gentle deflection, but cannot straddle a breaking
+// joint. Hand the entire chassis to the solver before the two axles are
+// carried down through a higher neighbouring panel. Include the overhang
+// and the next step of travel, even when both axles are still supported.
+export function breakingDeck(car,dt){
+  const b=car.bridge
+  if(!b?.moving?.size)return false
+  const {x,z}=car.p,side=b.k!==0
+  if(Math.abs(side?z-b.origin.z:x-b.origin.x)>7.8)return false
+  const d=side?(b.k===1?-x:x):-z
+  const reach=car.s.z*.5+.09+car.velocity*dt
+  if(d<EDGE-reach||d>end+reach)return false
+  for(const panel of b.moving){
+    if(panel.failure&&d+reach>=panel.start&&d-reach<=panel.end)return true
+  }
+  return false
+}
+
+// Vehicles have real mass as soon as the ground under their wheels is
+// lost. Otherwise they can brake for a washed-out panel ahead and queue.
+export function bridgeClearance(car){
+  const b=car.bridge
+  if(!b||car.axis||Math.abs(car.p.x-PITCH)>6.6||car.turn?.travel)return Infinity
+  const z=car.p.z,f=car.sign
+  if(z> -EDGE+36||z< -end-36)return Infinity
+  bridgeLane(car)
+  const axle=car.s.z*.301
+  const front=surface(b,car,z+f*axle),rear=surface(b,car,z-f*axle)
+  if(front===null||rear===null||Math.abs(front-rear)>.78)return -1
+  if(front||rear||car.deck){
+    car.deck=!!(front||rear)
+    car.p.y=car.s.y*.5+.035+.5*(front+rear)
+    if(!car.ramp)car.q.setFromAxisAngle(UP,f>0?Math.PI:0)
+    const angle=Math.atan2(front-rear,axle*2)*.5
+    // Apply pitch around the chassis X axis without changing lane yaw.
+    car.q.x=car.q.w*Math.sin(angle);car.q.z=-car.q.y*Math.sin(angle)
+    car.q.w*=Math.cos(angle);car.q.y*=Math.cos(angle)
+    car.body.setNextKinematicRotation(car.q)
+    if(!car.velocity)car.body.setNextKinematicTranslation(car.p)
+  }
+  if(!b.revision)return Infinity
+  const bumper=car.s.z*.5
+  for(let d=bumper;d<=36;d+=2){
+    const h=surface(b,car,z+f*d)
+    if(h!==null)continue
+    // Refine the first unsupported interval. Quantising a driver's
+    // braking distance to two metres keeps reintroducing wheel speed
+    // while the front bumper is approaching a stationary gap.
+    let lo=Math.max(bumper,d-2),hi=d
+    for(let i=0;i<6&&hi>lo;i++){
+      const m=(lo+hi)*.5
+      if(surface(b,car,z+f*m)===null)hi=m
+      else lo=m
+    }
+    return lo-bumper
+  }
+  return Infinity
+}
+
+// Each lane is offset to the driver's right of the road centre. An arc
+// tangent to both lanes starts just before their projected intersection.
+export function planTurn(car,pos,side,crossing,gridState){
+  if(car.turn||crossing-pos>43||car.planned===crossing)return car.turn
+  car.planned=crossing
+  const across=Math.round(car.p[side]/PITCH)
+  const grid=localGrid(car.axis?car.p.z:crossing*car.sign)
+  const outward=car.axis?crossing>=(car.sign>0?grid.right:-grid.left)*PITCH:
+    crossing>=(car.sign>0?grid.bottom:-grid.top)*PITCH
+  const through=outward&&!car.axis&&across===1&&car.bridge?.roadOpen&&
+      (car.sign===-1&&crossing===-quay||car.sign===1&&crossing===arrival)
+  const forced=outward&&!through
+  const key=car.axis?'x':'z',joint=crossing*car.sign,margin=car.s.x*.5+.52
+  const ahead=laneCut(gridState,car.street,key,side,joint,joint+PITCH*car.sign,car.p[side],margin)
+  const code=(car.serial??0)*17+Math.round(crossing/PITCH)*7+across*13+car.axis*3
+  const avenue=!car.axis&&across===1&&car.bridge?.roadOpen
+  const entering=avenue&&joint===(car.sign>0?arrival-PITCH:quay+PITCH)
+  const exiting=avenue&&joint===(car.sign>0?quay:arrival)
+  // The waterfront streets can feed the bridge directly. A closed
+  // span reverts to the ordinary perimeter turn toward the district.
+  const feeder=car.axis&&joint===PITCH&&car.bridge?.roadOpen&&
+    (across*PITCH===quay||across*PITCH===arrival)&&Math.abs(code)%3===1
+  if(!ahead&&!forced&&!feeder&&(through||entering||Math.abs(code)%(exiting?3:5)!==0))return
+  const right=car.axis?car.sign:-car.sign
+  const lo=car.axis?grid.top:grid.left,hi=car.axis?grid.bottom:grid.right
+  let sign=code%2?right:-right
+  if(across>=hi)sign=-1
+  if(across<=lo)sign=1
+  if(feeder)sign=across*PITCH===quay?-1:1
+  if(exiting)sign=right
+  const street=streetAt(1-car.axis,Math.round(crossing/PITCH)*car.sign)
+  if(gridState?.cutouts?.length){
+    const closed=dir=>laneCut(gridState,street,side,key,car.p[side],car.p[side]+PITCH*dir,
+      (crossing+(dir===right?-laneOffset:laneOffset))*car.sign,margin)
+    if(closed(sign)){
+      if(across-sign>=lo&&across-sign<=hi&&!closed(-sign))sign=-sign
+      else if(!forced)return
+    }
+  }
+  const left=sign!==right
+  const corner=crossing+(left?laneOffset:-laneOffset)
+  const radius=Math.min(corner-pos,(left?8.73:6.42)+(car.kind==='tanker'?1.69:0))
+  if(radius<3)return
+  const junction=car.axis?car.street*streetCount+street:street*streetCount+car.street
+  return car.turn={street,sign,junction,left,radius,enter:corner-radius,travel:0,optional:!forced&&!ahead,
+    length:radius*Math.PI*.5,origin:car.p[side],crossing,corner,committed:false}
+}
+
+// A left turn yields to the opposing flow. Reserve neither a blocked
+// junction nor a lane without enough space to clear the crossing.
+export function clearTurn(car,turn,key,side,grid){
+  if(!grid)return true
+  const claimed=grid.claims.get(turn.junction)
+  if(claimed&&claimed!==car)return false
+  if(grid.inBox?.[turn.junction]&(2-car.axis))return false
+  const lane=grid.lanes[laneIndex(turn.street,turn.sign)]
+  const exit=turn.origin*turn.sign+turn.radius,half=car.s.z*.5
+  for(const other of lane){
+    if(other===car||other.active)continue
+    const gap=other.p[side]*turn.sign-exit
+    if(gap> -half-other.s.z*.5-12&&gap<half+other.s.z*.5+6)return false
+  }
+  for(const h of grid.streets[turn.street]){
+    if(h.bottom>car.s.y)continue
+    const width=car.axis?h.rx:h.rz
+    if(Math.abs(h.p[key]-car.sign*turn.corner)>width+car.s.x*.5+.32)continue
+    const gap=h.p[side]*turn.sign-exit,length=car.axis?h.rz:h.rx
+    if(gap> -half-length-8&&gap<half+length+7)return false
+  }
+  if(turn.left)for(const other of grid.lanes[laneIndex(car.street,-car.sign)]){
+    if(other.active)continue
+    const gap=other.p[key]*car.sign-turn.crossing
+    // Include a driver who has passed the stop line even if briefly
+    // stationary. A fast approach also needs room for a long left turn.
+    if(gap< -6-other.s.z*.5||gap>11.12+other.s.z*.5+other.velocity*3.5)continue
+    if(other.turn?.left&&other.serial>car.serial&&!other.turn.committed)continue
+    return false
+  }
+  return true
+}
+
+export function travelLane(car,key,side,pos,travel){
+  const turn=car.turn
+  if(!turn||!turn.committed||pos+travel<=turn.enter){
+    car.p[key]=car.sign*(pos+travel)
+    return
+  }
+  turn.travel+=turn.travel?travel:pos+travel-turn.enter
+  const t=turn.travel
+  const a=Math.min(Math.PI*.5,t/turn.radius),sin=Math.sin(a),cos=Math.cos(a)
+  car.p[key]=car.sign*(turn.enter+turn.radius*sin)
+  car.p[side]=turn.origin+turn.sign*(turn.radius*(1-cos)+Math.max(0,t-turn.length))
+  const fx=car.axis?car.sign*cos:turn.sign*sin
+  const fz=car.axis?turn.sign*sin:car.sign*cos
+  car.q.setFromAxisAngle(UP,Math.atan2(-fx,-fz))
+  car.body.setNextKinematicRotation(car.q)
+  car.v??=vec()
+  car.v.set(fx*car.velocity,0,fz*car.velocity)
+  if(t>=turn.length){
+    car.axis=1-car.axis
+    car.sign=turn.sign
+    car.street=turn.street
+    car.turn=car.planned=car.v=null
+  }
+}
+
+// Crowd.hitBins is already padded for actors straddling a cell edge.
+// Check both current occupation and a walker's projected path toward
+// our lane. No all-pairs traffic-versus-pedestrian pass is needed.
+export function crossingRoom(car,bins,fx,fz,brake){
+  if(!bins?.size)return Infinity
+  const {p,velocity:v}=car
+  const half=car.s.z*.5, width=car.s.x*.5+.54
+  const look=v*v/(2*brake)+.6*v+half+4
+  const turn=car.turn?.committed?car.turn:null
+  const key=car.axis?'x':'z', across=car.axis?'z':'x'
+  const x=p.x+look*fx,z=p.z+look*fz
+  const pad=turn?look+3:4
+  const x0=Math.floor(((turn?p.x:Math.min(x,p.x))-pad)/12),x1=Math.floor(((turn?p.x:Math.max(x,p.x))+pad)/12)
+  const z0=Math.floor(((turn?p.z:Math.min(z,p.z))-pad)/12),z1=Math.floor(((turn?p.z:Math.max(z,p.z))+pad)/12)
+  let room=Infinity
+  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
+    const bin=bins.get(i*128+j)
+    if(!bin)continue
+    for(const a of bin){
+      if(a.dead||a.indoor||a.airborne||a.p.y>p.y+car.s.y*.5||a.p.y+2<p.y-car.s.y*.5)continue
+      const dx=a.p.x-p.x,dz=a.p.z-p.z
+      let along=dx*fx+dz*fz,side=dz*fx-dx*fz
+      let lateral=a.v?a.v.z*fx-a.v.x*fz:0
+      if(turn){
+        // Project onto the curved centreline, including a walker at the
+        // far crosswalk who lies outside the current tangent of the car.
+        const ahead=a.p[key]*car.sign-turn.enter
+        const out=(a.p[across]-turn.origin)*turn.sign
+        const offset=turn.travel||p[key]*car.sign-turn.enter
+        if(ahead<0){
+          along=ahead-offset
+          side=out
+          lateral=(a.v?.[across]||0)*turn.sign
+        }else if(out>=turn.radius){
+          along=turn.length+out-turn.radius-offset
+          side=ahead-turn.radius
+          lateral=(a.v?.[key]||0)*car.sign
+        }else{
+          const acrossRadius=turn.radius-out
+          const radius=Math.hypot(ahead,acrossRadius)
+          along=turn.radius*Math.atan2(ahead,acrossRadius)-offset
+          side=radius-turn.radius
+          lateral=a.v?(a.v[key]*car.sign*ahead-a.v[across]*turn.sign*acrossRadius)/Math.max(radius,.01):0
+        }
+      }
+      if(along<0||along>look)continue
+      const gap=along-half-.36
+      const predicted=side+lateral*clamp(gap/Math.max(2,v),0,1.6)
+      if(Math.abs(side)>width&&Math.abs(predicted)>width&&side*predicted>0)continue
+      room=Math.min(room,Math.max(0,gap-1.52))
+    }
+  }
+  return room
+}

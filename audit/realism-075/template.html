@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faultline 0.7.5 · Realism verification</title>
+<style>
+:root{color-scheme:dark;--sky:#9ad5e2;--ink:#eef3f6;--low:#b6c4ce;--dim:#8ba3b1;--amber:#ffc369;--line:#294151;--deep:#09141d;--panel:#0e202e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.53 system-ui,sans-serif}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+main,header,footer{width:min(1290px,93%);margin:auto}
+header,nav,.row,.tabs,.pick{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:21px 0;border-bottom:1px solid var(--line);justify-content:space-between}
+.brand{font-size:21px;letter-spacing:.13em;font-weight:900;font-style:italic;display:flex;align-items:center}
+.brand:before{content:'';display:inline-block;width:7px;height:24px;transform:skewX(-19deg);background:var(--amber);box-shadow:10px 0 var(--amber);margin:0 23px 0 5px}
+nav a{font-size:14px;color:var(--low);padding:4px;text-decoration:none}
+a{color:var(--sky)}nav a:hover,a:focus{color:white;text-decoration:underline}
+section{margin:42px 0;border-top:1px solid var(--line);padding-top:30px}
+#frames{border:0;margin-top:30px;padding:0}
+.hero{margin:34px 0 20px;display:grid;grid-template-columns:1.55fr 1fr;gap:3vw;align-items:end}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,4.4vw,63px);line-height:1.07;letter-spacing:-.043em;font-weight:740;margin:10px 0 14px}
+h2{font-size:clamp(24px,2.4vw,35px);line-height:1.25;letter-spacing:-.025em;margin:0 0 12px}
+h3{font-size:17px}
+p{color:var(--low);max-width:84ch}
+small,.eyebrow,.tag,.counter{font:600 12px/1.55 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em;color:var(--sky)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.badges div{border-top:2px solid #5b8392;padding:11px 1px}
+.badges b{font:600 clamp(24px,2.7vw,39px)/1.1 ui-monospace,monospace;display:block;color:var(--amber)}
+.badges span{font-size:14px;color:var(--low)}
+button,input,select{font:inherit;color:var(--ink);border:1px solid #375161;background:#102432;padding:8px 14px;border-radius:4px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--sky)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+button[aria-pressed=true]{background:var(--amber);color:#152331;font-weight:700;border-color:var(--amber)}
+.tabs{gap:7px;font-size:14px}
+.row{justify-content:space-between;margin:18px 0 15px}
+figure{margin:0;min-width:0}
+.pics{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+figure button{width:100%;padding:0;display:block;position:relative;cursor:zoom-in;background:#09141d;overflow:hidden}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+figcaption{position:absolute;bottom:10px;left:11px;padding:5px 9px;border-radius:3px;background:#06131ceb;color:#fff;font-size:13px;font-weight:650}
+#caption{font-size:16px;margin:13px 0 6px;max-width:98ch}
+.muted{color:var(--dim);font-size:14px}
+.explain{display:grid;grid-template-columns:1fr 1fr;gap:3vw;margin:22px 0 0}
+.explain article{border-left:2px solid var(--line);padding-left:17px}
+.explain p,li,.fact{font-size:15px;line-height:1.58;margin:6px 0}
+.explain h3{color:var(--sky)}
+.pick{gap:9px;font-size:15px}
+input{flex:1;min-width:min(222px,100%);width:100%}
+select{max-width:100%}
+#count{margin:14px 0 8px;display:block}
+details{border-top:1px solid var(--line)}
+summary{display:grid;grid-template-columns:75px 1fr auto 18px;align-items:center;gap:17px;list-style:none;padding:17px 5px}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#112635}
+summary:after{content:'+';font-size:20px;line-height:1;color:var(--dim)}
+details[open] summary:after{content:'−'}
+summary b{font-size:16px;font-weight:620}
+summary .tag{font-size:11px;color:#a6ddc9}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:18px 25px;padding:2px 6px 25px 97px}
+.detail p{font-size:15px}
+.detail h3{color:var(--amber);margin:0 0 5px;font:600 14px/1.5 system-ui}
+.detail details{grid-column:1/-1}
+.metrics{overflow:auto}
+table{width:100%;text-align:right;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;border-collapse:collapse}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--sky);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+tbody tr:nth-child(even){background:var(--panel);color:var(--amber)}
+#method{margin:12px 0 20px}
+ul{padding-left:22px;max-width:92ch;color:var(--low)}
+li{padding:3px 4px}li::marker{color:var(--amber)}
+footer{color:var(--dim);padding:24px 0 40px;border-top:1px solid var(--line);font-size:14px}
+code{font-size:13px;overflow-wrap:anywhere}
+dialog{max-width:min(96vw,1550px);padding:10px;border:1px solid var(--line);background:#09141d;color:white}
+dialog img{max-height:76vh;object-fit:contain}
+dialog .row{margin:10px 2px 0;gap:10px}
+dialog::backdrop{background:#030e16eb}
+@media(max-width:850px){.hero,.explain,.detail{grid-template-columns:1fr}.detail{padding-left:8px}.hero{gap:16px}.explain{gap:16px}.pics{grid-template-columns:1fr}summary{grid-template-columns:64px 1fr 14px;gap:8px}summary .tag{display:none}.row{align-items:flex-start}h1{font-size:39px}.tabs button{padding:7px 9px}.pick select{flex:1}main,header,footer{width:91%}.badges span{font-size:13px}header{gap:8px}nav{gap:10px}.brand{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header id="top"><div class="brand">FAULTLINE</div><nav><a href="#frames">Screenshots</a><a href="#checks">Findings</a><a href="#timing">Performance</a><a href="#limits">Limits</a></nav></header>
+<main>
+<div class="hero"><div><div class="eyebrow">Breakwater City &nbsp; / &nbsp; Alpha 0.7.5 &nbsp; / &nbsp; 30 Dec 2026</div>
+<h1>Realism verification</h1><p id="intro"></p></div>
+<div class="badges"><div><b>37</b><span>Findings tested</span></div><div><b>64</b><span>Test files passed</span></div><div><b>42</b><span>New frames</span></div></div></div>
+<section id="frames">
+<div class="row"><div id="tabs" class="tabs" aria-label="Scenes"></div><span class="muted">Clear daylight · Select an image to enlarge</span></div>
+<div class="pics" id="pictures"></div>
+<p id="caption" aria-live="polite"></p>
+<p class="muted">Captured from the game at 1024 × 576 with a scripted camera and software rendering. The evidence folder includes all 42 frames.</p>
+<div class="explain"><article><h3>How the deck moved</h3><p id="launch"></p></article><article><h3>What happened to the people</h3><p id="people"></p></article></div>
+</section>
+<section id="checks"><h2>Findings from 0.7.4</h2><p>Select a finding for the original observation, the change in 0.7.5, the measured result and any remaining limits. A pass applies to the reported test case.</p>
+<div class="pick" style="margin-top:18px"><input id="query" type="search" aria-label="Search findings" placeholder="Search a finding, result or ID"><select id="group" aria-label="Area"><option value="">All areas</option></select><select id="severity" aria-label="Priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option></select><button id="clear">Reset</button><button id="csv">Export CSV</button></div>
+<span id="count" class="counter" role="status"></span><div id="results"></div>
+</section>
+<section id="timing"><h2>Simulation time and memory</h2>
+<div class="metrics"><table><thead><tr><th>Eight-second run</th><th>Build</th><th>Median</th><th>95th percentile</th><th>Worst step</th><th>Over 16.67 ms</th><th>Peak RSS</th></tr></thead><tbody id="costs"></tbody></table></div>
+<p id="method" class="muted"></p><div class="explain"><article><h3>Memory after leaving the city</h3><p id="memory"></p></article><article><h3>Browser or desktop</h3><p id="advice"></p></article></div></section>
+<section id="limits"><h2>Where realism still falls short</h2><ul id="caveats"></ul><div class="explain"><article><h3>Try the new build</h3><p id="play"></p></article><article><h3>Evidence and provenance</h3><p>The 0.7.5 folder contains the recorded probes and test logs. Some reused scripts print their original 0.7.4 label. The game build and its measurements are identified in the accompanying README. The previous report remains available as Faultline-Realism-Audit.html.</p></article></div></section>
+</main>
+<footer><a href="#top">Back to top</a> &nbsp;·&nbsp; Portable game SHA-256 &nbsp;<code id="hash"></code></footer>
+<dialog id="light"><img id="large" alt=""><div class="row"><b id="which"></b><div class="tabs"><button id="swap">Next view</button><button id="close">Close</button></div></div></dialog>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+const $=id=>document.getElementById(id),d=JSON.parse($('data').textContent)
+$('data').remove()
+function element(tag,parent,content,style){
+ const node=document.createElement(tag)
+ if(content!=null)node.textContent=content
+ if(style)node.className=style
+ parent.append(node)
+ return node
+}
+for(const [id,value] of Object.entries({intro:d.summary[0],launch:d.summary[1],people:d.summary[2],play:d.summary[3],memory:d.memory,method:d.performance,advice:d.recommend,hash:d.sha}))$(id).textContent=value
+for(const text of d.limitations)element('li',$('caveats'),text)
+let active=0,frame=0
+function enlarge(n){
+ const scene=d.gallery[active]
+ frame=n%scene.files.length
+ $('large').src=scene.files[frame]
+ $('which').textContent=$('large').alt=scene.name+' · '+scene.labels[frame]
+ if(!$('light').open)$('light').showModal()
+}
+$('swap').onclick=()=>enlarge(frame+1)
+$('close').onclick=()=>$('light').close()
+$('light').onclose=()=>$('large').removeAttribute('src')
+function scene(index){
+ active=index
+ const current=d.gallery[index]
+ Array.from($('tabs').children).forEach((button,j)=>button.setAttribute('aria-pressed',String(j===index)))
+ $('pictures').replaceChildren()
+ $('pictures').style.setProperty('--n',current.files.length)
+ current.files.forEach((url,j)=>{
+  const panel=element('figure',$('pictures')),btn=element('button',panel)
+  const photo=element('img',btn)
+  photo.alt=current.name+' · '+current.labels[j]
+  photo.src=url
+  element('figcaption',btn,current.labels[j])
+  btn.onclick=()=>enlarge(j)
+ })
+ $('caption').textContent=current.caption
+}
+d.gallery.forEach((s,i)=>element('button',$('tabs'),s.name).onclick=()=>scene(i))
+scene(0)
+for(const [key,label] of Object.entries(d.groups))element('option',$('group'),label).value=key
+let visible=[]
+function filter(){
+ const q=$('query').value.toLowerCase().trim(),g=$('group').value,p=$('severity').value
+ visible=d.rows.filter(r=>(!g||r.group===g)&&(!p||r.priority===p)&&(!q||Object.values(r).join(' ').toLowerCase().includes(q)))
+ $('count').textContent=visible.length+' of '+d.rows.length+' findings'
+ $('results').replaceChildren()
+ for(const row of visible){
+  const block=element('details',$('results')),heading=element('summary',block)
+  element('small',heading,row.id)
+  element('b',heading,row.title)
+  element('span',heading,row.priority+'  /  '+(row.status==='fixed'?'Pass':row.status),'tag')
+  const div=element('div',block,null,'detail')
+  for(const [k,h] of [['observed','Observed in 0.7.4'],['change','Changed in 0.7.5'],['result','What the check showed'],['limit','Remaining limit'],['repro','Original test setup']]){
+   if(!row[k])continue
+   const part=element('article',div)
+   element('h3',part,h)
+   element('p',part,row[k])
+  }
+ }
+}
+$('query').oninput=$('group').onchange=$('severity').onchange=filter
+$('clear').onclick=()=>{for(const key of ['query','group','severity'])$(key).value='';filter()}
+$('csv').onclick=()=>{
+ const keys=['id','priority','title','status','observed','change','result','limit','repro']
+ const csv=[keys.join(','),...visible.map(r=>keys.map(k=>'"'+String(r[k]).replaceAll('"','""')+'"').join(','))].join('\r\n')
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
+ link.download='Faultline-075-checks.csv'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+}
+filter()
+for(const test of d.timings)for(const [key,ver] of [['before','0.7.4'],['after','0.7.5']]){
+ const t=test[key],r=element('tr',$('costs'))
+ for(const val of [test.name,ver,t.p50.toFixed(2)+' ms',t.p95.toFixed(2)+' ms',t.worst.toFixed(2)+' ms',t.over+' / 1,440',t.mem.toFixed(1)+' MiB'])element('td',r,val)
+}
+</script>
+</body></html>

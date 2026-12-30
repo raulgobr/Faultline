@@ -1,0 +1,19 @@
+# Faultline project memory
+
+Read [SESSION_NOTES.md](SESSION_NOTES.md) for the last verified build and handoff. [README.md](README.md) contains controls, the source guide and the build commands. Follow the user's latest request and treat past work in the notes as background.
+
+## What the player cares about
+
+- Keep developing **Faultline**, our original first-person destruction sandbox in fictional, New York-inspired Breakwater City. The early reference was a starting point. Continue with the game's own identity, assets and mechanics.
+- Prioritize believable physics, visible consequences, detailed streets and stable frame rates. Preserve collisions with columns and rooftop equipment, damage spreading between buildings, debris left on the ground, physical craters, destructible bridges, dense traffic, evacuation and emergency response.
+- Keep screen shake off, the player very hard to kill, the FPS readout available and screenshots usable during play. Preserve deliberate severity-based escalation, reduced accuracy for distant ground units, enemy identification, strongest-target focus and pursuit after reappearing.
+- Give short, honest time estimates when asked. Tell the user when a playable build is ready, even if additional verification continues. Include plain local filenames and controls because links have failed for this user.
+- The user welcomes parallel work on independent tasks. Check the actual session limit and applicable instructions before delegating. Keep heavy tests and browser runs resource-bounded. The PC previously froze during a runaway test.
+- The user explicitly cancelled the shutdown request. Leave the PC on.
+
+## Working in this folder
+
+- The user opens `Faultline.html` directly from **Desktop → Destroyer**. `Faultline-City.html` is a relative symlink to it. Keep that shortcut working. `Faultline-FPS.html` and `Faultline-Playtest.html` are older builds.
+- Edit the source and build with `npm run build` when shipping game changes. Check the portable file in a browser. Use `npm run audit` for the separate HTML report. Rebuilding the report packages existing evidence and does not rerun measurements.
+- Run the relevant tests first. The default `npm test` runs files serially. Avoid formatting entire cyclic physics worlds in failing assertions. Compare IDs or booleans such as `assert.ok(actual === expected)` for object identity.
+- For a new screenshot report, compare timestamps in `~/Downloads/Faultline*.png` and `~/Pictures/Screenshot*.png`. Inspect the relevant game image and check which build was open. Distinguish the user's capture from an approximate replay.

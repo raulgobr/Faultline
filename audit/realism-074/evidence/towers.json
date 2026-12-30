@@ -1,0 +1,181 @@
+{
+  "island12": {
+    "buildingXZ": [
+      84,
+      -140
+    ],
+    "floorCount": 10,
+    "depth": 4,
+    "trim": 4,
+    "disconnectedBays": 12,
+    "retainedLoadFraction": 0.796,
+    "intactPaths": 17,
+    "pendingBefore": false,
+    "pendingAfter": false,
+    "remainingInCap": 68,
+    "standingFloors": 10,
+    "fallingBays": 0,
+    "cappedFloorsScored": 0
+  },
+  "island13": {
+    "buildingXZ": [
+      84,
+      -140
+    ],
+    "floorCount": 10,
+    "depth": 4,
+    "trim": 3,
+    "disconnectedBays": 13,
+    "retainedLoadFraction": 0.796,
+    "intactPaths": 17,
+    "pendingBefore": false,
+    "pendingAfter": true,
+    "remainingInCap": 81,
+    "standingFloors": 5,
+    "fallingBays": 81,
+    "cappedFloorsScored": 5
+  },
+  "island16": {
+    "buildingXZ": [
+      84,
+      -140
+    ],
+    "floorCount": 10,
+    "depth": 4,
+    "trim": 0,
+    "disconnectedBays": 16,
+    "retainedLoadFraction": 0.796,
+    "intactPaths": 17,
+    "pendingBefore": false,
+    "pendingAfter": true,
+    "remainingInCap": 84,
+    "standingFloors": 5,
+    "fallingBays": 84,
+    "cappedFloorsScored": 5
+  },
+  "rounds": {
+    "layers": 7,
+    "live": 158,
+    "adjacentScars": 7,
+    "firstBearing": 1,
+    "secondBearing": 1,
+    "drift": 0,
+    "origin": [
+      12.987,
+      70.512,
+      45.044
+    ],
+    "dir": [
+      -0.047,
+      0.068,
+      -0.997
+    ],
+    "hits": [
+      {
+        "tick": 1,
+        "chips": 0.76,
+        "live": 158,
+        "foot": 1,
+        "end": 1,
+        "stillInScene": true
+      },
+      {
+        "tick": 9,
+        "chips": 1.52,
+        "live": 158,
+        "foot": 1,
+        "end": 1,
+        "stillInScene": true
+      },
+      {
+        "tick": 17,
+        "chips": 2.28,
+        "live": 158,
+        "foot": 1,
+        "end": 1,
+        "stillInScene": true
+      },
+      {
+        "tick": 25,
+        "chips": 3.04,
+        "live": 158,
+        "foot": 1,
+        "end": 1,
+        "stillInScene": true
+      },
+      {
+        "tick": 33,
+        "chips": 3.8,
+        "live": 158,
+        "foot": 1,
+        "end": 1,
+        "stillInScene": true
+      },
+      {
+        "tick": 41,
+        "chips": 4.56,
+        "live": 158,
+        "foot": 1,
+        "end": 1,
+        "stillInScene": true
+      },
+      {
+        "tick": 49,
+        "chips": 5.32,
+        "live": 158,
+        "foot": 1,
+        "end": 1,
+        "stillInScene": false
+      }
+    ],
+    "stillInScene": false,
+    "looseSections": 29,
+    "solidPiles": 0
+  },
+  "blasts": {
+    "layers": 7,
+    "live": 158,
+    "adjacentScars": 7,
+    "firstBearing": 1,
+    "secondBearing": 1,
+    "drift": 0,
+    "origin": [
+      6.566,
+      59.082,
+      44.566
+    ],
+    "dir": [
+      -0.047,
+      0.068,
+      -0.997
+    ],
+    "at1.01": {
+      "active": true,
+      "live": 158,
+      "chips": 0
+    },
+    "at0.99": {
+      "active": true,
+      "live": 145,
+      "chips": 2
+    },
+    "stillInScene": true,
+    "looseSections": 0,
+    "solidPiles": 0
+  },
+  "support": {
+    "layers": 7,
+    "live": 158,
+    "adjacentScars": 7,
+    "firstBearing": 1,
+    "secondBearing": 1,
+    "drift": 0,
+    "released": true,
+    "pilesFromTarget": 10,
+    "colliders": 3943,
+    "tracked": 3942,
+    "stillInScene": false,
+    "looseSections": 10,
+    "solidPiles": 13
+  }
+}

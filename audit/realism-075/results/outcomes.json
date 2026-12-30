@@ -1,0 +1,10 @@
+{
+  "slug":"outcomes",
+  "items":[{
+    "id":"OUT-01",
+    "status":"fixed",
+    "change":"Resolve the region hit and the force of the contact before recording a fatality. Glancing hits interrupt a stride. A harder limb hit can make someone kneel, then walk guardedly and run. Injured officers and firefighters pause their work. A follow-up hit can worsen the outcome.",
+    "result":"All five tools produced a survivor on the separate limb trials with the camera near and far. At 0.75 seconds, two actors were walking guardedly and three remained incapacitated in each group. All five escaped by 7.5 seconds, without fatalities or points. The five original centered attacks were still fatal and the five shots or swings facing away still missed. Repeated fatality calls counted once.",
+    "limit":"The game uses timed reactions and broad hit regions. Centered head and torso contacts and a direct explosive bolt are still immediately fatal. There is no medical treatment simulation."
+  }]
+}

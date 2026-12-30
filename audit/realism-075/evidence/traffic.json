@@ -1,0 +1,389 @@
+{
+  "version": "0.7.4",
+  "stepsPerSecond": 60,
+  "road": {
+    "scene": "Isolated lanes. Seven cars and four adult-sized civilian capsules. Two and a half seconds at 60 Hz. Initial 1.2 s recovery models a landing, upright control starts without recovery. No surrounding street traffic, dispatch or buildings.",
+    "tests": [
+      {
+        "label": "guided",
+        "initialSpeed": 10,
+        "clearance": 0.45,
+        "recovery": 1.2,
+        "minBumperGap": -2.236,
+        "aliveTorsoOverlapSteps": 0,
+        "firstOverlapSpeed": null,
+        "deepest": null,
+        "deathTime": 0.017,
+        "minimumSpeed": 0,
+        "stopTime": 1.15,
+        "gapAtStop": -4.676,
+        "dead": true,
+        "carTravel": 5.599,
+        "finalSpeed": 0
+      },
+      {
+        "label": "released",
+        "initialSpeed": 10,
+        "clearance": 0.45,
+        "recovery": 1.2,
+        "minBumperGap": -2.279,
+        "aliveTorsoOverlapSteps": 0,
+        "firstOverlapSpeed": null,
+        "deepest": null,
+        "deathTime": 0.017,
+        "minimumSpeed": -0.005,
+        "stopTime": 1.433,
+        "gapAtStop": -4.983,
+        "dead": true,
+        "carTravel": 7.1,
+        "finalSpeed": 0
+      },
+      {
+        "label": "guidedWithRoom",
+        "initialSpeed": 10,
+        "clearance": 17,
+        "recovery": 1.2,
+        "minBumperGap": 3.109,
+        "aliveTorsoOverlapSteps": 0,
+        "firstOverlapSpeed": null,
+        "deepest": null,
+        "minimumSpeed": 0.334,
+        "dead": false,
+        "carTravel": 14.98,
+        "finalSpeed": 1.058
+      },
+      {
+        "label": "guidedUpright",
+        "initialSpeed": 10,
+        "clearance": 0.45,
+        "recovery": 0,
+        "minBumperGap": -2.236,
+        "aliveTorsoOverlapSteps": 0,
+        "firstOverlapSpeed": null,
+        "deepest": null,
+        "deathTime": 0.017,
+        "minimumSpeed": 0,
+        "stopTime": 1.15,
+        "gapAtStop": -4.676,
+        "dead": true,
+        "carTravel": 5.599,
+        "finalSpeed": 0
+      }
+    ],
+    "rearEnd": {
+      "initialGap": 0.16,
+      "initialSpeed": 13,
+      "releaseTime": 0.017,
+      "peakLeadSpeed": 7.03,
+      "rearDamage": 0.149,
+      "leadDamage": 0.149
+    },
+    "parkedCrater": {
+      "radius": 9.18,
+      "depth": 3.23,
+      "dynamic": true,
+      "centerY": -1.879,
+      "occupied": false
+    },
+    "counters": {
+      "fatalities": {
+        "civilian": 3,
+        "officer": 0,
+        "trooper": 0,
+        "firefighter": 0
+      },
+      "vehicles": 0
+    }
+  },
+  "bridge": {
+    "scene": "Full starting Arena and Crowd at 60 Hz. No response dispatch, sound or rendering. One Impulse on Northbank and one independent East Harbor cutter fixture, West Harbor untouched.",
+    "before": {
+      "cars": 882,
+      "occupied": 702,
+      "civilians": 1040,
+      "northboundAndSouthbound": 32
+    },
+    "impulseOrigin": [
+      56,
+      8,
+      -345.125
+    ],
+    "eastCut": {
+      "panel": 17,
+      "cell": 4,
+      "initialApproachGap": 20.67,
+      "origin": [
+        366.125,
+        6,
+        -54.125
+      ],
+      "hit": "deck"
+    },
+    "driverOnlyEast": {
+      "intact": {
+        "seconds": 18,
+        "passedInner": 4,
+        "passedOuter": 5,
+        "released": 0,
+        "outerPathContinuous": true,
+        "stoppedOuter": 0,
+        "stoppedInner": 0
+      },
+      "punctured": {
+        "seconds": 18,
+        "passedInner": 0,
+        "passedOuter": 5,
+        "released": 0,
+        "outerPathContinuous": true,
+        "stoppedOuter": 0,
+        "stoppedInner": 4
+      }
+    },
+    "hits": [
+      {
+        "p": [
+          56,
+          0.12,
+          -345.125
+        ],
+        "r": 9.65
+      },
+      {
+        "p": [
+          51.775,
+          3.964,
+          -341.947
+        ],
+        "r": 5.5
+      },
+      {
+        "p": [
+          59.684,
+          3.446,
+          -339.046
+        ],
+        "r": 5.5
+      },
+      {
+        "p": [
+          62.591,
+          4.5,
+          -360.405
+        ],
+        "r": 5.5
+      }
+    ],
+    "snapshots": [
+      {
+        "seconds": 1,
+        "north": {
+          "originalFleet": 32,
+          "lost": 3,
+          "submerged": 0,
+          "underPhysics": 4,
+          "stopped": 0,
+          "movingNormally": 28
+        },
+        "west": {
+          "originalFleet": 30,
+          "lost": 0,
+          "submerged": 0,
+          "underPhysics": 0,
+          "stopped": 0,
+          "movingNormally": 30
+        },
+        "east": {
+          "originalFleet": 30,
+          "lost": 0,
+          "submerged": 0,
+          "underPhysics": 2,
+          "stopped": 0,
+          "movingNormally": 28
+        }
+      },
+      {
+        "seconds": 3,
+        "north": {
+          "originalFleet": 32,
+          "lost": 4,
+          "submerged": 1,
+          "underPhysics": 5,
+          "stopped": 2,
+          "movingNormally": 25
+        },
+        "west": {
+          "originalFleet": 30,
+          "lost": 0,
+          "submerged": 0,
+          "underPhysics": 0,
+          "stopped": 0,
+          "movingNormally": 30
+        },
+        "east": {
+          "originalFleet": 30,
+          "lost": 0,
+          "submerged": 0,
+          "underPhysics": 2,
+          "stopped": 1,
+          "movingNormally": 27
+        }
+      },
+      {
+        "seconds": 7,
+        "north": {
+          "originalFleet": 32,
+          "lost": 4,
+          "submerged": 3,
+          "underPhysics": 2,
+          "stopped": 9,
+          "movingNormally": 15
+        },
+        "west": {
+          "originalFleet": 30,
+          "lost": 0,
+          "submerged": 0,
+          "underPhysics": 0,
+          "stopped": 0,
+          "movingNormally": 30
+        },
+        "east": {
+          "originalFleet": 30,
+          "lost": 0,
+          "submerged": 0,
+          "underPhysics": 2,
+          "stopped": 3,
+          "movingNormally": 23
+        }
+      }
+    ],
+    "activations": [
+      {
+        "id": 793,
+        "route": "north",
+        "time": 0.067,
+        "kind": "car"
+      },
+      {
+        "id": 794,
+        "route": "north",
+        "time": 0.067,
+        "kind": "car"
+      },
+      {
+        "id": 811,
+        "route": "north",
+        "time": 0.067,
+        "kind": "car"
+      },
+      {
+        "id": 812,
+        "route": "north",
+        "time": 0.067,
+        "kind": "cab"
+      },
+      {
+        "id": 859,
+        "route": "east",
+        "time": 0.483,
+        "kind": "car"
+      },
+      {
+        "id": 872,
+        "route": "east",
+        "time": 0.767,
+        "kind": "cab"
+      },
+      {
+        "id": 813,
+        "route": "north",
+        "time": 1.783,
+        "kind": "suv"
+      }
+    ],
+    "passed": {
+      "westInner": 2,
+      "westOuter": 3,
+      "eastInner": 0,
+      "eastOuter": 0
+    },
+    "stoppedEast": [
+      {
+        "id": 857,
+        "x": 359.083,
+        "z": -51.12,
+        "velocity": 0,
+        "lane": 4.88,
+        "sign": 1
+      },
+      {
+        "id": 858,
+        "x": 360.469,
+        "z": -54.18,
+        "velocity": 0,
+        "lane": 1.82,
+        "sign": 1
+      },
+      {
+        "id": 870,
+        "x": 373.377,
+        "z": -57.82,
+        "velocity": 0,
+        "lane": 1.82,
+        "sign": -1
+      }
+    ],
+    "openLaneMasks": [
+      [
+        17,
+        11
+      ]
+    ],
+    "lost": [
+      {
+        "id": 793,
+        "kind": "car",
+        "occupied": false,
+        "faceInCabin": false,
+        "submerged": true,
+        "bodyRemoved": true
+      },
+      {
+        "id": 794,
+        "kind": "car",
+        "occupied": true,
+        "faceInCabin": true,
+        "submerged": false,
+        "bodyRemoved": false
+      },
+      {
+        "id": 811,
+        "kind": "car",
+        "occupied": false,
+        "faceInCabin": false,
+        "submerged": true,
+        "bodyRemoved": true
+      },
+      {
+        "id": 812,
+        "kind": "cab",
+        "occupied": false,
+        "faceInCabin": false,
+        "submerged": true,
+        "bodyRemoved": true
+      }
+    ],
+    "counters": {
+      "bridges": 1,
+      "cars": 4,
+      "tankers": 0,
+      "vehicles": 4,
+      "fatalities": {
+        "civilian": 3,
+        "officer": 0,
+        "trooper": 0,
+        "firefighter": 0
+      },
+      "evacuated": 0
+    }
+  }
+}

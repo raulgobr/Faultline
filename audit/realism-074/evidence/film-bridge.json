@@ -1,0 +1,2340 @@
+{
+ "scene": "bridge",
+ "method": "16 settling ticks. Fire Impulse for ticks 1–74 toward the near pier of Northbank Bridge. Camera stays fixed.",
+ "seed": 10987,
+ "gl": "llvmpipe (LLVM 20.1.2, 256 bits) OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5",
+ "inputOrigin": [
+  100,
+  21,
+  -344
+ ],
+ "target": [
+  64,
+  12,
+  -292
+ ],
+ "events": {
+  "shoot": {
+   "first": 1,
+   "last": 67,
+   "count": 3
+  },
+  "blast": {
+   "first": 24,
+   "last": 374,
+   "count": 10
+  },
+  "creak": {
+   "first": 57,
+   "last": 242,
+   "count": 15
+  },
+  "splash": {
+   "first": 96,
+   "last": 406,
+   "count": 120
+  }
+ },
+ "frames": [
+  {
+   "name": "bridge-0",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 16,
+   "calls": 34,
+   "n": 0,
+   "t": 0,
+   "road": "open",
+   "lost": 0,
+   "pending": 0,
+   "stays": 0,
+   "falling": 0,
+   "pier": [
+    51,
+    51
+   ],
+   "pieces": 0,
+   "bridgeCount": 0,
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "bridge-31",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 47,
+   "calls": 44,
+   "n": 31,
+   "t": 0.517,
+   "road": "open",
+   "lost": 0,
+   "pending": 0,
+   "stays": 1,
+   "falling": 0,
+   "pier": [
+    51,
+    51
+   ],
+   "pieces": 0,
+   "bridgeCount": 0,
+   "points": 104,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "bridge-60",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 76,
+   "calls": 43,
+   "n": 60,
+   "t": 1,
+   "road": "open",
+   "lost": 0,
+   "pending": 9,
+   "stays": 14,
+   "falling": 1,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 3,
+   "bridgeCount": 0,
+   "points": 138,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "bridge-78",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 94,
+   "calls": 41,
+   "n": 78,
+   "t": 1.3,
+   "road": "open",
+   "lost": 0,
+   "pending": 9,
+   "stays": 14,
+   "falling": 1,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 3,
+   "bridgeCount": 0,
+   "points": 138,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "bridge-99",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 115,
+   "calls": 42,
+   "n": 99,
+   "t": 1.65,
+   "road": "closed",
+   "lost": 1,
+   "pending": 8,
+   "stays": 15,
+   "falling": 2,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 5,
+   "bridgeCount": 1,
+   "points": 7338,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "bridge-128",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 144,
+   "calls": 50,
+   "n": 128,
+   "t": 2.133,
+   "road": "closed",
+   "lost": 9,
+   "pending": 2,
+   "stays": 23,
+   "falling": 14,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 29,
+   "bridgeCount": 1,
+   "points": 13413,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 2,
+   "stars": 0
+  },
+  {
+   "name": "bridge-154",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 170,
+   "calls": 45,
+   "n": 154,
+   "t": 2.567,
+   "road": "closed",
+   "lost": 11,
+   "pending": 1,
+   "stays": 27,
+   "falling": 16,
+   "pier": [
+    45,
+    3
+   ],
+   "pieces": 42,
+   "bridgeCount": 1,
+   "points": 36663,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 8,
+   "stars": 0
+  },
+  {
+   "name": "bridge-200",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 216,
+   "calls": 45,
+   "n": 200,
+   "t": 3.333,
+   "road": "closed",
+   "lost": 11,
+   "pending": 3,
+   "stays": 29,
+   "falling": 11,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 51,
+   "bridgeCount": 1,
+   "points": 56913,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 12,
+   "stars": 0
+  },
+  {
+   "name": "bridge-300",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 316,
+   "calls": 46,
+   "n": 300,
+   "t": 5,
+   "road": "closed",
+   "lost": 17,
+   "pending": 0,
+   "stays": 34,
+   "falling": 12,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 61,
+   "bridgeCount": 1,
+   "points": 90281,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 17,
+   "stars": 0
+  },
+  {
+   "name": "bridge-480",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    134,
+    32,
+    -329
+   ],
+   "target": [
+    56,
+    15,
+    -292
+   ],
+   "fov": 48,
+   "step": 496,
+   "calls": 47,
+   "n": 480,
+   "t": 8,
+   "road": "closed",
+   "lost": 17,
+   "pending": 0,
+   "stays": 34,
+   "falling": 0,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 16,
+   "bridgeCount": 1,
+   "points": 105241,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 19,
+   "stars": 0
+  }
+ ],
+ "transition": [
+  {
+   "n": 0,
+   "lost": 0,
+   "pending": 0,
+   "road": "open",
+   "stays": 0,
+   "falling": 0,
+   "pier": [
+    51,
+    51
+   ],
+   "pieces": 0,
+   "bridgeCount": 0,
+   "indices": [],
+   "marked": []
+  },
+  {
+   "n": 24,
+   "lost": 0,
+   "pending": 0,
+   "road": "open",
+   "stays": 1,
+   "falling": 0,
+   "pier": [
+    51,
+    51
+   ],
+   "pieces": 0,
+   "bridgeCount": 0,
+   "indices": [],
+   "marked": []
+  },
+  {
+   "n": 57,
+   "lost": 0,
+   "pending": 9,
+   "road": "open",
+   "stays": 14,
+   "falling": 1,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 3,
+   "bridgeCount": 0,
+   "indices": [],
+   "marked": [
+    2,
+    3,
+    4,
+    5,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "n": 96,
+   "lost": 1,
+   "pending": 8,
+   "road": "closed",
+   "stays": 15,
+   "falling": 2,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 5,
+   "bridgeCount": 1,
+   "indices": [
+    9
+   ],
+   "marked": [
+    2,
+    3,
+    4,
+    5,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "n": 101,
+   "lost": 2,
+   "pending": 7,
+   "road": "closed",
+   "stays": 16,
+   "falling": 3,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 7,
+   "bridgeCount": 1,
+   "indices": [
+    5,
+    9
+   ],
+   "marked": [
+    2,
+    3,
+    4,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "n": 104,
+   "lost": 4,
+   "pending": 5,
+   "road": "closed",
+   "stays": 18,
+   "falling": 5,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 11,
+   "bridgeCount": 1,
+   "indices": [
+    4,
+    5,
+    9,
+    10
+   ],
+   "marked": [
+    2,
+    3,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "n": 107,
+   "lost": 5,
+   "pending": 4,
+   "road": "closed",
+   "stays": 19,
+   "falling": 10,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 13,
+   "bridgeCount": 1,
+   "indices": [
+    3,
+    4,
+    5,
+    9,
+    10
+   ],
+   "marked": [
+    2,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "n": 110,
+   "lost": 5,
+   "pending": 5,
+   "road": "closed",
+   "stays": 19,
+   "falling": 10,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 18,
+   "bridgeCount": 1,
+   "indices": [
+    3,
+    4,
+    5,
+    9,
+    10
+   ],
+   "marked": [
+    2,
+    8,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "n": 112,
+   "lost": 7,
+   "pending": 3,
+   "road": "closed",
+   "stays": 21,
+   "falling": 12,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 22,
+   "bridgeCount": 1,
+   "indices": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11,
+    12
+   ],
+   "marked": [
+    2,
+    8,
+    13
+   ]
+  },
+  {
+   "n": 117,
+   "lost": 8,
+   "pending": 2,
+   "road": "closed",
+   "stays": 22,
+   "falling": 13,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 24,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    9,
+    10,
+    11,
+    12
+   ],
+   "marked": [
+    8,
+    13
+   ]
+  },
+  {
+   "n": 120,
+   "lost": 9,
+   "pending": 2,
+   "road": "closed",
+   "stays": 23,
+   "falling": 14,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 29,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "marked": [
+    8,
+    14
+   ]
+  },
+  {
+   "n": 144,
+   "lost": 10,
+   "pending": 1,
+   "road": "closed",
+   "stays": 24,
+   "falling": 15,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 34,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "marked": [
+    14
+   ]
+  },
+  {
+   "n": 147,
+   "lost": 10,
+   "pending": 1,
+   "road": "closed",
+   "stays": 24,
+   "falling": 14,
+   "pier": [
+    51,
+    9
+   ],
+   "pieces": 34,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "marked": [
+    14
+   ]
+  },
+  {
+   "n": 150,
+   "lost": 10,
+   "pending": 2,
+   "road": "closed",
+   "stays": 27,
+   "falling": 14,
+   "pier": [
+    45,
+    9
+   ],
+   "pieces": 37,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "marked": [
+    1,
+    14
+   ]
+  },
+  {
+   "n": 153,
+   "lost": 10,
+   "pending": 2,
+   "road": "closed",
+   "stays": 27,
+   "falling": 15,
+   "pier": [
+    45,
+    3
+   ],
+   "pieces": 40,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "marked": [
+    1,
+    14
+   ]
+  },
+  {
+   "n": 154,
+   "lost": 11,
+   "pending": 1,
+   "road": "closed",
+   "stays": 27,
+   "falling": 16,
+   "pier": [
+    45,
+    3
+   ],
+   "pieces": 42,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1
+   ]
+  },
+  {
+   "n": 162,
+   "lost": 11,
+   "pending": 1,
+   "road": "closed",
+   "stays": 27,
+   "falling": 14,
+   "pier": [
+    45,
+    3
+   ],
+   "pieces": 42,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1
+   ]
+  },
+  {
+   "n": 163,
+   "lost": 11,
+   "pending": 1,
+   "road": "closed",
+   "stays": 27,
+   "falling": 13,
+   "pier": [
+    45,
+    3
+   ],
+   "pieces": 42,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1
+   ]
+  },
+  {
+   "n": 165,
+   "lost": 11,
+   "pending": 1,
+   "road": "closed",
+   "stays": 27,
+   "falling": 12,
+   "pier": [
+    45,
+    3
+   ],
+   "pieces": 42,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1
+   ]
+  },
+  {
+   "n": 171,
+   "lost": 11,
+   "pending": 1,
+   "road": "closed",
+   "stays": 27,
+   "falling": 13,
+   "pier": [
+    45,
+    3
+   ],
+   "pieces": 42,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1
+   ]
+  },
+  {
+   "n": 172,
+   "lost": 11,
+   "pending": 1,
+   "road": "closed",
+   "stays": 27,
+   "falling": 12,
+   "pier": [
+    45,
+    3
+   ],
+   "pieces": 42,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1
+   ]
+  },
+  {
+   "n": 175,
+   "lost": 11,
+   "pending": 3,
+   "road": "closed",
+   "stays": 27,
+   "falling": 12,
+   "pier": [
+    35,
+    -3
+   ],
+   "pieces": 48,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7
+   ]
+  },
+  {
+   "n": 180,
+   "lost": 11,
+   "pending": 3,
+   "road": "closed",
+   "stays": 27,
+   "falling": 11,
+   "pier": [
+    35,
+    -3
+   ],
+   "pieces": 48,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7
+   ]
+  },
+  {
+   "n": 183,
+   "lost": 11,
+   "pending": 3,
+   "road": "closed",
+   "stays": 27,
+   "falling": 10,
+   "pier": [
+    35,
+    -3
+   ],
+   "pieces": 48,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7
+   ]
+  },
+  {
+   "n": 192,
+   "lost": 11,
+   "pending": 3,
+   "road": "closed",
+   "stays": 27,
+   "falling": 9,
+   "pier": [
+    35,
+    -3
+   ],
+   "pieces": 48,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7
+   ]
+  },
+  {
+   "n": 193,
+   "lost": 11,
+   "pending": 3,
+   "road": "closed",
+   "stays": 27,
+   "falling": 10,
+   "pier": [
+    35,
+    -3
+   ],
+   "pieces": 48,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7
+   ]
+  },
+  {
+   "n": 194,
+   "lost": 11,
+   "pending": 3,
+   "road": "closed",
+   "stays": 28,
+   "falling": 10,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 51,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7
+   ]
+  },
+  {
+   "n": 196,
+   "lost": 11,
+   "pending": 3,
+   "road": "closed",
+   "stays": 28,
+   "falling": 11,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 51,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7
+   ]
+  },
+  {
+   "n": 197,
+   "lost": 11,
+   "pending": 3,
+   "road": "closed",
+   "stays": 29,
+   "falling": 11,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 51,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7
+   ]
+  },
+  {
+   "n": 202,
+   "lost": 11,
+   "pending": 5,
+   "road": "closed",
+   "stays": 30,
+   "falling": 11,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 55,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    7,
+    15,
+    16
+   ]
+  },
+  {
+   "n": 206,
+   "lost": 12,
+   "pending": 4,
+   "road": "closed",
+   "stays": 30,
+   "falling": 11,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 57,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    15,
+    16
+   ]
+  },
+  {
+   "n": 207,
+   "lost": 12,
+   "pending": 4,
+   "road": "closed",
+   "stays": 30,
+   "falling": 10,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 57,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    6,
+    15,
+    16
+   ]
+  },
+  {
+   "n": 209,
+   "lost": 13,
+   "pending": 3,
+   "road": "closed",
+   "stays": 30,
+   "falling": 11,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 59,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    15,
+    16
+   ]
+  },
+  {
+   "n": 210,
+   "lost": 13,
+   "pending": 4,
+   "road": "closed",
+   "stays": 31,
+   "falling": 11,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 69,
+   "bridgeCount": 1,
+   "indices": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    1,
+    15,
+    16,
+    17
+   ]
+  },
+  {
+   "n": 213,
+   "lost": 14,
+   "pending": 3,
+   "road": "closed",
+   "stays": 31,
+   "falling": 12,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 71,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    15,
+    16,
+    17
+   ]
+  },
+  {
+   "n": 216,
+   "lost": 14,
+   "pending": 3,
+   "road": "closed",
+   "stays": 31,
+   "falling": 13,
+   "pier": [
+    23,
+    -3
+   ],
+   "pieces": 71,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    15,
+    16,
+    17
+   ]
+  },
+  {
+   "n": 223,
+   "lost": 14,
+   "pending": 3,
+   "road": "closed",
+   "stays": 32,
+   "falling": 13,
+   "pier": [
+    16,
+    -3
+   ],
+   "pieces": 77,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "marked": [
+    15,
+    16,
+    17
+   ]
+  },
+  {
+   "n": 233,
+   "lost": 15,
+   "pending": 2,
+   "road": "closed",
+   "stays": 32,
+   "falling": 14,
+   "pier": [
+    16,
+    -3
+   ],
+   "pieces": 79,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    16
+   ],
+   "marked": [
+    15,
+    17
+   ]
+  },
+  {
+   "n": 236,
+   "lost": 16,
+   "pending": 1,
+   "road": "closed",
+   "stays": 33,
+   "falling": 15,
+   "pier": [
+    16,
+    -3
+   ],
+   "pieces": 81,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "marked": [
+    17
+   ]
+  },
+  {
+   "n": 238,
+   "lost": 16,
+   "pending": 1,
+   "road": "closed",
+   "stays": 33,
+   "falling": 16,
+   "pier": [
+    16,
+    -3
+   ],
+   "pieces": 81,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "marked": [
+    17
+   ]
+  },
+  {
+   "n": 244,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 17,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 85,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 250,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 16,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 83,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 270,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 15,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 78,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 274,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 17,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 76,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 287,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 16,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 67,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 288,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 15,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 66,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 292,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 14,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 63,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 296,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 13,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 62,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 299,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 12,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 62,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 302,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 11,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 60,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 307,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 10,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 59,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 315,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 9,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 58,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 353,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 8,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 45,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 361,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 7,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 42,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 368,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 6,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 39,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 390,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 5,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 26,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 395,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 4,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 30,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 404,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 3,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 25,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 405,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 2,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 24,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 430,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 1,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 18,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  },
+  {
+   "n": 446,
+   "lost": 17,
+   "pending": 0,
+   "road": "closed",
+   "stays": 34,
+   "falling": 0,
+   "pier": [
+    -3,
+    -3
+   ],
+   "pieces": 16,
+   "bridgeCount": 1,
+   "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "marked": []
+  }
+ ]
+}

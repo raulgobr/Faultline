@@ -1,0 +1,47 @@
+{
+  "area": "Pursuit and emergency dispatch",
+  "scope": "Eight deterministic 60 Hz fixtures used the game’s response, crowd, routing and scoring logic on empty roads with clear sight lines. The cutter hit real crowd capsules in the patrol cases. The bridge cases applied four direct cutter hits across Northbank deck 14. Fire cases used 12-second fires with the game’s hose logic. These tests omit ambient traffic, rigid-body motion, debris and graphics.",
+  "control": "One civilian casualty from the cutter gave zero damage points and sent the first patrol at 15 seconds. The two officers fired 24 times after the player returned. Each bridge test registered one closure. Changing the second fire’s separation to 44 m allowed another engine to deploy.",
+  "findings": [
+    {
+      "title": "An unstaffed patrol still locates the player",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "After both officers died, the vehicle still reported the player 2.616 seconds after reappearance, almost exactly as fast as the staffed control. The fatality tally correctly showed two officers. At 39.867 seconds no armed officer remained, yet the parked car held the sole one-star slot. No replacement came and no shots followed.",
+      "evidence": "patrol[0..1].lastIncident, reappeared, reacquired, survivingOfficers, carsSent and shotsAfterReturn. src/game/crowd.js:323–327, 618–649 and src/game/response.js:195–213, 339–350, 464–467.",
+      "repro": "In the patrol fixture, wait for both officers to leave the car. Hit both with separate cutter pulses, keep the car intact, vanish and return in the same spot. Compare with the same sequence leaving the officers alive.",
+      "fix": "Track living, assigned crew separately from vehicle health. Once all patrol officers have dismounted and died, retire the car’s sight and active patrol slot. Allow a replacement after a bounded delay while retaining the parked vehicle.",
+      "accept": "At one star, a fully deployed patrol with no surviving crew cannot reacquire the player by sight or indefinitely hold a response slot. One surviving officer with a clear view can still reacquire after the intended delay."
+    },
+    {
+      "title": "An earlier fire can block help even after both firefighters die",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "A fire 39 m from a finished call burned for 12 seconds without help. A second engine had a clear route, but the nearest firefighter remained 52.185 m away, beyond the 41 m hose limit. Moving the fire 5 m farther away brought a second engine. The same 42 m exclusion zone blocked help at the original site after both firefighters died. With both alive the new fire lasted only 1.717 seconds.",
+      "evidence": "fires[0..3].firefightersLost, secondRouteAvailable, nearestFirstCrew, mostEngines, firstSprayAtSecondFire and observedLifetime. src/game/response.js:320–337, src/game/fire-access.js:1–4, src/game/crowd.js:323–327, 618–649, 943–966 and src/game/dispatch.js:213–223.",
+      "repro": "In the fire fixture, start a street fire at the origin. After nine seconds start another at x = 39 m along the same road. Repeat at x = 44 m, leaving the staging point and first crew unchanged. Repeat at the original site with both firefighters alive and then with both removed by the casualty handler.",
+      "fix": "For a stopped engine, check living firefighters and actual hose reach before declaring a call covered. For crews still driving, use the planned parking spot and keep the existing two-engine cap.",
+      "accept": "When a second reachable call has no crew within range and a vehicle slot is free, assign another engine. A nearby crew already able to reach the new fire should suppress redundant dispatch."
+    },
+    {
+      "title": "Patrol cars cycle out of the same bridge assignment",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "A single midspan closure sent patrol cars at 15, 24 and 33 seconds. Both earlier cars had already stopped at shore. They disappeared at age nine seconds, 127.859 m and 140.930 m from the player, and were replaced immediately. The same closure reported from the approach sent only one car. The dispatcher directs cars to a quay, then dismisses them for being too far from the original offshore point.",
+      "evidence": "bridge[0..1].report, dispatches and retired. src/game/bridge-collapse.js:145–157, src/game/dispatch.js:15–20, 183–186, 252–259 and src/game/response.js:339–365, 729–740, 764.",
+      "repro": "In the bridge fixture, close Northbank deck 14 with the player fixed at x = 56, z = −349 m. Watch the shore staging location over 36 seconds. Repeat at z = −244 m.",
+      "fix": "Use the assigned accessible staging point for distance-based retirement while the incident remains offshore. Preserve the player’s actual last-known position for search, weapon range and visibility.",
+      "accept": "An on-station patrol at the correct quay stays assigned through one uninterrupted bridge search. Moving the reported incident to another district can still release or redirect the old unit. Search and range limits remain intact."
+    },
+    {
+      "title": "A nearby stopped patrol vanishes when the final star clears",
+      "priority": "P3",
+      "kind": "approximation",
+      "observed": "At 32.017 seconds the near-shore case removed a stopped patrol just 27.062 m away. Its officers had fired 18 shots. Clearing the wanted level skips the 67 m distance guard and removes the car without checking the camera or driving away. The probe recorded the removal request, with no rendered view.",
+      "evidence": "bridge[0].retired[0], shots and level. src/game/response.js:267–279, 729–738, src/game/arena.js:883–894 and src/game/crowd.js:996–1001.",
+      "repro": "Use the near-shore bridge fixture at x = 56, z = −244 m. Make no further reports and inspect the removal callback as the last star expires.",
+      "fix": "End combat immediately when the star clears. Keep nearby visible vehicles parked or have them leave. Recycle a car after it is hidden or safely distant, within a fixed vehicle budget.",
+      "accept": "With the patrol in sight at 27 m, losing the final star stops attacks without deleting the car that frame. Turning away or leaving the area permits bounded cleanup."
+    }
+  ]
+}

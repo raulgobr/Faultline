@@ -1,0 +1,47 @@
+{
+  "area": "Pedestrian hits and falls",
+  "scope": "A single street actor in a level-road fixture. Compared the game's detailed pose triangles against 8,910 aim rays per pose from 4 m. Tested Arc cutter and 50 mm contact, a moving pedestrian, solid cover and 12 seconds of cleanup. These are geometry and simulation measurements. The two fixed poses do not estimate the frequency of misses during play.",
+  "control": "A centered Arc cutter hit caused one civilian fatality, zero damage points and a patrol scheduled for 15 seconds. A wider miss caused no fatality. Solid cover 2.98 m from the camera stopped the round. The open-road casualty left the target list immediately, rejected a repeat hit and was counted once through cleanup.",
+  "findings": [
+    {
+      "title": "The hit area extends into empty space and misses moving limbs",
+      "priority": "P1",
+      "kind": "approximation",
+      "observed": "The upright hit capsule accepted 2,470 rays in each pose. Of these, 980 missed the standing model and 1,576 missed the side-on running model. It also rejected 471 of 1,365 rays crossing the runner. An Arc cutter pulse 14 cm from the nearest standing silhouette sample registered a fatality. A pulse through the runner's forward shoe missed.",
+      "evidence": "people.json grid, arc.center, arc.besideHead, arc.wideMiss and arc.runningShoe. src/game/crowd.js:41–62, 275–298. src/game/arena.js:207–220. src/game/crowd-model.js:395–449.",
+      "repro": "Use the people probe's 2 cm aim grid and fixed front and side poses. Compare contact against the perspective projection of every triangle. Repeat the four individual Arc cutter pulses.",
+      "fix": "Keep the spatial index. For close candidates, check a small set of pose-aligned shapes for head, torso and limbs. Expand the coarse query to include outstretched limbs and keep the nearest solid as the distance limit.",
+      "accept": "The center pulse connects, the two pulses through empty space miss and the shoe pulse connects. Neither pose registers contact through cover. Repeat the grid over several stride phases and report both error counts."
+    },
+    {
+      "title": "A runner snaps into a new pose on a ranged hit",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "At 5.85 m/s a hand jumped 95 cm and a boot jumped 49 cm between the final running pose and the first fall pose, before simulation time advanced. After one tick the hand had moved 87 cm from its original location, compared with 17 cm during uninterrupted running. The melee solver preserved the hand position at contact.",
+      "evidence": "people.json liveGait.coldRound, liveGait.noHit and liveGait.meleeContact. src/game/crowd.js:309–344. src/game/crowd-model.js:100–181, 190–233.",
+      "repro": "Run the fixture's alarmed walker for 34 ticks, fire one cold round, then sample the hand and boot centers immediately and after one tick. The melee control enters at the contact method without a swing.",
+      "fix": "Preserve the visible pose on nearby ranged hits and blend it into the fall. Reuse the capped melee solver where available and a short pose blend when the pool is full.",
+      "accept": "At the same timestamp each hand and foot center moves less than 5 cm when changing states. Test running, turning and standing, including the fallback when the solver pool is full."
+    },
+    {
+      "title": "A solid barrier stops the round but lets a fallen pedestrian slide through",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "A 12 cm thick static barrier placed 65 cm behind the pedestrian had no effect on the fall. The actor crossed the far face within 0.25 seconds and settled 30 cm beyond it, at the same position as the open-road control. The same barrier in front blocked the shot. This fixture uses a standalone collider. Building footprints have separate handling.",
+      "evidence": "people.json coldRound.inFront, coldRound.behind.samples and coldRound.open.samples. src/game/crowd.js:873–886, 1090–1134. src/game/physics.js:103–109, 389–397.",
+      "repro": "Use the probe's standing actor at z = 20. Compare the unobstructed shot against a static barrier at z = 21 and z = 19.35. Track the actor center through tick 90.",
+      "fix": "Sweep a small torso shape against nearby solids while a fallen actor is moving. Remove the velocity into the obstruction and retain tangential slide. Stop querying when settled.",
+      "accept": "The front barrier still prevents the hit. In the rear test the torso stays on the near side of the face at z = 19.41. Open-road settling and the one-fatality count remain unchanged."
+    },
+    {
+      "title": "Fallen pedestrians shrink in place before removal",
+      "priority": "P3",
+      "kind": "design",
+      "observed": "With the camera still facing the settled figure, its coat width fell from 45.45 cm at 10 seconds to 22.72 cm at 11 seconds and 7.1 cm at 11.5 seconds. All 25 parts disappeared by 12 seconds. The animation scales the figure even when it remains close and unobstructed.",
+      "evidence": "people.json coldRound.open.samples, ticks 600–720. src/game/crowd-model.js:100–107, 183–194. src/game/crowd.js:1157–1162.",
+      "repro": "Keep the open-road casualty in view and compare the dimensions at 10, 11, 11.5 and 12 seconds of simulation time.",
+      "fix": "Keep the cleanup budget and preserve body dimensions. Prefer removal when hidden and use a short coverage fade when a visible figure must be recycled.",
+      "accept": "Visible clothing dimensions stay within 2% of their settled size through cleanup. Removed actors release their simulation slots and retain one recorded fatality."
+    }
+  ]
+}

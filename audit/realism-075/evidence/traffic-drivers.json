@@ -1,0 +1,136 @@
+{
+  "version": "0.7.5",
+  "seed": 10987,
+  "simulationHz": 60,
+  "steps": 420,
+  "eye": [
+    56,
+    8,
+    -345.125
+  ],
+  "direction": [
+    0,
+    -1,
+    0
+  ],
+  "trackedVehicles": 32,
+  "events": [
+    {
+      "tick": 4,
+      "id": 793,
+      "state": "trapped"
+    },
+    {
+      "tick": 4,
+      "id": 794,
+      "state": "trapped"
+    },
+    {
+      "tick": 4,
+      "id": 811,
+      "state": "trapped"
+    },
+    {
+      "tick": 4,
+      "id": 812,
+      "state": "trapped"
+    },
+    {
+      "tick": 207,
+      "id": 811,
+      "state": "dead",
+      "cause": "fire"
+    },
+    {
+      "tick": 209,
+      "id": 793,
+      "state": "dead",
+      "cause": "fire"
+    },
+    {
+      "tick": 234,
+      "id": 794,
+      "state": "dead",
+      "cause": "fire"
+    }
+  ],
+  "snapshots": [
+    {
+      "tick": 60,
+      "vehicles": 3,
+      "civilianLosses": 0,
+      "trapped": 4,
+      "accounted": 4,
+      "evacuated": 0
+    },
+    {
+      "tick": 180,
+      "vehicles": 3,
+      "civilianLosses": 0,
+      "trapped": 4,
+      "accounted": 4,
+      "evacuated": 0
+    },
+    {
+      "tick": 300,
+      "vehicles": 3,
+      "civilianLosses": 3,
+      "trapped": 1,
+      "accounted": 1,
+      "evacuated": 0
+    },
+    {
+      "tick": 420,
+      "vehicles": 3,
+      "civilianLosses": 3,
+      "trapped": 1,
+      "accounted": 1,
+      "evacuated": 0
+    }
+  ],
+  "drivers": [
+    {
+      "id": 793,
+      "state": "dead",
+      "cause": "fire",
+      "occupied": false,
+      "driverDead": true,
+      "wrecked": true,
+      "submerged": true,
+      "bodyRemoved": true,
+      "cabinDamage": 0.01916706504819297
+    },
+    {
+      "id": 794,
+      "state": "dead",
+      "cause": "fire",
+      "occupied": false,
+      "driverDead": true,
+      "wrecked": true,
+      "submerged": false,
+      "bodyRemoved": false,
+      "cabinDamage": 0.3374768664937577
+    },
+    {
+      "id": 811,
+      "state": "dead",
+      "cause": "fire",
+      "occupied": false,
+      "driverDead": true,
+      "wrecked": true,
+      "submerged": true,
+      "bodyRemoved": true,
+      "cabinDamage": 0.011914814578943339
+    },
+    {
+      "id": 812,
+      "state": "trapped",
+      "occupied": true,
+      "driverDead": false,
+      "wrecked": false,
+      "submerged": false,
+      "bodyRemoved": false,
+      "cabinDamage": 0.033459266502442686
+    }
+  ]
+}

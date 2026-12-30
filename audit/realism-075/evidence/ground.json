@@ -1,0 +1,323 @@
+{
+  "plaza": {
+    "renderShape": "drum",
+    "radius": 6,
+    "pavingHeight": 0.22,
+    "corners": [
+      {
+        "x": 22.5,
+        "z": 78.5,
+        "radius": 7.778175,
+        "hit": "ground",
+        "top": 0.22,
+        "streetEye": 1.955,
+        "relocated": false
+      },
+      {
+        "x": 22.5,
+        "z": 89.5,
+        "radius": 7.778175,
+        "hit": "ground",
+        "top": 0.22,
+        "streetEye": 1.955,
+        "relocated": false
+      },
+      {
+        "x": 33.5,
+        "z": 78.5,
+        "radius": 7.778175,
+        "hit": "ground",
+        "top": 0.22,
+        "streetEye": 1.955,
+        "relocated": false
+      },
+      {
+        "x": 33.5,
+        "z": 89.5,
+        "radius": 7.778175,
+        "hit": "ground",
+        "top": 0.22,
+        "streetEye": 1.955,
+        "relocated": false
+      }
+    ],
+    "outside": {
+      "x": 34.15,
+      "z": 89.5,
+      "radius": 8.250606,
+      "hit": "ground",
+      "top": 0.22,
+      "streetEye": 1.955,
+      "relocated": false
+    },
+    "inside": {
+      "x": 28,
+      "z": 89.5,
+      "radius": 5.5,
+      "hit": "ground",
+      "top": 0.61,
+      "streetEye": 2.345,
+      "relocated": false
+    },
+    "walk": {
+      "z": 89.5,
+      "endX": 31.899982,
+      "endY": 1.860883,
+      "minRadius": 6.742383
+    },
+    "controlWalk": {
+      "z": 90.9,
+      "endX": 31.90003,
+      "endY": 1.860866,
+      "minRadius": 7.925773
+    }
+  },
+  "grapple": {
+    "pileX": 8.5,
+    "volume": 120,
+    "rows": [
+      {
+        "terrain": 0,
+        "cover": "ruin",
+        "top": 2.772052,
+        "base": 0,
+        "fill": 0,
+        "attached": true,
+        "tip": 2.772053,
+        "gap": -0.000001,
+        "streetAttached": true,
+        "remoteAttached": true
+      },
+      {
+        "terrain": 0.023573,
+        "cover": "ruin",
+        "top": 2.43254,
+        "base": -3.098979,
+        "fill": 2.759467,
+        "attached": true,
+        "tip": 2.432541,
+        "gap": -0.000001,
+        "streetAttached": false,
+        "remoteAttached": true
+      },
+      {
+        "terrain": -0.131329,
+        "cover": "ruin",
+        "top": 1.797896,
+        "base": -4.954908,
+        "fill": 3.980753,
+        "attached": true,
+        "tip": 1.797897,
+        "gap": -0.000001,
+        "streetAttached": false,
+        "remoteAttached": true
+      },
+      {
+        "terrain": -1.352542,
+        "cover": "ruin",
+        "top": 0.965887,
+        "base": -6.536094,
+        "fill": 4.729929,
+        "attached": true,
+        "tip": 0.965888,
+        "gap": -0.000001,
+        "streetAttached": false,
+        "remoteAttached": true
+      }
+    ]
+  },
+  "rubble": {
+    "volume": 120,
+    "size": [
+      13.231094,
+      2.772052,
+      11.520519
+    ],
+    "steps": 9,
+    "grid": 3721,
+    "spacing": 0.25,
+    "boxCount": 101,
+    "boxHits": 2166,
+    "aboveHalf": 13,
+    "aboveOne": 6,
+    "worst": {
+      "x": 5,
+      "z": -3.75,
+      "boxTop": 2.701928,
+      "collisionY": 1.22318,
+      "collisionKind": "ruin",
+      "gap": 1.478748,
+      "partSize": [
+        1.210941,
+        0.086,
+        0.099
+      ],
+      "isPlate": false,
+      "beam": false,
+      "plate": null
+    },
+    "plateCount": 6,
+    "plateHits": 556,
+    "plateHalf": 0,
+    "plateOne": 0,
+    "worstPlate": {
+      "x": 0.5,
+      "z": -2.75,
+      "top": 2.458446,
+      "bottom": 2.232048,
+      "partSize": [
+        4.14774,
+        0.224045,
+        2.224928
+      ],
+      "collisionY": 2.15766,
+      "collisionKind": "ruin",
+      "gap": 0.300787
+    }
+  },
+  "budget": {
+    "limit": 120,
+    "piles": 120,
+    "topBefore": 2.772052,
+    "topAfter": 2.772052,
+    "same": true,
+    "colliders": 487,
+    "tracked": 486,
+    "allStepsValid": true
+  },
+  "craters": {
+    "first": {
+      "x": 0,
+      "z": 0,
+      "contact": [
+        -0.000001,
+        -0.000005,
+        -0.000001
+      ],
+      "kind": "ground",
+      "before": 0,
+      "after": -3.23,
+      "edited": true,
+      "revisionDelta": 1
+    },
+    "mature": {
+      "x": -0.000001,
+      "z": -0.000001,
+      "radius": 23,
+      "depth": 12
+    },
+    "cells": 1539,
+    "limit": 65536,
+    "count": 441,
+    "maxError": 0.000002,
+    "center": {
+      "x": 0,
+      "z": 0,
+      "contact": [
+        -0.000001,
+        -12.000005,
+        -0.000001
+      ],
+      "kind": "ground",
+      "before": -12,
+      "after": -12,
+      "edited": false,
+      "revisionDelta": 0
+    },
+    "inside": {
+      "x": 14.24,
+      "z": 0,
+      "contact": [
+        14.240001,
+        -1.823485,
+        0.000002
+      ],
+      "kind": "ground",
+      "before": -1.823495,
+      "after": -3.202344,
+      "edited": true,
+      "revisionDelta": 1
+    },
+    "outside": {
+      "x": 14.28,
+      "z": 0,
+      "contact": [
+        14.280001,
+        -3.199326,
+        0.000002
+      ],
+      "kind": "ground",
+      "before": -3.199336,
+      "after": -5.046547,
+      "edited": true,
+      "revisionDelta": 1
+    },
+    "centerAfter": -12
+  },
+  "hull": {
+    "survey": {
+      "hits": 24,
+      "missed": 0,
+      "clear": 1,
+      "early": 0
+    },
+    "worst": null,
+    "baselinePoint": {
+      "x": 2,
+      "z": 0,
+      "w": 10.4,
+      "d": 8,
+      "bottom": 0.17,
+      "terrainPeak": 0.475795,
+      "point": [
+        7,
+        -3
+      ],
+      "rayY": 0.475796,
+      "overlap": 0.305795,
+      "detected": true,
+      "correction": 0.305795,
+      "contact": [
+        7,
+        0.475795,
+        -3
+      ]
+    },
+    "lower": {
+      "x": 2,
+      "z": 0,
+      "w": 10.4,
+      "d": 8,
+      "bottom": 0.1,
+      "terrainPeak": 0.475795,
+      "point": [
+        7,
+        -3
+      ],
+      "rayY": 0.475796,
+      "overlap": 0.375795,
+      "detected": true,
+      "correction": 0.375795,
+      "contact": [
+        7,
+        0.475795,
+        -3
+      ]
+    },
+    "clear": {
+      "x": 2,
+      "z": 0,
+      "w": 10.4,
+      "d": 8,
+      "bottom": 0.8,
+      "terrainPeak": 0.475795,
+      "point": [
+        7,
+        -3
+      ],
+      "rayY": 0.475796,
+      "overlap": -0.324205,
+      "detected": false
+    }
+  }
+}

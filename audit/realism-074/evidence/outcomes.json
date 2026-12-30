@@ -1,0 +1,160 @@
+{
+  "method": "Single stationary actor, flat fixture, one input tick, up to 40 weapon ticks, first contact or timeout. Facing away is the control.",
+  "taps": [
+    {
+      "name": "Arc cutter",
+      "control": false,
+      "marks": [
+        {
+          "tick": 1,
+          "previous": false
+        }
+      ],
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15.016666666666667,
+      "casualtyEvents": 1,
+      "contacts": 1
+    },
+    {
+      "name": "Arc cutter",
+      "control": true,
+      "marks": [],
+      "dead": false,
+      "points": 0,
+      "civilians": 0,
+      "responseSeverity": 1,
+      "pending": 1,
+      "dispatchAt": 15.016666666666667,
+      "casualtyEvents": 0,
+      "contacts": 0
+    },
+    {
+      "name": "50 mm machine gun",
+      "control": false,
+      "marks": [
+        {
+          "tick": 1,
+          "previous": false
+        }
+      ],
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15.016666666666667,
+      "casualtyEvents": 1,
+      "contacts": 1
+    },
+    {
+      "name": "50 mm machine gun",
+      "control": true,
+      "marks": [],
+      "dead": false,
+      "points": 0,
+      "civilians": 0,
+      "responseSeverity": 1,
+      "pending": 1,
+      "dispatchAt": 15.016666666666667,
+      "casualtyEvents": 0,
+      "contacts": 0
+    },
+    {
+      "name": "Katana",
+      "control": false,
+      "marks": [
+        {
+          "tick": 14,
+          "previous": false
+        }
+      ],
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15.233333333333333,
+      "casualtyEvents": 1,
+      "contacts": 1
+    },
+    {
+      "name": "Katana",
+      "control": true,
+      "marks": [],
+      "dead": false,
+      "points": 0,
+      "civilians": 0,
+      "responseSeverity": 0,
+      "pending": 0,
+      "dispatchAt": 0,
+      "casualtyEvents": 0,
+      "contacts": 0
+    },
+    {
+      "name": "Chainsaw",
+      "control": false,
+      "marks": [
+        {
+          "tick": 10,
+          "previous": false
+        }
+      ],
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15.166666666666666,
+      "casualtyEvents": 1,
+      "contacts": 1
+    },
+    {
+      "name": "Chainsaw",
+      "control": true,
+      "marks": [],
+      "dead": false,
+      "points": 0,
+      "civilians": 0,
+      "responseSeverity": 0,
+      "pending": 0,
+      "dispatchAt": 0,
+      "casualtyEvents": 0,
+      "contacts": 0
+    },
+    {
+      "name": "Axe",
+      "control": false,
+      "marks": [
+        {
+          "tick": 23,
+          "previous": false
+        }
+      ],
+      "dead": true,
+      "points": 0,
+      "civilians": 1,
+      "responseSeverity": 10,
+      "pending": 1,
+      "dispatchAt": 15.383333333333333,
+      "casualtyEvents": 1,
+      "contacts": 1
+    },
+    {
+      "name": "Axe",
+      "control": true,
+      "marks": [],
+      "dead": false,
+      "points": 0,
+      "civilians": 0,
+      "responseSeverity": 0,
+      "pending": 0,
+      "dispatchAt": 0,
+      "casualtyEvents": 0,
+      "contacts": 0
+    }
+  ]
+}

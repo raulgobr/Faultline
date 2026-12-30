@@ -1,0 +1,47 @@
+{
+  "area": "Indoor residents and evacuation",
+  "scope": "Four seconds of the seeded two-Impulse replay with 109 towers, 37,172 registered residents and 1,040 street walkers. Two additional tests used one 14-storey tower without traffic, other walkers or falling rubble. The door test simulated temporary obstacles. The support test removed all storeys together. No rendering.",
+  "control": "The clear-door resident left the window at 2.057 s and appeared outside at 2.917 s with matching clothing. Blocking one exit sent that same resident to the opposite door. Both runs credited one evacuation and zero deaths.",
+  "findings": [
+    {
+      "title": "Moving away can erase an airborne resident before landing",
+      "priority": "P1",
+      "kind": "bug",
+      "observed": "Two active residents lost support at 11.233 s. Keeping the viewpoint close produced two recorded deaths. Moving the viewpoint 80 m farther away produced one. The game dropped the other resident from the simulation at a height of 27.468 m while they were still falling at 3.76 m/s. The 48 m distance rule ran before the landing check.",
+      "evidence": "singleTower.supportLoss.near and .far, first.resolved and end. src/game/crowd.js:523–539, 576–590, 1032–1067, 1169–1183. src/game/score.js:90–98.",
+      "repro": "In the isolated tower, breach the seventh level above the lobby. Remove support 0.4 s before the earliest resident expiry. Repeat from camera z positions 47 and 127.",
+      "fix": "Keep airborne residents active until landing or impact resolves. Defer recycling their slots or use a lightweight fall calculation for distant actors.",
+      "accept": "The paired runs should both record two deaths and zero unresolved airborne removals. Check that safe low falls also agree from both viewpoints."
+    },
+    {
+      "title": "Detached floors leave most resident records without an outcome",
+      "priority": "P1",
+      "kind": "approximation",
+      "observed": "The two-shot replay removed 14 floors containing 513 resident records. Ten were marked away. The other 503 remained assigned to missing floors with no trip and no departure flag. Both window display and new evacuation assignments now skip those floors. The city recorded seven civilian deaths and zero evacuations by 4 s. The actual fate of the 503 is unknown.",
+      "evidence": "replay.detachments and replay.end. src/game/structure.js:182–207, src/game/arena.js:554–572, src/game/occupants.js:103–120 and 234–243, src/game/crowd.js:543–558.",
+      "repro": "Use the seeded replay from (3, 66, 96) with yaw −0.335 and pitch −0.35. Hold Impulse for 36 steps, then release. Compare the room records with the surviving floors after 240 steps.",
+      "fix": "Track aggregate outcomes for detached rooms, including people in transit, trapped or unresolved. Keep the active character limit. Distinguish confirmed deaths from unresolved occupants in run stats.",
+      "accept": "Every original resident should remain assigned to an intact floor or have one traceable state after a shear. Repeated damage should preserve the total without duplicate outcomes."
+    },
+    {
+      "title": "A one-tick blockage discards a pending evacuation",
+      "priority": "P2",
+      "kind": "bug",
+      "observed": "When all four door checks failed at 2.917 s, the resident was marked away and the trip was cleared. A route was immediately available after the blockage lifted. Ten seconds later there was still no actor, queued departure, evacuation or death.",
+      "evidence": "singleTower.doors.allBlockedForOneTick, clear and oneBlocked. src/game/evacuation.js:76–99, src/game/crowd.js:488–505 and 1148–1154, src/game/occupants.js:119–121.",
+      "repro": "In the isolated tower, return an obstruction for each of the four door probes at release time. Clear the obstruction and advance the crowd for another 600 steps.",
+      "fix": "Keep a waiting state for a temporarily blocked door. Retry at bounded intervals while the floor remains safe. Hand the resident to shelter or a tracked outcome if the route closes permanently.",
+      "accept": "After a single blocked tick the original resident should reach a clear exit once and earn one evacuation. Permanent obstruction should produce no evacuation and retain a traceable state."
+    },
+    {
+      "title": "The first blast activates distant residents ahead of those nearest to it",
+      "priority": "P2",
+      "kind": "approximation",
+      "observed": "The first Impulse exposed 48 eligible room poses. Of these, 25 were within the 8.009 m crowd radius, the nearest at 1.294 m. All five activated residents were 9.193–12.598 m away. The blast checks active actors first, then activates residents in tile order. Of the 25 closer poses, 23 had clear sight lines after the break. This does not establish exposure through the intact wall.",
+      "evidence": "replay.shots[0].eligible and subjects. src/game/arena.js:406–421 and 502–511, src/game/crowd.js:361–374 and 543–558, src/game/interior.js:66–74, src/game/structure.js:60–82.",
+      "repro": "In the same two-shot replay, inspect the first hit at 0.4 s. Compare the room positions eligible for transfer with the five people who become active. These are model positions, not screen visibility measurements.",
+      "fix": "Rank exposed residents by local hazards, damage and proximity before filling the five slots. Evaluate the opening impact once with an explicit rule for shielding by the wall.",
+      "accept": "Reordering the same list of broken tiles should give the same selected residents. A nearby exposed room should take priority over a distant one of equal risk. A protected room should remain shielded."
+    }
+  ]
+}

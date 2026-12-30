@@ -1,0 +1,51 @@
+{
+  "steps": 101,
+  "preDispose": {
+    "heapMiB": 162.4,
+    "escaped": 6,
+    "units": 2,
+    "heatSight": 1
+  },
+  "samples": [
+    {
+      "retained": "disposed arena and score",
+      "heapMiB": 19.7,
+      "rssMiB": 347.6,
+      "alive": [
+        "arena",
+        "score"
+      ]
+    },
+    {
+      "retained": "score only",
+      "heapMiB": 19.7,
+      "rssMiB": 347.6,
+      "alive": [
+        "score"
+      ]
+    },
+    {
+      "retained": "none",
+      "heapMiB": 19.7,
+      "rssMiB": 347.6,
+      "alive": []
+    }
+  ],
+  "tracked": [
+    "arena",
+    "city",
+    "tower",
+    "bridge",
+    "carA",
+    "carB",
+    "driver",
+    "fx",
+    "fire",
+    "crowd",
+    "walker",
+    "response",
+    "unit",
+    "physics",
+    "score"
+  ]
+}

@@ -1,0 +1,314 @@
+{
+  "version": "0.7.4",
+  "replay": {
+    "start": {
+      "towers": 109,
+      "walkers": 1040,
+      "residents": 37172
+    },
+    "steps": 240,
+    "shots": [
+      {
+        "time": 0.4,
+        "tower": 21,
+        "at": [
+          22.147,
+          44.742,
+          41
+        ],
+        "crowdRadius": 8.009,
+        "eligible": {
+          "total": 48,
+          "inRange": 25,
+          "clearInRangeAfterFracture": 23,
+          "transferredInRange": 23,
+          "nearest": 1.294
+        },
+        "subjects": [
+          {
+            "id": 1040,
+            "distance": 1.294,
+            "inRange": true,
+            "clearAfterFracture": true,
+            "aliveOnReturn": false,
+            "deathTime": 0.4
+          },
+          {
+            "id": 1041,
+            "distance": 3.755,
+            "inRange": true,
+            "clearAfterFracture": true,
+            "aliveOnReturn": false,
+            "deathTime": 0.4
+          },
+          {
+            "id": 1042,
+            "distance": 3.868,
+            "inRange": true,
+            "clearAfterFracture": true,
+            "aliveOnReturn": false,
+            "deathTime": 0.4
+          },
+          {
+            "id": 1043,
+            "distance": 4.605,
+            "inRange": true,
+            "clearAfterFracture": true,
+            "aliveOnReturn": false,
+            "deathTime": 0.4
+          },
+          {
+            "id": 1044,
+            "distance": 4.887,
+            "inRange": true,
+            "clearAfterFracture": true,
+            "aliveOnReturn": false,
+            "deathTime": 0.4
+          }
+        ]
+      },
+      {
+        "time": 1.033,
+        "tower": 21,
+        "at": [
+          26.219,
+          40.22,
+          29.301
+        ],
+        "crowdRadius": 8.009,
+        "eligible": {
+          "total": 12,
+          "inRange": 0,
+          "clearInRangeAfterFracture": 0,
+          "transferredInRange": 0,
+          "nearest": 9.679
+        },
+        "subjects": [
+          {
+            "id": 1045,
+            "distance": 9.679,
+            "inRange": false,
+            "clearAfterFracture": true,
+            "aliveOnReturn": true,
+            "deathTime": 1.317
+          },
+          {
+            "id": 1046,
+            "distance": 11.883,
+            "inRange": false,
+            "clearAfterFracture": true,
+            "aliveOnReturn": true
+          },
+          {
+            "id": 1047,
+            "distance": 11.949,
+            "inRange": false,
+            "clearAfterFracture": true,
+            "aliveOnReturn": true
+          },
+          {
+            "id": 1048,
+            "distance": 13.117,
+            "inRange": false,
+            "clearAfterFracture": false,
+            "aliveOnReturn": true,
+            "deathTime": 1.633
+          },
+          {
+            "id": 1049,
+            "distance": 13.178,
+            "inRange": false,
+            "clearAfterFracture": false,
+            "aliveOnReturn": true,
+            "deathTime": 1.667
+          }
+        ]
+      }
+    ],
+    "detachments": [
+      {
+        "time": 1.267,
+        "tower": 21,
+        "before": 19,
+        "after": 9,
+        "registered": 349,
+        "markedAway": 349,
+        "queued": 0,
+        "noTripAndNotAway": 0
+      },
+      {
+        "time": 3.883,
+        "tower": 20,
+        "before": 20,
+        "after": 16,
+        "registered": 164,
+        "markedAway": 164,
+        "queued": 0,
+        "noTripAndNotAway": 0
+      }
+    ],
+    "end": {
+      "time": 4,
+      "evacuated": 0,
+      "civilianDeaths": 12,
+      "lostFloors": 14,
+      "registeredOnLostFloors": 513,
+      "noTripAndNotAway": 0,
+      "stillRegisteredInOriginalAddresses": 37172,
+      "activeIndoorSurvivors": 5
+    }
+  },
+  "singleTower": {
+    "doors": {
+      "clear": {
+        "temporaryBlocks": 0,
+        "scheduled": 2.904,
+        "leftWindow": 2.057,
+        "plannedDoor": [
+          41.66,
+          0.22,
+          28.206
+        ],
+        "release": {
+          "time": 2.917,
+          "actor": true,
+          "sameStyle": true,
+          "spawnedAt": [
+            41.673,
+            0.22,
+            28.206
+          ],
+          "away": true,
+          "hasTrip": false
+        },
+        "clearAgain": true,
+        "tenSecondsLater": {
+          "queue": 0,
+          "active": 1,
+          "away": true,
+          "hasTrip": false,
+          "evacuated": 1,
+          "civilianDeaths": 0
+        }
+      },
+      "oneBlocked": {
+        "temporaryBlocks": 1,
+        "scheduled": 2.904,
+        "leftWindow": 2.057,
+        "plannedDoor": [
+          41.66,
+          0.22,
+          28.206
+        ],
+        "release": {
+          "time": 2.917,
+          "actor": true,
+          "sameStyle": true,
+          "spawnedAt": [
+            14.327,
+            0.22,
+            28.206
+          ],
+          "away": true,
+          "hasTrip": false
+        },
+        "clearAgain": true,
+        "tenSecondsLater": {
+          "queue": 0,
+          "active": 1,
+          "away": true,
+          "hasTrip": false,
+          "evacuated": 1,
+          "civilianDeaths": 0
+        }
+      },
+      "allBlockedForOneTick": {
+        "temporaryBlocks": 4,
+        "scheduled": 2.904,
+        "leftWindow": 2.057,
+        "plannedDoor": [
+          41.66,
+          0.22,
+          28.206
+        ],
+        "clearAgain": true,
+        "tenSecondsLater": {
+          "queue": 0,
+          "active": 1,
+          "away": true,
+          "hasTrip": false,
+          "evacuated": 1,
+          "civilianDeaths": 0
+        }
+      }
+    },
+    "supportLoss": {
+      "near": {
+        "removedAt": 11.233,
+        "camera": [
+          28,
+          28,
+          47
+        ],
+        "active": 2,
+        "first": {
+          "id": 801,
+          "initial": [
+            29.391,
+            28.22,
+            26.702
+          ],
+          "expires": 11.622,
+          "resolved": {
+            "time": 13.617,
+            "active": true,
+            "dead": true,
+            "airborne": false,
+            "height": 0.22,
+            "verticalVelocity": 0
+          }
+        },
+        "end": {
+          "time": 14.733,
+          "removed": 0,
+          "unresolvedAirborne": 0,
+          "evacuated": 0,
+          "civilianDeaths": 2
+        }
+      },
+      "far": {
+        "removedAt": 11.233,
+        "camera": [
+          28,
+          28,
+          127
+        ],
+        "active": 2,
+        "first": {
+          "id": 801,
+          "initial": [
+            29.391,
+            28.22,
+            26.702
+          ],
+          "expires": 11.622,
+          "resolved": {
+            "time": 13.617,
+            "active": true,
+            "dead": true,
+            "airborne": false,
+            "height": 0.22,
+            "verticalVelocity": 0
+          }
+        },
+        "end": {
+          "time": 14.733,
+          "removed": 0,
+          "unresolvedAirborne": 0,
+          "evacuated": 0,
+          "civilianDeaths": 2
+        }
+      }
+    }
+  }
+}

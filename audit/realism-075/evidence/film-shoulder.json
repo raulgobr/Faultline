@@ -1,0 +1,398 @@
+{
+ "scene": "shoulder",
+ "method": "Full city with traffic. Four downward Arc cutter taps at the adjoining asphalt cells and a horizontal tap at the stay. Scripted aim and flight positions, normal game weapon and collision code.",
+ "seed": 10987,
+ "gl": "llvmpipe (LLVM 20.1.2, 256 bits) OpenGL ES 3.2 Mesa 25.2.8-0ubuntu0.24.04.5",
+ "inputOrigin": [
+  44.375,
+  21.771217493674193,
+  -311.00458448033874
+ ],
+ "target": [
+  52,
+  0,
+  -330
+ ],
+ "events": {
+  "splash": {
+   "first": 68,
+   "last": 222,
+   "count": 9
+  },
+  "casualty": {
+   "first": 202,
+   "last": 202,
+   "count": 1
+  }
+ },
+ "frames": [
+  {
+   "name": "shoulder-0",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    35,
+    12,
+    -333
+   ],
+   "target": [
+    52,
+    0,
+    -330
+   ],
+   "fov": 43,
+   "step": 0,
+   "calls": 40,
+   "n": 0,
+   "t": 0,
+   "standing": true,
+   "cable": true,
+   "neighbors": 4,
+   "collisions": 1,
+   "pending": false,
+   "sag": 0,
+   "road": "open",
+   "surface": [
+    0.12,
+    0.12
+   ],
+   "points": 0,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "shoulder-31",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    35,
+    12,
+    -333
+   ],
+   "target": [
+    52,
+    0,
+    -330
+   ],
+   "fov": 43,
+   "step": 31,
+   "calls": 46,
+   "n": 31,
+   "t": 0.517,
+   "standing": true,
+   "cable": true,
+   "neighbors": 2,
+   "collisions": 1,
+   "pending": false,
+   "sag": 0.022,
+   "road": "open",
+   "surface": [
+    0.09341324642642435,
+    0.10172932238993822
+   ],
+   "points": 84,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "shoulder-75",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    35,
+    12,
+    -333
+   ],
+   "target": [
+    52,
+    0,
+    -330
+   ],
+   "fov": 43,
+   "step": 75,
+   "calls": 46,
+   "n": 75,
+   "t": 1.25,
+   "standing": true,
+   "cable": true,
+   "neighbors": 0,
+   "collisions": 2,
+   "pending": false,
+   "sag": 0.078,
+   "road": "open",
+   "surface": [
+    0.04645363341237016,
+    0.03746796798728757
+   ],
+   "points": 168,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 0,
+   "stars": 0
+  },
+  {
+   "name": "shoulder-180",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    35,
+    12,
+    -333
+   ],
+   "target": [
+    52,
+    0,
+    -330
+   ],
+   "fov": 43,
+   "step": 180,
+   "calls": 38,
+   "n": 180,
+   "t": 3,
+   "standing": true,
+   "cable": true,
+   "neighbors": 0,
+   "collisions": 2,
+   "pending": false,
+   "sag": 0.078,
+   "road": "open",
+   "surface": [
+    0.05681695255455328,
+    0.028163950437506965
+   ],
+   "points": 918,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 1,
+   "stars": 0
+  },
+  {
+   "name": "shoulder-185",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    35,
+    12,
+    -333
+   ],
+   "target": [
+    52,
+    0,
+    -330
+   ],
+   "fov": 43,
+   "step": 185,
+   "calls": 38,
+   "n": 185,
+   "t": 3.083,
+   "standing": true,
+   "cable": false,
+   "neighbors": 0,
+   "collisions": 0,
+   "pending": false,
+   "sag": 0.145,
+   "road": "open",
+   "surface": [
+    null,
+    null
+   ],
+   "points": 1208,
+   "civilian": 0,
+   "evacuated": 0,
+   "traffic": 1,
+   "stars": 0
+  },
+  {
+   "name": "shoulder-240",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    35,
+    12,
+    -333
+   ],
+   "target": [
+    52,
+    0,
+    -330
+   ],
+   "fov": 43,
+   "step": 240,
+   "calls": 38,
+   "n": 240,
+   "t": 4,
+   "standing": true,
+   "cable": false,
+   "neighbors": 0,
+   "collisions": 0,
+   "pending": false,
+   "sag": 0.392,
+   "road": "open",
+   "surface": [
+    null,
+    null
+   ],
+   "points": 1208,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 1,
+   "stars": 0
+  },
+  {
+   "name": "shoulder-360",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    35,
+    12,
+    -333
+   ],
+   "target": [
+    52,
+    0,
+    -330
+   ],
+   "fov": 43,
+   "step": 360,
+   "calls": 36,
+   "n": 360,
+   "t": 6,
+   "standing": true,
+   "cable": false,
+   "neighbors": 0,
+   "collisions": 0,
+   "pending": false,
+   "sag": 0.392,
+   "road": "open",
+   "surface": [
+    null,
+    null
+   ],
+   "points": 1208,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 1,
+   "stars": 0
+  },
+  {
+   "name": "shoulder-661",
+   "preset": "day",
+   "w": 1024,
+   "h": 576,
+   "eye": [
+    35,
+    12,
+    -333
+   ],
+   "target": [
+    52,
+    0,
+    -330
+   ],
+   "fov": 43,
+   "step": 661,
+   "calls": 33,
+   "n": 661,
+   "t": 11.017,
+   "standing": true,
+   "cable": false,
+   "neighbors": 0,
+   "collisions": 0,
+   "pending": false,
+   "sag": 0.392,
+   "road": "open",
+   "surface": [
+    null,
+    null
+   ],
+   "points": 1208,
+   "civilian": 1,
+   "evacuated": 0,
+   "traffic": 1,
+   "stars": 0
+  }
+ ],
+ "transition": [
+  {
+   "n": 1,
+   "from": [
+    50.375,
+    4.42,
+    -324.375
+   ],
+   "hit": "deck",
+   "where": [
+    50.375,
+    0.11999980926513665,
+    -324.375
+   ]
+  },
+  {
+   "n": 21,
+   "from": [
+    54.125,
+    4.42,
+    -328.125
+   ],
+   "hit": "deck",
+   "where": [
+    54.125,
+    0.11999980926513665,
+    -328.125
+   ]
+  },
+  {
+   "n": 41,
+   "from": [
+    54.125,
+    4.3896077921660615,
+    -331.8749939680461
+   ],
+   "hit": "deck",
+   "where": [
+    54.125,
+    0.08960998561698919,
+    -331.8749939680461
+   ]
+  },
+  {
+   "n": 61,
+   "from": [
+    50.375,
+    4.42,
+    -335.625
+   ],
+   "hit": "deck",
+   "where": [
+    50.375,
+    0.11999980926513665,
+    -335.625
+   ]
+  },
+  {
+   "n": 181,
+   "from": [
+    44.375,
+    21.771217493674193,
+    -311.00458448033874
+   ],
+   "hit": "stay",
+   "where": [
+    48.234904766082764,
+    21.771217493674193,
+    -311.00458448033874
+   ]
+  }
+ ]
+}

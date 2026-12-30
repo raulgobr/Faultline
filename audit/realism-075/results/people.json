@@ -1,0 +1,33 @@
+{
+  "slug": "people",
+  "items": [
+    {
+      "id": "PEO-01",
+      "change": "The spatial index now includes extended limbs. Nearby ray candidates use the current walking or recovery pose, oriented bounds and the same triangles as the detailed figure. The closest exposed body region determines the contact.",
+      "result": "The standing and running grids each tested 8,910 rays. Empty hits fell from 980 and 1,576 to zero, and missed silhouette points fell from 35 and 471 to zero. A pulse beside the head missed. A shoe contact registered without a fatality. Four additional running phases passed the coarser regression grid.",
+      "status": "fixed",
+      "limit": "The grids cover selected poses at 4 m. Distant and compatibility graphics simplify silhouettes. Contact uses the detailed pose on the simulation clock."
+    },
+    {
+      "id": "PEO-02",
+      "change": "The ranged fall and overflow path blend the last limb, torso and head pose into the fall over 0.24 seconds. The eight-solver cap for close strikes remains.",
+      "result": "At 5.85 m/s the hand and face moved zero distance at the transition. The boot moved 2.02 cm and the coat center moved 2.75 cm. The previous hand jump was 94.75 cm. Standing, running, turning and full-pool tests passed.",
+      "status": "fixed",
+      "limit": "Ranged falls still use an animated skeleton and a separate moving root. They do not simulate independent rigid bodies for every limb."
+    },
+    {
+      "id": "PEO-03",
+      "change": "A padded torso trace stops sliding into nearby obstacles and preserves tangential movement. The close-strike solver also samples a blocking surface for its joint constraints.",
+      "result": "The 12 cm rear barrier stopped the root at z = 19.696 m on the near side of the face at 19.41 m. In open space it still reached 18.995 m. The front barrier blocked the round. Both fall paths kept the torso center clear over 145 ticks.",
+      "status": "fixed",
+      "limit": "This is a directional obstacle check. Extremities can still overlap small or moving objects."
+    },
+    {
+      "id": "PEO-04",
+      "change": "Both fall poses retain their dimensions and reduce pixel coverage during the last 0.75 seconds. The same 12-second removal limit remains.",
+      "result": "The open-road coat stayed 45.45 cm wide at 10, 11 and 11.5 seconds, then the actor left the list at tick 720. The two-pose test verified decreasing coverage, released slots and exactly one recorded fatality.",
+      "status": "fixed",
+      "limit": "A visible figure still fades when the cleanup deadline arrives. Tests measured part dimensions and coverage values."
+    }
+  ]
+}

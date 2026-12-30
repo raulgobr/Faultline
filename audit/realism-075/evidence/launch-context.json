@@ -1,0 +1,4169 @@
+{
+  "version": "0.7.5",
+  "seed": 10987,
+  "simulationHz": 60,
+  "steps": 480,
+  "method": "All released street vehicles. Rise is the maximum increase above any earlier low after release, measured every solver tick including sleeping ticks. Changes list vertical velocity increases over 1.8 m/s. Events list only new collisions. Contacts include persistent solver manifolds. Negative gaps indicate overlap in metres. Wheels sample three bottom edge points per side of each axle before solver motion, front left and right then rear left and right. Wheel surfaceVelocity follows the material point from its current to requested panel pose in one tick. Center velocity excludes tilt. Surface velocities and normal closing speeds are in m/s.",
+  "points": 65156,
+  "traffic": 16,
+  "bridge": 1,
+  "blasts": [
+    {
+      "n": 24,
+      "xyz": [
+        65.175,
+        12.29375,
+        -293.69723
+      ],
+      "size": 9.65
+    },
+    {
+      "n": 57,
+      "xyz": [
+        65.175,
+        12.29375,
+        -293.69723
+      ],
+      "size": 9.65
+    },
+    {
+      "n": 90,
+      "xyz": [
+        65.17365,
+        12.29341,
+        -293.69527
+      ],
+      "size": 9.65
+    }
+  ],
+  "target": {
+    "id": 805,
+    "kind": "car",
+    "first": 57,
+    "from": {
+      "tick": 117,
+      "y": 0.34506
+    },
+    "to": {
+      "tick": 146,
+      "y": 0.45735
+    },
+    "upTick": 122,
+    "rise": 0.11229,
+    "maxUp": 0.68093
+  },
+  "vehicles": [
+    {
+      "id": 788,
+      "kind": "cab",
+      "first": 57,
+      "from": {
+        "tick": 100,
+        "y": -0.34905
+      },
+      "to": {
+        "tick": 244,
+        "y": 0.4523
+      },
+      "upTick": 223,
+      "rise": 0.80135,
+      "maxUp": 3.54489
+    },
+    {
+      "id": 805,
+      "kind": "car",
+      "first": 57,
+      "from": {
+        "tick": 117,
+        "y": 0.34506
+      },
+      "to": {
+        "tick": 146,
+        "y": 0.45735
+      },
+      "upTick": 122,
+      "rise": 0.11229,
+      "maxUp": 0.68093
+    },
+    {
+      "id": 810,
+      "kind": "suv",
+      "first": 57,
+      "from": {
+        "tick": 57,
+        "y": 0.9633
+      },
+      "to": {
+        "tick": 64,
+        "y": 1.04108
+      },
+      "upTick": 58,
+      "rise": 0.07778,
+      "maxUp": 1.03107
+    },
+    {
+      "id": 806,
+      "kind": "car",
+      "first": 57,
+      "from": {
+        "tick": 57,
+        "y": 0.9633
+      },
+      "to": {
+        "tick": 64,
+        "y": 1.03746
+      },
+      "upTick": 58,
+      "rise": 0.07416,
+      "maxUp": 1.00126
+    },
+    {
+      "id": 812,
+      "kind": "cab",
+      "first": 114,
+      "from": {
+        "tick": 123,
+        "y": 0.63687
+      },
+      "to": {
+        "tick": 130,
+        "y": 0.68617
+      },
+      "upTick": 124,
+      "rise": 0.0493,
+      "maxUp": 0.48619
+    },
+    {
+      "id": 808,
+      "kind": "cab",
+      "first": 140,
+      "from": {
+        "tick": 139,
+        "y": 0.83976
+      },
+      "to": {
+        "tick": 140,
+        "y": 0.87555
+      },
+      "upTick": 190,
+      "rise": 0.03579,
+      "maxUp": 0.00013
+    },
+    {
+      "id": 789,
+      "kind": "suv",
+      "first": 96,
+      "from": {
+        "tick": 95,
+        "y": 0.13371
+      },
+      "to": {
+        "tick": 96,
+        "y": 0.16195
+      },
+      "rise": 0.02824,
+      "maxUp": 0
+    },
+    {
+      "id": 792,
+      "kind": "cab",
+      "first": 57,
+      "from": {
+        "tick": 92,
+        "y": -0.64321
+      },
+      "to": {
+        "tick": 93,
+        "y": -0.6297
+      },
+      "rise": 0.01351,
+      "maxUp": 0
+    },
+    {
+      "id": 813,
+      "kind": "suv",
+      "first": 223,
+      "from": {
+        "tick": 222,
+        "y": 0.82511
+      },
+      "to": {
+        "tick": 223,
+        "y": 0.83004
+      },
+      "rise": 0.00493,
+      "maxUp": 0
+    },
+    {
+      "id": 811,
+      "kind": "car",
+      "first": 57,
+      "from": {
+        "tick": 83,
+        "y": 0.13187
+      },
+      "to": {
+        "tick": 84,
+        "y": 0.13563
+      },
+      "rise": 0.00376,
+      "maxUp": 0
+    },
+    {
+      "id": 790,
+      "kind": "car",
+      "first": 57,
+      "from": {
+        "tick": 96,
+        "y": -1.01421
+      },
+      "to": {
+        "tick": 97,
+        "y": -1.01058
+      },
+      "rise": 0.00363,
+      "maxUp": 0
+    },
+    {
+      "id": 362,
+      "kind": "car",
+      "first": 285,
+      "from": {
+        "tick": 289,
+        "y": 0.92928
+      },
+      "to": {
+        "tick": 290,
+        "y": 0.92964
+      },
+      "upTick": 290,
+      "rise": 0.00035,
+      "maxUp": 0.02192
+    },
+    {
+      "id": 814,
+      "kind": "car",
+      "first": 321,
+      "from": {
+        "tick": 325,
+        "y": 0.92928
+      },
+      "to": {
+        "tick": 326,
+        "y": 0.92964
+      },
+      "upTick": 326,
+      "rise": 0.00035,
+      "maxUp": 0.02213
+    },
+    {
+      "id": 786,
+      "kind": "suv",
+      "first": 57,
+      "rise": 0,
+      "maxUp": 0
+    },
+    {
+      "id": 787,
+      "kind": "car",
+      "first": 57,
+      "rise": 0,
+      "maxUp": 0
+    },
+    {
+      "id": 791,
+      "kind": "car",
+      "first": 57,
+      "rise": 0,
+      "maxUp": 0
+    },
+    {
+      "id": 807,
+      "kind": "suv",
+      "first": 57,
+      "rise": 0,
+      "maxUp": 0
+    },
+    {
+      "id": 809,
+      "kind": "car",
+      "first": 57,
+      "rise": 0,
+      "maxUp": 0
+    }
+  ],
+  "handoffs": [
+    {
+      "id": 786,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        59.28731,
+        0.965,
+        -252.04948
+      ],
+      "end": [
+        59.30667,
+        0.9633,
+        -252.18907
+      ],
+      "before": [
+        1.16218,
+        0,
+        -8.37634
+      ],
+      "after": [
+        1.16131,
+        -0.16338,
+        -8.37006
+      ],
+      "wheels": [
+        {
+          "panel": 2,
+          "gap": 0.035,
+          "point": [
+            58.41688,
+            0.12,
+            -253.27069
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48952,
+            -2.75435,
+            0.0053
+          ]
+        },
+        {
+          "panel": 2,
+          "gap": 0.035,
+          "point": [
+            60.45733,
+            0.12,
+            -252.98759
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48085,
+            -4.21343,
+            0.00511
+          ]
+        },
+        {
+          "panel": 2,
+          "gap": 0.035,
+          "point": [
+            58.02521,
+            0.12,
+            -250.44773
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.49118,
+            -2.497,
+            0.00534
+          ]
+        },
+        {
+          "panel": 1,
+          "gap": 0.035,
+          "point": [
+            60.06566,
+            0.12,
+            -250.16463
+          ],
+          "centerVelocityY": -0.711,
+          "surfaceVelocity": [
+            0.48252,
+            -3.61679,
+            0
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 787,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        57.82,
+        0.965,
+        -265.81973
+      ],
+      "end": [
+        57.82,
+        0.9633,
+        -265.94595
+      ],
+      "before": [
+        0,
+        0,
+        -7.57356
+      ],
+      "after": [
+        0,
+        -0.16338,
+        -7.56788
+      ],
+      "wheels": [
+        {
+          "panel": 4,
+          "gap": 0.035,
+          "point": [
+            56.79,
+            0.12,
+            -266.90973
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.49643,
+            -1.61071,
+            0.00782
+          ]
+        },
+        {
+          "panel": 4,
+          "gap": 0.035,
+          "point": [
+            58.85,
+            0.12,
+            -266.90973
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48768,
+            -3.08152,
+            0.00755
+          ]
+        },
+        {
+          "panel": 3,
+          "gap": 0.035,
+          "point": [
+            56.79,
+            0.12,
+            -264.05973
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.49643,
+            -1.55801,
+            0.00783
+          ]
+        },
+        {
+          "panel": 3,
+          "gap": 0.035,
+          "point": [
+            58.85,
+            0.12,
+            -264.05973
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48768,
+            -3.02882,
+            0.00755
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        60.78,
+        0.965,
+        -277.58389
+      ],
+      "end": [
+        60.78,
+        0.9633,
+        -277.71268
+      ],
+      "before": [
+        0,
+        0,
+        -7.72946
+      ],
+      "after": [
+        0,
+        -0.16338,
+        -7.72367
+      ],
+      "wheels": [
+        {
+          "panel": 5,
+          "gap": 0.035,
+          "point": [
+            59.75,
+            0.12,
+            -278.67391
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48386,
+            -3.67577,
+            0.00743
+          ]
+        },
+        {
+          "panel": 5,
+          "gap": 0.035,
+          "point": [
+            61.81,
+            0.12,
+            -278.67391
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.47511,
+            -5.14658,
+            0.00715
+          ]
+        },
+        {
+          "panel": 5,
+          "gap": 0.035,
+          "point": [
+            59.75,
+            0.12,
+            -275.82391
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48386,
+            -3.70807,
+            0.00743
+          ]
+        },
+        {
+          "panel": 5,
+          "gap": 0.035,
+          "point": [
+            61.81,
+            0.12,
+            -275.82391
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.47511,
+            -5.17888,
+            0.00715
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 790,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        60.78,
+        0.965,
+        -307.52405
+      ],
+      "end": [
+        60.78,
+        0.9633,
+        -307.65491
+      ],
+      "before": [
+        0,
+        0,
+        -7.85515
+      ],
+      "after": [
+        0,
+        -0.16338,
+        -7.84926
+      ],
+      "wheels": [
+        {
+          "panel": 9,
+          "gap": 0.035,
+          "point": [
+            59.75,
+            0.12,
+            -308.61405
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48386,
+            -3.60432,
+            0.05662
+          ]
+        },
+        {
+          "panel": 9,
+          "gap": 0.035,
+          "point": [
+            61.81,
+            0.12,
+            -308.61405
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.47511,
+            -5.07512,
+            0.0545
+          ]
+        },
+        {
+          "panel": 9,
+          "gap": 0.035,
+          "point": [
+            59.75,
+            0.12,
+            -305.76405
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48386,
+            -3.85025,
+            0.05644
+          ]
+        },
+        {
+          "panel": 9,
+          "gap": 0.035,
+          "point": [
+            61.81,
+            0.12,
+            -305.76405
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.47511,
+            -5.32105,
+            0.05433
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 791,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        57.82,
+        0.965,
+        -321.06485
+      ],
+      "end": [
+        57.82,
+        0.9633,
+        -321.19656
+      ],
+      "before": [
+        0,
+        0,
+        -7.9029
+      ],
+      "after": [
+        0,
+        -0.16338,
+        -7.89697
+      ],
+      "wheels": [
+        {
+          "panel": 11,
+          "gap": 0.035,
+          "point": [
+            56.79,
+            0.12,
+            -322.15485
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.49643,
+            -1.59093,
+            0.00783
+          ]
+        },
+        {
+          "panel": 11,
+          "gap": 0.035,
+          "point": [
+            58.85,
+            0.12,
+            -322.15485
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48768,
+            -3.06174,
+            0.00755
+          ]
+        },
+        {
+          "panel": 11,
+          "gap": 0.035,
+          "point": [
+            56.79,
+            0.12,
+            -319.30485
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.49643,
+            -1.62323,
+            0.00782
+          ]
+        },
+        {
+          "panel": 11,
+          "gap": 0.035,
+          "point": [
+            58.85,
+            0.12,
+            -319.30485
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48768,
+            -3.09404,
+            0.00754
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 792,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        60.78,
+        0.965,
+        -333.28751
+      ],
+      "end": [
+        60.78,
+        0.9633,
+        -333.41971
+      ],
+      "before": [
+        0,
+        0,
+        -7.93099
+      ],
+      "after": [
+        0,
+        -0.16338,
+        -7.92504
+      ],
+      "wheels": [
+        {
+          "panel": 13,
+          "gap": 0.035,
+          "point": [
+            59.75,
+            0.12,
+            -334.37752
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48386,
+            -3.7358,
+            0.00742
+          ]
+        },
+        {
+          "panel": 13,
+          "gap": 0.035,
+          "point": [
+            61.81,
+            0.12,
+            -334.37752
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.47511,
+            -5.20661,
+            0.00715
+          ]
+        },
+        {
+          "panel": 12,
+          "gap": 0.035,
+          "point": [
+            59.75,
+            0.12,
+            -331.52752
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.48386,
+            -3.6831,
+            0.00743
+          ]
+        },
+        {
+          "panel": 12,
+          "gap": 0.035,
+          "point": [
+            61.81,
+            0.12,
+            -331.52752
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.47511,
+            -5.15391,
+            0.00715
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 805,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        54.18,
+        0.965,
+        -252.13889
+      ],
+      "end": [
+        54.18,
+        0.9633,
+        -252.02066
+      ],
+      "before": [
+        0,
+        0,
+        7.09458
+      ],
+      "after": [
+        0,
+        -0.16338,
+        7.08927
+      ],
+      "wheels": [
+        {
+          "panel": 2,
+          "gap": 0.035,
+          "point": [
+            55.21,
+            0.12,
+            -251.04889
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.50314,
+            -0.48224,
+            0.0056
+          ]
+        },
+        {
+          "panel": 2,
+          "gap": 0.035,
+          "point": [
+            53.15,
+            0.12,
+            -251.04889
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.5119,
+            0.98856,
+            0.0058
+          ]
+        },
+        {
+          "panel": 2,
+          "gap": 0.035,
+          "point": [
+            55.21,
+            0.12,
+            -253.89889
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.50314,
+            -0.45973,
+            0.0056
+          ]
+        },
+        {
+          "panel": 2,
+          "gap": 0.035,
+          "point": [
+            53.15,
+            0.12,
+            -253.89889
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.5119,
+            1.01108,
+            0.0058
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 806,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        51.23833,
+        0.965,
+        -266.3815
+      ],
+      "end": [
+        51.2418,
+        0.9633,
+        -266.24002
+      ],
+      "before": [
+        0.20743,
+        0,
+        8.48953
+      ],
+      "after": [
+        0.20727,
+        -0.16338,
+        8.48316
+      ],
+      "wheels": [
+        {
+          "panel": 4,
+          "gap": 0.035,
+          "point": [
+            52.29465,
+            0.12,
+            -265.317
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.51553,
+            1.58084,
+            0.00843
+          ]
+        },
+        {
+          "panel": 4,
+          "gap": 0.035,
+          "point": [
+            50.23527,
+            0.12,
+            -265.26668
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.52428,
+            3.05064,
+            0.00871
+          ]
+        },
+        {
+          "panel": 4,
+          "gap": 0.035,
+          "point": [
+            52.22504,
+            0.12,
+            -268.16615
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.51583,
+            1.66283,
+            0.00844
+          ]
+        },
+        {
+          "panel": 4,
+          "gap": 0.035,
+          "point": [
+            50.16565,
+            0.12,
+            -268.11583
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.52457,
+            3.13263,
+            0.00872
+          ]
+        }
+      ],
+      "events": [
+        "deck 3",
+        "deck 4"
+      ],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 3",
+          "gap": -0.019,
+          "point": [
+            50.23884,
+            0.1628,
+            -265.12518
+          ],
+          "normal": [
+            0.0119,
+            0.99993,
+            0.00019
+          ],
+          "surfaceSpeed": [
+            0.49144,
+            3.13486,
+            0.009
+          ],
+          "closing": 3.13641
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 4",
+          "gap": -0.01895,
+          "point": [
+            50.16923,
+            0.16277,
+            -267.97433
+          ],
+          "normal": [
+            0.0119,
+            0.99993,
+            0.00019
+          ],
+          "surfaceSpeed": [
+            0.49173,
+            3.13186,
+            0.009
+          ],
+          "closing": 3.13342
+        }
+      ]
+    },
+    {
+      "id": 807,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        54.18,
+        0.965,
+        -278.65109
+      ],
+      "end": [
+        54.18,
+        0.9633,
+        -278.51303
+      ],
+      "before": [
+        0,
+        0,
+        8.28832
+      ],
+      "after": [
+        0,
+        -0.16338,
+        8.28211
+      ],
+      "wheels": [
+        {
+          "panel": 5,
+          "gap": 0.035,
+          "point": [
+            55.21,
+            0.12,
+            -277.56109
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.50314,
+            -0.4469,
+            0.00804
+          ]
+        },
+        {
+          "panel": 5,
+          "gap": 0.035,
+          "point": [
+            53.15,
+            0.12,
+            -277.56109
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.5119,
+            1.0239,
+            0.00832
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.035,
+          "point": [
+            55.21,
+            0.12,
+            -280.41109
+          ],
+          "centerVelocityY": -0.711,
+          "surfaceVelocity": [
+            0.50314,
+            -0.19066,
+            0.00778
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.035,
+          "point": [
+            53.15,
+            0.12,
+            -280.41109
+          ],
+          "centerVelocityY": -0.711,
+          "surfaceVelocity": [
+            0.5119,
+            1.28014,
+            0.00805
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 809,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        54.18,
+        0.965,
+        -309.19479
+      ],
+      "end": [
+        54.18,
+        0.9633,
+        -309.05869
+      ],
+      "before": [
+        0,
+        0,
+        8.16745
+      ],
+      "after": [
+        0,
+        -0.16338,
+        8.16132
+      ],
+      "wheels": [
+        {
+          "panel": 9,
+          "gap": 0.035,
+          "point": [
+            55.21,
+            0.12,
+            -308.1048
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.50314,
+            -0.40678,
+            0.06125
+          ]
+        },
+        {
+          "panel": 9,
+          "gap": 0.035,
+          "point": [
+            53.15,
+            0.12,
+            -308.1048
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.5119,
+            1.06402,
+            0.06336
+          ]
+        },
+        {
+          "panel": 9,
+          "gap": 0.035,
+          "point": [
+            55.21,
+            0.12,
+            -310.9548
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.50314,
+            -0.16085,
+            0.06143
+          ]
+        },
+        {
+          "panel": 9,
+          "gap": 0.035,
+          "point": [
+            53.15,
+            0.12,
+            -310.9548
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.5119,
+            1.30995,
+            0.06354
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 810,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        51.22,
+        0.965,
+        -320.48499
+      ],
+      "end": [
+        51.22,
+        0.9633,
+        -320.35779
+      ],
+      "before": [
+        0,
+        0,
+        7.6333
+      ],
+      "after": [
+        0,
+        -0.16338,
+        7.62758
+      ],
+      "wheels": [
+        {
+          "panel": 11,
+          "gap": 0.035,
+          "point": [
+            52.25,
+            0.12,
+            -319.395
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.51572,
+            1.61927,
+            0.00844
+          ]
+        },
+        {
+          "panel": 11,
+          "gap": 0.035,
+          "point": [
+            50.19,
+            0.12,
+            -319.395
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.52447,
+            3.09008,
+            0.00871
+          ]
+        },
+        {
+          "panel": 11,
+          "gap": 0.035,
+          "point": [
+            52.25,
+            0.12,
+            -322.245
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.51572,
+            1.65157,
+            0.00844
+          ]
+        },
+        {
+          "panel": 11,
+          "gap": 0.035,
+          "point": [
+            50.19,
+            0.12,
+            -322.245
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.52447,
+            3.12238,
+            0.00872
+          ]
+        }
+      ],
+      "events": [
+        "deck 11",
+        "deck 10",
+        "deck 11"
+      ],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 10",
+          "gap": -0.0196,
+          "point": [
+            50.19012,
+            0.1631,
+            -318.74985
+          ],
+          "normal": [
+            0.0119,
+            0.99993,
+            0
+          ],
+          "surfaceSpeed": [
+            0.49164,
+            3.17106,
+            0.00901
+          ],
+          "closing": 3.17668
+        },
+        {
+          "part": "front axle",
+          "surface": "deck 11",
+          "gap": -0.01828,
+          "point": [
+            50.19011,
+            0.16244,
+            -319.26779
+          ],
+          "normal": [
+            0.0119,
+            0.99993,
+            0.00019
+          ],
+          "surfaceSpeed": [
+            0.49164,
+            3.09193,
+            0.009
+          ],
+          "closing": 3.09612
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 11",
+          "gap": -0.01882,
+          "point": [
+            50.19011,
+            0.16271,
+            -322.1178
+          ],
+          "normal": [
+            0.0119,
+            0.99993,
+            0.00019
+          ],
+          "surfaceSpeed": [
+            0.49164,
+            3.12423,
+            0.009
+          ],
+          "closing": 3.12842
+        }
+      ]
+    },
+    {
+      "id": 811,
+      "n": 57,
+      "sleeping": false,
+      "start": [
+        54.18,
+        0.965,
+        -336.9295
+      ],
+      "end": [
+        54.18,
+        0.9633,
+        -336.83221
+      ],
+      "before": [
+        0,
+        0,
+        5.83721
+      ],
+      "after": [
+        0,
+        -0.16338,
+        5.83284
+      ],
+      "wheels": [
+        {
+          "panel": 13,
+          "gap": 0.035,
+          "point": [
+            55.21,
+            0.12,
+            -335.8395
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.50314,
+            -0.47775,
+            0.00804
+          ]
+        },
+        {
+          "panel": 13,
+          "gap": 0.035,
+          "point": [
+            53.15,
+            0.12,
+            -335.8395
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.5119,
+            0.99306,
+            0.00832
+          ]
+        },
+        {
+          "panel": 13,
+          "gap": 0.035,
+          "point": [
+            55.21,
+            0.12,
+            -338.6895
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.50314,
+            -0.44545,
+            0.00804
+          ]
+        },
+        {
+          "panel": 13,
+          "gap": 0.035,
+          "point": [
+            53.15,
+            0.12,
+            -338.6895
+          ],
+          "centerVelocityY": -1.02,
+          "surfaceVelocity": [
+            0.5119,
+            1.02536,
+            0.00832
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 789,
+      "n": 96,
+      "sleeping": false,
+      "start": [
+        57.82,
+        0.13371,
+        -300.42026
+      ],
+      "end": [
+        57.83721,
+        0.16195,
+        -300.54892
+      ],
+      "before": [
+        0,
+        -0.84821,
+        -9.1959
+      ],
+      "after": [
+        0.03055,
+        -0.96064,
+        -9.16651
+      ],
+      "wheels": [
+        {
+          "panel": 8,
+          "gap": -0.0789,
+          "point": [
+            56.79798,
+            -0.74784,
+            -302.05772
+          ],
+          "centerVelocityY": -0.00638,
+          "surfaceVelocity": [
+            0.00274,
+            -0.37257,
+            -0.07141
+          ]
+        },
+        {
+          "panel": 8,
+          "gap": 0.12956,
+          "point": [
+            58.83689,
+            -0.95446,
+            -302.03973
+          ],
+          "centerVelocityY": -0.00638,
+          "surfaceVelocity": [
+            0.00183,
+            -0.37847,
+            -0.03629
+          ]
+        },
+        {
+          "panel": 8,
+          "gap": -0.07105,
+          "point": [
+            56.79719,
+            -0.50061,
+            -299.21847
+          ],
+          "centerVelocityY": -0.00638,
+          "surfaceVelocity": [
+            0.00274,
+            0.09903,
+            -0.11313
+          ]
+        },
+        {
+          "panel": 8,
+          "gap": 0.13741,
+          "point": [
+            58.83609,
+            -0.70723,
+            -299.20048
+          ],
+          "centerVelocityY": -0.00638,
+          "surfaceVelocity": [
+            0.00183,
+            0.09313,
+            -0.07801
+          ]
+        }
+      ],
+      "events": [
+        "deck 8"
+      ],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 8",
+          "gap": -0.01572,
+          "point": [
+            56.76764,
+            -0.76857,
+            -302.16672
+          ],
+          "normal": [
+            0.10127,
+            0.99087,
+            -0.08902
+          ],
+          "surfaceSpeed": [
+            0.00248,
+            -0.38943,
+            -0.05752
+          ],
+          "closing": -0.35863
+        }
+      ]
+    },
+    {
+      "id": 812,
+      "n": 114,
+      "sleeping": false,
+      "start": [
+        51.22,
+        0.73858,
+        -343.63388
+      ],
+      "end": [
+        51.23302,
+        0.76136,
+        -343.54742
+      ],
+      "before": [
+        0,
+        -0.71769,
+        6.42058
+      ],
+      "after": [
+        0.0406,
+        -0.73152,
+        6.33123
+      ],
+      "wheels": [
+        {
+          "panel": 14,
+          "gap": 0.14595,
+          "point": [
+            52.23515,
+            -0.31526,
+            -342.63896
+          ],
+          "centerVelocityY": 0.0072,
+          "surfaceVelocity": [
+            0.00066,
+            -0.2689,
+            0.09598
+          ]
+        },
+        {
+          "panel": 14,
+          "gap": -0.06363,
+          "point": [
+            50.19647,
+            -0.16624,
+            -342.00204
+          ],
+          "centerVelocityY": 0.0072,
+          "surfaceVelocity": [
+            0.00079,
+            -0.33898,
+            0.11271
+          ]
+        },
+        {
+          "panel": 14,
+          "gap": 0.14595,
+          "point": [
+            52.23515,
+            -0.04616,
+            -345.47622
+          ],
+          "centerVelocityY": 0.0072,
+          "surfaceVelocity": [
+            0.00066,
+            0.04867,
+            0.1264
+          ]
+        },
+        {
+          "panel": 14,
+          "gap": -0.06363,
+          "point": [
+            50.19647,
+            0.10286,
+            -344.83931
+          ],
+          "centerVelocityY": 0.0072,
+          "surfaceVelocity": [
+            0.00079,
+            -0.02141,
+            0.14313
+          ]
+        }
+      ],
+      "events": [
+        "deck 14",
+        "deck 14"
+      ],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 14",
+          "gap": -0.01045,
+          "point": [
+            50.17013,
+            -0.18118,
+            -341.93073
+          ],
+          "normal": [
+            0.10175,
+            0.99019,
+            0.09578
+          ],
+          "surfaceSpeed": [
+            0.00078,
+            -0.34633,
+            0.10403
+          ],
+          "closing": -0.2372
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 14",
+          "gap": -0.00346,
+          "point": [
+            50.19353,
+            0.09432,
+            -344.76727
+          ],
+          "normal": [
+            0.10175,
+            0.99019,
+            0.09578
+          ],
+          "surfaceSpeed": [
+            0.00079,
+            -0.02883,
+            0.13486
+          ],
+          "closing": 0.08014
+        }
+      ]
+    },
+    {
+      "id": 808,
+      "n": 140,
+      "sleeping": false,
+      "start": [
+        51.22,
+        0.83976,
+        -283.5802
+      ],
+      "end": [
+        51.23847,
+        0.87555,
+        -283.54056
+      ],
+      "before": [
+        0,
+        -0.15521,
+        3.68769
+      ],
+      "after": [
+        0.06789,
+        -0.17783,
+        3.60631
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.13904,
+          "point": [
+            52.23584,
+            -0.17442,
+            -281.90843
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.07068,
+          "point": [
+            50.1972,
+            0.0582,
+            -282.51984
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.13904,
+          "point": [
+            52.23584,
+            -0.06345,
+            -284.75627
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.07068,
+          "point": [
+            50.1972,
+            0.16917,
+            -285.36767
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "events": [
+        "deck 6",
+        "deck 6"
+      ],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 6",
+          "gap": -0.01211,
+          "point": [
+            50.17943,
+            0.0286,
+            -281.86981
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0.01145
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 6",
+          "gap": -0.00466,
+          "point": [
+            50.19503,
+            0.14172,
+            -284.7175
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0.01145
+        }
+      ]
+    },
+    {
+      "id": 813,
+      "n": 223,
+      "sleeping": false,
+      "start": [
+        54.18,
+        0.82511,
+        -349.54913
+      ],
+      "end": [
+        54.18406,
+        0.83004,
+        -349.46429
+      ],
+      "before": [
+        0,
+        -0.58771,
+        5.76639
+      ],
+      "after": [
+        0,
+        -0.75065,
+        5.76206
+      ],
+      "wheels": [
+        {
+          "panel": 14,
+          "gap": 0.12375,
+          "point": [
+            55.1974,
+            -0.27712,
+            -347.93484
+          ],
+          "centerVelocityY": -0.30945,
+          "surfaceVelocity": [
+            -0.55764,
+            -0.89117,
+            -0.02416
+          ]
+        },
+        {
+          "panel": 14,
+          "gap": -0.086,
+          "point": [
+            53.15876,
+            -0.06861,
+            -347.92675
+          ],
+          "centerVelocityY": -0.30945,
+          "surfaceVelocity": [
+            -0.69796,
+            -2.34648,
+            -0.08098
+          ]
+        },
+        {
+          "panel": 15,
+          "gap": 0.01487,
+          "point": [
+            55.21,
+            0.12,
+            -350.76538
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 15,
+          "gap": 0.01487,
+          "point": [
+            53.15,
+            0.12,
+            -350.76538
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "events": [
+        "deck 14",
+        "deck 15"
+      ],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 14",
+          "gap": -0.01512,
+          "point": [
+            53.13987,
+            -0.11806,
+            -347.84039
+          ],
+          "normal": [
+            0.08998,
+            0.9952,
+            0.03856
+          ],
+          "surfaceSpeed": [
+            -0.63028,
+            -2.3605,
+            -0.08128
+          ],
+          "closing": -2.04649
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 15",
+          "gap": -0.00072,
+          "point": [
+            55.20889,
+            0.11964,
+            -350.6731
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0.58771
+        }
+      ]
+    },
+    {
+      "id": 362,
+      "n": 285,
+      "sleeping": false,
+      "start": [
+        57.91958,
+        0.965,
+        -239.52022
+      ],
+      "end": [
+        57.9242,
+        0.9633,
+        -239.6053
+      ],
+      "before": [
+        0.27743,
+        0,
+        -5.1057
+      ],
+      "after": [
+        0.27722,
+        -0.16338,
+        -5.10188
+      ],
+      "wheels": [
+        {
+          "panel": 0,
+          "gap": 0.035,
+          "point": [
+            56.98388,
+            0.12,
+            -241.28358
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 0,
+          "gap": 0.035,
+          "point": [
+            59.04084,
+            0.12,
+            -241.17181
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 0,
+          "gap": 0.035,
+          "point": [
+            56.82924,
+            0.12,
+            -238.43777
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 0,
+          "gap": 0.035,
+          "point": [
+            58.88621,
+            0.12,
+            -238.326
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 814,
+      "n": 321,
+      "sleeping": false,
+      "start": [
+        51.22,
+        0.965,
+        -352.27274
+      ],
+      "end": [
+        51.22,
+        0.9633,
+        -352.24417
+      ],
+      "before": [
+        0,
+        0,
+        1.71729
+      ],
+      "after": [
+        0,
+        -0.16338,
+        1.71601
+      ],
+      "wheels": [
+        {
+          "panel": 15,
+          "gap": 0.035,
+          "point": [
+            52.25,
+            0.12,
+            -350.56273
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 15,
+          "gap": 0.035,
+          "point": [
+            50.19,
+            0.12,
+            -350.56273
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 15,
+          "gap": 0.035,
+          "point": [
+            52.25,
+            0.12,
+            -353.41273
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 15,
+          "gap": 0.035,
+          "point": [
+            50.19,
+            0.12,
+            -353.41273
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    }
+  ],
+  "changes": [
+    {
+      "id": 805,
+      "n": 80,
+      "sleeping": false,
+      "start": [
+        54.1921,
+        0.37441,
+        -249.53979
+      ],
+      "end": [
+        54.19386,
+        0.37286,
+        -249.46793
+      ],
+      "before": [
+        -0.00007,
+        -2.28477,
+        5.98515
+      ],
+      "after": [
+        0.12502,
+        -0.41279,
+        4.56468
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 1",
+          "gap": -0.0054,
+          "point": [
+            55.11176,
+            -0.45447,
+            -248.29584
+          ],
+          "normal": [
+            0.09665,
+            0.99412,
+            -0.0489
+          ],
+          "surfaceSpeed": [
+            0.02958,
+            -0.59439,
+            -0.07505
+          ],
+          "closing": 2.41988
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 2",
+          "gap": 0.00027,
+          "point": [
+            55.1822,
+            -0.65091,
+            -251.13823
+          ],
+          "normal": [
+            0.09665,
+            0.99517,
+            -0.01695
+          ],
+          "surfaceSpeed": [
+            0.02955,
+            -0.95036,
+            -0.05237
+          ],
+          "closing": 3.6636
+        }
+      ]
+    },
+    {
+      "id": 788,
+      "n": 86,
+      "sleeping": false,
+      "start": [
+        60.78,
+        -0.18228,
+        -281.28018
+      ],
+      "end": [
+        60.80063,
+        -0.20553,
+        -281.35947
+      ],
+      "before": [
+        0,
+        -4.68857,
+        -7.56323
+      ],
+      "after": [
+        0.75842,
+        -2.47591,
+        -5.63337
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 6",
+          "gap": -0.01697,
+          "point": [
+            59.72608,
+            -0.91988,
+            -283.07788
+          ],
+          "normal": [
+            0.09937,
+            0.99303,
+            0.06339
+          ],
+          "surfaceSpeed": [
+            0.00492,
+            -0.31926,
+            0.01576
+          ],
+          "closing": 4.81973
+        }
+      ]
+    },
+    {
+      "id": 791,
+      "n": 86,
+      "sleeping": false,
+      "start": [
+        57.82,
+        -0.18228,
+        -324.84415
+      ],
+      "end": [
+        57.84345,
+        -0.20804,
+        -324.936
+      ],
+      "before": [
+        0,
+        -4.68857,
+        -7.73293
+      ],
+      "after": [
+        0.99115,
+        -2.47553,
+        -6.12491
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 11",
+          "gap": -0.00493,
+          "point": [
+            56.77103,
+            -0.97797,
+            -326.24716
+          ],
+          "normal": [
+            0.09937,
+            0.99505,
+            -0.00069
+          ],
+          "surfaceSpeed": [
+            0.01084,
+            -1.13774,
+            0.00838
+          ],
+          "closing": 3.529
+        }
+      ]
+    },
+    {
+      "id": 787,
+      "n": 87,
+      "sleeping": false,
+      "start": [
+        57.82,
+        -0.26211,
+        -269.56497
+      ],
+      "end": [
+        57.83281,
+        -0.30375,
+        -269.66385
+      ],
+      "before": [
+        0,
+        -4.84843,
+        -7.40512
+      ],
+      "after": [
+        0.57169,
+        -2.72961,
+        -6.1335
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 4",
+          "gap": -0.00159,
+          "point": [
+            56.76247,
+            -1.08738,
+            -271.3609
+          ],
+          "normal": [
+            0.09965,
+            0.99502,
+            -0.0008
+          ],
+          "surfaceSpeed": [
+            0.00944,
+            -1.63959,
+            -0.01065
+          ],
+          "closing": 3.18793
+        }
+      ]
+    },
+    {
+      "id": 788,
+      "n": 90,
+      "sleeping": false,
+      "start": [
+        60.84512,
+        -0.33868,
+        -281.63528
+      ],
+      "end": [
+        60.85491,
+        -0.32085,
+        -281.68091
+      ],
+      "before": [
+        0.75672,
+        -2.96012,
+        -5.62071
+      ],
+      "after": [
+        0.89274,
+        0.00793,
+        -3.52649
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 6",
+          "gap": -0.00209,
+          "point": [
+            61.75963,
+            -1.10621,
+            -283.46881
+          ],
+          "normal": [
+            0.10033,
+            0.99241,
+            0.07105
+          ],
+          "surfaceSpeed": [
+            0.00076,
+            -0.18836,
+            -0.00333
+          ],
+          "closing": 2.94145
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 6",
+          "gap": 0.00021,
+          "point": [
+            61.8117,
+            -1.31378,
+            -280.62689
+          ],
+          "normal": [
+            0.10033,
+            0.99241,
+            0.07105
+          ],
+          "surfaceSpeed": [
+            0.00067,
+            -0.52306,
+            -0.02778
+          ],
+          "closing": 5.53726
+        }
+      ]
+    },
+    {
+      "id": 790,
+      "n": 93,
+      "sleeping": false,
+      "start": [
+        60.78,
+        -0.79696,
+        -312.17493
+      ],
+      "end": [
+        60.796,
+        -0.84654,
+        -312.26523
+      ],
+      "before": [
+        0,
+        -5.8051,
+        -7.64598
+      ],
+      "after": [
+        0.55207,
+        -3.97726,
+        -6.16441
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 10",
+          "gap": -0.00691,
+          "point": [
+            59.73008,
+            -1.5925,
+            -313.36102
+          ],
+          "normal": [
+            0.10079,
+            0.99477,
+            0.01648
+          ],
+          "surfaceSpeed": [
+            0.00218,
+            -2.05619,
+            0.01594
+          ],
+          "closing": 3.8558
+        }
+      ]
+    },
+    {
+      "id": 792,
+      "n": 93,
+      "sleeping": false,
+      "start": [
+        60.80817,
+        -0.64321,
+        -337.9043
+      ],
+      "end": [
+        60.80238,
+        -0.6297,
+        -337.9664
+      ],
+      "before": [
+        0.33274,
+        -2.97681,
+        -6.20692
+      ],
+      "after": [
+        -0.25323,
+        -0.10217,
+        -4.36377
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 13",
+          "gap": -0.00414,
+          "point": [
+            61.68071,
+            -1.49138,
+            -339.73178
+          ],
+          "normal": [
+            0.10079,
+            0.99437,
+            0.03255
+          ],
+          "surfaceSpeed": [
+            0.00036,
+            -0.93213,
+            0.00842
+          ],
+          "closing": 4.27548
+        }
+      ]
+    },
+    {
+      "id": 790,
+      "n": 97,
+      "sleeping": false,
+      "start": [
+        60.83182,
+        -1.01421,
+        -312.40445
+      ],
+      "end": [
+        60.84298,
+        -1.01058,
+        -312.39435
+      ],
+      "before": [
+        0.72539,
+        -2.74863,
+        -0.88335
+      ],
+      "after": [
+        0.61913,
+        -0.92031,
+        -0.17536
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 10",
+          "gap": -0.00887,
+          "point": [
+            61.67654,
+            -1.91859,
+            -314.15747
+          ],
+          "normal": [
+            0.1012,
+            0.99472,
+            0.01691
+          ],
+          "surfaceSpeed": [
+            0.00038,
+            -2.1641,
+            -0.00481
+          ],
+          "closing": 4.49627
+        }
+      ]
+    },
+    {
+      "id": 788,
+      "n": 223,
+      "sleeping": false,
+      "start": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "end": [
+        60.97001,
+        -0.17284,
+        -282.62741
+      ],
+      "before": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "after": [
+        -0.29457,
+        3.54489,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": -0.00102,
+          "point": [
+            59.89525,
+            -0.86265,
+            -284.37838
+          ],
+          "centerVelocityY": -0.30397,
+          "surfaceVelocity": [
+            -0.23429,
+            2.47326,
+            0.10803
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00111,
+          "point": [
+            61.94431,
+            -1.0734,
+            -284.35564
+          ],
+          "centerVelocityY": -0.30397,
+          "surfaceVelocity": [
+            -0.09328,
+            3.93586,
+            0.16512
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.001,
+          "point": [
+            59.85268,
+            -0.96925,
+            -281.5307
+          ],
+          "centerVelocityY": -0.30397,
+          "surfaceVelocity": [
+            -0.23722,
+            2.44446,
+            0.1069
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00109,
+          "point": [
+            61.90174,
+            -1.18,
+            -281.50796
+          ],
+          "centerVelocityY": -0.30397,
+          "surfaceVelocity": [
+            -0.09621,
+            3.90706,
+            0.164
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 813,
+      "n": 282,
+      "sleeping": false,
+      "start": [
+        54.19365,
+        -0.52238,
+        -346.00949
+      ],
+      "end": [
+        54.19398,
+        -0.53429,
+        -345.98672
+      ],
+      "before": [
+        0.01998,
+        -3.46302,
+        2.05777
+      ],
+      "after": [
+        -0.00489,
+        -1.10101,
+        1.54998
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "rear axle",
+          "surface": "deck 14",
+          "gap": -0.00017,
+          "point": [
+            53.14572,
+            -1.18244,
+            -347.80206
+          ],
+          "normal": [
+            0.00006,
+            0.99575,
+            0.09214
+          ],
+          "surfaceSpeed": [
+            -0.00033,
+            -1.39057,
+            0.08315
+          ],
+          "closing": 3.43249
+        }
+      ]
+    }
+  ],
+  "taxi": [
+    {
+      "id": 788,
+      "n": 219,
+      "sleeping": false,
+      "start": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "end": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "before": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "after": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": -0.00102,
+          "point": [
+            59.89525,
+            -0.86265,
+            -284.37838
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00111,
+          "point": [
+            61.94431,
+            -1.0734,
+            -284.35564
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.001,
+          "point": [
+            59.85268,
+            -0.96925,
+            -281.5307
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00109,
+          "point": [
+            61.90174,
+            -1.18,
+            -281.50796
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 6",
+          "gap": -0.00111,
+          "point": [
+            61.94426,
+            -1.07395,
+            -284.35568
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 6",
+          "gap": -0.00109,
+          "point": [
+            61.90169,
+            -1.18054,
+            -281.508
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0.00001
+        }
+      ]
+    },
+    {
+      "id": 788,
+      "n": 220,
+      "sleeping": false,
+      "start": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "end": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "before": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "after": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": -0.00102,
+          "point": [
+            59.89525,
+            -0.86265,
+            -284.37838
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00111,
+          "point": [
+            61.94431,
+            -1.0734,
+            -284.35564
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.001,
+          "point": [
+            59.85268,
+            -0.96925,
+            -281.5307
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00109,
+          "point": [
+            61.90174,
+            -1.18,
+            -281.50796
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 6",
+          "gap": -0.00111,
+          "point": [
+            61.94426,
+            -1.07395,
+            -284.35568
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 6",
+          "gap": -0.00109,
+          "point": [
+            61.90169,
+            -1.18054,
+            -281.508
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0.00001
+        }
+      ]
+    },
+    {
+      "id": 788,
+      "n": 221,
+      "sleeping": false,
+      "start": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "end": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "before": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "after": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": -0.00102,
+          "point": [
+            59.89525,
+            -0.86265,
+            -284.37838
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00111,
+          "point": [
+            61.94431,
+            -1.0734,
+            -284.35564
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.001,
+          "point": [
+            59.85268,
+            -0.96925,
+            -281.5307
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00109,
+          "point": [
+            61.90174,
+            -1.18,
+            -281.50796
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 6",
+          "gap": -0.00111,
+          "point": [
+            61.94426,
+            -1.07395,
+            -284.35568
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 6",
+          "gap": -0.00109,
+          "point": [
+            61.90169,
+            -1.18054,
+            -281.508
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0.00001
+        }
+      ]
+    },
+    {
+      "id": 788,
+      "n": 222,
+      "sleeping": false,
+      "start": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "end": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "before": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "after": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": -0.00102,
+          "point": [
+            59.89525,
+            -0.86265,
+            -284.37838
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00111,
+          "point": [
+            61.94431,
+            -1.0734,
+            -284.35564
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.001,
+          "point": [
+            59.85268,
+            -0.96925,
+            -281.5307
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00109,
+          "point": [
+            61.90174,
+            -1.18,
+            -281.50796
+          ],
+          "centerVelocityY": 0,
+          "surfaceVelocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": [
+        {
+          "part": "front axle",
+          "surface": "deck 6",
+          "gap": -0.00111,
+          "point": [
+            61.94426,
+            -1.07395,
+            -284.35568
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0
+        },
+        {
+          "part": "rear axle",
+          "surface": "deck 6",
+          "gap": -0.00109,
+          "point": [
+            61.90169,
+            -1.18054,
+            -281.508
+          ],
+          "normal": [
+            0.10181,
+            0.99405,
+            0.03874
+          ],
+          "surfaceSpeed": [
+            0,
+            0,
+            0
+          ],
+          "closing": 0.00001
+        }
+      ]
+    },
+    {
+      "id": 788,
+      "n": 223,
+      "sleeping": false,
+      "start": [
+        60.97628,
+        -0.2313,
+        -282.62772
+      ],
+      "end": [
+        60.97001,
+        -0.17284,
+        -282.62741
+      ],
+      "before": [
+        0.00002,
+        -0.00001,
+        0.00001
+      ],
+      "after": [
+        -0.29457,
+        3.54489,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": -0.00102,
+          "point": [
+            59.89525,
+            -0.86265,
+            -284.37838
+          ],
+          "centerVelocityY": -0.30397,
+          "surfaceVelocity": [
+            -0.23429,
+            2.47326,
+            0.10803
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00111,
+          "point": [
+            61.94431,
+            -1.0734,
+            -284.35564
+          ],
+          "centerVelocityY": -0.30397,
+          "surfaceVelocity": [
+            -0.09328,
+            3.93586,
+            0.16512
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.001,
+          "point": [
+            59.85268,
+            -0.96925,
+            -281.5307
+          ],
+          "centerVelocityY": -0.30397,
+          "surfaceVelocity": [
+            -0.23722,
+            2.44446,
+            0.1069
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": -0.00109,
+          "point": [
+            61.90174,
+            -1.18,
+            -281.50796
+          ],
+          "centerVelocityY": -0.30397,
+          "surfaceVelocity": [
+            -0.09621,
+            3.90706,
+            0.164
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 224,
+      "sleeping": false,
+      "start": [
+        60.97001,
+        -0.17284,
+        -282.62741
+      ],
+      "end": [
+        60.96395,
+        -0.1154,
+        -282.62753
+      ],
+      "before": [
+        -0.29457,
+        3.54489,
+        -0.00103
+      ],
+      "after": [
+        -0.29435,
+        3.37886,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.00319,
+          "point": [
+            59.89746,
+            -0.82189,
+            -284.37877
+          ],
+          "centerVelocityY": -0.54051,
+          "surfaceVelocity": [
+            -0.23412,
+            1.91557,
+            0.09778
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.00201,
+          "point": [
+            61.94886,
+            -1.00831,
+            -284.35392
+          ],
+          "centerVelocityY": -0.54051,
+          "surfaceVelocity": [
+            -0.12406,
+            3.20869,
+            0.14728
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.00522,
+          "point": [
+            59.85325,
+            -0.92883,
+            -281.53112
+          ],
+          "centerVelocityY": -0.54051,
+          "surfaceVelocity": [
+            -0.23649,
+            1.87246,
+            0.09612
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.00404,
+          "point": [
+            61.90465,
+            -1.11525,
+            -281.50627
+          ],
+          "centerVelocityY": -0.54051,
+          "surfaceVelocity": [
+            -0.12644,
+            3.16558,
+            0.14562
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 225,
+      "sleeping": false,
+      "start": [
+        60.96395,
+        -0.1154,
+        -282.62753
+      ],
+      "end": [
+        60.95792,
+        -0.06074,
+        -282.62753
+      ],
+      "before": [
+        -0.29435,
+        3.37886,
+        -0.00103
+      ],
+      "after": [
+        -0.29412,
+        3.21295,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.01385,
+          "point": [
+            59.90154,
+            -0.79048,
+            -284.38022
+          ],
+          "centerVelocityY": -0.72226,
+          "surfaceVelocity": [
+            -0.22794,
+            1.45148,
+            0.09011
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.01865,
+          "point": [
+            61.95474,
+            -0.95541,
+            -284.35289
+          ],
+          "centerVelocityY": -0.72226,
+          "surfaceVelocity": [
+            -0.14204,
+            2.5944,
+            0.13296
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.01769,
+          "point": [
+            59.85499,
+            -0.89796,
+            -281.53263
+          ],
+          "centerVelocityY": -0.72226,
+          "surfaceVelocity": [
+            -0.22989,
+            1.39075,
+            0.08777
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.02249,
+          "point": [
+            61.90819,
+            -1.06289,
+            -281.5053
+          ],
+          "centerVelocityY": -0.72226,
+          "surfaceVelocity": [
+            -0.14399,
+            2.53367,
+            0.13063
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 226,
+      "sleeping": false,
+      "start": [
+        60.95792,
+        -0.06074,
+        -282.62753
+      ],
+      "end": [
+        60.9519,
+        -0.00887,
+        -282.62762
+      ],
+      "before": [
+        -0.29412,
+        3.21295,
+        -0.00103
+      ],
+      "after": [
+        -0.2939,
+        3.04716,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.02966,
+          "point": [
+            59.9056,
+            -0.76673,
+            -284.38173
+          ],
+          "centerVelocityY": -0.86033,
+          "surfaceVelocity": [
+            -0.21786,
+            1.06405,
+            0.08446
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.04274,
+          "point": [
+            61.96016,
+            -0.91266,
+            -284.35205
+          ],
+          "centerVelocityY": -0.86033,
+          "surfaceVelocity": [
+            -0.15082,
+            2.07393,
+            0.12161
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.03558,
+          "point": [
+            59.85673,
+            -0.87505,
+            -281.53422
+          ],
+          "centerVelocityY": -0.86033,
+          "surfaceVelocity": [
+            -0.21945,
+            0.98467,
+            0.08139
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.04866,
+          "point": [
+            61.91129,
+            -1.02099,
+            -281.50454
+          ],
+          "centerVelocityY": -0.86033,
+          "surfaceVelocity": [
+            -0.15242,
+            1.99454,
+            0.11855
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 227,
+      "sleeping": false,
+      "start": [
+        60.9519,
+        -0.00887,
+        -282.62762
+      ],
+      "end": [
+        60.94589,
+        0.04023,
+        -282.62766
+      ],
+      "before": [
+        -0.2939,
+        3.04716,
+        -0.00103
+      ],
+      "after": [
+        -0.29368,
+        2.8815,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.04933,
+          "point": [
+            59.90977,
+            -0.74935,
+            -284.38347
+          ],
+          "centerVelocityY": -0.96433,
+          "surfaceVelocity": [
+            -0.20534,
+            0.73982,
+            0.08038
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.07271,
+          "point": [
+            61.96534,
+            -0.87852,
+            -284.35156
+          ],
+          "centerVelocityY": -0.96433,
+          "surfaceVelocity": [
+            -0.15303,
+            1.6319,
+            0.11268
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.05763,
+          "point": [
+            59.85859,
+            -0.85886,
+            -281.53605
+          ],
+          "centerVelocityY": -0.96433,
+          "surfaceVelocity": [
+            -0.20664,
+            0.64194,
+            0.07657
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.08101,
+          "point": [
+            61.91416,
+            -0.98802,
+            -281.50414
+          ],
+          "centerVelocityY": -0.96433,
+          "surfaceVelocity": [
+            -0.15433,
+            1.53402,
+            0.10887
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 228,
+      "sleeping": false,
+      "start": [
+        60.94589,
+        0.04023,
+        -282.62766
+      ],
+      "end": [
+        60.93988,
+        0.08656,
+        -282.62766
+      ],
+      "before": [
+        -0.29368,
+        2.8815,
+        -0.00103
+      ],
+      "after": [
+        -0.29346,
+        2.71596,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.07183,
+          "point": [
+            59.91416,
+            -0.73733,
+            -284.38525
+          ],
+          "centerVelocityY": -1.04247,
+          "surfaceVelocity": [
+            -0.19146,
+            0.46717,
+            0.07748
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.10727,
+          "point": [
+            61.9704,
+            -0.85167,
+            -284.35123
+          ],
+          "centerVelocityY": -1.04247,
+          "surfaceVelocity": [
+            -0.15064,
+            1.25499,
+            0.10568
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.08279,
+          "point": [
+            59.86069,
+            -0.84834,
+            -281.53794
+          ],
+          "centerVelocityY": -1.04247,
+          "surfaceVelocity": [
+            -0.19252,
+            0.3517,
+            0.07292
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.11823,
+          "point": [
+            61.91693,
+            -0.96268,
+            -281.50392
+          ],
+          "centerVelocityY": -1.04247,
+          "surfaceVelocity": [
+            -0.1517,
+            1.13952,
+            0.10112
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 229,
+      "sleeping": false,
+      "start": [
+        60.93988,
+        0.08656,
+        -282.62766
+      ],
+      "end": [
+        60.9339,
+        0.13011,
+        -282.62772
+      ],
+      "before": [
+        -0.29346,
+        2.71596,
+        -0.00103
+      ],
+      "after": [
+        -0.29324,
+        2.55055,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.09631,
+          "point": [
+            59.9188,
+            -0.7298,
+            -284.38708
+          ],
+          "centerVelocityY": -1.10168,
+          "surfaceVelocity": [
+            -0.17699,
+            0.23613,
+            0.07543
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.14533,
+          "point": [
+            61.97541,
+            -0.83106,
+            -284.35107
+          ],
+          "centerVelocityY": -1.10168,
+          "surfaceVelocity": [
+            -0.14515,
+            0.93169,
+            0.10016
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.1102,
+          "point": [
+            59.86305,
+            -0.84262,
+            -281.5399
+          ],
+          "centerVelocityY": -1.10168,
+          "surfaceVelocity": [
+            -0.17786,
+            0.10438,
+            0.07014
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.15922,
+          "point": [
+            61.91966,
+            -0.94388,
+            -281.50388
+          ],
+          "centerVelocityY": -1.10168,
+          "surfaceVelocity": [
+            -0.14601,
+            0.79995,
+            0.09487
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 230,
+      "sleeping": false,
+      "start": [
+        60.9339,
+        0.13011,
+        -282.62772
+      ],
+      "end": [
+        60.92793,
+        0.17089,
+        -282.62784
+      ],
+      "before": [
+        -0.29324,
+        2.55055,
+        -0.00103
+      ],
+      "after": [
+        -0.29302,
+        2.38526,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.12208,
+          "point": [
+            59.92373,
+            -0.72606,
+            -284.38904
+          ],
+          "centerVelocityY": -1.14779,
+          "surfaceVelocity": [
+            -0.16249,
+            0.03822,
+            0.07399
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.18601,
+          "point": [
+            61.98043,
+            -0.81578,
+            -284.35114
+          ],
+          "centerVelocityY": -1.14779,
+          "surfaceVelocity": [
+            -0.13765,
+            0.65217,
+            0.09577
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.13915,
+          "point": [
+            59.86573,
+            -0.84098,
+            -281.542
+          ],
+          "centerVelocityY": -1.14779,
+          "surfaceVelocity": [
+            -0.1632,
+            -0.10832,
+            0.068
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.20308,
+          "point": [
+            61.92243,
+            -0.9307,
+            -281.5041
+          ],
+          "centerVelocityY": -1.14779,
+          "surfaceVelocity": [
+            -0.13835,
+            0.50563,
+            0.08978
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 231,
+      "sleeping": false,
+      "start": [
+        60.92793,
+        0.17089,
+        -282.62784
+      ],
+      "end": [
+        60.92197,
+        0.20891,
+        -282.62796
+      ],
+      "before": [
+        -0.29302,
+        2.38526,
+        -0.00103
+      ],
+      "after": [
+        -0.2928,
+        2.2201,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.14859,
+          "point": [
+            59.92892,
+            -0.72559,
+            -284.39111
+          ],
+          "centerVelocityY": -1.18561,
+          "surfaceVelocity": [
+            -0.14834,
+            -0.13734,
+            0.06507
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.22858,
+          "point": [
+            61.98545,
+            -0.8051,
+            -284.35144
+          ],
+          "centerVelocityY": -1.18561,
+          "surfaceVelocity": [
+            -0.12896,
+            0.40496,
+            0.08531
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.16906,
+          "point": [
+            59.86868,
+            -0.84286,
+            -281.54423
+          ],
+          "centerVelocityY": -1.18561,
+          "surfaceVelocity": [
+            -0.14891,
+            -0.25844,
+            0.06003
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.24904,
+          "point": [
+            61.9252,
+            -0.92238,
+            -281.50456
+          ],
+          "centerVelocityY": -1.18561,
+          "surfaceVelocity": [
+            -0.12953,
+            0.28386,
+            0.08026
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    },
+    {
+      "id": 788,
+      "n": 232,
+      "sleeping": false,
+      "start": [
+        60.92197,
+        0.20891,
+        -282.62796
+      ],
+      "end": [
+        60.91601,
+        0.24416,
+        -282.62805
+      ],
+      "before": [
+        -0.2928,
+        2.2201,
+        -0.00103
+      ],
+      "after": [
+        -0.29258,
+        2.05506,
+        -0.00103
+      ],
+      "wheels": [
+        {
+          "panel": 6,
+          "gap": 0.17548,
+          "point": [
+            59.93434,
+            -0.72801,
+            -284.39318
+          ],
+          "centerVelocityY": -1.21907,
+          "surfaceVelocity": [
+            -0.13479,
+            -0.2953,
+            0.05073
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.2725,
+          "point": [
+            61.99043,
+            -0.79852,
+            -284.35183
+          ],
+          "centerVelocityY": -1.21907,
+          "surfaceVelocity": [
+            -0.11967,
+            0.18411,
+            0.06997
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.1989,
+          "point": [
+            59.8719,
+            -0.84722,
+            -281.54645
+          ],
+          "centerVelocityY": -1.21907,
+          "surfaceVelocity": [
+            -0.13525,
+            -0.36518,
+            0.04777
+          ]
+        },
+        {
+          "panel": 6,
+          "gap": 0.29592,
+          "point": [
+            61.92799,
+            -0.91773,
+            -281.50511
+          ],
+          "centerVelocityY": -1.21907,
+          "surfaceVelocity": [
+            -0.12013,
+            0.11422,
+            0.06702
+          ]
+        }
+      ],
+      "events": [],
+      "contacts": []
+    }
+  ]
+}

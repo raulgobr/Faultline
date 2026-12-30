@@ -1,0 +1,33 @@
+{
+  "slug": "ground",
+  "items": [
+    {
+      "id": "GRO-01",
+      "change": "Fit large slabs, girders and panels to the solid steps when building each pile. Rotate long pieces along the slope and constrain the exposed edges without adding colliders.",
+      "result": "The largest measured slab gap fell from 1.98 m to 0.301 m. All 556 slab samples stayed within a climbing step. Cover and grapple checks passed for four pile sizes, and the 120-pile persistence test still passed.",
+      "status": "fixed",
+      "limit": "Thin decorative bars and small fragments remain outside the collision model. The probe still found 13 non-slab samples more than 50 cm above solid cover."
+    },
+    {
+      "id": "GRO-02",
+      "change": "Anchor the grapple to the individual rubble step it touched. Follow the moving face and release the hook when another step buries it.",
+      "result": "The hook tracked all three excavations within 0.001 mm of the measured crest, replacing a 4.73 m gap after the third cut. The nearby street hook released and the distant hook held.",
+      "status": "fixed",
+      "limit": ""
+    },
+    {
+      "id": "GRO-03",
+      "change": "Use the visible twelve-sided plinth footprint for collision and terrain height. Clip the remaining solid surface at excavation boundaries.",
+      "result": "All four exterior probes and Street destinations now land on the 0.22 m paving. The two walks ended within 0.02 mm of each other. The interior stayed at 0.61 m, including after a cut along one edge.",
+      "status": "fixed",
+      "limit": "Excavated portions use the existing one-metre terrain grid."
+    },
+    {
+      "id": "GRO-04",
+      "change": "When a merged crater has reached its limit, allow a local cut if a direct strike can still excavate the wall. Keep the existing depth, site and terrain cell limits.",
+      "result": "The 14.24 m and 14.28 m wall strikes each cut more than 1 m into equivalent mature craters. Their final heights differed by less than 5 cm. Striking the capped floor left it at −12 m with no new patches or sites.",
+      "status": "fixed",
+      "limit": ""
+    }
+  ]
+}

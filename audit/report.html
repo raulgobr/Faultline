@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faultline 0.7.3 · Realism and gameplay audit</title>
+<meta name="description" content="Compare Faultline builds, inspect all 134 implemented findings and replay a two-tower collapse. The 0.7 series adds Northbank, destructible bridges, craters, heavier traffic and melee weapons.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml;base64,%%FAVICON%%">
+<style>%%CSS%%</style>
+</head>
+<body>
+<a class="skip" href="#findings">Skip to findings</a>
+<header><div class="wrap mast">
+  <a class="brand" href="#start" aria-label="Faultline audit home">%%LOGO%% FAULTLINE</a>
+  <span class="edition">Alpha 0.7.3 <span>/</span> 30 Dec 2026</span>
+  <nav aria-label="Report"><a href="#evidence">Compare</a><a href="#updates">Updates</a><a href="#findings">Findings</a><a href="#testing">Tests</a></nav>
+  <a class="game" href="Faultline.html" target="_blank" rel="noopener">Play the build <span aria-hidden="true">↗</span></a>
+</div></header>
+<main id="start" class="wrap">
+  <div class="intro">
+    <div><p class="eyebrow"><i></i> Breakwater City <span>/</span> Build 0.7.3</p>
+    <h1>Realism audit</h1>
+    <p class="dek">All <strong>104 realism fixes</strong> and <strong>30 gameplay changes</strong> are in the game. Compare the builds, examine the final 42 changes from 0.6 and explore what the 0.7 releases added.</p></div>
+    <div class="stats">
+      <a href="#findings" data-mode="all"><b>134</b><span>Findings<br>implemented</span></a>
+      <a href="#findings" data-mode="critical"><b>50</b><span>Critical<br>realism fixes</span></a>
+      <a href="#findings" data-mode="changes"><b>42</b><span>Completed<br>in 0.6</span></a>
+    </div>
+  </div>
+  <section id="evidence" aria-labelledby="galleryTitle">
+    <div class="evidenceTop">
+      <h2 class="section-label" id="galleryTitle"><span>01</span> Visual evidence</h2>
+      <button id="original" class="plain" aria-haspopup="dialog">Original screenshot <span aria-hidden="true">↗</span></button>
+      <div class="galleryNav">
+        <label><span class="fine">Scene</span><select id="scene" aria-label="Choose a comparison"></select></label>
+        <div class="arrows">
+          <button id="prev" aria-label="Previous comparison">←</button><button id="next" aria-label="Next comparison">→</button>
+        </div>
+      </div>
+    </div>
+    <figure>
+      <div id="compare" style="--cut:48%">
+        <img id="after" alt="Right side of the comparison" draggable="false">
+        <img id="before" alt="Left side of the comparison" draggable="false">
+        <span class="tag left" id="leftTag">Before · 0.3</span>
+        <span class="tag right" id="rightTag">After · 0.7.3</span>
+        <div class="divider" aria-hidden="true"><div>‹ <span>›</span></div></div>
+        <input id="cut" type="range" min="0" max="100" step="1" value="48" aria-label="Percentage of the left image visible" aria-describedby="plateTitle hint">
+      </div>
+      <div class="photoControls">
+        <div class="timing" id="timing" role="group" aria-label="Replay time in seconds"></div>
+        <div class="controlGroup" role="group" aria-label="Comparison view"><button id="earlier">Left</button><button id="both">Split</button><button id="later">Right</button></div>
+      </div>
+      <figcaption>
+        <div><p class="fine" id="plateIndex"></p><h3 id="plateTitle" aria-live="polite"></h3></div>
+        <div><p id="plateText"></p><p id="plateCheck"></p></div>
+      </figcaption>
+    </figure>
+    <div id="gallery" role="group" aria-label="Comparison thumbnails"></div>
+    <p class="hint" id="hint">Drag the divider or use the arrow keys to move it. Each pair identifies the two views. The archive keeps the original build labels. The collapse replay uses a different camera from the original screenshot.</p>
+    <div class="filmOptions">
+      <a class="filmLink" href="Faultline-preview.mp4" target="_blank" rel="noopener"><span aria-hidden="true">▶</span> 30-second preview with sound <span aria-hidden="true">↗</span></a>
+      <button id="silentPlay" class="plain" aria-haspopup="dialog">Play here without sound</button>
+    </div>
+
+    <article class="case" id="incident">
+      <div class="caseText">
+        <p class="eyebrow">Incident review <span>/</span> Two towers</p>
+        <h2>Why the roof took off</h2>
+        <p>In 0.3, the game treated hollow stacks of floors as solid boxes. As a second tower failed, the boxes overlapped. The solver pushed them apart, turning a fall of about 9 m/s into a launch at nearly 54 m/s.</p>
+        <p>In 0.3, one fragment rose 116.25 m above its release point. Repeating the test in 0.4 gave a maximum rise of 6 cm. In 0.7.3, a falling section can scrape a neighboring wall, break across several floors or come to rest on a lower roof.</p>
+        <p>%%CONTACT%%</p>
+        <a class="plain" href="#R064">Open finding R064 <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="readings">
+        <p class="fine">Two Impulse shots <span>/</span> 890 steps</p>
+        <table class="series" aria-label="Heavy fragment measurements by version">
+          <thead><tr><th scope="col">Heavy fragments</th><th scope="col">0.3</th><th scope="col">0.4</th><th scope="col">0.5</th><th scope="col">0.7.3</th></tr></thead>
+          <tbody id="metrics">%%METRICS%%</tbody>
+        </table>
+        <p class="hint">Rise starts at each fragment’s release height. The replay samples speed after each physics step. Width is the larger horizontal side of the fragment’s collision box. The counts exclude dust, splinters and supported spans.</p>
+      </div>
+    </article>
+  </section>
+
+  <section id="updates" aria-labelledby="updateTitle">
+    <p class="section-label"><span>02</span> New in the 0.7 series</p>
+    <h2 id="updateTitle">Beyond the original audit</h2>
+    <p class="summary">These additions came after all 134 findings were complete. Each link opens a scene in the comparison viewer.</p>
+    <div class="features">
+      <a data-scene="northbank" href="#view-northbank">
+        <div><h3>Northbank and the bridges</h3>
+        <p>Cross the northern span to reach hospitals, markets and parks. Open the map with <kbd>M</kbd> to inspect damaged panels and gaps on all three bridges.</p></div>
+      </a>
+      <a data-scene="craters" href="#view-craters">
+        <div><h3>Meteor craters</h3>
+        <p>Strike the same street twice with Meteor Strike to widen and deepen the crater. People steer around the rim. Cars can fall when the ground beneath their wheels gives way.</p></div>
+      </a>
+      <a data-scene="traffic" href="#view-traffic">
+        <div><h3>Busier streets</h3>
+        <p>The city starts with 702 drivers and 180 parked cars. Of those drivers, 32 start on the Northbank bridge. The two lanes in each direction merge on the approaches.</p></div>
+      </a>
+      <a data-scene="weapons" href="#view-weapons">
+        <div><h3>Three melee weapons</h3>
+        <p>Equip the katana, chainsaw or axe with <kbd>6</kbd>, <kbd>7</kbd> or <kbd>8</kbd>. Keep the target in reach through the swing. A flash confirms contact.</p></div>
+      </a>
+      <a data-scene="rooftop" href="#view-rooftop">
+        <div><h3>Two shots at a rooftop tank</h3>
+        <p>Compare the original screenshot with a replay from a similar angle. Once the tank comes loose, the second Impulse bolt reaches the structure below.</p></div>
+      </a>
+      <a data-scene="basin" href="#view-basin">
+        <div><h3>Inside a crater</h3>
+        <p>Look up from the base of the same crater after one strike and after three. To try it in the game, choose Street on the map and double-click the crater.</p></div>
+      </a>
+    </div>
+  </section>
+
+  <section id="findings" aria-labelledby="findTitle">
+    <p class="section-label"><span>03</span> Audit register</p>
+    <div class="registerTop"><h2 id="findTitle">What changed</h2>
+      <div class="aux"><button id="export" class="plain">Export CSV ↓</button><button class="plain" id="print">Print report</button></div>
+    </div>
+    <p class="summary">The 50 critical realism fixes were in place by 0.5. Version 0.6 completed the remaining <strong>12 realism fixes and 30 gameplay changes</strong>. Each of those 42 entries links its original finding number to a named test.</p>
+    <div class="shortlist" id="shortlist"></div>
+    <div id="catalog">
+      <div class="modes" role="group" aria-label="Filter by collection">
+        <button data-filter="changes" aria-pressed="true">New in 0.6 <span>42</span></button>
+        <button data-filter="critical">Critical <span>50</span></button>
+        <button data-filter="realism">Realism <span>104</span></button>
+        <button data-filter="play">Gameplay <span>30</span></button>
+        <button data-filter="all">All <span>134</span></button>
+      </div>
+      <div class="filters" id="filters">
+        <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg><input id="q" type="search" aria-label="Search this collection" placeholder="Search fixes, IDs or files"></label>
+        <select id="topic" aria-label="Topic"><option value="">All topics</option></select>
+        <select id="evidenceType" aria-label="Evidence"><option value="">All evidence</option><option value="named">Named test</option><option value="manual">Manual check only</option></select>
+      </div>
+      <div class="summaryRow"><span role="status" id="matches"></span><button class="plain" id="clear">Reset filters</button><button id="openAll" class="plain">Expand all</button></div>
+    </div>
+    <div id="results"></div>
+    <p class="empty" hidden>No matches in this selection. <button class="plain" id="seeAll">Show all findings</button></p>
+    <div class="bottom"><button class="plain" id="back">↑ Back to filters</button><span>The CSV contains the filtered rows. Printing includes the full register.</span></div>
+  </section>
+
+  <section id="testing" aria-labelledby="testTitle">
+    <p class="section-label"><span>04</span> Verification</p>
+    <h2 id="testTitle">What the tests cover</h2>
+    <p class="summary" id="coverage"></p>
+    <div class="facts">%%TESTS%%</div>
+    <div class="bench">
+      <div><p class="eyebrow">Collapse check <span>/</span> 24 trials per build</p>
+      <h3>How often did fragments fly up?</h3>
+      <p>The test used 12 aim directions and two burst lengths from the opening position. Each trial started with a fresh city. Only trials that released heavy fragments count toward the rise measurements.</p>
+      <p class="hint">Each run lasted 890 steps with Impulse held for 36 or 170 steps. The test isolated building physics by leaving out crowds, emergency response and visual effects. Run <code>npm run check:collapse</code> to see each result.</p></div>
+      <table class="series" aria-label="Collapse trials by version">
+        <thead><tr><th scope="col">Observation</th><th scope="col">0.3</th><th scope="col">0.4</th><th scope="col">0.5</th><th scope="col">0.7.3</th></tr></thead>
+        <tbody>%%SWEEP%%</tbody>
+      </table>
+    </div>
+    <div class="bench" id="walkers">
+      <div><p class="eyebrow">Street life <span>/</span> One minute</p>
+      <h3>How far did people walk?</h3>
+      <p>There are 800 pedestrians in central Breakwater and another 240 in Northbank. %%WALKSUMMARY%%</p>
+      <p class="hint">The count follows only people who started outdoors. The test samples their positions every half second from a fixed street camera with normal traffic and no gunfire. The distance is total travel along each route. Run <code>npm run check:walkers</code> to repeat it.</p>
+      <p><a class="plain" id="streetCompare" href="#view-sidewalk">Compare the sidewalk <span aria-hidden="true">↑</span></a></p></div>
+      <table class="series three" aria-label="Pedestrian movement and simulation times by version">
+        <thead><tr><th scope="col">Street sample</th><th scope="col">0.4</th><th scope="col">0.5</th><th scope="col">0.7.3</th></tr></thead>
+        <tbody>%%WALKERS%%</tbody>
+      </table>
+    </div>
+    %%TRAFFIC%%
+    <div class="bench">
+      <div><p class="eyebrow">Rendering cost <span>/</span> Median frame</p>
+      <h3>Three controlled views</h3>
+      <p>%%BENCHSUMMARY%%</p>
+      <p class="hint">Each cell is the median of 33 measured frames across three runs after warm-up. The test used High quality at 800 × 450 with a fixed camera and two CPU rendering threads in Mesa. Lower times are better. The in-game FPS counter measures performance on your device.</p></div>
+      <table class="series" aria-label="Median rendering time by view and version">
+        <thead><tr><th scope="col">View</th><th scope="col">0.3</th><th scope="col">0.4</th><th scope="col">0.5</th><th scope="col">0.7.3</th></tr></thead>
+        <tbody>%%BENCH%%</tbody>
+      </table>
+    </div>
+    <div class="bench">
+      <div><p class="eyebrow">Memory <span>/</span> Sustained damage</p>
+      <h3>What stayed in memory</h3>
+      <p>%%MEMORYNOTE%%</p>
+      <p class="hint">The bars start at zero and show resident memory for one simulation process every 30 simulated seconds. The chart excludes GPU allocations and can miss brief spikes. Run <code>npm run stress</code> to repeat the test.</p></div>
+      <div class="memoryPlot">
+        <p class="fine">Resident memory in MiB</p>
+        <ol aria-label="Memory by elapsed time">%%MEMORY%%</ol>
+        <p class="hint">Elapsed time in seconds</p>
+      </div>
+    </div>
+    %%EXTENDED%%
+    <div class="methods">
+      <h3>How to read this audit</h3>
+      <p>The register keeps the original finding numbers. <strong>Implemented</strong> means the behavior exists in the current build. A <strong>named test</strong> contains that finding’s ID. A <strong>manual check</strong> describes how to inspect the result in play. Automated checks cover specific behaviors and can miss a visual or timing issue.</p>
+      <p>To reproduce the two-tower collapse in the first comparison, start at (3, 66, 96) with yaw −0.335 and pitch −0.35 radians. Hold Impulse for 36 steps (0.6 seconds), then release. The simulation runs at 60 steps per second. Turn toward the neighboring tower to follow the second roof.</p>
+      <p>With the project dependencies installed, <code>npm run replay</code> repeats the same 890 steps with crowds and responders active. It compares all six measurements and the debris impacts against the saved replay.</p>
+      <p>Breakwater City is fictional. Its streets take visual cues from New York. The structural model estimates weight and samples contacts between building sections. It cannot predict how a real building would fail.</p>
+      <p>%%LIMITS%%</p>
+    </div>
+  </section>
+  <footer><span>FAULTLINE <b>/</b> Build 0.7.3</span><a href="#start">Back to top ↑</a></footer>
+</main>
+<dialog id="sourceShot" aria-labelledby="shotTitle">
+  <div class="dialogBar"><h2 id="shotTitle">Original screenshot</h2><button class="plain" id="dismiss" autofocus>Close ×</button></div>
+  <img alt="Sunset gameplay screenshot with intact floor stacks flying above towers, a striped skyline on the left and isolated smoke on the right." id="sourceImg">
+  <p>The player captured this view on 30 December 2026. The airborne floors, isolated smoke on the right and striped towers on the left prompted the review. The collapse measurements come from a separate replay.</p>
+</dialog>
+<dialog id="film" aria-labelledby="filmTitle">
+  <div class="dialogBar"><h2 id="filmTitle">Gameplay preview</h2><button class="plain" id="stopFilm" autofocus>Close ×</button></div>
+  <video id="clip" width="960" height="540" playsinline muted controls preload="none" aria-label="Silent gameplay preview of Faultline 0.7.3"></video>
+  <p id="clipHint">This silent copy travels with the report. The full 720p version with stereo sound is in Faultline-preview.mp4.</p>
+</dialog>
+<script type="application/octet-stream" id="clipBytes">%%CLIP%%</script>
+<noscript>Enable JavaScript to compare images and filter the audit findings.</noscript>
+<script type="application/json" id="reportData">%%DATA%%</script>
+<script>%%JS%%</script>
+</body></html>

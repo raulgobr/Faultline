@@ -1,0 +1,12 @@
+{
+  "slug": "launch",
+  "items": [
+    {
+      "id": "LAU-01",
+      "status": "fixed",
+      "change": "Switch vehicles to rigid-body motion when a failing deck reaches their chassis, carry existing descent into the release, and ease changes of slope as the neighboring deck falls away. Split crossbeams and move loose chips away from fresh cuts so trapped pieces do not force each other apart.",
+      "result": "The original car entered physics on tick 57, with vertical speed changing from zero to −0.163 m/s. It had been launched by contact on tick 199. The 42.42 m rise did not recur. Looking for the largest rebound after any earlier low, the car rose 11.2 cm. The largest rebound among 18 vehicles was 80.1 cm. This taxi rose as its tyre contacts on the rolling deck moved upward at 2.44 to 3.94 m/s. In separate trials, a car on an intact deck stayed level. The falling deck lifted the test car 3 mm. A direct blast raised it 3.514 m, and a 37 tonne crossbeam dented the roof.",
+      "limit": "The earlier peak metric misses smaller later bounces. The additional wheel trace follows every tick of this shot sequence. Other vehicles can rebound under changing deck angles and direct impacts."
+    }
+  ]
+}
