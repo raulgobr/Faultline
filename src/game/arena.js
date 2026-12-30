@@ -881,7 +881,7 @@ export class Arena {
     this.advanceFalls(dt)
     advanceBridges(this,dt)
     advanceFleet(this,dt)
-    if(this.landings.length)advanceLandings(this,dt)
+    if(this.landings?.length)advanceLandings(this,dt)
     floodFleet(this,dt)
     if(this.leaks?.size)advanceStations(this)
     settleRuins(this)
