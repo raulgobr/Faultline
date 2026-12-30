@@ -12,6 +12,8 @@ import {pressure,explosion,ignite,kindleRuins,advanceFires,trajectory} from './e
 import {mist,splash,advanceFoam,drawJet} from './effects-water.js'
 import {LightList} from './effects-lights.js'
 import {beam,billboard,writer,drawWeapons} from './effects-draw.js'
+import {Streamers} from './effects-streamers.js'
+import {followJets,drawJets,launched} from './effects-jets.js'
 
 const temp=vec(),flow=vec(),still=vec()
 const camera={forward:vec(),right:vec(),up:vec(),sun:vec(),tanX:1,tanY:1}
@@ -40,6 +42,7 @@ export class Effects{
     this.bursts=[]
     this.contacts=[]
     this.trails=new WeakMap()
+    this.streamers=new Streamers()
     this.silt=seeded(72631)
     this.shedding=0
     this.shedPhase=0
@@ -119,6 +122,7 @@ export class Effects{
     if(this.contacts.length)this.contacts=this.contacts.filter(c=>this.time-c.time<.14)
     advanceFires(this,dt,arena)
     for(const shot of arena.projectiles)trajectory(this,shot,dt)
+    followJets(this,arena)
     if((this.wash-=dt)<=0){
       downwash(this,arena)
       kindleRuins(this,arena)
@@ -159,6 +163,7 @@ export class Effects{
     drawChips(this,view,camera)
     for(const person of arena.crowd?.jets||[])drawJet(this,person)
     drawWeapons(this,arena,view,player,camera)
+    drawJets(this,arena,view)
     this.lightCount=this.lit.finish()
     return this
   }
@@ -290,5 +295,6 @@ const cues={
   fire:(fx,p,r,dir,obj)=>ignite(fx,p,r,obj,!obj&&p.y>4.5),
   cannon:(fx,p,r,dir)=>gunshot(fx,p,dir,true),
   enemyShot:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
-  arrival:teleport,vanish:teleport
+  arrival:teleport,vanish:teleport,
+  missileLaunch:(fx,p,r,dir)=>launched(fx,p,dir)
 }

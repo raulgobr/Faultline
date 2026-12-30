@@ -192,17 +192,14 @@ void main(){
   color=vec4(glow.rgb*soft*(1.-.72*veil),0.);
 }`
 
-export class ShardPass{
-  constructor(ctx,parts){
+// Vertex arrays for rings of launch values, sixteen floats for each instance.
+export class RingStore{
+  constructor(ctx){
     this.ctx=ctx
-    this.parts=parts
-    this.stone=ctx.program(stoneVertex,stoneFragment,'shards')
-    this.glass=ctx.program(glassVertex,glassFragment,'glass shards')
-    this.spark=ctx.program(sparkVertex,sparkFragment,'sparks')
     this.stores=new Map()
   }
   // The vertex array of a ring, with everything new since the last frame.
-  store(ring){
+  bind(ring){
     const gl=this.ctx.gl
     let s=this.stores.get(ring)
     if(!s){
@@ -217,7 +214,7 @@ export class ShardPass{
         gl.vertexAttribDivisor(i,1)
       }
       ring.sent()
-      return s
+      return
     }
     gl.bindVertexArray(s.vao)
     if(ring.to>ring.from){
@@ -225,13 +222,28 @@ export class ShardPass{
       gl.bufferSubData(gl.ARRAY_BUFFER,ring.from*STRIDE*4,ring.array,ring.from*STRIDE,(ring.to-ring.from)*STRIDE)
       ring.sent()
     }
-    return s
+  }
+  release(){
+    const gl=this.ctx.gl
+    for(const s of this.stores.values()){gl.deleteBuffer(s.buffer);gl.deleteVertexArray(s.vao)}
+    this.stores.clear()
+  }
+}
+
+export class ShardPass{
+  constructor(ctx,parts){
+    this.ctx=ctx
+    this.parts=parts
+    this.stone=ctx.program(stoneVertex,stoneFragment,'shards')
+    this.glass=ctx.program(glassVertex,glassFragment,'glass shards')
+    this.spark=ctx.program(sparkVertex,sparkFragment,'sparks')
+    this.store=new RingStore(ctx)
   }
   draw(ring,program,vertices,now){
     if(!ring.count||now>ring.until)return
     const gl=this.ctx.gl
     program.set('now',now)
-    this.store(ring)
+    this.store.bind(ring)
     gl.drawArraysInstanced(gl.TRIANGLES,0,vertices,ring.count)
   }
   // A new city brings new rings. Free the buffers of the old ones.
@@ -259,9 +271,7 @@ export class ShardPass{
     }
   }
   release(){
-    const gl=this.ctx.gl
-    for(const s of this.stores.values()){gl.deleteBuffer(s.buffer);gl.deleteVertexArray(s.vao)}
-    this.stores.clear()
+    this.store.release()
     this.shards=null
   }
 }

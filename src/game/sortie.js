@@ -209,7 +209,7 @@ export function wound(response,u,p,amount,dir){
   if(u.failing||u.hp>u.maxHp*.45)return
   u.failing=true
   u.failureAt=arena.time
-  u.smokeAt=u.burner=0
+  u.burner=0
   u.spin=(u.stick.roll<0?-1:1)*(1.5+response.rng()*1.4)
   arena.emit('blast',u.p.clone(),4.5,dir)
 }
@@ -225,10 +225,6 @@ function plunge(response,u,dt){
   const step=u.v.length()*dt,wall=cover(arena,u.p,f,step+5,u)
   const sea=waterPoint(u.p,f,wall?.dist??step)
   if(wall||sea||age>14||u.p.y<WATER-4)return crash(response,u,wall,sea)
-  if(t>=u.smokeAt){
-    u.smokeAt=t+.035
-    arena.emit('exhaust',vec(0,.2,6).applyQuaternion(u.q).add(u.p),1.7,u.v)
-  }
   advance(u,dt,t,.5)
   return false
 }

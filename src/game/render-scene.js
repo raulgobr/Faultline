@@ -327,6 +327,7 @@ export class SceneBatches{
   castOther(o){
     const shadow=this.shadowObjects
     if(o.kind==='tree')treeView(shadow,o,1)
+    else if(o.casters)shadow.parts(o.casters,o.p,o.q)
     else if(o.kind==='lamp'||o.kind==='sculpture')shadow.parts(o.parts,o.p,o.q)
     else if(o.military&&o.hulls){
       for(const a of o.hulls)shadow.add('box',temp.copy(a.p).applyQuaternion(o.q).add(o.p),a.s,tq.multiplyQuaternions(o.q,a.q||ID))
