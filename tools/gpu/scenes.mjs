@@ -36,6 +36,19 @@ export const groups={
     {tick:240},still('tower-630',[3,66,96],[25.5,24,31.4],72),
     still('tower-630-street',[-3,2.2,72],[24,6,28],78)
   ],
+  // One tower comes down. Watched from the roof, the avenue and two canyons.
+  dust:[
+    {tick:16},
+    {aim:[[3,66,96],[25.5,37.5,31.4]]},
+    {tick:36,fire:36},
+    ...[[218,'a'],[50,'b'],[50,'c'],[70,'d'],[110,'e'],[240,'f'],[600,'g'],[1500,'h']].flatMap(([tick,at])=>[
+      {tick},
+      still('dust-'+at+'-roof',[3,66,96],[6,24,28],72),
+      still('dust-'+at+'-avenue',[1.5,2,122],[-1,15,30],62),
+      still('dust-'+at+'-canyon',[-2,2,-72],[1,15,30],66),
+      still('dust-'+at+'-cross',[-88,2.2,1.5],[0,14,12],66)
+    ])
+  ],
   blast:[
     {tick:16},
     {aim:[[4,22,78],[26,20,44]]},
