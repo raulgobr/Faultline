@@ -214,7 +214,11 @@ test('R037 fire dispatch skips high roofs and blocked access, and ignores elevat
     {kind:'ruin',p:curb.p.clone(),s:vec(103,3,121),elevated:true}]
   arena.time=2
   arena.fx.fires.push(blocked,curb)
-  r.reinforcements()
+  // Each fire has a step of its own. The blocked one burns longer and is first.
+  for(let i=0;i<4;i++){
+    arena.time+=dt
+    r.reinforcements()
+  }
   assert.equal(r.units.length,1)
   const engine=r.units[0]
   assert.ok(engine.site.equals(curb.p))
