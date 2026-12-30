@@ -53,6 +53,8 @@ export class Bloom{
       ctx.target({colors:['r11g11b10f'],label:'bloom '+i}))
   }
   get texture(){return this.levels[0].texture}
+  // A wide blur at a sixteenth of the size, for the local exposure.
+  get around(){return this.levels[3].texture}
   // The smallest level is never blended over and serves the light meter.
   get smallest(){return this.levels[this.count-1]}
   resize(width,height,quality){
