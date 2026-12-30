@@ -6,7 +6,8 @@ import {resolveContact} from './outcomes.js'
 import { district } from './district.js'
 import { Physics, gravity, halfExtent, stepSize, massOf } from './physics.js'
 import { Score } from './score.js'
-import { drive, traffic, updateCar, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
+import { GuidedCars } from './guided-cars.js'
+import { advanceTraffic, traffic, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
 import {
   breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, shear,
   chipSection, blastExposure, topple, fallImpact, braceImpact, pointVelocity, fragments, scrapeSections
@@ -43,7 +44,8 @@ function breakMix(tiles,b){
 // Simulation runs on the fixed physics clock. The real-time score timer is
 // independent, so engaging slow time never gives extra time in Time Attack.
 export class Arena {
-  constructor(mode='free', emit=()=>{}) {
+  // `deferred` leaves the collision shapes to a caller of `colliders()`.
+  constructor(mode='free', emit=()=>{}, deferred=false) {
     this.emit = emit
     this.random = seeded(0x24ad7)
     this.time = 0
@@ -77,10 +79,13 @@ export class Arena {
     this.cooldowns = TOOLS.map(()=>0)
     this.waitForRelease = false
     this.craters=new Craters(this)
-    this.setupColliders()
+    if(!deferred)this.setupColliders()
   }
 
-  setupColliders() {
+  setupColliders() { for(const _ of this.colliders()); }
+
+  // Yields between buildings and vehicles, so a menu can stay responsive.
+  *colliders() {
     const ph = this.physics
     if(this.city.expanded)ph.expandHarbor()
     const ground = {kind:'ground'}
@@ -93,9 +98,12 @@ export class Arena {
     for (const b of this.city.towers) {
       b.kind = 'tower'
       ph.rebuild(b)
+      yield
     }
-    for (const a of this.city.props) ph.mount(a)
-    for (const car of this.cars) ph.attach(car,true)
+    let count=0
+    for (const a of this.city.props) { ph.mount(a); if(++count%64===0)yield }
+    for (const car of this.cars) { ph.attach(car,true); if(++count%64===0)yield }
+    ph.guides=new GuidedCars(ph,this.cars)
     if(this.city.expanded)for(const b of this.bridges)for(const u of b.units)ph.mountBridge(u)
     ph.sync()
   }
@@ -1160,15 +1168,7 @@ export class Arena {
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null
-    for (const car of this.cars) {
-      playerTraffic?.watch(car,player.eye)
-      if (!car.active && car.speed && drive(car,dt,this.time,this.trafficGrid.streets[car.street],this.trafficGrid)){
-        if(car.queueContact)this.activate(car.queueContact)
-        this.activate(car)
-        car.queueContact=null
-      }
-      updateCar(car,origin,dt,this.physics)
-    }
+    advanceTraffic(this,dt,origin)
     for (const a of this.active) {
       if (a.thrown>0) {
         a.thrown=Math.max(0,a.thrown-dt)

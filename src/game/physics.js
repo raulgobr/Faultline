@@ -1,7 +1,9 @@
-import R from '@dimforge/rapier3d-compat'
-import { vec, ID, H, EDGE, MAT, toVec, clamp } from './common.js'
+import R from '@dimforge/rapier3d-simd-compat'
+import { vec, quat, ID, H, EDGE, MAT, toVec, clamp } from './common.js'
+import { Walker } from './walker.js'
 import { roofFeature } from './roof-support.js'
 import { deckCell } from './bridge-model.js'
+import { stepWorld, dropBody } from './solver.js'
 import {WORLD as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
@@ -11,6 +13,10 @@ const groups=(type,mask=0xffff)=>(type<<16)|mask
 const box = s => R.ColliderDesc.cuboid(s.x*.5,s.y*.5,s.z*.5)
 export const stepSize=1/60
 export const gravity=9.81
+// Surfaces closer than this after a step have been in contact during it.
+const contactGap=.02
+// Cars this close to the player keep a body to lean on, stand on or run into.
+const walkReach=6
 let initialized
 
 export function massOf(obj) {
@@ -70,6 +76,34 @@ function shell(parts){
   return R.ColliderDesc.trimesh(vertices,indices).setFriction(.79).setCollisionGroups(groups(WORLD))
 }
 
+// Find the member under a point on a tower's mesh. Rays report no usable
+// triangle index in this solver release, and the boxes are known exactly.
+const local=vec(), turn=quat()
+function partAt(data,p){
+  if(!data.storeys){
+    data.storeys=new Map()
+    for(const item of data.mesh){
+      const {p:c,s,q}=item.geometry||item.part
+      const rise=Math.abs(q.x)+Math.abs(q.z)<.001?s.y*.5:s.length()*.5
+      for(let f=Math.floor((c.y-rise-.05)/H);f<=Math.floor((c.y+rise+.05)/H);f++){
+        if(!data.storeys.has(f))data.storeys.set(f,[])
+        data.storeys.get(f).push(item)
+      }
+    }
+  }
+  let best,least=Infinity
+  for(const item of data.storeys.get(Math.floor(p.y/H))??data.mesh){
+    const {p:c,s,q}=item.geometry||item.part
+    local.subVectors(p,c).applyQuaternion(turn.copy(q).invert())
+    const x=Math.abs(local.x)-s.x*.5,y=Math.abs(local.y)-s.y*.5,z=Math.abs(local.z)-s.z*.5
+    // Zero on the surface. A buried overlap is further from its own skin.
+    const outside=Math.max(x,y,z)
+    const gap=outside>0?Math.hypot(Math.max(x,0),Math.max(y,0),Math.max(z,0)):-outside
+    if(gap<least){least=gap;best=item}
+  }
+  return best
+}
+
 export class Physics {
   static async ready(){await (initialized ??= R.init())}
   constructor(){
@@ -82,14 +116,16 @@ export class Physics {
     // Other collision pairs continue through the ordinary start-event path.
     this.wallPairs=new Map()
     this.freshSteps=[]
+    this.opened=[]
     this.dirty=false
+    this.steps=0
     // Keep an untouched district as one cuboid. On its first impact
     // Craters takes over the slab and preserves the other coastlines.
     this.landColliders=new Map([[CENTRAL,this.solid(vec(0,-2,0),vec(EDGE*2,4,EDGE*2),{kind:'ground'})]])
     this.probe=scene.createCollider(R.ColliderDesc.capsule(.54,.36).setCollisionGroups(groups(PLAYER,0)))
-    this.controller=scene.createCharacterController(.035)
-    this.controller.enableAutostep(.38,.25,false)
-    this.controller.setSlideEnabled(true)
+    const land=this.landColliders
+    this.walker=new Walker(scene,groups(WORLD,WORLD|SOLID|RUBBLE|FALLING),this.probe,
+      c=>{for(const slab of land.values())if(slab===c)return true;return false})
   }
   expandHarbor(){
     if(this.harbor)return
@@ -152,7 +188,7 @@ export class Physics {
       if(!c){
         c=this.scene.createCollider(shell(parts))
         this.targets.set(c.handle,b)
-        this.features.set(c.handle,{mesh:parts})
+        this.features.set(c.handle,{mesh:parts,storeys:null})
         this.dirty=true
       }
       old.delete(key)
@@ -214,14 +250,14 @@ export class Physics {
     b.colliders=[...cache.values()]
     b.dirty=false
   }
-  feature(handle,p,face=0) {
+  feature(handle,p,face=null) {
     const owner=this.targets.get(handle)
     if(owner?.kind==='bridge'&&owner.role==='deck'&&owner.standing){
       const point=p.clone().sub(owner.p).applyQuaternion(owner.q.clone().invert())
       return {tile:deckCell(owner,point)}
     }
     let data=this.features.get(handle)
-    if(data?.mesh)data=data.mesh[Math.floor(face/12)%data.mesh.length]
+    if(data?.mesh)data=face===null?partAt(data,p):data.mesh[Math.floor(face/12)%data.mesh.length]
     if(!data)return
     if(data.roof)return roofFeature(this.targets.get(handle),data.part,p)
     if(data.run){
@@ -316,7 +352,7 @@ export class Physics {
       const handle=car.colliders[i].handle
       adjacent.length=0
       narrow.contactPairsWith(handle,h=>adjacent.push(h))
-      for(const h of adjacent)narrow.contactPair(handle,h,(m,flipped)=>{
+      for(const h of adjacent)narrow.contactPair(handle,h,this.scene.bodies,(m,flipped)=>{
         if(!m.numSolverContacts())return
         let load=0
         for(let k=0;k<m.numContacts();k++)load+=m.contactImpulse(k)
@@ -383,24 +419,33 @@ export class Physics {
         this.targets.delete(c.handle)
         this.wallPairs.delete(c.handle)
       }
-      this.scene.removeRigidBody(obj.body)
+      dropBody(this.scene,obj.body)
       this.dirty=true
     }else for(const c of obj.colliders||[obj.collider])this.release(c)
     obj.collider=obj.colliders=obj.body=null
   }
+  // Queries share the solver's broad phase, which only a step refreshes. A
+  // step of zero length inserts new colliders without moving any body. Keep
+  // the contacts it opens for the next real step to report.
   sync(){
     if(!this.dirty)return
-    this.scene.updateSceneQueries()
     this.dirty=false
+    this.scene.timestep=0
+    this.steps++
+    stepWorld(this.scene,this.events)
+    this.scene.timestep=stepSize
+    this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
   ray(origin,dir,max=400,skip=null,includeDebris=false) {
     this.sync()
     const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
       undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|CHIP:0)),skip?.collider,skip?.body)
+    const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
+    if(car)return car
     if(!hit)return null
-    const p=origin.clone().addScaledVector(dir,hit.toi)
+    const p=origin.clone().addScaledVector(dir,hit.timeOfImpact)
     const handle=hit.collider.handle
-    return {p,normal:toVec(hit.normal),dist:hit.toi,obj:this.targets.get(handle),...this.feature(handle,p,hit.featureId)}
+    return {p,normal:toVec(hit.normal),dist:hit.timeOfImpact,obj:this.targets.get(handle),...this.feature(handle,p)}
   }
   // Hostile sight and projectiles share the same cover. A held vehicle or
   // loose slab can screen the player. A shower of chips cannot blind a crew.
@@ -414,20 +459,24 @@ export class Physics {
     }
     const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
       undefined,groups(WORLD,WORLD|SOLID|FALLING|RUBBLE|HELD),skip?.collider,skip?.body,this.coverFilter)
+    const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
+    if(car)return car
     if(!hit)return null
-    return {p:origin.clone().addScaledVector(dir,hit.toi),normal:toVec(hit.normal),
-      dist:hit.toi,obj:this.targets.get(hit.collider.handle)}
+    return {p:origin.clone().addScaledVector(dir,hit.timeOfImpact),normal:toVec(hit.normal),
+      dist:hit.timeOfImpact,obj:this.targets.get(hit.collider.handle)}
   }
   launchBlocked(obj,dir,range){
+    this.guides?.near(obj.p,range+obj.s.length()*.5)
     this.sync()
     const mask=groups(WORLD,WORLD|SOLID|RUBBLE|FALLING)
     for(const c of obj.colliders){
-      if(this.scene.castShape(c.translation(),c.rotation(),dir,c.shape,range,false,
+      if(this.scene.castShape(c.translation(),c.rotation(),dir,c.shape,0,range,false,
         undefined,mask,undefined,obj.body))return true
     }
     return false
   }
   move(eye,delta){
+    this.guides?.near(eye,walkReach+delta.length())
     this.sync()
     // A terrace can form under a stationary player between movement ticks.
     // Lift just the feet that it displaced, leaving ordinary ascent to
@@ -439,29 +488,47 @@ export class Physics {
         eye.y=p.y+s.y*.5+1.68
     }
     this.freshSteps.length=0
-    this.probe.setTranslation({x:eye.x,y:eye.y-.74,z:eye.z})
-    this.controller.computeColliderMovement(this.probe,delta,undefined,groups(WORLD,WORLD|SOLID|RUBBLE|FALLING))
-    const actual=this.controller.computedMovement()
-    eye.add(actual)
+    const at=vec(eye.x,eye.y-.74,eye.z)
+    const standing=this.walker.move(at,delta,this.walking)
+    eye.set(at.x,at.y+.74,at.z)
     limitToLand(eye,this.harbor?BOUNDS:CENTRAL,1)
     const solid=!this.harbor||onLand(eye.x,eye.z)
     const ground=solid?this.craters?.heightAt(eye.x,eye.z)??0:WATER
     eye.y=clamp(eye.y,ground+1.67,232)
-    return this.controller.computedGrounded()||solid&&eye.y<=ground+1.68
+    return this.walking=standing||solid&&eye.y<=ground+1.68
+  }
+  // World position of a manifold. The solver stops a fast body at the surface
+  // and can part the two shapes before the step ends. Such a hit has no
+  // solver contacts left, so take its points from the shapes that touched.
+  contactPoint(manifold,first){
+    const solved=manifold.numSolverContacts(),count=solved||manifold.numContacts()
+    if(!count)return null
+    const point=vec(),sum=vec()
+    if(solved){
+      for(let i=0;i<solved;i++)sum.add(manifold.solverContactPoint(i))
+      return sum.divideScalar(solved)
+    }
+    const body=this.scene.getCollider(first)
+    let touching=0
+    for(let i=0;i<count;i++){
+      if(manifold.contactDist(i)>contactGap)continue
+      sum.add(point.copy(manifold.localContactPoint1(i)))
+      touching++
+    }
+    if(!touching)return null
+    return sum.divideScalar(touching).applyQuaternion(body.rotation()).add(body.translation())
   }
   step() {
-    this.scene.step(this.events)
+    this.steps++
+    stepWorld(this.scene,this.events)
     this.dirty=false
     const contacts=[]
     const read=(a,b,first,second,patch=null,ongoing=false)=>{
       // Read the contact patch before mutating the scene. The reported normal
       // points out of the second surface, toward the first body.
-      this.scene.narrowPhase.contactPair(a,b,(manifold,flipped)=>{
-        const count=manifold.numSolverContacts()
-        if(!count)return
-        const point=vec()
-        for(let i=0;i<count;i++)point.add(manifold.solverContactPoint(i))
-        point.divideScalar(count)
+      this.scene.narrowPhase.contactPair(a,b,this.scene.bodies,(manifold,flipped)=>{
+        const point=this.contactPoint(manifold,flipped?b:a)
+        if(!point)return
         const normal=toVec(manifold.normal()).multiplyScalar(flipped?1:-1)
         let impulse=0
         for(let i=0;i<manifold.numContacts();i++)impulse+=manifold.contactImpulse(i)
@@ -469,7 +536,7 @@ export class Physics {
           second:this.feature(b,point,flipped?manifold.subshape1():manifold.subshape2())}])
       })
     }
-    this.events.drainCollisionEvents((a,b,started)=>{
+    const report=(a,b,started)=>{
       const first=this.targets.get(a),second=this.targets.get(b)
       if(!first||!second||first===second)return
       const owner=first.kind==='tower'?second:second.kind==='tower'?first:null
@@ -481,7 +548,10 @@ export class Physics {
         if(!surfaces)this.wallPairs.set(h,surfaces=new Map())
         surfaces.set(k,{tower:owner===first?second:first,tiles:new WeakSet(),fresh:true})
       }else if(started)read(a,b,first,second)
-    })
+    }
+    for(const pair of this.opened)report(...pair)
+    this.opened.length=0
+    this.events.drainCollisionEvents(report)
     for(const [h,surfaces] of this.wallPairs){
       const obj=this.targets.get(h)
       for(const [k,patch] of surfaces){
@@ -507,9 +577,9 @@ export class Physics {
     this.targets.clear()
     this.features.clear()
     this.wallPairs.clear()
-    this.freshSteps.length=0
+    this.freshSteps.length=this.opened.length=0
     this.landColliders.clear()
-    this.craters=null
-    this.scene=this.events=this.controller=this.probe=null
+    this.craters=this.guides=null
+    this.scene=this.events=this.walker=this.probe=null
   }
 }

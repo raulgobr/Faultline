@@ -1,12 +1,13 @@
 import {vec,quat,rot,part,suiteAddress,ID,MAT as M,H} from './common.js'
 import {intactParts} from './district.js'
 import {Batch,facadeParam,partChannel} from './geometry.js'
+import {crownShape} from './flora.js'
 import {GroundLight} from './ground-light.js'
 import {Sightlines} from './occlusion.js'
 import {displayed} from './motion.js'
 import {foundationParts,ruinParts} from './ruin-model.js'
 
-const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
+const front=vec(), right=vec(), up=vec(), temp=vec(), stem=vec(), tq=quat()
 const leftWall=rot(0,-Math.PI*.5),rightWall=rot(0,Math.PI*.5),backWall=rot(0,Math.PI)
 const towerBands=[68,98,124], skylineBands=[114,153,196]
 const rubbleNear=[16,28,44], rubbleMid=[54,83,118]
@@ -16,13 +17,17 @@ function onSide(t,b,sides){
     t.j===0&&(sides&4)||t.j===b.nz-1&&(sides&8)
 }
 
-// The first two shells carry the sides and the third caps the roof.
-// Shadow and distance passes share the same world transforms.
-function treeCrowns(batch,o,count){
-  for(const a of o.parts)if(a.mat===M.TREE){
-    temp.copy(a.p).applyQuaternion(o.q).add(o.p)
-    batch.add(a.shape,temp,a.s,tq.multiplyQuaternions(o.q,a.q),a.color,a.mat,a.param)
-    if(--count===0)break
+// A tree is one wood mesh and one crown mesh. The crown has a version for every
+// distance in the same box. Beyond the nearest one the branches are hidden, so a
+// single rod stands in for the wood.
+function treeView(batch,o,level){
+  const [wood,crown]=o.parts
+  if(level===0)batch.parts(o.parts,o.p,o.q)
+  else{
+    temp.set(0,wood.p.y-wood.s.y*.24,0).applyQuaternion(o.q).add(o.p)
+    batch.add('rod',temp,stem.set(wood.girth,wood.s.y*.52,wood.girth),o.q,wood.color,wood.mat)
+    temp.copy(crown.p).applyQuaternion(o.q).add(o.p)
+    batch.add(crownShape(crown.shape,level),temp,crown.s,tq.multiplyQuaternions(o.q,crown.q),crown.color,crown.mat,crown.param)
   }
 }
 
@@ -179,13 +184,15 @@ export class SceneBatches {
     this.shadowObjects=new Batch()
     this.sectionCache=new WeakMap()
     this.towers=[]
+    this.far=[]
   }
   setup(arena){
     this.terrain.reset()
     const districts=new Map()
     for(const a of arena.city.fixed){
       const {x,y,z}=a.p
-      const key=Math.floor(x/56)*65536+Math.floor(z/56)
+      // The far shore stays on the graphics card in a few large sectors.
+      const key=a.sector===undefined?Math.floor(x/56)*65536+Math.floor(z/56):'far'+a.sector
       let group=districts.get(key)
       if(!group){
         group={batch:new Batch(),lo:vec(Infinity,Infinity,Infinity),hi:vec(-Infinity,-Infinity,-Infinity)}
@@ -194,14 +201,20 @@ export class SceneBatches {
       const half=a.s.length()*.5
       group.lo.min(temp.set(x-half,y-half,z-half))
       group.hi.max(temp.set(x+half,y+half,z+half))
-      group.batch.add(a.shape,a.p,a.s,a.q,a.color,a.mat,a.param)
+      group.batch.add(a.shape,a.p,a.s,a.q,a.color,a.mat,a.param,a.canyon??1)
     }
-    this.districts=[...districts.values()]
-    for(const group of this.districts){
+    for(const group of districts.values()){
       group.center=group.lo.clone().lerp(group.hi,.5)
       group.half=group.hi.clone().sub(group.center)
       group.radius=group.half.length()
     }
+    this.far=[]
+    this.districts=[]
+    for(const [key,group] of districts)(typeof key==='string'?this.far:this.districts).push(group)
+    // Boats move in the vertex stage, anywhere in the harbour.
+    const boats={batch:new Batch(),center:vec(),radius:900}
+    for(const a of arena.city.boats||[])boats.batch.add(a.shape,a.p,a.s,a.q,a.color,a.mat,a.param,a.canyon)
+    this.far.push(boats)
     this.towers=arena.city.towers.map(b=>({b,batches:[],lod:-1}))
     this.ruins=[]
     this.ruinVersion=-1
@@ -272,6 +285,7 @@ export class SceneBatches {
     this.camera(cam)
     const eye=cam.position
     const sight=this.sight.update(arena.city.towers,eye)
+    for(const g of this.far)g.visible=this.visible(g.center.x-eye.x,g.center.y-eye.y,g.center.z-eye.z,g.radius)
     let terrainChanged=false
     for(const group of this.districts){
       const {center,half,radius}=group
@@ -407,7 +421,7 @@ export class SceneBatches {
       const radius=tree?10:lamp?8:o.military||o.wrecked?12:Math.max(o.s.x,o.s.y,o.s.z)*.92+.8
       if(castShadows && dist<sq(91+43*detail)){
         if(tree){
-          treeCrowns(shadow,o,dist<sq(27+detail*13)?5:2)
+          treeView(shadow,o,dist<sq(27+detail*13)?1:2)
         }else if(o.roadParts&&dist>sq(52+detail*14)){
           shadow.add('box',o.p,o.s,o.q)
         }else if((o.military||o.vehicle)&&o.hulls){
@@ -418,10 +432,8 @@ export class SceneBatches {
       }
       if(dist<sq(this.ground.reach)&&this.visible(dx,o.rubble?dy:-eye.y,dz,radius+4))this.ground.prop(o,dist)
       if(!this.visible(dx,dy,dz,radius)||sight.hidden(dx,dy,dz,radius))continue
-      if(tree&&dist>sq(33+detail*19)){
-        moving.parts([o.parts[0]],o.p,o.q)
-        const overhead=dy*dy>.32*dist
-        treeCrowns(moving,o,overhead||dist<sq(77+detail*35)?3:2)
+      if(tree){
+        treeView(moving,o,dist<sq(18+detail*14)?0:dist<sq(52+detail*30)?1:2)
         continue
       }
       if(o.roadParts&&dist>sq(52+detail*14)){

@@ -1,5 +1,6 @@
 // Make a browser-ready file that can run from disk without a network or server.
-import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs'
+import { artFiles, pbrFiles } from '../src/render/art.js'
 
 const text = path => readFileSync(path,'utf8')
 function dataUrl(path) {
@@ -8,10 +9,14 @@ function dataUrl(path) {
   if(!mime)throw new Error('Unsupported asset '+path)
   return 'data:'+mime+';base64,'+readFileSync('dist/'+path).toString('base64')
 }
-const images=Object.fromEntries(['harbor','asphalt','glass','smoke','interiors','concrete','brick','stores','canopy'].map(name=>[name,dataUrl('art/'+name+'.webp')]))
+// Each picture gets an element of its own, so that the game can read and
+// decode them one by one. See src/render/art.js.
+const pictures=[...Object.values(artFiles),...pbrFiles].filter(name=>existsSync('dist/art/'+name+'.webp'))
+const images=pictures.map(name=>'<script type="text/plain" id="art:'+name+'">'+
+  readFileSync('dist/art/'+name+'.webp').toString('base64')+'</script>').join('\n')
 const licenses=[
   ['Three.js','node_modules/three/LICENSE'],
-  ['Rapier','node_modules/@dimforge/rapier3d-compat/LICENSE'],
+  ['Rapier','node_modules/@dimforge/rapier3d-simd-compat/LICENSE'],
   ['Ubuntu Sans and Ubuntu Sans Mono','public/fonts/LICENSE.txt']
 ].map(([title,file])=>title+'\n'+text(file)).join('\n\n')
 writeFileSync('dist/NOTICES.txt',licenses)
@@ -23,11 +28,11 @@ const html=text('dist/index.html')
   })
   .replace(/<script type="module" crossorigin src="\.\/(assets\/[^"]+)"><\/script>/,(_,js)=>{
     const code=text('dist/'+js).replaceAll('</script','<\\/script')
-    return '<script type="application/json" id="texture-files">'+JSON.stringify(images)+'</script>\n'
+    return images+'\n'
       +'<script type="module">'+code+'</script>\n'
       +'<script id="third-party-notices" type="text/plain">'+licenses+'</script>'
   })
-if(html.includes('crossorigin src=')||html.includes('rel="stylesheet"')||!html.includes('texture-files'))throw Error('Incomplete standalone build')
+if(html.includes('crossorigin src=')||html.includes('rel="stylesheet"')||!html.includes('id="art:'))throw Error('Incomplete standalone build')
 // A local player may reopen the game during a build.
 const next='Faultline.'+process.pid+'.tmp'
 writeFileSync(next,html)
