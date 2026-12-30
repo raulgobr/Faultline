@@ -1,0 +1,170 @@
+// Hits people and things in the street from close by, as the owner does: with
+// every kind of tool, and with the new shotgun.
+import {bloody,share} from './tour-image.mjs'
+
+// Living people on foot in the open, the nearest first, with a free line from
+// the eye to the chest. Runs in the page, like all the questions below.
+export const around=reach=>{
+  const run=__tour.run(),{eye}=run.player,from=[eye.x,eye.y,eye.z],list=[]
+  for(const a of run.arena.crowd.people){
+    if(a.dead||a.indoor||a.airborne||a.injury||a.role!=='civilian')continue
+    const d=Math.hypot(a.p.x-eye.x,a.p.y+1-eye.y,a.p.z-eye.z)
+    if(d<reach&&__tour.clear(from,[a.p.x,a.p.y+1.1,a.p.z]))list.push({...__tour.person(a),d})
+  }
+  return list.sort((a,b)=>a.d-b.d).slice(0,12)
+}
+// Where the chest of a walker will be in a tenth of a second.
+const chest=id=>{
+  const a=__tour.run().arena.crowd.people.find(a=>a.id===id)
+  return a&&!a.dead?[a.p.x+(a.v?.x??0)*.1,a.p.y+1.12*(a.style?.size??1),a.p.z+(a.v?.z??0)*.1]:null
+}
+const bodies=ids=>__tour.run().arena.crowd.people.filter(a=>a.dead&&ids.includes(a.id))
+  .map(a=>({...__tour.person(a),coat:a.style?.coat}))
+const alive=id=>!!__tour.run().arena.crowd.people.find(a=>a.id===id&&!a.dead)
+// The busiest pavement of the middle island.
+export const crowdSpot=()=>{
+  const {people}=__tour.run().arena.crowd,open=people.filter(a=>!a.dead&&!a.indoor&&a.role==='civilian'&&a.p.y<1)
+  let best=null,most=0
+  for(const a of open){
+    if(Math.abs(a.p.x)>170||Math.abs(a.p.z)>170)continue
+    const near=open.filter(b=>Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)<20).length
+    if(near>most){most=near;best=[a.p.x,a.p.z]}
+  }
+  return {spot:best,most}
+}
+
+export const tools={1:'impulse',2:'cutter',5:'50 mm gun',6:'katana',7:'chainsaw',8:'axe',9:'shotgun'}
+const blades=[6,7,8]
+const RED=0x94372c // a coat of the wardrobe that would pass for blood
+// Go for one person with one tool. Returns who died of it.
+async function attack(stage,slot){
+  const {hands}=stage
+  await hands.equip(slot)
+  let [who]=await stage.ask(around,blades.includes(slot)?40:26)
+  if(!who)return null
+  const {time}=await stage.state(),end=time+7
+  if(blades.includes(slot)){
+    const reach=await hands.walkTo(()=>stage.ask(chest,who.id),{near:1.45,seconds:6,keys:who.d>5?['ShiftLeft','KeyW']:['KeyW']})
+    if(!reach.arrived)[who]=await stage.ask(around,4).then(list=>list.length?list:[who])
+    await hands.follow(chest,who.id)
+    await hands.fire(slot===7?900:420)
+  }
+  while((await stage.ask(alive,who.id))&&(await stage.state()).time<end){
+    if(!await hands.follow(chest,who.id))break
+    await hands.fire(slot===5?220:slot===2?260:70)
+    await stage.wait(slot===1||slot===9?.35:.15)
+  }
+  return await stage.ask(alive,who.id)?null:who
+}
+
+export async function people(stage){
+  const {hands}=stage,{spot,most}=await stage.ask(crowdSpot),killed=[]
+  await hands.jumpTo(...spot)
+  await stage.wait(1.4)
+  stage.note(most+' people around')
+  const slots=(await stage.ask(()=>__tour.run().arena.cooldowns.length))>8?[9,5,6,8]:[5,6,8]
+  for(const slot of slots){
+    let hit=await attack(stage,slot)
+    if(!hit&&!(await stage.ask(around,40)).length){
+      // The street is empty by now. Go where the others are.
+      await hands.jumpTo(...(await stage.ask(crowdSpot)).spot)
+      hit=await attack(stage,slot)
+    }
+    if(!stage.check(hit,'killed with the '+tools[slot]))continue
+    killed.push(hit.id)
+    if(killed.length===1)await stage.shoot('hit')
+  }
+  stage.must(killed.length,'somebody was hit')
+  // The last ones are close by. Stand over one of them, with a grey tool in hand:
+  // the head of the axe is red.
+  await stage.wait(2.5)
+  const lying=await stage.ask(bodies,killed),{eye}=await stage.state()
+  const near=list=>list.sort((a,b)=>stage.distance(a.p,eye)-stage.distance(b.p,eye))[0]
+  const last=near(lying.filter(a=>a.coat!==RED))??near(lying)
+  stage.must(last,'the bodies stay')
+  await hands.equip(1)
+  await hands.walkTo(last.p,{near:2.4,seconds:6})
+  await hands.aim([last.p[0],last.p[1]+.12,last.p[2]],150)
+  await stage.wait(.6)
+  const {image}=await stage.shoot('body'),red=share(image,bloody,[.33,.3,.34,.36])*100
+  if(last.coat===RED)stage.note('everybody hit wore red, blood not measured')
+  else stage.check(red>.1,'blood in the picture, '+red.toFixed(2)+' % of its middle',red.toFixed(2)+' % red')
+  await stage.wait(5)
+  const later=await stage.ask(bodies,killed)
+  stage.check(later.length===killed.length,'all '+killed.length+' bodies still there',later.length+' of '+killed.length+' after 8 s')
+  stage.check(later.every(a=>!a.airborne),'and came to rest')
+}
+
+// --- shotgun ------------------------------------------------------------------
+// The nearest wall at the height of the eye.
+const wall=()=>{
+  const {arena,player}=__tour.run(),{eye}=player
+  let best=null
+  for(let i=0;i<32;i++){
+    const a=i*Math.PI/16,dir=eye.clone().set(Math.sin(a),.06,Math.cos(a)).normalize()
+    const hit=arena.physics.ray(eye,dir,40,null,true)
+    if(hit?.obj?.kind==='tower'&&(!best||hit.dist<best.d))best={d:hit.dist,p:[hit.p.x,hit.p.y,hit.p.z],n:[hit.normal.x,hit.normal.y,hit.normal.z]}
+  }
+  return best
+}
+const car=reach=>{
+  const {arena,player}=__tour.run(),{eye}=player
+  let best=null
+  for(const c of arena.cars){
+    const d=c.p.distanceTo(eye)
+    if(c.wrecked||d>reach||best&&d>best.d||!__tour.clear([eye.x,eye.y,eye.z],[c.p.x,c.p.y,c.p.z],3))continue
+    best={...__tour.thing(c),d,index:arena.cars.indexOf(c),v:Number(c.velocity)||0}
+  }
+  return best
+}
+export async function shotgun(stage){
+  const {hands}=stage
+  stage.need(await stage.ask(()=>__tour.run().arena.cooldowns.length>8),'no ninth tool')
+  await hands.jumpTo(3,40)
+  await stage.wait(1.4)
+  await hands.equip(9)
+  stage.check(/shotgun/i.test((await hands.hud()).tool),'the display names it')
+  // A wall, from six metres.
+  let at=await stage.ask(wall)
+  stage.must(at,'a wall in sight')
+  await hands.walkTo([at.p[0]+at.n[0]*6,0,at.p[2]+at.n[2]*6],{near:1.2,seconds:7})
+  at=await stage.ask(wall)
+  await hands.aim(at.p)
+  const before=await stage.state()
+  await hands.fire(60)
+  await stage.wait(.12)
+  await stage.shoot('wall')
+  await stage.wait(.9)
+  await hands.fire(60)
+  await stage.wait(1)
+  const heard=await stage.events(before.time,'shotgun','pump','shellDrop'),count=kind=>heard.filter(e=>e.kind===kind).length
+  stage.check(count('shotgun')===2,'two shots',count('shotgun'))
+  stage.check(count('pump')>=2,'pumped after each',count('pump'))
+  stage.check((await stage.state()).score>before.score,'the wall took damage at '+at.d.toFixed(0)+' m')
+  await stage.shoot('hole')
+  // Cases lie on the ground.
+  await stage.wait(.7)
+  stage.check((await stage.events(before.time,'shellDrop')).length,'cases dropped')
+  const {yaw}=await stage.state()
+  await hands.face(yaw-.5,-1.1,150)
+  await stage.shoot('cases')
+  // Holding the trigger fires as fast as the pump allows.
+  await hands.face(yaw,.1,150)
+  const held=await stage.state()
+  await hands.fire(0,()=>stage.wait(2.7))
+  const rate=(await stage.events(held.time,'shotgun')).length
+  stage.check(rate>=3&&rate<=5,rate+' shots in 2.7 s')
+  // A car, from as close as it gets.
+  const found=await stage.until(c=>c,8,'',car,30)
+  if(!stage.check(found,'a car near by'))return
+  const damage=()=>stage.ask(i=>__tour.run().arena.cars[i]?.damage??1,found.index)
+  const was=await damage()
+  for(let i=0;i<4;i++){
+    await hands.follow(i=>{const c=__tour.run().arena.cars[i];return c?[c.p.x-(c.v?.x??0)*.05,c.p.y+.2,c.p.z]:null},found.index)
+    await hands.fire(60)
+    await stage.wait(.9)
+    if(!i)await stage.shoot('car')
+  }
+  const now=await damage()
+  stage.check(now>was+.02,'the car took '+((now-was)*100).toFixed(0)+' % damage from '+found.d.toFixed(0)+' m')
+}

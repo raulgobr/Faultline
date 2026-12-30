@@ -2,6 +2,8 @@ import {vec,quat,clamp,UP,AMBER,CYAN,VIOLET,TOOLS} from './common.js'
 import {wellEnvelope} from './sighting.js'
 import {GLOW,CORE,FLARE,WELL,WAVE,FIRE} from './effects-kinds.js'
 import {hue} from './effects-lights.js'
+import {SLOT as SHOTGUN,MUZZLE} from './shotgun.js'
+import {drawShells} from './shotgun-shells.js'
 
 const dimensions=vec(),state=quat(),axis=vec(),mid=vec(),temp=vec(),muzzle=vec(),turn=quat()
 
@@ -74,12 +76,12 @@ function drawTools(fx,arena,view,player,right){
   }
   if(!fx.burst&&!arena.beam&&!arena.held)return
   const color=arena.held?CYAN:TOOLS[player.weapon]?.color??AMBER
-  const strength=fx.burst?Math.min(1,fx.burst*15):.48
-  billboard(glow,muzzle,soft?.85:.34,color,GLOW,.66*strength,0,1,0,0,fx.burst?2:1)
-  billboard(glow,muzzle,soft?.23:.12,color,CORE,.88*strength,0,1,0,0,soft?0:.5)
+  const strength=fx.burst?Math.min(1,fx.burst*15):.48,big=player.weapon===SHOTGUN&&fx.burst?2.1:1
+  billboard(glow,muzzle,(soft?.85:.34)*big,color,GLOW,.66*strength,0,1,0,0,fx.burst?2:1)
+  billboard(glow,muzzle,(soft?.23:.12)*big,color,CORE,.88*strength,0,1,0,0,soft?0:.5)
   if(fx.burst){
     if(soft)billboard(glow,muzzle,1.51,0xffc990,FLARE,.6*strength,0,.24)
-    fx.lit.add(muzzle,11*strength,hue.HOTTER)
+    fx.lit.add(muzzle,11*strength*big,hue.HOTTER)
   }
 }
 function drawWell(fx,field){
@@ -117,10 +119,16 @@ function drawFire(fx,f){
 }
 
 export function drawWeapons(fx,arena,view,player,camera){
-  muzzle.set(.30,-.254,-1.08).applyQuaternion(view.q).add(view.eye)
+  // A tool fired from a vehicle flashes at the seat, not beside the camera.
+  if(player.craft)muzzle.copy(player.eye).addScaledVector(player.dir,1.2)
+  else{
+    if(player.weapon===SHOTGUN)muzzle.copy(MUZZLE);else muzzle.set(.30,-.254,-1.08)
+    muzzle.applyQuaternion(view.q).add(view.eye)
+  }
   drawTools(fx,arena,view,player,camera.right)
+  if(arena.shotgun)drawShells(fx.opaque,arena.shotgun.shells,arena.time,view.eye)
   for(const shot of arena.projectiles){
-    if(shot.kind==='auto')tracer(fx,shot,view,muzzle)
+    if(shot.kind==='auto'||shot.kind==='shell')tracer(fx,shot,view,shot.mounted||shot.heavy?null:muzzle)
     else drawShot(fx,shot)
   }
   for(const shot of arena.response?.shots||[])tracer(fx,shot,view)

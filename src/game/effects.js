@@ -6,7 +6,7 @@ import {vec,rand,clamp,pick,seeded,UP,FORWARD,CYAN} from './common.js'
 import {SMOKE,GLOW,CORE,WAVE,ASH,signed} from './effects-kinds.js'
 import {Shards} from './effects-shards.js'
 import {puff,trimSprites,moveSprites,shadeClouds,drawClouds} from './effects-sprites.js'
-import {spray,trimChips,breakSurface,chipWall,collide,moveChip,moveChips,drawSpalls,drawChips} from './effects-chips.js'
+import {spray,trimChips,breakSurface,chipWall,peppered,collide,moveChip,moveChips,drawSpalls,drawChips} from './effects-chips.js'
 import {billow,dust,collapseDust,shedDust,guideDust,downwash} from './effects-dust.js'
 import {pressure,explosion,ignite,kindleRuins,advanceFires,trajectory} from './effects-fire.js'
 import {mist,splash,advanceFoam,drawJet} from './effects-water.js'
@@ -14,6 +14,7 @@ import {LightList} from './effects-lights.js'
 import {beam,billboard,writer,drawWeapons} from './effects-draw.js'
 import {Streamers} from './effects-streamers.js'
 import {followJets,drawJets,launched} from './effects-jets.js'
+import {petrolBurn,petrolBlast,burnTorches,lightTorches} from './effects-petrol.js'
 
 const temp=vec(),flow=vec(),still=vec()
 const camera={forward:vec(),right:vec(),up:vec(),sun:vec(),tanX:1,tanY:1}
@@ -34,6 +35,7 @@ export class Effects{
     this.shards=new Shards()
     this.spalls=[]
     this.fires=[]
+    this.torches=[]
     this.kindled=new WeakSet()
     this.history=new SurfaceHistory()
     this.lit=new LightList()
@@ -44,6 +46,9 @@ export class Effects{
     this.trails=new WeakMap()
     this.streamers=new Streamers()
     this.silt=seeded(72631)
+    // How long fires last. The work of the crews depends on it, so it may not
+    // differ from run to run.
+    this.rng=seeded(51907)
     this.shedding=0
     this.shedPhase=0
     this.descending=0
@@ -121,6 +126,7 @@ export class Effects{
     this.bursts.length=n
     if(this.contacts.length)this.contacts=this.contacts.filter(c=>this.time-c.time<.14)
     advanceFires(this,dt,arena)
+    if(this.torches.length)burnTorches(this,dt,arena)
     for(const shot of arena.projectiles)trajectory(this,shot,dt)
     followJets(this,arena)
     if((this.wash-=dt)<=0){
@@ -163,6 +169,7 @@ export class Effects{
     drawChips(this,view,camera)
     for(const person of arena.crowd?.jets||[])drawJet(this,person)
     drawWeapons(this,arena,view,player,camera)
+    if(this.torches.length)lightTorches(this)
     drawJets(this,arena,view)
     this.lightCount=this.lit.finish()
     return this
@@ -256,6 +263,18 @@ function crash(fx,p,r,dir,obj,speed){
   if(r>=6)collapseDust(fx,p,r,dir,obj)
   else dust(fx,p,r,dir,.95)
 }
+// A flame as long as an arm, burning powder and a slow roll of smoke.
+function shotgun(fx,p,r,dir){
+  fx.burst=.1
+  fx.flash(p,58,.1)
+  fx.spray('spark',p,7,.05,23,dir)
+  fx.puff(p,flow.copy(dir).multiplyScalar(9),fx.software?1.9:.62,.075,0xffb765,CORE,.85)
+  for(let i=0;i<3;i++){
+    flow.copy(dir).multiplyScalar(5.2-1.7*i)
+    flow.x+=rand(-.3,.3);flow.y+=rand(.1,.5);flow.z+=rand(-.3,.3)
+    fx.puff(p,flow,.5+.3*i,.55+.4*i,0xb7b0a5,SMOKE,.3)
+  }
+}
 const attack=length=>fx=>{fx.burst=length}
 const struck=fx=>{fx.hit=1}
 
@@ -273,11 +292,16 @@ const cues={
     if(dir)flow.addScaledVector(dir,.12)
     fx.puff(p,flow,rand(2.9,4.7)*r,rand(2.4,3.6),pick(ASH),SMOKE,.84,.68)
   },
-  shoot:attack(.106),throw:attack(.106),auto:attack(.066),
+  shoot:attack(.106),throw:attack(.106),auto:attack(.066),shotgun,
+  // A last wisp leaves the open breech.
+  pump:(fx,p)=>fx.puff(p,flow.set(rand(-.2,.2),.7,rand(-.2,.2)),.16,.6,0xb7b0a5,SMOKE,.26),
   blast:(fx,p,r,dir)=>explosion(fx,p,r,dir),
   well:(fx,p)=>fx.flash(p,-445,.74),
   spark:(fx,p,r,dir)=>strike(fx,p,r,dir,true),
-  pierce:(fx,p,r,dir)=>strike(fx,p,r,dir,false),
+  pierce(fx,p,r,dir,obj){
+    strike(fx,p,r,dir,false)
+    if(obj?.pits)peppered(fx,obj.pits)
+  },
   crumple(fx,p,r,dir){
     fx.spray('spark',p,Math.min(22,r*3.5),.3,18,dir)
     if(r>1.32)fx.spray('glass',p,r*2.8,.33,12,dir)
@@ -296,5 +320,6 @@ const cues={
   cannon:(fx,p,r,dir)=>gunshot(fx,p,dir,true),
   enemyShot:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
   arrival:teleport,vanish:teleport,
-  missileLaunch:(fx,p,r,dir)=>launched(fx,p,dir)
+  missileLaunch:(fx,p,r,dir)=>launched(fx,p,dir),
+  petrolBurn,petrolBlast
 }
