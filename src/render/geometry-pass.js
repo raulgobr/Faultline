@@ -42,7 +42,8 @@ void main(){
     tint.a=1.;
   }
   w=center.xyz+turn(local);
-  n=turn(normal);
+  // Lumps squashed into flat shards of glass must not shine like cut stones.
+  n=turn(id==8.?normalize(normal/max(dimensions.xyz,vec3(1e-3))):normal);
   face=normal;
   uv=st;
   paneAxis=vec3(0.);

@@ -9,6 +9,9 @@ import {FAR,farShore} from './far-shore.js'
 import {boatParts} from './boats.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
+// Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
+// the covering from the colour.
+const ROOFS = [0x92908c,0x8d8475,0xb5b5b0,0x55534f]
 const STONE = [0xe3c7a6,0xc0bbb5,0xad9891,0xd4c9ba,0xb7af9e]
 const STEEL = 0x48515a
 const DARK = 0x242934
@@ -153,12 +156,12 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
         column[1].structural=column[2].structural=true
         tile.parts.push(...column)
       }
-      tile.slab=part(x+X,y+H-.135,z+Z,dx-.01,.27,dz-.01,f===levels-1?0x92908c:0x736d68,f===levels-1?M.ROOF:M.CONCRETE)
+      tile.slab=part(x+X,y+H-.135,z+Z,dx-.01,.27,dz-.01,f===levels-1?ROOFS[index%4]:0x736d68,f===levels-1?M.ROOF:M.CONCRETE)
       row.tiles.push(tile)
       row.capacity+=strength
     }
     row.load=row.capacity
-    row.slab=part(x,y+H-.135,z,w-.55,.27,d-.55,f===levels-1?0x92908c:0x756f69,f===levels-1?M.ROOF:M.CONCRETE)
+    row.slab=part(x,y+H-.135,z,w-.55,.27,d-.55,f===levels-1?ROOFS[index%4]:0x756f69,f===levels-1?M.ROOF:M.CONCRETE)
     b.rows.push(row)
   }
   b.crown=placed(roofParts(b,rng),vec(x,0,z))

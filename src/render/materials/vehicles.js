@@ -194,6 +194,10 @@ void glassSurface(inout Surface s){
   // more at a flat angle, and the temporal filter blends them with the view
   // behind. Many dim pixels flicker less than few bright ones.
   float thin=min(size.x,min(size.y,size.z)),wide=max(size.x,max(size.y,size.z));
+  // A squashed lump is a shard of a window. Its wide faces form one flat pane.
+  vec3 across=vec3(equal(size,vec3(thin)));
+  float side=dot(face,across);
+  if(thin<wide*.2&&abs(side)>.3&&abs(side)<.999)s.normal=turned(across*sign(side));
   if(quality>.5&&device<.5&&thin<.13&&wide>1.5&&dist<90.){
     float share=.27+.68*pow(1.-clamp(abs(dot(N,V)),0.,1.),4.);
     if(ign(gl_FragCoord.xy,frameIndex)>share)discard;
