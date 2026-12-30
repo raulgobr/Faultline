@@ -1,6 +1,7 @@
 import {Euler} from 'three'
 import {MAT as M,TAU,link,part,quat,seeded,vec} from './common.js'
 import {WATER,onLand} from './world.js'
+import {FAR} from './far-shore.js'
 import {inView} from './spawn-sight.js'
 
 // What a sunken boat leaves behind. People in orange vests jump while the hull
@@ -12,8 +13,14 @@ const ORANGE=0xd2581f,PALE=0xe0803c,SKIN=[0xc99a78,0x8a5a3e,0xe0b594],HAIR=[0x2a
 const crews={
   ferry:{rafts:2,swimmers:5,wreck:11},
   tug:{rafts:1,swimmers:2,wreck:7},
-  launch:{rafts:1,swimmers:2,wreck:5}
+  launch:{rafts:1,swimmers:2,wreck:5},
+  barge:{rafts:0,swimmers:0,wreck:6},
+  freighter:{rafts:2,swimmers:4,wreck:12,boxes:true},
+  cutter:{rafts:1,swimmers:3,wreck:7},
+  motorboat:{rafts:0,swimmers:0,wreck:4}
 }
+// Tonnes of a container, how deep it floats, and the most that fall at a time.
+const CARGO={mass:4.5,deep:.5,most:10}
 const angles=new Euler(0,0,0,'YXZ'),point=vec()
 
 // --- models, water line at y 0 -----------------------------------------------
@@ -53,6 +60,11 @@ const wreckage=[
   [part(0,.10,0,.62,.92,.62,0x2f5a78,M.PLAIN,quat().setFromAxisAngle(vec(0,0,1),Math.PI/2),'drum')]
 ]
 
+// The alpha channel is that of the boats, see PLACED in fleet-motion.js.
+const container=k=>({...part(0,0,0,12.1,2.56,2.44,0x8a8f90,M.FAR,undefined,'box',FAR.CRATE+.05+.9*(k*.618%1)),coverage:-950})
+let boxes=null
+const cargoAfloat=()=>boxes??=Array.from({length:6},(_,k)=>[{...container(k+1),p:vec(0,-CARGO.deep,0)}])
+
 // --- launch --------------------------------------------------------------------
 
 export function launchRafts(arena,boat){
@@ -69,8 +81,41 @@ export function launchRafts(arena,boat){
   for(let i=0;i<crew.rafts;i++)rafts.push(add(raft,2.1,.10+.12*i,{jump:3.1}))
   for(let i=0;i<crew.swimmers;i++)
     add(people[(i+boat.index)%4],.75,.05+.5*(i+rng())/crew.swimmers,{jump:2.4,raft:rafts[i%rafts.length],angle:i*TAU*.38})
-  for(let i=0;i<crew.wreck;i++)add(wreckage[(i+boat.index)%wreckage.length],i%6===3?.5:1.6,.80+.35*rng(),{jump:0})
+  const left=crew.boxes?cargoAfloat():wreckage
+  for(let i=0;i<crew.wreck;i++)add(left[(i+boat.index)%left.length],crew.boxes?6.3:i%6===3?.5:1.6,.80+.35*rng(),{jump:0})
   if(list.length>MOST)list.splice(0,list.length-MOST)
+}
+// Containers that a blow has knocked off a deck. They fall like all debris, and
+// those that end up in the water float on for a while.
+export function spill(arena,ship,crates,at){
+  const list=arena.flotsam??=[]
+  for(const [i,a] of crates.slice(0,CARGO.most).entries()){
+    const p=a.p.clone().applyQuaternion(ship.q).add(ship.p),out=a.p.clone().sub(at).setY(0)
+    if(out.lengthSq()<.01)out.set(0,0,1)
+    out.normalize().multiplyScalar(2.5+i%3).applyQuaternion(ship.q).setY(2+i%2).add(ship.v)
+    const cargo={kind:'panel',active:true,rubble:true,wreckOf:ship,mass:CARGO.mass,s:a.s.clone(),p,q:ship.q.clone(),
+      parts:[{...a,p:vec(),coverage:-950}]}
+    arena.addRubble(cargo,out)
+    list.push({kind:'flotsam',parts:[{...a,p:vec(0,-CARGO.deep,0),coverage:-950}],radius:6.3,s:vec(6,3,6),p:vec(0,WATER-90,0),q:quat(),v:vec(),
+      cargo,waiting:true,age:0,lift:0,yaw:0,beat:i*1.7,turn:.03*(i%3-1),look:i,pull:0,raft:null,angle:0})
+  }
+}
+// Whether a container that fell is in the water by now. It leaves the physics
+// world there.
+function surfaced(arena,o){
+  const {cargo}=o,{p}=cargo
+  if(p.y>WATER+.7||onLand(p.x,p.z))return false
+  const {v}=o,axis=point.set(1,0,0).applyQuaternion(cargo.q)
+  o.yaw=Math.atan2(-axis.z,axis.x)
+  v.copy(cargo.body.linvel()).multiplyScalar(.35).y=0
+  o.p.set(p.x,WATER,p.z)
+  o.lift=-1.6
+  o.age=0
+  o.waiting=false
+  o.cargo=null
+  arena.remove(cargo)
+  arena.emit('splash',o.p.clone(),5)
+  return true
 }
 // Over the side, or up from the hull that has just gone under.
 function release(o){
@@ -100,7 +145,11 @@ export function advanceFlotsam(arena,dt){
   for(let i=list.length-1;i>=0;i--){
     const o=list[i]
     o.age+=dt
-    if(o.waiting){
+    if(o.cargo){
+      // It stays where it fell if that was not the water.
+      if(!o.cargo.body||o.age>20){list.splice(i,1);continue}
+      if(!surfaced(arena,o))continue
+    }else if(o.waiting){
       if(o.age<o.wait)continue
       release(o)
     }

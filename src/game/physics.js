@@ -4,7 +4,7 @@ import { Walker } from './walker.js'
 import { roofFeature } from './roof-support.js'
 import { deckCell } from './bridge-model.js'
 import { stepWorld, dropBody } from './solver.js'
-import {WORLD as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand} from './world.js'
+import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
 // 1 m/s. A separate layer keeps tiny chips from locking up large piles.

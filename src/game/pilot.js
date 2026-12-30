@@ -4,6 +4,7 @@ import {waterPoint} from './world.js'
 import {blame} from './score.js'
 import {headingOf} from './pilot-tools.js'
 import {armour} from './pilot-tank.js'
+import {helm} from './pilot-boat.js'
 
 // Vehicles that the player drives. This file lets them in and out, reads the
 // controls, knows what the crosshair points at and takes the hits. Everything
@@ -30,7 +31,7 @@ import {armour} from './pilot-tank.js'
 
 export const handlers=[
   armour,
-  // helm (pilot-boat.js): boats and ships
+  helm,
 
   // wheels (pilot-car.js): cars, trucks and buses
 ]

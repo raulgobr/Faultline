@@ -9,6 +9,7 @@ import {specs} from './automotive-specs.js'
 import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
 import {debrisShapes} from './effects-shapes.js'
+import {hullShapes} from './hull-mesh.js'
 import {floraShapes,growForest,speciesNames,twigUV} from './flora.js'
 import {furnitureShapes} from './street-furniture.js'
 import {sculptureShapes} from './sculptures.js'
@@ -91,7 +92,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'
