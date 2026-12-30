@@ -285,6 +285,24 @@ test('a launch and a pass are heard through a collapse and gunfire',t=>{
   }
   assert.ok(heard.has('missileLaunch')&&heard.has('jetPass'))
 })
+test('of two jets that attack as a pair, every launch and both passes are heard',t=>{
+  // Seconds and metres of a real attack. Two launches arrive almost together,
+  // and the closer jet passes right behind the other one.
+  const attack=[[0,'missileLaunch',708],[.62,'missileLaunch',708],[.98,'missileLaunch',562],[1.35,'missileLaunch',600],
+    [6,'jetPass',240],[6.35,'jetPass',182]]
+  const {audio,frame}=stage(t),voices=new Set()
+  for(let i=0;i<8/dt;i++){
+    while(attack.length&&attack[0][0]<=i*dt){
+      const [,kind,metres]=attack.shift()
+      audio.play(kind,vec(0,ear.y,-metres),kind==='jetPass'?metres:1)
+    }
+    frame()
+    for(const voice of audio.voices.live)voices.add(voice)
+  }
+  const count=kind=>[...voices].filter(v=>v.kind===kind).length
+  assert.equal(count('missileLaunch'),4)
+  assert.equal(count('jetPass'),2)
+})
 test('no beep of a hurried warning is lost under a collapse, a jet and gunfire, nor slowed with time',t=>{
   const {audio,arena,units,frame}=stage(t)
   units.push(jet(-300,ear.y+70,0))
