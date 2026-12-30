@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Effects} from '../src/game/effects.js'
 import {vec,quat,FORWARD} from '../src/game/common.js'
-import {chipLimit,spriteLimit} from '../src/game/effects-kinds.js'
+import {SMOKE,chipLimit,spriteLimit,fireLimit} from '../src/game/effects-kinds.js'
 import {heatLight} from '../src/render/particles-heat.js'
 
 const dt=1/60,eye=vec(0,12,60)
@@ -98,6 +98,45 @@ test('a wreck burns for more than a minute unless it is hosed out',()=>{
   assert.equal(hosed.fires.length,0)
 })
 
+test('a crowded city drops the furthest street flame first and keeps wrecks and ruins burning',()=>{
+  const fx=new Effects(),arena=world(),limit=fireLimit[fx.quality]
+  fx.eye.copy(eye)
+  const near=fx.ignite(vec(0,1,50),1,null,false,60)
+  const far=fx.ignite(vec(0,1,-300),1,null,false,60)
+  const ruin=fx.ignite(vec(0,1,-400),1,null,false,60)
+  ruin.fed=true
+  for(let i=3;i<limit;i++)fx.ignite(vec(i*8-90,1,20),1,null,false,60)
+  fx.step(dt,arena)
+  assert.ok(near.fuel>0&&far.fuel>0&&ruin.fuel>0)
+  // Flames without anything below them come and go without a cost.
+  for(let i=0;i<8;i++)fx.ignite(vec(i*8-30,40,70),1,null,true,60)
+  fx.step(dt,arena)
+  assert.ok(far.fuel>0&&fx.fires.length===limit)
+  fx.ignite(vec(4,1,56),1,null,false,60)
+  for(let i=0;i<30;i++)fx.step(dt,arena)
+  assert.equal(far.fuel,0,'the distant flame dies down')
+  assert.equal(fx.fires.filter(f=>f.fuel>0).length,limit,'and nothing else does')
+  for(let i=0;i<60;i++){
+    fx.ignite(vec(i*8-240,1,-80),1,null,false,60)
+    fx.step(dt,arena)
+    assert.ok(fx.fires.length<=limit+4)
+  }
+  assert.ok(fx.fires.includes(near)&&fx.fires.includes(ruin)&&!fx.fires.includes(far))
+})
+
+test('a fire on rubble burns for a minute, one on the bare street does not',()=>{
+  const burning=kind=>{
+    const fx=new Effects(),arena=world()
+    arena.physics={ray:p=>({dist:.7,normal:vec(0,1,0),p:vec(p.x,1,p.z),obj:{kind}})}
+    fx.ignite(vec(0,1.2,30),2,null,true)
+    const left=[]
+    for(const seconds of [57,48]){run(fx,arena,seconds);left.push(fx.fires.length)}
+    return left
+  }
+  assert.deepEqual(burning('ruin'),[1,0])
+  assert.deepEqual(burning('ground'),[0,0])
+})
+
 test('an explosion stops being white hot within half a second',()=>{
   const fx=new Effects(),arena=world()
   fx.emit('blast',vec(0,6,20),14,eye)
@@ -114,6 +153,22 @@ test('an explosion stops being white hot within half a second',()=>{
   assert.ok(hottest()<.66)
   run(fx,arena,1.6)
   assert.ok(hottest()<.12)
+})
+
+test('blast smoke is marked apart from the smoke of a fire',()=>{
+  const seeds=(seconds,...event)=>{
+    const fx=new Effects(),arena=world(),found=[]
+    fx.emit(...event)
+    run(fx,arena,seconds)
+    fx.build(arena,view(),player)
+    const {array,count}=fx.alpha.shapes.get('billboard')
+    for(let o=0;o<count*16;o+=16)if(array[o+7]===SMOKE&&array[o+10]>=0)found.push(array[o+9])
+    return found
+  }
+  const car={p:vec(5,1,30),s:vec(2,1,4),vehicle:true}
+  const blast=seeds(.4,'blast',vec(0,6,20),9,eye),soot=seeds(3,'fire',car.p,2,eye,null,car)
+  assert.ok(blast.some(s=>s>=1))
+  assert.ok(soot.length>0&&soot.every(s=>s<1))
 })
 
 test('the dust volume takes over from the large dust sprites',()=>{

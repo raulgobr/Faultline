@@ -84,6 +84,7 @@ test('Every four by four group of pixels gets an even spread of noise',()=>{
 })
 test('A frame runs without feedback loops and leaves the drawing state as it found it',()=>{
   const {state,draw,occlusion,reflections}=setup()
+  draw()
   for(let i=0;i<3;i++){
     const passes=draw()
     // One copy of depth, four smaller ones, a search and a filter.
@@ -107,6 +108,19 @@ test('Last frame depth stays available and depth is halved only once per frame',
   assert.ok(passes.reflections[0].read.get('lastDepth')===first)
   assert.deepEqual(passes.occlusion.slice(0,5).map(d=>d.viewport.slice(2)),[[800,450],[400,225],[200,112],[100,56],[50,28]])
 })
+test('Reflections wait one frame after a new size or quality, when the last image is still empty',()=>{
+  const {draw,reflections,ctx}=setup()
+  assert.equal(draw().reflections.length,0)
+  assert.ok(reflections.texture===ctx.black)
+  assert.equal(draw().reflections.length,3)
+  draw(0)
+  assert.equal(draw(2).reflections.length,0)
+  assert.equal(draw(2).reflections.length,3)
+  // Without an image from the frame before there is nothing to wait for yet.
+  draw(2,null)
+  assert.equal(draw(2).reflections.length,0)
+  assert.equal(draw(2).reflections.length,3)
+})
 test('Low quality and a missing history switch reflections off and bind an empty image',()=>{
   const {draw,reflections,ctx,state}=setup()
   const bound=()=>{const list={};reflections.bind({tex(name,t){list[name]=t;return this}});return list.reflectionMap}
@@ -116,6 +130,7 @@ test('Low quality and a missing history switch reflections off and bind an empty
   assert.ok(bound()===ctx.black)
   assert.ok(state.enabled.has('DEPTH_TEST'))
   // Depth must still be renewed after a frame without reflections.
+  assert.equal(draw(1).occlusion.length,7)
   const passes=draw(1)
   assert.equal(passes.occlusion.length,7)
   assert.equal(passes.reflections.length,3)
@@ -125,9 +140,9 @@ test('Images are allocated once per size, also for odd and very small windows',(
   const {draw,state}=setup(1365,767)
   draw()
   const count=state.storage
-  draw();draw()
+  draw();draw();draw()
   assert.equal(state.storage,count)
-  for(const [w,h] of [[2,2],[31,17]])setup(w,h).draw()
+  for(const [w,h] of [[2,2],[31,17]]){const {draw}=setup(w,h);draw();draw()}
 })
 
 // Runs the shipped formulas themselves. They work per colour channel, so a
@@ -161,6 +176,8 @@ test('The lighting pass gets the promised functions, which ignore the sky and th
   assert.ok(reflectionGLSL.includes('vec4 reflectionAt(vec2 uv,float depth,vec3 normal)'))
   assert.ok(occlusionGLSL.includes('if(depth>=1.||depth<.032)return vec2(1.);'))
   assert.ok(reflectionGLSL.includes('depth>=1.||depth<.032)return vec4(0.);'))
+  // The lighting pass has 16 texture units for everything it reads.
+  assert.equal((occlusionGLSL+reflectionGLSL).match(/sampler2D [^;]+/g).join().split(',').length,2)
   // Beyond the far plane, so no ray or horizon can ever reach it.
   assert.ok(NOTHING>2300)
 })

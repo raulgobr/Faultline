@@ -39,7 +39,7 @@ function lobe(fx,p,v,size,life,burn,heat,rise,color,delay=0){
 }
 function fireball(fx,p,r,out){
   const quality=fx.quality,floor=onLand(p.x,p.z)?fx.street(p):-1e3,low=p.y-floor<r*.6
-  const count=Math.round(clamp(8+r*.75,10,21)*(.5+quality*.25)),phase=rand(0,TAU)
+  const count=Math.round(clamp(8+r*.75,10,21)*(.5+quality*.25)),phase=rand(0,TAU),burn=Math.min(.5,.22+.03*r)
   // Even directions from a golden spiral, so the ball has no bald side.
   for(let i=0;i<count;i++){
     const y=1-2*(i+.5)/count,a=phase+i*2.39996,q=Math.sqrt(1-y*y)
@@ -48,8 +48,7 @@ function fireball(fx,p,r,out){
     at.copy(p).addScaledVector(flow,r*rand(.05,.24))
     at.y=Math.max(floor+r*.12,at.y)
     flow.multiplyScalar(r*rand(1.7,2.9))
-    const burn=Math.min(.62,(.22+.03*r)*rand(.7,1.35))
-    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn,rand(1,1.24),r*rand(.38,.66),pick(ASH))
+    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn*rand(.55,1.25),rand(.92,1.24),r*rand(.38,.66),pick(ASH))
   }
   // Small fast jets break up the round outline.
   const jets=Math.round(count*.7)
@@ -59,7 +58,7 @@ function fireball(fx,p,r,out){
     if(out)flow.addScaledVector(out,.7)
     at.copy(p).addScaledVector(flow,r*rand(.1,.3))
     at.y=Math.max(floor+.3,at.y)
-    lobe(fx,at,flow.multiplyScalar(r*rand(2.6,3.9)),r*rand(.26,.5),rand(1.1,2.4),.15+r*.013,rand(.95,1.2),r*.3,pick(ASH),rand(0,.05))
+    lobe(fx,at,flow.multiplyScalar(r*rand(2.6,3.9)),r*rand(.3,.55),rand(1.4,2.9),burn*rand(.55,1.1),rand(.95,1.2),r*.3,pick(ASH),rand(0,.05))
   }
 }
 export function explosion(fx,p,r,dir){
@@ -83,6 +82,27 @@ export function explosion(fx,p,r,dir){
   }
 }
 
+// Too many fires cost frames. A short street flame makes room before a wreck
+// or a ruin does, and the one furthest from the viewer before a near one.
+function leastWanted(fires,eye){
+  let best=null,most=-1
+  for(const f of fires){
+    const d=f.p.distanceToSquared(eye)+(f.obj||f.fed?0:1e8)
+    if(d>most){most=d;best=f}
+  }
+  return best
+}
+const drop=fx=>fx.fires.splice(fx.fires.indexOf(leastWanted(fx.fires,fx.eye)),1)
+// Runs after flames without support are gone, so a spark in mid-air never
+// costs a real fire its fuel. The surplus burns down one by one. It only
+// vanishes at once under a pile-up.
+function trim(fx){
+  const limit=fireLimit[fx.quality]
+  if(fx.fires.length<=limit)return
+  const fuelled=fx.fires.filter(f=>f.fuel>0)
+  if(fuelled.length>limit)leastWanted(fuelled,fx.eye).fuel=0
+  while(fx.fires.length>limit+4)drop(fx)
+}
 // `life` is the strength of a fire and what hoses reduce. `fuel` is how
 // many seconds it can hold that strength before it starts to die down.
 export function ignite(fx,p,r,obj=null,check=false,fuel=obj?rand(70,150):check?rand(16,42):0){
@@ -91,13 +111,7 @@ export function ignite(fx,p,r,obj=null,check=false,fuel=obj?rand(70,150):check?r
   const fire={p:p.clone(),obj,attached:obj?.body??null,r,life,duration:life,fuel,next:0,smoke:0,steam:0,
     seen:life,check,support:0,seed:Math.random()}
   fx.fires.push(fire)
-  const limit=fireLimit[fx.quality]
-  if(fx.fires.length>limit){
-    // The oldest burns down. It only vanishes at once under a pile-up.
-    const old=fx.fires.find(f=>f.fuel>0)
-    if(old&&old!==fire)old.fuel=0
-    if(fx.fires.length>limit+4)fx.fires.shift()
-  }
+  if(fx.fires.length>2*fireLimit[fx.quality])drop(fx)
   return fire
 }
 // Broken gas lines and wiring set some of the settled ruins alight.
@@ -108,7 +122,8 @@ export function kindleRuins(fx,arena){
     if(fx.silt()>.46)continue
     const {p,s}=ruin
     at.set(p.x+(fx.silt()-.5)*s.x*.5,p.y+s.y+.6,p.z+(fx.silt()-.5)*s.z*.5)
-    ignite(fx,at,clamp(Math.cbrt(ruin.volume)*.36,1.2,3),null,true,60+80*fx.silt())
+    const fire=ignite(fx,at,clamp(Math.cbrt(ruin.volume)*.36,1.2,3),null,true,60+80*fx.silt())
+    if(fire)fire.fed=true
     return
   }
 }
@@ -117,14 +132,16 @@ export function kindleRuins(fx,arena){
 // several storeys down cannot support fire at the old pose.
 function support(fx,f,physics){
   let floor
-  for(let i=0;i<(f.settled?1:5);i++){
+  for(let i=0;i<(f.settled?f.fed?2:1:5);i++){
     const start=temp.copy(f.p).addScaledVector(UP,.68)
-    if(i){
+    // A pile that grows over its fire carries the flames to the top.
+    if(i&&f.settled)start.y+=2.4
+    else if(i){
       const angle=i*Math.PI*.5
       start.x+=Math.cos(angle)*f.r*1.52
       start.z+=Math.sin(angle)*f.r*1.52
     }
-    const hit=physics?.ray?.(start,DOWN,f.settled?2.75:f.r*5.7)
+    const hit=physics?.ray?.(start,DOWN,f.settled?2.75+i*2.4:f.r*5.7)
     if(hit&&hit.dist>.01&&hit.normal.y>.3){floor=hit;break}
   }
   if(!floor)return false
@@ -132,6 +149,12 @@ function support(fx,f,physics){
   if(floor.obj?.vehicle&&floor.obj.body){
     f.obj=floor.obj
     f.attached=f.obj.body
+  }
+  // Timber, furniture and gas in a pile feed a flame far longer than a bare
+  // street does. Grant that once, so a hosed fire still dies down.
+  if(floor.obj?.kind==='ruin'&&!f.fed){
+    f.fed=true
+    f.fuel=Math.max(f.fuel,rand(60,90))
   }
   f.settled=true
   f.support=.56
@@ -161,7 +184,8 @@ export function burn(fx,f,dt,physics){
     at.copy(f.p).y+=r*1.5
     const s=fx.puff(at,flow.set(rand(.4,1.9),rand(4.2,6.4),signed()),r*rand(2.3,3.5),rand(8,12.5),
       f.obj?.vehicle?0x34302d:pick(ASH),SMOKE,.78,.62)
-    s.swell=1.1
+    // A dying fire is too small to smoke.
+    if(s)s.swell=1.1
     // Many fires share the budget: their columns get fewer, longer steps.
     f.smoke=rand(.19,.29)*interval*(1+fx.fires.length/14)
   }
@@ -197,6 +221,7 @@ export function advanceFires(fx,dt,arena){
     if(f.life>0&&burn(fx,f,dt,arena.physics))fx.fires[n++]=f
   }
   fx.fires.length=n
+  trim(fx)
 }
 
 // Meteors and shells leave a trail at even spacing along their real path.

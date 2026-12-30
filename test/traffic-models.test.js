@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {MAT,UP,vec} from '../src/game/common.js'
 import {traffic,updateCar,crumple,detachPanels} from '../src/game/traffic.js'
+import {geometry} from '../src/game/geometry.js'
 
 const cars=traffic()
 function take(kind,moving=true){
@@ -13,9 +14,11 @@ function take(kind,moving=true){
   return car
 }
 const view=(c,d)=>updateCar(c,c.p.clone().add(vec(d)),1/60)
+const shapes=geometry()
+const triangles=(parts,shape=a=>a.shape)=>parts.reduce((n,a)=>n+shapes[shape(a)].length/24,0)
 
 test('Road traffic retains its own glazing, paint and working lamps without fitting unseen interiors',()=>{
-  for(const kind of ['car','suv','cab','tanker']){
+  for(const kind of ['car','suv','cab','hatch','van','tanker']){
     const c=take(kind)
     c.velocity=0
     view(c,145)
@@ -26,12 +29,23 @@ test('Road traffic retains its own glazing, paint and working lamps without fitt
     assert.ok(c.outline.every(a=>c.roadParts.includes(a)))
     assert.ok(c.lights.every(a=>c.roadParts.includes(a)&&a.color===0xff4924))
     if(kind==='cab')assert.ok(c.outline.some(a=>a.mat===MAT.GLOW))
-    if(kind==='tanker')assert.ok(c.outline.some(a=>a.shape==='drum'))
+    if(kind==='tanker')assert.ok(c.outline.some(a=>a.shape==='vessel'))
     c.velocity=c.speed
     view(c,80)
     assert.ok(c.lights.every(a=>a.color===0xcb2812))
     view(c,10)
-    assert.ok(c.parts===c.full&&c.parts.length>120)
+    assert.ok(c.parts===c.full)
+    if(kind!=='tanker'){
+      // Large shared meshes: a dozen thousand triangles in few instances.
+      assert.ok(c.parts.length<=48)
+      const near=triangles(c.parts)
+      assert.ok(near>9000&&near<17000,kind+' near '+near)
+      view(c,60)
+      const mid=triangles(c.parts),low=triangles(c.roadParts,a=>a.low||a.shape)
+      assert.ok(mid<3900,kind+' mid '+mid)
+      assert.ok(low<900,kind+' low '+low)
+      view(c,10)
+    }
     if(kind!=='tanker'){
       const windows=c.parts.find(a=>a.cabin)
       assert.ok(c.cabin.every(a=>a.cabin===windows.cabin))
@@ -53,8 +67,8 @@ test('Fine trim releases beyond the second band and fits a moving axle at its cu
   const expected=tyre.q.clone()
   for(let pass=0;pass<2;pass++){
     view(c,16)
-    const spoke=wheel.parts.find(a=>a.shape==='box')
-    assert.ok(c.spokes.length===20&&c.parts.includes(spoke))
+    const spoke=wheel.parts.find(a=>a.spoke)
+    assert.ok(c.spokes.length===4&&c.parts.includes(spoke))
     assert.ok(tyre.q.angleTo(expected)<1e-6)
     const axle=UP.clone().applyQuaternion(tyre.q)
     assert.ok(Math.abs(vec(1).applyQuaternion(spoke.q).dot(axle))>.9999)
@@ -69,11 +83,11 @@ test('Fine trim releases beyond the second band and fits a moving axle at its cu
 
 test('A remote first impact and panel detachment remain unique after a return from long range',()=>{
   const c=take('car'),other=take('car')
-  const neighbor=other.full.find(a=>a.shape==='bonnet')
+  const neighbor=other.full.find(a=>a.hood)
   const original=neighbor.p.clone(),rail=other.hulls[0].s.clone()
   assert.ok(!c.trimParts)
   crumple(c,c.p.clone().add(vec(.27,-.11,-2.27)),vec(0,0,1),.6)
-  const hood=c.full.find(a=>a.shape==='bonnet')
+  const hood=c.full.find(a=>a.hood)
   assert.ok(hood.p.distanceTo(original)>.05)
   assert.ok(neighbor.p.distanceTo(original)===0&&other.hulls[0].s.distanceTo(rail)===0)
   view(c,150)
@@ -84,5 +98,11 @@ test('A remote first impact and panel detachment remain unique after a return fr
   view(c,190)
   view(c,9)
   assert.ok(!c.parts.some(a=>a.loose)&&other.full.includes(neighbor))
+  // A torn body keeps its close model and pillars, so no bumper grows back.
+  view(c,60)
+  assert.ok(c.parts===c.bodyParts&&c.parts.some(a=>a.frame)&&!c.parts.some(a=>/Shell(Far|Low)$/.test(a.shape)))
+  assert.ok(c.roadParts.every(a=>!a.low))
+  assert.ok(/Torn$/.test(hood.shape)&&shapes[hood.shape].length===2*shapes[neighbor.shape].length)
+  view(c,9)
   assert.ok(c.spokes[0].q!==other.spokes[0].q)
 })

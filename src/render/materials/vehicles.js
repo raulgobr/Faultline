@@ -10,17 +10,22 @@ float crumpled(){
   float x=clamp(local.x/size.x*2.35,-1.,1.)*.5+.5,u=clamp((abs(local.z)/size.z-.145)/.355,0.,1.);
   return abs(mix(left,right,x))*.03125*u*u*(3.-2.*u);
 }
+// Grains of dirt. Two layers on a tilted grid, so that no square cells show.
+float gritty(vec3 p){
+  vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*p;
+  return .55*grain3(q).x+.45*grain3(q.zxy*2.3+7.).x;
+}
 // Road film: thick behind the wheels and on the sills, thin above. The body
 // shell sits .155 m over the road and its axles are 2.85 m apart.
 void roadDirt(inout Surface s,float shell,float car,float px){
   float h=mix(w.y,local.y+size.y*.5+.155,shell);
-  float cloud=grain3(local*vec3(3.1,4.3,2.7)+car*9.).x,fine=grain3(local*vec3(97.,71.,97.)).x;
-  float grit=mix(.5,fine,resolved(.013,px));
+  float cloud=grain3(local*vec3(3.1,4.3,2.7)+car*9.).x,near=resolved(.009,px);
+  float grit=near>0.?mix(.5,gritty(local*83.),near):.5;
   float sill=1.-smoothstep(.16,.5,h+(cloud-.5)*.16);
   float hub=min(length(vec2(local.z+1.4,h-.335)),length(vec2(local.z-1.45,h-.335)));
   float arch=shell*step(.3,abs(face.x))*(1.-smoothstep(.39,.56,hub+(cloud-.5)*.1));
   float worn=mix(.35,1.1,car*car)*(1.-.75*climate.z);
-  float amount=clamp((sill*.62+arch*.5)*(.45+1.1*grit)+.035+.05*cloud,0.,.85)*worn;
+  float amount=clamp((sill*.62+arch*.5)*(.6+.8*grit)+.035+.05*cloud,0.,.85)*worn;
   coat(s,vec3(.17,.145,.115),.66,amount*.8);
   s.rough=mix(s.rough,.5,smoothstep(.04,.4,amount)*.8);
 }
@@ -116,7 +121,7 @@ void tyreSurface(inout Surface s){
       s.rough-=.12*name;
     }
     s.rough=mix(s.rough,.68-.15*climate.z,side);
-    s.albedo+=vec3(.02,.017,.013)*grain3(local*vec3(13.,5.,13.)).x*side*(1.-.7*climate.z);
+    s.albedo+=vec3(.013,.0113,.009)*grain3(local*vec3(13.,5.,13.)).x*side*(1.-.7*climate.z);
   }
 }
 
@@ -171,7 +176,7 @@ void glassSurface(inout Surface s){
   if(seed>=2.&&seed<3.){
     // Sun strip along the top edge, heater wires across the rear window.
     vec4 rider=cabinView();
-    vec3 inside=mix(cabinInside(),rider.rgb*.5,rider.a*(1.-smoothstep(14.,24.,dist)));
+    vec3 inside=mix(cabinInside(),rider.rgb*.34,rider.a*(1.-smoothstep(14.,24.,dist)));
     float wire=lineAA(abs(fract(local.y*24.)-.5)/24.,.0011,px)*smoothstep(.3,.6,face.z)*resolved(.042,px);
     inside=mix(inside,vec3(.16,.09,.05),wire*.7);
     s.albedo=inside*mix(vec3(1.),vec3(.5,.68,.7),smoothstep(.12,.26,local.y));
@@ -190,14 +195,21 @@ void glassSurface(inout Surface s){
     s.f0=.02;
     return;
   }
-  // Panes of shelters and fences are clear. A few pixels act as a mirror, more
-  // at a flat angle, and the temporal filter blends them with the view behind.
+  // Panes of shelters and fences are clear. Some pixels act as a dim mirror,
+  // more at a flat angle, and the temporal filter blends them with the view
+  // behind. Many dim pixels flicker less than few bright ones.
   float thin=min(size.x,min(size.y,size.z)),wide=max(size.x,max(size.y,size.z));
+  // A squashed lump is a shard of a window. Its wide faces form one flat pane.
+  vec3 across=vec3(equal(size,vec3(thin)));
+  float side=dot(face,across);
+  if(thin<wide*.2&&abs(side)>.3&&abs(side)<.999)s.normal=turned(across*sign(side));
   if(quality>.5&&device<.5&&thin<.13&&wide>1.5&&dist<90.){
-    float share=.17+.75*pow(1.-clamp(abs(dot(N,V)),0.,1.),4.);
+    float share=.27+.68*pow(1.-clamp(abs(dot(N,V)),0.,1.),4.);
     if(ign(gl_FragCoord.xy,frameIndex)>share)discard;
+    // What moves shares no history with what stands still behind the pane.
+    s.kind=0;
     s.metal=1.;
-    s.albedo=mix(vec3(.62),base/max(max(base.r,max(base.g,base.b)),.05)*.62,.4);
+    s.albedo=mix(vec3(1.),base/max(max(base.r,max(base.g,base.b)),.05),.4)*mix(.36,.8,smoothstep(.4,.95,share));
     return;
   }
   s.albedo=base*.22;

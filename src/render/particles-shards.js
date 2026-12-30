@@ -1,5 +1,5 @@
 import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
-import {environmentGLSL} from './modules.js'
+import {environmentGLSL,dustShadeGLSL} from './modules.js'
 import {shadowGLSL} from './shadows.js'
 import {heatGLSL} from './particles-heat.js'
 import {laws,STRIDE} from '../game/effects-shards.js'
@@ -92,7 +92,7 @@ void main(){
   writeSurface(Surface(toLinear(tint.rgb)*grain,metal>.5?.42:.9,metal,.04,N,vec3(0.),1.,moving>.5?4:0));
 }`
 // ------------------------------------------------------------- glass
-const glassVertex=frameBlock+flight+`
+const glassVertex=frameBlock+dustShadeGLSL+flight+`
 out vec3 w;flat out vec3 n;flat out vec4 tint;
 void main(){
   Flight f=fly();
@@ -113,7 +113,7 @@ void main(){
   n=normalize(mix(m[2],lie,f.rest));
   vec3 s=normalize(cross(n,m[0]+vec3(1e-3))),u=cross(n,s);
   w=f.p+(s*p.x+u*p.y)*size+vec3(0.,.02+.01*hash(seed+29.),0.);
-  tint=vec4(pigment.rgb,cover);
+  tint=vec4(pigment.rgb,cover*throughDust(eye,f.p));
   gl_Position=viewProj*vec4(w,1.);
 }`
 const glassFragment=frameBlock+mathGLSL+shadowGLSL+environmentGLSL+`
@@ -131,7 +131,7 @@ void main(){
   color=vec4(c+body*a,a)*tint.a;
 }`
 // ------------------------------------------------------------- sparks
-const sparkVertex=frameBlock+flight+`
+const sparkVertex=frameBlock+dustShadeGLSL+flight+`
 out vec2 at;out float depthNow;flat out vec4 glow;flat out float body;
 ${heatGLSL}
 void main(){
@@ -171,6 +171,8 @@ void main(){
     float flick=kind==5.?.55+.45*sin(now*(11.+seed)+seed*9.):.8+.4*hash(seed+floor(now*40.));
     glow=vec4(heatLight(kelvin)*(kind==5.?6.:5.)*flick*share*smoothstep(1.,.8,t),1.);
   }
+  float seen=throughDust(eye,p);
+  glow*=body>.5?vec4(1.,1.,1.,seen):vec4(vec3(seen),1.);
   gl_Position=viewProj*vec4(w,1.);
 }`.replace('void main(){','vec3 toLinearFast(vec3 c){return c*c*(.7+.3*c);}\nvoid main(){')
 const sparkFragment=frameBlock+environmentGLSL+shadowGLSL+`

@@ -7,14 +7,15 @@ import {detailNoise,NOISE_SPAN} from './dust-noise.js'
 // Smoke solver on the graphics card for the dust of falling buildings. The
 // grid sleeps, at no cost, until something raises dust. It then sits around
 // the event, leans towards the player and scrolls in whole cells.
-export const MAX_STEP=1/30
+export const MAX_STEP=1/30,MAX_STEPS=4
 const SOURCES=160,QUADS=3072,FLOATS=16
 const SETTLE=.32,WEIGHT=14,LIFT=7.5,SWIRL=.75
 const WIND=[1.7,-.9]
-// Seconds until dust is old, then the shares it loses per second while young
+// Dust is opaque while young and turns old within YOUTH seconds, sooner once
+// the collapse is over (HURRY). Then the shares it loses per second when young
 // and when old, and how much faster thick old dust clears. A street that was
-// buried is back in view to 25 m after 15 s and to 150 m after 40 s.
-const FADING=[6.2,.02,.012,.95]
+// buried is back in view to 25 m after 15 s, 65 m after 25 s, 150 m after 40 s.
+const YOUTH=11,HURRY=3.2,FADING=[.012,.004,2.2]
 // Once nothing new was raised for LULL seconds the rest goes too. After REST
 // seconds the simulation sleeps.
 const LULL=38,REST=80
@@ -51,10 +52,12 @@ export const dustGLSL=dustShadeGLSL+`
 uniform sampler3D dustFlowA,dustFlowB,dustNoise,dustNear;
 uniform vec2 dustMix;    // weights of the two layouts of the detail noise
 // Lumps carried by the flow: 0 in a crease, 1 on the crown of a lump.
-// The last argument, from 0 to 1, adds smaller ones for dust close to the eye.
-float dustLumps(vec3 p,vec3 place,float blur,float fine){
+// fine, 0 to 1, adds smaller ones for dust close to the eye. bend is a
+// small offset for the density lookup that hides the cells of the grid.
+float dustLumps(vec3 p,vec3 place,float blur,float fine,out vec3 bend){
   vec3 qa=(p-textureLod(dustFlowA,place,0.).xyz)/${NOISE_SPAN}.,qb=(p-textureLod(dustFlowB,place,0.).xyz)/${NOISE_SPAN}.+.37;
   vec4 lumps=textureLod(dustNoise,qa,blur)*dustMix.x+textureLod(dustNoise,qb,blur)*dustMix.y;
+  bend=(lumps.yxz-.53)*vec3(6.5,5.,5.)/dustSpan.xzy;
   float n=dot(lumps,vec4(.44,.29,.18,.09));
   if(fine>.01){
     lumps=textureLod(dustNoise,qa*3.7,0.)*dustMix.x+textureLod(dustNoise,qb*3.7,0.)*dustMix.y;
@@ -63,21 +66,24 @@ float dustLumps(vec3 p,vec3 place,float blur,float fine){
   return clamp(.5+(n-.53)*2.1/length(dustMix),0.,1.);
 }
 // Cuts creases into the edge of the simulated cloud. The edge is measured
-// against the densest spot nearby, so a fresh cloud gets firm lumps while
-// thin haze stays smooth. Arguments are stored values: root of density.
+// against the densest dust nearby, so a fresh cloud gets firm lumps. Thin
+// dust hangs in veils instead. Arguments are stored values: root of density.
 float dustCarve(float r,float near,float lumps){
   float raw=r*r*${shaders.DENSITY_RANGE.toFixed(1)},core=near*near*${shaders.DENSITY_RANGE.toFixed(1)};
-  float body=min(r/(near*.8+.012),1.);
+  float body=min(r/(near*.9+.012),1.);
   float kept=smoothstep(0.,1.,(body-(1.-lumps)*.9)/.2);
-  return kept*max(raw,min(core*.42,.9));
+  return mix(raw*(.12+2.5*lumps*lumps),kept*max(raw,min(core*.55,1.)),smoothstep(.04,.4,core));
 }
 // Extinction per metre and share of soot at a point.
 vec2 dustAt(vec3 p){
   if(dustCorner.w<.5)return vec2(0.);
   vec3 q=dustPlace(p);
-  vec4 c=textureLod(dustVolume,q,0.);
-  if(c.r<.012)return vec2(0.);
-  return vec2(dustCarve(c.r,textureLod(dustNear,q,0.).r,dustLumps(p,q,0.,0.)),c.g);
+  float near=textureLod(dustNear,q,0.).r;
+  if(near<.012)return vec2(0.);
+  vec3 bend;
+  float lumps=dustLumps(p,q,0.,0.,bend);
+  vec2 c=textureLod(dustVolume,q+bend,0.).rg;
+  return vec2(dustCarve(c.x,near,lumps),c.y);
 }
 `
 
@@ -190,7 +196,8 @@ export class Dust{
   // clock on the simulation's ticks, so pauses and slow motion just work.
   update(frame){
     const feed=frame.arena?.dust,quality=frame.quality
-    if(quality!==this.quality)this.allocate(quality)
+    // A cloud in the air keeps its grid until it has settled.
+    if(quality!==this.quality&&!(this.awake&&quality&&this.quality))this.allocate(quality)
     if(!quality||!feed)return
     if(feed!==this.feed){this.clear();this.feed=feed;this.clock=feed.clock}
     if(!this.awake){
@@ -199,6 +206,9 @@ export class Dust{
       this.clock=first?Math.min(first.at,feed.clock)-1e-4:feed.clock
       feed.take(this.clock)
       if(!first)return
+      // After a time without a grid the old sources come at once. Catching up
+      // step by step would freeze the picture.
+      this.clock=Math.max(this.clock,feed.clock-MAX_STEPS*MAX_STEP)
     }
     const ahead=feed.clock-this.clock
     if(ahead<1e-5)return
@@ -262,16 +272,25 @@ export class Dust{
   }
   // Centre of attention: sources weighted by amount, forgotten in seconds.
   track(sources,dt){
-    const a=this.pull??={x:0,z:0,w:0}
+    const a=this.pull??={x:0,z:0,w:0,rate:0,peak:0}
     a.w*=Math.exp(-dt*.16)
+    a.rate*=Math.exp(-dt*1.1)
+    a.peak*=Math.exp(-dt*.05)
     for(const e of sources){
       const w=amountOf(e)
       if(!(w>0))continue
       a.w+=w
+      a.rate+=w
       a.x+=(e.p.x-a.x)*w/a.w
       a.z+=(e.p.z-a.z)*w/a.w
       if(worthwhile(e))this.quiet=0
     }
+    a.peak=Math.max(a.peak,a.rate)
+  }
+  // 0 while a building comes down, 1 when only bits and pieces still fall.
+  calm(){
+    const {rate,peak}=this.pull
+    return Math.min(1,Math.max(0,1.35-3.5*rate/(peak||1)))
   }
   follow(){
     const s=this.shape,want=this.place(),by=[0,1].map(i=>Math.round((want[i]-this.corner[i])/s.cell))
@@ -314,7 +333,7 @@ export class Dust{
     this.into(s.width,s.height,v[2],d[2])
     p.force.use().tex('velocity',v[0]).tex('density',d[0]).tex('carriedVelocity',v[1]).tex('carriedDensity',d[1])
       .tex('curl',this.curl).tex('roofs',this.roofs).set('dt',dt).set('fall',SETTLE).set('weight',WEIGHT).set('lift',LIFT)
-      .set('swirl',SWIRL).set('fading',FADING).set('age',age).set('wind',WIND)
+      .set('swirl',SWIRL).set('fading',[(1+(HURRY-1)*this.calm())/YOUTH,...FADING]).set('age',age).set('wind',WIND)
     ctx.quad()
     this.inject(sources)
     this.solve()
@@ -365,13 +384,15 @@ export class Dust{
     gl.enable(gl.BLEND)
     const p=this.programs.source.use().set('time',this.time).set('moving',0)
     gl.blendFunc(gl.ONE,gl.ONE)
-    this.into(s.width,s.height,this.density[2])
+    // The second target adds to the fresh dust in velocity.w.
+    this.into(s.width,s.height,this.density[2],this.velocity[2])
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count)
     p.set('moving',1)
-    // Colour is pushed air, alpha marks the dust there as fresh.
-    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+    gl.colorMask(true,true,true,false)
     this.into(s.width,s.height,this.velocity[2])
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count)
+    gl.colorMask(true,true,true,true)
     gl.disable(gl.BLEND)
     gl.enable(gl.CULL_FACE)
   }

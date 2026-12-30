@@ -4,6 +4,7 @@ import {vec,rot,placed,seeded,MAT as M,H,EDGE} from '../src/game/common.js'
 import {district,makeTower} from '../src/game/district.js'
 import {exterior,SceneBatches} from '../src/game/render-scene.js'
 import {Batch,facadeParam,partChannel} from '../src/game/geometry.js'
+import {BlockMap,MAP,SURFACE} from '../src/render/block-map.js'
 import {roads,span,pylons,deck,footing,tower} from '../src/game/harbor.js'
 
 const city=district()
@@ -137,6 +138,18 @@ test('R050 every approach, footing and pier uses the dimensions of its reflectio
     }
   }
   assert.equal(roads.filter(x=>x!==null).length,3)
+  // Reflections trace against the block map: same outline, in cells of a metre.
+  const map=new BlockMap()
+  map.update({city,bridges:city.bridges,revision:1})
+  const cell=(x,z)=>2*((Math.floor(z)-MAP.top)*MAP.width+Math.floor(x)-MAP.left)
+  const kind=(x,z)=>map.facade[cell(x,z)]>>>24
+  for(const {p,pylon} of city.bridges.find(b=>b.k===0).deck)for(const side of [-1,1]){
+    assert.equal(kind(p.x+side*(deck[0]*.5-1),p.z),SURFACE.DECK)
+    if(!pylon)assert.equal(kind(p.x+side*(deck[0]*.5+1.5),p.z),SURFACE.WATER)
+  }
+  for(const z of pylons)for(const side of [-1,1]){
+    assert.ok(Math.abs(map.levels[0][cell(roads[0]+8*side,-z)]-24-tower[1]*.5)<.01)
+  }
 })
 
 test('R023/R024 hanging sections observe camera bounds while surviving supports still cast shadows',()=>{

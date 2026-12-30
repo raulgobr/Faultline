@@ -1,4 +1,5 @@
 import {vec,rot,part,seeded,clamp,TAU,UP,MAT as M} from './common.js'
+import {tube,bounds,boxed} from './bake.js'
 
 // Trees. Every species is grown once: a trunk, limbs and one twig for each leaf
 // cluster. The result is baked into a wood mesh and a crown mesh at three
@@ -121,30 +122,7 @@ function skeleton(kind,reach,sites,rng){
 }
 
 // ---- meshes ----
-const side=vec(),over=vec(),along=vec(),point=vec(),normal=vec(),core=vec()
-function tube(out,pts,radii,sides){
-  const rings=[]
-  let length=0
-  for(let i=0;i<pts.length;i++){
-    along.subVectors(pts[Math.min(i+1,pts.length-1)],pts[Math.max(0,i-1)]).normalize()
-    side.crossVectors(along,Math.abs(along.y)>.9?vec(1,0,0):UP).normalize()
-    over.crossVectors(side,along)
-    if(i)length+=pts[i].distanceTo(pts[i-1])
-    const ring=[]
-    for(let k=0;k<=sides;k++){
-      const a=k/sides*TAU
-      normal.copy(side).multiplyScalar(Math.cos(a)).addScaledVector(over,Math.sin(a))
-      const p=pts[i].clone().addScaledVector(normal,radii[i])
-      ring.push([p.x,p.y,p.z,normal.x,normal.y,normal.z,k/sides,length*.31])
-    }
-    rings.push(ring)
-  }
-  for(let i=0;i<rings.length-1;i++)for(let k=0;k<sides;k++){
-    const a=rings[i][k],b=rings[i][k+1],c=rings[i+1][k+1],d=rings[i+1][k]
-    out.push(...a,...c,...b,...a,...d,...c)
-  }
-}
-
+const side=vec(),over=vec(),point=vec(),normal=vec(),core=vec()
 // One sprite, stem end first. Its leaves droop toward the rim and the tip. Both
 // windings are written: the cull state of the pass then never opens a crown.
 function card(out,{foot,dir,size},twist,row,col,steps,shade){
@@ -225,26 +203,6 @@ function woodMesh(branches){
   const out=[]
   for(const {pts,r,order} of branches)tube(out,pts,r,order?order>1?3:5:9)
   return out
-}
-
-// Meshes live in a unit box. The three distances share the box of the nearest one.
-function bounds(data){
-  const lo=vec(Infinity,Infinity,Infinity),hi=vec(-Infinity,-Infinity,-Infinity)
-  for(let i=0;i<data.length;i+=8){
-    point.set(data[i],data[i+1],data[i+2])
-    lo.min(point)
-    hi.max(point)
-  }
-  return {p:lo.clone().lerp(hi,.5),s:hi.sub(lo)}
-}
-function boxed(data,{p,s}){
-  const mesh=new Float32Array(data)
-  for(let i=0;i<mesh.length;i+=8){
-    mesh[i]=(mesh[i]-p.x)/s.x
-    mesh[i+1]=(mesh[i+1]-p.y)/s.y
-    mesh[i+2]=(mesh[i+2]-p.z)/s.z
-  }
-  return mesh
 }
 
 let grown

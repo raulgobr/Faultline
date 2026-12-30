@@ -6,7 +6,8 @@ import {suiteAddress} from '../src/game/common.js'
 
 const source=facadesGLSL.replace(/\/\/.*$/gm,'')
 const builtins=`const floor=Math.floor,min=Math.min,max=Math.max,exp2=x=>2**x,
-  fract=x=>x-Math.floor(x),clamp=(x,a,b)=>Math.min(Math.max(x,a),b);`
+  fract=x=>x-Math.floor(x),clamp=(x,a,b)=>Math.min(Math.max(x,a),b),mix=(a,b,t)=>a+(b-a)*t,
+  smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};`
 // Runs the shader's own scalar helpers. They only use floats and builtins.
 function scalar(name){
   const m=source.match(new RegExp(`float ${name}\\(([^)]*)\\)\\{(.+)\\}`))||
@@ -17,9 +18,9 @@ function scalar(name){
 }
 const share=scalar('share'),band=scalar('band'),over=scalar('over')
 
-test('window coverage equals the exact average over a pixel of any size',()=>{
+test('window coverage equals the exact average over a pixel',()=>{
   const steps=4000
-  for(const width of [.06,.41,.78])for(const h of [.004,.09,.37,1.6,7.3])for(const p of [-.61,-.2,0,.33,2.49]){
+  for(const width of [.06,.41,.78])for(const h of [.004,.03,.09,.2])for(const p of [-.61,-.2,0,.33,2.49]){
     let inside=0
     for(let i=0;i<steps;i++){
       const x=p-h+2*h*(i+.5)/steps
@@ -31,6 +32,14 @@ test('window coverage equals the exact average over a pixel of any size',()=>{
 
 test('distant facades converge to their ratio of glass to wall',()=>{
   for(let p=-1;p<1;p+=.07)assert.ok(Math.abs(share(p,.62,60)-.62)<.01)
+})
+
+test('a pattern finer than the pixel grid leaves no false waves',()=>{
+  // 1.3 pixels per window: a plain box filter still shows a third of it.
+  const h=.5/1.3,values=Array.from({length:60},(_,i)=>share(i*2*h,.62,h))
+  assert.ok(Math.max(...values)-Math.min(...values)<.06)
+  // Nothing pops on the way there.
+  for(let size=.01;size<1;size+=.001)assert.ok(Math.abs(share(.21,.62,size)-share(.21,.62,size+.001))<.02)
 })
 
 test('bars and edges keep their area when they shrink below a pixel',()=>{

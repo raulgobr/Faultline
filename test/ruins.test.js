@@ -86,7 +86,8 @@ test('a section shattered in midair only deposits masonry where the wreckage fin
   a.split(section)
   assert.equal(a.ruins.length,0)
   const input={origin:vec(4,51,96),dir:UP}
-  for(let i=0;i<180&&!a.ruins.length;i++)a.step(stepSize,input)
+  // It may bounce off a car that was leaving the scene before it settles.
+  for(let i=0;i<300&&!a.ruins.length;i++)a.step(stepSize,input)
   assert.equal(a.ruins.length,1)
   assert.ok(a.ruins[0].p.z<30&&a.ruins[0].p.y===0)
 })

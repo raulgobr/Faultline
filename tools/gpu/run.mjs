@@ -27,6 +27,9 @@ const chrome=spawn(process.env.CHROME||'google-chrome',['--headless=new','--remo
   '--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','--use-gl=angle','--use-angle=gl',
   '--ignore-gpu-blocklist','--enable-gpu','--mute-audio','--hide-scrollbars','--disable-extensions',
   '--disable-background-timer-throttling','--disable-renderer-backgrounding','about:blank'],{stdio:['ignore','ignore','pipe']})
+// A run that is cut short must not leave its browser behind.
+process.on('exit',()=>chrome.kill('SIGKILL'))
+for(const signal of ['SIGTERM','SIGINT','SIGHUP'])process.once(signal,()=>close(1))
 const socketUrl=await new Promise((done,fail)=>{
   let text=''
   chrome.stderr.on('data',d=>{text+=d;const m=text.match(/ws:\/\/\S+/);if(m)done(m[0])})

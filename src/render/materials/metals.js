@@ -151,7 +151,8 @@ void signSurface(inout Surface s){
   float rows=float(textureSize(labels,0).y)/32.,px=pixelSize();
   vec2 st=vec2(uv.x,(uv.y+seed)/rows),g=vec2(dFdx(st.x),dFdy(st.x))*float(textureSize(labels,0).x);
   float ink=texture(labels,st).r,texels=max(length(g),length(vec2(dFdx(st.y),dFdy(st.y)))*rows*32.);
-  float edge=clamp((ink-.42)/clamp(texels*.42,.10,1.)+.5,0.,1.);
+  // A ramp wider than .84 would leave dots where the mask holds no ink.
+  float edge=clamp((ink-.42)/clamp(texels*.42,.10,.84)+.5,0.,1.);
   if(edge<=mix(.5,ign(gl_FragCoord.xy,frameIndex),step(.5,quality)*smoothstep(1.2,2.6,texels)))discard;
   s.rough=.45;
   s.f0=.05;

@@ -125,7 +125,7 @@ export function fractureDetail(parts,b,tiles,center,whole=false,localParts){
       beam(at(u,h+.11,-.23),joint,.186,soot)
       beam(joint,end,t.wall ? .12 : .079,t.wall?frame:iron)
       if(t.wall&&!brick){
-        solid(at(u-.49*sign,h-.27,-.14),1.31+r(),.87+r()*.7,.128,
+        solid(at(u-.49*sign,h-.27,-.14),1.31+r(),.87+r()*.7,.06,
           0x586776,M.GLASS,'glass',-.21,.08,sign*.41)
       }
       const v=t.wall?-depth*.45:-.59
@@ -133,13 +133,13 @@ export function fractureDetail(parts,b,tiles,center,whole=false,localParts){
       solid(at(.66*sign,-.31,v),.345,.42,depth*.93,0x706c67,M.CONCRETE)
       return
     }
-    // Break the wafer-thin slab silhouette with a pale aggregate lip over
-    // a darker spalled underside. Kink reinforcing bars out past the lip.
-    const u=(r()-.5)*width*.36
-    solid(at(u,-.064,-.09),width*(.61+r()*.36),.49+r()*.64,1.15+r()*.87,
-      stone(),M.WALL,'glass',.38*r(),.27*sign,.17*r()-.09)
+    // A ragged plate of the torn floor sags past the straight edge of the
+    // bay, over a darker spalled underside. Kink reinforcing bars out past it.
+    const u=(r()-.5)*width*.36, plate=seed&2?'slabA':'slabB'
+    solid(at(u,-.064,-.09),width*(.61+r()*.36),.25+r()*.09,1.15+r()*.87,
+      stone(),M.WALL,plate,.38*r(),.27*sign,.17*r()-.09)
     if(lipOnly)return
-    solid(at(-u,-.19,-.49),width*.71,.39,1.67+r(),soot,M.WALL,'glass',.18,-.21*sign,.07)
+    solid(at(-u,-.19,-.49),width*.71,.29,1.67+r(),soot,M.WALL,plate,.18,-.21*sign,.07)
     const elbow=at(u,-.14,.67)
     beam(at(u,0,-.24),elbow,.084,iron)
     beam(elbow,at(u+.39*sign,-.27-r()*.89,1.25+r()*.87),.078,iron)

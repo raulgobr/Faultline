@@ -1,11 +1,13 @@
 import {BoxGeometry, CylinderGeometry, SphereGeometry, PlaneGeometry, DodecahedronGeometry, IcosahedronGeometry, TorusGeometry} from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {vec,quat,ID, seeded, clamp, TAU, MAT} from './common.js'
+import {seeded, clamp, TAU} from './common.js'
 import {crowdShapes} from './crowd-mesh.js'
 import {vehicleShapes} from './automotive.js'
 import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
+import {debrisShapes} from './effects-shapes.js'
 import {floraShapes,twigUV} from './flora.js'
+import {furnitureShapes} from './street-furniture.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -64,84 +66,17 @@ export function personMeshes(){
 export function geometry(){
   const shapes={
     cabin:cabin(),
-    barrel:new CylinderGeometry(.5,.5,1,36),ring:new TorusGeometry(.47,.03,8,36),
+    barrel:new CylinderGeometry(.5,.5,1,36),orb:new SphereGeometry(.5,36,24),ring:new TorusGeometry(.47,.03,8,36),
     billboard:new PlaneGeometry(),
     cone:new CylinderGeometry(.025,.5,1,24),
     rock:new DodecahedronGeometry(.57,0), glass:new IcosahedronGeometry(.58,0)
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
-    leaf:hedgeSpray(),...floraShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...personMeshes(),...vehicleShapes(),...meleeShapes()}
+    leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes()}
 }
 
-// Per-instance layout: position and material parameter, dimensions and material
-// id, orientation, sRGB color and opacity. Same layout for every render pass.
-class Instances {
-  constructor(){
-    this.array=new Float32Array(16*64)
-    this.count=0
-    this.dirty=true
-  }
-  push(p,s,q,color,material,param,alpha) {
-    const i=this.count++*16
-    if(i===this.array.length) {
-      const old=this.array
-      this.array=new Float32Array(i*2)
-      this.array.set(old)
-    }
-    const a=this.array
-    a[i]=p.x;a[i+1]=p.y;a[i+2]=p.z;a[i+3]=param
-    a[i+4]=s.x;a[i+5]=s.y;a[i+6]=s.z;a[i+7]=material
-    a[i+8]=q.x;a[i+9]=q.y;a[i+10]=q.z;a[i+11]=q.w
-    a[i+12]=(color>>16&255)/255;a[i+13]=(color>>8&255)/255;a[i+14]=(color&255)/255;a[i+15]=alpha
-    this.dirty=true
-  }
-  reset(){this.count=0;this.dirty=true}
-}
-
-const tempPos=vec(),tempQuat=quat()
-export function facadeParam(a){
-  return (a.suite?1024*a.suite+Math.floor(a.param):a.param)+128*(a.glassEdge||0)
-}
-export function partChannel(a){
-  return a.fadeTrim?-30000-a.fadeTrim:a.releasedBay??a.cabin??a.room??a.coverage??1
-}
-export class Batch {
-  constructor(){this.shapes=new Map()}
-  add(shape,p,s,q=ID,color=0xffffff,mat=0,param=0,alpha=1) {
-    let store=this.shapes.get(shape)
-    if(!store)this.shapes.set(shape,store=new Instances())
-    store.push(p,s,q,color,mat,param,alpha)
-  }
-  parts(parts,offset=null,q=ID){
-    for(const a of parts) {
-      if(offset){
-        tempPos.copy(a.p).applyQuaternion(q).add(offset)
-        tempQuat.multiplyQuaternions(q,a.q)
-      }
-      const local=offset&&(a.mat===MAT.CONCRETE||a.mat===MAT.ROOF)
-      const param=a.signal?60+a.param:a.suite||a.glassEdge?facadeParam(a):local?1024+(a.param||0):a.param
-      this.add(a.shape,offset?tempPos:a.p,a.s,offset?tempQuat:a.q,a.color,a.mat,param,partChannel(a))
-    }
-  }
-  append(batch){
-    for(const [name,src] of batch.shapes){
-      if(!src.count)continue
-      let dst=this.shapes.get(name)
-      if(!dst)this.shapes.set(name,dst=new Instances())
-      const length=(src.count+dst.count)*16
-      if(length>dst.array.length){
-        const enlarged=new Float32Array(Math.max(length,dst.array.length*2))
-        enlarged.set(dst.array)
-        dst.array=enlarged
-      }
-      dst.array.set(src.array.subarray(0,src.count*16),dst.count*16)
-      dst.count+=src.count
-      dst.dirty=true
-    }
-  }
-  reset(){for(const shape of this.shapes.values())shape.reset()}
-}
+export {Batch,facadeParam,partChannel} from './batches.js'
 
 // A repeatable stand-in for the leaf atlas, one bough of lit leaves in each cell.
 export function foliage(cell=96,cols=4,rows=6){

@@ -7,8 +7,12 @@ import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
 import {FAR,farShore} from './far-shore.js'
 import {boatParts} from './boats.js'
+import {dressStreets} from './street-plan.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
+// Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
+// the covering from the colour.
+const ROOFS = [0x92908c,0x8d8475,0xb5b5b0,0x55534f]
 const STONE = [0xe3c7a6,0xc0bbb5,0xad9891,0xd4c9ba,0xb7af9e]
 const STEEL = 0x48515a
 const DARK = 0x242934
@@ -99,7 +103,7 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
         tile.parts.push(pane)
         if(style===2||style===3||style===4||style===5) {
           const rib=style===4?.49:style===3?.28:.123
-          const upright=part(x+sx,y+H/2,z+sz,rib,H,style===5?1.39:.93,style===3?0x989d9a:shade,M.CONCRETE,q)
+          const upright=part(x+sx,y+H/2,z+sz,rib,H,style===5?1.39:.93,style===3?0x989d9a:style===5?0x2f3133:shade,M.CONCRETE,q)
           upright.pillar=true
           tile.parts.push(upright)
         }
@@ -153,12 +157,12 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
         column[1].structural=column[2].structural=true
         tile.parts.push(...column)
       }
-      tile.slab=part(x+X,y+H-.135,z+Z,dx-.01,.27,dz-.01,f===levels-1?0x92908c:0x736d68,f===levels-1?M.ROOF:M.CONCRETE)
+      tile.slab=part(x+X,y+H-.135,z+Z,dx-.01,.27,dz-.01,f===levels-1?ROOFS[index%4]:0x736d68,f===levels-1?M.ROOF:M.CONCRETE)
       row.tiles.push(tile)
       row.capacity+=strength
     }
     row.load=row.capacity
-    row.slab=part(x,y+H-.135,z,w-.55,.27,d-.55,f===levels-1?0x92908c:0x756f69,f===levels-1?M.ROOF:M.CONCRETE)
+    row.slab=part(x,y+H-.135,z,w-.55,.27,d-.55,f===levels-1?ROOFS[index%4]:0x756f69,f===levels-1?M.ROOF:M.CONCRETE)
     b.rows.push(row)
   }
   b.crown=placed(roofParts(b,rng),vec(x,0,z))
@@ -197,19 +201,27 @@ function streetSign(detail,slot,alongZ) {
 }
 
 function streetLamp(hasArm,detail) {
-  const pole=0x46525b, parts=[
-    part(0,.39,0,.37,.76,.37,pole,M.METAL,ID,'rod'),
-    part(0,3.8,0,.15,7.44,.15,pole,M.METAL,ID,'rod'),
-    link(vec(0,7.3,0),vec(-1.1,8.05,0),.14,pole,M.METAL),
-    part(-2.01,8.05,0,1.96,.14,.12,pole,M.METAL),
-    part(-3.1,8,0,1.24,.19,.54,STEEL,M.METAL),
-    part(-3.1,7.88,0,1,.08,.37,0xffdfac,M.GLOW)
+  // A cast base, a pole that narrows in three lengths, and one swept bracket out
+  // to a flat head. The head stays 3.1 m over the road, above its pool of light.
+  const pole=0x3d484d, parts=[
+    part(0,.34,0,.31,.68,.31,pole,M.METAL,ID,'drum'),
+    part(0,2.3,0,.17,3.4,.17,pole,M.METAL,ID,'drum'),
+    part(0,5.86,0,.128,3.75,.128,pole,M.METAL,ID,'drum'),
+    link(vec(0,7.66,0),vec(-.62,8.13,0),.088,pole,M.METAL),
+    link(vec(-.6,8.12,0),vec(-1.6,8.30,0),.078,pole,M.METAL),
+    part(-2.15,8.27,0,1.16,.07,.07,pole,M.METAL,rot(0,0,.053)),
+    part(-3.02,8.19,0,.84,.115,.30,0x59646a,M.METAL,ID,'trim'),
+    part(-3.12,8.124,0,.52,.035,.22,0xffdfac,M.GLOW)
   ]
   detail.push(
-    part(0,.068,0,.45,.125,.45,pole,M.METAL,ID,'rod'),
-    part(0,.752,0,.398,.087,.398,STEEL,M.METAL,ID,'rod'),
-    part(-.164,.42,0,.025,.398,.162,0x30393d,M.METAL),
-    part(-3.1,7.909,0,1.164,.052,.458,0x20292d,M.METAL)
+    part(0,.045,0,.44,.09,.44,pole,M.METAL,ID,'drum'),
+    part(0,.70,0,.25,.07,.25,0x505c62,M.METAL,ID,'drum'),
+    part(0,4.0,0,.20,.07,.20,0x505c62,M.METAL,ID,'drum'),
+    part(0,7.74,0,.15,.09,.15,0x505c62,M.METAL,ID,'drum'),
+    part(-.158,.40,0,.012,.30,.13,0x2b3337,M.METAL),
+    link(vec(0,7.05,0),vec(-1.05,8.20,0),.032,pole,M.METAL),
+    part(-2.66,8.2,0,.24,.13,.17,0x505c62,M.METAL),
+    part(-2.86,8.27,0,.10,.07,.10,0x20282c,M.METAL,ID,'drum')
   )
   // Only the lenses need to follow the live traffic phase. The recessed
   // black plates, bezels and sun shades are visible at street level.
@@ -227,8 +239,9 @@ function streetLamp(hasArm,detail) {
     }
   }
   if(hasArm) {
-    parts.push(part(0,6.52,-2.8,.14,.14,5.72,pole,M.METAL))
-    detail.push(link(vec(0,7.36,0),vec(0,6.53,-3.28),.056,pole,M.METAL,'box'))
+    // The mast arm narrows toward its end like the pole.
+    parts.push(part(0,6.52,-1.5,.125,.125,3.1,pole,M.METAL),part(0,6.52,-4.36,.094,.112,2.66,pole,M.METAL))
+    detail.push(link(vec(0,7.36,0),vec(0,6.56,-3.0),.036,pole,M.METAL),part(0,6.52,-.02,.21,.24,.21,0x505c62,M.METAL,ID,'drum'))
     for(const z of [-2.7,-5.45]){
       parts.push(part(0,5.98,z,.48,1.19,.52,0xeaa236))
       detail.push(
@@ -313,7 +326,6 @@ function streets(city,rng) {
         if(rng()<.21) continue
         const tz=a*10+rng()*1.5,tx=-18.7
         const size=.66+rng()*.52
-        fixed.push(...placed([part(tx,.23,tz,1.86,.05,1.86,0x51534d,M.VENT)],origin,q))
         add(location(tx,tz),tree(rng,size),vec(.54,5.5*size,.54),'tree')
       }
       if(rng()>.3) {
@@ -409,6 +421,7 @@ export function district({expanded=true}={}) {
   streets(city,rng)
   park(city,tree,rng)
   furniture(city)
+  dressStreets(city)
   bridges(city)
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
   return city

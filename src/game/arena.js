@@ -7,6 +7,7 @@ import { district } from './district.js'
 import { Physics, gravity, halfExtent, stepSize, massOf } from './physics.js'
 import { Score } from './score.js'
 import { GuidedCars } from './guided-cars.js'
+import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
 import {
   breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, blastExposure
@@ -42,8 +43,13 @@ function settle(a){
 }
 
 export class Arena {
-  constructor(mode='free', emit=()=>{}) {
-    this.emit = emit
+  // `deferred` leaves the collision shapes to a caller of `colliders()`.
+  constructor(mode='free', emit=()=>{}, deferred=false) {
+    // Drivers hear the same events as the crowd and the loudspeakers.
+    this.emit = (kind,p,size,dir,obj)=>{
+      this.alarm?.hear(kind,p,size)
+      emit(kind,p,size,dir,obj)
+    }
     this.random = seeded(0x24ad7)
     this.time = 0
     this.score = new Score(mode)
@@ -52,6 +58,7 @@ export class Arena {
     this.bridges=this.city.bridges
     this.cars = traffic(this.city)
     this.trafficGrid = new TrafficGrid(car=>this.activate(car))
+    this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
     this.lamps = this.city.props.filter(a=>a.kind==='lamp')
     updateSignals(this.lamps,0)
@@ -76,10 +83,13 @@ export class Arena {
     this.cooldowns = TOOLS.map(()=>0)
     this.waitForRelease = false
     this.craters=new Craters(this)
-    this.setupColliders()
+    if(!deferred)this.setupColliders()
   }
 
-  setupColliders() {
+  setupColliders() { for(const _ of this.colliders()); }
+
+  // Yields between buildings and vehicles, so a menu can stay responsive.
+  *colliders() {
     const ph = this.physics
     if(this.city.expanded)ph.expandHarbor()
     const ground = {kind:'ground'}
@@ -92,9 +102,11 @@ export class Arena {
     for (const b of this.city.towers) {
       b.kind = 'tower'
       ph.rebuild(b)
+      yield
     }
-    for (const a of this.city.props) ph.mount(a)
-    for (const car of this.cars) ph.attach(car,true)
+    let count=0
+    for (const a of this.city.props) { ph.mount(a); if(++count%64===0)yield }
+    for (const car of this.cars) { ph.attach(car,true); if(++count%64===0)yield }
     ph.guides=new GuidedCars(ph,this.cars)
     if(this.city.expanded)for(const b of this.bridges)for(const u of b.units)ph.mountBridge(u)
     ph.sync()
@@ -106,6 +118,7 @@ export class Arena {
   }
 
   award(p,points,category,chain) {
+    if(this.unpaid)return
     const before = this.score.total
     this.score.add(points,category,chain)
     if (this.score.total>before) this.emit('hit',p.clone(),this.score.total-before)
@@ -907,7 +920,7 @@ export class Arena {
     // Release the city and the callbacks that lead back to it immediately.
     this.score.onIncident=this.score.onDestroyed=this.score.onCasualty=this.score.onEvacuated=null
     this.physics=this.city=this.trafficGrid=this.emit=null
-    this.crowd=this.response=this.fx=this.held=this.craters=null
+    this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
       this.projectiles,this.wells,this.meteors])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()

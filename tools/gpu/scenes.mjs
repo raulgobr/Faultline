@@ -2,6 +2,67 @@
 // Group: one fresh seeded city. Steps run in order.
 import {people} from './people.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
+
+// One vehicle at a time on an open stretch of the east waterfront, in full
+// sun, with the rest of the traffic cleared away. The stage is a fixed spot,
+// so a camera set in metres means the same thing for every model.
+const stage=[224,0,40]
+const show=name=>`(async()=>{
+  const {arena}=run,{buildUnit,updateUnit}=await import('/src/game/fleet.js')
+  const name=${JSON.stringify(name)},[kind,state]=name.split(':')
+  const here=o=>Math.hypot(o.p.x-${stage[0]},o.p.z-${stage[2]})<75
+  run.fleet??=arena.cars.slice()
+  arena.objects=arena.objects.filter(o=>!o.vehicle&&!o.military||!here(o))
+  arena.cars=arena.cars.filter(o=>!here(o))
+  const unit=['patrol','engine','apc','tank','helicopter'].includes(kind)
+  let car
+  if(unit){
+    car=buildUnit(kind)
+    Object.assign(car,{hp:100,military:true,active:false})
+  }else{
+    const pool=run.fleet.filter(c=>c.kind===kind&&!c.staged)
+    car=pool.find(c=>c.occupied&&c.speed)||pool[0]
+    if(!car)return 'no '+kind
+    car.staged=true
+  }
+  car.p=vec(${stage[0]},car.s.y*.5+(kind==='helicopter'?1.2:.035),${stage[2]})
+  car.q=run.camera.q.clone().identity()
+  car.velocity=0
+  arena.objects.push(car)
+  if(unit)updateUnit(car,1/60,0)
+  else arena.cars.push(car)
+  if(state){
+    const {crumple,updateCar}=await import('/src/game/traffic.js')
+    const at=(x,y,z)=>car.p.clone().add(vec(x,y,z)),half=car.s.z*.5
+    if(state==='corner')crumple(car,at(car.s.x*.43,-.1,-half),vec(0,0,1),.43)
+    if(state==='roof')crumple(car,at(0,car.s.y*.45,.1),vec(0,1,0),.6)
+    if(state==='wreck'){
+      crumple(car,at(-.3,-.1,-half),vec(0,0,1),.5)
+      arena.physics.attach(car)
+      Object.assign(car,{active:true})
+      // The burnt body on its own, without the fireball in front of it.
+      arena.emit=()=>{}
+      arena.wreck(car)
+      delete arena.emit
+      updateCar(car,car.p,1/60)
+    }
+  }
+  return [name,car.parts.length,car.full?.length]
+})()`
+const around=(name,x,y,z,fov=50,aim=.62)=>still(name,
+  [stage[0]+x,y,stage[2]+z],[stage[0],aim,stage[2]],fov)
+const views=(name,length=4.6)=>{
+  const k=length*.5-2.3
+  return [
+    around(name+'-front5',-3.1,1.65,-4.2-k),
+    around(name+'-rear5',-3.1,1.65,4.2+k),
+    around(name+'-side5',-5-k,1.5,0),
+    around(name+'-front12',-6.4,1.7,-10.2-k,38),
+    around(name+'-far40',-19,1.7,-35,16)
+  ]
+}
+const showroom=(names)=>[{tick:1},...names.flatMap(([name,length])=>[{eval:show(name)},...views(name.replace(':','-'),length)])]
+
 // Close-ups of vehicles, people and metalwork. The spots are looked up at run
 // time, because traffic and pedestrians move whenever their code changes.
 const spots=`(()=>{
@@ -29,8 +90,15 @@ const spots=`(()=>{
 })()`
 const near=(name,fov=45,extra={})=>({shot:name,spot:name,fov,...extra})
 const tool=k=>({shot:'device-'+k,eye:[3,12,96],target:[9,14,60],fov:72,gun:true})
+// How much powder lies on the streets of the main district, and where most.
+const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
+  for(let i=0;i<512*512;i++){const g=d[i*4+1];if(g){n++;sum+=g;if(g>max){max=g;at=i}}}
+  return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
   people,
+  showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
+  damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
+  units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),
   city:[
     {tick:16},
     still('start',[3,66,96],[25.5,43.2,31.4],72,{gun:true}),
@@ -116,16 +184,32 @@ export const groups={
     still('kerb',[6.2,1.25,29.5],[8.6,.15,25.5],55),
     still('flags',[11.6,1.7,33],[9.2,.2,28.5],62),
     still('corner',[10.6,1.8,13.6],[7.6,.1,8.6],62),
-    still('verge',[52,1.5,-487.5],[47,.2,-484],62),
+    still('verge',[23,1.5,-476.4],[21,.24,-479.8],62),
     still('lawn-roof',[40,34,-450],[34,0,-484],50)
   ],
   crater:[
     {tick:16},
     {aim:[[0,40,96],[0,0,30]]},
     {tick:420,fire:1,weapon:3},
+    // The cloud hides the crater at first.
+    {tick:1800},
     still('crater-rim',[7.5,2.1,47],[-1,-2.2,31],66),
     still('crater-edge',[4.6,1.7,43.6],[2.6,-.6,39.6],60),
     still('crater-above',[2,24,52],[0,-1,31],60)
+  ],
+  // The street once the dust of a collapse has come down.
+  settled:[
+    {tick:16},
+    {aim:[[3,66,96],[25.5,37.5,31.4]]},
+    {tick:36,fire:36},
+    {tick:594},
+    {eval:powderReport},
+    still('settled-10s',[-3,2.2,72],[14,.4,48],70),
+    {tick:1500},
+    {eval:powderReport},
+    still('settled-35s',[-3,2.2,72],[14,.4,48],70),
+    still('settled-walk',[9,1.8,66],[12.5,.2,58],62),
+    still('settled-roof',[-20,46,84],[14,0,48],56)
   ],
   meteor:[
     {tick:16},

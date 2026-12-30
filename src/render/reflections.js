@@ -24,6 +24,8 @@ Mirror mirrorAt(ivec2 px){
   vec4 s=texelFetch(gNormalMap,fullPixel(px),0);
   int kind=int(s.w);
   m.rough=clamp(fract(s.w)/.98,.03,1.);
+  // Ripples smaller than a pixel smear what the water mirrors.
+  if(kind==${KIND.WATER})m.rough=max(m.rough,.2);
   m.on=z<NOTHING&&m.rough<${ROUGHEST}&&kind!=${KIND.LEAF}&&kind!=${KIND.SKIN};
   m.p=cameraPoint(fullUV(px),z);
   m.n=mat3(view)*normalize(s.xyz);
@@ -229,9 +231,11 @@ void main(){
 }
 `
 
-// For the lighting pass. Needs frameBlock.
+// For the lighting pass. Needs frameBlock and occlusionGLSL, whose image also
+// holds the distance of each half-size pixel. That pass is short of texture
+// units: WebGL only promises 16.
 export const reflectionGLSL=`
-uniform sampler2D reflectionMap,reflectionDepth;
+uniform sampler2D reflectionMap;
 // rgb: light along the reflected ray, a: how far to trust it over the probes.
 vec4 reflectionAt(vec2 uv,float depth,vec3 normal){
   if(quality<.5||depth>=1.||depth<.032)return vec4(0.);
@@ -245,7 +249,7 @@ vec4 reflectionAt(vec2 uv,float depth,vec3 normal){
     vec4 s=texelFetch(reflectionMap,px,0);
     if(s.a<0.)continue;
     vec2 b=mix(1.-part,part,vec2(o));
-    float off=(texelFetch(reflectionDepth,px,0).r-z)/z,w=(b.x*b.y+.01)/(4e-4+off*off);
+    float off=(texelFetch(occlusionMap,px,0).b-z)/z,w=(b.x*b.y+.01)/(4e-4+off*off);
     sum+=vec4(s.rgb*s.a,s.a)*w;
     total+=w;
   }
@@ -265,18 +269,24 @@ export class Reflections{
     this.sides=[0,1].map(()=>ctx.target({colors:['rgba16f'],label:'reflections'}))
     this.current=0
     this.active=false
+    this.wait=true
   }
   get texture(){return this.active?this.sides[this.current].texture:this.ctx.black}
   resize(width,height,quality){
     this.space.resize(width,height)
     const on=quality>0,{width:w,height:h}=this.space
+    // After a change the image of the frame before is still empty.
+    if(this.size?.[0]!==w||this.size[1]!==h||this.quality!==quality)this.wait=true
     this.size=[w,h]
+    this.quality=quality
     for(const t of [this.seen,this.resolved,...this.sides])t.resize(on?w:1,on?h:1)
   }
   // `history` is the lit image of the frame before, or null without one.
   render(frame,g,history){
     const {ctx,space,size}=this,gl=ctx.gl
-    this.active=frame.quality>0&&!!history
+    const ready=frame.quality>0&&!!history
+    this.active=ready&&!this.wait
+    this.wait=!ready
     if(!this.active){space.consume();return}
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
@@ -301,5 +311,5 @@ export class Reflections{
     gl.depthMask(true)
     gl.enable(gl.DEPTH_TEST)
   }
-  bind(program){return program.tex('reflectionMap',this.texture).tex('reflectionDepth',this.space.depth)}
+  bind(program){return program.tex('reflectionMap',this.texture)}
 }

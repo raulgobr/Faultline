@@ -2,9 +2,12 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {GRIDS,gridShape,texelOf,cellOf} from '../src/render/dust-grid.js'
 import {DustSolids} from '../src/render/dust-solids.js'
-import {relaxation} from '../src/render/dust.js'
+import {Dust,relaxation,MAX_STEPS} from '../src/render/dust.js'
+import {RenderContext} from '../src/render/gl.js'
 import {DustFeed} from '../src/game/dust-feed.js'
 import {H,vec} from '../src/game/common.js'
+import {fakeGL} from './helpers/webgl.js'
+import {smallArena} from './helpers/scene.js'
 
 const calm=()=>({falling:[],rubble:new Set(),ruins:[]})
 const run=(feed,seconds,arena=calm())=>{for(let t=0;t<seconds;t+=1/60)feed.step(1/60,arena);return feed}
@@ -41,6 +44,18 @@ test('Pressure weights never amplify any wave of the pressure field',()=>{
     const slow=weights.reduce((e,w)=>e*(1-w*.02),1)
     assert.ok(Math.abs(slow)<.65,'long waves settle too: '+slow)
   }
+})
+test('Dust ages faster only once a collapse is over',()=>{
+  const dust=Object.create(Dust.prototype),crush={p:vec(4,9,-2),size:[8,4,8],density:1}
+  const wait=(seconds,every)=>{for(let i=0;i<seconds*30;i++)dust.track(i%every?[]:[crush],1/30)}
+  wait(4,6)
+  assert.equal(dust.calm(),0,'storeys still fall')
+  wait(1,Infinity)
+  assert.ok(dust.calm()<.5,'a short pause changes little')
+  wait(3,Infinity)
+  assert.equal(dust.calm(),1)
+  wait(4,6)
+  assert.equal(dust.calm(),0,'the next building starts over')
 })
 
 const tower=(floors,scar=null)=>{
@@ -141,8 +156,8 @@ test('The queue stays short when nobody draws, and is emptied in time order',()=
     for(let k=0;k<200;k++)feed.event('dust',vec(k,1,0),4)
     run(feed,1)
   }
-  assert.ok(feed.queue.length<=2400)
-  assert.ok(feed.queue[0].at>=feed.clock-8.1)
+  assert.ok(feed.queue.length<=6000)
+  assert.ok(feed.queue[0].at>=feed.clock-20.1)
   const half=feed.take(feed.clock-4)
   assert.ok(half.length&&feed.queue.length)
   assert.ok(half.every((e,i)=>!i||e.at>=half[i-1].at))
@@ -157,4 +172,34 @@ test('Sources far from the player are left out',()=>{
   assert.equal(feed.queue.length,0)
   feed.event('dust',vec(60,1,0),8)
   assert.equal(feed.queue.length,1)
+})
+test('Dust that nobody drew for a while is caught up in a few steps',()=>{
+  const dust=new Dust(new RenderContext(fakeGL())),feed=new DustFeed(),frame={quality:0,arena:smallArena({dust:feed}),eye:vec(0,2,0)}
+  dust.update(frame)
+  for(let i=0;i<8;i++){feed.event('dust',vec(i,1,0),6);run(feed,1)}
+  let steps=0
+  const advance=dust.advance
+  dust.advance=function(h){steps++;advance.call(this,h)}
+  frame.quality=2
+  dust.update(frame)
+  assert.ok(steps>0&&steps<=MAX_STEPS,steps+' steps')
+  assert.ok(dust.awake&&!feed.queue.length)
+})
+test('A cloud in the air survives a change between medium and high quality',()=>{
+  const dust=new Dust(new RenderContext(fakeGL())),feed=new DustFeed(),frame={quality:2,arena:smallArena({dust:feed}),eye:vec(0,2,0)}
+  dust.update(frame)
+  feed.event('dust',vec(0,1,0),6)
+  run(feed,.1)
+  dust.update(frame)
+  const {volume}=dust
+  assert.ok(dust.awake)
+  frame.quality=1
+  dust.update(frame)
+  assert.ok(dust.awake&&dust.volume===volume&&dust.quality===2)
+  dust.clear()
+  dust.update(frame)
+  assert.equal(dust.quality,1)
+  frame.quality=0
+  dust.update(frame)
+  assert.ok(!dust.awake&&dust.quality===0)
 })

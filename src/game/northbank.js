@@ -3,6 +3,7 @@ import {NORTH,northGrid} from './world.js'
 import {inscriptions,northAvenues,northStreets} from './labels.js'
 import {dressBuilding,lettering} from './northbank-buildings.js'
 import {gardens,courts,promenade,forecourt} from './northbank-parks.js'
+import {treeGrate} from './street-furniture.js'
 
 const pi2=TAU/4, turn=rot(0,pi2), flat=rot(pi2)
 const paving=0xbcb7aa, paint=0xe0ded2, iron=0x323d42
@@ -138,7 +139,7 @@ export function northbank(city,makeTower,tree,streetLamp,streetSign){
     return o
   }
   const plant=(x,z,scale,well=false)=>{
-    if(well)city.fixed.push(part(x,.239,z,1.51,.045,1.51,0x4b5148,M.VENT))
+    if(well)city.fixed.push(...treeGrate(x,.215,z))
     prop('tree',x,z,vec(.54,5.5*scale,.54),tree(trees,scale))
   }
   streets(city,prop,streetLamp,streetSign)

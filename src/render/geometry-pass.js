@@ -2,8 +2,9 @@ import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
 import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
 import {leafSway} from './materials/foliage.js'
-import {boatSail} from './materials/water.js'
+import {boatSail} from './materials/wakes.js'
 import {Shoreline} from './materials/shoreline.js'
+import {indexed} from './indexed.js'
 import {geometry} from '../game/geometry.js'
 
 const varyings=way=>['vec3 w','vec3 n','vec3 local','vec3 face','vec2 uv'].map(v=>`${way} ${v};`).join('\n')+
@@ -42,7 +43,8 @@ void main(){
     tint.a=1.;
   }
   w=center.xyz+turn(local);
-  n=turn(normal);
+  // Lumps squashed into flat shards of glass must not shine like cut stones.
+  n=turn(id==8.?normalize(normal/max(dimensions.xyz,vec3(1e-3))):normal);
   face=normal;
   uv=st;
   paneAxis=vec3(0.);
@@ -162,11 +164,15 @@ export class GeometryPass{
     this.lists=new Map()
     this.shapes={}
     const gl=ctx.gl
+    // The index buffer binding belongs to the bound vertex array.
+    gl.bindVertexArray(null)
     for(const [name,array] of Object.entries(geometry())){
-      const buffer=gl.createBuffer()
+      const {index,corners}=indexed(array),buffer=gl.createBuffer(),elements=gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
-      gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW)
-      this.shapes[name]={buffer,vertices:array.length/8}
+      gl.bufferData(gl.ARRAY_BUFFER,corners,gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW)
+      this.shapes[name]={buffer,elements,vertices:index.length}
     }
     this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f'],depth:'depth24',filter:'nearest',label:'geometry'})
     this.roomTarget=ctx.target({colors:['rgba8'],depth:'depth24',filter:'nearest',label:'rooms'})
@@ -215,6 +221,7 @@ export class GeometryPass{
         gl.bindVertexArray(d.vao)
         gl.bindBuffer(gl.ARRAY_BUFFER,shape.buffer)
         attribute(gl,0,3,8,0,0);attribute(gl,1,3,8,3,0);attribute(gl,2,2,8,6,0)
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shape.elements)
         gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
         for(let i=0;i<4;i++)attribute(gl,3+i,4,16,i*4,1)
         list.dirtyFrom!==undefined&&(list.dirtyFrom=list.dirtyTo=-1)
@@ -222,7 +229,7 @@ export class GeometryPass{
       if(list.dirty)this.upload(list,d)
       const open=name==='leaf'
       if(open)gl.disable(gl.CULL_FACE)
-      gl.drawArraysInstanced(gl.TRIANGLES,0,shape.vertices,list.count)
+      gl.drawElementsInstanced(gl.TRIANGLES,shape.vertices,gl.UNSIGNED_SHORT,0,list.count)
       if(open)gl.enable(gl.CULL_FACE)
     }
   }
