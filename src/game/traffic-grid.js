@@ -1,0 +1,194 @@
+import {PITCH,SIDE} from './common.js'
+import {streetCount,streetsTotal,streetAt,laneOffset,laneIndex,roadCutouts,axleLost} from './road-course.js'
+import {northGrid} from './world.js'
+
+export const clearance=.18
+// Include both lane centres and the widest truck, plus a small rounding margin.
+const laneReach=laneOffset+1.2+clearance+.02
+// A hazard further along the street than this cannot affect a driver yet.
+const hazardSight=70
+const junctions=streetsTotal*streetCount
+const moved=[]
+
+function insert(lane,n,car){
+  const along=car.along=(car.axis?car.p.x:car.p.z)*car.sign
+  while(n>0&&lane[n-1].along>along){
+    const other=lane[n]=lane[n-1]
+    other.slot=n--
+  }
+  lane[n]=car
+  car.slot=n
+  car.peers=lane
+}
+
+// Straights have fixed centres, so each driver only considers obstacles on
+// its own road. Index a wide wreck in every street its rotated bounds touch.
+// Every lane is kept in travelling order, so a driver looks at the cars
+// directly ahead instead of the whole street.
+export class TrafficGrid {
+  constructor(release){
+    this.release=release
+    this.tick=0
+    this.cars=null
+    this.count=0
+    this.streets=Array.from({length:streetsTotal},()=>[])
+    this.fixedCount=new Uint16Array(streetsTotal)
+    this.lanes=Array.from({length:streetsTotal*2},()=>[])
+    this.inBox=new Uint8Array(junctions)
+    this.claims=new Array(junctions).fill(null)
+    // The stretch of each street with anything loose or dug up on it.
+    this.first=new Float64Array(streetsTotal)
+    this.last=new Float64Array(streetsTotal)
+    this.fixedFirst=new Float64Array(streetsTotal).fill(Infinity)
+    this.fixedLast=new Float64Array(streetsTotal).fill(-Infinity)
+  }
+  update(active,held,units,ruins,cars,hitBins,craters) {
+    const cuts=roadCutouts(craters)
+    const changed=this.cutouts!==cuts
+    this.first.set(this.fixedFirst)
+    this.last.set(this.fixedLast)
+    for(let i=0;i<streetsTotal;i++)this.streets[i].length=changed?0:this.fixedCount[i]
+    if(changed){
+      this.first.fill(Infinity)
+      this.last.fill(-Infinity)
+      for(const cut of cuts)this.push(cut)
+      for(let i=0;i<streetsTotal;i++)this.fixedCount[i]=this.streets[i].length
+      this.fixedFirst.set(this.first)
+      this.fixedLast.set(this.last)
+    }
+    this.hitBins=hitBins
+    this.cutouts=cuts
+    this.craters=craters
+    if(cars){
+      if(changed&&cuts.length)this.reroute(cars,craters)
+      this.flow(cars)
+    }
+    roadHazards(active,held,this)
+    if(units)roadHazards(units,held,this)
+    // The base footprint stays fixed while rubble settles higher. Include
+    // it in the same lane and stopping distance queries as other wrecks.
+    if(ruins)for(const pile of ruins){
+      if(pile.elevated)continue
+      const {p,s}=pile
+      this.push(pile.roadFootprint??={p,rx:s.x*.5,rz:s.z*.5,bottom:p.y})
+    }
+  }
+  reroute(cars,craters){
+    for(const car of cars){
+      if(car.active)continue
+      // Check parked cars too. They never enter drive(), and a crater
+      // can take out one axle while the body center remains supported.
+      if(this.release&&car.body&&axleLost(craters,car)){
+        this.release(car)
+        continue
+      }
+      // A new detour is safe only while there is still room to stop
+      // before the junction. Leave passing and committed traffic alone.
+      const along=car.axis?car.p.x:car.p.z
+      if(!car.turn?.committed&&car.planned!=null&&car.planned-along*car.sign>11.35+car.s.z*.5){
+        car.turn=null
+        car.planned=null
+      }
+    }
+  }
+  gather(cars){
+    this.cars=cars
+    this.count=cars.length
+    for(const lane of this.lanes)lane.length=0
+    for(const car of cars){
+      if(car.active||!car.speed||car.quay)continue
+      const lane=this.lanes[laneIndex(car.street,car.sign)]
+      insert(lane,lane.length,car)
+    }
+  }
+  // Refresh the travelling order in place and mark the occupied junctions.
+  flow(cars){
+    if(this.cars!==cars||this.count!==cars.length)this.gather(cars)
+    this.claims.fill(null)
+    this.inBox.fill(0)
+    for(let l=0;l<this.lanes.length;l++){
+      const lane=this.lanes[l],size=lane.length
+      let n=0
+      for(let i=0;i<size;i++){
+        const car=lane[i]
+        if(car.active||!car.speed)continue
+        if(laneIndex(car.street,car.sign)!==l){moved.push(car);continue}
+        insert(lane,n++,car)
+        this.occupy(car)
+      }
+      if(n<size)lane.length=n
+    }
+    for(const car of moved){
+      const lane=this.lanes[laneIndex(car.street,car.sign)]
+      insert(lane,lane.length,car)
+      this.occupy(car)
+    }
+    moved.length=0
+  }
+  // A tanker or a stopped queue may still occupy the junction after the
+  // signal changes. Cross traffic waits for the tail.
+  occupy(car){
+    if(car.turn?.committed){
+      this.claims[car.turn.junction]=car
+      return
+    }
+    const n=Math.round(car.along/PITCH),d=car.along-n*PITCH,half=car.s.z*.5
+    if(d<=-11.08-half||d>=4+half)return
+    const i=n*car.sign
+    if(!car.axis&&Math.abs(i)>SIDE&&i>northGrid.bottom)return
+    const other=streetAt(1-car.axis,i)
+    this.inBox[car.axis?car.street*streetCount+other:other*streetCount+car.street]|=1<<car.axis
+  }
+  // Drivers out of sight of anything loose have nothing to check for.
+  quiet(car){
+    const s=car.street,at=car.axis?car.p.x:car.p.z
+    if(at>this.first[s]-hazardSight&&at<this.last[s]+hazardSight)return false
+    const turn=car.turn
+    return !turn||this.first[turn.street]>this.last[turn.street]
+  }
+  mark(street,hazard,from,to){
+    this.streets[street].push(hazard)
+    if(from<this.first[street])this.first[street]=from
+    if(to>this.last[street])this.last[street]=to
+  }
+  push(hazard) {
+    const {p,rx,rz}=hazard
+    // drive() still checks the exact width and height of each car.
+    const across=p.z< -230&&p.z> -472?6.6:laneReach
+    const left=Math.max(-SIDE,Math.ceil((p.x-rx-across)/PITCH))
+    const right=Math.min(SIDE,Math.floor((p.x+rx+across)/PITCH))
+    for(let i=left;i<=right;i++)this.mark(i+SIDE,hazard,p.z-rz,p.z+rz)
+    const reach=Math.abs(p.x)>230?6.6:laneReach
+    const north=Math.max(-SIDE,Math.ceil((p.z-rz-reach)/PITCH))
+    const south=Math.min(SIDE,Math.floor((p.z+rz+reach)/PITCH))
+    for(let i=north;i<=south;i++)this.mark(streetCount+i+SIDE,hazard,p.x-rx,p.x+rx)
+    if(p.z-rz-laneReach<=northGrid.bottom*PITCH){
+      const lo=Math.max(northGrid.top,Math.ceil((p.z-rz-laneReach)/PITCH))
+      const hi=Math.min(northGrid.bottom,Math.floor((p.z+rz+laneReach)/PITCH))
+      for(let i=lo;i<=hi;i++)this.mark(streetAt(1,i),hazard,p.x-rx,p.x+rx)
+    }
+  }
+}
+
+// Reuse the projected footprint until a sleeping body starts moving again.
+// Ignore anything high enough for traffic to pass beneath.
+export function roadHazards(active,held,hazards=[]) {
+  for(const a of active){
+    if(a===held||!a.body||a.mass<.03)continue
+    const footprint=a.footprint??={p:a.p,rx:0,rz:0,bottom:0,visible:false,resting:false}
+    if(!a.resting || !footprint.resting){
+      footprint.resting=a.resting
+      footprint.visible=false
+      const {x,y,z,w}=a.q, s=a.s
+      if(a.p.y>3.1+(s.x+s.y+s.z)*.5)continue
+      const h=Math.abs(x*y+z*w)*s.x+Math.abs(.5-x*x-z*z)*s.y+Math.abs(y*z-x*w)*s.z
+      if(a.p.y-h>3.14 || a.p.y+h<.2)continue
+      footprint.rx=Math.abs(.5-y*y-z*z)*s.x+Math.abs(x*y-z*w)*s.y+Math.abs(x*z+y*w)*s.z
+      footprint.rz=Math.abs(x*z-y*w)*s.x+Math.abs(y*z+x*w)*s.y+Math.abs(.5-x*x-y*y)*s.z
+      footprint.bottom=a.p.y-h
+      footprint.visible=true
+    }
+    if(footprint.visible)hazards.push(footprint)
+  }
+  return hazards
+}

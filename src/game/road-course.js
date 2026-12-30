@@ -149,8 +149,7 @@ export function bridgeClearance(car){
     // Apply pitch around the chassis X axis without changing lane yaw.
     car.q.x=car.q.w*Math.sin(angle);car.q.z=-car.q.y*Math.sin(angle)
     car.q.w*=Math.cos(angle);car.q.y*=Math.cos(angle)
-    car.body.setNextKinematicRotation(car.q)
-    if(!car.velocity)car.body.setNextKinematicTranslation(car.p)
+    follow(car)
   }
   if(!b.revision)return Infinity
   const bumper=car.s.z*.5
@@ -171,11 +170,16 @@ export function bridgeClearance(car){
   return Infinity
 }
 
-// Each lane is offset to the driver's right of the road centre. An arc
-// tangent to both lanes starts just before their projected intersection.
+// Most ticks have nothing to decide. Answer those without the closure below.
 export function planTurn(car,pos,side,crossing,gridState){
   if(car.turn||crossing-pos>43||car.planned===crossing)return car.turn
   car.planned=crossing
+  return chooseTurn(car,pos,side,crossing,gridState)
+}
+
+// Each lane is offset to the driver's right of the road centre. An arc
+// tangent to both lanes starts just before their projected intersection.
+function chooseTurn(car,pos,side,crossing,gridState){
   const across=Math.round(car.p[side]/PITCH)
   const grid=localGrid(car.axis?car.p.z:crossing*car.sign)
   const outward=car.axis?crossing>=(car.sign>0?grid.right:-grid.left)*PITCH:
@@ -215,15 +219,18 @@ export function planTurn(car,pos,side,crossing,gridState){
   const radius=Math.min(corner-pos,(left?8.73:6.42)+(car.kind==='tanker'?1.69:0))
   if(radius<3)return
   const junction=car.axis?car.street*streetCount+street:street*streetCount+car.street
+  // The outer bridge lane still tapers toward the centre when it plans the
+  // turn off the span. Start the arc from the lane it will have reached.
+  const origin=car.span&&car.outside?PITCH-car.sign*laneOffset:car.p[side]
   return car.turn={street,sign,junction,left,radius,enter:corner-radius,travel:0,optional:!forced&&!ahead,
-    length:radius*Math.PI*.5,origin:car.p[side],crossing,corner,committed:false}
+    length:radius*Math.PI*.5,origin,crossing,corner,committed:false}
 }
 
 // A left turn yields to the opposing flow. Reserve neither a blocked
 // junction nor a lane without enough space to clear the crossing.
 export function clearTurn(car,turn,key,side,grid){
   if(!grid)return true
-  const claimed=grid.claims.get(turn.junction)
+  const claimed=grid.claims[turn.junction]
   if(claimed&&claimed!==car)return false
   if(grid.inBox?.[turn.junction]&(2-car.axis))return false
   const lane=grid.lanes[laneIndex(turn.street,turn.sign)]
@@ -252,6 +259,13 @@ export function clearTurn(car,turn,key,side,grid){
   return true
 }
 
+// Hand the new pose to the solver, unless this body is switched off.
+export function follow(car){
+  if(car.parked)return
+  car.body.setNextKinematicTranslation(car.p)
+  car.body.setNextKinematicRotation(car.q)
+}
+
 export function travelLane(car,key,side,pos,travel){
   const turn=car.turn
   if(!turn||!turn.committed||pos+travel<=turn.enter){
@@ -266,7 +280,6 @@ export function travelLane(car,key,side,pos,travel){
   const fx=car.axis?car.sign*cos:turn.sign*sin
   const fz=car.axis?turn.sign*sin:car.sign*cos
   car.q.setFromAxisAngle(UP,Math.atan2(-fx,-fz))
-  car.body.setNextKinematicRotation(car.q)
   car.v??=vec()
   car.v.set(fx*car.velocity,0,fz*car.velocity)
   if(t>=turn.length){
@@ -280,7 +293,10 @@ export function travelLane(car,key,side,pos,travel){
 // Crowd.hitBins is already padded for actors straddling a cell edge.
 // Check both current occupation and a walker's projected path toward
 // our lane. No all-pairs traffic-versus-pedestrian pass is needed.
-export function crossingRoom(car,bins,fx,fz,brake){
+export function crossingRoom(car,bins,fx,fz,brake,time=0){
+  // Remember whether anyone is within arm's reach until the next look. The
+  // contact test between cars and people skips every car without company.
+  car.bystander=false
   if(!bins?.size)return Infinity
   const {p,velocity:v}=car
   const half=car.s.z*.5, width=car.s.x*.5+.54
@@ -288,7 +304,8 @@ export function crossingRoom(car,bins,fx,fz,brake){
   const turn=car.turn?.committed?car.turn:null
   const key=car.axis?'x':'z', across=car.axis?'z':'x'
   const x=p.x+look*fx,z=p.z+look*fz
-  const pad=turn?look+3:4
+  const pad=turn?look+3:Math.max(4,half+1.3)
+  const beside=car.s.x*.5+1.2,front=half+1.2+v*time
   const x0=Math.floor(((turn?p.x:Math.min(x,p.x))-pad)/12),x1=Math.floor(((turn?p.x:Math.max(x,p.x))+pad)/12)
   const z0=Math.floor(((turn?p.z:Math.min(z,p.z))-pad)/12),z1=Math.floor(((turn?p.z:Math.max(z,p.z))+pad)/12)
   let room=Infinity
@@ -296,9 +313,11 @@ export function crossingRoom(car,bins,fx,fz,brake){
     const bin=bins.get(i*128+j)
     if(!bin)continue
     for(const a of bin){
-      if(a.dead||a.indoor||a.airborne||a.p.y>p.y+car.s.y*.5||a.p.y+2<p.y-car.s.y*.5)continue
+      if(a.dead)continue
       const dx=a.p.x-p.x,dz=a.p.z-p.z
       let along=dx*fx+dz*fz,side=dz*fx-dx*fz
+      if(Math.abs(side)<beside&&along<front&&along>-half-1.2)car.bystander=true
+      if(a.indoor||a.airborne||a.p.y>p.y+car.s.y*.5||a.p.y+2<p.y-car.s.y*.5)continue
       let lateral=a.v?a.v.z*fx-a.v.x*fz:0
       if(turn){
         // Project onto the curved centreline, including a walker at the

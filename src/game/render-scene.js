@@ -183,13 +183,15 @@ export class SceneBatches {
     this.shadowObjects=new Batch()
     this.sectionCache=new WeakMap()
     this.towers=[]
+    this.far=[]
   }
   setup(arena){
     this.terrain.reset()
     const districts=new Map()
     for(const a of arena.city.fixed){
       const {x,y,z}=a.p
-      const key=Math.floor(x/56)*65536+Math.floor(z/56)
+      // The far shore stays on the graphics card in a few large sectors.
+      const key=a.sector===undefined?Math.floor(x/56)*65536+Math.floor(z/56):'far'+a.sector
       let group=districts.get(key)
       if(!group){
         group={batch:new Batch(),lo:vec(Infinity,Infinity,Infinity),hi:vec(-Infinity,-Infinity,-Infinity)}
@@ -198,14 +200,20 @@ export class SceneBatches {
       const half=a.s.length()*.5
       group.lo.min(temp.set(x-half,y-half,z-half))
       group.hi.max(temp.set(x+half,y+half,z+half))
-      group.batch.add(a.shape,a.p,a.s,a.q,a.color,a.mat,a.param)
+      group.batch.add(a.shape,a.p,a.s,a.q,a.color,a.mat,a.param,a.canyon??1)
     }
-    this.districts=[...districts.values()]
-    for(const group of this.districts){
+    for(const group of districts.values()){
       group.center=group.lo.clone().lerp(group.hi,.5)
       group.half=group.hi.clone().sub(group.center)
       group.radius=group.half.length()
     }
+    this.far=[]
+    this.districts=[]
+    for(const [key,group] of districts)(typeof key==='string'?this.far:this.districts).push(group)
+    // Boats move in the vertex stage, anywhere in the harbour.
+    const boats={batch:new Batch(),center:vec(),radius:900}
+    for(const a of arena.city.boats||[])boats.batch.add(a.shape,a.p,a.s,a.q,a.color,a.mat,a.param,a.canyon)
+    this.far.push(boats)
     this.towers=arena.city.towers.map(b=>({b,batches:[],lod:-1}))
     this.ruins=[]
     this.ruinVersion=-1
@@ -276,6 +284,7 @@ export class SceneBatches {
     this.camera(cam)
     const eye=cam.position
     const sight=this.sight.update(arena.city.towers,eye)
+    for(const g of this.far)g.visible=this.visible(g.center.x-eye.x,g.center.y-eye.y,g.center.z-eye.z,g.radius)
     let terrainChanged=false
     for(const group of this.districts){
       const {center,half,radius}=group

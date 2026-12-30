@@ -10,59 +10,78 @@ float crumpled(){
   float x=clamp(local.x/size.x*2.35,-1.,1.)*.5+.5,u=clamp((abs(local.z)/size.z-.145)/.355,0.,1.);
   return abs(mix(left,right,x))*.03125*u*u*(3.-2.*u);
 }
-// Road film on the sills, spray behind the wheels, rain streaks.
-void roadDirt(inout Surface s,float shell,float car){
-  float h=mix(w.y,local.y+size.y*.5+.28,shell);
-  float cloud=grain3(local*vec3(5.,7.,4.3)+car*9.).x,fine=grain3(local*vec3(31.,19.,27.)).x;
-  float streak=grain3(vec3(local.x*21.,local.y*1.7,local.z*21.)).x;
-  float sill=1.-smoothstep(.24,.72,h+(cloud-.5)*.26);
-  vec2 front=vec2(local.z+1.4,h-.385),back=vec2(local.z-1.45,h-.385);
-  float arch=shell*step(.4,abs(face.x))*(1.-smoothstep(.40,.66,min(length(front),length(back))));
-  float film=.05+.09*smoothstep(.45,.8,streak)*(1.-abs(face.y));
-  float amount=(sill*(.34+.5*fine)+arch*(.25+.55*cloud)*fine*1.5+film)*mix(.45,1.15,car)*(1.-.7*climate.z);
-  amount=clamp(amount,0.,.8);
-  coat(s,vec3(.165,.137,.108),.66,amount*.85);
-  s.rough=mix(s.rough,.6,smoothstep(.02,.3,amount)*.8);
+// Road film: thick behind the wheels and on the sills, thin above. The body
+// shell sits .155 m over the road and its axles are 2.85 m apart.
+void roadDirt(inout Surface s,float shell,float car,float px){
+  float h=mix(w.y,local.y+size.y*.5+.155,shell);
+  float cloud=grain3(local*vec3(3.1,4.3,2.7)+car*9.).x,fine=grain3(local*vec3(97.,71.,97.)).x;
+  float grit=mix(.5,fine,resolved(.013,px));
+  float sill=1.-smoothstep(.16,.5,h+(cloud-.5)*.16);
+  float hub=min(length(vec2(local.z+1.4,h-.335)),length(vec2(local.z-1.45,h-.335)));
+  float arch=shell*step(.3,abs(face.x))*(1.-smoothstep(.39,.56,hub+(cloud-.5)*.1));
+  float worn=mix(.35,1.1,car*car)*(1.-.75*climate.z);
+  float amount=clamp((sill*.62+arch*.5)*(.45+1.1*grit)+.035+.05*cloud,0.,.85)*worn;
+  coat(s,vec3(.17,.145,.115),.66,amount*.8);
+  s.rough=mix(s.rough,.5,smoothstep(.04,.4,amount)*.8);
+}
+// Folds are drawn by the normal. Lacquer cracks along the sharpest of them:
+// primer shows first, bright steel in the middle of a crack.
+void crushedPaint(inout Surface s,float dent,float px){
+  float hit=smoothstep(.006,.26,dent);
+  vec4 crease=grain3(local*vec3(5.,8.,4.)+3.),wrinkle=grain3(local*vec3(15.,23.,13.));
+  relief(s,(crease.yzw*.4+wrinkle.yzw*.15)*hit);
+  float crack=1.-abs(crease.x-.5)/.03,chip=1.-abs(wrinkle.x-.52)/.035;
+  float scratch=smoothstep(.7,.82,grain3(vec3(local.x*5.,local.y*210.,local.z*3.)).x)*resolved(.01,px);
+  float open=hit*max(max(crack,chip*.75)*(.55+.9*wrinkle.x*crease.x*2.),scratch*(.35+.8*crease.x));
+  coat(s,vec3(.27,.265,.25),.62,smoothstep(.3,.42,open));
+  if(open>.62){s.metal=1.;s.albedo=vec3(.5,.49,.47);s.rough=.34;}
+  s.ao*=1.-.45*hit*smoothstep(.45,.15,crease.x);
+}
+// Bumper inserts, wheel arches and seals are moulded plastic, and the cover
+// of a tail lamp is a glossy red lens over a reflector.
+void trimPlastic(inout Surface s,float px){
+  s.albedo=vec3(.0125)*(.85+.3*grain3(local*vec3(13.,9.,13.)).x);
+  s.rough=.56;
+  s.f0=.04;
+  relief(s,grain3(local*520.).yzw*.05*resolved(.0024,px));
+}
+void redLens(inout Surface s,float px){
+  float cell=.0085,near=resolved(cell,px);
+  vec2 q=(fract(local.xy/cell)-.5)*2.;
+  s.albedo=vec3(.2,.0035,.004)*mix(.8,.45+.75*exp(-dot(q,q)*1.5),near);
+  s.rough=.06;
+  s.f0=.05;
 }
 void paintSurface(inout Surface s){
-  float px=pixelSize(),nv=clamp(dot(s.normal,V),0.,1.);
-  float low=min(base.r,min(base.g,base.b)),car=fract(dot(tint.rgb,vec3(31.7,17.3,53.9))+floor(max(tint.a-1.,0.))*.618);
-  float shell=step(3.5,size.z);
-  // White, red and yellow are solid colours. Silver, grey and blue carry
-  // metal flakes that lie flat: bright seen head-on, dark towards the rim.
-  float flakes=(1.-smoothstep(.61,.68,low))*(1.-smoothstep(1.4,2.6,base.r/max(base.b,.001)));
-  vec3 H=normalize(V+sun);
-  float sheen=pow(clamp(dot(s.normal,H),0.,1.),10.)*climate.w;
-  s.albedo=min(base,vec3(.8))*mix(1.,.5+.75*nv*nv+.9*sheen,flakes);
-  s.rough=mix(.075,.1,flakes);
-  s.f0=.05;
-  float close=flakes*resolved(.0018,px);
-  if(close>0.)s.albedo*=1.+close*(hash13(floor(local*560.))-.5)*.8;
-  // Pressed sheet is never quite flat and the lacquer has a faint skin.
-  vec4 sheet=grain3(local*vec3(2.7,3.3,2.1)+car*7.),peel=grain3(local*64.);
-  relief(s,sheet.yzw*.011+peel.yzw*.005*resolved(.016,px));
-  float dent=crumpled();
-  if(dent>.004){
-    float hit=smoothstep(.004,.3,dent);
-    vec4 crease=grain3(local*vec3(6.,7.,5.)+3.),wrinkle=grain3(local*vec3(19.,23.,17.));
-    relief(s,(crease.yzw*.34+wrinkle.yzw*.13)*hit);
-    // Lacquer cracks along the folds: primer first, then bare steel.
-    float fold=1.-abs(crease.x*2.-1.),scrape=grain3(vec3(local.x*7.,local.y*95.,local.z*4.)).x;
-    float torn=hit*(.5*fold*fold+.45*wrinkle.x+.35*scrape);
-    coat(s,vec3(.3,.29,.27),.6,smoothstep(.52,.6,torn));
-    if(torn>.68){s.metal=1.;s.albedo=vec3(.5,.49,.47)*(.7+.6*wrinkle.x);s.rough=.36;}
-    s.ao*=1.-.4*hit*smoothstep(.6,.2,crease.x);
+  float px=pixelSize(),nv=clamp(dot(s.normal,V),0.,1.),dent=crumpled();
+  float low=min(base.r,min(base.g,base.b)),top=max(base.r,max(base.g,base.b));
+  float car=fract(dot(tint.rgb,vec3(31.7,17.3,53.9))+floor(max(tint.a-1.,0.))*.618),shell=step(3.5,size.z);
+  bool trim=top<.0125,lens=base.r>.12&&base.g<.012;
+  if(trim)trimPlastic(s,px);
+  else if(lens)redLens(s,px);
+  else{
+    // White, red and yellow are solid colours. Silver, grey and blue carry
+    // metal flakes that lie flat: bright seen head-on, dark towards the rim.
+    float flakes=(1.-smoothstep(.61,.68,low))*(1.-smoothstep(1.4,2.6,base.r/max(base.b,.001)));
+    float sheen=pow(clamp(dot(s.normal,normalize(V+sun)),0.,1.),10.)*climate.w;
+    s.albedo=min(base,vec3(.8))*mix(1.,.5+.75*nv*nv+.9*sheen,flakes);
+    s.rough=mix(.065,.09,flakes);
+    s.f0=.05;
+    float close=flakes*resolved(.0018,px);
+    if(close>0.)s.albedo*=1.+close*(hash13(floor(local*560.))-.5)*.8;
+    // Pressed sheet is never quite flat and the lacquer has a faint skin.
+    vec4 sheet=grain3(local*vec3(2.7,3.3,2.1)+car*7.),peel=grain3(local*170.);
+    relief(s,sheet.yzw*.006+peel.yzw*.0022*resolved(.006,px));
+    if(climate.z>.5&&s.normal.y>.2){
+      // Beads of rain on waxed paint.
+      vec3 cell=floor(local*95.);
+      vec3 at=fract(local*95.)-.5-(vec3(hash13(cell),hash13(cell+7.),hash13(cell+13.))-.5)*.5;
+      float bead=resolved(.02,px)*step(.55,hash13(cell+3.))*(1.-smoothstep(.16,.24,length(at)));
+      relief(s,at*2.4*bead);
+    }
   }
-  if(climate.z>.5&&s.normal.y>.2){
-    // Beads of rain on waxed paint.
-    vec3 cell=floor(local*95.);
-    vec3 at=fract(local*95.)-.5-(vec3(hash13(cell),hash13(cell+7.),hash13(cell+13.))-.5)*.5;
-    float bead=resolved(.02,px)*step(.55,hash13(cell+3.))*(1.-smoothstep(.16,.24,length(at)));
-    relief(s,at*2.4*bead);
-    s.rough=mix(s.rough,.04,bead);
-  }
-  roadDirt(s,shell,car);
-  dustOver(s,grain3(local*vec3(9.,11.,8.)).x);
+  if(dent>.006&&!lens)crushedPaint(s,dent,px);
+  roadDirt(s,shell,lens?0.:car,px);
 }
 
 // The axle is the local y axis. Tread blocks turn with it.
@@ -99,7 +118,6 @@ void tyreSurface(inout Surface s){
     s.rough=mix(s.rough,.68-.15*climate.z,side);
     s.albedo+=vec3(.02,.017,.013)*grain3(local*vec3(13.,5.,13.)).x*side*(1.-.7*climate.z);
   }
-  dustOver(s,.6);
 }
 
 // Seats and drivers near the camera are drawn first, at their real depth.
@@ -160,9 +178,8 @@ void glassSurface(inout Surface s){
     // Curved glass is not optically flat.
     relief(s,grain3(local*vec3(2.1,2.9,2.4)).yzw*.006);
     if(seed>2.)shattered(s,fract(seed)*1.4,px);
-    roadDirt(s,0.,.25);
-    s.rough=max(.03,s.rough-.12);
-    dustOver(s,grain3(local*12.).x);
+    roadDirt(s,0.,.3,px);
+    s.rough=max(.03,s.rough-.1);
     return;
   }
   if(size.x>3.&&size.y<.35&&face.y>.9){
@@ -173,46 +190,47 @@ void glassSurface(inout Surface s){
     s.f0=.02;
     return;
   }
-  // Panes of shelters and fences let the view through. The temporal filter
-  // turns the pattern into even transparency.
+  // Panes of shelters and fences are clear. A few pixels act as a mirror, more
+  // at a flat angle, and the temporal filter blends them with the view behind.
   float thin=min(size.x,min(size.y,size.z)),wide=max(size.x,max(size.y,size.z));
-  if(quality>.5&&device<.5&&thin<.13&&wide>1.5&&dist<90.&&mover<.5){
-    if(ign(gl_FragCoord.xy,frameIndex)>.4)discard;
-    s.albedo=base*.3;
+  if(quality>.5&&device<.5&&thin<.13&&wide>1.5&&dist<90.){
+    float share=.17+.75*pow(1.-clamp(abs(dot(N,V)),0.,1.),4.);
+    if(ign(gl_FragCoord.xy,frameIndex)>share)discard;
+    s.metal=1.;
+    s.albedo=mix(vec3(.62),base/max(max(base.r,max(base.g,base.b)),.05)*.62,.4);
     return;
   }
   s.albedo=base*.22;
   s.f0=.055;
   relief(s,grain3(local*vec3(3.,3.6,3.2)).yzw*.012);
-  dustOver(s,grain3(w*5.).x);
 }
 
-// Head lamps, tail lamps, indicators and strobes: a clear cover over rows
-// of diodes or a projector. Brightness is on the scale of a sunlit wall, 4.
+// Head lamps, tail lamps, indicators and strobes: small bright cores in a
+// dark housing, so they keep their structure at any exposure. Power is on
+// the scale where a sunlit wall gives 4.
 bool vehicleLamp(inout Surface s){
   bool red=base.r>.5&&base.g<.13&&base.b<.06,blue=base.b>.9&&base.r<.05;
   bool amber=base.r>.9&&base.g>.13&&base.g<.45&&base.b<.1,white=base.g>.7&&base.b>.45;
   if(!(red||blue||amber||white))return false;
-  float px=pixelSize(),dark=max(climate.x,climate.y*.7);
-  bool strobe=blue||base.r>.98&&base.g<.03;
-  bool ring=max(abs(face.x),max(abs(face.y),abs(face.z)))==abs(face.y)&&size.y<size.x*.7&&abs(size.x-size.z)<.002;
-  float power=strobe?16.:blue?14.:red?mix(1.9,8.,smoothstep(.62,.95,base.r)):amber?3.:mix(9.,32.,dark);
-  // Position along the lamp and across it, in metres.
-  bool sideways=size.x>=size.z;
-  float along=sideways?local.x:local.z,height=local.y;
-  float cellSize=clamp(size.y*.9,.016,.034);
-  vec2 q=vec2((fract(along/cellSize)-.5)*cellSize,height);
-  float led=exp(-dot(q,q)/(cellSize*cellSize*.07)),shape=mix(1.,.45+1.9*led,resolved(cellSize,px));
-  if(ring){
+  float px=pixelSize(),dusk=max(climate.x,climate.y*.7);
+  bool strobe=blue||base.r>.98&&base.g<.03,cool=base.b>base.r;
+  float power=strobe?18.:red?mix(2.4,11.,smoothstep(.62,.95,base.r)):amber?5.:cool?mix(7.,13.,dusk):mix(8.,36.,dusk);
+  vec3 a=abs(face);
+  float cell=clamp(size.y*.8,.013,.03),shape;
+  if(a.y>.9&&abs(size.x-size.z)<.002&&size.y<size.x*.7){
+    // A projector seen along its axis: hot centre, dark barrel, bright rim.
     float r=length(uv-.5)*2.;
-    shape=.25+2.4*exp(-r*r*7.)+.5*smoothstep(.06,.0,abs(r-.74));
+    shape=.07+1.9*exp(-r*r*9.)+.5*smoothstep(.09,.0,abs(r-.8));
+  }else{
+    float along=size.x>=size.z?local.x:local.z,front=smoothstep(.45,.97,max(a.x,a.z));
+    vec2 q=vec2(fract(along/cell)-.5,clamp(local.y/cell,-.6,.6));
+    float led=.16+2.3*exp(-dot(q,q)*13.);
+    shape=mix(1.,led,resolved(cell,px)*step(size.y,.09))*mix(.12,1.,front);
   }
-  float rim=smoothstep(0.,.07,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
-  if(!ring)shape*=mix(1.,.35+.65*rim,resolved(size.y*.2,px));
-  vec3 glow=red?vec3(1.,.028,.012):blue?vec3(.03,.16,1.):amber?vec3(1.,.27,.02):mix(vec3(1.,.93,.8),vec3(.86,.94,1.),step(base.r,base.b));
+  vec3 glow=red?vec3(1.,.022,.008):blue?vec3(.02,.13,1.):amber?vec3(1.,.24,.012):cool?vec3(.84,.93,1.):vec3(1.,.93,.79);
   s.emit=glow*power*shape;
-  s.albedo=glow*.1;
-  s.rough=.09;
+  s.albedo=glow*.12;
+  s.rough=.07;
   s.f0=.05;
   return true;
 }
