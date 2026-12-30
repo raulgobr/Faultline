@@ -135,7 +135,8 @@ export function payStation(){
   const detail=[part(0,.03,0,.38,.06,.36,iron,M.METAL),part(0,1.84,0,.3,.025,.36,0x182430,M.METAL,rot(0,0,.24)),
     part(.163,1.17,0,.012,.15,.2,0x9dbab2),part(.163,.98,0,.012,.12,.15,steel,M.METAL),part(.163,.7,0,.012,.05,.16,dark)]
   // A plain white letter on both faces of the blue plate.
-  for(const s of [-1,1])detail.push(part(s*.033,1.62,-.055*s,.006,.25,.045,white),part(s*.033,1.68,.015*s,.15,.14,.12,white,0,Y90,'ring'))
+  for(const s of [-1,1])detail.push(part(s*.033,1.62,.055*s,.006,.25,.045,white),part(s*.032,1.68,-.01*s,.14,.008,.14,white,0,Z90,'drum'),
+    part(s*.033,1.68,-.012*s,.07,.01,.07,0x225c94,0,Z90,'drum'))
   return model('meter',.34,1.86,.4,.11,parts,detail)
 }
 const post=(h,c=0x6c7579)=>[part(0,h*.5,0,.055,h,.055,c,M.METAL,ID,'rod')]
@@ -170,11 +171,11 @@ const blooms=[0xc23b52,0xe0a92e,0xd9d3e0,0xc7602b]
 export function planter(rng,length=1.7){
   const stone=rng()<.5,c=stone?0xa8a093:0x474f4f,parts=[
     part(0,.29,0,.62,.58,length,c,stone?M.CONCRETE:M.METAL),part(0,.55,0,.69,.08,length+.08,stone?0xb8b0a2:0x565f5f,stone?M.CONCRETE:M.METAL)]
-  const detail=[part(0,.592,0,.56,.02,length-.06,0x39291d,M.BARK)],n=Math.round(length/.42),bloom=pick(rng,blooms)
+  const detail=[part(0,.592,0,.56,.02,length-.06,0x33271d)],n=Math.round(length/.42),bloom=pick(rng,blooms)
   for(let i=0;i<n;i++){
     const z=((i+.5)/n-.5)*length*.86,seed=.5+rng()*1.4
     parts.push(part(0,.80+rng()*.07,z,.74,.58+rng()*.2,1.05,pick(rng,[0x657766,0x72806a,0x5c6e61]),M.TREE,rot(-.45,i*2.4+rng(),0),'leaf',seed))
-    for(let k=0;k<4;k++)detail.push(part((rng()-.5)*.56,.80+rng()*.24,z+(rng()-.5)*.4,.075,.06,.075,bloom,0,ID,'ball'))
+    for(let k=0;k<4;k++)detail.push(part((rng()-.5)*.56,.80+rng()*.24,z+(rng()-.5)*.4,.075,.06,.075,bloom,0,ID,'glass'))
   }
   return model('planter',.69,.62,length+.08,.42*length,parts,detail)
 }

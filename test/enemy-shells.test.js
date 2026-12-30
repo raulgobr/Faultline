@@ -1,0 +1,52 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Arena} from '../src/game/arena.js'
+import {Physics,stepSize as dt} from '../src/game/physics.js'
+import {Player} from '../src/game/player.js'
+import {Response} from '../src/game/response.js'
+import {vec} from '../src/game/common.js'
+
+await Physics.ready()
+
+function range(t){
+  const arena=new Arena('free'),player=new Player()
+  t.after(()=>arena.dispose())
+  player.eye.set(0,900,0)
+  const r=arena.response=new Response(arena,player)
+  const shoot=(from,to,heavy=true)=>r.shots.push({p:from.clone(),v:to.clone().sub(from).setLength(heavy?112:191),life:2.6,heavy,unit:{}})
+  const run=seconds=>{for(let i=Math.round(seconds/dt);i>0;i--){arena.time+=dt;r.advanceShots(dt)}}
+  return {arena,r,shoot,run}
+}
+
+test('tank shells open facade bays at a limited rate and earn the player nothing',t=>{
+  const {arena,r,shoot,run}=range(t)
+  const b=arena.city.towers.filter(b=>b.rows.length>9&&Math.abs(b.x)<120&&Math.abs(b.z)<120).sort((a,c)=>c.w-a.w)[0]
+  const standing=()=>b.rows.reduce((n,row)=>n+row.tiles.filter(tile=>tile.alive).length,0)
+  const volley=(n,heavy)=>{
+    for(let i=0;i<n;i++)shoot(vec(b.x-6+i*2,9,b.z+b.d*.5+20),vec(b.x-6+i*2,9.4,b.z),heavy)
+    run(.4)
+  }
+  const whole=standing()
+  volley(6,false)
+  assert.equal(standing(),whole,'rifle rounds only leave a mark')
+  volley(6,true)
+  assert.equal(whole-standing(),1,'six shells at once open one bay')
+  for(let i=0;i<4;i++){run(.2);volley(1,true)}
+  const lost=whole-standing()
+  assert.ok(lost>=3&&lost<=5,'bays lost '+lost)
+  assert.equal(arena.score.total,0)
+  assert.ok(!r.points&&!r.level)
+  assert.ok(!arena.unpaid)
+})
+
+test('tank shells dent and shove a parked car without blowing it up',t=>{
+  const {arena,shoot,run}=range(t)
+  const car=arena.cars.find(c=>!c.active&&!c.speed&&c.kind!=='tanker')
+  for(let i=0;i<6;i++){
+    shoot(car.p.clone().add(vec(8,2,0)),car.p)
+    run(.6)
+  }
+  assert.ok(car.active&&car.damage>.3&&car.damage<.94)
+  assert.ok(!car.wrecked&&car.fuse===undefined)
+  assert.equal(arena.score.total,0)
+})

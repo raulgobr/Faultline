@@ -36,13 +36,13 @@ function city(loops,ear,state,{t,drive,built,inside}){
   // Slow swells keep the background from standing still.
   const swell=.86+.14*Math.sin(t*.43+2*Math.sin(t*.17)),gust=.72+.28*Math.sin(t*.61+2.3*Math.sin(t*.23))
   const hum=(.25+.75*state.busy)*(.3+.7*street)*(.6+.4*built)*swell*walls
-  loops.set('hum',{texture:'bass',hz:96,level:.034*hum,smooth:.5,cut:inside?240:900})
-  loops.set('murmur',{texture:'air',hz:430,q:.5,level:.0105*hum,smooth:.5,cut:inside?380:2600})
+  loops.set('hum',{texture:'bass',hz:96,level:.1*hum,smooth:.5,cut:inside?240:900})
+  loops.set('murmur',{texture:'air',hz:430,q:.5,level:.036*hum,smooth:.5,cut:inside?380:2600})
   // Wind rises with height and with the listener's own speed.
   const open=limit(height/170,0,1)*walls,rush=drive*drive
   loops.set('wind',{texture:'air',hz:250+260*open*gust+950*drive,q:.62,
-    level:(.004+.021*open)*gust+.19*rush+.02*drive,smooth:.17})
-  loops.set('buffet',{texture:'bass',hz:70+90*drive,level:.035*open*gust+.24*rush,smooth:.2})
+    level:(.006+.05*open)*gust+.19*rush+.02*drive,smooth:.17})
+  loops.set('buffet',{texture:'bass',hz:70+90*drive,level:.07*open*gust+.24*rush,smooth:.2})
 }
 
 function vehicles(loops,ear,sources,{t}){

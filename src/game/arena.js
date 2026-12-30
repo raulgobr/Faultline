@@ -7,6 +7,7 @@ import { district } from './district.js'
 import { Physics, gravity, halfExtent, stepSize, massOf } from './physics.js'
 import { Score } from './score.js'
 import { GuidedCars } from './guided-cars.js'
+import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
 import {
   breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, shear,
@@ -46,7 +47,11 @@ function breakMix(tiles,b){
 export class Arena {
   // `deferred` leaves the collision shapes to a caller of `colliders()`.
   constructor(mode='free', emit=()=>{}, deferred=false) {
-    this.emit = emit
+    // Drivers hear the same events as the crowd and the loudspeakers.
+    this.emit = (kind,p,size,dir,obj)=>{
+      this.alarm?.hear(kind,p,size)
+      emit(kind,p,size,dir,obj)
+    }
     this.random = seeded(0x24ad7)
     this.time = 0
     this.score = new Score(mode)
@@ -55,6 +60,7 @@ export class Arena {
     this.bridges=this.city.bridges
     this.cars = traffic(this.city)
     this.trafficGrid = new TrafficGrid(car=>this.activate(car))
+    this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
     this.lamps = this.city.props.filter(a=>a.kind==='lamp')
     updateSignals(this.lamps,0)
@@ -114,6 +120,7 @@ export class Arena {
   }
 
   award(p,points,category,chain) {
+    if(this.unpaid)return
     const before = this.score.total
     this.score.add(points,category,chain)
     if (this.score.total>before) this.emit('hit',p.clone(),this.score.total-before)
@@ -1250,7 +1257,7 @@ export class Arena {
     // Release the city and the callbacks that lead back to it immediately.
     this.score.onIncident=this.score.onDestroyed=this.score.onCasualty=this.score.onEvacuated=null
     this.physics=this.city=this.trafficGrid=this.emit=null
-    this.crowd=this.response=this.fx=this.held=this.craters=null
+    this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
       this.projectiles,this.wells,this.meteors])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()

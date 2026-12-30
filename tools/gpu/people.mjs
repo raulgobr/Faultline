@@ -2,7 +2,8 @@
 // and a fixed cast is posed on it, so two builds can be compared directly.
 // The camera stands at the south end. Everyone is lit from behind the lens.
 const south=100
-const clear=`(()=>{
+const clear=`(async()=>{
+  const {nozzle}=await import('/src/game/crowd-crews.js')
   const {arena}=run,{crowd}=arena,mid=vec(0,0,72)
   const away=o=>!o.vehicle||o.p.distanceTo(mid)>62
   for(const list of [arena.objects,arena.cars])for(let i=list.length-1;i>=0;i--)if(!away(list[i]))list.splice(i,1)
@@ -23,7 +24,7 @@ const clear=`(()=>{
       a.threat.set(x+3,9,${south}-d-12)
       if(state==='cower')a.figure={lod:-1,brace:1,look:0,yaw:0,lift:0}
       if(state==='limp')a.injury={down:false,bodyPart:'leg',side:1,duration:6,remaining:3,pause:-1}
-      if(state==='aim')Object.assign(a,{aiming:true}),a.aim.set(.2,.12,1).normalize(),crowd.nozzle(a)
+      if(state==='aim')Object.assign(a,{aiming:true}),a.aim.set(.2,.12,1).normalize(),nozzle(a)
       return a
     })
     return run.cast.length

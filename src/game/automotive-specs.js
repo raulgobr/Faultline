@@ -70,6 +70,8 @@ const saloon={
   flap:[1.72,.79],
   handles:[[.0,.2,.775],[.79,.985,.792]],
   mirror:[.965,1.005,-.64],
+  // Split at the gap between the doors.
+  livery:{doors:[[-.7,.243],[.257,.81]],low:.37,high:.71},
   length:4.56,rim:.455,tyre:.215,track:.785,plates:[.447,.727],
   seat:{head:1.215,x:.37,z:.14,dash:.93,width:1.46},
   physics:cars

@@ -3,6 +3,9 @@ import {streetCount,streetsTotal,streetAt,laneOffset,laneIndex,roadCutouts,axleL
 import {northGrid} from './world.js'
 
 export const clearance=.18
+// A driver who comes to a stop up to this far beyond the stop line still
+// waits there. Cross traffic passes ahead of the bumper without touching it.
+export const overrun=6.2
 // Include both lane centres and the widest truck, plus a small rounding margin.
 const laneReach=laneOffset+1.2+clearance+.02
 // A hazard further along the street than this cannot affect a driver yet.
@@ -29,7 +32,7 @@ export class TrafficGrid {
   constructor(release){
     this.release=release
     this.tick=0
-    this.cars=null
+    this.cars=this.alarm=null
     this.count=0
     this.streets=Array.from({length:streetsTotal},()=>[])
     this.fixedCount=new Uint16Array(streetsTotal)
@@ -133,11 +136,17 @@ export class TrafficGrid {
       return
     }
     const n=Math.round(car.along/PITCH),d=car.along-n*PITCH,half=car.s.z*.5
-    if(d<=-11.08-half||d>=4+half)return
+    if(d<=(car.velocity<.5?overrun:0)-11.08-half||d>=4+half)return
+    const junction=this.junction(car,n)
+    if(junction>=0)this.inBox[junction]|=1<<car.axis
+  }
+  // Index of the n-th junction along the street of a car, or -1 out on the
+  // bridge, where no other street crosses.
+  junction(car,n){
     const i=n*car.sign
-    if(!car.axis&&Math.abs(i)>SIDE&&i>northGrid.bottom)return
+    if(!car.axis&&Math.abs(i)>SIDE&&i>northGrid.bottom)return -1
     const other=streetAt(1-car.axis,i)
-    this.inBox[car.axis?car.street*streetCount+other:other*streetCount+car.street]|=1<<car.axis
+    return car.axis?car.street*streetCount+other:other*streetCount+car.street
   }
   // Drivers out of sight of anything loose have nothing to check for.
   quiet(car){

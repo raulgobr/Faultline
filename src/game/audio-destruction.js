@@ -13,6 +13,7 @@ import {limit,random} from './audio-space.js'
 //   send     share that excites the street
 //   family   events that describe the same contact, of which one is heard
 //   grind    kilojoules that feed the collapse when it is not heard itself
+//   feed     kilojoules that feed it in any case
 
 // A meteor's crater radius is twice that of a rocket. The pressure pulse of
 // a larger charge lasts longer, so it sounds deeper and not only louder.
@@ -20,7 +21,7 @@ const ROCKET=9.65
 // Kinetic energy at contact, in kilojoules, from tonnes and metres a second.
 const energy=o=>.5*(o?.materialMass||o?.mass||0)*(o?.contactSpeed||o?.speed||o?.velocity?.length?.()||0)**2
 // The same for a crushed storey, from cubic metres of concrete.
-export const crushing=o=>.5*2.4*(o?.volume||110)*(o?.speed||8)**2
+const crushing=o=>.5*2.4*(o?.volume||110)*(o?.speed||8)**2
 export const heft=kj=>limit((kj/190000)**.25,0,1.15)
 const scale=(size,power)=>limit((size/ROCKET)**power,.62,1.5)
 
@@ -71,7 +72,7 @@ export const destruction={
     }},
   // A free piece reports its exact mass and speed, next to a plain impact.
   chunkHit:{gate:.075,sources:4,most:6,fade:.42,weight:1.2,deep:true,exposed:true,send:.4,family:'impact',
-    radius:size=>size<9.5?0:size*.8,loud:(size,obj)=>.2+.02*size+.9*heft(energy(obj)),grind:(size,obj)=>energy(obj),
+    radius:size=>size<9.5?0:size*.8,loud:(size,obj)=>.2+.02*size+.9*heft(energy(obj)),feed:obj=>.5*energy(obj),
     play(s){
       const mass=heft(energy(s.obj))
       crash(s,.25+.022*s.size+1.1*mass,mass)
@@ -79,7 +80,7 @@ export const destruction={
   // One storey after another gives way under the block above. The simulation
   // sets the pace, so a slow start turns into a drum roll near the ground.
   crushFront:{gate:.07,sources:4,most:5,fade:.5,weight:1.25,deep:true,exposed:true,send:.5,radius:size=>size,
-    loud:(size,obj)=>.3+.9*heft(crushing(obj)),
+    loud:(size,obj)=>.3+.9*heft(crushing(obj)),feed:obj=>.5*crushing(obj),
     play(s){
       const mass=heft(crushing(s.obj)),level=.3+mass,rate=limit(1.18-.34*mass,.72,1.15)
       s.take('slam',{level,rate})

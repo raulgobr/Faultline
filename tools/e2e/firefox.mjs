@@ -36,7 +36,7 @@ export async function openFirefox({width,height,probe,downloads}){
   // A server exposes the process, whose collector log holds the heap size.
   // Firefox has no page interface for that number.
   const server=await inFolder(shelter.folder,()=>firefox.launchServer({headless:true,env:{...shelter.env,MOZ_GCTIMER:'stderr'},
-    firefoxUserPrefs:{'webgl.sanitize-unmasked-renderer':false,'privacy.reduceTimerPrecision':false}}))
+    firefoxUserPrefs:{'media.volume_scale':'0.0','webgl.sanitize-unmasked-renderer':false,'privacy.reduceTimerPrecision':false}}))
   server.process().stderr.on('data',data=>{
     const lines=(tail+data).split('\n')
     tail=lines.pop()

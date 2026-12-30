@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {Batch,Instances,bodyModel,STRIDE} from '../src/game/batches.js'
 import {ResidentBatch} from '../src/game/resident-batch.js'
 import {GeometryPass} from '../src/render/geometry-pass.js'
+import {indexed} from '../src/render/indexed.js'
+import {geometry} from '../src/game/geometry.js'
 import {vec,rot,seeded} from '../src/game/common.js'
 
 const part=(x,shape='box',size=1)=>({shape,p:vec(x,1,-x),s:vec(size,size,size),q:rot(.3,x*.1,.2),color:0x336699,mat:4,param:x})
@@ -116,4 +118,21 @@ test('empty slots stay few, also after owners shrink, so the card does no work f
   const {array}=batch.shapes.get('box')
   batch.arrange(order)
   assert.ok(batch.shapes.get('box').array===array,'a tidy list is left alone')
+})
+
+test('every shape keeps its exact triangles when corners are shared',()=>{
+  let before=0,after=0
+  for(const [name,data] of Object.entries(geometry())){
+    const {index,corners}=indexed(data)
+    assert.equal(index.length,data.length/8)
+    assert.ok(corners.length/8<65536,name+' fits sixteen bits')
+    let same=true
+    for(let i=0;same&&i<index.length;i++)for(let k=0;k<8;k++)same&&=corners[index[i]*8+k]===data[i*8+k]
+    assert.ok(same,name)
+    before+=index.length
+    after+=corners.length/8
+  }
+  assert.ok(after<before*.75,after+' of '+before)
+  // Both zeros are the same place.
+  assert.equal(indexed(new Float32Array(16).fill(-0,8)).corners.length,8)
 })

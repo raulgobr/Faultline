@@ -1,10 +1,11 @@
 import {frameBlock,lightBlock,mathGLSL,brdfGLSL,readGLSL} from './glsl.js'
 import {shadeGLSL} from './shade.js'
+import {waterLightGLSL} from './water-light.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL,occlusionGLSL,reflectionGLSL,dustShadeGLSL} from './modules.js'
 
 // Turns the geometry buffers into light: sun, sky, bounced light, point
 // lights and reflections. Everything is linear, nothing is tone mapped.
-const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadeGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+dustShadeGLSL+`
+const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadeGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+waterLightGLSL+dustShadeGLSL+`
 in vec2 uv;
 out vec4 color;
 
@@ -53,7 +54,7 @@ void main(){
     return;
   }
   Pixel p=readPixel(px);
-  bool hand=p.kind==3;
+  bool hand=p.kind==3,water=p.kind==5;
   if(hand){
     // The device has its own lens and a compressed depth range.
     vec4 c=invDevice*vec4(vec3(uv,depth/.032)*2.-1.,1.);
@@ -72,7 +73,8 @@ void main(){
   float nl=dot(p.normal,sun);
   vec3 light=sunColor*(shade.x*occlusion.y*cloud.x);
   vec3 c=diffuseSun(p,nl,V)*light;
-  if(nl>0.)c+=specular(Lobe(V,nv,clamp(l.alpha+.0045,0.,1.)),p.normal,sun,p.f0,nl)*light;
+  float clean=p.f0.g*50.; // water: the part without foam
+  if(nl>0.)c+=(water?vec3(waterSun(p.world,V,p.normal,l.alpha)*clean):specular(Lobe(V,nv,clamp(l.alpha+.0045,0.,1.)),p.normal,sun,p.f0,nl))*light;
 
   // Sky and light bounced between buildings
   vec3 around=cityIrradiance(p.world,p.normal);
@@ -82,7 +84,7 @@ void main(){
 
   // Reflections: what is on screen, then the city's block model, then sky
   vec3 R=reflect(-V,p.normal);
-  R=normalize(mix(R,p.normal,l.alpha*.6));
+  R=water?waterRay(V,p.normal,l.alpha):normalize(mix(R,p.normal,l.alpha*.6));
   vec3 mirror=envSpecular(R,p.rough);
   // One ray stands for a narrow lobe only. On skin or satin paint it would
   // draw the sharp outline of a building, so those take the average below.
@@ -92,12 +94,12 @@ void main(){
     vec4 seen=reflectionAt(uv,depth,p.normal);
     mirror=mix(mirror,seen.rgb,seen.a);
   }
-  if(p.rough>.3){
+  if(p.rough>.3&&!water){
     // Rough surfaces see the same darkened street as their diffuse light.
     vec3 local=cityIrradiance(p.world,R),freeSky=skyIrradiance(R);
     mirror*=mix(vec3(1.),clamp(local/max(freeSky,vec3(.01)),0.,1.6),smoothstep(.3,.6,p.rough));
   }
-  c+=mirror*envBRDF(p.f0,p.rough,nv)*specularOcclusion(nv,open,p.rough);
+  c+=mirror*(water?vec3(waterMirror(nv,l.alpha)*clean):envBRDF(p.f0,p.rough,nv))*specularOcclusion(nv,open,p.rough);
 
   c+=pointLights(p,l,shade.y)*mix(open,1.,.5);
   c+=p.emit;

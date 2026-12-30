@@ -69,7 +69,7 @@ export class Volume{
     const [now,before]=this.history
     now.bind()
     this.resolve.use().tex('current',this.raw.texture).tex('currentFront',this.raw.textures[1]).tex('history',before.texture)
-      .set('fresh',this.fresh||frame.cut?1:0)
+      .tex('halfDepth',this.half.texture).set('fresh',this.fresh||frame.cut?1:0)
     ctx.quad()
     this.fresh=false
     this.history.reverse()

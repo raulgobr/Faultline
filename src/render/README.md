@@ -9,14 +9,14 @@ Everything runs from one offline file, in Firefox and Chrome, with no extension 
 | # | Pass | Module | Output |
 |---|---|---|---|
 | 1 | Sun shadow maps, flash shadow atlas | `shadows.js` | depth textures |
-| 2 | Room occupants (old `rooms` pass) | `renderer.js` | `officeView` RGBA8 |
+| 2 | Room occupants | `geometry-pass.js` | `officeView` RGBA8 |
 | 3 | Geometry | `geometry-pass.js`, `materials/*` | `gAlbedo gNormal gEmit gDepth` |
 | 4 | Ambient occlusion, contact shadows | `occlusion.js` | half-size `rgba16f`: r = ambient occlusion, g = contact shadow, b = distance |
 | 5 | City light volume, city proxy reflection | `city-light.js` | light volume textures, block map |
 | 6 | Screen-space reflections | `reflections.js` | half-size `rgba16f`: rgb = radiance, a = confidence |
 | 7 | Shadows per pixel | `shade.js` | `rg16f`: r = sunlight, g = light of the strongest flash |
 | 8 | Lighting and sky | `lighting.js`, `environment.js` | `hdr` rgba16f |
-| 9 | Light pools and contact shade on the ground | `renderer.js` | blended into `hdr` |
+| 9 | Light pools and contact shade on the ground | `ground-pass.js` | blended into `hdr` |
 | 10 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into `hdr` |
 | 11 | Particles, fire, tracers, glass shards | `particles.js` | blended into `hdr` |
 | 12 | Temporal filter, exposure, bloom, tone map, sharpen, grain | `post.js` | canvas |

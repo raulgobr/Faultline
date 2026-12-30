@@ -4,7 +4,11 @@ import {MAT,vec,seeded} from '../src/game/common.js'
 import {geometry} from '../src/game/geometry.js'
 import {coach} from '../src/game/automotive-coach.js'
 import {vehicleShapes} from '../src/game/automotive.js'
+import {wheelParts} from '../src/game/automotive-wheels.js'
+import {cabShapes} from '../src/game/automotive-cab.js'
 import {styleOf,commuter} from '../src/game/automotive-parts.js'
+import {buildUnit} from '../src/game/fleet.js'
+import {massOf} from '../src/game/physics.js'
 import {traffic} from '../src/game/traffic.js'
 
 // The meshes are drawn with their backs culled, so a hole, a flipped triangle
@@ -59,24 +63,31 @@ test('Vehicle meshes stay inside the unit box that their instances scale',()=>{
   }
 })
 
-test('Shading normals and triangle winding both face out of the bodywork',()=>{
-  for(const model of models){
-    const {boxes}=coach(model)
-    for(const [name,mesh] of Object.entries(coach(model).shapes)){
-      const s=boxes[bare(name.slice(model.length))]?.s||[1,1,1]
-      let all=0,wrong=0
-      for(let i=0;i<mesh.length;i+=24){
-        const p=j=>vec(mesh[i+j*8]*s[0],mesh[i+j*8+1]*s[1],mesh[i+j*8+2]*s[2])
-        const a=p(0),face=p(1).sub(a).cross(p(2).sub(a)),area=face.length()
-        all+=area
-        for(let j=0;j<3;j++){
-          const k=i+j*8+3,n=vec(mesh[k]/s[0],mesh[k+1]/s[1],mesh[k+2]/s[2]).normalize()
-          if(n.dot(face)<-.25*area){wrong+=area;break}
-        }
-      }
-      // Slivers at the rolled edge of a panel may lean over a little.
-      assert.ok(wrong<=all*.004,`${name} ${(100*wrong/all).toFixed(2)}% of the area is inside out`)
+// The share of a mesh whose winding and normals disagree, at its real size.
+function insideOut(mesh,s){
+  let all=0,wrong=0
+  for(let i=0;i<mesh.length;i+=24){
+    const p=j=>vec(mesh[i+j*8]*s[0],mesh[i+j*8+1]*s[1],mesh[i+j*8+2]*s[2])
+    const a=p(0),face=p(1).sub(a).cross(p(2).sub(a)),area=face.length()
+    all+=area
+    for(let j=0;j<3;j++){
+      const k=i+j*8+3,n=vec(mesh[k]/s[0],mesh[k+1]/s[1],mesh[k+2]/s[2]).normalize()
+      if(n.dot(face)<-.25*area){wrong+=area;break}
     }
+  }
+  return wrong/all
+}
+
+test('Shading normals and triangle winding both face out of the bodywork',()=>{
+  const meshes=Object.entries(cabShapes()).map(([name,{mesh,box}])=>[name,mesh,box.s])
+  for(const model of models){
+    const {boxes,shapes}=coach(model)
+    for(const [name,mesh] of Object.entries(shapes))meshes.push([name,mesh,boxes[bare(name.slice(model.length))]?.s||[1,1,1]])
+  }
+  // Slivers at the rolled edge of a panel may lean over a little.
+  for(const [name,mesh,s] of meshes){
+    const share=insideOut(mesh,s)
+    assert.ok(share<=.004,`${name} ${(100*share).toFixed(2)}% of the area is inside out`)
   }
 })
 
@@ -97,6 +108,45 @@ test('No view from the street looks through a car at any level of detail',()=>{
       assert.ok(hits>rays*.8,kind+' '+level+' hits '+hits)
       assert.ok(backs<=hits*.015,`${kind} ${level}: ${backs} of ${hits} rays meet the inside`)
     }
+  }
+})
+
+test('Trucks and patrol cars hide their insides at any distance as well',()=>{
+  const tanker=styleOf('tanker'),fleet={tanker:{...levels('tanker'),base:tanker.base,s:tanker.s}}
+  for(const kind of ['patrol','engine']){
+    const u=buildUnit(kind)
+    fleet[kind]={near:u.full,far:u.distant,base:u.s.y*.5,s:u.s}
+  }
+  for(const [kind,{base,s,...distances}] of Object.entries(fleet)){
+    const rng=seeded(11)
+    for(const [level,parts] of Object.entries(distances)){
+      const mesh=soup(parts)
+      let hits=0,backs=0
+      for(let i=0;i<220;i++){
+        const a=rng()*Math.PI*2
+        const from=vec(Math.sin(a)*(s.x*.5+5),.3+rng()*3-base,Math.cos(a)*(s.z*.5+4))
+        const to=vec((rng()-.5)*s.x*.7,.4+rng()*(s.y*.8-.4)-base,(rng()-.5)*(s.z-1))
+        const seen=look(mesh,from,to.sub(from).normalize())
+        if(seen.hit)hits++
+        if(seen.hit&&!seen.front)backs++
+      }
+      assert.ok(hits>150,`${kind} ${level} hits ${hits}`)
+      assert.ok(backs<=hits*.015,`${kind} ${level}: ${backs} of ${hits} rays meet the inside`)
+    }
+  }
+})
+
+test('A patrol car carries the full panels nearby and their light twins far away',()=>{
+  const u=buildUnit('patrol'),shell=list=>list.filter(a=>a.shape.startsWith('saloonShell')).map(a=>a.shape)
+  assert.deepEqual(shell(u.full),['saloonShell'])
+  assert.deepEqual(shell(u.distant),['saloonShellFar'])
+  const triangles=list=>list.reduce((n,a)=>n+shapes[a.shape].length/24,0)
+  assert.ok(triangles(u.full)<18000)
+  assert.ok(triangles(u.distant)<triangles(u.full)*.5)
+  // The wheels sit on the axles that the steering and the hulls use.
+  for(const j of u.wheels){
+    const tyre=u.full.find(a=>a.shape==='tyre'&&a.p.distanceTo(j.origin)<.001)
+    assert.ok(tyre&&Math.abs(tyre.s.x*.5-j.radius)<.001)
   }
 })
 
@@ -124,4 +174,27 @@ test('The traffic mix deals every style in a repeatable order',()=>{
     assert.ok(count(kind)>share,`${kind} ${count(kind).toFixed(3)}`)
   }
   assert.ok(new Set([0,1,2,3,4,5,6,7].map(commuter)).size===3)
+})
+
+test('No light shows between a tyre, its rim and the chassis side of a wheel',()=>{
+  for(const design of [{},{rim:.6,face:'steel'},{rim:.56,face:'steel'},{rim:.72}])for(const x of [-1,1]){
+    const {tyre,barrel,disc}=wheelParts(x,.4,0,.4,.25,design)
+    const lists={near:[tyre,barrel,disc],far:[{...tyre,shape:'tyreFar'},{...barrel,shape:'rimFar'}]}
+    for(const [level,parts] of Object.entries(lists)){
+      const mesh=soup(parts),rng=seeded(3)
+      for(const side of [-1,1])for(let i=0;i<80;i++){
+        const a=rng()*Math.PI*2,r=Math.sqrt(rng())*.36,from=vec(x+side*2,.4+rng()*.3,rng()-.5)
+        const seen=look(mesh,from,vec(x,.4+r*Math.cos(a),r*Math.sin(a)).sub(from).normalize())
+        assert.ok(seen.hit&&seen.front,`${level} rim ${design.rim} seen from ${side} at ${r.toFixed(3)}`)
+      }
+    }
+  }
+})
+
+test('Every car record keeps one field layout and the weight of its model',()=>{
+  const cars=traffic(),layouts=new Set(cars.map(c=>Object.keys(c).join()))
+  // A second layout makes the driving loop look every field up twice.
+  assert.equal(layouts.size,1)
+  const mass=kind=>massOf(cars.find(c=>c.kind===kind))
+  assert.ok(mass('hatch')<mass('car')&&mass('car')<mass('van')&&mass('van')<mass('tanker'))
 })

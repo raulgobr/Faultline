@@ -38,8 +38,8 @@ test('a collapse groans, roars, crashes and settles in the order the structure f
   assert.ok(rest.roar===0&&rest.crush===0&&rest.grit===0)
 })
 test('mass, speed and distance decide how loud the fall is',()=>{
-  const level=(mass,speed,distance)=>{
-    const bed=new Collapse(),arena={falling:[chunk({materialMass:mass,velocity:vec(0,-speed,0),p:vec(0,1.7,-distance)})]}
+  const level=(mass,speed,distance,load)=>{
+    const bed=new Collapse(),arena={falling:[chunk({materialMass:mass,load,velocity:vec(0,-speed,0),p:vec(0,1.7,-distance)})]}
     let layers
     for(let t=0;t<4;t+=.04)layers=bed.step(ear,arena,t)
     return layers.roar
@@ -49,6 +49,13 @@ test('mass, speed and distance decide how loud the fall is',()=>{
   assert.ok(level(2000,12,60)>usual*1.5)
   assert.ok(level(2000,8,500)<usual*.5&&level(2000,8,500)>usual*.1)
   assert.equal(level(2000,0,60),0)
+  // Floors it has flattened and carries along count like its own mass.
+  assert.equal(level(2000,8,60,1800),level(3800,8,60))
+})
+test('steel groans while a block rests on floors that yield, and not in free fall',()=>{
+  const strain=state=>new Collapse().step(ear,{falling:[chunk(state)]},0).strain
+  assert.ok(strain({loaded:true}))
+  assert.equal(strain({}),null)
 })
 test('a distant fall reaches the ear as late as its crash',t=>{
   const {ctx,restore}=installAudio(new FakeAudioContext())

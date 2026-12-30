@@ -2,10 +2,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {SceneBatches} from '../src/game/render-scene.js'
 import {StreetProps} from '../src/game/street-props.js'
-import {Mover,PANELS,ROAD} from '../src/game/movers.js'
+import {Mover,PANELS,ROAD,HULLS} from '../src/game/movers.js'
 import {ResidentBatch} from '../src/game/resident-batch.js'
 import {Occupants} from '../src/game/occupants.js'
-import {STRIDE} from '../src/game/batches.js'
+import {Batch,STRIDE} from '../src/game/batches.js'
+import {CollapseMotion} from '../src/game/motion.js'
 import {tree} from '../src/game/flora.js'
 import {vec,quat,rot,seeded} from '../src/game/common.js'
 
@@ -98,6 +99,43 @@ test('a packed car follows brakes, dents, lost panels and its wheels',()=>{
   assert.equal(mover.car(PANELS,7).shapes.get('box').count,1)
   car.roadParts[0].color=0xffffff
   assert.equal(colour(80),1,'silent changes are picked up in time')
+})
+
+test('distant cars use their plain shapes and cast the shadow of their closed body',()=>{
+  const car={hulls:[part(),part(1)],bodyParts:[part()],roadParts:[part(0,{shape:'saloon',low:'saloonFar'}),part(1,{shape:'trim'})],outline:[part()]}
+  const shapes=(mover,level)=>[...mover.car(level,1).shapes].map(([name,{count}])=>name+':'+count).sort()
+  assert.deepEqual(shapes(new Mover(car),ROAD),['box:1','saloonFar:1'])
+  assert.deepEqual(shapes(new Mover(car),HULLS),['box:2'])
+  assert.deepEqual(shapes(new Mover({...car,caster:part(0,{shape:'saloonCast'})}),HULLS),['saloonCast:1'])
+})
+
+test('a car is drawn between two physics steps, like everything else that moves',()=>{
+  const body=[part()],car={kind:'car',vehicle:true,p:vec(0,1,-6),q:quat(),s:vec(2,1,4),hulls:[],lights:[],damage:0,
+    parts:body,bodyParts:body,roadParts:body,outline:body}
+  const arena=city([car]),scene=new SceneBatches(),motion=new CollapseMotion(),view={}
+  scene.setup(arena)
+  motion.frame(view,1)
+  motion.beforeStep(arena)
+  car.p.x=1
+  motion.frame(view,.25)
+  scene.update(arena,camera(),'high',true,view)
+  assert.equal(scene.moving.shapes.get('box').array[0],.25)
+  assert.equal(car.p.x,1)
+})
+
+test('a ruin that is cleared away leaves the others on the card as they are',()=>{
+  const ruin=x=>({p:vec(x,0,-20),s:vec(4,1,4),revision:1,steps:[]}),arena=city([]),scene=new SceneBatches(),built=[]
+  const update=()=>scene.update(arena,camera(),'high',false,{})
+  arena.ruins=[ruin(0),ruin(8),ruin(16)]
+  arena.ruinRevision=1
+  scene.setup(arena)
+  scene.ruinModel=({ruin})=>{const model=new Batch();model.add('box',ruin.p,ruin.s);built.push(ruin);return model}
+  update()
+  assert.deepEqual([built.length,drawn(scene.world)],[3,3])
+  arena.ruins.splice(1,1)
+  arena.ruinRevision++
+  update()
+  assert.deepEqual([built.length,drawn(scene.world)],[3,2])
 })
 
 test('people behind windows are posed in every other frame, but at once after a cut or up close',()=>{

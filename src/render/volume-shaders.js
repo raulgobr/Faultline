@@ -49,9 +49,9 @@ float roomToSee(float raw,float t){
   return min(raw,mix(.05,RANGE,smoothstep(12.,52.,t)))*smoothstep(.4,5.5,t);
 }
 float thickness(vec3 p,float near,float blur){
-  vec3 place=dustPlace(p);
-  float r=textureLod(dustVolume,place,0.).r;
-  return r<.012?0.:dustCarve(r,near,dustLumps(p,place,blur,0.));
+  vec3 place=dustPlace(p),bend;
+  float lumps=dustLumps(p,place,blur,0.,bend);
+  return dustCarve(textureLod(dustVolume,place+bend,0.).r,near,lumps);
 }
 // Weak on purpose: a beacon tints the dust around it and no more, while a
 // blast, a hundred times stronger, still lights up the cloud from within.
@@ -76,19 +76,23 @@ vec4 marchDust(vec3 dir,float limit,float noise,out float mean){
   float c=dot(dir,sun),t=span.x+noise*(.9+.01*span.x),sum=0.;
   // The peak towards the sun, and two wider lobes for light that has bounced.
   vec3 lobes=vec3(forwardPeak(c,.62),forwardPeak(c,.28),.25);
-  vec3 ambient=vec3(0.);
+  vec3 ambient=vec3(0.),cellSize=1./vec3(textureSize(dustVolume,0));
   int lit=0;
   for(int i=0;i<${steps};i++){
     if(t>=span.y||clear<.012)break;
-    vec3 p=eye+dir*t,place=dustPlace(p);
-    vec4 cell=textureLod(dustVolume,place,0.);
+    vec3 p=eye+dir*t,place=dustPlace(p),bend;
     float near=textureLod(dustNear,place,0.).r;
-    if(cell.r<.012){t+=near>.001?1.9+.007*t:7.5;continue;}
+    if(near<.001){t+=6.5;continue;}
+    if(textureLod(dustVolume,place,0.).r<.004){t+=1.6+.007*t;continue;}
     float ds=min(.75+.0085*t,span.y-t+.05),blur=clamp(log2(t*.0085),0.,3.);
     // Around the eye the lumps are thin enough to see through. There they
     // show as wisps, so the fog is never an even grey.
-    float close=1.-smoothstep(9.,45.,t),lumps=dustLumps(p,place,blur,close);
-    float density=roomToSee(dustCarve(cell.r,near,lumps),t)*mix(1.,.25+1.5*lumps,close);
+    float close=1.-smoothstep(9.,45.,t),lumps=dustLumps(p,place,blur,close,bend);
+    // Half a cell of random offset, averaged over time, rounds off what is
+    // left of the grid in old dust. Fresh clouds keep their firm edge.
+    vec3 shake=(fract(noise+vec3(0.,.33,.67)+float(i)*vec3(.618,.755,.57))-.5)*cellSize;
+    vec4 cell=textureLod(dustVolume,place+mix(bend+shake,bend*.3,smoothstep(.2,.45,near)),0.);
+    float density=roomToSee(dustCarve(cell.r,near,lumps),t)*mix(1.,.45+1.1*lumps,close);
     if(density>.0008){
       if((lit&3)==0)ambient=cityIrradiance(p,vec3(0.,1.,0.))*.58+cityIrradiance(p,-dir)*.24;
       lit++;
@@ -139,21 +143,27 @@ void main(){
   front=min(mix(limit,mean,1.-dust.a),4e4);
 }
 `
-// Blends with earlier frames. The march jitters every ray, this removes the grain.
+// Blends with earlier frames. The march jitters every ray in a pattern that
+// evens out over 3 x 3 pixels, so neighbours at the same depth are averaged
+// first and what is left of the grain fades over time. Opaque clouds have
+// little grain and keep their detail instead.
 export const resolveShader=()=>frameBlock+distanceGLSL+`
 in vec2 uv;
-uniform sampler2D current,currentFront,history;
+uniform sampler2D current,currentFront,history,halfDepth;
 uniform float fresh;
 out vec4 color;
 void main(){
   ivec2 px=ivec2(gl_FragCoord.xy),last=textureSize(current,0)-1;
-  vec4 now=texelFetch(current,px,0),mean=vec4(0.),square=vec4(0.);
+  vec4 mean=vec4(0.),square=vec4(0.);
+  float z=texelFetch(halfDepth,px,0).r,total=0.;
   for(int i=0;i<9;i++){
-    vec4 c=texelFetch(current,clamp(px+ivec2(i%3-1,i/3-1),ivec2(0),last),0);
-    mean+=c;square+=c*c;
+    ivec2 q=clamp(px+ivec2(i%3-1,i/3-1),ivec2(0),last);
+    vec4 c=texelFetch(current,q,0);
+    float w=1./(1.+60.*abs(texelFetch(halfDepth,q,0).r-z)/z);
+    mean+=c*w;square+=c*c*w;total+=w;
   }
-  mean/=9.;
-  vec4 spread=sqrt(max(square/9.-mean*mean,0.));
+  mean/=total;
+  vec4 spread=sqrt(max(square/total-mean*mean,0.)),now=mix(texelFetch(current,px,0),mean,smoothstep(0.,.35,mean.a));
   vec3 p=eye+normalize(viewRay(uv))*texelFetch(currentFront,px,0).r;
   vec4 q=prevViewProj*vec4(p,1.);
   vec2 st=q.xy/q.w*.5+.5;

@@ -2,8 +2,9 @@ import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
 import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
 import {leafSway} from './materials/foliage.js'
-import {boatSail} from './materials/water.js'
+import {boatSail} from './materials/wakes.js'
 import {Shoreline} from './materials/shoreline.js'
+import {indexed} from './indexed.js'
 import {geometry} from '../game/geometry.js'
 
 const varyings=way=>['vec3 w','vec3 n','vec3 local','vec3 face','vec2 uv'].map(v=>`${way} ${v};`).join('\n')+
@@ -42,7 +43,8 @@ void main(){
     tint.a=1.;
   }
   w=center.xyz+turn(local);
-  n=turn(normal);
+  // Lumps squashed into flat shards of glass must not shine like cut stones.
+  n=turn(id==8.?normalize(normal/max(dimensions.xyz,vec3(1e-3))):normal);
   face=normal;
   uv=st;
   paneAxis=vec3(0.);
@@ -143,21 +145,6 @@ void main(){
   color=vec4(vec3(rgb),float(room&255u))/255.;
 }
 `
-
-// Share equal corners of a triangle list, so the card shades each once.
-function indexed(data){
-  const known=new Map(),index=new Uint16Array(data.length/8),kept=[]
-  for(let i=0;i<index.length;i++){
-    const corner=data.subarray(i*8,i*8+8),key=corner.join()
-    let at=known.get(key)
-    if(at===undefined){
-      known.set(key,at=known.size)
-      kept.push(...corner)
-    }
-    index[i]=at
-  }
-  return {index,corners:new Float32Array(kept)}
-}
 
 const stillWater=new Float32Array(32)
 function attribute(gl,index,size,stride,offset,divisor){

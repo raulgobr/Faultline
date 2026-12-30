@@ -66,7 +66,7 @@ export function personMeshes(){
 export function geometry(){
   const shapes={
     cabin:cabin(),
-    barrel:new CylinderGeometry(.5,.5,1,36),ring:new TorusGeometry(.47,.03,8,36),
+    barrel:new CylinderGeometry(.5,.5,1,36),orb:new SphereGeometry(.5,36,24),ring:new TorusGeometry(.47,.03,8,36),
     billboard:new PlaneGeometry(),
     cone:new CylinderGeometry(.025,.5,1,24),
     rock:new DodecahedronGeometry(.57,0), glass:new IcosahedronGeometry(.58,0)

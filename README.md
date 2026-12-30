@@ -101,7 +101,7 @@ The first patrol takes 15 seconds of simulation time after a report. Separate co
 
 These intervals apply once enough damage has been reported. Patrol officers engage at short range and low altitude. Helicopters and military units can engage higher and farther away. Turrets must turn toward you before firing. A damaged helicopter can trail smoke, shed its rotor and fall. Fire engines respond to fires independently. Your armor recovers after a break in incoming hits. When it runs out, the game redeploys you.
 
-**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet eventually lowers the wanted level.
+**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet and out of sight eventually lowers the wanted level.
 
 Red and orange rings mark enemies. Gold marks the current focus. **X** prioritizes tanks, helicopters, armored carriers, soldiers, officers and patrol cars, in that order. Among equal threats, the enemy with the most health left takes priority. A falling helicopter is a last resort. Walls, other people and rubble can block a lock. Release **X** to resume manual aim.
 
@@ -178,7 +178,7 @@ For the 0.7.5 realism results, see [audit/realism-075/README.md](audit/realism-0
 - `src/game/device.js`, `autocannon.js`, `melee.js` and `melee-models.js` handle weapons, swings and first-person models.
 - `src/game/district.js`, `boroughs.js`, `northbank.js`, `interior.js`, `traffic.js`, `automotive.js` and `quay-traffic.js` generate and populate the city.
 - `src/game/response.js`, `dispatch.js`, `fleet.js`, `crowd.js`, `person-contact.js`, `outcomes.js`, `drivers.js`, `occupants.js` and `hazards.js` handle pursuit, crews and pedestrians.
-- `src/game/renderer.js`, `render-scene.js`, `occlusion.js`, `ground-light.js`, `shaders.js` and `software.js` implement the rendering paths. `looks.js` defines the lighting presets, with Clear daylight first.
+- `src/render/` draws the game with WebGL 2, see [src/render/README.md](src/render/README.md). `src/game/render-scene.js`, `occlusion.js` and `ground-light.js` choose what it draws. `src/game/software.js` and its helpers draw the game without a graphics card. `looks.js` defines the lighting presets, with Clear daylight first.
 - `src/map.js`, `src/stats.js`, `src/ui.js` and `index.html` contain the map, reports and menus.
 
 The [gameplay preview](Faultline-preview.mp4) uses scripted cameras and the game's own physics, graphics and sound effects. Select **Play here without sound** in the [audit](Faultline-audit.html#evidence) for a self-contained, silent 540p copy. Use the separate MP4 for full resolution and stereo audio. It was rendered offline at 720p with the interface hidden. The footage illustrates the simulation. Use the FPS counter in a live session to measure performance on your machine.
