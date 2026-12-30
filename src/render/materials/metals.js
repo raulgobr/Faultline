@@ -37,11 +37,11 @@ void louverSurface(inout Surface s,float px){
   float period=lies?.05:span.y<.45?.024:span.y<1.2?.055:.11;
   float t=fract(local.y/period),near=resolved(period,px)*(1.-border);
   // Blades lean out at the bottom, so the upper gap stays in shade.
-  float gap=smoothstep(.6,.7,t)*(1.-smoothstep(.93,1.,t));
-  relief(s,vec3(0.,lies?0.:-.62,0.)*(1.-gap)*near);
-  float shade=mix(1.,.16,gap)*mix(.72,1.,smoothstep(.0,.25,t));
-  s.albedo*=mix(mix(.7,1.,border),shade,near);
-  s.ao*=mix(mix(.72,1.,border),mix(1.,.2,gap),near);
+  float gap=smoothstep(.68,.76,t)*(1.-smoothstep(.92,1.,t));
+  relief(s,vec3(0.,lies?0.:-.55,0.)*(1.-gap)*near);
+  float shade=mix(1.,.34,gap)*mix(.66,1.,smoothstep(.0,.3,t))*mix(1.,.86,smoothstep(.4,.68,t));
+  s.albedo*=mix(mix(.76,1.,border),shade,near);
+  s.ao*=mix(mix(.8,1.,border),mix(1.,.36,gap),near);
   if(border>.5)bevelled(s,.01,px);
   // Rain leaves grey runs below the frame.
   s.albedo*=1.-.22*smoothstep(.45,.8,grain3(vec3(at.x*13.,at.y*.9,2.)).x);
@@ -94,9 +94,9 @@ void metalSurface(inout Surface s){
   float top=max(base.r,max(base.g,base.b)),low=min(base.r,min(base.g,base.b));
   float warmth=base.r/max(base.b,.001),earth=base.r/max(base.g,.001);
   float longest=max(size.x,max(size.y,size.z)),slim=min(size.x,min(size.y,size.z));
-  bool bare=low>.2&&low>top*.79&&warmth<1.09;
-  bool rusted=top<.21&&warmth>1.7&&earth>1.4&&earth<3.3&&(earth>1.52||top<.11);
   bool onCar=mover>.5&&longest<2.6&&device<.5;
+  bool bare=low>(onCar?.09:.2)&&low>top*.79&&warmth<1.09;
+  bool rusted=top<.21&&warmth>1.7&&earth>1.4&&earth<3.3&&(earth>1.52||top<.11);
   vec3 cell=onCar||device>.5||mover>.5?local:w;
   vec4 cloud=grain3(cell*vec3(3.1,2.3,3.1)+size*7.);
   if(rusted){
@@ -110,13 +110,12 @@ void metalSurface(inout Surface s){
     float bright=smoothstep(.3,.62,low);
     s.albedo=base/top*mix(.58,.74,bright);
     if(onCar||device>.5){
-      // Trim and wheels: lacquered alloy, or chrome when authored white.
-      s.rough=mix(.24,.1,bright)+.05*cloud.x;
-      relief(s,grain3(local*vec3(23.,19.,23.)).yzw*.012);
-      coat(s,vec3(.2,.17,.14),.6,.0);
-      float grime=smoothstep(.34,.1,w.y)*.35*(1.-.7*climate.z);
-      s.albedo*=1.-.5*grime;
-      s.rough+=.25*grime;
+      // Trim and wheels: machined alloy, chrome when authored almost white.
+      // Brake dust greys the inner parts and the lower half of the car.
+      float grime=(smoothstep(.75,.15,w.y)*.4+.12)*(1.-.6*climate.z)*step(device,.5);
+      s.albedo*=mix(vec3(1.),vec3(.62,.58,.54),grime*(.6+.8*cloud.x));
+      s.rough=mix(.3,.09,bright)+.16*grime;
+      relief(s,grain3(local*vec3(23.,19.,23.)).yzw*.01);
     }else{
       // Galvanised sheet: crystals a few centimetres across.
       vec4 crystal=grain3(cell*41.);
@@ -140,10 +139,11 @@ void metalSurface(inout Surface s){
     // Soot runs down from ledges. Chips and joints let rust through.
     float run=grain3(vec3(cell.x*7.,cell.y*.45,cell.z*7.)).x;
     s.albedo*=1.-.3*smoothstep(.5,.85,run)*(1.-abs(face.y));
-    if(!onCar){
-      float chip=smoothstep(.735,.8,grain3(cell*vec3(17.,13.,17.)).x*.6+cloud.x*.45);
-      float foot=dark&&w.y<1.2?smoothstep(.55,.0,w.y)*.4*cloud.x:0.;
-      rustOver(s,clamp(chip*.85+foot,0.,1.),cell.xy*.9+cell.z*.7);
+    if(!onCar&&slim<.33&&top<.25){
+      // Small chips gather where water stands, and at the foot of a post.
+      float wet=smoothstep(.6,.82,grain3(cell*vec3(2.3,1.3,2.3)+31.).x)+smoothstep(.5,.0,w.y)*.7;
+      float chip=mix(.16,smoothstep(.6,.7,grain3(cell*vec3(61.,43.,61.)).x),resolved(.02,px));
+      rustOver(s,clamp(wet*chip,0.,.9),cell.xy*.9+cell.z*.7);
     }
     vec4 brushMarks=grain3(cell*vec3(70.,31.,70.));
     relief(s,brushMarks.yzw*.02*resolved(.016,px));
@@ -174,14 +174,15 @@ void signSurface(inout Surface s){
     s.emit=vec3(1.,.66,.33)*lit*pane*(.08+2.2*climate.x);
     return;
   }
-  // Letters are cut from a coverage mask. The noise in the threshold is
-  // resolved by the temporal filter into edges finer than a pixel.
+  // Letters are cut from a coverage mask. The camera shifts by a fraction of
+  // a pixel every frame, which smooths the edges. Letters smaller than the
+  // pixels keep their average coverage through noise.
   if(face.z<.95)discard;
   float rows=float(textureSize(labels,0).y)/32.,px=pixelSize();
   vec2 st=vec2(uv.x,(uv.y+seed)/rows),g=vec2(dFdx(st.x),dFdy(st.x))*float(textureSize(labels,0).x);
   float ink=texture(labels,st).r,texels=max(length(g),length(vec2(dFdx(st.y),dFdy(st.y)))*rows*32.);
   float edge=clamp((ink-.42)/clamp(texels*.42,.10,1.)+.5,0.,1.);
-  if(edge<=mix(.5,ign(gl_FragCoord.xy,frameIndex),step(.5,quality)))discard;
+  if(edge<=mix(.5,ign(gl_FragCoord.xy,frameIndex),step(.5,quality)*smoothstep(1.2,2.6,texels)))discard;
   s.rough=.45;
   s.f0=.05;
   if(device>.5){
