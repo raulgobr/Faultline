@@ -1,4 +1,4 @@
-import {random} from './audio-space.js'
+import {limit,random} from './audio-space.js'
 import {destruction} from './audio-destruction.js'
 
 // Tools, weapons and signals. `at` says where a sound lives. 'ear' stays with
@@ -174,6 +174,34 @@ const weapons={
   }}
 }
 
+// Jets and what they fire. The engines themselves are in audio-flight.js.
+const aircraft={
+  // `size` is the distance at the closest point, in metres.
+  jetPass:{gate:.3,sources:4,most:2,fade:1.1,weight:1.5,deep:true,send:.45,loud:metres=>1.1+.5*limit(1-metres/160,0,1),
+    play(s){
+      const near=limit(1-s.size/160,0,1)
+      s.take('rip',{level:1.3+.5*near,rate:1.02+.12*near})
+      if(near>.1)s.take('crack',{level:1.1*near,rate:.82})
+      s.take('thump',{level:.35+.45*near,rate:.72,deep:true})
+      s.take('roll',{level:.42+.3*s.built,rate:.78,deep:true,at:.12})
+    }},
+  // The motor lights with a bang and pulls away along the rail.
+  missileLaunch:{gate:.12,sources:5,most:3,fade:.6,weight:1.6,deep:true,send:.4,loud:()=>1.3,play(s){
+    s.take('crack',{level:1.1,rate:1.2})
+    s.take('fireball',{level:.95,rate:1.5})
+    s.take('thump',{level:.5,rate:1.4,deep:true})
+    s.sweep('air',5200,900,.62,1.05,.02,.05,.9)
+    s.sweep('air',1500,420,.5,1.5,.05,.12,.7)
+  }},
+  // One beep in the headset for each that the simulation sends. The pitch lies
+  // where a collapse is thin and the ear is keen, and never varies by chance.
+  missileWarning:{...menu,gate:.045,sources:2,most:4,fade:.06,weight:6,play(s){
+    const close=limit(s.size,0,1),hz=1750+520*close,level=.15+.055*close
+    s.sweep('triangle',hz,hz,level,.082,0,.004,0,.05)
+    s.sweep('sine',hz*1.5,hz*1.5,level*.42,.078,.001,.004,0,.046)
+  }}
+}
+
 const street={
   horn:{gate:.46,sources:2,fade:.5,send:.5,loud:()=>.16,play(s){
     const f=random(359,414),length=random(.59,1.29)
@@ -186,7 +214,7 @@ const street={
   }}
 }
 
-export const recipes=Object.fromEntries(Object.entries({...destruction,...melee,...signals,...weapons,...street})
+export const recipes=Object.fromEntries(Object.entries({...destruction,...melee,...signals,...weapons,...aircraft,...street})
   .map(([kind,r])=>[kind,{family:kind,gate:.09,weight:1,fade:.3,sources:3,most:3,send:.3,at:'world',...r}]))
 
 // Level of an event at the listener. The louder of its two bands counts.

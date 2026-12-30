@@ -7,6 +7,8 @@ import {TAU,limit} from './audio-space.js'
 const HI=44100,MID=22050,LOW=11025
 // Seconds of reverberation in a dense street.
 const REPLY=1.5
+// Pitch of a jet's turbine when it stands still, in hertz.
+export const WHINE=1480
 
 let state=1
 const white=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return state*4.656612873e-10}
@@ -259,6 +261,28 @@ export const oneShots={
     }
     finish(out,rate)
   }},
+  // The noise cone behind a jet sweeps over the listener, like canvas torn in
+  // two. The highs go with the aircraft and the rumble stays.
+  rip:{count:2,seconds:2.2,rate:MID,late:true,paint(out,rate){
+    const flap=wander(rand(36,50),rate),top=.1
+    let a=0,b=0,k=0,amp=0
+    for(let i=0;i<out.length;i++){
+      if(i%32===0){
+        const age=i/rate-top
+        k=pole(430+5600*Math.exp(-Math.max(0,age)/.26),rate)
+        amp=(age<0?(1+age/top)**2:.66*Math.exp(-age/.15)+.34*Math.exp(-age/.62))*
+          (1+.5*flap(32))*1.9/Math.sqrt(k/(2-k))
+      }
+      a+=(white()-a)*k;b+=(a-b)*k
+      out[i]=b*amp
+    }
+    for(let i=0;i<210;i++){
+      const age=-.24*Math.log(rand(.004,1))
+      shock(out,Math.floor((top+age)*rate),rate,rand(.0005,.0018),rand(.3,1)**2*1.5*Math.exp(-age/.4))
+    }
+    drive(out,1.8)
+    finish(out,rate)
+  }},
   // A heavy round leaves the muzzle.
   round:{count:4,seconds:.6,rate:HI,paint(out,rate){
     shock(out,0,rate,rand(.0016,.0023),1)
@@ -326,6 +350,29 @@ export const loops={
       const at=Math.floor(rand(0,out.length/rate)*rate),level=rand(.05,.8)**1.6
       burst(out,at,rate,rand(1800,6500),rand(.0012,.004),level)
       ring(out,at,rate,rand(560,3000),rand(.002,.006),level*.6)
+    }
+  }},
+  // Exhaust at full thrust. Its pressure waves steepen into small shocks on
+  // the way out, and the ear takes hundreds of them a second for tearing.
+  tear:{seconds:5,rate:MID,late:true,paint(out,rate){
+    const flap=wander(14,rate),gust=wander(3.4,rate),k=pole(1700,rate),low=pole(210,rate)
+    let a=0,b=0,c=0,amp=1
+    for(let i=0;i<out.length;i++){
+      if(i%32===0)amp=.6+.27*flap(32)+.18*gust(32)
+      a+=(white()-a)*k;b+=(a-b)*k;c+=(b-c)*low
+      out[i]=(b-c)*2.1*amp
+    }
+    for(let i=0,n=out.length/rate*170;i<n;i++){
+      shock(out,Math.floor(rand(0,1)*out.length),rate,rand(.0005,.0021),rand(.12,1)**2.4*1.15)
+    }
+    drive(out,1.3)
+  }},
+  // Fan and compressor, heard from ahead. Two close partials beat slowly.
+  whine:{seconds:2,rate:MID,exact:true,late:true,paint(out,rate){
+    for(let i=0;i<out.length;i++){
+      const phase=i/rate*TAU
+      out[i]=.4*Math.sin(phase*WHINE)+.17*Math.sin(phase*(WHINE+6.5))+.12*Math.sin(phase*WHINE*1.5+.4)+
+        .09*Math.sin(phase*WHINE*2+1.1)+.035*white()
     }
   }},
   // Alternating pressure pulses from the rotor and the exhaust banks.
@@ -400,7 +447,8 @@ for(const [name,entry] of Object.entries(loops))entry.name=name
 
 // Fills a bank one buffer at a time. The caller decides how many to paint
 // per frame, so unlocking the sound does not hold up a menu. The loops used
-// by the menus come first. One-shots become lists of takes.
+// by the menus come first and what is only heard at six stars comes last.
+// One-shots become lists of takes.
 export function* painter(ctx,bank,seed=Math.random()*0x7fffffff){
   state=(seed|0)||1
   const store=entry=>{
@@ -408,11 +456,14 @@ export function* painter(ctx,bank,seed=Math.random()*0x7fffffff){
     buffer.getChannelData(0).set(data)
     return buffer
   }
-  for(const [name,entry] of Object.entries(loops)){
-    bank[name]=store(entry)
-    yield name
-  }
-  for(const [name,entry] of Object.entries(oneShots)){
+  const all=[...Object.entries(loops),...Object.entries(oneShots)]
+  for(const late of [false,true])for(const [name,entry] of all){
+    if(!!entry.late!==late)continue
+    if(!entry.count){
+      bank[name]=store(entry)
+      yield name
+      continue
+    }
     bank[name]=[]
     for(let i=0;i<entry.count;i++){
       bank[name].push(store(entry))

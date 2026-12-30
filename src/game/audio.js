@@ -4,6 +4,7 @@ import {Mix} from './audio-mix.js'
 import {Voices,CAP} from './audio-voices.js'
 import {Loops} from './audio-loops.js'
 import {Collapse} from './audio-collapse.js'
+import {Flight} from './audio-flight.js'
 import {recipes,loudness} from './audio-recipes.js'
 import {siren,scrape,rumble,screen} from './audio-sources.js'
 import {soundscape,tools,quiet} from './audio-scape.js'
@@ -28,8 +29,10 @@ export class AudioFX {
     this.obstacles=new WeakMap()
     this.queries=0
     this.nextUpdate=0
+    this.falling=0
     this.pending=[]
     this.collapse=new Collapse()
+    this.flight=new Flight()
     this.scape=quiet()
     this.towers=null
     this.built=0
@@ -207,16 +210,19 @@ export class AudioFX {
       fx.contacts.length=0
     }
     // The falling masses and the rest of the city take turns, so that no
-    // frame pays for both. Tools in hand respond on every tick.
+    // frame pays for both. Tools in hand and whatever flies past at half the
+    // speed of sound respond on every tick.
     this.turn=!this.turn
     if(this.turn)this.wreckage(arena,t)
     else soundscape(this,this.loops,this.scape,arena,fx,{t,drive:limit(speed/55,0,1),built:this.built,inside:this.room?.inside})
+    this.flight.step(this,this.loops,arena?.response,t,this.voices.rate)
+    this.voices.floor=Math.max(this.falling,this.flight.loud)
     tools(this.loops,{t,beam,held,melee:arena?.melee})
   }
   wreckage(arena,t){
     const layers=this.collapse.step(this,arena,t)
     if(layers.strain)this.play('creak',layers.strain.p,layers.strain.size)
-    this.voices.floor=this.collapse.play(this,this.loops,layers,this.voices.rate)
+    this.falling=this.collapse.play(this,this.loops,layers,this.voices.rate)
   }
   pause(){
     this.contact=null
@@ -228,6 +234,8 @@ export class AudioFX {
     this.obstacles=new WeakMap()
     this.pending.length=0
     this.collapse.reset()
+    this.flight.reset()
+    this.falling=0
     this.scape=quiet()
     this.nextUpdate=0
     this.prev=null
