@@ -98,19 +98,30 @@ test('a wreck burns for more than a minute unless it is hosed out',()=>{
   assert.equal(hosed.fires.length,0)
 })
 
-test('the furthest fire makes room for a new one and the total stays bounded',()=>{
-  const fx=new Effects(),limit=fireLimit[fx.quality]
+test('a crowded city drops the furthest street flame first and keeps wrecks and ruins burning',()=>{
+  const fx=new Effects(),arena=world(),limit=fireLimit[fx.quality]
   fx.eye.copy(eye)
   const near=fx.ignite(vec(0,1,50),1,null,false,60)
-  const far=fx.ignite(vec(0,1,-400),1,null,false,60)
-  for(let i=2;i<limit;i++)fx.ignite(vec(i*8-90,1,20),1,null,false,60)
-  assert.ok(near.fuel&&far.fuel)
+  const far=fx.ignite(vec(0,1,-300),1,null,false,60)
+  const ruin=fx.ignite(vec(0,1,-400),1,null,false,60)
+  ruin.fed=true
+  for(let i=3;i<limit;i++)fx.ignite(vec(i*8-90,1,20),1,null,false,60)
+  fx.step(dt,arena)
+  assert.ok(near.fuel>0&&far.fuel>0&&ruin.fuel>0)
+  // Flames without anything below them come and go without a cost.
+  for(let i=0;i<8;i++)fx.ignite(vec(i*8-30,40,70),1,null,true,60)
+  fx.step(dt,arena)
+  assert.ok(far.fuel>0&&fx.fires.length===limit)
   fx.ignite(vec(4,1,56),1,null,false,60)
-  assert.equal(far.fuel,0,'the distant one dies down')
-  assert.ok(near.fuel>0,'the oldest is right in front of the player')
-  for(let i=0;i<60;i++)fx.ignite(vec(i*8-240,1,-80),1,null,false,60)
-  assert.ok(fx.fires.length<=limit+4)
-  assert.ok(fx.fires.includes(near)&&!fx.fires.includes(far))
+  for(let i=0;i<30;i++)fx.step(dt,arena)
+  assert.equal(far.fuel,0,'the distant flame dies down')
+  assert.equal(fx.fires.filter(f=>f.fuel>0).length,limit,'and nothing else does')
+  for(let i=0;i<60;i++){
+    fx.ignite(vec(i*8-240,1,-80),1,null,false,60)
+    fx.step(dt,arena)
+    assert.ok(fx.fires.length<=limit+4)
+  }
+  assert.ok(fx.fires.includes(near)&&fx.fires.includes(ruin)&&!fx.fires.includes(far))
 })
 
 test('a fire on rubble burns for a minute, one on the bare street does not',()=>{

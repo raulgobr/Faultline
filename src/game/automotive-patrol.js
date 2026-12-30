@@ -25,7 +25,9 @@ export function patrolBody(box,livery){
   mesh('Glass',0x15232c,M.GLASS,{param:2})
   for(const piece of ['Bonnet','Nose','Tail'])mesh(piece,WHITE,M.CAB,{near:true})
   mesh('Bright',0xc9ccce,M.CAB,{near:true})
-  mesh('Livery',livery,M.CAB)
+  mesh('Livery',livery,M.CAB,{near:true})
+  // The light shell is coarser, so its livery stands off a little further.
+  mesh('Livery',livery,M.CAB,{far:true}).s.x*=1.02
   for(const side of [-1,1])for(const [piece,color] of [['Head',HEAD],['Stop',STOP]]){
     const {p,s,yaw}=lamp[piece],[x,y,z]=fit(p)
     box(side*x,y,z,s[0]*K[0],s[1]*K[1],s[2],color,M.GLOW,rot(0,side*yaw),'saloon'+piece+(side>0?'R':'L'))

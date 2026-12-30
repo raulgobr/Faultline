@@ -69,6 +69,8 @@ function coversFire(u,fire,t){
 }
 // However many tanks are firing, they open at most two bays a second.
 const BREACH_INTERVAL=.5
+// Seconds between the last confirmed sighting and the first fading star.
+const SIGHT_COOLDOWN=9
 function cover(arena,origin,dir,range,u){
   const ph=arena.physics
   return ph.responseRay?ph.responseRay(origin,dir,range,u):ph.ray(origin,dir,range,u)
@@ -250,6 +252,9 @@ export class Response {
     if(this.sighted()){
       if(this.searching)this.acquire()
       else this.remember()
+      // Nobody calls off a chase while the target is in plain sight. Stars
+      // only fade behind cover, out of range or after vanishing.
+      this.coolAt=Math.max(this.coolAt||0,t+SIGHT_COOLDOWN)
       return
     }
     if(!this.searching){

@@ -167,9 +167,7 @@ function overlap(a,b){
   return true
 }
 
-// Open defect: with the new bodies one pair leaves the junction in the same
-// lane, 2.6 m inside each other for 8 s.
-test('After a collapse drivers brake, turn round or run, and the streets around it empty',{todo:'two cars leave a junction inside each other'},async()=>{
+test('After a collapse drivers brake, turn round or run, and the streets around it empty',async()=>{
   await Physics.ready()
   const horns=[],a=new Arena('free',(kind,p,s,dir,obj)=>{
     if(kind==='horn')horns.push(obj)

@@ -7,7 +7,7 @@ const STEEL=0x9ea5a8, CHROME=0xced0c9, RUBBER=0x15181c, BLACK=0x101419, DARK=0x2
 const GLASS=0x193043, WHITE=0xf0f0ea, IVORY=0xe6e1ca, BLUE=0x104483, RED=0xb51d21
 const AMBER=0xffa426, LAMP=0xffefcb, STOP=0xe4271b, FLASH=0xff241d, AZURE=0x176eff
 const GREEN=0x636d58, SHADE=0x434a3c, MOSS=0x858870, SAND=0xb9a777, IRON=0x44484a
-const X=vec(1,0,0), ACROSS=rot(0,0,Math.PI*.5), ALONG=rot(Math.PI*.5)
+const X=vec(1,0,0), ACROSS=rot(0,0,Math.PI*.5), ALONG=rot(Math.PI*.5), BACKWARD=rot(-Math.PI*.5)
 const steering=quat()
 const desert=new Map([[GREEN,0xae9b77],[MOSS,0xcbbb98],[SHADE,0x776a51]])
 const SIDES=[-1,1]
@@ -27,6 +27,9 @@ const models={
   helicopter:[2.85,3.7,10.8,7.95,helicopter]
 }
 
+// Large turned and domed parts get the fine cylinder and sphere.
+const smoother=(shape,size)=>size<.3?shape:shape==='drum'?'barrel':shape==='ball'?'orb':shape
+
 // Design dimensions use the road as y=0. Each joint keeps the original
 // local offsets of its children so recoil and rotor motion never accumulate
 // distortion. Collision volumes stay attached to the main chassis.
@@ -45,7 +48,7 @@ export function buildUnit(kind) {
     }
     return a
   }
-  const box=(x,y,z,sx,sy,sz,c,m=M.PLAIN,q=ID,shape='box')=>add(part(x,y,z,sx,sy,sz,c,m,q,shape))
+  const box=(x,y,z,sx,sy,sz,c,m=M.PLAIN,q=ID,shape='box')=>add(part(x,y,z,sx,sy,sz,c,m,q,smoother(shape,Math.max(sx,sz))))
   const line=(a,b,t,c,m=M.METAL,shape='rod')=>add(link(vec(...a),vec(...b),t,c,m,shape))
   const hull=(x,y,z,sx,sy,sz,weight,q=ID)=>u.hulls.push({p:vec(x,y,z).sub(center),q,s:vec(sx,sy,sz),weight})
   const joint=(x,y,z,create)=>{
@@ -283,14 +286,14 @@ export function shedRotor(arena,u) {
   arena.emit('spark',hub,2.4,UP.clone().applyQuaternion(u.q))
 }
 
+const placed=(box,a)=>box(a.p.x,a.p.y,a.p.z,a.s.x,a.s.y,a.s.z,a.color,a.mat,a.q,a.shape)
 function wheel({u,box,joint},side,x,z,r,width,colour=STEEL,look={face:'steel',rim:.6}) {
   const {tyre,barrel,disc}=wheelParts(side*x,r,z,r,width,{...look,colour})
-  const put=a=>box(a.p.x,a.p.y,a.p.z,a.s.x,a.s.y,a.s.z,a.color,a.mat,a.q,a.shape)
-  const fixed=()=>{put(tyre);put(barrel)}
+  const fixed=()=>{placed(box,tyre);placed(box,barrel)}
   if(z>=0)fixed()
   const j=joint(side*x,r,z,()=>{
     if(z<0)fixed()
-    put(disc)
+    placed(box,disc)
   })
   j.radius=r
   u.wheels.push(j)
@@ -353,33 +356,36 @@ function engine(m) {
   hull(0,1.98,1.737,2.43,1.67,6.724,30)
   hull(0,.37,-3.58,2.39,.74,.951,5)
   hull(0,.37,3.32,2.39,.74,2.574,10)
-  box(0,.712,0,2.31,.476,10.124,BLACK)
-  const shapes=cabShapes()
-  for(const [piece,c,mat] of [['Skirt',RED,M.CAB],['Cab',WHITE,M.CAB],['Glass',GLASS,M.GLASS],['Trim',BLACK,M.PLAIN],['Bright',CHROME,M.METAL]]){
-    const {p,s}=shapes['crew'+piece].box
-    box(...p,...s,c,mat,ID,'crew'+piece).thin=piece!=='Skirt'
+  box(0,.712,0,1.7,.476,9.9,BLACK)
+  // The Canvas fallback draws boxes, so it needs one per body only.
+  const shapes=cabShapes(),shell=(name,c,mat,thin=true)=>{
+    const {p,s}=shapes[name].box
+    return Object.assign(box(...p,...s,c,mat,ID,name),{thin})
   }
-  box(0,1.283,-5.059,1.548,1.008,.145,CHROME,M.METAL,ID,'trim')
-  box(0,1.275,-5.149,1.362,.873,.045,0x303743,M.LOUVER)
+  shell('crewSkirt',RED,M.CAB,false)
+  shell('crewCab',WHITE,M.CAB)
+  shell('crewGlass',GLASS,M.GLASS).param=2
+  shell('crewTrim',BLACK,M.PLAIN)
+  shell('crewBright',CHROME,M.METAL)
+  shell('gearCab',RED,M.CAB,false)
+  shell('gearTrim',BLACK,M.PLAIN)
+  box(0,1.24,-5.059,1.548,.92,.145,CHROME,M.METAL,ID,'trim')
+  box(0,1.24,-5.149,1.362,.8,.045,0x303743,M.LOUVER)
   box(0,.65,-5.232,2.562,.374,.504,STEEL,M.METAL,ID,'trim')
   box(0,.721,-5.495,1.962,.121,.023,AMBER,M.STRIPE)
   box(0,.598,-5.51,.436,.155,.04,0xf5c963)
-  box(0,1.316,-5.182,.241,.184,.031,0xc34029)
-  box(0,1.789,1.587,2.431,1.997,6.99,RED,M.CAB)
+  box(0,1.24,-5.182,.241,.184,.031,0xc34029)
   box(0,2.755,1.59,2.445,.121,6.99,STEEL,M.METAL)
   box(0,1.383,5.095,1.779,1.207,.13,WHITE,M.LOUVER)
   box(0,.644,5.19,2.5,.209,.31,CHROME,M.METAL)
   box(0,2.07,5.116,2.298,.564,.1,AMBER,M.STRIPE)
   for(const side of SIDES) {
-    for(const z of [-3.58,2.61,4.017])wheel(m,side,1.086,z,.545,.334,CHROME)
-    box(side*1.164,1.165,3.345,.228,.115,2.52,STEEL,M.METAL)
-    box(side*1.161,1.165,-3.58,.228,.115,1.31,WHITE,M.CAB)
-    box(side*1.004,1.326,-5.057,.36,.95,.092,BLACK)
-    for(let i=0;i<3;i++)box(side*1.004,1.017+i*.267,-5.118,.32,.187,.081,i===2?STOP:LAMP,M.GLOW,ID,'trim')
+    for(const z of [-3.58,2.61,4.017])wheel(m,side,1.05,z,.545,.334,CHROME)
+    box(side*.94,1.24,-5.03,.32,.92,.16,BLACK,M.PLAIN,ID,'trim')
+    for(let i=0;i<3;i++)box(side*.94,.95+i*.267,-5.1,.27,.19,.06,i===2?STOP:LAMP,M.GLOW,ID,'trim')
     box(side*1.25,.586,-2.337,.304,.098,.84,STEEL,M.METAL)
-    box(side*1.224,1.249,-3.447,.05,.129,3.166,0xf5ca60)
-    box(side*1.224,1.744,-3.447,.05,.046,3.166,WHITE)
-    label(m,'FIRE',side*1.222,1.541,-3.552,1.032,IVORY)
+    box(side*1.216,1.31,-3.29,.02,.09,2.84,0xf5ca60)
+    label(m,'FIRE',side*1.214,1.5,-3.552,1.032,IVORY)
     for(const [z,len] of [[-1.071,1.47],[.888,2.136],[2.744,1.393],[4.219,1.371]]) {
       const y=z>2?1.983:1.75,h=z>2?1.255:1.726
       box(side*1.22,y,z,.041,h,len,0x979e9f,M.LOUVER)
@@ -393,13 +399,13 @@ function engine(m) {
     }
     box(side*1.245,2.674,1.592,.057,.118,6.925,0xf4c156)
     box(side*1.246,2.59,1.592,.05,.031,6.916,WHITE)
-    for(const z of [-1.273,2.356,3.664])box(side*1.257,1.152,z,.074,.065,.132,AMBER,M.GLOW)
+    for(const z of [-1.273,2.356,3.664])box(side*1.222,1.262,z,.03,.06,.13,AMBER,M.GLOW)
     flash(side*1.25,2.298,4.846,.067,.245,.097,FLASH,+(side>0))
     line([side*1.039,2.914,-1.676],[side*1.039,2.914,5],.079,CHROME)
     box(side*1.104,1.54,5.143,.21,1.322,.081,DARK)
     for(let j=0;j<3;j++)box(side*1.104,1.272+j*.26,5.189,.17,.198,.059,j===2?AMBER:STOP,M.GLOW)
     flash(side*1.126,2.779,4.889,.261,.216,.305,FLASH,+(side<0))
-    flash(side*1.246,1.369,-4.658,.098,.262,.245,FLASH,+(side<0))
+    flash(side*1.225,1.5,-4.56,.06,.2,.2,FLASH,+(side<0))
     flash(side*.724,3.156,-4.778,.842,.183,.284,FLASH,+(side>0))
     flash(side*.212,3.149,-4.778,.134,.17,.264,LAMP,3)
   }
@@ -473,9 +479,10 @@ function carrier(m) {
   box(0,1.38,-3.522,.748,.193,.203,IRON,M.METAL)
   box(0,1.353,-3.641,.524,.105,.094,BLACK,M.TIRE)
   box(0,1.776,-2.874,.616,.092,.402,IRON,M.LOUVER,rot(-.464))
-  box(0,1.426,3.586,1.152,.254,1.152,RUBBER,M.TIRE,ALONG,'drum')
-  box(0,1.426,3.736,.669,.099,.669,MOSS,M.PLAIN,ALONG,'drum')
-  box(0,1.426,3.789,.311,.078,.311,SHADE,M.METAL,ALONG,'rod')
+  // The spare wheel faces the road behind.
+  box(0,1.426,3.62,1.152,.3,1.152,RUBBER,M.TIRE,BACKWARD,'tyre')
+  box(0,1.426,3.62,.71,.3,.71,DARK,M.METAL,BACKWARD,'rim')
+  box(0,1.426,3.62,.3,.69,.69,SHADE,M.METAL,rot(0,-Math.PI*.5),'steelR')
   armoredTurret(m,false)
 }
 
@@ -515,11 +522,8 @@ function tank(m) {
       const outer=i===0||i===7
       const y=outer?.57:.485, r=outer?.452:.388
       box(x,y,z,2*r,.558,2*r,BLACK,M.TIRE,ACROSS,'drum')
-      box(x+side*.263,y,z,r*1.778,.067,r*1.778,GREEN,M.PLAIN,ACROSS,'drum')
-      box(x+side*.298,y,z,r*.817,.084,r*.817,SHADE,M.METAL,ACROSS,'rod')
       const spoke=joint(x,y,z,()=>{
-        box(x+side*.334,y,z,.023,r*1.427,.064,MOSS)
-        box(x+side*.334,y,z,.023,.064,r*1.427,MOSS)
+        box(x+side*.29,y,z,.13,r*1.72,r*1.72,GREEN,M.CAB,ID,side>0?'steelR':'steelL')
       })
       spoke.radius=r
       u.wheels.push(spoke)
@@ -694,8 +698,7 @@ function helicopter(m) {
     box(side*3.165,1.342,-.423,.1,.095,.154,side<0?FLASH:0x45ec98,M.GLOW)
     line([side*.99,1.542,-2.806],[side*1.312,.368,-2.552],.106,STEEL)
     line([side*.713,.891,-1.688],[side*1.312,.368,-2.552],.08,IRON)
-    box(side*1.312,.335,-2.552,.667,.252,.667,RUBBER,M.TIRE,ACROSS,'drum')
-    box(side*1.312,.335,-2.552,.365,.268,.365,STEEL,M.METAL,ACROSS,'rod')
+    for(const a of Object.values(wheelParts(side*1.312,.335,-2.552,.334,.252,{face:'steel',rim:.56})))if(a.shape)placed(box,a)
   }
   // Tapered tail boom with swept stabilizer, tail wheel and anti-torque fan.
   box(0,2.2,5.005,2.247,8.205,1.973,shell,M.PLAIN,rot(1.431),'cone')
@@ -710,8 +713,8 @@ function helicopter(m) {
   }
   line([0,2.003,5.733],[0,.336,5.418],.112,STEEL)
   line([0,1.507,4.356],[0,.336,5.418],.061,DARK)
-  box(0,.301,5.418,.594,.178,.594,RUBBER,M.TIRE,ACROSS,'drum')
-  box(0,.301,5.418,.356,.192,.356,STEEL,M.METAL,ACROSS,'rod')
+  box(0,.301,5.418,.594,.178,.594,RUBBER,M.TIRE,ACROSS,'tyre')
+  box(0,.301,5.418,.42,.19,.42,STEEL,M.METAL,ACROSS,'drum')
   box(.172,3.57,8.24,.346,.653,.346,IRON,M.METAL,ACROSS,'drum')
   u.tailRotor=joint(.413,3.57,8.24,()=>{
     for(let n=0;n<3;n++) {
