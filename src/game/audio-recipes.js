@@ -1,0 +1,194 @@
+import {random} from './audio-space.js'
+import {destruction} from './audio-destruction.js'
+
+// Tools, weapons and signals. `at` says where a sound lives. 'ear' stays with
+// the player, 'ui' also ignores slow motion and echoes, and anything else has
+// a place in the world. See audio-destruction.js for the other fields.
+const cut={gate:.09,sources:3,fade:.08,send:.15,loud:()=>.4}
+const signal={at:'ear',sources:3,fade:.25,weight:4,send:0,loud:()=>.4}
+const own={at:'ear',sources:4,fade:.2,weight:1.5,send:.2,loud:()=>.6}
+const menu={at:'ui',sources:3,fade:.2,weight:2,loud:()=>.4}
+
+const melee={
+  slash:{...cut,gate:.18,play(s){
+    s.sweep('air',760,4920,.275,.109,0,.032)
+    s.sweep('air',3190,605,.19,.15,.042,.019)
+    s.sweep('triangle',1100,563,.027,.146,.039,.014)
+  }},
+  axeSwing:{...cut,gate:.3,play(s){
+    s.sweep('air',193,1540,.44,.185,0,.058)
+    s.sweep('air',2090,207,.31,.22,.076,.044)
+    s.sweep('sine',96,45,.095,.154,.118,.024)
+  }},
+  sawStart:{...cut,gate:.24,sources:2,play(s){
+    s.sweep('motor',130,750,.23,.29,0,.046)
+    s.sweep('air',1680,4400,.145,.27,0,.048)
+  }},
+  personCut:{...cut,play(s){
+    s.sweep('sine',119,48,.335,.125)
+    s.sweep('air',610,142,.455,.154)
+    s.sweep('air',3180,510,.125,.11,.015)
+  }},
+  metalCut:{...cut,play(s){
+    s.sweep('air',5100,880,.33,.14)
+    s.sweep('sine',2384,2016,.081,.204)
+    s.sweep('triangle',767,589,.093,.166,.003)
+  }},
+  woodCut:{...cut,play(s){
+    s.sweep('air',1560,395,.38,.134)
+    s.sweep('triangle',223,66,.21,.091)
+    s.sweep('crackle',4430,1290,.6,.144)
+  }},
+  glassCut:{...cut,sources:2,play(s){
+    s.take('shards',{level:.5,rate:1.2})
+    s.sweep('air',4110,434,.21,.11)
+  }},
+  concreteCut:{...cut,sources:2,play(s){
+    s.sweep('air',2360,270,.31,.126)
+    s.take('knock',{level:.62,rate:1.3})
+  }}
+}
+
+const signals={
+  hover:{...menu,gate:.065,sources:1,play(s){s.sweep('air',4100,1350,.12,.044)}},
+  click:{...menu,gate:.038,sources:2,play:press},
+  start:{...menu,play:swell},
+  end:{...menu,play:swell},
+  equip:{...signal,weight:1,gate:.055,play(s){
+    press(s)
+    s.sweep('air',900,2440,.18,.12,.052)
+  }},
+  slow:{...signal,weight:1,sources:2,play(s){
+    s.sweep('air',4800,160,.28,.59,0,.025)
+    s.sweep('sine',179,41,.093,.48)
+  }},
+  armor:{...signal,gate:.125,play(s){
+    s.sweep('air',3780,820,.35,.138)
+    s.sweep('sine',177,42,.35,.317)
+    s.sweep('triangle',1230,813,.075,.172)
+  }},
+  alert:{...signal,gate:.32,play(s){
+    s.sweep('air',2600,1240,.19,.316,.012,.07)
+    s.sweep('triangle',577,1370,.084,.338,.064,.06)
+    s.sweep('air',4700,1470,.117,.127,.234)
+  }},
+  // A quiet radio squelch. Each tick is scheduled by the simulation
+  // independently, so it leaves no countdown running during a search.
+  dispatchWarning:{...signal,gate:.45,sources:2,play(s){
+    s.sweep('air',1750,790,.087,.094)
+    s.sweep('sine',710+s.size*52,539,.048,.088,.011)
+  }},
+  reacquire:{...signal,gate:.35,sources:2,play(s){
+    s.sweep('air',3450,1120,.156,.141)
+    s.sweep('triangle',1230,525,.068,.168,.034)
+  }},
+  turretSettle:{...signal,at:'world',gate:.12,send:.2,play(s){
+    s.sweep('motor',680,150,.36,.25,0,.026)
+    s.take('knock',{level:.7,rate:1.35,at:.055})
+    s.sweep('triangle',308,119,.165,.154,.082)
+  }},
+  hit:{...signal,weight:.6,gate:.15,sources:1,loud:()=>.1,play(s){s.sweep('air',2800,780,.16,.057)}},
+  disabled:{...signal,play(s){
+    s.take('groan',{level:.42,rate:.8})
+    s.sweep('air',2930,150,.52,1.51,.01,.038)
+    s.sweep('sine',118,28,.41,1.67)
+    s.sweep('bass',0,0,.9,2.1,.01,.2)
+  }},
+  vanish:{...signal,play(s){
+    s.sweep('air',135,7100,.46,.39,0,.24)
+    s.sweep('sine',55,320,.192,.33,.06,.18)
+  }},
+  arrival:{...signal,play(s){
+    s.sweep('air',5200,184,.524,.43)
+    s.sweep('sine',222,46,.37,.57)
+    s.sweep('bass',0,0,.8,.46,.04)
+  }}
+}
+function press(s){
+  s.sweep('air',3400,970,.19,.075)
+  s.sweep('triangle',420,105,.085,.106,.007)
+}
+function swell(s){
+  s.sweep('air',120,1450,.32,.56,0,.135)
+  s.sweep('sine',126,37,.32,.89,.124)
+  s.sweep('bass',0,0,.5,1.3,.142)
+}
+function launch(from){return s=>{
+  s.sweep('air',620,4700,.34,.29,0,.055)
+  s.sweep('triangle',from,49,.14,.29,.033)
+  s.sweep('air',1780,120,.5,.5,.051)
+}}
+
+const weapons={
+  grapple:{...own,gate:.145,play:launch(810)},
+  throw:{...own,play:launch(240)},
+  grab:{...own,sources:2,play(s){
+    s.sweep('sine',58,344,.12,.28)
+    s.sweep('air',270,2340,.29,.31,0,.05)
+  }},
+  shoot:{...own,sources:5,play(s){
+    s.take('thump',{level:.46,rate:1.42})
+    s.sweep('air',6100,380,.39,.167)
+    s.sweep('triangle',710,68,.2,.186)
+    s.sweep('air',1790,185,.34,.48,.018)
+    s.sweep('bass',0,0,.5,.49,.032)
+  }},
+  // Eight rounds a second need few sources each. The street supplies the
+  // rest of the report.
+  auto:{...own,gate:.081,sources:2,send:.45,play(s){
+    s.take('round',{level:.7,rate:random(.95,1.06)})
+    s.sweep('air',random(4600,7300),2400,.13,.05,.045)
+  }},
+  pierce:{gate:.081,sources:3,fade:.12,send:.2,loud:()=>.4,play(s){
+    s.take('knock',{level:.85,rate:random(1,1.35)})
+    s.sweep('air',4500,650,.35,.195)
+    s.sweep('triangle',random(1600,2300),210,.044,.226,.016)
+  }},
+  enemyShot:{gate:.078,sources:1,fade:.12,send:.5,loud:()=>.6,play(s){
+    s.take('round',{level:.62,rate:random(1.18,1.42)})
+  }},
+  cannon:{gate:.23,sources:4,fade:.5,weight:1.3,deep:true,send:.6,loud:()=>1,play(s){
+    s.take('crack',{level:.85,rate:.9})
+    s.take('fireball',{level:.5,rate:1.35})
+    s.take('thump',{level:.72,rate:1.16,deep:true})
+    s.take('roll',{level:.2+.3*s.built,rate:1.2,deep:true,at:.04})
+  }},
+  meteor:{sources:3,fade:.8,deep:true,loud:()=>.6,play(s){
+    s.sweep('air',227,1390,.63,1.48,0,.89)
+    s.sweep('air',1420,316,.42,1.75,.39,.63,4)
+    s.sweep('bass',0,0,.6,1.98,.15,.83)
+  }},
+  well:{sources:3,fade:1.2,deep:true,loud:()=>.6,play(s){
+    s.sweep('sine',326,38,.22,.72)
+    s.sweep('bass',0,0,.9,3.25,.04,1.87)
+    s.sweep('air',215,1980,.52,3.16,0,2.52,1.6)
+  }},
+  wellPulse:{gate:.13,sources:3,fade:.12,loud:()=>.3,play(s){
+    const last=s.size===2
+    s.sweep('air',650,141,.22,.21)
+    s.sweep('sine',last?350:141,50,last?.35:.18,.14)
+    if(last)s.sweep('air',420,3650,.29,.135,.012)
+  }},
+  spark:{gate:.085,sources:1,fade:.05,send:.1,loud:()=>.13,play(s){
+    s.sweep('air',random(4400,8200),1450,.13,.102)
+  }}
+}
+
+const street={
+  horn:{gate:.46,sources:2,fade:.5,send:.5,loud:()=>.16,play(s){
+    const f=random(359,414),length=random(.59,1.29)
+    s.sweep('sawtooth',f,f*.982,.085,length,0,.049)
+    s.sweep('triangle',f*1.193,f*1.182,.13,length,.014,.044)
+  }},
+  panic:{gate:1.55,sources:2,fade:.8,send:.4,loud:()=>.2,play(s){
+    s.take('cries',{level:.24})
+    s.sweep('air',1650,824,.132,1.8,.035,.447)
+  }}
+}
+
+export const recipes=Object.fromEntries(Object.entries({...destruction,...melee,...signals,...weapons,...street})
+  .map(([kind,r])=>[kind,{family:kind,gate:.09,weight:1,fade:.3,sources:3,most:3,send:.3,at:'world',...r}]))
+
+// Level of an event at the listener. The louder of its two bands counts.
+export const loudness=(recipe,size,obj,place)=>recipe.loud(size,obj)*
+  (place?recipe.deep?Math.max(place.high,place.low*.7):place.high:1)

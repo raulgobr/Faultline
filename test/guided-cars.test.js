@@ -62,7 +62,9 @@ test('A car gets its body back before a falling block arrives and parks again la
   await Physics.ready()
   const a=new Arena('free',()=>{}),{physics}=a
   const still=a.cars.filter(c=>!c.speed&&c.kind==='car'&&Math.abs(c.p.x)<120&&Math.abs(c.p.z)<120)
-  const [car,passed]=still,far=still.find(c=>c.p.distanceTo(car.p)>90&&c.p.distanceTo(passed.p)>90)
+  // The second block falls beside its car. Kerbside objects it knocked over would keep the car awake.
+  const bare=c=>a.city.props.every(o=>Math.hypot(o.p.x-c.p.x-2.7,o.p.z-c.p.z)>4)
+  const car=still[0],passed=still.find(c=>c!==car&&bare(c)),far=still.find(c=>c.p.distanceTo(car.p)>90&&c.p.distanceTo(passed.p)>90)
   const drop=at=>{
     const box={kind:'crate',p:at.clone().add(vec(0,30,0)),q:far.q.clone(),s:vec(1.2,1.2,1.2),density:1.4,parts:[]}
     physics.attach(box)

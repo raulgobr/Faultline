@@ -8,6 +8,7 @@ import {GroundLight} from '../src/game/ground-light.js'
 import {shoreSun,shoreCasters} from '../src/game/shadow-projection.js'
 import {BlockMap,MAP,SURFACE} from '../src/render/block-map.js'
 import {vehicleShapes} from '../src/game/automotive.js'
+import {coach} from '../src/game/automotive-coach.js'
 import {buildUnit,updateUnit} from '../src/game/fleet.js'
 
 const makeBlock=()=>makeTower(28,28,5,5,6,0,seeded(3),7)
@@ -117,21 +118,33 @@ test('R061 reflection silhouettes follow individual surviving roof bays off scre
   assert.ok(!isTower(j)&&roof[j]===0)
 })
 
-test('R062 lighter coachwork, tyre and canopy meshes match the original bounds to a centimetre',()=>{
+test('R062 lighter coachwork, tyre and canopy meshes match the original outline to a few centimetres',()=>{
   const shapes=vehicleShapes()
-  for(const name of ['saloon','estate','windscreen','wagonGlass','tyre']){
-    const full=shapes[name],far=shapes[name+'Far']
-    assert.ok(far.length<full.length*.54)
-    for(let k=0;k<3;k++){
-      const bounds=a=>{
-        let lo=Infinity,hi=-Infinity
-        for(let i=k;i<a.length;i+=8){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}
-        return [lo,hi]
+  const outline=(style,pieces,suffix)=>{
+    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]
+    let size=0
+    for(const piece of pieces){
+      const mesh=shapes[style+piece+suffix],{p,s}=coach(style).boxes[piece]
+      size+=mesh.length
+      for(let i=0;i<mesh.length;i++)if(i%8<3){
+        const k=i%8,x=p[k]+mesh[i]*s[k]
+        lo[k]=Math.min(lo[k],x);hi[k]=Math.max(hi[k],x)
       }
-      const a=bounds(full),b=bounds(far)
-      assert.ok(Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))<.01,name+' axis '+k)
     }
+    return {size,edge:[...lo,...hi]}
   }
+  // Black mouldings are separate until the last level, which paints them over.
+  const plain=['Shell','Cage','Glass'],mid=[...plain,'Black'],panels=[...mid,'Bonnet','Nose','Tail']
+  for(const style of ['saloon','suv','hatch','van']){
+    const near=outline(style,panels,''),far=outline(style,mid,'Far'),low=outline(style,plain,'Low')
+    assert.ok(far.size<near.size*.35&&low.size<near.size*.12,style)
+    near.edge.forEach((x,k)=>{
+      assert.ok(Math.abs(x-far.edge[k])<.03,`${style} far edge ${k} ${(x-far.edge[k]).toFixed(3)}`)
+      // Without its mirrors, the last level is narrower.
+      if(k%3)assert.ok(Math.abs(x-low.edge[k])<.06,`${style} low edge ${k} ${(x-low.edge[k]).toFixed(3)}`)
+    })
+  }
+  assert.ok(shapes.tyreFar.length<shapes.tyre.length*.54)
 })
 test('R062 rocking within the transition zone keeps tyre and glass silhouettes on both vehicle fleets',()=>{
   const car=traffic().find(a=>a.kind==='suv'&&!a.speed)
@@ -139,17 +152,17 @@ test('R062 rocking within the transition zone keeps tyre and glass silhouettes o
   const set=d=>updateCar(car,car.p.clone().add(vec(d,0,0)),1/60)
   set(36)
   const tire=car.parts.find(p=>p.shape==='tyre')
-  const glass=car.parts.find(p=>p.shape==='wagonGlass')
+  const glass=car.parts.find(p=>p.shape==='suvGlass')
   assert.ok(tire&&glass)
   for(const d of [42.5,41.5,42.5,41.5,38.2]){
     set(d)
     assert.ok(car.parts.includes(tire)&&car.parts.includes(glass))
     assert.equal(tire.shape,'tyreFar')
-    assert.equal(glass.shape,'wagonGlassFar')
+    assert.equal(glass.shape,'suvGlassFar')
   }
   set(37.8)
   assert.equal(tire.shape,'tyre')
-  assert.equal(glass.shape,'wagonGlass')
+  assert.equal(glass.shape,'suvGlass')
   for(const kind of ['engine','patrol','apc']){
     const unit=buildUnit(kind)
     unit.hp=1;unit.viewDistance=67

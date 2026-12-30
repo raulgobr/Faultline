@@ -1,8 +1,8 @@
 // Opaque parts of a facade: masonry, metal, the panels between two windows
-// and the weather on them. Textures are in metres: one brick photograph
-// covers 24 courses.
+// and the weather on them. Each photograph is laid at its real size, see
+// public/art/pbr/manifest.json.
 export const facadeWallsGLSL=`
-const float BRICK_TILE=1.65,STONE_TILE=2.6,CONCRETE_TILE=3.2,PANEL_TILE=2.2;
+const float BRICK_TILE=2.,STONE_TILE=2.,CONCRETE_TILE=3.,PANEL_TILE=2.;
 
 // Rain carries dirt down in long streaks. Around 0, about +-.5.
 float runoff(Site a){
@@ -23,13 +23,22 @@ float ashlar(vec2 at,vec2 block,vec2 h,float key,out float tone){
   return 1.-share(g.x-.5,1.-.011/block.x,k.x)*share(g.y-.5,1.-.011/block.y,k.y);
 }
 
+// A stone course that stands a few centimetres proud: its top catches the
+// sky, and it shades the wall below for as far as the sun is high.
+void course(inout Surface m,Site a,float y,float low,float high,float part,float h){
+  bool lit=a.light.z>.02&&a.light.y>0.;
+  float reach=lit?clamp(.07*a.light.y/a.light.z,.03,.35):.09;
+  float body=(over(y-low,h)-over(y-high,h))*part,shade=(over(y-low+reach,h)-over(y-low,h))*part;
+  m.albedo*=(1.+.1*body)*(1.-mix(.62,.28,lit?climate.y:1.)*shade);
+  m.normal=normalize(m.normal+a.up*band(y-high+.02,.02,h)*part*.9);
+}
 // spot: metres from the left edge of the opening's cell and above the floor.
 void facadeWall(inout Surface m,Site a,Layout l,vec2 spot,vec2 cellSize,vec2 h){
   float run=runoff(a),patchy=blotches(a),tone=0.,joint=0.;
   m.f0=.04;
   if(a.family==BRICKWORK){
     // The authored colour is that of the bricks. Mortar fills a sixth of the wall.
-    m.albedo=mix(base,vec3(.35,.32,.28),.17)*(.95+.25*a.luck.z);
+    m.albedo=mix(base*vec3(1.,1.14,.86),vec3(.36,.3,.21),.16)*(.92+.25*a.luck.z);
     pbr(m,BRICK,a.metres/BRICK_TILE+a.luck.xy,a.along,a.up,1.);
     m.albedo*=1.+.5*patchy+.35*run;
     m.rough=max(m.rough,.72);
@@ -51,6 +60,12 @@ void facadeWall(inout Surface m,Site a,Layout l,vec2 spot,vec2 cellSize,vec2 h){
     joint=ashlar(vec2(uv.x*a.width,uv.y*4.),vec2(a.width/4.,a.family==DECO?1.:.8),h,a.lot,tone);
     m.albedo*=(1.+.17*tone+.38*run+.26*patchy)*(1.-.5*joint);
     m.rough=clamp(m.rough,.55,.95);
+    if(a.family==STONE){
+      float x=abs(spot.x-.5*cellSize.x)-.5*cellSize.x+l.pier;
+      course(m,a,spot.y,l.sill-.17,l.sill,over(.11-x,h.x),h.y);
+      // Belt courses divide the shaft every few storeys.
+      if(mod(a.level,5.)==2.)course(m,a,spot.y,3.52,3.84,1.,h.y);
+    }
     return;
   }
   if(a.family==PIERS){
@@ -92,9 +107,9 @@ void spandrel(inout Surface m,Site a,Layout l,vec2 at,vec2 size,vec2 h,float key
     float detail=1.-smoothstep(.02,.09,h.y),inset=min(min(up,high-up),.5*size.x-abs(at.x))-.09;
     float v=a.luck.y<.45?(up/high)*2.5-abs(at.x)/size.x*2.1:at.x/.17,wave=fract(v);
     float field=over(inset,h.y)*step(a.luck.y,.8),ridge=.5-.5*cos(6.2831853*wave);
-    m.albedo=metal*(1.+.3*(ridge-.5)*detail*field-.3*band(inset,.014,h.y)+.5*run);
+    m.albedo=metal*(1.+.14*(ridge-.5)*detail*field-.25*band(inset,.014,h.y)+.5*run);
     m.rough=.46;
-    float lean=sin(6.2831853*wave)*detail*field*.3;
+    float lean=sin(6.2831853*wave)*detail*field*.13;
     bump(m,a.luck.y<.45?vec2(-sign(at.x)*lean*.6,lean):vec2(lean,0.),a.along,a.up);
     return;
   }

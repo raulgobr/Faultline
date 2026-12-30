@@ -7,7 +7,7 @@ import {detailNoise,NOISE_SPAN} from './dust-noise.js'
 // Smoke solver on the graphics card for the dust of falling buildings. The
 // grid sleeps, at no cost, until something raises dust. It then sits around
 // the event, leans towards the player and scrolls in whole cells.
-export const MAX_STEP=1/30
+export const MAX_STEP=1/30,MAX_STEPS=4
 const SOURCES=160,QUADS=3072,FLOATS=16
 const SETTLE=.32,WEIGHT=14,LIFT=7.5,SWIRL=.75
 const WIND=[1.7,-.9]
@@ -190,7 +190,8 @@ export class Dust{
   // clock on the simulation's ticks, so pauses and slow motion just work.
   update(frame){
     const feed=frame.arena?.dust,quality=frame.quality
-    if(quality!==this.quality)this.allocate(quality)
+    // A cloud in the air keeps its grid until it has settled.
+    if(quality!==this.quality&&!(this.awake&&quality&&this.quality))this.allocate(quality)
     if(!quality||!feed)return
     if(feed!==this.feed){this.clear();this.feed=feed;this.clock=feed.clock}
     if(!this.awake){
@@ -199,6 +200,9 @@ export class Dust{
       this.clock=first?Math.min(first.at,feed.clock)-1e-4:feed.clock
       feed.take(this.clock)
       if(!first)return
+      // After a time without a grid the old sources come at once. Catching up
+      // step by step would freeze the picture.
+      this.clock=Math.max(this.clock,feed.clock-MAX_STEPS*MAX_STEP)
     }
     const ahead=feed.clock-this.clock
     if(ahead<1e-5)return
