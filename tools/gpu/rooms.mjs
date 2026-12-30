@@ -42,6 +42,27 @@ const open=(index,f)=>`(async()=>{
     storeys:arena.indoors.storeys.size,count}
 })()`
 const spot=(name,at,fov=78,extra={})=>({shot:name,spot:at,fov,...extra})
+// A camera in front of one resident of the storey, `away` metres off and `aside`
+// radians round from where he looks. `nth` counts those on a chair, or those
+// on their feet.
+const portrait=(on,nth,away,aside,high=1.35)=>({eval:`(()=>{
+  const s=[...run.arena.indoors.storeys].find(s=>s.b===run.arena.inside.tower&&s.f===run.arena.inside.floor)
+  const list=(s.tenants??[]).filter(t=>!!t.seat.on===${on}),t=list[${nth}%(list.length||1)]
+  if(!t)return 'nobody'
+  const yaw=t.seat.yaw+${aside},{p}=t.seat
+  run.spots.portrait={eye:[p.x+Math.sin(yaw)*${away},p.y+${high},p.z+Math.cos(yaw)*${away}],target:[p.x,p.y+.85,p.z]}
+  return list.length+' of them'
+})()`})
+const alarm=age=>({eval:`(()=>{const {crowd,inside}=run.arena;crowd.occupants.walls.get(inside.tower).alarm=crowd.time-${age};return 'alarm'})()`})
+const someone=(name,on,nth,away,aside,high)=>[portrait(on,nth,away,aside,high),spot(name,'portrait',58)]
+// The people of a storey from close by, at their desks and on the floor.
+export const residents=[
+  {tick:2},{eval:open(21,3)},spot('people-office','office'),
+  ...someone('people-desk',true,0,1.7,-.9),...someone('people-desk-side',true,1,1.6,1.7),...someone('people-desk-back',true,2,1.9,2.7),...someone('people-stand',false,0,2,.5),
+  alarm(3),spot('people-office-down','office'),...someone('people-down',true,0,2,-.9,1.5),...someone('people-down-side',true,1,2,1.6,1.5),
+  {eval:open(26,2)},spot('people-flat','flat'),...someone('people-sofa',true,0,1.9,.6),...someone('people-sofa-side',true,1,1.9,-1.1),
+  alarm(3),...someone('people-sofa-down',true,0,2.2,.5,1.5)
+]
 export const rooms=[
   {tick:2},
   still('door-lobby',[26.6,1.9,51],[28.6,1.8,41],62),

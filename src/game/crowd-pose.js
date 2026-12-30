@@ -373,7 +373,11 @@ export function arm(s,a,face,origin,size,width){
   const base=s===1?0:RIGHT,busy=q[base]
   if(!busy&&!g.jolt&&!g.brace&&!g.guard&&!g.floor&&!g.seated&&!g.jump)return
   pole.set(elbow.x-(shoulder.x+wrist.x)*.5,elbow.y-(shoulder.y+wrist.y)*.5,elbow.z-(shoulder.z+wrist.z)*.5).normalize()
-  if(g.seated)reachFor(offset.set(s*.165,g.neckY-.566+.294*g.seated,g.neckZ*.843+.4*g.seated),g.seated,s*.45,-.8,-.55)
+  if(g.seated){
+    // On a keyboard or a wheel, or in the lap of somebody who only sits there.
+    const lap=a.lap||0
+    reachFor(offset.set(s*(.165-.075*lap),g.neckY-.566+.294*g.seated-.115*lap,g.neckZ*.843+(.4-.075*lap)*g.seated),g.seated,s*.45,-.8,-.55)
+  }
   if(busy){
     const x=s*q[base+1],y=q[base+2],z=q[base+3],down=q[FLOOR]
     inChest(offset,x,y,z)

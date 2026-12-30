@@ -139,7 +139,8 @@ export function restTurns(joints){
 const loose=()=>({p:vec(),q:quat(),s:vec(1,1,1),was:vec()})
 
 // Memory of the display alone: the level last drawn, how far the arms are over
-// the head and where the eyes are drawn to. Everything eases, nothing pops.
+// the head, where the eyes are drawn to and how far a weapon is raised.
+// Everything eases, nothing pops.
 // From dust on, which is the powder that a cloud has left on the clothes, it
 // belongs to the smooth bodies: the row in the last picture, the number of
 // that picture, and when and where the pose was taken.
