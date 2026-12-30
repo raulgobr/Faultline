@@ -34,7 +34,6 @@ import { advanceHazards } from './hazards.js'
 import { releaseDispatch } from './dispatch.js'
 import { settleRuins, releaseRuins } from './ruins.js'
 import { Indoors } from './indoors.js'
-import { furnishStorey } from './furnish.js'
 
 const IMPULSE_RADIUS = 9.65
 const maxReach = 420
@@ -106,8 +105,8 @@ export class Arena {
     this.waitForRelease = false
     this.craters=new Craters(this)
     this.inside=null
+    this.storeys=[]
     this.indoors=new Indoors(this)
-    this.indoors.furnish=furnishStorey
     launchFleet(this)
     if(!deferred)this.setupColliders()
   }
@@ -580,7 +579,7 @@ export class Arena {
     if (!tiles.length) return
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
-    for (const furniture of exposeOffices(b,tiles)) this.addRubble(furniture,vec(),false)
+    for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
     const fittings=pruneRoof(b,b.rows.at(-1))
     const outward = vec(p.x-b.x,.6,p.z-b.z).normalize()
     const size = Math.min(7,Math.sqrt(tiles.length)*1.2)

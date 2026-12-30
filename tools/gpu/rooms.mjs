@@ -5,7 +5,7 @@ const still=(name,eye,target,fov=72,extra={})=>({shot:name,eye,target,fov,...ext
 // each of its rooms: the first room of a use is called "office", the next
 // "office1" and so on.
 const open=(index,f)=>`(async()=>{
-  const [{insideOf},{floorPlan}]=await Promise.all(['furnish','floor-plan'].map(n=>import('/src/game/'+n+'.js')))
+  const {floorPlan}=await import('/src/game/floor-plan.js')
   const {arena,player}=run,b=arena.city.towers.find(b=>b.index===${index}),plan=floorPlan(b),{core}=plan
   if(renderer.arena!==arena){renderer.setLook('day');renderer.enter(arena)}
   const y=b.base+${f}*4+1.65,spots=run.spots={}
@@ -14,7 +14,7 @@ const open=(index,f)=>`(async()=>{
   let worst=0,steps=0
   for(;steps<90;steps++){const t=performance.now();arena.indoors.step(1/60);worst=Math.max(worst,performance.now()-t)}
   for(const s of arena.indoors.storeys)s.shown=1
-  const made=insideOf(b.rows[${f}]),count={}
+  const {made}=[...arena.indoors.storeys].find(s=>s.b===b&&s.f===${f}),count={}
   for(const r of made.rooms){
     const n=count[r.use]=(count[r.use]??-1)+1,d=r.doors.find(d=>d.open||d.street)??r.doors[0]
     const x=Math.min(r.x1-.35,Math.max(r.x0+.35,d.p.x-d.dir.x*.5)),z=Math.min(r.z1-.35,Math.max(r.z0+.35,d.p.z-d.dir.z*.5))
@@ -37,8 +37,8 @@ const open=(index,f)=>`(async()=>{
   spots.stairs={eye:at(.35,W/2,0),target:at(L,W*.42,.2)}
   spots['stairs-up']={eye:at(.6,.65,.1),target:at(L*.7,.65,1.9)}
   spots['stairs-half']={eye:at(L-.5,W/2,2),target:at(0,W*.7,1.7)}
-  spots['stairs-door']={eye:at(-2.4,W/2,0),target:at(L,W/2,-.3)}
-  return {b:b.index,size:b.nx+'x'+b.nz,style:made.style.kind,state:made.style.state,parts:made.parts,worst:+worst.toFixed(1),
+  spots['stairs-door']={eye:at(-1,W/2,0),target:at(L,W/2,-.3)}
+  return {b:b.index,size:b.nx+'x'+b.nz,style:made.style.kind,state:made.style.state,parts:made.parts.length,worst:+worst.toFixed(1),
     storeys:arena.indoors.storeys.size,count}
 })()`
 const spot=(name,at,fov=78,extra={})=>({shot:name,spot:at,fov,...extra})
