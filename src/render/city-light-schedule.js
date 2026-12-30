@@ -44,6 +44,11 @@ export class LightSchedule{
     }
     this.pending=true
   }
+  // The sun has moved a little: blend every settled block to the new light.
+  fade(){
+    for(let i=0;i<GRID.blocks;i++)if(this.age[i]>=FRESH)this.age[i]=-FADE
+    this.pending=true
+  }
   weight(age){return age<0?FADE_WEIGHT:age<FRESH?1:1/(age-FRESH+2)}
   // The most urgent blocks: unlit or outdated before settled, near before far.
   pick(count,eye){

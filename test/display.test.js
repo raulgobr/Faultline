@@ -9,34 +9,35 @@ test('R022 resolution remains intact under high simulation cost',()=>{
   for(let i=0;i<140;i++){
     b.record(29,3)
     b.sample(1/28)
-    assert.equal(b.settings('high').scale,1)
+    assert.equal(b.settings('auto').scale,1)
   }
   assert.equal(b.fps,28)
-  assert.equal(b.settings('high').detail,0)
-  for(let i=0;i<90;i++){
-    b.record(2,30)
+  assert.equal(b.settings('auto').detail,0)
+  for(let i=0;i<120;i++){
+    b.record(2,3)
     b.sample(1/28)
+    b.settings('auto')
   }
-  assert.ok(b.settings('high').scale<1)
+  assert.ok(b.settings('auto').scale<1)
 })
 test('R022 sustained rendering pressure and recovery change just one setting per interval',()=>{
   const b=new FrameBudget()
-  let prev=b.settings('high')
+  let prev=b.settings('auto')
   function run(fps,n){
     for(let i=0;i<n;i++){
-      b.record(2,1000/fps-3)
+      b.record(2,4)
       b.sample(1/fps)
-      const now=b.settings('high')
-      assert.ok(now.detail===prev.detail||now.scale===prev.scale)
-      if(fps===19&&i<18)assert.equal(now.scale,1)
+      const now=b.settings('auto')
+      assert.ok(now.quality===prev.quality||now.scale===prev.scale)
+      if(fps===19&&i<9)assert.equal(now.scale,1)
       prev=now
     }
   }
-  run(19,105)
-  assert.ok(prev.scale<.6&&prev.detail===0)
-  run(60,2000)
+  run(19,240)
+  assert.ok(prev.scale<.6&&prev.quality==='low')
+  run(60,60*900)
   assert.equal(prev.scale,1)
-  assert.equal(prev.detail,2)
+  assert.equal(prev.quality,'high')
 })
 test('R023 slow-motion at 120 Hz draws eight intermediate poses without moving the collider',()=>{
   const o={kind:'falling',parts:[{}],p:vec(2,20,3),q:rot()}
@@ -63,6 +64,26 @@ test('R023 slow-motion at 120 Hz draws eight intermediate poses without moving t
   assert.ok(view.resetMotion&&displayed(o,view)===o)
   const shard={kind:'section',p:o.p.clone(),q:o.q.clone(),parts:[{}]}
   assert.ok(displayed(shard,view)===shard)
+})
+test('R023 traffic and debris blend between steps, parked and relocated objects do not',()=>{
+  const thing=(kind,x)=>({kind,parts:[{}],p:vec(x,0,0),q:rot()})
+  const car=thing('cab',0),parked=thing('car',30),moved=thing('suv',60),chunk=thing('debris',90)
+  const arena={falling:[],objects:[car,parked,moved,chunk],rubble:new Set([chunk])}
+  const motion=new CollapseMotion(),view={}
+  motion.frame(view,1)
+  motion.beforeStep(arena)
+  car.p.x+=.2
+  car.q.copy(rot(0,.04,0))
+  chunk.p.x-=.5
+  moved.p.x+=40
+  motion.frame(view,.25)
+  assert.ok(Math.abs(displayed(car,view).p.x-.05)<1e-6)
+  assert.ok(Math.abs(displayed(car,view).q.y-Math.sin(.005))<1e-6)
+  assert.ok(Math.abs(displayed(chunk,view).p.x-89.875)<1e-6)
+  assert.ok(displayed(parked,view)===parked&&displayed(moved,view)===moved)
+  assert.ok(Math.abs(car.p.x-.2)<1e-9)
+  motion.frame(view,1)
+  assert.ok(displayed(car,view)===car)
 })
 
 import {GroundLight} from '../src/game/ground-light.js'

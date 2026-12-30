@@ -2,76 +2,66 @@ import './style.css'
 import './map.css'
 import {createUI} from './ui.js'
 import {Scoreboard} from './stats.js'
+import {Graphics} from './graphics.js'
+import {Capture} from './capture.js'
+import {CityMap} from './map.js'
+import {Progress,createRun,settle,rehearse,runWork} from './startup.js'
 import {Targets} from './game/targets.js'
 import {Input} from './game/input.js'
-import {renderSize,FrameMeter} from './game/viewport.js'
+import {FrameMeter,renderSize} from './game/viewport.js'
 import {lighting} from './game/looks.js'
+import {StepClock} from './game/clock.js'
 import {FrameBudget} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
-import {Player} from './game/player.js'
-import {Arena} from './game/arena.js'
 import {bladeRay} from './game/melee.js'
-import {Effects} from './game/effects.js'
-import {Physics,stepSize} from './game/physics.js'
-import {Renderer} from './render/renderer.js'
-import {loadArt} from './render/art.js'
-import {SoftwareRenderer} from './game/software.js'
-import {Device} from './game/device.js'
+import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
 import {TOOLS} from './game/common.js'
-import {Crowd} from './game/crowd.js'
-import {Response} from './game/response.js'
-import {DustFeed} from './game/dust-feed.js'
-import {CityMap} from './map.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
 
-let canvas=document.getElementById('game')
-let gl=null
-try{
-  gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false,powerPreference:'high-performance'})
-}catch(error){console.warn('WebGL 2 unavailable',error)}
 const audio=new AudioFX()
 const targetCanvas=document.getElementById('targets')
 const targets=new Targets(targetCanvas)
 const stats=new Scoreboard()
-let arena,player,fx,device,renderer
-let screen='menu', mode='free', elapsed=0, previous=0, accumulator=0, frameId
-let loading
+const clock=new StepClock(stepSize)
 const budget=new FrameBudget()
 const meter=new FrameMeter()
-const meterPanel=document.getElementById('frame-meter')
-let performanceInfo=false
-let lastQuality,lastAdaptive
-const maxDimension=gl?Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)):4096
 const motion=new CollapseMotion()
-let images
+const meterPanel=document.getElementById('frame-meter')
+// Touch screens mostly come with small graphics cards.
+const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
+const jump=20              // metres in one frame that count as a camera cut
+let run,arena,player,fx,device,input
+let screen='menu', mode='free', elapsed=0, previous=0, frameId
+let performanceInfo=false, simulated=0, drawn=0, lastScale=1, lastEye=null
 
-function load(){
-  const embedded=JSON.parse(document.getElementById('texture-files')?.textContent||'{}')
-  return Promise.all([Physics.ready(),loadArt(embedded,import.meta.env.BASE_URL)]).then(([,art])=>{images=art})
-}
+const graphics=new Graphics(document.getElementById('game'),{
+  base:import.meta.env.BASE_URL,
+  replaced:canvas=>input?.bindCanvas(canvas),
+  interrupted:recover
+})
+const capture=new Capture({
+  saved(){if(!player?.cleanView&&screen==='playing')ui.notify('Screenshot captured')},
+  failed(){ui.notify('Unable to capture this frame')}
+})
 
 const ui=createUI({
   start, pause, resume, menu, restart:()=>start(mode),
   change(settings){
     audio.configure(settings)
-    if(lastQuality!==settings.quality||lastAdaptive!==settings.adaptive){
-      budget.reset()
-      lastQuality=settings.quality
-      lastAdaptive=settings.adaptive
-    }
+    budget.cut()
+    retune()
   },
+  size:()=>renderSize(innerWidth,innerHeight,devicePixelRatio,{...imageChoice(1),maxDimension:graphics.largest}),
   sound(kind) {
     if(kind==='click')audio.unlock()
     audio.play(kind)
   }
-},!gl)
+},graphics.software)
 audio.configure(ui.settings)
-lastQuality=ui.settings.quality
-lastAdaptive=ui.settings.adaptive
 
-const input=new Input(canvas,{
+input=new Input(graphics.canvas,{
   pause,
   action:key=>{
     if(key==='ControlLeft'||key==='ControlRight')return ui.notify('Use C to descend while moving')
@@ -83,7 +73,10 @@ const input=new Input(canvas,{
       meterPanel.textContent='Measuring frame times…'
       return
     }
-    if(key==='KeyK')return screenshot()
+    if(key==='KeyK'){
+      input.captureUntil=performance.now()+3000
+      return capture.request(input.held('ShiftLeft')||input.held('ShiftRight'))
+    }
     if(key==='KeyM')return openMap()
     if(key==='KeyB')return stats.toggle()
     if(key==='KeyR')motion.discard()
@@ -141,7 +134,7 @@ function openMap(){
 function leaveMap(jumped,resumeInput=true){
   if(!map.visible)return
   map.hide()
-  budget.clearSamples()
+  budget.cut()
   motion.discard()
   document.body.classList.remove('mapping')
   if(!jumped)vanish(previouslyHidden)
@@ -154,30 +147,6 @@ function leaveMap(jumped,resumeInput=true){
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&map.visible)pause()
 })
-
-let captureRequested=false,hideWeapon=false,encodingCapture=false
-function screenshot(){
-  if(captureRequested||encodingCapture)return
-  input.captureUntil=performance.now()+3000
-  captureRequested=true
-  hideWeapon=input.held('ShiftLeft')||input.held('ShiftRight')
-}
-function saveCapture(){
-  captureRequested=hideWeapon=false
-  // Capture before the browser discards the WebGL drawing buffer. The HUD
-  // lives separately in the DOM, keeping the PNG clear of interface elements.
-  encodingCapture=true
-  canvas.toBlob(blob=>{
-    encodingCapture=false
-    if(!blob){ui.notify('Unable to capture this frame');return}
-    const link=document.createElement('a')
-    link.href=URL.createObjectURL(blob)
-    link.download='Faultline-'+new Date().toISOString().replaceAll(':','-')+'.png'
-    link.click()
-    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
-    if(!player?.cleanView&&screen==='playing')ui.notify('Screenshot captured')
-  },'image/png')
-}
 
 // Keep the run safe if the browser reserves a shortcut such as Ctrl+W.
 // Release the native close warning once the user leaves this session.
@@ -197,8 +166,10 @@ function changeScreen(next) {
   if(next==='playing'){
     input.enable()
     previous=0
+    lastEye=null
+    clock.resume()
     meter.reset()
-    budget.clearSamples()
+    budget.cut()
     frameId=requestAnimationFrame(loop)
   }else if(next!=='loading'){
     input.disable()
@@ -217,22 +188,24 @@ function resume() {
 }
 function releaseRun(){
   motion.discard()
-  captureRequested=hideWeapon=false
+  capture.cancel()
   targets.releaseRun()
   map.releaseRun()
-  renderer?.releaseRun()
+  if(arena)graphics.releaseRun()
   arena?.dispose()
-  arena=player=device=fx=null
+  run=arena=player=device=fx=null
 }
 function menu() {
   changeScreen('menu')
   releaseRun()
+  background()
 }
-function emit(kind,p,size=1,dir=null,obj=null){
+function emit(run,kind,p,size=1,dir=null,obj=null){
+  const {arena,player,fx,device,live}=run
   if(kind==='excavate')fx.craters=arena.craters
   if(kind==='slabLand'){
     device.landing(size,p,player)
-    audio.landing(p,size,player.eye)
+    if(live)audio.landing(p,size,player.eye)
     return
   }
   if(kind==='impact'&&obj?.kind==='falling'){
@@ -244,158 +217,247 @@ function emit(kind,p,size=1,dir=null,obj=null){
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
-  audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size)
+  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size)
 }
+
+// The next city is generated, settled and drawn behind the menu or the
+// results. Play then starts at once, or shows how far that work has come.
+let work=null, next=null, tuned='', tuning
+function prepare(){
+  if(next)return Promise.resolve(next)
+  return work??=makeRun().then(run=>next=run).finally(()=>{work=null})
+}
+async function makeRun(){
+  const first=!graphics.ready
+  const progress=new Progress(ui.progress,first?undefined:runWork)
+  // Recordings are synthesised now. The browser keeps the device silent
+  // until the first click.
+  if(first)audio.unlock()
+  await progress.pause('sound')
+  const [run]=await Promise.all([createRun(emit,progress),first&&graphics.prepare(progress.pause)])
+  await Promise.all([settle(run,progress),first&&graphics.complete(progress.pause)])
+  progress.close('shader')
+  run.progress=progress
+  return run
+}
+const imageKey=({look,quality,scale})=>[look,quality,scale].join()
+// The first frames upload the city and let the driver finish its programs.
+function practise(run){
+  tuned=imageKey(ui.settings)
+  return run.practice??=(async()=>{
+    ui.practise(true)
+    try{
+      await rehearse(run,graphics,()=>{
+        const rendering=budget.settings(ui.settings.quality,graphics.software,autoStart)
+        graphics.resize(imageChoice(rendering.scale))
+        const view=compose(run.player,rendering)
+        view.alpha=1
+        map.draw(run.arena,run.player)
+        paint(run,view,stepSize)
+        overlay(run,view)
+      })
+    }finally{ui.practise(false)}
+    run.ready=true
+    ui.progress(1)
+    document.body.dataset.ready='true'
+  })()
+}
+async function background(){
+  try{
+    const run=await prepare()
+    if(screen==='menu'&&run===next)await practise(run)
+  }catch(error){
+    // Play tries again and reports what is wrong.
+    console.warn('Preparation failed',error)
+    ui.progress(1)
+  }
+}
+// Another look or size chosen in the menu is drawn there as well.
+function retune(){
+  if(!next?.ready||screen!=='menu'||tuned===imageKey(ui.settings))return
+  clearTimeout(tuning)
+  tuning=setTimeout(()=>{
+    if(!next||screen!=='menu')return
+    next.practice=null
+    background()
+  },300)
+}
+
 async function start(nextMode) {
   if(screen==='loading'||screen==='playing')return
   mode=nextMode
   audio.unlock()
-  changeScreen('loading')
   input.lock()
   try{
-    await (loading??=load())
-    if(arena)releaseRun()
-    if(!renderer){
-      try{
-        if(gl?.isContextLost?.())throw new Error('WebGL context lost while loading')
-        renderer=gl?new Renderer(gl,images):new SoftwareRenderer(canvas,images)
-      }catch(error){fallbackGraphics(error)}
-    }
-    player=new Player()
-    device=new Device()
-    fx=new Effects()
-    arena=new Arena(mode,emit)
-    stats.bind(arena.score)
-    arena.fx=fx
-    arena.dust=new DustFeed()
-    arena.crowd=new Crowd(arena)
-    arena.response=new Response(arena,player)
-    elapsed=accumulator=0
-    budget.reset()
-    changeScreen('playing')
-    if(!gl)ui.notify('Compatibility mode • Enable WebGL 2 for full detail')
-    audio.play('start')
-    if(document.hidden)pause()
-  }catch(error){loading=null;failed(error)}
+    if(!next?.ready||!graphics.ready){
+      changeScreen('loading')
+      if(arena)releaseRun()
+      const run=await prepare()
+      await graphics.complete(run.progress.pause)
+      await practise(run)
+    }else if(arena)releaseRun()
+    begin(next)
+  }catch(error){failed(error)}
+}
+function begin(made){
+  run=made
+  next=null
+  document.body.dataset.ready=''
+  ;({arena,player,fx,device}=run)
+  run.live=true
+  arena.score.mode=mode
+  stats.bind(arena.score)
+  elapsed=0
+  changeScreen('playing')
+  if(graphics.software)simple()
+  audio.play('start')
+  if(document.hidden)pause()
 }
 
 function failed(error) {
   console.error(error)
   const playing=screen==='playing'
-  menu()
+  next=null
+  changeScreen('menu')
+  releaseRun()
   const detail=String(error?.message||error?.name||error).slice(0,230)
   ui.error('Faultline '+document.querySelector('.version').textContent.trim()+' · '+detail,playing)
 }
 
-// A canvas with a WebGL context cannot provide a 2D context. Replace just
-// the surface and its local handlers. Keep the world, camera, inputs, HUD
-// and the pending screenshot in the same game loop.
-function fallbackGraphics(error){
-  if(!gl)throw error
-  const original=canvas
-  const next=original.cloneNode(false)
-  next.width=next.height=2
-  const fallback=new SoftwareRenderer(next,images)
-  if(!fallback.ctx)throw error
-  console.warn('Using compatibility graphics',error)
-  const old=gl
-  gl=null
-  renderer=fallback
-  original.replaceWith(next)
-  canvas=next
-  input.bindCanvas(next)
-  budget.reset()
-  ui.useCompatibility()
-  resize(1,'low')
+// Drawing stopped because the driver was reset or replaced. The city holds
+// still, the renderer is built again, and the run goes on where it was.
+let recovering=false
+async function recover(){
+  capture.cancel()
+  if(recovering||!graphics.started)return
+  recovering=true
+  if(screen==='playing')ui.notify('Restoring graphics',Infinity)
   try{
-    if(!old.isContextLost?.())old.getExtension?.('WEBGL_lose_context')?.loseContext?.()
-  }catch{}  // Driver cleanup is optional once the new surface is live.
-  ui.notify('Compatibility graphics active')
+    const quiet=new Progress(()=>{},[])
+    while(!graphics.ready)await graphics.complete(quiet.pause)
+    motion.discard()
+    clock.resume()
+    budget.cut()
+    previous=0
+    if(graphics.software)simple()
+    else if(screen==='playing')ui.notify('Graphics restored')
+    if(next){
+      next.practice=null
+      next.ready=false
+      background()
+    }
+  }catch(error){failed(error)}
+  finally{recovering=false}
+}
+function simple(){
+  ui.useCompatibility()
+  ui.notify(graphics.reason+' • Simple graphics in use')
 }
 
-canvas.addEventListener('webglcontextlost',event=>{
-  event.preventDefault()
-  if(!gl||event.target!==canvas)return
-  if(!images)return
-  try{fallbackGraphics(new Error('WebGL context lost'))}catch(error){failed(error)}
-})
-
-function resize(resolution,active) {
-  const requested=gl?ui.settings.quality:'low'
-  const {width,height}=renderSize(innerWidth,innerHeight,devicePixelRatio,requested,active,resolution,!gl,maxDimension)
-  // Shrink before growing to avoid an intermediate full-width portrait
-  // buffer when the window changes its orientation.
-  if(width<canvas.width)canvas.width=width
-  if(height!==canvas.height)canvas.height=height
-  if(width>canvas.width)canvas.width=width
+// What the player and the frame budget ask for, see renderSize.
+function imageChoice(level){
+  const {quality,scale}=ui.settings
+  return {auto:quality==='auto'?autoStart:null,scale,level,compatible:graphics.software}
+}
+function compose(player,rendering){
+  const view=player.view(ui.settings),{width,height}=graphics.canvas
+  view.quality=rendering.quality
+  view.lod=rendering.lod
+  view.look=ui.settings.look
+  view.sharpen=ui.settings.sharpen
+  view.software=graphics.software
+  view.aspect=width/height
+  return view
 }
 
 function frame(now) {
   const age=previous?Math.max(0,(now-previous)/1000):0
-  const dt=Math.min(.11,age)
   previous=now
+  if(!graphics.ready)return
   elapsed+=age
-  if(!map.visible)budget.sample(age,ui.settings.adaptive)
-  const rendering=budget.settings(gl?ui.settings.quality:'low',!gl)
+  const rendering=pace(age,now)
+  const begun=performance.now()
+  const steps=clock.advance(age,player.slow?.25:1)
+  simulate(steps,clock.dt)
+  arena.score.tick(age)
+  stats.refreshPeople()
+  const drawing=performance.now()
+  if(!player.cleanView||map.visible)map.draw(arena,player)
+  if(!map.visible)draw(rendering,age)
+  const done=performance.now()
+  simulated=drawing-begun
+  drawn=done-drawing
+  budget.record(simulated,drawn)
+  clock.record(steps,simulated/1000,drawn/1000)
+  if(arena.score.ended) {
+    changeScreen('end')
+    audio.play('end')
+    background()
+  }
+}
+// Decides on size and detail for this frame.
+function pace(age,now){
+  const {quality}=ui.settings,{card}=graphics
+  if(!map.visible){
+    if(lastEye&&lastEye.distanceToSquared(player.eye)>jump*jump)budget.cut()
+    lastEye=(lastEye??player.eye.clone()).copy(player.eye)
+    if(card)budget.observe(card.waiting(),card.ms)
+    budget.sample(age,quality==='auto'||graphics.software)
+  }
+  const rendering=budget.settings(quality,graphics.software,autoStart)
   arena.detail=rendering.detail
-  if(!map.visible)resize(rendering.scale,rendering.quality)
-  const simStart=performance.now()
+  if(!map.visible){
+    // A resized window is a cut. A size chosen by the budget is not.
+    if(graphics.resize(imageChoice(rendering.scale),now)&&rendering.scale===lastScale)budget.cut()
+    lastScale=rendering.scale
+  }
+  return rendering
+}
+function simulate(steps,dt){
   player.look(dt,input,ui.settings)
   if(!map.visible&&input.held('KeyX'))player.focus(targets.focus(arena,player),dt)
-  const simTime=dt*(player.slow?.25:1)
   // Mouse look and flight remain responsive during time dilation. The rigid
   // body solver and every weapon share a fixed 60 Hz simulation clock.
   if(dt>0&&!map.visible){
-    const steps=Math.ceil(dt/stepSize)
+    const moves=Math.ceil(dt/stepSize-.01)
     const rescue=player.waterRescue
-    for(let i=0;i<steps;i++)player.move(dt/steps,input,arena)
+    for(let i=0;i<moves;i++)player.move(dt/moves,input,arena)
     if(player.waterRescue>rescue)ui.notify('Flight engaged over water')
   }
-  accumulator+=simTime
-  while(accumulator>=stepSize){
-    motion.beforeStep(arena)
+  for(let i=0;i<steps;i++){
+    // The picture blends the last two states, so only the last step matters.
+    if(i===steps-1&&clock.alpha<1)motion.beforeStep(arena)
     arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire()})
     arena.crowd.step(stepSize,player.eye,player)
     fx.step(stepSize,arena)
     arena.dust.step(stepSize,arena)
-    accumulator-=stepSize
   }
-  arena.score.tick(age)
-  stats.refreshPeople()
-  const drawStart=performance.now()
-  if(!player.cleanView||map.visible)map.draw(arena,player)
-  if(map.visible){
-    if(arena.score.ended)changeScreen('end')
-    return
-  }
-  const view=player.view(ui.settings)
-  motion.frame(view,accumulator/stepSize)
-  view.quality=rendering.quality
-  view.look=ui.settings.look
-  view.software=!gl
-  view.aspect=canvas.width/canvas.height
+}
+function draw(rendering,age){
+  const view=compose(player,rendering)
+  motion.frame(view,clock.alpha)
+  if(!paint(run,view,clock.dt))return recover()
+  if(performanceInfo)measure(view,age)
+  audio.update(player.eye,player.dir,player.velocity.length(),player.slow,!!arena.beam,!!arena.held,arena,fx)
+  overlay(run,view)
+}
+function paint({arena,player,fx,device},view,dt){
   arena.crowd.build(view)
-  const weapon=device.update(dt,elapsed,canvas.width/canvas.height,player,arena)
-  const visibleWeapon=player.cleanView||hideWeapon||player.vanished?null:weapon
+  const weapon=device.update(dt,elapsed,view.aspect,player,arena)
+  const visibleWeapon=player.cleanView||capture.clean||player.vanished?null:weapon
   const effects=fx.build(arena,view,player)
-  try{
-    renderer.render(arena,view,effects,visibleWeapon)
-  }catch(error){
-    fallbackGraphics(error)
-    view.software=true
-    view.quality='low'
-    view.aspect=canvas.width/canvas.height
-    renderer.render(arena,view,effects,visibleWeapon)
-  }
-  if(captureRequested)saveCapture()
-  if(performanceInfo){
-    const sample=meter.add(age)
-    const key=(gl?lighting(view.look).name:'Compatibility')+'  ·  '+view.quality+'  ·  '+canvas.width+' × '+canvas.height
-    if(sample||meterPanel.dataset.key!==key){
-      meterPanel.dataset.key=key
-      meterPanel.textContent=key+'\n'+(sample||'Measuring frame times…')
-    }
-  }
+  const picture=()=>graphics.draw(arena,view,effects,visibleWeapon)
+  return capture.wanted?capture.take(graphics,picture):picture()
+}
+function measure(view,age){
+  const {width,height}=graphics.canvas
+  const sample=meter.add(age,{simulation:simulated,drawing:drawn,card:graphics.card?.ms})
+  const key=(graphics.software?'Simple graphics':lighting(view.look).name)+'  ·  '+view.quality+'  ·  '+width+' × '+height
+  if(!sample&&meterPanel.dataset.key===key)return
+  meterPanel.dataset.key=key
+  meterPanel.textContent=key+'\n'+(sample||'Measuring frame times…')
+}
+function overlay({arena,player,fx},view){
   targetCanvas.hidden=!ui.settings.targets||player.cleanView||!arena.response.level
   if(!targetCanvas.hidden)targets.draw(arena,view,player)
   const tool=TOOLS[player.weapon]
@@ -404,7 +466,6 @@ function frame(now) {
   const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished?
     bladeRay(arena,player.eye,player.dir,tool.reach,solid):solid
   const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
-  audio.update(player.eye,player.dir,player.velocity.length(),player.slow,!!arena.beam,!!arena.held,arena,fx)
   ui.update({
     view,simTime:arena.time,strikes:arena.strikes,spread:dispersion(arena),
     throwState:arena.held&&!player.cleanView?throwState(arena,player.eye,player.dir):null,
@@ -417,11 +478,6 @@ function frame(now) {
     hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
     locked:input.locked,firing:input.held('Fire')||input.held('Enter')
   })
-  budget.record(drawStart-simStart,performance.now()-drawStart)
-  if(arena.score.ended) {
-    changeScreen('end')
-    audio.play('end')
-  }
 }
 function loop(now) {
   if(screen!=='playing')return
@@ -430,4 +486,4 @@ function loop(now) {
     if(screen==='playing')frameId=requestAnimationFrame(loop)
   }catch(error){failed(error)}
 }
-
+background()

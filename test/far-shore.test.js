@@ -55,11 +55,12 @@ test('buildings keep to their lot and reach the asked height',()=>{
   }
 })
 
-test('far sectors stay out of the terrain batch that is rebuilt while turning',()=>{
+test('far sectors stay out of the terrain batch, which is never culled',()=>{
   const city=district(),scene=new SceneBatches()
   scene.setup({city:{fixed:city.fixed,towers:[]}})
   assert.ok(scene.far.length>=8&&scene.far.length<=16)
-  assert.ok(scene.districts.length<400)
-  const count=scene.far.reduce((n,g)=>n+[...g.batch.shapes.values()].reduce((s,l)=>s+l.count,0),0)
+  const size=batch=>[...batch.shapes.values()].reduce((n,l)=>n+l.count,0)
+  const count=scene.far.reduce((n,g)=>n+size(g.batch),0)
   assert.equal(count,city.fixed.filter(a=>a.sector!==undefined).length)
+  assert.equal(size(scene.terrain),city.fixed.length-count)
 })

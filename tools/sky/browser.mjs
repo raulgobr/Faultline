@@ -3,7 +3,7 @@
 // Firefox WebDriver BiDi. Both are JSON over a WebSocket.
 import {spawn} from 'node:child_process'
 import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
-import {tmpdir} from 'node:os'
+import {constants,tmpdir} from 'node:os'
 import {join} from 'node:path'
 
 const chromeFlags=['--headless=new','--remote-debugging-port=0','--no-first-run','--no-default-browser-check',
@@ -14,6 +14,26 @@ const firefoxPrefs={'webgl.force-enabled':true,'webgl.disabled':false,'gfx.webre
   'network.captive-portal-service.enabled':false,'network.connectivity-service.enabled':false,
   'dom.max_script_run_time':0,'webgl.enable-privileged-extensions':true}
 
+// A browser must not outlive the script that opened it. Node announces its end
+// after errors, but a signal, such as the SIGTERM of `timeout`, stops it at
+// once. Signals are therefore turned into an ordinary end.
+const SIGNALS=['SIGTERM','SIGINT','SIGHUP']
+const quit=signal=>process.exit(128+constants.signals[signal])
+// Helper processes can still write into the throwaway profile for a moment.
+const discard=profile=>rmSync(profile,{recursive:true,force:true,maxRetries:12,retryDelay:50})
+function endWithScript(browser,profile){
+  const end=()=>{
+    browser.kill('SIGKILL')
+    try{discard(profile)}catch{/* Nothing is left to wait for. */}
+  }
+  process.once('exit',end)
+  for(const s of SIGNALS)process.on(s,quit)
+  return ()=>{
+    process.off('exit',end)
+    for(const s of SIGNALS)process.off(s,quit)
+  }
+}
+
 export async function openPage(url,kind='chrome'){
   const profile=mkdtempSync(join(tmpdir(),'faultline-sky-')),chrome=kind==='chrome'
   if(!chrome)writeFileSync(join(profile,'user.js'),
@@ -21,6 +41,7 @@ export async function openPage(url,kind='chrome'){
   const browser=chrome?spawn(process.env.CHROME||'google-chrome',['--user-data-dir='+profile,...chromeFlags],{stdio:['ignore','ignore','pipe']})
     :spawn(process.env.FIREFOX||'firefox',['--headless','--no-remote','--profile',profile,'--remote-debugging-port','0'],
       {stdio:['ignore','ignore','pipe']})
+  const release=endWithScript(browser,profile)
   const address=await new Promise((done,fail)=>{
     let text=''
     browser.stderr.on('data',d=>{text+=d;const m=text.match(/ws:\/\/\S+/);if(m)done(m[0])})
@@ -72,8 +93,8 @@ export async function openPage(url,kind='chrome'){
     const gone=new Promise(done=>browser.once('close',done))
     browser.kill('SIGKILL')
     await gone
-    // Helper processes can still flush the throwaway profile for a moment.
-    for(let i=0;i<10;i++)try{rmSync(profile,{recursive:true,force:true});break}catch{await new Promise(d=>setTimeout(d,200))}
+    discard(profile)
+    release()
   }
   return {evaluate,close}
 }

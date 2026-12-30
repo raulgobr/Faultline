@@ -28,7 +28,7 @@ const smooth=t=>t*t*(3-2*t)
 export const strideLength=v=>v<2?.55+.65*v:1.85+.46*(v-2)
 // Share of the cycle each foot spends on the ground. Below one half both
 // feet are in the air for a moment, which is what makes a run a run.
-export const grounded=v=>clamp(.6-(v-1.7)*.107,.28,.6)
+export const grounded=v=>Math.min(clamp(.6-(v-1.5)*.118,.32,.6),1/strideLength(v))
 
 // One foot at one moment: how far it lies ahead of the hips in metres, how
 // high it is lifted and how it is pitched. The phase runs from 0, when the
@@ -37,7 +37,7 @@ export function footfall(phase,speed,out){
   const cycle=Math.floor(phase/TAU),angle=phase-cycle*TAU
   const share=grounded(speed),swing=TAU*(1-share),travel=strideLength(speed)*share
   const run=clamp((speed-1.9)/2.3,0,1),effort=clamp(speed/.6,0,1)
-  const front=Math.min(.36,travel*.41),land=-.34*(1-.85*run),leave=.98+.24*run
+  const front=Math.min(.36,travel*.41),land=-.34*(1-.85*run),leave=.98+.32*run
   out.cycle=cycle
   out.travel=travel
   if(angle>=swing){
