@@ -35,6 +35,7 @@ import { launchVector, leadPath, markStrike } from './sighting.js'
 import { advanceHazards } from './hazards.js'
 import { releaseDispatch } from './dispatch.js'
 import { settleRuins, releaseRuins } from './ruins.js'
+import { openStations, loosen, shaken, advanceStations } from './petrol.js'
 
 const IMPULSE_RADIUS = 9.65
 const maxReach = 420
@@ -82,6 +83,7 @@ export class Arena {
     this.trafficGrid = new TrafficGrid(car=>this.activate(car))
     this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
+    openStations(this)
     this.lamps = this.city.props.filter(a=>a.kind==='lamp')
     updateSignals(this.lamps,0)
     this.active = new Set()
@@ -129,6 +131,7 @@ export class Arena {
     }
     let count=0
     for (const a of this.city.props) { ph.mount(a); if(++count%64===0)yield }
+    for (const a of this.petrol??[]) for (const o of a.pieces) ph.mount(o)
     for (const car of this.cars) { ph.attach(car,true); if(++count%64===0)yield }
     ph.guides=new GuidedCars(ph,this.cars)
     if(this.city.expanded)for(const b of this.bridges)for(const u of b.units)ph.mountBridge(u)
@@ -502,6 +505,7 @@ export class Arena {
       if(exposure>0 && fall.damage?.(p,radius) && !fall.hanging)fall.spin+=.08*exposure
     }
     this.rebuild()
+    shaken(this,p,radius)
     // Test only newly exposed residents, once. Intact walls, surviving
     // floors and solid debris still screen them after the opening forms.
     if(this.crowd?.id>firstResidentID)this.crowd.impact?.(p,reach,strength,source,firstResidentID)
@@ -675,6 +679,7 @@ export class Arena {
     if(this.wedged?.delete(obj)&&obj.rubble)countRubble(this,obj)
     obj.pile=null
     this.active.add(obj)
+    if(obj.station)loosen(this,obj)
   }
 
   remove(obj) {
@@ -871,6 +876,7 @@ export class Arena {
     advanceBridges(this,dt)
     advanceFleet(this,dt)
     floodFleet(this,dt)
+    if(this.leaks?.size)advanceStations(this)
     settleRuins(this)
     this.rebuild()
     if (this.held) this.hold(origin,dir,dt,1/rate)
@@ -963,8 +969,9 @@ export class Arena {
     this.physics=this.city=this.trafficGrid=this.emit=null
     this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
-      this.projectiles,this.wells,this.meteors,this.boats??[],this.hulks??[],this.flotsam??[]])items.length=0
+      this.projectiles,this.wells,this.meteors,this.boats??[],this.hulks??[],this.flotsam??[],this.petrol??[]])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()
+    this.leaks?.clear()
     this.unmeshed?.clear()
     this.wedged?.clear()
     this.struck?.clear()

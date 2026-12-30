@@ -9,7 +9,7 @@ import {refuge} from './crowd-routing.js'
 
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,shotgun:27,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
-  creak:40,crushFront:58,facadeBurst:26}
+  creak:40,crushFront:58,facadeBurst:26,petrolBurn:46,petrolBlast:95}
 const empties={blast:true,collapse:true,shatter:true,impact:true,fire:true}
 const sq=(x,z)=>x*x+z*z
 const ahead=vec(),behind=vec()
