@@ -10,17 +10,22 @@ float crumpled(){
   float x=clamp(local.x/size.x*2.35,-1.,1.)*.5+.5,u=clamp((abs(local.z)/size.z-.145)/.355,0.,1.);
   return abs(mix(left,right,x))*.03125*u*u*(3.-2.*u);
 }
+// Grains of dirt. Two layers on a tilted grid, so that no square cells show.
+float gritty(vec3 p){
+  vec3 q=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6)*p;
+  return .55*grain3(q).x+.45*grain3(q.zxy*2.3+7.).x;
+}
 // Road film: thick behind the wheels and on the sills, thin above. The body
 // shell sits .155 m over the road and its axles are 2.85 m apart.
 void roadDirt(inout Surface s,float shell,float car,float px){
   float h=mix(w.y,local.y+size.y*.5+.155,shell);
-  float cloud=grain3(local*vec3(3.1,4.3,2.7)+car*9.).x,fine=grain3(local*vec3(97.,71.,97.)).x;
-  float grit=mix(.5,fine,resolved(.013,px));
+  float cloud=grain3(local*vec3(3.1,4.3,2.7)+car*9.).x,near=resolved(.009,px);
+  float grit=near>0.?mix(.5,gritty(local*83.),near):.5;
   float sill=1.-smoothstep(.16,.5,h+(cloud-.5)*.16);
   float hub=min(length(vec2(local.z+1.4,h-.335)),length(vec2(local.z-1.45,h-.335)));
   float arch=shell*step(.3,abs(face.x))*(1.-smoothstep(.39,.56,hub+(cloud-.5)*.1));
   float worn=mix(.35,1.1,car*car)*(1.-.75*climate.z);
-  float amount=clamp((sill*.62+arch*.5)*(.45+1.1*grit)+.035+.05*cloud,0.,.85)*worn;
+  float amount=clamp((sill*.62+arch*.5)*(.6+.8*grit)+.035+.05*cloud,0.,.85)*worn;
   coat(s,vec3(.17,.145,.115),.66,amount*.8);
   s.rough=mix(s.rough,.5,smoothstep(.04,.4,amount)*.8);
 }
