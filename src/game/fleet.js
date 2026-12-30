@@ -1,4 +1,7 @@
 import { ID, MAT as M, TAU, UP, clamp, link, part, quat, rot, vec } from './common.js'
+import {wheelParts} from './automotive-wheels.js'
+import {patrolBody} from './automotive-patrol.js'
+import {cabShapes} from './automotive-cab.js'
 
 const STEEL=0x9ea5a8, CHROME=0xced0c9, RUBBER=0x15181c, BLACK=0x101419, DARK=0x2a3136
 const GLASS=0x193043, WHITE=0xf0f0ea, IVORY=0xe6e1ca, BLUE=0x104483, RED=0xb51d21
@@ -76,9 +79,10 @@ export function buildUnit(kind) {
     }
   }
   if(kind==='tank')for(const a of u.parts)a.color=desert.get(a.color)??a.color
-  u.full=u.parts
-  u.distant=u.parts.filter(a=>!a.tread&&(a===u.sightGlass||a.mat===M.GLOW||
-    a.mat===M.GLASS||a.mat===M.TIRE||Math.max(a.s.x,a.s.y,a.s.z)>.65))
+  // A few panels have a lighter twin that takes over with distance.
+  u.distant=u.parts.filter(a=>a.far||!a.near&&!a.tread&&(a===u.sightGlass||a.mat===M.GLOW||
+    a.mat===M.GLASS||a.mat===M.TIRE||a.shape==='rim'||Math.max(a.s.x,a.s.y,a.s.z)>.65))
+  u.parts=u.full=u.parts.filter(a=>!a.far)
   return u
 }
 
@@ -279,25 +283,14 @@ export function shedRotor(arena,u) {
   arena.emit('spark',hub,2.4,UP.clone().applyQuaternion(u.q))
 }
 
-function wheel({u,box,joint},side,x,z,r,width,rim=STEEL,armored=false) {
-  const cx=side*x, face=cx+side*width*.5
-  const disk=(offset,diameter,depth,c,m=M.METAL)=>{
-    box(face+side*offset,r,z,r*diameter,depth,r*diameter,c,m,ACROSS,'drum')
-  }
-  const tire=()=>{
-    box(cx,r,z,r*2,width,r*2,RUBBER,M.TIRE,ACROSS,'drum')
-    disk(.005,1.48,.016,0x232527,M.TIRE)
-    disk(.016,1.15,.027,rim)
-    disk(.034,.92,.019,armored?SHADE:DARK)
-    disk(.049,.48,.055,rim)
-  }
-  if(z>=0)tire()
-  const j=joint(cx,r,z,()=>{
-    if(z<0)tire()
-    for(let i=0;i<3;i++) {
-      const angle=Math.PI*i/3
-      box(face+side*.05,r,z,.013,r*.99,r*.125,rim,M.METAL,rot(angle))
-    }
+function wheel({u,box,joint},side,x,z,r,width,colour=STEEL,look={face:'steel',rim:.6}) {
+  const {tyre,barrel,disc}=wheelParts(side*x,r,z,r,width,{...look,colour})
+  const put=a=>box(a.p.x,a.p.y,a.p.z,a.s.x,a.s.y,a.s.z,a.color,a.mat,a.q,a.shape)
+  const fixed=()=>{put(tyre);put(barrel)}
+  if(z>=0)fixed()
+  const j=joint(side*x,r,z,()=>{
+    if(z<0)fixed()
+    put(disc)
   })
   j.radius=r
   u.wheels.push(j)
@@ -334,59 +327,22 @@ function patrol(m) {
   hull(0,.63,0,1.98,.75,4.88,65)
   hull(0,1.27,.28,1.74,.65,2.53,19)
   for(const z of [-1.52,1.51])hull(0,.24,z,2.04,.48,.67,8)
-  box(0,.405,.02,1.87,.32,4.47,DARK,M.PLAIN,ID,'trim')
-  box(0,.697,0,1.995,.628,4.835,WHITE,M.CAB,ID,'trim')
-  box(0,1.259,.236,1.873,.746,3.13,GLASS,M.GLASS,ID,'cabin')
-  box(0,1.624,.236,1.582,.101,2.113,WHITE,M.CAB,ID,'trim')
-  box(0,1.014,-1.774,1.71,.077,1.139,WHITE,M.CAB,rot(-.053),'trim')
-  box(0,1.021,1.928,1.792,.074,.85,WHITE,M.CAB,ID,'trim')
-  box(0,.721,-2.433,1.055,.33,.079,BLACK,M.LOUVER)
-  box(0,.84,-2.477,.914,.026,.034,CHROME,M.METAL)
-  box(0,.735,-2.49,.15,.082,.026,STEEL,M.METAL,ALONG,'drum')
-  box(0,.436,-2.398,1.943,.168,.17,DARK,M.PLAIN,ID,'trim')
-  box(0,.398,-2.493,.78,.115,.049,BLACK,M.LOUVER)
-  box(0,.42,2.394,1.887,.179,.19,DARK,M.PLAIN,ID,'trim')
-  box(0,.636,2.448,.43,.157,.046,AMBER,M.METAL)
-  box(0,.823,2.43,1.706,.062,.047,BLUE,M.CAB)
-  box(0,.64,-2.575,1.35,.071,.068,DARK)
-  box(0,.401,-2.575,1.52,.092,.068,DARK)
-  box(0,.95,2.415,1.47,.05,.068,BLACK)
-  box(0,1.078,-1.83,.34,.022,.365,BLUE,M.PLAIN,rot(-.053,Math.PI*.25),'rod')
-  box(0,1.096,-1.83,.21,.022,.223,0xe6ba4c,M.PLAIN,rot(-.053,Math.PI*.25),'rod')
+  box(0,.4,.02,1.3,.28,3.9,DARK)
+  const {roof,side,rear}=patrolBody(box,BLUE)
+  // Push bar in front of the grille.
+  box(0,.66,-2.56,1.35,.071,.068,DARK)
+  box(0,.401,-2.56,1.52,.092,.068,DARK)
   for(const s of SIDES) {
-    for(const z of [-1.52,1.51])wheel(m,s,.931,z,.372,.226,IRON)
-    box(s*.479,.681,-2.573,.109,.739,.113,RUBBER,M.PLAIN,ID,'trim')
-    box(s*.719,.81,-2.416,.421,.16,.07,BLACK,M.PLAIN,ID,'trim')
-    box(s*.718,.839,-2.463,.355,.076,.032,LAMP,M.GLOW)
-    box(s*.898,.826,-2.446,.055,.103,.057,AMBER,M.GLOW)
-    box(s*.704,.481,-2.487,.195,.055,.041,LAMP,M.GLOW)
-    box(s*.705,.79,2.423,.45,.185,.071,0x681b21,M.PLAIN,ID,'trim')
-    box(s*.701,.817,2.469,.395,.058,.032,STOP,M.GLOW)
-    box(s*.69,.386,2.48,.181,.074,.155,STEEL,M.METAL,ALONG,'drum')
-    box(s*.992,.752,.07,.021,.311,2.345,BLUE)
-    box(s*.988,.563,.05,.019,.035,3.9,BLUE)
-    box(s*.99,.931,.08,.019,.031,3.97,BLUE)
-    label(m,'POLICE',s*1.009,.751,.12,1.13,WHITE)
-    box(s*.994,.701,-.723,.035,.224,.183,0xe5b548,M.PLAIN,rot(.1), 'trim')
-    box(s*1.014,.72,-.723,.017,.127,.106,BLUE,M.PLAIN,rot(.1), 'trim')
-    box(s*.821,1.269,.349,.099,.708,.111,BLACK,M.PLAIN,rot(0,0,s*.188))
-    for(const end of [-1,1]){
-      line([s*.929,.971,.236+end*1.481],[s*.762,1.608,.236+end*1.0],.085,WHITE,M.CAB,'box')
-      box(s*.997,.887,.234+end*.484,.035,.04,.203,CHROME,M.METAL)
-    }
-    box(s*.999,.685,.332,.024,.453,.021,DARK)
-    box(s*.997,.516,.024,.041,.067,2.162,DARK)
-    box(s*1.001,.718,-1.994,.026,.067,.154,AMBER,M.GLOW)
-    box(s*.875,1.016,.226,.098,.053,2.762,BLACK)
-    box(s*.924,1.031,-.716,.125,.095,.336,DARK)
-    box(s*1.035,1.088,-.879,.23,.123,.214,WHITE,M.CAB,ID,'trim')
-    box(s*1.065,1.089,-.767,.164,.094,.035,BLACK,M.GLASS)
-    flash(s*.361,.734,-2.487,.148,.066,.025,s<0?FLASH:AZURE,+(s>0))
-    flash(s*.392,1.235,1.587,.319,.08,.023,s<0?FLASH:AZURE,+(s>0),rot(-.58))
+    for(const z of [-1.52,1.51])wheel(m,s,.862,z,.372,.226,IRON,{face:'steel',rim:.64})
+    box(s*.479,.62,-2.555,.09,.62,.1,RUBBER,M.PLAIN,ID,'trim')
+    label(m,'POLICE',s*(side-.004),.6,.02,1.2,WHITE)
+    flash(s*.361,.69,-2.468,.148,.066,.025,s<0?FLASH:AZURE,+(s>0))
+    flash(s*rear.at[0],rear.at[1],rear.at[2],.319,.06,.023,s<0?FLASH:AZURE,+(s>0),rear.q)
   }
-  box(-.936,1.25,-.856,.135,.134,.135,DARK,M.METAL,ID,'ball')
-  line([-.592,1.09,1.945],[-.592,2.104,2.296],.014,DARK)
-  lightbar(m,1.777,-.08,1.44)
+  // Spotlight at the driver's pillar, aerial on the boot.
+  box(-.9,1.22,-.86,.135,.134,.135,DARK,M.METAL,ID,'ball')
+  line([-.592,1.05,1.945],[-.592,2.04,2.24],.012,DARK)
+  lightbar(m,roof+.1,-.05,1.24)
   muzzle(0,1.854,-.24)
 }
 
@@ -398,11 +354,11 @@ function engine(m) {
   hull(0,.37,-3.58,2.39,.74,.951,5)
   hull(0,.37,3.32,2.39,.74,2.574,10)
   box(0,.712,0,2.31,.476,10.124,BLACK)
-  box(0,1.788,-3.447,2.421,2.345,3.15,RED,M.CAB,ID,'trim')
-  box(0,2.508,-3.428,2.452,1.01,3.211,WHITE,M.CAB,ID,'trim')
-  box(0,2.274,-3.481,2.466,.859,3.12,GLASS,M.GLASS,ID,'trim')
-  box(0,2.949,-3.41,2.51,.207,3.369,WHITE,M.CAB,ID,'trim')
-  box(0,2.312,-5.052,.085,.945,.109,WHITE,M.CAB)
+  const shapes=cabShapes()
+  for(const [piece,c,mat] of [['Skirt',RED,M.CAB],['Cab',WHITE,M.CAB],['Glass',GLASS,M.GLASS],['Trim',BLACK,M.PLAIN],['Bright',CHROME,M.METAL]]){
+    const {p,s}=shapes['crew'+piece].box
+    box(...p,...s,c,mat,ID,'crew'+piece).thin=piece!=='Skirt'
+  }
   box(0,1.283,-5.059,1.548,1.008,.145,CHROME,M.METAL,ID,'trim')
   box(0,1.275,-5.149,1.362,.873,.045,0x303743,M.LOUVER)
   box(0,.65,-5.232,2.562,.374,.504,STEEL,M.METAL,ID,'trim')
@@ -418,13 +374,8 @@ function engine(m) {
     for(const z of [-3.58,2.61,4.017])wheel(m,side,1.086,z,.545,.334,CHROME)
     box(side*1.164,1.165,3.345,.228,.115,2.52,STEEL,M.METAL)
     box(side*1.161,1.165,-3.58,.228,.115,1.31,WHITE,M.CAB)
-    box(side*1.205,2.283,-3.273,.105,1.114,.213,WHITE,M.CAB)
-    box(side*1.192,2.332,-4.98,.13,1.081,.132,WHITE,M.CAB)
-    line([side*.014,1.906,-5.081],[side*.883,2.086,-5.081],.028,BLACK)
     box(side*1.004,1.326,-5.057,.36,.95,.092,BLACK)
     for(let i=0;i<3;i++)box(side*1.004,1.017+i*.267,-5.118,.32,.187,.081,i===2?STOP:LAMP,M.GLOW,ID,'trim')
-    line([side*1.164,2.532,-4.898],[side*1.453,2.532,-4.493],.045,STEEL)
-    box(side*1.43,2.226,-4.471,.178,.549,.186,STEEL,M.METAL,ID,'trim')
     box(side*1.25,.586,-2.337,.304,.098,.84,STEEL,M.METAL)
     box(side*1.224,1.249,-3.447,.05,.129,3.166,0xf5ca60)
     box(side*1.224,1.744,-3.447,.05,.046,3.166,WHITE)
@@ -491,7 +442,7 @@ function carrier(m) {
   box(0,1.594,3.527,.962,.373,.046,DARK,M.LOUVER)
   box(0,.634,3.525,2.052,.136,.328,IRON)
   for(const side of SIDES) {
-    for(const z of [-2.395,-1.082,1.048,2.393])wheel(m,side,1.267,z,.578,.414,MOSS,true)
+    for(const z of [-2.395,-1.082,1.048,2.393])wheel(m,side,1.267,z,.578,.414,SHADE)
     box(side*1.345,1.187,.036,.342,.102,6.849,SHADE)
     box(side*.615,1.975,-2.374,.944,.529,.127,BLACK,M.PLAIN,rot(.899))
     box(side*.615,2.036,-2.423,.842,.377,.058,GLASS,M.GLASS,rot(.899))

@@ -19,7 +19,7 @@ export class Mover{
     this.packed=[0,0,0,0]
     this.version=this.due=this.look=0
     this.phase=serial++%REFRESH
-    this.braking=this.damage=this.wrecked=this.detailed=this.panels=undefined
+    this.braking=this.flash=this.damage=this.wrecked=this.detailed=this.panels=undefined
   }
   // Broken pieces never change shape. A new parts array is a new shape.
   model(){
@@ -27,15 +27,16 @@ export class Mover{
     if(this.parts!==parts){this.parts=parts;this.batch=bodyModel(parts)}
     return this.batch
   }
-  // A visible change (brakes, a dent, a fire) packs a car again. Steering
+  // A visible change (brakes, hazard lights, a dent) packs a car again. Steering
   // and anything else that it may animate is picked up within REFRESH
   // frames, or within a few when the car is turning.
   inspect(frame){
     const car=this.body
     this.look=frame+GLANCE
-    if(frame<this.due&&this.braking===car.braking&&this.damage===car.damage&&this.wrecked===car.wrecked&&
+    if(frame<this.due&&this.braking===car.braking&&this.flash===car.flash&&this.damage===car.damage&&this.wrecked===car.wrecked&&
       this.detailed===car.detailed&&this.panels===car.bodyParts.length)return
     this.braking=car.braking
+    this.flash=car.flash
     this.damage=car.damage
     this.wrecked=car.wrecked
     this.detailed=car.detailed

@@ -29,7 +29,7 @@ export class TrafficGrid {
   constructor(release){
     this.release=release
     this.tick=0
-    this.cars=null
+    this.cars=this.alarm=null
     this.count=0
     this.streets=Array.from({length:streetsTotal},()=>[])
     this.fixedCount=new Uint16Array(streetsTotal)

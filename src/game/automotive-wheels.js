@@ -1,4 +1,4 @@
-import {TAU} from './common.js'
+import {TAU,MAT as M,ID,part,rot} from './common.js'
 import {merge,lathe,sweep,block,vertex,mix,steps,Mesh} from './automotive-mesh.js'
 
 // Wheels are drawn at a nominal size and scaled by each instance. The axle is
@@ -62,10 +62,9 @@ function steel(){
 }
 
 const boxed=(name,mesh,box)=>[name,[mesh,box]]
-export const wheelBox={p:[0,0,0],s:[2*R,W,2*R]}
+const wheelBox={p:[0,0,0],s:[2*R,W,2*R]}
 const rimBox={p:[0,0,0],s:[2*RIM+.012,W,2*RIM+.012]}
 const faceBox={p:[0,0,0],s:[W,2*RIM,2*RIM]}
-export const nominal={radius:R,width:W,rim:RIM}
 export function wheelShapes(){
   const shapes=[boxed('tyre',tyre(false),wheelBox),boxed('tyreFar',tyre(true),wheelBox),
     boxed('rim',rim(false),rimBox),boxed('rimFar',rim(true),rimBox)]
@@ -73,4 +72,16 @@ export function wheelShapes(){
     shapes.push(boxed(name+'R',mesh,faceBox),boxed(name+'L',mesh.mirrored(),faceBox))
   }
   return Object.fromEntries(shapes)
+}
+
+// Tyres and barrels lie across the chassis, with the street side at local -Y.
+const cross=rot(0,0,Math.PI*.5),crossLeft=rot(0,0,-Math.PI*.5)
+// One wheel at its real size. "rim" is the share of the diameter inside the
+// tyre. The face turns with the road, the other two look alike at any angle.
+export function wheelParts(x,y,z,r,width,{rim=.68,face='alloy',colour=0xb9bcbf}={}){
+  const right=x>0,mount=right?cross:crossLeft,d=2*r,inner=d*rim*RIM/(.68*R)
+  return {mount,
+    tyre:part(x,y,z,d,width,d,0x15181e,M.TIRE,mount,'tyre'),
+    barrel:part(x,y,z,inner*1.026,width,inner*1.026,0x2c2e31,M.METAL,mount,'rim'),
+    disc:part(x,y,z,width,inner,inner,colour,M.METAL,ID,face+(right?'R':'L'))}
 }

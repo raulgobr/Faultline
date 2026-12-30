@@ -2,7 +2,7 @@ import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
 import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
 import {leafSway} from './materials/foliage.js'
-import {boatSail} from './materials/water.js'
+import {boatSail} from './materials/wakes.js'
 import {Shoreline} from './materials/shoreline.js'
 import {geometry} from '../game/geometry.js'
 
@@ -42,7 +42,8 @@ void main(){
     tint.a=1.;
   }
   w=center.xyz+turn(local);
-  n=turn(normal);
+  // Lumps squashed into flat shards of glass must not shine like cut stones.
+  n=turn(id==8.?normalize(normal/max(dimensions.xyz,vec3(1e-3))):normal);
   face=normal;
   uv=st;
   paneAxis=vec3(0.);
