@@ -153,6 +153,7 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
       if(vehicle&&vehicleContact(a,obj,.335*size))continue
       if(!fast&&(!load||!pinned(a)))continue
       const power=clamp(speed.length()*.58,3,19)
+      if(obj.route)crowd.arena.score?.excuse?.(a)
       crowd.kill(a,speed.normalize(),power)
       if(vehicle&&!obj.active)obj.impactStopUntil=crowd.arena.time+3
     }

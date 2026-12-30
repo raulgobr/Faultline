@@ -322,7 +322,12 @@ test('RES-04 a crowded stand-down bounds the off-duty pool and leaves destructio
   }
   assert.ok(r.parked.length===8&&a.objects.length===8&&a.active.size===8)
   assert.equal(a.score.counts.patrol,0)
+  // They stay for as long as they are in the picture, even from far away.
   player.eye.set(180,30,190)
+  a.time+=1
+  r.step(dt)
+  assert.equal(r.parked.length,8)
+  player.dir.negate()
   a.time+=1
   r.step(dt)
   assert.ok(!r.parked.length&&!a.objects.length&&!a.active.size)

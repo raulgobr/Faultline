@@ -100,6 +100,11 @@ export class Score {
   recovered(person){
     if(!this.ended&&this.treating.delete(person))this.injured--
   }
+  // Someone run over by a responder is nobody's score and raises no alarm.
+  excuse(person){
+    this.recovered(person)
+    this.counted.add(person)
+  }
   casualty(person){
     if(this.ended||!person||this.counted.has(person))return
     this.recovered(person)

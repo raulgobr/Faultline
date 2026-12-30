@@ -20,19 +20,22 @@ const licenses=[
   ['Ubuntu Sans and Ubuntu Sans Mono','public/fonts/LICENSE.txt']
 ].map(([title,file])=>title+'\n'+text(file)).join('\n\n')
 writeFileSync('dist/NOTICES.txt',licenses)
+let code=''
 const html=text('dist/index.html')
   .replace('<link rel="icon" type="image/svg+xml" href="./favicon.svg">',()=>'<link rel="icon" href="'+dataUrl('favicon.svg')+'">')
   .replace(/<link rel="stylesheet" crossorigin href="\.\/(assets\/[^"]+)">/,(_,css)=>{
     const style=text('dist/'+css).replace(/url\(\.\.\/([^)]+)\)/g,(_,name)=>'url('+dataUrl(name)+')')
     return '<style>'+style+'</style>'
   })
-  .replace(/<script type="module" crossorigin src="\.\/(assets\/[^"]+)"><\/script>/,(_,js)=>{
-    const code=text('dist/'+js).replaceAll('</script','<\\/script')
-    return images+'\n'
-      +'<script type="module">'+code+'</script>\n'
-      +'<script id="third-party-notices" type="text/plain">'+licenses+'</script>'
+  // The game comes right after the page and starts before the browser has
+  // read the pictures, so the menu is there at once.
+  .replace(/<script type="module" crossorigin src="\.\/(assets\/[^"]+)"><\/script>\s*/,(_,js)=>{
+    code=text('dist/'+js).replaceAll('</script','<\\/script')
+    return ''
   })
-if(html.includes('crossorigin src=')||html.includes('rel="stylesheet"')||!html.includes('id="art:'))throw Error('Incomplete standalone build')
+  .replace('</body>',()=>'<script type="module" async>'+code+'</script>\n'+images+'\n'
+    +'<script id="third-party-notices" type="text/plain">'+licenses+'</script>\n</body>')
+if(html.includes('crossorigin src=')||html.includes('rel="stylesheet"')||!code||!html.includes('id="art:'))throw Error('Incomplete standalone build')
 // A local player may reopen the game during a build.
 const next='Faultline.'+process.pid+'.tmp'
 writeFileSync(next,html)

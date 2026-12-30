@@ -234,7 +234,8 @@ const unit=[vec(1,0,0),vec(0,1,0),vec(0,0,1)]
 // Project each settled hull onto its dominant horizontal axis. A fallen
 // mast is a long, narrow obstacle even if its own body origin is far away.
 export function insertFallen(item,insert,pool,used){
-  const hulls=item.hulls
+  // One box covers a car or a tank. Only aircraft have a boom sticking out.
+  const solid=item.vehicle||item.wrecked,hulls=solid&&item.kind!=='helicopter'?null:item.hulls
   for(let i=0;i<(hulls?.length||1);i++){
     const h=hulls?.[i], s=h?.s||item.s
     turn.copy(item.q||ID)
@@ -265,7 +266,7 @@ export function insertFallen(item,insert,pool,used){
     entry.p.copy(center)
     entry.lo=center.y-vertical
     entry.hi=center.y+vertical
-    entry.piece=item.rubble?item:null
+    entry.piece=item.rubble||solid?item:null
     entry.ax=ax
     entry.az=az
     entry.length=length+.39
@@ -280,6 +281,13 @@ export function blocksWalker(entry,p,arena){
   const obj=entry.piece
   return !obj||entry.hi>p.y+.24&&entry.lo<p.y+1.66&&obj!==arena.held&&
     arena.active?.has(obj)&&(obj.resting||obj.speedBefore<.45)
+}
+
+// How far somebody stands inside the outline, which has a shoulder's width of
+// margin around the solid.
+export function fallenDepth({p:c,ax,az,width,length},p){
+  const x=p.x-c.x,z=p.z-c.z
+  return Math.min(length-Math.abs(x*ax+z*az),width-Math.abs(z*ax-x*az))
 }
 
 // Steering handles approach. Keep the final few centimetres of a stride

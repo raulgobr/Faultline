@@ -4,6 +4,7 @@ import {crewHeight} from './crowd-person.js'
 import {exposedRooms} from './interior.js'
 import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
 import {interrupt,letGo,trip} from './crowd-mood.js'
+import {inView} from './spawn-sight.js'
 
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
@@ -133,7 +134,8 @@ export function schedule(crowd,tower,p,delay,entry){
     // Recycle distant evacuees before a fresh blast fills the same budget.
     // Ordinary walkers and responders keep their routes throughout the run.
     const i=crowd.people.findIndex(a=>a.transient&&a.transient<crowd.time+39&&
-      crowd.canRecycle(a)&&a.p.distanceToSquared(crowd.eye)>123**2&&a.p.distanceToSquared(p)>97**2)
+      crowd.canRecycle(a)&&a.p.distanceToSquared(crowd.eye)>123**2&&a.p.distanceToSquared(p)>97**2&&
+      !inView(crowd.arena,a.p,a.p.y+1))
     if(i<0)return
     crowd.remove(i)
   }

@@ -106,12 +106,14 @@ test('Mip levels and filters match the options',()=>{
   assert.equal(plain.texture.parameters.TEXTURE_MIN_FILTER,'NEAREST')
   assert.equal(plain.depth.parameters.TEXTURE_MIN_FILTER,'NEAREST')
 })
-test('An unusable framebuffer is an error with a name, unless the context is gone',()=>{
-  const gl=fakeGL({limits:{MAX_TEXTURE_SIZE:2048}}),t=new Target(gl,{label:'too large'})
-  assert.throws(()=>t.resize(4096,16),/too large: framebuffer/)
-  const lost=fakeGL(),late=new Target(lost)
-  lost.lost=true
-  assert.doesNotThrow(()=>late.resize(16,16))
+test('An unusable framebuffer is an error with a name when loading ends, unless the context is gone',()=>{
+  const gl=fakeGL({limits:{MAX_TEXTURE_SIZE:2048}}),ctx=new RenderContext(gl),t=ctx.target({label:'too large'})
+  ctx.target({label:'never used'})
+  // The question would wait for every shader, so making the images is silent.
+  t.resize(4096,16)
+  assert.throws(()=>ctx.verify(),/too large: framebuffer/)
+  gl.lost=true
+  assert.doesNotThrow(()=>ctx.verify())
 })
 test('Without float render targets the context is refused, so the game can fall back to the canvas renderer',()=>{
   assert.throws(()=>new RenderContext(fakeGL({missing:['EXT_color_buffer_float']})),/Float render targets unavailable/)
