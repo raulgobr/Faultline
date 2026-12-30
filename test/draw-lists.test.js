@@ -99,3 +99,21 @@ test('replacing one owner sends only its own range',()=>{
   assert.equal(list.array[0],0)
   assert.equal(list.array[list.dirtyFrom*STRIDE],50)
 })
+
+test('empty slots stay few, also after owners shrink, so the card does no work for nothing',()=>{
+  const batch=new ResidentBatch(),owners=Array.from({length:40},(_,id)=>({id})),order=(a,b)=>a.id-b.id
+  const fill=(owner,n,shape='box')=>{const b=new Batch();b.parts(Array.from({length:n},(_,i)=>part(owner.id+i*.001,shape)));batch.put(owner,b)}
+  const empty=()=>{let n=0;for(const {array,count} of batch.shapes.values())for(let i=0;i<count;i++)if(!array[i*STRIDE+4])n++;return n}
+  for(const owner of owners)fill(owner,2,'oakCrown0')
+  assert.equal(empty(),0,'a short run has no spare slot')
+  for(const owner of owners)fill(owner,400)
+  // Most of the city moves out of the near band.
+  for(const owner of owners)fill(owner,owner.id<4?400:30)
+  assert.ok(empty()>10000)
+  batch.arrange(order)
+  const {count}=batch.shapes.get('box')
+  assert.ok(empty()<count/8&&count<3200,empty()+' of '+count)
+  const {array}=batch.shapes.get('box')
+  batch.arrange(order)
+  assert.ok(batch.shapes.get('box').array===array,'a tidy list is left alone')
+})

@@ -5,7 +5,12 @@ import {Batch,STRIDE} from './batches.js'
 // furniture, a bridge, a rubble pile. In the list of each shape it has one
 // run of instances. Replacing an owner rewrites only its own runs and marks
 // that range as dirty. Gaps hold zero-sized instances, which draw nothing.
-const spare=n=>n+(n>>4)+1
+// Long runs get a little room to grow. Short ones get none: an empty slot of
+// a tree crown costs the card as much as a tree.
+const spare=n=>n+(n>>4)
+// Gaps that a list may hold before it is packed again: an eighth of the list,
+// but never so many that a frame would notice.
+const loose=list=>Math.max(16,Math.min(9000,list.count>>3))
 
 export class ResidentBatch extends Batch{
   constructor(){
@@ -43,6 +48,12 @@ export class ResidentBatch extends Batch{
     if(run.used>n)list.array.fill(0,(run.at+n)*STRIDE,(run.at+run.used)*STRIDE)
     list.mark(run.at,run.at+Math.max(n,run.used))
     run.used=n
+    // A tower that is now far away needs a fraction of its old run.
+    const size=spare(n)
+    if(run.size>size+(size>>2)+8){
+      this.free(shape,run.at+size,run.size-size)
+      run.size=size
+    }
   }
   claim(shape,list,n){
     const gaps=this.gaps.get(shape)
@@ -64,10 +75,15 @@ export class ResidentBatch extends Batch{
     return {at,size,used:0}
   }
   clear(shape,runs,owner){
-    const list=this.shapes.get(shape),gaps=this.gaps.get(shape),{at,size,used}=runs.get(owner)
+    const list=this.shapes.get(shape),{at,size,used}=runs.get(owner)
     runs.delete(owner)
     list.array.fill(0,at*STRIDE,(at+used)*STRIDE)
     list.mark(at,at+used)
+    this.free(shape,at,size)
+  }
+  // Note slots that hold nothing any more, joined with their neighbours.
+  free(shape,at,size){
+    const gaps=this.gaps.get(shape)
     let i=gaps.findIndex(gap=>gap.at>at)
     if(i<0)i=gaps.length
     gaps.splice(i,0,{at,size})
@@ -80,18 +96,18 @@ export class ResidentBatch extends Batch{
     a.size+=b.size
     gaps.splice(i+1,1)
   }
-  // Instances sent to the card for nothing.
-  get wasted(){
-    let n=0
-    for(const gaps of this.gaps.values())for(const gap of gaps)n+=gap.size
-    return n
-  }
-  // Close the gaps and lay the owners out in order. With the near ones first
-  // the depth test rejects most of what stands behind them.
-  arrange(compare){
-    const order=[...this.owners].sort(compare)
+  // Close the gaps of the lists that have too many, or of all lists. The
+  // owners are laid out in order: with the near ones first the depth test
+  // rejects most of what stands behind them.
+  arrange(compare,all=false){
+    let order=null
     for(const [shape,runs] of this.runs){
-      const list=this.shapes.get(shape),old=list.array,array=new Float32Array(old.length)
+      const list=this.shapes.get(shape),old=list.array
+      let empty=0
+      for(const gap of this.gaps.get(shape))empty+=gap.size
+      if(!all&&empty<=loose(list))continue
+      order??=[...this.owners].sort(compare)
+      const array=new Float32Array(old.length)
       let at=0
       for(const owner of order){
         const run=runs.get(owner)
