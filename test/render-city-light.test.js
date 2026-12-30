@@ -1,9 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {seeded,H,MAT} from '../src/game/common.js'
+import {seeded,vec,H} from '../src/game/common.js'
 import {district,makeTower} from '../src/game/district.js'
 import {BlockMap,MAP,SURFACE} from '../src/render/block-map.js'
+import {hash12,wallOf} from '../src/render/block-walls.js'
 import {LightSchedule,GRID,layerHeight,layerAt} from '../src/render/city-light-schedule.js'
+import {CityLight} from '../src/render/city-light.js'
+import {Environment} from '../src/render/environment.js'
+import {FRAME_FLOATS} from '../src/render/frame.js'
+import {RenderContext} from '../src/render/gl.js'
+import {fakeGL} from './helpers/webgl.js'
 
 const block=(x=28,z=28,storeys=6,style=0)=>makeTower(x,z,6,6,storeys,style,seeded(3),7)
 const arena=(towers,extra={})=>({city:{towers,fixed:[]},revision:1,...extra})
@@ -72,20 +78,53 @@ test('each level of the height pyramid holds the highest roof below it, also aft
   assert.ok(Math.abs(heightAt(map,28,28,6)-(tall.base+7*H))<.01)
 })
 
-test('facade words carry colour, style, tenement brick and the corner that lines up the windows',()=>{
-  const b=block(28,28,6,3),run=arena([b]),map=new BlockMap()
+test('facade words carry wall colour, style, brick and the corner that lines up the windows',()=>{
+  const b=block(28,28,6,2),run=arena([b]),map=new BlockMap()
   map.update(run)
   const i=texel(b.x-b.w*.5+3.2,b.z)*2
-  assert.equal(map.facade[i]>>>24,SURFACE.TOWER+3)
+  assert.equal(map.facade[i]>>>24,SURFACE.TOWER+2)
   const corner=map.facade[i+1]
   assert.ok(Math.abs((corner&16383)/32+MAP.left-(b.x-b.w*.5))<.05)
   assert.ok(Math.abs((corner>>>14&16383)/16+MAP.top-(b.z-b.d*.5))<.07)
+  // Stone keeps the authored colour of the building.
+  const red=(((b.shade>>16&255)/255+.055)/1.055)**2.4,stored=(map.facade[i]&255)/255
+  assert.ok(Math.abs(stored*stored-red*.9)<.02)
   const brick=district().towers.find(t=>t.residential),city=new BlockMap()
   city.update(arena([brick]))
-  assert.ok(city.facade[texel(brick.x-brick.w*.45,brick.z-brick.d*.45)*2]>>>24&SURFACE.BRICK)
-  const pane=brick.rows[1].tiles[0].parts.find(a=>a.mat>=MAT.FACADE&&a.mat<MAT.ROOF)
-  const red=(pane.color>>16&255)/255,stored=(city.facade[texel(brick.x-brick.w*.45,brick.z-brick.d*.45)*2]&255)/255
-  assert.ok(Math.abs(stored*stored-((red+.055)/1.055)**2.4)<.02)
+  const paint=city.facade[texel(brick.x-brick.w*.45,brick.z-brick.d*.45)*2]
+  assert.ok(paint>>>24&SURFACE.BRICK)
+  assert.ok((paint&255)>(paint>>>16&255)*1.3,'brick walls are red, not the colour of the stone trim')
+})
+
+test('buildings of one style differ, and always look the same',()=>{
+  const grey=[.3,.3,.3],curtain=Array.from({length:40},(_,index)=>wallOf({style:0,index},grey))
+  assert.ok(new Set(curtain.map(w=>w.kind)).size===4,'three or four windows a bay, low or high sills')
+  assert.ok(new Set(curtain.map(w=>w.paint[0]>.3)).size===2,'bright and dark metal')
+  assert.deepEqual(wallOf({style:3,index:9},grey),wallOf({style:3,index:9},grey))
+  for(let style=0;style<6;style++)for(let index=0;index<109;index++){
+    const {kind,paint}=wallOf({style,index},[.8,.7,.6])
+    assert.ok(kind<128&&(kind&7)===style&&kind>=SURFACE.TOWER)
+    assert.ok(paint.every(v=>v>.02&&v<.8))
+  }
+  // Reference values of hash12 as the graphics card computes it.
+  let sum=0
+  for(let i=0;i<109;i++)sum+=hash12(i,3.7)
+  assert.ok(Math.abs(sum/109-.5)<.08)
+})
+
+test('street trees cover the pavement and carry their height, but never count as walls',()=>{
+  const city=district(),map=new BlockMap()
+  map.update({city,bridges:city.bridges,revision:1})
+  const trees=city.props.filter(o=>o.kind==='tree')
+  let covered=0
+  for(const o of trees){
+    const crown=o.parts[1],at=crown.p.clone().applyQuaternion(o.q).add(o.p),i=texel(at.x,at.z)*2
+    if(map.facade[i]>>>24!==SURFACE.TREE)continue
+    covered++
+    assert.ok((map.facade[i+1]>>>24)/8>5)
+    assert.equal(heightAt(map,at.x,at.z),0)
+  }
+  assert.ok(trees.length>100&&covered>trees.length*.97)
 })
 
 test('a new city replaces every trace of the previous one',()=>{
@@ -139,6 +178,17 @@ test('a collapse refreshes its surroundings first, blends, and leaves distant bl
   assert.ok(work>40)
 })
 
+test('a small move of the sun blends every block and then comes to rest again',()=>{
+  const s=new LightSchedule(),eye={x:0,z:0},seen=new Set()
+  drain(s,eye)
+  s.fade()
+  let list=s.pick(8,eye)
+  assert.ok(list.every(job=>job.weight>0&&job.weight<.5))
+  for(let i=0;i<20000&&list.length;i++,list=s.pick(8,eye))for(const job of list)seen.add(job.x+','+job.z)
+  assert.equal(seen.size,GRID.blocks)
+  assert.equal(list.length,0)
+})
+
 test('repeated damage in the same place never starves or restarts the blend from nothing',()=>{
   const s=new LightSchedule(),eye={x:28,z:28}
   drain(s,eye)
@@ -149,4 +199,55 @@ test('repeated damage in the same place never starves or restarts the blend from
     for(const job of s.pick(6,eye))if(job.x===Math.floor(280/64)&&job.z===Math.floor(800/64))residual*=1-job.weight
   }
   assert.ok(residual<.1)
+})
+
+// The module on a WebGL double that notes every call a browser would refuse.
+function rig(quality=2){
+  const gl=fakeGL(),ctx=new RenderContext(gl),environment=new Environment(ctx)
+  ctx.upload(ctx.frameBuffer,new Float32Array(FRAME_FLOATS))
+  environment.setLook('day')
+  const light=new CityLight(ctx,environment),noon=vec(-.13,.94,.37).normalize()
+  light.resize(640,360,quality)
+  let time=0
+  const step=(arena,more)=>{
+    gl.draws.length=0
+    light.update({arena,eye:vec(0,2,0),sun:noon,sunColor:[4,3.9,3.6],cut:false,time:time+=1/60,...more})
+    return gl.draws.length
+  }
+  const settle=(arena,more)=>{
+    let frames=0
+    while(step(arena,more)&&++frames<3000)assert.ok(gl.draws.length<=4,'two passes a frame, two more for a new map')
+    return frames
+  }
+  return {gl,light,step,settle}
+}
+test('a settled city draws nothing, and damage wakes the light for a few seconds',()=>{
+  const b=block(),run=arena([b]),{gl,step,settle}=rig()
+  assert.ok(step(run)>40,'the first picture already has settled light')
+  assert.ok(settle(run)<1200)
+  assert.equal(step(run),0)
+  b.rows[5].tiles[1].alive=false
+  run.revision++
+  const frames=settle(run)
+  assert.ok(frames>20&&frames<360,frames+' frames')
+  assert.deepEqual(gl.errors,[])
+})
+test('a slow sun fades the light over, a new time of day replaces it at once',()=>{
+  const run=arena([block()]),{gl,step,settle}=rig()
+  step(run)
+  settle(run)
+  const later={sun:vec(-.115,.945,.37).normalize()},dusk={sun:vec(.8,.24,-.55).normalize(),sunColor:[4,2,1]}
+  assert.equal(step(run,{sunColor:[4.01,3.9,3.6]}),0,'nobody sees a quarter of a percent')
+  assert.ok(settle(run,later)>100)
+  assert.ok(step(run,dusk)>40)
+  assert.deepEqual(gl.errors,[])
+})
+test('low quality only keeps the map, and a better setting fills the volume before it is seen',()=>{
+  const run=arena([block()]),{gl,light,step}=rig(0)
+  assert.equal(step(run),2)
+  assert.equal(step(run),0)
+  light.resize(640,360,1)
+  assert.ok(step(run)>40)
+  assert.ok(step(run)<=2)
+  assert.deepEqual(gl.errors,[])
 })

@@ -11,6 +11,16 @@ float peakOf(vec3 c){return max(c.r,max(c.g,c.b));}
 vec3 squash(vec3 c){c=clamp(c,0.,6e4)*WEIGHTING;return c/(1.+peakOf(c));}
 vec3 unsquash(vec3 c){c=max(c,0.);return c/(max(1.-peakOf(c),5e-5)*WEIGHTING);}
 `
+// Weights of a six-tap interpolator at distance f from the third tap. The
+// usual Catmull-Rom loses a little contrast and lags a little on every read.
+// After ten reads of a slow pan, fine lines had half their contrast left and
+// sat a third of a pixel behind. This one was fitted to be exact on slopes
+// and curves and flat up to a quarter of a cycle per pixel.
+export const kernelGLSL=`
+vec2 tapA(vec2 f){return f*(1.-f)*(.08903+f*(.02004+f*(-.0781+f*.02286)));}
+vec2 tapB(vec2 f){return f*(1.-f)*(-.62548+f*(.14201+f*(.27826-f*.09787)));}
+vec2 tapC(vec2 f){return (1.-f)*(1.+f*(.78842+f*(-.61383+f*(-.35662+f*.17932))));}
+`
 // Temporal antialiasing. Two textures travel from frame to frame:
 //   0  rgb  filtered picture in the tone-weighted space
 //      a    how much the brightness of this pixel has been flickering
@@ -18,7 +28,7 @@ vec3 unsquash(vec3 c){c=max(c,0.);return c/(max(1.-peakOf(c),5e-5)*WEIGHTING);}
 //           0 for the hand-held device
 //      g    number of frames collected so far
 // A third holds the same picture as plain radiance for bloom and reflections.
-const fragment=frameBlock+mathGLSL+squashGLSL+`
+const fragment=frameBlock+mathGLSL+squashGLSL+kernelGLSL+`
 uniform sampler2D hdrMap,gDepthMap,gNormalMap,pastColor,pastPlace;
 uniform vec3 lastEye;
 uniform float fresh;
@@ -30,14 +40,6 @@ const float DEVICE_DEPTH=.0325;
 vec3 toOpponent(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),.5*(c.r-c.b),dot(c,vec3(-.25,.5,-.25)));}
 vec3 fromOpponent(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
 
-// Weights of a six-tap interpolator at distance f from the third tap. The
-// usual Catmull-Rom loses a little contrast and lags a little on every read.
-// After ten reads of a slow pan, fine lines had half their contrast left and
-// sat a third of a pixel behind. This one was fitted to be exact on slopes
-// and curves and flat up to a quarter of a cycle per pixel.
-vec2 tapA(vec2 f){return f*(1.-f)*(.08903+f*(.02004+f*(-.0781+f*.02286)));}
-vec2 tapB(vec2 f){return f*(1.-f)*(-.62548+f*(.14201+f*(.27826-f*.09787)));}
-vec2 tapC(vec2 f){return (1.-f)*(1.+f*(.78842+f*(-.61383+f*(-.35662+f*.17932))));}
 vec3 past(float x,float y){return textureLod(pastColor,vec2(x,y),0.).rgb;}
 // Thirteen bilinear taps. The corners weigh little, but without them the
 // weights miss one by 4% on diagonal moves, and that error compounds.

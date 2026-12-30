@@ -75,10 +75,10 @@ function drawTools(fx,arena,view,player,right){
   if(!fx.burst&&!arena.beam&&!arena.held)return
   const color=arena.held?CYAN:TOOLS[player.weapon]?.color??AMBER
   const strength=fx.burst?Math.min(1,fx.burst*15):.48
-  billboard(glow,muzzle,soft?.85:.4,color,GLOW,.66*strength,0,1,0,0,fx.burst?4:1)
-  billboard(glow,muzzle,soft?.23:.13,color,CORE,.88*strength)
+  billboard(glow,muzzle,soft?.85:.34,color,GLOW,.66*strength,0,1,0,0,fx.burst?2:1)
+  billboard(glow,muzzle,soft?.23:.12,color,CORE,.88*strength,0,1,0,0,soft?0:.5)
   if(fx.burst){
-    billboard(glow,muzzle,soft?1.51:.9,0xffc990,FLARE,.6*strength,0,.24)
+    if(soft)billboard(glow,muzzle,1.51,0xffc990,FLARE,.6*strength,0,.24)
     fx.lit.add(muzzle,11*strength,hue.HOTTER)
   }
 }

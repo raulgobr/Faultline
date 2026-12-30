@@ -1,6 +1,6 @@
 import {RenderContext} from './gl.js'
 import {FrameState} from './frame.js'
-import {createTextures} from './textures.js'
+import {createTextures,textureSteps} from './textures.js'
 import {GeometryPass} from './geometry-pass.js'
 import {GroundPass} from './ground-pass.js'
 import {Shadows} from './shadows.js'
@@ -39,11 +39,11 @@ export class DataMap{
 
 // Draws one frame. See README.md in this folder for the order of passes.
 export class Renderer{
-  constructor(gl,images){
+  constructor(gl,images,ctx=new RenderContext(gl,images)){
     this.gl=gl
-    const ctx=this.ctx=new RenderContext(gl,images)
+    this.ctx=ctx
     this.frame=new FrameState()
-    this.textures=ctx.textures=createTextures(ctx,images)
+    this.textures=ctx.textures??=createTextures(ctx,images)
     this.geometry=new GeometryPass(ctx,this.textures)
     this.ground=new GroundPass(ctx,this.geometry)
     this.shadows=new Shadows(ctx)
@@ -63,6 +63,15 @@ export class Renderer{
     this.historyMap=new DataMap(ctx,true)
     this.cutMap=new DataMap(ctx,false)
     this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
+  }
+  // The same with a pause after every picture, for a page that shows a menu
+  // meanwhile. Shaders compile in the background until `ctx.compiled()`.
+  static async build(gl,images,pause){
+    const ctx=new RenderContext(gl,images),steps=textureSteps(ctx,images)
+    let step
+    while(!(step=steps.next()).done)await pause('texture')
+    ctx.textures=step.value
+    return new Renderer(gl,images,ctx)
   }
   set profile(hook){this.ctx.profile=hook}
   get profile(){return this.ctx.profile}
@@ -108,6 +117,16 @@ export class Renderer{
     this.shadows.reset(arena)
     this.cityVersion=undefined
   }
+  // Some passes create the shaders of a quality when it is first used. Ask
+  // for all of them, so that none has to compile during play.
+  allQualities(){for(const quality of [0,1,2])this.resize(quality)}
+  // Drops smoke, marks and image history, but keeps the city on the card.
+  forget(){
+    this.dust.clear()
+    this.historyVersion=undefined
+    this.post.reset?.()
+    this.frame.index=0
+  }
   prepare(arena,view,fx){
     this.shadows.follow(this.frame)
     if(this.cityVersion!==arena.revision){this.cityVersion=arena.revision;this.shadows.invalidate()}
@@ -118,7 +137,7 @@ export class Renderer{
       this.shadows.invalidate()
     }
     this.terrain.nearby(view.eye,view.quality)
-    this.scene.update(arena,this.frame.camera,view.quality,this.shadows.isDue(arena.time),view)
+    this.scene.update(arena,this.frame.camera,view.lod??view.quality,this.shadows.isDue(arena.time),view)
     const history=fx.history,version=history?.version??-2
     if(this.historyVersion!==version){
       this.historyMap.write(history?.size??1,history?.height??1,history?.data??new Uint8Array(4))
@@ -167,7 +186,7 @@ export class Renderer{
     // Blended passes read scene depth, so they draw into the image alone.
     // WebGL refuses a draw that samples an attached depth buffer.
     ctx.mark('ground')
-    this.ground.render(frame,g,this.lighting.target,scene.ground)
+    this.ground.render(frame,g,this.lighting.target,scene.ground,this.shadows)
     ctx.mark('volume')
     this.dust.update(frame)
     this.volume.render(frame,g,this.lighting.target)

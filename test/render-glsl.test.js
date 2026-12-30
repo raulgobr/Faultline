@@ -48,6 +48,10 @@ test('The shared chunks can be combined in any program',()=>{
   const kinds=Object.values(KIND)
   assert.ok(kinds.every((k,i)=>k===i))
 })
+test('No shader text has a hole where a constant is missing',()=>{
+  for(const p of linked)for(const {source} of p.shaders)
+    assert.ok(!/undefined|NaN|null|\[object/.test(source.replace(/\/\/.*$/gm,'')),label(p))
+})
 test('Every program links within the sixteen texture units that WebGL 2 guarantees to a shader',()=>{
   for(const p of linked){
     assert.equal(p.problem,'',label(p))

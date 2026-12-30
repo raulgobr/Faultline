@@ -1,4 +1,4 @@
-import {environmentGLSL} from './modules.js'
+import {environmentGLSL} from './environment-glsl.js'
 import {BlockMap,MAP} from './block-map.js'
 import {GRID,LightSchedule} from './city-light-schedule.js'
 import {VOLUME_SIZE} from './city-light-glsl.js'
@@ -11,6 +11,9 @@ const RAYS=32
 const PACE=[0,3,5]
 // Seconds between two uploads of the block map during a collapse.
 const MAP_DELAY=.09
+// Changes of the sun: turn as one minus the cosine, brightness as a share.
+// Below the first pair nobody sees them, above the second it is a new look.
+const DRIFT={turn:1.5e-5,shift:.02},SWITCH={turn:.003,shift:.2}
 
 // Light between the buildings. Keeps the city as a height map on the graphics
 // card and traces a volume of bounced light through it, a few blocks per
@@ -36,7 +39,7 @@ export class CityLight{
     this.store=ctx.program(storeVertex,storeFragment,'city light store')
     this.jobData=new Float32Array(JOBS*4)
     this.shade.resize(MAP.width,MAP.depth)
-    this.work.resize(WORK_SIZE,WORK_SIZE)
+    this.work.resize(...WORK_SIZE)
     this.volume.resize(...VOLUME_SIZE)
     this.lastUpload=-1
   }
@@ -54,30 +57,48 @@ export class CityLight{
   resize(width,height,quality){this.quality=quality}
   update(frame){
     const {arena,sun}=frame,gl=this.ctx.gl
-    const look=[sun.x,sun.y,sun.z,...frame.sunColor].join()
-    const relit=this.look!==look,moved=this.map.city!==arena.city
+    const moved=this.map.city!==arena.city,turned=this.compare(frame)
     let changes=[]
     if(moved||frame.cut||frame.time-this.lastUpload>MAP_DELAY||frame.time<this.lastUpload){
       changes=this.map.update(arena)
       if(changes.length){this.upload(changes);this.lastUpload=frame.time}
     }
-    if(!changes.length&&!relit&&!this.schedule.pending)return
+    if(!changes.length&&!turned&&!this.schedule.pending)return
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
-    if(changes.length||relit)this.castShade()
-    if(moved||relit)this.schedule.reset()
-    else if(changes.length)this.schedule.disturb(changes,sun)
-    this.look=look
-    if(this.quality>0)this.refresh(frame,moved||relit)
+    if(changes.length||turned){
+      this.castShade()
+      if(moved||turned>1){this.schedule.reset();this.filled=false}
+      else if(turned)this.schedule.fade()
+      else this.schedule.disturb(changes,sun)
+    }
+    if(this.quality>0)this.refresh(frame)
     gl.depthMask(true)
     gl.enable(gl.DEPTH_TEST)
   }
-  // A new city or a camera cut may take a few milliseconds more, so that the
-  // first picture already shows settled light.
-  refresh(frame,fresh){
-    if(fresh)for(let i=0;i<GRID.blocks*5;i+=JOBS)this.sweep(JOBS,frame.eye)
-    else if(frame.cut)for(let i=0;i<6;i++)this.sweep(JOBS,frame.eye)
+  // 0 when the sun is where the light was traced for, 1 after a small drift,
+  // 2 for a different time of day.
+  compare({sun,sunColor}){
+    const last=this.sunlight
+    let result=2
+    if(last){
+      const turn=1-sun.x*last[0]-sun.y*last[1]-sun.z*last[2]
+      let shift=0
+      for(let i=0;i<3;i++)shift=Math.max(shift,Math.abs(sunColor[i]-last[i+3])/Math.max(last[i+3],.05))
+      if(turn<DRIFT.turn&&shift<DRIFT.shift)return 0
+      if(turn<SWITCH.turn&&shift<SWITCH.shift)result=1
+    }
+    this.sunlight=[sun.x,sun.y,sun.z,...sunColor]
+    return result
+  }
+  // An empty volume is filled at once, so that the first picture already shows
+  // settled light. That takes a few milliseconds. A camera cut may also take
+  // a little more than a normal frame.
+  refresh(frame){
+    if(!this.filled)for(let i=0;i<GRID.blocks*5;i+=JOBS)this.sweep(JOBS,frame.eye)
+    else if(frame.cut)for(let i=0;i<4;i++)this.sweep(JOBS,frame.eye)
     else this.sweep(PACE[this.quality],frame.eye)
+    this.filled=true
   }
   sweep(count,eye){
     const jobs=this.schedule.pick(count,eye)
@@ -113,7 +134,7 @@ export class CityLight{
   castShade(){
     const {ctx}=this,gl=ctx.gl
     this.shade.bind()
-    this.shadeProgram.use().tex('cityHeight',this.height)
+    this.shadeProgram.use().tex('cityHeight',this.height).tex('cityFacade',this.facade).set('cityCeiling',this.map.ceiling)
     ctx.quad()
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.roof)
     gl.viewport(0,0,MAP.width,MAP.depth)
@@ -123,10 +144,10 @@ export class CityLight{
     gl.colorMask(true,true,true,true)
   }
   bind(program){
-    return program.tex('cityVolume',this.volume.texture).tex('cityHeight',this.height).tex('cityFacade',this.facade)
+    return program.set('cityCeiling',this.map.ceiling)
+      .tex('cityVolume',this.volume.texture).tex('cityHeight',this.height).tex('cityFacade',this.facade)
   }
   release(){
     this.map.city=null
-    this.look=null
   }
 }

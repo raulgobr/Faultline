@@ -1,116 +1,211 @@
-// Measure displayed time independently of simulation time. User-visible FPS
-// includes stutters. Quality decisions use several measurements and avoid
-// cutting pixel count to pay for a CPU-heavy physics step.
-const scale=[1,.87,.75,.65,.56,.49]
-const qualityNames=['low','medium','high']
-const recoveryWindows=7
-export class FrameBudget {
+// Holds 60 frames per second by spending less where the time really goes.
+// A busy graphics card gets fewer pixels first and a lower quality tier
+// after that. A busy processor gets a simpler crowd, fewer effects and
+// plainer distant models, and keeps its pixels: they would not help it.
+//
+// A new image size reallocates every render target, so there are few sizes,
+// changes are rare, and each one makes the next recovery wait longer.
+const target=1000/60
+const late=.022
+const rungs={
+  high:[[1,'high'],[.8,'high'],[.64,'high'],[.64,'medium'],[.5,'medium'],[.5,'low']],
+  medium:[[1,'medium'],[.8,'medium'],[.64,'medium'],[.64,'low'],[.5,'low']],
+  low:[[1,'low'],[.8,'low'],[.64,'low']],
+  software:[[1,'low'],[.75,'low'],[.5,'low']]
+}
+export const tiers=['low','medium','high']
+const weight={high:1,medium:.62,low:.36}      // graphics cost of a tier
+const cost=([scale,tier])=>scale*scale*weight[tier]
+const calm=1                                  // seconds without changes after a cut
+const pixelWait=10,workWait=8,longestWait=600 // in windows of half a second
+
+export class FrameBudget{
   constructor(){this.reset()}
   reset(){
-    this.scaleLevel=this.geometryLoss=this.fps=0
-    this.changes=[]
+    this.level=0             // rungs down from the requested quality
+    this.load=0              // simulation detail given up, 0 to 2
+    this.wait=pixelWait
+    this.loadWait=workWait
+    this.blocked=0
+    this.fps=this.shown=this.shownTime=0
+    this.quiet=0
     this.clearSamples()
   }
-  get level(){return this.scaleLevel+this.geometryLoss}
   clearSamples(){
-    this.under=this.over=this.graphicsOver=0
-    this.previousPressure=false
-    this.recoveryWait=recoveryWindows
-    this.trial=0
+    this.card=this.processor=this.unclear=this.clean=0
+    this.held=0
+    this.guess=null
     this.clearWindow()
     this.recorded=false
   }
   clearWindow(){
-    this.frames=this.elapsed=this.late=this.simulation=this.drawing=this.measured=0
-    this.lateTime=this.lateSimulation=0
+    this.frames=this.elapsed=this.late=this.lateTime=this.lateWork=0
+    this.simulation=this.drawing=this.measured=0
+    this.waiting=this.checked=0
   }
-  // These are CPU measurements. GPU presentation can finish later. Keep
-  // unaccounted frame time in the display budget to cover that wait.
-  record(simMs,drawMs){
-    this.simMs=Math.max(0,simMs)
-    this.drawMs=Math.max(0,drawMs)
+  // Start of play, a teleport, a respawn, another look: the first frames
+  // say nothing about the ones that follow.
+  cut(){
+    this.clearSamples()
+    this.quiet=calm
+  }
+  // Processor time of the last frame. The graphics card works in parallel.
+  record(simulation,drawing){
+    this.sim=Math.max(0,simulation)
+    this.draw=Math.max(0,drawing)
     this.recorded=true
   }
-  reduceGeometry(){
-    if(this.geometryLoss>=this.limit)return false
-    this.geometryLoss++
-    this.changes.push('geometryLoss')
-    return true
+  // Whether the card was still busy with the last frame when this one
+  // began, and how long it needs to finish one. See card.js.
+  observe(waiting,milliseconds=0){
+    this.checked++
+    if(waiting)this.waiting++
+    this.cardMs=milliseconds
   }
-  reducePixels(){
-    if(this.scaleLevel>=scale.length-1||scale[this.scaleLevel]<=this.floor)return false
-    this.scaleLevel++
-    this.changes.push('scaleLevel')
-    return true
+  readout(seconds){
+    this.shown++
+    this.shownTime+=seconds
+    if(this.shownTime<.48)return
+    this.fps=Math.max(1,Math.round(this.shown/this.shownTime))
+    this.shown=this.shownTime=0
   }
   sample(seconds,adaptive=true){
     if(!(seconds>0)||!Number.isFinite(seconds))return
-    this.elapsed+=seconds
-    this.frames++
-    const simTime=this.recorded?Math.min(this.simMs,seconds*1000):0
-    if(seconds>.022){
-      this.late++
-      this.lateTime+=seconds
-      this.lateSimulation+=simTime/1000
-    }
-    if(this.recorded){
-      this.simulation+=simTime
-      this.drawing+=this.drawMs
-      this.measured++
-      this.recorded=false
-    }
-    if(this.elapsed<.48)return
-    this.fps=Math.max(1,Math.round(this.frames/this.elapsed))
+    this.readout(seconds)
     if(!adaptive){
-      this.scaleLevel=this.geometryLoss=0
-      this.changes.length=0
+      this.level=this.load=0
       this.clearSamples()
       return
     }
-    const late=this.late/this.frames
-    // Five quick frames and a 120 ms stall can average 30 FPS. Count the
-    // time spent waiting too, but don't react to a single startup hitch.
-    const pressure=this.fps<45&&(late>.32||this.lateTime>this.elapsed*.42)
-    const slow=pressure&&(this.late>=2||this.previousPressure)
-    this.previousPressure=pressure
-    const ms=this.elapsed*1000/this.frames
-    const sim=this.measured?this.simulation/this.measured:0
-    const draw=this.measured?this.drawing/this.measured:0
-    // Smooth frames can mask simulation spikes in the overall average.
-    const graphicsBound=Math.max(draw,ms-sim)>=17&&sim<ms*.57&&this.lateSimulation<this.lateTime*.57
-    this.clearWindow()
-    this.over=slow?this.over+1:0
-    this.graphicsOver=slow&&graphicsBound?Math.min(2,this.graphicsOver+1):0
-    this.under=this.fps>=56&&late<.09?this.under+1:0
-    if(this.over>=2 || slow&&this.fps<24){
-      // A slow frame can change either geometry or the render target. Keep
-      // the other stable until at least one full sampling window has passed.
-      const canScale=this.graphicsOver>=2
-      const preferScale=canScale&&(this.changes.at(-1)!=='scaleLevel'||this.geometryLoss>=this.limit)
-      if(!preferScale||!this.reducePixels()){
-        if(!this.reduceGeometry()&&canScale)this.reducePixels()
-      }
-      // Avoid repeatedly allocating a larger target that immediately
-      // misses budget. Allow normal recovery after a successful trial.
-      if(this.trial){
-        this.recoveryWait=Math.min(recoveryWindows*4,this.recoveryWait*2)
-        this.trial=0
-      }
-      this.over=0
-    }else if(this.under>=this.recoveryWait){
-      const axis=this.changes.pop()
-      if(axis){
-        this[axis]--
-        this.trial=4
-      }
-      this.under=0
-    }else if(this.trial&&--this.trial===0)this.recoveryWait=recoveryWindows
+    if(this.quiet>0){
+      this.quiet-=seconds
+      this.clearWindow()
+      this.recorded=false
+      return
+    }
+    this.elapsed+=seconds
+    this.frames++
+    const work=this.recorded?Math.min((this.sim+this.draw)/1000,seconds):0
+    if(seconds>late){
+      this.late++
+      this.lateTime+=seconds
+      this.lateWork+=work
+    }
+    if(this.recorded){
+      this.simulation+=this.sim
+      this.drawing+=this.draw
+      this.measured++
+      this.recorded=false
+    }
+    if(this.elapsed>=.48)this.judge()
   }
-  get limit(){return this.maxDetail??2}
-  settings(requested,software=false){
-    this.maxDetail=requested==='high'?2:requested==='medium'?1:0
-    const detail=Math.max(0,this.limit-this.geometryLoss)
-    this.floor=software?.5:this.limit===0?.73:this.limit===1?.59:.49
-    return {detail,quality:qualityNames[detail],scale:Math.max(this.floor,scale[this.scaleLevel])}
+  // Fewer pixels help the software renderer too, unless the time goes into
+  // the simulation.
+  cause(ms){
+    const sim=this.measured?this.simulation/this.measured:0
+    const work=sim+(this.measured?this.drawing/this.measured:0)
+    if(this.software)return sim>ms*.5?'processor':'card'
+    if(work>ms*.7||this.lateWork>this.lateTime*.62)return 'processor'
+    if(!this.checked)return 'card'
+    return this.waiting>this.checked*.4?'card':'unclear'
+  }
+  judge(){
+    const {frames,elapsed}=this,ms=elapsed*1000/frames,fps=frames/elapsed
+    const share=this.late/frames
+    // One frame in ten that misses its turn is a visible stutter. A single
+    // long one is a hitch, and lowering anything would only add another.
+    const slow=fps<56&&this.late>1&&(share>.09||this.lateTime>elapsed*.17)
+    const why=slow?this.cause(ms):null
+    for(const name of ['card','processor','unclear'])this[name]=why===name?this[name]+1:0
+    this.clean=!slow&&share<.05?this.clean+1:0
+    this.work=(this.simulation+this.drawing)/Math.max(1,this.measured)
+    this.idle=!this.checked||this.waiting<=this.checked*.1
+    this.clearWindow()
+    if(this.blocked)this.blocked--
+    const patience=fps<24?1:2
+    if(this.guess&&(slow||this.clean>1))this.review(ms,why)
+    else if(this.card>=patience)this.lower(ms)
+    else if(this.processor>=patience)this.lighten()
+    // Neither side is busy. Something outside the game takes the time, or a
+    // slow browser compositor. Fewer pixels help only the latter: try once.
+    else if(this.unclear>=4&&!this.blocked){
+      const from=this.level
+      if(this.lower(target))this.guess={from,ms}
+    }else this.recover()
+  }
+  // Go straight to the size that fits, but change the tier only once the
+  // image is as small as this tier allows.
+  lower(ms){
+    const list=this.list,now=list[this.level]
+    let next=this.level+1
+    if(next>=list.length)return this.lighten()
+    const goal=cost(now)*target/ms
+    while(next+1<list.length&&list[next+1][1]===now[1]&&cost(list[next])>goal)next++
+    this.level=next
+    this.wait=Math.min(longestWait,this.wait*2.5)
+    this.settle()
+    return true
+  }
+  lighten(){
+    if(this.load>=2||this.load>=this.most)return false
+    this.load++
+    this.loadWait=Math.min(120,this.loadWait*1.5)
+    this.settle(.25)
+    return true
+  }
+  // Give a change time to act before judging again.
+  settle(seconds=.6){
+    this.clearSamples()
+    this.quiet=seconds
+  }
+  review(ms,why){
+    const {from,ms:before}=this.guess
+    this.guess=null
+    if(why==='card'||ms<before*.9)return
+    this.level=from
+    this.blocked=longestWait
+    this.settle()
+  }
+  recover(){
+    if(this.load&&this.clean>=this.loadWait&&this.work<target*.62){
+      this.load--
+      this.clean=0
+      return
+    }
+    if(this.level&&this.clean>=this.wait&&this.hasRoom()){
+      this.level--
+      this.held=0
+      this.settle()
+      return
+    }
+    // Two quiet minutes are forgiven.
+    if(this.clean&&++this.held>=240){
+      this.held=0
+      this.wait=Math.max(pixelWait,this.wait/2)
+      this.loadWait=Math.max(workWait,this.loadWait/2)
+    }
+  }
+  // The measured time includes the way to the card and back, so refuse only
+  // when the next size clearly does not fit.
+  hasRoom(){
+    if(!this.idle)return false
+    const {list,level}=this
+    return !(this.cardMs>0)||this.cardMs*cost(list[level-1])/cost(list[level])<target*1.4
+  }
+  // `quality` is auto, high, medium or low. Only auto and the software
+  // renderer adapt. `start` is where auto begins.
+  settings(quality,software=false,start='high'){
+    const first=software?'software':quality==='auto'?start:quality
+    if(this.first!==first){
+      this.first=first
+      this.list=rungs[first]
+      this.level=0
+    }
+    this.software=software
+    const [scale,tier]=this.list[Math.min(this.level,this.list.length-1)]
+    const rank=tiers.indexOf(tier)
+    this.most=rank
+    const detail=Math.max(0,Math.min(rank,tiers.indexOf(software?'low':first)-this.load))
+    return {scale,quality:tier,detail,lod:tiers[detail]}
   }
 }
