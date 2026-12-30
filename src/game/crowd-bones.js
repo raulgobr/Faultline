@@ -139,7 +139,9 @@ const loose=()=>({p:vec(),q:quat(),s:vec(1,1,1),was:vec()})
 export class BodyPool{
   constructor(){
     this.library=null
+    this.time=0
     this.rows=new Float32Array(FLOATS*32)
+    this.past=new Float32Array(FLOATS*32)
     this.count=0
     // Rows with the same model and level of detail follow each other.
     this.groups=[]
@@ -159,6 +161,9 @@ export class BodyPool{
     this.shins=[0,1].map(k=>({p:this.joints[LEG[k]+1],q:this.turns[LEG[k]+1]}))
   }
   begin(library,time){
+    const {rows}=this
+    this.rows=this.past
+    this.past=rows
     this.library=library
     this.time=time
     this.count=this.used=0
@@ -173,7 +178,7 @@ export class BodyPool{
     g.count=0
   }
   // The next row, for somebody who is drawn in this picture.
-  start(person){
+  row(person){
     const row=this.count++
     if(this.count*FLOATS>this.rows.length){
       const more=new Float32Array(this.rows.length*2)
@@ -181,8 +186,36 @@ export class BodyPool{
       this.rows=more
     }
     this.groups[this.used-1].count++
-    this.row=row
     this.people[row]=person
+    return row
+  }
+  // Far away a pose serves for a few pictures. The body is only carried along
+  // to its new place p, which costs a tenth. `figure` is the memory of
+  // crowd-figure.js.
+  again(person,p){
+    const f=person.figure
+    if(f?.serial!==this.serial-1||!(this.time-f.posed<f.hold))return false
+    const from=f.row*FLOATS,row=this.row(person),o=row*FLOATS,{rows,past}=this,x=p.x-f.x,y=p.y-f.y,z=p.z-f.z
+    for(let i=0;i<FLOATS;i++)rows[o+i]=past[from+i]
+    for(let i=o,end=o+17*8;i<end;i+=8){
+      rows[i]+=x
+      rows[i+1]+=y
+      rows[i+2]+=z
+    }
+    rows[o+ABOUT.BEFORE*8+3]=f.row
+    rows[o+ABOUT.TRACK*8+3]=0
+    this.remember(f,row,p)
+    return true
+  }
+  remember(f,row,p){
+    f.serial=this.serial
+    f.row=row
+    f.x=p.x
+    f.y=p.y
+    f.z=p.z
+  }
+  start(person){
+    const row=this.at=this.row(person)
     this.model=this.library.models[this.groups[this.used-1].model]
     this.heading=null
     this.posed=false
@@ -242,11 +275,11 @@ export class BodyPool{
     return this.shins[k]
   }
   // Writes the finished person. `lean` is LEAN for people on their feet and
-  // 0 for everybody else.
-  finish(person,style,look,lean){
+  // 0 for everybody else. `p` is where the person is shown.
+  finish(person,style,look,lean,p){
     if(!this.posed)return this.drop()
     this.open=false
-    const {rows,joints,turns,trunk,model}=this,{size}=style,rest=model.turns,o=this.row*FLOATS
+    const {rows,joints,turns,trunk,model}=this,{size}=style,rest=model.turns,o=this.at*FLOATS,{figure}=person
     this.spine(model.joints,size,lean)
     write(rows,o,joints[PELVIS],pelvis,rest[PELVIS])
     write(rows,o+ABDOMEN*8,joints[ABDOMEN],abdomen,rest[ABDOMEN])
@@ -266,9 +299,14 @@ export class BodyPool{
     }
     this.describe(person,style,look,o+3)
     this.hurt(person.wounds,o+34*4)
-    const kept=this.trunks[this.row]??={p:vec(),q:quat()}
+    const kept=this.trunks[this.at]??={p:vec(),q:quat()}
     kept.p.copy(trunk.p)
     kept.q.copy(trunk.q)
+    if(!figure)return
+    this.remember(figure,this.at,p)
+    // Not all at once: everybody holds a pose for a time of their own.
+    figure.posed=this.time
+    figure.hold=.028+look.seed*.0035
   }
   // The spine from the two frames of the pose code: hips and shoulders stay
   // exactly on their joints, the belly bends in between.
@@ -314,9 +352,6 @@ export class BodyPool{
     rows[o+ABOUT.COVERAGE*8]=person.coverage??1
     rows[o+ABOUT.BEFORE*8]=figure&&figure.serial===this.serial-1?figure.row:-1
     rows[o+ABOUT.TRACK*8]=0
-    if(!figure)return
-    figure.serial=this.serial
-    figure.row=this.row
   }
   // The latest wounds count when there are more than the row can hold.
   hurt(wounds,o){
@@ -339,10 +374,13 @@ export class BodyPool{
     rows[o+15]=bones
   }
   // Each body is one entry in the list of moving things. Its bags and tools
-  // carry the same number.
+  // carry the same number. The list is short, so far people stay out of it.
   follow(tracks){
     const {rows,numbers,people,trunks}=this
-    for(let i=0;i<this.count;i++)
-      rows[i*FLOATS+ABOUT.TRACK*8+3]=numbers[i]=tracks.follow(people[i],trunks[i].p,trunks[i].q)
+    for(let g=0;g<this.used;g++){
+      const {from,count,lod}=this.groups[g]
+      for(let i=from;i<from+count;i++)
+        rows[i*FLOATS+ABOUT.TRACK*8+3]=numbers[i]=lod<2?tracks.follow(people[i],trunks[i].p,trunks[i].q):0
+    }
   }
 }

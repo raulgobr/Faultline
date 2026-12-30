@@ -26,9 +26,10 @@ export function recordPose(crowd,a,sample){
 
 // Memory of the display alone: the level last drawn, how far the arms are over
 // the head and where the eyes are drawn to. Everything eases, nothing pops.
-// The last three belong to the smooth bodies: the row in the last picture and
-// its number, and how much powder a cloud has left on the clothes.
-const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,row:-1,serial:-1,dust:0})
+// From dust on, which is the powder that a cloud has left on the clothes, it
+// belongs to the smooth bodies: the row in the last picture, the number of
+// that picture, and when and where the pose was taken.
+const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,dust:0,row:-1,serial:-1,posed:-9,hold:0,x:0,y:0,z:0,trunk:null})
 const ease=(from,to,rate)=>Math.abs(to-from)<.004?to:from+(to-from)*rate
 function react(crowd,a,dt){
   const figure=a.figure??=memory(),{spectacle}=crowd

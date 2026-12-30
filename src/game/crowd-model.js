@@ -18,6 +18,9 @@ const near={thigh:'thigh',shin:'shin',calf:'calf',boot:'boot',left:'handLeft',ri
 const mid={thigh:'midLimb',shin:'midLimb',calf:'midLimb',boot:'midShoe',left:'midHand',right:'midHand',head:'midHead',
   thighCap:.706,shinCap:.706,calfCap:.706}
 
+// Nothing about this person happens too fast for a pose that is a picture old.
+const steady=a=>!a.dead&&!a.airborne&&!a.aiming&&!a.jet&&!(a.recover>0)
+
 export class CrowdRig extends PartPool{
   constructor(){
     super()
@@ -167,12 +170,15 @@ export class CrowdRig extends PartPool{
   }
   draw(a,lod,pose=a,sample=null){
     const {bodies}=this,first=this.count
-    bodies?.start(a)
+    if(bodies){
+      if(lod===2&&steady(a)&&bodies.again(a,pose.p))return this.carry(a,pose.p)
+      bodies.start(a)
+    }
     if(a.dead){
       // A smooth body needs its knees and elbows at any distance.
       drawFallen(this,a,bodies?Math.min(lod,1):lod)
       if(a.coverage<1)for(let i=first;i<this.count;i++)this.list[i].coverage=a.coverage
-      if(bodies)this.close(a,first,0)
+      if(bodies)this.close(a,first,0,a.p)
       return
     }
     // Crew members keep their uniforms when their role changes on retreat.
@@ -223,14 +229,28 @@ export class CrowdRig extends PartPool{
     if(a.role!=='civilian'&&a.aiming)this.weapon(a,look,lod)
     if(bodies){
       bodies.heading=body.q
-      this.close(a,first,LEAN)
+      this.close(a,first,LEAN,pose.p)
     }
   }
   // Ends a smooth body. What it carries moves along with its trunk.
-  close(a,first,lean){
-    const {bodies}=this,{row}=bodies
-    bodies.finish(a,a.style,outfit(a.style,a.occupation??a.role),lean)
-    if(this.count>first)this.mark(a,bodies.trunk,first,row)
+  close(a,first,lean,p){
+    const {bodies}=this,{style,figure}=a,look=outfit(style,a.occupation??a.role)
+    bodies.finish(a,style,look,lean,p)
+    if(this.count===first)return
+    this.mark(a,bodies.trunk,first,bodies.at)
+    if(!figure||!style.bag)return
+    const bag=figure.trunk??={p:vec(),q:quat()}
+    bag.p.copy(bodies.trunk.p).sub(p)
+    bag.q.copy(bodies.trunk.q)
+  }
+  // The bag of somebody whose pose serves once more.
+  carry(a,p){
+    const {style,figure}=a
+    if(!style.bag||!figure.trunk)return
+    chest.size=style.size
+    chest.copyTurn(figure.trunk.q)
+    chest.p.copy(figure.trunk.p).add(p)
+    this.luggage(chest,style,outfit(style,a.occupation??a.role))
   }
   face(a,g,pose,look,lod,sin,cos,sample){
     if(lod===2)skull.copyTurn(body.q)
