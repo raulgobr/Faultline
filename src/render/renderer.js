@@ -148,7 +148,7 @@ export class Renderer{
 
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
-    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
     const g=this.geometry.buffers
     ctx.mark('city light')
     this.cityLight.update(frame)

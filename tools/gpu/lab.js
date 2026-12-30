@@ -92,8 +92,10 @@ function pose(eye,target,fov=63){
   camera.orient()
   return fov
 }
-function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true}){
+function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,spot}){
   const {arena,camera,fx,weapon}=run
+  // Close-ups follow things that move: an eval step fills run.spots.
+  if(spot)({eye,target}=run.spots[spot])
   pose(eye,target,fov)
   const view=camera.view({fov,quality})
   view.look=look

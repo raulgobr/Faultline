@@ -2,7 +2,8 @@
 // wall in full noon sun has a radiance of about 4.
 
 // Values of Surface.kind. The renderer adds MOVING for things that move.
-export const KIND={SOLID:0,LEAF:1,SKIN:2,DEVICE:3,MOVING:4,WATER:5}
+// SHADED is solid too, in a recess that the sun does not reach.
+export const KIND={SOLID:0,LEAF:1,SKIN:2,DEVICE:3,MOVING:4,WATER:5,SHADED:6}
 
 // Matches FrameState in frame.js. Every program can include this block.
 export const frameBlock=`
