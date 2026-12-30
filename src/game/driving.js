@@ -1,9 +1,9 @@
 import {PITCH,clamp} from './common.js'
-import {streetCount,streetAt,planTurn,clearTurn,travelLane,follow,crossingRoom,nextJunction,
+import {planTurn,clearTurn,travelLane,follow,crossingRoom,nextJunction,turnerRoom,
   bridgeClearance,bridgeLane,bridgeSpeed,axleLost,breakingDeck} from './road-course.js'
 import {sideDriving,sideCoast} from './quay-traffic.js'
 import {playerRoom} from './player-traffic.js'
-import {clearance} from './traffic-grid.js'
+import {clearance,overrun} from './traffic-grid.js'
 import {light} from './signals.js'
 import {updateCar} from './car-motion.js'
 
@@ -56,14 +56,24 @@ function lineRoom(car,turn,crossing,gap,key,side,time,braking,grid,lead){
       }
     }
   }else if(grid&&gap<26){
-    const outgoing=streetAt(1-car.axis,Math.round(crossing/PITCH)*car.sign)
-    const junction=car.axis?car.street*streetCount+outgoing:outgoing*streetCount+car.street
+    const junction=grid.junction(car,Math.round(crossing/PITCH))
     const claimed=grid.claims[junction]
     // A right turn on the opposite approach never crosses this lane.
     if(claimed&&(claimed.axis!==car.axis||claimed.sign===car.sign||claimed.turn?.left)||
       grid.inBox[junction]&(2-car.axis))stop=true
   }
-  return stop&&!turn?.committed&&(gap>=-.12||turn)?Math.max(0,gap):Infinity
+  // Whoever has driven past the line goes on. Whoever stands there waits.
+  return stop&&!turn?.committed&&(gap>=-.12||turn||v<.5&&gap>=-overrun)?Math.max(0,gap):Infinity
+}
+
+// Someone who turns into or across this lane belongs to another lane until
+// the turn is complete, and may have to stop halfway.
+function claimRoom(car,pos,fx,fz,grid){
+  const n=Math.round(pos/PITCH)
+  if(!grid||Math.abs(pos-n*PITCH)>18)return Infinity
+  const other=grid.claims[grid.junction(car,n)]
+  if(!other||other===car||other.active)return Infinity
+  return Math.max(0,turnerRoom(car,other,fx,fz)-.7)
 }
 
 // Fastest approach that still leaves room for the cars ahead. The grid keeps
@@ -79,8 +89,8 @@ function queueSpeed(car,fx,fz,braking,dt,ordered){
     const dx=other.p.x-car.p.x,dz=other.p.z-car.p.z
     const ahead=dx*fx+dz*fz
     if(ahead>62&&from)break
-    if(ahead<=0||ahead>62||Math.abs(dx*fz-dz*fx)>(car.span||other.span?3.7:(car.s.x+other.s.x)*.5+.25))continue
-    const spacing=ahead-half-other.s.z*.5
+    if(ahead<=0||ahead>62||Math.abs(dx*fz-dz*fx)>(car.span||other.span||other.turn?.travel?3.7:(car.s.x+other.s.x)*.5+.25))continue
+    const spacing=other.turn?.travel?turnerRoom(car,other,fx,fz):ahead-half-other.s.z*.5
     const lead=other.v?Math.max(0,other.v.x*fx+other.v.z*fz):other.velocity
     const closing=v-lead
     // Include the lead vehicle's remaining braking distance and driver
@@ -128,7 +138,7 @@ export function drive(car,dt,time,hazards=none,grid,look=dt) {
     target=Math.min(target,Math.sqrt(turnSpeed**2+2*braking*Math.max(0,turn.enter-pos)))
   }
   let room=lineRoom(car,turn,crossing,gap,key,side,time,braking,grid,look-dt)
-  room=Math.min(room,crossingRoom(car,grid?.hitBins,fx,fz,braking,look))
+  room=Math.min(room,crossingRoom(car,grid?.hitBins,fx,fz,braking,look),claimRoom(car,pos,fx,fz,grid))
   target=Math.min(target,queueSpeed(car,fx,fz,braking,dt,!!grid))
   let obstacle=Math.min(distanceToGap,obstruction(car,hazards,fx,fz))
   if(turn?.travel&&grid)obstacle=Math.min(obstacle,obstruction(car,grid.streets[turn.street],fx,fz))

@@ -117,10 +117,16 @@ test('A driver pulls toward the kerb without a jump and straightens out while dr
 test('Every body gets a door that fits it, and a van keeps its weight',()=>{
   const seen=new Set()
   for(const car of traffic(district())){
-    if(seen.has(car.kind)||car.kind==='tanker')continue
+    if(seen.has(car.kind))continue
     seen.add(car.kind)
-    const n=car.bodyParts.length,half=styleOf(car.kind).caster.s.x*.5
+    const n=car.bodyParts.length
     openDoor(car,-1)
+    if(car.kind==='tanker'){
+      // A truck has no drawing of its door and stays as it is.
+      assert.equal(car.bodyParts.length,n)
+      continue
+    }
+    const half=styleOf(car.kind).caster.s.x*.5
     const door=car.bodyParts.slice(n),shut=door[0]
     assert.ok(car.door===-1&&door.length>5&&door.every(a=>car.full.includes(a)))
     // The opening lies flat on the driver's side, the leaf stands clear of it.
@@ -129,7 +135,7 @@ test('Every body gets a door that fits it, and a van keeps its weight',()=>{
     for(const a of door)assert.ok(a.p.y+car.s.y*.5>.2&&a.p.y<car.s.y*.5)
     assert.ok(car.kind!=='van'||car.mass>2)
   }
-  assert.ok(seen.size===5)
+  assert.ok(seen.size===6)
 })
 
 test('A shut area holds cars at its edge and only leaves the way out open',()=>{
@@ -158,7 +164,7 @@ function overlap(a,b){
     for(const [i,c] of [a,b].entries())r+=Math.abs(sides[i][0]*x+sides[i][1]*z)*c.s.z*.5+Math.abs(sides[i][0]*z-sides[i][1]*x)*c.s.x*.5
     // Known gap: a car that crosses a junction may brush the corner of one
     // that waits in it by a few centimetres.
-    if(Math.abs(dx*x+dz*z)>=r-.1)return false
+    if(Math.abs(dx*x+dz*z)>=r-.02)return false
   }
   return true
 }
