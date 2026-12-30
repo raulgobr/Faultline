@@ -1,7 +1,10 @@
 import {standIns} from './stand-ins.js'
+import {waterGLSL} from './water.js'
+import {foliageGLSL} from './foliage.js'
+import {skylineGLSL} from './skyline.js'
 
 // All material functions, and the switch that picks one per part.
-export const materialSource=standIns
+export const materialSource=[standIns,waterGLSL,foliageGLSL,skylineGLSL].join('')
 export const materialMain=`
   if(id>=10.&&id<=15.)facadeSurface(s);
   else if(id==2.)roadSurface(s);
