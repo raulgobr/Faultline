@@ -442,7 +442,7 @@ export class CrowdSim{
     if(a.evacuating)this.safeArrival(a)
     a.speed=Math.sqrt(a.v.x*a.v.x+a.v.z*a.v.z)
     if(a.aiming)heading.copy(a.aim).setY(0)
-    else if(a.act&&a.act!==MOOD.SHELTERING)heading.subVectors(a.look,p).setY(0)
+    else if(a.act&&(a.act!==MOOD.SHELTERING||a.spotLook))heading.subVectors(a.look,p).setY(0)
     else heading.copy(a.v)
     turnTo(a,heading,dt)
     stepOn(a,dt)

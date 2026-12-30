@@ -3,7 +3,7 @@ import {cell,curbWalk} from './crowd-grid.js'
 import {crewHeight} from './crowd-person.js'
 import {exposedRooms} from './interior.js'
 import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
-import {interrupt,letGo,trip} from './crowd-mood.js'
+import {interrupt,letGo,trip,startle} from './crowd-mood.js'
 import {inView} from './spawn-sight.js'
 import {refuge} from './crowd-routing.js'
 
@@ -50,6 +50,7 @@ function hear(crowd,p,limit,wave=0){
     if(d2>=limit*limit)return
     if(a.panic){
       if(d2<a.p.distanceToSquared(a.threat))a.threat.copy(p)
+      if(d2<45**2)startle(crowd,a)
       a.panic=Math.max(a.panic,4)
       if(a.act&&d2<30**2)interrupt(a)
       shove(crowd,a,d2,wave)
