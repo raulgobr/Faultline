@@ -116,7 +116,7 @@ void tyreSurface(inout Surface s){
       s.rough-=.12*name;
     }
     s.rough=mix(s.rough,.68-.15*climate.z,side);
-    s.albedo+=vec3(.02,.017,.013)*grain3(local*vec3(13.,5.,13.)).x*side*(1.-.7*climate.z);
+    s.albedo+=vec3(.013,.0113,.009)*grain3(local*vec3(13.,5.,13.)).x*side*(1.-.7*climate.z);
   }
 }
 
@@ -171,7 +171,7 @@ void glassSurface(inout Surface s){
   if(seed>=2.&&seed<3.){
     // Sun strip along the top edge, heater wires across the rear window.
     vec4 rider=cabinView();
-    vec3 inside=mix(cabinInside(),rider.rgb*.5,rider.a*(1.-smoothstep(14.,24.,dist)));
+    vec3 inside=mix(cabinInside(),rider.rgb*.34,rider.a*(1.-smoothstep(14.,24.,dist)));
     float wire=lineAA(abs(fract(local.y*24.)-.5)/24.,.0011,px)*smoothstep(.3,.6,face.z)*resolved(.042,px);
     inside=mix(inside,vec3(.16,.09,.05),wire*.7);
     s.albedo=inside*mix(vec3(1.),vec3(.5,.68,.7),smoothstep(.12,.26,local.y));
@@ -190,14 +190,17 @@ void glassSurface(inout Surface s){
     s.f0=.02;
     return;
   }
-  // Panes of shelters and fences are clear. A few pixels act as a mirror, more
-  // at a flat angle, and the temporal filter blends them with the view behind.
+  // Panes of shelters and fences are clear. Some pixels act as a dim mirror,
+  // more at a flat angle, and the temporal filter blends them with the view
+  // behind. Many dim pixels flicker less than few bright ones.
   float thin=min(size.x,min(size.y,size.z)),wide=max(size.x,max(size.y,size.z));
   if(quality>.5&&device<.5&&thin<.13&&wide>1.5&&dist<90.){
-    float share=.17+.75*pow(1.-clamp(abs(dot(N,V)),0.,1.),4.);
+    float share=.27+.68*pow(1.-clamp(abs(dot(N,V)),0.,1.),4.);
     if(ign(gl_FragCoord.xy,frameIndex)>share)discard;
+    // What moves shares no history with what stands still behind the pane.
+    s.kind=0;
     s.metal=1.;
-    s.albedo=mix(vec3(.62),base/max(max(base.r,max(base.g,base.b)),.05)*.62,.4);
+    s.albedo=mix(vec3(1.),base/max(max(base.r,max(base.g,base.b)),.05),.4)*mix(.36,.8,smoothstep(.4,.95,share));
     return;
   }
   s.albedo=base*.22;

@@ -33,7 +33,8 @@ float softShadow(sampler2DShadow map,sampler2D blockers,mat4 m,vec2 span,float t
     float gap=c.z+dot(o,slope)-bias-textureLod(blockers,c.xy+o/span,0.).r;
     if(gap>0.){sum+=gap;hits+=1.;}
   }
-  if(hits<.5)return 1.;
+  // The search can step over a thin bar. Then the centre decides.
+  if(hits<.5)return textureLod(map,vec3(c.xy,c.z-bias),0.);
   float radius=clamp(sum/hits*SUN_RANGE*.00465,texel*1.05,reach),lit=0.;
   int taps=quality>1.5?14:8;
   for(int i=0;i<taps;i++){

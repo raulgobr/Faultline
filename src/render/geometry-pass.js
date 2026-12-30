@@ -144,6 +144,21 @@ void main(){
 }
 `
 
+// Share equal corners of a triangle list, so the card shades each once.
+function indexed(data){
+  const known=new Map(),index=new Uint16Array(data.length/8),kept=[]
+  for(let i=0;i<index.length;i++){
+    const corner=data.subarray(i*8,i*8+8),key=corner.join()
+    let at=known.get(key)
+    if(at===undefined){
+      known.set(key,at=known.size)
+      kept.push(...corner)
+    }
+    index[i]=at
+  }
+  return {index,corners:new Float32Array(kept)}
+}
+
 const stillWater=new Float32Array(32)
 function attribute(gl,index,size,stride,offset,divisor){
   gl.enableVertexAttribArray(index)
@@ -162,11 +177,15 @@ export class GeometryPass{
     this.lists=new Map()
     this.shapes={}
     const gl=ctx.gl
+    // The index buffer binding belongs to the bound vertex array.
+    gl.bindVertexArray(null)
     for(const [name,array] of Object.entries(geometry())){
-      const buffer=gl.createBuffer()
+      const {index,corners}=indexed(array),buffer=gl.createBuffer(),elements=gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
-      gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW)
-      this.shapes[name]={buffer,vertices:array.length/8}
+      gl.bufferData(gl.ARRAY_BUFFER,corners,gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW)
+      this.shapes[name]={buffer,elements,vertices:index.length}
     }
     this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f'],depth:'depth24',filter:'nearest',label:'geometry'})
     this.roomTarget=ctx.target({colors:['rgba8'],depth:'depth24',filter:'nearest',label:'rooms'})
@@ -215,6 +234,7 @@ export class GeometryPass{
         gl.bindVertexArray(d.vao)
         gl.bindBuffer(gl.ARRAY_BUFFER,shape.buffer)
         attribute(gl,0,3,8,0,0);attribute(gl,1,3,8,3,0);attribute(gl,2,2,8,6,0)
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shape.elements)
         gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
         for(let i=0;i<4;i++)attribute(gl,3+i,4,16,i*4,1)
         list.dirtyFrom!==undefined&&(list.dirtyFrom=list.dirtyTo=-1)
@@ -222,7 +242,7 @@ export class GeometryPass{
       if(list.dirty)this.upload(list,d)
       const open=name==='leaf'
       if(open)gl.disable(gl.CULL_FACE)
-      gl.drawArraysInstanced(gl.TRIANGLES,0,shape.vertices,list.count)
+      gl.drawElementsInstanced(gl.TRIANGLES,shape.vertices,gl.UNSIGNED_SHORT,0,list.count)
       if(open)gl.enable(gl.CULL_FACE)
     }
   }

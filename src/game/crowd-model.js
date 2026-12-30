@@ -33,13 +33,23 @@ export class CrowdRig extends PartPool{
     if(look.civilian){
       if(style.bag)look.satchel?this.put(frame,.21*width,-.03,-.02,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
         this.put(frame,0,.27,-.18*look.waist,.29*width,.4,.17,style.bag,'pack',CLOTH)
-      if(look.vest)for(const y of [.1,.23])this.put(frame,0,y,0,(.318+y*.1)*width,.042,.246*look.waist,0xd6dadb,'drum')
+      if(look.vest){
+        const loose=detailed?1:1.1
+        this.band(frame,.09,.338*width*loose,.249*look.waist*loose,.042,0xd6dadb)
+        this.band(frame,.23,.351*width*loose,.262*look.waist*loose,.042,0xd6dadb,.006)
+      }
     }else this.gear(frame,width,look,detailed)
     return coat
   }
+  // Belts and reflective tape. The sizes are the girth of the cloth at that
+  // height plus the 3.5% by which a ring of twelve flat sides cuts inside it.
+  band(frame,y,w,d,h,color,z=0){this.put(frame,0,y,z,w,h,d,color,'drum')}
   gear(frame,width,look,detailed){
-    if(look.belt)this.put(frame,0,-.01,-.004,.36*width,.048,.262,BLACK,'drum')
-    if(look.stripes)for(const y of [.05,.25])this.put(frame,0,y,0,(.345+y*.1)*width,.05,.27,look.stripes,'drum')
+    if(look.belt)this.band(frame,.03,.382*width,.302,.045,BLACK)
+    if(look.stripes){
+      this.band(frame,-.05,.396*width,.324,.045,look.stripes,.006)
+      this.band(frame,.25,.363*width,.274,.045,look.stripes,.006)
+    }
     if(look.tank)this.put(frame,0,.27,-.19,.16,.44,.16,look.tank,'drum',0,MAT.METAL)
     if(look.pack)this.put(frame,0,.27,-.19,.27,.36,.16,look.pack,detailed?'pack':'trim',CLOTH)
     if(!detailed)return
@@ -74,15 +84,16 @@ export class CrowdRig extends PartPool{
   legs(frame,style,look,s,lod){
     const mesh=lod?mid:near,{pants}=style
     const skirt=look.drape==='skirt'?look.skirt:look.drape?style.coat:0
-    const cloth=look.drape==='skirt'||look.bareShins&&look.drape?style.skin:pants
-    this.limb(frame,hipJoint,knee,.166*look.limbs,mesh.thighCap,cloth,mesh.thigh,look.bareShins&&look.drape?SKIN:CLOTH)
+    const bare=look.bareShins&&!!look.drape,short=look.bareShins&&!bare&&!lod
+    this.limb(frame,hipJoint,knee,(short?.15:.166)*look.limbs,mesh.thighCap,bare||short?style.skin:pants,mesh.thigh,bare||short?SKIN:CLOTH)
+    if(short)this.cuff(frame,hipJoint,knee,.08,.78,.168*look.limbs,pants)
     const shin=look.bareShins?this.limb(frame,knee,ankle,.112*look.limbs,mesh.calfCap,style.skin,mesh.calf,SKIN):
       this.limb(frame,knee,ankle,.118*look.limbs,mesh.shinCap,pants,mesh.shin,CLOTH)
     if(skirt){
       localA.set(hipJoint.x*.2,hipJoint.y,hipJoint.z*.5)
       localB.set(hipJoint.x*.2+(knee.x-hipJoint.x)*.4,hipJoint.y+(knee.y-hipJoint.y)*.9,localA.z+(knee.z-hipJoint.z)*.82)
       // Coat tails start inside the jacket, a skirt closes over the blouse.
-      const fit=look.drape==='skirt'?1:.91,m=this.limb(frame,localA,localB,.42*fit,0,skirt,'drape',CLOTH)
+      const fit=look.drape==='skirt'?1:.96,m=this.limb(frame,localA,localB,.42*fit,0,skirt,'drape',CLOTH)
       m.s.y=.6*frame.size;m.s.z=.32*fit*frame.size
       const k=.01*frame.size
       m.p.x-=frame.ux*k;m.p.y-=frame.uy*k;m.p.z-=frame.uz*k
@@ -90,11 +101,19 @@ export class CrowdRig extends PartPool{
     return shin
   }
   arms(frame,style,look,s,lod){
-    const mesh=lod?mid:near,bare=look.civilian&&style.short
-    this.limb(frame,shoulder,elbow,.112*look.limbs,mesh.thighCap,style.coat,mesh.thigh,CLOTH)
+    const mesh=lod?mid:near,bare=look.civilian&&style.short,short=bare&&!lod
+    this.limb(frame,shoulder,elbow,(short?.1:.112)*look.limbs,mesh.thighCap,short?style.skin:style.coat,mesh.thigh,short?SKIN:CLOTH)
+    if(short)this.cuff(frame,shoulder,elbow,0,.6,.12*look.limbs,style.coat)
     const lower=bare?this.limb(frame,elbow,wrist,.08*look.limbs,mesh.calfCap,style.skin,mesh.calf,SKIN):
       this.limb(frame,elbow,wrist,.08*look.limbs,mesh.shinCap,style.coat,mesh.shin,CLOTH)
     return this.palm(frame,lower,s,look.civilian?style.skin:BLACK,look.civilian?SKIN:CLOTH,mesh)
+  }
+  // A short sleeve or the leg of shorts ends in an open hem above the joint.
+  // A sleeve has to start at the shoulder itself to cover the arm inside it.
+  cuff(frame,from,to,start,end,width,color){
+    localA.lerpVectors(from,to,end)
+    localB.lerpVectors(from,to,start)
+    this.limb(frame,localB,localA,width,.8,color,'shin',CLOTH)
   }
   // The hand carries on along the forearm.
   palm(frame,lower,s,color,param,mesh){
@@ -142,10 +161,10 @@ export class CrowdRig extends PartPool{
     if(start)chest.copyTurn(spin.copy(chest.q).slerp(start.coat,weight))
     if(sample)sample.coat?.copy(chest.q)
     this.torso(chest,style,look,lod)
-    this.face(a,pose,look,lod,sin,cos,sample)
+    this.face(a,g,pose,look,lod,sin,cos,sample)
     this.bodyPart='leg'
     for(let s=-1;s<2;s+=2){
-      leg(s,pose,size)
+      leg(s,pose,size,lod<2)
       if(start)start.blend(s<0?0:6,hipJoint,knee,ankle,weight,unwind,-shift)
       if(sample)sample.record(s,true,hipJoint,knee,ankle,body.q,body.p)
       if(sample?.pitch)sample.pitch[s<0?0:1]=sole.pitch
@@ -168,10 +187,12 @@ export class CrowdRig extends PartPool{
     this.bodyPart=null
     if(a.role!=='civilian'&&a.aiming)this.weapon(a,look,lod)
   }
-  face(a,pose,look,lod,sin,cos,sample){
-    const g=headTurn(a,look)
-    if(lod===2)skull.turn(body.q.x,body.q.y,body.q.z,body.q.w)
-    else skull.heading(sin,cos,g.gaze,g.nod)
+  face(a,g,pose,look,lod,sin,cos,sample){
+    if(lod===2)skull.copyTurn(body.q)
+    else{
+      headTurn(a,look)
+      skull.heading(sin,cos,g.gaze,g.nod)
+    }
     body.at(skull.p,0,g.headY,g.headZ)
     if(g.start){
       const {start,weight}=g
