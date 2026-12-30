@@ -31,5 +31,4 @@ void skylineSurface(inout Surface s){
   float glass=step(.2,cell.x)*step(.35,cell.y)*step(abs(face.y),.5)*(1.-smoothstep(300.,900.,dist)*.6);
   s.albedo=mix(base,vec3(.03),glass*.8);s.rough=mix(.8,.2,glass);
 }
-void structureSurface(inout Surface s){s.rough=.85;}
 `
