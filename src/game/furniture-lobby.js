@@ -1,0 +1,141 @@
+import {seededChoice as pick,rot,MAT as M,TAU} from './common.js'
+import {ROOM,STOCK} from './room-kinds.js'
+import {inscriptions} from './labels.js'
+import {loosePlant,plant,shelf,cupboard,picture,rug,onWall,wallSign,bin,papers} from './furniture-basics.js'
+import {frontOf} from './furniture-office.js'
+
+const label=text=>Math.max(0,inscriptions.indexOf(text))
+const LOUNGE=[0x6e5140,0x47525e,0x8f8674,0x394640]
+
+// The entrance hall: a desk that looks at the street door, seats, and on the
+// solid walls the letter boxes, the directory and the lifts.
+export function lobby(room,style,b){
+  const {rng,kit}=room,street=room.r.doors.find(d=>d.street)
+  mat(room,street)
+  if(room.area>34)reception(room,style,street,b)
+  const lounge=pick(rng,LOUNGE)
+  for(const [dx,dz] of [[.3,.28],[-.3,.28],[.3,-.28],[-.3,-.28]])if(seating(room,style,room.x+dx*room.w,room.z+dz*room.d,lounge))break
+  const solid=room.walls()
+  for(const [i,side] of solid.entries()){
+    if(!i)room.against(side,2.7,.1,k=>lifts(k,style),{solid:false,front:1})
+    room.against(side,1.5,.2,k=>letterBoxes(k,style),{h:1.6,front:.5,want:room.length(side)*.3})
+    room.against(side,1.1,.06,k=>directory(k,b,rng),{solid:false,front:.4,want:-room.length(side)*.3})
+  }
+  for(let i=0;i<3;i++)room.corner(.62,k=>loosePlant(k,rng,1.7+rng()*.6))
+  if(solid[0]!==undefined)room.against(solid[0],1.6,.04,k=>picture(k,1.75,1.5,1.05,Math.floor(rng()*64)),{solid:false,front:0})
+  kit.at(room.x,room.z)
+}
+// A dirt trapping mat and two umbrella stands behind the street door.
+function mat(room,door){
+  if(!door)return
+  const {p,dir}=door
+  room.kit.at(p.x-dir.x*1.45,p.z-dir.z*1.45,Math.atan2(dir.x,dir.z))
+  room.kit.box(ROOM.CARPET,0,.017,0,1.9,.012,1.5,0x2c2e30,3)
+}
+function reception(room,style,street,b){
+  const {rng}=room,dir=street?.dir,turn=dir?Math.atan2(dir.x,dir.z):room.long()?TAU/4:0
+  const back=dir?-Math.min(2.6,(dir.x?room.w:room.d)*.5-1.6):0
+  const x0=room.x+(dir?.x||0)*back,z0=room.z+(dir?.z||0)*back
+  for(const o of [0,-1.9,1.9,-2.8,2.8]){
+    const x=x0+Math.cos(turn)*o,z=z0-Math.sin(turn)*o
+    if(room.island(x,z,2.9,1.9,turn,k=>desk(k,style,rng,b),{gap:.1,solid:false}))return
+  }
+}
+function desk(k,style,rng,b){
+  // Visitors stand at +z, two people work behind.
+  k.box(ROOM.STONE,0,.55,.5,2.8,1.06,.12,style.deskStone,2)
+  k.box(ROOM.STONE,0,1.1,.44,2.9,.045,.36,style.deskStone,2)
+  for(const s of [-1,1])k.box(ROOM.STONE,s*1.35,.55,.06,.1,1.06,.8,style.deskStone,2)
+  k.box(ROOM.LAMP,0,.035,.565,2.7,.02,.012,0xffcf8e,0)
+  k.lamp(0,.08,.72,[1,.72,.42],.12,{reach:2.4,down:0})
+  k.box(ROOM.VENEER,0,.74,.04,2.6,.035,.72,style.wood)
+  k.put('box',0,.66,.5635,1.3,.17,.008,0xe9dcc0,M.SIGN,label(b.name)||label('LEVEL'))
+  k.solid(0,.55,.28,2.9,1.1,.62)
+  for(const s of [-1,1]){
+    k.model('workset',s*.62,.758,.05,0,{variant:Math.floor(rng()*8)+8,turn:TAU/2})
+    const {ox,oz,turn}=k
+    k.at(...frontOf(k,s*.62,-.55),turn+(rng()-.5)*.8)
+    k.free(.6,1.1,.6,()=>k.model('officeChair',0,0,0,style.chair))
+    k.at(ox,oz,turn)
+  }
+  papers(k,rng,0,.758,.05,3)
+  const {ox,oz,turn}=k
+  k.at(...frontOf(k,-1.05,.44),turn,1.122)
+  plant(k,rng,.55)
+  k.at(ox,oz,turn)
+}
+function seating(room,style,x,z,color){
+  const {rng}=room,turn=Math.abs(x-room.x)/room.w>Math.abs(z-room.z)/room.d?(x>room.x?-TAU/4:TAU/4):z>room.z?TAU/2:0
+  const wide=room.area>30
+  return room.island(x,z,wide?2.7:2.2,wide?2.7:1,turn,k=>{
+    if(wide)rug(k,2.7,2.5,pick(rng,[0x6d6a62,0x8b7c66,0x44525a]),Math.floor(rng()*64))
+    k.model('sofa',0,0,wide?-.85:0,color,{variant:Math.floor(rng()*8)})
+    k.solid(0,.32,wide?-.88:-.03,2.1,.64,.86)
+    if(!wide)return
+    k.soft(ROOM.STONE,0,.33,.18,.95,.06,.6,style.deskStone,2)
+    k.box(ROOM.STEEL,0,.16,.18,.7,.3,.36,0x2a2c2e)
+    k.solid(0,.18,.18,.95,.36,.6)
+    papers(k,rng,.2,.36,.18,3)
+    const {ox,oz,turn:base}=k
+    for(const s of [-1,1]){
+      k.at(...frontOf(k,s*.78,.95),base+TAU/2+s*.45)
+      k.free(.86,.84,.87,()=>k.model('armchair',0,0,0,color,{variant:3}))
+      k.at(ox,oz,base)
+    }
+  },{gap:.1,solid:false})
+}
+function letterBoxes(k,style){
+  onWall(k,ROOM.LETTERS,1.25,1.4,1.05,.16,style.home?0x9c8a63:0xa9adad,0)
+}
+function directory(k,b,rng){
+  k.box(ROOM.BOARD,0,1.55,.02,.95,1.2,.035,0x1d2225,32+Math.floor(rng()*16))
+  k.put('box',0,2.02,.042,.72,.13,.006,0xe7dfcc,M.SIGN,label(b.name)||label('LEVEL'))
+}
+function lifts(k,style){
+  for(const s of [-1,1]){
+    k.box(ROOM.STEEL,s*.72,1.13,.02,1.16,2.26,.05,style.liftTrim,1)
+    k.box(ROOM.STEEL,s*.72,1.09,.04,1.0,2.14,.03,0xb9bdbd,3)
+    k.box(ROOM.SCREEN,s*.72,2.4,.03,.26,.12,.03,0x14171a,48)
+  }
+  k.box(ROOM.STEEL,0,1.12,.02,.1,.26,.02,0xc9cccb,1)
+  for(const y of [1.07,1.16])k.drum(ROOM.LAMP,0,y,.034,.032,.008,.032,0xffd9a0,1,rot(TAU/4))
+}
+
+// Corridors stay empty but for what hangs on the wall.
+export function corridor(room,style,b,f){
+  const {rng}=room,sides=room.walls(),ends=sides.filter(s=>room.length(s)<3),runs=sides.filter(s=>room.length(s)>=3)
+  for(const [i,side] of runs.entries()){
+    const L=room.length(side)
+    if(!i||L>12)room.against(side,.36,.22,k=>{
+      k.model('extinguisher',0,.62,0,0xb3231c,{variant:1})
+      k.box(ROOM.BOARD,0,1.62,.008,.2,.2,.01,0xb3231c,80)
+    },{solid:false,front:0,want:L*.22})
+    room.against(side,.9,.05,k=>style.home?picture(k,1.6,.6,.45,Math.floor(rng()*64)):k.box(ROOM.BOARD,0,1.55,.015,.85,.6,.025,0xb58a58,16+Math.floor(rng()*16)),
+      {solid:false,front:0,want:-L*.2})
+    if(L>9)room.against(side,1.0,.06,k=>picture(k,1.6,.8,.6,Math.floor(rng()*64)),{solid:false,front:0,want:L*.06})
+  }
+  for(const side of ends)if(rng()<.7)room.against(side,.5,.4,k=>loosePlant(k,rng,1.3),{solid:false,front:0})
+  exits(room)
+  if(f&&runs.length)room.against(runs[0],.5,.05,k=>{
+    k.box(ROOM.STEEL,0,1.72,.012,.42,.3,.02,0x23292c,1)
+    k.box(ROOM.BOARD,0,1.72,.024,.36,.24,.006,0xeae6da,64+f%10)
+  },{solid:false,front:0,want:0})
+}
+// Green signs hang where the way to the stairs turns.
+function exits(room){
+  const {kit,r}=room,long=room.long(),L=long?room.w:room.d
+  for(const s of L>12?[-1,1]:[0]){
+    kit.at(room.x+(long?s*L*.36:0),room.z+(long?0:s*L*.36),long?TAU/4:0)
+    kit.box(ROOM.EXIT,0,r.high-.19,0,.5,.2,.045,0x1f8a4c,s<0?1:0)
+    kit.box(ROOM.STEEL,0,r.high-.045,0,.03,.09,.03,0xb9bcbc)
+  }
+}
+export function store(room,style){
+  const {rng}=room
+  for(const side of room.walls({windows:true}))for(const at of [-.3,.3,0])room.against(side,1.5,.55,k=>{
+    if(rng()<.75)shelf(k,1.5,2.0,.5,0x7d8386,STOCK.BOXES,Math.floor(rng()*16))
+    else for(let i=0;i<4;i++)k.box(ROOM.PAINT,(i%2-.5)*.62,.2+(i>>1)*.38,.27,.55,.37,.44,pick(rng,[0xa98458,0xb39367,0x9b7850]),2,rot(0,(rng()-.5)*.24))
+  },{h:2,front:.8,want:at*room.length(side)})
+  room.corner(.5,k=>{bin(k,0,0,0x7a8c3a);k.box(ROOM.VENEER,.02,.8,.02,.025,1.5,.025,0xb08a58,0,rot(.12,0,.1))})
+}
+export {cupboard}

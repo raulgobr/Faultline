@@ -14,7 +14,8 @@ import {inView} from './spawn-sight.js'
 export const crafts={
   ferry:{hp:100,points:3000,mass:640,size:[42.4,6,10.8],deck:2.6,tall:15,sinks:21,heel:.2,dive:.3,stop:6,roll:1.4},
   launch:{hp:34,points:900,mass:38,size:[18.2,3,4.9],deck:1.4,tall:7.2,sinks:11,heel:.42,dive:.75,stop:3,roll:2.4},
-  tug:{hp:62,points:1600,mass:260,size:[20.3,5,7.4],deck:2.3,tall:11.4,sinks:14,heel:.34,dive:.5,stop:5,roll:1.7}
+  tug:{hp:62,points:1600,mass:260,size:[20.3,5,7.4],deck:2.3,tall:11.4,sinks:14,heel:.34,dive:.5,stop:5,roll:1.7},
+  lander:{hp:100,points:2400,mass:300,size:[30,6,9],deck:2.6,tall:9,sinks:15,heel:.34,dive:.42,stop:4,roll:1.6}
 }
 // The alpha channel of a part that the processor places itself, see skyline.js.
 export const PLACED=-950
@@ -105,7 +106,7 @@ function sail(arena,boat,dt){
   if(boat.loose)labour(boat,dt)
 }
 // What a hull does after a blow: it rolls, it is pushed aside, it burns.
-function labour(o,dt){
+export function labour(o,dt){
   const {rock,spin,push,drift,make}=o,stiff=make.roll**2
   spin.x-=(stiff*rock.x+.55*spin.x)*dt
   spin.z-=(stiff*1.6*rock.z+.8*spin.z)*dt
@@ -114,7 +115,7 @@ function labour(o,dt){
   push.multiplyScalar(1-Math.min(1,dt*.6))
 }
 // Fires on deck go where the hull goes, and drown with it.
-function carryFires(o){
+export function carryFires(o){
   for(const f of o.fires){
     f.p.copy(f.at).applyQuaternion(o.q).add(o.p)
     f.v.copy(o.v)
@@ -215,8 +216,12 @@ function advanceHulks(arena,hulks,dt){
 // Everything that floats and can be seen: boats, then broken hulls, then what
 // is left of them.
 const none=[]
-export function eachAfloat({boats,hulks,flotsam},visit,a,b,c){
+export function eachAfloat({boats,landings,hulks,flotsam},visit,a,b,c){
   for(const boat of boats??none)if(!boat.broken&&!boat.under)visit(boat,a,b,c)
+  for(const boat of landings??none){
+    if(!boat.broken&&!boat.under)visit(boat,a,b,c)
+    if(boat.gate)visit(boat.gate,a,b,c)
+  }
   for(const o of hulks??none)if(o!==o.boat&&!o.under)visit(o,a,b,c)
   for(const o of flotsam??none)if(!o.waiting)visit(o,a,b,c)
 }

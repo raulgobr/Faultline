@@ -152,8 +152,9 @@ export class Shadows{
     if(frame.cut||this.lastEye.distanceToSquared(frame.eye)>64)this.due=-1
   }
   isDue(time){return time>=this.due}
-  // `draw(batch, matrix)` renders depth only.
-  render(frame,scene,terrain,draw){
+  // `draw(batch, matrix)` renders depth only, `people(matrix, coarser)` the
+  // smooth bodies, that many levels of detail below those on screen.
+  render(frame,scene,terrain,draw,people=null){
     const gl=this.ctx.gl
     gl.enable(gl.POLYGON_OFFSET_FILL)
     if(this.shoreDue&&this.shoreBatch){
@@ -171,6 +172,7 @@ export class Shadows{
       draw(scene.shadowCity,city)
       if(terrain.active)draw(terrain.surface,city)
       draw(scene.shadowObjects,city)
+      people?.(city,2)
       this.lastEye.copy(frame.eye)
       closeSun(near,city,frame.eye,frame.forward,NEAR_HALF,this.near.width)
       this.near.bind()
@@ -181,6 +183,7 @@ export class Shadows{
       if(terrain.active)draw(terrain.surface,near)
       draw(scene.shadowObjects,near)
       draw(scene.mounted,near)
+      people?.(near,1)
       this.due=frame.time+(frame.quality===0?.1:.03)
     }
     gl.disable(gl.POLYGON_OFFSET_FILL)
