@@ -16,7 +16,7 @@ void pondWater(inout Surface s,Piece p,float dip){
   float ring=smoothstep(.09,.14,dip)*(1.-smoothstep(.16,.2,dip)),stand=rain<.05?0.:smoothstep(level-aa,level+aa,dip);
   s.albedo*=1.-.28*ring-.12*smoothstep(.12,.2,dip);
   if(stand<=0.)return;
-  vec2 wave=(texture(turbulence,p.m*.9+time*vec2(.13,.07)).rg-.5)*.05*rain+(texture(turbulence,p.m*3.1-time*.31).ba-.5)*.09*smoothstep(.6,1.,rain);
+  vec2 wave=cloud(p,p.m+time*vec2(.14,.08),.9).rg*.05*rain+cloud(p,p.m-time*.1,3.1).ba*.09*smoothstep(.6,1.,rain);
   s.albedo=mix(s.albedo,s.albedo*.42,stand);
   s.rough=mix(s.rough,.05,stand);
   s.f0=mix(s.f0,.02,stand);
@@ -28,7 +28,7 @@ void roofSurface(inout Surface s,Piece p){
   float l=luma(base),px=p.px;
   if(p.form==BOX&&p.o.y<.9&&size.y<.4){slabEdgeSurface(s,p,l>.42?vec3(.6):vec3(.1));return;}
   vec2 m=p.m;
-  vec4 slow=texture(turbulence,m*.017)-.5,blot=texture(turbulence,m*.083+.4)-.5;
+  vec4 slow=cloud(p,m,.017),blot=cloud(p,m+5.,.083);
   if(l>.42){
     vec2 sheet=sheetAt(m,2.95,19.);
     float weld=bandAA(sheet.x,-1.,.045,px),lip=bandAA(sheet.x,.04,.05,px);
@@ -38,14 +38,14 @@ void roofSurface(inout Surface s,Piece p){
     pieceTilt(s,p,blot.rg*.1);
   }else if(l<.1){
     vec2 roll=sheetAt(m,.98,9.7);
-    Photo a=photoAt(ASPHALT,m*1.4);
+    Photo a=photoAt(p,ASPHALT,m,0.,1.4);
     float lap=bandAA(roll.x,-1.,.07,px),lip=bandAA(roll.x,.062,.074,px);
     s.albedo=vec3(.075,.074,.073)*a.tone*(.8+.4*roll.y)*(1.+.5*blot.g);
     s.albedo*=1.-.25*lap-.45*lip;
     s.rough=.82;
     pieceTilt(s,p,a.tilt*.7+blot.rg*.16);
   }else{
-    Photo a=photoWide(ROOFING,m);
+    Photo a=photoWide(p,ROOFING);
     // Wind and feet have thinned the stones in places down to the felt.
     float bare=smoothstep(.16,.3,slow.g+.45*blot.r+.2*(1.-luma(a.tone)));
     s.albedo=mix(mineralTone(base)*.86*a.tone,vec3(.062,.06,.058),bare*.8)*(1.+.3*blot.g+.3*slow.b);

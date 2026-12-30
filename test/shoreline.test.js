@@ -1,10 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {shoreSolids} from '../src/render/materials/shoreline.js'
+import {shoreSolids,Shoreline} from '../src/render/materials/shoreline.js'
 import {waterGLSL} from '../src/render/materials/water.js'
 import {foliageGLSL,leafSway} from '../src/render/materials/foliage.js'
 import {skylineGLSL} from '../src/render/materials/skyline.js'
 import {part,rot} from '../src/game/common.js'
+import {createBridge} from '../src/game/bridge-model.js'
+import {roads} from '../src/game/harbor.js'
+import {RenderContext} from '../src/render/gl.js'
+import {fakeGL} from './helpers/webgl.js'
 
 const city=(fixed,bridges)=>({fixed,bridges})
 
@@ -28,6 +32,21 @@ test('bridge footings count, decks do not',()=>{
   const found=shoreSolids(city([],bridges))
   assert.equal(found.length,1)
   assert.equal(found[0][0],50)
+})
+
+test('the foam around a pier goes with its footing',()=>{
+  const gl=fakeGL(),shore=new Shoreline(new RenderContext(gl)),bridge=createBridge(0,roads[0])
+  const harbour=city([],[bridge]),before=shoreSolids(harbour).length
+  shore.update(harbour)
+  assert.equal(gl.draws.at(-1).instances,before)
+  bridge.deck[3].standing=false
+  shore.update(harbour)
+  assert.equal(gl.draws.length,1,'nothing that stands in the water has changed')
+  bridge.pylons[1].footing.standing=false
+  shore.update(harbour)
+  assert.equal(gl.draws.length,2)
+  assert.ok(before>0&&gl.draws[1].instances<before)
+  assert.deepEqual(gl.errors,[])
 })
 
 test('material sources resolve every template constant',()=>{

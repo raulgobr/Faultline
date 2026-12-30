@@ -55,8 +55,6 @@ const casterReach=[91,177,260], debrisReach=[115,200,320]
 const TRIM=48
 // Frames without a change before a bridge counts as standing still.
 const SETTLED=30
-// Zero-sized instances in the world lists that are worth a repack.
-const WASTE=9000
 // One owner is packed here at a time. put() copies out of it.
 const draft=new Batch()
 const sq=x=>x*x
@@ -123,7 +121,7 @@ export class SceneBatches{
     // What was set loose leaves the resident lists in the frame it moves.
     this.props.track(arena)
     this.props.place(this.world,eye,detail)
-    if(!this.arranged||this.world.wasted>WASTE)this.world.arrange(nearFirst)
+    this.world.arrange(nearFirst,!this.arranged)
     this.arranged=true
     if(castShadows)this.castStill(casterReach[detail],detail)
     this.moving.reset()
@@ -131,7 +129,7 @@ export class SceneBatches{
     this.lightGround(eye)
     this.placeRooms(arena.crowd?.occupants)
     this.placeSpans(eye,castShadows)
-    this.placeCars(this.props.cars,detail,castShadows)
+    this.placeCars(this.props.cars,view,detail,castShadows)
     this.placeOthers(this.props.others,view,detail,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows)
@@ -173,14 +171,15 @@ export class SceneBatches{
     if(this.ruinVersion!==arena.ruinRevision){
       this.ruinVersion=arena.ruinRevision
       this.shadowPiles.reset()
-      const old=this.ruins
-      this.ruins=(arena.ruins||[]).map((ruin,i)=>{
+      const old=new Map(this.ruins.map(entry=>[entry.ruin,entry]))
+      this.ruins=(arena.ruins||[]).map(ruin=>{
         for(const step of ruin.steps||[])this.shadowPiles.add('box',step.p,step.s)
-        const entry=old[i]?.ruin===ruin?old[i]:{ruin}
+        const entry=old.get(ruin)??{ruin}
+        old.delete(ruin)
         if(entry.version===ruin.revision)return entry
         return Object.assign(entry,{version:ruin.revision,lod:-1})
       })
-      for(const entry of old)if(!this.ruins.includes(entry)){this.world.put(entry);this.lost.push(entry)}
+      for(const entry of old.values()){this.world.put(entry);this.lost.push(entry)}
     }
     for(const entry of this.ruins){
       const {p,s}=entry.ruin
@@ -241,7 +240,7 @@ export class SceneBatches{
       if(batch)for(const u of entry.bridge.units)if(u.visible)this.castSpan(batch,u)
       shadows.put(entry,batch)
     }
-    if(shadows.wasted>WASTE)shadows.arrange(nearFirst)
+    shadows.arrange(nearFirst)
     shadows.reset()
   }
   lightGround(eye){
@@ -267,19 +266,20 @@ export class SceneBatches{
     }
     rooms.hold()
   }
-  placeCars(cars,detail,castShadows){
+  placeCars(cars,view,detail,castShadows){
     const {eye,ground,moving,shadowObjects}=this,frame=++this.frame
     const reach=ground.reach**2,cast=castShadows?casterReach[detail]**2:0
     const panels=bodyReach[detail]**2,road=roadReach[detail]**2,boxes=shadowObjects.list('box')
     for(const mover of cars){
-      const o=mover.body,{p,q}=o
+      // Only the pose is blended between two steps. The parts are the car's.
+      const o=mover.body,shown=displayed(o,view),{p,q}=shown
       const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,dist=dx*dx+dy*dy+dz*dz
       if(dist<cast){
         if(dist<panels||o.caster)shadowObjects.place(mover.car(HULLS,frame),p,q)
         else boxes.push(p,o.s,q,0xffffff,0,0,1)
       }
       // Headlight pools reach well ahead of the car.
-      if(dist<reach&&this.visible(dx,-eye.y,dz,16))ground.prop(o,dist)
+      if(dist<reach&&this.visible(dx,-eye.y,dz,16))ground.prop(shown,dist)
       if(!this.visible(dx,dy,dz,12))continue
       // Turning wheels and fine trim are written part by part, close by.
       if(dist<TRIM*TRIM&&o.parts!==o.bodyParts)moving.parts(o.parts,p,q)

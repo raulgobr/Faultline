@@ -27,7 +27,6 @@ class StreetCar {
       skin:[0x9a7462,0xcfa892,0x7d5a49,0xb08a74][serial%4],
       coat:[0x263e59,0x5c3230,0x647387,0x394147,0x655e61][serial%5]}:null
     this.s=style.s.clone()
-    if(style.mass)this.mass=style.mass
     const pieces=style.pieces.map(a=>panel(a,paint,serial))
     this.parts=this.bodyParts=pieces
     this.outline=style.outline.map(i=>pieces[i])
@@ -47,14 +46,20 @@ class StreetCar {
     this.axis=this.sign=this.street=this.serial=this.slot=0
     this.speed=this.velocity=this.accel=this.along=this.ramp=0
     this.panicUntil=this.impactStopUntil=0
+    this.nerve=null
+    this.sway=this.lean=this.door=0
+    this.obstacle=Infinity
+    this.abandoned=false
     this.turn=this.planned=this.queueContact=null
     this.span=this.deck=this.active=this.sliced=false
     this.outside=this.bystander=this.detailed=this.braking=undefined
+    this.flash=false
     this.quay=null
     this.quayLane=this.quayIndex=this.course=0
     this.rate=1
     this.body=this.collider=this.colliders=null
-    this.mass=this.bound=this.seen=0
+    this.mass=style.mass??0
+    this.bound=this.seen=0
     this.parked=false
     this.needed=this.solidAt=-1
   }

@@ -48,7 +48,7 @@ function fireball(fx,p,r,out){
     at.copy(p).addScaledVector(flow,r*rand(.05,.24))
     at.y=Math.max(floor+r*.12,at.y)
     flow.multiplyScalar(r*rand(1.7,2.9))
-    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn*rand(.7,1.25),rand(1,1.24),r*rand(.38,.66),pick(ASH))
+    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn*rand(.55,1.25),rand(.92,1.24),r*rand(.38,.66),pick(ASH))
   }
   // Small fast jets break up the round outline.
   const jets=Math.round(count*.7)
@@ -160,7 +160,8 @@ export function burn(fx,f,dt,physics){
     at.copy(f.p).y+=r*1.5
     const s=fx.puff(at,flow.set(rand(.4,1.9),rand(4.2,6.4),signed()),r*rand(2.3,3.5),rand(8,12.5),
       f.obj?.vehicle?0x34302d:pick(ASH),SMOKE,.78,.62)
-    s.swell=1.1
+    // A dying fire is too small to smoke.
+    if(s)s.swell=1.1
     // Many fires share the budget: their columns get fewer, longer steps.
     f.smoke=rand(.19,.29)*interval*(1+fx.fires.length/14)
   }

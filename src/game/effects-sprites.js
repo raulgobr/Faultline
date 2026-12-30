@@ -250,7 +250,7 @@ export function drawClouds(fx,view,camera){
     b[o+4]=a.d;b[o+5]=a.d*a.stretch;b[o+6]=a.size
     // Compatibility graphics have one flame picture for everything hot.
     b[o+7]=view.software&&a.burn&&warm>.34?FIRE:a.type
-    b[o+8]=t;b[o+9]=a.seed;b[o+10]=warm;b[o+11]=a.shade
+    b[o+8]=t;b[o+9]=a.seed+(a.burn?1:0);b[o+10]=warm;b[o+11]=a.shade
     b[o+12]=(c>>16&255)/255;b[o+13]=(c>>8&255)/255;b[o+14]=(c&255)/255;b[o+15]=a.alpha
   }
 }

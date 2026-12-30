@@ -152,7 +152,7 @@ function taxiKit(sheet,spec,body,sign){
   }
 }
 
-const models={car:'saloon',cab:'saloon',suv:'suv',hatch:'hatch',van:'van'}
+export const models={car:'saloon',cab:'saloon',suv:'suv',hatch:'hatch',van:'van'}
 // What the rest of the traffic drives, once cabs, SUVs and tankers are dealt.
 export const commuter=n=>n%7===1?'van':n%4===2?'hatch':'car'
 const styles=new Map()

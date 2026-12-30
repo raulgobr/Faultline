@@ -568,7 +568,7 @@
     "issue": "The wallpaper, work surfaces and back wall move together when a viewer passes close to the glass. This weakens the depth provided by the people.",
     "action": "A nearby view through glass meets a separate floor, ceiling, side wall or back wall. The desks and people are drawn at their actual depths, so they move across the background as you pass.",
     "check": "Move parallel to a furnished window from three meters away. A desk should cross the back wall faster than the lamp behind it.",
-    "source": "src/game/shaders.js",
+    "source": "src/render/materials/facade-rooms.js",
     "verification": "test/skyline.test.js"
   },
   {
@@ -581,7 +581,7 @@
     "issue": "Each window selects one of nine interior views. An adjacent apartment can repeat the same shelving and lamp in exactly the same place.",
     "action": "A suite keeps its layout, lighting and lamp location across both sides of a corner. Adjacent rooms and consecutive floors use different layouts. The address travels with a falling panel.",
     "check": "Fly along two floors of a glass tower. Count identical adjacent kitchens and look through both sides of a corner room.",
-    "source": "src/game/shaders.js",
+    "source": "src/render/materials/facade-rooms.js",
     "verification": "test/skyline.test.js"
   },
   {
@@ -646,7 +646,7 @@
     "issue": "Outside the area visible in the frame, water reflects a panorama. It can miss the edge of a quay or the foot of a nearby bridge pylon.",
     "action": "The water uses the quay, bridge deck and pier locations to reflect nearby structures outside the camera view. Ripples disturb the reflection and distance weakens it toward the horizon.",
     "check": "Look down beside a bridge pylon and turn until the pylon itself leaves the frame. Check for continuity in the water.",
-    "source": "src/game/harbor.js",
+    "source": "src/render/block-map.js",
     "verification": "test/skyline.test.js"
   },
   {
@@ -799,7 +799,7 @@
     "issue": "The reflection trace stops at the frame edge and excludes surfaces beyond 123 meters. The panorama can disagree with the visible city.",
     "action": "On High, a one-meter grid records facade color and the highest surviving floor of each bay. When the reflected view runs out of screen space, the game blends in a trace against this grid. The approximation omits small objects.",
     "check": "Follow a bright building reflection to the edge of a wet road and watch for a jump in color or scale.",
-    "source": "src/game/reflected-city.js",
+    "source": "src/render/block-map.js",
     "version": "0.6",
     "verification": "test/city-light.test.js"
   },
@@ -923,7 +923,7 @@
     "issue": "Concrete grain sampled in world coordinates visibly slid across a tumbling surface.",
     "action": "Anchor aggregate and concrete grain in the rotating local frame of each piece. Keep the sunlight and the shadow in world space.",
     "check": "Track a distinctive stain on one rotating wall in slow motion.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/materials/structure-common.js"
   },
   {
     "id": "R072",
@@ -947,7 +947,7 @@
     "issue": "The right edge of the supplied sunset screenshot shows detached dark balls with a sharp circular boundary against open sky.",
     "action": "Use a turbulent thickness field and gradual optical falloff to shape the boundary of pulverized concrete.",
     "check": "Film the collapse against bright sky and inspect the outer edge at quarter speed for repeated circles or square corners.",
-    "source": "src/game/particle-shader.js"
+    "source": "src/render/particles-cloud.js"
   },
   {
     "id": "R074",
@@ -959,7 +959,7 @@
     "issue": "Each smoke lookup previously had an independent texture offset. Overlapping sheets could turn in unrelated directions during a camera pan.",
     "action": "Drive broad folds with shared wind in world space and retain local eddies on each sheet.",
     "check": "Strafe around a falling tower and follow a large fold across overlapping layers as the camera turns.",
-    "source": "src/game/particle-shader.js"
+    "source": "src/render/particles-cloud.js"
   },
   {
     "id": "R075",
@@ -1031,7 +1031,7 @@
     "issue": "The sunset image shows dark particles against bright orange sky. The old smoke lighting had no dependence on looking toward the sun.",
     "action": "Warm the translucent edges facing the sun and reduce light near the pavement while retaining the existing shadow lookup.",
     "check": "View one cloud toward and away from the setting sun. Its thin rim should warm toward the sun and dim in building shadows.",
-    "source": "src/game/particle-shader.js"
+    "source": "src/render/particles-cloud.js"
   },
   {
     "id": "R081",
@@ -1043,7 +1043,7 @@
     "issue": "Fuel soot used a steep opacity threshold and a mask beginning near the outer edge of the sprite, leaving a hard outline in a clear sky.",
     "action": "Blend a soft envelope into the soot texture and start the edge fade earlier while preserving a dark core.",
     "check": "Inspect the smoke column above a single tanker in silhouette and verify that the plume edge dissolves between consecutive emissions.",
-    "source": "src/game/particle-shader.js"
+    "source": "src/render/particles-cloud.js"
   },
   {
     "id": "R082",
@@ -1055,7 +1055,7 @@
     "issue": "In the screenshot, the windows on the left shore merge into horizontal stripes. The old shader chose a world axis using a local face normal.",
     "action": "Measure bay spacing along each box face in local coordinates and keep floor levels in world height.",
     "check": "Turn through all four shores. Each lit and shaded face should show separate columns of windows.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/materials/skyline.js"
   },
   {
     "id": "R083",
@@ -1067,7 +1067,7 @@
     "issue": "Hard window edges can flicker or disappear as multiple floors land on one pixel.",
     "action": "Use screen derivatives to soften pane edges and blend unresolved panes toward their average coverage.",
     "check": "Fly sideways along the bridge at low and high resolution and compare the same roofline for crawling lines.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/materials/skyline.js"
   },
   {
     "id": "R084",
@@ -1079,7 +1079,7 @@
     "issue": "The old background used one window pitch for warehouses, apartments and office towers.",
     "action": "Give the six facade types distinct floor heights, pier widths and sill depths with small differences between lots.",
     "check": "Compare the waterfront apartments with the glass towers behind them at the same zoom.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/materials/skyline.js"
   },
   {
     "id": "R085",
@@ -1103,7 +1103,7 @@
     "issue": "Distant windows had no lit interiors and each facade read as a single gray panel.",
     "action": "Group warm and neutral lights by suite and vary blind brightness by pane with a stable seed.",
     "check": "Pan away from a cluster and return. The same suites should remain lit without a checkerboard effect.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/materials/skyline.js"
   },
   {
     "id": "R087",
@@ -1115,7 +1115,7 @@
     "issue": "The far glass used a flat color and a broad highlight unrelated to the reflected skyline.",
     "action": "Sample the city and sky panorama along the reflection vector with distance blur and a grazing angle response.",
     "check": "Strafe past a reflective tower. The sky highlight should travel across its panes while room lights stay fixed.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/environment-glsl.js"
   },
   {
     "id": "R088",
@@ -1127,7 +1127,7 @@
     "issue": "Flat background roofs inherited the wall color and lacked readable edges from above.",
     "action": "Shade roof membranes separately with broad sheet seams, subtle patch variation and a lighter parapet.",
     "check": "Fly above the nearest low-rise row and inspect the roof perimeter against its walls.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/materials/skyline.js"
   },
   {
     "id": "R089",
@@ -1211,7 +1211,7 @@
     "issue": "The visible sky blends a mirrored panorama near the wrap seam, while reflected sky samples use the unblended coordinates.",
     "action": "Use the same blended wrap in the direct sky, windows, device reflections and water at the appropriate level of blur.",
     "check": "Rotate through the panorama seam with a reflective wall in view. Bright cloud shapes should remain continuous.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/environment-glsl.js"
   },
   {
     "id": "R096",
@@ -1223,7 +1223,7 @@
     "issue": "The final pass adds bloom and boosts contrast after bright clouds, lit windows and explosion highlights have accumulated.",
     "action": "Compress the brightest colors before they clip and ease the final bloom. Keep the color ratios of direct sun and the illuminated cloud edges.",
     "check": "Compare a sunset frame before and during a nearby flash. Pale clouds and bright metal should keep visible texture.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/post-tone.js"
   },
   {
     "id": "R097",
@@ -1295,7 +1295,7 @@
     "issue": "The foreground casing in the screenshot has broad, uniform highlights. The indicator bars dominate the finish.",
     "action": "Use the world sun for the highlights, separate brushed metal from paint and rubber, and recess the charge lamps into the housing.",
     "check": "Turn slowly toward and away from the sunset. The metal should catch the light while the rubber stays matte.",
-    "source": "src/game/shaders.js"
+    "source": "src/render/materials/device.js"
   },
   {
     "id": "R103",
@@ -1307,7 +1307,7 @@
     "issue": "The device was drawn after the final smoothing pass. Small screws and diagonals could break into bright stair steps.",
     "action": "Include the device in the same edge filter as the scene. Keep it out of the street reflection trace.",
     "check": "Pan past a sunlit building at normal scale. Check the muzzle outline and make sure no weapon appears in a window.",
-    "source": "src/game/renderer.js"
+    "source": "src/render/post-temporal.js"
   },
   {
     "id": "R104",

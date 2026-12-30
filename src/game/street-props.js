@@ -6,7 +6,7 @@ import {Mover} from './movers.js'
 // Reach in metres at low, medium and high detail: small fittings, then the
 // branches of a tree, then its middle crown, then that crown in a shadow.
 export const fittings=[60,140,250]
-const boughs=[18,36,64],crowns=[60,110,180],shades=[27,50,80]
+const boughs=[18,32,46],crowns=[60,110,180],shades=[27,50,80]
 const CELL=56,MARGIN=14
 const beside=d=>Math.max(0,Math.abs(d)-CELL*.5)**2
 // The lenses that updateSignals recolours. All else on a lamp is fixed.

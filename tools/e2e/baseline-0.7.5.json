@@ -1,0 +1,227 @@
+{
+ "version": "0.7.5",
+ "seconds": 45,
+ "size": [
+  1879,
+  922
+ ],
+ "look": "day",
+ "threads": 12,
+ "skipped": [],
+ "runs": {
+  "firefox": {
+   "browser": "Firefox 162.0",
+   "renderer": "AMD Radeon RX 7800 XT (radeonsi, navi32, LLVM 20.1.2, DRM 3.64, 7.0.0-56-generic)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 799,
+    "start": 1660,
+    "total": 2459,
+    "restart": 820
+   },
+   "heap": {
+    "start": 82,
+    "end": 92,
+    "restart": 151
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 2
+   },
+   "busy": [
+    67.2,
+    62.4
+   ],
+   "phases": {
+    "idle": {
+     "frames": 122,
+     "fps": 25,
+     "median": 33.4,
+     "p95": 67,
+     "p99": 83.3,
+     "worst": 83.4,
+     "over16": 112,
+     "over33": 47,
+     "long": 28,
+     "longest": 92,
+     "workMedian": 34.8,
+     "workP95": 67.3,
+     "cpu": 39.1
+    },
+    "collapse": {
+     "frames": 74,
+     "fps": 8,
+     "median": 116.8,
+     "p95": 200,
+     "p99": 249.9,
+     "worst": 249.9,
+     "over16": 74,
+     "over33": 70,
+     "long": 64,
+     "longest": 239,
+     "workMedian": 114.5,
+     "workP95": 189.2,
+     "cpu": 125.4,
+     "floors": 24
+    },
+    "after": {
+     "frames": 31,
+     "fps": 8,
+     "median": 133.1,
+     "p95": 166.3,
+     "p99": 166.4,
+     "worst": 166.4,
+     "over16": 31,
+     "over33": 31,
+     "long": 31,
+     "longest": 176,
+     "workMedian": 124,
+     "workP95": 159.3,
+     "cpu": 127.1
+    },
+    "meteor": {
+     "frames": 18,
+     "fps": 7,
+     "median": 133.1,
+     "p95": 284,
+     "p99": 284,
+     "worst": 284,
+     "over16": 18,
+     "over33": 18,
+     "long": 18,
+     "longest": 268,
+     "workMedian": 130.3,
+     "workP95": 267.8,
+     "cpu": 147.9
+    },
+    "street": {
+     "frames": 29,
+     "fps": 5,
+     "median": 183.3,
+     "p95": 250.1,
+     "p99": 267,
+     "worst": 267,
+     "over16": 29,
+     "over33": 29,
+     "long": 29,
+     "longest": 246,
+     "workMedian": 177.5,
+     "workP95": 245.4,
+     "cpu": 179.2,
+     "floors": 27
+    }
+   }
+  },
+  "chrome": {
+   "browser": "Chrome 159.0.8154.112",
+   "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 235,
+    "start": 2357,
+    "total": 2591,
+    "restart": 745
+   },
+   "heap": {
+    "start": 83,
+    "end": 93,
+    "restart": 87
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 0
+   },
+   "busy": [
+    61.3,
+    76.3
+   ],
+   "phases": {
+    "idle": {
+     "frames": 234,
+     "fps": 47,
+     "median": 16.7,
+     "p95": 33.4,
+     "p99": 66.7,
+     "worst": 166.6,
+     "over16": 48,
+     "over33": 5,
+     "long": 3,
+     "longest": 166,
+     "workMedian": 16.3,
+     "workP95": 32.9,
+     "cpu": 19
+    },
+    "collapse": {
+     "frames": 120,
+     "fps": 14,
+     "median": 50,
+     "p95": 166.7,
+     "p99": 200,
+     "worst": 216.8,
+     "over16": 96,
+     "over33": 63,
+     "long": 57,
+     "longest": 219,
+     "workMedian": 40.4,
+     "workP95": 172.4,
+     "cpu": 72.1,
+     "floors": 25
+    },
+    "after": {
+     "frames": 41,
+     "fps": 10,
+     "median": 100,
+     "p95": 133.3,
+     "p99": 133.4,
+     "worst": 133.4,
+     "over16": 41,
+     "over33": 41,
+     "long": 42,
+     "longest": 134,
+     "workMedian": 92.8,
+     "workP95": 131,
+     "cpu": 96.8
+    },
+    "meteor": {
+     "frames": 33,
+     "fps": 15,
+     "median": 50,
+     "p95": 150,
+     "p99": 150,
+     "worst": 150,
+     "over16": 33,
+     "over33": 24,
+     "long": 15,
+     "longest": 146,
+     "workMedian": 47,
+     "workP95": 137.9,
+     "cpu": 76.8
+    },
+    "street": {
+     "frames": 42,
+     "fps": 8,
+     "median": 133.3,
+     "p95": 166.7,
+     "p99": 166.8,
+     "worst": 166.8,
+     "over16": 42,
+     "over33": 42,
+     "long": 43,
+     "longest": 167,
+     "workMedian": 123.4,
+     "workP95": 156.9,
+     "cpu": 120,
+     "floors": 25
+    }
+   }
+  }
+ }
+}

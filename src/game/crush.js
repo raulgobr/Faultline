@@ -19,7 +19,9 @@ export function brokenSlab(seed){
   }
   const face=(a,b,c)=>{
     const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize()
-    for(const v of [a,b,c])data.push(v.x,v.y,v.z,normal.x,normal.y,normal.z,v.x+.5,v.z+.5)
+    // Texture coordinates: 1 in the middle of a face and 0 at the broken rim,
+    // then 1 on the upper and 0 on the lower face.
+    for(const v of [a,b,c])data.push(v.x,v.y,v.z,normal.x,normal.y,normal.z,v.x||v.z?0:1,v.y>0?1:0)
   }
   const t=vec(0,.48,0),b=vec(0,-.48,0)
   for(let i=0;i<rim.length;i++){
