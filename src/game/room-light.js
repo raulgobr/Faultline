@@ -6,6 +6,8 @@ import {floorPlan,CLEAR} from './floor-plan.js'
 // doors. What the walls throw back is one even level for each room, after the
 // split flux rule: light that enters, times reflectance, over all surfaces.
 export const APERTURES=6,LAMPS=24
+// Two towers can be open at once, each with up to five storeys.
+export const STOREYS=10
 const REFLECT=.52,BACK=REFLECT/(1-REFLECT),GLASS=.86
 // Sill, head and the share of a bay that is glass, for each facade style.
 const PANES=[[.4,3.14,.9],[.9,3.3,.8],[.8,3.1,.72],[.74,3.1,.78],[.92,3.2,.72],[.42,3.04,.88]]
@@ -77,12 +79,15 @@ export function roomLight(b,f,lamps){
 
 // Lamps go out when a tower has lost much of what holds it, and flicker
 // shortly before that. A storey that has been hit loses its light sooner.
-export function lampPower(b,f,time){
+export function lampHarm(b,f){
   const row=b.rows[f]
-  if(!row)return 0
-  const whole=row.tiles.length||1,left=row.tiles.reduce((n,t)=>n+(t.alive?1:0),0)/whole
+  if(!row)return 1
+  let left=0
+  for(const t of row.tiles)if(t.alive)left++
   const lost=1-b.rows.length/(b.floorsAtStart??b.levels??b.rows.length)
-  const harm=(1-left)*2.6+lost*2+(row.scar?.12:0)
+  return (1-left/(row.tiles.length||1))*2.6+lost*2+(row.scar?.12:0)
+}
+export function lampPower(b,f,time,harm=lampHarm(b,f)){
   if(harm<.1)return 1
   if(harm>.62)return 0
   // Mostly on, with short failures that get longer and more frequent.

@@ -4,22 +4,30 @@ import {inscriptions} from './labels.js'
 import {loosePlant,plant,shelf,cupboard,picture,rug,onWall,wallSign,bin,papers} from './furniture-basics.js'
 import {frontOf} from './furniture-office.js'
 
-const label=text=>Math.max(0,inscriptions.indexOf(text))
+// The sign over the street door names the house, inside as well.
+const nameOf=(b,door)=>{
+  let sign=null,least=5
+  if(door)for(const t of b.rows[0]?.tiles??[])for(const a of t.parts)if(a.mat===M.SIGN&&inscriptions[a.param]){
+    const d=a.p.distanceTo(door.p)
+    if(d<least){least=d;sign=a.param}
+  }
+  return sign??Math.max(0,inscriptions.indexOf(b.name),inscriptions.indexOf('LEVEL')*(inscriptions.includes(b.name)?0:1))
+}
 const LOUNGE=[0x6e5140,0x47525e,0x8f8674,0x394640]
 
 // The entrance hall: a desk that looks at the street door, seats, and on the
 // solid walls the letter boxes, the directory and the lifts.
 export function lobby(room,style,b){
-  const {rng,kit}=room,street=room.r.doors.find(d=>d.street)
+  const {rng,kit}=room,street=room.r.doors.find(d=>d.street),name=nameOf(b,street)
   mat(room,street)
-  if(room.area>34)reception(room,style,street,b)
+  if(room.area>34)reception(room,style,street,name)
   const lounge=pick(rng,LOUNGE)
   for(const [dx,dz] of [[.3,.28],[-.3,.28],[.3,-.28],[-.3,-.28]])if(seating(room,style,room.x+dx*room.w,room.z+dz*room.d,lounge))break
   const solid=room.walls()
   for(const [i,side] of solid.entries()){
     if(!i)room.against(side,2.7,.1,k=>lifts(k,style),{solid:false,front:1})
     room.against(side,1.5,.2,k=>letterBoxes(k,style),{h:1.6,front:.5,want:room.length(side)*.3})
-    room.against(side,1.1,.06,k=>directory(k,b,rng),{solid:false,front:.4,want:-room.length(side)*.3})
+    room.against(side,1.1,.06,k=>directory(k,name,rng),{solid:false,front:.4,want:-room.length(side)*.3})
   }
   for(let i=0;i<3;i++)room.corner(.62,k=>loosePlant(k,rng,1.7+rng()*.6))
   if(solid[0]!==undefined)room.against(solid[0],1.6,.04,k=>picture(k,1.75,1.5,1.05,Math.floor(rng()*64)),{solid:false,front:0})
@@ -32,16 +40,16 @@ function mat(room,door){
   room.kit.at(p.x-dir.x*1.45,p.z-dir.z*1.45,Math.atan2(dir.x,dir.z))
   room.kit.box(ROOM.CARPET,0,.017,0,1.9,.012,1.5,0x2c2e30,3)
 }
-function reception(room,style,street,b){
+function reception(room,style,street,name){
   const {rng}=room,dir=street?.dir,turn=dir?Math.atan2(dir.x,dir.z):room.long()?TAU/4:0
   const back=dir?-Math.min(2.6,(dir.x?room.w:room.d)*.5-1.6):0
   const x0=room.x+(dir?.x||0)*back,z0=room.z+(dir?.z||0)*back
   for(const o of [0,-1.9,1.9,-2.8,2.8]){
     const x=x0+Math.cos(turn)*o,z=z0-Math.sin(turn)*o
-    if(room.island(x,z,2.9,1.9,turn,k=>desk(k,style,rng,b),{gap:.1,solid:false}))return
+    if(room.island(x,z,2.9,1.9,turn,k=>desk(k,style,rng,name),{gap:.1,solid:false}))return
   }
 }
-function desk(k,style,rng,b){
+function desk(k,style,rng,name){
   // Visitors stand at +z, two people work behind.
   k.box(ROOM.STONE,0,.55,.5,2.8,1.06,.12,style.deskStone,2)
   k.box(ROOM.STONE,0,1.1,.44,2.9,.045,.36,style.deskStone,2)
@@ -49,7 +57,7 @@ function desk(k,style,rng,b){
   k.box(ROOM.LAMP,0,.035,.565,2.7,.02,.012,0xffcf8e,0)
   k.lamp(0,.08,.72,[1,.72,.42],.12,{reach:2.4,down:0})
   k.box(ROOM.VENEER,0,.74,.04,2.6,.035,.72,style.wood)
-  k.put('box',0,.66,.5635,1.3,.17,.008,0xe9dcc0,M.SIGN,label(b.name)||label('LEVEL'))
+  k.put('box',0,.66,.5635,1.3,.17,.008,0xe9dcc0,M.SIGN,name)
   k.solid(0,.55,.28,2.9,1.1,.62)
   for(const s of [-1,1]){
     k.model('workset',s*.62,.758,.05,0,{variant:Math.floor(rng()*8)+8,turn:TAU/2})
@@ -87,9 +95,9 @@ function seating(room,style,x,z,color){
 function letterBoxes(k,style){
   onWall(k,ROOM.LETTERS,1.25,1.4,1.05,.16,style.home?0x9c8a63:0xa9adad,0)
 }
-function directory(k,b,rng){
+function directory(k,name,rng){
   k.box(ROOM.BOARD,0,1.55,.02,.95,1.2,.035,0x1d2225,32+Math.floor(rng()*16))
-  k.put('box',0,2.02,.042,.72,.13,.006,0xe7dfcc,M.SIGN,label(b.name)||label('LEVEL'))
+  k.put('box',0,2.02,.042,.72,.13,.006,0xe7dfcc,M.SIGN,name)
 }
 function lifts(k,style){
   for(const s of [-1,1]){
