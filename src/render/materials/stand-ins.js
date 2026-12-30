@@ -10,11 +10,6 @@ void facadeSurface(inout Surface s){
   s.rough=mix(.75,.06,glass);
   s.f0=mix(.04,.1,glass);
 }
-void roadSurface(inout Surface s){s.albedo=vec3(.055);pbr(s,ASPHALT,w.xz*.3,vec3(1.,0.,0.),vec3(0.,0.,-1.),1.);}
-void pavingSurface(inout Surface s){s.albedo=vec3(.27);pbr(s,SIDEWALK,w.xz*.3,vec3(1.,0.,0.),vec3(0.,0.,-1.),1.);}
-void markSurface(inout Surface s){s.rough=.7;}
-void turfSurface(inout Surface s){s.rough=.95;}
-void craterSurface(inout Surface s){s.albedo=vec3(.13,.1,.07);s.rough=.95;}
 void waterSurface(inout Surface s){
   s.albedo=vec3(.012,.026,.028);s.f0=.02;s.rough=.09;s.kind=5;
   vec4 a=texture(turbulence,w.xz*.013+time*.004)-.5,b=texture(turbulence,w.zx*.041-time*.007)-.5;
