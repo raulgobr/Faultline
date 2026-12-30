@@ -1,6 +1,6 @@
 import {H} from '../game/common.js'
 import {CLEAR} from '../game/floor-plan.js'
-import {LAMPS,roomLight,lampPower,glazing} from '../game/room-light.js'
+import {LAMPS,STOREYS,roomLight,lampHarm,lampPower,glazing} from '../game/room-light.js'
 
 // Light inside the storeys that are open around the player. A room is a box:
 // its windows are areas of sky and street seen from every point of it, its
@@ -9,7 +9,7 @@ import {LAMPS,roomLight,lampPower,glazing} from '../game/room-light.js'
 //
 // The table is a float texture of WIDTH texels a row. Row 0 holds two texels
 // for every storey, each other row one room.
-const STOREYS=4,ROOMS=33,WIDTH=16+2*LAMPS
+const ROOMS=33,WIDTH=16+2*LAMPS
 
 export const indoorGLSL=`
 uniform sampler2D indoorMap;
@@ -129,8 +129,9 @@ export class IndoorLight{
   constructor(ctx){
     this.ctx=ctx
     this.data=new Float32Array(WIDTH*(1+STOREYS*ROOMS)*4)
-    this.seen=[]
-    this.open=new Float32Array(STOREYS*4) // for the panes, see facade-open.js
+    this.entries=new Map() // storey to its place in the table
+    this.free=Array.from({length:STOREYS},(_,i)=>STOREYS-1-i)
+    this.open=new Float32Array(STOREYS*4).fill(-9) // for the panes, see facade-open.js
     this.time=0
     const gl=ctx.gl
     this.texture=gl.createTexture()
@@ -141,46 +142,60 @@ export class IndoorLight{
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
   }
   bind(p){p.tex('indoorMap',this.texture)}
-  // `storeys` is any iterable of {b,f,lamps,version}. Rows are written again
-  // when a storey opens, closes or breaks, the header when lamps flicker.
+  // `storeys` is a set of {b,f,lamps,version}. The rows of a storey are
+  // written when it opens or breaks, the header when a lamp flickers.
   update(storeys,time){
+    if(!storeys?.size&&!this.entries.size)return
     let n=0,changed=false
     // Panes clear within half a second once the rooms behind them are there.
     const step=Math.min(.1,Math.max(0,time-this.time))*2
     this.time=time
-    for(const s of storeys??[]){
-      if(n===STOREYS)break
-      const old=this.seen[n]??={s:null,version:-1,power:-1,clear:0}
-      if(old.s!==s)old.clear=s.shown??0
-      old.clear=s.shown=s.goods===null?0:Math.min(1,old.clear+step)
-      this.open.set([s.b.index,s.f,old.clear,0],n*4)
-      if(old.s!==s||old.version!==s.version){
-        old.s=s;old.version=s.version
-        this.write(n,s)
-        this.send(1+n*ROOMS,ROOMS)
-        changed=true
-      }
-      const power=lampPower(s.b,s.f,time)
-      if(power!==old.power){
-        old.power=power
-        this.data[(2*n+1)*4+3]=power
-        changed=true
-      }
-      n++
-    }
-    if(this.seen.length>n){
-      for(let i=n;i<this.seen.length;i++)this.data.fill(0,2*i*4,(2*i+2)*4)
-      this.seen.length=n
-      this.open.fill(-9,n*4)
+    for(const s of this.entries.keys())if(!storeys?.has(s)){
+      this.free.push(this.entries.get(s).slot)
+      this.entries.delete(s)
       changed=true
     }
-    if(changed)this.send(0,1)
+    for(const s of storeys??[]){
+      let e=this.entries.get(s)
+      if(!e){
+        if(!this.free.length)break
+        e={slot:this.free.pop(),version:-1,levels:-1,harm:0,power:-1,clear:s.shown??0,rooms:0}
+        this.entries.set(s,e)
+        changed=true
+      }
+      if(e.version!==s.version){
+        e.version=s.version
+        e.levels=-1
+        e.rooms=this.write(e.slot,s)
+        this.send(1+e.slot*ROOMS,ROOMS)
+        changed=true
+      }
+      if(e.levels!==s.b.rows.length){
+        e.levels=s.b.rows.length
+        e.harm=lampHarm(s.b,s.f)
+      }
+      const power=lampPower(s.b,s.f,time,e.harm)
+      if(power!==e.power){e.power=power;changed=true}
+      if(s.goods!==null)e.clear=Math.min(1,e.clear+step)
+      this.open.set([s.b.index,s.f,e.clear,0],n++*4)
+    }
+    this.open.fill(-9,n*4)
+    if(changed)this.head()
   }
-  write(n,{b,f,lamps}){
-    const {data}=this,first=1+n*ROOMS,y=b.base+f*H,rooms=roomLight(b,f,lamps).slice(0,ROOMS),[sill,head]=glazing(b,f)
+  // Where each storey stands, how many rooms it has and what its lamps do.
+  head(){
+    const {data}=this
+    let o=0
+    for(const [{b,f},e] of this.entries){
+      data.set([b.x-b.w/2,b.z-b.d/2,b.x+b.w/2,b.z+b.d/2,b.base+f*H,1+e.slot*ROOMS,e.rooms,e.power],o)
+      o+=8
+    }
+    data.fill(0,o,STOREYS*8)
+    this.send(0,1)
+  }
+  write(slot,{b,f,lamps}){
+    const {data}=this,first=1+slot*ROOMS,y=b.base+f*H,rooms=roomLight(b,f,lamps).slice(0,ROOMS),[sill,head]=glazing(b,f)
     const put=(x,row,a,c,d,e)=>{const o=(row*WIDTH+x)*4;data[o]=a;data[o+1]=c;data[o+2]=d;data[o+3]=e}
-    put(2*n,0,b.x-b.w/2,b.z-b.d/2,b.x+b.w/2,b.z+b.d/2)
-    put(2*n+1,0,y,first,rooms.length,1)
     rooms.forEach(({r,day,bounce,apertures,probe,lamps},i)=>{
       const row=first+i
       put(0,row,r.x0,r.z0,r.x1,r.z1)
@@ -196,6 +211,7 @@ export class IndoorLight{
         put(17+2*k,row,l.color[0]*l.power,l.color[1]*l.power,l.color[2]*l.power,l.reach??7)
       })
     })
+    return rooms.length
   }
   send(row,rows){
     const gl=this.ctx.gl

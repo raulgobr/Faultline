@@ -281,8 +281,8 @@ void foilSurface(inout Surface s,RoomFace f){
   if(ign(gl_FragCoord.xy,frameIndex)>.62)discard;
   float a=noise2(f.m*vec2(7.,1.6)+f.key*9.),b=noise2(f.m*vec2(19.,6.));
   s.albedo=vec3(.62,.64,.65);
-  s.rough=.2;
-  dent(s,f,vec2(a-.5,b-.5)*1.4);
+  s.rough=.45;
+  dent(s,f,vec2(a-.5,b-.5)*.5);
 }
 void lampSurface(inout Surface s,RoomFace f,float kind){
   s.albedo=vec3(.7);

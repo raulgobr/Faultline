@@ -39,6 +39,7 @@ import { releaseDispatch } from './dispatch.js'
 import { settleRuins, releaseRuins } from './ruins.js'
 import { openStations, loosen, shaken, advanceStations } from './petrol.js'
 import { Indoors } from './indoors.js'
+import { furnishStorey } from './furnish.js'
 
 const IMPULSE_RADIUS = 9.65
 const maxReach = 420
@@ -112,6 +113,7 @@ export class Arena {
     this.craters=new Craters(this)
     this.inside=null
     this.indoors=new Indoors(this)
+    this.indoors.furnish=furnishStorey
     launchFleet(this)
     this.landings=[]
     if(!deferred)this.setupColliders()

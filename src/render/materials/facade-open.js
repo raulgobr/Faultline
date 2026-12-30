@@ -4,17 +4,21 @@
 // mirror image, and the temporal filter blends the two into thin glass.
 // `openStorey` holds building, storey and how far each has opened, so no
 // instance is packed again when a storey opens.
+import {STOREYS} from '../../game/room-light.js'
+
 export const facadeOpenGLSL=`
-uniform vec4 openStorey[4]; // building, storey, share open
+uniform vec4 openStorey[${STOREYS}]; // building, storey, share open
 float openness(Site a){
   if(a.released)return 0.;
-  for(int i=0;i<4;i++)if(openStorey[i].x==a.lot&&openStorey[i].y==a.level)return openStorey[i].z;
+  for(int i=0;i<${STOREYS};i++)if(openStorey[i].x==a.lot&&openStorey[i].y==a.level)return openStorey[i].z;
   return 0.;
 }
 // From the street the painted room takes over where parallax gets small.
 float openOutside(Site a){return openness(a)*(1.-smoothstep(13.,19.,dist));}
 // Share of clear glass that has to stay for its mirror image.
 float paneMirror(float fres){return clamp(fres*1.5+.05,.09,1.);}
+// From inside only a flat angle shows one. The street is far brighter.
+float paneInner(float fres){return smoothstep(.09,.7,fres);}
 
 struct Opening{vec2 half_;vec2 mid;float deep,frame,bar;float rail;float panes;};
 // The wall seen from inside: plaster round the opening, the depth of the
@@ -33,7 +37,7 @@ void openInside(inout Surface s,Site a,Opening o,vec2 spot,vec2 span,vec2 hm,flo
   }
   if(o.rail>0.)glass*=1.-over(.034-abs(rear.y+o.mid.y-o.rail),hm.y);
   vec3 wall=s.albedo;
-  float nv=clamp(dot(N,V),.02,1.),fres=f0+(1.-f0)*pow(1.-nv,5.),keep=mix(1.,paneMirror(fres),real);
+  float nv=clamp(dot(N,V),.02,1.),fres=f0+(1.-f0)*pow(1.-nv,5.),keep=mix(1.,paneInner(fres),real);
   if(ign(gl_FragCoord.xy,frameIndex)<glass*(1.-keep))discard;
   float side=mouth-back,trim=back-glass,rest=max(1.-glass*(1.-keep),.02);
   // Sides of the opening, and a sill of stone at the bottom.
@@ -61,7 +65,7 @@ void openInside(inout Surface s,Site a,Opening o,vec2 spot,vec2 span,vec2 hm,flo
     s.albedo=vec3(.01);
     s.normal=N;
     s.rough=.03;
-    s.f0=mix(f0,min(1.,fres/keep),real);
+    s.f0=mix(f0,min(1.,fres/max(keep,.01)),real);
     // The sky outside where the pane is not open.
     s.emit=streetShade()*glassColour*.8*(1.-real);
     return;

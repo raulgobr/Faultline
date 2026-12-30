@@ -2,7 +2,7 @@ import {seeded,seededChoice as pick,rot,H,TAU} from './common.js'
 import {ROOM,COVER} from './room-kinds.js'
 import {Kit} from './furniture-kit.js'
 import {Room} from './furnish-room.js'
-import {partitions,floorAndCeiling,doorway,ceilingLamps,stairLight,finishes,TINTS} from './furniture-walls.js'
+import {partitions,columns,floorAndCeiling,doorway,ceilingLamps,stairLight,finishes,TINTS} from './furniture-walls.js'
 import {office,meeting,pantry} from './furniture-office.js'
 import {flat,kitchen,bath} from './furniture-home.js'
 import {lobby,corridor,store} from './furniture-lobby.js'
@@ -45,13 +45,20 @@ export function styleOf(b,f){
     fridge:pick(rng,[0xd4d6d5,0xaab0b2,0x33373a]),tableTop:pick(rng,[0xd9d2c4,0x7d5a3c,0xe7e4dc]),deskStone:pick(rng,[0x5c5550,0xcfc9bd,0x39403f]),liftTrim:0x8d8f8c}
 }
 
+const SCREED=.008
+// What else is known about a storey while it stands open: what a blast can
+// throw about, where people sit, the rooms and their style.
+const inside=new WeakMap()
+export const insideOf=row=>inside.get(row)
 const wallpaper=(b,f)=>seeded(b.index*331+f*97+5)
 export function furnishStorey(b,f,plan){
-  const style=styleOf(b,f),rng=wallpaper(b,f),kit=new Kit(b.base+f*H,rng)
+  // The ground floor lies on a screed that covers the pavement.
+  const style=styleOf(b,f),rng=wallpaper(b,f),kit=new Kit(b.base+f*H+(f?0:SCREED),rng)
   // The plan stays as it is. What belongs to the furnishing sits on copies.
   const rooms=plan.rooms(f).map((r,index)=>({...r,index,rng:seeded(b.index*4391+f*733+index*57+3)}))
   for(const r of rooms)r.look=finishes(r.use,style,r.rng,!f)
   partitions(kit,plan,f,rooms)
+  columns(kit,plan,rooms)
   for(const r of rooms){
     floorAndCeiling(kit,r,b)
     ceilingLamps(kit,r,style)
@@ -65,7 +72,9 @@ export function furnishStorey(b,f,plan){
     if(style.state==='renovation'&&f&&r.use!=='corridor')repairs(room)
     else contents(room,style,b,f,ways.get(r))
   }
-  return {parts:kit.parts,solids:kit.solids,lamps:kit.lamps,loose:kit.loose,rooms,style}
+  const {parts,solids,lamps,loose,seats}=kit,row=b.rows[f]
+  if(row)inside.set(row,{loose:loose.map(a=>({...a,drawn:parts.slice(a.first,a.first+a.count)})),seats,solids,rooms,style,parts:parts.length})
+  return {parts,solids,lamps,loose,rooms,style}
 }
 // A door belongs to two rooms. It opens into the one that is not a corridor.
 function doors(kit,rooms,style){

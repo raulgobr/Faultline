@@ -27,12 +27,22 @@ export function finishes(use,style,rng,ground){
     wall:use==='meeting'?accent:wall,ceiling:'panels',lamps:'panel'}
 }
 
+// Stands just in front of the plain walls that indoors.js builds with their
+// colliders.
+const SKIN=.006
 export function partitions(kit,plan,f,rooms){
   for(const a of plan.walls(f)){
     const w=a.x1-a.x0,d=a.z1-a.z0,x=(a.x0+a.x1)/2,z=(a.z0+a.z1)/2,thinX=w<d
     const front=thinX?roomAt(rooms,x+.2,z):roomAt(rooms,x,z+.2),back=thinX?roomAt(rooms,x-.2,z):roomAt(rooms,x,z-.2)
-    const wall=kit.at(x,z).put('box',0,(a.y0+a.y1)/2,0,w,a.y1-a.y0,d,0xffffff,M.ROOM,wallParam(front?.look.wall??0,back?.look.wall??0))
-    wall.bay=[a.i,a.j]
+    kit.at(x,z).put('box',0,(a.y0+a.y1)/2,0,w+SKIN,a.y1-a.y0+SKIN,d+SKIN,0xffffff,M.ROOM,wallParam(front?.look.wall??0,back?.look.wall??0))
+  }
+}
+// The columns get the finish of the room they stand in. Bare concrete stays
+// where the ceiling is bare as well.
+export function columns(kit,plan,rooms){
+  for(const {x,z,w} of plan.pillars??[]){
+    const look=roomAt(rooms,x,z)?.look
+    if(look?.ceiling&&look.ceiling!=='deck')kit.at(x,z).put('box',0,CLEAR/2,0,w+.03,CLEAR,w+.03,0xffffff,M.ROOM,wallParam(look.wall,look.wall))
   }
 }
 // Pieces of a room, cut where the bays of the tower meet, so that a floor

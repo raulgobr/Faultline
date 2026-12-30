@@ -20,6 +20,7 @@ export class Kit{
     this.solids=[]
     this.lamps=[]
     this.loose=[]
+    this.seats=[]
     this.at(0,0)
   }
   at(x,z,turn=0,y=0){
@@ -54,6 +55,9 @@ export class Kit{
     this.lamps.push(lamp)
     return lamp
   }
+  // Room for one person here, who looks along +z. `on` is the height of the
+  // seat, or 0 for somebody who stands.
+  person(x,z,on=.46,busy=true){this.seats.push({p:this.place(x,0,z),yaw:this.turn,on,busy})}
   // What `draw` adds can be thrown about: one body per call.
   free(w,h,d,draw){
     const first=this.parts.length,p=this.place(0,h/2,0)

@@ -207,6 +207,6 @@ void rawFloor(inout Surface s,RoomFace f){
   s.albedo=base;
   pbr(s,CONCRETE,at/3.,f.t,f.b,.75);
   s.albedo*=.82+.3*noise2(at*.5)-.12*smoothstep(.55,.75,noise2(at*1.3));
-  s.rough=.45+.3*noise2(at*.9);
+  s.rough=.6+.2*noise2(at*.9);
 }
 `
