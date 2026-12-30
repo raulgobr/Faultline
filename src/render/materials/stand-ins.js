@@ -39,5 +39,4 @@ void metalSurface(inout Surface s){s.rough=.45;s.f0=.05;}
 void glowSurface(inout Surface s){s.albedo=base*.3;s.emit=base*3.;}
 void deviceSurface(inout Surface s){s.rough=.35;s.metal=1.;}
 void signSurface(inout Surface s){s.rough=.6;}
-void structureSurface(inout Surface s){s.rough=.85;}
 `
