@@ -38,6 +38,7 @@ class StreetCar {
     this.upgrades=style.upgrades.map(({i,near,far})=>({item:pieces[i],near,far}))
     this.steering=style.steering.map(({x,z,core})=>({x,z,angle:0,parts:core.map(i=>pieces[i])}))
     this.angle=this.damage=0
+    this.roll=style.roll
     this.spokes=[]
     this.trimParts=this.inside=null
     // List everything that traffic writes later in one fixed order. With one
