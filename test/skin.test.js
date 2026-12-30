@@ -5,6 +5,7 @@ import {CrowdRig} from '../src/game/crowd-model.js'
 import {BodyPool,restTurns,restJoints,ABOUT,BONE,FLOATS,LEAN,REST} from '../src/game/crowd-bones.js'
 import {Library,FINISH} from '../src/render/people-model.js'
 import {wardrobe} from '../src/game/wardrobe.js'
+import {NEUTRAL} from '../src/game/crowd-manner.js'
 import {outfit} from '../src/game/crowd-outfit.js'
 import {Tracks} from '../src/game/tracks.js'
 import {peopleBody} from './helpers/people-body.js'
@@ -45,7 +46,7 @@ test('Somebody whose joints are where the rest pose has them shows the model exa
     for(const [i,q] of restTurns(joints).entries())assert.ok(Math.abs(q.length()-1)<1e-9,'bone '+i)
     // Standing still, the pose code gives the same joints but for the calves.
     const a=person({face:vec(0,0,1),p:vec()})
-    Object.assign(a.style,{size:1,width:.4})
+    Object.assign(a.style,{size:1,width:.4,manner:NEUTRAL})
     const {pool}=bones(a)
     for(const bone of ['pelvis','abdomen','chest','neck','head','upperArmL','foreArmL','upperArmR','foreArmR']){
       const i=BONE[bone],{rows}=pool

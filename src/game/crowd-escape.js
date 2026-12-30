@@ -6,6 +6,7 @@ import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
 import {interrupt,letGo,trip,startle} from './crowd-mood.js'
 import {inView} from './spawn-sight.js'
 import {refuge} from './crowd-routing.js'
+import {underWay} from './crowd-motion.js'
 
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,shotgun:27,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
@@ -207,6 +208,8 @@ export function escape(crowd,job){
   const block=crowd.blocks.get(cell(b.x,b.z))
   a.exit[place]=(block?.[place]??b[place])+side*curbWalk
   if(crowd.buried(a.exit))a.exit=null
+  // They come out of the door at a run.
+  underWay(a,2.4)
   a.transient=crowd.time+32+crowd.rng()*20
   if(hole){
     a.airborne=true

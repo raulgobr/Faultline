@@ -25,9 +25,9 @@ export function frighten(a,pose,who,now){
     fright.up=ramp((1.35-a.down)/.6)
     return
   }
-  if(!(a.panic>0)||pose.speed<2.2)return
+  if(!(a.panic>0)||!a.threat||pose.speed<2.2)return
   const hurry=clamp((pose.speed-2.2)/1.4,0,1)
-  // About every fourth second somebody who runs looks back.
+  // About every fourth second somebody who runs from something looks back.
   const t=now/(3.9*who.beat)+who.habit*7,p=t-Math.floor(t)
   if(p<.27){
     const turn=chance((Math.floor(t)*31+who.seed*4096)|0)<.5?-1:1
