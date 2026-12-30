@@ -95,6 +95,7 @@ function leapOut(crowd,tower,p){
 }
 
 export function event(crowd,kind,p,size=1){
+  if(kind==='collapse'&&p)crowd.spectacle={p:p.clone(),until:crowd.time+5}
   const minor=kind==='impact'&&size<5
   const radius=minor?14:danger[kind]
   if(!radius||!p)return

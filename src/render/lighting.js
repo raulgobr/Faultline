@@ -1,0 +1,128 @@
+import {frameBlock,lightBlock,mathGLSL,brdfGLSL,readGLSL} from './glsl.js'
+import {shadowGLSL} from './shadows.js'
+import {environmentGLSL,cityLightGLSL,hazeGLSL,occlusionGLSL,reflectionGLSL,dustShadeGLSL} from './modules.js'
+
+// Turns the geometry buffers into light: sun, sky, bounced light, point
+// lights and reflections. Everything is linear, nothing is tone mapped.
+const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+dustShadeGLSL+`
+in vec2 uv;
+out vec4 color;
+
+struct Lobe{vec3 V;float nv,alpha;};
+vec3 specular(Lobe l,vec3 N,vec3 L,vec3 f0,float nl){
+  vec3 H=normalize(l.V+L);
+  float nh=clamp(dot(N,H),0.,1.),vh=clamp(dot(l.V,H),0.,1.);
+  return fresnel(f0,vh)*(ggxD(nh,l.alpha)*ggxV(l.nv,nl,l.alpha)*PI*nl);
+}
+// Diffuse response including light that passes through leaves and the soft
+// terminator of skin and cloth.
+vec3 diffuseSun(Pixel p,float nl,vec3 V){
+  if(p.kind==1){
+    float through=pow(clamp(dot(-V,sun),0.,1.),3.)*.8+.35;
+    return p.albedo*max(nl,0.)+p.albedo*vec3(1.15,1.25,.45)*through*clamp(.35-nl*.65,0.,1.);
+  }
+  if(p.kind==2){
+    vec3 wrap=vec3(.22,.12,.08);
+    return p.albedo*max((vec3(nl)+wrap)/((1.+wrap)*(1.+wrap)),0.);
+  }
+  return p.albedo*max(nl,0.);
+}
+vec3 pointLights(Pixel p,Lobe l){
+  vec3 sum=vec3(0.);
+  for(int i=0;i<lightCount.x;i++){
+    vec3 d=lightPlace[i].xyz-p.world;
+    float r=lightPlace[i].w,d2=dot(d,d);
+    if(d2>r*r)continue;
+    float window=sq(1.-sq(d2/(r*r)));
+    vec3 L=d*inversesqrt(max(d2,1e-4));
+    float nl=dot(p.normal,L);
+    vec3 power=lightPower[i].rgb*window/(d2+.6);
+    if(i==0&&lightCount.y>0)power*=flashVisibility(p.world-lightPlace[0].xyz);
+    float wrapped=p.kind==1?.35+.65*abs(nl):max(nl,0.);
+    sum+=power*(p.albedo*wrapped);
+    if(nl>0.)sum+=power*specular(l,p.normal,L,p.f0,nl);
+  }
+  return sum;
+}
+void main(){
+  ivec2 px=ivec2(gl_FragCoord.xy);
+  float depth=texelFetch(gDepthMap,px,0).r;
+  if(depth>=1.){
+    vec3 d=normalize(worldAt(uv,1.)-eye);
+    color=vec4(throughAir(skyRadiance(d)+sunDisc(d,sun,sunColor),eye,eye+d*2200.),1.);
+    return;
+  }
+  Pixel p=readPixel(px);
+  bool hand=p.kind==3;
+  if(hand){
+    // The device has its own lens and a compressed depth range.
+    vec4 c=invDevice*vec4(vec3(uv,depth/.032)*2.-1.,1.);
+    c.xyz/=c.w;
+    p.world=eye+rightDir*c.x+upDir*c.y+cross(rightDir,upDir)*c.z;
+  }
+  vec3 V=normalize(eye-p.world);
+  float nv=clamp(abs(dot(p.normal,V)),.02,1.),noise=ign(gl_FragCoord.xy,frameIndex);
+  Lobe l=Lobe(V,nv,max(p.rough*p.rough,.0025));
+  vec2 occlusion=hand?vec2(1.):occlusionAt(uv,depth,p.normal);
+  float open=min(occlusion.x,p.ao);
+  vec2 cloud=dustShade(p.world); // sun and sky left under a dust cloud
+
+  // Sun
+  float nl=dot(p.normal,sun),shade=0.;
+  if(p.kind!=6&&(nl>0.||p.kind==1||p.kind==2))shade=sunlight(hand?eye:p.world,p.kind==1?sun:p.normal,noise)*occlusion.y*cloud.x;
+  vec3 light=sunColor*shade;
+  vec3 c=diffuseSun(p,nl,V)*light;
+  if(nl>0.)c+=specular(Lobe(V,nv,clamp(l.alpha+.0045,0.,1.)),p.normal,sun,p.f0,nl)*light;
+
+  // Sky and light bounced between buildings
+  vec3 around=cityIrradiance(p.world,p.normal);
+  if(p.kind==1)around=mix(around,cityIrradiance(p.world,-p.normal),.35);
+  around*=mix(.3,1.,cloud.y);
+  c+=p.albedo*around*multiBounce(open,p.albedo);
+
+  // Reflections: what is on screen, then the city's block model, then sky
+  vec3 R=reflect(-V,p.normal);
+  R=normalize(mix(R,p.normal,l.alpha*.6));
+  vec3 mirror=envSpecular(R,p.rough);
+  if(!hand&&p.rough<.72){
+    vec4 city=cityReflection(p.world,R,p.rough);
+    mirror=mix(mirror,city.rgb,city.a*(1.-smoothstep(.5,.72,p.rough)));
+    vec4 seen=reflectionAt(uv,depth,p.normal);
+    mirror=mix(mirror,seen.rgb,seen.a);
+  }
+  if(p.rough>.4){
+    // Rough surfaces see the same darkened street as their diffuse light.
+    vec3 local=cityIrradiance(p.world,R),freeSky=skyIrradiance(R);
+    mirror*=mix(vec3(1.),clamp(local/max(freeSky,vec3(.01)),0.,1.6),smoothstep(.4,.75,p.rough));
+  }
+  c+=mirror*envBRDF(p.f0,p.rough,nv)*specularOcclusion(nv,open,p.rough);
+
+  c+=pointLights(p,l)*mix(open,1.,.5);
+  c+=p.emit;
+  if(!hand)c=throughAir(c,eye,p.world);
+  color=vec4(min(c,vec3(6e4)),1.);
+}
+`
+
+export class Lighting{
+  constructor(ctx){
+    this.ctx=ctx
+    this.program=ctx.screen(fragment,'lighting')
+    this.target=ctx.target({colors:['rgba16f'],label:'light'})
+  }
+  resize(w,h){this.target.resize(w,h)}
+  // `parts` are the modules that provide textures and uniforms.
+  render(frame,g,parts){
+    const gl=this.ctx.gl
+    this.target.bind()
+    gl.disable(gl.DEPTH_TEST)
+    gl.depthMask(false)
+    const p=this.program.use()
+    p.tex('gAlbedoMap',g.albedo).tex('gNormalMap',g.normal).tex('gEmitMap',g.emit).tex('gDepthMap',g.depth)
+    for(const part of parts)part.bind(p)
+    this.ctx.quad()
+    gl.depthMask(true)
+    gl.enable(gl.DEPTH_TEST)
+    return this.target.texture
+  }
+}

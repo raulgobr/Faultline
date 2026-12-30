@@ -9,7 +9,7 @@ import {recoverContact} from './outcomes.js'
 import {Occupants} from './occupants.js'
 import {Sightlines} from './occlusion.js'
 import {pavement,fillSidewalks,quayLoops,overlaps,playerPath} from './crowd-routing.js'
-import {captureWalk} from './crowd-motion.js'
+import {captureWalk,strideLength} from './crowd-motion.js'
 import {refreshBins,refreshLoose,avoid,constrain} from './crowd-avoid.js'
 import {RoadView} from './crowd-traffic.js'
 import {updatePiles,buried,skirtPile,streetLevel} from './crowd-piles.js'
@@ -25,14 +25,17 @@ const NONE=[]
 const MELEE={katana:true,axe:true,chainsaw:true}
 // Feet, outstretched limbs and a partial step may cross into the next tile.
 const LIMBS=1.25
+// Metres from the player at each detail level. People decide on every tick up
+// to half of `near`, every second one up to `near` and every third one up to
+// `far`. Nobody beyond `drawn` is displayed, so nothing is interpolated there.
+const reach=[{near:30,far:67,drawn:80},{near:47,far:95,drawn:113},{near:62,far:118,drawn:158}]
 
 // Everyone on foot: who they are, where they are and what they do next.
 // The Crowd class adds outfits and draws them.
 export class CrowdSim{
-  constructor(arena,{wardrobe,layers}){
+  constructor(arena,{wardrobe}){
     this.arena=arena
     this.wardrobe=wardrobe
-    this.layers=layers
     this.rng=seeded(572993)
     this.northRoute=seeded(81357)
     this.time=0
@@ -67,6 +70,7 @@ export class CrowdSim{
     this.pileBounds=[]
     this.refresh=0
     this.nearestPanic=0
+    this.spectacle=null
     const {blocks,nodes}=sidewalks(arena.city.towers,arena.city.expanded)
     this.blocks=blocks
     this.nodes=nodes
@@ -412,7 +416,7 @@ export class CrowdSim{
     if(a.aiming)heading.copy(a.aim).setY(0)
     else heading.copy(a.v)
     if(heading.lengthSq()>.012)a.face.lerp(heading.normalize(),1-Math.exp(-dt*11)).normalize()
-    a.phase+=dt*TAU*a.speed/(1.42+.235*Math.max(0,a.speed-1.6))
+    a.phase+=dt*TAU*a.speed/strideLength(a.speed)
     if(a.aiming)nozzle(a)
   }
   settle(a,dt){
@@ -505,13 +509,13 @@ export class CrowdSim{
     this.road.update(this.arena.cars||NONE)
     if(this.queue.length)this.release()
     this.deploy()
-    this.advance(dt,eye,this.layers[detail])
+    this.advance(dt,eye,reach[detail])
   }
-  advance(dt,eye,{nearTick,farTick,far}){
-    bands.near=(nearTick*.5)**2
-    bands.middle=nearTick**2
-    bands.far=farTick**2
-    const {people,tick,time}=this,seen=(far+8)**2
+  advance(dt,eye,{near,far,drawn}){
+    bands.near=(near*.5)**2
+    bands.middle=near**2
+    bands.far=far**2
+    const {people,tick,time}=this,seen=(drawn+8)**2
     let frightened=0,source
     for(let i=people.length-1;i>=0;i--){
       const a=people[i]

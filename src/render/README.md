@@ -1,0 +1,74 @@
+# Renderer (0.8)
+
+Deferred, linear HDR, WebGL2. `gl.js` holds the WebGL helpers, `glsl.js` the shared shader code.
+Everything runs from one offline file, in Firefox and Chrome, with no extension beyond
+`EXT_color_buffer_float` and `OES_texture_float_linear`.
+
+## Frame
+
+| # | Pass | Module | Output |
+|---|---|---|---|
+| 1 | Sun shadow maps, flash shadow atlas | `shadows.js` | depth textures |
+| 2 | Room occupants (old `rooms` pass) | `renderer.js` | `officeView` RGBA8 |
+| 3 | Geometry | `geometry-pass.js`, `materials/*` | `gAlbedo gNormal gEmit gDepth` |
+| 4 | Ambient occlusion, contact shadows | `occlusion.js` | half-size `rg8`: r = ambient occlusion, g = contact shadow |
+| 5 | City light volume, city proxy reflection | `city-light.js` | light volume textures, block map |
+| 6 | Screen-space reflections | `reflections.js` | half-size `rgba16f`: rgb = radiance, a = confidence |
+| 7 | Lighting and sky | `lighting.js`, `environment.js` | `hdr` rgba16f |
+| 8 | Light pools and contact shade on the ground | `renderer.js` | blended into `hdr` |
+| 9 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into `hdr` |
+| 10 | Particles, fire, tracers, glass shards | `particles.js` | blended into `hdr` |
+| 11 | Temporal filter, exposure, bloom, tone map, sharpen, grain | `post.js` | canvas |
+
+## Module shape
+
+```js
+export class Something {
+  constructor(ctx)                 // RenderContext: gl, images, program(), screen(), target(), quad(), mark(), white, black
+  resize(width, height, quality)   // called every frame, must return quickly when nothing changed. quality 0, 1, 2
+  render(frame, g, inputs)         // g: {width, height, albedo, normal, emit, depth} full-size textures
+  release()                        // per-run resources only
+}
+```
+`frame` (frame.js) has the same names as the `Frame` uniform block, plus `dt`, `arena`, `view`, `quality`.
+Call `ctx.mark('name')` at the start of each pass so the GPU lab can time it. Leave GL state as you found it: depth
+test on, depth writes on, blending off, back-face culling on.
+
+## Shader code
+
+Import strings from `glsl.js`: `frameBlock`, `lightBlock`, `mathGLSL`, `brdfGLSL`, `surfaceGLSL`, `readGLSL`. `#version` and precision
+lines are added by `Program`. Units: metres, linear radiance, sunlit white wall about 4. Sun light on a surface is
+`albedo * sunColor * NdotL`. `ign(gl_FragCoord.xy, frameIndex)` is the noise that the temporal filter removes.
+
+Chunks that other modules export for the lighting, volume and particle shaders:
+
+- `shadows.js` `shadowGLSL`: `float sunlight(vec3 p, vec3 n, float noise)` soft filtered, `float sunlightFast(vec3 p)` one tap. JS: `shadows.bind(program)`.
+- `environment.js` `environmentGLSL`: `skyRadiance(d)`, `envSpecular(d, rough)`, `skyIrradiance(n)`, `sunDisc(d, sun, sunColor)`. JS: `environment.bind(program)`.
+- `city-light.js` `cityLightGLSL`: `vec3 cityIrradiance(vec3 p, vec3 n)` replaces `skyIrradiance` inside the streets (sky visibility plus bounced sun),
+  `vec4 cityReflection(vec3 p, vec3 d, float rough)` rgb = radiance of the building hit, a = 1 on a hit. JS: `cityLight.bind(program)`.
+- `volume.js` `hazeGLSL`: `vec3 throughAir(vec3 radiance, vec3 from, vec3 to)` analytic aerial perspective.
+
+## Materials
+
+Each file in `materials/` exports GLSL with functions `void nameSurface(inout Surface s)`. They describe the surface, they never compute light.
+No shadow, no sky reflection, no sun highlight, no fog, no tone curve: those come from the lighting pass. Available in every material function:
+
+| Name | Meaning |
+|---|---|
+| `w` | world position |
+| `n`, `N`, `V` | interpolated normal, unit geometric normal facing the viewer, unit vector to the eye |
+| `local`, `face`, `uv` | position in metres and normal in object space, mesh or window uv |
+| `tint`, `base` | authored colour (sRGB) with its special alpha codes, the same colour in linear light |
+| `id`, `seed` | material id (`MAT` in src/game/common.js), packed per-part data |
+| `paneAxis` | facade x axis in world space |
+| `size`, `spin` | dimensions of the part in metres and its rotation quaternion, constant over the part |
+| `torn` | true for broken concrete, whose `plane` sticks to the part |
+| `plane` | planar coordinates in metres along the dominant axis |
+| `dist` | distance to the eye |
+| Frame block | `eye time sun climate quality ...` |
+
+Helpers in `materials/common.js`: `noise2(p)`, `noise21(p)`, `lineAA(x, half, aa)`, `bump(s, slope, tangent, bitangent)`,
+`pbr(s, LAYER, metresUV, tangent, bitangent, strength)` which multiplies the photographed colour variation into `s.albedo`, sets `s.rough` and bends `s.normal`,
+and `photo(LAYER, uv)` for the raw linear colour. Layers: `ASPHALT ASPHALT_PATCHED CONCRETE CONCRETE_ROUGH SIDEWALK BRICK LIMESTONE METAL_PANEL ROOFING GRASS SOIL RUBBLE BARK PLANKS RUST PLASTER`.
+Old textures stay available as samplers: `turbulence` (four octave-shifted noise fields), `labels`, `leaves`, `interiors`, `stores`, `glassMap`, `officeView`, `historyMap`, `excavationMap`.
+Albedo guide (linear): asphalt .04-.08, concrete .25-.4, limestone .35-.5, red brick .1-.2, fresh paint .5-.8, soot .02.

@@ -1,6 +1,7 @@
 import {vec,H,TAU} from './common.js'
 import {floorPlan,shelterPath} from './evacuation.js'
 import {pavement} from './crowd-routing.js'
+import {strideLength} from './crowd-motion.js'
 
 const wish=vec(),heading=vec()
 const sq=(x,z)=>x*x+z*z
@@ -86,5 +87,5 @@ export function shelter(crowd,a,dt){
   a.v.lerp(wish,1-Math.exp(-dt*8))
   a.p.addScaledVector(a.v,dt)
   a.speed=a.v.length()
-  a.phase+=dt*TAU*a.speed/1.76
+  a.phase+=dt*TAU*a.speed/strideLength(a.speed)
 }

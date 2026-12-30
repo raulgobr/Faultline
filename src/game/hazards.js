@@ -173,7 +173,8 @@ function advanceTraffic(crowd,cars,dt){
   for(let i=0;i<cars.length;i++){
     if(clear[i]>0){clear[i]--;continue}
     const car=cars[i],v=car.velocity
-    if(car.active||v<(car.hulls ? .03 : 12))continue
+    // A driver who sees nobody beside the car cannot touch anyone either.
+    if(car.active||car.bystander===false||v<(car.hulls ? .03 : 12))continue
     const reach=(car.s.x+car.s.z)*.5+v*dt+REACH
     if(!someoneNear(crowd.hitBins,car.p,reach+LOOKAHEAD)){
       clear[i]=Math.min(20,Math.floor(LOOKAHEAD/((v+CLOSING)*dt)))

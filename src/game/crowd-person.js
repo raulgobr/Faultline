@@ -62,6 +62,7 @@ export class Person{
     this.motion=null
     this.gaze=null
     this.coverage=1
+    this.figure=null
     this.reactionPose=null
     // Residents on an open floor, and evacuees in flight.
     this.resident=null

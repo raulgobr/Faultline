@@ -307,13 +307,13 @@ export class Occupants{
           if(d< -3 || Math.abs(rel.dot(up))>d*vertical+4 ||
             Math.abs(rel.dot(right))>d*horizontal+4)continue
           if(this.sight.hidden(rel.x,rel.y,rel.z,3,2,3))continue
-          const lod=view.software?(distance<64?1:2):distance<(4+detail*2.5)**2?0:distance<(14+detail*6)**2?1:2
+          const lod=view.software?(distance<64?1:2):distance<(3+detail*2)**2?0:distance<(9+detail*5)**2?1:2
           const fade=1-smooth(clamp((Math.sqrt(distance)-reach*.77)/(reach*.23),0,1))
           for(const a of bay.people){
             const p=empty||a.away?null:this.locate(a,bay,time,alarm,f)
             if(a.station&&!a.station.released&&fade>.025){
               const slot=this.spans[visible.length]??={}
-              slot.start=rig.parts.length
+              slot.start=rig.count
               slot.bay=bay
               slot.station=a.station
               slot.visibility=fade
@@ -325,7 +325,7 @@ export class Occupants{
                 this.expression(p,a,bay,time,lod,time-alarm-.15-f*.14)
                 rig.draw(p,lod)
               }
-              slot.end=rig.parts.length
+              slot.end=rig.count
               visible.push(slot)
               if(visible.length>=max)return
               if(shared)continue
@@ -335,13 +335,13 @@ export class Occupants{
             if(p.visibility<.025)continue
             const k=visible.length
             const entry=this.spans[k]??={start:0,end:0,bay:null,visibility:0}
-            entry.start=rig.parts.length
+            entry.start=rig.count
             entry.bay=bay
             entry.station=null
             entry.visibility=p.visibility
             this.expression(p,a,bay,time,lod,time-alarm-.15-f*.14)
             rig.draw(p,lod)
-            entry.end=rig.parts.length
+            entry.end=rig.count
             visible.push(entry)
             if(visible.length>=max)return
           }
