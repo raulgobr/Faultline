@@ -17,6 +17,7 @@ import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
 import {bladeRay} from './game/melee.js'
 import {Faults} from './faults.js'
+import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
 import {TOOLS} from './game/common.js'
@@ -26,7 +27,7 @@ import {drive,look,nearest} from './game/pilot.js'
 
 const audio=new AudioFX()
 const targetCanvas=document.getElementById('targets')
-const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout']
+const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft']
   .map(id=>document.getElementById(id)))
 const stats=new Scoreboard()
 const clock=new StepClock(stepSize)
@@ -34,6 +35,8 @@ const budget=new FrameBudget()
 const meter=new FrameMeter()
 const motion=new CollapseMotion()
 const faults=new Faults()
+// Finds nothing as long as there is no file for vehicles.
+const guide=new Guide(nearest)
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
@@ -234,7 +237,7 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
-  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj)
+  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
 }
 
 // The next city is generated, settled and drawn behind the menu or the
@@ -461,6 +464,7 @@ function draw(rendering,age){
   overlay(run,view)
 }
 function paint({arena,player,fx,device},view,dt){
+  view.people=graphics.people
   arena.crowd.build(view)
   const weapon=device.update(dt,elapsed,view.aspect,player,arena)
   const visibleWeapon=player.cleanView||capture.clean||player.vanished||player.craft?null:weapon
@@ -484,6 +488,8 @@ function overlay({arena,player,fx},view){
   const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished&&!player.craft?
     bladeRay(arena,player.eye,player.dir,tool.reach,solid):solid
   const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
+  const news=guide.look(arena,player,elapsed)
+  if(news)ui.notify(news,4200)
   ui.update({
     view,simTime:arena.time,strikes:arena.strikes,spread:dispersion(arena),
     throwState:arena.held&&!player.cleanView?throwState(arena,player.eye,player.dir):null,
@@ -494,8 +500,8 @@ function overlay({arena,player,fx},view){
     melee:arena.melee,targetDistance:aim?.dist??Infinity,
     target:label,cleanView:player.cleanView,hidden:player.vanished,arrival:player.arrival,response:arena.response,
     hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
-    craft:player.craft,near:nearest(arena,player),
-    locked:input.locked,firing:input.held('Fire')||input.held('Enter')
+    locked:input.locked,firing:input.held('Fire')||input.held('Enter'),
+    craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip
   })
 }
 function loop(now) {

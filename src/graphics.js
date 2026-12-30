@@ -30,6 +30,8 @@ export class Graphics{
   }
   get software(){return !this.gl}
   get ready(){return !!this.renderer}
+  // The models for people as smooth bodies, or null while there are none.
+  get people(){return this.renderer?.people?.library??null}
   // Loading has begun, so there is something to bring back.
   get started(){return !!(this.renderer||this.next||this.losses.length||this.reason)}
   open(){

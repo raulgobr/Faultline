@@ -15,6 +15,8 @@ import {furnitureShapes} from './street-furniture.js'
 import {sculptureShapes} from './sculptures.js'
 import {fighterShapes} from './fighter-mesh.js'
 import {wreckShapes} from './fighter-wreck.js'
+import {gateShapes} from './openings.js'
+import {roomShapes} from './furniture-shapes.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -73,7 +75,7 @@ export function personMeshes(){
 // The models that take longest, one by one, so that a page can paint in
 // between. Each of them is built once and kept for geometry().
 const styles=Object.keys(specs)
-export const modelCount=speciesNames.length+styles.length+4
+export const modelCount=speciesNames.length+styles.length+5
 export function* buildModels(){
   while(growForest())yield
   cabShapes();yield
@@ -81,6 +83,7 @@ export function* buildModels(){
   personMeshes();yield
   fighterShapes();yield
   wreckShapes();yield
+  roomShapes();yield
 }
 export function geometry(){
   const shapes={
@@ -92,7 +95,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...roomShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'

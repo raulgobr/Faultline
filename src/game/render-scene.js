@@ -78,6 +78,8 @@ export class SceneBatches{
     this.shadowObjects=new ResidentBatch()
     this.sight=new Sightlines()
     this.tracks=new Tracks()
+    // People as smooth bodies, see crowd-bones.js. They have a pass of their own.
+    this.bodies=null
     this.frame=0
     this.models=new WeakMap()
     this.sections=new WeakMap()
@@ -86,6 +88,7 @@ export class SceneBatches{
     this.ruins=[]
     this.lost=[]
     this.bridges=[]
+    this.storeys=new Map()
   }
   setup(arena){
     this.terrain.reset()
@@ -96,6 +99,7 @@ export class SceneBatches{
     this.bridges=(arena.bridges||[]).map(bridge=>({bridge,revision:bridge.revision,still:SETTLED,resident:false,casts:false,distance:1e9}))
     this.props=new StreetProps(arena)
     this.ruins=[]
+    this.storeys.clear()
     this.ruinVersion=this.version=-1
     this.roomVersion=null
     this.arranged=false
@@ -122,6 +126,7 @@ export class SceneBatches{
     for(const g of this.far)g.visible=this.visible(g.center.x-eye.x,g.center.y-eye.y,g.center.z-eye.z,g.radius)
     this.placeTowers(arena,eye,detail)
     this.placeRuins(arena,eye,detail)
+    this.placeStoreys(arena.indoors)
     this.placeBridges()
     // What was set loose leaves the resident lists in the frame it moves.
     this.props.track(arena)
@@ -130,6 +135,7 @@ export class SceneBatches{
     this.arranged=true
     if(castShadows)this.castStill(casterReach[detail],detail)
     this.moving.reset()
+    arena.indoors?.draw(this.moving)
     this.tracks.begin(castShadows)
     this.ground.begin(detail,arena)
     this.lightGround(eye)
@@ -141,6 +147,7 @@ export class SceneBatches{
     placeFleet(this,arena,view,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)
+    this.bodies=arena.crowd?.bodies??null
     if(arena.crowd)this.placePeople(arena.crowd,eye,castShadows)
   }
   // A damaged tower gets new visible and shadow geometry. Otherwise a tower
@@ -151,6 +158,7 @@ export class SceneBatches{
     this.version=arena.revision
     for(const entry of this.towers){
       const b=entry.b
+      if(entry.gates!==b.gateRevision){entry.gates=b.gateRevision;entry.stale=true}
       if(edited&&(entry.cache!==b.shapeCache||entry.paint!==b.paint)){
         entry.cache=b.shapeCache
         entry.paint=b.paint
@@ -171,6 +179,18 @@ export class SceneBatches{
         entry.mounted=mounted
         this.mounted.put(entry,mounted?mountedCasters(draft.reset(),b):null)
       }
+    }
+  }
+  // Walls, stairs and furniture of the storeys that are open to the player.
+  placeStoreys(indoors){
+    if(!indoors||!indoors.storeys.size&&!this.storeys.size)return
+    for(const storey of this.storeys.keys())if(!indoors.storeys.has(storey)){
+      this.storeys.delete(storey)
+      this.world.put(storey)
+    }
+    for(const storey of indoors.storeys)if(this.storeys.get(storey)!==storey.version){
+      this.storeys.set(storey,storey.version)
+      this.world.put(storey,draft.reset().parts(storey.parts)??draft)
     }
   }
   // Deposits grow independently. Only the models that gained a layer are
@@ -374,13 +394,14 @@ export class SceneBatches{
   }
   // Trunk and head are rigid and can be followed from picture to picture.
   // Arms and legs swing around them.
-  packPeople({parts,rig}){
+  packPeople({parts,rig,bodies}){
     const {moving,tracks}=this
     let next=0
+    bodies?.follow(tracks)
     for(let i=0;i<(rig?.marked??0);i++){
-      const {key,p,q,from,to}=rig.marks[i]
+      const {key,p,q,from,to,row}=rig.marks[i]
       moving.parts(parts,null,ID,0,next,from)
-      moving.parts(parts,null,ID,tracks.follow(key,p,q)*TAG,from,to)
+      moving.parts(parts,null,ID,(row<0?tracks.follow(key,p,q):bodies.numbers[row])*TAG,from,to)
       next=to
     }
     moving.parts(parts,null,ID,0,next)

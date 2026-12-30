@@ -1,9 +1,9 @@
-import {vec,H,TAU} from './common.js'
+import {vec,H} from './common.js'
 import {floorPlan,shelterPath} from './evacuation.js'
 import {pavement} from './crowd-routing.js'
-import {strideLength} from './crowd-motion.js'
+import {propel,turnTo,stepOn} from './crowd-motion.js'
 
-const wish=vec(),heading=vec()
+const wish=vec()
 const sq=(x,z)=>x*x+z*z
 
 export function canRecycle(a){
@@ -82,10 +82,10 @@ export function shelter(crowd,a,dt){
   }else{
     wish.subVectors(node,a.p).setY(0)
     wish.setLength(a.recover>.29?.3:3.37)
-    a.face.lerp(heading.copy(wish).normalize(),1-Math.exp(-11*dt)).normalize()
   }
-  a.v.lerp(wish,1-Math.exp(-dt*8))
+  propel(a,wish,dt)
   a.p.addScaledVector(a.v,dt)
   a.speed=a.v.length()
-  a.phase+=dt*TAU*a.speed/strideLength(a.speed)
+  turnTo(a,wish,dt)
+  stepOn(a,dt)
 }

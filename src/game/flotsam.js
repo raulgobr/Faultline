@@ -14,6 +14,7 @@ const crews={
   ferry:{rafts:2,swimmers:5,wreck:11},
   tug:{rafts:1,swimmers:2,wreck:7},
   launch:{rafts:1,swimmers:2,wreck:5},
+  lander:{rafts:1,swimmers:4,wreck:8},
   barge:{rafts:0,swimmers:0,wreck:6},
   freighter:{rafts:2,swimmers:4,wreck:12,boxes:true},
   cutter:{rafts:1,swimmers:3,wreck:7},

@@ -33,22 +33,23 @@ export function fireRound(arena,origin,dir){
   arena.emit('auto',origin.clone(),1,dir)
 }
 
-const facing=(hit,dir)=>hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
-const bayAt=hit=>hit.tile?.alive && hit.row ? hit : nearestTile(hit.obj,hit.p)
-// One round into a facade. Returns true once the bay behind it is gone.
-function bore(arena,hit,dir){
+export const facing=(hit,dir)=>hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
+export const bayAt=hit=>hit.tile?.alive && hit.row ? hit : nearestTile(hit.obj,hit.p)
+// One round into a facade, or a share of one that leaves its own `mark`.
+// Returns true once the bay behind it is gone.
+export function bore(arena,hit,dir,amount=1,mark=markColumn){
   const {p,obj}=hit
   const picked=bayAt(hit)
   if(!picked)return true
   const {row,tile}=picked
   const thickness=hit.part?.pillar||tile.strength>1?3:hit.part?.mat===MAT.CONCRETE?2:1
-  tile.boreHits=(tile.boreHits||0)+1
+  tile.boreHits=(tile.boreHits||0)+amount
   if(tile.boreHits>=thickness){
     if(breakTile(row,tile))arena.wound(obj,[tile],p,'cut')
     arena.rebuild()
   }else{
     obj.paint=(obj.paint||0)+1
-    if(markColumn(hit,tile,dir)){
+    if(mark(hit,tile,dir)){
       row.pitted=true
       obj.boreRevision=(obj.boreRevision||0)+1
       arena.changed.add(obj)

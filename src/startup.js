@@ -20,7 +20,7 @@ const patience=900         // milliseconds to wait for four of these
 // list prepares a city, the second one everything.
 export const cityWork={city:[1,420],colliders:[260,3],crowd:[1,80],step:[warmSteps,4],frame:[uploadFrames,30]}
 export const loadWork={sound:[1,90],picture:[pictureCount,9],physics:[1,120],model:[modelCount,45],
-  texture:[textureStepCount,5],shader:[53,30],...cityWork,frame:[warmFrames,22]}
+  texture:[textureStepCount,5],shader:[55,30],...cityWork,frame:[warmFrames,22]}
 
 // One city with its player. Nobody hears or sees it until `live` is set.
 export async function createRun(emit,progress){

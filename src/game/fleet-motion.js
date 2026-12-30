@@ -21,7 +21,8 @@ export const crafts={
   barge:{name:'Stone barge',hp:70,points:700,mass:520,size:[38,3.6,10.4],deck:2.3,tall:4,sinks:18,heel:.2,dive:.22,stop:9,roll:1.2},
   freighter:{name:'Container ship',hp:340,points:6000,mass:4200,size:[85,8.2,14],deck:3.5,tall:22,sinks:34,heel:.16,dive:.2,stop:14,roll:.9},
   cutter:{name:'Coast guard cutter',hp:120,points:2400,mass:190,size:[28,4.9,6.6],deck:2.3,tall:11,sinks:15,heel:.36,dive:.55,stop:5,roll:1.9},
-  motorboat:{name:'Motor boat',hp:14,points:450,mass:2.6,size:[8.2,1.6,2.6],deck:.8,tall:2.3,sinks:7,heel:.5,dive:.9,stop:2.2,roll:3.2}
+  motorboat:{name:'Motor boat',hp:14,points:450,mass:2.6,size:[8.2,1.6,2.6],deck:.8,tall:2.3,sinks:7,heel:.5,dive:.9,stop:2.2,roll:3.2},
+  lander:{name:'Landing craft',hp:100,points:2400,mass:300,size:[30,6,9],deck:2.6,tall:9,sinks:15,heel:.34,dive:.42,stop:4,roll:1.6}
 }
 // The alpha channel of a part that the processor places itself, see skyline.js.
 export const PLACED=-950
@@ -303,10 +304,14 @@ function advanceHulks(arena,hulks,dt){
 // Everything that floats and can be seen: boats, then broken hulls, then what
 // is left of them.
 const none=[]
-export function eachAfloat({boats,hulks,flotsam},visit,a,b,c){
+export function eachAfloat({boats,landings,hulks,flotsam},visit,a,b,c){
   for(const boat of boats??none)if(!boat.broken&&!boat.under){
     visit(boat,a,b,c)
     if(boat.fittings)for(const o of boat.fittings)visit(o,a,b,c)
+  }
+  for(const boat of landings??none){
+    if(!boat.broken&&!boat.under)visit(boat,a,b,c)
+    if(boat.gate)visit(boat.gate,a,b,c)
   }
   for(const o of hulks??none)if(o!==o.boat&&!o.under)visit(o,a,b,c)
   for(const o of flotsam??none)if(!o.waiting)visit(o,a,b,c)

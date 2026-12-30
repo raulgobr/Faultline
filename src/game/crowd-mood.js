@@ -15,9 +15,11 @@ export const MOOD={
   SHELTERING:9,  // crouches in a doorway
   TREATING:10,   // responder kneels beside a.partner
   SEARCHING:11,  // responder lifts rubble at the edge of a ruin
-  GUARDING:12    // officer holds a cordon, facing away from the ruin
+  GUARDING:12,   // officer holds a cordon, facing away from the ruin
+  TALKING:13,    // stands and talks with a.friend
+  POINTING:14    // stands and shows the others what has happened
 }
-const {CALM,STARTLED,FILMING,FLEEING,COUGHING,LIMPING,HELPING,WATCHING,FALLEN,SHELTERING}=MOOD
+const {CALM,STARTLED,FILMING,FLEEING,COUGHING,LIMPING,HELPING,WATCHING,FALLEN,SHELTERING,TALKING,POINTING}=MOOD
 const sq=(x,z)=>x*x+z*z
 
 // Everybody keeps one character for good. The golden ratio spreads the traits
