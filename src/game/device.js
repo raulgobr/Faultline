@@ -163,6 +163,7 @@ export class Device {
     const q=rot(.084+this.pitch+sway-this.flex*.43,-this.x+.216, .035+this.x*2-sprint*.125)
     const batch=this.batch
     batch.reset()
+    batch.pose={p:origin,q}
     if(TOOLS[tool].reach){
       this.handTools??=new MeleeModels()
       const state=arena.melee?.kind===TOOLS[tool].icon?arena.melee:null

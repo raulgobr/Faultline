@@ -174,6 +174,7 @@ export class Renderer{
     const {ctx,frame,scene}=this,gl=this.gl
     this.setLook(view.look)
     frame.begin(arena,view,this.look,gl.drawingBufferWidth,gl.drawingBufferHeight,this.post.temporal!==false)
+    frame.hold(weapon?.pose??null)
     this.resize(frame.quality)
     this.defaults()
     fx.volumetric=frame.quality>0 // dust.js draws the large clouds

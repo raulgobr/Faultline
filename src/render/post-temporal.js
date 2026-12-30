@@ -32,11 +32,12 @@ const fragment=frameBlock+mathGLSL+squashGLSL+kernelGLSL+`
 uniform sampler2D hdrMap,gDepthMap,gNormalMap,pastColor,pastPlace;
 uniform vec3 lastEye;
 uniform float fresh;
+uniform mat4 deviceBack; // clip space of the device, from this picture to the last
 layout(location=0) out vec4 filtered;
 layout(location=1) out vec2 place;
 layout(location=2) out vec3 radiance;
 
-const float DEVICE_DEPTH=.0325;
+const float DEVICE_SLICE=.032,DEVICE_DEPTH=.0325; // see geometry-pass.js
 vec3 toOpponent(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),.5*(c.r-c.b),dot(c,vec3(-.25,.5,-.25)));}
 vec3 fromOpponent(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
 
@@ -81,14 +82,20 @@ void main(){
   vec3 world=h.xyz/h.w;
   if(near>=1.)world=eye+(world-eye)*64.;
   vec4 here=cleanViewProj*vec4(world,1.),before=prevViewProj*vec4(world,1.);
-  vec2 at=here.xy/here.w,motion=device?vec2(0.):(before.xy/before.w-at)*.5;
+  vec2 at=here.xy/here.w,motion=(before.xy/before.w-at)*.5;
+  if(device){
+    // It sways in front of the camera, whatever the camera does.
+    vec2 spot=(vec2(front)+.5)*screen.zw*2.-1.;
+    vec4 was=deviceBack*vec4(spot,near*2./DEVICE_SLICE-1.,1.);
+    motion=(was.xy/was.w-spot+jitter.xy)*.5;
+  }
   vec2 back=(vec2(px)+.5)*screen.zw+motion;
   float expected=min(before.w,6e4),distanceNow=device?0.:min(here.w,6e4);
 
   float count=0.;
   vec3 old=now;
   float flicker=0.;
-  if(fresh<.5&&before.w>0.&&all(greaterThan(back,vec2(0.)))&&all(lessThan(back,vec2(1.)))){
+  if(fresh<.5&&(device||before.w>0.)&&all(greaterThan(back,vec2(0.)))&&all(lessThan(back,vec2(1.)))){
     // Which surface does the history belong to? Of the four texels around
     // the spot, take the one that fits best.
     ivec2 corner=ivec2(floor(back*screen.xy-.5));
@@ -225,6 +232,7 @@ export class Temporal{
     this.filter.use().tex('hdrMap',hdr).tex('gDepthMap',g.depth).tex('gNormalMap',g.normal)
       .tex('pastColor',past.textures[0]).tex('pastPlace',past.textures[1])
       .set('lastEye',e.x,e.y,e.z)
+      .set('deviceBack',frame.deviceBack.elements)
       .set('fresh',this.fresh||frame.cut?1:0)
     this.ctx.quad()
     this.fresh=false
