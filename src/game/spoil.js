@@ -1,9 +1,9 @@
-import {H,ID,MAT,UP,vec} from './common.js'
+import {H,ID,MAT,UP,clamp,vec} from './common.js'
 import {onLand} from './world.js'
-import {gravity} from './physics.js'
+import {gravity,halfExtent} from './physics.js'
 import {crushGroup} from './crush.js'
 import {grain} from './crush-front.js'
-import {deposit} from './ruins.js'
+import {deposit,heap} from './ruins.js'
 
 // What a crushed bay turns into. A few recognisable pieces are thrown out
 // through the facade. Everything else is spoil that ends up in the pile.
@@ -16,23 +16,29 @@ export const standing=(b,chain)=>({tower:b,center:vec(),p:vec(),q:ID,chain,layer
 
 // Shattered floors are squeezed sideways out of the closing gap. The nearest
 // facade is the way out.
-function wayOut(b,tile){
-  const out=vec(Math.sign(tile.p.x-b.x)*(tile.i===0||tile.i===b.nx-1),0,
-    Math.sign(tile.p.z-b.z)*(tile.j===0||tile.j===b.nz-1))
-  return out.lengthSq()?out.normalize():null
+function wayOut(b,tile,luck){
+  const x=Math.sign(tile.p.x-b.x)*(tile.i===0||tile.i===b.nx-1)
+  const z=Math.sign(tile.p.z-b.z)*(tile.j===0||tile.j===b.nz-1)
+  if(!x&&!z)return null
+  return x&&(!z||luck<.5)?vec(x):vec(0,0,z)
 }
 
 export function spill(arena,source,tile,shift,s,volume){
   const b=source.tower,f=Math.round((tile.p.y-b.base)/H-.5)
-  const r=grain(b,f,tile.i,tile.j,57),out=wayOut(b,tile)
+  const r=grain(b,f,tile.i,tile.j,57),out=wayOut(b,tile,grain(b,f,tile.i,tile.j,59))
   const queue=arena.debris??=[]
   if(out&&queue.length<waiting){
-    const speed=Math.min(9,2.2+Math.abs(s.velocity.y)*.38)*(.6+.8*grain(b,f,tile.i,tile.j,58))
     const push=out.clone().applyQuaternion(source.q).setY(0).normalize()
-    if(r<.42){
+    // Air and rubble are squeezed out faster the faster the floors close.
+    // Most pieces drop beside the wall, a few cross the street.
+    const luck=grain(b,f,tile.i,tile.j,58),toward=push.dot(s.dir)
+    const speed=Math.min(24,(2.4+Math.abs(s.velocity.y)*.5)*(.45+1.7*luck*luck)*(1+.35*toward))
+    if(r<.42||luck>.86){
       const piece={...tile,alive:true,p:tile.p.clone().add(shift),slab:{...tile.slab,p:tile.slab.p.clone().add(shift)}}
       const [obj]=crushGroup(source,{tiles:[piece],roof:[]},f+61)
-      obj.p.addScaledVector(push,2.1)
+      // It starts right outside the wall, clear of the storeys below.
+      const wall=piece.p.clone().addScaledVector(out,b.dx*.5).sub(source.center).applyQuaternion(source.q).add(source.p)
+      obj.p.addScaledVector(push,Math.max(0,wall.sub(obj.p).dot(push)+halfExtent(obj.s,obj.q,push)+.08))
       obj.masonry.volume=volume*.6
       volume*=.4
       queue.push({obj,push,speed,s,b})
@@ -44,8 +50,12 @@ export function spill(arena,source,tile,shift,s,volume){
       }
     }
   }
-  b.spoil=(b.spoil??0)+volume
   b.spoilChain=source.chain
+  // A piece that came down across the street leaves its rubble there.
+  const at=tile.p.clone().add(shift).sub(source.center).applyQuaternion(source.q).add(source.p)
+  const away=Math.max(Math.abs(at.x-b.x)-b.w*.5,Math.abs(at.z-b.z)-b.d*.5)
+  if(away>7&&at.y<14&&deposit(arena,at.setY(arena.streetHeight(at)),volume,b,null,source.chain))return
+  b.spoil=(b.spoil??0)+volume
 }
 
 // Bodies are created over several steps. A whole storey at once is what
@@ -55,7 +65,7 @@ export function emptyQueue(arena){
   if(!queue?.length)return
   for(const {obj,plate,push,speed,s,b} of queue.splice(0,perStep)){
     const v=push.clone().multiplyScalar(speed)
-    v.y=Math.min(0,s.velocity.y*.45)
+    v.y=Math.min(0,s.velocity.y*(speed>9?.12:.45))
     if(plate){
       const piece=arena.piece(plate,v)
       piece.originTower=b
@@ -75,14 +85,24 @@ export function emptyQueue(arena){
   }
 }
 
-// Lay down what has collected under a building. With the stump gone the
-// heap fills its footprint, otherwise it banks up against the open side.
+// Lay down what has collected under a building. While the stump stands the
+// rubble banks up around its foot, most of it on the side the block leans to.
+// With the stump gone it fills the footprint and the pavement around it.
+const sidesOf=[[1,0],[-1,0],[0,1],[0,-1]]
 export function heapSpoil(arena,b,dir){
   const volume=b.spoil??0
   if(volume<6)return
-  const at=vec(b.x,0,b.z)
-  if(b.rows.length)at.addScaledVector(dir,b.w*.5+5)
-  at.y=arena.streetHeight(at)
-  if(!onLand(at.x,at.z)||!deposit(arena,at,volume,b,null,b.spoilChain))return
+  if(!b.rows.length){
+    if(!onLand(b.x,b.z)||heap(arena,b,'centre',vec(b.x,0,b.z),b.w+12,b.d+11,volume,b.spoilChain))b.spoil=0
+    return
+  }
+  let left=volume
+  for(const [x,z] of sidesOf){
+    const share=volume*(.13+.3*Math.max(0,x*dir.x+z*dir.z)),out=clamp(3+Math.cbrt(share)*1.2,5,10)
+    const at=vec(b.x+x*(b.w+out)*.5,0,b.z+z*(b.d+out)*.5)
+    if(share>4&&heap(arena,b,'side '+x+z,at,x?out:b.w*.86,z?out:b.d*.86,share,b.spoilChain))left-=share
+  }
+  // The rest lies inside the stump until that comes down as well.
   b.spoil=0
+  b.cellar=(b.cellar??0)+left
 }

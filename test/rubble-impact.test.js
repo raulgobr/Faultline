@@ -4,7 +4,10 @@ import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {Score} from '../src/game/score.js'
 import {makeTower} from '../src/game/district.js'
-import {breakTile,shear,weakestJoint,topple,fallImpact} from '../src/game/structure.js'
+import {breakTile,shear,weakestJoint} from '../src/game/structure.js'
+import {frameOf} from '../src/game/block.js'
+import {launch} from '../src/game/collapse.js'
+import {MAX_RUBBLE} from '../src/game/debris.js'
 import {deposit,settleRuins} from '../src/game/ruins.js'
 import {ID,MAT,FORWARD,part,rot,seeded,vec} from '../src/game/common.js'
 
@@ -138,31 +141,31 @@ test('a growing pile only stresses projecting posts that reach its toe, never a 
   assert.equal(front.impactWear,value)
 })
 
-test('a free span contacts the crest of a real heap before the ground and deposits there once',t=>{
+test('a falling block lands on the crest of a real heap, not on the street, and none of its masonry is lost',t=>{
   const {a}=site(t)
-  const at=vec(54,0,0)
-  const r=deposit(a,at,250,originTower)
+  const r=deposit(a,vec(54,0,0),250,originTower)
   for(let i=0;i<30;i++){a.time+=.15;settleRuins(a)}
-  const top=r.p.y+r.s.y
+  const top=r.p.y+r.s.y,banked=()=>a.ruins.reduce((v,r)=>v+r.volume,0)
   const source=makeTower(54,0,3,3,4,1,seeded(10),19)
   const cut=source.rows[0]
   for(const tile of cut.tiles)breakTile(cut,tile)
   const s=shear(source,weakestJoint(source),vec(70))
   s.p.set(54,s.s.y*.5+top+.05,0)
-  s.free=true
-  s.spin=0
   s.velocity.set(0,-16,0)
-  topple(s,stepSize)
-  const hit=fallImpact(s,[],[],null,a.ruins)
-  assert.ok(hit?.other===r&&Math.abs(hit.at.y-top)<1e-6&&hit.correction>0)
-  const before=r.volume
-  a.falling.push(s)
-  a.physics.attach(s,true)
-  a.advanceFalls(stepSize)
-  assert.ok(!s.body&&!a.falling.length&&r.volume>before)
-  assert.ok(Math.abs(s.p.y-s.s.y*.5-top)<1e-6)
+  s.frame=frameOf(s)
+  const volume=s.materialVolume,before=banked(),blows=[]
+  a.emit=(kind,p,size,dir,o)=>{if(kind==='chunkHit')blows.push({p,o})}
+  launch(a,s)
+  for(let i=0;i<240&&a.falling.length;i++){
+    a.time+=stepSize
+    a.advanceFalls(stepSize)
+    settleRuins(a)
+  }
+  assert.ok(blows.length>0&&!a.falling.length&&!s.body)
+  assert.ok(Math.abs(blows[0].p.y-top)<.5&&blows[0].o.speed>14&&blows[0].o.mass>100)
   const loose=[...a.rubble].reduce((v,o)=>v+(o.masonry?.volume??0),0)
-  assert.ok(Math.abs(s.materialVolume-loose-r.volume+before)<1e-6)
+  const waiting=(source.spoil??0)+(source.cellar??0)+(a.debris??[]).reduce((v,q)=>v+(q.obj?.masonry.volume??0),0)
+  assert.ok(Math.abs(loose+waiting+banked()-before-volume)<1e-6)
 })
 
 test('two colliding spans cause one pressure pulse while both material loads remain distinct',t=>{
@@ -206,7 +209,7 @@ test('a real opening collapse carries fragments into another building and stays 
         if(Math.abs(tile.p.x-source.x)>source.w*.5||Math.abs(tile.p.z-source.z)>source.d*.5)touched.add(tile)
       }
     }
-    assert.ok(a.rubble.size<=195)
+    assert.ok(a.rubble.size<=MAX_RUBBLE)
   }
   assert.ok(touched.size>0&&[...touched].some(t=>t.impactWear>0))
   assert.ok(a.score.chain?.buildings>=2)

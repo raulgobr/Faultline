@@ -15,7 +15,8 @@ export const bayFloor=(b,tile)=>Math.round((tile.p.y-b.base)/H-.5)
 
 const assembly=(b,layers,crown,base,center,size)=>({kind:'falling',tower:b,layers,crown,base,center,
   p:center.clone(),q:quat(),s:size,dir:vec(1),axis:vec(0,0,-1),angle:0,spin:0,velocity:vec(),
-  age:0,chips:0,load:0,hanging:null,skins:new Map(),folds:new Map(),parts:[],torn:[],fractureParts:[],
+  age:0,chips:0,load:0,hanging:null,cells:new Set(),met:new Map(),still:0,meshed:0,
+  skins:new Map(),folds:new Map(),parts:[],torn:[],fractureParts:[],
   hulls:[],probes:[]})
 
 export function makeBlock(b,layers,crown,base){

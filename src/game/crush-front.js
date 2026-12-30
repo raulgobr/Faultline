@@ -15,6 +15,8 @@ export const SPENT=.93
 // Upper floors carry little, but are never built for less than this many.
 const leastStoreys=6
 const maxSpin=1.5
+// Nothing turns faster than a pole of its length that has fallen over.
+const topple=s=>Math.min(maxSpin,Math.sqrt(3*gravity/Math.max(s.s.x,s.s.y,s.s.z)))
 
 // Work done by a folding bay relative to its first yield. Columns peak at
 // once, hinge in the middle, then the flattened storey stiffens again.
@@ -52,7 +54,18 @@ export function columnStrength(b,f,tile){
   if(tile.yields)return tile.yields
   const {floors,floorMass,capacity}=design(b)
   const storeys=Math.max(leastStoreys,floors-f)
-  return tile.yields=gravity*floorMass*storeys*tile.strength/capacity*(.8+.4*grain(b,f,tile.i,tile.j))
+  return tile.yields=gravity*floorMass*storeys*tile.strength/capacity*(.8+.4*grain(b,f,tile.i,tile.j))*favour(b,tile)
+}
+// The load of a one-sided cut has been running down the columns on that side.
+// They are the first to go in every storey below as well, so a building that
+// starts to lean keeps leaning.
+// On the far side they are rested, and serve as the hinge it topples over.
+const tired=.9,rested=2.2
+function favour(b,tile){
+  if(!b.leaning)return 1
+  const {dir,amount}=b.leaning
+  const side=clamp(((tile.p.x-b.x)*dir.x+(tile.p.z-b.z)*dir.z)*2/b.w,-1,1)
+  return 1-(side>0?tired:rested)*amount*side
 }
 // Walls and floor edges are far easier to punch in than to compress.
 export const wallStrength=(b,f,tile)=>950*(.55+.45*tile.strength)*(.75+.5*grain(b,f,tile.i,tile.j,1))
@@ -69,7 +82,7 @@ function newContact(s,probe,x,y,z,nx,ny,nz){
   c.other=c.b=c.row=c.tile=c.cell=null
   c.f=c.i=c.j=0
   c.kind='ground'
-  c.depth=c.limit=c.push=c.drag=c.closing=0
+  c.depth=c.limit=c.push=c.drag=c.closing=c.sink=0
   return c
 }
 
@@ -299,7 +312,7 @@ function finish(s,dt){
   const m=s.motion
   if(s.hanging)return
   // Grinding floors soak up spin that the few probes of a small piece miss.
-  const spin=Math.min(maxSpin,m.w.length())
+  const spin=Math.min(topple(s),m.w.length())
   if(spin>1e-6)s.axis.copy(m.w).normalize()
   s.spin=spin
   m.w.copy(s.axis).multiplyScalar(spin)
@@ -338,9 +351,12 @@ export function advanceBlocks(blocks,world,dt){
     c.closing=Math.max(0,-slip(c).dot(c.normal))
   }
   for(let n=0;n<passes;n++)for(const c of contacts)relax(c,dt)
+  for(const c of contacts)c.sink=-slip(c).dot(c.normal)
   for(const s of blocks)finish(s,dt)
   return contacts
 }
 
 // True when the member under this contact is being crushed, not just loaded.
-export const isYielding=c=>c.push>=c.limit*.96
+// A column at its limit still stands as long as its neighbours take the rest.
+const giving=.04
+export const isYielding=c=>c.push>=c.limit*.96&&c.sink>giving

@@ -5,6 +5,7 @@ import {Physics} from '../src/game/physics.js'
 import {ID,MAT,UP,vec,seeded} from '../src/game/common.js'
 import {makeTower} from '../src/game/district.js'
 import {breakTile,fragments,pruneRoof,shear,weakestJoint} from '../src/game/structure.js'
+import {MAX_RUBBLE} from '../src/game/debris.js'
 import {crushGroup} from '../src/game/crush.js'
 import {roofTile} from '../src/game/roof-support.js'
 import {bayLoad} from '../src/game/masonry.js'
@@ -110,15 +111,15 @@ test('R059 a sleeping remote slab yields its volume to the nearest same-source b
   }
   const near=add(2,tower,5),far=add(130,tower,21),next=add(129,tower,4),unique=add(166,second,42)
   far.resting=unique.resting=true
-  for(let i=0;i<191;i++)add(3+i*.46,tower)
+  for(let i=0;i<MAX_RUBBLE-4;i++)add(3+i*.3,tower)
   const volume=()=>[...a.rubble].reduce((v,o)=>v+o.masonry.volume,0)
   const total=volume()
   add(4,tower,11)
-  assert.ok(a.rubble.size===195&&!far.body&&near.body&&unique.body)
+  assert.ok(a.rubble.size===MAX_RUBBLE&&!far.body&&near.body&&unique.body)
   assert.ok(next.masonry.volume===25&&unique.masonry.volume===42&&near.masonry.volume===5)
   assert.equal(volume(),total+11)
   for(let i=0;i<36;i++)add(6+i,tower)
-  assert.ok(a.rubble.size===195&&near.body&&unique.body)
+  assert.ok(a.rubble.size===MAX_RUBBLE&&near.body&&unique.body)
   assert.equal(volume(),total+47)
   assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
 })

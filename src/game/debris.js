@@ -49,6 +49,16 @@ export function dropIslands(arena,b,islands,chain,span=null){
   return count
 }
 
+// Pieces of one building land close together and within moments of each other.
+// Their pressure fronts merge into one push, set by the mass that came down.
+// Without this every chunk throws the same cars a little higher.
+const wholeBlock=2500
+export function thud(arena,at,reach,closing,mass){
+  if(arena.time<(arena.thudAt??-1))return
+  arena.thudAt=arena.time+.4
+  arena.shock(at.clone(),reach,clamp(closing/34,.14,.5)*clamp(Math.cbrt(mass/wholeBlock),.4,1))
+}
+
 export function crash(arena,s,p,neighbor,normal=null,closing=null,carrier=0,sharedImpact=false){
   const idx = arena.falling.indexOf(s)
   if (idx<0) return
@@ -72,7 +82,7 @@ export function crash(arena,s,p,neighbor,normal=null,closing=null,carrier=0,shar
     const radius=clamp(6+speed*.7+Math.sqrt(layers)*1.6,10,27)
     arena.emit('impact',p.clone(),radius,face,s)
     arena.emit(p.y<=WATER+.01&&!onLand(p.x,p.z)?'splash':'dust',p.clone(),radius,face)
-    arena.shock(p,radius*1.12,clamp(speed/23,.18,.84))
+    thud(arena,p,radius*1.12,speed,s.materialMass||s.liveVolume||1)
   }
   arena.emit('shatter',p.clone(),8,face,breakMix(s.layers.flatMap(r=>r.tiles.filter(t=>t.alive)),s.tower))
   if (neighbor?.kind==='falling') {

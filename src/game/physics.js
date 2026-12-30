@@ -46,9 +46,12 @@ export function massOf(obj) {
 }
 
 function collisionGroups(obj) {
-  if(obj.kind==='falling')return groups(FALLING,WORLD|SOLID|RUBBLE|HELD)
+  if(obj.kind==='falling')return groups(obj.hanging?FALLING|SOLID:FALLING,WORLD|SOLID|RUBBLE|HELD)
   if(!obj.rubble)return groups(SOLID)
-  return obj.mass<.05?groups(CHIP,WORLD|SOLID|RUBBLE|HELD):groups(RUBBLE)
+  // What a block sheds is on its way out from under it. A guided body would
+  // squeeze it through the nearest wall. Blocks at rest are solid again.
+  const mask=obj.crushed?0xffff&~FALLING:0xffff
+  return obj.mass<.05?groups(CHIP,WORLD|SOLID|RUBBLE|HELD):groups(RUBBLE,mask)
 }
 
 // Project the half extents of an oriented box onto a world-space axis.
@@ -402,6 +405,10 @@ export class Physics {
       }
     }
     obj.active=true
+  }
+  // A severed block changes sides when it comes to rest or starts to move.
+  regroup(obj){
+    for(const c of obj.colliders??[])c.setCollisionGroups(collisionGroups(obj))
   }
   hold(obj,on){
     const mask=on ? groups(HELD,WORLD|SOLID|RUBBLE|FALLING) : collisionGroups(obj)

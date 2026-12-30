@@ -32,6 +32,15 @@ const maxReach = 420
 
 // Simulation runs on the fixed physics clock. The real-time score timer is
 // independent, so engaging slow time never gives extra time in Time Attack.
+// Cars and trees caught between a falling block and the street are pressed
+// flat, not shot into the sky by the solver pushing the shapes apart.
+const squeezed=4
+const carLift=5.5
+function settle(a){
+  const v=a.body.linvel()
+  if(v.y>Math.max(squeezed,a.beforeV.y))a.body.setLinvel({x:v.x,y:Math.max(squeezed,a.beforeV.y),z:v.z},false)
+}
+
 export class Arena {
   constructor(mode='free', emit=()=>{}) {
     this.emit = emit
@@ -489,7 +498,12 @@ export class Arena {
       const speed=Math.min(51,34*Math.pow(amount,1.4)*Math.pow(1.5/obj.mass,.31))*(obj.crushed?.27:1)
       const face=obj.p.clone().addScaledVector(dir,-depth*.62)
       face.y-=Math.min(obj.s.y*.22,.68)
-      const push=dir.clone().addScaledVector(UP,.32+amount*.24).normalize()
+      // A body that is already rising gets a sideways push, not another lift.
+      const rising=obj.active?clamp(obj.body.linvel().y/7,0,1):0
+      const push=dir.clone().setY(dir.y>0?dir.y*(1-rising):dir.y).addScaledVector(UP,(.32+amount*.24)*(1-rising)).normalize()
+      // One car blowing up beside another shoves it. Stacked cars and trees in
+      // a collapse would otherwise fire each other over the rooftops.
+      if(source?.vehicle)push.y=Math.min(push.y,carLift/Math.max(speed,carLift))
       this.kick(obj,push.multiplyScalar(speed*obj.mass),face)
       if(obj.vehicle){
         const damage=amount*(obj.kind==='tanker'?1.93:1.55)
@@ -842,6 +856,7 @@ export class Arena {
     }
     const contacts=this.physics.step()
     settleBridges(this,dt)
+    if(this.falling.length)this.unsettled=this.time+2
     for (const a of this.active) {
       const resting=a.body.isSleeping()
       if(!resting&&a.crushed&&a.beforeV&&!a.thrown&&a!==this.held){
@@ -856,6 +871,7 @@ export class Arena {
           a.body.setLinvel(v.clampLength(0,speed),false)
         }
       }
+      else if(!resting&&a.beforeV&&!a.thrown&&!a.military&&a!==this.held&&this.time<this.unsettled)settle(a)
       if(!resting||!a.resting)this.physics.read(a)
       if(resting && a.vehicle)a.velocity=0
       a.resting=resting
