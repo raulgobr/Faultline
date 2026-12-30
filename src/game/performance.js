@@ -18,6 +18,8 @@ const weight={high:1,medium:.62,low:.36}      // graphics cost of a tier
 const cost=([scale,tier])=>scale*scale*weight[tier]
 const calm=1                                  // seconds without changes after a cut
 const pixelWait=10,workWait=8,longestWait=600 // in windows of half a second
+const gain=.87                                // of the old frame time, or a smaller image was no help
+const doubt=40                                // windows without another try after that, at first
 
 export class FrameBudget{
   constructor(){this.reset()}
@@ -26,7 +28,9 @@ export class FrameBudget{
     this.load=0              // simulation detail given up, 0 to 2
     this.wait=pixelWait
     this.loadWait=workWait
+    this.trial=null          // the last smaller image, until it has won some time
     this.blocked=0
+    this.doubt=doubt
     this.fps=this.shown=this.shownTime=0
     this.quiet=0
     this.clearSamples()
@@ -34,7 +38,6 @@ export class FrameBudget{
   clearSamples(){
     this.card=this.processor=this.unclear=this.clean=0
     this.held=0
-    this.guess=null
     this.clearWindow()
     this.recorded=false
   }
@@ -46,6 +49,7 @@ export class FrameBudget{
   // Start of play, a teleport, a respawn, another look: the first frames
   // say nothing about the ones that follow.
   cut(){
+    this.trial=null
     this.clearSamples()
     this.quiet=calm
   }
@@ -74,6 +78,7 @@ export class FrameBudget{
     this.readout(seconds)
     if(!adaptive){
       this.level=this.load=0
+      this.trial=null
       this.clearSamples()
       return
     }
@@ -119,30 +124,30 @@ export class FrameBudget{
     for(const name of ['card','processor','unclear'])this[name]=why===name?this[name]+1:0
     this.clean=!slow&&share<.05?this.clean+1:0
     this.work=(this.simulation+this.drawing)/Math.max(1,this.measured)
-    this.idle=!this.checked||this.waiting<=this.checked*.1
+    this.fenced=this.checked>0
+    this.idle=!this.fenced||this.waiting<=this.checked*.1
     this.clearWindow()
     if(this.blocked)this.blocked--
     const patience=fps<24?1:2
-    if(this.guess&&(slow||this.clean>1))this.review(ms,why)
-    else if(this.card>=patience)this.lower(ms)
+    if(this.trial&&(slow||this.clean>1)&&this.review(ms,slow))return
+    if(this.card>=patience)this.blocked?this.lighten():this.lower(ms)
     else if(this.processor>=patience)this.lighten()
     // Neither side is busy. Something outside the game takes the time, or a
     // slow browser compositor. Fewer pixels help only the latter: try once.
-    else if(this.unclear>=4&&!this.blocked){
-      const from=this.level
-      if(this.lower(target))this.guess={from,ms}
-    }else this.recover()
+    else if(this.unclear>=4&&!this.blocked)this.lower(ms,target,longestWait)
+    else this.recover()
   }
   // Go straight to the size that fits, but change the tier only once the
   // image is as small as this tier allows.
-  lower(ms){
-    const list=this.list,now=list[this.level]
-    let next=this.level+1
+  lower(ms,needed=ms,pause=this.doubt){
+    const {list,level:from,wait}=this,now=list[from]
+    let next=from+1
     if(next>=list.length)return this.lighten()
-    const goal=cost(now)*target/ms
+    const goal=cost(now)*target/needed
     while(next+1<list.length&&list[next+1][1]===now[1]&&cost(list[next])>goal)next++
+    this.trial=this.fenced?{from,ms,wait,pause,failed:0}:null
     this.level=next
-    this.wait=Math.min(longestWait,this.wait*2.5)
+    this.wait=Math.min(longestWait,wait*2.5)
     this.settle()
     return true
   }
@@ -158,13 +163,24 @@ export class FrameBudget{
     this.clearSamples()
     this.quiet=seconds
   }
-  review(ms,why){
-    const {from,ms:before}=this.guess
-    this.guess=null
-    if(why==='card'||ms<before*.9)return
-    this.level=from
-    this.blocked=longestWait
+  // A smaller image has to win time. In Firefox a driver thread without a free
+  // core holds the fences back just like a busy card does, and only the
+  // result tells them apart. Returns true while that is open or was undone.
+  review(ms,slow){
+    const {trial}=this
+    if(!slow||ms<trial.ms*gain){
+      this.trial=null
+      this.doubt=doubt
+      return false
+    }
+    if(++trial.failed<2)return true
+    this.trial=null
+    this.level=trial.from
+    this.wait=trial.wait
+    this.blocked=trial.pause
+    this.doubt=Math.min(longestWait,this.doubt*3)
     this.settle()
+    return true
   }
   recover(){
     if(this.load&&this.clean>=this.loadWait&&this.work<target*.62){
@@ -199,7 +215,10 @@ export class FrameBudget{
     if(this.first!==first){
       this.first=first
       this.list=rungs[first]
-      this.level=0
+      // What the other renderer or quality has shown says nothing about this.
+      this.level=this.blocked=0
+      this.trial=null
+      this.clearSamples()
     }
     this.software=software
     const [scale,tier]=this.list[Math.min(this.level,this.list.length-1)]
