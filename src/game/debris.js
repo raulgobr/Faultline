@@ -134,6 +134,7 @@ export function crash(arena,s,p,neighbor,normal=null,closing=null,carrier=0,shar
 }
 
 export function split(arena,obj,point=null,normal=UP){
+  if (!obj.body && obj.collider) arena.activate(obj)
   if (!obj.body) return
   const p = obj.p, velocity = toVec(obj.body.linvel()), omega = toVec(obj.body.angvel())
   const at = point || p, face = normal || UP
@@ -213,6 +214,12 @@ export function piece(arena,part,velocity,whole=false){
   return obj
 }
 
+// Keep rubble in the streets until the budget is needed for newer impacts.
+export function countRubble(arena,obj){
+  arena.rubble.add(obj)
+  if(arena.rubble.size>MAX_RUBBLE)retireRubble(arena,obj)
+}
+
 export function addRubble(arena,obj,velocity,spin=true){
   if(obj.masonry){
     obj.originTower??=obj.masonry.tower
@@ -221,12 +228,10 @@ export function addRubble(arena,obj,velocity,spin=true){
   if(onLand(obj.p.x,obj.p.z))obj.p.y=Math.max(obj.p.y,arena.streetHeight(obj.p)+halfExtent(obj.s,obj.q,UP)+.012)
   arena.objects.push(obj)
   arena.active.add(obj)
-  arena.rubble.add(obj)
   const body = arena.physics.attach(obj)
   body.setLinvel(velocity,true)
   if(spin)body.setAngvel(arena.scatter(arena.range(1,5)),true)
-  // Keep rubble in the streets until the budget is needed for newer impacts.
-  if (arena.rubble.size>MAX_RUBBLE)retireRubble(arena,obj)
+  countRubble(arena,obj)
 }
 
 export function land(arena,obj,point,surface,up){

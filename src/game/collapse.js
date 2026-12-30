@@ -201,7 +201,7 @@ function punch(arena,{s,b,at,normal,closing},mass){
 }
 
 function follow(arena,s,contacts){
-  for(const cell of s.cells)if(!cell.wall&&cell.u>H*.3)burst(arena,s,cell)
+  for(const cell of s.cells)if(!cell.wall&&!cell.burst&&cell.u>H*.3)burst(arena,s,cell)
   abandon(arena,s)
   meetBridge(arena,s)
   if(!s.body)return
@@ -266,8 +266,11 @@ export function breakUp(arena,s,count,kick){
 // Bays have been lost. Contact and weight follow at once, the heavier
 // meshes a few steps later.
 function lighten(arena,s){
-  findProbes(s)
-  weigh(s)
+  if(s.thinner){
+    s.thinner=false
+    findProbes(s)
+    weigh(s)
+  }
   if(s.bays<=crumbs){
     if(s.bays)arena.crash(s,s.p.clone(),null,UP,Math.abs(s.velocity.y))
     else drop(arena,s)
@@ -288,6 +291,7 @@ function drop(arena,s){
 // Panes and panels fly out along the storey while its floors close.
 function burst(arena,s,cell){
   const {b,row,tile}=cell
+  cell.burst=true
   if(!tile.wall)return
   const sides=[[tile.i===b.nx-1,1,0],[tile.i===0,-1,0],[tile.j===b.nz-1,0,1],[tile.j===0,0,-1]]
   for(let n=0;n<4;n++){

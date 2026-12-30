@@ -180,7 +180,7 @@ test('the lower opening shot transfers impact damage and momentum into the next 
   let frames = 0, slabs = 0
   while (a.falling.some(o=>o.tower===s.tower) && ++frames<360) {
     run(1)
-    slabs = Math.max(slabs,a.objects.filter(o=>o.kind==='section' && o.body.isDynamic() && o.body.linvel().x<0).length)
+    slabs = Math.max(slabs,a.objects.filter(o=>o.kind==='section' && o.body?.isDynamic() && o.body.linvel().x<0).length)
   }
   assert.ok(!a.falling.includes(s))
   assert.ok(neighbor.floorsAtStart>neighbor.rows.length || neighbor.rows.reduce((n,row)=>n+row.scar,0)>10)

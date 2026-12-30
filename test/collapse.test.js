@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
-import {Physics,stepSize} from '../src/game/physics.js'
+import {Physics,halfExtent,stepSize} from '../src/game/physics.js'
 import {makeTower} from '../src/game/district.js'
-import {H,seeded,toVec,vec} from '../src/game/common.js'
+import {H,ID,seeded,toVec,vec} from '../src/game/common.js'
 import {breakTile,shear,weakestJoint} from '../src/game/structure.js'
 import {frameOf} from '../src/game/block.js'
 import {launch} from '../src/game/collapse.js'
@@ -12,7 +12,8 @@ import {crush,startCell} from '../src/game/front.js'
 import {heap,settleRuins} from '../src/game/ruins.js'
 import {Score} from '../src/game/score.js'
 import {scars} from '../src/game/wreckage.js'
-import {flattenCars} from '../src/game/burial.js'
+import {engulf,flattenCars} from '../src/game/burial.js'
+import {onLand} from '../src/game/world.js'
 
 await Physics.ready()
 
@@ -241,5 +242,66 @@ test('a car that a building holds down in the road is flat, one that stands on i
   for(let i=0;i<15;i++)flattenCars(a,stepSize)
   assert.ok(under.wrecked&&!a.cars.includes(under)&&!a.active.has(under)&&!under.body)
   assert.ok(!above.wrecked&&a.active.has(above))
+  assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
+})
+
+// A pile and the things that lie where it grows.
+const lies=(a,kind,size,x,y,z,extra={})=>{
+  const o={kind,rubble:kind==='rubble',active:true,p:vec(x,y,z),q:ID,s:vec(...size),parts:[],...extra}
+  a.addRubble(o,vec(),false)
+  if(!o.rubble)a.rubble.delete(o)
+  return o
+}
+
+test('a pile takes in what it grows over and holds on to what sticks out of it',t=>{
+  const b=tower(200),{a,run}=site(t,b),masonry={tower:b,chain:1,volume:3}
+  const flat=lies(a,'rubble',[2,.2,2],0,.4,0,{masonry:{...masonry}})
+  const beam=lies(a,'rubble',[.4,3.6,.4],2,2,0,{masonry:{...masonry}})
+  const tree=lies(a,'tree',[1,6,1],-2,3.2,1)
+  const bin=lies(a,'bin',[.6,1,.6],-1,.7,-2)
+  const beside=lies(a,'rubble',[1,.6,1],14,.5,0,{masonry:{...masonry}})
+  for(const o of [flat,beam,tree,bin,beside])a.physics.read(o)
+  heap(a,b,'centre',vec(),18,18,150,1)
+  run(300)
+  const [r]=a.ruins,top=r.p.y+r.s.y
+  assert.ok(top>1&&top<2.4)
+  assert.ok(!a.objects.includes(flat)&&!a.objects.includes(bin),'covered by the pile')
+  assert.ok(Math.abs(r.volume-156)<1e-6,'their masonry has gone into it')
+  for(const o of [beam,tree])assert.ok(a.objects.includes(o)&&a.wedged.has(o)&&!o.body&&!a.active.has(o)&&o.collider)
+  assert.ok(beside.body&&a.active.has(beside)&&!a.wedged.has(beside))
+  assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
+  // A blast knocks the beam loose again.
+  a.activate(beam)
+  assert.ok(beam.body.isDynamic()&&a.active.has(beam)&&a.rubble.has(beam)&&!a.wedged.has(beam)&&!beam.pile)
+  assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
+})
+
+test('a car on a growing pile rides up on it and one that is covered is crushed',t=>{
+  const a=new Arena()
+  t.after(()=>a.dispose())
+  const [on,off]=a.cars.filter(c=>!c.military&&c.kind!=='tanker'&&c.p.y>.3&&onLand(c.p.x,c.p.z,20))
+  for(const car of [on,off])a.activate(car)
+  const step=y=>({p:vec(on.p.x,y,on.p.z),s:vec(12,.3,12)}),ruin={volume:0,heap:true}
+  const low=()=>on.p.y-halfExtent(on.s,on.q,vec(0,1)),before=low()
+  engulf(a,ruin,step(before+.15))
+  assert.ok(Math.abs(low()-before-.3)<1e-6&&!on.wrecked)
+  assert.ok(Math.abs(on.body.translation().y-on.p.y)<1e-5)
+  on.p.y-=2
+  engulf(a,ruin,step(before+.15))
+  assert.ok(on.wrecked&&!a.cars.includes(on)&&!a.active.has(on)&&!off.wrecked)
+})
+
+test('only so many pieces stick out of the piles of a city, and the farthest go first',t=>{
+  const b=tower(200),{a}=site(t,b),ruin={volume:0,heap:true}
+  a.viewer=vec(0,2,0)
+  const posts=[]
+  for(let i=0;i<100;i++){
+    const o=lies(a,'rubble',[.3,2,.3],i*3,1.2,0)
+    a.physics.read(o)
+    posts.push(o)
+    engulf(a,ruin,{p:vec(o.p.x,.4,0),s:vec(2,.3,2)})
+  }
+  assert.equal(a.wedged.size,90)
+  assert.ok(a.objects.includes(posts[0])&&!a.objects.includes(posts[99]))
   assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
 })

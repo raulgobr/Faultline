@@ -70,15 +70,18 @@ function favour(b,tile){
 // Walls and floor edges are far easier to punch in than to compress.
 export const wallStrength=(b,f,tile)=>950*(.55+.45*tile.strength)*(.75+.5*grain(b,f,tile.i,tile.j,1))
 
+// Where the probe in hand is and which way it faces. A block has hundreds of
+// them in every step, and numbers passed one by one would all become garbage.
+const spot=new Float64Array(6)
 const pool=[]
 let used=0
-function newContact(s,probe,x,y,z,nx,ny,nz){
+function newContact(s,probe){
   if(used===pool.length)pool.push({at:vec(),normal:vec(),arm:vec(),far:vec()})
   const c=pool[used++]
   c.s=s
   c.probe=probe
-  c.at.set(x,y,z)
-  c.normal.set(nx,ny,nz)
+  c.at.set(spot[0],spot[1],spot[2])
+  c.normal.set(0,1,0)
   c.other=c.b=c.row=c.tile=c.cell=null
   c.f=c.i=c.j=0
   c.kind='ground'
@@ -104,7 +107,7 @@ export function forgetContacts(){
     const c=pool[n]
     c.s=c.probe=c.other=c.b=c.row=c.tile=c.cell=null
   }
-  used=0
+  used=contacts.length=0
 }
 
 // Velocity is stored at the middle of the assembly, where every reader
@@ -148,13 +151,14 @@ function consider(id,depth,facing,open){
   if(cost<least){least=cost;choice=id;deep=depth}
 }
 
-function towerContact(s,a,b,x,y,z,nx,ny,nz){
-  const u=(x-b.x)/b.dx+b.nx*.5,v=(z-b.z)/b.dz+b.nz*.5,h=(y-b.base)/H
+function towerContact(s,a,b){
+  const u=(spot[0]-b.x)/b.dx+b.nx*.5,v=(spot[2]-b.z)/b.dz+b.nz*.5,h=(spot[1]-b.base)/H
   const i=Math.floor(u),j=Math.floor(v),f=Math.floor(h)
   if(i<0||j<0||f<0||i>=b.nx||j>=b.nz)return
   const cell=b.crushing?.get(f*1024+i*b.nz+j)??null
   const row=b.rows[f],tile=cell?.tile??row?.tiles[i*b.nz+j]
   if(!cell&&!tile?.alive)return
+  const nx=spot[3],ny=spot[4],nz=spot[5]
   choice=0
   least=Infinity
   consider(1,(f+1-h)*H,-ny,!solid(b,f+1,i,j))
@@ -163,8 +167,8 @@ function towerContact(s,a,b,x,y,z,nx,ny,nz){
   consider(4,(j+1-v)*b.dz,-nz,!solid(b,f,i,j+1))
   consider(5,(v-j)*b.dz,nz,!solid(b,f,i,j-1))
   if(!choice)return
-  const c=choice===1?newContact(s,a,x,y,z,0,1,0):choice<4?newContact(s,a,x,y,z,choice===2?1:-1,0,0):
-    newContact(s,a,x,y,z,0,0,choice===4?1:-1)
+  const c=newContact(s,a)
+  if(choice>1)c.normal.set(choice===2?1:choice===3?-1:0,0,choice===4?1:choice===5?-1:0)
   c.kind=choice===1?'storey':'wall'
   c.b=b
   c.row=cell?.row??row
@@ -178,29 +182,30 @@ function towerContact(s,a,b,x,y,z,nx,ny,nz){
 
 // The same test inside another moving block, in the frame of its own bays.
 const at=vec(),out=vec(),turn=vec()
-function blockContact(s,a,o,x,y,z,nx,ny,nz){
+const isLive=(o,b,k,i,j)=>i>=0&&j>=0&&k>=0&&i<b.nx&&j<b.nz&&k<o.layers.length&&o.layers[k].tiles[i*b.nz+j].alive
+function blockContact(s,a,o){
   const R=o.motion.R,b=o.tower
-  at.set(x-o.p.x,y-o.p.y,z-o.p.z)
+  at.set(spot[0]-o.p.x,spot[1]-o.p.y,spot[2]-o.p.z)
   const px=R[0]*at.x+R[3]*at.y+R[6]*at.z+o.center.x
   const py=R[1]*at.x+R[4]*at.y+R[7]*at.z+o.center.y
   const pz=R[2]*at.x+R[5]*at.y+R[8]*at.z+o.center.z
   const u=(px-b.x)/b.dx+b.nx*.5,v=(pz-b.z)/b.dz+b.nz*.5,h=(py-o.base)/H
   const i=Math.floor(u),j=Math.floor(v),k=Math.floor(h)
-  if(i<0||j<0||k<0||i>=b.nx||j>=b.nz||k>=o.layers.length)return
-  const live=(k,i,j)=>i>=0&&j>=0&&k>=0&&i<b.nx&&j<b.nz&&k<o.layers.length&&o.layers[k].tiles[i*b.nz+j].alive
-  if(!live(k,i,j))return
+  if(!isLive(o,b,k,i,j))return
+  const nx=spot[3],ny=spot[4],nz=spot[5]
   out.set(R[0]*nx+R[3]*ny+R[6]*nz,R[1]*nx+R[4]*ny+R[7]*nz,R[2]*nx+R[5]*ny+R[8]*nz)
   choice=0
   least=Infinity
-  consider(1,(k+1-h)*H,-out.y,!live(k+1,i,j))
-  consider(6,(h-k)*H,out.y,!live(k-1,i,j))
-  consider(2,(i+1-u)*b.dx,-out.x,!live(k,i+1,j))
-  consider(3,(u-i)*b.dx,out.x,!live(k,i-1,j))
-  consider(4,(j+1-v)*b.dz,-out.z,!live(k,i,j+1))
-  consider(5,(v-j)*b.dz,out.z,!live(k,i,j-1))
+  consider(1,(k+1-h)*H,-out.y,!isLive(o,b,k+1,i,j))
+  consider(6,(h-k)*H,out.y,!isLive(o,b,k-1,i,j))
+  consider(2,(i+1-u)*b.dx,-out.x,!isLive(o,b,k,i+1,j))
+  consider(3,(u-i)*b.dx,out.x,!isLive(o,b,k,i-1,j))
+  consider(4,(j+1-v)*b.dz,-out.z,!isLive(o,b,k,i,j+1))
+  consider(5,(v-j)*b.dz,out.z,!isLive(o,b,k,i,j-1))
   if(!choice)return
   const e=choice===1||choice===6?1:choice<4?0:2,g=choice===1||choice===2||choice===4?1:-1
-  const c=newContact(s,a,x,y,z,g*R[e],g*R[3+e],g*R[6+e])
+  const c=newContact(s,a)
+  c.normal.set(g*R[e],g*R[3+e],g*R[6+e])
   c.kind='block'
   c.other=o
   c.b=b
@@ -213,17 +218,16 @@ function blockContact(s,a,o,x,y,z,nx,ny,nz){
   c.depth=deep
 }
 
-function boundsMeet(s,o,margin){
-  const a=s.frame,b=o.frame
-  for(const k of ['x','y','z']){
-    const d=s.p[k]-o.p[k]
-    if(d+a.low[k]>b.high[k]+margin||d+a.high[k]<b.low[k]-margin)return false
-  }
-  return true
+const apart=(s,o,k,margin)=>{
+  const d=s.p[k]-o.p[k]
+  return d+s.frame.low[k]>o.frame.high[k]+margin||d+s.frame.high[k]<o.frame.low[k]-margin
 }
+const boundsMeet=(s,o,margin)=>!apart(s,o,'x',margin)&&!apart(s,o,'y',margin)&&!apart(s,o,'z',margin)
 
-const holds=({p,frame:{low,high}},x,y,z)=>x>p.x+low.x&&x<p.x+high.x&&y>p.y+low.y&&y<p.y+high.y&&z>p.z+low.z&&z<p.z+high.z
+const holds=({p,frame:{low,high}})=>spot[0]>p.x+low.x&&spot[0]<p.x+high.x&&spot[1]>p.y+low.y&&spot[1]<p.y+high.y&&
+  spot[2]>p.z+low.z&&spot[2]<p.z+high.z
 
+const contacts=[]
 function gather(s,world,blocks){
   const {p,frame}=s,{R}=s.motion
   const reach=(b,k,half)=>p[k]+frame.high[k]>b[k]-half&&p[k]+frame.low[k]<b[k]+half
@@ -234,18 +238,19 @@ function gather(s,world,blocks){
   if(!towers.length&&!others.length&&!low)return
   for(const a of s.probes){
     if(!a.tile.alive)continue
-    const x=p.x+R[0]*a.x+R[1]*a.y+R[2]*a.z
-    const y=p.y+R[3]*a.x+R[4]*a.y+R[5]*a.z
-    const z=p.z+R[6]*a.x+R[7]*a.y+R[8]*a.z
-    const e=a.face>>1,g=a.face&1?-1:1
-    const nx=g*R[e],ny=g*R[3+e],nz=g*R[6+e]
-    for(const b of towers)towerContact(s,a,b,x,y,z,nx,ny,nz)
-    for(const o of others)if(holds(o,x,y,z))blockContact(s,a,o,x,y,z,nx,ny,nz)
-    if(!low||y>world.crest||ny>-.25)continue
-    const level=world.level(x,z)
+    const e=a.face>>1,g=a.face&1?-1:1,y=p.y+R[3]*a.x+R[4]*a.y+R[5]*a.z
+    spot[0]=p.x+R[0]*a.x+R[1]*a.y+R[2]*a.z
+    spot[1]=y
+    spot[2]=p.z+R[6]*a.x+R[7]*a.y+R[8]*a.z
+    spot[3]=g*R[e]
+    spot[4]=g*R[3+e]
+    spot[5]=g*R[6+e]
+    for(let n=0;n<towers.length;n++)towerContact(s,a,towers[n])
+    for(let n=0;n<others.length;n++)if(holds(others[n]))blockContact(s,a,others[n])
+    if(!low||y>world.crest||spot[4]>-.25)continue
+    const level=world.level(spot[0],spot[2])
     if(level===null||y>=level)continue
-    const c=newContact(s,a,x,y,z,0,1,0)
-    c.depth=level-y
+    newContact(s,a).depth=level-y
   }
 }
 
@@ -349,7 +354,8 @@ export function advanceBlocks(blocks,world,dt){
   used=0
   for(const s of blocks)begin(s,dt)
   for(const s of blocks)if(!s.hanging)gather(s,world,blocks)
-  const contacts=pool.slice(0,used)
+  contacts.length=0
+  for(let n=0;n<used;n++)contacts.push(pool[n])
   for(const c of contacts){
     const m=c.s.motion
     c.arm.subVectors(c.at,m.com)

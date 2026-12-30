@@ -36,7 +36,7 @@ export function refresh(s){
   s.torn=fractureDetail([],s.tower,liveTiles(s),s.center,true,s.parts)
   s.fractureParts=s.torn
   s.frame=frameOf(s)
-  s.stale=false
+  s.stale=s.thinner=false
 }
 
 export function liveTiles(s){
@@ -45,10 +45,10 @@ export function liveTiles(s){
   return tiles
 }
 
-// Only the drawn members have changed, not the shape of the block.
+// Only the drawn members have changed, not the shape of the block, so its
+// broken edges are still the same.
 export function redress(s){
   s.parts=dress(s)
-  s.torn=fractureDetail([],s.tower,liveTiles(s),s.center,true,s.parts)
   s.fractureParts=s.torn
 }
 
@@ -163,10 +163,11 @@ function hulls(s){
 const projected=(half,n)=>half.x*n.x+half.y*n.y+half.z*n.z
 
 // World bounds of the surviving bays in the current pose.
+const spans=[vec(),vec(),vec()]
 export function frameOf(s){
   const basis=axes.map(n=>n.clone().applyQuaternion(s.q))
   const half=[s.s.x*.5,s.s.y*.5,s.s.z*.5]
-  const spans=axes.map(n=>vec(Math.abs(n.dot(basis[0])),Math.abs(n.dot(basis[1])),Math.abs(n.dot(basis[2]))))
+  for(let i=0;i<3;i++)spans[i].set(Math.abs(axes[i].dot(basis[0])),Math.abs(axes[i].dot(basis[1])),Math.abs(axes[i].dot(basis[2])))
   const reach=n=>n.x*half[0]+n.y*half[1]+n.z*half[2]
   const low=vec(Infinity,Infinity,Infinity),high=vec(-Infinity,-Infinity,-Infinity)
   let bottom
@@ -177,10 +178,8 @@ export function frameOf(s){
     hull.y=projected(hull.half,spans[1])
     hull.z=projected(hull.half,spans[2])
     if(hull.offset.y-hull.y<low.y)bottom=hull
-    for(const k of ['x','y','z']){
-      low[k]=Math.min(low[k],hull.offset[k]-hull[k])
-      high[k]=Math.max(high[k],hull.offset[k]+hull[k])
-    }
+    low.set(Math.min(low.x,hull.offset.x-hull.x),Math.min(low.y,hull.offset.y-hull.y),Math.min(low.z,hull.offset.z-hull.z))
+    high.set(Math.max(high.x,hull.offset.x+hull.x),Math.max(high.y,hull.offset.y+hull.y),Math.max(high.z,hull.offset.z+hull.z))
     s.liveVolume+=hull.s.x*hull.s.y*hull.s.z
   }
   return {basis,half,low,high,bottom,x:reach(spans[0]),y:reach(spans[1]),z:reach(spans[2])}

@@ -8,8 +8,10 @@ import {WORLD as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
 // 1 m/s. A separate layer keeps tiny chips from locking up large piles.
-const WORLD=1, SOLID=2, RUBBLE=4, PLAYER=8, FALLING=16, HELD=32, CHIP=64
+const WORLD=1, SOLID=2, RUBBLE=4, PLAYER=8, FALLING=16, HELD=32, CHIP=64, LIGHT=128
 const groups=(type,mask=0xffff)=>(type<<16)|mask
+// Pieces up to this mass lie through each other, but on everything heavier.
+const light=.3
 const box = s => R.ColliderDesc.cuboid(s.x*.5,s.y*.5,s.z*.5)
 export const stepSize=1/60
 export const gravity=9.81
@@ -50,14 +52,15 @@ export function massOf(obj) {
 const passing=obj=>obj.rubble||obj.kind==='falling'
 
 function collisionGroups(obj) {
-  if(obj.kind==='falling')return groups(obj.hanging?FALLING|SOLID:FALLING,WORLD|SOLID|RUBBLE|HELD)
+  if(obj.kind==='falling')return groups(obj.hanging?FALLING|SOLID:FALLING,WORLD|SOLID|RUBBLE|LIGHT|HELD)
   if(!obj.rubble)return groups(SOLID)
   // What a block sheds is on its way out from under it. A guided body would
   // squeeze it through the nearest wall. Blocks at rest are solid again.
   // Whole floor slabs also pass each other in the air. They break on landing,
   // and the pieces then stack up like any other rubble.
-  const mask=0xffff&~(obj.crushed?FALLING:0)&~(obj.crushed&&obj.kind==='section'?RUBBLE:0)
-  return obj.mass<.05?groups(CHIP,WORLD|SOLID|RUBBLE|HELD):groups(RUBBLE,mask)
+  const mask=0xffff&~(obj.crushed?FALLING:0)&~(obj.crushed&&obj.kind==='section'?RUBBLE|LIGHT:0)
+  if(obj.mass<.05)return groups(CHIP,WORLD|SOLID|RUBBLE|HELD)
+  return obj.mass<light?groups(LIGHT,mask&~(CHIP|LIGHT)):groups(RUBBLE,mask)
 }
 
 // Project the half extents of an oriented box onto a world-space axis.
@@ -133,7 +136,7 @@ export class Physics {
     this.landColliders=new Map([[CENTRAL,this.solid(vec(0,-2,0),vec(EDGE*2,4,EDGE*2),{kind:'ground'})]])
     this.probe=scene.createCollider(R.ColliderDesc.capsule(.54,.36).setCollisionGroups(groups(PLAYER,0)))
     const land=this.landColliders
-    this.walker=new Walker(scene,groups(WORLD,WORLD|SOLID|RUBBLE|FALLING),this.probe,
+    this.walker=new Walker(scene,groups(WORLD,WORLD|SOLID|RUBBLE|LIGHT|FALLING),this.probe,
       c=>{for(const slab of land.values())if(slab===c)return true;return false})
   }
   expandHarbor(){
@@ -417,7 +420,7 @@ export class Physics {
     for(const c of obj.colliders??[])c.setCollisionGroups(collisionGroups(obj))
   }
   hold(obj,on){
-    const mask=on ? groups(HELD,WORLD|SOLID|RUBBLE|FALLING) : collisionGroups(obj)
+    const mask=on ? groups(HELD,WORLD|SOLID|RUBBLE|LIGHT|FALLING) : collisionGroups(obj)
     for(const c of obj.colliders)c.setCollisionGroups(mask)
     obj.body.setGravityScale(on?0:1,true)
     obj.body.enableCcd(true)
@@ -453,7 +456,7 @@ export class Physics {
   ray(origin,dir,max=400,skip=null,includeDebris=false,rough=false) {
     if(!rough)this.sync()
     const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
-      undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|CHIP:0)),skip?.collider,skip?.body)
+      undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|LIGHT|CHIP:0)),skip?.collider,skip?.body)
     const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
     if(car)return car
     if(!hit)return null
@@ -472,7 +475,7 @@ export class Physics {
       return a.mass>=.1&&Math.max(s.x*s.y,s.x*s.z,s.y*s.z)>=.64
     }
     const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
-      undefined,groups(WORLD,WORLD|SOLID|FALLING|RUBBLE|HELD),skip?.collider,skip?.body,this.coverFilter)
+      undefined,groups(WORLD,WORLD|SOLID|FALLING|RUBBLE|LIGHT|HELD),skip?.collider,skip?.body,this.coverFilter)
     const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
     if(car)return car
     if(!hit)return null
@@ -482,7 +485,7 @@ export class Physics {
   launchBlocked(obj,dir,range){
     this.guides?.near(obj.p,range+obj.s.length()*.5)
     this.sync()
-    const mask=groups(WORLD,WORLD|SOLID|RUBBLE|FALLING)
+    const mask=groups(WORLD,WORLD|SOLID|RUBBLE|LIGHT|FALLING)
     for(const c of obj.colliders){
       if(this.scene.castShape(c.translation(),c.rotation(),dir,c.shape,0,range,false,
         undefined,mask,undefined,obj.body))return true
