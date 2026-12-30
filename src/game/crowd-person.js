@@ -36,7 +36,7 @@ export class Person{
     this.panic=0
     this.recover=0
     this.wait=0
-    this.stall=0
+    this.stall=this.heldX=this.heldZ=this.squeeze=0
     this.cooldown=0
     // Route along the sidewalk graph.
     this.dest=null

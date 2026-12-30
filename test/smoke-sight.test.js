@@ -192,13 +192,50 @@ test('SMOKE-09 a driver who gets out runs round the own car instead of into it',
   assert.ok(b.p.x>4.5,'still at '+b.p.x.toFixed(1))
 })
 
-test('SMOKE-10 a stalled runner without a route tries another corner',()=>{
+test('SMOKE-10 whoever trembles on the spot tries another way, and may squeeze through a gap',()=>{
   const {c}=city([]),a=c.add(vec(2,.02,68))
   c.alarm(a,vec(40,0,10))
   const first=a.dest
-  a.speed=0
-  for(let i=0;i<130;i++){a.speed=0;a.recover=0;a.wait=0;a.p.set(2,.02,68);noticeStall(c,a,dt)}
-  assert.ok(a.dest!==first)
+  // Pushed to and fro between two wrecks: fast, and still getting nowhere.
+  for(let i=0;i<130;i++){
+    a.speed=2.2
+    a.p.set(2+i%2*.15,.02,68)
+    noticeStall(c,a,dt)
+  }
+  assert.ok(a.dest!==first&&a.squeeze>c.time)
+  // Somebody who walks slowly is not held.
+  const slow=c.add(vec(9,.22,30)),goal=slow.dest
+  for(let i=0;i<400;i++){
+    slow.p.z+=.4*dt
+    noticeStall(c,slow,dt)
+  }
+  assert.ok(slow.dest===goal&&!slow.squeeze)
+})
+
+test('SMOKE-15 a car that stands on the crosswalk holds nobody, whether they run or walk',()=>{
+  for(const [panic,limit] of [[30,5],[0,11]])for(const cars of [[[57.82,9.1]],[[57.82,10.7]],[[57.82,10],[54.18,11]],[[57.82,7.2],[57.82,13.7]]]){
+    const {arena,c}=city([])
+    for(const [x,z] of cars)arena.cars.push({p:vec(x,.81,z),s:vec(2,1.6,4.56),q:rot(),axis:0,sign:1,velocity:0,speed:10,vehicle:true,kind:'car'})
+    c.refreshBins()
+    const at=(x,z)=>c.nodes.find(n=>Math.abs(n.p.x-x)<.1&&Math.abs(n.p.z-z)<.1)
+    const people=[[52,10.7],[51,10],[50,11.5]].map(([x,z])=>{
+      const a=c.add(vec(x,.02,z))
+      a.from=at(45.26,10.74)
+      a.dest=at(66.74,10.74)
+      a.crossing=true
+      a.panic=panic
+      a.threat.set(28,4,28)
+      return a
+    })
+    const turns=people.map(()=>0),way=people.map(()=>0)
+    run(c,limit,()=>people.forEach((a,i)=>{
+      if(a.p.x>60.5||Math.abs(a.v.z)<.6)return
+      if(way[i]&&Math.sign(a.v.z)!==way[i])turns[i]++
+      way[i]=Math.sign(a.v.z)
+    }))
+    assert.ok(people.every(a=>a.p.x>60.5),'across: '+people.map(a=>a.p.x.toFixed(1)))
+    assert.ok(Math.max(...turns)<=4,'changes of direction: '+turns)
+  }
 })
 
 test('SMOKE-11 one step looks at a small share of the crowd, the same way in every session',()=>{

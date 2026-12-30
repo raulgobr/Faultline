@@ -32,21 +32,27 @@ export function route(crowd,a){
   if(rng()<.079)a.wait=.65+rng()*2.2
 }
 
-// Turn around after standing against an obstacle for too long.
+// Turn around after getting nowhere for too long. Only the way covered
+// counts: whoever is pushed to and fro between two wrecks moves fast.
+const SPOT=.5,SQUEEZE=1.6
 export function noticeStall(crowd,a,dt){
-  if(a.wait>0||a.signalWait||a.speed>=.24||a.recover>0){
-    if(a.stall)a.stall=0
+  const {p}=a
+  if(a.wait>0||a.signalWait||a.recover>0||sq(p.x-a.heldX,p.z-a.heldZ)>SPOT*SPOT){
+    a.stall=0
+    a.heldX=p.x
+    a.heldZ=p.z
     return
   }
   a.stall+=dt
   if(a.stall<=1.91)return
   a.lane=-a.lane
   a.exit=a.spot=null
+  a.squeeze=crowd.time+SQUEEZE
   // Leave the place at the cordon to somebody who can reach it.
   if(a.show)interrupt(a)
   if(a.from)[a.from,a.dest]=[a.dest,a.from]
   // The nearest corner is the one that they have just failed to reach.
-  else a.dest=refuge(crowd.nearest(a.p),a.p,a.threat,a.dest)
+  else a.dest=refuge(crowd.nearest(p),p,a.threat,a.dest)
   a.stall=0
 }
 

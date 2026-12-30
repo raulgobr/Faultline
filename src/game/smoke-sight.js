@@ -270,6 +270,17 @@ export class SmokeSight{
     }
     return best
   }
+  // The same through a windscreen, looking along (fx,fz).
+  ahead(x,y,z,fx,fz,range){
+    let best=null,nearest=range*range
+    for(const p of this.plumes){
+      const dx=p.x-x,dz=p.z-z,d2=sq(dx,dz),along=dx*fx+dz*fz,reach=p.reach*this.clarity
+      if(d2>=nearest||d2>=reach*reach||along<=0||along*along<.3*d2||!this.sees(p,x,y,z))continue
+      nearest=d2
+      best=p
+    }
+    return best
+  }
   // From 0 at a corner without any smoke in sight to 1 right beside it.
   exposure(node){
     const {time}=this.crowd
