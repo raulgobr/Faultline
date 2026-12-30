@@ -7,7 +7,8 @@ import {Response} from '../src/game/response.js'
 import {shellStrike} from '../src/game/autocannon.js'
 import {Crowd} from '../src/game/crowd.js'
 import {advanceHazards} from '../src/game/hazards.js'
-import {vec,quat} from '../src/game/common.js'
+import {piece} from '../src/game/debris.js'
+import {part,vec,quat} from '../src/game/common.js'
 
 await Physics.ready()
 
@@ -90,4 +91,36 @@ test('people hit by debris from a tank shell do not raise the stars',t=>{
   }
   assert.equal(strike(true),0)
   assert.ok(strike(false)>0)
+})
+
+test('whoever moved a piece last answers for what it hits',t=>{
+  const {arena}=range(t),spot=arena.cars.find(c=>!c.active&&!c.speed&&c.kind!=='tanker').p
+  const stone=()=>piece(arena,part(spot.x,spot.y+1.5,spot.z+9,.8,.8,.8,0x888888),vec(),true)
+  arena.unpaid=true
+  const loose=stone()
+  arena.unpaid=false
+  assert.ok(loose.unpaid,'a shell broke it off')
+  // Everything born while a shell does its work, whichever way it is made.
+  arena.unpaid=true
+  const slab={kind:'rubble',active:true,rubble:true,p:loose.p.clone().add(vec(2,0,0)),q:quat(),s:vec(.5,.5,.5),parts:[part(0,0,0,.5,.5,.5,0x888888)]}
+  arena.addRubble(slab,vec(),false)
+  arena.unpaid=false
+  assert.ok(slab.unpaid)
+  arena.kick(loose,vec(0,0,-4),loose.p)
+  assert.ok(!loose.unpaid,'the player pushed it')
+  arena.unpaid=true
+  arena.kick(loose,vec(0,0,-4),loose.p)
+  arena.unpaid=false
+  assert.ok(loose.unpaid)
+})
+test('a car that the player sent into rubble from a shell still earns points',t=>{
+  const paid=(own,other)=>{
+    const {arena}=range(t),seen=[]
+    arena.collision=()=>seen.push(!arena.unpaid)
+    const body=(speed,unpaid)=>({kind:'rubble',active:true,body:{},p:vec(),q:quat(),s:vec(1,1,1),mass:1,beforeV:vec(speed),beforeW:vec(),unpaid})
+    arena.resolve(body(own,false),body(other,true),{point:vec(),normal:vec(-1,0,0),first:1,second:1,energy:9})
+    return seen
+  }
+  assert.ok(paid(20,0).every(x=>x)&&paid(20,0).length>0)
+  assert.ok(paid(0,-20).every(x=>!x)&&paid(0,-20).length>0)
 })

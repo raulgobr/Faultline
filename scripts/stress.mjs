@@ -116,7 +116,8 @@ try {
         if(u.collider)assert.ok(u.collider.isValid())
       }
       for(const heap of arena.ruins){
-        assert.ok(heap.steps.length<=14 && heap.steps.length===heap.colliders.length)
+        assert.ok(heap.steps.length<=heap.limit,`${heap.steps.length} steps, limit ${heap.limit}`)
+        assert.equal(heap.steps.length,heap.colliders.length)
         assert.ok(heap.colliders.every(c=>c.isValid() && targets.get(c.handle)===heap))
       }
       console.log({seconds:(tick+1)/ticksPerSecond,score:arena.score.total,peakRubble,

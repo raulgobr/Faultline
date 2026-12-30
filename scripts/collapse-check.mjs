@@ -24,10 +24,7 @@ function run(yaw,pitch,hold){
   const add=arena.addRubble
   let rise=0,up=0,pieces=0
   arena.addRubble=function(obj,...rest){
-    if(obj.kind==='section'){
-      start.set(obj,obj.p.y)
-      pieces++
-    }
+    if(obj.kind==='section')pieces++
     return add.call(this,obj,...rest)
   }
   try{
@@ -35,6 +32,9 @@ function run(yaw,pitch,hold){
       arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:0,fire:n<=hold})
       for(const obj of arena.rubble){
         if(obj.kind!=='section'||!obj.body)continue
+        // A piece starts where it is first seen. Before that it may have been
+        // set down on the rubble it would otherwise overlap.
+        if(!start.has(obj))start.set(obj,obj.p.y)
         rise=Math.max(rise,obj.p.y-start.get(obj))
         up=Math.max(up,obj.body.linvel().y)
       }

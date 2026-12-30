@@ -49,6 +49,13 @@ function settle(a){
   a.body.setLinvel(v.clampLength(0,most),false)
 }
 
+// How fast a body came in, before the solver answered. Traffic has a speed
+// along its lane, everything else a vector.
+function pace(o){
+  const v=o.active&&o.beforeV||o.velocity||0
+  return typeof v==='number'?v*v:v.x*v.x+v.y*v.y+v.z*v.z
+}
+
 export class Arena {
   // `deferred` leaves the collision shapes to a caller of `colliders()`.
   constructor(mode='free', emit=()=>{}, deferred=false) {
@@ -368,6 +375,7 @@ export class Arena {
     } else if (obj.kind==='falling') {
       obj.damage?.(p,2.6,dir)
     } else if (obj.kind==='section') {
+      obj.unpaid=!!this.unpaid
       this.split(obj,p,hit.normal)
     } else if (obj.kind!=='ground' && obj.kind!=='ruin' && obj.kind!=='bridge') {
       this.activate(obj)
@@ -434,6 +442,7 @@ export class Arena {
         target.y += 3
         const velocity = toVec(a.body.linvel()).lerp(target,1-Math.exp(-7*dt))
         a.body.setLinvel(velocity,true)
+        a.unpaid=false
       }
       if(this.crowd)liftPeople(this.crowd,p,tightening,dt)
     }
@@ -461,7 +470,10 @@ export class Arena {
       if(roof)ejectRoof(this,b,roof,projectile.first)
     }
     this.openingImpact=null
-    if(hit?.obj.kind==='section' && hit.obj.body)this.split(hit.obj,p,hit.normal)
+    if(hit?.obj.kind==='section' && hit.obj.body){
+      hit.obj.unpaid=!!this.unpaid
+      this.split(hit.obj,p,hit.normal)
+    }
     for (const fall of this.falling.slice()) {
       // Fracture measures each bay from the original detonation. Only
       // the angular impulse needs a separate distance falloff.
@@ -474,7 +486,9 @@ export class Arena {
     if(this.crowd?.id>firstResidentID)this.crowd.impact?.(p,reach,strength,source,firstResidentID)
   }
 
+  // Whoever pushed a body last answers for what it hits.
   kick(obj,impulse,point) {
+    obj.unpaid=!!this.unpaid
     obj.body.applyImpulseAtPoint(impulse,point,true)
     // Thin sheets have very little inertia about one axis. Limit rotation
     // to what the solver can resolve in a single fixed step.
@@ -621,7 +635,12 @@ export class Arena {
 
   crash(...hit){crash(this,...hit)}
 
-  split(obj,point,normal){split(this,obj,point,normal)}
+  // The pieces answer to whoever moved the whole.
+  split(obj,point,normal){
+    const unpaid=this.unpaid
+    this.unpaid=!!(unpaid||obj.unpaid)
+    try{split(this,obj,point,normal)}finally{this.unpaid=unpaid}
+  }
 
   piece(part,velocity,whole){return piece(this,part,velocity,whole)}
 
@@ -730,8 +749,8 @@ export class Arena {
     if(!a || !b)return
     if(a===this.held || b===this.held)return ram(this,a,b,hit)
     // What a responder's shell broke loose is not the player's doing either,
-    // unless the player throws something at it.
-    if((a.unpaid||b.unpaid)&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+    // unless the player sends something into it.
+    if((pace(a)>=pace(b)?a:b).unpaid&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
       this.unpaid=true
       try{return this.resolve(a,b,hit)}finally{this.unpaid=false}
     }
