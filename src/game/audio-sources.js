@@ -60,7 +60,8 @@ export function rumble(ear,arena){
     power+=energy;heard+=near
     x+=o.p.x*near;y+=o.p.y*near;z+=o.p.z*near
   }
-  for(const o of arena?.falling||[])hear(o,finite(o.materialMass,finite(o.liveVolume,60)),o.velocity)
+  // Floors that a block flattens on its way down travel with it as load.
+  for(const o of arena?.falling||[])hear(o,finite(o.materialMass,finite(o.liveVolume,60))+finite(o.load),o.velocity)
   for(const o of arena?.rubble||[]){
     if(o.kind!=='section')continue
     // The solver stores no velocity for a piece that has gone to sleep.

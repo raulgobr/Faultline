@@ -6,6 +6,9 @@ import {limit} from './audio-space.js'
 export const CEILING=.97
 const KNEE=.62,OVERDRIVE=2.4
 const OPEN=20000,SLOWED=1700
+// Slow motion halves every pitch. What drops below hearing would only push
+// the limiter around.
+const SUBSONIC=30
 
 // Filters and panners normally recompute their coefficients for every sample
 // while they move. Once per 128 samples sounds the same and costs far less.
@@ -23,22 +26,26 @@ export function curve(points=4097){
   return Float32Array.from({length:points},(_,i)=>saturate((i/(points-1)*2-1)*OVERDRIVE))
 }
 
+// Shorthand for the few kinds of node that the mix is built from.
+const kit=ctx=>({
+  gain(value){const node=ctx.createGain();node.gain.value=value;return node},
+  filter(type,hz,q=.5){
+    const node=ctx.createBiquadFilter()
+    node.type=type;node.frequency.value=hz;node.Q.value=q
+    return node
+  },
+  press(threshold,knee,ratio,attack,release){
+    const node=ctx.createDynamicsCompressor()
+    Object.entries({threshold,knee,ratio,attack,release}).forEach(([k,v])=>{node[k].value=v})
+    return node
+  }
+})
+const chain=(...nodes)=>{nodes.reduce((a,b)=>{a.connect(b);return b});return nodes[0]}
+
 export class Mix{
   constructor(ctx){
     this.ctx=ctx
-    const gain=value=>{const node=ctx.createGain();node.gain.value=value;return node}
-    const filter=(type,hz,q=.5)=>{
-      const node=ctx.createBiquadFilter()
-      node.type=type;node.frequency.value=hz;node.Q.value=q
-      return node
-    }
-    const press=(threshold,knee,ratio,attack,release)=>{
-      const node=ctx.createDynamicsCompressor()
-      Object.entries({threshold,knee,ratio,attack,release}).forEach(([k,v])=>{node[k].value=v})
-      return node
-    }
-    const chain=(...nodes)=>{nodes.reduce((a,b)=>{a.connect(b);return b});return nodes[0]}
-
+    const {gain,filter,press}=kit(ctx)
     this.master=gain(0)
     const shape=ctx.createWaveShaper()
     shape.curve=curve()
@@ -47,7 +54,7 @@ export class Mix{
     const glue=press(-12,10,2,.02,.3),ceiling=press(-3.5,3,20,.001,.09)
     this.tone=filter('lowpass',OPEN)
     this.dry=gain(1)
-    chain(this.dry,this.tone,glue,gain(.72),ceiling,gain(.95/OVERDRIVE),shape,this.master,ctx.destination)
+    chain(this.dry,this.tone,filter('highpass',SUBSONIC,.7),glue,gain(.72),ceiling,gain(.95/OVERDRIVE),shape,this.master,ctx.destination)
     // Menus and tools held at the ear ignore slow motion and the street.
     this.ui=gain(1)
     this.ui.connect(ceiling)
@@ -55,7 +62,11 @@ export class Mix{
     this.bed=gain(1)
     this.bed.connect(this.dry)
     this.ducked={at:-1,until:-1,depth:1}
-
+    this.street()
+  }
+  // Two early returns, one from each side, and a send to the diffuse tail.
+  street(){
+    const {ctx}=this,{gain,filter}=kit(ctx)
     this.wet=gain(1)
     this.slaps=[-.85,.85].map(side=>{
       const delay=ctx.createDelay(.5),level=gain(0)
