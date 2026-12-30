@@ -48,7 +48,7 @@ function fireball(fx,p,r,out){
     at.copy(p).addScaledVector(flow,r*rand(.05,.24))
     at.y=Math.max(floor+r*.12,at.y)
     flow.multiplyScalar(r*rand(1.7,2.9))
-    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn*rand(.7,1.25),rand(1,1.24),r*rand(.38,.66),pick(ASH))
+    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn*rand(.55,1.25),rand(.92,1.24),r*rand(.38,.66),pick(ASH))
   }
   // Small fast jets break up the round outline.
   const jets=Math.round(count*.7)

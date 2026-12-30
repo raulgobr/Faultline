@@ -5,11 +5,14 @@ import {AudioFX} from '../src/game/audio.js'
 import {Effects} from '../src/game/effects.js'
 import {Device} from '../src/game/device.js'
 import {Player} from '../src/game/player.js'
+import {installAudio} from './helpers/fake-audio.js'
 
 const dt=1/60
-test('R051 slab contacts favour the strongest nearby landing before the next sound update',()=>{
-  const m=mixer(),p=vec(2,0,1)
-  m.ctx={currentTime:.82}
+test('R051 slab contacts favour the strongest nearby landing before the next sound update',t=>{
+  const {restore}=installAudio(),m=mixer(),p=vec(2,0,1)
+  t.after(restore)
+  m.unlock()
+  m.paint()
   m.landing(p,5,m.eye)
   assert.ok(!m.contact)
   m.landing(vec(94,2,7),8100,m.eye)
@@ -17,10 +20,9 @@ test('R051 slab contacts favour the strongest nearby landing before the next sou
   m.landing(vec(32,0,-12),780,m.eye)
   assert.ok(m.contact.p===p)
   assert.equal(m.contact.energy,510)
-  m.voices=new Set(Array.from({length:96},(_,i)=>i))
-  m.play('impact',p,14)
-  assert.equal(m.last.impactNear,undefined)
-  m.voices.clear()
+  m.update(m.eye,m.dir,0,false,false,false,{},{})
+  assert.deepEqual([...m.voices.live].map(voice=>voice.kind),['slabLand'])
+  m.landing(p,510,m.eye)
   m.pause()
   assert.ok(!m.contact)
 })

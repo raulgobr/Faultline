@@ -89,9 +89,9 @@ bool findAir(inout vec3 c,float gap){
   }
   return best<98.;
 }
-// A ray stands for a wide cone, so it reads a blurred sky. Sharp clouds would
-// only add noise.
-vec3 wideSky(vec3 d){return envSpecular(normalize(vec3(d.x,abs(d.y)+.04,d.z)),.22);}
+// A ray stands for a wide cone, so it reads a blurred sky. Sharp clouds and
+// the bright haze around the sun would make the light flicker as it settles.
+vec3 wideSky(vec3 d){return envSpecular(normalize(vec3(d.x,abs(d.y)+.04,d.z)),.5);}
 vec3 waterGlow(vec3 d,vec3 light){
   float f=.02+.98*pow(1.-clamp(-d.y,0.,1.),5.);
   return vec3(.013,.028,.031)*light+wideSky(d)*f*.8;
