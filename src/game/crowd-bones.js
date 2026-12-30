@@ -61,7 +61,7 @@ export const REST=restJoints()
 const SKULL=REST[HEAD]
 
 const r=new Float64Array(3),high=new Float64Array(3)
-const pelvis=quat(),abdomen=quat(),chest=quat(),neck=quat(),head=quat()
+const pelvis=quat(),abdomen=quat(),chest=quat(),neck=quat(),head=quat(),undo=quat()
 const a=vec(),b=vec(),c=vec()
 function rotate(q,x,y,z){
   const u=2*(q.y*z-q.z*y),v=2*(q.z*x-q.x*z),t=2*(q.x*y-q.y*x)
@@ -76,7 +76,7 @@ function between(out,p,q,t){
   return out.set(x*n,y*n,z*n,w*n)
 }
 // The turn whose x axis is u and whose y axis lies as close to v as it can.
-function axes(out,ux,uy,uz,vx,vy,vz){
+export function axes(out,ux,uy,uz,vx,vy,vz){
   let n=1/(Math.sqrt(ux*ux+uy*uy+uz*uz)||1)
   ux*=n;uy*=n;uz*=n
   const d=vx*ux+vy*uy+vz*uz
@@ -106,6 +106,11 @@ function write(rows,i,p,q,t){
   rows[i+6]=q.z*t.w-q.w*t.z-q.x*t.y+q.y*t.x
   rows[i+7]=q.w*t.w+q.x*t.x+q.y*t.y+q.z*t.z
 }
+// The same for a bone whose turn is already counted from the rest pose.
+function lay(rows,i,p,q){
+  rows[i]=p.x;rows[i+1]=p.y;rows[i+2]=p.z
+  rows[i+4]=q.x;rows[i+5]=q.y;rows[i+6]=q.z;rows[i+7]=q.w
+}
 // Where the turn q takes the way from one joint of the rest pose to another.
 function reach(out,q,from,to,size,at){
   rotate(q,(to[0]-from[0])*size,(to[1]-from[1])*size,(to[2]-from[2])*size)
@@ -122,13 +127,10 @@ export function restTurns(joints){
     limb(LEG[k])
     turns[ARM[k]+2].copy(turns[ARM[k]+1])
   }
-  // The trunk leans by the way from the hips to the chest.
+  // The trunk leans by the way from the hips to the chest. Belly, neck and
+  // head follow from their neighbours and are upright at rest.
   const half=Math.atan2(c[2]-p[2],c[1]-p[1])*.5
-  pool.trunk.q.set(Math.sin(half),0,0,Math.cos(half))
-  pool.skull.p.set(...joints[HEAD])
-  pool.heading=upright.q
-  pool.spine(joints,1,LEAN,joints[HEAD])
-  ;[pelvis,abdomen,chest,neck,head].forEach((q,i)=>turns[i].copy(q))
+  pool.hips(turns[PELVIS],turns[CHEST].set(Math.sin(half),0,0,Math.cos(half)),LEAN)
   return turns
 }
 
@@ -280,12 +282,12 @@ export class BodyPool{
     if(!this.posed)return this.drop()
     this.open=false
     const {rows,joints,turns,trunk,model}=this,{size}=style,rest=model.turns,o=this.at*FLOATS,{figure}=person
-    this.spine(model.joints,size,lean)
-    write(rows,o,joints[PELVIS],pelvis,rest[PELVIS])
-    write(rows,o+ABDOMEN*8,joints[ABDOMEN],abdomen,rest[ABDOMEN])
-    write(rows,o+CHEST*8,joints[CHEST],chest,rest[CHEST])
-    write(rows,o+NECK*8,joints[NECK],neck,rest[NECK])
-    write(rows,o+HEAD*8,joints[HEAD],head,rest[HEAD])
+    this.spine(model.joints,rest,size,lean)
+    lay(rows,o,joints[PELVIS],pelvis)
+    lay(rows,o+ABDOMEN*8,joints[ABDOMEN],abdomen)
+    lay(rows,o+CHEST*8,joints[CHEST],chest)
+    lay(rows,o+NECK*8,joints[NECK],neck)
+    lay(rows,o+HEAD*8,joints[HEAD],head)
     for(let k=0;k<2;k++){
       const arm=ARM[k],leg=LEG[k],foot=this.feet[k],palm=this.palms[k]
       write(rows,o+arm*8,joints[arm],turns[arm],rest[arm])
@@ -308,15 +310,21 @@ export class BodyPool{
     figure.posed=this.time
     figure.hold=.028+look.seed*.0035
   }
+  // The hips lie across the line between the two hip joints. They follow the
+  // trunk, except for the share `up` in which they stay upright.
+  hips(out,trunk,up){
+    const l=this.joints[LEG[0]],m=this.joints[LEG[1]]
+    rotate(trunk,0,1,0)
+    return axes(out,l.x-m.x,l.y-m.y,l.z-m.z,r[0]*(1-up),r[1]*(1-up)+up,r[2]*(1-up))
+  }
   // The spine from the two frames of the pose code: hips and shoulders stay
-  // exactly on their joints, the belly bends in between.
-  spine(rest,size,lean,middle=SKULL){
-    const {joints,trunk,skull}=this,hl=joints[LEG[0]],hr=joints[LEG[1]],sl=rest[ARM[0]],sr=rest[ARM[1]]
-    const up=this.heading&&lean>0?lean:0
-    chest.copy(trunk.q)
-    rotate(chest,0,1,0)
-    axes(pelvis,hl.x-hr.x,hl.y-hr.y,hl.z-hr.z,r[0]*(1-up),r[1]*(1-up)+up,r[2]*(1-up))
-    joints[PELVIS].addVectors(hl,hr).multiplyScalar(.5)
+  // exactly on their joints, the belly bends in between. All five turns are
+  // counted from the rest pose.
+  spine(rest,turns,size,lean){
+    const {joints,trunk,skull}=this,sl=rest[ARM[0]],sr=rest[ARM[1]]
+    this.hips(pelvis,trunk.q,this.heading?lean:0).multiply(undo.copy(turns[PELVIS]).conjugate())
+    chest.copy(trunk.q).multiply(undo.copy(turns[CHEST]).conjugate())
+    joints[PELVIS].addVectors(joints[LEG[0]],joints[LEG[1]]).multiplyScalar(.5)
     // From the middle of the shoulders down the chest to its joint.
     c.addVectors(joints[ARM[0]],joints[ARM[1]]).multiplyScalar(.5)
     high[0]=(sl[0]+sr[0])*.5;high[1]=(sl[1]+sr[1])*.5;high[2]=(sl[2]+sr[2])*.5
@@ -326,7 +334,7 @@ export class BodyPool{
     reach(joints[ABDOMEN],chest,rest[CHEST],rest[ABDOMEN],size,joints[CHEST]).add(a).multiplyScalar(.5)
     reach(joints[NECK],chest,rest[CHEST],rest[NECK],size,joints[CHEST])
     head.copy(skull.q)
-    reach(joints[HEAD],head,middle,rest[HEAD],size,skull.p)
+    reach(joints[HEAD],head,SKULL,rest[HEAD],size,skull.p)
     // The neck leans to wherever the head is.
     between(neck,chest,head,.5)
     const h=rest[HEAD],m=rest[NECK],x=h[0]-m[0],y=h[1]-m[1],z=h[2]-m[2],n=1/(Math.sqrt(x*x+y*y+z*z)||1)
@@ -344,7 +352,8 @@ export class BodyPool{
     rows[o+ABOUT.LIMBS*8]=look.limbs
     rows[o+ABOUT.SKIN*8]=look.complexion
     rows[o+ABOUT.HAIR*8]=style.hair
-    rows[o+ABOUT.COAT*8]=look.vest||style.coat
+    // The vest of a uniform is a part of the model. A safety vest is a coat.
+    rows[o+ABOUT.COAT*8]=look.civilian&&look.vest||style.coat
     rows[o+ABOUT.LEGS*8]=look.bareShins&&look.skirt?look.skirt:style.pants
     rows[o+ABOUT.SHOES*8]=style.shoe
     rows[o+ABOUT.SEED*8]=look.seed

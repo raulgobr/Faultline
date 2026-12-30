@@ -26,16 +26,21 @@ export function recordPose(crowd,a,sample){
 }
 
 // Memory of the display alone: the level last drawn, how far the arms are over
-// the head and where the eyes are drawn to. Everything eases, nothing pops.
+// the head, where the eyes are drawn to and how far a weapon is raised.
+// Everything eases, nothing pops.
 // From dust on, which is the powder that a cloud has left on the clothes, it
 // belongs to the smooth bodies: the row in the last picture, the number of
 // that picture, and when and where the pose was taken.
-const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,dust:0,row:-1,serial:-1,posed:-9,hold:0,x:0,y:0,z:0,trunk:null})
+const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,raise:0,dust:0,row:-1,serial:-1,posed:-9,hold:0,x:0,y:0,z:0,trunk:null})
 const ease=(from,to,rate)=>Math.abs(to-from)<.004?to:from+(to-from)*rate
 function react(crowd,a,dt){
   const figure=a.figure??=memory(),{spectacle}=crowd
   if(a.dusted>crowd.time)figure.dust=Math.min(1,(figure.dust??0)+dt*.45)
-  if(a.dead||a.role!=='civilian')return figure
+  if(a.dead)return figure
+  if(a.role!=='civilian'){
+    figure.raise=ease(figure.raise??0,a.aiming?1:0,1-Math.exp(-dt*11))
+    return figure
+  }
   let brace=0,look=0
   if(a.panic>0&&!a.injury&&!a.airborne){
     // Shield the head close to what fell, longest where it is still near.
