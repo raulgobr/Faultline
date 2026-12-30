@@ -7,7 +7,6 @@ import {interiorGLSL} from './interior.js'
 import {roofGLSL} from './roof.js'
 
 const dispatch=`
-void roadSurface(inout Surface s);
 
 // Paint, plastic and varnish: one colour, a little life in the gloss.
 void plainSurface(inout Surface s,Piece p){
@@ -90,7 +89,6 @@ void wallSurface(inout Surface s,Piece p){
 }
 void structureSurface(inout Surface s){
   // Pieces of the bridge deck keep their asphalt.
-  if(id==17.&&seed==18.){roadSurface(s);return;}
   Piece p=pieceOf();
   s.normal=p.n;
   if(id==1.)concreteSurface(s,p);

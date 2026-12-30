@@ -97,11 +97,11 @@ float excavated(vec2 p){
 }
 // Asphalt and flagstones break into irregular slabs. A slab is whole or gone,
 // so the rim of a crater is a line of broken corners instead of a curve.
-const float SLAB=.58;
-vec2 slabCentre(vec2 cell){return (cell+.1+.8*hash22(cell+19.))*SLAB;}
+const float BROKEN_SLAB=.58;
+vec2 slabCentre(vec2 cell){return (cell+.1+.8*hash22(cell+19.))*BROKEN_SLAB;}
 bool slabGone(vec2 centre){return excavated(centre)>.06+.3*hash12(floor(centre*9.)+3.);}
 vec2 nearestSlab(vec2 p){
-  vec2 cell=floor(p/SLAB),best=p;
+  vec2 cell=floor(p/BROKEN_SLAB),best=p;
   float least=1e9;
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
     vec2 c=slabCentre(cell+vec2(i,j));
@@ -113,7 +113,7 @@ vec2 nearestSlab(vec2 p){
 // Distance to the closest joint between two slabs. With onlyStanding the
 // joint counts only where the neighbour is still in place.
 float slabJoint(vec2 p,vec2 centre,bool onlyStanding,out vec2 away){
-  vec2 cell=floor(p/SLAB);
+  vec2 cell=floor(p/BROKEN_SLAB);
   float least=1e9;
   away=vec2(0.);
   for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){

@@ -65,10 +65,6 @@ void tearEdge(inout Surface s,inout vec3 emit,Site a,vec2 at,vec2 hm){
 // Powder that settled on this wall, and scorched ground in front of it. The
 // map holds the ground in one bank per island and the walls in 16 slices.
 vec2 historyBank(vec2 at){return vec2(at.x,(at.y+(w.z< -349.?1.:0.))*.5);}
-vec2 powderSlice(vec2 at,float layer){
-  vec2 slice=vec2(mod(layer,4.),floor(layer*.25));
-  return textureLod(historyMap,historyBank((slice+clamp(at,.004,.996))*.25),0.).ba;
-}
 void settleDust(inout Surface s,inout vec3 emit,Site a){
   if(a.released||mover>.5)return;
   vec2 ground=(w.xz+vec2(0.,w.z< -349.?600.:0.))/512.+.5;
