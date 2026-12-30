@@ -274,6 +274,7 @@ function makeHUD(){
     }
     $('phase').hidden=!state.hidden
     write($('dispatch'),state.hidden?'Invisible':r?.label||'')
+    $('dispatch').classList.toggle('alarm',!state.hidden&&r?.incoming<Infinity)
     const pending=r?.pending||0
     $('response-eta').hidden=!pending
     if(pending){

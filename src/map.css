@@ -8,6 +8,7 @@
 #stars .on{color:#ffb13a;fill:#ffb13a}
 #response.high #stars .on{color:#ff6b41;fill:currentColor}
 #dispatch{font-size:.72em;letter-spacing:.13em;text-shadow:0 1px 4px #071323,0 1px 7px #000}
+#dispatch.alarm{color:#fff;background:#b8231ae6;padding:.16em .5em;border-right:2px solid #ffd23b;text-shadow:none}
 #response-eta{font:650 .83em/1.26 var(--mono);letter-spacing:.01em;text-transform:none;
   color:#ffd699;background:#081621ce;padding:.16em .5em;border-right:2px solid #ffb13a}
 #mini{position:absolute;bottom:calc(var(--bottom) + 4.1em);left:var(--left);overflow:hidden;

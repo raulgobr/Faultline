@@ -11,8 +11,9 @@ import {cover} from './spawn-sight.js'
 const DROP=.17,BURN=2.5       // seconds until the motor lights, and how long it burns
 const THRUST=88,TOP=250,DRAG=12
 const TURN=1.7                // rad/s
-const FUSE=2.6                // passing this close sets it off
-const BLAST=7.4,HARM=8,PUSH=13,HURT=12
+const FUSE=8.5                // it goes off this far from the player: near enough to
+const BLAST=7.4,HARM=8        // hurt, far enough to leave something to be seen
+const PUSH=8,HURT=14
 const LIFE=8.5
 const LOOK=.1                 // seconds between two looks of the seeker
 const DIVE=135,LEAD=70        // it dives at the target from this far out and up
@@ -102,8 +103,8 @@ function explode(response,m,p,way,hit){
   if(d>HURT||response.hidden)return
   gap.divideScalar(Math.max(.1,d))
   if(d>1.6&&cover(arena,p,gap,d-.4,null))return
-  const near=1-d/HURT
-  response.hurt({v:way,power:HARM*Math.max(.15,near)})
+  const near=clamp((HURT-d)/(HURT-FUSE-.5),0,1)
+  response.hurt({v:way,power:Math.max(1,HARM*near)})
   player.velocity?.addScaledVector(gap,PUSH*near)
 }
 
@@ -114,6 +115,14 @@ function warn(response,m,d,t){
   if(t<response.beepAt)return
   response.beepAt=t+clamp(d/900,.08,.5)
   response.arena.emit('missileWarning',response.player.eye.clone(),1-d/WARNED)
+}
+
+// How far along this step it comes within reach of the player, or -1.
+function reached(m,way,eye,step){
+  const along=gap.subVectors(eye,m.p).dot(way),aside=gap.lengthSq()-along*along
+  if(aside>FUSE*FUSE)return -1
+  const at=along-Math.sqrt(FUSE*FUSE-aside)
+  return at<=step&&along>-FUSE?Math.max(0,at):-1
 }
 
 export function advanceMissiles(response,dt){
@@ -129,11 +138,9 @@ export function advanceMissiles(response,dt){
     if(m.struck||m.age>LIFE){explode(response,m,m.p,way.clone(),null);continue}
     const hit=arena.physics.ray(m.p,way,step,m.age<.7&&m.unit.body?m.unit:null,true)
     const sea=waterPoint(m.p,way,hit?.dist??step)
-    // Closest approach to the player within this step, in front of any wall.
-    const along=clamp(gap.subVectors(player.eye,m.p).dot(way),0,hit?.dist??step)
-    const miss=gap.addScaledVector(way,-along).length()
-    if(miss<FUSE&&!response.hidden&&!(player.arrival>0)&&along<step){
-      explode(response,m,m.p.clone().addScaledVector(way,along),way.clone(),null)
+    const near=reached(m,way,player.eye,sea?0:hit?.dist??step)
+    if(near>=0&&!response.hidden&&!(player.arrival>0)){
+      explode(response,m,m.p.clone().addScaledVector(way,near),way.clone(),null)
     }else if(sea){
       arena.emit('splash',sea,6)
       explode(response,m,sea,way.clone(),null)
