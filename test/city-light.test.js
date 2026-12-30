@@ -6,7 +6,7 @@ import {signalPhase,light,traffic,updateCar,updateSignals} from '../src/game/tra
 import {approachCrossing} from '../src/game/crowd-routing.js'
 import {GroundLight} from '../src/game/ground-light.js'
 import {shoreSun,shoreCasters} from '../src/game/shadow-projection.js'
-import {ReflectedCity,reflectionSpan} from '../src/game/reflected-city.js'
+import {BlockMap,MAP,SURFACE} from '../src/render/block-map.js'
 import {vehicleShapes} from '../src/game/automotive.js'
 import {buildUnit,updateUnit} from '../src/game/fleet.js'
 
@@ -93,26 +93,28 @@ test('R060 static depth projection covers the far buildings and preserves light-
 })
 
 test('R061 reflection silhouettes follow individual surviving roof bays off screen and clear on reset',()=>{
-  const b=makeBlock(),arena={city:{towers:[b]},revision:1},proxy=new ReflectedCity()
-  const cell=p=>4*((Math.floor(p.z)+reflectionSpan/2)*reflectionSpan+Math.floor(p.x)+reflectionSpan/2)
-  const i=cell(b.rows[0].tiles[1].p),j=cell(b.rows[0].tiles[2].p)
-  assert.ok(proxy.update(arena))
-  assert.equal(proxy.data[i+3],6*H)
-  assert.equal(proxy.data[i+2],b.shade&255)
-  assert.ok(!proxy.update(arena))
+  const b=makeBlock(),arena={city:{towers:[b],fixed:[]},revision:1},map=new BlockMap()
+  const cell=p=>2*((Math.floor(p.z)-MAP.top)*MAP.width+Math.floor(p.x)-MAP.left)
+  const i=cell(b.rows[0].tiles[1].p),j=cell(b.rows[0].tiles[2].p),roof=map.levels[0]
+  const isTower=k=>map.facade[k]>>>24>=SURFACE.TOWER
+  const storeys=k=>Math.round((roof[k]-b.base)/H*100)/100
+  assert.equal(map.update(arena).length,1)
+  assert.ok(isTower(i))
+  assert.equal(storeys(i),6)
+  assert.equal(map.update(arena).length,0)
   b.rows[5].tiles[1].alive=false
   arena.revision++
-  assert.ok(proxy.update(arena))
-  assert.equal(proxy.data[i+3],5*H)
-  assert.equal(proxy.data[j+3],6*H)
+  assert.equal(map.update(arena).length,1)
+  assert.equal(storeys(i),5)
+  assert.equal(storeys(j),6)
   for(const row of b.rows)row.tiles[1].alive=false
   arena.revision++
-  proxy.update(arena)
-  assert.equal(proxy.data[i+3],0)
-  assert.equal(proxy.data[j+3],6*H)
-  arena.city={towers:[]}
-  assert.ok(proxy.update(arena))
-  assert.equal(proxy.data[j+3],0)
+  map.update(arena)
+  assert.ok(!isTower(i)&&roof[i]===0)
+  assert.equal(storeys(j),6)
+  arena.city={towers:[],fixed:[]}
+  assert.equal(map.update(arena).length,1)
+  assert.ok(!isTower(j)&&roof[j]===0)
 })
 
 test('R062 lighter coachwork, tyre and canopy meshes match the original bounds to a centimetre',()=>{
