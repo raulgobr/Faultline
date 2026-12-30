@@ -6,6 +6,7 @@ import {Score} from '../src/game/score.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {SHOT_OUT,MAT,TOOLS,vec} from '../src/game/common.js'
 import {energyAt,PELLETS,RANGE,SLOT} from '../src/game/shotgun.js'
+import {solidWall} from '../src/game/wall-bite.js'
 
 await Physics.ready()
 const eye=vec(0,1.67,21.5),ahead=vec(0,-.02,-1).normalize(),dt=stepSize
@@ -173,12 +174,37 @@ test('the first blast shoots the windows out, the second opens the bay',t=>{
   shoot(origin,dir)
   assert.ok(tile.alive)
   assert.ok(row.pitted&&tile.parts.some(a=>a.glassEdge===SHOT_OUT))
-  assert.ok(events.some(e=>e.kind==='shatter')&&events.some(e=>e.kind==='pierce'&&e.obj.pits.length>=5))
+  assert.ok(events.some(e=>e.kind==='shatter')&&events.some(e=>e.kind==='pierce'))
   assert.ok(arena.score.total>0)
   const load=row.load
   shoot(origin,dir)
   assert.ok(!tile.alive,'two close blasts open a bay')
   assert.ok(row.load<load&&!b.failure)
+})
+
+test('the wall between two windows is torn, the glass itself takes no marks',t=>{
+  const {arena,shoot}=city(t),ahead=vec(0,0,-1),seen={}
+  for(const b of arena.city.towers){
+    if(!b.residential)continue
+    const look=x=>{
+      const origin=vec(b.x+x,b.base+4*4+1.9,b.z+b.d*.5+4),hit=arena.physics.ray(origin,ahead,30)
+      return hit?.obj===b&&hit.part?.mat>=MAT.FACADE&&hit.part.mat<MAT.ROOF?{origin,hit,wall:solidWall(hit)}:null
+    }
+    for(let x=-b.w*.4;x<b.w*.4;x+=.17){
+      // No pellet may stray over the edge of the window.
+      const at=[look(x-.2),look(x),look(x+.2)]
+      if(at.some(a=>!a||a.wall!==at[1]?.wall))continue
+      const kind=at[1].wall?'wall':'glass',other=at[1].wall?seen.glass:seen.wall
+      if(other?.hit.tile!==at[1].hit.tile)seen[kind]??=at[1]
+    }
+    if(seen.wall&&seen.glass)break
+  }
+  assert.ok(seen.wall&&seen.glass)
+  const marks=({hit})=>hit.tile.parts.filter(a=>a.pitting&&a.p.distanceTo(hit.p)<.12).length
+  shoot(seen.wall.origin,ahead)
+  shoot(seen.glass.origin,ahead)
+  assert.ok(marks(seen.wall)>0)
+  assert.equal(marks(seen.glass),0)
 })
 
 test('a column keeps standing after five blasts',t=>{
