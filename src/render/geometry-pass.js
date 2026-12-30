@@ -250,6 +250,7 @@ export class GeometryPass{
       this.draw(terrain.surface)
       this.draw(terrain.stones)
     }
+    for(const sector of scene.far)if(sector.visible)this.draw(sector.batch)
     p.set('mover',1)
     this.draw(scene.moving)
     this.draw(fx.opaque)

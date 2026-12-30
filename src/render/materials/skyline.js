@@ -5,6 +5,7 @@
 //
 //   0 glass curtain wall      1 ribbon windows     2 limestone piers
 //   3 punched brick           4 balcony flats      5 dark bronze grid
+//   6 blank wall or steel     7 copper roof        8 ground     9 containers
 export const skylineGLSL=`
 // Share of the pixel inside the opening lo..hi of a grid with period one.
 vec2 openShare(vec2 x,vec2 px,vec2 lo,vec2 hi){
@@ -14,6 +15,14 @@ vec2 openShare(vec2 x,vec2 px,vec2 lo,vec2 hi){
 }
 float bandShare(float x,float px,float lo,float hi){return openShare(vec2(x),vec2(px),vec2(lo),vec2(hi)).x;}
 
+// How much sky a wall sees over the roofs across the street. The alpha of the
+// tint holds the height of those roofs, negative on the open waterfront.
+float skyShare(){
+  float roofs=abs(tint.a);
+  if(roofs<2.||tint.a<0.&&dot(N.xz,w.xz)<0.)return 1.;
+  float below=max(0.,roofs-w.y);
+  return mix(1.,.24,below/(below+15.));
+}
 void farRoof(inout Surface s,float lot){
   vec2 rim=min(uv,1.-uv)*size.xz;
   float edge=min(rim.x,rim.y),px=max(fwidth(edge),.02);
@@ -25,11 +34,64 @@ void farRoof(inout Surface s,float lot){
   s.albedo*=1.-.45*(1.-smoothstep(.5,1.6+px,edge));
   s.albedo=mix(s.albedo,vec3(.34,.33,.31),1.-smoothstep(.42,.42+px,edge));
   s.rough=mix(.9,.35,climate.z*smoothstep(.45,.65,stain));
-  s.ao=.6+.4*smoothstep(0.,3.,edge);
+  s.ao=(.6+.4*smoothstep(0.,3.,edge))*mix(1.,skyShare(),.5);
+}
+
+// Streets, pavements with a lane of parked cars, and squares.
+void farGround(inout Surface s,float lot){
+  float stain=noise2(w.xz*.13),fine=noise2(w.xz*1.7);
+  s.rough=mix(.9,.4,climate.z*smoothstep(.4,.7,stain));
+  if(lot<.3){s.albedo=mix(vec3(.030,.048,.014),vec3(.075,.088,.030),stain*.7+fine*.3);return;}
+  vec3 road=vec3(.052,.053,.055)*(.8+.4*stain);
+  if(lot>.7){s.albedo=road;return;}
+  vec2 rim=size.xz*.5-abs(local.xz);
+  float edge=min(rim.x,rim.y),along=rim.x<rim.y?local.z:local.x,px=max(fwidth(edge),.02);
+  s.albedo=base*(.62+.3*stain+.16*fine);
+  float lane=1.-smoothstep(2.3-px,2.3+px,edge);
+  s.albedo=mix(s.albedo,road,lane);
+  float slot=floor(along/5.7),car=hash12(vec2(slot,lot*77.+rim.x)*vec2(1.,0.)+floor(w.xz/40.));
+  float body=openShare(vec2(along/5.7,edge/2.3),vec2(max(fwidth(along)/5.7,.004),px/2.3),vec2(.12,.12),vec2(.88,.86)).x*
+    bandShare(clamp(edge/2.3,0.,.99),px/2.3,.12,.88)*step(.34,car);
+  vec3 paint=car<.55?vec3(.035):car<.72?vec3(.30,.31,.32):car<.84?vec3(.62):car<.92?vec3(.05,.09,.18):vec3(.28,.04,.03);
+  s.albedo=mix(s.albedo,paint,body*lane);
+  s.rough=mix(s.rough,.35,body*lane);
+}
+// Stacked containers: one box covers a whole stack.
+void farCargo(inout Surface s,float lot){
+  bool top=abs(face.y)>.5,end=abs(face.x)>.5;
+  vec2 st=top?local.xz/vec2(12.2,2.44):vec2(end?local.z/2.44:local.x/12.2,(local.y+size.y*.5)/2.6);
+  vec2 px=max(fwidth(st),vec2(.002)),cell=floor(st+(top?vec2(.5,0.):vec2(end?0.:.5,0.)));
+  st+=top?vec2(.5,0.):vec2(end?0.:.5,0.);
+  float pick=hash12(cell+lot*61.+face.xz*7.+face.y*3.);
+  vec3 c=pick<.22?vec3(.24,.055,.035):pick<.40?vec3(.030,.070,.15):pick<.52?vec3(.045,.13,.08):pick<.66?vec3(.27,.28,.28):
+    pick<.80?vec3(.40,.20,.045):pick<.90?vec3(.50,.50,.47):vec3(.04,.19,.21);
+  vec2 full=openShare(st,px,vec2(.012,.03),vec2(.988,.97));
+  float fade=1.-smoothstep(.5,1.5,max(px.x,px.y));
+  s.albedo=mix(vec3(.20,.15,.12),c*(.8+.3*noise2(local.xz*.9+local.y)),fade)*mix(.35,1.,full.x*full.y);
+  s.rough=.55;
+}
+void farPlain(inout Surface s,float style,float lot){
+  if(style==8.){farGround(s,lot);return;}
+  if(style==9.){farCargo(s,lot);return;}
+  float along=dot(w,normalize(cross(vec3(0.,1.,0.),N)+1e-5));
+  float streak=noise2(vec2(along*.8,w.y*.06)+lot*30.),patina=noise2(vec2(along,w.y)*.35+lot*9.);
+  s.albedo=base*(.80+.34*patina);
+  s.rough=.85;
+  if(style==7.){
+    // Copper sheet: standing seams, green where rain runs, brown in the lee.
+    float seam=bandShare(along/.62,max(fwidth(along)/.62,.01),0.,.12);
+    s.albedo=mix(s.albedo,vec3(.075,.052,.036),.45*smoothstep(.55,.85,streak))*(1.-.30*seam);
+    s.rough=.6;
+  }else s.albedo*=1.-.34*smoothstep(.45,.85,streak)*(1.-abs(N.y));
+  // The tide leaves a dark, green band on walls and piles.
+  float tide=1.-smoothstep(-3.1,-1.9,w.y+.5*(patina-.5));
+  s.albedo=mix(s.albedo,vec3(.020,.026,.014)*(.7+.8*patina),tide*.88);
+  s.rough=mix(s.rough,.35,max(tide*.7,climate.z*.5));
 }
 
 void skylineSurface(inout Surface s){
   float style=floor(seed),lot=fract(seed);
+  if(style>=6.){farPlain(s,style,lot);return;}
   if(abs(face.y)>.7){farRoof(s,lot);return;}
   vec4 own=vec4(hash12(vec2(lot*317.,1.)),hash12(vec2(lot*211.,2.)),hash12(vec2(lot*173.,5.)),hash12(vec2(lot*431.,7.)));
   bool side=abs(face.x)>.5;
@@ -104,25 +166,41 @@ void skylineSurface(inout Surface s){
   float louver=1.-.45*bandShare(w.y/.55,max(fwidth(w.y)/.55,.01),.0,.45);
   wall=mix(wall,wall*.55*louver,max(plant,(style==0.||style==5.||style==1.?cap:0.)));
   if(style==2.||style==3.){
-    float cornice=crowned?1.-smoothstep(.55,.55+py,under):0.,drip=crowned?bandShare(under/8.,py/8.,.07,.17):0.;
+    float cornice=crowned?1.-smoothstep(.55,.55+py,under):0.;
+    float drip=crowned?smoothstep(.55,.55+py,under)*(1.-smoothstep(1.3,1.3+py,under)):0.;
     wall=mix(wall,min(base*1.25+.05,vec3(.6)),cornice)*(1.-.45*drip*(1.-cornice));
   }
   // Rain streaks and soot under sills and ledges, more on old stone.
   float streak=noise2(vec2(along*.9,w.y*.035)+lot*40.);
   wall*=1.-(style>=2.&&style<5.?.24:.10)*smoothstep(.45,.85,streak);
 
+  // Shops and lobbies take up the street floor.
+  float shop=style<1.?0.:(1.-smoothstep(4.0,4.2+fwidth(w.y),w.y))*(1.-quoin);
+  if(shop>0.){
+    vec2 at=vec2(along/6.2+lot*5.,w.y/4.2),fp=vec2(fwidth(along)/6.2,fwidth(w.y)/4.2);
+    vec2 front=openShare(at,max(fp,vec2(.002)),vec2(.06,.10),vec2(.94,.74));
+    float who=hash12(vec2(floor(at.x),lot*97.));
+    vec3 sign=mix(wall*.5,mix(vec3(.05,.08,.10),vec3(.30,.06,.04),who),step(.45,who));
+    wall=mix(wall,mix(wall*.8,sign,bandShare(at.y,max(fp.y,.002),.76,.93)),shop);
+    glass=mix(glass,front.x*front.y,shop);
+  }
+
   // Panes: dark rooms, drawn blinds, coated or clear glass
   float drawn=smoothstep(.50,.54,pane)*step(1.-fract(grid.y),mix(.95,.25+.75*suite,detail));
   drawn=mix(.32,drawn,detail);
   vec3 room=mix(vec3(.018,.021,.024),base*.10,style==0.?.6:.1);
-  room=mix(room,vec3(.24,.23,.205),drawn*(style==0.||style==5.?.30:.62));
+  room=mix(room,vec3(.24,.23,.205),drawn*(style==0.||style==5.?.14:.55));
   room*=1.-.45*detail*smoothstep(hi.y-.16,hi.y,fract(grid.y));
+  // Sash bars and mullions
+  float middle=(lo.y+hi.y)*.5,bars=style==3.||style==2.?bandShare(grid.y,px.y,middle-.018,middle+.018):
+    style==1.?bandShare(grid.x*2.,px.x*2.,.47,.53):0.;
+  room=mix(room,wall*.8+.04,bars*.8);
 
   float f0=style==0.?.13+.12*own.w:style==5.?.09+.05*own.w:style==1.?.08:.055;
   s.albedo=mix(wall,room,glass);
   s.f0=mix(.04,f0,glass);
   s.rough=mix(rough,mix(.09,.05,own.z),pow(glass,.6));
-  s.ao*=mix(1.,.86,glass*(1.-smoothstep(1.,5.,style)));
+  s.ao*=mix(1.,.86,glass*(1.-smoothstep(1.,5.,style)))*skyShare();
   // No two panes hang quite plumb: each one mirrors its own piece of sky.
   vec2 lean=(vec2(hash12(cell+key+3.1),hash12(cell+key+5.9))-.5)*(style==0.||style==5.?.030:.016)*detail*glass;
   vec3 east=side?vec3(0.,0.,1.):vec3(1.,0.,0.);
@@ -135,7 +213,7 @@ void skylineSurface(inout Surface s){
   float roll=style==3.||style==4.?pane:.62*suite+.38*worked;
   float on=mix(share,smoothstep(-.03,.03,share-roll*mix(1.,.86,dusk)),style==3.||style==4.?detail:suiteDetail);
   vec3 lamp=mix(vec3(1.,.63,.30),vec3(.92,.94,.90),(style==3.||style==4.?.15:.75)*own.w);
-  float glow=(.35+.65*pane)*(1.-.55*drawn)*mix(.10,mix(.62,.40,climate.y),dusk);
+  float glow=(.35+.65*pane)*(1.-.55*drawn)*mix(.10,mix(.66,.62,climate.y),dusk);
   s.emit+=lamp*(on*glow*glass);
   // Some towers floodlight their crowns at dusk.
   if(style==2.&&own.y>.45&&crowned)s.emit+=vec3(1.,.72,.42)*base*(climate.x*.55*(1.-glass)*exp(-under*.09));

@@ -380,7 +380,7 @@ export class SoftwareRenderer {
         this.face(side,0,this.coat(color,true),96,96,0,l)
       }else if(mat===M.CONCRETE && s.y>.5 && center.z<62){
         this.face(side,0,this.stone,256,256,0,l*(.4+(color&255)/265))
-      }else if(mat===M.FAR && k!==1){
+      }else if(mat===M.FAR && k!==1 && param<6){
         this.face(side,0,this.walls[param%6],384,Math.min(1024,s.y*7),0,.87+.38*diffuse)
       }else if(mat>=M.FACADE && mat<M.ROOF && k!==1 && (s.z>2||k===2)){
         const width=k===2?s.x:s.z
@@ -418,7 +418,7 @@ export class SoftwareRenderer {
     this.fixed.valid=false
     this.road=terrain(city,this.images)
     this.northRoad=city.expanded?terrain(city,this.images,NORTH):null
-    this.world=city.fixed.filter(a=>a.mat===M.FAR||a.p.y>.24||a.s.y>1||a.mat===M.GRASS||a.mat===M.PAVING||a.mat===M.ROAD||a.mat===M.WATER)
+    this.world=city.fixed.filter(a=>a.fine?false:a.mat===M.FAR||a.p.y>.24||a.s.y>1||a.mat===M.GRASS||a.mat===M.PAVING||a.mat===M.ROAD||a.mat===M.WATER)
     this.marks=city.fixed.filter(a=>a.mat===M.MARK)
     this.trim=new WeakMap()
     this.slabs=new WeakMap()

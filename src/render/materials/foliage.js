@@ -1,7 +1,7 @@
 import {KIND} from '../glsl.js'
 
-// Leaves (material 9) and bark (27). Works with single sprays of the old
-// canopy picture and with whole crowns whose sprites come from a twig atlas.
+// Leaves (material 9) and bark (27). The sprites of canopy.webp carry the
+// colour of the leaves, the tint of a tree is a pale filter over them.
 
 // Vertex stage. The crown leans with the gusts, boughs swing against each
 // other and leaves flutter. Every term is a smooth function of position, so
@@ -29,43 +29,41 @@ float mipOf(vec2 st,vec2 texels){
 }
 void leafSurface(inout Surface s){
   vec4 leaf=texture(leaves,uv);
-  vec2 texels=vec2(textureSize(leaves,0));
-  bool atlas=texels.y>texels.x*1.2;
-  float level=mipOf(uv,texels);
-  // Mip maps thin a cutout out: a pixel that is half leaf fails the test.
-  // Up close the edge is one pixel wide. Far away the filtered alpha is the
-  // true share of leaf in the pixel, and the noise turns it into coverage.
-  float edge=clamp((leaf.a*(1.+.10*level)-.46)/max(fwidth(leaf.a),.04)+.5,0.,1.);
-  float share=clamp(leaf.a*1.22,0.,1.);
-  float keep=mix(edge,share,smoothstep(1.6,3.6,level));
-  if(keep<=ign(gl_FragCoord.xy,frameIndex)*.96+.02)discard;
+  // A fixed threshold keeps the share of leaf down to sprites of a few
+  // pixels. Below that a sprite turns into one block or into nothing. There
+  // the filtered alpha is the true share: noise turns it into coverage.
+  float level=mipOf(uv,vec2(textureSize(leaves,0)));
+  float grainy=ign(gl_FragCoord.xy,quality>.5?frameIndex:0.);
+  if(leaf.a<mix(.45,.04+.92*grainy,smoothstep(3.5,5.5,level)))discard;
 
   vec3 photo=toLinear(leaf.rgb);
-  float light=luma(photo);
-  // Where the picture is dark, leaves hang in the shade of other leaves.
-  float pit=smoothstep(.015,.15,light);
-  // Place inside the crown: 0 at the outline, 1 at the stem.
+  bool crown=size.y>2.5;
+  // Place inside the crown: 0 at the stem, 1 at the outline. Boughs near the
+  // stem see little sky, and so do the lowest ones.
   vec3 place=local/(vec3(size.x,size.y,size.z*size.x)*.5);
-  float inside=clamp(1.-length(place*vec3(1.,.92,1.)),0.,1.);
-  float shade=atlas?mix(1.,.30,smoothstep(.02,.62,inside)):mix(.55,1.,smoothstep(.08,.42,length(uv-.5)));
-  float below=atlas?mix(.72,1.,smoothstep(-1.,.15,place.y)):.75+.25*smoothstep(-.7,.5,N.y);
-  s.ao=shade*below*mix(.5,1.,pit);
+  float out1=crown?length(place):.9,low=crown?place.y:0.;
+  float open=mix(.26,1.,smoothstep(.22,.92,out1))*mix(.62,1.,smoothstep(-1.,.25,low));
+  // Dark parts of a sprite hang in the shade of the bright ones.
+  float pit=smoothstep(.02,.16,luma(photo));
+  s.ao=open*mix(.58,1.,pit);
 
-  // Trees differ, and so do the boughs of one tree: some are paler and
-  // yellower where new leaves grow.
-  float bough=noise2(local.xz*.95+local.y*.71+seed*13.7),tree=noise2((w.xz-local.xz)*.37+seed);
-  float pale=smoothstep(.45,.95,bough*.7+tree*.45);
-  vec3 c=photo*base*(2.5+.75*tree)*(.80+.42*bough);
-  c*=mix(vec3(1.),vec3(1.22,1.08,.80),pale);
-  c=mix(vec3(luma(c)),c,.90)+vec3(.004,.005,.005);
-  s.albedo=min(c,vec3(.16,.19,.12));
+  // Trees differ, and so do the boughs of one tree: young leaves are paler
+  // and yellower, old ones duller.
+  float bough=noise2(local.xz*.95+local.y*.71+seed*13.7),tree=hash12(vec2(seed*57.,floor(base.g*977.)));
+  vec3 c=photo*base*(2.2*(.80+.40*bough)*(.88+.24*tree));
+  c*=mix(vec3(.93,1.,1.06),vec3(1.16,1.05,.80),smoothstep(.25,.95,bough*.65+tree*.45));
+  s.albedo=min(c,vec3(.30,.32,.20));
 
   // Single leaves tilt away from the bough and break up the sheen.
-  vec4 tilt=texture(turbulence,uv*(atlas?vec2(3.1,4.7):vec2(1.7)))-.5;
-  mat3 b=basisAround(normalize(n));
-  s.normal=normalize(b*vec3(tilt.ba*mix(1.5,.5,smoothstep(1.,4.,level)),1.));
-  s.rough=mix(.50,.31,climate.z)+.12*(1.-pit);
-  s.f0=.036;
+  vec2 tilt=texture(turbulence,uv*vec2(3.1,4.7)).ba-.5;
+  vec3 facing=normalize(basisAround(normalize(n))*vec3(tilt*mix(1.5,.4,smoothstep(1.,4.,level)),1.));
+  // A crown normal can point away from the eye. A leaf that you see cannot:
+  // edge-on it would mirror the whole sky.
+  s.normal=normalize(facing+V*max(0.,.38-dot(facing,V)));
+  // From afar the blades point every way: the sheen spreads out and fades.
+  float mixed=smoothstep(.5,4.,level);
+  s.rough=mix(mix(.52,.32,climate.z)+.12*(1.-pit),.85,mixed);
+  s.f0=mix(.036,.008,mixed);
   s.kind=${KIND.LEAF};
 }
 
