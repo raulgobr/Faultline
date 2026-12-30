@@ -50,7 +50,8 @@ const towerBands=[68,110,165], skylineBands=[114,190,330]
 const rubbleNear=[16,40,90], rubbleMid=[54,120,220]
 const mountedReach=[77,94,130]
 const bodyReach=[52,80,120], roadReach=[102,166,250]
-const casterReach=[91,177,260], debrisReach=[115,200,320]
+// Casters that stand still cost nothing per frame, so they reach further.
+const casterReach=[91,177,260], moverShade=[91,134,177], debrisReach=[115,200,320]
 // Cars carry their fine trim only inside this distance (see updateCar).
 const TRIM=48
 // Frames without a change before a bridge counts as standing still.
@@ -267,7 +268,7 @@ export class SceneBatches{
   }
   placeCars(cars,detail,castShadows){
     const {eye,ground,moving,shadowObjects}=this,frame=++this.frame
-    const reach=ground.reach**2,cast=castShadows?casterReach[detail]**2:0
+    const reach=ground.reach**2,cast=castShadows?moverShade[detail]**2:0
     const panels=bodyReach[detail]**2,road=roadReach[detail]**2,boxes=shadowObjects.list('box')
     for(const mover of cars){
       const o=mover.body,{p,q}=o
@@ -293,7 +294,7 @@ export class SceneBatches{
       const o=displayed(mover.body,view),{p,q,s,rubble}=o
       const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,dist=dx*dx+dy*dy+dz*dz
       const radius=rubble?Math.max(s.x,s.y,s.z)*.92+.8:12
-      if(castShadows&&dist<casterReach[detail]**2)this.castOther(o)
+      if(castShadows&&dist<moverShade[detail]**2)this.castOther(o)
       if(dist<reach&&this.visible(dx,rubble?dy:-eye.y,dz,radius+4))ground.prop(o,dist)
       if(!this.visible(dx,dy,dz,radius)||radius<2.6&&dist>far)continue
       if(rubble){
