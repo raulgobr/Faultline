@@ -58,8 +58,23 @@ export class PartPool{
     this.pool=[]
     this.count=0
     this.bodyPart=null
+    // Runs of parts that move as one rigid body, see tracks.js. Only the rig
+    // of the street crowd keeps them.
+    this.marks=[]
+    this.marked=0
+    this.marking=false
   }
-  begin(){this.count=0}
+  begin(){this.count=this.marked=0}
+  // The parts from number `from` on belong to this frame.
+  mark(key,{p,q},from){
+    if(!this.marking)return
+    const i=this.marked++,m=this.marks[i]??={key:null,p:vec(),q:quat(),from:0,to:0}
+    m.key=key
+    m.p.copy(p)
+    m.q.copy(q)
+    m.from=from
+    m.to=this.count
+  }
   // The list keeps its storage between frames and is cut to length on demand.
   get parts(){
     const {list,count}=this

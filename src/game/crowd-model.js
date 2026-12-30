@@ -160,8 +160,12 @@ export class CrowdRig extends PartPool{
     body.at(chest.p,0,g.hip,0)
     if(start)chest.copyTurn(spin.copy(chest.q).slerp(start.coat,weight))
     if(sample)sample.coat?.copy(chest.q)
+    const trunk=this.count
     this.torso(chest,style,look,lod)
+    if(lod<2)this.mark(a,chest,trunk)
+    const top=this.count
     this.face(a,g,pose,look,lod,sin,cos,sample)
+    if(lod<2)this.mark(style,skull,top)
     this.bodyPart='leg'
     for(let s=-1;s<2;s+=2){
       leg(s,pose,size,lod<2)
