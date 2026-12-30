@@ -101,7 +101,7 @@ The first patrol takes 15 seconds of simulation time after a report. Separate co
 
 These intervals apply once enough damage has been reported. Patrol officers engage at short range and low altitude. Helicopters and military units can engage higher and farther away. Turrets must turn toward you before firing. A damaged helicopter can trail smoke, shed its rotor and fall. Fire engines respond to fires independently. Your armor recovers after a break in incoming hits. When it runs out, the game redeploys you.
 
-**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet eventually lowers the wanted level.
+**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet and out of sight eventually lowers the wanted level.
 
 Red and orange rings mark enemies. Gold marks the current focus. **X** prioritizes tanks, helicopters, armored carriers, soldiers, officers and patrol cars, in that order. Among equal threats, the enemy with the most health left takes priority. A falling helicopter is a last resort. Walls, other people and rubble can block a lock. Release **X** to resume manual aim.
 
