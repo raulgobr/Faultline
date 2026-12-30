@@ -10,8 +10,12 @@ export const pbrFiles=PBR_LAYERS.flatMap(name=>['pbr/'+name+'-color','pbr/'+name
 export const pictureCount=Object.keys(artFiles).length+pbrFiles.length
 
 // The offline file carries each picture as base64 text in its own element.
+// They follow the game, which may start before the browser has read them.
+const parsed=()=>globalThis.document?.readyState==='loading'&&
+  new Promise(done=>document.addEventListener('DOMContentLoaded',done,{once:true}))
 const packed=file=>globalThis.document?.getElementById('art:'+file)?.textContent
 async function download(file,base){
+  await parsed()
   const text=packed(file)
   if(!text&&packed(artFiles.sky))throw Error('Missing picture '+file)
   if(text&&Uint8Array.fromBase64)return new Blob([Uint8Array.fromBase64(text)],{type:'image/webp'})

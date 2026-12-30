@@ -5,13 +5,14 @@ import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
 import {CityMap} from './map.js'
-import {Progress,createRun,settle,rehearse,runWork} from './startup.js'
+import {beat,createRun,settle,rehearse,loadWork,cityWork} from './startup.js'
+import {Progress,mark,turn} from './game/progress.js'
 import {Targets} from './game/targets.js'
 import {Input} from './game/input.js'
 import {FrameMeter,renderSize} from './game/viewport.js'
 import {lighting} from './game/looks.js'
 import {StepClock} from './game/clock.js'
-import {FrameBudget} from './game/performance.js'
+import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
 import {bladeRay} from './game/melee.js'
 import {stepSize} from './game/physics.js'
@@ -39,7 +40,12 @@ let performanceInfo=false, simulated=0, drawn=0, lastScale=1, lastEye=null
 const graphics=new Graphics(document.getElementById('game'),{
   base:import.meta.env.BASE_URL,
   replaced:canvas=>input?.bindCanvas(canvas),
-  interrupted:recover
+  interrupted:recover,
+  opening(){
+    const {scale,quality}=budget.settings(ui.settings.quality,false,autoStart)
+    graphics.resize(imageChoice(scale))
+    return {look:ui.settings.look,quality:tiers.indexOf(quality)}
+  }
 })
 const capture=new Capture({
   saved(){if(!player?.cleanView&&screen==='playing')ui.notify('Screenshot captured')},
@@ -229,14 +235,20 @@ function prepare(){
 }
 async function makeRun(){
   const first=!graphics.ready
-  const progress=new Progress(ui.progress,first?undefined:runWork)
-  // Recordings are synthesised now. The browser keeps the device silent
-  // until the first click.
-  if(first)audio.unlock()
-  await progress.pause('sound')
-  const [run]=await Promise.all([createRun(emit,progress),first&&graphics.prepare(progress.pause)])
+  mark('begins')
+  const progress=new Progress(ui.progress,first?loadWork:cityWork)
+  // Shaders take longest, and compile while everything else is made.
+  const [,run]=await Promise.all([first&&graphics.prepare(progress.pause),(async()=>{
+    await turn()
+    // Recordings are synthesised now. The browser keeps the device silent
+    // until the first click.
+    if(first)audio.unlock()
+    await progress.pause('sound')
+    return createRun(emit,progress)
+  })()])
   await Promise.all([settle(run,progress),first&&graphics.complete(progress.pause)])
   progress.close('shader')
+  mark('work',progress.spent)
   run.progress=progress
   return run
 }
@@ -266,6 +278,7 @@ async function background(){
   try{
     const run=await prepare()
     if(screen==='menu'&&run===next)await practise(run)
+    graphics.spare(()=>screen==='menu')
   }catch(error){
     // Play tries again and reports what is wrong.
     console.warn('Preparation failed',error)
@@ -333,7 +346,7 @@ async function recover(){
   recovering=true
   if(screen==='playing')ui.notify('Restoring graphics',Infinity)
   try{
-    const quiet=new Progress(()=>{},[])
+    const quiet=new Progress(()=>{})
     while(!graphics.ready)await graphics.complete(quiet.pause)
     motion.discard()
     clock.resume()
@@ -407,6 +420,10 @@ function pace(age,now){
   const rendering=budget.settings(quality,graphics.software,autoStart)
   arena.detail=rendering.detail
   if(!map.visible){
+    if(capture.prepare(graphics)){
+      budget.cut()
+      return rendering
+    }
     // A resized window is a cut. A size chosen by the budget is not.
     if(graphics.resize(imageChoice(rendering.scale),now)&&rendering.scale===lastScale)budget.cut()
     lastScale=rendering.scale
@@ -437,6 +454,7 @@ function draw(rendering,age){
   const view=compose(player,rendering)
   motion.frame(view,clock.alpha)
   if(!paint(run,view,clock.dt))return recover()
+  capture.drawn(graphics)
   if(performanceInfo)measure(view,age)
   audio.update(player.eye,player.dir,player.velocity.length(),player.slow,!!arena.beam,!!arena.held,arena,fx)
   overlay(run,view)
@@ -446,8 +464,7 @@ function paint({arena,player,fx,device},view,dt){
   const weapon=device.update(dt,elapsed,view.aspect,player,arena)
   const visibleWeapon=player.cleanView||capture.clean||player.vanished?null:weapon
   const effects=fx.build(arena,view,player)
-  const picture=()=>graphics.draw(arena,view,effects,visibleWeapon)
-  return capture.wanted?capture.take(graphics,picture):picture()
+  return graphics.draw(arena,view,effects,visibleWeapon)
 }
 function measure(view,age){
   const {width,height}=graphics.canvas
@@ -486,4 +503,5 @@ function loop(now) {
     if(screen==='playing')frameId=requestAnimationFrame(loop)
   }catch(error){failed(error)}
 }
-background()
+// The title is on the screen before loading takes its first slice.
+beat().then(()=>setTimeout(background))

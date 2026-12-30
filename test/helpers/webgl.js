@@ -210,6 +210,7 @@ const api={
   linkProgram(p){p.problem=this.refuse?.(p)||link(p)},
   getProgramParameter(p,what){
     if(what===this.LINK_STATUS)return !p.problem
+    if(what===undefined)return true   // KHR_parallel_shader_compile, always done
     return what===this.ACTIVE_UNIFORMS?p.active.length:0
   },
   getShaderParameter(){return true},
