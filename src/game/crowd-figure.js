@@ -68,8 +68,8 @@ function level(figure,d2,full,medium){
 // holds the people of each run while the crowd is looked through.
 const queue=[]
 function queued(library,person,lod){
-  const {style}=person,model=library.choose(outfit(style,person.occupation??person.role),person.occupation??person.role)
-  const i=model*3+lod
+  const {style}=person,role=person.occupation??person.role
+  const i=library.choose(outfit(style,role),role,style)*3+lod
   ;(queue[i]??=[]).push(person)
 }
 function drawBodies(crowd,view,field){

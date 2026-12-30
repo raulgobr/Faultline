@@ -52,14 +52,16 @@ export const LEAN=.5
 export const TEXELS=38
 export const FLOATS=TEXELS*4
 // What the fourth number of each bone's place says about the person.
-export const ABOUT={SIZE:0,TRUNK:1,LIMBS:2,BEFORE:3,TRACK:4,COVERAGE:5,SKIN:6,HAIR:7,COAT:8,LEGS:9,SHOES:10,GEAR:11,SEED:12,DUST:13}
+// SHOULDERS, WAIST and LIMBS widen the model, the five colours are 0xRRGGBB,
+// BEFORE is the row of the same person in the last picture, or -1.
+export const ABOUT={SIZE:0,SHOULDERS:1,WAIST:2,LIMBS:3,SKIN:4,HAIR:5,COAT:6,LEGS:7,SHOES:8,SEED:9,DUST:10,COVERAGE:11,BEFORE:12,TRACK:13}
 const WOUNDS=3
 export const REST=restJoints()
 // The pose code gives the middle of the skull, in this place at rest.
 const SKULL=REST[HEAD]
 
-const r=new Float64Array(3)
-const pelvis=quat(),abdomen=quat(),chest=quat(),neck=quat(),head=quat(),hand=quat()
+const r=new Float64Array(3),high=new Float64Array(3)
+const pelvis=quat(),abdomen=quat(),chest=quat(),neck=quat(),head=quat()
 const a=vec(),b=vec(),c=vec()
 function rotate(q,x,y,z){
   const u=2*(q.y*z-q.z*y),v=2*(q.z*x-q.x*z),t=2*(q.x*y-q.y*x)
@@ -95,6 +97,19 @@ function swing(out,q,ux,uy,uz,vx,vy,vz){
   const n=1/Math.sqrt(x*x+y*y+z*z+w*w||1)
   x*=n;y*=n;z*=n;w*=n
   return out.set(w*q.x+x*q.w+y*q.z-z*q.y,w*q.y-x*q.z+y*q.w+z*q.x,w*q.z+x*q.y-y*q.x+z*q.w,w*q.w-x*q.x-y*q.y-z*q.z)
+}
+// Writes a bone: its place, and q times the inverse of its turn at rest.
+function write(rows,i,p,q,t){
+  rows[i]=p.x;rows[i+1]=p.y;rows[i+2]=p.z
+  rows[i+4]=q.x*t.w-q.w*t.x-q.y*t.z+q.z*t.y
+  rows[i+5]=q.y*t.w-q.w*t.y-q.z*t.x+q.x*t.z
+  rows[i+6]=q.z*t.w-q.w*t.z-q.x*t.y+q.y*t.x
+  rows[i+7]=q.w*t.w+q.x*t.x+q.y*t.y+q.z*t.z
+}
+// Where the turn q takes the way from one joint of the rest pose to another.
+function reach(out,q,from,to,size,at){
+  rotate(q,(to[0]-from[0])*size,(to[1]-from[1])*size,(to[2]-from[2])*size)
+  return out.set(at.x+r[0],at.y+r[1],at.z+r[2])
 }
 // How each bone is turned when the joints are where the rest pose has them, by
 // the very rules that a pose goes through. A person who stands like the model
@@ -151,8 +166,7 @@ export class BodyPool{
     this.open=false
   }
   group(model,lod){
-    const g=this.groups[this.used]??=(this.groups[this.used]={model:0,lod:0,from:0,count:0})
-    this.used++
+    const g=this.groups[this.used++]??={model:0,lod:0,from:0,count:0}
     g.model=model
     g.lod=lod
     g.from=this.count
@@ -232,111 +246,92 @@ export class BodyPool{
   finish(person,style,look,lean){
     if(!this.posed)return this.drop()
     this.open=false
-    const {rows,joints,turns,trunk,skull,model}=this,rest=model.joints,size=style.size,o=this.row*FLOATS
-    this.spine(rest,size,lean)
-    const write=(bone,p,q)=>{
-      const i=o+bone*8,t=model.turns[bone]
-      rows[i]=p.x;rows[i+1]=p.y;rows[i+2]=p.z
-      // The turn away from the rest pose: q times the inverse of t.
-      rows[i+4]=q.x*t.w-q.w*t.x-q.y*t.z+q.z*t.y
-      rows[i+5]=q.y*t.w-q.w*t.y-q.z*t.x+q.x*t.z
-      rows[i+6]=q.z*t.w-q.w*t.z-q.x*t.y+q.y*t.x
-      rows[i+7]=q.w*t.w+q.x*t.x+q.y*t.y+q.z*t.z
-    }
-    write(PELVIS,joints[PELVIS],pelvis)
-    write(ABDOMEN,joints[ABDOMEN],abdomen)
-    write(CHEST,joints[CHEST],chest)
-    write(NECK,joints[NECK],neck)
-    write(HEAD,joints[HEAD],head)
+    const {rows,joints,turns,trunk,model}=this,{size}=style,rest=model.turns,o=this.row*FLOATS
+    this.spine(model.joints,size,lean)
+    write(rows,o,joints[PELVIS],pelvis,rest[PELVIS])
+    write(rows,o+ABDOMEN*8,joints[ABDOMEN],abdomen,rest[ABDOMEN])
+    write(rows,o+CHEST*8,joints[CHEST],chest,rest[CHEST])
+    write(rows,o+NECK*8,joints[NECK],neck,rest[NECK])
+    write(rows,o+HEAD*8,joints[HEAD],head,rest[HEAD])
     for(let k=0;k<2;k++){
       const arm=ARM[k],leg=LEG[k],foot=this.feet[k],palm=this.palms[k]
-      write(arm,joints[arm],turns[arm])
-      write(arm+1,joints[arm+1],turns[arm+1])
+      write(rows,o+arm*8,joints[arm],turns[arm],rest[arm])
+      write(rows,o+arm*8+8,joints[arm+1],turns[arm+1],rest[arm+1])
       // The pose code may lift a hand off the ground, or lay a foot down.
-      write(arm+2,a.copy(joints[arm+2]).add(palm.p).sub(palm.was),hand.copy(palm.q))
-      write(leg,joints[leg],turns[leg])
-      write(leg+1,joints[leg+1],turns[leg+1])
+      write(rows,o+arm*8+16,a.copy(joints[arm+2]).add(palm.p).sub(palm.was),palm.q,rest[arm+2])
+      write(rows,o+leg*8,joints[leg],turns[leg],rest[leg])
+      write(rows,o+leg*8+8,joints[leg+1],turns[leg+1],rest[leg+1])
       rotate(foot.q,SOLE[0]*size,SOLE[1]*size,SOLE[2]*size)
-      write(leg+2,b.set(foot.p.x-r[0],foot.p.y-r[1],foot.p.z-r[2]),foot.q)
+      write(rows,o+leg*8+16,b.set(foot.p.x-r[0],foot.p.y-r[1],foot.p.z-r[2]),foot.q,rest[leg+2])
     }
-    this.describe(person,style,look,o)
-    const kept=this.trunks[this.row]??=(this.trunks[this.row]={p:vec(),q:quat()})
+    this.describe(person,style,look,o+3)
+    this.hurt(person.wounds,o+34*4)
+    const kept=this.trunks[this.row]??={p:vec(),q:quat()}
     kept.p.copy(trunk.p)
     kept.q.copy(trunk.q)
   }
   // The spine from the two frames of the pose code: hips and shoulders stay
   // exactly on their joints, the belly bends in between.
   spine(rest,size,lean,middle=SKULL){
-    const {joints,trunk,skull}=this,hl=joints[LEG[0]],hr=joints[LEG[1]],sl=joints[ARM[0]],sr=joints[ARM[1]]
-    const place=(bone,q,from,at)=>{
-      rotate(q,(rest[bone][0]-rest[from][0])*size,(rest[bone][1]-rest[from][1])*size,(rest[bone][2]-rest[from][2])*size)
-      return joints[bone].set(at.x+r[0],at.y+r[1],at.z+r[2])
-    }
-    const q=trunk.q,up=this.heading&&lean>0?lean:0
-    chest.copy(q)
-    rotate(q,0,1,0)
+    const {joints,trunk,skull}=this,hl=joints[LEG[0]],hr=joints[LEG[1]],sl=rest[ARM[0]],sr=rest[ARM[1]]
+    const up=this.heading&&lean>0?lean:0
+    chest.copy(trunk.q)
+    rotate(chest,0,1,0)
     axes(pelvis,hl.x-hr.x,hl.y-hr.y,hl.z-hr.z,r[0]*(1-up),r[1]*(1-up)+up,r[2]*(1-up))
     joints[PELVIS].addVectors(hl,hr).multiplyScalar(.5)
-    // Middle of the shoulders, then down the chest to its joint.
-    c.addVectors(sl,sr).multiplyScalar(.5)
-    const s=rest[ARM[0]],t=rest[ARM[1]],g=rest[CHEST]
-    rotate(chest,(g[0]-(s[0]+t[0])*.5)*size,(g[1]-(s[1]+t[1])*.5)*size,(g[2]-(s[2]+t[2])*.5)*size)
-    joints[CHEST].set(c.x+r[0],c.y+r[1],c.z+r[2])
+    // From the middle of the shoulders down the chest to its joint.
+    c.addVectors(joints[ARM[0]],joints[ARM[1]]).multiplyScalar(.5)
+    high[0]=(sl[0]+sr[0])*.5;high[1]=(sl[1]+sr[1])*.5;high[2]=(sl[2]+sr[2])*.5
+    reach(joints[CHEST],chest,high,rest[CHEST],size,c)
     between(abdomen,pelvis,chest,.5)
-    place(ABDOMEN,pelvis,PELVIS,joints[PELVIS])
-    a.copy(joints[ABDOMEN])
-    place(ABDOMEN,chest,CHEST,joints[CHEST]).add(a).multiplyScalar(.5)
-    place(NECK,chest,CHEST,joints[CHEST])
+    reach(a,pelvis,rest[PELVIS],rest[ABDOMEN],size,joints[PELVIS])
+    reach(joints[ABDOMEN],chest,rest[CHEST],rest[ABDOMEN],size,joints[CHEST]).add(a).multiplyScalar(.5)
+    reach(joints[NECK],chest,rest[CHEST],rest[NECK],size,joints[CHEST])
     head.copy(skull.q)
-    const h=rest[HEAD],m=rest[NECK]
-    rotate(head,(h[0]-middle[0])*size,(h[1]-middle[1])*size,(h[2]-middle[2])*size)
-    joints[HEAD].set(skull.p.x+r[0],skull.p.y+r[1],skull.p.z+r[2])
+    reach(joints[HEAD],head,middle,rest[HEAD],size,skull.p)
     // The neck leans to wherever the head is.
     between(neck,chest,head,.5)
-    let x=h[0]-m[0],y=h[1]-m[1],z=h[2]-m[2],n=1/(Math.sqrt(x*x+y*y+z*z)||1)
+    const h=rest[HEAD],m=rest[NECK],x=h[0]-m[0],y=h[1]-m[1],z=h[2]-m[2],n=1/(Math.sqrt(x*x+y*y+z*z)||1)
     rotate(neck,x*n,y*n,z*n)
-    const ux=r[0],uy=r[1],uz=r[2]
     a.subVectors(joints[HEAD],joints[NECK])
-    n=1/(a.length()||1)
-    swing(neck,neck,ux,uy,uz,a.x*n,a.y*n,a.z*n)
+    a.multiplyScalar(1/(a.length()||1))
+    swing(neck,neck,r[0],r[1],r[2],a.x,a.y,a.z)
   }
+  // `o` is the number beside the place of the first bone.
   describe(person,style,look,o){
-    const {rows}=this,figure=person.figure
-    const about=(k,v)=>{rows[o+k*8+3]=v}
-    about(ABOUT.SIZE,style.size)
-    about(ABOUT.TRUNK,look.waist*(.55+.45*style.width/.4))
-    about(ABOUT.LIMBS,look.limbs)
-    about(ABOUT.BEFORE,figure&&figure.serial===this.serial-1?figure.row:-1)
-    if(figure){
-      figure.serial=this.serial
-      figure.row=this.row
-    }
-    about(ABOUT.TRACK,0)
-    about(ABOUT.COVERAGE,person.coverage??1)
-    about(ABOUT.SKIN,style.skin)
-    about(ABOUT.HAIR,style.hair)
-    about(ABOUT.COAT,look.vest||style.coat)
-    about(ABOUT.LEGS,look.bareShins&&look.skirt?look.skirt:style.pants)
-    about(ABOUT.SHOES,style.shoe)
-    about(ABOUT.GEAR,look.hatColor||0x23272b)
-    about(ABOUT.SEED,look.seed)
-    about(ABOUT.DUST,figure?.dust??0)
-    this.hurt(person.wounds,o+34*4)
+    const {rows,model}=this,{figure}=person
+    rows[o+ABOUT.SIZE*8]=style.size
+    rows[o+ABOUT.SHOULDERS*8]=style.width/model.width
+    rows[o+ABOUT.WAIST*8]=look.waist
+    rows[o+ABOUT.LIMBS*8]=look.limbs
+    rows[o+ABOUT.SKIN*8]=look.complexion
+    rows[o+ABOUT.HAIR*8]=style.hair
+    rows[o+ABOUT.COAT*8]=look.vest||style.coat
+    rows[o+ABOUT.LEGS*8]=look.bareShins&&look.skirt?look.skirt:style.pants
+    rows[o+ABOUT.SHOES*8]=style.shoe
+    rows[o+ABOUT.SEED*8]=look.seed
+    rows[o+ABOUT.DUST*8]=figure?.dust??0
+    rows[o+ABOUT.COVERAGE*8]=person.coverage??1
+    rows[o+ABOUT.BEFORE*8]=figure&&figure.serial===this.serial-1?figure.row:-1
+    rows[o+ABOUT.TRACK*8]=0
+    if(!figure)return
+    figure.serial=this.serial
+    figure.row=this.row
   }
+  // The latest wounds count when there are more than the row can hold.
   hurt(wounds,o){
     const {rows,model}=this,n=wounds?Math.min(WOUNDS,wounds.length):0
     let bones=0
     for(let i=0;i<WOUNDS;i++){
-      const j=o+i*4
-      if(i>=n){
+      const j=o+i*4,w=i<n?wounds[wounds.length-1-i]:null
+      if(!w){
         rows[j]=rows[j+1]=rows[j+2]=rows[j+3]=rows[o+12+i]=0
         continue
       }
-      // The latest wounds count when there are more than the row can hold.
-      const w=wounds[wounds.length-1-i],rest=model.joints[w.bone]??model.joints[CHEST]
-      rows[j]=rest[0]+w.x
-      rows[j+1]=rest[1]+w.y
-      rows[j+2]=rest[2]+w.z
+      const at=model.joints[w.bone]
+      rows[j]=at[0]+w.x
+      rows[j+1]=at[1]+w.y
+      rows[j+2]=at[2]+w.z
       rows[j+3]=w.r
       rows[o+12+i]=Math.max(0,this.time-w.at)
       bones+=w.bone*32**i

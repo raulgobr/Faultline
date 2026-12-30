@@ -126,7 +126,7 @@ function person(steps,sides,woman){
 }
 const levels=[[5,28],[3,13],[1,7]]
 // The packed models: {json, data}, like the two files.
-export function peopleBody({kinds=[['plain','civilian','male'],['plain-w','civilian','female'],['officer','patrol','male'],['soldier','apc','male'],['fire','engine','male']]}={}){
+export function peopleBody({kinds=[['man','civilian','male'],['woman','civilian','female'],['officer','officer','male'],['soldier','soldier','male'],['firefighter','firefighter','male']]}={}){
   const chunks=[],json={models:[],textures:[]}
   let at=0
   const push=bytes=>{const from=at;chunks.push(bytes);at+=bytes.length;const pad=(4-at%4)%4;if(pad){chunks.push(new Uint8Array(pad));at+=pad}return from}
@@ -143,7 +143,7 @@ export function peopleBody({kinds=[['plain','civilian','male'],['plain-w','civil
         const four=[...w].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=four.reduce((s,[,t])=>s+t,0)
         let left=255
         four.forEach(([bone,t],j)=>{
-          const share=j===four.length-1?left:Math.round(t/sum*255)
+          const share=j===four.length-1?left:Math.min(left,Math.round(t/sum*255))
           left-=share
           view.setUint8(o+16+j,bone)
           view.setUint8(o+20+j,share)

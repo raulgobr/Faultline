@@ -454,6 +454,7 @@ function draw(rendering,age){
   overlay(run,view)
 }
 function paint({arena,player,fx,device},view,dt){
+  view.people=graphics.people
   arena.crowd.build(view)
   const weapon=device.update(dt,elapsed,view.aspect,player,arena)
   const visibleWeapon=player.cleanView||capture.clean||player.vanished?null:weapon
