@@ -53,7 +53,8 @@ function link(p){
     }else if(d.kind==='block'&&d.fields.some(f=>live.has(f.name)))blocks.set(d.name,{...std140(d.fields,list),fields:d.fields})
     if(stage>LIMITS.MAX_TEXTURE_IMAGE_UNITS)return stage+' samplers in one shader'
     units+=stage
-    if(fragment)outputs=list.filter(d=>d.kind==='out').map(d=>Math.max(0,d.location))
+    if(fragment)outputs=list.filter(d=>d.kind==='out')
+      .flatMap(d=>Array.from({length:count(d,list)},(_,i)=>Math.max(0,d.location)+i))
   }
   if(units>LIMITS.MAX_COMBINED_TEXTURE_IMAGE_UNITS)return units+' samplers in one program'
   // Members of blocks are listed too, but have no location of their own.

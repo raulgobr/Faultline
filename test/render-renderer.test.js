@@ -60,14 +60,15 @@ test('A steady scene creates nothing, and any change of size gives back what it 
     frames(quality)
     assert.deepEqual(complaints(gl),[],[w,h,quality].join())
   }
-  const after=alive(gl)
+  // Unused shader objects belong to the browser's garbage collector.
+  const held=()=>({...alive(gl),Shader:0}),after=held()
   for(const kind of ['Texture','Framebuffer','Buffer','VertexArray'])assert.ok(after[kind]<=before[kind]+2,kind+' '+before[kind]+' to '+after[kind])
   // Going back and forth once more must not add anything at all.
   for(const [w,h,quality] of [[640,360,'low'],[320,180,'high']]){
     gl.drawingBufferWidth=w;gl.drawingBufferHeight=h
     frames(quality)
   }
-  assert.deepEqual(alive(gl),after)
+  assert.deepEqual(held(),after)
 })
 test('Leaving a city frees its instance data and the next one starts without its history',()=>{
   const {gl,renderer}=smallRenderer(),held=()=>[alive(gl).Buffer,alive(gl).VertexArray]

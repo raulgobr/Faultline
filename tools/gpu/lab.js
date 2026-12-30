@@ -8,6 +8,7 @@ import {Player} from '/src/game/player.js'
 import {Crowd} from '/src/game/crowd.js'
 import {Effects} from '/src/game/effects.js'
 import {Response} from '/src/game/response.js'
+import {DustFeed} from '/src/game/dust-feed.js'
 import {Device} from '/src/game/device.js'
 import {CollapseMotion} from '/src/game/motion.js'
 import {vec,seeded} from '/src/game/common.js'
@@ -44,10 +45,12 @@ function reset({seed=10987}={}){
     if(kind==='excavate')fx.craters=arena.craters
     if(kind==='slabLand')return
     fx.emit(kind,p,s,player.eye,dir,obj)
+    arena.dust?.event(kind,p,s,dir,obj)
     arena.crowd?.event(kind,p,s,dir,obj)
     arena.response?.event(kind,p,s)
   })
   arena.fx=fx
+  arena.dust=new DustFeed()
   arena.detail=2
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,player)
@@ -74,6 +77,7 @@ function tick(n=1,{fire=0,weapon=0}={}){
     arena.step(dt,{origin:player.eye,dir:player.dir,weapon,fire:i<fire})
     arena.crowd.step(dt,player.eye,player)
     fx.step(dt,arena)
+    arena.dust.step(dt,arena)
     arena.score.tick(dt)
     run.step++
     worst=Math.max(worst,performance.now()-s)
