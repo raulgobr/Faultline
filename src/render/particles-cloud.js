@@ -2,6 +2,7 @@ import {frameBlock,lightBlock,mathGLSL} from './glsl.js'
 import {shadowGLSL} from './shadows.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL,dustShadeGLSL} from './modules.js'
 import {heatGLSL} from './particles-heat.js'
+import {visorGLSL} from './visor.js'
 
 // Smoke, dust, burning gas and flames. Every sprite is a real volume: a
 // ball that is marched in a few steps through the noise cube, with the
@@ -70,7 +71,7 @@ void main(){
   if(dot(to,cross(upDir,rightDir))<0.)gl_Position=vec4(2.,2.,2.,1.);
 }`
 
-const fragment=frameBlock+mathGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+heatGLSL+`
+const fragment=frameBlock+mathGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+heatGLSL+visorGLSL+`
 ${shared.replaceAll('VARY','in')}
 uniform sampler3D noise;
 uniform sampler2D farMap;   // view distance of the scene at this resolution
@@ -139,6 +140,7 @@ vec4 march(vec3 dir,float from,float to,float scene,float noiseStep){
   float soft=span/mix(clamp(reach*.45,.25,3.5),.25,clamp(state.z*4.,0.,1.));
   vec3 beam=sunColor*lit*phase;
   float open=.42+.58*min(state.w,1.);
+  float cold=airLeft(gl_FragCoord.xy*texel); // how solid cold smoke is to the vision mask
   vec3 sum=vec3(0.);
   float clear=1.;
   for(int i=0;i<steps;i++){
@@ -163,14 +165,16 @@ vec4 march(vec3 dir,float from,float to,float scene,float noiseStep){
     float direct=.72*inside+.2*exp(-depth*sigma*reach*.12);
     float crease=mix(.38,1.,smoothstep(.15,.75,n.r))*mix(.55,1.,r2);
     vec3 sky=mix(skyLow,skyTop,clamp(q.y*.45+.5+(n.r-.5)*.5,0.,1.))*crease*open;
-    vec3 c=tone.rgb*(beam*direct+sky+lamp*(.42+.58*max(0.,dot(q,lampWay)*.6+.4))*crease);
+    vec3 c=tone.rgb*(beam*direct+sky+lamp*(.42+.58*max(0.,dot(q,lampWay)*.6+.4))*crease),glow=vec3(0.);
+    float solid=cold;
     if(state.z>0.){
       // The rind cools first. Folds stay hot longer than crests.
       float hot=state.z*(1.2-.9*r2+(n.b-.5)*1.1-(m.g-.45)*.75);
-      c+=heatLight(470.+1800.*hot);
+      glow=heatLight(470.+1800.*hot);
+      solid=max(cold,smoothstep(.2,.6,hot));
     }
-    sum+=clear*gone*c;
-    clear*=1.-gone;
+    sum+=clear*gone*(c*solid+glow);
+    clear*=1.-gone*solid;
     if(clear<.025)break;
   }
   return vec4(sum,1.-clear);

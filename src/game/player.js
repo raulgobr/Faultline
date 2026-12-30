@@ -3,6 +3,7 @@ import {clearAerial} from './navigation.js'
 import {attachGrapple,followGrapple} from './grapple.js'
 import {onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
+import {toggleMask,easeMask,maskShare} from './mask.js'
 
 export class Player {
   constructor(){
@@ -11,6 +12,8 @@ export class Player {
     this.cleanView=false
     this.vanished=false
     this.arrival=0
+    this.mask=false
+    this.visor=0
     this.traffic=new PlayerTraffic()
     this.respawn()
   }
@@ -74,6 +77,8 @@ export class Player {
       audio.play('slow')
     }else if(key==='KeyH'){
       this.cleanView=!this.cleanView
+    }else if(key==='KeyN'){
+      toggleMask(this,arena)
     }else if(key==='KeyF'){
       this.flying=!this.flying
       if(this.flying){
@@ -101,6 +106,7 @@ export class Player {
   look(dt,input,settings){
     const held=k=>Number(input.held(k))
     const speed=.00208*settings.sensitivity
+    easeMask(this,dt)
     this.dx=input.lookX*speed+(held('ArrowRight')-held('ArrowLeft'))*dt*1.78
     this.dy=input.lookY*speed+(held('ArrowDown')-held('ArrowUp'))*dt*1.49
     input.lookX=input.lookY=0
@@ -187,7 +193,7 @@ export class Player {
     // Vehicles advance after player movement and before the effects pass.
     this.followAnchor()
     // Keep the camera exactly aligned with the ray used for aiming.
-    return {eye:this.eye.clone(),q:this.q.clone(),fov:settings.fov,quality:settings.quality,slow:this.slow}
+    return {eye:this.eye.clone(),q:this.q.clone(),fov:settings.fov,quality:settings.quality,slow:this.slow,mask:maskShare(this)}
   }
 }
 

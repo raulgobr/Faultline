@@ -3,6 +3,7 @@ import {environmentGLSL,hazeGLSL,dustShadeGLSL} from './modules.js'
 import {shadowGLSL} from './shadows.js'
 import {RingStore} from './particles-shards.js'
 import {streams,STREAM,WIND} from '../game/effects-streamers.js'
+import {visorGLSL} from './visor.js'
 
 // Draws the lines of src/game/effects-streamers.js. Every piece is a real
 // volume, a soft cylinder between two planes, and the smoke along the line of
@@ -69,7 +70,7 @@ void main(){
   }
   gl_Position=vec4(at+jitter.xy,0.,1.);
 }`
-const fragment=frameBlock+mathGLSL+shadowGLSL+environmentGLSL+hazeGLSL+vary('in')+`
+const fragment=frameBlock+mathGLSL+shadowGLSL+environmentGLSL+hazeGLSL+visorGLSL+vary('in')+`
 uniform sampler2D gDepthMap;
 uniform sampler3D noise;
 uniform float now;
@@ -116,6 +117,7 @@ void main(){
   vec3 sky=mix(skyIrradiance(vec3(0.,-1.,0.)),skyIrradiance(vec3(0.,1.,0.)),.62+.38*face.y)*shade.y;
   vec3 tint=mix(vec3(.86,.87,.88),vec3(.028,.025,.023),soot);
   vec3 c=tint*(sunColor*beam+sky*.92);
+  float solid=airLeft(gl_FragCoord.xy*screen.zw); // to the vision mask, cold smoke is thin
   if(fire.x*exp(-age*fire.y)>.02){
     // Flames lick through the soot of a burning jet, drawn out along its way.
     // Measured by the time at which they left it, they run on across a joint.
@@ -123,10 +125,12 @@ void main(){
     vec3 tongue=vec3((now-age)*8.,dot(beside,across)*.19,dot(beside,cross(course,across))*.19);
     float heat=textureLod(noise,tongue,lod*.5).r*.62+textureLod(noise,tongue*2.9+.3,lod*.5+1.).r*.38;
     float lick=mix(1.,smoothstep(.3,.72,heat)*1.35,fire.z);
-    c+=vec3(1.,.36,.075)*fire.x*lick*exp(-age*fire.y);
+    float hot=fire.x*lick*exp(-age*fire.y);
+    c+=vec3(1.,.36,.075)*hot;
+    solid=max(solid,min(hot,1.));
   }
   c=throughAir(c,eye,p);
-  color=vec4(c*hide,hide)*shade.z;
+  color=vec4(c*hide,hide)*shade.z*solid;
 }`
 
 export class StreamerPass{
