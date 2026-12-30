@@ -63,3 +63,20 @@ test('a held car hurts people only when it is swung hard',()=>{
   assert.equal(outcome(12),true)
   assert.equal(outcome(6),false)
 })
+
+test('a thrown lamp post strikes without a blast, a heavy sculpture still tears a hole',t=>{
+  const {arena,events,b,front,take}=facade(t)
+  const hurl=(kind,mass)=>{
+    const eye=vec(b.x,14,front+18),dir=vec(0,0,-1),before=events.blast||0,obj=take(kind,eye,dir)
+    assert.ok(mass(obj.mass),kind+' '+obj.mass)
+    arena.held=null
+    arena.physics.hold(obj,false)
+    obj.thrown=3
+    obj.body.setLinvel(vec(0,0,-46),true)
+    for(let i=0;i<60;i++)arena.step(dt,{origin:eye,dir})
+    assert.equal(obj.thrown,0,kind+' arrived')
+    return (events.blast||0)-before
+  }
+  assert.equal(hurl('lamp',m=>m<.5),0)
+  assert.ok(hurl('sculpture',m=>m>=.5)>0)
+})

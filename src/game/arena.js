@@ -1133,7 +1133,9 @@ export class Arena {
     if (a.thrown>0 && speed>4) {
       a.thrown=0
       a.body.enableCcd(false)
-      if(!a.vehicle)this.blast(p,clamp(5+Math.sqrt(energy)*.056,6.6,10.3),normal.clone().negate(),{obj:b,p,...target},a)
+      // Something as light as a bin or a lamp post dents, it does not go off
+      // like a grenade.
+      if(!a.vehicle&&a.mass>=.5)this.blast(p,clamp(5+Math.sqrt(energy)*.056,6.6,10.3),normal.clone().negate(),{obj:b,p,...target},a)
       this.award(p,375)
     }
     // Crushing is governed by closing energy per tonne, not world speed.
