@@ -18,6 +18,7 @@ export function resolveContact(crowd,hit,direction,power,weapon,variant){
   const side=Math.sign((p.x-a.p.x)*a.face.z-(p.z-a.p.z)*a.face.x)||(a.id%2?1:-1)
   crowd.captureReaction?.(a)
   a.injury={down,bodyPart,side,duration,remaining:duration,pause}
+  a.due=0
   a.recover=Math.max(a.recover,pause)
   a.aiming=false
   a.jet=null

@@ -1,3 +1,5 @@
+import {KIND} from '../glsl.js'
+
 // The far shore, material 5. One instance per building mass. The integer
 // part of the seed picks a way of building, the fraction gives each lot its
 // own bays, floors, blinds and lamps. Openings are integrated over the whole
@@ -6,6 +8,7 @@
 //   0 glass curtain wall      1 ribbon windows     2 limestone piers
 //   3 punched brick           4 balcony flats      5 dark bronze grid
 //   6 blank wall or steel     7 copper roof        8 ground     9 containers
+//  10 deckhouse of a boat
 export const skylineGLSL=`
 // Share of the pixel inside the opening lo..hi of a grid with period one.
 vec2 openShare(vec2 x,vec2 px,vec2 lo,vec2 hi){
@@ -19,7 +22,7 @@ float bandShare(float x,float px,float lo,float hi){return openShare(vec2(x),vec
 // tint holds the height of those roofs, negative on the open waterfront.
 float skyShare(){
   float roofs=abs(tint.a);
-  if(roofs<2.||tint.a<0.&&dot(N.xz,w.xz)<0.)return 1.;
+  if(roofs<2.||roofs>900.||tint.a<0.&&dot(N.xz,w.xz)<0.)return 1.;
   float below=max(0.,roofs-w.y);
   return mix(1.,.24,below/(below+15.));
 }
@@ -70,7 +73,23 @@ void farCargo(inout Surface s,float lot){
   s.albedo=mix(vec3(.20,.15,.12),c*(.8+.3*noise2(local.xz*.9+local.y)),fade)*mix(.35,1.,full.x*full.y);
   s.rough=.55;
 }
+void farCabin(inout Surface s){
+  s.albedo=base*(.92+.12*noise2(local.xy*.6+local.z));
+  s.rough=.42;
+  if(abs(face.y)>.5)return;
+  float along=abs(face.x)>.5?local.z:local.x,wide=abs(face.x)>.5?size.z:size.x;
+  float pitch=wide/max(1.,floor(wide/1.7+.5));
+  vec2 at=vec2((along+wide*.5)/pitch,uv.y),px=max(fwidth(at),vec2(.002));
+  vec2 pane=openShare(at,px,vec2(.10,.36),vec2(.90,.80));
+  float glass=pane.x*pane.y,on=step(.35,hash12(floor(at)+size.xz));
+  s.albedo=mix(s.albedo,vec3(.025,.03,.033),glass);
+  s.rough=mix(s.rough,.08,glass);
+  s.f0=mix(.04,.06,glass);
+  s.emit+=vec3(1.,.70,.40)*(glass*on*(.05+.55*clamp(climate.x*.9+climate.y*.6,0.,1.)));
+}
 void farPlain(inout Surface s,float style,float lot){
+  if(tint.a<-900.)s.kind=${KIND.MOVING};
+  if(style==10.){farCabin(s);return;}
   if(style==8.){farGround(s,lot);return;}
   if(style==9.){farCargo(s,lot);return;}
   float along=dot(w,normalize(cross(vec3(0.,1.,0.),N)+1e-5));
@@ -84,7 +103,7 @@ void farPlain(inout Surface s,float style,float lot){
     s.rough=.6;
   }else s.albedo*=1.-.34*smoothstep(.45,.85,streak)*(1.-abs(N.y));
   // The tide leaves a dark, green band on walls and piles.
-  float tide=1.-smoothstep(-3.1,-1.9,w.y+.5*(patina-.5));
+  float tide=(1.-smoothstep(-3.1,-1.9,w.y+.5*(patina-.5)))*(tint.a<-900.?.45:1.);
   s.albedo=mix(s.albedo,vec3(.020,.026,.014)*(.7+.8*patina),tide*.88);
   s.rough=mix(s.rough,.35,max(tide*.7,climate.z*.5));
 }

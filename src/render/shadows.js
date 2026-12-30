@@ -92,6 +92,7 @@ export class Shadows{
     this.offset=new Matrix4()
     this.lastEye=vec(1e9,0,0)
     this.due=-1
+    this.limit=gl.getParameter(gl.MAX_TEXTURE_SIZE)
   }
   sampler(filter,mode){
     const gl=this.ctx.gl,s=gl.createSampler()
@@ -104,14 +105,15 @@ export class Shadows{
     return s
   }
   resize(quality){
-    const s=sizes[quality]
+    if(this.quality===quality)return
     this.quality=quality
-    const changed=[this.near.resize(s.near,s.near),this.city.resize(s.city,s.city),
-      this.shore.resize(s.shore,s.shore/2),this.flash.resize(s.flash*3,s.flash*2)]
-    if(changed[2])this.shoreDue=true
-    if(changed[3])this.flashViews.valid=false
-    if(changed[0]||changed[1])this.due=-1
-    this.texels=[NEAR_HALF*2/s.near,CITY[0]/s.city,1/s.shore,1/s.flash]
+    const s=sizes[quality],near=Math.min(s.near,this.limit),city=Math.min(s.city,this.limit)
+    this.near.resize(near,near)
+    this.city.resize(city,city)
+    this.due=-1
+    if(this.shore.resize(s.shore,s.shore/2))this.shoreDue=true
+    if(this.flash.resize(s.flash*3,s.flash*2))this.flashViews.valid=false
+    this.texels=[NEAR_HALF*2/near,CITY[0]/city,1/s.shore,1/s.flash]
   }
   setSun(sun){
     if(this.sun?.equals(sun))return
@@ -134,6 +136,7 @@ export class Shadows{
     this.due=-1
   }
   invalidate(){this.due=-1}
+  release(){this.shoreBatch=null}
   // Follow the player in block pairs, so small moves never shift a texel.
   follow(frame){
     const {x,z}=frame.eye

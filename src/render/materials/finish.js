@@ -1,6 +1,7 @@
 // Tools shared by the finishes of cars, people, metal and the device. All
 // patterns live in the space of the part, so they stay attached while it
 // drives, falls or turns, and fade out before they get finer than a pixel.
+// Powder and soot from collapses are added to every material by ground.js.
 export const finishGLSL=`
 // Part space to the space of the shading normal, and back.
 vec3 turned(vec3 v){return v+2.*cross(spin.xyz,cross(spin.xyz,v)+spin.w*v);}
@@ -28,29 +29,5 @@ void relief(inout Surface s,vec3 slope){
 void coat(inout Surface s,vec3 colour,float rough,float amount){
   s.albedo=mix(s.albedo,colour,amount);
   s.rough=mix(s.rough,rough,amount);
-}
-// Powder that collapses leave behind. The ground layer is stored per square
-// metre, the air above it in sixteen slices with the wind direction.
-vec2 historySpot(vec2 q){return vec2(q.x,(q.y+(w.z< -349.?1.:0.))*.5);}
-vec2 powderAt(vec2 q,float layer){
-  vec2 slice=vec2(mod(layer,4.),floor(layer*.25));
-  return textureLod(historyMap,historySpot((slice+clamp(q,.004,.996))*.25),0.).ba;
-}
-float fallenDust(vec3 up){
-  vec2 q=(w.xz+vec2(0.,w.z< -349.?600.:0.))/512.+.5;
-  if(max(abs(q.x-.5),abs(q.y-.5))>.48)return 0.;
-  float ground=w.y<3.1?textureLod(historyMap,historySpot(q),0.).g:0.;
-  float l=clamp((w.y-2.)*.125,0.,15.);
-  vec2 air=mix(powderAt(q,floor(l)),powderAt(q,ceil(l)),fract(l));
-  float angle=(air.y-.5)*6.283185,facing=clamp(-dot(up.xz,vec2(cos(angle),sin(angle))),0.,1.);
-  return max(ground*clamp(.3+up.y*.75,0.,1.),air.x*clamp(.19+up.y*.84+facing*.68,0.,1.));
-}
-void dustOver(inout Surface s,float patches){
-  float powder=fallenDust(s.normal);
-  if(powder<.004)return;
-  float amount=clamp(powder*(1.15+.9*(patches-.5)),0.,.93);
-  coat(s,vec3(.44,.4,.345),.95,amount);
-  s.f0=mix(s.f0,.03,amount);
-  if(amount>.5)s.metal=0.;
 }
 `
