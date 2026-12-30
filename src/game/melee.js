@@ -1,9 +1,9 @@
 import {vec,UP,clamp,TOOLS,MAT} from './common.js'
 import {resolveContact} from './outcomes.js'
 
-const noBreak=new Set(['tower','ground','ruin','bridge','falling','section'])
+const noBreak=new Set(['tower','ground','ruin','bridge','boat','falling','section'])
 const timber=new Set(['tree','bench','picnic','desk'])
-const steel=new Set(['lamp','lantern','bin','rack','fence','shelter','basket','sign','bridge','chair'])
+const steel=new Set(['lamp','lantern','bin','rack','fence','shelter','basket','sign','bridge','boat','chair'])
 const swingAxis=vec(),lateral=vec(),vertical=vec()
 
 function material(hit){

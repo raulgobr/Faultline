@@ -4,6 +4,7 @@ import { vec, quat, ID, MAT as M, H, EDGE, TAU, cssColor } from './common.js'
 import { surface, terrain, materials, paintMap } from './software-materials.js'
 import { foundationParts, ruinParts } from './ruin-model.js'
 import {displayed} from './motion.js'
+import {eachAfloat} from './fleet-motion.js'
 import {CENTRAL,NORTH,onNorthbank} from './world.js'
 import {CraterMesh} from './crater-mesh.js'
 import {crowdShapes} from './crowd-mesh.js'
@@ -581,7 +582,7 @@ export class SoftwareRenderer {
     }
     const far=distance>this.detailRange+10
     const minimum=far?3:distance>this.trimRange*.7?.85:0
-    if(!span&&!o.rubble&&!o.active&&distance>188)return
+    if(!span&&!o.rubble&&!o.active&&distance>188&&o.kind!=='boat')return
     if((o.vehicle||o.military)&&o.p.y<4&&!far){
       const yaw=Math.atan2(2*(o.q.y*o.q.w+o.q.x*o.q.z),1-2*(o.q.y*o.q.y+o.q.x*o.q.x))
       turn.setFromAxisAngle(vertical,yaw)
@@ -831,6 +832,7 @@ export class SoftwareRenderer {
     this.windowId.fill(0)
     for(const o of arena.objects)this.object(displayed(o,view))
     for(const o of arena.falling)this.object(displayed(o,view))
+    eachAfloat(arena,o=>this.object(displayed(o,view)))
     if(arena.crowd)for(const a of arena.crowd.parts){
       this.fading=a.coverage<1?a.coverage*64:0
       this.part(a)

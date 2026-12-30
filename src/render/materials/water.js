@@ -117,6 +117,7 @@ void waterSurface(inout Surface s){
   scum=mix(scum,.5,smoothstep(.12,1.1,wide));
   float froth=splashes(p,sea.slope,air,scum);
   froth=max(froth,wakes(p,wide,sea.slope,air,scum));
+  froth=max(froth,boiling(p,sea.slope,air,scum));
 
   // Foam gathers along walls and piers: a thin line that breathes with the
   // waves, and loose strands a little further out.

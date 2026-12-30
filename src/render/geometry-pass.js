@@ -79,7 +79,7 @@ void main(){
     paneAxis=turn(vec3(1.,0.,0.));
   }
   if(id==9.)swayLeaf();
-  if(id==5.&&pigment.a<-900.)sail();
+  if(id==5.&&pigment.a<-999.)sail();
   gl_Position=pass*vec4(w,1.);
   if(device>.5)gl_Position.z=mix(-gl_Position.w,gl_Position.z,.032);
 }
@@ -262,7 +262,7 @@ export class GeometryPass{
     p.set('pass',frame.viewProj.elements).set('device',0).set('mover',0).set('excavation',0)
     for(const name of ['turbulence','labels','leaves','interiors','stores','glassMap'])p.tex(name,t[name])
     p.tex('pbrColor',t.pbrColor,gl.TEXTURE_2D_ARRAY).tex('pbrDetail',t.pbrDetail,gl.TEXTURE_2D_ARRAY).set('pbrMean',t.pbrMean)
-    this.shoreline.bind(p,frame.time)
+    this.shoreline.bind(p,frame)
     p.set('ripples',fx.ripples??stillWater)
     p.tex('officeView',this.roomTarget.texture).tex('historyMap',history).tex('excavationMap',cut)
     this.draw(scene.world)

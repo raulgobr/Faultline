@@ -8,7 +8,8 @@
 //   world          towers, street furniture, bridges, ruins    changed owners
 //   terrain        ground, roads, fixed parts                  never
 //   far[i].batch   far shore sectors and boats, if .visible    never
-//   moving         traffic, crews, people, debris, sections    every frame
+//   moving         traffic, crews, people, debris, sections,   every frame
+//                  boats that were hit
 //   rooms          people in windows, drivers                  when posed
 //   ground.shade   contact shade, ground.spill light pools     every frame
 //   shadowCity     closed storeys and wreckage of all towers   changed owners
@@ -43,6 +44,7 @@ import {Sightlines} from './occlusion.js'
 import {displayed} from './motion.js'
 import {Tracks,TAG} from './tracks.js'
 import {ruinParts} from './ruin-model.js'
+import {placeFleet} from './fleet-view.js'
 export {exterior} from './tower-parts.js'
 
 const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
@@ -135,6 +137,7 @@ export class SceneBatches{
     this.placeSpans(eye,castShadows)
     this.placeCars(this.props.cars,view,detail,castShadows)
     this.placeOthers(this.props.others,view,detail,castShadows)
+    placeFleet(this,arena,view,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)
     if(arena.crowd)this.placePeople(arena.crowd,eye,castShadows)

@@ -8,7 +8,7 @@ import {KIND} from '../glsl.js'
 //   0 glass curtain wall      1 ribbon windows     2 limestone piers
 //   3 punched brick           4 balcony flats      5 dark bronze grid
 //   6 blank wall or steel     7 copper roof        8 ground     9 containers
-//  10 deckhouse of a boat
+//  10 deckhouse of a boat   11 burnt steel
 export const skylineGLSL=`
 // Share of the pixel inside the opening lo..hi of a grid with period one.
 vec2 openShare(vec2 x,vec2 px,vec2 lo,vec2 hi){
@@ -87,13 +87,23 @@ void farCabin(inout Surface s){
   s.f0=mix(.04,.06,glass);
   s.emit+=vec3(1.,.70,.40)*(glass*on*(.05+.55*clamp(climate.x*.9+climate.y*.6,0.,1.)));
 }
+// What a fire leaves of a boat: soot in clouds, rust where the paint fell off.
+void farBurnt(inout Surface s,float lot){
+  float cloud=noise2(local.xz*.8+local.y*.9+lot*13.),flake=noise2(local.xy*2.1+local.zz*1.7+lot*47.);
+  s.albedo=mix(base*(.45+.9*cloud),vec3(.085,.040,.022),.6*smoothstep(.60,.82,flake));
+  s.rough=.94;
+}
 void farPlain(inout Surface s,float style,float lot){
-  if(tint.a<-900.)s.kind=${KIND.MOVING};
+  bool boat=tint.a<-900.;
+  if(boat)s.kind=${KIND.MOVING};
   if(style==10.){farCabin(s);return;}
+  if(style==11.){farBurnt(s,lot);return;}
   if(style==8.){farGround(s,lot);return;}
   if(style==9.){farCargo(s,lot);return;}
-  float along=dot(w,normalize(cross(vec3(0.,1.,0.),N)+1e-5));
-  float streak=noise2(vec2(along*.8,w.y*.06)+lot*30.),patina=noise2(vec2(along,w.y)*.35+lot*9.);
+  // Stains stay where they are on the plating of a boat under way.
+  vec3 at=boat?local:w,side=boat?face:N;
+  float along=dot(at,normalize(cross(vec3(0.,1.,0.),side)+1e-5));
+  float streak=noise2(vec2(along*.8,at.y*.06)+lot*30.),patina=noise2(vec2(along,at.y)*.35+lot*9.);
   s.albedo=base*(.80+.34*patina);
   s.rough=.85;
   if(style==7.){
@@ -103,7 +113,7 @@ void farPlain(inout Surface s,float style,float lot){
     s.rough=.6;
   }else s.albedo*=1.-.34*smoothstep(.45,.85,streak)*(1.-abs(N.y));
   // The tide leaves a dark, green band on walls and piles.
-  float tide=(1.-smoothstep(-3.1,-1.9,w.y+.5*(patina-.5)))*(tint.a<-900.?.45:1.);
+  float tide=(1.-smoothstep(-3.1,-1.9,w.y+.5*(patina-.5)))*(boat?.45:1.);
   s.albedo=mix(s.albedo,vec3(.020,.026,.014)*(.7+.8*patina),tide*.88);
   s.rough=mix(s.rough,.35,max(tide*.7,climate.z*.5));
 }

@@ -170,7 +170,7 @@ export function burn(fx,f,dt,physics){
     if(f.obj.submerged)return false
     f.p.copy(f.obj.p)
     f.p.y+=Math.min(.83,(f.obj.s?.y??1)*.32)
-    f.p.y=Math.max(fx.street(f.p)+.31,f.p.y)
+    if(onLand(f.p.x,f.p.z))f.p.y=Math.max(fx.street(f.p)+.31,f.p.y)
   }else if(f.check&&(f.support-=dt)<=0&&!support(fx,f,physics))return false
   const r=f.r*Math.min(1,f.life*.84),distance=Math.sqrt(f.p.distanceToSquared(fx.eye))
   if(distance>170+fx.quality*110)return true
