@@ -161,9 +161,10 @@ export class Renderer{
     this.ground.render(frame,g,this.hdr,scene.ground)
     ctx.mark('volume')
     this.dust.step(frame.dt)
-    this.volume.render(frame,g,this.hdr)
+    // These two read scene depth, so they draw into the image alone.
+    this.volume.render(frame,g,this.lighting.target)
     ctx.mark('particles')
-    this.particles.render(frame,g,this.hdr,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
+    this.particles.render(frame,g,this.lighting.target,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
     ctx.mark('post')
     this.post.render(frame,g,this.lighting.target.texture)
     this.defaults()
