@@ -1,8 +1,8 @@
 // The one place that chooses which implementation of each module is used.
 export {Environment,environmentGLSL} from './stand-ins.js'
 export {CityLight,cityLightGLSL} from './city-light.js'
-export {Occlusion,occlusionGLSL} from './stand-ins.js'
-export {Reflections,reflectionGLSL} from './stand-ins.js'
+export {Occlusion,occlusionGLSL} from './occlusion.js'
+export {Reflections,reflectionGLSL} from './reflections.js'
 export {Volume,hazeGLSL} from './stand-ins.js'
 export {Dust} from './stand-ins.js'
 export {Particles} from './stand-ins.js'
