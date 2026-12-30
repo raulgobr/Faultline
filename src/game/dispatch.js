@@ -26,42 +26,66 @@ export function releaseDispatch(arena){
   frames.delete(arena)
 }
 
-// Share projected road obstructions across the whole dispatch wave. Vehicles
-// can become dynamic at any angle, so use the rotated box and bottom height.
-function obstacles(arena) {
-  const prior=frames.get(arena)
+// Project one body onto the street. Vehicles can become dynamic at any angle,
+// so use the rotated box and bottom height. Returns whether it is in the way.
+function project(a,held,into){
+  if(!(a.vehicle||a.military||a.active) || !a.s || !a.p || a===held)return false
+  if(a.rubble && !a.vehicle && (a.mass<.24 || a.s.x+a.s.z<1.6))return false
+  const {x,y,z,w}=a.q, s=a.s
+  const height=Math.abs(x*y+z*w)*s.x+Math.abs(.5-x*x-z*z)*s.y+Math.abs(y*z-x*w)*s.z
+  const bottom=a.p.y-height
+  if(bottom>4 || a.p.y+height<.21)return false
+  into.a=a
+  into.p=a.p
+  into.x=Math.abs(.5-y*y-z*z)*s.x+Math.abs(x*y-z*w)*s.y+Math.abs(x*z+y*w)*s.z
+  into.z=Math.abs(x*z-y*w)*s.x+Math.abs(y*z+x*w)*s.y+Math.abs(.5-x*x-y*y)*s.z
+  into.bottom=bottom
+  // A civilian's speed is the driver's cruise setting. It survives the
+  // handoff to physics, even when the wreck comes to rest in a parking bay.
+  into.moving=!a.wrecked&&!a.resting&&!a.stopped&&
+    (a.vehicle?!a.active&&(a.velocity??a.speed)>.15:a.military&&a.speed>.15)
+  return true
+}
+
+// Share projected road obstructions across the whole dispatch wave. The
+// records refer to live positions, so drivers may go on using a frame for a
+// moment. Planning a route always starts from the current state of the city.
+const GLANCE=.1
+function survey(arena,patience=0){
+  const frame=frames.get(arena)
   const count=arena.ruins?.length||0
-  const changed=!prior||prior.pileCount!==count||prior.revision!==arena.ruinRevision
-  if(prior && !changed && prior.time===arena.time && prior.count===arena.objects.length)return prior.list
+  const changed=!frame||frame.pileCount!==count||frame.revision!==arena.ruinRevision
+  if(frame&&!changed){
+    const age=arena.time-frame.time
+    if(age===0&&frame.count===arena.objects.length||age>=0&&age<patience)return frame
+  }
+  const next=frame??{list:[],pool:[],piles:[],serial:0}
   // Each permanent pile is widest at its base. Keep that footprint in both
   // approach planning and the live lane-change / braking probes.
-  const piles=changed?(arena.ruins||[]).filter(a=>!a.elevated).map(a=>({
-    a,p:a.p,x:a.s.x*.5,z:a.s.z*.5,bottom:a.p.y
-  })):prior.piles
-  const list=[]
+  if(changed)next.piles=(arena.ruins||[]).filter(a=>!a.elevated).map(a=>({
+    a,p:a.p,x:a.s.x*.5,z:a.s.z*.5,bottom:a.p.y,moving:false
+  }))
+  const {list,pool}=next
+  list.length=0
   for(const a of arena.objects){
-    if(!(a.vehicle||a.military||a.active) || !a.s || !a.p || a===arena.held)continue
-    if(a.rubble && !a.vehicle && (a.mass<.24 || a.s.x+a.s.z<1.6))continue
-    const {x,y,z,w}=a.q, s=a.s
-    const height=Math.abs(x*y+z*w)*s.x+Math.abs(.5-x*x-z*z)*s.y+Math.abs(y*z-x*w)*s.z
-    const bottom=a.p.y-height
-    if(bottom>4 || a.p.y+height<.21)continue
-    const rx=Math.abs(.5-y*y-z*z)*s.x+Math.abs(x*y-z*w)*s.y+Math.abs(x*z+y*w)*s.z
-    const rz=Math.abs(x*z-y*w)*s.x+Math.abs(y*z+x*w)*s.y+Math.abs(.5-x*x-y*y)*s.z
-    // A civilian's speed is the driver's cruise setting. It survives the
-    // handoff to physics, even when the wreck comes to rest in a parking bay.
-    const moving=!a.wrecked&&!a.resting&&!a.stopped&&
-      (a.vehicle?!a.active&&(a.velocity??a.speed)>.15:a.military&&a.speed>.15)
-    list.push({a,p:a.p,x:rx,z:rz,bottom,moving})
+    const record=pool[list.length]??={a:null,p:null,x:0,z:0,bottom:0,moving:false}
+    if(project(a,arena.held,record))list.push(record)
   }
-  if(piles.length)list.push(...piles)
-  if(Number.isFinite(arena.time))frames.set(arena,{list,time:arena.time,count:arena.objects.length,piles,pileCount:count,revision:arena.ruinRevision})
-  return list
+  for(const pile of next.piles)list.push(pile)
+  next.serial++
+  next.time=arena.time
+  next.count=arena.objects.length
+  next.pileCount=count
+  next.revision=arena.ruinRevision
+  if(Number.isFinite(arena.time))frames.set(arena,next)
+  return next
 }
+const obstacles=arena=>survey(arena).list
 
 // Centerline distance is measured through a straight, optional quarter circle
 // and final straight. The last few metres can ease into a curbside bay.
-function course(r,d) {
+const probe={x:0,z:0,fx:0,fz:0,scale:1}
+function course(r,d,out={x:0,z:0,fx:0,fz:0,scale:1}) {
   let x,z,fx,fz
   if(d<r.enter){
     fx=r.first.x
@@ -95,7 +119,12 @@ function course(r,d) {
     gradient=b.offset*6*t*(1-t)/b.ramp*(d<(b.from+b.to)*.5?1:-1)
   }
   const scale=1/Math.sqrt(1+gradient*gradient)
-  return {x:x-fz*offset,z:z+fx*offset,fx:(fx-fz*gradient)*scale,fz:(fz+fx*gradient)*scale,scale}
+  out.x=x-fz*offset
+  out.z=z+fx*offset
+  out.fx=(fx-fz*gradient)*scale
+  out.fz=(fz+fx*gradient)*scale
+  out.scale=scale
+  return out
 }
 
 // Oriented vehicle footprint against the other object's street projection.
@@ -147,6 +176,7 @@ function contactMargin(p,r,h){
     Math.abs(dz*p.fx-dx*p.fz)-r.width-x*h.z-z*h.x)-1e-8
 }
 
+const corridor=[]
 function evaluate(route,traffic,reserved,best) {
   const {start,goal,half,width,first,last}=route
   const reach=distance(route.target,start)
@@ -165,7 +195,8 @@ function evaluate(route,traffic,reserved,best) {
   }
   const left=Math.min(start.x,goal.x)-10,right=Math.max(start.x,goal.x)+10
   const top=Math.min(start.z,goal.z)-10,bottom=Math.max(start.z,goal.z)+10
-  const near=[]
+  const near=corridor
+  near.length=0
   for(const h of traffic){
     if(h.p.x+h.x<left || h.p.x-h.x>right || h.p.z+h.z<top || h.p.z-h.z>bottom)continue
     if(overlaps(beginning,half,width,h,1.45))return Infinity
@@ -173,7 +204,7 @@ function evaluate(route,traffic,reserved,best) {
     near.push(h)
   }
   for(let d=0;d<route.length;d+=3.5) {
-    const p=course(route,d)
+    const p=course(route,d,probe)
     for(const h of reserved)if(overlaps(p,half,width,h,.31))score+=9
     for(const h of near){
       if(!overlaps(p,half,width,h,.38))continue
@@ -186,12 +217,15 @@ function evaluate(route,traffic,reserved,best) {
   return score
 }
 
+const ANNULUS=126
 export function approach(arena,u,target,sequence,fire=null) {
   const grid=localGrid(target.z)
   target=streetTarget(target,grid)
   const [cruise,accel,brake]=driving[u.kind]
-  const traffic=obstacles(arena).filter(h=>h.a!==u && h.bottom<u.s.y)
-  nearbyCutouts(arena.craters,target,126,traffic)
+  // No candidate starts or passes further out than this from the scene.
+  const traffic=obstacles(arena).filter(h=>h.a!==u && h.bottom<u.s.y &&
+    Math.abs(h.p.x-target.x)<ANNULUS+h.x && Math.abs(h.p.z-target.z)<ANNULUS+h.z)
+  nearbyCutouts(arena.craters,target,ANNULUS,traffic)
   const reserved=[]
   for(const {a} of traffic){
     if(!a.military || a.stopped || !a.route)continue
@@ -277,13 +311,21 @@ function slide(p,offset,angle){
   return p
 }
 
+// The course can swing across every lane of a street on the way.
+const SWERVE=9
+const within=[]
 function clearance(r,near,horizon) {
   if(!near.length)return Infinity
+  const {x,z}=course(r,r.travel,probe),reach=horizon+r.half+SWERVE
+  within.length=0
+  for(const h of near)
+    if(Math.abs(h.p.x-x)<reach+h.x&&Math.abs(h.p.z-z)<reach+h.z)within.push(h)
+  if(!within.length)return Infinity
   for(let d=0;d<horizon+1.25;d+=1.25){
     const sample=Math.min(d,horizon)
-    const p=course(r,r.travel+sample)
+    const p=course(r,r.travel+sample,probe)
     if(r.skid)slide(p,r.skid.offset,r.skid.angle)
-    for(const h of near)if(overlaps(p,r.half,r.width,h,h.margin??(r.skid ? .04 : .31)))return Math.max(0,sample-1.6)
+    for(const h of within)if(overlaps(p,r.half,r.width,h,h.margin??(r.skid ? .04 : .31)))return Math.max(0,sample-1.6)
   }
   return Infinity
 }
@@ -296,10 +338,10 @@ function bypass(r,near,gap,room) {
   const shifts=r.curb?fromCurb:fromLane
   r.cooldown=.25
   // Hold the opposite lane until the rear axle passes a long pile.
-  const probe=course(r,r.travel+gap+1.6)
+  const ahead=course(r,r.travel+gap+1.6)
   let span=24
-  for(const h of near)if((h.a.kind==='ruin'||h.radius)&&overlaps(probe,r.half,r.width,h,.52)){
-    const depth=2*(Math.abs(probe.fx)*h.x+Math.abs(probe.fz)*h.z)
+  for(const h of near)if((h.a.kind==='ruin'||h.radius)&&overlaps(ahead,r.half,r.width,h,.52)){
+    const depth=2*(Math.abs(ahead.fx)*h.x+Math.abs(ahead.fz)*h.z)
     span=Math.max(span,depth+2*r.half+Math.min(gap,13)+2.5)
   }
   const end=r.travel+gap+span
@@ -462,6 +504,30 @@ function reverse(r,u,near,dt,time){
   }
 }
 
+// Everything in the way around a moving unit. The list of candidates lasts
+// as long as the survey behind it, and their positions stay live. A skid is
+// resolved to the centimetre, against whatever stands there right now.
+const LOOK=53
+function surroundings(arena,u,r){
+  const frame=survey(arena,r.skid?0:GLANCE),seen=r.seen??=[],near=r.near??=[]
+  if(r.serial!==frame.serial){
+    r.serial=frame.serial
+    seen.length=0
+    for(const h of frame.list){
+      if(h.a===u || h.bottom>=u.s.y)continue
+      if(Math.abs(h.p.x-u.p.x)<LOOK+h.x&&Math.abs(h.p.z-u.p.z)<LOOK+h.z)seen.push(h)
+    }
+  }
+  near.length=0
+  nearbyCutouts(arena.craters,u.p,LOOK,near)
+  const start=r.skid&&slide(course(r,r.travel),r.skid.offset,r.skid.angle)
+  for(const h of seen){
+    if(start&&overlaps(start,r.half,r.width,h,.05))near.push({...h,margin:contactMargin(start,r,h)})
+    else near.push(h)
+  }
+  return near
+}
+
 export function driveUnit(arena,u,dt) {
   const r=u.route
   if(dt<=0||!r)return
@@ -478,15 +544,7 @@ export function driveUnit(arena,u,dt) {
   }
   if(u.stopped&&!r.skid&&(!r.staged||arena.time<r.staged))return
   const remaining=r.length-r.travel
-  const near=[]
-  const start=r.skid&&slide(course(r,r.travel),r.skid.offset,r.skid.angle)
-  nearbyCutouts(arena.craters,u.p,53,near)
-  for(const h of obstacles(arena)){
-    if(h.a===u || h.bottom>=u.s.y)continue
-    if(Math.abs(h.p.x-u.p.x)>=53+h.x||Math.abs(h.p.z-u.p.z)>=53+h.z)continue
-    if(start&&overlaps(start,r.half,r.width,h,.05))near.push({...h,margin:contactMargin(start,r,h)})
-    else near.push(h)
-  }
+  const near=surroundings(arena,u,r)
   if(r.skid&&u.reversing){
     r.reverseTo=null
     stage(r,u,arena.time)

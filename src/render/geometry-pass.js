@@ -2,6 +2,7 @@ import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
 import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
 import {leafSway} from './materials/foliage.js'
+import {boatSail} from './materials/water.js'
 import {Shoreline} from './materials/shoreline.js'
 import {geometry} from '../game/geometry.js'
 
@@ -23,7 +24,7 @@ layout(location=5) in vec4 rotation;
 layout(location=6) in vec4 pigment;
 ${varyings('out')}
 vec3 turn(vec3 p){return p+2.*cross(rotation.xyz,cross(rotation.xyz,p)+rotation.w*p);}
-${leafSway}
+${leafSway}${boatSail}
 void main(){
   id=dimensions.w;
   seed=center.w;
@@ -74,6 +75,7 @@ void main(){
     paneAxis=turn(vec3(1.,0.,0.));
   }
   if(id==9.)swayLeaf();
+  if(id==5.&&pigment.a<-900.)sail();
   gl_Position=pass*vec4(w,1.);
   if(device>.5)gl_Position.z=mix(-gl_Position.w,gl_Position.z,.032);
 }
@@ -180,16 +182,21 @@ export class GeometryPass{
   release(){
     for(const d of this.lists.values()){this.ctx.gl.deleteBuffer(d.buffer);this.ctx.gl.deleteVertexArray(d.vao)}
     this.lists.clear()
+    this.shoreline.city=null
   }
   // Instance lists may name the changed range. Without one, all is sent.
   upload(list,d){
-    const gl=this.ctx.gl,size=list.count*16
+    const gl=this.ctx.gl,size=list.count*16,from=list.dirtyFrom,partial=from>=0
     gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
-    const from=list.dirtyFrom,to=list.dirtyTo
-    if(d.size>=size&&from>=0&&to>from)gl.bufferSubData(gl.ARRAY_BUFFER,from*64,list.array,from*16,(Math.min(to,list.count)-from)*16)
-    else{
-      gl.bufferData(gl.ARRAY_BUFFER,list.array.subarray(0,size),gl.DYNAMIC_DRAW)
-      d.size=size
+    if(partial&&d.size>=size){
+      // The range may lie behind the end of a list that shrank. WebGL reads
+      // a length of zero as "everything", so an empty range sends nothing.
+      const to=Math.min(list.dirtyTo,list.count)
+      if(to>from)gl.bufferSubData(gl.ARRAY_BUFFER,from*64,list.array,from*16,(to-from)*16)
+    }else{
+      // A list that grows by ranges gets its spare rows at once.
+      d.size=partial?list.array.length:size
+      gl.bufferData(gl.ARRAY_BUFFER,list.array,gl.DYNAMIC_DRAW,0,d.size)
     }
     list.dirty=false
     if(from!==undefined)list.dirtyFrom=list.dirtyTo=-1
@@ -241,7 +248,7 @@ export class GeometryPass{
     p.set('pass',frame.viewProj.elements).set('device',0).set('mover',0).set('excavation',0)
     for(const name of ['turbulence','labels','leaves','interiors','stores','glassMap'])p.tex(name,t[name])
     p.tex('pbrColor',t.pbrColor,gl.TEXTURE_2D_ARRAY).tex('pbrDetail',t.pbrDetail,gl.TEXTURE_2D_ARRAY).set('pbrMean',t.pbrMean)
-    this.shoreline.bind(p)
+    this.shoreline.bind(p,frame.time)
     p.set('ripples',fx.ripples??stillWater)
     p.tex('officeView',this.roomTarget.texture).tex('historyMap',history).tex('excavationMap',cut)
     this.draw(scene.world)

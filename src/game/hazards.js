@@ -1,14 +1,35 @@
 import {clamp,ID,quat,UP,vec} from './common.js'
 import {WORLD} from './world.js'
-import {crewHeight} from './crowd.js'
+import {crewHeight} from './crowd-person.js'
+import {TILE} from './crowd-grid.js'
 
 // Crowd.hitBins contains live feet positions, padded by the capsule radius
 // at cell boundaries. No Rapier colliders or all-pairs scans for pedestrians.
-const TILE=12, edgeCell=Math.ceil(-WORLD.top/TILE)
+const edgeCell=Math.ceil(-WORLD.top/TILE)
 const zero=vec(), travel=vec(), spin=vec(), arm=vec(), speed=vec()
 const center=vec(), spine=vec(), sweep=vec(), half=vec(), inverse=quat()
 const crossed=vec(), gap=vec(), axes=[vec(1),UP,vec(0,0,1)]
 const normal=vec(), upper=vec()
+// The tallest person, plus the width of their capsule.
+const REACH=1.4
+
+// Nearly every vehicle and piece of rubble passes nobody at all. Look for
+// feet within reach on the ground plan before any vector maths.
+function someoneNear(grid,p,reach){
+  const x0=Math.floor((p.x-reach)/TILE),x1=Math.floor((p.x+reach)/TILE)
+  const z0=Math.floor((p.z-reach)/TILE),z1=Math.floor((p.z+reach)/TILE)
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+    const bin=grid.get(x*128+z)
+    if(!bin)continue
+    for(let i=0;i<bin.length;i++){
+      const q=bin[i].p,dx=q.x-p.x
+      if(dx>reach||dx<-reach)continue
+      const dz=q.z-p.z
+      if(dz<=reach&&dz>=-reach)return true
+    }
+  }
+  return false
+}
 
 // In the hull's local frame a moving upright capsule sweeps a parallelogram
 // (spine x travel) with a rounded edge. Test the box face normals and the
@@ -113,8 +134,10 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
     const bin=crowd.hitBins.get(x*128+z)
     if(!bin)continue
-    for(const a of bin){
-      if(a.dead||a.p.y>p.y+reach+.4||a.p.y+2.1<p.y-reach)continue
+    // A hit takes the person out of this bin, and the last one fills the gap.
+    for(let i=bin.length-1;i>=0;i--){
+      const a=bin[i]
+      if(!a||a.dead||a.p.y>p.y+reach+.4||a.p.y+2.1<p.y-reach)continue
       const size=a.style.size
       arm.subVectors(a.p,p)
       arm.y+=crewHeight(a)-.095*size
@@ -136,6 +159,49 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
   }
 }
 
+// Bound the sweep on the ground plan. The sum of the half extents is never
+// shorter than half the diagonal that trace() uses.
+const span=(s,v,dt)=>(s.x+s.y+s.z)*.5+Math.sqrt(v.x*v.x+v.y*v.y+v.z*v.z)*dt+REACH
+
+// A car with nobody within a few metres of it cannot reach anyone during the
+// next ticks either. Count those down instead of asking again. The count
+// follows the slot in the list, so a replaced car waits a moment at most.
+const LOOKAHEAD=1.6,CLOSING=6
+function advanceTraffic(crowd,cars,dt){
+  if(!(crowd.clear?.length>=cars.length))crowd.clear=new Uint8Array(cars.length+64)
+  const {clear}=crowd
+  for(let i=0;i<cars.length;i++){
+    if(clear[i]>0){clear[i]--;continue}
+    const car=cars[i],v=car.velocity
+    // A driver who sees nobody beside the car cannot touch anyone either.
+    if(car.active||car.bystander===false||v<(car.hulls ? .03 : 12))continue
+    const reach=(car.s.x+car.s.z)*.5+v*dt+REACH
+    if(!someoneNear(crowd.hitBins,car.p,reach+LOOKAHEAD)){
+      clear[i]=Math.min(20,Math.floor(LOOKAHEAD/((v+CLOSING)*dt)))
+      continue
+    }
+    if(!someoneNear(crowd.hitBins,car.p,reach))continue
+    // Stock vehicles carry a bumper, cabin and axle hulls. A coarse traffic
+    // proxy without those shapes cannot resolve a low-speed bumper contact.
+    trace(crowd,car,travel.set(0,0,-v).applyQuaternion(car.q),zero,dt,car.hulls?7:12,!!car.hulls)
+  }
+}
+
+function advanceDebris(crowd,obj,dt){
+  const v=obj.beforeV,w=obj.beforeW||zero,s=obj.s
+  // Rubble at rest cannot strike anyone, and most of a ruin is at rest. Even
+  // a heavy load has to close at .6 m/s, half of it squared from each term.
+  const quick=v.x*v.x+v.y*v.y+v.z*v.z+(w.x*w.x+w.y*w.y+w.z*w.z)*(s.x*s.x+s.y*s.y+s.z*s.z)
+  if(quick<.18&&!obj.hulls)return
+  if(!obj.hulls&&!someoneNear(crowd.hitBins,obj.p,span(s,v,dt)))return
+  // Masses are tonnes. Light chips need substantially higher speeds
+  // (at least 2 kJ), while heavy sections can crush at lower speeds.
+  const mass=obj.mass
+  const vehicle=!!(obj.vehicle&&!obj.military&&obj.hulls)
+  const floor=vehicle?7:clamp(7.75-.75*mass,4,7)
+  trace(crowd,obj,v,w,dt,Math.max(floor,Math.sqrt(4/mass)),vehicle,obj.rubble&&mass>=.5)
+}
+
 export function advanceHazards(arena,dt){
   const {crowd}=arena
   if(!crowd?.hitBins?.size)return
@@ -143,23 +209,9 @@ export function advanceHazards(arena,dt){
     if(!s.hanging)trace(crowd,s,s.velocity,spin.copy(s.axis).multiplyScalar(s.spin),dt,3)
   }
   for(const obj of arena.active){
-    if(!obj.beforeV||obj===arena.held)continue
-    // Masses are tonnes. Light chips need substantially higher speeds
-    // (at least 2 kJ), while heavy sections can crush at lower speeds.
-    const mass=obj.mass
-    const vehicle=!!(obj.vehicle&&!obj.military&&obj.hulls)
-    const floor=vehicle?7:clamp(7.75-.75*mass,4,7)
-    trace(crowd,obj,obj.beforeV,obj.beforeW||zero,dt,Math.max(floor,Math.sqrt(4/mass)),vehicle,
-      obj.rubble&&mass>=.5)
+    if(obj.beforeV&&obj!==arena.held)advanceDebris(crowd,obj,dt)
   }
-  // Stock vehicles carry a bumper, cabin and axle hulls. A coarse traffic
-  // proxy without those shapes cannot resolve a low-speed bumper contact.
-  for(const car of arena.cars){
-    // A driver who sees nobody beside the car cannot touch anyone either.
-    if(car.active||car.bystander===false||car.velocity<(car.hulls ? .03 : 12))continue
-    trace(crowd,car,travel.set(0,0,-car.velocity).applyQuaternion(car.q),zero,dt,
-      car.hulls?7:12,!!car.hulls)
-  }
+  advanceTraffic(crowd,arena.cars,dt)
   if(arena.response)for(const u of arena.response.units){
     if(u.hp>0&&u.speed>=9)trace(crowd,u,u.v,zero,dt,9)
   }
