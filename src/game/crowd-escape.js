@@ -3,9 +3,11 @@ import {cell,curbWalk} from './crowd-grid.js'
 import {crewHeight} from './crowd-person.js'
 import {exposedRooms} from './interior.js'
 import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
+import {interrupt,letGo,trip} from './crowd-mood.js'
 
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
-  auto:24,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8}
+  auto:24,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
+  creak:40,crushFront:58,facadeBurst:26}
 const empties={blast:true,collapse:true,shatter:true,impact:true,fire:true}
 const sq=(x,z)=>x*x+z*z
 const ahead=vec(),behind=vec()
@@ -15,9 +17,10 @@ export function alarm(crowd,a,source,relay=true){
     ahead.subVectors(a.dest.p,a.p)
     if(ahead.dot(behind.subVectors(source,a.p))>0)[a.dest,a.from]=[a.from,a.dest]
   }
+  if(a.partner&&a.down<=0)letGo(a)
+  interrupt(a)
   a.threat.copy(source)
   a.panic=Math.max(a.panic,6+crowd.rng()*7)
-  a.wait=0
   a.heardAt=0
   a.due=0
   a.warnUntil=relay?crowd.time+1.6:0
@@ -32,7 +35,12 @@ export function warn(crowd,a,source,delay,indirect){
   a.due=Math.min(a.due,crowd.tick+crowd.ticksUntil(when))
 }
 
-function hear(crowd,p,limit){
+// A pressure wave pushes over whoever stands just outside its lethal radius.
+function shove(crowd,a,d2,wave){
+  if(d2<wave*wave&&a.trait*17%1>Math.sqrt(d2)/wave)trip(crowd,a,1.3+a.trait*1.6)
+}
+
+function hear(crowd,p,limit,wave=0){
   let checked=false
   crowd.nearby(p,limit,a=>{
     if(a.role!=='civilian')return
@@ -41,6 +49,8 @@ function hear(crowd,p,limit){
     if(a.panic){
       if(d2<a.p.distanceToSquared(a.threat))a.threat.copy(p)
       a.panic=Math.max(a.panic,4)
+      if(a.act&&d2<30**2)interrupt(a)
+      shove(crowd,a,d2,wave)
       return
     }
     if(a.heardAt&&a.heardAt<crowd.time+.17)return
@@ -51,6 +61,7 @@ function hear(crowd,p,limit){
       crowd.witness.update(crowd.arena.city.towers,p)
     }
     const hidden=crowd.witness.hidden(a.p.x-p.x,a.p.y+1.44-p.y,a.p.z-p.z,.18,.26,.18)
+    if(!hidden)shove(crowd,a,d2,wave)
     const lag=.067+crowd.rng()*.135+Math.sqrt(d2)/330+(hidden?.52:0)
     crowd.warn(a,p,lag,false)
   })
@@ -94,7 +105,7 @@ function leapOut(crowd,tower,p){
     crowd.schedule(tower,p,.11+i*.32+crowd.rng()*.22,{hole:holes[i]})
 }
 
-export function event(crowd,kind,p,size=1){
+export function event(crowd,kind,p,size=1,dir=null,obj=null){
   if(kind==='collapse'&&p)crowd.spectacle={p:p.clone(),until:crowd.time+5}
   const minor=kind==='impact'&&size<5
   const radius=minor?14:danger[kind]
@@ -103,7 +114,8 @@ export function event(crowd,kind,p,size=1){
     if(crowd.time<crowd.nextMinor)return
     crowd.nextMinor=crowd.time+.12
   }
-  hear(crowd,p,radius+Math.min(18,size))
+  crowd.danger.event(kind,p,size,dir,obj)
+  hear(crowd,p,radius+Math.min(18,size),kind==='blast'?size*1.7:0)
   if(minor||!empties[kind])return
   const range=kind==='collapse'?35:kind==='shatter'?6:14+size*.72
   for(const tower of crowd.arena.city.towers){

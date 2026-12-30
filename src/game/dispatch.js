@@ -1,7 +1,8 @@
 import { PITCH, UP, clamp, vec, quat } from './common.js'
 import { localGrid, landAt, NORTH, CENTRAL } from './world.js'
 import { fireReachable } from './fire-access.js'
-import { nearbyCutouts, axleLost } from './road-course.js'
+import { nearbyCutouts, axleLost, crossingRoom } from './road-course.js'
+import { inView } from './spawn-sight.js'
 
 const driving={patrol:[18,5,8],engine:[13,2.7,6],apc:[14,3,6],tank:[10,2.1,5]}
 const LANE=1.86, SHOULDER=4.94
@@ -217,7 +218,8 @@ function evaluate(route,traffic,reserved,best) {
   return score
 }
 
-const ANNULUS=126
+// A start in plain view only wins when every hidden street is blocked.
+const ANNULUS=126, SEEN=60
 export function approach(arena,u,target,sequence,fire=null) {
   const grid=localGrid(target.z)
   target=streetTarget(target,grid)
@@ -239,8 +241,15 @@ export function approach(arena,u,target,sequence,fire=null) {
   const standOff=traffic.some(h=>h.radius&&distance(h.p,target)<h.radius+13)
   const ranges=standOff?[16,22,11,-16,-22,-11,28,-28,34,-34]:[16,22,11,-16,-22,-11]
   const radius=7.6+half*.4
+  const views=new Map()
+  const seen=({x,z})=>{
+    const key=Math.round(x)*4096+Math.round(z)
+    if(!views.has(key))views.set(key,inView(arena,{x,z},u.s.y*.6))
+    return views.get(key)
+  }
   const consider=r=>{
-    const score=evaluate(r,traffic,reserved,best)
+    let score=evaluate(r,traffic,reserved,best)
+    if(score<best&&seen(r.start))score+=SEEN
     if(score<best){best=score;route=r}
   }
   // With the spawn annulus at most two blocks across, enumerate every
@@ -528,6 +537,36 @@ function surroundings(arena,u,r){
   return near
 }
 
+// Brake for anyone on foot in the lane, or about to step into it. If they do
+// not clear it by themselves, the siren sends them to the side.
+const driver={p:null,s:null,velocity:0,axis:0,turn:null,bystander:false}
+const front={x:0,y:0,z:0}
+let siren=null
+function makeWay(a){
+  if(a.role!=='civilian'||a.panic>0||a.down>0||a.partner)return
+  a.threat.copy(siren.p)
+  a.panic=1.5
+  a.due=0
+}
+function footRoom(arena,u,r){
+  const {crowd}=arena
+  if(!crowd?.hitBins?.size)return Infinity
+  const {fx,fz}=course(r,r.travel,probe)
+  driver.p=u.p
+  driver.s=u.s
+  driver.velocity=u.speed
+  driver.axis=Math.abs(fx)>.5?1:0
+  const room=crossingRoom(driver,crowd.hitBins,fx,fz,r.brake)
+  if(room<3&&r.waiting>1&&!(arena.time<r.siren)){
+    r.siren=arena.time+1
+    siren=u
+    front.x=u.p.x+fx*(r.half+2)
+    front.z=u.p.z+fz*(r.half+2)
+    crowd.nearby?.(front,4,makeWay)
+  }
+  return Math.max(0,room)
+}
+
 export function driveUnit(arena,u,dt) {
   const r=u.route
   if(dt<=0||!r)return
@@ -573,7 +612,7 @@ export function driveUnit(arena,u,dt) {
   if(r.bypass && r.travel>=r.bypass.to)r.bypass=null
   let gap=clearance(r,near,Math.min(remaining,25))
   if(bypass(r,near,gap,remaining-r.merge))gap=Infinity
-  const room=Math.min(gap,remaining)
+  const room=Math.min(gap,remaining,r.skid?Infinity:footRoom(arena,u,r))
   let target=Math.min(r.cruise,Math.sqrt(2*r.brake*room))
   if(r.travel<r.exit){
     const entry=Math.max(0,r.enter-r.travel)

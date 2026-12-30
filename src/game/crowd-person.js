@@ -1,4 +1,5 @@
 import {vec} from './common.js'
+import {MOOD} from './crowd-mood.js'
 
 export const UNIFORMED={engine:true,patrol:true,apc:true}
 export const crewHeight=a=>(a.style?.size||1)*1.02-Math.min(.28,a.recover||0)
@@ -52,6 +53,30 @@ export class Person{
     this.indirect=false
     this.warnUntil=0
     this.transient=undefined
+    // What they are doing, for the drawing code, and the reasons behind it.
+    // `trait` is a fixed number from 0 to 1 that stands for their character.
+    this.mood=MOOD.CALM
+    this.act=0
+    this.look=vec()
+    this.nod=0
+    this.trait=0
+    this.shaken=0
+    this.tripAt=0
+    this.down=0
+    this.partner=null
+    this.limp=0
+    this.limpSide=1
+    this.limpUntil=0
+    this.dusted=0
+    // The path of a falling building that they are in.
+    this.strip=null
+    // A place to pause at, and the closed area they came to see.
+    this.spot=null
+    this.spotAct=0
+    this.spotFor=0
+    this.spotLook=null
+    this.show=null
+    this.bored=0
     // Tiles of the live grid.
     this.cells=[]
     this.lo=UNSET
@@ -81,6 +106,9 @@ export class Person{
     this.offset=0
     this.fire=null
     this.jet=null
+    this.think=0
+    this.patience=0
+    this.searched=0
     // A fall.
     this.fallPose=null
     this.impactBody=null
