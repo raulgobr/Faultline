@@ -1,0 +1,75 @@
+import {vec,clamp,MAT as M} from './common.js'
+import {updateUnit} from './fleet.js'
+import {SMOKE} from './effects-kinds.js'
+
+// What one sees of a vehicle that the player drives: wheels that steer and follow
+// the road, brake lamps, smoke of tyres and of a dying engine, marks on the road.
+
+const p=vec(),drift=vec(),TRAVEL=.1
+const STOP=0xff4924
+
+// The tyre, the rim and the spokes of each wheel.
+function partsOf(obj,wheels){
+  const rolling=obj.full.filter(a=>a.rolling)
+  for(const a of wheels)a.parts=rolling.filter(b=>b.p.x*a.x>0&&Math.abs(b.p.z-a.z)<.3)
+}
+function lampsOf(u){
+  return u.full.filter(a=>a.mat===M.GLOW&&a.p.z>u.s.z*.42&&!u.strobes.some(s=>s.a===a)&&(a.color>>16&255)>2*(a.color>>8&255))
+    .map(a=>({a,color:a.color}))
+}
+// `rest` puts everything back where the model has it.
+export function moveWheels(arena,obj,dt,rest=false){
+  const {tyres}=obj
+  if(!tyres)return
+  if(!obj.vehicle)return moveUnit(arena,obj,dt,rest)
+  if(!tyres.wheels[0].parts)partsOf(obj,tyres.wheels)
+  for(const a of tyres.wheels){
+    const by=(rest?0:clamp(a.press,-TRAVEL,TRAVEL))-a.shown
+    if(Math.abs(by)<.002&&!rest)continue
+    a.shown+=by
+    for(const b of a.parts)b.p.y+=by
+  }
+  // An angle of zero would leave the wheels where they were, see steerWheels().
+  for(const wheel of obj.steering)wheel.angle=tyres.steer||1e-4
+}
+function moveUnit(arena,u,dt,rest){
+  const {tyres}=u
+  for(const a of tyres.wheels)if(a.steers)a.joint.shift.y=rest?0:clamp(a.press,-TRAVEL,TRAVEL)
+  u.speed=rest?0:Math.abs(tyres.speed)
+  u.reversing=tyres.speed<0
+  u.viewDistance=0
+  updateUnit(u,dt,arena.time,null)
+  tyres.lamps??=lampsOf(u)
+  for(const {a,color} of tyres.lamps)a.color=tyres.braking&&!rest?STOP:color
+}
+
+const LOOSE={ruin:true,section:true,falling:true}
+// White smoke from a tyre that slides, dust from one that runs over rubble.
+export function burnRubber(arena,craft,dt){
+  const {fx}=arena,{tyres}=craft.obj
+  craft.rub-=dt
+  if(!fx?.puff||craft.rub>0)return
+  craft.rub=.05
+  const speed=Math.abs(tyres.speed)
+  for(const a of tyres.wheels){
+    if(!a.ground)continue
+    const dusty=LOOSE[a.ground.kind]||a.ground.rubble
+    if(dusty?speed<3||Math.random()>.4:!a.sliding)continue
+    p.copy(a.at).y+=.12
+    drift.copy(craft.v).multiplyScalar(.12).y=.5
+    if(dusty)fx.puff(p,drift,.7+speed*.05,1.5,0x9d9384,SMOKE,.3)
+    else fx.puff(p,drift,.55+Math.random()*.4,1.1+Math.random()*.6,0xc9c7c4,SMOKE,.26)
+  }
+}
+export function smoulder(arena,craft,dt){
+  const {fx}=arena,share=craft.hp/craft.maxHp
+  if(share>.4||!fx?.puff)return
+  craft.smoke-=dt
+  if(craft.smoke>0)return
+  craft.smoke=.07+share*.35
+  const {obj}=craft
+  p.set(0,obj.s.y*.12,-obj.s.z*.42).applyQuaternion(obj.q).add(obj.p)
+  drift.copy(craft.v).multiplyScalar(.25).y=1.7
+  const grey=share>.25?0xb4b2ae:0x3a3835
+  fx.puff(p,drift,.7+(1-share)*.8,1.5+Math.random()*.8,grey,SMOKE,.25+.5*(.4-share))
+}

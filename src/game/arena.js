@@ -31,6 +31,7 @@ import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
 import { SLOT as SHOTGUN, fireShell, advanceShotgun } from './shotgun.js'
 import { intercept } from './missiles.js'
 import { advanceShell } from './tank-gun.js'
+import { rollOut } from './pilot-car.js'
 import { launchVector, leadPath, markStrike } from './sighting.js'
 import { advanceHazards } from './hazards.js'
 import { releaseDispatch } from './dispatch.js'
@@ -888,6 +889,7 @@ export class Arena {
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null
+    if(this.rolling?.length)rollOut(this,dt)
     advanceTraffic(this,dt,origin)
     for (const a of this.active) {
       if (a.thrown>0) {
