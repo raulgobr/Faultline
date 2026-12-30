@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {vec,rot} from '../src/game/common.js'
+import {vec,seeded} from '../src/game/common.js'
 import {Physics} from '../src/game/physics.js'
 import {Craters} from '../src/game/craters.js'
 import {Arena} from '../src/game/arena.js'
@@ -8,7 +8,11 @@ import {Player} from '../src/game/player.js'
 import {deposit,settleRuins} from '../src/game/ruins.js'
 import {ruinParts} from '../src/game/ruin-model.js'
 import {destination} from '../src/game/navigation.js'
-import {fallImpact} from '../src/game/structure.js'
+import {breakTile,shear,weakestJoint} from '../src/game/structure.js'
+import {advanceBlocks} from '../src/game/crush-front.js'
+import {frameOf} from '../src/game/block.js'
+import {footing} from '../src/game/footing.js'
+import {makeTower} from '../src/game/district.js'
 
 await Physics.ready()
 const down=vec(0,-1)
@@ -128,26 +132,22 @@ test('GRO-04 adjacent impacts on the wall of a capped crater each cut fresh grou
   assert.ok(Math.abs(depths[0]-depths[1])<.05)
 })
 
-test('a narrow crater peak catches the underside of a broad span between its corners',t=>{
+test('every bay of a broad span stands on the crater wall right below it',t=>{
   const a=scene(t)
   a.craters.hit(vec(),17,true)
-  function impact(bottom,x=2,z=0,w=5.2,d=4,yaw=0){
-    const q=rot(0,yaw),basis=[vec(1),vec(0,1),vec(0,0,1)].map(n=>n.applyQuaternion(q))
-    const h={half:vec(w,2,d),offset:vec(),y:2,
-      x:w*Math.abs(basis[0].x)+d*Math.abs(basis[2].x),
-      z:w*Math.abs(basis[0].z)+d*Math.abs(basis[2].z)}
-    const s={p:vec(x,2+bottom,z),q,hulls:[h],frame:{low:vec(0,-2),bottom:h,basis,x:h.x,z:h.z}}
-    return fallImpact(s,[],[],null,[],[],a.craters)
+  const b=makeTower(3,1,5,5,4,1,seeded(10),12)
+  for(const tile of b.rows[0].tiles)breakTile(b.rows[0],tile)
+  const s=shear(b,weakestJoint(b),vec(20))
+  s.p.y=s.s.y*.5-2.4
+  s.frame=frameOf(s)
+  const contacts=advanceBlocks([s],footing(a),1/60)
+  assert.ok(contacts.length>8&&contacts.length<25)
+  for(const {at,depth,kind} of contacts){
+    assert.equal(kind,'ground')
+    // Away from the bowl the block meets the pavement above the bare ground.
+    const ground=a.craters.heightAt(at.x,at.z)===null?.16:ray(a,at.x,at.z).p.y
+    assert.ok(Math.abs(at.y+depth-ground)<.002&&ground>at.y)
   }
-  const peak=ray(a,7,-3).p.y
-  for(const bottom of [.1,.17,peak-.002]){
-    const contact=impact(bottom)
-    assert.ok(contact?.at.x===7&&contact.at.z===-3)
-    assert.ok(Math.abs(contact.at.y-peak)<.00001)
-    assert.ok(Math.abs(bottom+contact.correction-peak)<.00001)
-  }
-  assert.ok(!impact(peak+.002))
-  // The same vertex falls inside this beam's axis-aligned footprint,
-  // but outside its rotated box. A broad-phase check alone would hit.
-  assert.ok(!impact(peak-.002,6,-2,1.5,.06,-Math.PI/4))
+  // Bays over the deep middle of the bowl hang free.
+  assert.ok(contacts.every(({at})=>Math.hypot(at.x,at.z)>2))
 })

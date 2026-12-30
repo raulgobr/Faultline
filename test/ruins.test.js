@@ -4,6 +4,7 @@ import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {deposit,settleRuins,MAX_RUINS} from '../src/game/ruins.js'
 import {foundationParts,ruinParts} from '../src/game/ruin-model.js'
+import {MAX_RUBBLE} from '../src/game/debris.js'
 import {breakTile} from '../src/game/structure.js'
 import {vec,ID,EDGE,UP} from '../src/game/common.js'
 
@@ -99,7 +100,7 @@ test('a ground floor collapse leaves immovable masonry after the loose rubble bu
   for(const tile of row.tiles)breakTile(row,tile)
   a.wound(b,row.tiles,vec(b.x,2,b.z),'cut')
   const input={origin:vec(3,55,96),dir:UP}
-  for(let i=0;i<180;i++)a.step(stepSize,input)
+  for(let i=0;i<300;i++)a.step(stepSize,input)
   assert.equal(b.rows.length,0)
   const site=a.ruins.find(r=>r.p.x===b.x&&r.p.z===b.z)
   assert.ok(site&&site.s.y>1)
@@ -114,11 +115,13 @@ test('a ground floor collapse leaves immovable masonry after the loose rubble bu
       assert.ok(piece.s.x>0&&piece.s.y>0&&piece.s.z>0)
     }
   }
-  assert.ok(a.ruins.some(r=>r!==site),'the falling upper floors landed too')
-  for(let i=0;i<215;i++){
-    a.addRubble({kind:'rubble',rubble:true,active:true,p:vec(i%15,3,Math.floor(i/15)),q:ID,s:vec(.3,.3,.3)},vec(),false)
+  // The whole building came straight down, so its rubble is in one heap that
+  // is far higher and wider than that of a single storey.
+  assert.ok(site.heap&&site.volume>1000&&site.s.x>b.w&&site.s.y>5)
+  for(let i=0;i<MAX_RUBBLE+20;i++){
+    a.addRubble({kind:'rubble',rubble:true,active:true,p:vec(i%20,3,Math.floor(i/20)),q:ID,s:vec(.3,.3,.3)},vec(),false)
   }
-  assert.ok(a.rubble.size<200)
+  assert.ok(a.rubble.size<=MAX_RUBBLE)
   a.time+=3600
   for(let i=0;i<45;i++)a.step(stepSize,input)
   assert.ok(a.ruins.includes(site)&&site.colliders.every(c=>c.isValid()))

@@ -45,10 +45,19 @@ export function massOf(obj) {
   }
 }
 
+// Debris and falling blocks come and go by the dozen during a collapse. The
+// next step brings them into the queries, which is soon enough for a ray.
+const passing=obj=>obj.rubble||obj.kind==='falling'
+
 function collisionGroups(obj) {
-  if(obj.kind==='falling')return groups(FALLING,WORLD|SOLID|RUBBLE|HELD)
+  if(obj.kind==='falling')return groups(obj.hanging?FALLING|SOLID:FALLING,WORLD|SOLID|RUBBLE|HELD)
   if(!obj.rubble)return groups(SOLID)
-  return obj.mass<.05?groups(CHIP,WORLD|SOLID|RUBBLE|HELD):groups(RUBBLE)
+  // What a block sheds is on its way out from under it. A guided body would
+  // squeeze it through the nearest wall. Blocks at rest are solid again.
+  // Whole floor slabs also pass each other in the air. They break on landing,
+  // and the pieces then stack up like any other rubble.
+  const mask=0xffff&~(obj.crushed?FALLING:0)&~(obj.crushed&&obj.kind==='section'?RUBBLE:0)
+  return obj.mass<.05?groups(CHIP,WORLD|SOLID|RUBBLE|HELD):groups(RUBBLE,mask)
 }
 
 // Project the half extents of an oriented box onto a world-space axis.
@@ -325,7 +334,7 @@ export class Physics {
       return c
     })
     obj.collider=obj.colliders[0]
-    this.dirty=true
+    if(!passing(obj))this.dirty=true
     return body
   }
   reshape(obj){
@@ -403,6 +412,10 @@ export class Physics {
     }
     obj.active=true
   }
+  // A severed block changes sides when it comes to rest or starts to move.
+  regroup(obj){
+    for(const c of obj.colliders??[])c.setCollisionGroups(collisionGroups(obj))
+  }
   hold(obj,on){
     const mask=on ? groups(HELD,WORLD|SOLID|RUBBLE|FALLING) : collisionGroups(obj)
     for(const c of obj.colliders)c.setCollisionGroups(mask)
@@ -420,7 +433,7 @@ export class Physics {
         this.wallPairs.delete(c.handle)
       }
       dropBody(this.scene,obj.body)
-      this.dirty=true
+      if(!passing(obj))this.dirty=true
     }else for(const c of obj.colliders||[obj.collider])this.release(c)
     obj.collider=obj.colliders=obj.body=null
   }
@@ -436,8 +449,9 @@ export class Physics {
     this.scene.timestep=stepSize
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
-  ray(origin,dir,max=400,skip=null,includeDebris=false) {
-    this.sync()
+  // `rough` accepts a wall that was meshed again a moment ago being missed.
+  ray(origin,dir,max=400,skip=null,includeDebris=false,rough=false) {
+    if(!rough)this.sync()
     const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
       undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|CHIP:0)),skip?.collider,skip?.body)
     const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)

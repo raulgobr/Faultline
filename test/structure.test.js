@@ -4,9 +4,11 @@ import { Arena } from '../src/game/arena.js'
 import { Physics,stepSize } from '../src/game/physics.js'
 import { makeTower } from '../src/game/district.js'
 import { H,rot,seeded,vec } from '../src/game/common.js'
-import {
-  breakTile,detachUnsupported,weakestJoint,shear,topple,fallImpact,braceImpact,pointVelocity,fragments
-} from '../src/game/structure.js'
+import {breakTile,detachUnsupported,weakestJoint,shear,pointVelocity,fragments} from '../src/game/structure.js'
+import {advanceBlocks} from '../src/game/crush-front.js'
+import {frameOf} from '../src/game/block.js'
+import {launch} from '../src/game/collapse.js'
+import {Score} from '../src/game/score.js'
 
 await Physics.ready()
 
@@ -19,29 +21,6 @@ function cantilever(floor) {
   const row = b.rows[floor]
   for (const tile of row.tiles) if (tile.i>2) breakTile(row,tile)
   return b
-}
-
-function fallToContact(b,other) {
-  const s = shear(b,weakestJoint(b),vec(b.w/2,30,0))
-  const speed = s.spin
-  for (let i=0;i<420;i++) {
-    topple(s,stepSize)
-    assert.ok(Number.isFinite(s.p.y+s.velocity.y+s.angle))
-    // The entire stump here is intact. No moving corner may enter it.
-    for (const x of [-.5,.5]) for (const z of [-.5,.5]) {
-      const corner = vec(x*s.s.x,-.5*s.s.y,z*s.s.z).applyQuaternion(s.q).add(s.p)
-      if (Math.abs(corner.x)<b.w*.5 && Math.abs(corner.z)<b.d*.5) {
-        assert.ok(corner.y>=b.top-1e-5)
-      }
-    }
-    const contact = fallImpact(s,[b,other])
-    if (contact) {
-      assert.ok(contact.other===other)
-      assert.ok(s.spin>speed)
-      return {s,contact}
-    }
-  }
-  assert.fail('The section never contacted its neighbor')
 }
 
 test('disconnected bays fall, but a severed stack is retained for progressive collapse',()=>{
@@ -69,9 +48,8 @@ test('disconnected bays fall, but a severed stack is retained for progressive co
   assert.equal(b.rows[4].scar,0)
   const s = shear(b,joint,vec(0,14,0))
   assert.equal(s.layers.length,14)
-  assert.ok(s.pancake)
   assert.equal(b.top,b.base+H*3)
-  topple(s,stepSize)
+  assert.equal(advanceBlocks([s],{towers:[b],crest:1,level:()=>0},stepSize).length,0)
   assert.ok(Math.abs(s.velocity.y+9.81*stepSize)<1e-6)
 })
 
@@ -85,34 +63,77 @@ test('the same eccentric loss buckles loaded columns before unloaded ones',()=>{
   assert.ok(low.delay>0)
 })
 
-test('a bridge needs both bearing surfaces and stays still until one is destroyed',()=>{
-  for (const removeFoot of [false,true]) {
-    const b = cantilever(10), other = block(56,6,25)
-    const {s,contact} = fallToContact(b,other)
-    const chips = braceImpact(s,contact)
-    assert.ok(chips.length>0)
-    assert.ok(s.hanging.other===other)
-    assert.equal(s.velocity.lengthSq(),0)
-    const p = s.p.clone(), q = s.q.clone()
-    for (let i=0;i<120;i++) topple(s,stepSize)
-    assert.ok(s.p.equals(p) && s.q.equals(q))
-    for (const {row,tile} of (removeFoot?s.foot:s.hanging).anchors) breakTile(row,tile)
-    topple(s,stepSize)
-    assert.ok(s.hanging===null)
-    assert.ok(!s.q.equals(q))
-  }
+// Just enough of an arena to let one severed block fall on one stump.
+function site(t,b){
+  const events=[]
+  const a=Object.assign(Object.create(Arena.prototype),{
+    city:{towers:[b]},physics:new Physics(),score:new Score(),objects:[],active:new Set(),rubble:new Set(),
+    changed:new Set(),ruins:[],ruinOwners:new Set(),settling:new Set(),falling:[],bridges:[],revision:0,ruinRevision:0,
+    emit(kind,p,size,dir,obj){events.push({kind,p,size,dir,obj})},random:seeded(445),time:1
+  })
+  t.after(()=>a.physics.dispose())
+  a.physics.rebuild(b)
+  const run=n=>{for(let i=0;i<n;i++){a.time+=stepSize;a.advanceFalls(stepSize)}}
+  return {a,events,run}
+}
+
+test('a block comes to rest on columns that can carry it and falls again once they are shot away',t=>{
+  const b=block(0,5,12),{a,run}=site(t,b)
+  for(const tile of b.rows[8].tiles)breakTile(b.rows[8],tile)
+  const s=shear(b,weakestJoint(b),vec(20,30,0))
+  s.p.y-=H-.04
+  s.frame=frameOf(s)
+  launch(a,s)
+  run(90)
+  assert.ok(s.hanging?.rest&&s.hanging.supports.length>12)
+  assert.equal(s.velocity.lengthSq(),0)
+  const p=s.p.clone(),q=s.q.clone()
+  run(120)
+  assert.ok(s.p.equals(p)&&s.q.equals(q)&&s.bays===75)
+  for(const tile of b.rows.at(-1).tiles)if(tile.i>1)breakTile(b.rows.at(-1),tile)
+  run(12)
+  assert.ok(!s.hanging&&s.velocity.y<0&&!s.q.equals(q))
 })
 
-test('a heavy strike breaks into independently rotating sections with roof equipment',()=>{
-  const b = cantilever(2), other = block(56,6,25)
-  const {s,contact} = fallToContact(b,other)
-  assert.ok(pointVelocity(s,contact.at).length()>10)
-  assert.equal(braceImpact(s,contact),undefined)
-  const pieces = fragments(s)
-  assert.ok(pieces.length>=8 && pieces.length<=20)
-  const base = pieces[0], top = pieces.at(-1)
+test('the storeys under a falling block are crushed one after the other, and the front tells about each',t=>{
+  const b=block(0,5,16),{a,events,run}=site(t,b)
+  // Only the corners and the middle are left, so the block goes straight down.
+  const row=b.rows[8],left=tile=>tile.i%4===0&&tile.j%4===0||tile.i===2&&tile.j===2
+  for(const tile of row.tiles)if(!left(tile))breakTile(row,tile)
+  b.failure={joint:weakestJoint(b),source:vec(20,34,0),at:0}
+  const heights=[],speeds=[]
+  let falling=0
+  for(let i=0;i<150;i++){
+    run(1)
+    falling=Math.max(falling,a.falling.length)
+    heights.push(b.rows.length)
+    speeds.push(Math.min(0,...a.falling.map(s=>s.velocity.y)))
+  }
+  assert.ok(falling>0)
+  // It starts slowly on the buckling storey and never gains more than gravity.
+  assert.ok(speeds[20]> -3&&Math.min(...speeds)< -9)
+  for(let i=1;i<speeds.length;i++)assert.ok(speeds[i-1]-speeds[i]<9.82*stepSize+.35)
+  for(let i=1;i<heights.length;i++)assert.ok(heights[i-1]-heights[i]<=2,'storeys go one by one')
+  assert.ok(heights.at(-1)<8)
+  const fronts=events.filter(e=>e.kind==='crushFront')
+  assert.ok(fronts.length>1)
+  for(let i=1;i<fronts.length;i++)assert.ok(fronts[i].p.y<fronts[i-1].p.y)
+  for(const {size,dir,obj} of fronts){
+    assert.ok(size===b.w*.5&&Number.isFinite(dir.x+dir.y+dir.z))
+    assert.ok(obj.width===b.w&&obj.depth===b.d&&obj.storeys===1&&obj.volume>0&&obj.speed>=0)
+  }
+  assert.ok(events.some(e=>e.kind==='facadeBurst'&&Math.abs(e.dir.length()-1)<1e-6))
+})
+
+test('rigid pieces of a shattered block keep its spin, all of its parts and the roof equipment',()=>{
+  const s=shear(cantilever(2),weakestJoint(cantilever(2)),vec(20,30,0))
+  s.spin=.8
+  s.velocity.set(0,-11,0)
+  const pieces=fragments(s)
+  assert.ok(pieces.length>=8&&pieces.length<=20)
+  const base=pieces[0],top=pieces.at(-1)
   assert.ok(pointVelocity(s,top.p).distanceTo(pointVelocity(s,base.p))>5)
-  const count = s.layers.reduce((n,row)=>n+row.tiles.reduce((n,t)=>n+(t.alive?t.parts.length+1:0),0),0)
+  const count=s.layers.reduce((n,row)=>n+row.tiles.reduce((n,t)=>n+(t.alive?t.parts.length+1:0),0),0)
   assert.equal(pieces.reduce((n,o)=>n+o.parts.length,0),count+s.crown.length)
 })
 
@@ -133,29 +154,22 @@ function opening(t,height) {
   return {a,events,run,s,origin,dir}
 }
 
-test('two opening bolts create a shootable bridge, and destroying the support releases it',t=>{
-  const {a,s,run,origin,dir} = opening(t,66)
-  run(198)
-  const contact = s.hanging
-  assert.ok(contact)
-  assert.ok(contact.other.rows.some(r=>r.scar))
+test('a falling block can be cut open in the air, and nothing of it is left behind',t=>{
+  const {a,s,run,origin,dir}=opening(t,66)
+  run(30)
   dir.copy(s.p).sub(origin).normalize()
-  const before = a.physics.ray(origin,dir)
+  const before=a.physics.ray(origin,dir)
   assert.ok(before.obj===s)
-  const live = ()=>s.layers.reduce((n,r)=>n+r.tiles.length-r.scar,0)
-  const initial = live()
+  const live=()=>s.layers.reduce((n,r)=>n+r.tiles.length-r.scar,0)
+  const initial=live()
   run(1,true,1)
   run(2)
   assert.ok(live()<initial)
-  const after = a.physics.ray(origin,dir)
-  assert.ok(!after || after.dist>before.dist+1)
-  assert.ok(s.hanging===contact)
-  a.blast(contact.at,9.65,contact.normal.clone().negate())
-  run(1)
-  assert.ok(s.hanging===null)
-  run(80)
-  assert.ok(!a.falling.includes(s))
-  assert.ok(s.body===null)
+  dir.copy(s.p).sub(origin).normalize()
+  const after=a.physics.ray(origin,dir)
+  assert.ok(!after||after.obj!==s||after.dist>before.dist-1.5)
+  run(330)
+  assert.ok(!a.falling.includes(s)&&s.body===null)
   assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
 })
 
@@ -163,11 +177,14 @@ test('the lower opening shot transfers impact damage and momentum into the next 
   const {a,s,events,run} = opening(t,54)
   const neighbor = a.city.towers.find(b=>b.x===-28 && b.z===28)
   assert.ok(neighbor.rows.every(row=>!row.scar))
-  let frames = 0
-  while (a.falling.includes(s) && ++frames<270) run(1)
+  let frames = 0, slabs = 0
+  while (a.falling.some(o=>o.tower===s.tower) && ++frames<360) {
+    run(1)
+    slabs = Math.max(slabs,a.objects.filter(o=>o.kind==='section' && o.body.isDynamic() && o.body.linvel().x<0).length)
+  }
   assert.ok(!a.falling.includes(s))
-  assert.ok(neighbor.rows.reduce((n,row)=>n+row.scar,0)>10)
+  assert.ok(neighbor.floorsAtStart>neighbor.rows.length || neighbor.rows.reduce((n,row)=>n+row.scar,0)>10)
   assert.ok(events.some(e=>e.kind==='impact' && e.size>12))
-  assert.ok(a.objects.some(o=>o.kind==='section' && o.body.isDynamic() && o.body.linvel().x<0))
+  assert.ok(slabs>0)
   assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
 })

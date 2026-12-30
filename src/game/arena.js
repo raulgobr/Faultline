@@ -10,13 +10,12 @@ import { GuidedCars } from './guided-cars.js'
 import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
 import {
-  breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, shear,
-  chipSection, blastExposure, topple, fallImpact, braceImpact, pointVelocity, fragments, scrapeSections
+  breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, blastExposure
 } from './structure.js'
-import { debrisParts, scars, tornRoof, wreckage } from './wreckage.js'
-import { crushGroup } from './crush.js'
-import { retireRubble } from './masonry.js'
+import { scars } from './wreckage.js'
 import { shedRoof } from './roof-support.js'
+import { breakMix, dropIslands, crash, split, piece, addRubble, land } from './debris.js'
+import { collapse, advanceFalls, lower } from './collapse.js'
 import { roofStrike,ejectRoof } from './meteor-roof.js'
 import { rubbleImpact } from './rubble-impact.js'
 import { ram, follow, RAM_SPEED } from './held-impact.js'
@@ -29,23 +28,27 @@ import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
 import { launchVector, leadPath, markStrike } from './sighting.js'
 import { advanceHazards } from './hazards.js'
 import { releaseDispatch } from './dispatch.js'
-import { deposit, settleRuins, releaseRuins, catchRoof } from './ruins.js'
+import { settleRuins, releaseRuins } from './ruins.js'
 
 const IMPULSE_RADIUS = 9.65
-const MAX_RUBBLE = 195
 const maxReach = 420
-
-// Keep the event audible to the crowd. The visible spray depends on the
-// perimeter and the material actually exposed by the fracture.
-function breakMix(tiles,b){
-  let outside=0
-  for(const tile of tiles)if(tile.wall)outside++
-  const cladding=b.residential?.28:b.style===2||b.style===4?.42:.92
-  return {glazing:cladding*Math.sqrt(outside/Math.max(1,tiles.length)),brick:b.residential}
-}
 
 // Simulation runs on the fixed physics clock. The real-time score timer is
 // independent, so engaging slow time never gives extra time in Time Attack.
+// Cars and trees caught between a falling block and the street are pressed
+// flat, not shot up, away or into the road by the solver pushing the shapes
+// apart. Nothing leaves a collapse much faster than a falling floor.
+const squeezed=4
+const shoved=18
+const carLift=5.5
+function settle(a){
+  const v=toVec(a.body.linvel()),up=Math.max(squeezed,a.beforeV.y)
+  const most=Math.max(shoved,a.speedBefore+.3)
+  if(v.y<=up&&v.lengthSq()<=most*most)return
+  v.y=Math.min(up,v.y)
+  a.body.setLinvel(v.clampLength(0,most),false)
+}
+
 export class Arena {
   // `deferred` leaves the collision shapes to a caller of `colliders()`.
   constructor(mode='free', emit=()=>{}, deferred=false) {
@@ -523,7 +526,12 @@ export class Arena {
       const speed=Math.min(51,34*Math.pow(amount,1.4)*Math.pow(1.5/obj.mass,.31))*(obj.crushed?.27:1)
       const face=obj.p.clone().addScaledVector(dir,-depth*.62)
       face.y-=Math.min(obj.s.y*.22,.68)
-      const push=dir.clone().addScaledVector(UP,.32+amount*.24).normalize()
+      // A body that is already rising gets a sideways push, not another lift.
+      const rising=obj.active?clamp(obj.body.linvel().y/7,0,1):0
+      const push=dir.clone().setY(dir.y>0?dir.y*(1-rising):dir.y).addScaledVector(UP,(.32+amount*.24)*(1-rising)).normalize()
+      // One car blowing up beside another shoves it. Stacked cars and trees in
+      // a collapse would otherwise fire each other over the rooftops.
+      if(source?.vehicle)push.y=Math.min(push.y,carLift/Math.max(speed,carLift))
       this.kick(obj,push.multiplyScalar(speed*obj.mass),face)
       if(obj.vehicle){
         const damage=amount*(obj.kind==='tanker'?1.93:1.55)
@@ -534,33 +542,7 @@ export class Arena {
     }
   }
 
-  // Carry disconnected islands as local slabs in the existing rigid-body
-  // budget. The same sampler used by a major crash assigns their volume
-  // to a bounded number of pieces, preserving the holes in the parent.
-  dropIslands(b,islands,chain,span=null){
-    // Isolated single bays already enter the ordinary plate debris path.
-    // Only multi-bay assemblies need dedicated section bodies.
-    if(!islands.some(g=>g.length>1))return 0
-    const source=span||{tower:b,center:vec(),p:vec(),q:ID,chain}
-    const count=islands.reduce((n,group)=>n+group.length,0)
-    const batches=islands.slice(0,4)
-    // At most four load groups (12 dynamic slabs) per fracture.
-    for(let i=4;i<islands.length;i++)batches[i%4].push(...islands[i])
-    for(let i=0;i<batches.length;i++){
-      const group={tiles:batches[i],roof:[]}
-      for(const obj of crushGroup(source,group,i)){
-        const v=span?pointVelocity(span,obj.p):vec()
-        obj.crushed=true
-        obj.spawned=this.time
-        obj.armAt=this.time+.026
-        const drop=Math.max(0,obj.p.y-this.streetHeight(obj.p))
-        obj.breakAt=this.time+(v.y+Math.sqrt(v.y*v.y+2*gravity*drop))/gravity+.4
-        this.addRubble(obj,v,false)
-        if(span)obj.body.setAngvel(span.axis.clone().multiplyScalar(span.spin),true)
-      }
-    }
-    return count
-  }
+  dropIslands(b,islands,chain,span=null){return dropIslands(this,b,islands,chain,span)}
 
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
@@ -573,6 +555,8 @@ export class Arena {
     this.emit('shatter',p.clone(),size,outward,breakMix(tiles,b))
     this.crowd?.uncover?.(b,tiles)
     this.award(p,tiles.reduce((v,t)=>v+(t.wall?125:75),0),'structure')
+    // Nothing is left of a storey that has lost its last bay.
+    if(!b.front)lower(this,b,chain)
     const joint = weakestJoint(b)
     if (joint) {
       const at = Math.min(b.failure?.at ?? Infinity,this.time+joint.delay)
@@ -612,337 +596,36 @@ export class Arena {
   }
 
   rebuild() {
-    if (!this.changed.size) return
-    for (const b of this.changed) this.physics.rebuild(b)
-    releaseRuins(this)
-    this.changed.clear()
-    this.revision++
-  }
-
-  collapse(b) {
-    const {joint,source,chain=this.score.beginChain()} = b.failure
-    b.failure = null
-    // Brick tenements have a local masonry finish above their underlying
-    // curtain wall style. Save its colour before the source rows detach.
-    if(b.residential)b.rubbleColor??=b.rows[0].tiles[0].parts.find(a=>a.mat>=MAT.FACADE&&a.mat<MAT.ROOF)?.color
-    const chunk = shear(b,joint,source)
-    this.crowd?.occupants?.detach(b,this.crowd.time)
-    chunk.chain=chain
-    tornRoof(b,chunk.seam)
-    const p = vec(b.x,b.top+H*.5,b.z)
-    this.changed.add(b)
-    const floors = 1+chunk.layers.length
-    // The failed ground-floor joint leaves its own crushed slab, even if
-    // every upper storey tips across the road or the last floor is severed.
-    if(!b.rows.length)deposit(this,vec(b.x,b.base,b.z),b.w*b.d*.16,b,null,chain)
-    this.score.destroy(b,floors,chain)
-    this.award(p,2000+floors*620,'collapse',chain)
-    this.emit('collapse',p.clone(),b.w*.56,chunk.dir,chunk)
-    this.emit('dust',p.clone(),b.w*.48,chunk.dir)
-    let spark
-    for (const tile of chunk.seam.tiles) {
-      if (!tile.alive) continue
-      const dir = tile.p.clone().sub(p).normalize()
-      const piece = this.piece(tile.parts.find(part=>!part.detail) || tile.slab,
-        dir.clone().multiplyScalar(this.range(3,10)).addScaledVector(UP,this.range(-2,3)))
-      piece.originTower=b
-      piece.chain=chain
-      piece.breakUntil = this.time+.45
-      if (tile.wall) {
-        this.emit('dust',tile.p.clone(),3.4,dir)
-        if (!spark && b.rows.at(-1)?.tiles[tile.i*b.nz+tile.j].alive) spark = tile.p.clone()
-      }
+    if(this.changed.size){
+      this.unmeshed??=new Set()
+      for(const b of this.changed)this.unmeshed.add(b)
+      releaseRuins(this)
+      this.changed.clear()
+      this.revision++
     }
-    if (spark) {
-      spark.y = b.top
-      this.emit('fire',spark,4)
-    }
-    if (chunk.parts.length) {
-      this.falling.push(chunk)
-      this.physics.attach(chunk,true)
-      chunk.damage = (at,radius,dir,round=false)=>{
-        const islands=[]
-        const tiles = chipSection(chunk,at,radius,dir,round,islands)
-        if (!tiles.length) return
-        const direct=tiles.length-this.dropIslands(b,islands,chain,chunk)
-        shedRoof(this,b,chunk.looseRoof,chunk,chain)
-        chunk.looseRoof=null
-        if (chunk.hulls.length) {
-          this.physics.remove(chunk)
-          this.physics.attach(chunk,true)
-        } else {
-          this.crash(chunk,at,null)
-        }
-        const normal = at.clone().sub(chunk.p).normalize()
-        this.emit('shatter',at.clone(),Math.min(radius,7),normal,breakMix(tiles,b))
-        this.award(at,tiles.length*75,'structure')
-        for (const t of tiles.slice(0,Math.min(5,direct))) {
-          const a = t.parts.find(part=>!part.detail) || t.slab
-          const p = a.p.clone().sub(chunk.center).applyQuaternion(chunk.q).add(chunk.p)
-          const q = chunk.q.clone().multiply(a.q)
-          const piece=this.piece({...a,p,q},pointVelocity(chunk,p).add(this.scatter(4)))
-          piece.originTower=b
-          piece.chain=chain
-        }
-        return true
-      }
-    }else shedRoof(this,b,chunk.crown,null,chain)
-    // A lower cut can still fail after losing the weight above. Recalculate
-    // connectivity because the upper floors may have held a bay in tension.
-    const loose = []
-    const islands=detachUnsupported(b,loose)
-    if (loose.length) this.wound(b,loose,p,'shear',chain,islands)
-    const next = weakestJoint(b)
-    if (next) b.failure = {joint:next,source,at:this.time+.25+next.delay,chain}
-  }
-
-  advanceFalls(dt) {
-    for (const b of this.city.towers) {
-      if (b.failure && this.time>=b.failure.at) this.collapse(b)
-    }
-    // Sample all moving structures at the same instant, then resolve each
-    // pair once. An earlier section must never hit the other's old pose.
-    if(!this.falling.length)return
-    const moving=this.falling.slice()
-    for (const s of moving) {
-      if (!s.body) continue
-      const previous = s.hanging
-      topple(s,dt)
-      if (s.hanging) {
-        if(s.sliding){
-          s.body.setNextKinematicTranslation(s.p)
-          s.body.setNextKinematicRotation(s.q)
-          if(s.slip>=(s.nextSlip??.025)){
-            const end=s.slipAt
-            this.emit('creak',end.clone(),4,s.hanging.normal)
-            this.emit('dust',end.clone(),3.4,s.hanging.normal)
-            s.nextSlip=s.slip+.22
-          }
-        }
-        continue
-      }
-      if (previous) {
-        this.emit('creak',previous.at.clone(),7,previous.normal)
-        this.emit('dust',previous.at.clone(),7,previous.normal)
-      }
-      s.body.setNextKinematicTranslation(s.p)
-      s.body.setNextKinematicRotation(s.q)
-      if (s.touchdown && s.foot) {
-        s.touchdown = false
-        const size = clamp(s.contactSpeed,3,9)
-        this.emit('creak',s.foot.at.clone(),size,s.dir)
-        this.emit('dust',s.foot.at.clone(),size,UP)
-      }
-      if (s.age >= (s.nextDust || 0) && !s.free) {
-        s.nextDust = s.age+.2
-        const local = vec(this.range(-.42,.42)*s.s.x,-s.s.y*.5,this.range(-.42,.42)*s.s.z)
-        const p = s.foot ? s.foot.at.clone() : local.applyQuaternion(s.q).add(s.p)
-        this.emit('dust',p,4.3,s.dir)
-      }
-    }
-    const handled=moving.length>1?new Set():null
-    for(const s of moving){
-      if(!s.body||s.hanging)continue
-      const impact = fallImpact(s,this.city.towers,this.falling,handled,this.ruins,this.bridges,this.craters)
-      if(!impact||impact.scrape)handled?.add(s)
-      if (!impact) continue
-      const {at,other,normal} = impact
-      if(other?.kind==='bridge'){
-        if(other.role==='stay'){
-          bridgeShot(this,{obj:other,p:at,normal},'cut',normal.clone().negate())
-        }else{
-          bridgeBlast(this,at,clamp(7+impact.closing*.6,10,19),{obj:other,normal})
-          this.crash(s,at,null,normal,impact.closing)
-        }
-        continue
-      }
-      if(impact.correction)s.p.y+=impact.correction
-      if(impact.scrape){
-        scrapeSections(s,impact)
-        s.body.setNextKinematicTranslation(s.p)
-        if(!other.hanging)other.body.setNextKinematicTranslation(other.p)
-        const speed=impact.closing+impact.slide*.26
-        if(speed>.45&&this.time>=(s.scrapeAt??0)&&this.time>=(other.scrapeAt??0)){
-          s.scrapeAt=other.scrapeAt=this.time+.21
-          this.emit('impact',at.clone(),clamp(speed,1.3,5),normal,s)
-          this.emit('dust',at.clone(),clamp(speed*.8,1,4.7),normal)
-        }
-        continue
-      }
-      const chips = braceImpact(s,impact)
-      if (chips) {
-        this.emit('impact',at.clone(),11,normal,s)
-        this.emit('dust',at.clone(),9,normal)
-        this.wound(other,chips,at,'impact',s.chain)
-      } else {
-        this.crash(s,at,other,normal,impact.closing)
-      }
+    // Bays go one after another while a storey is crushed under a block that
+    // covers them. Mesh what is left of it a few times a second, but at once
+    // when a whole storey has gone, so that nobody can hit it any more.
+    if(this.unmeshed)for(const b of this.unmeshed){
+      if(b.crushing?.size&&this.time<b.meshAt&&b.meshRows===b.rows.length)continue
+      b.meshRows=b.rows.length
+      b.meshAt=this.time+.12
+      this.unmeshed.delete(b)
+      this.physics.rebuild(b)
     }
   }
 
-  crash(s,p,neighbor,normal=null,closing=null,carrier=0,sharedImpact=false) {
-    const idx = this.falling.indexOf(s)
-    if (idx<0) return
-    this.falling.splice(idx,1)
-    this.physics.remove(s)
-    const face = normal || p.clone().sub(s.p).normalize()
-    const velocity = pointVelocity(s,p)
-    const approach = Math.max(0,-velocity.dot(face))
-    const speed = closing??(normal ? Math.max(s.contactSpeed || 0,approach,velocity.length()*.58) : 6)
-    // Material crushed immediately at ground contact is no longer airborne.
-    const pressed=Math.min(s.materialVolume*.24,s.s.x*s.s.z*.14)
-    const pile=neighbor?.kind==='ruin'?neighbor:null
-    const airborne=normal&&(p.y<.62||pile)&&pressed>=1&&deposit(this,p,pressed,s.tower,pile,s.chain)
-      ?1-pressed/s.materialVolume:1
-    if(pile)neighbor=pile.elevated?pile.support.building:null
-    const reach = clamp(6+speed*.7+Math.sqrt(s.layers.length)*1.6,10,27)
-    // Two moving spans share a single pressure front at their common
-    // contact. Each still produces its own fragments and carries its load.
-    if(!sharedImpact){
-      const layers=s.layers.length+(neighbor?.kind==='falling'?neighbor.layers.length:0)
-      const radius=clamp(6+speed*.7+Math.sqrt(layers)*1.6,10,27)
-      this.emit('impact',p.clone(),radius,face,s)
-      this.emit(p.y<=WATER+.01&&!onLand(p.x,p.z)?'splash':'dust',p.clone(),radius,face)
-      this.shock(p,radius*1.12,clamp(speed/23,.18,.84))
-    }
-    this.emit('shatter',p.clone(),8,face,breakMix(s.layers.flatMap(r=>r.tiles.filter(t=>t.alive)),s.tower))
-    if (neighbor?.kind==='falling') {
-      // Crush both leading edges towards their common translation. Equal
-      // downward velocities carry through a side impact without a rebound.
-      const a=s.materialMass||s.liveVolume||1,b=neighbor.materialMass||neighbor.liveVolume||1
-      carrier=(a*velocity.dot(face)+b*pointVelocity(neighbor,p).dot(face))/(a+b)
-      this.crash(neighbor,p,null,face.clone().negate(),speed,-carrier,true)
-    } else if (neighbor) {
-      // Impact loads enter the contacted wall, or the roof when an upper
-      // block pancakes. A heavy lateral strike can take out a second tower.
-      const radius = neighbor===s.tower ? reach*.52 : reach*.79
-      const center = p.clone().addScaledVector(face,-radius*.38)
-      const tiles = fracture(neighbor,center,radius)
-      if (tiles.length) this.wound(neighbor,tiles,p,'impact',s.chain)
-    }
-    let receiver=neighbor?.kind==='tower'&&face.y>.45?neighbor:null
-    for (const [index,group] of fragments(s).entries()) {
-      this.fx?.breakSurface?.(group,pointVelocity(s,group.p))
-      for (const obj of crushGroup(s,group,index)) {
-        obj.masonry.volume*=airborne
-        if(receiver){
-          catchRoof(this,receiver,p,reach,obj.masonry)
-          receiver=null
-        }
-        const v=pointVelocity(s,obj.p)
-        const force=Math.max(0,1-p.distanceTo(obj.p)/reach)
-        // Crush out the closing component near the impact and retain the
-        // motion of the far end. Pulverisation consumes the impact energy.
-        v.addScaledVector(face,Math.max(0,carrier-v.dot(face))*force*.87)
-        v.multiplyScalar(.84-force*.23).add(this.scatter(.83+force*1.52))
-        v.y=Math.min(v.y,1.15)
-        obj.crushed=true
-        obj.spawned=this.time
-        obj.armAt=this.time+.026
-        const flight=(v.y+Math.sqrt(v.y*v.y+2*gravity*Math.max(0,obj.p.y-this.streetHeight(obj.p))))/gravity
-        obj.breakAt=this.time+flight+this.range(.2,.7)
-        this.addRubble(obj,v,false)
-        obj.body.setAngvel(this.scatter(.67+force*1.9).addScaledVector(s.axis,s.spin),true)
-      }
-    }
-    shedRoof(this,s.tower,s.crown,s,s.chain)
-  }
+  collapse(b){collapse(this,b)}
 
-  split(obj,point=null,normal=UP) {
-    if (!obj.body) return
-    const p = obj.p, velocity = toVec(obj.body.linvel()), omega = toVec(obj.body.angvel())
-    const at = point || p, face = normal || UP
-    const panels = obj.parts.filter(part=>!part.detail&&!part.roofUnit)
-    const casing=obj.parts.find(a=>a.roofUnit&&a.mat===MAT.LOUVER)
-    const count = Math.min(obj.crushed?2:4,panels.length+(casing?1:0))
-    const impulse = clamp((obj.speedBefore || velocity.length())*.28,1.8,9)
-    this.remove(obj)
-    this.emit('dust',at.clone(),3+impulse,face)
-    if (impulse>4) this.emit('shatter',at.clone(),impulse,face,{glazing:panels.some(a=>a.mat===MAT.GLASS)?.52:0})
-    const debris=obj.crushed ? {
-      kind:'rubble',active:true,rubble:true,crushed:true,p:p.clone(),q:obj.q.clone(),
-      s:vec(obj.s.x*.81,obj.parts[0].s.y,obj.s.z*.81),
-      parts:[{...obj.parts[0],p:vec(),s:obj.parts[0].s.clone().multiplyScalar(.79)}],
-      fractureParts:obj.fractureParts.map(a=>({...a,p:a.p.clone().sub(obj.parts[0].p).multiplyScalar(.72)}))
-    } : wreckage(p.clone(),this.random)
-    debris.originTower=obj.originTower??obj.masonry?.tower
-    debris.chain=obj.chain
-    if(obj.masonry){
-      // Some contacts occur while the section is still too young to split.
-      // Recover a settled lower face here. An airborne break instead passes
-      // its load on to the physical wreckage until that reaches the street.
-      const bottom=p.clone()
-      bottom.y-=halfExtent(obj.s,obj.q,UP)
-      const land=point && point.y<.62 ? point : bottom
-      const {volume,tower}=obj.masonry
-      if(!deposit(this,land,volume,tower,null,obj.chain))debris.masonry=obj.masonry
-    }
-    const residual=velocity.clone().multiplyScalar(.73).addScaledVector(face,impulse*(obj.crushed?.14:.36))
-    this.addRubble(debris,residual,!obj.crushed)
-    if(obj.crushed)debris.body.setAngvel(omega.clone().multiplyScalar(.58),true)
-    for (let i=0;i<count;i++) {
-      const part = i===0&&casing?casing:obj.crushed ? panels[(i+(casing?0:1))%panels.length] :
-        panels[Math.floor((i+this.random())*panels.length/count)]
-      const arm = part.p.clone().applyQuaternion(obj.q)
-      const pos = arm.clone().add(p)
-      pos.y = Math.max(this.streetHeight(pos)+.44,pos.y)
-      const q = obj.q.clone().multiply(part.q)
-      const speed = vec().crossVectors(omega,arm).add(velocity).multiplyScalar(.78)
-      speed.add(this.scatter(this.range(.4,impulse))).addScaledVector(face,impulse*.36)
-      if(part===casing){
-        // The compressor tears off its supporting plate as one machine,
-        // including the fan and cover, within the same fragment budget.
-        const inv=q.clone().invert().multiply(obj.q)
-        const parts=obj.parts.filter(a=>a.roofUnit).map(a=>({...a,
-          p:a.p.clone().sub(casing.p).applyQuaternion(inv),q:inv.clone().multiply(a.q)}))
-        const s=casing.s.clone()
-        const extra=Math.max(...parts.map(a=>a.p.y+(a.s.y-s.y)*.5))
-        s.y+=extra
-        pos.addScaledVector(UP.clone().applyQuaternion(q),extra*.5)
-        for(const a of parts)a.p.y-=extra*.5
-        this.addRubble({p:pos,q,s,parts,mass:.42,kind:'rubble',active:true,rubble:true,crushed:true,
-          roofSpall:true,originTower:debris.originTower,chain:obj.chain},speed)
-        continue
-      }
-      const piece=this.piece({...part,p:pos,q},speed,i===0 && part.s.length()<6.7 && (!obj.crushed||panels.length>1))
-      piece.originTower=debris.originTower
-      piece.chain=obj.chain
-    }
-  }
+  advanceFalls(dt){advanceFalls(this,dt)}
 
-  piece(part,velocity,whole=false) {
-    const s = part.s.clone()
-    if (!whole) {
-      s.multiplyScalar(this.range(.21,.76))
-      s.y = Math.max(.17,s.y)
-      s.z = Math.max(.16,s.z)
-    }
-    const obj = {
-      p:part.p.clone(), q:part.q.clone(), s,
-      parts:whole ? [{...part,p:vec(),q:ID,s}] : debrisParts({...part,s},this.random),
-      rubble:true, active:true, kind:'rubble'
-    }
-    obj.p.y = Math.max(this.streetHeight(obj.p)+s.y*.5+.03,obj.p.y)
-    obj.unpaid = this.unpaid
-    this.addRubble(obj,velocity)
-    return obj
-  }
+  crash(...hit){crash(this,...hit)}
 
-  addRubble(obj,velocity,spin=true) {
-    if(obj.masonry){
-      obj.originTower??=obj.masonry.tower
-      obj.chain??=obj.masonry.chain
-    }
-    if(onLand(obj.p.x,obj.p.z))obj.p.y=Math.max(obj.p.y,this.streetHeight(obj.p)+halfExtent(obj.s,obj.q,UP)+.012)
-    this.objects.push(obj)
-    this.active.add(obj)
-    this.rubble.add(obj)
-    const body = this.physics.attach(obj)
-    body.setLinvel(velocity,true)
-    if(spin)body.setAngvel(this.scatter(this.range(1,5)),true)
-    // Keep rubble in the streets until the budget is needed for newer impacts.
-    if (this.rubble.size>MAX_RUBBLE)retireRubble(this,obj)
-  }
+  split(obj,point,normal){split(this,obj,point,normal)}
+
+  piece(part,velocity,whole){return piece(this,part,velocity,whole)}
+
+  addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
     if (obj.active || obj.kind==='ruin' || obj.kind==='bridge') return
@@ -1123,11 +806,7 @@ export class Arena {
     if(b.masonry&&b.body&&a.kind==='tower')this.land(b,point,a,-normal.y)
   }
 
-  land(obj,point,surface,up){
-    if((surface?.kind==='tower'||surface?.elevated)&&(up<.72||obj.p.y<point.y-.01))return
-    const {volume,tower}=obj.masonry
-    if(deposit(this,point,volume,tower,surface,obj.chain))obj.masonry=null
-  }
+  land(obj,point,surface,up){land(this,obj,point,surface,up)}
 
   collision(a,b,p,normal,speed,energy,target) {
     if(a.military||a.kind==='bridge'||a.kind==='tower'||a.kind==='ground'||a.kind==='ruin'||a.kind==='falling')return
@@ -1164,9 +843,11 @@ export class Arena {
         a.nextDent=this.time+.085
         this.damageVehicle(a,p,normal,severity)
       }
-    } else if(!a.vehicle && energy>16 && !(a.noiseUntil>this.time)){
+    } else if(!a.vehicle && energy>16 && !(a.noiseUntil>this.time) && !(a.crushed&&this.clatterUntil>this.time)){
       this.emit('impact',p.clone(),clamp(Math.sqrt(energy)*.24,1.1,4.7),normal)
       a.noiseUntil=this.time+.35
+      // Dozens of pieces of one building land at once. One of them speaks.
+      if(a.crushed)this.clatterUntil=this.time+.045
     }
     if (b.kind==='tower' && !a.originTower && energy>300 && speed>12 && !(a.breakUntil>this.time)){
       a.breakUntil=this.time+.16
@@ -1221,13 +902,14 @@ export class Arena {
           a.speedBefore*dt>Math.min(a.s.x,a.s.y,a.s.z)*.65){
           const dir=toVec(v).normalize()
           const front=halfExtent(a.s,a.q,dir)
-          if(a.speedBefore*dt>front && this.physics.ray(a.p,dir,a.speedBefore*dt+front,a))sweep=true
+          if(a.speedBefore*dt>front && this.physics.ray(a.p,dir,a.speedBefore*dt+front,a,false,true))sweep=true
         }
         if(sweep!==a.body.isCcdEnabled())a.body.enableCcd(sweep)
       }
     }
     const contacts=this.physics.step()
     settleBridges(this,dt)
+    if(this.falling.length)this.unsettled=this.time+2
     for (const a of this.active) {
       const resting=a.body.isSleeping()
       if(!resting&&a.crushed&&a.beforeV&&!a.thrown&&a!==this.held){
@@ -1242,6 +924,7 @@ export class Arena {
           a.body.setLinvel(v.clampLength(0,speed),false)
         }
       }
+      else if(!resting&&a.beforeV&&!a.thrown&&!a.military&&a!==this.held&&this.time<this.unsettled)settle(a)
       if(!resting||!a.resting)this.physics.read(a)
       if(resting && a.vehicle)a.velocity=0
       a.resting=resting
@@ -1281,6 +964,9 @@ export class Arena {
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
       this.projectiles,this.wells,this.meteors])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()
+    this.unmeshed?.clear()
+    this.struck?.clear()
+    if(this.debris)this.debris.length=0
     this.roofRuins?.clear()
   }
 }

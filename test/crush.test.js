@@ -6,6 +6,8 @@ import {Physics,stepSize} from '../src/game/physics.js'
 import {breakTile, shear, weakestJoint, fragments, chipSection} from '../src/game/structure.js'
 import {makeTower} from '../src/game/district.js'
 import {crushGroup, brokenSlab} from '../src/game/crush.js'
+import {MAX_RUBBLE} from '../src/game/debris.js'
+import {footing} from '../src/game/footing.js'
 import {bayLoad} from '../src/game/masonry.js'
 import {Effects} from '../src/game/effects.js'
 
@@ -72,21 +74,26 @@ test('two opening bolts and a secondary rooftop collapse cannot catapult floor s
   for(let tick=1;tick<=630;tick++){
     a.step(stepSize,{origin,dir,fire:tick<=36})
     peak=Math.max(a.rubble.size,peak)
+    const world=footing(a)
     for(const o of a.rubble){
       if(o.kind!=='section')continue
       if(!low.has(o)){low.set(o,o.p.y);fragments++}
       assert.ok(Number.isFinite(o.p.x+o.p.y+o.p.z))
       assert.ok(Math.max(o.s.x,o.s.z)<5.3&&o.s.y<4)
+      // A growing heap may lift what lies on it. Nothing may leap off it.
+      if(o.p.y<world.level(o.p.x,o.p.z)+3)low.set(o,o.p.y)
       low.set(o,Math.min(low.get(o),o.p.y))
       highestRise=Math.max(o.p.y-low.get(o),highestRise)
       maxUp=Math.max(maxUp,o.body.linvel().y)
     }
   }
   assert.ok(crashes>=2&&fragments>=25)
-  assert.ok(peak<=195)
+  assert.ok(peak<=MAX_RUBBLE)
   assert.ok(highestRise<1,'an airborne floor jumped '+highestRise+' m')
   assert.ok(maxUp<3.3,'an airborne floor rose at '+maxUp+' m/s')
-  assert.ok(!a.objects.some(o=>o.kind==='section'))
+  // The neighbour may be coming down by now, but every floor slab that has
+  // landed breaks up within moments.
+  assert.ok(!a.objects.some(o=>o.kind==='section'&&a.time-o.spawned>5))
   assert.ok(a.ruins.some(r=>r.volume>10))
   assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
 })

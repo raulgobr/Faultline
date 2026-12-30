@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import {MAX_RUBBLE} from '../src/game/debris.js'
 import { Arena } from '../src/game/arena.js'
 import { Physics, stepSize } from '../src/game/physics.js'
 import { Player } from '../src/game/player.js'
@@ -113,10 +114,19 @@ test('two bolts cut a loaded storey, rotate the upper floors and strike the next
   assert.ok(chunk.tower===tower)
   assert.equal(tower.rows.length+chunk.layers.length+1,initial)
   assert.equal(a.score.floors,initial-tower.rows.length)
+  // The storey it stands on gives way first. The lean builds up as the block
+  // eats its way down, until it breaks and its pieces go their own way.
   const before=chunk.q.clone()
-  frames(52)
-  assert.ok(before.angleTo(chunk.q)>.1)
-  frames(218)
+  frames(60)
+  assert.ok(chunk.velocity.y< -1&&before.angleTo(chunk.q)>.02)
+  let lean=0,pieces=0
+  for(let i=0;i<240;i++){
+    frames(1)
+    const mine=a.falling.filter(s=>s.tower===tower)
+    pieces=Math.max(pieces,mine.length)
+    for(const s of mine)lean=Math.max(lean,s.angle)
+  }
+  assert.ok(lean>.2&&pieces>1)
   assert.ok(events('impact').length>0)
   assert.ok(a.city.towers.some(b=>b!==tower && b.rows.some(r=>r.scar>0)))
   assert.ok(a.rubble.size>0)
@@ -138,7 +148,9 @@ test('a level arc cut can sever a single storey without vaporizing the whole tow
   assert.equal(a.beam,null)
   assert.ok(events('spark').length>0)
   assert.equal(tower.rows.length,seam)
-  assert.ok(tower.rows.every(row=>!row.scar))
+  // The floors above have just come down on the storey below the cut. It may
+  // be giving way already, but nothing deeper is touched.
+  assert.ok(tower.rows.slice(0,-1).every(row=>!row.scar))
 })
 
 test('the gravity well lifts nearby traffic, then releases it in one blast',t=>{
@@ -232,7 +244,7 @@ test('repeated impacts recycle debris and leave no stale colliders',t=>{
     a.blast(p,10,vec(0,0,-1))
   }
   frames(12)
-  assert.ok(a.rubble.size>100 && a.rubble.size<200)
+  assert.ok(a.rubble.size>100 && a.rubble.size<=MAX_RUBBLE)
   for(const o of a.objects) {
     assert.ok(o.collider.isValid())
     assert.ok(Number.isFinite(o.p.x+o.p.y+o.p.z+o.q.w))

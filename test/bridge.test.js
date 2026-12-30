@@ -10,7 +10,11 @@ import {advanceBridges,settleBridges} from '../src/game/bridge-collapse.js'
 import {roads,end} from '../src/game/harbor.js'
 import {EDGE,ID,MAT,UP,part,seeded,vec} from '../src/game/common.js'
 import {makeTower} from '../src/game/district.js'
-import {breakTile,fallImpact,shear,topple,weakestJoint} from '../src/game/structure.js'
+import {breakTile,shear,weakestJoint} from '../src/game/structure.js'
+import {frameOf} from '../src/game/block.js'
+import {advanceBlocks} from '../src/game/crush-front.js'
+import {bridgeContact} from '../src/game/bridge-contact.js'
+import {footing} from '../src/game/footing.js'
 import {WATER} from '../src/game/world.js'
 
 await Physics.ready()
@@ -223,25 +227,28 @@ test('a falling structure reaches the real bridge or water surface instead of an
   const row=tower.rows[0]
   for(const c of row.tiles)breakTile(row,c)
   const s=shear(tower,weakestJoint(tower),vec(56,0,-332))
-  s.spin=0
-  s.free=true
-  s.velocity.set(0,-18)
-  s.p.y=s.s.y*.5+1
-  let hit
-  for(let i=0;i<24&&!hit;i++){
-    topple(s,stepSize)
-    hit=fallImpact(s,[],[],null,[],a.bridges)
+  const world=footing(Object.assign(a,{ruins:[]}))
+  // One step of free fall, then ask the deck as the running game does.
+  const fall=()=>{
+    const resisted=advanceBlocks([s],world,stepSize)
+    s.frame=frameOf(s)
+    return {hit:bridgeContact(s,a.bridges),resisted}
   }
+  s.velocity.set(0,-18,0)
+  s.p.y=s.s.y*.5+1
+  s.frame=frameOf(s)
+  let hit
+  for(let i=0;i<24&&!hit;i++)hit=fall().hit
   assert.ok(hit?.other?.bridge===b)
   s.p.set(107,s.s.y*.5+.2,-349)
-  topple(s,stepSize)
-  assert.ok(!fallImpact(s,[],[],null,[],a.bridges))
+  s.velocity.set(0,-18,0)
+  s.frame=frameOf(s)
   for(let i=0;i<22;i++){
-    topple(s,stepSize)
-    hit=fallImpact(s,[],[],null,[],a.bridges)
-    if(hit)break
+    const {hit,resisted}=fall()
+    assert.ok(!hit&&!resisted.length)
   }
-  assert.ok(hit?.at.y===WATER&&!hit.other)
+  // It has gone through the surface and is on its way to the harbour bed.
+  assert.ok(s.p.y+s.frame.low.y<WATER-1&&world.level(107,-349)<WATER-5)
 })
 
 test('a live Arena sends a collapsing structure into its exact bridge support and leaves the other crossings open',t=>{

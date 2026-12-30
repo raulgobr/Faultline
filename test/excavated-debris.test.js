@@ -2,10 +2,14 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Physics} from '../src/game/physics.js'
 import {Craters} from '../src/game/craters.js'
-import {ID,vec} from '../src/game/common.js'
+import {ID,seeded,vec} from '../src/game/common.js'
 import {deposit,settleRuins} from '../src/game/ruins.js'
 import {ruinParts} from '../src/game/ruin-model.js'
-import {fallImpact} from '../src/game/structure.js'
+import {breakTile,shear,weakestJoint} from '../src/game/structure.js'
+import {advanceBlocks} from '../src/game/crush-front.js'
+import {frameOf,refresh} from '../src/game/block.js'
+import {footing} from '../src/game/footing.js'
+import {makeTower} from '../src/game/district.js'
 
 await Physics.ready()
 const down=vec(0,-1)
@@ -98,14 +102,22 @@ test('a partially excavated shoulder fills its toe without moving a distant pile
 test('a falling section enters a crater while a wide slab is caught by the surrounding lip',t=>{
   const a=site(t)
   a.craters.hit(vec(),17)
-  function contact(w,bottom){
-    const h={half:vec(w,1,w),offset:vec(),y:1}
-    const s={p:vec(0,1+bottom),q:ID,hulls:[h],frame:{low:vec(0,-1),bottom:h,
-      basis:[vec(1),vec(0,1),vec(0,0,1)],x:w,z:w}}
-    return fallImpact(s,[],[],null,[],[],a.craters)
+  // A severed block of 5 by 5 bays over the bowl, or only its middle column.
+  function drop(keep,bottom){
+    const b=makeTower(0,0,5,5,4,1,seeded(10),12)
+    for(const tile of b.rows[0].tiles)breakTile(b.rows[0],tile)
+    const s=shear(b,weakestJoint(b),vec(20))
+    for(const row of s.layers)for(const tile of row.tiles)if(!keep(tile))breakTile(row,tile)
+    refresh(s)
+    s.p.y=bottom+s.s.y*.5
+    s.frame=frameOf(s)
+    // The solver reuses its contacts in the next step.
+    return advanceBlocks([s],footing(a),1/60).map(c=>({at:c.at.clone(),depth:c.depth}))
   }
-  assert.ok(!contact(.4,-1.7))
-  const floor=contact(.4,-3.3),edge=contact(11,.11)
-  assert.ok(floor?.at.y< -3&&Math.abs(floor.at.y-a.craters.heightAt(floor.at.x,floor.at.z))<.01)
-  assert.ok(edge?.at.y===.16&&Math.abs(edge.at.x)>10)
+  const middle=tile=>tile.i===2&&tile.j===2
+  assert.ok(!drop(middle,-1.7).length)
+  const floor=drop(middle,-3.6),edge=drop(()=>true,.08)
+  assert.ok(floor.length===1&&floor[0].at.y+floor[0].depth< -3)
+  assert.ok(Math.abs(floor[0].at.y+floor[0].depth-a.craters.heightAt(0,0))<.01)
+  assert.ok(edge.length>8&&edge.every(c=>Math.hypot(c.at.x,c.at.z)>5&&c.at.y+c.depth>.1))
 })

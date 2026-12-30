@@ -130,24 +130,25 @@ test('TOW-02 a through-cut releases the separated material and keeps the support
   assert.equal(s.hulls[0].s.y,H)
 })
 
-test('TOW-02 a corner burst leaves both bearings holding, a blast on the support releases them',t=>{
+test('TOW-02 rounds chip a falling section without stopping it, a blast takes a bite out of it',t=>{
   const a=new Arena()
   t.after(()=>a.dispose())
-  for(let i=0;i<314;i++)a.step(stepSize,{...view,weapon:0,fire:i<36})
-  const s=a.falling.find(o=>o.hanging)
-  assert.ok(s?.body)
-  const h=s.hanging,before=live(s.layers)
-  const dir=vec(0,0,-1).applyQuaternion(s.q)
-  const origin=world(s,vec(s.s.x*.5-.035,H*Math.floor(s.layers.length/2)-s.s.y*.5,s.s.z*.5))
-    .addScaledVector(dir,-2)
-  assert.ok(a.physics.ray(origin,dir,3)?.obj===s)
-  for(let i=0;i<58&&s.chips<7;i++)a.step(stepSize,{origin,dir,weapon:4,fire:true})
-  assert.equal(s.chips,7)
-  assert.ok(s.body&&s.hanging===h&&h.foot.reserve>.9&&h.end.reserve>.9)
-  assert.ok(live(s.layers)<before&&live(s.layers)>=before-4)
-  a.blast(h.at,9.65,h.normal.clone().negate())
+  for(let i=0;i<112;i++)a.step(stepSize,{...view,weapon:0,fire:i<36})
+  const s=a.falling.toSorted((p,q)=>q.bays-p.bays)[0]
+  assert.ok(s?.body&&!s.hanging)
+  const before=live(s.layers),fall=s.velocity.y
+  // Follow one corner bay of the moving section with the light cannon.
+  for(let i=0;i<30&&s.body&&s.chips<3;i++){
+    const at=world(s,vec(s.s.x*.5-1,s.s.y*.5-6,s.s.z*.5)),origin=at.clone().add(vec(0,0,2))
+    a.step(stepSize,{origin,dir:vec(0,0,-1),weapon:4,fire:true})
+  }
+  assert.ok(s.chips>=1&&s.body&&s.velocity.y<fall)
+  assert.ok(live(s.layers)>=before-9)
+  const left=live(s.layers)
+  a.blast(world(s,vec(0,0,s.s.z*.5)),9.65,vec(0,0,-1))
   a.step(stepSize,view)
-  assert.ok(!s.hanging)
+  assert.ok(live(s.layers)<left)
+  assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
 })
 
 test('TOW-03 independent radial blasts either side of one metre remove the same bays',()=>{

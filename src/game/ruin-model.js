@@ -208,7 +208,7 @@ function populate(ruin,level,parts){
     for(const coat of mix)if((m-=coat.volume)<=0)return coat
     return mix.at(-1)
   }
-  const area=clamp(s.x*s.z,12,242)
+  const area=clamp(s.x*s.z,12,ruin.heap?760:242)
   const rise=Math.min(1,s.y/1.45)
   const extent=Math.min(s.x,s.z)
   const amount=clamp(extent*.115,.54,1.14)

@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {MAX_RUBBLE} from '../src/game/debris.js'
 import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {makeTower} from '../src/game/district.js'
@@ -151,7 +152,7 @@ test('a full live salvo visibly shortens a city landmark without leaving a froze
       first=events[0]
       spall=[...a.rubble].find(o=>o.roofSpall&&o.originTower===b&&o.p.y>top+55)
     }
-    assert.ok(a.rubble.size<=195)
+    assert.ok(a.rubble.size<=MAX_RUBBLE)
   }
   assert.ok(first?.distanceTo(predicted.p)<.03&&events.length>=5)
   assert.ok(spall&&spall.p.y<first.y-4)
