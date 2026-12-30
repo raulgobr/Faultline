@@ -34,12 +34,14 @@ struct Layout{
 };
 
 // Share of a pixel inside an opening that repeats once per unit. p is measured
-// from the centre of an opening, h is half a pixel. The integral is exact for
-// every pixel size, so a facade keeps its ratio of glass to wall when it is far
-// away and never turns into a moving pattern.
+// from the centre of an opening, h is half a pixel. The integral is exact, so
+// a facade keeps its ratio of glass to wall at any distance. A pixel grid
+// cannot show a pattern of less than two pixels, only slow false waves of it,
+// so the share fades to its average there.
 float share(float p,float width,float h){
   float hi=p+.5*width+h,lo=hi-2.*h;
-  return clamp(((floor(hi)-floor(lo))*width+min(fract(hi),width)-min(fract(lo),width))/(2.*h),0.,1.);
+  float part=clamp(((floor(hi)-floor(lo))*width+min(fract(hi),width)-min(fract(lo),width))/(2.*h),0.,1.);
+  return mix(part,width,smoothstep(.2,.45,h));
 }
 // The same for one band of the given half width at distance d.
 float band(float d,float halfWidth,float h){
