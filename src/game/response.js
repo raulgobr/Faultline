@@ -13,6 +13,7 @@ import {cover,inView,flyIn} from './spawn-sight.js'
 import {enter,flySortie,wound} from './sortie.js'
 import {advanceMissiles,upset} from './missiles.js'
 import {advanceWrecks} from './unit-wrecks.js'
+import {wreckShapes} from './fighter-wreck.js'
 import {blame} from './score.js'
 
 // Each new building is a separate incident. Subsequent shears of the
@@ -144,6 +145,7 @@ export class Response {
   // for the first time within a single step. Do both once while the game loads.
   rehearse(){
     for(const kind of Object.keys(health))this.spare[kind]=buildUnit(kind)
+    wreckShapes()
     if(!this.arena.objects?.length)return
     for(let i=0;i<3;i++)approach(this.arena,buildUnit('engine'),vec(28-i*56,0,28),i)
   }

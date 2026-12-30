@@ -9,6 +9,8 @@ import {TAG} from './tracks.js'
 // the change from one to the other cannot be seen.
 export const BOILS=8
 const none=[]
+// Seconds for which the foam behind a boat lasts after its hull has broken.
+const FOAM=5
 // Farther away than this a boat throws no shadow that anybody could see.
 const SHADE=260
 // A swimmer is no more than a dot beyond some 250 metres.
@@ -36,7 +38,9 @@ export class FleetView{
       places[k+3]=-Math.sin(boat.yaw)*pace
       heights[i]=p.y
       const speed=boat.v.length()/5
-      strength[i]=boat.broken||speed<.01?0:Math.min(1,speed)
+      // The pieces drift apart, and the wake stays where the hull broke.
+      const left=boat.broken?Math.max(0,1-(arena.time-boat.brokeAt)/FOAM):1
+      strength[i]=speed<.01?0:Math.min(1,speed)*left
       if(!boat.loose)q.toArray(turns,k)
     }
     this.boil(arena?.hulks??none)

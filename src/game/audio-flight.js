@@ -38,7 +38,7 @@ export class Trail{
   begin(source){
     this.source=source
     this.count=this.mark=0
-    this.over=this.audible=false
+    this.over=this.audible=this.struck=false
     this.hurt=this.look=-1
     this.loud=this.gain=this.facing=this.power=0
     this.cut=20000
@@ -276,8 +276,10 @@ export class Flight{
       if(!u||trail.over)continue
       // A wreck leaves the list of units, and its engine still has to die.
       if(trail.hurt<0&&(u.failing||u.wrecked||!(u.hp>0)))trail.hurt=clock
+      // One that flies into something in good health stops there and then.
+      if(u.crashed)trail.struck=true
       const hurt=trail.hurt>=0,age=hurt?clock-trail.hurt:0
-      if(hurt?age>DYING||u.crashed||age>.2&&trail.pace()<REST:!units?.includes(u)){trail.over=true;continue}
+      if(hurt?age>DYING||trail.struck||age>.2&&trail.pace()<REST:!units?.includes(u)){trail.over=true;continue}
       // What still burns when it is hit goes out in bangs, not at once.
       if(!hurt)trail.power=limit(finite(u.burner,.5),0,1)
       trail.add(clock,PAST,trail.power,hurt?cough(age):1,1-.5*age/DYING)
@@ -304,7 +306,7 @@ export class Flight{
     whine.hz=1700*bend
     whine.pitch=spool
     // A dead engine stops short. One that has left the area fades away.
-    jets.tail=hurt?.04:.7
+    jets.tail=hurt||lead.struck?.04:.7
     jets.play(loops,hurt?.02:jets.glide)
   }
   rockets(lead,loops){

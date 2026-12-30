@@ -72,12 +72,14 @@ export function personMeshes(){
 // The models that take longest, one by one, so that a page can paint in
 // between. Each of them is built once and kept for geometry().
 const styles=Object.keys(specs)
-export const modelCount=speciesNames.length+styles.length+2
+export const modelCount=speciesNames.length+styles.length+4
 export function* buildModels(){
   while(growForest())yield
   cabShapes();yield
   for(const name of styles){coach(name);yield}
   personMeshes();yield
+  fighterShapes();yield
+  wreckShapes();yield
 }
 export function geometry(){
   const shapes={

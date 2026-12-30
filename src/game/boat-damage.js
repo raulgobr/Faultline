@@ -14,7 +14,8 @@ const charge={round:4,cut:1.6}
 const BURNS=.72,DEAD=.46
 // Metres within which a boat hears a blast, and seconds until it is calm.
 const HEARD=150,CALM=11
-const MARKS=70,PANE=1.7
+// Parts that holes and wreckage may add to a boat, and metres between windows.
+const MARKS=110,PANE=1.7
 const zAxis=vec(0,0,1),turn=quat(),near=vec(),point=vec()
 const steel=0x5d6163,rust=0x5a3a28,black=0x15120f,soot=0x2c2723
 
@@ -134,6 +135,12 @@ function scatterBays(arena,o,lost,at){
       parts:[part(0,0,0,s.x,s.y,s.z,mix(a.color,black,.25+.4*rng()),M.METAL,ID,i%2?'slabA':'slabB')]},away.add(o.v))
   }
 }
+// Flames stand on whatever is left at their place.
+function perch(o,spot){
+  spot.y=o.make.deck
+  for(const a of o.parts)if(a.solid&&!a.hull&&Math.abs(a.p.x-spot.x)<a.s.x*.5&&Math.abs(a.p.z-spot.z)<a.s.z*.5)
+    spot.y=Math.max(spot.y,a.p.y+a.s.y*.5)
+}
 function tear(arena,o,at,reach){
   if(!o.divided){
     o.divided=true
@@ -160,7 +167,9 @@ function tear(arena,o,at,reach){
     kept.some(b=>!b.mark&&distanceToBox(a.p,b.p,b.s)<(b.hull?1.6:.5))
   o.parts=kept.filter(a=>!a.mark||held(a))
     .map(a=>a.hull||a.mark?a:scorched(a,.85*(1-distanceToBox(at,a.p,a.s)/(reach*3))))
+  o.marks=o.parts.filter(a=>a.mark).length
   add(o,...debris)
+  for(const f of o.fires)perch(o,f.at)
   scatterBays(arena,o,lost,at)
   o.hulls=hullBoxes(o.parts)
   arena.physics.remove(o)
@@ -170,12 +179,10 @@ function tear(arena,o,at,reach){
 // --- what it does to the boat ----------------------------------------------
 
 function burn(arena,o,at){
-  const {s,make}=o
+  const {s}=o
   if(o.fires.length>=(s.x>30?3:2)||o.under)return
-  const spot=vec(clamp(at.x,-s.x*.38,s.x*.38),make.deck,clamp(at.z,-s.z*.28,s.z*.28))
-  // Flames stand on whatever is left at that place.
-  for(const a of o.parts)if(a.solid&&!a.hull&&Math.abs(a.p.x-spot.x)<a.s.x*.5&&Math.abs(a.p.z-spot.z)<a.s.z*.5)
-    spot.y=Math.max(spot.y,a.p.y+a.s.y*.5)
+  const spot=vec(clamp(at.x,-s.x*.38,s.x*.38),0,clamp(at.z,-s.z*.28,s.z*.28))
+  perch(o,spot)
   if(o.fires.some(f=>f.at.distanceToSquared(spot)<s.x*.2))return
   const fire={at:spot,p:spot.clone().applyQuaternion(o.q).add(o.p),v:vec(),s:{y:0},vehicle:true,submerged:false}
   o.fires.push(fire)
@@ -253,6 +260,7 @@ function breakUp(arena,boat,at,broken){
   const barge=boat.parts.filter(a=>behind(a)&&a.p.x<-17),hull=boat.parts.filter(a=>!behind(a))
   arena.physics.remove(boat)
   boat.broken=true
+  boat.brokeAt=arena.time
   if(barge.length)hulk(arena,boat,barge,BARGE,{side:-side,end:at.x<-14?Math.sign(at.x-BARGE)||1:1,sinks:make.sinks*1.3,dive:.22,tall:4})
   if(!broken||at.x<-14&&barge.length)hulk(arena,boat,hull,0,{side,end:-1,sinks:make.sinks})
   else{

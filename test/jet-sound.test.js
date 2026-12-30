@@ -359,3 +359,15 @@ test('broken numbers from the air never reach the audio device',t=>{
   run(.5)
   assert.ok(!audio.disabled)
 })
+test('a healthy jet that flies into something falls silent with the crash',t=>{
+  const {units,arena,run,loud}=stage(t),u=jet(-330,60,40)
+  units.push(u)
+  run(2.2)
+  const before=loud()
+  assert.ok(before>0)
+  Object.assign(u,{crashed:true,wrecked:true,hp:0})
+  arena.response.units=[]
+  // The last of its noise is still on the way.
+  run(u.p.distanceTo(ear)/SOUND+.3)
+  assert.ok(loud()<before*.06,'still at '+(loud()/before).toFixed(2))
+})

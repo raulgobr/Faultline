@@ -1,6 +1,7 @@
 import {vec,damp} from './common.js'
 import {fracture} from './structure.js'
 import {massOf} from './physics.js'
+import {boatImpact} from './boat-damage.js'
 
 // Metres per second. Below this a gripped object is being placed or steered
 // around a corner and only pushes against things.
@@ -48,6 +49,7 @@ export function ram(arena,a,b,hit){
   }
   arena.collision(a,b,point,normal,speed,energy,hit.second)
   arena.collision(b,a,point,outward,speed,energy,hit.first)
+  if(other.kind==='boat')boatImpact(arena,other,held,point,other===a?outward:normal,speed)
   if(other.kind!=='tower'||energy<60||held.breakUntil>arena.time)return
   held.breakUntil=arena.time+pause
   const tiles=fracture(other,point,Math.min(5,Math.max(2.4,Math.sqrt(energy)*.13)))

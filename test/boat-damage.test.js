@@ -6,6 +6,8 @@ import {quat,vec} from '../src/game/common.js'
 import {WATER,onLand} from '../src/game/world.js'
 import {boatParts,courses} from '../src/game/boats.js'
 import {FleetView} from '../src/game/fleet-view.js'
+import {boatShot} from '../src/game/boat-damage.js'
+import {ram} from '../src/game/held-impact.js'
 import {DESTRUCTION} from '../src/game/score.js'
 import {DustFeed} from '../src/game/dust-feed.js'
 import {attachGrapple,followGrapple} from '../src/game/grapple.js'
@@ -259,4 +261,54 @@ test('a hit on a boat raises smoke but no stone dust, a hit on the quay still do
   assert.ok(deck.smoke>0&&deck.mineral===0,'on deck '+deck.mineral)
   assert.equal(stone(vec(0,WATER,300)).mineral,0)
   assert.ok(stone(vec(0,1,200)).mineral>1)
+})
+
+test('flames come down with the deck that carried them',t=>{
+  const {arena,run}=harbour(t),boat=arena.boats[FERRY]
+  const top=f=>boat.parts.reduce((y,a)=>a.solid&&!a.hull&&Math.abs(a.p.x-f.at.x)<a.s.x*.5&&Math.abs(a.p.z-f.at.z)<a.s.z*.5?Math.max(y,a.p.y+a.s.y*.5):y,boat.make.deck)
+  const house=boat.parts.filter(a=>a.solid&&!a.hull).sort((a,b)=>b.p.y+b.s.y*.5-a.p.y-a.s.y*.5)[0]
+  const at=(dy)=>house.p.clone().setY(house.p.y+dy).applyQuaternion(boat.q).add(boat.p)
+  for(let i=0;i<9&&!boat.fires.length;i++)boatShot(arena,{obj:boat,p:at(house.s.y*.5),normal:vec(0,1,0)},'round',vec(0,-1,0))
+  const [fire]=boat.fires,before=fire.at.y
+  assert.ok(before>boat.make.deck+2)
+  arena.blast(at(-1),6)
+  assert.ok(top(fire)<before-1,'the blast took its support away')
+  assert.ok(Math.abs(fire.at.y-top(fire))<.01,'it hangs '+(fire.at.y-top(fire)).toFixed(1)+' m above it')
+  run(.1)
+})
+
+test('every round leaves its hole in a ferry, up to the last one',t=>{
+  const {arena}=harbour(t),boat=arena.boats[FERRY]
+  for(let i=0;i<22&&boat.afloat;i++){
+    const before=boat.parts.length,x=(i/21-.5)*boat.s.x*.7
+    const p=vec(x,1.2,-boat.s.z*.5).applyQuaternion(boat.q).add(boat.p)
+    boatShot(arena,{obj:boat,p,normal:vec(0,0,-1)},'round',vec(0,0,1))
+    assert.ok(boat.parts.length>before,'round '+(i+1))
+  }
+})
+
+test('the wake of a boat that breaks up fades instead of vanishing',t=>{
+  const {arena,run}=harbour(t),boat=arena.boats[TUG],view=new FleetView()
+  const wake=()=>view.update(arena).strength[TUG]
+  run(1)
+  const before=wake()
+  assert.ok(before>.5)
+  arena.blast(boat.p.clone(),30)
+  assert.ok(boat.broken)
+  assert.ok(wake()>before*.9)
+  run(2.5)
+  assert.ok(wake()>before*.2&&wake()<before*.8)
+  run(3)
+  assert.equal(wake(),0)
+})
+
+test('a car swung in the hand damages the boat that it hits',t=>{
+  const {arena}=harbour(t),boat=arena.boats[FERRY],car=arena.cars.find(c=>c.body&&!c.occupied)??arena.cars[0]
+  const point=vec(0,1.5,-boat.s.z*.5).applyQuaternion(boat.q).add(boat.p)
+  arena.activate(car)
+  arena.held=car
+  car.grip={swing:vec(0,0,22),eye:vec(),p:vec(),slower:0,rush:0}
+  ram(arena,car,boat,{point,normal:vec(0,0,-1),ongoing:false})
+  arena.held=null
+  assert.ok(broken(boat)>3,'lost '+broken(boat))
 })
