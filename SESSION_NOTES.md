@@ -71,7 +71,7 @@ Results for 0.8.0 on 30 December 2026: the full suite passes with 886 of 886 tes
 - A collapse costs the processor about a fifth more than the simple one it replaced. During the heaviest seconds the processor, not the graphics card, sets the frame rate.
 - Nobody has listened to the new sound mix on speakers yet. It was measured, not heard.
 - With **Quality** set to High instead of Auto nothing is eased, so Firefox can fall to about 30 FPS for some seconds after a large collapse.
-- A roof spire that stays on a small falling remnant can swing much too fast and throw its pieces (`splitCrown()`, `shedRoof()` in `roof-support.js`).
+- A roof spire that stays on a small falling remnant can swing much too fast and throw its pieces (`splitCrown()` in `block.js`, `shedRoof()` in `roof-support.js`).
 - People are the weakest models up close. Their limbs swing without motion data for the temporal filter.
 - `arena.js` and `response.js` are longer than the 800 lines the project aims for.
 - The lighting looks and photographed skies need WebGL 2. The simple renderer has neither.
