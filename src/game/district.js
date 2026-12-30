@@ -6,6 +6,7 @@ import {roads} from './harbor.js'
 import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
 import {FAR,farShore} from './far-shore.js'
+import {boatParts} from './boats.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 const STONE = [0xe3c7a6,0xc0bbb5,0xad9891,0xd4c9ba,0xb7af9e]
@@ -349,6 +350,7 @@ function streets(city,rng) {
 
 function bridges(city) {
   city.bridges=[]
+  city.boats=boatParts()
   const fixed=city.fixed
   fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER))
   // Local -Z points toward the far shore, whose blocks come from far-shore.js.

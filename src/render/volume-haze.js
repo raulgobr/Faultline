@@ -8,7 +8,7 @@ export const hazeGLSL=`
 const float HAZE_REACH=${HAZE_REACH}.;
 // Extinction per metre at the street and scale height, for a low and a high layer.
 vec4 hazeLayers(){
-  vec4 day=vec4(.00005,55.,.00016,950.),gold=vec4(.0011,46.,.00026,620.),rain=vec4(.0031,24.,.00095,380.);
+  vec4 day=vec4(.00005,55.,.00016,950.),gold=vec4(.0017,42.,.0003,620.),rain=vec4(.0031,24.,.00095,380.);
   return mix(mix(day,gold,climate.x),rain,climate.y);
 }
 float hazeAt(float y){

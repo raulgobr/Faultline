@@ -43,15 +43,18 @@ vec2 crossing(vec3 dir,float limit){
   vec3 a=(dustCorner.xyz-eye)*inv,b=(dustCorner.xyz+dustSpan-eye)*inv,low=min(a,b),high=max(a,b);
   return vec2(max(max(low.x,low.y),max(low.z,0.)),min(min(high.x,high.y),min(high.z,limit)));
 }
-// Leaves a few metres of view around the eye, however thick the cloud.
+// However thick the cloud, whatever is within about 13 metres of the eye stays
+// readable: more than half of its light gets through.
 float roomToSee(float raw,float t){
-  return min(raw,mix(.11,RANGE,smoothstep(5.,38.,t)))*smoothstep(.4,5.5,t);
+  return min(raw,mix(.05,RANGE,smoothstep(12.,52.,t)))*smoothstep(.4,5.5,t);
 }
 float thickness(vec3 p,float near,float blur){
   vec3 place=dustPlace(p);
   float r=textureLod(dustVolume,place,0.).r;
-  return r<.012?0.:dustCarve(r,near,dustLumps(p,place,blur));
+  return r<.012?0.:dustCarve(r,near,dustLumps(p,place,blur,0.));
 }
+// Weak on purpose: a beacon tints the dust around it and no more, while a
+// blast, a hundred times stronger, still lights up the cloud from within.
 vec3 lampLight(vec3 p,float density){
   vec3 sum=vec3(0.);
   for(int i=0;i<lamps;i++){
@@ -60,7 +63,7 @@ vec3 lampLight(vec3 p,float density){
     if(r2>reach*reach)continue;
     sum+=lampPower[i].rgb*sq(1.-sq(r2/(reach*reach)))*exp(-min(density,.5)*.3*sqrt(r2))/(r2+3.);
   }
-  return sum*.3;
+  return sum*.075;
 }
 // Marches the dust. Returns light and transmittance, and the mean distance.
 vec4 marchDust(vec3 dir,float limit,float noise,out float mean){
@@ -82,10 +85,12 @@ vec4 marchDust(vec3 dir,float limit,float noise,out float mean){
     float near=textureLod(dustNear,place,0.).r;
     if(cell.r<.012){t+=near>.001?1.9+.007*t:7.5;continue;}
     float ds=min(.75+.0085*t,span.y-t+.05),blur=clamp(log2(t*.0085),0.,3.);
-    float lumps=dustLumps(p,place,blur);
-    float density=roomToSee(dustCarve(cell.r,near,lumps),t);
+    // Around the eye the lumps are thin enough to see through. There they
+    // show as wisps, so the fog is never an even grey.
+    float close=1.-smoothstep(9.,45.,t),lumps=dustLumps(p,place,blur,close);
+    float density=roomToSee(dustCarve(cell.r,near,lumps),t)*mix(1.,.25+1.5*lumps,close);
     if(density>.0008){
-      if((lit&3)==0)ambient=cityIrradiance(p,vec3(0.,1.,0.))*.8+cityIrradiance(p,-dir)*.35;
+      if((lit&3)==0)ambient=cityIrradiance(p,vec3(0.,1.,0.))*.58+cityIrradiance(p,-dir)*.24;
       lit++;
       // Skylight loses its blue after many bounces between grains.
       float grey=dot(ambient,vec3(.3,.5,.2));
@@ -95,10 +100,10 @@ vec4 marchDust(vec3 dir,float limit,float noise,out float mean){
       ${relief>0?'block+=thickness(p+sun*.6,near,blur)*1.1;':''}
       ${relief>1?'block+=thickness(p+sun*2.2,near,blur)*2.4;':''}
       float deep=cell.b,shade=sunlightFast(p);
-      float cave=mix(.42,1.,lumps);
+      float cave=mix(.34,1.,lumps);
       float direct=deep*deep*deep*deep*exp(-block)*cave,twice=deep*deep*exp(-block*.36)*cave,many=deep*exp(-block*.12);
       vec3 sunny=sunColor*shade*(direct*lobes.x*1.15+twice*lobes.y*1.35+many*lobes.z*.85);
-      float open=mix(.28,1.,cell.a)*mix(.4,1.,lumps);
+      float open=mix(.32,1.,cell.a)*mix(.4,1.,lumps);
       vec3 powder=mix(POWDER,SOOT,cell.g),s=(sunny+around*open+lampLight(p,density))*powder;
       float pass=exp(-density*ds),part=clear*(1.-pass);
       light+=s*part;

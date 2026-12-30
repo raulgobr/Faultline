@@ -506,6 +506,8 @@ export function crumple(car,where,normal,amount) {
     a.s[component]=Math.max(.009,high-low)
     if(interior){
       if(car.cabinObscured&&a.mat===M.GLASS){a.mat=M.PLAIN;a.color=0x20232b}
+      // The fraction of the glass finish tells the shader how far cracks reach.
+      else if(a.mat===M.GLASS)a.param=2+Math.min(.95,car.cabinDamage*1.8)
       continue
     }
     if(a.weight || longitudinal<.46)continue

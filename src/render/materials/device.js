@@ -24,17 +24,19 @@ void machined(inout Surface s,float finish,bool turnedPart,float px){
   float drift=turnedPart?cap?atan(local.x,local.z):at.y:at.x;
   vec4 brushed=grain3(vec3(line*1500.,drift*21.,finish*3.)),coarse=grain3(vec3(line*420.,drift*9.,finish*5.+9.));
   float fine=resolved(.0011,px);
-  vec4 cloud=grain3(local*vec3(31.,27.,23.)+size*90.),speck=grain3(local*vec3(330.));
-  // Rounded edges have normals between two axes.
+  vec4 cloud=grain3(local*vec3(31.,27.,23.)+size*90.),speck=grain3(local*430.);
+  // Rounded edges have normals between two axes. Paint chips off them in
+  // flakes, anodising only wears thin along the very crest.
   vec3 a=abs(normalize(face));
   float corner=turnedPart?0.:smoothstep(.004,.09,1.-max(a.x,max(a.y,a.z)));
   vec2 inset=min(uv,1.-uv);
-  if(turnedPart)corner=cap?smoothstep(.0035,.0,size.x*.5-length(local.xz)):smoothstep(.0025,.0,inset.y*size.y);
-  float rub=corner*smoothstep(.34,.62,cloud.x*.62+speck.x*.42);
+  if(turnedPart&&size.y>.008)corner=cap?smoothstep(.0035,.0,size.x*.5-length(local.xz)):smoothstep(.0025,.0,inset.y*size.y);
+  float rub=finish==2.?corner*smoothstep(.36,.6,cloud.x*.6+speck.x*.42):
+    smoothstep(.55,1.,corner)*smoothstep(.45,.66,cloud.x*.55+speck.x*.45);
   if(finish==1.){
     s.metal=1.;
     float copper=smoothstep(1.7,2.6,base.r/max(base.b,.001));
-    s.albedo=mix(clamp(base*1.9,vec3(.46,.465,.47),vec3(.72)),vec3(.78,.42,.25),copper);
+    s.albedo=mix(clamp(base*1.35,vec3(.36,.365,.37),vec3(.62)),vec3(.76,.40,.24),copper);
     // Coils and barrels are blued by heat in places.
     s.albedo*=mix(vec3(1.),vec3(.86,.9,1.04),smoothstep(.45,.8,cloud.x)*(1.-copper));
     s.albedo*=.93+.14*brushed.x*fine+.06*coarse.x;
@@ -62,7 +64,7 @@ void machined(inout Surface s,float finish,bool turnedPart,float px){
     s.albedo*=1.-.6*seam;
   }
   // Oil and dirt settle in corners, hands polish the rest.
-  s.ao*=mix(.62,1.,smoothstep(0.,.006,turnedPart?inset.y*size.y:min(inset.x*span.x,inset.y*span.y)));
+  s.ao*=mix(.62,1.,smoothstep(0.,min(.006,size.y*.3),turnedPart?inset.y*size.y:min(inset.x*span.x,inset.y*span.y)));
   float smudge=smoothstep(.56,.75,grain3(local*vec3(47.,61.,53.)+4.).x);
   s.rough=clamp(s.rough+.09*smudge,.16,.9);
   if(finish!=1.&&rub>.42){

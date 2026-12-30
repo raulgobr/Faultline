@@ -12,12 +12,12 @@ void skinSurface(inout Surface s,float px){
   // and 55 percent, and dark skin keeps more red than its colour value says.
   vec3 c=vec3(.03,.022,.018)+base*vec3(.62,.60,.60);
   float blush=grain3(local*vec3(17.,13.,17.)+tint.rgb*40.).x,freckle=grain3(local*310.).x;
-  c*=mix(vec3(1.04,.93,.9),vec3(.99,1.02,1.02),smoothstep(.3,.7,blush));
+  c*=mix(vec3(1.03,.96,.94),vec3(.99,1.01,1.01),smoothstep(.3,.7,blush));
   c*=1.+(freckle-.5)*.16*resolved(.004,px);
   s.albedo=min(c,vec3(.58));
   // The middle of the face shines a little, cheeks and hands are drier.
   float oil=smoothstep(.5,.0,abs(face.x))*step(.2,face.z);
-  s.rough=.55-.1*oil+.08*(blush-.5);
+  s.rough=.55-.1*oil+.04*(blush-.5);
   s.f0=.028;
   relief(s,grain3(local*420.).yzw*.05*resolved(.0032,px)+grain3(local*60.).yzw*.02);
 }
@@ -26,7 +26,7 @@ void hairSurface(inout Surface s,float px){
   float a=atan(local.x,local.z);
   vec4 lock=grain3(vec3(a*13.,local.y*9.,2.)),strand=grain3(vec3(a*74.,local.y*13.,5.));
   float fine=resolved(.004,px),tip=clamp(.5-local.y/max(size.y,.01),0.,1.);
-  s.albedo=max(base,vec3(.009))*(.42+.55*lock.x+(.5+.6*strand.x-.8)*fine)*mix(.6,1.2,tip);
+  s.albedo=max(base,vec3(.009))*(.66+.36*lock.x+(strand.x-.5)*.4*fine)*mix(.6,1.15,tip);
   vec3 across=vec3(cos(a),0.,-sin(a));
   relief(s,across*((lock.y)*.22+(strand.y)*.2*fine));
   s.rough=.46;
@@ -45,14 +45,16 @@ void clothSurface(inout Surface s,float px){
     float joint=smoothstep(.3,.0,min(along,1.-along))+.22;
     vec4 crease=grain3(vec3(local.x*9.,local.y*27.+local.x*11.,local.z*9.)+who);
     vec4 slack=grain3(vec3(local.x*13.,local.y*5.,local.z*13.)-who);
-    relief(s,crease.yzw*vec3(.12,.34,.12)*joint+slack.yzw*vec3(.2,.05,.2));
-    s.ao*=1.-.38*joint*smoothstep(.55,.2,crease.x);
-    s.ao*=1.-.35*smoothstep(.86,1.,along);
+    relief(s,crease.yzw*vec3(.1,.28,.1)*joint+slack.yzw*vec3(.13,.04,.13));
+    s.ao*=1.-.3*joint*smoothstep(.55,.2,crease.x);
   }else{
-    vec4 drape=grain3(vec3(local.x*11.,local.y*3.6,local.z*11.)+who);
-    vec4 pull=grain3(vec3(local.x*5.,local.y*13.,local.z*5.)-who);
-    relief(s,drape.yzw*vec3(.26,.07,.26)+pull.yzw*vec3(.05,.16,.05));
-    s.ao*=1.-.32*smoothstep(.5,.18,drape.x);
+    // The mesh has the large folds. Here come the small ones, pulled down
+    // from the shoulders and across the waist.
+    vec4 drape=grain3(vec3(local.x*19.+local.y*5.,local.y*5.,local.z*19.)+who);
+    vec4 pull=grain3(vec3(local.x*8.,local.y*24.+local.x*9.,local.z*8.)-who);
+    float waist=smoothstep(.5,.2,along);
+    relief(s,drape.yzw*vec3(.11,.03,.11)+pull.yzw*vec3(.05,.13,.05)*(.3+waist));
+    s.ao*=1.-.16*smoothstep(.45,.15,drape.x);
   }
   vec3 c=max(base,vec3(.012));
   float thread=resolved(.0028,px);
@@ -77,9 +79,10 @@ void clothSurface(inout Surface s,float px){
     c=mix(min(c*1.15,vec3(.9)),vec3(.52,.53,.55),tape);
     s.rough=mix(s.rough,.42,tape);
   }
-  // A row of stitches along the hem, and a closed front on half of the coats.
+  // A row of stitches along the hem. Jackets and hoodies have their texture
+  // seam in front, and that is where they close.
   float hem=lineAA(abs(uv.y-.045)*size.y,.0013,px);
-  if(seed==3.&&!vivid&&fract(dot(tint.rgb,vec3(17.,41.,29.)))>.5&&local.z>0.&&along<.86){
+  if(seed==3.&&!vivid&&local.z>0.&&abs(fract(uv.x+.5)-.5)<.06){
     hem=max(hem,lineAA(abs(local.x-.004),.0022,px));
     relief(s,vec3(smoothstep(.02,.0,local.x)*step(0.,local.x+.004)*.35,0.,0.)*resolved(.03,px));
   }
@@ -115,6 +118,8 @@ void personSurface(inout Surface s){
     relief(s,grain.yzw*.05*resolved(.02,px));
     s.f0=.04;
   }
-  dustOver(s,.55);
+  // ground.js skips people, because their normals bend too much for its coat.
+  float powder=powderOn(s.normal);
+  coat(s,vec3(.44,.4,.345),.95,clamp(powder*1.2,0.,.9));
 }
 `
