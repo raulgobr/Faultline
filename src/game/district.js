@@ -4,11 +4,14 @@ import { businesses, inscriptions } from './labels.js'
 import { waterfront, park, furniture } from './boroughs.js'
 import { northbank } from './northbank.js'
 import {roads} from './harbor.js'
+import {openSlips} from './slipway.js'
 import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
 import {FAR,farShore} from './far-shore.js'
 import {boatParts} from './boats.js'
+import {quayParts} from './vessels.js'
 import {dressStreets} from './street-plan.js'
+import {petrolStations} from './petrol-lots.js'
 import {fitRoof,pierced,slabPieces} from './openings.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
@@ -377,7 +380,7 @@ function bridges(city) {
   city.bridges=[]
   city.boats=boatParts()
   const fixed=city.fixed
-  fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER))
+  fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER),...quayParts())
   // Local -Z points toward the far shore, whose blocks come from far-shore.js.
   for(let k=0;k<4;k++){
     const shore=[], road=roads[k]
@@ -437,6 +440,8 @@ export function district({expanded=true}={}) {
   dressStreets(city)
   bridges(city)
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
+  petrolStations(city)
+  openSlips(city)
   for(const b of city.towers)fitRoof(b)
   return city
 }

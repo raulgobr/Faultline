@@ -4,6 +4,7 @@ import {environmentGLSL,cityLightGLSL} from './modules.js'
 import {hazeGLSL} from './volume-haze.js'
 import {dustGLSL} from './dust.js'
 import {DENSITY_RANGE} from './dust-shaders.js'
+import {visorGLSL} from './visor.js'
 
 // Built on first use, because modules.js may still be loading when this file
 // is read: it exports this module as well.
@@ -175,8 +176,9 @@ void main(){
 }
 `
 // Back to full size: the four nearest samples, weighted by how well their
-// depth agrees with this pixel. Blended as light + scene * transmittance.
-export const compositeShader=()=>frameBlock+distanceGLSL+`
+// depth agrees with this pixel. Blended as light + scene * transmittance. The
+// history before it never knows of the mask, so nothing trails when it comes on.
+export const compositeShader=()=>frameBlock+distanceGLSL+visorGLSL+`
 in vec2 uv;
 uniform sampler2D depthMap,halfDepth,air;
 out vec4 color;
@@ -194,6 +196,6 @@ void main(){
     float w=(side.x*side.y+.002)/(.015+gap);
     sum+=texelFetch(air,p,0)*w;total+=w;
   }
-  color=sum/total;
+  color=mix(vec4(0.,0.,0.,1.),sum/total,airLeft(uv));
 }
 `

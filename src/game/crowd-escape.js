@@ -3,13 +3,13 @@ import {cell,curbWalk} from './crowd-grid.js'
 import {crewHeight} from './crowd-person.js'
 import {exposedRooms} from './interior.js'
 import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
-import {interrupt,letGo,trip} from './crowd-mood.js'
+import {interrupt,letGo,trip,startle} from './crowd-mood.js'
 import {inView} from './spawn-sight.js'
 import {refuge} from './crowd-routing.js'
 
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
-  auto:24,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
-  creak:40,crushFront:58,facadeBurst:26}
+  auto:24,shotgun:27,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
+  creak:40,crushFront:58,facadeBurst:26,petrolBurn:46,petrolBlast:95}
 const empties={blast:true,collapse:true,shatter:true,impact:true,fire:true}
 const sq=(x,z)=>x*x+z*z
 const ahead=vec(),behind=vec()
@@ -50,6 +50,7 @@ function hear(crowd,p,limit,wave=0){
     if(d2>=limit*limit)return
     if(a.panic){
       if(d2<a.p.distanceToSquared(a.threat))a.threat.copy(p)
+      if(d2<45**2)startle(crowd,a)
       a.panic=Math.max(a.panic,4)
       if(a.act&&d2<30**2)interrupt(a)
       shove(crowd,a,d2,wave)

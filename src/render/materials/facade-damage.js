@@ -25,13 +25,16 @@ Crack crackedPane(vec2 g,vec2 size,vec2 own,float chance,float h){
   c.bend=(hash22(vec2(shard+ring*31.,key))-.5)*.07;
   return c;
 }
-// Metres from the edge that took the shock.
+// Metres from the edge that took the shock. Windows that were shot out (5)
+// suffer all over the panel, and the wall around them keeps its edges.
 float breachDistance(Site a,vec2 at){
   if(a.damage<.5)return 99.;
+  if(a.damage>4.5)return .35;
   return a.damage<1.5?at.x:a.damage<2.5?a.width-at.x:a.damage<3.5?at.y:4.-at.y;
 }
 // Tears the finished layers back to rough concrete along the breached edge.
 void tearEdge(inout Surface s,inout vec3 emit,Site a,vec2 at,vec2 hm){
+  if(a.damage>4.5)return;
   float d=breachDistance(a,at),h=max(hm.x,hm.y);
   vec2 q=at+a.bay*vec2(1.7,.9)+a.level*vec2(.3,2.3);
   float rough=noise2(q*1.6)*.6+noise2(q*5.3)*.28+noise2(q*17.)*.12;

@@ -30,7 +30,7 @@ export function pressure(fx,p,r){
 // Burning gas: a cloud that starts white hot and cools into soot from the
 // outside in. Expansion, drag and buoyancy all scale with the blast. The
 // time to cool does not: nobody should stare into white for half a second.
-function lobe(fx,p,v,size,life,burn,heat,rise,color,delay=0){
+export function lobe(fx,p,v,size,life,burn,heat,rise,color,delay=0){
   const s=spawn(fx,SMOKE,p,v)
   s.size=size;s.life=life;s.burn=burn;s.heat=heat;s.rise=rise;s.color=color
   s.age=-delay;s.swell=6.5;s.drag=4.2;s.opacity=.95
@@ -103,11 +103,12 @@ function trim(fx){
   if(fuelled.length>limit)leastWanted(fuelled,fx.eye).fuel=0
   while(fx.fires.length>limit+4)drop(fx)
 }
+const between=(fx,a,b)=>a+(b-a)*fx.rng()
 // `life` is the strength of a fire and what hoses reduce. `fuel` is how
 // many seconds it can hold that strength before it starts to die down.
-export function ignite(fx,p,r,obj=null,check=false,fuel=obj?rand(70,150):check?rand(16,42):0){
+export function ignite(fx,p,r,obj=null,check=false,fuel=obj?between(fx,70,150):check?between(fx,16,42):0){
   if(fx.fires.some(f=>obj?f.obj===obj:!f.obj&&f.p.distanceToSquared(p)<r*r))return null
-  const life=check?rand(4,8):rand(8,15)
+  const life=check?between(fx,4,8):between(fx,8,15)
   const fire={p:p.clone(),obj,attached:obj?.body??null,r,life,duration:life,fuel,next:0,smoke:0,steam:0,
     seen:life,check,support:0,seed:Math.random()}
   fx.fires.push(fire)
@@ -154,7 +155,7 @@ function support(fx,f,physics){
   // street does. Grant that once, so a hosed fire still dies down.
   if(floor.obj?.kind==='ruin'&&!f.fed){
     f.fed=true
-    f.fuel=Math.max(f.fuel,rand(60,90))
+    f.fuel=Math.max(f.fuel,between(fx,60,90))
   }
   f.settled=true
   f.support=.56
@@ -183,7 +184,7 @@ export function burn(fx,f,dt,physics){
     // Tyres and plastic burn black. Timber and dust in a ruin burn grey.
     at.copy(f.p).y+=r*1.5
     const s=fx.puff(at,flow.set(rand(.4,1.9),rand(4.2,6.4),signed()),r*rand(2.3,3.5),rand(8,12.5),
-      f.obj?.vehicle?0x34302d:pick(ASH),SMOKE,.78,.62)
+      f.obj?.vehicle||f.oil?0x34302d:pick(ASH),SMOKE,.78,.62)
     // A dying fire is too small to smoke.
     if(s)s.swell=1.1
     // Many fires share the budget: their columns get fewer, longer steps.

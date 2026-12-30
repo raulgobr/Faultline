@@ -1,5 +1,5 @@
 // Usage: node tools/gpu/run.mjs <group[,group]> [--out=dir] [--look=day] [--quality=high]
-//        [--w=1600] [--h=900] [--settle=32] [--only=name,name] [--bench] [--passes] [--play]
+//        [--w=1600] [--h=900] [--settle=32] [--only=name,name] [--mask=1] [--bench] [--passes] [--play]
 // Drives a headless Chrome on the real GPU through the DevTools protocol.
 // No packages are needed beyond the Vite dependency the project already has.
 import {spawn} from 'node:child_process'
@@ -75,6 +75,7 @@ try{
   const info=await evaluate('lab.ready')
   console.log(info.renderer)
   const common={look:args.look||'day',quality:args.quality||'high',settle:Number(args.settle||32)}
+  if(args.mask)common.mask=Number(args.mask)
   if(args.w)common.w=Number(args.w)
   if(args.h)common.h=Number(args.h)
   const only=args.only&&String(args.only).split(',')
@@ -86,7 +87,7 @@ try{
       if(step.aim)await evaluate(`lab.aim(${JSON.stringify(step.aim[0])},${JSON.stringify(step.aim[1])})`)
       if(step.eval)console.log(name,JSON.stringify(await evaluate(`lab.eval(${JSON.stringify(step.eval)})`)))
       if(!step.shot||only&&!only.includes(step.shot))continue
-      const {shot,...view}=step,options={...view,...common}
+      const {shot,...view}=step,options={...view,...common,...step.ramp&&{settle:step.settle}}
       if(args.bench||args.passes){
         const r=await evaluate(args.passes?`lab.passes(${JSON.stringify(options)})`:`lab.bench(${JSON.stringify(options)})`)
         console.log(shot.padEnd(18),JSON.stringify(r));log.push({shot,...r});continue

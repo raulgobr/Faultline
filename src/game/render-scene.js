@@ -78,6 +78,8 @@ export class SceneBatches{
     this.shadowObjects=new ResidentBatch()
     this.sight=new Sightlines()
     this.tracks=new Tracks()
+    // People as smooth bodies, see crowd-bones.js. They have a pass of their own.
+    this.bodies=null
     this.frame=0
     this.models=new WeakMap()
     this.sections=new WeakMap()
@@ -145,6 +147,7 @@ export class SceneBatches{
     placeFleet(this,arena,view,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)
+    this.bodies=arena.crowd?.bodies??null
     if(arena.crowd)this.placePeople(arena.crowd,eye,castShadows)
   }
   // A damaged tower gets new visible and shadow geometry. Otherwise a tower
@@ -399,13 +402,14 @@ export class SceneBatches{
   }
   // Trunk and head are rigid and can be followed from picture to picture.
   // Arms and legs swing around them.
-  packPeople({parts,rig}){
+  packPeople({parts,rig,bodies}){
     const {moving,tracks}=this
     let next=0
+    bodies?.follow(tracks)
     for(let i=0;i<(rig?.marked??0);i++){
-      const {key,p,q,from,to}=rig.marks[i]
+      const {key,p,q,from,to,row}=rig.marks[i]
       moving.parts(parts,null,ID,0,next,from)
-      moving.parts(parts,null,ID,tracks.follow(key,p,q)*TAG,from,to)
+      moving.parts(parts,null,ID,(row<0?tracks.follow(key,p,q):bodies.numbers[row])*TAG,from,to)
       next=to
     }
     moving.parts(parts,null,ID,0,next)
