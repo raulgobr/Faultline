@@ -7,10 +7,13 @@ import {crushGroup} from './crush.js'
 import {retireRubble} from './masonry.js'
 import {shedRoof} from './roof-support.js'
 import {deposit,catchRoof} from './ruins.js'
+import {layDown} from './spoil.js'
+import {abandon} from './front.js'
+import {weigh} from './block.js'
 
 // Loose masonry with its own rigid body. Everything here has already left a
 // building. What is still attached to one belongs to collapse.js.
-export const MAX_RUBBLE=400
+export const MAX_RUBBLE=195
 
 // Keep the event audible to the crowd. The visible spray depends on the
 // perimeter and the material actually exposed by the fracture.
@@ -63,6 +66,9 @@ export function crash(arena,s,p,neighbor,normal=null,closing=null,carrier=0,shar
   const idx = arena.falling.indexOf(s)
   if (idx<0) return
   arena.falling.splice(idx,1)
+  // The bays it was crushing are let go and leave as rubble of their own.
+  abandon(arena,s,true)
+  if(s.stale)weigh(s)
   arena.physics.remove(s)
   const face = normal || p.clone().sub(s.p).normalize()
   const velocity = pointVelocity(s,p)
@@ -225,5 +231,9 @@ export function addRubble(arena,obj,velocity,spin=true){
 export function land(arena,obj,point,surface,up){
   if((surface?.kind==='tower'||surface?.elevated)&&(up<.72||obj.p.y<point.y-.01))return
   const {volume,tower}=obj.masonry
-  if(deposit(arena,point,volume,tower,surface,obj.chain))obj.masonry=null
+  // The rubble of a building that is coming down belongs to its heap.
+  if(tower?.heaps&&surface?.kind!=='tower'&&!surface?.elevated&&onLand(point.x,point.z)){
+    layDown(tower,point,volume,obj.chain)
+    obj.masonry=null
+  }else if(deposit(arena,point,volume,tower,surface,obj.chain))obj.masonry=null
 }

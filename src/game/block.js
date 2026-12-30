@@ -241,7 +241,9 @@ function inherit(child,s,tiles){
     moveSkin(skin,shift)
     child.skins.set(tile,skin)
     const old=s.folds.get(tile)
-    if(old)child.folds.set(tile,old)
+    if(!old)continue
+    old.row=child.layers[bayFloor(child.tower,tile)-child.layers[0].f]
+    child.folds.set(tile,old)
   }
 }
 

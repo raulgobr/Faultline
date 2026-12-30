@@ -579,11 +579,21 @@ export class Arena {
   }
 
   rebuild() {
-    if (!this.changed.size) return
-    for (const b of this.changed) this.physics.rebuild(b)
-    releaseRuins(this)
-    this.changed.clear()
-    this.revision++
+    if(this.changed.size){
+      this.unmeshed??=new Set()
+      for(const b of this.changed)this.unmeshed.add(b)
+      releaseRuins(this)
+      this.changed.clear()
+      this.revision++
+    }
+    // Bays go one after another while a storey is crushed under a block that
+    // covers them. Mesh what is left of it a few times a second.
+    if(this.unmeshed)for(const b of this.unmeshed){
+      if(b.crushing?.size&&this.time<b.meshAt)continue
+      b.meshAt=this.time+.12
+      this.unmeshed.delete(b)
+      this.physics.rebuild(b)
+    }
   }
 
   collapse(b){collapse(this,b)}
@@ -805,9 +815,11 @@ export class Arena {
         a.nextDent=this.time+.085
         this.damageVehicle(a,p,normal,severity)
       }
-    } else if(!a.vehicle && energy>16 && !(a.noiseUntil>this.time)){
+    } else if(!a.vehicle && energy>16 && !(a.noiseUntil>this.time) && !(a.crushed&&this.clatterUntil>this.time)){
       this.emit('impact',p.clone(),clamp(Math.sqrt(energy)*.24,1.1,4.7),normal)
       a.noiseUntil=this.time+.35
+      // Dozens of pieces of one building land at once. One of them speaks.
+      if(a.crushed)this.clatterUntil=this.time+.045
     }
     if (b.kind==='tower' && !a.originTower && energy>300 && speed>12 && !(a.breakUntil>this.time)){
       a.breakUntil=this.time+.16
@@ -862,7 +874,7 @@ export class Arena {
           a.speedBefore*dt>Math.min(a.s.x,a.s.y,a.s.z)*.65){
           const dir=toVec(v).normalize()
           const front=halfExtent(a.s,a.q,dir)
-          if(a.speedBefore*dt>front && this.physics.ray(a.p,dir,a.speedBefore*dt+front,a))sweep=true
+          if(a.speedBefore*dt>front && this.physics.ray(a.p,dir,a.speedBefore*dt+front,a,false,true))sweep=true
         }
         if(sweep!==a.body.isCcdEnabled())a.body.enableCcd(sweep)
       }
@@ -924,6 +936,9 @@ export class Arena {
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
       this.projectiles,this.wells,this.meteors])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()
+    this.unmeshed?.clear()
+    this.struck?.clear()
+    if(this.debris)this.debris.length=0
     this.roofRuins?.clear()
   }
 }

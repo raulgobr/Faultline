@@ -148,7 +148,9 @@ test('a level arc cut can sever a single storey without vaporizing the whole tow
   assert.equal(a.beam,null)
   assert.ok(events('spark').length>0)
   assert.equal(tower.rows.length,seam)
-  assert.ok(tower.rows.every(row=>!row.scar))
+  // The floors above have just come down on the storey below the cut. It may
+  // be giving way already, but nothing deeper is touched.
+  assert.ok(tower.rows.slice(0,-1).every(row=>!row.scar))
 })
 
 test('the gravity well lifts nearby traffic, then releases it in one blast',t=>{

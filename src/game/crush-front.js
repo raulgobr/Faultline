@@ -97,6 +97,16 @@ export function readPose(s){
   return s.motion
 }
 
+// The contacts are reused from step to step and live as long as the program.
+// Let go of the buildings in them, or a finished city could never be freed.
+export function forgetContacts(){
+  for(let n=0;n<used;n++){
+    const c=pool[n]
+    c.s=c.probe=c.other=c.b=c.row=c.tile=c.cell=null
+  }
+  used=0
+}
+
 // Velocity is stored at the middle of the assembly, where every reader
 // expects it. Only the solver works about the actual centre of mass.
 function begin(s,dt){
@@ -212,6 +222,8 @@ function boundsMeet(s,o,margin){
   return true
 }
 
+const holds=({p,frame:{low,high}},x,y,z)=>x>p.x+low.x&&x<p.x+high.x&&y>p.y+low.y&&y<p.y+high.y&&z>p.z+low.z&&z<p.z+high.z
+
 function gather(s,world,blocks){
   const {p,frame}=s,{R}=s.motion
   const reach=(b,k,half)=>p[k]+frame.high[k]>b[k]-half&&p[k]+frame.low[k]<b[k]+half
@@ -228,7 +240,7 @@ function gather(s,world,blocks){
     const e=a.face>>1,g=a.face&1?-1:1
     const nx=g*R[e],ny=g*R[3+e],nz=g*R[6+e]
     for(const b of towers)towerContact(s,a,b,x,y,z,nx,ny,nz)
-    for(const o of others)blockContact(s,a,o,x,y,z,nx,ny,nz)
+    for(const o of others)if(holds(o,x,y,z))blockContact(s,a,o,x,y,z,nx,ny,nz)
     if(!low||y>world.crest||ny>-.25)continue
     const level=world.level(x,z)
     if(level===null||y>=level)continue

@@ -105,11 +105,25 @@ function grow(arena,r){
   }
   const h=rise+(rng()-.5)*.032+(last?0:r.fill??0)
   const step={p:vec(x,r.p.y+r.s.y+h*.5,z),s:vec(w,h,d),q:ID,finish:r.latest}
+  if(r.heap&&arena.rubble)bury(arena,r,step)
   r.steps.push(step)
   r.s.y+=h
   r.revision=++arena.ruinRevision
   r.next=arena.time+.064+.05*rng()
   arena.physics.terrace(r,step)
+}
+
+// What lies flat on a growing heap disappears under the next load. Thicker
+// pieces ride up on it.
+function bury(arena,r,{p,s}){
+  const top=p.y+s.y*.5
+  for(const o of arena.rubble){
+    if(o.p.y>top||o===arena.held||o.thrown>0||!o.crushed&&!o.originTower)continue
+    if(Math.abs(o.p.x-p.x)>s.x*.5-.7||Math.abs(o.p.z-p.z)>s.z*.5-.7)continue
+    if(o.masonry)r.volume+=o.masonry.volume
+    o.masonry=null
+    arena.remove(o)
+  }
 }
 
 function accumulate(arena,r,volume,tower,chain){
@@ -144,19 +158,34 @@ function treads(r){
   return clamp(n,Math.min(2,r.limit),r.limit)
 }
 
-// The rubble of a whole building, laid down in its footprint or against the
-// foot of what still stands. `key` names the place, so more of the same
-// building raises the heap that is already there.
+// Solid masonry that fits into a heap before its slopes meet at the top.
+function capacity(r){
+  let sum=0
+  for(let n=0;n<r.limit;n++)sum+=Math.max(0,r.s.x-n*setback)*Math.max(0,r.s.z-n*setback)*rise
+  return sum/bulk
+}
+
+// The rubble of a whole building, laid down in its footprint, against the foot
+// of what still stands, or where a toppled part of it hit the street. `key`
+// names the place, so more of the same building raises the heap that is
+// already there. Returns the volume that found room.
 export function heap(arena,b,key,p,w,d,volume,chain){
   const heaps=b.heaps??=new Map(),old=heaps.get(key)
-  if(old&&arena.ruins.includes(old))return accumulate(arena,old,volume,b,chain)
-  if(!onLand(p.x,p.z)||!space(arena,b,key!=='centre'))return
+  if(old&&arena.ruins.includes(old)){
+    const taken=Math.min(volume,old.room-old.volume)
+    if(taken<=0)return 0
+    accumulate(arena,old,taken,b,chain)
+    return taken
+  }
+  // A building makes only a few of these, so they need no reserve.
+  if(!onLand(p.x,p.z)||arena.ruins.length>=MAX_RUINS)return 0
   const area=footprint(arena.city.towers,p,w,d)
-  if(!area)return
+  if(!area)return 0
   const seed=Math.imul(arena.ruins.length+1,489617)^Math.imul((b.index??0)+17,91831)
   const r=create(arena,{...area,heap:true},volume,b,seed,chain)
+  r.room=capacity(r)
   heaps.set(key,r)
-  return r
+  return Math.min(volume,r.room)
 }
 
 function space(arena,tower,extra){

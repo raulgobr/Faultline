@@ -75,6 +75,8 @@ export function endCell(arena,cell){
     s.velocity.multiplyScalar(mass/(mass+extra))
     s.spin*=mass/(mass+extra)
   }
+  // A block that wakes up again may finish a storey long after the front.
+  if(b===s.tower)b.front??={time:arena.time,chain:s.chain,dir:s.dir.clone()}
   row.lost=(row.lost??0)+1
   tellStorey(arena,b,row,s)
   spill(arena,standing(b,s.chain),tile,cell.anchor?drop.copy(cell.drop):zero,s,cell.volume)

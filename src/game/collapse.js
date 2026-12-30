@@ -1,7 +1,7 @@
 import {H,UP,MAT,clamp,vec} from './common.js'
 import {onLand,WATER} from './world.js'
-import {advanceBlocks,design,grain,isYielding,readPose} from './crush-front.js'
-import {chipSection,detachUnsupported,fracture,pointVelocity,shear,weakestJoint} from './structure.js'
+import {advanceBlocks,design,forgetContacts,grain,isYielding,readPose} from './crush-front.js'
+import {breakTile,chipSection,detachUnsupported,fracture,pointVelocity,shear,weakestJoint} from './structure.js'
 import {findProbes,frameOf,refresh,weigh} from './block.js'
 import {abandon,crush,drawFront,flushStruck,startCell} from './front.js'
 import {snap} from './snap.js'
@@ -19,16 +19,24 @@ import {bridgeBlast,bridgeShot} from './bridge-damage.js'
 // side gives first, and every lost bay leaves as debris. crush-front.js knows
 // the forces and front.js the broken bays. This module runs the event.
 const crumbs=5
-const remeshEvery=.085
+const remeshEvery=.13
 // Pieces of up to this many bays shatter on a hard landing. Larger ones snap.
 const brittle=12
 // What the survivors of a one-sided cut can carry, relative to the weight on
 // them. They hold just long enough for the block to start toppling over them.
 const hinge=1.1
+// A stump of up to this many storeys cannot carry the building on top of it.
+// It gives way when this much solid masonry, in metres, lies on each floor.
+const stubborn=3
+const choked=.55
 
 export function collapse(arena,b){
-  const {joint,source,chain=arena.score.beginChain()}=b.failure
+  const {source,chain=arena.score.beginChain()}=b.failure
+  let {joint}=b.failure
   b.failure=null
+  // The storey that was about to fail may have been crushed from above by now.
+  if(b.rows[joint.row.f]!==joint.row)joint=weakestJoint(b)
+  if(!joint)return
   // Brick tenements have a local masonry finish above their underlying
   // curtain wall style. Save its colour before the source rows detach.
   if(b.residential)b.rubbleColor??=b.rows[0].tiles[0].parts.find(a=>a.mat>=MAT.FACADE&&a.mat<MAT.ROOF)?.color
@@ -45,7 +53,7 @@ export function collapse(arena,b){
   arena.emit('dust',p.clone(),b.w*.48,s.dir)
   const spark=seam.tiles.find(t=>t.alive&&t.wall&&b.rows.at(-1)?.tiles[t.i*b.nz+t.j].alive)
   if(spark)arena.emit('fire',spark.p.clone().setY(b.top),4)
-  b.front={time:arena.time+(seam.load>0?0:.9),chain,dir:s.dir.clone(),source,seam}
+  b.front={time:arena.time+(seam.load>0?0:.9),chain,dir:s.dir.clone(),source}
   if(s.layers.length){
     launch(arena,s)
     loadSeam(arena,s,b,joint)
@@ -133,7 +141,7 @@ export function advanceFalls(arena,dt){
   for(const b of arena.city.towers){
     if(b.failure&&arena.time>=b.failure.at)collapse(arena,b)
     if(b.front)watchStump(arena,b)
-    if(b.spoil||b.cellar)bury(arena,b)
+    if(b.spoil||b.cellar||b.lobes?.size)bury(arena,b)
   }
   emptyQueue(arena)
   if(!arena.falling.length)return
@@ -142,7 +150,7 @@ export function advanceFalls(arena,dt){
     s.age+=dt
     s.motionStep=dt
     s.loaded=s.yielding=false
-    if(s.hanging&&!supported(arena,s))wake(arena,s)
+    if(s.hanging&&(s.stale||!supported(arena,s)))wake(arena,s)
   }
   const world=footing(arena)
   const contacts=advanceBlocks(blocks,world,dt)
@@ -155,6 +163,7 @@ export function advanceFalls(arena,dt){
   }
   for(const s of blocks)if(s.body&&!s.hanging)follow(arena,s,contacts)
   flushStruck(arena)
+  forgetContacts()
 }
 
 // First contact with something new is a blow. Later contact is just load.
@@ -211,8 +220,10 @@ function fail(arena,s){
   s.blow=0
   if(arena.time-(s.snapped??-1)<.25)return false
   if(s.bays<=brittle){
-    if(blow<7)return false
-    arena.crash(s,s.p.clone().setY(s.p.y+s.frame.low.y),null,UP,blow)
+    // A few rooms that tumble over the rubble are soon ground to pieces.
+    if(s.loaded&&!s.still)s.ground=(s.ground??0)+s.motionStep
+    if(blow<7&&!(s.ground>1.1))return false
+    arena.crash(s,s.p.clone().setY(s.p.y+s.frame.low.y),null,UP,Math.max(blow,4))
     return true
   }
   if(blow>=5)return breakUp(arena,s,clamp(Math.round(s.bays/30+blow*.08),2,6),clamp(blow*.07,.4,1.5))
@@ -256,12 +267,11 @@ function lighten(arena,s){
   findProbes(s)
   weigh(s)
   if(s.bays<=crumbs){
-    abandon(arena,s,true)
     if(s.bays)arena.crash(s,s.p.clone(),null,UP,Math.abs(s.velocity.y))
     else drop(arena,s)
     return
   }
-  if(arena.time-s.meshed<remeshEvery)return
+  if(arena.time-s.meshed<remeshEvery+s.bays*5e-4)return
   refresh(s)
   s.recast=true
   reattach(arena,s)
@@ -295,16 +305,24 @@ function trail(arena,s){
   arena.emit('dust',local.applyQuaternion(s.q).add(s.p),4.3,s.dir)
 }
 
+// What pushes a block up or sideways holds it. What lies on top of it does not.
+const carries=(c,s)=>c.push>0&&(c.s===s?c.normal.y>-.2:c.other===s&&c.normal.y<.2)
+
 // Members that hold their load bring the block to a stop. It stays where it
 // is, still solid and breakable, until something it stands on goes.
 function rest(arena,s,contacts){
   const calm=s.loaded&&!s.yielding&&s.velocity.lengthSq()<.16&&s.spin<.04
   s.still=calm?s.still+1:0
   if(s.still<24)return
+  const under=contacts.filter(c=>carries(c,s)),main=under.find(c=>c.s===s)
+  // Two blocks that lean on each other come to rest together or not at all.
+  if(!main||under.some(c=>{
+    const o=c.s===s?c.other:c.s
+    return o&&!o.hanging&&o.still<24
+  }))return
   s.velocity.set(0,0,0)
   s.spin=0
-  const supports=contacts.filter(c=>c.s===s&&c.push>0).map(c=>({b:c.b,f:c.f,tile:c.tile,cell:c.cell,other:c.other}))
-  const main=contacts.find(c=>c.s===s&&c.push>0)
+  const supports=under.map(c=>c.s===s?{b:c.b,f:c.f,tile:c.tile,cell:c.cell,other:c.other}:{tile:c.probe.tile,other:c.s})
   s.hanging={rest:true,at:main.at.clone(),normal:main.normal.clone(),other:main.b,supports,
     ground:arena.craters?.revision??0,piles:arena.ruinRevision}
   arena.physics.regroup(s)
@@ -333,32 +351,55 @@ function meetBridge(arena,s){
   strikeBlock(arena,s,at,4.6,normal.clone().negate())
 }
 
+// A low stump that is choked with rubble goes under, one storey after another.
+function sink(arena,b){
+  if(b.front||beingCrushed(b)||!b.rows.length||b.rows.length>stubborn||arena.time<(b.sinkAt??0))return
+  if(b.cellar<b.rows.length*b.w*b.d*choked||arena.falling.some(s=>s.tower===b&&!s.hanging))return
+  b.sinkAt=arena.time+.3
+  const row=b.rows.at(-1),chain=b.spoilChain,source=standing(b,chain)
+  const still={velocity:vec(),dir:b.leaning?.dir??vec(1),chain}
+  for(const tile of row.tiles)if(tile.alive){
+    spill(arena,source,tile,vec(),still,bayLoad(b,tile).volume)
+    breakTile(row,tile)
+  }
+  arena.emit('dust',vec(b.x,b.top,b.z),b.w*.3,still.dir.clone())
+  lower(arena,b,chain)
+}
+
 // The heap rises while the block above is still being eaten away. What had
 // collected inside the stump comes to light once that is gone.
 function bury(arena,b){
-  if(!b.rows.length&&b.cellar){
-    b.spoil=(b.spoil??0)+b.cellar
-    b.cellar=0
-  }
-  if(!(b.spoil>(b.rows.length?90:12))||arena.time<(b.heapAt??0))return
+  if(b.cellar)sink(arena,b)
+  if(arena.time<(b.heapAt??0))return
   b.heapAt=arena.time+.16
-  heapSpoil(arena,b,b.front?.dir??b.leaning?.dir??UP)
+  const over=!b.front&&!beingCrushed(b)&&!arena.falling.some(s=>s.tower===b&&!s.hanging)
+  heapSpoil(arena,b,b.front?.dir??b.leaning?.dir??UP,over)
+}
+
+// The bays under a block that has come to rest hold it. Their part is over.
+function beingCrushed(b){
+  if(b.crushing)for(const cell of b.crushing.values())if(!cell.s.hanging)return true
+  return false
 }
 
 function watchStump(arena,b){
   lower(arena,b,b.front.chain)
-  if(!b.crushing?.size&&arena.time-b.front.time>.5)settleStump(arena,b)
+  if(!beingCrushed(b)&&arena.time-b.front.time>.5)settleStump(arena,b)
 }
 
 // The front has stopped. Dress the break, let go of whatever hangs loose and
 // look whether the rest can stand.
 function settleStump(arena,b){
-  const {chain,dir,source,seam}=b.front
+  const {chain,dir,source}=b.front
   b.front=null
   lower(arena,b,chain)
-  if(b.rows.length)tornRoof(b,b.lastLost??seam)
+  // Every column of the new top storey used to go on. Tear each one off once.
+  const top=b.rows.at(-1)
+  if(top&&!top.torn){
+    top.torn=true
+    tornRoof(b)
+  }
   arena.changed.add(b)
-  heapSpoil(arena,b,dir)
   review(arena,b,vec(b.x,b.top,b.z),source??vec(b.x+dir.x*20,b.top,b.z+dir.z*20),chain)
 }
 
@@ -367,7 +408,7 @@ export function lower(arena,b,chain){
   const N=b.nx*b.nz
   let lost=0
   while(b.rows.length&&b.rows.at(-1).scar===N){
-    b.lastLost=b.rows.pop()
+    b.rows.pop()
     lost++
   }
   if(!lost)return

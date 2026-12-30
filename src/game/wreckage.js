@@ -85,12 +85,12 @@ export function scars(b,broken) {
   }
 }
 
-export function tornRoof(b,seam) {
+export function tornRoof(b) {
   const row=b.rows.at(-1)
   if(!row)return
   const rng=seeded(71+b.index*1000+row.f)
   for(const t of row.tiles) {
-    if(!t.alive || !seam.tiles[t.i*b.nz+t.j].alive)continue
+    if(!t.alive)continue
     if(t.wall || t.strength>1)snappedUpright(b,t,1,rng)
     const p=t.slab.p
     scar(t,part(p.x,p.y+.13,p.z,2.4+rng()*2,.45+rng()*.77,2.8+rng()*2,aggregate,

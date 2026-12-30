@@ -5,7 +5,11 @@ import {onLand,WATER} from './world.js'
 // have formed. Blocks sink through the harbour to its bed.
 const bed=WATER-9
 export function footing(arena){
-  const piles=arena.ruins.filter(r=>!r.released&&!r.elevated&&r.steps.length)
+  const near=r=>arena.falling.some(({p,s})=>{
+    const reach=(s.x+s.y+s.z)*.5
+    return Math.abs(p.x-r.p.x)<r.s.x*.5+reach&&Math.abs(p.z-r.p.z)<r.s.z*.5+reach
+  })
+  const piles=arena.ruins.filter(r=>!r.released&&!r.elevated&&r.steps.length&&near(r))
   let crest=1
   for(const r of piles)crest=Math.max(crest,r.p.y+r.s.y)
   return {towers:arena.city.towers,crest,level(x,z){
