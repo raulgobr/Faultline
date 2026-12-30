@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {vec,rot,UP,PITCH,seeded} from '../src/game/common.js'
+import {vec,rot,UP,PITCH} from '../src/game/common.js'
 import {NORTH,CENTRAL,WATER,landAt,onNorthbank,waterPoint} from '../src/game/world.js'
 import {createBridge} from '../src/game/bridge-model.js'
-import {bridgeLights,roads} from '../src/game/harbor.js'
+import {roads} from '../src/game/harbor.js'
 import {drive} from '../src/game/traffic.js'
 import {bridgeClearance,nextJunction,streetAt} from '../src/game/road-course.js'
 import {flightEnvelope} from '../src/game/flight.js'
@@ -12,11 +12,10 @@ import {buildUnit} from '../src/game/fleet.js'
 import {Arena} from '../src/game/arena.js'
 import {advanceRound} from '../src/game/autocannon.js'
 import {SurfaceHistory} from '../src/game/history-map.js'
-import {ReflectedCity,reflectionSpan} from '../src/game/reflected-city.js'
+import {BlockMap,MAP,SURFACE} from '../src/render/block-map.js'
 import {Effects} from '../src/game/effects.js'
 import {Crowd} from '../src/game/crowd.js'
 import {pavement,approachCrossing} from '../src/game/crowd-routing.js'
-import {makeTower} from '../src/game/district.js'
 
 const down=vec(0,-1,0)
 const onCrossing=(bridge,sign,z)=>({
@@ -81,23 +80,27 @@ test('pilots anticipate cable fans on every span and can descend after the suppo
     assert.equal(flightEnvelope(arena,p.x,p.z).floor,16)
   }
 })
-test('offscreen water reflections follow an independent panel and split pier on each bridge',()=>{
-  const spans=[0,1,3].map(k=>createBridge(k,roads[k]))
-  const out=new Float32Array(24)
-  bridgeLights(out,spans)
-  for(const k of [0,8,16]){
-    assert.equal(out[k],32767)
-    assert.equal(out[k+7],7)
-    assert.equal(out[k+2],54*65)
-  }
-  spans[1].deck[21].standing=false
-  spans[2].pylons[0].legs[1].top=16
-  spans[2].pylons[1].footing.standing=false
-  bridgeLights(out,spans)
-  assert.equal(out[12],32767-64)
-  assert.equal(out[4],32767)
-  assert.equal(out[18],54+19*64)
-  assert.equal(out[23],6)
+test('water reflects a bridge without its lost panels and with every pier leg at its own height',()=>{
+  const bridges=[0,1,3].map(k=>createBridge(k,roads[k])),map=new BlockMap()
+  const arena={city:{towers:[],fixed:[]},bridges,revision:1}
+  const cell=p=>2*((Math.floor(p.z)-MAP.top)*MAP.width+Math.floor(p.x)-MAP.left)
+  const kind=p=>map.facade[cell(p)]>>>24,height=p=>map.levels[0][cell(p)]
+  map.update(arena)
+  const [north,west]=bridges,[a,b]=north.pylons[0].legs
+  assert.ok(north.deck.every(u=>kind(u.p)===SURFACE.DECK&&height(u.p)===0))
+  assert.ok(kind(west.deck[0].p)===SURFACE.DECK,'the first panels of the other bridges are on the map as well')
+  assert.ok(height(a.p)>45&&height(a.p)===height(b.p))
+  north.deck[14].standing=false
+  b.top=16
+  north.revision++
+  assert.equal(map.update(arena).length,1)
+  assert.ok(kind(north.deck[14].p)===SURFACE.WATER&&height(north.deck[14].p)<0)
+  assert.ok(kind(north.deck[13].p)===SURFACE.DECK&&kind(north.deck[15].p)===SURFACE.DECK)
+  assert.ok(height(b.p)===16&&height(a.p)>45)
+  b.standing=false
+  north.revision++
+  map.update(arena)
+  assert.ok(height(b.p)<=0&&height(a.p)>45)
 })
 test('water impacts land on the swept path, with no solid land hit or airborne explosion',()=>{
   const origin=vec(3,5,-325)
@@ -133,7 +136,7 @@ test('water wakes merge and dissipate without a permanent layer of surface dust'
   assert.ok(!fx.ripples.some(Boolean)&&!fx.foam.length&&!fx.sprites.length&&!fx.chips.length)
   assert.equal(fx.history.dust.length,0)
 })
-test('scorch, dust and reflection images retain distinct central and northern addresses',()=>{
+test('scorch and dust retain distinct central and northern addresses',()=>{
   const map=new SurfaceHistory()
   const n=map.size
   const i=4*((n/2+6)*n+n/2+5)
@@ -141,17 +144,6 @@ test('scorch, dust and reflection images retain distinct central and northern ad
   map.scorch(vec(5,0,-594),4,1,0)
   map.settle({p:vec(5,1,-594),v:vec(1,1),opacity:.91,size:17,age:1,life:5})
   assert.ok(map.data[j]>0&&map.data[j+1]>0&&map.data[i]===0&&map.data[i+1]===0)
-  const proxy=new ReflectedCity()
-  const tower=makeTower(28,-532,5,5,6,0,seeded(623),9)
-  const arena={city:{towers:[tower]},revision:0}
-  proxy.update(arena,vec())
-  assert.ok(!proxy.data.some(Boolean))
-  assert.ok(proxy.update(arena,vec(32,10,-558)))
-  const k=4*((reflectionSpan/2+68)*reflectionSpan+reflectionSpan/2+28)
-  assert.ok(proxy.data[k+3]>0&&proxy.bank===-600)
-  assert.ok(!proxy.update(arena,vec(62,10,-639)))
-  proxy.update(arena,vec())
-  assert.equal(proxy.data[k+3],0)
 })
 test('all starting walkers are on their own shore, including both clear promenade loops',()=>{
   const arena={city:{expanded:true,towers:[],props:[]},cars:[],ruins:[],response:{units:[]}}

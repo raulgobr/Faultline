@@ -132,7 +132,8 @@ function hinge(out,a,b,length,px,py,pz){
 export const hipJoint=vec(),knee=vec(),ankle=vec(),shoulder=vec(),elbow=vec(),wrist=vec()
 export const sole={pitch:0}
 const step=newFoot()
-export function leg(s,pose,size){
+// Far away a leg is drawn as one straight piece and needs no knee.
+export function leg(s,pose,size,bent=true){
   const foot=pose.feet?pose.feet[s===1?1:0]:footfall(g.cycle+(s===1?Math.PI:0),g.speed,step)
   const planted=!!pose.feet,free=1-g.seated
   let pitch=foot.pitch*free,lift=foot.lift
@@ -159,7 +160,7 @@ export function leg(s,pose,size){
   }
   ankle.set(x-g.shift,y+lift,z)
   sole.pitch=pitch
-  hinge(knee,hipJoint,ankle,THIGH,s*(.12+.5*g.cower),.1,1)
+  if(bent)hinge(knee,hipJoint,ankle,THIGH,s*(.12+.5*g.cower),.1,1)
 }
 
 // Arms swing against the legs from the shoulder. Poses that hold or shield

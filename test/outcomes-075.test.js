@@ -26,7 +26,7 @@ for(const far of [false,true]){
     assert.equal(score.total,0)
   })
   test('All five tools can leave a survivor '+where,()=>{
-    for(const [tool,x,y,strong] of [[1,.105,.35,false],[4,.105,.35,true],[5,0,.37,true],[6,.105,.46,false],[7,.3,.5,true]]){
+    for(const [tool,x,y,strong] of [[1,.105,.35,false],[4,.105,.35,true],[5,0,.37,true],[6,.09,.62,false],[7,.24,.5,true]]){
       const {fire,ticks,snapshot}=fixture(far)
       fire(tool,x,y,tool>=5?1.33:4)
       assert.equal(snapshot().contacts,1)

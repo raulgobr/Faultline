@@ -136,21 +136,25 @@ test('the offline file embeds every sky',()=>{
   assert.ok(total<1.35e6,'the offline file has a size budget')
 })
 
-test('skies load as unconverted bitmaps, or as plain images where that fails',async t=>{
-  const saved={Image:globalThis.Image,fetch:globalThis.fetch,createImageBitmap:globalThis.createImageBitmap}
-  t.after(()=>Object.assign(globalThis,saved))
-  const asked=[]
-  globalThis.Image=class{async decode(){}}
-  globalThis.fetch=async url=>({ok:true,blob:async()=>url})
-  globalThis.createImageBitmap=async(blob,options)=>{asked.push(options);return {bitmap:blob}}
-  const art=await loadArt({'sky/gold':'data:gold'},'/base/')
+test('skies load as unconverted bitmaps, from the folder or packed, and may be missing',async t=>{
+  const saved={fetch:globalThis.fetch,createImageBitmap:globalThis.createImageBitmap,document:globalThis.document}
+  const {fromBase64}=Uint8Array
+  t.after(()=>{Object.assign(globalThis,saved);Uint8Array.fromBase64=fromBase64})
+  const asked=new Map()
+  Uint8Array.fromBase64=undefined
+  globalThis.fetch=async url=>({blob:async()=>url})
+  globalThis.createImageBitmap=async(blob,options)=>{asked.set(blob,options);return {bitmap:blob}}
+  const art=await loadArt({base:'/base/'})
   assert.deepEqual(art.skies.day,{bitmap:'/base/art/sky/day.webp'})
-  assert.deepEqual(art.skies.gold,{bitmap:'data:gold'})
-  assert.ok(asked.length===3&&asked.every(o=>o.colorSpaceConversion==='none'&&o.premultiplyAlpha==='none'))
-  assert.ok(!('day' in art)&&art.asphalt.src==='/base/art/asphalt.webp')
-  globalThis.fetch=async()=>{throw Error('refused')}
-  const plain=await loadArt({},'/base/')
-  assert.equal(plain.skies.rain.src,'/base/art/sky/rain.webp')
-  globalThis.Image=class{async decode(){if(this.src.includes('/sky/'))throw Error('missing')}}
-  assert.deepEqual((await loadArt({},'/base/')).skies,{day:null,gold:null,rain:null})
+  assert.ok(!('day' in art)&&art.asphalt.bitmap==='/base/art/asphalt.webp')
+  for(const look of ['day','gold','rain']){
+    const options=asked.get(`/base/art/sky/${look}.webp`)
+    assert.ok(options.colorSpaceConversion==='none'&&options.premultiplyAlpha==='none'&&!options.imageOrientation)
+  }
+  // The offline file carries every picture as text in its own element.
+  globalThis.document={getElementById:id=>({textContent:id.slice('art:'.length)})}
+  assert.deepEqual((await loadArt()).skies.gold,{bitmap:'data:image/webp;base64,sky/gold'})
+  globalThis.document=undefined
+  globalThis.fetch=async url=>{if(url.includes('/sky/'))throw Error('missing');return {blob:async()=>url}}
+  assert.deepEqual((await loadArt({base:'/base/'})).skies,{day:null,gold:null,rain:null})
 })

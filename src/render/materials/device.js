@@ -26,13 +26,11 @@ void machined(inout Surface s,float finish,bool turnedPart,float px){
   float fine=resolved(.0011,px);
   vec4 cloud=grain3(local*vec3(31.,27.,23.)+size*90.),speck=grain3(local*430.);
   // Rounded edges have normals between two axes. Paint chips off them in
-  // flakes, anodising only wears thin along the very crest.
+  // flakes, anodising is polished to one fine line along the crest.
   vec3 a=abs(normalize(face));
   float corner=turnedPart?0.:smoothstep(.004,.09,1.-max(a.x,max(a.y,a.z)));
   vec2 inset=min(uv,1.-uv);
   if(turnedPart&&size.y>.008)corner=cap?smoothstep(.0035,.0,size.x*.5-length(local.xz)):smoothstep(.0025,.0,inset.y*size.y);
-  float rub=finish==2.?corner*smoothstep(.36,.6,cloud.x*.6+speck.x*.42):
-    smoothstep(.55,1.,corner)*smoothstep(.45,.66,cloud.x*.55+speck.x*.45);
   if(finish==1.){
     s.metal=1.;
     float copper=smoothstep(1.7,2.6,base.r/max(base.b,.001));
@@ -67,11 +65,12 @@ void machined(inout Surface s,float finish,bool turnedPart,float px){
   s.ao*=mix(.62,1.,smoothstep(0.,min(.006,size.y*.3),turnedPart?inset.y*size.y:min(inset.x*span.x,inset.y*span.y)));
   float smudge=smoothstep(.56,.75,grain3(local*vec3(47.,61.,53.)+4.).x);
   s.rough=clamp(s.rough+.09*smudge,.16,.9);
-  if(finish!=1.&&rub>.42){
-    s.metal=1.;
-    s.albedo=vec3(.6,.595,.58)*(.8+.3*speck.x);
-    s.rough=.3;
-  }
+  if(finish==1.)return;
+  float worn=finish==2.?smoothstep(.38,.46,corner*smoothstep(.36,.6,cloud.x*.6+speck.x*.42)):
+    smoothstep(.6,1.,corner)*(.12+.42*smoothstep(.35,.7,cloud.x));
+  s.metal=worn;
+  s.albedo=mix(s.albedo,vec3(.6,.595,.58)*(.8+.3*speck.x),worn);
+  s.rough=mix(s.rough,.3,worn);
 }
 // Moulded rubber, cord and leather, by colour.
 void gripSurface(inout Surface s,float px){

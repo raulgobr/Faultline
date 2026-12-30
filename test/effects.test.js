@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {AudioFX} from '../src/game/audio.js'
 import {Effects} from '../src/game/effects.js'
-import {turbulence} from '../src/game/particle-shader.js'
+import {turbulence} from '../src/render/turbulence.js'
 import {vec,ID,UP} from '../src/game/common.js'
 
 const dt=1/60
