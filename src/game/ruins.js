@@ -1,6 +1,7 @@
 import {H,ID,MAT,PITCH,clamp,part,rot,seeded,vec} from './common.js'
 import {landAt,onLand} from './world.js'
 import {groundLoad} from './rubble-impact.js'
+import {engulf,sinkWedged} from './burial.js'
 
 // These are the compacted remains. Airborne pieces and loose, movable debris
 // keep their own solver bodies and recycling budget.
@@ -59,6 +60,7 @@ function seat(arena,r){
     step.p.y+=shift
     arena.physics.terrace(r,step)
   }
+  sinkWedged(arena,r,shift)
   r.revision=++arena.ruinRevision
 }
 
@@ -105,25 +107,21 @@ function grow(arena,r){
   }
   const h=rise+(rng()-.5)*.032+(last?0:r.fill??0)
   const step={p:vec(x,r.p.y+r.s.y+h*.5,z),s:vec(w,h,d),q:ID,finish:r.latest}
-  if(r.heap&&arena.rubble)bury(arena,r,step)
+  const before=r.volume
+  if(!r.elevated&&arena.active)engulf(arena,r,step)
   r.steps.push(step)
   r.s.y+=h
   r.revision=++arena.ruinRevision
   r.next=arena.time+.064+.05*rng()
   arena.physics.terrace(r,step)
+  if(r.volume>before)aim(arena,r)
 }
 
-// What lies flat on a growing heap disappears under the next load. Thicker
-// pieces ride up on it.
-function bury(arena,r,{p,s}){
-  const top=p.y+s.y*.5
-  for(const o of arena.rubble){
-    if(o.p.y>top||o===arena.held||o.thrown>0||!o.crushed&&!o.originTower)continue
-    if(Math.abs(o.p.x-p.x)>s.x*.5-.7||Math.abs(o.p.z-p.z)>s.z*.5-.7)continue
-    if(o.masonry)r.volume+=o.masonry.volume
-    o.masonry=null
-    arena.remove(o)
-  }
+// How high the pile has to be for everything that is in it by now.
+function aim(arena,r){
+  // Shallow mounds for a single storey, steep multi-metre ridges for a stack.
+  r.goal=r.heap?treads(r):clamp(Math.round(.57*Math.cbrt(r.volume)/rise),Math.min(2,r.limit),r.limit)
+  if(r.goal>r.steps.length)arena.settling.add(r)
 }
 
 function accumulate(arena,r,volume,tower,chain){
@@ -136,11 +134,9 @@ function accumulate(arena,r,volume,tower,chain){
   coat.chain??=chain
   r.latest=coat
   r.volume+=volume
-  // Shallow mounds for a single storey, steep multi-metre ridges for a stack.
-  r.goal=r.heap?treads(r):clamp(Math.round(.57*Math.cbrt(r.volume)/rise),Math.min(2,r.limit),r.limit)
   if(!r.steps.length)grow(arena,r)
   else if(r.materials.length>1)r.revision=++arena.ruinRevision
-  if(r.goal>r.steps.length)arena.settling.add(r)
+  aim(arena,r)
   return r
 }
 

@@ -14,7 +14,7 @@ import {
 } from './structure.js'
 import { scars } from './wreckage.js'
 import { shedRoof } from './roof-support.js'
-import { breakMix, dropIslands, crash, split, piece, addRubble, land } from './debris.js'
+import { breakMix, dropIslands, crash, split, piece, addRubble, countRubble, land } from './debris.js'
 import { collapse, advanceFalls, lower } from './collapse.js'
 import { roofStrike,ejectRoof } from './meteor-roof.js'
 import { rubbleImpact } from './rubble-impact.js'
@@ -42,11 +42,11 @@ const squeezed=4
 const shoved=18
 const carLift=5.5
 function settle(a){
-  const v=toVec(a.body.linvel()),up=Math.max(squeezed,a.beforeV.y)
-  const most=Math.max(shoved,a.speedBefore+.3)
-  if(v.y<=up&&v.lengthSq()<=most*most)return
-  v.y=Math.min(up,v.y)
-  a.body.setLinvel(v.clampLength(0,most),false)
+  const v=a.body.linvel(),y=Math.min(v.y,Math.max(squeezed,a.beforeV.y))
+  const most=Math.max(shoved,a.speedBefore+.3),speed=Math.sqrt(v.x*v.x+y*y+v.z*v.z)
+  if(y===v.y&&speed<=most)return
+  const k=Math.min(1,most/speed)
+  a.body.setLinvel({x:v.x*k,y:y*k,z:v.z*k},false)
 }
 
 // How fast a body came in, before the solver answered. Traffic has a speed
@@ -652,6 +652,9 @@ export class Arena {
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
     }
+    // What was wedged in a pile has been knocked loose again.
+    if(this.wedged?.delete(obj)&&obj.rubble)countRubble(this,obj)
+    obj.pile=null
     this.active.add(obj)
   }
 
@@ -660,6 +663,7 @@ export class Arena {
     this.physics.remove(obj)
     this.active.delete(obj)
     this.rubble.delete(obj)
+    this.wedged?.delete(obj)
     if(obj.vehicle){
       retireDriver(this,obj)
       const car=this.cars.indexOf(obj)
@@ -807,8 +811,9 @@ export class Arena {
       }
     }
     // Breakaway roadside fittings have finite inertia even on the first
-    // tick, while their colliders are still attached to the street.
-    const invMass=o=>o.active||o.vehicle ? 1/o.mass :
+    // tick, while their colliders are still attached to the street. So does
+    // rubble that is stuck in a pile.
+    const invMass=o=>o.active||o.vehicle||o.rubble ? 1/o.mass :
       (a.vehicle||b.vehicle)&&(o.kind==='bin'||o.kind==='lamp'||o.kind==='tree'||o.kind==='sculpture')?1/massOf(o):0
     const reduced=1/(invMass(a)+invMass(b))
     if(!Number.isFinite(reduced))return
@@ -984,6 +989,7 @@ export class Arena {
       this.projectiles,this.wells,this.meteors])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()
     this.unmeshed?.clear()
+    this.wedged?.clear()
     this.struck?.clear()
     if(this.debris)this.debris.length=0
     this.roofRuins?.clear()

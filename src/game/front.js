@@ -122,7 +122,7 @@ export function endFold(arena,s,entry){
   spill(arena,s,tile,zero,s,load.volume)
   breakTile(row,tile)
   s.skins.delete(tile)
-  s.stale=true
+  s.stale=s.thinner=true
   // Compacted masonry between the block and what it landed on still weighs
   // on it, but no longer holds anything up.
   s.load+=load.mass*carried
@@ -226,7 +226,7 @@ export function drawFront(arena,s){
     bend(cell.folded,cell.drop,zero,cell.u>H*.45)
     cell.slab.p.copy(cell.tile.slab.p).add(cell.drop)
   }
-  for(const {folded,u} of s.folds.values()){
+  if(s.folds.size)for(const {folded,u} of s.folds.values()){
     if(!folded||!u)continue
     lift.set(R[3]*u,R[4]*u,R[5]*u)
     bend(folded,zero,lift,u>H*.45)
@@ -242,6 +242,6 @@ export function drawFront(arena,s){
 
 // A block that slides or tips away leaves half-crushed bays behind.
 export function abandon(arena,s,all=false){
-  for(const cell of [...s.cells])if(all||arena.time-cell.touched>.3)endCell(arena,cell)
-  for(const entry of [...s.folds.values()])if(entry.u>.4&&arena.time-entry.touched>.3)endFold(arena,s,entry)
+  for(const cell of s.cells)if(all||arena.time-cell.touched>.3)endCell(arena,cell)
+  if(s.folds.size)for(const entry of s.folds.values())if(entry.u>.4&&arena.time-entry.touched>.3)endFold(arena,s,entry)
 }

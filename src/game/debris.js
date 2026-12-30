@@ -1,4 +1,4 @@
-import {vec,ID,UP,MAT,clamp,toVec} from './common.js'
+import {H,vec,ID,UP,MAT,clamp,toVec} from './common.js'
 import {onLand,WATER} from './world.js'
 import {gravity,halfExtent} from './physics.js'
 import {fracture,pointVelocity,fragments} from './structure.js'
@@ -134,6 +134,7 @@ export function crash(arena,s,p,neighbor,normal=null,closing=null,carrier=0,shar
 }
 
 export function split(arena,obj,point=null,normal=UP){
+  if (!obj.body && obj.collider) arena.activate(obj)
   if (!obj.body) return
   const p = obj.p, velocity = toVec(obj.body.linvel()), omega = toVec(obj.body.angvel())
   const at = point || p, face = normal || UP
@@ -212,21 +213,36 @@ export function piece(arena,part,velocity,whole=false){
   return obj
 }
 
+// Keep rubble in the streets until the budget is needed for newer impacts.
+export function countRubble(arena,obj){
+  arena.rubble.add(obj)
+  if(arena.rubble.size>MAX_RUBBLE)retireRubble(arena,obj)
+}
+
+// A block sinks into the storey it crushes, so what breaks off it is born
+// inside that storey. Set it down on the floor there. Otherwise the solver
+// lifts it out slowly, against its own weight.
+function clearFloor(arena,obj){
+  const {p}=obj,b=arena.city.towers.find(b=>b.rows.length&&Math.abs(p.x-b.x)<b.w*.5&&Math.abs(p.z-b.z)<b.d*.5)
+  if(!b)return
+  const f=Math.floor((p.y-b.base)/H),n=Math.floor((p.x-b.x)/b.dx+b.nx*.5)*b.nz+Math.floor((p.z-b.z)/b.dz+b.nz*.5)
+  if(b.rows[f-1]?.tiles[n]?.alive)p.y=Math.max(p.y,b.base+f*H+halfExtent(obj.s,obj.q,UP)+.02)
+}
+
 export function addRubble(arena,obj,velocity,spin=true){
   if(obj.masonry){
     obj.originTower??=obj.masonry.tower
     obj.chain??=obj.masonry.chain
   }
   if(onLand(obj.p.x,obj.p.z))obj.p.y=Math.max(obj.p.y,arena.streetHeight(obj.p)+halfExtent(obj.s,obj.q,UP)+.012)
+  if(obj.crushed&&obj.masonry)clearFloor(arena,obj)
   obj.unpaid??=!!arena.unpaid
   arena.objects.push(obj)
   arena.active.add(obj)
-  arena.rubble.add(obj)
   const body = arena.physics.attach(obj)
   body.setLinvel(velocity,true)
   if(spin)body.setAngvel(arena.scatter(arena.range(1,5)),true)
-  // Keep rubble in the streets until the budget is needed for newer impacts.
-  if (arena.rubble.size>MAX_RUBBLE)retireRubble(arena,obj)
+  countRubble(arena,obj)
 }
 
 export function land(arena,obj,point,surface,up){

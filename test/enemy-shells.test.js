@@ -114,13 +114,14 @@ test('whoever moved a piece last answers for what it hits',t=>{
   assert.ok(loose.unpaid)
 })
 test('a car that the player sent into rubble from a shell still earns points',t=>{
+  const {arena}=range(t)
   const paid=(own,other)=>{
-    const {arena}=range(t),seen=[]
+    const seen=[]
     arena.collision=()=>seen.push(!arena.unpaid)
     const body=(speed,unpaid)=>({kind:'rubble',active:true,body:{},p:vec(),q:quat(),s:vec(1,1,1),mass:1,beforeV:vec(speed),beforeW:vec(),unpaid})
     arena.resolve(body(own,false),body(other,true),{point:vec(),normal:vec(-1,0,0),first:1,second:1,energy:9})
     return seen
   }
-  assert.ok(paid(20,0).every(x=>x)&&paid(20,0).length>0)
-  assert.ok(paid(0,-20).every(x=>!x)&&paid(0,-20).length>0)
+  assert.deepEqual(paid(20,0),[true,true])
+  assert.deepEqual(paid(0,-20),[false,false])
 })

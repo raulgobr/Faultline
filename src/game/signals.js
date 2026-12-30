@@ -28,7 +28,7 @@ export function updateSignals(lamps,time) {
       const axis=Math.abs(1-2*lamp.q.y*lamp.q.y)>.5 ? 1:0
       lamp.beat=junctionOffset(lamp.p.x,lamp.p.z)+axis*11
     }
-    const state=lamp.active?-1:shown(wrap(time+lamp.beat))
+    const state=lamp.active||lamp.pile?-1:shown(wrap(time+lamp.beat))
     if(lamp.state===state)continue
     lamp.state=state
     for(const disc of lamp.parts)if(disc.signal||disc.shape==='rod'&&disc.s.x===.26) {
