@@ -80,27 +80,36 @@ test('pilots anticipate cable fans on every span and can descend after the suppo
     assert.equal(flightEnvelope(arena,p.x,p.z).floor,16)
   }
 })
-test('water reflects a bridge without its lost panels and with every pier leg at its own height',()=>{
+test('water reflects each bridge without its lost panels and with every pier leg at its own height',()=>{
   const bridges=[0,1,3].map(k=>createBridge(k,roads[k])),map=new BlockMap()
   const arena={city:{towers:[],fixed:[]},bridges,revision:1}
+  // The map holds the north crossing and the near end of the other two.
+  const inside=p=>p.x>MAP.left+8&&p.x<MAP.left+MAP.width-8&&p.z>MAP.top+8&&p.z<MAP.top+MAP.depth-8
   const cell=p=>2*((Math.floor(p.z)-MAP.top)*MAP.width+Math.floor(p.x)-MAP.left)
-  const kind=p=>map.facade[cell(p)]>>>24,height=p=>map.levels[0][cell(p)]
+  const height=p=>map.levels[0][cell(p)]
+  const lies=(u,kind)=>map.facade[cell(u.p)]>>>24===kind&&(kind===SURFACE.WATER?height(u.p)<0:height(u.p)===0)
+  const panels=bridges.map(b=>b.deck.filter(u=>inside(u.p)))
   map.update(arena)
-  const [north,west]=bridges,[a,b]=north.pylons[0].legs
-  assert.ok(north.deck.every(u=>kind(u.p)===SURFACE.DECK&&height(u.p)===0))
-  assert.ok(kind(west.deck[0].p)===SURFACE.DECK,'the first panels of the other bridges are on the map as well')
-  assert.ok(height(a.p)>45&&height(a.p)===height(b.p))
-  north.deck[14].standing=false
-  b.top=16
-  north.revision++
-  assert.equal(map.update(arena).length,1)
-  assert.ok(kind(north.deck[14].p)===SURFACE.WATER&&height(north.deck[14].p)<0)
-  assert.ok(kind(north.deck[13].p)===SURFACE.DECK&&kind(north.deck[15].p)===SURFACE.DECK)
-  assert.ok(height(b.p)===16&&height(a.p)>45)
-  b.standing=false
+  assert.equal(panels[0].length,30)
+  assert.ok(panels.every(list=>list.length&&list.every(u=>lies(u,SURFACE.DECK))))
+  bridges.forEach((b,k)=>{
+    const lost=panels[k].at(k?0:14)
+    lost.standing=false
+    b.revision++
+    assert.equal(map.update(arena).length,1)
+    assert.ok(lies(lost,SURFACE.WATER))
+    for(const list of panels)for(const u of list)assert.ok(lies(u,u.standing?SURFACE.DECK:SURFACE.WATER))
+  })
+  const [north]=bridges,[left,right]=north.pylons[0].legs,full=height(left.p)
+  assert.ok(full>45&&height(right.p)===full)
+  right.top=16
   north.revision++
   map.update(arena)
-  assert.ok(height(b.p)<=0&&height(a.p)>45)
+  assert.ok(height(right.p)===16&&height(left.p)===full)
+  right.standing=false
+  north.revision++
+  map.update(arena)
+  assert.ok(height(right.p)<=0&&height(left.p)===full)
 })
 test('water impacts land on the swept path, with no solid land hit or airborne explosion',()=>{
   const origin=vec(3,5,-325)
