@@ -34,7 +34,9 @@ export class Person{
     this.speed=0
     this.phase=0
     // How fast they turn, what is left of the turn, what the legs push with and
-    // how far the steps to a standstill still go, see crowd-motion.js.
+    // how far the steps to a standstill still go, see crowd-motion.js. Whoever
+    // is in the way of something fast jumps.
+    this.dodge=false
     this.spin=0
     this.turn=0
     this.push=0

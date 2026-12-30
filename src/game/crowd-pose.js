@@ -9,9 +9,10 @@ import {outfit} from './crowd-outfit.js'
 // Where every joint of a standing, walking or running person is. Positions are
 // in the frame of the hips' heading, in metres for a person of size 1. Drawing,
 // hit tests and the line of sight of officers all read the same numbers.
+// Every length here is one of the models in crowd-bones.js too.
 const THIGH=.437,UPPER_ARM=.303,ANKLE=.091,HIP=.09
 // The longest reach of a leg keeps a trace of a bend in the knee.
-const LEG=.8725,ARM=.602
+const LEG=.8725,FOREARM=UPPER_ARM*.985,ARM=.604
 export const clock={time:0}
 const offset=vec(),localC=vec()
 
@@ -101,7 +102,7 @@ function pelvis(){
   const {who,stride,run,cycle,wound,hurtSide,kneel,flinch,squat,limp,limpSide,seated,jump,start,weight}=g
   const calm=(1-stride)*(1-seated)*(1-jump),still=g.still=calm*(1-mind.fear)*(1-Math.min(1,squat+kneel))
   // Whoever stands rests on one leg and changes to the other now and then.
-  const beat=still?2.6*sine(g.now*.33*who.beat+who.seed):0
+  const beat=still*who.idle?2.6*sine(g.now*.33*who.beat+who.seed):0
   const side=still*(beat>1?1:beat< -1?-1:beat*(1.5-.5*beat*beat))
   const over=cycle+Math.PI*gait.share,roll=cosine(over),swing=stride*(1-.45*run)*who.sway
   g.beat=cosine(cycle)
@@ -110,7 +111,7 @@ function pelvis(){
   g.shift=(wound?-hurtSide*(.068*kneel+.054*flinch):0)-.02*swing*roll+.034*side-.012*limp*limpSide
   g.hipYaw=stride*(.075+.05*run)*who.sway*cosine(cycle-gait.swing)
   g.hipRoll=-.062*swing*cosine(over+.3)+.08*side*who.sway-.05*limp*limpSide
-  let hip=.945+.02*calm-.047*run+stride*(2*roll*roll-1)*(.0165*who.bob*(1-run)-.041*run)-
+  let hip=.945+.012*calm-.047*run+stride*(2*roll*roll-1)*(.0165*who.bob*(1-run)-.041*run)-
     .37*squat-.12*jump-.385*seated-.082*kneel-.01*who.old-.026*spare-.13*g.jolt-.06*fright.stumble-.025*g.brace*stride
   if(start)hip+=weight*((start.points[0].y+start.points[6].y)*.5-hip)
   g.hip=hip+(.17+.32*g.rise-hip)*g.floor
@@ -120,8 +121,8 @@ function pelvis(){
 // bend, and curls up away from a bang.
 function spine(roll,swing,side,spare){
   const {q,who,stride,run,squat,cower,guard,flinch,jolt,floor,turn,limp,limpSide}=g,{wind,fear}=mind
-  const breath=g.far?0:sine(g.now*1.7*who.beat+who.seed)*.3*(1-wind)+(wind?sine(g.now*5.3*who.beat)*wind:0)
-  const tilt=.045+.022*stride+(.17+.06*fear)*run+.36*squat+.12*g.seated+.11*guard-.12*flinch+.34*cower-.1*g.jump+
+  const breath=g.far?0:who.idle*sine(g.now*1.7*who.beat+who.seed)*.3*(1-wind)+(wind?sine(g.now*5.3*who.beat)*wind:0)
+  const tilt=.05+.018*stride+(.17+.06*fear)*run+.36*squat+.12*g.seated+.11*guard-.12*flinch+.34*cower-.1*g.jump+
     q[TILT]+.8*who.stoop+clamp(g.push*.03,-.14,.17)+(.2-.16*fright.ahead)*jolt+.34*fright.stumble+.02*breath+.09*g.cough
   const lean=q[LEAN]+clamp(g.speed*turn*.09,-.2,.2)-.018*swing*roll+.055*side-.2*jolt*fright.side+.045*limpSide*spare
   const twist=(.085*who.swing+.045*run)*stride*g.beat*(1-.5*limp)+clamp(turn*.32,-.42,.42)+q[TWIST]+
@@ -193,8 +194,8 @@ function distant(pose,who){
   const {run,walk:stride}=gait,cycle=pose.phase,roll=cosine(cycle+Math.PI*gait.share),{feet}=pose
   g.beat=cosine(cycle)
   g.lag=cosine(cycle-.55)
-  const hip=g.hip=.945-.047*run-.01*who.old+stride*(2*roll*roll-1)*(.0165-.0575*run)
-  const tilt=g.tilt=.045+.022*stride+.2*run+.8*who.stoop,twist=g.twist=(.085+.045*run)*stride*g.beat
+  const hip=g.hip=.957-.012*stride-.047*run-.01*who.old+stride*(2*roll*roll-1)*(.0165-.0575*run)
+  const tilt=g.tilt=.05+.018*stride+.2*run+.8*who.stoop,twist=g.twist=(.085+.045*run)*stride*g.beat
   g.st=tilt*(1-tilt*tilt*.1667);g.ct=1-tilt*tilt*.5
   g.sw=twist;g.cw=1
   g.sl=0;g.cl=1
@@ -204,6 +205,7 @@ function distant(pose,who){
     l.y=ANKLE+(feet?foot.height:0)+foot.lift+(foot.pitch>0?.1*foot.pitch:0)
     l.z=foot.along
     l.pitch=foot.pitch
+    l.turn=feet?foot.turn:(i?1:-1)*who.splay
   }
   g.neckX=g.headX=0
   g.neckY=hip+.53*g.ct
@@ -270,11 +272,13 @@ function glance(now,who){
 }
 export function headTurn(a,look){
   const armed=a.role!=='civilian'&&a.aiming,{who,q,stride,run,jolt,floor,turn}=g
-  const seen=a.figure&&a.figure.look>.001?a.figure:null,roam=(.14+.1*mind.fear+.75*g.still)*(1-.6*g.phone)
-  const gaze=(a.gaze??(armed?0:glance(g.now,who)*roam))+(seen?seen.look*seen.yaw:0)+
-    (armed?0:clamp(turn*.8,-1.1,1.1)+q[GAZE]+1.2*fright.back-.5*jolt*fright.side)
+  const seen=a.figure&&a.figure.look>.001?a.figure:null,roam=(.14+.1*mind.fear+.75*g.still)*(1-.6*g.phone)*who.idle
+  // Whoever has seen something forgets the phone in the hand for a moment.
+  const spare=seen?1-seen.look:1
+  const gaze=(a.gaze??(armed?0:glance(g.now,who)*roam*spare))+(seen?seen.look*seen.yaw:0)+
+    (armed?0:clamp(turn*.8,-1.1,1.1)+q[GAZE]*spare+1.2*fright.back-.5*jolt*fright.side)
   const nod=armed?-.65*a.aim.y:mind.nod+.05*run+.02*stride*cosine(2*g.cycle)+.15*g.guard+(g.wound?.26*g.kneel:0)+.115*g.flinch+
-    .62*g.cower+.2*g.brace-(seen?seen.look*seen.lift:0)+q[NOD]+who.chin+.3*jolt+.1*fright.stumble+.16*g.cough
+    .62*g.cower+.2*g.brace-(seen?seen.look*seen.lift:0)+q[NOD]*spare+who.chin+.3*jolt+.1*fright.stumble+.16*g.cough
   g.gaze=clamp(gaze,-1.45,1.45)*(1-floor)
   g.nod=nod+(-.3-nod)*floor
   g.cant=-.45*g.lean
@@ -283,7 +287,7 @@ export function headTurn(a,look){
 // Sideways, after the heading and the pitch of a frame.
 function tip(frame,angle){
   if(angle<.002&&angle>-.002)return frame
-  const h=angle*-.5,s=h*(1-h*h*.1667),c=1-h*h*.5,{x,y,z,w}=frame.q
+  const h=angle*-.5,{x,y,z,w}=frame.q,c=1/Math.sqrt(1+h*h),s=h*c
   return frame.turn(x*c+y*s,y*c-x*s,w*s+z*c,w*c-z*s)
 }
 // Orientation of the chest and of the head for a body that faces (sin, cos).
@@ -361,12 +365,11 @@ export function arm(s,a,face,origin,size,width){
     return
   }
   const beat=-s*g.beat,lag=-s*g.lag,free=who.swing*(s===1?who.left:who.right)
-  const swing=stride*(.33*free*(1-run)+(.52+.1*free)*run)*beat+.02-.05*stride-.2*run+.05*g.tilt
+  const swing=stride*(.33*free*(1-run)+(.52+.1*free)*run)*beat+.03-.06*stride-.2*run+.05*g.tilt
   const flex=swing+who.elbow+.14*stride*free*(1+lag)+run*(1.22+.22*lag)
-  const out=.062+.11*run+.02*still+.4*fright.stumble,fold=.075+.25*run*(.6+.4*beat)
-  const ku=UPPER_ARM*(1-.5*out*out),kf=UPPER_ARM*(1-.5*fold*fold)
-  elbow.set(shoulder.x+s*ku*out,shoulder.y-ku*cosine(swing),shoulder.z+ku*sine(swing))
-  wrist.set(elbow.x-s*kf*fold,elbow.y-kf*cosine(flex),elbow.z+kf*sine(flex))
+  const out=who.out+.08*run+.4*fright.stumble,fold=who.fold+.25*run*(.6+.4*beat)
+  elbow.set(shoulder.x+s*UPPER_ARM*out,shoulder.y-UPPER_ARM*cosine(swing),shoulder.z+UPPER_ARM*sine(swing))
+  wrist.set(elbow.x-s*UPPER_ARM*fold,elbow.y-FOREARM*cosine(flex),elbow.z+FOREARM*sine(flex))
   const base=s===1?0:RIGHT,busy=q[base]
   if(!busy&&!g.jolt&&!g.brace&&!g.guard&&!g.floor&&!g.seated&&!g.jump)return
   pole.set(elbow.x-(shoulder.x+wrist.x)*.5,elbow.y-(shoulder.y+wrist.y)*.5,elbow.z-(shoulder.z+wrist.z)*.5).normalize()
