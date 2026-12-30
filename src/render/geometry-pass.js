@@ -104,6 +104,7 @@ bool torn;
 `+materialCommon+materialSource+`
 void main(){
   ${coverage}
+  if(dugOut())discard;
   N=normalize(n);
   if(!gl_FrontFacing&&id!=9.)N=-N;
   // The device lives in camera space. Everything else is in the world.
@@ -117,6 +118,7 @@ void main(){
   if(torn)plane+=vec2(dot(tint.rgb,vec3(19.,11.,7.)),dot(tint.rgb,vec3(5.,3.,41.)));
   Surface s=Surface(base,.8,0.,.04,N,vec3(0.),1.,mover>.5?4:0);
   ${materialMain}
+  weather(s);
   // Curvature inside a pixel becomes roughness, so highlights never sparkle.
   vec3 dx=dFdx(s.normal),dy=dFdy(s.normal);
   float a=s.rough*s.rough;

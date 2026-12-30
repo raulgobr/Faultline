@@ -46,6 +46,25 @@ export const groups={
     {tick:90},still('blast-154',[4,22,78],[26,20,44],66),
     still('blast-hole',[17,20,64],[27,20,50],58)
   ],
+  // Close views of the ground, as someone walking the city sees it.
+  ground:[
+    {tick:16},
+    still('asphalt',[1.6,1.7,48],[1.2,0,40],62),
+    still('paint',[5.4,1.6,39],[4.6,0,33.5],62),
+    still('kerb',[6.2,1.25,29.5],[8.6,.15,25.5],55),
+    still('flags',[11.6,1.7,33],[9.2,.2,28.5],62),
+    still('corner',[10.6,1.8,13.6],[7.6,.1,8.6],62),
+    still('verge',[52,1.5,-487.5],[47,.2,-484],62),
+    still('lawn-roof',[40,34,-450],[34,0,-484],50)
+  ],
+  crater:[
+    {tick:16},
+    {aim:[[0,40,96],[0,0,30]]},
+    {tick:420,fire:1,weapon:3},
+    still('crater-rim',[7.5,2.1,47],[-1,-2.2,31],66),
+    still('crater-edge',[4.6,1.7,43.6],[2.6,-.6,39.6],60),
+    still('crater-above',[2,24,52],[0,-1,31],60)
+  ],
   meteor:[
     {tick:16},
     {aim:[[0,40,96],[0,0,30]]},
