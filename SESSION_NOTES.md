@@ -24,6 +24,7 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
+| [Faultline-Report-0.8.0.html](Faultline-Report-0.8.0.html) | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
 | [Faultline-Realism-Results.html](Faultline-Realism-Results.html) | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
 | [Faultline-audit.html](Faultline-audit.html) and [Faultline-Realism-Audit.html](Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |

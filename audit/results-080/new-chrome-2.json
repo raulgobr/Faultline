@@ -1,0 +1,552 @@
+{
+ "version": "0.8.0",
+ "seconds": 45,
+ "size": [
+  1879,
+  922
+ ],
+ "look": "day",
+ "threads": 12,
+ "skipped": [],
+ "runs": {
+  "chrome": {
+   "browser": "Chrome 159.0.8154.112",
+   "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 174,
+    "start": 1532,
+    "total": 1706,
+    "restart": 718
+   },
+   "heap": {
+    "start": 108,
+    "end": 131,
+    "restart": 111
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 1
+   },
+   "busy": [
+    3.9,
+    3.1
+   ],
+   "phases": {
+    "idle": {
+     "frames": 294,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 5.3,
+     "workP95": 6.3,
+     "cpu": 5.6
+    },
+    "collapse": {
+     "frames": 402,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 2,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 10.8,
+     "workP95": 19.2,
+     "cpu": 11.9,
+     "floors": 29
+    },
+    "after": {
+     "frames": 234,
+     "fps": 59,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 2,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 14.2,
+     "workP95": 20,
+     "cpu": 15
+    },
+    "meteor": {
+     "frames": 141,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 1,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.5,
+     "workP95": 16.8,
+     "cpu": 13.1
+    },
+    "street": {
+     "frames": 262,
+     "fps": 59,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 33.2,
+     "worst": 33.3,
+     "over16": 3,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 13.5,
+     "workP95": 19.5,
+     "cpu": 14.9,
+     "floors": 25
+    }
+   }
+  }
+ },
+ "details": {
+  "chrome": {
+   "browser": "Chrome 159.0.8154.112",
+   "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)",
+   "version": "0.8.0",
+   "width": 1879,
+   "height": 922,
+   "look": "day",
+   "seconds": 45,
+   "threads": 12,
+   "busy": [
+    3.9,
+    3.1
+   ],
+   "mode": "Sandbox",
+   "canvas": {
+    "live": true,
+    "width": 1879,
+    "height": 922,
+    "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)"
+   },
+   "load": {
+    "menu": 174.3,
+    "start": 1531.5999999940395,
+    "total": 1705.8999999940395,
+    "restart": 717.5999999910564
+   },
+   "heap": {
+    "start": 108.19626998901367,
+    "end": 130.91559982299805,
+    "restart": 110.60405731201172
+   },
+   "errors": {
+    "page": [],
+    "console": [],
+    "webgl": [],
+    "lost": 0,
+    "warnings": [
+     "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+    ]
+   },
+   "phases": {
+    "idle": {
+     "frames": 294,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 5.3,
+     "workP95": 6.3,
+     "cpu": 5.6
+    },
+    "collapse": {
+     "frames": 402,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 2,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 10.8,
+     "workP95": 19.2,
+     "cpu": 11.9,
+     "floors": 29
+    },
+    "after": {
+     "frames": 234,
+     "fps": 59,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 2,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 14.2,
+     "workP95": 20,
+     "cpu": 15
+    },
+    "meteor": {
+     "frames": 141,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 1,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.5,
+     "workP95": 16.8,
+     "cpu": 13.1
+    },
+    "street": {
+     "frames": 262,
+     "fps": 59,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 33.2,
+     "worst": 33.3,
+     "over16": 3,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 13.5,
+     "workP95": 19.5,
+     "cpu": 14.9,
+     "floors": 25
+    }
+   },
+   "pictures": [],
+   "steps": [
+    {
+     "name": "title",
+     "ok": true,
+     "note": "Alpha / v0.8.0",
+     "seconds": 1.253
+    },
+    {
+     "name": "start",
+     "ok": true,
+     "note": "first frame after 1532 ms",
+     "seconds": 3.165
+    },
+    {
+     "name": "look",
+     "ok": true,
+     "note": "turned 72 degrees and back",
+     "seconds": 1.424
+    },
+    {
+     "name": "drop",
+     "ok": true,
+     "note": "standing at 11, 96",
+     "seconds": 3.953
+    },
+    {
+     "name": "idle",
+     "ok": true,
+     "note": "60 FPS, armor 100%",
+     "seconds": 5.244
+    },
+    {
+     "name": "walk",
+     "ok": true,
+     "note": "10.1 m",
+     "seconds": 1.651
+    },
+    {
+     "name": "sprint",
+     "ok": true,
+     "note": "16.2 m",
+     "seconds": 1.378
+    },
+    {
+     "name": "jump",
+     "ok": true,
+     "note": "rose to 3 m",
+     "seconds": 0.304
+    },
+    {
+     "name": "fly",
+     "ok": true,
+     "note": "up 58 m, forward 57 m",
+     "seconds": 1.996
+    },
+    {
+     "name": "collapse",
+     "ok": true,
+     "note": "2 bolts, 29 floors, armor 100%, 0 stars",
+     "seconds": 8.158
+    },
+    {
+     "name": "after",
+     "ok": true,
+     "note": "58 FPS",
+     "seconds": 4.389
+    },
+    {
+     "name": "meteor",
+     "ok": true,
+     "note": "score +27840",
+     "seconds": 3.44
+    },
+    {
+     "name": "grapple",
+     "ok": true,
+     "note": "Grappling, 39 m",
+     "seconds": 1.385
+    },
+    {
+     "name": "katana",
+     "ok": true,
+     "note": "Katana: Glass hit",
+     "seconds": 1.735
+    },
+    {
+     "name": "chainsaw",
+     "ok": true,
+     "note": "Chainsaw: Glass hit",
+     "seconds": 0.448
+    },
+    {
+     "name": "axe",
+     "ok": true,
+     "note": "Axe: Glass hit",
+     "seconds": 0.696
+    },
+    {
+     "name": "machine-gun",
+     "ok": true,
+     "note": "50 mm machine gun: score +4736",
+     "seconds": 2.203
+    },
+    {
+     "name": "cutter",
+     "ok": true,
+     "note": "Arc cutter: score +8680",
+     "seconds": 1.434
+    },
+    {
+     "name": "street-collapse",
+     "ok": true,
+     "note": "gravity well and 0 bolts, 25 floors, armor 100%, 1 stars",
+     "seconds": 5.367
+    },
+    {
+     "name": "map",
+     "ok": true,
+     "note": "Linden Gardens",
+     "seconds": 0.217
+    },
+    {
+     "name": "teleport",
+     "ok": true,
+     "note": "Northbank at -28, -588",
+     "seconds": 0.9
+    },
+    {
+     "name": "slow-motion",
+     "ok": true,
+     "note": "on and off",
+     "seconds": 1.082
+    },
+    {
+     "name": "pause",
+     "ok": true,
+     "note": "paused",
+     "seconds": 0.17
+    },
+    {
+     "name": "settings",
+     "ok": true,
+     "note": "B · Golden hour, Medium",
+     "seconds": 0.233
+    },
+    {
+     "name": "resume",
+     "ok": true,
+     "note": "B · Golden hour · medium · 1879 × 922",
+     "seconds": 0.895
+    },
+    {
+     "name": "lighting",
+     "ok": true,
+     "note": "C · After rain · medium · 1879 × 922",
+     "seconds": 0.984
+    },
+    {
+     "name": "capture",
+     "ok": true,
+     "note": "saved a PNG",
+     "seconds": 0.514
+    },
+    {
+     "name": "restart",
+     "ok": true,
+     "note": "clean city after 718 ms",
+     "seconds": 2.251
+    }
+   ],
+   "verdict": [
+    {
+     "name": "no page errors",
+     "ok": true
+    },
+    {
+     "name": "no console errors",
+     "ok": true
+    },
+    {
+     "name": "no WebGL errors",
+     "ok": true
+    },
+    {
+     "name": "graphics context kept",
+     "ok": true
+    },
+    {
+     "name": "graphics card in use",
+     "ok": true
+    },
+    {
+     "name": "pictures show the game",
+     "ok": true
+    },
+    {
+     "name": "step title",
+     "ok": true
+    },
+    {
+     "name": "step start",
+     "ok": true
+    },
+    {
+     "name": "step look",
+     "ok": true
+    },
+    {
+     "name": "step drop",
+     "ok": true
+    },
+    {
+     "name": "step idle",
+     "ok": true
+    },
+    {
+     "name": "step walk",
+     "ok": true
+    },
+    {
+     "name": "step sprint",
+     "ok": true
+    },
+    {
+     "name": "step jump",
+     "ok": true
+    },
+    {
+     "name": "step fly",
+     "ok": true
+    },
+    {
+     "name": "step collapse",
+     "ok": true
+    },
+    {
+     "name": "step after",
+     "ok": true
+    },
+    {
+     "name": "step meteor",
+     "ok": true
+    },
+    {
+     "name": "step grapple",
+     "ok": true
+    },
+    {
+     "name": "step katana",
+     "ok": true
+    },
+    {
+     "name": "step chainsaw",
+     "ok": true
+    },
+    {
+     "name": "step axe",
+     "ok": true
+    },
+    {
+     "name": "step machine-gun",
+     "ok": true
+    },
+    {
+     "name": "step cutter",
+     "ok": true
+    },
+    {
+     "name": "step street-collapse",
+     "ok": true
+    },
+    {
+     "name": "step map",
+     "ok": true
+    },
+    {
+     "name": "step teleport",
+     "ok": true
+    },
+    {
+     "name": "step slow-motion",
+     "ok": true
+    },
+    {
+     "name": "step pause",
+     "ok": true
+    },
+    {
+     "name": "step settings",
+     "ok": true
+    },
+    {
+     "name": "step resume",
+     "ok": true
+    },
+    {
+     "name": "step lighting",
+     "ok": true
+    },
+    {
+     "name": "step capture",
+     "ok": true
+    },
+    {
+     "name": "step restart",
+     "ok": true
+    }
+   ],
+   "pass": true
+  }
+ }
+}

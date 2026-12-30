@@ -1,0 +1,550 @@
+{
+ "version": "0.7.5",
+ "seconds": 45,
+ "size": [
+  1879,
+  922
+ ],
+ "look": "day",
+ "threads": 12,
+ "skipped": [],
+ "runs": {
+  "chrome": {
+   "browser": "Chrome 159.0.8154.112",
+   "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 100,
+    "start": 1100,
+    "total": 1200,
+    "restart": 301
+   },
+   "heap": {
+    "start": 84,
+    "end": 94,
+    "restart": 87
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 0
+   },
+   "busy": [
+    1.7,
+    1.3
+   ],
+   "phases": {
+    "idle": {
+     "frames": 294,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 6.9,
+     "workP95": 8.5,
+     "cpu": 7.3
+    },
+    "collapse": {
+     "frames": 402,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 3,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.3,
+     "workP95": 18.9,
+     "cpu": 12.5,
+     "floors": 16
+    },
+    "after": {
+     "frames": 235,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.8,
+     "workP95": 15.1,
+     "cpu": 12.6
+    },
+    "meteor": {
+     "frames": 141,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 12.6,
+     "workP95": 17.8,
+     "cpu": 14
+    },
+    "street": {
+     "frames": 291,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.3,
+     "over16": 2,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 12.6,
+     "workP95": 19.1,
+     "cpu": 13.9,
+     "floors": 24
+    }
+   }
+  }
+ },
+ "details": {
+  "chrome": {
+   "browser": "Chrome 159.0.8154.112",
+   "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)",
+   "version": "0.7.5",
+   "width": 1879,
+   "height": 922,
+   "look": "day",
+   "seconds": 45,
+   "threads": 12,
+   "busy": [
+    1.7,
+    1.3
+   ],
+   "mode": "Sandbox",
+   "canvas": {
+    "live": true,
+    "width": 1879,
+    "height": 922,
+    "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)"
+   },
+   "load": {
+    "menu": 100.2,
+    "start": 1100.0999999940395,
+    "total": 1200.2999999940396,
+    "restart": 301.2999999940366
+   },
+   "heap": {
+    "start": 83.99277877807617,
+    "end": 94.04069900512695,
+    "restart": 87.48549270629883
+   },
+   "errors": {
+    "page": [],
+    "console": [],
+    "webgl": [],
+    "lost": 0,
+    "warnings": []
+   },
+   "phases": {
+    "idle": {
+     "frames": 294,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 6.9,
+     "workP95": 8.5,
+     "cpu": 7.3
+    },
+    "collapse": {
+     "frames": 402,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 3,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.3,
+     "workP95": 18.9,
+     "cpu": 12.5,
+     "floors": 16
+    },
+    "after": {
+     "frames": 235,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.8,
+     "workP95": 15.1,
+     "cpu": 12.6
+    },
+    "meteor": {
+     "frames": 141,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "worst": 16.8,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 12.6,
+     "workP95": 17.8,
+     "cpu": 14
+    },
+    "street": {
+     "frames": 291,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 16.8,
+     "worst": 33.3,
+     "over16": 2,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 12.6,
+     "workP95": 19.1,
+     "cpu": 13.9,
+     "floors": 24
+    }
+   },
+   "pictures": [],
+   "steps": [
+    {
+     "name": "title",
+     "ok": true,
+     "note": "Alpha / v0.7.5",
+     "seconds": 0.538
+    },
+    {
+     "name": "start",
+     "ok": true,
+     "note": "first frame after 1100 ms",
+     "seconds": 2.56
+    },
+    {
+     "name": "look",
+     "ok": true,
+     "note": "turned 72 degrees and back",
+     "seconds": 1.446
+    },
+    {
+     "name": "drop",
+     "ok": true,
+     "note": "standing at 10, 96",
+     "seconds": 3.952
+    },
+    {
+     "name": "idle",
+     "ok": true,
+     "note": "60 FPS, armor 100%",
+     "seconds": 5.231
+    },
+    {
+     "name": "walk",
+     "ok": true,
+     "note": "9.9 m",
+     "seconds": 1.571
+    },
+    {
+     "name": "sprint",
+     "ok": true,
+     "note": "16.0 m",
+     "seconds": 1.396
+    },
+    {
+     "name": "jump",
+     "ok": true,
+     "note": "rose to 3 m",
+     "seconds": 0.282
+    },
+    {
+     "name": "fly",
+     "ok": true,
+     "note": "up 58 m, forward 57 m",
+     "seconds": 1.988
+    },
+    {
+     "name": "collapse",
+     "ok": true,
+     "note": "2 bolts, 16 floors, armor 100%, 0 stars",
+     "seconds": 8.149
+    },
+    {
+     "name": "after",
+     "ok": true,
+     "note": "60 FPS",
+     "seconds": 4.265
+    },
+    {
+     "name": "meteor",
+     "ok": true,
+     "note": "score +123080",
+     "seconds": 3.459
+    },
+    {
+     "name": "grapple",
+     "ok": true,
+     "note": "Grappling, 40 m",
+     "seconds": 1.441
+    },
+    {
+     "name": "katana",
+     "ok": true,
+     "note": "Katana: Glass hit",
+     "seconds": 1.769
+    },
+    {
+     "name": "chainsaw",
+     "ok": true,
+     "note": "Chainsaw: Glass hit",
+     "seconds": 0.429
+    },
+    {
+     "name": "axe",
+     "ok": true,
+     "note": "Axe: Glass hit",
+     "seconds": 0.634
+    },
+    {
+     "name": "machine-gun",
+     "ok": true,
+     "note": "50 mm machine gun: score +4136",
+     "seconds": 2.234
+    },
+    {
+     "name": "cutter",
+     "ok": true,
+     "note": "Arc cutter: score +8680",
+     "seconds": 1.452
+    },
+    {
+     "name": "street-collapse",
+     "ok": true,
+     "note": "gravity well and 0 bolts, 24 floors, armor 100%, 1 stars",
+     "seconds": 5.786
+    },
+    {
+     "name": "map",
+     "ok": true,
+     "note": "Linden Gardens",
+     "seconds": 0.239
+    },
+    {
+     "name": "teleport",
+     "ok": true,
+     "note": "Northbank at -28, -588",
+     "seconds": 1.057
+    },
+    {
+     "name": "slow-motion",
+     "ok": true,
+     "note": "on and off",
+     "seconds": 1.016
+    },
+    {
+     "name": "pause",
+     "ok": true,
+     "note": "paused",
+     "seconds": 0.162
+    },
+    {
+     "name": "settings",
+     "ok": true,
+     "note": "B · Golden hour, Medium",
+     "seconds": 0.199
+    },
+    {
+     "name": "resume",
+     "ok": true,
+     "note": "B · Golden hour · medium · 1719 × 843",
+     "seconds": 0.804
+    },
+    {
+     "name": "lighting",
+     "ok": true,
+     "note": "C · After rain · medium · 1719 × 843",
+     "seconds": 0.899
+    },
+    {
+     "name": "capture",
+     "ok": true,
+     "note": "saved a PNG",
+     "seconds": 0.414
+    },
+    {
+     "name": "restart",
+     "ok": true,
+     "note": "clean city after 301 ms",
+     "seconds": 1.934
+    }
+   ],
+   "verdict": [
+    {
+     "name": "no page errors",
+     "ok": true
+    },
+    {
+     "name": "no console errors",
+     "ok": true
+    },
+    {
+     "name": "no WebGL errors",
+     "ok": true
+    },
+    {
+     "name": "graphics context kept",
+     "ok": true
+    },
+    {
+     "name": "graphics card in use",
+     "ok": true
+    },
+    {
+     "name": "pictures show the game",
+     "ok": true
+    },
+    {
+     "name": "step title",
+     "ok": true
+    },
+    {
+     "name": "step start",
+     "ok": true
+    },
+    {
+     "name": "step look",
+     "ok": true
+    },
+    {
+     "name": "step drop",
+     "ok": true
+    },
+    {
+     "name": "step idle",
+     "ok": true
+    },
+    {
+     "name": "step walk",
+     "ok": true
+    },
+    {
+     "name": "step sprint",
+     "ok": true
+    },
+    {
+     "name": "step jump",
+     "ok": true
+    },
+    {
+     "name": "step fly",
+     "ok": true
+    },
+    {
+     "name": "step collapse",
+     "ok": true
+    },
+    {
+     "name": "step after",
+     "ok": true
+    },
+    {
+     "name": "step meteor",
+     "ok": true
+    },
+    {
+     "name": "step grapple",
+     "ok": true
+    },
+    {
+     "name": "step katana",
+     "ok": true
+    },
+    {
+     "name": "step chainsaw",
+     "ok": true
+    },
+    {
+     "name": "step axe",
+     "ok": true
+    },
+    {
+     "name": "step machine-gun",
+     "ok": true
+    },
+    {
+     "name": "step cutter",
+     "ok": true
+    },
+    {
+     "name": "step street-collapse",
+     "ok": true
+    },
+    {
+     "name": "step map",
+     "ok": true
+    },
+    {
+     "name": "step teleport",
+     "ok": true
+    },
+    {
+     "name": "step slow-motion",
+     "ok": true
+    },
+    {
+     "name": "step pause",
+     "ok": true
+    },
+    {
+     "name": "step settings",
+     "ok": true
+    },
+    {
+     "name": "step resume",
+     "ok": true
+    },
+    {
+     "name": "step lighting",
+     "ok": true
+    },
+    {
+     "name": "step capture",
+     "ok": true
+    },
+    {
+     "name": "step restart",
+     "ok": true
+    }
+   ],
+   "pass": true
+  }
+ }
+}
