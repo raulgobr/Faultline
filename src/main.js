@@ -25,7 +25,8 @@ import {dispersion,meteorSight,throwState} from './game/sighting.js'
 
 const audio=new AudioFX()
 const targetCanvas=document.getElementById('targets')
-const targets=new Targets(targetCanvas)
+const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout']
+  .map(id=>document.getElementById(id)))
 const stats=new Scoreboard()
 const clock=new StepClock(stepSize)
 const budget=new FrameBudget()

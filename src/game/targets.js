@@ -77,8 +77,12 @@ function pointer(ctx,m,k){
 // Projection uses the same camera pose and vertical FOV as the world pass.
 // The canvas itself remains at HUD resolution during adaptive downscaling.
 export class Targets{
-  constructor(canvas){
+  // `panels` are the elements of the HUD that labels must not cover.
+  constructor(canvas,panels=[]){
     this.canvas=canvas
+    this.panels=panels
+    this.reserved=[]
+    this.measureAt=0
     this.ctx=canvas.getContext('2d')
     this.forward=vec()
     this.right=vec()
@@ -272,6 +276,15 @@ export class Targets{
     return false
   }
 
+  // The HUD hardly ever moves. Asking once a second where it is costs nothing.
+  reserve(now){
+    if(now>=this.measureAt){
+      this.measureAt=now+1000
+      this.reserved=this.panels.map(e=>e.getBoundingClientRect()).filter(b=>b.width>0)
+    }
+    this.boxes.push(...this.reserved)
+  }
+
   draw(arena,view,player){
     this.clear()
     if(!arena.response?.level||player.cleanView)return
@@ -312,6 +325,7 @@ export class Targets{
     c.textBaseline='middle'
     c.font='800 '+(12*k)+'px Ubuntu, sans-serif'
     boxes.push(square(w*.5,h*.5,19*k))
+    this.reserve(now)
     for(const m of arrows){
       pointer(c,m,k)
       boxes.push(square(m.ax,m.ay,11*k))

@@ -6,7 +6,7 @@ import {Player} from '../src/game/player.js'
 import {Response} from '../src/game/response.js'
 import {Targets} from '../src/game/targets.js'
 import {launchMissile} from '../src/game/missiles.js'
-import {vec} from '../src/game/common.js'
+import {rot,vec} from '../src/game/common.js'
 
 await Physics.ready()
 
@@ -211,4 +211,23 @@ test('the aim leads a crossing jet to where the round meets it',t=>{
   }
   assert.ok(nearest<8,'misses by '+nearest)
   r.units.length=0
+})
+
+test('the name of a missile never covers the stars',t=>{
+  const {arena,player,r}=sky(t),labels=[],noop=()=>{}
+  const ctx=new Proxy({measureText:()=>({width:45}),fillRect:(x,y,w,h)=>labels.push({left:x,top:y,right:x+w,bottom:y+h})},
+    {get:(o,k)=>o[k]??noop,set:()=>true})
+  const stars={left:860,top:20,right:1010,bottom:75,width:150,height:55}
+  const view={eye:player.eye,q:rot(),fov:67},shown=panels=>{
+    const targets=new Targets({width:1024,height:720,clientWidth:1024,clientHeight:720,getContext:()=>ctx},panels)
+    labels.length=0
+    targets.draw(arena,view,player)
+    assert.equal(targets.visible.length,1)
+    assert.ok(labels.length>0,'the missile has a label')
+    return labels.some(b=>b.left<stars.right&&b.right>stars.left&&b.top<stars.bottom&&b.bottom>stars.top)
+  }
+  // It comes in just below the stars, where a label above it would cover them.
+  r.missiles.push({kind:'missile',hp:1,p:player.eye.clone().add(vec(230.5,148.9,-300)),v:vec()})
+  assert.ok(shown([]),'without knowing the HUD it would')
+  assert.ok(!shown([{getBoundingClientRect:()=>stars}]))
 })
