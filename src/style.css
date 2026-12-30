@@ -568,10 +568,10 @@ kbd + kbd { margin-left: .3em }
   left: var(--left);
   right: var(--right);
   margin-inline: auto;
-  max-width: calc(var(--box) * 8 + var(--slot-gap) * 7);
+  max-width: calc(var(--box) * 9 + var(--slot-gap) * 8);
   white-space: nowrap;
 }
-#hud #tools { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: var(--slot-gap) }
+#hud #tools { display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); gap: var(--slot-gap) }
 #tool-caption {
   display: flex;
   align-items: center;
@@ -818,8 +818,8 @@ kbd + kbd { margin-left: .3em }
   .slot .icon { transform: translate(7%,6%) }
 }
 @media (max-width: 470px) and (orientation:landscape) {
-  #hud #tools { grid-template-columns: repeat(4,minmax(0,1fr)) }
-  #loadout { max-width: min(44vw,calc(4 * var(--box) + 3 * var(--slot-gap))) }
+  #hud #tools { grid-template-columns: repeat(5,minmax(0,1fr)) }
+  #loadout { max-width: min(44vw,calc(5 * var(--box) + 4 * var(--slot-gap))) }
   #hud #armor-wait { left: 0; bottom: -1.32em; padding: 0 .35em }
 }
 @media (max-width: 470px) and (orientation:landscape) and (pointer:coarse) {
