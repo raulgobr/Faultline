@@ -7,7 +7,7 @@ import {fakeGL} from './webgl.js'
 
 const picture=(width=4,height=4)=>({data:new Uint8Array(width*height*4),width,height})
 export const images=()=>({...Object.fromEntries(['sky','glassMap','smoke','interiors','stores','leaves','asphalt','concrete','brick']
-  .map(name=>[name,picture()])),pbr:null})
+  .map(name=>[name,picture()])),pbr:null,skies:{day:picture(64,32),gold:picture(64,32),rain:null}})
 
 // One tower, one far building for the shore shadow, a piece of road.
 export function smallArena(more={}){

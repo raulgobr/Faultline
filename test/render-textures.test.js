@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {RenderContext} from '../src/render/gl.js'
 import {createTextures} from '../src/render/textures.js'
-import {artFiles,pbrFiles,loadArt} from '../src/render/art.js'
+import {artFiles,pbrFiles,skyFiles,loadArt} from '../src/render/art.js'
 import {PBR_LAYERS} from '../src/render/materials/common.js'
 import {fakeGL,alive} from './helpers/webgl.js'
 import {images} from './helpers/scene.js'
@@ -49,21 +49,22 @@ test('Every picture that the loader asks for is in the project',()=>{
   const sides=new Set(present.flatMap(file=>size(path(file))))
   assert.ok(sides.size<=1&&[...sides].every(n=>Number.isInteger(Math.log2(n))),[...sides].join())
 })
-test('The loader prefers the pictures of the offline file and plays on without photographs',async t=>{
-  const {Image}=globalThis,asked=[]
-  t.after(()=>{globalThis.Image=Image})
+test('The game starts without photographs or skies, but not without its basic pictures',async t=>{
+  const kept=Object.fromEntries(['Image','fetch','createImageBitmap'].map(k=>[k,globalThis[k]]))
+  t.after(()=>Object.assign(globalThis,kept))
+  // Works for picture elements as well as for downloads that become bitmaps.
   let missing=/nothing/
-  globalThis.Image=class{
-    async decode(){asked.push(this.src);if(missing.test(this.src))throw Error('not found: '+this.src)}
-  }
-  const art=await loadArt({harbor:'data:harbor'},'./')
-  assert.deepEqual(Object.keys(art).sort(),[...Object.keys(artFiles),'pbr'].sort())
-  assert.equal(art.sky.src,'data:harbor')
-  assert.equal(art.leaves.src,'./art/canopy.webp')
-  assert.deepEqual(art.pbr.map(i=>i.src),pbrFiles.map(f=>'./art/'+f+'.webp'))
-  assert.equal(asked.length,Object.keys(artFiles).length+pbrFiles.length)
-  missing=/pbr\/soil/
-  assert.equal((await loadArt()).pbr,null)
-  missing=/glass/
-  await assert.rejects(loadArt(),/glass/,'the game says so instead of starting without its windows')
+  const decoded=src=>{if(missing.test(src))throw Error('not found: '+src);return {src,width:4,height:4}}
+  globalThis.Image=class{async decode(){decoded(this.src)}}
+  globalThis.fetch=async url=>({ok:!missing.test(url),blob:async()=>url})
+  globalThis.createImageBitmap=async blob=>decoded(blob)
+  const load=async pattern=>{missing=pattern;return loadArt()}
+  const art=await load(/nothing/),basic=Object.keys(artFiles).filter(name=>!(name in skyFiles))
+  assert.ok(basic.every(name=>art[name])&&Object.keys(skyFiles).every(name=>art.skies[name]))
+  assert.deepEqual(art.pbr.map(i=>i.src.replace(/^.*art\/|\.webp$/g,'')),pbrFiles,'colour and detail of every layer in turn')
+  const plain=await load(/pbr\/soil/)
+  assert.ok(plain.pbr===null&&plain.skies.day&&plain.leaves)
+  const cloudy=await load(/sky\/gold/)
+  assert.ok(!cloudy.skies.gold&&cloudy.skies.day&&cloudy.pbr)
+  await assert.rejects(load(/glass/),/glass/,'the game says so instead of starting without its windows')
 })

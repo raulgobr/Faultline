@@ -69,7 +69,13 @@ const api={
   getError(){return this.lost?this.CONTEXT_LOST_WEBGL:this.errors.length?this.INVALID_OPERATION:0},
   getExtension(name){return this.missing.includes(name)?null:{name,TEXTURE_MAX_ANISOTROPY_EXT:constant('TEXTURE_MAX_ANISOTROPY_EXT')}},
   getSupportedExtensions(){return []},
-  getParameter(what){return this.limits[nameOf(what)]??0},
+  getParameter(what){
+    const name=nameOf(what)
+    if(name==='VIEWPORT')return new Int32Array(this.view)
+    if(/^(DRAW_)?FRAMEBUFFER_BINDING$/.test(name))return this.drawTarget
+    if(name==='CURRENT_PROGRAM')return this.program
+    return this.limits[name]??0
+  },
   enable(cap){this.enabled.add(nameOf(cap))},
   disable(cap){this.enabled.delete(nameOf(cap))},
   isEnabled(cap){return this.enabled.has(nameOf(cap))},
