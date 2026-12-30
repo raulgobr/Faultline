@@ -335,7 +335,7 @@ function makeHUD(){
     const grab=target?(touch?'Grab ':'E  •  Grab ')+target:''
     const contact=r?.contact
     const fresh=contact&&contact.until>r.arena.time
-    const unitNames={helicopter:'Helicopter',apc:'Armored carrier',patrol:'Patrol',tank:'Tank',engine:'Engine',fighter:'F-16'}
+    const unitNames={helicopter:'Helicopter',apc:'Armored carrier',patrol:'Patrol',tank:'Tank',engine:'Engine',fighter:'F-16',truck:'Army truck',ambulance:'Ambulance'}
     const damaged=fresh?unitNames[contact.kind]+(contact.hp<=0?'  /  Destroyed':contact.failing?'  /  Losing control':'  /  '+Math.ceil(100*contact.hp/contact.maxHp)+'%'):''
     const aim=state.throwState
     const release=aim==='blocked'?'Throw blocked':aim==='pulling'?'Pulling in':touch?'Tap grab to throw':'E  •  Throw clear'
