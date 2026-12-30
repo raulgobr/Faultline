@@ -211,6 +211,8 @@ export class Renderer{
     // The near sun view may have moved during the shadow pass.
     ctx.upload(ctx.frameBuffer,frame.pack())
 
+    this.indoor.update(arena.indoors?.storeys,arena.time)
+    this.geometry.openStoreys=this.indoor.open
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
     this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
@@ -226,7 +228,6 @@ export class Renderer{
     ctx.mark('shade')
     this.shade.render(frame,g,this.shadows,scene.tracks.shaded)
     ctx.mark('lighting')
-    this.indoor.update(arena.indoors?.storeys,arena.time)
     this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.indoor,this.occlusion,this.reflections,this.dust])
     // Blended passes read scene depth, so they draw into the image alone.
     // WebGL refuses a draw that samples an attached depth buffer.

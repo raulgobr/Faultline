@@ -130,6 +130,8 @@ export class IndoorLight{
     this.ctx=ctx
     this.data=new Float32Array(WIDTH*(1+STOREYS*ROOMS)*4)
     this.seen=[]
+    this.open=new Float32Array(STOREYS*4) // for the panes, see facade-open.js
+    this.time=0
     const gl=ctx.gl
     this.texture=gl.createTexture()
     gl.activeTexture(gl.TEXTURE0)
@@ -143,9 +145,15 @@ export class IndoorLight{
   // when a storey opens, closes or breaks, the header when lamps flicker.
   update(storeys,time){
     let n=0,changed=false
+    // Panes clear within half a second once the rooms behind them are there.
+    const step=Math.min(.1,Math.max(0,time-this.time))*2
+    this.time=time
     for(const s of storeys??[]){
       if(n===STOREYS)break
-      const old=this.seen[n]??={s:null,version:-1,power:-1}
+      const old=this.seen[n]??={s:null,version:-1,power:-1,clear:0}
+      if(old.s!==s)old.clear=s.shown??0
+      old.clear=s.shown=s.goods===null?0:Math.min(1,old.clear+step)
+      this.open.set([s.b.index,s.f,old.clear,0],n*4)
       if(old.s!==s||old.version!==s.version){
         old.s=s;old.version=s.version
         this.write(n,s)
@@ -163,6 +171,7 @@ export class IndoorLight{
     if(this.seen.length>n){
       for(let i=n;i<this.seen.length;i++)this.data.fill(0,2*i*4,(2*i+2)*4)
       this.seen.length=n
+      this.open.fill(-9,n*4)
       changed=true
     }
     if(changed)this.send(0,1)
