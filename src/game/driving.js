@@ -132,7 +132,12 @@ export function drive(car,dt,time,hazards=none,grid,look=dt) {
   target=Math.min(target,queueSpeed(car,fx,fz,braking,dt,!!grid))
   let obstacle=Math.min(distanceToGap,obstruction(car,hazards,fx,fz))
   if(turn?.travel&&grid)obstacle=Math.min(obstacle,obstruction(car,grid.streets[turn.street],fx,fz))
-  const available=Math.min(room,Math.max(0,obstacle-1.42),playerRoom(grid?.player,car,fx,fz))
+  car.obstacle=obstacle
+  // Stop short of rubble with enough road left to turn round, and at the
+  // edge of a street that a disaster has shut.
+  const alarm=grid?.alarm,berth=alarm?4.1+(car.serial%4)*.7:1.42
+  if(alarm?.zones.length&&!turn?.travel)room=Math.min(room,alarm.room(car,pos))
+  const available=Math.min(room,Math.max(0,obstacle-berth),playerRoom(grid?.player,car,fx,fz))
   target=Math.min(target,Math.sqrt(2*braking*Math.max(0,available-v*look*.5)))
   if(time<car.impactStopUntil)target=0
   car.accel=clamp((target-v)/look,-emergency,(truck?1.95:3.1)*(hasty?1.39:1))
@@ -166,25 +171,29 @@ export function coast(car,dt){
 
 // A driver whose turn it is decides for the ticks until the next one.
 function think(arena,car,dt,look){
-  const grid=arena.trafficGrid
+  const {alarm,trafficGrid:grid}=arena
+  const uneasy=alarm&&(car.nerve||car.sway||car.lean)
+  if(uneasy&&alarm.act(car,dt))return
   const hazards=grid.quiet?.(car)?none:grid.streets[car.street]
-  if(!drive(car,dt,arena.time,hazards,grid,look))return
-  if(car.queueContact)arena.activate(car.queueContact)
-  arena.activate(car)
-  car.queueContact=null
+  if(drive(car,dt,arena.time,hazards,grid,look)){
+    if(car.queueContact)arena.activate(car.queueContact)
+    arena.activate(car)
+    car.queueContact=null
+  }else if(uneasy)alarm.steer(car,look)
 }
 
 export function advanceTraffic(arena,dt,origin){
   const {cars,trafficGrid:grid,physics}=arena
   const tick=grid.tick=(grid.tick??0)+1
   const player=grid.player,watch=player&&!player.vanished?player.traffic:null
+  arena.alarm?.step(dt)
   physics.guides?.update(arena,dt)
   for(let i=0;i<cars.length;i++){
     const car=cars[i],{p}=car
     const near=p.distanceToSquared(origin)<attentive
     if(watch&&near)watch.watch(car,player.eye)
     const phase=(tick+car.serial)%stride
-    if(near||car.active||car.serial==null||car.speed&&!grid.quiet(car)){
+    if(near||car.active||car.serial==null||car.speed&&(car.nerve?.drill||!grid.quiet(car))){
       if(!car.active&&car.speed)think(arena,car,dt,dt)
       car.sliced=false
       updateCar(car,origin,dt,physics)

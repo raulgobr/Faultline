@@ -301,6 +301,10 @@ class StreetCar {
     this.axis=this.sign=this.street=this.serial=this.slot=0
     this.speed=this.velocity=this.accel=this.along=this.ramp=0
     this.panicUntil=this.impactStopUntil=0
+    this.nerve=null
+    this.sway=this.lean=this.door=0
+    this.obstacle=Infinity
+    this.abandoned=false
     this.turn=this.planned=this.queueContact=null
     this.span=this.deck=this.active=this.sliced=false
     this.outside=this.bystander=this.detailed=this.braking=undefined

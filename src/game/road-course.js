@@ -60,7 +60,24 @@ export function axleLost(field,u){
   return false
 }
 
+// Heavy rubble and abandoned cars shut a lane for good, a disaster area for
+// a while. Drivers hear about both in time to choose another street.
+function laneShut(grid,street,key,across,from,to,lane,margin){
+  if(grid.alarm.closed(key==='x'?1:0,lane,from,to))return true
+  const low=Math.min(from,to),high=Math.max(from,to)
+  for(const h of grid.streets[street]){
+    const along=h.p[key]
+    if(h.radius||h.owner||h.bottom>1.6||Math.max(h.rx,h.rz)<.5||along<low||along>high)continue
+    if(h.resting!==false&&Math.abs(h.p[across]-lane)<margin+(key==='x'?h.rz:h.rx))return true
+  }
+  for(const other of grid.lanes[laneIndex(street,to<from?-1:1)]){
+    if(other.abandoned&&other.p[key]>low&&other.p[key]<high)return true
+  }
+  return false
+}
+
 function laneCut(grid,street,key,across,from,to,lane,margin){
+  if(grid?.alarm&&laneShut(grid,street,key,across,from,to,lane,margin))return true
   if(!grid?.cutouts?.length)return false
   for(const h of grid.streets[street]){
     if(!h.radius)continue
@@ -206,7 +223,7 @@ function chooseTurn(car,pos,side,crossing,gridState){
   if(feeder)sign=across*PITCH===quay?-1:1
   if(exiting)sign=right
   const street=streetAt(1-car.axis,Math.round(crossing/PITCH)*car.sign)
-  if(gridState?.cutouts?.length){
+  if(gridState?.cutouts?.length||gridState?.alarm){
     const closed=dir=>laneCut(gridState,street,side,key,car.p[side],car.p[side]+PITCH*dir,
       (crossing+(dir===right?-laneOffset:laneOffset))*car.sign,margin)
     if(closed(sign)){

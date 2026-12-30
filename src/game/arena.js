@@ -7,6 +7,7 @@ import { district } from './district.js'
 import { Physics, gravity, halfExtent, stepSize, massOf } from './physics.js'
 import { Score } from './score.js'
 import { GuidedCars } from './guided-cars.js'
+import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
 import {
   breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, shear,
@@ -45,7 +46,11 @@ function breakMix(tiles,b){
 // independent, so engaging slow time never gives extra time in Time Attack.
 export class Arena {
   constructor(mode='free', emit=()=>{}) {
-    this.emit = emit
+    // Drivers hear the same events as the crowd and the loudspeakers.
+    this.emit = (kind,p,size,dir,obj)=>{
+      this.alarm?.hear(kind,p,size)
+      emit(kind,p,size,dir,obj)
+    }
     this.random = seeded(0x24ad7)
     this.time = 0
     this.score = new Score(mode)
@@ -54,6 +59,7 @@ export class Arena {
     this.bridges=this.city.bridges
     this.cars = traffic(this.city)
     this.trafficGrid = new TrafficGrid(car=>this.activate(car))
+    this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
     this.lamps = this.city.props.filter(a=>a.kind==='lamp')
     updateSignals(this.lamps,0)
