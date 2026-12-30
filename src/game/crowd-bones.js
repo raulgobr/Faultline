@@ -76,7 +76,7 @@ function between(out,p,q,t){
   return out.set(x*n,y*n,z*n,w*n)
 }
 // The turn whose x axis is u and whose y axis lies as close to v as it can.
-function axes(out,ux,uy,uz,vx,vy,vz){
+export function axes(out,ux,uy,uz,vx,vy,vz){
   let n=1/(Math.sqrt(ux*ux+uy*uy+uz*uz)||1)
   ux*=n;uy*=n;uz*=n
   const d=vx*ux+vy*uy+vz*uz
@@ -352,7 +352,8 @@ export class BodyPool{
     rows[o+ABOUT.LIMBS*8]=look.limbs
     rows[o+ABOUT.SKIN*8]=look.complexion
     rows[o+ABOUT.HAIR*8]=style.hair
-    rows[o+ABOUT.COAT*8]=look.vest||style.coat
+    // The vest of a uniform is a part of the model. A safety vest is a coat.
+    rows[o+ABOUT.COAT*8]=look.civilian&&look.vest||style.coat
     rows[o+ABOUT.LEGS*8]=look.bareShins&&look.skirt?look.skirt:style.pants
     rows[o+ABOUT.SHOES*8]=style.shoe
     rows[o+ABOUT.SEED*8]=look.seed

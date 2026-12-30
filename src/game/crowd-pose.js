@@ -253,7 +253,7 @@ export function pedestrianHead(a,target,field=null){
 
 // Two links of equal length. The middle joint leaves the straight line
 // towards the pole, so knees and elbows only ever bend the natural way.
-function hinge(out,a,b,length,px,py,pz){
+export function hinge(out,a,b,length,px,py,pz){
   const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,d2=Math.max(.0004,x*x+y*y+z*z)
   const along=(px*x+py*y+pz*z)/d2
   px-=along*x;py-=along*y;pz-=along*z
@@ -264,7 +264,7 @@ function hinge(out,a,b,length,px,py,pz){
   return out
 }
 // What is out of reach stays out of reach. Bones do not stretch.
-function within(p,from,most){
+export function within(p,from,most){
   const x=p.x-from.x,y=p.y-from.y,z=p.z-from.z,d2=x*x+y*y+z*z
   if(d2<=most*most)return
   const k=most/Math.sqrt(d2)

@@ -165,7 +165,7 @@ test('The latest three wounds reach the card with place, size, age and bone',()=
 })
 test('What people carry stays made of parts and moves with the body',()=>{
   const a=person({...poses.shooting}),rig=new CrowdRig(),{pool}=bones(a,{rig:Object.assign(rig,{marking:true})})
-  assert.ok(rig.count>2,'a weapon')
+  assert.ok(rig.count>0&&rig.parts.every(p=>/^(pistol|shotgun)/.test(p.shape)),'a weapon')
   assert.ok(!rig.parts.some(p=>/boot|face|hand|thigh|shin/.test(p.shape)),'no limbs')
   assert.equal(rig.marked,1)
   assert.ok(rig.marks[0].key===a&&rig.marks[0].row===0&&rig.marks[0].to===rig.count)
