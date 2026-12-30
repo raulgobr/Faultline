@@ -15,13 +15,5 @@ void pavingSurface(inout Surface s){s.albedo=vec3(.27);pbr(s,SIDEWALK,w.xz*.3,ve
 void markSurface(inout Surface s){s.rough=.7;}
 void turfSurface(inout Surface s){s.rough=.95;}
 void craterSurface(inout Surface s){s.albedo=vec3(.13,.1,.07);s.rough=.95;}
-void paintSurface(inout Surface s){s.rough=.14;s.f0=.05;}
-void tyreSurface(inout Surface s){s.albedo=vec3(.022);s.rough=.85;}
-void glassSurface(inout Surface s){s.albedo=base*.1;s.rough=.05;s.f0=.06;}
-void personSurface(inout Surface s){s.rough=seed==1.?.5:.8;s.kind=2;}
-void metalSurface(inout Surface s){s.rough=.45;s.f0=.05;}
-void glowSurface(inout Surface s){s.albedo=base*.3;s.emit=base*3.;}
-void deviceSurface(inout Surface s){s.rough=.35;s.metal=1.;}
-void signSurface(inout Surface s){s.rough=.6;}
 void structureSurface(inout Surface s){s.rough=.85;}
 `

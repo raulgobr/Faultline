@@ -211,7 +211,7 @@ export class GeometryPass{
         list.dirtyFrom!==undefined&&(list.dirtyFrom=list.dirtyTo=-1)
       }else gl.bindVertexArray(d.vao)
       if(list.dirty)this.upload(list,d)
-      const open=name.startsWith('leaf')
+      const open=name==='leaf'
       if(open)gl.disable(gl.CULL_FACE)
       gl.drawArraysInstanced(gl.TRIANGLES,0,shape.vertices,list.count)
       if(open)gl.enable(gl.CULL_FACE)

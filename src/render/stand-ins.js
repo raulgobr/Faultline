@@ -82,7 +82,7 @@ export class Particles{
   render(frame,g,target,fx){
     const gl=this.ctx.gl
     target.bind()
-    gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+    gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
     this.program.use().tex('gDepthMap',g.depth).set('glow',0)
     this.geometry.draw(fx.alpha)
     this.program.set('glow',1)
