@@ -6,13 +6,17 @@ import {burden,arrive,interrupt} from './crowd-mood.js'
 
 const sq=(x,z)=>x*x+z*z
 const link=vec(),away=vec()
+// What it costs a runner to go straight back at a corner, in metres of
+// distance from the danger: the first time, and after turning back once.
+const BACK=8,BEEN=45
 
 export function route(crowd,a){
   const previous=a.from
   a.from=a.dest
   a.signalWait=a.crossing=false
   if(a.panic){
-    a.dest=escapeTurn(a.from,a.threat,previous,a.strip,crowd.smoke)||crowd.nearest(a.p)
+    // Someone who has turned back before knows what is waiting there.
+    a.dest=escapeTurn(a.from,a.threat,previous,a.strip,crowd.smoke,a.fled?BEEN:BACK)||crowd.nearest(a.p)
     return
   }
   const {danger,smoke}=crowd,sites=danger.zones.length+danger.heaps.length,smoky=smoke.plumes.length>0

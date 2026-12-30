@@ -32,6 +32,7 @@ export class Plume{
   }
   clear(){
     this.kind=''
+    this.mark=0
     this.x=this.z=this.foot=this.top=this.r=0
     this.born=this.last=0
     // How far it frightens people at its thickest, and right now.
@@ -105,6 +106,7 @@ export class SmokeSight{
     this.pool=[]
     this.next=0
     this.cursor=0
+    this.opened=0
     // The air is clear unless the display says otherwise. Mist after rain
     // hides what is far away.
     this.clarity=1
@@ -132,6 +134,7 @@ export class SmokeSight{
     }
     const p=pool.pop()??new Plume()
     p.kind=kind
+    p.mark=1<<this.opened++%31
     p.x=x
     p.z=z
     p.foot=y
@@ -314,19 +317,23 @@ export class SmokeSight{
     let wait=.15+.9*d/FAR+.5*t
     if(dx*a.face.x+dz*a.face.z<-.17*d)wait+=.5+1.3*(t*7%1)
     a.sight=true
+    a.fled=0
     this.crowd.warn(a,this.at,wait,false)
   }
   // As long as it is in sight nobody calms down, films it or runs towards it.
-  remind(a,{x,z},time){
+  remind(a,{x,z,mark},time){
     if(a.act){
       if(a.act===MOOD.FILMING)a.wait=Math.min(a.wait,.6+a.trait)
       return
     }
     a.panic=Math.max(a.panic,KEEP)
     if(sq(a.threat.x-a.p.x,a.threat.z-a.p.z)>30**2)a.threat.copy(this.at)
-    if(!a.from||a.crossing||a.exit||a.spot||a.strip||time<a.turned)return
+    // Between two plumes the nearer one changes on the way. So they turn back
+    // from each of them once, and after that the next corner decides.
+    if(!a.from||a.crossing||a.exit||a.spot||a.strip||time<a.turned||a.fled&mark)return
     if(this.refuge(a.from,a.p,x,z)<this.refuge(a.dest,a.p,x,z)+8)return
     a.turned=time+TURN
+    a.fled|=mark
     ;[a.from,a.dest]=[a.dest,a.from]
   }
 }

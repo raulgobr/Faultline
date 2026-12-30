@@ -172,7 +172,7 @@ let visit=0
 // Every corner on the way that smoke can be seen from adds to the cost, so
 // people turn off at the first corner instead of running on in full view.
 const IN_VIEW=22
-export function escapeTurn(start,threat,previous,strip=null,smoke=null){
+export function escapeTurn(start,threat,previous,strip=null,smoke=null,back=8){
   start.mark=++visit
   start.depth=start.seen=0
   queue.length=0
@@ -194,7 +194,7 @@ export function escapeTurn(start,threat,previous,strip=null,smoke=null){
       // bend which may turn out to face another heap next block.
       if(options===2&&next.depth<5)continue
       const dist=strip?strip.clearOf(next.p):Math.sqrt(sq(next.p.x-threat.x,next.p.z-threat.z))
-      const score=dist-3*next.depth+(options<2?-48:2*options)-(next.first===previous?8:0)-IN_VIEW*next.seen
+      const score=dist-3*next.depth+(options<2?-48:2*options)-(next.first===previous?back:0)-IN_VIEW*next.seen
       if(score>best){best=score;choice=next.first}
     }
   }

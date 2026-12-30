@@ -251,3 +251,29 @@ test('SMOKE-11 one step looks at a small share of the crowd, the same way in eve
   }
   assert.ok(session()===session())
 })
+
+test('SMOKE-18 between two fires people turn back once for each at most and find a way out',()=>{
+  const {arena,c}=city(),people=[...row(c,6,-10.74,-28),...row(c,6,10.74,-28,false)]
+  // One down the avenue, the other in the side street that leads away from it.
+  arena.fx.fires.push(blaze(-3,-85,2.6),blaze(-53,5,2.6))
+  const way=new Map(),turns=new Map(people.map(a=>[a,0]))
+  run(c,40,()=>{
+    for(const a of people){
+      const was=way.get(a)
+      if(was&&a.from&&was[0]===a.dest&&was[1]===a.from)turns.set(a,turns.get(a)+1)
+      way.set(a,[a.from,a.dest])
+    }
+  })
+  assert.ok(Math.max(...turns.values())<=3,'turned back '+[...turns.values()])
+  const caught=people.filter(a=>Math.abs(a.p.x)<13&&a.p.z>-50&&a.p.z<-6)
+  assert.ok(caught.length<=1,caught.length+' of '+people.length+' still run to and fro')
+})
+test('SMOKE-19 a runner turns back when new smoke rises in front',()=>{
+  const {arena,c}=city(),{fires}=arena.fx,a=walker(c,-10.74,-22)
+  fires.push(blaze(0,-90))
+  run(c,3)
+  assert.ok(flees(a)&&a.v.z>0)
+  fires.push(blaze(0,14,5))
+  run(c,3)
+  assert.ok(a.v.z<0||Math.abs(a.v.x)>1,'runs on towards it')
+})

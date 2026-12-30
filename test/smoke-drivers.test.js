@@ -95,7 +95,7 @@ test('SMOKE-14 traffic keeps away from a burning tanker on the avenue',async()=>
 // A patrol car on its way along an avenue, and one that has arrived.
 const patrol=(x,z,sign=1,extra={})=>({kind:'patrol',hp:75,p:vec(x,.8,z),q:rot(0,sign>0?Math.PI:0),route:{waiting:0},stopped:false,...extra})
 
-test('SMOKE-15 nobody stops for smoke in front of a siren, and whoever has stopped drives on',()=>{
+test('SMOKE-16 nobody stops for smoke in front of a siren, and whoever has stopped drives on',()=>{
   const ahead=sedan(-60),{arena,look}=avenue([ahead],blaze(0,0))
   arena.response={units:[patrol(-1.82,-90)]}
   look()
@@ -115,7 +115,7 @@ test('SMOKE-15 nobody stops for smoke in front of a siren, and whoever has stopp
   assert.ok(!held.nerve||held.nerve.mode==='after')
 })
 
-test('SMOKE-16 walkers let a siren pass before they step on the road, and hurry off it',()=>{
+test('SMOKE-17 walkers let a siren pass before they step on the road, and hurry off it',()=>{
   // From the corner of one block across the avenue, on a green walk signal.
   const from={p:vec(-7.9,.22,20)},dest={p:vec(7.9,.22,20)},near=[patrol(1.8,-10)]
   const walker=(x,extra)=>({p:vec(x,.22,20),from,dest,lane:0,crossing:false,panic:0,...extra})
@@ -129,4 +129,32 @@ test('SMOKE-16 walkers let a siren pass before they step on the road, and hurry 
   const late=walker(1,{crossing:true})
   assert.ok(approachCrossing(late,green,vec(),1.4,near)>3)
   assert.ok(approachCrossing(late,green,vec(),1.4,[])<2)
+})
+
+test('SMOKE-20 drivers clear a junction before they stop, and nobody leaves the car there',()=>{
+  const line=11.35+2.28,at=car=>car.p.z-Math.round(car.p.z/56)*56
+  let stopped=0
+  for(let z=-80;z<-30;z+=1.5)for(const temper of [.2,.95]){
+    const car=sedan(z),{arena,alarm}=avenue([car],blaze(0,20))
+    const nerve=alarm.unsettle(car,0,20)
+    Object.assign(nerve,{temper,at:0,until:12,leaveAt:0})
+    for(let i=0;i<60*4&&(nerve.mode==='heard'||nerve.mode==='brake');i++){
+      arena.time+=dt
+      alarm.act(car,dt)
+      if(arena.time<car.impactStopUntil)car.velocity=Math.max(0,car.velocity-8.8*dt)
+      car.p.z+=car.velocity*dt
+      car.along=car.p.z
+    }
+    if(car.velocity>0)continue
+    stopped++
+    assert.ok(Math.abs(at(car))>line-.05,`from ${z} to ${car.p.z.toFixed(1)}`)
+    // Room for the one behind, who would otherwise wait on the junction.
+    assert.ok(at(car)<0||at(car)>line+6,`${at(car).toFixed(1)} m past the middle`)
+  }
+  assert.ok(stopped>40)
+  // Whoever is held on a junction by others stays in the car.
+  const car=sedan(3),{arena,alarm}=avenue([car],blaze(0,30)),nerve=alarm.unsettle(car,0,30)
+  arena.time=5
+  assert.equal(alarm.leave(car,nerve),false)
+  assert.ok(!car.abandoned&&nerve.leaveAt>arena.time)
 })

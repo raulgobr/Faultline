@@ -32,6 +32,18 @@ const smokeAhead=90,smokeNear=45,again=30
 const streetFire=7
 // A siren this close behind is more urgent than any smoke ahead.
 const siren=60
+// Distance from the middle of a junction to its stop lines, the room that a
+// driver leaves for the next one behind it, and the hardest braking in m/s².
+const stopLine=11.35,gap=7,hard=8.8
+
+// Would this car stand on a junction, or right behind it with no room for the
+// next one, if it came to rest this many metres from here?
+function onJunction(car,metres=0){
+  if(car.quay||car.span)return false
+  const rest=(car.axis?car.p.x:car.p.z)*car.sign+metres,half=car.s.z*.5
+  const past=rest-Math.round(rest/PITCH)*PITCH
+  return past>-stopLine-half&&past<stopLine+half+(metres>0?gap:0)
+}
 
 // Drivers near a disaster brake, pull over, back off, turn round or run for
 // it. The streets around it are shut for a minute, so they drain instead of
@@ -39,7 +51,7 @@ const siren=60
 export class DriverAlarm{
   constructor(arena){
     this.arena=arena
-    this.rng=seeded(41057)
+    this.rng=seeded(42034)
     this.zones=[]
     this.nervous=[]
     this.gone=0
@@ -318,6 +330,12 @@ export class DriverAlarm{
       nerve.mode='flee'
       return
     }
+    // Nobody stops where others have to cross. They look for a better place
+    // for as long as the road ahead lets them.
+    if(time<nerve.until&&onJunction(car,car.velocity**2/(2*hard)+.01)){
+      nerve.at=time+.05
+      return
+    }
     car.panicUntil=0
     car.impactStopUntil=time+.9+1.7*rng()
     nerve.mode='brake'
@@ -327,7 +345,7 @@ export class DriverAlarm{
     const {time,trafficGrid:grid}=this.arena,{rng}=this
     const d=Math.hypot(nerve.x-car.p.x,nerve.z-car.p.z)
     nerve.mode='wait'
-    if(d<onFoot&&nerve.temper>.7){
+    if(d<onFoot&&nerve.temper>.7&&!onJunction(car)){
       // Some do not wait to see whether the road ahead stays open.
       nerve.bolts=3
       nerve.leaveAt=time+.4+1.5*rng()
@@ -350,7 +368,8 @@ export class DriverAlarm{
       if(time>car.impactStopUntil+1)nerve.mode='after'
       return false
     }
-    if(time<nerve.turnAt)return false
+    // Whoever has decided to run for it does not begin to turn the car.
+    if(time<nerve.turnAt||nerve.bolts>0)return false
     nerve.turnAt=time+.4+rng()*.5
     if(car.obstacle<2.2&&canRetreat(car,grid)){
       nerve.drill=retreat()
@@ -382,7 +401,8 @@ export class DriverAlarm{
   leave(car,nerve){
     const {arena,rng}=this
     nerve.leaveAt=arena.time+.8+rng()*1.6
-    if(this.gone>=deserted||Math.hypot(nerve.x-car.p.x,nerve.z-car.p.z)>=onFoot)return false
+    // An empty car on a junction would block four streets for minutes.
+    if(this.gone>=deserted||onJunction(car)||Math.hypot(nerve.x-car.p.x,nerve.z-car.p.z)>=onFoot)return false
     const side=abandonCar(arena,car,this.threat(nerve,car))
     if(!side)return false
     this.gone++

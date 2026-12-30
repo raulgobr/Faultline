@@ -141,11 +141,12 @@ test('A driver between two blocked ends gives up after a few moves',()=>{
     const drill=car.nerve?.drill??null
     if(drill&&drill!==last){
       moves++
-      if(i>60*60)late++
+      // The fourth and last attempt begins after 57 to 64 s.
+      if(i>60*70)late++
     }
     last=drill
   }
-  assert.ok(moves>0&&moves<=4&&late===0,`${moves} moves, ${late} in the last half minute`)
+  assert.ok(moves>0&&moves<=4&&late===0,`${moves} moves, ${late} in the last twenty seconds`)
   assert.ok(car.velocity===0&&car.nerve.mode==='wait','it waits with the hazard lights on')
 })
 
