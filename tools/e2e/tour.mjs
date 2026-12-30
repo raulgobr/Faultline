@@ -1,0 +1,157 @@
+// Tour of version 0.10: one chapter for each new thing in the city, played in
+// the finished file with real keys and mouse. Every chapter takes a new city,
+// looks at what really happened there, takes pictures and says PASS or FAIL.
+// SKIP means that the build does not have the feature yet.
+//   node tools/e2e/tour.mjs Faultline.html --browser=firefox
+//   node tools/e2e/tour.mjs Faultline.html --only=tank,boat --out=/tmp/tour
+// Without --only, three groups play at the same time in two browsers.
+// Exit code: 0 nothing failed, 1 something failed, 2 could not run.
+import {spawn} from 'node:child_process'
+import {accessSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
+import {availableParallelism,loadavg} from 'node:os'
+import {dirname,join,resolve} from 'node:path'
+import {createInterface} from 'node:readline'
+import {fileURLToPath,pathToFileURL} from 'node:url'
+import {openChrome} from './chrome.mjs'
+import {openFirefox} from './firefox.mjs'
+import {crowded,phaseStats,table} from './report.mjs'
+import {chapters,groups} from './tour-plan.mjs'
+import {readTourOptions,tourUsage} from './tour-options.mjs'
+import {Skip,Stage} from './tour-stage.mjs'
+import {pause,within} from './wait.mjs'
+
+const here=dirname(fileURLToPath(import.meta.url))
+const openers={firefox:openFirefox,chrome:openChrome}
+const longest=60 // seconds a chapter may take, without opening the browser
+const together=2 // browsers at a time
+// Each script is a call of its own. Without the semicolon they would be one.
+const probe=()=>['tour-probe.js','probe.js'].map(name=>readFileSync(join(here,name),'utf8')).join(';\n')
+const oneLine=text=>String(text).split('\n')[0].replace(/^(?:[\w.]+: )+/,'').slice(0,300)
+
+// --- one group in one browser -------------------------------------------------
+
+async function play(names,options){
+  const {width,height,out,file}=options,url=pathToFileURL(file).href,results=[]
+  let driver=null
+  const open=()=>openers[options.browser]({width,height,probe:probe(),downloads:out})
+  try{
+    for(const name of names){
+      if(!driver?.alive()){await driver?.close();driver=await open()}
+      const result=await chapter(driver,name,{out,url})
+      results.push(result)
+      console.log(line(result))
+    }
+  }finally{await driver?.close()}
+  return {browser:driver?.version,renderer:driver?.renderer,results}
+}
+async function chapter(driver,name,{out,url}){
+  const stage=new Stage(driver,{name,out}),from=Date.now(),busy=[loadavg()[0]],seen=driver.issues.length
+  let verdict='PASS',reason=''
+  try{
+    await within((async()=>{
+      await stage.fresh(url)
+      await chapters[name](stage)
+    })(),longest*1000,'The chapter took longer than '+longest+' s')
+  }catch(error){
+    verdict=error instanceof Skip?'SKIP':'FAIL'
+    reason=oneLine(error.message)
+  }
+  await stage.driver.release()
+  const problems=[...await trouble(driver,seen),...stage.failed]
+  if(verdict!=='SKIP'&&problems.length)verdict='FAIL'
+  const frames=await timing(driver,stage).catch(()=>null)
+  busy.push(loadavg()[0])
+  return {name,verdict,reason:[reason,...problems].filter(Boolean).join('; '),notes:stage.notes,
+    seconds:Math.round((Date.now()-from)/1000),frames,busy:busy.map(v=>Number(v.toFixed(1))),pictures:stage.pictures}
+}
+// Exceptions and WebGL complaints count against the chapter they happened in.
+async function trouble(driver,seen){
+  await pause(50)
+  const found=driver.issues.slice(seen).filter(i=>i.kind!=='warning').map(i=>i.kind+' error: '+oneLine(i.text))
+  const gl=await within(driver.evaluate(()=>window.__e2e.glErrors()),4000,'').catch(()=>['the page does not answer'])
+  return [...new Set([...found,...gl])]
+}
+async function timing(driver,stage){
+  const samples=await within(driver.evaluate(()=>{
+    const {frames,long,longTasks}=window.__e2e
+    return {frames,long,longTasks,now:performance.now()}
+  }),6000,'')
+  const {all}=phaseStats({...samples,spans:[['all',stage.from??0,samples.now]],holds:stage.holds})
+  await driver.evaluate(()=>{window.__e2e.frames.length=window.__e2e.long.length=0})
+  return {fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
+}
+
+const line=r=>'  '+r.verdict+'  '+r.name.padEnd(10)+String(r.seconds).padStart(3)+' s  '+
+  [r.reason,r.notes.join(', ')].filter(Boolean).join('  |  ')
+
+// --- all groups, two at a time ------------------------------------------------
+
+function spawnGroup(names,options,index){
+  const args=[fileURLToPath(import.meta.url),options.file,'--browser='+options.browser,'--only='+names.join(),
+    '--out='+options.out,'--w='+options.width,'--h='+options.height,'--part='+index]
+  const child=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe']})
+  for(const stream of [child.stdout,child.stderr])
+    createInterface({input:stream}).on('line',text=>{if(/^ {2}(PASS|FAIL|SKIP)/.test(text)||stream===child.stderr)console.log(text)})
+  return new Promise(done=>child.once('close',done))
+}
+async function playAll(options){
+  const waiting=groups.map((names,index)=>({names,index})),work=async()=>{
+    while(waiting.length){
+      const {names,index}=waiting.shift()
+      await spawnGroup(names,options,index)
+    }
+  }
+  await Promise.all(Array.from({length:together},work))
+  const parts=groups.map((_,i)=>partFile(options,i)).map(file=>{
+    try{return JSON.parse(readFileSync(file,'utf8'))}catch{return null}
+  })
+  return {browser:parts.find(Boolean)?.browser,renderer:parts.find(p=>p?.renderer)?.renderer,
+    results:groups.flatMap((names,i)=>parts[i]?.results??names.map(name=>({name,verdict:'FAIL',
+      reason:'The browser of this group did not run',notes:[],seconds:0,busy:[0],pictures:[]})))}
+}
+const partFile=({out,browser},index)=>join(out,'part-'+browser+'-'+index+'.json')
+
+// --- report -------------------------------------------------------------------
+
+function describe({browser,results},options){
+  const rows=[['chapter','','s','fps','median','p95','worst','script','p95','load']]
+  for(const r of results){
+    const f=r.frames??{}
+    rows.push([r.name,r.verdict,r.seconds,f.fps,f.median,f.p95,f.worst,f.script,f.scriptP95,r.busy.join(' to ')])
+  }
+  const busy=results.flatMap(r=>r.busy),threads=availableParallelism(),count=v=>results.filter(r=>r.verdict===v).length
+  return ['',browser+'  |  '+options.file,table(rows,['left','left']),'',
+    ...results.filter(r=>r.verdict!=='PASS').map(r=>r.verdict+'  '+r.name+': '+r.reason),
+    'Machine load '+Math.min(...busy)+' to '+Math.max(...busy)+' on '+threads+' threads'+
+      (crowded(busy,threads)?'. OTHER PROGRAMS WERE BUSY: frame times say nothing about the game':''),
+    (count('FAIL')?'FAIL':'PASS')+'  '+count('PASS')+' passed, '+count('FAIL')+' failed, '+count('SKIP')+' not in this build',
+    'Pictures: '+options.out].join('\n')
+}
+
+async function main(){
+  let options
+  try{
+    options=readTourOptions(process.argv.slice(2),Object.keys(chapters))
+    options.file=resolve(options.file)
+    options.out=resolve(options.out||join(here,'out/tour-'+options.browser))
+    accessSync(options.file)
+    mkdirSync(options.out,{recursive:true})
+  }catch(error){
+    console.error((error.code==='ENOENT'?'No such file: '+options.file:error.message)+'\n\n'+tourUsage(groups))
+    return 2
+  }
+  // Clear only what an earlier tour left behind.
+  const old=options.only??Object.keys(chapters)
+  for(const name of readdirSync(options.out))
+    if(old.some(chapter=>name.startsWith(chapter+'-')&&name.endsWith('.png')))rmSync(join(options.out,name))
+  let run
+  try{run=options.only?await play(options.only,options):await playAll(options)}
+  catch(error){
+    console.error('COULD NOT RUN '+oneLine(error.message))
+    return 2
+  }
+  writeFileSync(options.part===null?join(options.out,'tour-'+options.browser+'.json'):partFile(options,options.part),JSON.stringify(run,null,1))
+  if(options.part===null)console.log(describe(run,options))
+  return run.results.some(r=>r.verdict==='FAIL')?1:0
+}
+process.exit(await main())

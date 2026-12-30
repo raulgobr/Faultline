@@ -90,7 +90,7 @@ export async function openChrome({width,height,probe,downloads}){
     await page('Page.addScriptToEvaluateOnNewDocument',{source:probe})
     await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads,eventsEnabled:true})
     return {name:'chrome',version:product.replace('/',' '),issues,saved,
-      pid:child.pid,alive:child.alive,close:child.close,...controls(page)}
+      pid:child.pid,alive:child.alive,close:child.close,command:page,...controls(page)}
   }catch(error){await child.close();throw error}
 }
 

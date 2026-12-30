@@ -21,8 +21,12 @@ export const TOOLS = [
   {name:'50 mm machine gun', icon:'auto', color:0xffca69, cooldown:.122, detail:'Hold to fire. Short bursts keep the barrel cool.'},
   {name:'Katana',icon:'katana',color:0x9de7ef,reach:2.25,cooldown:.51,detail:'Slash sideways. Hold to alternate cuts from the right and left.'},
   {name:'Chainsaw',icon:'chainsaw',color:0xffb64a,reach:1.8,cooldown:.12,detail:'Hold to rev the chain and push the bar into contact.'},
-  {name:'Axe',icon:'axe',color:0xff895d,reach:2,cooldown:.93,detail:'Bring the axe down in a heavy overhead strike.'}
+  {name:'Axe',icon:'axe',color:0xff895d,reach:2,cooldown:.93,detail:'Bring the axe down in a heavy overhead strike.'},
+  {name:'Pump shotgun',icon:'shotgun',color:0xffa24d,cooldown:.85,detail:'Nine heavy pellets per shell. The closer the target, the worse the damage.'}
 ]
+// A facade panel notes in `glassEdge` which of its edges was torn, 1 to 4, or
+// that only its windows are shot out.
+export const SHOT_OUT = 5
 export const RUN_TIME = 120
 export const ARMOR_DELAY = 3.1
 export function seeded(seed) {
@@ -44,7 +48,7 @@ export const MAT = {
   PLAIN:0, CONCRETE:1, ROAD:2, PAVING:3, WATER:4, FAR:5, METAL:6, GLOW:7, GLASS:8, TREE:9,
   FACADE:10, ROOF:16, WALL:17, MARK:18, LOUVER:19, CAB:20, TIRE:21, VENT:22,
   DEVICE:23, WIRE:24, PANEL:25, STRIPE:26, BARK:27, BRICK:28, SIGN:29, DECO:30, WOOD:32, GRASS:33,
-  PERSON:37
+  PERSON:37, ROOM:40
 }
 export function part(x,y,z,w,h,d,color,mat=0,q=ID,shape='box',param=0) {
   return {p:vec(x,y,z), s:vec(w,h,d), q, color, mat, shape, param}

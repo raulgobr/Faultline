@@ -12,7 +12,8 @@ const ORANGE=0xd2581f,PALE=0xe0803c,SKIN=[0xc99a78,0x8a5a3e,0xe0b594],HAIR=[0x2a
 const crews={
   ferry:{rafts:2,swimmers:5,wreck:11},
   tug:{rafts:1,swimmers:2,wreck:7},
-  launch:{rafts:1,swimmers:2,wreck:5}
+  launch:{rafts:1,swimmers:2,wreck:5},
+  lander:{rafts:1,swimmers:4,wreck:8}
 }
 const angles=new Euler(0,0,0,'YXZ'),point=vec()
 

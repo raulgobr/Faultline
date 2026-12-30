@@ -19,7 +19,7 @@ layout(std140) uniform Frame{
   mat4 sunVP[3];       // world to shadow clip: 0 close-up, 1 city, 2 far shore
   vec3 eye; float time;
   vec3 sun; float sunOn;        // direction towards the sun
-  vec3 sunColor; float exposure;// sun irradiance divided by pi
+  vec3 sunColor; float visor;   // sun irradiance divided by pi. The vision mask, see visor.js
   vec4 screen;                  // width, height, 1/width, 1/height of the render targets
   vec4 jitter;                  // clip-space jitter: this frame xy, last frame zw
   vec4 climate;                 // evening light, cloud cover, wetness, sun strength
@@ -81,7 +81,7 @@ vec3 envBRDF(vec3 f0,float rough,float nv){
 // What a material describes, and how it is stored in the four targets.
 //   gAlbedo  sRGB8 A8   linear base colour, reflectance code
 //   gNormal  RGBA16F    normal scaled by cavity occlusion, kind + roughness
-//   gEmit    R11G11B10F emitted radiance
+//   gEmit    R11G11B10F emitted radiance, or how far a spot on a person moved
 //   gTrack   R8         number of the moving body, see src/game/tracks.js
 const packing=`
 float packReflectance(float metal,float f0){return metal>.5?1.:clamp(f0/.4,0.,1.)*.9;}
@@ -120,8 +120,9 @@ Pixel readPixel(ivec2 px){
   Pixel p;
   vec4 a=texelFetch(gAlbedoMap,px,0),n=texelFetch(gNormalMap,px,0);
   p.depth=texelFetch(gDepthMap,px,0).r;
-  p.emit=texelFetch(gEmitMap,px,0).rgb;
   p.kind=int(n.w);
+  // People carry their motion there, see people-shaders.js.
+  p.emit=p.kind==2?vec3(0.):texelFetch(gEmitMap,px,0).rgb;
   p.rough=clamp(fract(n.w)/.98,.03,1.);
   float len=length(n.xyz);
   p.normal=n.xyz/max(len,1e-4);
