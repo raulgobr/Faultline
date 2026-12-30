@@ -128,9 +128,9 @@ function hitMember(a,u,p,n,dir,energy,radius=0){
   return true
 }
 
-export function bridgeShot(a,hit,type,dir){
+export function bridgeShot(a,hit,type,dir,share=1){
   const {obj:u,p}=hit
-  const power=charge[type]
+  const power=charge[type]*share
   if(!u.standing){
     if(u.active&&u.body)u.body.applyImpulseAtPoint(dir.clone().multiplyScalar(power*6),p,true)
     return

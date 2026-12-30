@@ -56,7 +56,7 @@ function reinforcementOrder(target,streets){
   return ['patrol','apc','truck','tank','helicopter']
 }
 
-const weapons=new Set(['shoot','auto','throw','well','meteor','cutterPulse','melee'])
+const weapons=new Set(['shoot','auto','shotgun','throw','well','meteor','cutterPulse','melee'])
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9}
 // They help and never fight. They come on their own calls, not with a star.

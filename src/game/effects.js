@@ -6,7 +6,7 @@ import {vec,rand,clamp,pick,seeded,UP,FORWARD,CYAN} from './common.js'
 import {SMOKE,GLOW,CORE,WAVE,ASH,signed} from './effects-kinds.js'
 import {Shards} from './effects-shards.js'
 import {puff,trimSprites,moveSprites,shadeClouds,drawClouds} from './effects-sprites.js'
-import {spray,trimChips,breakSurface,chipWall,collide,moveChip,moveChips,drawSpalls,drawChips} from './effects-chips.js'
+import {spray,trimChips,breakSurface,chipWall,peppered,collide,moveChip,moveChips,drawSpalls,drawChips} from './effects-chips.js'
 import {billow,dust,collapseDust,shedDust,guideDust,downwash} from './effects-dust.js'
 import {pressure,explosion,ignite,kindleRuins,advanceFires,trajectory} from './effects-fire.js'
 import {mist,splash,advanceFoam,drawJet} from './effects-water.js'
@@ -256,6 +256,18 @@ function crash(fx,p,r,dir,obj,speed){
   if(r>=6)collapseDust(fx,p,r,dir,obj)
   else dust(fx,p,r,dir,.95)
 }
+// A flame as long as an arm, burning powder and a slow roll of smoke.
+function shotgun(fx,p,r,dir){
+  fx.burst=.1
+  fx.flash(p,58,.1)
+  fx.spray('spark',p,7,.05,23,dir)
+  fx.puff(p,flow.copy(dir).multiplyScalar(9),fx.software?1.9:.62,.075,0xffb765,CORE,.85)
+  for(let i=0;i<3;i++){
+    flow.copy(dir).multiplyScalar(5.2-1.7*i)
+    flow.x+=rand(-.3,.3);flow.y+=rand(.1,.5);flow.z+=rand(-.3,.3)
+    fx.puff(p,flow,.5+.3*i,.55+.4*i,0xb7b0a5,SMOKE,.3)
+  }
+}
 const attack=length=>fx=>{fx.burst=length}
 const struck=fx=>{fx.hit=1}
 
@@ -273,11 +285,16 @@ const cues={
     if(dir)flow.addScaledVector(dir,.12)
     fx.puff(p,flow,rand(2.9,4.7)*r,rand(2.4,3.6),pick(ASH),SMOKE,.84,.68)
   },
-  shoot:attack(.106),throw:attack(.106),auto:attack(.066),
+  shoot:attack(.106),throw:attack(.106),auto:attack(.066),shotgun,
+  // A last wisp leaves the open breech.
+  pump:(fx,p)=>fx.puff(p,flow.set(rand(-.2,.2),.7,rand(-.2,.2)),.16,.6,0xb7b0a5,SMOKE,.26),
   blast:(fx,p,r,dir)=>explosion(fx,p,r,dir),
   well:(fx,p)=>fx.flash(p,-445,.74),
   spark:(fx,p,r,dir)=>strike(fx,p,r,dir,true),
-  pierce:(fx,p,r,dir)=>strike(fx,p,r,dir,false),
+  pierce(fx,p,r,dir,obj){
+    strike(fx,p,r,dir,false)
+    if(obj?.pits)peppered(fx,obj.pits)
+  },
   crumple(fx,p,r,dir){
     fx.spray('spark',p,Math.min(22,r*3.5),.3,18,dir)
     if(r>1.32)fx.spray('glass',p,r*2.8,.33,12,dir)

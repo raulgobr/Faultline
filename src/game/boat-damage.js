@@ -314,11 +314,11 @@ export function floodFleet(arena,dt){
 
 // --- who does it --------------------------------------------------------------
 
-export function boatShot(arena,hit,type,dir){
+export function boatShot(arena,hit,type,dir,share=1){
   const {obj:o,p}=hit,normal=hit.normal?.lengthSq()>.1?hit.normal:dir.clone().negate()
   if(o.under)return
   if(o.afloat){
-    hurt(arena,o,p,normal,charge[type],0)
+    hurt(arena,o,p,normal,charge[type]*share,0)
     arena.award(p,42)
     return
   }
