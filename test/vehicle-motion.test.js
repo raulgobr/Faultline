@@ -140,9 +140,9 @@ test('R018 an offset post hit preserves the far rail, headlamp and bumper corner
   function crash(x){
     const c=vehicle()
     c.q.identity()
-    const lamps=c.bodyParts.filter(a=>a.mat===MAT.GLOW&&a.p.z< -2.29)
+    const lamps=c.bodyParts.filter(a=>a.mat===MAT.GLOW&&a.p.z< -1.8)
       .sort((a,b)=>a.p.x-b.p.x)
-    const lip=c.bodyParts.find(a=>a.loose&&a.p.z<0)
+    const lip=c.full.find(a=>a.loose&&!a.hood&&a.p.z<0)
     crumple(c,c.p.clone().add(vec(x,-.1,-2.23)),vec(0,0,1),.43)
     const point=d=>vec(d*lip.s.x/2,0,0).applyQuaternion(lip.q).add(lip.p).z
     const shell=c.full.find(a=>a.coachwork)
@@ -272,7 +272,7 @@ test('R046 front spokes stay on the steered axle through release and longitudina
   car.turn={travel:3,radius:7,left:true}
   for(let i=0;i<20;i++)updateCar(car,car.p,dt,ph)
   const wheel=car.steering[0],tyre=wheel.parts[0]
-  const spoke=wheel.parts.find(a=>a.shape==='box')
+  const spoke=wheel.parts.find(a=>a.spoke)
   assert.ok(wheel.angle>.25)
   const axle=UP.clone().applyQuaternion(tyre.q)
   const aligned=()=>Math.abs(vec(1).applyQuaternion(spoke.q).dot(axle))>.9999

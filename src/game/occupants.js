@@ -25,6 +25,10 @@ export class Occupants{
     this.spans=[]
     this.candidates=[]
     this.pose={p:vec(),face:vec(),role:'civilian',airborne:false,recover:0}
+    // The view and time of the last build. `version` counts the builds.
+    this.version=0
+    this.last={time:-1,detail:-1,near:false,eye:vec(),forward:vec()}
+    this.open=[false,false,false,false]
     const rng=seeded(57219)
     for(let i=0;i<128;i++)this.styles.push(wardrobe('civilian',rng))
     this.addresses=[]
@@ -266,8 +270,24 @@ export class Occupants{
     p.gaze=yaw*.36+.052*Math.sin(w*1.97)
     p.nod=(a.style.size-other.style.size)*1.46/best+(.031+.052*p.speech)*Math.sin(w*3.1)
   }
+  // Behind glass a new pose in every other frame is enough, except for a
+  // resident at arm's length. The margins of build() cover the small turn
+  // of the camera in between.
+  rests(view,detail,time,forward){
+    const {last}=this
+    if(!view.resetMotion&&!view.software&&!last.near&&last.detail===detail&&time>=last.time&&time-last.time<.024&&
+      last.forward.dot(forward)>.9994&&last.eye.distanceToSquared(view.eye)<.25)return true
+    last.time=time
+    last.detail=detail
+    last.near=false
+    last.eye.copy(view.eye)
+    last.forward.copy(forward)
+    this.version++
+    return false
+  }
   build(view,detail,time,forward,right,up,horizontal,vertical){
-    const {rig,candidates,visible}=this
+    if(this.rests(view,detail,time,forward))return
+    const {rig,candidates,visible,open}=this
     rig.begin()
     visible.length=candidates.length=0
     const eye=view.eye, reach=view.software?Math.min(ranges[detail],65):ranges[detail]
@@ -285,13 +305,22 @@ export class Occupants{
     const max=view.software?106:limits[detail]
     for(const item of candidates){
       const {b,levels,alarm}=item
+      const x=b.x-eye.x,z=b.z-eye.z,size=Math.hypot(b.w,b.d)*.5+2
+      open[0]=-z>b.d*.5-1
+      open[1]=-x>b.w*.5-1
+      open[2]=z>b.d*.5-1
+      open[3]=x>b.w*.5-1
       for(let f=0;f<b.rows.length;f++){
         const empty=time-alarm>f*.14+5.25
         const dy=eye.y-b.base-f*H-1
         if(Math.abs(dy)>reach)continue
+        // The whole storey first. Most of a tall building is out of view.
+        rel.set(x,b.base+f*H+2-eye.y,z)
+        const ahead=rel.dot(forward)+size
+        if(ahead< -3||Math.abs(rel.dot(up))-size>ahead*vertical+4||Math.abs(rel.dot(right))-size>ahead*horizontal+4)continue
         const under=b.rows[f-1]?.tiles
         for(const bay of levels[f]){
-          if(!bay.tile.alive||empty&&!bay.furnished)continue
+          if(!open[bay.side]&&!bay.adjacent||!bay.tile.alive||empty&&!bay.furnished)continue
           if(under&&!under[bay.tile.i*b.nz+bay.tile.j].alive)continue
           rel.subVectors(bay.p,eye)
           const distance=rel.lengthSq()
@@ -307,13 +336,14 @@ export class Occupants{
           if(d< -3 || Math.abs(rel.dot(up))>d*vertical+4 ||
             Math.abs(rel.dot(right))>d*horizontal+4)continue
           if(this.sight.hidden(rel.x,rel.y,rel.z,3,2,3))continue
-          const lod=view.software?(distance<64?1:2):distance<(4+detail*2.5)**2?0:distance<(14+detail*6)**2?1:2
+          const lod=view.software?(distance<64?1:2):distance<(3+detail*2)**2?0:distance<(9+detail*5)**2?1:2
+          if(!lod)this.last.near=true
           const fade=1-smooth(clamp((Math.sqrt(distance)-reach*.77)/(reach*.23),0,1))
           for(const a of bay.people){
             const p=empty||a.away?null:this.locate(a,bay,time,alarm,f)
             if(a.station&&!a.station.released&&fade>.025){
               const slot=this.spans[visible.length]??={}
-              slot.start=rig.parts.length
+              slot.start=rig.count
               slot.bay=bay
               slot.station=a.station
               slot.visibility=fade
@@ -325,7 +355,7 @@ export class Occupants{
                 this.expression(p,a,bay,time,lod,time-alarm-.15-f*.14)
                 rig.draw(p,lod)
               }
-              slot.end=rig.parts.length
+              slot.end=rig.count
               visible.push(slot)
               if(visible.length>=max)return
               if(shared)continue
@@ -335,13 +365,13 @@ export class Occupants{
             if(p.visibility<.025)continue
             const k=visible.length
             const entry=this.spans[k]??={start:0,end:0,bay:null,visibility:0}
-            entry.start=rig.parts.length
+            entry.start=rig.count
             entry.bay=bay
             entry.station=null
             entry.visibility=p.visibility
             this.expression(p,a,bay,time,lod,time-alarm-.15-f*.14)
             rig.draw(p,lod)
-            entry.end=rig.parts.length
+            entry.end=rig.count
             visible.push(entry)
             if(visible.length>=max)return
           }

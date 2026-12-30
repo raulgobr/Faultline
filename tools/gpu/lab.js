@@ -1,12 +1,14 @@
 // Deterministic captures and GPU timings of the shipping renderer.
 // Loaded by run.mjs in a headless Chrome that uses the real graphics card.
-import {Renderer} from '/src/game/renderer.js'
+import {Renderer} from '/src/render/renderer.js'
+import {loadArt} from '/src/render/art.js'
 import {Arena} from '/src/game/arena.js'
 import {Physics} from '/src/game/physics.js'
 import {Player} from '/src/game/player.js'
 import {Crowd} from '/src/game/crowd.js'
 import {Effects} from '/src/game/effects.js'
 import {Response} from '/src/game/response.js'
+import {DustFeed} from '/src/game/dust-feed.js'
 import {Device} from '/src/game/device.js'
 import {CollapseMotion} from '/src/game/motion.js'
 import {vec,seeded} from '/src/game/common.js'
@@ -21,24 +23,18 @@ const debugInfo=gl.getExtension('WEBGL_debug_renderer_info')
 const nativeRandom=Math.random
 let images,renderer,run
 let calls=0,triangles=0
-const drawInstanced=gl.drawArraysInstanced.bind(gl)
+const drawInstanced=gl.drawArraysInstanced.bind(gl),drawIndexed=gl.drawElementsInstanced.bind(gl)
 gl.drawArraysInstanced=(mode,first,count,instances)=>{
   calls++
   triangles+=count*instances/3
   return drawInstanced(mode,first,count,instances)
 }
-
-async function loadImages(){
-  const files={sky:'harbor',asphalt:'asphalt',glassMap:'glass',smoke:'smoke',
-    interiors:'interiors',concrete:'concrete',brick:'brick',stores:'stores',leaves:'canopy'}
-  const entries=await Promise.all(Object.entries(files).map(async([name,file])=>{
-    const image=new Image()
-    image.src='/art/'+file+'.webp'
-    await image.decode()
-    return [name,image]
-  }))
-  return Object.fromEntries(entries)
+gl.drawElementsInstanced=(mode,count,type,offset,instances)=>{
+  calls++
+  triangles+=count*instances/3
+  return drawIndexed(mode,count,type,offset,instances)
 }
+
 function size(w,h){
   if(canvas.width!==w)canvas.width=w
   if(canvas.height!==h)canvas.height=h
@@ -54,10 +50,12 @@ function reset({seed=10987}={}){
     if(kind==='excavate')fx.craters=arena.craters
     if(kind==='slabLand')return
     fx.emit(kind,p,s,player.eye,dir,obj)
+    arena.dust?.event(kind,p,s,dir,obj)
     arena.crowd?.event(kind,p,s,dir,obj)
     arena.response?.event(kind,p,s)
   })
   arena.fx=fx
+  arena.dust=new DustFeed()
   arena.detail=2
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,player)
@@ -84,6 +82,7 @@ function tick(n=1,{fire=0,weapon=0}={}){
     arena.step(dt,{origin:player.eye,dir:player.dir,weapon,fire:i<fire})
     arena.crowd.step(dt,player.eye,player)
     fx.step(dt,arena)
+    arena.dust.step(dt,arena)
     arena.score.tick(dt)
     run.step++
     worst=Math.max(worst,performance.now()-s)
@@ -98,8 +97,10 @@ function pose(eye,target,fov=63){
   camera.orient()
   return fov
 }
-function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true}){
+function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,spot}){
   const {arena,camera,fx,weapon}=run
+  // Close-ups follow things that move: an eval step fills run.spots.
+  if(spot)({eye,target}=run.spots[spot])
   pose(eye,target,fov)
   const view=camera.view({fov,quality})
   view.look=look
@@ -113,7 +114,7 @@ function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true}
   renderer.render(arena,view,effects,hand)
 }
 async function shot(options){
-  const {w=1600,h=900,settle=1}=options
+  const {w=1600,h=900,settle=32}=options
   size(w,h)
   // Temporal passes need several frames of the same view to converge.
   for(let i=0;i<Math.max(1,settle);i++)draw({...options,reset:i===0})
@@ -216,7 +217,7 @@ function inspect(){
 }
 window.lab={
   ready:(async()=>{
-    images=await loadImages()
+    images=await loadArt()
     await Physics.ready()
     renderer=new Renderer(gl,images)
     reset()

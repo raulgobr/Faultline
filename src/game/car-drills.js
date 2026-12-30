@@ -99,6 +99,9 @@ export function turnBack(car){
   const start=-car.lean
   car.turn={travel:1,left:true,radius:lock,street:car.street}
   car.v=vec()
+  // Nothing is planned at the next junction any more. A new crater would
+  // otherwise make this driver choose again in the middle of the move.
+  car.planned=null
   car.sway=car.lean=0
   return {kind:'turn',step:0,angle:start,speed:0,rest:0,held:0,target,second,
     yaw:Math.atan2(car.axis?-car.sign:0,car.axis?0:-car.sign),

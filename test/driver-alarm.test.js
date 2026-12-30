@@ -4,7 +4,10 @@ import {Arena} from '../src/game/arena.js'
 import {Physics} from '../src/game/physics.js'
 import {Crowd} from '../src/game/crowd.js'
 import {MAT as M,PITCH,SIDE,rot,vec} from '../src/game/common.js'
-import {TrafficGrid} from '../src/game/traffic.js'
+import {TrafficGrid,traffic} from '../src/game/traffic.js'
+import {district} from '../src/game/district.js'
+import {styleOf} from '../src/game/automotive-parts.js'
+import {openDoor} from '../src/game/car-door.js'
 import {advanceDrill,backOff,canTurnBack,pullOver,roomToBack,turnBack} from '../src/game/car-drills.js'
 import {DriverAlarm} from '../src/game/driver-alarm.js'
 
@@ -47,6 +50,15 @@ test('A three-point turn follows drivable arcs between the parked rows into the 
     assert.ok(car.sign===-1&&!car.turn&&Math.abs(car.p.x-1.82)<1e-6)
     assert.ok(car.q.angleTo(rot(0,0))<1e-6)
   }
+})
+
+test('A crater that reroutes traffic does not interrupt a three-point turn',()=>{
+  const car=sedan(28,1,{planned:56}),grid=streetWith(car),drill=turnBack(car)
+  for(let i=0;i<900&&car.sign>0;i++){
+    if(i%40===20)grid.reroute([car],null)
+    advanceDrill(car,drill,dt,grid)
+  }
+  assert.ok(car.sign===-1&&car.planned===null)
 })
 
 test('A driver turns only with both lanes clear and waits in the turn for a pedestrian',()=>{
@@ -100,6 +112,24 @@ test('A driver pulls toward the kerb without a jump and straightens out while dr
   car.velocity=6
   for(let i=0;i<240;i++)pullOver(car,0,dt)
   assert.ok(Math.abs(car.p.x+1.82)<1e-6&&car.sway===0&&car.lean===0&&car.q.angleTo(rot(0,Math.PI))<1e-6)
+})
+
+test('Every body gets a door that fits it, and a van keeps its weight',()=>{
+  const seen=new Set()
+  for(const car of traffic(district())){
+    if(seen.has(car.kind)||car.kind==='tanker')continue
+    seen.add(car.kind)
+    const n=car.bodyParts.length,half=styleOf(car.kind).caster.s.x*.5
+    openDoor(car,-1)
+    const door=car.bodyParts.slice(n),shut=door[0]
+    assert.ok(car.door===-1&&door.length>5&&door.every(a=>car.full.includes(a)))
+    // The opening lies flat on the driver's side, the leaf stands clear of it.
+    assert.ok(shut.p.x<-.8&&-shut.p.x<half+.03,`${car.kind} opening at ${shut.p.x}`)
+    assert.ok(door[1].p.x<shut.p.x-.2)
+    for(const a of door)assert.ok(a.p.y+car.s.y*.5>.2&&a.p.y<car.s.y*.5)
+    assert.ok(car.kind!=='van'||car.mass>2)
+  }
+  assert.ok(seen.size===5)
 })
 
 test('A shut area holds cars at its edge and only leaves the way out open',()=>{
@@ -182,11 +212,12 @@ test('After a collapse drivers brake, turn round or run, and the streets around 
   a.activate(standing)
   step()
   assert.ok(standing.active&&!standing.nerve&&!a.alarm.nervous.includes(standing))
-  // The area opens again and the drivers who kept their cars calm down.
+  // The area opens again. Nobody goes on waiting without a reason.
   for(const zone of a.alarm.zones)zone.until=a.time
   const held=cars.filter(c=>c.nerve&&!c.abandoned&&!c.active)
   for(let i=0;i<60*9;i++)step()
   assert.equal(a.alarm.zones.length,0)
-  assert.ok(held.filter(c=>!c.nerve||c.nerve.mode!=='wait').length>=held.length*.5)
+  const idle=held.filter(c=>c.nerve?.mode==='wait'&&!c.nerve.drill&&!c.velocity)
+  assert.ok(idle.every(c=>a.alarm.stuck(c,a.trafficGrid)))
   a.physics.dispose()
 })

@@ -6,6 +6,7 @@ import { foundationParts, ruinParts } from './ruin-model.js'
 import {displayed} from './motion.js'
 import {CENTRAL,NORTH,onNorthbank} from './world.js'
 import {CraterMesh} from './crater-mesh.js'
+import {crowdShapes} from './crowd-mesh.js'
 
 const origin=vec(), sun=vec(.82,.38,-.57).normalize()
 const near=.065
@@ -24,7 +25,8 @@ const sides=[
 ]
 const vertex=()=>({x:0,y:0,z:0,u:0,v:0})
 const basis=[vec(1,0,0),vec(0,1,0),vec(0,0,1)]
-const rounded=new Set(['tyre','tyreFar','barrel','drum','rod','cone','face','hair','hand','sleeve','trouser','coat','boot'])
+// Every part of a person reads better as a rounded stamp than as a box.
+const rounded=new Set(['tyre','tyreFar','rim','rimFar','barrel','drum','rod','cone',...Object.keys(crowdShapes())])
 const barrelSide=[0,1,2,3], capA=[0,1,4,0], capB=[2,3,5,2], triangle=[0,1,2,2]
 const ring=Array.from({length:16},(_,i)=>vec(Math.cos(TAU*i/16),0,Math.sin(TAU*i/16)))
 
@@ -332,9 +334,9 @@ export class SoftwareRenderer {
       if(size>5)return this.round(s,color,mat,shape,size>42?16:8)
     }
     if(chipped[shape]&&radius*this.f>center.z*4&&s.y>0)return this.shard(s,color,chipped[shape])
-    const [x,y,z]=axes
+    const [x,y,z]=axes,greenhouse=shape==='cabin'||shape?.includes('Glass')
     for(let i=0;i<8;i++){
-      const taper=(shape==='cabin'||shape==='windscreen'||shape==='wagonGlass'||shape==='windscreenFar'||shape==='wagonGlassFar')&&(i&2)
+      const taper=greenhouse&&(i&2)
       const sx=(i&1?1:-1)*(taper?.84:1),sy=(i&2)?1:-1,sz=(i&4?1:-1)*(taper?.67:1)
       const r=corners[i]
       r.x=center.x+x.x*sx+y.x*sy+z.x*sz
@@ -380,7 +382,7 @@ export class SoftwareRenderer {
         this.face(side,0,this.coat(color,true),96,96,0,l)
       }else if(mat===M.CONCRETE && s.y>.5 && center.z<62){
         this.face(side,0,this.stone,256,256,0,l*(.4+(color&255)/265))
-      }else if(mat===M.FAR && k!==1){
+      }else if(mat===M.FAR && k!==1 && param<6){
         this.face(side,0,this.walls[param%6],384,Math.min(1024,s.y*7),0,.87+.38*diffuse)
       }else if(mat>=M.FACADE && mat<M.ROOF && k!==1 && (s.z>2||k===2)){
         const width=k===2?s.x:s.z
@@ -418,7 +420,7 @@ export class SoftwareRenderer {
     this.fixed.valid=false
     this.road=terrain(city,this.images)
     this.northRoad=city.expanded?terrain(city,this.images,NORTH):null
-    this.world=city.fixed.filter(a=>a.mat===M.FAR||a.p.y>.24||a.s.y>1||a.mat===M.GRASS||a.mat===M.PAVING||a.mat===M.ROAD||a.mat===M.WATER)
+    this.world=city.fixed.filter(a=>a.fine?false:a.mat===M.FAR||a.p.y>.24||a.s.y>1||a.mat===M.GRASS||a.mat===M.PAVING||a.mat===M.ROAD||a.mat===M.WATER)
     this.marks=city.fixed.filter(a=>a.mat===M.MARK)
     this.trim=new WeakMap()
     this.slabs=new WeakMap()
@@ -592,7 +594,8 @@ export class SoftwareRenderer {
     this.masking=cabin
     for(const a of o.parts){
       this.windshield=cabin&&a.mat===M.GLASS?a.cabin||0:0
-      if(a.shape==='bonnet')continue
+      // Pressed sheets of a car body have no meaningful box of their own.
+      if(a.thin)continue
       if(o.kind==='tree' && a.shape==='rod' && a.p.y>0)continue
       if(a.mat===M.TREE) {
         if(leaves)continue
@@ -606,6 +609,8 @@ export class SoftwareRenderer {
       if(a.mat===M.TREE)temp.x+=.056*Math.sin(this.time*.86+o.p.z)
       if(a.mat===M.BARK){
         trunk.copy(a.s)
+        // A baked tree fills its whole box. Draw only the stem.
+        if(a.shape!=='rod')trunk.x=trunk.z=o.s.x*.7
         trunk.y*=.77
         temp.y-=a.s.y*.115
         this.box(temp,trunk,turn,a.color,a.mat,0,'rod')

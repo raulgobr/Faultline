@@ -45,7 +45,8 @@ function breakMix(tiles,b){
 // Simulation runs on the fixed physics clock. The real-time score timer is
 // independent, so engaging slow time never gives extra time in Time Attack.
 export class Arena {
-  constructor(mode='free', emit=()=>{}) {
+  // `deferred` leaves the collision shapes to a caller of `colliders()`.
+  constructor(mode='free', emit=()=>{}, deferred=false) {
     // Drivers hear the same events as the crowd and the loudspeakers.
     this.emit = (kind,p,size,dir,obj)=>{
       this.alarm?.hear(kind,p,size)
@@ -84,10 +85,13 @@ export class Arena {
     this.cooldowns = TOOLS.map(()=>0)
     this.waitForRelease = false
     this.craters=new Craters(this)
-    this.setupColliders()
+    if(!deferred)this.setupColliders()
   }
 
-  setupColliders() {
+  setupColliders() { for(const _ of this.colliders()); }
+
+  // Yields between buildings and vehicles, so a menu can stay responsive.
+  *colliders() {
     const ph = this.physics
     if(this.city.expanded)ph.expandHarbor()
     const ground = {kind:'ground'}
@@ -100,9 +104,11 @@ export class Arena {
     for (const b of this.city.towers) {
       b.kind = 'tower'
       ph.rebuild(b)
+      yield
     }
-    for (const a of this.city.props) ph.mount(a)
-    for (const car of this.cars) ph.attach(car,true)
+    let count=0
+    for (const a of this.city.props) { ph.mount(a); if(++count%64===0)yield }
+    for (const car of this.cars) { ph.attach(car,true); if(++count%64===0)yield }
     ph.guides=new GuidedCars(ph,this.cars)
     if(this.city.expanded)for(const b of this.bridges)for(const u of b.units)ph.mountBridge(u)
     ph.sync()
@@ -1250,7 +1256,7 @@ export class Arena {
     // Release the city and the callbacks that lead back to it immediately.
     this.score.onIncident=this.score.onDestroyed=this.score.onCasualty=this.score.onEvacuated=null
     this.physics=this.city=this.trafficGrid=this.emit=null
-    this.crowd=this.response=this.fx=this.held=this.craters=null
+    this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
       this.projectiles,this.wells,this.meteors])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()

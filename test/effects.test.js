@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {AudioFX} from '../src/game/audio.js'
 import {Effects} from '../src/game/effects.js'
-import {turbulence} from '../src/game/particle-shader.js'
+import {turbulence} from '../src/render/turbulence.js'
 import {vec,ID,UP} from '../src/game/common.js'
 
 const dt=1/60
@@ -79,8 +79,13 @@ test('a stationary projectile never emits another distance-based trail',()=>{
   const shot={kind:'meteor',p:vec(3,30,-25),v:vec(0,-150,0)}
   arena.projectiles.push(shot)
   fx.step(dt,arena)
-  assert.ok(fx.sprites.length)
-  for(let i=0;i<100;i++)fx.step(dt,arena)
+  const trail=fx.sprites.length
+  assert.ok(trail)
+  // The smoke hangs in the air for up to three seconds, but nothing joins it.
+  for(let i=0;i<200;i++){
+    fx.step(dt,arena)
+    assert.ok(fx.sprites.length<=trail)
+  }
   assert.equal(fx.sprites.length,0)
 })
 

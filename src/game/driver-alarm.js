@@ -87,7 +87,7 @@ export class DriverAlarm{
   unsettle(car,x,z){
     const {time}=this.arena,{rng}=this
     car.nerve={x,z,at:time,until:time+7+rng()*6,mode:'heard',temper:rng(),edge:0,bolts:0,
-      turnAt:time+1.2+rng()*3.2,leaveAt:time+8+rng()*17,drill:null,lamps:null,trim:null,on:null}
+      turnAt:time+1.2+rng()*3.2,leaveAt:time+8+rng()*17,drill:null,lamps:null}
     this.nervous.push(car)
     return car.nerve
   }
@@ -170,27 +170,25 @@ export class DriverAlarm{
     this.steady(car,car.nerve)
     car.nerve=null
   }
-  // Back to plain tail lights, which updateCar colours on its next pass.
+  // Back to plain lamps. The next updateCar colours the tail lights.
   steady(car,nerve){
-    if(nerve.lamps)for(const {light,color} of nerve.lamps)light.color=color
-    nerve.lamps=nerve.on=null
+    if(!nerve.lamps)return
+    for(const {light,color} of nerve.lamps)light.color=color
+    nerve.lamps=null
+    car.flash=false
     car.braking=undefined
   }
-  // Hazard lights: the tail lights and the amber markers on the front wings.
+  // Hazard lights: the lamps at all four corners flash amber together.
   blink(car,nerve){
     if(nerve.mode==='heard'||nerve.mode==='flee'){
-      if(nerve.lamps)this.steady(car,nerve)
+      this.steady(car,nerve)
       return
     }
     const on=(this.arena.time*1.45+car.serial*.37)%1<.54
-    if(nerve.on===on)return
-    nerve.on=on
-    if(!nerve.lamps||nerve.trim!==car.trimParts){
-      nerve.trim=car.trimParts
-      const front=(car.trimParts??[]).filter(a=>a.mat===M.GLOW&&a.p.z< -2&&Math.abs(a.p.x)>.86)
-      nerve.lamps=[...car.lights.filter(a=>a.mat===M.GLOW),...front].map(light=>({light,color:light.color}))
-    }
-    for(const {light} of nerve.lamps)light.color=on?flash:dim
+    if(nerve.lamps&&car.flash===on)return
+    car.flash=on
+    nerve.lamps??=car.bodyParts.filter(a=>a.mat===M.GLOW&&Math.abs(a.p.z)>1.5).map(light=>({light,color:light.color}))
+    for(const {light,color} of nerve.lamps)light.color=on?flash:light.p.z<0?color:dim
   }
   honk(){
     const {arena,nervous,rng}=this,{time,viewer}=arena

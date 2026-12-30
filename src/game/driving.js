@@ -86,7 +86,7 @@ function queueSpeed(car,fx,fz,braking,dt,ordered){
     // Include the lead vehicle's remaining braking distance and driver
     // reaction time. When the gap is already gone, release both bodies
     // at their actual speeds for the contact solver.
-    const leadRun=lead*lead/(other.kind==='tanker'?13.4:17.6)
+    const leadRun=lead>0?lead*lead/(other.kind==='tanker'?13.4:17.6):0
     const available=Math.max(0,spacing-1.61+leadRun)
     const reaction=.45*braking
     limit=Math.min(limit,Math.sqrt(2*braking*available+reaction*reaction)-reaction)

@@ -18,6 +18,7 @@ export function resolveContact(crowd,hit,direction,power,weapon,variant){
   const side=Math.sign((p.x-a.p.x)*a.face.z-(p.z-a.p.z)*a.face.x)||(a.id%2?1:-1)
   crowd.captureReaction?.(a)
   a.injury={down,bodyPart,side,duration,remaining:duration,pause}
+  a.due=0
   a.recover=Math.max(a.recover,pause)
   a.aiming=false
   a.jet=null
@@ -33,6 +34,8 @@ export function recoverContact(crowd,a,dt){
   injury.pause-=dt
   injury.remaining-=dt
   if(injury.remaining<=0){
+    // The shock is over. A bad leg hurts for a good while longer.
+    if(injury.down||injury.bodyPart==='leg')crowd.limp?.(a,injury.down?.8:.5,injury.down?75:40)
     a.injury=null
     crowd.arena.score?.recovered?.(a)
   }else if(injury.pause>0)a.recover=Math.max(a.recover,injury.pause)
