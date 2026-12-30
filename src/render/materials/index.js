@@ -1,7 +1,12 @@
 import {standIns} from './stand-ins.js'
+import {finishGLSL} from './finish.js'
+import {vehiclesGLSL} from './vehicles.js'
+import {peopleGLSL} from './people.js'
+import {deviceGLSL} from './device.js'
+import {metalsGLSL} from './metals.js'
 
 // All material functions, and the switch that picks one per part.
-export const materialSource=standIns
+export const materialSource=standIns+finishGLSL+vehiclesGLSL+peopleGLSL+deviceGLSL+metalsGLSL
 export const materialMain=`
   if(id>=10.&&id<=15.)facadeSurface(s);
   else if(id==2.)roadSurface(s);

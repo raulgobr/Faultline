@@ -107,7 +107,7 @@ function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true}
   renderer.render(arena,view,effects,hand)
 }
 async function shot(options){
-  const {w=1600,h=900,settle=1}=options
+  const {w=1600,h=900,settle=32}=options
   size(w,h)
   // Temporal passes need several frames of the same view to converge.
   for(let i=0;i<Math.max(1,settle);i++)draw({...options,reset:i===0})
