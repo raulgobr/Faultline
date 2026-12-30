@@ -606,6 +606,8 @@ export class SoftwareRenderer {
       if(a.mat===M.TREE)temp.x+=.056*Math.sin(this.time*.86+o.p.z)
       if(a.mat===M.BARK){
         trunk.copy(a.s)
+        // A baked tree fills its whole box. Draw only the stem.
+        if(a.shape!=='rod')trunk.x=trunk.z=o.s.x*.7
         trunk.y*=.77
         temp.y-=a.s.y*.115
         this.box(temp,trunk,turn,a.color,a.mat,0,'rod')
