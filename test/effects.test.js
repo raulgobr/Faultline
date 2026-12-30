@@ -146,3 +146,14 @@ test('switching to low detail trims existing particles without resetting live fi
   assert.ok(fx.chips.length<=250&&fx.sprites.length<=105)
   assert.equal(fx.fires[0],flame)
 })
+
+test('fires of every size burn down to nothing without an error',()=>{
+  const arena=world(), fx=new Effects()
+  for(let round=0;round<150;round++){
+    fx.emit('fire',vec(round%7,1,-9),.3+round%5*.6,view.eye)
+    // The last frame of a fire leaves almost nothing of its size.
+    for(const fire of fx.fires){fire.fuel=0;fire.life=dt+.0004*(1+round%4);fire.smoke=fire.next=0}
+    for(let i=0;i<4;i++)fx.step(dt,arena)
+    assert.equal(fx.fires.length,0)
+  }
+})
