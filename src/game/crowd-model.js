@@ -188,7 +188,7 @@ export class CrowdRig extends PartPool{
       // A smooth body needs its knees and elbows at any distance.
       drawFallen(this,a,bodies?Math.min(lod,1):lod)
       if(bodies?.posed)weapon.dropped(this,a,outfit(a.style,a.occupation??a.role),bodies.joints[BONE.handR],lod)
-      if(a.coverage<1)for(let i=first;i<this.count;i++)this.list[i].coverage=a.coverage
+      if(a.coverage<1)this.fade(a.coverage,first)
       if(bodies)this.close(a,first,0,a.p)
       return
     }
@@ -246,10 +246,15 @@ export class CrowdRig extends PartPool{
     }
     this.bodyPart=null
     if(armed)weapon.show(this,lod)
+    if(a.coverage<1)this.fade(a.coverage,first)
     if(bodies){
       bodies.heading=body.q
       this.close(a,first,LEAN,pose.p)
     }
+  }
+  // The parts drawn since `first` show only this share of their pixels.
+  fade(share,first){
+    for(let i=first;i<this.count;i++)this.list[i].coverage=share
   }
   // Ends a smooth body. What it carries moves along with its trunk.
   close(a,first,lean,p){
@@ -264,12 +269,13 @@ export class CrowdRig extends PartPool{
   }
   // The bag of somebody whose pose serves once more.
   carry(a,p){
-    const {style,figure}=a
+    const {style,figure}=a,first=this.count
     if(!style.bag||!figure.trunk)return
     chest.size=style.size
     chest.copyTurn(figure.trunk.q)
     chest.p.copy(figure.trunk.p).add(p)
     this.luggage(chest,style,outfit(style,a.occupation??a.role))
+    if(a.coverage<1)this.fade(a.coverage,first)
   }
   face(a,g,pose,look,lod,sin,cos,sample){
     if(lod===2)skull.copyTurn(body.q)
