@@ -42,6 +42,7 @@ export async function createRun(emit,progress){
   arena.dust=new DustFeed()
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,run.player)
+  arena.response.rehearse()
   await pause('crowd')
   mark('people')
   return run
