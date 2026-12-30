@@ -1,25 +1,37 @@
 # Renderer (0.8)
 
-Deferred, linear HDR, WebGL2. `gl.js` holds the WebGL helpers, `glsl.js` the shared shader code.
-Everything runs from one offline file, in Firefox and Chrome, with no extension beyond
-`EXT_color_buffer_float` and `OES_texture_float_linear`.
+Deferred, linear HDR, WebGL 2. `gl.js` holds the WebGL helpers, `glsl.js` the shared shader code.
+The game runs from one offline file in Firefox and Chrome. `EXT_color_buffer_float` is required.
+`OES_texture_float_linear` is used when the browser has it. Browsers without WebGL 2 get the canvas
+renderer in `src/game/software.js` instead.
 
 ## Frame
+
+`renderer.js` runs these passes in this order.
 
 | # | Pass | Module | Output |
 |---|---|---|---|
 | 1 | Sun shadow maps, flash shadow atlas | `shadows.js` | depth textures |
-| 2 | Room occupants | `geometry-pass.js` | `officeView` RGBA8 |
-| 3 | Geometry | `geometry-pass.js`, `materials/*` | `gAlbedo gNormal gEmit gDepth` |
+| 2 | Room interiors and their occupants | `geometry-pass.js` (`renderRooms`) | `officeView` RGBA8 |
+| 3 | Geometry | `geometry-pass.js`, `materials/*` | `gAlbedo` srgb8a8, `gNormal` rgba16f, `gEmit` r11g11b10f, `gTrack` r8 (number of the moving body), `gDepth` depth24 |
+| 3b | Glass shards into the geometry buffers | `particles.js`, `particles-shards.js` | same buffers |
 | 4 | Ambient occlusion, contact shadows | `occlusion.js` | half-size `rgba16f`: r = ambient occlusion, g = contact shadow, b = distance |
 | 5 | City light volume, city proxy reflection | `city-light.js` | light volume textures, block map |
 | 6 | Screen-space reflections | `reflections.js` | half-size `rgba16f`: rgb = radiance, a = confidence |
 | 7 | Shadows per pixel | `shade.js` | `rg16f`: r = sunlight, g = light of the strongest flash |
-| 8 | Lighting and sky | `lighting.js`, `environment.js` | `hdr` rgba16f |
-| 9 | Light pools and contact shade on the ground | `ground-pass.js` | blended into `hdr` |
-| 10 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into `hdr` |
-| 11 | Particles, fire, tracers, glass shards | `particles.js` | blended into `hdr` |
-| 12 | Temporal filter, exposure, bloom, tone map, sharpen, grain | `post.js` | canvas |
+| 8 | Lighting and sky | `lighting.js`, `environment.js` | lit image, `rgba16f` |
+| 9 | Light pools and contact shade on the ground | `ground-pass.js` | blended into the lit image |
+| 10 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into the lit image |
+| 11 | Particles, fire, tracers, glass shards | `particles.js` | blended into the lit image |
+| 12 | Temporal filter, exposure, bloom, tone map, finish | `post.js` and `post-*.js` | canvas |
+
+## Files
+
+- Core: `renderer.js` (the `Renderer` class), `frame.js` (per-frame uniform block), `gl.js` (`RenderContext`, `Program`, `Target`), `glsl.js` (shared shader chunks), `modules.js` (the one list of implementations), `textures.js` (GPU copies of the pictures and PBR arrays), `art.js` (loads the pictures), `lights.js` (up to 32 point lights).
+- Geometry and shadows: `geometry-pass.js`, `materials/` (one file per family of surfaces), `shadows.js`, `shade.js`.
+- Light: `lighting.js`, `environment*.js` (sky and sun), `city-light*.js` (streets and bounced light), `occlusion.js`, `reflections.js`, `screen-space.js`, `block-map.js`.
+- Ground and air: `ground-pass.js` (light pools on the street), `volume*.js` (haze), `dust*.js` (dust volume), `particles*.js` (fire, smoke, sparks, shards), `turbulence.js`.
+- Post: `post.js`, `post-temporal.js`, `post-bloom.js`, `post-exposure.js`, `post-tone.js`, `post-finish.js`.
 
 ## Module shape
 
@@ -27,36 +39,49 @@ Everything runs from one offline file, in Firefox and Chrome, with no extension 
 export class Something {
   constructor(ctx)                 // RenderContext: gl, images, program(), screen(), target(), quad(), mark(), white, black
   resize(width, height, quality)   // called every frame, must return quickly when nothing changed. quality 0, 1, 2
-  render(frame, g, inputs)         // g: {width, height, albedo, normal, emit, depth} full-size textures
+  render(frame, g, ...inputs)      // g: {width, height, albedo, normal, emit, depth} full-size textures
   release()                        // per-run resources only
 }
 ```
-`frame` (frame.js) has the same names as the `Frame` uniform block, plus `dt`, `arena`, `view`, `quality`.
-Call `ctx.mark('name')` at the start of each pass so the GPU lab can time it. Leave GL state as you found it: depth
-test on, depth writes on, blending off, back-face culling on.
 
-Passes 9 to 11 draw into the lit image alone. Scene depth is a texture they may read, never an attachment: WebGL refuses a
-draw that does both. A shader may use sixteen textures, the most WebGL 2 guarantees. The lighting pass uses eleven plus the sky.
-`test/render-renderer.test.js` and `test/render-glsl.test.js` check all of this for every module that `modules.js` exports.
+Some modules take only the size in `resize`, and `shadows.js` takes only the quality. `frame` (`frame.js`) has the
+same names as the `Frame` uniform block, plus `dt`, `arena`, `view`, `quality`. Call `ctx.mark('name')` at the start
+of each pass so the GPU lab can time it. Leave GL state as you found it: depth test on, depth writes on, blending
+off, back-face culling on.
+
+Passes 9 to 11 draw into the lit image alone. Scene depth is a texture they may read, never an attachment: WebGL
+refuses a draw that does both. A shader may use sixteen textures, the most WebGL 2 guarantees. The tests in
+`test/render-renderer.test.js` run every pass at every quality and look and check that each frame gives back the
+state it found. `test/render-glsl.test.js` checks that every program links within the texture limit.
+
+## Loading
+
+`Renderer.open` hands every shader to the browser first, then come models, pictures and targets (`model`, `furnish`, `settle`).
+Make programs in the constructor, or in `*shadersFor(quality)` when they differ between qualities, never while drawing.
+Ask the driver nothing there. Firefox answers in the order of the calls, so `getParameter`, `checkFramebufferStatus` or a
+link status waits for the whole list of shaders. `limits(gl)` holds the limits, `ctx.verify()` checks all framebuffers at the end.
+Long loops need a length that comes from `gl_FragCoord`: drivers unroll fixed and uniform ones. The dust noise once took half
+a minute to compile for that reason. `node tools/shell/load.mjs <file>` shows where the time of a start goes.
 
 ## Shader code
 
-Import strings from `glsl.js`: `frameBlock`, `lightBlock`, `mathGLSL`, `brdfGLSL`, `surfaceGLSL`, `readGLSL`. `#version` and precision
-lines are added by `Program`. Units: metres, linear radiance, sunlit white wall about 4. Sun light on a surface is
-`albedo * sunColor * NdotL`. `ign(gl_FragCoord.xy, frameIndex)` is the noise that the temporal filter removes.
+Import strings from `glsl.js`: `frameBlock`, `lightBlock`, `mathGLSL`, `brdfGLSL`, `surfaceGLSL`, `readGLSL`.
+`#version` and precision lines are added by `Program`. Units: metres, linear radiance, sunlit white wall about 4.
+Sun light on a surface is `albedo * sunColor * NdotL`. `ign(gl_FragCoord.xy, frameIndex)` is the noise that the
+temporal filter removes.
 
 Chunks that other modules export for the lighting, volume and particle shaders:
 
 - `shadows.js` `shadowGLSL`: `float sunlight(vec3 p, vec3 n, float noise)` soft filtered, `float sunlightFast(vec3 p)` one tap. JS: `shadows.bind(program)`.
 - `environment.js` `environmentGLSL`: `skyRadiance(d)`, `envSpecular(d, rough)`, `skyIrradiance(n)`, `sunDisc(d, sun, sunColor)`. JS: `environment.bind(program)`.
-- `city-light.js` `cityLightGLSL`: `vec3 cityIrradiance(vec3 p, vec3 n)` replaces `skyIrradiance` inside the streets (sky visibility plus bounced sun),
-  `vec4 cityReflection(vec3 p, vec3 d, float rough)` rgb = radiance of the building hit, a = 1 on a hit. JS: `cityLight.bind(program)`.
+- `city-light.js` `cityLightGLSL`: `vec3 cityIrradiance(vec3 p, vec3 n)` replaces `skyIrradiance` inside the streets (sky visibility plus bounced sun), `vec4 cityReflection(vec3 p, vec3 d, float rough)` rgb = radiance of the building hit, a = 1 on a hit. JS: `cityLight.bind(program)`.
 - `volume.js` `hazeGLSL`: `vec3 throughAir(vec3 radiance, vec3 from, vec3 to)` analytic aerial perspective.
 
 ## Materials
 
-Each file in `materials/` exports GLSL with functions `void nameSurface(inout Surface s)`. They describe the surface, they never compute light.
-No shadow, no sky reflection, no sun highlight, no fog, no tone curve: those come from the lighting pass. Available in every material function:
+Each file in `materials/` exports GLSL with functions `void nameSurface(inout Surface s)`. They describe the surface,
+they never compute light. No shadow, no sky reflection, no sun highlight, no fog, no tone curve: those come from the
+lighting pass. Available in every material function:
 
 | Name | Meaning |
 |---|---|
@@ -73,7 +98,12 @@ No shadow, no sky reflection, no sun highlight, no fog, no tone curve: those com
 | Frame block | `eye time sun climate quality ...` |
 
 Helpers in `materials/common.js`: `noise2(p)`, `noise21(p)`, `lineAA(x, half, aa)`, `bump(s, slope, tangent, bitangent)`,
-`pbr(s, LAYER, metresUV, tangent, bitangent, strength)` which multiplies the photographed colour variation into `s.albedo`, sets `s.rough` and bends `s.normal`,
-and `photo(LAYER, uv)` for the raw linear colour. Layers: `ASPHALT ASPHALT_PATCHED CONCRETE CONCRETE_ROUGH SIDEWALK BRICK LIMESTONE METAL_PANEL ROOFING GRASS SOIL RUBBLE BARK PLANKS RUST PLASTER`.
-Old textures stay available as samplers: `turbulence` (four octave-shifted noise fields), `labels`, `leaves`, `interiors`, `stores`, `glassMap`, `officeView`, `historyMap`, `excavationMap`.
+`pbr(s, LAYER, metresUV, tangent, bitangent, strength)` which multiplies the photographed colour variation into `s.albedo`,
+sets `s.rough` and bends `s.normal`, and `photo(LAYER, uv)` for the raw linear colour. Layers come from `PBR_LAYERS` in
+the same file, in the order of `public/art/pbr/manifest.json`: `ASPHALT ASPHALT_PATCHED CONCRETE CONCRETE_ROUGH SIDEWALK BRICK
+LIMESTONE METAL_PANEL ROOFING GRASS SOIL RUBBLE BARK PLANKS RUST PLASTER`.
+
+Old pictures stay available as samplers: `turbulence` (four octave-shifted noise fields), `labels`, `leaves`
+(the tree atlas), `interiors`, `stores`, `glassMap`, `officeView`, `historyMap`, `excavationMap`.
+
 Albedo guide (linear): asphalt .04-.08, concrete .25-.4, limestone .35-.5, red brick .1-.2, fresh paint .5-.8, soot .02.

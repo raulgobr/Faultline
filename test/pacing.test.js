@@ -163,6 +163,41 @@ test('When neither side is busy, one smaller size is tried and taken back if it 
   assert.equal(c.level,1)
 })
 
+test('A smaller image that wins no time is taken back, although the card seems busy',()=>{
+  // A driver thread without a free core holds the fences back, whatever the
+  // size of the image.
+  const b=fresh(),changes=[]
+  let small=0,last=1
+  for(let t=0;t<600;t+=.18){
+    frames(b,3,60,{card:58})
+    const {scale,quality}=b.settings('auto')
+    assert.equal(quality,'high')
+    if(scale!==last)changes.push(t)
+    if(scale<1)small+=.18
+    last=scale
+  }
+  assert.ok(changes[0]<3&&changes[1]-changes[0]<3,'tried and taken back at '+changes.slice(0,2))
+  assert.ok(changes.length<=12,changes.length+' changes in ten minutes')
+  assert.ok(small<15,small.toFixed(0)+' seconds with a small image')
+  assert.equal(b.load,2)
+})
+test('A trial ends when the renderer or the quality changes under it',()=>{
+  const b=fresh()
+  seconds(b,1.2,60,{card:58})
+  assert.ok(b.trial&&b.level>0)
+  b.settings('auto',true)
+  assert.ok(!b.trial&&b.level===0)
+  for(let i=0;i<80;i++){b.record(4,60);b.sample(.066,true);b.settings('auto',true)}
+  assert.ok(b.settings('auto',true).scale<1)
+})
+test('A slow card gets its smaller image even when the scene grows heavier in that moment',()=>{
+  for(const at of [1,1.4,1.8,2.2,3]){
+    const b=fresh()
+    machine(b,{card:t=>t<at?30:75,time:40})
+    assert.ok(b.settings('auto').scale<=.64,'heavier after '+at+' s: scale '+b.settings('auto').scale)
+  }
+})
+
 test('A 50 Hz screen and a chosen quality are left alone',()=>{
   const b=fresh()
   seconds(b,30,20,{card:8})

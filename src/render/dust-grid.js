@@ -1,3 +1,4 @@
+import {limits} from './gl.js'
 // Layout of the dust simulation. WebGL2 fills a whole 2D target in one draw
 // but only single layers of a 3D one, so the horizontal layers of the grid
 // lie side by side as tiles of a flat texture. Pressure packs four stacked
@@ -61,7 +62,7 @@ export function framebuffer(gl,...textures){
 export class LayeredTexture{
   constructor(gl,internal,width,height,depth,{repeat=false,levels=1}={}){
     Object.assign(this,{gl,width,height,depth})
-    this.batch=Math.min(8,gl.getParameter(gl.MAX_DRAW_BUFFERS),gl.getParameter(gl.MAX_COLOR_ATTACHMENTS))
+    this.batch=Math.min(8,limits(gl).buffers)
     const texture=this.texture=gl.createTexture(),t=gl.TEXTURE_3D
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(t,texture)

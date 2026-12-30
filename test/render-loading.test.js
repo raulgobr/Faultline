@@ -1,24 +1,45 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Renderer} from '../src/render/renderer.js'
+import {modelCount} from '../src/game/geometry.js'
 import {fakeGL} from './helpers/webgl.js'
 import {images,smallArena,smallEffects,smallView} from './helpers/scene.js'
 
 const now=async()=>{}
 async function loaded(gl,quality){
   const renderer=Renderer.open(gl,quality)
+  await renderer.model(now)
   await renderer.furnish(images(),now)
   await renderer.ctx.compiled(now)
   for(const _ of renderer.settle({look:'day',quality}));
   return renderer
 }
 test('All shaders are handed over before any picture, without a question to the driver',()=>{
-  const gl=fakeGL(),questions=['checkFramebufferStatus','getError','readPixels','finish']
+  const gl=fakeGL(),questions=['checkFramebufferStatus','getError','readPixels','finish'],{getParameter}=gl
+  let late=0
+  gl.getParameter=name=>{
+    if(gl.calls.linkProgram)late++
+    return getParameter.call(gl,name)
+  }
   Renderer.open(gl,2)
   assert.ok(gl.calls.linkProgram>45)
   assert.equal(gl.calls.linkProgram,gl.calls.createProgram)
   // Every one of these waits until the driver has compiled the whole list.
   for(const name of questions)assert.ok(!gl.calls[name],name)
+  assert.equal(late,0,'limits are read before the first shader')
+  // Firefox waits for a pile of unanswered flushes, too.
+  assert.equal(gl.calls.flush,1)
+})
+test('The models are built and uploaded one by one, and drawn like those built at once',async()=>{
+  const gl=fakeGL({width:320,height:180}),steps={model:0,shape:0}
+  const renderer=Renderer.open(gl,2),uploads=gl.calls.bufferData||0
+  assert.deepEqual(Object.keys(renderer.geometry.shapes),[])
+  await renderer.model(async kind=>{steps[kind]++})
+  const whole=new Renderer(fakeGL(),images()).geometry.shapes,sizes=shapes=>Object.entries(shapes).map(([name,{vertices}])=>name+' '+vertices)
+  assert.equal(steps.model,modelCount)
+  assert.equal(steps.shape,Object.keys(whole).length)
+  assert.equal(gl.calls.bufferData-uploads,2*steps.shape)
+  assert.deepEqual(sizes(renderer.geometry.shapes),sizes(whole))
 })
 test('The first frames compile nothing and ask nothing',async()=>{
   const gl=fakeGL({width:320,height:180}),renderer=await loaded(gl,2)

@@ -122,6 +122,17 @@ export class Person{
   set pending(seconds){this.since=this.clock.now-seconds}
 }
 
+// The engine compiles the crowd's code for the kind of number that each field
+// holds. The first fraction in a field that has only held whole numbers throws
+// all of that code away, in the middle of a collapse and several times in a
+// row. So show it somebody with fractions before the real people arrive. The
+// engine forgets the lesson once nobody of that kind is left: keep the sample.
+const WHOLE=new Set(['due','id','mood','act','spotAct','limpSide','lo','hi','scan','waypoint'])
+export const sample=new Person({now:0})
+for(const key of Object.keys(sample))
+  if(typeof sample[key]==='number'&&!WHOLE.has(key))sample[key]=.5
+sample.transient=.5
+
 // A driver keeps the record that followed them from the car. Give it the same
 // set of fields as everyone else before they step onto the street.
 export const adopt=(record,clock)=>

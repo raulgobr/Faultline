@@ -1,6 +1,7 @@
 import {vec,part,placed,rot,link,seeded,ID,PITCH,TAU,MAT as M} from './common.js'
 import {NORTH,northGrid} from './world.js'
 import {lettering} from './northbank-buildings.js'
+import {sail,corten} from './sculptures.js'
 
 const steel=0x303d42, wood=0x8c5b3c, sand=0xc9b998, chalk=0xe6e1d3
 const half=TAU/4, back=rot(0,Math.PI)
@@ -110,14 +111,12 @@ export function gardens(city,x,z,prop,plant){
       part(px,.356,z,12.41,.295,5.7,sand,M.CONCRETE),
       part(px,.52,z,11.8,.041,5.01,0x356365,M.GLASS)
     )
-    // Patinated fins vary in height across the two basins.
+    // Sails of rusted steel, taller towards the outside, each turned a little
+    // further than the last.
     for(let i=0;i<3;i++){
       const height=2.2+i*.71
-      const fin=prop('sculpture',px+s*(i-1)*1.59,z,vec(.31,height,1.74),[
-        part(0,height*.5,0,.31,height,1.74,0x468277,M.METAL),
-        part(0,height,0,.34,.079,1.78,amber,M.METAL)
-      ],rot(0,.28+s*.39))
-      fin.p.y+=.288
+      const blade=prop('sculpture',px+s*(i-1)*2.35,z+(i-1)*.62,vec(.31,height,height*.4),[sail(height,corten)],rot(0,(.5+i*.34)*s))
+      blade.p.y+=.288
     }
     for(const t of [-1,1]){
       city.fixed.push(part(x+9*s,.238,z+t*11.01,14.4,.046,11.08,0x78844c,M.GRASS))

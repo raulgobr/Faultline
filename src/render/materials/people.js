@@ -29,9 +29,9 @@ void hairSurface(inout Surface s,float px){
   s.albedo=max(base,vec3(.009))*(.72+.24*lock.x+(strand.x-.5)*.26*fine)*mix(.6,1.15,tip);
   vec3 across=vec3(cos(a),0.,-sin(a));
   relief(s,across*(lock.y*.18+strand.y*.13*fine));
-  s.rough=.46;
-  s.f0=.046;
-  s.ao*=.65+.35*lock.x;
+  s.rough=.64+.1*(strand.x-.5)*fine;
+  s.f0=.036;
+  s.ao*=.6+.4*lock.x;
 }
 // Thread and folds. Weave is only visible within a few metres, folds carry
 // the shape at any distance.

@@ -10,6 +10,7 @@ export class Crowd extends CrowdSim{
   constructor(arena){
     super(arena,{wardrobe})
     this.rig=new CrowdRig()
+    this.rig.marking=true
     this.parts=this.rig.parts
     this.jets=[]
   }

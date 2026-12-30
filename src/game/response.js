@@ -98,6 +98,10 @@ export class Response {
     this.wrecks=[]
     this.reserve={}
     this.rejected={}
+    this.spare={}
+    this.tried=new Set()
+    this.round=0
+    this.searched=false
     this.calls={}
     this.strength={}
     this.eligible=[]
@@ -128,6 +132,13 @@ export class Response {
     return labels[this.level]
   }
 
+  // The first call of a run would build its vehicle and run the whole search
+  // for the first time within a single step. Do both once while the game loads.
+  rehearse(){
+    for(const kind of Object.keys(health))this.spare[kind]=buildUnit(kind)
+    if(!this.arena.objects?.length)return
+    for(let i=0;i<3;i++)approach(this.arena,buildUnit('engine'),vec(28-i*56,0,28),i)
+  }
   event(kind,p,size){
     const t=this.arena.time
     if(kind==='vanish'||kind==='arrival'){
@@ -341,8 +352,9 @@ export class Response {
     return t-since<PATIENCE
   }
   deploy(kind,target,fire=null){
-    const u=buildUnit(kind)
+    const u=this.spare[kind]??buildUnit(kind)
     const n=++this.serial
+    this.spare[kind]=null
     Object.assign(u,{military:true,maxHp:health[kind],hp:health[kind],v:vec(),speed:0,age:0,fired:0,burst:0,
       stopped:false,cooldown:1.55+this.rng()*.52,site:target.clone(),p:vec(),q:rot(),order:n})
     if(kind==='helicopter'){
@@ -358,7 +370,11 @@ export class Response {
         (x,z)=>Math.max(target.y+17+u.band,this.clearance(x,z)+3),u.p)
       u.inbound=true
       u.q.copy(rot(0,Math.atan2(u.p.x-target.x,u.p.z-target.z)))
-    }else if(approach(this.arena,u,target,n,fire,this.canWait(kind))===false)return null
+    }else if(approach(this.arena,u,target,n,fire,this.canWait(kind))===false){
+      // No way through. The next attempt can use the same vehicle.
+      this.spare[kind]=u
+      return null
+    }
     delete this.calls[kind]
     this.arena.objects.push(u)
     this.arena.physics.attach(u,true)
@@ -366,25 +382,39 @@ export class Response {
     return u
   }
 
+  // Whether an engine was called in this step. Every call searches the streets
+  // around a fire, and near a ruin most of them fail. So each fire has a step
+  // of its own, and after the last one the next round waits as before.
+  callEngine(t){
+    const {tried}=this
+    if(this.alarm<=t)tried.clear()
+    if(this.alarm<=t||t<this.nextFire)return false
+    if(!tried.size)this.round=t
+    const crews=this.units.filter(u=>u.kind==='engine'&&u.hp>0)
+    const fires=(this.arena.fx?.fires||[]).filter(f=>fireReachable(f))
+      .sort((a,b)=>b.life-a.life)
+    // A reported explosion can need evacuation before flames appear.
+    // Never use a rejected high roof as the fallback call.
+    const report={life:1,p:this.fireSite}
+    if(!fires.length&&(this.fireReport||!this.arena.fx?.fires)&&fireReachable(report))fires.push(report)
+    const fire=crews.length<2&&fires.find(f=>!tried.has(f.p)&&!crews.some(u=>coversFire(u,f,t)))
+    if(!fire){
+      tried.clear()
+      this.nextFire=this.round+1.25
+      return false
+    }
+    tried.add(fire.p)
+    if(this.deploy('engine',fire.p,fire)){
+      tried.clear()
+      this.nextFire=t+4
+    }
+    return true
+  }
+  // One search per step at most. Engines and the regular units take turns.
   reinforcements(){
     const t=this.arena.time
-    if(this.alarm>t && t>=this.nextFire){
-      const crews=this.units.filter(u=>u.kind==='engine'&&u.hp>0)
-      const fires=(this.arena.fx?.fires||[]).filter(f=>fireReachable(f))
-        .sort((a,b)=>b.life-a.life)
-      // A reported explosion can need evacuation before flames appear.
-      // Never use a rejected high roof as the fallback call.
-      const report={life:1,p:this.fireSite}
-      if(!fires.length&&(this.fireReport||!this.arena.fx?.fires)&&fireReachable(report))fires.push(report)
-      this.nextFire=t+1.25
-      if(crews.length<2)for(const fire of fires){
-        if(crews.some(u=>coversFire(u,fire,t)))continue
-        if(this.deploy('engine',fire.p,fire)){
-          this.nextFire=t+4
-          break
-        }
-      }
-    }
+    this.searched=!this.searched&&this.callEngine(t)
+    if(this.searched)return
     if(this.hidden||!this.level||t<this.dispatch)return
     const active=this.strength,eligible=this.eligible
     active.apc=active.patrol=active.helicopter=active.tank=eligible.length=0

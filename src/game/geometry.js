@@ -3,11 +3,15 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {seeded, clamp, TAU} from './common.js'
 import {crowdShapes} from './crowd-mesh.js'
 import {vehicleShapes} from './automotive.js'
+import {coach} from './automotive-coach.js'
+import {cabShapes} from './automotive-cab.js'
+import {specs} from './automotive-specs.js'
 import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
 import {debrisShapes} from './effects-shapes.js'
-import {floraShapes,twigUV} from './flora.js'
+import {floraShapes,growForest,speciesNames,twigUV} from './flora.js'
 import {furnitureShapes} from './street-furniture.js'
+import {sculptureShapes} from './sculptures.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -63,6 +67,16 @@ export function personMeshes(){
     ball:flattened(new SphereGeometry(.5,12,8)),...crowdShapes()
   }
 }
+// The models that take longest, one by one, so that a page can paint in
+// between. Each of them is built once and kept for geometry().
+const styles=Object.keys(specs)
+export const modelCount=speciesNames.length+styles.length+2
+export function* buildModels(){
+  while(growForest())yield
+  cabShapes();yield
+  for(const name of styles){coach(name);yield}
+  personMeshes();yield
+}
 export function geometry(){
   const shapes={
     cabin:cabin(),
@@ -72,7 +86,7 @@ export function geometry(){
     rock:new DodecahedronGeometry(.57,0), glass:new IcosahedronGeometry(.58,0)
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
-    leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
+    leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
     slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes()}
 }
 

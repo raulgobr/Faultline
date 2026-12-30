@@ -4,6 +4,8 @@ import {MAT as M,PITCH,SIDE,rot,vec} from '../src/game/common.js'
 import {TrafficGrid,drive,light,traffic} from '../src/game/traffic.js'
 import {district} from '../src/game/district.js'
 import {advanceDrill,canRetreat,retreat,turnBack} from '../src/game/car-drills.js'
+import {takeSeat} from '../src/game/drivers.js'
+import {Score} from '../src/game/score.js'
 import {openDoor} from '../src/game/car-door.js'
 import {DriverAlarm} from '../src/game/driver-alarm.js'
 import {arcRoom} from '../src/game/obstacles.js'
@@ -12,7 +14,7 @@ const dt=1/60,line=PITCH-11.35
 function sedan(z,sign=1,extra={}){
   return {p:vec(-1.82*sign,.845,z),q:rot(0,sign>0?Math.PI:0),s:vec(2,1.62,4.56),axis:0,sign,street:SIDE,
     serial:1,speed:10,velocity:0,accel:0,sway:0,lean:0,denied:0,refused:0,panicUntil:0,impactStopUntil:0,
-    obstacle:Infinity,abandoned:false,kind:'car',vehicle:true,parked:true,...extra}
+    obstacle:Infinity,abandoned:false,tries:0,triedAt:0,kind:'car',vehicle:true,parked:true,...extra}
 }
 const debris=(x,z,rx=.5,rz=.5)=>({p:vec(x,.3,z),rx,rz,bottom:0,resting:true})
 function streetWith(cars,...hazards){
@@ -70,15 +72,91 @@ test('A driver who is blocked on both sides leaves one lane open',()=>{
     assert.ok(!drive(next,dt,i*dt,grid.streets[SIDE],grid))
   }
   assert.ok(next.p.z>40,`the next car stands at ${next.p.z}`)
-  // Later the car is back where it began, but not on top of somebody else.
-  next.p.z=30
-  grid.update([],null,[],[],[car,next],null)
-  alarm.fetch(car,grid)
-  assert.ok(car.abandoned)
+})
+
+test('A car that stood across the road is only put back on an empty piece of road, out of sight',()=>{
+  const {car,drill}=blockedTurn(200,false),home=vec(-1.82,.845,28)
+  let hidden=()=>true
+  const next=sedan(30,1,{serial:2,bodyParts:[]}),grid=new TrafficGrid()
+  // The ray ends short of the car's place now or of the one where it began.
+  const physics={ray:(from,dir,far)=>hidden(from.clone().addScaledVector(dir,far+3))?{obj:{kind:'tower'}}:null}
+  const viewer=vec(30,2,28),player={eye:viewer,dir:vec(-1,0,0),velocity:vec()}
+  const alarm=alarmFor([car,next],grid,{viewer,physics,response:{player,units:[]}})
+  car.nerve=alarm.unsettle(car,0,60)
+  Object.assign(car.nerve,{mode:'wait',drill})
+  car.bodyParts=[]
+  alarm.finish(car,car.nerve)
+  const attempt=(bins=null,player=null)=>{
+    grid.update([],null,[],[],[car,next],bins)
+    grid.player=player
+    Object.assign(car.nerve,{fetchAt:0})
+    for(let i=0;i<32;i++)alarm.step(dt)
+    return !car.abandoned
+  }
+  assert.ok(!attempt(),'another car stands there')
   next.p.z=80
-  grid.update([],null,[],[],[car,next],null)
-  alarm.fetch(car,grid)
-  assert.ok(!car.abandoned&&car.sign===1&&!car.turn&&car.p.distanceTo(vec(-1.82,.845,28))<1e-6)
+  assert.ok(!attempt(new Map([[-128+2,new Set([{p:vec(-2,.2,29),v:vec()}])]])),'somebody walks there')
+  assert.ok(!attempt(null,{eye:vec(-1,1.7,30),velocity:vec()}),'the player stands there')
+  hidden=at=>at.distanceTo(home)>4
+  assert.ok(!attempt(),'the empty place is in sight')
+  hidden=()=>true
+  // A driver in the middle of a turn across that place holds its box.
+  Object.assign(next.p,{x:1.82,z:31})
+  Object.assign(next,{sign:-1,q:rot(0,0)})
+  const other=turnBack(next)
+  for(let i=0;i<95;i++)advanceDrill(next,other,dt,streetWith([next]))
+  Object.assign(alarm.unsettle(next,0,60),{mode:'wait',drill:other})
+  assert.ok(!attempt(),'another driver turns there')
+  next.nerve.drill=null
+  next.p.set(1.82,.845,90)
+  assert.ok(attempt()&&car.sign===1&&!car.turn&&car.p.distanceTo(home)<1e-6)
+})
+
+test('Nobody is brought to safety twice in the same car',()=>{
+  const score=new Score(),driver={driverId:7,skin:1,coat:2,state:'escaped',evacuating:{x:0}}
+  const car={driver,occupied:false}
+  score.evacuate(driver)
+  takeSeat(car,score)
+  assert.ok(car.occupied&&car.driver!==driver&&car.driver.state==='seated')
+  assert.ok(!score.evacuate(car.driver)&&score.evacuated===1)
+  // Back in the car before reaching the sidewalk: only the next escape counts.
+  const late={...driver,evacuating:{x:0}}
+  car.driver=late
+  takeSeat(car,score)
+  assert.ok(late.evacuating===null&&score.evacuate(car.driver)&&score.evacuated===2)
+})
+
+test('A driver between two blocked ends gives up after a few moves',()=>{
+  const car=sedan(28,1,{bodyParts:[]}),ends=[debris(0,44,4,1),debris(0,12,4,1)]
+  const arena={time:100},grid=new TrafficGrid(),alarm=alarmFor([car],grid,arena)
+  grid.alarm=alarm
+  Object.assign(alarm.unsettle(car,0,60),{mode:'wait'})
+  let moves=0,last=null,late=0
+  for(let i=0;i<60*90;i++){
+    alarm.arena.time+=dt
+    grid.update([],null,[],[],[car],null)
+    for(const h of ends)grid.push(h)
+    alarm.step(dt)
+    if(!(car.nerve&&alarm.act(car,dt)))drive(car,dt,alarm.arena.time,grid.streets[SIDE],grid)
+    const drill=car.nerve?.drill??null
+    if(drill&&drill!==last){
+      moves++
+      if(i>60*60)late++
+    }
+    last=drill
+  }
+  assert.ok(moves>0&&moves<=4&&late===0,`${moves} moves, ${late} in the last half minute`)
+  assert.ok(car.velocity===0&&car.nerve.mode==='wait','it waits with the hazard lights on')
+})
+
+test('An abandoned car behind a junction leaves the crossing street open',()=>{
+  const at=z=>{
+    const grid=streetWith([sedan(z,1,{abandoned:true})])
+    return grid.inBox.some(Boolean)
+  }
+  assert.ok(at(PITCH)&&at(PITCH+4),'on the lanes of the other street')
+  assert.ok(!at(PITCH+5.8)&&!at(PITCH-5.8),'clear of them')
+  assert.ok(streetWith([sedan(PITCH+5.8,1,{velocity:3})]).inBox.some(Boolean),'on the way across')
 })
 
 test('A driver who drives on switches the hazard lights off again',()=>{
@@ -143,6 +221,11 @@ test('A turning driver looks along the arc and leaves a blocked corner again',()
     next.along=next.p.z
     done=advanceDrill(next,drill,dt,grid)
     assert.ok(next.p.distanceTo(p)<=Math.abs(next.velocity)*dt+.02&&ticks<900)
+    // Somebody closes up from behind for a moment. That never pushes it on.
+    if(ticks!==40)continue
+    const travel=next.turn.travel,follower=sedan(next.p.z-3,1,{serial:9})
+    advanceDrill(next,drill,dt,streetWith([follower,next],...block))
+    assert.ok(next.turn.travel===travel)
   }
   assert.ok(!next.turn.committed&&Math.abs(next.p.x+1.82)<1e-6&&next.p.z+2.28<line+.05)
   grid=streetWith([next],...block)
@@ -153,7 +236,8 @@ test('The owner fetches an abandoned car when nobody looks, and shuts the door',
   const car=traffic(district()).find(c=>c.kind==='car'&&c.speed)
   const grid=streetWith([car]),wall={kind:'section'}
   let hit={obj:wall}
-  const alarm=alarmFor([car],grid,{viewer:vec(car.p.x+40,2,car.p.z+30),physics:{ray:()=>hit}})
+  const viewer=vec(car.p.x+40,2,car.p.z+30),player={eye:viewer,dir:car.p.clone().sub(viewer).normalize()}
+  const alarm=alarmFor([car],grid,{viewer,physics:{ray:()=>hit},response:{player,units:[]}})
   const nerve=alarm.unsettle(car,car.p.x,car.p.z),parts=car.bodyParts.length,full=car.full.length
   nerve.mode='wait'
   // As `leave` does it, without a crowd to join.

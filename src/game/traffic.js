@@ -46,7 +46,7 @@ class StreetCar {
     this.axis=this.sign=this.street=this.serial=this.slot=0
     this.speed=this.velocity=this.accel=this.along=this.ramp=0
     this.panicUntil=this.impactStopUntil=this.denied=0
-    this.refused=0
+    this.refused=this.tries=this.triedAt=0
     this.nerve=null
     this.sway=this.lean=this.door=0
     this.obstacle=Infinity

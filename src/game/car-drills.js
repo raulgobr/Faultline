@@ -128,6 +128,21 @@ export function goHome(car,{p,q,sign,sway,lean}){
   follow(car)
 }
 
+// Is a car, debris or anyone on foot where this car began its turn?
+export function homeTaken(car,{p,sign},grid){
+  const side=car.axis?'z':'x',key=car.axis?'x':'z',at=p[key]*sign,long=car.s.z*.5,wide=car.s.x*.5
+  const within=(q,along,across)=>Math.abs(q[key]-p[key])<long+along&&Math.abs(q[side]-p[side])<wide+across
+  if(grid.lanes[laneIndex(car.street,sign)].some(c=>c!==car&&Math.abs(c.along-at)<c.s.z*.5+long+.6))return true
+  if(grid.streets[car.street].some(h=>h.owner!==car&&h.bottom<=car.s.y&&within(h.p,car.axis?h.rx:h.rz,car.axis?h.rz:h.rx)))return true
+  const {player,hitBins}=grid
+  if(player&&!player.vanished&&within(player.eye,1,1)&&Math.abs(player.eye.y-p.y)<4)return true
+  const x=Math.floor((p.x-4)/12),z=Math.floor((p.z-4)/12)
+  for(let i=x;i<=x+1;i++)for(let j=z;j<=z+1;j++)for(const a of hitBins?.get(i*128+j)??[]){
+    if(!a.dead&&!a.indoor&&within(a.p,.6,.6))return true
+  }
+  return false
+}
+
 // Nobody gets past a car that stands across the middle of the road. Roll away
 // from the obstacle to the parked row, so that one of the two lanes is free.
 function tuck(car,d,dt,grid){
@@ -217,7 +232,8 @@ function advanceRetreat(car,d,dt,grid){
   d.held=free?0:d.held+dt
   car.accel=0
   car.velocity=free?Math.max(-Math.min(2,.1+Math.sqrt(3*room)),car.velocity-1.8*dt):0
-  turn.travel=Math.max(end,turn.travel+car.velocity*dt)
+  // The next driver may have closed up meanwhile. Never jump forward.
+  turn.travel=Math.max(Math.min(end,turn.travel),turn.travel+car.velocity*dt)
   placeOnArc(car)
   if(turn.travel>end+.03&&d.held<4)return false
   car.velocity=0

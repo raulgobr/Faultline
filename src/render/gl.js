@@ -1,8 +1,11 @@
 // Thin layer over WebGL2 shared by every module in src/render.
 // Programs find their own uniforms and texture units, targets own their
 // textures, and one uniform block carries everything that belongs to a frame.
+import {TRACKS} from '../game/tracks.js'
+
 export const FRAME_SLOT=0
 export const LIGHT_SLOT=1
+export const TRACK_SLOT=2
 
 const header=`#version 300 es
 precision highp float;
@@ -37,7 +40,6 @@ export class Program{
     })
     gl.linkProgram(this.id)
     this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-    gl.flush()
   }
   // Ready to answer without waiting? Firefox compiles in the order of the
   // calls and lets every question wait for that, but not one about a fence.
@@ -81,7 +83,7 @@ export class Program{
       if(samplers.has(info.type)){u.unit=unit++;gl.uniform1i(loc,u.unit)}
       this.uniforms.set(info.name.replace(/\[0\]$/,''),u)
     }
-    for(const [name,slot] of [['Frame',FRAME_SLOT],['Lights',LIGHT_SLOT]]){
+    for(const [name,slot] of [['Frame',FRAME_SLOT],['Lights',LIGHT_SLOT],['Tracks',TRACK_SLOT]]){
       const block=gl.getUniformBlockIndex(this.id,name)
       if(block!==gl.INVALID_INDEX)gl.uniformBlockBinding(this.id,block,slot)
     }
@@ -193,12 +195,23 @@ export class Target{
   }
 }
 
+// The largest image, and how many of them one pass can fill. Firefox answers
+// such a question only after everything it was given before, so all of them
+// come ahead of the first shader.
+const known=new WeakMap()
+export function limits(gl){
+  if(!known.has(gl))known.set(gl,{size:gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    buffers:Math.min(gl.getParameter(gl.MAX_DRAW_BUFFERS),gl.getParameter(gl.MAX_COLOR_ATTACHMENTS))})
+  return known.get(gl)
+}
+
 // Shared services handed to every module's constructor.
 export class RenderContext{
   constructor(gl,images={}){
     this.gl=gl
     this.images=images
     if(!gl.getExtension('EXT_color_buffer_float'))throw Error('Float render targets unavailable')
+    limits(gl)
     this.floatLinear=!!gl.getExtension('OES_texture_float_linear')
     this.anisotropy=gl.getExtension('EXT_texture_filter_anisotropic')
     this.parallel=gl.getExtension('KHR_parallel_shader_compile')
@@ -207,6 +220,8 @@ export class RenderContext{
     this.empty=gl.createVertexArray()
     this.frameBuffer=this.uniformBuffer(FRAME_SLOT)
     this.lightBuffer=this.uniformBuffer(LIGHT_SLOT)
+    this.trackBuffer=this.uniformBuffer(TRACK_SLOT)
+    this.upload(this.trackBuffer,new Float32Array(TRACKS*12))
     this.white=this.solid(255,255,255,255)
     this.black=this.solid(0,0,0,0)
     this.profile=null
@@ -239,6 +254,7 @@ export class RenderContext{
   // inside a call. `pause` gives the page a turn, 'driver' a longer one.
   async compiled(pause){
     const {gl,parallel,compiling}=this
+    gl.flush()
     while(compiling.size&&!gl.isContextLost()){
       let found=0
       for(const p of compiling){

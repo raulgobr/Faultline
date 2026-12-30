@@ -446,6 +446,7 @@ kbd + kbd { margin-left: .3em }
 
 /* HUD stays independent of the render resolution. */
 .practice #hud { opacity: .003; pointer-events: none }
+.practice.unseen #game { opacity: 0 }
 #hud {
   --x: clamp(20px, 2.85vw, 58px);
   --y: clamp(18px, 4.65vh, 58px);
