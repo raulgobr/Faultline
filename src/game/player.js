@@ -34,6 +34,10 @@ export class Player {
   }
   // How fast the city runs compared with the player.
   get rate(){return this.slow?.25:1}
+  // What a look at the map must not change. Only a jump ends in the air or
+  // grants a moment of safety.
+  stance(){return {vanished:this.vanished,flying:this.flying,arrival:this.arrival}}
+  resume(stance){Object.assign(this,stance)}
   get tether(){return this.anchor?.p??null}
   set tether(p){this.anchor=p?{p,blocked:0}:null}
   followAnchor(craters){

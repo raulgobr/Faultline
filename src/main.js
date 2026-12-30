@@ -94,7 +94,7 @@ input=new Input(graphics.canvas,{
   cycle:inc=>player.action('Digit'+((player.weapon+inc+TOOLS.length)%TOOLS.length+1),arena,ui,audio)
 })
 
-let previouslyHidden=false
+let stance=null
 const map=new CityMap({
   close:()=>leaveMap(false),
   jump:target=>{
@@ -122,7 +122,7 @@ function vanish(on){
 }
 function openMap(){
   if(map.visible||screen!=='playing')return
-  previouslyHidden=player.vanished
+  stance=player.stance()
   vanish(true)
   // The map skips the camera mix while the city keeps simulating.
   // Fade active voices here so a rev or cutting loop cannot latch.
@@ -137,7 +137,10 @@ function leaveMap(jumped,resumeInput=true){
   budget.cut()
   motion.discard()
   document.body.classList.remove('mapping')
-  if(!jumped)vanish(previouslyHidden)
+  if(!jumped){
+    vanish(stance.vanished)
+    player.resume(stance)
+  }
   if(resumeInput){
     input.enable()
     input.lock()

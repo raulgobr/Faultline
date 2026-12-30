@@ -4,6 +4,7 @@ import {Arena} from '../src/game/arena.js'
 import {Crowd} from '../src/game/crowd.js'
 import {advanceHazards} from '../src/game/hazards.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
+import {Player} from '../src/game/player.js'
 import {vec,quat} from '../src/game/common.js'
 
 await Physics.ready()
@@ -99,4 +100,15 @@ test('a held object keeps up with a boosting player in slow motion',t=>{
   }
   const normal=trail(1),slow=trail(.25)
   assert.ok(normal<12&&slow<normal+3,normal.toFixed(1)+' m behind, in slow motion '+slow.toFixed(1))
+})
+
+test('a look at the map changes neither the way of moving nor the safety of the player',()=>{
+  const player=new Player()
+  for(const [vanished,flying,arrival] of [[false,false,0],[false,true,.4],[true,true,0]]){
+    Object.assign(player,{vanished,flying,arrival})
+    const before=player.stance()
+    Object.assign(player,{vanished:true,flying:true,arrival:1.5})
+    player.resume(before)
+    assert.deepEqual([player.vanished,player.flying,player.arrival],[vanished,flying,arrival])
+  }
 })
