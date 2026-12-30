@@ -26,7 +26,10 @@ const models={
   apc:[2.88,2.95,7.15,19.5,carrier],
   tank:[3.52,2.72,7.6,57.6,tank],
   helicopter:[2.85,3.7,10.8,7.95,helicopter],
-  fighter:[9.96,4.88,15.06,11.8,fighter]
+  fighter:[9.96,4.88,15.06,11.8,fighter],
+  // Stand-ins until these two have models of their own.
+  truck:[2.88,2.95,7.15,11.5,carrier],
+  ambulance:[2.03,1.66,4.92,3.9,patrol]
 }
 
 // Large turned and domed parts get the fine cylinder and sphere.
@@ -147,7 +150,7 @@ export function updateUnit(u,dt,time,dir) {
   u.travel+=(u.reversing?-1:1)*dt*speed
   if(alive&&u.wheels.length)runningGear(u,dt,dt*speed)
   if(u.turret && alive){
-    const [pan,tilt,low,high]=mounts[u.kind]
+    const [pan,tilt,low,high]=(mounts[u.kind]??mounts.apc)
     const chin=u.kind==='helicopter'
     const traverse=chin?clamp(yaw,-1.91,1.91):yaw
     // The stabilizer takes up slack before the firing solution settles.

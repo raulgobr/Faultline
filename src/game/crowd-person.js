@@ -1,10 +1,12 @@
 import {vec} from './common.js'
 import {MOOD} from './crowd-mood.js'
 
-export const UNIFORMED={engine:true,patrol:true,apc:true}
+export const UNIFORMED={engine:true,patrol:true,apc:true,truck:true,ambulance:true}
+// Roles that carry a gun and use it.
+export const ARMED={patrol:true,apc:true,truck:true}
 export const crewHeight=a=>(a.style?.size||1)*1.02-Math.min(.28,a.recover||0)
 export function hostileCrew(a,response){
-  return !a.dead&&(a.role==='patrol'||a.role==='apc')&&response?.level>0&&a.unit?.hp>0&&
+  return !a.dead&&ARMED[a.role]&&response?.level>0&&a.unit?.hp>0&&
     response.units.includes(a.unit)
 }
 
