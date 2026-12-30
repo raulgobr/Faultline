@@ -1,5 +1,5 @@
 import {vec,rot,part,link,ID,TAU,MAT as M} from './common.js'
-import {tube,bounds,boxed,panel} from './bake.js'
+import {tube,bounds,boxed,panel,loft} from './bake.js'
 
 // Models of kerbside objects. Each stands on the pavement at its own origin, with
 // the road toward -x, the building toward +x and the kerb along z. `parts` are drawn
@@ -29,20 +29,12 @@ function parasol(){
 }
 function bag(){
   // A tied sack: a slumped ball with folds that gather at the neck.
-  const out=[],rows=8,cols=12,at=(j,i)=>{
-    const v=j/rows,a=i/cols*TAU,fold=1+.13*Math.sin(3*a+v*5)+.12*Math.sin(5*a-v*3)*v
+  const out=[]
+  loft(out,8,12,(v,a)=>{
+    const fold=1+.13*Math.sin(3*a+v*5)+.12*Math.sin(5*a-v*3)*v
     const r=v<.8?Math.pow(Math.sin(Math.PI*Math.min(1,v*.95+.12)),.62)*.5*fold:v<.95?.06:.17
     return vec(Math.sin(a)*r,v<.8?v*.92:.70+(v-.8)*.95,Math.cos(a)*r)
-  }
-  // Soft plastic: every corner takes the slope of the surface around it.
-  const emit=(j,i)=>{
-    const p=at(j,i),n=at(j,i+1).sub(at(j,i-1)).cross(at(Math.min(rows,j+1),i).sub(at(Math.max(0,j-1),i))).normalize()
-    out.push(p.x,p.y,p.z,n.x,n.y,n.z,i/cols,j/rows)
-  }
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-    emit(j,i);emit(j,i+1);emit(j+1,i+1)
-    emit(j,i);emit(j+1,i+1);emit(j+1,i)
-  }
+  })
   return out
 }
 function grate(){

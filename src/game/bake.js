@@ -28,6 +28,29 @@ export function tube(out,pts,radii,sides){
   }
 }
 
+// A closed, soft skin through rings of points. `at(v,a)` gives the point at height
+// v from 0 to 1 and at angle a. Every corner takes the slope around it.
+export function loft(out,rows,cols,at){
+  const ring=(j,i)=>at(Math.max(0,Math.min(rows,j))/rows,((i+cols)%cols)/cols*TAU)
+  const emit=(j,i)=>{
+    const p=ring(j,i)
+    normal.subVectors(ring(j,i+1),ring(j,i-1)).cross(side.subVectors(ring(j+1,i),ring(j-1,i))).normalize()
+    out.push(p.x,p.y,p.z,normal.x,normal.y,normal.z,i/cols,j/rows)
+  }
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    emit(j,i);emit(j,i+1);emit(j+1,i+1)
+    emit(j,i);emit(j+1,i+1);emit(j+1,i)
+  }
+  for(const j of [0,rows]){
+    const middle=vec(),up=j?1:-1
+    for(let i=0;i<cols;i++)middle.addScaledVector(ring(j,i),1/cols)
+    for(let i=0;i<cols;i++){
+      const a=ring(j,i),b=ring(j,i+1)
+      for(const p of j?[middle,a,b]:[middle,b,a])out.push(p.x,p.y,p.z,0,up,0,.5,j/rows)
+    }
+  }
+}
+
 // Meshes live in a unit box. These give the box and squeeze the mesh into it.
 export function bounds(data){
   const lo=vec(Infinity,Infinity,Infinity),hi=vec(-Infinity,-Infinity,-Infinity)

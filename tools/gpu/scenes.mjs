@@ -213,6 +213,14 @@ export const groups={
       run.spots.crash=run.spots['suv-front'];return c.damage})()`},
     {tick:4},near('crash')
   ],
+  parks:[
+    {tick:16},
+    still('linden-path',[-28,1.75,-575],[-20.4,1.9,-588.6],66),
+    still('linden-pool',[-13.5,1.75,-580.5],[-20.2,1.5,-588],58),
+    still('courts',[128,1.75,-628],[143,2,-646],66),
+    still('promenade',[88,1.9,-474],[128,2,-488],66),
+    still('plaza-works',[46,1.75,101],[28,4,84],62)
+  ],
   cars:[
     {tick:16},
     {eval:`(()=>{const c=run.arena.cars.filter(c=>c.p.distanceTo(vec(0,0,30))<70)[0];run.car=c;const p=c.p;

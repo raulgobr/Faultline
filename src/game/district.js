@@ -1,3 +1,4 @@
+import {sail,vermilion} from './sculptures.js'
 import { vec, rot, part, link, placed, seeded, seededChoice, suiteAddress, H, ID, PITCH, SIDE, EDGE, MAT as M } from './common.js'
 import { businesses, inscriptions } from './labels.js'
 import { waterfront, park, furniture } from './boroughs.js'
@@ -354,10 +355,14 @@ function streets(city,rng) {
   }
   fixed.push(part(center.x,.38,center.z,12,.46,12,0x9ca6a6,M.CONCRETE,ID,'drum'))
   fixed.push(part(center.x,.6,center.z,11.3,.2,11.3,0x477786,M.GLASS,ID,'drum'))
-  for(let i=0;i<3;i++)props.push({
-    kind:'sculpture',p:vec(center.x+(i-1)*1.86,4.85,center.z),s:vec(1.35,8.8,1.35),q:rot(.3*i,.16,-.35),
-    parts:[part(0,0,0,1.35,8.8,1.35,0xdb7133,M.METAL)]
-  })
+  for(let i=0;i<3;i++){
+    // The further one leans, the lower its middle, so that all feet stay in the pool.
+    const q=rot(.3*i,.16,-.35),middle=vec(0,4.4,0).applyQuaternion(q).y
+    props.push({
+      kind:'sculpture',p:vec(center.x+(i-1)*1.86,.45+middle,center.z),s:vec(1.35,8.8,1.35),q,
+      parts:placed([sail(8.8,vermilion,.55)],vec(0,-4.4,0))
+    })
+  }
 }
 
 function bridges(city) {
