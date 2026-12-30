@@ -35,15 +35,15 @@ const landing=once(5.6,g=>{
   g.play('impact',[30,2,34],16,{kind:'falling',materialMass:1600,velocity:null})
   g.play('dust',[30,2,34],16)
 })
-// Everything at once: a collapse, gunfire, two jets that pass in turn, two
-// missiles close behind each other and the warning.
+// Everything at once: a collapse, gunfire, two jets that pass almost together
+// as they do in the game, two missiles close behind each other and the warning.
 const raid=(()=>{
-  const first=course({eye:plaza,up:60,side:20,at:6}),second=course({eye:plaza,up:75,side:-30,at:7.2,speed:-150})
+  const first=course({eye:plaza,up:60,side:20,at:6}),second=course({eye:plaza,up:75,side:-30,at:6.35,speed:-150})
   const near=shot(plaza,{start:5}),next=shot(plaza,{start:5.6,miss:9,dir:-1})
   return {units:t=>[first.jet(t),second.jet(t)],missiles:t=>[near.missile(t),next.missile(t)],script:[
     ...warn,once(5,g=>g.play('missileLaunch',[plaza[0]-400,plaza[1]+1,plaza[2]-5],1)),
     once(5.6,g=>g.play('missileLaunch',[plaza[0]+400,plaza[1]+1,plaza[2]-9],1)),
-    once(6,g=>g.play('jetPass',first.where(6),first.miss)),once(7.2,g=>g.play('jetPass',second.where(7.2),second.miss)),
+    once(6,g=>g.play('jetPass',first.where(6),first.miss)),once(6.35,g=>g.play('jetPass',second.where(6.35),second.miss)),
     ...Array.from({length:40},(_,i)=>once(4+i*.122,g=>g.play('auto',plaza,1)))].sort((a,b)=>a.at-b.at)}
 })()
 const tower={sim:true,shooter:plaza,aim:[25.5,37.5,31.4],fire:36,event:.2}

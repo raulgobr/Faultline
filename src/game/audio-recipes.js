@@ -178,10 +178,11 @@ const weapons={
 const IGNITION=.17
 // Pitch of the missile warning, from far away to about to hit.
 export const tone=close=>1750+520*close
-// Jets and what they fire. The engines themselves are in audio-flight.js.
+// Jets and what they fire. The engines themselves are in audio-flight.js. They
+// attack in pairs, so the gates are short: each of them has its own bang.
 const aircraft={
   // `size` is the distance at the closest point, in metres.
-  jetPass:{gate:.3,sources:4,most:2,fade:1.1,weight:1.5,deep:true,send:.45,loud:metres=>1.6+.6*limit(1-metres/200,0,1),
+  jetPass:{gate:.1,sources:4,most:2,fade:1.1,weight:1.5,deep:true,send:.45,loud:metres=>1.6+.6*limit(1-metres/200,0,1),
     play(s){
       const near=limit(1-s.size/200,0,1)
       s.take('rip',{level:2.4+.6*near,rate:1.02+.12*near})
@@ -191,7 +192,7 @@ const aircraft={
     }},
   // The missile drops off the rail, then its motor lights with a bang and pulls
   // away. It is far off and must still be noticed, so its flame counts as large.
-  missileLaunch:{gate:.12,sources:5,most:3,fade:.6,weight:2.4,deep:true,send:.4,radius:()=>120,loud:()=>1.5,play(s){
+  missileLaunch:{gate:.05,sources:5,most:4,fade:.6,weight:2.4,deep:true,send:.4,radius:()=>120,loud:()=>1.5,play(s){
     s.take('crack',{level:2.1,rate:1.15,at:IGNITION})
     s.take('fireball',{level:1.9,rate:1.45,at:IGNITION})
     s.take('thump',{level:.85,rate:1.3,deep:true,at:IGNITION})
