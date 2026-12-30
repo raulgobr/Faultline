@@ -76,15 +76,17 @@ export function* exposedRooms(tower,broken){
 // The shell hides undisturbed interiors. Expose a row of furniture only once
 // the floor opens. These are normal rigid bodies that lose support, fall and
 // can be picked up. Their lifetime shares the rubble budget.
-export function exposeOffices(tower,broken) {
-  const desks=[]
+// A storey that stands open to the player has real furniture, which
+// indoors.js sets loose. Nothing is made up for that one.
+export function exposeOffices(tower,broken,storeys=[]) {
+  const desks=[],real=new Set(storeys.filter(s=>s.b===tower).map(s=>s.row))
   // Give occupied window bays priority over generic interior furnishings.
   // A single large wound can span many floors, so keep its loose furniture
   // within a small slice of the scene-wide debris budget.
   const limit=24
   for(const tile of exposedRooms(tower,broken))if(tile.stations)for(const station of tile.stations){
     if(station.released)continue
-    if(desks.length<limit)release(station,desks)
+    if(desks.length<limit&&!real.has(tower.rows[Math.floor((tile.p.y-tower.base)/H)]))release(station,desks)
     else station.released=true // A later wall hit cannot recreate a lost desk.
   }
   for(const tile of broken){
@@ -99,6 +101,7 @@ export function exposeOffices(tower,broken) {
       level.slab.param=4
       for(const cell of level.tiles)cell.slab.param=4
     }
+    if(real.has(row))continue
     let count=0
     for(const bay of row.tiles){
       if(!bay.alive || bay.wall || bay.strength>=1)continue

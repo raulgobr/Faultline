@@ -2,6 +2,8 @@ import {vec,rot,quat,part,link,ID,MAT as M,TOOLS, CYAN, TAU, damp, clamp} from '
 import {Batch} from './geometry.js'
 import {RotaryGun} from './gun.js'
 import {MeleeModels} from './melee-models.js'
+import {ShotgunModel} from './shotgun-model.js'
+import {SLOT as SHOTGUN} from './shotgun.js'
 
 const Z=rot(Math.PI/2)
 const rubber=0x161b1f, iron=0x41494e,carbon=0x272e33, steel=0x848d90, silver=0xacaea6, paint=0xad692d
@@ -173,6 +175,10 @@ export class Device {
     if(tool===4){
       this.gun.draw(batch,origin,q,dt,arena)
       return batch
+    }
+    if(tool===SHOTGUN){
+      this.shotgun??=new ShotgunModel()
+      return this.shotgun.draw(batch,origin,q,dt*(player.rate??1),arena,aspect)
     }
     const draw=(items,shift=0,count=items.length)=>{
       const pos=vec(0,0,shift).applyQuaternion(q).add(origin)

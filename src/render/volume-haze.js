@@ -1,3 +1,5 @@
+import {CLEARED} from './visor.js'
+
 // Air itself: thin and blue on a clear day, golden and streaked with light in
 // the evening, a low mist after rain. All of it follows from the look
 // (`climate`) and the sky, so every shader can use it without more uniforms.
@@ -43,7 +45,7 @@ vec3 throughAir(vec3 radiance,vec3 from,vec3 to){
     if(len<=HAZE_REACH)return radiance;
     from+=dir*HAZE_REACH;
   }
-  float clear=exp(-hazeDepth(from,to));
+  float clear=exp(-hazeDepth(from,to)*(1.-${CLEARED}*visor));
   return radiance*clear+(hazeSky(dir)+hazeSun(dir)*.55)*(1.-clear);
 }
 `

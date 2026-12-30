@@ -57,7 +57,7 @@
     <nav id="main-list" class="choices" aria-label="Game menu"></nav>
   </main>
   <footer id="footer">
-    <span class="version">Alpha <b>/</b> v0.9.0</span>
+    <span class="version">Alpha <b>/</b> v0.10.0</span>
     <span class="location"><span data-icon="pin"></span>Breakwater City</span>
   </footer>
 
@@ -139,11 +139,26 @@
         </g>
       </svg>
     </div>
-    <div id="prompt"></div>
-    <div id="capture-hint" hidden><kbd>L</kbd> Recapture mouse</div>
+    <div id="prompts">
+      <div id="prompt"></div>
+      <div id="ride-prompt" hidden></div>
+      <div id="tip" hidden></div>
+      <div id="capture-hint" hidden><kbd>L</kbd> Recapture mouse</div>
+    </div>
     <div id="player-state">
       <span id="motion"></span>
-      <div><span id="flight" data-icon="flight"></span><span id="altitude"></span></div>
+      <div>
+        <span id="flight" data-icon="flight"></span><span id="altitude"></span>
+        <span id="mask-state" hidden><span data-icon="mask"></span>Mask on</span>
+      </div>
+    </div>
+    <div id="craft" aria-label="Vehicle" hidden>
+      <div class="craft-row"><strong id="craft-name"></strong><span id="craft-exit"><kbd>Z</kbd> Get out</span></div>
+      <span id="craft-life"><i></i></span>
+      <div class="craft-row">
+        <span id="craft-speed"></span>
+        <span id="craft-gun" hidden><span id="craft-ready"></span><span id="craft-load"><i></i></span></span>
+      </div>
     </div>
     <div id="loadout">
       <div id="barrel" hidden><div></div></div>

@@ -2,11 +2,13 @@ import {RenderContext} from './gl.js'
 import {FrameState} from './frame.js'
 import {createTextures,textureSteps} from './textures.js'
 import {GeometryPass} from './geometry-pass.js'
+import {People} from './people.js'
 import {GroundPass} from './ground-pass.js'
 import {Shadows} from './shadows.js'
 import {Shade} from './shade.js'
 import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
+import {IndoorLight} from './indoor-light.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
@@ -48,11 +50,13 @@ export class Renderer{
     this.frame=new FrameState()
     this.textures=ctx.textures??=createTextures(ctx,images)
     this.geometry=new GeometryPass(ctx,this.textures)
+    this.people=new People(ctx)
     this.ground=new GroundPass(ctx,this.geometry)
     this.shadows=new Shadows(ctx)
     this.shade=new Shade(ctx)
     this.lights=new Lights(ctx)
     this.lighting=new Lighting(ctx)
+    this.indoor=new IndoorLight(ctx)
     this.environment=new Environment(ctx)
     this.cityLight=new CityLight(ctx,this.environment)
     this.occlusion=new Occlusion(ctx)
@@ -66,7 +70,10 @@ export class Renderer{
     this.historyMap=new DataMap(ctx,true)
     this.cutMap=new DataMap(ctx,false)
     this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
-    if(whole)for(const _ of this.geometry.fill());
+    this.castPeople=(matrix,coarser)=>this.people.cast(matrix,coarser)
+    if(!whole)return
+    for(const _ of this.geometry.fill());
+    this.people.furnish(ctx.images.people)
   }
   // Loading in pieces. First all passes and their shaders, without a single
   // model or picture: the browser compiles while the page does other work.
@@ -91,6 +98,7 @@ export class Renderer{
     let step
     while(!(step=steps.next()).done)await pause('texture')
     Object.assign(this.textures,step.value)
+    this.people.furnish(images.people)
     this.ctx.images=images
   }
   // Last, once the shaders are there, what the first frame would otherwise
@@ -138,6 +146,7 @@ export class Renderer{
     this.shadows.release()
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
+    this.people.bodies=null
     this.arena=null
     this.historyVersion=undefined
     this.dust.clear()
@@ -194,16 +203,20 @@ export class Renderer{
 
     ctx.upload(ctx.frameBuffer,frame.pack())
     ctx.upload(ctx.trackBuffer,scene.tracks.rows)
+    this.people.upload(scene.bodies)
     ctx.mark('shadows')
-    this.shadows.render(frame,scene,this.terrain,this.depthDraw)
+    this.shadows.render(frame,scene,this.terrain,this.depthDraw,this.castPeople)
     const shadowed=this.shadows.renderFlash(fx.flashes,arena,scene,this.depthDraw)
     this.lights.gather(fx,arena,shadowed)
     // The near sun view may have moved during the shadow pass.
     ctx.upload(ctx.frameBuffer,frame.pack())
 
+    this.indoor.update(arena.indoors?.storeys,arena.time)
+    this.geometry.openStoreys=this.indoor.open
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
     this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.people.render(frame,this.historyMap.texture)
     this.particles.geometry?.(frame,fx)
     const g=this.geometry.buffers
     ctx.mark('city light')
@@ -215,7 +228,7 @@ export class Renderer{
     ctx.mark('shade')
     this.shade.render(frame,g,this.shadows,scene.tracks.shaded)
     ctx.mark('lighting')
-    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
+    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.indoor,this.occlusion,this.reflections,this.dust])
     // Blended passes read scene depth, so they draw into the image alone.
     // WebGL refuses a draw that samples an attached depth buffer.
     ctx.mark('ground')
@@ -223,10 +236,11 @@ export class Renderer{
     ctx.mark('volume')
     this.dust.update(frame)
     this.volume.render(frame,g,this.lighting.target)
+    const seen=this.post.seen(frame,g,this.lighting.target)
     ctx.mark('particles')
-    this.particles.render(frame,g,this.lighting.target,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
+    this.particles.render(frame,g,seen,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
     ctx.mark('post')
-    this.post.render(frame,g,this.lighting.target.texture)
+    this.post.render(frame,g,seen.texture)
     this.defaults()
     gl.bindVertexArray(null)
   }

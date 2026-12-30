@@ -4,6 +4,7 @@ import {patrolBody} from './automotive-patrol.js'
 import {cabShapes} from './automotive-cab.js'
 import {fighter,poseFighter} from './fighter-model.js'
 import {armyTruck,poseTruck,TRUCK_SIZE} from './army-truck.js'
+import {ambulance} from './ambulance.js'
 
 const STEEL=0x9ea5a8, CHROME=0xced0c9, RUBBER=0x15181c, BLACK=0x101419, DARK=0x2a3136
 const GLASS=0x193043, WHITE=0xf0f0ea, IVORY=0xe6e1ca, BLUE=0x104483, RED=0xb51d21
@@ -29,8 +30,7 @@ const models={
   helicopter:[2.85,3.7,10.8,7.95,helicopter],
   fighter:[9.96,4.88,15.06,11.8,fighter],
   truck:[...TRUCK_SIZE,11.5,armyTruck],
-  // A stand-in until it has a model of its own.
-  ambulance:[2.03,1.66,4.92,3.9,patrol]
+  ambulance:[2.2,2.8,6.6,4.6,m=>ambulance(m,wheel)]
 }
 
 // Large turned and domed parts get the fine cylinder and sphere.
@@ -151,7 +151,7 @@ export function updateUnit(u,dt,time,dir) {
   u.travel+=(u.reversing?-1:1)*dt*speed
   if(alive&&u.wheels.length)runningGear(u,dt,dt*speed)
   if(u.turret && alive){
-    const [pan,tilt,low,high]=(mounts[u.kind]??mounts.apc)
+    const [pan,tilt,low,high]=u.mount??mounts[u.kind]??mounts.apc
     const chin=u.kind==='helicopter'
     const traverse=chin?clamp(yaw,-1.91,1.91):yaw
     // The stabilizer takes up slack before the firing solution settles.

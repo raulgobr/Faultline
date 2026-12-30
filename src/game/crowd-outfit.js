@@ -51,11 +51,12 @@ function civilian(style,look,roll){
     look.shirt=look.tie=0
   }
 }
+// `tool` is what they hold, see crowd-weapons.js, and `grip` its colour.
 const uniforms={
-  patrol:{torso:'tee',vest:0x1b2028,hat:'cap',hatColor:0x182230,badge:0xccaf6c,belt:true},
-  apc:{torso:'tee',vest:0x4d5136,hat:'helmet',hatColor:0x565b3f,badge:0xb9c08a,belt:true,pouches:true,pack:0x4a4d35},
-  engine:{torso:'jacket',hat:'helmet',hatColor:0xd8a92c,stripes:0xdee998,belt:true,tank:0xa9afb4},
-  truck:{torso:'tee',vest:0x55583c,hat:'helmet',hatColor:0x5c6043,belt:true,pouches:true,pack:0x4c4e36},
+  patrol:{tool:'pistol',grip:0x1c1e21,torso:'tee',vest:0x1b2028,hat:'cap',hatColor:0x182230,badge:0xccaf6c,belt:true},
+  apc:{tool:'rifle',grip:0x1d1f21,torso:'tee',vest:0x4d5136,hat:'helmet',hatColor:0x565b3f,badge:0xb9c08a,belt:true,pouches:true,pack:0x4a4d35},
+  engine:{tool:'branch',torso:'jacket',hat:'helmet',hatColor:0xd8a92c,stripes:0xdee998,belt:true,tank:0xa9afb4},
+  truck:{tool:'rifle',grip:0x5a5138,torso:'tee',vest:0x55583c,hat:'helmet',hatColor:0x5c6043,belt:true,pouches:true,pack:0x4c4e36},
   ambulance:{torso:'jacket',stripes:0xe6ecd2,belt:true}
 }
 export function outfit(style,role){
@@ -64,12 +65,16 @@ export function outfit(style,role){
 function choose(style,role){
   // One shape for every look keeps the drawing code on its fast path.
   const look={civilian:role==='civilian',woman:false,torso:'tee',hair:'hairCrop',waist:1,limbs:1,bareShins:false,drape:null,skirt:0,
-    shirt:0,tie:0,satchel:false,hat:null,hatColor:0,vest:0,badge:0,belt:false,pouches:false,pack:0,stripes:0,tank:0,turn:0,seed:0}
+    shirt:0,tie:0,satchel:false,hat:null,hatColor:0,vest:0,badge:0,belt:false,pouches:false,pack:0,stripes:0,tank:0,tool:null,grip:0,turn:0,seed:0,
+    // The smooth body that the renderer's library gave to this person, and the
+    // tone of skin that goes with that face.
+    library:null,body:0,complexion:style.skin}
   const roll=dice(style)
   if(look.civilian)civilian(style,look,roll)
   else Object.assign(look,uniforms[role])
   look.farHair=look.hair?look.hair==='hairLong'||look.hair==='hairBob'?'midHairLong':'midHair':null
   look.turn=(roll(200)-100)/100
   look.seed=roll(628)/100
+  if(look.tool==='pistol'&&!roll(3))look.tool='shotgun'
   return look
 }

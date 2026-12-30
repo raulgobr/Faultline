@@ -225,6 +225,7 @@ export function relocate(arena,player,target){
       if(!landAt(x,z)||!streetSupport(hit,arena.craters?.heightAt(x,z)))return false
     }
   }
+  player.dismount?.(arena)
   player.eye.copy(target.p)
   player.velocity.set(0,0,0)
   player.tether=null

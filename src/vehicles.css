@@ -1,0 +1,24 @@
+/* Vehicles that the player drives, the mask, and the hints about both. */
+#ride-prompt,#tip{background:#07121dc7;padding:.24em .7em;border-left:2px solid var(--amber)}
+#ride-prompt{color:#fff}
+#tip{color:#ffe0a8}
+#mask-state{display:flex;align-items:center;gap:.5em;margin-left:.75em;padding-left:1.1em;border-left:1px solid #ffffff52;color:#9be8d6}
+#mask-state .icon{width:1.35em;height:1.35em}
+#mask-state span{display:block}
+#craft{
+  position:absolute;right:var(--right);bottom:var(--bottom);width:clamp(186px,15.8vw,300px);
+  display:grid;gap:.55em;padding:.72em .95em .8em;font-size:.88em;letter-spacing:.055em;text-shadow:none;
+  background:#081521db;border-left:3px solid #8fe5fa;box-shadow:0 4px 24px #01081154
+}
+.craft-row{display:flex;align-items:center;justify-content:space-between;gap:1em;white-space:nowrap}
+#craft-name{overflow:hidden;text-overflow:ellipsis;font-weight:800;letter-spacing:.09em}
+#craft-exit{font-size:.8em;font-weight:600;color:#c4d4e0}
+#craft-exit kbd{margin-right:.3em}
+#craft-life{display:block;height:.52em;background:#33454f}
+#craft-life i,#craft-load i{display:block;height:100%;transform-origin:left center;background:#82d8ef}
+#craft-speed{font:700 1.06em var(--mono);letter-spacing:.01em;text-transform:none}
+#craft-gun{display:flex;align-items:center;gap:.6em;font-size:.8em;color:#ffd28a}
+#craft-load{display:block;width:3.4em;height:.42em;background:#4c412d}
+#craft-load i{background:var(--amber)}
+#craft.low{border-color:#ff654a}
+#craft.low #craft-life i{background:#ff654a}

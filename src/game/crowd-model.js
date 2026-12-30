@@ -2,12 +2,13 @@ import {vec,quat,UP,MAT} from './common.js'
 import {workstation} from './interior.js'
 import {outfit} from './crowd-outfit.js'
 import {PartPool,Frame,SKIN,HAIR,COAT,CLOTH,SHOE} from './crowd-rig.js'
-import {stance,headTurn,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from './crowd-pose.js'
+import {stance,headTurn,turnChest,turnHead,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from './crowd-pose.js'
 import {drawFallen} from './crowd-fallen.js'
+import {LEAN,BONE} from './crowd-bones.js'
+import * as weapon from './crowd-weapons.js'
 
 export {FallPose,pedestrianHead} from './crowd-pose.js'
 export const BLACK=0x202126
-const gunmetal=0x252933,chrome=0xa9afb4
 const body=new Frame(),chest=new Frame(),skull=new Frame(),seat=new Frame()
 const unwind=quat(),offset=vec(),localA=vec(),localB=vec(),localC=vec(),spin=quat()
 
@@ -17,9 +18,27 @@ const near={thigh:'thigh',shin:'shin',calf:'calf',boot:'boot',left:'handLeft',ri
 const mid={thigh:'midLimb',shin:'midLimb',calf:'midLimb',boot:'midShoe',left:'midHand',right:'midHand',head:'midHead',
   thighCap:.706,shinCap:.706,calfCap:.706}
 
+// Nothing about this person happens too fast for a pose that is a picture old.
+const steady=a=>a.role==='civilian'&&!a.dead&&!a.airborne&&!(a.recover>0)
+
 export class CrowdRig extends PartPool{
+  constructor(){
+    super()
+    // Set while people are drawn as smooth bodies: joints become bones, and
+    // only what people carry is still made of parts.
+    this.bodies=null
+  }
+  limb(frame,a,b,width,cap,color,shape,param){
+    if(this.bodies?.open&&shape==='farLimb'&&this.bodyPart)return this.bodies.straight(frame,this.bodyPart,a,b)
+    return super.limb(frame,a,b,width,cap,color,shape,param)
+  }
   // Clothes on the upper body. Every piece shares the frame of the chest.
   torso(frame,style,look,lod){
+    if(this.bodies){
+      this.bodies.trunkAt(frame)
+      this.luggage(frame,style,look)
+      return null
+    }
     // A safety vest or body armour covers the trunk and leaves the sleeves.
     const color=look.vest||style.coat,width=style.width/.4,deep=.25*look.waist
     this.bodyPart='torso'
@@ -31,8 +50,7 @@ export class CrowdRig extends PartPool{
       if(look.tie&&detailed)this.put(frame,0,.41,.1*look.waist,.036,.2,.05,look.tie,'tie',CLOTH)
     }
     if(look.civilian){
-      if(style.bag)look.satchel?this.put(frame,.21*width,-.03,-.02,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
-        this.put(frame,0,.27,-.18*look.waist,.29*width,.4,.17*look.waist,style.bag,'pack',CLOTH)
+      this.luggage(frame,style,look)
       if(look.vest){
         const loose=detailed?1:1.1
         this.band(frame,.09,.338*width*loose,.249*look.waist*loose,.042,0xd6dadb)
@@ -40,6 +58,14 @@ export class CrowdRig extends PartPool{
       }
     }else this.gear(frame,width,look,detailed)
     return coat
+  }
+  luggage(frame,style,look){
+    if(!style.bag||!look.civilian)return
+    // The straps are cut for the coat made of parts. The chest of a smooth
+    // body lies further in front, and so does its back.
+    const width=style.width/.4,fore=this.bodies?.038:0
+    look.satchel?this.put(frame,.21*width,-.03,-.02+fore,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
+      this.put(frame,0,.27,-.18*look.waist+fore,.29*width,.4,.17*look.waist,style.bag,'pack',CLOTH)
   }
   // Belts and reflective tape. The sizes are the girth of the cloth at that
   // height plus the 3.5% by which a ring of twelve flat sides cuts inside it.
@@ -58,6 +84,10 @@ export class CrowdRig extends PartPool{
   }
   // Skin, hair, eyes and headwear on the rigid frame of the skull.
   head(frame,style,look,lod){
+    if(this.bodies){
+      this.bodies.skullAt(frame)
+      return
+    }
     this.bodyPart='head'
     this.put(frame,0,0,0,.168,.262,.21,style.skin,lod===0?'face':lod===1?'midHead':'farHead',SKIN)
     const hat=look.hat==='helmet'?'helmet':look.hat?'cap':null
@@ -69,10 +99,11 @@ export class CrowdRig extends PartPool{
     this.put(frame,0,0,0,.168,.262,.21,0xb9b1a8,'whites',SKIN)
     this.put(frame,0,0,0,.168,.262,.21,0x2b211f,'features',SKIN)
   }
-  foot(frame,color,lod,pitch,side){
-    // The sole turns with the shin's heading, toes slightly outwards.
-    const m=this.take(lod?'midShoe':'boot',color,.1*frame.size,.12*frame.size,.27*frame.size,SHOE,MAT.PERSON)
-    const p=pitch*.5,p2=p*p,s=p*(1-p2*.16667+p2*p2*.0083),c=1-p2*.5+p2*p2*.0417,t=.055*side
+  foot(frame,color,lod,pitch,side,turn=.11*side){
+    // The sole turns with the shin's heading, or stays where it was put down.
+    const m=this.bodies?this.bodies.foot(side):
+      this.take(lod?'midShoe':'boot',color,.1*frame.size,.12*frame.size,.27*frame.size,SHOE,MAT.PERSON)
+    const p=pitch*.5,p2=p*p,s=p*(1-p2*.16667+p2*p2*.0083),c=1-p2*.5+p2*p2*.0417,t=turn*.5*(1+turn*turn*.0833)
     const {x:qx,y:qy,z:qz,w:qw}=frame.q,n=1/Math.sqrt((1+t*t)*(s*s+c*c))
     const x=s*n,y=t*c*n,z=-t*s*n,w=c*n
     m.q.set(qw*x+qx*w+qy*z-qz*y,qw*y-qx*z+qy*w+qz*x,qw*z+qx*y-qy*x+qz*w,qw*w-qx*x-qy*y-qz*z)
@@ -82,6 +113,7 @@ export class CrowdRig extends PartPool{
   }
   // Two links and a foot. A skirt or long coat hangs from the thigh.
   legs(frame,style,look,s,lod){
+    if(this.bodies)return this.bodies.leg(frame,hipJoint,knee,ankle,s)
     const mesh=lod?mid:near,{pants}=style
     const skirt=look.drape==='skirt'?look.skirt:look.drape?style.coat:0
     const bare=look.bareShins&&!!look.drape,short=look.bareShins&&!bare&&!lod
@@ -101,6 +133,7 @@ export class CrowdRig extends PartPool{
     return shin
   }
   arms(frame,style,look,s,lod){
+    if(this.bodies)return this.bodies.arm(frame,shoulder,elbow,wrist,s)
     const mesh=lod?mid:near,bare=look.civilian&&style.short,short=bare&&!lod
     this.limb(frame,shoulder,elbow,(short?.1:.112)*look.limbs,mesh.thighCap,short?style.skin:style.coat,mesh.thigh,short?SKIN:CLOTH)
     if(short)this.cuff(frame,shoulder,elbow,0,.6,.12*look.limbs,style.coat)
@@ -123,6 +156,14 @@ export class CrowdRig extends PartPool{
     m.q.copy(lower.q)
     return m
   }
+  // It lies in the palm with the screen towards the eyes, or on the ear.
+  phone(palm,size){
+    const m=this.take('trim',0x15181e,.072*size,.148*size,.012*size,0,MAT.PLAIN)
+    offset.subVectors(skull.p,palm.p)
+    const d=offset.length()||1,flat=Math.sqrt(offset.x*offset.x+offset.z*offset.z)||1
+    m.p.copy(palm.p).addScaledVector(offset,.03*size/d)
+    m.q.copy(seat.heading(offset.x/flat,offset.z/flat,0,-Math.atan2(offset.y,flat)).q)
+  }
   office(station,lod){
     seat.size=station.size
     seat.p.copy(station.p)
@@ -138,15 +179,23 @@ export class CrowdRig extends PartPool{
     }
   }
   draw(a,lod,pose=a,sample=null){
+    const {bodies}=this,first=this.count
+    if(bodies){
+      if(lod===2&&steady(a)&&bodies.again(a,pose.p))return this.carry(a,pose.p)
+      bodies.start(a)
+    }
     if(a.dead){
-      const start=this.count
-      drawFallen(this,a,lod)
-      if(a.coverage<1)for(let i=start;i<this.count;i++)this.list[i].coverage=a.coverage
+      // A smooth body needs its knees and elbows at any distance.
+      drawFallen(this,a,bodies?Math.min(lod,1):lod)
+      if(bodies?.posed)weapon.dropped(this,a,outfit(a.style,a.occupation??a.role),bodies.joints[BONE.handR],lod)
+      if(a.coverage<1)this.fade(a.coverage,first)
+      if(bodies)this.close(a,first,0,a.p)
       return
     }
     // Crew members keep their uniforms when their role changes on retreat.
     const {style}=a,{size}=style,look=outfit(style,a.occupation??a.role)
-    const g=stance(a,pose,look),{shift,start,weight}=g
+    const g=stance(a,pose,look,lod===2),{shift,start,weight}=g,armed=weapon.take(a,look)
+    if(armed)weapon.shoulderIt(g)
     let {x:sin,z:cos}=pose.face
     if(a.bodyYaw){
       const s=Math.sin(a.bodyYaw),c=Math.cos(a.bodyYaw),x=sin*c+cos*s
@@ -156,48 +205,86 @@ export class CrowdRig extends PartPool{
     body.heading(sin,cos,0,0)
     body.p.set(pose.p.x+shift*size*body.rx,pose.p.y,pose.p.z+shift*size*body.rz)
     if(start)unwind.copy(body.q).conjugate()
-    chest.heading(sin,cos,g.twist,g.tilt)
+    turnChest(chest,sin,cos)
     body.at(chest.p,0,g.hip,0)
     if(start)chest.copyTurn(spin.copy(chest.q).slerp(start.coat,weight))
     if(sample)sample.coat?.copy(chest.q)
-    const trunk=this.count
+    if(armed)weapon.place(a,chest,pose.p)
+    const trunk=this.count,fine=lod<2&&!bodies
     this.torso(chest,style,look,lod)
-    if(lod<2)this.mark(a,chest,trunk)
+    if(fine)this.mark(a,chest,trunk)
     const top=this.count
-    this.face(a,g,pose,look,lod,sin,cos,sample)
-    if(lod<2)this.mark(a.p,skull,top)
+    this.face(a,g,pose,look,bodies?0:lod,sin,cos,sample)
+    if(fine)this.mark(a.p,skull,top)
     this.bodyPart='leg'
     for(let s=-1;s<2;s+=2){
-      leg(s,pose,size,lod<2)
+      leg(s,pose,size,lod<2||!!bodies)
       if(start)start.blend(s<0?0:6,hipJoint,knee,ankle,weight,unwind,-shift)
       if(sample)sample.record(s,true,hipJoint,knee,ankle,body.q,body.p)
       if(sample?.pitch)sample.pitch[s<0?0:1]=sole.pitch
-      if(lod===2)this.limb(body,hipJoint,ankle,.15,.7,look.bareShins?style.skin:style.pants,'farLimb',CLOTH)
+      if(lod===2&&!bodies)this.limb(body,hipJoint,ankle,.15,.7,look.bareShins?style.skin:style.pants,'farLimb',CLOTH)
       else{
         this.legs(body,style,look,s,lod)
-        this.foot(body,style.shoe,lod,sole.pitch,s)
+        this.foot(body,style.shoe,lod,sole.pitch,s,sole.turn)
       }
     }
     this.bodyPart='arm'
     // Far away the arms of a walker are part of the coat.
-    if(lod<2||g.run>.4||g.brace>.2||a.aiming||g.jump)for(let s=-1;s<2;s+=2){
+    if(bodies||lod<2||g.run>.4||g.brace>.2||armed||g.jump||g.raised)for(let s=-1;s<2;s+=2){
       arm(s,a,pose.face,body.p,size,style.width)
+      // An injured arm lets go of the weapon, unless there is one to fire.
+      const holds=armed&&(s<0||a.aiming||!g.guard)
+      if(holds)weapon.reach(s,body,size)
       if(start)start.blend(s<0?3:9,shoulder,elbow,wrist,weight,unwind,-shift)
       if(sample)sample.record(s,false,shoulder,elbow,wrist,body.q,body.p)
-      if(lod===2)this.limb(body,shoulder,wrist,.1,.7,style.coat,'farLimb',CLOTH)
-      else this.arms(body,style,look,s,lod)
-      if(a.phone&&s===1&&lod<2)this.put(body,.105,g.headY-.03,g.headZ+.028,.012,.135,.066,0x15181e,'trim')
+      if(lod===2&&!bodies)this.limb(body,shoulder,wrist,.1,.7,style.coat,'farLimb',CLOTH)
+      else{
+        const palm=this.arms(body,style,look,s,lod)
+        if(holds)weapon.grasp(palm,s,body,!bodies)
+        if(g.phone&&s===g.hand&&lod<2)this.phone(palm,size)
+      }
     }
     this.bodyPart=null
-    if(a.role!=='civilian'&&a.aiming)this.weapon(a,look,lod)
+    if(armed)weapon.show(this,lod)
+    if(a.coverage<1)this.fade(a.coverage,first)
+    if(bodies){
+      bodies.heading=body.q
+      this.close(a,first,LEAN,pose.p)
+    }
+  }
+  // The parts drawn since `first` show only this share of their pixels.
+  fade(share,first){
+    for(let i=first;i<this.count;i++)this.list[i].coverage=share
+  }
+  // Ends a smooth body. What it carries moves along with its trunk.
+  close(a,first,lean,p){
+    const {bodies}=this,{style,figure}=a,look=outfit(style,a.occupation??a.role)
+    bodies.finish(a,style,look,lean,p)
+    if(this.count===first)return
+    this.mark(a,bodies.trunk,first,bodies.at)
+    if(!figure||!style.bag)return
+    const bag=figure.trunk??={p:vec(),q:quat()}
+    bag.p.copy(bodies.trunk.p).sub(p)
+    bag.q.copy(bodies.trunk.q)
+  }
+  // The bag of somebody whose pose serves once more.
+  carry(a,p){
+    const {style,figure}=a,first=this.count
+    if(!style.bag||!figure.trunk)return
+    chest.size=style.size
+    chest.copyTurn(figure.trunk.q)
+    chest.p.copy(figure.trunk.p).add(p)
+    this.luggage(chest,style,outfit(style,a.occupation??a.role))
+    if(a.coverage<1)this.fade(a.coverage,first)
   }
   face(a,g,pose,look,lod,sin,cos,sample){
     if(lod===2)skull.copyTurn(body.q)
     else{
       headTurn(a,look)
-      skull.heading(sin,cos,g.gaze,g.nod)
+      g.cant+=weapon.cheek()
+      turnHead(skull,sin,cos)
     }
-    body.at(skull.p,0,g.headY,g.headZ)
+    body.at(skull.p,g.headX,g.headY,g.headZ)
     if(g.start){
       const {start,weight}=g
       skull.p.lerp(offset.subVectors(start.head.p,start.root).add(pose.p),weight)
@@ -209,24 +296,6 @@ export class CrowdRig extends PartPool{
     }
     this.head(skull,a.style,look,lod)
   }
-  weapon(a,look,lod){
-    const fire=!!look.tank
-    const barrel=localA.copy(a.nozzle).addScaledVector(a.aim,fire?.19:.45)
-    const stock=localB.copy(a.nozzle).addScaledVector(a.aim,fire?-.12:-.33)
-    this.segment(stock,barrel,fire?.097:.054,fire?chrome:gunmetal)
-    if(fire)return
-    this.segment(stock,a.nozzle,.108,gunmetal,'box')
-    localC.copy(a.nozzle).addScaledVector(UP,-.15)
-    this.segment(localC,a.nozzle,.058,BLACK,'box')
-    if(lod)return
-    localC.copy(a.nozzle).addScaledVector(a.aim,.227)
-    this.segment(a.nozzle,localC,.083,BLACK,'drum')
-    localC.copy(barrel).addScaledVector(a.aim,-.074)
-    this.segment(localC,barrel,.064,0x3c4041,'drum')
-    localA.copy(a.nozzle).addScaledVector(UP,.081)
-    localB.copy(localA).addScaledVector(a.aim,-.113)
-    this.segment(localA,localB,.046,0x3f4544,'drum')
-  }
   hose(person){
     const {unit,nozzle}=person,a=localA.copy(unit.p)
     a.y=.77
@@ -237,7 +306,7 @@ export class CrowdRig extends PartPool{
       b.y=Math.max(.079,b.y-bend*2.7)
       b.x+=Math.sin(f*7)*.51
       b.z+=Math.cos(f*9)*.39
-      if(i===7)b.copy(nozzle)
+      if(i===7)b.copy(nozzle).addScaledVector(person.aim,-.15)
       this.segment(a,b,.068,0x923321)
       a.copy(b)
     }
