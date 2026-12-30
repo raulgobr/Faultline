@@ -22,11 +22,16 @@ const debugInfo=gl.getExtension('WEBGL_debug_renderer_info')
 const nativeRandom=Math.random
 let images,renderer,run
 let calls=0,triangles=0
-const drawInstanced=gl.drawArraysInstanced.bind(gl)
+const drawInstanced=gl.drawArraysInstanced.bind(gl),drawIndexed=gl.drawElementsInstanced.bind(gl)
 gl.drawArraysInstanced=(mode,first,count,instances)=>{
   calls++
   triangles+=count*instances/3
   return drawInstanced(mode,first,count,instances)
+}
+gl.drawElementsInstanced=(mode,count,type,offset,instances)=>{
+  calls++
+  triangles+=count*instances/3
+  return drawIndexed(mode,count,type,offset,instances)
 }
 
 function size(w,h){

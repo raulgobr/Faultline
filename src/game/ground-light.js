@@ -1,5 +1,5 @@
 import {vec,quat,rot,clamp,PITCH,MAT} from './common.js'
-import {Batch} from './geometry.js'
+import {Batch} from './batches.js'
 
 const point=vec(),dims=vec(),yaw=quat(),flat=rot(-Math.PI*.5),q=quat()
 const s=[-1,1]
@@ -14,6 +14,7 @@ export class GroundLight{
     this.shade=new Batch()
     this.spill=new Batch()
     this.contacts=new WeakMap()
+    this.entrances=new WeakMap()
   }
   begin(detail,arena){
     this.shade.reset()
@@ -69,21 +70,29 @@ export class GroundLight{
     if(opacity<.003)return
     batch.add('billboard',p,dims.set(w,d,1),rotation,color,kind,0,opacity)
   }
+  // Both the glazing and its canopy belong to the same ground-floor bay.
+  // Search a ground floor once, and again when one of its bays was rebuilt.
+  doors(row){
+    const known=this.entrances.get(row)
+    if(known?.every(({tile,parts})=>tile.parts===parts))return known
+    const doors=[]
+    for(const tile of row.tiles)if(tile.wall)for(const door of tile.parts){
+      if(door.mat===MAT.GLASS&&door.param===3)doors.push({tile,door,parts:tile.parts})
+    }
+    this.entrances.set(row,doors)
+    return doors
+  }
   shops(tower,eye){
-    // Both the glazing and its canopy belong to the same ground-floor bay.
-    // Follow the surviving door transform, including corner entrances.
     const row=tower.rows[0]
     if(!row)return
-    for(const tile of row.tiles)if(tile.alive&&tile.wall){
-      for(const door of tile.parts){
-        if(door.mat!==MAT.GLASS||door.param!==3)continue
-        const depth=3.82
-        point.set(0,0,depth*.5+.08).applyQuaternion(door.q).add(door.p)
-        const fade=clamp(4-4*point.distanceToSquared(eye)/(this.reach*this.reach),0,1)
-        if(!fade)continue
-        point.y=raised(point)?.237:.044
-        this.stamp(this.spill,38,point,5.61,depth,.196*fade,0xffcf91,q.multiplyQuaternions(door.q,flat))
-      }
+    // Follow the surviving door transform, including corner entrances.
+    for(const {tile,door} of this.doors(row))if(tile.alive){
+      const depth=3.82
+      point.set(0,0,depth*.5+.08).applyQuaternion(door.q).add(door.p)
+      const fade=clamp(4-4*point.distanceToSquared(eye)/(this.reach*this.reach),0,1)
+      if(!fade)continue
+      point.y=raised(point)?.237:.044
+      this.stamp(this.spill,38,point,5.61,depth,.196*fade,0xffcf91,q.multiplyQuaternions(door.q,flat))
     }
   }
   prop(o,distance){

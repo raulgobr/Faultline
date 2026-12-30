@@ -151,6 +151,21 @@ function attribute(gl,index,size,stride,offset,divisor){
   gl.vertexAttribDivisor(index,divisor)
 }
 
+// Share equal corners of a triangle list, so the card shades each once.
+function indexed(data){
+  const known=new Map(),index=new Uint16Array(data.length/8),kept=[]
+  for(let i=0;i<index.length;i++){
+    const corner=data.subarray(i*8,i*8+8),key=corner.join()
+    let at=known.get(key)
+    if(at===undefined){
+      known.set(key,at=known.size)
+      kept.push(...corner)
+    }
+    index[i]=at
+  }
+  return {index,corners:new Float32Array(kept)}
+}
+
 export class GeometryPass{
   constructor(ctx,textures){
     this.ctx=ctx
@@ -162,10 +177,12 @@ export class GeometryPass{
     this.shapes={}
     const gl=ctx.gl
     for(const [name,array] of Object.entries(geometry())){
-      const buffer=gl.createBuffer()
+      const {index,corners}=indexed(array),buffer=gl.createBuffer(),elements=gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
-      gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW)
-      this.shapes[name]={buffer,vertices:array.length/8}
+      gl.bufferData(gl.ARRAY_BUFFER,corners,gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW)
+      this.shapes[name]={buffer,elements,vertices:index.length}
     }
     this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f'],depth:'depth24',filter:'nearest',label:'geometry'})
     this.roomTarget=ctx.target({colors:['rgba8'],depth:'depth24',filter:'nearest',label:'rooms'})
@@ -182,18 +199,25 @@ export class GeometryPass{
     for(const d of this.lists.values()){this.ctx.gl.deleteBuffer(d.buffer);this.ctx.gl.deleteVertexArray(d.vao)}
     this.lists.clear()
   }
-  // Instance lists may name the changed range. Without one, all is sent.
+  // Lists that are rewritten in every frame get fresh storage each time.
+  // Resident lists keep theirs, with the spare room of the array, and
+  // receive only the range that changed (see render-scene.js).
   upload(list,d){
-    const gl=this.ctx.gl,size=list.count*16
+    const gl=this.ctx.gl,floats=list.count*16
     gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
-    const from=list.dirtyFrom,to=list.dirtyTo
-    if(d.size>=size&&from>=0&&to>from)gl.bufferSubData(gl.ARRAY_BUFFER,from*64,list.array,from*16,(Math.min(to,list.count)-from)*16)
-    else{
-      gl.bufferData(gl.ARRAY_BUFFER,list.array.subarray(0,size),gl.DYNAMIC_DRAW)
-      d.size=size
+    if(list.dirtyFrom>=0&&d.size>=floats){
+      const from=list.dirtyFrom,to=Math.min(list.dirtyTo,list.count)
+      if(to>from)gl.bufferSubData(gl.ARRAY_BUFFER,from*64,list.array,from*16,(to-from)*16)
+    }else if(list.fixed){
+      d.size=list.array.length
+      gl.bufferData(gl.ARRAY_BUFFER,d.size*4,gl.DYNAMIC_DRAW)
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,list.array,0,floats)
+    }else{
+      d.size=floats
+      gl.bufferData(gl.ARRAY_BUFFER,list.array,gl.STREAM_DRAW,0,floats)
     }
     list.dirty=false
-    if(from!==undefined)list.dirtyFrom=list.dirtyTo=-1
+    if(list.dirtyFrom!==undefined)list.dirtyFrom=list.dirtyTo=-1
   }
   draw(batch){
     if(!batch)return
@@ -205,18 +229,17 @@ export class GeometryPass{
       if(!d){
         d={vao:gl.createVertexArray(),buffer:gl.createBuffer(),size:0}
         this.lists.set(list,d)
-        list.dirty=true
         gl.bindVertexArray(d.vao)
         gl.bindBuffer(gl.ARRAY_BUFFER,shape.buffer)
         attribute(gl,0,3,8,0,0);attribute(gl,1,3,8,3,0);attribute(gl,2,2,8,6,0)
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shape.elements)
         gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
         for(let i=0;i<4;i++)attribute(gl,3+i,4,16,i*4,1)
-        list.dirtyFrom!==undefined&&(list.dirtyFrom=list.dirtyTo=-1)
       }else gl.bindVertexArray(d.vao)
-      if(list.dirty)this.upload(list,d)
+      if(list.dirty||!d.size)this.upload(list,d)
       const open=name.startsWith('leaf')
       if(open)gl.disable(gl.CULL_FACE)
-      gl.drawArraysInstanced(gl.TRIANGLES,0,shape.vertices,list.count)
+      gl.drawElementsInstanced(gl.TRIANGLES,shape.vertices,gl.UNSIGNED_SHORT,0,list.count)
       if(open)gl.enable(gl.CULL_FACE)
     }
   }

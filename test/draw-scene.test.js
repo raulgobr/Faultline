@@ -1,0 +1,103 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {SceneBatches} from '../src/game/render-scene.js'
+import {StreetProps} from '../src/game/street-props.js'
+import {Mover,PANELS,ROAD} from '../src/game/movers.js'
+import {ResidentBatch} from '../src/game/resident-batch.js'
+import {Occupants} from '../src/game/occupants.js'
+import {STRIDE} from '../src/game/batches.js'
+import {vec,quat,rot} from '../src/game/common.js'
+
+const part=(x=0,extra={})=>({shape:'box',p:vec(x,0,0),s:vec(1,1,1),q:quat(),color:0xffffff,mat:0,param:0,...extra})
+const bench=(x,z,extra={})=>({kind:'bench',p:vec(x,.5,z),q:quat(),s:vec(1,1,1),parts:[part()],...extra})
+const clean=batch=>{for(const list of batch.shapes.values()){list.dirty=false;list.dirtyFrom=list.dirtyTo=-1}}
+const drawn=batch=>{
+  let n=0
+  for(const {array,count} of batch.shapes.values())for(let i=0;i<count;i++)if(array[i*STRIDE+4])n++
+  return n
+}
+const city=objects=>({city:{towers:[],fixed:[]},objects,active:new Set(),falling:[],revision:0})
+const camera=()=>({position:vec(0,2,10),quaternion:rot(),fov:72,aspect:16/9})
+
+test('street furniture is drawn once, also in the frame in which it is set loose',()=>{
+  const objects=[bench(0,-6),bench(3,-9),bench(-3,-12)],arena=city(objects),scene=new SceneBatches()
+  scene.setup(arena)
+  const total=()=>{scene.update(arena,camera(),'high',true,{});return [drawn(scene.world),drawn(scene.moving),drawn(scene.shadowObjects)]}
+  assert.deepEqual(total(),[3,0,3])
+  objects[1].active=true
+  arena.active.add(objects[1])
+  assert.deepEqual(total(),[2,1,3])
+  objects.splice(0,1)
+  assert.deepEqual(total(),[1,1,2],'a removed object is gone from both lists')
+})
+
+test('a standing street uploads nothing when the camera turns or walks',()=>{
+  const arena=city([bench(0,-6),bench(40,-9),bench(-90,60)]),scene=new SceneBatches(),cam=camera()
+  scene.setup(arena)
+  scene.update(arena,cam,'high',true,{})
+  clean(scene.world)
+  cam.quaternion=rot(0,Math.PI)
+  cam.position.x+=3
+  scene.update(arena,cam,'high',true,{})
+  assert.ok([...scene.world.shapes.values()].every(list=>!list.dirty))
+  assert.equal(drawn(scene.world),3)
+})
+
+test('a traffic light that changes sends its lenses, not the block',()=>{
+  const lamp=bench(0,-6,{kind:'lamp',state:'red',parts:[part(),part(1),part(2,{signal:true,color:0xff0000})]})
+  const props=new StreetProps({objects:[lamp,bench(4,-8)]}),world=new ResidentBatch()
+  props.place(world,vec(),100)
+  assert.equal(drawn(world),4)
+  clean(world)
+  props.place(world,vec(),100)
+  const list=world.shapes.get('box')
+  assert.ok(!list.dirty)
+  lamp.state='green'
+  lamp.parts[2].color=0x00ff00
+  props.place(world,vec(),100)
+  assert.equal(list.dirtyTo-list.dirtyFrom,1)
+  assert.equal(list.array[list.dirtyFrom*STRIDE+13],1)
+  assert.equal(drawn(world),4)
+})
+
+test('small fittings come and go with distance, and not twice at the edge',()=>{
+  const props=new StreetProps({objects:[bench(0,0,{streetDetail:[part(1),part(2)]})]}),world=new ResidentBatch()
+  const at=z=>{props.place(world,vec(28,0,z),100);return drawn(world)}
+  assert.equal(at(28),3)
+  assert.equal(at(28+28+105),3,'a margin keeps them near the edge')
+  assert.equal(at(28+28+130),1)
+  assert.equal(at(28+28+105),1)
+  assert.equal(at(28+28+95),3)
+})
+
+test('a packed car follows brakes, dents, lost panels and its wheels',()=>{
+  const car={p:vec(),q:quat(),s:vec(2,1,4),hulls:[],bodyParts:[part(),part(1)],roadParts:[part()],outline:[part()],braking:false,damage:0,wrecked:false}
+  const mover=new Mover(car),colour=frame=>mover.car(ROAD,frame).shapes.get('box').array[12]
+  assert.equal(colour(1),1)
+  car.roadParts[0].color=0
+  car.braking=true
+  // Distant cars are looked at every few frames, near ones in each.
+  assert.equal(colour(5),0)
+  assert.equal(mover.car(PANELS,6).shapes.get('box').count,2)
+  car.bodyParts.pop()
+  assert.equal(mover.car(PANELS,7).shapes.get('box').count,1)
+  car.roadParts[0].color=0xffffff
+  assert.equal(colour(80),1,'silent changes are picked up in time')
+})
+
+test('people behind windows are posed in every other frame, but at once after a cut or up close',()=>{
+  const home=new Occupants([],()=>({}),{}),ahead=vec(0,0,-1),view={eye:vec(0,2,0)}
+  let time=0
+  const frame=(extra={},forward=ahead)=>{
+    const before=home.version
+    home.build({...view,...extra},2,time+=1/60,forward,vec(1,0,0),vec(0,1,0),1,1)
+    return home.version-before
+  }
+  assert.deepEqual([frame(),frame(),frame(),frame()],[1,0,1,0])
+  frame()
+  assert.equal(frame({resetMotion:true}),1)
+  assert.equal(frame({eye:vec(0,2,9)}),1,'a jump of the camera')
+  assert.equal(frame({eye:vec(0,2,9)},vec(1,0,0)),1,'a quick turn')
+  home.last.near=true
+  assert.equal(frame({eye:vec(0,2,9)},vec(1,0,0)),1)
+})

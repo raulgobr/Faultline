@@ -123,6 +123,7 @@ export class Crowd{
     this.queue=[]
     this.rig=new CrowdRig()
     this.parts=this.rig.parts
+    this.shown=[]
     this.occupants=new Occupants(arena.city.towers,wardrobe,arena.score)
     this.indoors=0
     this.jets=[]
@@ -1337,7 +1338,7 @@ export class Crowd{
   build(view){
     const {rig}=this
     rig.begin()
-    this.jets.length=0
+    this.jets.length=this.shown.length=0
     const detail=Math.min(this.arena.detail??2,view.quality==='low'?0:view.quality==='medium'?1:2)
     const {full,medium,far}=layers[detail]
     const field=this.cutCount?this.arena.craters:null
@@ -1357,6 +1358,7 @@ export class Crowd{
       if(d>144&&!person.jet&&this.occupants.sight.hidden(shift.x,shift.y+.87,shift.z,1.3,1.48,1.3))continue
       const lod=d<full*full?0:d<medium*medium?1:2
       rig.draw(person,lod,displayWalk(person,view,this.dt,lod,field))
+      this.shown.push(person)
       if(person.jet){
         rig.hose(person)
         this.jets.push(person)
