@@ -103,11 +103,12 @@ function trim(fx){
   if(fuelled.length>limit)leastWanted(fuelled,fx.eye).fuel=0
   while(fx.fires.length>limit+4)drop(fx)
 }
+const between=(fx,a,b)=>a+(b-a)*fx.rng()
 // `life` is the strength of a fire and what hoses reduce. `fuel` is how
 // many seconds it can hold that strength before it starts to die down.
-export function ignite(fx,p,r,obj=null,check=false,fuel=obj?rand(70,150):check?rand(16,42):0){
+export function ignite(fx,p,r,obj=null,check=false,fuel=obj?between(fx,70,150):check?between(fx,16,42):0){
   if(fx.fires.some(f=>obj?f.obj===obj:!f.obj&&f.p.distanceToSquared(p)<r*r))return null
-  const life=check?rand(4,8):rand(8,15)
+  const life=check?between(fx,4,8):between(fx,8,15)
   const fire={p:p.clone(),obj,attached:obj?.body??null,r,life,duration:life,fuel,next:0,smoke:0,steam:0,
     seen:life,check,support:0,seed:Math.random()}
   fx.fires.push(fire)
@@ -154,7 +155,7 @@ function support(fx,f,physics){
   // street does. Grant that once, so a hosed fire still dies down.
   if(floor.obj?.kind==='ruin'&&!f.fed){
     f.fed=true
-    f.fuel=Math.max(f.fuel,rand(60,90))
+    f.fuel=Math.max(f.fuel,between(fx,60,90))
   }
   f.settled=true
   f.support=.56
