@@ -14,11 +14,12 @@ Everything runs from one offline file, in Firefox and Chrome, with no extension 
 | 4 | Ambient occlusion, contact shadows | `occlusion.js` | half-size `rg8`: r = ambient occlusion, g = contact shadow |
 | 5 | City light volume, city proxy reflection | `city-light.js` | light volume textures, block map |
 | 6 | Screen-space reflections | `reflections.js` | half-size `rgba16f`: rgb = radiance, a = confidence |
-| 7 | Lighting and sky | `lighting.js`, `environment.js` | `hdr` rgba16f |
-| 8 | Light pools and contact shade on the ground | `renderer.js` | blended into `hdr` |
-| 9 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into `hdr` |
-| 10 | Particles, fire, tracers, glass shards | `particles.js` | blended into `hdr` |
-| 11 | Temporal filter, exposure, bloom, tone map, sharpen, grain | `post.js` | canvas |
+| 7 | Shadows per pixel | `shade.js` | `rg16f`: r = sunlight, g = light of the strongest flash |
+| 8 | Lighting and sky | `lighting.js`, `environment.js` | `hdr` rgba16f |
+| 9 | Light pools and contact shade on the ground | `renderer.js` | blended into `hdr` |
+| 10 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into `hdr` |
+| 11 | Particles, fire, tracers, glass shards | `particles.js` | blended into `hdr` |
+| 12 | Temporal filter, exposure, bloom, tone map, sharpen, grain | `post.js` | canvas |
 
 ## Module shape
 
@@ -33,6 +34,10 @@ export class Something {
 `frame` (frame.js) has the same names as the `Frame` uniform block, plus `dt`, `arena`, `view`, `quality`.
 Call `ctx.mark('name')` at the start of each pass so the GPU lab can time it. Leave GL state as you found it: depth
 test on, depth writes on, blending off, back-face culling on.
+
+Passes 9 to 11 draw into the lit image alone. Scene depth is a texture they may read, never an attachment: WebGL refuses a
+draw that does both. A shader may use sixteen textures, the most WebGL 2 guarantees. The lighting pass uses twelve plus the sky.
+`test/render-renderer.test.js` and `test/render-glsl.test.js` check all of this for every module that `modules.js` exports.
 
 ## Shader code
 

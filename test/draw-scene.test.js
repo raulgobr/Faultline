@@ -6,7 +6,8 @@ import {Mover,PANELS,ROAD} from '../src/game/movers.js'
 import {ResidentBatch} from '../src/game/resident-batch.js'
 import {Occupants} from '../src/game/occupants.js'
 import {STRIDE} from '../src/game/batches.js'
-import {vec,quat,rot} from '../src/game/common.js'
+import {tree} from '../src/game/flora.js'
+import {vec,quat,rot,seeded} from '../src/game/common.js'
 
 const part=(x=0,extra={})=>({shape:'box',p:vec(x,0,0),s:vec(1,1,1),q:quat(),color:0xffffff,mat:0,param:0,...extra})
 const bench=(x,z,extra={})=>({kind:'bench',p:vec(x,.5,z),q:quat(),s:vec(1,1,1),parts:[part()],...extra})
@@ -46,15 +47,15 @@ test('a standing street uploads nothing when the camera turns or walks',()=>{
 test('a traffic light that changes sends its lenses, not the block',()=>{
   const lamp=bench(0,-6,{kind:'lamp',state:'red',parts:[part(),part(1),part(2,{signal:true,color:0xff0000})]})
   const props=new StreetProps({objects:[lamp,bench(4,-8)]}),world=new ResidentBatch()
-  props.place(world,vec(),100)
+  props.place(world,vec(),2)
   assert.equal(drawn(world),4)
   clean(world)
-  props.place(world,vec(),100)
+  props.place(world,vec(),2)
   const list=world.shapes.get('box')
   assert.ok(!list.dirty)
   lamp.state='green'
   lamp.parts[2].color=0x00ff00
-  props.place(world,vec(),100)
+  props.place(world,vec(),2)
   assert.equal(list.dirtyTo-list.dirtyFrom,1)
   assert.equal(list.array[list.dirtyFrom*STRIDE+13],1)
   assert.equal(drawn(world),4)
@@ -62,12 +63,26 @@ test('a traffic light that changes sends its lenses, not the block',()=>{
 
 test('small fittings come and go with distance, and not twice at the edge',()=>{
   const props=new StreetProps({objects:[bench(0,0,{streetDetail:[part(1),part(2)]})]}),world=new ResidentBatch()
-  const at=z=>{props.place(world,vec(28,0,z),100);return drawn(world)}
-  assert.equal(at(28),3)
-  assert.equal(at(28+28+105),3,'a margin keeps them near the edge')
-  assert.equal(at(28+28+130),1)
-  assert.equal(at(28+28+105),1)
-  assert.equal(at(28+28+95),3)
+  const at=distance=>{props.place(world,vec(28,0,56+distance),2);return drawn(world)}
+  assert.equal(at(0),3)
+  assert.equal(at(255),3,'a margin keeps them near the edge')
+  assert.equal(at(280),1)
+  assert.equal(at(255),1)
+  assert.equal(at(245),3)
+})
+
+test('the trees of a block change their crown with distance and each is drawn once',()=>{
+  const rng=seeded(5),plant=(x,z)=>({kind:'tree',p:vec(x,3,z),q:quat(),s:vec(.5,5.5,.5),parts:tree(rng,1,'oak')})
+  const objects=[plant(3,3),plant(20,30),bench(8,8)],props=new StreetProps({objects}),world=new ResidentBatch(),shadows=new ResidentBatch()
+  const at=distance=>{
+    props.place(world,vec(28,0,56+distance),2)
+    props.cast(shadows,260,2)
+    return [world,shadows].map(b=>[...b.shapes].map(([name])=>name+':'+drawn({shapes:new Map([[name,b.shapes.get(name)]])}))
+      .filter(text=>!text.endsWith(':0')).sort().join(' '))
+  }
+  assert.deepEqual(at(10),['box:1 oakCrown0:2 oakWood:2','box:1 oakCrown1:2 rod:2'])
+  assert.deepEqual(at(120),['box:1 oakCrown1:2 rod:2','box:1 oakCrown2:2 rod:2'])
+  assert.deepEqual(at(300),['box:1 oakCrown2:2 rod:2',''])
 })
 
 test('a packed car follows brakes, dents, lost panels and its wheels',()=>{

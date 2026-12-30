@@ -4,6 +4,7 @@ import {createTextures} from './textures.js'
 import {GeometryPass} from './geometry-pass.js'
 import {GroundPass} from './ground-pass.js'
 import {Shadows} from './shadows.js'
+import {Shade} from './shade.js'
 import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
@@ -13,9 +14,15 @@ import {lighting} from '../game/looks.js'
 
 const none={shapes:new Map()}
 
-// A small data texture that is rewritten when the city changes.
-class DataMap{
-  constructor(ctx,smooth){this.ctx=ctx;this.smooth=smooth;this.texture=ctx.gl.createTexture()}
+// A small data texture that is rewritten when the city changes. It starts as
+// one black texel, so shaders may read it before there is any data.
+export class DataMap{
+  constructor(ctx,smooth){
+    this.ctx=ctx
+    this.smooth=smooth
+    this.texture=ctx.gl.createTexture()
+    this.write(1,1,new Uint8Array(4))
+  }
   write(width,height,data){
     const gl=this.ctx.gl,mode=this.smooth?gl.LINEAR:gl.NEAREST
     gl.activeTexture(gl.TEXTURE0)
@@ -40,6 +47,7 @@ export class Renderer{
     this.geometry=new GeometryPass(ctx,this.textures)
     this.ground=new GroundPass(ctx,this.geometry)
     this.shadows=new Shadows(ctx)
+    this.shade=new Shade(ctx)
     this.lights=new Lights(ctx)
     this.lighting=new Lighting(ctx)
     this.environment=new Environment(ctx)
@@ -48,13 +56,12 @@ export class Renderer{
     this.reflections=new Reflections(ctx)
     this.dust=new Dust(ctx)
     this.volume=new Volume(ctx,this)
-    this.particles=new Particles(ctx,this.geometry)
+    this.particles=new Particles(ctx,this.geometry,this)
     this.post=new Post(ctx)
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
     this.historyMap=new DataMap(ctx,true)
     this.cutMap=new DataMap(ctx,false)
-    this.hdr=ctx.target({colors:[],label:'scene'})
     this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
   }
   set profile(hook){this.ctx.profile=hook}
@@ -77,47 +84,41 @@ export class Renderer{
     const {drawingBufferWidth:w,drawingBufferHeight:h}=this.gl
     this.shadows.resize(quality)
     this.geometry.resize(w,h)
+    this.shade.resize(w,h)
     this.lighting.resize(w,h)
-    this.joinDepth()
     for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.post])m.resize(w,h,quality)
     this.width=w;this.height=h
   }
-  // Blended passes draw into the lit image and test against scene depth.
-  joinDepth(){
-    const gl=this.gl,color=this.lighting.target.texture,depth=this.geometry.target.depth
-    if(this.hdr.color===color&&this.hdr.depth===depth)return
-    Object.assign(this.hdr,{color,depth,width:this.lighting.target.width,height:this.lighting.target.height})
-    gl.bindFramebuffer(gl.FRAMEBUFFER,this.hdr.fbo)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,color,0)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0])
-  }
+  // Lets go of everything that belongs to one city. The dust keeps its grid.
   releaseRun(){
     this.geometry.release()
+    this.shadows.release()
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
     this.arena=null
     this.historyVersion=undefined
     this.dust.clear()
-    this.cityLight.release()
-    this.frame.index=0
+    for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.post])m.release?.()
+    this.frame.release()
+  }
+  enter(arena){
+    if(this.arena)this.releaseRun()
+    this.arena=arena
+    this.scene.setup(arena)
+    this.shadows.reset(arena)
+    this.cityVersion=undefined
   }
   prepare(arena,view,fx){
-    if(arena!==this.arena){
-      if(this.arena)this.releaseRun()
-      this.arena=arena
-      this.scene.setup(arena)
-      this.shadows.reset(arena)
-      this.cityVersion=undefined
-    }
     this.shadows.follow(this.frame)
     if(this.cityVersion!==arena.revision){this.cityVersion=arena.revision;this.shadows.invalidate()}
-    this.scene.update(arena,this.frame.camera,view.quality,this.shadows.isDue(arena.time),view)
+    // Craters first: they may call for a shadow pass, and the scene collects
+    // fresh casters only when one is due.
     if(this.terrain.update(arena.craters)){
       this.cutMap.write(512,1024,this.terrain.mask)
       this.shadows.invalidate()
     }
     this.terrain.nearby(view.eye,view.quality)
+    this.scene.update(arena,this.frame.camera,view.quality,this.shadows.isDue(arena.time),view)
     const history=fx.history,version=history?.version??-2
     if(this.historyVersion!==version){
       this.historyMap.write(history?.size??1,history?.height??1,history?.data??new Uint8Array(4))
@@ -130,11 +131,14 @@ export class Renderer{
     gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.disable(gl.BLEND)
   }
   render(arena,view,fx={},weapon=null){
+    // Before anything else: this replaces the scene and starts a new history.
+    if(arena!==this.arena)this.enter(arena)
     const {ctx,frame,scene}=this,gl=this.gl
     this.setLook(view.look)
     frame.begin(arena,view,this.look,gl.drawingBufferWidth,gl.drawingBufferHeight,this.post.temporal!==false)
     this.resize(frame.quality)
     this.defaults()
+    fx.volumetric=frame.quality>0 // dust.js draws the large clouds
     this.prepare(arena,view,fx)
 
     ctx.upload(ctx.frameBuffer,frame.pack())
@@ -147,7 +151,8 @@ export class Renderer{
 
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
-    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.particles.geometry?.(frame,fx)
     const g=this.geometry.buffers
     ctx.mark('city light')
     this.cityLight.update(frame)
@@ -155,15 +160,19 @@ export class Renderer{
     this.occlusion.render(frame,g)
     ctx.mark('reflections')
     this.reflections.render(frame,g,this.post.history)
+    ctx.mark('shade')
+    this.shade.render(frame,g,this.shadows)
     ctx.mark('lighting')
-    this.lighting.render(frame,g,[this.shadows,this.environment,this.cityLight,this.occlusion,this.reflections])
+    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
+    // Blended passes read scene depth, so they draw into the image alone.
+    // WebGL refuses a draw that samples an attached depth buffer.
     ctx.mark('ground')
-    this.ground.render(frame,g,this.hdr,scene.ground)
+    this.ground.render(frame,g,this.lighting.target,scene.ground)
     ctx.mark('volume')
-    this.dust.step(frame.dt)
-    this.volume.render(frame,g,this.hdr)
+    this.dust.update(frame)
+    this.volume.render(frame,g,this.lighting.target)
     ctx.mark('particles')
-    this.particles.render(frame,g,this.hdr,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
+    this.particles.render(frame,g,this.lighting.target,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
     ctx.mark('post')
     this.post.render(frame,g,this.lighting.target.texture)
     this.defaults()

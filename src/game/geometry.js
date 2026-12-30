@@ -5,6 +5,7 @@ import {crowdShapes} from './crowd-mesh.js'
 import {vehicleShapes} from './automotive.js'
 import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
+import {floraShapes,twigUV} from './flora.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -26,12 +27,11 @@ function cabin(){
   g.computeVertexNormals()
   return g
 }
-// A shallow spray of leaves lets the photographed outer twigs define
-// the silhouette. Half of the triangles carry smaller outlying boughs.
-// These use the same material, instance count and triangle budget.
-function crown(){
+// A shallow spray of four boughs for hedges and planters. Trees have their own
+// meshes in flora.js. Each bough shows one sprite of the twig atlas.
+function hedgeSpray(){
   const data=[]
-  function spray(cx,cy,cz,w,h,angle,cols,rows,tilt){
+  function spray(cx,cy,cz,w,h,angle,cols,rows,tilt,row,col){
     const sn=Math.sin(angle),cs=Math.cos(angle)
     function emit(i,j){
       const u=i/cols,v=j/rows,x=u-.5,y=v-.5
@@ -39,17 +39,17 @@ function crown(){
       const a=w*x,b=h*y,d=w*(curl+tilt*y)
       const nx=x*1.74,ny=y*1.83,nz=.79-Math.abs(x)*.68
       data.push(cx+a*cs+d*sn,cy+b,cz+d*cs-a*sn,
-        nx*cs+nz*sn,ny,nz*cs-nx*sn,u,v)
+        nx*cs+nz*sn,ny,nz*cs-nx*sn,...twigUV(row,col,u,v))
     }
     for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
       emit(i,j);emit(i+1,j);emit(i+1,j+1)
       emit(i,j);emit(i+1,j+1);emit(i,j+1)
     }
   }
-  spray(0,.026,-.074,.96,1,0,3,2,-.12)
-  spray(-.22,-.036,.19,.59,.63,-.69,2,1,-.28)
-  spray(.21,-.055,.15,.65,.59,.83,2,1,-.21)
-  spray(.016,.194,.164,.55,.65,-.13,2,1,-.63)
+  spray(0,.026,-.074,.96,1,0,3,2,-.12,4,3)
+  spray(-.22,-.036,.19,.59,.63,-.69,2,1,-.28,4,2)
+  spray(.21,-.055,.15,.65,.59,.83,2,1,-.21,5,2)
+  spray(.016,.194,.164,.55,.65,-.13,2,1,-.63,4,2)
   return new Float32Array(data)
 }
 // Hit tests and instanced geometry share the same small, immutable meshes.
@@ -70,29 +70,29 @@ export function geometry(){
     rock:new DodecahedronGeometry(.57,0), glass:new IcosahedronGeometry(.58,0)
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
-    leaf:crown(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
+    leaf:hedgeSpray(),...floraShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
     slabA:brokenSlab(8377),slabB:brokenSlab(5579),...personMeshes(),...vehicleShapes(),...meleeShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'
 
-// A repeatable cutout canopy with individually lit leaves, generated once.
-export function foliage(size=384){
-  const data=new Uint8Array(size*size*4), rand=seeded(1914)
-  for(let i=0;i<130;i++){
-    const a=rand()*TAU,r=Math.pow(rand(),.56)*.391
-    const x=(.5+Math.cos(a)*r)*size,y=(.5+Math.sin(a)*r)*size
-    const lobe=size*(.054+rand()*.082)
-    for(let j=0;j<500;j++){
+// A repeatable stand-in for the leaf atlas, one bough of lit leaves in each cell.
+export function foliage(cell=96,cols=4,rows=6){
+  const width=cell*cols,height=cell*rows
+  const data=new Uint8Array(width*height*4),rand=seeded(1914)
+  for(let n=0;n<cols*rows;n++)for(let i=0;i<44;i++){
+    const a=rand()*TAU,r=Math.pow(rand(),.56)*.37
+    const x=(.5+Math.cos(a)*r)*cell,y=(.5+Math.sin(a)*r)*cell,lobe=cell*(.07+rand()*.1)
+    for(let j=0;j<120;j++){
       const b=rand()*TAU,l=Math.pow(rand(),.75)*lobe,dx=Math.cos(b)*l,dy=Math.sin(b)*l
-      const u=Math.round(x+dx),v=Math.round(y+dy),radius=(.7+rand()*1.75)*size/384
-      const bright=clamp(.24+rand()*.45+(dy+.3*dx)/lobe*.27+v/size*.36,.1,1)
-      for(let t=-2;t<=2;t++)for(let k=-2;k<=2;k++){
-        if(t*t+k*k>radius*radius||u+t<0||u+t>=size||v+k<0||v+k>=size)continue
-        const idx=((v+k)*size+u+t)*4
+      const u=Math.round(x+dx),v=Math.round(y+dy)
+      const bright=clamp(.24+rand()*.45+(dy+.3*dx)/lobe*.27+v/cell*.36,.1,1)
+      for(let t=-1;t<=1;t++)for(let k=-1;k<=1;k++){
+        if(u+t<1||u+t>=cell-1||v+k<1||v+k>=cell-1)continue
+        const idx=((Math.floor(n/cols)*cell+v+k)*width+n%cols*cell+u+t)*4
         data[idx]=bright*255;data[idx+1]=bright*229;data[idx+2]=bright*187;data[idx+3]=255
       }
     }
   }
-  return {data,width:size,height:size}
+  return {data,width,height}
 }

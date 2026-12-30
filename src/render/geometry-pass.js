@@ -1,6 +1,9 @@
 import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
 import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
+import {leafSway} from './materials/foliage.js'
+import {boatSail} from './materials/water.js'
+import {Shoreline} from './materials/shoreline.js'
 import {geometry} from '../game/geometry.js'
 
 const varyings=way=>['vec3 w','vec3 n','vec3 local','vec3 face','vec2 uv'].map(v=>`${way} ${v};`).join('\n')+
@@ -21,6 +24,7 @@ layout(location=5) in vec4 rotation;
 layout(location=6) in vec4 pigment;
 ${varyings('out')}
 vec3 turn(vec3 p){return p+2.*cross(rotation.xyz,cross(rotation.xyz,p)+rotation.w*p);}
+${leafSway}${boatSail}
 void main(){
   id=dimensions.w;
   seed=center.w;
@@ -70,15 +74,8 @@ void main(){
     uv*=max(vec2(1.),floor(dimensions.xy/vec2(5.2,4.)+.5));
     paneAxis=turn(vec3(1.,0.,0.));
   }
-  if(id==9.){
-    local.z*=dimensions.x;
-    float phase=time*1.58+center.x*.37+center.z*.27;
-    float sway=sin(phase)+.27*sin(2.07*phase+seed+w.y);
-    local+=normal*(.025*dimensions.x*sin(seed*6.37+dot(st,vec2(8.15,10.43))));
-    w=center.xyz+turn(local);
-    w.xz+=vec2(.073,.035)*sway*(.24+.76*st.y*st.y);
-    if(seed>2.)uv.x=1.-uv.x;
-  }
+  if(id==9.)swayLeaf();
+  if(id==5.&&pigment.a<-900.)sail();
   gl_Position=pass*vec4(w,1.);
   if(device>.5)gl_Position.z=mix(-gl_Position.w,gl_Position.z,.032);
 }
@@ -104,6 +101,7 @@ bool torn;
 `+materialCommon+materialSource+`
 void main(){
   ${coverage}
+  if(dugOut())discard;
   N=normalize(n);
   if(!gl_FrontFacing&&id!=9.)N=-N;
   // The device lives in camera space. Everything else is in the world.
@@ -117,6 +115,7 @@ void main(){
   if(torn)plane+=vec2(dot(tint.rgb,vec3(19.,11.,7.)),dot(tint.rgb,vec3(5.,3.,41.)));
   Surface s=Surface(base,.8,0.,.04,N,vec3(0.),1.,mover>.5?4:0);
   ${materialMain}
+  weather(s);
   // Curvature inside a pixel becomes roughness, so highlights never sparkle.
   vec3 dx=dFdx(s.normal),dy=dFdy(s.normal);
   float a=s.rough*s.rough;
@@ -145,12 +144,6 @@ void main(){
 }
 `
 
-function attribute(gl,index,size,stride,offset,divisor){
-  gl.enableVertexAttribArray(index)
-  gl.vertexAttribPointer(index,size,gl.FLOAT,false,stride*4,offset*4)
-  gl.vertexAttribDivisor(index,divisor)
-}
-
 // Share equal corners of a triangle list, so the card shades each once.
 function indexed(data){
   const known=new Map(),index=new Uint16Array(data.length/8),kept=[]
@@ -166,6 +159,13 @@ function indexed(data){
   return {index,corners:new Float32Array(kept)}
 }
 
+const stillWater=new Float32Array(32)
+function attribute(gl,index,size,stride,offset,divisor){
+  gl.enableVertexAttribArray(index)
+  gl.vertexAttribPointer(index,size,gl.FLOAT,false,stride*4,offset*4)
+  gl.vertexAttribDivisor(index,divisor)
+}
+
 export class GeometryPass{
   constructor(ctx,textures){
     this.ctx=ctx
@@ -173,9 +173,12 @@ export class GeometryPass{
     this.surface=ctx.program(instanceVertex,surfaceFragment,'surface')
     this.depth=ctx.program(instanceVertex,depthFragment,'depth')
     this.rooms=ctx.program(instanceVertex,roomFragment,'rooms')
+    this.shoreline=new Shoreline(ctx)
     this.lists=new Map()
     this.shapes={}
     const gl=ctx.gl
+    // The index buffer binding belongs to the bound vertex array.
+    gl.bindVertexArray(null)
     for(const [name,array] of Object.entries(geometry())){
       const {index,corners}=indexed(array),buffer=gl.createBuffer(),elements=gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
@@ -198,26 +201,24 @@ export class GeometryPass{
   release(){
     for(const d of this.lists.values()){this.ctx.gl.deleteBuffer(d.buffer);this.ctx.gl.deleteVertexArray(d.vao)}
     this.lists.clear()
+    this.shoreline.city=null
   }
-  // Lists that are rewritten in every frame get fresh storage each time.
-  // Resident lists keep theirs, with the spare room of the array, and
-  // receive only the range that changed (see render-scene.js).
+  // Instance lists may name the changed range. Without one, all is sent.
   upload(list,d){
-    const gl=this.ctx.gl,floats=list.count*16
+    const gl=this.ctx.gl,size=list.count*16,from=list.dirtyFrom,partial=from>=0
     gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
-    if(list.dirtyFrom>=0&&d.size>=floats){
-      const from=list.dirtyFrom,to=Math.min(list.dirtyTo,list.count)
+    if(partial&&d.size>=size){
+      // The range may lie behind the end of a list that shrank. WebGL reads
+      // a length of zero as "everything", so an empty range sends nothing.
+      const to=Math.min(list.dirtyTo,list.count)
       if(to>from)gl.bufferSubData(gl.ARRAY_BUFFER,from*64,list.array,from*16,(to-from)*16)
-    }else if(list.fixed){
-      d.size=list.array.length
-      gl.bufferData(gl.ARRAY_BUFFER,d.size*4,gl.DYNAMIC_DRAW)
-      gl.bufferSubData(gl.ARRAY_BUFFER,0,list.array,0,floats)
     }else{
-      d.size=floats
-      gl.bufferData(gl.ARRAY_BUFFER,list.array,gl.STREAM_DRAW,0,floats)
+      // A list that grows by ranges gets its spare rows at once.
+      d.size=partial?list.array.length:size
+      gl.bufferData(gl.ARRAY_BUFFER,list.array,gl.DYNAMIC_DRAW,0,d.size)
     }
     list.dirty=false
-    if(list.dirtyFrom!==undefined)list.dirtyFrom=list.dirtyTo=-1
+    if(from!==undefined)list.dirtyFrom=list.dirtyTo=-1
   }
   draw(batch){
     if(!batch)return
@@ -229,15 +230,17 @@ export class GeometryPass{
       if(!d){
         d={vao:gl.createVertexArray(),buffer:gl.createBuffer(),size:0}
         this.lists.set(list,d)
+        list.dirty=true
         gl.bindVertexArray(d.vao)
         gl.bindBuffer(gl.ARRAY_BUFFER,shape.buffer)
         attribute(gl,0,3,8,0,0);attribute(gl,1,3,8,3,0);attribute(gl,2,2,8,6,0)
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shape.elements)
         gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
         for(let i=0;i<4;i++)attribute(gl,3+i,4,16,i*4,1)
+        list.dirtyFrom!==undefined&&(list.dirtyFrom=list.dirtyTo=-1)
       }else gl.bindVertexArray(d.vao)
-      if(list.dirty||!d.size)this.upload(list,d)
-      const open=name.startsWith('leaf')
+      if(list.dirty)this.upload(list,d)
+      const open=name==='leaf'
       if(open)gl.disable(gl.CULL_FACE)
       gl.drawElementsInstanced(gl.TRIANGLES,shape.vertices,gl.UNSIGNED_SHORT,0,list.count)
       if(open)gl.enable(gl.CULL_FACE)
@@ -257,6 +260,7 @@ export class GeometryPass{
   }
   render(frame,scene,terrain,fx,weapon,history,cut){
     const gl=this.ctx.gl,t=this.textures
+    this.shoreline.update(frame.arena.city)
     this.target.bind()
     gl.clearColor(0,0,0,0)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -264,6 +268,8 @@ export class GeometryPass{
     p.set('pass',frame.viewProj.elements).set('device',0).set('mover',0).set('excavation',0)
     for(const name of ['turbulence','labels','leaves','interiors','stores','glassMap'])p.tex(name,t[name])
     p.tex('pbrColor',t.pbrColor,gl.TEXTURE_2D_ARRAY).tex('pbrDetail',t.pbrDetail,gl.TEXTURE_2D_ARRAY).set('pbrMean',t.pbrMean)
+    this.shoreline.bind(p,frame.time)
+    p.set('ripples',fx.ripples??stillWater)
     p.tex('officeView',this.roomTarget.texture).tex('historyMap',history).tex('excavationMap',cut)
     this.draw(scene.world)
     if(terrain.active)p.set('excavation',1)
@@ -273,6 +279,7 @@ export class GeometryPass{
       this.draw(terrain.surface)
       this.draw(terrain.stones)
     }
+    for(const sector of scene.far)if(sector.visible)this.draw(sector.batch)
     p.set('mover',1)
     this.draw(scene.moving)
     this.draw(fx.opaque)

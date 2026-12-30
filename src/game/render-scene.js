@@ -6,7 +6,8 @@
 //
 //   batch          contents                                    rewritten
 //   world          towers, street furniture, bridges, ruins    changed owners
-//   terrain        ground, roads, far shore                    never
+//   terrain        ground, roads, fixed parts                  never
+//   far[i].batch   far shore sectors and boats, if .visible    never
 //   moving         traffic, crews, people, debris, sections    every frame
 //   rooms          people in windows, drivers                  when posed
 //   ground.shade   contact shade, ground.spill light pools     every frame
@@ -18,22 +19,23 @@
 //
 // Uploads. When `dirty` is set, send all of the list if dirtyFrom is -1, else
 // instances dirtyFrom to min(dirtyTo, count). Then clear dirty and set both to
-// -1. A list whose `fixed` is above 0 keeps its first `fixed` instances from
-// frame to frame, so give its buffer room to grow and update it in place.
+// -1. The first `fixed` instances of a list stay from frame to frame.
 //
 // Static geometry is resident: it is not culled against the view, because
 // submitting it costs the card less than choosing it costs the processor.
-// The unit of change is an owner (resident-batch.js): one tower, block of
-// street furniture, bridge or ruin. An owner is packed again when it is
-// damaged or when its distance crosses a detail band, and only its range is
-// sent. Owners carry `distance` (squared, eye to bounds). arrange() stores the
-// near ones first, which keeps overdraw low. Bounds of the chunks:
+// The unit of change is an owner (resident-batch.js): one tower, one bridge,
+// one ruin, or the furniture, trees or signal lenses of one block. An owner is
+// packed again when it is damaged or when its distance crosses a detail band,
+// and only its range is sent. Gaps between owners hold zero-sized instances.
+// Owners carry `distance` (squared, eye to bounds). arrange() stores the near
+// ones first, which keeps overdraw low. Bounds of the chunks:
 // towers[i].b {x,z,w,d,base,top}, props.blocks[i] {x,z} 56 m square,
-// ruins[i].ruin {p,s}, bridges[i].bridge.units[j] {p,radius}.
+// ruins[i].ruin {p,s}, bridges[i].bridge.units[j] {p,radius}, far[i] {center,radius}.
 import {vec,quat,ID,MAT as M} from './common.js'
 import {Batch,bodyModel} from './batches.js'
 import {ResidentBatch} from './resident-batch.js'
-import {StreetProps} from './street-props.js'
+import {StreetProps,treeView,treeLevel,fittings} from './street-props.js'
+import {farSectors} from './far-sectors.js'
 import {towerModel,towerCasters,mountedCasters} from './tower-parts.js'
 import {PANELS,ROAD,OUTLINE,HULLS} from './movers.js'
 import {GroundLight} from './ground-light.js'
@@ -46,7 +48,7 @@ const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
 // Metres at low, medium and high detail.
 const towerBands=[68,110,165], skylineBands=[114,190,330]
 const rubbleNear=[16,40,90], rubbleMid=[54,120,220]
-const fittings=[60,140,250], mountedReach=[77,94,130]
+const mountedReach=[77,94,130]
 const bodyReach=[52,80,120], roadReach=[102,166,250]
 const casterReach=[91,177,260], debrisReach=[115,200,320]
 // Cars carry their fine trim only inside this distance (see updateCar).
@@ -77,13 +79,15 @@ export class SceneBatches{
     this.models=new WeakMap()
     this.sections=new WeakMap()
     this.towers=[]
+    this.far=[]
     this.ruins=[]
     this.lost=[]
     this.bridges=[]
   }
   setup(arena){
     this.terrain.reset()
-    this.terrain.parts(arena.city.fixed)
+    this.terrain.parts(arena.city.fixed.filter(a=>a.sector===undefined))
+    this.far=farSectors(arena.city)
     for(const batch of [this.world,this.shadowCity,this.mounted,this.shadowObjects])batch.empty()
     this.towers=arena.city.towers.map(b=>({b,lod:-1,cache:null,distance:0,mounted:false}))
     this.bridges=(arena.bridges||[]).map(bridge=>({bridge,revision:bridge.revision,still:SETTLED,resident:false,casts:false,distance:1e9}))
@@ -112,15 +116,16 @@ export class SceneBatches{
   update(arena,cam,quality,castShadows,view){
     this.camera(cam)
     const eye=cam.position,detail=quality==='high'?2:quality==='medium'?1:0
+    for(const g of this.far)g.visible=this.visible(g.center.x-eye.x,g.center.y-eye.y,g.center.z-eye.z,g.radius)
     this.placeTowers(arena,eye,detail)
     this.placeRuins(arena,eye,detail)
     this.placeBridges()
     // What was set loose leaves the resident lists in the frame it moves.
     this.props.track(arena)
-    this.props.place(this.world,eye,fittings[detail])
+    this.props.place(this.world,eye,detail)
     if(!this.arranged||this.world.wasted>WASTE)this.world.arrange(nearFirst)
     this.arranged=true
-    if(castShadows)this.castStill(casterReach[detail])
+    if(castShadows)this.castStill(casterReach[detail],detail)
     this.moving.reset()
     this.ground.begin(detail,arena)
     this.lightGround(eye)
@@ -221,9 +226,9 @@ export class SceneBatches{
   }
   // Casters that stand still come first in shadowObjects and stay there. The
   // lists are drawn only after a cast, so they are never changed in between.
-  castStill(reach){
+  castStill(reach,detail){
     const shadows=this.shadowObjects
-    this.props.cast(shadows,reach)
+    this.props.cast(shadows,reach,detail)
     for(const entry of this.lost)shadows.put(entry)
     this.lost.length=0
     for(const entry of this.ruins)if(!entry.casts){
@@ -298,13 +303,15 @@ export class SceneBatches{
         if(o.fractureParts&&dist<far)moving.place(this.model(o.fractureParts),p,q)
         continue
       }
-      moving.parts(o.parts,p,q)
+      if(o.kind==='tree')treeView(moving,o,treeLevel(dist,detail))
+      else moving.parts(o.parts,p,q)
       if(o.streetDetail&&dist<fittings[detail]**2)moving.parts(o.streetDetail,p,q)
     }
   }
   castOther(o){
     const shadow=this.shadowObjects
-    if(o.kind==='tree'||o.kind==='lamp')shadow.parts(o.parts,o.p,o.q)
+    if(o.kind==='tree')treeView(shadow,o,1)
+    else if(o.kind==='lamp')shadow.parts(o.parts,o.p,o.q)
     else if(o.military&&o.hulls){
       for(const a of o.hulls)shadow.add('box',temp.copy(a.p).applyQuaternion(o.q).add(o.p),a.s,tq.multiplyQuaternions(o.q,a.q||ID))
     }else if(o.s.lengthSq()>.36)shadow.add('box',o.p,o.s,o.q)
@@ -345,7 +352,7 @@ export class SceneBatches{
     if(near&&o.fractureParts)moving.place(this.model(o.fractureParts),o.p,o.q)
   }
   placePeople(crowd,eye,castShadows){
-    for(const a of crowd.shown||crowd.people||[])this.ground.foot(a,a.p.distanceToSquared(eye))
+    for(const a of crowd.people||[])this.ground.foot(a,a.p.distanceToSquared(eye))
     this.moving.parts(crowd.parts)
     if(!castShadows)return
     const boxes=this.shadowObjects.list('box')

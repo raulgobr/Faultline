@@ -99,22 +99,3 @@ test('replacing one owner sends only its own range',()=>{
   assert.equal(list.array[0],0)
   assert.equal(list.array[list.dirtyFrom*STRIDE],50)
 })
-
-test('the renderer updates resident lists in place and sends no empty range',()=>{
-  const gpu=card(),list=new Instances(8)
-  for(let i=0;i<4;i++)list.push(vec(i),vec(1),rot(),0,0,0,1)
-  list.fixed=4
-  gpu.send(list)
-  assert.ok(gpu.holds(list)&&!list.dirty&&list.dirtyFrom===-1)
-  list.array[2*STRIDE]=7
-  list.mark(2,3)
-  assert.deepEqual(gpu.send(list),[['range',2,1]])
-  // A length of 0 would mean "to the end of the array" in WebGL.
-  list.reset()
-  assert.deepEqual(gpu.send(list),[])
-  list.push(vec(8),vec(1),rot(),0,0,0,1)
-  assert.deepEqual(gpu.send(list),[['range',4,1]])
-  for(let i=0;i<9;i++)list.push(vec(i),vec(1),rot(),0,0,0,1)
-  gpu.send(list)
-  assert.ok(gpu.holds(list),'a list that outgrew its buffer is sent whole')
-})
