@@ -133,6 +133,7 @@ export class Graphics{
       if(!next)continue
       this.next=null
       try{
+        next.allQualities()
         await next.ctx.compiled(pause)
         if(gl===this.gl&&!gl.isContextLost())this.renderer=next
       }catch(error){this.refuse(gl,'The graphics driver rejected a shader',error)}

@@ -1,4 +1,5 @@
 import {renderSize} from './game/viewport.js'
+import {drained} from './game/card.js'
 
 const patience=40          // milliseconds to spend on a picture in full size
 const stages=8             // the temporal filter gains little after that
@@ -42,19 +43,12 @@ async function readBack(gl){
   gl.bufferData(gl.PIXEL_PACK_BUFFER,width*height*4,gl.STREAM_READ)
   gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,0)
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)
-  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-  gl.flush()
-  const until=performance.now()+3000
-  while(!gl.isContextLost()&&gl.getSyncParameter(fence,gl.SYNC_STATUS)!==gl.SIGNALED){
-    if(performance.now()>until)throw Error('The graphics card did not answer')
-    await new Promise(done=>setTimeout(done,8))
-  }
+  await drained(gl)
   if(gl.isContextLost())throw Error('The graphics card was reset')
   const pixels=new Uint8Array(width*height*4)
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,buffer)
   gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,pixels)
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)
-  gl.deleteSync(fence)
   gl.deleteBuffer(buffer)
   return {pixels,width,height}
 }

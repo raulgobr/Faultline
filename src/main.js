@@ -32,7 +32,7 @@ const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
 const jump=20              // metres in one frame that count as a camera cut
-let arena,player,fx,device,input
+let run,arena,player,fx,device,input
 let screen='menu', mode='free', elapsed=0, previous=0, frameId
 let performanceInfo=false, simulated=0, drawn=0, lastScale=1, lastEye=null
 
@@ -193,7 +193,7 @@ function releaseRun(){
   map.releaseRun()
   if(arena)graphics.releaseRun()
   arena?.dispose()
-  arena=player=device=fx=null
+  run=arena=player=device=fx=null
 }
 function menu() {
   changeScreen('menu')
@@ -213,6 +213,7 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
     device.landing(.5*(obj.mass||obj.liveVolume||8)*speed*speed,p,player)
   }
   fx.emit(kind,p,size,player.eye,dir,obj)
+  arena?.dust?.event(kind,p,size,dir,obj)
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
@@ -229,6 +230,10 @@ function prepare(){
 async function makeRun(){
   const first=!graphics.ready
   const progress=new Progress(ui.progress,first?undefined:runWork)
+  // Recordings are synthesised now. The browser keeps the device silent
+  // until the first click.
+  if(first)audio.unlock()
+  await progress.pause('sound')
   const [run]=await Promise.all([createRun(emit,progress),first&&graphics.prepare(progress.pause)])
   await Promise.all([settle(run,progress),first&&graphics.complete(progress.pause)])
   progress.close('shader')
@@ -239,15 +244,23 @@ const imageKey=({look,quality,scale})=>[look,quality,scale].join()
 // The first frames upload the city and let the driver finish its programs.
 function practise(run){
   tuned=imageKey(ui.settings)
-  return run.practice??=rehearse(run,graphics,()=>{
-    const rendering=budget.settings(ui.settings.quality,graphics.software,autoStart)
-    graphics.resize(imageChoice(rendering.scale))
-    return compose(run.player,rendering)
-  }).then(()=>{
+  return run.practice??=(async()=>{
+    ui.practise(true)
+    try{
+      await rehearse(run,graphics,()=>{
+        const rendering=budget.settings(ui.settings.quality,graphics.software,autoStart)
+        graphics.resize(imageChoice(rendering.scale))
+        const view=compose(run.player,rendering)
+        view.alpha=1
+        map.draw(run.arena,run.player)
+        paint(run,view,stepSize)
+        overlay(run,view)
+      })
+    }finally{ui.practise(false)}
     run.ready=true
     ui.progress(1)
     document.body.dataset.ready='true'
-  })
+  })()
 }
 async function background(){
   try{
@@ -286,7 +299,8 @@ async function start(nextMode) {
     begin(next)
   }catch(error){failed(error)}
 }
-function begin(run){
+function begin(made){
+  run=made
   next=null
   document.body.dataset.ready=''
   ;({arena,player,fx,device}=run)
@@ -416,20 +430,24 @@ function simulate(steps,dt){
     arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire()})
     arena.crowd.step(stepSize,player.eye,player)
     fx.step(stepSize,arena)
+    arena.dust.step(stepSize,arena)
   }
 }
 function draw(rendering,age){
   const view=compose(player,rendering)
   motion.frame(view,clock.alpha)
+  if(!paint(run,view,clock.dt))return recover()
+  if(performanceInfo)measure(view,age)
+  audio.update(player.eye,player.dir,player.velocity.length(),player.slow,!!arena.beam,!!arena.held,arena,fx)
+  overlay(run,view)
+}
+function paint({arena,player,fx,device},view,dt){
   arena.crowd.build(view)
-  const weapon=device.update(clock.dt,elapsed,view.aspect,player,arena)
+  const weapon=device.update(dt,elapsed,view.aspect,player,arena)
   const visibleWeapon=player.cleanView||capture.clean||player.vanished?null:weapon
   const effects=fx.build(arena,view,player)
   const picture=()=>graphics.draw(arena,view,effects,visibleWeapon)
-  const drew=capture.wanted?capture.take(graphics,picture):picture()
-  if(!drew)return recover()
-  if(performanceInfo)measure(view,age)
-  overlay(view)
+  return capture.wanted?capture.take(graphics,picture):picture()
 }
 function measure(view,age){
   const {width,height}=graphics.canvas
@@ -439,7 +457,7 @@ function measure(view,age){
   meterPanel.dataset.key=key
   meterPanel.textContent=key+'\n'+(sample||'Measuring frame times…')
 }
-function overlay(view){
+function overlay({arena,player,fx},view){
   targetCanvas.hidden=!ui.settings.targets||player.cleanView||!arena.response.level
   if(!targetCanvas.hidden)targets.draw(arena,view,player)
   const tool=TOOLS[player.weapon]
@@ -448,7 +466,6 @@ function overlay(view){
   const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished?
     bladeRay(arena,player.eye,player.dir,tool.reach,solid):solid
   const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
-  audio.update(player.eye,player.dir,player.velocity.length(),player.slow,!!arena.beam,!!arena.held,arena,fx)
   ui.update({
     view,simTime:arena.time,strikes:arena.strikes,spread:dispersion(arena),
     throwState:arena.held&&!player.cleanView?throwState(arena,player.eye,player.dir):null,

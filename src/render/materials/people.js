@@ -55,7 +55,7 @@ void clothSurface(inout Surface s,float px){
     s.ao*=1.-.32*smoothstep(.5,.18,drape.x);
   }
   vec3 c=max(base,vec3(.012));
-  float thread=resolved(.0028,px),knit=resolved(.009,px);
+  float thread=resolved(.0028,px);
   if(limb&&blue){
     // Denim: a diagonal twill, worn pale on the thigh and the knee.
     float twill=fract((local.y+atan(local.x,local.z)*.07)*430.)-.5;
@@ -65,9 +65,9 @@ void clothSurface(inout Surface s,float px){
     s.rough=.86;
   }else{
     // Wool and cotton scatter in fibres: slightly mottled, no highlight.
-    vec4 yarn=grain3(local*vec3(150.,230.,150.));
-    c*=1.+(yarn.x-.5)*(.36*knit)+(hash13(floor(local*700.))-.5)*.22*thread;
-    relief(s,yarn.yzw*.09*knit);
+    vec4 yarn=grain3(local*vec3(330.,480.,330.));
+    c*=1.+(yarn.x-.5)*.22*thread+(grain3(local*vec3(23.,17.,23.)-who).x-.5)*.14;
+    relief(s,yarn.yzw*.045*thread);
     s.rough=.92;
   }
   if(vivid&&seed==3.){
@@ -77,6 +77,14 @@ void clothSurface(inout Surface s,float px){
     c=mix(min(c*1.15,vec3(.9)),vec3(.52,.53,.55),tape);
     s.rough=mix(s.rough,.42,tape);
   }
+  // A row of stitches along the hem, and a closed front on half of the coats.
+  float hem=lineAA(abs(uv.y-.045)*size.y,.0013,px);
+  if(seed==3.&&!vivid&&fract(dot(tint.rgb,vec3(17.,41.,29.)))>.5&&local.z>0.&&along<.86){
+    hem=max(hem,lineAA(abs(local.x-.004),.0022,px));
+    relief(s,vec3(smoothstep(.02,.0,local.x)*step(0.,local.x+.004)*.35,0.,0.)*resolved(.03,px));
+  }
+  c*=1.-.45*hem;
+  s.ao*=1.-.3*hem;
   // Loose fibres catch light along the outline.
   float nv=clamp(dot(s.normal,V),0.,1.);
   s.albedo=min(c*(.92+.6*pow(1.-nv,3.)),vec3(.88));

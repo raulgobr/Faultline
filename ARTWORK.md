@@ -47,3 +47,31 @@ A perfectly square, high resolution seamless photographic texture of a single we
 Atlas of 24 twig sprites, 1024 x 1536 pixels, four columns by six rows. Each row holds one tree species: plane, honey locust, pin oak, ginkgo, ornamental pear and linden. `tools/art/canopy.py` composes it, and `src/game/flora.js` reads it.
 
 Source: leaf scans LeafSet002, LeafSet010, LeafSet014, LeafSet024, LeafSet027 and LeafSet030 from [ambientCG](https://ambientcg.com), 2K-JPG. Licence: Creative Commons CC0 1.0 (public domain). The script draws the ginkgo leaves itself.
+
+## Photographed skies in v0.8
+
+The three light settings use real skies from [Poly Haven](https://polyhaven.com/license). All three are CC0 1.0, so they may be used and changed without a credit. The credit is given here anyway.
+
+| File | Photograph | Author |
+|---|---|---|
+| `public/art/sky/day.webp` | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, sky edit by Jarod Guest |
+| `public/art/sky/gold.webp` | [Table Mountain 1 (Pure Sky)](https://polyhaven.com/a/table_mountain_1_puresky) | Greg Zaal, sky edit by Jarod Guest |
+| `public/art/sky/rain.webp` | [Overcast Soil (Pure Sky)](https://polyhaven.com/a/overcast_soil_puresky) | Sergej Majboroda, sky edit by Jarod Guest |
+
+Changes to each photograph:
+
+- White balance moved towards the D65 white of a screen, with a city tint in the lowest degrees of the sky.
+- Panorama turned so that the sun crosses the street grid at an angle. The evening sun keeps its old direction.
+- Sun disc taken out and measured. The game draws the disc itself and lights the city with the measured colour. The rain photograph has no direct sun, so a tenth of its light was moved into a veiled sun by hand.
+- Everything below the horizon replaced by grey-brown haze.
+- Brightness scaled, with the measured ratio of sun to sky kept, so that a white wall facing the sun reaches 4 in daylight, 2 in the evening and 0.9 after rain.
+
+The files are not ordinary pictures. The upper half holds the sky in a brightness curve that covers its full range. The lower half holds what the upper half lost to compression, enlarged 16 times, which keeps clear blue free of bands. `public/art/sky/manifest.json` describes the format and lists sun direction, sun colour, sky light and source of each file.
+
+To build them again from the originals (about 55 MB of downloads, checked against the published MD5):
+
+```sh
+python3 tools/art/build-sky.py <folder for the originals>
+```
+
+`node tools/sky/run.mjs` measures the result on the graphics card, with `--browser=firefox` in Firefox and with `--shots` as pictures of test spheres.

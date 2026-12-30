@@ -1,6 +1,17 @@
 const probes=[3,6,9,12,15]
 const every=40
 
+// Resolves when the card has finished everything it was given so far.
+export async function drained(gl,limit=20000){
+  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),until=performance.now()+limit
+  gl.flush()
+  while(!gl.isContextLost()&&gl.getSyncParameter(fence,gl.SYNC_STATUS)!==gl.SIGNALED){
+    if(performance.now()>until)throw Error('The graphics card did not answer')
+    await new Promise(done=>setTimeout(done,6))
+  }
+  gl.deleteSync(fence)
+}
+
 // Tells whether the graphics card keeps up. Timer queries would say more,
 // but Firefox does not offer them. A fence behind every frame answers the
 // question that matters: is the card still drawing the last frame when the

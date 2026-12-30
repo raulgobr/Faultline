@@ -42,6 +42,8 @@ export class Program{
   finish(){
     const gl=this.gl
     if(!gl.getProgramParameter(this.id,gl.LINK_STATUS)){
+      // A lost context has neither a status nor a log.
+      if(gl.isContextLost())throw Error(this.label+': WebGL context lost')
       const log=this.shaders.map(s=>gl.getShaderInfoLog(s)).filter(Boolean).join('\n')||gl.getProgramInfoLog(this.id)
       throw Error(this.label+': '+log)
     }
@@ -50,7 +52,8 @@ export class Program{
     this.uniforms=new Map()
     gl.useProgram(this.id)
     const samplers=new Set([gl.SAMPLER_2D,gl.SAMPLER_3D,gl.SAMPLER_CUBE,gl.SAMPLER_2D_SHADOW,
-      gl.SAMPLER_2D_ARRAY,gl.INT_SAMPLER_2D,gl.UNSIGNED_INT_SAMPLER_2D])
+      gl.SAMPLER_2D_ARRAY,gl.SAMPLER_2D_ARRAY_SHADOW,gl.INT_SAMPLER_2D,gl.UNSIGNED_INT_SAMPLER_2D,
+      gl.INT_SAMPLER_3D,gl.UNSIGNED_INT_SAMPLER_3D])
     let unit=0
     const count=gl.getProgramParameter(this.id,gl.ACTIVE_UNIFORMS)
     for(let i=0;i<count;i++){
@@ -156,11 +159,13 @@ export class Target{
     gl.viewport(0,0,this.width,this.height)
     return this
   }
+  // The next resize() allocates again, also at the same size.
   release(){
     for(const t of this.textures)this.gl.deleteTexture(t)
     if(this.depthFormat&&this.depth)this.gl.deleteTexture(this.depth)
     this.textures=[]
     if(this.depthFormat)this.depth=null
+    this.width=this.height=0
   }
 }
 
@@ -173,7 +178,7 @@ export class RenderContext{
     this.floatLinear=!!gl.getExtension('OES_texture_float_linear')
     this.anisotropy=gl.getExtension('EXT_texture_filter_anisotropic')
     this.parallel=gl.getExtension('KHR_parallel_shader_compile')
-    this.programs=[]
+    this.compiling=new Set()
     this.empty=gl.createVertexArray()
     this.frameBuffer=this.uniformBuffer(FRAME_SLOT)
     this.lightBuffer=this.uniformBuffer(LIGHT_SLOT)
@@ -200,22 +205,25 @@ export class RenderContext{
   }
   program(vert,frag,label){
     const program=new Program(this.gl,vert,frag,label)
-    this.programs.push(program)
+    for(const p of this.compiling)if(!p.shaders)this.compiling.delete(p)
+    this.compiling.add(program)
     return program
   }
   screen(frag,label){return this.program(screenVertex,frag,label)}
-  // Resolves when every shader is ready to draw, without waiting inside a
-  // call. `pause` gives the page a turn and is told how many are left.
+  // Resolves when every shader so far is ready to draw, without waiting
+  // inside a call. `pause` gives the page a turn, 'driver' a longer one.
   async compiled(pause){
-    const {gl,parallel}=this
-    const open=new Set(this.programs)
-    while(open.size&&!gl.isContextLost()){
-      for(const p of open)if(!p.shaders||!parallel||gl.getProgramParameter(p.id,parallel.COMPLETION_STATUS_KHR)){
+    const {gl,parallel,compiling}=this
+    while(compiling.size&&!gl.isContextLost()){
+      let found=0
+      for(const p of compiling){
+        if(p.shaders&&parallel&&!gl.getProgramParameter(p.id,parallel.COMPLETION_STATUS_KHR))continue
         if(p.shaders)p.finish()
-        open.delete(p)
+        compiling.delete(p)
+        found++
         await pause('shader')
       }
-      if(open.size)await pause('driver')
+      if(!found)await pause('driver')
     }
   }
   target(options){return new Target(this.gl,options)}

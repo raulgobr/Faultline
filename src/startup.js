@@ -5,16 +5,19 @@ import {Response} from './game/response.js'
 import {Player} from './game/player.js'
 import {Device} from './game/device.js'
 import {Effects} from './game/effects.js'
+import {drained} from './game/card.js'
+import {DustFeed} from './game/dust-feed.js'
 import {TOOLS} from './game/common.js'
 import {pictureCount} from './render/art.js'
 import {textureStepCount} from './render/textures.js'
 
 const slice=9              // milliseconds of work before the page gets a turn
-const warmSteps=48, warmFrames=12
+const warmSteps=48, warmFrames=14, mostFrames=60
+const smooth=34            // milliseconds between two frames that look even
 // Typical milliseconds for one piece of each kind of work. The line shows
 // finished work against all work, so it never runs ahead or waits at the end.
-const price={picture:9,physics:120,texture:5,shader:22,city:420,colliders:6,crowd:160,step:7,frame:22}
-const pieces={picture:pictureCount,physics:1,texture:textureStepCount,shader:40,city:1,colliders:260,crowd:1,
+const price={sound:90,picture:9,physics:120,texture:5,shader:22,city:420,colliders:6,crowd:160,step:7,frame:22}
+const pieces={sound:1,picture:pictureCount,physics:1,texture:textureStepCount,shader:70,city:1,colliders:260,crowd:1,
   step:warmSteps,frame:warmFrames}
 // What is left to do for a second city.
 export const runWork=['city','colliders','crowd','step','frame']
@@ -81,6 +84,7 @@ export async function createRun(emit,progress){
   progress.close('colliders')
   await turn()
   arena.fx=run.fx
+  arena.dust=new DustFeed()
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,run.player)
   await pause('crowd')
@@ -95,30 +99,43 @@ export async function settle(run,progress){
     arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:false})
     arena.crowd.step(stepSize,player.eye,player)
     fx.step(stepSize,arena)
+    arena.dust.step(stepSize,arena)
     await progress.pause('step')
   }
 }
 
-// Drivers finish a program and fill their caches at its first draw. Show the
-// opening view with every tool and with explosions that never happen, all
-// behind the title. `compose` makes the view of the coming run.
 const spectacle=['blast','impact','snap','splash','excavate','shoot']
-export async function rehearse(run,graphics,compose){
-  const {arena,player}=run,{pause}=run.progress
-  const fx=new Effects(),device=new Device(),equipped=player.weapon
-  fx.craters=arena.craters
+// The next displayed frame. Hidden tabs do not get any.
+const beat=()=>new Promise(done=>{
+  const timer=setTimeout(done,150)
+  requestAnimationFrame(()=>{clearTimeout(timer);done()})
+})
+// Drivers finish a program at its first draw, and browsers do the same for
+// the HUD. Play the opening view behind the title until frames arrive
+// evenly, with every tool in hand and explosions that never happen. `show`
+// draws one frame of the run.
+export async function rehearse(run,graphics,show){
+  const {arena,player,progress}=run,equipped=player.weapon
   const spot=player.eye.clone().addScaledVector(player.dir,24)
-  for(let i=0;i<warmFrames;i++){
-    player.weapon=i%TOOLS.length
-    if(i<spectacle.length)fx.emit(spectacle[i],spot.clone(),5,player.eye,player.dir)
-    fx.step(stepSize,arena)
-    const view=compose()
-    view.alpha=1
-    arena.crowd.build(view)
-    const weapon=device.update(stepSize,i*stepSize,view.aspect,player,arena)
-    graphics.draw(arena,view,fx.build(arena,view,player),weapon)
-    await pause('frame')
+  let last=0,even=0
+  arena.dust.event('collapse',spot,14,player.dir)
+  for(let i=0;i<warmFrames||even<4&&i<mostFrames;i++){
+    player.weapon=i<TOOLS.length?i:equipped
+    if(i<spectacle.length)run.fx.emit(spectacle[i],spot.clone(),5,player.eye,player.dir)
+    run.fx.step(stepSize,arena)
+    arena.dust.step(stepSize,arena)
+    show()
+    // The browser only queues the work. It counts once the card is done.
+    if(graphics.gl)await drained(graphics.gl)
+    await beat()
+    const now=performance.now()
+    even=now-last<smooth?even+1:0
+    last=now
+    progress.count('frame')
   }
   player.weapon=equipped
+  run.device=new Device()
+  run.fx=arena.fx=new Effects()
+  arena.dust=new DustFeed()
   graphics.renderer?.forget?.()
 }

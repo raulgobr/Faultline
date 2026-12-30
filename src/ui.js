@@ -374,6 +374,11 @@ export function createUI(actions,compatibility=false){
     $('toast').hidden=!message
     if(time<Infinity)toastTimer=setTimeout(()=>{$('toast').hidden=true},time)
   }
+  // The browser prepares the HUD at its first display. Show it unseen.
+  function practise(on){
+    document.body.classList.toggle('practice',on)
+    if(document.body.dataset.screen!=='playing')$('hud').hidden=!on
+  }
   // Finished part of all loading work, 1 when there is nothing left.
   function progress(part){
     const bar=$('progress')
@@ -555,6 +560,6 @@ export function createUI(actions,compatibility=false){
     change()
     notify(next.name)
   }
-  return {settings, show, update, notify, progress, error, cycleLighting,
+  return {settings, show, update, notify, progress, practise, error, cycleLighting,
     useCompatibility(){compatibility=true}}
 }
