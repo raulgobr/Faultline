@@ -19,6 +19,7 @@ import { shedRoof } from './roof-support.js'
 import { roofStrike,ejectRoof } from './meteor-roof.js'
 import { rubbleImpact } from './rubble-impact.js'
 import { ram, follow, RAM_SPEED } from './held-impact.js'
+import { liftPeople } from './crowd-lift.js'
 import { bridgeShot,bridgeBlast,bridgeImpact } from './bridge-damage.js'
 import { advanceBridges,settleBridges } from './bridge-collapse.js'
 import {advanceDriver,driverImpact,retireDriver} from './drivers.js'
@@ -422,6 +423,7 @@ export class Arena {
         const velocity = toVec(a.body.linvel()).lerp(target,1-Math.exp(-7*dt))
         a.body.setLinvel(velocity,true)
       }
+      if(this.crowd)liftPeople(this.crowd,p,tightening,dt)
     }
   }
 
