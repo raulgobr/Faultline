@@ -154,8 +154,9 @@ export class Voices{
     node.start(voice.at+at/speed)
   }
   // A band of noise or a pitch that moves. It serves the many small tools
-  // and signals that need no recording of their own.
-  sweep(voice,source,from,to,peak,length,delay=0,attack=.003,q=.68){
+  // and signals that need no recording of their own. `hold` keeps it at its
+  // full level for a while, as a beep needs.
+  sweep(voice,source,from,to,peak,length,delay=0,attack=.003,q=.68,hold=0){
     const {ctx}=this,tone=TONES.includes(source),loud=NARROW*peak*voice.high
     const texture=[this.bank[source]].flat()[0]
     if(!tone&&!texture||!(loud>INAUDIBLE)||this.sources>=this.cap)return
@@ -182,6 +183,7 @@ export class Voices{
     gain.gain.value=0
     gain.gain.setValueAtTime(0,t)
     gain.gain.linearRampToValueAtTime(loud,t+attack/speed)
+    if(hold)gain.gain.setValueAtTime(loud,t+(attack+hold)/speed)
     gain.gain.exponentialRampToValueAtTime(.0001,end)
     this.attach(voice,node,output,gain,base,'front')
     if(tone)node.start(t)

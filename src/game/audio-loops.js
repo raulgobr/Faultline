@@ -10,6 +10,7 @@ export class Loops{
   constructor(ctx,mix,bank){
     Object.assign(this,{ctx,mix,bank,rate:1})
     this.live=new Map()
+    this.leaving=new Set()
   }
   // `from` is a place in the world. `delay` lets a distant collapse arrive as
   // late as its crash does. `solid` sounds are not ducked by louder events.
@@ -17,16 +18,16 @@ export class Loops{
     const from=spec.from||EAR,level=finite((spec.level||0)*from.level)
     let loop=this.live.get(name)
     if(level<SILENT){if(loop)this.fade(name,loop,spec);return}
+    const speed=finite((spec.pitch??1)*(from.rate??1),1)*this.rate
     if(!loop){
       if(!this.bank[spec.texture])return
-      loop=this.start(spec)
+      loop=this.start(spec,speed)
       this.live.set(name,loop)
     }
     const {last}=loop,at=this.ctx.currentTime+(spec.delay||0),smooth=spec.smooth??.12
     loop.silent=null
     // Skip changes too small to hear. They would only fill the timeline.
     if(Math.abs(level-last.level)>Math.max(.0003,last.level*.05))loop.gain.gain.setTargetAtTime(last.level=level,at,smooth)
-    const speed=finite((spec.pitch??1)*(from.rate??1),1)*this.rate
     if(Math.abs(speed-last.speed)>.006)loop.node.playbackRate.setTargetAtTime(last.speed=speed,at,.06)
     const tone=limit(spec.hz*(this.rate<1?.6:1),20,20000)
     if(Math.abs(tone-last.tone)>last.tone*.03)loop.band.frequency.setTargetAtTime(last.tone=tone,at,.08)
@@ -37,11 +38,13 @@ export class Loops{
     const pan=finite(from.pan)
     if(loop.pan&&Math.abs(pan-last.pan)>.015)loop.pan.pan.setTargetAtTime(last.pan=pan,at,.05)
   }
-  start({texture,q=.6,cut,from,send,solid}){
+  // Starts at its own pitch, so that nothing chirps as it fades in.
+  start({texture,q=.6,cut,from,send,solid},speed){
     const {ctx,mix}=this,node=ctx.createBufferSource(),band=ctx.createBiquadFilter(),gain=ctx.createGain()
     const chain=[node,band]
     node.buffer=this.bank[texture]
     node.loop=true
+    node.playbackRate.value=speed
     band.type='bandpass'
     band.Q.value=q
     coarse(band.frequency)
@@ -70,10 +73,21 @@ export class Loops{
       share.connect(mix.wet)
       nodes.push(share)
     }
-    node.onended=()=>nodes.forEach(n=>n.disconnect())
-    node.start(ctx.currentTime,random(0,node.buffer.duration*.97))
     // Impossible previous values make the first tick set every parameter.
-    return {node,band,air,gain,pan,silent:null,last:{level:0,speed:-9,tone:0,air:0,pan:-9}}
+    const loop={node,band,air,gain,pan,silent:null,last:{level:0,speed,tone:0,air:0,pan:-9}}
+    node.onended=()=>{nodes.forEach(n=>n.disconnect());this.leaving.delete(loop)}
+    node.start(ctx.currentTime,random(0,node.buffer.duration*.97))
+    return loop
+  }
+  // Another source takes this name over. The old one fades where it is, and
+  // the next set() starts a loop of its own.
+  leave(name,smooth=.16){
+    const loop=this.live.get(name),t=this.ctx.currentTime
+    if(!loop)return
+    this.live.delete(name)
+    this.leaving.add(loop)
+    loop.gain.gain.setTargetAtTime(0,t,smooth)
+    loop.node.stop(t+smooth*7)
   }
   fade(name,loop,{smooth=.12,delay=0}){
     const t=this.ctx.currentTime
@@ -87,7 +101,7 @@ export class Loops{
     }
   }
   silence(t){
-    for(const {gain,node} of this.live.values()){
+    for(const {gain,node} of [...this.live.values(),...this.leaving]){
       gain.gain.cancelScheduledValues(t)
       gain.gain.setTargetAtTime(0,t,.009)
       node.stop(t+.07)
