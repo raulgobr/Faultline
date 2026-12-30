@@ -42,7 +42,7 @@ export function updateCar(car,eye,dt,physics) {
     }
   }
   if(Math.abs(car.velocity)>=.02){
-    car.angle=(car.angle-dt*car.velocity/(car.kind==='tanker'?.51:.385))%(Math.PI*2)
+    car.angle=(car.angle-dt*car.velocity/car.roll)%(Math.PI*2)
   }else if(!changed)return
   // Only pose visible spokes, but keep their phase across detail changes.
   if(!close){

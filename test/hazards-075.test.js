@@ -137,3 +137,55 @@ test('HAZ-04 an intervening wall or a higher storey shields the original route',
   for(let i=0;i<8;i++)c.step(dt,eye)
   assert.ok(w.p.z>-3&&w.p.x===0&&!w.panic)
 })
+
+test('HAZ-06 someone run over by a responder is neither scored nor reported as the work of the player',t=>{
+  const a=scene(t),incidents=[]
+  a.score.onIncident=kind=>incidents.push(kind)
+  const u={kind:'patrol',military:true,hp:75,speed:14,route:{},p:vec(0,.79,0),q:ID,s:vec(2.05,1.5,4.7),v:vec(0,0,-14)}
+  a.response={units:[u]}
+  const victim=a.crowd.add(vec(0,.02,-1.5))
+  advanceHazards(a,dt)
+  assert.ok(victim.dead)
+  assert.equal(a.score.fatalities.civilian,0)
+  assert.equal(incidents.length,0)
+  // A patrol car thrown by the player is a different matter.
+  Object.assign(u,{route:null,active:true,beforeV:u.v,beforeW:vec(),mass:1.9})
+  a.response.units.length=0
+  a.active.add(u)
+  const other=a.crowd.add(vec(0,.02,-1.5))
+  advanceHazards(a,dt)
+  assert.ok(other.dead)
+  assert.equal(a.score.fatalities.civilian,1)
+})
+
+test('HAZ-07 walkers go round a burnt-out vehicle at any angle',t=>{
+  for(const [kind,s] of [['tank',vec(3.5,2.7,7.6)],['patrol',vec(2.05,1.5,4.7)],['suv',vec(2,1.6,4.6)]])for(const yaw of [0,.7,1.5]){
+    const a=scene(t),c=a.crowd
+    const from=c.nodes.find(n=>n.links.some(l=>l.block===n.block&&n.p.distanceTo(l.p)>24))
+    const to=from.links.find(l=>l.block===from.block&&from.p.distanceTo(l.p)>24)
+    const wreck={kind,vehicle:kind==='suv',wrecked:true,active:true,resting:true,s,q:rot(0,yaw),p:from.p.clone().lerp(to.p,.5)}
+    wreck.p.y+=s.y*.5
+    a.active.add(wreck)
+    if(wreck.vehicle)a.cars.push(wreck)
+    c.refreshBins()
+    let inside=0,passed=0
+    const cos=Math.cos(yaw),sin=Math.sin(yaw)
+    for(let i=0;i<60*30;i++){
+      if(i%90===0&&i<900){
+        const back=i%180===0,w=c.add((back?to:from).p.clone())
+        w.from=back?to:from
+        w.dest=back?from:to
+      }
+      c.step(dt,eye)
+      for(const w of c.people){
+        const x=w.p.x-wreck.p.x,z=w.p.z-wreck.p.z
+        if(Math.abs(x*cos-z*sin)<s.x*.5-.1&&Math.abs(x*sin+z*cos)<s.z*.5-.1)inside++
+        if(!w.arrived&&(w.p.x-wreck.p.x)*(w.dest.p.x-w.from.p.x)+(w.p.z-wreck.p.z)*(w.dest.p.z-w.from.p.z)>120){
+          w.arrived=true
+          passed++
+        }
+      }
+    }
+    assert.ok(inside<12&&passed>=6,`${kind} at ${yaw}: ${(inside/60).toFixed(1)} s inside, ${passed} went past`)
+  }
+})

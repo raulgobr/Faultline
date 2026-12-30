@@ -5,7 +5,6 @@ import {Voices,CAP} from './audio-voices.js'
 import {Loops} from './audio-loops.js'
 import {Collapse} from './audio-collapse.js'
 import {recipes,loudness} from './audio-recipes.js'
-import {crushing} from './audio-destruction.js'
 import {siren,scrape,rumble,screen} from './audio-sources.js'
 import {soundscape,tools,quiet} from './audio-scape.js'
 
@@ -90,7 +89,7 @@ export class AudioFX {
     const recipe=recipes[kind]
     if(position&&this.eye){
       if(kind==='dust')this.collapse.dust(position,size,this.range(position))
-      else if(kind==='crushFront')this.collapse.hit(position,.5*crushing(obj),this.range(position))
+      else if(recipe?.feed)this.collapse.hit(position,recipe.feed(obj),this.range(position))
     }
     if(!recipe)return
     const t=this.ctx.currentTime
@@ -221,6 +220,7 @@ export class AudioFX {
   }
   pause(){
     this.contact=null
+    this.towers=this.room=null
     this.alarm=null
     this.nextReflection=0
     this.physics=null

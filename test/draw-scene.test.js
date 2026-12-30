@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {SceneBatches} from '../src/game/render-scene.js'
 import {StreetProps} from '../src/game/street-props.js'
-import {Mover,PANELS,ROAD} from '../src/game/movers.js'
+import {Mover,PANELS,ROAD,HULLS} from '../src/game/movers.js'
 import {ResidentBatch} from '../src/game/resident-batch.js'
 import {Occupants} from '../src/game/occupants.js'
 import {Batch,STRIDE} from '../src/game/batches.js'
@@ -99,6 +99,14 @@ test('a packed car follows brakes, dents, lost panels and its wheels',()=>{
   assert.equal(mover.car(PANELS,7).shapes.get('box').count,1)
   car.roadParts[0].color=0xffffff
   assert.equal(colour(80),1,'silent changes are picked up in time')
+})
+
+test('distant cars use their plain shapes and cast the shadow of their closed body',()=>{
+  const car={hulls:[part(),part(1)],bodyParts:[part()],roadParts:[part(0,{shape:'saloon',low:'saloonFar'}),part(1,{shape:'trim'})],outline:[part()]}
+  const shapes=(mover,level)=>[...mover.car(level,1).shapes].map(([name,{count}])=>name+':'+count).sort()
+  assert.deepEqual(shapes(new Mover(car),ROAD),['box:1','saloonFar:1'])
+  assert.deepEqual(shapes(new Mover(car),HULLS),['box:2'])
+  assert.deepEqual(shapes(new Mover({...car,caster:part(0,{shape:'saloonCast'})}),HULLS),['saloonCast:1'])
 })
 
 test('a car is drawn between two physics steps, like everything else that moves',()=>{

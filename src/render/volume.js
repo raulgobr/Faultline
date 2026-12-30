@@ -21,10 +21,15 @@ export class Volume{
     this.lampPower=new Float32Array(LAMPS*4)
     this.fresh=true
   }
+  *shadersFor(quality){
+    if(!quality||this.march[quality])return
+    this.march[quality]=this.ctx.screen(marchShader(LEVELS[quality]),'air march')
+    yield
+  }
   resize(width,height,quality){
     this.quality=quality
     if(!quality)return
-    this.march[quality]??=this.ctx.screen(marchShader(LEVELS[quality]),'air march')
+    for(const _ of this.shadersFor(quality));
     const w=Math.ceil(width/2),h=Math.ceil(height/2)
     if(!this.raw.resize(w,h))return
     this.half.resize(w,h)

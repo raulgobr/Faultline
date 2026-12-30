@@ -83,12 +83,13 @@ export class StyleSheet{
     this.detail(disc,{rolling:true,spoke:true,thin:true})
     this.spokes.push({spoke:disc,angle:x*2+z})
     if(steered)this.steering.push({x,z,parts:[tyre,barrel,disc]})
+    this.roll=r
   }
   finish(base,size,hulls,more){
     const full=[...this.pieces,...this.trim],index=a=>full.indexOf(a)
     for(const a of [...full,...(more.caster?[more.caster]:[])])a.p.y-=base
     for(const h of hulls)h.p.y-=base
-    return {...more,base,s:vec(...size),hulls,pieces:this.pieces,trim:this.trim,
+    return {...more,base,roll:this.roll,s:vec(...size),hulls,pieces:this.pieces,trim:this.trim,
       outline:this.outline.map(index),road:this.road.map(index),lights:this.lights.map(index),
       steering:this.steering.map(({x,z,parts})=>({x,z,indices:parts.map(index),
         core:parts.filter(a=>this.pieces.includes(a)).map(index)})),

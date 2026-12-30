@@ -79,9 +79,7 @@ export function* textureSteps(ctx,images){
     leaves:()=>picture(ctx,images.leaves||foliage(),{clamp:true}),
     interiors:()=>picture(ctx,images.interiors||images.glassMap),
     stores:()=>picture(ctx,images.stores||images.glassMap),
-    glassMap:()=>picture(ctx,images.glassMap),
-    smoke:()=>picture(ctx,images.smoke,{clamp:true}),
-    sky:()=>picture(ctx,images.sky)
+    glassMap:()=>picture(ctx,images.glassMap)
   }
   for(const [name,make] of Object.entries(plain)){out[name]=make();yield}
   out.pbrColor=yield* layers(ctx,images.pbr,0,gl.SRGB8_ALPHA8,new Uint8Array([127,127,127,255]))
@@ -89,7 +87,7 @@ export function* textureSteps(ctx,images){
   out.pbrMean=means(images.pbr)
   return out
 }
-export const textureStepCount=8+2*PBR_LAYERS.length
+export const textureStepCount=6+2*PBR_LAYERS.length
 export function createTextures(ctx,images){
   const steps=textureSteps(ctx,images)
   for(;;){

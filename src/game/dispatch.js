@@ -2,6 +2,7 @@ import { PITCH, UP, clamp, vec, quat } from './common.js'
 import { localGrid, landAt, NORTH, CENTRAL } from './world.js'
 import { fireReachable } from './fire-access.js'
 import { nearbyCutouts, axleLost, crossingRoom } from './road-course.js'
+import { playerRoom } from './player-traffic.js'
 import { inView } from './spawn-sight.js'
 
 const driving={patrol:[18,5,8],engine:[13,2.7,6],apc:[14,3,6],tank:[10,2.1,5]}
@@ -25,6 +26,9 @@ const frames=new WeakMap()
 // frame still points at cars, their drivers and the sidewalk graph.
 export function releaseDispatch(arena){
   frames.delete(arena)
+  // Work lists of the last step. They would keep the whole city in memory.
+  corridor.length=within.length=0
+  siren=driver.p=driver.s=null
 }
 
 // Project one body onto the street. Vehicles can become dynamic at any angle,
@@ -218,9 +222,10 @@ function evaluate(route,traffic,reserved,best) {
   return score
 }
 
-// A start in plain view only wins when every hidden street is blocked.
+// A start in plain view only wins when every hidden street is blocked. While
+// the call can wait, it does not count at all.
 const ANNULUS=126, SEEN=60
-export function approach(arena,u,target,sequence,fire=null) {
+export function approach(arena,u,target,sequence,fire=null,patient=false) {
   const grid=localGrid(target.z)
   target=streetTarget(target,grid)
   const [cruise,accel,brake]=driving[u.kind]
@@ -249,7 +254,7 @@ export function approach(arena,u,target,sequence,fire=null) {
   }
   const consider=r=>{
     let score=evaluate(r,traffic,reserved,best)
-    if(score<best&&seen(r.start))score+=SEEN
+    if(score<best&&seen(r.start))score+=patient?Infinity:SEEN
     if(score<best){best=score;route=r}
   }
   // With the spawn annulus at most two blocks across, enumerate every
@@ -447,6 +452,8 @@ function protectCrew(arena,u,near,planning){
   }
   if(crowd.nearby)crowd.nearby(u.p,radius,guard)
   else for(const a of crowd.people||[])guard(a)
+  const walker=arena.trafficGrid?.player
+  if(walker&&!walker.vanished&&walker.eye.y-1.64<u.p.y+u.s.y*.5)near.push({p:walker.eye,x:.45,z:.45,a:walker})
   return clear
 }
 
@@ -537,8 +544,9 @@ function surroundings(arena,u,r){
   return near
 }
 
-// Brake for anyone on foot in the lane, or about to step into it. If they do
-// not clear it by themselves, the siren sends them to the side.
+// Brake for anyone on foot in the lane, or about to step into it, the player
+// included. If they do not clear it by themselves, the siren sends them to
+// the side.
 const driver={p:null,s:null,velocity:0,axis:0,turn:null,bystander:false}
 const front={x:0,y:0,z:0}
 let siren=null
@@ -549,13 +557,13 @@ function makeWay(a){
   a.due=0
 }
 function footRoom(arena,u,r){
-  const {crowd}=arena
-  if(!crowd?.hitBins?.size)return Infinity
-  const {fx,fz}=course(r,r.travel,probe)
+  const {crowd}=arena,{fx,fz}=course(r,r.travel,probe)
   driver.p=u.p
   driver.s=u.s
   driver.velocity=u.speed
   driver.axis=Math.abs(fx)>.5?1:0
+  const open=playerRoom(arena.trafficGrid?.player,driver,fx,fz)
+  if(!crowd?.hitBins?.size)return open
   const room=crossingRoom(driver,crowd.hitBins,fx,fz,r.brake)
   if(room<3&&r.waiting>1&&!(arena.time<r.siren)){
     r.siren=arena.time+1
@@ -564,12 +572,15 @@ function footRoom(arena,u,r){
     front.z=u.p.z+fz*(r.half+2)
     crowd.nearby?.(front,4,makeWay)
   }
-  return Math.max(0,room)
+  return Math.max(0,Math.min(open,room))
 }
 
 export function driveUnit(arena,u,dt) {
   const r=u.route
   if(dt<=0||!r)return
+  // Remember this pose, so that the chassis can never pass through the player.
+  const walker=arena.trafficGrid?.player
+  if(walker&&!walker.vanished)walker.traffic?.watch(u,walker.eye)
   // A road can disappear beneath a stationary appliance as readily as
   // beneath an approaching patrol. Hand off once with its current speed.
   if(axleLost(arena.craters,u)){

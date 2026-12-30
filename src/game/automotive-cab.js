@@ -1,29 +1,41 @@
 import {TAU} from './common.js'
-import {Mesh,merge,sheet,sweep,strip,bar,round,lathe,pod,cut,rounded,dense,steps,mix,vertex} from './automotive-mesh.js'
+import {Mesh,merge,sheet,sweep,strip,bar,round,lathe,pod,cut,box2,rounded,dense,steps,mix,vertex} from './automotive-mesh.js'
 import {deck,recess} from './automotive-skin.js'
 
-// Forward-control cabs for the tanker and the fire engine. One upright shell
-// is wrapped around a rounded plan. Its openings are cut out in (distance
-// along the outline from the front centre, height above the road).
-const cabs={
-  truck:{w:2.34,front:-4.66,back:-2.16,low:.74,high:2.98,corner:.36,rake:.17,
-    screen:{to:1.16,y:[1.76,2.78]},doors:[[1.52,2.5,1.72,2.7]],
-    grille:[.62,1.02,1.5],lamp:[.7,1.08,.82,.98],lines:[[1.42,2.62]]},
+// Upright truck bodies: the tanker's cab, the fire engine's crew cab and the
+// equipment body behind it. A shell is wrapped around a rounded plan and its
+// openings are cut out in (distance along the outline from the front centre,
+// height above the road).
+const bodies={
+  truck:{w:2.34,front:-4.66,back:-2.16,low:.7,high:2.98,corner:.36,rake:.17,
+    screen:{to:1.16,y:[1.76,2.78]},windows:[[1.52,2.5,1.72,2.7]],doors:[[1.42,2.62]],sill:1.18,
+    grille:[.62,1.06,1.52],lamp:[.72,1.12,1.06,1.22],arch:{z:[-3.37],y:.52,r:.6}},
   crew:{w:2.44,front:-5.02,back:-1.87,low:.62,high:2.98,corner:.3,rake:.1,
-    screen:{to:1.2,y:[1.7,2.66]},doors:[[1.52,2.44,1.72,2.6],[2.72,3.66,1.72,2.6]],
-    lines:[[1.42,2.56],[2.64,3.78]],split:1.62}
+    screen:{to:1.2,y:[1.78,2.68]},windows:[[1.52,2.44,1.78,2.62],[2.76,3.66,1.78,2.62]],doors:[[1.42,2.56],[2.66,3.78]],
+    sill:1.24,split:1.68,arch:{z:[-3.58],y:.545,r:.62}},
+  gear:{w:2.43,front:-1.85,back:5.08,low:.72,high:2.64,corner:.07,rake:0,lean:0,arch:{z:[2.61,4.017],y:.545,r:.62}}
 }
+const BACK=.14
 
-class Cab{
+class Shell{
   constructor(spec){
-    Object.assign(this,spec)
-    const r=this.corner,b=.14,half=this.w/2
+    Object.assign(this,{lean:.055,...spec})
+    const r=this.corner,half=this.w/2
     // Straight runs and quarter circles, measured from the front centre.
-    this.runs=[half-r,r*TAU/4,this.back-this.front-r-b,b*TAU/4,half-b]
+    this.runs=[half-r,r*TAU/4,this.back-this.front-r-BACK,BACK*TAU/4,half-BACK]
     this.length=this.runs.reduce((a,x)=>a+x,0)
   }
+  // Where the side passes a point z along the chassis.
+  side(z){
+    return this.runs[0]+this.runs[1]+z-this.front-this.corner
+  }
+  columns(){
+    const {runs,length}=this,a=runs[0]+runs[1],b=a+runs[2]
+    return [...steps(0,runs[0],4),...steps(runs[0],a,6).slice(1),...steps(a,b,Math.ceil(runs[2]/.35)).slice(1),
+      ...steps(b,b+runs[3],3).slice(1),length]
+  }
   plan(a){
-    const {w,corner:r,front,back,runs}=this,half=w/2,b=.14
+    const {w,corner:r,front,back,runs}=this,half=w/2,b=BACK
     if(a<runs[0])return [a,front,0,-1]
     a-=runs[0]
     if(a<runs[1]){const t=a/r;return [half-r+r*Math.sin(t),front+r-r*Math.cos(t),Math.sin(t),-Math.cos(t)]}
@@ -33,12 +45,12 @@ class Cab{
     if(a<runs[3]){const t=a/b;return [half-b+b*Math.cos(t),back-b+b*Math.sin(t),Math.cos(t),Math.sin(t)]}
     return [half-b-(a-runs[3]),back,0,1]
   }
-  // Upright below the glass, leaning in above it, rolled over at the roof.
+  // Upright below the glass, leaning in above it and tucked in at the sill.
   point=(a,y)=>{
     if(a<0){const p=this.point(-a,y);return [-p[0],p[1],p[2]]}
     const {low,high,rake}=this,[x,z,nx,nz]=this.plan(Math.min(a,this.length))
     const belt=low+(high-low)*.42,t=Math.max(0,(y-belt)/(high-belt)),sill=Math.max(0,1-(y-low)/.16)
-    const lean=.055*t*t+.035*sill*sill
+    const lean=this.lean*t*t+.035*sill*sill
     return [x-nx*lean,y,z-nz*lean+rake*t*t*Math.max(0,-nz)]
   }
   on(a,y,lift=0){
@@ -49,91 +61,148 @@ class Cab{
     return vertex(p.map((x,k)=>x+m[k]*lift),m)
   }
 }
-const box4=(a0,a1,y0,y1)=>[[a0,y0],[a1,y0],[a1,y1],[a0,y1]]
 
-function build(spec){
-  const cab=new Cab(spec),{runs,length,low,high,w}=cab
-  const along=[...steps(0,runs[0],4),...steps(runs[0],runs[0]+runs[1],6).slice(1),
-    ...steps(runs[0]+runs[1],runs[0]+runs[1]+runs[2],7).slice(1),...steps(length-runs[4]-runs[3],length-runs[4],3).slice(1),length]
-  let paint=sheet(along,steps(low,high,8),cab.point,{flip:true,ab:(a,y)=>[a,y],uv:(a,y,p)=>[p[2]*.2+.5,p[1]]})
-  const glass=[],dark=[],bright=[]
-  const take=outline=>{const [inside,rest]=cut(paint,outline);paint=rest;return inside}
-  const edge=(outline,section,closed=true)=>sweep(dense(outline,.12,closed).map(([a,y])=>cab.on(a,y)),section,{closed})
-  const {screen,doors}=spec
-  // Each half of the windscreen is open towards its mirror image.
-  const [y0,y1]=screen.y,half=[[-.2,y0],...rounded([[-.4,y0],[screen.to,y0],[screen.to-.04,y1],[-.4,y1]],.07,3).slice(4,12),[-.2,y1]]
-  glass.push(take(half).raised(-.012))
-  dark.push(edge(half,strip(.05,.003),false))
-  for(const [a0,a1,b0,b1] of doors){
-    const hole=rounded(box4(a0,a1,b0,b1),.07,3)
-    glass.push(take(hole).raised(-.012))
-    dark.push(edge(hole,strip(.045,.003)))
+// Holds the paint while openings are cut out of it, and what fills them.
+class Coachwork{
+  constructor(spec){
+    this.spec=spec
+    this.shell=new Shell(spec)
+    this.glass=[];this.dark=[];this.bright=[]
+    this.paint=sheet(this.shell.columns(),steps(spec.low,spec.high,8),this.shell.point,
+      {flip:true,ab:(a,y)=>[a,y],uv:(a,y,p)=>[p[2]*.2+.5,p[1]]})
   }
-  const slot=(from,to,width=.011)=>{
-    const [a,b]=from,[c,d]=to,l=Math.hypot(c-a,d-b),x=(c-a)/l*width/2,y=(d-b)/l*width/2
-    take([[a+y,b-x],[c+y,d-x],[c-y,d+x],[a-y,b+x]])
-    dark.push(sweep(dense([from,to],.2,false).map(([s,h])=>cab.on(s,h,-.01)),strip(.08,0)))
+  take(outline){
+    const [inside,rest]=cut(this.paint,outline)
+    this.paint=rest
+    return inside
   }
-  for(const [a0,a1] of spec.lines){
-    slot([a0,low+.1],[a0,y1+.16]);slot([a1,low+.1],[a1,y1+.16])
-    slot([a0,low+.1],[a1,low+.1]);slot([a0,y1+.16],[a1,y1+.16])
-    // Door handle on its dark pocket.
-    const y=y0-.16,p=steps(a1-.3,a1-.1,3).map(a=>cab.on(a,y,.006))
-    dark.push(sweep(p,strip(.07,-.002)))
-    bright.push(sweep(p,bar(.026,.014),{caps:true}))
+  along(points,section,{closed=true,step=.12,lift=0}={}){
+    return sweep(dense(points,step,closed).map(([a,y])=>this.shell.on(a,y,lift)),section,{closed})
   }
-  if(spec.grille){
-    const [x,b0,b1]=spec.grille
-    dark.push(recess(take(rounded(box4(-.4,x,b0,b1),.06,3)),.05))
-    for(let i=1;i<6;i++)bright.push(sweep(steps(0,x-.03,3).map(a=>cab.on(a,mix(b0,b1,i/6),-.02)),bar(.02,.014)))
-    const [c0,c1,h0,h1]=spec.lamp
-    dark.push(recess(take(rounded(box4(c0,c1,h0,h1),.03,2)),.04))
+  glaze(){
+    // Each half of the windscreen is open towards its mirror image.
+    const {screen,windows}=this.spec,{to,y:[y0,y1]}=screen
+    const half=[[-.2,y0],...rounded([[-.4,y0],[to,y0],[to-.04,y1],[-.4,y1]],.07,3).slice(4,12),[-.2,y1]]
+    this.glass.push(this.take(half).raised(-.012))
+    this.dark.push(this.along(half,strip(.05,.003),{closed:false}))
+    for(const window of windows){
+      const hole=rounded(box2(...window),.07,3)
+      this.glass.push(this.take(hole).raised(-.012))
+      this.dark.push(this.along(hole,strip(.045,.003)))
+    }
   }
-  // Wipers, and mirrors on arms.
-  dark.push(sweep(steps(.1,.95,5).map(a=>cab.on(a,y0+.06+.05*Math.sin((a-.1)*3),.01)),bar(.016,.016),{caps:true}),
-    sweep([cab.on(.55,y0-.04,.02),cab.on(.6,y0+.09,.03)],round(.011,5)))
-  const mirror=[w/2+.2,(y0+y1)/2+.12,spec.front+.3]
-  dark.push(pod(mirror,[.17,.5,.12],.4,10,4),sweep([[w/2-.02,y1+.05,spec.front+.42],[mirror[0],y1+.02,mirror[2]]].map(p=>vertex(p,[0,1,0])),round(.016,5)),
-    sweep([[w/2-.01,y0+.02,spec.front+.42],[mirror[0],y0+.12,mirror[2]]].map(p=>vertex(p,[0,1,0])),round(.016,5)))
-  // Roof, rolled into the walls, and the floor over the axle.
-  const rim=a=>{const p=cab.point(a,high);return [Math.max(0,p[0]),p[1],p[2]]}
-  const brow=a=>{const p=rim(a),[,,nx,nz]=cab.plan(Math.min(a,length));return [Math.max(0,p[0]-nx*.1),high+.09,p[2]-nz*.1]}
-  const roll=sheet(along,steps(0,1,3),(a,t)=>{
-    const p=rim(a),q=brow(a),s=Math.sin(t*TAU/4),c=1-Math.cos(t*TAU/4)
-    return [mix(p[0],q[0],c),mix(p[1],q[1],s),mix(p[2],q[2],c)]
-  },{flip:true})
-  const top=sheet(along,steps(0,1,3),deck(brow,()=>high+.12),{up:true})
-  const base=sheet(along,[0,1],(a,t)=>{const p=cab.point(a,low);return [Math.max(0,p[0])*(1-t),low,p[2]]},{up:true}).reversed()
-  const made={Glass:merge(...glass).both(),Trim:merge(base,...dark).both(),Bright:merge(...bright).both()}
-  // Two-tone cabs change colour at one height.
-  const [lower,upper]=spec.split?cut(paint,box4(-1,length+1,low-1,spec.split)):[new Mesh(),paint]
-  if(spec.split)made.Skirt=lower.both()
-  return {...made,Cab:merge(upper,roll,top).both()}
+  // A shut line is cut through the paint, with a dark strip behind it.
+  slot([a,b],[c,d]){
+    const l=Math.hypot(c-a,d-b),x=(c-a)/l*.0055,y=(d-b)/l*.0055
+    this.take([[a+y,b-x],[c+y,d-x],[c-y,d+x],[a-y,b+x]])
+    this.dark.push(this.along([[a,b],[c,d]],strip(.08,0),{closed:false,step:.2,lift:-.01}))
+  }
+  doors(){
+    const {doors,sill,screen:{y:[y0,y1]}}=this.spec,top=y1+.14
+    for(const [a0,a1] of doors){
+      this.slot([a0,sill],[a0,top]);this.slot([a1,sill],[a1,top])
+      this.slot([a0,sill],[a1,sill]);this.slot([a0,top],[a1,top])
+      // Door handle on its dark pocket.
+      const grip=steps(a1-.3,a1-.1,3).map(a=>this.shell.on(a,y0-.1,.006))
+      this.dark.push(sweep(grip,strip(.07,-.002)))
+      this.bright.push(sweep(grip,bar(.026,.014),{caps:true}))
+    }
+  }
+  face(){
+    const [x,b0,b1]=this.spec.grille,{shell}=this
+    this.dark.push(recess(this.take(rounded(box2(-.4,x,b0,b1),.06,3)),.05))
+    for(let i=1;i<6;i++)this.bright.push(sweep(steps(0,x-.03,3).map(a=>shell.on(a,mix(b0,b1,i/6),-.02)),bar(.02,.014)))
+    this.dark.push(recess(this.take(rounded(box2(...this.spec.lamp),.03,2)),.04))
+  }
+  // Wheel openings with a rubber lip and a dark well. One arch may span the
+  // two wheels of a tandem axle.
+  arches(){
+    const {arch:{z,y,r},low}=this.spec,{shell}=this,a0=shell.side(z[0]),a1=shell.side(z[z.length-1])
+    const from=Math.asin((low-y)/r),right=steps(from,TAU/4,8).map(t=>[r*Math.cos(t),y+r*Math.sin(t)])
+    const left=right.map(([x,h])=>[a0-x,h]).reverse(),arc=[...right.map(([x,h])=>[a1+x,h]),...left.slice(a0===a1?1:0)]
+    const reach=right[0][0],foot=low-.2
+    this.take([[a0-reach,foot],[a1+reach,foot],...arc])
+    this.dark.push(sweep(arc.map(([a,h])=>shell.on(a,h,-.004)),bar(.05,.028)))
+    const n=arc.length-1,rim=t=>{
+      const i=Math.max(0,Math.min(n-1,Math.floor(t*n))),k=t*n-i
+      return [0,1].map(j=>mix(arc[i][j],arc[i+1][j],k))
+    }
+    const well=(t,d)=>{const p=shell.point(...rim(t));return [p[0]-d*.42,p[1],p[2]]}
+    const wall=(t,d)=>{const [a,h]=rim(t),p=shell.point(a,h);return [shell.w/2-.42,mix(h,low-.02,d),p[2]]}
+    this.dark.push(sheet(steps(0,1,n),[0,1],well,{flip:true}),sheet(steps(0,1,n),[0,1],wall,{flip:true}))
+  }
+  // Wipers, and mirrors on two arms.
+  furniture(){
+    const {spec:{w,front,screen:{y:[y0,y1]}},shell}=this
+    this.dark.push(sweep(steps(.1,.95,5).map(a=>shell.on(a,y0+.06+.05*Math.sin((a-.1)*3),.01)),bar(.016,.016),{caps:true}),
+      sweep([shell.on(.55,y0-.04,.02),shell.on(.6,y0+.09,.03)],round(.011,5)))
+    const [x,y,z]=[w/2+.2,(y0+y1)/2+.12,front+.3],arm=(h,end)=>sweep([[w/2-.02,h,z+.12],[x,end,z]].map(p=>vertex(p,[0,1,0])),round(.016,5))
+    this.dark.push(pod([x,y,z],[.17,.5,.12],.4,10,4),arm(y1+.05,y1+.02),arm(y0+.02,y0+.12))
+  }
+  // The roof rolls into the walls. The floor closes the view from below.
+  roof(){
+    const {shell}=this,{high,low}=this.spec,columns=shell.columns()
+    const rim=a=>{const p=shell.point(a,high);return [Math.max(0,p[0]),p[1],p[2]]}
+    const brow=a=>{const p=rim(a),[,,nx,nz]=shell.plan(Math.min(a,shell.length));return [Math.max(0,p[0]-nx*.1),high+.09,p[2]-nz*.1]}
+    const roll=sheet(columns,steps(0,1,3),(a,t)=>{
+      const p=rim(a),q=brow(a),s=Math.sin(t*TAU/4),c=1-Math.cos(t*TAU/4)
+      return [mix(p[0],q[0],c),mix(p[1],q[1],s),mix(p[2],q[2],c)]
+    },{flip:true})
+    this.dark.push(sheet(columns,[0,1],(a,t)=>{const p=shell.point(a,low);return [Math.max(0,p[0])*(1-t),low,p[2]]},{up:true}).reversed())
+    return merge(roll,sheet(columns,steps(0,1,3),deck(brow,()=>high+.12),{up:true}))
+  }
+  finish(){
+    const {spec}=this,roof=this.roof()
+    if(spec.arch)this.arches()
+    if(spec.screen){this.glaze();this.doors();this.furniture()}
+    if(spec.grille)this.face()
+    // Two-tone cabs change colour at one height.
+    const [lower,upper]=spec.split?cut(this.paint,box2(-1,this.shell.length+1,spec.low-1,spec.split)):[new Mesh(),this.paint]
+    const pieces={Skirt:lower,Cab:merge(upper,roof),Glass:merge(...this.glass),Trim:merge(...this.dark),Bright:merge(...this.bright)}
+    return Object.entries(pieces).filter(([,mesh])=>mesh.v.length).map(([name,mesh])=>[name,mesh.both()])
+  }
+  // Where a head-lamp sits in its pocket on the right-hand side.
+  lamp(){
+    if(!this.spec.lamp)return null
+    const [a0,a1,y0,y1]=this.spec.lamp,v=this.shell.on((a0+a1)/2,(y0+y1)/2,-.022)
+    return {p:v.slice(0,3),s:[a1-a0-.05,y1-y0-.04,.03],yaw:-Math.asin(v[3])}
+  }
 }
 
-// A pressure vessel with dished ends, and the bands and stripes that follow it.
-function tank(){
+// A pressure vessel with dished ends, and a stripe that follows its side.
+function vessel(){
   const r=.5,ends=[[0,-.5],[.2,-.494],[.36,-.482],[.45,-.466],[.49,-.45],[r,-.43]]
   return lathe([...ends,...ends.map(([x,y])=>[x,-y]).reverse()],36)
 }
-const band=(from,to,lift,n)=>lathe([[.5+lift,-.5],[.5+lift,.5]],n,{from,to})
+const stripe=(from,to,n)=>{
+  const right=lathe([[.504,-.5],[.504,.5]],n,{from:TAU*from,to:TAU*to})
+  return merge(right,right.mirrored())
+}
+// A curved mudguard over a wheel of 1.02 m, centred on the axle.
+function guard(){
+  const path=steps(.26,Math.PI-.26,12).map(t=>vertex([0,.56*Math.sin(t),.56*Math.cos(t)],[0,Math.sin(t),Math.cos(t)]))
+  const top=sweep(path,bar(.32,.018)),under=sweep(path.map(v=>vertex(v,[-v[3],-v[4],-v[5]])),bar(.32,.004))
+  return merge(top,under)
+}
 
 let shapes=null
 export function cabShapes(){
   if(shapes)return shapes
   shapes={}
-  for(const [name,spec] of Object.entries(cabs)){
-    const made=build(spec),all=new Mesh()
-    for(const mesh of Object.values(made))all.add(mesh)
+  for(const [name,spec] of Object.entries(bodies)){
+    const work=new Coachwork(spec),pieces=work.finish(),all=new Mesh()
+    for(const [,mesh] of pieces)all.add(mesh)
     // Every piece shares one box, so a crash moves them as one.
-    const box=all.bounds()
-    for(const [piece,mesh] of Object.entries(made))shapes[name+piece]={mesh:mesh.pack(box),box}
+    const box=all.bounds(),lamp=work.lamp()
+    for(const [piece,mesh] of pieces)shapes[name+piece]={mesh:mesh.pack(box),box,lamp}
   }
-  const unit={p:[0,0,0],s:[1,1,1]}
-  shapes.vessel={mesh:tank().pack(unit),box:unit}
-  // Side stripes, a quarter turn from the top of a lying tank.
-  const right=band(TAU*.2285,TAU*.2686,.004,3),high=band(TAU*.275,TAU*.3,.004,2)
-  shapes.stripeWide={mesh:merge(right,right.mirrored()).pack({p:[0,0,0],s:[1.02,1,1.02]}),box:unit}
-  shapes.stripeThin={mesh:merge(high,high.mirrored()).pack({p:[0,0,0],s:[1.02,1,1.02]}),box:unit}
-  return shapes
+  const unit={p:[0,0,0],s:[1,1,1]},band={p:[0,0,0],s:[1.02,1,1.02]}
+  const curve=guard(),box=curve.bounds()
+  return Object.assign(shapes,{
+    vessel:{mesh:vessel().pack(unit),box:unit},
+    // Angles count from the top of a tank that lies along the chassis.
+    stripeWide:{mesh:stripe(.2285,.2686,3).pack(band),box:unit},
+    stripeThin:{mesh:stripe(.275,.3,2).pack(band),box:unit},
+    guard:{mesh:curve.pack(box),box}
+  })
 }

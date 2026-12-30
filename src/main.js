@@ -5,13 +5,15 @@ import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
 import {CityMap} from './map.js'
-import {Progress,createRun,settle,rehearse,runWork} from './startup.js'
+import {beat,createRun,settle,rehearse,loadWork,cityWork} from './startup.js'
+import {Progress,mark,turn} from './game/progress.js'
+import {NextRun} from './game/next-run.js'
 import {Targets} from './game/targets.js'
 import {Input} from './game/input.js'
 import {FrameMeter,renderSize} from './game/viewport.js'
 import {lighting} from './game/looks.js'
 import {StepClock} from './game/clock.js'
-import {FrameBudget} from './game/performance.js'
+import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
 import {bladeRay} from './game/melee.js'
 import {stepSize} from './game/physics.js'
@@ -39,7 +41,12 @@ let performanceInfo=false, simulated=0, drawn=0, lastScale=1, lastEye=null
 const graphics=new Graphics(document.getElementById('game'),{
   base:import.meta.env.BASE_URL,
   replaced:canvas=>input?.bindCanvas(canvas),
-  interrupted:recover
+  interrupted:recover,
+  opening(){
+    const {scale,quality}=budget.settings(ui.settings.quality,false,autoStart)
+    graphics.resize(imageChoice(scale))
+    return {look:ui.settings.look,quality:tiers.indexOf(quality)}
+  }
 })
 const capture=new Capture({
   saved(){if(!player?.cleanView&&screen==='playing')ui.notify('Screenshot captured')},
@@ -222,50 +229,53 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
 
 // The next city is generated, settled and drawn behind the menu or the
 // results. Play then starts at once, or shows how far that work has come.
-let work=null, next=null, tuned='', tuning
-function prepare(){
-  if(next)return Promise.resolve(next)
-  return work??=makeRun().then(run=>next=run).finally(()=>{work=null})
-}
+const next=new NextRun({make:makeRun,show:practise})
+let tuned='', tuning
 async function makeRun(){
   const first=!graphics.ready
-  const progress=new Progress(ui.progress,first?undefined:runWork)
-  // Recordings are synthesised now. The browser keeps the device silent
-  // until the first click.
-  if(first)audio.unlock()
-  await progress.pause('sound')
-  const [run]=await Promise.all([createRun(emit,progress),first&&graphics.prepare(progress.pause)])
+  mark('begins')
+  const progress=new Progress(ui.progress,first?loadWork:cityWork)
+  // Shaders take longest, and compile while everything else is made.
+  const [,run]=await Promise.all([first&&graphics.prepare(progress.pause),(async()=>{
+    await turn()
+    // Recordings are synthesised now. The browser keeps the device silent
+    // until the first click.
+    if(first)audio.unlock()
+    await progress.pause('sound')
+    return createRun(emit,progress)
+  })()])
   await Promise.all([settle(run,progress),first&&graphics.complete(progress.pause)])
   progress.close('shader')
+  mark('work',progress.spent)
   run.progress=progress
   return run
 }
 const imageKey=({look,quality,scale})=>[look,quality,scale].join()
 // The first frames upload the city and let the driver finish its programs.
-function practise(run){
+async function practise(run){
   tuned=imageKey(ui.settings)
-  return run.practice??=(async()=>{
-    ui.practise(true)
-    try{
-      await rehearse(run,graphics,()=>{
-        const rendering=budget.settings(ui.settings.quality,graphics.software,autoStart)
-        graphics.resize(imageChoice(rendering.scale))
-        const view=compose(run.player,rendering)
-        view.alpha=1
-        map.draw(run.arena,run.player)
-        paint(run,view,stepSize)
-        overlay(run,view)
-      })
-    }finally{ui.practise(false)}
-    run.ready=true
-    ui.progress(1)
-    document.body.dataset.ready='true'
-  })()
+  await graphics.provide(run.progress.pause)
+  ui.practise(true)
+  try{
+    await rehearse(run,graphics,()=>{
+      const rendering=budget.settings(ui.settings.quality,graphics.software,autoStart)
+      graphics.resize(imageChoice(rendering.scale))
+      const view=compose(run.player,rendering)
+      view.alpha=1
+      map.draw(run.arena,run.player)
+      paint(run,view,stepSize)
+      overlay(run,view)
+    })
+  }finally{ui.practise(false)}
 }
 async function background(){
   try{
-    const run=await prepare()
-    if(screen==='menu'&&run===next)await practise(run)
+    await next.prepare()
+    if(screen==='menu')await next.rehearse()
+    if(!next.ready)return
+    ui.progress(1)
+    document.body.dataset.ready='true'
+    graphics.spare(()=>screen==='menu')
   }catch(error){
     // Play tries again and reports what is wrong.
     console.warn('Preparation failed',error)
@@ -274,13 +284,10 @@ async function background(){
 }
 // Another look or size chosen in the menu is drawn there as well.
 function retune(){
-  if(!next?.ready||screen!=='menu'||tuned===imageKey(ui.settings))return
+  if(screen!=='menu'||!next.run||tuned===imageKey(ui.settings))return
+  next.stale()
   clearTimeout(tuning)
-  tuning=setTimeout(()=>{
-    if(!next||screen!=='menu')return
-    next.practice=null
-    background()
-  },300)
+  tuning=setTimeout(()=>{if(screen==='menu'&&!next.ready)background()},300)
 }
 
 async function start(nextMode) {
@@ -289,19 +296,13 @@ async function start(nextMode) {
   audio.unlock()
   input.lock()
   try{
-    if(!next?.ready||!graphics.ready){
-      changeScreen('loading')
-      if(arena)releaseRun()
-      const run=await prepare()
-      await graphics.complete(run.progress.pause)
-      await practise(run)
-    }else if(arena)releaseRun()
-    begin(next)
+    if(!next.ready||!graphics.ready)changeScreen('loading')
+    if(arena)releaseRun()
+    begin(await next.finish())
   }catch(error){failed(error)}
 }
 function begin(made){
   run=made
-  next=null
   document.body.dataset.ready=''
   ;({arena,player,fx,device}=run)
   run.live=true
@@ -317,7 +318,7 @@ function begin(made){
 function failed(error) {
   console.error(error)
   const playing=screen==='playing'
-  next=null
+  next.drop()
   changeScreen('menu')
   releaseRun()
   const detail=String(error?.message||error?.name||error).slice(0,230)
@@ -331,9 +332,12 @@ async function recover(){
   capture.cancel()
   if(recovering||!graphics.started)return
   recovering=true
+  next.stale()
+  // No frame follows for a while that could end a siren or a running saw.
+  audio.pause()
   if(screen==='playing')ui.notify('Restoring graphics',Infinity)
   try{
-    const quiet=new Progress(()=>{},[])
+    const quiet=new Progress(()=>{})
     while(!graphics.ready)await graphics.complete(quiet.pause)
     motion.discard()
     clock.resume()
@@ -341,11 +345,7 @@ async function recover(){
     previous=0
     if(graphics.software)simple()
     else if(screen==='playing')ui.notify('Graphics restored')
-    if(next){
-      next.practice=null
-      next.ready=false
-      background()
-    }
+    if(next.run&&screen==='menu')background()
   }catch(error){failed(error)}
   finally{recovering=false}
 }
@@ -407,6 +407,10 @@ function pace(age,now){
   const rendering=budget.settings(quality,graphics.software,autoStart)
   arena.detail=rendering.detail
   if(!map.visible){
+    if(capture.prepare(graphics)){
+      budget.cut()
+      return rendering
+    }
     // A resized window is a cut. A size chosen by the budget is not.
     if(graphics.resize(imageChoice(rendering.scale),now)&&rendering.scale===lastScale)budget.cut()
     lastScale=rendering.scale
@@ -437,6 +441,7 @@ function draw(rendering,age){
   const view=compose(player,rendering)
   motion.frame(view,clock.alpha)
   if(!paint(run,view,clock.dt))return recover()
+  capture.drawn(graphics)
   if(performanceInfo)measure(view,age)
   audio.update(player.eye,player.dir,player.velocity.length(),player.slow,!!arena.beam,!!arena.held,arena,fx)
   overlay(run,view)
@@ -446,8 +451,7 @@ function paint({arena,player,fx,device},view,dt){
   const weapon=device.update(dt,elapsed,view.aspect,player,arena)
   const visibleWeapon=player.cleanView||capture.clean||player.vanished?null:weapon
   const effects=fx.build(arena,view,player)
-  const picture=()=>graphics.draw(arena,view,effects,visibleWeapon)
-  return capture.wanted?capture.take(graphics,picture):picture()
+  return graphics.draw(arena,view,effects,visibleWeapon)
 }
 function measure(view,age){
   const {width,height}=graphics.canvas
@@ -486,4 +490,5 @@ function loop(now) {
     if(screen==='playing')frameId=requestAnimationFrame(loop)
   }catch(error){failed(error)}
 }
-background()
+// The title is on the screen before loading takes its first slice.
+beat().then(()=>setTimeout(background))

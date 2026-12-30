@@ -2,7 +2,7 @@ import {screenVertex} from './gl.js'
 import {gridShape,flatTexture,framebuffer,LayeredTexture} from './dust-grid.js'
 import * as shaders from './dust-shaders.js'
 import {DustSolids} from './dust-solids.js'
-import {detailNoise,NOISE_SPAN} from './dust-noise.js'
+import {detailNoise,noiseProgram,NOISE_SPAN} from './dust-noise.js'
 
 // Smoke solver on the graphics card for the dust of falling buildings. The
 // grid sleeps, at no cost, until something raises dust. It then sits around
@@ -101,6 +101,8 @@ export function relaxation(count,low=.4/count,high=2){
 const amountOf=e=>.857*(e.density||0)*(e.size?e.size[0]*e.size[1]*e.size[2]:e.radius**3)
 const worthwhile=e=>amountOf(e)>25
 
+const SHADERS=['mask','curl','carry','force','divergence','pressure','project','scroll','flow','bake','near','source']
+
 export class Dust{
   constructor(ctx){
     this.ctx=ctx
@@ -112,6 +114,8 @@ export class Dust{
     this.data=new Float32Array(QUADS*FLOATS)
     const gl=ctx.gl
     this.blank=new LayeredTexture(gl,gl.RGBA8,1,1,1)
+    this.noiseProgram=noiseProgram(ctx,this.blank.batch)
+    this.sets=[]
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.blank.targets[0].fbo)
     gl.clearBufferfv(gl.COLOR,0,[0,0,1,1])
   }
@@ -143,21 +147,28 @@ export class Dust{
     this.volume=[volume(gl.RGBA8,s.nx,s.nz,s.ny),volume(gl.RGBA8,s.nx,s.nz,s.ny)]
     this.near=volume(gl.R8,s.nx/4,s.nz/4,s.ny/4)
     this.flow=[0,1].map(()=>[0,1].map(()=>volume(gl.RGBA16F,s.nx/2,s.nz/2,s.ny/2)))
-    this.noise??=detailNoise(ctx)
+    this.noise??=detailNoise(ctx,this.noiseProgram)
     this.weights=relaxation(s.iterations)
     this.solids=new DustSolids(s)
     this.frames=new Map()
-    this.compile(s,this.near.batch)
+    for(const _ of this.shadersFor(quality));
+    this.programs=this.sets[quality]
     this.buffers()
     this.clear()
   }
-  compile(s,batch){
-    const {ctx}=this,screen=name=>ctx.screen(shaders[name+'Shader'](s),'dust '+name)
-    this.programs={}
-    for(const name of ['mask','curl','carry','force','divergence','pressure','project','scroll'])this.programs[name]=screen(name)
-    for(const name of ['flow','bake'])this.programs[name]=ctx.program(screenVertex,shaders[name+'Shader'](s,batch),'dust '+name)
-    this.programs.near=ctx.program(screenVertex,shaders.nearShader(batch),'dust near')
-    this.programs.source=ctx.program(shaders.sourceVertex(s),shaders.sourceShader(s),'dust source')
+  // The shaders contain the numbers of the grid, so each quality has its own
+  // set. It is made once and kept. One shader per step.
+  *shadersFor(quality){
+    const s=gridShape(quality)
+    if(!s)return
+    const {batch}=this.blank,set=this.sets[quality]??={}
+    const special={near:()=>[screenVertex,shaders.nearShader(batch)],source:()=>[shaders.sourceVertex(s),shaders.sourceShader(s)]}
+    for(const name of SHADERS){
+      if(set[name])continue
+      const [vertex,fragment]=special[name]?.()??[screenVertex,shaders[name+'Shader'](s,batch)]
+      set[name]=this.ctx.program(vertex,fragment,'dust '+name)
+      yield
+    }
   }
   buffers(){
     if(this.vao)return
@@ -450,7 +461,6 @@ export class Dust{
     for(const list of [this.velocity,this.density,this.pressure,[this.curl,this.divergence,this.mask,this.roofs]])
       for(const t of list??[])if(t)gl.deleteTexture(t)
     for(const v of [...this.volume??[],...this.flow?.flat()??[],this.near])v?.release()
-    for(const p of Object.values(this.programs??{}))gl.deleteProgram(p.id)
     this.velocity=this.density=this.pressure=this.volume=this.flow=this.near=this.frames=this.programs=null
     this.curl=this.divergence=this.mask=this.roofs=null
     this.awake=false

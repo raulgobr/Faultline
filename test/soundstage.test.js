@@ -143,6 +143,8 @@ test('a heavy piece that reports its landing twice is heard once',t=>{
   audio.play('chunkHit',p,12,{mass:900,speed:14})
   frame()
   assert.equal(events().filter(v=>v.kind==='impact').length,1)
+  // Whichever of the two is heard, the exact energy grinds on underneath.
+  assert.ok(audio.collapse.impulse+audio.collapse.contact>15000)
 })
 test('mass and speed decide how a heavy piece lands',t=>{
   const heard=(mass,speed)=>{

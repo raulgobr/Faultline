@@ -6,25 +6,29 @@ import {MOOD,begin,interrupt} from './crowd-mood.js'
 // hold the cordon. Each looks for the next task about twice a second.
 const {TREATING,SEARCHING,GUARDING,FALLEN,LIMPING}=MOOD
 const THINK=.55,PATIENTS=26,RUINS=48,SEEN_FROM=95
+const REACH_IN=14,GIVE_UP=40
 const sq=(x,z)=>x*x+z*z
 const hurt=a=>a.mood===LIMPING&&a.limp>.4||a.mood===FALLEN&&a.down>1
 
 // Visitor for the live grid: the closest person who needs a hand.
-const ward={a:null,best:0,patient:null}
+const ward={a:null,best:0,patient:null,now:0}
 function triage(b){
-  if(b.role!=='civilian'||b.partner||b.panic>0&&b.down<=0||!hurt(b))return
+  if(b.role!=='civilian'||b.partner||b.panic>0&&b.down<=0||!hurt(b)||b.unreached>ward.now)return
   const d2=sq(b.p.x-ward.a.p.x,b.p.z-ward.a.p.z)
   if(d2<ward.best){ward.best=d2;ward.patient=b}
 }
 function findPatient(crowd,a){
   ward.a=a
+  ward.now=crowd.time
   ward.best=PATIENTS**2
   ward.patient=null
   crowd.nearby(a.p,PATIENTS,triage)
   const b=ward.patient
+  ward.a=ward.patient=null
   if(!b)return false
   a.partner=b
   b.partner=a
+  a.patience=REACH_IN
   // The patient waits for the kit to be opened.
   if(!b.down)begin(b,FALLEN,11,a.p)
   return true
@@ -36,6 +40,10 @@ function treat(crowd,a,dt,wish){
   if(wish.lengthSq()>1.4){
     wish.setLength(3)
     if(b.act)b.wait=Math.max(b.wait,6)
+    // Rubble may cut them off. Neither of the two waits for ever.
+    if((a.patience-=dt)>0)return
+    b.unreached=crowd.time+GIVE_UP
+    release(a)
     return
   }
   wish.set(0,0,0)

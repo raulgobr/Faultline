@@ -6,9 +6,11 @@ import {merge,lathe,sweep,block,vertex,mix,steps,Mesh} from './automotive-mesh.j
 // at -Y. The alloy faces turn about local X, which is how traffic spins them.
 const R=.335,W=.215,RIM=.23
 
+// The bead runs on behind the rim, because trucks carry smaller rims.
+const BEAD=.184
 function tyre(far){
-  const ring=far?[[RIM,-.5],[R*.98,-.46],[R,-.3],[R,.4]]:
-    [[RIM-.006,-.42],[RIM+.03,-.5],[R-.035,-.493],[R-.002,-.38],[R-.002,.38],[R-.035,.493],[RIM+.02,.48]]
+  const ring=far?[[BEAD,-.28],[RIM,-.5],[R*.98,-.46],[R,-.3],[R,.4],[BEAD,.45]]:
+    [[BEAD,-.28],[RIM-.006,-.42],[RIM+.03,-.5],[R-.035,-.493],[R-.002,-.38],[R-.002,.38],[R-.035,.493],[BEAD,.46]]
   const mesh=lathe(ring.map(([r,y])=>[r,y*W]),far?12:28)
   // The tread pattern reads turns around the tyre and position across it.
   return mesh.map(v=>{v[7]=v[1]/W+.5})
@@ -17,13 +19,15 @@ function tyre(far){
 // The barrel, with the brake disc and caliper that show between the spokes.
 function rim(far){
   const o=-W/2,n=far?10:20
-  if(far)return lathe([[0,o+.03],[RIM*.5,o+.03],[RIM*.5,o+.03],[RIM*.86,o+.006],[RIM+.004,o+.012]],n)
+  // The chassis side is closed: trucks show it below their bumpers.
+  const inner=lathe([[RIM+.004,.095],[0,.095]],n)
+  if(far)return merge(inner,lathe([[0,o+.03],[RIM*.5,o+.03],[RIM*.5,o+.03],[RIM*.86,o+.006],[RIM+.004,o+.012]],n))
   const lip=lathe([[RIM+.006,o+.016],[RIM-.003,o+.001],[RIM-.018,o+.024]],n,{inward:true})
   const barrel=lathe([[RIM-.018,o+.024],[RIM-.034,.085]],n,{inward:true})
   const back=lathe([[RIM,.085],[0,.085]],n,{inward:true})
   const disc=lathe([[.07,-.004],[.074,.014],[.074,.014],[.156,.014]],n)
   const caliper=block([0,.012,-.134],[.13,.07,.062],.014)
-  return merge(lip,barrel,back,disc,caliper)
+  return merge(inner,lip,barrel,back,disc,caliper)
 }
 
 // Five split spokes, dished towards the hub, in front of the open barrel.

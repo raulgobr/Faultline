@@ -65,15 +65,16 @@ test('DUTY-03 officers who see no target hold the cordon with their back to the 
 const patrol=()=>({kind:'patrol',military:true,s:vec(2.05,1.5,4.7),hp:75,v:vec(),speed:0,p:vec(),q:null,stopped:false})
 const street=player=>({city:{towers:[],props:[]},cars:[],objects:[],active:[],ruins:[],time:0,
   physics:{ray:()=>null},response:{units:[],player}})
+const looking=(eye,yaw=0)=>({eye,yaw,pitch:0,dir:vec(-Math.sin(yaw),0,-Math.cos(yaw))})
 
 test('DUTY-04 a unit starts behind the player, or behind a building, and never in plain view',()=>{
   for(const yaw of [0,Math.PI*.5,Math.PI,-Math.PI*.5])for(let n=1;n<=4;n++){
-    const arena=street({eye:vec(2,1.7,8),yaw,pitch:0}),u=patrol()
+    const arena=street(looking(vec(2,1.7,8),yaw)),u=patrol()
     assert.ok(approach(arena,u,vec(2,0,8),n))
     assert.ok(!inView(arena,u.p),'yaw '+yaw.toFixed(1)+', unit '+n)
   }
   // With a wall across the view, the same street may be used again.
-  const arena=street({eye:vec(2,1.7,8),yaw:0,pitch:0})
+  const arena=street(looking(vec(2,1.7,8)))
   assert.ok(inView(arena,vec(2,0,-70)))
   arena.physics.ray=()=>({dist:20})
   assert.ok(!inView(arena,vec(2,0,-70)))
@@ -82,7 +83,7 @@ test('DUTY-04 a unit starts behind the player, or behind a building, and never i
 test('DUTY-05 a patrol stops for a person on the road and drives on once they have left',()=>{
   const {arena,c}=fixture('engine')
   arena.response.units.length=0
-  Object.assign(arena,{objects:[],active:[],time:0,response:{units:[],player:{eye:vec(200,2,200),yaw:0,pitch:0}}})
+  Object.assign(arena,{objects:[],active:[],time:0,response:{units:[],player:looking(vec(200,2,200))}})
   const u=patrol()
   assert.ok(approach(arena,u,vec(0,0,0),1))
   const {fx,fz}={fx:u.route.first.x,fz:u.route.first.z}
@@ -101,4 +102,44 @@ test('DUTY-05 a patrol stops for a person on the road and drives on once they ha
   const before=u.route.travel
   for(let i=0;i<60*3;i++){arena.time+=dt;driveUnit(arena,u,dt)}
   assert.ok(u.route.travel>before+8)
+})
+
+test('DUTY-06 a patrol stops short of the player and drives on once the lane is free',()=>{
+  const player={...looking(vec()),velocity:vec(),vanished:false,traffic:{watch(){}}}
+  const arena=street(player),u=patrol()
+  assert.ok(approach(arena,u,vec(0,0,0),1))
+  arena.trafficGrid={player}
+  const {x:fx,z:fz}=u.route.first,half=u.s.z*.5
+  player.eye.set(u.p.x+fx*34,1.7,u.p.z+fz*34)
+  const drive=seconds=>{for(let i=0;i<seconds*60;i++){arena.time+=dt;driveUnit(arena,u,dt)}}
+  drive(7)
+  const gap=(player.eye.x-u.p.x)*fx+(player.eye.z-u.p.z)*fz-half
+  assert.ok(gap>1&&gap<6&&u.speed<.1,`stands ${gap.toFixed(1)} m away at ${u.speed.toFixed(1)} m/s`)
+  // It passes below someone who takes off.
+  player.eye.y=30
+  const before=u.route.travel
+  u.stopped=false
+  u.route.staged=0
+  drive(3)
+  assert.ok(u.route.travel>before+8)
+})
+
+test('DUTY-07 a medic who is cut off gives up, and the patient walks on',()=>{
+  const {c}=fixture('engine')
+  run(c,1.5)
+  const a=c.add(vec(10.8,.22,24))
+  a.from=a.dest;a.dest=a.from.links[0]
+  c.limp(a,.8,120)
+  run(c,2)
+  const medic=a.partner
+  assert.ok(medic&&a.act)
+  // Rubble holds the crew where they stand.
+  const crew=c.people.filter(b=>b.role==='engine').map(b=>[b,b.p.clone()])
+  let waited=0
+  run(c,20,()=>{
+    for(const [b,p] of crew)b.p.copy(p)
+    if(a.act)waited+=dt
+  })
+  assert.ok(waited<15&&!a.partner&&!a.act&&!medic.partner,`held for ${waited.toFixed(1)} s`)
+  assert.ok(a.p.distanceTo(vec(10.8,.22,24))>2)
 })

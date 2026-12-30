@@ -142,7 +142,7 @@ export function dressStreets(city){
     sides.push(sideOf(city,at(x,z),x,z,k))
   }
   const setBack=side=>side.front>9&&side.front<13.2
-  // Spread the sheds over the city: one in every seven suitable fronts.
+  // Spread the sheds over the city: one in every six suitable fronts.
   const sheds=new Set(sides.filter(s=>setBack(s)&&!s.rest&&!s.taken.some(t=>t.o.kind==='bench')).filter((_,i)=>i%6===2))
   for(const side of sides){
     if(sheds.has(side))shed(city,side,rng)
