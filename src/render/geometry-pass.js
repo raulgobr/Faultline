@@ -2,7 +2,7 @@ import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
 import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
 import {leafSway} from './materials/foliage.js'
-import {boatSail} from './materials/water.js'
+import {boatSail} from './materials/wakes.js'
 import {Shoreline} from './materials/shoreline.js'
 import {geometry} from '../game/geometry.js'
 
