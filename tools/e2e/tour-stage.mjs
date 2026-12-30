@@ -4,6 +4,7 @@ import {writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {decodePng} from './image.mjs'
 import {Hands} from './tour-hands.mjs'
+import {clockIn} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
 // The build does not have this feature yet. That is no failure.
@@ -86,7 +87,7 @@ export class Stage{
   }
 
   async wall(test,seconds,message){
-    const end=Date.now()+seconds*1000
+    const end=clockIn(seconds)
     for(;;){
       const value=await test()
       if(value)return value
@@ -98,12 +99,12 @@ export class Stage{
   // four times slower in slow motion.
   async wait(seconds){
     const {time}=await this.state()
-    return this.until(s=>s.time>=time+seconds,seconds*5+6,'')
+    return this.until(s=>s.time>=time+seconds,seconds+1,'')
   }
   // `test` gets the state, or whatever `fn` returns from inside the page.
   // Returns null when nothing happened, unless there is a message to fail with.
   async until(test,seconds,message,fn,arg){
-    const from=await this.state(),end=Date.now()+(seconds*2.5+2)*1000
+    const from=await this.state(),end=clockIn(seconds*2.5+4)
     for(;;){
       const value=fn?await this.ask(fn,arg):await this.state()
       if(value&&(!test||test(value)))return value
@@ -127,6 +128,18 @@ export class Stage{
     this.pictures.push(file)
     this.holds.push([from,await this.ask(()=>performance.now())])
     return {file,get image(){return decodePng(png)}}
+  }
+  // Bolts into a tower until its floors come off. Returns how many did.
+  async fell(target,{seconds=9,floors=4,bolts=9}={}){
+    const {hands}=this,end=clockIn(seconds),{counts}=await this.state()
+    const lost=async()=>(await this.state()).counts.floors-counts.floors
+    await hands.equip(1)
+    for(let i=0;i<bolts&&Date.now()<end;i++){
+      await hands.aim(target,i?0:150)
+      await hands.shots(1)
+      if(i&&await lost()>=floors)break
+    }
+    return lost()
   }
   // The clean view hides the display and the tool in hand.
   async clean(during){
