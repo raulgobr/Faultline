@@ -258,7 +258,7 @@ void paintedLanes(inout Street r,Lane l,vec2 p){
   if(bus&&l.edge>3.4){
     float lane=inside(abs(l.edge-5.12)-1.5,l.px.x)*inside(10.9-l.other,l.px.y);
     if(lane>0.){
-      layPaint(r,vec3(.148,.046,.035),lane*paintLeft(r,l.at,.05,.08,px)*.92);
+      layPaint(r,vec3(.108,.034,.027),lane*paintLeft(r,l.at,.05,.17,px)*.88);
       vec2 q=vec2(l.edge-5.12,l.run+7.);
       if(abs(q.x)<1.3&&q.y>0.&&q.y<5.6){
         bool only=q.y>2.9;
@@ -310,6 +310,7 @@ void roadSurface(inout Surface s){
 }
 // The asphalt topping of a bridge. Its grain stays on the slab as it falls.
 void deckSurface(inout Surface s){
+  streetPart=true;
   float level=smoothstep(.935,.999,N.y);
   vec2 p=mix(plane,w.xz,level);
   vec4 d=spread(p);
@@ -323,6 +324,8 @@ vec2 center2(){return w.xz-local.xz;}
 // Lines, crossings, courts and small painted tabs.
 void markSurface(inout Surface s){
   bool flat_=N.y>.9;
+  // Real paint is thinner than its box, so the box shows only its top.
+  if(!flat_&&w.y<.06&&w.y>0.)discard;
   if(!flat_||w.y>1.6||w.y<-.4){
     s.albedo*=.75;
     s.rough=.7;

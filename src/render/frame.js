@@ -84,6 +84,11 @@ export class FrameState{
     this.invDevice.copy(this.deviceProj).invert()
     this.index++
   }
+  // The next frame starts without history. The last city can be collected.
+  release(){
+    this.arena=this.viewState=null
+    this.index=0
+  }
   // Shift the image by the jitter in clip space.
   offset(m){m.elements[8]-=this.jitter[0];m.elements[9]-=this.jitter[1]}
   pack(){
