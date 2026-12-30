@@ -45,12 +45,12 @@ vec2 crossing(vec3 dir,float limit){
 }
 // Leaves a few metres of view around the eye, however thick the cloud.
 float roomToSee(float raw,float t){
-  return min(raw,mix(.11,RANGE,smoothstep(5.,38.,t)))*smoothstep(.4,5.5,t);
+  return min(raw,mix(.075,RANGE,smoothstep(6.,60.,t)))*smoothstep(.4,5.5,t);
 }
 float thickness(vec3 p,float near,float blur){
   vec3 place=dustPlace(p);
   float r=textureLod(dustVolume,place,0.).r;
-  return r<.012?0.:dustCarve(r,near,dustLumps(p,place,blur));
+  return r<.012?0.:dustCarve(r,near,dustLumps(p,place,blur,0.));
 }
 vec3 lampLight(vec3 p,float density){
   vec3 sum=vec3(0.);
@@ -82,10 +82,12 @@ vec4 marchDust(vec3 dir,float limit,float noise,out float mean){
     float near=textureLod(dustNear,place,0.).r;
     if(cell.r<.012){t+=near>.001?1.9+.007*t:7.5;continue;}
     float ds=min(.75+.0085*t,span.y-t+.05),blur=clamp(log2(t*.0085),0.,3.);
-    float lumps=dustLumps(p,place,blur);
-    float density=roomToSee(dustCarve(cell.r,near,lumps),t);
+    // Around the eye the lumps are thin enough to see through. There they
+    // show as wisps, so the fog is never an even grey.
+    float close=1.-smoothstep(9.,45.,t),lumps=dustLumps(p,place,blur,close);
+    float density=roomToSee(dustCarve(cell.r,near,lumps),t)*mix(1.,.25+1.5*lumps,close);
     if(density>.0008){
-      if((lit&3)==0)ambient=cityIrradiance(p,vec3(0.,1.,0.))*.8+cityIrradiance(p,-dir)*.35;
+      if((lit&3)==0)ambient=cityIrradiance(p,vec3(0.,1.,0.))*.58+cityIrradiance(p,-dir)*.24;
       lit++;
       // Skylight loses its blue after many bounces between grains.
       float grey=dot(ambient,vec3(.3,.5,.2));
@@ -95,10 +97,10 @@ vec4 marchDust(vec3 dir,float limit,float noise,out float mean){
       ${relief>0?'block+=thickness(p+sun*.6,near,blur)*1.1;':''}
       ${relief>1?'block+=thickness(p+sun*2.2,near,blur)*2.4;':''}
       float deep=cell.b,shade=sunlightFast(p);
-      float cave=mix(.42,1.,lumps);
+      float cave=mix(.34,1.,lumps);
       float direct=deep*deep*deep*deep*exp(-block)*cave,twice=deep*deep*exp(-block*.36)*cave,many=deep*exp(-block*.12);
       vec3 sunny=sunColor*shade*(direct*lobes.x*1.15+twice*lobes.y*1.35+many*lobes.z*.85);
-      float open=mix(.28,1.,cell.a)*mix(.4,1.,lumps);
+      float open=mix(.32,1.,cell.a)*mix(.4,1.,lumps);
       vec3 powder=mix(POWDER,SOOT,cell.g),s=(sunny+around*open+lampLight(p,density))*powder;
       float pass=exp(-density*ds),part=clear*(1.-pass);
       light+=s*part;

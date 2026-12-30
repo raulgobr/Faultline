@@ -162,14 +162,28 @@ vec3 hash(vec3 p){
   p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);
   return fract((p.xxy+p.yxx)*p.zyx);
 }
+// Smooth random field with lumps of a few cells.
+vec3 field(vec3 p){
+  vec3 i=floor(p),f=p-i;
+  f*=f*(3.-2.*f);
+  vec3 sum=vec3(0.);
+  for(int k=0;k<8;k++){
+    vec3 o=vec3(k&1,(k>>1)&1,k>>2),w=mix(1.-f,f,o);
+    sum+=hash(i+o)*(w.x*w.y*w.z);
+  }
+  return sum;
+}
 void main(){
   vec3 q=(cell-middle.xyz)/extent.xyz;
   float w=1.-dot(q,q);
   if(w<=0.)discard;
-  // Torn, never a clean ball: each clump of cells gets its own share.
-  vec3 r=hash(floor(cell*.5+.25*vec3(sin(time*2.7+extent.w)))+extent.w*17.+floor(time*7.));
-  w=w*w*(.35+1.3*r.x);
-  if(moving>.5)color=vec4(motion.xyz*(.62+.76*r.y)+(r-.5)*length(motion.xyz)*.7,min(1.,w*motion.w));
+  // Torn, never a clean ball. Lumps of about eight metres hold still long
+  // enough to push out bulges, smaller ones flicker.
+  vec3 large=field(cell*CELL/7.+vec3(0.,time*.45,0.)),small=hash(floor(cell*.5)+floor(time*7.));
+  float share=smoothstep(.28,.72,large.x);
+  w=w*w*(.2+1.35*share+.4*(small.x-.5));
+  float speed=length(motion.xyz);
+  if(moving>.5)color=vec4(motion.xyz*(.35+1.2*share)+((large-.5)*2.2+(small-.5)*.6)*speed,min(1.,w*motion.w));
   else color=load*w;
 }
 `

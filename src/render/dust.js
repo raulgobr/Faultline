@@ -9,12 +9,12 @@ import {detailNoise,NOISE_SPAN} from './dust-noise.js'
 // the event, leans towards the player and scrolls in whole cells.
 export const MAX_STEP=1/30
 const SOURCES=160,QUADS=3072,FLOATS=16
-const SETTLE=.32,WEIGHT=10,LIFT=7.5,SWIRL=.42
+const SETTLE=.32,WEIGHT=14,LIFT=7.5,SWIRL=.75
 const WIND=[1.7,-.9]
 // Dust fades by itself in FADE seconds, faster once the air has been quiet
 // for a while. Nothing visible is left after REST seconds.
 const FADE=42,REST=78
-const PHASE=2.8 // seconds before detail noise is laid out afresh
+const PHASE=1.6 // seconds before detail noise is laid out afresh, or shear smears it
 const LEAN=.34,LEAN_MAX=46 // how far the grid moves towards the player
 
 // What the cloud does to the light around it. Cheap: one texture.
@@ -47,10 +47,15 @@ export const dustGLSL=dustShadeGLSL+`
 uniform sampler3D dustFlowA,dustFlowB,dustNoise,dustNear;
 uniform vec2 dustMix;    // weights of the two layouts of the detail noise
 // Lumps carried by the flow: 0 in a crease, 1 on the crown of a lump.
-float dustLumps(vec3 p,vec3 place,float blur){
-  vec4 a=textureLod(dustNoise,(p-textureLod(dustFlowA,place,0.).xyz)/${NOISE_SPAN}.,blur);
-  vec4 b=textureLod(dustNoise,(p-textureLod(dustFlowB,place,0.).xyz)/${NOISE_SPAN}.+.37,blur);
-  float n=dot(a*dustMix.x+b*dustMix.y,vec4(.44,.29,.18,.09));
+// The last argument, from 0 to 1, adds smaller ones for dust close to the eye.
+float dustLumps(vec3 p,vec3 place,float blur,float fine){
+  vec3 qa=(p-textureLod(dustFlowA,place,0.).xyz)/${NOISE_SPAN}.,qb=(p-textureLod(dustFlowB,place,0.).xyz)/${NOISE_SPAN}.+.37;
+  vec4 lumps=textureLod(dustNoise,qa,blur)*dustMix.x+textureLod(dustNoise,qb,blur)*dustMix.y;
+  float n=dot(lumps,vec4(.44,.29,.18,.09));
+  if(fine>.01){
+    lumps=textureLod(dustNoise,qa*3.7,0.)*dustMix.x+textureLod(dustNoise,qb*3.7,0.)*dustMix.y;
+    n+=(dot(lumps,vec4(.4,.3,.18,.12))-.53)*.42*fine;
+  }
   return clamp(.5+(n-.53)*2.1/length(dustMix),0.,1.);
 }
 // Cuts creases into the edge of the simulated cloud. The edge is measured
@@ -68,7 +73,7 @@ vec2 dustAt(vec3 p){
   vec3 q=dustPlace(p);
   vec4 c=textureLod(dustVolume,q,0.);
   if(c.r<.012)return vec2(0.);
-  return vec2(dustCarve(c.r,textureLod(dustNear,q,0.).r,dustLumps(p,q,0.)),c.g);
+  return vec2(dustCarve(c.r,textureLod(dustNear,q,0.).r,dustLumps(p,q,0.,0.)),c.g);
 }
 `
 

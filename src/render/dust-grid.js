@@ -4,7 +4,7 @@
 // cells into one texel, which makes its many iterations four times cheaper.
 export const GRIDS=[null,
   {nx:128,ny:48,nz:128,cell:2.5,columns:8,iterations:14},
-  {nx:192,ny:64,nz:192,cell:1.7,columns:8,iterations:24}]
+  {nx:176,ny:64,nz:176,cell:1.8,columns:8,iterations:18}]
 
 export function gridShape(quality){
   const g=GRIDS[quality]
