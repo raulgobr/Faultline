@@ -178,11 +178,13 @@ export class Arena {
     return true
   }
 
-  hold(origin,dir,dt=stepSize) {
+  // The viewer keeps full speed in slow motion. `pace` is how much faster than
+  // the city that is, and the grip has to keep up with it.
+  hold(origin,dir,dt=stepSize,pace=1) {
     const a=this.held
     const radius=halfExtent(a.s,a.q,dir)
     const dist=Math.max(a.s.x,a.s.y,a.s.z)*.5+5
-    const rush=follow(a,origin,dir,dt)
+    const rush=follow(a,origin,dir,dt*pace)
     // The grip draws an object back from a wall. Rushing at the wall drives
     // the object into it instead.
     const hit=rush<RAM_SPEED && this.physics.ray(origin,dir,dist+radius,a,true)
@@ -192,9 +194,9 @@ export class Arena {
     desired.y=Math.max(desired.y,this.streetHeight(desired)+halfExtent(a.s,a.q,UP)+.16)
     // A damped, force-limited servo preserves a sense of inertia. Heavier
     // targets lag the reticle, and solid walls still arrest the actual body.
-    const response=1-Math.exp(-dt*23/Math.sqrt(1+a.mass*.14))
-    const v=desired.sub(a.p).multiplyScalar(9).clampLength(0,112)
-    const delta=v.sub(a.body.linvel()).multiplyScalar(response).clampLength(0,1290*dt)
+    const response=1-Math.exp(-dt*pace*23/Math.sqrt(1+a.mass*.14))
+    const v=desired.sub(a.p).multiplyScalar(9*pace).clampLength(0,112*pace)
+    const delta=v.sub(a.body.linvel()).multiplyScalar(response).clampLength(0,1290*dt*pace*pace)
     a.body.applyImpulse(delta.multiplyScalar(a.mass),true)
     a.body.setAngvel(toVec(a.body.angvel()).lerp(vec(.035,.31,.025),response),true)
   }
@@ -1160,7 +1162,7 @@ export class Arena {
     }
   }
 
-  step(dt,{origin,dir,weapon=0,fire=false}) {
+  step(dt,{origin,dir,weapon=0,fire=false,rate=1}) {
     if (this.score.ended) return
     this.viewer=origin
     this.time+=dt
@@ -1174,7 +1176,7 @@ export class Arena {
     advanceBridges(this,dt)
     settleRuins(this)
     this.rebuild()
-    if (this.held) this.hold(origin,dir,dt)
+    if (this.held) this.hold(origin,dir,dt,1/rate)
     updateSignals(this.lamps,this.time)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player

@@ -32,6 +32,8 @@ export class Player {
     this.orient()
     return true
   }
+  // How fast the city runs compared with the player.
+  get rate(){return this.slow?.25:1}
   get tether(){return this.anchor?.p??null}
   set tether(p){this.anchor=p?{p,blocked:0}:null}
   followAnchor(craters){

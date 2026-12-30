@@ -80,3 +80,23 @@ test('a thrown lamp post strikes without a blast, a heavy sculpture still tears 
   assert.equal(hurl('lamp',m=>m<.5),0)
   assert.ok(hurl('sculpture',m=>m>=.5)>0)
 })
+
+test('a held object keeps up with a boosting player in slow motion',t=>{
+  const {arena,take}=facade(t)
+  const trail=rate=>{
+    const eye=vec(-150,170,0),dir=vec(1,0,0),car=take('suv',eye,dir)
+    let worst=0
+    for(let i=0;i<2.5/dt;i++){
+      eye.x+=57*dt/rate*(i<1/dt?1:-1)
+      arena.step(dt,{origin:eye,dir,rate})
+      worst=Math.max(worst,car.p.distanceTo(eye.clone().addScaledVector(dir,7.3)))
+      if(eye.x<-150)break
+    }
+    arena.held=null
+    arena.physics.hold(car,false)
+    car.kind='spent'
+    return worst
+  }
+  const normal=trail(1),slow=trail(.25)
+  assert.ok(normal<12&&slow<normal+3,normal.toFixed(1)+' m behind, in slow motion '+slow.toFixed(1))
+})

@@ -377,7 +377,7 @@ function frame(now) {
   elapsed+=age
   const rendering=pace(age,now)
   const begun=performance.now()
-  const steps=clock.advance(age,player.slow?.25:1)
+  const steps=clock.advance(age,player.rate)
   simulate(steps,clock.dt)
   arena.score.tick(age)
   stats.refreshPeople()
@@ -427,7 +427,7 @@ function simulate(steps,dt){
   for(let i=0;i<steps;i++){
     // The picture blends the last two states, so only the last step matters.
     if(i===steps-1&&clock.alpha<1)motion.beforeStep(arena)
-    arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire()})
+    arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire(),rate:player.rate})
     arena.crowd.step(stepSize,player.eye,player)
     fx.step(stepSize,arena)
     arena.dust.step(stepSize,arena)
