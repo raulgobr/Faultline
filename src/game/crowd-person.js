@@ -131,6 +131,9 @@ export class Person{
     // A fall.
     this.fallPose=null
     this.impactBody=null
+    // Joints on their way down or on the ground, and blood on the clothes.
+    this.ragdoll=null
+    this.wounds=null
     this.fallDir=null
     this.deathAge=0
     this.deathGroundAge=0

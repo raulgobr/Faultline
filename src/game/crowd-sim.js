@@ -3,6 +3,7 @@ import {onLand} from './world.js'
 import {TILE,TileGrid,tile,cell,sidewalks} from './crowd-grid.js'
 import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {ImpactBody,slideBody} from './crowd-impact.js'
+import {Falls,NEAR} from './falls.js'
 import {FallPose} from './crowd-model.js'
 import {personContact} from './person-contact.js'
 import {recoverContact} from './outcomes.js'
@@ -25,7 +26,7 @@ import {inView} from './spawn-sight.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
-const blastOrigin=vec(),towardBlast=vec(),impulse=vec()
+const blastOrigin=vec(),towardBlast=vec(),impulse=vec(),running=vec()
 const NONE=[]
 const MELEE={katana:true,axe:true,chainsaw:true}
 // Feet, outstretched limbs and a partial step may cross into the next tile.
@@ -56,6 +57,7 @@ export class CrowdSim{
     this.people=[]
     this.armed=new Set()
     this.strikes=new Set()
+    this.falls=new Falls(this)
     this.hitBins=new TileGrid()
     this.scan=0
     this.queue=[]
@@ -202,6 +204,7 @@ export class CrowdSim{
     this.unindex(a)
     this.armed.delete(a)
     this.strikes.delete(a)
+    this.falls.release(a)
     this.people.splice(index,1)
   }
   // Walk only the cells crossed by the projectile, in order. Even a long
@@ -256,8 +259,12 @@ export class CrowdSim{
   }
   kill(a,direction,power=3,impact=null){
     if(!a||a.dead)return false
-    const melee=MELEE[impact?.weapon]===true
-    if(melee&&!a.airborne&&this.strikes.size<8){
+    const melee=MELEE[impact?.weapon]===true,near=a.p.distanceToSquared(this.eye)<NEAR**2
+    // Whoever was already lying there wounded keeps the body they have.
+    let falling=!!a.ragdoll
+    running.copy(a.v)
+    if(falling);
+    else if(melee&&!a.airborne&&this.strikes.size<8){
       // Copy the current limb positions before removing aim, panic and gait.
       // A separate pool leaves the last displayed frame untouched.
       const body=new ImpactBody(a)
@@ -266,11 +273,12 @@ export class CrowdSim{
       body.launch(a,impulse.copy(direction||a.face).normalize(),power,impact,towers)
       a.impactBody=body
       this.strikes.add(a)
-    }else if(impact||a.p.distanceToSquared(this.eye)<48**2){
-      // Retain a short-lived starting pose without allocating another
-      // articulated physics solver in a dense blast or a full strike pool.
+    }else if(impact||near){
+      // The pose of the last picture is where the fall begins. Far away, and
+      // when too many go down at once, a scripted fall takes over from it.
       a.fallPose=new FallPose(a)
       this.capturePose(a,a.fallPose)
+      falling=near&&this.falls.start(a,a.fallPose,running)
     }
     a.reactionPose=null
     a.dead=true
@@ -286,6 +294,7 @@ export class CrowdSim{
     a.panic=a.wait=a.speed=0
     a.transient=undefined
     this.throw(a,direction,power,melee)
+    if(falling)this.falls.react(a,direction,power,impact)
     this.arena.emit?.('casualty',a.p.clone(),1)
     return true
   }
@@ -318,7 +327,7 @@ export class CrowdSim{
       const dist=Math.sqrt(d2)
       if(dist>.06&&this.arena.physics?.ray?.(blastOrigin,towardBlast.normalize(),dist-.04,source,true))return
       if(dist>=radius)nearMiss(this,a,p,towardBlast.negate(),(dist-radius)/(reach-radius))
-      else if(this.kill(a,towardBlast.negate(),strength*(1-.64*dist/radius)))count++
+      else if(this.kill(a,towardBlast.negate(),strength*(1-.64*dist/radius),{weapon:'blast',variant:null,bodyPart:null,point:null}))count++
     })
     return count
   }
@@ -445,6 +454,10 @@ export class CrowdSim{
     // Keep the 12-second hard cap. Fade pixel coverage, never bone lengths.
     a.coverage=clamp((12-a.deathAge)/.75,0,1)
     if(!a.airborne)a.deathGroundAge+=dt
+    if(a.ragdoll){
+      if(!a.settled)this.falls.step(a,dt)
+      return
+    }
     if(a.impactBody){
       const grounded=a.impactBody.advance(a,this,dt)
       if(a.settled||!grounded)this.strikes.delete(a)
