@@ -1,0 +1,242 @@
+[
+  {
+    "name": "asphalt",
+    "layer": 0,
+    "metres": 1.85,
+    "averageColor": [
+      0.0946,
+      0.0955,
+      0.0912
+    ],
+    "averageRoughness": 0.8678,
+    "source": "ambientCG Asphalt020S",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Asphalt020S",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "asphaltPatched",
+    "layer": 1,
+    "metres": 1.85,
+    "averageColor": [
+      0.0847,
+      0.0855,
+      0.0809
+    ],
+    "averageRoughness": 0.8878,
+    "source": "ambientCG Asphalt021",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Asphalt021",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "concrete",
+    "layer": 2,
+    "metres": 3.0,
+    "averageColor": [
+      0.3188,
+      0.3159,
+      0.2988
+    ],
+    "averageRoughness": 0.7993,
+    "source": "Poly Haven concrete_floor_worn_001",
+    "author": "Dimitrios Savva, Rico Cilliers",
+    "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "concreteRough",
+    "layer": 3,
+    "metres": 0.8,
+    "averageColor": [
+      0.3096,
+      0.3058,
+      0.2916
+    ],
+    "averageRoughness": 0.9172,
+    "source": "ambientCG Concrete025",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Concrete025",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "sidewalk",
+    "layer": 4,
+    "metres": 2.4,
+    "averageColor": [
+      0.2992,
+      0.293,
+      0.2715
+    ],
+    "averageRoughness": 0.8581,
+    "source": "Poly Haven granular_concrete",
+    "author": "Dario Barresi, Michael Jenkins",
+    "url": "https://polyhaven.com/a/granular_concrete",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "brick",
+    "layer": 5,
+    "metres": 2.0,
+    "averageColor": [
+      0.2706,
+      0.1355,
+      0.0894
+    ],
+    "averageRoughness": 0.8689,
+    "source": "ambientCG Bricks101",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Bricks101",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "limestone",
+    "layer": 6,
+    "metres": 2.0,
+    "averageColor": [
+      0.5312,
+      0.4994,
+      0.4405
+    ],
+    "averageRoughness": 0.839,
+    "source": "Poly Haven plastered_wall",
+    "author": "Amal Kumar",
+    "url": "https://polyhaven.com/a/plastered_wall",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "metalPanel",
+    "layer": 7,
+    "metres": 2.0,
+    "averageColor": [
+      0.4206,
+      0.4256,
+      0.4208
+    ],
+    "averageRoughness": 0.4499,
+    "source": "ambientCG Metal041A",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Metal041A",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "roofing",
+    "layer": 8,
+    "metres": 1.9,
+    "averageColor": [
+      0.1999,
+      0.2008,
+      0.1872
+    ],
+    "averageRoughness": 0.911,
+    "source": "ambientCG Gravel035",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Gravel035",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "grass",
+    "layer": 9,
+    "metres": 1.4,
+    "averageColor": [
+      0.0748,
+      0.115,
+      0.0322
+    ],
+    "averageRoughness": 0.8175,
+    "source": "ambientCG Grass004",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Grass004",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "soil",
+    "layer": 10,
+    "metres": 1.3,
+    "averageColor": [
+      0.1834,
+      0.1357,
+      0.0866
+    ],
+    "averageRoughness": 0.9353,
+    "source": "Poly Haven brown_mud_dry",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/brown_mud_dry",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "rubble",
+    "layer": 11,
+    "metres": 2.0,
+    "averageColor": [
+      0.2794,
+      0.266,
+      0.2396
+    ],
+    "averageRoughness": 0.9288,
+    "source": "Poly Haven concrete_debris",
+    "author": "Amal Kumar",
+    "url": "https://polyhaven.com/a/concrete_debris",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "bark",
+    "layer": 12,
+    "metres": 2.15,
+    "averageColor": [
+      0.1541,
+      0.1256,
+      0.0983
+    ],
+    "averageRoughness": 0.9127,
+    "source": "Poly Haven bark_willow_02",
+    "author": "Charlotte Baglioni",
+    "url": "https://polyhaven.com/a/bark_willow_02",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "woodPlanks",
+    "layer": 13,
+    "metres": 1.0,
+    "averageColor": [
+      0.1746,
+      0.1556,
+      0.1282
+    ],
+    "averageRoughness": 0.8141,
+    "source": "Poly Haven brown_planks_03",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/brown_planks_03",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "rust",
+    "layer": 14,
+    "metres": 2.2,
+    "averageColor": [
+      0.2151,
+      0.0854,
+      0.036
+    ],
+    "averageRoughness": 0.7995,
+    "source": "Poly Haven rust_coarse_01",
+    "author": "Dimitrios Savva, Rico Cilliers",
+    "url": "https://polyhaven.com/a/rust_coarse_01",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "plasterInterior",
+    "layer": 15,
+    "metres": 2.0,
+    "averageColor": [
+      0.6224,
+      0.6155,
+      0.583
+    ],
+    "averageRoughness": 0.7994,
+    "source": "Poly Haven white_stucco",
+    "author": "Amal Kumar",
+    "url": "https://polyhaven.com/a/white_stucco",
+    "license": "CC0-1.0"
+  }
+]

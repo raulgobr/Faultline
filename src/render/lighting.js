@@ -84,16 +84,18 @@ void main(){
   vec3 R=reflect(-V,p.normal);
   R=normalize(mix(R,p.normal,l.alpha*.6));
   vec3 mirror=envSpecular(R,p.rough);
-  if(!hand&&p.rough<.72){
+  // One ray stands for a narrow lobe only. On skin or satin paint it would
+  // draw the sharp outline of a building, so those take the average below.
+  if(!hand&&p.rough<.55){
     vec4 city=cityReflection(p.world,R,p.rough);
-    mirror=mix(mirror,city.rgb,city.a*(1.-smoothstep(.5,.72,p.rough)));
+    mirror=mix(mirror,city.rgb,city.a*(1.-smoothstep(.3,.55,p.rough)));
     vec4 seen=reflectionAt(uv,depth,p.normal);
     mirror=mix(mirror,seen.rgb,seen.a);
   }
-  if(p.rough>.4){
+  if(p.rough>.3){
     // Rough surfaces see the same darkened street as their diffuse light.
     vec3 local=cityIrradiance(p.world,R),freeSky=skyIrradiance(R);
-    mirror*=mix(vec3(1.),clamp(local/max(freeSky,vec3(.01)),0.,1.6),smoothstep(.4,.75,p.rough));
+    mirror*=mix(vec3(1.),clamp(local/max(freeSky,vec3(.01)),0.,1.6),smoothstep(.3,.6,p.rough));
   }
   c+=mirror*envBRDF(p.f0,p.rough,nv)*specularOcclusion(nv,open,p.rough);
 

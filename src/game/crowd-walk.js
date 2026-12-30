@@ -2,6 +2,7 @@ import {PITCH,vec} from './common.js'
 import {tile} from './crowd-grid.js'
 import {approachCrossing,escapeTurn,overlaps,yieldToPlayer} from './crowd-routing.js'
 import {avoidFire} from './fire-avoidance.js'
+import {burden,arrive} from './crowd-mood.js'
 
 const sq=(x,z)=>x*x+z*z
 const link=vec(),away=vec()
@@ -11,9 +12,11 @@ export function route(crowd,a){
   a.from=a.dest
   a.signalWait=a.crossing=false
   if(a.panic){
-    a.dest=escapeTurn(a.from,a.threat,previous)||crowd.nearest(a.p)
+    a.dest=escapeTurn(a.from,a.threat,previous,a.strip)||crowd.nearest(a.p)
     return
   }
+  const {danger}=crowd,sites=danger.zones.length
+  if(sites&&danger.linger(a,a.from))return
   let best=-Infinity, target
   const rng=a.from.block.north?crowd.northRoute:crowd.rng
   for(const next of a.from.open||a.from.links){
@@ -21,6 +24,7 @@ export function route(crowd,a){
     let score=rng()*.83
     if(next.block!==a.from.block)score-=.23
     if(forward.dot(a.face)<-.87)score-=1.25
+    if(sites)score-=danger.toll(a,a.from,next)
     if(score>best){best=score;target=next}
   }
   a.dest=target||crowd.nearest(a.p)
@@ -36,7 +40,7 @@ function noticeStall(crowd,a,dt){
   a.stall+=dt
   if(a.stall<=1.91)return
   a.lane=-a.lane
-  a.exit=null
+  a.exit=a.spot=null
   if(a.from)[a.from,a.dest]=[a.dest,a.from]
   else a.dest=crowd.nearest(a.p)
   a.stall=0
@@ -56,16 +60,31 @@ function leaveDoor(a,p){
   a.detour=true
 }
 
+// Leave the path of a falling building by the shortest way, which is across
+// it. Running straight ahead only means racing the roof down the street.
+function sidestep(crowd,a,wish,speed){
+  const {strip:zone,p}=a
+  if(zone.leanUntil<=crowd.time||!zone.contains(p.x,p.z)){a.strip=null;return}
+  if(a.crossing)return
+  const side=(p.z-zone.z)*zone.dx-(p.x-zone.x)*zone.dz
+  const push=(Math.abs(side)>.6?Math.sign(side):a.trait<.5?-1:1)*speed*.9
+  wish.x-=zone.dz*push
+  wish.z+=zone.dx*push
+}
+
 export function evacuate(crowd,a,dt,wish){
   const p=a.p
   noticeStall(crowd,a,dt)
   if(a.exit)leaveDoor(a,p)
-  if(!a.exit&&sq(a.dest.p.x-p.x,a.dest.p.z-p.z)<.96)crowd.route(a)
-  const target=a.exit||a.dest.p,panic=a.panic>0
+  const pace=a.pace*burden(crowd,a)
+  if(a.spot)arrive(a)
+  const detour=a.exit||a.spot
+  if(!detour&&!a.act&&sq(a.dest.p.x-p.x,a.dest.p.z-p.z)<.96)crowd.route(a)
+  const target=a.exit||a.spot||a.dest.p,panic=a.panic>0
   wish.set(target.x-p.x,0,target.z-p.z)
   if(a.signalWait)a.signalWait=false
-  let speed=a.pace*(panic?3.63:1)
-  if(!a.exit&&a.from){
+  let speed=pace*(panic?3.63:1)
+  if(!a.exit&&!a.spot&&a.from){
     if(a.dest.block!==a.from.block)speed=approachCrossing(a,crowd.time,wish,speed)
     else{
       const x=a.dest.p.x-a.from.p.x,z=a.dest.p.z-a.from.p.z,shift=a.lane/(Math.sqrt(x*x+z*z)||1)
@@ -74,7 +93,8 @@ export function evacuate(crowd,a,dt,wish){
     }
   }
   wish.setLength(a.wait>0?0:speed)
-  if(panic&&!a.crossing){
+  if(a.strip)sidestep(crowd,a,wish,speed)
+  else if(panic&&!a.crossing&&!a.spot){
     away.set(p.x-a.threat.x,0,p.z-a.threat.z)
     if(away.lengthSq()<15**2)wish.addScaledVector(away.normalize(),speed*.75)
   }

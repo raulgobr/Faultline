@@ -102,7 +102,7 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
         tile.parts.push(pane)
         if(style===2||style===3||style===4||style===5) {
           const rib=style===4?.49:style===3?.28:.123
-          const upright=part(x+sx,y+H/2,z+sz,rib,H,style===5?1.39:.93,style===3?0x989d9a:shade,M.CONCRETE,q)
+          const upright=part(x+sx,y+H/2,z+sz,rib,H,style===5?1.39:.93,style===3?0x989d9a:style===5?0x2f3133:shade,M.CONCRETE,q)
           upright.pillar=true
           tile.parts.push(upright)
         }

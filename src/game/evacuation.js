@@ -10,7 +10,7 @@ export function outerSide(tower,hole){
 
 // Each real entrance sits on the third bay of its wall. Keep the route
 // attached to that cell so a late hit can close the door before arrival.
-function doorway(b,place,side,offset,hole){
+export function doorway(b,place,side,offset,hole){
   const x=place==='x', other=x?'z':'x'
   const i=x?(side<0?0:b.nx-1):Math.min(2,b.nx-1)
   const j=x?Math.min(2,b.nz-1):(side<0?0:b.nz-1)

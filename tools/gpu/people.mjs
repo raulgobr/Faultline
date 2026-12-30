@@ -53,6 +53,9 @@ export const people=[
   stage(line(14,11,40,'walk',facing)),shot('people-walk-40',40,13,1.6),
   stage(line(14,11,40,'run',facing)),shot('people-run-40',40,13,1.6),
   stage(line(14,11,40,'cower',facing)),shot('people-cower-40',40,13,1.6),
+  // The coarsest models only appear through the normal lens. Crop to compare.
+  stage(line(16,30,46,'walk',facing)),shot('people-walk-far',46,72,1.6),
+  stage(line(16,30,46,'run',facing)),shot('people-run-far',46,72,1.6),
   // The same person at eight moments of one stride, seen from the side.
   stage(cycle('walk',7.4)),shot('people-stride',7.4,44,1.35,.98),
   stage(cycle('run',7.4)),shot('people-sprint',7.4,44,1.35,.98),

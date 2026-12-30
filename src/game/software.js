@@ -26,7 +26,7 @@ const sides=[
 const vertex=()=>({x:0,y:0,z:0,u:0,v:0})
 const basis=[vec(1,0,0),vec(0,1,0),vec(0,0,1)]
 // Every part of a person reads better as a rounded stamp than as a box.
-const rounded=new Set(['tyre','tyreFar','barrel','drum','rod','cone',...Object.keys(crowdShapes())])
+const rounded=new Set(['tyre','tyreFar','rim','rimFar','barrel','drum','rod','cone',...Object.keys(crowdShapes())])
 const barrelSide=[0,1,2,3], capA=[0,1,4,0], capB=[2,3,5,2], triangle=[0,1,2,2]
 const ring=Array.from({length:16},(_,i)=>vec(Math.cos(TAU*i/16),0,Math.sin(TAU*i/16)))
 
@@ -334,9 +334,9 @@ export class SoftwareRenderer {
       if(size>5)return this.round(s,color,mat,shape,size>42?16:8)
     }
     if(chipped[shape]&&radius*this.f>center.z*4&&s.y>0)return this.shard(s,color,chipped[shape])
-    const [x,y,z]=axes
+    const [x,y,z]=axes,greenhouse=shape==='cabin'||shape?.includes('Glass')
     for(let i=0;i<8;i++){
-      const taper=(shape==='cabin'||shape==='windscreen'||shape==='wagonGlass'||shape==='windscreenFar'||shape==='wagonGlassFar')&&(i&2)
+      const taper=greenhouse&&(i&2)
       const sx=(i&1?1:-1)*(taper?.84:1),sy=(i&2)?1:-1,sz=(i&4?1:-1)*(taper?.67:1)
       const r=corners[i]
       r.x=center.x+x.x*sx+y.x*sy+z.x*sz
@@ -594,7 +594,8 @@ export class SoftwareRenderer {
     this.masking=cabin
     for(const a of o.parts){
       this.windshield=cabin&&a.mat===M.GLASS?a.cabin||0:0
-      if(a.shape==='bonnet')continue
+      // Pressed sheets of a car body have no meaningful box of their own.
+      if(a.thin)continue
       if(o.kind==='tree' && a.shape==='rod' && a.p.y>0)continue
       if(a.mat===M.TREE) {
         if(leaves)continue
