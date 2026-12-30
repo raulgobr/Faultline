@@ -4,6 +4,7 @@ import { waterfront, park, furniture } from './boroughs.js'
 import { northbank } from './northbank.js'
 import {roads} from './harbor.js'
 import {createBridge} from './bridge-model.js'
+import {tree} from './flora.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 const STONE = [0xe3c7a6,0xc0bbb5,0xad9891,0xd4c9ba,0xb7af9e]
@@ -243,49 +244,6 @@ function streetLamp(hasArm,detail) {
     signal(-.177,5.72,0,.304)
   }
   return parts
-}
-
-function tree(rng,scale) {
-  const s=scale
-  const polar=(a,r,y)=>vec(Math.sin(a)*r*s,y*s,Math.cos(a)*r*s)
-  // Keep the six existing rods and the same ten branch draws from the
-  // district seed. Each bough bends and narrows inside its own crown.
-  const yaw=rng()*Math.PI*2
-  const foot=vec(0,-.06*s,0),fork=polar(yaw+1,.05+rng()*.074,3.23)
-  const tip=polar(yaw-.56,.21+rng()*.26,4.54+rng()*.45)
-  const p=[link(foot,fork,.302*s,0x786656,M.BARK),link(fork,tip,.195*s,0x796655,M.BARK)]
-  const limbs=[]
-  for(const sign of [-1,1]){
-    const a=yaw+sign*(1.26+rng()*.53),reach=1.09+rng()*.36,lift=rng()*.48
-    const base=foot.clone().lerp(fork,.85+.064*sign)
-    const bend=polar(a+.21*sign,reach*.48,3.38+lift+.18*sign)
-    const end=polar(a,reach,4.06+lift+.18*sign)
-    p.push(link(base,bend,.156*s,0x7d6855,M.BARK),link(bend,end,.09*s,0x796455,M.BARK))
-    limbs.push({a,reach,lift})
-  }
-  const shade=seededChoice(rng,[0x567747,0x8c8a47,0x698749,0x808649,0x587843,0x85743f])
-  // Two intersecting sprays carry the silhouette at long range. A
-  // sloped cap and two smaller side clusters break up the close outline.
-  for(let j=0;j<5;j++){
-    const tilt=rng(),twist=rng()-.5,seed=rng()*4
-    let c,q,width,height,depth
-    if(j<2){
-      c=polar(yaw+j*Math.PI,.095,5.27+.21*twist)
-      q=rot(-.075-.126*tilt,yaw+j*1.63+.26*twist,.31*twist)
-      width=5.79+.56*tilt;height=5.91+.51*twist;depth=.96
-    }else if(j===2){
-      c=polar(yaw-.56,.24,5.91+.28*tilt)
-      q=rot(-1.18-.27*tilt,yaw+.93,.9*twist)
-      width=5.31;height=5.01;depth=.93
-    }else{
-      const {a,reach,lift}=limbs[j-3]
-      c=polar(a,reach*.85,4.28+lift+.23*twist)
-      q=rot(.14+tilt*.22,a+.44*twist,twist*.86)
-      width=4.08+.41*tilt;height=3.96+.48*twist;depth=.96
-    }
-    p.push(part(c.x,c.y,c.z,width*s,height*s,depth,shade,M.TREE,q,'leaf',seed))
-  }
-  return p
 }
 
 function streets(city,rng) {
