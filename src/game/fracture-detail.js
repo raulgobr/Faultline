@@ -12,6 +12,14 @@ function hash(n){
   return (n^(n>>>16))>>>0
 }
 
+// Keep the original suite and blinds fixed to the frame through rotation.
+// A negative room channel denotes a severed power supply.
+export function releasePane(a,x,z){
+  const dx=Math.round(1-2*a.q.y*a.q.y), dz=Math.round(-2*a.q.y*a.q.w)
+  a.releasedBay=Math.floor((x*dx+z*dz)/5.2+.01)+Math.round(z*dx-x*dz)*1.89-1024
+  return {dx,dz}
+}
+
 // Work only on the already placed copies of the curtain wall. The intact
 // tower and its collision panels keep their original material parameters.
 function crackPanes(parts,b,center,live){
@@ -19,11 +27,7 @@ function crackPanes(parts,b,center,live){
   for(const a of parts){
     if(a.mat<M.FACADE||a.mat>=M.ROOF)continue
     const x=a.p.x+center.x,z=a.p.z+center.z
-    const dx=Math.round(1-2*a.q.y*a.q.y), dz=Math.round(-2*a.q.y*a.q.w)
-    // Keep the original suite and blinds fixed to this frame through
-    // rotation. A negative room channel denotes a severed power supply.
-    const suite=Math.floor((x*dx+z*dz)/5.2+.01)+Math.round(z*dx-x*dz)*1.89
-    a.releasedBay=suite-1024
+    const {dx,dz}=releasePane(a,x,z)
     if(a.glassEdge)continue
     const i=Math.floor((x-b.x+b.w*.5)/b.dx)
     const j=Math.floor((z-b.z+b.d*.5)/b.dz)

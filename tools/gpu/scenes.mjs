@@ -27,14 +27,34 @@ export const groups={
     still('tower-036',[3,66,96],[25.5,43,31.4],72),
     {tick:27},still('tower-063',[3,66,96],[25.5,43,31.4],72),
     {tick:37},still('tower-100',[3,66,96],[25.5,43,31.4],72),
-    {tick:54},still('tower-154',[3,66,96],[25.5,43,31.4],72),
-    {tick:56},still('tower-210',[3,66,96],[25.5,36,31.4],72),
+    {tick:30},still('tower-130',[3,66,96],[25.5,43,31.4],72),
+    {tick:24},still('tower-154',[3,66,96],[25.5,43,31.4],72),
+    still('tower-154-close',[2,30,62],[26,36,34],66),
+    {tick:26},still('tower-180',[3,66,96],[25.5,40,31.4],72),
+    {tick:30},still('tower-210',[3,66,96],[25.5,36,31.4],72),
     still('tower-210-street',[-3,2.2,72],[24,22,28],78),
-    {tick:60},still('tower-270',[3,66,96],[25.5,30,31.4],72),
+    {tick:30},still('tower-240',[3,66,96],[25.5,33,31.4],72),
+    {tick:30},still('tower-270',[3,66,96],[25.5,30,31.4],72),
     still('tower-270-street',[-3,2.2,72],[24,16,28],78),
-    {tick:120},still('tower-390-street',[-3,2.2,72],[24,8,28],78),
+    {tick:30},still('tower-300',[3,66,96],[25.5,27,31.4],72),
+    {tick:30},still('tower-330-street',[-3,2.2,72],[24,10,28],78),
+    {tick:60},still('tower-390-street',[-3,2.2,72],[24,8,28],78),
     {tick:240},still('tower-630',[3,66,96],[25.5,24,31.4],72),
     still('tower-630-street',[-3,2.2,72],[24,6,28],78)
+  ],
+  // The same tower cut close to its roof. The front runs out of weight and
+  // leaves a broken stump standing.
+  partial:[
+    {tick:16},
+    {aim:[[3,66,96],[25.5,61,31.4]]},
+    {tick:36,fire:36},
+    {tick:44},still('partial-080',[3,66,96],[25.5,57,31.4],62),
+    {tick:50},still('partial-130',[3,66,96],[25.5,57,31.4],62),
+    {tick:50},still('partial-180',[3,66,96],[25.5,53,31.4],62),
+    {tick:50},still('partial-230',[3,66,96],[25.5,48,31.4],62),
+    still('partial-230-street',[-3,2.2,72],[24,34,28],78),
+    {tick:270},still('partial-500',[3,66,96],[25.5,48,31.4],62),
+    still('partial-500-street',[-3,2.2,72],[24,26,28],78)
   ],
   blast:[
     {tick:16},
