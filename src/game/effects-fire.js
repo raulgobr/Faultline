@@ -82,14 +82,26 @@ export function explosion(fx,p,r,dir){
   }
 }
 
-function furthest(fx,wanted=()=>true){
-  let best=null,far=-1
-  for(const f of fx.fires){
-    if(!wanted(f))continue
-    const d=f.p.distanceToSquared(fx.eye)
-    if(d>far){far=d;best=f}
+// Too many fires cost frames. A short street flame makes room before a wreck
+// or a ruin does, and the one furthest from the viewer before a near one.
+function leastWanted(fires,eye){
+  let best=null,most=-1
+  for(const f of fires){
+    const d=f.p.distanceToSquared(eye)+(f.obj||f.fed?0:1e8)
+    if(d>most){most=d;best=f}
   }
   return best
+}
+const drop=fx=>fx.fires.splice(fx.fires.indexOf(leastWanted(fx.fires,fx.eye)),1)
+// Runs after flames without support are gone, so a spark in mid-air never
+// costs a real fire its fuel. The surplus burns down one by one. It only
+// vanishes at once under a pile-up.
+function trim(fx){
+  const limit=fireLimit[fx.quality]
+  if(fx.fires.length<=limit)return
+  const fuelled=fx.fires.filter(f=>f.fuel>0)
+  if(fuelled.length>limit)leastWanted(fuelled,fx.eye).fuel=0
+  while(fx.fires.length>limit+4)drop(fx)
 }
 // `life` is the strength of a fire and what hoses reduce. `fuel` is how
 // many seconds it can hold that strength before it starts to die down.
@@ -99,14 +111,7 @@ export function ignite(fx,p,r,obj=null,check=false,fuel=obj?rand(70,150):check?r
   const fire={p:p.clone(),obj,attached:obj?.body??null,r,life,duration:life,fuel,next:0,smoke:0,steam:0,
     seen:life,check,support:0,seed:Math.random()}
   fx.fires.push(fire)
-  // Too many fires cost frames. The one furthest from the viewer burns down
-  // first. It only vanishes at once under a pile-up.
-  const limit=fireLimit[fx.quality]
-  if(fx.fires.length>limit){
-    const spent=furthest(fx,f=>f.fuel>0)
-    if(spent)spent.fuel=0
-    if(fx.fires.length>limit+4)fx.fires.splice(fx.fires.indexOf(furthest(fx)),1)
-  }
+  if(fx.fires.length>2*fireLimit[fx.quality])drop(fx)
   return fire
 }
 // Broken gas lines and wiring set some of the settled ruins alight.
@@ -117,7 +122,8 @@ export function kindleRuins(fx,arena){
     if(fx.silt()>.46)continue
     const {p,s}=ruin
     at.set(p.x+(fx.silt()-.5)*s.x*.5,p.y+s.y+.6,p.z+(fx.silt()-.5)*s.z*.5)
-    ignite(fx,at,clamp(Math.cbrt(ruin.volume)*.36,1.2,3),null,true,60+80*fx.silt())
+    const fire=ignite(fx,at,clamp(Math.cbrt(ruin.volume)*.36,1.2,3),null,true,60+80*fx.silt())
+    if(fire)fire.fed=true
     return
   }
 }
@@ -126,14 +132,16 @@ export function kindleRuins(fx,arena){
 // several storeys down cannot support fire at the old pose.
 function support(fx,f,physics){
   let floor
-  for(let i=0;i<(f.settled?1:5);i++){
+  for(let i=0;i<(f.settled?f.fed?2:1:5);i++){
     const start=temp.copy(f.p).addScaledVector(UP,.68)
-    if(i){
+    // A pile that grows over its fire carries the flames to the top.
+    if(i&&f.settled)start.y+=2.4
+    else if(i){
       const angle=i*Math.PI*.5
       start.x+=Math.cos(angle)*f.r*1.52
       start.z+=Math.sin(angle)*f.r*1.52
     }
-    const hit=physics?.ray?.(start,DOWN,f.settled?2.75:f.r*5.7)
+    const hit=physics?.ray?.(start,DOWN,f.settled?2.75+i*2.4:f.r*5.7)
     if(hit&&hit.dist>.01&&hit.normal.y>.3){floor=hit;break}
   }
   if(!floor)return false
@@ -212,6 +220,7 @@ export function advanceFires(fx,dt,arena){
     if(f.life>0&&burn(fx,f,dt,arena.physics))fx.fires[n++]=f
   }
   fx.fires.length=n
+  trim(fx)
 }
 
 // Meteors and shells leave a trail at even spacing along their real path.
