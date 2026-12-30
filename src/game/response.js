@@ -859,6 +859,8 @@ export class Response {
     for(let i=this.units.length-1;i>=0;i--){
       const u=this.units[i]
       if(u.hp<=0||!u.body){this.units.splice(i,1);continue}
+      // Its landing craft moves it, see landing-deck.js.
+      if(u.aboard){this.aim(u,dt);continue}
       u.age+=dt
       if(u.kind==='fighter'){
         if(!flySortie(this,u,dt))continue
