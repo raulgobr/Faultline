@@ -11,7 +11,7 @@ import {settle,posture} from '../src/game/tenants.js'
 import {exposeOffices} from '../src/game/interior.js'
 import {facadeLayoutGLSL} from '../src/render/materials/facade-layout.js'
 import {hash12} from '../src/render/block-walls.js'
-import {IndoorLight} from '../src/render/indoor-light.js'
+import {IndoorLight,WIDTH} from '../src/render/indoor-light.js'
 
 const {towers}=district()
 const kindOf=a=>a.mat===M.ROOM?a.param%64:-1
@@ -202,6 +202,16 @@ test('a storey that closes does not move the light of the others',()=>{
   light.update(set,4.1)
   assert.deepEqual(sent,[[0,1]],'only the header')
   assert.deepEqual([...light.open.slice(0,2)],[b.index,2])
+  // The next one to open takes the free place, not that of a neighbour.
+  const rows=({b,f})=>{
+    for(let o=0;o<80;o+=8)if(light.data[o+4]===Math.fround(b.base+f*H)&&light.data[o+6])
+      return [...light.data.slice(light.data[o+5]*WIDTH*4,(light.data[o+5]+light.data[o+6])*WIDTH*4)].join()
+  }
+  const before=rows(two)
+  assert.ok(before.length>400)
+  set.add(open(3))
+  light.update(set,4.2)
+  assert.ok(rows(two)===before)
   light.update(new Set(),5)
   assert.equal(light.open[0],-9)
 })

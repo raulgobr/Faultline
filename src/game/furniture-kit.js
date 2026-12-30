@@ -13,9 +13,8 @@ const quarterOf=turn=>{
 // Collects one storey. A model works in its own frame, metres with the front
 // toward +z, and every part is written straight in world coordinates.
 export class Kit{
-  constructor(y,rng){
+  constructor(y){
     this.y=y
-    this.rng=rng
     this.parts=[]
     this.solids=[]
     this.lamps=[]

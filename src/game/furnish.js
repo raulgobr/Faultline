@@ -47,7 +47,6 @@ export function styleOf(b,f){
 }
 
 const SCREED=.008
-const wallpaper=(b,f)=>seeded(b.index*331+f*97+5)
 export function furnishStorey(b,f,plan){
   const work=furnishing(b,f,plan)
   for(;;){
@@ -59,7 +58,7 @@ export function furnishStorey(b,f,plan){
 // while the player is on his way to it.
 export function* furnishing(b,f,plan){
   // The pavement runs through below the house, so the ground floor lies higher.
-  const style=styleOf(b,f),rng=wallpaper(b,f),kit=new Kit(b.base+f*H+(f?0:SCREED),rng)
+  const style=styleOf(b,f),kit=new Kit(b.base+f*H+(f?0:SCREED))
   // The plan stays as it is. What belongs to the furnishing sits on copies.
   const rooms=plan.rooms(f).map((r,index)=>({...r,index,rng:seeded(b.index*4391+f*733+index*57+3)}))
   for(const r of rooms)r.look=finishes(r.use,style,r.rng,!f)

@@ -6,7 +6,9 @@ import {makeTower} from '../src/game/district.js'
 import {floorPlan} from '../src/game/floor-plan.js'
 import {furnishStorey} from '../src/game/furnish.js'
 import {H,seeded,vec,quat,UP} from '../src/game/common.js'
-import {FLOATS,ABOUT,BONE} from '../src/game/crowd-bones.js'
+import {BodyPool,FLOATS,ABOUT,BONE} from '../src/game/crowd-bones.js'
+import {CrowdRig} from '../src/game/crowd-model.js'
+import {settle,posture} from '../src/game/tenants.js'
 import {Library} from '../src/render/people-model.js'
 import {smallArena,smallView} from './helpers/scene.js'
 import {peopleBody} from './helpers/people-body.js'
@@ -54,6 +56,28 @@ test('residents of an open storey are smooth bodies, sitting on their chairs',()
     assert.ok(head[1]-p.y>1&&head[1]-p.y<1.5,'head at '+(head[1]-p.y).toFixed(2))
   }
   assert.ok(seated>1)
+})
+test('nobody sits with a rucksack on, and idle hands lie in the lap',()=>{
+  const seat=busy=>({p:vec(),yaw:0,on:.46,busy}),tower=makeTower(28,-28,5,5,6,0,seeded(3),7),f=2
+  const crowd=new Crowd(smallArena({score:new Score(),cars:[]})),style={...crowd.occupants.styles[0],bag:0x334455}
+  const people=[0,1,2].map(seed=>({seed,style})),levels=[[],[],[{people}]]
+  const seats=[seat(true),seat(false),{...seat(false),on:0}].map((s,i)=>({...s,p:vec(tower.x+i,0,tower.z)}))
+  const [desk,sofa,standing]=settle({walls:new Map([[tower,{levels}]])},{b:tower,f,made:{seats}})
+    .map(t=>posture(t,vec(0,0,0),1,Infinity,1/60))
+  assert.deepEqual([desk,sofa,standing].map(p=>!!p.style.bag),[false,false,true])
+  assert.deepEqual([desk,sofa,standing].map(p=>p.lap),[0,1,0])
+  const hands=pose=>{
+    const pool=new BodyPool(),rig=new CrowdRig()
+    rig.begin()
+    pool.begin(library,1)
+    rig.bodies=pool
+    pool.group(0,0)
+    rig.draw(pose,0)
+    return ['handL','handR'].map(name=>pool.rows[BONE[name]*8+1])
+  }
+  const typing=hands(desk),resting=hands(sofa)
+  assert.ok(typing.every((y,i)=>y-resting[i]>.07),typing+' and '+resting)
+  assert.ok(resting.every(y=>y>.5&&y<.75),'hands at '+resting)
 })
 test('an alarm sends them to the floor in the same bodies',()=>{
   const {crowd,entry,look}=office()

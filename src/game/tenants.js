@@ -10,6 +10,8 @@ const smooth=x=>x*x*(3-2*x)
 const wrap=a=>a-TAU*Math.round(a/TAU)
 const none=[], seen=[]
 
+// Who sits down has put his bag away.
+const unpacked=style=>style.bag?{...style,bag:0,outfit:undefined}:style
 const spread=(seats,n)=>seats.length<=n?seats:seats.filter((_,i)=>Math.floor(i*n/seats.length)!==Math.floor((i-1)*n/seats.length))
 // Who of this storey sits where, for as long as it stays open.
 export function settle(occupants,{b,f,made}){
@@ -20,7 +22,7 @@ export function settle(occupants,{b,f,made}){
     bay:clamp(Math.floor((seat.p.x-b.x+b.w/2)/b.dx),0,b.nx-1)*b.nz+clamp(Math.floor((seat.p.z-b.z+b.d/2)/b.dz),0,b.nz-1),
     lost:false,shown:1,turn:0,lod:0,
     pose:{p:seat.p.clone(),face:vec(Math.sin(seat.yaw),0,Math.cos(seat.yaw)),role:'civilian',airborne:false,recover:0,speed:0,panic:0,
-      style:people[i].style,phone:!seat.on&&!seat.busy&&people[i].seed>4,coverage:1,figure:memory()}}))
+      style:seat.on?unpacked(people[i].style):people[i].style,lap:seat.on&&!seat.busy?1:0,phone:!seat.on&&!seat.busy&&people[i].seed>4,coverage:1,figure:memory()}}))
 }
 // Their pose now. Those who sat get down behind their chair.
 export function posture(tenant,eye,time,alarm,dt){
