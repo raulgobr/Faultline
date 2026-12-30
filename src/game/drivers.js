@@ -133,3 +133,12 @@ export function abandonCar(arena,car,threat){
   stepOut(arena,car,spot,threat)
   return side
 }
+
+// Someone gets in again, in the same clothes and with none of the history.
+export function takeSeat(car){
+  const {driverId,skin,coat}=car.driver
+  car.driver={driverId,occupation:'civilian',state:'seated',skin,coat}
+  car.occupied=true
+  // The seats are fitted again with a person when the car is seen next.
+  car.inside=null
+}

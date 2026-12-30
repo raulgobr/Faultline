@@ -47,7 +47,19 @@ export function openDoor(car,side){
     leaf(length-.13,.035,belt-.12,.02,.03,.17,0x1b1d20)
   ]
   // The trimmed model must exist first. Its spokes are looked up by index.
+  car.leaf=door
   car.full=car.full.concat(door)
   car.bodyParts=car.bodyParts.concat(door)
+  car.parts=car.detailed?car.full:car.bodyParts
+}
+
+export function closeDoor(car){
+  const {leaf}=car
+  car.door=0
+  if(!leaf)return
+  const without=parts=>parts.filter(a=>!leaf.includes(a))
+  car.leaf=null
+  car.full=without(car.full)
+  car.bodyParts=without(car.bodyParts)
   car.parts=car.detailed?car.full:car.bodyParts
 }

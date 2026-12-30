@@ -103,7 +103,7 @@ input=new Input(graphics.canvas,{
   cycle:inc=>player.action('Digit'+((player.weapon+inc+TOOLS.length)%TOOLS.length+1),arena,ui,audio)
 })
 
-let previouslyHidden=false
+let stance=null
 const map=new CityMap({
   close:()=>leaveMap(false),
   jump:target=>{
@@ -131,7 +131,7 @@ function vanish(on){
 }
 function openMap(){
   if(map.visible||screen!=='playing')return
-  previouslyHidden=player.vanished
+  stance=player.stance()
   vanish(true)
   // The map skips the camera mix while the city keeps simulating.
   // Fade active voices here so a rev or cutting loop cannot latch.
@@ -146,7 +146,10 @@ function leaveMap(jumped,resumeInput=true){
   budget.cut()
   motion.discard()
   document.body.classList.remove('mapping')
-  if(!jumped)vanish(previouslyHidden)
+  if(!jumped){
+    vanish(stance.vanished)
+    player.resume(stance)
+  }
   if(resumeInput){
     input.enable()
     input.lock()
@@ -380,7 +383,7 @@ function frame(now) {
   elapsed+=age
   const rendering=pace(age,now)
   const begun=performance.now()
-  const steps=clock.advance(age,player.slow?.25:1)
+  const steps=clock.advance(age,player.rate)
   simulate(steps,clock.dt)
   arena.score.tick(age)
   stats.refreshPeople()
@@ -434,7 +437,7 @@ function simulate(steps,dt){
   for(let i=0;i<steps;i++){
     // The picture blends the last two states, so only the last step matters.
     if(i===steps-1&&clock.alpha<1)motion.beforeStep(arena)
-    arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire()})
+    arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire(),rate:player.rate})
     arena.crowd.step(stepSize,player.eye,player)
     fx.step(stepSize,arena)
     arena.dust.step(stepSize,arena)

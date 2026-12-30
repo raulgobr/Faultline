@@ -233,7 +233,7 @@ export class Response {
       return d<=range&&(d<.1||!cover(arena,observer,sight.multiplyScalar(1/d),d-.06,unit))
     }
     for(const u of this.units){
-      if(u.hp<=0||!vision[u.kind]||u.failing||u.dislodged&&!u.stopped||!u.p)continue
+      if(u.hp<=0||!vision[u.kind]||u.failing||u.leaving||u.dislodged&&!u.stopped||!u.p)continue
       // Dismounted officers have individual sight lines below.
       if(u.kind==='patrol'&&u.crew?.length===2)continue
       this.hadObservers=true
