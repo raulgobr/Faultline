@@ -9,10 +9,10 @@ const HALF=LENGTH/2,WING=2.25,AXIS=2.1
 export const along=s=>s-HALF
 
 // A smooth curve through rows of [station, ...values].
-const stations=rows=>spline(rows.map(r=>r[0]),rows.map(r=>r.slice(1)))
+export const stations=rows=>spline(rows.map(r=>r[0]),rows.map(r=>r.slice(1)))
 // Half width, top, bottom, height of the widest point, and how round the
 // section is: 1 an ellipse, less has fuller corners.
-const spine=stations([
+export const spine=stations([
   [.76,.003,2.043,2.037,2.04,1],[.92,.07,2.11,1.97,2.04,1],[1.3,.183,2.223,1.857,2.04,1],[1.85,.3,2.343,1.745,2.045,1],
   [2.4,.388,2.44,1.672,2.06,.98],[3,.458,2.54,1.62,2.09,.95],[3.6,.516,2.625,1.59,2.12,.92],[4.3,.572,2.69,1.575,2.15,.9],
   [5,.625,2.735,1.575,2.18,.88],[5.8,.685,2.83,1.6,2.2,.88],[6.5,.73,2.945,1.6,2.22,.9],[7.4,.775,2.965,1.6,2.22,.9],
@@ -24,7 +24,7 @@ const belly=stations([
 const hug=s=>.13*(1-smooth(5,6.6,s))
 const power=(x,e)=>Math.sign(x)*Math.abs(x)**e
 // a runs from the top (0) over the right side to the bottom (half a turn).
-const section=([w,top,low,mid,e],s,a,sag=0)=>{
+export const section=([w,top,low,mid,e],s,a,sag=0)=>{
   const x=power(Math.sin(a),e),c=power(Math.cos(a),e)
   return [w*x,mid+(c>0?(top-mid)*c+sag*x*x*Math.min(1,c*3):(mid-low)*c),along(s)]
 }
@@ -34,7 +34,7 @@ const uv=(u,v,p)=>[p[2]*.2+.5,p[1]]
 
 // Strakes, wing roots and the shelves that carry the tail: half width, height,
 // half the thickness in the middle and at the rim.
-const shelf=stations([
+export const shelf=stations([
   [4.55,.5,2.3,.1,.006],[5,.665,2.3,.115,.006],[5.6,.84,2.29,.14,.006],[6.2,.985,2.28,.17,.007],[6.9,1.13,2.27,.21,.01],[7.6,1.27,2.26,.25,.03],
   [8.3,1.31,WING,.27,.06],[10,1.31,2.245,.28,.075],[11.75,1.28,2.21,.27,.09],[13.2,1.23,2.16,.23,.085],[14.2,1.19,2.12,.12,.035]])
 const plate=side=>(s,t)=>{
@@ -47,7 +47,7 @@ const camber=u=>2.6*Math.sqrt(Math.max(0,u))*(1-u)*(1-.35*u)+.02
 export const wing={root:.9,tip:4.72,front:x=>6.7+x*.839,back:()=>11.75,y:()=>WING,thick:.021}
 export const tail={root:1.1,tip:2.79,front:x=>12.55+(x-1.2)*.839,back:x=>15-Math.max(0,x-2.42)*.95,y:x=>2.14-(x-1.2)*.176,thick:.02}
 const FLAP=.785,flap=[1.36,3.55]
-const surface=(plan,side)=>(x,u)=>{
+export const surface=(plan,side)=>(x,u)=>{
   const a=plan.front(x),chord=plan.back(x)-a
   return [x,plan.y(x)+side*plan.thick*chord*camber(u),along(a+u*chord)]
 }
@@ -72,7 +72,7 @@ const tailSkin=side=>lifting(tail,[tail.root,1.6,2.1,2.42,2.62,tail.tip],[...cho
 // Right-hand face of the fin. v is the height above the ground.
 // Its foot ends above the nozzle, or it would show inside.
 const fin={foot:2.68,top:4.88,front:y=>13.52-(4.8-y)*1.09-.5*smooth(3.1,2.6,y),back:y=>14.12+(y-2.7)*.24,rudder:.71}
-const blade=(y,u)=>{
+export const blade=(y,u)=>{
   const a=fin.front(y),chord=fin.back(y)-a
   return [.028*chord*camber(u)*mix(1,.72,smooth(2.6,4.88,y)),y,along(a+u*chord)]
 }
@@ -81,7 +81,7 @@ const finSkin=ys=>merge(upright(ys,[0,.006,.03,.1,.25,.5,fin.rudder]),
   ...[[fin.foot,3],[4.5,fin.top]].filter(([a,b])=>a>=ys[0]&&b<=ys.at(-1)).map(([a,b])=>upright([a,b],[fin.rudder,.86,1])))
 
 // Lathes turn around y. This lays them down with their nose to the front.
-const laid=(profile,n,x=0,y=0,s=0,options)=>lathe(profile,n,options).turned(0,TAU/4).moved(x,y,along(s))
+export const laid=(profile,n,x=0,y=0,s=0,options)=>lathe(profile,n,options).turned(0,TAU/4).moved(x,y,along(s))
 const bullet=(length,r)=>[[.004,0],[r*.34,length*.02],[r*.62,length*.055],[r*.86,length*.115],[r,length*.2],[r,length*.66],
   [r*.86,length*.8],[r*.55,length*.92],[r*.16,length]]
 
@@ -184,7 +184,7 @@ function pylon(x,from,to,low,wide=.055){
   return merge(face(1),face(-1))
 }
 // A rail on the wing tip, with the light at its front.
-const tipRail=()=>merge(laid([[.004,0],[.05,.06],[.075,.2],[.075,2.5],[.05,2.62],[.004,2.66]],10,4.86,WING,9.55),pylon(4.76,10.6,11.7,WING-.06,.05))
+export const tipRail=()=>merge(laid([[.004,0],[.05,.06],[.075,.2],[.075,2.5],[.05,2.62],[.004,2.66]],10,4.86,WING,9.55),pylon(4.76,10.6,11.7,WING-.06,.05))
 const probe=()=>laid([[.006,0],[.013,.12],[.018,.5],[.03,.82]],8,0,2.04)
 
 // Seams of the panels, as thin strips just above the skin.
