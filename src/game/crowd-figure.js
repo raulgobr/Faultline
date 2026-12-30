@@ -2,8 +2,9 @@ import {vec,UP,FORWARD} from './common.js'
 import {CrowdRig} from './crowd-model.js'
 import {displayWalk} from './crowd-motion.js'
 import {outfit} from './crowd-outfit.js'
-import {BodyPool} from './crowd-bones.js'
+import {BodyPool,memory} from './crowd-bones.js'
 import {clock} from './crowd-pose.js'
+import {tenantsInView} from './tenants.js'
 
 // Everything the street crowd shows: which people are in view, at which level
 // of detail and in which pose. The simulation in crowd.js never reads this.
@@ -24,13 +25,6 @@ export function recordPose(crowd,a,sample){
   return sample
 }
 
-// Memory of the display alone: the level last drawn, how far the arms are over
-// the head, where the eyes are drawn to and how far a weapon is raised.
-// Everything eases, nothing pops.
-// From dust on, which is the powder that a cloud has left on the clothes, it
-// belongs to the smooth bodies: the row in the last picture, the number of
-// that picture, and when and where the pose was taken.
-const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,raise:0,dust:0,row:-1,serial:-1,posed:-9,hold:0,x:0,y:0,z:0,trunk:null})
 const ease=(from,to,rate)=>Math.abs(to-from)<.004?to:from+(to-from)*rate
 function react(crowd,a,dt){
   const figure=a.figure??=memory(),{spectacle}=crowd
@@ -126,6 +120,11 @@ export function drawCrowd(crowd,view){
       rig.hose(person)
       crowd.jets.push(person)
     }
+  }
+  // The residents of open storeys bring a pose of their own.
+  for(const {pose,lod} of tenantsInView(crowd,view,dt,forward)){
+    if(library)queued(library,pose,lod)
+    else rig.draw(pose,lod)
   }
   if(library)drawBodies(crowd,view,field)
   return rig.parts

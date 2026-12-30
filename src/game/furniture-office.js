@@ -5,8 +5,8 @@ import {plant,loosePlant,shelf,cupboard,papers,mug,bin,picture,kitchenRow} from 
 const PILE=[0x3b4650,0x55606a,0x2f3a35,0x7a4a38,0x54504a]
 
 // One place to work. The chair stands at +z, the screen looks at it.
-export function workplace(k,rng,style,x,z,turn,{tidy=.5,person=false}={}){
-  const {ox,oz,turn:base}=k,at=k.place(x,0,z)
+export function workplace(k,rng,style,x,z,turn,{tidy=.5}={}){
+  const {ox,oz,turn:base}=k,at=k.place(x,0,z),person=rng()<.45
   k.at(at.x,at.z,base+turn)
   k.model('desk',0,0,0,style.desk,{variant:style.deskKind})
   if(rng()<.93)k.model('workset',(rng()-.5)*.3,.742,.02,0,{variant:Math.floor(rng()*8)+(rng()<.72?8:0),turn:(rng()-.5)*.24})
@@ -17,6 +17,7 @@ export function workplace(k,rng,style,x,z,turn,{tidy=.5,person=false}={}){
   const away=person?.1:.12+rng()*(1-tidy)*.45,angle=TAU/2+(rng()-.5)*(person?.2:.5+1.8*(1-tidy))
   k.at(...frontOf(k,(rng()-.5)*.2,.5+away),k.turn+angle)
   k.free(.6,1.1,.6,()=>k.model('officeChair',0,0,0,style.chair))
+  if(person)k.person(0,.04)
   k.at(ox,oz,base)
 }
 const frontOf=(k,x,z)=>{const p=k.place(x,0,z);return [p.x,p.z]}
@@ -106,11 +107,12 @@ export function meeting(room,style){
       k.box(ROOM.VENEER,0,.735,0,length,.04,1.2,style.table)
       for(const s of [-1,1])k.box(ROOM.STEEL,s*(length/2-.55),.36,0,.08,.7,.7,0x2c2f31)
       k.box(ROOM.PLASTIC,0,.765,0,.5,.02,.14,0x1b1d1e)
-      const base=k.turn
+      const base=k.turn,held=rng()<.45
       for(let i=0;i<n;i++)for(const s of [-1,1]){
         k.at(x,z,base)
         k.at(...frontOf(k,(i-(n-1)/2)*.8,s*(.88+rng()*.12)),base+(s>0?TAU/2:0)+(rng()-.5)*.5)
         k.free(.6,1.1,.6,()=>k.model('officeChair',0,0,0,style.chair))
+        if(held&&rng()<.7)k.person(0,.04,.46,false)
         k.at(x,z,base)
         if(rng()<.35)papers(k,rng,(i-(n-1)/2)*.8,.756,s*.4,2)
         if(rng()<.3)mug(k,rng,(i-(n-1)/2)*.8+.25,.756,s*.38)
@@ -145,6 +147,7 @@ export function tableFor(k,rng,style,n,seat='chair'){
     const a=i/n*TAU+rng()*.4+.5,out=.62+rng()*.14
     k.at(ox+Math.sin(a)*out,oz+Math.cos(a)*out,a+TAU/2+(rng()-.5)*.5)
     k.free(.45,.9,.45,()=>k.model(seat,0,0,0,pick(rng,[style.chair,PILE[0]])))
+    if(rng()<.28)k.person(0,.03,.45,false)
   }
   k.at(ox,oz,turn)
   if(rng()<.6)mug(k,rng,.2,.75,.1)

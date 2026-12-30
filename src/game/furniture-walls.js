@@ -27,14 +27,14 @@ export function finishes(use,style,rng,ground){
     wall:use==='meeting'?accent:wall,ceiling:'panels',lamps:'panel'}
 }
 
-// Stands just in front of the plain walls that indoors.js builds with their
-// colliders.
+// Pieces of one wall overlap a little, so no seam lets the light through.
 const SKIN=.006
 export function partitions(kit,plan,f,rooms){
   for(const a of plan.walls(f)){
     const w=a.x1-a.x0,d=a.z1-a.z0,x=(a.x0+a.x1)/2,z=(a.z0+a.z1)/2,thinX=w<d
     const front=thinX?roomAt(rooms,x+.2,z):roomAt(rooms,x,z+.2),back=thinX?roomAt(rooms,x-.2,z):roomAt(rooms,x,z-.2)
-    kit.at(x,z).put('box',0,(a.y0+a.y1)/2,0,w+SKIN,a.y1-a.y0+SKIN,d+SKIN,0xffffff,M.ROOM,wallParam(front?.look.wall??0,back?.look.wall??0))
+    const wall=kit.at(x,z).put('box',0,(a.y0+a.y1)/2,0,w+SKIN,a.y1-a.y0+SKIN,d+SKIN,0xffffff,M.ROOM,wallParam(front?.look.wall??0,back?.look.wall??0))
+    wall.bay=[a.i,a.j]
   }
 }
 // The columns get the finish of the room they stand in. Bare concrete stays
@@ -150,15 +150,5 @@ export function ceilingLamps(kit,r,style){
       kit.box(ROOM.LAMP,0,h,0,1.46,.02,.075,0xfdf6ea,0)
       kit.lamp(0,h-.05,0,style.light,kind==='work'?1.1:1.75,{reach:7.5})
     })
-  }
-}
-// One lamp on the wall of each flight. The stairs themselves come from
-// stairs.js.
-export function stairLight(kit,core){
-  const {x,z,w,d,along}=core,turn=Math.atan2(along.x,along.z),long=Math.abs(along.x)>.5?w:d,wide=Math.abs(along.x)>.5?d:w
-  for(const s of [-1,1]){
-    kit.at(x+along.x*long*.12,z+along.z*long*.12,turn+s*TAU/4)
-    kit.box(ROOM.LAMP,0,2.55,-wide/2+.05,.5,.12,.07,0xffe9c8,1)
-    kit.lamp(0,2.5,-wide/2+.2,SOFT,.5,{reach:6,down:0})
   }
 }
