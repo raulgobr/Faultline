@@ -249,7 +249,7 @@ function emit(kind,p,size=1,dir=null,obj=null){
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
-  audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size)
+  audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj)
 }
 async function start(nextMode) {
   if(screen==='loading'||screen==='playing')return
