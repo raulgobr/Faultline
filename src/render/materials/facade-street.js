@@ -5,7 +5,7 @@ export const facadeStreetGLSL=`
 // Frames that were photographed with each shop, as shares of its width. The
 // real mullions stand in the same places.
 const vec4 SHOP_BARS[9]=vec4[9](
-  vec4(.367,.379,.631,.643),vec4(.370,.390,.575,.597),vec4(.357,.369,.619,.639),
+  vec4(.367,.379,.631,.643),vec4(.372,.414,.567,.603),vec4(.357,.369,.619,.639),
   vec4(.367,.395,.586,.611),vec4(.389,.420,.588,.623),vec4(.389,.418,.590,.613),
   vec4(.320,.330,.666,.676),vec4(.408,.424,.596,.627),vec4(.359,.371,.619,.643));
 // Mirrors what is next to a photographed frame over the frame itself.
@@ -25,7 +25,7 @@ void facadeStreet(inout Surface s,Site a){
   float cell=shop?floor(8.99*dice.x):dice.x<.55?4.:3.;
   float x=fract(u)*W-.5*W,y=fract(uv.y)*4.,hw=.5*W-.5,lintel=3.18,deepness=shop?.32:.5;
   vec2 slope=a.ray.xy/a.ray.z,shift=slope*deepness,rear=vec2(x,y)+shift;
-  float near=1.-smoothstep(.05,.2,max(a.h.x,a.h.y));
+  float near=1.-smoothstep(.05,.2,max(a.h.x,a.h.y)),turned=1.-smoothstep(.006,.02,max(a.h.x,a.h.y));
 
   float open=share(x/W,2.*hw/W,a.h.x),mouth=open*(1.-over(y-lintel,hm.y));
   float left=max(-hw,-hw-shift.x),right=min(hw,hw-shift.x);
@@ -76,7 +76,7 @@ void facadeStreet(inout Surface s,Site a){
       bool jamb=to.x<to.y;
       float deep=clamp(jamb?to.x:to.y,0.,deepness);
       vec2 spot=vec2(x,y)+(slope+slant)*deep;
-      m.normal=normalize(mix(N,jamb?-sign(slope.x)*a.along:-sign(slope.y)*a.up,near*.96));
+      m.normal=normalize(mix(N,jamb?-sign(slope.x)*a.along:-sign(slope.y)*a.up,turned*.96));
       if(!jamb&&slope.y<0.){m.albedo=vec3(.2);m.rough=.8;}
       else if(shop){m.albedo=paint;m.rough=.4;}
       m.ao=mix(.9,.5,deep/deepness);
@@ -110,7 +110,7 @@ void facadeStreet(inout Surface s,Site a){
     if(flipped)st.x=1.-st.x;
     if(shop){
       vec4 own=SHOP_BARS[int(cell)];
-      st=vec2(withoutBar(withoutBar(st.x,own.xy),own.zw),withoutBar(mix(.045,.97,st.y),vec2(.838,.87)));
+      st=vec2(withoutBar(withoutBar(st.x,own.xy),own.zw),withoutBar(mix(.065,.97,st.y),vec2(.826,.874)));
     }
     float power=a.damage>.5||a.released?.05:1.;
     vec3 inside=(shop?atlas(stores,cell,st,level)*1.05:atlas(interiors,cell,st,level)*1.35)*power;

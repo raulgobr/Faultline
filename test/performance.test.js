@@ -7,31 +7,34 @@ import {Player} from '../src/game/player.js'
 import {rot} from '../src/game/common.js'
 
 test('FPS is measured from real render intervals, falls under load, then restores detail gradually',()=>{
-  const b=new FrameBudget()
-  for(let i=0;i<60;i++)b.sample(1/60)
+  const b=new FrameBudget(),now=()=>b.settings('auto')
+  const run=(n,seconds,adaptive=true)=>{for(let i=0;i<n;i++){b.sample(seconds,adaptive);now()}}
+  now()
+  run(60,1/60)
   assert.equal(b.fps,60)
   assert.equal(b.level,0)
   b.sample(.28)
-  for(let i=0;i<20;i++)b.sample(1/60)
+  run(20,1/60)
   assert.equal(b.level,0,'isolated spike should not lower quality')
   b.clearSamples()
-  for(let i=0;i<35;i++)b.sample(1/18)
+  run(20,1/18)
   assert.equal(b.fps,18)
-  assert.ok(b.settings('high').scale<1)
-  assert.equal(b.settings('high').detail,0)
+  assert.ok(now().scale<1)
+  assert.equal(now().quality,'high')
+  run(20,1/18)
+  assert.equal(now().quality,'medium')
   const low=b.level
-  b.clearSamples()
-  for(let i=0;i<240;i++)b.sample(1/60)
-  assert.equal(b.level,low-1)
-  for(let i=0;i<1500;i++)b.sample(1/60)
+  run(60*40,1/60)
+  assert.ok(b.level<low&&b.level>0)
+  run(60*400,1/60)
   assert.equal(b.level,0)
   assert.equal(b.settings('low').detail,0)
-  for(let i=0;i<65;i++)b.sample(1/20,false)
+  run(65,1/20,false)
   assert.equal(b.level,0)
   assert.equal(b.fps,20)
 })
 
-test('camera culling preserves all buildings for simulation and reuses unchanged batches',()=>{
+test('the standing city stays on the card and damage rewrites only one tower',()=>{
   const player=new Player()
   const city=district()
   for(const b of city.towers)b.shapeCache=new Map()
@@ -39,22 +42,37 @@ test('camera culling preserves all buildings for simulation and reuses unchanged
   const camera={position:player.eye,quaternion:player.q,fov:72,aspect:16/9}
   const batches=new SceneBatches()
   batches.setup(arena)
+  const lists=()=>[batches.world,batches.shadowCity,batches.mounted].flatMap(b=>[...b.shapes.values()])
+  const clean=()=>{for(const list of lists()){list.dirty=false;list.dirtyFrom=list.dirtyTo=-1}}
   batches.update(arena,camera,'high',true)
-  const towers=batches.towers
-  assert.ok(towers.some(e=>e.lod===-1))
-  assert.ok(towers.some(e=>e.lod===0))
-  assert.ok(towers.some(e=>e.lod===2))
-  const nearby=towers.find(e=>e.lod===0),far=towers.find(e=>e.lod===2)
-  const cached=far.batches[2],near=nearby.batches[0]
-  const before=city.towers.length
-  nearby.b.shapeCache=new Map()
+  const {towers}=batches,before=city.towers.length
+  assert.ok([0,1,2].every(lod=>towers.some(e=>e.lod===lod)))
+  // Nothing is culled, so a turn of the camera changes nothing.
+  clean()
+  camera.quaternion=rot(0,Math.PI)
+  batches.update(arena,camera,'high',true)
+  assert.ok(lists().every(list=>!list.dirty))
+  // Bring down one bay of a near tower.
+  const {b}=towers.find(e=>e.lod===0&&e.b.rows.length>4),x=b.x,z=b.z,r=Math.hypot(b.w,b.d)
+  const old=new Map(lists().map(list=>[list,list.array.slice(0,list.count*16)]))
+  b.rows[3].tiles.find(tile=>tile.wall).alive=false
+  b.rows[3].scar=true
+  b.shapeCache=new Map()
   arena.revision++
   batches.update(arena,camera,'high',true)
-  assert.notEqual(near,nearby.batches[0])
-  assert.equal(cached,far.batches[2])
-  const prior=towers.filter(e=>e.lod===-1)
-  camera.quaternion=rot(0,Math.PI)
-  batches.update(arena,camera,'high',false)
-  assert.ok(prior.some(e=>e.lod>=0))
+  let changed=0
+  for(const list of lists()){
+    const was=old.get(list)
+    for(let i=0;i<list.count;i++){
+      let same=i*16<was.length
+      for(let k=i*16;same&&k<i*16+16;k++)same=was[k]===list.array[k]
+      if(same)continue
+      changed++
+      assert.ok(list.dirty&&(list.dirtyFrom<0||i>=list.dirtyFrom&&i<list.dirtyTo),'a change was not reported')
+      const a=list.array,k=i*16
+      if(a[k+4])assert.ok(Math.hypot(a[k]-x,a[k+2]-z)<r,'another tower was rewritten')
+    }
+  }
+  assert.ok(changed>0)
   assert.equal(city.towers.length,before)
 })

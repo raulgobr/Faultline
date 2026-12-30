@@ -34,7 +34,7 @@ test('PEO-01 shots follow the face, torso, moving shoe and nearest solid across 
   c.index(a)
   // The leading shoe is only there for the moment it touches down.
   assert.ok(!c.personRay(eye,aim(.33,.06),8))
-  a.phase=1.36
+  a.phase=4.03
   const hit=c.personRay(eye,aim(.33,.06),8)
   assert.ok(hit?.person===a&&hit.bodyPart==='leg')
   assert.ok(!c.personRay(eye,aim(.33,.06),hit.dist-.01))

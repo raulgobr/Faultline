@@ -2,9 +2,12 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {GRIDS,gridShape,texelOf,cellOf} from '../src/render/dust-grid.js'
 import {DustSolids} from '../src/render/dust-solids.js'
-import {relaxation} from '../src/render/dust.js'
+import {Dust,relaxation,MAX_STEPS} from '../src/render/dust.js'
+import {RenderContext} from '../src/render/gl.js'
 import {DustFeed} from '../src/game/dust-feed.js'
 import {H,vec} from '../src/game/common.js'
+import {fakeGL} from './helpers/webgl.js'
+import {smallArena} from './helpers/scene.js'
 
 const calm=()=>({falling:[],rubble:new Set(),ruins:[]})
 const run=(feed,seconds,arena=calm())=>{for(let t=0;t<seconds;t+=1/60)feed.step(1/60,arena);return feed}
@@ -157,4 +160,34 @@ test('Sources far from the player are left out',()=>{
   assert.equal(feed.queue.length,0)
   feed.event('dust',vec(60,1,0),8)
   assert.equal(feed.queue.length,1)
+})
+test('Dust that nobody drew for a while is caught up in a few steps',()=>{
+  const dust=new Dust(new RenderContext(fakeGL())),feed=new DustFeed(),frame={quality:0,arena:smallArena({dust:feed}),eye:vec(0,2,0)}
+  dust.update(frame)
+  for(let i=0;i<8;i++){feed.event('dust',vec(i,1,0),6);run(feed,1)}
+  let steps=0
+  const advance=dust.advance
+  dust.advance=function(h){steps++;advance.call(this,h)}
+  frame.quality=2
+  dust.update(frame)
+  assert.ok(steps>0&&steps<=MAX_STEPS,steps+' steps')
+  assert.ok(dust.awake&&!feed.queue.length)
+})
+test('A cloud in the air survives a change between medium and high quality',()=>{
+  const dust=new Dust(new RenderContext(fakeGL())),feed=new DustFeed(),frame={quality:2,arena:smallArena({dust:feed}),eye:vec(0,2,0)}
+  dust.update(frame)
+  feed.event('dust',vec(0,1,0),6)
+  run(feed,.1)
+  dust.update(frame)
+  const {volume}=dust
+  assert.ok(dust.awake)
+  frame.quality=1
+  dust.update(frame)
+  assert.ok(dust.awake&&dust.volume===volume&&dust.quality===2)
+  dust.clear()
+  dust.update(frame)
+  assert.equal(dust.quality,1)
+  frame.quality=0
+  dust.update(frame)
+  assert.ok(!dust.awake&&dust.quality===0)
 })

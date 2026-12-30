@@ -34,7 +34,8 @@ Room roomOf(Site a,Layout l){
   r.lit=step(hash12(r.key+11.7),chance)*(.65+.35*dice);
   if(a.damage>.5||a.released)r.lit=0.;
   float tone=hash12(r.key+23.1);
-  r.lamp=a.brick?mix(vec3(1.25,.82,.42),vec3(1.1,.95,.74),tone*tone):mix(vec3(1.14,.97,.72),vec3(.95,1.,1.05),smoothstep(.2,.6,tone));
+  // Lamps matter more as the street gets darker: people switch on the rest.
+  r.lamp=(1.+1.5*climate.x+.8*climate.y)*(a.brick?mix(vec3(1.25,.82,.42),vec3(1.1,.95,.74),tone*tone):mix(vec3(1.14,.97,.72),vec3(.95,1.,1.05),smoothstep(.2,.6,tone)));
   return r;
 }
 

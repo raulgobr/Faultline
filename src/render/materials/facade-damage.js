@@ -35,7 +35,9 @@ void tearEdge(inout Surface s,inout vec3 emit,Site a,vec2 at,vec2 hm){
   float d=breachDistance(a,at),h=max(hm.x,hm.y);
   vec2 q=at+a.bay*vec2(1.7,.9)+a.level*vec2(.3,2.3);
   float rough=noise2(q*1.6)*.6+noise2(q*5.3)*.28+noise2(q*17.)*.12;
-  float reach=.06+.95*rough*rough,torn_=over(reach-d,h);
+  // Between floors a glass tower has no concrete to tear, only bent metal.
+  bool sash=a.damage<2.5&&(a.family==CURTAIN||a.family==STEEL)&&a.level>.5&&at.y>.3&&at.y<3.7;
+  float reach=(.06+1.05*rough*rough)*(sash?.35:1.),torn_=over(reach-d,h);
   // Cracks leave the broken edge and fade out within a bay.
   float vein=abs(noise2(q*1.15+7.)-.5)+.12*abs(noise2(q*6.)-.5);
   float crack=band(vein,.012,max(h*1.15,.004))*(1.-smoothstep(.3,2.4,d));
@@ -53,6 +55,7 @@ void tearEdge(inout Surface s,inout vec3 emit,Site a,vec2 at,vec2 hm){
   float steel=share(bar/.24,.075,h/.24)*step(.25,hash12(vec2(floor(bar/.24+.5),a.bay)))*(1.-smoothstep(.01,.05,h));
   m.albedo=mix(m.albedo*mix(1.1,.35,depth),vec3(.09,.045,.026),steel);
   m.rough=mix(m.rough,.7,steel);
+  if(sash)m.albedo=vec3(.07,.072,.075)*(.5+rough);
   m.ao=mix(.9,.55,depth);
   s.albedo=mix(s.albedo,m.albedo,torn_);
   s.normal=normalize(mix(s.normal,m.normal,torn_));
