@@ -1,8 +1,9 @@
-import {MAT as M,PITCH,clamp,seeded,vec} from './common.js'
+import {MAT as M,PITCH,clamp,seeded} from './common.js'
 import {laneIndex} from './road-course.js'
-import {advanceDrill,backOff,canRetreat,canTurnBack,goHome,pullOver,retreat,roomToBack,turnBack} from './car-drills.js'
+import {advanceDrill,backOff,canRetreat,canTurnBack,goHome,homeTaken,pullOver,retreat,roomToBack,turnBack} from './car-drills.js'
 import {abandonCar,takeSeat} from './drivers.js'
 import {closeDoor,openDoor} from './car-door.js'
+import {inView} from './spawn-sight.js'
 
 // What makes a driver look up: how far it is noticed, how wide an area
 // nobody drives into any more, and for how long. Both radii grow with the
@@ -18,11 +19,12 @@ const sources={
 }
 const spread=11,most=10
 // Only this close to the danger does anyone give up a car, and only so many.
-const onFoot=78,deserted=44
+const onFoot=78,deserted=14
+// Moves that a driver makes before giving up for a while.
+const attempts=4,rest=100
 const flash=0xffa426,dim=0x4a170a
 // Beyond this distance nobody notices who gets into a car.
-const farAway=170
-const sight=vec()
+const farAway=120
 
 // Drivers near a disaster brake, pull over, back off, turn round or run for
 // it. The streets around it are shut for a minute, so they drain instead of
@@ -137,7 +139,6 @@ export class DriverAlarm{
       zone.r=Math.min(zone.full,zone.r+spread*dt)
       if(zone.until<time)zones.splice(i,1)
     }
-    this.watch()
     for(let i=nervous.length-1;i>=0;i--){
       const car=nervous[i],{nerve}=car
       if(!nerve||car.active||!car.body||nerve.mode==='calm'){
@@ -150,6 +151,8 @@ export class DriverAlarm{
       if(box)this.arena.trafficGrid.push(box)
       this.blink(car,nerve)
     }
+    // From here on the grid knows every car that is turning in the road.
+    this.watch()
     this.honk()
   }
   // A few drivers per tick notice that nothing moves any more.
@@ -158,7 +161,7 @@ export class DriverAlarm{
     this.scan=(this.scan+1)%32
     for(let i=this.scan;i<cars.length;i+=32){
       const car=cars[i]
-      if(car.abandoned&&car.nerve&&this.arena.time>car.nerve.fetchAt&&this.unseen(car))this.fetch(car,grid)
+      if(car.abandoned&&car.nerve&&this.arena.time>car.nerve.fetchAt)this.fetch(car,grid)
       if(car.nerve||car.active||!car.speed||car.quay||car.velocity>.05||!this.stuck(car,grid))continue
       const nerve=this.unsettle(car,car.p.x+(car.axis?car.sign*12:0),car.p.z+(car.axis?0:car.sign*12))
       nerve.mode='wait'
@@ -291,20 +294,31 @@ export class DriverAlarm{
     }
     if(time<nerve.turnAt)return false
     nerve.turnAt=time+.4+rng()*.5
+    if(car.obstacle<2.2&&canRetreat(car,grid)){
+      nerve.drill=retreat()
+      return true
+    }
+    // Between two blocked ends of a street nobody goes back and forth all day.
+    if(time-car.triedAt>rest)car.tries=0
+    if(car.tries>=attempts)return false
     if(canTurnBack(car,grid,arena.response?.units)){
+      this.count(car)
       nerve.drill=turnBack(car)
       // The next driver to look must already see the road as taken.
       grid.push(nerve.drill.box)
       return true
     }
-    if(car.obstacle<2.2&&canRetreat(car,grid)){
-      nerve.drill=retreat()
-      return true
-    }
     // The last car of a queue makes its own room.
     const metres=Math.min(3.2,roomToBack(car,grid))
-    if(metres>2.4&&!car.quay&&!car.span&&!car.turn?.committed)nerve.drill=backOff(car,metres)
+    if(metres>2.4&&car.kind!=='tanker'&&!car.quay&&!car.span&&!car.turn?.committed){
+      this.count(car)
+      nerve.drill=backOff(car,metres)
+    }
     return false
+  }
+  count(car){
+    car.tries++
+    car.triedAt=this.arena.time
   }
   // Out of the car and away from the danger, if the door opens.
   leave(car,nerve){
@@ -320,24 +334,17 @@ export class DriverAlarm{
     openDoor(car,side)
     return true
   }
-  // Hidden behind a building at both ends, or a long way off.
-  unseen(car){
-    const {viewer,physics}=this.arena
-    if(!viewer)return false
-    if(car.p.distanceToSquared(viewer)>farAway**2)return true
-    for(const end of [-.45,.45]){
-      sight.set(0,car.s.y*.4,car.s.z*end).applyQuaternion(car.q).add(car.p).sub(viewer)
-      const d=sight.length(),hit=physics.ray(viewer,sight.multiplyScalar(1/d),d-.5,car)
-      if(!hit||hit.obj?.vehicle)return false
-    }
-    return true
+  unseen(car,{p}=car){
+    const {arena}=this,{viewer}=arena
+    return !!viewer&&(p.distanceToSquared(viewer)>farAway**2||!inView(arena,p,p.y+car.s.y*.4,car))
   }
   // Minutes later the owner is back, when nobody looks. The street would
   // otherwise stay shut for the rest of the game.
   fetch(car,grid){
     const {nerve}=car,{home}=nerve
+    if(!this.unseen(car))return
     if(home){
-      if(this.taken(car,home,grid)){
+      if(!this.unseen(car,home)||homeTaken(car,home,grid)){
         nerve.fetchAt=this.arena.time+20
         return
       }
@@ -345,19 +352,12 @@ export class DriverAlarm{
     }
     closeDoor(car)
     if(!car.occupied&&car.driver){
-      takeSeat(car)
+      takeSeat(car,this.arena.score)
       this.gone--
     }
     car.abandoned=false
     nerve.box=null
     nerve.mode='calm'
-  }
-  // Is somebody or something else where this car began its turn?
-  taken(car,{p,sign},grid){
-    const side=car.axis?'z':'x',key=car.axis?'x':'z',at=p[key]*sign,long=car.s.z*.5,wide=car.s.x*.5
-    return grid.lanes[laneIndex(car.street,sign)].some(c=>c!==car&&Math.abs(c.along-at)<c.s.z*.5+long+.6)||
-      grid.streets[car.street].some(h=>h.owner!==car&&h.bottom<=car.s.y&&
-        Math.abs(h.p[key]-p[key])<(car.axis?h.rx:h.rz)+long&&Math.abs(h.p[side]-p[side])<(car.axis?h.rz:h.rx)+wide)
   }
   threat(nerve,car){
     return car.p.clone().set(nerve.x,car.p.y,nerve.z)

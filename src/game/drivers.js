@@ -134,11 +134,14 @@ export function abandonCar(arena,car,threat){
   return side
 }
 
-// Someone gets in again, in the same clothes and with none of the history.
-export function takeSeat(car){
-  const {driverId,skin,coat}=car.driver
+// The driver gets in again, in the same clothes and with none of the history.
+export function takeSeat(car,score){
+  const last=car.driver,{driverId,skin,coat}=last
   car.driver={driverId,occupation:'civilian',state:'seated',skin,coat}
   car.occupied=true
+  // Whoever has been brought to safety once does not count again.
+  if(score?.safe?.has(last))score.safe.add(car.driver)
+  else last.evacuating=null
   // The seats are fitted again with a person when the car is seen next.
   car.inside=null
 }
