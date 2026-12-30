@@ -35,6 +35,38 @@ export function burst(out,at,rate,hz,decay,level){
     amp*=fall
   }
 }
+// Noise between two frequencies. `shape` gives the level at a share of the way.
+// It is asked every 32 samples, which is often enough for breath and for air.
+// The browser has to learn each loop anew before it runs fast. So one loop
+// here serves many recordings, and the same goes for hum().
+const GRAIN=32
+export function hiss(out,from,n,rate,lo,hi,level,shape){
+  const k=pole(hi,rate),low=pole(lo,rate),end=Math.min(n,out.length-from)
+  let a=0,b=0,amp=level*shape(0)
+  for(let at=0;at<end;at+=GRAIN){
+    const last=Math.min(end,at+GRAIN),rise=(level*shape(Math.min(1,(at+GRAIN)/n))-amp)/GRAIN
+    for(let i=at;i<last;i++){
+      a+=(white()-a)*k;b+=(a-b)*low
+      out[from+i]+=(a-b)*amp
+      amp+=rise
+    }
+  }
+}
+// A tone. Pitch and level follow two shapes, `partials` lists [ratio, level].
+export function hum(out,from,n,rate,hz,level,partials){
+  const end=Math.min(n,out.length-from)
+  let phase=0,f=hz(0),amp=level(0)
+  for(let at=0;at<end;at+=GRAIN){
+    const last=Math.min(end,at+GRAIN),u=Math.min(1,(at+GRAIN)/n),bend=(hz(u)-f)/GRAIN,rise=(level(u)-amp)/GRAIN
+    for(let i=at;i<last;i++){
+      phase+=TAU*f/rate
+      let y=0
+      for(let p=0;p<partials.length;p++)y+=partials[p][1]*Math.sin(partials[p][0]*phase)
+      out[from+i]+=y*amp
+      f+=bend;amp+=rise
+    }
+  }
+}
 // Friedlander wave. A shock front jumps to full pressure at once, falls
 // through zero and leaves a longer, shallow suction phase behind it.
 export function shock(out,at,rate,positive,level){

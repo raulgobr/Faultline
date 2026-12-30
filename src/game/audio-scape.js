@@ -51,7 +51,7 @@ function vehicles(loops,ear,sources,{t}){
   loops.set('rotor',{texture:'rotor',hz:157,q:.42,level:.75*shaft,smooth:.15,from:rotor,pitch:.42+.58*shaft,send:.2})
   loops.set('downwash',{texture:'air',hz:787,q:.41,level:.08*shaft,smooth:.15,from:rotor})
   loops.set('siren',{texture:'siren',hz:943,q:.52,level:.15,smooth:.17,from:alarm,send:.3})
-  loops.set('ambulance',{texture:'hilo',hz:1050,q:.45,level:.13,smooth:.17,from:medic,send:.3})
+  loops.set('ambulance',{texture:'hilo',hz:1050,q:.45,level:.2,smooth:.17,from:medic,send:.3})
   // Drivers ease off and pick up again, so an engine never holds one note.
   const revs=.61+.83*throttle+.05*Math.sin(t*.9+2*Math.sin(t*.37))
   loops.set('motor',{texture:'motor',hz:120,q:.41,level:.03,from:car,pitch:revs})
