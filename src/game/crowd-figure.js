@@ -2,6 +2,7 @@ import {vec,UP,FORWARD} from './common.js'
 import {CrowdRig} from './crowd-model.js'
 import {displayWalk} from './crowd-motion.js'
 import {clock} from './crowd-pose.js'
+import {drawTenants} from './tenants.js'
 
 // Everything the street crowd shows: which people are in view, at which level
 // of detail and in which pose. The simulation in crowd.js never reads this.
@@ -92,5 +93,6 @@ export function drawCrowd(crowd,view){
       crowd.jets.push(person)
     }
   }
+  drawTenants(crowd,view,dt,forward)
   return rig.parts
 }
