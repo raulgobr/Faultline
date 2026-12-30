@@ -161,7 +161,11 @@ export class SceneBatches{
         entry.paint=b.paint
         entry.stale=true
         entry.mounted=null
-        this.shadowCity.put(entry,towerCasters(draft.reset(),b))
+        entry.recast=true
+      }
+      if(entry.recast){
+        entry.recast=false
+        this.shadowCity.put(entry,towerCasters(draft.reset(),b,this.storeys.keys()))
       }
       const d=entry.distance=beside(b.x-eye.x,b.w*.5)+beside(b.z-eye.z,b.d*.5)+sq(Math.max(0,eye.y-b.top))
       const near=b.rows.length?towerBands:rubbleNear,mid=b.rows.length?skylineBands:rubbleMid
@@ -184,12 +188,16 @@ export class SceneBatches{
     for(const storey of this.storeys.keys())if(!indoors.storeys.has(storey)){
       this.storeys.delete(storey)
       this.world.put(storey)
+      this.recast(storey.b)
     }
     for(const storey of indoors.storeys)if(this.storeys.get(storey)!==storey.version){
       this.storeys.set(storey,storey.version)
       this.world.put(storey,draft.reset().parts(storey.parts)??draft)
+      this.recast(storey.b)
     }
   }
+  // The sun finds other holes in a tower now.
+  recast(b){for(const entry of this.towers)if(entry.b===b)entry.recast=true}
   // Deposits grow independently. Only the models that gained a layer are
   // built again.
   placeRuins(arena,eye,detail){
