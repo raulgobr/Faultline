@@ -1,279 +1,22 @@
-import { vec, rot, part, ID, MAT as M, seeded, seededChoice, link, PITCH, SIDE, clamp, UP } from './common.js'
+import { vec, rot, MAT as M, seeded, seededChoice, PITCH, SIDE, clamp, UP } from './common.js'
 import {streetCount,streetsTotal,streetAt,laneOffset,laneIndex,planTurn,clearTurn,travelLane,
   crossingRoom,nextJunction,bridgeClearance,bridgeLane,bridgeSpeed,spanPace,roadCutouts,axleLost,breakingDeck} from './road-course.js'
 import {fillStreets,fillBridge} from './street-population.js'
 import {sideTraffic,sideDriving} from './quay-traffic.js'
 import {northGrid} from './world.js'
 import {playerRoom} from './player-traffic.js'
+import {styleOf,panel,cabin,commuter,PAINT} from './automotive-parts.js'
 
-const STEEL=0x9c9d9a, RUBBER=0x15181e, DARK=0x272f39
-const PAINT=[0xebe4da,0xbfbfc1,0x444955,0x41586e,0x873230,0xcacccd,0x1b2537,0x414446,0x282f2e,0x245572]
-const cross=rot(0,0,Math.PI*.5)
-const lengthwise=rot(Math.PI*.5)
 const clearance=.18
 // Include both lane centres and the widest truck, plus a small rounding margin.
 const laneReach=laneOffset+1.2+clearance+.02
-const reverse=rot(0,Math.PI)
-// Close views of a moving car see the cabin at its physical depth behind
-// the tinted glass. Reuse the same offscreen pass as occupied windows.
-function cabin(serial,suv,driver){
-  const inside=[]
-  const item=(x,y,z,w,h,d,c,shape='box',q=ID)=>inside.push(part(x,y-.81,z,w,h,d,c,0,q,shape))
-  const head=suv?1.445:1.324
-  for(const x of [-.431,.431]){
-    item(x,head-.267,.211,.471,.503,.133,0x2a2b31,'trim',rot(.107))
-    item(x,head,.239,.278,.212,.118,0x343338,'trim')
-    item(x,head-.062,1.091,.258,.172,.12,0x303136,'trim')
-  }
-  item(0,head+.104,-.523,.251,.081,.043,0x171b23,'trim')
-  item(0,1.017,-.929,1.65,.134,.45,0x26282a)
-  item(-.43,1.021,-.51,.364,.36,.25,0x1b1b1d,'ring',rot(-.39))
-  if(driver){
-    const {skin,coat}=driver,start=inside.length
-    item(-.43,head-.326,-.053,.404,.431,.229,coat,'coat',reverse)
-    item(-.43,head-.13,-.083,.116,.136,.111,skin,'rod')
-    item(-.43,head,-.132,.194,.245,.21,skin,'face',reverse)
-    item(-.43,head+.074,-.117,.203,.146,.221,0x302725,'hair',reverse)
-    item(-.43,head-.019,-.236,.038,.057,.049,skin,'rock')
-    for(const s of [-1,1]){
-      item(-.43+s*.037,head+.001,-.234,.025,.013,.012,0x191c20)
-      const shoulder=vec(-.43+s*.19,head-.219-.81,-.078)
-      const elbow=vec(-.43+s*.235,head-.371-.81,-.259)
-      const hand=vec(-.43+s*.156,1.104-.81,-.527)
-      inside.push(link(shoulder,elbow,.113,coat),link(elbow,hand,.091,coat))
-      item(hand.x,hand.y+.81,hand.z,.082,.097,.097,skin,'rock')
-    }
-    for(let i=start;i<inside.length;i++)inside[i].rider=true
-  }
-  for(const a of inside){a.cabin=15000+serial;a.param=1}
-  return inside
-}
-// Describe each body style once. The tables below contain indices into
-// the same ordered set of panels, so every level can follow actual damage.
-const paintSlot=-1,plateSlot=36
-const styles=new Map()
-function bodyStyle(kind) {
-  const paint=paintSlot
-  const pieces=[],trim=[],spokes=[],lights=[],steering=[],outline=[]
-  const upgrades=[]
-  const upgrade=(shape,distant)=>{
-    const item=pieces.at(-1)
-    item.shape=distant||item.shape
-    upgrades.push({item,near:shape,far:item.shape})
-  }
-  function add(x,y,z,w,h,d,c,mat=0,q=ID,shape='box'){
-    pieces.push(part(x,y,z,w,h,d,c,mat,q,shape))
-  }
-  function silhouette(...args){
-    outline.push(pieces.length)
-    add(...args)
-  }
-  function detail(...args){trim.push(part(...args))}
-  function wheel(x,y,z,r){
-    const start=pieces.length, detailStart=trim.length
-    add(x,y,z,r*2,.24,r*2,RUBBER,M.TIRE,cross,'drum')
-    upgrade('tyre','tyreFar')
-    add(x,y,z,r*1.28,.25,r*1.28,STEEL,M.METAL,cross,'drum')
-    const side=Math.sign(x)
-    detail(x+side*.129,y,z,r*1.1,.015,r*1.1,DARK,M.METAL,cross,'drum')
-    for(let i=0;i<5;i++){
-      const angle=Math.PI*i/5
-      const spoke=part(x+side*.14,y,z,.029,r*1.14,.057,0xbcc0c3,M.METAL,rot(angle))
-      trim.push(spoke)
-      spokes.push({spoke,angle})
-    }
-    detail(x+side*.157,y,z,r*.43,.05,r*.43,0xe3e1df,M.METAL,cross,'rod')
-    const parts=pieces.slice(start).concat(trim.slice(detailStart))
-    for(const a of parts)a.rolling=true
-    if(z<(truck?-2:0))steering.push({x,z,parts,angle:0})
-  }
-  const truck=kind==='tanker'
-  const half=truck?4.7:2.28
-  const base=truck?1.57:.81
-  if(truck) {
-    silhouette(0,.84,0,2.1,.49,9.3,DARK)
-    silhouette(0,1.9,-3.37,2.32,2.25,2.49,paint,M.METAL,ID,'trim')
-    silhouette(0,2.32,-3.52,2.37,1.1,2.26,DARK,M.GLASS)
-    add(0,2.32,-3.33,2.4,1.1,.12,paint,M.METAL)
-    add(0,1.28,-4.64,1.35,.76,.06,DARK,M.LOUVER)
-    silhouette(0,2.13,1.33,2.3,6.53,2.3,0xd1d3cb,M.METAL,lengthwise,'drum')
-    for(let i=0;i<5;i++)add(0,2.13,-1.7+i*1.51,2.35,.085,2.35,STEEL,M.METAL,lengthwise,'drum')
-    for(const s of [-1,1]){
-      add(s*1.16,2.09,1.33,.048,.29,6.52,0xd84421)
-      add(s*1.16,2.4,1.33,.04,.18,6.53,0xe68c2b)
-      add(s*1.17,1.46,0,.09,.145,9.2,0xa5aaa0,M.METAL)
-      for(const z of [-3.37,-.91,2.68,3.8])wheel(s*1.04,.52,z,.51)
-      detail(s*1.11,1.26,3.1,.44,.17,2.46,RUBBER)
-      detail(s*1.11,.94,4.24,.41,.8,.09,DARK)
-      detail(s*1.11,2.37,-4.58,.11,1.07,.15,paint,M.METAL)
-      detail(s*1.29,2.35,-4.16,.22,.52,.16,DARK)
-      detail(s*1.01,1.25,1.42,.27,.25,5.84,0x899498,M.METAL)
-      detail(s*.87,2.36,4.68,.072,1.69,.062,STEEL,M.METAL)
-      detail(s*.73,2.36,4.68,.052,1.69,.062,STEEL,M.METAL)
-      for(let i=0;i<7;i++)detail(s*.8,1.5+i*.25,4.687,.21,.045,.041,STEEL,M.METAL)
-    }
-    detail(0,.72,4.73,2.41,.2,.22,0xcfc8ba,M.METAL)
-    detail(0,.71,4.85,2.36,.1,.036,0xe44c23,M.STRIPE)
-    detail(0,.75,-4.66,2.44,.24,.25,STEEL,M.METAL)
-    trim.at(-1).loose=true
-    detail(0,3.07,-3.37,2.38,.14,2.52,paint,M.METAL,ID,'trim')
-    trim.at(-1).loose=true
-    add(0,2.1,4.61,.71,.71,.08,0xeb4923,0,rot(0,0,.785))
-    add(0,2.23,4.66,.25,.25,.04,0xffcd46)
-    add(0,3.34,.4,.7,.14,.7,DARK,0,ID,'drum')
-  }else{
-    const suv=kind==='suv',taxi=kind==='cab'
-    const top=suv?1.747:1.591
-    const edge=suv?.032:0,back=suv?1.94:1.732
-    const bar=(a,b,r,c,mat=M.METAL,main=false)=>{
-      const arm=link(a,b,r,c,mat,'box')
-      ;(main?pieces:trim).push(arm)
-    }
-    const sign=(x,y,z,w,h,slot,c,q=ID)=>detail(x,y,z,w,h,.006,c,M.SIGN,q,'box',slot)
-    add(0,.35,0,1.43,.2,4.22,0x15191c)
-    silhouette(0,.699,0,2,.84,4.56,paint,M.CAB,ID,'trim')
-    pieces.at(-1).coachwork=true
-    upgrade(suv?'estate':'saloon',suv?'estateFar':'saloonFar')
-    silhouette(0,(top+.924)*.5,(back-1.23)*.5,1.782,top-.88,back+1.23,0x15232c,M.GLASS,ID,'cabin')
-    pieces.at(-1).param=2
-    pieces.at(-1).cabin=true
-    upgrade(suv?'wagonGlass':'windscreen',suv?'wagonGlassFar':'windscreenFar')
-    silhouette(0,top+.011,suv?.568:.268,1.46,.064,suv?2.08:1.427,paint,M.CAB,ID,'trim')
-    // Bumpers, the rear valance and detachable front lip wrap the short
-    // chassis overhangs. Tapered corner lights follow the fenders.
-    for(const dir of [-1,1]){
-      add(0,.45+edge,dir*2.186,1.827,.224,.269,paint,M.CAB,ID,'trim')
-      pieces.at(-1).loose=true
-      detail(0,.334+edge,dir*2.201,1.743,.095,.266,RUBBER,M.PLAIN,ID,'trim')
-      detail(0,.555+edge,dir*2.327,.53,.144,.012,0xf5c679)
-      detail(0,.629+edge,dir*2.337,.506,.018,.018,0x303743)
-      sign(0,.549+edge,dir*2.339,.446,.083,plateSlot,0x1d2631,dir===1?ID:reverse)
-    }
-    add(0,.733+edge,-2.272,1.055,.231,.088,DARK,M.LOUVER)
-    detail(0,.855+edge,-2.308,1.088,.022,.028,STEEL,M.METAL)
-    detail(0,.453+edge,-2.327,1.148,.109,.037,0x101419,M.LOUVER)
-    for(let i=0;i<5;i++)detail(0,.653+edge+i*.039,-2.32,1.05-i*.019,.009,.012,0x67696a,M.METAL)
-    detail(0,.757+edge,-2.34,.101,.091,.028,STEEL,M.METAL,rot(0,0,.785))
-    detail(0,.856+edge,2.284,1.58,.039,.037,STEEL,M.METAL)
-    detail(0,.71+edge,2.302,.59,.041,.046,0x303133,M.METAL)
-    detail(0,.935+edge,2.047,1.49,.082,.48,paint,M.CAB,rot(.035),'trim')
-    // The stamped hood breaks loose independently of the chassis.
-    detail(0,.985+edge,-1.674,1.372,.166,1.05,paint,M.CAB,ID,'bonnet')
-    trim.at(-1).loose=true
-    for(const side of [-1,1]){
-      const x=side*.891
-      for(const z of [-1.4,1.45])wheel(side*.925,.38,z,.385)
-      bar(vec(x,1.001+edge,-1.219),vec(side*.727,top,-.391),.076,paint,M.CAB,true)
-      bar(vec(x,1.004+edge,back),vec(side*.738,top-.018,suv?1.6:.965),suv?.12:.145,paint,M.CAB,true)
-      bar(vec(x,1,.249),vec(side*.768,top-.017,.218),.095,RUBBER,M.PLAIN,true)
-      bar(vec(x,1.01+edge,-1.162),vec(x,1.062+edge,back-.08),.035,0x888a89)
-      bar(vec(side*.753,top-.037,-.409),vec(side*.753,top-.03,suv?1.662:.98),.052,STEEL)
-      bar(vec(side*.776,top-.05,-.401),vec(side*.776,top-.049,suv?1.653:.97),.049,RUBBER,M.PLAIN)
-      if(suv){
-        bar(vec(x,1.013,1.27),vec(side*.758,top,1.21),.085,RUBBER,M.PLAIN)
-        detail(side*.598,1.842,.55,.051,.056,1.89,STEEL,M.METAL,ID,'trim')
-        for(const z of [-.29,1.29])detail(side*.598,1.786,z,.075,.106,.161,RUBBER)
-      }
-      // Door gaps, indicator repeaters, mirrors and the brightwork below
-      // the glass all have separate highlights in a street-level view.
-      for(const z of [-.024,.94]){
-        detail(side*.976,.914+edge,z,.035,.057,.237,0x2a2926,0,ID,'trim')
-        detail(side*.994,.922+edge,z,.044,.038,.202,STEEL,M.METAL,ID,'trim')
-      }
-      for(const z of [-.931,.257,.967])detail(side*.968,.686+edge,z,.009,.61,.013,0x2a2926)
-      detail(side*.958,.385+edge,.024,.069,.074,2.022,DARK,M.METAL,ID,'trim')
-      detail(side*.987,.427+edge,.024,.016,.027,1.963,STEEL,M.METAL)
-      detail(side*.928,1.116+edge,-.953,.259,.07,.111,RUBBER,M.PLAIN)
-      add(side*1.029,1.149+edge,-.923,.231,.122,.186,paint,M.CAB,ID,'trim')
-      detail(side*1.042,1.148+edge,-.835,.178,.099,.018,0x223342,M.GLASS)
-      detail(side*1.122,1.13+edge,-.977,.048,.022,.059,0xffdcb7,M.GLOW)
-      detail(side*.683,.332+edge,2.298,.122,.14,.123,STEEL,M.METAL,lengthwise,'drum')
-      detail(side*.683,.332+edge,2.367,.094,.009,.094,0x101218,M.PLAIN,lengthwise,'drum')
-      detail(side*.725,.478+edge,-2.309,.246,.089,.056,RUBBER,M.LOUVER)
-      detail(side*.719,.487+edge,-2.341,.165,.027,.02,0xffe6be,M.GLOW)
-      add(side*.705,.752+edge,-2.244,.415,.164,.127,0x202935,M.GLASS,rot(0,-side*.168))
-      detail(side*.738,.822+edge,-2.308,.337,.027,.038,0xd4ecff,M.GLOW,rot(0,-side*.168))
-      for(const dx of [.589,.719])detail(side*dx,.758+edge,-2.318,.088,.045,.088,0xd3e3ed,M.GLOW,lengthwise,'drum')
-      detail(side*.895,.761+edge,-2.232,.057,.075,.105,0xff9348,M.GLOW)
-      add(side*.709,.809+edge,2.26,.452,.171,.105,0x671015,M.PLAIN,rot(0,side*.19))
-      detail(side*.686,.779+edge,2.317,.39,.026,.018,0xe54432,M.GLOW)
-      detail(side*.936,.8+edge,2.121,.056,.091,.227,0x8e1215)
-      detail(side*.738,.478+edge,2.323,.167,.044,.019,0x881e19)
-      const bladeStart=vec(side*.378+.21,1.094+edge,-1.156)
-      bar(bladeStart,bladeStart.clone().add(vec(-.602,.038,.052)),.019,0x192028,M.PLAIN)
-      bar(bladeStart.clone().add(vec(-.29,.019,.026)),vec(side*.378+.157,1.07+edge,-1.207),.013,0x292d33,M.PLAIN)
-      if(taxi){
-        detail(side*.981,.751,.027,.028,.093,1.847,0x1b1916,M.STRIPE)
-        sign(side*.998,.615,-.37,.622,.14,34,0x161b1f,rot(0,side*Math.PI/2))
-      }
-    }
-    if(taxi){
-      add(0,top+.095,.174,.954,.114,.376,0x202326)
-      silhouette(0,top+.235,.174,.838,.193,.318,0xffc34a,M.GLOW,ID,'trim')
-      for(const signZ of [-1,1])sign(0,top+.232,.174+.164*signZ,.564,.132,34,0x161b1f,signZ>0?ID:reverse)
-    }
-    detail(0,top+.03,suv?1.564:.889,.119,.122,.25,0x262b32,M.PLAIN,rot(.22),'trim')
-  }
-  for(const s of [-1,1]){
-    if(truck)add(s*.92,1.04,-half,.46,.12,.08,0xfff0c2,M.GLOW)
-    else add(s*.674,kind==='suv'?.795:.763,-2.305,.294,.046,.048,0xfff3d9,M.GLOW,rot(0,-s*.168))
-    const light=part(s*.69,truck?1.18:kind==='suv'?.874:.842,half+.04,.381,truck?.109:.053,.05,0xca2a19,M.GLOW)
-    pieces.push(light)
-    lights.push(light)
-  }
-  if(truck)add(0,1.07,half,.52,.15,.09,0xefdfc8)
-  const full=[...pieces,...trim]
-  for(const piece of full)piece.p.y-=base
-  // Separate sprung mass, cabin and low axle contacts give cars a low centre
-  // of gravity. Wheels touch the road while the bumpers can clear kerbs.
-  const hull=(y,z,w,h,d,weight,x=0)=>({p:vec(x,y-base,z),s:vec(w,h,d),q:ID,weight})
-  // Two rails retain the unstruck corner after an offset crash. The
-  // axle shapes remain independent, with the original total mass.
-  const hulls=truck?[
-    hull(.9,0,1.135,.71,9.38,14.5,-.5675),hull(.9,0,1.135,.71,9.38,14.5,.5675),
-    hull(2.09,-3.39,2.36,1.92,2.55,13),
-    hull(2.18,1.33,2.27,2.11,6.51,48),hull(.34,-3.37,2.3,.68,.85,4),hull(.34,3.21,2.3,.68,1.89,6)
-  ]:[
-    hull(.644,0,.995,.725,4.62,32,-.4975),hull(.644,0,.995,.725,4.62,32,.4975),
-    hull(1.34,.32,1.79,kind==='suv'?.86:.73,kind==='suv'?2.97:2.55,20),
-    hull(.243,-1.4,2.06,.486,.62,8),hull(.243,1.45,2.06,.486,.62,8)
-  ]
-  hulls[2].cabinHull=true
-  hulls.at(-2).axle=hulls.at(-1).axle=true
-  const index=a=>full.indexOf(a)
-  // Keep the roof line, tinted glass and paint even across the water.
-  // The next band restores the tyres, lights and visible tanker stripes.
-  const road=outline.slice()
-  for(let i=0;i<pieces.length;i++){
-    const a=pieces[i]
-    if(outline.includes(i))continue
-    if(a.mat===M.TIRE||a.mat===M.GLOW||truck&&a.color===0xd84421)road.push(i)
-  }
-  const style={pieces,trim,hulls,outline,road,
-    steering:steering.map(({x,z,parts})=>({
-      x,z,indices:parts.map(index),core:parts.filter(a=>pieces.includes(a)).map(index)
-    })),
-    spokes:spokes.map(({spoke,angle})=>({i:index(spoke),angle})),
-    lights:lights.map(index),upgrades:upgrades.map(({item,near,far})=>({i:index(item),near,far})),
-    s:truck?vec(2.4,3.14,9.4):vec(2,1.62,4.56)}
-  styles.set(kind,style)
-  return style
-}
-
-function panel(a,paint,serial){
-  const piece={...a,p:a.p.clone(),s:a.s.clone()}
-  if(a.color===paintSlot)piece.color=paint
-  if(a.cabin)piece.cabin=15000+serial
-  if(a.mat===M.SIGN&&a.param===plateSlot)piece.param+=serial%12
-  return piece
-}
 
 // Most cars never reach the camera. Keep their live shells, lights, axles
 // and collision rails private, and fit the fine trim when first seen or
 // hit. A crash can happen at any distance, before the first visible frame.
 class StreetCar {
   constructor(paint,kind,serial,occupied){
-    const style=styles.get(kind)||bodyStyle(kind)
+    const style=styleOf(kind)
     this.kind=kind
     this.paint=paint
     this.modelId=serial
@@ -284,12 +27,14 @@ class StreetCar {
       skin:[0xb97954,0xe1b691,0x935e46,0xca9378][serial%4],
       coat:[0x263e59,0x886758,0x647387,0x394147,0x655e61][serial%5]}:null
     this.s=style.s.clone()
+    if(style.mass)this.mass=style.mass
     const pieces=style.pieces.map(a=>panel(a,paint,serial))
     this.parts=this.bodyParts=pieces
     this.outline=style.outline.map(i=>pieces[i])
     this.roadParts=style.road.map(i=>pieces[i])
     this.hulls=style.hulls.map(a=>({...a,p:a.p.clone(),s:a.s.clone()}))
     this.lights=style.lights.map(i=>pieces[i])
+    this.caster=style.caster&&panel(style.caster,0,serial)
     this.upgrades=style.upgrades.map(({i,near,far})=>({item:pieces[i],near,far}))
     this.steering=style.steering.map(({x,z,core})=>({x,z,angle:0,parts:core.map(i=>pieces[i])}))
     this.angle=this.damage=0
@@ -298,11 +43,11 @@ class StreetCar {
   }
   get cabin(){
     if(this.kind==='tanker')return undefined
-    return this.inside??=cabin(this.modelId,this.kind==='suv',this.occupied?this.driver:null)
+    return this.inside??=cabin(this.modelId,styleOf(this.kind),this.occupied?this.driver:null)
   }
   get full(){
     if(this.trimParts)return this.trimParts
-    const style=styles.get(this.kind)
+    const style=styleOf(this.kind)
     const full=this.bodyParts.concat(style.trim.map(a=>panel(a,this.paint,this.modelId)))
     for(const {i,angle} of style.spokes){
       // Only spokes animate their own quaternion in place.
@@ -323,7 +68,7 @@ class StreetCar {
   releaseTrim(){
     // A broad release band avoids refitting the same car at a junction.
     // Keep every edited model, including a detached hood, indefinitely.
-    const style=styles.get(this.kind)
+    const style=styleOf(this.kind)
     if(this.trimParts.length!==style.pieces.length+style.trim.length)return
     this.trimParts=this.inside=null
     this.spokes.length=0
@@ -351,7 +96,7 @@ export function traffic(city) {
     const peers=[]
     const spawn=(moving,block)=>{
       const n=cars.length
-      const kind=n%13===5?'tanker':n%5===3?'cab':n%3===0?'suv':'car'
+      const kind=n%13===5?'tanker':n%5===3?'cab':n%3===0?'suv':commuter(n)
       const paint=kind==='tanker'?0xc7482d:kind==='cab'?0xffb31b:seededChoice(rng,PAINT)
       const model=new StreetCar(paint,kind,n,moving)
       if(!moving)block=Math.floor(rng()*core*2)-core
@@ -373,7 +118,7 @@ export function traffic(city) {
   if(bridge)for(const car of cars)car.bridge=bridge
   const spawn=(axis,i,along,sign,speed,compact=false)=>{
     const n=cars.length
-    const kind=!compact&&n%23===8?'tanker':n%4===0?'cab':n%3===0?'suv':'car'
+    const kind=!compact&&n%23===8?'tanker':n%4===0?'cab':n%3===0?'suv':commuter(n)
     const model=new StreetCar(kind==='cab'?0xffba24:seededChoice(rng,PAINT),kind,n,!!speed)
     const lane=i*PITCH+sign*(axis?1:-1)*(speed?laneOffset:5.48)
     const p=axis?vec(along,0,lane):vec(lane,0,along)
@@ -516,7 +261,7 @@ function steerWheels(car,dt){
     // that angle to the rotating spokes without resetting a bent axle.
     if(!car.active)wheel.angle+=clamp(target-wheel.angle,-1.84*dt,1.84*dt)
     if(!wheel.joints)wheel.joints=wheel.parts.map(a=>{
-      if(a.q===cross)a.q=cross.clone()
+      if(a.q===a.mount)a.q=a.mount.clone()
       return {a,offset:a.p.x-wheel.x}
     })
     steer.setFromAxisAngle(UP,wheel.angle)
@@ -526,10 +271,10 @@ function steerWheels(car,dt){
         a.p.x=wheel.x+offset*cos
         a.p.z=wheel.z-offset*sin
       }
-      if(a.shape==='box'){
+      if(a.spoke){
         if(car.detailed)a.q.premultiply(steer)
       }
-      else a.q.multiplyQuaternions(steer,cross)
+      else a.q.multiplyQuaternions(steer,a.mount)
     }
   }
 }
@@ -589,7 +334,7 @@ export function crumple(car,where,normal,amount) {
   }
   const localAxis=vec()
   localAxis[axis]=1
-  for(const a of [...car.hulls,...car.full,...(car.cabin||[])]) {
+  for(const a of [...car.hulls,...car.full,...(car.cabin||[]),...(car.caster?[car.caster]:[])]) {
     const longitudinal=sign*a.p[axis]/reach
     const basis=localAxis.clone().applyQuaternion(a.q.clone().invert())
     const component=Math.abs(basis.x)>.7?'x':Math.abs(basis.y)>.7?'y':'z'
@@ -607,7 +352,11 @@ export function crumple(car,where,normal,amount) {
     a.p[axis]=(low+high)*.5
     a.s[component]=Math.max(.009,high-low)
     if(interior){
-      if(car.cabinObscured&&a.mat===M.GLASS){a.mat=M.PLAIN;a.color=0x20232b}
+      if(a.mat===M.GLASS){
+        // Cracks spread over the glass until it is too broken to see through.
+        a.param=2+Math.min(.9,car.cabinDamage*1.7)
+        if(car.cabinObscured){a.mat=M.PLAIN;a.color=0x20232b}
+      }
       continue
     }
     if(a.weight || longitudinal<.46)continue
@@ -634,7 +383,13 @@ export function detachPanels(car) {
   const parts=car.full.filter(a=>a.loose)
   const detailed=car.parts===car.full
   car.full=car.full.filter(a=>!a.loose)
-  car.bodyParts=car.bodyParts.filter(a=>!a.loose)
+  // The distant meshes are drawn with every panel closed. Keep the close
+  // model of a torn body, so nothing grows back as the player walks away.
+  car.bodyParts=[...car.bodyParts.filter(a=>!a.loose),...car.full.filter(a=>a.frame&&!car.bodyParts.includes(a))]
+  for(const u of car.upgrades)u.far=u.near
+  for(const a of car.bodyParts)a.low=undefined
+  // Loose panels show their backs.
+  for(const a of parts)if(a.torn)a.shape=a.torn
   car.parts=detailed?car.full:car.bodyParts
   return parts
 }

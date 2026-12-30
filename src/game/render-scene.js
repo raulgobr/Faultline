@@ -36,8 +36,7 @@ function treeView(batch,o,level){
 // use a tapered greenhouse and paint instead of a chassis-coloured box.
 function trafficView(batch,o,far){
   for(const a of far?o.outline:o.roadParts){
-    const shape=a.mat===M.TIRE?'rod':a.shape==='trim'||far&&a.coachwork?'box':
-      far&&a.cabin?'cabin':a.shape
+    const shape=a.low||(a.shape==='trim'?'box':a.shape)
     temp.copy(a.p).applyQuaternion(o.q).add(o.p)
     batch.add(shape,temp,a.s,tq.multiplyQuaternions(o.q,a.q),a.color,a.mat,a.param,a.cabin??1)
   }
@@ -413,6 +412,8 @@ export class SceneBatches {
       if(castShadows && dist<sq(91+43*detail)){
         if(tree){
           treeView(shadow,o,dist<sq(27+detail*13)?1:2)
+        }else if(o.caster){
+          shadow.parts([o.caster],o.p,o.q)
         }else if(o.roadParts&&dist>sq(52+detail*14)){
           shadow.add('box',o.p,o.s,o.q)
         }else if((o.military||o.vehicle)&&o.hulls){
