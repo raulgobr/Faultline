@@ -164,8 +164,10 @@ export class Session{
     await pilot.press('KeyF')
     await pilot.until(h=>h.ground&&h.height<=3,6000,'The player did not land')
     await pilot.face(0,.02,200)
-    // Leave the traffic lane for the pavement beside the plaza.
-    const {hud}=await pilot.travel(['KeyD'],950)
+    // Leave the traffic lane for the pavement beside the plaza, past the row of
+    // solid objects along the kerb. Slow frames cover less ground per press.
+    let {hud}=await pilot.travel(['KeyD'],950)
+    for(let i=0;i<9&&hud.pose.x<10.3;i++)hud=(await pilot.travel(['KeyD'],120)).hud
     return 'standing at '+Math.round(hud.pose.x)+', '+Math.round(hud.pose.z)
   }
   async idle(){
@@ -239,7 +241,7 @@ export class Session{
   }
   async meteor(){
     const {pilot}=this
-    await pilot.press('Digit4')
+    await pilot.equip(4)
     await pilot.aim(road,250)
     const before=await pilot.hud()
     await this.measure('meteor',async()=>{
@@ -275,10 +277,12 @@ export class Session{
       await pilot.jumpTo(wall.x,wall.z)
       await pilot.face(Math.PI,0,150)
     }
-    await pilot.press('Digit'+slot)
+    await pilot.equip(slot)
     const {tool,reach}=await pilot.until(h=>h.reach,900,'Slot '+slot+' is not a hand tool')
     if(reach!=='In reach')await pilot.hold(['KeyW'],0,()=>
       pilot.until(h=>h.reach==='In reach',4000,'No wall within reach of the '+tool))
+    // The contact of the tool before has to fade first.
+    await pilot.until(h=>!/hit$/i.test(h.prompt),4000,'The last contact stayed on screen')
     let contact=''
     await pilot.fire(0,async()=>{
       contact=(await pilot.until(h=>/hit$/i.test(h.prompt),1500,'The '+tool+' touched nothing')).prompt
@@ -288,7 +292,7 @@ export class Session{
   async ranged(slot,target){
     const {pilot}=this
     if(slot===5)await pilot.jumpTo(pavement.x,pavement.z)
-    await pilot.press('Digit'+slot)
+    await pilot.equip(slot)
     const before=await pilot.aim(target,200)
     await pilot.fire(900)
     const hud=await pilot.until(h=>h.damage>before.damage,1500,before.tool+' did no damage')
@@ -298,14 +302,14 @@ export class Session{
   // gravity well usually does it alone, otherwise finish with the bolts.
   async streetCollapse(){
     const {pilot}=this
-    await pilot.press('Digit3')
+    await pilot.equip(3)
     const before=await pilot.aim(south,200)
     let bolts=0
     await this.measure('street',async()=>{
       await pilot.fire(60)
       const fell=await pilot.until(h=>h.floors-before.floors>=4,6000,'').catch(()=>null)
       if(!fell){
-        await pilot.press('Digit1')
+        await pilot.equip(1)
         bolts=await this.fireUntilFall(before.floors)
       }
       await this.wait(.7)

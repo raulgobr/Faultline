@@ -82,6 +82,15 @@ export function explosion(fx,p,r,dir){
   }
 }
 
+function furthest(fx,wanted=()=>true){
+  let best=null,far=-1
+  for(const f of fx.fires){
+    if(!wanted(f))continue
+    const d=f.p.distanceToSquared(fx.eye)
+    if(d>far){far=d;best=f}
+  }
+  return best
+}
 // `life` is the strength of a fire and what hoses reduce. `fuel` is how
 // many seconds it can hold that strength before it starts to die down.
 export function ignite(fx,p,r,obj=null,check=false,fuel=obj?rand(70,150):check?rand(16,42):0){
@@ -90,12 +99,13 @@ export function ignite(fx,p,r,obj=null,check=false,fuel=obj?rand(70,150):check?r
   const fire={p:p.clone(),obj,attached:obj?.body??null,r,life,duration:life,fuel,next:0,smoke:0,steam:0,
     seen:life,check,support:0,seed:Math.random()}
   fx.fires.push(fire)
+  // Too many fires cost frames. The one furthest from the viewer burns down
+  // first. It only vanishes at once under a pile-up.
   const limit=fireLimit[fx.quality]
   if(fx.fires.length>limit){
-    // The oldest burns down. It only vanishes at once under a pile-up.
-    const old=fx.fires.find(f=>f.fuel>0)
-    if(old&&old!==fire)old.fuel=0
-    if(fx.fires.length>limit+4)fx.fires.shift()
+    const spent=furthest(fx,f=>f.fuel>0)
+    if(spent)spent.fuel=0
+    if(fx.fires.length>limit+4)fx.fires.splice(fx.fires.indexOf(furthest(fx)),1)
   }
   return fire
 }
@@ -131,6 +141,12 @@ function support(fx,f,physics){
   if(floor.obj?.vehicle&&floor.obj.body){
     f.obj=floor.obj
     f.attached=f.obj.body
+  }
+  // Timber, furniture and gas in a pile feed a flame far longer than a bare
+  // street does. Grant that once, so a hosed fire still dies down.
+  if(floor.obj?.kind==='ruin'&&!f.fed){
+    f.fed=true
+    f.fuel=Math.max(f.fuel,rand(60,90))
   }
   f.settled=true
   f.support=.56

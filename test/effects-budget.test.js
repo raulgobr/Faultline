@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Effects} from '../src/game/effects.js'
 import {vec,quat,FORWARD} from '../src/game/common.js'
-import {SMOKE,chipLimit,spriteLimit} from '../src/game/effects-kinds.js'
+import {SMOKE,chipLimit,spriteLimit,fireLimit} from '../src/game/effects-kinds.js'
 import {heatLight} from '../src/render/particles-heat.js'
 
 const dt=1/60,eye=vec(0,12,60)
@@ -96,6 +96,34 @@ test('a wreck burns for more than a minute unless it is hosed out',()=>{
     hosed.step(dt,arena)
   }
   assert.equal(hosed.fires.length,0)
+})
+
+test('the furthest fire makes room for a new one and the total stays bounded',()=>{
+  const fx=new Effects(),limit=fireLimit[fx.quality]
+  fx.eye.copy(eye)
+  const near=fx.ignite(vec(0,1,50),1,null,false,60)
+  const far=fx.ignite(vec(0,1,-400),1,null,false,60)
+  for(let i=2;i<limit;i++)fx.ignite(vec(i*8-90,1,20),1,null,false,60)
+  assert.ok(near.fuel&&far.fuel)
+  fx.ignite(vec(4,1,56),1,null,false,60)
+  assert.equal(far.fuel,0,'the distant one dies down')
+  assert.ok(near.fuel>0,'the oldest is right in front of the player')
+  for(let i=0;i<60;i++)fx.ignite(vec(i*8-240,1,-80),1,null,false,60)
+  assert.ok(fx.fires.length<=limit+4)
+  assert.ok(fx.fires.includes(near)&&!fx.fires.includes(far))
+})
+
+test('a fire on rubble burns for a minute, one on the bare street does not',()=>{
+  const burning=kind=>{
+    const fx=new Effects(),arena=world()
+    arena.physics={ray:p=>({dist:.7,normal:vec(0,1,0),p:vec(p.x,1,p.z),obj:{kind}})}
+    fx.ignite(vec(0,1.2,30),2,null,true)
+    const left=[]
+    for(const seconds of [57,48]){run(fx,arena,seconds);left.push(fx.fires.length)}
+    return left
+  }
+  assert.deepEqual(burning('ruin'),[1,0])
+  assert.deepEqual(burning('ground'),[0,0])
 })
 
 test('an explosion stops being white hot within half a second',()=>{

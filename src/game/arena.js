@@ -120,6 +120,7 @@ export class Arena {
   }
 
   award(p,points,category,chain) {
+    if(this.unpaid)return
     const before = this.score.total
     this.score.add(points,category,chain)
     if (this.score.total>before) this.emit('hit',p.clone(),this.score.total-before)

@@ -48,6 +48,13 @@ export class Pilot{
     await pause(ms)
     await this.driver.keyUp(code)
   }
+  // The HUD shows the new tool a frame later. Without waiting for its name, slow
+  // frames would let a step pass on the tool before.
+  async equip(slot){
+    const {tool}=await this.hud()
+    await this.press('Digit'+slot)
+    return this.until(h=>h.tool!==tool,1500,'Slot '+slot+' did not replace the '+tool)
+  }
   async hold(codes,ms,during){
     for(const code of codes)await this.driver.keyDown(code)
     try{
