@@ -34,7 +34,7 @@ export const materialMain=`
   else if(id==17.&&seed==18.)deckSurface(s);
   else if(id==3.)pavingSurface(s);
   else if(id==18.)markSurface(s);
-  else if(w.y<.4&&device<.5&&groundPart(s)){}
+  else if(w.y<.4&&device<.5&&groundPart(s))streetPart=true;
   else if(id==33.)turfSurface(s);
   else if(id==39.)craterSurface(s);
   else if(id==4.)waterSurface(s);

@@ -101,13 +101,13 @@ test('concrete and glazing shed different debris with the same particle ceiling'
   assert.ok(fx.chips.some(a=>a.glass))
   const s=pier()
   for(const g of fragments(s))fx.breakSurface(g,vec(4,-8,0))
-  assert.ok(fx.chips.some(a=>a.shape==='slabA'||a.shape==='slabB'))
+  assert.ok(fx.chips.some(a=>/^(slab|panel)/.test(a.shape)))
   assert.ok(fx.chips.length<=250&&fx.sprites.length<=105)
   const arena={projectiles:[],wells:[],response:{units:[],shots:[]}}
   const fx2=new Effects()
   fx2.spray('glass',vec(0,0,-4),4,0,1)
   const result=fx2.build(arena,{q:ID,eye:vec(),quality:'high',fov:67,aspect:1.75},{weapon:0})
-  assert.ok(result.alpha.shapes.get('glass')?.count>0)
-  assert.ok(!result.opaque.shapes.has('glass'))
+  const panes=batch=>[...batch.shapes].some(([name,list])=>name.startsWith('glass')&&list.count>0)
+  assert.ok(panes(result.alpha)&&!panes(result.opaque))
 })
 

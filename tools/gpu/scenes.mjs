@@ -29,6 +29,10 @@ const spots=`(()=>{
 })()`
 const near=(name,fov=45,extra={})=>({shot:name,spot:name,fov,...extra})
 const tool=k=>({shot:'device-'+k,eye:[3,12,96],target:[9,14,60],fov:72,gun:true})
+// How much powder lies on the streets of the main district, and where most.
+const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
+  for(let i=0;i<512*512;i++){const g=d[i*4+1];if(g){n++;sum+=g;if(g>max){max=g;at=i}}}
+  return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
   people,
   city:[
@@ -96,16 +100,32 @@ export const groups={
     still('kerb',[6.2,1.25,29.5],[8.6,.15,25.5],55),
     still('flags',[11.6,1.7,33],[9.2,.2,28.5],62),
     still('corner',[10.6,1.8,13.6],[7.6,.1,8.6],62),
-    still('verge',[52,1.5,-487.5],[47,.2,-484],62),
+    still('verge',[23,1.5,-476.4],[21,.24,-479.8],62),
     still('lawn-roof',[40,34,-450],[34,0,-484],50)
   ],
   crater:[
     {tick:16},
     {aim:[[0,40,96],[0,0,30]]},
     {tick:420,fire:1,weapon:3},
+    // The cloud hides the crater at first.
+    {tick:1800},
     still('crater-rim',[7.5,2.1,47],[-1,-2.2,31],66),
     still('crater-edge',[4.6,1.7,43.6],[2.6,-.6,39.6],60),
     still('crater-above',[2,24,52],[0,-1,31],60)
+  ],
+  // The street once the dust of a collapse has come down.
+  settled:[
+    {tick:16},
+    {aim:[[3,66,96],[25.5,37.5,31.4]]},
+    {tick:36,fire:36},
+    {tick:594},
+    {eval:powderReport},
+    still('settled-10s',[-3,2.2,72],[14,.4,48],70),
+    {tick:1500},
+    {eval:powderReport},
+    still('settled-35s',[-3,2.2,72],[14,.4,48],70),
+    still('settled-walk',[9,1.8,66],[12.5,.2,58],62),
+    still('settled-roof',[-20,46,84],[14,0,48],56)
   ],
   meteor:[
     {tick:16},
