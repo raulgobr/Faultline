@@ -18,6 +18,7 @@ import { retireRubble } from './masonry.js'
 import { shedRoof } from './roof-support.js'
 import { roofStrike,ejectRoof } from './meteor-roof.js'
 import { rubbleImpact } from './rubble-impact.js'
+import { ram, follow, RAM_SPEED } from './held-impact.js'
 import { bridgeShot,bridgeBlast,bridgeImpact } from './bridge-damage.js'
 import { advanceBridges,settleBridges } from './bridge-collapse.js'
 import {advanceDriver,driverImpact,retireDriver} from './drivers.js'
@@ -169,6 +170,7 @@ export class Arena {
     }
     this.held = obj
     obj.thrown = 0
+    obj.grip = null
     this.physics.hold(obj,true)
     obj.body.setAngvel(this.scatter(.6),true)
     this.emit('grab',obj.p.clone(),1)
@@ -179,7 +181,10 @@ export class Arena {
     const a=this.held
     const radius=halfExtent(a.s,a.q,dir)
     const dist=Math.max(a.s.x,a.s.y,a.s.z)*.5+5
-    const hit=this.physics.ray(origin,dir,dist+radius,a,true)
+    const rush=follow(a,origin,dir,dt)
+    // The grip draws an object back from a wall. Rushing at the wall drives
+    // the object into it instead.
+    const hit=rush<RAM_SPEED && this.physics.ray(origin,dir,dist+radius,a,true)
     const reach=hit ? clamp(hit.dist-radius-.28,radius+.8,dist) : dist
     const desired=origin.clone().addScaledVector(dir,reach)
     desired.y+=.22+.085*Math.sin(3.2*this.time)
@@ -1027,7 +1032,8 @@ export class Arena {
   }
 
   resolve(a,b,hit) {
-    if(!a || !b || a===this.held || b===this.held)return
+    if(!a || !b)return
+    if(a===this.held || b===this.held)return ram(this,a,b,hit)
     if(a.active&&!a.body||b.active&&!b.body)return
     const {point,normal}=hit
     // Retain the actual contact patch even for soft landings, or for a
