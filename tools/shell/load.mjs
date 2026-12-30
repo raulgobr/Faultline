@@ -23,8 +23,9 @@ function watch(){
     if(typeof value!=='function')continue
     proto[name]=function(...args){
       const from=performance.now(),result=value.apply(this,args)
-      tally.calls[name]=(tally.calls[name]||0)+1
-      tally.times[name]=(tally.times[name]||0)+performance.now()-from
+      const key=name==='getParameter'?name+' 0x'+args[0].toString(16):name
+      tally.calls[key]=(tally.calls[key]||0)+1
+      tally.times[key]=(tally.times[key]||0)+performance.now()-from
       if(/^(tex|buffer|compressed)(Sub)?(Image|Data|SubData|SubImage)/.test(name)){
         for(const arg of args)if(arg?.byteLength)tally.bytes+=arg.byteLength
           else if(arg?.width&&arg.height)tally.bytes+=arg.width*arg.height*4
@@ -35,7 +36,8 @@ function watch(){
   addEventListener('click',event=>{if(event.target.closest?.('[data-command]'))tally.click=performance.now()},true)
   let last=0
   const beat=time=>{
-    if(last)(tally.play?tally.after:tally.gaps).push(time-last)
+    if(last&&tally.play)tally.after.push([time-last,last-tally.play])
+    else if(last)tally.gaps.push([time-last,last])
     last=time
     if(!tally.play&&document.body?.dataset.screen==='playing')tally.play=performance.now()
     requestAnimationFrame(beat)
@@ -44,7 +46,6 @@ function watch(){
 }
 const collect=()=>{
   const t=window.__load,top=(list,n)=>Object.entries(list).sort((a,b)=>b[1]-a[1]).slice(0,n)
-  const gaps=t.gaps.slice().sort((a,b)=>b-a)
   const marks=performance.getEntriesByType('mark').filter(m=>m.name.startsWith('load '))
   performance.clearMarks()
   const c=t.calls
@@ -55,7 +56,7 @@ const collect=()=>{
     megabytes:Math.round(t.bytes/1e5)/10,fences:c.fenceSync||0,polls:(c.getSyncParameter||0)+(c.clientWaitSync||0),
     reads:(c.readPixels||0)+(c.getBufferSubData||0)+(c.getError||0),
     waiting:top(t.times,9).map(([name,ms])=>name+' '+Math.round(ms)+' ms/'+c[name]).join(', '),
-    menu:t.gaps.length+' frames, longest '+gaps.slice(0,4).map(Math.round).join(' ')+' ms'}
+    gaps:t.gaps.map(([ms,from])=>[ms,from-t.click])}
 }
 
 const name=options.browser||'firefox',env=options.profile?{MOZ_PROFILER_STARTUP:'1',MOZ_PROFILER_SHUTDOWN:resolve(options.profile),
@@ -76,19 +77,17 @@ try{
     await page.waitForFunction(()=>window.__load.play,null,{timeout:90000})
     const result=await page.evaluate(collect)
     await page.waitForTimeout(2200)
-    result.after=await page.evaluate(()=>{
-      const list=[]
-      for(let i=0,at=0;i<window.__load.after.length&&at<2000;i++){list.push(window.__load.after[i]);at+=list.at(-1)}
-      return list.length+' frames in 2 s, longest '+list.sort((a,b)=>b-a).slice(0,4).map(Math.round).join(' ')+' ms'
-    })
-    return result
+    const frames=(await page.evaluate(()=>window.__load.after)).filter(([,at])=>at<2000)
+    return {...result,after:frames.length+' frames in 2 s, longest '+longest(frames)}
   }
+  const longest=list=>list.sort((a,b)=>b[0]-a[0]).slice(0,5).map(([ms,at])=>Math.round(ms)+' ms at '+Math.round(at)).join(', ')
   const print=(title,r)=>{
+    if(options.json)return console.log(JSON.stringify({title,load:loadavg()[0],...r}))
     console.log('\n'+title+': '+Math.round(r.ms)+' ms, load '+loadavg()[0].toFixed(0))
     console.log('  stages    '+r.marks.map(([n,at,d])=>n+' '+at+(d!==''?' ('+d+')':'')).join(' | '))
     console.log('  work      '+r.programs+' programs, '+r.shaders+' shaders, '+r.draws+' draws, '+r.megabytes+' MB, '+r.fences+' fences, '+r.polls+' polls, '+r.reads+' reads')
     console.log('  in WebGL  '+r.waiting)
-    console.log('  before    '+r.menu)
+    console.log('  before    '+r.gaps.length+' frames, longest '+longest(r.gaps))
     console.log('  after     '+r.after)
   }
   print(name+' first start',await press('free'))

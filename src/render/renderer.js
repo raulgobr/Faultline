@@ -10,6 +10,7 @@ import {Lighting} from './lighting.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
+import {buildModels} from '../game/geometry.js'
 import {lighting} from '../game/looks.js'
 
 const none={shapes:new Map()}
@@ -39,7 +40,9 @@ export class DataMap{
 
 // Draws one frame. See README.md in this folder for the order of passes.
 export class Renderer{
-  constructor(gl,images,ctx=new RenderContext(gl,images)){
+  constructor(gl,images,ctx=null){
+    const whole=!ctx
+    ctx??=new RenderContext(gl,images)
     this.gl=gl
     this.ctx=ctx
     this.frame=new FrameState()
@@ -63,15 +66,24 @@ export class Renderer{
     this.historyMap=new DataMap(ctx,true)
     this.cutMap=new DataMap(ctx,false)
     this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
+    if(whole)for(const _ of this.geometry.fill());
   }
   // Loading in pieces. First all passes and their shaders, without a single
-  // picture: the browser compiles on its own while the page does other work.
+  // model or picture: the browser compiles while the page does other work.
   static open(gl,quality){
     const ctx=new RenderContext(gl)
     ctx.textures={}
     const renderer=new Renderer(gl,{},ctx)
     for(const _ of renderer.shadersFor(quality));
+    // Once for the whole list. Firefox answers too many flushes in a row
+    // with a wait for everything it was given.
+    gl.flush()
     return renderer
+  }
+  // Then the models, while the pictures are being decoded.
+  async model(pause){
+    for(const _ of buildModels())await pause('model')
+    for(const _ of this.geometry.fill())await pause('shape')
   }
   // Then the pictures.
   async furnish(images,pause){

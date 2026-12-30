@@ -16,6 +16,7 @@ import {emptyArena,images} from './helpers/scene.js'
 const none={shapes:new Map()}
 function setup(quality='high'){
   const gl=fakeGL(),ctx=new RenderContext(gl),pass=new GeometryPass(ctx,createTextures(ctx,images())),frame=new FrameState()
+  for(const _ of pass.fill());
   frame.begin(emptyArena(),{eye:vec(0,2,0),q:ID,fov:70,quality},lighting(),320,180)
   ctx.upload(ctx.frameBuffer,frame.pack())
   pass.resize(320,180)

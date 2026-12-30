@@ -1,8 +1,10 @@
 const probes=[3,6,9,12,15]
 const every=40
 
-// Resolves when the card has finished everything it was given so far.
-export async function drained(gl,limit=20000){
+// Resolves when the card has finished everything it was given so far. The
+// first frame of a new build includes the last part of compiling, which can
+// take a slow driver a minute. A driver that hangs loses its context.
+export async function drained(gl,limit=120000){
   const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),until=performance.now()+limit
   gl.flush()
   while(!gl.isContextLost()&&gl.getSyncParameter(fence,gl.SYNC_STATUS)!==gl.SIGNALED){

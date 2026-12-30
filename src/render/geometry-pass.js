@@ -166,19 +166,23 @@ export class GeometryPass{
     this.shoreline=new Shoreline(ctx)
     this.lists=new Map()
     this.shapes={}
-    const gl=ctx.gl
-    // The index buffer binding belongs to the bound vertex array.
-    gl.bindVertexArray(null)
+    this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f','r8'],depth:'depth24',filter:'nearest',label:'geometry'})
+    this.roomTarget=ctx.target({colors:['rgba8'],depth:'depth24',filter:'nearest',label:'rooms'})
+  }
+  // Uploads the shape library, one mesh per step.
+  *fill(){
+    const {gl}=this.ctx
     for(const [name,array] of Object.entries(geometry())){
       const {index,corners}=indexed(array),buffer=gl.createBuffer(),elements=gl.createBuffer()
+      // The index buffer binding belongs to the bound vertex array.
+      gl.bindVertexArray(null)
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
       gl.bufferData(gl.ARRAY_BUFFER,corners,gl.STATIC_DRAW)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW)
       this.shapes[name]={buffer,elements,vertices:index.length}
+      yield
     }
-    this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f','r8'],depth:'depth24',filter:'nearest',label:'geometry'})
-    this.roomTarget=ctx.target({colors:['rgba8'],depth:'depth24',filter:'nearest',label:'rooms'})
   }
   resize(width,height){
     this.target.resize(width,height)

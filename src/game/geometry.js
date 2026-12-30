@@ -3,10 +3,13 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {seeded, clamp, TAU} from './common.js'
 import {crowdShapes} from './crowd-mesh.js'
 import {vehicleShapes} from './automotive.js'
+import {coach} from './automotive-coach.js'
+import {cabShapes} from './automotive-cab.js'
+import {specs} from './automotive-specs.js'
 import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
 import {debrisShapes} from './effects-shapes.js'
-import {floraShapes,twigUV} from './flora.js'
+import {floraShapes,growForest,speciesNames,twigUV} from './flora.js'
 import {furnitureShapes} from './street-furniture.js'
 
 function flattened(g) {
@@ -62,6 +65,16 @@ export function personMeshes(){
     rod:flattened(new CylinderGeometry(.5,.5,1,6)),drum:flattened(new CylinderGeometry(.5,.5,1,12)),
     ball:flattened(new SphereGeometry(.5,12,8)),...crowdShapes()
   }
+}
+// The models that take longest, one by one, so that a page can paint in
+// between. Each of them is built once and kept for geometry().
+const styles=Object.keys(specs)
+export const modelCount=speciesNames.length+styles.length+2
+export function* buildModels(){
+  while(growForest())yield
+  cabShapes();yield
+  for(const name of styles){coach(name);yield}
+  personMeshes();yield
 }
 export function geometry(){
   const shapes={
