@@ -103,6 +103,13 @@ function surface(bridge,car,z){
 // On the approaches two lanes zip into one. Keep the longitudinal order
 // of the stream, so a car always owns its space in the receiving lane.
 // The tapers finish before either driver has to choose the next turn.
+// The outer lanes of the span swing out behind its ends.
+const flare=2.96,swing=32
+const swingAt=d=>clamp(Math.min(d-EDGE,end-d)/swing,0,1)
+export function outsideLane(z){
+  const t=swingAt(-z)
+  return laneOffset+flare*t*t*(3-2*t)
+}
 export function bridgeLane(car){
   const d=-car.p.z
   const onSpan=d>=EDGE&&d<=end
@@ -111,10 +118,10 @@ export function bridgeLane(car){
     car.outside??=car.serial%2===0
     car.ramp=0
     if(car.outside){
-      const shift=2.96
-      const t=clamp(Math.min(d-EDGE,end-d)/32,0,1)
-      car.p.x=PITCH-car.sign*(laneOffset+shift*t*t*(3-2*t))
-      car.ramp=shift*6*t*(1-t)*(d<(EDGE+end)*.5?1:-1)/32
+      const t=swingAt(d),lane=outsideLane(car.p.z),aside=laneOffset+(car.sway||0)
+      // Someone who made room for a siren there stays out until the lane does.
+      car.p.x=PITCH-car.sign*Math.max(lane,aside)
+      if(lane>=aside)car.ramp=flare*6*t*(1-t)*(d<(EDGE+end)*.5?1:-1)/swing
       car.q.setFromAxisAngle(UP,Math.atan2(-car.ramp,-car.sign))
     }
   }
