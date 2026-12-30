@@ -1,14 +1,14 @@
 import {vec,FORWARD,UP,clamp,TAU} from './common.js'
 import {crewHeight,hostileCrew} from './crowd.js'
 
-const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',
+const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',truck:'ARMY TRUCK',
   fighter:'F-16',missile:'MISSILE'}
 const FALLING={helicopter:'HELI · FALLING',fighter:'F-16 · FALLING'}
-const RATED={patrol:75,helicopter:125,apc:160,tank:240,fighter:110}
+const RATED={patrol:75,helicopter:125,apc:160,tank:240,fighter:110,truck:130}
 const REACH={officer:111,troop:111,fighter:950,missile:950},NEARBY=315
 // X chooses firepower first, then remaining health. A powerless falling
 // aircraft stays trackable when no active enemy remains in sight.
-const POWER={missile:8,fighter:7,tank:6,helicopter:5,apc:4,troop:3,officer:2,patrol:1}
+const POWER={missile:8,fighter:7,tank:6,helicopter:5,apc:4,truck:3.5,troop:3,officer:2,patrol:1}
 // Jets and missiles come first once they are close enough to be hit. Further
 // away they must not pull the aim off everything else.
 const IN_RANGE={missile:380,fighter:430}

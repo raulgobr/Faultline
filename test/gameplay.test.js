@@ -129,7 +129,7 @@ test('one shot or cosmetic damage warrants a delayed patrol, even prolonged empt
 test('invisibility preserves wanted stars and teleport sends a search to the previous location',t=>{
   const {a,r,player,run,events}=scene(t,true)
   r.level=6;r.points=1800;r.lastAct=a.time;r.coolAt=17
-  run(650)
+  run(900)
   assert.equal(r.level,6)
   for(const kind of ['patrol','helicopter','apc','tank']){
     assert.ok(r.units.some(o=>o.kind===kind),kind)

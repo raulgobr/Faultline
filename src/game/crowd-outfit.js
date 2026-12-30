@@ -54,7 +54,9 @@ function civilian(style,look,roll){
 const uniforms={
   patrol:{torso:'tee',vest:0x1b2028,hat:'cap',hatColor:0x182230,badge:0xccaf6c,belt:true},
   apc:{torso:'tee',vest:0x4d5136,hat:'helmet',hatColor:0x565b3f,badge:0xb9c08a,belt:true,pouches:true,pack:0x4a4d35},
-  engine:{torso:'jacket',hat:'helmet',hatColor:0xd8a92c,stripes:0xdee998,belt:true,tank:0xa9afb4}
+  engine:{torso:'jacket',hat:'helmet',hatColor:0xd8a92c,stripes:0xdee998,belt:true,tank:0xa9afb4},
+  truck:{torso:'tee',vest:0x55583c,hat:'helmet',hatColor:0x5c6043,belt:true,pouches:true,pack:0x4c4e36},
+  ambulance:{torso:'jacket',stripes:0xe6ecd2,belt:true}
 }
 export function outfit(style,role){
   return style.outfit??=choose(style,role)

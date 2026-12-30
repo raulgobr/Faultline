@@ -135,7 +135,7 @@ test('50 mm, cutter and impulse remove the nearest crew and release the lock wit
     if(weapon!==0)assert.equal(arena.score.total,0)
   }
   assert.ok(fireman.dead&&civilian.dead)
-  assert.deepEqual(arena.score.fatalities,{civilian:1,firefighter:1,officer:2,trooper:1})
+  assert.deepEqual(arena.score.fatalities,{civilian:1,firefighter:1,officer:2,trooper:1,medic:0})
   assert.ok(crowd.personRay(origin,dir,80)===null)
 })
 
@@ -188,7 +188,7 @@ test('civilians intercept shots in front of responders, but never attract a targ
   assert.equal(crowd.kill(civilian,dir,5),false)
   assert.ok(crowd.personRay(origin,dir,10).person===officer)
   assert.equal(arena.score.total,0)
-  assert.deepEqual(arena.score.fatalities,{civilian:1,firefighter:1,officer:0,trooper:0})
+  assert.deepEqual(arena.score.fatalities,{civilian:1,firefighter:1,officer:0,trooper:0,medic:0})
   assert.deepEqual(events.filter(e=>e.name==='casualty').map(e=>e.size),[1,1])
 })
 
