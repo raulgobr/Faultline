@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync,readFileSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {geometry} from '../src/game/geometry.js'
 import {brokenSlab} from '../src/game/crush.js'
 import {PBR_LAYERS,materialCommon} from '../src/render/materials/common.js'
@@ -25,13 +25,10 @@ const sides=structureGLSL.match(/lumpSides\[16\]=vec3\[16\]\(([^]*?)\);/)[1].mat
 const mirrored=v=>v.map(Math.abs)
 const close=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-4)
 
-test('every photograph has a width in metres, the one its manifest states',()=>{
-  assert.deepEqual(Object.keys(TILE_METRES).sort(),[...PBR_LAYERS].sort())
-  assert.ok(Object.values(TILE_METRES).every(m=>m>0))
-  const url=new URL('../public/art/pbr/manifest.json',import.meta.url)
-  if(!existsSync(url))return
-  const {layers}=JSON.parse(readFileSync(url,'utf8'))
-  for(const {name,metres} of layers)assert.equal(TILE_METRES[name],metres,name)
+test('every photograph is laid out at the width its manifest states',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../public/art/pbr/manifest.json',import.meta.url),'utf8'))
+  assert.deepEqual(manifest.map(layer=>layer.name),PBR_LAYERS)
+  assert.deepEqual(TILE_METRES,Object.fromEntries(manifest.map(layer=>[layer.name,layer.metres])))
 })
 
 test('lumps have exactly the facets that the shader looks for',()=>{

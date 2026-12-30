@@ -3,9 +3,9 @@
 // it, and what soot, powder and rain did to it afterwards.
 import {PBR_LAYERS} from './common.js'
 
-// Width of each photographed layer in metres.
-export const TILE_METRES={asphalt:1.85,asphaltPatched:2.5,concrete:2,concreteRough:.8,sidewalk:2,brick:2,limestone:2,
-  metalPanel:2,roofing:1.9,grass:2,soil:2,rubble:2,bark:2.2,woodPlanks:1,rust:2.2,plasterInterior:2}
+// Width of each photographed layer in metres, as in public/art/pbr/manifest.json.
+export const TILE_METRES={asphalt:1.85,asphaltPatched:1.85,concrete:3,concreteRough:.8,sidewalk:2.4,brick:2,limestone:2,
+  metalPanel:2,roofing:1.9,grass:1.4,soil:1.3,rubble:2,bark:2.15,woodPlanks:1,rust:2.2,plasterInterior:2}
 
 const number=x=>Number.isInteger(x)?x+'.':String(x)
 const tiles=`const float pieceTile[16]=float[16](${PBR_LAYERS.map(name=>number(TILE_METRES[name])).join(',')});`
