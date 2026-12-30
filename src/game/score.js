@@ -2,10 +2,11 @@ import { RUN_TIME } from './common.js'
 
 export const DESTRUCTION={
   tower:'Buildings',floors:'Floors lost',bridge:'Bridges',helicopter:'Helicopters',fighter:'F-16s',tank:'Tanks',
-  patrol:'Police cars',apc:'Armored carriers',engine:'Fire engines',tanker:'Fuel tankers',boat:'Boats',traffic:'Civilian cars'
+  patrol:'Police cars',apc:'Armored carriers',engine:'Fire engines',tanker:'Fuel tankers',boat:'Boats',traffic:'Civilian cars',
+  truck:'Army trucks',ambulance:'Ambulances',landing:'Landing craft',petrol:'Petrol stations'
 }
 export const FATALITIES={
-  civilian:'Civilians',officer:'Police officers',trooper:'Soldiers',firefighter:'Firefighters'
+  civilian:'Civilians',officer:'Police officers',trooper:'Soldiers',firefighter:'Firefighters',medic:'Paramedics'
 }
 // What happens in `work` is the doing of the city's own forces, if `unpaid`. It
 // gives the player neither points nor stars.
@@ -14,7 +15,7 @@ export function blame(arena,unpaid,work){
   arena.unpaid=!!(before||unpaid)
   try{return work()}finally{arena.unpaid=before}
 }
-const personnel={patrol:'officer',apc:'trooper',engine:'firefighter',civilian:'civilian'}
+const personnel={patrol:'officer',apc:'trooper',engine:'firefighter',truck:'trooper',ambulance:'medic',civilian:'civilian'}
 
 export class Score {
   constructor(mode='free'){

@@ -7,7 +7,7 @@ import { inView } from './spawn-sight.js'
 // How a ground unit gets to the scene: what stands in the streets, where it
 // can start unseen, which way it takes and where it stops. The driving itself
 // is in dispatch.js.
-const driving={patrol:[18,5,8],engine:[13,2.7,6],apc:[14,3,6],tank:[10,2.1,5]}
+const driving={patrol:[18,5,8],engine:[13,2.7,6],apc:[14,3,6],tank:[10,2.1,5],truck:[14,3,6],ambulance:[17,4.5,8]}
 export const LANE=1.86, SHOULDER=4.94
 const directions=[{x:0,z:1},{x:1,z:0},{x:0,z:-1},{x:-1,z:0}]
 const low=(axis,g)=>axis==='x'?g.left:g.top
