@@ -160,7 +160,7 @@ export class Renderer{
     ctx.mark('lighting')
     this.lighting.render(frame,g,[this.shadows,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
     ctx.mark('ground')
-    this.ground.render(frame,g,this.hdr,scene.ground)
+    this.ground.render(frame,g,this.hdr,scene.ground,this.shadows)
     ctx.mark('volume')
     this.dust.update(frame)
     // These two read scene depth, so they draw into the image alone.
