@@ -21,7 +21,8 @@ function insertRubble(crowd){
   crowd.looseObstacles=false
   for(const obj of arena.active||crowd.props){
     if(!obj.active||obj===arena.held)continue
-    if(obj.rubble&&obj.mass>=.08){
+    // A vehicle that was thrown or shot to pieces may point anywhere.
+    if(obj.rubble&&obj.mass>=.08||obj.vehicle||obj.wrecked){
       if(!obj.resting&&!(obj.speedBefore<.45)&&!obj.body?.isSleeping?.())continue
       const after=insertFallen(obj,place,obstacles,used)
       if(after>used)crowd.looseObstacles=true
@@ -82,6 +83,8 @@ function stepAside(wish,dx,dz,wide){
 }
 
 function avoidVehicle(item,p,wish,canStop){
+  // It lies among the loose obstacles, with its true outline.
+  if(item.active&&item.vehicle&&item.resting)return
   const dx=p.x-item.p.x,dz=p.z-item.p.z
   const free=item.turn?.travel||item.military&&item.v&&item.q
   const lateral=(item.s?.x||2)*.5+.45

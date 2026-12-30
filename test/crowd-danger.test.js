@@ -86,3 +86,25 @@ test('DANGER-05 a repeated session makes exactly the same decisions',()=>{
   }
   assert.ok(session()===session())
 })
+
+test('DANGER-06 for more than a minute nobody strolls beside fresh rubble',()=>{
+  const b=block(28,28),{c}=city([b])
+  falls(c,b)
+  const zone=c.danger.zones[0],strolling=()=>c.people.filter(a=>a.role==='civilian'&&!a.indoor&&!a.act&&
+    !a.panic&&a.down<=0&&a.speed>.4&&zone.away(a.p)<zone.radius).length
+  run(c,20)
+  let worst=0
+  for(let s=0;s<50;s+=2){
+    run(c,2)
+    worst=Math.max(worst,strolling())
+  }
+  assert.ok(worst<=1,worst+' people strolled past')
+  // Someone who arrives on foot turns round at the edge.
+  const a=c.add(vec(zone.p.x,.22,zone.p.z+zone.radius+9))
+  const steps=n=>n.p.distanceToSquared(a.p)
+  a.from=c.nodes.filter(n=>zone.away(n.p)>zone.radius+8).sort((m,n)=>steps(m)-steps(n))[0]
+  a.dest=c.nearest(zone.p)
+  a.face.set(0,0,-1)
+  run(c,6)
+  assert.ok(zone.away(a.p)>zone.radius)
+})

@@ -19,6 +19,7 @@ import {alarm,warn,event,schedule,escape,takeCover,uncover} from './crowd-escape
 import {deploy,nozzle,firefight,respond} from './crowd-crews.js'
 import {MOOD,traitOf,readMood,hesitate,trip,rise,limp,forget} from './crowd-mood.js'
 import {Danger} from './crowd-danger.js'
+import {inView} from './spawn-sight.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -545,8 +546,11 @@ export class CrowdSim{
       }
       const d=a.p.distanceToSquared(eye)
       if(a.transient<time&&d>48**2&&this.canRecycle(a)){
-        this.remove(i)
-        continue
+        if(d>seen||!inView(this.arena,a.p,a.p.y+1)){
+          this.remove(i)
+          continue
+        }
+        a.transient=time+1.5+a.trait
       }
       const span=this.span(a,d)
       a.due=tick+span

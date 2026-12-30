@@ -8,9 +8,11 @@ import {MOOD,interrupt,goTo,trip} from './crowd-mood.js'
 // record covers each site, so nobody has to scan the city for it.
 const LIMIT=6,SCAN=.2
 const CLOSED=210          // seconds until people use the streets around a ruin again
+const FRESH=80            // seconds during which nobody slows down beside it
 const AUDIENCE=22         // at most this many people behind one cordon
 const FRONT=13,FADE=8     // first speed of the dust in m/s, seconds until it thins out
 const MARGIN=3            // people keep this far from the edge of the path of a fall
+const BERTH=6             // and this much more from a ruin while it is fresh
 const sq=(x,z)=>x*x+z*z
 
 export class Zone{
@@ -24,7 +26,7 @@ export class Zone{
     this.reach=this.half=this.leanUntil=0
     this.source=null
     this.dustFrom=this.dustUntil=this.spread=this.front=0
-    this.radius=this.closedUntil=this.watchers=0
+    this.radius=this.freshUntil=this.closedUntil=this.watchers=0
     this.touched=0
     return this
   }
@@ -100,11 +102,15 @@ export class Danger{
   }
   collapse(p,size,dir,obj){
     const b=obj?.tower??this.towerAt(p),zone=this.site(b,p),flat=dir?Math.sqrt(sq(dir.x,dir.z)):0
-    zone.closedUntil=this.crowd.time+CLOSED
+    this.close(zone)
     zone.radius=Math.max(zone.radius,clamp(24+(b?b.w:size*1.8)*.7,34,52))
     if(!b||flat<.3)return
     zone.section=obj?.p?obj:null
     this.lean(zone,b,dir,flat,obj?.s?.y??b.top-p.y,6)
+  }
+  close(zone){
+    zone.freshUntil=this.crowd.time+FRESH
+    zone.closedUntil=this.crowd.time+CLOSED
   }
   // The section came down here. The closed area grows to cover both ends.
   strike(p,obj){
@@ -112,7 +118,7 @@ export class Danger{
     const x=p.x-zone.x,z=p.z-zone.z,far=Math.min(70,Math.sqrt(x*x+z*z))
     zone.p.set(zone.x+x*.5,0,zone.z+z*.5)
     zone.radius=clamp(34+far*.5,zone.radius,62)
-    zone.closedUntil=this.crowd.time+CLOSED
+    this.close(zone)
     zone.leanUntil=Math.min(zone.leanUntil,this.crowd.time+.8)
     this.billow(zone,p,obj.materialVolume??900)
   }
@@ -148,6 +154,7 @@ export class Danger{
         crowd.nearby(at,mid+zone.half+6,standsBelow)
       }
       if(zone.source)this.roll(zone,time)
+      if(zone.freshUntil>time)crowd.nearby(zone.p,zone.radius+BERTH,keepsAway)
       if(zone.closedUntil>time)this.guard(zone)
       else if(zone.leanUntil<=time&&!zone.source)this.pool.push(zones.splice(i,1)[0].clear())
     }
@@ -246,6 +253,12 @@ function standsBelow(a){
   // Head for whichever end of this pavement leads out sooner.
   if(!a.from||a.exit||a.crossing)return
   if(zone.escape(a.from.p,p)>zone.escape(a.dest.p,p)+2)[a.from,a.dest]=[a.dest,a.from]
+}
+// Whoever has caught their breath inside a closed area moves on again, and
+// whoever walks up to it turns round.
+function keepsAway(a){
+  if(a.panic>0||a.act||a.partner||a.down>0||a.role!=='civilian'||a.indoor||a.airborne)return
+  if(scan.zone.away(a.p)<scan.zone.radius+BERTH)scan.crowd.alarm(a,scan.zone.p,false)
 }
 function breathes(a){
   const {crowd,zone}=scan,{time}=crowd

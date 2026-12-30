@@ -234,7 +234,8 @@ const unit=[vec(1,0,0),vec(0,1,0),vec(0,0,1)]
 // Project each settled hull onto its dominant horizontal axis. A fallen
 // mast is a long, narrow obstacle even if its own body origin is far away.
 export function insertFallen(item,insert,pool,used){
-  const hulls=item.hulls
+  // One box covers a car or a tank. Only aircraft have a boom sticking out.
+  const solid=item.vehicle||item.wrecked,hulls=solid&&item.kind!=='helicopter'?null:item.hulls
   for(let i=0;i<(hulls?.length||1);i++){
     const h=hulls?.[i], s=h?.s||item.s
     turn.copy(item.q||ID)
@@ -265,7 +266,7 @@ export function insertFallen(item,insert,pool,used){
     entry.p.copy(center)
     entry.lo=center.y-vertical
     entry.hi=center.y+vertical
-    entry.piece=item.rubble?item:null
+    entry.piece=item.rubble||solid?item:null
     entry.ax=ax
     entry.az=az
     entry.length=length+.39
