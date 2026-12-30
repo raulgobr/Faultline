@@ -165,7 +165,7 @@ export class CrowdRig extends PartPool{
     if(lod<2)this.mark(a,chest,trunk)
     const top=this.count
     this.face(a,g,pose,look,lod,sin,cos,sample)
-    if(lod<2)this.mark(style,skull,top)
+    if(lod<2)this.mark(a.p,skull,top)
     this.bodyPart='leg'
     for(let s=-1;s<2;s+=2){
       leg(s,pose,size,lod<2)

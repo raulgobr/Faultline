@@ -15,15 +15,17 @@ test('Planters carry blossoms with petals, not lumps, and only close by',()=>{
   }
 })
 
-test('A blossom is a dome of florets whose petals face away from its middle',()=>{
+test('A blossom is a dome of florets with petals that can be seen from both sides',()=>{
   const mesh=geometry().blossom
   assert.ok(mesh.every(Number.isFinite)&&mesh.length/24<=240)
-  let outside=0,petals=0
-  for(let i=0;i<mesh.length;i+=48){
-    const p=vec(...mesh.slice(i+16,i+19)),n=vec(...mesh.slice(i+3,i+6))
-    assert.ok(Math.abs(n.length()-1)<.01)
-    petals++
-    if(n.dot(p.add(vec(0,.5,0)))>0)outside++
+  const sides=new Map()
+  for(let i=0;i<mesh.length;i+=24){
+    const [a,b,c]=[0,8,16].map(k=>vec(...mesh.slice(i+k,i+k+3))),n=vec(...mesh.slice(i+3,i+6))
+    // Light follows the normal, visibility the order of the corners.
+    assert.ok(n.dot(b.clone().sub(a).cross(c.clone().sub(a)).normalize())>.3,'lit from the wrong side')
+    const petal=a.add(b).add(c).toArray().map(x=>x.toFixed(3)).join()
+    sides.set(petal,[...sides.get(petal)??[],n])
   }
-  assert.ok(petals>60&&outside>=petals*.45)
+  assert.equal(sides.size,110)
+  for(const pair of sides.values())assert.ok(pair.length===2&&pair[0].dot(pair[1])<-.99)
 })
