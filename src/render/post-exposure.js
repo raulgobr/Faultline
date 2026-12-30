@@ -5,12 +5,14 @@ import {frameBlock,mathGLSL} from './glsl.js'
 //   r exposure   g adapted level (log2)   b how much of the sun is in view
 //
 // Per look: the scene level the grade was made for, how far the eye may open
-// or close around it in stops, and the exposure at that level.
+// or close around it in stops, and the exposure at that level. `open` and
+// `hold` set the local part, see localGain below.
 export const METERS={
-  day:{level:-1.35,darker:1.5,brighter:.75,exposure:.42},
-  gold:{level:-2.1,darker:1.3,brighter:.8,exposure:.62},
-  rain:{level:-1.9,darker:.8,brighter:.7,exposure:.5}
+  day:{level:-1.35,darker:1.6,brighter:.75,exposure:.42,open:.15,hold:.04},
+  gold:{level:-2.6,darker:1.9,brighter:1.3,exposure:.8,open:.22,hold:.05},
+  rain:{level:-1.9,darker:1.1,brighter:.7,exposure:.5,open:.17,hold:.05}
 }
+export const meterFor=look=>METERS[look?.id]??METERS.day
 // Seconds until nine tenths of a change in brightness are absorbed.
 export const ADAPT={bright:.6,dark:1.2}
 export const approach=(dt,seconds)=>1-Math.pow(.1,dt/seconds)
@@ -88,7 +90,7 @@ export class Exposure{
   reset(){this.fresh=true}
   render(frame,small,depth){
     const old=this.states[this.index],next=this.states[this.index^=1]
-    const m=METERS[frame.look?.id]??METERS.day
+    const m=meterFor(frame.look)
     // Eyes adapt in real time, also while the city runs at a quarter speed.
     const dt=frame.dt*(frame.slow?4:1)
     next.bind()
@@ -100,6 +102,24 @@ export class Exposure{
     this.fresh=false
   }
 }
+// A street in shade under an open sky spans more stops than a screen can
+// show. As in a darkroom, dark areas get a little more light and bright ones
+// a little less, by the brightness of their surroundings, so the texture
+// inside an area keeps its contrast. A pixel far from the average around it
+// sits at an edge and goes by its own brightness, which avoids halos.
+// Both brightnesses are in stops above middle grey.
+const EDGE=2
+export function localGain(own,around,{open,hold}){
+  const d=(own-around)/EDGE,base=own+(around-own)*Math.exp(-d*d)
+  return 2**(-(base<0?open:hold)*Math.min(3,Math.max(-5,base)))
+}
+export const localGLSL=`
+uniform vec2 dodge;         // open, hold
+float localGain(float own,float around){
+  float d=(own-around)*${1/EDGE},base=mix(own,around,exp(-d*d));
+  return exp2(-(base<0.?dodge.x:dodge.y)*clamp(base,-5.,3.));
+}
+`
 // For shaders that need the adapted exposure: bind `exposureMap`.
 export const exposureGLSL=`
 uniform sampler2D exposureMap;

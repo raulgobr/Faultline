@@ -21,7 +21,7 @@ const weights=[.2126,.7152,.0722]
 // `power` is contrast. `shade` and `light` tint the two ends of the range.
 export const GRADES={
   day:{lift:1.17,power:1.24,saturation:1.2,shade:[.985,.997,1.025],light:[1.004,1,.992]},
-  gold:{lift:1.15,power:1.2,saturation:1.14,shade:[.93,.985,1.085],light:[1.045,1,.925]},
+  gold:{lift:1.15,power:1.2,saturation:1.26,shade:[.94,.985,1.07],light:[1.06,1,.9]},
   rain:{lift:1.12,power:1.2,saturation:.94,shade:[.955,1,1.05],light:[.985,1,1.015]}
 }
 export const gradeFor=look=>GRADES[look?.id]??GRADES.day
