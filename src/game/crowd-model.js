@@ -32,7 +32,7 @@ export class CrowdRig extends PartPool{
     }
     if(look.civilian){
       if(style.bag)look.satchel?this.put(frame,.21*width,-.03,-.02,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
-        this.put(frame,0,.27,-.18*look.waist,.29*width,.4,.17,style.bag,'pack',CLOTH)
+        this.put(frame,0,.27,-.18*look.waist,.29*width,.4,.17*look.waist,style.bag,'pack',CLOTH)
       if(look.vest){
         const loose=detailed?1:1.1
         this.band(frame,.09,.338*width*loose,.249*look.waist*loose,.042,0xd6dadb)

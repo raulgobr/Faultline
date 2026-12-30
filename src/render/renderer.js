@@ -213,7 +213,7 @@ export class Renderer{
     ctx.mark('reflections')
     this.reflections.render(frame,g,this.post.history)
     ctx.mark('shade')
-    this.shade.render(frame,g,this.shadows)
+    this.shade.render(frame,g,this.shadows,scene.tracks.shaded)
     ctx.mark('lighting')
     this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
     // Blended passes read scene depth, so they draw into the image alone.

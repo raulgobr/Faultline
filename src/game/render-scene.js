@@ -128,7 +128,7 @@ export class SceneBatches{
     this.arranged=true
     if(castShadows)this.castStill(casterReach[detail],detail)
     this.moving.reset()
-    this.tracks.begin()
+    this.tracks.begin(castShadows)
     this.ground.begin(detail,arena)
     this.lightGround(eye)
     this.placeRooms(arena.crowd?.occupants)

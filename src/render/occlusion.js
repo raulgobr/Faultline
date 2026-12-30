@@ -16,7 +16,7 @@ const NEAR=2.2,WIDE=9
 const WIDE_SHARE=.6
 
 const search=frameBlock+mathGLSL+cameraGLSL+diceGLSL+`
-const int LEAF=${KIND.LEAF};
+const int LEAF=${KIND.LEAF},SKIN=${KIND.SKIN};
 uniform sampler2D gDepthMap,gNormalMap,halfDepth;
 uniform ivec2 halfSize;
 out vec4 found;
@@ -114,7 +114,10 @@ void main(){
     return;
   }
   n=facingAt(full,p,n);
-  found=vec4(ambient(px,p,n,r),contact(p,n,r.z),z,0.);
+  float sunny=contact(p,n,r.z);
+  // The flat triangles of a round body must not shade each other, see shade.js.
+  if(int(packed_.w)==SKIN)sunny=mix(1.,sunny,smoothstep(.1,.5,dot(n,mat3(view)*sun)));
+  found=vec4(ambient(px,p,n,r),sunny,z,0.);
 }
 `
 

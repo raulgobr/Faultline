@@ -12,7 +12,7 @@ void bevelled(inout Surface s,float radius,float px){
 }
 void rustOver(inout Surface s,float amount,vec2 st){
   vec3 iron=photo(RUST,st)/max(pbrMean[RUST].rgb,vec3(.02));
-  vec3 c=mix(vec3(.15,.062,.03),vec3(.27,.115,.045),grain3(vec3(st*7.,3.)).x)*clamp(iron,.4,2.);
+  vec3 c=mix(vec3(.095,.040,.021),vec3(.18,.074,.031),grain3(vec3(st*7.,3.)).x)*clamp(iron,.4,2.);
   coat(s,c,.86,amount);
   if(amount>.5)s.metal=0.;
 }

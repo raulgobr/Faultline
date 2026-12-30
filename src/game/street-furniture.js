@@ -37,6 +37,22 @@ function bag(){
   })
   return out
 }
+function blossom(){
+  // A flower head: florets of five petals spread over a dome.
+  const out=[],n=11
+  for(let i=0;i<n;i++){
+    const y=1-.86*(i+.5)/n,a=i*2.39996,flat=Math.sqrt(1-y*y)
+    const axis=vec(Math.sin(a)*flat,y,Math.cos(a)*flat),middle=axis.clone().multiply(vec(.32,.24,.32))
+    const across=vec(1,0,0).cross(axis).normalize(),around=axis.clone().cross(across)
+    const at=(turn,reach,lift)=>middle.clone().addScaledVector(across,Math.cos(turn)*reach)
+      .addScaledVector(around,Math.sin(turn)*reach).addScaledVector(axis,lift)
+    for(let k=0;k<5;k++){
+      const t=k/5*TAU+i
+      panel(out,[middle,at(t-.5,.14,.045),at(t,.21,.02),at(t+.5,.14,.045)],true)
+    }
+  }
+  return out
+}
 function grate(){
   // Cast-iron tree grate, 1.5 m square: a frame, three rings of slots and four webs.
   const out=[],top=.05
@@ -78,7 +94,7 @@ let baked
 export function furnitureShapes(){
   if(baked)return baked.shapes
   baked={shapes:{},boxes:{}}
-  for(const [name,mesh] of Object.entries({parasol:parasol(),bag:bag(),grate:grate(),bikeWheels:bikeWheels(),bikeFrame:bikeFrame()})){
+  for(const [name,mesh] of Object.entries({parasol:parasol(),bag:bag(),grate:grate(),blossom:blossom(),bikeWheels:bikeWheels(),bikeFrame:bikeFrame()})){
     baked.boxes[name]=bounds(mesh)
     baked.shapes[name]=boxed(mesh,baked.boxes[name])
   }
@@ -159,6 +175,7 @@ export function bollard(){
   return model('bollard',.18,.98,.18,.07,[part(0,.45,0,.165,.9,.165,0x40494e,M.METAL,ID,'drum'),part(0,.9,0,.165,.15,.165,0x40494e,M.METAL,ID,'ball')],
     [part(0,.74,0,.172,.055,.172,0xd6d5cc,M.METAL,ID,'drum'),part(0,.02,0,.25,.04,.25,iron,M.METAL,ID,'drum')])
 }
+const shade=(color,k)=>[16,8,0].reduce((sum,bits)=>sum|Math.round((color>>bits&255)*k)<<bits,0)
 const blooms=[0xc23b52,0xe0a92e,0xd9d3e0,0xc7602b]
 export function planter(rng,length=1.7){
   const stone=rng()<.5,c=stone?0xa8a093:0x474f4f,parts=[
@@ -167,7 +184,16 @@ export function planter(rng,length=1.7){
   for(let i=0;i<n;i++){
     const z=((i+.5)/n-.5)*length*.86,seed=.5+rng()*1.4
     parts.push(part(0,.80+rng()*.07,z,.74,.58+rng()*.2,1.05,pick(rng,[0x657766,0x72806a,0x5c6e61]),M.TREE,rot(-.45,i*2.4+rng(),0),'leaf',seed))
-    for(let k=0;k<4;k++)detail.push(part((rng()-.5)*.56,.80+rng()*.24,z+(rng()-.5)*.4,.075,.06,.075,bloom,0,ID,'glass'))
+    // Three draws for two flower heads, so that everything placed after this
+    // planter stays where it was.
+    for(let k=0;k<4;k++){
+      const draw=[rng(),rng(),rng()]
+      for(const [u,v,w] of [draw,draw.map((d,j)=>d*(17+j*6)%1)]){
+        const size=.075+.045*(u*7%1),x=(u-.5)*.44,along=(w-.5)*.34,top=vec(x,.8+v*.2,z+along)
+        detail.push(link(vec(x*.35,.58,z+along*.35),top,.011,0x4f6b35),
+          part(top.x,top.y,top.z,size,size*.62,size,w*5%1<.7?bloom:shade(bloom,.78),0,rot((v-.5)*.7,u*TAU,(w-.5)*.7),'blossom'))
+      }
+    }
   }
   return model('planter',.69,.62,length+.08,.42*length,parts,detail)
 }

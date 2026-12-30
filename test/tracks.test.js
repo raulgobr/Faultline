@@ -7,8 +7,8 @@ import {Crowd} from '../src/game/crowd.js'
 import {SceneBatches} from '../src/game/render-scene.js'
 import {Score} from '../src/game/score.js'
 
-const back=(tracks,n,x)=>{
-  const r=tracks.rows,o=n*12
+const back=(tracks,n,x,r=tracks.rows)=>{
+  const o=n*12
   return vec(...[0,4,8].map(k=>r[o+k]*x.x+r[o+k+1]*x.y+r[o+k+2]*x.z+r[o+k+3]))
 }
 test('A point of a moving body leads to its place in the last picture',()=>{
@@ -23,6 +23,22 @@ test('A point of a moving body leads to its place in the last picture',()=>{
   assert.ok(back(tracks,n,at(poses[1])).distanceTo(at(poses[0]))<2e-4)
   tracks.begin()
   assert.equal(tracks.follow(body,poses[1].p,poses[1].q),1,'at rest')
+})
+test('Between two drawings of the shadows a body leads back to where it cast its own',()=>{
+  const tracks=new Tracks(),body={},corner=vec(.6,.2,-.4)
+  const poses=[0,1,2,3,4].map(i=>({p:vec(10+i*.3,.5,-3),q:rot(0,.2*i,0)}))
+  const at=({p,q})=>corner.clone().applyQuaternion(q).add(p),step=(i,fresh)=>{
+    tracks.begin(fresh)
+    return tracks.follow(body,poses[i].p,poses[i].q)
+  }
+  step(0,true)
+  const later=(i,source)=>{
+    const n=step(i,i===source)
+    assert.ok(n>1)
+    assert.ok(back(tracks,n,at(poses[i]),tracks.shaded).distanceTo(at(poses[source]))<2e-4,`picture ${i}`)
+    assert.ok(back(tracks,n,at(poses[i])).distanceTo(at(poses[i-1]))<2e-4)
+  }
+  later(1,0);later(2,0);later(3,3);later(4,3)
 })
 test('A body that was out of the picture or jumped has no known way',()=>{
   const tracks=new Tracks(),body={},q=rot(0,0,0),next=(p,seen=true)=>{tracks.begin();return seen?tracks.follow(body,p,q):null}
