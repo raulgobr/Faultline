@@ -180,10 +180,13 @@ export const machinery={
 const STEEL={tank:true,apc:true},LARGE={truck:true,engine:true,tanker:true,coach:true,bus:true}
 const doorway=(s,late)=>{
   const {kind}=s.obj||{}
+  // Thrown clear: no time for the handle.
+  if(late&&s.size>1)return s.sweep('air',420,1500,.4,.5,0,.09)
   if(STEEL[kind])s.take('hatch',{level:.62,rate:random(.95,1.04)})
   else if(kind==='boat'||kind==='ship'||kind==='landing'){
     // Two steps on a deck of planks and steel.
-    s.take('stepBoard',{level:.5,rate:.9});s.take('stepBoard',{level:.62,rate:.82,at:random(.3,.36)})
+    s.take('stepStone',{level:.4,rate:.68})
+    s.take('stepStone',{level:.5,rate:.6,at:random(.3,.36)})
     s.sweep('sine',96,58,.12,.2,.01)
   }else s.take('door',{level:.6,rate:(LARGE[kind]?.76:1)*(late?1.04:1)*random(.96,1.04)})
 }

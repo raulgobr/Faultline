@@ -222,8 +222,11 @@ export const arms={
   shellDrop:{gate:.06,sources:1,most:2,fade:.1,send:.12,loud:()=>.12,play(s){s.take('hull',{level:.2,rate:random(.92,1.1)})}},
   // One shot of a soldier. Many fire at once, so each costs a single source,
   // and shots that arrive together count as one.
-  rifle:{gate:.042,sources:1,most:6,fade:.07,weight:1.15,send:.6,loud:()=>.7,play(s){
-    s.take('rifle',{level:.95,rate:random(.95,1.08)})
+  // A gun on a vehicle says how much larger it is.
+  rifle:{gate:.042,sources:2,most:6,fade:.07,weight:1.15,send:.6,loud:size=>.7*limit(size,1,2)**.5,play(s){
+    const large=limit(s.size,1,2)
+    s.take('rifle',{level:.95*large**.5,rate:random(.95,1.08)*large**-.4})
+    if(large>1.6)s.take('round',{level:.5,rate:1.1})
   }},
   // `size` is how far the bullet misses the ear, in metres.
   bulletPass:{gate:.05,sources:1,most:4,fade:.035,send:.3,loud:miss=>.62*limit(miss,.7,PASS)**-.6,play(s){
@@ -240,7 +243,8 @@ export const arms={
   }},
   // The largest bang of the game short of a nuclear one: the shock, the ball
   // of fire that opens behind it, thunder between the houses, falling steel.
-  petrolBlast:{gate:.12,sources:8,most:2,fade:1.6,weight:2.4,deep:true,exposed:true,send:.6,radius:size=>size*.75,
+  // The plain explosion that comes with it is part of this one.
+  petrolBlast:{family:'blast',gate:.12,sources:8,most:2,fade:1.6,weight:2.4,deep:true,exposed:true,send:.6,radius:size=>size*.75,
     loud:size=>1.7*might(size),play(s){
       const big=might(s.size),slow=limit((s.size/16)**-.3,.86,1.16)
       s.take('thump',{level:1.5*big,rate:.62*slow,deep:true})
@@ -258,4 +262,29 @@ export const arms={
     s.take('fireball',{level:.5*big,rate:.86})
     s.sweep('air',900,240,.3*big,.9,0,.12)
   }}
+}
+
+// Where fuel burns. An event lights a flame. A jet knows itself when it is
+// out, anything else has to be lit again in time.
+const HELD=2.6,FLAMES=8
+export class Torches{
+  constructor(){this.list=[];this.arena=null}
+  light(p,size,obj,t){
+    const old=this.list.find(a=>obj?a.obj===obj:Math.hypot(a.p.x-p.x,a.p.y-p.y,a.p.z-p.z)<1.5)
+    if(old)Object.assign(old,{p,size,until:t+HELD})
+    else if(this.list.length<FLAMES)this.list.push({p,size,obj,until:t+HELD})
+  }
+  // The flames of one city do not burn in the next.
+  burning(arena,t){
+    const {list}=this
+    if(arena!==this.arena){
+      if(this.arena)list.length=0
+      this.arena=arena
+    }
+    for(let i=list.length-1;i>=0;i--){
+      const {obj,until}=list[i]
+      if(typeof obj?.out==='boolean'?obj.out:t>until)list.splice(i,1)
+    }
+    return list
+  }
 }

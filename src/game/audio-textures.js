@@ -3,6 +3,8 @@ import {HI,MID,LOW,reseed,white,rand,pole,ring,burst,shock,wander,stone,drive,fi
 import {armory} from './audio-arms.js'
 import {motors,machinery} from './audio-engines.js'
 import {voices} from './audio-people.js'
+import {gear} from './audio-mask.js'
+import {interiors,room,ROOM} from './audio-indoors.js'
 
 // Every sound starts from the buffers painted here when the player first
 // unlocks audio. The game ships no recordings. One-shots carry their own
@@ -336,7 +338,7 @@ export const loops={
   }}
 }
 Object.assign(loops,motors)
-Object.assign(oneShots,armory,machinery,voices)
+Object.assign(oneShots,armory,machinery,voices,gear,interiors)
 
 // Diffuse reply of a dense street. Early returns are sparse and bright, the
 // tail closes in and loses its highs. Both ears get their own reflections.
@@ -365,9 +367,14 @@ export function paint(entry,rate=entry.rate){
 }
 for(const [name,entry] of Object.entries(loops))entry.name=name
 
+function reply(ctx,draw,seconds){
+  const buffer=ctx.createBuffer(2,Math.floor(ctx.sampleRate*seconds),ctx.sampleRate)
+  draw(buffer.getChannelData(0),buffer.getChannelData(1),ctx.sampleRate)
+  return buffer
+}
 // Fills a bank one buffer at a time. The caller decides how many to paint
 // per frame, so unlocking the sound does not hold up a menu. The loops used
-// by the menus come first and what is only heard at six stars comes last.
+// by the menus come first and what is only heard later in a run comes last.
 // One-shots become lists of takes.
 export function* painter(ctx,bank,seed=Math.random()*0x7fffffff){
   reseed(seed)
@@ -389,8 +396,7 @@ export function* painter(ctx,bank,seed=Math.random()*0x7fffffff){
     }
   }
   yield* fill(false)
-  const reply=ctx.createBuffer(2,Math.floor(ctx.sampleRate*REPLY),ctx.sampleRate)
-  street(reply.getChannelData(0),reply.getChannelData(1),ctx.sampleRate)
-  bank.street=reply
+  bank.street=reply(ctx,street,REPLY)
   yield* fill(true)
+  bank.room=reply(ctx,room,ROOM)
 }
