@@ -286,7 +286,7 @@ class StreetCar {
     // separate rigid bodies, navigation or crowd scans for seated drivers.
     this.driver=occupied?{driverId:serial,occupation:'civilian',state:'seated',
       skin:[0x9a7462,0xcfa892,0x7d5a49,0xb08a74][serial%4],
-      coat:[0x263e59,0x886758,0x647387,0x394147,0x655e61][serial%5]}:null
+      coat:[0x263e59,0x5c3230,0x647387,0x394147,0x655e61][serial%5]}:null
     this.s=style.s.clone()
     const pieces=style.pieces.map(a=>panel(a,paint,serial))
     this.parts=this.bodyParts=pieces

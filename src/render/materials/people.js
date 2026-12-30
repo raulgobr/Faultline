@@ -19,16 +19,16 @@ void skinSurface(inout Surface s,float px){
   float oil=smoothstep(.5,.0,abs(face.x))*step(.2,face.z);
   s.rough=.55-.1*oil+.04*(blush-.5);
   s.f0=.028;
-  relief(s,grain3(local*420.).yzw*.05*resolved(.0032,px)+grain3(local*60.).yzw*.02);
+  relief(s,grain3(local*900.).yzw*.04*resolved(.0015,px)+grain3(local*60.).yzw*.007);
 }
 void hairSurface(inout Surface s,float px){
   // Locks fall along the head, every one a little lighter or darker.
   float a=atan(local.x,local.z);
   vec4 lock=grain3(vec3(a*13.,local.y*9.,2.)),strand=grain3(vec3(a*74.,local.y*13.,5.));
   float fine=resolved(.004,px),tip=clamp(.5-local.y/max(size.y,.01),0.,1.);
-  s.albedo=max(base,vec3(.009))*(.66+.36*lock.x+(strand.x-.5)*.4*fine)*mix(.6,1.15,tip);
+  s.albedo=max(base,vec3(.009))*(.72+.24*lock.x+(strand.x-.5)*.26*fine)*mix(.6,1.15,tip);
   vec3 across=vec3(cos(a),0.,-sin(a));
-  relief(s,across*((lock.y)*.22+(strand.y)*.2*fine));
+  relief(s,across*(lock.y*.18+strand.y*.13*fine));
   s.rough=.46;
   s.f0=.046;
   s.ao*=.65+.35*lock.x;
