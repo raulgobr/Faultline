@@ -53,6 +53,7 @@
         water:tour.overWater(u.p.x,u.p.z)})
     }
   }
+  // A measurement of frame times wants nothing that runs in every frame.
   const tick=()=>{
     tour.frames++
     const run=tour.run()
@@ -62,7 +63,7 @@
     }
     tour.raf(tick)
   }
-  tour.raf(tick)
+  if(!window.__quiet)tour.raf(tick)
 
   // --- what the chapters ask -------------------------------------------------
 
