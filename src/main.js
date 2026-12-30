@@ -230,7 +230,7 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
-  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj)
+  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
 }
 
 // The next city is generated, settled and drawn behind the menu or the
