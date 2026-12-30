@@ -31,6 +31,11 @@ const SETTERS={float:['1f',1],vec2:['2f',2],vec3:['3f',3],vec4:['4f',4],int:['1i
 const CHANNELS={RED:1,RED_INTEGER:1,RG:2,RG_INTEGER:2,RGB:3,RGBA:4,RGBA_INTEGER:4,DEPTH_COMPONENT:1}
 const BYTES={UNSIGNED_BYTE:1,BYTE:1,HALF_FLOAT:2,UNSIGNED_SHORT:2,FLOAT:4,UNSIGNED_INT:4,INT:4}
 const KINDS=['Buffer','Framebuffer','Program','Query','Renderbuffer','Sampler','Shader','Texture','VertexArray']
+// The mip levels a sampler may read.
+function levels(t,s){
+  const p=t.parameters,base=p.TEXTURE_BASE_LEVEL??0,filter=(s?.parameters??p).TEXTURE_MIN_FILTER??'MIPMAP'
+  return [base,filter.includes('MIPMAP')?p.TEXTURE_MAX_LEVEL??1000:base]
+}
 const bytesOf=d=>new Uint8Array(d.buffer??d,d.byteOffset??0,d.byteLength)
 
 function link(p){
@@ -68,6 +73,9 @@ const api={
   disable(cap){this.enabled.delete(nameOf(cap))},
   isEnabled(cap){return this.enabled.has(nameOf(cap))},
   depthMask(on){this.depthWrites=!!on},
+  depthFunc(f){this.modes.depth=nameOf(f)},
+  cullFace(f){this.modes.cull=nameOf(f)},
+  blendEquation(e){this.modes.blend=nameOf(e)},
   colorMask(...on){this.colorWrites=on.map(Boolean)},
   viewport(...box){
     if(!box.every(v=>Number.isInteger(v)&&v>=0))this.fail('viewport '+box)
@@ -123,7 +131,10 @@ const api={
     (this.units[this.unit]??={})[kind]=t
   },
   bindSampler(unit,s){(this.units[unit]??={}).sampler=s},
-  texParameteri(target,name,value){this.texture(target,t=>{t.parameters[nameOf(name)]=nameOf(value)})},
+  texParameteri(target,name,value){
+    const key=nameOf(name)
+    this.texture(target,t=>{t.parameters[key]=key.endsWith('_LEVEL')?value:nameOf(value)})
+  },
   texParameterf(target,name,value){this.texture(target,t=>{t.parameters[nameOf(name)]=value})},
   samplerParameteri(s,name,value){(s.parameters??={})[nameOf(name)]=nameOf(value)},
   generateMipmap(target){this.texture(target,t=>{t.mipmapped=true;if(!t.width)this.fail('mipmaps of an empty texture')})},
@@ -219,7 +230,7 @@ for(const suffix of ['1f','2f','3f','4f','1i','2i','3i','4i','1ui','2ui','3ui','
   api['uniform'+suffix+'v']=function(at,values){this.uniform(at,suffix,values)}
 }
 for(const suffix of ['Matrix2f','Matrix3f','Matrix4f'])api['uniform'+suffix+'v']=function(at,transpose,values){this.uniform(at,suffix,values)}
-for(const name of ('pixelStorei depthFunc cullFace frontFace blendFunc blendFuncSeparate blendEquation blendEquationSeparate blendColor '+
+for(const name of ('pixelStorei frontFace blendFunc blendFuncSeparate blendEquationSeparate blendColor '+
   'clearColor clearDepth clearStencil clearBufferiv clearBufferuiv clearBufferfi polygonOffset scissor stencilFunc stencilMask stencilOp '+
   'hint finish flush readBuffer readPixels blitFramebuffer invalidateFramebuffer copyTexSubImage2D bindRenderbuffer compileShader detachShader '+
   'samplerParameterf bindAttribLocation beginQuery endQuery getQueryParameter fenceSync clientWaitSync deleteSync').split(' '))api[name]??=function(){}
@@ -228,6 +239,7 @@ class Context{
   constructor({width=320,height=180,missing=[],limits={}}={}){
     Object.assign(this,{drawingBufferWidth:width,drawingBufferHeight:height,missing,limits:{...LIMITS,...limits},
       errors:[],draws:[],clears:[],calls:{},sent:0,enabled:new Set(),depthWrites:true,colorWrites:[true,true,true,true],
+      modes:{depth:'LESS',cull:'BACK',blend:'FUNC_ADD'},
       unit:0,units:[],buffers:{},slots:[],view:[0,0,width,height],drawTarget:null,readTarget:null,program:null,
       plainArray:{attributes:[],live:true},live:Object.fromEntries(KINDS.map(k=>[k,new Set()]))})
     this.array=this.plainArray
@@ -293,9 +305,10 @@ class Context{
     if(!p)return this.fail('draw without a program')
     const problem=this.incomplete(target)
     if(problem)return this.fail('draw: '+problem)
-    const reads=this.reads(),attached=Object.values(target?.attachments??{}).map(a=>a.texture)
+    const reads=this.reads(),attached=Object.values(target?.attachments??{})
     for(const [u,t,s] of reads){
-      if(t&&attached.includes(t))this.fail(`${u.name} is read and drawn into at once`)
+      const [first,last]=t?levels(t,s):[]
+      if(attached.some(a=>a.texture===t&&a.level>=first&&a.level<=last))this.fail(`${u.name} is read and drawn into at once`)
       if(!t?.width)this.empty.push(u.name)
       const compared=((s??t)?.parameters?.TEXTURE_COMPARE_MODE??'NONE')!=='NONE'
       if(t?.width&&compared!==u.type.endsWith('Shadow'))this.fail(`${u.name} ${compared?'compares':'does not compare'} depth`)

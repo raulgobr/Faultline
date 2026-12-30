@@ -13,7 +13,9 @@ function complaints(gl){
   gl.errors.length=gl.empty.length=0
   return all
 }
-const clean=gl=>[...gl.enabled].sort().join()==='CULL_FACE,DEPTH_TEST'&&gl.depthWrites&&gl.colorWrites.every(Boolean)
+const state=gl=>[...gl.enabled].sort().join()+(gl.depthWrites?'':' without depth writes')+
+  (gl.colorWrites.every(Boolean)?'':' without some colours')+' '+Object.values(gl.modes)
+const usual='CULL_FACE,DEPTH_TEST LEQUAL,BACK,FUNC_ADD'
 
 test('The first frame is complete, even in a city without anything in it',()=>{
   const {gl,renderer}=smallRenderer()
@@ -30,7 +32,7 @@ test('Every pass works in every quality, look and state of the city, and hands b
   renderer.profile=name=>{
     if(name!==passes[next])return
     next++
-    assert.ok(clean(gl),'before '+name+': '+[...gl.enabled]+(gl.depthWrites?'':', no depth writes'))
+    assert.equal(state(gl),usual,'before '+name)
   }
   for(const quality of ['high','medium','low'])for(const look of ['day','gold','rain']){
     const view=smallView({quality,look})
@@ -40,7 +42,7 @@ test('Every pass works in every quality, look and state of the city, and hands b
       next=0
       renderer.render(arena,view,smallEffects(),i?boxes(1,23):null)
       assert.equal(next,passes.length,'passes in order')
-      assert.ok(clean(gl))
+      assert.equal(state(gl),usual)
       assert.deepEqual(complaints(gl),[],[quality,look,i].join())
     }
   }

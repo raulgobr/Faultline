@@ -10,12 +10,12 @@ import {GroundLight} from '../src/game/ground-light.js'
 import {lighting} from '../src/game/looks.js'
 import {ID,MAT,vec} from '../src/game/common.js'
 import {fakeGL,floats,alive} from './helpers/webgl.js'
-import {images} from './helpers/scene.js'
+import {emptyArena,images} from './helpers/scene.js'
 
 const none={shapes:new Map()}
 function setup(quality='high'){
   const gl=fakeGL(),ctx=new RenderContext(gl),pass=new GeometryPass(ctx,createTextures(ctx,images())),frame=new FrameState()
-  frame.begin({time:1},{eye:vec(0,2,0),q:ID,fov:70,quality},lighting(),320,180)
+  frame.begin(emptyArena(),{eye:vec(0,2,0),q:ID,fov:70,quality},lighting(),320,180)
   ctx.upload(ctx.frameBuffer,frame.pack())
   pass.resize(320,180)
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)
@@ -119,26 +119,26 @@ test('Colour and depth passes place every part with the same vertex stage',()=>{
   assert.ok(colour===depth&&colour===rooms)
 })
 test('The surface pass clears its targets, marks movers and draws the device last through its own lens',()=>{
-  const {gl,pass,frame}=setup(),scene={world:boxes(2),terrain:boxes(3),moving:boxes(4)}
+  const {gl,pass,frame}=setup(),scene={world:boxes(2),terrain:boxes(3),moving:boxes(4),far:[{visible:true,batch:boxes(9)},{visible:false,batch:boxes(1)}]}
   const terrain={active:true,surface:boxes(5),stones:boxes(6)},weapon=boxes(8)
+  // The shore line is baked once, on the first frame of a city.
+  pass.render(frame,scene,terrain,{},null,pass.ctx.black,pass.ctx.black)
   gl.draws.length=gl.clears.length=0
   pass.renderRooms(frame,none)
   pass.render(frame,scene,terrain,{opaque:boxes(7)},weapon,pass.ctx.black,pass.ctx.black)
-  assert.deepEqual(gl.draws.map(d=>d.instances),[2,3,5,6,4,7,8])
+  assert.deepEqual(gl.draws.map(d=>d.instances),[2,3,5,6,9,4,7,8])
   const flag=name=>gl.draws.map(d=>d.values.get(name)?.[0])
-  assert.deepEqual(flag('mover'),[0,0,0,0,1,1,1])
-  assert.deepEqual(flag('device'),[0,0,0,0,0,0,1])
+  assert.deepEqual(flag('mover'),[0,0,0,0,0,1,1,1])
+  assert.deepEqual(flag('device'),[0,0,0,0,0,0,0,1])
   const lens=d=>d.values.get('pass').every((v,i)=>v===Math.fround(frame.deviceProj.elements[i])||v===frame.deviceProj.elements[i])
-  assert.ok(lens(gl.draws[6])&&!lens(gl.draws[5]))
+  assert.ok(lens(gl.draws[7])&&!lens(gl.draws[6]))
   assert.ok(gl.clears.length===2&&gl.clears.every(c=>c.color&&c.depth))
   assert.deepEqual(gl.errors,[])
   assert.deepEqual([...gl.enabled].sort(),['CULL_FACE','DEPTH_TEST'])
 })
 test('Excavated ground is cut out of the terrain and nothing else',()=>{
-  const {gl,pass,frame}=setup(),scene={world:boxes(2),terrain:boxes(3),moving:none},source=pass.surface.id.shaders[1]
-  // The stand-in materials ignore craters. Keep the switch active for the test.
-  source.source=source.source.replace('void main(){','void main(){\n  if(excavation>2.)discard;')
-  gl.linkProgram(pass.surface.id)
+  const {gl,pass,frame}=setup(),scene={world:boxes(2),terrain:boxes(3),moving:none,far:[]}
+  pass.render(frame,scene,{},{},null,pass.ctx.black,pass.ctx.black)
   for(const active of [false,true]){
     gl.draws.length=0
     pass.render(frame,scene,{active,surface:boxes(5),stones:boxes(6)},{},null,pass.ctx.black,pass.ctx.black)

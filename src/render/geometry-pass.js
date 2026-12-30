@@ -180,6 +180,7 @@ export class GeometryPass{
   release(){
     for(const d of this.lists.values()){this.ctx.gl.deleteBuffer(d.buffer);this.ctx.gl.deleteVertexArray(d.vao)}
     this.lists.clear()
+    this.shoreline.city=null
   }
   // Instance lists may name the changed range. Without one, all is sent.
   upload(list,d){
