@@ -42,6 +42,8 @@ export class Program{
   finish(){
     const gl=this.gl
     if(!gl.getProgramParameter(this.id,gl.LINK_STATUS)){
+      // A lost context has neither a status nor a log.
+      if(gl.isContextLost())throw Error(this.label+': WebGL context lost')
       const log=this.shaders.map(s=>gl.getShaderInfoLog(s)).filter(Boolean).join('\n')||gl.getProgramInfoLog(this.id)
       throw Error(this.label+': '+log)
     }
@@ -50,7 +52,8 @@ export class Program{
     this.uniforms=new Map()
     gl.useProgram(this.id)
     const samplers=new Set([gl.SAMPLER_2D,gl.SAMPLER_3D,gl.SAMPLER_CUBE,gl.SAMPLER_2D_SHADOW,
-      gl.SAMPLER_2D_ARRAY,gl.INT_SAMPLER_2D,gl.UNSIGNED_INT_SAMPLER_2D])
+      gl.SAMPLER_2D_ARRAY,gl.SAMPLER_2D_ARRAY_SHADOW,gl.INT_SAMPLER_2D,gl.UNSIGNED_INT_SAMPLER_2D,
+      gl.INT_SAMPLER_3D,gl.UNSIGNED_INT_SAMPLER_3D])
     let unit=0
     const count=gl.getProgramParameter(this.id,gl.ACTIVE_UNIFORMS)
     for(let i=0;i<count;i++){
@@ -156,11 +159,13 @@ export class Target{
     gl.viewport(0,0,this.width,this.height)
     return this
   }
+  // The next resize() allocates again, also at the same size.
   release(){
     for(const t of this.textures)this.gl.deleteTexture(t)
     if(this.depthFormat&&this.depth)this.gl.deleteTexture(this.depth)
     this.textures=[]
     if(this.depthFormat)this.depth=null
+    this.width=this.height=0
   }
 }
 
