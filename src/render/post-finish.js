@@ -1,13 +1,13 @@
 import {frameBlock,mathGLSL} from './glsl.js'
 import {squashGLSL} from './post-temporal.js'
 import {toneGLSL,bindGrade} from './post-tone.js'
-import {exposureGLSL} from './post-exposure.js'
+import {exposureGLSL,localGLSL,meterFor} from './post-exposure.js'
 
 // The last pass: sharpen, lens glow, tone curve, grade, grain and dither.
-const fragment=frameBlock+mathGLSL+squashGLSL+toneGLSL+exposureGLSL+`
+const fragment=frameBlock+mathGLSL+squashGLSL+toneGLSL+exposureGLSL+localGLSL+`
 in vec2 uv;
 out vec4 color;
-uniform sampler2D scene,glowMap;
+uniform sampler2D scene,glowMap,aroundMap;
 uniform vec2 full;          // size of the canvas
 uniform float sharpness,glow,grain,calm;
 // Contrast adaptive sharpening on five taps (the RCAS form of AMD's CAS).
@@ -33,7 +33,9 @@ vec3 veil(float visible){
 }
 void main(){
   vec4 lens=texelFetch(exposureMap,ivec2(0),0);
-  vec3 c=mix(sharpened(),textureLod(glowMap,uv,0.).rgb,glow);
+  vec3 c=sharpened();
+  vec2 stops=log2(max(vec2(luma(c),luma(textureLod(aroundMap,uv,0.).rgb))*lens.r/.18,1e-4));
+  c=mix(c,textureLod(glowMap,uv,0.).rgb,glow)*localGain(stops.x,stops.y);
   if(lens.b>.004)c+=veil(lens.b);
   c*=lens.r;
   vec2 q=uv-.5;
@@ -63,15 +65,15 @@ export class Finish{
     this.program=ctx.screen(fragment,'finish')
     this.calm=0
   }
-  render(frame,scene,glow,exposure){
+  render(frame,scene,bloom,exposure){
     const gl=this.ctx.gl,w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,q=frame.quality
     // Ease the slow-motion look in and out over about a fifth of a second.
     this.calm=frame.cut?frame.slow:this.calm+(frame.slow-this.calm)*(1-Math.exp(-14*frame.dt*(frame.slow?4:1)))
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     gl.viewport(0,0,w,h)
-    const p=this.program.use()
-    p.tex('scene',scene).tex('glowMap',glow).tex('exposureMap',exposure)
-      .set('sharpness',SHARPNESS[q]).set('glow',GLOW[q]).set('grain',GRAIN[q]).set('calm',this.calm)
+    const p=this.program.use(),meter=meterFor(frame.look)
+    p.tex('scene',scene).tex('glowMap',bloom.texture).tex('aroundMap',bloom.around).tex('exposureMap',exposure)
+      .set('sharpness',SHARPNESS[q]).set('glow',GLOW[q]).set('grain',GRAIN[q]).set('calm',this.calm).set('dodge',meter.open,meter.hold)
     bindGrade(p,frame.look)
     this.ctx.quad()
   }

@@ -39,7 +39,7 @@ export class Post{
     meter.render(frame,bloom.smallest.texture,g.depth)
     bloom.spread()
     ctx.mark('finish')
-    this.finish.render(frame,this.filter.picture,bloom.texture,meter.texture)
+    this.finish.render(frame,this.filter.picture,bloom,meter.texture)
     gl.enable(gl.DEPTH_TEST)
     gl.depthMask(true)
   }

@@ -91,24 +91,28 @@ export class SkyFilter{
     this.blur=ctx.screen(blurShader,'sky blur')
     this.source=ctx.target({colors:['rgba16f'],wrap:'repeat',mips:true,label:'sky source'})
     this.fbo=gl.createFramebuffer()
-    this.texture=gl.createTexture()
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D,this.texture)
-    gl.texStorage2D(gl.TEXTURE_2D,SKY_LEVELS,gl.RGBA16F,SKY_WIDTH,SKY_WIDTH/2)
-    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
-      [gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)
+    this.texture=this.reserve(SKY_LEVELS,gl.RGBA16F,gl.LINEAR,gl.LINEAR_MIPMAP_LINEAR)
+    // Sending the picture is all the main thread waits for when the look
+    // changes. Into reserved memory that takes about half as long.
+    this.picture=this.reserve(1,gl.RGBA8,gl.NEAREST,gl.NEAREST)
   }
-  // The numbers in the file are not colours: no colour management, no flip.
-  upload(image){
+  reserve(levels,format,large,small){
     const gl=this.ctx.gl,texture=gl.createTexture()
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D,texture)
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,image)
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.BROWSER_DEFAULT_WEBGL)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+    gl.texStorage2D(gl.TEXTURE_2D,levels,format,SKY_WIDTH,SKY_WIDTH/2)
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,small],[gl.TEXTURE_MAG_FILTER,large],
+      [gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)
     return texture
+  }
+  // The numbers in the file are not colours: no colour management, no flip.
+  upload(image){
+    const gl=this.ctx.gl
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D,this.picture)
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,image)
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.BROWSER_DEFAULT_WEBGL)
   }
   into(level){
     const gl=this.ctx.gl,width=SKY_WIDTH>>level
@@ -121,13 +125,12 @@ export class SkyFilter{
     const {ctx,source}=this,gl=ctx.gl,e=info.encoding
     ctx.mark('sky')
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
-    const picture=image?this.upload(image):null
+    if(image)this.upload(image)
     this.into(0)
-    this.unpack.use().tex('packedSky',picture??ctx.black).set('photo',picture?1:0)
+    this.unpack.use().tex('packedSky',image?this.picture:ctx.black).set('photo',image?1:0)
       .set('code',[e.knee,e.peak,e.gamma,e.fineGain]).set('low',e.low).set('span',e.span).set('haze',[e.skyRows,...e.hazeFade])
       .set('sunDir',info.sun).set('ground',info.ground).set('horizon',info.horizon).set('zenith',info.zenith)
     ctx.quad()
-    if(picture)gl.deleteTexture(picture)
     source.resize(SOURCE_WIDTH,SOURCE_WIDTH/2)
     source.bind()
     this.halve.use().tex('skyMap',this.texture)
