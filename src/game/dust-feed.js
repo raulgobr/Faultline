@@ -134,6 +134,8 @@ const handlers={
       feed.blow({x:p.x+x*w*.56,y:p.y-.5,z:p.z+z*d*.56},[x?2.6:w*.42,2.6,z?2.6:d*.42],time,
         {amount:volume*AREA*.06,velocity:[x*out,-1,z*out],force:.45})
     }
+    // The last storeys drive everything above them out along the street.
+    if(p.y<11)feed.surge({x:p.x,y:1,z:p.z},Math.max(w,d)*.55,clamp(speed*1.15,9,22),volume*AREA*.45,w*d*4,.75)
   },
   // Windows of a loaded storey give way just before it fails.
   facadeBurst(feed,p,size,dir){

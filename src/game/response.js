@@ -1,4 +1,5 @@
-import {vec,rot,seeded,TAU,PITCH,clamp,damp,FORWARD,UP,MAT,ARMOR_DELAY} from './common.js'
+import {Euler} from 'three'
+import {vec,quat,rot,seeded,TAU,PITCH,clamp,damp,FORWARD,UP,MAT,ARMOR_DELAY} from './common.js'
 import {buildUnit,updateUnit,shedRotor,rememberRotor,strikeRotor} from './fleet.js'
 import {bridgeShot} from './bridge-damage.js'
 import {waterPoint} from './world.js'
@@ -46,6 +47,7 @@ const weapons=new Set(['shoot','auto','throw','well','meteor','cutterPulse','mel
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15}
 const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
+const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0,'YXZ'),attitude=quat()
 const vision={helicopter:207,tank:159,apc:129,patrol:76}
 const settleTime=.64
 const parkedLimit=8
@@ -424,8 +426,8 @@ export class Response {
     u.speed=u.v.length()
     const yaw=Math.atan2(u.p.x-target.x,u.p.z-target.z)
     const lateral=u.v.x*Math.cos(yaw)-u.v.z*Math.sin(yaw)
-    const q=rot(-.044-.003*u.speed+.0035*u.v.y,yaw,clamp(-lateral*.009,-.16,.16))
-    u.q.slerp(q,1-Math.exp(-4.2*dt))
+    bank.set(-.044-.003*u.speed+.0035*u.v.y,yaw,clamp(-lateral*.009,-.16,.16))
+    u.q.slerp(attitude.setFromEuler(bank),1-Math.exp(-4.2*dt))
   }
 
   launch(unit,p,dir,speed,spread,heavy=false,shooter=unit){
@@ -464,13 +466,13 @@ export class Response {
     u.cooldown-=dt
     const speed=heavy?112:191
     const dist=u.p.distanceTo(target)
-    const aim=target.clone().sub(u.p)
+    const aim=toward.subVectors(target,u.p)
     if(!this.hidden&&!this.searching&&!fireCrew){
       const age=time-(this.seenAt??time)
       if(this.lostAt===undefined&&age<.26)aim.addScaledVector(this.observedVelocity,clamp(dist/speed,0,.8)*.48+age)
       aim.y+=heavy?4.9*(dist/speed)**2-.25:-.23
     }
-    const local=aim.clone().applyQuaternion(u.q.clone().invert())
+    const local=turned.copy(aim).applyQuaternion(inverse.copy(u.q).invert())
     if(u.gun){
       // Aim from the trunnion. Its forward offset rotates with the turret.
       local.sub(u.turret.origin)
@@ -490,7 +492,7 @@ export class Response {
       if(u.settleAt){u.settleAt=0;u.cooldown=.28}
       return
     }
-    const intended=aim.add(u.p).sub(muzzle).normalize()
+    const intended=wanted.copy(aim).add(u.p).sub(muzzle).normalize()
     const dir=FORWARD.clone().applyQuaternion(u.gun.q).applyQuaternion(u.q)
     const aligned=dir.dot(intended)
     if(u.settleAt&&time<u.settleAt){

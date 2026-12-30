@@ -1,10 +1,10 @@
 import {frameBlock,lightBlock,mathGLSL,brdfGLSL,readGLSL} from './glsl.js'
-import {shadowGLSL} from './shadows.js'
+import {shadeGLSL} from './shade.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL,occlusionGLSL,reflectionGLSL,dustShadeGLSL} from './modules.js'
 
 // Turns the geometry buffers into light: sun, sky, bounced light, point
 // lights and reflections. Everything is linear, nothing is tone mapped.
-const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+dustShadeGLSL+`
+const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadeGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+dustShadeGLSL+`
 in vec2 uv;
 out vec4 color;
 
@@ -27,7 +27,7 @@ vec3 diffuseSun(Pixel p,float nl,vec3 V){
   }
   return p.albedo*max(nl,0.);
 }
-vec3 pointLights(Pixel p,Lobe l){
+vec3 pointLights(Pixel p,Lobe l,float flashShade){
   vec3 sum=vec3(0.);
   for(int i=0;i<lightCount.x;i++){
     vec3 d=lightPlace[i].xyz-p.world;
@@ -37,7 +37,7 @@ vec3 pointLights(Pixel p,Lobe l){
     vec3 L=d*inversesqrt(max(d2,1e-4));
     float nl=dot(p.normal,L);
     vec3 power=lightPower[i].rgb*window/(d2+.6);
-    if(i==0&&lightCount.y>0)power*=flashVisibility(p.world-lightPlace[0].xyz);
+    if(i==0)power*=flashShade;
     float wrapped=p.kind==1?.35+.65*abs(nl):max(nl,0.);
     sum+=power*(p.albedo*wrapped);
     if(nl>0.)sum+=power*specular(l,p.normal,L,p.f0,nl);
@@ -61,16 +61,16 @@ void main(){
     p.world=eye+rightDir*c.x+upDir*c.y+cross(rightDir,upDir)*c.z;
   }
   vec3 V=normalize(eye-p.world);
-  float nv=clamp(abs(dot(p.normal,V)),.02,1.),noise=ign(gl_FragCoord.xy,frameIndex);
+  float nv=clamp(abs(dot(p.normal,V)),.02,1.);
   Lobe l=Lobe(V,nv,max(p.rough*p.rough,.0025));
   vec2 occlusion=hand?vec2(1.):occlusionAt(uv,depth,p.normal);
   float open=min(occlusion.x,p.ao);
   vec2 cloud=dustShade(p.world); // sun and sky left under a dust cloud
 
   // Sun
-  float nl=dot(p.normal,sun),shade=0.;
-  if(p.kind!=6&&(nl>0.||p.kind==1||p.kind==2))shade=sunlight(hand?eye:p.world,p.kind==1?sun:p.normal,noise)*occlusion.y*cloud.x;
-  vec3 light=sunColor*shade;
+  vec2 shade=texelFetch(shadeMap,px,0).rg;
+  float nl=dot(p.normal,sun);
+  vec3 light=sunColor*(shade.x*occlusion.y*cloud.x);
   vec3 c=diffuseSun(p,nl,V)*light;
   if(nl>0.)c+=specular(Lobe(V,nv,clamp(l.alpha+.0045,0.,1.)),p.normal,sun,p.f0,nl)*light;
 
@@ -97,7 +97,7 @@ void main(){
   }
   c+=mirror*envBRDF(p.f0,p.rough,nv)*specularOcclusion(nv,open,p.rough);
 
-  c+=pointLights(p,l)*mix(open,1.,.5);
+  c+=pointLights(p,l,shade.y)*mix(open,1.,.5);
   c+=p.emit;
   if(!hand)c=throughAir(c,eye,p.world);
   color=vec4(min(c,vec3(6e4)),1.);

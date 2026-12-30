@@ -211,6 +211,10 @@ export class SceneBatches {
     this.far=[]
     this.districts=[]
     for(const [key,group] of districts)(typeof key==='string'?this.far:this.districts).push(group)
+    // Boats move in the vertex stage, anywhere in the harbour.
+    const boats={batch:new Batch(),center:vec(),radius:900}
+    for(const a of arena.city.boats||[])boats.batch.add(a.shape,a.p,a.s,a.q,a.color,a.mat,a.param,a.canyon)
+    this.far.push(boats)
     this.towers=arena.city.towers.map(b=>({b,batches:[],lod:-1}))
     this.ruins=[]
     this.ruinVersion=-1

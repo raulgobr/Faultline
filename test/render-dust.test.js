@@ -30,7 +30,7 @@ test('Every cell of the dust grid has its own texel and finds its way back',()=>
   assert.ok(GRIDS[1].nx*GRIDS[1].ny*GRIDS[1].nz<GRIDS[2].nx*GRIDS[2].ny*GRIDS[2].nz)
 })
 test('Pressure weights never amplify any wave of the pressure field',()=>{
-  for(const count of [10,14,16,24]){
+  for(const count of [10,14,16,18,24]){
     const weights=relaxation(count)
     assert.equal(weights.length,count)
     // An error wave shrinks by (1-w*k) per iteration, k between 0 and 2.
