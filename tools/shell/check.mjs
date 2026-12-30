@@ -176,6 +176,50 @@ const checks={
     report(!page.problems.length,'no errors after a change of look',page.problems.join(' | '))
     await page.context().close()
   },
+  // One bad frame is skipped. An error in every frame ends the run.
+  async faults(){
+    const page=await open(await context(),()=>{
+      const now=performance.now.bind(performance),request=requestAnimationFrame.bind(window)
+      let inside=false
+      window.__bad=0
+      window.requestAnimationFrame=f=>request(t=>{
+        inside=true
+        try{f(t)}finally{inside=false}
+      })
+      performance.now=()=>{
+        if(inside&&window.__bad>0){
+          window.__bad--
+          throw Error('planted fault')
+        }
+        return now()
+      }
+    })
+    await ready(page)
+    await page.evaluate(()=>document.querySelector('[data-command=free]').click())
+    await playing(page)
+    const look=()=>page.evaluate(()=>({screen:document.body.dataset.screen,frames:window.__pace.frames.length,left:window.__bad}))
+    const before=await look()
+    await page.evaluate(()=>{window.__bad=1})
+    await page.waitForTimeout(1200)
+    const after=await look()
+    report(after.screen==='playing'&&!after.left&&after.frames>before.frames+5,'one bad frame does not end the run',JSON.stringify(after))
+    report(page.problems.length===1,'the error is reported once',page.problems.length+' times')
+    await page.evaluate(()=>{window.__bad=1e9})
+    await page.waitForFunction(()=>document.body.dataset.screen==='menu',null,{timeout:20000,polling:20})
+    await page.evaluate(()=>{window.__bad=0})
+    await shot(page,'fault')
+    const text=await page.evaluate(()=>document.body.innerText)
+    report(/planted fault/.test(text),'an error in every frame ends the run with a message')
+    await page.keyboard.press('Escape')
+    await page.evaluate(()=>{
+      window.__pace.frames.length=0
+      document.querySelector('[data-command=free]').click()
+    })
+    await playing(page)
+    await page.waitForTimeout(500)
+    report((await look()).screen==='playing','a new run starts after that')
+    await page.context().close()
+  },
   async fallback(){
     for(const [title,before] of [['no WebGL 2',()=>{
       const get=HTMLCanvasElement.prototype.getContext

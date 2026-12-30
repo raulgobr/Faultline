@@ -16,6 +16,7 @@ import {StepClock} from './game/clock.js'
 import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
 import {bladeRay} from './game/melee.js'
+import {Faults} from './faults.js'
 import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
 import {TOOLS} from './game/common.js'
@@ -30,6 +31,7 @@ const clock=new StepClock(stepSize)
 const budget=new FrameBudget()
 const meter=new FrameMeter()
 const motion=new CollapseMotion()
+const faults=new Faults()
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
@@ -306,6 +308,7 @@ function begin(made){
   document.body.dataset.ready=''
   ;({arena,player,fx,device}=run)
   run.live=true
+  faults.reset()
   arena.score.mode=mode
   stats.bind(arena.score)
   elapsed=0
@@ -485,10 +488,11 @@ function overlay({arena,player,fx},view){
 }
 function loop(now) {
   if(screen!=='playing')return
-  try{
-    frame(now)
-    if(screen==='playing')frameId=requestAnimationFrame(loop)
-  }catch(error){failed(error)}
+  try{frame(now)}
+  catch(error){
+    if(!faults.tolerate(error,now))return failed(error)
+  }
+  if(screen==='playing')frameId=requestAnimationFrame(loop)
 }
 // The title is on the screen before loading takes its first slice.
 beat().then(()=>setTimeout(background))
