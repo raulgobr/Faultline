@@ -4,6 +4,7 @@ import { businesses, inscriptions } from './labels.js'
 import { waterfront, park, furniture } from './boroughs.js'
 import { northbank } from './northbank.js'
 import {roads} from './harbor.js'
+import {openSlips} from './slipway.js'
 import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
 import {FAR,farShore} from './far-shore.js'
@@ -439,6 +440,7 @@ export function district({expanded=true}={}) {
   bridges(city)
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
   petrolStations(city)
+  openSlips(city)
   for(const b of city.towers)fitRoof(b)
   return city
 }

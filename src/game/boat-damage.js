@@ -199,8 +199,9 @@ function sink(arena,boat,at,broken){
   const {make,p}=boat
   boat.afloat=boat.engine=false
   boat.loose=true
+  boat.lost?.(arena,boat)
   answer(arena,boat,()=>{
-    if(!boat.unpaid)arena.score.destroy(boat)
+    if(!boat.unpaid)arena.score.destroy(boat.tally??boat)
     arena.award(p.clone().setY(WATER+make.deck),make.points,'vehicle')
     if(broken||boat.craft==='tug')breakUp(arena,boat,at,broken)
     else{
@@ -277,12 +278,13 @@ function breakUp(arena,boat,at,broken){
   boat.parts=[]
 }
 
-function hurt(arena,boat,world,normal,loss,radius,broken=false){
+// `skin` is what shows the hole: the hull, or the ramp of a landing craft.
+function hurt(arena,boat,world,normal,loss,radius,broken=false,skin=boat){
   boat.loose=true
   boat.unpaid=!!arena.unpaid
-  const at=intoHull(boat,world)
-  const n=normal.clone().applyQuaternion(turn.copy(boat.q).invert())
-  hole(boat,at,plating(boat,at,n),radius?clamp(radius*.15,.5,2.4):loss>2?.42:.3,radius>0)
+  const at=intoHull(boat,world),mark=skin===boat?at:intoHull(skin,world)
+  const n=normal.clone().applyQuaternion(turn.copy(skin.q).invert())
+  hole(skin,mark,plating(skin,mark,n),radius?clamp(radius*.15,.5,2.4):loss>2?.42:.3,radius>0)
   if(radius)tear(arena,boat,at,radius*.16)
   // The blow lifts the side it strikes and pushes the hull away.
   const share=Math.min(1.4,loss/boat.maxHp)
@@ -301,24 +303,27 @@ function hurt(arena,boat,world,normal,loss,radius,broken=false){
 }
 // Holes below the water line. The hull settles towards them until it gives up.
 export function floodFleet(arena,dt){
-  for(const boat of arena.boats??[]){
-    if(!boat.afloat||boat.engine)continue
-    boat.hp-=boat.maxHp*dt/21
-    const u=1-Math.max(0,boat.hp)/(boat.maxHp*DEAD),{wound}=boat,slow=1-Math.exp(-dt*.5)
-    boat.list+=((Math.sign(wound.z)||1)*.10*u-boat.list)*slow
-    boat.trim+=(-Math.sign(wound.x||1)*.03*u-boat.trim)*slow
-    boat.draft+=(boat.make.deck*.22*u-boat.draft)*slow
-    if(boat.hp<=0)sink(arena,boat,wound,false)
-  }
+  for(const boat of arena.boats??[])flood(arena,boat,dt)
+  for(const boat of arena.landings??[])flood(arena,boat,dt)
+}
+function flood(arena,boat,dt){
+  if(!boat.afloat||boat.engine)return
+  boat.hp-=boat.maxHp*dt/21
+  const u=1-Math.max(0,boat.hp)/(boat.maxHp*DEAD),{wound}=boat,slow=1-Math.exp(-dt*.5)
+  boat.list+=((Math.sign(wound.z)||1)*.10*u-boat.list)*slow
+  boat.trim+=(-Math.sign(wound.x||1)*.03*u-boat.trim)*slow
+  boat.draft+=(boat.make.deck*.22*u-boat.draft)*slow
+  if(boat.hp<=0)sink(arena,boat,wound,false)
 }
 
 // --- who does it --------------------------------------------------------------
 
 export function boatShot(arena,hit,type,dir,share=1){
   const {obj:o,p}=hit,normal=hit.normal?.lengthSq()>.1?hit.normal:dir.clone().negate()
+  const boat=o.ship??o
   if(o.under)return
-  if(o.afloat){
-    hurt(arena,o,p,normal,charge[type]*share,0)
+  if(boat.afloat){
+    hurt(arena,boat,p,normal,charge[type]*share,0,false,o)
     arena.award(p,42)
     return
   }
@@ -341,21 +346,22 @@ function alarm(arena,boat,p){
   boat.rush=(boat.p.x-p.x)*boat.v.x+(boat.p.z-p.z)*boat.v.z>0?1.7:.12
 }
 export function boatBlast(arena,p,radius,hit=null,shot=null){
-  const {boats,hulks}=arena
+  const {boats,landings,hulks}=arena
   if(!boats?.length)return
-  for(let i=0;i<boats.length;i++){
-    const boat=boats[i]
-    if(!boat.afloat)continue
-    const d2=(boat.p.x-p.x)**2+(boat.p.z-p.z)**2,reach=boat.radius+radius*1.7
-    if(d2<HEARD*HEARD&&radius>4)alarm(arena,boat,p)
-    if(d2<reach*reach)expose(arena,boat,p,radius,hit?.obj===boat,hit,shot)
-  }
+  for(let i=0;i<boats.length;i++)shake(arena,boats[i],p,radius,hit,shot)
+  if(landings?.length)for(let i=landings.length-1;i>=0;i--)shake(arena,landings[i],p,radius,hit,shot)
   for(let i=hulks.length-1;i>=0;i--){
     const o=hulks[i]
     if(o.under||o.p.distanceToSquared(p)>(o.radius+radius)**2)continue
     const at=intoHull(o,p),d=nearest(o,at,point)
     if(d<radius*.3)tear(arena,o,point.clone(),radius*.16-d*.4)
   }
+}
+function shake(arena,boat,p,radius,hit,shot){
+  if(!boat.afloat)return
+  const d2=(boat.p.x-p.x)**2+(boat.p.z-p.z)**2,reach=boat.radius+radius*1.7
+  if(d2<HEARD*HEARD&&radius>4)alarm(arena,boat,p)
+  if(d2<reach*reach)expose(arena,boat,p,radius,(hit?.obj?.ship??hit?.obj)===boat,hit,shot)
 }
 function expose(arena,boat,p,radius,direct,hit,shot){
   const at=intoHull(boat,p),dist=direct?0:nearest(boat,at,point)
