@@ -212,7 +212,7 @@ float paintLeft(Street r,vec2 along,float rim,float age,float px){
     -.42*r.tyre-age-.24*(1.-smoothstep(0.,.03,rim));
   return smoothstep(-.02,.2,x)*(1.-.94*r.fresh);
 }
-void coat(inout Street r,vec3 pigment,float cover){
+void layPaint(inout Street r,vec3 pigment,float cover){
   vec3 dirty=pigment*(1.-.34*r.tyre)*(.8+.4*r.mid.g)*mix(1.,clamp(r.grit,.4,1.5),.38);
   r.albedo=mix(r.albedo,dirty,cover);
   r.rough=mix(r.rough,.64,cover);
@@ -258,7 +258,7 @@ void paintedLanes(inout Street r,Lane l,vec2 p){
   if(bus&&l.edge>3.4){
     float lane=inside(abs(l.edge-5.12)-1.5,l.px.x)*inside(10.9-l.other,l.px.y);
     if(lane>0.){
-      coat(r,vec3(.148,.046,.035),lane*paintLeft(r,l.at,.05,.08,px)*.92);
+      layPaint(r,vec3(.148,.046,.035),lane*paintLeft(r,l.at,.05,.08,px)*.92);
       vec2 q=vec2(l.edge-5.12,l.run+7.);
       if(abs(q.x)<1.3&&q.y>0.&&q.y<5.6){
         bool only=q.y>2.9;
@@ -276,7 +276,7 @@ void paintedLanes(inout Street r,Lane l,vec2 p){
     float turn=pick>.84?1.:pick>.68?-1.:0.;
     legend=max(legend,inside(arrow(vec2(l.edge-1.82,l.run-8.6),turn),px));
   }
-  if(legend>0.)coat(r,vec3(.58,.57,.535),legend*paintLeft(r,l.at,.05,.06,px));
+  if(legend>0.)layPaint(r,vec3(.58,.57,.535),legend*paintLeft(r,l.at,.05,.06,px));
 }
 `
 
@@ -339,10 +339,10 @@ void markSurface(inout Surface s){
     // Acrylic colour coat on courts, tracks and door mats.
     r.tyre=0.;
     r.low=2.2*(r.mid.r-.5);
-    coat(r,base*.82,.93*smoothstep(.05,.4,paintLeft(r,l.at,.05,-.4,px)));
+    layPaint(r,base*.82,.93*smoothstep(.05,.4,paintLeft(r,l.at,.05,-.4,px)));
     r.rough=.74;
     l.edge=0.;l.straight=1.;
-  }else coat(r,base*vec3(.84,.85,.86),paintLeft(r,l.at,rim,.02+.2*hash12(floor(center2()*.37)),px));
+  }else layPaint(r,base*vec3(.84,.85,.86),paintLeft(r,l.at,rim,.02+.2*hash12(floor(center2()*.37)),px));
   layStreet(s,r,p,l,1.);
 }
 `

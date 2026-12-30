@@ -26,13 +26,5 @@ void skylineSurface(inout Surface s){
   float glass=step(.2,cell.x)*step(.35,cell.y)*step(abs(face.y),.5)*(1.-smoothstep(300.,900.,dist)*.6);
   s.albedo=mix(base,vec3(.03),glass*.8);s.rough=mix(.8,.2,glass);
 }
-void paintSurface(inout Surface s){s.rough=.14;s.f0=.05;}
-void tyreSurface(inout Surface s){s.albedo=vec3(.022);s.rough=.85;}
-void glassSurface(inout Surface s){s.albedo=base*.1;s.rough=.05;s.f0=.06;}
-void personSurface(inout Surface s){s.rough=seed==1.?.5:.8;s.kind=2;}
-void metalSurface(inout Surface s){s.rough=.45;s.f0=.05;}
-void glowSurface(inout Surface s){s.albedo=base*.3;s.emit=base*3.;}
-void deviceSurface(inout Surface s){s.rough=.35;s.metal=1.;}
-void signSurface(inout Surface s){s.rough=.6;}
 void structureSurface(inout Surface s){s.rough=.85;}
 `
