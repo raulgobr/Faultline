@@ -4,11 +4,13 @@ import {fighterPieces,marks,along} from './fighter-mesh.js'
 // The jet of the city's air wing and its missiles, put together from the
 // meshes in fighter-mesh.js. fleet.js calls fighter() like the builders of the
 // other units, and poseFighter() on every step.
-const TOP=0x616c75,SIDE=0x8d969c,BELOW=0xa3abaf,RADOME=0x7c868c,CAP=0x1c5a72,SAND=0xd9a441
-const STEEL=0x57524d,SOOT=0x0c0e10,SEAM=0x4a5359,TINT=0x20282c,DART=0xd9dbd6,BAND=0xb98a1e
+const TOP=0x5b6165,SIDE=0x82888b,BELOW=0x989da0,RADOME=0x6f7579,CAP=0x17617a
+const STEEL=0x57524d,SOOT=0x0c0e10,SEAM=0x4a5359,TINT=0x2b353b,DART=0xd9dbd6,BAND=0xb98a1e
 const RED=0xff2a20,GREEN=0x2dff86,CLEAR=0xfff1da
 const HALF_HEIGHT=2.44,X=vec(1,0,0),NONE=vec(),ALONG=rot(Math.PI*.5)
 const sides=[1,-1]
+// Enough of the shape for a clean shadow.
+const casters=['jetNose','jetTop','jetSides','jetUnder','jetPods','jetTailTop','jetTailTopL','jetFlapTop','jetFlapTopL','jetRudder']
 
 // Where the missiles hang, measured from the centre of the unit, in the order
 // in which they leave: the outer pair first, one side after the other.
@@ -18,7 +20,7 @@ const centred=([x,y,z])=>vec(x,y-HALF_HEIGHT,z)
 export const NOZZLE=centred(marks.nozzle)
 export const TIPS=[-1,1].map(side=>centred([side*marks.tip[0],marks.tip[1],marks.tip[2]]))
 export const ROOTS=[-1,1].map(side=>centred([side*.95,2.5,along(7)]))
-export const LIGHTS=[[-4.86,2.25,along(9.62),RED],[4.86,2.25,along(9.62),GREEN],[0,2.62,along(14.2),CLEAR]]
+export const LIGHTS=[[-4.86,2.25,along(9.62),RED],[4.86,2.25,along(9.62),GREEN],[0,2.74,along(14.02),CLEAR]]
   .map(([x,y,z,color])=>({p:centred([x,y,z]),color}))
 
 // A part that comes and goes keeps its size aside. Nothing with no size is drawn.
@@ -51,11 +53,13 @@ export function fighter({u,box,hull,joint,muzzle,flash}){
   piece('jetMouth',BELOW)
   piece('jetDark',SOOT)
   piece('jetPetals',STEEL,M.METAL)
-  piece('jetCanopy',TINT,M.GLASS)
+  cockpit(box,piece)
+  piece('jetMarks',CAP)
   fine('jetBow',TOP)
   fine('jetSeams',SEAM)
   fine('jetProbe',0xb9bcb8,M.METAL)
   surfaces({u,joint,piece})
+  u.casters=casters.map(name=>u.parts.find(a=>a.shape===name))
   u.plain=plainFighter()
   u.darts=RAILS.map(r=>{
     const stick=sized(part(r.x,r.y,r.z,.24,2.9,.24,DART,M.PLAIN,ALONG,'drum'))
@@ -68,6 +72,18 @@ export function fighter({u,box,hull,joint,muzzle,flash}){
   flash(0,4.93,along(14.4),.05,.07,.22,RED,2)
   flash(0,1.5,along(7.4),.12,.05,.2,RED,3)
   muzzle(-.8,2.36,along(4.9))
+}
+// Close by, effects-jets.js draws the canopy as clear glass over the pilot.
+// Farther away the same shape is a plain dark pane.
+function cockpit(box,piece){
+  piece('jetCanopy',TINT,M.GLASS).far=true
+  const inside=(y,s,sx,sy,sz,c,shape='ball',m=M.PLAIN,q=ID)=>{box(0,y,along(s),sx,sy,sz,c,m,q,shape).near=true}
+  inside(3.02,4.72,.27,.29,.31,0xb9beb9)
+  inside(3,4.62,.225,.13,.17,0x15191c,'ball',M.GLASS)
+  inside(2.68,4.8,.46,.44,.27,0x59614c,'trim',M.PLAIN,rot(.22))
+  inside(2.84,5.06,.34,.62,.14,0x22262a,'trim',M.PLAIN,rot(.32))
+  inside(2.6,3.98,.5,.2,.42,0x1b1f22,'trim',M.PLAIN,rot(.2))
+  inside(2.83,4.02,.17,.24,.012,0x3c6a5c,'box',M.GLASS,rot(.5))
 }
 // What other bodies hit. The fuselage, then wings, tail, fin and tanks.
 function body(hull){
@@ -94,7 +110,7 @@ function surfaces({u,joint,piece}){
     move.flaps.push(flap)
     move.tails.push(tail)
   }
-  move.rudder=joint(...marks.rudder,()=>piece('jetRudder',TOP))
+  move.rudder=joint(...marks.rudder,()=>piece('jetRudder',SIDE))
   move.rudder.axis=vec(0,1,.24).normalize()
 }
 
@@ -140,7 +156,7 @@ function plainFighter(){
   add(0,2.1,-3.4,1,2,1.05,SIDE,ALONG,'drum')
   add(0,2.05,2.1,1.5,9.2,1.62,SIDE,ALONG,'drum')
   add(0,1.4,-.2,1.3,.7,4.6,BELOW)
-  add(0,2.95,-3.1,.72,.62,2.2,TINT,ID,'ball',M.GLASS)
+  add(0,2.72,-3.1,.76,2.3,1.04,TINT,ALONG,'drum',M.GLASS)
   add(0,2.1,6.75,1.1,1,1.1,STEEL,ALONG,'drum',M.METAL)
   for(const side of sides){
     add(side*1.75,2.25,2.35,1.9,.16,3.7,TOP)

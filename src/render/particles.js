@@ -2,6 +2,7 @@ import {NoiseVolume} from './particles-noise.js'
 import {Clouds} from './particles-cloud.js'
 import {Lamps} from './particles-light.js'
 import {ShardPass} from './particles-shards.js'
+import {StreamerPass} from './particles-streamers.js'
 
 // Smoke, fire, sparks, glass and light, blended into the lit image after
 // everything solid. `fx` is {alpha, glow, source}: the instance lists that
@@ -19,6 +20,7 @@ export class Particles{
     this.clouds=new Clouds(ctx,this.noise,light)
     this.lamps=new Lamps(ctx,this.noise,light)
     this.shards=new ShardPass(ctx,light)
+    this.streamers=new StreamerPass(ctx,this.noise,light)
     this.fbo=ctx.gl.createFramebuffer()
   }
   resize(width,height){this.clouds.resize(width,height)}
@@ -52,6 +54,7 @@ export class Particles{
     gl.enable(gl.BLEND)
     gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
     this.clouds.composite(g)
+    if(source?.streamers)this.streamers.render(g,source.streamers,this.clock(frame,source))
     this.lamps.render(g,fx.alpha,fx.glow,this.pass)
     if(source?.shards)this.shards.render(g,source.shards,this.clock(frame,source),cloudy?this.clouds.image.texture:null)
     gl.disable(gl.BLEND)
@@ -59,5 +62,8 @@ export class Particles{
     gl.depthMask(true)
     gl.enable(gl.DEPTH_TEST)
   }
-  release(){this.shards.release()}
+  release(){
+    this.shards.release()
+    this.streamers.release()
+  }
 }

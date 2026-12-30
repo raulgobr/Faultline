@@ -1,5 +1,5 @@
 import {TAU} from './common.js'
-import {Mesh,merge,sheet,sweep,strip,round,lathe,spline,cut,box2,steps,mix,smooth,vertex} from './automotive-mesh.js'
+import {Mesh,merge,sheet,sweep,strip,bar,lathe,spline,cut,rounded,steps,mix,smooth,vertex} from './automotive-mesh.js'
 
 // The skin of the city's jet, lofted in metres. x points right, y up from the
 // ground it would stand on, z back. Positions along it are measured from the
@@ -70,14 +70,15 @@ const flapSkin=side=>lifting(wing,steps(flap[0]+.012,flap[1]-.012,3),[FLAP+.004,
 const tailSkin=side=>lifting(tail,[tail.root,1.6,2.1,2.42,2.62,tail.tip],[...chords.slice(0,-1),.75,1],side)
 
 // Right-hand face of the fin. v is the height above the ground.
-const fin={foot:2.6,top:4.88,front:y=>13.52-(4.8-y)*1.09-.5*smooth(3.1,2.6,y),back:y=>14.12+(y-2.7)*.24,rudder:.71}
+// Its foot ends above the nozzle, or it would show inside.
+const fin={foot:2.68,top:4.88,front:y=>13.52-(4.8-y)*1.09-.5*smooth(3.1,2.6,y),back:y=>14.12+(y-2.7)*.24,rudder:.71}
 const blade=(y,u)=>{
   const a=fin.front(y),chord=fin.back(y)-a
   return [.028*chord*camber(u)*mix(1,.72,smooth(2.6,4.88,y)),y,along(a+u*chord)]
 }
 const upright=(ys,us)=>sheet(ys,us,blade,{h:.004,k:.0015,uv:(y,u)=>[u,y]})
 const finSkin=ys=>merge(upright(ys,[0,.006,.03,.1,.25,.5,fin.rudder]),
-  ...[[2.6,3],[4.5,4.88]].filter(([a,b])=>a>=ys[0]&&b<=ys.at(-1)).map(([a,b])=>upright([a,b],[fin.rudder,.86,1])))
+  ...[[fin.foot,3],[4.5,fin.top]].filter(([a,b])=>a>=ys[0]&&b<=ys.at(-1)).map(([a,b])=>upright([a,b],[fin.rudder,.86,1])))
 
 // Lathes turn around y. This lays them down with their nose to the front.
 const laid=(profile,n,x=0,y=0,s=0,options)=>lathe(profile,n,options).turned(0,TAU/4).moved(x,y,along(s))
@@ -86,7 +87,8 @@ const bullet=(length,r)=>[[.004,0],[r*.34,length*.02],[r*.62,length*.055],[r*.86
 
 // --- Pieces of the airframe, each one mesh in one colour --------------------
 const ss=[.76,.84,.92,1.1,1.3,1.6,1.95,2.4]
-const cockpit={from:3.62,to:5.72,half:.37}
+// The opening stays under the canopy, which narrows towards the front.
+const cockpit={from:3.86,to:5.72,half:s=>mix(.26,.37,smooth(3.7,4.5,s))}
 function nose(){
   return sheet(ss,steps(0,Math.PI,14),hump,{h:.01,uv})
 }
@@ -95,7 +97,7 @@ const DIVIDE=1.12
 function back(){
   const rows=[2.4,2.7,3,3.3,3.6,4,4.4,4.8,5.2,5.6,6,6.4,6.9,7.4,8.2,9,10,11,12,12.6,13.2,13.75]
   const skin=sheet(rows,steps(0,DIVIDE,6),hump,{uv,ab:(s,a,p)=>[s,p[0]]})
-  const [,rest]=cut(skin,box2(cockpit.from,cockpit.to,-1,cockpit.half))
+  const {from,to,half}=cockpit,[,rest]=cut(skin,rounded([[from,-1],[to,-1],[to,half(to)],[4.4,half(4.4)],[from,half(from)]],.2))
   return rest
 }
 function flanks(){
@@ -113,13 +115,14 @@ function mouth(rows){
   },{flip:true,h:.05})
 }
 function roots(side){
-  const rows=[4.55,4.8,5,5.3,5.6,5.9,6.2,6.55,6.9,7.25,7.6,8.3,10,11.75,12.5,13.2,14.2]
-  return sheet(rows,[0,.3,.55,.75,.9,1],plate(side),{flip:side<0,uv})
+  const rows=[4.55,4.8,5,5.3,5.6,5.9,6.2,6.55,6.9,7.25,7.6,8.3,10,11.75,12.5,13.2]
+  // Behind the fuselage only the outer part goes on, beside the nozzle.
+  return merge(sheet(rows,[0,.3,.55,.75,.9,1],plate(side),{flip:side<0,uv}),sheet([13.2,14.2],[.55,.75,.9,1],plate(side),{flip:side<0,uv}))
 }
 // The blunt end of the shelves, where the air brakes sit.
 function stern(){
   const m=new Mesh(),at=(t,side)=>vertex(plate(side)(14.2,t),[0,0,1])
-  for(const [a,b] of [[.4,.6],[.6,.8],[.8,1]])m.quad(at(a,1),at(b,1),at(b,-1),at(a,-1))
+  for(const [a,b] of [[.55,.75],[.75,.9],[.9,1]])m.quad(at(a,1),at(b,1),at(b,-1),at(a,-1))
   return m
 }
 function ventral(){
@@ -139,6 +142,20 @@ const dome=(s,a)=>{
 const arch=steps(0,TAU/4,8)
 const canopy=()=>sheet([3.24,3.34,3.45,3.6,3.75,3.95,4.15,4.4,4.6,4.85,5.05,5.3,5.5,5.72],arch,dome,{h:.01,uv})
 const fairing=()=>sheet([5.72,5.95,6.2,6.45,6.7,6.9],arch,dome,{h:.01,uv})
+// The tub under the canopy, up to the edge that is cut into the back.
+const sill=s=>{
+  const [w,top,,mid,e]=spine(s)
+  return mid+(top-mid)*Math.sqrt(1-(cockpit.half(s)/w)**(2/e))**e
+}
+function tub(){
+  const {from,to,half}=cockpit
+  return sheet([from,...steps(from+.1,to-.1,5),to],steps(-1,1,8),(s,t)=>{
+    const deep=.62*Math.min(1,(s-from)*8,(to-s)*8)
+    return [half(s)*Math.sin(t*TAU/4)*1.01,sill(s)-.004-deep*Math.cos(t*TAU/4),along(s)]
+  },{up:true})
+}
+// The frame along both sides of the canopy.
+const rails=()=>sweep(steps(3.32,6.6,14).map(s=>{const p=dome(s,TAU/4);return vertex([p[0]*.985,p[1],p[2]],[.8,.6,0])}),bar(.06,.018))
 const bow=(s,w)=>sweep(arch.map(a=>{const p=dome(s,a);return vertex(p,[Math.sin(a),Math.cos(a),0])}),strip(w,.004))
 
 const nozzle={from:13.72,to:14.78,wide:.605,narrow:.5}
@@ -206,31 +223,77 @@ function dartFins(){
   return out
 }
 const dartBands=()=>merge(lathe([[dart.r+.002,-.84],[dart.r+.002,-.78]],14),lathe([[dart.r+.002,.52],[dart.r+.002,.6]],14)).turned(0,TAU/4)
-// A pointed flame along +z, one long and one wide.
-const plume=()=>lathe([[.36,0],[.46,.06],[.5,.16],[.47,.34],[.37,.56],[.22,.79],[.004,1]],16).turned(0,TAU/4)
+// A pointed flame along +z, one long and one wide. Light without a body is
+// drawn stronger where a face looks at the eye. The normals turn back along
+// the flame, so its tail fades out instead of ending in a hard cone.
+const plume=()=>lathe([[.36,0],[.46,.06],[.5,.16],[.485,.3],[.44,.45],[.37,.6],[.28,.75],[.17,.88],[.004,1]],16).turned(0,TAU/4).map(v=>{
+  const lean=smooth(.12,1,v[2])*TAU/4,r=Math.hypot(v[3],v[4])||1
+  v[3]*=Math.cos(lean)/r;v[4]*=Math.cos(lean)/r;v[5]=Math.sin(lean)
+})
+
+// Dark plates inside the gaps around the rudder and the flaps.
+function gaps(){
+  const inner=side=>sheet([2.96,4.54],[fin.rudder-.03,fin.rudder+.05],(y,u)=>{const p=blade(y,u);return [p[0]*.6*side,p[1],p[2]]},{flip:side<0})
+  const slot=side=>sheet([flap[0]-.02,flap[1]+.02],[FLAP-.03,FLAP+.04],(x,u)=>{
+    const p=surface(wing,side)(x,u)
+    return [p[0],WING+(p[1]-WING)*.6,p[2]]
+  },{flip:side>0})
+  return merge(inner(1),slot(1),slot(-1))
+}
+
+// --- Markings of the Breakwater air wing: its letters and three waves -------
+const letters=[[[0,0],[0,1],[.46,1],[.6,.88],[.6,.64],[.46,.52],[0,.52]],[[.46,.52],[.64,.38],[.64,.14],[.48,0],[0,0]],
+  [[.86,1],[1.06,0],[1.27,.72],[1.48,0],[1.68,1]]]
+const waves=[0,1,2].map(k=>steps(0,1,12).map(t=>[t*1.5-k*.12,.36*k+.1*Math.sin(t*TAU*1.5)]))
+// Strokes in the plane of a surface: at(x,y) gives the point and its normal.
+const strokes=(lines,at,w)=>merge(...lines.map(l=>sweep(l.map(([x,y])=>at(x,y)),strip(w,.007))))
+function finMarks(){
+  const out=new Mesh()
+  for(const side of [1,-1]){
+    // Both sides read from left to right.
+    const at=(size,s,y0)=>(x,y)=>{
+      const h=y0+y*size,chord=fin.back(h)-fin.front(h)
+      const p=blade(h,(s+(side>0?1.7-x:x)*size-fin.front(h))/chord)
+      return vertex([p[0]*side,p[1],p[2]],[side,0,0])
+    }
+    out.add(strokes(letters,at(.36,13.12,3.32),.052),strokes(waves,at(.42,13.3,3.92),.05))
+  }
+  return out
+}
+// One emblem on top of the left wing and one below the right wing.
+function wingMarks(){
+  // In front of the flaps, so that no seam cuts through it.
+  const at=(side,face)=>(x,y)=>{
+    const out=2.75+(x-.7)*.8,front=wing.front(out),s=10.12+(.36-y)*face
+    const p=surface(wing,face)(out,(s-front)/(wing.back()-front))
+    return vertex([p[0]*side,p[1],p[2]],[0,face,0])
+  }
+  return merge(strokes(waves,at(-1,1),.11),strokes(waves,at(1,-1),.11))
+}
 
 // Pieces of a unit, with the box that each instance is scaled to.
 let made=null
 function build(){
   const pack=mesh=>{const box=mesh.bounds();return {mesh:mesh.pack(box),box}}
-  const ys=[2.6,2.8,3,3.4,3.9,4.42]
+  const ys=[fin.foot,2.8,3,3.4,3.9,4.42]
   const pieces={
     jetNose:nose().both(),
-    jetTop:merge(back(),roots(1),wingSkin(1),fairing(),finSkin(ys)).both(),
-    jetFinTop:finSkin([4.42,4.5,4.88]).both(),
-    jetSides:merge(flanks(),duct(),ventral(),collar()).both(),
+    jetTop:merge(back(),roots(1),wingSkin(1),fairing()).both(),
+    jetFinTop:finSkin([4.42,4.5,fin.top]).both(),
+    jetSides:merge(flanks(),duct(),ventral(),finSkin(ys)).both(),
     jetUnder:merge(roots(-1),wingSkin(-1),rib(wing,wing.tip,[0,.03,.25,.5,1],1),stern()).both(),
     jetPods:merge(tank(),pylon(1.81,7.3,10.9,1.7),pylon(3.05,9.35,11.35,1.93),pylon(3.99,10.05,11.5,1.93),tipRail()).both(),
     jetMouth:merge(mouth([[4.98,0],[4.955,.012],[4.965,.035],[5.02,.05],[5.4,.06]])).both(),
-    jetDark:merge(mouth([[5.4,.06],[6.4,.12],[7.2,.42]]),throat()).both(),
+    jetDark:merge(mouth([[5.4,.06],[6.4,.12],[7.2,.42]]).both(),throat(),tub(),gaps().both()),
     jetCanopy:canopy().both(),
-    jetBow:merge(bow(5.72,.09),bow(3.3,.05)).both(),
-    jetPetals:petals(),
+    jetBow:merge(bow(5.72,.09),rails()).both(),
+    jetMarks:merge(finMarks(),wingMarks()),
+    jetPetals:merge(petals(),collar()),
     jetSeams:seams().both(),
     jetProbe:probe(),
     jetFlapTop:flapSkin(1),jetFlapLow:flapSkin(-1),
     jetTailTop:tailSkin(1),jetTailLow:tailSkin(-1),
-    jetRudder:upright([3.02,3.5,4,4.48],[fin.rudder+.008,.86,1]).both(),
+    jetRudder:upright([3.004,3.5,4,4.496],[fin.rudder+.008,.86,1]).both(),
     dartBody:dartBody(),dartFins:dartFins(),dartBands:dartBands(),
     plume:plume()
   }
@@ -249,4 +312,3 @@ export const marks={
   rudder:[0,3.6,along(mix(fin.front(3.6),fin.back(3.6),fin.rudder))],
   tip:[4.9,WING,along(12.1)]
 }
-export {round}

@@ -63,7 +63,13 @@ const setup=`(async()=>{
   return units.length
 })()`
 const wing=code=>({eval:`(()=>{const {wing}=run;return ${code}})()`})
-const place=JSON.stringify(at)
+const place=JSON.stringify(at),stage=[[3,66,96],[0,140,-120]]
+// A camera beside the thing that `who` names, wherever it has got to.
+const beside=(shot,who,eye,aim,fov)=>[
+  {eval:`(()=>{const p=${who}.p.toArray(),off=d=>p.map((v,k)=>v+d[k]);
+    (run.spots??={})['${shot}']={eye:off([${eye}]),target:off([${aim}])};return p.map(Math.round)})()`},
+  {shot,spot:shot,fov}
+]
 
 export const fighter=[
   {tick:2},{eval:setup},
@@ -75,17 +81,29 @@ export const fighter=[
   // A low pass over the avenue, as the player on the street sees it.
   wing(`(wing.clear(),run.pass=wing.jet([-60,118,330],[.08,0,-1],{burner:1,bank:.25,load:1.4}),wing.fly(1.7))`),
   still('pass-street',[4.5,1.86,82],[-28,110,20],72),
-  wing(`(run.pass.load=6.5,run.pass.climb=62,run.pass.bank=.9,run.pass.stick={pitch:.9,roll:.2},wing.fly(.6))`),
-  still('pass-break',[4.5,1.86,82],[0,120,-90],72),
-  // Two missiles on their way to the camera.
-  wing(`(wing.clear(),run.pass=wing.jet([-230,190,-520],[.36,-.12,.93],{burner:.7,speed:150}),
-    wing.fly(1.6,i=>{if(i===12||i===50)wing.launch(run.pass,[4,2,82])}))`),
-  still('launch-street',[4.5,1.86,82],[-110,110,-200],72),
-  wing('wing.fly(.9)'),still('launch-late',[4.5,1.86,82],[-70,80,-120],72),
+  // The turn away with vapour on the wings, from a roof and from beside it.
+  wing(`(wing.clear(),run.pass=wing.jet([-46,128,170],[-.04,.05,-1],{burner:1,load:1.2}),wing.fly(.9),
+    Object.assign(run.pass,{load:6.6,climb:64,bank:.95,stick:{pitch:.9,roll:.2}}),wing.fly(.6))`),
+  still('break-roof',[3,66,96],[-30,150,-80],72),
+  ...beside('break-near','run.pass',[38,12,30],[0,0,6],58),
+  // Two missiles on their way down the avenue, then a hit jet.
+  wing(`(wing.clear(),run.pass=wing.jet([6,205,-690],[-.01,-.05,1],{burner:.7,speed:150}),
+    wing.fly(1.2,i=>{if(i===6||i===42)wing.launch(run.pass,[4,6,40])}))`),
+  still('launch-street',[4.5,1.86,82],[4,115,-300],62),
+  wing('wing.fly(.7)'),still('launch-late',[4.5,1.86,82],[4,95,-200],62),
+  wing(`(run.pass.failing=true,run.pass.burner=0,run.pass.climb=-9,run.pass.bank=.5,wing.fly(1.3))`),
+  still('failing',[4.5,1.86,82],[4,120,-100],72),
+  ...beside('failing-near','run.pass',[26,4,-18],[0,0,-12],60),
   // Close to a missile in flight.
   wing(`(wing.clear(),run.dart=wing.launch(wing.jet([200,130,220],[0,0,-1]),[200,130,-900]),wing.fly(1))`),
-  {eval:`(()=>{const p=run.dart.p;run.spots={dart:{eye:[p.x+3.4,p.y+.9,p.z-3.2],target:[p.x,p.y,p.z+.6]}};return p.toArray()})()`},
-  {shot:'missile',spot:'dart',fov:50},
-  wing(`(wing.clear(),wing.jet([-160,150,-900],[.2,0,.98],{burner:1}),wing.jet([-110,160,-960],[.2,0,.98],{burner:1}),wing.fly(.5))`),
-  still('jet-far',[4.5,60,82],[-100,130,-700],72)
+  ...beside('missile','run.dart',[3.4,.9,-3.2],[0,0,.6],50),
+  ...beside('missile-line','run.dart',[22,4,-6],[0,0,14],62),
+  // As far away as they come from, and halfway.
+  wing(`(wing.clear(),wing.jet([-5,215,-1090],[0,0,1],{burner:.35}),wing.jet([12,205,-520],[0,0,1],{burner:1}),wing.fly(.4))`),
+  still('jet-far',[4.5,1.86,82],[4,115,-500],40),
+  // What the whole attack costs: the same view with and without it.
+  wing('wing.clear()'),still('cost-none',...stage,72),
+  wing(`(run.pair=[[-34,150,120],[30,164,160]].map(p=>wing.jet(p,[-.02,.02,-1],{burner:1,load:6,speed:150})),
+    wing.fly(2.2,i=>{if(i===20||i===50)for(const u of run.pair)wing.launch(u,[u.p.x*.3,20,-560])}))`),
+  still('cost-all',...stage,72)
 ]
