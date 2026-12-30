@@ -20,6 +20,7 @@ import {deploy,nozzle,firefight,respond} from './crowd-crews.js'
 import {MOOD,traitOf,readMood,hesitate,trip,rise,limp,forget} from './crowd-mood.js'
 import {Danger} from './crowd-danger.js'
 import {RING,nearMiss} from './crowd-blast.js'
+import {inView} from './spawn-sight.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -140,7 +141,8 @@ export class CrowdSim{
       if(Math.abs(p.x-tower.x)<tower.w*.5+r&&Math.abs(p.z-tower.z)<tower.d*.5+r)return true
     }
     const items=this.bins.get(tile(p.x,p.z))
-    if(items)for(const item of items)if(item!==ignore&&overlaps(item,p.x,p.z,r))return true
+    // A wreck lies in the bins as an outline of its own. The piece is the car.
+    if(items)for(const item of items)if((item.piece||item)!==ignore&&overlaps(item,p.x,p.z,r))return true
     if(this.parkedOver(p,r,ignore))return true
     const x0=Math.floor((p.x-r)/TILE),x1=Math.floor((p.x+r)/TILE)
     const z0=Math.floor((p.z-r)/TILE),z1=Math.floor((p.z+r)/TILE)
@@ -549,8 +551,11 @@ export class CrowdSim{
       }
       const d=a.p.distanceToSquared(eye)
       if(a.transient<time&&d>48**2&&this.canRecycle(a)){
-        this.remove(i)
-        continue
+        if(d>seen||!inView(this.arena,a.p,a.p.y+1)){
+          this.remove(i)
+          continue
+        }
+        a.transient=time+1.5+a.trait
       }
       const span=this.span(a,d)
       a.due=tick+span

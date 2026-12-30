@@ -9,6 +9,7 @@ import {destination,relocate} from './navigation.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
 import {pedestrianHead} from './crowd-model.js'
+import {inView,flyIn} from './spawn-sight.js'
 
 // Each new building is a separate incident. Subsequent shears of the
 // same tower add only newly lost floors. An arcade combo never changes this.
@@ -52,6 +53,10 @@ const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0
 const vision={helicopter:207,tank:159,apc:129,patrol:76}
 const settleTime=.64
 const parkedLimit=8
+// Aircraft hurry to the scene and home again, and are gone beyond this range.
+const TRANSIT=36,HORIZON=650
+// Seconds for which a call waits for a street that the player cannot see.
+const PATIENCE=15,LAPSED=6
 
 // Both seats must have unloaded. An officer waiting for the second door
 // to clear is still aboard. Armored units retain a separate turret crew.
@@ -93,6 +98,7 @@ export class Response {
     this.wrecks=[]
     this.reserve={}
     this.rejected={}
+    this.calls={}
     this.strength={}
     this.eligible=[]
     this.hp=100
@@ -328,6 +334,12 @@ export class Response {
   }
 
 
+  canWait(kind){
+    const t=this.arena.time,call=this.calls[kind]
+    const since=call&&t-call.last<LAPSED?call.since:t
+    this.calls[kind]={since,last:t}
+    return t-since<PATIENCE
+  }
   deploy(kind,target,fire=null){
     const u=buildUnit(kind)
     const n=++this.serial
@@ -337,16 +349,17 @@ export class Response {
       // Reuse a vacant altitude band after a loss, even when the middle
       // aircraft fell first. A search starts independently of camera yaw.
       let prior=0
-      while(this.units.some(a=>a.kind===kind&&a.hp>0&&a.band===prior*13))prior++
-      const approachAngle=this.searching||this.lostAt!==undefined?n*2.39:-this.observedYaw
-      u.orbit=approachAngle-.53+prior*TAU/3
+      while(this.units.some(a=>a.kind===kind&&a.hp>0&&!a.leaving&&a.band===prior*13))prior++
+      const approachAngle=this.searching||this.lostAt!==undefined?n*2.39:Math.PI-this.observedYaw
       u.radius=42+prior*10
       u.band=prior*13
       u.turn=prior===1?-.235:.214
-      const x=target.x+Math.sin(u.orbit)*(u.radius+37),z=target.z-Math.cos(u.orbit)*(u.radius+37)
-      u.p.set(x,Math.max(target.y+17+u.band,this.clearance(x,z)+3),z)
-      u.q.copy(rot(0,Math.atan2(x-target.x,z-target.z)))
-    }else if(approach(this.arena,u,target,n,fire)===false)return null
+      u.orbit=flyIn(this.arena,target,approachAngle+prior*.52,
+        (x,z)=>Math.max(target.y+17+u.band,this.clearance(x,z)+3),u.p)
+      u.inbound=true
+      u.q.copy(rot(0,Math.atan2(u.p.x-target.x,u.p.z-target.z)))
+    }else if(approach(this.arena,u,target,n,fire,this.canWait(kind))===false)return null
+    delete this.calls[kind]
     this.arena.objects.push(u)
     this.arena.physics.attach(u,true)
     this.units.push(u)
@@ -376,7 +389,7 @@ export class Response {
     const active=this.strength,eligible=this.eligible
     active.apc=active.patrol=active.helicopter=active.tank=eligible.length=0
     let total=0
-    for(const u of this.units)if(u.hp>0&&u.kind!=='engine'){
+    for(const u of this.units)if(u.hp>0&&u.kind!=='engine'&&!u.leaving){
       active[u.kind]++
       total++
     }
@@ -406,16 +419,17 @@ export class Response {
   }
 
   fly(u,dt){
-    const target=this.lastKnown
-    if(this.level&&!this.hidden&&u.turn)adjustOrbit(u,dt,target,()=>{
+    const target=u.leaving??this.lastKnown
+    if(this.level&&!this.hidden&&u.turn&&!u.leaving)adjustOrbit(u,dt,target,()=>{
       const d=sight.subVectors(target,u.p).length()
       return d>1&&!!cover(this.arena,u.p,sight.multiplyScalar(1/d),d-.3,u)
     })
     u.orbit+=dt*u.turn
     const x=target.x+Math.sin(u.orbit)*u.radius
     const z=target.z-Math.cos(u.orbit)*u.radius
-    const dx=x-u.p.x,dz=z-u.p.z
-    const k=Math.min(1,20/Math.max(1,Math.hypot(dx,dz)))*.99
+    const dx=x-u.p.x,dz=z-u.p.z,left=Math.hypot(dx,dz)
+    if(left<45)u.inbound=false
+    const k=Math.min(1,(u.inbound||u.leaving?TRANSIT:20)/Math.max(1,left))*.99
     // Test the actual banked course after steering. A distant narrow
     // spire cannot fall between point samples, and running out of climb
     // time limits ground speed instead of teleporting the airframe.
@@ -738,7 +752,7 @@ export class Response {
         if(hit)visible=false
       }
       const settled=u.resting||u.body.isSleeping()
-      const protectedView=d<20||visible&&d<155||!settled&&d<54
+      const protectedView=d<20||visible||!settled&&d<54
       if(!excess&&protectedView){w.review=t+.8;continue}
       const rank=(settled?130:0)+(visible?0:210)+Math.min(d,275)+(d<20?-380:0)
         +(u.thrown?-330:0)+clamp(t-w.at,-24,24)
@@ -751,9 +765,36 @@ export class Response {
     }
   }
 
+  // Fly on past the player, or straight away from them, and climb.
+  depart(u){
+    const away=spare.subVectors(u.p,this.player.eye).setY(0)
+    if(away.lengthSq()<1)away.set(u.v.x,0,u.v.z+.01)
+    u.leaving=away.setLength(HORIZON*1.5).add(u.p).clone().setY(u.p.y+14)
+    u.fired=0
+  }
+  // Returns true once the aircraft is out of the picture.
+  flyHome(u,dt,t){
+    this.fly(u,dt)
+    u.viewDistance=u.p.distanceTo(this.player.eye)
+    updateUnit(u,dt,t,FORWARD)
+    u.body.setNextKinematicTranslation(u.p)
+    u.body.setNextKinematicRotation(u.q)
+    if(t<u.reviewAt)return false
+    u.reviewAt=t+.5
+    return u.viewDistance>HORIZON||u.viewDistance>60&&!inView(this.arena,u.p,u.p.y,u)
+  }
+  // The one that nobody would miss: out of the picture, then far away.
+  idlest(eye){
+    let best=0,rank=-1
+    this.parked.forEach((u,i)=>{
+      const score=u.p.distanceTo(eye)+(inView(this.arena,u.p,u.p.y+.6,u)?0:1e4)
+      if(score>rank){rank=score;best=i}
+    })
+    return best
+  }
   standDown(u,t){
     const eye=this.player.eye
-    if(u.kind==='helicopter'||u.p.distanceToSquared(eye)>155*155){
+    if(u.p.distanceToSquared(eye)>155*155&&!inView(this.arena,u.p,u.p.y+.6,u)){
       this.arena.remove(u)
       return
     }
@@ -771,12 +812,8 @@ export class Response {
     u.reviewAt=t+.8
     this.parked.push(u)
     if(this.parked.length>parkedLimit){
-      let far=0
-      for(let i=1;i<this.parked.length;i++){
-        if(this.parked[i].p.distanceToSquared(eye)>this.parked[far].p.distanceToSquared(eye))far=i
-      }
-      this.arena.remove(this.parked[far])
-      this.parked.splice(far,1)
+      const [spareUnit]=this.parked.splice(this.idlest(eye),1)
+      this.arena.remove(spareUnit)
     }
   }
 
@@ -789,7 +826,7 @@ export class Response {
         u.reviewAt=t+.5
         const delta=spare.subVectors(u.p,eye)
         const d2=delta.lengthSq()
-        if(d2<155*155&&(!dir||delta.dot(dir)>-12)){
+        if(d2<155*155&&(!dir||delta.dot(dir)>-12)||inView(this.arena,u.p,u.p.y+.6,u)){
           u.parts=d2<65*65?u.full:u.distant
           continue
         }
@@ -818,6 +855,12 @@ export class Response {
         this.descend(u,dt,t)
         continue
       }
+      if(u.leaving){
+        if(!this.flyHome(u,dt,t))continue
+        this.arena.remove(u)
+        this.units.splice(i,1)
+        continue
+      }
       const rescue=u.kind==='engine'
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
       const excess=!waves[this.level].includes(u.kind)
@@ -826,6 +869,10 @@ export class Response {
       const empty=crewLost(u)
       if(empty||dismiss&&(!this.level||this.hidden||u.p.distanceTo(this.player.eye)>67||u.age>45)){
         if(empty&&u.kind==='patrol')this.reserve.patrol=t+period.patrol
+        if(u.kind==='helicopter'){
+          this.depart(u)
+          continue
+        }
         this.standDown(u,t)
         this.units.splice(i,1)
         continue
