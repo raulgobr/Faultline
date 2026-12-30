@@ -246,6 +246,23 @@ body:not([data-screen="pause"]):not([data-screen="end"]) .shade { display: none 
 }
 #loading .slashes { color: var(--amber); margin-bottom: .14em; animation: pulse 1s infinite alternate }
 @keyframes pulse { from { opacity: .2 } to { opacity: 1 } }
+/* One line for the menu and the loading screen. */
+#progress {
+  position: fixed;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(var(--amber),var(--amber)) left / calc(var(--part,0) * 100%) 100% no-repeat, #e8f4ff21;
+  pointer-events: none;
+}
+#progress span {
+  position: absolute;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: .8rem;
+  font: 500 .81rem/1 var(--mono);
+  letter-spacing: .12em;
+  color: #d7e1e6af;
+}
+body:not([data-screen="menu"]):not([data-screen="loading"]) #progress { display: none }
 h2 {
   font-size: clamp(50px, 7.2vw, 13vh);
   line-height: .96;

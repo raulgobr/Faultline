@@ -1,6 +1,6 @@
 import {RenderContext} from './gl.js'
 import {FrameState} from './frame.js'
-import {createTextures} from './textures.js'
+import {createTextures,textureSteps} from './textures.js'
 import {GeometryPass} from './geometry-pass.js'
 import {GroundPass} from './ground-pass.js'
 import {Shadows} from './shadows.js'
@@ -32,11 +32,11 @@ class DataMap{
 
 // Draws one frame. See README.md in this folder for the order of passes.
 export class Renderer{
-  constructor(gl,images){
+  constructor(gl,images,ctx=new RenderContext(gl,images)){
     this.gl=gl
-    const ctx=this.ctx=new RenderContext(gl,images)
+    this.ctx=ctx
     this.frame=new FrameState()
-    this.textures=ctx.textures=createTextures(ctx,images)
+    this.textures=ctx.textures??=createTextures(ctx,images)
     this.geometry=new GeometryPass(ctx,this.textures)
     this.ground=new GroundPass(ctx,this.geometry)
     this.shadows=new Shadows(ctx)
@@ -56,6 +56,15 @@ export class Renderer{
     this.cutMap=new DataMap(ctx,false)
     this.hdr=ctx.target({colors:[],label:'scene'})
     this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
+  }
+  // The same with a pause after every picture, for a page that shows a menu
+  // meanwhile. Shaders compile in the background until `ctx.compiled()`.
+  static async build(gl,images,pause){
+    const ctx=new RenderContext(gl,images),steps=textureSteps(ctx,images)
+    let step
+    while(!(step=steps.next()).done)await pause('texture')
+    ctx.textures=step.value
+    return new Renderer(gl,images,ctx)
   }
   set profile(hook){this.ctx.profile=hook}
   get profile(){return this.ctx.profile}
@@ -102,6 +111,13 @@ export class Renderer{
     this.cityLight.release()
     this.frame.index=0
   }
+  // Drops smoke, marks and image history, but keeps the city on the card.
+  forget(){
+    this.dust.clear()
+    this.historyVersion=undefined
+    this.post.reset?.()
+    this.frame.index=0
+  }
   prepare(arena,view,fx){
     if(arena!==this.arena){
       if(this.arena)this.releaseRun()
@@ -112,7 +128,7 @@ export class Renderer{
     }
     this.shadows.follow(this.frame)
     if(this.cityVersion!==arena.revision){this.cityVersion=arena.revision;this.shadows.invalidate()}
-    this.scene.update(arena,this.frame.camera,view.quality,this.shadows.isDue(arena.time),view)
+    this.scene.update(arena,this.frame.camera,view.lod??view.quality,this.shadows.isDue(arena.time),view)
     if(this.terrain.update(arena.craters)){
       this.cutMap.write(512,1024,this.terrain.mask)
       this.shadows.invalidate()

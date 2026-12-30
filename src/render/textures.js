@@ -34,17 +34,22 @@ function picture(ctx,image,{clamp=false,mask=false}={}){
 }
 // Sixteen photographed surfaces share two array textures: linear-light
 // colour, and normal xy + roughness.
-function layers(ctx,pbr,offset,internal,plain){
-  const gl=ctx.gl,t=gl.createTexture(),side=pbr?pbr[0].naturalWidth:1
+function* layers(ctx,pbr,offset,internal,plain){
+  const gl=ctx.gl,t=gl.createTexture(),side=pbr?pbr[0].width:1
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D_ARRAY,t)
   gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(side),internal,side,side,PBR_LAYERS.length)
-  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
   for(let i=0;i<PBR_LAYERS.length;i++){
+    // Other uploads may run between two pieces.
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,t)
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
     if(pbr)gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,side,side,1,gl.RGBA,gl.UNSIGNED_BYTE,pbr[i*2+offset])
     else gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,plain)
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.BROWSER_DEFAULT_WEBGL)
+    yield
   }
-  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.BROWSER_DEFAULT_WEBGL)
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY,t)
   finish(ctx,gl.TEXTURE_2D_ARRAY,gl.REPEAT)
   return t
 }
@@ -65,19 +70,30 @@ function means(pbr){
   })
   return out
 }
+// One piece of work per step, so a loading screen can stay responsive.
+export function* textureSteps(ctx,images){
+  const gl=ctx.gl,out={}
+  const plain={
+    turbulence:()=>picture(ctx,turbulence()),
+    labels:()=>picture(ctx,lettering(),{mask:true}),
+    leaves:()=>picture(ctx,images.leaves||foliage(),{clamp:true}),
+    interiors:()=>picture(ctx,images.interiors||images.glassMap),
+    stores:()=>picture(ctx,images.stores||images.glassMap),
+    glassMap:()=>picture(ctx,images.glassMap),
+    smoke:()=>picture(ctx,images.smoke,{clamp:true}),
+    sky:()=>picture(ctx,images.sky)
+  }
+  for(const [name,make] of Object.entries(plain)){out[name]=make();yield}
+  out.pbrColor=yield* layers(ctx,images.pbr,0,gl.SRGB8_ALPHA8,new Uint8Array([127,127,127,255]))
+  out.pbrDetail=yield* layers(ctx,images.pbr,1,gl.RGBA8,new Uint8Array([128,128,204,255]))
+  out.pbrMean=means(images.pbr)
+  return out
+}
+export const textureStepCount=8+2*PBR_LAYERS.length
 export function createTextures(ctx,images){
-  const gl=ctx.gl
-  return {
-    turbulence:picture(ctx,turbulence()),
-    labels:picture(ctx,lettering(),{mask:true}),
-    leaves:picture(ctx,images.leaves||foliage(),{clamp:true}),
-    interiors:picture(ctx,images.interiors||images.glassMap),
-    stores:picture(ctx,images.stores||images.glassMap),
-    glassMap:picture(ctx,images.glassMap),
-    smoke:picture(ctx,images.smoke,{clamp:true}),
-    sky:picture(ctx,images.sky),
-    pbrColor:layers(ctx,images.pbr,0,gl.SRGB8_ALPHA8,new Uint8Array([127,127,127,255])),
-    pbrDetail:layers(ctx,images.pbr,1,gl.RGBA8,new Uint8Array([128,128,204,255])),
-    pbrMean:means(images.pbr)
+  const steps=textureSteps(ctx,images)
+  for(;;){
+    const {done,value}=steps.next()
+    if(done)return value
   }
 }

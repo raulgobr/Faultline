@@ -172,7 +172,8 @@ export class RenderContext{
     if(!gl.getExtension('EXT_color_buffer_float'))throw Error('Float render targets unavailable')
     this.floatLinear=!!gl.getExtension('OES_texture_float_linear')
     this.anisotropy=gl.getExtension('EXT_texture_filter_anisotropic')
-    gl.getExtension('KHR_parallel_shader_compile')
+    this.parallel=gl.getExtension('KHR_parallel_shader_compile')
+    this.programs=[]
     this.empty=gl.createVertexArray()
     this.frameBuffer=this.uniformBuffer(FRAME_SLOT)
     this.lightBuffer=this.uniformBuffer(LIGHT_SLOT)
@@ -197,8 +198,26 @@ export class RenderContext{
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
     return t
   }
-  program(vert,frag,label){return new Program(this.gl,vert,frag,label)}
-  screen(frag,label){return new Program(this.gl,screenVertex,frag,label)}
+  program(vert,frag,label){
+    const program=new Program(this.gl,vert,frag,label)
+    this.programs.push(program)
+    return program
+  }
+  screen(frag,label){return this.program(screenVertex,frag,label)}
+  // Resolves when every shader is ready to draw, without waiting inside a
+  // call. `pause` gives the page a turn and is told how many are left.
+  async compiled(pause){
+    const {gl,parallel}=this
+    const open=new Set(this.programs)
+    while(open.size&&!gl.isContextLost()){
+      for(const p of open)if(!p.shaders||!parallel||gl.getProgramParameter(p.id,parallel.COMPLETION_STATUS_KHR)){
+        if(p.shaders)p.finish()
+        open.delete(p)
+        await pause('shader')
+      }
+      if(open.size)await pause('driver')
+    }
+  }
   target(options){return new Target(this.gl,options)}
   // Fullscreen pass with the current program into the current framebuffer.
   quad(){
