@@ -1,10 +1,10 @@
 import {frameBlock,lightBlock,mathGLSL,brdfGLSL,readGLSL} from './glsl.js'
 import {shadowGLSL} from './shadows.js'
-import {environmentGLSL,cityLightGLSL,hazeGLSL,occlusionGLSL,reflectionGLSL} from './modules.js'
+import {environmentGLSL,cityLightGLSL,hazeGLSL,occlusionGLSL,reflectionGLSL,dustShadeGLSL} from './modules.js'
 
 // Turns the geometry buffers into light: sun, sky, bounced light, point
 // lights and reflections. Everything is linear, nothing is tone mapped.
-const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+`
+const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+dustShadeGLSL+`
 in vec2 uv;
 out vec4 color;
 
@@ -65,10 +65,11 @@ void main(){
   Lobe l=Lobe(V,nv,max(p.rough*p.rough,.0025));
   vec2 occlusion=hand?vec2(1.):occlusionAt(uv,depth,p.normal);
   float open=min(occlusion.x,p.ao);
+  vec2 cloud=dustShade(p.world); // sun and sky left under a dust cloud
 
   // Sun
   float nl=dot(p.normal,sun),shade=0.;
-  if(nl>0.||p.kind==1||p.kind==2)shade=sunlight(hand?eye:p.world,p.kind==1?sun:p.normal,noise)*occlusion.y;
+  if(p.kind!=6&&(nl>0.||p.kind==1||p.kind==2))shade=sunlight(hand?eye:p.world,p.kind==1?sun:p.normal,noise)*occlusion.y*cloud.x;
   vec3 light=sunColor*shade;
   vec3 c=diffuseSun(p,nl,V)*light;
   if(nl>0.)c+=specular(Lobe(V,nv,clamp(l.alpha+.0045,0.,1.)),p.normal,sun,p.f0,nl)*light;
@@ -76,6 +77,7 @@ void main(){
   // Sky and light bounced between buildings
   vec3 around=cityIrradiance(p.world,p.normal);
   if(p.kind==1)around=mix(around,cityIrradiance(p.world,-p.normal),.35);
+  around*=mix(.3,1.,cloud.y);
   c+=p.albedo*around*multiBounce(open,p.albedo);
 
   // Reflections: what is on screen, then the city's block model, then sky

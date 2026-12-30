@@ -17,6 +17,8 @@ function fixture(physics=null){
   crowd.refreshBins()
   return {arena,crowd,a:crowd.add(vec(0,.02,20))}
 }
+const torso=p=>p.bodyPart==='torso'&&p.s.y>.5
+const moving=new Set(['handLeft','handRight','boot','face'])
 const run=a=>{
   a.face.set(1,0,0)
   a.v.set(4.6,0,0)
@@ -30,9 +32,12 @@ test('PEO-01 shots follow the face, torso, moving shoe and nearest solid across 
   run(a)
   a.p.x=-.11
   c.index(a)
-  const hit=c.personRay(eye,aim(.39,.09),8)
+  // The leading shoe is only there for the moment it touches down.
+  assert.ok(!c.personRay(eye,aim(.33,.06),8))
+  a.phase=1.36
+  const hit=c.personRay(eye,aim(.33,.06),8)
   assert.ok(hit?.person===a&&hit.bodyPart==='leg')
-  assert.ok(!c.personRay(eye,aim(.39,.09),hit.dist-.01))
+  assert.ok(!c.personRay(eye,aim(.33,.06),hit.dist-.01))
   a.recover=.5
   const head=c.build(view).find(m=>m.shape==='face')
   const d=head.p.clone().sub(eye).normalize()
@@ -82,7 +87,7 @@ test('PEO-02 the ranged fall and full melee pool preserve the gait through conta
     const {crowd:c,a}=fixture()
     if(mode!=='stand')run(a)
     if(mode==='turn')a.face.set(.51,0,.86).normalize()
-    const sample=()=>c.build(view).filter(p=>['hand','boot','face','coat'].includes(p.shape)).map(p=>p.p.clone())
+    const sample=()=>c.build(view).filter(p=>moving.has(p.shape)||torso(p)).map(p=>p.p.clone())
     const before=sample()
     const melee={weapon:'katana',variant:'slash'}
     if(mode==='overflow'){
@@ -108,7 +113,7 @@ test('PEO-03 a 12 cm solid stops both the sliding torso and the articulated fall
     c.kill(a,aim(0,1.05),3.8,{weapon})
     for(let i=0;i<145;i++){
       c.settle(a,dt)
-      const coat=c.build(view).find(p=>p.shape==='coat')
+      const coat=c.build(view).find(torso)
       assert.ok(a.p.z>=19.41&&coat.p.z>=19.41,weapon+' at step '+i)
     }
     assert.ok(a.settled)
@@ -119,7 +124,7 @@ test('PEO-04 fading does not resize either fall rig and the actor is released at
     const {crowd:c,a,arena}=fixture()
     c.kill(a,aim(0,1.05),3.8,{weapon})
     for(let i=0;i<600;i++)c.step(dt,eye)
-    const coat=()=>c.build(view).find(p=>p.shape==='coat')
+    const coat=()=>c.build(view).find(torso)
     const width=coat().s.x
     assert.equal(partChannel(coat()),1)
     for(let i=0;i<90;i++)c.step(dt,eye)
@@ -139,7 +144,7 @@ test('A graze and an incapacitating hit ease into different poses and keep the e
       const parts=c.build(view)
       const face=parts.find(m=>m.shape==='face').p.clone()
       assert.ok(pedestrianHead(a,vec()).distanceTo(face)<.001)
-      const hands=parts.filter(m=>m.shape==='hand').map(m=>m.p.clone())
+      const hands=parts.filter(m=>m.shape==='handLeft'||m.shape==='handRight').map(m=>m.p.clone())
       return {face,hands}
     }
     const before=sample()

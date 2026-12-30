@@ -135,6 +135,7 @@ export class Renderer{
     frame.begin(arena,view,this.look,gl.drawingBufferWidth,gl.drawingBufferHeight,this.post.temporal!==false)
     this.resize(frame.quality)
     this.defaults()
+    fx.volumetric=frame.quality>0 // dust.js draws the large clouds
     this.prepare(arena,view,fx)
 
     ctx.upload(ctx.frameBuffer,frame.pack())
@@ -156,11 +157,11 @@ export class Renderer{
     ctx.mark('reflections')
     this.reflections.render(frame,g,this.post.history)
     ctx.mark('lighting')
-    this.lighting.render(frame,g,[this.shadows,this.environment,this.cityLight,this.occlusion,this.reflections])
+    this.lighting.render(frame,g,[this.shadows,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
     ctx.mark('ground')
     this.ground.render(frame,g,this.hdr,scene.ground)
     ctx.mark('volume')
-    this.dust.step(frame.dt)
+    this.dust.update(frame)
     // These two read scene depth, so they draw into the image alone.
     this.volume.render(frame,g,this.lighting.target)
     ctx.mark('particles')
