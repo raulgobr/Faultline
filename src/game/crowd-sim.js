@@ -17,6 +17,8 @@ import {route,evacuate,safeArrival} from './crowd-walk.js'
 import {canRecycle,support,shelter} from './crowd-indoor.js'
 import {alarm,warn,event,schedule,escape,takeCover,uncover} from './crowd-escape.js'
 import {deploy,nozzle,firefight,respond} from './crowd-crews.js'
+import {MOOD,traitOf,readMood,hesitate,trip,rise,limp,forget} from './crowd-mood.js'
+import {Danger} from './crowd-danger.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -71,6 +73,8 @@ export class CrowdSim{
     this.refresh=0
     this.nearestPanic=0
     this.spectacle=null
+    this.fallen=[]
+    this.danger=new Danger(this)
     const {blocks,nodes}=sidewalks(arena.city.towers,arena.city.expanded)
     this.blocks=blocks
     this.nodes=nodes
@@ -121,6 +125,7 @@ export class CrowdSim{
     a.lane=(rng()-.5)*1.13
     a.cooldown=.38+rng()
     a.id=this.id++
+    a.trait=traitOf(a.id)
     this.people.push(a)
     if(role==='patrol'||role==='apc')this.armed.add(a)
     this.index(a)
@@ -187,6 +192,7 @@ export class CrowdSim{
     if(a.resident?.status==='active')
       this.occupants.status(a.resident,a.resident.detached?'displaced':'sheltered')
     if(a.indoor)this.indoors--
+    forget(this,a)
     this.unindex(a)
     this.armed.delete(a)
     this.strikes.delete(a)
@@ -263,6 +269,7 @@ export class CrowdSim{
     a.reactionPose=null
     a.dead=true
     a.due=0
+    forget(this,a)
     if(a.resident)this.occupants.status(a.resident,'dead')
     this.arena.score?.casualty?.(a)
     this.unindex(a)
@@ -309,7 +316,9 @@ export class CrowdSim{
 
   alarm(a,source,relay=true){alarm(this,a,source,relay)}
   warn(a,source,delay,indirect){warn(this,a,source,delay,indirect)}
-  event(kind,p,size){event(this,kind,p,size)}
+  event(kind,p,size,dir,obj){event(this,kind,p,size,dir,obj)}
+  trip(a,seconds){return trip(this,a,seconds)}
+  limp(a,amount,seconds){limp(this,a,amount,seconds)}
   schedule(tower,p,delay,entry){return schedule(this,tower,p,delay,entry)}
   escape(job){return escape(this,job)}
   takeCover(b,f,bay,resident,since){return takeCover(this,b,f,bay,resident,since)}
@@ -385,7 +394,7 @@ export class CrowdSim{
     }
     a.cooldown-=dt
     a.wait-=dt
-    if(a.panic>0)a.panic=Math.max(0,a.panic-dt)
+    if(a.panic>0&&!a.act)a.panic=Math.max(0,a.panic-dt)
     if(a.indoor){
       this.shelter(a,dt)
       if(a.indoor)return
@@ -396,7 +405,8 @@ export class CrowdSim{
       this.land(a)
       return
     }
-    if(a.injury?.pause>0)wish.set(0,0,0)
+    if(a.down>0)rise(this,a,dt)
+    if(a.injury?.pause>0||a.down>0)wish.set(0,0,0)
     else if(a.role==='civilian')evacuate(this,a,dt,wish)
     else respond(this,a,eye,dt,wish)
     if(this.pileCount){
@@ -414,6 +424,7 @@ export class CrowdSim{
     if(a.evacuating)this.safeArrival(a)
     a.speed=Math.sqrt(a.v.x*a.v.x+a.v.z*a.v.z)
     if(a.aiming)heading.copy(a.aim).setY(0)
+    else if(a.act&&a.act!==MOOD.SHELTERING)heading.subVectors(a.look,p).setY(0)
     else heading.copy(a.v)
     if(heading.lengthSq()>.012)a.face.lerp(heading.normalize(),1-Math.exp(-dt*11)).normalize()
     a.phase+=dt*TAU*a.speed/strideLength(a.speed)
@@ -501,6 +512,7 @@ export class CrowdSim{
     this.yielding=playerPath(this.path,eye,player,this.arena.craters)
     this.updatePiles()
     this.locateHeat()
+    this.danger.step(dt)
     const detail=this.arena.detail??2
     if((this.refresh-=dt)<=0){
       this.refresh=detail===0?.146:.1
@@ -527,6 +539,7 @@ export class CrowdSim{
       }
       if(a.heardAt>0&&a.heardAt<=time){
         this.alarm(a,a.threat,!a.indirect)
+        hesitate(this,a)
         source=a
         frightened++
       }
@@ -542,6 +555,7 @@ export class CrowdSim{
         else if(a.motion)a.motion.span=0
       }
       this.move(a,a.pending,eye)
+      a.mood=readMood(a,time)
       if(!a.dead)this.index(a)
       a.pending=0
     }

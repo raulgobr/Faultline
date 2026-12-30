@@ -2,6 +2,7 @@ import {vec,UP,clamp} from './common.js'
 import {UNIFORMED} from './crowd-person.js'
 import {fireReachable} from './fire-access.js'
 import {pavement} from './crowd-routing.js'
+import {assistCrew,holdCordon,standDown} from './crew-duty.js'
 
 const probe=vec(),heading=vec()
 
@@ -88,7 +89,11 @@ export function firefight(crowd,a,dt,wish){
     a.aiming=false
     a.fire=nearestFire(a,fx?.fires||[])
   }
-  if(!a.fire)return
+  if(!a.fire){
+    assistCrew(crowd,a,dt,wish)
+    return
+  }
+  standDown(a)
   const {p,r}=a.fire
   const dist=p.distanceTo(a.p)
   a.aiming=true
@@ -119,6 +124,10 @@ function shootBack(crowd,a,unit,eye,ready){
   const distance=eye.distanceTo(a.nozzle)
   a.aiming=distance<116&&(response?.canEngage?.(a.role,a.nozzle)??!response?.hidden)
   a.aim.subVectors(eye,a.nozzle).normalize()
+  if(a.role==='patrol'){
+    if(a.aiming)standDown(a)
+    else holdCordon(crowd,a,ready)
+  }
   if(!a.aiming||!ready||a.cooldown>0||distance<=1)return
   const blocked=physics?.responseRay?physics.responseRay(a.nozzle,a.aim,distance-.46):
     physics?.ray(a.nozzle,a.aim,distance-.46,null,true)

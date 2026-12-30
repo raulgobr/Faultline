@@ -1,4 +1,4 @@
-import {Batch} from './geometry.js'
+import {Batch} from './batches.js'
 import {clamp,quat,rot,seeded,vec} from './common.js'
 
 const a=vec(),b=vec(),c=vec(),delta=vec(),edge=quat(),normal=vec(),mid=vec()

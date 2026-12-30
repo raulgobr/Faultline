@@ -1,6 +1,6 @@
 import {Matrix4,OrthographicCamera} from 'three'
 import {vec,quat,MAT} from './common.js'
-import {Batch} from './geometry.js'
+import {Batch} from './batches.js'
 
 const point=vec(),dims=vec(),q=quat()
 // The far shoreline is static. Bake the actual stepped roofs and wings in
@@ -37,7 +37,9 @@ export function closeSun(dst,far,eye,dir,extent,resolution){
 
 // Use the very same snapped projection for culling and drawing. Camera
 // distance alone would miss long building shadows coming from upstream.
+// A scene that passes the source as the target has every caster drawn.
 export function nearCasters(target,source,projection){
+  if(target===source)return
   target.reset()
   const boxes=source.shapes.get('box')
   if(!boxes)return
@@ -113,7 +115,8 @@ export class FlashViews{
       const x=a[i]-p.x,y=a[i+1]-p.y,z=a[i+2]-p.z
       const w=a[i+4],h=a[i+5],d=a[i+6]
       const r=.5*Math.sqrt(w*w+h*h+d*d)
-      if(x*x+y*y+z*z>(this.reach+r)**2)continue
+      // Gaps in a resident list have no size.
+      if(!r||x*x+y*y+z*z>(this.reach+r)**2)continue
       // The four planes of each face are tilted 45 degrees. Include
       // boxes touching either side of a seam to avoid a lit hairline.
       const padding=Math.SQRT2*r+.06

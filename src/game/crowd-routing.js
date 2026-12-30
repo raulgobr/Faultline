@@ -168,7 +168,8 @@ export function fillSidewalks(crowd,north=false){
 // retain its first hop, including paths that initially face the disturbance.
 const queue=[]
 let visit=0
-export function escapeTurn(start,threat,previous){
+// Below a falling building, distance counts from the line it falls along.
+export function escapeTurn(start,threat,previous,strip=null){
   start.mark=++visit
   start.depth=0
   queue.length=0
@@ -188,7 +189,7 @@ export function escapeTurn(start,threat,previous){
       // Score a narrow corridor by where it leads, not by an intermediate
       // bend which may turn out to face another heap next block.
       if(options===2&&next.depth<5)continue
-      const dist=Math.sqrt(sq(next.p.x-threat.x,next.p.z-threat.z))
+      const dist=strip?strip.clearOf(next.p):Math.sqrt(sq(next.p.x-threat.x,next.p.z-threat.z))
       const score=dist-3*next.depth+(options<2?-48:2*options)-(next.first===previous?8:0)
       if(score>best){best=score;choice=next.first}
     }
