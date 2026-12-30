@@ -16,7 +16,7 @@ export class Post{
     this.meter=new Exposure(ctx)
     this.finish=new Finish(ctx)
   }
-  get history(){return this.filter.texture}
+  get history(){return this.filter.radiance}
   get exposure(){return this.meter.texture}
   // The next frame starts without history: new light, new city, new size.
   reset(){
@@ -33,13 +33,13 @@ export class Post{
     gl.depthMask(false)
     gl.disable(gl.BLEND)
     ctx.mark('temporal')
-    const scene=this.filter.render(frame,g,hdr,meter.texture)
+    this.filter.render(frame,g,hdr)
     ctx.mark('bloom')
-    bloom.shrink(scene,meter.texture)
+    bloom.shrink(this.filter.radiance,meter.texture)
     meter.render(frame,bloom.smallest.texture,g.depth)
     bloom.spread()
     ctx.mark('finish')
-    this.finish.render(frame,scene,bloom.texture,meter.texture)
+    this.finish.render(frame,this.filter.picture,bloom.texture,meter.texture)
     gl.enable(gl.DEPTH_TEST)
     gl.depthMask(true)
   }

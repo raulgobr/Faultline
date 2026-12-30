@@ -21,6 +21,7 @@ import {AudioFX} from './game/audio.js'
 import {TOOLS} from './game/common.js'
 import {Crowd} from './game/crowd.js'
 import {Response} from './game/response.js'
+import {DustFeed} from './game/dust-feed.js'
 import {CityMap} from './map.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
@@ -239,6 +240,7 @@ function emit(kind,p,size=1,dir=null,obj=null){
     device.landing(.5*(obj.mass||obj.liveVolume||8)*speed*speed,p,player)
   }
   fx.emit(kind,p,size,player.eye,dir,obj)
+  arena?.dust?.event(kind,p,size,dir,obj)
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
@@ -265,6 +267,7 @@ async function start(nextMode) {
     arena=new Arena(mode,emit)
     stats.bind(arena.score)
     arena.fx=fx
+    arena.dust=new DustFeed()
     arena.crowd=new Crowd(arena)
     arena.response=new Response(arena,player)
     elapsed=accumulator=0
@@ -354,6 +357,7 @@ function frame(now) {
     arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire()})
     arena.crowd.step(stepSize,player.eye,player)
     fx.step(stepSize,arena)
+    arena.dust.step(stepSize,arena)
     accumulator-=stepSize
   }
   arena.score.tick(age)

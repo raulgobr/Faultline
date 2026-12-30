@@ -2,58 +2,70 @@ import {frameBlock,mathGLSL} from './glsl.js'
 
 // Reversible tone weighting. Averaging in this space keeps edges between a
 // bright sky and a dark wall smooth, and one hot pixel cannot win a vote.
+// The weighting is constant: the history can then be stored, resampled and
+// blended in one and the same space. Converting on every read brightened the
+// edges a little each time, until thin bright lines had doubled in width.
 export const squashGLSL=`
-uniform sampler2D exposureMap;
+const float WEIGHTING=.42;
 float peakOf(vec3 c){return max(c.r,max(c.g,c.b));}
-vec3 squash(vec3 c,float gain){c=clamp(c,0.,6e4)*gain;return c/(1.+peakOf(c));}
-vec3 unsquash(vec3 c,float gain){c=max(c,0.);return c/(max(1.-peakOf(c),2e-4)*gain);}
+vec3 squash(vec3 c){c=clamp(c,0.,6e4)*WEIGHTING;return c/(1.+peakOf(c));}
+vec3 unsquash(vec3 c){c=max(c,0.);return c/(max(1.-peakOf(c),5e-5)*WEIGHTING);}
 `
 // Temporal antialiasing. Two textures travel from frame to frame:
-//   0  rgb  filtered radiance, before exposure
+//   0  rgb  filtered picture in the tone-weighted space
 //      a    how much the brightness of this pixel has been flickering
 //   1  r    distance of the closest surface, negative when it was moving,
 //           0 for the hand-held device
 //      g    number of frames collected so far
+// A third holds the same picture as plain radiance for bloom and reflections.
 const fragment=frameBlock+mathGLSL+squashGLSL+`
 uniform sampler2D hdrMap,gDepthMap,gNormalMap,pastColor,pastPlace;
 uniform vec3 lastEye;
 uniform float fresh;
 layout(location=0) out vec4 filtered;
 layout(location=1) out vec2 place;
+layout(location=2) out vec3 radiance;
 
 const float DEVICE_DEPTH=.0325;
 vec3 toOpponent(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),.5*(c.r-c.b),dot(c,vec3(-.25,.5,-.25)));}
 vec3 fromOpponent(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
 
-// Catmull-Rom through five bilinear taps. Plain bilinear would soften the
-// picture a little more on every frame of a slow pan.
-vec4 recall(vec2 at,float gain){
-  vec2 px=at*screen.xy,c=floor(px-.5)+.5,f=px-c;
-  vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f);
-  vec2 w=w1+w2,mid=(c+w2/w)*screen.zw,a=(c-1.)*screen.zw,b=(c+2.)*screen.zw;
-  vec4 centre=textureLod(pastColor,mid,0.);
-  float k=w.x*w.y,n=w.x*w0.y,s=w.x*w3.y,l=w0.x*w.y,r=w3.x*w.y;
-  vec3 sum=squash(centre.rgb,gain)*k
-    +squash(textureLod(pastColor,vec2(mid.x,a.y),0.).rgb,gain)*n
-    +squash(textureLod(pastColor,vec2(mid.x,b.y),0.).rgb,gain)*s
-    +squash(textureLod(pastColor,vec2(a.x,mid.y),0.).rgb,gain)*l
-    +squash(textureLod(pastColor,vec2(b.x,mid.y),0.).rgb,gain)*r;
-  return vec4(max(sum/(k+n+s+l+r),0.),centre.a);
+// Weights of a six-tap interpolator at distance f from the third tap. The
+// usual Catmull-Rom loses a little contrast and lags a little on every read.
+// After ten reads of a slow pan, fine lines had half their contrast left and
+// sat a third of a pixel behind. This one was fitted to be exact on slopes
+// and curves and flat up to a quarter of a cycle per pixel.
+vec2 tapA(vec2 f){return f*(1.-f)*(.08903+f*(.02004+f*(-.0781+f*.02286)));}
+vec2 tapB(vec2 f){return f*(1.-f)*(-.62548+f*(.14201+f*(.27826-f*.09787)));}
+vec2 tapC(vec2 f){return (1.-f)*(1.+f*(.78842+f*(-.61383+f*(-.35662+f*.17932))));}
+vec3 past(float x,float y){return textureLod(pastColor,vec2(x,y),0.).rgb;}
+// Thirteen bilinear taps. The corners weigh little, but without them the
+// weights miss one by 4% on diagonal moves, and that error compounds.
+vec4 recall(vec2 at){
+  vec2 px=at*screen.xy,c=floor(px-.5)+.5,f=px-c,t=screen.zw;
+  vec2 a=tapA(f),b=tapB(f),n=tapC(f),q=tapC(1.-f),d=tapB(1.-f),e=tapA(1.-f),m=n+q,l=a+b,h=d+e;
+  vec2 o=c*t,k=(c+q/m)*t,u=o-t,v=o+2.*t;
+  vec4 centre=textureLod(pastColor,k,0.);
+  vec3 sum=centre.rgb*m.x*m.y
+    +m.y*(a.x*past(u.x-t.x,k.y)+b.x*past(u.x,k.y)+d.x*past(v.x,k.y)+e.x*past(v.x+t.x,k.y))
+    +m.x*(a.y*past(k.x,u.y-t.y)+b.y*past(k.x,u.y)+d.y*past(k.x,v.y)+e.y*past(k.x,v.y+t.y))
+    +l.x*l.y*past(u.x,u.y)+h.x*l.y*past(v.x,u.y)+l.x*h.y*past(u.x,v.y)+h.x*h.y*past(v.x,v.y);
+  return vec4(max(sum,0.),centre.a);
 }
 void main(){
   ivec2 px=ivec2(gl_FragCoord.xy),last=ivec2(screen.xy)-1,front=px;
-  float gain=texelFetch(exposureMap,ivec2(0),0).r,near=2.,weight=0.;
+  float near=2.,weight=0.;
   // This frame shows every point shifted by the jitter. Weigh neighbours
   // by how far their sample really is from the centre of the pixel.
   vec2 shift=jitter.xy*.5*screen.xy;
   vec3 sum=vec3(0.),m1=vec3(0.),m2=vec3(0.);
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
     ivec2 q=clamp(px+ivec2(x,y),ivec2(0),last);
-    vec3 c=toOpponent(squash(texelFetch(hdrMap,q,0).rgb,gain));
+    vec3 c=toOpponent(squash(texelFetch(hdrMap,q,0).rgb));
     float d=texelFetch(gDepthMap,q,0).r;
     if(d<near){near=d;front=q;}
     vec2 o=vec2(x,y)-shift;
-    float w=exp(-2.29*dot(o,o));
+    float w=exp(-4.*dot(o,o));
     sum+=c*w;weight+=w;
     m1+=c;m2+=c*c;
   }
@@ -87,9 +99,9 @@ void main(){
       wasDevice=wasDevice||d==0.;
       if(gap<fit){fit=gap;seen=d;count=s.g;}
     }
-    if(device)count=wasDevice?count:0.;
-    else if(wasDevice||wasMoving&&!moving)count=0.;
-    else if(!moving){
+    // Something that moves shares no history with what stood still.
+    if(device?!wasDevice:wasDevice||wasMoving!=moving)count=0.;
+    else if(!device&&!moving){
       // Where is that surface now? Within a pixel it still shapes this one,
       // even if this frame's samples missed it, as they do on thin wires.
       vec4 q=cleanViewProj*vec4(lastEye+(world-lastEye)*(seen/expected),1.);
@@ -98,26 +110,33 @@ void main(){
     }
   }
   if(count>.5){
-    vec4 past=recall(back,gain);
-    old=toOpponent(past.rgb);
-    flicker=past.a;
+    vec4 kept=recall(back);
+    old=toOpponent(kept.rgb);
+    flicker=kept.a;
   }
   // Keep the history inside the colours seen around the pixel now. Pixels
   // that have been flickering because a detail is thinner than a pixel get
   // more room, so the detail settles instead of blinking.
-  vec3 room=spread*(moving?.9:1.2)+vec3(1.,.5,.5)*(moving?0.:flicker)+1e-4;
-  vec3 off=(old-mean)/room;
-  float outside=max(abs(off.x),max(abs(off.y),abs(off.z)));
+  vec3 room=spread*1.25+vec3(1.,.5,.5)*(moving?0.:flicker)+1e-4;
+  vec3 off=abs(old-mean)/room;
+  float outside=max(off.x,max(off.y,off.z));
   if(outside>1.){old=mean+(old-mean)/outside;flicker/=outside;}
-  float speed=length(motion*screen.xy);
-  float least=moving?mix(.12,.42,smoothstep(1.,2.5,outside)):mix(.055,.085,clamp(speed*.25,0.,1.));
-  float blend=max(1./(count+1.),least);
   // The first frames after something moved away have too few samples of
   // their own. Borrow from the neighbours until enough are collected.
-  now=mix(now,mean,.55*clamp(1.-count*.4,0.,1.)*(fresh>.5?0.:1.));
-  float jump=now.x-old.x;
-  vec3 c=unsquash(fromOpponent(mix(old,now,blend)),gain);
-  filtered=vec4(min(c,vec3(6e4)),sqrt(max((1.-blend)*(flicker*flicker+blend*jump*jump),0.)));
+  if(fresh<.5&&!moving)now=mix(now,mean,.55*clamp(1.-count*.4,0.,1.));
+  float jump=now.x-old.x,speed=length(motion*screen.xy);
+  // A change far beyond the usual flicker is news: a spark, a flash, the
+  // edge of a shadow. Show it at once instead of fading it in.
+  float usual=moving?2.5*flicker+.025:4.*flicker+.08;
+  float news=.6*smoothstep(1.,2.2,abs(jump)/usual);
+  float least=moving?mix(.12,.42,smoothstep(1.,2.5,outside)):mix(.055,.15,clamp(speed*.25,0.,1.));
+  float blend=max(max(1./(count+1.),least),news);
+  vec3 c=max(fromOpponent(mix(old,now,blend)),0.);
+  // One flash must not open the door for its own trail, so the allowance
+  // grows a step at a time. A wire that keeps blinking earns it in frames.
+  float swing=sqrt(max((1.-blend)*(flicker*flicker+blend*jump*jump),0.));
+  filtered=vec4(c,min(swing,flicker*1.4+.012));
+  radiance=min(unsquash(c),vec3(6e4));
   place=vec2(moving?-distanceNow:distanceNow,min(count+1.,32.));
 }
 `
@@ -126,19 +145,19 @@ void main(){
 // ends of a stair step and slides the pixel along the ideal line.
 const edgeFragment=frameBlock+mathGLSL+squashGLSL+`
 uniform sampler2D hdrMap;
-out vec4 filtered;
+layout(location=0) out vec4 filtered;
+layout(location=1) out vec3 radiance;
 ivec2 last;
-float gain;
-vec3 at(ivec2 q){return squash(texelFetch(hdrMap,clamp(q,ivec2(0),last),0).rgb,gain);}
+void keep(vec3 c){filtered=vec4(c,0.);radiance=min(unsquash(c),vec3(6e4));}
+vec3 at(ivec2 q){return squash(texelFetch(hdrMap,clamp(q,ivec2(0),last),0).rgb);}
 float tone(vec3 c){return sqrt(dot(c,vec3(.299,.587,.114)));}
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy);
   last=ivec2(screen.xy)-1;
-  gain=texelFetch(exposureMap,ivec2(0),0).r;
   vec3 c=at(p);
   float m=tone(c),n=tone(at(p+ivec2(0,1))),s=tone(at(p-ivec2(0,1))),e=tone(at(p+ivec2(1,0))),w=tone(at(p-ivec2(1,0)));
   float high=max(m,max(max(n,s),max(e,w))),low=min(m,min(min(n,s),min(e,w))),range=high-low;
-  if(range<max(.035,high*.09)){filtered=vec4(unsquash(c,gain),1.);return;}
+  if(range<max(.035,high*.09)){keep(c);return;}
   float ne=tone(at(p+1)),sw=tone(at(p-1)),nw=tone(at(p+ivec2(-1,1))),se=tone(at(p+ivec2(1,-1)));
   float acrossY=abs(ne+se-2.*e)+2.*abs(n+s-2.*m)+abs(nw+sw-2.*w);
   float acrossX=abs(ne+nw-2.*n)+2.*abs(e+w-2.*m)+abs(se+sw-2.*s);
@@ -163,7 +182,7 @@ void main(){
   // Single bright or dark pixels have no edge to follow.
   float average=(2.*(n+s+e+w)+ne+nw+se+sw)/12.,lone=smoothstep(0.,1.,clamp(abs(average-m)/range,0.,1.));
   slide=max(slide,lone*lone*.6);
-  filtered=vec4(unsquash(mix(c,at(p+step_),slide),gain),1.);
+  keep(mix(c,at(p+step_),slide));
 }
 `
 
@@ -172,13 +191,16 @@ export class Temporal{
     this.ctx=ctx
     this.filter=ctx.screen(fragment,'temporal')
     this.edges=ctx.screen(edgeFragment,'edges')
-    this.frames=[0,1].map(()=>ctx.target({colors:['rgba16f','rg16f'],label:'history'}))
-    this.plain=ctx.target({colors:['r11g11b10f'],label:'edges'})
+    this.frames=[0,1].map(()=>ctx.target({colors:['rgba16f','rg16f','r11g11b10f'],label:'history'}))
+    this.plain=ctx.target({colors:['rgba16f','r11g11b10f'],label:'edges'})
     this.index=0
     this.fresh=true
   }
-  // Last finished frame, linear radiance before exposure.
-  get texture(){return this.quality===0?this.plain.texture:this.frames[this.index].texture}
+  get last(){return this.quality===0?this.plain:this.frames[this.index]}
+  // The last finished frame, tone-weighted for the final pass.
+  get picture(){return this.last.textures[0]}
+  // The same frame as linear radiance before exposure.
+  get radiance(){return this.last.textures.at(-1)}
   reset(){this.fresh=true}
   resize(width,height,quality){
     if(this.quality===quality&&this.width===width&&this.height===height)return
@@ -188,21 +210,21 @@ export class Temporal{
     quality>0?this.plain.resize(1,1):this.plain.resize(width,height)
     this.fresh=true
   }
-  render(frame,g,hdr,exposure){
+  render(frame,g,hdr){
     if(this.quality===0){
       this.plain.bind()
-      this.edges.use().tex('hdrMap',hdr).tex('exposureMap',exposure)
+      this.edges.use().tex('hdrMap',hdr)
       this.ctx.quad()
-      return this.plain.texture
+      return
     }
     const past=this.frames[this.index],next=this.frames[this.index^=1]
     const e=frame.lastEye
     next.bind()
     this.filter.use().tex('hdrMap',hdr).tex('gDepthMap',g.depth).tex('gNormalMap',g.normal)
-      .tex('pastColor',past.textures[0]).tex('pastPlace',past.textures[1]).tex('exposureMap',exposure)
-      .set('lastEye',e.x,e.y,e.z).set('fresh',this.fresh||frame.cut?1:0)
+      .tex('pastColor',past.textures[0]).tex('pastPlace',past.textures[1])
+      .set('lastEye',e.x,e.y,e.z)
+      .set('fresh',this.fresh||frame.cut?1:0)
     this.ctx.quad()
     this.fresh=false
-    return next.texture
   }
 }

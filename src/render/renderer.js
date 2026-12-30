@@ -48,7 +48,7 @@ export class Renderer{
     this.reflections=new Reflections(ctx)
     this.dust=new Dust(ctx)
     this.volume=new Volume(ctx,this)
-    this.particles=new Particles(ctx,this.geometry)
+    this.particles=new Particles(ctx,this.geometry,this)
     this.post=new Post(ctx)
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
@@ -135,6 +135,7 @@ export class Renderer{
     frame.begin(arena,view,this.look,gl.drawingBufferWidth,gl.drawingBufferHeight,this.post.temporal!==false)
     this.resize(frame.quality)
     this.defaults()
+    fx.volumetric=frame.quality>0 // dust.js draws the large clouds
     this.prepare(arena,view,fx)
 
     ctx.upload(ctx.frameBuffer,frame.pack())
@@ -148,6 +149,7 @@ export class Renderer{
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
     this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.particles.geometry?.(frame,fx)
     const g=this.geometry.buffers
     ctx.mark('city light')
     this.cityLight.update(frame)
@@ -156,11 +158,11 @@ export class Renderer{
     ctx.mark('reflections')
     this.reflections.render(frame,g,this.post.history)
     ctx.mark('lighting')
-    this.lighting.render(frame,g,[this.shadows,this.environment,this.cityLight,this.occlusion,this.reflections])
+    this.lighting.render(frame,g,[this.shadows,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
     ctx.mark('ground')
     this.ground.render(frame,g,this.hdr,scene.ground)
     ctx.mark('volume')
-    this.dust.step(frame.dt)
+    this.dust.update(frame)
     // These two read scene depth, so they draw into the image alone.
     this.volume.render(frame,g,this.lighting.target)
     ctx.mark('particles')
