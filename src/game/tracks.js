@@ -12,7 +12,10 @@ import {vec,quat} from './common.js'
 export const TRACKS=256
 // Instances carry the number above their material: material + TAG * number.
 export const TAG=64
-const LEAP=9     // squared metres between two pictures
+// Squared metres between two pictures. At 200 m/s a missile flies 7 m in the
+// thirtieth part of a second, and a jet nearly as far.
+const LEAP=9,FLIGHT=400
+const reach=body=>body.kind==='missile'||body.kind==='fighter'?FLIGHT:LEAP
 
 const turn=quat()
 export class Tracks{
@@ -32,26 +35,26 @@ export class Tracks{
   }
   // Once per picture for each body that is drawn.
   follow(body,p,q){
-    const was=this.last.get(body)
+    const was=this.last.get(body),leap=reach(body)
     if(!was){
       this.last.set(body,{p:p.clone(),q:q.clone(),frame:this.frame,cast:{p:p.clone(),q:q.clone()}})
       return 0
     }
     // Out of sight in between, or moved to another place.
-    if(this.fresh||was.frame<this.frame-1||was.cast.p.distanceToSquared(p)>LEAP){
+    if(this.fresh||was.frame<this.frame-1||was.cast.p.distanceToSquared(p)>leap){
       was.cast.p.copy(p)
       was.cast.q.copy(q)
     }
-    const number=was.frame===this.frame-1?this.number(was,p,q):0
+    const number=was.frame===this.frame-1?this.number(was,p,q,leap):0
     was.p.copy(p)
     was.q.copy(q)
     was.frame=this.frame
     return number
   }
-  number(was,p,q){
+  number(was,p,q,leap){
     const way=was.p.distanceToSquared(p)
     if(!way&&was.q.equals(q))return 1
-    if(way>LEAP||this.count>=TRACKS)return 0
+    if(way>leap||this.count>=TRACKS)return 0
     const n=this.count++
     lead(this.rows,n*12,was,p,q)
     lead(this.shaded,n*12,was.cast,p,q)

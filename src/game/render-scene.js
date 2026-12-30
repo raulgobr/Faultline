@@ -135,6 +135,7 @@ export class SceneBatches{
     this.placeSpans(eye,castShadows)
     this.placeCars(this.props.cars,view,detail,castShadows)
     this.placeOthers(this.props.others,view,detail,castShadows)
+    if(arena.response?.missiles)this.placeMissiles(arena.response.missiles,view)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)
     if(arena.crowd)this.placePeople(arena.crowd,eye,castShadows)
@@ -312,6 +313,15 @@ export class SceneBatches{
       if(o.kind==='tree')treeView(moving,o,treeLevel(dist,detail))
       else moving.parts(o.parts,p,q,tag)
       if(o.streetDetail&&dist<fittings[detail]**2)moving.parts(o.streetDetail,p,q,tag)
+    }
+  }
+  // Thin and fast. Beyond a few hundred metres only flame and trail are seen.
+  placeMissiles(missiles,view){
+    const {eye,moving,tracks}=this
+    for(const m of missiles){
+      const {p,q}=displayed(m,view),dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z
+      if(!this.visible(dx,dy,dz,3))continue
+      moving.parts(dx*dx+dy*dy+dz*dz<sq(65)?m.full:m.distant,p,q,tracks.follow(m,p,q)*TAG)
     }
   }
   castOther(o){

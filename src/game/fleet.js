@@ -2,6 +2,7 @@ import { ID, MAT as M, TAU, UP, clamp, link, part, quat, rot, vec } from './comm
 import {wheelParts} from './automotive-wheels.js'
 import {patrolBody} from './automotive-patrol.js'
 import {cabShapes} from './automotive-cab.js'
+import {fighter,poseFighter} from './fighter-model.js'
 
 const STEEL=0x9ea5a8, CHROME=0xced0c9, RUBBER=0x15181c, BLACK=0x101419, DARK=0x2a3136
 const GLASS=0x193043, WHITE=0xf0f0ea, IVORY=0xe6e1ca, BLUE=0x104483, RED=0xb51d21
@@ -24,7 +25,8 @@ const models={
   engine:[2.48,3.54,10.6,26.8,engine],
   apc:[2.88,2.95,7.15,19.5,carrier],
   tank:[3.52,2.72,7.6,57.6,tank],
-  helicopter:[2.85,3.7,10.8,7.95,helicopter]
+  helicopter:[2.85,3.7,10.8,7.95,helicopter],
+  fighter:[9.96,4.88,15.06,11.8,fighter]
 }
 
 // Large turned and domed parts get the fine cylinder and sphere.
@@ -185,6 +187,7 @@ export function updateUnit(u,dt,time,dir) {
       door.rotation.copy(rot(clamp(pitch,-.3,.38),-turn))
     }
   }
+  if(u.surfaces)poseFighter(u,dt)
   const beat=Math.floor(time*15)%10
   for(const {a,c,group} of u.strobes) {
     const on=alive && !u.offDuty && (group===2?beat===0:group===3?beat===2||beat===7:

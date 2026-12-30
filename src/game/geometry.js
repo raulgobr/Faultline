@@ -12,6 +12,7 @@ import {debrisShapes} from './effects-shapes.js'
 import {floraShapes,growForest,speciesNames,twigUV} from './flora.js'
 import {furnitureShapes} from './street-furniture.js'
 import {sculptureShapes} from './sculptures.js'
+import {fighterShapes} from './fighter-mesh.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -87,7 +88,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'

@@ -2,7 +2,9 @@ import {vec,quat,clamp} from './common.js'
 
 // Farthest an object may travel in one step and still be the same motion.
 // Beyond that it was moved to another place and must not sweep across town.
+// Squared metres. A jet or a missile flies four metres in a step.
 const leap=9, longFall=64
+const fast=new Set(['falling','section','fighter','missile'])
 
 // Rendering lags the solver by at most one fixed step. Store everything
 // that moves: falling sections, debris, traffic and response units. A fresh
@@ -35,6 +37,7 @@ export class CollapseMotion{
     this.step++
     for(const o of arena.falling)this.save(o)
     for(const o of arena.objects||arena.rubble)this.save(o)
+    if(arena.response?.missiles)for(const o of arena.response.missiles)this.save(o)
   }
   frame(view,alpha){
     view.alpha=clamp(alpha,0,1)
@@ -47,7 +50,7 @@ export class CollapseMotion{
     const h=this.history.get(o)
     if(!h||h.step!==this.step||h.parts!==o.parts||h.count!==o.parts?.length)return o
     const moved=h.p.distanceToSquared(o.p)
-    if(moved>(o.kind==='falling'||o.kind==='section'?longFall:leap)||!moved&&h.q.equals(o.q))return o
+    if(moved>(fast.has(o.kind)?longFall:leap)||!moved&&h.q.equals(o.q))return o
     h.display.p.lerpVectors(h.p,o.p,view.alpha)
     h.display.q.copy(h.q).slerp(o.q,view.alpha)
     return h.display

@@ -580,8 +580,9 @@ export class SoftwareRenderer {
       return
     }
     const far=distance>this.detailRange+10
-    const minimum=far?3:distance>this.trimRange*.7?.85:0
-    if(!span&&!o.rubble&&!o.active&&distance>188)return
+    // Aircraft bring a list of plain shapes and are seen against the sky.
+    const minimum=o.plain?0:far?3:distance>this.trimRange*.7?.85:0
+    if(!span&&!o.rubble&&!o.active&&!o.plain&&distance>188)return
     if((o.vehicle||o.military)&&o.p.y<4&&!far){
       const yaw=Math.atan2(2*(o.q.y*o.q.w+o.q.x*o.q.z),1-2*(o.q.y*o.q.y+o.q.x*o.q.x))
       turn.setFromAxisAngle(vertical,yaw)
@@ -592,7 +593,7 @@ export class SoftwareRenderer {
     let leaves=false
     const cabin=distance<20&&!o.cabinObscured&&!o.wrecked&&o.cabin
     this.masking=cabin
-    for(const a of o.parts){
+    for(const a of o.plain||o.parts){
       this.windshield=cabin&&a.mat===M.GLASS?a.cabin||0:0
       // Pressed sheets of a car body have no meaningful box of their own.
       if(a.thin)continue
@@ -830,6 +831,7 @@ export class SoftwareRenderer {
     }
     this.windowId.fill(0)
     for(const o of arena.objects)this.object(displayed(o,view))
+    if(arena.response?.missiles)for(const o of arena.response.missiles)this.object(displayed(o,view))
     for(const o of arena.falling)this.object(displayed(o,view))
     if(arena.crowd)for(const a of arena.crowd.parts){
       this.fading=a.coverage<1?a.coverage*64:0
