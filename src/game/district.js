@@ -9,6 +9,7 @@ import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
 import {FAR,farShore} from './far-shore.js'
 import {boatParts} from './boats.js'
+import {quayParts} from './vessels.js'
 import {dressStreets} from './street-plan.js'
 import {petrolStations} from './petrol-lots.js'
 import {fitRoof,pierced,slabPieces} from './openings.js'
@@ -379,7 +380,7 @@ function bridges(city) {
   city.bridges=[]
   city.boats=boatParts()
   const fixed=city.fixed
-  fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER))
+  fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER),...quayParts())
   // Local -Z points toward the far shore, whose blocks come from far-shore.js.
   for(let k=0;k<4;k++){
     const shore=[], road=roads[k]
