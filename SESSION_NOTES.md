@@ -1,8 +1,8 @@
 # Faultline restart handoff
 
-Saved 30 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.8.0**, on the `main` line after the 0.7.5 release.
+Saved 30 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.9.0**, built the same evening as 0.8.0 from four wishes of the owner.
 
-**`Faultline.html` in the main folder is version 0.8.0.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the three looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
+**`Faultline.html` in the main folder is version 0.9.0.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the three looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
 
 ## Restart
 
@@ -20,7 +20,7 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.8.0**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.9.0**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
@@ -29,7 +29,18 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 | [Faultline-audit.html](Faultline-audit.html) and [Faultline-Realism-Audit.html](Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working.
+Older builds are in `archive/` (0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working.
+
+## What changed since 0.8.0
+
+The owner asked for four things: "people should panic when they see the smoke", "6 stars to introduce f16 with missles", "when i destroy a lot of the city, speed up the stars" and "make me able to shoot the boats in the rivers".
+
+- **Smoke** (`smoke-sight.js`). Up to ten plumes follow fires, collapses and explosions. Everyone on the pavement looks up about three times a second. A cheap walk over the city blocks tells whether a building is in the way. Whoever sees smoke runs, prefers corners without a view of it and calms down out of sight. Drivers look through the windscreen (`driver-alarm.js`). A siren takes precedence: drivers go on and walkers keep off the crossing.
+- **F-16s** (`sortie.js`, `missiles.js`, `fighter-*.js`, `effects-jets.js`, `effects-streamers.js`, `audio-flight.js`). Two at six stars. They fly coordinated turns, look ahead over the roofs and launch two missiles per pass. A missile explodes in front of the player, takes about 8% armor and can be shot down. A hit jet burns, crashes and breaks into a tail and nine pieces.
+- **Stars** (`schedule()` in `response.js`). From 450 points of severity on, about three buildings, each wait shrinks. At 950, about six buildings, it is 4 to 5 seconds. One or two buildings escalate exactly as before.
+- **Boats** (`boat-damage.js`, `fleet-motion.js`, `fleet-view.js`, `flotsam.js`). Four boats with kinematic hulls. The graphics card draws a boat until it is hit, then the processor does. Both take the pose from the simulation.
+- **Credit for damage.** `blame()` in `score.js` runs work on behalf of the city. Cars, tanks, bridges, aircraft and boats remember who hit them last, so a late explosion or a late collapse is credited to the right side.
+- **HUD.** Marker labels keep clear of the score, the stars, the map and the tools.
 
 ## What changed since 0.7.5
 
@@ -61,7 +72,7 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.8.0.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.9.0.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city`, `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`. Save old and new e2e results and compare them with `tools/e2e/compare.mjs`.
 6. CPU cost: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
 
@@ -69,6 +80,7 @@ Results for 0.8.0 on 30 December 2026: the full suite passes with 886 of 886 tes
 
 ## Known weak spots
 
+- New in 0.9.0: nobody has listened to the jets and missiles yet. Boats that are frightened speed up or stop, but never turn. Swimmers cannot be hit. In the software renderer the smoke trails are flat strips.
 - A collapse costs the processor about a fifth more than the simple one it replaced. During the heaviest seconds the processor, not the graphics card, sets the frame rate.
 - Nobody has listened to the new sound mix on speakers yet. It was measured, not heard.
 - With **Quality** set to High instead of Auto nothing is eased, so Firefox can fall to about 30 FPS for some seconds after a large collapse.
