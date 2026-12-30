@@ -87,7 +87,7 @@ try{
       if(step.aim)await evaluate(`lab.aim(${JSON.stringify(step.aim[0])},${JSON.stringify(step.aim[1])})`)
       if(step.eval)console.log(name,JSON.stringify(await evaluate(`lab.eval(${JSON.stringify(step.eval)})`)))
       if(!step.shot||only&&!only.includes(step.shot))continue
-      const {shot,...view}=step,options={...view,...common}
+      const {shot,...view}=step,options={...view,...common,...step.ramp&&{settle:step.settle}}
       if(args.bench||args.passes){
         const r=await evaluate(args.passes?`lab.passes(${JSON.stringify(options)})`:`lab.bench(${JSON.stringify(options)})`)
         console.log(shot.padEnd(18),JSON.stringify(r));log.push({shot,...r});continue

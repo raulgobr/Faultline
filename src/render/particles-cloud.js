@@ -170,7 +170,7 @@ vec4 march(vec3 dir,float from,float to,float scene,float noiseStep){
     if(state.z>0.){
       // The rind cools first. Folds stay hot longer than crests.
       float hot=state.z*(1.2-.9*r2+(n.b-.5)*1.1-(m.g-.45)*.75);
-      glow=heatLight(470.+1800.*hot);
+      glow=heatLight(470.+1800.*hot)*mix(.55,1.,cold); // without its soot it would dazzle
       solid=max(cold,smoothstep(.2,.6,hot));
     }
     sum+=clear*gone*(c*solid+glow);
