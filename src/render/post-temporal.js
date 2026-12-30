@@ -1,4 +1,4 @@
-import {frameBlock,mathGLSL} from './glsl.js'
+import {frameBlock,mathGLSL,trackBlock} from './glsl.js'
 
 // Reversible tone weighting. Averaging in this space keeps edges between a
 // bright sky and a dark wall smooth, and one hot pixel cannot win a vote.
@@ -28,8 +28,8 @@ vec2 tapC(vec2 f){return (1.-f)*(1.+f*(.78842+f*(-.61383+f*(-.35662+f*.17932))))
 //           0 for the hand-held device
 //      g    number of frames collected so far
 // A third holds the same picture as plain radiance for bloom and reflections.
-const fragment=frameBlock+mathGLSL+squashGLSL+kernelGLSL+`
-uniform sampler2D hdrMap,gDepthMap,gNormalMap,pastColor,pastPlace;
+const fragment=frameBlock+mathGLSL+trackBlock+squashGLSL+kernelGLSL+`
+uniform sampler2D hdrMap,gDepthMap,gNormalMap,gTrackMap,pastColor,pastPlace;
 uniform vec3 lastEye;
 uniform float fresh;
 uniform mat4 deviceBack; // clip space of the device, from this picture to the last
@@ -81,7 +81,12 @@ void main(){
   vec4 h=invViewProj*vec4(vec3((vec2(front)+.5)*screen.zw,near)*2.-1.,1.);
   vec3 world=h.xyz/h.w;
   if(near>=1.)world=eye+(world-eye)*64.;
-  vec4 here=cleanViewProj*vec4(world,1.),before=prevViewProj*vec4(world,1.);
+  // Things that move say how they got here. Of some, like walking people,
+  // only the way of the camera is known: they are loose.
+  int number=moving?int(texelFetch(gTrackMap,front,0).r*255.+.5):0;
+  bool loose=moving&&number==0;
+  vec3 then=number>1?placeBefore(world,number):world;
+  vec4 here=cleanViewProj*vec4(world,1.),before=prevViewProj*vec4(then,1.);
   vec2 at=here.xy/here.w,motion=(before.xy/before.w-at)*.5;
   if(device){
     // It sways in front of the camera, whatever the camera does.
@@ -110,6 +115,7 @@ void main(){
     }
     // Something that moves shares no history with what stood still.
     if(device?!wasDevice:wasDevice||wasMoving!=moving)count=0.;
+    else if(moving&&!loose)count*=1.-smoothstep(.2,.7,fit/(1.+.05*expected));
     else if(!device&&!moving){
       // Where is that surface now? Within a pixel it still shapes this one,
       // even if this frame's samples missed it, as they do on thin wires.
@@ -126,19 +132,19 @@ void main(){
   // Keep the history inside the colours seen around the pixel now. Pixels
   // that have been flickering because a detail is thinner than a pixel get
   // more room, so the detail settles instead of blinking.
-  vec3 room=spread*1.25+vec3(1.,.5,.5)*(moving?0.:flicker)+1e-4;
+  vec3 room=spread*1.25+vec3(1.,.5,.5)*(loose?0.:flicker)+1e-4;
   vec3 off=abs(old-mean)/room;
   float outside=max(off.x,max(off.y,off.z));
   if(outside>1.){old=mean+(old-mean)/outside;flicker/=outside;}
   // The first frames after something moved away have too few samples of
   // their own. Borrow from the neighbours until enough are collected.
-  if(fresh<.5&&!moving)now=mix(now,mean,.55*clamp(1.-count*.4,0.,1.));
+  if(fresh<.5&&!loose)now=mix(now,mean,.55*clamp(1.-count*.4,0.,1.));
   float jump=now.x-old.x,speed=length(motion*screen.xy);
   // A change far beyond the usual flicker is news: a spark, a flash, the
   // edge of a shadow. Show it at once instead of fading it in.
-  float usual=moving?2.5*flicker+.025:4.*flicker+.08;
+  float usual=loose?2.5*flicker+.025:4.*flicker+.08;
   float news=.6*smoothstep(1.,2.2,abs(jump)/usual);
-  float least=moving?mix(.12,.42,smoothstep(1.,2.5,outside)):mix(.055,.15,clamp(speed*.25,0.,1.));
+  float least=loose?mix(.12,.42,smoothstep(1.,2.5,outside)):mix(.055,.15,clamp(speed*.25,0.,1.));
   float blend=max(max(1./(count+1.),least),news);
   vec3 c=max(fromOpponent(mix(old,now,blend)),0.);
   // One flash must not open the door for its own trail, so the allowance
@@ -229,7 +235,7 @@ export class Temporal{
     const past=this.frames[this.index],next=this.frames[this.index^=1]
     const e=frame.lastEye
     next.bind()
-    this.filter.use().tex('hdrMap',hdr).tex('gDepthMap',g.depth).tex('gNormalMap',g.normal)
+    this.filter.use().tex('hdrMap',hdr).tex('gDepthMap',g.depth).tex('gNormalMap',g.normal).tex('gTrackMap',g.track)
       .tex('pastColor',past.textures[0]).tex('pastPlace',past.textures[1])
       .set('lastEye',e.x,e.y,e.z)
       .set('deviceBack',frame.deviceBack.elements)

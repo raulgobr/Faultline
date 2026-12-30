@@ -181,6 +181,7 @@ export class Renderer{
     this.prepare(arena,view,fx)
 
     ctx.upload(ctx.frameBuffer,frame.pack())
+    ctx.upload(ctx.trackBuffer,scene.tracks.rows)
     ctx.mark('shadows')
     this.shadows.render(frame,scene,this.terrain,this.depthDraw)
     const shadowed=this.shadows.renderFlash(fx.flashes,arena,scene,this.depthDraw)
