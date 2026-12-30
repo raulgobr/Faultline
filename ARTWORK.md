@@ -1,6 +1,23 @@
 # Faultline artwork
 
-I used the built-in imagegen tool to make the images below, except `canopy.webp`, which is composed from CC0 leaf scans. The game stores the results as WebP files. The menu uses the cover painting. In play, the renderer uses the other nine textures on the sky, roads, smoke, windows, interiors, shops, brickwork, concrete and trees. The buildings, launcher, vehicles and motion come from the game code.
+I used the built-in imagegen tool to make the images below, except `canopy.webp`, which is composed from CC0 leaf scans. The game stores the results as WebP files. The buildings, launcher, vehicles and motion come from the game code.
+
+Since 0.8.0 the WebGL 2 renderer no longer uses the generated pictures for roads, brickwork, concrete or the sky. It uses the photographs described below instead. The simple CPU renderer, used when WebGL 2 is missing, still uses the generated pictures.
+
+| File | Menu | WebGL 2 renderer | Simple renderer |
+| --- | --- | --- | --- |
+| `breakwater.webp` | Menu cover | Not used | Not used |
+| `harbor.webp` | Not used | Loaded, not sampled | Sky |
+| `glass.webp` | Not used | Window and facade map | Window and facade map |
+| `interiors.webp` | Not used | Room interiors | Room interiors |
+| `stores.webp` | Not used | Shop fronts | Shop fronts |
+| `canopy.webp` | Not used | Tree crowns | Tree crowns |
+| `asphalt.webp` | Not used | Not used (PBR asphalt instead) | Roads and craters |
+| `concrete.webp` | Not used | Not used (PBR concrete instead) | Pavements, wood and stone |
+| `brick.webp` | Not used | Not used (PBR brick instead) | Masonry |
+| `smoke.webp` | Not used | Not used (smoke is drawn as lit volumes) | Smoke and dust sprites |
+
+`harbor.webp` is loaded by the WebGL 2 build too, so it is in the portable file either way. Its prompt below is kept for the simple renderer.
 
 ## Final prompts
 
@@ -64,11 +81,11 @@ Changes to each photograph:
 - Panorama turned so that the sun crosses the street grid at an angle. The evening sun keeps its old direction.
 - Sun disc taken out and measured. The game draws the disc itself and lights the city with the measured colour. The rain photograph has no direct sun, so a tenth of its light was moved into a veiled sun by hand.
 - Everything below the horizon replaced by grey-brown haze.
-- Brightness scaled, with the measured ratio of sun to sky kept, so that a white wall facing the sun reaches 4 in daylight, 2 in the evening and 0.9 after rain.
+- Brightness scaled, with the measured ratio of sun to sky kept, so that a white wall facing the sun reaches a radiance of 4 in daylight, 2 in the evening and 0.9 after rain.
 
 The files are not ordinary pictures. The upper half holds the sky in a brightness curve that covers its full range. The lower half holds what the upper half lost to compression, enlarged 16 times, which keeps clear blue free of bands. `public/art/sky/manifest.json` describes the format and lists sun direction, sun colour, sky light and source of each file.
 
-To build them again from the originals (about 55 MB of downloads, checked against the published MD5):
+To build them again from the originals (4K files from Poly Haven, checked against the published MD5):
 
 ```sh
 python3 tools/art/build-sky.py <folder for the originals>
@@ -78,7 +95,7 @@ python3 tools/art/build-sky.py <folder for the originals>
 
 ## PBR materials
 
-`public/art/pbr/` holds sixteen surface materials for the deferred renderer. They come from [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com), not from the image generator. Every one is published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). I checked the notice on each asset page on 30 December 2026. CC0 asks for no credit. The table gives it anyway.
+`public/art/pbr/` holds sixteen surface materials for the deferred renderer. They come from [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com), not from the image generator. The licence recorded in `manifest.json` for every one is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), which asks for no credit. The table gives the sources anyway. The repository does not record when the licence pages were last checked.
 
 Each material is a pair of seamless 1024-pixel WebP files:
 
@@ -87,24 +104,26 @@ Each material is a pair of seamless 1024-pixel WebP files:
 
 `manifest.json` lists the materials in layer order with the tile size in metres, the average linear colour, the average roughness and the source.
 
-| Layer | Name | Source | Author | Made from | Tile edge |
+| Layer | Name | Source | Author | Licence | Tile edge |
 | ---: | --- | --- | --- | --- | ---: |
-| 0 | `asphalt` | [ambientCG Asphalt020S](https://ambientcg.com/a/Asphalt020S) | ambientCG | photo scan | 1.85 m |
-| 1 | `asphaltPatched` | [ambientCG Asphalt021](https://ambientcg.com/a/Asphalt021) | ambientCG | procedural | 1.85 m |
-| 2 | `concrete` | [Poly Haven concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers | photo scan | 3 m |
-| 3 | `concreteRough` | [ambientCG Concrete025](https://ambientcg.com/a/Concrete025) | ambientCG | photo scan | 0.8 m (estimate) |
-| 4 | `sidewalk` | [Poly Haven granular_concrete](https://polyhaven.com/a/granular_concrete) | Dario Barresi, Michael Jenkins | photo scan | 2.4 m |
-| 5 | `brick` | [ambientCG Bricks101](https://ambientcg.com/a/Bricks101) | ambientCG | photo scan | 2 m (estimate) |
-| 6 | `limestone` | [Poly Haven plastered_wall](https://polyhaven.com/a/plastered_wall) | Amal Kumar | photo scan | 2 m |
-| 7 | `metalPanel` | [ambientCG Metal041A](https://ambientcg.com/a/Metal041A) | ambientCG | procedural | 2 m (estimate) |
-| 8 | `roofing` | [ambientCG Gravel035](https://ambientcg.com/a/Gravel035) | ambientCG | photo scan | 1.9 m |
-| 9 | `grass` | [ambientCG Grass004](https://ambientcg.com/a/Grass004) | ambientCG | procedural | 1.4 m |
-| 10 | `soil` | [Poly Haven brown_mud_dry](https://polyhaven.com/a/brown_mud_dry) | Rob Tuytel | photo scan | 1.3 m |
-| 11 | `rubble` | [Poly Haven concrete_debris](https://polyhaven.com/a/concrete_debris) | Amal Kumar | photo scan | 2 m |
-| 12 | `bark` | [Poly Haven bark_willow_02](https://polyhaven.com/a/bark_willow_02) | Charlotte Baglioni | photo scan | 2.15 m |
-| 13 | `woodPlanks` | [Poly Haven brown_planks_03](https://polyhaven.com/a/brown_planks_03) | Rob Tuytel | photo scan | 1 m |
-| 14 | `rust` | [Poly Haven rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva, Rico Cilliers | photo scan | 2.2 m |
-| 15 | `plasterInterior` | [Poly Haven white_stucco](https://polyhaven.com/a/white_stucco) | Amal Kumar | photo scan | 2 m |
+| 0 | `asphalt` | [ambientCG Asphalt020S](https://ambientcg.com/a/Asphalt020S) | ambientCG | CC0-1.0 | 1.85 m |
+| 1 | `asphaltPatched` | [ambientCG Asphalt021](https://ambientcg.com/a/Asphalt021) | ambientCG | CC0-1.0 | 1.85 m |
+| 2 | `concrete` | [Poly Haven concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers | CC0-1.0 | 3 m |
+| 3 | `concreteRough` | [ambientCG Concrete025](https://ambientcg.com/a/Concrete025) | ambientCG | CC0-1.0 | 0.8 m |
+| 4 | `sidewalk` | [Poly Haven granular_concrete](https://polyhaven.com/a/granular_concrete) | Dario Barresi, Michael Jenkins | CC0-1.0 | 2.4 m |
+| 5 | `brick` | [ambientCG Bricks101](https://ambientcg.com/a/Bricks101) | ambientCG | CC0-1.0 | 2 m |
+| 6 | `limestone` | [Poly Haven plastered_wall](https://polyhaven.com/a/plastered_wall) | Amal Kumar | CC0-1.0 | 2 m |
+| 7 | `metalPanel` | [ambientCG Metal041A](https://ambientcg.com/a/Metal041A) | ambientCG | CC0-1.0 | 2 m |
+| 8 | `roofing` | [ambientCG Gravel035](https://ambientcg.com/a/Gravel035) | ambientCG | CC0-1.0 | 1.9 m |
+| 9 | `grass` | [ambientCG Grass004](https://ambientcg.com/a/Grass004) | ambientCG | CC0-1.0 | 1.4 m |
+| 10 | `soil` | [Poly Haven brown_mud_dry](https://polyhaven.com/a/brown_mud_dry) | Rob Tuytel | CC0-1.0 | 1.3 m |
+| 11 | `rubble` | [Poly Haven concrete_debris](https://polyhaven.com/a/concrete_debris) | Amal Kumar | CC0-1.0 | 2 m |
+| 12 | `bark` | [Poly Haven bark_willow_02](https://polyhaven.com/a/bark_willow_02) | Charlotte Baglioni | CC0-1.0 | 2.15 m |
+| 13 | `woodPlanks` | [Poly Haven brown_planks_03](https://polyhaven.com/a/brown_planks_03) | Rob Tuytel | CC0-1.0 | 1 m |
+| 14 | `rust` | [Poly Haven rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva, Rico Cilliers | CC0-1.0 | 2.2 m |
+| 15 | `plasterInterior` | [Poly Haven white_stucco](https://polyhaven.com/a/white_stucco) | Amal Kumar | CC0-1.0 | 2 m |
+
+Each tile edge is the `metres` value in `manifest.json`. The manifest does not say which materials came from photographs and which were generated, so the table does not say either.
 
 `tools/art/build-pbr.py` downloads the scans to a folder outside the repository and rebuilds every file:
 
