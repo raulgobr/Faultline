@@ -53,8 +53,9 @@ export const TEXELS=38
 export const FLOATS=TEXELS*4
 // What the fourth number of each bone's place says about the person.
 // SHOULDERS, WAIST and LIMBS widen the model, the five colours are 0xRRGGBB,
-// BEFORE is the row of the same person in the last picture, or -1.
-export const ABOUT={SIZE:0,SHOULDERS:1,WAIST:2,LIMBS:3,SKIN:4,HAIR:5,COAT:6,LEGS:7,SHOES:8,SEED:9,DUST:10,COVERAGE:11,BEFORE:12,TRACK:13}
+// BEFORE is the row of the same person in the last picture, or -1. STRAP is
+// one more than the colour of a bag, below zero when it hangs across.
+export const ABOUT={SIZE:0,SHOULDERS:1,WAIST:2,LIMBS:3,SKIN:4,HAIR:5,COAT:6,LEGS:7,SHOES:8,SEED:9,DUST:10,COVERAGE:11,BEFORE:12,TRACK:13,STRAP:14}
 const WOUNDS=3
 export const REST=restJoints()
 // The pose code gives the middle of the skull, in this place at rest.
@@ -369,6 +370,7 @@ export class BodyPool{
     rows[o+ABOUT.COVERAGE*8]=person.coverage??1
     rows[o+ABOUT.BEFORE*8]=figure&&figure.serial===this.serial-1?figure.row:-1
     rows[o+ABOUT.TRACK*8]=0
+    rows[o+ABOUT.STRAP*8]=style.bag&&look.civilian?look.satchel?-1-style.bag:1+style.bag:0
   }
   // The latest wounds count when there are more than the row can hold.
   hurt(wounds,o){
