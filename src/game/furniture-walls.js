@@ -1,4 +1,4 @@
-import {vec,rot,MAT as M,H,TAU} from './common.js'
+import {rot,MAT as M,TAU} from './common.js'
 import {ROOM,COVER,wallCode,wallParam} from './room-kinds.js'
 import {CLEAR,WALL} from './floor-plan.js'
 
@@ -6,6 +6,7 @@ import {CLEAR,WALL} from './floor-plan.js'
 // the lamps in the ceiling. Skirting boards are drawn by the wall material.
 const WARM=[1,.76,.5],SOFT=[1,.86,.68],COOL=[.93,.97,1]
 export const TINTS={warm:WARM,soft:SOFT,cool:COOL}
+const BAY=5.2,CEILING_BARE=CLEAR
 const inRoom=(r,x,z,m=.07)=>x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m
 export const roomAt=(rooms,x,z)=>rooms.find(r=>inRoom(r,x,z,0))??rooms.find(r=>inRoom(r,x,z))
 
@@ -27,30 +28,38 @@ export function finishes(use,style,rng,ground){
 }
 
 export function partitions(kit,plan,f,rooms){
-  const y=.0
   for(const a of plan.walls(f)){
     const w=a.x1-a.x0,d=a.z1-a.z0,x=(a.x0+a.x1)/2,z=(a.z0+a.z1)/2,thinX=w<d
     const front=thinX?roomAt(rooms,x+.2,z):roomAt(rooms,x,z+.2),back=thinX?roomAt(rooms,x-.2,z):roomAt(rooms,x,z-.2)
-    const wall=kit.at(x,z).put('box',0,y+(a.y0+a.y1)/2,0,w,a.y1-a.y0,d,0xffffff,M.ROOM,wallParam(front?.look.wall??0,back?.look.wall??0))
+    const wall=kit.at(x,z).put('box',0,(a.y0+a.y1)/2,0,w,a.y1-a.y0,d,0xffffff,M.ROOM,wallParam(front?.look.wall??0,back?.look.wall??0))
     wall.bay=[a.i,a.j]
   }
 }
-export function floorAndCeiling(kit,r){
-  const {floor:[kind,color,variant=0],ceiling}=r.look,w=r.x1-r.x0,d=r.z1-r.z0
-  kit.at((r.x0+r.x1)/2,(r.z0+r.z1)/2)
-  kit.box(kind,0,.006,0,w+WALL,.012,d+WALL,color,variant)
-  r.high=CLEAR
-  if(ceiling==='panels'){
-    // Hung lower where no window reaches up to it.
-    r.high=r.windows.length?3.62:2.78
-    kit.box(ROOM.CEILING,0,r.high+.02,0,w,.04,d,0xe9e7e0,0)
-  }else if(ceiling==='coffer'){
-    r.high=r.windows.length?3.62:3.1
-    kit.box(ROOM.CEILING,0,r.high+.02,0,w,.04,d,0xece8de,2)
-  }else if(ceiling==='plaster'){
-    r.high=r.windows.length?3.66:2.9
-    kit.box(ROOM.CEILING,0,r.high+.02,0,w,.04,d,0xeeebe3,1)
-  }else ducts(kit,r,w,d)
+// Pieces of a room, cut where the bays of the tower meet, so that a floor
+// covering or a ceiling breaks with the bay that carries it.
+function byBay(b,r,each){
+  const cuts=(from,to,middle,half)=>{
+    const list=[from]
+    for(let x=middle-half+BAY;x<to-.3;x+=BAY)if(x>from+.3)list.push(x)
+    return [...list,to]
+  }
+  const xs=cuts(r.x0,r.x1,b.x,b.w/2),zs=cuts(r.z0,r.z1,b.z,b.d/2)
+  for(let i=1;i<xs.length;i++)for(let k=1;k<zs.length;k++)each((xs[i-1]+xs[i])/2,(zs[k-1]+zs[k])/2,xs[i]-xs[i-1],zs[k]-zs[k-1])
+}
+// Height of the ceiling and its finish. It hangs lower where no window
+// reaches up to it.
+const CEILINGS={panels:[3.62,2.78,0xe9e7e0,0],coffer:[3.62,3.1,0xece8de,2],plaster:[3.66,2.9,0xeeebe3,1]}
+export function floorAndCeiling(kit,r,b){
+  const {floor:[kind,color,variant=0],ceiling}=r.look,hung=CEILINGS[ceiling]
+  r.high=hung?hung[r.windows.length?0:1]:CEILING_BARE
+  // A runner is woven in one piece.
+  if(variant===2&&kind===ROOM.CARPET)kit.at((r.x0+r.x1)/2,(r.z0+r.z1)/2).box(kind,0,.006,0,r.x1-r.x0,.012,r.z1-r.z0,color,variant)
+  byBay(b,r,(x,z,w,d)=>{
+    kit.at(x,z)
+    if(!(variant===2&&kind===ROOM.CARPET))kit.box(kind,0,.006,0,w,.012,d,color,variant)
+    if(hung)kit.box(ROOM.CEILING,0,r.high+.02,0,w,.04,d,hung[2],hung[3])
+  })
+  if(!hung)ducts(kit,r,r.x1-r.x0,r.z1-r.z0)
 }
 // Without a ceiling the bare deck shows its pipes and an air duct.
 function ducts(kit,r,w,d){
@@ -59,21 +68,30 @@ function ducts(kit,r,w,d){
   const side=(long?d:w)*.27
   kit.put('drum',0,3.36,side,.42,L,.42,0xb4b8b8,M.METAL,0,q)
   for(let i=0;i<3;i++)kit.put('rod',0,3.6-i*.02,-side-.12*i,.05,L,.05,[0x9c3a2c,0xb9bcbc,0x6d7274][i],M.METAL,0,q)
-  r.high=3.3
 }
 
-// Frame, threshold and a leaf that stands open against the wall.
-export function doorway(kit,rooms,r,door,style){
-  const {p,dir,width}=door,turn=Math.atan2(dir.x,dir.z),color=style.door
+// Frame, threshold and a leaf that stands open. Where the wall beside the
+// door is long enough the leaf rests against it, out of the way. The room
+// keeps that strip of wall free, see Room.
+export function doorway(kit,r,door,style){
+  const {p,dir,width}=door,turn=Math.atan2(dir.x,dir.z)
   kit.at(p.x,p.z,turn)
   kit.model('doorFrame',0,0,0,style.trim,{wide:width+.02,variant:1})
   kit.box(ROOM.PAINT,0,.0125,0,width,.013,WALL+.01,style.threshold)
   if(width>1.3)return
-  // The leaf turns into the room and rests 95 degrees open.
-  const s=r.rng?.()<.5?-1:1,leaf=width-.03
-  const hinge=kit.place(s*(width/2-.012),0,-.05)
-  kit.at(hinge.x,hinge.z,turn+(s>0?1.66:TAU/2-1.66))
-  kit.model('doorLeaf',0,0,0,color,{wide:leaf/.9,variant:style.home?2:3})
+  // The hinge is at one end of the opening, the leaf turns into the room.
+  const leaf=width-.03,ax=dir.z,az=-dir.x
+  const spare=s=>{
+    const x=p.x+s*ax*(width/2+leaf+.04)-dir.x*.2,z=p.z+s*az*(width/2+leaf+.04)-dir.z*.2
+    return x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1
+  }
+  const first=r.rng()<.5?-1:1,s=spare(first)?first:-first,flat=spare(s),open=flat?3.02:1.62
+  const hinge=kit.place(s*(width/2-.012),0,-.066)
+  kit.at(hinge.x,hinge.z,turn+(s>0?TAU/2+open:-open))
+  kit.model('doorLeaf',0,0,0,style.door,{wide:leaf/.9,variant:style.home?2:3})
+  if(!flat)return
+  const x0=p.x+s*ax*width/2,z0=p.z+s*az*width/2,x1=x0+s*ax*leaf-dir.x*.24,z1=z0+s*az*leaf-dir.z*.24
+  ;(r.leaves??=[]).push([Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)])
 }
 
 const every=(length,step)=>Math.max(1,Math.round(length/step))
@@ -124,17 +142,13 @@ export function ceilingLamps(kit,r,style){
     })
   }
 }
-// The panel that hides the radiator pipes under a window, with a sill.
-export function sills(kit,b,r){
-  for(const side of r.windows){
-    const along=side%2?r.z1-r.z0:r.x1-r.x0,x=side===1?r.x1:side===3?r.x0:(r.x0+r.x1)/2,z=side===0?r.z1:side===2?r.z0:(r.z0+r.z1)/2
-    const bays=Math.max(1,Math.round(along/5.2))
-    for(let i=0;i<bays;i++){
-      const a=((i+.5)/bays-.5)*along
-      kit.at(side%2?x:x+a,side%2?z+a:z,[TAU/2,-TAU/4,0,TAU/4][side])
-      kit.box(ROOM.STEEL,0,.34,.055,1.7,.46,.1,0xe6e3da,1)
-    }
+// One lamp on the wall of each flight. The stairs themselves come from
+// stairs.js.
+export function stairLight(kit,core){
+  const {x,z,w,d,along}=core,turn=Math.atan2(along.x,along.z),long=Math.abs(along.x)>.5?w:d,wide=Math.abs(along.x)>.5?d:w
+  for(const s of [-1,1]){
+    kit.at(x+along.x*long*.12,z+along.z*long*.12,turn+s*TAU/4)
+    kit.box(ROOM.LAMP,0,2.55,-wide/2+.05,.5,.12,.07,0xffe9c8,1)
+    kit.lamp(0,2.5,-wide/2+.2,SOFT,.5,{reach:6,down:0})
   }
 }
-export const storeyTop=(b,f)=>b.base+(f+1)*H
-export {vec}

@@ -8,6 +8,7 @@ import {Shadows} from './shadows.js'
 import {Shade} from './shade.js'
 import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
+import {IndoorLight} from './indoor-light.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
@@ -55,6 +56,7 @@ export class Renderer{
     this.shade=new Shade(ctx)
     this.lights=new Lights(ctx)
     this.lighting=new Lighting(ctx)
+    this.indoor=new IndoorLight(ctx)
     this.environment=new Environment(ctx)
     this.cityLight=new CityLight(ctx,this.environment)
     this.occlusion=new Occlusion(ctx)
@@ -224,7 +226,8 @@ export class Renderer{
     ctx.mark('shade')
     this.shade.render(frame,g,this.shadows,scene.tracks.shaded)
     ctx.mark('lighting')
-    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
+    this.indoor.update(arena.indoors?.storeys,arena.time)
+    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.indoor,this.occlusion,this.reflections,this.dust])
     // Blended passes read scene depth, so they draw into the image alone.
     // WebGL refuses a draw that samples an attached depth buffer.
     ctx.mark('ground')

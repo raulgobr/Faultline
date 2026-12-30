@@ -1,8 +1,8 @@
-import {seeded,seededChoice as pick,rot,H,TAU,MAT as M} from './common.js'
+import {seeded,seededChoice as pick,rot,H,TAU} from './common.js'
 import {ROOM,COVER} from './room-kinds.js'
 import {Kit} from './furniture-kit.js'
 import {Room} from './furnish-room.js'
-import {partitions,floorAndCeiling,doorway,ceilingLamps,sills,finishes,TINTS} from './furniture-walls.js'
+import {partitions,floorAndCeiling,doorway,ceilingLamps,stairLight,finishes,TINTS} from './furniture-walls.js'
 import {office,meeting,pantry} from './furniture-office.js'
 import {flat,kitchen,bath} from './furniture-home.js'
 import {lobby,corridor,store} from './furniture-lobby.js'
@@ -23,7 +23,7 @@ const LOOKS={
     door:0x5d412c,trim:0x4c3625,metal:0x33363a,table:0x553923,accentColor:0xb5793a,light:TINTS.warm,stone:0x77706a,lobbyWall:COVER.SLATS},
   light:{wall:15,accent:4,carpet:0x9aa09b,carpet2:0x74857e,wood:0xb89468,furniture:0xe9e6de,desk:0xc9a679,deskKind:1,chair:0x6f8a80,screenCloth:0xa8b8ae,
     door:0xc2a07a,trim:0xefece4,metal:0xe4e4e0,table:0xc09c70,accentColor:0xd9a441,light:TINTS.soft,stone:0xd4cfc4,lobbyWall:COVER.MARBLE},
-  loft:{wall:15,accent:13,carpet:0x4b4d4e,carpet2:0x5d3f33,wood:0x7d5a3c,furniture:0x3a3d40,desk:0x8b6a48,deskKind:1,chair:0x2a2d30,screenCloth:0x9a5b45,
+  loft:{wall:15,accent:13,carpet:0x6a6c6c,carpet2:0x6d4a3c,wood:0x7d5a3c,furniture:0x3a3d40,desk:0x8b6a48,deskKind:1,chair:0x2a2d30,screenCloth:0x9a5b45,
     door:0x34383b,trim:0x2b2e30,metal:0x2f3336,table:0x7a5638,accentColor:0xd06a35,light:TINTS.soft,stone:0x8f8b85,lobbyWall:COVER.BRICK}
 }
 const HOMES=[
@@ -53,9 +53,10 @@ export function furnishStorey(b,f,plan){
   for(const r of rooms)r.look=finishes(r.use,style,r.rng,!f)
   partitions(kit,plan,f,rooms)
   for(const r of rooms){
-    floorAndCeiling(kit,r)
+    floorAndCeiling(kit,r,b)
     ceilingLamps(kit,r,style)
   }
+  stairLight(kit,plan.core)
   doors(kit,rooms,style)
   const ways=homeWays(rooms)
   for(const r of rooms){
@@ -73,7 +74,7 @@ function doors(kit,rooms,style){
     const key=Math.round(d.p.x*20)+','+Math.round(d.p.z*20),old=done.get(key)
     if(!old||old.r.use==='corridor'&&r.use!=='corridor')done.set(key,{r,d})
   }
-  for(const {r,d} of done.values())doorway(kit,rooms,r,d,style)
+  for(const {r,d} of done.values())doorway(kit,r,d,style)
 }
 // Which rooms of a home are bedrooms: those without a door to the corridor.
 function homeWays(rooms){
@@ -120,4 +121,3 @@ function repairs(room){
   if(room.r.windows.length)for(const side of room.r.windows)room.against(side,Math.min(2.4,room.length(side)-.4),.03,
     k=>k.box(ROOM.FOIL,0,1.7,.02,Math.min(2.4,room.length(side)-.4),3.1,.006,0xe9eef0),{solid:false,front:0})
 }
-export {M}

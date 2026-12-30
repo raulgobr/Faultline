@@ -8,7 +8,7 @@ const open=(index,f)=>`(async()=>{
   const {arena}=run,b=arena.city.towers.find(b=>b.index===${index}),plan=floorPlan(b)
   if(renderer.arena!==arena){renderer.setLook('day');renderer.enter(arena)}
   const t=performance.now(),made=furnishStorey(b,${f},plan),ms=performance.now()-t
-  arena.storeys=[{b,f:${f},plan,...made}]
+  arena.indoors={storeys:new Set([{b,f:${f},lamps:made.lamps,version:0}])}
   const draft=new Batch()
   draft.parts(made.parts)
   renderer.scene.world.put({distance:0},draft)

@@ -15,6 +15,7 @@ export class Room{
       const half=Math.min(open?1.7:9,Math.max(LANE,width+.1))/2,x=p.x-dir.x*DOOR_DEPTH,z=p.z-dir.z*DOOR_DEPTH
       this.clear.push(dir.x?[Math.min(p.x,x),Math.max(p.x,x),p.z-half,p.z+half]:[p.x-half,p.x+half,Math.min(p.z,z),Math.max(p.z,z)])
     }
+    this.taken.push(...r.leaves??[])
     for(const {x,z,w} of pillars)this.taken.push([x-w/2,x+w/2,z-w/2,z+w/2])
   }
   get area(){return this.w*this.d}
