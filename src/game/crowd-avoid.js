@@ -1,7 +1,7 @@
 import {CENTRAL,NORTH,limitToLand,localGrid,northGrid} from './world.js'
 import {TILE,tile,cell} from './crowd-grid.js'
 import {SIDE_CLEARANCE} from './crowd-traffic.js'
-import {insertFallen,avoidFallen,blocksWalker,clearFallen} from './crowd-routing.js'
+import {insertFallen,avoidFallen,blocksWalker,clearFallen,fallenDepth} from './crowd-routing.js'
 import {climbFace,pushOutside} from './crowd-piles.js'
 
 const sq=(x,z)=>x*x+z*z
@@ -154,14 +154,19 @@ export function avoid(crowd,a,wish,canStop){
   for(let i=movers;i<bin.length;i++)avoidVehicle(bin[i],p,wish,canStop)
 }
 
+// Deeper than this inside the margin of a wreck, there is no room for a body.
+const PINCHED=.27
 export function constrain(crowd,a){
   const p=a.p
+  let wreck=null
   limitToLand(p,localGrid(p.z)===northGrid?NORTH:CENTRAL,2)
   if(crowd.looseObstacles&&!a.dead){
     const bin=crowd.bins.get(tile(p.x,p.z))
     if(bin)for(let i=bin.fixed;i<bin.movers;i++){
       const item=bin[i]
-      if(item.piece&&blocksWalker(item,p,crowd.arena))clearFallen(item,a)
+      if(!item.piece||!blocksWalker(item,p,crowd.arena))continue
+      clearFallen(item,a)
+      if(!item.piece.rubble&&fallenDepth(item,p)>-.3)wreck=item
     }
   }
   if(crowd.pileBounds.length&&!a.dead)climbFace(crowd,a,p)
@@ -172,5 +177,7 @@ export function constrain(crowd,a){
     if(dx>=rx||dx<=-rx||dz>=rz||dz<=-rz)continue
     if(!b.rows.length || p.y>b.top || b===a.indoor)continue
     pushOutside(a,b.x,b.z,rx,rz)
+    // Nobody fits between the wall and a wreck. They stop, and turn back.
+    if(wreck&&fallenDepth(wreck,p)>PINCHED)a.v.set(0,0,0)
   }
 }

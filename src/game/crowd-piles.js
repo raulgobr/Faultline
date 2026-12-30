@@ -92,6 +92,7 @@ export function updatePiles(crowd){
     const b={x:p.x,z:p.z,rx:s.x*.5+.4,rz:s.z*.5+.4,heap}
     bounds.push(b)
     insertPile(crowd.piles,b)
+    crowd.danger.litter(heap)
   }
   if(cuts)for(const {x,z,radius} of craters.list){
     const r=radius+.44

@@ -15,7 +15,7 @@ export function route(crowd,a){
     a.dest=escapeTurn(a.from,a.threat,previous,a.strip)||crowd.nearest(a.p)
     return
   }
-  const {danger}=crowd,sites=danger.zones.length
+  const {danger}=crowd,sites=danger.zones.length+danger.heaps.length
   if(sites&&danger.linger(a,a.from))return
   let best=-Infinity, target
   const rng=a.from.block.north?crowd.northRoute:crowd.rng

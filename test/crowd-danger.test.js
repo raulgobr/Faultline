@@ -88,10 +88,13 @@ test('DANGER-05 a repeated session makes exactly the same decisions',()=>{
 })
 
 test('DANGER-06 for more than a minute nobody strolls beside fresh rubble',()=>{
-  const b=block(28,28),{c}=city([b])
+  const b=block(28,28),{arena,c}=city([b])
   falls(c,b)
-  const zone=c.danger.zones[0],strolling=()=>c.people.filter(a=>a.role==='civilian'&&!a.indoor&&!a.act&&
-    !a.panic&&a.down<=0&&a.speed>.4&&zone.away(a.p)<zone.radius).length
+  const heap=(x,z,w,d)=>({p:vec(x,0,z),s:vec(w,2,d),steps:[]})
+  arena.ruins.push(heap(28,50,12,9),heap(50,28,9,12))
+  const gap=p=>Math.min(...arena.ruins.map(r=>Math.max(Math.abs(p.x-r.p.x)-r.s.x*.5,Math.abs(p.z-r.p.z)-r.s.z*.5)))
+  const strolling=()=>c.people.filter(a=>a.role==='civilian'&&!a.indoor&&!a.act&&!a.panic&&a.down<=0&&
+    a.speed>.4&&gap(a.p)<28).length
   run(c,20)
   let worst=0
   for(let s=0;s<50;s+=2){
@@ -100,11 +103,11 @@ test('DANGER-06 for more than a minute nobody strolls beside fresh rubble',()=>{
   }
   assert.ok(worst<=1,worst+' people strolled past')
   // Someone who arrives on foot turns round at the edge.
-  const a=c.add(vec(zone.p.x,.22,zone.p.z+zone.radius+9))
-  const steps=n=>n.p.distanceToSquared(a.p)
-  a.from=c.nodes.filter(n=>zone.away(n.p)>zone.radius+8).sort((m,n)=>steps(m)-steps(n))[0]
-  a.dest=c.nearest(zone.p)
-  a.face.set(0,0,-1)
-  run(c,6)
-  assert.ok(zone.away(a.p)>zone.radius)
+  const a=c.add(vec(10.7,.22,88)),steps=n=>n.p.distanceToSquared(a.p)
+  a.from=c.nodes.filter(n=>gap(n.p)>34).sort((m,n)=>steps(m)-steps(n))[0]
+  a.dest=c.nearest(vec(10.7,0,66))
+  run(c,5)
+  assert.ok(gap(a.p)>24&&a.panic>0)
+  run(c,20)
+  assert.equal(c.danger.heaps.length,0,'the rubble is no longer new')
 })

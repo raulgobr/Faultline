@@ -2,9 +2,11 @@ import {vec} from './common.js'
 
 // Would the player watch something appear or vanish here? Only what lies in
 // front of them counts, with room for a quick turn of the head, and only if
-// no building or ruin stands in between. Something that is already there must
-// not count as its own cover, so pass it as `self`.
+// no building or ruin stands in between. A lamp post or a passing car hides
+// nothing. Something that is already there must not count as its own cover, so
+// pass it as `self`.
 const WIDE=.35,AT_HAND=14
+const COVER={tower:true,ground:true,ruin:true,bridge:true,falling:true,section:true}
 const ray=vec()
 export function inView(arena,p,height=1.4,self=null){
   const player=arena.response?.player??arena.trafficGrid?.player,eye=player?.eye
@@ -13,7 +15,8 @@ export function inView(arena,p,height=1.4,self=null){
   const d=ray.length()
   if(d<.1)return true
   if(ray.multiplyScalar(1/d).dot(player.dir)<WIDE&&d>AT_HAND)return false
-  return !arena.physics?.ray?.(eye,ray,d-3,self,true)
+  const hit=arena.physics?.ray?.(eye,ray,d-3,self)
+  return !hit||!!hit.obj&&!COVER[hit.obj.kind]
 }
 
 // Aircraft come in from beyond the picture. Try the preferred bearing around

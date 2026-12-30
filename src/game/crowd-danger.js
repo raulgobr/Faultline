@@ -12,7 +12,8 @@ const FRESH=80            // seconds during which nobody slows down beside it
 const AUDIENCE=22         // at most this many people behind one cordon
 const FRONT=13,FADE=8     // first speed of the dust in m/s, seconds until it thins out
 const MARGIN=3            // people keep this far from the edge of the path of a fall
-const BERTH=6             // and this much more from a ruin while it is fresh
+const BERTH=30            // and this far from any rubble while it is fresh
+const HEAPS=10            // fresh heaps that are looked after in one scan
 const sq=(x,z)=>x*x+z*z
 
 export class Zone{
@@ -26,7 +27,7 @@ export class Zone{
     this.reach=this.half=this.leanUntil=0
     this.source=null
     this.dustFrom=this.dustUntil=this.spread=this.front=0
-    this.radius=this.freshUntil=this.closedUntil=this.watchers=0
+    this.radius=this.closedUntil=this.watchers=0
     this.touched=0
     return this
   }
@@ -53,6 +54,35 @@ export class Danger{
     this.pool=[]
     this.next=0
     this.dusty=false
+    this.known=new WeakSet()
+    this.heaps=[]
+    this.turn=0
+  }
+  // Rubble has come to rest here. Keep people away from it for a while.
+  litter(heap){
+    if(this.known.has(heap))return
+    this.known.add(heap)
+    this.heaps.push({x:heap.p.x,z:heap.p.z,p:heap.p,rx:heap.s.x*.5+BERTH,rz:heap.s.z*.5+BERTH,
+      until:this.crowd.time+FRESH})
+  }
+  nearHeap(x,z){
+    for(const h of this.heaps)if(Math.abs(x-h.x)<h.rx&&Math.abs(z-h.z)<h.rz)return h
+    return null
+  }
+  // A few heaps at a time. Each has its turn at least once in a second or two.
+  clearAway(time){
+    const {heaps}=this
+    for(let n=Math.min(HEAPS,heaps.length);n>0;n--){
+      const i=this.turn=(this.turn+1)%heaps.length,heap=heaps[i]
+      if(heap.until<time){
+        heaps[i]=heaps[heaps.length-1]
+        heaps.pop()
+        if(!heaps.length)return
+        continue
+      }
+      scan.heap=heap
+      this.crowd.nearby(heap.p,Math.max(heap.rx,heap.rz),keepsAway)
+    }
   }
   // The record of this building, or the one that has been quiet the longest.
   site(tower,p){
@@ -102,15 +132,11 @@ export class Danger{
   }
   collapse(p,size,dir,obj){
     const b=obj?.tower??this.towerAt(p),zone=this.site(b,p),flat=dir?Math.sqrt(sq(dir.x,dir.z)):0
-    this.close(zone)
+    zone.closedUntil=this.crowd.time+CLOSED
     zone.radius=Math.max(zone.radius,clamp(24+(b?b.w:size*1.8)*.7,34,52))
     if(!b||flat<.3)return
     zone.section=obj?.p?obj:null
     this.lean(zone,b,dir,flat,obj?.s?.y??b.top-p.y,6)
-  }
-  close(zone){
-    zone.freshUntil=this.crowd.time+FRESH
-    zone.closedUntil=this.crowd.time+CLOSED
   }
   // The section came down here. The closed area grows to cover both ends.
   strike(p,obj){
@@ -118,7 +144,7 @@ export class Danger{
     const x=p.x-zone.x,z=p.z-zone.z,far=Math.min(70,Math.sqrt(x*x+z*z))
     zone.p.set(zone.x+x*.5,0,zone.z+z*.5)
     zone.radius=clamp(34+far*.5,zone.radius,62)
-    this.close(zone)
+    zone.closedUntil=this.crowd.time+CLOSED
     zone.leanUntil=Math.min(zone.leanUntil,this.crowd.time+.8)
     this.billow(zone,p,obj.materialVolume??900)
   }
@@ -140,11 +166,12 @@ export class Danger{
   }
 
   step(dt){
-    if((this.next-=dt)>0||!this.zones.length)return
+    if((this.next-=dt)>0||!this.zones.length&&!this.heaps.length)return
     this.next=SCAN
     const {crowd,zones}=this,{time}=crowd
     this.dusty=false
     scan.crowd=crowd
+    if(this.heaps.length)this.clearAway(time)
     for(let i=zones.length-1;i>=0;i--){
       const zone=scan.zone=zones[i]
       this.follow(zone,time)
@@ -154,7 +181,6 @@ export class Danger{
         crowd.nearby(at,mid+zone.half+6,standsBelow)
       }
       if(zone.source)this.roll(zone,time)
-      if(zone.freshUntil>time)crowd.nearby(zone.p,zone.radius+BERTH,keepsAway)
       if(zone.closedUntil>time)this.guard(zone)
       else if(zone.leanUntil<=time&&!zone.source)this.pool.push(zones.splice(i,1)[0].clear())
     }
@@ -198,7 +224,7 @@ export class Danger{
   // Extra cost of walking from one corner to the next: closed streets repel,
   // and a cordon attracts whoever likes to look.
   toll(a,from,to){
-    let cost=0
+    let cost=this.nearHeap(to.p.x,to.p.z)?4:0
     for(const zone of this.zones){
       if(zone.closedUntil<=this.crowd.time)continue
       const here=zone.away(from.p),there=zone.away(to.p)
@@ -238,7 +264,7 @@ export class Danger{
 const curious=a=>a.trait>.36&&a.trait<.8
 
 // Visitors for the live grid. They read the zone of the current scan.
-const scan={crowd:null,zone:null,fresh:false}
+const scan={crowd:null,zone:null,heap:null,fresh:false}
 const at=vec()
 function standsBelow(a){
   const {crowd,zone}=scan,{p}=a
@@ -254,11 +280,12 @@ function standsBelow(a){
   if(!a.from||a.exit||a.crossing)return
   if(zone.escape(a.from.p,p)>zone.escape(a.dest.p,p)+2)[a.from,a.dest]=[a.dest,a.from]
 }
-// Whoever has caught their breath inside a closed area moves on again, and
+// Whoever has caught their breath beside fresh rubble moves on again, and
 // whoever walks up to it turns round.
 function keepsAway(a){
-  if(a.panic>0||a.act||a.partner||a.down>0||a.role!=='civilian'||a.indoor||a.airborne)return
-  if(scan.zone.away(a.p)<scan.zone.radius+BERTH)scan.crowd.alarm(a,scan.zone.p,false)
+  const {heap,crowd}=scan
+  if(a.panic>0||a.wait>0||a.act||a.partner||a.down>0||a.role!=='civilian'||a.indoor||a.airborne)return
+  if(Math.abs(a.p.x-heap.x)<heap.rx&&Math.abs(a.p.z-heap.z)<heap.rz)crowd.alarm(a,heap.p,false)
 }
 function breathes(a){
   const {crowd,zone}=scan,{time}=crowd

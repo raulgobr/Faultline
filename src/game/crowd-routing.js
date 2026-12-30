@@ -283,6 +283,13 @@ export function blocksWalker(entry,p,arena){
     arena.active?.has(obj)&&(obj.resting||obj.speedBefore<.45)
 }
 
+// How far somebody stands inside the outline, which has a shoulder's width of
+// margin around the solid.
+export function fallenDepth({p:c,ax,az,width,length},p){
+  const x=p.x-c.x,z=p.z-c.z
+  return Math.min(length-Math.abs(x*ax+z*az),width-Math.abs(z*ax-x*az))
+}
+
 // Steering handles approach. Keep the final few centimetres of a stride
 // outside the obstacle even when a far-away walker updates only at 10 Hz.
 export function clearFallen(entry,a){
