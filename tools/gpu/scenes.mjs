@@ -49,6 +49,17 @@ const show=name=>`(async()=>{
   }
   return [name,car.parts.length,car.full?.length]
 })()`
+// Take the dust away at once, to see what it hides. It takes minutes to clear.
+const settled='run.arena.dust=new run.arena.dust.constructor(),1'
+// Take every bay out of one storey, apart from its corners.
+const level=(x,z,f)=>`(async()=>{
+  const {breakTile}=await import('/src/game/structure.js'),{arena}=run
+  const b=arena.city.towers.find(b=>b.x===${x}&&b.z===${z}),row=b.rows[${f}]
+  const gone=row.tiles.filter(t=>t.i%4||t.j%4)
+  for(const t of gone)breakTile(row,t)
+  arena.wound(b,gone,vec(b.x,b.base+${f*4+2},b.z),'cut')
+  return gone.length
+})()`
 const around=(name,x,y,z,fov=50,aim=.62)=>still(name,
   [stage[0]+x,y,stage[2]+z],[stage[0],aim,stage[2]],fov)
 const views=(name,length=4.6)=>{
@@ -139,7 +150,10 @@ export const groups={
     {tick:30},still('tower-330-street',[-3,2.2,72],[24,10,28],78),
     {tick:60},still('tower-390-street',[-3,2.2,72],[24,8,28],78),
     {tick:240},still('tower-630',[3,66,96],[25.5,24,31.4],72),
-    still('tower-630-street',[-3,2.2,72],[24,6,28],78)
+    still('tower-630-street',[-3,2.2,72],[24,6,28],78),
+    {tick:700},{eval:settled},still('tower-1330',[3,66,96],[25.5,8,31.4],72),
+    still('tower-1330-street',[-3,2.2,72],[24,6,28],78),
+    still('tower-1330-pile',[-6,7,8],[24,3,30],74)
   ],
   // The same tower cut close to its roof. The front runs out of weight and
   // leaves a broken stump standing.
@@ -153,7 +167,22 @@ export const groups={
     {tick:50},still('partial-230',[3,66,96],[25.5,48,31.4],62),
     still('partial-230-street',[-3,2.2,72],[24,34,28],78),
     {tick:270},still('partial-500',[3,66,96],[25.5,48,31.4],62),
-    still('partial-500-street',[-3,2.2,72],[24,26,28],78)
+    still('partial-500-street',[-3,2.2,72],[24,26,28],78),
+    {tick:700},{eval:settled},still('partial-1200',[3,66,96],[25.5,40,31.4],62),
+    still('partial-1200-street',[-3,2.2,72],[24,20,28],78)
+  ],
+  // Every column of one storey goes at once, apart from the corners. The
+  // tower comes straight down and ends as one heap on its own footprint.
+  sink:[
+    {tick:16},
+    {eval:level(28,28,6)},
+    {tick:100},still('sink-100',[3,66,96],[25.5,40,31.4],72),
+    {tick:70},still('sink-170',[3,66,96],[25.5,33,31.4],72),
+    {tick:70},still('sink-240',[3,66,96],[25.5,24,31.4],72),
+    still('sink-240-street',[-3,2.2,72],[24,14,28],78),
+    {tick:700},{eval:settled},still('sink-940',[3,66,96],[25.5,6,31.4],72),
+    still('sink-940-street',[-3,2.2,72],[24,6,28],78),
+    still('sink-940-close',[4,2.2,52],[22,5,36],66)
   ],
   // One tower comes down. Watched from the roof, the avenue and two canyons.
   dust:[

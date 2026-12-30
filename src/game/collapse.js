@@ -3,10 +3,11 @@ import {onLand,WATER} from './world.js'
 import {advanceBlocks,design,forgetContacts,grain,isYielding,readPose} from './crush-front.js'
 import {breakTile,chipSection,detachUnsupported,fracture,pointVelocity,shear,weakestJoint} from './structure.js'
 import {findProbes,frameOf,refresh,weigh} from './block.js'
-import {abandon,crush,drawFront,flushStruck,startCell} from './front.js'
+import {abandon,crush,drawFront,flushStruck,isFootless,startCell} from './front.js'
 import {snap} from './snap.js'
 import {breakMix,thud} from './debris.js'
 import {emptyQueue,heapSpoil,spill,standing} from './spoil.js'
+import {flattenCars} from './burial.js'
 import {footing} from './footing.js'
 import {bayLoad} from './masonry.js'
 import {shedRoof} from './roof-support.js'
@@ -145,6 +146,7 @@ export function advanceFalls(arena,dt){
   }
   emptyQueue(arena)
   if(!arena.falling.length)return
+  flattenCars(arena,dt)
   const blocks=arena.falling.filter(s=>s.body)
   for(const s of blocks){
     s.age+=dt
@@ -333,7 +335,8 @@ function supported(arena,s){
   const {supports,ground}=s.hanging
   if(ground!==(arena.craters?.revision??0))return false
   return supports.every(({b,f,tile,cell,other})=>other?other.hanging&&other.body&&tile.alive:
-    !tile||(cell?cell.b.crushing?.get(f*1024+tile.i*b.nz+tile.j)===cell:tile.alive&&b.rows[f]?.tiles[tile.i*b.nz+tile.j]===tile))
+    !tile||(cell?cell.b.crushing?.get(f*1024+tile.i*b.nz+tile.j)===cell&&!isFootless(cell):
+      tile.alive&&b.rows[f]?.tiles[tile.i*b.nz+tile.j]===tile))
 }
 
 // A deck gives way under a building and slows it. Only small pieces break up

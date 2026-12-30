@@ -69,8 +69,8 @@ export function scars(b,broken) {
     for(const [x,z] of sides) {
       const i=t.i+x,j=t.j+z
       if(i<0 || j<0 || i>=b.nx || j>=b.nz) continue
-      const neighbor=b.rows[f].tiles[i*b.nz+j]
-      if(neighbor.alive){
+      const neighbor=b.rows[f]?.tiles[i*b.nz+j]
+      if(neighbor?.alive){
         lip(b,neighbor,vec(-x,0,-z),rng)
         if(t.wall&&neighbor.wall)crack(neighbor,t)
       }

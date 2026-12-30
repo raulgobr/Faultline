@@ -19,10 +19,10 @@ const wallSpent=.62
 const zero=vec(),drop=vec(),lift=vec(),top=vec()
 
 export function startCell(arena,b,row,tile,s,seam=0){
-  const f=row.f,load=bayLoad(b,tile)
+  const f=row.f,load=bayLoad(b,tile),below=b.rows[f-1]?.tiles[tile.i*b.nz+tile.j]
   const folded=fold(b,tile,release(b,tile.parts),b.base+f*H)
   const slab={...tile.slab,p:tile.slab.p.clone()}
-  const cell={b,row,tile,f,s,seam,folded,slab,drawn:[...foldParts(folded),slab],views:[],anchor:null,
+  const cell={b,row,tile,f,s,seam,under:below?.alive?below:null,folded,slab,drawn:[...foldParts(folded),slab],views:[],anchor:null,
     u:0,wall:false,mass:load.mass,volume:load.volume,born:arena.time,touched:arena.time}
   ;(b.crushing??=new Map()).set(cellKey(b,f,tile),cell)
   breakTile(row,tile)
@@ -60,6 +60,13 @@ export function flushStruck(arena){
     const tiles=hit.tiles.filter(t=>b.rows[bayFloor(b,t)])
     if(tiles.length)arena.wound(b,tiles,hit.p,'impact',hit.chain)
   }
+}
+
+// A bay under pressure holds nothing up once the floor it stands on is gone.
+export function isFootless({b,f,tile,under}){
+  if(!under)return false
+  const n=tile.i*b.nz+tile.j
+  return b.rows[f-1]?.tiles[n]!==under||!under.alive&&!b.crushing.has((f-1)*1024+n)
 }
 
 export function endCell(arena,cell){
@@ -171,6 +178,8 @@ function press(arena,s,entry,depth){
 export function crush(arena,c){
   const {s,cell,probe,other}=c
   if(cell){
+    // Another block may have finished this bay earlier in the same step.
+    if(cell.b.crushing.get(cellKey(cell.b,cell.f,cell.tile))!==cell)return
     if(!s.cells.has(cell)&&cell.s!==s){
       // Another part of the building has taken over this column.
       cell.s.cells.delete(cell)
@@ -179,10 +188,9 @@ export function crush(arena,c){
       s.cells.add(cell)
       if(cell.anchor)stick(cell,s)
     }
-    if(!cell.b.crushing.has(cellKey(cell.b,cell.f,cell.tile)))return
     cell.touched=arena.time
     cell.u=Math.max(cell.u,c.depth)
-    if(cell.u>=(cell.wall&&c.kind==='wall'?cell.b.dx*wallSpent:spentAt))endCell(arena,cell)
+    if(isFootless(cell)||cell.u>=(cell.wall&&c.kind==='wall'?cell.b.dx*wallSpent:spentAt))endCell(arena,cell)
     return
   }
   const own=s.folds.get(probe.tile)

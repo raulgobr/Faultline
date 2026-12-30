@@ -15,7 +15,7 @@ import {
 import { scars } from './wreckage.js'
 import { shedRoof } from './roof-support.js'
 import { breakMix, dropIslands, crash, split, piece, addRubble, land } from './debris.js'
-import { collapse, advanceFalls } from './collapse.js'
+import { collapse, advanceFalls, lower } from './collapse.js'
 import { roofStrike,ejectRoof } from './meteor-roof.js'
 import { rubbleImpact } from './rubble-impact.js'
 import { ram, follow, RAM_SPEED } from './held-impact.js'
@@ -36,12 +36,17 @@ const maxReach = 420
 // Simulation runs on the fixed physics clock. The real-time score timer is
 // independent, so engaging slow time never gives extra time in Time Attack.
 // Cars and trees caught between a falling block and the street are pressed
-// flat, not shot into the sky by the solver pushing the shapes apart.
+// flat, not shot up, away or into the road by the solver pushing the shapes
+// apart. Nothing leaves a collapse much faster than a falling floor.
 const squeezed=4
+const shoved=18
 const carLift=5.5
 function settle(a){
-  const v=a.body.linvel()
-  if(v.y>Math.max(squeezed,a.beforeV.y))a.body.setLinvel({x:v.x,y:Math.max(squeezed,a.beforeV.y),z:v.z},false)
+  const v=toVec(a.body.linvel()),up=Math.max(squeezed,a.beforeV.y)
+  const most=Math.max(shoved,a.speedBefore+.3)
+  if(v.y<=up&&v.lengthSq()<=most*most)return
+  v.y=Math.min(up,v.y)
+  a.body.setLinvel(v.clampLength(0,most),false)
 }
 
 export class Arena {
@@ -550,6 +555,8 @@ export class Arena {
     this.emit('shatter',p.clone(),size,outward,breakMix(tiles,b))
     this.crowd?.uncover?.(b,tiles)
     this.award(p,tiles.reduce((v,t)=>v+(t.wall?125:75),0),'structure')
+    // Nothing is left of a storey that has lost its last bay.
+    if(!b.front)lower(this,b,chain)
     const joint = weakestJoint(b)
     if (joint) {
       const at = Math.min(b.failure?.at ?? Infinity,this.time+joint.delay)
@@ -597,9 +604,11 @@ export class Arena {
       this.revision++
     }
     // Bays go one after another while a storey is crushed under a block that
-    // covers them. Mesh what is left of it a few times a second.
+    // covers them. Mesh what is left of it a few times a second, but at once
+    // when a whole storey has gone, so that nobody can hit it any more.
     if(this.unmeshed)for(const b of this.unmeshed){
-      if(b.crushing?.size&&this.time<b.meshAt)continue
+      if(b.crushing?.size&&this.time<b.meshAt&&b.meshRows===b.rows.length)continue
+      b.meshRows=b.rows.length
       b.meshAt=this.time+.12
       this.unmeshed.delete(b)
       this.physics.rebuild(b)

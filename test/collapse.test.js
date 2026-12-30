@@ -3,14 +3,16 @@ import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {makeTower} from '../src/game/district.js'
-import {H,seeded,vec} from '../src/game/common.js'
+import {H,seeded,toVec,vec} from '../src/game/common.js'
 import {breakTile,shear,weakestJoint} from '../src/game/structure.js'
 import {frameOf} from '../src/game/block.js'
 import {launch} from '../src/game/collapse.js'
 import {bayLoad} from '../src/game/masonry.js'
-import {startCell} from '../src/game/front.js'
+import {crush,startCell} from '../src/game/front.js'
 import {heap,settleRuins} from '../src/game/ruins.js'
 import {Score} from '../src/game/score.js'
+import {scars} from '../src/game/wreckage.js'
+import {flattenCars} from '../src/game/burial.js'
 
 await Physics.ready()
 
@@ -138,4 +140,106 @@ test('a heap is as big as the masonry in it, keeps a climbable slope and turns d
   const more=heap(a,b,'centre',vec(),b.w+12,b.d+11,5000,1)
   assert.ok(more<5000&&Math.abs(r.volume-r.room)<1e-6)
   assert.equal(heap(a,b,'centre',vec(),b.w+12,b.d+11,50,1),0)
+})
+
+test('nobody can hit a storey that has left the tower while the bays below it are being crushed',t=>{
+  const b=tower(0,9),{a}=site(t,b),out=vec(-1)
+  const at=f=>a.physics.ray(vec(60,b.base+(f+.5)*H,1),out,120)
+  assert.ok(at(7)?.obj===b)
+  a.changed.add(b)
+  a.rebuild()
+  const gone=b.rows.splice(5)
+  b.crown=[]
+  b.top=b.base+5*H
+  b.crushing=new Map([[4*1024,{}]])
+  a.changed.add(b)
+  a.rebuild()
+  assert.ok(!at(7)&&at(3)?.obj===b)
+  // Not even a hit that was already on its way to it does any harm.
+  scars(b,[gone[1].tiles[0],gone[0].tiles[3]])
+})
+
+test('a stump that is shot to pieces is gone, and the rubble inside it becomes a heap',t=>{
+  const b=tower(0,4),{a,run}=site(t,b)
+  b.cellar=300
+  for(let f=3;f>=0;f--){
+    const row=b.rows[f],tiles=[...row.tiles]
+    for(const tile of tiles)breakTile(row,tile)
+    a.wound(b,tiles,vec(b.x,b.base+(f+.5)*H,b.z),'blast')
+    assert.equal(b.rows.length,f)
+    run(20)
+  }
+  run(300)
+  assert.equal(a.score.floors,4)
+  assert.ok(!b.cellar&&!a.falling.length&&a.ruins.reduce((n,r)=>n+r.volume,0)>=299)
+})
+
+test('a bay that one block has crushed is not counted again by the next one',t=>{
+  const b=tower(0,9),{a}=site(t,b),row=b.rows[4]
+  const [one,two]=[sever(b,7),sever(b,5)]
+  for(const s of [one,two])launch(a,s)
+  const cell=startCell(a,b,row,row.tiles[0],one),before=loose(a,b)
+  const hit=s=>crush(a,{s,cell,depth:H,kind:'storey',probe:{},b})
+  hit(one)
+  const after=loose(a,b)
+  assert.ok(after>before&&row.lost===1&&!b.crushing.size)
+  hit(two)
+  assert.ok(!two.cells.size&&row.lost===1&&loose(a,b)===after)
+})
+
+test('a block at rest comes down when the storey under its crushed bays is shot away',t=>{
+  const b=tower(0,12),{a,run}=site(t,b)
+  const s=sever(b,8)
+  s.p.y-=H-.04
+  s.frame=frameOf(s)
+  launch(a,s)
+  run(90)
+  assert.ok(s.hanging)
+  const row=b.rows[7]
+  s.hanging.supports=[...row.tiles].map(tile=>({b,f:7,tile,cell:startCell(a,b,row,tile,s)}))
+  run(30)
+  assert.ok(s.hanging,'the bays that are left still carry it')
+  const height=s.p.y
+  for(const tile of b.rows[6].tiles)breakTile(b.rows[6],tile)
+  run(60)
+  assert.ok(!s.hanging||!s.body)
+  assert.ok(!s.body||s.p.y<height-1,'the block came down')
+  assert.ok(row.lost>0)
+})
+
+test('what is squeezed between a falling block and the street keeps the pace of the collapse',t=>{
+  const a=new Arena()
+  t.after(()=>a.dispose())
+  const prop=a.city.props.find(o=>o.kind==='mailbox'),car=a.cars.find(c=>!c.military)
+  for(const o of [prop,car])a.activate(o)
+  const pushed=new Map([[prop,vec(150,-60,90)],[car,vec(3,-70,0)]]),step=a.physics.step.bind(a.physics)
+  a.physics.step=()=>{
+    const contacts=step()
+    for(const [o,v] of pushed)o.body.setLinvel(v,true)
+    return contacts
+  }
+  const once=()=>{
+    a.unsettled=a.time+1
+    a.step(stepSize,{origin:vec(3,90,96),dir:vec(0,0,-1)})
+    return [...pushed.keys()].map(o=>toVec(o.body.linvel()))
+  }
+  for(const v of once())assert.ok(v.length()<=18.01&&v.length()>17.9)
+  // Something that was that fast before is not held back.
+  for(const o of pushed.keys())o.body.setLinvel(vec(0,-40,0),true)
+  pushed.set(prop,vec(0,-40.1,0))
+  assert.ok(once()[0].y<-40)
+})
+
+test('a car that a building holds down in the road is flat, one that stands on it is not',t=>{
+  const a=new Arena()
+  t.after(()=>a.dispose())
+  const [under,above]=a.cars.filter(c=>!c.military&&c.kind!=='tanker'&&a.streetHeight(c.p)>-.1&&c.p.y>.3)
+  for(const car of [under,above])a.activate(car)
+  under.p.y=-.7
+  for(let i=0;i<20;i++)flattenCars(a,stepSize)
+  assert.ok(a.cars.includes(under),'it may still be pushed out again')
+  for(let i=0;i<15;i++)flattenCars(a,stepSize)
+  assert.ok(under.wrecked&&!a.cars.includes(under)&&!a.active.has(under)&&!under.body)
+  assert.ok(!above.wrecked&&a.active.has(above))
+  assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
 })
