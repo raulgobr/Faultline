@@ -25,7 +25,7 @@ vec3 diffuseSun(Pixel p,float nl,vec3 V){
   if(p.kind==2){
     // Light creeps around the edge of a shadow inside skin, red the furthest.
     // Skin mirrors less than cloth, which is how the two are told apart.
-    vec3 wrap=p.f0.g<.0315?vec3(.36,.17,.1):vec3(.2,.13,.1);
+    vec3 wrap=p.f0.g<.0315?vec3(.25,.13,.09):vec3(.13);
     return p.albedo*max((vec3(nl)+wrap)/((1.+wrap)*(1.+wrap)),0.);
   }
   return p.albedo*max(nl,0.);

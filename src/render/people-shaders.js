@@ -12,8 +12,8 @@ const boneGLSL=frameBlock+`
 uniform mat4 pass;
 uniform sampler2D bonesNow;
 uniform int firstRow;
-uniform vec4 joint[17]; // rest place of a bone. w: 1 trunk, 2 arm or leg, 0 keeps its width
-uniform vec4 axis[17];  // which way it points at rest
+uniform vec4 joint[17]; // rest place of a bone, and 1 for the long ones of arms and legs
+uniform vec4 axis[17];  // which way it points at rest, and its share in a broad chest
 layout(location=0) in vec4 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 st;
@@ -26,9 +26,8 @@ vec3 spun(vec4 q,vec3 p){return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);}
 // the bone, so that no joint moves.
 vec3 grown(int b,vec3 rest,vec4 build){
   vec3 o=rest-joint[b].xyz;
-  if(joint[b].w>1.5)o=mix(axis[b].xyz*dot(o,axis[b].xyz),o,build.w);
-  else if(joint[b].w>.5)o*=vec3(build.y,1.,build.z);
-  return o*build.x;
+  if(joint[b].w>.5)o=mix(axis[b].xyz*dot(o,axis[b].xyz),o,build.w);
+  return o*mix(vec3(1.),vec3(build.y,1.,build.z),axis[b].w)*build.x;
 }
 vec4 buildOf(int person){return vec4(about(SIZE,person),about(SHOULDERS,person),about(WAIST,person),about(LIMBS,person));}
 vec3 bent(sampler2D rows,int person,vec3 rest,vec4 build){
