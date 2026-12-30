@@ -1,93 +1,16 @@
 import {TAU,limit} from './audio-space.js'
+import {HI,MID,LOW,reseed,white,rand,pole,ring,burst,shock,wander,stone,drive,finish,endless} from './audio-paint.js'
+import {armory} from './audio-arms.js'
+import {motors,machinery} from './audio-engines.js'
+import {voices} from './audio-people.js'
 
 // Every sound starts from the buffers painted here when the player first
 // unlocks audio. The game ships no recordings. One-shots carry their own
 // decay, so slowing one down stretches it exactly like a slowed tape.
-// Dull textures use a lower sample rate, which costs a fraction of the time.
-const HI=44100,MID=22050,LOW=11025
 // Seconds of reverberation in a dense street.
 const REPLY=1.5
 // Pitch of a jet's turbine when it stands still, in hertz.
 export const WHINE=1480
-
-let state=1
-const white=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return state*4.656612873e-10}
-const rand=(lo,hi)=>lo+(hi-lo)*(white()*.5+.5)
-const pole=(hz,rate)=>1-Math.exp(-TAU*Math.min(hz,rate*.45)/rate)
-
-// Damped partial by recurrence, with no trigonometry inside the loop.
-function ring(out,at,rate,hz,decay,level){
-  const w=TAU*hz/rate
-  if(w>2.8)return
-  const r=Math.exp(-1/(decay*rate)),a=2*r*Math.cos(w),b=-r*r
-  const end=Math.min(out.length,at+Math.ceil(decay*rate*6.5))
-  let before=0,now=level*r*Math.sin(w)
-  for(let i=at+1;i<end;i++){
-    out[i]+=now
-    const next=a*now+b*before
-    before=now;now=next
-  }
-}
-// Noise through two poles. Level is independent of the bandwidth.
-function burst(out,at,rate,hz,decay,level){
-  const k=pole(hz,rate),fall=Math.exp(-1/(decay*rate)),end=Math.min(out.length,at+Math.ceil(decay*rate*6.5))
-  let a=0,b=0,amp=level*1.9/Math.sqrt(k/(2-k))
-  for(let i=at;i<end;i++){
-    a+=(white()-a)*k;b+=(a-b)*k
-    out[i]+=b*amp
-    amp*=fall
-  }
-}
-// Friedlander wave. A shock front jumps to full pressure at once, falls
-// through zero and leaves a longer, shallow suction phase behind it.
-function shock(out,at,rate,positive,level){
-  const n=positive*rate,end=Math.min(out.length,at+Math.ceil(n*7))
-  for(let i=at;i<end;i++){const x=(i-at)/n;out[i]+=level*(1-x)*Math.exp(-x)}
-}
-// Slow random movement between -1 and 1 for turbulence and creaks.
-function wander(hz,rate){
-  let from=white(),to=white(),phase=0
-  return samples=>{
-    phase+=samples*hz/rate
-    while(phase>=1){phase-=1;from=to;to=white()}
-    return from+(to-from)*(phase*phase*(3-2*phase))
-  }
-}
-// A chunk of masonry. A pebble ticks, a boulder thuds.
-function stone(out,at,rate,size,level){
-  const hz=rand(1,1.55)*(2050-1790*Math.sqrt(size)),decay=.0035+.026*size
-  burst(out,at,rate,hz*3,.0011+.006*size,level*.55)
-  for(const [ratio,share] of [[1,1],[1.71,.62],[2.63,.4],[3.94,.2]]){
-    ring(out,at,rate,hz*ratio*rand(.95,1.05),decay/Math.sqrt(ratio),level*share*rand(.35,.75))
-  }
-}
-function drive(out,amount){
-  for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]*amount)
-}
-// Remove what speakers cannot play, close the tail and set the peak.
-function finish(out,rate,peak=.95,fade=.14){
-  const k=pole(26,rate),tail=Math.floor(out.length*fade)
-  let slow=0,top=1e-6
-  for(let i=0;i<out.length;i++){
-    slow+=(out[i]-slow)*k
-    const left=out.length-1-i
-    out[i]=(out[i]-slow)*(left<tail?left/tail:1)
-    top=Math.max(top,Math.abs(out[i]))
-  }
-  for(let i=0;i<out.length;i++)out[i]*=peak/top
-}
-// Blend the overhang back over the start, so a loop has no seam to click.
-function endless(out,rate,paint,peak=.9){
-  const lap=Math.floor(rate*.35),long=new Float32Array(out.length+lap)
-  paint(long,rate)
-  let top=1e-6
-  for(let i=0;i<out.length;i++){
-    const x=i/lap
-    out[i]=x<1?long[i]*Math.sqrt(x)+long[out.length+i]*Math.sqrt(1-x):long[i]
-    top=Math.max(top,Math.abs(out[i]))
-  }
-  for(let i=0;i<out.length;i++)out[i]*=peak/top
-}
 
 export const oneShots={
   // The front itself, heard only from close by. Reflections off the ground
@@ -412,18 +335,8 @@ export const loops={
     }
   }}
 }
-// Short, distant shouts. A pulse source excites broad vocal resonances.
-oneShots.cries={count:2,seconds:1.84,rate:MID,paint(out,rate){
-  for(let n=0;n<6;n++){
-    const duration=rand(.54,.91),start=Math.floor(rand(.01,.84)*rate),pitch=rand(246,496),mod=rand(0,TAU)
-    let cycle=0
-    for(let i=0;i<duration*rate;i++){
-      const age=i/(duration*rate)
-      cycle+=TAU*pitch*(.84+.27*Math.sin(age*Math.PI)+.035*Math.sin(age*37+mod))/rate
-      out[start+i]+=Math.min(age*12,1,(1-age)*3.1)*(.12*Math.sin(cycle)+.084*Math.sin(2*cycle)+.075*Math.sin(3*cycle)+.027*white())
-    }
-  }
-}}
+Object.assign(loops,motors)
+Object.assign(oneShots,armory,machinery,voices)
 
 // Diffuse reply of a dense street. Early returns are sparse and bright, the
 // tail closes in and loses its highs. Both ears get their own reflections.
@@ -446,7 +359,7 @@ export function street(left,right,rate){
 
 export function paint(entry,rate=entry.rate){
   const out=new Float32Array(Math.floor(entry.seconds*rate))
-  if(loops[entry.name]===entry&&!entry.exact)endless(out,rate,entry.paint)
+  if(loops[entry.name]===entry&&!entry.exact)endless(out,rate,entry.paint,entry.turns)
   else entry.paint(out,rate)
   return out
 }
@@ -457,7 +370,7 @@ for(const [name,entry] of Object.entries(loops))entry.name=name
 // by the menus come first and what is only heard at six stars comes last.
 // One-shots become lists of takes.
 export function* painter(ctx,bank,seed=Math.random()*0x7fffffff){
-  state=(seed|0)||1
+  reseed(seed)
   const store=entry=>{
     const data=paint(entry),buffer=ctx.createBuffer(1,data.length,entry.rate)
     buffer.getChannelData(0).set(data)
