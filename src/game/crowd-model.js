@@ -61,9 +61,11 @@ export class CrowdRig extends PartPool{
   }
   luggage(frame,style,look){
     if(!style.bag||!look.civilian)return
-    const width=style.width/.4
-    look.satchel?this.put(frame,.21*width,-.03,-.02,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
-      this.put(frame,0,.27,-.18*look.waist,.29*width,.4,.17*look.waist,style.bag,'pack',CLOTH)
+    // The straps are cut for the coat made of parts. The chest of a smooth
+    // body lies further in front, and so does its back.
+    const width=style.width/.4,fore=this.bodies?.038:0
+    look.satchel?this.put(frame,.21*width,-.03,-.02+fore,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
+      this.put(frame,0,.27,-.18*look.waist+fore,.29*width,.4,.17*look.waist,style.bag,'pack',CLOTH)
   }
   // Belts and reflective tape. The sizes are the girth of the cloth at that
   // height plus the 3.5% by which a ring of twelve flat sides cuts inside it.
