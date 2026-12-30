@@ -1,9 +1,10 @@
 import {frameBlock,mathGLSL} from './glsl.js'
 import {squashGLSL} from './post-temporal.js'
 import {toneGLSL,bindGrade} from './post-tone.js'
+import {exposureGLSL} from './post-exposure.js'
 
 // The last pass: sharpen, lens glow, tone curve, grade, grain and dither.
-const fragment=frameBlock+mathGLSL+squashGLSL+toneGLSL+`
+const fragment=frameBlock+mathGLSL+squashGLSL+toneGLSL+exposureGLSL+`
 in vec2 uv;
 out vec4 color;
 uniform sampler2D scene,glowMap;
@@ -12,16 +13,15 @@ uniform float sharpness,glow,grain,calm;
 // Contrast adaptive sharpening on five taps (the RCAS form of AMD's CAS).
 // It solves for the strongest boost that stays inside the local range, so
 // edges get crisp without halos.
-vec3 sharpened(float gain){
+vec3 sharpened(){
   ivec2 p=ivec2(uv*screen.xy),last=ivec2(screen.xy)-1;
-  vec3 e=squash(texelFetch(scene,p,0).rgb,gain);
-  if(sharpness<=0.)return unsquash(e,1.);
-  vec3 n=squash(texelFetch(scene,min(p+ivec2(0,1),last),0).rgb,gain),s=squash(texelFetch(scene,max(p-ivec2(0,1),0),0).rgb,gain);
-  vec3 r=squash(texelFetch(scene,min(p+ivec2(1,0),last),0).rgb,gain),l=squash(texelFetch(scene,max(p-ivec2(1,0),0),0).rgb,gain);
+  vec3 e=texelFetch(scene,p,0).rgb;
+  vec3 n=texelFetch(scene,min(p+ivec2(0,1),last),0).rgb,s=texelFetch(scene,max(p-ivec2(0,1),0),0).rgb;
+  vec3 r=texelFetch(scene,min(p+ivec2(1,0),last),0).rgb,l=texelFetch(scene,max(p-ivec2(1,0),0),0).rgb;
   vec3 low=min(min(n,s),min(l,r)),high=max(max(n,s),max(l,r));
   vec3 a=min(low,e)/max(4.*high,1e-4),b=(1.-max(high,e))/min(4.*low-4.,-1e-4);
   float lobe=clamp(peakOf(max(-a,b)),-.1875,0.)*sharpness;
-  return unsquash((lobe*(n+s+l+r)+e)/(4.*lobe+1.),1.);
+  return unsquash((lobe*(n+s+l+r)+e)/(4.*lobe+1.));
 }
 // Light scattered in the eye around a visible sun. It fades within a few
 // degrees and has no streaks, rings or dirt.
@@ -33,9 +33,9 @@ vec3 veil(float visible){
 }
 void main(){
   vec4 lens=texelFetch(exposureMap,ivec2(0),0);
-  vec3 c=sharpened(lens.r);
-  c=mix(c,textureLod(glowMap,uv,0.).rgb*lens.r,glow);
-  if(lens.b>.004)c+=veil(lens.b)*lens.r;
+  vec3 c=mix(sharpened(),textureLod(glowMap,uv,0.).rgb,glow);
+  if(lens.b>.004)c+=veil(lens.b);
+  c*=lens.r;
   vec2 q=uv-.5;
   float corner=dot(q,q);
   c*=1.-corner*(.2+.3*calm);
