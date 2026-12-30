@@ -3,8 +3,12 @@ import {streetCount,streetAt,laneOffset,nextJunction,bridgeLane,spanPace} from '
 import {fillStreets,fillBridge} from './street-population.js'
 import {sideTraffic} from './quay-traffic.js'
 import {northGrid} from './world.js'
-import {cross,light,steerWheels} from './driving.js'
-export {drive,light,roadHazards,signalPhase,TrafficGrid,updateCar,updateSignals} from './driving.js'
+import {light} from './signals.js'
+import {cross,steerWheels} from './car-motion.js'
+export {light,signalPhase,updateSignals} from './signals.js'
+export {roadHazards,TrafficGrid} from './traffic-grid.js'
+export {updateCar} from './car-motion.js'
+export {advanceTraffic,drive} from './driving.js'
 
 const STEEL=0x9c9d9a, RUBBER=0x15181e, DARK=0x272f39
 const PAINT=[0xebe4da,0xbfbfc1,0x444955,0x41586e,0x873230,0xcacccd,0x1b2537,0x414446,0x282f2e,0x245572]
@@ -291,6 +295,22 @@ class StreetCar {
     this.angle=this.damage=0
     this.spokes=[]
     this.trimParts=this.inside=null
+    // List everything that traffic writes later in one fixed order. With one
+    // common layout the driving loop reads a car without any lookups.
+    this.p=this.q=this.v=this.peers=this.bridge=null
+    this.axis=this.sign=this.street=this.serial=this.slot=0
+    this.speed=this.velocity=this.accel=this.along=this.ramp=0
+    this.panicUntil=this.impactStopUntil=0
+    this.turn=this.planned=this.queueContact=null
+    this.span=this.deck=this.active=this.sliced=false
+    this.outside=this.bystander=this.detailed=this.braking=undefined
+    this.quay=null
+    this.quayLane=this.quayIndex=this.course=0
+    this.rate=1
+    this.body=this.collider=this.colliders=null
+    this.mass=this.bound=this.seen=0
+    this.parked=false
+    this.needed=this.solidAt=-1
   }
   get cabin(){
     if(this.kind==='tanker')return undefined
