@@ -100,7 +100,7 @@ test('a look change unpacks and blurs the picture once and publishes its light',
   assert.equal(count('quad'),0)
   environment.setLook('gold',picture)
   assert.equal(count('quad'),SKY_LEVELS+1)
-  const upload=calls.findIndex(c=>c[0]==='texImage2D'),conversion=calls.map((c,i)=>[c,i])
+  const upload=calls.findIndex(c=>c[0]==='texSubImage2D'),conversion=calls.map((c,i)=>[c,i])
     .filter(([c])=>c[1]==='UNPACK_COLORSPACE_CONVERSION_WEBGL').map(([c,i])=>[c[2],i])
   assert.ok(calls[upload].at(-1)===picture)
   // Colour management would change the packed numbers. It is off for this upload only.
@@ -118,7 +118,7 @@ test('a look change unpacks and blurs the picture once and publishes its light',
 test('without a picture or with an unknown name a look still has light',()=>{
   const {ctx,values,count}=recorder(),environment=new Environment(ctx)
   environment.setLook('rain')
-  assert.equal(count('texImage2D'),0)
+  assert.equal(count('texSubImage2D'),0)
   assert.equal(values.photo,0)
   assert.deepEqual(environment.sunColor,skies.rain.sunColor)
   environment.setLook('unknown')
