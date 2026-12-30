@@ -193,7 +193,8 @@ export class SceneBatches{
       this.world.put(storey)
       this.recast(storey.b)
     }
-    for(const storey of indoors.storeys)if(this.storeys.get(storey)!==storey.version){
+    // Before its furniture is there, a storey has version 0 and nothing to draw.
+    for(const storey of indoors.storeys)if((this.storeys.get(storey)??0)!==storey.version){
       this.storeys.set(storey,storey.version)
       this.world.put(storey,draft.reset().parts(storey.parts)??draft)
       this.recast(storey.b)
