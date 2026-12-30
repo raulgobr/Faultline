@@ -2,6 +2,7 @@ import {vec,rot,quat,rand,clamp,pick,seeded,TAU,UP,FORWARD,MAT,CYAN} from './com
 import {onLand,WATER} from './world.js'
 import {SMOKE,GLOW,FLARE,DUST,STONE,GLASS,DOWN,signed,scatter,chipLimit,probeLimit} from './effects-kinds.js'
 import {SHARD,shardShare} from './effects-shards.js'
+import {PANES,CLADDING} from './effects-shapes.js'
 import {pullTowards} from './effects-sprites.js'
 
 const temp=vec(),next=vec(),spin=quat(),half=vec(),point=vec(),speedNow=vec()
@@ -48,8 +49,8 @@ export function spray(fx,kind,p,count,spread,speed,normal=null){
     const color=kind==='water'?0xb3d1db:kind==='ion'?CYAN:spark?pick(HOT):glass?pick(GLASS):pick(STONE)
     pos.y=Math.max((onLand(pos.x,pos.z)?fx.street(pos):WATER)+.04,pos.y)
     fx.chips.push({
-      p:pos,v,s:vec(size,size*rand(.41,1.82),size*(glass?.071:rand(.46,.93))),spark,glass,hot:kind==='slag',kind,color,
-      life:kind==='water'?.174:spark?rand(.27,.98):rand(2.84,5.63),age:0,bounces:0,shape:null,mat:null,sleeping:false,slide:null,scuffed:false,
+      p:pos,v,s:vec(size,size*rand(.41,1.82),size*(glass?.071:rand(.46,.93))),spark,glass,hot:kind==='slag',kind,color,heavy:false,
+      life:kind==='water'?.174:spark?rand(.27,.98):rand(2.84,5.63),age:0,bounces:0,shape:glass?PANES[i%PANES.length]:null,mat:null,sleeping:false,slide:null,scuffed:false,
       checked:pos.clone(),q:rot(rand(-3,3),rand(-3,3)),axis:scatter(),spin:rand(2,17),trail:0
     })
     fx.spawned++
@@ -60,9 +61,31 @@ export function trimChips(fx){
   if(over>0)fx.chips.splice(0,over)
 }
 
-// Sample the measured positions of torn surfaces. A facet starts in its
-// original orientation, then follows a ballistic path using the same
-// collision probe and lifetime budgets as glass from the player's shots.
+// Dust settles on everything that comes out of a collapse.
+const DUSTY=[166,156,142]
+const dusted=(color,share)=>[16,8,0].reduce((sum,bit,i)=>sum|Math.round((color>>bit&255)*(1-share)+DUSTY[i]*share)<<bit,0)
+// What one square of a torn facade comes down as: broken panes, a length
+// of the frame between them, or a piece of the cladding.
+function debris(a,rng){
+  const share=rng(),long=Math.max(a.s.x,a.s.y),facade=a.mat>=MAT.FACADE&&a.mat<MAT.ROOF
+  if(facade&&share<.45){
+    const d=.35+.85*rng()**1.6
+    return {shape:PANES[Math.floor(rng()*4)],glass:true,mat:37,color:pick(GLASS),s:vec(d,d*(.6+.9*rng()),.024)}
+  }
+  if(facade&&share<.68)return {shape:'box',glass:false,mat:MAT.METAL,color:dusted(a.color,.35),
+    s:vec(.07+.06*rng(),Math.min(4.2,long)*(.3+.6*rng()),.09+.07*rng())}
+  if(facade||a.mat===MAT.METAL){
+    const d=.5+1.3*rng()
+    return {shape:CLADDING[Math.floor(rng()*2)],glass:false,mat:a.mat===MAT.METAL?MAT.METAL:MAT.WALL,
+      color:dusted(facade?pick(STONE):a.color,.4*rng()),s:vec(d,d*(.5+.7*rng()),.07+.12*rng())}
+  }
+  const s=a.s.clone().clampScalar(.04,5.2).multiplyScalar(.21+rng()*.38)
+  return {shape:rng()>.5?'slabA':'slabB',glass:false,mat:MAT.WALL,color:dusted(a.color,.25*rng()),s}
+}
+// Sample the measured positions of torn surfaces. A piece starts in the
+// orientation of its wall, then follows a ballistic path using the same
+// collision probe and budgets as glass from the player's shots. It leaves
+// at the speed of the section or faster, so it falls out of the dust.
 export function breakSurface(fx,group,velocity){
   const quality=fx.quality
   if(group.p.distanceToSquared(fx.eye)>(132+35*quality)**2)return
@@ -70,22 +93,18 @@ export function breakSurface(fx,group,velocity){
   const faces=group.parts.filter(a=>!a.detail&&!a.cosmetic&&a.s.length()>1.9&&a.mat!==MAT.GLOW&&a.mat!==MAT.SIGN)
   const amount=Math.min(faces.length,4+quality*6,Math.floor(chipLimit[quality]*.8-fx.spawned))
   for(let i=0;i<amount;i++){
-    const a=faces[Math.floor((i+rng())*faces.length/amount)],s=a.s.clone()
-    const glass=a.mat>=MAT.FACADE&&a.mat<MAT.ROOF
+    const a=faces[Math.floor((i+rng())*faces.length/amount)],piece=debris(a,rng)
     const p=a.p.clone().applyQuaternion(group.q).add(group.p)
-    const v=velocity.clone().multiplyScalar(.66+rng()*.24)
-    v.add(point.set((rng()-.5)*8,-rng()*5.4,(rng()-.5)*8))
-    v.y=Math.min(v.y,1.35)
-    s.clampScalar(.04,5.2).multiplyScalar(glass?.2+rng()*.49:.21+rng()*.38)
-    if(glass)s.z=.052
+    const v=velocity.clone().multiplyScalar(.9+rng()*.3)
+    v.add(point.set((rng()-.5)*8,-2-rng()*6,(rng()-.5)*8))
+    v.y=Math.min(v.y,-1.5)
     fx.chips.push({
-      p,v,s,spark:false,glass,hot:false,kind:glass?'glass':'stone',color:a.color,life:2.55+rng()*1.97,age:0,bounces:0,
-      shape:glass?'glass':a.mat===MAT.METAL?'box':rng()>.5?'slabA':'slabB',mat:glass?37:a.mat===MAT.METAL?MAT.METAL:MAT.WALL,
+      p,v,...piece,spark:false,hot:false,heavy:true,kind:piece.glass?'glass':'stone',life:7+rng()*5,age:0,bounces:0,
       sleeping:false,slide:null,scuffed:false,checked:p.clone(),q:group.q.clone().multiply(a.q),
       axis:vec(rng()-.5,rng()-.5,rng()-.5).normalize(),spin:1.9+rng()*5.2,trail:0
     })
     fx.spawned++
-    if(!fx.software)shedPane(fx,p,v,a,glass)
+    if(!fx.software)shedPane(fx,p,v,a,piece.glass)
   }
   return amount
 }
@@ -144,7 +163,7 @@ export function collide(fx,a,normal){
     }
     a.sleeping=true
     a.v.set(0,0,0)
-    a.life=Math.min(a.age+(a.spark?.06:rand(.8,2)),a.life)
+    a.life=Math.min(a.age+(a.spark?.06:a.heavy?rand(3,7):rand(.8,2)),a.life)
     if(a.glass)a.q.setFromUnitVectors(FORWARD,normal)
   }
 }
@@ -184,7 +203,7 @@ export function moveChip(fx,a,dt,arena,gravity,probe){
   const radius=a.spark?.015:a.s.x*(a.glass?.074:.36)
   if(a.slide)return slideChip(fx,a,dt,arena,probe,radius)
   a.v.y+=dt*(a.kind==='ion'?-2:a.kind==='ember'?-6:gravity)
-  a.v.multiplyScalar(1/(1+dt*(a.spark?1.18:a.glass?.57:.092)))
+  a.v.multiplyScalar(1/(1+dt*(a.spark?1.18:a.glass&&!a.heavy?.57:.092)))
   a.p.addScaledVector(a.v,dt)
   if(!a.spark)a.q.multiply(spin.setFromAxisAngle(a.axis,a.spin*dt))
   if(probe&&arena.physics?.ray&&a.p.distanceToSquared(fx.eye)<(61+33*fx.quality)**2){
@@ -213,8 +232,7 @@ export function moveChip(fx,a,dt,arena,gravity,probe){
 // A burning fragment draws its arc in fire and smoke behind it.
 function smoulder(fx,a){
   a.trail=clamp(.8/Math.max(1,a.v.length()),.02,.06)*rand(.6,1.4)
-  const size=Math.max(.7,2.5-a.age*1.1)*rand(.7,1.3)
-  const s=fx.puff(a.p,next.set(signed()*.8,1.1,signed()*.8),size,rand(.9,1.7),0x4a443e,SMOKE,.55)
+  const s=fx.puff(a.p,next.set(signed()*.8,1.1,signed()*.8),rand(1.7,3.1),rand(.9,1.7),0x4a443e,SMOKE,.6*(1-a.age/1.5))
   if(!s)return
   s.swell=14
   s.burn=.12
@@ -265,8 +283,8 @@ export function drawChips(fx,view,camera){
       continue
     }
     const s=half.copy(a.s).multiplyScalar(Math.min(1,left*13))
-    if(z>s.x*(210+230*quality))continue
-    const shape=z>s.x*(91+68*quality)?'box':a.shape||(a.glass?'glass':'rock')
+    if(z>Math.max(s.x,s.y)*(210+230*quality))continue
+    const shape=fx.software&&a.glass?'glass':z>Math.max(s.x,s.y)*(91+68*quality)?'box':a.shape||(a.glass?'glass':'rock')
     if(a.glass)fx.alpha.add(shape,a.p,s,a.q,a.color,37,0,clamp((z-.13)*1.62,0,1))
     else fx.opaque.add(shape,a.p,s,a.q,a.color,a.mat??MAT.CONCRETE)
     if(a.glass&&fx.software){

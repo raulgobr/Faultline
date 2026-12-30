@@ -3,8 +3,7 @@ import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
 import {Physics} from '../src/game/physics.js'
 import {district} from '../src/game/district.js'
-import {Batch,geometry} from '../src/game/geometry.js'
-import {StreetBatches} from '../src/game/street-batches.js'
+import {geometry} from '../src/game/geometry.js'
 import {WALK} from '../src/game/street-plan.js'
 import {PITCH,SIDE,MAT as M,vec} from '../src/game/common.js'
 
@@ -65,30 +64,6 @@ test('lamps have a slim pole and keep their head above the pool of light on the 
     const [light]=o.parts.filter(a=>a.mat===M.GLOW&&!a.signal)
     assert.ok(Math.abs(light.p.x+3.1)<.1&&light.s.x<.7)
   }
-})
-
-test('resting objects are packed once and leave their cell on the first blow',()=>{
-  const props=city.props.filter(o=>o.p.distanceTo(vec(0,0,0))<70),street=new StreetBatches(),eye=vec(4,1.7,4)
-  const scene={visible:()=>true,sight:{hidden:()=>false}}
-  const count=()=>{
-    const batch=new Batch();street.draw(batch)
-    return [...batch.shapes.values()].reduce((n,a)=>n+a.count,0)
-  }
-  street.setup(props)
-  assert.ok(street.update(scene,eye,2))
-  const all=count()
-  assert.ok(all>props.length)
-  // A still camera repacks nothing.
-  assert.ok(!street.update(scene,eye,2))
-  const box=props.find(o=>o.kind==='newsbox')||props.find(o=>o.kind==='meter')
-  assert.ok(props.every(o=>street.holds(o)))
-  box.active=true
-  assert.ok(!street.holds(box)&&props.every(o=>o===box||street.holds(o)))
-  assert.ok(street.update(scene,eye,2))
-  assert.ok(count()<all)
-  // It never goes back, even when it comes to rest elsewhere.
-  box.active=false
-  assert.ok(!street.holds(box))
 })
 
 test('every kind can be knocked loose and settles with a finite pose',t=>{

@@ -2,7 +2,7 @@ import {Sculpt,egg,bone,mirror,blend,carve,swell} from './sculpt.js'
 
 // Heads, hair and hats share one frame: the origin is the centre of the head,
 // +z is the face. Hair and hats grow out of the same skull, so they always fit.
-const {sin,cos,abs,max,min,sqrt,exp,PI}=Math
+const {sin,cos,abs,max,sqrt}=Math
 
 const skull=blend(.035,egg(0,.03,-.014,.073,.088,.094),egg(0,-.032,.012,.064,.082,.077))
 const skin=carve(.012,blend(.022,skull,
@@ -12,7 +12,7 @@ const skin=carve(.012,blend(.022,skull,
   bone(-.014,-.0555,.08,.014,-.0555,.08,.0075),bone(-.012,-.0665,.078,.012,-.0665,.078,.0085),
   mirror(egg,.0755,-.004,-.012,.0085,.029,.017),
   bone(0,-.06,-.03,0,-.21,-.042,.05,.056)),
-  mirror(egg,.031,.004,.0985,.017,.0105,.0125))
+  mirror(egg,.031,.004,.0985,.017,.0105,.0125),mirror(egg,.0865,-.001,-.006,.0065,.017,.0095))
 
 const face=[0,7,14,22,31,42,56,72,84,92,102,122,150,180]
 const front=[...face,...face.slice(1,-1).reverse().map(a=>360-a)]
@@ -20,12 +20,12 @@ const headRows=[[-.2,0,0,-.04],[-.15,0,0,-.036],[-.118,0,0,-.025],[-.106,-16,0,.
   [-.01],[.004],[.016],[.027],[.042],[.058],[.07,14],[.07,34],[.07,58],[.07,80]]
 
 // Hair keeps a hairline: below it the surface dips under the skin.
-const hairline=[egg(0,-.05,.108,.083,.106,.101),mirror(egg,.09,-.028,-.004,.034,.04,.03)]
+const hairline=[egg(0,-.042,.108,.081,.116,.1),mirror(egg,.092,-.016,-.011,.03,.033,.0215)]
 const nape=y=>(px,py)=>py-y
 const cut=(volume,...more)=>carve(.014,volume,...hairline,...more)
 const tuft=(k,a,b)=>(x,y,z)=>k*(sin(a*x+34*y)*cos(b*z-9*y))
-const crop=cut(swell(skull,(x,y,z)=>.008+max(0,y)*.07+tuft(.0015,70,60)(x,y,z)),nape(-.066))
-const parted=cut(blend(.03,swell(skull,(x,y,z)=>.011+tuft(.002,64,38)(x,y,z)),egg(.018,.1,.018,.066,.032,.082),egg(-.02,.088,.04,.046,.03,.052)),nape(-.07))
+const crop=cut(swell(skull,(x,y,z)=>.0065+max(0,y)*.05+tuft(.0022,70,60)(x,y,z)),nape(-.066))
+const parted=cut(blend(.022,swell(skull,(x,y,z)=>.008+tuft(.0032,84,44)(x,y,z)),egg(.02,.094,.016,.06,.03,.078),egg(-.022,.084,.038,.042,.028,.05)),nape(-.07))
 const bob=carve(.012,blend(.03,swell(skull,(x,y,z)=>.014+tuft(.002,90,30)(x,y,z)),mirror(egg,.066,-.05,-.022,.03,.085,.058),egg(0,-.045,-.07,.075,.085,.05)),
   egg(0,-.06,.108,.072,.12,.105),nape(-.128))
 const long=carve(.012,blend(.03,swell(skull,(x,y,z)=>.013+tuft(.002,90,22)(x,y,z)),mirror(bone,.06,.0,-.03,.066,-.2,-.05,.034,.026),
@@ -79,10 +79,10 @@ export function distantHeads(){
   const eight=[0,30,62,95,140,180,220,265,298,330]
   const low=(field,rows,columns,b=box)=>new Sculpt().wrap(field,rows,columns,{reach:.3,top:'flat'}).finish(b)
   return {
-    midHead:low(skin,[[-.19,0,0,-.04],[-.112,0,0,-.012],[-.09],[-.03],[.02],[.066,20],[.066,60]],eight),
+    midHead:low(skin,[[-.19,0,0,-.04],[-.112,0,0,-.012],[-.085],[-.02],[.066,14],[.066,60]],eight),
     midHair:low(cut(swell(skull,.015),nape(-.068)),[[-.06],[-.01],[.036],[.062,16],[.066,60]],eight),
     midHairLong:low(blend(.03,cut(swell(skull,.016)),egg(0,-.07,-.075,.082,.14,.045)),[[-.19,0,0,-.075],[-.09,0,0,-.05],[-.02],[.036],[.062,16],[.066,60]],eight),
     farHead:low(blend(.03,skull,bone(0,-.06,-.03,0,-.2,-.042,.05,.05)),[[-.19,0,0,-.04],[-.1],[.0],[.066,40]],5),
-    farHair:low(cut(swell(skull,.02),nape(-.06)),[[-.05],[.03],[.066,40]],6)
+    farHair:low(cut(swell(skull,.02),nape(-.06)),[[-.05],[.03],[.066,40]],5)
   }
 }

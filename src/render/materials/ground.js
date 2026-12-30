@@ -160,9 +160,13 @@ float powderOn(vec3 up){
 }
 // Runs after every material. Soot blackens, powder covers in a matt coat that
 // gathers in hollows, tyres clear their paths and water turns it to mud.
+// Facades and concrete read the same maps by their own rules, unless the
+// concrete is a kerb or a bridge deck.
 float cleared=0.;
+bool streetPart=false;
 void weather(inout Surface s){
   if(device>.5||id==4.||id==5.||id==7.||id==9.||id==37.||dist>420.)return;
+  if(!streetPart&&(id<=1.||id>=10.&&id<=17.||id==28.||id==32.))return;
   vec3 up=normalize(n);
   vec2 at=pastAt(w.xz);
   vec4 fleck=texture(turbulence,plane*.21),drift=texture(turbulence,plane*.047);
@@ -175,10 +179,12 @@ void weather(inout Surface s){
       s.f0*=1.-.4*soot;
     }
   }
-  float dust=powderOn(up);
-  if(dust<.012)return;
+  // Counted from the cut-off, so the layer thins out to nothing at its edge.
+  float dust=powderOn(up)-.012;
+  if(dust<=0.)return;
   float hollow=clamp(1.35-s.ao,0.,1.);
-  float cover=smoothstep(.06,.62,dust*1.3+.34*(fleck.g-.5)*sqrt(dust)+.3*(drift.r-.5)*sqrt(dust)+hollow*dust*.6);
+  // Grains also land on grains, so the covered share is 1 - exp(-amount).
+  float cover=1.-exp(-4.6*dust*max(.15,1.+1.5*(fleck.g-.5)+1.3*(drift.r-.5)+1.2*hollow));
   cover*=(mover>.5?.72:.96)*(1.-.62*cleared)*(1.-.9*pooled);
   float mud=climate.z*step(.5,up.y);
   vec3 powder=vec3(.43,.405,.365)*(.86+.28*fleck.b)*mix(1.,.45,mud);
