@@ -8,7 +8,10 @@ const doors=new Map()
 
 // The front door as the drawing of each body splits it from the side: from
 // the hinge to the pillar behind it, from the sill to the belt and the roof.
-function doorOf(name){
+// The cab of a tanker is not drawn that way. Its driver shuts the door again.
+function doorOf(kind){
+  const name=models[kind]
+  if(!specs[name])return null
   if(doors.has(name))return doors.get(name)
   const {lines:[front,rear],plan,house}=specs[name]
   const hinge=Math.min(...front.map(p=>p[0])),length=rear[0][0]-hinge
@@ -22,10 +25,10 @@ function doorOf(name){
 }
 
 export function openDoor(car,side){
-  const name=models[car.kind]
-  // Only the light vehicles are drawn with separate doors.
-  if(!specs[name])return
-  const {hinge,length,sill,belt,half,roof,slope}=doorOf(name),{base}=styleOf(car.kind)
+  car.door=side
+  const drawn=doorOf(car.kind)
+  if(!drawn)return
+  const {hinge,length,sill,belt,half,roof,slope}=drawn,{base}=styleOf(car.kind)
   const q=rot(0,side*angle),tall=belt-sill
   // Distance along the leaf and out from its face, both from the hinge.
   const at=(along,out,y)=>vec(side*(half-.03+along*sin+out*cos),y-base,hinge+along*cos-out*sin)
@@ -47,5 +50,4 @@ export function openDoor(car,side){
   car.full=car.full.concat(door)
   car.bodyParts=car.bodyParts.concat(door)
   car.parts=car.detailed?car.full:car.bodyParts
-  car.door=side
 }

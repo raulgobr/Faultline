@@ -1,7 +1,7 @@
 import {gridGLSL,layeredMain} from './dust-grid.js'
 
 // The passes of the dust simulation, in the order dust.js runs them.
-//   velocity  xyz in m/s, w how fresh the dust there is: 1 when raised, 0 when old
+//   velocity  xyz in m/s, w the part of the dust there that is still fresh
 //   density   r mineral dust and g soot as extinction per metre, b heat,
 //             a air forced out of this cell per second (this step only)
 // Extinction 1 means that one metre of cloud hides 63% of what is behind it.
@@ -74,7 +74,7 @@ void main(){
 export const forceShader=s=>gridGLSL(s)+solids+`
 uniform sampler2D velocity,density,carriedVelocity,carriedDensity,curl;
 uniform float dt,fall,weight,lift,swirl,age;
-uniform vec4 fading; // seconds of youth, loss per second when young and old, clumping when old
+uniform vec4 fading; // youth lost per second, share of dust lost per second when young and old, clumping when old
 uniform vec2 wind;
 layout(location=0) out vec4 newVelocity;
 layout(location=1) out vec4 newDensity;
@@ -109,7 +109,6 @@ void main(){
   vec4 v=texelFetch(carriedVelocity,px,0)+.5*(v0-grid(carriedVelocity,p+move));
   bounds(velocity,p-move,low,high);
   v=clamp(v,low,high);
-  float youngest=high.w;
   vec4 d=texelFetch(carriedDensity,px,0);
   if(within(p-move+sink)){
     d+=.5*(d0-grid(carriedDensity,p+move-sink));
@@ -130,15 +129,15 @@ void main(){
   v.xz+=(wind*smoothstep(0.,60.,(float(c.y)+.5)*CELL)-v.xz)*(1.-exp(-dt*.035));
   float speed=length(v.xyz);
   v.xyz*=min(1.,48./max(speed,1e-3));
-  // Clean air takes the age of the dust beside it, or mixing at the edge
-  // would make a new cloud look old.
-  float fresh=max(0.,mix(youngest,v.w,smoothstep(.002,.03,dust+soot))-dt/fading.x),young=smoothstep(.2,.6,fresh);
+  float fresh=max(0.,min(v.w/max(dust+soot,1e-4),1.)-dt*fading.x),young=smoothstep(.15,.4,fresh);
   // Young dust hides everything. Later its grains clump and rain out, the
-  // thickest parts first, so the street comes back into view.
-  float loss=mix(fading.z,fading.y,young)+age*.25+(1.-young)*fading.w*(dust+soot),keep=1./(1.+dt*loss);
+  // thickest parts first, so the street comes back into view. Thin haze has
+  // too few grains to clump and stays much longer.
+  float thick=dust+soot,clump=(1.-young)*fading.w*thick*min(thick*3.3,1.);
+  float loss=mix(fading.z,fading.y,young)+age*.25+clump,keep=1./(1.+dt*loss);
   dust=max(0.,dust*keep-dt*.0001*(1.+age*12.));
   soot=max(0.,soot*keep/(1.+dt*.03)-dt*.0002);
-  newVelocity=vec4(v.xyz,fresh);
+  newVelocity=vec4(v.xyz,fresh*(dust+soot));
   newDensity=vec4(min(dust,4.),min(soot,4.),heat*exp(-dt*.42),0.);
 }
 `
@@ -163,7 +162,8 @@ export const sourceShader=s=>gridGLSL(s)+`
 in vec3 cell;
 flat in vec4 middle,extent,motion,load;
 uniform float moving,time;
-out vec4 color;
+layout(location=0) out vec4 color;
+layout(location=1) out vec4 fresh;
 vec3 hash(vec3 p){
   p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);
   return fract((p.xxy+p.yxx)*p.zyx);
@@ -191,6 +191,7 @@ void main(){
   float speed=length(motion.xyz);
   if(moving>.5)color=vec4(motion.xyz*(.35+1.2*share)+((large-.5)*2.2+(small-.5)*.6)*speed,min(1.,w*motion.w));
   else color=load*w;
+  fresh=vec4(0.,0.,0.,(load.x+load.y)*w);
 }
 `
 // Net flow into each cell, times the cell size. Pushes count as outflow.
@@ -339,15 +340,21 @@ vec4 layer(int y){
   return vec4(sqrt(min(total/${DENSITY_RANGE.toFixed(1)},1.)),d.y/max(total,1e-5),exp(-.25*tau*CELL),exp(-.16*cover*CELL));
 }
 `+layeredMain(batch)
-// Densest spot in and right beside each block of 4 x 4 x 4 cells. Rays leap
-// through blocks where it is zero.
+// Dense spots in and right beside each block of 4 x 4 x 4 cells, zero only
+// where there is none, so rays can leap through. A soft maximum: the largest
+// value alone would jump from block to block and show as squares.
 export const nearShader=batch=>`
 uniform sampler3D volume;
 uniform vec3 blocks;
 vec4 layer(int y){
   vec3 c=vec3(gl_FragCoord.xy,float(y)+.5);
-  float most=0.;
-  for(int i=0;i<27;i++)most=max(most,textureLod(volume,(c+vec3(i%3-1,(i/3)%3-1,i/9-1)*.62)/blocks,0.).r);
-  return vec4(most>.012?most:0.);
+  float most=0.,sum=0.,total=0.;
+  for(int i=0;i<27;i++){
+    vec3 o=vec3(i%3-1,(i/3)%3-1,i/9-1)*.62;
+    float r=textureLod(volume,(c+o)/blocks,0.).r,w=exp(-1.6*dot(o,o));
+    most=max(most,r);
+    r*=r;sum+=w*r*r*r;total+=w;
+  }
+  return vec4(most>.012?clamp(1.25*pow(sum/total,1./6.),.02,1.):0.);
 }
 `+layeredMain(batch)
