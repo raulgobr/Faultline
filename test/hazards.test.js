@@ -34,9 +34,9 @@ test('a fast fragment crosses a whole capsule in one tick, including at a grid b
   assert.equal(a.score.total,0)
 })
 
-test('held props, slow impacts, sleeping rubble and tiny chips are harmless',()=>{
+test('gently held props, slow impacts, sleeping rubble and tiny chips are harmless',()=>{
   const a=fixture(), person=a.crowd.add(vec())
-  const held=piece(vec(0,1),vec(32))
+  const held={...piece(vec(0,1),vec(32)),grip:{swing:vec(7.5)}}
   a.held=held
   a.active.add(held)
   a.active.add({...piece(vec(0,1),vec(24)),mass:.003})

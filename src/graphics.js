@@ -144,13 +144,22 @@ export class Graphics{
       if(!next)continue
       this.next=null
       try{
+        const opening=this.events.opening()
+        for(const _ of next.shadersFor(opening.quality));
         await next.ctx.compiled(pause)
         mark('programs')
-        for(const step of next.settle(this.events.opening())){await drained(gl);mark(step)}
+        for(const step of next.settle(opening)){await drained(gl);mark(step)}
         mark('renderer')
         if(gl===this.gl&&!gl.isContextLost())this.renderer=next
       }catch(error){this.refuse(gl,'The graphics driver rejected a shader',error)}
     }
+  }
+  // Everything that the look and quality of the moment need.
+  async provide(pause){
+    await this.complete(pause)
+    if(!this.gl)return
+    for(const _ of this.renderer.shadersFor(this.events.opening().quality));
+    await this.renderer.ctx.compiled(pause)
   }
   // Shaders of the other qualities, one after the other for as long as nobody
   // plays. A quality that is needed earlier compiles its own at once.

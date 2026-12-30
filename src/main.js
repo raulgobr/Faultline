@@ -7,6 +7,7 @@ import {Capture} from './capture.js'
 import {CityMap} from './map.js'
 import {beat,createRun,settle,rehearse,loadWork,cityWork} from './startup.js'
 import {Progress,mark,turn} from './game/progress.js'
+import {NextRun} from './game/next-run.js'
 import {Targets} from './game/targets.js'
 import {Input} from './game/input.js'
 import {FrameMeter,renderSize} from './game/viewport.js'
@@ -228,11 +229,8 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
 
 // The next city is generated, settled and drawn behind the menu or the
 // results. Play then starts at once, or shows how far that work has come.
-let work=null, next=null, tuned='', tuning
-function prepare(){
-  if(next)return Promise.resolve(next)
-  return work??=makeRun().then(run=>next=run).finally(()=>{work=null})
-}
+const next=new NextRun({make:makeRun,show:practise})
+let tuned='', tuning
 async function makeRun(){
   const first=!graphics.ready
   mark('begins')
@@ -254,30 +252,29 @@ async function makeRun(){
 }
 const imageKey=({look,quality,scale})=>[look,quality,scale].join()
 // The first frames upload the city and let the driver finish its programs.
-function practise(run){
+async function practise(run){
   tuned=imageKey(ui.settings)
-  return run.practice??=(async()=>{
-    ui.practise(true)
-    try{
-      await rehearse(run,graphics,()=>{
-        const rendering=budget.settings(ui.settings.quality,graphics.software,autoStart)
-        graphics.resize(imageChoice(rendering.scale))
-        const view=compose(run.player,rendering)
-        view.alpha=1
-        map.draw(run.arena,run.player)
-        paint(run,view,stepSize)
-        overlay(run,view)
-      })
-    }finally{ui.practise(false)}
-    run.ready=true
-    ui.progress(1)
-    document.body.dataset.ready='true'
-  })()
+  await graphics.provide(run.progress.pause)
+  ui.practise(true)
+  try{
+    await rehearse(run,graphics,()=>{
+      const rendering=budget.settings(ui.settings.quality,graphics.software,autoStart)
+      graphics.resize(imageChoice(rendering.scale))
+      const view=compose(run.player,rendering)
+      view.alpha=1
+      map.draw(run.arena,run.player)
+      paint(run,view,stepSize)
+      overlay(run,view)
+    })
+  }finally{ui.practise(false)}
 }
 async function background(){
   try{
-    const run=await prepare()
-    if(screen==='menu'&&run===next)await practise(run)
+    await next.prepare()
+    if(screen==='menu')await next.rehearse()
+    if(!next.ready)return
+    ui.progress(1)
+    document.body.dataset.ready='true'
     graphics.spare(()=>screen==='menu')
   }catch(error){
     // Play tries again and reports what is wrong.
@@ -287,13 +284,10 @@ async function background(){
 }
 // Another look or size chosen in the menu is drawn there as well.
 function retune(){
-  if(!next?.ready||screen!=='menu'||tuned===imageKey(ui.settings))return
+  if(screen!=='menu'||!next.run||tuned===imageKey(ui.settings))return
+  next.stale()
   clearTimeout(tuning)
-  tuning=setTimeout(()=>{
-    if(!next||screen!=='menu')return
-    next.practice=null
-    background()
-  },300)
+  tuning=setTimeout(()=>{if(screen==='menu'&&!next.ready)background()},300)
 }
 
 async function start(nextMode) {
@@ -302,19 +296,13 @@ async function start(nextMode) {
   audio.unlock()
   input.lock()
   try{
-    if(!next?.ready||!graphics.ready){
-      changeScreen('loading')
-      if(arena)releaseRun()
-      const run=await prepare()
-      await graphics.complete(run.progress.pause)
-      await practise(run)
-    }else if(arena)releaseRun()
-    begin(next)
+    if(!next.ready||!graphics.ready)changeScreen('loading')
+    if(arena)releaseRun()
+    begin(await next.finish())
   }catch(error){failed(error)}
 }
 function begin(made){
   run=made
-  next=null
   document.body.dataset.ready=''
   ;({arena,player,fx,device}=run)
   run.live=true
@@ -330,7 +318,7 @@ function begin(made){
 function failed(error) {
   console.error(error)
   const playing=screen==='playing'
-  next=null
+  next.drop()
   changeScreen('menu')
   releaseRun()
   const detail=String(error?.message||error?.name||error).slice(0,230)
@@ -344,6 +332,9 @@ async function recover(){
   capture.cancel()
   if(recovering||!graphics.started)return
   recovering=true
+  next.stale()
+  // No frame follows for a while that could end a siren or a running saw.
+  audio.pause()
   if(screen==='playing')ui.notify('Restoring graphics',Infinity)
   try{
     const quiet=new Progress(()=>{})
@@ -354,11 +345,7 @@ async function recover(){
     previous=0
     if(graphics.software)simple()
     else if(screen==='playing')ui.notify('Graphics restored')
-    if(next){
-      next.practice=null
-      next.ready=false
-      background()
-    }
+    if(next.run&&screen==='menu')background()
   }catch(error){failed(error)}
   finally{recovering=false}
 }

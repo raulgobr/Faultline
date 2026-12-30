@@ -29,9 +29,27 @@ async function open(context,before){
   page.on('console',m=>{if(m.type()==='error')page.problems.push(m.text().slice(0,200))})
   page.on('pageerror',e=>page.problems.push('PAGE '+String(e.stack||e).slice(0,300)))
   await page.addInitScript(instrument,{})
+  await page.addInitScript(listen)
   if(before)await page.addInitScript(before)
   await page.goto(file,{waitUntil:'commit'})
   return page
+}
+// Measures what the game sends to the loudspeaker.
+function listen(){
+  const connect=AudioNode.prototype.connect,ears=[]
+  AudioNode.prototype.connect=function(target,...rest){
+    if(target instanceof AudioDestinationNode){
+      const ear=this.context.createAnalyser()
+      ears.push(ear)
+      connect.call(this,ear)
+    }
+    return connect.call(this,target,...rest)
+  }
+  window.__loudness=()=>Math.max(0,...ears.map(ear=>{
+    const wave=new Float32Array(ear.fftSize)
+    ear.getFloatTimeDomainData(wave)
+    return Math.sqrt(wave.reduce((sum,v)=>sum+v*v,0)/wave.length)
+  }))
 }
 const context=(options={})=>browser.newContext({viewport:{width:1920,height:1080},acceptDownloads:true,...options})
 
@@ -98,14 +116,23 @@ const checks={
     await playing(page)
     await page.waitForTimeout(800)
     await capture(page,'screenshot at the native size')
+    // A running chainsaw must not keep droning while nothing is drawn.
+    await page.keyboard.press('Digit7')
+    await page.keyboard.down('Enter')
+    await page.waitForTimeout(1500)
+    const loud=await page.evaluate(()=>window.__loudness())
     const before=await page.evaluate(()=>window.__pace.frames.length)
     await page.evaluate(()=>{
       const lose=window.__pace.gl.getExtension('WEBGL_lose_context')
       lose.loseContext()
-      setTimeout(()=>lose.restoreContext(),600)
+      setTimeout(()=>lose.restoreContext(),2600)
     })
     await page.waitForTimeout(300)
     const notice=await toast(page)
+    await page.waitForTimeout(1900)
+    const quiet=await page.evaluate(()=>window.__loudness())
+    await page.keyboard.up('Enter')
+    report(quiet<loud*.05,'sounds stop while the picture is gone','level '+loud.toFixed(4)+' before, '+quiet.toFixed(4)+' after')
     const began=Date.now()
     await page.waitForFunction(()=>/restored|Simple/.test(document.getElementById('toast').textContent),null,{timeout:60000,polling:20})
     report(notice==='Restoring graphics','a lost context shows a notice',notice)
@@ -122,6 +149,31 @@ const checks={
     await shot(page,'given-up')
     report(/Simple graphics/.test(message),'a context that stays away ends in simple graphics',message)
     report(!page.problems.length,'no errors around a lost context',page.problems.join(' | '))
+    await page.context().close()
+  },
+  // Another look is drawn behind the menu. Play in that moment has to wait.
+  async retune(){
+    const page=await open(await context())
+    await ready(page)
+    await page.evaluate(()=>{
+      window.__early=[]
+      let pressed=false
+      new MutationObserver(()=>{
+        const drawing=document.body.classList.contains('practice')
+        if(document.body.dataset.screen==='playing')window.__early.push(drawing)
+        else if(drawing&&!pressed){
+          pressed=true
+          document.querySelector('[data-command=free]').click()
+        }
+      }).observe(document.body,{attributes:true})
+      document.querySelector('[data-command=settings]').click()
+    })
+    await page.selectOption('select[name=look]','rain')
+    await playing(page)
+    await page.waitForTimeout(500)
+    const early=await page.evaluate(()=>[...window.__early,document.body.classList.contains('practice')])
+    report(early.length>1&&!early.includes(true),'Play during a redraw waits for its end',early.length+' looks')
+    report(!page.problems.length,'no errors after a change of look',page.problems.join(' | '))
     await page.context().close()
   },
   async fallback(){

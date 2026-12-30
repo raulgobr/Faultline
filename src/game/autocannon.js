@@ -32,10 +32,11 @@ export function fireRound(arena,origin,dir){
 }
 
 const facing=(hit,dir)=>hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
+const bayAt=hit=>hit.tile?.alive && hit.row ? hit : nearestTile(hit.obj,hit.p)
 // One round into a facade. Returns true once the bay behind it is gone.
 function bore(arena,hit,dir){
   const {p,obj}=hit
-  const picked=hit.tile?.alive && hit.row ? hit : nearestTile(obj,p)
+  const picked=bayAt(hit)
   if(!picked)return true
   const {row,tile}=picked
   const thickness=hit.part?.pillar||tile.strength>1?3:hit.part?.mat===MAT.CONCRETE?2:1
@@ -55,6 +56,14 @@ function bore(arena,hit,dir){
   }
   return !tile.alive
 }
+// The share of a storey's strength that shells may take, whoever caused the
+// rest of the damage. A storey can give way once a third is gone, and that
+// happens steps later, when nobody knows any more who fired. Responders scar a
+// building, but only the player brings it down.
+const SHELL_LOSS=.2
+function withstands(tower,bay){
+  return !tower.failure&&bay.row.load-bay.tile.strength>=bay.row.capacity*(1-SHELL_LOSS)
+}
 // A tank shell counts as two rounds: enough for a bay, half enough for a
 // column. Cars are dented and shoved, but never set on fire. What responders
 // break earns the player neither points nor stars. Returns whether anything
@@ -66,13 +75,15 @@ export function shellStrike(arena,hit,dir){
   arena.unpaid=true
   try{
     if(!car){
+      const bay=bayAt(hit)
+      if(!bay||!withstands(obj,bay))return false
       for(let i=0;i<2&&!bore(arena,hit,dir);i++);
       return true
     }
     arena.activate(obj)
     if(!obj.body)return false
     obj.body.applyImpulseAtPoint(dir.clone().multiplyScalar(Math.min(4.2,obj.mass*3)),p,true)
-    if(!obj.wrecked&&obj.damage<.6)arena.damageVehicle(obj,p,facing(hit,dir),.315)
+    if(!obj.wrecked&&obj.damage<.35)arena.damageVehicle(obj,p,facing(hit,dir),.315)
     return true
   }finally{arena.unpaid=false}
 }
