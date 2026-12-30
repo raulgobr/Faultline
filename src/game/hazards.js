@@ -155,7 +155,8 @@ export function advanceHazards(arena,dt){
   // Stock vehicles carry a bumper, cabin and axle hulls. A coarse traffic
   // proxy without those shapes cannot resolve a low-speed bumper contact.
   for(const car of arena.cars){
-    if(car.active||car.velocity<(car.hulls ? .03 : 12))continue
+    // A driver who sees nobody beside the car cannot touch anyone either.
+    if(car.active||car.bystander===false||car.velocity<(car.hulls ? .03 : 12))continue
     trace(crowd,car,travel.set(0,0,-car.velocity).applyQuaternion(car.q),zero,dt,
       car.hulls?7:12,!!car.hulls)
   }

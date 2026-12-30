@@ -1,17 +1,40 @@
-import {standIns} from './stand-ins.js'
+import {streetsGLSL} from './streets.js'
+import {pavingGLSL} from './paving.js'
+import {terrainGLSL} from './terrain.js'
 import {finishGLSL} from './finish.js'
 import {vehiclesGLSL} from './vehicles.js'
 import {peopleGLSL} from './people.js'
 import {deviceGLSL} from './device.js'
 import {metalsGLSL} from './metals.js'
+import {structureGLSL} from './structure.js'
+import {facadesGLSL} from './facades.js'
+import {waterGLSL} from './water.js'
+import {foliageGLSL} from './foliage.js'
+import {skylineGLSL} from './skyline.js'
 
 // All material functions, and the switch that picks one per part.
-export const materialSource=standIns+finishGLSL+vehiclesGLSL+peopleGLSL+deviceGLSL+metalsGLSL
+export const materialSource=[
+  streetsGLSL,
+  pavingGLSL,
+  terrainGLSL,
+  finishGLSL,
+  vehiclesGLSL,
+  peopleGLSL,
+  deviceGLSL,
+  metalsGLSL,
+  structureGLSL,
+  facadesGLSL,
+  waterGLSL,
+  foliageGLSL,
+  skylineGLSL
+].join('\n')
 export const materialMain=`
   if(id>=10.&&id<=15.)facadeSurface(s);
   else if(id==2.)roadSurface(s);
+  else if(id==17.&&seed==18.)deckSurface(s);
   else if(id==3.)pavingSurface(s);
   else if(id==18.)markSurface(s);
+  else if(w.y<.4&&device<.5&&groundPart(s)){}
   else if(id==33.)turfSurface(s);
   else if(id==39.)craterSurface(s);
   else if(id==4.)waterSurface(s);

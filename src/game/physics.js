@@ -3,6 +3,7 @@ import { vec, quat, ID, H, EDGE, MAT, toVec, clamp } from './common.js'
 import { Walker } from './walker.js'
 import { roofFeature } from './roof-support.js'
 import { deckCell } from './bridge-model.js'
+import { stepWorld, dropBody } from './solver.js'
 import {WORLD as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
@@ -14,6 +15,8 @@ export const stepSize=1/60
 export const gravity=9.81
 // Surfaces closer than this after a step have been in contact during it.
 const contactGap=.02
+// Cars this close to the player keep a body to lean on, stand on or run into.
+const walkReach=6
 let initialized
 
 export function massOf(obj) {
@@ -115,6 +118,7 @@ export class Physics {
     this.freshSteps=[]
     this.opened=[]
     this.dirty=false
+    this.steps=0
     // Keep an untouched district as one cuboid. On its first impact
     // Craters takes over the slab and preserves the other coastlines.
     this.landColliders=new Map([[CENTRAL,this.solid(vec(0,-2,0),vec(EDGE*2,4,EDGE*2),{kind:'ground'})]])
@@ -415,7 +419,7 @@ export class Physics {
         this.targets.delete(c.handle)
         this.wallPairs.delete(c.handle)
       }
-      this.scene.removeRigidBody(obj.body)
+      dropBody(this.scene,obj.body)
       this.dirty=true
     }else for(const c of obj.colliders||[obj.collider])this.release(c)
     obj.collider=obj.colliders=obj.body=null
@@ -427,7 +431,8 @@ export class Physics {
     if(!this.dirty)return
     this.dirty=false
     this.scene.timestep=0
-    this.scene.step(this.events)
+    this.steps++
+    stepWorld(this.scene,this.events)
     this.scene.timestep=stepSize
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
@@ -435,6 +440,8 @@ export class Physics {
     this.sync()
     const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
       undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|CHIP:0)),skip?.collider,skip?.body)
+    const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
+    if(car)return car
     if(!hit)return null
     const p=origin.clone().addScaledVector(dir,hit.timeOfImpact)
     const handle=hit.collider.handle
@@ -452,11 +459,14 @@ export class Physics {
     }
     const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
       undefined,groups(WORLD,WORLD|SOLID|FALLING|RUBBLE|HELD),skip?.collider,skip?.body,this.coverFilter)
+    const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
+    if(car)return car
     if(!hit)return null
     return {p:origin.clone().addScaledVector(dir,hit.timeOfImpact),normal:toVec(hit.normal),
       dist:hit.timeOfImpact,obj:this.targets.get(hit.collider.handle)}
   }
   launchBlocked(obj,dir,range){
+    this.guides?.near(obj.p,range+obj.s.length()*.5)
     this.sync()
     const mask=groups(WORLD,WORLD|SOLID|RUBBLE|FALLING)
     for(const c of obj.colliders){
@@ -466,6 +476,7 @@ export class Physics {
     return false
   }
   move(eye,delta){
+    this.guides?.near(eye,walkReach+delta.length())
     this.sync()
     // A terrace can form under a stationary player between movement ticks.
     // Lift just the feet that it displaced, leaving ordinary ascent to
@@ -508,7 +519,8 @@ export class Physics {
     return sum.divideScalar(touching).applyQuaternion(body.rotation()).add(body.translation())
   }
   step() {
-    this.scene.step(this.events)
+    this.steps++
+    stepWorld(this.scene,this.events)
     this.dirty=false
     const contacts=[]
     const read=(a,b,first,second,patch=null,ongoing=false)=>{
@@ -567,7 +579,7 @@ export class Physics {
     this.wallPairs.clear()
     this.freshSteps.length=this.opened.length=0
     this.landColliders.clear()
-    this.craters=null
+    this.craters=this.guides=null
     this.scene=this.events=this.walker=this.probe=null
   }
 }
