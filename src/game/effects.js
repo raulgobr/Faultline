@@ -101,6 +101,7 @@ export class Effects{
     if((kind==='blast'||kind==='impact')&&r>2.7&&p.y<r*.92&&onLand(p.x,p.z)){
       this.history.scorch(p,r*.85-p.y*.42,kind==='blast'?1:.45,this.time)
     }
+    if((kind==='dust'||kind==='slabLand')&&r>2&&p.y<9&&onLand(p.x,p.z))this.history.fall(p,r)
     this.eye.copy(eye)
     cues[kind]?.(this,p,r,dir,obj)
     this.trim()

@@ -4,6 +4,7 @@ import {RenderContext} from '../src/render/gl.js'
 import {FrameState} from '../src/render/frame.js'
 import {GeometryPass} from '../src/render/geometry-pass.js'
 import {GroundPass} from '../src/render/ground-pass.js'
+import {Shadows} from '../src/render/shadows.js'
 import {createTextures} from '../src/render/textures.js'
 import {Batch} from '../src/game/geometry.js'
 import {GroundLight} from '../src/game/ground-light.js'
@@ -164,14 +165,15 @@ test('A list that grows by ranges stops sending its old rows',()=>{
 })
 
 test('Contact shade and light pools blend over the lit image, read scene depth and leave the state clean',()=>{
-  const {gl,ctx,pass,frame}=setup(),ground=new GroundPass(ctx,pass),target=ctx.target()
+  const {gl,ctx,pass,frame}=setup(),ground=new GroundPass(ctx,pass),target=ctx.target(),shadows=new Shadows(ctx)
   target.resize(320,180)
+  shadows.resize(2)
   const light=new GroundLight()
   light.begin(2)
   light.prop({kind:'cab',vehicle:true,p:vec(3,.8,3),q:ID,s:vec(2,1.6,4.5),damage:0},4)
   assert.ok(light.shade.shapes.get('billboard').count&&light.spill.shapes.get('billboard').count)
   gl.draws.length=0
-  ground.render(frame,pass.buffers,target,light)
+  ground.render(frame,pass.buffers,target,light,shadows)
   assert.deepEqual(gl.draws.map(d=>d.values.get('spill')[0]),[0,1])
   // Depth is a texture here: stamps fade where the ground below them is gone.
   for(const d of gl.draws){

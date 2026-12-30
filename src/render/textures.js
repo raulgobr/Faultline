@@ -1,6 +1,6 @@
 import {foliage} from '../game/geometry.js'
 import {lettering} from '../game/labels.js'
-import {turbulence} from '../game/particle-shader.js'
+import {turbulence} from './turbulence.js'
 import {PBR_LAYERS} from './materials/common.js'
 
 const luminance=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4
