@@ -305,3 +305,15 @@ test('only so many pieces stick out of the piles of a city, and the farthest go 
   assert.ok(a.objects.includes(posts[0])&&!a.objects.includes(posts[99]))
   assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())
 })
+
+test('a slab that breaks off inside a storey is set down on its floor instead of being lifted out',t=>{
+  const b=tower(0,6),{a}=site(t,b),floor=b.base+3*H
+  breakTile(b.rows[2],b.rows[2].tiles[0])
+  const born=(tile,x,y)=>lies(a,'section',[3,1.4,3],x??tile.p.x,y,tile.p.z,
+    {rubble:true,crushed:true,masonry:{tower:b,chain:1,volume:3}})
+  const [open,shut]=[b.rows[2].tiles[0],b.rows[2].tiles[7]]
+  assert.ok(Math.abs(born(shut,null,floor+.1).p.y-(floor+.72))<1e-6)
+  assert.equal(born(shut,null,floor+1.5).p.y,floor+1.5,'one that is clear of it stays where it is')
+  assert.equal(born(open,null,floor+.1).p.y,floor+.1,'there is no floor in a broken bay')
+  assert.equal(born(shut,b.x+b.w,floor+.1).p.y,floor+.1,'nor outside the building')
+})

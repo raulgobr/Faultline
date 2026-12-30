@@ -1,4 +1,4 @@
-import {vec,ID,UP,MAT,clamp,toVec} from './common.js'
+import {H,vec,ID,UP,MAT,clamp,toVec} from './common.js'
 import {onLand,WATER} from './world.js'
 import {gravity,halfExtent} from './physics.js'
 import {fracture,pointVelocity,fragments} from './structure.js'
@@ -220,12 +220,23 @@ export function countRubble(arena,obj){
   if(arena.rubble.size>MAX_RUBBLE)retireRubble(arena,obj)
 }
 
+// A block sinks into the storey it crushes, so what breaks off it is born
+// inside that storey. Set it down on the floor there. Otherwise the solver
+// lifts it out slowly, against its own weight.
+function clearFloor(arena,obj){
+  const {p}=obj,b=arena.city.towers.find(b=>b.rows.length&&Math.abs(p.x-b.x)<b.w*.5&&Math.abs(p.z-b.z)<b.d*.5)
+  if(!b)return
+  const f=Math.floor((p.y-b.base)/H),n=Math.floor((p.x-b.x)/b.dx+b.nx*.5)*b.nz+Math.floor((p.z-b.z)/b.dz+b.nz*.5)
+  if(b.rows[f-1]?.tiles[n].alive)p.y=Math.max(p.y,b.base+f*H+halfExtent(obj.s,obj.q,UP)+.02)
+}
+
 export function addRubble(arena,obj,velocity,spin=true){
   if(obj.masonry){
     obj.originTower??=obj.masonry.tower
     obj.chain??=obj.masonry.chain
   }
   if(onLand(obj.p.x,obj.p.z))obj.p.y=Math.max(obj.p.y,arena.streetHeight(obj.p)+halfExtent(obj.s,obj.q,UP)+.012)
+  if(obj.crushed&&obj.masonry)clearFloor(arena,obj)
   arena.objects.push(obj)
   arena.active.add(obj)
   const body = arena.physics.attach(obj)

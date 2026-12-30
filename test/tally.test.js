@@ -201,7 +201,7 @@ test('each tower counts once across several real floor cuts, including the final
 
 test('a scored breach is separate from the collapse and mixed combos track physical losses',t=>{
   const {a,run,player,expect}=scene(t)
-  const original=a.city.towers.map(b=>b.rows.length)
+  const original=a.city.towers.map(b=>b.rows.length),cars=[...a.cars]
   player.eye.y=54
   run(1,{fire:true})
   run(30)
@@ -217,7 +217,8 @@ test('a scored breach is separate from the collapse and mixed combos track physi
       a.wreck(car)
     }
     const lost=a.city.towers.map((b,j)=>original[j]-b.rows.length)
-    const wrecks=a.cars.filter(c=>c.wrecked)
+    // A car that ends up under a building is gone from the street, but counts.
+    const wrecks=cars.filter(c=>c.wrecked)
     const tanker=wrecks.filter(c=>c.kind==='tanker').length
     expect({
       tower:lost.filter(n=>n>0).length,
