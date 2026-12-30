@@ -1,5 +1,5 @@
 import {Matrix4,PerspectiveCamera} from 'three'
-import {vec} from '../game/common.js'
+import {ID,vec} from '../game/common.js'
 
 const halton=(i,base)=>{
   let f=1,r=0
@@ -10,6 +10,8 @@ const halton=(i,base)=>{
 const pattern=Array.from({length:16},(_,i)=>[halton(i+1,2)-.5,halton(i+1,3)-.5])
 const centre=[0,1].map(k=>pattern.reduce((a,p)=>a+p[k],0)/pattern.length)
 export const jitterAt=i=>pattern[i%pattern.length].map((v,k)=>v-centre[k])
+
+const ONE=vec(1,1,1),placed=({p,q=ID})=>new Matrix4().compose(p,q,ONE)
 
 const at={viewProj:0,invViewProj:16,cleanViewProj:32,prevViewProj:48,view:64,proj:80,invDevice:96,sunVP:112,
   eye:160,sun:164,sunColor:168,screen:172,jitter:176,climate:180,right:184,up:188,flags:192}
@@ -31,6 +33,8 @@ export class FrameState{
     this.proj=new Matrix4()
     this.invDevice=new Matrix4()
     this.deviceProj=new Matrix4()
+    this.deviceBack=new Matrix4()
+    this.pose=null
     this.sunVP=[new Matrix4(),new Matrix4(),new Matrix4()]
     this.eye=vec()
     this.lastEye=vec()
@@ -84,9 +88,18 @@ export class FrameState{
     this.invDevice.copy(this.deviceProj).invert()
     this.index++
   }
+  // The hand-held device sways in front of the camera all the time. Its two
+  // poses lead from a point in this picture to the same point in the last.
+  hold(pose){
+    const was=this.pose??pose
+    this.deviceBack.copy(this.deviceCamera.projectionMatrix)
+    if(pose)this.deviceBack.multiply(placed(was)).multiply(placed(pose).invert())
+    this.deviceBack.multiply(this.invDevice)
+    this.pose=pose&&{p:pose.p.clone(),q:pose.q.clone()}
+  }
   // The next frame starts without history. The last city can be collected.
   release(){
-    this.arena=this.viewState=null
+    this.arena=this.viewState=this.pose=null
     this.index=0
   }
   // Shift the image by the jitter in clip space.

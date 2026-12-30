@@ -186,12 +186,14 @@ export class Renderer{
     const {ctx,frame,scene}=this,gl=this.gl
     this.setLook(view.look)
     frame.begin(arena,view,this.look,gl.drawingBufferWidth,gl.drawingBufferHeight,this.post.temporal!==false)
+    frame.hold(weapon?.pose??null)
     this.resize(frame.quality)
     this.defaults()
     fx.volumetric=frame.quality>0 // dust.js draws the large clouds
     this.prepare(arena,view,fx)
 
     ctx.upload(ctx.frameBuffer,frame.pack())
+    ctx.upload(ctx.trackBuffer,scene.tracks.rows)
     ctx.mark('shadows')
     this.shadows.render(frame,scene,this.terrain,this.depthDraw)
     const shadowed=this.shadows.renderFlash(fx.flashes,arena,scene,this.depthDraw)

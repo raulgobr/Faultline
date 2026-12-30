@@ -41,6 +41,7 @@ import {PANELS,ROAD,OUTLINE,HULLS} from './movers.js'
 import {GroundLight} from './ground-light.js'
 import {Sightlines} from './occlusion.js'
 import {displayed} from './motion.js'
+import {Tracks,TAG} from './tracks.js'
 import {ruinParts} from './ruin-model.js'
 export {exterior} from './tower-parts.js'
 
@@ -74,6 +75,7 @@ export class SceneBatches{
     this.shadowPiles=new Batch()
     this.shadowObjects=new ResidentBatch()
     this.sight=new Sightlines()
+    this.tracks=new Tracks()
     this.frame=0
     this.models=new WeakMap()
     this.sections=new WeakMap()
@@ -126,6 +128,7 @@ export class SceneBatches{
     this.arranged=true
     if(castShadows)this.castStill(casterReach[detail],detail)
     this.moving.reset()
+    this.tracks.begin()
     this.ground.begin(detail,arena)
     this.lightGround(eye)
     this.placeRooms(arena.crowd?.occupants)
@@ -133,7 +136,7 @@ export class SceneBatches{
     this.placeCars(this.props.cars,view,detail,castShadows)
     this.placeOthers(this.props.others,view,detail,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
-    for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows)
+    for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)
     if(arena.crowd)this.placePeople(arena.crowd,eye,castShadows)
   }
   // A damaged tower gets new visible and shadow geometry. Otherwise a tower
@@ -268,7 +271,7 @@ export class SceneBatches{
     rooms.hold()
   }
   placeCars(cars,view,detail,castShadows){
-    const {eye,ground,moving,shadowObjects}=this,frame=++this.frame
+    const {eye,ground,moving,shadowObjects,tracks}=this,frame=++this.frame
     const reach=ground.reach**2,cast=castShadows?moverShade[detail]**2:0
     const panels=bodyReach[detail]**2,road=roadReach[detail]**2,boxes=shadowObjects.list('box')
     for(const mover of cars){
@@ -283,15 +286,16 @@ export class SceneBatches{
       if(dist<reach&&this.visible(dx,-eye.y,dz,16))ground.prop(shown,dist)
       if(!this.visible(dx,dy,dz,12))continue
       // Turning wheels and fine trim are written part by part, close by.
-      if(dist<TRIM*TRIM&&o.parts!==o.bodyParts)moving.parts(o.parts,p,q)
-      else moving.place(mover.car(dist<panels?PANELS:dist<road?ROAD:OUTLINE,frame),p,q)
+      const tag=tracks.follow(o,p,q)*TAG
+      if(dist<TRIM*TRIM&&o.parts!==o.bodyParts)moving.parts(o.parts,p,q,tag)
+      else moving.place(mover.car(dist<panels?PANELS:dist<road?ROAD:OUTLINE,frame),p,q,tag)
       // Keep the driver until the nearest windshield pixel is beyond
       // the shader fade distance, even on the lowest detail preset.
       if(dist<TRIM*TRIM&&dist<sq(20+o.s.z*.5)&&!o.wrecked&&!o.cabinObscured&&o.cabin)this.rooms.parts(o.cabin,p,q)
     }
   }
   placeOthers(others,view,detail,castShadows){
-    const {eye,ground,moving}=this,reach=ground.reach**2,far=debrisReach[detail]**2
+    const {eye,ground,moving,tracks}=this,reach=ground.reach**2,far=debrisReach[detail]**2
     for(const mover of others){
       const o=displayed(mover.body,view),{p,q,s,rubble}=o
       const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,dist=dx*dx+dy*dy+dz*dz
@@ -299,14 +303,15 @@ export class SceneBatches{
       if(castShadows&&dist<moverShade[detail]**2)this.castOther(o)
       if(dist<reach&&this.visible(dx,rubble?dy:-eye.y,dz,radius+4))ground.prop(o,dist)
       if(!this.visible(dx,dy,dz,radius)||radius<2.6&&dist>far)continue
+      const tag=tracks.follow(mover.body,p,q)*TAG
       if(rubble){
-        moving.place(mover.model(),p,q)
-        if(o.fractureParts&&dist<far)moving.place(this.model(o.fractureParts),p,q)
+        moving.place(mover.model(),p,q,tag)
+        if(o.fractureParts&&dist<far)moving.place(this.model(o.fractureParts),p,q,tag)
         continue
       }
       if(o.kind==='tree')treeView(moving,o,treeLevel(dist,detail))
-      else moving.parts(o.parts,p,q)
-      if(o.streetDetail&&dist<fittings[detail]**2)moving.parts(o.streetDetail,p,q)
+      else moving.parts(o.parts,p,q,tag)
+      if(o.streetDetail&&dist<fittings[detail]**2)moving.parts(o.streetDetail,p,q,tag)
     }
   }
   castOther(o){
@@ -338,7 +343,7 @@ export class SceneBatches{
     this.sections.set(o.parts,c)
     return c
   }
-  section(o,eye,detail,castShadows){
+  section(o,eye,detail,castShadows,body=o){
     const c=this.sectionModel(o),{moving,shadowObjects}=this
     if(castShadows){
       // Reuse the solver's surviving runs of bays. A missing row no
@@ -349,8 +354,9 @@ export class SceneBatches{
     const dx=o.p.x-eye.x,dy=o.p.y-eye.y,dz=o.p.z-eye.z
     if(!this.visible(dx,dy,dz,c.radius)||this.sight.hidden(dx,dy,dz,c.radius))return
     const near=dx*dx+dy*dy+dz*dz<sq(towerBands[detail]+c.radius)
-    moving.place(near?c.near:c.coarse,o.p,o.q)
-    if(near&&o.fractureParts)moving.place(this.model(o.fractureParts),o.p,o.q)
+    const tag=this.tracks.follow(body,o.p,o.q)*TAG
+    moving.place(near?c.near:c.coarse,o.p,o.q,tag)
+    if(near&&o.fractureParts)moving.place(this.model(o.fractureParts),o.p,o.q,tag)
   }
   placePeople(crowd,eye,castShadows){
     for(const a of crowd.people||[])this.ground.foot(a,a.p.distanceToSquared(eye))

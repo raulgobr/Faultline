@@ -5,7 +5,9 @@ import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {Player} from '../src/game/player.js'
 import {Response} from '../src/game/response.js'
 import {shellStrike} from '../src/game/autocannon.js'
-import {vec} from '../src/game/common.js'
+import {Crowd} from '../src/game/crowd.js'
+import {advanceHazards} from '../src/game/hazards.js'
+import {vec,quat} from '../src/game/common.js'
 
 await Physics.ready()
 
@@ -73,4 +75,19 @@ test('any number of shells scars a small building but never brings it down or cr
   assert.equal(shell(tile,row),false)
   b.failure=null
   assert.equal(shell(tile,row),true)
+})
+
+test('people hit by debris from a tank shell do not raise the stars',t=>{
+  const {arena,r}=range(t),crowd=arena.crowd=new Crowd(arena)
+  const strike=unpaid=>{
+    while(crowd.people.length)crowd.remove(crowd.people.length-1)
+    const person=crowd.add(vec(0,0,0))
+    arena.active.clear()
+    arena.active.add({p:vec(0,1),q:quat(),s:vec(.2,.2,.2),mass:.08,beforeV:vec(24),beforeW:vec(),unpaid})
+    advanceHazards(arena,dt)
+    assert.ok(person.dead&&!arena.unpaid)
+    return r.points
+  }
+  assert.equal(strike(true),0)
+  assert.ok(strike(false)>0)
 })

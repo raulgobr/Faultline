@@ -212,7 +212,10 @@ export function advanceHazards(arena,dt){
   }
   for(const obj of arena.active){
     // A gripped object is harmless until it is swung hard.
-    if(obj.beforeV&&(obj!==arena.held||swung(obj)))advanceDebris(crowd,obj,dt)
+    if(!obj.beforeV||obj===arena.held&&!swung(obj))continue
+    arena.unpaid=!!obj.unpaid
+    advanceDebris(crowd,obj,dt)
+    arena.unpaid=false
   }
   advanceTraffic(crowd,arena.cars,dt)
   if(arena.response)for(const u of arena.response.units){

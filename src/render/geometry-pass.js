@@ -6,9 +6,10 @@ import {boatSail} from './materials/wakes.js'
 import {Shoreline} from './materials/shoreline.js'
 import {indexed} from './indexed.js'
 import {geometry} from '../game/geometry.js'
+import {TAG} from '../game/tracks.js'
 
 const varyings=way=>['vec3 w','vec3 n','vec3 local','vec3 face','vec2 uv'].map(v=>`${way} ${v};`).join('\n')+
-  ['vec4 tint','float id','float seed','vec3 paneAxis','vec3 size','vec4 spin'].map(v=>`\nflat ${way} ${v};`).join('')
+  ['vec4 tint','float id','float seed','float track','vec3 paneAxis','vec3 size','vec4 spin'].map(v=>`\nflat ${way} ${v};`).join('')
 
 // One vertex stage for colour and depth. `pass` is the matrix of the view
 // being drawn; the camera pass, every shadow view and the device differ
@@ -27,7 +28,8 @@ ${varyings('out')}
 vec3 turn(vec3 p){return p+2.*cross(rotation.xyz,cross(rotation.xyz,p)+rotation.w*p);}
 ${leafSway}${boatSail}
 void main(){
-  id=dimensions.w;
+  track=floor(dimensions.w/${TAG}.);
+  id=dimensions.w-track*${TAG}.;
   seed=center.w;
   tint=pigment;
   size=dimensions.xyz;
@@ -127,6 +129,7 @@ void main(){
     s.normal=rightDir*s.normal.x+upDir*s.normal.y+cross(rightDir,upDir)*s.normal.z;
   }
   writeSurface(s);
+  gTrack=track/255.;
 }
 `
 // Room occupants behind the facades. RGB555 leaves 17 bits for a unique room
@@ -163,7 +166,7 @@ export class GeometryPass{
     this.shoreline=new Shoreline(ctx)
     this.lists=new Map()
     this.shapes={}
-    this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f'],depth:'depth24',filter:'nearest',label:'geometry'})
+    this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f','r8'],depth:'depth24',filter:'nearest',label:'geometry'})
     this.roomTarget=ctx.target({colors:['rgba8'],depth:'depth24',filter:'nearest',label:'rooms'})
   }
   // Uploads the shape library, one mesh per step.
@@ -186,8 +189,8 @@ export class GeometryPass{
     this.roomTarget.resize(width,height)
   }
   get buffers(){
-    const [albedo,normal,emit]=this.target.textures
-    return {width:this.target.width,height:this.target.height,albedo,normal,emit,depth:this.target.depth}
+    const [albedo,normal,emit,track]=this.target.textures
+    return {width:this.target.width,height:this.target.height,albedo,normal,emit,track,depth:this.target.depth}
   }
   release(){
     for(const d of this.lists.values()){this.ctx.gl.deleteBuffer(d.buffer);this.ctx.gl.deleteVertexArray(d.vao)}

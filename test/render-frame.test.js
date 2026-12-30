@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Matrix4,Vector3} from 'three'
+import {Matrix4,PerspectiveCamera,Vector3} from 'three'
 import {FrameState,FRAME_FLOATS,jitterAt} from '../src/render/frame.js'
 import {frameBlock,lightBlock} from '../src/render/glsl.js'
 import {RenderContext} from '../src/render/gl.js'
@@ -47,6 +47,25 @@ test('Every member of the Lights block matches the arrays that fill it',()=>{
   assert.deepEqual([offsets.lightPlace.offset,offsets.lightPower.offset,offsets.lightCount.offset],
     [lights.place.byteOffset,lights.power.byteOffset,lights.info.byteOffset])
   assert.equal(offsets.lightPlace.count,32)
+})
+test('The sway of the hand-held device leads to its place in the last picture',()=>{
+  const f=new FrameState(),lens=new PerspectiveCamera(57,640/360,.01,8),part=vec(.04,.02,-.1)
+  lens.updateProjectionMatrix()
+  const poses=[{p:vec(.3,-.3,-.6),q:rot(.1,.2,0)},{p:vec(.31,-.296,-.58),q:rot(.12,.19,.01)}]
+  const seen=(pose,matrix)=>part.clone().applyQuaternion(pose.q).add(pose.p).applyMatrix4(matrix)
+  const next=pose=>{f.begin({time:0},view(),look,640,360);f.hold(pose)}
+  const error=(now,before)=>{
+    const found=seen(now,f.deviceProj).applyMatrix4(f.deviceBack),was=seen(before,lens.projectionMatrix)
+    return Math.hypot(found.x-was.x,found.y-was.y)*320
+  }
+  next(poses[0])
+  assert.ok(error(poses[0],poses[0])<1e-3,'nothing is known about the frame before')
+  next(poses[1])
+  assert.ok(error(poses[1],poses[0])<1e-3)
+  assert.ok(error(poses[1],poses[1])>5,'the two pictures differ by several pixels')
+  next(null)
+  next(poses[0])
+  assert.ok(error(poses[0],poses[0])<1e-3,'whoever was put away starts at rest')
 })
 test('Camera offsets average to nothing and shift the whole picture by the stated amount',()=>{
   for(const axis of [0,1])assert.ok(Math.abs(Array.from({length:16},(_,i)=>jitterAt(i)[axis]).reduce((a,b)=>a+b))<1e-12)

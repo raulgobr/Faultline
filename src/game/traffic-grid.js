@@ -1,4 +1,4 @@
-import {PITCH,SIDE} from './common.js'
+import {PITCH,SIDE,vec} from './common.js'
 import {streetCount,streetsTotal,streetAt,laneOffset,laneIndex,roadCutouts,axleLost} from './road-course.js'
 import {northGrid} from './world.js'
 
@@ -136,7 +136,9 @@ export class TrafficGrid {
       return
     }
     const n=Math.round(car.along/PITCH),d=car.along-n*PITCH,half=car.s.z*.5
-    if(d<=(car.velocity<.5?overrun:0)-11.08-half||d>=4+half)return
+    // An abandoned car only counts if it stands on the lanes of the other
+    // street. Everybody else is on the way across.
+    if(car.abandoned?Math.abs(d)>3.1+half:d<=(car.velocity<.5?overrun:0)-11.08-half||d>=4+half)return
     const junction=this.junction(car,n)
     if(junction>=0)this.inBox[junction]|=1<<car.axis
   }
@@ -179,12 +181,27 @@ export class TrafficGrid {
   }
 }
 
+// Lamp posts, beams and poles block far less road than the box around them.
+const pole=vec()
+function post(footprint,{s,q}){
+  footprint.reach=0
+  const long=Math.max(s.x,s.y,s.z),thick=(s.x+s.y+s.z-long-Math.min(s.x,s.y,s.z))*.5
+  if(long<2||long<thick*8)return
+  pole.set(Number(s.x===long),Number(s.y===long),Number(s.z===long)).applyQuaternion(q)
+  const flat=Math.hypot(pole.x,pole.z)
+  if(flat<.3)return
+  footprint.ux=pole.x/flat
+  footprint.uz=pole.z/flat
+  footprint.reach=long*.5*flat
+  footprint.thick=thick
+}
+
 // Reuse the projected footprint until a sleeping body starts moving again.
 // Ignore anything high enough for traffic to pass beneath.
 export function roadHazards(active,held,hazards=[]) {
   for(const a of active){
     if(a===held||!a.body||a.mass<.03)continue
-    const footprint=a.footprint??={p:a.p,rx:0,rz:0,bottom:0,visible:false,resting:false}
+    const footprint=a.footprint??={p:a.p,rx:0,rz:0,bottom:0,visible:false,resting:false,reach:0,ux:0,uz:0,thick:0}
     if(!a.resting || !footprint.resting){
       footprint.resting=a.resting
       footprint.visible=false
@@ -196,6 +213,7 @@ export function roadHazards(active,held,hazards=[]) {
       footprint.rz=Math.abs(x*z-y*w)*s.x+Math.abs(y*z+x*w)*s.y+Math.abs(.5-x*x-y*y)*s.z
       footprint.bottom=a.p.y-h
       footprint.visible=true
+      post(footprint,a)
     }
     if(footprint.visible)hazards.push(footprint)
   }

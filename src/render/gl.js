@@ -1,8 +1,11 @@
 // Thin layer over WebGL2 shared by every module in src/render.
 // Programs find their own uniforms and texture units, targets own their
 // textures, and one uniform block carries everything that belongs to a frame.
+import {TRACKS} from '../game/tracks.js'
+
 export const FRAME_SLOT=0
 export const LIGHT_SLOT=1
+export const TRACK_SLOT=2
 
 const header=`#version 300 es
 precision highp float;
@@ -80,7 +83,7 @@ export class Program{
       if(samplers.has(info.type)){u.unit=unit++;gl.uniform1i(loc,u.unit)}
       this.uniforms.set(info.name.replace(/\[0\]$/,''),u)
     }
-    for(const [name,slot] of [['Frame',FRAME_SLOT],['Lights',LIGHT_SLOT]]){
+    for(const [name,slot] of [['Frame',FRAME_SLOT],['Lights',LIGHT_SLOT],['Tracks',TRACK_SLOT]]){
       const block=gl.getUniformBlockIndex(this.id,name)
       if(block!==gl.INVALID_INDEX)gl.uniformBlockBinding(this.id,block,slot)
     }
@@ -217,6 +220,8 @@ export class RenderContext{
     this.empty=gl.createVertexArray()
     this.frameBuffer=this.uniformBuffer(FRAME_SLOT)
     this.lightBuffer=this.uniformBuffer(LIGHT_SLOT)
+    this.trackBuffer=this.uniformBuffer(TRACK_SLOT)
+    this.upload(this.trackBuffer,new Float32Array(TRACKS*12))
     this.white=this.solid(255,255,255,255)
     this.black=this.solid(0,0,0,0)
     this.profile=null

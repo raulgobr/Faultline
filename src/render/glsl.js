@@ -1,3 +1,4 @@
+import {TRACKS} from '../game/tracks.js'
 // GLSL shared by all modules in src/render. Light is linear and HDR. A white
 // wall in full noon sun has a radiance of about 4.
 
@@ -36,6 +37,15 @@ layout(std140) uniform Lights{
 };
 `
 
+// The ways of moving bodies since the last picture, from src/game/tracks.js.
+export const trackBlock=`
+layout(std140) uniform Tracks{vec4 track[${TRACKS*3}];};
+vec3 placeBefore(vec3 p,int number){
+  vec4 h=vec4(p,1.);
+  return vec3(dot(track[number*3],h),dot(track[number*3+1],h),dot(track[number*3+2],h));
+}
+`
+
 export const mathGLSL=`
 const float PI=3.14159265;
 float sq(float x){return x*x;}
@@ -68,10 +78,11 @@ vec3 envBRDF(vec3 f0,float rough,float nv){
 }
 `
 
-// What a material describes, and how it is stored in the three targets.
+// What a material describes, and how it is stored in the four targets.
 //   gAlbedo  sRGB8 A8   linear base colour, reflectance code
 //   gNormal  RGBA16F    normal scaled by cavity occlusion, kind + roughness
 //   gEmit    R11G11B10F emitted radiance
+//   gTrack   R8         number of the moving body, see src/game/tracks.js
 const packing=`
 float packReflectance(float metal,float f0){return metal>.5?1.:clamp(f0/.4,0.,1.)*.9;}
 `
@@ -90,10 +101,12 @@ ${packing}
 layout(location=0) out vec4 gAlbedo;
 layout(location=1) out vec4 gNormal;
 layout(location=2) out vec3 gEmit;
+layout(location=3) out float gTrack;
 void writeSurface(Surface s){
   gAlbedo=vec4(clamp(s.albedo,0.,1.),packReflectance(s.metal,s.f0));
   gNormal=vec4(normalize(s.normal)*(.25+.75*clamp(s.ao,0.,1.)),float(s.kind)+clamp(s.rough,.0,1.)*.98);
   gEmit=max(s.emit,0.);
+  gTrack=0.;
 }
 `
 // Reading the targets back. Needs frameBlock.

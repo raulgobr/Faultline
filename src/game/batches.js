@@ -102,7 +102,8 @@ export class Batch{
   }
   // Parts of a model, in the space of a body at offset and q, or in the
   // world. Written without temporary objects: this is the hottest loop.
-  parts(parts,offset=null,q=ID){
+  // `tag` is added to the material, see tracks.js.
+  parts(parts,offset=null,q=ID,tag=0){
     let shape,list
     const {x,y,z,w}=q
     for(let k=0;k<parts.length;k++){
@@ -124,7 +125,7 @@ export class Batch{
         d[i+8]=r.x;d[i+9]=r.y;d[i+10]=r.z;d[i+11]=r.w
       }
       d[i+3]=partParam(a,offset!==null)
-      d[i+4]=s.x;d[i+5]=s.y;d[i+6]=s.z;d[i+7]=a.mat||0
+      d[i+4]=s.x;d[i+5]=s.y;d[i+6]=s.z;d[i+7]=(a.mat||0)+tag
       d[i+12]=unit[color>>16&255];d[i+13]=unit[color>>8&255];d[i+14]=unit[color&255]
       d[i+15]=partChannel(a)
     }
@@ -137,7 +138,7 @@ export class Batch{
     }
   }
   // Another batch that holds a rigid body in its own space, now at p and q.
-  place(batch,p,q){
+  place(batch,p,q,tag=0){
     const {x:px,y:py,z:pz}=p,{x,y,z,w}=q
     const xx=2*x*x,yy=2*y*y,zz=2*z*z,xy=2*x*y,xz=2*x*z,yz=2*y*z,wx=2*w*x,wy=2*w*y,wz=2*w*z
     for(const src of batch.lists)if(src.count){
@@ -152,7 +153,7 @@ export class Batch{
         to[i+1]=py+b+(xy+wz)*a-(xx+zz)*b+(yz-wx)*c
         to[i+2]=pz+c+(xz-wy)*a+(yz+wx)*b-(xx+yy)*c
         to[i+3]=from[j+3]
-        to[i+4]=from[j+4];to[i+5]=from[j+5];to[i+6]=from[j+6];to[i+7]=from[j+7]
+        to[i+4]=from[j+4];to[i+5]=from[j+5];to[i+6]=from[j+6];to[i+7]=from[j+7]+tag
         to[i+8]=x*h+w*e+y*g-z*f
         to[i+9]=y*h+w*f+z*e-x*g
         to[i+10]=z*h+w*g+x*f-y*e
