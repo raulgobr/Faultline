@@ -1,6 +1,7 @@
 import {vec,quat,clamp,UP,TAU} from './common.js'
 import {footfall,grounded,newFoot} from './crowd-motion.js'
 import {outfit} from './crowd-outfit.js'
+import {lower} from './soldier-pose.js'
 
 // Where every joint of a standing, walking or running person is. Positions are
 // in the frame of the hips' heading, in metres for a person of size 1. Drawing,
@@ -54,7 +55,7 @@ export class FallPose{
 // sight origin. Read the values before requesting another pose.
 const g={stride:0,run:0,wound:null,hurtSide:1,start:null,weight:0,guard:0,flinch:0,kneel:0,limp:0,squat:0,shift:0,
   panic:false,jump:false,cycle:0,speed:0,seated:0,brace:0,cower:0,still:0,hip:0,tilt:0,twist:0,shoulderY:0,shoulderZ:0,
-  neckY:0,neckZ:0,headY:0,headZ:0,gaze:0,nod:0}
+  neckY:0,neckZ:0,headY:0,headZ:0,gaze:0,nod:0,prone:0}
 export function stance(a,pose,look){
   const speed=pose.speed,cycle=pose.phase
   const stride=clamp(speed/1.26,0,1),run=clamp((speed-1.9)/2.3,0,1)
@@ -95,6 +96,8 @@ export function stance(a,pose,look){
   const bow=tilt*.45+.32*cower
   g.headY=g.neckY+.176*cosine(bow)
   g.headZ=g.neckZ+.026+.176*sine(bow)
+  g.prone=0
+  if(a.soldier)lower(a,g)
   return g
 }
 export function headTurn(a,look){
@@ -150,11 +153,17 @@ export function leg(s,pose,size,bent=true){
     y+=rear*.091
     pitch=pitch*(1-g.kneel)+rear*.88
   }
+  if(g.prone){
+    x+=.13*s*g.prone
+    y+=(.07-y)*g.prone
+    z+=(-.83-z)*g.prone
+    pitch+=(1.3-pitch)*g.prone
+  }
   // Roll over the heel at touchdown and over the ball when the foot leaves.
   // Both pivots stay where they are on the ground while the ankle moves.
   const p2=pitch*pitch,sin=pitch*(1-p2*.1666+p2*p2*.0083),cos=1-p2*.5+p2*p2*.0417
   const pivot=pitch>0?.125:-.055
-  if(!rear){
+  if(!rear&&!g.prone){
     y+=.088*(cos-1)+pivot*sin
     z+=.088*sin+pivot*(1-cos)
   }
