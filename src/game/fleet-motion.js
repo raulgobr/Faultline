@@ -1,7 +1,9 @@
 import {Euler} from 'three'
-import {clamp,quat,vec} from './common.js'
+import {TAU,UP,clamp,quat,vec} from './common.js'
 import {WATER} from './world.js'
 import {courseAt,courses,craftParts} from './boats.js'
+import {advanceFlotsam} from './flotsam.js'
+import {inView} from './spawn-sight.js'
 
 // Boats that float, drift and go down. An intact boat only follows its clock.
 // Once it is hit it takes blows, water and fire on board. A hull that founders
@@ -18,6 +20,9 @@ export const crafts={
 export const PLACED=-950
 // Seconds for the foam over a sunken hull to die away.
 const CLOSING=8
+// Seconds until another boat takes over the course of a lost one, and the most
+// metres it has to keep from the player when it does.
+const RELIEF=150,OFFING=230
 const angles=new Euler(0,0,0,'YZX'),at=new Float64Array(4)
 export const ramp=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 
@@ -72,6 +77,7 @@ export function launchFleet(arena){
     return boat
   })
   arena.hulks=[]
+  arena.flotsam=[]
 }
 export function mountFleet(arena){
   for(const boat of arena.boats??[])arena.physics.attach(boat,true)
@@ -130,9 +136,20 @@ function goDown(arena,o,dt){
   o.list=list+side*(heel*ramp(0,.5,u)+heel*.7*ramp(.55,1,u))
   o.trim=trim-end*(dive*.22*ramp(.04,.55,u)+dive*.78*ramp(.45,.95,u))
   o.draft=draft+deck*.8*ramp(0,.6,u)+reach*plunge*plunge
-  if(u<1||o.under)return
+  if(o.under)return
+  if(u>.5)gulp(arena,o,u,dt)
+  if(u<1)return
   o.under=true
   arena.physics.remove(o)
+}
+// Steel groans as the hull rears up, then air breaks out along the water line.
+function gulp(arena,o,u,dt){
+  if(!o.gulps)arena.emit('creak',o.p.clone(),clamp(o.s.x*.2,4,9),UP,o)
+  o.breath=(o.breath??0)-dt
+  if(o.breath>0)return
+  o.breath=.5
+  const along=(o.gulps=(o.gulps??0)+1)*.618%1-.5,length=o.s.x*.7*along
+  arena.emit('splash',vec(o.p.x+Math.cos(o.yaw)*length,WATER,o.p.z-Math.sin(o.yaw)*length),(1.6+3*u)*Math.sqrt(o.s.x/42))
 }
 // Pieces of a hull are no longer on any course.
 function drift(o,dt){
@@ -148,6 +165,7 @@ export function advanceFleet(arena,dt){
   if(!boats?.length)return
   for(let i=0;i<boats.length;i++){
     const boat=boats[i]
+    if(boat.gone&&arena.time>boat.sunkAt+RELIEF)relieve(arena,i)
     if(boat.gone||boat.broken)continue
     sail(arena,boat,dt)
     if(boat.afloat){
@@ -157,6 +175,25 @@ export function advanceFleet(arena,dt){
     }
   }
   if(hulks.length)advanceHulks(arena,hulks,dt)
+  if(arena.flotsam?.length)advanceFlotsam(arena,dt)
+}
+// The harbour does not stay empty for ever. A new boat enters far away and
+// where the player is not looking, or waits until there is such a place.
+function relieve(arena,i){
+  const {course,clock}=arena.boats[i],eye=(arena.response?.player??arena.trafficGrid?.player)?.eye
+  // The course of a launch is only some 200 metres across.
+  const offing=Math.min(OFFING,1.5*Math.max(course.ax,course.az))
+  for(let k=1;k<6;k++){
+    const boat=createBoat(i,clock+k*TAU/course.rate/6)
+    follow(boat)
+    if(eye&&boat.p.distanceToSquared(eye)<offing**2||inView(arena,boat.p,3))continue
+    boat.pace=boat.v.length()
+    settle(boat,arena.time)
+    arena.boats[i]=boat
+    arena.physics.attach(boat,true)
+    return
+  }
+  arena.boats[i].sunkAt+=2
 }
 function advanceHulks(arena,hulks,dt){
   for(let i=hulks.length-1;i>=0;i--){
@@ -181,7 +218,7 @@ const none=[]
 export function eachAfloat({boats,hulks,flotsam},visit,a,b,c){
   for(const boat of boats??none)if(!boat.broken&&!boat.under)visit(boat,a,b,c)
   for(const o of hulks??none)if(o!==o.boat&&!o.under)visit(o,a,b,c)
-  for(const o of flotsam??none)visit(o,a,b,c)
+  for(const o of flotsam??none)if(!o.waiting)visit(o,a,b,c)
 }
 
 // How much a foundering hull churns the water: more and more until it is

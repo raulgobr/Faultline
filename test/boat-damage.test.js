@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {quat,vec} from '../src/game/common.js'
-import {WATER} from '../src/game/world.js'
+import {WATER,onLand} from '../src/game/world.js'
 import {boatParts,courses} from '../src/game/boats.js'
 import {FleetView} from '../src/game/fleet-view.js'
 import {DESTRUCTION} from '../src/game/score.js'
+import {DustFeed} from '../src/game/dust-feed.js'
 import {attachGrapple,followGrapple} from '../src/game/grapple.js'
 
 await Physics.ready()
@@ -214,4 +215,48 @@ test('a thrown car dents a boat, and a grapple holds on to it',t=>{
   assert.ok(broken(boat)>3&&boat.afloat,'lost '+broken(boat))
   assert.ok(car.damage>.3&&!boat.active)
   assert.ok(followGrapple(hook)&&hook.p.distanceTo(before)>2)
+})
+
+test('survivors of a sunken launch gather at a raft on open water',t=>{
+  const {arena,run}=harbour(t),boat=arena.boats[LAUNCH]
+  while(boat.afloat)arena.blast(boat.p.clone().setY(WATER+1),7)
+  run(45)
+  const people=arena.flotsam.filter(o=>o.raft)
+  assert.ok(people.length>1&&arena.flotsam.length>people.length+3)
+  for(const o of arena.flotsam){
+    assert.ok(!o.waiting&&Math.abs(o.p.y-WATER)<.3,'height '+(o.p.y-WATER))
+    assert.ok(!onLand(o.p.x,o.p.z)&&o.p.distanceTo(boat.p.clone().setY(WATER))<60)
+  }
+  for(const o of people)assert.ok(o.p.distanceTo(o.raft.p)<3.5,'swims '+o.p.distanceTo(o.raft.p)+' m away')
+})
+
+test('another boat takes over the course much later, far away and unseen',t=>{
+  const {arena,run}=harbour(t),boat=arena.boats[LAUNCH]
+  while(boat.afloat)arena.blast(boat.p.clone().setY(WATER+1),7)
+  run(20)
+  assert.ok(boat.gone&&arena.boats[LAUNCH]===boat)
+  const eye=boat.p.clone().setY(20)
+  arena.trafficGrid.player={eye,dir:vec(1,0,0),health:100}
+  boat.sunkAt-=150
+  for(let i=0;i<4&&arena.boats[LAUNCH]===boat;i++)run(1)
+  const fresh=arena.boats[LAUNCH]
+  assert.ok(fresh!==boat&&fresh.afloat&&fresh.hp===fresh.maxHp&&!!fresh.body)
+  assert.ok(fresh.p.distanceTo(eye)>150,'came in '+fresh.p.distanceTo(eye)+' m away')
+})
+
+test('a hit on a boat raises smoke but no stone dust, a hit on the quay still does',t=>{
+  const {arena}=harbour(t),boat=arena.boats[FERRY],feed=new DustFeed()
+  feed.step(dt,arena)
+  feed.viewer=null
+  const stone=p=>{
+    feed.queue.length=feed.running.length=0
+    for(const kind of ['impact','dust','creak','blast'])feed.event(kind,p,8,vec(0,1,0))
+    const smoke=feed.running.length
+    for(let i=0;i<60;i++)feed.step(dt,arena)
+    return {smoke,mineral:feed.queue.reduce((sum,e)=>sum+(e.density??0)*(1-(e.dark??0)),0)}
+  }
+  const deck=stone(boat.p.clone().add(vec(4,5,2)))
+  assert.ok(deck.smoke>0&&deck.mineral===0,'on deck '+deck.mineral)
+  assert.equal(stone(vec(0,WATER,300)).mineral,0)
+  assert.ok(stone(vec(0,1,200)).mineral>1)
 })

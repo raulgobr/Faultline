@@ -3,7 +3,7 @@
 const still=(name,spot,fov=50)=>({shot:name,spot,fov})
 // Cameras in the frame of the boat, and on the promenade south of the city.
 const cameras=i=>`(()=>{
-  const {boats,hulks}=run.arena,boat=boats[${i}],o=boat.broken?hulks[0]??boat:boat,a=v=>v.toArray().map(x=>+x.toFixed(2))
+  const {boats}=run.arena,boat=boats[${i}],hulks=run.arena.hulks.filter(o=>o.boat===boat),o=boat.broken?hulks[0]??boat:boat,a=v=>v.toArray().map(x=>+x.toFixed(2))
   const p=run.mid=boat.broken&&!hulks.length?run.mid:o.p.clone().setY(-3.6),cos=Math.cos(boat.yaw),sin=Math.sin(boat.yaw)
   const from=(x,y,z)=>[p.x+cos*x+sin*z,y,p.z-sin*x+cos*z],z=boat.p.z>236?1:-1
   run.spots={
@@ -37,3 +37,29 @@ export const boats=[
   {tick:330},...look(0,'ferry-5-last',['shore','close','air']),
   {tick:420},...look(0,'ferry-6-gone',['shore','close','air'])
 ]
+// Smaller craft, and what a meteor does.
+const meteor=i=>`(()=>{
+  const {arena}=run,boat=arena.boats[${i}],from=boat.p.clone().add(vec(4,150,60))
+  arena.projectiles.push({kind:'meteor',p:from,v:boat.p.clone().addScaledVector(boat.v,1).setY(-1).sub(from).normalize().multiplyScalar(148),life:3.3,first:true})
+  return 1
+})()`
+const blast=(i,x,y,z,r)=>`(()=>{
+  const {arena}=run,boat=arena.boats[${i}]
+  arena.blast(vec(${x},${y},${z}).applyQuaternion(boat.q).add(boat.p),${r})
+  return +boat.hp.toFixed(1)
+})()`
+export const craft=[
+  {tick:20},...look(1,'launch-0-whole',['close','air'],34),
+  {eval:blast(1,-3,3,2,6)},{tick:75},...look(1,'launch-1-burning',['close','air'],34),
+  {eval:blast(1,2,2,2,7)},{tick:240},...look(1,'launch-2-sinking',['close','air'],34),
+  {tick:300},...look(1,'launch-3-raft',['close','air'],34),
+  {eval:meteor(3)},{tick:95},...look(3,'meteor-1-strike',['close','air']),
+  {tick:330},...look(3,'meteor-2-halves',['close','air','high']),
+  {tick:520},...look(3,'meteor-3-raft',['close','air']),
+  {tick:10},...look(2,'tug-0-whole',['close','high']),
+  {eval:blast(2,3,3,2,9.65)},{tick:20},{eval:blast(2,3,3,2,9.65)},{tick:420},...look(2,'tug-1-sinking',['close','high'])
+]
+// The same moment drawn by the card and by the processor. Compare the files:
+// nothing but noise may differ.
+const twin=i=>[...look(i,'twin-'+i+'-card',['close']),{eval:`run.arena.boats[${i}].loose=true`},still(`twin-${i}-cpu-close`,'close')]
+export const twins=[{tick:200},...[0,1,2,3].flatMap(twin)]

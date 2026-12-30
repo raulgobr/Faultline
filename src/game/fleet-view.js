@@ -11,6 +11,8 @@ export const BOILS=8
 const none=[]
 // Farther away than this a boat throws no shadow that anybody could see.
 const SHADE=260
+// A swimmer is no more than a dot beyond some 250 metres.
+const DOTS=330
 
 export class FleetView{
   constructor(){
@@ -65,7 +67,9 @@ export function placeFleet(scene,arena,view,castShadows){
 function place(o,scene,view,cast){
   const {eye,moving,shadowObjects,tracks}=scene,{p,q}=displayed(o,view)
   const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,r=o.radius
-  if(cast&&dx*dx+dy*dy+dz*dz<(SHADE+r)**2)shadowObjects.place(shadowModel(scene,o),p,q)
+  const d2=dx*dx+dy*dy+dz*dz
+  if(d2>(r*DOTS)**2)return
+  if(cast&&r>1&&d2<(SHADE+r)**2)shadowObjects.place(shadowModel(scene,o),p,q)
   if(o.course&&!o.loose||!scene.visible(dx,dy,dz,r))return
   moving.place(scene.model(o.parts),p,q,tracks.follow(o,p,q)*TAG)
 }

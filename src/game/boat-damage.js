@@ -108,6 +108,7 @@ function ruins(o,lost,kept){
       wall.s[axis]=.08
       out.push(wall)
     }
+    if(!stands(a,kept))continue
     const floor=a.p.y-a.s.y*.5
     out.push(charred(a.p.x,floor+.05,a.p.z,a.s.x*1.1,.1,a.s.z*1.06,soot,rot(0,rng()*.4),'rock'))
     for(let i=0;i<3;i++){
@@ -154,7 +155,10 @@ function tear(arena,o,at,reach){
     kept=kept.filter(a=>a.hull||a.mark||stands(a,kept)||!lost.push(a))
   }
   const debris=ruins(o,lost,kept)
-  o.parts=kept.filter(a=>!a.mark||a.s.y<.2||!lost.some(b=>distanceToBox(a.p,b.p,b.s)<.4))
+  // Struts and soot go with the wall or the deck that carried them.
+  const held=a=>!(a.s.y>.2&&lost.some(b=>distanceToBox(a.p,b.p,b.s)<.4))&&
+    kept.some(b=>!b.mark&&distanceToBox(a.p,b.p,b.s)<(b.hull?1.6:.5))
+  o.parts=kept.filter(a=>!a.mark||held(a))
     .map(a=>a.hull||a.mark?a:scorched(a,.85*(1-distanceToBox(at,a.p,a.s)/(reach*3))))
   add(o,...debris)
   scatterBays(arena,o,lost,at)

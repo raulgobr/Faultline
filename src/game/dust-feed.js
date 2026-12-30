@@ -1,5 +1,5 @@
 import {clamp,seeded,TAU} from './common.js'
-import {onLand} from './world.js'
+import {WATER,onLand} from './world.js'
 
 // Turns what happens in the city into sources for the dust simulation in
 // src/render/dust.js. The amount follows the masonry that was destroyed:
@@ -10,6 +10,7 @@ const FALL=.857       // total amount of one emission = FALL * density * r^3
 const KEEP=20         // seconds of sources kept for a renderer that is not drawing
 const REACH=320       // sources farther from the player are never seen as dust
 const MAX_QUEUE=6000
+const none=[]
 const amountOf=(size,density)=>FALL*density*size[0]*size[1]*size[2]
 
 export class DustFeed{
@@ -22,6 +23,7 @@ export class DustFeed{
     this.turn=0
     this.total=0     // square metres raised so far, for tests and tuning
     this.viewer=null
+    this.boats=none
   }
   // The renderer takes everything up to its own point in time.
   take(until){
@@ -32,6 +34,13 @@ export class DustFeed{
   far(p){
     const e=this.viewer
     return !!e&&(p.x-e.x)**2+(p.z-e.z)**2>REACH*REACH
+  }
+  // On a boat, and on the water itself, there is no masonry to crush.
+  afloat(p){
+    if(onLand(p.x,p.z))return false
+    if(p.y<WATER+2)return true
+    for(const b of this.boats)if(!b.gone&&p.y<WATER+20&&(p.x-b.p.x)**2+(p.z-b.p.z)**2<(b.radius+12)**2)return true
+    return false
   }
   add(p,size,o){
     if(!Number.isFinite(p.x+p.y+p.z)||this.queue.length>=MAX_QUEUE)return
@@ -57,12 +66,13 @@ export class DustFeed{
   }
   event(kind,p,size=1,dir=null,obj=null){
     if(!p||this.far(p))return
-    const handler=handlers[kind]
+    const handler=(obj?.kind!=='falling'&&this.afloat(p)?onWater:handlers)[kind]
     if(handler)handler(this,p,size,dir,obj)
   }
   step(dt,arena){
     this.clock+=dt
     this.viewer=arena.viewer??this.viewer
+    this.boats=arena.boats??none
     let n=0
     for(const r of this.running){
       const share=Math.min(dt,r.left)
@@ -176,17 +186,22 @@ const handlers={
     const stone=1-(obj?.glazing??1)*.8
     burst(feed,p,clamp(size*.6,1.4,6),size*size*1.8*stone,{velocity:[(dir?.x??0)*5,0,(dir?.z??0)*5],force:.2})
   },
-  creak(feed,p,size,dir,obj){if(obj?.kind!=='boat')burst(feed,p,clamp(size*.5,1.4,5),size*size,{})},
-  // Fuel burns hot and dark, and lifts the dust off the street below it. There
-  // is none to lift on the water.
+  creak(feed,p,size){burst(feed,p,clamp(size*.5,1.4,5),size*size,{})},
+  // Fuel burns hot and dark, and lifts the dust off the street below it.
   blast(feed,p,size,dir){
     feed.blow(p,[size*.7,size*.7,size*.7],.18,{amount:size*size*5,dark:.78,heat:1.6,air:size**3*2.4,velocity:[0,5,0],force:.1})
-    if(!onLand(p.x,p.z))return
     if(p.y<size*.9)feed.surge({x:p.x,y:.8,z:p.z},size*.8,10,size*size*4,size**3,.3)
     else burst(feed,p,size*.6,size*size*3,{})
   },
   excavate(feed,p,size){
     feed.blow({x:p.x,y:1.5,z:p.z},[size*.8,4,size*.8],.5,{amount:size*size*26,air:size**3*1.6,velocity:[0,17,0],force:.4,dark:.12})
     feed.surge({x:p.x,y:1,z:p.z},size,14,size*size*16,size**3,.5)
+  }
+}
+// What goes up from steel and water is fuel smoke alone. Little of it: soot in
+// full sun looks pale, and the flames bring dark smoke of their own.
+const onWater={
+  blast(feed,p,size){
+    feed.blow(p,[size*.7,size*.7,size*.7],.18,{amount:size*size*1.2,dark:1,heat:1.6,air:size**3*1.6,velocity:[0,5,0],force:.1})
   }
 }
