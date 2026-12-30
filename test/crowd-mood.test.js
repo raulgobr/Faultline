@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {vec,UP} from '../src/game/common.js'
 import {Crowd} from '../src/game/crowd.js'
 import {MOOD} from '../src/game/crowd-mood.js'
+import {noticeStall} from '../src/game/crowd-walk.js'
 
 const dt=1/60
 const eye=vec(0,2,0)
@@ -153,4 +154,12 @@ test('MOOD-07 a person who dies or leaves releases the hand they were holding',(
   assert.ok(!b.partner&&!c.fallen.includes(a))
   run(c,.5)
   assert.notEqual(b.mood,MOOD.HELPING)
+})
+test('MOOD-08 a spectator who cannot reach the cordon gives the place back',()=>{
+  const {c}=fixture(),[a]=line(c,1,()=>vec(10.8,.22,0)),show={watchers:1}
+  Object.assign(a,{show,spot:vec(10.8,.22,30),speed:0})
+  for(let i=0;i<1.8/dt;i++)noticeStall(c,a,dt)
+  assert.ok(a.show===show)
+  for(let i=0;i<.2/dt;i++)noticeStall(c,a,dt)
+  assert.ok(show.watchers===0&&!a.show&&!a.spot)
 })

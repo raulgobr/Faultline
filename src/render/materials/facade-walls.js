@@ -1,8 +1,8 @@
 // Opaque parts of a facade: masonry, metal, the panels between two windows
-// and the weather on them. Textures are in metres: one brick photograph
-// covers 24 courses.
+// and the weather on them. Each photograph is laid at its real size, see
+// public/art/pbr/manifest.json.
 export const facadeWallsGLSL=`
-const float BRICK_TILE=1.65,STONE_TILE=2.6,CONCRETE_TILE=3.2,PANEL_TILE=2.2;
+const float BRICK_TILE=2.,STONE_TILE=2.,CONCRETE_TILE=3.,PANEL_TILE=2.;
 
 // Rain carries dirt down in long streaks. Around 0, about +-.5.
 float runoff(Site a){

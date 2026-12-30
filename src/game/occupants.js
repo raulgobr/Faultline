@@ -27,7 +27,7 @@ export class Occupants{
     this.pose={p:vec(),face:vec(),role:'civilian',airborne:false,recover:0}
     // The view and time of the last build. `version` counts the builds.
     this.version=0
-    this.last={time:-1,detail:-1,near:false,eye:vec(),forward:vec()}
+    this.last={time:-1,detail:-1,storeys:-1,near:false,eye:vec(),forward:vec()}
     this.open=[false,false,false,false]
     const rng=seeded(57219)
     for(let i=0;i<128;i++)this.styles.push(wardrobe('civilian',rng))
@@ -272,13 +272,17 @@ export class Occupants{
   }
   // Behind glass a new pose in every other frame is enough, except for a
   // resident at arm's length. The margins of build() cover the small turn
-  // of the camera in between.
+  // of the camera in between. Nobody stays behind when a storey is gone.
   rests(view,detail,time,forward){
     const {last}=this
-    if(!view.resetMotion&&!view.software&&!last.near&&last.detail===detail&&time>=last.time&&time-last.time<.024&&
+    let storeys=0
+    for(const {b} of this.addresses)storeys+=b.rows.length
+    if(!view.resetMotion&&!view.software&&!last.near&&last.detail===detail&&last.storeys===storeys&&
+      time>=last.time&&time-last.time<.024&&
       last.forward.dot(forward)>.9994&&last.eye.distanceToSquared(view.eye)<.25)return true
     last.time=time
     last.detail=detail
+    last.storeys=storeys
     last.near=false
     last.eye.copy(view.eye)
     last.forward.copy(forward)

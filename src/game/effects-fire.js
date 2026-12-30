@@ -160,7 +160,8 @@ export function burn(fx,f,dt,physics){
     at.copy(f.p).y+=r*1.5
     const s=fx.puff(at,flow.set(rand(.4,1.9),rand(4.2,6.4),signed()),r*rand(2.3,3.5),rand(8,12.5),
       f.obj?.vehicle?0x34302d:pick(ASH),SMOKE,.78,.62)
-    s.swell=1.1
+    // A dying fire is too small to smoke.
+    if(s)s.swell=1.1
     // Many fires share the budget: their columns get fewer, longer steps.
     f.smoke=rand(.19,.29)*interval*(1+fx.fires.length/14)
   }

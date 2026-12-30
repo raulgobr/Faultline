@@ -2,7 +2,7 @@ import {PITCH,vec} from './common.js'
 import {tile} from './crowd-grid.js'
 import {approachCrossing,escapeTurn,overlaps,yieldToPlayer} from './crowd-routing.js'
 import {avoidFire} from './fire-avoidance.js'
-import {burden,arrive} from './crowd-mood.js'
+import {burden,arrive,interrupt} from './crowd-mood.js'
 
 const sq=(x,z)=>x*x+z*z
 const link=vec(),away=vec()
@@ -32,7 +32,7 @@ export function route(crowd,a){
 }
 
 // Turn around after standing against an obstacle for too long.
-function noticeStall(crowd,a,dt){
+export function noticeStall(crowd,a,dt){
   if(a.wait>0||a.signalWait||a.speed>=.24||a.recover>0){
     if(a.stall)a.stall=0
     return
@@ -41,6 +41,8 @@ function noticeStall(crowd,a,dt){
   if(a.stall<=1.91)return
   a.lane=-a.lane
   a.exit=a.spot=null
+  // Leave the place at the cordon to somebody who can reach it.
+  if(a.show)interrupt(a)
   if(a.from)[a.from,a.dest]=[a.dest,a.from]
   else a.dest=crowd.nearest(a.p)
   a.stall=0
