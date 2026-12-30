@@ -1,4 +1,5 @@
 import {H,vec,clamp,TAU} from './common.js'
+import {memory} from './crowd-bones.js'
 
 // The people in a storey that stands open to the player. The residents of
 // occupants.js belong to its painted windows. Once the rooms are real they
@@ -7,7 +8,7 @@ import {H,vec,clamp,TAU} from './common.js'
 const MOST=12, REACH=27, NOTICE=5.5
 const smooth=x=>x*x*(3-2*x)
 const wrap=a=>a-TAU*Math.round(a/TAU)
-const none=[]
+const none=[], seen=[]
 
 const spread=(seats,n)=>seats.length<=n?seats:seats.filter((_,i)=>Math.floor(i*n/seats.length)!==Math.floor((i-1)*n/seats.length))
 // Who of this storey sits where, for as long as it stays open.
@@ -17,9 +18,9 @@ export function settle(occupants,{b,f,made}){
   const people=bays.flatMap(bay=>bay.people).filter(a=>!a.away&&!a.trip&&!a.detached)
   return spread(made.seats,Math.min(MOST,people.length)).map((seat,i)=>({resident:people[i],seat,
     bay:clamp(Math.floor((seat.p.x-b.x+b.w/2)/b.dx),0,b.nx-1)*b.nz+clamp(Math.floor((seat.p.z-b.z+b.d/2)/b.dz),0,b.nz-1),
-    lost:false,shown:1,turn:0,
+    lost:false,shown:1,turn:0,lod:0,
     pose:{p:seat.p.clone(),face:vec(Math.sin(seat.yaw),0,Math.cos(seat.yaw)),role:'civilian',airborne:false,recover:0,speed:0,panic:0,
-      style:people[i].style,phone:!seat.on&&!seat.busy&&people[i].seed>4,figure:{lod:-1,brace:0,look:0,yaw:0,lift:0}}}))
+      style:people[i].style,phone:!seat.on&&!seat.busy&&people[i].seed>4,coverage:1,figure:memory()}}))
 }
 // Their pose now. Those who sat get down behind their chair.
 export function posture(tenant,eye,time,alarm,dt){
@@ -40,10 +41,12 @@ export function posture(tenant,eye,time,alarm,dt){
 }
 const gone=({row,b,f},bay)=>!row.tiles[bay]?.alive||f>0&&!b.rows[f-1]?.tiles[bay]?.alive
 
-// Adds those in view to the figures of the street crowd.
-export function drawTenants(crowd,view,dt,forward){
-  const {arena,rig,occupants}=crowd,{storeys,inside}=arena,{eye}=view
-  if(!storeys?.length)return
+// Those in view, posed for this picture. `lod` is their level of detail. The
+// list serves again for the next picture.
+export function tenantsInView(crowd,view,dt,forward){
+  const {arena,occupants}=crowd,{storeys,inside}=arena,{eye}=view
+  seen.length=0
+  if(!storeys?.length)return seen
   for(const s of storeys){
     // Nobody is seen through a floor, or behind glass from far away.
     if(inside?inside.tower!==s.b||inside.floor!==s.f:Math.abs(eye.y-s.b.base-s.f*H-1.6)>7)continue
@@ -58,9 +61,10 @@ export function drawTenants(crowd,view,dt,forward){
       if(t.shown<.03)continue
       const x=t.seat.p.x-eye.x,z=t.seat.p.z-eye.z,d=x*x+z*z
       if(d>REACH*REACH||x*forward.x+z*forward.z< -1.5)continue
-      const start=rig.count
-      rig.draw(posture(t,eye,crowd.time,alarm,dt),d<16?0:d<100?1:2)
-      if(t.shown<1)for(let i=start;i<rig.count;i++)rig.list[i].coverage=t.shown
+      t.lod=d<16?0:d<100?1:2
+      posture(t,eye,crowd.time,alarm,dt).coverage=t.shown
+      seen.push(t)
     }
   }
+  return seen
 }
