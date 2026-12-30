@@ -1,0 +1,172 @@
+import {RenderContext} from './gl.js'
+import {FrameState} from './frame.js'
+import {createTextures} from './textures.js'
+import {GeometryPass} from './geometry-pass.js'
+import {GroundPass} from './ground-pass.js'
+import {Shadows} from './shadows.js'
+import {Lights} from './lights.js'
+import {Lighting} from './lighting.js'
+import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
+import {SceneBatches} from '../game/render-scene.js'
+import {CraterMesh} from '../game/crater-mesh.js'
+import {lighting} from '../game/looks.js'
+
+const none={shapes:new Map()}
+
+// A small data texture that is rewritten when the city changes.
+class DataMap{
+  constructor(ctx,smooth){this.ctx=ctx;this.smooth=smooth;this.texture=ctx.gl.createTexture()}
+  write(width,height,data){
+    const gl=this.ctx.gl,mode=this.smooth?gl.LINEAR:gl.NEAREST
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D,this.texture)
+    if(this.width===width&&this.height===height&&data)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,data)
+    else{
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,data)
+      for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,mode],[gl.TEXTURE_MAG_FILTER,mode],
+        [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)
+      this.width=width;this.height=height
+    }
+  }
+}
+
+// Draws one frame. See README.md in this folder for the order of passes.
+export class Renderer{
+  constructor(gl,images){
+    this.gl=gl
+    const ctx=this.ctx=new RenderContext(gl,images)
+    this.frame=new FrameState()
+    this.textures=ctx.textures=createTextures(ctx,images)
+    this.geometry=new GeometryPass(ctx,this.textures)
+    this.ground=new GroundPass(ctx,this.geometry)
+    this.shadows=new Shadows(ctx)
+    this.lights=new Lights(ctx)
+    this.lighting=new Lighting(ctx)
+    this.environment=new Environment(ctx)
+    this.cityLight=new CityLight(ctx,this.environment)
+    this.occlusion=new Occlusion(ctx)
+    this.reflections=new Reflections(ctx)
+    this.dust=new Dust(ctx)
+    this.volume=new Volume(ctx,this)
+    this.particles=new Particles(ctx,this.geometry)
+    this.post=new Post(ctx)
+    this.scene=new SceneBatches()
+    this.terrain=new CraterMesh()
+    this.historyMap=new DataMap(ctx,true)
+    this.cutMap=new DataMap(ctx,false)
+    this.hdr=ctx.target({colors:[],label:'scene'})
+    this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
+  }
+  set profile(hook){this.ctx.profile=hook}
+  get profile(){return this.ctx.profile}
+  // The GPU lab sets this to force a fresh shadow pass.
+  set nextShadow(v){this.shadows.invalidate()}
+  setLook(id){
+    const look=lighting(id)
+    if(this.look===look)return
+    this.look=look
+    this.environment.setLook(look.id,this.ctx.images.skies?.[look.id])
+    this.frame.sun.set(...(this.environment.sun??look.sun)).normalize()
+    this.frame.sunColor=this.environment.sunColor
+    this.frame.sunOn=1
+    this.shadows.setSun(this.frame.sun)
+    this.post.reset?.()
+    this.frame.index=0
+  }
+  resize(quality){
+    const {drawingBufferWidth:w,drawingBufferHeight:h}=this.gl
+    this.shadows.resize(quality)
+    this.geometry.resize(w,h)
+    this.lighting.resize(w,h)
+    this.joinDepth()
+    for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.post])m.resize(w,h,quality)
+    this.width=w;this.height=h
+  }
+  // Blended passes draw into the lit image and test against scene depth.
+  joinDepth(){
+    const gl=this.gl,color=this.lighting.target.texture,depth=this.geometry.target.depth
+    if(this.hdr.color===color&&this.hdr.depth===depth)return
+    Object.assign(this.hdr,{color,depth,width:this.lighting.target.width,height:this.lighting.target.height})
+    gl.bindFramebuffer(gl.FRAMEBUFFER,this.hdr.fbo)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,color,0)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0])
+  }
+  releaseRun(){
+    this.geometry.release()
+    this.scene=new SceneBatches()
+    this.terrain=new CraterMesh()
+    this.arena=null
+    this.historyVersion=undefined
+    this.dust.clear()
+    this.cityLight.release()
+    this.frame.index=0
+  }
+  prepare(arena,view,fx){
+    if(arena!==this.arena){
+      if(this.arena)this.releaseRun()
+      this.arena=arena
+      this.scene.setup(arena)
+      this.shadows.reset(arena)
+      this.cityVersion=undefined
+    }
+    this.shadows.follow(this.frame)
+    if(this.cityVersion!==arena.revision){this.cityVersion=arena.revision;this.shadows.invalidate()}
+    this.scene.update(arena,this.frame.camera,view.quality,this.shadows.isDue(arena.time),view)
+    if(this.terrain.update(arena.craters)){
+      this.cutMap.write(512,1024,this.terrain.mask)
+      this.shadows.invalidate()
+    }
+    this.terrain.nearby(view.eye,view.quality)
+    const history=fx.history,version=history?.version??-2
+    if(this.historyVersion!==version){
+      this.historyMap.write(history?.size??1,history?.height??1,history?.data??new Uint8Array(4))
+      this.historyVersion=version
+    }
+  }
+  defaults(){
+    const gl=this.gl
+    gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL)
+    gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.disable(gl.BLEND)
+  }
+  render(arena,view,fx={},weapon=null){
+    const {ctx,frame,scene}=this,gl=this.gl
+    this.setLook(view.look)
+    frame.begin(arena,view,this.look,gl.drawingBufferWidth,gl.drawingBufferHeight,this.post.temporal!==false)
+    this.resize(frame.quality)
+    this.defaults()
+    this.prepare(arena,view,fx)
+
+    ctx.upload(ctx.frameBuffer,frame.pack())
+    ctx.mark('shadows')
+    this.shadows.render(frame,scene,this.terrain,this.depthDraw)
+    const shadowed=this.shadows.renderFlash(fx.flashes,arena,scene,this.depthDraw)
+    this.lights.gather(fx,arena,shadowed)
+    // The near sun view may have moved during the shadow pass.
+    ctx.upload(ctx.frameBuffer,frame.pack())
+
+    ctx.mark('geometry')
+    this.geometry.renderRooms(frame,scene.rooms)
+    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none},weapon,this.historyMap.texture,this.cutMap.texture)
+    const g=this.geometry.buffers
+    ctx.mark('city light')
+    this.cityLight.update(frame)
+    ctx.mark('occlusion')
+    this.occlusion.render(frame,g)
+    ctx.mark('reflections')
+    this.reflections.render(frame,g,this.post.history)
+    ctx.mark('lighting')
+    this.lighting.render(frame,g,[this.shadows,this.environment,this.cityLight,this.occlusion,this.reflections])
+    ctx.mark('ground')
+    this.ground.render(frame,g,this.hdr,scene.ground)
+    ctx.mark('volume')
+    this.dust.step(frame.dt)
+    this.volume.render(frame,g,this.hdr)
+    ctx.mark('particles')
+    this.particles.render(frame,g,this.hdr,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
+    ctx.mark('post')
+    this.post.render(frame,g,this.lighting.target.texture)
+    this.defaults()
+    gl.bindVertexArray(null)
+  }
+}

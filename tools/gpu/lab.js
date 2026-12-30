@@ -1,6 +1,7 @@
 // Deterministic captures and GPU timings of the shipping renderer.
 // Loaded by run.mjs in a headless Chrome that uses the real graphics card.
-import {Renderer} from '/src/game/renderer.js'
+import {Renderer} from '/src/render/renderer.js'
+import {loadArt} from '/src/render/art.js'
 import {Arena} from '/src/game/arena.js'
 import {Physics} from '/src/game/physics.js'
 import {Player} from '/src/game/player.js'
@@ -28,17 +29,6 @@ gl.drawArraysInstanced=(mode,first,count,instances)=>{
   return drawInstanced(mode,first,count,instances)
 }
 
-async function loadImages(){
-  const files={sky:'harbor',asphalt:'asphalt',glassMap:'glass',smoke:'smoke',
-    interiors:'interiors',concrete:'concrete',brick:'brick',stores:'stores',leaves:'canopy'}
-  const entries=await Promise.all(Object.entries(files).map(async([name,file])=>{
-    const image=new Image()
-    image.src='/art/'+file+'.webp'
-    await image.decode()
-    return [name,image]
-  }))
-  return Object.fromEntries(entries)
-}
 function size(w,h){
   if(canvas.width!==w)canvas.width=w
   if(canvas.height!==h)canvas.height=h
@@ -216,7 +206,7 @@ function inspect(){
 }
 window.lab={
   ready:(async()=>{
-    images=await loadImages()
+    images=await loadArt()
     await Physics.ready()
     renderer=new Renderer(gl,images)
     reset()

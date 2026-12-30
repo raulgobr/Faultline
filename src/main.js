@@ -13,7 +13,8 @@ import {Arena} from './game/arena.js'
 import {bladeRay} from './game/melee.js'
 import {Effects} from './game/effects.js'
 import {Physics,stepSize} from './game/physics.js'
-import {Renderer} from './game/renderer.js'
+import {Renderer} from './render/renderer.js'
+import {loadArt} from './render/art.js'
 import {SoftwareRenderer} from './game/software.js'
 import {Device} from './game/device.js'
 import {AudioFX} from './game/audio.js'
@@ -46,16 +47,8 @@ const motion=new CollapseMotion()
 let images
 
 function load(){
-  const files={sky:'harbor',asphalt:'asphalt',glassMap:'glass',smoke:'smoke',
-    interiors:'interiors',concrete:'concrete',brick:'brick',stores:'stores',leaves:'canopy'}
   const embedded=JSON.parse(document.getElementById('texture-files')?.textContent||'{}')
-  const textures=Object.entries(files).map(async ([name,file])=>{
-    const image=new Image()
-    image.src=embedded[file] || import.meta.env.BASE_URL+'art/'+file+'.webp'
-    await image.decode()
-    return [name,image]
-  })
-  return Promise.all([Physics.ready(),Promise.all(textures)]).then(([,loaded])=>{images=Object.fromEntries(loaded)})
+  return Promise.all([Physics.ready(),loadArt(embedded,import.meta.env.BASE_URL)]).then(([,art])=>{images=art})
 }
 
 const ui=createUI({

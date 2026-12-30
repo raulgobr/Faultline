@@ -1,0 +1,25 @@
+import {standIns} from './stand-ins.js'
+
+// All material functions, and the switch that picks one per part.
+export const materialSource=standIns
+export const materialMain=`
+  if(id>=10.&&id<=15.)facadeSurface(s);
+  else if(id==2.)roadSurface(s);
+  else if(id==3.)pavingSurface(s);
+  else if(id==18.)markSurface(s);
+  else if(id==33.)turfSurface(s);
+  else if(id==39.)craterSurface(s);
+  else if(id==4.)waterSurface(s);
+  else if(id==9.)leafSurface(s);
+  else if(id==27.)barkSurface(s);
+  else if(id==5.)skylineSurface(s);
+  else if(id==20.)paintSurface(s);
+  else if(id==21.)tyreSurface(s);
+  else if(id==8.)glassSurface(s);
+  else if(id==37.)personSurface(s);
+  else if(id==6.||id==19.||id==22.)metalSurface(s);
+  else if(id==7.)glowSurface(s);
+  else if(id>=23.&&id<=26.)deviceSurface(s);
+  else if(id==29.||id==30.)signSurface(s);
+  else structureSurface(s);
+`

@@ -61,6 +61,8 @@ No shadow, no sky reflection, no sun highlight, no fog, no tone curve: those com
 | `tint`, `base` | authored colour (sRGB) with its special alpha codes, the same colour in linear light |
 | `id`, `seed` | material id (`MAT` in src/game/common.js), packed per-part data |
 | `paneAxis` | facade x axis in world space |
+| `size`, `spin` | dimensions of the part in metres and its rotation quaternion, constant over the part |
+| `torn` | true for broken concrete, whose `plane` sticks to the part |
 | `plane` | planar coordinates in metres along the dominant axis |
 | `dist` | distance to the eye |
 | Frame block | `eye time sun climate quality ...` |
