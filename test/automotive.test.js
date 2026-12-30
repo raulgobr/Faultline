@@ -8,6 +8,7 @@ import {wheelParts} from '../src/game/automotive-wheels.js'
 import {cabShapes} from '../src/game/automotive-cab.js'
 import {styleOf,commuter} from '../src/game/automotive-parts.js'
 import {buildUnit} from '../src/game/fleet.js'
+import {massOf} from '../src/game/physics.js'
 import {traffic} from '../src/game/traffic.js'
 
 // The meshes are drawn with their backs culled, so a hole, a flipped triangle
@@ -188,4 +189,12 @@ test('No light shows between a tyre, its rim and the chassis side of a wheel',()
       }
     }
   }
+})
+
+test('Every car record keeps one field layout and the weight of its model',()=>{
+  const cars=traffic(),layouts=new Set(cars.map(c=>Object.keys(c).join()))
+  // A second layout makes the driving loop look every field up twice.
+  assert.equal(layouts.size,1)
+  const mass=kind=>massOf(cars.find(c=>c.kind===kind))
+  assert.ok(mass('hatch')<mass('car')&&mass('car')<mass('van')&&mass('van')<mass('tanker'))
 })
