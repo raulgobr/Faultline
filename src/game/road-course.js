@@ -1,6 +1,7 @@
 import {clamp,EDGE,PITCH,SIDE,UP,vec} from './common.js'
 import {localGrid,northGrid} from './world.js'
 import {end} from './harbor.js'
+import {LiveGrid,SLACK} from './crowd-grid.js'
 
 export const streetCount=SIDE*2+1, laneOffset=1.82
 export const spanPace=.57
@@ -365,6 +366,51 @@ export function travelLane(car,key,side,pos,travel){
   }
 }
 
+// Where a walker is along the curved centreline of a committed turn, how far
+// beside it and how fast they cross it. That includes a walker at the far
+// crosswalk who lies outside the current tangent of the car.
+const seen={along:0,side:0,lateral:0}
+function alongTurn(car,turn,a){
+  const key=car.axis?'x':'z', across=car.axis?'z':'x'
+  const ahead=a.p[key]*car.sign-turn.enter
+  const out=(a.p[across]-turn.origin)*turn.sign
+  const offset=turn.travel||car.p[key]*car.sign-turn.enter
+  if(ahead<0){
+    seen.along=ahead-offset
+    seen.side=out
+    seen.lateral=(a.v?.[across]||0)*turn.sign
+  }else if(out>=turn.radius){
+    seen.along=turn.length+out-turn.radius-offset
+    seen.side=ahead-turn.radius
+    seen.lateral=(a.v?.[key]||0)*car.sign
+  }else{
+    const acrossRadius=turn.radius-out
+    const radius=Math.hypot(ahead,acrossRadius)
+    seen.along=turn.radius*Math.atan2(ahead,acrossRadius)-offset
+    seen.side=radius-turn.radius
+    seen.lateral=a.v?(a.v[key]*car.sign*ahead-a.v[across]*turn.sign*acrossRadius)/Math.max(radius,.01):0
+  }
+}
+
+// Free road up to one walker, or Infinity if they stay clear of this car.
+function walkerRoom(car,a,fx,fz,look,front,turn){
+  if(a.dead)return Infinity
+  const {p,s,velocity:v}=car,q=a.p,dx=q.x-p.x,dz=q.z-p.z,half=s.z*.5
+  let along=dx*fx+dz*fz,side=dz*fx-dx*fz
+  if(Math.abs(side)<s.x*.5+1.2&&along<front&&along>-half-1.2)car.bystander=true
+  if(a.indoor||a.airborne||q.y>p.y+s.y*.5||q.y+2<p.y-s.y*.5)return Infinity
+  let lateral=a.v?a.v.z*fx-a.v.x*fz:0
+  if(turn){
+    alongTurn(car,turn,a)
+    ;({along,side,lateral}=seen)
+  }
+  if(along<0||along>look)return Infinity
+  const gap=along-half-.36,width=s.x*.5+.54
+  const predicted=side+lateral*clamp(gap/Math.max(2,v),0,1.6)
+  if(Math.abs(side)>width&&Math.abs(predicted)>width&&side*predicted>0)return Infinity
+  return Math.max(0,gap-1.52)
+}
+
 // Crowd.hitBins is already padded for actors straddling a cell edge.
 // Check both current occupation and a walker's projected path toward
 // our lane. No all-pairs traffic-versus-pedestrian pass is needed.
@@ -373,54 +419,27 @@ export function crossingRoom(car,bins,fx,fz,brake,time=0){
   // contact test between cars and people skips every car without company.
   car.bystander=false
   if(!bins?.size)return Infinity
-  const {p,velocity:v}=car
-  const half=car.s.z*.5, width=car.s.x*.5+.54
-  const look=v*v/(2*brake)+.6*v+half+4
+  const {p,velocity:v}=car,px=p.x,pz=p.z,half=car.s.z*.5
+  const look=v*v/(2*brake)+.6*v+half+4,front=half+1.2+v*time
   const turn=car.turn?.committed?car.turn:null
-  const key=car.axis?'x':'z', across=car.axis?'z':'x'
-  const x=p.x+look*fx,z=p.z+look*fz
+  const x=px+look*fx,z=pz+look*fz
   const pad=turn?look+3:Math.max(4,half+1.3)
-  const beside=car.s.x*.5+1.2,front=half+1.2+v*time
-  const x0=Math.floor(((turn?p.x:Math.min(x,p.x))-pad)/12),x1=Math.floor(((turn?p.x:Math.max(x,p.x))+pad)/12)
-  const z0=Math.floor(((turn?p.z:Math.min(z,p.z))-pad)/12),z1=Math.floor(((turn?p.z:Math.max(z,p.z))+pad)/12)
+  const x0=Math.floor(((turn?px:Math.min(x,px))-pad)/12),x1=Math.floor(((turn?px:Math.max(x,px))+pad)/12)
+  const z0=Math.floor(((turn?pz:Math.min(z,pz))-pad)/12),z1=Math.floor(((turn?pz:Math.max(z,pz))+pad)/12)
   let room=Infinity
+  if(!bins.chains){
+    for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++)
+      for(const a of bins.get(i*128+j)??empty)room=Math.min(room,walkerRoom(car,a,fx,fz,look,front,turn))
+    return room
+  }
+  // The live grid knows roughly where everyone is. On a straight road nobody
+  // behind the car or beyond its sight has to be looked up at all.
+  const {places,people}=bins,{heads,next,owner}=bins.chains
+  const first=turn?-Infinity:-half-1.2-SLACK,last=turn?Infinity:Math.max(look,front)+SLACK
   for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
-    const bin=bins.get(i*128+j)
-    if(!bin)continue
-    for(const a of bin){
-      if(a.dead)continue
-      const dx=a.p.x-p.x,dz=a.p.z-p.z
-      let along=dx*fx+dz*fz,side=dz*fx-dx*fz
-      if(Math.abs(side)<beside&&along<front&&along>-half-1.2)car.bystander=true
-      if(a.indoor||a.airborne||a.p.y>p.y+car.s.y*.5||a.p.y+2<p.y-car.s.y*.5)continue
-      let lateral=a.v?a.v.z*fx-a.v.x*fz:0
-      if(turn){
-        // Project onto the curved centreline, including a walker at the
-        // far crosswalk who lies outside the current tangent of the car.
-        const ahead=a.p[key]*car.sign-turn.enter
-        const out=(a.p[across]-turn.origin)*turn.sign
-        const offset=turn.travel||p[key]*car.sign-turn.enter
-        if(ahead<0){
-          along=ahead-offset
-          side=out
-          lateral=(a.v?.[across]||0)*turn.sign
-        }else if(out>=turn.radius){
-          along=turn.length+out-turn.radius-offset
-          side=ahead-turn.radius
-          lateral=(a.v?.[key]||0)*car.sign
-        }else{
-          const acrossRadius=turn.radius-out
-          const radius=Math.hypot(ahead,acrossRadius)
-          along=turn.radius*Math.atan2(ahead,acrossRadius)-offset
-          side=radius-turn.radius
-          lateral=a.v?(a.v[key]*car.sign*ahead-a.v[across]*turn.sign*acrossRadius)/Math.max(radius,.01):0
-        }
-      }
-      if(along<0||along>look)continue
-      const gap=along-half-.36
-      const predicted=side+lateral*clamp(gap/Math.max(2,v),0,1.6)
-      if(Math.abs(side)>width&&Math.abs(predicted)>width&&side*predicted>0)continue
-      room=Math.min(room,Math.max(0,gap-1.52))
+    for(let e=heads[LiveGrid.at(i*128+j)];e>0;e=next[e]){
+      const id=owner[e],about=(places[2*id]-px)*fx+(places[2*id+1]-pz)*fz
+      if(about>=first&&about<=last)room=Math.min(room,walkerRoom(car,people[id],fx,fz,look,front,turn))
     }
   }
   return room
