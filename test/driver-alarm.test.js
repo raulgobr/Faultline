@@ -132,6 +132,12 @@ test('Every body gets a door that fits it, and a van keeps its weight',()=>{
   assert.ok(seen.size===5)
 })
 
+test('The driver of a tanker gets out too, although its door is not drawn open',()=>{
+  const tanker=traffic(district()).find(c=>c.kind==='tanker'),{bodyParts,full}=tanker
+  openDoor(tanker,1)
+  assert.ok(tanker.door===1&&tanker.bodyParts===bodyParts&&tanker.full===full)
+})
+
 test('A shut area holds cars at its edge and only leaves the way out open',()=>{
   const alarm=new DriverAlarm({time:0,cars:[]})
   alarm.shut(vec(28,0,28),44,60)
