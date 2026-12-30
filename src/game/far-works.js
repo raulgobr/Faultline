@@ -2,8 +2,8 @@ import {vec,rot,part,link,placed,seededChoice,ID,MAT as M} from './common.js'
 
 // Structures that give a working waterfront its outline: container cranes, a
 // power station, a suspension bridge, building sites and moored vessels.
-// `BLANK` and `CARGO` are ways of building in materials/skyline.js.
-const BLANK=6.5,CARGO=9.3,STEEL=0x59656c
+// The numbers are ways of building in materials/skyline.js.
+const BLANK=6.5,CARGO=9.3,CABIN=10.5
 const solid=(x,y,z,w,h,d,color,style=BLANK,shape='box',q=ID)=>part(x,y,z,w,h,d,color,M.FAR,q,shape,style)
 const strut=(a,b,width,color)=>({...link(a,b,width,color,M.FAR,'box'),param:BLANK,fine:true})
 const beacon=(x,y,z)=>({...part(x,y,z,.9,.9,.9,0xff4a2c,M.GLOW),fine:true})
@@ -87,15 +87,15 @@ export function vessel(rng,x,z,q){
   const y=-3.6,kind=rng(),out=[]
   if(kind<.36){
     const hull=seededChoice(rng,[0x23282c,0x5a2f28,0x2b3d4d])
-    out.push(solid(0,y+.8,0,23,2.6,7.6,hull),solid(-1,y+3.2,0,11,2.4,5.4,0xd8d3c6),solid(2,y+5.6,0,4.6,2.5,4.2,0xe2ded2),
+    out.push(solid(0,y+.8,0,24,2.6,7.8,hull,BLANK,'drum'),solid(-1,y+3.2,0,11,2.4,5.4,0xd8d3c6,CABIN),solid(2,y+5.6,0,4.6,2.5,4.2,0xe2ded2,CABIN),
       solid(-4.6,y+5.8,0,1.8,3.4,1.8,seededChoice(rng,[0xb4532f,0x2f3b46]),BLANK,'drum'))
   }else if(kind<.72){
     out.push(solid(0,y+.9,0,46,3,12,seededChoice(rng,[0x3a322d,0x5b3a2f,0x2d3338])))
     if(rng()<.6)out.push(solid(-2,y+5,0,36.6,5.2,9.8,0x8a8f90,CARGO))
     else out.push(solid(0,y+3,0,36,1.6,9,0x8a7a62))
   }else{
-    out.push(solid(0,y+1.4,0,42,4,11,seededChoice(rng,[0x24425c,0x9b4a2a,0x2e4a44])),solid(-1,y+5,0,37,3.2,10,0xdcd8cc,1.3),
-      solid(-2,y+8,0,29,2.8,8.4,0xe0dcd1,1.3),solid(11,y+10.6,0,5,2.6,6,0xe6e2d8),solid(-9,y+11.4,0,2.6,4.2,2.6,0x2b3035,BLANK,'drum'))
+    out.push(solid(0,y+1.4,0,44,4,11.6,seededChoice(rng,[0x24425c,0x9b4a2a,0x2e4a44]),BLANK,'drum'),solid(-1,y+5,0,37,3.2,10,0xdcd8cc,CABIN),
+      solid(-2,y+8,0,29,2.8,8.4,0xe0dcd1,CABIN),solid(11,y+10.6,0,5,2.6,6,0xe6e2d8,CABIN),solid(-9,y+11.4,0,2.6,4.2,2.6,0x2b3035,BLANK,'drum'))
   }
   return placed(out.map(a=>({...a,fine:true})),vec(x,0,z),q)
 }

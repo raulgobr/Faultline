@@ -1,4 +1,5 @@
 import {quat,vec} from '../../game/common.js'
+import {boatsAt,courses} from '../../game/boats.js'
 
 // Distance from every point of the harbour to the nearest wall, pier or
 // footing. Drawn once per city by the graphics card: each solid that stands
@@ -52,6 +53,7 @@ export class Shoreline{
     this.target=ctx.target({colors:['r8'],label:'shoreline'})
     this.city=null
     this.ready=false
+    this.boats=new Float32Array(courses.length*4)
   }
   // Leaves framebuffer and viewport changed, as every pass does.
   update(city){
@@ -89,7 +91,8 @@ export class Shoreline{
     gl.deleteVertexArray(vao)
     this.ready=true
   }
-  bind(program){
+  bind(program,time){
+    program.set('boats',boatsAt(time,this.boats))
     program.tex('shoreMap',this.ready?this.target.texture:this.ctx.white)
     program.set('shoreArea',0,0,this.ready?SHORE.extent:0,SHORE.range)
   }

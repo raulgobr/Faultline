@@ -16,29 +16,19 @@ void rustOver(inout Surface s,float amount,vec2 st){
   coat(s,c,.86,amount);
   if(amount>.5)s.metal=0.;
 }
+// Grilles and roof units. Those that lie in the street belong to paving.js.
 void louverSurface(inout Surface s,float px){
-  vec3 up=turned(vec3(0.,0.,1.));
-  bool lies=size.z<.07&&abs(up.y)>.9,sheet=abs(face.y)>.6;
   s.rough=.46;
   s.f0=.05;
-  if(lies&&base.r>base.b*3.){
-    // Warning tiles at a crossing: rows of flat domes.
-    vec2 q=(fract(local.xy/.062)-.5)*.062;
-    float r=length(q),near=resolved(.062,px),dome=1.-smoothstep(.011,.0155,r);
-    relief(s,vec3(q/max(r,1e-4),0.)*-.9*smoothstep(.008,.0115,r)*(1.-smoothstep(.0135,.017,r))*near);
-    s.albedo*=mix(.9,mix(.78,1.06,dome),near)*(.8+.35*grain3(local*vec3(6.,6.,1.)).x);
-    s.rough=.7-.18*dome*near;
-    return;
-  }
-  if(sheet){bevelled(s,.012,px);return;}
+  if(abs(face.y)>.6){bevelled(s,.012,px);return;}
   vec2 span=abs(face.x)>.5?size.zy:size.xy,at=abs(face.x)>.5?local.zy:local.xy;
   vec2 rim=span*.5-abs(at);
-  float border=lies||span.y<.3?0.:1.-smoothstep(.030-px*.5,.034+px*.5,min(rim.x,rim.y));
-  float period=lies?.05:span.y<.45?.024:span.y<1.2?.055:.11;
+  float border=span.y<.3?0.:1.-smoothstep(.030-px*.5,.034+px*.5,min(rim.x,rim.y));
+  float period=span.y<.45?.024:span.y<1.2?.055:.11;
   float t=fract(local.y/period),near=resolved(period,px)*(1.-border);
   // Blades lean out at the bottom, so the upper gap stays in shade.
   float gap=smoothstep(.68,.76,t)*(1.-smoothstep(.92,1.,t));
-  relief(s,vec3(0.,lies?0.:-.55,0.)*(1.-gap)*near);
+  relief(s,vec3(0.,-.55,0.)*(1.-gap)*near);
   float shade=mix(1.,.34,gap)*mix(.66,1.,smoothstep(.0,.3,t))*mix(1.,.86,smoothstep(.4,.68,t));
   s.albedo*=mix(mix(.76,1.,border),shade,near);
   s.ao*=mix(mix(.8,1.,border),mix(1.,.36,gap),near);
@@ -46,51 +36,29 @@ void louverSurface(inout Surface s,float px){
   // Rain leaves grey runs below the frame.
   s.albedo*=1.-.22*smoothstep(.45,.8,grain3(vec3(at.x*13.,at.y*.9,2.)).x);
 }
+// Roof fan: a wire guard over blades that turn in the dark.
 void ventSurface(inout Surface s,float px){
-  s.rough=.62;
-  s.f0=.09;
+  s.rough=.6;
+  s.f0=.06;
   s.albedo=max(base,vec3(.03))*(.75+.5*grain3(local*vec3(17.,9.,17.)).x);
   if(abs(face.y)<.6)return;
   float r=length(local.xz),outer=size.x*.5,angle=atan(local.x,local.z);
-  if(size.y>.08){
-    // Roof fan: wire guard over blades that turn in the dark.
-    float on=step(.3,hash13(floor(w-turned(local))));
-    float turnedBy=angle+on*time*7.,blade=fract(turnedBy*5./6.2831853+r*.35);
-    float wire=max(lineAA(abs(fract(r/.055)-.5)*.055,.0024,px),lineAA(abs(fract(angle*6./6.2831853)-.5)/6.*6.28*r,.006,px));
-    float hood=smoothstep(outer-.13,outer-.10,r);
-    vec3 inside=base*mix(.18,.75,smoothstep(.1,.8,blade)*(1.-smoothstep(.8,.86,blade)));
-    s.albedo=mix(mix(inside,vec3(.32),wire),vec3(.36),hood);
-    s.ao=mix(mix(.3,1.,wire),1.,hood);
-    s.rough=mix(.6,.42,max(wire,hood));
-    if(hood>0.&&hood<1.)relief(s,vec3(local.x,0.,local.z)/max(r,.01)*.5);
-  }else if(size.x>1.2){
-    // Cast tree grate: slots around the trunk, eight ribs across.
-    float slot=abs(fract(r/.074)-.5)*.074,rib=abs(fract(angle*8./6.2831853)-.5)*.785*r;
-    float open=lineAA(slot,.013,px)*(1.-lineAA(.3927*r-rib,.02,px))*step(.27,r)*step(max(abs(local.x),abs(local.z)),outer-.07);
-    open=mix(.3*step(.27,r),open,resolved(.074,px));
-    float pit=1.-smoothstep(.255,.275,r);
-    s.albedo*=mix(1.,.12,open);
-    s.ao*=mix(1.,.22,open);
-    s.albedo=mix(s.albedo,vec3(.045,.032,.022)*(.6+.8*grain3(local*47.).x),pit);
-    s.rough=mix(s.rough,.95,pit);
-    rustOver(s,smoothstep(.55,.8,grain3(local*vec3(5.,1.,5.)).x)*.5*(1.-pit)*(1.-open),w.xz);
-  }else{
-    // Street cover: worn studs between two rings, dirt in the recesses.
-    vec2 q=abs(fract(local.xz/.047)-.5)*.047;
-    float stud=1.-smoothstep(.0135,.0165,max(q.x,q.y)),ring=1.-smoothstep(.012,.015,abs(r-outer*.83));
-    float raised=mix(.5,max(r<outer*.76?stud:0.,max(ring,step(outer*.93,r))),resolved(.047,px));
-    s.albedo=mix(vec3(.035,.03,.025),vec3(.085,.083,.08),raised);
-    s.f0=mix(.04,.2,raised);
-    s.rough=mix(.9,.4,raised);
-    s.ao*=mix(.55,1.,raised);
-  }
+  float on=step(.3,hash13(floor(w-turned(local))));
+  float blade=fract((angle+on*time*7.)*5./6.2831853+r*.35);
+  float wire=max(lineAA(abs(fract(r/.055)-.5)*.055,.0024,px),lineAA(abs(fract(angle*6./6.2831853)-.5)*r*1.0471976,.006,px));
+  float hood=smoothstep(outer-.13,outer-.10,r);
+  vec3 inside=base*mix(.18,.75,smoothstep(.1,.8,blade)*(1.-smoothstep(.8,.86,blade)));
+  s.albedo=mix(mix(inside,vec3(.32),wire),vec3(.36),hood);
+  s.ao=mix(mix(.3,1.,wire),1.,hood);
+  s.rough=mix(.6,.42,max(wire,hood));
+  if(hood>0.&&hood<1.)relief(s,vec3(local.x,0.,local.z)/max(r,.01)*.5);
 }
 // Colour decides what a part is made of: grey without a colour cast is bare metal,
 // brown is rust, everything else carries paint.
 void metalSurface(inout Surface s){
   float px=pixelSize();
-  if(id==19.){louverSurface(s,px);dustOver(s,.5);return;}
-  if(id==22.){ventSurface(s,px);dustOver(s,.5);return;}
+  if(id==19.){louverSurface(s,px);return;}
+  if(id==22.){ventSurface(s,px);return;}
   float top=max(base.r,max(base.g,base.b)),low=min(base.r,min(base.g,base.b));
   float warmth=base.r/max(base.b,.001),earth=base.r/max(base.g,.001);
   float longest=max(size.x,max(size.y,size.z)),slim=min(size.x,min(size.y,size.z));
@@ -114,7 +82,7 @@ void metalSurface(inout Surface s){
       // Brake dust greys the inner parts and the lower half of the car.
       float grime=(smoothstep(.75,.15,w.y)*.4+.12)*(1.-.6*climate.z)*step(device,.5);
       s.albedo*=mix(vec3(1.),vec3(.62,.58,.54),grime*(.6+.8*cloud.x));
-      s.rough=mix(.3,.09,bright)+.16*grime;
+      s.rough=mix(.34,.1,smoothstep(.53,.64,low))+.12*grime;
       relief(s,grain3(local*vec3(23.,19.,23.)).yzw*.01);
     }else{
       // Galvanised sheet: crystals a few centimetres across.
@@ -140,16 +108,18 @@ void metalSurface(inout Surface s){
     float run=grain3(vec3(cell.x*7.,cell.y*.45,cell.z*7.)).x;
     s.albedo*=1.-.3*smoothstep(.5,.85,run)*(1.-abs(face.y));
     if(!onCar&&slim<.33&&top<.25){
-      // Small chips gather where water stands, and at the foot of a post.
-      float wet=smoothstep(.6,.82,grain3(cell*vec3(2.3,1.3,2.3)+31.).x)+smoothstep(.5,.0,w.y)*.7;
-      float chip=mix(.16,smoothstep(.6,.7,grain3(cell*vec3(61.,43.,61.)).x),resolved(.02,px));
+      // Small chips gather where water stands, and at the foot of a post
+      // that is still upright.
+      float foot=smoothstep(.45,.0,w.y)*step(.8,abs(turned(vec3(0.,1.,0.)).y))*.6;
+      float wet=smoothstep(.66,.9,grain3(cell*vec3(2.3,1.3,2.3)+31.).x)+foot;
+      float flake=.62*grain3(cell*vec3(47.,31.,47.)).x+.38*grain3(cell*vec3(131.,97.,131.)).x;
+      float chip=mix(.13,smoothstep(.55,.63,flake),resolved(.02,px));
       rustOver(s,clamp(wet*chip,0.,.9),cell.xy*.9+cell.z*.7);
     }
     vec4 brushMarks=grain3(cell*vec3(70.,31.,70.));
     relief(s,brushMarks.yzw*.02*resolved(.016,px));
     bevelled(s,clamp(slim*.08,.0025,.012),px);
   }
-  dustOver(s,cloud.x);
 }
 
 void signSurface(inout Surface s){
@@ -205,7 +175,6 @@ void signSurface(inout Surface s){
     s.rough=.38;
     s.f0=.09;
   }
-  dustOver(s,.5);
 }
 
 void glowSurface(inout Surface s){

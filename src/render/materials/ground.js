@@ -162,7 +162,7 @@ float powderOn(vec3 up){
 // gathers in hollows, tyres clear their paths and water turns it to mud.
 float cleared=0.;
 void weather(inout Surface s){
-  if(id==4.||id==5.||id==7.||id==9.||id==37.||dist>420.)return;
+  if(device>.5||id==4.||id==5.||id==7.||id==9.||id==37.||dist>420.)return;
   vec3 up=normalize(n);
   vec2 at=pastAt(w.xz);
   vec4 fleck=texture(turbulence,plane*.21),drift=texture(turbulence,plane*.047);
