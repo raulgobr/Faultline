@@ -24,10 +24,14 @@ export const cadence=(v,size,reach)=>{
 export const grounded=(v,size=1)=>landed(size===1?v:v/Math.sqrt(size))
 
 // The numbers that both feet of one person share, worked out once per pose.
-export const gait={share:0,swing:0,length:0,travel:0,front:0,run:0,walk:0,land:0,leave:0,rise:0,width:0,lift:1}
-export function measure(speed,size,m){
-  const u=speed/Math.sqrt(size)/m.reach,share=landed(u),length=paced(u)*m.reach
-  const run=clamp((u-1.9)/2.3,0,1),walk=clamp(u/1.26,0,1)
+// The feet ask for them first, and the rest of the body right after that.
+export const gait={who:null,speed:.5,share:.5,swing:.5,length:.5,travel:.5,front:.5,run:.5,walk:.5,land:.5,leave:.5,rise:.5,width:.5,lift:.5}
+export function measure(speed,m){
+  if(speed===gait.speed&&m===gait.who)return gait
+  gait.speed=speed
+  gait.who=m
+  const u=speed*m.brisk,pace=paced(u),share=Math.min(clamp(.6-(u-1.5)*.118,.3,.6),1/pace),length=pace*m.reach
+  const run=u>1.9?u<4.2?(u-1.9)*.4348:1:0,walk=u<1.26?u*.7937:1
   gait.share=share
   gait.swing=TAU*(1-share)
   gait.length=length

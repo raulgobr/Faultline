@@ -1,4 +1,5 @@
 import {clamp} from './common.js'
+import {leaveFriend,takeArm,part,hide} from './crowd-company.js'
 
 // What a person is doing, as a small integer for the code that draws them.
 // a.look is the point they are looking at. Never renumber these values.
@@ -25,8 +26,19 @@ const sq=(x,z)=>x*x+z*z
 // Everybody keeps one character for good. The golden ratio spreads the traits
 // evenly over neighbours, without touching the random streams of the routes.
 export const traitOf=id=>id*.6180339887%1
-const FREEZES=.26,FILMS=.36,CLUMSY=.93
+const FREEZES=.26,FILMS=.36,POINTS=.4,CLUMSY=.93
 const CLOSE=18,SHOVED=2.1
+
+// Everybody starts at a bang, less so from further away. It passes in under a
+// second, whatever they do in the meantime, see crowd-fright.js.
+export function startle(crowd,a){
+  const {now}=crowd.clock
+  if(now-a.jolt<1&&a.jolt)return
+  const x=a.threat.x-a.p.x,z=a.threat.z-a.p.z,d=Math.sqrt(sq(x,z)),k=clamp(1.2-d/70,.3,1)/(d||1)
+  a.jolt=now
+  a.joltX=x*k
+  a.joltZ=z*k
+}
 
 export function readMood(a,time){
   if(a.down>0)return FALLEN
@@ -48,6 +60,7 @@ export function begin(a,act,seconds,look){
 export function interrupt(a){
   a.act=a.nod=a.wait=0
   a.spot=null
+  if(a.friend)leaveFriend(a)
   if(!a.show)return
   a.show.watchers--
   a.show=null
@@ -68,6 +81,7 @@ export function moveOn(crowd,a){
 export function hesitate(crowd,a){
   const again=crowd.time<a.shaken,smoke=a.sight
   a.sight=false
+  if(!smoke&&!a.dead)startle(crowd,a)
   a.shaken=crowd.time+40
   if(again||a.role!=='civilian'||a.crossing||a.exit||a.evacuating||a.indoor||a.airborne||a.injury||a.limp>0)return
   const d2=sq(a.p.x-a.threat.x,a.p.z-a.threat.z),t=a.trait
@@ -78,7 +92,11 @@ export function hesitate(crowd,a){
     begin(a,STARTLED,.25+.45*(t*5%1)+Math.sqrt(d2)/400,a.threat)
     return
   }
-  if(t>=FILMS)return
+  if(t>=FILMS){
+    if(t<POINTS&&d2>35**2)begin(a,POINTING,1.6+(t-FILMS)*50,a.threat)
+    else hide(crowd,a)
+    return
+  }
   if(t<FREEZES)begin(a,STARTLED,.85+t*4,a.threat)
   else if(d2>28**2)begin(a,FILMING,2.6+(t-FREEZES)*36,a.threat)
 }
@@ -87,8 +105,10 @@ const HELP_WITHIN=8,MAX_FALLEN=12
 export function trip(crowd,a,seconds){
   if(a.down>0||a.dead||a.indoor||a.airborne||a.injury||a.role!=='civilian'||crowd.fallen.length>=MAX_FALLEN)return false
   letGo(a)
+  part(a)
   interrupt(a)
   a.down=seconds
+  a.fell=crowd.clock.now
   a.tripAt=a.due=0
   a.v.multiplyScalar(.4)
   crowd.fallen.push(a)
@@ -105,6 +125,7 @@ export function letGo(a){
 // Someone died or left. Nobody holds on to them or counts them any more.
 export function forget(crowd,a){
   letGo(a)
+  part(a)
   interrupt(a)
   const i=crowd.fallen.indexOf(a)
   if(i<0)return
@@ -113,12 +134,15 @@ export function forget(crowd,a){
 }
 // Getting up takes a moment, and less with a hand from somebody else.
 export function rise(crowd,a,dt){
-  const helped=a.partner?.act===HELPING
+  const mate=a.partner,helped=mate?.act===HELPING
   a.down-=dt*(helped?2.4:1)
   a.recover=Math.max(a.recover,.48)
   if(a.down>0)return
   forget(crowd,a)
-  if(!helped&&a.trait*7%1<.4)limp(crowd,a,.5,35)
+  if(a.trait*7%1>=.4)return
+  limp(crowd,a,.5,35)
+  // Whoever has pulled them up lends them an arm for the way.
+  if(helped&&mate.role==='civilian')takeArm(mate,a)
 }
 export function limp(crowd,a,amount,seconds){
   a.limp=Math.max(a.limp,amount)
@@ -160,12 +184,12 @@ export function burden(crowd,a){
       a.tripAt=0
       if(a.speed>3)trip(crowd,a,1.7+a.trait*1.4)
     }
-    if(crowd.fallen.length&&a.trait>.78&&!a.crossing&&!a.exit&&!a.strip)noticeFallen(crowd,a)
-  }
+    if(crowd.fallen.length&&a.trait>.78&&!a.crossing&&!a.exit&&!a.strip&&!a.escort)noticeFallen(crowd,a)
+  }else if(crowd.fallen.length&&a.trait>.5&&!a.act&&!a.spot&&!a.crossing&&!a.exit&&!a.evacuating&&!a.escort&&a.limp<=0)noticeFallen(crowd,a)
   let pace=1
   if(a.limp>0){
     if(time>=a.limpUntil)a.limp=0
-    else pace-=.55*a.limp
+    else pace-=(a.escort?.3:.55)*a.limp
   }
   if(a.dusted>time){
     pace*=.45

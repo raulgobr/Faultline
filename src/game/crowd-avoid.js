@@ -151,7 +151,7 @@ function avoidPeople(crowd,a,p,wish,bin){
   const listening=!a.panic&&a.role==='civilian'&&(!a.heardAt||a.heardAt>time+.25)
   for(let i=0;i<bin.length;i++){
     const other=bin[i]
-    if(other===a)continue
+    if(other===a||other===a.escort)continue
     const q=other.p,dx=p.x-q.x,dz=p.z-q.z
     const close=dx<PERSON_WIDTH&&dx>-PERSON_WIDTH&&dz<PERSON_WIDTH&&dz>-PERSON_WIDTH
     if(!close&&!(listening&&other.warnUntil>time))continue

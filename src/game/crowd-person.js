@@ -76,13 +76,16 @@ export class Person{
     this.turned=0
     this.tripAt=0
     this.down=0
-    // When they last started at a bang, and when they went down.
-    this.jolt=0
+    // When they last started at a bang, from where and how much, and when they
+    // went down.
+    this.jolt=this.joltX=this.joltZ=0
     this.fell=0
     this.partner=null
-    // Somebody they talk to, and somebody they walk along with arm in arm.
+    // Somebody they talk to, and somebody they walk along with arm in arm, on
+    // their left (1) or right (-1).
     this.friend=null
     this.escort=null
+    this.grip=1
     this.limp=0
     this.limpSide=1
     this.limpUntil=0

@@ -208,7 +208,7 @@ export function displayWalk(a,view,dt,lod,field){
   if(!flat)pose.p.y=field?.heightAt(x,z)??(.02+.2*lift(.5+curbDistance(x,z)/.96))
   const feet=pose.feet=m.feet??=[newFoot(),newFoot()]
   if(view.resetMotion)feet[0].cycle=feet[1].cycle=-9
-  measure(pose.speed,size,who)
+  measure(pose.speed,who)
   const splay=who.splay*(1-.6*gait.run)
   plant(feet[0],-1,pose.phase,size,splay,field,flat)
   plant(feet[1],1,pose.phase+Math.PI,size,splay,field,flat)
