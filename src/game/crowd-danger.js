@@ -14,6 +14,7 @@ const FRONT=13,FADE=8     // first speed of the dust in m/s, seconds until it th
 const MARGIN=3            // people keep this far from the edge of the path of a fall
 const BERTH=30            // and this far from any rubble while it is fresh
 const HEAPS=10            // fresh heaps that are looked after in one scan
+const DRAW=170            // the curious come back from this far beyond a cordon
 const sq=(x,z)=>x*x+z*z
 
 export class Zone{
@@ -134,6 +135,7 @@ export class Danger{
     const b=obj?.tower??this.towerAt(p),zone=this.site(b,p),flat=dir?Math.sqrt(sq(dir.x,dir.z)):0
     zone.closedUntil=this.crowd.time+CLOSED
     zone.radius=Math.max(zone.radius,clamp(24+(b?b.w:size*1.8)*.7,34,52))
+    this.crowd.smoke.dust(p,p.y+(obj?.s?.y??16)*.4,24)
     if(!b||flat<.3)return
     zone.section=obj?.p?obj:null
     this.lean(zone,b,dir,flat,obj?.s?.y??b.top-p.y,6)
@@ -158,6 +160,7 @@ export class Danger{
     zone.spread=Math.max(zone.spread,clamp(16+4.6*Math.cbrt(volume),20,70))
     zone.dustUntil=Math.max(zone.dustUntil,time+10+zone.spread*.18)
     this.dusty=true
+    this.crowd.smoke.dust(p,p.y+8+zone.spread*.35,zone.spread)
   }
   // The building that is coming down over this spot, if any.
   strip(x,z){
@@ -231,14 +234,14 @@ export class Danger{
       if(zone.closedUntil<=this.crowd.time)continue
       const here=zone.away(from.p),there=zone.away(to.p)
       if(there<zone.radius)cost+=there<here+1?6:1
-      else if(zone.cordon&&curious(a)&&here>zone.radius&&here<zone.radius+90)cost+=there<here?-.9:.4
+      else if(zone.cordon&&curious(a)&&here>zone.radius&&here<zone.radius+DRAW)cost+=there<here?-.9:.4
     }
     return cost
   }
   // Someone at a corner of the closed area may stop and join the others.
   linger(a,node){
     const {time}=this.crowd
-    if(!curious(a)||a.show||time<a.bored||time<a.shaken-22||node.sx===undefined)return false
+    if(!curious(a)||a.show||time<a.bored||time<a.shaken-22||node.sx===undefined||this.crowd.smoke.exposure(node))return false
     for(const zone of this.zones){
       if(!zone.cordon||zone.closedUntil<=time||zone.watchers>=AUDIENCE||zone.dustUntil>time)continue
       const d=zone.away(node.p)

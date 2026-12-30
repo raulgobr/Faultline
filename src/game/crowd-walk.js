@@ -1,6 +1,6 @@
 import {PITCH,vec} from './common.js'
 import {tile} from './crowd-grid.js'
-import {approachCrossing,escapeTurn,overlaps,yieldToPlayer} from './crowd-routing.js'
+import {approachCrossing,escapeTurn,overlaps,refuge,yieldToPlayer} from './crowd-routing.js'
 import {avoidFire} from './fire-avoidance.js'
 import {burden,arrive,interrupt} from './crowd-mood.js'
 
@@ -12,10 +12,10 @@ export function route(crowd,a){
   a.from=a.dest
   a.signalWait=a.crossing=false
   if(a.panic){
-    a.dest=escapeTurn(a.from,a.threat,previous,a.strip)||crowd.nearest(a.p)
+    a.dest=escapeTurn(a.from,a.threat,previous,a.strip,crowd.smoke)||crowd.nearest(a.p)
     return
   }
-  const {danger}=crowd,sites=danger.zones.length+danger.heaps.length
+  const {danger,smoke}=crowd,sites=danger.zones.length+danger.heaps.length,smoky=smoke.plumes.length>0
   if(sites&&danger.linger(a,a.from))return
   let best=-Infinity, target
   const rng=a.from.block.north?crowd.northRoute:crowd.rng
@@ -25,6 +25,7 @@ export function route(crowd,a){
     if(next.block!==a.from.block)score-=.23
     if(forward.dot(a.face)<-.87)score-=1.25
     if(sites)score-=danger.toll(a,a.from,next)
+    if(smoky)score-=smoke.toll(a.from,next)
     if(score>best){best=score;target=next}
   }
   a.dest=target||crowd.nearest(a.p)
@@ -44,7 +45,8 @@ export function noticeStall(crowd,a,dt){
   // Leave the place at the cordon to somebody who can reach it.
   if(a.show)interrupt(a)
   if(a.from)[a.from,a.dest]=[a.dest,a.from]
-  else a.dest=crowd.nearest(a.p)
+  // The nearest corner is the one that they have just failed to reach.
+  else a.dest=refuge(crowd.nearest(a.p),a.p,a.threat,a.dest)
   a.stall=0
 }
 

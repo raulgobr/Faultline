@@ -5,6 +5,7 @@ import {exposedRooms} from './interior.js'
 import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
 import {interrupt,letGo,trip} from './crowd-mood.js'
 import {inView} from './spawn-sight.js'
+import {refuge} from './crowd-routing.js'
 
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
@@ -17,7 +18,7 @@ export function alarm(crowd,a,source,relay=true){
   if(!a.panic && a.from&&!a.crossing){
     ahead.subVectors(a.dest.p,a.p)
     if(ahead.dot(behind.subVectors(source,a.p))>0)[a.dest,a.from]=[a.from,a.dest]
-  }
+  }else if(!a.from&&!a.indoor)a.dest=refuge(crowd.nearest(a.p),a.p,source)
   if(a.partner&&a.down<=0)letGo(a)
   interrupt(a)
   a.threat.copy(source)
@@ -116,6 +117,7 @@ export function event(crowd,kind,p,size=1,dir=null,obj=null){
     crowd.nextMinor=crowd.time+.12
   }
   crowd.danger.event(kind,p,size,dir,obj)
+  if(kind==='blast')crowd.smoke.blast(p,size)
   hear(crowd,p,radius+Math.min(18,size),kind==='blast'?size*1.7:0)
   if(minor||!empties[kind])return
   const range=kind==='collapse'?35:kind==='shatter'?6:14+size*.72

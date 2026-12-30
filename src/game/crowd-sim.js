@@ -19,6 +19,7 @@ import {alarm,warn,event,schedule,escape,takeCover,uncover} from './crowd-escape
 import {deploy,nozzle,firefight,respond} from './crowd-crews.js'
 import {MOOD,traitOf,readMood,hesitate,trip,rise,limp,forget} from './crowd-mood.js'
 import {Danger} from './crowd-danger.js'
+import {SmokeSight} from './smoke-sight.js'
 import {RING,nearMiss} from './crowd-blast.js'
 import {inView} from './spawn-sight.js'
 
@@ -81,6 +82,7 @@ export class CrowdSim{
     this.blocks=blocks
     this.nodes=nodes
     this.populate(arena.city.expanded)
+    this.smoke=new SmokeSight(this)
     this.maxPeople=this.people.length+160
     this.evacuationLimit=this.maxPeople-32
   }
@@ -519,6 +521,7 @@ export class CrowdSim{
     this.updatePiles()
     this.locateHeat()
     this.danger.step(dt)
+    this.smoke.step()
     const detail=this.arena.detail??2
     if((this.refresh-=dt)<=0){
       this.refresh=detail===0?.146:.1

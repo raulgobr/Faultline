@@ -44,7 +44,9 @@ test('DANGER-02 a crowd gathers behind the cordon, looks at the ruin and stays o
   run(c,30)
   assert.equal(c.people.filter(a=>a.mood===MOOD.WATCHING).length,0,'nobody lingers before the responders arrive')
   arena.response.units.push({p:vec(1.9,1,66),kind:'engine',stopped:true,hp:95,q:{x:0,y:0,z:0,w:1},s:vec(2.5,3,8)})
-  run(c,75)
+  // From every open street the cloud drove people away. Once it is gone the
+  // curious come back.
+  run(c,125)
   const watching=c.people.filter(a=>a.mood===MOOD.WATCHING),zone=c.danger.zones[0]
   assert.ok(watching.length>=5&&watching.length<=30,watching.length+' watchers')
   for(const a of watching){

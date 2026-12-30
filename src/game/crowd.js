@@ -2,6 +2,7 @@ import {CrowdRig,FallPose} from './crowd-model.js'
 import {drawCrowd,recordPose} from './crowd-figure.js'
 import {wardrobe} from './wardrobe.js'
 import {CrowdSim} from './crowd-sim.js'
+import {lighting} from './looks.js'
 export {crewHeight,hostileCrew} from './crowd-person.js'
 
 // Outfits and the drawn pose. Everything that people decide and do is in
@@ -20,5 +21,9 @@ export class Crowd extends CrowdSim{
   // Record the limb positions that are on screen right now.
   capturePose(a,sample){return recordPose(this,a,sample)}
   // How people look and move on screen lives in crowd-figure.js.
-  build(view){return drawCrowd(this,view)}
+  build(view){
+    // In the mist after rain nobody sees as far.
+    this.smoke.clarity=1-.4*lighting(view.look).climate[1]
+    return drawCrowd(this,view)
+  }
 }
