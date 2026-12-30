@@ -48,7 +48,7 @@ void tearEdge(inout Surface s,inout vec3 emit,Site a,vec2 at,vec2 hm){
   emit*=1.-.7*soot;
   if(torn_<.002)return;
   Surface m=Surface(vec3(.3,.285,.26),.92,0.,.04,N,vec3(0.),1.,s.kind);
-  pbr(m,CONCRETE_ROUGH,a.metres*.55,a.along,a.up,1.);
+  pbr(m,CONCRETE_ROUGH,a.metres*1.25,a.along,a.up,1.);
   // The torn face leans into the hole. Bent bars stick out of it.
   float depth=clamp((reach-d)/max(reach,.05),0.,1.);
   float bar=a.damage<2.5?at.y:at.x;
