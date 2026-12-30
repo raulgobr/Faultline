@@ -64,12 +64,19 @@ export function moveOn(crowd,a){
 // something that is about to fall, runs. Further away some freeze and look
 // up, and a few hold up a phone. Nobody falls for it twice in a row.
 export function hesitate(crowd,a){
-  const again=crowd.time<a.shaken
+  const again=crowd.time<a.shaken,smoke=a.sight
+  a.sight=false
   a.shaken=crowd.time+40
   if(again||a.role!=='civilian'||a.crossing||a.exit||a.evacuating||a.indoor||a.airborne||a.injury||a.limp>0)return
   const d2=sq(a.p.x-a.threat.x,a.p.z-a.threat.z),t=a.trait
   if(d2<40**2&&t>CLUMSY)a.tripAt=crowd.time+.9+(t-CLUMSY)*24
-  if(d2<CLOSE*CLOSE||t>=FILMS||crowd.danger.strip(a.p.x,a.p.z))return
+  if(d2<CLOSE*CLOSE||crowd.danger.strip(a.p.x,a.p.z))return
+  // Everybody stares at smoke for a moment, longer from further away.
+  if(smoke){
+    begin(a,STARTLED,.25+.45*(t*5%1)+Math.sqrt(d2)/400,a.threat)
+    return
+  }
+  if(t>=FILMS)return
   if(t<FREEZES)begin(a,STARTLED,.85+t*4,a.threat)
   else if(d2>28**2)begin(a,FILMING,2.6+(t-FREEZES)*36,a.threat)
 }

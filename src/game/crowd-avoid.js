@@ -82,6 +82,18 @@ function stepAside(wish,dx,dz,wide){
   wish.z+=dz*weight
 }
 
+// Someone who wants to get past a standing car walks along its side to the
+// end that is on their way, or else to the nearer one. The push away from the
+// car alone would hold them against it for as long as they want to cross.
+function roundTheEnd(wish,fx,fz,along,side){
+  const inward=-(fz*wish.x-fx*wish.z)*side
+  if(inward<=0)return
+  const ahead=fx*wish.x+fz*wish.z
+  const slide=(Math.abs(ahead)>.4*inward?Math.sign(ahead):Math.sign(along)||1)*inward
+  wish.x+=fx*slide
+  wish.z+=fz*slide
+}
+
 function avoidVehicle(item,p,wish,canStop){
   // It lies among the loose obstacles, with its true outline.
   if(item.active&&item.vehicle&&item.resting)return
@@ -112,6 +124,7 @@ function avoidVehicle(item,p,wish,canStop){
   if(Math.abs(along)>half+.67&& !approaching)return
   const reach=lateral+(approaching?.69:.29)
   if(aside>reach)return
+  if(!approaching)roundTheEnd(wish,fx,fz,along,Math.sign(cross)||1)
   const push=(Math.sign(cross)||1)*(reach-aside)*7.5
   wish.x+=fz*push
   wish.z-=fx*push

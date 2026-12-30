@@ -169,9 +169,12 @@ export function fillSidewalks(crowd,north=false){
 const queue=[]
 let visit=0
 // Below a falling building, distance counts from the line it falls along.
-export function escapeTurn(start,threat,previous,strip=null){
+// Every corner on the way that smoke can be seen from adds to the cost, so
+// people turn off at the first corner instead of running on in full view.
+const IN_VIEW=22
+export function escapeTurn(start,threat,previous,strip=null,smoke=null){
   start.mark=++visit
-  start.depth=0
+  start.depth=start.seen=0
   queue.length=0
   queue.push(start)
   let best=-Infinity, choice, fallback
@@ -183,6 +186,7 @@ export function escapeTurn(start,threat,previous,strip=null){
       next.mark=visit
       next.depth=node.depth+1
       next.first=node===start?next:node.first
+      next.seen=node.seen+(smoke?smoke.exposure(next):0)
       queue.push(next)
       const options=(next.open||next.links).length
       fallback??=next.first
@@ -190,12 +194,25 @@ export function escapeTurn(start,threat,previous,strip=null){
       // bend which may turn out to face another heap next block.
       if(options===2&&next.depth<5)continue
       const dist=strip?strip.clearOf(next.p):Math.sqrt(sq(next.p.x-threat.x,next.p.z-threat.z))
-      const score=dist-3*next.depth+(options<2?-48:2*options)-(next.first===previous?8:0)
+      const score=dist-3*next.depth+(options<2?-48:2*options)-(next.first===previous?8:0)-IN_VIEW*next.seen
       if(score>best){best=score;choice=next.first}
     }
   }
   queue.length=0
   return choice||fallback
+}
+
+// Where somebody without a route runs first: the nearest corner or one that
+// it leads to, on the side away from the danger. `not` could not be reached.
+export function refuge(near,p,source,not=null){
+  let best=near,most=-Infinity
+  const consider=n=>{
+    const worth=.5*Math.sqrt(sq(n.p.x-source.x,n.p.z-source.z))-Math.sqrt(sq(n.p.x-p.x,n.p.z-p.z))
+    if(n!==not&&worth>most){most=worth;best=n}
+  }
+  consider(near)
+  for(const n of near.open||near.links)consider(n)
+  return best
 }
 
 // Only start across when all conflicting lanes are red and there is time

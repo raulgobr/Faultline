@@ -61,6 +61,9 @@ export class Person{
     this.nod=0
     this.trait=0
     this.shaken=0
+    // Frightened by smoke in sight, and when they may turn round again.
+    this.sight=false
+    this.turned=0
     this.tripAt=0
     this.down=0
     this.partner=null
