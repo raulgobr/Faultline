@@ -39,7 +39,7 @@ function lobe(fx,p,v,size,life,burn,heat,rise,color,delay=0){
 }
 function fireball(fx,p,r,out){
   const quality=fx.quality,floor=onLand(p.x,p.z)?fx.street(p):-1e3,low=p.y-floor<r*.6
-  const count=Math.round(clamp(8+r*.75,10,21)*(.5+quality*.25)),phase=rand(0,TAU)
+  const count=Math.round(clamp(8+r*.75,10,21)*(.5+quality*.25)),phase=rand(0,TAU),burn=Math.min(.5,.22+.03*r)
   // Even directions from a golden spiral, so the ball has no bald side.
   for(let i=0;i<count;i++){
     const y=1-2*(i+.5)/count,a=phase+i*2.39996,q=Math.sqrt(1-y*y)
@@ -48,8 +48,7 @@ function fireball(fx,p,r,out){
     at.copy(p).addScaledVector(flow,r*rand(.05,.24))
     at.y=Math.max(floor+r*.12,at.y)
     flow.multiplyScalar(r*rand(1.7,2.9))
-    const burn=Math.min(.62,(.22+.03*r)*rand(.7,1.35))
-    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn,rand(1,1.24),r*rand(.38,.66),pick(ASH))
+    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn*rand(.7,1.25),rand(1,1.24),r*rand(.38,.66),pick(ASH))
   }
   // Small fast jets break up the round outline.
   const jets=Math.round(count*.7)
@@ -59,7 +58,7 @@ function fireball(fx,p,r,out){
     if(out)flow.addScaledVector(out,.7)
     at.copy(p).addScaledVector(flow,r*rand(.1,.3))
     at.y=Math.max(floor+.3,at.y)
-    lobe(fx,at,flow.multiplyScalar(r*rand(2.6,3.9)),r*rand(.26,.5),rand(1.1,2.4),.15+r*.013,rand(.95,1.2),r*.3,pick(ASH),rand(0,.05))
+    lobe(fx,at,flow.multiplyScalar(r*rand(2.6,3.9)),r*rand(.3,.55),rand(1.4,2.9),burn*rand(.55,1.1),rand(.95,1.2),r*.3,pick(ASH),rand(0,.05))
   }
 }
 export function explosion(fx,p,r,dir){
