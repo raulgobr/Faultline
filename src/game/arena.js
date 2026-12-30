@@ -965,7 +965,7 @@ export class Arena {
 
   dispose() {
     if(!this.physics)return
-    this.indoors.dispose()
+    this.indoors?.dispose()
     this.physics.dispose()
     releaseDispatch(this)
     // A results screen, map, or test cleanup hook may outlive this run.
