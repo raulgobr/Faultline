@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {GRIDS,gridShape,texelOf,cellOf} from '../src/render/dust-grid.js'
 import {DustSolids} from '../src/render/dust-solids.js'
-import {relaxation} from '../src/render/dust.js'
+import {Dust,relaxation} from '../src/render/dust.js'
 import {DustFeed} from '../src/game/dust-feed.js'
 import {H,vec} from '../src/game/common.js'
 
@@ -41,6 +41,18 @@ test('Pressure weights never amplify any wave of the pressure field',()=>{
     const slow=weights.reduce((e,w)=>e*(1-w*.02),1)
     assert.ok(Math.abs(slow)<.65,'long waves settle too: '+slow)
   }
+})
+test('Dust ages faster only once a collapse is over',()=>{
+  const dust=Object.create(Dust.prototype),crush={p:vec(4,9,-2),size:[8,4,8],density:1}
+  const wait=(seconds,every)=>{for(let i=0;i<seconds*30;i++)dust.track(i%every?[]:[crush],1/30)}
+  wait(4,6)
+  assert.equal(dust.calm(),0,'storeys still fall')
+  wait(1,Infinity)
+  assert.ok(dust.calm()<.5,'a short pause changes little')
+  wait(3,Infinity)
+  assert.equal(dust.calm(),1)
+  wait(4,6)
+  assert.equal(dust.calm(),0,'the next building starts over')
 })
 
 const tower=(floors,scar=null)=>{
@@ -141,8 +153,8 @@ test('The queue stays short when nobody draws, and is emptied in time order',()=
     for(let k=0;k<200;k++)feed.event('dust',vec(k,1,0),4)
     run(feed,1)
   }
-  assert.ok(feed.queue.length<=2400)
-  assert.ok(feed.queue[0].at>=feed.clock-8.1)
+  assert.ok(feed.queue.length<=6000)
+  assert.ok(feed.queue[0].at>=feed.clock-20.1)
   const half=feed.take(feed.clock-4)
   assert.ok(half.length&&feed.queue.length)
   assert.ok(half.every((e,i)=>!i||e.at>=half[i-1].at))

@@ -6,9 +6,9 @@ import {clamp,seeded,TAU} from './common.js'
 // the collapse code slices the building.
 const AREA=62
 const FALL=.857       // total amount of one emission = FALL * density * r^3
-const KEEP=8          // seconds of sources kept for a renderer that is not drawing
+const KEEP=20         // seconds of sources kept for a renderer that is not drawing
 const REACH=320       // sources farther from the player are never seen as dust
-const MAX_QUEUE=2400
+const MAX_QUEUE=6000
 const amountOf=(size,density)=>FALL*density*size[0]*size[1]*size[2]
 
 export class DustFeed{
