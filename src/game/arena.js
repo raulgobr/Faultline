@@ -28,6 +28,7 @@ import {advanceDriver,driverImpact,retireDriver} from './drivers.js'
 import { explodeCar, writeOff } from './car-wreck.js'
 import { exposeOffices } from './interior.js'
 import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
+import { SLOT as SHOTGUN, fireShell, advanceShotgun } from './shotgun.js'
 import { intercept } from './missiles.js'
 import { launchVector, leadPath, markStrike } from './sighting.js'
 import { advanceHazards } from './hazards.js'
@@ -228,6 +229,7 @@ export class Arena {
 
   trigger(origin,dir,weapon,fire,dt=stepSize) {
     this.beam = null
+    if(this.shotgun)advanceShotgun(this,origin,dir,weapon,dt)
     if(this.response?.hidden){
       this.melee=null
       this.waitForRelease=false
@@ -250,6 +252,7 @@ export class Arena {
       if (!this.overheat) fireRound(this,origin,dir)
       return
     }
+    if (weapon===SHOTGUN) return fireShell(this,origin,dir)
     this.cooldowns[weapon] = TOOLS[weapon].cooldown
     if (weapon===0) {
       this.projectiles.push({kind:'impulse', p:origin.clone(), v:dir.clone().multiplyScalar(156), life:2.7})
