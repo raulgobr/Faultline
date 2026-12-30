@@ -1,5 +1,5 @@
 // Jets and missiles that the lab itself places and moves, in the way the
-// simulation does. Nothing here runs arena.step().
+// simulation does. Only the wreck at the end runs arena.step().
 const still=(shot,eye,target,fov=50,extra={})=>({shot,eye,target,fov,...extra})
 const at=[224,120,40]
 const from=(name,x,y,z,fov=44,aim=[0,0,0])=>still(name,[at[0]+x,at[1]+y,at[2]+z],at.map((v,k)=>v+aim[k]),fov)
@@ -105,5 +105,22 @@ export const fighter=[
   wing('wing.clear()'),still('cost-none',...stage,72),
   wing(`(run.pair=[[-34,150,120],[30,164,160]].map(p=>wing.jet(p,[-.02,.02,-1],{burner:1,load:6,speed:150})),
     wing.fly(2.2,i=>{if(i===20||i===50)for(const u of run.pair)wing.launch(u,[u.p.x*.3,20,-560])}))`),
-  still('cost-all',...stage,72)
+  still('cost-all',...stage,72),
+  // What is left after a crash, thrown about and settled by the physics on the
+  // open waterfront.
+  {eval:`(async()=>{
+    const {buildUnit}=await import('/src/game/fleet.js'),{wreckFighter}=await import('/src/game/fighter-wreck.js'),{rot}=await import('/src/game/common.js')
+    const {arena,wing}=run,u=buildUnit('fighter'),p=vec(224,2.4,40),q=rot(-.06,.9,.05),{pieces,...rest}=wreckFighter(u)
+    wing.clear()
+    for(const car of arena.cars.filter(c=>Math.hypot(c.p.x-p.x,c.p.z-p.z)<40))arena.remove(car)
+    const loose={kind:'panel',active:true,rubble:true}
+    arena.addRubble({...loose,...rest,p,q,mass:u.mass-2},vec(0,0,0),false)
+    for(const a of pieces){
+      const off=a.p.clone().applyQuaternion(q),way=off.clone().setLength(3.5).add(vec(0,3,0))
+      arena.addRubble({...loose,...a,p:off.add(p),q:q.clone().multiply(a.q)},way)
+    }
+    return pieces.length
+  })()`},{tick:240},
+  ...[['street',-9,1.8,-9],['open',-1,2.2,-10],['above',9,9,-7],['back',8,2,9]].map(([name,x,y,z])=>
+    still('wreck-'+name,[224+x,y,40+z],[224,.8,40],58))
 ]

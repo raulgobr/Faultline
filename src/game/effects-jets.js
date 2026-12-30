@@ -98,7 +98,7 @@ function softFlame(glow,q,wide,length){
 function burning(fx,q,time){
   const beat=.75+.25*Math.sin(time*41)*Math.sin(time*23)
   end.set(0,.2,-.8).applyQuaternion(q).add(back)
-  if(!fx.software)plume(fx.glow,end,q,0,1.7,6.5*beat,0xff5a14,.5,.2)
+  if(!fx.software)plume(fx.glow,end,q,0,1.5,4.2*beat,0xff6a1e,.3,.2)
   billboard(fx.glow,end,4.2*beat,0xff7a28,GLOW,.6)
   fx.lit.add(end,170*beat,hue.FLAME)
 }
