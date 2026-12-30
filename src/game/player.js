@@ -3,6 +3,10 @@ import {clearAerial} from './navigation.js'
 import {attachGrapple,followGrapple} from './grapple.js'
 import {onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
+import {board,alight} from './pilot.js'
+
+// Keys that mean nothing to somebody who sits in a vehicle.
+const onFoot=new Set(['KeyF','KeyE','KeyQ','Space'])
 
 export class Player {
   constructor(){
@@ -12,6 +16,7 @@ export class Player {
     this.vanished=false
     this.arrival=0
     this.traffic=new PlayerTraffic()
+    this.craft=null
     this.respawn()
   }
   respawn(arena){
@@ -60,7 +65,17 @@ export class Player {
     this.q=rot(this.pitch,this.yaw)
     this.dir=FORWARD.clone().applyQuaternion(this.q)
   }
+  // Out of the vehicle, if there is one.
+  dismount(arena){return alight(arena,this)}
   action(key,arena,ui,audio){
+    if(key==='KeyZ'){
+      if(!this.dismount(arena)&&!board(arena,this))ui.notify('No vehicle in reach')
+      return
+    }
+    if(this.craft){
+      if(key==='KeyR')this.dismount(arena)
+      else if(onFoot.has(key))return
+    }
     if(key.startsWith('Digit')){
       const index=Number(key.slice(5))-1
       if(!TOOLS[index]||this.weapon===index)return

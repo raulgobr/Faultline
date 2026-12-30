@@ -131,6 +131,7 @@ export class Physics {
     this.opened=[]
     this.dirty=false
     this.steps=0
+    this.driven=null      // the vehicle that the player sits in, see pilot.js
     // Keep an untouched district as one cuboid. On its first impact
     // Craters takes over the slab and preserves the other coastlines.
     this.landColliders=new Map([[CENTRAL,this.solid(vec(0,-2,0),vec(EDGE*2,4,EDGE*2),{kind:'ground'})]])
@@ -453,10 +454,15 @@ export class Physics {
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
   // `rough` accepts a wall that was meshed again a moment ago being missed.
+  // Rays start inside the vehicle that the player drives, and never end at it.
   ray(origin,dir,max=400,skip=null,includeDebris=false,rough=false) {
     if(!rough)this.sync()
+    const {driven}=this
+    if(driven)skip??=driven
+    if(driven&&skip!==driven)this.others??=c=>this.targets.get(c.handle)!==this.driven
     const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
-      undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|LIGHT|CHIP:0)),skip?.collider,skip?.body)
+      undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|LIGHT|CHIP:0)),skip?.collider,skip?.body,
+      driven&&skip!==driven?this.others:undefined)
     const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
     if(car)return car
     if(!hit)return null
@@ -596,7 +602,7 @@ export class Physics {
     this.wallPairs.clear()
     this.freshSteps.length=this.opened.length=0
     this.landColliders.clear()
-    this.craters=this.guides=null
+    this.craters=this.guides=this.driven=null
     this.scene=this.events=this.walker=this.probe=null
   }
 }

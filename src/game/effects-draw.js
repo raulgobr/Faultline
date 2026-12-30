@@ -117,10 +117,12 @@ function drawFire(fx,f){
 }
 
 export function drawWeapons(fx,arena,view,player,camera){
-  muzzle.set(.30,-.254,-1.08).applyQuaternion(view.q).add(view.eye)
+  // A tool fired from a vehicle flashes at the seat, not beside the camera.
+  if(player.craft)muzzle.copy(player.eye).addScaledVector(player.dir,1.2)
+  else muzzle.set(.30,-.254,-1.08).applyQuaternion(view.q).add(view.eye)
   drawTools(fx,arena,view,player,camera.right)
   for(const shot of arena.projectiles){
-    if(shot.kind==='auto')tracer(fx,shot,view,muzzle)
+    if(shot.kind==='auto'||shot.kind==='shell')tracer(fx,shot,view,shot.mounted||shot.heavy?null:muzzle)
     else drawShot(fx,shot)
   }
   for(const shot of arena.response?.shots||[])tracer(fx,shot,view)
