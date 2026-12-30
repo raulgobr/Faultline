@@ -103,10 +103,10 @@ export class Batch{
   // Parts of a model, in the space of a body at offset and q, or in the
   // world. Written without temporary objects: this is the hottest loop.
   // `tag` is added to the material, see tracks.js.
-  parts(parts,offset=null,q=ID,tag=0){
+  parts(parts,offset=null,q=ID,tag=0,from=0,to=parts.length){
     let shape,list
     const {x,y,z,w}=q
-    for(let k=0;k<parts.length;k++){
+    for(let k=from;k<to;k++){
       const a=parts[k],{p,s,q:r,color=0xffffff}=a
       if(a.shape!==shape){shape=a.shape;list=this.list(shape)}
       const i=list.extend(1),d=list.array

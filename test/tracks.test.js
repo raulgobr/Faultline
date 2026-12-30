@@ -2,7 +2,10 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Tracks,TRACKS,TAG} from '../src/game/tracks.js'
 import {Batch,bodyModel} from '../src/game/batches.js'
-import {part,rot,vec} from '../src/game/common.js'
+import {ID,part,rot,vec} from '../src/game/common.js'
+import {Crowd} from '../src/game/crowd.js'
+import {SceneBatches} from '../src/game/render-scene.js'
+import {Score} from '../src/game/score.js'
 
 const back=(tracks,n,x)=>{
   const r=tracks.rows,o=n*12
@@ -48,4 +51,26 @@ test('All parts of a body carry its number beside their material',()=>{
   batch.parts(parts)
   const {array,count}=batch.shapes.get('box'),tags=Array.from({length:count},(_,i)=>array[i*16+7])
   assert.deepEqual(tags.map(v=>[Math.floor(v/TAG),v%TAG]),[[7,6],[7,21],[9,6],[9,21],[0,6],[0,21]])
+})
+test('Trunk and head of a walking person carry two numbers, swinging limbs none',()=>{
+  const arena={city:{towers:[],props:[]},cars:[],ruins:[],score:new Score()},crowd=arena.crowd=new Crowd(arena)
+  while(crowd.people.length)crowd.remove(crowd.people.length-1)
+  crowd.refreshBins()
+  const a=crowd.add(vec(0,.02,20)),eye=vec(0,1.67,24),scene=new SceneBatches()
+  scene.eye=eye
+  const draw=()=>{
+    crowd.build({eye,q:ID,quality:'high',aspect:16/9})
+    scene.moving.reset()
+    scene.tracks.begin()
+    scene.placePeople(crowd,eye,false)
+    const all=[...scene.moving.shapes].flatMap(([shape,{array,count}])=>Array.from({length:count},(_,i)=>({shape,number:Math.floor(array[i*16+7]/TAG)})))
+    assert.equal(all.length,crowd.parts.length,'every part once')
+    return all
+  }
+  assert.ok(draw().every(o=>o.number===0))
+  a.p.z-=.02
+  const parts=draw(),of=shape=>parts.filter(o=>o.shape===shape).map(o=>o.number)
+  assert.ok(of('face')[0]>1)
+  assert.deepEqual([...new Set(['boot','thigh','handLeft'].flatMap(of))],[0])
+  assert.equal(new Set(parts.map(o=>o.number).filter(n=>n>1)).size,2)
 })

@@ -358,9 +358,22 @@ export class SceneBatches{
     moving.place(near?c.near:c.coarse,o.p,o.q,tag)
     if(near&&o.fractureParts)moving.place(this.model(o.fractureParts),o.p,o.q,tag)
   }
+  // Trunk and head are rigid and can be followed from picture to picture.
+  // Arms and legs swing around them.
+  packPeople({parts,rig}){
+    const {moving,tracks}=this
+    let next=0
+    for(let i=0;i<(rig?.marked??0);i++){
+      const {key,p,q,from,to}=rig.marks[i]
+      moving.parts(parts,null,ID,0,next,from)
+      moving.parts(parts,null,ID,tracks.follow(key,p,q)*TAG,from,to)
+      next=to
+    }
+    moving.parts(parts,null,ID,0,next)
+  }
   placePeople(crowd,eye,castShadows){
     for(const a of crowd.people||[])this.ground.foot(a,a.p.distanceToSquared(eye))
-    this.moving.parts(crowd.parts)
+    this.packPeople(crowd)
     if(!castShadows)return
     const boxes=this.shadowObjects.list('box')
     for(const a of crowd.parts)if(a.s.y>.24)boxes.push(a.p,a.s,a.q,0xffffff,0,0,a.coverage??1)
