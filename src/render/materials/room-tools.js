@@ -48,13 +48,15 @@ vec3 timber(inout Surface s,RoomFace f,vec3 tone,vec2 m,float key){
   dent(s,f,vec2(0.,fibre*.10));
   return tone*(.80+.26*band*ring+.20*ring+.34*fibre);
 }
-// Stone with cloudy ground and thin branching veins.
+// Stone with cloudy ground and a few long veins that fade in and out.
 vec3 marble(vec3 tone,vec2 m,float px){
-  vec2 q=m+.55*vec2(noise2(m*1.3),noise2(m*1.3+7.7));
-  float a=abs(noise2(q*vec2(1.5,2.3))-.5),b=abs(noise2(q*vec2(4.1,5.3)+3.1)-.5);
-  float vein=(1.-smoothstep(0.,.035+px*2.,a))*.8+(1.-smoothstep(0.,.028+px*4.,b))*.35;
-  float cloudy=noise2(m*.9+2.)*.6+noise2(m*3.7)*.4,light=step(.32,luma(tone));
-  return mix(tone*(.82+.36*cloudy),mix(vec3(.55,.52,.47),tone*.42,light),vein*(.35+.5*noise2(m*2.3)));
+  vec2 warp=vec2(noise2(m*.9+3.),noise2(m*.9+11.))*1.5+vec2(noise2(m*3.1),noise2(m*3.1+5.))*.35;
+  float run=dot(m,vec2(.62,.78))*1.15+dot(warp,vec2(1.05,.9)),fine=dot(m,vec2(-.55,.83))*3.3+dot(warp,vec2(2.6,1.7));
+  float a=abs(fract(run)-.5),b=abs(fract(fine)-.5),show=noise2(m*1.4+21.);
+  float vein=(1.-smoothstep(0.,.012+.05*show+px*2.,a))*smoothstep(.3,.75,show)+(1.-smoothstep(0.,.03+px*5.,b))*.4*smoothstep(.55,.9,noise2(m*2.2+31.));
+  float cloudy=noise2(m*1.1+2.)*.55+noise2(m*4.3)*.3+noise2(m*13.)*.15;
+  vec3 streak=luma(tone)<.3?mix(tone,vec3(.6,.57,.51),.55):tone*vec3(.42,.40,.38);
+  return mix(tone*(.78+.42*cloudy),streak,min(vein,1.)*.62);
 }
 // Square or oblong tiles with sunk joints. Returns the number of the tile.
 vec2 tiled(inout Surface s,RoomFace f,vec2 m,vec2 tile,float joint,vec3 grout,float shift){
