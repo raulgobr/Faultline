@@ -172,6 +172,7 @@ export class Arena {
     this.held = obj
     obj.thrown = 0
     obj.grip = null
+    obj.unpaid = false
     this.physics.hold(obj,true)
     obj.body.setAngvel(this.scatter(.6),true)
     this.emit('grab',obj.p.clone(),1)
@@ -916,6 +917,7 @@ export class Arena {
       rubble:true, active:true, kind:'rubble'
     }
     obj.p.y = Math.max(this.streetHeight(obj.p)+s.y*.5+.03,obj.p.y)
+    obj.unpaid = this.unpaid
     this.addRubble(obj,velocity)
     return obj
   }
@@ -1038,6 +1040,12 @@ export class Arena {
   resolve(a,b,hit) {
     if(!a || !b)return
     if(a===this.held || b===this.held)return ram(this,a,b,hit)
+    // What a responder's shell broke loose is not the player's doing either,
+    // unless the player throws something at it.
+    if((a.unpaid||b.unpaid)&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+      this.unpaid=true
+      try{return this.resolve(a,b,hit)}finally{this.unpaid=false}
+    }
     if(a.active&&!a.body||b.active&&!b.body)return
     const {point,normal}=hit
     // Retain the actual contact patch even for soft landings, or for a
