@@ -1,6 +1,8 @@
 import {vec,UP,FORWARD} from './common.js'
 import {CrowdRig} from './crowd-model.js'
 import {displayWalk} from './crowd-motion.js'
+import {outfit} from './crowd-outfit.js'
+import {BodyPool} from './crowd-bones.js'
 import {clock} from './crowd-pose.js'
 
 // Everything the street crowd shows: which people are in view, at which level
@@ -24,10 +26,13 @@ export function recordPose(crowd,a,sample){
 
 // Memory of the display alone: the level last drawn, how far the arms are over
 // the head and where the eyes are drawn to. Everything eases, nothing pops.
-const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0})
+// The last three belong to the smooth bodies: the row in the last picture and
+// its number, and how much powder a cloud has left on the clothes.
+const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,row:-1,serial:-1,dust:0})
 const ease=(from,to,rate)=>Math.abs(to-from)<.004?to:from+(to-from)*rate
 function react(crowd,a,dt){
   const figure=a.figure??=memory(),{spectacle}=crowd
+  if(a.dusted>crowd.time)figure.dust=Math.min(1,(figure.dust??0)+dt*.45)
   if(a.dead||a.role!=='civilian')return figure
   let brace=0,look=0
   if(a.panic>0&&!a.injury&&!a.airborne){
@@ -59,9 +64,32 @@ function level(figure,d2,full,medium){
   return figure.lod=d2<near*near?0:d2<mid*mid?1:2
 }
 
+// People as smooth bodies, one run per model and level of detail. `queue`
+// holds the people of each run while the crowd is looked through.
+const queue=[]
+function queued(library,person,lod){
+  const {style}=person,model=library.choose(outfit(style,person.occupation??person.role),person.occupation??person.role)
+  const i=model*3+lod
+  ;(queue[i]??=[]).push(person)
+}
+function drawBodies(crowd,view,field){
+  const {rig,bodies}=crowd
+  bodies.begin(view.people,crowd.time)
+  rig.bodies=bodies
+  for(let i=0;i<queue.length;i++){
+    const list=queue[i],lod=i%3
+    if(!list?.length)continue
+    bodies.group((i-lod)/3,lod)
+    for(const person of list)rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field))
+    list.length=0
+  }
+  rig.bodies=null
+}
+
 export function drawCrowd(crowd,view){
-  const {rig,occupants}=crowd
+  const {rig,occupants}=crowd,library=view.people
   rig.begin()
+  crowd.bodies=library?crowd.bodies??new BodyPool():null
   crowd.jets.length=0
   const detail=Math.min(crowd.arena.detail??2,view.quality==='low'?0:view.quality==='medium'?1:2)
   const {far}=bands[detail]
@@ -86,11 +114,13 @@ export function drawCrowd(crowd,view){
       Math.abs(shift.dot(right))>depth*horizontal+2))continue
     if(d>144&&!person.jet&&occupants.sight.hidden(shift.x,shift.y+.87,shift.z,1.3,1.48,1.3))continue
     const lod=level(react(crowd,person,dt),d,full,medium)
-    rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field))
+    if(library)queued(library,person,lod)
+    else rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field))
     if(person.jet){
       rig.hose(person)
       crowd.jets.push(person)
     }
   }
+  if(library)drawBodies(crowd,view,field)
   return rig.parts
 }

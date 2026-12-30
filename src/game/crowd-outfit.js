@@ -62,7 +62,9 @@ export function outfit(style,role){
 function choose(style,role){
   // One shape for every look keeps the drawing code on its fast path.
   const look={civilian:role==='civilian',woman:false,torso:'tee',hair:'hairCrop',waist:1,limbs:1,bareShins:false,drape:null,skirt:0,
-    shirt:0,tie:0,satchel:false,hat:null,hatColor:0,vest:0,badge:0,belt:false,pouches:false,pack:0,stripes:0,tank:0,turn:0,seed:0}
+    shirt:0,tie:0,satchel:false,hat:null,hatColor:0,vest:0,badge:0,belt:false,pouches:false,pack:0,stripes:0,tank:0,turn:0,seed:0,
+    // The smooth body that the renderer's library gave to this person.
+    library:null,body:0}
   const roll=dice(style)
   if(look.civilian)civilian(style,look,roll)
   else Object.assign(look,uniforms[role])
