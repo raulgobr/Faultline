@@ -203,7 +203,7 @@ void facadeInside(inout Surface s,Site a){
   vec2 size=vec2(span.x-2.*l.pier,l.head-l.sill),p=spot-vec2(.5*span.x,.5*(l.head+l.sill));
   float glass=share(p.x/span.x,(size.x-2.*l.frame)/span.x,hm.x/span.x)*share(p.y/span.y,(size.y-2.*l.frame)/span.y,a.h.y);
   s.albedo=mix(vec3(.5,.48,.44),vec3(.03),glass);
-  pbr(s,PLASTER,a.metres*.4,a.along,a.up,1.-glass);
+  pbr(s,PLASTER,a.metres*.5,a.along,a.up,1.-glass);
   s.rough=mix(s.rough,.06,glass);
   s.f0=mix(.04,l.f0,glass);
   s.emit=glass*streetShade()*l.pass*.8;
@@ -214,7 +214,7 @@ const entry=`
 void facadeSurface(inout Surface s){
   if(abs(face.z)<.8){
     s.albedo=vec3(.24,.225,.205);
-    pbr(s,CONCRETE_ROUGH,plane*.4,basisAround(N)[0],basisAround(N)[1],1.);
+    pbr(s,CONCRETE_ROUGH,plane*1.25,basisAround(N)[0],basisAround(N)[1],1.);
     return;
   }
   Site a=facadeSite();
