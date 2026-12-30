@@ -1,0 +1,270 @@
+import {vec,H} from './common.js'
+import {cell,curbWalk} from './crowd-grid.js'
+import {crewHeight} from './crowd-person.js'
+import {exposedRooms} from './interior.js'
+import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
+
+const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
+  auto:24,pierce:24,enemyShot:21,cannon:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8}
+const empties={blast:true,collapse:true,shatter:true,impact:true,fire:true}
+const sq=(x,z)=>x*x+z*z
+const ahead=vec(),behind=vec()
+
+export function alarm(crowd,a,source,relay=true){
+  if(!a.panic && a.from&&!a.crossing){
+    ahead.subVectors(a.dest.p,a.p)
+    if(ahead.dot(behind.subVectors(source,a.p))>0)[a.dest,a.from]=[a.from,a.dest]
+  }
+  a.threat.copy(source)
+  a.panic=Math.max(a.panic,6+crowd.rng()*7)
+  a.wait=0
+  a.heardAt=0
+  a.due=0
+  a.warnUntil=relay?crowd.time+1.6:0
+}
+
+export function warn(crowd,a,source,delay,indirect){
+  const when=crowd.time+delay
+  if(a.heardAt&&a.heardAt<=when)return
+  a.threat.copy(source)
+  a.heardAt=when
+  a.indirect=indirect
+  a.due=Math.min(a.due,crowd.tick+crowd.ticksUntil(when))
+}
+
+function hear(crowd,p,limit){
+  let checked=false
+  crowd.nearby(p,limit,a=>{
+    if(a.role!=='civilian')return
+    const d2=sq(a.p.x-p.x,a.p.z-p.z)+(a.p.y-p.y)**2*.23
+    if(d2>=limit*limit)return
+    if(a.panic){
+      if(d2<a.p.distanceToSquared(a.threat))a.threat.copy(p)
+      a.panic=Math.max(a.panic,4)
+      return
+    }
+    if(a.heardAt&&a.heardAt<crowd.time+.17)return
+    // Reuse a single visibility mask for the whole event. The delay
+    // behind cover allows both sound and nearby witnesses to reach them.
+    if(!checked){
+      checked=true
+      crowd.witness.update(crowd.arena.city.towers,p)
+    }
+    const hidden=crowd.witness.hidden(a.p.x-p.x,a.p.y+1.44-p.y,a.p.z-p.z,.18,.26,.18)
+    const lag=.067+crowd.rng()*.135+Math.sqrt(d2)/330+(hidden?.52:0)
+    crowd.warn(a,p,lag,false)
+  })
+}
+
+// Send a few residents to the street, at most every 14 seconds per building.
+function emptyLobby(crowd,tower,p,distance){
+  if(crowd.time<(crowd.evacuation.get(tower)??0))return
+  crowd.evacuation.set(tower,crowd.time+14)
+  const n=Math.floor(3+crowd.rng()*(distance<100?5:3))
+  const block=crowd.blocks.get(cell(tower.x,tower.z))
+  // The narrow addresses along the waterfront share a party wall.
+  // Route evacuees to an exterior door on their own side of the block.
+  const place=tower.x!==block?.x?'x':tower.z!==block?.z?'z':crowd.rng()<.5?'x':'z'
+  const side=Math.sign(tower[place]-block?.[place])||Math.sign(tower[place]-p[place])||1
+  for(let i=0;i<n;i++)crowd.schedule(tower,p,.28+i*.38+crowd.rng()*.31,{place,side})
+}
+
+function openings(tower,block,p){
+  const holes=[]
+  for(const row of tower.rows){
+    if(!row.f||!row.scar)continue
+    for(const t of row.tiles){
+      if(!t.wall||t.alive||t.p.distanceToSquared(p)>=225)continue
+      const axis=t.i===0||t.i===tower.nx-1?'x':'z'
+      // A party wall is an exit only above the neighboring roof.
+      if((t.p[axis]-tower[axis])*(tower[axis]-block?.[axis])<0&&
+        !block?.towers.some(b=>b!==tower&&b.rows.length&&b.top<t.p.y-H*.5))continue
+      holes.push(t)
+    }
+  }
+  return holes
+}
+function leapOut(crowd,tower,p){
+  if(crowd.time<(crowd.windows.get(tower)??0))return
+  const holes=openings(tower,crowd.blocks.get(cell(tower.x,tower.z)),p)
+  if(!holes.length)return
+  crowd.windows.set(tower,crowd.time+7.5)
+  holes.sort((a,b)=>a.p.y-b.p.y)
+  for(let i=0;i<Math.min(2,holes.length);i++)
+    crowd.schedule(tower,p,.11+i*.32+crowd.rng()*.22,{hole:holes[i]})
+}
+
+export function event(crowd,kind,p,size=1){
+  const minor=kind==='impact'&&size<5
+  const radius=minor?14:danger[kind]
+  if(!radius||!p)return
+  if(minor){
+    if(crowd.time<crowd.nextMinor)return
+    crowd.nextMinor=crowd.time+.12
+  }
+  hear(crowd,p,radius+Math.min(18,size))
+  if(minor||!empties[kind])return
+  const range=kind==='collapse'?35:kind==='shatter'?6:14+size*.72
+  for(const tower of crowd.arena.city.towers){
+    if(!tower.rows.length)continue
+    const distance=sq(Math.max(0,Math.abs(p.x-tower.x)-tower.w*.5),Math.max(0,Math.abs(p.z-tower.z)-tower.d*.5))
+    if(distance>=range*range)continue
+    crowd.occupants.alarm(tower,crowd.time)
+    emptyLobby(crowd,tower,p,distance)
+    if(kind==='shatter')leapOut(crowd,tower,p)
+  }
+}
+
+export function schedule(crowd,tower,p,delay,entry){
+  if(crowd.queue.length+crowd.people.length>=crowd.evacuationLimit){
+    // Recycle distant evacuees before a fresh blast fills the same budget.
+    // Ordinary walkers and responders keep their routes throughout the run.
+    const i=crowd.people.findIndex(a=>a.transient&&a.transient<crowd.time+39&&
+      crowd.canRecycle(a)&&a.p.distanceToSquared(crowd.eye)>123**2&&a.p.distanceToSquared(p)>97**2)
+    if(i<0)return
+    crowd.remove(i)
+  }
+  const job={at:crowd.time+delay,source:p.clone(),tower,offset:(crowd.rng()-.5)*1.1,floor:0,...entry}
+  if(job.hole){
+    const {place,side}=outerSide(tower,job.hole)
+    job.place=place
+    job.side=side
+    job.floor=Math.floor((job.hole.p.y-tower.base)/H)
+    job.velocity=vec(0,1.84+crowd.rng(),0)
+    job.velocity[place]=side*(2.05+crowd.rng()*1.34)
+    job.velocity[place==='x'?'z':'x']=crowd.rng()*2-1
+    // An unsafe opening stays available to uncover(), which routes its
+    // residents toward cover inside the surviving floor instead.
+    if(!planExit(crowd,job))return
+  }
+  if(!crowd.occupants.reserve(job,crowd.time))return
+  crowd.queue.push(job)
+  return job
+}
+
+// Returns true when this resident goes back to waiting behind a blocked door.
+function turnBack(crowd,job,exit,blocked){
+  const {hole,tower:b,resident}=job
+  if(blocked&&(job.retries??0)<8&&canWaitForDoor(job)){
+    job.retries=(job.retries??0)+1
+    job.retryAt=crowd.time+.25*job.retries
+    crowd.occupants.status(resident,'waiting')
+    crowd.queue.push(job)
+    return true
+  }
+  resident.trip=null
+  if(blocked){
+    const missing=resident.detached||job.row!==b.rows[job.floor]
+    crowd.occupants.status(resident,missing?'displaced':'sheltered')
+  }
+  // Traffic or falling debris can spoil a viable landing between
+  // the initial hit and takeoff. Keep this person inside if possible.
+  if(!exit&&hole&&job.row===b.rows[job.floor]&&
+    b.rows[job.floor-1]?.tiles[hole.i*b.nz+hole.j]?.alive&&
+    crowd.indoors<16&&crowd.people.length<crowd.evacuationLimit){
+    crowd.takeCover(b,job.floor,job.room,resident,crowd.occupants.walls.get(b).alarm)
+  }
+  return false
+}
+
+export function escape(crowd,job){
+  if(job.cancelled)return
+  const {hole,source,tower:b}=job
+  const exit=planExit(crowd,job)
+  const blocked=!exit||crowd.people.length>=crowd.maxPeople
+  if(job.resident&&turnBack(crowd,job,exit,blocked)||blocked)return
+  const {p,place,side}=exit
+  const a=crowd.add(p)
+  a.evacuating=b
+  if(job.resident){
+    a.resident=job.resident
+    crowd.occupants.status(a.resident,'active')
+  }
+  if(job.style)a.style=job.style
+  crowd.alarm(a,source)
+  a.face.set(0,0,0)
+  a.face[place]=side
+  a.exit=p.clone()
+  a.exitAxis=place
+  const block=crowd.blocks.get(cell(b.x,b.z))
+  a.exit[place]=(block?.[place]??b[place])+side*curbWalk
+  if(crowd.buried(a.exit))a.exit=null
+  a.transient=crowd.time+32+crowd.rng()*20
+  if(hole){
+    a.airborne=true
+    a.landing=exit.land
+    a.v.copy(job.velocity)
+    a.exit=null
+  }
+  return a
+}
+
+export function takeCover(crowd,b,f,bay,resident,alarm){
+  const pose=crowd.occupants.locate(resident,bay,crowd.time,alarm,f)
+  if(pose.visibility<.56)return false
+  if(resident.trip)resident.trip.cancelled=true
+  resident.trip=null
+  crowd.occupants.status(resident,'active')
+  const a=crowd.add(pose.p.clone())
+  a.resident=resident
+  a.evacuating=b
+  a.style=pose.style
+  a.phase=pose.phase
+  a.face.copy(pose.face)
+  a.indoor=b
+  crowd.indoors++
+  crowd.alarm(a,bay.p)
+  a.cover=vec(b.x+Math.sin(resident.seed)*1.6,b.base+H*f,b.z+Math.cos(resident.seed)*1.6)
+  a.transient=crowd.time+10+resident.seed
+  return true
+}
+
+const before=(a,b)=>a.priority<b.priority||a.priority===b.priority&&
+  (a.d2<b.d2||a.d2===b.d2&&a.resident.seed<b.resident.seed)
+
+// Keep only a few candidates, independent of the order tiles fractured.
+// Direct exposure comes first, then unsupported bays and nearby rooms.
+function rankExposed(crowd,b,block,broken,limit){
+  const blast=crowd.arena.openingImpact
+  const origin=blast?.p??vec()
+  if(!blast){
+    for(const tile of broken)origin.add(tile.p)
+    origin.multiplyScalar(1/broken.length)
+  }
+  const picks=[]
+  for(const t of exposedRooms(b,broken)){
+    const f=Math.floor((t.p.y-b.base)/H)
+    if(!block.levels[f]||crowd.time-block.alarm>f*.14+5.25)continue
+    const unsupported=f>0&&!b.rows[f-1]?.tiles[t.i*b.nz+t.j]?.alive
+    for(const bay of block.levels[f]){
+      if(bay.tile!==t)continue
+      for(const resident of bay.people){
+        if(resident.away||resident.trip?.hole)continue
+        const pose=crowd.occupants.locate(resident,bay,crowd.time,block.alarm,f)
+        if(pose.visibility<.56)continue
+        const d2=sq(pose.p.x-origin.x,pose.p.z-origin.z)+(pose.p.y+crewHeight(resident)-origin.y)**2
+        const pick={f,bay,resident,d2,priority:blast&&d2<blast.radius**2?0:unsupported?1:2}
+        let i=0
+        while(i<picks.length&&!before(pick,picks[i]))i++
+        if(i>=limit||picks.some(p=>p.resident===resident))continue
+        picks.splice(i,0,pick)
+        if(picks.length>limit)picks.pop()
+      }
+    }
+  }
+  return picks
+}
+
+// Transfer people on a newly exposed floor to the existing simulation.
+// They share the street crowd's hit grid, evacuation and physics budgets.
+export function uncover(crowd,b,broken){
+  const block=crowd.occupants.walls.get(b)
+  if(!block)return
+  crowd.occupants.alarm(b,crowd.time)
+  const limit=Math.min(5,16-crowd.indoors,crowd.evacuationLimit-crowd.people.length-crowd.queue.length)
+  if(!broken.length)return
+  if(limit>0)for(const {f,bay,resident} of rankExposed(crowd,b,block,broken,limit)){
+    crowd.takeCover(b,f,bay,resident,block.alarm)
+  }
+  crowd.occupants.lostSupports(block,broken,crowd.time)
+}
