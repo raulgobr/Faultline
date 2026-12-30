@@ -3,6 +3,7 @@ import {vec,quat,clamp,UP} from './common.js'
 import {onLand,waterPoint} from './world.js'
 import {buildMissile,poseMissile,RAILS} from './fighter-model.js'
 import {cover} from './spawn-sight.js'
+import {blame} from './score.js'
 
 // Guided missiles of the F-16s. The seeker follows the player along a clear line
 // and otherwise makes for the place where it last saw them. It cannot turn as
@@ -68,7 +69,7 @@ function seek(response,m,t){
   if(t>=m.lookAt){
     m.lookAt=t+LOOK
     const d=aim.subVectors(player.eye,m.p).length()
-    m.homing=!response.hidden&&!(player.arrival>0)&&(d<4||!cover(arena,m.p,aim.divideScalar(d),d-1,m.unit.body?m.unit:null))
+    m.homing=!m.blind&&!response.hidden&&!(player.arrival>0)&&(d<4||!cover(arena,m.p,aim.divideScalar(d),d-1,m.unit.body?m.unit:null))
   }
   if(!m.homing)return
   m.goal.copy(player.eye)
@@ -91,14 +92,13 @@ function guide(m,dt){
 
 // What responders blow up earns the player nothing, not even stars.
 function explode(response,m,p,way,hit){
-  const {arena,player}=response,{missiles}=response,before=arena.unpaid
+  const {arena,player,missiles}=response
   missiles.splice(missiles.indexOf(m),1)
-  arena.unpaid=true
-  try{
+  blame(arena,true,()=>{
     arena.blast(p.clone(),BLAST,way,hit,null,m)
     const bowl=hit?.obj?.kind==='ground'&&onLand(p.x,p.z)&&arena.craters?.hit(p,BLAST,false)
     if(bowl)arena.excavate(bowl,p)
-  }finally{arena.unpaid=before}
+  })
   const d=gap.subVectors(player.eye,p).length()
   if(d>HURT||response.hidden)return
   gap.divideScalar(Math.max(.1,d))

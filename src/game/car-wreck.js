@@ -1,6 +1,7 @@
 import {vec,ID,UP,MAT,clamp,toVec} from './common.js'
 import {detachPanels} from './traffic.js'
 import {driverImpact} from './drivers.js'
+import {blame} from './score.js'
 
 // Whoever hit or moved a vehicle last is credited with its loss, unless that
 // was one of the city's own missiles.
@@ -13,9 +14,7 @@ export function writeOff(arena,car){
 // The tank goes up. What the explosion breaks belongs to the same cause.
 export function explodeCar(arena,obj){
   if(obj.wrecked||!obj.body)return
-  const before=arena.unpaid
-  arena.unpaid=!!(before||obj.unpaid)
-  try{explode(arena,obj)}finally{arena.unpaid=before}
+  blame(arena,obj.unpaid,()=>explode(arena,obj))
 }
 function explode(arena,obj){
   arena.activate(obj)

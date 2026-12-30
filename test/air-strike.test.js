@@ -6,7 +6,7 @@ import {Player} from '../src/game/player.js'
 import {Response} from '../src/game/response.js'
 import {Targets} from '../src/game/targets.js'
 import {launchMissile} from '../src/game/missiles.js'
-import {vec,FORWARD} from '../src/game/common.js'
+import {vec} from '../src/game/common.js'
 
 await Physics.ready()
 
@@ -211,5 +211,4 @@ test('the aim leads a crossing jet to where the round meets it',t=>{
   }
   assert.ok(nearest<8,'misses by '+nearest)
   r.units.length=0
-  assert.ok(FORWARD.z===-1)
 })

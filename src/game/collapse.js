@@ -141,6 +141,7 @@ function strikeBlock(arena,s,at,radius,dir,round){
 
 // Whoever started a chain of damage is paid for everything in it. Nobody is
 // for what the missiles of the city's own forces have started.
+const FREE={unpaid:true}
 const charge=(arena,chain)=>{arena.unpaid=!!chain?.unpaid}
 export function advanceFalls(arena,dt){
   try{advance(arena,dt)}finally{arena.unpaid=false}
@@ -443,7 +444,7 @@ export function lower(arena,b,chain){
   if(!lost)return
   b.top=b.base+b.rows.length*H
   b.levels=b.rows.length
-  arena.score.destroy(b,lost,chain)
+  arena.score.destroy(b,lost,arena.unpaid?FREE:chain)
   arena.crowd?.occupants?.detach(b,arena.crowd.time)
   arena.changed.add(b)
 }

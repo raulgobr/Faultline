@@ -2,6 +2,7 @@ import {H,ID,MAT,PITCH,clamp,part,rot,seeded,vec} from './common.js'
 import {landAt,onLand} from './world.js'
 import {groundLoad} from './rubble-impact.js'
 import {engulf,sinkWedged} from './burial.js'
+import {blame} from './score.js'
 
 // These are the compacted remains. Airborne pieces and loose, movable debris
 // keep their own solver bodies and recycling budget.
@@ -108,11 +109,7 @@ function grow(arena,r){
   const h=rise+(rng()-.5)*.032+(last?0:r.fill??0)
   const step={p:vec(x,r.p.y+r.s.y+h*.5,z),s:vec(w,h,d),q:ID,finish:r.latest}
   const before=r.volume
-  if(!r.elevated&&arena.active){
-    const unpaid=arena.unpaid
-    arena.unpaid=!!(unpaid||r.latest?.chain?.unpaid)
-    try{engulf(arena,r,step)}finally{arena.unpaid=unpaid}
-  }
+  if(!r.elevated&&arena.active)blame(arena,r.latest?.chain?.unpaid,()=>engulf(arena,r,step))
   r.steps.push(step)
   r.s.y+=h
   r.revision=++arena.ruinRevision

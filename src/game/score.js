@@ -7,6 +7,13 @@ export const DESTRUCTION={
 export const FATALITIES={
   civilian:'Civilians',officer:'Police officers',trooper:'Soldiers',firefighter:'Firefighters'
 }
+// What happens in `work` is the doing of the city's own forces, if `unpaid`. It
+// gives the player neither points nor stars.
+export function blame(arena,unpaid,work){
+  const before=arena.unpaid
+  arena.unpaid=!!(before||unpaid)
+  try{return work()}finally{arena.unpaid=before}
+}
 const personnel={patrol:'officer',apc:'trooper',engine:'firefighter',civilian:'civilian'}
 
 export class Score {

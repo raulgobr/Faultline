@@ -226,8 +226,10 @@ function checkLanes(a,b){
   const u=blockedPanel(b)
   if(!u)return
   b.roadOpen=false
-  a.score.destroy(b)
-  a.award(u.p,3600,'structure')
+  if(!a.unpaid&&!b.unpaid){
+    a.score.destroy(b)
+    a.award(u.p,3600,'structure')
+  }
   a.bridgeLost?.(b,u,u.p.clone())
 }
 

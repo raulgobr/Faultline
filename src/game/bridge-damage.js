@@ -86,6 +86,8 @@ function pierHit(a,u,local,p,n,energy,dir){
 function hitMember(a,u,p,n,dir,energy,radius=0){
   if(!u.standing||!u.visible||energy<.019)return false
   const b=u.bridge
+  // Whoever hit it last answers for the lanes that close later.
+  b.unpaid=!!a.unpaid
   const local=p.clone().sub(u.p).applyQuaternion(u.q.clone().invert())
   if(u.role==='deck'){
     if(!deckHit(a,u,local,p,n,energy,radius))return false

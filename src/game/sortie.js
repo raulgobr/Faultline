@@ -4,6 +4,7 @@ import {WATER,onLand,waterPoint} from './world.js'
 import {updateUnit} from './fleet.js'
 import {cover,inView} from './spawn-sight.js'
 import {approach,launchMissile} from './missiles.js'
+import {blame} from './score.js'
 
 // The two F-16s of the sixth star. Each runs in from far away, fires on the way,
 // roars past the target, pulls up into a hard turn and comes back from another
@@ -208,6 +209,7 @@ export function wound(response,u,p,amount,dir){
   arena.emit('spark',p.clone(),Math.min(amount*.04,3),dir)
   if(u.failing||u.hp>u.maxHp*.45)return
   u.failing=true
+  u.unpaid=!!arena.unpaid
   u.failureAt=arena.time
   u.smokeAt=u.burner=0
   u.spin=(u.stick.roll<0?-1:1)*(1.5+response.rng()*1.4)
@@ -233,22 +235,23 @@ function plunge(response,u,dt){
   return false
 }
 
-// Whoever brought it down answers for the damage where it lands.
+// Whoever brought it down answers for the damage where it lands. A healthy jet
+// that flies into something has only itself to blame, unless the player holds
+// or has thrown what it hit.
 function crash(response,u,wall,sea){
   const {arena}=response,dir=f.copy(u.v).normalize().clone(),p=(wall?.p??sea??u.p).clone()
-  const before=arena.unpaid
-  arena.unpaid=!u.failing
-  try{
+  const obstacle=wall?.obj,struck=obstacle&&(obstacle===arena.held||obstacle.thrown>0)
+  blame(arena,u.failing?u.unpaid:!struck,()=>{
     if(sea)arena.emit('splash',p,11)
-    arena.blast(p.clone(),wall?11:7,dir,wall?.obj?.kind==='tower'?arena.physics.ray(u.p,dir,wall.dist+3,u,true):null,u)
-    const bowl=wall?.obj?.kind==='ground'&&onLand(p.x,p.z)&&arena.craters?.hit(p,14,false)
+    arena.blast(p.clone(),wall?11:7,dir,obstacle?.kind==='tower'?arena.physics.ray(u.p,dir,wall.dist+3,u,true):null,u)
+    const bowl=obstacle?.kind==='ground'&&onLand(p.x,p.z)&&arena.craters?.hit(p,14,false)
     if(bowl)arena.excavate(bowl,p)
-    u.crashed=true
+    u.crashed=u.landed=true
     u.failing=false
     u.p.copy(p).addScaledVector(dir,-5)
     u.v.copy(dir).multiplyScalar(15).setY(Math.max(1.5,-dir.y*4))
     u.body.setTranslation(u.p,true)
     response.damage(u,p,u.hp,dir)
-  }finally{arena.unpaid=before}
+  })
   return false
 }

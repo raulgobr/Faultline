@@ -1,6 +1,6 @@
 import {Euler} from 'three'
 import {vec,quat,rot,seeded,TAU,PITCH,clamp,damp,FORWARD,UP,MAT,ARMOR_DELAY} from './common.js'
-import {buildUnit,updateUnit,shedRotor,rememberRotor,strikeRotor} from './fleet.js'
+import {buildUnit,updateUnit,rememberRotor,strikeRotor} from './fleet.js'
 import {bridgeShot} from './bridge-damage.js'
 import {shellStrike} from './autocannon.js'
 import {waterPoint} from './world.js'
@@ -12,6 +12,8 @@ import {pedestrianHead} from './crowd-model.js'
 import {cover,inView,flyIn} from './spawn-sight.js'
 import {enter,flySortie,wound} from './sortie.js'
 import {advanceMissiles,upset} from './missiles.js'
+import {advanceWrecks} from './unit-wrecks.js'
+import {blame} from './score.js'
 
 // Each new building is a separate incident. Subsequent shears of the
 // same tower add only newly lost floors. An arcade combo never changes this.
@@ -608,6 +610,7 @@ export class Response {
     this.disabled=t
     this.hp=100
     this.level=this.points=this.minorDamage=this.warning=0
+    for(const m of this.missiles)m.blind=true
     this.searching=this.hadObservers=false
     this.lostAt=undefined
     this.arena.emit('disabled',this.player.eye.clone(),1)
@@ -667,6 +670,7 @@ export class Response {
     // failing rotor's residual thrust, gravity and contacts move the craft.
     this.arena.activate(u)
     u.failing=true
+    u.unpaid=!!this.arena.unpaid
     u.failureAt=this.arena.time
     u.smokeAt=0
     u.fired=0
@@ -706,6 +710,8 @@ export class Response {
 
   damage(u,p,amount,dir=UP,contactImpulse=null){
     if(!u.military||!u.body||u.hp<=0||amount<=0)return
+    // Whoever brought an aircraft down is credited when it finally crashes.
+    if(u.failing&&u.unpaid&&!this.arena.unpaid)return blame(this.arena,true,()=>this.damage(u,p,amount,dir,contactImpulse))
     if(u.kind==='fighter'&&!u.crashed){
       wound(this,u,p,amount,dir)
       if(amount>8){
@@ -752,69 +758,14 @@ export class Response {
       if(a.mat===MAT.GLOW)a.mat=MAT.PLAIN
     }
     u.parts=u.full
-    this.wrecks.push({u,at:t+24,burst:!u.submerged&&u.kind!=='fighter',airborne:aircraft&&!u.submerged})
+    this.wrecks.push({u,at:t+24,burst:!u.submerged&&!u.landed,airborne:aircraft&&!u.submerged,unpaid:!!this.arena.unpaid})
     if(!this.arena.unpaid)this.arena.score.destroy(u)
     this.arena.award(u.p,u.kind==='engine'?150:u.kind==='fighter'?1500:620,'vehicle')
     if(!u.submerged)this.arena.emit('fire',u.p.clone(),u.kind==='tank'?4.2:3,null,u)
   }
 
   recycle(t,dt){
-    for(let i=this.wrecks.length-1;i>=0;i--){
-      const w=this.wrecks[i],u=w.u
-      if(!u.body){this.wrecks.splice(i,1);continue}
-      if(u.submerged){w.burst=w.airborne=false;continue}
-      if(w.burst){
-        w.burst=false
-        this.arena.blast(u.p.clone(),u.crashed?7.4:u.kind==='tank'?7:5,null,null,u)
-        if(u.crashed)this.arena.emit('impact',u.p.clone(),8,UP)
-      }
-      if(u.rotor&&w.at-t>19)updateUnit(u,dt,t,FORWARD)
-      if(w.airborne){
-        const velocity=u.body.linvel()
-        const falling=velocity.y
-        if(!u.rotorShed)strikeRotor(this.arena,u)
-        if(t-u.lostLift>.25&&!u.rotorShed){
-          shedRotor(this.arena,u)
-          this.arena.emit('shatter',u.p.clone(),3,UP)
-        }
-        if(!u.crashed&&w.down<-7 && falling>w.down+3.5 && u!==this.arena.held){
-          w.airborne=false
-          this.arena.blast(u.p.clone(),7.4,null,null,u)
-          this.arena.emit('impact',u.p.clone(),8,UP)
-        }
-        w.down=falling
-      }
-    }
-    // Keep nearby wreckage continuous across its nominal lifetime. Only
-    // spend an occlusion ray when a body is actually due for collection.
-    const excess=this.wrecks.length>12
-    let candidates
-    for(const w of this.wrecks){
-      const {u}=w
-      if(u===this.arena.held||w.burst||(!excess&&(w.at>t||w.review>t)))continue
-      const eye=this.player.eye, delta=u.p.clone().sub(eye)
-      const d=delta.length()
-      let visible=true
-      if(this.player.q){
-        const view=delta.clone().applyQuaternion(this.player.q.clone().invert())
-        visible=view.z<6&&Math.abs(view.x)<6-1.68*view.z&&Math.abs(view.y)<6-.83*view.z
-      }else if(this.player.dir)visible=delta.dot(this.player.dir)>-.15*d
-      if(visible&&d>18&&this.arena.physics?.ray){
-        const hit=this.arena.physics.ray(eye,delta.normalize(),d-4,u)
-        if(hit)visible=false
-      }
-      const settled=u.resting||u.body.isSleeping()
-      const protectedView=d<20||visible||!settled&&d<54
-      if(!excess&&protectedView){w.review=t+.8;continue}
-      const rank=(settled?130:0)+(visible?0:210)+Math.min(d,275)+(d<20?-380:0)
-        +(u.thrown?-330:0)+clamp(t-w.at,-24,24)
-      ;(candidates??=[]).push({w,rank,protectedView})
-    }
-    if(candidates)for(const {w,protectedView} of candidates.sort((a,b)=>b.rank-a.rank)){
-      if(this.wrecks.length<=12&&(w.at>t||protectedView))continue
-      this.arena.remove(w.u)
-      this.wrecks.splice(this.wrecks.indexOf(w),1)
-    }
+    advanceWrecks(this,t,dt)
   }
 
   // Fly on past the player, or straight away from them, and climb.

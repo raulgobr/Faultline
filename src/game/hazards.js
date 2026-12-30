@@ -208,8 +208,11 @@ export function advanceHazards(arena,dt){
   const {crowd}=arena
   if(!crowd?.hitBins?.size)return
   for(const s of arena.falling){
-    if(!s.hanging)trace(crowd,s,s.velocity,spin.copy(s.axis).multiplyScalar(s.spin),dt,3)
+    if(s.hanging)continue
+    arena.unpaid=!!s.unpaid
+    trace(crowd,s,s.velocity,spin.copy(s.axis).multiplyScalar(s.spin),dt,3)
   }
+  arena.unpaid=false
   for(const obj of arena.active){
     // A gripped object is harmless until it is swung hard.
     if(!obj.beforeV||obj===arena.held&&!swung(obj))continue

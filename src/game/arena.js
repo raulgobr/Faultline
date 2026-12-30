@@ -5,7 +5,7 @@ import {advanceMelee} from './melee.js'
 import {resolveContact} from './outcomes.js'
 import { district } from './district.js'
 import { Physics, gravity, halfExtent, stepSize, massOf } from './physics.js'
-import { Score } from './score.js'
+import { Score, blame } from './score.js'
 import { GuidedCars } from './guided-cars.js'
 import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, TrafficGrid, crashSeverity } from './traffic.js'
@@ -641,9 +641,7 @@ export class Arena {
 
   // The pieces answer to whoever moved the whole.
   split(obj,point,normal){
-    const unpaid=this.unpaid
-    this.unpaid=!!(unpaid||obj.unpaid)
-    try{split(this,obj,point,normal)}finally{this.unpaid=unpaid}
+    blame(this,obj.unpaid,()=>split(this,obj,point,normal))
   }
 
   piece(part,velocity,whole){return piece(this,part,velocity,whole)}
@@ -715,8 +713,7 @@ export class Arena {
     // What a responder's shell broke loose is not the player's doing either,
     // unless the player sends something into it.
     if((pace(a)>=pace(b)?a:b).unpaid&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
-      this.unpaid=true
-      try{return this.resolve(a,b,hit)}finally{this.unpaid=false}
+      return blame(this,true,()=>this.resolve(a,b,hit))
     }
     if(a.active&&!a.body||b.active&&!b.body)return
     const {point,normal}=hit

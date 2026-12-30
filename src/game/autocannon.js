@@ -103,6 +103,7 @@ function strike(arena,hit,dir){
   }else{
     arena.activate(obj)
     if(!obj.body)return
+    obj.unpaid=!!arena.unpaid
     const m=Math.max(.008,obj.body.mass())
     const impulse=dir.clone().multiplyScalar(clamp(1.46,0,m*26))
     obj.body.applyImpulseAtPoint(impulse,p,true)
