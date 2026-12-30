@@ -29,6 +29,7 @@ import { explodeCar, writeOff } from './car-wreck.js'
 import { exposeOffices } from './interior.js'
 import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
 import { intercept } from './missiles.js'
+import { advanceShell } from './tank-gun.js'
 import { launchVector, leadPath, markStrike } from './sighting.js'
 import { advanceHazards } from './hazards.js'
 import { releaseDispatch } from './dispatch.js'
@@ -313,6 +314,10 @@ export class Arena {
       const shot = this.projectiles[j]
       if(shot.kind==='auto'){
         if(!advanceRound(this,shot,dt))this.projectiles.splice(j,1)
+        continue
+      }
+      if(shot.kind==='shell'){
+        if(!advanceShell(this,shot,dt))this.projectiles.splice(j,1)
         continue
       }
       const dir = shot.v.clone().normalize()
