@@ -26,6 +26,9 @@ const frames=new WeakMap()
 // frame still points at cars, their drivers and the sidewalk graph.
 export function releaseDispatch(arena){
   frames.delete(arena)
+  // Work lists of the last step. They would keep the whole city in memory.
+  corridor.length=within.length=0
+  siren=driver.p=driver.s=null
 }
 
 // Project one body onto the street. Vehicles can become dynamic at any angle,
