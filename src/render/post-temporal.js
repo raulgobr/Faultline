@@ -29,7 +29,7 @@ vec2 tapC(vec2 f){return (1.-f)*(1.+f*(.78842+f*(-.61383+f*(-.35662+f*.17932))))
 //      g    number of frames collected so far
 // A third holds the same picture as plain radiance for bloom and reflections.
 const fragment=frameBlock+mathGLSL+trackBlock+squashGLSL+kernelGLSL+`
-uniform sampler2D hdrMap,gDepthMap,gNormalMap,gTrackMap,pastColor,pastPlace;
+uniform sampler2D hdrMap,gDepthMap,gNormalMap,gEmitMap,gTrackMap,pastColor,pastPlace;
 uniform vec3 lastEye;
 uniform float fresh;
 uniform mat4 deviceBack; // clip space of the device, from this picture to the last
@@ -84,10 +84,14 @@ void main(){
   // Things that move say how they got here. Of some, like walking people,
   // only the way of the camera is known: they are loose.
   int number=moving?int(texelFetch(gTrackMap,front,0).r*255.+.5):0;
-  bool loose=moving&&number==0;
+  // The smooth bodies of people-shaders.js know it for every pixel.
+  vec3 told=kind==2?texelFetch(gEmitMap,front,0).rgb:vec3(0.);
+  bool bent=moving&&told.b>.5,loose=moving&&number==0&&!bent;
+  if(bent)number=0;
   vec3 then=number>1?placeBefore(world,number):world;
   vec4 here=cleanViewProj*vec4(world,1.),before=prevViewProj*vec4(then,1.);
   vec2 at=here.xy/here.w,motion=(before.xy/before.w-at)*.5;
+  if(bent)motion=told.rg*screen.zw*vec2(mod(floor(told.b-.5),2.)>.5?-1.:1.,told.b>2.5?-1.:1.);
   if(device){
     // It sways in front of the camera, whatever the camera does.
     vec2 spot=(vec2(front)+.5)*screen.zw*2.-1.;
@@ -235,7 +239,7 @@ export class Temporal{
     const past=this.frames[this.index],next=this.frames[this.index^=1]
     const e=frame.lastEye
     next.bind()
-    this.filter.use().tex('hdrMap',hdr).tex('gDepthMap',g.depth).tex('gNormalMap',g.normal).tex('gTrackMap',g.track)
+    this.filter.use().tex('hdrMap',hdr).tex('gDepthMap',g.depth).tex('gNormalMap',g.normal).tex('gEmitMap',g.emit).tex('gTrackMap',g.track)
       .tex('pastColor',past.textures[0]).tex('pastPlace',past.textures[1])
       .set('lastEye',e.x,e.y,e.z)
       .set('deviceBack',frame.deviceBack.elements)

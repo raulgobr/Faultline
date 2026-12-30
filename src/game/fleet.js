@@ -151,7 +151,7 @@ export function updateUnit(u,dt,time,dir) {
   u.travel+=(u.reversing?-1:1)*dt*speed
   if(alive&&u.wheels.length)runningGear(u,dt,dt*speed)
   if(u.turret && alive){
-    const [pan,tilt,low,high]=(mounts[u.kind]??mounts.apc)
+    const [pan,tilt,low,high]=u.mount??mounts[u.kind]??mounts.apc
     const chin=u.kind==='helicopter'
     const traverse=chin?clamp(yaw,-1.91,1.91):yaw
     // The stabilizer takes up slack before the firing solution settles.

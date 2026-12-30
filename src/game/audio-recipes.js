@@ -1,5 +1,10 @@
 import {limit,random} from './audio-space.js'
 import {destruction} from './audio-destruction.js'
+import {arms} from './audio-arms.js'
+import {engineroom} from './audio-engines.js'
+import {folk} from './audio-people.js'
+import {breathing} from './audio-mask.js'
+import {doors} from './audio-indoors.js'
 
 // Tools, weapons and signals. `at` says where a sound lives. 'ear' stays with
 // the player, 'ui' also ignores slow motion and echoes, and anything else has
@@ -213,15 +218,16 @@ const street={
     const f=random(359,414),length=random(.59,1.29)
     s.sweep('sawtooth',f,f*.982,.085,length,0,.049)
     s.sweep('triangle',f*1.193,f*1.182,.13,length,.014,.044)
-  }},
-  panic:{gate:1.55,sources:2,fade:.8,send:.4,loud:()=>.2,play(s){
-    s.take('cries',{level:.24})
-    s.sweep('air',1650,824,.132,1.8,.035,.447)
   }}
 }
 
-export const recipes=Object.fromEntries(Object.entries({...destruction,...melee,...signals,...weapons,...aircraft,...street})
+export const recipes=Object.fromEntries(Object.entries({...destruction,...melee,...signals,...weapons,...aircraft,...street,
+  ...arms,...engineroom,...folk,...breathing,...doors})
   .map(([kind,r])=>[kind,{family:kind,gate:.09,weight:1,fade:.3,sources:3,most:3,send:.3,at:'world',...r}]))
+
+// A ship and a car both say `horn`. Their size could not be more different.
+const HULLS={boat:true,ship:true,landing:true}
+export const nameOf=(kind,obj)=>kind==='horn'&&HULLS[obj?.kind]?'shipHorn':kind
 
 // Level of an event at the listener. The louder of its two bands counts.
 export const loudness=(recipe,size,obj,place)=>recipe.loud(size,obj)*

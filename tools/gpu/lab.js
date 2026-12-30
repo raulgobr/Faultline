@@ -97,16 +97,18 @@ function pose(eye,target,fov=63){
   camera.orient()
   return fov
 }
-function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,spot}){
+function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,spot,mask=0,parts=false}){
   const {arena,camera,fx,weapon}=run
   // Close-ups follow things that move: an eval step fills run.spots.
   if(spot)({eye,target}=run.spots[spot])
   pose(eye,target,fov)
   const view=camera.view({fov,quality})
   view.look=look
+  view.mask=mask
   view.aspect=canvas.width/canvas.height
   view.resetMotion=reset
   for(const car of arena.cars)updateCar(car,camera.eye,0)
+  view.people=parts?null:renderer.people.library
   arena.crowd.build(view)
   const hand=gun?weapon.update(dt,arena.time,view.aspect,camera,arena):null
   const effects=fx.build(arena,view,camera)
@@ -218,6 +220,8 @@ function inspect(){
 window.lab={
   ready:(async()=>{
     images=await loadArt()
+    // Plain bodies stand in while the models of tools/people are missing.
+    if(!images.people)images.people={...(await import('/test/helpers/people-body.js')).peopleBody(),pictures:[]}
     await Physics.ready()
     renderer=new Renderer(gl,images)
     reset()

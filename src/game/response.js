@@ -9,7 +9,8 @@ import {destination,relocate} from './navigation.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
 import {pedestrianHead} from './crowd-model.js'
-import {cover,inView,flyIn} from './spawn-sight.js'
+import {cover,obstacle,inView,flyIn} from './spawn-sight.js'
+import {strikeCraft,shotAt} from './pilot.js'
 import {enter,flySortie,wound} from './sortie.js'
 import {advanceMissiles,upset} from './missiles.js'
 import {advanceWrecks} from './unit-wrecks.js'
@@ -55,7 +56,7 @@ function reinforcementOrder(target,streets){
   return ['patrol','apc','truck','tank','helicopter']
 }
 
-const weapons=new Set(['shoot','auto','throw','well','meteor','cutterPulse','melee'])
+const weapons=new Set(['shoot','auto','shotgun','throw','well','meteor','cutterPulse','melee'])
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9}
 // They help and never fight. They come on their own calls, not with a star.
@@ -601,6 +602,10 @@ export class Response {
   }
 
   hurt(shot){
+    if(this.player.craft){
+      if(!this.hidden&&!(this.player.arrival>0))shotAt(this,shot)
+      return
+    }
     const t=this.arena.time
     if(this.hidden||this.player.arrival>0||t-this.lastHurt<.22)return
     const power=shot.power??(shot.heavy?1.5:.33)
@@ -637,14 +642,15 @@ export class Response {
       if(s.heavy)s.v.y-=9.81*dt
       const d=s.v.length()*dt,dir=flightDir.copy(s.v).normalize()
       const owner=s.unit.body?s.unit:null
-      const block=cover(this.arena,s.p,dir,d,owner)
+      // Whatever hits the vehicle of the player has found its target.
+      const {craft}=this.player,block=(craft?obstacle:cover)(this.arena,s.p,dir,d,owner)
       const sea=waterPoint(s.p,dir,block?.dist??d)
       const miss=closest.subVectors(center,s.p)
       const along=Math.max(0,dir.dot(miss))
       // Wait until the closest approach is actually reached. Early endpoint
       // hits could otherwise penetrate cover in the next simulation step.
-      let struck=false
-      if(along<=d&&!this.hidden&&!this.player.arrival&&(!block||along<block.dist)){
+      let struck=!!craft&&block?.obj===craft.obj&&!this.hidden
+      if(!craft&&along<=d&&!this.hidden&&!this.player.arrival&&(!block||along<block.dist)){
         const distance=miss.addScaledVector(dir,-along).length()
         if(distance<(s.heavy?1.55:.91)){
           // A round skimming the far side of a slab can still pass close
@@ -714,7 +720,18 @@ export class Response {
     strikeRotor(this.arena,u)
   }
 
+  // The crew of a vehicle that the player takes over is out of the game.
+  surrender(u){
+    const i=this.units.indexOf(u)
+    if(i>=0){
+      this.units.splice(i,1)
+      this.reserve[u.kind]=this.arena.time+period[u.kind]
+    }
+    const j=this.parked.indexOf(u)
+    if(j>=0)this.parked.splice(j,1)
+  }
   damage(u,p,amount,dir=UP,contactImpulse=null){
+    if(u===this.player.craft?.obj)return strikeCraft(this.arena,this.player,u.submerged?Infinity:amount,p,dir)
     if(!u.military||!u.body||u.hp<=0||amount<=0)return
     // Whoever brought an aircraft down is credited when it finally crashes.
     if(u.failing&&u.unpaid&&!this.arena.unpaid)return blame(this.arena,true,()=>this.damage(u,p,amount,dir,contactImpulse))
@@ -859,6 +876,8 @@ export class Response {
     for(let i=this.units.length-1;i>=0;i--){
       const u=this.units[i]
       if(u.hp<=0||!u.body){this.units.splice(i,1);continue}
+      // Its landing craft moves it, see landing-deck.js.
+      if(u.aboard){this.aim(u,dt);continue}
       u.age+=dt
       if(u.kind==='fighter'){
         if(!flySortie(this,u,dt))continue

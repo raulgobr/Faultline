@@ -14,6 +14,8 @@ import {LightList} from './effects-lights.js'
 import {beam,billboard,writer,drawWeapons} from './effects-draw.js'
 import {Streamers} from './effects-streamers.js'
 import {followJets,drawJets,launched} from './effects-jets.js'
+import {petrolBurn,petrolBlast,burnTorches,lightTorches} from './effects-petrol.js'
+import {muzzleBlast,openBreech} from './effects-shotgun.js'
 
 const temp=vec(),flow=vec(),still=vec()
 const camera={forward:vec(),right:vec(),up:vec(),sun:vec(),tanX:1,tanY:1}
@@ -34,6 +36,7 @@ export class Effects{
     this.shards=new Shards()
     this.spalls=[]
     this.fires=[]
+    this.torches=[]
     this.kindled=new WeakSet()
     this.history=new SurfaceHistory()
     this.lit=new LightList()
@@ -124,6 +127,7 @@ export class Effects{
     this.bursts.length=n
     if(this.contacts.length)this.contacts=this.contacts.filter(c=>this.time-c.time<.14)
     advanceFires(this,dt,arena)
+    if(this.torches.length)burnTorches(this,dt,arena)
     for(const shot of arena.projectiles)trajectory(this,shot,dt)
     followJets(this,arena)
     if((this.wash-=dt)<=0){
@@ -166,6 +170,7 @@ export class Effects{
     drawChips(this,view,camera)
     for(const person of arena.crowd?.jets||[])drawJet(this,person)
     drawWeapons(this,arena,view,player,camera)
+    if(this.torches.length)lightTorches(this)
     drawJets(this,arena,view)
     this.lightCount=this.lit.finish()
     return this
@@ -276,7 +281,7 @@ const cues={
     if(dir)flow.addScaledVector(dir,.12)
     fx.puff(p,flow,rand(2.9,4.7)*r,rand(2.4,3.6),pick(ASH),SMOKE,.84,.68)
   },
-  shoot:attack(.106),throw:attack(.106),auto:attack(.066),
+  shoot:attack(.106),throw:attack(.106),auto:attack(.066),shotgun:muzzleBlast,pump:openBreech,
   blast:(fx,p,r,dir)=>explosion(fx,p,r,dir),
   well:(fx,p)=>fx.flash(p,-445,.74),
   spark:(fx,p,r,dir)=>strike(fx,p,r,dir,true),
@@ -299,5 +304,6 @@ const cues={
   cannon:(fx,p,r,dir)=>gunshot(fx,p,dir,true),
   enemyShot:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
   arrival:teleport,vanish:teleport,
-  missileLaunch:(fx,p,r,dir)=>launched(fx,p,dir)
+  missileLaunch:(fx,p,r,dir)=>launched(fx,p,dir),
+  petrolBurn,petrolBlast
 }
