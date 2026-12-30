@@ -7,8 +7,10 @@ import {TEXELS} from '../game/crowd-bones.js'
 // graphics card for each picture is one row of bones per person.
 // Rows are added in steps, so a growing crowd rarely means a new texture.
 const STEP=64
-// Which bones a broad or slim build widens: the trunk, or arms and legs.
-const GIRTH=[1,1,1,0,0,2,2,0,2,2,0,2,2,0,2,2,0]
+// How a broad or slim build widens the bones: the trunk from the hips, which
+// have to go on fitting the legs, up to the chest, and arms and legs.
+const BROAD=[0,.5,1,.3,0,0,0,0,0,0,0,0,0,0,0,0,0]
+const LONG=[0,0,0,0,0,1,1,0,1,1,0,1,1,0,1,1,0]
 const TIP=[1,2,3,4,4,6,7,7,9,10,10,12,13,13,15,16,16]
 
 export class People{
@@ -37,10 +39,10 @@ export class People{
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,library.data,gl.STATIC_DRAW)
     this.meshes=library.models.map(model=>{
       const {joints}=model
-      model.joint=new Float32Array(joints.flatMap((p,i)=>[...p,GIRTH[i]]))
+      model.joint=new Float32Array(joints.flatMap((p,i)=>[...p,LONG[i]]))
       model.axis=new Float32Array(joints.flatMap((p,i)=>{
         const way=joints[TIP[i]].map((v,k)=>v-p[k]),n=1/(Math.hypot(...way)||1)
-        return [...way.map(v=>v*n),0]
+        return [...way.map(v=>v*n),BROAD[i]]
       }))
       return model.lods.map(({vertices})=>this.mesh(corners,indices,vertices))
     })
