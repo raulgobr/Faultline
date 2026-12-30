@@ -17,6 +17,7 @@ import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
 import {bladeRay} from './game/melee.js'
 import {Faults} from './faults.js'
+import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
 import {TOOLS} from './game/common.js'
@@ -25,7 +26,7 @@ import {dispersion,meteorSight,throwState} from './game/sighting.js'
 
 const audio=new AudioFX()
 const targetCanvas=document.getElementById('targets')
-const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout']
+const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft']
   .map(id=>document.getElementById(id)))
 const stats=new Scoreboard()
 const clock=new StepClock(stepSize)
@@ -33,6 +34,9 @@ const budget=new FrameBudget()
 const meter=new FrameMeter()
 const motion=new CollapseMotion()
 const faults=new Faults()
+// Finds nothing as long as there is no file for vehicles.
+const pilot=Object.values(import.meta.glob('./game/pilot.js',{eager:true}))[0]
+const guide=new Guide((arena,player)=>pilot?.nearest(arena,player)??null)
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
@@ -477,6 +481,8 @@ function overlay({arena,player,fx},view){
   const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished?
     bladeRay(arena,player.eye,player.dir,tool.reach,solid):solid
   const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
+  const news=guide.look(arena,player,elapsed)
+  if(news)ui.notify(news,4200)
   ui.update({
     view,simTime:arena.time,strikes:arena.strikes,spread:dispersion(arena),
     throwState:arena.held&&!player.cleanView?throwState(arena,player.eye,player.dir):null,
@@ -487,7 +493,8 @@ function overlay({arena,player,fx},view){
     melee:arena.melee,targetDistance:aim?.dist??Infinity,
     target:label,cleanView:player.cleanView,hidden:player.vanished,arrival:player.arrival,response:arena.response,
     hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
-    locked:input.locked,firing:input.held('Fire')||input.held('Enter')
+    locked:input.locked,firing:input.held('Fire')||input.held('Enter'),
+    craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip
   })
 }
 function loop(now) {
