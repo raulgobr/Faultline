@@ -1,3 +1,4 @@
+import {limits} from './gl.js'
 import {Matrix4,OrthographicCamera} from 'three'
 import {vec} from '../game/common.js'
 import {closeSun,nearCasters,FlashViews,shoreSun,shoreCasters} from '../game/shadow-projection.js'
@@ -93,7 +94,7 @@ export class Shadows{
     this.offset=new Matrix4()
     this.lastEye=vec(1e9,0,0)
     this.due=-1
-    this.limit=gl.getParameter(gl.MAX_TEXTURE_SIZE)
+    this.limit=limits(gl).size
   }
   sampler(filter,mode){
     const gl=this.ctx.gl,s=gl.createSampler()

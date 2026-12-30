@@ -118,7 +118,7 @@ export class Graphics{
     try{renderer=gl&&Renderer.open(gl,this.events.opening().quality)}
     catch(error){return this.refuse(gl,'The graphics driver rejected this renderer',error)}
     mark('passes')
-    const images=await loadArt({base:this.base,upright:!gl,done:()=>pause('picture')})
+    const [images]=await Promise.all([loadArt({base:this.base,upright:!gl,done:()=>pause('picture')}),renderer?.model(pause)])
     if(this.gl!==gl||gl?.isContextLost())return
     mark('pictures')
     if(!gl){

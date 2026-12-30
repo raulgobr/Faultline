@@ -39,6 +39,15 @@ Passes 9 to 11 draw into the lit image alone. Scene depth is a texture they may 
 draw that does both. A shader may use sixteen textures, the most WebGL 2 guarantees. The lighting pass uses eleven plus the sky.
 `test/render-renderer.test.js` and `test/render-glsl.test.js` check all of this for every module that `modules.js` exports.
 
+## Loading
+
+`Renderer.open` hands every shader to the browser first, then come models, pictures and targets (`model`, `furnish`, `settle`).
+Make programs in the constructor, or in `*shadersFor(quality)` when they differ between qualities, never while drawing.
+Ask the driver nothing there. Firefox answers in the order of the calls, so `getParameter`, `checkFramebufferStatus` or a
+link status waits for the whole list of shaders. `limits(gl)` holds the limits, `ctx.verify()` checks all framebuffers at the end.
+Long loops need a length that comes from `gl_FragCoord`: drivers unroll fixed and uniform ones. The dust noise once took half
+a minute to compile for that reason. `node tools/shell/load.mjs <file>` shows where the time of a start goes.
+
 ## Shader code
 
 Import strings from `glsl.js`: `frameBlock`, `lightBlock`, `mathGLSL`, `brdfGLSL`, `surfaceGLSL`, `readGLSL`. `#version` and precision

@@ -9,17 +9,18 @@ import {drained} from './game/card.js'
 import {mark,turn} from './game/progress.js'
 import {DustFeed} from './game/dust-feed.js'
 import {TOOLS} from './game/common.js'
+import {modelCount} from './game/geometry.js'
 import {pictureCount} from './render/art.js'
 import {textureStepCount} from './render/textures.js'
 
-const warmSteps=48, warmFrames=14, uploadFrames=2
-const smooth=34            // milliseconds between two frames that look even
-const patience=1200        // milliseconds to wait for that
+const warmSteps=48, warmFrames=14, shownFrames=4, uploadFrames=2
+const smooth=34            // milliseconds of work for a frame that brings nothing new
+const patience=900         // milliseconds to wait for four of these
 // Pieces of work and their typical milliseconds, see Progress. The first
 // list prepares a city, the second one everything.
 export const cityWork={city:[1,420],colliders:[260,3],crowd:[1,80],step:[warmSteps,4],frame:[uploadFrames,30]}
-export const loadWork={sound:[1,90],picture:[pictureCount,9],physics:[1,120],texture:[textureStepCount,5],
-  shader:[53,30],...cityWork,frame:[warmFrames,22]}
+export const loadWork={sound:[1,90],picture:[pictureCount,9],physics:[1,120],model:[modelCount,45],
+  texture:[textureStepCount,5],shader:[53,30],...cityWork,frame:[warmFrames,22]}
 
 // One city with its player. Nobody hears or sees it until `live` is set.
 export async function createRun(emit,progress){
@@ -81,14 +82,18 @@ export async function rehearse(run,graphics,show){
   mark('rehearsed',uploadFrames)
 }
 // Drivers finish a program at its first draw, and browsers do the same for
-// the HUD. The first city is drawn until frames arrive evenly, with every
+// the HUD. The first city is drawn until its frames get cheap, with every
 // tool in hand and explosions that never happen.
 async function practise(run,graphics,show){
   const {arena,player,progress}=run,equipped=player.weapon,{renderer}=graphics
   const spot=player.eye.clone().addScaledVector(player.dir,24)
-  let last=0,even=0,end=Infinity,i=0
+  let even=0,end=Infinity,i=0
   arena.dust.event('collapse',spot,14,player.dir)
-  for(;i<warmFrames||even<4&&last<end;i++){
+  for(;i<warmFrames||even<4&&performance.now()<end;i++){
+    const from=performance.now()
+    // Copying a frame into the page, below the key art, can take longer than
+    // drawing it. Only the last ones get there, to prepare the browser.
+    document.body.classList.toggle('unseen',i<warmFrames-shownFrames)
     player.weapon=i<TOOLS.length?i:equipped
     if(i<spectacle.length)run.fx.emit(spectacle[i],spot.clone(),5,player.eye,player.dir)
     run.fx.step(stepSize,arena)
@@ -96,11 +101,12 @@ async function practise(run,graphics,show){
     show()
     // The browser only queues the work. It counts once the card is done.
     if(graphics.gl)await drained(graphics.gl)
-    await beat()
     const now=performance.now()
-    even=now-last<smooth||document.hidden?even+1:0
-    last=now
+    even=now-from<smooth||document.hidden?even+1:0
     if(i===warmFrames-1)end=now+patience
+    // The page paints its HUD and the loading line only now and then. Waiting
+    // for that behind every frame took longer than the frames.
+    if(i%4===0||i>=warmFrames-shownFrames)await beat()
     progress.count('frame')
   }
   player.weapon=equipped

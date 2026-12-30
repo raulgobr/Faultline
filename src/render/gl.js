@@ -37,7 +37,6 @@ export class Program{
     })
     gl.linkProgram(this.id)
     this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-    gl.flush()
   }
   // Ready to answer without waiting? Firefox compiles in the order of the
   // calls and lets every question wait for that, but not one about a fence.
@@ -193,12 +192,23 @@ export class Target{
   }
 }
 
+// The largest image, and how many of them one pass can fill. Firefox answers
+// such a question only after everything it was given before, so all of them
+// come ahead of the first shader.
+const known=new WeakMap()
+export function limits(gl){
+  if(!known.has(gl))known.set(gl,{size:gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    buffers:Math.min(gl.getParameter(gl.MAX_DRAW_BUFFERS),gl.getParameter(gl.MAX_COLOR_ATTACHMENTS))})
+  return known.get(gl)
+}
+
 // Shared services handed to every module's constructor.
 export class RenderContext{
   constructor(gl,images={}){
     this.gl=gl
     this.images=images
     if(!gl.getExtension('EXT_color_buffer_float'))throw Error('Float render targets unavailable')
+    limits(gl)
     this.floatLinear=!!gl.getExtension('OES_texture_float_linear')
     this.anisotropy=gl.getExtension('EXT_texture_filter_anisotropic')
     this.parallel=gl.getExtension('KHR_parallel_shader_compile')
@@ -239,6 +249,7 @@ export class RenderContext{
   // inside a call. `pause` gives the page a turn, 'driver' a longer one.
   async compiled(pause){
     const {gl,parallel,compiling}=this
+    gl.flush()
     while(compiling.size&&!gl.isContextLost()){
       let found=0
       for(const p of compiling){

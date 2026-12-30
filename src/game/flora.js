@@ -205,21 +205,27 @@ function woodMesh(branches){
   return out
 }
 
-let grown
-function forest(){
-  if(grown)return grown
-  grown={shapes:{},kinds:{},levels:new Map()}
+let grown, growing
+function* grow(){
+  const forest={shapes:{},kinds:{},levels:new Map()}
   for(const [n,name] of speciesNames.entries()){
     const kind=species[name],rng=seeded(90217+n*6151),reach=envelope(kind,rng)
     const sites=clusterSites(kind,reach,rng),branches=skeleton(kind,reach,sites,rng)
     const wood=woodMesh(branches),crowns=[0,1,2].map(l=>crownMesh(kind,sites,l,rng))
     const Wood=bounds(wood),Crown=bounds(crowns[0])
-    grown.kinds[name]={Wood,Crown}
-    grown.shapes[name+'Wood']=boxed(wood,Wood)
+    forest.kinds[name]={Wood,Crown}
+    forest.shapes[name+'Wood']=boxed(wood,Wood)
     // Each crown fills the unit box, so all three meet the same outline.
-    for(const [l,mesh] of crowns.entries())grown.shapes[name+'Crown'+l]=boxed(mesh,bounds(mesh))
-    grown.levels.set(name+'Crown0',crowns.map((_,l)=>name+'Crown'+l))
+    for(const [l,mesh] of crowns.entries())forest.shapes[name+'Crown'+l]=boxed(mesh,bounds(mesh))
+    forest.levels.set(name+'Crown0',crowns.map((_,l)=>name+'Crown'+l))
+    yield
   }
+  grown=forest
+}
+// Grows one more species, and tells whether there was one left to grow.
+export const growForest=()=>!(growing??=grow()).next().done
+function forest(){
+  while(!grown)growForest()
   return grown
 }
 export const floraShapes=()=>forest().shapes
