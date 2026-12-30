@@ -48,7 +48,7 @@ export class Renderer{
     this.reflections=new Reflections(ctx)
     this.dust=new Dust(ctx)
     this.volume=new Volume(ctx,this)
-    this.particles=new Particles(ctx,this.geometry)
+    this.particles=new Particles(ctx,this.geometry,this)
     this.post=new Post(ctx)
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
@@ -148,6 +148,7 @@ export class Renderer{
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
     this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.particles.geometry?.(frame,fx)
     const g=this.geometry.buffers
     ctx.mark('city light')
     this.cityLight.update(frame)
