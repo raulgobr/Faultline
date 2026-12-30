@@ -24,6 +24,7 @@ function findPatient(crowd,a){
   ward.patient=null
   crowd.nearby(a.p,PATIENTS,triage)
   const b=ward.patient
+  ward.a=ward.patient=null
   if(!b)return false
   a.partner=b
   b.partner=a

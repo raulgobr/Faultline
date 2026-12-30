@@ -73,7 +73,7 @@ export class Finish{
     gl.viewport(0,0,w,h)
     const p=this.program.use(),meter=meterFor(frame.look)
     p.tex('scene',scene).tex('glowMap',bloom.texture).tex('aroundMap',bloom.around).tex('exposureMap',exposure)
-      .set('sharpness',SHARPNESS[q]).set('glow',GLOW[q]).set('grain',GRAIN[q]).set('calm',this.calm).set('dodge',meter.open,meter.hold)
+      .set('sharpness',frame.viewState?.sharpen===false?0:SHARPNESS[q]).set('glow',GLOW[q]).set('grain',GRAIN[q]).set('calm',this.calm).set('dodge',meter.open,meter.hold)
     bindGrade(p,frame.look)
     this.ctx.quad()
   }

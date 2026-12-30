@@ -7,7 +7,12 @@ import {LayeredTexture,layeredMain} from './dust-grid.js'
 export const NOISE_SPAN=32
 const SIZE=128
 
+// Drivers unroll loops of known length, and some look up the value of a
+// uniform to do the same. Eight layers of four channels with two sizes and 27
+// cells each become code that takes half a minute to compile. So the length
+// depends on the pixel, in a way that never matters in a cube this narrow.
 const shader=batch=>`
+int cells(){return 27-int(gl_FragCoord.x)/4096;}
 uvec3 scramble(uvec3 v){
   v=v*1664525u+1013904223u;
   v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
@@ -20,7 +25,7 @@ float lumps(vec3 p,int n,uint seed){
   ivec3 i=ivec3(floor(p));
   vec3 f=p-vec3(i);
   float best=4.;
-  for(int k=0;k<27;k++){
+  for(int k=0,all=cells();k<all;k++){
     ivec3 g=ivec3(k%3-1,(k/3)%3-1,k/9-1);
     uvec3 h=scramble(uvec3((i+g+n)%n)+seed);
     vec3 q=vec3(g)+vec3(h&0xffffu)/65535.-f;
@@ -37,11 +42,11 @@ vec4 layer(int z){
 }
 `+layeredMain(batch)
 
-export function detailNoise(ctx){
+export const noiseProgram=(ctx,batch)=>ctx.program(screenVertex,shader(batch),'dust noise')
+export function detailNoise(ctx,program){
   const gl=ctx.gl
   const cube=new LayeredTexture(gl,gl.RGBA8,SIZE,SIZE,SIZE,{repeat:true,levels:6})
-  const program=ctx.program(screenVertex,shader(cube.batch),'dust noise').use()
-  cube.fill(ctx,program)
+  cube.fill(ctx,program.use())
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_3D,cube.texture)
   gl.generateMipmap(gl.TEXTURE_3D)

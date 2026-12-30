@@ -19,8 +19,8 @@ import {alarm,warn,event,schedule,escape,takeCover,uncover} from './crowd-escape
 import {deploy,nozzle,firefight,respond} from './crowd-crews.js'
 import {MOOD,traitOf,readMood,hesitate,trip,rise,limp,forget} from './crowd-mood.js'
 import {Danger} from './crowd-danger.js'
-import {inView} from './spawn-sight.js'
 import {RING,nearMiss} from './crowd-blast.js'
+import {inView} from './spawn-sight.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -141,11 +141,8 @@ export class CrowdSim{
       if(Math.abs(p.x-tower.x)<tower.w*.5+r&&Math.abs(p.z-tower.z)<tower.d*.5+r)return true
     }
     const items=this.bins.get(tile(p.x,p.z))
-    if(items)for(const item of items){
-      // The outline of a wreck must not bar the door to its own driver.
-      if(item===ignore||ignore&&item.piece===ignore)continue
-      if(overlaps(item,p.x,p.z,r))return true
-    }
+    // A wreck lies in the bins as an outline of its own. The piece is the car.
+    if(items)for(const item of items)if((item.piece||item)!==ignore&&overlaps(item,p.x,p.z,r))return true
     if(this.parkedOver(p,r,ignore))return true
     const x0=Math.floor((p.x-r)/TILE),x1=Math.floor((p.x+r)/TILE)
     const z0=Math.floor((p.z-r)/TILE),z1=Math.floor((p.z+r)/TILE)

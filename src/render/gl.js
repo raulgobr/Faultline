@@ -36,6 +36,23 @@ export class Program{
       return shader
     })
     gl.linkProgram(this.id)
+    this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    gl.flush()
+  }
+  // Ready to answer without waiting? Firefox compiles in the order of the
+  // calls and lets every question wait for that, but not one about a fence.
+  // Chrome passes the fence early and compiles side by side.
+  built(parallel){
+    const gl=this.gl
+    if(this.fence){
+      if(gl.getSyncParameter(this.fence,gl.SYNC_STATUS)!==gl.SIGNALED)return false
+      this.pass()
+    }
+    return !parallel||gl.getProgramParameter(this.id,parallel.COMPLETION_STATUS_KHR)
+  }
+  pass(){
+    this.gl.deleteSync(this.fence)
+    this.fence=null
   }
   // Reading the link status waits for the driver. Doing it on first use
   // lets all programs compile side by side while the city is generated.
@@ -48,6 +65,7 @@ export class Program{
       throw Error(this.label+': '+log)
     }
     for(const s of this.shaders)gl.deleteShader(s)
+    if(this.fence)this.pass()
     this.shaders=null
     this.uniforms=new Map()
     gl.useProgram(this.id)
@@ -149,9 +167,15 @@ export class Target{
     if(this.depth)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.depth,0)
     gl.drawBuffers(this.textures.length?this.textures.map((_,i)=>gl.COLOR_ATTACHMENT0+i):[gl.NONE])
     if(!this.textures.length)gl.readBuffer(gl.NONE)
+    return true
+  }
+  // Asks whether the card accepts this combination of images.
+  check(){
+    const gl=this.gl
+    if(!this.width)return
+    gl.bindFramebuffer(gl.FRAMEBUFFER,this.fbo)
     const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER)
     if(status!==gl.FRAMEBUFFER_COMPLETE&&!gl.isContextLost())throw Error(this.label+': framebuffer '+status)
-    return true
   }
   bind(){
     const gl=this.gl
@@ -179,6 +203,7 @@ export class RenderContext{
     this.anisotropy=gl.getExtension('EXT_texture_filter_anisotropic')
     this.parallel=gl.getExtension('KHR_parallel_shader_compile')
     this.compiling=new Set()
+    this.targets=[]
     this.empty=gl.createVertexArray()
     this.frameBuffer=this.uniformBuffer(FRAME_SLOT)
     this.lightBuffer=this.uniformBuffer(LIGHT_SLOT)
@@ -217,7 +242,7 @@ export class RenderContext{
     while(compiling.size&&!gl.isContextLost()){
       let found=0
       for(const p of compiling){
-        if(p.shaders&&parallel&&!gl.getProgramParameter(p.id,parallel.COMPLETION_STATUS_KHR))continue
+        if(p.shaders&&!p.built(parallel))continue
         if(p.shaders)p.finish()
         compiling.delete(p)
         found++
@@ -226,7 +251,15 @@ export class RenderContext{
       if(!found)await pause('driver')
     }
   }
-  target(options){return new Target(this.gl,options)}
+  target(options){
+    const target=new Target(this.gl,options)
+    this.targets.push(target)
+    return target
+  }
+  // An answer about a framebuffer has to wait for everything the browser was
+  // given before, shaders included. So loading asks once, when that is done,
+  // and play never does.
+  verify(){for(const target of this.targets)target.check()}
   // Fullscreen pass with the current program into the current framebuffer.
   quad(){
     const gl=this.gl

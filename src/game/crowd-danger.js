@@ -184,6 +184,8 @@ export class Danger{
       if(zone.closedUntil>time)this.guard(zone)
       else if(zone.leanUntil<=time&&!zone.source)this.pool.push(zones.splice(i,1)[0].clear())
     }
+    // The record outlives the run. It must not keep a finished city alive.
+    scan.crowd=scan.zone=scan.heap=null
   }
   // A section may hang on a neighbour for a long time before it lets go.
   follow(zone,time){

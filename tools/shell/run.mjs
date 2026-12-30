@@ -6,12 +6,11 @@
 //   --wait   press Play only once the menu says that loading is complete
 //   --gpu=N  add N rounds of shader work per pixel, to imitate a weak card
 //   --cpu=ms add busy time to every frame, to imitate a slow processor
-// Needs playwright-core from any npx cache, or PLAYWRIGHT=/path/to/playwright-core.
-import {createRequire} from 'node:module'
-import {existsSync,readdirSync,statSync} from 'node:fs'
-import {homedir} from 'node:os'
-import {join,resolve} from 'node:path'
+// See browser.mjs for the browser itself.
+import {statSync} from 'node:fs'
+import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {launch} from './browser.mjs'
 import {instrument} from './instrument.mjs'
 
 const args=Object.fromEntries(process.argv.slice(2).filter(a=>a.startsWith('--')).map(a=>{
@@ -19,25 +18,13 @@ const args=Object.fromEntries(process.argv.slice(2).filter(a=>a.startsWith('--')
 const file=process.argv.slice(2).find(a=>!a.startsWith('--'))
 const browserName=args.browser||'chrome',seconds=Number(args.seconds||12)
 
-function playwright(){
-  const cache=join(homedir(),'.npm/_npx')
-  const found=[process.env.PLAYWRIGHT,...(existsSync(cache)?readdirSync(cache):[]).map(d=>join(cache,d,'node_modules/playwright-core'))]
-  const path=found.find(p=>p&&existsSync(p))
-  if(!path)throw Error('playwright-core not found. Set PLAYWRIGHT to its folder.')
-  return createRequire(import.meta.url)(path)
-}
 const at=(list,q)=>list.length?+list[Math.min(list.length-1,Math.floor(q*list.length))].toFixed(1):null
 function summary(frames){
   const s=frames.slice().sort((a,b)=>a-b),sum=s.reduce((a,b)=>a+b,0)
   return {frames:s.length,fps:sum?+(1000*s.length/sum).toFixed(1):0,median:at(s,.5),p95:at(s,.95),p99:at(s,.99),worst:at(s,1),
     over20:s.filter(t=>t>20).length,over34:s.filter(t=>t>34).length,over50:s.filter(t=>t>50).length}
 }
-const {chromium,firefox}=playwright()
-const flags=['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-gpu','--mute-audio','--hide-scrollbars',
-  '--autoplay-policy=no-user-gesture-required']
-const browser=browserName==='firefox'?
-  await firefox.launch({headless:true,firefoxUserPrefs:{'webgl.force-enabled':true,'media.volume_scale':'0.0'}}):
-  await chromium.launch({headless:true,channel:'chrome',args:flags})
+const browser=await launch(browserName)
 const out={file,browser:browserName,mb:+(statSync(file).size/1e6).toFixed(1)}
 try{
   const page=await browser.newPage({viewport:{width:Number(args.w||1920),height:Number(args.h||1080)}})
@@ -50,7 +37,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#main-list button'),null,{timeout:60000})
   out.menu=Math.round(await page.evaluate(()=>window.__pace.menu??performance.now()))
   if(args.wait){
-    await page.waitForFunction(()=>document.body.dataset.ready==='true',null,{timeout:120000,polling:50})
+    await page.waitForFunction(()=>document.body?.dataset.ready==='true',null,{timeout:120000,polling:50})
     out.loaded=Math.round(await page.evaluate(()=>window.__pace.ready))
     out.loadingBlocks=await page.evaluate(()=>window.__pace.blocks())
     await page.waitForTimeout(Number(args.idle||600))

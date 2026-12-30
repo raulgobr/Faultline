@@ -1,8 +1,8 @@
 import {renderSize} from './game/viewport.js'
 import {drained} from './game/card.js'
 
-const patience=40          // milliseconds to spend on a picture in full size
-const stages=8             // the temporal filter gains little after that
+// Filters that work over time need some frames after a change of size.
+const settling=300,fewest=3,most=12   // milliseconds, frames
 
 // Rows arrive bottom first. Also runs inside the worker, so it may use
 // nothing from outside.
@@ -60,33 +60,36 @@ export class Capture{
   constructor({saved,failed}){
     this.events={saved,failed}
     this.wanted=this.clean=this.busy=false
+    this.frames=0            // still to draw before the copy
   }
   request(clean){
     if(this.wanted||this.busy)return
     this.wanted=true
     this.clean=clean
+    this.frames=0
   }
   cancel(){this.wanted=this.clean=false}
-  // Draws this frame with `picture` and keeps a copy. A game running at a
-  // lower resolution is drawn in full size for this one frame.
-  take(graphics,picture){
-    this.cancel()
-    const {gl,canvas}=graphics
-    if(!gl){
-      const drew=picture()
-      if(drew)this.save(toBlob(canvas))
-      return drew
+  // Before each frame. A game that runs at a lower resolution is shown in
+  // full size for a moment. Returns true while it has to stay like that.
+  prepare(graphics){
+    if(!this.wanted)return false
+    if(!this.frames){
+      const {canvas,card}=graphics,area=canvas.width*canvas.height
+      const {width,height}=renderSize(innerWidth,innerHeight,devicePixelRatio,{maxDimension:graphics.largest})
+      const growth=graphics.software?1:width*height/area
+      this.frames=1
+      if(growth>1.02){
+        this.frames=Math.max(fewest,Math.min(most,Math.round(settling/Math.max(16,(card.ms||16)*growth))))
+        graphics.setSize(width,height)
+      }
     }
-    const {width,height}=renderSize(innerWidth,innerHeight,devicePixelRatio,{maxDimension:graphics.largest})
-    const area=canvas.width*canvas.height,growth=width*height/area
-    let count=1
-    if(growth>1.02){
-      count=Math.max(1,Math.min(stages,Math.floor(patience/Math.max(2,(graphics.card.ms||8)*growth))))
-      graphics.setSize(width,height)
-    }
-    for(let i=0;i<count;i++)if(!picture())return false
-    this.save(readBack(gl).then(encode))
     return true
+  }
+  // Right after the last draw call of a frame.
+  drawn(graphics){
+    if(!this.wanted||--this.frames>0)return
+    this.cancel()
+    this.save(graphics.gl?readBack(graphics.gl).then(encode):toBlob(graphics.canvas))
   }
   async save(result){
     this.busy=true
