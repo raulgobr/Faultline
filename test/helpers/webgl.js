@@ -92,11 +92,15 @@ const api={
   // Buffers and vertex arrays
   bindBuffer(target,b){
     if(b&&!b.live)this.fail('deleted buffer bound')
-    this.buffers[nameOf(target)]=b
+    const indices=nameOf(target)==='ELEMENT_ARRAY_BUFFER'
+    if(b&&(b.indices??=indices)!==indices)this.fail('an index buffer has no other use')
+    // The index buffer belongs to the vertex array.
+    if(indices)this.array.indices=b
+    else this.buffers[nameOf(target)]=b
   },
   bindBufferBase(target,slot,b){this.buffers[nameOf(target)]=b;this.slots[slot]=b},
   bufferData(target,data,usage,from=0,length=0){
-    const b=this.buffers[nameOf(target)]
+    const b=this.bound(target)
     if(!b)return this.fail('bufferData without a buffer')
     if(typeof data==='number')b.bytes=new Uint8Array(data)
     else{
@@ -106,7 +110,7 @@ const api={
     this.sent+=b.bytes.length
   },
   bufferSubData(target,at,data,from=0,length=0){
-    const b=this.buffers[nameOf(target)],unit=data.BYTES_PER_ELEMENT??1
+    const b=this.bound(target),unit=data.BYTES_PER_ELEMENT??1
     if(!b)return this.fail('bufferSubData without a buffer')
     // The browser reads these as unsigned: -1 is four billion, 0 is "the rest".
     const start=from>>>0,n=length>>>0||(data.byteLength/unit-start)
@@ -226,7 +230,9 @@ const api={
     this.program=p
   },
   drawArrays(mode,first,vertices){this.draw(first,vertices,1)},
-  drawArraysInstanced(mode,first,vertices,instances){this.draw(first,vertices,instances)}
+  drawArraysInstanced(mode,first,vertices,instances){this.draw(first,vertices,instances)},
+  drawElements(mode,n,type,offset){this.drawIndexed(n,type,offset,1)},
+  drawElementsInstanced(mode,n,type,offset,instances){this.drawIndexed(n,type,offset,instances)}
 }
 for(const kind of KINDS){
   api['create'+kind]??=function(){return this.make(kind)}
@@ -252,6 +258,7 @@ class Context{
     this.array=this.plainArray
   }
   fail(text){this.errors.push(text)}
+  bound(target){return nameOf(target)==='ELEMENT_ARRAY_BUFFER'?this.array.indices:this.buffers[nameOf(target)]}
   make(kind,more){
     const o={kind,live:true,...more}
     if(kind==='Texture')o.parameters={}
@@ -307,7 +314,14 @@ class Context{
     }
     return out
   }
-  draw(first,vertices,instances){
+  drawIndexed(n,type,offset,instances){
+    const List={UNSIGNED_BYTE:Uint8Array,UNSIGNED_SHORT:Uint16Array,UNSIGNED_INT:Uint32Array}[nameOf(type)]
+    const b=this.array.indices,from=offset/List.BYTES_PER_ELEMENT
+    const list=b?.live&&b.bytes?new List(b.bytes.buffer,0,Math.floor(b.bytes.length/List.BYTES_PER_ELEMENT)):[]
+    if(!Number.isInteger(from)||from+n>list.length)return this.fail('indices run past their buffer')
+    this.draw(0,n,instances,1+list.subarray(from,from+n).reduce((a,v)=>Math.max(a,v),-1))
+  }
+  draw(first,vertices,instances,reach=first+vertices){
     const p=this.program,target=this.drawTarget
     if(!p)return this.fail('draw without a program')
     const problem=this.incomplete(target)
@@ -325,7 +339,7 @@ class Context{
     if(this.colorWrites.some(Boolean)&&attached.length!==(target?.attachments.DEPTH_ATTACHMENT?1:0)&&!drawn.every(i=>p.outputs.includes(i)))this.fail('a draw buffer has no output')
     this.array.attributes.forEach((a,i)=>{
       if(!a.enabled)return
-      const rows=a.divisor?Math.ceil(instances/a.divisor):first+vertices
+      const rows=a.divisor?Math.ceil(instances/a.divisor):reach
       if(!a.buffer?.live||rows&&(rows-1)*a.stride+a.offset+a.size*4>(a.buffer.bytes?.length??0))this.fail('attribute '+i+' runs past its buffer')
     })
     this.draws.push({program:p,target,vertices,instances,view:this.view,array:this.array,enabled:new Set(this.enabled),

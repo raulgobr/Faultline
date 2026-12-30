@@ -5,6 +5,7 @@ import {crowdShapes} from './crowd-mesh.js'
 import {vehicleShapes} from './automotive.js'
 import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
+import {debrisShapes} from './effects-shapes.js'
 import {floraShapes,twigUV} from './flora.js'
 
 function flattened(g) {
@@ -71,7 +72,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...personMeshes(),...vehicleShapes(),...meleeShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes()}
 }
 
 // Per-instance layout: position and material parameter, dimensions and material

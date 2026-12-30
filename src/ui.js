@@ -1,6 +1,7 @@
 import {looks,lighting} from './game/looks.js'
 import { TOOLS, cssColor, seeded, clamp, RUN_TIME } from './game/common.js'
 import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
+import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
 
 const icons = {
   report:'<path d="M4 20V12H8V20ZM10 20V4H14V20ZM16 20V8H20V20Z"/>',
@@ -50,8 +51,6 @@ function timeLeft(seconds) {
   return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`
 }
 
-const defaults = {look:lighting().id,volume:.6,sensitivity:1,quality:'high',fov:72,muted:false,fps:true,adaptive:true,targets:true}
-const prefsKey = 'faultline.prefs.v1'
 const bestKey = 'faultline.rush.v1'
 const touchControls = [
   ['Fire','fire','Fire / strike'],['KeyE','grab','Grab / throw'],['KeyQ','grapple','Hold to grapple'],
@@ -140,32 +139,29 @@ function controlsPage(touch){
 }
 
 function settingsPage(prefs,compatibility){
-  const range=(key,title,min,max,step) => `<label class="setting">${title}
-    <input type="range" min="${min}" max="${max}" step="${step}" name="${key}" value="${prefs[key]}">
+  const range=(key,title) => `<label class="setting">${title}
+    <input type="range" min="${ranges[key][0]}" max="${ranges[key][1]}" step="${ranges[key][2]}" name="${key}" value="${prefs[key]}">
     <output id="${key}-value"></output></label>`
+  const choice=(key,title,list) => `<label class="setting">${title}
+    <select aria-label="${title}" name="${key}">${list.map(([id,name])=>
+      `<option value="${id}"${prefs[key]===id?' selected':''}>${name}</option>`).join('')}
+    </select></label>`
   const toggle=(key,title)=>`<label class="setting">${title}
     <input type="checkbox" class="switch" name="${key}"${prefs[key]?' checked':''}></label>`
   return `
     <h3>Sound</h3>
-    ${range('volume','Master volume',0,1,.05)}
+    ${range('volume','Master volume')}
     ${toggle('muted','Mute audio')}
     <h3>Camera</h3>
-    ${range('sensitivity','Look sensitivity',.25,2.5,.05)}
-    ${range('fov','Field of view',55,95,1)}
+    ${range('sensitivity','Look sensitivity')}
+    ${range('fov','Field of view')}
     <h3>Graphics</h3>
-    ${compatibility?'<p class="tip">Compatibility mode uses Low detail. Enable WebGL 2 for lighting and quality options.</p>':
-    `<label class="setting">Lighting
-      <select aria-label="Lighting" name="look">${looks.map(({id,name})=>
-        `<option value="${id}"${prefs.look===id?' selected':''}>${name}</option>`).join('')}
-      </select>
-    </label>
-    <p class="tip">During play, press G to switch lighting and J to show frame times.</p>
-    <label class="setting">Quality
-      <select aria-label="Quality" name="quality">${['low','medium','high'].map(level=>
-        `<option value="${level}"${prefs.quality===level?' selected':''}>${level[0].toUpperCase()+level.slice(1)}</option>`).join('')}
-      </select>
-    </label>`}
-    ${toggle('adaptive','Adjust detail to maintain FPS')}
+    ${compatibility?'<p class="tip">Simple graphics use Low detail. Enable WebGL 2 for lighting and quality options.</p>':
+    `${choice('look','Lighting',looks.map(({id,name})=>[id,name]))}
+    ${choice('quality','Quality',qualities)}
+    ${range('scale','Render scale')}
+    ${toggle('sharpen','Sharpen image')}
+    <p class="tip">Auto lowers the resolution first and effects second to hold 60 FPS. During play, press G to switch lighting and J to show frame times.</p>`}
     ${toggle('fps','Show FPS')}
     ${toggle('targets','Mark enemies')}
     <button id="defaults"  class="link">Restore defaults</button>`
@@ -362,10 +358,7 @@ function makeHUD(){
 export function createUI(actions,compatibility=false){
   menus()
   const touch=window.matchMedia('(pointer:coarse)')
-  const platformDefaults={...defaults,quality:touch.matches?'medium':defaults.quality,muted:compatibility}
-  const settings={...platformDefaults,...load(prefsKey)}
-  delete settings.shake
-  settings.look=lighting(settings.look).id
+  const settings=restore(load(prefsKey))
   // Avoid opening a sound device automatically on graphics-less machines.
   // The speaker control can still opt into audio for the current session.
   if(compatibility)settings.muted=true
@@ -374,11 +367,25 @@ export function createUI(actions,compatibility=false){
   let best=load(bestKey)||0
   const panel=$('panel')
   const sfx=kind=>actions.sound(kind)
-  function notify(message){
+  // `time` in milliseconds, Infinity until the next message.
+  function notify(message,time=2400){
     clearTimeout(toastTimer)
     write($('toast'),message)
     $('toast').hidden=!message
-    toastTimer=setTimeout(()=>{$('toast').hidden=true},2400)
+    if(time<Infinity)toastTimer=setTimeout(()=>{$('toast').hidden=true},time)
+  }
+  // The browser prepares the HUD at its first display. Show it unseen.
+  function practise(on){
+    document.body.classList.toggle('practice',on)
+    if(document.body.dataset.screen!=='playing')$('hud').hidden=!on
+  }
+  // Finished part of all loading work, 1 when there is nothing left.
+  function progress(part){
+    const bar=$('progress')
+    bar.hidden=part>=1
+    bar.style.setProperty('--part',part)
+    bar.setAttribute('aria-valuenow',Math.floor(part*100))
+    write($('progress-value'),Math.floor(part*100)+'%')
   }
   function showPanel(title,content){
     write($('panel-title'),title)
@@ -409,6 +416,11 @@ export function createUI(actions,compatibility=false){
     write($('volume-value'),`${Math.round(settings.volume*100)}%`)
     write($('sensitivity-value'),`${settings.sensitivity.toFixed(2)}×`)
     write($('fov-value'),`${settings.fov}°`)
+    if($('scale-value')){
+      const {width,height}=actions.size()
+      write($('scale-value'),`${Math.round(settings.scale*100)}%`)
+      $('scale-value').title=width+' × '+height
+    }
     panel.querySelector('[name="muted"]').checked=settings.muted
   }
   function change(){
@@ -481,7 +493,7 @@ export function createUI(actions,compatibility=false){
   $('close').onclick=()=>panel.close()
   panel.addEventListener('click',event=>{
     if(event.target.id==='defaults'){
-      Object.assign(settings,platformDefaults)
+      Object.assign(settings,defaults,compatibility&&{muted:true})
       command('settings')
       change()
       $('defaults').focus()
@@ -548,6 +560,6 @@ export function createUI(actions,compatibility=false){
     change()
     notify(next.name)
   }
-  return {settings, show, update, notify, error, cycleLighting,
+  return {settings, show, update, notify, progress, practise, error, cycleLighting,
     useCompatibility(){compatibility=true}}
 }

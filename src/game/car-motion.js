@@ -1,8 +1,5 @@
 import {vec,rot,MAT as M,clamp,UP} from './common.js'
 
-// Tyres and rims lie across the chassis. A steered wheel starts from it.
-export const cross=rot(0,0,Math.PI*.5)
-
 export function updateCar(car,eye,dt,physics) {
   // Keep the contours on both meshes, switching trim and tessellation
   // only after the viewer has crossed the whole hysteresis band.
@@ -77,7 +74,7 @@ export function steerWheels(car,dt){
     // that angle to the rotating spokes without resetting a bent axle.
     if(!car.active)wheel.angle+=clamp(target-wheel.angle,-1.84*dt,1.84*dt)
     if(!wheel.joints)wheel.joints=wheel.parts.map(a=>{
-      if(a.q===cross)a.q=cross.clone()
+      if(a.q===a.mount)a.q=a.mount.clone()
       return {a,offset:a.p.x-wheel.x}
     })
     steer.setFromAxisAngle(UP,wheel.angle)
@@ -87,10 +84,10 @@ export function steerWheels(car,dt){
         a.p.x=wheel.x+offset*cos
         a.p.z=wheel.z-offset*sin
       }
-      if(a.shape==='box'){
+      if(a.spoke){
         if(car.detailed)a.q.premultiply(steer)
       }
-      else a.q.multiplyQuaternions(steer,cross)
+      else a.q.multiplyQuaternions(steer,a.mount)
     }
   }
 }
