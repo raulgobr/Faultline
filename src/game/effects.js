@@ -44,6 +44,9 @@ export class Effects{
     this.trails=new WeakMap()
     this.streamers=new Streamers()
     this.silt=seeded(72631)
+    // How long fires last. The work of the crews depends on it, so it may not
+    // differ from run to run.
+    this.rng=seeded(51907)
     this.shedding=0
     this.shedPhase=0
     this.descending=0
