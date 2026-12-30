@@ -353,26 +353,33 @@ export const loops={
     }
   }},
   // Exhaust at full thrust. Its pressure waves steepen into small shocks on
-  // the way out, and the ear takes hundreds of them a second for tearing.
+  // the way out. The pressure then leaps up far more often than down, and the
+  // ear takes that for tearing. Noise alone would only hiss.
   tear:{seconds:5,rate:MID,late:true,paint(out,rate){
     const flap=wander(14,rate),gust=wander(3.4,rate),k=pole(1700,rate),low=pole(210,rate)
     let a=0,b=0,c=0,amp=1
     for(let i=0;i<out.length;i++){
       if(i%32===0)amp=.6+.27*flap(32)+.18*gust(32)
       a+=(white()-a)*k;b+=(a-b)*k;c+=(b-c)*low
-      out[i]=(b-c)*2.1*amp
+      out[i]=(b-c)*1.4*amp
     }
-    for(let i=0,n=out.length/rate*170;i<n;i++){
-      shock(out,Math.floor(rand(0,1)*out.length),rate,rand(.0005,.0021),rand(.12,1)**2.4*1.15)
+    for(let i=0,n=out.length/rate*120;i<n;i++){
+      shock(out,Math.floor(rand(0,1)*out.length),rate,rand(.0005,.003),rand(.12,1)**3*2.6)
     }
-    drive(out,1.3)
+    drive(out,.9)
   }},
-  // Fan and compressor, heard from ahead. Two close partials beat slowly.
-  whine:{seconds:2,rate:MID,exact:true,late:true,paint(out,rate){
+  // Fan and compressor, heard from ahead. The air it swallows is never quite
+  // even, so the tone wavers a little around its pitch.
+  whine:{seconds:3,rate:MID,late:true,paint(out,rate){
+    const waver=wander(7,rate),swell=wander(11,rate)
+    let phase=0,step=0,amp=1
     for(let i=0;i<out.length;i++){
-      const phase=i/rate*TAU
-      out[i]=.4*Math.sin(phase*WHINE)+.17*Math.sin(phase*(WHINE+6.5))+.12*Math.sin(phase*WHINE*1.5+.4)+
-        .09*Math.sin(phase*WHINE*2+1.1)+.035*white()
+      if(i%32===0){
+        step=TAU*WHINE*(1+.003*waver(32))/rate
+        amp=.8+.2*swell(32)
+      }
+      phase+=step
+      out[i]=amp*(.5*Math.sin(phase)+.15*Math.sin(phase*1.5+.4)+.11*Math.sin(phase*2+1.1))+.045*white()
     }
   }},
   // Alternating pressure pulses from the rotor and the exhaust banks.
@@ -456,21 +463,21 @@ export function* painter(ctx,bank,seed=Math.random()*0x7fffffff){
     buffer.getChannelData(0).set(data)
     return buffer
   }
-  const all=[...Object.entries(loops),...Object.entries(oneShots)]
-  for(const late of [false,true])for(const [name,entry] of all){
-    if(!!entry.late!==late)continue
-    if(!entry.count){
-      bank[name]=store(entry)
-      yield name
-      continue
-    }
-    bank[name]=[]
-    for(let i=0;i<entry.count;i++){
-      bank[name].push(store(entry))
-      yield name
+  const fill=function*(late){
+    for(const [name,entry] of [...Object.entries(loops),...Object.entries(oneShots)]){
+      if(!!entry.late!==late)continue
+      if(!entry.count)bank[name]=store(entry)
+      else bank[name]=[]
+      for(let i=0;i<(entry.count||0);i++){
+        bank[name].push(store(entry))
+        yield name
+      }
+      if(!entry.count)yield name
     }
   }
+  yield* fill(false)
   const reply=ctx.createBuffer(2,Math.floor(ctx.sampleRate*REPLY),ctx.sampleRate)
   street(reply.getChannelData(0),reply.getChannelData(1),ctx.sampleRate)
   bank.street=reply
+  yield* fill(true)
 }

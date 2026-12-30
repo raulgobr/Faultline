@@ -101,6 +101,48 @@ export function loudness(left,right,rate){
   return {momentary:round(top),curve}
 }
 
+// Questions about a stretch of time, for scenes that check themselves.
+export function questions(left,right,rate,report){
+  const a=weighted(left),b=weighted(right)
+  const spectrum=(from,to,size)=>{
+    const sum=new Float64Array(size/2),first=Math.max(0,Math.round(from*rate)),count=Math.min(size,Math.round((to-from)*rate))
+    for(const channel of [left,right]){
+      const re=new Float64Array(size),im=new Float64Array(size)
+      for(let i=0;i<count;i++)re[i]=(channel[first+i]||0)*(.5-.5*Math.cos(2*Math.PI*i/count))
+      fft(re,im)
+      for(let i=0;i<size/2;i++)sum[i]+=.5*(4/count)**2*(re[i]*re[i]+im[i]*im[i])
+    }
+    return sum
+  }
+  const span=(size,[lo,hi])=>[Math.max(1,Math.ceil(lo*size/rate)),Math.min(size/2-2,Math.floor(hi*size/rate))]
+  return {
+    // Loudness, K-weighted.
+    loud(from,to){
+      let sum=0
+      const first=Math.max(0,Math.round(from*rate)),last=Math.min(a.length,Math.round(to*rate))
+      for(let i=first;i<last;i++)sum+=a[i]*a[i]+b[i]*b[i]
+      return round(-.691+db(sum/Math.max(1,last-first)))
+    },
+    // Power between two frequencies, in dB.
+    band(from,to,range){
+      const power=spectrum(from,to,8192),[lo,hi]=span(8192,range)
+      let sum=0
+      for(let i=lo;i<=hi;i++)sum+=power[i]
+      return db(sum)
+    },
+    // The strongest tone between two frequencies, in hertz.
+    pitch(from,to,range){
+      const size=32768,power=spectrum(from,to,size),[lo,hi]=span(size,range)
+      let top=lo
+      for(let i=lo;i<=hi;i++)if(power[i]>power[top])top=i
+      const [l,c,r]=[top-1,top,top+1].map(i=>Math.log(power[i]+1e-30))
+      return (top+.5*(l-r)/(l-2*c+r))*rate/size
+    },
+    // Seconds from the scripted event until something is heard of it.
+    delay:report.delay
+  }
+}
+
 export function levels(left,right,rate){
   const step=Math.round(rate*.01),envelope=[]
   let peak=0,clipped=0,sum=0,at=0

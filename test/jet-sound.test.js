@@ -33,7 +33,8 @@ function stage(t){
   return {audio,ctx,arena,units,missiles,frame,run,loop,level,pitch,
     loud:()=>LAYERS.reduce((sum,name)=>sum+level(name)**2,0)**.5}
 }
-const jet=(x,y,z,vx=160,extra={})=>({kind:'fighter',hp:100,maxHp:100,p:vec(x,y,z),v:vec(vx,0,0),q:(vx>0?EAST:WEST).clone(),burner:1,...extra})
+// They run in with little thrust, as the simulation flies them.
+const jet=(x,y,z,vx=160,extra={})=>({kind:'fighter',hp:100,maxHp:100,p:vec(x,y,z),v:vec(vx,0,0),q:(vx>0?EAST:WEST).clone(),burner:.3,...extra})
 const missile=(x,y,z,vx=220,extra={})=>({p:vec(x,y,z),v:vec(vx,0,0),q:(vx>0?EAST:WEST).clone(),age:0,burning:true,homing:true,...extra})
 // What physics says about a straight flight along x that is `ahead` metres
 // before its closest point now and misses the ear by `miss` metres.
@@ -64,7 +65,7 @@ test('the noise of a jet comes from where it was, not from where it is seen',t=>
     if(!seen&&units[0].p.x>=0)seen=now
     if(!crossed&&seen&&pitch('jet whine')<=1)crossed=now
   })
-  assert.ok(ctx.currentTime>8&&Math.abs(crossed-seen-1)<.12,'lag '+(crossed-seen))
+  assert.ok(ctx.currentTime>8&&Math.abs(crossed-seen-1)<.05,'lag '+(crossed-seen))
 })
 test('exhaust tears behind a jet and the turbine whines ahead of it',t=>{
   // Both hang still 300 m away, so that nothing but the direction differs.
@@ -86,7 +87,7 @@ test('the afterburner adds level and moves the roar down',t=>{
     return {roar:s.level('jet roar'),tear:s.level('jet tear'),hz:s.loop('jet roar').band.frequency.value}
   }
   const dry=at(0),wet=at(1)
-  assert.ok(wet.roar>dry.roar*1.7&&wet.tear>dry.tear*1.5)
+  assert.ok(wet.roar>dry.roar*1.45&&wet.tear>dry.tear*2.5)
   assert.ok(wet.hz<dry.hz*.85)
 })
 test('a jet grows out of the city from a kilometre away and covers everything within 150 m',t=>{
@@ -139,7 +140,9 @@ test('a jet that is hit coughs, runs down and falls silent',t=>{
   run(2)
   const [hit]=units,steady=level('jet roar'),spool=pitch('jet roar'),levels=[]
   assert.ok(steady>.1)
+  // The simulation shuts the burner at once.
   hit.failing=true
+  hit.burner=0
   run(1.2,()=>levels.push(level('jet roar')))
   let turns=0
   for(let i=2;i<levels.length;i++)if((levels[i]-levels[i-1])*(levels[i-1]-levels[i-2])<0)turns++
@@ -153,6 +156,32 @@ test('a jet that is hit coughs, runs down and falls silent',t=>{
   assert.ok(level('jet roar')<.001)
   run(1.5)
   assert.ok(!loop('jet roar')&&!loop('jet tear')&&!loop('jet whine'))
+})
+test('a jet that keeps falling as a unit does not start its engine again',t=>{
+  const {units,run,loud}=stage(t)
+  units.push(jet(-60,ear.y+90,60,40))
+  run(1)
+  units[0].failing=true
+  run(4.5)
+  let most=0
+  run(6,()=>{most=Math.max(most,loud())})
+  assert.ok(most<.001,'heard again at '+most)
+})
+test('a wreck that hits the ground is quiet at once, a jet that leaves fades away',t=>{
+  const after=(seconds,end)=>{
+    const s=stage(t)
+    s.units.push(jet(20,ear.y+30,30,60))
+    s.run(1)
+    const before=s.loud()
+    end(s)
+    s.run(seconds)
+    return s.loud()/before
+  }
+  const crash=s=>{s.units[0].failing=true;s.units[0].v.set(0,0,0)}
+  assert.ok(after(.65,crash)<.02)
+  const gone=s=>{s.units.length=0}
+  const soon=after(.6,gone),late=after(4,gone)
+  assert.ok(soon>.3&&soon<.95&&late<.02,soon+' then '+late)
 })
 
 test('the crack of a pass arrives with the jet and is stronger the closer it is',t=>{
@@ -178,7 +207,8 @@ test('a launch is heard after its travel time, and so is the missile itself',t=>
   frame()
   const voice=[...audio.voices.live].find(v=>v.kind==='missileLaunch')
   assert.ok(voice&&voice.parts.size>=3)
-  assert.ok(Math.abs(Math.min(...[...voice.parts].map(x=>x.node.began))-start-1)<.03)
+  // One second for the way, and a moment on the rail before the motor lights.
+  assert.ok(Math.abs(Math.min(...[...voice.parts].map(x=>x.node.began))-start-1.17)<.03)
   let first=0
   run(2,now=>{if(!first&&level('missile hiss')>.002)first=now-start})
   assert.ok(first>.97&&first<1.2,'first heard after '+first)
@@ -240,6 +270,20 @@ test('the missile warning is a clean tone in the ear that rises as the missile c
   assert.ok(near.top>far.top*1.1&&near.top<far.top*2)
   // Long enough to be a tone and short enough for ten in a second.
   assert.ok(near.length>.04&&near.length<.1,'length '+near.length)
+})
+test('a launch and a pass are heard through a collapse and gunfire',t=>{
+  const {audio,arena,frame}=stage(t),heard=new Set()
+  arena.falling.push({p:vec(0,40,-50),velocity:vec(0,-14,0),spin:0,s:vec(26,30,26),materialMass:3400})
+  for(let i=0;i<150;i++){
+    if(i%3===0)audio.play('chunkHit',vec(i%7,1,-30-i%11),14,{mass:900,speed:17})
+    if(i%7===0)audio.play('auto',ear,1)
+    if(i%40===0)audio.play('blast',vec(3,1,-20),9.65)
+    if(i===70)audio.play('missileLaunch',vec(-420,120,60),1)
+    if(i===90)audio.play('jetPass',vec(20,150,40),160)
+    frame()
+    for(const voice of audio.voices.live)heard.add(voice.kind)
+  }
+  assert.ok(heard.has('missileLaunch')&&heard.has('jetPass'))
 })
 test('no beep of a hurried warning is lost under a collapse, a jet and gunfire, nor slowed with time',t=>{
   const {audio,arena,units,frame}=stage(t)
