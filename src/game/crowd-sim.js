@@ -84,7 +84,7 @@ export class CrowdSim{
     this.blocks=blocks
     this.nodes=nodes
     this.populate(arena.city.expanded)
-    this.people.forEach(underWay)
+    for(const a of this.people)underWay(a)
     this.smoke=new SmokeSight(this)
     this.maxPeople=this.people.length+160
     this.evacuationLimit=this.maxPeople-32

@@ -541,6 +541,8 @@ export class Arena {
           horns++
         }
         obj.panicUntil=this.time+this.range(3.6,6.2)
+        // What a driver runs into in his fright is on whoever frightened him.
+        obj.unpaid=!!this.unpaid
       }
       if(d2>(reach+Math.max(obj.s.x,obj.s.y,obj.s.z)*.5)**2)continue
       const distance=Math.sqrt(d2)

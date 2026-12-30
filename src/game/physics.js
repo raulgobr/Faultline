@@ -220,9 +220,9 @@ export class Physics {
       old.delete(key)
       cache.set(key,c)
     }
-    // Entrances have a small collider of their own. Opening one leaves the
-    // big mesh of the front alone.
-    const uprights=new Map(), facade=[], slabs=[], doors=[], gates=b.rows.length?gatesOf(b):null
+    // The bays of the street doors share a mesh with the floors. A tower that
+    // opens needs new floors anyway, and the big mesh of its front can stay.
+    const uprights=new Map(), facade=[], slabs=[], gates=b.rows.length?gatesOf(b):null
     const level=(row,geometry)=>{
       const pieces=pierced(b,row)&&slabPieces(geometry,b.well)
       if(pieces)for(const piece of pieces)slabs.push({row,geometry:piece})
@@ -253,8 +253,8 @@ export class Physics {
       if(!passages||row.f===0)for(const tile of row.tiles)if(tile.alive){
         const gate=row.f===0&&gates.has(tile)
         for(const part of tile.parts)if(!part.cosmetic){
-          if(part.solids)for(const geometry of part.solids)doors.push({row,tile,part,geometry})
-          else if(gate)doors.push({row,tile,part})
+          if(part.solids)for(const geometry of part.solids)slabs.push({row,tile,part,geometry})
+          else if(gate)slabs.push({row,tile,part})
           else if(!passages)column(row,tile,part)
         }
       }
@@ -278,8 +278,7 @@ export class Physics {
     // at most three broad-phase entries, while feature() resolves each tile.
     const damage=b.rows.map(r=>r.scar).join(',')
     if(!passages)mesh('facade:'+damage+':'+facade.length+':'+(b.boreRevision||0),facade)
-    mesh('slabs:'+damage+(b.well?':open':''),slabs)
-    mesh('doors:'+(b.gateRevision||0)+':'+b.rows[0]?.scar+':'+(b.boreRevision||0),doors)
+    mesh('slabs:'+damage+':'+slabs.length+':'+(b.gateRevision||0)+':'+(b.rows[0]?.pitted?b.boreRevision||0:0),slabs)
     // The spire beacon and metal collars extend past their supporting
     // shafts. Include their exposed lips when aiming at the skyline.
     const roof=b.crown.filter(part=>!part.cosmetic||b.landmark&&part.mat===MAT.GLOW&&

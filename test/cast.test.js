@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,statSync} from 'node:fs'
 import {stance,arm,shoulder,elbow,wrist} from '../src/game/crowd-pose.js'
+import {NEUTRAL} from '../src/game/crowd-manner.js'
 
 // The people of the game as data: src/assets/people.bin with people.json and
 // two pictures, built by tools/people/build.py.
@@ -93,7 +94,7 @@ test('all levels of a model have the same outline',()=>{
   })
 })
 test('joints are those of a person standing still in crowd-pose.js',()=>{
-  const a={role:'civilian',style:{size:1},face:{x:0,z:1},speed:0,phase:0,panic:0}
+  const a={role:'civilian',style:{size:1,manner:NEUTRAL},face:{x:0,z:1},speed:0,phase:0,panic:0}
   const g=stance(a,a,{seed:0}),near=(p,q,name)=>assert.ok(p.every((x,i)=>Math.abs(x-q[i])<.002),`${name}: ${p} instead of ${q}`)
   for(const m of people.models){
     assert.equal(m.joints.length,17)
