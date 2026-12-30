@@ -68,7 +68,7 @@ void main(){
 
   // Sun
   float nl=dot(p.normal,sun),shade=0.;
-  if(nl>0.||p.kind==1||p.kind==2)shade=sunlight(hand?eye:p.world,p.kind==1?sun:p.normal,noise)*occlusion.y;
+  if(p.kind!=6&&(nl>0.||p.kind==1||p.kind==2))shade=sunlight(hand?eye:p.world,p.kind==1?sun:p.normal,noise)*occlusion.y;
   vec3 light=sunColor*shade;
   vec3 c=diffuseSun(p,nl,V)*light;
   if(nl>0.)c+=specular(Lobe(V,nv,clamp(l.alpha+.0045,0.,1.)),p.normal,sun,p.f0,nl)*light;

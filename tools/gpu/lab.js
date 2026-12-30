@@ -88,8 +88,10 @@ function pose(eye,target,fov=63){
   camera.orient()
   return fov
 }
-function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true}){
+function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,spot}){
   const {arena,camera,fx,weapon}=run
+  // Close-ups follow things that move: an eval step fills run.spots.
+  if(spot)({eye,target}=run.spots[spot])
   pose(eye,target,fov)
   const view=camera.view({fov,quality})
   view.look=look
@@ -103,7 +105,7 @@ function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true}
   renderer.render(arena,view,effects,hand)
 }
 async function shot(options){
-  const {w=1600,h=900,settle=1}=options
+  const {w=1600,h=900,settle=32}=options
   size(w,h)
   // Temporal passes need several frames of the same view to converge.
   for(let i=0;i<Math.max(1,settle);i++)draw({...options,reset:i===0})
