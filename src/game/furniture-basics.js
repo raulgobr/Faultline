@@ -40,6 +40,12 @@ export function bin(k,x,z,color=0x3a3d3f){k.drum(ROOM.PLASTIC,x,.15,z,.24,.3,.24
 // Worktop, sink, hob and cupboards in one line, w metres long.
 export function kitchenRow(k,rng,w,style,{fridge=true}={}){
   const cool=fridge?.64:0,x0=-w/2+cool,run=w-cool,x=x0+run/2,doors=Math.max(1,Math.round(run/.6))
+  if(rng()<.35){
+    const {ox,oz,turn}=k,at=k.place(x+(rng()-.5)*run*.5,0,.94)
+    k.at(at.x,at.z,turn+TAU/2)
+    k.person(0,0,0)
+    k.at(ox,oz,turn)
+  }
   if(fridge)k.box(ROOM.STEEL,-w/2+.31,.93,.34,.6,1.84,.64,style.fridge,2)
   k.box(ROOM.CABINET,x,.5,.3,run,.78,.58,style.fronts,doors)
   k.box(ROOM.PAINT,x,.055,.28,run,.1,.5,0x2a2b2c)

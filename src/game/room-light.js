@@ -1,5 +1,6 @@
 import {H} from './common.js'
 import {floorPlan,CLEAR} from './floor-plan.js'
+import {windowRow} from './window-holes.js'
 
 // What lights the rooms of one storey, worked out once when it opens or
 // breaks. Daylight comes through the windows and, much weaker, through open
@@ -9,11 +10,10 @@ export const APERTURES=6,LAMPS=24
 // Two towers can be open at once, each with up to five storeys.
 export const STOREYS=10
 const REFLECT=.52,BACK=REFLECT/(1-REFLECT),GLASS=.86
-// Sill, head and the share of a bay that is glass, for each facade style.
-const PANES=[[.4,3.14,.9],[.9,3.3,.8],[.8,3.1,.72],[.74,3.1,.78],[.92,3.2,.72],[.42,3.04,.88]]
+// Sill, head and the share of a bay that is glass.
 export function glazing(b,f){
-  if(!f)return [.14,3.18,.78]
-  return b.residential?[.69,3.46,.52]:PANES[b.style]??PANES[0]
+  const {count,pier,sill,head}=windowRow(b,f)
+  return [sill,head,(1-2*pier*count/5.2)*.93]
 }
 const near=(r,x,z)=>Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1))
 const same=(a,b)=>Math.abs(a.p.x-b.p.x)<.02&&Math.abs(a.p.z-b.p.z)<.02

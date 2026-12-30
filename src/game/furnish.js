@@ -2,7 +2,7 @@ import {seeded,seededChoice as pick,rot,H,TAU} from './common.js'
 import {ROOM,COVER} from './room-kinds.js'
 import {Kit} from './furniture-kit.js'
 import {Room} from './furnish-room.js'
-import {partitions,columns,floorAndCeiling,doorway,ceilingLamps,stairLight,finishes,TINTS} from './furniture-walls.js'
+import {partitions,columns,floorAndCeiling,doorway,ceilingLamps,finishes,TINTS} from './furniture-walls.js'
 import {office,meeting,pantry} from './furniture-office.js'
 import {flat,kitchen,bath} from './furniture-home.js'
 import {lobby,corridor,store} from './furniture-lobby.js'
@@ -16,6 +16,7 @@ import {shop,tradeOf} from './furniture-shop.js'
 //           come from plan.walls(f).
 //   lamps   {p,color,power,reach,down}, see render/indoor-light.js
 //   loose   runs of `parts` that a blast can throw about {first,count,p,s,q}
+//   seats   where people sit or stand {p,yaw,on,busy}, see tenants.js
 const LOOKS={
   corporate:{wall:0,accent:7,carpet:0x59636b,carpet2:0x3f4d5a,wood:0x8a6a4c,furniture:0xd8d6cf,desk:0xe6e3db,deskKind:0,chair:0x2f3a44,screenCloth:0x64788a,
     door:0x8a6a4c,trim:0xd9d7d0,metal:0xb9bdbd,table:0x7b5c42,accentColor:0x3a6f8f,light:TINTS.soft,stone:0xbab3a6,lobbyWall:COVER.SLATS},
@@ -46,24 +47,29 @@ export function styleOf(b,f){
 }
 
 const SCREED=.008
-// What else is known about a storey while it stands open: what a blast can
-// throw about, where people sit, the rooms and their style.
-const inside=new WeakMap()
-export const insideOf=row=>inside.get(row)
 const wallpaper=(b,f)=>seeded(b.index*331+f*97+5)
 export function furnishStorey(b,f,plan){
-  // The ground floor lies on a screed that covers the pavement.
+  const work=furnishing(b,f,plan)
+  for(;;){
+    const {done,value}=work.next()
+    if(done)return value
+  }
+}
+// The same work with a pause after every room, for a storey that is furnished
+// while the player is on his way to it.
+export function* furnishing(b,f,plan){
+  // The pavement runs through below the house, so the ground floor lies higher.
   const style=styleOf(b,f),rng=wallpaper(b,f),kit=new Kit(b.base+f*H+(f?0:SCREED),rng)
   // The plan stays as it is. What belongs to the furnishing sits on copies.
   const rooms=plan.rooms(f).map((r,index)=>({...r,index,rng:seeded(b.index*4391+f*733+index*57+3)}))
   for(const r of rooms)r.look=finishes(r.use,style,r.rng,!f)
   partitions(kit,plan,f,rooms)
   columns(kit,plan,rooms)
+  yield
   for(const r of rooms){
     floorAndCeiling(kit,r,b)
     ceilingLamps(kit,r,style)
   }
-  stairLight(kit,plan.core)
   doors(kit,rooms,style)
   const ways=homeWays(rooms)
   for(const r of rooms){
@@ -71,10 +77,10 @@ export function furnishStorey(b,f,plan){
     room.style=style
     if(style.state==='renovation'&&f&&r.use!=='corridor')repairs(room)
     else contents(room,style,b,f,ways.get(r))
+    yield
   }
-  const {parts,solids,lamps,loose,seats}=kit,row=b.rows[f]
-  if(row)inside.set(row,{loose:loose.map(a=>({...a,drawn:parts.slice(a.first,a.first+a.count)})),seats,solids,rooms,style,parts:parts.length})
-  return {parts,solids,lamps,loose,rooms,style}
+  const {parts,solids,lamps,loose,seats}=kit
+  return {parts,solids,lamps,loose,seats,rooms,style}
 }
 // A door belongs to two rooms. It opens into the one that is not a corridor.
 function doors(kit,rooms,style){

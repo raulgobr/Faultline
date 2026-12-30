@@ -202,9 +202,12 @@ export class Physics {
   // Keep the tower hollow. Consecutive panes and uprights share a collider
   // until one is broken. Retain the original tile for each floor, so aiming
   // at a protruding rib removes its support, even outside the floor footprint.
-  rebuild(b) {
+  // With `passages` only floors, entrances and roof are made again: a tower
+  // that opens to a visitor keeps the big mesh of its front.
+  rebuild(b,passages=false) {
     const old=b.shapeCache || new Map()
     const cache=b.shapeCache=new Map()
+    if(passages)for(const [key,c] of old)if(key.startsWith('facade:')){old.delete(key);cache.set(key,c)}
     const mesh=(key,parts)=>{
       if(!parts.length)return
       let c=old.get(key)
@@ -247,12 +250,12 @@ export class Physics {
         s:vec(s.x,H*run.length,s.z),q}})
     }
     for(const row of b.rows){
-      for(const tile of row.tiles)if(tile.alive){
+      if(!passages||row.f===0)for(const tile of row.tiles)if(tile.alive){
         const gate=row.f===0&&gates.has(tile)
         for(const part of tile.parts)if(!part.cosmetic){
           if(part.solids)for(const geometry of part.solids)doors.push({row,tile,part,geometry})
           else if(gate)doors.push({row,tile,part})
-          else column(row,tile,part)
+          else if(!passages)column(row,tile,part)
         }
       }
       if(!row.scar){
@@ -274,7 +277,7 @@ export class Physics {
     // Keep floor runs in their own mesh. A breached tower still contributes
     // at most three broad-phase entries, while feature() resolves each tile.
     const damage=b.rows.map(r=>r.scar).join(',')
-    mesh('facade:'+damage+':'+facade.length+':'+(b.boreRevision||0),facade)
+    if(!passages)mesh('facade:'+damage+':'+facade.length+':'+(b.boreRevision||0),facade)
     mesh('slabs:'+damage+(b.well?':open':''),slabs)
     mesh('doors:'+(b.gateRevision||0)+':'+b.rows[0]?.scar+':'+(b.boreRevision||0),doors)
     // The spire beacon and metal collars extend past their supporting

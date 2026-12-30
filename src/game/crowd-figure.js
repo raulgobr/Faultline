@@ -4,6 +4,7 @@ import {displayWalk} from './crowd-motion.js'
 import {outfit} from './crowd-outfit.js'
 import {BodyPool} from './crowd-bones.js'
 import {clock} from './crowd-pose.js'
+import {drawTenants} from './tenants.js'
 
 // Everything the street crowd shows: which people are in view, at which level
 // of detail and in which pose. The simulation in crowd.js never reads this.
@@ -123,5 +124,6 @@ export function drawCrowd(crowd,view){
     }
   }
   if(library)drawBodies(crowd,view,field)
+  drawTenants(crowd,view,dt,forward)
   return rig.parts
 }
