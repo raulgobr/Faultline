@@ -53,6 +53,8 @@ export const skin=[
     stage(place,line(4,3,2.4,'run')),shot('run',place,2.4),
     stage(place,[[-.75,1.15,12,'stand',0,{seed:2}],[-.25,1.15,-28,'stand',0,{seed:9}],[.25,1.15,50,'stand',0,{seed:17}],[.75,1.15,-8,'stand',0,{seed:33}]]),
     shot('faces',place,1.15,{height:1.62,aim:1.52}),
+    stage(place,[[-1.2,2,70,'stand',0,{seed:5,seated:1}],[-.3,2,-15,'stand',0,{seed:12,seated:1}],[.6,2,30,'stand',0,{seed:21,seated:1}],[1.5,2,-100,'stand',0,{seed:33,seated:1}]]),
+    shot('sit',place,2,{height:1.25,aim:.75}),
     stage(place,line(7,8,6,'walk')),shot('walk6',place,6),
     stage(place,line(12,16,25,'walk')),shot('walk25',place,25,{fov:22}),
     stage(place,[[-2.4,3,20,'aim',0,{role:'patrol'}],[-1.2,3,-34,'aim',0,{role:'apc'}],[0,3,62,'aim',0,{role:'truck'}],[1.2,3,10,'stand',0,{role:'engine'}],[2.4,3,-20,'stand',0,{role:'ambulance'}]]),
