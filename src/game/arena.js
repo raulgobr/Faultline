@@ -33,6 +33,7 @@ import { launchVector, leadPath, markStrike } from './sighting.js'
 import { advanceHazards } from './hazards.js'
 import { releaseDispatch } from './dispatch.js'
 import { settleRuins, releaseRuins } from './ruins.js'
+import { Indoors } from './indoors.js'
 
 const IMPULSE_RADIUS = 9.65
 const maxReach = 420
@@ -103,6 +104,8 @@ export class Arena {
     this.cooldowns = TOOLS.map(()=>0)
     this.waitForRelease = false
     this.craters=new Craters(this)
+    this.inside=null
+    this.indoors=new Indoors(this)
     launchFleet(this)
     if(!deferred)this.setupColliders()
   }
@@ -865,6 +868,7 @@ export class Arena {
     floodFleet(this,dt)
     settleRuins(this)
     this.rebuild()
+    this.indoors?.step(dt)
     if (this.held) this.hold(origin,dir,dt,1/rate)
     updateSignals(this.lamps,this.time)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
@@ -947,13 +951,14 @@ export class Arena {
 
   dispose() {
     if(!this.physics)return
+    this.indoors.dispose()
     this.physics.dispose()
     releaseDispatch(this)
     // A results screen, map, or test cleanup hook may outlive this run.
     // Release the city and the callbacks that lead back to it immediately.
     this.score.onIncident=this.score.onDestroyed=this.score.onCasualty=this.score.onEvacuated=null
     this.physics=this.city=this.trafficGrid=this.emit=null
-    this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
+    this.inside=this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
       this.projectiles,this.wells,this.meteors,this.boats??[],this.hulks??[],this.flotsam??[]])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()

@@ -22,6 +22,8 @@ export const CLEAR=H-.27, WALL=.12, DOOR=2.2
 const BAY=5.2, FACADE=.36, half=WALL/2
 // Corridors between the middles of their walls, and the stairwell likewise.
 const AISLE=2.06, WELL=2.84
+// The door of the stairs stands in line with the flight that leads up.
+const LEADS=.715
 const plans=new WeakMap()
 
 // Rooms are first drawn on a sheet with the short side of the tower along s
@@ -71,7 +73,7 @@ function ring(sheet,ground,style,rng){
   for(const end of [0,1])for(const side of [2,3])sheet.join(aisles[end],aisles[side],0)
   const back=-cl+BAY
   const well=sheet.well=sheet.room('stairs',-cs,-cs+WELL,-cl,back)
-  sheet.join(well,aisles[0],1.14)
+  sheet.join(well,aisles[0],1.14,well.s0+LEADS)
   const closet=sheet.room('store',-cs+WELL,-cs+BAY,-cl,back)
   sheet.join(closet,aisles[0],.9)
   if(ns===6)sheet.join(sheet.room(ground?'store':style.inner,0,cs,-cl,back),aisles[3])
@@ -138,7 +140,7 @@ function terrace(sheet,ground,style,rng){
   // The hall in front of the stairs is open to the passage.
   const landing=sheet.room(ground?'lobby':'corridor',wide?-S:back,p0,line(hall),line(hall+1))
   sheet.join(landing,aisle,0)
-  sheet.join(well,landing,1.14)
+  sheet.join(well,landing,1.14,well.s0+LEADS)
 
   // Ends of the house. The street doors of its short fronts are on this side.
   for(const end of [0,1]){
@@ -175,7 +177,7 @@ function spine(sheet,ground,style,rng){
   const well=sheet.well=sheet.room('stairs',back,-e,line(3),line(4))
   const landing=sheet.room(ground?'lobby':'corridor',ground?-S:back,-e,line(2),line(3))
   sheet.join(landing,aisle,0)
-  sheet.join(well,landing,1.14)
+  sheet.join(well,landing,1.14,well.s0+LEADS)
   const beside=sheet.room(ground?'store':'meeting',-S,back,line(3),line(4))
   if(ground)sheet.join(beside,landing)
   else{
@@ -222,7 +224,7 @@ function doorPlace(sheet,edge,width,at){
 
 // The street doors stand in the third bay of each front. A front that faces
 // the other half of a pair of houses has only a gap before it.
-function entrances(b){
+export function entrances(b){
   const list=[],toward=x=>{
     const off=x-(Math.floor(x/PITCH)+.5)*PITCH
     return Math.abs(off)>1?-Math.sign(off):0

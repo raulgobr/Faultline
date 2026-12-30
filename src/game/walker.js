@@ -7,6 +7,11 @@ import {vec,ID} from './common.js'
 const half=.54, radius=.36
 const skin=.03, stride=.16, passes=5
 const climb=.38, floorSlope=.62
+// Indoors: metres up or down per metre walked, a little more than a flight of
+// stairs takes, and how much of each step is left on such a slope. What is
+// lost adds up in the player's speed, to about two thirds of a level walk.
+const cling=.75, steep=.9
+const start=vec(), level=vec()
 const body=new R.Capsule(half,radius)
 const reach=new R.Capsule(half,radius+skin)
 const down={x:0,y:-1,z:0}
@@ -19,6 +24,7 @@ export class Walker{
     // Terrain height is known exactly, so the ground slabs are left out.
     this.ignored=ignored
     this.near=[]
+    this.sloped=false
     this.steady=c=>!this.ignored(c)&&!(c.parent()?.isDynamic()&&c.parent().mass()<.2)
     this.solid=c=>!this.ignored(c)
   }
@@ -72,7 +78,34 @@ export class Walker{
     at.y-=landing?landing.time_of_impact:climb
     return at.y>=from.y?at:null
   }
-  move(at,delta,canClimb){
+  // On stairs a push against the slope would slow the climb down, and the
+  // way down would be a row of small falls. Raise the body, advance, set it
+  // down: its height follows the stairs exactly. Returns how far it came
+  // along the wanted way, or -1 when there is no floor to stand on.
+  glide(at,delta){
+    const length=Math.hypot(delta.x,delta.z),lift=length*cling+.02
+    start.copy(at)
+    level.set(delta.x,0,delta.z).multiplyScalar(this.sloped?steep:1)
+    at.y+=lift
+    this.advance(at,level,false)
+    const floor=this.cast(at,down,2*lift+.04+at.y-start.y-lift,this.steady)
+    if(!floor||floor.time_of_impact<=0||Math.abs(floor.normal1.y)<floorSlope){at.copy(start);return -1}
+    at.y-=floor.time_of_impact
+    this.sloped=Math.abs(at.y-start.y)>.2*length
+    return ((at.x-start.x)*delta.x+(at.z-start.z)*delta.z)/length
+  }
+  move(at,delta,canClimb,indoors=false){
+    const length=indoors?Math.hypot(delta.x,delta.z):0
+    if(length<1e-4)return this.advance(at,delta,canClimb)
+    const along=this.glide(at,delta)
+    if(along>.6*length)return true
+    // Something is in the way that may be low enough to climb.
+    const x=at.x,y=at.y,z=at.z,standing=this.advance(at.copy(start),delta,canClimb)
+    if(along<0||((at.x-start.x)*delta.x+(at.z-start.z)*delta.z)/length>along)return standing
+    at.set(x,y,z)
+    return true
+  }
+  advance(at,delta,canClimb){
     const length=delta.length()
     if(length<1e-7)return this.settle(at)
     const steps=Math.ceil(length/stride)
