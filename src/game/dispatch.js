@@ -363,8 +363,13 @@ export function driveUnit(arena,u,dt) {
   u.p.x=p.x
   u.p.z=p.z
   u.q.setFromAxisAngle(UP,Math.atan2(-p.fx,-p.fz))
-  if(r.skid)return
   r.waiting=u.speed<.1?r.waiting+dt:0
+  if(r.skid){
+    // A wreck against the chassis can keep it from ever straightening out.
+    // The crew then gets out where it stands.
+    if(r.waiting>2.45&&!u.stopped)stage(r,u,arena.time)
+    return
+  }
   // A queued truck can unload from the forward cab even if its geometric
   // center is a couple of metres behind the requested stopping radius.
   const cabDistance=distance(r.target,u.p)-Math.min(2,r.half*.5)

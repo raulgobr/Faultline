@@ -143,6 +143,22 @@ test('R020 a patrol car can separate from the object that just struck its flank'
   assert.ok(u.speed>5&&u.p.clone().sub(start).dot(side)>.012)
 })
 
+test('R020 a patrol car that wrecks pin in a skid lets its crew out where it stands',()=>{
+  const {arena,r}=scene(),u=r.deploy('patrol',vec(3,0,96))
+  const side=vec(1).applyQuaternion(u.q),forward=FORWARD.clone().applyQuaternion(u.q)
+  deflectUnit(u,side.clone().multiplyScalar(5*u.mass),u.p)
+  for(let i=0;i<12;i++){arena.time+=dt;driveUnit(arena,u,dt)}
+  // One wreck beside it keeps it out of its lane, the other bars the way.
+  const wreck=(along,across,s)=>arena.objects.push({kind:'car',vehicle:true,s,q:u.q.clone(),speed:0,
+    p:u.p.clone().addScaledVector(forward,along).addScaledVector(side,across)})
+  wreck(0,-u.s.x*.5-1.1,vec(2,1.6,4.56))
+  wreck(u.s.z*.5+3.4,0,vec(6,1.6,4.56))
+  for(let i=0;i<120;i++){arena.time+=dt;driveUnit(arena,u,dt)}
+  assert.ok(u.route.skid&&!u.stopped,'it may still come free')
+  for(let i=0;i<120;i++){arena.time+=dt;driveUnit(arena,u,dt)}
+  assert.ok(u.route.skid&&u.stopped)
+})
+
 test('R020 a lane change projects distance only once while a broadside skid recovers',()=>{
   const {arena,r}=scene()
   const u=r.deploy('patrol',vec(3,0,96))
