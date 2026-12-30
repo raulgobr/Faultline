@@ -4,6 +4,7 @@ import { WATER,onLand,waterPoint } from './world.js'
 import { breakTile, nearestTile } from './structure.js'
 import { markColumn } from './column-impact.js'
 import { bridgeShot } from './bridge-damage.js'
+import { boatShot } from './boat-damage.js'
 import { dispersion, markStrike } from './sighting.js'
 import { intercept } from './missiles.js'
 
@@ -95,6 +96,7 @@ function strike(arena,hit,dir){
   arena.emit('pierce',p.clone(),obj.kind==='tower'?2.8:1.8,normal)
   if(obj.kind==='ground'||obj.kind==='ruin')return
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'round',dir)
+  if(obj.kind==='boat')return boatShot(arena,hit,'round',dir)
   if(obj.kind==='tower')bore(arena,hit,dir)
   else if(obj.military){
     arena.response?.damage(obj,p,45,dir)

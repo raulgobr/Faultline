@@ -1,0 +1,83 @@
+import {courses} from './boats.js'
+import {churn,eachAfloat} from './fleet-motion.js'
+import {displayed} from './motion.js'
+import {TAG} from './tracks.js'
+
+// How the boats reach the picture. The graphics card carries every boat that
+// nothing has happened to, see boatSail in wakes.js. A boat that was hit has
+// parts of its own and is placed like a car. Both take the pose from here, so
+// the change from one to the other cannot be seen.
+export const BOILS=8
+const none=[]
+// Farther away than this a boat throws no shadow that anybody could see.
+const SHADE=260
+
+export class FleetView{
+  constructor(){
+    const n=courses.length
+    this.places=new Float32Array(n*4)    // x, z, heading times the speed that made the wake
+    this.turns=new Float32Array(n*4)     // attitude, zero when the card has nothing to draw
+    this.heights=new Float32Array(n)     // of the water line
+    this.strength=new Float32Array(n)    // of the wake, 0 to 1
+    this.boils=new Float32Array(BOILS*4) // foundering hulls: x, z, radius, strength
+  }
+  update(arena,view=null){
+    const {places,turns,heights,strength}=this,boats=arena?.boats??none
+    for(let i=0;i<courses.length;i++){
+      const boat=boats[i],k=i*4
+      strength[i]=turns[k]=turns[k+1]=turns[k+2]=turns[k+3]=0
+      if(!boat||boat.gone)continue
+      const {p,q}=displayed(boat,view),pace=Math.max(.3,boat.pace)
+      places[k]=p.x
+      places[k+1]=p.z
+      places[k+2]=Math.cos(boat.yaw)*pace
+      places[k+3]=-Math.sin(boat.yaw)*pace
+      heights[i]=p.y
+      const speed=boat.v.length()/5
+      strength[i]=boat.broken||speed<.01?0:Math.min(1,speed)
+      if(!boat.loose)q.toArray(turns,k)
+    }
+    this.boil(arena?.hulks??none)
+    return this
+  }
+  // Two or three round patches along each hull that is going down.
+  boil(hulks){
+    const {boils}=this
+    boils.fill(0)
+    let n=0
+    for(const o of hulks){
+      const force=churn(o),count=o.s.x>30?3:o.s.x>12?2:1,cos=Math.cos(o.yaw),sin=Math.sin(o.yaw)
+      if(force<=0)continue
+      for(let i=0;i<count&&n<BOILS;i++,n++){
+        const along=((i+.5)/count-.5)*o.s.x*.78
+        boils[n*4]=o.p.x+cos*along
+        boils[n*4+1]=o.p.z-sin*along
+        boils[n*4+2]=o.s.z*.5+1.5+o.s.x*.07+3*Math.max(0,o.age/o.fall.sinks-.8)
+        boils[n*4+3]=force
+      }
+    }
+  }
+}
+
+export function placeFleet(scene,arena,view,castShadows){
+  eachAfloat(arena,place,scene,view,castShadows)
+}
+function place(o,scene,view,cast){
+  const {eye,moving,shadowObjects,tracks}=scene,{p,q}=displayed(o,view)
+  const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,r=o.radius
+  if(cast&&dx*dx+dy*dy+dz*dz<(SHADE+r)**2)shadowObjects.place(shadowModel(scene,o),p,q)
+  if(o.course&&!o.loose||!scene.visible(dx,dy,dz,r))return
+  moving.place(scene.model(o.parts),p,q,tracks.follow(o,p,q)*TAG)
+}
+// The far shore throws no shadows, and boats are built of the same material.
+// Give their larger parts a plain one.
+const casters=new WeakMap()
+function shadowModel(scene,{parts}){
+  let model=casters.get(parts)
+  if(!model){
+    const list=parts.filter(a=>Math.min(a.s.x,a.s.y,a.s.z)>.35||a.solid)
+      .map(({p,q,s,shape})=>({p,q,s,shape:shape==='drum'?'drum':'box'}))
+    casters.set(parts,model=scene.model(list))
+  }
+  return model
+}

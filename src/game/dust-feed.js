@@ -1,4 +1,5 @@
 import {clamp,seeded,TAU} from './common.js'
+import {onLand} from './world.js'
 
 // Turns what happens in the city into sources for the dust simulation in
 // src/render/dust.js. The amount follows the masonry that was destroyed:
@@ -175,10 +176,12 @@ const handlers={
     const stone=1-(obj?.glazing??1)*.8
     burst(feed,p,clamp(size*.6,1.4,6),size*size*1.8*stone,{velocity:[(dir?.x??0)*5,0,(dir?.z??0)*5],force:.2})
   },
-  creak(feed,p,size){burst(feed,p,clamp(size*.5,1.4,5),size*size,{})},
-  // Fuel burns hot and dark, and lifts the dust off the street below it.
+  creak(feed,p,size,dir,obj){if(obj?.kind!=='boat')burst(feed,p,clamp(size*.5,1.4,5),size*size,{})},
+  // Fuel burns hot and dark, and lifts the dust off the street below it. There
+  // is none to lift on the water.
   blast(feed,p,size,dir){
     feed.blow(p,[size*.7,size*.7,size*.7],.18,{amount:size*size*5,dark:.78,heat:1.6,air:size**3*2.4,velocity:[0,5,0],force:.1})
+    if(!onLand(p.x,p.z))return
     if(p.y<size*.9)feed.surge({x:p.x,y:.8,z:p.z},size*.8,10,size*size*4,size**3,.3)
     else burst(feed,p,size*.6,size*size*3,{})
   },

@@ -1,5 +1,5 @@
 import {quat,vec} from '../../game/common.js'
-import {boatsAt,courses} from '../../game/boats.js'
+import {FleetView} from '../../game/fleet-view.js'
 
 // Distance from every point of the harbour to the nearest wall, pier or
 // footing. Drawn by the graphics card for a new city, and again when a pier
@@ -60,7 +60,7 @@ export class Shoreline{
     this.target=ctx.target({colors:['r8'],label:'shoreline'})
     this.city=null
     this.ready=false
-    this.boats=new Float32Array(courses.length*4)
+    this.fleet=new FleetView()
   }
   // Leaves framebuffer and viewport changed, as every pass does.
   update(city){
@@ -100,8 +100,9 @@ export class Shoreline{
     gl.deleteVertexArray(vao)
     this.ready=true
   }
-  bind(program,time){
-    program.set('boats',boatsAt(time,this.boats))
+  bind(program,{arena,viewState}){
+    const {places,turns,heights,strength,boils}=this.fleet.update(arena,viewState)
+    program.set('boats',places).set('boatTurns',turns).set('boatRise',heights).set('wakePower',strength).set('boils',boils)
     program.tex('shoreMap',this.ready?this.target.texture:this.ctx.white)
     program.set('shoreArea',0,0,this.ready?SHORE.extent:0,SHORE.range)
   }

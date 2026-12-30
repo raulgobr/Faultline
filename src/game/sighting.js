@@ -65,7 +65,7 @@ export function meteorSight(arena,origin,dir){
 
 export function markStrike(arena,p,obj){
   // A splash award or a later chain reaction must not mark a missed shot.
-  const direct=!!(obj?.vehicle||obj?.military||obj?.person)
+  const direct=!!(obj?.vehicle||obj?.military||obj?.person||obj?.kind==='boat')
   const cues=arena.strikes??=[]
   if(cues.length>=3)cues.shift()
   cues.push({p:p.clone(),direct,time:arena.time})

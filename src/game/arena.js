@@ -22,6 +22,8 @@ import { ram, follow, RAM_SPEED } from './held-impact.js'
 import { liftPeople } from './crowd-lift.js'
 import { bridgeShot,bridgeBlast,bridgeImpact } from './bridge-damage.js'
 import { advanceBridges,settleBridges } from './bridge-collapse.js'
+import { boatShot,boatBlast,boatImpact,floodFleet } from './boat-damage.js'
+import { launchFleet,mountFleet,advanceFleet } from './fleet-motion.js'
 import {advanceDriver,driverImpact,retireDriver} from './drivers.js'
 import { explodeCar, writeOff } from './car-wreck.js'
 import { exposeOffices } from './interior.js'
@@ -34,6 +36,8 @@ import { settleRuins, releaseRuins } from './ruins.js'
 
 const IMPULSE_RADIUS = 9.65
 const maxReach = 420
+// Things thrown out over the water exist as far as the boats go.
+const REACH = 104
 
 // Simulation runs on the fixed physics clock. The real-time score timer is
 // independent, so engaging slow time never gives extra time in Time Attack.
@@ -99,6 +103,7 @@ export class Arena {
     this.cooldowns = TOOLS.map(()=>0)
     this.waitForRelease = false
     this.craters=new Craters(this)
+    launchFleet(this)
     if(!deferred)this.setupColliders()
   }
 
@@ -125,6 +130,7 @@ export class Arena {
     for (const car of this.cars) { ph.attach(car,true); if(++count%64===0)yield }
     ph.guides=new GuidedCars(ph,this.cars)
     if(this.city.expanded)for(const b of this.bridges)for(const u of b.units)ph.mountBridge(u)
+    mountFleet(this)
     ph.sync()
   }
 
@@ -182,7 +188,7 @@ export class Arena {
       const out=hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
       const p=plate.p.clone().addScaledVector(out,Math.min(1.75,origin.distanceTo(hit.p)*.55))
       obj = this.piece({...plate,p},vec(),true)
-    } else if (obj.military || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section') {
+    } else if (obj.military || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section' || obj.kind==='boat') {
       return false
     } else {
       this.activate(obj)
@@ -327,6 +333,7 @@ export class Arena {
         this.emit('splash',surface,r)
         this.shock(surface,r*.85,.45)
         bridgeBlast(this,surface,r*.82)
+        boatBlast(this,surface,r*.82)
       } else if (hit) {
         if(shot.kind==='impulse'||shot.first)markStrike(this,hit.p,hit.obj)
         const radius = shot.kind==='impulse' ? IMPULSE_RADIUS : shot.first ? 17 : 13
@@ -368,6 +375,7 @@ export class Arena {
     const {p,obj}=hit
     this.emit('spark',p.clone(),1.1,hit.normal)
     if(obj.kind==='bridge')return bridgeShot(this,hit,'cut',dir)
+    if(obj.kind==='boat')return boatShot(this,hit,'cut',dir)
     if (obj.military) {
       this.response?.damage(obj,p,30,dir)
       return
@@ -459,6 +467,7 @@ export class Arena {
     const center = dir ? p.clone().addScaledVector(dir,radius*.32) : p
     this.shock(p,radius*1.72,1,source)
     bridgeBlast(this,p,radius,hit)
+    boatBlast(this,p,radius,hit,projectile)
     const firstResidentID=this.crowd?.id
     this.openingImpact={p,radius:reach}
     for (const b of this.city.towers) {
@@ -649,7 +658,7 @@ export class Arena {
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
-    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge') return
+    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat') return
     this.physics.awaken(obj)
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
@@ -725,6 +734,8 @@ export class Arena {
     const speed=normal.dot(vb)-normal.dot(va)
     if(a.kind==='bridge'&&a.standing)bridgeImpact(this,a,b,point,normal.clone().negate(),speed)
     if(b.kind==='bridge'&&b.standing)bridgeImpact(this,b,a,point,normal,speed)
+    if(a.kind==='boat')boatImpact(this,a,b,point,normal.clone().negate(),speed)
+    if(b.kind==='boat')boatImpact(this,b,a,point,normal,speed)
     if(b.kind==='tower'&&(a.originTower||a.kind==='section'||a.kind==='bridge'&&a.active)){
       rubbleImpact(this,a,b,point,normal,va,hit.second,hit.patch)
     }else if(a.kind==='tower'&&(b.originTower||b.kind==='section'||b.kind==='bridge'&&b.active)){
@@ -790,7 +801,7 @@ export class Arena {
   land(obj,point,surface,up){land(this,obj,point,surface,up)}
 
   collision(a,b,p,normal,speed,energy,target) {
-    if(a.military||a.kind==='bridge'||a.kind==='tower'||a.kind==='ground'||a.kind==='ruin'||a.kind==='falling')return
+    if(a.military||a.kind==='bridge'||a.kind==='boat'||a.kind==='tower'||a.kind==='ground'||a.kind==='ruin'||a.kind==='falling')return
     if (!a.active) {
       // Mounted props and guided traffic begin with infinite solver mass.
       // Carry momentum from the first substantial impact into the freed body.
@@ -850,6 +861,8 @@ export class Arena {
     this.advanceWells(dt)
     this.advanceFalls(dt)
     advanceBridges(this,dt)
+    advanceFleet(this,dt)
+    floodFleet(this,dt)
     settleRuins(this)
     this.rebuild()
     if (this.held) this.hold(origin,dir,dt,1/rate)
@@ -923,7 +936,7 @@ export class Arena {
         a.body.setAngularDamping(1.75)
       }
       if(a.driver&&a.occupied)advanceDriver(this,a)
-      if (a.p.y< -14 || !inWorld(a.p.x,a.p.z,-55)) this.remove(a)
+      if (a.p.y< -14 || !inWorld(a.p.x,a.p.z,-REACH)) this.remove(a)
       else if (!a.submerged&&a.kind==='section' && this.time>a.breakAt) this.split(a)
     }
     for (const [a,b,contact] of contacts)this.resolve(a,b,contact)
@@ -942,7 +955,7 @@ export class Arena {
     this.physics=this.city=this.trafficGrid=this.emit=null
     this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
-      this.projectiles,this.wells,this.meteors])items.length=0
+      this.projectiles,this.wells,this.meteors,this.boats??[],this.hulks??[]])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()
     this.unmeshed?.clear()
     this.wedged?.clear()

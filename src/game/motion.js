@@ -1,10 +1,12 @@
 import {vec,quat,clamp} from './common.js'
+import {eachAfloat} from './fleet-motion.js'
 
 // Farthest an object may travel in one step and still be the same motion.
 // Beyond that it was moved to another place and must not sweep across town.
 // Squared metres. A jet or a missile flies four metres in a step.
 const leap=9, longFall=64
 const fast=new Set(['falling','section','fighter','missile'])
+const keep=(o,motion)=>motion.save(o)
 
 // Rendering lags the solver by at most one fixed step. Store everything
 // that moves: falling sections, debris, traffic and response units. A fresh
@@ -38,6 +40,7 @@ export class CollapseMotion{
     for(const o of arena.falling)this.save(o)
     for(const o of arena.objects||arena.rubble)this.save(o)
     if(arena.response?.missiles)for(const o of arena.response.missiles)this.save(o)
+    eachAfloat(arena,keep,this)
   }
   frame(view,alpha){
     view.alpha=clamp(alpha,0,1)
