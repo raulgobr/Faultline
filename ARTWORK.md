@@ -45,3 +45,41 @@ A perfectly square, high resolution seamless photographic texture of a single we
 ### `public/art/canopy.webp`
 
 Use case: game foliage texture. Isolated alpha cutout on transparent background. Square photograph of a single broad leafy sunlit crown of a real, temperate plane tree in early autumn, with a large, natural spreading irregular rounded silhouette and branching gaps, *crown only* from the very base of the branches to the top of the canopy. No visible trunk coming out of the bottom, just the beautiful fluffy complex green, sage and yellow leafed canopy, made from a number of clusters of branches. Tree crown covers 90% of the square frame, everything fits, transparent alpha all around the outside and see-through little holes and gaps through the leaves. Natural grey green leaves with olive yellow tips, overhead slightly warm diffuse light, small twig details in silhouette and lots of fine leaf texture. The quality of professional architectural visualisation photographic cutout foliage assets, leaves of very fine detail and definition. No background, no shapes, no shadow on ground, no vehicles, no humans, no logos or text, no outlines or haloes.
+
+## PBR materials
+
+`public/art/pbr/` holds sixteen surface materials for the deferred renderer. They come from [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com), not from the image generator. Every one is published under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). I checked the notice on each asset page on 30 December 2026. CC0 asks for no credit. The table gives it anyway.
+
+Each material is a pair of seamless 1024-pixel WebP files:
+
+- `<name>-color.webp` is the base colour in sRGB.
+- `<name>-detail.webp` is linear data. Red and green hold the tangent normal X and Y in the OpenGL convention, so +Y points to the top of the image. Blue holds the roughness.
+
+`manifest.json` lists the materials in layer order with the tile size in metres, the average linear colour, the average roughness and the source.
+
+| Layer | Name | Source | Author | Made from | Tile edge |
+| ---: | --- | --- | --- | --- | ---: |
+| 0 | `asphalt` | [ambientCG Asphalt020S](https://ambientcg.com/a/Asphalt020S) | ambientCG | photo scan | 1.85 m |
+| 1 | `asphaltPatched` | [ambientCG Asphalt021](https://ambientcg.com/a/Asphalt021) | ambientCG | procedural | 1.85 m |
+| 2 | `concrete` | [Poly Haven concrete_floor_worn_001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers | photo scan | 3 m |
+| 3 | `concreteRough` | [ambientCG Concrete025](https://ambientcg.com/a/Concrete025) | ambientCG | photo scan | 0.8 m (estimate) |
+| 4 | `sidewalk` | [Poly Haven granular_concrete](https://polyhaven.com/a/granular_concrete) | Dario Barresi, Michael Jenkins | photo scan | 2.4 m |
+| 5 | `brick` | [ambientCG Bricks101](https://ambientcg.com/a/Bricks101) | ambientCG | photo scan | 2 m (estimate) |
+| 6 | `limestone` | [Poly Haven plastered_wall](https://polyhaven.com/a/plastered_wall) | Amal Kumar | photo scan | 2 m |
+| 7 | `metalPanel` | [ambientCG Metal041A](https://ambientcg.com/a/Metal041A) | ambientCG | procedural | 2 m (estimate) |
+| 8 | `roofing` | [ambientCG Gravel035](https://ambientcg.com/a/Gravel035) | ambientCG | photo scan | 1.9 m |
+| 9 | `grass` | [ambientCG Grass004](https://ambientcg.com/a/Grass004) | ambientCG | procedural | 1.4 m |
+| 10 | `soil` | [Poly Haven brown_mud_dry](https://polyhaven.com/a/brown_mud_dry) | Rob Tuytel | photo scan | 1.3 m |
+| 11 | `rubble` | [Poly Haven concrete_debris](https://polyhaven.com/a/concrete_debris) | Amal Kumar | photo scan | 2 m |
+| 12 | `bark` | [Poly Haven bark_willow_02](https://polyhaven.com/a/bark_willow_02) | Charlotte Baglioni | photo scan | 2.15 m |
+| 13 | `woodPlanks` | [Poly Haven brown_planks_03](https://polyhaven.com/a/brown_planks_03) | Rob Tuytel | photo scan | 1 m |
+| 14 | `rust` | [Poly Haven rust_coarse_01](https://polyhaven.com/a/rust_coarse_01) | Dimitrios Savva, Rico Cilliers | photo scan | 2.2 m |
+| 15 | `plasterInterior` | [Poly Haven white_stucco](https://polyhaven.com/a/white_stucco) | Amal Kumar | photo scan | 2 m |
+
+`tools/art/build-pbr.py` downloads the scans to a folder outside the repository and rebuilds every file:
+
+```sh
+python3 -I tools/art/build-pbr.py ~/scratch/pbr --fetch --sheet ~/scratch/sheet.jpg
+```
+
+The tool evens out brightness, clones over landmarks that would show up as a grid and scales each base colour to a plausible albedo. It also sets the average roughness, so the colours and roughness are tuned values, not measurements. The published normal map of `concrete_floor_worn_001` has X reversed. The tool corrects it and stops if another map has the same fault.
