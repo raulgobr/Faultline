@@ -3,11 +3,13 @@
 // What is drawn are real treads. What carries the player is a smooth slope
 // through their front edges, so walking up or down never shakes the picture.
 import {H,MAT as M,ID,part,rot,vec} from './common.js'
+import {ROOM,finish} from './room-kinds.js'
 
 export const RISERS=12, RISE=H/(2*RISERS), GOING=.29, FLIGHT=1.26
 export const HEAD=2.5          // clear height of the house over the stairs
 const RUN=(RISERS-1)*GOING, RAIL=.95, SLAB=.2, SHELL=.16
-const tread=0x8f8b84, soffit=0xc9c4b8, steel=0x3a4349, grip=0x6f7a80, plaster=0xb9b4a9
+const tread=0xa8a49b, soffit=0xe2ded4, steel=0x2c3234, grip=0x7a5234, plaster=0xb9b4a9, trim=0xd6d2c8
+const LIGHT=[1,.86,.68]
 
 // Coordinates of a stairwell: u runs from the door end along the first
 // flight, v across both flights, from the first to the second.
@@ -24,18 +26,20 @@ export class Well{
     const {core:c}=this,a=u-this.length/2,b=v-this.width/2
     return vec(c.x+c.along.x*a+c.across.x*b,y,c.z+c.along.z*a+c.across.z*b)
   }
-  box(u0,u1,v0,v1,y0,y1,color=0,mat=M.PLAIN){
+  box(u0,u1,v0,v1,y0,y1,color=0,mat=M.PLAIN,param=0){
     const p=this.point((u0+u1)/2,(v0+v1)/2,(y0+y1)/2),a=Math.abs(u1-u0),b=Math.abs(v1-v0),turn=!!this.core.along.x
-    return part(p.x,p.y,p.z,turn?a:b,y1-y0,turn?b:a,color,mat)
+    return part(p.x,p.y,p.z,turn?a:b,y1-y0,turn?b:a,color,mat,ID,'box',param)
   }
+  // The same with one of the finishes that rooms are made of.
+  lined(kind,color,...at){return this.box(...at,color,M.ROOM,finish(kind))}
   // A plate that rises from (u0,y0) to (u1,y1). `under` is how far its upper
   // face lies below that line.
-  slope(u0,y0,u1,y1,v0,v1,thick,under=0,color=0,mat=M.PLAIN){
+  slope(u0,y0,u1,y1,v0,v1,thick,under=0,color=0,kind=ROOM.PAINT){
     const run=u1-u0,rise=y1-y0,length=Math.hypot(run,rise),angle=Math.atan2(rise,Math.abs(run))
     const down=under+thick/2,nx=-rise/length*Math.sign(run),ny=Math.abs(run)/length
     const p=this.point((u0+u1)/2-nx*down,(v0+v1)/2,(y0+y1)/2-ny*down)
-    return part(p.x,p.y,p.z,Math.abs(v1-v0),thick,length,color,mat,
-      rot(-angle,this.yaw+(run<0?Math.PI:0)))
+    return part(p.x,p.y,p.z,Math.abs(v1-v0),thick,length,color,M.ROOM,
+      rot(-angle,this.yaw+(run<0?Math.PI:0)),'box',finish(kind))
   }
   // The part of every floor slab that is left out for the flights.
   opening(){
@@ -51,10 +55,14 @@ export function flights(well,y,closed=false){
   const parts=[],solids=[]
   for(let n=1;n<RISERS;n++){
     const u=A+(n-1)*GOING,back=B-(n-1)*GOING
-    parts.push(well.box(u-.02,u+GOING,0,FLIGHT,y+n*RISE-RISE-.03,y+n*RISE,tread,M.CONCRETE),
-      well.box(back+.02,back-GOING,W2,W,mid+n*RISE-RISE-.03,mid+n*RISE,tread,M.CONCRETE))
+    parts.push(well.lined(ROOM.RAW,tread,u-.02,u+GOING,0,FLIGHT,y+n*RISE-RISE-.03,y+n*RISE),
+      well.lined(ROOM.RAW,tread,back+.02,back-GOING,W2,W,mid+n*RISE-RISE-.03,mid+n*RISE))
   }
-  parts.push(well.box(B,L,0,W,mid-SLAB,mid,tread,M.CONCRETE),
+  // The edges of the floor above are cased, all around the opening.
+  const under=y+H-.29,over=y+H-.004
+  parts.push(well.lined(ROOM.PAINT,trim,A,L,-.01,.012,under,over),well.lined(ROOM.PAINT,trim,A,L,W-.012,W+.01,under,over),
+    well.lined(ROOM.PAINT,trim,L-.012,L+.01,0,W,under,over),well.lined(ROOM.PAINT,trim,A-.01,A+.012,0,W,under,over),
+    well.lined(ROOM.RAW,tread,B,L,0,W,mid-SLAB,mid),
     well.slope(A,y,B,mid-RISE,0,FLIGHT,.12,.03,soffit),
     well.slope(B,mid,A,y+H-RISE,W2,W,.12,.03,soffit))
   solids.push(well.slope(A-GOING,y,B,mid,0,FLIGHT,SLAB),well.slope(B+GOING,mid,A,y+H,W2,W,SLAB),
@@ -67,15 +75,15 @@ export function flights(well,y,closed=false){
       const a=k/4,b=(k+1)/4,rise=y1-y0
       solids.push(well.box(u0+(u1-u0)*a,u0+(u1-u0)*b,v-.02,v+.02,y0+rise*a,y0+rise*b+RAIL))
     }
-    parts.push(well.slope(u0,y0+RAIL,u1,y1+RAIL,v-.025,v+.025,.05,0,grip,M.METAL),
-      well.slope(u0,y0+RAIL/2,u1,y1+RAIL/2,v-.012,v+.012,.03,0,steel,M.METAL))
+    parts.push(well.slope(u0,y0+RAIL,u1,y1+RAIL,v-.03,v+.03,.045,0,grip,ROOM.VENEER))
+    for(const h of [.2,.44,.68])parts.push(well.slope(u0,y0+h,u1,y1+h,v-.009,v+.009,.018,0,steel))
     for(let k=0;k<4;k++){
       const t=.02+k*.32,u=u0+(u1-u0)*t,foot=y0+(y1-y0)*t
-      parts.push(well.box(u-.02,u+.02,v-.02,v+.02,foot-.06,foot+RAIL-.02,steel,M.METAL))
+      parts.push(well.lined(ROOM.PAINT,steel,u-.02,u+.02,v-.02,v+.02,foot-.06,foot+RAIL-.04))
     }
   }
   if(closed){
-    const wall=well.box(A+.02,A+.12,W2-.09,W,y,y+H-.4,plaster,M.WALL)
+    const wall=well.lined(ROOM.PAINT,trim,A+.02,A+.12,W2-.09,W,y,y+H-.4)
     parts.push(wall)
     solids.push(wall)
   }
@@ -84,11 +92,33 @@ export function flights(well,y,closed=false){
 
 // Where the stairs end, a rail closes the side that would lead further up.
 export function lastLanding(well,y){
-  const {landing:A}=well,parts=[],bar=(h,t)=>parts.push(well.box(A-.03,A+.01,0,FLIGHT,y+h-t,y+h,t>.04?grip:steel,M.METAL))
-  bar(RAIL,.05);bar(RAIL/2,.03)
-  for(const v of [.03,FLIGHT/2,FLIGHT-.03])parts.push(well.box(A-.03,A+.01,v-.02,v+.02,y,y+RAIL-.02,steel,M.METAL))
+  const {landing:A}=well,parts=[well.lined(ROOM.VENEER,grip,A-.04,A+.02,0,FLIGHT,y+RAIL-.045,y+RAIL)]
+  for(const h of [.2,.44,.68])parts.push(well.lined(ROOM.PAINT,steel,A-.019,A-.001,0,FLIGHT,y+h-.018,y+h))
+  for(const v of [.03,FLIGHT/2,FLIGHT-.03])parts.push(well.lined(ROOM.PAINT,steel,A-.03,A+.01,v-.02,v+.02,y,y+RAIL-.04))
   return {parts,solids:[well.box(A-.03,A+.01,0,FLIGHT,y,y+RAIL)]}
 }
+
+// Where the lights of one storey hang: over the door, on the wall of the half
+// landing, and in the house on the roof.
+function fittings(well,y,rises,last){
+  const {length:L,width:W,landing:A}=well,list=[{u:A/2,v:W/2,y:y+H-.3,wall:false}]
+  if(rises)list.push({u:L-.03,v:W/2,y:y+H/2+2.05,wall:true})
+  if(last)list.push({u:L-.03,v:W/2,y:y+H+2.05,wall:true})
+  return list
+}
+export function stairLights(...at){
+  const [well]=at
+  return fittings(...at).flatMap(({u,v,y,wall})=>wall?
+    [well.lined(ROOM.STEEL,0xc9cbc9,u-.02,u+.03,v-.34,v+.34,y-.06,y+.06),well.lined(ROOM.LAMP,0xfff0d8,u-.05,u-.02,v-.32,v+.32,y-.045,y+.045)]:
+    [well.lined(ROOM.STEEL,0xc9cbc9,u-.1,u+.1,v-.34,v+.34,y-.01,y+.04),well.lined(ROOM.LAMP,0xfff0d8,u-.08,u+.08,v-.32,v+.32,y-.03,y-.01)])
+}
+export function stairLamps(...at){
+  const [well]=at
+  return fittings(...at).map(({u,v,y})=>({p:well.point(u-.12,v,y-.1),color:LIGHT,power:1,reach:6.5,down:0}))
+}
+
+// The door of the house on the roof as it stands open.
+export const openLeaf=(well,y)=>well.box(-SHELL-1.12,-SHELL,1.24,1.285,y+.01,y+2.18,0x4d5a62,M.METAL)
 
 // The little house on the roof that the stairs come out of. `inside` is the
 // room that has to stay free of everything else on the roof, `way` the path
@@ -99,7 +129,8 @@ export function stairHead(well,y,reach=1.2){
   const parts=[
     wall(-t,L+t,-t,0,y,top),wall(-t,L+t,W,W+t,y,top),wall(L,L+t,0,W,y,top),
     wall(-t,0,door[1],W,y,top),wall(-t,0,0,door[0],y,top),wall(-t,0,door[0],door[1],high,top),
-    well.box(-t-.12,L+t+.12,-t-.12,W+t+.12,top,top+.16,0x7f8385,M.METAL)
+    well.box(-t-.12,L+t+.12,-t-.12,W+t+.12,top,top+.16,0x7f8385,M.METAL),
+    well.lined(ROOM.PAINT,trim,0,L,0,W,top-.03,top)
   ]
   const leaf=well.box(-t/2-.03,-t/2+.03,door[0],door[1],y+.01,high,0x4d5a62,M.METAL)
   const box=(u0,u1,v0,v1)=>{
@@ -108,7 +139,7 @@ export function stairHead(well,y,reach=1.2){
   }
   // The end of the path has to be open ahead or to one side.
   const u=-t-reach,exits=[box(u-1,u,...door),box(u,u+1.1,door[1]+.1,door[1]+1.1),box(u,u+1.1,door[0]-1.1,door[0]-.1)]
-  return {parts,leaf,inside:{...box(0,L,0,W),y0:y,y1:top},way:{...box(u,.02,door[0]-.05,door[1]+.05),y0:y,y1:high},
+  return {parts,leaf,inside:{...box(-t,L+t,-t,W+t),y0:y,y1:top+.16},way:{...box(u,.02,door[0]-.05,door[1]+.05),y0:y,y1:high},
     exits:exits.map(a=>({...a,y0:y+.1,y1:y+1.8})),
     door:{p:well.point(-t,(door[0]+door[1])/2,y),dir:well.core.along.clone().negate()}}
 }

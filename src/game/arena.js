@@ -105,6 +105,7 @@ export class Arena {
     this.waitForRelease = false
     this.craters=new Craters(this)
     this.inside=null
+    this.storeys=[]
     this.indoors=new Indoors(this)
     launchFleet(this)
     if(!deferred)this.setupColliders()
