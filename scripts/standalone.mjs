@@ -11,7 +11,7 @@ function dataUrl(path) {
 const images=Object.fromEntries(['harbor','asphalt','glass','smoke','interiors','concrete','brick','stores','canopy'].map(name=>[name,dataUrl('art/'+name+'.webp')]))
 const licenses=[
   ['Three.js','node_modules/three/LICENSE'],
-  ['Rapier','node_modules/@dimforge/rapier3d-compat/LICENSE'],
+  ['Rapier','node_modules/@dimforge/rapier3d-simd-compat/LICENSE'],
   ['Ubuntu Sans and Ubuntu Sans Mono','public/fonts/LICENSE.txt']
 ].map(([title,file])=>title+'\n'+text(file)).join('\n\n')
 writeFileSync('dist/NOTICES.txt',licenses)

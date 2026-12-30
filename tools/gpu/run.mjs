@@ -18,7 +18,7 @@ const out=resolve(root,args.out||'tools/gpu/out/latest')
 mkdirSync(out,{recursive:true})
 
 const server=await createServer({root,configFile:false,logLevel:'error',
-  server:{host:'127.0.0.1',port:0,hmr:false,watch:null},optimizeDeps:{include:['three','@dimforge/rapier3d-compat']}})
+  server:{host:'127.0.0.1',port:0,hmr:false,watch:null},optimizeDeps:{include:['three','@dimforge/rapier3d-simd-compat']}})
 await server.listen()
 const url='http://127.0.0.1:'+server.httpServer.address().port+'/tools/gpu/lab.html'
 

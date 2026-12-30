@@ -1,4 +1,4 @@
-import R from '@dimforge/rapier3d-compat'
+import R from '@dimforge/rapier3d-simd-compat'
 import {clamp,vec,ID,EDGE,PITCH} from './common.js'
 import {CENTRAL,NORTH,WEST_PAD,EAST_PAD,WORLD,inWorld,landAt,mainGrid,northGrid} from './world.js'
 import {roads,end,deck} from './harbor.js'
@@ -8,7 +8,9 @@ const margin=1.6
 const standingEye=1.735
 const boundX=x=>clamp(x,WORLD.left+margin,WORLD.right-margin)
 const boundZ=z=>clamp(z,WORLD.top+margin,WORLD.bottom-margin)
-const capsule=new R.Capsule(.54,.38)
+// Feet clear the paving by 3 cm. The overlap test is only accurate to about
+// a centimetre against a ground slab half a kilometre wide.
+const capsule=new R.Capsule(.53,.38)
 const column=(x,grid)=>clamp(Math.floor(x/PITCH),grid.left,grid.right-1)-grid.left
 const row=(z,grid)=>clamp(Math.floor(z/PITCH),grid.top,grid.bottom-(grid===northGrid?0:1))-grid.top
 const middle=(EDGE+end)*.5
@@ -45,7 +47,7 @@ export function blockName(x,z){
 export function canStand(arena,eye){
   const physics=arena.physics
   physics.sync()
-  const at=eye.clone().setY(eye.y-.74)
+  const at=eye.clone().setY(eye.y-.73)
   return !physics.scene.intersectionWithShape(at,ID,capsule,undefined,undefined,physics.probe)
 }
 
