@@ -1,4 +1,5 @@
 import {KIND} from '../glsl.js'
+import {courses} from '../../game/boats.js'
 
 // Harbour water, material 4. The surface is one flat box: everything here is
 // the slope of a wave field that never repeats.
@@ -13,7 +14,23 @@ const WAVES=24
 const STEP=1.13
 const LONGEST=15.2
 
+// Vertex stage of a boat: place, heading and a slow roll in the swell.
+export const boatSail=`
+uniform vec4 boats[${courses.length}];   // x, z, velocity
+void sail(){
+  int i=int(-pigment.a-999.5);
+  vec4 b=boats[i];
+  vec2 bow=normalize(b.zw);
+  float beat=time*.9+float(i)*2.1,roll=.018*sin(beat),pitch=.010*sin(beat*.83+1.);
+  w.y+=roll*w.z+pitch*w.x+.09*sin(beat*.61);
+  w.xz=b.xy+vec2(bow.x*w.x-bow.y*w.z,bow.y*w.x+bow.x*w.z);
+  n.xz=vec2(bow.x*n.x-bow.y*n.z,bow.y*n.x+bow.x*n.z);
+}
+`
+
 export const waterGLSL=`
+uniform vec4 boats[${courses.length}];     // x, z, velocity
+const vec2 hulls[${courses.length}]=vec2[${courses.length}](${courses.map(c=>`vec2(${c.half.map(v=>v.toFixed(1))})`)});
 uniform vec4 ripples[8];     // splashes: x, z, age from 0 to 1, size
 uniform sampler2D shoreMap;  // distance to the nearest wall, see shoreline.js
 uniform vec4 shoreArea;      // centre xz, half extent, metres per unit
@@ -84,6 +101,11 @@ void ripple(inout Sea sea,vec2 p,vec2 dx,vec2 dy,float wind,int octaves){
   }
 }
 
+// Foam of a given strength, torn by the noise. Without a cause there is none.
+float tornFoam(float strength,float froth){
+  return smoothstep(froth-.10,froth+.25,strength*1.2-.1);
+}
+
 // Rings and froth of a splash. Returns the foam and adds to the slope.
 float splashes(vec2 p,inout vec2 slope,float froth){
   float foam=0.;
@@ -104,7 +126,42 @@ float splashes(vec2 p,inout vec2 slope,float froth){
     float core=1.-smoothstep(.35,1.,r/max(front,.1));
     float sheet=life*core*(.55+.6*life);
     float ring=life*life*exp(-sq((r-front)/(.18+.12*f.w)));
-    foam=max(foam,smoothstep(.62,.18,froth-.72*max(sheet,ring)+.18));
+    foam=max(foam,tornFoam(max(sheet,ring),froth));
+  }
+  return foam;
+}
+
+// Wake of a boat under way. Kelvin's pattern stands still in the frame of the
+// boat: short crests stacked along two arms, long ones across the track.
+// The churned lane behind the stern foams first and then lies smooth.
+float wakes(vec2 p,float wide,inout vec2 slope,float froth){
+  float foam=0.;
+  for(int i=0;i<${courses.length};i++){
+    vec4 b=boats[i];
+    vec2 hull=hulls[i],q=p-b.xy;
+    if(dot(q,q)>9e4)continue;
+    float speed=max(length(b.zw),.3);
+    vec2 bow=b.zw/speed,left=vec2(-bow.y,bow.x);
+    float d=hull.x-dot(q,bow),side=dot(q,left),off=abs(side);
+    if(d<-5.||d>250.||off>d*.40+12.)continue;
+    vec2 outward=left*(side<0.?-1.:1.);
+    float push=min(1.,speed/5.),k0=9.81/(speed*speed+4.);
+    // Waves shorter than a pixel fade, and so does the end of the track.
+    float shown=push*exp(-.4*wide)*(1.-smoothstep(170.,250.,d));
+    // Arms
+    float arm=off-hull.y*.5-max(d,0.)*.31,spread=1.3+max(d,0.)*.055;
+    float crest=exp(-sq(arm/spread))*exp(-d/115.)*smoothstep(-4.,5.,d);
+    slope+=(bow*.817+outward*.577)*(.30*shown*crest*cos(k0*1.5*(off*.577-d*.817)));
+    // Long waves across the track
+    float inside=1.-smoothstep(.2,.36,off/max(d,1.));
+    slope+=bow*(.05*shown*inside*exp(-d/90.)*smoothstep(8.,30.,d)*cos(k0*d));
+    // Bow wave, wash along the hull, churned lane
+    float stern=max(0.,d-2.*hull.x),lane=1.-smoothstep(.5,1.,off/(hull.y*.8+stern*.035+.6));
+    slope*=1.-.65*lane*exp(-stern/160.)*step(.01,stern)*(1.-smoothstep(170.,250.,d));
+    float churn=lane*exp(-stern/(9.*speed))*smoothstep(-2.,3.,d-1.9*hull.x);
+    float wash=exp(-sq((off-hull.y*sqrt(max(0.,1.-sq(d/hull.x-1.)))-.35)/.8))*step(d,2.*hull.x)*exp(-max(d,0.)/(hull.x*1.4));
+    float curl=exp(-sq(arm/(.55+max(d,0.)*.02)))*exp(-max(d,0.)/24.)*smoothstep(-2.,2.,d);
+    foam=max(foam,tornFoam(push*max(churn,max(wash,curl*.9)),froth));
   }
   return foam;
 }
@@ -134,7 +191,7 @@ void waterSurface(inout Surface s){
 
   float scum=noise2(p*1.9+sea.slope*2.)*.5+noise2(p*4.7-sea.slope*3.)*.32+noise2(p*11.3)*.18;
   scum=mix(scum,.5,smoothstep(.12,1.1,wide));
-  float froth=splashes(p,sea.slope,scum);
+  float froth=max(splashes(p,sea.slope,scum),wakes(p,wide,sea.slope,scum));
 
   // Foam gathers along walls and piers: a thin line that breathes with the
   // waves, and loose strands a little further out.
