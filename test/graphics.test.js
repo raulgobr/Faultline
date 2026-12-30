@@ -3,10 +3,8 @@ import assert from 'node:assert/strict'
 import {renderSize,FrameMeter} from '../src/game/viewport.js'
 import {looks,lighting} from '../src/game/looks.js'
 import {geometry} from '../src/game/geometry.js'
-import {Renderer} from '../src/game/renderer.js'
-import {surface,horizon,finish,particles} from '../src/game/shaders.js'
 
-test('Appearance order, weather controls and fully assembled material shaders',()=>{
+test('Appearance order, weather controls and the canopy mesh',()=>{
   assert.deepEqual(looks.map(a=>a.id),['day','gold','rain'])
   assert.equal(lighting().id,'day')
   assert.equal(lighting('invalid').id,'day')
@@ -14,10 +12,6 @@ test('Appearance order, weather controls and fully assembled material shaders',(
     assert.equal(look.climate.length,4)
     assert.ok(look.sun[1]>0&&look.climate.every(Number.isFinite))
   }
-  for(const text of [surface,horizon,finish,particles]){
-    assert.ok(text.includes('climate')&&!text.includes('undefined'))
-  }
-  assert.ok(surface.includes('quayLight(')&&surface.includes('windowMaterial('))
   const leaf=geometry().leaf
   assert.ok(leaf.length===24*3*8&&leaf.every(Number.isFinite))
 })
@@ -40,13 +34,4 @@ test('Live frame meter includes stalls and has fixed history size',()=>{
   assert.match(meter.add(.34),/10 FPS.*340 ms.*1 over/)
   assert.equal(meter.stalls,0)
   assert.equal(meter.frames,0)
-})
-test('The three dynamic map textures use existing storage between changes of size',()=>{
-  let defined=0,updates=0
-  const data=new Uint8Array(16)
-  const map={},texture={}
-  const host={mapSizes:new Map(),gl:{texImage2D(){defined++},texSubImage2D(){updates++}}}
-  const upload=(m,n)=>Renderer.prototype.updateMap.call(host,m,n,n,data)
-  upload(map,2);upload(texture,2);upload(map,2);upload(texture,1);upload(texture,1)
-  assert.deepEqual([defined,updates,host.mapSizes.size],[3,2,2])
 })

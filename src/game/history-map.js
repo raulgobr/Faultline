@@ -7,6 +7,10 @@ import {vec,clamp,TAU} from './common.js'
 const size=512,half=size/2,tile=size/4
 const bankSize=size*size*4
 const directions=Array.from({length:12},(_,i)=>vec(Math.cos(TAU*i/12),0,Math.sin(TAU*i/12)))
+// Seconds between two fading steps. Powder lies for about two minutes until
+// wind and tyres have cleared it. Soot stays for good.
+const fadeStep=2.9
+const still=vec()
 const reach=new Float32Array(12),probe=vec()
 const radiusIndex=(x,z)=>(Math.round(Math.atan2(z,x)*12/TAU)+12)%12
 export class SurfaceHistory{
@@ -17,6 +21,7 @@ export class SurfaceHistory{
     this.hot=[]
     this.dust=[]
     this.clumps=[]
+    this.falls=[]
     this.version=0
     this.nextDust=this.fadeAt=this.phase=0
   }
@@ -54,6 +59,12 @@ export class SurfaceHistory{
     if(amount<.6)return
     if(!this.data[k])this.dust.push(k)
     this.data[k]=Math.min(239,this.data[k]+Math.round(amount))
+  }
+  // Something heavy hit the street and threw up powder right there. A large
+  // collapse reports hundreds of hits, so only 48 of them wait their turn.
+  fall(p,r){
+    if(this.falls.length>=48)return
+    this.falls.push({p:p.clone(),v:still,size:clamp(r*5.2,15,62),opacity:clamp(r*.17,.45,1.8),age:1,life:4})
   }
   settle(a,physics){
     const {p,v}=a
@@ -107,11 +118,12 @@ export class SurfaceHistory{
         if(this.data[k])this.dust[end++]=k
       }
       this.dust.length=end
-      this.fadeAt=time+.81
+      this.fadeAt=time+fadeStep
       this.version++
     }
-    if(time<this.nextDust||!sprites.length)return
+    if(time<this.nextDust||!sprites.length&&!this.falls.length)return
     this.nextDust=time+.18
+    for(const a of this.falls.splice(0,4))this.settle(a,arena.physics)
     this.clumps.length=0
     for(const a of sprites){
       if(a.heat<0&&a.age>.1&&a.age<a.life*.84&&a.size*a.opacity>3.1)this.clumps.push(a)

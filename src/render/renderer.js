@@ -167,7 +167,7 @@ export class Renderer{
     // Blended passes read scene depth, so they draw into the image alone.
     // WebGL refuses a draw that samples an attached depth buffer.
     ctx.mark('ground')
-    this.ground.render(frame,g,this.lighting.target,scene.ground)
+    this.ground.render(frame,g,this.lighting.target,scene.ground,this.shadows)
     ctx.mark('volume')
     this.dust.update(frame)
     this.volume.render(frame,g,this.lighting.target)
