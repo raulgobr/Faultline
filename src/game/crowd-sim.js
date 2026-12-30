@@ -9,7 +9,7 @@ import {recoverContact} from './outcomes.js'
 import {Occupants} from './occupants.js'
 import {Sightlines} from './occlusion.js'
 import {pavement,fillSidewalks,quayLoops,overlaps,playerPath} from './crowd-routing.js'
-import {captureWalk,strideLength} from './crowd-motion.js'
+import {captureWalk,propel,turnTo,stepOn,underWay} from './crowd-motion.js'
 import {refreshBins,refreshLoose,avoid,constrain} from './crowd-avoid.js'
 import {RoadView} from './crowd-traffic.js'
 import {updatePiles,buried,skirtPile,streetLevel} from './crowd-piles.js'
@@ -82,6 +82,7 @@ export class CrowdSim{
     this.blocks=blocks
     this.nodes=nodes
     this.populate(arena.city.expanded)
+    this.people.forEach(underWay)
     this.smoke=new SmokeSight(this)
     this.maxPeople=this.people.length+160
     this.evacuationLimit=this.maxPeople-32
@@ -423,7 +424,7 @@ export class CrowdSim{
     }
     if(a.recover>.21)wish.multiplyScalar(.09)
     else if(a.injury)wish.multiplyScalar(a.injury.down?.38:.66)
-    a.v.lerp(wish,1-Math.exp(-dt*9))
+    propel(a,wish,dt)
     p.x+=a.v.x*dt
     p.y+=a.v.y*dt
     p.z+=a.v.z*dt
@@ -434,8 +435,8 @@ export class CrowdSim{
     if(a.aiming)heading.copy(a.aim).setY(0)
     else if(a.act&&a.act!==MOOD.SHELTERING)heading.subVectors(a.look,p).setY(0)
     else heading.copy(a.v)
-    if(heading.lengthSq()>.012)a.face.lerp(heading.normalize(),1-Math.exp(-dt*11)).normalize()
-    a.phase+=dt*TAU*a.speed/strideLength(a.speed)
+    turnTo(a,heading,dt)
+    stepOn(a,dt)
     if(a.aiming)nozzle(a)
   }
   settle(a,dt){
@@ -562,7 +563,7 @@ export class CrowdSim{
       }
       const span=this.span(a,d)
       a.due=tick+span
-      if(a.role==='civilian'&&!a.airborne&&!a.indoor){
+      if(!a.airborne){
         if(d<seen)captureWalk(a,span*dt)
         else if(a.motion)a.motion.span=0
       }

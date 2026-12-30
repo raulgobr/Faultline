@@ -2,7 +2,7 @@ import {vec,quat,UP,MAT} from './common.js'
 import {workstation} from './interior.js'
 import {outfit} from './crowd-outfit.js'
 import {PartPool,Frame,SKIN,HAIR,COAT,CLOTH,SHOE} from './crowd-rig.js'
-import {stance,headTurn,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from './crowd-pose.js'
+import {stance,headTurn,turnChest,turnHead,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from './crowd-pose.js'
 import {drawFallen} from './crowd-fallen.js'
 
 export {FallPose,pedestrianHead} from './crowd-pose.js'
@@ -69,10 +69,10 @@ export class CrowdRig extends PartPool{
     this.put(frame,0,0,0,.168,.262,.21,0xb9b1a8,'whites',SKIN)
     this.put(frame,0,0,0,.168,.262,.21,0x2b211f,'features',SKIN)
   }
-  foot(frame,color,lod,pitch,side){
-    // The sole turns with the shin's heading, toes slightly outwards.
+  foot(frame,color,lod,pitch,side,turn=.11*side){
+    // The sole turns with the shin's heading, or stays where it was put down.
     const m=this.take(lod?'midShoe':'boot',color,.1*frame.size,.12*frame.size,.27*frame.size,SHOE,MAT.PERSON)
-    const p=pitch*.5,p2=p*p,s=p*(1-p2*.16667+p2*p2*.0083),c=1-p2*.5+p2*p2*.0417,t=.055*side
+    const p=pitch*.5,p2=p*p,s=p*(1-p2*.16667+p2*p2*.0083),c=1-p2*.5+p2*p2*.0417,t=turn*.5*(1+turn*turn*.0833)
     const {x:qx,y:qy,z:qz,w:qw}=frame.q,n=1/Math.sqrt((1+t*t)*(s*s+c*c))
     const x=s*n,y=t*c*n,z=-t*s*n,w=c*n
     m.q.set(qw*x+qx*w+qy*z-qz*y,qw*y-qx*z+qy*w+qz*x,qw*z+qx*y-qy*x+qz*w,qw*w-qx*x-qy*y-qz*z)
@@ -123,6 +123,14 @@ export class CrowdRig extends PartPool{
     m.q.copy(lower.q)
     return m
   }
+  // It lies in the palm with the screen towards the eyes, or on the ear.
+  phone(palm,size){
+    const m=this.take('trim',0x15181e,.072*size,.148*size,.012*size,0,MAT.PLAIN)
+    offset.subVectors(skull.p,palm.p)
+    const d=offset.length()||1,flat=Math.sqrt(offset.x*offset.x+offset.z*offset.z)||1
+    m.p.copy(palm.p).addScaledVector(offset,.03*size/d)
+    m.q.copy(seat.heading(offset.x/flat,offset.z/flat,0,-Math.atan2(offset.y,flat)).q)
+  }
   office(station,lod){
     seat.size=station.size
     seat.p.copy(station.p)
@@ -156,7 +164,7 @@ export class CrowdRig extends PartPool{
     body.heading(sin,cos,0,0)
     body.p.set(pose.p.x+shift*size*body.rx,pose.p.y,pose.p.z+shift*size*body.rz)
     if(start)unwind.copy(body.q).conjugate()
-    chest.heading(sin,cos,g.twist,g.tilt)
+    turnChest(chest,sin,cos)
     body.at(chest.p,0,g.hip,0)
     if(start)chest.copyTurn(spin.copy(chest.q).slerp(start.coat,weight))
     if(sample)sample.coat?.copy(chest.q)
@@ -175,18 +183,20 @@ export class CrowdRig extends PartPool{
       if(lod===2)this.limb(body,hipJoint,ankle,.15,.7,look.bareShins?style.skin:style.pants,'farLimb',CLOTH)
       else{
         this.legs(body,style,look,s,lod)
-        this.foot(body,style.shoe,lod,sole.pitch,s)
+        this.foot(body,style.shoe,lod,sole.pitch,s,sole.turn)
       }
     }
     this.bodyPart='arm'
     // Far away the arms of a walker are part of the coat.
-    if(lod<2||g.run>.4||g.brace>.2||a.aiming||g.jump)for(let s=-1;s<2;s+=2){
+    if(lod<2||g.run>.4||g.brace>.2||a.aiming||g.jump||g.raised)for(let s=-1;s<2;s+=2){
       arm(s,a,pose.face,body.p,size,style.width)
       if(start)start.blend(s<0?3:9,shoulder,elbow,wrist,weight,unwind,-shift)
       if(sample)sample.record(s,false,shoulder,elbow,wrist,body.q,body.p)
       if(lod===2)this.limb(body,shoulder,wrist,.1,.7,style.coat,'farLimb',CLOTH)
-      else this.arms(body,style,look,s,lod)
-      if(a.phone&&s===1&&lod<2)this.put(body,.105,g.headY-.03,g.headZ+.028,.012,.135,.066,0x15181e,'trim')
+      else{
+        const palm=this.arms(body,style,look,s,lod)
+        if(g.phone&&s===g.hand)this.phone(palm,size)
+      }
     }
     this.bodyPart=null
     if(a.role!=='civilian'&&a.aiming)this.weapon(a,look,lod)
@@ -195,9 +205,9 @@ export class CrowdRig extends PartPool{
     if(lod===2)skull.copyTurn(body.q)
     else{
       headTurn(a,look)
-      skull.heading(sin,cos,g.gaze,g.nod)
+      turnHead(skull,sin,cos)
     }
-    body.at(skull.p,0,g.headY,g.headZ)
+    body.at(skull.p,g.headX,g.headY,g.headZ)
     if(g.start){
       const {start,weight}=g
       skull.p.lerp(offset.subVectors(start.head.p,start.root).add(pose.p),weight)

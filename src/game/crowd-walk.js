@@ -3,12 +3,15 @@ import {tile} from './crowd-grid.js'
 import {approachCrossing,escapeTurn,overlaps,refuge,yieldToPlayer} from './crowd-routing.js'
 import {avoidFire} from './fire-avoidance.js'
 import {burden,arrive,interrupt} from './crowd-mood.js'
+import {manner} from './crowd-manner.js'
 
 const sq=(x,z)=>x*x+z*z
 const link=vec(),away=vec()
 // What it costs a runner to go straight back at a corner, in metres of
 // distance from the danger: the first time, and after turning back once.
 const BACK=8,BEEN=45
+// Somebody who stands still only shuffles aside for others.
+const SHUFFLE=.4
 
 export function route(crowd,a){
   const previous=a.from
@@ -90,7 +93,7 @@ export function evacuate(crowd,a,dt,wish){
   const p=a.p
   noticeStall(crowd,a,dt)
   if(a.exit)leaveDoor(a,p)
-  const pace=a.pace*burden(crowd,a)
+  const who=manner(a.style),pace=a.pace*burden(crowd,a)*(a.panic>0?who.haste:who.pace)
   if(a.spot)arrive(a)
   const detour=a.exit||a.spot
   if(!detour&&!a.act&&sq(a.dest.p.x-p.x,a.dest.p.z-p.z)<.96)crowd.route(a)
@@ -115,7 +118,7 @@ export function evacuate(crowd,a,dt,wish){
   crowd.avoid(a,wish,!panic&&!a.crossing)
   if(crowd.nearFire(p))avoidFire(crowd,a,wish)
   else if(a.heatSight)a.heatSight=null
-  wish.clampLength(0,speed*1.14)
+  wish.clampLength(0,a.act&&a.wait>0&&!a.crossing?SHUFFLE:speed*1.14)
   if(crowd.yielding)yieldToPlayer(crowd,crowd.path,a,wish)
 }
 
