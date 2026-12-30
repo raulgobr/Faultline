@@ -12,12 +12,12 @@ void skinSurface(inout Surface s,float px){
   // and 55 percent, and dark skin keeps more red than its colour value says.
   vec3 c=vec3(.03,.022,.018)+base*vec3(.62,.60,.60);
   float blush=grain3(local*vec3(17.,13.,17.)+tint.rgb*40.).x,freckle=grain3(local*310.).x;
-  c*=mix(vec3(1.04,.93,.9),vec3(.99,1.02,1.02),smoothstep(.3,.7,blush));
+  c*=mix(vec3(1.03,.96,.94),vec3(.99,1.01,1.01),smoothstep(.3,.7,blush));
   c*=1.+(freckle-.5)*.16*resolved(.004,px);
   s.albedo=min(c,vec3(.58));
   // The middle of the face shines a little, cheeks and hands are drier.
   float oil=smoothstep(.5,.0,abs(face.x))*step(.2,face.z);
-  s.rough=.55-.1*oil+.08*(blush-.5);
+  s.rough=.55-.1*oil+.04*(blush-.5);
   s.f0=.028;
   relief(s,grain3(local*420.).yzw*.05*resolved(.0032,px)+grain3(local*60.).yzw*.02);
 }

@@ -70,8 +70,8 @@ void paintSurface(inout Surface s){
     float close=flakes*resolved(.0018,px);
     if(close>0.)s.albedo*=1.+close*(hash13(floor(local*560.))-.5)*.8;
     // Pressed sheet is never quite flat and the lacquer has a faint skin.
-    vec4 sheet=grain3(local*vec3(2.7,3.3,2.1)+car*7.),peel=grain3(local*64.);
-    relief(s,sheet.yzw*.009+peel.yzw*.0045*resolved(.016,px));
+    vec4 sheet=grain3(local*vec3(2.7,3.3,2.1)+car*7.),peel=grain3(local*170.);
+    relief(s,sheet.yzw*.006+peel.yzw*.0022*resolved(.006,px));
     if(climate.z>.5&&s.normal.y>.2){
       // Beads of rain on waxed paint.
       vec3 cell=floor(local*95.);

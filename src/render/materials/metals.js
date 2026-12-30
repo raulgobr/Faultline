@@ -140,9 +140,12 @@ void metalSurface(inout Surface s){
     float run=grain3(vec3(cell.x*7.,cell.y*.45,cell.z*7.)).x;
     s.albedo*=1.-.3*smoothstep(.5,.85,run)*(1.-abs(face.y));
     if(!onCar&&slim<.33&&top<.25){
-      // Small chips gather where water stands, and at the foot of a post.
-      float wet=smoothstep(.6,.82,grain3(cell*vec3(2.3,1.3,2.3)+31.).x)+smoothstep(.5,.0,w.y)*.7;
-      float chip=mix(.16,smoothstep(.6,.7,grain3(cell*vec3(61.,43.,61.)).x),resolved(.02,px));
+      // Small chips gather where water stands, and at the foot of a post
+      // that is still upright.
+      float foot=smoothstep(.45,.0,w.y)*step(.8,abs(turned(vec3(0.,1.,0.)).y))*.6;
+      float wet=smoothstep(.66,.9,grain3(cell*vec3(2.3,1.3,2.3)+31.).x)+foot;
+      float flake=.62*grain3(cell*vec3(47.,31.,47.)).x+.38*grain3(cell*vec3(131.,97.,131.)).x;
+      float chip=mix(.13,smoothstep(.55,.63,flake),resolved(.02,px));
       rustOver(s,clamp(wet*chip,0.,.9),cell.xy*.9+cell.z*.7);
     }
     vec4 brushMarks=grain3(cell*vec3(70.,31.,70.));
