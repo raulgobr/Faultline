@@ -231,3 +231,31 @@ test('the name of a missile never covers the stars',t=>{
   assert.ok(shown([]),'without knowing the HUD it would')
   assert.ok(!shown([{getBoundingClientRect:()=>stars}]))
 })
+
+test('a jet that hits the city breaks up: its burnt tail stays, the rest flies on',t=>{
+  const {arena,r,run,jet}=sky(t,vec(12,1.7,30))
+  r.reinforcements=()=>{}
+  const u=jet(),roof=arena.city.towers.filter(b=>b.rows.length>12)[0]
+  u.p.set(roof.x,roof.top+60,roof.z+150)
+  u.v.set(0,-40,-140)
+  const mass=u.mass,length=u.s.z
+  r.damage(u,u.p.clone(),80,vec(0,1,0))
+  assert.ok(u.failing)
+  let pieces=[]
+  run(14,()=>{
+    if(!u.wrecked)return
+    pieces=arena.objects.filter(o=>o.wreckOf===u)
+    return false
+  })
+  assert.ok(u.wrecked)
+  assert.equal(pieces.length,9)
+  assert.ok(u.s.z<length*.6,'what stays is '+u.s.z+' m long')
+  const sum=pieces.reduce((m,o)=>m+o.mass,0)
+  assert.ok(Math.abs(u.mass+sum-mass)<.01,'no mass appears or vanishes')
+  assert.ok(u.parts===u.full&&u.parts===u.distant&&!u.parts.some(a=>a.shape==='jetSides'))
+  assert.ok(u.colliders.length===u.hulls.length&&!u.body.isKinematic())
+  assert.ok(pieces.every(o=>o.body&&o.body.linvel().y>-60&&vec().copy(o.body.linvel()).length()<95))
+  run(1.5)
+  const far=pieces.map(o=>o.p.distanceTo(u.p))
+  assert.ok(Math.max(...far)>9&&far.filter(d=>d>3).length>5,'they lie around it, up to '+Math.max(...far)+' m away')
+})

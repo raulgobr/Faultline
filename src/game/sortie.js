@@ -5,6 +5,7 @@ import {updateUnit} from './fleet.js'
 import {cover,inView} from './spawn-sight.js'
 import {approach,launchMissile} from './missiles.js'
 import {blame} from './score.js'
+import {wreckFighter} from './fighter-wreck.js'
 
 // The two F-16s of the sixth star. Each runs in from far away, fires on the way,
 // roars past the target, pulls up into a hard turn and comes back from another
@@ -231,11 +232,27 @@ function plunge(response,u,dt){
   return false
 }
 
+// No jet stays in one piece at this speed. Its tail with the engine stops where
+// it hit. The rest was torn off and goes on, along the surface more than away
+// from it.
+function breakUp(arena,u,dir,speed,out){
+  const {pieces,...remains}=wreckFighter(u),{parts}=remains
+  Object.assign(u,remains,{full:parts,distant:parts,mass:u.mass-pieces.reduce((sum,a)=>sum+a.mass,0)})
+  const into=Math.max(0,-dir.dot(out)),along=dir.clone().addScaledVector(out,into)
+  for(const {p,q,...piece} of pieces){
+    const v=along.clone().multiplyScalar(speed*arena.range(.09,.34)).add(arena.scatter(7))
+      .addScaledVector(out,into*speed*arena.range(.04,.13)).addScaledVector(UP,arena.range(2,8))
+    arena.addRubble({...piece,kind:'panel',wreckOf:u,active:true,rubble:true,
+      p:p.applyQuaternion(u.q).add(u.p),q:u.q.clone().multiply(q)},v)
+  }
+}
+
 // Whoever brought it down answers for the damage where it lands. A healthy jet
 // that flies into something has only itself to blame, unless the player holds
 // or has thrown what it hit.
 function crash(response,u,wall,sea){
   const {arena}=response,dir=f.copy(u.v).normalize().clone(),p=(wall?.p??sea??u.p).clone()
+  const speed=u.v.length(),out=wall?.normal?.lengthSq()>.1?wall.normal:UP
   const obstacle=wall?.obj,struck=obstacle&&(obstacle===arena.held||obstacle.thrown>0)
   blame(arena,u.failing?u.unpaid:!struck,()=>{
     if(sea)arena.emit('splash',p,11)
@@ -244,7 +261,10 @@ function crash(response,u,wall,sea){
     if(bowl)arena.excavate(bowl,p)
     u.crashed=u.landed=true
     u.failing=false
-    u.p.copy(p).addScaledVector(dir,-5)
+    // The middle of the whole jet first, then of the part that is left.
+    u.p.copy(p).addScaledVector(dir,-8)
+    breakUp(arena,u,dir,speed,out)
+    u.p.copy(p).addScaledVector(dir,-3)
     u.v.copy(dir).multiplyScalar(15).setY(Math.max(1.5,-dir.y*4))
     u.body.setTranslation(u.p,true)
     response.damage(u,p,u.hp,dir)

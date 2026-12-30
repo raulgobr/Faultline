@@ -41,6 +41,12 @@ export const strike=[
   near('falling',42),near('falling-side',55),
   step(`const u=run.down,at=run.until(()=>u.wrecked,900);for(let i=0;i<12;i++)lab.tick(1);run.look('crash',u.p,u.p,[38,22,38]);return [at,u.p.toArray().map(Math.round)]`),
   near('crash',60),
-  step(`for(let i=0;i<300;i++)lab.tick(1);const u=run.down;run.look('wreck',u.p,u.p,[14,8,14]);return u.p.toArray().map(Math.round)`),
-  near('wreck',55)
+  // The next one comes down on the avenue.
+  step(`const u=run.down=r.deploy('fighter',r.lastKnown);u.p.set(2,40,150);u.v.set(0,-30,-150);r.damage(u,u.p.clone(),80,vec(0,1,0));
+    const at=run.until(()=>u.wrecked,300);for(let i=0;i<9;i++)lab.tick(1);run.look('street',u.p,u.p,[-3,9,34]);return [at,u.p.toArray().map(Math.round)]`),
+  near('street',62),
+  step(`for(let i=0;i<420;i++)lab.tick(1);const u=run.down;run.look('wreck',u.p,u.p,[7,3.4,7.5]);run.look('field',u.p.clone().add(vec(0,0,-34)),u.p,[1,7,13]);
+    const bits=arena.objects.filter(o=>o.wreckOf===u);const b=bits.sort((a,b)=>b.mass-a.mass)[0];if(b)run.look('piece',b.p,b.p,[3.4,2.2,3.6]);
+    return bits.map(o=>o.p.toArray().map(Math.round))`),
+  near('wreck',50),near('field',60),near('piece',50)
 ]
