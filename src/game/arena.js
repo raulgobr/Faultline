@@ -6,7 +6,8 @@ import {resolveContact} from './outcomes.js'
 import { district } from './district.js'
 import { Physics, gravity, halfExtent, stepSize, massOf } from './physics.js'
 import { Score } from './score.js'
-import { drive, traffic, updateCar, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
+import { GuidedCars } from './guided-cars.js'
+import { advanceTraffic, traffic, updateSignals, crumple, detachPanels, TrafficGrid, crashSeverity } from './traffic.js'
 import {
   breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, blastExposure
 } from './structure.js'
@@ -85,6 +86,7 @@ export class Arena {
     }
     for (const a of this.city.props) ph.mount(a)
     for (const car of this.cars) ph.attach(car,true)
+    ph.guides=new GuidedCars(ph,this.cars)
     if(this.city.expanded)for(const b of this.bridges)for(const u of b.units)ph.mountBridge(u)
     ph.sync()
   }
@@ -807,15 +809,7 @@ export class Arena {
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null
-    for (const car of this.cars) {
-      playerTraffic?.watch(car,player.eye)
-      if (!car.active && car.speed && drive(car,dt,this.time,this.trafficGrid.streets[car.street],this.trafficGrid)){
-        if(car.queueContact)this.activate(car.queueContact)
-        this.activate(car)
-        car.queueContact=null
-      }
-      updateCar(car,origin,dt,this.physics)
-    }
+    advanceTraffic(this,dt,origin)
     for (const a of this.active) {
       if (a.thrown>0) {
         a.thrown=Math.max(0,a.thrown-dt)
