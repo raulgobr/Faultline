@@ -4,6 +4,7 @@ import {outfit} from './crowd-outfit.js'
 import {PartPool,Frame,SKIN,HAIR,COAT,CLOTH,SHOE} from './crowd-rig.js'
 import {stance,headTurn,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from './crowd-pose.js'
 import {drawFallen} from './crowd-fallen.js'
+import {LEAN} from './crowd-bones.js'
 
 export {FallPose,pedestrianHead} from './crowd-pose.js'
 export const BLACK=0x202126
@@ -18,8 +19,23 @@ const mid={thigh:'midLimb',shin:'midLimb',calf:'midLimb',boot:'midShoe',left:'mi
   thighCap:.706,shinCap:.706,calfCap:.706}
 
 export class CrowdRig extends PartPool{
+  constructor(){
+    super()
+    // Set while people are drawn as smooth bodies: joints become bones, and
+    // only what people carry is still made of parts.
+    this.bodies=null
+  }
+  limb(frame,a,b,width,cap,color,shape,param){
+    if(this.bodies?.open&&shape==='farLimb'&&this.bodyPart)return this.bodies.straight(frame,this.bodyPart,a,b)
+    return super.limb(frame,a,b,width,cap,color,shape,param)
+  }
   // Clothes on the upper body. Every piece shares the frame of the chest.
   torso(frame,style,look,lod){
+    if(this.bodies){
+      this.bodies.trunkAt(frame)
+      this.luggage(frame,style,look)
+      return null
+    }
     // A safety vest or body armour covers the trunk and leaves the sleeves.
     const color=look.vest||style.coat,width=style.width/.4,deep=.25*look.waist
     this.bodyPart='torso'
@@ -31,8 +47,7 @@ export class CrowdRig extends PartPool{
       if(look.tie&&detailed)this.put(frame,0,.41,.1*look.waist,.036,.2,.05,look.tie,'tie',CLOTH)
     }
     if(look.civilian){
-      if(style.bag)look.satchel?this.put(frame,.21*width,-.03,-.02,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
-        this.put(frame,0,.27,-.18*look.waist,.29*width,.4,.17*look.waist,style.bag,'pack',CLOTH)
+      this.luggage(frame,style,look)
       if(look.vest){
         const loose=detailed?1:1.1
         this.band(frame,.09,.338*width*loose,.249*look.waist*loose,.042,0xd6dadb)
@@ -40,6 +55,12 @@ export class CrowdRig extends PartPool{
       }
     }else this.gear(frame,width,look,detailed)
     return coat
+  }
+  luggage(frame,style,look){
+    if(!style.bag||!look.civilian)return
+    const width=style.width/.4
+    look.satchel?this.put(frame,.21*width,-.03,-.02,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
+      this.put(frame,0,.27,-.18*look.waist,.29*width,.4,.17*look.waist,style.bag,'pack',CLOTH)
   }
   // Belts and reflective tape. The sizes are the girth of the cloth at that
   // height plus the 3.5% by which a ring of twelve flat sides cuts inside it.
@@ -58,6 +79,10 @@ export class CrowdRig extends PartPool{
   }
   // Skin, hair, eyes and headwear on the rigid frame of the skull.
   head(frame,style,look,lod){
+    if(this.bodies){
+      this.bodies.skullAt(frame)
+      return
+    }
     this.bodyPart='head'
     this.put(frame,0,0,0,.168,.262,.21,style.skin,lod===0?'face':lod===1?'midHead':'farHead',SKIN)
     const hat=look.hat==='helmet'?'helmet':look.hat?'cap':null
@@ -71,7 +96,8 @@ export class CrowdRig extends PartPool{
   }
   foot(frame,color,lod,pitch,side){
     // The sole turns with the shin's heading, toes slightly outwards.
-    const m=this.take(lod?'midShoe':'boot',color,.1*frame.size,.12*frame.size,.27*frame.size,SHOE,MAT.PERSON)
+    const m=this.bodies?this.bodies.foot(side):
+      this.take(lod?'midShoe':'boot',color,.1*frame.size,.12*frame.size,.27*frame.size,SHOE,MAT.PERSON)
     const p=pitch*.5,p2=p*p,s=p*(1-p2*.16667+p2*p2*.0083),c=1-p2*.5+p2*p2*.0417,t=.055*side
     const {x:qx,y:qy,z:qz,w:qw}=frame.q,n=1/Math.sqrt((1+t*t)*(s*s+c*c))
     const x=s*n,y=t*c*n,z=-t*s*n,w=c*n
@@ -82,6 +108,7 @@ export class CrowdRig extends PartPool{
   }
   // Two links and a foot. A skirt or long coat hangs from the thigh.
   legs(frame,style,look,s,lod){
+    if(this.bodies)return this.bodies.leg(frame,hipJoint,knee,ankle,s)
     const mesh=lod?mid:near,{pants}=style
     const skirt=look.drape==='skirt'?look.skirt:look.drape?style.coat:0
     const bare=look.bareShins&&!!look.drape,short=look.bareShins&&!bare&&!lod
@@ -101,6 +128,7 @@ export class CrowdRig extends PartPool{
     return shin
   }
   arms(frame,style,look,s,lod){
+    if(this.bodies)return this.bodies.arm(frame,shoulder,elbow,wrist,s)
     const mesh=lod?mid:near,bare=look.civilian&&style.short,short=bare&&!lod
     this.limb(frame,shoulder,elbow,(short?.1:.112)*look.limbs,mesh.thighCap,short?style.skin:style.coat,mesh.thigh,short?SKIN:CLOTH)
     if(short)this.cuff(frame,shoulder,elbow,0,.6,.12*look.limbs,style.coat)
@@ -138,10 +166,13 @@ export class CrowdRig extends PartPool{
     }
   }
   draw(a,lod,pose=a,sample=null){
+    const {bodies}=this,first=this.count
+    bodies?.start(a)
     if(a.dead){
-      const start=this.count
-      drawFallen(this,a,lod)
-      if(a.coverage<1)for(let i=start;i<this.count;i++)this.list[i].coverage=a.coverage
+      // A smooth body needs its knees and elbows at any distance.
+      drawFallen(this,a,bodies?Math.min(lod,1):lod)
+      if(a.coverage<1)for(let i=first;i<this.count;i++)this.list[i].coverage=a.coverage
+      if(bodies)this.close(a,first,0)
       return
     }
     // Crew members keep their uniforms when their role changes on retreat.
@@ -160,19 +191,19 @@ export class CrowdRig extends PartPool{
     body.at(chest.p,0,g.hip,0)
     if(start)chest.copyTurn(spin.copy(chest.q).slerp(start.coat,weight))
     if(sample)sample.coat?.copy(chest.q)
-    const trunk=this.count
+    const trunk=this.count,fine=lod<2&&!bodies
     this.torso(chest,style,look,lod)
-    if(lod<2)this.mark(a,chest,trunk)
+    if(fine)this.mark(a,chest,trunk)
     const top=this.count
-    this.face(a,g,pose,look,lod,sin,cos,sample)
-    if(lod<2)this.mark(a.p,skull,top)
+    this.face(a,g,pose,look,bodies?0:lod,sin,cos,sample)
+    if(fine)this.mark(a.p,skull,top)
     this.bodyPart='leg'
     for(let s=-1;s<2;s+=2){
-      leg(s,pose,size,lod<2)
+      leg(s,pose,size,lod<2||!!bodies)
       if(start)start.blend(s<0?0:6,hipJoint,knee,ankle,weight,unwind,-shift)
       if(sample)sample.record(s,true,hipJoint,knee,ankle,body.q,body.p)
       if(sample?.pitch)sample.pitch[s<0?0:1]=sole.pitch
-      if(lod===2)this.limb(body,hipJoint,ankle,.15,.7,look.bareShins?style.skin:style.pants,'farLimb',CLOTH)
+      if(lod===2&&!bodies)this.limb(body,hipJoint,ankle,.15,.7,look.bareShins?style.skin:style.pants,'farLimb',CLOTH)
       else{
         this.legs(body,style,look,s,lod)
         this.foot(body,style.shoe,lod,sole.pitch,s)
@@ -180,16 +211,26 @@ export class CrowdRig extends PartPool{
     }
     this.bodyPart='arm'
     // Far away the arms of a walker are part of the coat.
-    if(lod<2||g.run>.4||g.brace>.2||a.aiming||g.jump)for(let s=-1;s<2;s+=2){
+    if(bodies||lod<2||g.run>.4||g.brace>.2||a.aiming||g.jump)for(let s=-1;s<2;s+=2){
       arm(s,a,pose.face,body.p,size,style.width)
       if(start)start.blend(s<0?3:9,shoulder,elbow,wrist,weight,unwind,-shift)
       if(sample)sample.record(s,false,shoulder,elbow,wrist,body.q,body.p)
-      if(lod===2)this.limb(body,shoulder,wrist,.1,.7,style.coat,'farLimb',CLOTH)
+      if(lod===2&&!bodies)this.limb(body,shoulder,wrist,.1,.7,style.coat,'farLimb',CLOTH)
       else this.arms(body,style,look,s,lod)
       if(a.phone&&s===1&&lod<2)this.put(body,.105,g.headY-.03,g.headZ+.028,.012,.135,.066,0x15181e,'trim')
     }
     this.bodyPart=null
     if(a.role!=='civilian'&&a.aiming)this.weapon(a,look,lod)
+    if(bodies){
+      bodies.heading=body.q
+      this.close(a,first,LEAN)
+    }
+  }
+  // Ends a smooth body. What it carries moves along with its trunk.
+  close(a,first,lean){
+    const {bodies}=this,{row}=bodies
+    bodies.finish(a,a.style,outfit(a.style,a.occupation??a.role),lean)
+    if(this.count>first)this.mark(a,bodies.trunk,first,row)
   }
   face(a,g,pose,look,lod,sin,cos,sample){
     if(lod===2)skull.copyTurn(body.q)
