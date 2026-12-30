@@ -15,6 +15,7 @@ import {sculptureShapes} from './sculptures.js'
 import {fighterShapes} from './fighter-mesh.js'
 import {wreckShapes} from './fighter-wreck.js'
 import {roomShapes} from './furniture-shapes.js'
+import {gateShapes} from './openings.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -93,7 +94,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...roomShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...gateShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...roomShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'
