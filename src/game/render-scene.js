@@ -1,12 +1,13 @@
 import {vec,quat,rot,part,suiteAddress,ID,MAT as M,H} from './common.js'
 import {intactParts} from './district.js'
 import {Batch,facadeParam,partChannel} from './geometry.js'
+import {crownShape} from './flora.js'
 import {GroundLight} from './ground-light.js'
 import {Sightlines} from './occlusion.js'
 import {displayed} from './motion.js'
 import {foundationParts,ruinParts} from './ruin-model.js'
 
-const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
+const front=vec(), right=vec(), up=vec(), temp=vec(), stem=vec(), tq=quat()
 const leftWall=rot(0,-Math.PI*.5),rightWall=rot(0,Math.PI*.5),backWall=rot(0,Math.PI)
 const towerBands=[68,98,124], skylineBands=[114,153,196]
 const rubbleNear=[16,28,44], rubbleMid=[54,83,118]
@@ -16,13 +17,17 @@ function onSide(t,b,sides){
     t.j===0&&(sides&4)||t.j===b.nz-1&&(sides&8)
 }
 
-// The first two shells carry the sides and the third caps the roof.
-// Shadow and distance passes share the same world transforms.
-function treeCrowns(batch,o,count){
-  for(const a of o.parts)if(a.mat===M.TREE){
-    temp.copy(a.p).applyQuaternion(o.q).add(o.p)
-    batch.add(a.shape,temp,a.s,tq.multiplyQuaternions(o.q,a.q),a.color,a.mat,a.param)
-    if(--count===0)break
+// A tree is one wood mesh and one crown mesh. The crown has a version for every
+// distance in the same box. Beyond the nearest one the branches are hidden, so a
+// single rod stands in for the wood.
+function treeView(batch,o,level){
+  const [wood,crown]=o.parts
+  if(level===0)batch.parts(o.parts,o.p,o.q)
+  else{
+    temp.set(0,wood.p.y-wood.s.y*.24,0).applyQuaternion(o.q).add(o.p)
+    batch.add('rod',temp,stem.set(wood.girth,wood.s.y*.52,wood.girth),o.q,wood.color,wood.mat)
+    temp.copy(crown.p).applyQuaternion(o.q).add(o.p)
+    batch.add(crownShape(crown.shape,level),temp,crown.s,tq.multiplyQuaternions(o.q,crown.q),crown.color,crown.mat,crown.param)
   }
 }
 
@@ -407,7 +412,7 @@ export class SceneBatches {
       const radius=tree?10:lamp?8:o.military||o.wrecked?12:Math.max(o.s.x,o.s.y,o.s.z)*.92+.8
       if(castShadows && dist<sq(91+43*detail)){
         if(tree){
-          treeCrowns(shadow,o,dist<sq(27+detail*13)?5:2)
+          treeView(shadow,o,dist<sq(27+detail*13)?1:2)
         }else if(o.roadParts&&dist>sq(52+detail*14)){
           shadow.add('box',o.p,o.s,o.q)
         }else if((o.military||o.vehicle)&&o.hulls){
@@ -418,10 +423,8 @@ export class SceneBatches {
       }
       if(dist<sq(this.ground.reach)&&this.visible(dx,o.rubble?dy:-eye.y,dz,radius+4))this.ground.prop(o,dist)
       if(!this.visible(dx,dy,dz,radius)||sight.hidden(dx,dy,dz,radius))continue
-      if(tree&&dist>sq(33+detail*19)){
-        moving.parts([o.parts[0]],o.p,o.q)
-        const overhead=dy*dy>.32*dist
-        treeCrowns(moving,o,overhead||dist<sq(77+detail*35)?3:2)
+      if(tree){
+        treeView(moving,o,dist<sq(18+detail*14)?0:dist<sq(52+detail*30)?1:2)
         continue
       }
       if(o.roadParts&&dist>sq(52+detail*14)){
