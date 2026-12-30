@@ -82,7 +82,6 @@ void paintSurface(inout Surface s){
   }
   if(dent>.006&&!lens)crushedPaint(s,dent,px);
   roadDirt(s,shell,lens?0.:car,px);
-  dustOver(s,grain3(local*vec3(9.,11.,8.)).x);
 }
 
 // The axle is the local y axis. Tread blocks turn with it.
@@ -119,7 +118,6 @@ void tyreSurface(inout Surface s){
     s.rough=mix(s.rough,.68-.15*climate.z,side);
     s.albedo+=vec3(.02,.017,.013)*grain3(local*vec3(13.,5.,13.)).x*side*(1.-.7*climate.z);
   }
-  dustOver(s,.6);
 }
 
 // Seats and drivers near the camera are drawn first, at their real depth.
@@ -182,7 +180,6 @@ void glassSurface(inout Surface s){
     if(seed>2.)shattered(s,fract(seed)*1.4,px);
     roadDirt(s,0.,.3,px);
     s.rough=max(.03,s.rough-.1);
-    dustOver(s,grain3(local*12.).x);
     return;
   }
   if(size.x>3.&&size.y<.35&&face.y>.9){
@@ -193,18 +190,19 @@ void glassSurface(inout Surface s){
     s.f0=.02;
     return;
   }
-  // Panes of shelters and fences let the view through. The temporal filter
-  // turns the pattern into even transparency.
+  // Panes of shelters and fences are clear. A few pixels act as a mirror, more
+  // at a flat angle, and the temporal filter blends them with the view behind.
   float thin=min(size.x,min(size.y,size.z)),wide=max(size.x,max(size.y,size.z));
-  if(quality>.5&&device<.5&&thin<.13&&wide>1.5&&dist<90.&&mover<.5){
-    if(ign(gl_FragCoord.xy,frameIndex)>.4)discard;
-    s.albedo=base*.3;
+  if(quality>.5&&device<.5&&thin<.13&&wide>1.5&&dist<90.){
+    float share=.17+.75*pow(1.-clamp(abs(dot(N,V)),0.,1.),4.);
+    if(ign(gl_FragCoord.xy,frameIndex)>share)discard;
+    s.metal=1.;
+    s.albedo=mix(vec3(.62),base/max(max(base.r,max(base.g,base.b)),.05)*.62,.4);
     return;
   }
   s.albedo=base*.22;
   s.f0=.055;
   relief(s,grain3(local*vec3(3.,3.6,3.2)).yzw*.012);
-  dustOver(s,grain3(w*5.).x);
 }
 
 // Head lamps, tail lamps, indicators and strobes: small bright cores in a
