@@ -1,13 +1,13 @@
 import {vec,quat,rot,part,suiteAddress,ID,MAT as M,H} from './common.js'
 import {intactParts} from './district.js'
 import {Batch,facadeParam,partChannel} from './geometry.js'
-import {crownShape} from './flora.js'
 import {GroundLight} from './ground-light.js'
 import {Sightlines} from './occlusion.js'
 import {displayed} from './motion.js'
 import {foundationParts,ruinParts} from './ruin-model.js'
+import {StreetBatches,treeView,objectShadow} from './street-batches.js'
 
-const front=vec(), right=vec(), up=vec(), temp=vec(), stem=vec(), tq=quat()
+const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
 const leftWall=rot(0,-Math.PI*.5),rightWall=rot(0,Math.PI*.5),backWall=rot(0,Math.PI)
 const towerBands=[68,98,124], skylineBands=[114,153,196]
 const rubbleNear=[16,28,44], rubbleMid=[54,83,118]
@@ -15,20 +15,6 @@ const sq=x=>x*x
 function onSide(t,b,sides){
   return !sides||t.i===0&&(sides&1)||t.i===b.nx-1&&(sides&2)||
     t.j===0&&(sides&4)||t.j===b.nz-1&&(sides&8)
-}
-
-// A tree is one wood mesh and one crown mesh. The crown has a version for every
-// distance in the same box. Beyond the nearest one the branches are hidden, so a
-// single rod stands in for the wood.
-function treeView(batch,o,level){
-  const [wood,crown]=o.parts
-  if(level===0)batch.parts(o.parts,o.p,o.q)
-  else{
-    temp.set(0,wood.p.y-wood.s.y*.24,0).applyQuaternion(o.q).add(o.p)
-    batch.add('rod',temp,stem.set(wood.girth,wood.s.y*.52,wood.girth),o.q,wood.color,wood.mat)
-    temp.copy(crown.p).applyQuaternion(o.q).add(o.p)
-    batch.add(crownShape(crown.shape,level),temp,crown.s,tq.multiplyQuaternions(o.q,crown.q),crown.color,crown.mat,crown.param)
-  }
 }
 
 // Keep the same panels used for contacts and damage. At street scale
@@ -182,6 +168,7 @@ export class SceneBatches {
     this.mounted=new Batch()
     this.shadowPiles=new Batch()
     this.shadowObjects=new Batch()
+    this.street=new StreetBatches()
     this.sectionCache=new WeakMap()
     this.towers=[]
     this.far=[]
@@ -215,6 +202,7 @@ export class SceneBatches {
     const boats={batch:new Batch(),center:vec(),radius:900}
     for(const a of arena.city.boats||[])boats.batch.add(a.shape,a.p,a.s,a.q,a.color,a.mat,a.param,a.canyon)
     this.far.push(boats)
+    this.street.setup(arena.city.props)
     this.towers=arena.city.towers.map(b=>({b,batches:[],lod:-1}))
     this.ruins=[]
     this.ruinVersion=-1
@@ -293,12 +281,13 @@ export class SceneBatches {
       const visible=this.visible(dx,dy,dz,radius)&&!sight.hidden(dx,dy,dz,half.x,half.y,half.z)
       if(visible!==group.visible){group.visible=visible;terrainChanged=true}
     }
-    if(terrainChanged){
+    const detail=quality==='high'?2:quality==='medium'?1:0
+    if(this.street.update(this,eye,detail)||terrainChanged){
       this.terrain.reset()
       for(const group of this.districts)if(group.visible)this.terrain.append(group.batch)
+      this.street.draw(this.terrain)
     }
     const edited=this.version!==arena.revision
-    const detail=quality==='high'?2:quality==='medium'?1:0
     let changed=this.sceneChanged
     // Deposits grow independently. Invalidate only the models that gained
     // a layer, and pack their geometry lazily at the visible detail level.
@@ -383,6 +372,7 @@ export class SceneBatches {
       for(const entry of this.ruins)if(entry.distance<sq(rubbleMid[detail])){
         shadow.append(rubbleBatch(entry,entry.lod<0?2:entry.lod))
       }
+      this.street.shadows(shadow,75+43*detail,12+detail*13)
     }
     moving.reset()
     // Both the roadway and the stay endpoints can move independently.
@@ -412,7 +402,9 @@ export class SceneBatches {
         this.rooms.add(distant&&a.shape==='rod'?'box':a.shape,a.p,a.s,a.q,a.color,0,span.visibility,span.bay.glass??span.bay.key)
       }
     }
+    this.street.live(moving,this.ground,eye,110+detail*53)
     for(const body of arena.objects){
+      if(this.street.holds(body))continue
       const o=displayed(body,view)
       const {x,y,z}=o.p
       const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z
@@ -420,9 +412,8 @@ export class SceneBatches {
       const tree=o.kind==='tree',lamp=o.kind==='lamp'
       const radius=tree?10:lamp?8:o.military||o.wrecked?12:Math.max(o.s.x,o.s.y,o.s.z)*.92+.8
       if(castShadows && dist<sq(91+43*detail)){
-        if(tree){
-          treeView(shadow,o,dist<sq(27+detail*13)?1:2)
-        }else if(o.roadParts&&dist>sq(52+detail*14)){
+        if(tree)objectShadow(shadow,o,dist<sq(27+detail*13))
+        else if(o.roadParts&&dist>sq(52+detail*14)){
           shadow.add('box',o.p,o.s,o.q)
         }else if((o.military||o.vehicle)&&o.hulls){
           for(const a of o.hulls)shadow.add('box',temp.copy(a.p).applyQuaternion(o.q).add(o.p),a.s,tq.multiplyQuaternions(o.q,a.q||ID))

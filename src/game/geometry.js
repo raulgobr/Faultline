@@ -6,6 +6,7 @@ import {vehicleShapes} from './automotive.js'
 import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
 import {floraShapes,twigUV} from './flora.js'
+import {furnitureShapes} from './street-furniture.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -70,7 +71,7 @@ export function geometry(){
     rock:new DodecahedronGeometry(.57,0), glass:new IcosahedronGeometry(.58,0)
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
-    leaf:hedgeSpray(),...floraShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
+    leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
     slabA:brokenSlab(8377),slabB:brokenSlab(5579),...personMeshes(),...vehicleShapes(),...meleeShapes()}
 }
 
