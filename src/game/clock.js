@@ -4,6 +4,8 @@ const window=48,settled=12
 const longest=.05            // the world pauses during a hitch, it never leaps
 const comfortable=1/60, tolerable=1/30
 const mostSteps=4
+const attempt=4              // frames with a single step, to get back to full rate
+const firstRest=1,longestRest=8 // seconds between attempts that fail
 
 // Turns uneven display times into whole simulation steps. The solver always
 // advances 1/60 s at a time and the picture blends its last two states, so
@@ -21,6 +23,9 @@ export class StepClock{
     this.typical=this.step
     this.cost=.005           // recent price of one step, in seconds
     this.drawing=.004
+    this.trial=0             // frames left in an attempt
+    this.rest=0
+    this.nextRest=firstRest
     this.resume()
   }
   // After a pause the display rate still holds. Only the backlog goes.
@@ -61,10 +66,32 @@ export class StepClock{
     }
     return period
   }
+  // Half the display rate can keep itself up: frames are late because they
+  // run two steps, and run two steps because they are late. When one step
+  // would do, run single steps for a moment and see whether the display
+  // follows. It does not when the graphics card is what takes so long.
+  escape(seconds){
+    if(this.trial){
+      if(seconds<comfortable*1.3){
+        this.trial=this.count=this.at=this.period=0
+        this.typical=comfortable
+        this.nextRest=firstRest
+      }else if(!--this.trial){
+        this.rest=this.nextRest
+        this.nextRest=Math.min(longestRest,this.rest*2)
+      }
+    }else if(this.rest>0)this.rest-=seconds
+    else if(this.trapped())this.trial=attempt
+  }
+  trapped(){
+    const {cost,drawing}=this,room=comfortable*.92
+    return this.typical>comfortable*1.5&&cost+drawing<room&&2*cost+drawing>room
+  }
   // How many steps this frame may run. Two steps are welcome when they fit
   // into the frame. When they do not, a short moment of slower time looks
   // better than a second late frame, and work can never pile up.
   allowance(){
+    if(this.trial)return 1
     const frame=clamp(this.typical,comfortable,tolerable)
     return clamp(Math.floor((frame*.86-this.drawing)/this.cost),1,mostSteps)
   }
@@ -74,6 +101,7 @@ export class StepClock{
   advance(seconds,rate=1){
     if(!(seconds>0)||!Number.isFinite(seconds)){this.dt=0;return 0}
     this.measure(seconds)
+    this.escape(seconds)
     let dt=seconds
     if(this.period){
       const beats=Math.round(seconds/this.period),even=beats*this.period

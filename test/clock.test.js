@@ -120,3 +120,35 @@ test('A display without a fixed beat keeps its own times, and a pause leaves no 
   assert.equal(again.advance(NaN),0)
   assert.equal(again.advance(step),1)
 })
+
+test('A display does not stay at half its rate because every late frame runs two steps',()=>{
+  const clock=new StepClock(),shown=[]
+  let interval=step,lost=0
+  for(let i=0;i<620;i++){
+    // Thick smoke keeps the graphics card busy for a moment. Afterwards a
+    // single step fits into a frame and two do not.
+    const card=i>60&&i<140?.03:.01,n=clock.advance(interval)
+    clock.record(n,n*.008,.0045)
+    interval=Math.ceil(Math.max(card,n*.008+.0045)/step-1e-9)*step
+    shown.push(interval)
+    if(i===200)lost=clock.dropped
+  }
+  assert.ok(shown.slice(80,130).every(t=>t>step*1.5),'the smoke is late')
+  assert.ok(shown.slice(260).every(t=>t<step*1.01),'and nothing after it')
+  assert.ok(clock.dropped-lost<step*8)
+})
+
+test('Where the graphics card sets the pace, looking for a way out costs next to nothing',()=>{
+  const clock=new StepClock()
+  const run=frames=>{
+    const before=clock.dropped
+    for(let i=0;i<frames;i++){
+      const n=clock.advance(1/30)
+      clock.record(n,n*.008,.0045)
+    }
+    return clock.dropped-before
+  }
+  run(60)
+  const lost=run(600)
+  assert.ok(lost>0&&lost<20*.02,lost.toFixed(2)+' s lost in 20 s')
+})

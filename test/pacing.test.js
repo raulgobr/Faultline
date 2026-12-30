@@ -91,6 +91,21 @@ test('A busy processor keeps every pixel and simplifies the simulation',()=>{
   }
 })
 
+test('Work that is longer than one beat is the reason for half the display rate',()=>{
+  // Steps and drawing take 18 ms, so every second beat is missed.
+  const b=fresh(),scales=[]
+  const run=time=>{
+    for(let i=0;i<time*30;i++){
+      frames(b,1,1000/30,{sim:12,draw:6,card:30})
+      scales.push(b.settings('auto').scale)
+    }
+  }
+  run(2.6)
+  assert.ok(b.settings('auto').detail<2&&scales.every(s=>s===1))
+  // Once there is nothing left to ease, a busy card is offered fewer pixels.
+  run(2)
+  assert.ok(scales.some(s=>s<1))
+})
 test('A stall inside the simulation is charged to the processor even among quick frames',()=>{
   const b=fresh()
   for(let i=0;i<40;i++){

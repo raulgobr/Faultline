@@ -37,7 +37,9 @@ Older builds are in `archive/` (0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.
 - **Surfaces.** Sixteen photographed PBR materials (`public/art/pbr/`) cover roads, pavements, walls, brick, roofs, rubble, soil, bark and planks. Trees come from six species with a leaf atlas.
 - **People.** Sculpted bodies, clothes and a natural gait. People react to what they see, and crews arrive with duties. The crowd simulation is split into `crowd-*.js` and costs less per tick.
 - **Traffic and harbour.** Road cars use lofted bodies. Guided cars were added. Distant traffic runs at a quarter rate. The harbour has ferries, a launch and a tug.
-- **Destruction and effects.** Dust rolls through streets and stays on the street. Fires and soot stay behind the collapse dust. Windscreens crack.
+- **Collapse.** A tower breaks where it is hit. The part above leans, shatters into irregular blocks and crushes the storeys below bay by bay (`collapse.js`, `front.js`, `crush-front.js`, `block.js`, `snap.js`, `crumple.js`). What is crushed becomes loose slabs and a pile that grows with the masonry in it and buries what lies there (`spoil.js`, `debris.js`, `burial.js`, `ruins.js`). A stump can stay behind with open floors.
+- **Credit for damage.** Whoever moved a piece last answers for what it hits (`unpaid` in `arena.js`). Shells of responders earn the player neither points nor stars.
+- **Effects.** Dust rolls through streets and stays on the street. Fires and soot stay behind the collapse dust. Windscreens crack.
 - **Sound.** Rebuilt around distance, what a sound hits and mass (`src/game/audio*.js`).
 - **Loading and recovery** (`startup.js`, `graphics.js`, `capture.js`). The city is built in small steps behind the menu. Pictures load in the background. A lost graphics context is rebuilt during play. **K** saves a screenshot without pausing.
 - **Settings.** **Quality** (Auto, High, Medium, Low) replaces the old adaptive switch. New settings: **Render scale** and **Sharpen image**.
@@ -57,16 +59,21 @@ The pass table with file names is in `src/render/README.md`.
 
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
-3. Run `npm run replay`, `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
+3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
 4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.8.0.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city`, `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`. Save old and new e2e results and compare them with `tools/e2e/compare.mjs`.
 6. CPU cost: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
 
-Results for 0.8.0 on 30 December 2026: the full suite passes with 844 of 844 tests, and the play test passes 34 of 34 checks in Firefox and in Chrome without a page, console or WebGL error.
+Results for 0.8.0 on 30 December 2026: the full suite passes with 886 of 886 tests, and the play test passes 34 of 34 checks in Firefox and in Chrome without a page, console or WebGL error.
 
 ## Known weak spots
 
-- **The building collapse is being rewritten on another branch.** Its look and timing will change. Compare collapse results only after that merge.
+- A collapse costs the processor about a fifth more than the simple one it replaced. During the heaviest seconds the processor, not the graphics card, sets the frame rate.
+- Nobody has listened to the new sound mix on speakers yet. It was measured, not heard.
+- With **Quality** set to High instead of Auto nothing is eased, so Firefox can fall to about 30 FPS for some seconds after a large collapse.
+- A roof spire that stays on a small falling remnant can swing much too fast and throw its pieces (`splitCrown()`, `shedRoof()` in `roof-support.js`).
+- People are the weakest models up close. Their limbs swing without motion data for the temporal filter.
+- `arena.js` and `response.js` are longer than the 800 lines the project aims for.
 - The lighting looks and photographed skies need WebGL 2. The simple renderer has neither.
 - The lighting pass is at the sixteen-texture limit. A new sampler there needs a shader rework.
 - `public/art/harbor.webp` is loaded by the WebGL build but not sampled there. The simple renderer uses it for the sky.

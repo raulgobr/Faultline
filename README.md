@@ -132,7 +132,7 @@ Hits use the detailed pose. A glancing hit can cause a stagger, an interrupted s
 
 A bridge tracks connected roadway cells, cable attachments and supports. An isolated lane can fall away while the far lane stays open. Cars become free rigid bodies before a severed joint sinks through their chassis. The short rotation around a broken pier uses a simplified hinge. Detached pieces use rigid-body physics.
 
-Buildings come down in stages. Floors give way, facades break away, and the pieces that land stay on the ground as rubble. A falling section can scrape or lodge against a neighbour and start another collapse. Smaller slabs, vehicles and wrecks use rigid-body physics. Collision shapes are simplified, so the exact outline of a fall is an approximation.
+Buildings come down in stages. A tower breaks at the storey that has lost its support. The part above leans, shatters and crushes the storeys below, one bay at a time, for as long as its weight is more than the columns can carry. Sometimes a stump with open floors stays behind. Facades break away, and the pieces that land stay on the ground as rubble. A falling section can scrape or lodge against a neighbour and start another collapse. Smaller slabs, vehicles and wrecks use rigid-body physics. Collision shapes are simplified, so the exact outline of a fall is an approximation.
 
 The pieces that land leave solid rubble you can climb, grapple onto or use for cover. A roof pile leaves the route underneath open until its support fails. The simulation merges nearby deposits, caps the number of piles and recycles loose debris to stay within its budget. Small details such as exposed rebar and glass are decorative.
 
@@ -166,7 +166,7 @@ For a broader check, run each command separately. The simulation scripts run wit
 | Command | What it checks |
 | --- | --- |
 | `npm test` | Runs test files one at a time with a 512 MiB JavaScript old-space limit per process. |
-| `npm run replay` | Replays two Impulse shots over 890 steps and checks fragment motion and neighboring impacts against the recorded baseline. |
+| `npm run replay` | Replays two Impulse shots over 890 steps and checks fragment motion and neighboring impacts against `scripts/replay-baseline.json`. `npm run replay -- --record` stores a new baseline. |
 | `npm run check:collapse` | Tries several aim directions and burst lengths in fresh cities without responders, crowds or effects. |
 | `npm run check:walkers` | Follows the street population in both districts for a minute. Checks walking distance and survival, vehicle motion and traffic on each bridge. |
 | `npm run stress` | Simulates five minutes of damage across both districts, including bridge failures, craters, debris, crowds and all six response levels. Use `npm run stress -- --long` for 15 simulated minutes. |
@@ -178,7 +178,7 @@ Results for 0.8.0 are in [SESSION_NOTES.md](SESSION_NOTES.md). The [interactive 
 
 Each tool lives in `tools/`. Browser tools start a headless browser on the graphics card; run one at a time.
 
-- `tools/gpu`: GPU captures of scenes and render pass timings in headless Chrome. `node tools/gpu/run.mjs city --out=tools/gpu/out/city --look=day --quality=high`. Scene groups: showroom, damage, units, city, tower, dust, blast, ground, crater, settled, meteor, finish, cars. Add `--bench` or `--passes` for timings.
+- `tools/gpu`: GPU captures of scenes and render pass timings in headless Chrome. `node tools/gpu/run.mjs city --out=tools/gpu/out/city --look=day --quality=high`. Scene groups: showroom, damage, units, city, tower, dust, blast, ground, crater, settled, meteor, finish, parks, cars. Add `--bench` or `--passes` for timings.
 - `tools/sim`: CPU cost of the simulation and of drawing, with no browser. `node --max-old-space-size=512 tools/sim/bench.mjs idle,tower,barrage`. Also `tools/sim/draw.mjs` (`--against=<folder>` compares another checkout) and `tools/sim/crowd-build.mjs` (`--root=<folder>`).
 - `tools/sky`: measures the photographed sky module on the graphics card. `node tools/sky/run.mjs --browser=chrome --look=day,gold,rain --shots`.
 - `tools/audio`: renders the sound mixer offline and writes a WAV, a spectrogram and numbers for each scene. `node tools/audio/run.mjs mayhem,siren-street --out=<folder>`. Use `--list` to see every scene.
@@ -197,13 +197,13 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
 - `src/game/` holds the simulation and the rules. Its files are grouped by name:
   - Loop and player: `clock.js`, `performance.js`, `viewport.js`, `input.js`, `player.js`, `flight.js`, `navigation.js`, `settings.js`, `looks.js`, `next-run.js` (the city that waits behind the menu), `progress.js`, `card.js`.
-  - City: `arena.js`, `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js`, `flora.js`, `street-props.js`, `street-plan.js`, `street-furniture.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `far-*.js`.
-  - Destruction: `structure.js`, `physics.js`, `solver.js`, `column-impact.js`, `masonry.js`, `tower-parts.js`, `bearings.js`, `crush.js`, `fracture-detail.js`, `section-contact.js`, `pile-contact.js`, `roof-support.js`, `held-impact.js`, `meteor-roof.js`, `craters.js`, `crater-mesh.js`, `ruins.js`, `ruin-model.js`, `wreckage.js`, `rubble-impact.js`.
+  - City: `arena.js`, `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js`, `flora.js`, `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `far-*.js`.
+  - Destruction: `structure.js`, `collapse.js`, `front.js`, `crush-front.js`, `block.js`, `snap.js`, `crumple.js`, `footing.js`, `spoil.js`, `debris.js`, `burial.js`, `physics.js`, `solver.js`, `column-impact.js`, `masonry.js`, `tower-parts.js`, `bearings.js`, `crush.js`, `fracture-detail.js`, `section-contact.js`, `pile-contact.js`, `roof-support.js`, `held-impact.js`, `meteor-roof.js`, `craters.js`, `crater-mesh.js`, `ruins.js`, `ruin-model.js`, `wreckage.js`, `rubble-impact.js`.
   - Bridges: `bridge-*.js`.
   - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js`, `driver-alarm.js`, `player-traffic.js`, `movers.js`, `fleet.js`.
   - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`.
   - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js`, `sighting.js`, `head-mesh.js`, `body-mesh.js`.
-  - Pursuit: `response.js`, `dispatch.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
+  - Pursuit: `response.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software.js` and `software-materials.js` are the CPU fallback.
   - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes).

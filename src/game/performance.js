@@ -111,6 +111,9 @@ export class FrameBudget{
     const work=sim+(this.measured?this.drawing/this.measured:0)
     if(this.software)return sim>ms*.5?'processor':'card'
     if(work>ms*.7||this.lateWork>this.lateTime*.62)return 'processor'
+    // Work that is longer than a beat of the display makes every picture late,
+    // whatever the card does. Ease it first, as long as there is a way.
+    if(work>target*.9&&this.load<Math.min(2,this.most))return 'processor'
     if(!this.checked)return 'card'
     return this.waiting>this.checked*.4?'card':'unclear'
   }
