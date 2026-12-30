@@ -2,9 +2,10 @@ import {quat,vec} from '../../game/common.js'
 import {boatsAt,courses} from '../../game/boats.js'
 
 // Distance from every point of the harbour to the nearest wall, pier or
-// footing. Drawn once per city by the graphics card: each solid that stands
-// in the water adds a soft-edged rectangle and MIN blending keeps the
-// closest one. The water material reads it for foam lines and wall shade.
+// footing. Drawn by the graphics card for a new city, and again when a pier
+// loses its footing: each solid that stands in the water adds a soft-edged
+// rectangle and MIN blending keeps the closest one. The water material reads
+// it for foam lines and wall shade.
 export const SHORE={extent:1024,size:2048,range:24}
 const LEVEL=-3.6
 
@@ -42,8 +43,14 @@ export function shoreSolids(city){
     list.push([a.p.x,a.p.z,a.s.x*.5,a.s.z*.5,axis.x/run,-axis.z/run])
   }
   for(const a of city.fixed)if(a.shape!=='rod')add(a)
-  for(const b of city.bridges||[])for(const u of b.units)if(u.role!=='deck')for(const a of u.parts)add(a)
+  for(const b of city.bridges||[])for(const u of b.units)if(u.role!=='deck'&&u.standing!==false)
+    for(const a of u.parts)add(a)
   return list
+}
+function footings(city){
+  let n=0
+  for(const b of city.bridges||[])for(const p of b.pylons||[])if(p.footing.standing)n++
+  return n
 }
 
 export class Shoreline{
@@ -57,8 +64,10 @@ export class Shoreline{
   }
   // Leaves framebuffer and viewport changed, as every pass does.
   update(city){
-    if(city===this.city)return
+    const piers=footings(city)
+    if(city===this.city&&piers===this.piers)return
     this.city=city
+    this.piers=piers
     const {gl}=this.ctx,{extent,size,range}=SHORE
     const solids=shoreSolids(city)
     const vao=gl.createVertexArray(),buffer=gl.createBuffer()

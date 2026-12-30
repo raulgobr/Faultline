@@ -101,7 +101,12 @@ export function advanceDriver(arena,car){
   }
   arena.doorChecks++
   const spot=exitPoint(arena,car)
-  if(!spot)return
+  if(spot)stepOut(arena,car,spot,car.p)
+}
+
+// The person at the door is the one who sat behind the wheel.
+function stepOut(arena,car,spot,threat){
+  const {crowd}=arena,d=car.driver
   settle(arena,car,'escaped')
   const person=crowd.add(spot,'civilian',null,seeded(70031+d.driverId),d)
   person.style.skin=d.skin
@@ -113,5 +118,18 @@ export function advanceDriver(arena,car){
   person.evacuating={x:car.p.x,z:car.p.z,
     w:Math.abs(1-2*(y*y+z*z))*s.x+2*Math.abs(x*z+w*y)*s.z,
     d:Math.abs(1-2*(x*x+y*y))*s.z+2*Math.abs(x*z-w*y)*s.x}
-  crowd.alarm(person,car.p)
+  crowd.alarm(person,threat)
+}
+
+// A frightened driver abandons an intact car where it stands and runs from
+// the danger. Returns the side of the open door, or 0 while nobody can leave.
+export function abandonCar(arena,car,threat){
+  const {crowd}=arena
+  if(!car.occupied||car.driver?.state!=='seated'||arena.score?.ended||!crowd?.exitBlocked)return 0
+  if(crowd.people.length+crowd.queue.length>=crowd.evacuationLimit)return 0
+  const spot=exitPoint(arena,car)
+  if(!spot)return 0
+  const side=across.dot(door.set(1,0,0).applyQuaternion(car.q))>0?1:-1
+  stepOut(arena,car,spot,threat)
+  return side
 }

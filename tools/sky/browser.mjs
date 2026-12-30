@@ -24,7 +24,10 @@ const discard=profile=>rmSync(profile,{recursive:true,force:true,maxRetries:12,r
 function endWithScript(browser,profile){
   const end=()=>{
     browser.kill('SIGKILL')
-    try{discard(profile)}catch{/* Nothing is left to wait for. */}
+    // An ending script can no longer await anything, so it blocks while the
+    // helpers notice. Deleted at once, they would create the folder again.
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,500)
+    try{discard(profile)}catch{/* Only a temporary folder. */}
   }
   process.once('exit',end)
   for(const s of SIGNALS)process.on(s,quit)

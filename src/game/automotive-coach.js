@@ -164,6 +164,13 @@ function arches(body){
   return {paint:merge(...paint),liner:merge(...liner)}
 }
 
+// Painted panels laid over the doors, for the vehicles that wear a livery.
+function livery({spec,skin}){
+  const {doors,low,high}=spec.livery
+  return merge(...doors.map(([z0,z1])=>sheet(steps(skin.find(['z',z0]),skin.find(['z',z1]),6),steps(low,high,5),
+    (a,y)=>skin.on(a,y,.003).slice(0,3),{flip:true}))).both()
+}
+
 // One closed mesh casts the shadow of the whole car, wheels included. It has
 // the length and width of the shell's box, so a crash bends both alike.
 function shadow(body){
@@ -213,6 +220,7 @@ function level(body,lod){
     trim.push(liner)
     put('Seals',seals(body,cabin).both())
     put('Bright',bright(body,cabin))
+    if(spec.livery)put('Livery',livery(body))
     // A panel that comes off shows its back as well.
     for(const [piece,mesh] of [['Bonnet',panel.bonnet],['Nose',half.nose],['Tail',half.tail]]){
       put(piece,mesh.both())

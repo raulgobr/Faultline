@@ -52,6 +52,13 @@ test('No shader text has a hole where a constant is missing',()=>{
   for(const p of linked)for(const {source} of p.shaders)
     assert.ok(!/undefined|NaN|null|\[object/.test(source.replace(/\/\/.*$/gm,'')),label(p))
 })
+test('The weather of a look reaches the surfaces, the light on them, the air and the last pass',()=>{
+  // Each kind of program is recognised by a texture of its own.
+  for(const own of ['pbrColor','shadeMap','dustNoise','glowMap']){
+    const readers=linked.filter(p=>p.uniforms.has(own)&&reachable(declarations(p.shaders[1].source)).has('climate'))
+    assert.ok(readers.length,'the program with '+own+' ignores the weather')
+  }
+})
 test('Every program links within the sixteen texture units that WebGL 2 guarantees to a shader',()=>{
   for(const p of linked){
     assert.equal(p.problem,'',label(p))
