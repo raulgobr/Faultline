@@ -11,7 +11,7 @@ import {fireReachable} from './fire-access.js'
 import {floorPlan,shelterPath,outerSide,planExit,canWaitForDoor} from './evacuation.js'
 import {pavement,fillSidewalks,quayLoops,approachCrossing,escapeTurn,insertFallen,avoidFallen,
   blocksWalker,clearFallen,overlaps,playerPath,yieldToPlayer,skirtCrater} from './crowd-routing.js'
-import {captureWalk} from './crowd-motion.js'
+import {captureWalk,strideLength} from './crowd-motion.js'
 import {drawCrowd,recordPose} from './crowd-figure.js'
 import {wardrobe,UNIFORM} from './wardrobe.js'
 import {avoidFire} from './fire-avoidance.js'
@@ -371,6 +371,7 @@ export class Crowd{
     a.indirect=indirect
   }
   event(kind,p,size=1){
+    if(kind==='collapse'&&p)this.spectacle={p:p.clone(),until:this.time+5}
     const minor=kind==='impact'&&size<5
     const radius=minor?14:danger[kind]
     if(!radius||!p)return
@@ -655,7 +656,7 @@ export class Crowd{
     a.v.lerp(desired,1-Math.exp(-dt*8))
     a.p.addScaledVector(a.v,dt)
     a.speed=a.v.length()
-    a.phase+=dt*TAU*a.speed/1.76
+    a.phase+=dt*TAU*a.speed/strideLength(a.speed)
   }
   deploy(){
     const units=this.arena.response?.units||[]
@@ -1202,7 +1203,7 @@ export class Crowd{
     a.speed=Math.hypot(a.v.x,a.v.z)
     const face=a.aiming?temp.copy(a.aim).setY(0):temp.copy(a.v)
     if(face.lengthSq()>.012)a.face.lerp(face.normalize(),1-Math.exp(-dt*11)).normalize()
-    a.phase+=dt*TAU*a.speed/(1.42+.235*Math.max(0,a.speed-1.6))
+    a.phase+=dt*TAU*a.speed/strideLength(a.speed)
     if(a.aiming)this.nozzle(a)
   }
   settle(a,dt){

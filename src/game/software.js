@@ -6,6 +6,7 @@ import { foundationParts, ruinParts } from './ruin-model.js'
 import {displayed} from './motion.js'
 import {CENTRAL,NORTH,onNorthbank} from './world.js'
 import {CraterMesh} from './crater-mesh.js'
+import {crowdShapes} from './crowd-mesh.js'
 
 const origin=vec(), sun=vec(.82,.38,-.57).normalize()
 const near=.065
@@ -24,7 +25,8 @@ const sides=[
 ]
 const vertex=()=>({x:0,y:0,z:0,u:0,v:0})
 const basis=[vec(1,0,0),vec(0,1,0),vec(0,0,1)]
-const rounded=new Set(['tyre','tyreFar','barrel','drum','rod','cone','face','hair','hand','sleeve','trouser','coat','boot'])
+// Every part of a person reads better as a rounded stamp than as a box.
+const rounded=new Set(['tyre','tyreFar','barrel','drum','rod','cone',...Object.keys(crowdShapes())])
 const barrelSide=[0,1,2,3], capA=[0,1,4,0], capB=[2,3,5,2], triangle=[0,1,2,2]
 const ring=Array.from({length:16},(_,i)=>vec(Math.cos(TAU*i/16),0,Math.sin(TAU*i/16)))
 

@@ -1,7 +1,9 @@
 // Named cameras and scripted events shared by every capture.
 // Group: one fresh seeded city. Steps run in order.
+import {people} from './people.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 export const groups={
+  people,
   city:[
     {tick:16},
     still('start',[3,66,96],[25.5,43.2,31.4],72,{gun:true}),

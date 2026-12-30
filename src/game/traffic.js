@@ -30,18 +30,22 @@ function cabin(serial,suv,driver){
   item(-.43,1.021,-.51,.364,.36,.25,0x1b1b1d,'ring',rot(-.39))
   if(driver){
     const {skin,coat}=driver,start=inside.length
-    item(-.43,head-.326,-.053,.404,.431,.229,coat,'coat',reverse)
-    item(-.43,head-.13,-.083,.116,.136,.111,skin,'rod')
-    item(-.43,head,-.132,.194,.245,.21,skin,'face',reverse)
-    item(-.43,head+.074,-.117,.203,.146,.221,0x302725,'hair',reverse)
-    item(-.43,head-.019,-.236,.038,.057,.049,skin,'rock')
+    item(-.43,head-.49,-.082,.4,.6,.25,coat,'tee',reverse)
+    for(const [shape,color] of [['face',skin],['hairCrop',0x302725],['features',0x2b211f]])
+      item(-.43,head,-.132,.168,.262,.21,color,shape,reverse)
+    const limb=(from,to,w,c,shape,cap)=>{
+      const a=link(to,from,w,c,0,shape)
+      a.s.y+=cap*w
+      inside.push(a)
+      return a
+    }
     for(const s of [-1,1]){
-      item(-.43+s*.037,head+.001,-.234,.025,.013,.012,0x191c20)
-      const shoulder=vec(-.43+s*.19,head-.219-.81,-.078)
-      const elbow=vec(-.43+s*.235,head-.371-.81,-.259)
-      const hand=vec(-.43+s*.156,1.104-.81,-.527)
-      inside.push(link(shoulder,elbow,.113,coat),link(elbow,hand,.091,coat))
-      item(hand.x,hand.y+.81,hand.z,.082,.097,.097,skin,'rock')
+      const shoulder=vec(-.43+s*.185,head-.25-.81,-.086)
+      const elbow=vec(-.43+s*.235,head-.43-.81,-.29)
+      const hand=vec(-.43+s*.156,1.104-.81,-.5)
+      limb(shoulder,elbow,.112,coat,'thigh',.706)
+      const lower=limb(elbow,hand,.08,coat,'shin',.833)
+      inside.push(part(hand.x,hand.y,hand.z-.05,.07,.18,.1,skin,0,lower.q.clone(),s<0?'handRight':'handLeft'))
     }
     for(let i=start;i<inside.length;i++)inside[i].rider=true
   }
@@ -281,7 +285,7 @@ class StreetCar {
     // Promote this record to a pedestrian only after a clear exit. No
     // separate rigid bodies, navigation or crowd scans for seated drivers.
     this.driver=occupied?{driverId:serial,occupation:'civilian',state:'seated',
-      skin:[0xb97954,0xe1b691,0x935e46,0xca9378][serial%4],
+      skin:[0x9a7462,0xcfa892,0x7d5a49,0xb08a74][serial%4],
       coat:[0x263e59,0x886758,0x647387,0x394147,0x655e61][serial%5]}:null
     this.s=style.s.clone()
     const pieces=style.pieces.map(a=>panel(a,paint,serial))
