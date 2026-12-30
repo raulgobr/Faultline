@@ -4,6 +4,7 @@ import {createTextures} from './textures.js'
 import {GeometryPass} from './geometry-pass.js'
 import {GroundPass} from './ground-pass.js'
 import {Shadows} from './shadows.js'
+import {Shade} from './shade.js'
 import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
@@ -46,6 +47,7 @@ export class Renderer{
     this.geometry=new GeometryPass(ctx,this.textures)
     this.ground=new GroundPass(ctx,this.geometry)
     this.shadows=new Shadows(ctx)
+    this.shade=new Shade(ctx)
     this.lights=new Lights(ctx)
     this.lighting=new Lighting(ctx)
     this.environment=new Environment(ctx)
@@ -82,6 +84,7 @@ export class Renderer{
     const {drawingBufferWidth:w,drawingBufferHeight:h}=this.gl
     this.shadows.resize(quality)
     this.geometry.resize(w,h)
+    this.shade.resize(w,h)
     this.lighting.resize(w,h)
     for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.post])m.resize(w,h,quality)
     this.width=w;this.height=h
@@ -156,8 +159,10 @@ export class Renderer{
     this.occlusion.render(frame,g)
     ctx.mark('reflections')
     this.reflections.render(frame,g,this.post.history)
+    ctx.mark('shade')
+    this.shade.render(frame,g,this.shadows)
     ctx.mark('lighting')
-    this.lighting.render(frame,g,[this.shadows,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
+    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.occlusion,this.reflections,this.dust])
     // Blended passes read scene depth, so they draw into the image alone.
     // WebGL refuses a draw that samples an attached depth buffer.
     ctx.mark('ground')

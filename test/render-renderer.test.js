@@ -27,7 +27,7 @@ test('The first frame is complete, even in a city without anything in it',()=>{
 })
 test('Every pass works in every quality, look and state of the city, and hands back the state it found',()=>{
   const {gl,renderer}=smallRenderer(),arena=smallArena(),passes=['shadows','geometry','city light','occlusion',
-    'reflections','lighting','ground','volume','particles','post']
+    'reflections','shade','lighting','ground','volume','particles','post']
   let next=0
   renderer.profile=name=>{
     if(name!==passes[next])return
