@@ -53,6 +53,8 @@ float thickness(vec3 p,float near,float blur){
   float r=textureLod(dustVolume,place,0.).r;
   return r<.012?0.:dustCarve(r,near,dustLumps(p,place,blur,0.));
 }
+// Weak on purpose: a beacon tints the dust around it and no more, while a
+// blast, a hundred times stronger, still lights up the cloud from within.
 vec3 lampLight(vec3 p,float density){
   vec3 sum=vec3(0.);
   for(int i=0;i<lamps;i++){
@@ -61,7 +63,7 @@ vec3 lampLight(vec3 p,float density){
     if(r2>reach*reach)continue;
     sum+=lampPower[i].rgb*sq(1.-sq(r2/(reach*reach)))*exp(-min(density,.5)*.3*sqrt(r2))/(r2+3.);
   }
-  return sum*.3;
+  return sum*.075;
 }
 // Marches the dust. Returns light and transmittance, and the mean distance.
 vec4 marchDust(vec3 dir,float limit,float noise,out float mean){
