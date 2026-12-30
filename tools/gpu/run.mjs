@@ -1,5 +1,5 @@
 // Usage: node tools/gpu/run.mjs <group[,group]> [--out=dir] [--look=day] [--quality=high]
-//        [--w=1600] [--h=900] [--settle=32] [--only=name,name] [--bench] [--passes] [--play]
+//        [--w=1600] [--h=900] [--settle=32] [--only=name,name] [--mask=1] [--bench] [--passes] [--play]
 // Drives a headless Chrome on the real GPU through the DevTools protocol.
 // No packages are needed beyond the Vite dependency the project already has.
 import {spawn} from 'node:child_process'
@@ -75,6 +75,7 @@ try{
   const info=await evaluate('lab.ready')
   console.log(info.renderer)
   const common={look:args.look||'day',quality:args.quality||'high',settle:Number(args.settle||32)}
+  if(args.mask)common.mask=Number(args.mask)
   if(args.w)common.w=Number(args.w)
   if(args.h)common.h=Number(args.h)
   const only=args.only&&String(args.only).split(',')

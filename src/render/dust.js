@@ -3,6 +3,7 @@ import {gridShape,flatTexture,framebuffer,LayeredTexture} from './dust-grid.js'
 import * as shaders from './dust-shaders.js'
 import {DustSolids} from './dust-solids.js'
 import {detailNoise,noiseProgram,NOISE_SPAN} from './dust-noise.js'
+import {CLEARED} from './visor.js'
 
 // Smoke solver on the graphics card for the dust of falling buildings. The
 // grid sleeps, at no cost, until something raises dust. It then sits around
@@ -22,7 +23,8 @@ const LULL=38,REST=80
 const PHASE=1.6 // seconds before detail noise is laid out afresh, or shear smears it
 const LEAN=.34,LEAN_MAX=46 // how far the grid moves towards the player
 
-// What the cloud does to the light around it. Cheap: one texture.
+// What the cloud does to the light around it. Cheap: one texture. The vision
+// mask sees the city as if most of the cloud were not there. Needs frameBlock.
 export const dustShadeGLSL=`
 uniform sampler3D dustVolume;
 uniform vec4 dustCorner; // world corner of the grid, 1 while there is dust
@@ -34,7 +36,7 @@ vec3 dustPlace(vec3 p){p.y=max(p.y,2.4);return ((p-dustCorner.xyz)/dustSpan).xzy
 vec2 dustShade(vec3 p){
   if(dustCorner.w<.5)return vec2(1.);
   vec2 s=textureLod(dustVolume,dustPlace(p),0.).ba;
-  return vec2(s.x*s.x*s.x*s.x,s.y);
+  return mix(vec2(s.x*s.x*s.x*s.x,s.y),vec2(1.),${CLEARED}*visor);
 }
 // Share of light that crosses the cloud between two points, for flames,
 // sparks and glass inside it. Eight steps, so call it per vertex.
@@ -45,7 +47,7 @@ float throughDust(vec3 from,vec3 to){
     float r=textureLod(dustVolume,dustPlace(mix(from,to,(float(i)+.5)/8.)),0.).r;
     sum+=min(r*r*${shaders.DENSITY_RANGE.toFixed(1)},.6);
   }
-  return exp(-sum*distance(from,to)/8.);
+  return exp(-sum*distance(from,to)*(1.-${CLEARED}*visor)/8.);
 }
 `
 export const dustGLSL=dustShadeGLSL+`

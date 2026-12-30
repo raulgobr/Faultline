@@ -223,10 +223,11 @@ export class Renderer{
     ctx.mark('volume')
     this.dust.update(frame)
     this.volume.render(frame,g,this.lighting.target)
+    const seen=this.post.seen(frame,g,this.lighting.target)
     ctx.mark('particles')
-    this.particles.render(frame,g,this.lighting.target,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
+    this.particles.render(frame,g,seen,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
     ctx.mark('post')
-    this.post.render(frame,g,this.lighting.target.texture)
+    this.post.render(frame,g,seen.texture)
     this.defaults()
     gl.bindVertexArray(null)
   }
