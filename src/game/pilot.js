@@ -4,6 +4,7 @@ import {waterPoint} from './world.js'
 import {blame} from './score.js'
 import {headingOf} from './pilot-tools.js'
 import {armour} from './pilot-tank.js'
+import {wheels} from './pilot-car.js'
 
 // Vehicles that the player drives. This file lets them in and out, reads the
 // controls, knows what the crosshair points at and takes the hits. Everything
@@ -23,6 +24,7 @@ import {armour} from './pilot-tank.js'
 //   armed     the trigger belongs to the vehicle. Without it the tool in hand fires
 //   carry     share of its turning that the view follows: 1 for a car, 0 for a turret
 // The core keeps in it:
+//   strike    (amount,p,dir): damage that the handler finds by itself, like a crash
 //   eye       the camera of the last picture
 //   aim       {p,dist,obj}: the point under the crosshair and what is there
 // `arena.physics.driven` is the vehicle. Rays of the player start inside it and
@@ -32,7 +34,7 @@ export const handlers=[
   armour,
   // helm (pilot-boat.js): boats and ships
 
-  // wheels (pilot-car.js): cars, trucks and buses
+  wheels
 ]
 
 const RANGE=420
@@ -86,6 +88,7 @@ export function board(arena,player){
   if(!craft)return false
   letGo(arena,player)
   player.craft=Object.assign(craft,{handler,obj,name,eye:player.eye.clone(),
+    strike:(amount,p,dir)=>strikeCraft(arena,player,amount,p,dir),
     aim:{p:player.eye.clone().addScaledVector(player.dir,60),dist:60,obj:null}})
   craft.throttle??=0
   craft.speed??=0

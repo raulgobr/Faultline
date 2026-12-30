@@ -52,6 +52,7 @@ class StreetCar {
     this.obstacle=Infinity
     this.abandoned=false
     this.leaf=null
+    this.tyres=null
     this.turn=this.planned=this.queueContact=null
     this.span=this.deck=this.active=this.sliced=false
     this.outside=this.bystander=this.detailed=this.braking=undefined
@@ -183,10 +184,12 @@ export function traffic(city) {
 
 // In a collision with a light object most energy goes into that object.
 // A direct hit against the tank is more serious than a crumpled fender.
+// A car takes more in the hands of the player, who is hard to stop.
+const DRIVEN=.55
 export function crashSeverity(car,p,speed,energy){
   const tanker=car.kind==='tanker'
   const share=Math.min(1,2*energy/(car.mass*speed*speed))
-  const severity=energy*share/(car.mass*(tanker?99:139))
+  const severity=energy*share/(car.mass*(tanker?99:139))*(car.tyres?DRIVEN:1)
   if(severity<.045)return severity
   const at=p.clone().sub(car.p).applyQuaternion(car.q.clone().invert())
   const fuel=tanker
