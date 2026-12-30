@@ -107,7 +107,7 @@ export function ceilingLamps(kit,r,style){
     grid(r,corridor&&!long?9:2.9,corridor&&long?9:2.9,(x,z)=>{
       kit.at(x,z,long?0:TAU/4)
       kit.box(ROOM.LAMP,0,y-.006,0,1.2,.014,.3,0xfff4e2,0)
-      kit.lamp(0,y-.08,0,style.light,corridor?.85:1.35,{reach:7.5})
+      kit.lamp(0,y-.08,0,style.light,corridor?1.15:1.9,{reach:7.5})
     })
   }else if(kind==='down'){
     const lobby=r.use==='lobby'
@@ -115,20 +115,20 @@ export function ceilingLamps(kit,r,style){
       kit.at(x,z)
       kit.drum(ROOM.STEEL,0,y-.004,0,.17,.014,.17,0xd8d6d0)
       kit.drum(ROOM.LAMP,0,y-.009,0,.125,.014,.125,0xffe6c0,1)
-      kit.lamp(0,y-.06,0,WARM,lobby?1.05:.62,{reach:6.5,down:2})
+      kit.lamp(0,y-.06,0,WARM,lobby?1.5:.95,{reach:6.5,down:2})
     })
   }else if(kind==='globe'){
     const step=r.use==='corridor'?3.4:4.2
     grid(r,w<2.6?9:step,d<2.6?9:step,(x,z)=>{
       kit.at(x,z)
       kit.model('globe',0,y,0,0xfff0da,{variant:1,high:r.use==='corridor'?.42:.8})
-      kit.lamp(0,y-(r.use==='corridor'?.4:.7),0,WARM,.62,{reach:6.5,down:0})
+      kit.lamp(0,y-(r.use==='corridor'?.4:.7),0,WARM,.85,{reach:6.5,down:0})
     })
   }else if(kind==='pendant'){
     grid(r,2.6,2.6,(x,z)=>{
       kit.at(x,z)
       kit.model('pendant',0,y,0,style.metal,{variant:1})
-      kit.lamp(0,y-.96,0,WARM,.8,{reach:6.5})
+      kit.lamp(0,y-.96,0,WARM,1.25,{reach:6.5})
     })
   }else{
     // Linear fittings on wires, a bare work light in a storey under repair.
@@ -138,7 +138,7 @@ export function ceilingLamps(kit,r,style){
       const h=r.look.ceiling?y-.03:y-.45
       kit.box(ROOM.STEEL,0,h+.03,0,1.5,.05,.09,0xc9cbc9)
       kit.box(ROOM.LAMP,0,h,0,1.46,.02,.075,0xfdf6ea,0)
-      kit.lamp(0,h-.05,0,style.light,kind==='work'?.8:1.25,{reach:7.5})
+      kit.lamp(0,h-.05,0,style.light,kind==='work'?1.1:1.75,{reach:7.5})
     })
   }
 }

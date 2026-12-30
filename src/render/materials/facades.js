@@ -3,6 +3,7 @@ import {facadeRoomsGLSL} from './facade-rooms.js'
 import {facadeWallsGLSL} from './facade-walls.js'
 import {facadeDamageGLSL} from './facade-damage.js'
 import {facadeStreetGLSL} from './facade-street.js'
+import {facadeOpenGLSL} from './facade-open.js'
 
 // Building facades, material ids 10 to 15. One flat panel is resolved into
 // layers along the line of sight: the wall, the sides of the window recess,
@@ -10,7 +11,7 @@ import {facadeStreetGLSL} from './facade-street.js'
 // share of the pixel it fills, so the sum stays right at any distance.
 const compose=`
 vec3 sumAlbedo,sumNormal;
-float sumF0,sumGloss,sumWeight,sumGrazing,sumOpen,sumShade;
+float sumF0,sumGloss,sumWeight,sumGrazing,sumOpen,sumShade,sumLost;
 // How strongly a surface mirrors at a shallow angle, beyond its f0. This is
 // the second term of envBRDF in glsl.js.
 float grazing(float rough,float nv){
@@ -30,9 +31,14 @@ void put(float part,Surface m,float shade,float nv){
 }
 void begin(){
   sumAlbedo=sumNormal=vec3(0.);
-  sumF0=sumGloss=sumWeight=sumGrazing=sumOpen=sumShade=0.;
+  sumF0=sumGloss=sumWeight=sumGrazing=sumOpen=sumShade=sumLost=0.;
 }
 void finish(inout Surface s,Site a,float nv){
+  if(sumLost>0.){
+    // Clear glass has left the sums. What stays stands for the whole pixel.
+    float k=1./max(1.-sumLost,.02);
+    sumAlbedo*=k;sumF0*=k;sumWeight*=k;sumGloss*=k;sumGrazing*=k;sumOpen*=k;sumShade*=k;
+  }
   s.albedo=sumAlbedo;
   s.normal=normalize(sumNormal);
   s.f0=sumF0;
@@ -177,6 +183,16 @@ void facadeStorey(inout Surface s,Site a){
       m.albedo+=.25*k.line;
       m.normal=normalize(m.normal+a.along*k.bend.x+a.up*k.bend.y);
     }
+    float real=openOutside(a);
+    if(real>0.){
+      // An open storey: leave clear glass out and let the room show.
+      float stay=paneMirror(fres),through=glass*real*(1.-c.amount)*((1.-k.hole)*(1.-stay)+k.hole);
+      if(ign(gl_FragCoord.xy,frameIndex)<through)discard;
+      sumLost=through;
+      m.f0=mix(l.f0,min(1.,fres/mix(stay,1.,c.amount)),real);
+      inside*=1.-real;
+      glass-=through;
+    }
     put(glass*(1.-k.hole),m,(1.-sunny)*c.amount,nv);
     emit+=glass*(1.-k.hole)*(1.-fres)*l.pass*(inside*(1.-c.amount)+c.albedo*c.amount*r.lamp*r.lit*.03);
     if(k.hole>0.){
@@ -191,13 +207,23 @@ void facadeStorey(inout Surface s,Site a){
     }
   }
   finish(s,a,nv);
-  s.emit=emit;
+  s.emit=emit/max(1.-sumLost,.02);
 }
 `
 const inside=`
 // The room side of the outer wall, seen through a breach: plaster, and
 // windows full of daylight.
 void facadeInside(inout Surface s,Site a){
+  float real=openness(a);
+  if(real>0.){
+    s.albedo=roomPaint[int(mod(a.lot,3.)<1.?0.:mod(a.lot,3.)<2.?1.:15.)];
+    pbr(s,PLASTER,a.metres*.5,a.along,a.up,.35);
+    s.rough=.82;
+    if(a.level<.5)openStreetInside(s,a,real);
+    else openStoreyInside(s,a,real);
+    if(a.damage>.5)tearEdge(s,s.emit,a,vec2(fract(uv.x)*a.width,fract(uv.y)*4.),a.h*vec2(a.width,4.));
+    return;
+  }
   Layout l=facadeLayout(a);
   vec2 span=vec2(a.width/l.count,4.),spot=fract(vec2(uv.x*l.count,uv.y))*span,hm=a.h*vec2(a.width,4.);
   vec2 size=vec2(span.x-2.*l.pier,l.head-l.sill),p=spot-vec2(.5*span.x,.5*(l.head+l.sill));
@@ -225,4 +251,4 @@ void facadeSurface(inout Surface s){
   settleDust(s,s.emit,a);
 }
 `
-export const facadesGLSL=facadeLayoutGLSL+facadeRoomsGLSL+facadeWallsGLSL+facadeDamageGLSL+compose+facadeStreetGLSL+storey+inside+entry
+export const facadesGLSL=facadeLayoutGLSL+facadeRoomsGLSL+facadeWallsGLSL+facadeDamageGLSL+facadeOpenGLSL+compose+facadeStreetGLSL+storey+inside+entry

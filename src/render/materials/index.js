@@ -22,6 +22,7 @@ export const materialSource=[
   pavingGLSL,
   terrainGLSL,
   finishGLSL,
+  roomToolsGLSL,
   vehiclesGLSL,
   peopleGLSL,
   deviceGLSL,
@@ -31,7 +32,6 @@ export const materialSource=[
   waterGLSL,
   foliageGLSL,
   skylineGLSL,
-  roomToolsGLSL,
   roomFinishesGLSL,
   roomShelvesGLSL,
   roomThingsGLSL
