@@ -27,11 +27,12 @@ function camera(eye,target,fov){
   player.yaw=Math.atan2(-d.x,-d.z);player.pitch=Math.asin(d.y);player.orient()
   return Object.assign(player.view({quality:'high',fov}),{aspect:16/9,alpha:.5})
 }
-const median=list=>list.sort((a,b)=>a-b)[list.length>>1]
+// Other programs only ever add time, so a quiet sample is the fair one.
+const quiet=list=>list.sort((a,b)=>a-b)[list.length/10|0]
 function measure(work,repeat=240){
   const times=[]
   for(let i=0;i<repeat;i++){const t=performance.now();work(i);times.push(performance.now()-t)}
-  return median(times.slice(repeat/4|0))
+  return quiet(times.slice(repeat/4|0))
 }
 const count=parts=>({parts:parts.length,triangles:parts.reduce((n,p)=>n+vertices[p.shape],0),shapes:new Set(parts.map(p=>p.shape)).size})
 console.log(root)

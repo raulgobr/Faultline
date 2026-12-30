@@ -48,15 +48,25 @@ export const carve=(k,body,...cuts)=>(x,y,z)=>{
 // Cloth thickness, folds and pockets move the skin along its own normal.
 export const swell=(body,amount)=>(x,y,z)=>body(x,y,z)-(typeof amount==='number'?amount:amount(x,y,z))
 
-// Find where a ray from inside leaves the field. False position closes in
-// quickly on these smooth shapes, halving the stale end keeps it safe.
-function skin(field,ox,oy,oz,dx,dy,dz,reach){
-  let near=0,far=reach,a=field(ox,oy,oz),b=field(ox+dx*far,oy+dy*far,oz+dz*far),t=0
-  if(a>=0)return 0
-  for(let i=0;i<14&&far-near>.0004;i++){
+// Find where a ray from inside leaves the field. The neighbouring ray gives a
+// tight first bracket. False position closes in quickly on these smooth
+// shapes, and halving the stale end keeps it from creeping.
+function skin(field,ox,oy,oz,dx,dy,dz,reach,guess=0){
+  const at=t=>field(ox+dx*t,oy+dy*t,oz+dz*t)
+  let near=0,far=reach,a=0,b=0
+  if(guess){
+    const inner=guess*.86,outer=guess*1.16
+    if((a=at(inner))<0)near=inner
+    if(near&&(b=at(outer))>0)far=outer
+    else b=0
+  }
+  if(!near&&(a=at(0))>=0)return 0
+  if(!b)b=at(far)
+  let t=near
+  for(let i=0;i<14;i++){
     t=i%4===3?(near+far)*.5:near+(far-near)*a/(a-b)
-    const f=field(ox+dx*t,oy+dy*t,oz+dz*t)
-    if(abs(f)<.0003)break
+    const f=at(t)
+    if(abs(f)<.0004||far-near<.0005)break
     if(f<0){near=t;a=f;b*=.5}
     else{far=t;b=f;a*=.5}
   }
@@ -104,10 +114,11 @@ export class Sculpt{
     const fat=1+.5*(1/cos(PI/max(n,5))-1)
     const rings=rows.map(([height,tilt=0,x=0,z=0])=>{
       const e=tilt*PI/180,level=cos(e),rise=sin(e)
+      let last=0
       return angles.map((a,i)=>{
         const side=level*sin(a),front=level*cos(a)
         const o=lying?[x,z,height]:[x,height,z],d=lying?[side,-front,rise]:[side,rise,front]
-        const t=skin(field,...o,...d,reach)
+        const t=last=skin(field,o[0],o[1],o[2],d[0],d[1],d[2],reach,last)
         const g=slope(field,o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t)
         const k=t*(1+(fat-1)*level)
         return [o[0]+d[0]*k,o[1]+d[1]*k,o[2]+d[2]*k,...g,i/n+turn]
@@ -146,23 +157,6 @@ export class Sculpt{
       const p=grid[j][i],r=grid[j][i+1],q=grid[j+1][i],s=grid[j+1][i+1]
       if((r[0]-p[0])*(q[1]-p[1])*sign>0||(s[0]-q[0])*(q[1]-p[1])*sign>0){this.tri(p,r,q);this.tri(q,r,s)}
       else {this.tri(p,q,r);this.tri(q,s,r)}
-    }
-    return this
-  }
-  // A flat ribbon that follows a list of points, facing away from the axis.
-  ribbon(points,width,lift=0){
-    const edge=points.map((p,i)=>{
-      const a=points[max(0,i-1)],b=points[min(points.length-1,i+1)]
-      const t=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],n=[p[0]*(p[3]??1),(p[4]??0),p[2]*(p[3]??1)]
-      const k=1/(sqrt(n[0]**2+n[1]**2+n[2]**2)||1),m=n.map(v=>v*k)
-      const s=[t[1]*m[2]-t[2]*m[1],t[2]*m[0]-t[0]*m[2],t[0]*m[1]-t[1]*m[0]]
-      const l=width*.5/(sqrt(s[0]**2+s[1]**2+s[2]**2)||1)
-      const at=q=>[p[0]+s[0]*l*q+m[0]*lift,p[1]+s[1]*l*q+m[1]*lift,p[2]+s[2]*l*q+m[2]*lift,...m,q>0?1:0]
-      return [at(-1),at(1)]
-    })
-    for(let i=0;i<edge.length-1;i++){
-      const [a,b]=edge[i],[c,d]=edge[i+1]
-      this.tri(a,c,b);this.tri(b,c,d)
     }
     return this
   }
