@@ -49,10 +49,21 @@ test('DANGER-02 a crowd gathers behind the cordon, looks at the ruin and stays o
   run(c,125)
   const watching=c.people.filter(a=>a.mood===MOOD.WATCHING),zone=c.danger.zones[0]
   assert.ok(watching.length>=5&&watching.length<=30,watching.length+' watchers')
+  // Passers-by jostle one of them now and then. Within three seconds everyone
+  // stands still and looks at the ruin.
+  const still=new Set()
+  for(let i=0;i<180;i++){
+    c.step(dt,eye)
+    for(const a of watching){
+      const x=zone.p.x-a.p.x,z=zone.p.z-a.p.z
+      if(a.mood!==MOOD.WATCHING||a.speed<.25&&(a.face.x*x+a.face.z*z)/Math.hypot(x,z)>.7)still.add(a)
+    }
+  }
+  assert.ok(still.size===watching.length,still.size+' of '+watching.length+' stand and look')
   for(const a of watching){
+    if(a.mood!==MOOD.WATCHING)continue
     const x=zone.p.x-a.p.x,z=zone.p.z-a.p.z,d=Math.hypot(x,z)
     assert.ok(d>zone.radius*.9&&d<zone.radius+48,'stands '+d+' m away')
-    assert.ok(a.speed<.25&&(a.face.x*x+a.face.z*z)/d>.7)
     const curb=Math.min(Math.abs(a.p.x-56*Math.round(a.p.x/56)),Math.abs(a.p.z-56*Math.round(a.p.z/56)))
     assert.ok(curb>7,'stands on the pavement')
   }

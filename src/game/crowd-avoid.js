@@ -1,3 +1,4 @@
+import {clamp} from './common.js'
 import {CENTRAL,NORTH,limitToLand,localGrid,northGrid} from './world.js'
 import {TILE,tile,cell} from './crowd-grid.js'
 import {SIDE_CLEARANCE} from './crowd-traffic.js'
@@ -82,19 +83,32 @@ function stepAside(wish,dx,dz,wide){
   wish.z+=dz*weight
 }
 
-// Someone who wants to get past a standing car walks along its side to the
-// end that is on their way, or else to the nearer one. The push away from the
-// car alone would hold them against it for as long as they want to cross.
-function roundTheEnd(wish,fx,fz,along,side){
-  const inward=-(fz*wish.x-fx*wish.z)*side
-  if(inward<=0)return
-  const ahead=fx*wish.x+fz*wish.z
-  const slide=(Math.abs(ahead)>.4*inward?Math.sign(ahead):Math.sign(along)||1)*inward
-  wish.x+=fx*slide
-  wish.z+=fz*slide
+// Someone whose goal is on the other side of a standing car walks along it and
+// passes in front of the bumper. The push away from the car alone would hold
+// them against it for as long as it stands there. The shorter way round only
+// depends on the goal, so nobody changes their mind halfway. Returns true once
+// they are clear of the car and may cross.
+const BUMPER=.42
+function roundTheEnd(wish,goal,item,fx,fz,along,half,cross){
+  const gx=goal.x-item.p.x,gz=goal.z-item.p.z
+  if((fz*gx-fx*gz)*cross>=0)return false
+  const end=along+clamp(fx*gx+fz*gz,-half,half)<0?-1:1
+  if(end*along>=half+BUMPER){
+    // The way back to the middle of the crosswalk leads into the car.
+    const ahead=fx*wish.x+fz*wish.z
+    if(end*ahead<0){
+      wish.x-=fx*ahead
+      wish.z-=fz*ahead
+    }
+    return true
+  }
+  const pace=end*Math.sqrt(sq(wish.x,wish.z))
+  wish.x=fx*pace
+  wish.z=fz*pace
+  return false
 }
 
-function avoidVehicle(item,p,wish,canStop){
+function avoidVehicle(item,p,wish,canStop,goal){
   // It lies among the loose obstacles, with its true outline.
   if(item.active&&item.vehicle&&item.resting)return
   const dx=p.x-item.p.x,dz=p.z-item.p.z
@@ -124,7 +138,7 @@ function avoidVehicle(item,p,wish,canStop){
   if(Math.abs(along)>half+.67&& !approaching)return
   const reach=lateral+(approaching?.69:.29)
   if(aside>reach)return
-  if(!approaching)roundTheEnd(wish,fx,fz,along,Math.sign(cross)||1)
+  if(!approaching&&goal&&roundTheEnd(wish,goal,item,fx,fz,along,half,cross))return
   const push=(Math.sign(cross)||1)*(reach-aside)*7.5
   wish.x+=fz*push
   wish.z-=fx*push
@@ -150,12 +164,12 @@ function avoidPeople(crowd,a,p,wish,bin){
 }
 
 export function avoid(crowd,a,wish,canStop){
-  const p=a.p,key=tile(p.x,p.z)
+  const p=a.p,key=tile(p.x,p.z),goal=a.role==='civilian'?a.exit||a.spot||a.dest?.p:null
   const folk=crowd.hitBins.get(key)
   if(folk)avoidPeople(crowd,a,p,wish,folk)
   const {road}=crowd,traffic=road.around(p)
   if(traffic)for(let i=0;i<traffic.length;i++)
-    if(road.noticed(traffic[i],p))avoidVehicle(road.cars[traffic[i]],p,wish,canStop)
+    if(road.noticed(traffic[i],p))avoidVehicle(road.cars[traffic[i]],p,wish,canStop,goal)
   const bin=crowd.bins.get(key)
   if(!bin)return
   const {spots,fixed,movers}=bin,{x,z}=p
@@ -163,8 +177,10 @@ export function avoid(crowd,a,wish,canStop){
     const dx=x-spots[2*i],dz=z-spots[2*i+1]
     if(dx<PROP_REACH&&dx>-PROP_REACH&&dz<PROP_REACH&&dz>-PROP_REACH)avoidProp(bin[i],p,wish)
   }
-  for(let i=fixed;i<movers;i++)if(blocksWalker(bin[i],p,crowd.arena))avoidFallen(bin[i],p,wish)
-  for(let i=movers;i<bin.length;i++)avoidVehicle(bin[i],p,wish,canStop)
+  // Between two wrecks the distance that people like to keep from both can
+  // close a gap that is wide enough. Whoever is held there squeezes through.
+  if(a.squeeze<=crowd.time)for(let i=fixed;i<movers;i++)if(blocksWalker(bin[i],p,crowd.arena))avoidFallen(bin[i],p,wish)
+  for(let i=movers;i<bin.length;i++)avoidVehicle(bin[i],p,wish,canStop,goal)
 }
 
 // Deeper than this inside the margin of a wreck, there is no room for a body.

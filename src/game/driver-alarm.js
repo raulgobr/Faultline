@@ -25,6 +25,11 @@ const attempts=4,rest=100
 const flash=0xffa426,dim=0x4a170a
 // Beyond this distance nobody notices who gets into a car.
 const farAway=120
+// Smoke ahead stops a driver from here, and the same driver again only after
+// a while. Nobody gives up a car for smoke that is further than `smokeNear`.
+const smokeAhead=90,smokeNear=45,again=30
+// A fire below this height shuts the street around it.
+const streetFire=7
 
 // Drivers near a disaster brake, pull over, back off, turn round or run for
 // it. The streets around it are shut for a minute, so they drain instead of
@@ -61,17 +66,19 @@ export class DriverAlarm{
     const until=this.arena.time+seconds
     let zone=this.zones.find(z=>Math.hypot(z.x-p.x,z.z-p.z)<Math.max(z.full,r)*.5)
     if(!zone){
-      zone={x:p.x,z:p.z,r:Math.min(r,14),full:0,until:0}
+      zone={x:p.x,z:p.z,r:Math.min(r,14),full:0,until:0,smoke:false}
       if(this.zones.length>=most)this.zones.shift()
       this.zones.push(zone)
     }
     zone.full=Math.max(zone.full,r)
     zone.until=Math.max(zone.until,until)
+    zone.smoke=false
     // Everyone who has not reached a junction yet can still pick another way.
     for(const car of this.arena.cars){
       if(car.active||!car.speed||car.planned==null||car.turn?.committed||car.turn?.travel)continue
       if(Math.hypot(car.p.x-p.x,car.p.z-p.z)<r+PITCH*2&&car.planned-car.along>11.35+car.s.z*.5)car.turn=car.planned=null
     }
+    return zone
   }
   startle(car,p,share,d){
     const {nerve}=car,{time}=this.arena,{rng}=this
@@ -155,17 +162,44 @@ export class DriverAlarm{
     this.watch()
     this.honk()
   }
-  // A few drivers per tick notice that nothing moves any more.
+  // A few drivers per tick see smoke ahead, or notice that nothing moves any
+  // more.
   watch(){
-    const {cars,trafficGrid:grid}=this.arena
+    const {cars,trafficGrid:grid,crowd}=this.arena,smoke=crowd?.smoke?.plumes.length?crowd.smoke:null
     this.scan=(this.scan+1)%32
+    if(smoke&&!this.scan)this.shutSmoke(smoke.plumes)
     for(let i=this.scan;i<cars.length;i+=32){
       const car=cars[i]
       if(car.abandoned&&car.nerve&&this.arena.time>car.nerve.fetchAt)this.fetch(car,grid)
-      if(car.nerve||car.active||!car.speed||car.quay||car.velocity>.05||!this.stuck(car,grid))continue
+      if(car.nerve||car.active||!car.speed||car.quay||smoke&&this.glimpse(car,smoke))continue
+      if(car.velocity>.05||!this.stuck(car,grid))continue
       const nerve=this.unsettle(car,car.p.x+(car.axis?car.sign*12:0),car.p.z+(car.axis?0:car.sign*12))
       nerve.mode='wait'
     }
+  }
+  // The street beside a fire stays shut for as long as it burns. High up in
+  // a building it blocks none. A site that is shut already opens on time.
+  shutSmoke(plumes){
+    const {zones}=this
+    for(const {kind,x,z,foot,wide} of plumes){
+      if(kind!=='fire'||foot>streetFire)continue
+      const zone=zones.find(a=>Math.hypot(a.x-x,a.z-z)<a.full)
+      if(zone?.smoke)zone.until=this.arena.time+3
+      else if(!zone&&zones.length<most)this.shut({x,z},6+3.2*wide,3).smoke=true
+    }
+  }
+  // Whoever has just seen smoke does not stop for it again at once. Until
+  // then the shut street decides.
+  glimpse(car,smoke){
+    const {time}=this.arena,{x,y,z}=car.p
+    if(time<car.warned)return false
+    const plume=smoke.ahead(x,y+.6,z,car.axis?car.sign:0,car.axis?0:car.sign,smokeAhead)
+    if(!plume)return false
+    const d=Math.hypot(plume.x-x,plume.z-z),nerve=this.unsettle(car,plume.x,plume.z)
+    car.warned=time+again
+    nerve.at=time+.2+this.rng()*.6+d/200
+    if(d>smokeNear)nerve.temper*=.7
+    return true
   }
   stuck(car,grid){
     if(car.quay)return false
