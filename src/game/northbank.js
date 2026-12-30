@@ -1,4 +1,4 @@
-import {vec,part,placed,rot,link,seeded,ID,PITCH,TAU,MAT as M} from './common.js'
+import {vec,part,placed,rot,seeded,ID,PITCH,TAU,MAT as M} from './common.js'
 import {NORTH,northGrid} from './world.js'
 import {inscriptions,northAvenues,northStreets} from './labels.js'
 import {dressBuilding,lettering} from './northbank-buildings.js'
@@ -128,42 +128,8 @@ function stop(prop,x,z,side){
   prop('shelter',x,z,vec(4.32,2.625,1.61),shell,q,detail)
 }
 
-// Keep the first three clusters as a self-contained distant silhouette.
-// Nearer trees have an open, irregular lower crown and four smaller forks
-// at the ends of the branches. No new shapes or collision bodies are needed.
-function streetTree(parts,s,rng){
-  const leaves=parts.filter(a=>a.mat===M.TREE)
-  const trunk=parts[0], fork=vec(0,trunk.s.y*.5,0).applyQuaternion(trunk.q).add(trunk.p)
-  const width=.68+rng()*.16, height=.71+rng()*.17
-  for(const [i,a] of leaves.entries()){
-    a.s.x*=i<3?width:.7
-    const h=a.s.y
-    a.s.y*=i<2?.11+height:i===2?height:.68
-    a.s.z*=.91
-    // The fallback draws only the first canopy over the lower trunk.
-    // Preserve the junction at its bottom even as the silhouette varies.
-    if(i<2)a.p.y+=(a.s.y-h)*.5
-    else if(i===2)a.p.y+=s*.31
-    else{
-      a.p.x*=1.34
-      a.p.z*=1.34
-      a.p.y+=s*.51
-    }
-  }
-  const angle=rng()*TAU
-  for(let i=0;i<4;i++){
-    const a=angle+i*pi2+rng()*.57,r=(1.34+rng()*.71)*s
-    const outer=vec(Math.sin(a)*r,(4.28+rng()*2.58)*s,Math.cos(a)*r)
-    const spread=(1.75+rng()*.79)*s
-    parts.push(link(fork,outer,.076*s,0x806956,M.BARK),
-      part(outer.x,outer.y,outer.z,spread,spread*(.64+rng()*.33),.78,
-        leaves[0].color,M.TREE,rot(-.36,a,rng()-.5),'leaf',rng()*4))
-  }
-  return parts
-}
-
 export function northbank(city,makeTower,tree,streetLamp,streetSign){
-  const rng=seeded(700129),trees=seeded(711500),foliage=seeded(307006)
+  const rng=seeded(700129),trees=seeded(711500)
   const prop=(kind,x,z,s,parts,q=ID,detail)=>{
     const offset=vec(0,-s.y*.5,0)
     const o={kind,p:vec(x,.22+s.y*.5,z),q,s,parts:placed(parts,offset)}
@@ -173,7 +139,7 @@ export function northbank(city,makeTower,tree,streetLamp,streetSign){
   }
   const plant=(x,z,scale,well=false)=>{
     if(well)city.fixed.push(part(x,.239,z,1.51,.045,1.51,0x4b5148,M.VENT))
-    prop('tree',x,z,vec(.54,5.5*scale,.54),streetTree(tree(trees,scale),scale,foliage))
+    prop('tree',x,z,vec(.54,5.5*scale,.54),tree(trees,scale))
   }
   streets(city,prop,streetLamp,streetSign)
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){

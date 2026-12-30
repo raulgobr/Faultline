@@ -65,7 +65,7 @@ SOURCES = {
     'day': dict(
         id='kloofendal_48d_partly_cloudy_puresky', title='Kloofendal 48d Partly Cloudy (Pure Sky)',
         author='Greg Zaal, sky edit by Jarod Guest', quality=90,
-        # 30 degrees off the avenues, over the left shoulder of the opening view.
+        # 30 degrees off the Z streets, behind the opening view.
         azimuth=-150., total=4., disc=1.7, peak=56.,
         # Shot at 5400 K. Half way to D65, and the violet cast of the blue moved to azure.
         balance=(1., .955, .88), azure=.06, haze=(.97, 1.01, 1.03)),

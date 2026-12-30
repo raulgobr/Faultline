@@ -41,7 +41,7 @@ test('suns stand where each look needs them',()=>{
     const off=Math.abs(azimuth)%90
     assert.ok(Math.min(off,90-off)>=25,id+' '+azimuth)
   })
-  // The evening sun keeps lining up with the avenues as before.
+  // The evening sun stays where the game has always had it.
   assert.ok(Math.abs(skies.gold.sunAzimuth-55)<1)
 })
 
