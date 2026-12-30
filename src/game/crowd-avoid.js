@@ -1,0 +1,173 @@
+import {CENTRAL,NORTH,limitToLand,localGrid,northGrid} from './world.js'
+import {TILE,tile,cell} from './crowd-grid.js'
+import {SIDE_CLEARANCE} from './crowd-traffic.js'
+import {insertFallen,avoidFallen,blocksWalker,clearFallen} from './crowd-routing.js'
+import {climbFace,pushOutside} from './crowd-piles.js'
+
+const sq=(x,z)=>x*x+z*z
+// Nothing fixed on a pavement reaches a walker from further away than this.
+const PROP_REACH=3,UNIT_REACH=8,NOBODY=[]
+const PERSON_WIDTH=.79,RELAY=3.8**2
+
+function insert(grid,p,rx,rz,object){
+  const x0=Math.floor((p.x-rx)/TILE),x1=Math.floor((p.x+rx)/TILE)
+  const z0=Math.floor((p.z-rz)/TILE),z1=Math.floor((p.z+rz)/TILE)
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)grid.add(x*128+z,object)
+}
+function insertRubble(crowd){
+  const {arena,bins,obstacles}=crowd
+  const place=(p,r,entry)=>insert(bins,p,r,r,entry)
+  let used=0
+  crowd.looseObstacles=false
+  for(const obj of arena.active||crowd.props){
+    if(!obj.active||obj===arena.held)continue
+    if(obj.rubble&&obj.mass>=.08){
+      if(!obj.resting&&!(obj.speedBefore<.45)&&!obj.body?.isSleeping?.())continue
+      const after=insertFallen(obj,place,obstacles,used)
+      if(after>used)crowd.looseObstacles=true
+      used=after
+    }else if(crowd.props.has(obj)&&(obj.resting||obj.body?.isSleeping?.())){
+      used=insertFallen(obj,place,obstacles,used)
+    }
+  }
+  obstacles.length=used
+}
+
+// Street furniture, rubble and emergency vehicles share a coarse grid. In
+// every bin the furniture comes first, then rubble, then vehicles from index
+// `movers` on. People are found through the live grid, and ordinary traffic
+// through the view of the road.
+export function refreshLoose(crowd){
+  const {arena,bins}=crowd
+  if(!crowd.indexed){
+    crowd.props=new Set(arena.city.props||[])
+    for(const obj of crowd.props)if(!obj.active&&obj.p.y<=4.5)insert(bins,obj.p,PROP_REACH,PROP_REACH,obj)
+    bins.seal()
+    crowd.indexed=true
+  }else bins.clear()
+  insertRubble(crowd)
+  bins.markMovers()
+  for(const unit of arena.response?.units||[])if(unit.p.y<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
+  for(const unit of arena.response?.parked||[])if(unit.p.y<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
+}
+export function refreshBins(crowd){
+  refreshLoose(crowd)
+  crowd.road.update(crowd.arena.cars||NOBODY,true)
+}
+
+function avoidProp(item,p,wish){
+  if(item.active)return
+  const dx=p.x-item.p.x,dz=p.z-item.p.z
+  if(item.kind==='bench'||item.kind==='shelter'){
+    const across=Math.abs(item.q.y)>.6&&Math.abs(item.q.y)<.8
+    const lateral=across?dz:dx
+    const along=across?dx:dz
+    const margin=item.s.x*.5+.53-Math.abs(lateral)
+    if(margin>0&&Math.abs(along)<item.s.z*.5+.71){
+      const nudge=(Math.sign(lateral)||1)*margin*8
+      if(across)wish.z+=nudge
+      else wish.x+=nudge
+    }
+    return
+  }
+  stepAside(wish,dx,dz,.88)
+}
+function stepAside(wish,dx,dz,wide){
+  if(dx>=wide||dx<=-wide||dz>=wide||dz<=-wide)return
+  const dist=Math.sqrt(dx*dx+dz*dz)
+  if(dist>wide||dist<.001)return
+  const weight=(wide-dist)*7/dist
+  wish.x+=dx*weight
+  wish.z+=dz*weight
+}
+
+function avoidVehicle(item,p,wish,canStop){
+  const dx=p.x-item.p.x,dz=p.z-item.p.z
+  const free=item.turn?.travel||item.military&&item.v&&item.q
+  const lateral=(item.s?.x||2)*.5+.45
+  let speed,fx,fz
+  if(free){
+    const v=item.v
+    speed=v?Math.sqrt(v.x*v.x+v.z*v.z):0
+    fx=speed>.01?v.x/speed:-2*item.q.y*item.q.w
+    fz=speed>.01?v.z/speed:2*item.q.y*item.q.y-1
+  }else{
+    const horizontal=item.axis===1||item.military&&item.q&&Math.abs(item.q.y)>.49&&Math.abs(item.q.y)<.86
+    fx=horizontal?1:0
+    fz=horizontal?0:1
+    speed=(item.velocity||0)*(item.sign||1)
+  }
+  const cross=fz*dx-fx*dz,aside=Math.abs(cross)
+  if(aside>=lateral+SIDE_CLEARANCE)return
+  const halfHeight=(item.s?.y||2)*.5
+  if(item.p.y>5||item.p.y-halfHeight>p.y+1.86||item.p.y+halfHeight<p.y)return
+  const along=fx*dx+fz*dz,half=(item.s?.z||4)*.5
+  const approaching=along*speed>0&&Math.abs(along)<half+.98*Math.abs(speed)
+  if(canStop&&approaching&&aside>lateral){
+    if((fz*wish.x-fx*wish.z)*cross<0)wish.multiplyScalar(.06)
+  }
+  if(Math.abs(along)>half+.67&& !approaching)return
+  const reach=lateral+(approaching?.69:.29)
+  if(aside>reach)return
+  const push=(Math.sign(cross)||1)*(reach-aside)*7.5
+  wish.x+=fz*push
+  wish.z-=fx*push
+}
+
+// Step around one another, and pick up a warning from anyone who has just
+// seen the danger. Someone already alarmed has nothing left to hear.
+function avoidPeople(crowd,a,p,wish,bin){
+  const time=crowd.time
+  const listening=!a.panic&&a.role==='civilian'&&(!a.heardAt||a.heardAt>time+.25)
+  for(let i=0;i<bin.length;i++){
+    const other=bin[i]
+    if(other===a)continue
+    const q=other.p,dx=p.x-q.x,dz=p.z-q.z
+    const close=dx<PERSON_WIDTH&&dx>-PERSON_WIDTH&&dz<PERSON_WIDTH&&dz>-PERSON_WIDTH
+    if(!close&&!(listening&&other.warnUntil>time))continue
+    if(other.dead||q.y>5||Math.abs(q.y-p.y)>1.65)continue
+    if(listening&&other.warnUntil>time&&sq(dx,dz)<RELAY){
+      crowd.warn(a,other.threat,.14+.09*crowd.rng(),true)
+    }
+    if(close)stepAside(wish,dx,dz,PERSON_WIDTH)
+  }
+}
+
+export function avoid(crowd,a,wish,canStop){
+  const p=a.p,key=tile(p.x,p.z)
+  const folk=crowd.hitBins.get(key)
+  if(folk)avoidPeople(crowd,a,p,wish,folk)
+  const {road}=crowd,traffic=road.around(p)
+  if(traffic)for(let i=0;i<traffic.length;i++)
+    if(road.noticed(traffic[i],p))avoidVehicle(road.cars[traffic[i]],p,wish,canStop)
+  const bin=crowd.bins.get(key)
+  if(!bin)return
+  const {spots,fixed,movers}=bin,{x,z}=p
+  for(let i=0;i<fixed;i++){
+    const dx=x-spots[2*i],dz=z-spots[2*i+1]
+    if(dx<PROP_REACH&&dx>-PROP_REACH&&dz<PROP_REACH&&dz>-PROP_REACH)avoidProp(bin[i],p,wish)
+  }
+  for(let i=fixed;i<movers;i++)if(blocksWalker(bin[i],p,crowd.arena))avoidFallen(bin[i],p,wish)
+  for(let i=movers;i<bin.length;i++)avoidVehicle(bin[i],p,wish,canStop)
+}
+
+export function constrain(crowd,a){
+  const p=a.p
+  limitToLand(p,localGrid(p.z)===northGrid?NORTH:CENTRAL,2)
+  if(crowd.looseObstacles&&!a.dead){
+    const bin=crowd.bins.get(tile(p.x,p.z))
+    if(bin)for(let i=bin.fixed;i<bin.movers;i++){
+      const item=bin[i]
+      if(item.piece&&blocksWalker(item,p,crowd.arena))clearFallen(item,a)
+    }
+  }
+  if(crowd.pileBounds.length&&!a.dead)climbFace(crowd,a,p)
+  const block=crowd.blocks.get(cell(p.x,p.z))
+  if(!block)return
+  for(const b of block.towers){
+    const dx=p.x-b.x,dz=p.z-b.z,rx=b.w*.5+.53,rz=b.d*.5+.53
+    if(dx>=rx||dx<=-rx||dz>=rz||dz<=-rz)continue
+    if(!b.rows.length || p.y>b.top || b===a.indoor)continue
+    pushOutside(a,b.x,b.z,rx,rz)
+  }
+}

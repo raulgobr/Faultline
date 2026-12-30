@@ -13,13 +13,15 @@ import {Arena} from './game/arena.js'
 import {bladeRay} from './game/melee.js'
 import {Effects} from './game/effects.js'
 import {Physics,stepSize} from './game/physics.js'
-import {Renderer} from './game/renderer.js'
+import {Renderer} from './render/renderer.js'
+import {loadArt} from './render/art.js'
 import {SoftwareRenderer} from './game/software.js'
 import {Device} from './game/device.js'
 import {AudioFX} from './game/audio.js'
 import {TOOLS} from './game/common.js'
 import {Crowd} from './game/crowd.js'
 import {Response} from './game/response.js'
+import {DustFeed} from './game/dust-feed.js'
 import {CityMap} from './map.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
@@ -46,16 +48,8 @@ const motion=new CollapseMotion()
 let images
 
 function load(){
-  const files={sky:'harbor',asphalt:'asphalt',glassMap:'glass',smoke:'smoke',
-    interiors:'interiors',concrete:'concrete',brick:'brick',stores:'stores',leaves:'canopy'}
   const embedded=JSON.parse(document.getElementById('texture-files')?.textContent||'{}')
-  const textures=Object.entries(files).map(async ([name,file])=>{
-    const image=new Image()
-    image.src=embedded[file] || import.meta.env.BASE_URL+'art/'+file+'.webp'
-    await image.decode()
-    return [name,image]
-  })
-  return Promise.all([Physics.ready(),Promise.all(textures)]).then(([,loaded])=>{images=Object.fromEntries(loaded)})
+  return Promise.all([Physics.ready(),loadArt(embedded,import.meta.env.BASE_URL)]).then(([,art])=>{images=art})
 }
 
 const ui=createUI({
@@ -246,6 +240,7 @@ function emit(kind,p,size=1,dir=null,obj=null){
     device.landing(.5*(obj.mass||obj.liveVolume||8)*speed*speed,p,player)
   }
   fx.emit(kind,p,size,player.eye,dir,obj)
+  arena?.dust?.event(kind,p,size,dir,obj)
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
@@ -272,6 +267,7 @@ async function start(nextMode) {
     arena=new Arena(mode,emit)
     stats.bind(arena.score)
     arena.fx=fx
+    arena.dust=new DustFeed()
     arena.crowd=new Crowd(arena)
     arena.response=new Response(arena,player)
     elapsed=accumulator=0
@@ -361,6 +357,7 @@ function frame(now) {
     arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:input.consumeFire()})
     arena.crowd.step(stepSize,player.eye,player)
     fx.step(stepSize,arena)
+    arena.dust.step(stepSize,arena)
     accumulator-=stepSize
   }
   arena.score.tick(age)

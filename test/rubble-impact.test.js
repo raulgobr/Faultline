@@ -71,7 +71,8 @@ test('a fast light roof chip leaves a precise scar, a slow resting chip cannot e
 test('scraping a second bay transfers wear once per touched bay, renewed contact can deepen the chip',t=>{
   const {a,b}=site(t)
   const row=b.rows[4],left=row.tiles[9],center=row.tiles[14]
-  const o=stone(a,vec(-3.3,left.p.y,13.15),vec(16,0,-.7),.45)
+  // Pressed on firmly enough to stay against the wall past the second bay.
+  const o=stone(a,vec(-3.3,left.p.y,13.15),vec(16,0,-1.1),.45)
   o.body.setAngvel(vec(),true)
   const count=advance(a,10)
   assert.ok(count>0)

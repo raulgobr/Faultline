@@ -1,6 +1,6 @@
 import {EDGE,PITCH,UP,clamp,quat,seeded,vec} from './common.js'
 import {end} from './harbor.js'
-import {axleLost,crossingRoom,laneOffset} from './road-course.js'
+import {axleLost,crossingRoom,follow,laneOffset} from './road-course.js'
 import {playerRoom} from './player-traffic.js'
 
 // Each ferry road has one continuous passenger loop. Both aprons have
@@ -182,7 +182,7 @@ function freeRoad(car,hazards){
   return Infinity
 }
 
-export function sideDriving(car,dt,time,hazards=[],grid){
+export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   car.queueContact=null
   if(grid?.cutouts?.length&&axleLost(grid.craters,car))return true
   course(car.quay,car.course,car.quayLane,sample)
@@ -199,26 +199,42 @@ export function sideDriving(car,dt,time,hazards=[],grid){
       gap=Math.max(gap,sample.approach-taper-car.s.z*.5)
     }
     const lead=ahead.velocity,closing=v-lead
-    if(closing>.25&&gap<.15+closing*dt){
+    if(closing>.25&&gap<.15+closing*look){
       car.queueContact=ahead
       return true
     }
     const room=Math.max(0,gap-1.94+lead*lead/(2*braking)),reaction=braking*.54
     speed=Math.min(speed,Math.sqrt(2*braking*room+reaction*reaction)-reaction)
   }
-  if(obstacle<.2+v*dt&&v>1.5)return true
-  const space=Math.min(obstacle-1.5,crossingRoom(car,grid?.hitBins,sample.fx,sample.fz,braking),
+  if(obstacle<.2+v*look&&v>1.5)return true
+  const space=Math.min(obstacle-1.5,crossingRoom(car,grid?.hitBins,sample.fx,sample.fz,braking,look),
     playerRoom(grid?.player,car,sample.fx,sample.fz))
-  speed=Math.min(speed,Math.sqrt(2*braking*Math.max(0,space-v*dt*.5)))
+  speed=Math.min(speed,Math.sqrt(2*braking*Math.max(0,space-v*look*.5)))
   if(time<car.impactStopUntil)speed=0
-  car.accel=clamp((speed-v)/dt,-8.8,2.95)
+  car.accel=clamp((speed-v)/look,-8.8,2.95)
   car.velocity=Math.max(0,v+car.accel*dt)
   if(car.velocity){
     car.course=(car.course+car.velocity*dt*sample.rate)%length
     course(car.quay,car.course,car.quayLane,sample)
     if(!place(car,sample))return true
   }else if(car.v)car.v.set(0,0,0)
-  car.body.setNextKinematicTranslation(car.p)
-  car.body.setNextKinematicRotation(car.q)
+  car.rate=sample.rate
+  follow(car)
   return false
+}
+
+// The straight middle of the loop needs no new support probes between two
+// decisions. The tapers and hairpins turn the chassis on every tick.
+export function sideCoast(car,travel){
+  if(travel){
+    car.course=(car.course+travel*(car.rate??1))%length
+    course(car.quay,car.course,car.quayLane,sample)
+    car.rate=sample.rate
+    if(sample.curve||car.turn)place(car,sample)
+    else{
+      car.p.x=sample.x
+      car.p.z=sample.z
+    }
+  }else if(car.v)car.v.set(0,0,0)
+  follow(car)
 }

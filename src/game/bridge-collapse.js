@@ -179,7 +179,7 @@ function tipPier(a,s,dt){
   narrow.contactPairsWith(s.collider.handle,id=>{
     const other=a.physics.targets.get(id)
     if(other?.bridge!==b||other.role!=='brace'||!other.active)return
-    narrow.contactPair(s.collider.handle,id,m=>{
+    narrow.contactPair(s.collider.handle,id,a.physics.scene.bodies,m=>{
       if(m.numSolverContacts())s.spin*=.15
     })
   })

@@ -3,6 +3,7 @@
 import { cssColor, seeded, EDGE, MAT as M } from './common.js'
 import { inscriptions } from './labels.js'
 import { foliage } from './geometry.js'
+import { crownSprite } from './flora.js'
 import { CENTRAL } from './world.js'
 
 export function surface(width,height=width) {
@@ -89,7 +90,7 @@ export function terrain(city,images,region=CENTRAL) {
   // long shadows of buildings reach the pavement.
   const shade=surface(128)
   if(images.leaves){
-    shade.drawImage(images.leaves,0,0,128,128)
+    crownSprite(shade,images.leaves,128)
     shade.globalCompositeOperation='source-in'
     shade.fillStyle='#0c1929';shade.fillRect(0,0,128,128)
   }
@@ -121,14 +122,14 @@ export function terrain(city,images,region=CENTRAL) {
 function leafMap(image){
   if(image){
     const c=surface(512)
-    c.drawImage(image,0,0,512,512)
+    crownSprite(c,image,512)
     const map=pixels(c,4)
     for(let m=map;m;m=m.mip){
       for(let i=0;i<m.data.length;i++)if((m.data[i]>>>24)<100)m.data[i]=0
     }
     return map
   }
-  const {data,width}=foliage(192), colors=new Uint32Array(data.buffer)
+  const {data,width}=foliage(192,1,1), colors=new Uint32Array(data.buffer)
   for(let i=0;i<colors.length;i++){
     const b=data[i*4]
     if(b)colors[i]=0xff000000|((b*.21)<<16)|((b*.46)<<8)|(b*.39)

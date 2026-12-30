@@ -1,0 +1,292 @@
+import {vec,rot,part,placed,seeded,seededChoice,clamp,ID,MAT as M} from './common.js'
+import {tree,crownShape} from './flora.js'
+import {craneParts,powerStation,suspensionBridge,towerCrane,vessel} from './far-works.js'
+
+// The city across the water. It is built once and never simulated. Whole
+// blocks stand wall to wall, so the skyline closes up the way a real one does,
+// and height gathers round a few business districts on each shore.
+//
+// The integer part of a far part's param picks how the facade is built (see
+// materials/skyline.js), the fraction gives each lot its own bays and lamps.
+export const FAR={GLASS:0,RIBBON:1,STONE:2,BRICK:3,FLATS:4,BRONZE:5,BLANK:6,COPPER:7,GROUND:8,CARGO:9,CABIN:10}
+const finishes=[
+  [0x476879,0x354f60,0x49616c,0x41586b,0x5d8089,0x6d7f8a,0x2d4350,0x537f86],
+  [0x9a9891,0xb9b4a8,0x727d84,0x89857d,0xc9c4b6,0x5f6468,0xa58f78],
+  [0xd6c4a4,0xab9b82,0xb7ac9a,0xc0ad90,0xcfc5b2,0x9f8f78,0xbfb8aa],
+  [0x8b5642,0x755347,0x9b6b51,0x7a4436,0x64443a,0xa98a6c,0xbba88d,0x5d4a43,0x94644c],
+  [0xa69f94,0x8d8982,0x94897c,0xc0b5a6,0xb39c86,0x9c705b,0xcfcabf],
+  [0x586e7b,0x4a4038,0x476875,0x3a3d40,0x54483c,0x33434d]
+]
+const ROOFS=[0x5b5a58,0x74777b,0x8f8b84,0x4a4b4d],COPPER=[0x6f9c8c,0x7fa695,0x66857d,0x5f6f70,0x5d5048]
+const PLANT=[0x6f7475,0x8b8a84,0x56595b,0xa09c92,0x3d4347],STEEL=0x4b5259,DARK=0x3a3d3e,TANK=0x6f5743
+// Which ways of building a district prefers, by height.
+const mixes={
+  downtown:{low:[3,3,3,2,2,4,1],mid:[2,2,3,1,4,5,2],high:[2,2,2,0,0,1,5,5]},
+  glass:{low:[3,3,4,1,2],mid:[4,4,1,0,3,2],high:[0,0,0,4,5,1,2]},
+  uptown:{low:[2,3,3,2,4,3],mid:[2,2,3,3,4,1],high:[2,2,3,0,4,5]},
+  port:{low:[3,3,3,3,1,4],mid:[3,3,4,1,2],high:[4,0,3,1,2]}
+}
+// `reach` is half the width of the land. A core is: place along the shore,
+// depth behind the quay, radius, height of its tallest towers.
+const shores=[
+  {shift:408,reach:1300,mix:'uptown',cores:[[-310,190,170,165],[250,130,120,150],[520,260,190,215],[-860,230,230,150],[1080,260,230,150]]},
+  {shift:150,reach:432,mix:'glass',cores:[[-240,120,110,165],[170,190,150,225]]},
+  {shift:0,reach:1300,mix:'downtown',cores:[[250,150,130,235],[-90,300,140,175],[-400,140,140,205],[830,230,230,165],[-1000,230,220,140]]},
+  {shift:150,reach:432,mix:'port',cores:[[-60,330,150,170],[330,370,150,140]]}
+]
+const FRONT=394,BLOCKS=440,LOW=30,HIGH=74
+
+// Parts of one building, around its own centre.
+class Building{
+  constructor(rng,family){
+    this.rng=rng
+    this.family=family
+    this.tint=seededChoice(rng,finishes[family])
+    this.seed=family+.015+rng()*.97
+    this.plant=rng()<.4?this.tint:seededChoice(rng,PLANT)
+    this.parts=[]
+  }
+  mass(x,y,z,w,h,d){this.parts.push(part(x,y+h*.5,z,w,h,d,this.tint,M.FAR,ID,'box',this.seed))}
+  // Plant, tanks and trim. The software renderer leaves these out.
+  trim(x,y,z,w,h,d,color=this.plant,shape='box',style=FAR.BLANK){
+    this.parts.push({...part(x,y+h*.5,z,w,h,d,color,M.FAR,ID,shape,style+.5),fine:true})
+  }
+  mast(x,y,z,h){
+    this.trim(x,y,z,.7,h*.6,.7,STEEL)
+    this.trim(x,y+h*.6,z,.35,h*.4,.35,STEEL)
+    this.parts.push({...part(x,y+h+.3,z,.8,.8,.8,0xff4a2c,M.GLOW),fine:true})
+  }
+  // The wooden water tank of every older roof.
+  tank(x,y,z){
+    const r=2.7+this.rng()*.9
+    this.trim(x,y,z,r*.8,2.6,r*.8,DARK)
+    this.trim(x,y+2.6,z,r,3.5,r,TANK,'drum')
+    this.trim(x,y+6.1,z,r*1.12,1.2,r*1.12,DARK,'cone')
+  }
+  bulkhead(x,y,z,w,d,h=2.8){this.trim(x,y,z,w,h,d,this.rng()<.5?this.tint:seededChoice(this.rng,ROOFS))}
+}
+
+function lowHouse(b,w,h,d){
+  const {rng,family}=b
+  b.mass(0,-.2,0,w,h+.2,d)
+  b.bulkhead((rng()-.5)*w*.5,h,(rng()-.5)*d*.4,Math.min(4.5,w*.4),3.2)
+  if(h>13&&family>1&&rng()<.34)b.tank((rng()-.5)*w*.45,h,(rng()-.5)*d*.5)
+  else if(rng()<.35)b.trim((rng()-.5)*w*.6,h,(rng()-.5)*d*.6,w*.24,1.7,d*.2,0x9aa0a1)
+}
+function midHouse(b,w,h,d){
+  const {rng,family}=b,stepped=family===FAR.STONE||family===FAR.BRICK
+  let top=stepped?h*(.62+.2*rng()):h
+  b.mass(0,-.2,0,w,top+.2,d)
+  while(top<h-3){
+    w*=.72+.16*rng()
+    d*=.7+.16*rng()
+    const rise=top+Math.max(6,(h-top)*(.5+.5*rng())),next=h-rise<4?h:rise
+    b.mass(0,top,0,w,next-top,d)
+    top=next
+  }
+  b.bulkhead(w*.12,top,0,w*.42,d*.4,3+rng()*3)
+  if(stepped&&rng()<.7)b.tank(-w*.26,top,d*.18*(rng()<.5?1:-1))
+}
+// Zoning-law setbacks up to a crown.
+function stoneTower(b,w,h,d){
+  const {rng}=b,tiers=2+Math.floor(rng()*3)
+  let y=0,tall=h*(.28+.16*rng())
+  b.mass(0,-.2,0,w,tall+.2,d)
+  y=tall
+  for(let i=0;i<tiers;i++){
+    w=Math.max(Math.min(w,13),w*(.70+.15*rng()))
+    d=Math.max(Math.min(d,13),d*(.70+.15*rng()))
+    tall=i===tiers-1?h-y:(h-y)*(.42+.26*rng())
+    b.mass(0,y,0,w,tall,d)
+    y+=tall
+  }
+  const crown=rng(),color=seededChoice(rng,COPPER)
+  if(crown<.38){
+    // A steep hipped roof in three sheets, never wider than a real one.
+    const c=Math.min(w,22),r=Math.min(d,22)
+    b.trim(0,y,0,c*.96,c*.5,r*.96,color,'cabin',FAR.COPPER)
+    b.trim(0,y+c*.5,0,c*.72,c*.42,r*.56,color,'cabin',FAR.COPPER)
+    b.trim(0,y+c*.92,0,c*.38,c*.4,r*.26,color,'cabin',FAR.COPPER)
+    if(h>170)b.mast(0,y+c*1.3,0,20+rng()*14)
+  }else if(crown<.62){
+    b.mass(0,y,0,w*.66,9,d*.66)
+    b.trim(0,y+9,0,w*.5,7,d*.5,b.tint)
+    b.trim(0,y+16,0,w*.36,11,w*.36,color,'cone',FAR.COPPER)
+    if(rng()<.4)b.mast(0,y+26,0,12+rng()*16)
+  }else if(crown<.76){
+    b.trim(0,y,0,w*.74,5,w*.74,b.tint,'drum')
+    b.trim(0,y+5-w*.3,0,w*.68,w*.6,w*.68,color,'ball',FAR.COPPER)
+  }else{
+    b.trim(0,y,0,w*.6,6,d*.6)
+    for(const s of [-1,1])b.trim(s*w*.42,y,0,w*.1,4,d*.9,b.tint)
+    b.tank(0,y+6,0)
+  }
+}
+function glassTower(b,w,h,d){
+  const {rng}=b,podium=11+rng()*13
+  b.mass(0,-.2,0,w,podium+.2,d)
+  const sw=w*(.62+.2*rng()),sd=d*(.6+.22*rng()),x=(w-sw)*(rng()-.5)*.8,z=(d-sd)*(rng()-.5)*.8
+  if(rng()<.62){
+    // Two interlocking slabs of unequal height.
+    const cut=h*(.72+.2*rng()),side=rng()<.5?1:-1
+    b.mass(x-side*sw*.23,podium,z,sw*.54,h-podium,sd)
+    b.mass(x+side*sw*.26,podium,z+sd*.06,sw*.48,cut-podium,sd*.86)
+    b.trim(x+side*sw*.26,cut,z,sw*.34,4,sd*.6)
+    b.trim(x-side*sw*.23,h,z,sw*.40,5,sd*.74)
+    if(rng()<.16)b.mast(x-side*sw*.23,h+5,z,18+rng()*24)
+  }else{
+    b.mass(x,podium,z,sw,h-podium,sd)
+    // An open screen hides the cooling towers.
+    const rise=4+rng()*7
+    for(const s of [-1,1]){
+      b.trim(x+s*sw*.49,h,z,.5,rise,sd,b.tint)
+      b.trim(x,h,z+s*sd*.49,sw,rise,.5,b.tint)
+    }
+    b.trim(x,h,z,sw*.6,rise*.8,sd*.55)
+    if(rng()<.18)b.mast(x,h+rise*.8,z,26+rng()*22)
+  }
+}
+function slabTower(b,w,h,d){
+  const {rng}=b,thin=.5+.2*rng(),wide=rng()<.5
+  const sw=wide?w*.94:w*thin,sd=wide?d*thin:d*.94
+  if(rng()<.5)b.mass(0,-.2,0,w,6+rng()*8,d)
+  b.mass(0,-.2,0,sw,h+.2,sd)
+  b.trim(0,h,0,sw*(.45+.3*rng()),5+rng()*4,sd*.62)
+  if(rng()<.45)b.trim(sw*.2,h+5,sd*.1,3.6,3.4,3.6,0xa3a8a8,'drum')
+  if(rng()<.15)b.mast(-sw*.2,h+6,0,12+rng()*20)
+}
+function flatsTower(b,w,h,d){
+  const {rng}=b,sw=w*(.6+.18*rng()),sd=d*(.62+.2*rng())
+  b.mass(0,-.2,0,w,4.5+rng()*9,d)
+  b.mass(0,-.2,0,sw,h+.2,sd)
+  if(rng()<.55)b.mass(sw*.36,-.2,sd*.24,sw*.46,h*(.8+.14*rng()),sd*.74)
+  b.trim(0,h,0,sw*.5,5.5,sd*.5,b.tint)
+  if(rng()<.4)b.tank(0,h+5.5,0)
+}
+const towers=[glassTower,slabTower,stoneTower,midHouse,flatsTower,slabTower]
+
+export function building(rng,mix,w,h,d){
+  const b=new Building(rng,seededChoice(rng,mixes[mix][h<LOW?'low':h<HIGH?'mid':'high']))
+  const make=h<LOW?lowHouse:h<HIGH&&b.family>1?midHouse:towers[b.family]
+  make(b,w,h,d)
+  return b.parts
+}
+
+function heightAt(cores,x,depth){
+  let h=15
+  for(const [cx,cz,r,peak] of cores)h+=peak*Math.exp(-((x-cx)**2+(depth-cz)**2)/(r*r))
+  return h
+}
+// A distant tree: a trunk and the crown mesh that the game uses far away.
+function shoreTree(rng,x,y,z,name){
+  const [wood,crown]=tree(rng,.86+.4*rng(),name)
+  crown.p.add(vec(x,y,z))
+  return [
+    {...part(x,y+2.2,z,wood.girth,4.4,wood.girth,wood.color,M.BARK,ID,'rod'),fine:true},
+    {...crown,shape:crownShape(crown.shape,2),fine:true}
+  ]
+}
+
+function shoreBlocks(put,shore,rng,{road,clear}){
+  const {shift,reach,cores,mix}=shore,end=BLOCKS+shift+(reach>500?760:880)
+  let z=BLOCKS+shift+30,pitch=66,wide=78
+  for(let row=0;z<end;row++){
+    const deep=pitch-15,span=wide-16,count=Math.floor(reach/wide)
+    for(let i=-count;i<=count;i++){
+      const x=i*wide+(row%2)*9
+      if(road!==null&&row<3&&Math.abs(x-road)<wide*.5+8)continue
+      if(clear.some(([a,b,c])=>x>a&&x<b&&row<c))continue
+      const target=heightAt(cores,x,z-BLOCKS-shift),near=row<4&&Math.abs(x)<620
+      put([part(x,-.02,z,span+5,.3,deep+5,0x8f8b84,M.FAR,ID,'box',FAR.GROUND+.5)],z)
+      if(near&&target<60&&rng()<.055){
+        // A square with trees in place of houses.
+        put([part(x,.14,z,span,.1,deep,0x66743f,M.FAR,ID,'box',FAR.GROUND+.2)],z)
+        for(let n=0;n<11;n++)put(shoreTree(rng,x+(rng()-.5)*span*.9,.2,z+(rng()-.5)*deep*.86),z)
+        continue
+      }
+      // Two files of lots, back to back. Far rows show only their tops.
+      const files=near||target>LOW?2:1
+      for(let f=0;f<files;f++){
+        const fd=deep/files,fz=z+(f-(files-1)*.5)*fd
+        // Roofs around set how much sky the street sees. Below zero: the
+        // side towards the water stands free.
+        const canyon=(row===0&&f===0?-1:1)*Math.max(12,target*.62)
+        for(let left=-span*.5;left<span*.5-6;){
+          const h=Math.min(target*1.22,Math.max(9,target*(.42+.95*Math.pow(rng(),1.35))))
+          const lot=(h>HIGH?25+rng()*17:h>LOW?17+rng()*14:8+rng()*13)*(near?1:1.35)
+          const w=span*.5-left-lot<9?span*.5-left:lot
+          const rise=h<LOW?Math.round(h/3.2)*3.2+1:h,tower=h>HIGH
+          const parts=building(rng,mix,w*(tower?.93:.998),rise,Math.min(fd*(tower?.94:.99),tower?w*1.35:99))
+          const turned=tower&&rng()<.3?(rng()-.5)*.9:0
+          const seen=near?parts:parts.filter(a=>!a.fine||a.s.y>(tower?4:9))
+          for(const a of seen)a.canyon=canyon
+          put(placed(seen,vec(x+left+w*.5,0,fz),rot(0,turned)),fz)
+          left+=w
+        }
+      }
+    }
+    z+=pitch
+    if(row>4){pitch*=1.12;wide*=1.1}
+  }
+}
+
+// Bulkheads, promenades and finger piers. Vessels lie alongside.
+function quays(put,shore,rng,{k,road,clear}){
+  const {shift}=shore
+  const box=(x,y,z,w,h,d,c,style=FAR.BLANK)=>put([part(x,y,z,w,h,d,c,M.FAR,ID,'box',style+rng()*.9)],z)
+  for(let i=-5;i<=5;i++){
+    const x=i*79,front=FRONT+rng()*32+shift
+    box(x,-2.46,(front+BLOCKS+shift)*.5+1,79,5,BLOCKS+2+shift-front,0x7d776d)
+    const working=clear.some(([a,b])=>x>a&&x<b)
+    if(!working&&Math.abs(x-(road??999))>45){
+      put([part(x,.06,front+7,77,.1,9,0x9c7f63,M.FAR,ID,'box',FAR.GROUND+.5)],front)
+      for(let n=0;n<7;n++)put(shoreTree(rng,x-33+n*11+(rng()-.5)*3,0,front+14+rng()*5,i%2?'plane':'linden'),front)
+    }
+    const slip=x+(i%2?24:-25),len=24+34*rng()
+    if(Math.abs(slip)>385||road!==null&&Math.abs(road-slip)<34)continue
+    box(slip,-2.3,front-len*.5,14,3.4,len+1,0x8a7c69)
+    if((i+k)%3===0){
+      put([{...part(slip,3,front-len*.45,11,6,len*.72,0x7c5a48,M.FAR,ID,'box',FAR.BRICK+rng()*.9)}],front-len)
+      put([{...part(slip,6.9,front-len*.45,11.6,1.8,len*.74,0x6a7074,M.FAR,ID,'cabin',FAR.COPPER+.5),fine:true}],front-len)
+    }
+    const side=rng()<.5?1:-1
+    if(rng()<.75)put(vessel(rng,slip+side*13,front-len*.5,rot(0,Math.PI/2+(rng()-.5)*.06)),front-len)
+  }
+}
+
+// All parts of shore k in world space. `sector` groups them for drawing.
+export function farShore(k,road){
+  const shore=shores[k],rng=seeded(319013+7919*k),parts=[]
+  const sectors=shore.reach>500?4:2
+  const put=(list,depth)=>{
+    for(const a of list){
+      a.sector=k*4+clamp(Math.floor((a.p.x/shore.reach+1)*.5*sectors),0,sectors-1)
+      a.depth=depth
+      parts.push(a)
+    }
+  }
+  const {shift,reach}=shore,middle=BLOCKS+shift+590
+  const clear=k===3?[[70,432,2],[-345,-195,2]]:[]
+  put([part(0,-2.6,middle,k%2?880:3240,5,1180,0x3f4143,M.FAR,ID,'box',FAR.GROUND+.8)],9999)
+  quays(put,shore,rng,{k,road,clear})
+  shoreBlocks(put,shore,rng,{road,clear})
+  if(k===3){
+    const front=FRONT+shift+34
+    for(let i=0;i<4;i++)put(craneParts(110+i*82+rng()*16,front,rng),front)
+    for(let i=0;i<26;i++){
+      const h=2.6*(1+Math.floor(rng()*4)),x=92+(i%13)*26,z=front+62+Math.floor(i/13)*36
+      put([part(x,h*.5,z,12.2+12.2*(rng()<.6),h,12.2,0x8a8f90,M.FAR,ID,'box',FAR.CARGO+rng()*.9)],z)
+    }
+    put(powerStation(-270,front+52,rng),front+52)
+  }
+  if(k===0)put(suspensionBridge(vec(905,0,440),vec(905,0,848)),700)
+  const [cx,cz]=shore.cores[0]
+  put(towerCrane(cx-shore.cores[0][2]*.8,BLOCKS+shift+cz-26,62,rng),BLOCKS+shift+cz)
+  // Drawn from the water inland, so the front hides what stands behind it.
+  parts.sort((a,b)=>a.depth-b.depth)
+  // The frame of this module counts depth away from the player's island.
+  const out=placed(parts.map(a=>({...a,p:vec(a.p.x,a.p.y,-a.p.z),q:a.q===ID?ID:mirrored(a.q)})),vec(),rot(0,k*Math.PI/2))
+  return out
+}
+// Depth is mirrored into -Z. A turn about the vertical changes its sense.
+const mirrored=q=>{const o=q.clone();o.x*=-1;o.y*=-1;return o}

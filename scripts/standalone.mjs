@@ -1,5 +1,6 @@
 // Make a browser-ready file that can run from disk without a network or server.
-import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs'
+import { artFiles, pbrFiles } from '../src/render/art.js'
 
 const text = path => readFileSync(path,'utf8')
 function dataUrl(path) {
@@ -8,10 +9,11 @@ function dataUrl(path) {
   if(!mime)throw new Error('Unsupported asset '+path)
   return 'data:'+mime+';base64,'+readFileSync('dist/'+path).toString('base64')
 }
-const images=Object.fromEntries(['harbor','asphalt','glass','smoke','interiors','concrete','brick','stores','canopy'].map(name=>[name,dataUrl('art/'+name+'.webp')]))
+const pictures=[...Object.values(artFiles),...pbrFiles.filter(name=>existsSync('dist/art/'+name+'.webp'))]
+const images=Object.fromEntries(pictures.map(name=>[name,dataUrl('art/'+name+'.webp')]))
 const licenses=[
   ['Three.js','node_modules/three/LICENSE'],
-  ['Rapier','node_modules/@dimforge/rapier3d-compat/LICENSE'],
+  ['Rapier','node_modules/@dimforge/rapier3d-simd-compat/LICENSE'],
   ['Ubuntu Sans and Ubuntu Sans Mono','public/fonts/LICENSE.txt']
 ].map(([title,file])=>title+'\n'+text(file)).join('\n\n')
 writeFileSync('dist/NOTICES.txt',licenses)
