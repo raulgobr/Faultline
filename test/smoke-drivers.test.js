@@ -7,6 +7,7 @@ import {SIDE,rot,vec} from '../src/game/common.js'
 import {TrafficGrid} from '../src/game/traffic.js'
 import {DriverAlarm} from '../src/game/driver-alarm.js'
 import {SmokeSight} from '../src/game/smoke-sight.js'
+import {approachCrossing} from '../src/game/crowd-routing.js'
 
 const dt=1/60,up=vec(0,1,0)
 const blaze=(x,z,r=4.2,y=.4)=>({p:vec(x,y,z),r,life:9,fuel:90,obj:null})
@@ -89,4 +90,43 @@ test('SMOKE-14 traffic keeps away from a burning tanker on the avenue',async()=>
   assert.ok(a.alarm.gone<=4,'hardly anyone gives up the car')
   assert.ok(cars.every(c=>!c.active),'and nobody crashes')
   a.physics.dispose()
+})
+
+// A patrol car on its way along an avenue, and one that has arrived.
+const patrol=(x,z,sign=1,extra={})=>({kind:'patrol',hp:75,p:vec(x,.8,z),q:rot(0,sign>0?Math.PI:0),route:{waiting:0},stopped:false,...extra})
+
+test('SMOKE-15 nobody stops for smoke in front of a siren, and whoever has stopped drives on',()=>{
+  const ahead=sedan(-60),{arena,look}=avenue([ahead],blaze(0,0))
+  arena.response={units:[patrol(-1.82,-90)]}
+  look()
+  assert.ok(!ahead.nerve,'the siren behind is more urgent')
+  // An empty lane, a parked patrol car or one going the other way change nothing.
+  for(const units of [[],[patrol(-1.82,-90,1,{stopped:true})],[patrol(1.82,-90,-1)],[patrol(-1.82,-30)]]){
+    const car=sedan(-60),street=avenue([car],blaze(0,0))
+    street.arena.response={units}
+    street.look()
+    assert.ok(car.nerve,'afraid of the smoke')
+  }
+  const held=sedan(-60),street=avenue([held],blaze(0,0))
+  street.look()
+  Object.assign(held.nerve,{mode:'calm',drill:null,until:1e3,turnAt:1e3,leaveAt:1e3})
+  street.arena.response={units:[patrol(-1.82,-95)]}
+  street.look(.1)
+  assert.ok(!held.nerve||held.nerve.mode==='after')
+})
+
+test('SMOKE-16 walkers let a siren pass before they step on the road, and hurry off it',()=>{
+  // From the corner of one block across the avenue, on a green walk signal.
+  const from={p:vec(-7.9,.22,20)},dest={p:vec(7.9,.22,20)},near=[patrol(1.8,-10)]
+  const walker=(x,extra)=>({p:vec(x,.22,20),from,dest,lane:0,crossing:false,panic:0,...extra})
+  const goes=(units,time,a=walker(-8))=>{approachCrossing(a,time,vec(),1.4,units);return a.crossing}
+  const green=Array.from({length:60},(_,i)=>i*.5).find(time=>goes([],time))
+  assert.ok(green!==undefined)
+  assert.ok(!goes(near,green),'a siren is coming')
+  assert.ok(!goes(near,green,walker(-8,{panic:3})),'not even in fear')
+  for(const units of [[patrol(1.8,-40)],[patrol(1.8,26)],[patrol(1.8,-10,1,{stopped:true})],[patrol(1.8,-10,1,{hp:0})],[patrol(1.8,-10,1,{route:{waiting:9}})]])
+    assert.ok(goes(units,green),'this one is no reason to wait')
+  const late=walker(1,{crossing:true})
+  assert.ok(approachCrossing(late,green,vec(),1.4,near)>3)
+  assert.ok(approachCrossing(late,green,vec(),1.4,[])<2)
 })

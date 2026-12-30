@@ -215,10 +215,23 @@ export function refuge(near,p,source,not=null){
   return best
 }
 
+// Emergency vehicles brake for everyone on foot. Without a gap in the stream
+// of walkers they would never get past a busy crosswalk, so nobody steps out
+// in front of one, and whoever is on the road already hurries.
+const SIREN=45,HURRY=3.6
+function sirenComing(units,from,to,along,across){
+  const mid=(from[along]+to[along])*.5,line=from[across]
+  for(const {route,stopped,hp,p,q} of units){
+    if(!route||stopped||hp<=0||route.waiting>6||Math.abs(p[along]-mid)>7.5)continue
+    const ahead=(line-p[across])*(across==='x'?-2*q.y*q.w:2*q.y*q.y-1)
+    if(ahead>-3&&ahead<SIREN)return true
+  }
+  return false
+}
 // Only start across when all conflicting lanes are red and there is time
 // left to clear the opposite curb. A committed walker keeps moving even
 // if traffic delays the crossing until the next phase.
-export function approachCrossing(a,time,wish,speed){
+export function approachCrossing(a,time,wish,speed,units=null){
   const from=a.from.p, to=a.dest.p
   const x=from.x!==to.x, along=x?'x':'z', across=x?'z':'x'
   const sign=Math.sign(to[along]-from[along])
@@ -228,12 +241,13 @@ export function approachCrossing(a,time,wish,speed){
   const curb=line-Math.round(line/PITCH)*PITCH
   const center=line-Math.sign(curb)*1.69+a.lane
   wish[across]=(center-a.p[across])*2.4
-  const pace=Math.max(speed,1.73)
+  const siren=!!units?.length&&sirenComing(units,from,to,along,across)
+  const pace=Math.max(speed,siren?HURRY:1.73)
   if(!a.crossing){
     const phase=signalPhase(time,x?0:1,from.x,from.z)
     // At a busy curb, the queue can push the second row a full metre
     // behind the first. Use its own time to the far side for the check.
-    if(a.panic||progress> -7.24||progress>=-9.85&&phase>=9.8&&phase+(7.6-progress)/pace<21.48){
+    if(progress> -7.24||!siren&&(a.panic||progress>=-9.85&&phase>=9.8&&phase+(7.6-progress)/pace<21.48)){
       a.crossing=true
     }else{
       const room=-7.94-progress

@@ -95,7 +95,7 @@ export function evacuate(crowd,a,dt,wish){
   if(a.signalWait)a.signalWait=false
   let speed=pace*(panic?3.63:1)
   if(!a.exit&&!a.spot&&a.from){
-    if(a.dest.block!==a.from.block)speed=approachCrossing(a,crowd.time,wish,speed)
+    if(a.dest.block!==a.from.block)speed=approachCrossing(a,crowd.time,wish,speed,crowd.arena.response?.units)
     else{
       const x=a.dest.p.x-a.from.p.x,z=a.dest.p.z-a.from.p.z,shift=a.lane/(Math.sqrt(x*x+z*z)||1)
       wish.x+=z*shift

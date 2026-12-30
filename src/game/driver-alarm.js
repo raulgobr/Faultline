@@ -30,6 +30,8 @@ const farAway=120
 const smokeAhead=90,smokeNear=45,again=30
 // A fire below this height shuts the street around it.
 const streetFire=7
+// A siren this close behind is more urgent than any smoke ahead.
+const siren=60
 
 // Drivers near a disaster brake, pull over, back off, turn round or run for
 // it. The streets around it are shut for a minute, so they drain instead of
@@ -98,7 +100,7 @@ export class DriverAlarm{
   }
   unsettle(car,x,z){
     const {time}=this.arena,{rng}=this
-    car.nerve={x,z,at:time,until:time+7+rng()*6,mode:'heard',temper:rng(),edge:0,bolts:0,
+    car.nerve={x,z,at:time,until:time+7+rng()*6,mode:'heard',temper:rng(),edge:0,bolts:0,smoke:false,
       turnAt:time+1.2+rng()*3.2,leaveAt:time+8+rng()*17,drill:null,lamps:null,box:null,home:null,fetchAt:Infinity}
     this.nervous.push(car)
     return car.nerve
@@ -113,7 +115,7 @@ export class DriverAlarm{
       const lateral=car.axis?zone.z-car.p.z:zone.x-car.p.x
       if(Math.abs(lateral)>=r)continue
       const centre=(car.axis?zone.x:zone.z)*car.sign-pos
-      if(centre<=0)continue
+      if(centre<=0||zone.smoke&&this.sirenBehind(car))continue
       let edge=centre-Math.sqrt(r*r-lateral*lateral)-half-(car.serial%5)*.9
       if(edge<0&&Math.abs(lateral)>r*.75)continue
       edge=Math.max(0,edge)
@@ -194,12 +196,27 @@ export class DriverAlarm{
     const {time}=this.arena,{x,y,z}=car.p
     if(time<car.warned)return false
     const plume=smoke.ahead(x,y+.6,z,car.axis?car.sign:0,car.axis?0:car.sign,smokeAhead)
-    if(!plume)return false
+    if(!plume||this.sirenBehind(car))return false
     const d=Math.hypot(plume.x-x,plume.z-z),nerve=this.unsettle(car,plume.x,plume.z)
     car.warned=time+again
     nerve.at=time+.2+this.rng()*.6+d/200
     if(d>smokeNear)nerve.temper*=.7
+    nerve.smoke=true
     return true
+  }
+  // An emergency vehicle that is still on its way needs this lane. It can only
+  // pass where the opposite one is empty, so nobody stops in front of it.
+  sirenBehind(car){
+    const units=this.arena.response?.units
+    if(!units?.length)return false
+    const {axis,sign,p}=car
+    for(const {route,stopped,hp,p:at,q} of units){
+      if(!route||stopped||hp<=0)continue
+      const dx=p.x-at.x,dz=p.z-at.z,ahead=(axis?dx:dz)*sign
+      if(ahead<=0||ahead>siren||Math.abs(axis?dz:dx)>6)continue
+      if((axis?-2*q.y*q.w:2*q.y*q.y-1)*sign>.5)return true
+    }
+    return false
   }
   stuck(car,grid){
     if(car.quay)return false
@@ -251,6 +268,13 @@ export class DriverAlarm{
       // Across the road the driver may still be inside.
       if(nerve.box&&car.occupied&&time>=nerve.leaveAt)this.leave(car,nerve)
       return true
+    }
+    // Whoever has stopped for smoke drives on when a siren comes up behind.
+    // Only a turn in the road is brought to its end.
+    if(nerve.smoke&&nerve.drill?.kind!=='turn'&&nerve.mode!=='after'&&this.sirenBehind(car)){
+      nerve.drill=null
+      nerve.mode='after'
+      car.impactStopUntil=0
     }
     if(nerve.drill){
       if(advanceDrill(car,nerve.drill,dt,grid))this.finish(car,nerve)
