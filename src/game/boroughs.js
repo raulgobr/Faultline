@@ -1,13 +1,28 @@
+import {businesses} from './labels.js'
 import {vec,part,placed,rot,link,ID,TAU,seeded,seededChoice,PITCH,SIDE,MAT as M} from './common.js'
 
 const iron=0x32383c, bronze=0x6a5945, stone=0xd1c2a4, asphalt=0x595852, lit=0xffdb94
-const Y90=rot(0,Math.PI/2),X90=rot(Math.PI/2),half=Math.PI/2
+const Y90=rot(0,Math.PI/2),X90=rot(Math.PI/2),Z90=rot(0,0,Math.PI/2),half=Math.PI/2
 const cosmetic=a=>Object.assign(a,{cosmetic:true,detail:true})
 const awnings=[0xa63429,0x345551,0x303a43,0x1e424c,0x6c2422,0x3c442f]
 const masonry=[0x944f3b,0x774838,0xa57452,0x6f4738,0x844437,0xb49883]
 const zinc=[0x9c9f9e,0x838c8b,0xa7a399,0x8e979e]
+const boxes=[0x1d4c66,0x7c2f2a,0x2f5b46,0x243447,0x7a5220,0x4d2f55,0x1f5f5c]
 const casing=[0x566268,0x777b79,0x6c7472,0x716c65]
 const cedar=[0x946849,0x75513b,0x85644c,0x937760,0x775745]
+
+// A lit box over the shop door, printed on both sides with the mark and the
+// name of the business.
+export function lightBox(x,y,z,shop){
+  const out=[part(x,y-.043,z-.02,.134,1.47,1.29,0x282e37,M.METAL),
+    cosmetic(part(x,y,z,.155,1.32,1.16,boxes[shop%boxes.length],M.GLOW))]
+  for(const side of [-1,1]){
+    const face=x+side*.081
+    out.push(cosmetic(part(face,y+.18,z,.56,.008,.56,shop%2?0xf0d9a8:0xe9ede2,M.GLOW,Z90,shop%3?'drum':'box')),
+      cosmetic(part(face+side*.004,y-.4,z,1.02,.2,.01,0xfff1d6,M.SIGN,rot(0,side*half),'box',shop)))
+  }
+  return out
+}
 
 // Additional blocks along the waterfront use an independent seed so the
 // central district remains identical between runs and across city extensions.
@@ -239,8 +254,8 @@ export function address(b,residential){
           dec.push(cosmetic(part(0,1.08,.82,4.36,.051,.08,0xffc885,M.GLOW)))
         }
         if(residential===undefined&&f===0 && (b.index+idx)%4===0 && panes.length===1){
-          dec.push(part(1.95,.36,.83,.134,1.47,1.29,0x282e37,M.METAL))
-          dec.push(cosmetic(part(1.95,.403,.85,.155,1.32,1.16,0xffc38f,M.GLOW)))
+          const sign=dec.concat(tile.parts).find(a=>a.mat===M.SIGN)
+          dec.push(...lightBox(1.95,.403,.85,sign?.param??(b.index+idx)%businesses.length))
         }
         for(const a of dec)if(a.cosmetic&&a.mat!==M.SIGN)a.fadeTrim=1
         if(dec.length)tile.parts.push(...placed(dec,pane.p,pane.q))
