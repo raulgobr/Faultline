@@ -1,6 +1,6 @@
 # Faultline artwork
 
-I used the built-in imagegen tool to make the ten images below. The game stores the results as WebP files. The menu uses the cover painting. In play, the renderer uses the other nine textures on the sky, roads, smoke, windows, interiors, shops, brickwork, concrete and trees. The buildings, launcher, vehicles and motion come from the game code.
+I used the built-in imagegen tool to make the images below, except `canopy.webp`, which is composed from CC0 leaf scans. The game stores the results as WebP files. The menu uses the cover painting. In play, the renderer uses the other nine textures on the sky, roads, smoke, windows, interiors, shops, brickwork, concrete and trees. The buildings, launcher, vehicles and motion come from the game code.
 
 ## Final prompts
 
@@ -44,4 +44,6 @@ A perfectly square, high resolution seamless photographic texture of a single we
 
 ### `public/art/canopy.webp`
 
-Use case: game foliage texture. Isolated alpha cutout on transparent background. Square photograph of a single broad leafy sunlit crown of a real, temperate plane tree in early autumn, with a large, natural spreading irregular rounded silhouette and branching gaps, *crown only* from the very base of the branches to the top of the canopy. No visible trunk coming out of the bottom, just the beautiful fluffy complex green, sage and yellow leafed canopy, made from a number of clusters of branches. Tree crown covers 90% of the square frame, everything fits, transparent alpha all around the outside and see-through little holes and gaps through the leaves. Natural grey green leaves with olive yellow tips, overhead slightly warm diffuse light, small twig details in silhouette and lots of fine leaf texture. The quality of professional architectural visualisation photographic cutout foliage assets, leaves of very fine detail and definition. No background, no shapes, no shadow on ground, no vehicles, no humans, no logos or text, no outlines or haloes.
+Atlas of 24 twig sprites, 1024 x 1536 pixels, four columns by six rows. Each row holds one tree species: plane, honey locust, pin oak, ginkgo, ornamental pear and linden. `tools/art/canopy.py` composes it, and `src/game/flora.js` reads it.
+
+Source: leaf scans LeafSet002, LeafSet010, LeafSet014, LeafSet024, LeafSet027 and LeafSet030 from [ambientCG](https://ambientcg.com), 2K-JPG. Licence: Creative Commons CC0 1.0 (public domain). The script draws the ginkgo leaves itself.
