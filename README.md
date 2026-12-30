@@ -1,12 +1,20 @@
-# Faultline 0.7.5
+# Faultline 0.8.0
 
-**[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, artwork and fonts. You can copy that single file to another computer.
+**[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, pictures, sounds, fonts and notices. You can copy that single file to another computer.
 
 Faultline is an original first-person destruction sandbox set in Breakwater City, a fictional waterfront city inspired by New York. Fly between towers, tear out a floor, follow the falling section and see where the damage spreads. **Sandbox** has no time limit. **Time attack** gives you two minutes to build a score.
 
-**Version 0.7.5 keeps Clear daylight (A).** This release revises bridge failures, vehicle impacts, pedestrian reactions, evacuation, dispatch, tower fractures and terrain contact. Open [Faultline-Realism-Results.html](Faultline-Realism-Results.html) for the comparison with the [0.7.4 audit](Faultline-Realism-Audit.html). See the [side-by-side comparisons](Faultline-Compare.html). In the game, use **G** to change the lighting and **J** to check frame times.
+## What is new in 0.8.0
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.7.5** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. The [previous 0.7.4 game](archive/v0.7.4/Faultline.html), the [0.7.3 game](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html) remain available separately.
+- The three lighting looks use real photographed skies. **Clear daylight** is still the default. Press **G** to change it.
+- Streets, roads, walls, roofs, rubble and trees show photographed surfaces.
+- A new renderer adds soft shadows, darker corners, reflections and light bounced from the buildings into the streets.
+- People react to what they see, and emergency crews arrive with a job to do.
+- Road cars have smoother bodies. Ferries, a launch and a tug sail the harbour.
+- Sound is rebuilt around distance, what a sound hits and how heavy the thing is.
+- Settings add **Quality** (Auto, High, Medium or Low), **Render scale** and **Sharpen image**.
+
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.8.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
 
 ## First flight
 
@@ -15,8 +23,6 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 3. **Explore on foot.** On the map, use **Find a landmark** to select **Linden Gardens** or **Ferry Courts**. Choose **Street** and reappear. Equip the chainsaw with **7**, approach a tree until the reticle brackets close and hold the attack button against the trunk.
 4. **Compare two meteor strikes.** Press **Space** to rise, then **4**. Aim at the metal crown of a building and follow the lead meteor's marker. After cooldown, aim at a clear stretch of road. The roof sheds damaged parts while the street develops a crater you can enter. Hold **Space** to fly out.
 5. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
-
-See [Northbank](Faultline-Northbank.jpg), [the bridge](Faultline-bridge.png), [a span falling](Faultline-bridge-collapse.jpg) and [the rubble left by a tower](Faultline-rubble.png).
 
 ## Controls
 
@@ -40,7 +46,7 @@ See [Northbank](Faultline-Northbank.jpg), [the bridge](Faultline-bridge.png), [a
 | Toggle quarter-speed simulation | T |
 | Show or hide run stats | B |
 | Cycle Clear daylight, Golden hour and After rain with WebGL 2 | G |
-| Show or hide lighting, resolution, quality, FPS and frame times | J |
+| Show or hide the frame-time panel | J |
 | Save a PNG without the HUD during play | K or the camera button |
 | Save a PNG without the HUD or weapon | Shift + K |
 | Toggle the HUD and weapon | H |
@@ -70,9 +76,9 @@ A grabbed object follows the aim point with its own inertia. Watch for **Pulling
 
 ## Districts, bridges and terrain
 
-The central island has 79 destructible buildings. Northbank adds 30 more across 24 blocks, with a waterfront promenade, two hospitals, markets, apartments, a library and parks. The city starts with 800 pedestrians in central Breakwater and 240 in Northbank. The distant skyline is scenery.
+The central island has [[NUMBERS]] destructible buildings. Northbank adds [[NUMBERS]] more across [[NUMBERS]] blocks, with a waterfront promenade, two hospitals, markets, apartments, a library and parks. The city starts with [[NUMBERS]] pedestrians in central Breakwater and [[NUMBERS]] in Northbank. The distant skyline is scenery.
 
-The starting fleet has 702 drivers and 180 parked cars. Northbank Bridge starts with 32 vehicles on the deck. Each side crossing has 30 cars circulating between the bridge and its approaches. The map shows where a crossing has lost support.
+The starting fleet has [[NUMBERS]] drivers and [[NUMBERS]] parked cars. Northbank Bridge starts with [[NUMBERS]] vehicles on the deck. Each side crossing has [[NUMBERS]] cars circulating between the bridge and its approaches. The map shows where a crossing has lost support.
 
 **Northbank Bridge** carries through traffic between the two districts. **West Harbor Bridge** and **East Harbor Bridge** run to waterfront landings where cars turn around. All three crossings have walkable decks, individual roadway sections, cable stays, anchors and supporting piers. A hit can tear out part of a lane while adjacent lanes remain. Losing enough support can make the deck sag, twist and fail in sequence. Drivers brake for queues, wrecks and holes. Cars that lose wheel support carry their momentum into the fall.
 
@@ -113,10 +119,10 @@ Hits use the detailed pose. A glancing hit can cause a stagger, an interrupted s
 
 ## Graphics, saves and recovery
 
-- **Lighting.** Clear daylight is the default for new players and existing 0.7.3 settings. Choose another preset under **Settings → Lighting** or press **G** during play. The game remembers your choice when browser storage is available.
-- **Frame times.** Press **J** for the current rendering resolution and quality. Every two seconds the meter shows FPS, the longest frame and how many frames took more than 100 ms. The game reduces detail during sustained slowdowns and keeps the image sharp when simulation work accounts for the slowdown.
-- **Slow frames.** A desktop browser with WebGL 2 and hardware acceleration gives the full lighting, glass reflections, shadows and smoke. Leave **Adjust detail to maintain FPS** enabled. If needed, lower **Quality** to Medium or Low. **Settings** also controls field of view, look sensitivity, enemy markers, audio and the FPS display.
-- **Compatibility graphics.** If WebGL 2 is unavailable, the game starts with simpler CPU graphics at Low detail and muted audio. Use the speaker button to enable sound. If the graphics context fails during play, the game tries to switch renderers while keeping the run alive. Lighting presets require WebGL 2.
+- **Lighting.** Clear daylight is the default for new players and existing settings. Choose another look under **Settings → Lighting** or press **G** during play. The game remembers your choice when browser storage is available. Lighting looks require WebGL 2.
+- **Frame times.** Press **J** to see the lighting look, rendering resolution and quality in use. Every two seconds the panel shows FPS, the longest frame, how many frames took more than 100 ms, and how long simulation and drawing took.
+- **Slow frames.** A desktop browser with WebGL 2 and hardware acceleration gives the full lighting, reflections, shadows and smoke. Keep **Quality** on **Auto**, which lowers the resolution first and the effects second. You can also choose **Medium** or **Low**. **Render scale** sets the resolution and **Sharpen image** turns the final sharpening on or off. **Settings** also controls field of view, look sensitivity, enemy markers, audio and the FPS display.
+- **Compatibility graphics.** If WebGL 2 is unavailable, the game starts with simpler CPU graphics at Low detail and muted audio. Use the speaker button to enable sound. The simple renderer draws its own sky and has no lighting looks. If the graphics context fails during play, the game tries to switch renderers while keeping the run alive.
 - **Lost mouse aim.** Press **L** after a screenshot or focus change to request capture without firing. Ordinary cursor movement and the arrow keys still work without capture.
 - **Stuck or falling.** Use **Space** to launch, **R** to return to the plaza, or **M** to select a clear arrival. Falling through a broken span engages flight over the water. Release **C** before descending again.
 - **Run interrupted.** If a message appears, record the displayed version and error. Close it and start a fresh run. If the portable file is missing or damaged, rebuild it from source using the steps below.
@@ -126,9 +132,9 @@ Hits use the detailed pose. A glancing hit can cause a stagger, an interrupted s
 
 A bridge tracks connected roadway cells, cable attachments and supports. An isolated lane can fall away while the far lane stays open. Cars become free rigid bodies before a severed joint sinks through their chassis. The short rotation around a broken pier uses a simplified hinge. Detached pieces use rigid-body physics.
 
-Each structural bay has its own damage and support. A falling section can scrape another building, lodge against it, slide off a weakened support or transfer enough force to start another collapse. A hanging section can take further damage. Smaller slabs, vehicles and wrecks use rigid-body physics. The large-section solver approximates pivoting, fracture and impact. Collision shapes are simplified.
+Buildings come down in stages. Floors give way, facades break away, and the pieces that land stay on the ground as rubble. A falling section can scrape or lodge against a neighbour and start another collapse. Smaller slabs, vehicles and wrecks use rigid-body physics. Collision shapes are simplified, so the exact outline of a fall is an approximation.
 
-Floors leave solid rubble where they land. You can climb it, grapple onto it or use it for cover. A supported roof pile leaves the route underneath open until the support fails. Ground piles can settle as the terrain changes. The simulation merges nearby deposits, retains up to 120 piles and recycles loose debris within a 195-body budget. Stepped collision surfaces approximate the masonry. Small details such as exposed rebar and glass are decorative.
+The pieces that land leave solid rubble you can climb, grapple onto or use for cover. A roof pile leaves the route underneath open until its support fails. The simulation merges nearby deposits, caps the number of piles and recycles loose debris to stay within its budget. Small details such as exposed rebar and glass are decorative.
 
 Move sideways past a window to see the desks shift against the back wall. Nearby rooms have floors, ceilings, walls and distinct lighting. A breach can release furniture and residents. Evacuees check doors and landing space, with timed travel through the stairs. The game limits how many residents enter active play at once. Closed-room figures and drivers visible through windshields have no separate collision bodies. Active people can be struck by weapons, moving rubble, vehicles and falling floors.
 
@@ -143,7 +149,7 @@ npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. The development entry point is `index.html`. Run `npm run build` to write the static site to `dist/` and rebuild `Faultline.html`. The portable build embeds the Rapier WebAssembly module, assets and notices, then replaces the previous file once assembly succeeds. Use `npm run preview` to serve the built site locally.
+Open the local address printed by Vite. The development entry point is `index.html`. Run `npm run build` to write the static site to `dist/` and rebuild `Faultline.html` in this folder. The portable build puts the scripts, pictures, fonts and notices into one file, then replaces the previous file once assembly succeeds. Use `npm run preview` to serve the built site locally.
 
 ### Verification
 
@@ -159,28 +165,47 @@ For a broader check, run each command separately. The simulation scripts run wit
 
 | Command | What it checks |
 | --- | --- |
-| `npm test` | Runs test files serially with a 512 MiB JavaScript old-space limit per process. |
+| `npm test` | Runs test files one at a time with a 512 MiB JavaScript old-space limit per process. |
 | `npm run replay` | Replays two Impulse shots over 890 steps and checks fragment motion and neighboring impacts against the recorded baseline. |
-| `npm run check:collapse` | Tries 12 aim directions and two burst lengths in fresh cities without responders, crowds or effects. |
-| `npm run check:walkers` | Follows the original street population in both districts for a minute. Checks walking distance and survival, vehicle motion and traffic on each bridge. |
+| `npm run check:collapse` | Tries several aim directions and burst lengths in fresh cities without responders, crowds or effects. |
+| `npm run check:walkers` | Follows the street population in both districts for a minute. Checks walking distance and survival, vehicle motion and traffic on each bridge. |
 | `npm run stress` | Simulates five minutes of damage across both districts, including bridge failures, craters, debris, crowds and all six response levels. Use `npm run stress -- --long` for 15 simulated minutes. |
-| `npm run audit` | Validates the findings and rebuilds the offline report from the saved frames, templates and measurements in `audit/`. |
+| `npm run audit` | Validates the findings and rebuilds `Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
-The stress run samples memory every 30 simulated seconds and skips rendering. See the [interactive audit](Faultline-audit.html) for the recorded comparisons, test references and performance data for the documented builds. Rebuilding the report uses its saved measurements. The audit works offline and exports filtered findings to CSV.
+Results for 0.8.0: [[NUMBERS]]. The older reports keep their own measurements. The [interactive audit](Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
 
-For the 0.7.5 realism results, see [audit/realism-075/README.md](audit/realism-075/README.md). The older reports keep their original measurements. Run `python3 audit/realism-075/build.py` to package the saved 0.7.5 evidence.
+### Tools
+
+Each tool lives in `tools/`. Browser tools start a headless browser on the graphics card; run one at a time.
+
+- `tools/gpu`: GPU captures of scenes and render pass timings in headless Chrome. `node tools/gpu/run.mjs city --out=tools/gpu/out/city --look=day --quality=high`. Scene groups: showroom, damage, units, city, tower, dust, blast, ground, crater, settled, meteor, finish, cars. Add `--bench` or `--passes` for timings.
+- `tools/sim`: CPU cost of the simulation and of drawing, with no browser. `node --max-old-space-size=512 tools/sim/bench.mjs idle,tower,barrage`. Also `tools/sim/draw.mjs` (`--against=<folder>` compares another checkout) and `tools/sim/crowd-build.mjs` (`--root=<folder>`).
+- `tools/sky`: measures the photographed sky module on the graphics card. `node tools/sky/run.mjs --browser=chrome --look=day,gold,rain --shots`.
+- `tools/audio`: renders the sound mixer offline and writes a WAV, a spectrogram and numbers for each scene. `node tools/audio/run.mjs mayhem,siren-street --out=<folder>`. Use `--list` to see every scene.
+- `tools/shell`: opens the portable file the way a player does and reports time to menu, time to first frame and long frames. `node tools/shell/run.mjs Faultline.html --browser=firefox --wait`. Needs `playwright-core`.
+- `tools/e2e`: acceptance test that plays the portable file with real keys and mouse in Firefox and Chrome. `node tools/e2e/play.mjs Faultline.html --browser=both --seconds=45`. Compare two saved results with `node tools/e2e/compare.mjs old.json new.json`.
+- `tools/art`: rebuilds the pictures. `python3 tools/art/build-sky.py <folder>` for the skies, `python3 -I tools/art/build-pbr.py <folder> --fetch` for the surfaces, `python3 -I tools/art/canopy.py <folder> public/art/canopy.webp` for the trees. See [ARTWORK.md](ARTWORK.md).
 
 ### Source guide
 
-- `src/main.js`, `src/game/input.js`, `player.js`, `viewport.js` and `performance.js` manage the loop, movement, screenshots, frame times and adaptive rendering.
-- `src/game/arena.js`, `structure.js`, `physics.js`, `meteor-roof.js`, `craters.js` and `ruins.js` handle structural damage, contacts and terrain.
-- `src/game/bridge-model.js`, `bridge-damage.js`, `bridge-collapse.js` and `bridge-stays.js` handle the crossings.
-- `src/game/device.js`, `autocannon.js`, `melee.js` and `melee-models.js` handle weapons, swings and first-person models.
-- `src/game/district.js`, `boroughs.js`, `northbank.js`, `interior.js`, `traffic.js`, `automotive.js` and `quay-traffic.js` generate and populate the city.
-- `src/game/response.js`, `dispatch.js`, `fleet.js`, `crowd.js`, `person-contact.js`, `outcomes.js`, `drivers.js`, `occupants.js` and `hazards.js` handle pursuit, crews and pedestrians.
-- `src/game/renderer.js`, `render-scene.js`, `occlusion.js`, `ground-light.js`, `shaders.js` and `software.js` implement the rendering paths. `looks.js` defines the lighting presets, with Clear daylight first.
-- `src/map.js`, `src/stats.js`, `src/ui.js` and `index.html` contain the map, reports and menus.
+- `src/main.js` runs the game loop, menus, input, the frame and the FPS panel.
+- `src/startup.js` builds a city in small steps behind the menu, so the page keeps responding, and draws the opening view before play starts.
+- `src/graphics.js` owns the canvas and the WebGL context, loads the pictures, and switches to the CPU renderer when WebGL is missing or lost.
+- `src/capture.js` saves screenshots as PNG files, with or without the HUD.
+- `src/ui.js`, `src/map.js`, `src/stats.js`, `src/style.css`, `src/map.css` and `index.html` hold the menus, HUD, map, settings and reports.
+- `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
+- `src/game/` holds the simulation and the rules. Its files are grouped by name:
+  - Loop and player: `clock.js`, `performance.js`, `viewport.js`, `input.js`, `player.js`, `flight.js`, `navigation.js`, `settings.js`, `looks.js`.
+  - City: `arena.js`, `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js`, `flora.js`, `street-props.js`, `interior.js`, `far-*.js`, `quay-traffic.js`.
+  - Destruction: `structure.js`, `physics.js`, `solver.js`, `column-impact.js`, `masonry.js`, `tower-parts.js`, `meteor-roof.js`, `craters.js`, `crater-mesh.js`, `ruins.js`, `ruin-model.js`, `wreckage.js`, `rubble-impact.js`.
+  - Bridges: `bridge-*.js`.
+  - Vehicles: `automotive*.js`, `traffic*.js`, `driving.js`, `guided-cars.js`, `car-motion.js`, `fleet.js`.
+  - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`.
+  - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js`, `sighting.js`, `head-mesh.js`, `body-mesh.js`.
+  - Pursuit: `response.js`, `dispatch.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
+  - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
+  - Drawing support: `render-scene.js` and `batches.js` prepare the lists of objects the renderer draws. `software.js` and `software-materials.js` are the CPU fallback.
 
-The [gameplay preview](Faultline-preview.mp4) uses scripted cameras and the game's own physics, graphics and sound effects. Select **Play here without sound** in the [audit](Faultline-audit.html#evidence) for a self-contained, silent 540p copy. Use the separate MP4 for full resolution and stereo audio. It was rendered offline at 720p with the interface hidden. The footage illustrates the simulation. Use the FPS counter in a live session to measure performance on your machine.
+The [gameplay preview](Faultline-preview.mp4) was made before 0.8.0 with scripted cameras and the game's own physics, graphics and sound effects. The audit has a silent copy under **Play here without sound**.
 
-[Artwork sources and prompts](ARTWORK.md) document the ten original images. Sound effects are synthesized locally in `src/game/audio.js`. Third-party notices for Three.js, Rapier, Ubuntu Sans and Ubuntu Sans Mono are in `dist/NOTICES.txt` and embedded in the portable file.
+[Artwork sources, prompts and licences](ARTWORK.md) cover the original images, the photographed skies and the surface photographs. Sound effects are synthesized locally by the `audio*.js` files. Third-party notices for Three.js, Rapier, Ubuntu Sans and Ubuntu Sans Mono are in `dist/NOTICES.txt` and embedded in the portable file.
