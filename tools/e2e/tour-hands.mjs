@@ -65,25 +65,27 @@ export class Hands extends Pilot{
     }
   }
 
-  // Walk, swim or fly over the ground to a point, turning on the way as a player
-  // does. `keys` stay down. Ends near the point, or says how far it got.
-  async walkTo([x,,z],{near=.7,keys=['KeyW'],seconds=12,pitch=0,stop}={}){
-    const end=Date.now()+seconds*1000,goal=[x,0,z]
-    let best=Infinity,movedAt=Date.now(),state=await this.state(),arrived=false
-    const {yaw}=heading({x:state.eye[0],y:0,z:state.eye[2]},goal)
-    if(flat(state.eye,goal)>near)await this.face(yaw,pitch,90)
+  // Walk or fly over the ground to a point, turning on the way as a player does.
+  // The goal may move: then it is a question that is asked again and again. `keys`
+  // stay down. Ends near the goal, or says how far it got.
+  async walkTo(goal,{near=.7,keys=['KeyW'],seconds=12,pitch=0,stop}={}){
+    const ask=typeof goal==='function'?goal:()=>goal,end=Date.now()+seconds*1000
+    let best=Infinity,movedAt=Date.now(),state=await this.state(),arrived=false,at=await ask()
+    const way=()=>heading({x:state.eye[0],y:0,z:state.eye[2]},[at[0],0,at[2]]).yaw
+    if(at&&flat(state.eye,at)>near)await this.face(way(),pitch,90)
     for(const code of keys)await this.driver.keyDown(code)
     try{
-      while(Date.now()<end){
+      while(at&&Date.now()<end){
         state=await this.state()
-        const left=flat(state.eye,goal)
+        const left=flat(state.eye,at)
         if(left<=near||stop?.(state)){arrived=true;break}
         if(left<best-.15){best=left;movedAt=Date.now()}
         else if(Date.now()-movedAt>patience)break
-        await this.lean(heading({x:state.eye[0],y:0,z:state.eye[2]},goal).yaw-state.yaw,pitch-state.pitch)
+        await this.lean(way()-state.yaw,pitch-state.pitch)
+        if(typeof goal==='function')at=await ask()
       }
     }finally{for(const code of keys)await this.driver.keyUp(code)}
-    return {state,arrived,left:flat(state.eye,goal)}
+    return {state,arrived,left:at?flat(state.eye,at):null}
   }
   async walk(points,options){
     let step
