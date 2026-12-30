@@ -32,7 +32,7 @@ test('fatalities are separate from points and are recorded once by original role
     score.casualty(person)
     score.casualty(person)
   }
-  assert.deepEqual(score.fatalities,{civilian:1,officer:1,trooper:1,firefighter:1})
+  assert.deepEqual(score.fatalities,{civilian:1,officer:1,trooper:1,firefighter:1,medic:0})
   assert.deepEqual(score.counts,empty())
   assert.equal(score.total,0)
   assert.equal(score.hits,0)

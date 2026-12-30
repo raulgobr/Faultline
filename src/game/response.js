@@ -20,7 +20,8 @@ import {blame} from './score.js'
 // same tower add only newly lost floors. An arcade combo never changes this.
 const severity={
   tower:125,floors:3,bridge:160,traffic:14,tanker:42,patrol:38,apc:65,engine:35,tank:93,helicopter:80,fighter:120,boat:55,
-  civilian:9,officer:17,trooper:17,firefighter:13
+  truck:70,ambulance:35,landing:90,petrol:90,
+  civilian:9,officer:17,trooper:17,firefighter:13,medic:13
 }
 const ratings=[0,1,205,430,745,1130,1650]
 const delays=[15,30,42,45,51,60,Infinity]
@@ -28,16 +29,16 @@ const delays=[15,30,42,45,51,60,Infinity]
 // star. From about three buildings on every interval shrinks, down to these
 // seconds at about six.
 const HASTY=[5,4,4,4,4,4,Infinity],RUIN=[450,950]
-const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Air assault','F-16 air strike']
-const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110}
+const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike']
+const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85}
 const waves=[
   [],
   ['patrol'],
   ['patrol','patrol'],
   ['patrol','helicopter','apc','patrol'],
   ['patrol','helicopter','apc','tank','patrol','apc'],
-  ['patrol','helicopter','apc','tank','helicopter','patrol','apc','tank'],
-  ['fighter','fighter','patrol','helicopter','apc','tank','helicopter','tank','apc','helicopter','patrol','tank']
+  ['patrol','helicopter','apc','tank','truck','truck','helicopter','patrol','apc','tank'],
+  ['fighter','fighter','patrol','helicopter','apc','tank','truck','truck','helicopter','tank','apc','helicopter','patrol','tank']
 ]
 const complements=waves.map(wave=>{
   const slots={}
@@ -46,20 +47,22 @@ const complements=waves.map(wave=>{
 })
 
 function reinforcementOrder(target,streets){
-  if(target.y>24)return ['helicopter','apc','patrol','tank']
-  if(!streets.open)return ['helicopter','patrol','apc','tank']
-  if(!streets.wide)return ['patrol','helicopter','apc','tank']
-  if(target.y>12)return ['apc','helicopter','tank','patrol']
-  if(streets.wide>1)return ['tank','patrol','apc','helicopter']
-  return ['patrol','apc','tank','helicopter']
+  if(target.y>24)return ['helicopter','apc','truck','patrol','tank']
+  if(!streets.open)return ['helicopter','patrol','apc','truck','tank']
+  if(!streets.wide)return ['patrol','helicopter','apc','truck','tank']
+  if(target.y>12)return ['apc','truck','helicopter','tank','patrol']
+  if(streets.wide>1)return ['tank','patrol','apc','truck','helicopter']
+  return ['patrol','apc','truck','tank','helicopter']
 }
 
 const weapons=new Set(['shoot','auto','throw','well','meteor','cutterPulse','melee'])
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16}
+const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9}
+// They help and never fight. They come on their own calls, not with a star.
+const RESCUE={engine:true,ambulance:true}
 const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
 const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0,'YXZ'),attitude=quat()
-const vision={fighter:420,helicopter:207,tank:159,apc:129,patrol:76}
+const vision={fighter:420,helicopter:207,tank:159,apc:129,truck:140,patrol:76}
 const settleTime=.64
 const parkedLimit=8
 // Aircraft hurry to the scene and home again, and are gone beyond this range.
@@ -357,6 +360,7 @@ export class Response {
     if(kind==='helicopter')return this.level>=3 && range<198
     if(kind==='apc')return this.level>=3 && range<125
     if(kind==='tank')return this.level>=4 && range<154
+    if(kind==='truck')return this.level>=5 && range<135
     return false
   }
 
@@ -434,9 +438,9 @@ export class Response {
     if(this.searched)return
     if(this.hidden||!this.level||t<this.dispatch)return
     const active=this.strength,eligible=this.eligible
-    active.apc=active.patrol=active.helicopter=active.tank=active.fighter=eligible.length=0
+    active.apc=active.patrol=active.helicopter=active.tank=active.fighter=active.truck=eligible.length=0
     let total=0
-    for(const u of this.units)if(u.hp>0&&u.kind!=='engine'&&!u.leaving){
+    for(const u of this.units)if(u.hp>0&&!RESCUE[u.kind]&&!u.leaving){
       active[u.kind]++
       total++
     }
@@ -527,7 +531,7 @@ export class Response {
   }
 
   aim(u,dt){
-    const fireCrew=u.kind==='engine'
+    const fireCrew=!!RESCUE[u.kind]
     const target=fireCrew?u.site:this.lastKnown
     const time=this.arena.time
     const heavy=u.kind==='tank'
@@ -558,7 +562,7 @@ export class Response {
       u.settle=4*progress*(1-progress)
     }
     const muzzle=updateUnit(u,dt,time,local).applyQuaternion(u.q).add(u.p)
-    if(fireCrew||u.kind==='patrol'||u.cooldown>0||dist<4||!this.canEngage(u.kind,muzzle)){
+    if(fireCrew||u.kind==='patrol'||u.kind==='truck'||u.cooldown>0||dist<4||!this.canEngage(u.kind,muzzle)){
       if(u.settleAt){u.settleAt=0;u.cooldown=.28}
       return
     }
@@ -762,7 +766,7 @@ export class Response {
     u.parts=u.full
     this.wrecks.push({u,at:t+24,burst:!u.submerged&&!u.landed,airborne:aircraft&&!u.submerged,unpaid:!!this.arena.unpaid})
     if(!this.arena.unpaid)this.arena.score.destroy(u)
-    this.arena.award(u.p,u.kind==='engine'?150:u.kind==='fighter'?1500:620,'vehicle')
+    this.arena.award(u.p,RESCUE[u.kind]?150:u.kind==='fighter'?1500:620,'vehicle')
     if(!u.submerged)this.arena.emit('fire',u.p.clone(),u.kind==='tank'?4.2:3,null,u)
   }
 
@@ -872,7 +876,7 @@ export class Response {
         this.units.splice(i,1)
         continue
       }
-      const rescue=u.kind==='engine'
+      const rescue=!!RESCUE[u.kind]
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
       const excess=!waves[this.level].includes(u.kind)
       const dismiss=rescue ? t>this.alarm+11||u.age>33 :

@@ -1,7 +1,7 @@
 import {vec,UP,TAU,PITCH,EDGE,seeded,seededChoice,clamp} from './common.js'
 import {onLand} from './world.js'
 import {TILE,TileGrid,tile,cell,sidewalks} from './crowd-grid.js'
-import {Person,adopt,crewHeight} from './crowd-person.js'
+import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {ImpactBody,slideBody} from './crowd-impact.js'
 import {FallPose} from './crowd-model.js'
 import {personContact} from './person-contact.js'
@@ -131,7 +131,7 @@ export class CrowdSim{
     a.id=this.id++
     a.trait=traitOf(a.id)
     this.people.push(a)
-    if(role==='patrol'||role==='apc')this.armed.add(a)
+    if(ARMED[role])this.armed.add(a)
     this.index(a)
     return a
   }

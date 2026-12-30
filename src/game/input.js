@@ -1,8 +1,8 @@
 import {clamp} from './common.js'
 
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','ShiftLeft',
-  'ShiftRight','ControlLeft','ControlRight','Space','KeyQ','KeyC','KeyE','KeyF','KeyT','KeyR','KeyH','KeyM','KeyK','KeyV',
-  'Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','KeyP','KeyG','KeyJ','KeyL','KeyX','KeyB','Escape','Enter'])
+  'ShiftRight','ControlLeft','ControlRight','Space','KeyQ','KeyC','KeyE','KeyF','KeyT','KeyR','KeyH','KeyM','KeyK','KeyV','KeyN','KeyZ',
+  'Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','KeyP','KeyG','KeyJ','KeyL','KeyX','KeyB','Escape','Enter'])
 export class Input {
   constructor(canvas,actions){
     this.canvas=canvas
