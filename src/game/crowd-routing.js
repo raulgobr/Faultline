@@ -1,9 +1,11 @@
 import {vec,quat,ID,clamp,PITCH,seeded} from './common.js'
 import {signalPhase} from './traffic.js'
 import {NORTH,northGrid} from './world.js'
+import {onShores,shoreCurb} from './crowd-streets.js'
 
 const sq=(x,z)=>x*x+z*z
 export function curbDistance(x,z){
+  if(onShores(x,z))return shoreCurb(x,z)
   if(z>northGrid.bottom*PITCH+7.5&&z<NORTH.bottom&&x>NORTH.left&&x<NORTH.right){
     return Math.abs(x-PITCH)-7.5
   }
@@ -14,8 +16,13 @@ export function pavement(x,z,field){
     const y=field.heightAt(x,z)
     if(y!=null)return y
   }
-  return curbDistance(x,z)>0?.22:.02
+  if(curbDistance(x,z)<=0)return .02
+  return Math.max(.22,field?.floors&&onShores(x,z)?field.floors.at(x,z):0)
 }
+
+// Does the way from one corner to the next lead across a street? On the island
+// every pavement goes around a block, and only crossings leave it.
+export const crosses=(from,to)=>from.over?from.over.includes(to):from.block!==to.block
 
 // The quay continues through several street grid lines with no road
 // underneath. Each boardwalk meets a real crosswalk beside Bridge Avenue.
@@ -30,7 +37,7 @@ export function quayLoops(nodes){
     const x=corner.p.x
     const block={north:true,quay:true,corners:[],towers:[]}
     const add=(x,z)=>{
-      const n={p:vec(x,.22,z),links:[],block}
+      const n={p:vec(x,.22,z),sx:undefined,sz:undefined,block,links:[],over:null,rest:null}
       block.corners.push(n)
       nodes.push(n)
       return n
@@ -143,7 +150,7 @@ const edges=[[0,2],[1,3],[0,1],[2,3]]
 export function fillSidewalks(crowd,north=false){
   const rng=seeded(north?92093:281447)
   for(const block of crowd.blocks.values()){
-    if(!!block.north!==north)continue
+    if(block.shore||!!block.north!==north)continue
     const corners=block.corners
     const shift=rng()*4|0
     for(let i=0;i<4;i++){

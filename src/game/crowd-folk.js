@@ -1,0 +1,103 @@
+import {seeded,vec} from './common.js'
+import {underWay} from './crowd-motion.js'
+
+// Who lives and works in the districts on the shores: how many people walk
+// there, what they do (see crowd-trades.js) and where they start. The rest of
+// them are dressed like anybody on the island. `pairs` is the share of those who
+// are out with somebody else.
+const FOLK={
+  fort:{people:60,trades:{soldier:.8,worker:.1},pairs:.2},
+  docks:{people:95,trades:{worker:.78},pairs:.1},
+  refinery:{people:60,trades:{worker:.88},pairs:.1},
+  power:{people:60,trades:{worker:.84},pairs:.1},
+  oldtown:{people:150,trades:{visitor:.3},pairs:.25},
+  pier:{people:130,trades:{visitor:.78},pairs:.5},
+  airport:{people:110,trades:{traveller:.8,worker:.1},pairs:.35},
+  hills:{people:80,trades:{},pairs:.35}
+}
+const OTHERS={people:80,trades:{},pairs:.2}
+const TRIES=10,BESIDE=.78
+function tradeOf({trades},at){
+  for(const trade in trades)if((at-=trades[trade])<0)return trade
+  return null
+}
+
+const boundsOf=(nodes,margin)=>{
+  const xs=nodes.map(n=>n.p.x),zs=nodes.map(n=>n.p.z)
+  return {left:Math.min(...xs)-margin,right:Math.max(...xs)+margin,top:Math.min(...zs)-margin,bottom:Math.max(...zs)+margin}
+}
+// The sidewalk graph in parts that lie far apart. A ruin only concerns its own.
+export function quartersOf(nodes,districts){
+  const shores=new Set(districts.flatMap(d=>d.nodes))
+  const parts=[nodes.filter(n=>!shores.has(n)),...districts.map(d=>d.nodes)]
+  return parts.filter(list=>list.length).map(list=>({nodes:list,...boundsOf(list,60)}))
+}
+
+function seedOf(id){
+  let seed=5381
+  for(const c of id)seed=Math.imul(seed,33)+c.charCodeAt(0)|0
+  return seed>>>0
+}
+// The people that a district is going to have. Each has a random stream of its
+// own, which keeps them the same whenever the player gets there.
+export function register(district){
+  const {runs,area,nodes}=district
+  Object.assign(district,boundsOf(nodes,0),{rng:seeded(seedOf(area.id)),sum:runs.reduce((s,r)=>s+r.weight,0),
+    folk:FOLK[area.id]??OTHERS,missing:runs.length?(FOLK[area.id]??OTHERS).people:0,settled:!runs.length})
+}
+function pick(runs,at){
+  for(const run of runs)if((at-=run.weight)<0)return run
+  return runs.at(-1)
+}
+// The clothes of those who live or work in the houses of a district. The island
+// has its own, and gets null.
+const closets=new WeakMap(),KINDS=48
+export function localStyles(wardrobe,id){
+  if(!FOLK[id])return null
+  if(!closets.has(wardrobe))closets.set(wardrobe,new Map())
+  const known=closets.get(wardrobe)
+  if(!known.has(id)){
+    const rng=seeded(seedOf(id)+17)
+    known.set(id,Array.from({length:KINDS},()=>wardrobe('civilian',rng,tradeOf(FOLK[id],rng()))))
+  }
+  return known.get(id)
+}
+
+const p=vec()
+function walker(crowd,{rng},trade,from,dest){
+  const a=crowd.add(p.clone(),'civilian',null,rng,null,trade)
+  a.from=from
+  a.dest=dest
+  a.face.subVectors(dest.p,p).setY(0).normalize()
+  underWay(a)
+  return a
+}
+// Returns how many people have come: two, one or nobody if there is no room.
+function place(crowd,d){
+  const {runs,rng,sum,folk}=d,run=pick(runs,rng()*sum),back=rng()<.5,from=back?run.b:run.a,dest=back?run.a:run.b
+  const trade=tradeOf(folk,rng()),pair=rng()<folk.pairs*.5
+  for(let k=0;k<TRIES;k++){
+    p.lerpVectors(run.a.p,run.b.p,.04+rng()*.92)
+    if(crowd.occupied(p,1.1))continue
+    const a=walker(crowd,d,trade,from,dest)
+    if(!pair)return 1
+    p.x+=a.face.z*BESIDE
+    p.z-=a.face.x*BESIDE
+    if(crowd.occupied(p,.3,a))return 1
+    const b=walker(crowd,d,trade,from,dest)
+    a.mate=b
+    b.mate=a
+    a.pace=b.pace=Math.min(a.pace,b.pace)
+    return 2
+  }
+  return 0
+}
+// Spreads about `count` more people over the pavements and squares.
+export function settle(crowd,d,count){
+  while(count>0&&d.missing>0){
+    const came=place(crowd,d)
+    d.missing-=came||1
+    count-=came||1
+  }
+  d.settled=d.missing<=0
+}

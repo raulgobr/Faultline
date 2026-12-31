@@ -13,8 +13,8 @@ export const METERS={
   rain:{level:-1.9,darker:1.1,brighter:.7,exposure:.5,open:.17,hold:.05},
   // Fires and blasts are the brightest lights of the night. The eye closes for
   // them by up to two stops, and never opens so far that the night turns grey.
-  night:{level:-5.3,darker:1.2,brighter:3.2,exposure:2,open:.13,hold:.09},
-  storm:{level:-3.5,darker:1,brighter:1.8,exposure:1.25,open:.15,hold:.07}
+  night:{level:-5.3,darker:1.2,brighter:3.2,exposure:2,open:.13,hold:.07},
+  storm:{level:-3.5,darker:1,brighter:1.6,exposure:1.25,open:.15,hold:.06}
 }
 export const meterFor=look=>METERS[look?.id]??METERS.day
 // Seconds until nine tenths of a change in brightness are absorbed.
@@ -102,7 +102,8 @@ export class Exposure{
     const old=this.states[this.index],next=this.states[this.index^=1]
     const m=meterFor(frame.look)
     // Eyes adapt in real time, also while the city runs at a quarter speed.
-    const dt=frame.dt*(frame.slow?4:1),visor=frame.visor??0
+    // Lightning is over before they have begun to.
+    const dt=frame.dt*(frame.slow?4:1)*(frame.lightning>.02?.12:1),visor=frame.visor??0
     this.swift=visor===this.visor?Math.max(0,this.swift-dt):MOMENT
     this.visor=visor
     const {bright,dark}=this.swift>0?{bright:SWIFT,dark:SWIFT}:ADAPT

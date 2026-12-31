@@ -74,7 +74,7 @@ try{
   for(let i=0;i<200&&!await evaluate('!!window.lab').catch(()=>false);i++)await new Promise(d=>setTimeout(d,100))
   const info=await evaluate('lab.ready')
   console.log(info.renderer)
-  const common={look:args.look||'day',quality:args.quality||'high',settle:Number(args.settle||32)}
+  const common={quality:args.quality||'high',settle:Number(args.settle||32),...args.look&&{look:args.look}}
   if(args.mask)common.mask=Number(args.mask)
   if(args.w)common.w=Number(args.w)
   if(args.h)common.h=Number(args.h)

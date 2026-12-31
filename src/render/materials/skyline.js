@@ -9,6 +9,7 @@ import {KIND} from '../glsl.js'
 //   3 punched brick           4 balcony flats      5 dark bronze grid
 //   6 blank wall or steel     7 copper roof        8 ground     9 containers
 //  10 deckhouse of a boat   11 burnt steel     12 containers on a deck
+//  13 one container         14 corrugated sheet       15 welded steel, all in cargo.js
 export const skylineGLSL=`
 // Share of the pixel inside the opening lo..hi of a grid with period one.
 vec2 openShare(vec2 x,vec2 px,vec2 lo,vec2 hi){
@@ -125,6 +126,9 @@ void farPlain(inout Surface s,float style,float lot){
   if(style==10.){farCabin(s);return;}
   if(style==11.){farBurnt(s,lot);return;}
   if(style==12.){farCrate(s,lot);return;}
+  if(style==13.){cargoBox(s,lot);return;}
+  if(style==14.){cargoSheet(s,lot);return;}
+  if(style==15.){cargoSteel(s,lot);return;}
   if(style==8.){farGround(s,lot);return;}
   if(style==9.){farCargo(s,lot);return;}
   // Stains stay where they are on the plating of a boat under way.
@@ -274,7 +278,7 @@ void skylineSurface(inout Surface s){
   float on=mix(share,smoothstep(-.03,.03,share-roll*mix(1.,.86,dusk)),style==3.||style==4.?detail:suiteDetail);
   vec3 lamp=mix(vec3(1.,.63,.30),vec3(.92,.94,.90),(style==3.||style==4.?.15:.75)*own.w);
   float glow=(.35+.65*pane)*(1.-.55*drawn)*mix(.10,mix(.66,.62,climate.y),dusk);
-  s.emit+=lamp*(on*glow*glass*mix(1.,.55,still)*mains(w.xz));
+  s.emit+=lamp*(on*glow*glass*mix(1.,.42,max(still,.8*hour.y))*mains(w.xz));
   // Some towers floodlight their crowns at dusk.
   if(style==2.&&own.y>.45&&crowned)s.emit+=vec3(1.,.72,.42)*base*(climate.x*.55*lampLevel()*mains(w.xz)*(1.-glass)*exp(-under*.09));
 }

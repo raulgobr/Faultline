@@ -7,6 +7,7 @@ import { bridgeShot } from './bridge-damage.js'
 import { boatShot } from './boat-damage.js'
 import { dispersion, markStrike } from './sighting.js'
 import { intercept } from './missiles.js'
+import { gravity } from './gravity.js'
 
 const slot=4
 const flightSpeed=371
@@ -128,7 +129,7 @@ function strike(arena,hit,dir,light=false){
 }
 
 export function advanceRound(arena,shot,dt){
-  shot.v.y-=9.81*dt
+  shot.v.y-=gravity*dt
   const dir=shot.v.clone().normalize()
   // Swept segment catches thin columns between two consecutive solver steps.
   const reach=shot.v.length()*dt+.005

@@ -14,6 +14,10 @@ const POWER=25
 // Share of the lamps that are looked at again in one picture.
 const ROUNDS=24
 const head=vec()
+// Power of a light in the list: 1 for a lamp, 2 for a red warning light.
+const WARNING=2
+const LANTERNS=new Set(['lantern','shelter','mast'])
+const warns=c=>(c>>16&255)>190&&(c>>8&255)<100
 
 export class LampField{
   constructor(ctx){
@@ -37,28 +41,43 @@ export class LampField{
     this.lamps=[]
     this.city=null
     this.count=this.next=0
+    this.owners=new Map()
   }
-  // Collects the lamp posts of a city: every one with a lit head.
+  // Collects the lamps of a city: the lit head of every post, of lanterns, bus
+  // shelters and flood masts, and the floods and warning lights on the cranes,
+  // sheds and towers of the districts.
   enter(arena,power){
     this.release()
     this.city=arena.city
     this.table.fill(0)
     this.list.fill(0)
-    for(const post of arena.lamps??[]){
-      const part=post.parts.find(a=>a.mat===MAT.GLOW)
-      if(!part||this.lamps.length>=LIST)continue
-      head.copy(part.p).applyQuaternion(post.q).add(post.p)
-      this.lamps.push({part,x:head.x,y:head.y,z:head.z,lit:0,slots:[]})
+    const glowing=o=>o.parts.find(a=>a.mat===MAT.GLOW)
+    for(const post of arena.lamps??[])this.add(glowing(post),post)
+    for(const o of arena.city.props??[])if(LANTERNS.has(o.kind))this.add(glowing(o),o)
+    for(const s of arena.structures?.list??[])for(const m of s.members)for(const part of m.parts){
+      if(part.mat!==MAT.GLOW)continue
+      if(warns(part.color))this.add(part,s,m,WARNING)
+      else if(part.s.y<.17)this.add(part,s,m)
     }
     this.count=this.lamps.length
     this.lamps.forEach((lamp,i)=>this.settle(lamp,i))
     for(const lamp of this.lamps)lamp.lit=this.shines(lamp,power)
     this.write(0,FIELD.depth)
   }
+  // `holder` is what the part is measured from, `member` what has to stand.
+  add(part,holder,member=null,power=1){
+    if(!part||this.lamps.length>=LIST)return
+    head.copy(part.p).applyQuaternion(holder.q).add(holder.p)
+    // Floods on high masts are stronger, or their light would not reach the ground.
+    const strength=Math.max(1,Math.min(6,(head.y/9)**2))
+    this.lamps.push({part,holder,member,power,strength,x:head.x,y:head.y,z:head.z,lit:0,slots:[]})
+  }
   // Gives a lamp its place in the list and in every cell that it reaches. Only
   // where more than a dozen meet does the nearest one count.
   settle(lamp,i){
     this.list.set([lamp.x,lamp.y,lamp.z,0],i*4)
+    // A warning light is there to be seen, it lights nothing.
+    if(lamp.power===WARNING)return
     const {cell,left,top,width,depth,slots,reach}=FIELD,at=v=>Math.floor(v/cell)
     for(let z=Math.max(0,at(lamp.z-reach-top));z<=Math.min(depth-1,at(lamp.z+reach-top));z++)
       for(let x=Math.max(0,at(lamp.x-reach-left));x<=Math.min(width-1,at(lamp.x+reach-left));x++){
@@ -85,8 +104,11 @@ export class LampField{
     this.table.set([lamp.x,lamp.y,lamp.z,0],slot*4)
     lamp.slots.push(slot)
   }
-  // A post that was knocked loose loses its light, see Arena.activate.
-  shines(lamp,power){return lamp.part.mat===MAT.GLOW&&power.lit(lamp.x,lamp.z)?1:0}
+  // A post that was knocked loose loses its light, see Arena.activate. Warning
+  // lights have a battery.
+  shines({part,holder,member,power,x,z},mains){
+    return part.mat===MAT.GLOW&&!holder.active&&(!member||member.standing)&&(power===WARNING||mains.lit(x,z))?power:0
+  }
   // Looks at a few lamps in turn, at all of them when the power changed.
   update(frame){
     const {arena,power}=frame
@@ -104,12 +126,12 @@ export class LampField{
         first=Math.min(first,row);last=Math.max(last,row)
       }
     }
-    if(last>=0)this.write(first,last+1,true)
+    if(last>=0)this.write(first,last+1)
   }
   light(lamp,i,lit){
     lamp.lit=lit
     this.list[i*4+3]=lit
-    for(const slot of lamp.slots)this.table[slot*4+3]=lit
+    for(const slot of lamp.slots)this.table[slot*4+3]=lit*lamp.strength
   }
   write(first,last){
     const gl=this.ctx.gl,width=FIELD.width*FIELD.slots

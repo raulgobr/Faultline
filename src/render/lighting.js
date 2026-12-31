@@ -4,11 +4,13 @@ import {waterLightGLSL} from './water-light.js'
 import {indoorGLSL} from './indoor-light.js'
 import {starsGLSL} from './environment-night.js'
 import {lampFieldGLSL} from './lamp-field.js'
+import {beamAirGLSL,beamGLSL} from './light-beams.js'
+import {flashGLSL} from './rain-bolt.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL,occlusionGLSL,reflectionGLSL,dustShadeGLSL} from './modules.js'
 
 // Turns the geometry buffers into light: sun, sky, bounced light, point
 // lights and reflections. Everything is linear, nothing is tone mapped.
-const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadeGLSL+environmentGLSL+starsGLSL+cityLightGLSL+lampFieldGLSL+indoorGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+waterLightGLSL+dustShadeGLSL+`
+const fragment=frameBlock+lightBlock+mathGLSL+beamGLSL+beamAirGLSL+brdfGLSL+readGLSL+shadeGLSL+environmentGLSL+starsGLSL+cityLightGLSL+lampFieldGLSL+indoorGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+waterLightGLSL+dustShadeGLSL+`
 in vec2 uv;
 out vec4 color;
 
@@ -41,6 +43,16 @@ vec3 litBy(Pixel p,Lobe l,vec3 L,vec3 power){
   if(nl>0.)sum+=power*specular(l,p.normal,L,p.f0,nl);
   return sum;
 }
+// Houses stop a searchlight. Steps along its way ask the map of the blocks.
+float beamFree(vec3 p,vec3 lamp){
+  for(int i=0;i<10;i++){
+    vec3 q=mix(p,lamp,(float(i)+.35)*.1);
+    ivec2 c=ivec2(floor(q.xz-CITY_ORIGIN));
+    if(any(lessThan(c,ivec2(0)))||any(greaterThanEqual(c,ivec2(CITY_SPAN_XZ))))continue;
+    if(texelFetch(cityHeight,c,0).r>q.y+1.6)return 0.;
+  }
+  return 1.;
+}
 vec3 pointLights(Pixel p,Lobe l,float flashShade){
   vec3 sum=vec3(0.);
   for(int i=0;i<lightCount.x;i++){
@@ -51,9 +63,22 @@ vec3 pointLights(Pixel p,Lobe l,float flashShade){
     vec3 L=d*inversesqrt(max(d2,1e-4));
     vec3 power=lightPower[i].rgb*window/(d2+.6);
     if(i==0)power*=flashShade;
+    if(i>=lightCount.z){
+      power*=lightCone(i,L);
+      if(power.g<1e-4)continue;
+      if(quality>.5)power*=beamFree(p.world+p.normal,lightPlace[i].xyz);
+    }
     sum+=litBy(p,l,L,power);
   }
   return sum;
+}
+${flashGLSL}
+// Lightning: hard light from the channel, soft light from the clouds around it.
+vec3 lightning(Pixel p,Lobe l,vec3 around,float open,float outside){
+  vec3 d=boltPlace.xyz-p.world;
+  float far=length(d);
+  vec3 L=d/far,power=FLASH_TINT*(boltPlace.w*1.3/(1.+sq(far/300.)));
+  return (litBy(p,l,L,power)*flashFree(p.world+p.normal*.4,L,min(far,320.))+p.albedo*around*(boltPlace.w*2.2*open))*outside;
 }
 vec3 streetLamps(Pixel p,Lobe l){
   vec3 sum=vec3(0.),L,power;
@@ -73,7 +98,9 @@ void main(){
     vec3 d=normalize(worldAt(uv,1.)-eye);
     vec3 far=skyRadiance(d)+sunDisc(d,sun,sunColor);
     if(hour.x>0.)far+=nightSky(d);
+    if(boltPlace.w>0.)far+=flashSky(d,far);
     color=vec4(throughAir(far,eye,eye+d*2200.)+cityGlow(eye,eye+d*2200.),1.);
+    if(quality<.5&&lightCount.w>0)color.rgb+=beamAir(eye,d,1200.,.5);
     return;
   }
   Pixel p=readPixel(px);
@@ -117,6 +144,7 @@ void main(){
   vec4 indoors=vec4(0.,0.,0.,1.);
   if(room.share>0.)indoors=roomMirror(room,p.world,R,p.rough,from);
   vec3 mirror=envSpecular(R,p.rough);
+  if(boltPlace.w>0.)mirror+=flashSky(R,mirror);
   // One ray stands for a narrow lobe only. On skin or satin paint it would
   // draw the sharp outline of a building, so those take the average below.
   if(!hand&&p.rough<.55){
@@ -137,9 +165,12 @@ void main(){
 
   c+=pointLights(p,l,shade.y)*mix(open,1.,.5);
   if(hour.x>0.&&room.share<1.&&!hand)c+=streetLamps(p,l)*(hour.x*(1.-room.share)*mix(open,1.,.35)*cloud.y);
+  if(boltPlace.w>0.&&!hand)c+=lightning(p,l,around,open,1.-.92*room.share);
   // Lamps, screens and signs of a storey fail together.
   c+=p.emit*mix(1.,room.power,hand?0.:room.share);
   if(!hand)c=throughAir(c,eye,p.world)+cityGlow(eye,p.world);
+  // The volume pass draws the cones otherwise.
+  if(quality<.5&&lightCount.w>0&&!hand)c+=beamAir(eye,-V,distance(eye,p.world),.5);
   color=vec4(min(c,vec3(6e4)),1.);
 }
 `

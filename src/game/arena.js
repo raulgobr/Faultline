@@ -34,6 +34,7 @@ import { Indoors } from './indoors.js'
 import { crushInside } from './indoor-damage.js'
 import { grab, hold, trigger, advanceShots } from './arena-tools.js'
 import { cut, exactHit, advanceWells, blast, shock } from './arena-blast.js'
+import { unstack, unload } from './areas/docks-stacks.js'
 
 // Things thrown out over the water exist as far as the boats go.
 const REACH = 104
@@ -76,7 +77,7 @@ export class Arena {
     this.areas=this.city.areas
     this.bridges=this.city.bridges
     this.cars = traffic(this.city)
-    this.trafficGrid = new TrafficGrid(car=>this.activate(car))
+    this.trafficGrid = new TrafficGrid(car=>this.activate(car),this.city)
     this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
     openStations(this)
@@ -180,6 +181,8 @@ export class Arena {
 
   // Whoever pushed a body last answers for what it hits.
   kick(obj,impulse,point) {
+    // The rails hold a train until a push is strong enough, see train-wreck.js.
+    if(obj.rail)return obj.rail.push(obj,impulse,point)
     obj.unpaid=!!this.unpaid
     obj.body.applyImpulseAtPoint(impulse,point,true)
     // Thin sheets have very little inertia about one axis. Limit rotation
@@ -194,6 +197,7 @@ export class Arena {
 
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
+    b.unpaid=!!(this.unpaid||chain?.unpaid)
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
     for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
@@ -276,8 +280,10 @@ export class Arena {
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
-    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure'&&!obj.rubble) return
+    if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure'&&!obj.rubble) return
+    if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
+    if(this.unpaid)obj.unpaid=true
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
     }
@@ -288,6 +294,7 @@ export class Arena {
     if(obj.station)loosen(this,obj)
     // A hydrant or a street cabinet comes off its pipe or its cable.
     obj.uprooted?.(obj)
+    if(obj.above)unload(this,obj)
   }
 
   remove(obj) {
@@ -314,6 +321,8 @@ export class Arena {
   damageVehicle(obj,p,normal,severity) {
     if(obj.wrecked || !obj.body || severity<.045)return
     this.activate(obj)
+    // Whoever dents it answers for the fire that may follow, see ignite().
+    obj.unpaid=!!this.unpaid
     const amount=Math.min(1-obj.damage,severity)
     if(amount>.01){
       crumple(obj,p,normal,amount)
@@ -342,7 +351,10 @@ export class Arena {
     if(a===this.held || b===this.held)return ram(this,a,b,hit)
     // What a responder's shell broke loose is not the player's doing either,
     // unless the player sends something into it.
-    if((pace(a)>=pace(b)?a:b).unpaid&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+    // A driver who runs into something is nobody's doing but that of whoever
+    // left it there.
+    const [fast,slow]=pace(a)>=pace(b)?[a,b]:[b,a]
+    if((fast.unpaid||!fast.active&&slow.unpaid)&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
       return blame(this,true,()=>this.resolve(a,b,hit))
     }
     if(a.active&&!a.body||b.active&&!b.body)return
@@ -427,12 +439,14 @@ export class Arena {
     if (!a.active) {
       // Mounted props and guided traffic begin with infinite solver mass.
       // Carry momentum from the first substantial impact into the freed body.
-      if(energy<(a.vehicle?4:a.kind==='tree'?3:.8)||!a.collider)return
+      if(energy<(a.hold??(a.vehicle?4:a.kind==='tree'?3:.8))||!a.collider)return
       this.activate(a)
       const impulse=Math.min(a.mass*speed,2*energy/speed)
       this.kick(a,normal.clone().multiplyScalar(impulse),p)
       if(!a.hit&&!a.vehicle)this.award(p,60)
       a.hit=true
+      // Whatever it knocks over next is not the player's doing either.
+      if(this.unpaid)a.unpaid=true
     }
     if (!a.body)return
     if (a.kind==='section') {

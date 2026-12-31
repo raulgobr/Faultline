@@ -3,6 +3,7 @@
 // stop lines cross 16.8 m past the middle of a block.
 import {groundGLSL} from './ground.js'
 import {strokes,strokeCount} from './road-letters.js'
+import {airfieldGLSL} from './airfield.js'
 
 const lanes=`
 struct Lane{
@@ -290,7 +291,7 @@ void layStreet(inout Surface s,Street r,vec2 p,Lane l,float level){
   s.f0=r.f0;
   s.normal=normalize(N+(EAST*r.slope.x+SOUTH*r.slope.y)*level);
   cleared=r.tyre*l.straight*step(l.edge,3.4)*.9;
-  float wet=climate.z*level;
+  float wet=max(climate.z,drenched(p))*level;
   if(wet<=0.)return;
   float grade=textureLod(turbulence,vec2(l.at.y*.021,l.block.x*.37+l.block.y*.11+sign(l.at.x)*.2),0.).r;
   float gutter=wet*1.1+3.4*(grade-.42)-2.3*max(0.,7.06-l.edge)-(1.-l.straight)*2.;
@@ -302,10 +303,13 @@ void layStreet(inout Surface s,Street r,vec2 p,Lane l,float level){
 void roadSurface(inout Surface s){
   vec2 p=w.xz;
   vec4 d=spread(p);
-  Lane l=laneAt(p,d,false);
+  bool open=openField();
+  Lane l;
+  if(open)l=fieldLane(p,d);else l=laneAt(p,d,false);
   if(N.y<.5){s.albedo=vec3(.05);s.rough=.95;return;}
-  Street r=asphalt(p,d,l,false);
-  paintedLanes(r,l,p);
+  Street r=asphalt(p,d,l,open);
+  if(open)fieldWear(r,p,d);
+  else paintedLanes(r,l,p);
   layStreet(s,r,p,l,1.);
 }
 // The asphalt topping of a bridge. Its grain stays on the slab as it falls.
@@ -342,11 +346,13 @@ void markSurface(inout Surface s){
     // Acrylic colour coat on courts, tracks and door mats.
     r.tyre=0.;
     r.low=2.2*(r.mid.r-.5);
-    layPaint(r,base*.82,.93*smoothstep(.05,.4,paintLeft(r,l.at,.05,-.4,px)));
+    bool field=p.y>609.;
+    layPaint(r,base*(field?.74:.82),.93*smoothstep(.05,.4,paintLeft(r,l.at,.05,field?.16:-.4,px)));
     r.rough=.74;
+    if(field)r.albedo=mix(r.albedo,vec3(.018),.8*runwayRubber(p));
     l.edge=0.;l.straight=1.;
   }else layPaint(r,base*vec3(.84,.85,.86),paintLeft(r,l.at,rim,.02+.2*hash12(floor(center2()*.37)),px));
   layStreet(s,r,p,l,1.);
 }
 `
-export const streetsGLSL=groundGLSL+lanes+asphalt+markings+surfaces
+export const streetsGLSL=groundGLSL+lanes+asphalt+airfieldGLSL+markings+surfaces

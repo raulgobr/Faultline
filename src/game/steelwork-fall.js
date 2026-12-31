@@ -21,6 +21,7 @@ const STURDY=26         // kJ that every joint withstands
 const STUB=.9           // metres, shorter ends of a cut member are lost
 const CRUMB=.4          // tonnes, lighter pieces are ordinary rubble
 const FLATTENS=3        // m/s and times its weight, from which a car goes flat under a piece
+const LIMP=14           // metres, a wire longer than that comes down in lengths
 const spare=vec(),world=vec(),turn=quat()
 
 const toWorld=(s,p)=>p.clone().applyQuaternion(s.q).add(s.p)
@@ -188,11 +189,19 @@ function launch(sys,w,p,q,v,spin){
   for(const m of w.members)m.wreck=w
   return w
 }
-// Small stuff joins the rubble of the city, which has a budget of its own.
+// Small stuff joins the rubble of the city, which has a budget of its own. As one
+// stiff rod a wire would prop up the mast that falls with it.
 function crumble(sys,w,p,q,v,spin){
-  const {arena}=sys
+  const {arena}=sys,[first]=w.members
   for(const m of w.members)m.wreck=null
-  arena.addRubble({kind:'rubble',active:true,rubble:true,crushed:true,p:p.clone(),q:q.clone(),s:w.s,parts:w.parts,mass:w.mass,
+  if(w.members.length===1&&first.long>LIMP){
+    for(const members of slices(w,Math.ceil(first.long/LIMP))){
+      const a=wreckOf(w.structure,members)
+      crumble(sys,a,a.com.clone().sub(w.com).applyQuaternion(q).add(p),q,v.clone(),arena.scatter(.4))
+    }
+    return
+  }
+  arena.addRubble({kind:'rubble',active:true,rubble:true,crushed:true,p:p.clone(),q:q.clone(),s:w.s,hulls:w.hulls,parts:w.parts,mass:w.mass,
     originTower:w.structure,breakUntil:arena.time+.3},v,spin)
 }
 // How many more pieces there may be. Older ones make room: of those that have come to

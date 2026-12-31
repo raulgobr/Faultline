@@ -138,6 +138,17 @@ function shove(o,speed){
 }
 
 const flat=o=>o.s.y<LOW&&o.mass<THIN&&(!!o.vehicle||o.wrecked)&&!!o.full
+// Something far heavier than a tank rolls over it. False if it is too big for that.
+export function press(arena,car){
+  if(car.squeeze)return true
+  if(!car.active)arena.activate(car)
+  if(!car.body||car===arena.held||!flat(car))return false
+  yieldTo(arena,car)
+  flatten(arena,car,1)
+  car.body.setLinvel(push.set(0,0,0),true)
+  car.body.setAngvel(push,true)
+  return true
+}
 function meetCar(arena,u,car,speed,step,pressing){
   if(!car.active)arena.activate(car)
   if(!car.body||car===arena.held)return

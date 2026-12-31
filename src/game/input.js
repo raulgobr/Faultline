@@ -8,6 +8,9 @@ export class Input {
     this.canvas=canvas
     this.actions=actions
     this.keys=new Set()
+    // What the gamepad holds down, and whether it was the last to move, see gamepad.js.
+    this.padKeys=new Set()
+    this.padded=false
     this.pointers=new Map()
     this.stick=document.getElementById('stick')
     this.thumb=document.getElementById('stick-thumb')
@@ -35,7 +38,7 @@ export class Input {
       }
       if(!e.repeat)this.press(e.code)
     })
-    window.addEventListener('keyup',e=>this.release(e.code))
+    window.addEventListener('keyup',e=>this.release(e.code,this.keys))
     // Taking a screenshot often transfers focus to an OS overlay and
     // temporarily drops pointer lock. Stop input without covering the view.
     window.addEventListener('blur',()=>{
@@ -95,8 +98,8 @@ export class Input {
       if(e.button===2)this.press('KeyE')
     })
     document.addEventListener('mouseup',e=>{
-      if(e.button===0)this.release('Fire')
-      if(e.button===2)this.release('KeyE')
+      if(e.button===0)this.release('Fire',this.keys)
+      if(e.button===2)this.release('KeyE',this.keys)
     })
   }
   bindCanvas(canvas){
@@ -123,6 +126,7 @@ export class Input {
     this.atEdge=false
     this.skipDelta=this.relative=this.locked
     this.keys.clear()
+    this.padKeys.clear()
     this.pointers.clear()
     this.stick.hidden=true
     this.stickX=this.stickY=this.lookX=this.lookY=0
@@ -131,7 +135,7 @@ export class Input {
   // Browsers can drop lock on focus changes or deliver change/error events
   // out of order. Always read the current owner, including during loading.
   get locked(){return document.pointerLockElement===this.canvas}
-  get edgeAim(){return this.atEdge&&this.active&&!this.blurred&&!this.locked}
+  get edgeAim(){return this.atEdge&&this.active&&!this.blurred&&!this.locked&&!this.padded}
   checkEdge(x,y){
     // The full-screen canvas is measured in CSS pixels. Hysteresis keeps
     // the prompt stable while the user is turning beside a screen edge.
@@ -152,6 +156,9 @@ export class Input {
   }
   lock(){
     clearTimeout(this.pauseTimer)
+    // The browser would write across the picture how to get the mouse back. The
+    // first click takes it.
+    if(this.padded)return
     this.requested=true
     if(this.locked||!this.canvas.requestPointerLock||matchMedia('(pointer:coarse)').matches)return
     try {
@@ -193,14 +200,21 @@ export class Input {
     this.unlock()
     this.reset()
   }
-  press(code){
-    if(this.keys.has(code))return
-    this.keys.add(code)
+  press(code,keys=this.keys){
+    if(keys.has(code))return
+    keys.add(code)
     if(code==='Fire'||code==='Enter')this.tap=true
-    this.actions.action(code)
+    return this.actions.action(code)
   }
-  release(code){this.keys.delete(code)}
-  held(code){return this.keys.has(code)}
+  // Without `keys` nobody holds it any more.
+  release(code,keys){
+    if(keys)return keys.delete(code)
+    this.keys.delete(code)
+    this.padKeys.delete(code)
+  }
+  held(code){return this.keys.has(code)||this.padKeys.has(code)}
+  // The left stick of a gamepad, down and right are positive.
+  steer(x,y){this.stickX=x;this.stickY=y}
   consumeFire(){
     const fire=this.held('Fire')||this.held('Enter')||this.tap
     this.tap=false

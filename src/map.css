@@ -1,5 +1,6 @@
 @import './vehicles.css';
 @import './console.css';
+@import './hud-news.css';
 /* Live in-world instruments */
 #response{
   position:absolute; top:calc(var(--top) + max(47px,3.3rem)); right:var(--right);
@@ -47,10 +48,14 @@
   gap:clamp(20px,3.8vw,72px);align-items:center;padding:1.28rem;max-width:100%;
 }
 .map-main{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:.56em;min-width:0}
-.map-regions,.map-bridges{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.34em;
+.map-bridges{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.34em;
   min-height:clamp(38px,2.7em,62px)
 }
+/* One row that slides. */
+.map-regions{display:flex;gap:.34em;min-height:clamp(34px,2.5em,56px);overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}
+.map-regions::-webkit-scrollbar{display:none}
+.map-regions button{flex:1 0 auto;padding:0 .8em}
 .map-regions button,.map-bridges button{
   display:flex;align-items:center;justify-content:center;gap:.67em;
   font-size:.94em;font-weight:650;line-height:1.2;color:#d4e4ee;
@@ -66,12 +71,26 @@
   background:currentColor;border-radius:50%}
 .map-bridges em{font-style:normal}
 @media (hover:hover){
-  .map-regions button:hover,.map-bridges button:hover,.destination-type button:hover{background:#233e51;color:white}
+  .map-regions button:hover,.map-bridges button:hover,.map-zoom button:hover,.destination-type button:hover{background:#233e51;color:white}
   #map-place:hover,#map-close:hover{border-color:var(--amber)}
+}
+/* Wide windows: the districts and the bridges stand beside the map. */
+@media (min-width:1121px) and (min-height:560px){
+  .map-frame{--side:min(52vw,calc(100dvh - 3.4rem));--list:clamp(8.6rem,11vw,12.4rem);
+    grid-template-columns:calc(var(--side) + var(--list) + .7em) minmax(262px,22rem);gap:clamp(18px,3vw,60px)}
+  .map-main{grid-template-columns:var(--list) var(--side);grid-template-rows:minmax(0,1fr) auto;gap:.7em}
+  .map-main #island-grid{grid-area:1/2/3/3}
+  .map-regions{flex-direction:column;overflow:visible;gap:.3em}
+  .map-regions button{flex:0 1 2.9em;min-height:0;justify-content:flex-start;padding:0 .95em}
+  .map-regions button:is(:nth-child(1),:nth-child(4),:nth-child(7),:nth-child(10)){margin-bottom:.45em}
+  .map-bridges{grid-template-columns:minmax(0,1fr);gap:.3em}
+  .map-bridges button{flex-direction:row;justify-content:space-between;padding:0 .95em;height:2.5em;min-height:0;font-size:.88em}
 }
 #island-grid{position:relative;width:100%;min-width:0;aspect-ratio:1;border:1px solid #a2d0e858;box-shadow:0 10px 40px #0308114f}
 #island{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}
 #island:focus-visible{outline:2px solid #ffc365;outline-offset:1px}
+.map-zoom{position:absolute;right:2.2%;bottom:2.2%;display:grid;gap:.3em}
+.map-zoom button{width:2.1em;height:2.1em;font:600 1.15em/1 var(--mono);color:#e3edf2;background:#0a1a27e0;border:1px solid #aac9db59}
 .map-north{position:absolute;top:3%;right:3%;font:700 .88em var(--mono);display:grid;justify-items:center;gap:.24em;pointer-events:none}
 .map-north i{display:block;width:.76em;height:.97em;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%);background:var(--amber)}
 .map-details{min-width:0}
@@ -102,7 +121,7 @@
 #jump span{display:grid;place-items:center}
 #jump span:nth-child(2){margin-left:auto}
 .map-legend{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:.42em .5em;margin-top:1.3em;color:#bed0df}
-.map-legend span{display:flex;align-items:center;gap:.4em;font-size:.86em;white-space:nowrap}
+.map-legend span:not([hidden]){display:flex;align-items:center;gap:.4em;font-size:.86em;white-space:nowrap}
 .map-legend canvas{width:1.5em;height:1.5em;flex:none}
 .map-details footer{display:flex;align-items:center;justify-content:space-between;margin-top:1.38em;padding-top:1.11em;border-top:1px solid var(--line);color:#a6bdc9;font-size:.89em}
 .map-details footer kbd{margin-right:.5em}
@@ -112,7 +131,7 @@
   .map-frame{grid-template-columns:min(54vw,calc(100dvh - 9.5rem)) minmax(242px,1fr);gap:2.1rem}
   #hints{font-size:.77em;gap:.89em}
 }
-@media (max-width:1120px),(max-height:735px){
+@media (max-width:1120px),(max-height:559px){
   .map-bridges button{flex-direction:column;gap:.19em;padding:.35em 0;font-size:.91em}
   .map-bridges em{display:none}
 }

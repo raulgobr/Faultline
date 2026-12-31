@@ -1,5 +1,6 @@
 import {vec,rot,clamp,FORWARD,TOOLS} from './common.js'
 import {clearAerial} from './navigation.js'
+import {weight} from './gravity.js'
 import {attachGrapple,followGrapple} from './grapple.js'
 import {onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
@@ -8,6 +9,8 @@ import {toggleMask,easeMask,maskShare} from './mask.js'
 
 // Radians per second at which X still keeps up with what crosses the view.
 const KEEPS_UP=3
+// Metres per second ahead after a jump out of an aircraft, and how high one can fly.
+const GLIDE=9,CEILING=232
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
 
 // Keys that mean nothing to somebody who sits in a vehicle.
@@ -40,6 +43,7 @@ export class Player {
     this.yaw=-.335
     this.pitch=-.28
     this.flying=true
+    this.gliding=false
     this.tether=null
     this.grounded=false
     this.dx=this.dy=0
@@ -189,6 +193,12 @@ export class Player {
     const desired=vec(side,0,-forward).applyAxisAngle(vec(0,1,0),this.yaw)
     if(this.flying)desired.y=ascend
     desired.clampLength(0,1).multiplyScalar(speed)
+    // Down from an aircraft with open arms, until a key is pressed or the feet touch.
+    if(this.gliding){
+      this.gliding=this.flying&&!this.grounded&&!side&&!forward&&!ascend
+      if(this.gliding)desired.set(-Math.sin(this.yaw)*GLIDE,-GLIDE*.62,-Math.cos(this.yaw)*GLIDE)
+    }
+    if(this.eye.y>CEILING)desired.y=Math.min(desired.y,-14)
     if(this.tether)desired.multiplyScalar(.72).add(this.tether.clone().sub(this.eye).setLength(57*(arena.perks?.grapple??1)**.5))
     if(this.waterRescue>0){
       v.y=Math.max(0,v.y)
@@ -197,7 +207,7 @@ export class Player {
     const mix=1-Math.exp(-dt*(this.tether?10:this.flying?6.6:14))
     v.x+=(desired.x-v.x)*mix
     v.z+=(desired.z-v.z)*mix
-    v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*dt)
+    v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*weight*dt)
     const previous=this.eye.clone(),requestedY=v.y
     this.grounded=arena.physics.move(this.eye,v.clone().multiplyScalar(dt))
     // Let a broken deck drop away first. Recover below road level, then

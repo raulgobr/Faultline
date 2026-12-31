@@ -77,7 +77,8 @@ function intrusion(boat,[x,z,hx,hz,c,s]){
 }
 function againstShore(arena,boat){
   const reach=boat.s.x*.5+1
-  for(const wall of shoreOf(arena.city)){
+  // Over flooded streets only the houses are in the way.
+  for(const wall of arena.flood?.banks?.(boat)??shoreOf(arena.city)){
     const dx=boat.p.x-wall[0],dz=boat.p.z-wall[1]
     if(Math.abs(dx*wall[4]-dz*wall[5])>wall[2]+reach||Math.abs(dx*wall[5]+dz*wall[4])>wall[3]+reach)continue
     const depth=intrusion(boat,wall)
@@ -181,7 +182,7 @@ function fenders(boat){
 function candidates(arena,boat){
   const {physics}=arena,{s,make,yaw,p}=boat
   const cos=Math.abs(Math.cos(yaw)),sin=Math.abs(Math.sin(yaw))
-  middle.set(p.x,WATER+make.tall*.5,p.z)
+  middle.set(p.x,WATER+(boat.raise||0)+make.tall*.5,p.z)
   half.set((s.x*cos+s.z*sin)*.5+1,make.tall*.5+1.5,(s.x*sin+s.z*cos)*.5+1)
   found.length=0
   physics.scene.collidersWithAabbIntersectingAabb(middle,half,c=>{

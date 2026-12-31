@@ -1,6 +1,7 @@
 import {vec,seeded} from './common.js'
 import {CENTRAL,NORTH,landAt,WATER} from './world.js'
 import {pavement} from './crowd-routing.js'
+import {blame} from './score.js'
 
 // Keep the same civilian identity as it changes from a handful of fields
 // in the vehicle to an actor in the crowd. Empty cars have no such record.
@@ -18,7 +19,7 @@ function loss(arena,car,cause){
   const person=car.driver
   person.dead=true
   person.cause=cause
-  arena.score?.casualty?.(person)
+  blame(arena,car.unpaid,()=>arena.score?.casualty?.(person))
   arena.emit?.('casualty',car.p.clone(),1)
 }
 
