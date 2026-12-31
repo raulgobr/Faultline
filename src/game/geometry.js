@@ -105,7 +105,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...powerShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...bossShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...refineryShapes(),...fortShapes(),...hillShapes(),...pierShapes().shapes,...airportShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...powerShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...refineryShapes(),...fortShapes(),...hillShapes(),...pierShapes().shapes,...airportShapes(),...bossShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'

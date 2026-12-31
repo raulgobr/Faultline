@@ -213,7 +213,7 @@ test('every tool has its slot, and the page tells the new keys and its version',
   for(const text of [/Mask on \/ off\s*N/,/Get in \/ out\s*Z/,/Full speed\s*Shift/,/Handbrake \/ ship's horn\s*Space/,
     /Tanks\s*Plaza beside the start/,/Ships\s*South quay/,/Cars\s*Any street/,/Way in\s*Doors, broken windows/,/Way to the roof\s*Up the stairs/])assert.match(help,text)
   const news=page.querySelector('.fresh').textContent.replace(/\s+/g,' ')
-  for(const text of ['O Missions','I Upgrades','0 Demolition charges','Z Fly'])assert.ok(news.includes(text),text)
+  for(const text of ['O Missions','I Upgrades','U Disasters','0 Demolition charges','Z Fly'])assert.ok(news.includes(text),text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
   assert.equal(version,'0.11.0')

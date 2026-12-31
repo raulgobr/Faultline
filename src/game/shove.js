@@ -1,4 +1,5 @@
 import {vec} from './common.js'
+import {isTruck} from './automotive-parts.js'
 
 // A wreck or an abandoned car right across the way does not stop a siren for
 // good. Whoever has waited behind one and finds no room beside it puts the
@@ -23,7 +24,7 @@ const long=vec(),wide=vec(),tall=vec()
 const push={speed:0,room:Infinity,car:null,others:[]}
 
 // Can this unit move that? The search for a way counts it as lost time only.
-export const pushable=(a,u)=>a.vehicle&&a.kind!=='tanker'&&!!a.body&&(a.active||a.abandoned||helpless(a,u))&&a.fuse==null&&!a.tyres&&
+export const pushable=(a,u)=>a.vehicle&&!isTruck(a)&&!!a.body&&(a.active||a.abandoned||helpless(a,u))&&a.fuse==null&&!a.tyres&&
   a.mass<=Math.max(LIGHT,u.mass*SHARE)
 
 function frame(q){

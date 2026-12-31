@@ -167,7 +167,7 @@ test('Prompts name the buttons of the pad in hand, and keys that no button has',
   assert.deepEqual(names('054c-0ce6-DualSense Wireless Controller'),['✕','□','R2','L2','L3','D-pad ←','Left stick','△ + ↑','R'])
   assert.deepEqual(names('Pro Controller (Vendor: 057e Product: 2009)').slice(0,4),['Ⓑ','Ⓨ','ZR','ZL'])
   showDevice(null)
-  assert.deepEqual(['Fire','Move','Look','Tools','Escape','ShiftLeft','Digit1','KeyM'].map(inputLabel),['Click','WASD','Mouse','1–9','Esc','Shift','1','M'])
+  assert.deepEqual(['Fire','Move','Look','Tools','Escape','ShiftLeft','Digit1','KeyM'].map(inputLabel),['Click','WASD','Mouse','1–0','Esc','Shift','1','M'])
 })
 
 test('Y takes the next tool, and held it opens a wheel with four more keys',t=>{

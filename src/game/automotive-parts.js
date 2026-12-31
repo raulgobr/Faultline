@@ -2,6 +2,7 @@ import {vec,rot,part,ID,MAT as M,link} from './common.js'
 import {coach} from './automotive-coach.js'
 import {wheelParts} from './automotive-wheels.js'
 import {tankerStyle} from './automotive-truck.js'
+import {armyStyle,lorryStyle} from './automotive-lorry.js'
 
 // Part lists for the road vehicles. A car is about thirty instances of large
 // shared meshes: painted shell, black trim, cage, glass, lamps and wheels.
@@ -9,7 +10,8 @@ export const PAINT=[0xebe4da,0xbfbfc1,0x444955,0x41586e,0x873230,0xcacccd,0x1b25
 export const RUBBER=0x15181e,STEEL=0x9c9d9a,DARK=0x272f39
 export const reverse=rot(0,Math.PI)
 // Painted and numbered panels are filled in for each car.
-export const paintSlot=-1,plateSlot=36,taxiSlot=34
+export const paintSlot=-1,loadSlot=-2,plateSlot=36,taxiSlot=34
+const LOADS=[0x9a5a34,0x36506b,0x744036,0x3a6865,0x80837e,0x9b9785,0x5f4335,0x43594a,0x87683a,0x4f5e6e]
 const TRIM=0x14171b
 
 // Close views of a moving car see the cabin at its physical depth behind
@@ -156,14 +158,18 @@ export const models={car:'saloon',cab:'saloon',suv:'suv',hatch:'hatch',van:'van'
 // What the rest of the traffic drives, once cabs, SUVs and tankers are dealt.
 export const commuter=n=>n%7===1?'van':n%4===2?'hatch':'car'
 const styles=new Map()
+// Long and heavy ones: they need more road for a turn and to stop.
+const trucks={tanker:tankerStyle,lorry:lorryStyle,armytruck:armyStyle}
+export const isTruck=({kind})=>kind==='tanker'||kind==='lorry'||kind==='armytruck'
 export function styleOf(kind){
   let style=styles.get(kind)
-  if(!style)styles.set(kind,style=kind==='tanker'?tankerStyle():carStyle(kind,models[kind]||'saloon'))
+  if(!style)styles.set(kind,style=trucks[kind]?.()??carStyle(kind,models[kind]||'saloon'))
   return style
 }
 export function panel(a,paint,serial){
   const piece={...a,p:a.p.clone(),s:a.s.clone()}
   if(a.color===paintSlot)piece.color=paint
+  else if(a.color===loadSlot)piece.color=LOADS[serial%LOADS.length]
   if(a.cabin)piece.cabin=15000+serial
   if(a.mat===M.SIGN&&a.param===plateSlot)piece.param+=serial%12
   return piece
