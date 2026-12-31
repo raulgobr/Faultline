@@ -15,7 +15,8 @@ export const streetNames={
 // (A to Z, 0 to 9, space, - / +). One line per district, so that their builders
 // stay out of each other's way. kit.sign() draws them.
 export const areaNames={
-  fort:['FORT CALDER'],
+  fort:['FORT CALDER','CALDER','COMMAND','HEADQUARTERS','MESS HALL','ALPHA HOUSE','BRAVO HOUSE','CEDAR HOUSE','DELTA HOUSE','HALL 1','HALL 2','HALL 3',
+    'MAGAZINE 1','MAGAZINE 2','MAGAZINE 3','MAGAZINE 4','MAGAZINE 5','MAGAZINE 6','RESTRICTED AREA','MOTOR POOL','ALL VEHICLES STOP'],
   docks:['IRONSIDE DOCKS'],
   refinery:['CINDER POINT','TIDEFUEL','WORKS FIRE BRIGADE','LIQUID GAS','NO SMOKING','DANGER GAS','HARD HATS','JETTY 1','JETTY 2',
     'TANK 11','TANK 12','TANK 13','TANK 21','TANK 22','T 31','T 32','T 33','T 34','TANK 41','TANK 42','TANK 43','TANK 44'],
