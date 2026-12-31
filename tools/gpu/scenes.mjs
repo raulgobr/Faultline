@@ -24,6 +24,7 @@ import {shotdents,shotwalls} from './shotgun-walls.mjs'
 import {mask,heat} from './mask.mjs'
 import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
+import {fly,flyjet} from './fly.mjs'
 import {landing,sinking} from './landing.mjs'
 import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
 import {steelwork,steelstack,steelcrane,steelfire} from './steelwork.mjs'
@@ -153,6 +154,7 @@ export const groups={
   wheels,garage,crowns,
   land,horizon,airport,
   docks,
+  fly,flyjet,
   fighter,
   strike,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,refineryChain,refineryNight,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
