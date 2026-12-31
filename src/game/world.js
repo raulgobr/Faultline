@@ -18,6 +18,27 @@ export const EAST_DAM={id:'eastDam',left:SOUTH.right,right:EAST.left,top:493.5,b
 export const DAMS=[NORTH_DAM,WEST_DAM,EAST_DAM]
 export const LANDS=[CENTRAL,NORTH,WEST,EAST,SOUTH,HILLS,...DAMS]
 
+// The roads from the lattice of a shore to a bridge, a dam or a tunnel, in
+// metres along axis 0 or 1. `wide` is the gap that they leave in the quay. A
+// slip is no street: a bare lane where a landing craft can put its ramp down.
+export const LINKS=[
+  {area:'docks',axis:1,line:1,low:-9*PITCH,high:WEST.right,wide:15,to:'bridge'},
+  {area:'docks',axis:1,line:1,low:WEST.left,high:-14*PITCH,wide:15,to:'tunnel'},
+  {area:'refinery',axis:1,line:9,low:-9*PITCH,high:WEST.right,wide:15,to:'dam'},
+  {area:'oldtown',axis:1,line:-1,low:EAST.left,high:9*PITCH,wide:15,to:'bridge'},
+  {area:'oldtown',axis:1,line:-1,low:14*PITCH,high:EAST.right,wide:15,to:'tunnel'},
+  {area:'pier',axis:1,line:9,low:EAST.left,high:9*PITCH,wide:15,to:'dam'},
+  {area:'airport',axis:0,line:1,low:SOUTH.top,high:9*PITCH,wide:15,to:'bridge'},
+  {area:'airport',axis:1,line:9,low:SOUTH.left,high:-5*PITCH,wide:15,to:'dam'},
+  {area:'airport',axis:1,line:9,low:5*PITCH,high:SOUTH.right,wide:15,to:'dam'},
+  {area:'hills',axis:0,line:1,low:-16*PITCH,high:HILLS.bottom,wide:15,to:'dam'},
+  {area:'hills',axis:0,line:1,low:HILLS.top,high:-20*PITCH,wide:15,to:'tunnel'},
+  {area:'fort',axis:1,line:-6,low:-9*PITCH,high:WEST.right,wide:9,to:'slip'},
+  {area:'refinery',axis:1,line:6,low:-9*PITCH,high:WEST.right,wide:9,to:'slip'},
+  {area:'power',axis:1,line:-6,low:EAST.left,high:9*PITCH,wide:9,to:'slip'},
+  {area:'pier',axis:1,line:6,low:EAST.left,high:9*PITCH,wide:9,to:'slip'}
+]
+
 // Where the side bridges come ashore.
 export const WEST_PAD={left:-476,right:-462,top:34,bottom:78}
 export const EAST_PAD={left:462,right:476,top:-78,bottom:-34}

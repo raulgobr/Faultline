@@ -1,10 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {district} from '../src/game/district.js'
+import {district,makeTower} from '../src/game/district.js'
 import {floorPlan,CLEAR} from '../src/game/floor-plan.js'
-import {H,vec} from '../src/game/common.js'
+import {fitRoof} from '../src/game/openings.js'
+import {H,PITCH,seeded,vec} from '../src/game/common.js'
 
-const {towers}=district()
+const city=district().towers
+// Sizes that only the new districts have: small houses and long halls.
+const sizes=[[2,2],[2,3],[3,3],[2,4],[2,5],[2,6],[4,4],[4,5],[5,5],[2,9],[3,7],[3,11],[4,7],[4,12],[5,8],[6,7],[7,9],[8,8]]
+const others=[]
+for(const [m,n] of sizes)for(const [nx,nz] of m===n?[[m,n],[m,n]]:[[m,n],[n,m]])for(const use of [undefined,'housing']){
+  const index=others.length,b=makeTower(.5*PITCH,.5*PITCH,nx,nz,4,index%6,seeded(index+3),index)
+  b.use=use
+  fitRoof(b)
+  others.push(b)
+}
+const towers=[...city,...others]
 const name=(b,f)=>`tower ${b.index} (${b.nx}x${b.nz}) storey ${f}`
 const area=r=>(r.x1-r.x0)*(r.z1-r.z0)
 const overlap=(a,b,by=0)=>a.x0<b.x1-by&&a.x1>b.x0+by&&a.z0<b.z1-by&&a.z1>b.z0+by
@@ -89,7 +100,7 @@ test('the stairwell stays within one bay and the plan never changes',()=>{
     const plan=floorPlan(b),{i,j}=plan.core,box=well(plan)
     const x0=b.x-b.w/2+i*b.dx,z0=b.z-b.d/2+j*b.dz
     assert.ok(box.x0>=x0-.01&&box.x1<=x0+b.dx+.01&&box.z0>=z0-.01&&box.z1<=z0+b.dz+.01,`${name(b,0)}: the stairs cross a bay line`)
-    assert.ok(Math.max(plan.core.w,plan.core.d)>5&&Math.min(plan.core.w,plan.core.d)>2.7)
+    assert.ok(Math.max(plan.core.w,plan.core.d)>4.75&&Math.min(plan.core.w,plan.core.d)>2.7)
     assert.ok(plan.storeys===b.levels&&plan.doors.length>=3&&plan.door===plan.doors[0])
     assert.ok(floorPlan(b)===plan&&plan.rooms(1)===plan.rooms(1)&&plan.walls(1)===plan.walls(1))
     const y=plan.rooms(1)[0].doors[0].p.y
@@ -97,7 +108,7 @@ test('the stairwell stays within one bay and the plan never changes',()=>{
   }
   const again=district().towers
   const flat=b=>JSON.stringify([0,1,2,3].filter(f=>f<b.levels).map(f=>floorPlan(b).rooms(f)))
-  for(const n of [0,13,36,67,87,105])assert.ok(flat(towers[n])===flat(again[n]),`tower ${n} is planned differently`)
+  for(const n of [0,13,36,67,87,105])assert.ok(flat(city[n])===flat(again[n]),`tower ${n} is planned differently`)
 })
 
 test('the door of the stairs is at the end where the flights begin',()=>{

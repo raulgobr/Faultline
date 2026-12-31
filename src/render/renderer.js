@@ -9,6 +9,7 @@ import {Shade} from './shade.js'
 import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
 import {IndoorLight} from './indoor-light.js'
+import {LampField} from './lamp-field.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
@@ -57,6 +58,7 @@ export class Renderer{
     this.lights=new Lights(ctx)
     this.lighting=new Lighting(ctx)
     this.indoor=new IndoorLight(ctx)
+    this.lamps=new LampField(ctx)
     this.environment=new Environment(ctx)
     this.cityLight=new CityLight(ctx,this.environment)
     this.occlusion=new Occlusion(ctx)
@@ -147,6 +149,7 @@ export class Renderer{
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
     this.people.bodies=null
+    this.lamps.release()
     this.arena=null
     this.historyVersion=undefined
     this.dust.clear()
@@ -211,7 +214,8 @@ export class Renderer{
     // The near sun view may have moved during the shadow pass.
     ctx.upload(ctx.frameBuffer,frame.pack())
 
-    this.indoor.update(arena.indoors?.storeys,arena.time)
+    this.indoor.update(arena.indoors?.storeys,arena.time,frame.power)
+    this.lamps.update(frame)
     this.geometry.openStoreys=this.indoor.open
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
@@ -228,7 +232,7 @@ export class Renderer{
     ctx.mark('shade')
     this.shade.render(frame,g,this.shadows,scene.tracks.shaded)
     ctx.mark('lighting')
-    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.indoor,this.occlusion,this.reflections,this.dust])
+    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.lamps,this.indoor,this.occlusion,this.reflections,this.dust])
     // Blended passes read scene depth, so they draw into the image alone.
     // WebGL refuses a draw that samples an attached depth buffer.
     ctx.mark('ground')
