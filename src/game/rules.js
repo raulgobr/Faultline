@@ -80,7 +80,8 @@ export class Rules{
     Object.assign(this,ordinary,{name:'rules',arena,player,choices})
     this.revision=-1
     this.print=''
-    this.easier=this.mission=false
+    this.easier=false
+    this.mission=null       // the run that has stars of its own, see missions.js
     this.held=-1            // the stars of the switch, also while a mission has its own
     this.streets=new Streets(arena,player)
     this.folk=new Folk(arena)
@@ -120,10 +121,12 @@ export class Rules{
   }
 
   step(){
-    const {arena,choices}=this,running=!!arena.missions?.run
-    if(running!==this.mission){
-      this.mission=running
-      if(running)this.easier=eases(choices.values)
+    const {arena,choices}=this,run=arena.missions?.run??null
+    // One mission can replace another within a step, so the runs themselves are
+    // compared. A disaster that still rages does its work for the new one too.
+    if(run!==this.mission){
+      this.mission=run
+      if(run)this.easier=eases(choices.values)||!!(arena.disasters?.active||arena.flood?.active)
       else this.revision=-1
     }
     if(this.revision!==choices.revision)this.adopt()

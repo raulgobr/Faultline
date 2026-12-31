@@ -14,7 +14,7 @@ export function restore(saved){
   const out={...defaults}
   if(!saved||typeof saved!=='object')return out
   for(const [name,value] of Object.entries(saved)){
-    if(!(name in defaults)||typeof value!==typeof defaults[name])continue
+    if(!Object.hasOwn(defaults,name)||typeof value!==typeof defaults[name])continue
     if(ranges[name]){
       const [low,high]=ranges[name]
       if(Number.isFinite(value))out[name]=clamp(value,low,high)

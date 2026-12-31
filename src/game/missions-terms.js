@@ -27,6 +27,8 @@ export class Terms{
     this.onFoot=onFoot
     this.weapon=player.weapon
     pardon(arena.response)
+    // Goliath from the sandbox goes home. A mission brings its own enemies.
+    if(arena.boss)arena.boss.called=false
     if(tools&&!tools.includes(player.weapon))this.equip(tools[0])
     this.last=player.weapon
     // The switches of the sandbox wait until the mission is over.
