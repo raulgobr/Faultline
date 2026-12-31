@@ -156,6 +156,8 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
     for(let i=bin.length-1;i>=0;i--){
       const a=bin[i]
       if(!a||a.dead||a.p.y>p.y+reach+.4||a.p.y+2.1<p.y-reach)continue
+      // Things that float only push whoever swims beside them.
+      if(crowd.arena.flood?.active&&crowd.arena.flood.depthAt(a.p.x,a.p.z)>.25)continue
       const size=a.style.size
       arm.subVectors(a.p,p)
       arm.y+=crewHeight(a)-.095*size

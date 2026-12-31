@@ -24,7 +24,7 @@ export function launch(response,unit,p,dir,speed,spread,heavy=false,shooter=unit
   const range=p.distanceTo(response.player.eye)
   // Project the miss cone onto a disc perpendicular to the shot. At
   // altitude even trained gunners struggle to track a distant flyer.
-  if(response.player.flying && (range>36||response.player.eye.y-p.y>14)){
+  if((response.player.flying||response.player.craft?.wings) && (range>36||response.player.eye.y-p.y>14)){
     const air=unit.kind==='helicopter'?.038:heavy?.059:.048
     spread=Math.max(spread,air)*(1+clamp((range-64)/185,0,.4))
   }

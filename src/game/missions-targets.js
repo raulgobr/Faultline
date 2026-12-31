@@ -1,12 +1,13 @@
 import {clamp,vec} from './common.js'
 import {landAt} from './world.js'
+import {GONE as BLOWN} from './areas/refinery-fire.js'
 
 // What the missions are about. A target is a record around something in the
 // city, so that the goals need not know what it is:
 //   name     for the texts
 //   at       where the marker goes, or null once there is nothing to mark
 //   left()   how much of it still stands, 1 to 0
-//   hurt()   whether the player has done damage to it that a spared one must not have
+//   hurt()   whether it has taken damage that one to be spared must not have
 // A finder returns a target, a list of them, or one of these two words.
 export const MISSING='missing'      // this city never had one
 export const GONE='gone'            // destroyed earlier in this run
@@ -64,45 +65,42 @@ export function crowded(arena,[low,high],reach,land=null){
 }
 export {whole as intact}
 
-// --- structures: cranes, tanks, towers of steel -------------------------------------
-const membersOf=s=>s.members??[]
-const stands=m=>!(m.broken||m.fallen||m.loose||m.gone||m.alive===false||m.hp<=0)
-export const standing=s=>{
-  const list=membersOf(s)
-  if(s.fallen||s.gone||s.alive===false)return 0
-  return list.length?list.reduce((n,m)=>n+stands(m),0)/list.length:1
-}
-// Of a structure of several members it is enough to break this share.
+// --- structures: cranes, chimneys, tanks ------------------------------------------------
+// One is down when half of its weight has lost its hold, see tell() in steelwork-damage.js.
 const RUIN=.5
-export function structureTarget(arena,s,name){
-  const from=Math.max(.01,standing(s)),x=s.x??s.p?.x??0,z=s.z??s.p?.z??0
-  let members=standing(s)
-  const live=()=>arena.structures?.list?.includes(s)?standing(s):0
+export const standing=s=>s.down?0:s.members.reduce((sum,m)=>sum+(m.standing?m.mass:0),0)/s.mass
+export function structureTarget(s,name=s.name){
+  const full=standing(s)
   return {
-    name:name??s.title??title(s.name??'the structure'),obj:s,at:vec(x,(s.top??s.height??12)+4,z),
-    left:()=>clamp((live()/from-RUIN)/(1-RUIN),0,1),
-    hurt(){
-      const now=live(),lost=now<members-1e-6
-      members=now
-      return lost&&!s.unpaid
-    }
+    name,obj:s,at:vec(s.p.x,s.p.y+s.height+4,s.p.z),
+    left:()=>s.down?0:clamp((standing(s)-RUIN)/(1-RUIN),.01,1),
+    hurt:()=>standing(s)<full-1e-6
   }
 }
-const listed=arena=>arena.structures?.list??[]
-const wanted=(arena,s,{area,category,name})=>(!area||s.area===area)&&(!category||s.category===category)&&
-  (!name||name.test(s.name??'')||name.test(s.category??''))
-// All structures that fit, as targets. What stood here at the start of the run is
-// known from the plan of the city, so that a destroyed one is not a missing one.
-export function structures(arena,what,label){
-  if(!arena.structures)return MISSING
-  const plan=(arena.city.structures??[]).filter(s=>wanted(arena,s,what))
-  const live=listed(arena).filter(s=>wanted(arena,s,what)&&standing(s)>.9)
-  if(live.length)return live.map(s=>structureTarget(arena,s,label))
-  return plan.length?GONE:MISSING
+// All that fit, by area, category (a row of the statistics) and a pattern for the name.
+export function structures(arena,{area,category,name},label){
+  const fit=s=>(!area||s.area===area)&&(!category||s.category===category)&&(!name||name.test(s.name))
+  const list=(arena.structures?.list??[]).filter(fit),whole=list.filter(s=>standing(s)>.9)
+  return whole.length?whole.map(s=>structureTarget(s,label)):list.length?GONE:MISSING
 }
 export function structure(arena,what,label){
   const found=structures(arena,what,label)
   return absent(found)?found:found[0]
+}
+// The tanks of the refinery burn first and count once they have gone up. The large
+// ones come first.
+export function tanks(arena,n){
+  const {vessels}=arena.refinery??{}
+  if(!vessels?.length)return MISSING
+  const full=vessels.filter(v=>v.state<BLOWN).sort((a,b)=>b.r-a.r)
+  return full.length<n?GONE:full.map(v=>({name:'Tank',obj:v,at:vec(v.p.x,v.p.y+v.top+4,v.p.z),
+    left:()=>1-v.state/BLOWN,hurt:()=>v.state>0}))
+}
+
+// What feeds the whole city, see power.js.
+export function station(arena){
+  const found=pick((arena.power?.sources??[]).filter(s=>s.kind==='station'),s=>s.alive)
+  return absent(found)?found:{name:'Power station',obj:found,at:found.p}
 }
 
 // --- boats, bridges, vehicles ----------------------------------------------------------

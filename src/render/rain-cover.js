@@ -73,6 +73,8 @@ export class RainCover{
     draw(scene.shadowCity,matrix)
     draw(scene.shadowObjects,matrix)
     draw(scene.mounted,matrix)
+    // Tunnels and the shores further out are kept apart from the city.
+    for(const {batch,center,radius} of scene.far)if(Math.hypot(center.x-eye.x,center.z-eye.z)<radius+HALF)draw(batch,matrix)
   }
   aim(eye,{air,rain}){
     const {way,matrix,map}=this

@@ -18,6 +18,15 @@ void swayLeaf(){
   vec2 push=vec2(.90,.43)*(.05*high*high*gust+(.012+.045*reach)*bough*gust)+vec2(-.43,.90)*.02*reach*bough;
   w.xz+=push*(.5+.5*high);
   w.y+=(.02*bough*reach+.011*leaf)*gust;
+  // In a storm the crowns lean over and thrash, in the gusts of weather.js.
+  if(hour.y>0.){
+    float gale=smoothstep(.08,.92,.5+.25*sin(time*.43)+.21*sin(time*1.13+1.7)+.12*sin(time*2.39+.4));
+    float thrash=sin(time*3.7+dot(w,vec3(.71,.43,.57)))+.6*sin(time*6.1-dot(w,vec3(1.13,.61,-.87)));
+    vec2 away=vec2(.963,-.271)*(high*(.10+.34*gale)+.055*thrash*(.25+reach)*(.35+gale))
+      +vec2(.271,.963)*(.05*thrash*reach*(.3+gale));
+    w.xz+=away*(hour.y*(.35+.65*high));
+    w.y+=hour.y*(.04*thrash*reach-.09*gale*high)*(.4+gale);
+  }
 }
 `
 

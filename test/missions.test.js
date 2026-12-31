@@ -104,6 +104,17 @@ test('a repeat pays a third unless the medal is better',()=>{
   assert.equal(play(5),650)
 })
 
+test('with the switches of the sandbox there is no medal and a third of the points',()=>{
+  const {arena,missions,notices,pass}=cityOf({rules:{stars:-1,disasters:false,easier:true}}),goal=plain()
+  missions.begin(missionWith(()=>[goal]))
+  pass(1)
+  goal.progress=1
+  pass(.3)
+  assert.match(notices[1].sub,/No medal.*350 points/)
+  assert.equal(arena.career.points,350)
+  assert.ok(!arena.career.missions.trial,'nothing goes on record')
+})
+
 test('medals go by time, or by the number of enemies',()=>{
   const timed={medals:{silver:60,gold:30}},counted={medals:{by:'enemies',silver:8,gold:16}}
   assert.deepEqual([90,60,30].map(s=>medalOf(timed,s)),[1,2,3])

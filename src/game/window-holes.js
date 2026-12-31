@@ -5,11 +5,14 @@ import {hash12} from '../render/block-walls.js'
 // and daylight as the rooms receive it. The same numbers as facadeLayout in
 // render/materials/facade-layout.js, which draws the windows.
 const BAY=5.2
+// The number of a street storey that has windows instead of shops. Towers with
+// `plain` carry it in the panes of their ground floor, see facade-layout.js.
+export const PLAIN=63
 export const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 // Openings in a bay, half the wall between two of them, height of sill and
 // lintel over the floor.
 export function windowRow(b,f){
-  if(!f)return {count:1,pier:.5,sill:.2,head:3.18}
+  if(!f&&!b.plain)return {count:1,pier:.5,sill:.2,head:3.18}
   const x=hash12(b.index??0,3.7),y=hash12(b.index??0,19.1)
   const [count,pier,sill,head]=b.residential?[2,.56+.12*x,.69,3.46]:[
     [x<.5?3:4,.032,y<.55?.05:.78,3.14],
@@ -24,7 +27,7 @@ export function windowRow(b,f){
 // The solid stretches between the windows of a pane, from its middle.
 function piers(width,f,{count,pier}){
   // At the street a column stands off the middle, see facade-street.js.
-  if(!f)return [[-width/2,-1.52]]
+  if(!f&&count===1)return [[-width/2,-1.52]]
   const n=count*Math.max(1,Math.floor(width/BAY+.5)),span=width/n
   return Array.from({length:n+1},(_,i)=>[Math.max(-width/2,i*span-width/2-pier),Math.min(width/2,i*span-width/2+pier)])
 }

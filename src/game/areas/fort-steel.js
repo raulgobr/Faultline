@@ -6,11 +6,16 @@ import {HANGAR,shaped,steel,turned} from './fort-shapes.js'
 // with y=0 at the ground, and looks towards +z before it is turned by `yaw`.
 export const OLIVE=0x5d6545,DEEP=0x434a35,SAND=0xa89a78,STONE=0x9d998e,DARK=0x23282a,GALV=0x9aa19f,IVORY=0xe4dfcd
 const RED=0xb23322,LAMP=0xffefcb,WOOD=0x7a6243
-const Z90=rot(0,0,Math.PI/2),X90=rot(Math.PI/2),SIDES=[-1,1]
+const X90=rot(Math.PI/2),SIDES=[-1,1]
 const hull=(x,y,z,w,h,d,q=ID)=>({p:vec(x,y,z),s:vec(w,h,d),q})
 const boxHull=a=>({p:a.p.clone(),s:a.s.clone(),q:a.q})
 const member=(id,mass,hp,parts,on=[],extra={})=>({id,mass,hp,parts,on,...extra})
 const cosmetic=a=>Object.assign(a,{cosmetic:true})
+// Trim that nobody sees from the other end of the base, see steelwork-view.js.
+const fine=list=>list.map(a=>Object.assign(a,{fine:true}))
+// Structures stand on the yard, which lies a little above the pavement.
+export const YARD=.24
+export const erect=(kit,def)=>kit.structure({category:'structure',y:YARD,yaw:0,...def})
 
 // A light that shines where its own underside looks, out by day like the street lamps.
 const flood=(x,y,z,w,h,q)=>part(x,y,z,w,.1,h,LAMP,M.GLOW,q)
@@ -24,10 +29,10 @@ export function hangar(kit,x,z,yaw,{name,skin=OLIVE,bays=4}){
   }
   const plate=(a,b,at)=>{const t=tilt(a,b);return hull(t.x,t.y,at,t.l,.22,bay-.04,t.q)}
   // An arched girder at the front of every bay carries the sheets.
-  const girder=(a,b,n,at)=>Array.from({length:n},(_,i)=>{
+  const girder=(a,b,n,at)=>fine(Array.from({length:n},(_,i)=>{
     const t=tilt(a+(b-a)*i/n,a+(b-a)*(i+1)/n)
     return part(t.x*.985,t.y-.17,at,t.l+.05,.24,.2,DEEP,M.METAL,t.q)
-  })
+  }))
   for(let i=0;i<bays;i++){
     const at=(i-(bays-1)/2)*bay,edge=at-bay/2+.12
     for(const s of SIDES){
@@ -60,7 +65,7 @@ export function hangar(kit,x,z,yaw,{name,skin=OLIVE,bays=4}){
     members.push(member('door'+s+k,1.6,70,[steel(u,h/2,v,3.9,h,k?SAND:OLIVE,M.METAL,ID,.1),part(u,.16,v,3.9,.3,.14,DEEP,M.METAL),
       part(u,h-.1,v,3.9,.2,.14,DEEP,M.METAL)],['front'],{hulls:[hull(u,h/2,v,3.9,h,.14)]}))
   }
-  return kit.structure({name,category:'structure',x,z,yaw,members})
+  return erect(kit,{name,x,z,yaw,members})
 }
 
 // ---- lattice masts ----
@@ -85,9 +90,9 @@ export function radioMast(kit,x,z){
     const a=k*Math.PI*2/3+.5,s=Math.sin(a),c=Math.cos(a),foot=vec(s*reach,.5,c*reach)
     const parts=[part(foot.x,.35,foot.z,1.5,.7,1.5,STONE,M.CONCRETE,rot(0,a))]
     for(const y of [19,38,57])parts.push(link(vec(s*.7,y,c*.7),foot,.045,DARK,M.METAL))
-    members.push(member('stay'+k,.4,60,parts,['m5'],{joint:'cable',hulls:[hull(foot.x,.35,foot.z,1.5,.7,1.5,rot(0,a))]}))
+    members.push(member('stay'+k,.4,60,parts,['m5'],{joint:0,hulls:[hull(foot.x,.35,foot.z,1.5,.7,1.5,rot(0,a))]}))
   }
-  return kit.structure({name:'Radio mast',category:'structure',x,z,yaw:0,members})
+  return erect(kit,{name:'Radio mast',x,z,members})
 }
 // The search radar of the fort: a wide dish that looks out over the harbour.
 export function radar(kit,x,z,yaw){
@@ -96,19 +101,19 @@ export function radar(kit,x,z,yaw){
   const rail=[]
   for(let k=0;k<4;k++)rail.push(...placed([part(0,high+1.15,2.55,5.2,.07,.07,SAND,M.METAL),part(0,high+.72,2.55,5.2,.05,.05,SAND,M.METAL),
     ...[-2.55,0].map(u=>part(u,high+.68,2.55,.07,1,.07,SAND,M.METAL))],vec(),turned(k)))
+  fine(rail)
   members.push(member('deck',3.6,150,[part(0,high-.02,0,5.2,.3,5.2,DEEP,M.METAL),part(1.3,high+.9,-1.2,1.7,1.7,1.9,SAND,M.METAL),...rail],['m2'],
     {hulls:[hull(0,high-.02,0,5.2,.3,5.2),hull(1.3,high+.9,-1.2,1.7,1.7,1.9)]}))
   const arm=high+3.2,parts=[part(0,high+1.5,0,.8,2.8,.8,DEEP,M.METAL,ID,'drum'),
     shaped('fortDish',0,arm,-.5,OLIVE,M.METAL,rot(-.12),4.6,1.75,2.6),part(0,arm,-.72,5.4,.16,.16,DEEP,M.METAL),part(0,arm,-.8,.18,3,.18,DEEP,M.METAL),
     link(vec(0,arm-1.6,-.3),vec(0,arm-.1,2.5),.1,DEEP,M.METAL),part(0,arm,2.5,.9,.42,.4,SAND,M.METAL),
     part(0,arm-.2,-1.25,1.3,.9,.7,DEEP,M.METAL)]
-  // Turned by steelwork.js where it can, still otherwise.
-  members.push(member('dish',1.9,80,parts,['deck'],{turn:{axis:'y',x:0,z:0,rate:.55},hulls:[hull(0,arm,-.1,8.4,3.2,.8),hull(0,high+1.5,0,.8,2.8,.8)]}))
-  return kit.structure({name:'Search radar',category:'structure',x,z,yaw,members})
+  members.push(member('dish',1.9,80,parts,['deck'],{spin:.55,hulls:[hull(0,arm,-.1,8.4,3.2,.8),hull(0,high+1.5,0,.8,2.8,.8)]}))
+  return erect(kit,{name:'Search radar',x,z,yaw,members})
 }
 // A white ball over another aerial, on a concrete house.
 export function radome(kit,x,z,yaw){
-  return kit.structure({name:'Radome',category:'structure',x,z,yaw,members:[
+  return erect(kit,{name:'Radome',x,z,yaw,members:[
     member('house',46,300,[part(0,1.7,0,8.4,3.4,8.4,STONE,M.CONCRETE),part(0,3.5,0,9,.3,9,SAND,M.CONCRETE),part(0,1.2,4.23,1.3,2.4,.12,DEEP,M.METAL),
       part(2.7,2.1,4.22,1.5,.9,.1,0x1c2a30,M.GLASS)],[],{hulls:[hull(0,1.82,0,8.6,3.64,8.6)]}),
     member('ball',3,60,[part(0,7.1,0,8.2,8.2,8.2,0xe6e6df,M.PLAIN,ID,'orb'),part(0,3.9,0,5.6,.7,5.6,GALV,M.METAL,ID,'barrel')],['house'],
@@ -136,11 +141,11 @@ export function waterTower(kit,x,z,yaw){
   for(const s of [0,2])tank.push(...placed([kit.sign('FORT CALDER',0,y+.1,4.42,4.6,1.05,0x2f3a2c)],vec(),turned(s)))
   for(let k=0;k<12;k++){
     const a=k/12*Math.PI*2,b=(k+1)/12*Math.PI*2,p=t=>vec(Math.sin(t)*5,y-1.55,Math.cos(t)*5)
-    tank.push(link(p(a),p(b),.05,GALV,M.METAL),link(p(a),p(a).setY(y-2.6),.05,GALV,M.METAL))
+    tank.push(...fine([link(p(a),p(b),.05,GALV,M.METAL),link(p(a),p(a).setY(y-2.6),.05,GALV,M.METAL)]))
   }
-  members.push(member('riser',1.4,90,[part(0,high/2,0,.7,high,.7,GALV,M.METAL,ID,'drum')],[]))
+  members.push(member('riser',1.4,90,[part(0,high/2,0,.7,high,.7,GALV,M.METAL,ID,'drum')],[],{hulls:[hull(0,high/2-.1,0,.7,high-.3,.7)]}))
   members.push(member('tank',170,150,tank,legs,{needs:3,burst:'water',hulls:[hull(0,y,0,7.7,5.9,4.6),hull(0,y,0,4.6,5.9,7.7),hull(0,y+3.3,0,5,1.6,5)]}))
-  return kit.structure({name:'Water tower',category:'tank',x,z,yaw,members})
+  return erect(kit,{name:'Water tower',x,z,yaw,members})
 }
 
 // A hut on legs, for two men and a searchlight. The ladder is on the +z side.
@@ -166,8 +171,8 @@ export function watchtower(kit,x,z,yaw){
     part(lamp.x,lamp.y+.42,lamp.z-.27,.52,.06,.52,LAMP,M.GLOW,X90,'drum')],['hut'],{hulls:[hull(0,y+2.8,0,4.1,.4,4)]}))
   const ladder=SIDES.map(s=>part(s*.26,y/2+.4,1.98,.06,y+.8,.06,SAND,M.METAL))
   for(let i=0;i<14;i++)ladder.push(part(0,.35+i*.46,1.98,.5,.04,.04,SAND,M.METAL))
-  members.push(member('ladder',.09,20,ladder,['hut'],{hulls:[hull(0,y/2+.4,1.98,.6,y+.8,.08)]}))
-  return kit.structure({name:'Watchtower',category:'structure',x,z,yaw,members})
+  members.push(member('ladder',.09,20,fine(ladder),['hut'],{hulls:[hull(0,y/2+.4,1.98,.6,y+.8,.08)]}))
+  return erect(kit,{name:'Watchtower',x,z,yaw,members})
 }
 // Six lamps on a mast of sixteen metres. They shine towards +z.
 export function floodlight(kit,x,z,yaw){
@@ -178,5 +183,22 @@ export function floodlight(kit,x,z,yaw){
     lamps.push(part(u,v,.3,.86,.3,.62,DARK,M.METAL,q),flood(u,v-.1,.45,.74,.5,q))
   }
   members.push(member('head',.4,25,lamps,['m1'],{hulls:[hull(0,y+.5,.2,3.6,1.5,.7)]}))
-  return kit.structure({name:'Floodlight',category:'structure',x,z,yaw,members})
+  return erect(kit,{name:'Floodlight',x,z,yaw,members})
+}
+// Where the flights are guided: a glazed cab on a concrete house of two storeys.
+export function flightControl(kit,x,z,yaw){
+  const glass=0x24404a,house=[part(0,3,0,6.4,6,6.4,0xb7ae98,M.CONCRETE),part(0,6.1,0,8.6,.24,8.6,STONE,M.CONCRETE),part(-1.6,1.15,3.23,1.2,2.3,.1,DEEP,M.METAL)]
+  for(const k of [0,1,2,3])house.push(...placed([part(1.2,4.3,3.22,2.2,1.1,.08,glass,M.GLASS),part(1.2,3.68,3.26,2.4,.1,.16,IVORY,M.CONCRETE),
+    part(0,2.7,3.22,6.44,.3,.08,OLIVE,M.PLAIN)],vec(),turned(k)))
+  const rails=[]
+  for(const k of [0,1,2,3])rails.push(...placed([part(0,7.2,4.2,8.5,.06,.06,SAND,M.METAL),part(0,6.75,4.2,8.5,.05,.05,SAND,M.METAL),
+    ...[-4.2,-1.4,1.4].map(u=>part(u,6.72,4.2,.06,.98,.06,SAND,M.METAL))],vec(),turned(k)))
+  const cab=[part(0,6.75,0,5.6,1.1,5.6,OLIVE,M.METAL),part(0,8.2,0,5.4,1.8,5.4,glass,M.GLASS)]
+  for(const k of [0,1,2,3])cab.push(...placed([-2.72,-.9,.9].map(u=>part(u,8.2,2.72,.12,1.8,.12,IVORY,M.METAL)),vec(),turned(k)))
+  const roof=[part(0,9.25,0,6.6,.34,6.6,DEEP,M.METAL),part(1.7,10.6,-1.7,.12,2.6,.12,GALV,M.METAL,ID,'rod'),part(1.7,12,-1.7,.26,.3,.26,0xff3f19,M.GLOW,ID,'ball'),
+    shaped('fortDish',-1.5,10.3,1,IVORY,M.METAL,rot(-.5,.4),.9),part(-1.5,9.8,1,.2,1,.2,GALV,M.METAL,ID,'drum'),part(0,9.06,0,1.6,.04,.3,LAMP,M.GLOW)]
+  return erect(kit,{name:'Flight control',x,z,yaw,members:[
+    member('house',150,320,[...house,...fine(rails)],[],{hulls:[hull(0,3,0,6.4,6,6.4),hull(0,6.1,0,8.6,.24,8.6)]}),
+    member('cab',6,90,cab,['house'],{hulls:[hull(0,7.7,0,5.6,2.9,5.6)]}),
+    member('roof',3,70,roof,['cab'],{hulls:[hull(0,9.25,0,6.6,.34,6.6)]})]})
 }

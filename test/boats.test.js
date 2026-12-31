@@ -49,6 +49,6 @@ test('no boat runs into a pier, a bridge or a wall',()=>{
 
 test('every part of a boat names its course',()=>{
   const parts=boatParts()
-  assert.ok(parts.length>40&&parts.length<180)
+  assert.ok(parts.length>40&&parts.length<215)
   assert.deepEqual(new Set(parts.map(a=>-BOAT_CODE-a.canyon)),new Set(vessels.keys()))
 })

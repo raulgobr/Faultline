@@ -10,6 +10,7 @@ export const ROW=56,WIDTH=ROW*BAYS,HEIGHT=3*LEVELS,LOTS=113
 // The top storey, which no building has, says where this one stands.
 export const PLACE=LEVELS-1,REACH=2048
 const STEP=5 // smaller changes than this wait
+export const PLACES=16 // buildings whose pillars and floors are black as well
 
 export const lotOf=b=>Math.floor((suiteAddress(b,0,0)%4096-1)/BAYS)
 
@@ -21,6 +22,10 @@ export class Soot{
     this.dirty=new Uint8Array(LOTS)
     this.waiting=false
     this.version=0
+    this.places=[]                                  // buildings, the latest last
+    this.boxes=new Float32Array(PLACES*4)           // their middle and half their size
+    this.lots=new Float32Array(PLACES*4)            // lot, bays along x and z, height of the ground floor
+    this.count=0
   }
   // The building that the marks of this lot are for from now on.
   claim(b){
@@ -34,6 +39,18 @@ export class Soot{
     this.data[place]=x>>8;this.data[place+1]=x&255
     this.data[place+2]=z>>8;this.data[place+3]=z&255
     this.touch(lot)
+    this.remember(b)
+  }
+  // Pillars, floors and beams carry no address. The shader finds them by
+  // where they are, for as many buildings as it can look through.
+  remember(b){
+    const list=this.places.filter(o=>o!==b).concat(b).slice(-PLACES)
+    this.places=list
+    this.count=list.length
+    list.forEach((o,i)=>{
+      this.boxes.set([o.x,o.z,o.w*.5,o.d*.5],i*4)
+      this.lots.set([lotOf(o),o.nx,o.nz,o.base],i*4)
+    })
   }
   at(lot,f,bay){return ((Math.floor(lot/ROW)*LEVELS+f)*WIDTH+lot%ROW*BAYS+bay)*2}
   mark(b,f,tile,heat,soot){
