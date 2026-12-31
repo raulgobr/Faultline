@@ -4,6 +4,7 @@ import {vec} from '../src/game/common.js'
 import {floorPlan} from '../src/game/floor-plan.js'
 import {Gearbox,engineOf} from '../src/game/audio-drive.js'
 import {district} from '../src/game/district.js'
+import {gates} from '../src/game/street-graph.js'
 import {dt,stage} from './helpers/sound-stage.js'
 
 const car=(kind,extra={})=>({obj:{kind,p:vec(),...extra},name:kind,throttle:0,speed:0,hp:100,maxHp:100})
@@ -39,6 +40,41 @@ test('the car at the wheel is no passing traffic, also when it has just been one
   s.arena.cars.push(drives(12,-9))
   s.run(1)
   assert.ok(s.loop('motor')&&s.loop('tyres'))
+})
+test('the siren of the player goes with the key, calms down and ends when he gets out',t=>{
+  const s=stage(t),{player}=s,level=()=>s.loop('own siren')?.gain.gain.value??0
+  for(const [kind,texture] of [['patrol','siren'],['engine','siren'],['ambulance','hilo']]){
+    const craft=player.craft=car(kind)
+    s.run(1)
+    assert.ok(!s.loop('own siren'),kind)
+    craft.siren=true
+    s.run(1)
+    const first=level()
+    assert.ok(first>.05&&s.texture(s.loop('own siren'))===texture,kind)
+    s.run(15)
+    assert.ok(level()<first*.75&&level()>first*.3)
+    craft.siren=false
+    s.run(2)
+    assert.ok(!s.audio.loops.live.has('own siren'))
+    craft.siren=true
+    s.run(1)
+    assert.ok(level()>first*.8)
+    player.craft=null
+    s.run(2)
+    assert.ok(!s.audio.loops.live.has('own siren'))
+  }
+})
+test('a tunnel at the end of a harbour road throws everything back',t=>{
+  const s=stage(t),{eye,audio}=s,slap=()=>Math.min(...audio.mix.slaps.map(a=>a.level.gain.value))
+  const {k,x,z}=gates[0],into=k===1?1:-1
+  eye.set(x+into*8,1.7,z)
+  s.run(1)
+  const inside=slap()
+  assert.ok(inside>.4&&audio.mix.halls.street.level.gain.value>.9)
+  // Twenty metres in front of it there is only the open shore.
+  eye.set(x+into*30,1.7,z)
+  s.run(1.5)
+  assert.ok(slap()<inside*.3)
 })
 test('a gear box shifts up under load and never runs beyond its limit',()=>{
   const box=new Gearbox(),spec=engineOf({kind:'car'}),shifts=[]

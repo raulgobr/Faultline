@@ -35,6 +35,12 @@ function tunnel(sign){
   return list
 }
 
+// Somebody between the walls of one of them, on either side of the dark.
+export const inTunnel=({x,y,z})=>y<CLEAR&&gates.some(g=>{
+  const {x:fx,z:fz}=directions[g.dir],out=(g.x-x)*fx+(g.z-z)*fz,side=(x-g.x)*fz-(z-g.z)*fx
+  return out>MOUTH&&out<TAIL&&Math.abs(side)<INNER*.5
+})
+
 // Two lanes on a stretch of road along z, from `near` out to `far`.
 function lanes(box,near,far){
   const middle=(near+far)*.5,long=near-far

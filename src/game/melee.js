@@ -8,7 +8,8 @@ const swingAxis=vec(),lateral=vec(),vertical=vec()
 
 function material(hit){
   if(hit.person)return 'person'
-  const {obj,part}=hit,mat=part?.mat
+  const {obj,part,fitting}=hit,mat=part?.mat
+  if(fitting?.goods)return 'wood'
   if(mat===MAT.GLASS||mat>=MAT.FACADE&&mat<MAT.ROOF)return 'glass'
   if(mat===MAT.WOOD||mat===MAT.BARK||mat==null&&timber.has(obj.kind))return 'wood'
   if(obj.vehicle||obj.military||steel.has(obj.kind)||mat===MAT.METAL||
@@ -44,6 +45,8 @@ function touch(arena,m,hit,dir){
     if(resolveContact(arena.crowd,hit,force,energy,m.kind,m.variant))arena.emit('contact',p.clone(),1)
   }else if(obj.military){
     if(obj.kind!=='tank'&&obj.kind!=='apc')arena.response?.damage?.(obj,p,saw?1.1:heavy?6:1,force)
+  }else if(hit.fitting){
+    arena.indoors.strike(hit,force,saw?.12:heavy?.6:.2)
   }else if(!noBreak.has(obj.kind)){
     if(obj.vehicle){
       if(heavy&&!obj.wrecked)arena.damageVehicle(obj,p,hit.normal,.064)

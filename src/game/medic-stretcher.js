@@ -225,7 +225,13 @@ export class StretcherTeam extends Team{
   }
   // They leave it where it is, with whoever lies on it.
   strand(){
-    if(this.litter)this.medics.strays.push({litter:this.litter,rider:this.rider})
+    const {litter}=this
+    // Half way through the doors, it comes down behind them.
+    if(litter&&(this.job===this.fetch||this.job===this.load&&this.slide)){
+      this.place(this.slide=0)
+      if(litter.rider)ride(litter)
+    }
+    if(litter)this.medics.strays.push({litter,rider:this.rider})
     this.litter=this.rider=null
   }
 }

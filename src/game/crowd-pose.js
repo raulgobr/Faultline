@@ -2,7 +2,7 @@ import {vec,quat,clamp,UP,TAU} from './common.js'
 import {newFoot,displayWalk} from './crowd-motion.js'
 import {gait,measure,footfall} from './crowd-gait.js'
 import {manner} from './crowd-manner.js'
-import {attitude,glimpse,gesture,cough,chance,RIGHT,SQUAT,TILT,LEAN,TWIST,NOD,GAZE,SHRUG,KNEEL,FLOOR,PHONE,REST} from './crowd-attitude.js'
+import {attitude,glimpse,gesture,cough,chance,RIGHT,SQUAT,TILT,LEAN,TWIST,NOD,GAZE,SHRUG,KNEEL,FLOOR,PHONE,FACE,REST} from './crowd-attitude.js'
 import {fright,frighten,compose} from './crowd-fright.js'
 import {hinge,within,soften,draw} from './crowd-limbs.js'
 import {outfit} from './crowd-outfit.js'
@@ -26,8 +26,9 @@ export function smooth(t){
 }
 // Accurate to a thousandth and several times quicker than Math.sin, which
 // matters for a thousand people with four moving limbs each.
+const ROUNDS=1/TAU
 export function sine(x){
-  x-=TAU*Math.round(x/TAU)
+  x-=TAU*Math.round(x*ROUNDS)
   const y=1.27323954*x-.405284735*x*Math.abs(x)
   return y*(.775+.225*Math.abs(y))
 }
@@ -71,7 +72,7 @@ export class FallPose{
 //   phone, hand         1 while a phone is held, and the side of that hand
 //   bend, aside         how a soldier holds his back, and leans around a corner
 const g={stride:0,run:0,wound:null,hurtSide:1,start:null,weight:0,guard:0,flinch:0,kneel:0,knee:1,limp:0,limpSide:1,squat:0,shift:0,
-  jump:0,cycle:0,speed:0,seated:0,brace:0,cower:0,still:0,hip:0,hipYaw:0,hipRoll:0,tilt:0,twist:0,lean:0,shrug:0,
+  jump:0,fling:0,cycle:0,speed:0,seated:0,brace:0,cower:0,still:0,hip:0,hipYaw:0,hipRoll:0,tilt:0,twist:0,lean:0,shrug:0,
   st:0,ct:1,sl:0,cl:1,sw:0,cw:1,neckX:0,neckY:0,neckZ:0,headX:0,headY:0,headZ:0,gaze:0,nod:0,cant:0,
   far:false,plain:false,reach:.5,beat:0,lag:0,floor:0,rise:0,jolt:0,turn:0,push:0,cough:0,phone:0,hand:-1,bend:0,aside:0,raised:false,now:0,q:null,who:null}
 // The state of mind of somebody who is only seen from far away.
@@ -98,6 +99,7 @@ function condition(a){
   g.cower=brace*(1-g.stride)
   g.squat=wound?(wound.down?down:.32*g.flinch):Math.max(mind.give,g.cower*.92,g.q[SQUAT])
   g.jump=mind.air
+  g.fling=mind.fling
   g.floor=fright.down
   g.rise=fright.up
   g.jolt=fright.jolt
@@ -153,16 +155,25 @@ function inChest(out,x,y,z){
   return out
 }
 
+// A point of the head, counted from the middle of the skull.
+function inHead(out,x,y,z){
+  const sin=sine(g.gaze),cos=cosine(g.gaze),down=sine(g.nod),level=cosine(g.nod),fore=z*level+y*down
+  out.x=g.headX+x*cos+fore*sin
+  out.y=g.headY+y*level-z*down
+  out.z=g.headZ+fore*cos-x*sin
+  return out
+}
+
 export const hipJoint=vec(),knee=vec(),ankle=vec(),shoulder=vec(),elbow=vec(),wrist=vec()
 export const sole={pitch:0,turn:0}
-const step=newFoot(),legs=[0,1].map(()=>({x:.5,y:.5,z:.5,pitch:.5,turn:.5,free:.5}))
+const step=newFoot(),legs=[0,1].map(()=>({x:.5,y:.5,z:.5,pitch:.5,turn:.5,free:.5,top:.5}))
 // The lower one of two heights, rounded off where they meet.
-const lower=(a,b,soft)=>.5*(a+b-Math.sqrt((a-b)*(a-b)+soft))
+const under=(a,b,soft)=>.5*(a+b-Math.sqrt((a-b)*(a-b)+soft))
 // Both ankles, and with them how high the pelvis can be. A leg that stands far
 // ahead or behind, or down in the road beside the curb, pulls it down.
 function ankles(pose){
   const {seated,squat,kneel,limp,limpSide,jump,floor,rise,who,stride}=g,{feet}=pose,effort=Math.min(1,g.speed*1.6)
-  let {hip}=g,held=hip
+  let {hip}=g
   // Rubble and curbs: the hips sink further while a foot still stands lower.
   let lowest=hip-.17
   if(feet)lowest+=Math.min(0,feet[0].height,feet[1].height)
@@ -201,12 +212,12 @@ function ankles(pose){
     const {t}=foot,load=foot.planted>=0?1:t<.25?smooth(1-4*t):t>.6?smooth(3*t-1.8):0
     const dx=x-HIP*s,dz=z+HIP*s*g.hipYaw,top=y+Math.sqrt(Math.max(.1,reach-dx*dx-dz*dz))-HIP*s*g.hipRoll+.2*(1-load)
     l.free=1-load
-    hip=lower(hip,top,soft)
-    if(foot.planted>=0)held=lower(held,top,soft)
+    hip=under(hip,top,soft)
+    l.top=foot.planted>=0?top:9
   }
   // A foot that is still in the air draws the pelvis down in good time, but
-  // only so fast.
-  if(hip<mind.least)hip=held<mind.least?held:mind.least
+  // only so fast. One on the ground does it at once.
+  if(hip<mind.least)hip=Math.min(mind.least,under(under(g.hip,legs[0].top,soft),legs[1].top,soft))
   // Nobody shoots up the moment that a foot leaves the ground.
   if(hip>mind.most)hip=mind.most
   g.hip=hip>lowest?hip:lowest
@@ -254,22 +265,20 @@ function clear(){
   g.wound=g.start=null
   g.q=REST
   g.raised=false
-  g.weight=g.guard=g.flinch=g.kneel=g.limp=g.squat=g.shift=g.jump=g.seated=g.brace=g.cower=g.still=
+  g.weight=g.guard=g.flinch=g.kneel=g.limp=g.squat=g.shift=g.jump=g.fling=g.seated=g.brace=g.cower=g.still=
     g.hipYaw=g.hipRoll=g.lean=g.shrug=g.floor=g.rise=g.jolt=g.phone=g.bend=g.aside=0
 }
 
 export function stance(a,pose,look,far=false){
-  const {style}=a,who=g.who=manner(style)
-  if(far&&ordinary(a)){
-    g.now=a.clock?a.clock.now:clock.time
-    measure(pose.speed,who)
-    return distant(pose,who)
-  }
-  const now=g.now=a.clock?a.clock.now:clock.time
-  g.plain=false
+  const {style}=a,who=g.who=manner(style),now=g.now=a.clock?a.clock.now:clock.time
   g.far=far
+  g.cycle=pose.phase
+  g.speed=pose.speed
   measure(pose.speed,who)
-  g.stride=gait.walk;g.run=gait.run;g.cycle=pose.phase;g.speed=pose.speed
+  if(far&&ordinary(a))return distant(pose,who)
+  g.plain=false
+  g.stride=gait.walk
+  g.run=gait.run
   g.turn=pose.turn||0
   g.push=pose.push||0
   g.seated=a.seated||0
@@ -294,6 +303,8 @@ export function stance(a,pose,look,far=false){
   g.headX=g.neckX+.07*g.lean
   g.headY=g.neckY+.176*cosine(bow)
   g.headZ=g.neckZ+.026+.03*who.old+.176*sine(bow)
+  // Until headTurn() says more, which nobody asks for from far away.
+  g.gaze=g.nod=0
   return g
 }
 // Eyes rest on one thing for a while, then move on to the next.
@@ -362,7 +373,7 @@ const reachFor=(p,weight,px,py,pz)=>draw(shoulder,elbow,wrist,p,weight,UPPER_ARM
 // little later. Hands that hold, shield or lean on something are drawn away
 // from that swing by a weight, one reason after the other.
 export function arm(s,a,face,origin,size,width){
-  const {q,who,run,stride,still}=g
+  const {q,who,run,stride}=g
   inChest(shoulder,s*.462*width,.447+g.shrug,0)
   if(a.role!=='civilian'&&a.aiming){
     // Solve both hand positions against the aimed weapon, even when
@@ -380,24 +391,25 @@ export function arm(s,a,face,origin,size,width){
   elbow.set(shoulder.x+s*UPPER_ARM*out,shoulder.y-UPPER_ARM*cosine(swing),shoulder.z+UPPER_ARM*sine(swing))
   wrist.set(elbow.x-s*UPPER_ARM*fold,elbow.y-FOREARM*cosine(flex),elbow.z+FOREARM*sine(flex))
   const base=s===1?0:RIGHT,busy=q[base]
-  if(!busy&&!g.jolt&&!g.brace&&!g.guard&&!g.floor&&!g.seated&&!g.jump)return
+  if(!busy&&!g.jolt&&!g.brace&&!g.guard&&!g.floor&&!g.seated&&!g.fling)return
   if(g.seated){
     // On a keyboard or a wheel, or in the lap of somebody who only sits there.
     const lap=a.lap||0
     reachFor(offset.set(s*(.165-.075*lap),g.neckY-.566+.294*g.seated-.115*lap,g.neckZ*.843+(.4-.075*lap)*g.seated),g.seated,s*.45,-.8,-.55)
   }
   if(busy){
-    const x=s*q[base+1],y=q[base+2],z=q[base+3],down=q[FLOOR]
+    const x=s*q[base+1],y=q[base+2],z=q[base+3],down=q[FLOOR],near=q[base+FACE]
     inChest(offset,x,y,z)
     if(down)offset.lerp(localC.set(x,y,z),down)
+    if(near)offset.lerp(inHead(localC,x,y,z),near)
     gesture(offset,s,a,who,g.now)
     reachFor(offset,busy,s*q[base+4],q[base+5],q[base+6])
   }
   react(s,a)
 }
 function react(s,a){
-  const {jump,brace,guard,floor,hurtSide}=g,{hands}=fright
-  if(jump)reachFor(offset.set(s*.442,g.headY+.13,g.headZ+.08),jump,s*.45,.1,-.9)
+  const {fling,brace,guard,floor,hurtSide}=g,{hands}=fright
+  if(fling)reachFor(offset.set(s*.442,g.headY+.13,g.headZ+.08),fling,s*.45,.1,-.9)
   if(hands){
     // The arm on the side of the bang comes up higher than the other one.
     const near=.5+.5*s*fright.side
@@ -406,8 +418,7 @@ function react(s,a){
   }
   if(brace){
     // Both hands come over the head, elbows out in front of the face.
-    offset.set(g.headX+s*.062,g.headY+.128,g.headZ-.012+s*.022)
-    reachFor(offset,brace,s*1.05,.1,.95)
+    reachFor(inHead(offset,s*.062,.128,-.012+s*.022),brace,s*1.05,.1,.95)
   }
   if(guard){
     // Cradle an injured arm across the coat. A leg hit shifts weight

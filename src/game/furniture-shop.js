@@ -63,10 +63,12 @@ function counter(room,style,t){
     k.model('till',-wide*.3,h+.04,z,0,{turn:TAU/2,variant:8})
     if(t.bar){
       k.model('espresso',wide*.24,h+.04,z-.06,0)
-      shelf(k,wide,1.1,.3,t.wood,t.wall,3)
-      k.parts.at(-1).p.y+=1.15
-      k.box(ROOM.CABINET,0,.47,.3,wide,.9,.56,t.wood,33)
-      k.solid(0,.47,.3,wide,.94,.58)
+      k.whole(()=>{
+        shelf(k,wide,1.1,.3,t.wood,t.wall,3)
+        k.parts.at(-1).p.y+=1.15
+        k.box(ROOM.CABINET,0,.47,.3,wide,.9,.56,t.wood,33)
+        k.solid(0,.47,.3,wide,.94,.58)
+      })
     }else{
       k.put('box',0,1.75,.03,1.2,.22,.02,0xe9dcc0,M.SIGN,label(t.sign))
       papers(k,rng,.3,h+.04,z,2)

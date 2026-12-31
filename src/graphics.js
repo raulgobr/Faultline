@@ -1,6 +1,7 @@
 import {Renderer} from './render/renderer.js'
 import {loadArt,releaseArt} from './render/art.js'
 import {SoftwareRenderer} from './game/software.js'
+import {roomShapes} from './game/furniture-shapes.js'
 import {CardClock,drained} from './game/card.js'
 import {renderSize} from './game/viewport.js'
 import {mark} from './game/progress.js'
@@ -10,6 +11,12 @@ const patience=6000        // milliseconds for the browser to give the context b
 const quarrel=120000       // three losses within this time end in the simple renderer
 const steady=180           // a window being dragged keeps its image until it rests
 
+// The simple renderer draws no baked models, but whoever furnishes a storey
+// asks for their sizes. Baking them would stop the game at the first door.
+async function furniture(pause){
+  roomShapes()
+  await pause('model')
+}
 // Owns the canvas, its WebGL context and whichever renderer is in use. When
 // the driver resets, the renderer is built again on the same canvas. When
 // WebGL cannot be used, a canvas renderer takes over. The run goes on.
@@ -120,7 +127,7 @@ export class Graphics{
     try{renderer=gl&&Renderer.open(gl,this.events.opening().quality)}
     catch(error){return this.refuse(gl,'The graphics driver rejected this renderer',error)}
     mark('passes')
-    const [images]=await Promise.all([loadArt({base:this.base,upright:!gl,done:()=>pause('picture')}),renderer?.model(pause)])
+    const [images]=await Promise.all([loadArt({base:this.base,upright:!gl,done:()=>pause('picture')}),renderer?renderer.model(pause):furniture(pause)])
     if(this.gl!==gl||gl?.isContextLost())return
     mark('pictures')
     if(!gl){

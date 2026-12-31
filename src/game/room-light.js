@@ -90,7 +90,7 @@ export function lampHarm(b,f){
   let left=0
   for(const t of row.tiles)if(t.alive)left++
   const lost=1-b.rows.length/(b.floorsAtStart??b.levels??b.rows.length)
-  return (1-left/(row.tiles.length||1))*2.6+lost*2+(row.scar?.12:0)
+  return (1-left/(row.tiles.length||1))*2.6+lost*2+(row.scar?.12:0)+(row.harm??0)
 }
 export function lampPower(b,f,time,harm=lampHarm(b,f)){
   if(harm<.1)return 1

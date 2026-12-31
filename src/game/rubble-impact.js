@@ -1,6 +1,7 @@
 import {MAT as M,UP,clamp,vec,quat,part,link} from './common.js'
 import {breakTile,fracture} from './structure.js'
 import {roofTile} from './roof-support.js'
+import {crushInside} from './indoor-damage.js'
 
 const pane=a=>a&&(a.mat===M.GLASS||a.mat>=M.FACADE&&a.mat<M.ROOF)
 
@@ -76,6 +77,8 @@ export function rubbleImpact(arena,a,b,p,normal,v,target,patch){
   const scrape=.5*a.mass*slideSq*.035
   const energy=face+Math.min(scrape,glancing?22:face*.23)
   if(energy<.11)return
+  // Partitions and desks give way on their own, the bay stays whole.
+  if(target.fitting&&a.kind!=='section'&&crushInside(arena,a,target,p,normal,v,energy))return
   // Ignore spawn overlap with the source structure. A slab falling back
   // onto its own stump must still be able to crush it.
   if(self&&a.kind!=='section'&&(closing<12||face<300))return

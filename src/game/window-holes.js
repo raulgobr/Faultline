@@ -29,31 +29,40 @@ function piers(width,f,{count,pier}){
   return Array.from({length:n+1},(_,i)=>[Math.max(-width/2,i*span-width/2-pier),Math.min(width/2,i*span-width/2+pier)])
 }
 const at=vec(),size=vec()
-// Shadow of one pane: wall below, above and between its windows.
-function castPane(batch,a,f,layout){
+// The wall of one pane below, above and between its windows, box by box. The
+// two vectors serve again for the next box.
+function walling(a,f,layout,put){
   const {sill,head}=layout
   const box=(x0,x1,y0,y1)=>{
     if(y1-y0<.03||x1-x0<.03)return
     at.set((x0+x1)/2,(y0+y1)/2-H/2,0).applyQuaternion(a.q).add(a.p)
-    batch.add('box',at,size.set(x1-x0,y1-y0,a.s.z),a.q)
+    put(at,size.set(x1-x0,y1-y0,a.s.z),a.q)
   }
   const half=a.s.x/2
   box(-half,half,0,sill)
   box(-half,half,head,H)
   for(const [x0,x1] of piers(a.s.x,f,layout))box(x0,x1,sill,head)
 }
-// Everything in a storey that stands open to the player and keeps out the sun.
-export function castStorey(batch,b,{f,row,plan,made}){
-  const layout=windowRow(b,f)
+// What is still solid of a pane that has lost its glass. One can climb
+// through the rest.
+export function emptyFrame(a,b,f){
+  const left=[]
+  walling(a,f,windowRow(b,f),(p,s,q)=>left.push({p:p.clone(),s:s.clone(),q}))
+  return left
+}
+// Everything in a storey that stands open to the player and keeps out the sun,
+// as far as it is still there. See indoor-pieces.js for the two lists.
+export function castStorey(batch,b,{f,row,shell,goods}){
+  const layout=windowRow(b,f),put=(p,s,q)=>batch.add('box',p,s,q)
   if(!row.scar)batch.add('box',row.slab.p,row.slab.s)
   for(const t of row.tiles)if(t.alive){
     if(row.scar)batch.add('box',t.slab.p,t.slab.s)
-    for(const a of t.parts)if(isPane(a))castPane(batch,a,f,layout)
+    for(const a of t.parts)if(isPane(a))walling(a,f,layout,put)
     else if(a.pillar)batch.add('box',a.p,a.s,a.q)
   }
-  const y=b.base+f*H
-  for(const w of plan.walls(f))if(row.tiles[w.i*b.nz+w.j]?.alive)
-    batch.add('box',at.set((w.x0+w.x1)/2,y+(w.y0+w.y1)/2,(w.z0+w.z1)/2),size.set(w.x1-w.x0,w.y1-w.y0,w.z1-w.z0))
-  for(const a of made.solids)batch.add('box',a.p,a.s,a.q)
+  for(const pieces of [shell,goods])for(const piece of pieces){
+    const {solid,bay,wall,thing}=piece
+    if(solid&&(wall||piece.goods&&!thing)&&row.tiles[bay]?.alive)put(solid.p,solid.s,solid.q)
+  }
   return batch
 }
