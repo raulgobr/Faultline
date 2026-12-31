@@ -52,7 +52,7 @@ function onWholeRoad(grid,{axis,street,x,z}){
   return !deck||deck.roadOpen&&!deck.revision
 }
 
-const listOf=({kind,paint,serial,axis,sign,street,speed,extra,p:{x,z}})=>({kind,paint,serial,axis,sign,street,speed,extra,x,z})
+export const listOf=({kind,paint,serial,axis,sign,street,speed,extra,p:{x,z}})=>({kind,paint,serial,axis,sign,street,speed,extra,x,z})
 function returning(line,eye,time){
   const back={...line,back:time+BACK+line.serial%SPREAD},{axis}=line,along=axis?'x':'z'
   // Not into the crossing traffic of a junction.
@@ -98,7 +98,7 @@ export class Surroundings{
     for(let n=Math.min(LINES,waiting.length);n>0&&most>0&&tries>0&&waiting.length;n--){
       if(++this.line>=waiting.length)this.line=0
       const plan=waiting[this.line],d=away(plan,eye),seen=inPicture(plan,eye,dir)
-      if(d>=(seen?AHEAD:BEHIND)&&!(plan.back<=arena.time&&d<EVER+GONE-AHEAD))continue
+      if(plan.from>arena.time||d>=(seen?AHEAD:BEHIND)&&!(plan.back<=arena.time&&d<EVER+GONE-AHEAD))continue
       // Whoever found his place taken before does not appear in front of the player.
       if(seen&&d<AT_ONCE&&!(this.rush>0))continue
       if(this.enter(arena,this.line))most--

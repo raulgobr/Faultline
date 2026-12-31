@@ -1,4 +1,4 @@
-# Faultline 0.11.0
+# Faultline 0.11.1
 
 **[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, pictures, sounds, fonts and notices. You can copy that single file to another computer.
 
@@ -19,6 +19,8 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 - **An elevated train** that derails when its track breaks.
 - **A seventh star.** Something very big comes for you.
 - **Music** that rises with the stars, and **gamepads**.
+
+Version 0.11.1 brings the traffic back after a flood. The lost cars are towed while you look elsewhere, and after two to three minutes the streets are busy again.
 
 ### Where to find the new places
 
@@ -71,7 +73,7 @@ Press **M** to go to any of them.
 - Photographed skies and surfaces with soft shadows and reflections. Press **G** to change the lighting.
 - Emergency crews with a job to do, and sound that depends on distance and weight.
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.11.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.10.1](archive/v0.10.1/Faultline.html), [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.11.1** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.10.1](archive/v0.10.1/Faultline.html), [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
 
 ## First flight
 

@@ -1,8 +1,8 @@
 # Faultline restart handoff
 
-Saved 31 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.11.0**: eleven ideas from a list and eight new districts, both ordered by the owner on the afternoon of 31 December.
+Saved 31 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.11.1**: eleven ideas from a list and eight new districts, both ordered by the owner on the afternoon of 31 December.
 
-**`Faultline.html` in the main folder is version 0.11.0.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the five looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
+**`Faultline.html` in the main folder is version 0.11.1.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the five looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
 
 ## Restart
 
@@ -20,7 +20,7 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.11.0**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.11.1**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, the human bodies and their clothes, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
@@ -29,7 +29,15 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 | [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+Older builds are in `archive/` (0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+
+## What changed since 0.11.0
+
+Version 0.11.1 followed on the same evening with one repair. After a flood the traffic did not come back: 124 cars stood across the lanes around the player for the rest of the run, and five minutes later 22 of 186 cars drove there, 78 of 190 before the water came. The tour had counted this ("1 of 148 cars drive") and still said PASS.
+
+- **`flood-tow.js`.** For every car that the water takes, `keep()` remembers the lane or the kerb where it was. When the water has gone, a line for each of them goes into the list of sleeping drivers (`trafficGrid.around.waiting`) with an earliest time `from`, spread over the 150 seconds in which the mud dries. The lost cars are towed in 45 % of that time, and only where nobody looks. Wrecks near the player stay, as traces of the flood.
+- Measured without a browser: after 160 seconds 358 cars drive in the whole city, 417 did before, and 200 without the repair. The number of cars never grows beyond the usual one.
+- `carOf()` takes a height `y` and a heading `q`, for parked cars and customers of a petrol station that come back to exactly their place.
 
 ## What changed since 0.10.1
 
@@ -136,7 +144,7 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.11.0.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.11.1.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
 6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=tank,ship`. An unknown name prints the list.
 7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.10.1/Faultline.html Faultline.html --browser=firefox`.
@@ -231,7 +239,7 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 - **Low quality.** The beams of headlights pass through houses.
 - **Graphics cards** that cannot hold a texture of 6144 pixels have no fallback for the light map of the whole world.
 
-### Ideas for 0.11.1
+### Ideas for the next version
 
 - Speed: skip cars outside the picture before blending, draw the far shores in fewer calls (0.11.0 makes about 150 more than 0.10.1, 96 of them for the shores), and give the tornado fewer loose bodies and a route along the streets.
 - The helicopter takes much damage when its body touches a wall in the first seconds.

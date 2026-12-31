@@ -191,11 +191,12 @@ export function traffic(city) {
   return cars
 }
 
-// Somebody from that list gets into his car, see traffic-around.js.
-export function carOf({kind,paint,serial,axis,sign,street,speed,x,z,outside},grid){
+// Somebody from that list gets into his car, see traffic-around.js. Whoever comes
+// with a heading `q` of his own belongs to the city and never goes back into the list.
+export function carOf({kind,paint,serial,axis,sign,street,speed,x,y,z,q,outside},grid){
   const car=new StreetCar(paint,kind,serial,!!speed)
-  Object.assign(car,{p:vec(x,car.s.y*.5+.035,z),q:rot(0,yawOf({axis,sign})),axis,sign,street,serial,speed,velocity:speed,
-    vehicle:true,peers:[],listed:true,outside})
+  Object.assign(car,{p:vec(x,y??car.s.y*.5+.035,z),q:q?.clone()??rot(0,yawOf({axis,sign})),axis,sign,street,serial,speed,velocity:speed,
+    vehicle:true,peers:[],listed:!q,outside})
   car.bridge=grid.deckOf(car)
   approach(car)
   return car

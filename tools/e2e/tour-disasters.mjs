@@ -114,10 +114,20 @@ async function ending(stage,kind,{before,over,rest,start}){
   await hands.jumpTo(3,96,'air')
   await hands.face(-.335,-.35,150)
   await stage.shoot('after')
-  await stage.ask(()=>__tour.mark(160))
-  await stage.wait(8)
-  const life=await stage.ask(()=>__tour.moved())
+  const life=await lifeAround(stage)
   stage.check(life.driving&&life.walking,'the city goes on, '+life.driving+' of '+life.cars+' cars drive, '+life.walking+' of '+life.people+' people walk',
     life.driving+' of '+life.cars+' cars, '+life.walking+' of '+life.people+' people')
+  if(kind!=='flood')return
+  // The water takes every car around the player. They are towed, and the drivers come
+  // back within two and a half minutes, see flood-tow.js.
+  await stage.wait(90)
+  const later=await lifeAround(stage),count=later.driving+' of '+later.cars+' cars drive'
+  stage.check(later.driving>Math.max(8,later.cars*.12),'the traffic comes back, '+count,'only '+count+' long after the flood')
+}
+// Who gets on within eight seconds, among those around the player.
+async function lifeAround(stage){
+  await stage.ask(()=>__tour.mark(160))
+  await stage.wait(8)
+  return stage.ask(()=>__tour.moved())
 }
 export const disasterChapters=Object.fromEntries(Object.keys(kinds).map(kind=>[kind,stage=>disaster(stage,kind)]))

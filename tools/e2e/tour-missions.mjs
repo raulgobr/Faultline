@@ -109,7 +109,8 @@ async function pull(stage){
     return player.flying||player.grounded?null:{y:player.eye.y,speed:-player.velocity.y}
   }
   await stage.reachGround()
-  await hands.hold(['Space'],900)
+  // High enough that a slow machine still sees two metres of the fall.
+  await hands.hold(['Space'],1800)
   await hands.press('KeyF')
   const from=await stage.until(null,2,'F did not end the flight',drop)
   const to=await stage.until(s=>from.y-s.y>2,3,'The player landed too early',drop)

@@ -3,7 +3,7 @@ import {gravity} from './gravity.js'
 import {onLand} from './world.js'
 import {pavement} from './crowd-routing.js'
 import {abandonCar,retireDriver} from './drivers.js'
-import {inView} from './spawn-sight.js'
+import {Towing} from './flood-tow.js'
 
 // What the water carries off. Near the player cars and light things of the
 // street become bodies of the solver: lift, drag and a righting moment act on
@@ -38,16 +38,15 @@ export class Floats{
     this.flood=flood
     this.arena=flood.arena
     this.drifting=[]
-    this.stranded=[]
+    this.tow=new Towing(this.arena)
     this.begin()
   }
   begin(){
     this.clock=this.cars=this.light=this.quota=0
   }
-  // Everything stays where it is. What lies far away and out of sight is
-  // cleared little by little, and the traffic finds its way again.
-  end(){
-    const {arena,drifting,stranded}=this
+  // Everything stays where it is, until it is towed within these seconds.
+  end(seconds){
+    const {arena,drifting}=this,stranded=[]
     for(const d of drifting){
       d.car.drift=null
       // Out in the harbour a car goes down, on land it stands on its wheels.
@@ -61,8 +60,12 @@ export class Floats{
       o.floated=undefined
     }
     drifting.length=0
+    this.tow.begin(stranded,seconds)
   }
-  dispose(){this.drifting.length=this.stranded.length=0}
+  dispose(){
+    this.drifting.length=0
+    this.tow.dispose()
+  }
 
   step(dt){
     const {arena,clock}=this,eye=arena.viewer??this.flood.origin
@@ -120,6 +123,7 @@ export class Floats{
   }
   // Whoever sits in it climbs out while there is time.
   leave(car,seen){
+    this.tow.keep(car)
     if(car.occupied&&!(seen&&abandonCar(this.arena,car,car.p)))retireDriver(this.arena,car)
   }
   launch(car,vx,vz,seen){
@@ -243,15 +247,6 @@ export class Floats{
     d.x=d.y=d.z=0
     p.y=pavement(p.x,p.z,this.arena.craters)+d.rest+s.y*.5
     lay(car.q,d.yaw,0,0)
-  }
-
-  // Once a second, long after the water has gone.
-  tidy(){
-    const {arena,stranded}=this,car=stranded.pop()
-    if(!car?.body||!arena.cars.includes(car))return
-    const eye=arena.viewer,x=car.p.x-(eye?.x??0),z=car.p.z-(eye?.z??0)
-    if(x*x+z*z>150*150&&!inView(arena,car.p,car.p.y+.6,car))arena.remove(car)
-    else stranded.unshift(car)
   }
 }
 const yawOf=q=>Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x))

@@ -104,5 +104,5 @@ test('without a flood nothing is done, and a new start finds no trace of the las
   assert.ok(flood.start({from:'south'}),'it can start again')
   flood.dispose()
   assert.equal(flood.parts.length,0)
-  assert.equal(flood.floats.stranded.length,0)
+  assert.equal(flood.floats.tow.lost.length,0)
 })

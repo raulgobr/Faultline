@@ -67,7 +67,7 @@ export class Flood{
   }
   stop(){
     if(!this.active)return
-    for(const part of this.parts)part.end?.()
+    for(const part of this.parts)part.end?.(DRIES)
     const mud=this.mud
     this.reset()
     this.mud=mud
@@ -126,15 +126,11 @@ export class Flood{
     for(let i=0;i<this.parts.length;i++)this.parts[i].step(dt)
     if(this.time>this.ebb+DRAIN+EBB)this.stop()
   }
-  // Mud dries, boats lie on land, lost cars are towed away.
+  // Mud dries, boats lie on land, lost cars are towed away, see flood-tow.js.
   after(dt){
     if(this.boats.ashore.length)this.boats.hold()
-    if(!(this.mud>0))return
-    this.mud=Math.max(0,this.mud-dt/DRIES)
-    if((this.towing=(this.towing??0)-dt)<0){
-      this.towing=1
-      this.floats.tidy()
-    }
+    if(this.mud>0)this.mud=Math.max(0,this.mud-dt/DRIES)
+    this.floats.tow.step(dt)
   }
   // Rectangles that stop a boat over flooded land, null for the usual shore.
   banks(boat){return this.boats.banks(boat)}

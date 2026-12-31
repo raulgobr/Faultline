@@ -11,12 +11,13 @@ await Physics.ready()
 // Broadway runs along x=0. The wave of these tests comes up it from the south.
 export const STREET=0
 export const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-// The middle island with somebody in it and a flood that can be wound forward.
-export function town(t,{people=false,police=false,eye=[STREET,1.7,30]}={}){
+// The middle island with somebody in it and a flood that can be wound forward. With
+// `areas` it is the whole world.
+export function town(t,{people=false,police=false,areas=false,eye=[STREET,1.7,30]}={}){
   const cues=[],arena=new Arena('free',(kind,p,size,dir,obj)=>{
     cues.push({kind,obj})
     arena.response?.event(kind,p,size)
-  })
+  },false,{areas})
   t.after(()=>arena.dispose())
   const player=new Player()
   player.eye.set(...eye)
