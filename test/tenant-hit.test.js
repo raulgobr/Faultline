@@ -316,3 +316,15 @@ test('nobody stays lying on the cushion of a sofa that is no longer there',t=>{
   run(3)
   assert.ok(hips(lying.person).y<floor+.32,'hips '+(hips(lying.person).y-floor).toFixed(2)+' m above the floor')
 })
+test('blood on the floor of a storey lies on its boards and rugs, not below them',t=>{
+  const {crowd,s,floor,run}=visit(t,26,2),list=s.tenants.filter(t=>t.seat.on===.42).slice(0,3)
+  for(const who of list)resolveContact(crowd,{tenant:who,p:who.pose.p.clone().add(vec(0,.95,0)),bodyPart:'torso',dist:1},vec(0,0,1),3.8,'auto')
+  run(8)
+  const flat=crowd.blood.marks.filter(m=>m.indoor),covers=s.parts.filter(a=>a.s.y<.05&&a.p.y>floor-.02&&a.p.y<floor+.06)
+  assert.ok(flat.length>=list.length&&covers.length>0)
+  for(const m of flat){
+    const back=new Map(covers.map(a=>[a,m.p.clone().sub(a.p).applyQuaternion(a.q.clone().conjugate())]))
+    const top=Math.max(0,...covers.filter(a=>Math.abs(back.get(a).x)<a.s.x/2&&Math.abs(back.get(a).z)<a.s.z/2).map(a=>a.p.y+a.s.y/2-floor))
+    assert.ok(m.p.y-floor>top+.004&&m.p.y-floor<top+.04,'a mark at '+(m.p.y-floor).toFixed(3)+' on a floor at '+top.toFixed(3))
+  }
+})
