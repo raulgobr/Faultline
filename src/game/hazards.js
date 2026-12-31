@@ -177,7 +177,7 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
       }
       if(!fast&&(!load||!pinned(a)))continue
       const power=clamp(speed.length()*.58,3,19)
-      if(obj.route)crowd.arena.score?.excuse?.(a)
+      if(obj.route||!obj.active&&fleeing(crowd.arena))crowd.arena.score?.excuse?.(a)
       if(obj.tyres)obj.tyres.struck=a
       const by=obj.vehicle||obj.military?byVehicle(obj):null
       if(by)thump(crowd,a,obj)
@@ -186,6 +186,9 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
     }
   }
 }
+
+// Whoever is run over on the way out of an earthquake is a victim of that.
+const fleeing=({disasters})=>!!disasters?.run&&!disasters.paid
 
 // Bound the sweep on the ground plan. The sum of the half extents is never
 // shorter than half the diagonal that trace() uses.
