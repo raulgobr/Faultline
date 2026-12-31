@@ -304,6 +304,7 @@ const cues={
   fire:(fx,p,r,dir,obj)=>ignite(fx,p,r,obj,!obj&&p.y>4.5),
   cannon:(fx,p,r,dir)=>gunshot(fx,p,dir,true),
   enemyShot:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
+  rifle:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
   arrival:teleport,vanish:teleport,
   missileLaunch:(fx,p,r,dir)=>launched(fx,p,dir),
   petrolBurn,petrolBlast

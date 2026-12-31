@@ -27,12 +27,15 @@ export class Manner{
     this.haste=1-.24*old
     // Long steps at a slow beat, or short quick ones.
     this.reach=between(.95,1.05)*(1-.09*old)
-    this.stoop=between(-.02,.065)+.17*old
+    this.brisk=1/(Math.sqrt(style.size)*this.reach)
+    this.stoop=between(-.03,.085)+.17*old
     this.chin=between(-.07,.08)
-    this.swing=between(.6,1.32)*(1-.35*old)
+    this.swing=between(.5,1.45)*(1-.35*old)
     this.left=between(.78,1.16)
     this.right=between(.78,1.16)*(style.bag?.62:1)
     this.elbow=between(.13,.33)
+    // Breathing, looking about, and weight that goes from leg to leg.
+    this.idle=1
     // Toes point out, and feet land close to the line that is walked.
     this.splay=between(.05,.2)*(1-.35*long)
     this.track=between(.036,.062)+.022*old
@@ -46,6 +49,13 @@ export class Manner{
     this.beat=between(.86,1.16)
     this.seed=TAU*roll()
     this.habit=roll()
+    // How far the arms hang from the body, and how much the hands turn in.
+    this.out=between(.05,.105)
+    this.fold=between(.05,.09)
   }
 }
 export const manner=style=>style.manner??=new Manner(style)
+// Somebody who stands exactly like the rest pose of the models: upright and
+// quite still, with the weight on both feet.
+export const NEUTRAL=Object.assign(new Manner({size:1,width:.4}),{age:35,old:0,pace:1,haste:1,reach:1,brisk:1,stoop:0,chin:0,swing:1,left:1,right:1,
+  elbow:.17,out:.15,fold:.03,idle:0,splay:.11,track:.05,base:.09,sway:1,bob:1,heel:1,lift:1,hand:-1,beat:1,seed:0,habit:0})

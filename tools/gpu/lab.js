@@ -116,10 +116,14 @@ function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,
   renderer.render(arena,view,effects,hand)
 }
 async function shot(options){
-  const {w=1600,h=900,settle=32}=options
+  const {w=1600,h=900,settle=32,ramp,lead=0}=options
   size(w,h)
   // Temporal passes need several frames of the same view to converge.
-  for(let i=0;i<Math.max(1,settle);i++)draw({...options,reset:i===0})
+  // A ramp puts the mask on after `lead` frames, while the city goes on.
+  for(let i=0;i<Math.max(1,settle);i++){
+    if(ramp)tick(1)
+    draw({...options,reset:i===0,...ramp&&{mask:ramp[Math.max(0,Math.min(i-lead,ramp.length-1))]}})
+  }
   gl.finish()
   const error=gl.getError()
   const blob=await new Promise(done=>canvas.toBlob(done,options.type||'image/png',options.q||.92))

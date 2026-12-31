@@ -1,5 +1,5 @@
 import {TAU,SOUND,limit,random} from './audio-space.js'
-import {HI,MID,LOW,rand,white,pole,ring,burst,shock,wander,stone,drive,finish} from './audio-paint.js'
+import {HI,MID,LOW,rand,white,pole,ring,burst,hiss,shock,wander,stone,drive,finish} from './audio-paint.js'
 
 // Guns, large charges and burning fuel: the recordings and how each event
 // layers them. Fields of a recipe are explained in audio-destruction.js.
@@ -48,15 +48,7 @@ export const armory={
   // and locks. Two clacks, and the second one is the heavier.
   pump:{count:3,seconds:.46,rate:MID,paint(out,rate){
     const back=rand(.052,.066),forward=back+rand(.135,.165)
-    const scrape=(from,to,level)=>{
-      const k=pole(5200,rate),low=pole(1500,rate),first=step(from,rate),n=step(to,rate)-first
-      let a=0,b=0
-      for(let i=0;i<n;i++){
-        const x=white(),u=i/n
-        a+=(x-a)*k;b+=(a-b)*low
-        out[first+i]+=(a-b)*level*u*Math.sqrt(1-u)*2.6*(.75+.25*Math.sin(TAU*i*130/rate))
-      }
-    }
+    const scrape=(from,to,level)=>hiss(out,step(from,rate),step(to-from,rate),rate,1500,5200,level*2.6,u=>u*Math.sqrt(1-u)*rand(.6,1))
     // No clack is one blow. Slide, bolt and shell stop one after another.
     const clack=(t,base,level)=>{
       for(let n=0,late=0;n<5;n++,late+=rand(.0016,.006)){
@@ -115,13 +107,7 @@ export const armory={
     burst(out,0,rate,9000,rand(.0022,.0032),.85)
     for(let i=0,at=rand(.0009,.002);i<8;i++,at+=rand(.0012,.0055))wave(at,rand(.00026,.0005),rand(.2,.62)*Math.exp(-at*80))
     // Its wake tears on for a moment.
-    const from=step(.001,rate),k=pole(7600,rate),low=pole(2100,rate)
-    let a=0,b=0
-    for(let i=from;i<out.length;i++){
-      const t=(i-from)/rate,x=white()
-      a+=(x-a)*k;b+=(a-b)*low
-      out[i]+=(a-b)*.42*Math.exp(-t/.016)
-    }
+    hiss(out,step(.001,rate),out.length,rate,2100,7600,.42,u=>Math.exp(-u*9.4))
     drive(out,2.6)
     finish(out,rate)
   }},
@@ -137,9 +123,7 @@ export const armory={
     clank(0,[310,560,910,1480,2350,3300],96,.075,.8)
     clank(rand(.1,.13),[1230,1960,2870,4100,5600],240,.16,.5)
     clank(rand(.24,.28),[980,1640,2520,3900],210,.1,.28)
-    const n=step(.24,rate),from=step(.62,rate),k=pole(1500,rate)
-    let a=0,b=0
-    for(let i=0;i<n;i++){a+=(white()-a)*k;b+=(a-b)*k;out[from+i]+=b*.8*Math.sin(Math.PI*i/n)}
+    hiss(out,step(.62,rate),step(.24,rate),rate,60,1100,.8,u=>Math.sin(Math.PI*u))
     clank(.87,[270,480,840,1350,2100],82,.06,1)
     drive(out,1.6)
     finish(out,rate)
@@ -172,12 +156,14 @@ export const armory={
     for(let i=0;i<34;i++){
       const t=.05+3*rand(0,1)**1.35,size=rand(0,1)**1.7*Math.exp(-t*.28),at=step(t,rate)
       const base=1500-1180*Math.sqrt(size),level=(.16+.8*size)*rand(.5,1)
-      strike(out,at,rate,[1,1.52,2.27,3.16,4.4].map(r=>base*r*rand(.93,1.07)),.02+.11*size,level*.55)
-      burst(out,at,rate,base*3.2,.004+.008*size,level*.5)
+      strike(out,at,rate,[1,1.52,2.27,3.16,4.4].map(r=>base*r*rand(.9,1.1)),.012+.05*size,level*.5)
+      burst(out,at,rate,base*3.2,.005+.012*size,level*.8)
+      burst(out,at,rate,base*.8,.02+.03*size,level*.5)
       if(size>.3)ring(out,at,rate,rand(62,120),.05,level*.7)
       // It bounces and rattles to rest.
       for(let n=0,gap=rand(.05,.16)*(.6+size),late=t+gap,soft=level*.4;n<5&&late<3.4;n++,gap*=.72,late+=gap,soft*=.55){
-        strike(out,step(late,rate),rate,[base*1.4,base*2.3,base*3.7],.013+.04*size,soft*.5)
+        strike(out,step(late,rate),rate,[base*1.4,base*2.3,base*3.7],.01+.022*size,soft*.5)
+        burst(out,step(late,rate),rate,base*3,.004,soft*.6)
       }
     }
     for(let i=0;i<46;i++)stone(out,step(.1+3*rand(0,1)**1.5,rate),rate,rand(0,1)**3,rand(.05,.24))
@@ -213,24 +199,25 @@ const own={at:'ear',sources:4,fade:.25,weight:1.6,send:.5,duck:true}
 const might=size=>limit((size/16)**.45,.78,1.25)
 export const arms={
   shotgun:{...own,gate:.2,loud:()=>1.1,play(s){
-    s.take('shotgun',{level:1.15,rate:random(.97,1.03)})
-    s.take('thump',{level:.72,rate:1.34})
+    s.take('shotgun',{level:.98,rate:random(.97,1.03)})
+    s.take('thump',{level:.6,rate:1.34})
     // Walls send it back. In the open there is little more than the shot.
-    s.take('roll',{level:.14+.46*s.built,rate:1.28,at:.05})
+    s.take('roll',{level:.03+.17*s.built,rate:1.5,at:.05})
   }},
   pump:{at:'ear',gate:.12,sources:1,most:2,fade:.12,weight:2,send:.16,loud:()=>.3,play(s){s.take('pump',{level:.42})}},
   shellDrop:{gate:.06,sources:1,most:2,fade:.1,send:.12,loud:()=>.12,play(s){s.take('hull',{level:.2,rate:random(.92,1.1)})}},
   // One shot of a soldier. Many fire at once, so each costs a single source,
   // and shots that arrive together count as one.
   // A gun on a vehicle says how much larger it is.
-  rifle:{gate:.042,sources:2,most:6,fade:.07,weight:1.15,send:.6,loud:size=>.7*limit(size,1,2)**.5,play(s){
+  // The street answers softly, or the bursts of a platoon would run together.
+  rifle:{gate:.045,sources:2,most:5,fade:.06,weight:1.3,send:.2,loud:size=>.52*limit(size,1,2)**.5,play(s){
     const large=limit(s.size,1,2)
-    s.take('rifle',{level:.95*large**.5,rate:random(.95,1.08)*large**-.4})
-    if(large>1.6)s.take('round',{level:.5,rate:1.1})
+    s.take('rifle',{level:.66*large**.5,rate:random(.95,1.08)*large**-.4})
+    if(large>1.6)s.take('round',{level:.4,rate:1.1})
   }},
   // `size` is how far the bullet misses the ear, in metres.
-  bulletPass:{gate:.05,sources:1,most:4,fade:.035,send:.3,loud:miss=>.62*limit(miss,.7,PASS)**-.6,play(s){
-    s.take('whip',{level:.8*limit(s.size,.7,PASS)**-.6,rate:random(.93,1.12)})
+  bulletPass:{gate:.06,sources:1,most:3,fade:.035,send:.08,loud:miss=>.4*limit(miss,.7,PASS)**-.6,play(s){
+    s.take('whip',{level:.5*limit(s.size,.7,PASS)**-.6,rate:random(.93,1.12)})
   }},
   // The main gun fires three metres from the head of the one who drives.
   tankShot:{...own,gate:.3,sources:6,fade:.7,weight:2.2,send:.7,loud:()=>1.5,play(s){
@@ -253,7 +240,7 @@ export const arms={
       s.take('fireball',{level:1.15*big,rate:.7*slow,at:.015})
       s.take('roll',{level:(.55+.4*s.built)*big,rate:.66*slow,deep:true,at:.12})
       s.take('roll',{level:(.25+.4*s.built)*big,rate:.88*slow,deep:true,at:random(.8,1.1)})
-      if(s.distance<260)s.take('scrap',{level:.62*big,at:random(.75,1.1)})
+      if(s.distance<260)s.take('scrap',{level:.55*big,at:random(.75,1.1)})
       if(s.distance<130)s.take('debris',{level:.4*big,rate:.9,at:.35})
     }},
   // A pump or a broken main catches. The flame itself is in audio-scape.js.

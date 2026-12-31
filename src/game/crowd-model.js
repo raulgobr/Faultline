@@ -4,11 +4,11 @@ import {outfit} from './crowd-outfit.js'
 import {PartPool,Frame,SKIN,HAIR,COAT,CLOTH,SHOE} from './crowd-rig.js'
 import {stance,headTurn,turnChest,turnHead,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from './crowd-pose.js'
 import {drawFallen} from './crowd-fallen.js'
-import {LEAN} from './crowd-bones.js'
+import {LEAN,BONE} from './crowd-bones.js'
+import * as weapon from './crowd-weapons.js'
 
 export {FallPose,pedestrianHead} from './crowd-pose.js'
 export const BLACK=0x202126
-const gunmetal=0x252933,chrome=0xa9afb4
 const body=new Frame(),chest=new Frame(),skull=new Frame(),seat=new Frame()
 const unwind=quat(),offset=vec(),localA=vec(),localB=vec(),localC=vec(),spin=quat()
 
@@ -19,7 +19,7 @@ const mid={thigh:'midLimb',shin:'midLimb',calf:'midLimb',boot:'midShoe',left:'mi
   thighCap:.706,shinCap:.706,calfCap:.706}
 
 // Nothing about this person happens too fast for a pose that is a picture old.
-const steady=a=>!a.dead&&!a.airborne&&!a.aiming&&!a.jet&&!(a.recover>0)
+const steady=a=>a.role==='civilian'&&!a.dead&&!a.airborne&&!(a.recover>0)
 
 export class CrowdRig extends PartPool{
   constructor(){
@@ -61,9 +61,11 @@ export class CrowdRig extends PartPool{
   }
   luggage(frame,style,look){
     if(!style.bag||!look.civilian)return
-    const width=style.width/.4
-    look.satchel?this.put(frame,.21*width,-.03,-.02,.1,.22,.28*look.waist,style.bag,'satchel',CLOTH):
-      this.put(frame,0,.27,-.18*look.waist,.29*width,.4,.17*look.waist,style.bag,'pack',CLOTH)
+    // A smooth body wears the straps as a part of its clothes, and its back
+    // lies further in front.
+    const width=style.width/.4,bare=this.bodies
+    look.satchel?this.put(frame,.21*width,-.03,-.02,.1,.22,.28*look.waist,style.bag,bare?'satchelBare':'satchel',CLOTH):
+      this.put(frame,0,.27,-.18*look.waist+(bare?.03:0),.29*width,.4,.17*look.waist,style.bag,bare?'packBare':'pack',CLOTH)
   }
   // Belts and reflective tape. The sizes are the girth of the cloth at that
   // height plus the 3.5% by which a ring of twelve flat sides cuts inside it.
@@ -185,13 +187,15 @@ export class CrowdRig extends PartPool{
     if(a.dead){
       // A smooth body needs its knees and elbows at any distance.
       drawFallen(this,a,bodies?Math.min(lod,1):lod)
-      if(a.coverage<1)for(let i=first;i<this.count;i++)this.list[i].coverage=a.coverage
+      if(bodies?.posed)weapon.dropped(this,a,outfit(a.style,a.occupation??a.role),bodies.joints[BONE.handR],lod)
+      if(a.coverage<1)this.fade(a.coverage,first)
       if(bodies)this.close(a,first,0,a.p)
       return
     }
     // Crew members keep their uniforms when their role changes on retreat.
     const {style}=a,{size}=style,look=outfit(style,a.occupation??a.role)
-    const g=stance(a,pose,look),{shift,start,weight}=g
+    const g=stance(a,pose,look,lod===2),{shift,start,weight}=g,armed=weapon.take(a,look)
+    if(armed)weapon.shoulderIt(g)
     let {x:sin,z:cos}=pose.face
     if(a.bodyYaw){
       const s=Math.sin(a.bodyYaw),c=Math.cos(a.bodyYaw),x=sin*c+cos*s
@@ -205,6 +209,7 @@ export class CrowdRig extends PartPool{
     body.at(chest.p,0,g.hip,0)
     if(start)chest.copyTurn(spin.copy(chest.q).slerp(start.coat,weight))
     if(sample)sample.coat?.copy(chest.q)
+    if(armed)weapon.place(a,chest,pose.p)
     const trunk=this.count,fine=lod<2&&!bodies
     this.torso(chest,style,look,lod)
     if(fine)this.mark(a,chest,trunk)
@@ -225,22 +230,31 @@ export class CrowdRig extends PartPool{
     }
     this.bodyPart='arm'
     // Far away the arms of a walker are part of the coat.
-    if(bodies||lod<2||g.run>.4||g.brace>.2||a.aiming||g.jump||g.raised)for(let s=-1;s<2;s+=2){
+    if(bodies||lod<2||g.run>.4||g.brace>.2||armed||g.jump||g.raised)for(let s=-1;s<2;s+=2){
       arm(s,a,pose.face,body.p,size,style.width)
+      // An injured arm lets go of the weapon, unless there is one to fire.
+      const holds=armed&&(s<0||a.aiming||!g.guard)
+      if(holds)weapon.reach(s,body,size)
       if(start)start.blend(s<0?3:9,shoulder,elbow,wrist,weight,unwind,-shift)
       if(sample)sample.record(s,false,shoulder,elbow,wrist,body.q,body.p)
       if(lod===2&&!bodies)this.limb(body,shoulder,wrist,.1,.7,style.coat,'farLimb',CLOTH)
       else{
         const palm=this.arms(body,style,look,s,lod)
+        if(holds)weapon.grasp(palm,s,body,!bodies)
         if(g.phone&&s===g.hand&&lod<2)this.phone(palm,size)
       }
     }
     this.bodyPart=null
-    if(a.role!=='civilian'&&a.aiming)this.weapon(a,look,lod)
+    if(armed)weapon.show(this,lod)
+    if(a.coverage<1)this.fade(a.coverage,first)
     if(bodies){
       bodies.heading=body.q
       this.close(a,first,LEAN,pose.p)
     }
+  }
+  // The parts drawn since `first` show only this share of their pixels.
+  fade(share,first){
+    for(let i=first;i<this.count;i++)this.list[i].coverage=share
   }
   // Ends a smooth body. What it carries moves along with its trunk.
   close(a,first,lean,p){
@@ -255,17 +269,19 @@ export class CrowdRig extends PartPool{
   }
   // The bag of somebody whose pose serves once more.
   carry(a,p){
-    const {style,figure}=a
+    const {style,figure}=a,first=this.count
     if(!style.bag||!figure.trunk)return
     chest.size=style.size
     chest.copyTurn(figure.trunk.q)
     chest.p.copy(figure.trunk.p).add(p)
     this.luggage(chest,style,outfit(style,a.occupation??a.role))
+    if(a.coverage<1)this.fade(a.coverage,first)
   }
   face(a,g,pose,look,lod,sin,cos,sample){
     if(lod===2)skull.copyTurn(body.q)
     else{
       headTurn(a,look)
+      g.cant+=weapon.cheek()
       turnHead(skull,sin,cos)
     }
     body.at(skull.p,g.headX,g.headY,g.headZ)
@@ -280,24 +296,6 @@ export class CrowdRig extends PartPool{
     }
     this.head(skull,a.style,look,lod)
   }
-  weapon(a,look,lod){
-    const fire=!!look.tank
-    const barrel=localA.copy(a.nozzle).addScaledVector(a.aim,fire?.19:.45)
-    const stock=localB.copy(a.nozzle).addScaledVector(a.aim,fire?-.12:-.33)
-    this.segment(stock,barrel,fire?.097:.054,fire?chrome:gunmetal)
-    if(fire)return
-    this.segment(stock,a.nozzle,.108,gunmetal,'box')
-    localC.copy(a.nozzle).addScaledVector(UP,-.15)
-    this.segment(localC,a.nozzle,.058,BLACK,'box')
-    if(lod)return
-    localC.copy(a.nozzle).addScaledVector(a.aim,.227)
-    this.segment(a.nozzle,localC,.083,BLACK,'drum')
-    localC.copy(barrel).addScaledVector(a.aim,-.074)
-    this.segment(localC,barrel,.064,0x3c4041,'drum')
-    localA.copy(a.nozzle).addScaledVector(UP,.081)
-    localB.copy(localA).addScaledVector(a.aim,-.113)
-    this.segment(localA,localB,.046,0x3f4544,'drum')
-  }
   hose(person){
     const {unit,nozzle}=person,a=localA.copy(unit.p)
     a.y=.77
@@ -308,7 +306,7 @@ export class CrowdRig extends PartPool{
       b.y=Math.max(.079,b.y-bend*2.7)
       b.x+=Math.sin(f*7)*.51
       b.z+=Math.cos(f*9)*.39
-      if(i===7)b.copy(nozzle)
+      if(i===7)b.copy(nozzle).addScaledVector(person.aim,-.15)
       this.segment(a,b,.068,0x923321)
       a.copy(b)
     }

@@ -7,13 +7,13 @@ export {strideLength,grounded} from './crowd-gait.js'
 // How bodies get going, turn and stop, on the simulation clock, and the pose
 // in between two decisions for the display. Legs can only push so hard: in
 // m/s², and rad/s and rad/s² for turning round.
-const CALM={push:4.4,turn:3.3,twist:22},FEAR={push:13,turn:7.5,twist:65}
-const vigour=a=>a.panic>0||a.role!=='civilian'?FEAR:CALM
+const CALM={push:4.4,turn:3.3,twist:22},FEAR={push:13,turn:7.5,twist:65},LEAP={push:30,turn:7.5,twist:65}
+const vigour=a=>a.dodge?LEAP:a.panic>0||a.role!=='civilian'?FEAR:CALM
 export function propel(a,wish,dt){
   const {v}=a,limit=vigour(a),k=1-Math.exp(-dt*9),off=Math.abs(a.turn)
   // Whoever has to turn round slows down first, and sets off once they face
   // the new way. Nobody walks backwards into it.
-  const ready=off>.6?Math.max(limit===FEAR?.45:.2,1.3-.5*off):1
+  const ready=off>.6&&limit!==LEAP?Math.max(limit===FEAR?.45:.2,1.3-.5*off):1
   const x=wish.x*ready-v.x,z=wish.z*ready-v.z,d=Math.sqrt(x*x+z*z)*k,most=limit.push*dt
   const share=d>most?k*most/d:k
   // What the legs push forward with is what the body leans into.
@@ -24,8 +24,8 @@ export function propel(a,wish,dt){
 }
 // At the start of a game the streets are not full of people who all set off at
 // the same moment. They are on their way already.
-export function underWay(a){
-  a.v.copy(a.face).multiplyScalar(a.pace*manner(a.style).pace)
+export function underWay(a,haste=1){
+  a.v.copy(a.face).multiplyScalar(a.pace*manner(a.style).pace*haste)
   a.speed=Math.sqrt(a.v.x*a.v.x+a.v.z*a.v.z)
 }
 // Turn towards a direction. The rate itself builds up and dies down, and what
@@ -208,7 +208,7 @@ export function displayWalk(a,view,dt,lod,field){
   if(!flat)pose.p.y=field?.heightAt(x,z)??(.02+.2*lift(.5+curbDistance(x,z)/.96))
   const feet=pose.feet=m.feet??=[newFoot(),newFoot()]
   if(view.resetMotion)feet[0].cycle=feet[1].cycle=-9
-  measure(pose.speed,size,who)
+  measure(pose.speed,who)
   const splay=who.splay*(1-.6*gait.run)
   plant(feet[0],-1,pose.phase,size,splay,field,flat)
   plant(feet[1],1,pose.phase+Math.PI,size,splay,field,flat)

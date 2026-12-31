@@ -254,16 +254,42 @@ export function advanceDrill(car,drill,dt,grid){
   return done
 }
 
+// Someone who stands in the queue ahead of a siren rolls on a little and turns
+// out of the way, as far as the next bumper allows.
+const nudge=.55
+function squeeze(car,edge,dt,grid){
+  const left=edge-car.sway
+  if(left<.02)return
+  const lane=grid?.lanes[laneIndex(car.street,car.sign)],next=lane?.[car.slot]===car?lane[car.slot+1]:null
+  const room=next?next.along-car.along-(car.s.z+next.s.z)*.5-1:1
+  const shift=Math.min(left,nudge*dt),right=car.sign*(car.axis?1:-1)
+  car.sway+=shift
+  car.lean=Math.min(.13,left*.3)
+  car.p[car.axis?'z':'x']+=right*shift
+  if(room>0&&!car.turn)car.p[car.axis?'x':'z']+=car.sign*Math.min(room,shift*.7)
+  if(car.turn)car.turn.origin=car.p[car.axis?'z':'x']
+  face(car)
+}
+function face(car){
+  const across=car.axis?-car.sign:car.span&&car.outside?-(car.ramp||0):0
+  car.q.setFromAxisAngle(UP,Math.atan2(across,car.axis?0:-car.sign)-car.lean)
+  follow(car)
+}
+
 // Steer toward the kerb while braking and stop there at a slight angle. The
 // driver returns to the lane while driving on, or takes the offset into a turn.
 const lean=.2
-export function pullOver(car,edge,dt){
+export function pullOver(car,edge,dt,urgent=false,grid=null){
   const {turn}=car
-  if(turn?.travel||car.span||car.deck||car.quay){
+  // The harbour roads have lanes of their own, see quay-traffic.js.
+  if(car.quay)return
+  if(turn?.travel||(car.span||car.deck)&&!urgent&&!car.sway){
     car.sway=car.lean=0
     return
   }
   const run=car.velocity*dt
+  // At a crawl nobody gets anywhere by steering.
+  if(urgent&&car.velocity<1.6)return squeeze(car,edge,dt,grid)
   if(run<=0)return
   car.lean+=clamp(clamp((edge-car.sway)*.4,-lean,lean)-car.lean,-lean*run,lean*run)
   let shift=Math.sin(car.lean)*run
@@ -275,6 +301,5 @@ export function pullOver(car,edge,dt){
   car.sway+=shift
   car.p[side]+=right*shift
   if(turn)turn.origin=car.p[side]
-  car.q.setFromAxisAngle(UP,Math.atan2(car.axis?-car.sign:0,car.axis?0:-car.sign)-car.lean)
-  follow(car)
+  face(car)
 }

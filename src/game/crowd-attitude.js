@@ -43,8 +43,8 @@ const READ=add(1.7,[1,.045,.34,.26,.5,-1,-.1],null,{nod:.4,tilt:.03,phone:1})
 const TYPE=add(1.7,[1,.045,.32,.26,.5,-1,-.1],[1,.03,.315,.265,.5,-1,-.1],{nod:.42,tilt:.04,phone:1})
 const CALL=add(1.8,[1,.125,.612,.055,.45,-1,.25],null,{nod:.05,phone:1})
 const STRAP=add(1.6,[1,.1,.39,.125,.55,-1,-.1])
-const FILM=add(2,[1,.02,.6,.37,.6,-1,.1],null,{phone:1})
-const FILM_BOTH=add(2,[1,.02,.6,.37,.6,-1,.1],[1,.01,.585,.375,.6,-1,.1],{phone:1})
+const FILM=add(2,[1,.05,.51,.34,.55,-1,.1],null,{phone:1})
+const FILM_BOTH=add(2,[1,.065,.52,.34,.7,-1,.1],[1,.085,.47,.33,.7,-1,.1],{phone:1})
 const POINT=add(2.6,[1,.16,.48,.56,.5,-1,0],null,{twist:.1})
 const SHADE=add(2.2,[1,.1,.755,.13,1,-.1,.2],null)
 const GASP=add(3,[1,.075,.565,.135,.5,-1,.2],[1,.07,.55,.14,.5,-1,.2],{shrug:.02})
@@ -66,6 +66,10 @@ const TALK_ONE=add(2,[1,.13,.26,.23,.6,-1,-.4],[1,.185,-.015,.07,.55,-.2,-1])
 const CARRY=add(1.8,[1,-.32,.38,-.09,.4,-1,-.6],[1,.05,.4,.2,.6,-1,-.2],{lean:-.06})
 const HELD=add(1.8,[1,.42,.47,.05,.3,-.7,-1],[1,.04,.12,.16,.7,-.6,-.4],{lean:.1,tilt:.08,nod:.12})
 const LEFT=rows.map(mirror)
+export const REST=rows[NONE]
+// Which hand does it is a matter of habit. Two who walk arm in arm use the one
+// on the side of the other: these rows have the patient on the left.
+const table=(a,who,id)=>(id===CARRY?a.grip>0:id===HELD?!(a.grip>0):who.hand<0)?rows:LEFT
 export const ATTITUDES={CROSSED,HIPS,POCKETS,READ,CALL,FILM,FILM_BOTH,POINT,GASP,FREEZE,COUGH,SLEEVE,WINDED,HELP,TREAT,SEARCH,HALT,CROUCH,TALK,CARRY,HELD}
 
 // Something else every few seconds, the same for everyone who looks.
@@ -129,26 +133,30 @@ function choose(a,pose,who,now,wind){
 // The other four go from 0 to 1: how far the knees give after a landing, how
 // far the legs hang in the air, how much a leg is spared, and fear.
 export const poise={q:rows[0],id:0,share:1,wind:0,give:0,air:0,limp:0,fear:0,nod:0}
-const give=a=>a.injury?0:clamp((a.recover||0)/.48,0,1)
-const spared=a=>a.injury||a.down>0?0:(a.limp||0)*.8
+const give=a=>a.injury||!a.recover?0:Math.min(1,a.recover/.48)
+const spared=a=>a.injury||a.down>0||!a.limp?0:a.limp*.8
+// The same without a memory: for somebody behind glass, or so far away that
+// only raised arms can be seen.
+export function glimpse(a,pose,who,now,far=false){
+  const id=far&&!a.act?NONE:choose(a,pose,who,now,0)
+  poise.id=id
+  poise.q=table(a,who,id)[id]
+  poise.share=1
+  poise.wind=0
+  poise.give=give(a)
+  poise.air=a.airborne?1:0
+  poise.limp=spared(a)
+  poise.fear=a.panic>0?1:0
+  poise.nod=a.nod||0
+  return poise
+}
 export function attitude(a,pose,who,now){
-  const m=a.motion,table=who.hand<0?rows:LEFT
-  if(!m){
-    poise.id=choose(a,pose,who,now,0)
-    poise.q=table[poise.id]
-    poise.share=1
-    poise.wind=0
-    poise.give=give(a)
-    poise.air=a.airborne?1:0
-    poise.limp=spared(a)
-    poise.fear=a.panic>0?1:0
-    poise.nod=a.nod||0
-    return poise
-  }
+  const m=a.motion
+  if(!m)return glimpse(a,pose,who,now)
   const dt=now-m.at,known=m.at>=0&&dt>=0&&dt<.7
   if(dt||!known){
     m.at=now
-    if(known)live(m,a,pose,who,now,dt,table)
+    if(known)live(m,a,pose,who,now,dt)
     else{
       m.id=m.last=choose(a,pose,who,now,0)
       m.eased=1
@@ -169,11 +177,11 @@ export function attitude(a,pose,who,now){
   poise.limp=m.limp
   poise.fear=m.fear
   poise.nod=m.nod
-  poise.q=s<1?m.blend:table[m.id]
+  poise.q=s<1?m.blend:table(a,who,m.id)[m.id]
   return poise
 }
-const towards=(from,to,most)=>from<to?Math.min(to,from+most):Math.max(to,from-most)
-function live(m,a,pose,who,now,dt,table){
+const towards=(from,to,most)=>from===to?to:from<to?Math.min(to,from+most):Math.max(to,from-most)
+function live(m,a,pose,who,now,dt){
   // Out of breath after a run, and for a good while after it.
   m.wind=clamp(m.wind+dt*(pose.speed>2.6?.16:-.045),0,1)
   m.give=towards(m.give,give(a),dt*5)
@@ -182,17 +190,17 @@ function live(m,a,pose,who,now,dt,table){
   m.fear=towards(m.fear,a.panic>0?1:0,dt*2.5)
   m.nod=towards(m.nod,a.nod||0,dt*3)
   const id=choose(a,pose,who,now,m.wind)
-  if(id!==m.id)leave(m,id,table)
+  if(id!==m.id)leave(m,id,table(a,who,m.id)[m.id])
   if(m.eased<1){
     m.eased=Math.min(1,m.eased+dt*Math.max(pace[id],pace[m.last]*.8))
-    blend(m,table[id])
+    blend(m,table(a,who,id)[id])
   }
 }
 // Start from wherever the hands are by now, also in the middle of a change.
-function leave(m,id,table){
+function leave(m,id,held){
   m.from??=new Float64Array(SIZE)
   m.blend??=new Float64Array(SIZE)
-  m.from.set(m.eased<1?m.blend:table[m.id])
+  m.from.set(m.eased<1?m.blend:held)
   m.last=m.id
   m.id=id
   m.eased=0
@@ -214,7 +222,7 @@ export function gesture(out,s,a,who,now){
   const {id,share}=poise,main=s===who.hand,t=now*who.beat+who.seed
   if(id===FILM||id===FILM_BOTH||id===POINT){
     // Follow what they look at, up a building or along the street.
-    const e=clamp(-(a.nod||0),-.2,.95),reach=(id===POINT?.56:.4)*share
+    const e=clamp(-(a.nod||0),-.2,.95),reach=(id===POINT?.56:.36)*share
     if(id!==POINT||main){
       out.y+=reach*Math.sin(e)+.004*wave(t*3.1)
       out.z-=reach*(1-Math.cos(e))
