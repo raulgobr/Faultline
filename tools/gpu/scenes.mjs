@@ -33,6 +33,7 @@ import {land,horizon} from './land.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,railnight} from './train.mjs'
+import {areaPier,wheelRun} from './area-pier.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -146,6 +147,7 @@ export const groups={
   flood,floodlook,
   areaFort,areaFortNear,
   rail,railnight,
+  areaPier,wheelRun,
   wheels,garage,crowns,
   land,horizon,
   docks,

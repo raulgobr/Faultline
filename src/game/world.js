@@ -71,7 +71,7 @@ export const AREAS=[
     // The lanes inside are cobbled and closed to cars.
     streets:[[0,9,-3,3],[0,12,-3,3],[0,14,-3,3],[1,-3,9,14],[1,-1,9,14],[1,1,9,14],[1,3,9,14]]},
   {id:'pier',name:'Brightwater Pier',land:EAST,left:9,right:14,top:3,bottom:9,
-    streets:[[0,9,3,9],[0,14,3,9],[1,6,9,14],[1,9,9,14],[0,12,3,9]]},
+    streets:[[0,9,3,9],[0,14,3,9],[1,6,9,14],[1,9,9,14],[0,10,3,6]]},
   // Across the new south bridge.
   {id:'airport',name:'Breakwater Field',land:SOUTH,left:-5,right:5,top:9,bottom:14,
     streets:[[1,9,-5,5],[0,-5,9,11],[0,1,9,11],[0,5,9,11],[1,11,-5,5]]},
