@@ -13,8 +13,10 @@ const charge={round:4,cut:1.6}
 // Shares of its strength at which a boat burns, and at which its engine stops
 // and the water starts to win.
 const BURNS=.72,DEAD=.46
-// With the player at the wheel it goes on for longer, on half its power.
-const DRIVEN=.18
+// With the player at the wheel it goes on for longer, on half its power, and
+// blasts take only this share. Rounds, shells and what a missile does besides
+// are counted by pilot.js.
+const DRIVEN=.18,BRACED=.3
 // Metres within which a boat hears a blast, and seconds until it is calm.
 const HEARD=150,CALM=11
 // Parts that holes and wreckage may add to a boat, and metres between windows.
@@ -414,14 +416,14 @@ function expose(arena,boat,p,radius,direct,hit,shot){
   const at=intoHull(boat,p),dist=direct?0:nearest(boat,at,point)
   if(dist>radius*1.7)return
   const world=direct?p.clone():point.clone().applyQuaternion(boat.q).add(boat.p)
-  const meteor=direct&&shot?.kind==='meteor'
-  const loss=meteor?boat.maxHp*2:4.2*radius*(1-dist/(radius*1.7))**1.3
+  const meteor=direct&&shot?.kind==='meteor',driven=arena.physics.driven===boat
+  const loss=meteor?boat.maxHp*2:4.2*radius*(1-dist/(radius*1.7))**1.3*(driven?BRACED:1)
   if(loss<.6)return
   const normal=direct&&hit.normal?.lengthSq()>.1?hit.normal:p.clone().sub(world)
   if(normal.lengthSq()<.01)normal.set(0,1,0)
   // Pressure alone dents the plating. Only a blast close by tears it open.
   strikeBoat(arena,boat,world,normal.clone().normalize(),loss,dist<radius*.45?radius:0,meteor)
-  if(arena.physics.driven!==boat)arena.award(world,Math.min(600,loss*9))
+  if(!driven)arena.award(world,Math.min(600,loss*9))
 }
 export function boatImpact(arena,o,other,p,n,speed){
   if(!o.afloat||speed<3||!other.mass||other.wreckOf===o||other.kind==='boat')return
