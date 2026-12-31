@@ -82,6 +82,9 @@ export class Charges{
     let best=null,least=PINCH
     for(const c of this.list){
       if(!c.hold)continue
+      // Trains have moved on since the last look at it.
+      const carrier=carrierOf(c.hold)
+      if(carrier)poseOn(c.hold,carrier,c.p,c.q)
       spot.subVectors(c.p,origin)
       const along=spot.dot(way)
       if(along<0||along>sight+.12)continue
@@ -236,6 +239,7 @@ export class Charges{
       const c=this.list[i],carrier=c.hold&&carrierOf(c.hold)
       if(carrier)poseOn(c.hold,displayed(carrier,view),spot,lean)
       else{spot.copy(c.p);lean.copy(c.q)}
+      if(carrier?.rail)trail(carrier,view,spot)
       const dx=spot.x-eye.x,dy=spot.y-eye.y,dz=spot.z-eye.z
       if(dx*dx+dy*dy+dz*dz>FAR*FAR||!scene.visible(dx,dy,dz,.3))continue
       const model=scene.model(placedParts(i+1,this.lit(c,i)))
@@ -254,4 +258,11 @@ export class Charges{
     this.run=this.plan=this.player=this.arena=null
     this.hint.dispose()
   }
+}
+// Cars on the rails are drawn where they were a moment ago, see `draw` in
+// train.js. Forward is -z.
+function trail(car,view,at){
+  const late=view.alpha==null||view.resetMotion?0:(1-view.alpha)/60
+  const rake=late&&car.rail.rakes.find(a=>a.cars.includes(car))
+  if(rake?.v)at.addScaledVector(dir.set(0,0,1).applyQuaternion(car.q),rake.v*late)
 }

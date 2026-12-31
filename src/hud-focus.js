@@ -29,6 +29,22 @@ export function neighbour(boxes,from,way){
 }
 
 const boxOf=node=>node.getBoundingClientRect()
+// A step up or down goes from line to line. What stands at the end of a line counts
+// with its whole width, or whoever comes down on the other side would step over it.
+const lineOf=node=>node.closest('label,.tab-row')??node
+function placeOf(node){
+  const {left,right}=boxOf(lineOf(node)),{top,bottom}=boxOf(node)
+  return {left,right,top,bottom}
+}
+const middle=node=>{
+  const {left,right}=boxOf(node)
+  return left+right
+}
+// Of all that stands in the line that was reached, what is nearest above or below.
+function nearest(line,from){
+  const at=middle(from),off=node=>Math.abs(middle(node)-at)
+  return line.reduce((a,b)=>off(b)<off(a)?b:a)
+}
 export const reachable=root=>[...root.querySelectorAll(USABLE)].filter(node=>{
   const {width,height}=boxOf(node)
   return width>0&&height>0
@@ -68,8 +84,9 @@ export function steer(root,way){
     if(!adjust(node,1))node.click()
     return true
   }
-  if((way==='left'||way==='right')&&adjust(node,way==='right'?1:-1))return true
-  const next=neighbour(list.map(boxOf),now,way)
-  focusOn(list[next])
-  return next!==now
+  const across=way==='left'||way==='right'
+  if(across&&adjust(node,way==='right'?1:-1))return true
+  const next=list[neighbour(list.map(across?boxOf:placeOf),now,way)]
+  focusOn(across||next===node?next:nearest(list.filter(n=>lineOf(n)===lineOf(next)),node))
+  return next!==node
 }

@@ -59,7 +59,11 @@ export async function openFirefox({width,height,probe,downloads}){
     page.on('crash',()=>issues.push({kind:'page',text:'The page crashed'}))
     page.on('console',message=>{
       const kind={error:'console',assert:'console',warning:'warning'}[message.type()]
-      if(kind)issues.push({kind,text:message.text()})
+      if(!kind)return
+      const issue={kind,text:message.text()}
+      issues.push(issue)
+      // An error in the console is only a handle here. Its words say what went wrong.
+      if(issue.text.includes('JSHandle@'))words(message).then(text=>{issue.text=text},()=>{})
     })
     page.on('download',async download=>{
       const path=join(downloads,download.suggestedFilename())
@@ -70,6 +74,9 @@ export async function openFirefox({width,height,probe,downloads}){
       pid:server.process().pid,alive:()=>browser.isConnected()&&!page.isClosed(),...controls(page,width,height),heap:()=>heapSize(page,heaps)}
   }catch(error){await close();throw error}
 }
+
+const words=async message=>(await Promise.all(message.args().map(arg=>
+  arg.evaluate(v=>v instanceof Error?v.message+'\n'+v.stack:String(v))))).join(' ')
 
 // Asking the game's own context for the full name would add a warning to its
 // console, so use a scratch page.
@@ -116,6 +123,7 @@ function controls(page,width,height){
   return {
     async open(url){await page.goto(url,{waitUntil:'commit'});await measure()},
     evaluate:(fn,arg)=>page.evaluate(fn,arg),
+    resize:(width,height)=>page.setViewportSize({width,height}),
     keyDown:code=>page.keyboard.down(code),
     keyUp:code=>page.keyboard.up(code),
     async moveTo(x,y){await page.mouse.move(x,y);base={x,y}},

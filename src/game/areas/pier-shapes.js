@@ -92,6 +92,11 @@ function brokenHub(){
   spokes(out,0,TAU,.34)
   return out
 }
+// Twenty faces are round enough for a bulb that one can walk up to.
+const GOLD=(1+Math.sqrt(5))/2,CORNERS=[[-1,GOLD,0],[1,GOLD,0],[-1,-GOLD,0],[1,-GOLD,0],[0,-1,GOLD],[0,1,GOLD],[0,-1,-GOLD],[0,1,-GOLD],[GOLD,0,-1],[GOLD,0,1],[-GOLD,0,-1],[-GOLD,0,1]]
+  .map(p=>vec(...p).normalize())
+const FACES=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]
+const bulb=(out,c,r)=>{for(const f of FACES)for(const k of f){const n=CORNERS[k];out.push(c.x+n.x*r,c.y+n.y*r,c.z+n.z*r,n.x,n.y,n.z,0,0)}}
 const octahedron=(out,c,r)=>{
   const tip=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
   for(const x of [0,1])for(const y of [2,3])for(const z of [4,5]){
@@ -248,7 +253,7 @@ function wire(){
 }
 function bulbs(){
   const out=[]
-  for(let i=0;i<9;i++)octahedron(out,vec((i+.5)/9-.5,sag((i+.5)/9)-.012,0),.0105)
+  for(let i=0;i<9;i++)bulb(out,vec((i+.5)/9-.5,sag((i+.5)/9)-.012,0),.0105)
   return out
 }
 function pennants(odd){

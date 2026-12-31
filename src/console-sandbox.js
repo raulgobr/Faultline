@@ -6,6 +6,10 @@ import {looks} from './game/looks.js'
 const ROWS=[['stars','Police stars'],['traffic','Traffic'],['people','People'],['gravity','Gravity']]
 const TOGGLES=[['invulnerable','Nothing hurts you or your vehicle'],['endless','No cooldown and no heat'],['disasters','Disasters come by themselves']]
 const EVENTS=[['quake','Earthquake'],['tornado','Tornado'],['flood','Flood wave']]
+// The flood has a system of its own and also comes without the others.
+const isReady=({disasters,flood},kind)=>!flood?.active&&(disasters?.start?!disasters.active:kind==='flood'&&!!flood?.start)
+const isAway=boss=>!!boss?.summon&&(boss.state??'away')==='away'
+const strike=({disasters,flood},kind)=>disasters?.start?disasters.start(kind):flood.start()
 // The letters are the order of the key G.
 const nameOf=look=>look.name.replace(/^\w · /,'')
 
@@ -22,7 +26,7 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
       root.textContent='There is no city to change.'
       return
     }
-    const {values,changed}=rules.choices,{disasters,boss}=arena
+    const {values,changed}=rules.choices,{boss}=arena
     root.innerHTML=`
       <h3>City</h3>
       ${ROWS.map(([id,title])=>switchOf(id,title,choicesOf[id],values[id])).join('')}
@@ -31,8 +35,8 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
       ${switchOf('look','Now',looks.map(look=>[look.id,nameOf(look)]),ui?.settings?.look)}
       <h3>Let it happen</h3>
       <div class="tab-grid">
-        ${EVENTS.map(([kind,title])=>buttonOf(kind,title,disasters?.start&&!disasters.active)).join('')}
-        ${buttonOf('goliath','Summon Goliath',boss?.summon)}</div>
+        ${EVENTS.map(([kind,title])=>buttonOf(kind,title,isReady(arena,kind))).join('')}
+        ${buttonOf('goliath','Summon Goliath',isAway(boss))}</div>
       <h3>Start over</h3>
       <div class="tab-grid">
         ${buttonOf('repair','Repair the city',restart,' primary')}
@@ -53,7 +57,7 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
       close()
       begin()
     }
-    for(const [kind] of EVENTS)node(kind).onclick=()=>happen(()=>disasters.start(kind))
+    for(const [kind] of EVENTS)node(kind).onclick=()=>happen(()=>strike(arena,kind))
     node('goliath').onclick=()=>happen(()=>boss.summon())
     node('repair').onclick=()=>restart()
     node('normal').onclick=()=>{rules.reset();refresh()}

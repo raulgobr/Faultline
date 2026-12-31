@@ -17,6 +17,7 @@ import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} 
 import {BlazeMap} from './blaze-map.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
+import {PAGES} from '../game/crater-map.js'
 import {buildModels} from '../game/geometry.js'
 import {lighting} from '../game/looks.js'
 
@@ -31,16 +32,36 @@ export class DataMap{
     this.texture=ctx.gl.createTexture()
     this.write(1,1,new Uint8Array(4))
   }
-  write(width,height,data){
+  // Once it has its size, the first `rows` are enough if no others have changed.
+  write(width,height,data,rows=height){
     const gl=this.ctx.gl,mode=this.smooth?gl.LINEAR:gl.NEAREST
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D,this.texture)
-    if(this.width===width&&this.height===height&&data)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,data)
+    if(this.width===width&&this.height===height&&data)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,rows,gl.RGBA,gl.UNSIGNED_BYTE,data)
     else{
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,data)
       for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,mode],[gl.TEXTURE_MAG_FILTER,mode],
         [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)
       this.width=width;this.height=height
+    }
+  }
+  // The marks on the land come in banks of a megabyte, see history-map.js. Only
+  // those that have changed are sent.
+  writeBanks({size,across,down,data,versions}){
+    const gl=this.ctx.gl,bytes=size*size*4
+    if(this.width!==size*across||this.height!==size*down){
+      this.write(size*across,size*down,null)
+      this.sent=Array.from(versions,()=>0)
+    }else if(this.run!==versions)this.sent=this.sent.map(n=>n?-1:0)
+    // Another run starts on clean ground: what the last one left has to go.
+    this.run=versions
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D,this.texture)
+    for(let n=0;n<versions.length;n++){
+      if(this.sent[n]===versions[n])continue
+      this.sent[n]=versions[n]
+      gl.texSubImage2D(gl.TEXTURE_2D,0,n%across*size,Math.floor(n/across)*size,size,size,gl.RGBA,gl.UNSIGNED_BYTE,
+        data.subarray(n*bytes,(n+1)*bytes))
     }
   }
 }
@@ -184,7 +205,8 @@ export class Renderer{
     // Craters first: they may call for a shadow pass, and the scene collects
     // fresh casters only when one is due.
     if(this.terrain.update(arena.craters)){
-      this.cutMap.write(512,1024,this.terrain.mask)
+      const {data,rows}=this.terrain.map
+      this.cutMap.write(PAGES.size,PAGES.size,data,rows)
       this.shadows.invalidate()
     }
     this.terrain.nearby(view.eye,view.quality)
@@ -192,7 +214,8 @@ export class Renderer{
     this.blazeMap.update(arena.blaze?.soot??null)
     const history=fx.history,version=history?.version??-2
     if(this.historyVersion!==version){
-      this.historyMap.write(history?.size??1,history?.height??1,history?.data??new Uint8Array(4))
+      if(history)this.historyMap.writeBanks(history)
+      else this.historyMap.write(1,1,new Uint8Array(4))
       this.historyVersion=version
     }
   }
@@ -229,7 +252,7 @@ export class Renderer{
     this.geometry.openStoreys=this.indoor.open
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
-    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples,soaked:fx.soaked},weapon,this.historyMap.texture,this.cutMap.texture)
     this.people.render(frame,this.historyMap.texture)
     this.particles.geometry?.(frame,fx)
     this.rain.geometry(frame,this.cityLight)

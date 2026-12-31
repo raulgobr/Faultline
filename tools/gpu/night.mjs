@@ -55,3 +55,26 @@ export const skylight=[{tick:1},still('sky-only',[0,300,900],[0,420,0],100),{eva
   const f=v=>+v.toFixed(5),mean=v=>v.slice(0,3).map(x=>f(x/v[3]))
   return {sh:sh.map(r=>r.map(f)),zenith:mean(zenith),horizon:mean(horizon),ground:mean(ground)}
 })()`}]
+
+// All shores in both dark looks, the lamp of the player's own helicopter, and
+// what the graphics card pays for the night. Run it without --look.
+const dark=(shot,eye,target,fov,look='night')=>({shot,eye,target,fov,look})
+const cost=`(async()=>{const out={lamps:renderer.lamps.count}
+  for(const quality of ['high','low'])for(const look of ['day','night','storm']){
+    const r=await lab.bench({eye:[3.2,1.75,74],target:[-4,6,-60],fov:66,look,quality,w:1879,h:922,frames:12})
+    out[quality+' '+look]=[r.cached.gpu,r.shadowed.gpu,r.cached.cpu]
+  }
+  return out})()`
+export const nightshore=Object.assign([{tick:20},
+  dark('shore-docks',[-628.5,1.9,2],[-628,6,-100],66),dark('shore-pier',[430,150,470],[620,0,300],62),
+  dark('shore-midway',[569,2,240],[606,7,236],70),dark('shore-airport',[56,150,430],[40,0,640],66),
+  dark('shore-power',[430,150,-120],[640,10,-350],62),dark('shore-fort',[-478,8,-240],[-560,5,-254],66),
+  dark('shore-high',[120,190,330],[-20,20,-80],58),dark('shore-high-storm',[120,190,330],[-20,20,-80],58,'storm'),
+  dark('shore-street-storm',[3.2,1.75,74],[-4,6,-60],66,'storm'),
+  {eval:`(async()=>{const {arena,player}=run,{buildUnit}=await import('/src/game/fleet.js'),u=buildUnit('helicopter')
+    Object.assign(u,{hp:100,military:true,active:false,p:vec(4,24,58),q:run.camera.q.clone().identity(),v:vec()})
+    arena.objects.push(u);player.craft={obj:u,eye:vec(4,28,72),handler:{}};player.dir.set(.05,-.42,-.9).normalize()
+    arena.look='night';return 'own helicopter'})()`},
+  dark('own-craft',[22,17,76],[0,9,26],70),
+  {eval:cost}
+],{areas:true})
