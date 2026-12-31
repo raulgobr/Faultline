@@ -3,6 +3,7 @@
 // its events exactly as src/main.js does.
 import {flights,course,shot,warn,standout} from './flight.js'
 import {arsenal} from './arsenal.js'
+import {news} from './city.js'
 
 const once=(at,action)=>({at,action})
 const boom=(p,size=9.65)=>g=>g.play('blast',p,size)
@@ -81,7 +82,7 @@ export const scenes={
   'mayhem':{sim:true,shooter:plaza,own:true,seconds:16,eye:plaza,look:[25.5,37.5,31.4],event:.2,
     volley:[[25.5,37.5,31.4,0],[-28,22,28,0],[28,18,28,3],[84,30,28,0],[-28,14,28,0],[84,20,84,0]]},
   ...flights,
-  ...arsenal,
+  ...arsenal,...news,
   'warning-collapse':{...tower,seconds:13,eye:plaza,look:[25.5,37.5,31.4],own:true,script:warn,probe:(m,{beep})=>standout(m,beep)},
   'air-raid':{sim:true,shooter:plaza,own:true,seconds:14,eye:plaza,look:[25.5,37.5,31.4],event:.2,...raid,
     volley:[[25.5,37.5,31.4,0],[-28,22,28,0],[28,18,28,3],[84,30,28,0],[-28,14,28,0],[84,20,84,0]],

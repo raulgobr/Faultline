@@ -77,7 +77,7 @@ test('slow motion slows the pump, a pause holds it',()=>{
 
 test('the tool bar has an icon and a slot for every tool',async()=>{
   const {readFileSync}=await import('node:fs')
-  const ui=readFileSync(new URL('../src/ui.js',import.meta.url),'utf8'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8')
+  const ui=readFileSync(new URL('../src/hud-icons.js',import.meta.url),'utf8'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8')
   for(const {icon} of TOOLS)assert.match(ui,new RegExp(`\\b${icon}: *'<`),icon)
   // The page sets the number of slots itself, and has it as the value to start with.
   const slots=`var\\(--slots,${TOOLS.length}\\)`

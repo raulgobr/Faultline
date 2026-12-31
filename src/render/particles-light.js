@@ -54,6 +54,12 @@ void main(){
     float rim=1.-clamp(abs(dot(N,V)),0.,1.);
     float spray=textureLod(noise,vec3(uv.x*.5,uv.y*.4-time*1.1+w.y*.11,param),0.).g;
     float a=tint.a*clamp(.24+.42*rim+.6*(spray-.35),0.,.9);
+    if(param>=2.){
+      // A column as thick as a burst hydrant or main has no rim. It breaks up
+      // into streaks that race upwards, and its pieces join without a seam.
+      float streak=textureLod(noise,vec3(uv.x*2.,w.y*.13-time*1.5,param),0.).g;
+      a=tint.a*clamp(.12+1.5*(streak-.22)+.5*(spray-.35),0.,.95)*smoothstep(.04,.7,1.-rim)*step(abs(N.y),.9);
+    }
     vec3 lit=skyIrradiance(vec3(0.,1.,0.))*.75+sunColor*sunlightFast(w)*(.3+.55*pow(max(dot(-V,sun),0.),6.));
     color=vec4(toLinear(tint.rgb)*lit*a,a)*seen;
     return;

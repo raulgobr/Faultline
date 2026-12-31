@@ -14,7 +14,7 @@ vec4 hazeLayers(){
   vec4 h=mix(mix(day,gold,climate.x),rain,climate.y);
   if(hour.x<=0.)return h;
   // Mist hangs low over the streets at night. A storm drives it everywhere.
-  vec4 night=vec4(.0012,24.,.0002,480.),storm=vec4(.0019,48.,.0011,420.);
+  vec4 night=vec4(.0012,24.,.0002,480.),storm=vec4(.0013,48.,.00058,420.);
   return mix(night,storm,hour.y);
 }
 float hazeAt(float y){
@@ -32,7 +32,7 @@ float hazeDepth(vec3 from,vec3 to){
 }
 float forwardPeak(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(k*sqrt(k))*.25;}
 // Light the haze sends towards the eye: the sky around it, and the sun.
-vec3 hazeSky(vec3 dir){return envSpecular(normalize(vec3(dir.x,max(dir.y*.6,.05),dir.z)),.8)*(1.-.4*hour.x*(1.-hour.y));}
+vec3 hazeSky(vec3 dir){return envSpecular(normalize(vec3(dir.x,max(dir.y*.6,.05),dir.z)),.8)*(1.-.4*hour.x*(1.-hour.y))*(1.+2.6*hour.z);}
 vec3 hazeSun(vec3 dir){
   float c=dot(dir,sun);
   return sunColor*sunOn*(.72*forwardPeak(c,.76)+.28*forwardPeak(c,.2))*mix(.8,1.35,climate.x);

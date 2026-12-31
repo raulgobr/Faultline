@@ -9,7 +9,7 @@ import {NORTH} from './world.js'
 import {CraterMesh} from './crater-mesh.js'
 import { near, drawRound, paintCoat, drawShard, drawBox } from './software-solids.js'
 import { spanModel, drawFloor, drawEarth, drawTower } from './software-city.js'
-import { drawSprites, drawSky, drawImageAt } from './software-sprites.js'
+import { drawSprites, drawSky, drawImageAt, darkFor, veil } from './software-sprites.js'
 
 const origin=vec()
 const panelCounts=[3,2,2,3,2,4],frameWidths=[.053,.05,.22,.11,.21,.074]
@@ -424,6 +424,7 @@ export class SoftwareRenderer {
       this.room=null
     }
     this.windowId.fill(0)
+    if(arena.structures)for(const s of arena.structures.list)this.object(arena.structures.view.sketch(s))
     for(const o of arena.objects)this.object(displayed(o,view))
     if(arena.response?.missiles)for(const o of arena.response.missiles)this.object(displayed(o,view))
     for(const o of arena.falling)this.object(displayed(o,view))
@@ -436,6 +437,8 @@ export class SoftwareRenderer {
     const draw=(p,s,q,color,mat,param,alpha,name)=>this.box(p,s,q,color,mat,param,name)
     this.instances(fx.opaque,draw)
     frame.putImageData(this.image,0,0)
+    const dark=darkFor(view)
+    if(dark)veil(frame,dark.veil,w,h)
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
     this.sky(ctx)
     ctx.drawImage(frame.canvas,0,0)
@@ -449,6 +452,7 @@ export class SoftwareRenderer {
         this.box(p,s,q,color,mat,Math.floor(param),name)
       })
       frame.putImageData(this.image,0,0)
+      if(dark)veil(frame,dark.weapon,w,h)
       ctx.drawImage(frame.canvas,0,0)
     }
   }

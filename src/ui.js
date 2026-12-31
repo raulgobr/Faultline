@@ -8,6 +8,9 @@ import {controlsPage} from './help.js'
 import {makeRoom} from './hud-room.js'
 import {icon} from './hud-icons.js'
 import {makeConsole,pageOf} from './console.js'
+import {makeCards} from './hud-cards.js'
+import {makeBanner,makePlace} from './hud-news.js'
+import {keyName,renameKeys} from './hud-keys.js'
 import {showFocus,steer} from './hud-focus.js'
 
 const $ = id => document.getElementById(id)
@@ -18,6 +21,7 @@ function timeLeft(seconds) {
   return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`
 }
 
+const STARS = 7
 const bestKey = 'faultline.rush.v1'
 const touchControls = [
   ['Fire','fire','Fire / strike'],['KeyE','grab','Grab / throw'],['KeyQ','grapple','Hold to grapple'],
@@ -60,22 +64,25 @@ function menus() {
 }
 
 function settingsPage(prefs,compatibility){
-  const range=(key,title) => `<label class="setting">${title}
+  // A preference that another part of the game brings along has its line once it is there.
+  const range=(key,title) => !(key in defaults)?'':`<label class="setting">${title}
     <input type="range" min="${ranges[key][0]}" max="${ranges[key][1]}" step="${ranges[key][2]}" name="${key}" value="${prefs[key]}">
     <output id="${key}-value"></output></label>`
   const choice=(key,title,list) => `<label class="setting">${title}
     <select aria-label="${title}" name="${key}">${list.map(([id,name])=>
       `<option value="${id}"${prefs[key]===id?' selected':''}>${name}</option>`).join('')}
     </select></label>`
-  const toggle=(key,title)=>`<label class="setting">${title}
+  const toggle=(key,title)=>!(key in defaults)?'':`<label class="setting">${title}
     <input type="checkbox" class="switch" name="${key}"${prefs[key]?' checked':''}></label>`
   return `
     <h3>Sound</h3>
     ${range('volume','Master volume')}
+    ${range('music','Music')}
     ${toggle('muted','Mute audio')}
     <h3>Camera</h3>
     ${range('sensitivity','Look sensitivity')}
     ${range('fov','Field of view')}
+    ${toggle('vibration','Gamepad vibration')}
     <h3>Graphics</h3>
     ${compatibility?'<p class="tip">Simple graphics use Low detail. Enable WebGL 2 for lighting and quality options.</p>':
     `${choice('look','Lighting',looks.map(({id,name})=>[id,name]))}
@@ -167,7 +174,8 @@ function bladeHUD(state,tool){
   if(!armed)return ''
   const melee=state.melee?.kind===tool.icon?state.melee:null
   const impact=clamp(melee?.contact||0,0,1)
-  const close=Number.isFinite(state.targetDistance)&&state.targetDistance<=tool.reach
+  const reach=state.reach||tool.reach
+  const close=Number.isFinite(state.targetDistance)&&state.targetDistance<=reach
   const sawing=tool.icon==='chainsaw'&&!!melee?.running
   const phase=melee?.phase
   const swing=phase!=null||sawing
@@ -183,33 +191,43 @@ function bladeHUD(state,tool){
     $('blade-pass').setAttribute('stroke-dashoffset',offset)
   }
   label.classList.toggle('near',close)
-  write(label,close?'In reach':tool.reach+' m reach')
+  write(label,close?'In reach':+reach.toFixed(2)+' m reach')
   $('hit').style.opacity=clamp(impact*2,0,1)
   return impact>.07?surfaces[melee.material]||'Hit':''
 }
 
 function makeHUD(){
-  $('stars').innerHTML=icon('star').repeat(7)
+  $('stars').innerHTML=icon('star').repeat(STARS)
   $('touch').innerHTML=touchControls.map(([code,image,label])=>
     `<button class="touch-control" data-key="${code}" aria-label="${label}">${icon(image)}</button>`).join('')
-  $('tools').innerHTML=TOOLS.map((tool,i)=>
-    `<button class="slot${tool.reach?' sharp':''}" data-key="Digit${i+1}" aria-label="${tool.name}" aria-keyshortcuts="${i+1}" title="${i+1} · ${tool.name}" style="--power:${cssColor(tool.color)}">
-      <span class="recharge"></span><span class="key">${i+1}</span>${icon(tool.icon)}<span class="cool"></span>
+  // The key right of the 9 is the 0, and it stands for the tenth tool.
+  $('tools').innerHTML=TOOLS.map((tool,i)=>({...tool,key:(i+1)%10})).map(({name,key,reach,color,icon:image})=>
+    `<button class="slot${reach?' sharp':''}" data-key="Digit${key}" aria-label="${name}" aria-keyshortcuts="${key}" title="${key} · ${name}" style="--power:${cssColor(color)}">
+      <span class="recharge"></span><span class="key">${key}</span>${icon(image)}<span class="cool"></span>
     </button>`).join('')
   $('loadout').style.setProperty('--slots',TOOLS.length)
   const slots=[...$('tools').children]
   const trigger=$('touch').firstElementChild
   const [maskButton,rideButton]=[...$('touch').children].slice(-2)
-  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom()
-  let lastWeapon=-1, lastTouch, lastHint, lastStars=-1, lastTrigger, lastMask=false
+  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom(),cards=makeCards(),place=makePlace()
+  const satchel=TOOLS.findIndex(tool=>tool.icon==='charges')
+  let lastWeapon=-1, lastTouch, lastHint, lastStars=-1, lastTrigger, lastMask=false, lastGrip='E', lastRush=false
   return (state,touch)=>{
+    // The gamepad was picked up or put down: its buttons have other names.
+    const key=state.label??keyName
+    if(key('KeyE')!==lastGrip){
+      lastGrip=key('KeyE')
+      renameKeys(key)
+    }
+    cards(state.response?.arena,state.time)
+    place(state.view.eye.x,state.view.eye.z,state.time)
     const {view,score,weapon,cooldowns,holding,slow,flying,tether,hit,height,firing,time,target,locked,craft,mask} = state
     const rush = score.mode==='rush'
     const r=state.response, level=r?.level||0
     if(level!==lastStars){
       lastStars=level
       ;[...$('stars').children].forEach((el,i)=>el.classList.toggle('on',i<level))
-      $('response').setAttribute('aria-label','Wanted level '+level+' of 7')
+      $('response').setAttribute('aria-label','Wanted level '+level+' of '+STARS)
       $('response').classList.toggle('high',level>=4)
     }
     const {hp,remaining,ratio}=armorStatus(r)
@@ -240,12 +258,15 @@ function makeHUD(){
     write($('damage'),fmt.format(score.total))
     write($('combo'),score.multiplier>1?`×${score.multiplier}`:'')
     $('chain').style.transform=`scaleX(${clamp(score.comboTime/3.5,0,1)})`
+    if(rush!==lastRush)$('hud').classList.toggle('rush',lastRush=rush)
     $('timer').hidden=!rush
     if(rush){
       write($('remaining'),timeLeft(score.left))
       $('timer').classList.toggle('urgent',score.left<=15)
     }
     write($('mode-label'),(rush?'Time attack':'Sandbox')+(view.software?' · CPU':''))
+    $('rules').hidden=!state.rules
+    if(state.rules)write($('rules'),state.rules)
     const tool=TOOLS[weapon]
     if(!tool.reach||holding)$('hit').style.opacity=weapon===1||weapon===2?hit||0:0
     const bladeContact=bladeHUD(state,tool)
@@ -266,8 +287,13 @@ function makeHUD(){
       trigger.setAttribute('aria-label',holding?'Throw':!tool.reach?'Fire':action==='chainsaw'?'Hold to saw':'Swing '+tool.name)
       lastTrigger=action
     }
+    const charges=r?.arena.charges
     slots.forEach((slot,i)=>{
       const seconds=cooldowns[i]
+      if(i===satchel&&charges?.list){
+        write(slot.lastElementChild,String(Math.max(0,charges.limit-charges.list.length)))
+        return
+      }
       if(i===4){
         slot.firstElementChild.style.transform=`scaleY(${state.heat||0})`
         write(slot.lastElementChild,state.overheat>0?state.overheat.toFixed(1):'')
@@ -280,8 +306,8 @@ function makeHUD(){
     write($('motion'),[slow?'Slow motion':'',tether?'Grappling':'',weapon===4&&state.overheat>0?'Cooling':''].filter(Boolean).join(' • '))
     $('barrel').hidden=weapon!==4||!!craft?.armed
     if(weapon===4)$('barrel').firstElementChild.style.transform=`scaleX(${state.heat||0})`
-    const driving=vehicle(state,touch)
-    const symbol = driving?'wheel':flying?'flight':'ground'
+    const driving=vehicle(state,touch,key)
+    const symbol = driving?craft.wings??'wheel':flying?'flight':'ground'
     if($('flight').dataset.icon!==symbol){
       $('flight').dataset.icon=symbol
       $('flight').innerHTML=icon(symbol)
@@ -294,13 +320,13 @@ function makeHUD(){
     }
     const tip=state.tip&&!mask
     if($('tip').hidden===!!tip)$('tip').hidden=!tip
-    if(tip)write($('tip'),touch?'Put on the mask':'N  •  Put on the mask')
+    if(tip)write($('tip'),touch?'Put on the mask':key('KeyN')+'  •  Put on the mask')
     const seat=!!(craft||state.near)
     if(rideButton.hidden===seat)rideButton.hidden=!seat
-    const grab=target&&!craft?(touch?'Grab ':'E  •  Grab ')+target:''
+    const grab=target&&!craft?(touch?'Grab ':key('KeyE')+'  •  Grab ')+target:''
     const damaged=contactText(state)
     const aim=state.throwState
-    const release=aim==='blocked'?'Throw blocked':aim==='pulling'?'Pulling in':touch?'Tap grab to throw':'E  •  Throw clear'
+    const release=aim==='blocked'?'Throw blocked':aim==='pulling'?'Pulling in':touch?'Tap grab to throw':key('KeyE')+'  •  Throw clear'
     $('prompt').classList.toggle('blocked',aim==='blocked')
     $('prompt').classList.toggle('contact',!!bladeContact&&!damaged)
     write($('prompt'),holding?release:damaged||bladeContact||grab)
@@ -311,7 +337,8 @@ function makeHUD(){
       $('hints').hidden=!showHint
       if(showHint)$('hints').innerHTML=touch
         ? 'Left side to move · Right side to aim'
-        : `<span><kbd>WASD</kbd> Move</span><span><kbd>${locked?'Mouse':'Drag'}</kbd> Aim</span><span><kbd>Click</kbd> Attack</span><span><kbd>1–${TOOLS.length}</kbd> Equip</span><span><kbd>E</kbd> Grab</span><span><kbd>Z</kbd> Drive</span><span><kbd>N</kbd> Mask</span><span><kbd>M</kbd> Map</span><span><kbd>V</kbd> Vanish</span>`
+        : [['Move','Move'],['Look','Aim'],['Fire','Attack'],['Tools','Equip'],['KeyE','Grab'],['KeyZ','Drive'],['KeyN','Mask'],['KeyM','Map'],['KeyO','Missions']]
+          .map(([code,word])=>`<span><kbd data-code="${code}">${hint==='drag'&&code==='Look'?'Drag':key(code)}</kbd> ${word}</span>`).join('')
       lastHint=showHint
       lastTouch=hint
     }
@@ -330,7 +357,7 @@ export function createUI(actions,compatibility=false){
   let best=load(bestKey)||0
   const panel=$('panel')
   const sfx=kind=>actions.sound(kind)
-  const board=makeConsole(sfx)
+  const board=makeConsole(sfx),news=makeBanner()
   // `time` in milliseconds, Infinity until the next message.
   function notify(message,time=2400){
     clearTimeout(toastTimer)
@@ -378,6 +405,7 @@ export function createUI(actions,compatibility=false){
   function values(){
     if(!$('volume-value'))return
     write($('volume-value'),`${Math.round(settings.volume*100)}%`)
+    write($('music-value'),settings.music?`${Math.round(settings.music*100)}%`:'Off')
     write($('sensitivity-value'),`${settings.sensitivity.toFixed(2)}×`)
     write($('fov-value'),`${settings.fov}°`)
     if($('scale-value')){
@@ -394,6 +422,8 @@ export function createUI(actions,compatibility=false){
     actions.change(settings)
   }
   function show(screen,current){
+    // Another city: whatever was still to be told about the last one is over.
+    if(current&&current!==score)news.clear()
     if(current)score=current
     if(panel.open)panel.close()
     board.hide()
@@ -409,7 +439,8 @@ export function createUI(actions,compatibility=false){
     }
     if(screen==='pause')write($('pause-mode'),score?.mode==='rush'?'Time attack':'Sandbox')
     if(screen==='end' && score){
-      const record=score.total>best
+      // Switches of the sandbox can make a run easier. That is no record.
+      const record=score.total>best&&!score.eased
       if(record){best=score.total;save(bestKey,best)}
       $('results').innerHTML=`
         <span class="final-score">${fmt.format(score.total)}</span>
@@ -426,8 +457,10 @@ export function createUI(actions,compatibility=false){
     if($('hud').hidden!==state.cleanView)$('hud').hidden=state.cleanView
     if(state.cleanView){
       $('toast').hidden=true
+      news.clear()
       return
     }
+    news.step(state.time)
     drawHUD(state,touch.matches)
   }
 
@@ -546,15 +579,18 @@ export function createUI(actions,compatibility=false){
   renderSound()
   renderFullscreen()
   show('menu')
-  function cycleLighting(){
-    if(compatibility)return notify('Lighting options require WebGL 2')
-    const index=looks.indexOf(lighting(settings.look))
-    const next=looks[(index+1)%looks.length]
-    settings.look=next.id
+  // Simple graphics only know daylight and a darker palette for night and storm.
+  const choices=()=>compatibility?looks.filter(l=>l.id==='day'||l.night):looks
+  function setLook(id){
+    const {name}=lighting(settings.look=(choices().find(l=>l.id===id)??lighting('day')).id)
     change()
-    notify(next.name)
+    notify(name)
   }
-  return {settings, show, update, notify, progress, practise, error, cycleLighting, navigate,
+  function cycleLighting(){
+    const list=choices()
+    setLook(list[(list.indexOf(lighting(settings.look))+1)%list.length].id)
+  }
+  return {settings, show, update, notify, progress, practise, error, cycleLighting, setLook, navigate, banner:news.add,
     openPage:(id,context)=>board.show(id,context),
     useCompatibility(){compatibility=true}}
 }

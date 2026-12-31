@@ -7,6 +7,7 @@ import {strikeCraft} from './pilot.js'
 import {wound} from './sortie.js'
 import {blame} from './score.js'
 import {RESCUE} from './response-fire.js'
+import {gravity} from './gravity.js'
 
 // Seconds before a lost unit of a kind is replaced.
 export const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9}
@@ -43,7 +44,7 @@ export function descend(response,u,dt,t){
     response.damage(u,u.p,u.hp)
     return
   }
-  const lift=UP.clone().applyQuaternion(u.q).multiplyScalar(9.81*u.mass*dt*u.rotorPower**2)
+  const lift=UP.clone().applyQuaternion(u.q).multiplyScalar(gravity*u.mass*dt*u.rotorPower**2)
   u.body.applyImpulse(lift,true)
   if(t>=u.smokeAt){
     // Keep adjacent plumes connected as the airframe accelerates.
@@ -76,7 +77,8 @@ export function damage(response,u,p,amount,dir=UP,contactImpulse=null){
   if(!u.military||!u.body||u.hp<=0||amount<=0)return
   // Whoever brought an aircraft down is credited when it finally crashes.
   if(u.failing&&u.unpaid&&!response.arena.unpaid)return blame(response.arena,true,()=>response.damage(u,p,amount,dir,contactImpulse))
-  if(u.kind==='fighter'&&!u.crashed){
+  // One that stands around without a crew has nobody to fight for it.
+  if(u.kind==='fighter'&&!u.crashed&&!u.offDuty){
     wound(response,u,p,amount,dir)
     if(amount>8){
       response.contact={kind:u.kind,p:u.p,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:response.arena.time+(u.failing?1.55:.59)}
@@ -86,7 +88,7 @@ export function damage(response,u,p,amount,dir=UP,contactImpulse=null){
   }
   u.hp=Math.max(0,u.hp-amount)
   const aircraft=u.kind==='helicopter'
-  if(aircraft && u.hp>0 && !u.failing)response.loseControl(u,dir)
+  if(aircraft && u.hp>0 && !u.failing && !u.offDuty)response.loseControl(u,dir)
   if(amount>8){
     const duration=u.hp>0&&!u.failing ? .59 : 1.55
     response.contact={kind:u.kind,p:u.p,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:response.arena.time+duration}

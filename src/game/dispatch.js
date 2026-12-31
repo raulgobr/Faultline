@@ -1,14 +1,13 @@
 import { UP, clamp } from './common.js'
-import { localGrid } from './world.js'
 import { nearbyCutouts, axleLost, crossingRoom } from './road-course.js'
 import { playerRoom } from './player-traffic.js'
 import { LANE, SHOULDER, GLANCE, survey, course, overlaps, distance, flows, onStreet, releaseSurvey } from './corridor.js'
 import { legAt } from './route-legs.js'
 import { TRACKS } from './street-graph.js'
-import { deckRoom, holds, hurry, reconsider, reversing, ride } from './transit.js'
+import { deckRoom, holds, hurry, reconsider, reversing, ride, swiftness } from './transit.js'
 import { pushable, shove } from './shove.js'
 export { approach, streetAccess, streetTarget } from './corridor.js'
-export { arrive, homeward } from './arrivals.js'
+export { arrive, headstart, homeward } from './arrivals.js'
 export { givenUp } from './transit.js'
 
 const fromLane=[SHOULDER-LANE,-2*LANE],fromCurb=[LANE-SHOULDER,-LANE-SHOULDER]
@@ -276,7 +275,7 @@ function reopen(u,r,near,remaining){
   if(r.exit&&r.travel>r.enter&&from<r.exit)return false
   const trial={...r,travel:from,cooldown:0}
   const start=course(trial,from)
-  if(!onStreet(start,localGrid(r.target.z)))return false
+  if(!onStreet(start))return false
   if(clearance(trial,near,r.travel-from)!==Infinity)return false
   const space=clearance(trial,near,25)
   if(!bypass(u,trial,near,space,trial.length-from-trial.merge))return false
@@ -321,7 +320,7 @@ function reverse(r,u,near,dt,time){
 // resolved to the centimetre, against whatever stands there right now.
 const LOOK=53,FAST_LOOK=84
 function surroundings(arena,u,r){
-  const reach=r.travel<r.lead?FAST_LOOK:LOOK
+  const reach=r.travel<r.lead?Math.max(FAST_LOOK,u.speed**2/(2*r.brake)+30):LOOK
   const frame=survey(arena,r.skid?0:GLANCE),seen=r.seen??=[],near=r.near??=[]
   if(r.serial!==frame.serial){
     r.serial=frame.serial
@@ -435,7 +434,7 @@ export function driveUnit(arena,u,dt) {
   // Nobody drives on while people jump off the bed, see army-arrival.js.
   const room=arena.time<u.holdUntil?0:
     Math.min(gap,remaining,r.skid?Infinity:footRoom(arena,u,r),r.decks?.length?deckRoom(r):Infinity)
-  let target=Math.min(underway?hurry(r,(u.due??0)+2-arena.time):r.cruise,Math.sqrt(2*r.brake*room))
+  let target=Math.min(underway?hurry(r,(u.due??0)+2-arena.time,swiftness(arena,u)):r.cruise,Math.sqrt(2*r.brake*room))
   if(!underway&&r.travel<r.exit){
     const entry=Math.max(0,r.enter-r.travel)
     target=Math.min(target,Math.sqrt(4.3*r.radius+2*r.brake*entry))

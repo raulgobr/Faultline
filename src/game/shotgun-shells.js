@@ -1,11 +1,12 @@
 import {vec,quat,UP} from './common.js'
 import {WATER,onLand} from './world.js'
+import {gravity} from './gravity.js'
 
 const ROOM=24            // cases that lie around at the same time
 export const STAY=26     // seconds
 const FADE=1.2
 export const LENGTH=.076,WIDTH=.0235
-const gravity=9.81,LOWEST=-400
+const LOWEST=-400
 const DOWN=vec(0,-1,0),turn=quat(),flat=quat(),axis=vec()
 
 // Empty cases. They fall as points onto the floor found below them when they

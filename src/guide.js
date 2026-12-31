@@ -1,14 +1,17 @@
 import {clamp} from './game/common.js'
+import {UPGRADES} from './game/upgrades.js'
 
 // What the HUD tells the player unasked: which vehicle can be entered here, that
-// a mask helps in thick dust, where the stairs of a building lead, and what has
-// changed for good in the city. It looks around four times a second and does
-// nothing in between.
+// a mask helps in thick dust, where the stairs of a building lead, that missions
+// and upgrades exist, and what has changed for good in the city. It looks around
+// four times a second and does nothing in between.
 const LOOK=.25
 const THICK=.4            // share of the full cloud that takes the view away
 const STIFLED=2           // seconds in it before the mask is mentioned
 const SHOWN=5,PAUSE=20    // seconds on screen, and before it may come back
 const TIMES=2             // hints in one run
+const SETTLED=75          // seconds of looking around before missions are mentioned
+const FIRST=Math.min(...UPGRADES.map(u=>u.prices[0])) // points for the cheapest upgrade
 const none=[]
 
 // How thick the dust of a collapse is at this place, from 0 to 1. The cloud itself
@@ -26,6 +29,10 @@ function allBridgesDown(arena){
   const list=arena.bridges??arena.city?.bridges??none
   return list.length>0&&list.every(b=>!b.roadOpen)
 }
+const isEmpty=record=>{
+  for(const _ in record)return false
+  return true
+}
 const burntStations=arena=>(arena.petrol??none).reduce((n,s)=>n+(s.alive===false),0)
 
 export class Guide{
@@ -42,6 +49,8 @@ export class Guide{
     this.breath=this.told=0
     this.until=this.again=-Infinity
     this.indoors=false
+    this.began=null        // when the player started to look around
+    this.rich=this.idle=false // told about upgrades and missions
     this.stranded=!!arena&&allBridgesDown(arena)
     this.burnt=arena?burntStations(arena):0
   }
@@ -53,7 +62,22 @@ export class Guide{
     this.last=now
     this.near=player.craft?null:this.nearest(arena,player)
     this.breathe(arena,player,now,passed<Infinity?Math.min(passed,2*LOOK):0)
-    return this.news(arena)
+    return this.news(arena)||this.offer(arena,now)
+  }
+  // Whoever has bought something or finished a mission knows the way. Nobody has
+  // the time for either while the clock of a time attack runs.
+  offer({career,missions,score},now){
+    this.began??=now
+    if(!career||score?.mode==='rush')return ''
+    if(!this.rich&&career.points>=FIRST){
+      this.rich=true
+      if(isEmpty(career.owned))return 'Enough points for an upgrade: press I or pause'
+    }
+    if(!this.idle&&now-this.began>SETTLED){
+      this.idle=true
+      if(isEmpty(career.missions)&&missions&&!missions.run)return 'Missions are waiting: press O or pause'
+    }
+    return ''
   }
   breathe(arena,player,now,passed){
     // Whoever has found the key needs no hint.

@@ -131,14 +131,17 @@ test('streets have names, on the new shores as well as on the old ones',()=>{
   assert.equal(streetAt(0,30),'6 Av')
   assert.equal(streetAt(56,-520),'Bridge Av')
   assert.equal(streetAt(28,28),null)
+  // A builder may add lanes without a name inside his district.
   for(const area of AREAS)for(const [axis,line,from,to] of area.streets){
+    if(!(axis?[area.top,area.bottom]:[area.left,area.right]).includes(line))continue
     const at=line*PITCH,along=(from+to)*.5*PITCH+9
     const name=streetAt(axis?along:at,axis?at:along)
     assert.match(name??'',/^[A-Z][A-Za-z0-9 ]+$/,area.id+' '+axis+' '+line)
   }
   // Between two lots without a street there is no name either.
   assert.equal(streetAt(-13*PITCH,-7.5*PITCH),null)
-  assert.match(streetAt(-12*PITCH,-6*PITCH),/ & /)
+  // Where two streets meet both are named, with the words on their signs.
+  assert.equal(streetAt(-9*PITCH,-6*PITCH),'Dockside Av & Sentry St')
 })
 
 test('a street landing keeps clear of a big yard full of steel, and never crosses to another land',t=>{

@@ -8,6 +8,7 @@ import {waterPoint} from './world.js'
 import {destination,relocate} from './navigation.js'
 import {cover,obstacle} from './spawn-sight.js'
 import {shotAt} from './pilot.js'
+import {gravity,weight} from './gravity.js'
 
 // They help and never fight. They come on their own calls, not with a star.
 export const RESCUE={engine:true,ambulance:true}
@@ -23,7 +24,7 @@ export function launch(response,unit,p,dir,speed,spread,heavy=false,shooter=unit
   const range=p.distanceTo(response.player.eye)
   // Project the miss cone onto a disc perpendicular to the shot. At
   // altitude even trained gunners struggle to track a distant flyer.
-  if(response.player.flying && (range>36||response.player.eye.y-p.y>14)){
+  if((response.player.flying||response.player.craft?.wings) && (range>36||response.player.eye.y-p.y>14)){
     const air=unit.kind==='helicopter'?.038:heavy?.059:.048
     spread=Math.max(spread,air)*(1+clamp((range-64)/185,0,.4))
   }
@@ -58,7 +59,7 @@ export function aim(response,u,dt){
   if(!response.hidden&&!response.searching&&!fireCrew){
     const age=time-(response.seenAt??time)
     if(response.lostAt===undefined&&age<.26)aim.addScaledVector(response.observedVelocity,clamp(dist/speed,0,.8)*.48+age)
-    aim.y+=heavy?4.9*(dist/speed)**2-.25:-.23
+    aim.y+=heavy?4.9*weight*(dist/speed)**2-.25:-.23
   }
   const local=turned.copy(aim).applyQuaternion(inverse.copy(u.q).invert())
   if(u.gun){
@@ -120,12 +121,12 @@ export function hurt(response,shot){
     return
   }
   const t=response.arena.time
-  if(response.hidden||response.player.arrival>0||t-response.lastHurt<.22)return
+  if(response.hidden||response.player.arrival>0||t-response.lastHurt<.22||response.arena.rules?.invulnerable)return
   const power=shot.power??(shot.heavy?1.5:shot.rifle?.5:.33)
   // A very strong shield limits incoming damage even at six stars. Only a
   // missile gets through it at once, and there are never many of those.
   const cap=shot.power??Math.min(power,Math.max(0,2.1*(t-response.lastHurt)))
-  response.hp=Math.max(0,response.hp-cap)
+  response.hp=Math.max(0,response.hp-cap/(response.arena.perks?.armor??1))
   response.hit=.54
   response.lastHurt=t
   response.bearing=Math.atan2(-shot.v.x,shot.v.z)
@@ -152,7 +153,7 @@ export function advanceShots(response,dt){
   const center=spare.copy(response.player.eye).addScaledVector(UP,-.38)
   for(let i=response.shots.length-1;i>=0;i--){
     const s=response.shots[i]
-    if(s.heavy)s.v.y-=9.81*dt
+    if(s.heavy)s.v.y-=gravity*dt
     const d=s.v.length()*dt,dir=flightDir.copy(s.v).normalize()
     const owner=s.unit.body?s.unit:null
     // Whatever hits the vehicle of the player has found its target.
@@ -181,6 +182,7 @@ export function advanceShots(response,dt){
       if(s.heavy&&response.arena.time>=response.nextBreach&&shellStrike(response.arena,block,dir))
         response.nextBreach=response.arena.time+BREACH_INTERVAL
       if(block.obj?.kind==='bridge')bridgeShot(response.arena,block,s.heavy?'heavy':'light',dir)
+      else if(block.obj?.kind==='structure')response.arena.structures?.shot(block,s.heavy?'heavy':'light',dir)
     }else{
       s.p.addScaledVector(s.v,dt)
       s.life-=dt

@@ -1,0 +1,31 @@
+// Structures that carry themselves, as they come down: a chimney and the tanks of the
+// refinery, and a crane on the quay. See src/game/steelwork.js.
+const still=(shot,eye,target,fov=60)=>({shot,eye,target,fov})
+const run=code=>({eval:`(()=>{const {arena,player}=run,s=arena.structures,named=n=>s.list.find(b=>b.name===n);player.arrival=0;${code}})()`})
+// What lies or falls around: members, place and mass of the pieces.
+const report=run(`return {pieces:[...s.wrecks].map(w=>[w.structure.name,w.members.length,+w.p.x.toFixed(1),+w.p.y.toFixed(1),+w.p.z.toFixed(1),Math.round(w.mass)]).slice(0,24),
+  fires:s.torches.length,fuses:s.fuses.length}`)
+const film=(name,steps,...views)=>steps.flatMap((tick,i)=>[{tick},...views.map(([label,...v])=>still(name+i+label,...v)),report])
+
+const side=['',[-500,34,120],[-582,30,214],66],end=['-end',[-560,9,262],[-586,8,214],66]
+export const steelstack=Object.assign([
+  {tick:4},still('stack-before',...side.slice(1)),
+  run(`const b=named('North chimney'),m=b.members.find(m=>m.c.y>9&&m.c.y<22)??b.members[1];
+    s.strike(m,1e5,m.p.clone().add(vec(1.5,0,2.4)),vec(-.5,0,-.85));return [m.id,b.members.length,s.wrecks.size]`),
+  ...film('stack',[60,110,60,45,45,60],side),...film('stack-down',[240],side,end)
+],{areas:['refinery']})
+
+const water=['',[-392,18,-92],[-474,24,-66],68]
+export const steelcrane=Object.assign([
+  {tick:4},still('crane-before',...water.slice(1)),
+  run(`const b=named('CRANE 2');for(const id of ['seaN','landN']){const m=b.ids.get(id);s.strike(m,1e5,m.p.clone().setY(7),vec(0,0,1))};return [b.members.filter(m=>m.standing).length,s.wrecks.size]`),
+  ...film('crane',[60,80,50,40,40,60],water),...film('crane-down',[240],water,['-quay',[-476,5,-128],[-478,8,-70],70])
+],{areas:['docks']})
+
+const yard=['',[-498,13,326],[-526,7,294],62]
+export const steelfire=Object.assign([
+  {tick:4},still('fire-before',...yard.slice(1)),
+  run(`const b=named('Day tanks'),m=b.members.find(m=>m.fuel);s.strike(m,m.maxHp*.5,m.p.clone().add(vec(3.4,-1,3.2)),vec(-.7,0,-.7));return [m.id,m.hp,m.fuel,b.members.filter(m=>m.fuel).length]`),
+  ...film('fire',[50,260,170,12,24,50,120,300],yard),
+  still('fire-after',[-470,30,340],[-528,4,294],58)
+],{areas:['refinery']})

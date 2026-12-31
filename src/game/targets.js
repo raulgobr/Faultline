@@ -1,7 +1,9 @@
 import {vec,FORWARD,UP,clamp,TAU} from './common.js'
 import {crewHeight,hostileCrew} from './crowd.js'
 import {COVER} from './spawn-sight.js'
+import {gravity} from './gravity.js'
 import {THREAT,URGENT,dangerOf,flownPast,nearness} from './threat.js'
+import {drawMarks} from '../hud-marks.js'
 
 const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',truck:'ARMY TRUCK',
   fighter:'F-16',missile:'MISSILE',boss:'GOLIATH'}
@@ -21,7 +23,7 @@ const COMES_ROUND=.15
 const JUMP=20
 // Metres per second of what the tools in hand fire, by slot. All others hit at once.
 const ROUNDS={0:156,4:371}
-const LONGEST=2,HALF_G=4.905
+const LONGEST=2
 // From the middle of a target up to what still shows over a parked car.
 const above=({obj,person})=>person?(obj.style?.size||1)*(.5-.1*(obj.crouch||0)-.3*(obj.prone||0)):(obj.s?.y??0)*.36
 const INK='#130d16df', RED='#ff5451', ORANGE='#ff7746', LOCK='#ffbd48'
@@ -29,7 +31,7 @@ const byPriority=(a,b)=>a.score-b.score
 const byDanger=(a,b)=>b.danger-a.danger||a.near-b.near
 const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
 const square=(x,y,r)=>({left:x-r,top:y-r,right:x+r,bottom:y+r})
-const axis=vec()
+const axis=vec(),none=[]
 
 function stroke(ctx,color,width){
   ctx.strokeStyle=color
@@ -276,13 +278,13 @@ export class Targets{
     for(let i=0;i<5;i++)flight=Math.min(LONGEST,this.ahead(m,flight).distanceTo(eye)/speed)
     const point=this.ahead(m,flight)
     // The guns of a vehicle allow for the drop themselves.
-    if(weapon===4&&!craft?.armed)point.y+=HALF_G*flight*flight
+    if(weapon===4&&!craft?.armed)point.y+=.5*gravity*flight*flight
     return point
   }
   // Where a target will be in `t` seconds. The wings of a jet pull it out of its
   // straight way, in a hard turn by more than its own length.
   ahead({point,obj:{v,top,load}},t){
-    const ahead=this.lead.copy(point).addScaledVector(v,t),bend=HALF_G*t*t
+    const ahead=this.lead.copy(point).addScaledVector(v,t),bend=.5*gravity*t*t
     return top?ahead.addScaledVector(top,load*bend).addScaledVector(UP,-bend):ahead
   }
 
@@ -359,9 +361,12 @@ export class Targets{
     this.boxes.push(...this.reserved)
   }
 
-  draw(arena,view,player){
+  // `marks` are places in the city, see hud-marks.js. They are there without any
+  // enemies, and also for a player who does not want those marked.
+  draw(arena,view,player,marks=none,enemies=true){
     this.clear()
-    if(!arena.response||!arena.response.level&&!arena.boss?.target||player.cleanView)return
+    const hunted=enemies&&!!(arena.response?.level||arena.boss?.target)
+    if(!hunted&&!marks.length||player.cleanView)return
     const now=performance.now()
     const {canvas,ctx:c,right,forward,up,visible,arrows,boxes}=this
     const w=canvas.clientWidth||globalThis.innerWidth||canvas.width
@@ -378,10 +383,10 @@ export class Targets{
     right.set(1,0,0).applyQuaternion(view.q)
     up.copy(UP).applyQuaternion(view.q)
     forward.copy(FORWARD).applyQuaternion(view.q)
-    this.collect(arena,view.eye,forward,now)
+    if(hunted)this.collect(arena,view.eye,forward,now)
     this.probes=arena.detail===0?2:4
     visible.length=arrows.length=boxes.length=0
-    for(const m of this.candidates){
+    if(hunted)for(const m of this.candidates){
       const inside=this.project(m,w,h,f,k)
       if(!inside&&m.person)continue
       if(!this.check(arena,view.eye,m,now))continue
@@ -391,7 +396,7 @@ export class Targets{
         boxes.push(square(m.x,m.y,m.r*.87))
       }else if(arrows.length<5&&!arrows.some(b=>Math.hypot(m.ax-b.ax,m.ay-b.ay)<39*k))arrows.push(m)
     }
-    if(!visible.length&&!arrows.length)return
+    if(!visible.length&&!arrows.length&&!marks.length)return
     this.ink=true
     c.setTransform(width/w,0,0,height/h,0,0)
     c.lineJoin='round'
@@ -405,6 +410,7 @@ export class Targets{
       boxes.push(square(m.ax,m.ay,11*k))
     }
     for(let i=visible.length-1;i>=0;i--)ring(c,visible[i],k)
+    if(marks.length)drawMarks(this,marks,view.eye,w,h,f,k)
     let labels=w<650?3:5
     for(const m of visible){
       if(this.label(m,w,h,k)&&--labels===0)break
