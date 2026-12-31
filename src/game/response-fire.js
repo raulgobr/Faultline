@@ -35,7 +35,7 @@ export function launch(response,unit,p,dir,speed,spread,heavy=false,shooter=unit
     .addScaledVector(normal,radius*Math.sin(angle)).setLength(speed)
   response.shots.push({p:p.clone(),v,life:2.6,heavy,unit,rifle:round>0,dark:round%3>0})
   shooter.lastShot=response.arena.time
-  response.arena.emit(heavy?'cannon':round?'rifle':'enemyShot',p.clone(),heavy?4:1,dir)
+  response.arena.emit(heavy?'cannon':round?'rifle':'enemyShot',p.clone(),heavy?4:1,dir,unit)
   return true
 }
 

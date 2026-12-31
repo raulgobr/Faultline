@@ -105,6 +105,9 @@ export const steel={
 
 // Sizes come from the simulation in metres or as a plain 1.
 const span=(size,middle=6)=>limit((size/middle)**.4,.62,1.5)
+// What a pipe or a vessel holds blows off when it breaks: pitch at first and at
+// last, and seconds. See `burst` in steelwork.js.
+const LEAK={steam:[6200,1700,2.6],gas:[3600,1100,1.9],water:[1700,520,1.5]}
 const world={gate:.09,fade:.6,deep:true,exposed:true,send:.5}
 export const steelwork={
   // Magnets clamp to the column, the safety pin comes out, and it answers.
@@ -135,13 +138,15 @@ export const steelwork={
     if(big>.9)s.take('groan',{level:.3*big,rate:.5/big,at:random(.2,.7)})
     if(Math.random()<.4)s.take('girder',{level:.12*big,rate:1.5/big,at:random(.4,1.4)})
   }},
-  steelBreak:{...world,gate:.07,sources:5,most:5,fade:.7,weight:1.3,loud:size=>.75*span(size),play(s){
+  steelBreak:{...world,gate:.07,sources:6,most:5,fade:.7,weight:1.3,loud:size=>.75*span(size),play(s){
     const big=span(s.size)
     s.take('girder',{level:.85*big,rate:limit(1.12/big,.6,1.5)})
     s.take('crumple',{level:.4*big,rate:.72/big,at:.02})
     s.take('thump',{level:.55*big,rate:1.2/big,deep:true})
     if(big>.95)s.take('roll',{level:.22*big,rate:1,deep:true,at:.05})
     if(s.distance<90)s.take('groan',{level:.24*big,rate:1.05/big,at:random(.05,.3)})
+    const leak=LEAK[s.obj?.burst]
+    if(leak&&s.distance<170)s.sweep('air',leak[0],leak[1],.62*big,leak[2],.03,.03,.45)
   }},
   // Rails are thinner and longer than girders. They twang.
   trackBreak:{...world,gate:.12,sources:6,most:3,fade:.8,weight:1.6,loud:()=>1,play(s){

@@ -158,7 +158,13 @@ const weapons={
     s.sweep('air',4500,650,.35,.195)
     s.sweep('triangle',random(1600,2300),210,.044,.226,.016)
   }},
-  enemyShot:{gate:.078,sources:1,fade:.12,send:.5,loud:()=>.6,play(s){
+  // The cannons under the bow of Goliath are heavier than any gun on wheels.
+  enemyShot:{gate:.078,sources:2,fade:.12,send:.5,loud:(size,unit)=>unit?.kind==='boss'?1.2:.6,play(s){
+    if(s.obj?.kind==='boss'){
+      s.take('round',{level:1.15,rate:random(.68,.76)})
+      s.take('crack',{level:.4,rate:1.5})
+      return
+    }
     s.take('round',{level:.62,rate:random(1.18,1.42)})
   }},
   cannon:{gate:.23,sources:4,fade:.5,weight:1.3,deep:true,send:.6,loud:()=>1,play(s){
