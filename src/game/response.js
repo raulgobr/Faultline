@@ -502,7 +502,8 @@ export class Response {
     const z=target.z-Math.cos(u.orbit)*u.radius
     const dx=x-u.p.x,dz=z-u.p.z,left=Math.hypot(dx,dz)
     if(left<45)u.inbound=false
-    const k=Math.min(1,(u.inbound||u.leaving?TRANSIT:20)/Math.max(1,left))*.99
+    // Whoever flies away from them is followed in a hurry.
+    const k=Math.min(1,(u.inbound||u.leaving||this.player.craft?.wings&&left>60?TRANSIT:20)/Math.max(1,left))*.99
     // Test the actual banked course after steering. A distant narrow
     // spire cannot fall between point samples, and running out of climb
     // time limits ground speed instead of teleporting the airframe.
