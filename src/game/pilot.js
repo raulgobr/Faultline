@@ -195,7 +195,9 @@ export function drive(arena,player,input,dt){
   const {fire}=read(input??idle)
   if(lost(craft))eject(arena,player)
   else{
-    takeAim(arena,player,craft)
+    // Every other step will do, but not for a shot.
+    craft.beat=!craft.beat
+    if(craft.beat||controls.fire||controls.second)takeAim(arena,player,craft)
     const before=craft.carry?headingOf(craft.obj.q):0
     craft.handler.step(arena,player,craft,controls,dt)
     if(craft.carry&&player.craft===craft){

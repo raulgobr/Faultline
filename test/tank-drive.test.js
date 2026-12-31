@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {place,tankRun} from './helpers/tank.js'
 import {vec} from '../src/game/common.js'
 import {heap} from '../src/game/ruins.js'
+import {floorPlan} from '../src/game/floor-plan.js'
 
 const pace=u=>Math.hypot(u.v.x,u.v.z)
 const heading=q=>Math.atan2(2*q.y*q.w,1-2*q.y*q.y)
@@ -102,23 +103,77 @@ test('partitions and desks are swept aside, and the stairwell holds',t=>{
   run.start()
   place(run,81.57,b.z+b.d*.5+13,0)
   keys.add('KeyW')
-  let least=Infinity,rooms=null,before=0
-  run.step(6.6,()=>{
-    if(player.craft&&tank.p.z<b.z+b.d*.5&&tank.p.z>b.z-b.d*.5)least=Math.min(least,pace(tank))
+  let least=Infinity,rooms=null,before=0,inside=0
+  const front=b.z+b.d*.5,back=b.z-b.d*.5
+  run.step(8,()=>{
+    if(tank.p.z<back-4)keys.clear()
+    else if(player.craft&&tank.p.z<front&&tank.p.z>back){
+      least=Math.min(least,pace(tank))
+      inside+=1/60
+    }
     const s=[...arena.indoors.storeys].find(s=>s.b===b&&s.f===0)
     if(s?.goods&&!rooms){rooms=s;before=s.shell.length+s.goods.length}
   })
   assert.ok(rooms,'the tower opened before the bow was in it')
-  assert.ok(tank.p.z<b.z-b.d*.5-4,'straight through, and out on the other side: '+tank.p.z)
+  assert.ok(tank.p.z<back-4,'straight through, and out on the other side: '+tank.p.z)
+  assert.ok(inside>2.4&&inside<3.9,`${inside} s for ${front-back} m of rooms`)
   assert.ok(least>4&&least<9.5,`the slowest was ${least} m/s`)
   assert.ok(rooms.shell.length+rooms.goods.length<before-20,'a trail through the rooms')
   assert.ok(run.seen('impact').filter(e=>e.obj===b).length>2)
   // The stairwell is concrete.
   const c=tower(arena,-28,140),{length}=c.rows
   place(run,c.x,c.z+c.d*.5+9,0)
+  keys.add('KeyW')
   run.step(6)
   assert.ok(c.rows.length===length&&c.well,'it still stands')
   assert.ok(tank.p.z-tank.s.z*.5>c.z&&pace(tank)<.5,'the tank does not get past the stairs')
+})
+
+test('a tower opens for a tank that heads for its wall, not for one that drives past its door',t=>{
+  const run=tankRun(t,{x:0,z:180}),{arena,player,tank,keys}=run,{indoors}=arena
+  const b=tower(arena,-28,84),{door}=floorPlan(b),{x,z}=door.dir
+  const beside=vec(door.p.x+x*7,1.7,door.p.z+z*7)
+  run.start()
+  // Along the front, seven metres from the entrance.
+  place(run,beside.x-z*24,beside.z-x*24,Math.atan2(-z,-x))
+  keys.add('KeyW')
+  let most=0,near=99
+  run.step(6,()=>{most=Math.max(most,indoors.open.length);near=Math.min(near,player.eye.distanceTo(door.p))})
+  assert.ok(near<9,`${near} m to the door`)
+  assert.equal(most,0,'nothing was opened')
+  // Straight at it, at full speed.
+  place(run,door.p.x+x*25,door.p.z+z*25,Math.atan2(x,z))
+  tank.body.setLinvel({x:-x*11,y:0,z:-z*11},true)
+  let ready=null
+  run.step(2.5,()=>{
+    if(ready===null&&[...indoors.storeys].some(s=>s.b===b&&s.f===0&&s.goods))ready=tank.p.distanceTo(door.p)-tank.s.z*.5
+  })
+  assert.ok(ready>10,`furnished when the bow was ${ready} m from the wall`)
+})
+
+test('a storey is furnished bit by bit, even around a tank that is already in it',t=>{
+  const run=tankRun(t,{x:0,z:180}),{arena,tank,keys}=run,{indoors}=arena,b=tower(arena,-28,-84)
+  let portions=0,most=0,rooms=null
+  const furnish=indoors.furnish.bind(indoors)
+  indoors.furnish=s=>{portions++;furnish(s)}
+  run.start()
+  // Nothing was open when it came in here, at full speed.
+  const x=b.x,from=b.z+b.d*.5-4.5
+  place(run,x,from,0)
+  tank.body.setLinvel({x:0,y:0,z:-11},true)
+  keys.add('KeyW')
+  run.step(.7,()=>{
+    most=Math.max(most,portions)
+    portions=0
+    rooms??=[...indoors.storeys].find(s=>s.b===b&&s.f===0&&s.goods)
+  })
+  assert.ok(rooms)
+  assert.equal(most,1,'portions of furniture in one step')
+  assert.ok(from-tank.p.z>5,`${from-tank.p.z} m: new walls do not stop it dead`)
+  // What is built later does not stand where the hull has been.
+  const trail=rooms.shell.concat(rooms.goods).map(a=>a.solid??a.drawn).filter(({p,s})=>p.y>.4&&p.y<2.4&&s.x<2&&s.z<2&&
+    Math.abs(p.x-x)<1.2&&p.z<from+3&&p.z>tank.p.z+3.7)
+  assert.equal(trail.length,0,'pieces of furniture in its trail')
 })
 
 test('a column inside stops a slow tank and breaks under a fast one',t=>{

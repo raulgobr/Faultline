@@ -21,8 +21,9 @@ const CUT=0, MESH=1, READY=2, LEAVING=3   // what is done next with an open towe
 const none=[]
 
 // How badly the player wants this tower open: metres to its next way in, 0
-// inside it, Infinity when it can stay closed.
-function pull(b,eye){
+// inside it, Infinity when it can stay closed. Whoever drives passes many doors
+// and uses none of them: then only the walls count.
+function pull(b,eye,driving){
   if(!b.rows.length)return Infinity
   const dx=Math.max(0,Math.abs(eye.x-b.x)-b.w/2),dz=Math.max(0,Math.abs(eye.z-b.z)-b.d/2)
   if(dx>DOORSTEP||dz>DOORSTEP)return Infinity
@@ -30,10 +31,13 @@ function pull(b,eye){
   if(feet>top+DOORSTEP)return Infinity
   if(!dx&&!dz&&feet<top-.2)return 0
   let best=feet<top&&dx<BRUSH&&dz<BRUSH?Math.max(dx,dz):Infinity
+  if(driving)return best
   for(const gate of gatesOf(b).values())if(gate.tile.alive)best=Math.min(best,eye.distanceTo(gate.door.p))
   if(b.head&&b.rows.length===floorPlan(b).storeys)best=Math.min(best,eye.distanceTo(b.head.door.p))
   return best<DOORSTEP?best:Infinity
 }
+// From the seat of a vehicle two places count: his own, and where its bow will be soon.
+const wish=(b,eye,bow)=>bow?Math.min(pull(b,eye,true),pull(b,bow,true)):pull(b,eye,false)
 const torn=({storeys})=>{for(const s of storeys.values())if(s.row.scar)return true;return false}
 const away=(b,eye)=>Math.max(Math.abs(eye.x-b.x)-b.w/2,Math.abs(eye.z-b.z)-b.d/2,eye.y-FEET-b.top)
 
@@ -78,9 +82,10 @@ export class Indoors{
   step(dt){
     const {arena}=this,player=arena.trafficGrid?.player,eye=player?.eye
     if(!eye)return
+    const {craft}=player
     this.ride.step(player,dt)
     // The bow of a tank is at the wall long before its driver.
-    if(this.count++%LOOK===0)this.look(player.craft?.bow??eye)
+    if(this.count++%LOOK===0)this.look(eye,craft&&(craft.bow??eye))
     this.locate(eye)
     if(!this.open.length)return
     let busy=false
@@ -91,10 +96,10 @@ export class Indoors{
     }
   }
   // Opens the nearest towers and closes those he has left.
-  look(eye){
+  look(eye,bow=null){
     let best=null,least=Infinity
     for(const b of this.arena.city.towers){
-      const d=pull(b,eye)
+      const d=wish(b,eye,bow)
       if(d<least&&!this.open.some(o=>o.b===b&&o.phase!==LEAVING)){least=d;best=b}
     }
     for(const o of this.open)if(!o.b.rows.length||away(o.b,eye)>(torn(o)?SEEN:LEAVE))o.phase=LEAVING
@@ -108,7 +113,7 @@ export class Indoors{
     // Make room for it when he has no more business in one of the others.
     let worst=null,far=least
     for(const o of this.open){
-      const d=pull(o.b,eye)
+      const d=wish(o.b,eye,bow)
       if(d>far){far=d;worst=o}
     }
     if(worst)worst.phase=LEAVING
@@ -167,17 +172,18 @@ export class Indoors{
       let s=storeys.get(f)
       if(!s){
         s={b,f,plan:o.plan,row:b.rows[f],shell:shellOf(b,f,o.plan),goods:null,made:null,parts:none,lamps:none,
-          colliders:[null,null],stale:false,version:0,distance:0,bare:!b.rows[f].furnished}
+          colliders:[undefined,undefined],stale:false,version:0,distance:0,bare:!b.rows[f].furnished}
         // It has furniture of its own. A hole in it must not bring any other.
         s.row.furnished=true
         storeys.set(f,s)
         this.storeys.add(s)
-        this.mesh(s,0,s.shell)
         return true
       }
+      // Solid only a step later: a tank that is in there already makes room first.
+      if(s.colliders[0]===undefined){this.mesh(s,0,s.shell);return true}
       if(!s.made){this.furnish(s);return true}
-      if(!s.goods){
-        s.goods=this.goodsOf(s)
+      if(!s.goods){s.goods=this.goodsOf(s);return true}
+      if(s.colliders[1]===undefined){
         this.mesh(s,1,s.goods)
         this.show(s)
         return true
