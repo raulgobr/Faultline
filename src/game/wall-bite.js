@@ -8,7 +8,7 @@ const SMALL=.045         // metres of wall that a mark needs on every side
 const WIDE=5.2,TALL=4    // one bay of one storey
 const STONE=128,PELLET=256
 export const SHEET=512    // a hole in sheet metal
-const PALE=0xa79c89
+const PALE=0xa79c89,PLASTER=0xd9d5cb
 
 // The openings of a bay as facade-layout.js draws them: how many, half the
 // wall between two of them, sill and head in metres. x and y are the random
@@ -39,11 +39,13 @@ export function solidWall({part:a,p,normal,obj:b,row}){
   const q=a.q.clone().multiply(turn),undo=turn.clone().invert()
   const at=p.clone().sub(a.p).applyQuaternion(back).applyQuaternion(undo),size=a.s.clone().applyQuaternion(undo)
   const w=Math.abs(size.x),h=Math.abs(size.y),u=at.x+w*.5,v=at.y+h*.5
-  const wall={q,at,left:u,right:w-u,down:v,up:h-v,brick:false}
+  const wall={q,at,left:u,right:w-u,down:v,up:h-v,brick:false,color:a.color}
   if(!isFacade(a))return wall
   const layout=row?.f>0&&openings[b.residential?'brick':b.style]
   if(!layout)return null
-  wall.brick=!!b.residential
+  // The rooms behind the bricks are plastered.
+  wall.brick=!!b.residential&&at.z>0
+  if(!wall.brick)wall.color=at.z>0?PALE:PLASTER
   const lot=b.index||0,[count,pier,sill,head]=layout(dice(lot,3.7),dice(lot,19.1))
   const cell=w/(count*Math.max(1,Math.floor(w/WIDE+.5))),across=((u%cell)+cell)%cell,level=v%TALL
   if(level<sill)return Object.assign(wall,{up:Math.min(wall.up,sill-level)})
@@ -53,25 +55,26 @@ export function solidWall({part:a,p,normal,obj:b,row}){
   return null
 }
 
-function mark(hit,wall,wide,tall,kind,rng){
-  const {tile,part:a,obj}=hit,{q,at}=wall
-  if((tile.marks||0)>=MARKS)return
+function mark({tile,part:a,obj},wall,wide,tall,kind,rng){
+  const {q,at}=wall
+  if((tile.marks||0)>=MARKS)return null
   const left=Math.min(wide,wall.left),right=Math.min(wide,wall.right),down=Math.min(tall,wall.down),up=Math.min(tall,wall.up)
-  if(Math.min(left+right,down+up)<SMALL*2)return
+  if(Math.min(left+right,down+up)<SMALL*2)return null
   const n=tile.marks=(tile.marks||0)+1
   // Later marks lie in front of earlier ones.
   const p=vec(at.x+(right-left)*.5,at.y+(up-down)*.5,at.z+Math.sign(at.z||1)*(.002+n%9*.0006)).applyQuaternion(q).add(a.p)
-  const color=isFacade(a)&&!wall.brick?PALE:a.color
-  tile.parts.push(Object.assign(part(p.x,p.y,p.z,left+right,down+up,.004,color,MAT.WOUND,q,'box',(obj.index||0)%128+(wall.brick?0:STONE)+kind+.05+.9*rng()),
-    {detail:true,cosmetic:true,pitting:true}))
+  return Object.assign(part(p.x,p.y,p.z,left+right,down+up,.004,wall.color,MAT.WOUND,q,'box',(obj.index||0)%128+(wall.brick?0:STONE)+kind+.05+.9*rng()),
+    {detail:true,cosmetic:true,pitting:true})
 }
+// Both return a part for whoever draws the wall, or null when there is no
+// room for a mark.
 // Pellets that arrive close together tear out one wide and shallow bite.
 export function bite(hit,wall,share,rng){
   const reach=.34+.34*clamp(share,0,1)
-  mark(hit,wall,reach*(1+.24*rng()),reach*(.8+.24*rng()),0,rng)
+  return mark(hit,wall,reach*(1+.24*rng()),reach*(.8+.24*rng()),0,rng)
 }
 // One pellet: a small crater with the pellet hole in its middle.
 export function pit(hit,wall,rng){
   const reach=.06+.035*rng()
-  mark(hit,wall,reach,reach*(.85+.3*rng()),PELLET,rng)
+  return mark(hit,wall,reach,reach*(.85+.3*rng()),PELLET,rng)
 }

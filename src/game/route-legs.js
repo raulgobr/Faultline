@@ -73,9 +73,10 @@ export class Way{
     const {x,z,fx,fz}=this.at
     this.add(bend(x,z,fx,fz,-fz*side,fx*side,radius,angle,way))
   }
-  // Forward, back and forward again, always toward the same side.
-  turnRound(side,radius){
-    for(const way of [1,-1,1]){
+  // Forward, back and forward again, always toward the same side. With a gap or
+  // a wreck in front it begins in reverse and takes no more road than it had.
+  turnRound(side,radius,back=false){
+    for(const way of back?[-1,1,-1]:[1,-1,1]){
       this.bend(side,radius,Math.PI/3,way)
       this.legs.at(-1).slow=true
     }
