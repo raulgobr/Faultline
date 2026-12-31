@@ -153,8 +153,9 @@ export class Floats{
     if(o.kind==='falling')return
     const level=flood.levelAt(p.x,p.z),deep=level-p.y+s.y*.5
     if(deep<=.05)return
-    // Whatever lies in the water was not set in motion by the player.
-    o.unpaid=true
+    // Whatever lies in the water was not set in motion by the player, but what they
+    // drive is theirs. The mark would stay on it, and it would never count again.
+    if(o!==this.arena.physics.driven)o.unpaid=true
     if(o.vehicle)this.soak(o)
     // Never put a body to sleep by hand to save it: the solver keeps lists of
     // what touches what, and waking many of them again made it hang for good.
