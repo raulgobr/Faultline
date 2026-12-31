@@ -12,8 +12,15 @@ import {hills} from './hills.js'
 const builders={fort,docks,refinery,power,oldtown,pier,airport,hills}
 
 // Adds the districts on the shores to the city. `which` is true for all of
-// them or a list of ids. The tests of the old island build none.
+// them or a list of ids. The tests of the old island build none. A function in
+// the list builds on the empty lots of Fernhill, for tests that need a house.
 export function buildAreas(city,which,tools){
+  if(which!==true)for(const build of which)if(typeof build==='function'){
+    const area=AREAS.find(a=>a.id==='hills'),kit=makeKit(city,area,tools)
+    kit.ground()
+    build(kit)
+    city.areas.push(area)
+  }
   for(const area of AREAS){
     if(which!==true&&!which.includes(area.id))continue
     const kit=makeKit(city,area,tools)
