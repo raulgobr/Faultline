@@ -1,0 +1,78 @@
+import {clamp} from './game/common.js'
+
+// What the HUD tells the player unasked: which vehicle can be entered here, that
+// a mask helps in thick dust, and what has changed for good in the city. It looks
+// around four times a second and does nothing in between.
+const LOOK=.25
+const THICK=.4            // share of the full cloud that takes the view away
+const STIFLED=2           // seconds in it before the mask is mentioned
+const SHOWN=5,PAUSE=20    // seconds on screen, and before it may come back
+const TIMES=2             // hints in one run
+const none=[]
+
+// How thick the dust of a collapse is at this place, from 0 to 1. The cloud itself
+// lives on the graphics card. The crowd keeps its outline, see smoke-sight.js.
+export function dustAt(arena,{x,y,z}){
+  let most=0
+  for(const p of arena.crowd?.smoke?.plumes??none){
+    if(p.kind!=='dust'||y>p.top||!(p.r>0))continue
+    const edge=clamp((1-Math.hypot(p.x-x,p.z-z)/p.r)*4,0,1)
+    most=Math.max(most,edge*p.reach/p.far)
+  }
+  return most
+}
+function allBridgesDown(arena){
+  const list=arena.bridges??arena.city?.bridges??none
+  return list.length>0&&list.every(b=>!b.roadOpen)
+}
+const burntStations=arena=>(arena.petrol??none).reduce((n,s)=>n+(s.alive===false),0)
+
+export class Guide{
+  // `nearest(arena,player)` finds the vehicle that Z would enter, see pilot.js.
+  constructor(nearest){
+    this.nearest=nearest
+    this.start(null)
+  }
+  start(arena){
+    this.arena=arena
+    this.last=-Infinity
+    this.near=null         // {name,dist,handler,obj} or null
+    this.tip=false         // time to mention the mask
+    this.breath=this.told=0
+    this.until=this.again=-Infinity
+    this.stranded=!!arena&&allBridgesDown(arena)
+    this.burnt=arena?burntStations(arena):0
+  }
+  // `now` in seconds. Returns a line of news, mostly none.
+  look(arena,player,now){
+    if(arena!==this.arena)this.start(arena)
+    const passed=now-this.last
+    if(passed>=0&&passed<LOOK)return ''
+    this.last=now
+    this.near=player.craft?null:this.nearest(arena,player)
+    this.breathe(arena,player,now,passed<Infinity?Math.min(passed,2*LOOK):0)
+    return this.news(arena)
+  }
+  breathe(arena,player,now,passed){
+    // Whoever has found the key needs no hint.
+    if(player.mask)this.told=TIMES
+    const choking=!player.mask&&!player.vanished&&!arena.inside&&dustAt(arena,player.eye)>THICK
+    this.breath=choking?this.breath+passed:0
+    if(this.tip)this.tip=choking&&now<this.until
+    else if(this.breath>=STIFLED&&this.told<TIMES&&now>=this.again){
+      this.tip=true
+      this.told++
+      this.until=now+SHOWN
+      this.again=now+SHOWN+PAUSE
+    }
+  }
+  news(arena){
+    if(!this.stranded&&allBridgesDown(arena)){
+      this.stranded=true
+      return 'All bridges down: the army lands by boat'
+    }
+    const burnt=burntStations(arena),more=burnt>this.burnt
+    this.burnt=burnt
+    return more?'Petrol station destroyed':''
+  }
+}

@@ -116,7 +116,7 @@ export function coast(car,dt){
 // A driver whose turn it is decides for the ticks until the next one.
 function think(arena,car,dt,look){
   const {alarm,trafficGrid:grid}=arena
-  const uneasy=alarm&&(car.nerve||car.sway||car.lean)
+  const uneasy=alarm&&(car.nerve||car.sway||car.lean||alarm.sirens.edge(car)>0)
   if(uneasy&&alarm.act(car,dt))return
   const hazards=grid.quiet?.(car)?none:grid.streets[car.street]
   if(drive(car,dt,arena.time,hazards,grid,look)){

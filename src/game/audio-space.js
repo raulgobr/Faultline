@@ -94,12 +94,21 @@ export function behind(ear,p){
   return Math.max(0,-(x*ear.dir.x+z*ear.dir.z)/Math.max(6,Math.hypot(x,z)))
 }
 
+// Walls and closed windows between a room and whatever is outside the house.
+const FACADE={cut:640,gain:.42}
+// `home` is the building that the listener is in, if any.
+export const shutOut=(home,p)=>!!home&&(Math.abs(p.x-home.x)>home.w*.5+.4||Math.abs(p.z-home.z)>home.d*.5+.4||p.y>home.top+1)
+export function indoors(home,p,way){
+  if(!shutOut(home,p))return way
+  return {cut:Math.min(way.cut,FACADE.cut),gain:way.gain*FACADE.gain}
+}
+
 // Everything one event needs to know about its way to the listener. Lows
 // bend around a corner more easily, so they lose less than the highs.
 // A facade or a fireball is not a point, so loss starts at its surface.
 export function place(ear,p,towers,{exposed=false,radius=0}={}){
   const distance=finite(dist(p.x,p.y,p.z,ear.eye.x,ear.eye.y,ear.eye.z),1e6),gap=Math.max(0,distance-radius)
-  const screen=muffle(detour(towers,ear.eye,p,exposed))
+  const screen=indoors(ear.home,p,muffle(detour(towers,ear.eye,p,exposed)))
   return {distance,pan:bearing(ear,p,3+radius),
     cut:Math.min(absorption(gap),screen.cut)*(1-.3*behind(ear,p)),
     high:spread(gap)*screen.gain,low:carry(gap)*Math.sqrt(screen.gain)}

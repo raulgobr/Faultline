@@ -2,6 +2,7 @@ import {BoxGeometry, CylinderGeometry, SphereGeometry, PlaneGeometry, Dodecahedr
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {seeded, clamp, TAU} from './common.js'
 import {crowdShapes} from './crowd-mesh.js'
+import {weaponShapes} from './weapon-mesh.js'
 import {vehicleShapes} from './automotive.js'
 import {coach} from './automotive-coach.js'
 import {cabShapes} from './automotive-cab.js'
@@ -9,11 +10,14 @@ import {specs} from './automotive-specs.js'
 import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
 import {debrisShapes} from './effects-shapes.js'
+import {hullShapes} from './hull-mesh.js'
 import {floraShapes,growForest,speciesNames,twigUV} from './flora.js'
 import {furnitureShapes} from './street-furniture.js'
 import {sculptureShapes} from './sculptures.js'
 import {fighterShapes} from './fighter-mesh.js'
 import {wreckShapes} from './fighter-wreck.js'
+import {gateShapes} from './openings.js'
+import {roomShapes} from './furniture-shapes.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -66,13 +70,13 @@ export function personMeshes(){
   return pedestrianShapes??={
     box:flattened(new BoxGeometry()),trim:flattened(new RoundedBoxGeometry(1,1,1,1,.085)),
     rod:flattened(new CylinderGeometry(.5,.5,1,6)),drum:flattened(new CylinderGeometry(.5,.5,1,12)),
-    ball:flattened(new SphereGeometry(.5,12,8)),...crowdShapes()
+    ball:flattened(new SphereGeometry(.5,12,8)),...crowdShapes(),...weaponShapes()
   }
 }
 // The models that take longest, one by one, so that a page can paint in
 // between. Each of them is built once and kept for geometry().
 const styles=Object.keys(specs)
-export const modelCount=speciesNames.length+styles.length+4
+export const modelCount=speciesNames.length+styles.length+5
 export function* buildModels(){
   while(growForest())yield
   cabShapes();yield
@@ -80,6 +84,7 @@ export function* buildModels(){
   personMeshes();yield
   fighterShapes();yield
   wreckShapes();yield
+  roomShapes();yield
 }
 export function geometry(){
   const shapes={
@@ -91,7 +96,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...roomShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'

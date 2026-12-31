@@ -1,5 +1,5 @@
 import {limit,finite,nearest} from './audio-space.js'
-import {siren,scrape,screen} from './audio-sources.js'
+import {siren,ambulance,scrape,screen} from './audio-sources.js'
 
 // The continuous world around the listener: the city, the wind, vehicles,
 // fires and whatever the player is holding.
@@ -46,11 +46,12 @@ function city(loops,ear,state,{t,drive,built,inside}){
 }
 
 function vehicles(loops,ear,sources,{t}){
-  const {rotor,alarm,car}=sources
+  const {rotor,alarm,medic,car}=sources
   const shaft=rotor.best?.rotorPower??1,throttle=limit(Math.abs(finite(car.best?.velocity))/19,.13,1)
   loops.set('rotor',{texture:'rotor',hz:157,q:.42,level:.75*shaft,smooth:.15,from:rotor,pitch:.42+.58*shaft,send:.2})
   loops.set('downwash',{texture:'air',hz:787,q:.41,level:.08*shaft,smooth:.15,from:rotor})
   loops.set('siren',{texture:'siren',hz:943,q:.52,level:.15,smooth:.17,from:alarm,send:.3})
+  loops.set('ambulance',{texture:'hilo',hz:1050,q:.45,level:.2,smooth:.17,from:medic,send:.3})
   // Drivers ease off and pick up again, so an engine never holds one note.
   const revs=.61+.83*throttle+.05*Math.sin(t*.9+2*Math.sin(t*.37))
   loops.set('motor',{texture:'motor',hz:120,q:.41,level:.03,from:car,pitch:revs})
@@ -58,12 +59,16 @@ function vehicles(loops,ear,sources,{t}){
 }
 
 function hazards(loops,sources){
-  const {meteor,shell,blaze,water,stone,glass}=sources
+  const {meteor,shell,blaze,torch,water,stone,glass}=sources
   loops.set('meteor',{texture:'air',hz:946,q:.36,level:.33,smooth:.06,from:meteor,solid:true,send:.2})
   loops.set('bow wave',{texture:'bass',hz:120,q:.4,level:.7,smooth:.055,from:meteor,solid:true})
   loops.set('shell',{texture:'air',hz:2200,q:3.8,level:.31,smooth:.024,from:shell})
   loops.set('crackle',{texture:'crackle',hz:1930,q:.37,level:.8,from:blaze})
   loops.set('flames',{texture:'air',hz:341,q:.52,level:.15,smooth:.18,from:blaze})
+  // Fuel under pressure does not crackle. It roars, and hisses at the leak.
+  const force=limit((torch.best?.size??6)/6,.6,1.6)
+  loops.set('torch',{texture:'roar',hz:210,q:.16,level:.62*force,smooth:.14,pitch:1.12-.12*force,from:torch,send:.2})
+  loops.set('torch jet',{texture:'tear',hz:1350,q:.2,level:.34*force,smooth:.1,pitch:1.35,from:torch,send:.1})
   loops.set('hose',{texture:'air',hz:2550,q:.53,level:.075,smooth:.11,from:water})
   loops.set('stone',{texture:'crush',hz:900,q:.4,level:.42,smooth:.05,from:stone})
   loops.set('gravel',{texture:'air',hz:735,q:.6,level:.09,smooth:.04,from:stone})
@@ -94,10 +99,13 @@ export function soundscape(ear,loops,state,arena,fx,now){
   const sources={
     rotor:nearest(ear,units,flying,86),
     alarm:siren(ear,units,now.t),
+    medic:ambulance(ear,units),
     car:traffic(state,ear,cars,now.t),
     meteor:nearest(ear,arena?.projectiles,o=>o.kind==='meteor',77),
     shell:nearest(ear,arena?.response?.shots,any,19),
     blaze:nearest(ear,fx?.fires,any,26),
+    torch:nearest(ear,ear.torches?.burning(arena,now.t),any,38),
+    ...ear.convoy?.find(ear,arena,now.t),
     water:nearest(ear,arena?.crowd?.jets,o=>!!o.jet,23),
     stone:{...state.stone},glass:{...state.glass}
   }
@@ -105,6 +113,7 @@ export function soundscape(ear,loops,state,arena,fx,now){
   city(loops,ear,state,now)
   vehicles(loops,ear,sources,now)
   hazards(loops,sources)
+  ear.convoy?.sound(loops,sources)
 }
 export const quiet=()=>({nextScan:0,busy:1,car:null,turn:3,
   stone:{level:0,pan:0,rate:1},glass:{level:0,pan:0,rate:1}})

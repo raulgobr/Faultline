@@ -65,15 +65,17 @@ export class PartPool{
     this.marking=false
   }
   begin(){this.count=this.marked=0}
-  // The parts from number `from` on belong to this frame.
-  mark(key,{p,q},from){
+  // The parts from number `from` on belong to this frame, or to one of the
+  // smooth bodies in crowd-bones.js.
+  mark(key,{p,q},from,row=-1){
     if(!this.marking)return
-    const i=this.marked++,m=this.marks[i]??={key:null,p:vec(),q:quat(),from:0,to:0}
+    const i=this.marked++,m=this.marks[i]??={key:null,p:vec(),q:quat(),from:0,to:0,row:-1}
     m.key=key
     m.p.copy(p)
     m.q.copy(q)
     m.from=from
     m.to=this.count
+    m.row=row
   }
   // The list keeps its storage between frames and is cut to length on demand.
   get parts(){
@@ -127,7 +129,8 @@ export class PartPool{
   }
 }
 const up=vec(0,1,0)
-function align(out,q,x,y,z){
+// The turn of a limb that points up along (x,y,z), a unit vector of frame q.
+export function align(out,q,x,y,z){
   const level=Math.sqrt(y*y+z*z),c=level>1e-5?y/level:1
   const pc=Math.sqrt(Math.max(0,1+c)*.5),ps=z<0?-Math.sqrt(Math.max(0,1-c)*.5):Math.sqrt(Math.max(0,1-c)*.5)
   const lc=Math.sqrt((1+level)*.5),ls=-x/(2*lc)

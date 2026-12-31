@@ -40,6 +40,7 @@ export class FrameState{
     this.lastEye=vec()
     this.sun=vec(0,1,0)
     this.sunColor=[1,1,1]
+    this.visor=0
     this.right=vec()
     this.up=vec()
     this.forward=vec()
@@ -59,6 +60,7 @@ export class FrameState{
     this.dt=Math.max(0,Math.min(.1,arena.time-this.time))
     this.time=arena.time
     this.slow=view.slow?1:0
+    this.visor=view.mask??0
     this.prevViewProj.copy(this.cleanViewProj)
     this.lastEye.copy(this.eye)
     this.eye.copy(view.eye)
@@ -108,7 +110,7 @@ export class FrameState{
     const d=this.data,put=(o,m)=>d.set(m.elements,o),e=this.eye,s=this.sun,c=this.look.climate
     for(const k of ['viewProj','invViewProj','cleanViewProj','prevViewProj','view','proj','invDevice'])put(at[k],this[k])
     this.sunVP.forEach((m,i)=>put(at.sunVP+i*16,m))
-    d.set([e.x,e.y,e.z,this.time, s.x,s.y,s.z,this.sunOn??1, ...this.sunColor,this.exposure??1,
+    d.set([e.x,e.y,e.z,this.time, s.x,s.y,s.z,this.sunOn??1, ...this.sunColor,this.visor,
       this.width,this.height,1/this.width,1/this.height, ...this.jitter, c[0],c[1],c[2],c[3]],at.eye)
     const ty=Math.tan(this.camera.fov*Math.PI/360)
     d.set([this.right.x,this.right.y,this.right.z,ty*this.camera.aspect,this.up.x,this.up.y,this.up.z,ty,

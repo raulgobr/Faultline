@@ -127,7 +127,15 @@ void facadeStreet(inout Surface s,Site a){
     if(a.damage>.5||a.released)c=crackedPane(vec2((fract(q*3.)-.5)*across/3.,rear.y-1.6),vec2(across/3.,2.6),pane,a.released?.6:1.1-.2*gap,hm.x);
     m.albedo+=.3*c.line;
     m.normal=normalize(m.normal+a.along*c.bend.x+a.up*c.bend.y);
-    float fres=m.f0+(1.-m.f0)*pow(1.-nv,5.);
+    float fres=m.f0+(1.-m.f0)*pow(1.-nv,5.),real=openOutside(a);
+    if(real>0.){
+      float stay=paneMirror(fres),through=glass*real*((1.-c.hole)*(1.-stay)+c.hole);
+      if(ign(gl_FragCoord.xy,frameIndex)<through)discard;
+      sumLost=through;
+      m.f0=mix(m.f0,min(1.,fres/stay),real);
+      inside*=1.-real;
+      glass-=through;
+    }
     put(glass*(1.-c.hole),m,0.,nv);
     emit+=glass*inside*mix(.84*(1.-fres),1.,c.hole);
     if(c.hole>0.){
@@ -136,6 +144,6 @@ void facadeStreet(inout Surface s,Site a){
     }
   }
   finish(s,a,nv);
-  s.emit=emit;
+  s.emit=emit/max(1.-sumLost,.02);
 }
 `

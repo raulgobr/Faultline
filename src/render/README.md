@@ -14,6 +14,7 @@ renderer in `src/game/software.js` instead.
 | 1 | Sun shadow maps, flash shadow atlas | `shadows.js` | depth textures |
 | 2 | Room interiors and their occupants | `geometry-pass.js` (`renderRooms`) | `officeView` RGBA8 |
 | 3 | Geometry | `geometry-pass.js`, `materials/*` | `gAlbedo` srgb8a8, `gNormal` rgba16f, `gEmit` r11g11b10f, `gTrack` r8 (number of the moving body), `gDepth` depth24 |
+| 3a | People as smooth bodies, one instanced draw per model and level of detail | `people.js`, `people-shaders.js`, `people-model.js` | same buffers. Their `gEmit` holds how many pixels the body moved since the last picture, for pass 12 |
 | 3b | Glass shards into the geometry buffers | `particles.js`, `particles-shards.js` | same buffers |
 | 4 | Ambient occlusion, contact shadows | `occlusion.js` | half-size `rgba16f`: r = ambient occlusion, g = contact shadow, b = distance |
 | 5 | City light volume, city proxy reflection | `city-light.js` | light volume textures, block map |
@@ -22,6 +23,7 @@ renderer in `src/game/software.js` instead.
 | 8 | Lighting and sky | `lighting.js`, `environment.js` | lit image, `rgba16f` |
 | 9 | Light pools and contact shade on the ground | `ground-pass.js` | blended into the lit image |
 | 10 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into the lit image |
+| 10b | Heat picture of the vision mask, only while it is worn | `post-mask.js` | an image of its own, which passes 11 and 12 use in place of the lit one |
 | 11 | Particles, fire, tracers, glass shards | `particles.js` | blended into the lit image |
 | 12 | Temporal filter, exposure, bloom, tone map, finish | `post.js` and `post-*.js` | canvas |
 
@@ -29,9 +31,11 @@ renderer in `src/game/software.js` instead.
 
 - Core: `renderer.js` (the `Renderer` class), `frame.js` (per-frame uniform block), `gl.js` (`RenderContext`, `Program`, `Target`), `glsl.js` (shared shader chunks), `modules.js` (the one list of implementations), `textures.js` (GPU copies of the pictures and PBR arrays), `art.js` (loads the pictures), `lights.js` (up to 32 point lights).
 - Geometry and shadows: `geometry-pass.js`, `materials/` (one file per family of surfaces), `shadows.js`, `shade.js`.
+- People: `src/game/crowd-bones.js` turns the joints of the pose code into seventeen bones per person, one row of a float texture that `people.js` uploads once per picture (the last picture's rows stay in a second one). `people-shaders.js` bends the meshes of `src/assets/people.*`, `materials/people.js` paints skin, hair, cloth and blood. Without those files, and in the canvas renderer, people are drawn from parts.
 - Light: `lighting.js`, `environment*.js` (sky and sun), `city-light*.js` (streets and bounced light), `occlusion.js`, `reflections.js`, `screen-space.js`, `block-map.js`.
 - Ground and air: `ground-pass.js` (light pools on the street), `volume*.js` (haze), `dust*.js` (dust volume), `particles*.js` (fire, smoke, sparks, shards), `turbulence.js`.
 - Post: `post.js`, `post-temporal.js`, `post-bloom.js`, `post-exposure.js`, `post-tone.js`, `post-finish.js`.
+- Vision mask: `visor.js` (how far it is on, and what it leaves of dust, smoke and haze; every air pass asks it), `post-mask.js` (heat picture and rim), `src/game/mask.js` (state and the list of warm vehicles). Whatever has kind `SKIN` glows like a person. Skin, cloth and hair are told apart by the `f0` that `materials/people.js` gives them.
 
 ## Module shape
 

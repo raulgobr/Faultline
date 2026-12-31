@@ -138,6 +138,37 @@ export function questions(left,right,rate,report){
       const [l,c,r]=[top-1,top,top+1].map(i=>Math.log(power[i]+1e-30))
       return (top+.5*(l-r)/(l-2*c+r))*rate/size
     },
+    // Loudest 0.4 seconds, as a meter would show it.
+    momentary(from,to){
+      let top=-Infinity
+      for(let t=from;t+.4<=to+1e-6;t+=.05)top=Math.max(top,this.loud(t,t+.4))
+      return top
+    },
+    peak(from,to){
+      let top=0
+      for(let i=Math.round(from*rate);i<Math.min(left.length,to*rate);i++)top=Math.max(top,Math.abs(left[i]),Math.abs(right[i]))
+      return round(20*Math.log10(Math.max(top,1e-6)))
+    },
+    // Centre of the spectrum, in hertz.
+    centre(from,to,size=8192){
+      const power=spectrum(from,to,size)
+      let sum=0,total=0
+      for(let i=2;i<power.length;i++){sum+=i*power[i];total+=power[i]}
+      return Math.round(sum/Math.max(total,1e-30)*rate/size)
+    },
+    // Seconds from the loudest moment until the level stays `drop` dB lower.
+    fall(from,to,drop){
+      const step=Math.round(rate*.005),e=[]
+      for(let i=Math.round(from*rate);i+step<Math.min(left.length,to*rate);i+=step){
+        let sum=0
+        for(let j=i;j<i+step;j++)sum+=left[j]**2+right[j]**2
+        e.push(Math.sqrt(sum/step/2))
+      }
+      const top=e.indexOf(Math.max(...e)),floor=e[top]*10**(-drop/20)
+      let last=top
+      for(let i=top;i<e.length;i++)if(e[i]>floor)last=i
+      return round((last-top)*.005,3)
+    },
     // Seconds from the scripted event until something is heard of it.
     delay:report.delay
   }
