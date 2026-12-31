@@ -7,6 +7,7 @@ import {crowdShapes} from './crowd-mesh.js'
 import {bounds} from './bake.js'
 import {powerShapes} from './areas/power-lines.js'
 import {refineryShapes} from './areas/refinery-shapes.js'
+import {pierShapes} from './areas/pier-shapes.js'
 
 export const sun=vec(.82,.38,-.57).normalize()
 export const near=.065
@@ -115,6 +116,26 @@ let plates=null
 const plate=vec(),width=vec()
 const ringPlates=()=>new Map(Object.entries({...powerShapes(),...refineryShapes()}).map(([name,mesh])=>[name,bounds(mesh)])
   .filter(([,{p}])=>Math.max(Math.abs(p.x),Math.abs(p.z))>ASIDE))
+// A big wheel is mostly air, and the box around it would be a wall. It is drawn
+// by its own triangles. `axes` are half as long as the box.
+let hollow=null
+const wheelMeshes=()=>new Map(Object.entries(pierShapes().shapes).filter(([name])=>name.startsWith('wheel')))
+const triangle=[0,1,2,2]
+function drawMesh(renderer,mesh,color){
+  const {center,axes:[x,y,z],corners:[a,b,c]}=renderer
+  for(let i=0;i<mesh.length;i+=24){
+    for(let n=0;n<3;n++){
+      const o=i+n*8,u=mesh[o]*2,v=mesh[o+1]*2,w=mesh[o+2]*2,to=n===0?a:n===1?b:c
+      to.x=center.x+x.x*u+y.x*v+z.x*w
+      to.y=center.y+x.y*u+y.y*v+z.y*w
+      to.z=center.z+x.z*u+y.z*v+z.z*w
+    }
+    const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z
+    // The far side of every bar is hidden by the near one.
+    if((uy*vz-uz*vy)*a.x+(uz*vx-ux*vz)*a.y+(ux*vy-uy*vx)*a.z>=0)continue
+    renderer.face(triangle,color)
+  }
+}
 export function drawBox(renderer,p,s,q,color,mat=0,param=0,shape='box'){
   const own=(plates??=ringPlates()).get(shape)
   if(own){
@@ -131,6 +152,8 @@ export function drawBox(renderer,p,s,q,color,mat=0,param=0,shape='box'){
     const n=direction[k].copy(basis[k]).applyQuaternion(q)
     renderer.project(n,axes[k]).multiplyScalar(.5*(k===0?s.x:k===1?s.y:s.z))
   }
+  const mesh=(hollow??=wheelMeshes()).get(shape)
+  if(mesh)return drawMesh(renderer,mesh,shade(color,mat===M.GLOW?1.36:.8,renderer.fog))
   if(rounded.has(shape)){
     const size=s.x*renderer.f/Math.max(.015,center.z)
     if(size>5)return renderer.round(s,color,mat,shape,size>42?16:8)
