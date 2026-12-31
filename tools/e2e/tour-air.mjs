@@ -1,10 +1,15 @@
 // The two aircraft of the player: find one, get in, take off, fly, fire every
 // weapon at something, and come down again alive.
 const machine=([kind,x,z])=>{
-  const {arena:{garage}}=__tour.run()
-  const list=garage.filter(a=>a.obj&&a.obj.kind===(kind==='jet'?'fighter':'helicopter')&&a.obj.hp>0)
-    .sort((a,b)=>Math.hypot(a.obj.p.x-x,a.obj.p.z-z)-Math.hypot(b.obj.p.x-x,b.obj.p.z-z))
-  return list[0]?{p:[list[0].obj.p.x,list[0].obj.p.y,list[0].obj.p.z],size:[list[0].obj.s.x,list[0].obj.s.y,list[0].obj.s.z],count:list.length}:null
+  const {arena:{garage}}=__tour.run(),wide=kind==='jet'?9:6
+  const o=garage.map(a=>a.obj).filter(o=>o&&o.kind===(kind==='jet'?'fighter':'helicopter')&&o.hp>0&&o.body)
+    .sort((a,b)=>Math.hypot(a.p.x-x,a.p.z-z)-Math.hypot(b.p.x-x,b.p.z-z))[0]
+  if(!o)return null
+  // Free ground beside it, abeam of the cockpit first.
+  const [fx,fz]=__tour.forward(o),y=o.p.y-o.s.y/2,places=[]
+  for(const along of [2,0,4,-2])for(const side of [1,-1])places.push([o.p.x+fx*along-fz*wide*side,o.p.z+fz*along+fx*wide*side])
+  const beside=places.find(([u,v])=>!__tour.look([u,y+9,v],[u,y+.6,v])&&__tour.clear([u,y+1.6,v],[o.p.x,o.p.y,o.p.z],wide-.5))??places[0]
+  return {p:[o.p.x,o.p.y,o.p.z],beside}
 }
 const flight=()=>{
   const {arena,player}=__tour.run(),c=player.craft
@@ -27,17 +32,17 @@ const hits=([time,p,reach])=>__tour.since(time,'blast','impact','pierce','spark'
 async function board(stage,kind,x,z){
   const {hands}=stage,found=await stage.ask(machine,[kind,x,z])
   stage.must(found,'a '+kind+' stands ready')
-  const [px,,pz]=found.p
-  await hands.jumpTo(px+found.size[0]/2+5,pz+3)
+  await hands.jumpTo(...found.beside)
   await stage.wait(1)
   await hands.aim(found.p,120)
   await stage.shoot('parked')
-  await hands.walkTo(found.p,{near:found.size[0]/2+2.6,seconds:6})
-  const {prompt}=await hands.hud()
-  stage.check(/Z/.test(prompt),'the display offers it: "'+prompt+'"','it says "'+prompt+'"')
+  const offer=()=>stage.until(s=>/Z/.test(s.ride),1,'',()=>__tour.screen())
+  if(!await offer())await hands.walkTo(found.p,{near:kind==='jet'?5:3.4,seconds:5})
+  const says=await offer()
+  stage.check(says,'the display offers "'+says?.ride+'"')
   await hands.press('KeyZ')
   const craft=await stage.until(f=>f?.kind===kind,3,'',flight)
-  stage.must(craft,'Z gets in',JSON.stringify((await stage.state()).craft))
+  stage.must(craft,'Z gets in')
   return craft
 }
 async function shots(stage,name,fire,target,reach){
