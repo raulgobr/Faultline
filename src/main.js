@@ -455,6 +455,7 @@ function simulate(steps,dt){
 function draw(rendering,age){
   const view=compose(player,rendering)
   motion.frame(view,clock.alpha)
+  run.arena.indoors.ride.view(view)
   look(arena,player,view,age)
   if(!paint(run,view,clock.dt))return recover()
   capture.drawn(graphics)

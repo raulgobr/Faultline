@@ -136,7 +136,7 @@ export class SceneBatches{
     this.arranged=true
     if(castShadows)this.castStill(casterReach[detail],detail)
     this.moving.reset()
-    arena.indoors?.draw(this.moving)
+    arena.indoors?.draw(this.moving,view)
     this.tracks.begin(castShadows)
     this.ground.begin(detail,arena)
     this.lightGround(eye)
