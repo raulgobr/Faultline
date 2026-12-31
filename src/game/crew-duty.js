@@ -10,51 +10,60 @@ const REACH_IN=14,GIVE_UP=40
 const sq=(x,z)=>x*x+z*z
 const hurt=a=>a.mood===LIMPING&&a.limp>.4||a.mood===FALLEN&&a.down>1
 
+// ---- First aid, for firefighters and paramedics
+
 // Visitor for the live grid: the closest person who needs a hand.
-const ward={a:null,best:0,patient:null,now:0}
+const ward={p:null,best:0,patient:null,now:0,fits:hurt}
 function triage(b){
-  if(b.role!=='civilian'||b.partner||b.panic>0&&b.down<=0||!hurt(b)||b.unreached>ward.now)return
-  const d2=sq(b.p.x-ward.a.p.x,b.p.z-ward.a.p.z)
-  if(d2<ward.best){ward.best=d2;ward.patient=b}
+  if(b.role!=='civilian'||b.partner||b.panic>0&&b.down<=0||b.unreached>ward.now)return
+  const d2=sq(b.p.x-ward.p.x,b.p.z-ward.p.z)
+  if(d2<ward.best&&ward.fits(b)){ward.best=d2;ward.patient=b}
 }
-function findPatient(crowd,a){
-  ward.a=a
+export function nearestPatient(crowd,p,range=PATIENTS,fits=hurt){
+  ward.p=p
   ward.now=crowd.time
-  ward.best=PATIENTS**2
-  ward.patient=null
-  crowd.nearby(a.p,PATIENTS,triage)
+  ward.best=range**2
+  ward.fits=fits
+  crowd.nearby(p,range,triage)
   const b=ward.patient
-  ward.a=ward.patient=null
-  if(!b)return false
+  ward.p=ward.patient=null
+  ward.fits=hurt
+  return b
+}
+export function lookAfter(a,b){
   a.partner=b
   b.partner=a
   a.patience=REACH_IN
   // The patient waits for the kit to be opened.
   if(!b.down)begin(b,FALLEN,11,a.p)
-  return true
 }
-function treat(crowd,a,dt,wish){
+// The helper walks up, kneels down and works for some seconds. The answer is
+// 0 until they are through with it, one way or the other.
+export const TREATED=1,LOST=2
+export function treat(crowd,a,dt,wish,seconds=6.5,pace=3){
   const b=a.partner
-  if(b.dead||b.partner!==a||!b.down&&!b.act){release(a);return}
+  if(b.dead||b.partner!==a||!b.down&&!b.act&&!b.injury){release(a);return LOST}
   wish.set(b.p.x-a.p.x,0,b.p.z-a.p.z)
   if(wish.lengthSq()>1.4){
-    wish.setLength(3)
+    wish.setLength(pace)
     if(b.act)b.wait=Math.max(b.wait,6)
     // Rubble may cut them off. Neither of the two waits for ever.
-    if((a.patience-=dt)>0)return
+    if((a.patience-=dt)>0)return 0
     b.unreached=crowd.time+GIVE_UP
     release(a)
-    return
+    return LOST
   }
   wish.set(0,0,0)
-  if(a.act!==TREATING)begin(a,TREATING,6.5,b.p)
+  if(a.act!==TREATING)begin(a,TREATING,seconds,b.p)
   if(b.act)b.wait=1
-  if(a.wait>0)return
+  return a.wait>0?0:TREATED
+}
+// A bandage does not mend a leg, but they can stand on it.
+export function relieve(b){
   b.limp*=.35
   b.down=Math.min(b.down,.1)
-  release(a)
 }
-function release(a){
+export function release(a){
   const b=a.partner
   a.partner=null
   interrupt(a)
@@ -98,11 +107,15 @@ function search(a,dt,wish){
 
 // Returns true while this firefighter has work beside the hoses.
 export function assistCrew(crowd,a,dt,wish){
-  if(a.partner)treat(crowd,a,dt,wish)
-  else if(a.act||a.spot)search(a,dt,wish)
+  if(a.partner){
+    const b=a.partner
+    if(treat(crowd,a,dt,wish)===TREATED){relieve(b);release(a)}
+  }else if(a.act||a.spot)search(a,dt,wish)
   else if((a.think-=dt)<=0){
     a.think=THINK
-    return findPatient(crowd,a)||nextHeap(crowd,a)
+    const b=nearestPatient(crowd,a.p)
+    if(b)lookAfter(a,b)
+    return !!b||nextHeap(crowd,a)
   }else return false
   return true
 }
