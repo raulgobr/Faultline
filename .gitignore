@@ -6,7 +6,7 @@ output/
 *.log
 .DS_Store
 # Keep the playable build and shortcut in a fresh clone. Older builds and
-# captures are distributed separately with the private GitHub release.
+# captures are distributed separately with GitHub releases.
 Faultline*.html
 !/Faultline.html
 !/Faultline-City.html

@@ -1,8 +1,31 @@
-# Faultline 0.12.0
+# Faultline · Alpha v0.12.0
 
-**[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, pictures, sounds, fonts and notices. You can copy that single file to another computer.
+**[Download Faultline.html · 28.8 MB](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline.html)** · [30-second trailer](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
 
-Faultline is an original first-person destruction sandbox set in Breakwater City, a fictional waterfront city inspired by New York. Fly between towers, tear out a floor, follow the falling section and see where the damage spreads. **Sandbox** has no time limit. **Time attack** gives you two minutes to build a score.
+Faultline is a first-person destruction sandbox set in Breakwater City. Fly between towers, cut through their supports and follow the falling floors into the next building. Take out all four bridges and watch the army bring its vehicles in by boat.
+
+## How to play
+
+1. **Download [Faultline.html](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline.html)** or choose it under **Assets** on the [release page](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0). This one file contains the entire game and works offline.
+2. **Open the downloaded file** in a recent desktop version of Chrome or Firefox. Double-click it in Downloads or drag it into a browser window. A keyboard, mouse and hardware acceleration give the best experience.
+3. **Choose Play sandbox** for a city with no time limit. You start hovering above the plaza with **1 · Impulse** equipped. Aim one floor lower on the tower ahead, hold the left mouse button for two shots, then release. Turn slightly left and press **T** to watch the collapse in slow motion. Press **T** again to return to full speed.
+
+[![An Impulse blast tears through a glass tower in Breakwater City. Download the 30-second gameplay trailer.](reports/preview-0.12.0.jpg)](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4)
+
+### Your first minute
+
+| Try this | How |
+| --- | --- |
+| Fly over the city | Move with **WASD**, aim with the **mouse**, hold **Shift** to boost, **Space** to rise and **C** to descend. Press **L** if you lose mouse control. |
+| Make a crater | Press **4**, aim at the street and **left-click**. Use **1–0** or the mouse wheel to change tools. |
+| Fly a helicopter | Press **M**. Open **Vehicles & landmarks** and choose **Helicopter · Fort Calder** under **Vehicles to drive**. Select **Street → Reappear**, press **Z** to board and hold **Space** while the rotor spins up. |
+| Drive a tank | Follow the same map steps with **Battle tank · Fort Calder**. Press **Z** to board, **WASD** to drive and **left-click** to fire. **Z** gets you out. |
+| Change the rules | Press **U** to trigger a tornado, flood or earthquake. For uninterrupted demolition, set **Police stars → None**. Choose **Back to normal** to restore the default rules. |
+| Reset or pause | **R** returns you to the plaza with all the damage intact. **Esc** opens the pause menu. Choose **Controls** for help or **Restart** for a fresh city. |
+
+For a challenge, choose **Missions** or try to beat your best score in a two-minute **Time attack**. **Settings → Pursuit → Difficulty** offers Easy, Medium and Hard. Easy is the default.
+
+[More things to try](#first-flight) · [Vehicles](#vehicle-controls) · [Aircraft](#aircraft-controls) · [Districts and bridges](#districts-bridges-and-terrain) · [Pursuit and scoring](#pursuit-and-scoring)
 
 ## What is new in 0.12.0
 
@@ -10,6 +33,9 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 - **Choose a difficulty** in Settings on the title or pause menu. Easy keeps the previous pursuit balance. Medium and Hard send backup faster and allow more [active pursuers](#pursuit-and-scoring). Your setting is saved in this browser.
 - **Start a flight at Fort Calder.** Press **M**, select a **Helicopter** under **Vehicles to drive**, choose **Street** and click **Reappear**. Press **Z** to board and hold **Space** to lift off. The six helipads have room for the rotors. The fort also has the fighter jets, tanks, armored carriers, army trucks and armed cutter.
 - **Rendering and restarts.** Cars outside the view need less work between physics steps. Rain behind solid surfaces takes fewer shader calculations. Restarting clears more references to vehicles, buildings, lighting and debris from the previous city.
+
+<details>
+<summary>Earlier releases and district guide</summary>
 
 ## What was new in 0.11.1
 
@@ -63,7 +89,7 @@ Press **M** to go to any of them.
 - **A pump shotgun** on **9**. The closer the target, the worse the damage.
 - **Petrol stations** burn and blow up when you hit them.
 - **The army comes in trucks** at five stars, with soldiers who carry assault rifles. **Ambulances** bring paramedics who treat the injured and take them along.
-- **Nobody appears out of nowhere.** The harbour roads end in tunnels on the far shores. Police, army and the cars that replace lost ones come from there, over the bridges. When all three bridges are down, the army comes over the water in landing craft. You can sink those with everything on board.
+- **Nobody appears out of nowhere.** The harbour roads end in tunnels on the far shores. Police, army and the cars that replace lost ones come from there, over the bridges. When no road is left, the army comes over the water in landing craft. You can sink those with everything on board.
 - **People look, move and fall like people.**
 
 ### Where to find it
@@ -84,13 +110,15 @@ Press **M** to go to any of them.
 - Photographed skies and surfaces with soft shadows and reflections. Press **G** to change the lighting.
 - Emergency crews with a job to do, and sound that depends on distance and weight.
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.12.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`, including [0.11.1](archive/v0.11.1/Faultline.html), [0.11.0](archive/v0.11.0/Faultline.html), [0.10.1](archive/v0.10.1/Faultline.html), [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
+</details>
+
+**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.12.0** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) includes the 0.11.1 game and an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
 
 ## First flight
 
 1. **Try a chain collapse.** From the opening view, aim about one floor lower on the tower ahead. Hold the left mouse button until the second Impulse bolt fires, then release. Turn slightly left and press **T** to watch the upper floors hit the next building in slow motion. Press **T** again to restore normal speed and **B** to see the damage.
 2. **Follow the traffic.** Press **M** and select **Northbank** in the bridge row. Choose **Air**, then **Reappear**. Fly along the deck toward the waterfront. Try **2** on a cable anchorage or **1** on the road between the towers. Watch the deck flex, cars brake and unsupported sections drop into the harbor.
-3. **Explore on foot.** On the map, use **Find a landmark** to select **Linden Gardens** or **Ferry Courts**. Choose **Street** and reappear. Equip the chainsaw with **7**, approach a tree until the reticle brackets close and hold the attack button against the trunk.
+3. **Explore on foot.** On the map, use **Vehicles & landmarks** to select **Linden Gardens** or **Ferry Courts**. Choose **Street** and reappear. Equip the chainsaw with **7**, approach a tree until the reticle brackets close and hold the attack button against the trunk.
 4. **Compare two meteor strikes.** Press **Space** to rise, then **4**. Aim at the metal crown of a building and follow the lead meteor's marker. After cooldown, aim at a clear stretch of road. The roof sheds damaged parts while the street develops a crater you can enter. Hold **Space** to fly out.
 5. **Take a tank.** Press **M**, choose **Battle tank** at Fort Calder and reappear beside it at street level. Press **Z** to get in. **W** and **S** drive, **A** and **D** steer, and the gun fires where you look. **E** works the machine gun. **Z** lets you out.
 6. **Ram a bridge with a ship.** The container ship lies at the south quay and is on the map as well. Press **Z** to take the helm, sail round the west corner of the island and head for West Harbor Bridge at full speed. The deck is only two metres above the water, so nothing fits under it and something has to give. Ships need time to turn, so line up early. **Space** sounds the horn.
@@ -134,6 +162,8 @@ Press **M** to go to any of them.
 | Recapture the mouse | L or click the game |
 | Pause or resume | Esc or P |
 
+### Vehicle controls
+
 | In a vehicle | Keyboard and mouse |
 | --- | --- |
 | Drive and steer | WASD |
@@ -146,6 +176,8 @@ Press **M** to go to any of them.
 | Get out | Z |
 
 When a vehicle is shot to pieces, you are thrown clear.
+
+### Aircraft controls
 
 | In the air | Helicopter | Jet |
 | --- | --- | --- |
@@ -160,6 +192,8 @@ When a vehicle is shot to pieces, you are thrown clear.
 | Get out, also in the air | Z | Z |
 
 All parked helicopters and jets are at Fort Calder. The two jets point east over the water. Hold **W** and **Shift**, then press **Space** at 225 km/h. To land, hold **S** and come in low over the long runway at Breakwater Field. Below 70 m the wheels come out once you are slow enough, and a mark shows the start of the runway. If you get out in the air, you glide down, and Space lets you fly on.
+
+### Gamepad and touch
 
 | Gamepad | |
 | --- | --- |
@@ -210,7 +244,7 @@ The city simulates traffic in detail near you. Drivers on distant streets wait u
 
 **Northbank Bridge** links the island to Northbank. **West Harbor Bridge**, **East Harbor Bridge** and **South Harbor Bridge** carry traffic to the outer districts. All four crossings have walkable decks, individual roadway sections, cable stays, anchors and supporting piers. A hit can tear out part of a lane while adjacent lanes remain. Losing enough support can make the deck sag, twist and fail in sequence. Drivers brake for queues, wrecks and holes. Cars that lose wheel support carry their momentum into the fall.
 
-**M** opens a live map with **Overview**, **Breakwater** and **Northbank** views. Use a bridge button to inspect gaps and the **Open**, **Damaged** or **Closed** status. A red cross marks where a road ends. Landmark labels track damage. The map also shows petrol stations, vehicles that are free to drive (blue squares, the ships at the quay among them), fires, fire crews, ambulances, police (diamonds), army (triangles), landing craft and ground rubble. A legend beside it explains the marks.
+**M** opens a live map with an **Overview** and individual views for **Breakwater**, **Northbank** and the eight outer districts. Use a bridge button to inspect gaps and the **Open**, **Damaged** or **Closed** status. A red cross marks where a road ends. Landmark labels track damage. The map also shows petrol stations, vehicles that are free to drive (blue squares, the ships at the quay among them), fires, fire crews, ambulances, police (diamonds), army (triangles), landing craft and ground rubble. A legend beside it explains the marks.
 
 Choose **Street** for a road, intact deck or accessible crater floor, **Roof** for a surviving roof, or **Air** to set an altitude. Check the proposed landing before confirming. The game searches for a clear spot and can switch to flight over gaps or water. If the surface changes just as you confirm, check the revised landing and press **Reappear** again.
 
@@ -269,13 +303,13 @@ Hits use the detailed pose. A glancing hit can cause a stagger, an interrupted s
 
 ## Graphics, saves and recovery
 
-- **Lighting.** There are five looks. Clear daylight is the default for new players and existing settings. Choose another look under **Settings → Lighting** or press **G** during play. The game remembers your choice when browser storage is available. Lighting looks require WebGL 2.
+- **Lighting.** There are five looks. Clear daylight is the default for new players and existing settings. Choose another look under **Settings → Lighting** or press **G** during play. The game remembers your choice when browser storage is available. WebGL 2 enables the full lighting effects.
 - **Frame times.** Press **J** to see the lighting look, rendering resolution and quality in use. Every two seconds the panel shows FPS, the longest frame, how many frames took more than 100 ms, and how long simulation and drawing took.
 - **Slow frames.** A desktop browser with WebGL 2 and hardware acceleration gives the full lighting, reflections, shadows and smoke. Keep **Quality** on **Auto**, which lowers the resolution first and the effects second. You can also choose **Medium** or **Low**. **Render scale** sets the resolution and **Sharpen image** turns the final sharpening on or off. **Settings** also controls field of view, look sensitivity, enemy markers, audio and the FPS display.
-- **Compatibility graphics.** If WebGL 2 is unavailable, the game starts with simpler CPU graphics at Low detail and muted audio. Use the speaker button to enable sound. The simple renderer draws its own sky and has no lighting looks. If the graphics context fails during play, the game tries to switch renderers while keeping the run alive.
+- **Compatibility graphics.** If WebGL 2 is unavailable, the game starts with simpler CPU graphics at Low detail and muted audio. Use the speaker button to enable sound. Press **G** to change the sky and colors in this mode. If the graphics context fails during play, the game tries to switch renderers while keeping the run alive.
 - **Lost mouse aim.** Press **L** after a screenshot or focus change to request capture without firing. Ordinary cursor movement and the arrow keys still work without capture.
 - **Stuck or falling.** Use **Space** to launch, **R** to return to the plaza, or **M** to select a clear arrival. Falling through a broken span engages flight over the water. Release **C** before descending again.
-- **Run interrupted.** If a message appears, record the displayed version and error. Close it and start a fresh run. If the portable file is missing or damaged, rebuild it from source using the steps below.
+- **Run interrupted.** If a message appears, record the displayed version and error. Close it and start a fresh run. If the portable file is missing or damaged, download [a fresh copy](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline.html).
 - **Saved records.** Restarting, reloading or returning to the main menu ends the current city. All-time totals, settings and the Time attack best use local browser storage when permitted. A different browser, profile or file location can show different records. Private browsing and clearing site data can remove saved records.
 
 ## How the simulation works
@@ -323,11 +357,13 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `node --max-old-space-size=512 --expose-gc tools/sim/restart.mjs` | Loads Dynamo Flats, draws one frame and closes the city while keeping the renderer alive. Reports heap use and any tracked objects still held after four collections. Pass a checkout directory to compare an older build in a separate process. |
 | `npm run audit` | Validates the findings and rebuilds `reports/Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
-See the [0.12.0 test results](SESSION_NOTES.md#results-of-0120) and [recorded measurements](reports/Faultline-0.12.0.json) for the frame rates, memory use and gameplay checks. The [interactive audit](reports/Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](reports/Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
+See the [0.12.0 test results](SESSION_NOTES.md#results-of-0120) and [recorded measurements](reports/Faultline-0.12.0.json) for the frame rates, memory use and gameplay checks. The [0.7.5 realism results](reports/Faultline-Realism-Results.md) describe the earlier [audit evidence](audit/realism-075/README.md). For the interactive report or to run `npm run audit` in a fresh clone, extract [Faultline-reports.zip](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-reports.zip) into the project folder first. It contains the saved images and video used by the audit.
 
 ### Folders
 
-The [private 0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) includes the offline game and its checksum. The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has the previous game and three optional ZIP files. To restore the historical files in a fresh clone, save that previous game as `archive/v0.11.1/Faultline.html` and extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests. Use each release’s `SHA256SUMS.txt` to check its downloads.
+The [0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) includes the offline game, its [SHA-256 checksum](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/SHA256SUMS.txt), the trailer and a [media pack with ten screenshots](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip). Extract the media pack into `reports/` to restore the promotional files.
+
+The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has the previous game and three optional ZIP files. To restore the historical files in a fresh clone, save that previous game as `archive/v0.11.1/Faultline.html` and extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests.
 
 | Name | What is in it |
 | --- | --- |
@@ -379,6 +415,6 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `pile-queue.js` spreads the models of growing rubble piles over several pictures. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software*.js` are the CPU fallback: `software.js` rasterizes, `software-solids.js`, `software-city.js` and `software-sprites.js` draw shapes, towers and effects, `software-materials.js` bakes the textures.
   - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes).
 
-The [gameplay preview](reports/media/Faultline-preview.mp4) was made before 0.8.0 with scripted cameras and the game's own physics, graphics and sound effects. The audit has a silent copy under **Play here without sound**.
+The [0.12.0 trailer](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) uses in-engine footage with the HUD hidden, staged camera angles and a separate mix of the game's music and sound effects. The earlier preview, made before 0.8.0, is in `reports/media/` after extracting the reports archive.
 
 [Artwork sources, prompts and licences](ARTWORK.md) cover the original images, the photographed skies and the surface photographs. Sound effects are synthesized locally by the `audio*.js` files. Third-party notices for Three.js, Rapier, Ubuntu Sans and Ubuntu Sans Mono are in `dist/NOTICES.txt` and embedded in the portable file.
