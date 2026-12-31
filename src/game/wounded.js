@@ -50,6 +50,8 @@ function inStreet({wounded}){
 export function collapse(crowd,a,direction,power,hit,weapon){
   const {injury}=a
   injury.dies=crowd.time+40+50*chance(a,5)
+  // Whoever a storm has hurt does not die on the account of the player later on.
+  injury.unpaid=!!crowd.arena?.unpaid
   injury.care=0
   injury.think=0
   injury.cry=.35+chance(a,6)
@@ -101,7 +103,11 @@ export function suffer(crowd,a,dt){
   if(a.down<=.1)rescue(crowd,a)
   a.down=injury.treated?CALM:DOWN
   if(!injury.treated){
-    if(time>=injury.dies){crowd.kill(a,null,0,{weapon:'bleeding',variant:null,bodyPart:null,point:null});return}
+    if(time>=injury.dies){
+      if(injury.unpaid)crowd.arena.score?.excuse?.(a)
+      crowd.kill(a,null,0,{weapon:'bleeding',variant:null,bodyPart:null,point:null})
+      return
+    }
     if(a.partner?.act===MOOD.HELPING&&(injury.care+=dt)>CARE)rescue(crowd,a)
     if((injury.cry-=dt)<=0)cry(crowd,a)
   }else if(!a.partner&&!a.carried&&!a.indoor&&time>injury.leaves){getUp(crowd,a);return}

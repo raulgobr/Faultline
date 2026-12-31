@@ -1,3 +1,4 @@
+import {blame} from '../score.js'
 import {vec,quat,part,MAT as M} from '../common.js'
 import {Batch} from '../batches.js'
 import {onLand,WATER} from '../world.js'
@@ -154,7 +155,7 @@ export class Lines{
     const n=a.w?0:1
     wire.pins[n]=null
     const other=s.ends[1-n]
-    if(other.standing)plant.arena.structures.strike(other,TUG,hung.copy(wire.pins[1-n].at),null)
+    if(other.standing)blame(plant.arena,(a.w??b.w)?.unpaid,()=>plant.arena.structures.strike(other,TUG,hung.copy(wire.pins[1-n].at),null))
   }
   draw(scene){
     // Another setup of the scene has emptied its lists.

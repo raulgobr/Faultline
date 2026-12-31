@@ -5,6 +5,8 @@ import {HEIGHT,axisAt,gale,radiusAt} from '../src/game/tornado-wind.js'
 import {MOST} from '../src/game/tornado-catch.js'
 import {vec} from '../src/game/common.js'
 import {inWorld} from '../src/game/world.js'
+import {blame} from '../src/game/score.js'
+import {collapse} from '../src/game/wounded.js'
 import {emptyCity,struckCity} from './helpers/disaster-city.js'
 
 test('the funnel is 25 to 40 metres wide at the ground, 250 high, and opens towards the cloud',()=>{
@@ -217,4 +219,21 @@ test('over the harbour it draws up water and pushes the boats about',async t=>{
   run(4)
   assert.ok(heard('splash').length>6)
   assert.ok(boat.loose&&boat.push.length()>.3)
+})
+
+test('whoever the storm has hurt does not die later on the account of the player',async t=>{
+  const {arena,player,free,run}=await struckCity(t,{crowd:true}),{crowd}=arena
+  const near=crowd.people.filter(a=>a.role==='civilian'&&!a.dead&&!a.tenant&&!a.indoor)
+    .sort((a,b)=>a.p.distanceToSquared(player.eye)-b.p.distanceToSquared(player.eye))
+  const bleedsOut=(a,unpaid)=>{
+    a.injury={down:true,bodyPart:'leg',side:1,duration:5,remaining:5,pause:3,severity:3,bleeding:1,dies:Infinity,treated:false}
+    blame(arena,unpaid,()=>collapse(crowd,a,vec(0,0,1),5,{p:a.p.clone(),bodyPart:'leg'},'debris'))
+    a.injury.dies=crowd.time+.1
+    run(.6)
+    assert.ok(a.dead)
+  }
+  bleedsOut(near[0],true)
+  assert.ok(free(),'the storm did it')
+  bleedsOut(near[1],false)
+  assert.ok(!free(),'the player did it')
 })
