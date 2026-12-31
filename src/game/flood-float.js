@@ -157,7 +157,8 @@ export class Floats{
     // drive is theirs. The mark would stay on it, and it would never count again.
     if(o!==this.arena.physics.driven)o.unpaid=true
     if(o.vehicle)this.soak(o)
-    // Far away nothing is pushed, and the solver puts to sleep what lies still.
+    // Far from the player nothing is pushed. It goes down where it is, and the
+    // solver lets it fall asleep by itself.
     const x=p.x-eye.x,z=p.z-eye.z
     if(x*x+z*z>REACH*REACH)return
     const v=body.linvel(),wet=Math.min(deep,s.y)
