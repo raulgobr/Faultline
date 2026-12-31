@@ -36,6 +36,7 @@ export const crowdSpot=()=>{
 export const tools={1:'impulse',2:'cutter',5:'50 mm gun',6:'katana',7:'chainsaw',8:'axe',9:'shotgun'}
 const blades=[6,7,8]
 const RED=0x94372c // a coat of the wardrobe that would pass for blood
+const LASTING=16   // seconds
 // Go for one person with one tool. Returns who died of it.
 async function attack(stage,slot){
   const {hands}=stage
@@ -59,10 +60,12 @@ async function attack(stage,slot){
 
 export async function people(stage){
   const {hands}=stage,{spot,most}=await stage.ask(crowdSpot),killed=[]
+  let first=null
   await hands.jumpTo(...spot)
-  await stage.wait(1.4)
+  await stage.wait(1.2)
   stage.note(most+' people around')
-  const slots=(await stage.ask(()=>__tour.run().arena.cooldowns.length))>8?[9,5,6,8]:[5,6,8]
+  // The blades first, while nobody runs from the player yet.
+  const slots=(await stage.ask(()=>__tour.run().arena.cooldowns.length))>8?[6,8,9,5]:[6,8,5]
   for(const slot of slots){
     let hit=await attack(stage,slot)
     if(!hit&&!(await stage.ask(around,40)).length){
@@ -72,27 +75,38 @@ export async function people(stage){
     }
     if(!stage.check(hit,'killed with the '+tools[slot]))continue
     killed.push(hit.id)
-    if(killed.length===1)await stage.shoot('hit')
+    if(killed.length===1){
+      first={time:(await stage.state()).time,eye:(await stage.state()).eye}
+      await stage.shoot('hit')
+      await lying(stage,hit)
+    }
   }
-  stage.must(killed.length,'somebody was hit')
-  // The last ones are close by. Stand over one of them, with a grey tool in hand:
-  // the head of the axe is red.
-  await stage.wait(2.5)
-  const lying=await stage.ask(bodies,killed),{eye}=await stage.state()
-  const near=list=>list.sort((a,b)=>stage.distance(a.p,eye)-stage.distance(b.p,eye))[0]
-  const last=near(lying.filter(a=>a.coat!==RED))??near(lying)
-  stage.must(last,'the bodies stay')
+  stage.must(first,'somebody was hit')
+  // Bodies used to vanish after twelve seconds. Far from the player they may.
+  await stage.until(s=>s.time>first.time+LASTING,LASTING,'')
+  if(stage.distance((await stage.state()).eye,first.eye)>40)return stage.note('too far away to see whether the first body stayed')
+  stage.check((await stage.ask(bodies,killed.slice(0,1))).length,'the first body is still there after '+LASTING+' s','gone')
+  await stage.shoot('later')
+}
+// Stand over the body, look for blood, and see that it stays where it fell.
+async function lying(stage,{id}){
+  const {hands}=stage
+  await stage.wait(2.2)
+  const [body]=await stage.ask(bodies,[id]),slot=(await stage.state()).weapon+1
+  if(!stage.check(body,'the body lies there'))return
+  // With a grey tool in hand: the head of the axe is red.
   await hands.equip(1)
-  await hands.walkTo(last.p,{near:2.4,seconds:6})
-  await hands.aim([last.p[0],last.p[1]+.12,last.p[2]],150)
-  await stage.wait(.6)
+  const {eye}=await stage.state()
+  if(stage.distance(eye,body.p)>3.4)await hands.walkTo(body.p,{near:2.4,seconds:5})
+  await hands.aim([body.p[0],body.p[1]+.12,body.p[2]],150)
+  await stage.wait(.5)
   const {image}=await stage.shoot('body'),red=share(image,bloody,[.33,.3,.34,.36])*100
-  if(last.coat===RED)stage.note('everybody hit wore red, blood not measured')
+  if(body.coat===RED)stage.note('red clothes, blood not measured')
   else stage.check(red>.1,'blood in the picture, '+red.toFixed(2)+' % of its middle',red.toFixed(2)+' % red')
   await stage.wait(5)
-  const later=await stage.ask(bodies,killed)
-  stage.check(later.length===killed.length,'all '+killed.length+' bodies still there',later.length+' of '+killed.length+' after 8 s')
-  stage.check(later.every(a=>!a.airborne),'and came to rest')
+  const [later]=await stage.ask(bodies,[id])
+  stage.check(later&&!later.airborne&&stage.distance(later.p,body.p)<1,'still there 7 s later',later?'moved '+stage.distance(later.p,body.p)+' m':'gone')
+  await hands.equip(slot)
 }
 
 // --- shotgun ------------------------------------------------------------------
