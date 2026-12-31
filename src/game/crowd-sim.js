@@ -5,6 +5,7 @@ import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {slideBody} from './crowd-impact.js'
 import {Falls,NEAR} from './falls.js'
 import {watch} from './fall-rest.js'
+import {Remains,older,FADES,GONE} from './remains.js'
 import {Blood} from './blood.js'
 import {suffer,leave} from './wounded.js'
 import {FallPose} from './crowd-model.js'
@@ -62,6 +63,7 @@ export class CrowdSim{
     this.people=[]
     this.armed=new Set()
     this.falls=new Falls(this)
+    this.remains=new Remains(this)
     this.blood=new Blood(this)
     // Who lies on the ground alive, see wounded.js.
     this.wounded=[]
@@ -452,10 +454,10 @@ export class CrowdSim{
     if(a.aiming)nozzle(a)
   }
   settle(a,dt){
-    a.deathAge+=dt
+    a.deathAge=older(a.deathAge,dt)
     if(a.deathAge>=.24)a.fallPose=null
-    // Keep the 12-second hard cap. Fade pixel coverage, never bone lengths.
-    a.coverage=clamp((12-a.deathAge)/.75,0,1)
+    // Fade pixel coverage, never bone lengths.
+    a.coverage=clamp((GONE-a.deathAge)/(GONE-FADES),0,1)
     if(!a.airborne)a.deathGroundAge+=dt
     if(a.ragdoll){
       if(!a.settled)this.falls.step(a,dt)
@@ -545,12 +547,13 @@ export class CrowdSim{
     const {people,tick,time}=this,seen=(drawn+8)**2
     let frightened=0,source
     watch(this.falls,tick)
+    this.remains.step(tick)
     for(let i=people.length-1;i>=0;i--){
       const a=people[i]
       if(a.due>tick)continue
       if(a.dead){
         this.settle(a,dt)
-        if(a.deathAge>=12)this.remove(i)
+        if(a.deathAge>=GONE)this.remove(i)
         continue
       }
       if(a.heardAt>0&&a.heardAt<=time){
