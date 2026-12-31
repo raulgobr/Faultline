@@ -133,7 +133,7 @@ export function drawWeapons(fx,arena,view,player,camera){
     if(shot.kind==='auto'||shot.kind==='shell')tracer(fx,shot,view,shot.mounted||shot.heavy?null:muzzle)
     else drawShot(fx,shot)
   }
-  for(const shot of arena.response?.shots||[])tracer(fx,shot,view)
+  for(const shot of arena.response?.shots||[])if(!shot.dark)tracer(fx,shot,view)
   for(const field of arena.wells)drawWell(fx,field)
   for(const f of fx.fires)drawFire(fx,f)
   for(const l of fx.bursts){

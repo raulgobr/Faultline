@@ -3,7 +3,11 @@ import {UNIFORMED} from './crowd-person.js'
 import {fireReachable} from './fire-access.js'
 import {pavement} from './crowd-routing.js'
 import {assistCrew,holdCordon,standDown} from './crew-duty.js'
+import {nozzle} from './soldier-pose.js'
+import {maneuver} from './soldier-moves.js'
+import {halted,muster,unload} from './army-arrival.js'
 
+export {nozzle}
 const probe=vec(),heading=vec()
 
 // Try the intended door first, then its twin and the other doors on that
@@ -30,14 +34,23 @@ function stepOut(crowd,unit,job){
 
 export function deploy(crowd){
   const units=crowd.arena.response?.units
+  crowd.army?.step()
   if(crowd.disembarking.size)for(const unit of crowd.disembarking.keys()){
     if(unit.hp<=0||!units?.includes(unit))crowd.disembarking.delete(unit)
   }
   if(!units?.length)return
   for(const unit of units){
-    if(!UNIFORMED[unit.kind]||crowd.deployed.has(unit)||unit.hp<=0||!unit.stopped)continue
+    if(unit.kind==='truck'&&!unit.squad)muster(crowd,unit)
+    if(!UNIFORMED[unit.kind]||crowd.deployed.has(unit)||unit.hp<=0||unit.aboard||!halted(crowd,unit))continue
     let job=crowd.disembarking.get(unit)
-    if(!job)crowd.disembarking.set(unit,job={next:0,i:0})
+    if(!job)crowd.disembarking.set(unit,job={next:0,i:0,opened:undefined})
+    if(unit.kind==='truck'){
+      if(unload(crowd,unit,job)){
+        crowd.deployed.add(unit)
+        crowd.disembarking.delete(unit)
+      }
+      continue
+    }
     if(crowd.time<job.next||crowd.people.length+crowd.queue.length>=crowd.maxPeople)continue
     job.next=crowd.time+.25
     if(!stepOut(crowd,unit,job))continue
@@ -47,12 +60,6 @@ export function deploy(crowd){
       crowd.disembarking.delete(unit)
     }
   }
-}
-
-export function nozzle(a){
-  const scale=a.style.size
-  a.nozzle.copy(a.p).addScaledVector(a.face,(.426+.132*Math.min(1,a.speed/4))*scale)
-  a.nozzle.y+=1.29*scale+a.aim.y*.29
 }
 
 function nearestFire(a,fires){
@@ -138,6 +145,7 @@ function shootBack(crowd,a,unit,eye,ready){
 }
 
 export function respond(crowd,a,eye,dt,wish){
+  if(a.soldier){maneuver(crowd.army,a,eye,dt,wish);return}
   const unit=a.unit
   if(unit.hp<=0 || !crowd.arena.response?.units.includes(unit)){
     crowd.retreat(a,unit.p)

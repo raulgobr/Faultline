@@ -3,6 +3,7 @@ import {wheelParts} from './automotive-wheels.js'
 import {patrolBody} from './automotive-patrol.js'
 import {cabShapes} from './automotive-cab.js'
 import {fighter,poseFighter} from './fighter-model.js'
+import {armyTruck,poseTruck,TRUCK_SIZE} from './army-truck.js'
 import {ambulance} from './ambulance.js'
 
 const STEEL=0x9ea5a8, CHROME=0xced0c9, RUBBER=0x15181c, BLACK=0x101419, DARK=0x2a3136
@@ -28,8 +29,7 @@ const models={
   tank:[3.52,2.72,7.6,57.6,tank],
   helicopter:[2.85,3.7,10.8,7.95,helicopter],
   fighter:[9.96,4.88,15.06,11.8,fighter],
-  // A stand-in until it has a model of its own.
-  truck:[2.88,2.95,7.15,11.5,carrier],
+  truck:[...TRUCK_SIZE,11.5,armyTruck],
   ambulance:[2.2,2.8,6.6,4.6,m=>ambulance(m,wheel)]
 }
 
@@ -76,7 +76,7 @@ export function buildUnit(kind) {
     const a=box(x,y,z,sx,sy,sz,c,M.GLOW,q)
     u.strobes.push({a,c,group})
   }
-  model({u,box,line,hull,joint,muzzle,flash})
+  model({u,box,line,hull,joint,muzzle,flash,wheel})
   if(u.wheels.length&&!u.tracks){
     // The midpoint of a tandem rear axle acts as its steering pivot.
     let rear=0,count=0
@@ -192,6 +192,7 @@ export function updateUnit(u,dt,time,dir) {
     }
   }
   if(u.surfaces)poseFighter(u,dt)
+  if(u.gate&&alive)poseTruck(u,dt)
   const beat=Math.floor(time*15)%10
   for(const {a,c,group} of u.strobes) {
     const on=alive && !u.offDuty && (group===2?beat===0:group===3?beat===2||beat===7:

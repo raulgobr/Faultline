@@ -10,6 +10,8 @@ const near=EDGE+2.6,far=end+5.1,radius=5.1,taper=22
 const span=far-near,leg=span+Math.PI*radius,length=2*leg
 const braking=4.75,turnSpeed=4.32
 const sample={},future={},wheel=vec(),bank=quat(),X=vec(1),Z=vec(0,0,1)
+// Whoever makes room for a siren leaves the middle of the lane for a while.
+const laneOf=car=>car.quayLane+(car.sway||0)
 
 // Distance follows the street on straights and arc length around the
 // semicircles. Each approach fans out to the turning radius with a smooth
@@ -168,12 +170,12 @@ function freeRoad(car,hazards){
     if(!nearby)return Infinity
   }
   for(let d=half;d<=reach;d+=1.3){
-    course(loop,car.course+d,car.quayLane,future)
+    course(loop,car.course+d,laneOf(car),future)
     if(!blocked(loop,future,width,hazards))continue
     let lo=Math.max(half,d-1.3),hi=d
     for(let i=0;i<6&&lo<hi;i++){
       const mid=(lo+hi)*.5
-      course(loop,car.course+mid,car.quayLane,future)
+      course(loop,car.course+mid,laneOf(car),future)
       if(blocked(loop,future,width,hazards))hi=mid
       else lo=mid
     }
@@ -182,10 +184,27 @@ function freeRoad(car,hazards){
   return Infinity
 }
 
+// Ahead of a siren the inner lane moves over, and nobody turns across its way.
+const across=.17
+function yieldTo(car,sirens,look){
+  const edge=sample.approach>0?sirens.edge(car,car.quayLane):0
+  if(edge===car.sway)return
+  const step=Math.max(.5,across*car.velocity)*look
+  car.sway=clamp(edge,Math.max(0,car.sway-step),car.sway+step)
+}
+const standby=2.2
+function turnRoom(car,sirens){
+  const end=car.quay.sign*(car.course>=leg?near:far)
+  // Whoever has begun to turn finishes it.
+  return sample.approach>.5&&sirens.passes(car,end)?Math.max(0,sample.approach-standby):Infinity
+}
+
 export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   car.queueContact=null
   if(grid?.cutouts?.length&&axleLost(grid.craters,car))return true
-  course(car.quay,car.course,car.quayLane,sample)
+  course(car.quay,car.course,laneOf(car),sample)
+  const sirens=grid?.alarm?.sirens
+  if(sirens)yieldTo(car,sirens,look)
   if(car.bridge.revision&&!place(car,sample))return true
   const obstacle=freeRoad(car,hazards)
   if(car.bridge.revision||obstacle<Infinity)car.quay.passing=true
@@ -207,7 +226,7 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
     speed=Math.min(speed,Math.sqrt(2*braking*room+reaction*reaction)-reaction)
   }
   if(obstacle<.2+v*look&&v>1.5)return true
-  const space=Math.min(obstacle-1.5,crossingRoom(car,grid?.hitBins,sample.fx,sample.fz,braking,look),
+  const space=Math.min(obstacle-1.5,sirens?turnRoom(car,sirens):Infinity,crossingRoom(car,grid?.hitBins,sample.fx,sample.fz,braking,look),
     playerRoom(grid?.player,car,sample.fx,sample.fz))
   speed=Math.min(speed,Math.sqrt(2*braking*Math.max(0,space-v*look*.5)))
   if(time<car.impactStopUntil)speed=0
@@ -215,7 +234,7 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   car.velocity=Math.max(0,v+car.accel*dt)
   if(car.velocity){
     car.course=(car.course+car.velocity*dt*sample.rate)%length
-    course(car.quay,car.course,car.quayLane,sample)
+    course(car.quay,car.course,laneOf(car),sample)
     if(!place(car,sample))return true
   }else if(car.v)car.v.set(0,0,0)
   car.rate=sample.rate
@@ -228,7 +247,7 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
 export function sideCoast(car,travel){
   if(travel){
     car.course=(car.course+travel*(car.rate??1))%length
-    course(car.quay,car.course,car.quayLane,sample)
+    course(car.quay,car.course,laneOf(car),sample)
     car.rate=sample.rate
     if(sample.curve||car.turn)place(car,sample)
     else{
