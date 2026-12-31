@@ -15,7 +15,7 @@ import {beam,billboard,writer,drawWeapons} from './effects-draw.js'
 import {Streamers} from './effects-streamers.js'
 import {followJets,drawJets,launched} from './effects-jets.js'
 import {petrolBurn,petrolBlast,burnTorches,lightTorches} from './effects-petrol.js'
-import {muzzleBlast,openBreech} from './effects-shotgun.js'
+import {muzzleBlast,openBreech,buckshot} from './effects-shotgun.js'
 import {bloodSpray} from './effects-blood.js'
 
 const temp=vec(),flow=vec(),still=vec()
@@ -233,7 +233,8 @@ function shatter(fx,p,r,dir,obj){
   if(glaze>=.88)return
   const first=fx.chips.length
   fx.spray('stone',p,count*(1-glaze),r*.47,rand(5,12),dir)
-  if(obj?.brick)for(let i=first;i<fx.chips.length;i++)fx.chips[i].color=pick([0x924e37,0x694839,0xa37e6e])
+  const colors=obj?.colors??(obj?.brick?[0x924e37,0x694839,0xa37e6e]:null)
+  if(colors)for(let i=first;i<fx.chips.length;i++)fx.chips[i].color=pick(colors)
 }
 function strike(fx,p,r,dir,cutter){
   fx.flash(p,cutter?11:22,.14)
@@ -288,7 +289,7 @@ const cues={
   blast:(fx,p,r,dir)=>explosion(fx,p,r,dir),
   well:(fx,p)=>fx.flash(p,-445,.74),
   spark:(fx,p,r,dir)=>strike(fx,p,r,dir,true),
-  pierce:(fx,p,r,dir)=>strike(fx,p,r,dir,false),
+  pierce:(fx,p,r,dir,obj)=>obj?.pellets&&!fx.software?buckshot(fx,p,r,dir,obj):strike(fx,p,r,dir,false),
   crumple(fx,p,r,dir){
     fx.spray('spark',p,Math.min(22,r*3.5),.3,18,dir)
     if(r>1.32)fx.spray('glass',p,r*2.8,.33,12,dir)

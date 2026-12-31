@@ -17,8 +17,9 @@ const EASE=.008,SOFT=.35
 const SINEW=.00013
 // Joules that muscles can add in one step, and limp flesh.
 const EFFORT=.7,LIMP=.012
-// Metres per second with which a whole body can leave the ground again.
-const BOUNCE=.45
+// Metres per second with which a whole body can leave the ground again: only
+// after a hard landing. A limb that is squeezed below a body does not jack it up.
+const BOUNCE=.45,CREEP=.03,SPRING=.12
 // Flesh does not bounce, it gives. Of every metre per second that the ground
 // stops, so much of the motion of the limbs and of the spin is gone, and lying
 // flesh resists being rolled over, in radians per second squared.
@@ -29,7 +30,7 @@ const FLESH=0xff0f,UPPER=0xc300
 // Kilograms. The thigh and the calf hang on the joints at their ends.
 const MASS=[9,9,6,6,3,3,1.1,1.1,7,7,2.7,2.7,1.7,1.7,13,5.2]
 export const W=Float64Array.from(MASS,m=>1/m)
-const TOTAL=MASS.reduce((a,b)=>a+b)
+export const TOTAL=MASS.reduce((a,b)=>a+b)
 export const THIGH=.437,ARM=.303,NECK=.257
 // The ball of the foot from the ankle, in the frame of the shoe.
 export const BALL=[-.05,.13]
@@ -39,11 +40,24 @@ const FOOT=Math.hypot(...BALL)
 // First what keeps the limbs out of each other and out of the trunk, then the
 // bones, which have the last word in every pass.
 const FAR=9
+// The thigh meets the belly, so a knee keeps away from the shoulder above it,
+// and further from the other one.
+const LAP=.24,ACROSS=.34
+// A thigh only goes up in front of the body, never beside it. How far depends on
+// the sinews behind the knee: hardly above the hip with a straight leg, and up
+// to the chest when it is folded.
+const STRAIGHT=.35,FOLDED=1.9
+// The trunk with the head above one hip, and how far it turns when a leg is
+// moved by a metre at a distance of one metre.
+const ABOVE=[HIP,HIP+1,SHOULDER,SHOULDER+1,CHEST,HEAD],COUNTER=1.2
+// Radians by which the shoulders can turn against the hips, and the share of a
+// correction that the shoulders make. They are wider and heavier.
+const WRING=.82,SHOULDERS_TURN=.26
 const gaps=[[KNEE,KNEE+1,.15],[ANKLE,ANKLE+1,.12],[KNEE,ANKLE+1,.13],[KNEE+1,ANKLE,.13],[CHEST,HEAD,.38]]
 const bones=[]
 for(const k of [0,1]){
   const arm=ELBOW+k,hand=WRIST+k,knee=KNEE+k,foot=ANKLE+k
-  gaps.push([HIP+k,foot,.24],[SHOULDER+k,hand,.17],[SHOULDER+k,knee,.19],[CHEST,knee,.2],[CHEST,arm,.16],[CHEST,hand,.15],
+  gaps.push([HIP+k,foot,.24],[SHOULDER+k,hand,.17],[CHEST,arm,.16],[CHEST,hand,.15],
     [HIP+k,hand,.13],[HIP+1-k,hand,.13],[HEAD,hand,.17],[HEAD,arm,.17],[HEAD,knee,.21],[knee,TOE+k,.425])
   bones.push([HIP+k,knee,THIGH],[knee,foot,THIGH],[foot,TOE+k,FOOT],[SHOULDER+k,arm,ARM],[arm,hand,ARM])
 }
@@ -240,6 +254,48 @@ export class Ragdoll{
     o[j]+=x*s;o[j+1]+=y*s;o[j+2]+=z*s
     o[q]-=x*t;o[q+1]-=y*t;o[q+2]-=z*t
   }
+  // Keep two joints apart like soft flesh between them: it stops them where
+  // they meet, and does not throw them back.
+  apart(i,j,least){
+    const {p,o}=this,a=i*3,b=j*3
+    let x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
+    const d=Math.sqrt(x*x+y*y+z*z)
+    if(d>=least||d<1e-6)return
+    x/=d;y/=d;z/=d
+    const m=W[i]/(W[i]+W[j]),by=Math.min(EASE,(least-d)*SOFT)
+    // Closing speed goes, by the weights of the two.
+    const v=Math.min(0,(p[b]-o[b]-p[a]+o[a])*x+(p[b+1]-o[b+1]-p[a+1]+o[a+1])*y+(p[b+2]-o[b+2]-p[a+2]+o[a+2])*z)
+    const s=by*m,t=by-s,g=v*m,q=v-g
+    p[a]-=x*s;p[a+1]-=y*s;p[a+2]-=z*s
+    p[b]+=x*t;p[b+1]+=y*t;p[b+2]+=z*t
+    o[a]-=x*(s+g);o[a+1]-=y*(s+g);o[a+2]-=z*(s+g)
+    o[b]+=x*(t+q);o[b+1]+=y*(t+q);o[b+2]+=z*(t+q)
+  }
+  // The spine turns only so far. Hips and shoulders share the way back, and
+  // the spin that led there is gone.
+  wring(){
+    const {p,o}=this,s=SHOULDER*3,ux=axes[3],uy=axes[4],uz=axes[5]
+    // The lines across the shoulders and the hips, square to the spine, and
+    // the way that their left ends move when they turn to the left.
+    let bx=p[s+3]-p[s],by=p[s+4]-p[s+1],bz=p[s+5]-p[s+2],ax=p[3]-p[0],ay=p[4]-p[1],az=p[5]-p[2]
+    const b=bx*ux+by*uy+bz*uz,a=ax*ux+ay*uy+az*uz
+    bx-=ux*b;by-=uy*b;bz-=uz*b;ax-=ux*a;ay-=uy*a;az-=uz*a
+    const sx=uy*bz-uz*by,sy=uz*bx-ux*bz,sz=ux*by-uy*bx,hx=uy*az-uz*ay,hy=uz*ax-ux*az,hz=ux*ay-uy*ax
+    const angle=Math.atan2(hx*bx+hy*by+hz*bz,ax*bx+ay*by+az*bz),way=Math.sign(angle),over=Math.abs(angle)-WRING
+    if(over<=0)return
+    const turn=(at,x,y,z)=>((p[at+3]-o[at+3]-p[at]+o[at])*x+(p[at+4]-o[at+4]-p[at+1]+o[at+1])*y+(p[at+5]-o[at+5]-p[at+2]+o[at+2])*z)/(x*x+y*y+z*z+1e-6)
+    const spin=Math.max(0,(turn(s,sx,sy,sz)-turn(0,hx,hy,hz))*way)*way,fix=way*Math.min(.03,over*SOFT)
+    const swing=(at,x,y,z,by,less)=>{
+      by*=.5;less*=.5
+      p[at+3]+=x*by;p[at+4]+=y*by;p[at+5]+=z*by
+      p[at]-=x*by;p[at+1]-=y*by;p[at+2]-=z*by
+      by+=less
+      o[at+3]+=x*by;o[at+4]+=y*by;o[at+5]+=z*by
+      o[at]-=x*by;o[at+1]-=y*by;o[at+2]-=z*by
+    }
+    swing(s,sx,sy,sz,-fix*SHOULDERS_TURN,spin*SHOULDERS_TURN)
+    swing(0,hx,hy,hz,fix*(1-SHOULDERS_TURN),-spin*(1-SHOULDERS_TURN))
+  }
   // Knees only bend forwards and elbows only backwards, however the limb lies.
   // The natural direction turns with the limb by the shortest way from hanging
   // down along the trunk.
@@ -298,6 +354,23 @@ export class Ragdoll{
     x=(ax-x*n)*by;y=(ay-y*n)*by;z=(az-z*n)*by
     this.repair(j,j-6,x,y,z)
     if(more)for(let k=j+6;k<=j+more;k+=6)this.repair(k,j-6,x,y,z)
+    if(more)this.counter(j-6,j,x,y,z)
+  }
+  // Where a thigh is turned back the trunk turns the other way. Somebody who
+  // kneels bent over backwards would hang on the limit of the hips for ever.
+  counter(a,b,x,y,z){
+    const {p,o,owed}=this,k=COUNTER/(this.size*this.size)
+    const rx=p[b]-p[a],ry=p[b+1]-p[a+1],rz=p[b+2]-p[a+2]
+    const wx=(rz*y-ry*z)*k,wy=(rx*z-rz*x)*k,wz=(ry*x-rx*y)*k
+    for(let n=0;n<ABOVE.length;n++){
+      const i=ABOVE[n],j=i*3
+      if(j===a)continue
+      const u=p[j]-p[a],v=p[j+1]-p[a+1],w=p[j+2]-p[a+2],m=MASS[i]/TOTAL
+      const dx=wy*w-wz*v,dy=wz*u-wx*w,dz=wx*v-wy*u
+      p[j]+=dx;p[j+1]+=dy;p[j+2]+=dz
+      o[j]+=dx;o[j+1]+=dy;o[j+2]+=dz
+      owed[0]-=dx*m;owed[1]-=dy*m;owed[2]-=dz*m
+    }
   }
   // Thighs and upper arms swing within the sockets of the hips and shoulders.
   socket(i,j,side,front,length,back,wide,cross){
@@ -307,6 +380,17 @@ export class Ragdoll{
     const s=x*axes[r]+y*axes[r+1]+z*axes[r+2],out=s*side
     const by=out>wide*length?wide*length-out:out<-cross*length?-cross*length-out:0
     if(by)this.tilt(b,more,x,y,z,axes[r],axes[r+1],axes[r+2],by*side)
+  }
+  // Bring down a thigh that is raised further than it is in front of the body.
+  raised(i,j,length){
+    const {p}=this,a=i*3,b=j*3,c=b+6,x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
+    const up=x*axes[3]+y*axes[4]+z*axes[5]
+    if(up<=0)return
+    // 1 for a straight knee, 0 for one that is bent by more than a right angle.
+    const bend=clamp(.8*(x*(p[c]-p[b])+y*(p[c+1]-p[b+1])+z*(p[c+2]-p[b+2]))/(length*length)+.2,0,1)
+    const flex=FOLDED+(STRAIGHT-FOLDED)*bend,n=1/Math.sqrt(1+flex*flex)
+    const over=(up-flex*(x*axes[12]+y*axes[13]+z*axes[14]))*n-.05*length
+    if(over>0)this.tilt(b,6,x,y,z,(axes[3]-flex*axes[12])*n,(axes[4]-flex*axes[13])*n,(axes[5]-flex*axes[14])*n,-over)
   }
   // The head stays within a cone above the shoulders.
   neck(){
@@ -331,6 +415,9 @@ export class Ragdoll{
     for(let k=0;k<2;k++){
       const side=k?1:-1
       this.socket(HIP+k,KNEE+k,side,12,THIGH*size,.36,.86,.42)
+      this.raised(HIP+k,KNEE+k,THIGH*size)
+      this.apart(SHOULDER+k,KNEE+k,LAP*size)
+      this.apart(SHOULDER+1-k,KNEE+k,ACROSS*size)
       this.socket(SHOULDER+k,ELBOW+k,side,6,ARM*size,.85,2,.6)
       this.hinge(HIP+k,KNEE+k,ANKLE+k,side,12,false)
       this.hinge(SHOULDER+k,ELBOW+k,WRIST+k,side,6,true)
@@ -339,6 +426,7 @@ export class Ragdoll{
     // body moves back by as much as the repaired limbs went ahead.
     const [x,y,z]=owed
     if(x||y||z)for(let j=0;j<N;j+=3){p[j]+=x;p[j+1]+=y;p[j+2]+=z;o[j]+=x;o[j+1]+=y;o[j+2]+=z}
+    this.wring()
     this.neck()
   }
   // Lift what is below the ground. Friction takes back the sideways part of
@@ -380,9 +468,9 @@ export class Ragdoll{
     // What the last step left stretched or squeezed is put right before this one
     // begins. Afterwards it would turn into speed, and the body would bounce.
     this.lengths()
-    let given=0,fell=0,rose=0
+    let given=0,fell=0,rose=0,east=0,south=0
     for(let i=0,n=0;i<N;i+=3,n++){
-      fell+=MASS[n]*v[i+1]
+      fell+=MASS[n]*v[i+1];east+=MASS[n]*v[i];south+=MASS[n]*v[i+2]
       given+=MASS[n]*(v[i]*v[i]+v[i+1]*v[i+1]+v[i+2]*v[i+2]+LIFT*p[i+1])
       v[i+1]-=G
       o[i]=p[i];o[i+1]=p[i+1];o[i+2]=p[i+2]
@@ -416,8 +504,10 @@ export class Ragdoll{
     const most=given+2*(drive&&this.time<drive.awake?EFFORT:LIMP)
     if(taken>most)this.calm(taken-most)
     // Nobody bounces off the pavement like a ball.
-    const over=(rose-Math.max(fell,BOUNCE*TOTAL))/TOTAL
-    if(touched&&over>0)for(let j=1;j<N;j+=3)v[j]-=over
+    if(!touched)return
+    const spring=drive&&this.time<drive.awake?BOUNCE:Math.min(BOUNCE,CREEP+SPRING*(Math.abs(fell)+Math.abs(east)+Math.abs(south))/TOTAL)
+    const over=rose/TOTAL-Math.max(fell/TOTAL,spring)
+    if(over>0)for(let j=1;j<N;j+=3){v[j]-=over;p[j]-=over*h}
   }
   // Take back this much, twice the joules. The limbs slow down against the
   // body as a whole first, so that it still falls freely.

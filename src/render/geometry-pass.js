@@ -265,6 +265,9 @@ export class GeometryPass{
     this.shoreline.bind(p,frame)
     p.set('ripples',fx.ripples??stillWater)
     if(this.openStoreys)p.set('openStorey',this.openStoreys)
+    const {dents}=scene
+    p.set('dentCount',dents?.count??0)
+    if(dents?.count)p.set('dentAt',dents.at).set('dentWay',dents.way)
     p.tex('officeView',this.roomTarget.texture).tex('historyMap',history).tex('excavationMap',cut)
     this.draw(scene.world)
     if(terrain.active)p.set('excavation',1)

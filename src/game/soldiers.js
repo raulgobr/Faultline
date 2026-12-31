@@ -54,13 +54,18 @@ export class Soldier{
     this.now=this.raisedAt=0
     this.recoil=0
     this.friend=null
+    // The building that he is in, and the last door that he went through.
+    this.inside=this.door=null
   }
 }
 
 class Squad{
   constructor(unit,time){
     this.unit=unit
+    // Since when, and from where on, the truck hardly gets any further.
     this.rolling=time
+    this.fromX=Infinity
+    this.fromZ=0
     this.men=[]
     this.aboard=SQUAD
     // The team that moves now, and since when.
@@ -69,6 +74,8 @@ class Squad{
     this.lost=this.spent=false
     this.idle=0
     this.sweep=[0,1,2,3].map(()=>({node:null,last:null,until:0}))
+    // The street door that they cover while the enemy is in this building.
+    this.tower=this.door=null
   }
 }
 
@@ -210,6 +217,8 @@ export class Army{
     a.soldier=null
     a.crouch=a.prone=a.lean=0
     if(a.dead)return
+    // Whoever is still in a building goes on like the people who live there.
+    if(a.indoor)a.cover=vec(a.indoor.x,a.indoor.top,a.indoor.z)
     crowd.retreat(a,this.threat)
     a.panic=0
   }

@@ -1,6 +1,6 @@
 import {vec,UP,clamp} from './common.js'
 import {onLand} from './world.js'
-import {Care,needsHelp} from './medic-duty.js'
+import {Care,needsHelp,isGrave,REACH} from './medic-duty.js'
 import {newShroud} from './medic-gear.js'
 import {berth} from './medic-way.js'
 import {inView} from './spawn-sight.js'
@@ -19,9 +19,12 @@ const RING=2.5,GAP=3.5,RETRY=1.2,TRIES=8,PAUSE=9
 const KEEP=90,SHUNNED=45,LATER=22
 // The dead lie where they are for as long as help is on its way.
 const BODIES=14,AGE=8
-// Seconds for which the badly hurt hold on once a crew is on the spot.
+// Seconds for which the badly hurt hold on once a crew is on the spot, and
+// for which whoever is bandaged already waits while one is on its way.
 const HOPE=15
 const SHEETS=12,LOOK=.5
+// Seconds for which somebody lies on a stretcher that was left behind.
+const ABANDONED=120
 // How far away paramedics take notice of these. In metres.
 const SCARE={blast:55,collapse:71,impact:38,shoot:23,auto:24,shotgun:26,enemyShot:8,rifle:8,cannon:38,
   meteor:48,crushFront:58,tankShot:40,petrolBlast:70}
@@ -41,9 +44,11 @@ export class Medics{
     this.nextLook=this.nextCall=0
     this.arena.score.onHurt=a=>this.report(a.p)
   }
-  event(kind,p){
+  event(kind,p,size=1){
     if(kind==='casualty'||kind==='groan'){this.report(p);return}
-    const reach=this.crews.length?SCARE[kind]:0
+    let reach=this.crews.length?SCARE[kind]:0
+    // Cars that bump into each other are no reason to run.
+    if(kind==='impact')reach*=clamp(size/5,.1,1)
     if(reach&&p)for(const crew of this.crews)crew.scare(p,reach,this.arena.time)
   }
   siteOf(p){
@@ -60,7 +65,8 @@ export class Medics{
     let site=this.siteOf(p)
     if(!site){
       if(this.sites.length>=SITES)return
-      site={p:vec(p.x,0,p.z),calls:0,since:t,last:t,due:t+RING,hurt:0,dead:0,sheets:0,crews:0,tries:0,served:false,helped:false}
+      site={p:vec(p.x,0,p.z),calls:0,since:t,last:t,due:t+RING,hurt:0,dead:0,sheets:0,crews:0,tries:0,served:false,
+        helped:false,next:null}
       this.sites.push(site)
     }
     const share=1/Math.min(++site.calls,20)
@@ -95,6 +101,7 @@ export class Medics{
     for(const s of sites){
       s.hurt=s.dead=s.sheets=s.crews=0
       s.helped=false
+      s.next=null
     }
     for(const c of crews)if(c.phase!==c.leaving){
       if(!c.onFoot)c.site.crews++
@@ -106,9 +113,12 @@ export class Medics{
         if(a.dead?!atRest(a):!needsHelp(a))continue
         const s=this.siteOf(a.p)
         if(!s)continue
+        if(!this.reached(a.p)&&(!s.next||!a.dead&&(s.next.dead||isGrave(a))))s.next=a
         if(!a.dead){
           s.hurt++
-          if(s.helped&&a.injury?.dies<crowd.time+HOPE)a.injury.dies=crowd.time+HOPE
+          const {injury}=a,until=crowd.time+HOPE
+          if(s.helped&&injury?.dies<until)injury.dies=until
+          if(s.crews&&injury?.leaves<until)injury.leaves=until
         }else if(bodies++<BODIES){
           s.dead++
           a.deathAge=Math.min(a.deathAge,AGE)
@@ -116,10 +126,31 @@ export class Medics{
       }
       for(const sheet of sheets){const s=this.siteOf(sheet.p);if(s)s.sheets++}
     }
+    for(const stray of this.strays)this.lookFor(stray,t)
     for(let i=sites.length-1;i>=0;i--){
       const s=sites[i]
-      if(!s.crews&&(t>s.last+KEEP&&!s.sheets||!this.wanted(s)))sites.splice(i,1)
+      if(!s.crews&&(t>s.last+KEEP*(s.hurt?3:1)&&!s.sheets||!this.wanted(s)))sites.splice(i,1)
     }
+  }
+  // Whoever lies on a stretcher that was left behind needs another crew. If
+  // none comes, they get up in the end, see suffer() in wounded.js.
+  lookFor(stray,t){
+    const {litter,rider}=stray
+    if(!rider||rider.shroud)return
+    if(rider.dead||!rider.cells.length||t>stray.since+ABANDONED){
+      litter.clear()
+      stray.rider=null
+      return
+    }
+    const s=this.siteOf(litter.p)
+    if(!s){this.report(litter.p);return}
+    s.hurt++
+    if(!this.reached(litter.p))s.next=litter
+  }
+  // Whether there is a crew that sees to whoever is here.
+  reached(p){
+    for(const c of this.crews)if(c.phase===c.working&&sq(c.u.p.x-p.x,c.u.p.z-p.z)<REACH*REACH)return true
+    return false
   }
   // Ambulances for this incident. Those under a sheet can wait for the last.
   wanted(s){
@@ -151,7 +182,10 @@ export class Medics{
     for(const s of this.sites)if(s.due<=t&&s.crews<this.wanted(s)&&(!site||s.crews<site.crews))site=s
     if(!site)return false
     this.nextCall=t+RETRY
-    if(!berth(this.arena,site,target)){
+    // To somebody whom nobody there can reach. If no road leads to them, then
+    // to the middle of it all.
+    const p=site.next&&site.tries%2===0?site.next.p:site.p
+    if(!berth(this.arena,site,p,target)){
       site.due=t+RETRY
       return false
     }

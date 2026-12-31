@@ -26,6 +26,7 @@ export class Player {
     const plaza=vec(3,66,96)
     const safe=arena?clearAerial(arena,plaza):plaza
     if(!safe)return false
+    arena?.indoors?.ride.reset()
     this.eye=safe
     this.velocity=vec()
     this.liftSample=null
@@ -44,8 +45,10 @@ export class Player {
   get rate(){return this.slow?.25:1}
   // What a look at the map must not change. Only a jump ends in the air or
   // grants a moment of safety.
-  stance(){return {vanished:this.vanished,flying:this.flying,arrival:this.arrival}}
-  resume(stance){Object.assign(this,stance)}
+  // What the open map changes, to be put back when it closes. Whoever was thrown out
+  // of a vehicle in the meantime keeps the flight and the shield of that.
+  stance(){return {seat:this.craft,vanished:this.vanished,flying:this.flying,arrival:this.arrival}}
+  resume({seat,...stance}){if(seat===this.craft)Object.assign(this,stance)}
   get tether(){return this.anchor?.p??null}
   set tether(p){this.anchor=p?{p,blocked:0}:null}
   followAnchor(craters){
@@ -78,6 +81,8 @@ export class Player {
     if(this.craft){
       if(key==='KeyR')this.dismount(arena)
       else if(onFoot.has(key))return
+      // No room for a swing, see command() in pilot.js.
+      else if((key==='Fire'||key==='Enter')&&!this.craft.armed&&TOOLS[this.weapon]?.reach)ui.notify('Blades stay stowed in vehicles')
     }
     if(key.startsWith('Digit')){
       const index=Number(key.slice(5))-1

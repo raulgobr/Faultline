@@ -333,6 +333,18 @@ function nearTower(arena,u){
   return null
 }
 
+// The cars that could be in the way within the next moments. Most of the others are
+// streets away, so the whole city is only gone through a few times a second.
+const CLOSE=28,AGAIN=12
+function carsAround(arena,u,state){
+  const list=state.cars??=[]
+  if(state.scan-->0)return list
+  state.scan=AGAIN
+  list.length=0
+  for(const car of arena.cars)if(Math.abs(car.p.x-u.p.x)<CLOSE&&Math.abs(car.p.z-u.p.z)<CLOSE)list.push(car)
+  return list
+}
+
 // One step, before the solver moves the hull. `reach` is half of its length.
 export function ram(arena,u,ground,throttle,turning,dt,state){
   const {speed}=ground,way=Math.abs(speed)>.25?Math.sign(speed):Math.sign(throttle)
@@ -342,14 +354,11 @@ export function ram(arena,u,ground,throttle,turning,dt,state){
   from.copy(u.p)
   const pace=Math.abs(speed),step=pace*dt,reach=u.s.z*.5,half=u.s.x*.5,pressing=Math.abs(throttle)>.3
   state.stuck=pressing&&pace<.4?(state.stuck??0)+dt:0
-  for(const car of arena.cars){
-    // Most of them are streets away.
-    if(Math.abs(car.p.x-u.p.x)>14||Math.abs(car.p.z-u.p.z)>14)continue
-    if(inLane(car,u,reach+LOOK+step,half))meetCar(arena,u,car,pace,step,pressing)
-  }
+  for(const car of carsAround(arena,u,state))if(car.body&&inLane(car,u,reach+LOOK+step,half))meetCar(arena,u,car,pace,step,pressing)
   const {response}=arena
   if(response){
-    for(const o of response.units)if(o!==u&&o.body&&!o.rotor&&o.kind!=='fighter'&&inLane(o,u,reach+LOOK+step,half))meetUnit(arena,u,o,pace,pressing)
+    // What stands on a landing craft belongs to it, see landing-deck.js.
+    for(const o of response.units)if(o!==u&&o.body&&!o.rotor&&o.kind!=='fighter'&&!o.aboard&&inLane(o,u,reach+LOOK+step,half))meetUnit(arena,u,o,pace,pressing)
     for(const o of response.parked)if(o!==u&&o.body&&!o.rotor&&inLane(o,u,reach+LOOK+step,half))meetUnit(arena,u,o,pace,pressing)
     for(const {u:o} of response.wrecks)if(o!==u&&o.body&&inLane(o,u,reach+LOOK+step,half))meetCar(arena,u,o,pace,step,pressing)
   }

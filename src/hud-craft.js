@@ -1,6 +1,8 @@
 // The part of the HUD about vehicles: what can be entered here, the way out, and
 // a panel with the condition, the speed and the gun of the one the player drives.
 // Nothing is written to the page unless it changes.
+import {SIRENS} from './game/car-horn.js'
+
 const $=id=>document.getElementById(id)
 const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
 const show=(node,on)=>{if(node.hidden===on)node.hidden=!on}
@@ -18,11 +20,12 @@ const words={
   tank:{enter:'Drive tank',state:'Driving',also:'E  •  Machine gun'},
   apc:{enter:'Drive carrier',state:'Driving'},
   boat:{enter:'Take the helm',state:'At the helm',also:'Space  •  Horn'},
-  car:{enter:'Get in',state:'Driving',also:'Space  •  Handbrake'}
+  car:{enter:'Get in',state:'Driving',also:'Space  •  Handbrake'},
+  siren:{enter:'Get in',state:'Driving',also:'E  •  Siren'}
 }
 export function familyOf({obj,name=''}){
   if(obj?.kind==='tank'||obj?.kind==='apc')return obj.kind
-  return obj?.kind==='boat'||BOATS.test(name)?'boat':'car'
+  return obj?.kind==='boat'||BOATS.test(name)?'boat':SIRENS[obj?.kind]?'siren':'car'
 }
 export const enterText=vehicle=>words[familyOf(vehicle)].enter
 
@@ -47,8 +50,9 @@ export function makeCraftHUD(){
     since=time
     reloading=false
     show(panel,!!craft)
-    // The trigger belongs to the vehicle now.
+    // The trigger belongs to the vehicle now, or at least there is no room for a blade.
     tools.classList.toggle('stowed',!!craft?.armed)
+    tools.classList.toggle('seated',!!craft&&!craft.armed)
     if(!craft)return
     family=familyOf(craft)
     write($('craft-name'),craft.name||'Vehicle')

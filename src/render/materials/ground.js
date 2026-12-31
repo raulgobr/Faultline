@@ -178,6 +178,8 @@ void weather(inout Surface s){
     float burn=textureLod(historyMap,pastBank(at),0.).r;
     if(burn>.01){
       float soot=smoothstep(.12,.62,burn*1.25+.5*(fleck.r-.5)*burn+.42*(drift.g-.5)*burn);
+      // White lines burn off, or they would shine on the black street.
+      if(id==18.)s.albedo*=1.-.92*soot;
       s.albedo=mix(s.albedo,vec3(.017,.0155,.0145)+s.albedo*.1,soot*.93);
       s.rough=mix(s.rough,.93,soot*.7*(1.-pooled));
       s.f0*=1.-.4*soot;

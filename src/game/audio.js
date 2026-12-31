@@ -1,5 +1,5 @@
 import {limit,finite,nearest,place,spread,carry,surroundings,outlines,SOUND} from './audio-space.js'
-import {painter} from './audio-textures.js'
+import {painter,shelve} from './audio-textures.js'
 import {Mix} from './audio-mix.js'
 import {Voices,CAP} from './audio-voices.js'
 import {Loops} from './audio-loops.js'
@@ -11,6 +11,7 @@ import {Breath} from './audio-mask.js'
 import {Steps,hardness} from './audio-indoors.js'
 import {recipes,loudness,nameOf} from './audio-recipes.js'
 import {siren,scrape,rumble,screen} from './audio-sources.js'
+import {inTunnel} from './outer-roads.js'
 import {soundscape,tools,quiet} from './audio-scape.js'
 
 // The game's sound. Everything is synthesised in the browser after the first
@@ -22,10 +23,15 @@ const PER_FRAME=[2,3,4]           // most new world events in one frame
 const LOUDER=1.5                  // a sound this much louder ignores its gate
 const AUDIBLE=.004
 const PAINT=6                     // milliseconds of synthesis per slice
+// Fifteen metres from one bare wall to the other: every sound flies back and
+// forth, and the whole tube rings longer than a dense street.
+const TUBE={left:{delay:.039,gain:.86},right:{delay:.047,gain:.86},gain:.2}
 const clock=()=>globalThis.performance?.now?.()??Date.now()
 
 export class AudioFX {
-  constructor(){
+  // `workshop` starts a thread that runs audio-workshop.js.
+  constructor(workshop=null){
+    this.workshop=workshop
     this.volume=.6
     this.muted=false
     this.slow=false
@@ -59,9 +65,9 @@ export class AudioFX {
     try{
       if(!this.ctx){
         const ctx=new Context(),bank={},mix=new Mix(ctx)
-        Object.assign(this,{ctx,bank,mix,voices:new Voices(ctx,mix,bank),loops:new Loops(ctx,mix,bank),painting:painter(ctx,bank)})
+        Object.assign(this,{ctx,bank,mix,voices:new Voices(ctx,mix,bank),loops:new Loops(ctx,mix,bank)})
         mix.level(this.volume*VOLUME,.004)
-        this.paint(PAINT)
+        this.order()
       }
       if(this.ctx.state!=='running')this.ctx.resume()?.catch?.(()=>{})
     }catch{
@@ -69,19 +75,43 @@ export class AudioFX {
       this.disabled=true
     }
   }
-  // Synthesise the recordings in short slices. A sound whose recording is not
-  // ready yet is skipped, which only affects the first moments in a menu.
+  // The recordings take half a second or more to synthesise, some of them as
+  // long as several frames. So another thread does it. A sound whose recording
+  // is not ready yet is skipped, which only affects the first moments in a menu.
+  order(){
+    const {ctx,bank}=this,here=()=>{
+      for(const name in bank)delete bank[name]
+      this.painting=painter(ctx,bank)
+      this.paint(PAINT)
+    }
+    let worker=null
+    const close=()=>worker.terminate()
+    try{
+      worker=this.workshop?.()
+      if(!worker)return here()
+      worker.onmessage=({data})=>{
+        if(data)return shelve(ctx,bank,data)
+        close()
+        this.complete()
+      }
+      worker.onerror=()=>{close();here()}
+      worker.postMessage({rate:ctx.sampleRate})
+    }catch{here()}
+  }
+  complete(){
+    this.painting=null
+    this.mix.reply('street',this.bank.street)
+    this.mix.reply('room',this.bank.room)
+  }
+  // Where no other thread can be had, they are made here in short slices.
   paint(budget=Infinity){
     if(!this.painting||this.disabled)return
     try{
       const end=clock()+budget
       let done=false
       while(!done&&clock()<end)done=this.painting.next().done
-      if(done){
-        this.painting=null
-        this.mix.reply('street',this.bank.street)
-        this.mix.reply('room',this.bank.room)
-      }else setTimeout(()=>this.paint(PAINT))
+      if(done)this.complete()
+      else setTimeout(()=>this.paint(PAINT))
     }catch{this.disabled=true}
   }
   // Every slab that lands feeds the grinding of the collapse. Several can hit
@@ -169,13 +199,15 @@ export class AudioFX {
   }
   strike({recipe,size,obj,place:where,level,after=0},t){
     const {voices}=this,delay=where?(where.distance/SOUND+after)/voices.rate:0,at=t+delay
-    const kind=recipe.family
+    const kind=recipe.family,near=recipe.at==='ear'||recipe.near?.(size)
     if(this.covered(recipe,level,at)||!voices.admit({kind,level,sources:recipe.sources,most:recipe.most},t))return false
-    const voice=voices.open({kind,level,fade:recipe.fade,place:where,delay,send:recipe.send,ui:recipe.at==='ui'})
+    const voice=voices.open({kind,level,fade:recipe.fade,place:where,delay,send:recipe.send,
+      pool:recipe.at==='ui'?'ui':near?'near':'world'})
     recipe.play({size,obj,distance:where?.distance??0,built:this.built,
       take:(name,options)=>voices.take(voice,name,options),sweep:(...a)=>voices.sweep(voice,...a)})
     if(!voice.parts.size){voices.discard(voice);return false}
     this.last[kind]={at,level}
+    if(near&&recipe.favour)this.mix.favour(at,recipe.favour,voices.rate)
     if((where||recipe.duck)&&level>.2)this.mix.duck(at,level)
     return true
   }
@@ -230,7 +262,7 @@ export class AudioFX {
       this.nextReflection=t+.26
       this.towers=outlines(arena?.city?.towers)
       this.home=arena?.inside?.tower??null
-      this.room=this.surroundings(this.towers)
+      this.room=inTunnel(eye)?TUBE:this.surroundings(this.towers)
       if(this.home)Object.assign(this.room,{inside:1,hard:hardness(arena.inside,eye)})
       // No street answers in a room.
       this.built=this.home?0:limit((this.room.gain-.021)/.16,0,1)

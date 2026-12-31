@@ -4,7 +4,7 @@ import {pavement} from './crowd-routing.js'
 import {tile} from './crowd-grid.js'
 import {FLOOR,BAY} from './ambulance.js'
 import {Litter,RAISED,LOWERED,LENGTH} from './medic-gear.js'
-import {Team,HALF,BEHIND,WIDE,near,smooth} from './medic-steps.js'
+import {Team,HALF,BEHIND,WIDE,near,smooth,lag,sq} from './medic-steps.js'
 import {release} from './crew-duty.js'
 import {takeBody,ride} from './medic-rider.js'
 
@@ -12,7 +12,7 @@ import {takeBody,ride} from './medic-rider.js'
 // and back. Each job is a method, and `this.job` is the one at hand.
 const {TREATING}=MOOD
 const OUT=HALF+LENGTH+.5 // its middle, once it stands behind the vehicle
-const GRIP=.3 // from the end of the stretcher to whoever pulls it
+const GRIP=.43 // from the end of the stretcher to whoever holds it there
 // Seconds after which they make do with where they have got to, and the
 // metres from the doors within which that will do.
 const LATE=40,CLOSE=5
@@ -49,6 +49,7 @@ export class StretcherTeam extends Team{
     this.slide=Math.max(0,this.slide-dt/1.4)
     this.place(this.slide)
     this.go(this.mateGoal,this.at(0,Math.max(BEHIND,OUT+(BAY-OUT)*smooth(this.slide)+LENGTH+GRIP)),2,.1,0,null,true)
+    mate.tow=-1
     if(this.slide)return
     this.aim(b)
     this.enter(this.bring,t)
@@ -65,6 +66,7 @@ export class StretcherTeam extends Team{
     if(this.given(b))return this.giveUp(t)
     this.attend(b)
     this.go(this.mateGoal,this.park,3.1,.3)
+    mate.tow=-1
     this.tow(mate,-1,dt)
     if(near(mate,this.mateGoal)||t>this.began+LATE)this.enter(this.lift,t)
   }
@@ -133,12 +135,14 @@ export class StretcherTeam extends Team{
     if(near(lead,this.leadGoal)||late)this.enter(this.roll,t)
   }
   roll(dt,t){
-    const {litter,lead}=this,late=t>this.began+LATE
+    const {litter,lead,mate}=this,late=t>this.began+LATE
     this.lostRider()
     this.open=true
     this.go(this.leadGoal,this.at(0,HALF+.65),this.rider?2.2:2.8,.3)
     this.tow(lead,1,dt)
-    this.go(this.mateGoal,litter.at(0,-LENGTH-GRIP,spot),3,.06,0,null,true)
+    this.go(this.mateGoal,litter.at(0,lag(lead.speed)-LENGTH-GRIP,spot),3.4,.06,0,null,true)
+    lead.tow=-1
+    mate.tow=this.holds(mate)?1:0
     if(!near(lead,this.leadGoal)&&!late||this.angle<WIDE-.1)return
     // No way through. The next crew may have more luck.
     if(late&&lead.p.distanceTo(this.at(0,HALF))>CLOSE){
@@ -150,8 +154,9 @@ export class StretcherTeam extends Team{
   }
   // In through the doors, head first. Nothing interrupts these two seconds.
   load(dt,t){
-    const {litter}=this
+    const {litter,mate}=this
     this.go(this.leadGoal,this.at(1.65,HALF+.8),2.4,.3)
+    mate.tow=this.slide<.85&&this.holds(mate)?1:0
     if(this.slide===0&&t<this.began+.9){
       const k=Math.min(1,dt/Math.max(dt,this.began+.9-t))
       litter.p.lerp(this.at(0,OUT),k)
@@ -180,6 +185,11 @@ export class StretcherTeam extends Team{
     this.enter(this.seek,t)
   }
 
+  // Close enough to the foot end to have their hands on it.
+  holds(a){
+    const {x,z}=this.litter.at(0,-LENGTH-GRIP,spot)
+    return sq(a.p.x-x,a.p.z-z)<.35**2
+  }
   clatter(){this.arena.emit?.('stretcher',this.litter.p.clone(),1)}
   // The stretcher behind whoever holds this end of it.
   tow(a,end,dt){
@@ -225,7 +235,13 @@ export class StretcherTeam extends Team{
   }
   // They leave it where it is, with whoever lies on it.
   strand(){
-    if(this.litter)this.medics.strays.push({litter:this.litter,rider:this.rider})
+    const {litter}=this
+    // Half way through the doors, it comes down behind them.
+    if(litter&&(this.job===this.fetch||this.job===this.load&&this.slide)){
+      this.place(this.slide=0)
+      if(litter.rider)ride(litter)
+    }
+    if(litter)this.medics.strays.push({litter,rider:this.rider,since:this.arena.time})
     this.litter=this.rider=null
   }
 }

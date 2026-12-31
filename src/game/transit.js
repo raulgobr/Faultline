@@ -78,6 +78,12 @@ function aroundHole(r,deck){
     return
   }
 }
+// Does the deck carry the vehicle on the track that it wants to take now?
+export function holds(r){
+  for(const deck of r.decks??[])if(deck.bridge.revision&&deck.to>r.travel&&deck.from<r.bypass.to&&
+    gapOn(r,{...deck,to:Math.min(deck.to,r.bypass.to)})<Infinity)return false
+  return true
+}
 // Metres of road that are left. A deck is looked at again when it changes.
 export function deckRoom(r){
   let room=Infinity
@@ -110,7 +116,7 @@ export const reversing=r=>legAt(r,r.travel).way<0
 // Give up on a street after some seconds, later when only the traffic is in the
 // way. A road that has been cut is no reason to wait at all. Everybody looks
 // at most this often.
-const PATIENCE=3.5,QUEUED=11,BEAT=.8,MOVED=48
+const PATIENCE=3.5,QUEUED=11,BEAT=.8,MOVED=48,PINNED=1.8
 const RESCUE={engine:true,ambulance:true}
 function goal(arena,u){
   // `bound` is where it is wanted, if a landing craft found no way there.
@@ -118,14 +124,23 @@ function goal(arena,u){
   const {response}=arena
   return response&&!response.hidden&&response.lastKnown||u.route.target
 }
+// The deck ahead has a gap that nobody gets around.
+const cutOff=r=>!r.bypass&&r.decks.some(d=>d.gap<Infinity&&d.gap>r.travel-r.half)
+// Whoever is boxed in for this long gives up. In front of a gap there is less
+// to wait for, once no other way was found.
+const BOXED_IN=20,NO_WAY=5
+export const givenUp=r=>r.waiting>NO_WAY&&(r.waiting>BOXED_IN||!!r.decks&&cutOff(r))
 export function reconsider(arena,u){
   const r=u.route,{time}=arena
   if(time<r.nextLook||r.out)return false
   r.nextLook=time+BEAT+(u.order??0)%5*.07
   if(arena.planned===time)return false
-  const cut=r.decks.some(d=>d.gap<Infinity&&d.gap>r.travel-r.half&&!r.bypass)
-  const stuck=r.waiting>(r.block&&flows(r.block)?QUEUED:PATIENCE)||cut&&u.speed<.5
-  const target=goal(arena,u),moved=distance(streetTarget(target),r.target)>MOVED&&r.travel<r.lead-20
+  const cut=cutOff(r)
+  // Knocked out of its line and held there by a wreck, a unit goes on from
+  // where it stands.
+  const pinned=!!r.skid&&r.waiting>PINNED
+  const stuck=!pinned&&(r.waiting>(r.block&&flows(r.block)?QUEUED:PATIENCE)||cut&&u.speed<.5)
+  const target=goal(arena,u),moved=pinned||distance(streetTarget(target),r.target)>MOVED&&r.travel<r.lead-20
   if(!stuck&&!moved)return false
   arena.planned=time
   if(!seekAnotherWay(arena,u,target,stuck))return false

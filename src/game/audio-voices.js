@@ -19,22 +19,26 @@ export const remaining=(voice,t)=>voice.level*Math.exp(-Math.max(0,t-voice.at)/v
 // The way from one voice to the mix: air, bearing and a send to the street.
 // Creating audio nodes costs more main-thread time than anything else in the
 // mixer, so a lane and its gains serve one voice after another.
+//
+// Menus have lanes of their own. So have the sounds that the rest of the world
+// steps back for, see favour() in audio-mix.js.
 class Lane{
-  constructor(ctx,mix,ui){
+  constructor(ctx,mix,pool){
     this.ctx=ctx
     this.spare={front:[],deep:[]}
-    this.front=this.deep=ui?mix.ui:null
-    if(ui)return
+    this.front=this.deep=pool==='ui'?mix.ui:null
+    if(this.front)return
+    const [out,echo]=pool==='near'?[mix.dry,mix.wet]:[mix.world,mix.echo]
     this.front=ctx.createBiquadFilter()
     this.front.type='lowpass'
     this.front.Q.value=.4
     this.pan=ctx.createStereoPanner?.()
-    this.deep=this.pan||mix.dry
-    this.pan?.connect(mix.dry)
+    this.deep=this.pan||out
+    this.pan?.connect(out)
     this.front.connect(this.deep)
     this.send=ctx.createGain()
     this.front.connect(this.send)
-    this.send.connect(mix.wet)
+    this.send.connect(echo)
   }
   aim(place,send){
     if(!this.send)return
@@ -56,7 +60,7 @@ export class Voices{
   constructor(ctx,mix,bank){
     Object.assign(this,{ctx,mix,bank,sources:0,rate:1,cap:CAP[2]})
     this.live=new Set()
-    this.lanes={world:[],ui:[]}
+    this.lanes={world:[],near:[],ui:[]}
     this.recent={}
     this.loudest={level:0,at:0,fade:1}
     this.floor=0
@@ -96,11 +100,12 @@ export class Voices{
     return true
   }
   // Open a voice for one event. A sound at the ear has no place. `level` and
-  // `fade` only estimate loudness, so that admit() can compare voices.
-  open({kind='',level=1,fade=.5,place=null,delay=0,send=.3,ui=false}={}){
-    const pool=ui?'ui':'world',lane=this.lanes[pool].pop()||new Lane(this.ctx,this.mix,ui)
+  // `fade` only estimate loudness, so that admit() can compare voices. `pool`
+  // says which lanes it may take.
+  open({kind='',level=1,fade=.5,place=null,delay=0,send=.3,pool='world'}={}){
+    const lane=this.lanes[pool].pop()||new Lane(this.ctx,this.mix,pool)
     lane.aim(place,send)
-    const voice={kind,level,fade,at:this.ctx.currentTime+LEAD+delay,world:!ui,pool,lane,parts:new Set(),pending:0,
+    const voice={kind,level,fade,at:this.ctx.currentTime+LEAD+delay,world:pool!=='ui',pool,lane,parts:new Set(),pending:0,
       high:place?.high??1,low:place?.low??1}
     if(level>this.peak(voice.at))this.loudest=voice
     this.live.add(voice)

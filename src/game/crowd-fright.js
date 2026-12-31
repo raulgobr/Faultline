@@ -12,7 +12,7 @@ const ramp=x=>smooth(clamp(x,0,1))
 
 // Nothing of the kind.
 export function compose(){
-  fright.jolt=fright.hands=fright.back=fright.stumble=fright.down=0
+  fright.jolt=fright.hands=fright.side=fright.ahead=fright.back=fright.stumble=fright.down=fright.up=0
 }
 export function frighten(a,pose,who,now){
   compose()

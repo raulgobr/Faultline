@@ -4,7 +4,8 @@ import {Renderer} from '../src/render/renderer.js'
 import {Crowd} from '../src/game/crowd.js'
 import {Score} from '../src/game/score.js'
 import {vec} from '../src/game/common.js'
-import {TEXELS} from '../src/game/crowd-bones.js'
+import {TEXELS,ABOUT} from '../src/game/crowd-bones.js'
+import {REST_TEXELS} from '../src/render/people-model.js'
 import {fakeGL,alive} from './helpers/webgl.js'
 import {images,smallArena,smallEffects,smallView} from './helpers/scene.js'
 import {peopleBody} from './helpers/people-body.js'
@@ -14,9 +15,14 @@ function complaints(gl){
   gl.errors.length=gl.empty.length=0
   return all
 }
+// The plain body under the names of several people.
+function mixed(){
+  const {json,data}=peopleBody()
+  return {json:{...json,models:['one','two','three','four'].map((name,i)=>({...json.models[i&1],name}))},data}
+}
 // Nine people on the road in front of the camera, near and far.
 function street(options={}){
-  const gl=fakeGL(),people={...peopleBody(),pictures:[]}
+  const gl=fakeGL(),people={...peopleBody(),pictures:[],...options.people}
   const renderer=new Renderer(gl,{...images(),people:options.plain?null:people})
   const arena=smallArena({score:new Score(),cars:[]}),crowd=arena.crowd=new Crowd(arena)
   while(crowd.people.length)crowd.remove(crowd.people.length-1)
@@ -97,6 +103,17 @@ test('Without models people are drawn from parts, and nothing of the bodies runs
   assert.deepEqual(complaints(gl),[])
   assert.ok(arena.crowd.rig.bodies===null)
 })
+test('A damaged file of people costs their smooth bodies, one warning and nothing else',t=>{
+  const warn=t.mock.method(console,'warn',()=>{}),{data}=peopleBody()
+  const {gl,renderer,crowd,picture}=street({people:{data:data.subarray(0,data.length>>1)}})
+  // The renderer asks again as soon as all pictures are there.
+  renderer.people.furnish({...peopleBody(),data:data.subarray(0,9),pictures:[]})
+  assert.equal(warn.mock.callCount(),1)
+  assert.equal(renderer.people.library,null)
+  assert.equal(picture().length,0)
+  assert.ok(crowd.parts.some(p=>p.shape==='boot'))
+  assert.deepEqual(complaints(gl),[])
+})
 test('Leaving a city lets go of its people',()=>{
   const {gl,renderer,picture}=street()
   picture()
@@ -105,5 +122,21 @@ test('Leaving a city lets go of its people',()=>{
   gl.draws.length=0
   renderer.render(smallArena(),smallView(),smallEffects())
   assert.equal(gl.draws.filter(d=>d.reads.some(([u])=>u.name==='bonesNow')).length,0)
+  assert.deepEqual(complaints(gl),[])
+})
+test('One draw after the other needs nothing but its first row and its mesh',()=>{
+  const {gl,renderer,crowd,picture}=street({people:mixed()})
+  for(let i=0;i<40;i++)crowd.add(vec(i%15*.8-5,.02,14-(i/15|0)*2))
+  picture()
+  const before={...gl.calls},draws=picture()
+  assert.ok(new Set(crowd.bodies.groups.slice(0,crowd.bodies.used).map(g=>g.model)).size>2,'several models')
+  assert.ok(draws.every(d=>d.reads.some(([u])=>u.name==='restPose')))
+  assert.ok(gl.calls.uniform4fv-before.uniform4fv<draws.length,'no lists of joints')
+  // The row of a person leads to the joints of their model.
+  const {library}=renderer.people,rests=library.rests(),{rows,groups,used}=crowd.bodies
+  for(const {from,count,model} of groups.slice(0,used))for(let row=from;row<from+count;row++)
+    assert.equal(rows[row*TEXELS*4+ABOUT.KIT*8+3]>>8,model)
+  library.models.forEach(({joints},m)=>joints.forEach((p,b)=>p.forEach((v,k)=>
+    assert.ok(Math.abs(rests[(m*REST_TEXELS+b)*4+k]-v)<1e-6))))
   assert.deepEqual(complaints(gl),[])
 })

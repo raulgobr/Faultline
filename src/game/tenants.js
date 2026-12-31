@@ -52,6 +52,8 @@ export function tenantsInView(crowd,view,dt,forward){
   for(const s of storeys){
     // Nobody is seen through a floor, or behind glass from far away.
     if(inside?inside.tower!==s.b||inside.floor!==s.f:Math.abs(eye.y-s.b.base-s.f*H-1.6)>7)continue
+    // Its seats are not known before it is furnished.
+    if(!s.made)continue
     s.tenants??=settle(occupants,s)
     const alarm=occupants.walls.get(s.b)?.alarm??Infinity
     for(const t of s.tenants){

@@ -46,6 +46,8 @@ const HEAVE=.7            // more drive in first gear while something holds it u
 const CLIMB=.8            // share of a slope that the lowest gears make up for
 const ROLL=.22            // m/s² lost to rolling, COAST more with the foot off
 const COAST=.55
+const LIMP=.6              // grip of a tyre without air, and how it drags, as a share of its load
+const DRAG=.16
 const RATIO=[.17,.33,.52,.75,1]
 
 const p=vec(),q=quat(),com=vec(),v=vec(),w=vec()
@@ -68,7 +70,8 @@ function hubsOf(obj){
 
 // Put a free body on its own springs. The record belongs to this vehicle until
 // takeOff() and says how it stands:
-//   wheels    {x,y,z,r,steers,drives,follows,share,press,ground,sliding}
+//   wheels    {x,y,z,r,steers,drives,follows,share,press,flat,ground,sliding}: flat
+//             is the height that a burst tyre has lost
 //   steer     angle of the front wheels, positive to the left
 //   gear, revs (0 to 1), throttle (-1 to 1), speed along the heading
 //   grounded  share of the wheels on the road, sliding  0 to 1, braking
@@ -89,7 +92,7 @@ export function putOn(arena,obj){
     a.share=Math.max(.25/n,base+slope*a.z)
     a.follows=(a.z-pivot)/(nose-pivot)
     a.drives=!spec.pulls||a.z>0
-    a.press=a.shown=0
+    a.press=a.shown=a.flat=0
     a.ground=null
     a.sliding=false
     a.at=vec()
@@ -169,7 +172,7 @@ function steering(t,side,loose,dt){
 // The spring over one wheel. Returns its load, or 0 in the air, and leaves the
 // place and the direction of the road in `start` and `normal`.
 function carry(scene,targets,obj,a,t,dt){
-  const {body,mass}=obj,{sag}=t.spec,length=a.r*(1+HIGH)
+  const {body,mass}=obj,{sag}=t.spec,length=a.r*(1+HIGH)-a.flat
   start.set(a.x,a.y+a.r*HIGH,a.z).applyQuaternion(q).add(p)
   const hit=scene.castRayAndGetNormal(ray,length+sag,true,undefined,ROAD,undefined,body)
   const rest=a.share*mass*gravity
@@ -192,6 +195,8 @@ function carry(scene,targets,obj,a,t,dt){
   start.addScaledVector(down,hit.timeOfImpact)
   arm.subVectors(start,com)
   slip.crossVectors(w,arm).add(v)
+  // The deck of a ship takes along whatever stands on it.
+  if(a.ground?.kind==='boat'&&a.ground.v)slip.sub(a.ground.v)
   const closing=-slip.dot(normal)
   const stiff=1+a.press/sag+Math.max(0,a.press-STOP)*6/sag
   const soft=2*(closing>0?.34:.52)*a.share*mass*Math.sqrt(gravity/sag)
@@ -214,7 +219,7 @@ function rub(obj,a,t,load,grip,locked,dt){
     return
   }
   const angle=Math.atan2(Math.abs(aside),Math.abs(ahead)+.8)
-  const stop=Math.min(wish.brake*t.spec.brake*load/gravity,Math.abs(ahead)*still*.6)
+  const stop=Math.min((wish.brake*t.spec.brake/gravity+(a.flat?DRAG:0))*load,Math.abs(ahead)*still*.6)
   const wanted=a.pull/t.gripping*wish.drive*obj.mass-Math.sign(ahead)*stop
   const pull=clamp(wanted,-most*.95,most*.95)
   const left=Math.sqrt(1-(pull/Math.max(1e-6,most))**2)
@@ -250,7 +255,7 @@ export function rollOn(arena,obj,controls,dt){
     a.at.copy(start)
     force.set(0,0,0)
     const rear=a.z>0
-    rub(obj,a,t,load,spec.grip*(rear?controls.loose?SLICK:1.07:1),rear&&controls.hand,dt)
+    rub(obj,a,t,load,spec.grip*(rear?controls.loose?SLICK:1.07:1)*(a.flat?LIMP:1),rear&&controls.hand,dt)
     if(a.sliding)sliding++
     push.addScaledVector(normal,load)
     twist.add(hold.crossVectors(arm,normal).multiplyScalar(load))

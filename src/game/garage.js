@@ -1,8 +1,10 @@
-import {vec,rot} from './common.js'
+import {PITCH,vec,rot} from './common.js'
 import {buildUnit,updateUnit} from './fleet.js'
 import {armyPosts,stands} from './army-post.js'
 import {UNIFORM} from './wardrobe.js'
 import {inView} from './spawn-sight.js'
+import {survey} from './corridor.js'
+import {edges,gates,lookAtStreets,nodes,reachedAt,resetSearch,spread,startFrom} from './street-graph.js'
 
 // Tanks that stand empty at two small army posts, for the player to take. They
 // are ordinary parked vehicles: they never shoot, and anybody can destroy them.
@@ -12,6 +14,7 @@ export const NAMES={tank:'Battle tank',apc:'Armored carrier'}
 const HEALTH={tank:240,apc:160}
 const AWAY=70             // metres to the player before anything is replaced
 const PAUSE=45            // seconds until a lost tank is replaced
+const ASK=5               // seconds between two looks at the roads that lead there
 const MOVED=24            // a tank further than this from its place is gone
 const LEFT=3              // vehicles that the player left standing around
 const FULL=65             // metres up to which one shows all its parts
@@ -51,13 +54,24 @@ export function stockGarage(arena){
     arena.physics.mount(o)
   }
   arena.garage??=[]
-  arena.depot={at:0,stands:stands.map((s,i)=>({...s,order:-1-i,p:vec(s.x,0,s.z)}))}
+  arena.depot={at:0,stands:stands.map((s,i)=>({...s,order:-1-i,asked:0,p:vec(s.x,0,s.z)}))}
   for(const stand of arena.depot.stands)fill(arena,stand)
 }
 const whole=u=>!!u.body&&u.hp>0&&!u.wrecked&&!u.submerged
 const strike=(arena,entry)=>{
   const i=arena.garage.indexOf(entry)
   if(i>=0)arena.garage.splice(i,1)
+}
+// The new one comes from outside, like everything else in this city, only that nobody
+// watches it. So a post that no road reaches any more stays empty.
+const convoy={s:vec(3.7,2.7,7.7)}
+function onRoad(arena,p){
+  if(!arena.bridges?.length)return true
+  lookAtStreets(arena,survey(arena).list,convoy)
+  resetSearch()
+  for(const {edge} of gates)startFrom(edge,0)
+  spread(1)
+  return edges.some(({to},i)=>reachedAt(i)<Infinity&&Math.abs(nodes[to].x-p.x)<=PITCH&&Math.abs(nodes[to].z-p.z)<=PITCH)
 }
 const unseen=(arena,eye,p,u=null)=>p.distanceToSquared(eye)>AWAY*AWAY&&!inView(arena,p,p.y+1.5,u)
 
@@ -68,8 +82,9 @@ export function tendGarage(arena,player){
   depot.at=arena.time+.5
   const {eye}=player,mine=player.craft?.obj
   for(let i=garage.length-1;i>=0;i--){
-    const {obj:u}=garage[i]
-    if(!u?.military&&!u?.wrecked)continue
+    const {kind,obj:u}=garage[i]
+    // Ships and the like look after themselves.
+    if(!u||!NAMES[kind])continue
     if(!whole(u))garage.splice(i,1)
     else if(u!==mine)u.parts=u.p.distanceToSquared(eye)<FULL*FULL?u.full:u.distant
   }
@@ -77,9 +92,13 @@ export function tendGarage(arena,player){
     const {entry}=stand,u=entry?.obj,ok=!!u&&whole(u)
     if(u&&u===mine||ok&&Math.abs(u.p.x-stand.x)+Math.abs(u.p.z-stand.z)<MOVED){stand.lost=undefined;continue}
     stand.lost??=arena.time
-    if(arena.time-stand.lost<PAUSE||!unseen(arena,eye,stand.p))continue
+    if(arena.time-stand.lost<PAUSE||arena.time<stand.asked||!unseen(arena,eye,stand.p))continue
+    if(ok&&!unseen(arena,eye,u.p,u))continue
+    if(!onRoad(arena,stand.p)){
+      stand.asked=arena.time+ASK
+      continue
+    }
     if(ok){
-      if(!unseen(arena,eye,u.p,u))continue
       arena.remove(u)
       strike(arena,entry)
     }

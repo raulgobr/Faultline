@@ -10,6 +10,8 @@ export const LIMIT=120,BLOOD=47
 export const POOL=0,SPOTS=1,SMEAR=2,DROP=3,SPLASH=4
 // The oldest marks fade while new ones arrive.
 const FADING=14
+// Marks indoors that see whether their floor is still there, in one picture.
+const LOOKS=4
 const SEEN=70
 const WALL=3.4
 const lift=.008
@@ -33,7 +35,7 @@ export class Blood{
   constructor(crowd){
     this.crowd=crowd
     this.marks=[]
-    this.next=0
+    this.next=this.looks=0
     this.made=0
     this.dug=0
   }
@@ -108,12 +110,16 @@ export class Blood{
     const r=chance(x*7,z*3),d=.05+.07*share+.05*r
     this.ground(DROP,a,x+(r-.5)*.16,y+.3,z+(chance(z,x)-.5)*.16,1,0,d,d)
   }
-  // The street has changed its shape below some of them.
+  // The street has changed its shape below some of them, or the storey on which
+  // they are has broken. Nobody tells about that, so a few have a look each time.
   sweep(){
-    const {crowd,marks}=this,dug=crowd.arena.craters?.revision??0
-    if(dug===this.dug)return
+    const {crowd,marks}=this,dug=crowd.arena.craters?.revision??0,all=dug!==this.dug
     this.dug=dug
-    for(const m of marks)if(!m.tile&&m.kind!==SPLASH&&Math.abs(floorAt(crowd,m.indoor,m.p.x,m.level+.2,m.p.z)-m.level)>.04)m.w=0
+    for(let i=all?marks.length:Math.min(LOOKS,marks.length);i>0;i--){
+      const m=marks[this.looks=(this.looks+1)%marks.length]
+      if(!m.w||m.tile||m.kind===SPLASH||!all&&!m.indoor)continue
+      if(Math.abs(floorAt(crowd,m.indoor,m.p.x,m.level+.2,m.p.z)-m.level)>.04)m.w=0
+    }
   }
   draw(batch,eye){
     const {marks,crowd}=this,{time}=crowd,count=marks.length
@@ -132,7 +138,7 @@ export class Blood{
       batch.add('billboard',m.p,size,m.q,m.kind*32+16<<16|Math.round(wet*255)<<8|Math.round(alpha*255),BLOOD,m.seed*97,1)
     }
   }
-  clear(){this.marks.length=this.next=0}
+  clear(){this.marks.length=this.next=this.looks=0}
 }
 // Joints whose middle lies over each bone, see SKIN's list of seventeen.
 const SPAN=[[HIP,HIP+1],[HIP,CHEST],[CHEST,CHEST],[SHOULDER,SHOULDER+1],[HEAD,HEAD],

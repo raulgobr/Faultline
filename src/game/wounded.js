@@ -5,6 +5,8 @@ import {basis} from './crowd-fallen.js'
 import {cell} from './crowd-grid.js'
 import {Struggle,LIE,CRAWL,SIT} from './struggle.js'
 import {HIP,KNEE,SHOULDER,ELBOW,HEAD,axes} from './ragdoll.js'
+import {sinking} from './fall-rest.js'
+import {NEAR} from './falls.js'
 
 // Between alive and dead. Every hit leaves `a.injury`, which others may read:
 //   severity  1 a graze, walks on   2 goes down on a knee, gets up, limps
@@ -28,9 +30,9 @@ const DROPS=.62
 
 // A hard hit in a limb brings some people down for good. The rule may not ask
 // how far away the player is, or whether a body of joints is free.
-export function severity(crowd,a,down){
+export function severity(crowd,a,down,surely=false){
   if(!down)return 1
-  const worst=a.role==='civilian'&&a.trait>=TOUGH&&!a.indoor&&!a.airborne&&crowd.wounded?.length<MOST
+  const worst=a.role==='civilian'&&(surely||a.trait>=TOUGH)&&!a.indoor&&!a.airborne&&crowd.wounded?.length<MOST
   return worst?3:2
 }
 
@@ -48,10 +50,11 @@ export function collapse(crowd,a,direction,power,hit,weapon){
   a.tripAt=0
   crowd.wounded.push(a)
   crowd.fallen.push(a)
-  if(a.p.distanceToSquared(crowd.eye)>WATCHED**2)return
   const pose=crowd.capturePose?.(a,new FallPose(a))
-  if(!pose||!crowd.falls.start(a,pose,a.v))return
-  crowd.falls.react(a,direction,power,{weapon:'limb',bodyPart:hit.bodyPart,point:hit.p,variant:weapon})
+  if(!pose)return
+  if(a.p.distanceToSquared(crowd.eye)<NEAR**2&&crowd.falls.start(a,pose,a.v))
+    crowd.falls.react(a,direction,power,{weapon:'limb',bodyPart:hit.bodyPart,point:hit.p,variant:weapon})
+  else crowd.falls.lay(a,pose,...joint(a))
 }
 
 export function leave(crowd,a){
@@ -92,11 +95,16 @@ export function suffer(crowd,a,dt){
     if((injury.cry-=dt)<=0)cry(crowd,a)
   }else if(!a.partner&&!a.carried&&time>injury.leaves){getUp(crowd,a);return}
   if(!f){a.v.set(0,0,0);return}
-  if(a.p.distanceToSquared(crowd.eye)>WATCHED**2&&f.body.landed){
-    if(f.ground)crowd.falls.sleep(a)
-    return
-  }
-  move(crowd,a,f,dt)
+  sinking(f,dt)
+  // The ground has opened below somebody who lay still.
+  if(a.airborne&&!f.ground)crowd.falls.wake(a)
+  if(a.p.distanceToSquared(crowd.eye)<WATCHED**2)move(crowd,a,f,dt)
+  else if(f.ground)fade(crowd,a,f,dt)
+}
+// Too far away for anybody to see how they crawl. A fall comes to its end.
+function fade(crowd,a,f,dt){
+  if(f.body.drive===f.struggle||f.body.landed>1.5)crowd.falls.sleep(a)
+  else crowd.falls.step(a,dt)
 }
 
 function cry(crowd,a){
@@ -235,6 +243,8 @@ function getUp(crowd,a){
   if(a.ragdoll){
     a.reactionPose=poseOf(a)
     crowd.falls.release(a)
+    // Whoever is hit again later bleeds again.
+    a.pooled=false
     a.p.y=crowd.streetLevel(a)
   }
   a.settled=false

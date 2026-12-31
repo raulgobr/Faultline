@@ -278,7 +278,7 @@ void exitSurface(inout Surface s,RoomFace f,float key){
 }
 void foilSurface(inout Surface s,RoomFace f){
   // Milky plastic sheet that lets the window through.
-  if(ign(gl_FragCoord.xy,frameIndex)>.62)discard;
+  if(ign(gl_FragCoord.xy,quality>.5?frameIndex:0.)>.62)discard;
   float a=noise2(f.m*vec2(7.,1.6)+f.key*9.),b=noise2(f.m*vec2(19.,6.));
   s.albedo=vec3(.62,.64,.65);
   s.rough=.45;
@@ -287,6 +287,12 @@ void foilSurface(inout Surface s,RoomFace f){
 void lampSurface(inout Surface s,RoomFace f,float kind){
   s.albedo=vec3(.7);
   s.rough=.5;
+  if(kind>=32.){
+    // Out: a sooty diffuser with a crack or two.
+    float line=abs(noise2(f.m*7.+f.key*31.)-.5);
+    s.albedo=vec3(.30,.29,.27)*(.55+.7*noise2(f.m*11.))*(1.-.7*smoothstep(.03,.0,line));
+    return;
+  }
   bool shines=kind==0.?face.y<-.5||size.y<.04&&size.z<.1:true;
   if(!shines)return;
   if(kind==0.){
@@ -299,6 +305,8 @@ void lampSurface(inout Surface s,RoomFace f,float kind){
 // The baked models of furniture-shapes.js.
 void modelSurface(inout Surface s,RoomFace f,float key){
   float bit=floor(uv.x);
+  bool powered=key<32.;
+  key=mod(key,32.);
   // Baked surfaces have no flat faces, so patterns run on their own axes.
   vec3 a=abs(face);
   f.m=a.y>max(a.x,a.z)?local.xz:a.x>a.z?local.zy:local.xy;
@@ -321,8 +329,8 @@ void modelSurface(inout Surface s,RoomFace f,float key){
   }else if(bit==B_CHROME){s.albedo=vec3(.62,.62,.61);s.metal=1.;s.rough=.2;}
   else if(bit==B_DARK){s.albedo=vec3(.022,.023,.025)*(1.+.5*speck(f.m,.0013,f.px));s.rough=.46;}
   else if(bit==B_WHITE){s.albedo=vec3(.76,.755,.73);s.rough=key>7.?.9:.1;if(size.y>.6&&size.x>1.5&&size.z>1.8){weave(s,f,vec3(.74,.73,.70),2.);}}
-  else if(bit==B_SHADE){s.albedo=vec3(.7,.6,.45);s.emit=vec3(1.,.72,.42)*(2.6+1.2*(local.y/size.y));}
-  else if(bit==B_SCREEN)screenSurface(s,vec2((uv.x-B_SCREEN-.02)/.96,uv.y),key>=8.?mod(key,8.)+1.:0.,vec2(.6,.35),f.px);
+  else if(bit==B_SHADE){s.albedo=vec3(.7,.6,.45);if(powered)s.emit=vec3(1.,.72,.42)*(2.6+1.2*(local.y/size.y));}
+  else if(bit==B_SCREEN)screenSurface(s,vec2((uv.x-B_SCREEN-.02)/.96,uv.y),powered&&key>=8.?mod(key,8.)+1.:0.,vec2(.6,.35),f.px);
   else if(bit==B_KEYS){
     vec2 q=vec2((uv.x-B_KEYS-.02)/.96,uv.y)*vec2(.41,.12),d=abs(fract(q/.019)-.5)*.019;
     s.albedo=mix(vec3(.018),vec3(.05,.052,.055),inkAA(max(d.x,d.y)-.0078,f.px));

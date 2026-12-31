@@ -1,7 +1,7 @@
 import {EDGE,seeded} from './common.js'
 import {end as DECK_END} from './harbor.js'
 import {laneOffset} from './road-course.js'
-import {GATE,enter,inLoop,sendAshore} from './quay-traffic.js'
+import {GATE,enter,inLoop,inTunnel,sendAshore} from './quay-traffic.js'
 import {streetCar} from './traffic.js'
 import {inView} from './spawn-sight.js'
 
@@ -90,17 +90,20 @@ function admit(arena,flow,gate,seat){
   gate.nextCar=arena.time+HEADWAY
 }
 
-// In front of a gap there is nothing to wait for.
-function sendBack(arena,{loop},eye){
-  const cars=loop.straight?.cars
+// Who is on the straight way between the tunnel and the first street? Whoever
+// drives out is gone in the tunnel, and in front of a gap or a wreck there is
+// nothing to wait for.
+function sendBack(arena,cars,eye,out){
   if(cars)for(let i=cars.length-1;i>=0;i--){
-    const car=cars[i]
-    if(car.active||!car.body){cars.splice(i,1);continue}
-    if(car.velocity>.2)car.triedAt=arena.time
-    else if(arena.time-car.triedAt>PATIENCE&&(!eye||away(eye,car.p)>90&&!inView(arena,car.p,car.p.y,car))){
-      cars.splice(i,1)
-      arena.remove(car)
+    const car=cars[i],lost=car.active||!car.body
+    let gone=out&&inTunnel(car)
+    if(!lost&&!gone){
+      if(car.velocity>.2||!(car.triedAt<=arena.time))car.triedAt=arena.time
+      gone=arena.time-car.triedAt>PATIENCE&&(!eye||away(eye,car.p)>90&&!inView(arena,car.p,car.p.y,car))
+      if(!gone)continue
     }
+    cars.splice(i,1)
+    if(!lost)arena.remove(car)
   }
 }
 
@@ -115,7 +118,8 @@ export function replaceLost(arena){
   for(const car of cars)if(working(car)&&(!car.quay||car.quay.loop&&car.quayIndex<0))missing--
   for(const gate of flow.gates){
     const {loop}=gate
-    sendBack(arena,gate,eye)
+    sendBack(arena,loop.straight?.cars,eye,false)
+    sendBack(arena,loop.outward?.cars,eye,true)
     if(!passable(gate))continue
     if(missing>0&&time>=gate.nextAshore&&occupied(loop)>FEW&&sendAshore(loop,time,grid,missing>MANY)){
       gate.nextAshore=time+PAUSE

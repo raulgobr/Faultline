@@ -1,4 +1,4 @@
-import {vec,clamp,MAT as M} from './common.js'
+import {vec,clamp,ID,MAT as M} from './common.js'
 import {updateUnit} from './fleet.js'
 import {SMOKE} from './effects-kinds.js'
 
@@ -46,7 +46,10 @@ const STOP=0xff4924
 // The tyre, the rim and the spokes of each wheel.
 function partsOf(obj,wheels){
   const rolling=obj.full.filter(a=>a.rolling)
-  for(const a of wheels)a.parts=rolling.filter(b=>b.p.x*a.x>0&&Math.abs(b.p.z-a.z)<.3)
+  for(const a of wheels){
+    a.parts=rolling.filter(b=>b.p.x*a.x>0&&Math.abs(b.p.z-a.z)<.3)
+    a.tyre=a.parts.find(b=>b.mat===M.TIRE)
+  }
 }
 function lampsOf(u){
   return u.full.filter(a=>a.mat===M.GLOW&&a.p.z>u.s.z*.42&&!u.strobes.some(s=>s.a===a)&&(a.color>>16&255)>2*(a.color>>8&255))
@@ -59,7 +62,9 @@ export function moveWheels(arena,obj,dt,rest=false){
   if(!obj.vehicle)return moveUnit(arena,obj,dt,rest)
   if(!tyres.wheels[0].parts)partsOf(obj,tyres.wheels)
   for(const a of tyres.wheels){
-    const by=(rest?0:clamp(a.press,-TRAVEL,TRAVEL))-a.shown
+    // Shot through, see car-pellets.js. That corner sinks, and its wheel does not.
+    if(a.tyre?.burst&&!a.flat)a.flat=a.r-a.tyre.s.x*.5
+    const by=(rest?0:clamp(a.press,-TRAVEL,TRAVEL)+a.flat)-a.shown
     if(Math.abs(by)<.002&&!rest)continue
     a.shown+=by
     for(const b of a.parts)b.p.y+=by
@@ -73,6 +78,8 @@ function moveUnit(arena,u,dt,rest){
   u.speed=rest?0:Math.abs(tyres.speed)
   u.reversing=tyres.speed<0
   u.viewDistance=0
+  // The crew has left the rear doors open. They fall shut as it drives off.
+  if(u.rear)for(const {rotation} of u.rear)if(Math.abs(rotation.y)>.004)rotation.slerp(ID,1-Math.exp(-dt*5))
   updateUnit(u,dt,arena.time,null)
   tyres.lamps??=lampsOf(u)
   for(const {a,color} of tyres.lamps)a.color=tyres.braking&&!rest?STOP:color

@@ -135,9 +135,11 @@ void fleshSurface(inout Surface s,vec3 paint,float px){
   // and 55 percent, and dark skin keeps more red than its colour value says.
   vec3 c=vec3(.03,.022,.018)+dyed(paint)*vec3(.62,.6,.6);
   float blush=grain3(local*vec3(17.,13.,17.)+seed*9.).x;
-  c*=mix(vec3(1.05,.95,.93),vec3(.98,1.01,1.02),smoothstep(.25,.7,blush));
+  c*=mix(vec3(1.025,.975,.965),vec3(.99,1.005,1.01),smoothstep(.25,.7,blush));
   s.albedo=min(c,vec3(.58));
   s.rough=.5+.08*(blush-.5);
+  // Nothing else may mirror this little: the light at the edge of a shadow
+  // and the thermal mask know skin by it, see lighting.js and post-mask.js.
   s.f0=.028;
   relief(s,grain3(local*900.).yzw*.035*resolved(.0015,px));
 }
@@ -145,17 +147,19 @@ void locksSurface(inout Surface s,vec3 paint,float px){
   // Strands fall from the crown, every lock a little lighter or darker.
   vec3 o=local-SKULL;
   float a=atan(o.x,o.z),fine=resolved(.004,px);
-  vec4 lock=grain3(vec3(a*13.,o.y*9.,seed)),strand=grain3(vec3(a*84.,o.y*13.,5.+seed));
-  s.albedo=max(dyed(paint),vec3(.008))*(.78+.3*lock.x+(strand.x-.5)*.3*fine);
+  vec4 lock=grain3(vec3(a*13.,o.y*9.,seed)),wisp=grain3(vec3(a*36.,o.y*12.,2.+seed)),strand=grain3(vec3(a*84.,o.y*13.,5.+seed));
+  float mid=resolved(.011,px);
+  s.albedo=max(dyed(paint),vec3(.008))*(.66+.44*lock.x+(wisp.x-.5)*.5*mid+(strand.x-.5)*.4*fine);
+  s.ao*=1.-.4*smoothstep(.5,.25,wisp.x)*mid;
   vec3 across=vec3(cos(a),0.,-sin(a));
-  relief(s,across*(lock.y*.12+strand.y*.1*fine));
+  relief(s,across*(lock.y*.16+wisp.y*.16*mid+strand.y*.1*fine));
   // A strand mirrors along its whole length. Turning the normal towards the
   // sunlit direction across the strand stretches the highlight sideways.
   vec3 down=turned(normalize(vec3(o.x*.25,-1.,o.z*.25))),h=normalize(V+sun);
   vec3 best=h-down*dot(h,down);
   s.normal=normalize(mix(s.normal,normalize(best+s.normal*.001),.3*step(0.,dot(best,s.normal))));
-  s.rough=.46+.12*strand.x*fine;
-  s.f0=.046;
+  s.rough=.52+.14*(strand.x-.5)*fine+.1*(wisp.x-.5)*mid;
+  s.f0=.042;
 }
 void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
   vec3 who=vec3(seed*7.,seed*3.,seed*11.),c=max(dyed(paint),vec3(.01)),dye=toLinear(tint);
@@ -193,7 +197,7 @@ void leatherSurface(inout Surface s,vec3 paint,float px){
   s.albedo=mix(max(dyed(paint),vec3(.013)),sport?vec3(.6):vec3(.02),sole);
   relief(s,grain3(local*vec3(90.,60.,90.)).yzw*.05*resolved(.011,px));
   s.rough=mix(mix(sport?.7:.5,.85,sole),.8,gear);
-  s.f0=mix(.04,.03,gear);
+  s.f0=.04;
 }
 // Up to three wounds. A stain soaks through the cloth from the middle, runs
 // down a little, shines while it is wet and turns brown in a minute or two.

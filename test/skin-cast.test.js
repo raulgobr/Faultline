@@ -7,6 +7,7 @@ import {BodyPool,ABOUT,FLOATS,memory} from '../src/game/crowd-bones.js'
 import {Library} from '../src/render/people-model.js'
 import {wardrobe} from '../src/game/wardrobe.js'
 import {outfit} from '../src/game/crowd-outfit.js'
+import {bodyGLSL} from '../src/render/materials/people.js'
 
 // The real people of the game, not the stand-in of the other skin tests.
 const asset=name=>readFileSync(new URL('../src/assets/'+name,import.meta.url))
@@ -74,4 +75,14 @@ test('A uniform keeps the colours that it was painted for, clothes of civilians 
   const {of}=row('civilian')
   assert.deepEqual([ABOUT.COAT,ABOUT.SHOES].map(of),[0x123456,0x56789a])
   assert.ok(FLOATS>0)
+})
+
+test('Only skin mirrors as little as skin, because light and thermal mask tell it by that',()=>{
+  const parts=bodyGLSL.split(/^void /m).slice(1),found={}
+  for(const text of parts)for(const [,value] of text.matchAll(/s\.f0=(?:mix\()?([^;]+);/g))
+    for(const n of value.match(/(?<![\w.])\.\d+/g)??[])(found[text.match(/^\w+/)[0]]??=[]).push(+n)
+  assert.ok(found.fleshSurface.every(v=>v<.0313),'skin '+found.fleshSurface)
+  for(const name of ['locksSurface','clothSurface','leatherSurface','bodySurface'])
+    assert.ok(found[name].every(v=>v>.0315),name+' '+found[name])
+  assert.ok(found.clothSurface.every(v=>v<.0357)&&found.leatherSurface.every(v=>v>.0357),'gear mirrors more than cloth')
 })

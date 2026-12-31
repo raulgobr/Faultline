@@ -17,7 +17,9 @@ export function harborRun(t,{eye=[0,1.7,150],dir=[0,0,-1],level=2}={}){
     cues.push({kind,at:arena?.time??0,obj})
     arena?.response?.event(kind,p,size)
   })
-  t.after(()=>arena.dispose())
+  // Hooks live as long as the test file. Through the people it names, the list
+  // would keep every city of the file in memory.
+  t.after(()=>{cues.length=0;arena.dispose()})
   const player={eye:vec(...eye),dir:vec(...dir),yaw:0,velocity:vec(),flying:false,arrival:0,vanished:false}
   const response=arena.response=new Response(arena,player)
   arena.trafficGrid.player=player

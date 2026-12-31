@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {place,tankRun} from './helpers/tank.js'
-import {alight,board,nearest} from '../src/game/pilot.js'
+import {harborRun} from './helpers/harbor-run.js'
+import {alight,board,drive,nearest} from '../src/game/pilot.js'
 import {Crowd} from '../src/game/crowd.js'
 import {stockGarage} from '../src/game/garage.js'
 import {SLOT} from '../src/game/shotgun.js'
@@ -45,19 +46,45 @@ test('a tank that was lost comes back after a while, but never in sight',t=>{
   const run=tankRun(t,{x:0,z:180}),{arena,player,response}=run
   arena.garage=[]
   stockGarage(arena)
-  const entry=arena.garage[0],lost=entry.obj,at=lost.p.clone()
-  player.eye.set(at.x+14,6,at.z+14)
-  response.damage(lost,lost.p.clone(),1e4)
-  assert.ok(lost.wrecked)
-  const here=()=>arena.garage.some(a=>a.obj&&!a.obj.wrecked&&a.p.distanceTo(at)<3)
+  // One is blown up, the other one has been driven away.
+  const [first,second]=arena.garage.map(({obj})=>({obj,at:obj.p.clone()}))
+  const back=({at})=>arena.garage.some(a=>a.obj&&!a.obj.wrecked&&a.p.distanceTo(at)<3)
+  response.damage(first.obj,first.obj.p.clone(),1e4)
+  assert.ok(first.obj.wrecked)
+  settle(run,second.obj,0,-20)
+  // From 76 metres above, down on the empty places.
+  player.eye.set(second.at.x,76,second.at.z+8)
+  run.face(0,-1.45)
   run.step(1)
+  assert.ok(!back(first)&&!back(second))
   arena.time+=120
   run.step(1)
-  assert.ok(!here(),'the player looks on')
-  player.eye.set(at.x,30,at.z+(at.z>0?-190:190))
-  run.face(at.z>0?0:Math.PI)
+  assert.ok(!back(first)&&!back(second),'the player looks on')
+  run.face(0,.6)
   run.step(1.2)
-  assert.ok(here())
+  assert.ok(back(first)&&back(second))
+  assert.ok(!second.obj.body,'the old one does not stand somewhere else as well')
+})
+
+test('a post that no road reaches any more stays empty',t=>{
+  const run=tankRun(t,{x:0,z:180}),{arena,player,response}=run
+  arena.garage=[]
+  stockGarage(arena)
+  // Two are lost, one on the main island and one on Northbank.
+  const lost=[arena.garage[0],arena.garage[2]].map(({obj})=>({obj,at:obj.p.clone()}))
+  for(const {obj} of lost)response.damage(obj,obj.p.clone(),1e4)
+  const back=({at})=>arena.garage.some(a=>a.obj&&!a.obj.wrecked&&a.p.distanceTo(at)<3)
+  const wait=()=>{arena.time+=60;run.step(1)}
+  for(const bridge of arena.bridges)bridge.roadOpen=false
+  player.eye.set(-200,30,-200)
+  run.face(Math.PI/2)
+  wait()
+  wait()
+  assert.ok(!back(lost[0]),'all bridges are down')
+  assert.ok(back(lost[1]),'the causeway in the north still stands')
+  arena.bridges.find(b=>b.k===1).roadOpen=true
+  wait()
+  assert.ok(back(lost[0]))
 })
 
 test('the crew of an enemy tank climbs out, and the forces send another one',t=>{
@@ -108,15 +135,54 @@ test('a tank whose crew has left is taken as it is, and one on a landing craft i
   assert.ok(nearest(arena,player)?.obj===u,'it waits where he left it')
 })
 
+test('a tank on a landing craft is out of reach, and unharmed, until it is ashore',t=>{
+  const {arena,player,response,run,call}=harborRun(t),dt=1/60
+  Object.assign(player,{orient(){},q:null})
+  const u=call('tank'),[craft]=arena.landings,hp=craft.hp
+  const beside=()=>{
+    player.eye.copy(u.p).add(vec(3,1,0))
+    arena.time+=1
+  }
+  run(6)
+  beside()
+  assert.ok(u.aboard===craft&&nearest(arena,player)?.obj!==u&&!board(arena,player))
+  assert.ok(craft.cargo.includes(u)&&response.units.includes(u))
+  assert.ok(run(90,()=>!u.aboard&&u.route&&!craft.rolling.includes(u)),'it comes ashore')
+  assert.ok(craft.hp===hp&&u.hp===u.maxHp)
+  beside()
+  assert.ok(board(arena,player)&&player.craft.obj===u)
+  const input={held:k=>k==='KeyW',consumeFire:()=>false,stickX:0,stickY:0}
+  for(let i=0;i<120;i++)arena.step(dt,drive(arena,player,input,dt))
+  assert.ok(player.craft&&u.body&&!u.route&&u.hp===u.maxHp&&craft.hp===hp)
+})
+
+test('the hull does not tear loose what stands on a landing craft',t=>{
+  const run=tankRun(t,{x:0,z:180}),{keys,response,put,tank}=run
+  const cargo=put('patrol',0,160,Math.PI/2)
+  cargo.aboard={}
+  response.units.push(cargo)
+  run.start()
+  keys.add('KeyW')
+  run.step(3.5)
+  assert.ok(tank.p.z<168)
+  assert.ok(!cargo.active&&cargo.hp===cargo.maxHp,`${cargo.hp} of ${cargo.maxHp}`)
+})
+
 test('people leap aside, and a crushed car empties the street',t=>{
   const run=tankRun(t,{x:0,z:180,traffic:true}),{arena,response,tank,keys}=run,crowd=arena.crowd=new Crowd(arena)
-  for(const c of [...arena.cars])if(Math.abs(c.p.x)<9&&Math.abs(c.p.z-160)<34)arena.remove(c)
-  const walkers=Array.from({length:12},(_,i)=>crowd.add(vec((i%4-1.5)*.7,.02,158-i*2.4)))
+  for(const c of [...arena.cars])if(Math.abs(c.p.x)<9&&Math.abs(c.p.z-145)<44)arena.remove(c)
   run.start()
   keys.add('KeyW')
   const live=()=>crowd.step(1/60,run.player.eye,run.player)
-  run.step(5,live)
-  assert.ok(walkers.filter(a=>a.dead).length<=3,`${walkers.filter(a=>a.dead).length} of 12 were too slow`)
+  run.step(3,live)
+  // They cross in front of it, too late to get out of its way at a walk.
+  const walkers=Array.from({length:12},(_,i)=>crowd.add(vec((i%4-1.5)*.7,.02,tank.p.z-17-i*.8)))
+  const last=walkers.at(-1).p.z
+  let afraid=0
+  run.step(3,()=>{live();afraid=Math.max(afraid,walkers.filter(a=>a.panic>0).length)})
+  assert.ok(tank.p.z<last,'it has passed them all')
+  assert.ok(afraid>=9,`${afraid} of 12 took fright`)
+  assert.ok(walkers.filter(a=>a.dead).length<=1,`${walkers.filter(a=>a.dead).length} of 12 were too slow`)
   assert.ok(response.points>=1,'a stolen tank is reported')
   const {alarm}=arena,zones=alarm.zones.length
   const car=arena.cars.filter(c=>!c.active&&(c.kind==='car'||c.kind==='suv')&&Math.abs(c.p.x)<9&&c.p.z<tank.p.z-8)

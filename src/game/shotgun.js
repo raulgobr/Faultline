@@ -1,15 +1,15 @@
 import {vec,TOOLS,MAT,SHOT_OUT,TAU,clamp} from './common.js'
 import {waterPoint} from './world.js'
-import {resolveContact} from './outcomes.js'
 import {bore,facing,bayAt} from './autocannon.js'
 import {breakMix} from './debris.js'
 import {bridgeShot} from './bridge-damage.js'
 import {boatShot} from './boat-damage.js'
 import {intercept} from './missiles.js'
 import {markStrike} from './sighting.js'
-import {markColumn} from './column-impact.js'
-import {bite,pit,solidWall} from './wall-bite.js'
+import {bite,bites,pit,solidWall} from './wall-bite.js'
 import {burstTyres,crackCabin,pepper} from './car-pellets.js'
+import {dentCar} from './car-dents.js'
+import {addPellet,strikePerson} from './shotgun-people.js'
 import {ShellPool} from './shotgun-shells.js'
 import {MUZZLE,PORT,onScreen} from './shotgun-model.js'
 
@@ -25,6 +25,12 @@ const GOLDEN=2.39996
 // What a full close blast does. A 50 mm round counts as 1 to a wall, takes 45
 // from a vehicle in service and dents a car by .315.
 const BITE=.56,DENT=.21,KNOCK=1.6
+// The part of DENT that bends the whole car, and the share that dents a panel.
+const BODY=.45,LEAST=.25
+const FEELS=.045               // damageVehicle() ignores less
+// The same for the front of a building, seen from the room behind it. The
+// floor there belongs to the bay that the blast takes away.
+const FROM_INSIDE=.2
 // Metres around the middle within which pellets act on a wall as one.
 const TIGHT=.42
 const toll={patrol:19,engine:17,ambulance:18,truck:17,apc:6,tank:1.5,fighter:14}
@@ -91,12 +97,19 @@ function trace(arena,gun,origin,dir){
     else{
       const surface=waterPoint(origin,way,reach)
       if(surface)gather(groups,'water',origin.distanceTo(surface),surface,way,{surface})
-      else if(hit)gather(groups,hit.obj.kind==='tower'&&bayAt(hit)?.tile||hit.obj,hit.dist,hit.p,way,{hit})
+      else if(hit)gather(groups,whole(hit),hit.dist,hit.p,way,{hit})
     }
   }
   return groups
 }
-const vital=part=>part!=='arm'&&part!=='leg'
+// What counts as one thing. Hull and ramp of a landing craft do, and so do
+// the members of a bridge. A chair in front of a window is not the window.
+function whole(hit){
+  const {obj}=hit
+  return hit.fitting||obj.kind==='tower'&&bayAt(hit)?.tile||obj.ship||obj.bridge||obj
+}
+// The pellet closest to the middle of the blow.
+const middle=g=>g.pits.reduce((a,b)=>b.p.distanceToSquared(g.p)<a.p.distanceToSquared(g.p)?b:a)
 // Pellets that strike the same person, bay or vehicle act as one blow.
 function gather(groups,key,dist,p,way,what){
   const e=energyAt(dist)
@@ -106,66 +119,64 @@ function gather(groups,key,dist,p,way,what){
   g.count++
   g.p.lerp(p,e/g.energy)
   if(what.hit)g.pits.push(what.hit)
-  // The worst wound decides.
-  if(what.contact&&vital(what.contact.bodyPart)&&!vital(g.contact.bodyPart)){
-    g.contact=what.contact
-    g.way=way
-  }
+  if(what.contact)addPellet(g,what.contact,e,way)
 }
 
 function strike(arena,g){
   const {hit,contact,surface,way}=g,share=g.energy/PELLETS
-  if(contact){
-    resolveContact(arena.crowd,contact,way,.8+.68*g.energy,'shotgun')
-    arena.emit('contact',contact.p)
-    return
-  }
+  if(contact)return strikePerson(arena,g)
   if(surface)return arena.emit('splash',g.p,.7+.9*share)
   const {obj}=hit,normal=facing(hit,way),tower=obj.kind==='tower'
-  arena.emit('pierce',g.p.clone(),tower?1+1.7*share:.8+share,normal)
+  arena.emit('pierce',g.p.clone(),tower?1+1.7*share:.8+share,normal,chipsOf(g,share))
   if(obj.kind==='ground'||obj.kind==='ruin')return
   // Both count in rounds of the 50 mm gun.
-  if(obj.kind==='bridge')return bridgeShot(arena,hit,'round',way,.36*share)
-  if(obj.kind==='boat')return boatShot(arena,hit,'round',way,.5*share)
+  if(obj.kind==='bridge')return bridgeShot(arena,middle(g),'round',way,.36*share)
+  if(obj.kind==='boat')return boatShot(arena,middle(g),'round',way,.5*share)
   if(tower)wall(arena,g,share,normal)
   else if(obj.military)armour(arena,obj,g,share)
   else if(obj.kind==='falling')obj.damage?.(g.p,1+2.4*share,way,true)
   else loose(arena,obj,g,share,normal)
 }
 
+// What flies out of the place that was hit, see effects-shotgun.js.
+function chipsOf({hit,count},share){
+  const {obj,part}=hit
+  return {pellets:count,share,brick:!!obj.residential,
+    metal:!!(obj.vehicle||obj.military||obj.kind==='boat')||part?.mat===MAT.METAL||part?.mat===MAT.CAB}
+}
+
 // --- walls ----------------------------------------------------------------------
 // The first close blast takes the windows and pits the wall, the next one
 // brings the bay down. Columns only lose their skin for a long time.
 function wall(arena,g,share,normal){
-  const {hit}=g,{obj}=hit,bay=bayAt(hit)
-  if(!bay||bore(arena,hit,g.way,BITE*share,(at,tile,dir)=>scar(arena,g,share,tile,dir)))return
+  const {hit}=g,{obj}=hit,bay=bayAt(hit),indoors=arena.inside?.tower===obj
+  if(!bay||bore(arena,hit,g.way,(indoors?FROM_INSIDE:BITE)*share,()=>holes(arena,g,share,onBay)))return
   const {row,tile}=bay,reach=.25+1.1*share
   let panes=0
   for(const t of row.tiles)if(t.alive&&t.wall)for(const a of t.parts)
-    if(a.mat>=MAT.FACADE&&a.mat<MAT.ROOF&&!a.glassEdge&&(t===tile||within(a,g.p,reach))){
+    if(a.mat>=MAT.FACADE&&a.mat<MAT.ROOF&&!a.glassEdge&&within(a,g.p,reach)){
       a.glassEdge=SHOT_OUT
       panes++
     }
   if(!panes)return
   row.pitted=true
-  arena.emit('shatter',g.p.clone(),clamp(.7+panes*.5+share,.8,2.6),normal,breakMix([tile],obj))
+  obj.boreRevision=(obj.boreRevision||0)+1
+  arena.changed.add(obj)
+  // The panes fly on with the pellets when somebody shoots out of a window.
+  arena.emit('shatter',g.p.clone(),clamp(.7+panes*.5+share,.8,2.6),indoors?g.way:normal,breakMix([tile],obj))
 }
 // Close pellets take one bite out of the wall, spread ones leave a pit each.
-// Whatever meets a window is gone with the window. Returns whether a column
-// was carved, so that its new shape also stops the next shot.
-function scar(arena,g,share,tile,dir){
-  const {hit,pits}=g
-  if(hit.part?.pillar)return markColumn(hit,tile,dir)
-  const {random}=arena,wide=Math.max(...pits.map(a=>a.p.distanceTo(g.p)))
-  const at=pits.reduce((a,b)=>b.p.distanceToSquared(g.p)<a.p.distanceToSquared(g.p)?b:a)
-  const middle=wide<TIGHT&&g.count>3&&at.tile&&solidWall(at)
-  if(middle)bite(at,middle,share,random)
-  else for(const a of pits){
-    const solid=a.tile&&solidWall(a)
-    if(solid)pit(a,solid,random)
+// Whatever meets a window is gone with the window.
+function holes(arena,g,share,keep){
+  const {pits}=g,{random}=arena,wide=Math.max(...pits.map(a=>a.p.distanceTo(g.p))),at=middle(g)
+  const solid=wide<TIGHT&&g.count>3&&at.tile&&solidWall(at)
+  if(solid&&bites(solid))return keep(at,bite(at,solid,share,random))
+  for(const a of pits){
+    const face=a.tile&&solidWall(a)
+    if(face)keep(a,pit(a,face,random))
   }
-  return false
 }
+const onBay=(hit,mark)=>{if(mark)hit.tile.parts.push(mark)}
 // Panels face along x or z, so their half width follows from the larger side.
 function within(a,p,reach){
   const along=Math.abs(a.q.y)>.5&&Math.abs(a.q.y)<.8,half=a.s.x*.5
@@ -175,15 +186,20 @@ function within(a,p,reach){
 }
 
 // --- vehicles and loose things ----------------------------------------------------
+// Every blast that meets a unit shows and counts, even one that it does not
+// feel: response.js only takes note of more than 8 points of damage.
+const FELT=8
 function armour(arena,unit,g,share){
+  if(unit.full)pepper(arena,unit,g.pits,g.way)
+  let amount=(toll[unit.kind]??12)*share
   if(unit.kind==='helicopter'){
     // A single stray pellet must not bring one down.
     unit.peppered=(unit.peppered||0)+share
-    if(unit.peppered>ROTOR_LUCK)arena.response?.damage(unit,g.p,30*share,g.way)
-    return
+    amount=unit.peppered>ROTOR_LUCK?30*share:0
   }
-  if(unit.full)pepper(arena,unit,g.pits,g.way)
-  arena.response?.damage(unit,g.p,(toll[unit.kind]??12)*share,g.way)
+  if(amount)arena.response?.damage(unit,g.p,amount,g.way)
+  else arena.emit('spark',g.p.clone(),.2+share,g.way)
+  if(amount<=FELT)arena.award(g.p,unit.kind==='tank'?10:20)
 }
 function loose(arena,obj,g,share,normal){
   arena.activate(obj)
@@ -193,9 +209,13 @@ function loose(arena,obj,g,share,normal){
   obj.body.applyImpulseAtPoint(g.way.clone().multiplyScalar(Math.min(KNOCK*share,m*16)),g.p,true)
   if(obj.vehicle&&!obj.wrecked){
     for(const pit of g.pits)burstTyres(arena,obj,pit.p)
-    pepper(arena,obj,g.pits,g.way)
+    const metal=pepper(arena,obj,g.pits,g.way),felt=share*metal.count/g.count
     crackCabin(arena,obj,g.p,normal,share)
-    arena.damageVehicle(obj,g.p,normal,DENT*share)
+    // The panel gives way around the pellets, the body as a whole only a little.
+    if(felt>LEAST)dentCar(obj,metal.p,metal.normal,.17+.15*felt,.062*felt)
+    const hurt=DENT*share,bend=Math.min(hurt,Math.max(FEELS,hurt*BODY))
+    obj.damage=Math.min(1,obj.damage+hurt-bend)
+    arena.damageVehicle(obj,g.p,normal,bend)
   }else if(obj.kind==='section'&&!obj.thrown&&share>.5)obj.breakAt=Math.min(obj.breakAt,arena.time+.12)
   if(!obj.hit){arena.award(g.p,75);obj.hit=true}
 }

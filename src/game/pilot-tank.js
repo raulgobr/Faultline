@@ -67,9 +67,11 @@ function thud(arena,craft){
   craft.strike(loss*loss*BRUISE,at)
 }
 
-// Where the bow will be in half a second. The tower there opens, see indoors.js.
+// Where the bow will be in a moment. The tower there opens, see indoors.js: at full
+// speed fifteen metres ahead, so that its rooms are furnished long before the wall breaks.
+const LEAD=1.1
 function lookAhead({obj:u,speed,bow}){
-  bow.set(0,.6,-Math.sign(speed||1)*u.s.z*.5-speed*.55).applyQuaternion(u.q).add(u.p)
+  bow.set(0,.6,-Math.sign(speed||1)*u.s.z*.5-speed*LEAD).applyQuaternion(u.q).add(u.p)
 }
 
 export const armour={

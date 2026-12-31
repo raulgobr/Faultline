@@ -131,7 +131,7 @@ const weapons={
     s.sweep('sine',58,344,.12,.28)
     s.sweep('air',270,2340,.29,.31,0,.05)
   }},
-  shoot:{...own,sources:5,play(s){
+  shoot:{...own,sources:5,favour:{depth:.45,hold:.14},play(s){
     s.take('thump',{level:.46,rate:1.42})
     s.sweep('air',6100,380,.39,.167)
     s.sweep('triangle',710,68,.2,.186)
@@ -140,7 +140,7 @@ const weapons={
   }},
   // Eight rounds a second need few sources each. The street supplies the
   // rest of the report.
-  auto:{...own,gate:.081,sources:2,send:.45,play(s){
+  auto:{...own,gate:.081,sources:2,send:.45,favour:{depth:.55,hold:.05},play(s){
     s.take('round',{level:.7,rate:random(.95,1.06)})
     s.sweep('air',random(4600,7300),2400,.13,.05,.045)
   }},

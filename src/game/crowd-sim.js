@@ -4,6 +4,7 @@ import {TILE,TileGrid,LiveGrid,tile,cell,sidewalks} from './crowd-grid.js'
 import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {slideBody} from './crowd-impact.js'
 import {Falls,NEAR} from './falls.js'
+import {watch} from './fall-rest.js'
 import {Blood} from './blood.js'
 import {suffer,leave} from './wounded.js'
 import {FallPose} from './crowd-model.js'
@@ -12,7 +13,7 @@ import {recoverContact} from './outcomes.js'
 import {Occupants} from './occupants.js'
 import {Sightlines} from './occlusion.js'
 import {pavement,fillSidewalks,quayLoops,overlaps,playerPath} from './crowd-routing.js'
-import {captureWalk,propel,turnTo,stepOn,underWay} from './crowd-motion.js'
+import {captureWalk,propel,turnTo,stepOn,coast,underWay} from './crowd-motion.js'
 import {refreshBins,refreshLoose,avoid,constrain} from './crowd-avoid.js'
 import {RoadView} from './crowd-traffic.js'
 import {updatePiles,buried,skirtPile,streetLevel} from './crowd-piles.js'
@@ -414,7 +415,7 @@ export class CrowdSim{
     a.cooldown-=dt
     a.wait-=dt
     if(a.panic>0&&!a.act)a.panic=Math.max(0,a.panic-dt)
-    if(a.indoor){
+    if(a.indoor&&!a.soldier){
       this.shelter(a,dt)
       if(a.indoor)return
     }
@@ -422,6 +423,7 @@ export class CrowdSim{
       a.v.y-=9.81*dt
       p.addScaledVector(a.v,dt)
       this.land(a)
+      coast(a,dt)
       return
     }
     if(a.down>0)rise(this,a,dt)
@@ -439,7 +441,7 @@ export class CrowdSim{
     p.y+=a.v.y*dt
     p.z+=a.v.z*dt
     this.constrain(a)
-    p.y=this.streetLevel(a)
+    p.y=this.support(a)
     if(a.evacuating)this.safeArrival(a)
     a.speed=Math.sqrt(a.v.x*a.v.x+a.v.z*a.v.z)
     if(a.aiming)heading.copy(a.aim).setY(0)
@@ -542,6 +544,7 @@ export class CrowdSim{
     bands.far=far**2
     const {people,tick,time}=this,seen=(drawn+8)**2
     let frightened=0,source
+    watch(this.falls,tick)
     for(let i=people.length-1;i>=0;i--){
       const a=people[i]
       if(a.due>tick)continue

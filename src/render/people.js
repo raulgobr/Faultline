@@ -1,5 +1,5 @@
 import {bodyVertex,bodyFragment,bodyDepthVertex,bodyDepthFragment} from './people-shaders.js'
-import {Library,VERTEX} from './people-model.js'
+import {Library,VERTEX,REST_TEXELS} from './people-model.js'
 import {TEXELS} from '../game/crowd-bones.js'
 
 // Draws the crowd as smooth bodies: one instanced draw for all people with
@@ -7,11 +7,6 @@ import {TEXELS} from '../game/crowd-bones.js'
 // graphics card for each picture is one row of bones per person.
 // Rows are added in steps, so a growing crowd rarely means a new texture.
 const STEP=64
-// How a broad or slim build widens the bones: the trunk from the hips, which
-// have to go on fitting the legs, up to the chest, and arms and legs.
-const BROAD=[0,.5,1,.3,0,0,0,0,0,0,0,0,0,0,0,0,0]
-const LONG=[0,0,0,0,0,1,1,0,1,1,0,1,1,0,1,1,0]
-const TIP=[1,2,3,4,4,6,7,7,9,10,10,12,13,13,15,16,16]
 
 export class People{
   constructor(ctx){
@@ -19,6 +14,7 @@ export class People{
     this.surface=ctx.program(bodyVertex,bodyFragment,'people')
     this.depth=ctx.program(bodyDepthVertex,bodyDepthFragment,'people depth')
     this.library=null
+    this.refused=false
     this.bodies=null
     this.rows=[]
     this.index=0
@@ -28,8 +24,9 @@ export class People{
   // `people` holds the two files of src/assets and their pictures. Without it
   // the crowd is drawn from parts.
   furnish(people){
-    if(!people||this.library)return
-    const {gl}=this.ctx,library=new Library(people.json,people.data)
+    const library=this.library||this.refused||!people?null:this.open(people)
+    if(!library)return
+    const {gl}=this.ctx
     // Corners and indices lie in one file. WebGL wants a buffer for each.
     const corners=gl.createBuffer(),indices=gl.createBuffer()
     gl.bindVertexArray(null)
@@ -37,20 +34,24 @@ export class People{
     gl.bufferData(gl.ARRAY_BUFFER,library.data,gl.STATIC_DRAW)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices)
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,library.data,gl.STATIC_DRAW)
-    this.meshes=library.models.map(model=>{
-      const {joints}=model
-      model.joint=new Float32Array(joints.flatMap((p,i)=>[...p,LONG[i]]))
-      model.axis=new Float32Array(joints.flatMap((p,i)=>{
-        const way=joints[TIP[i]].map((v,k)=>v-p[k]),n=1/(Math.hypot(...way)||1)
-        return [...way.map(v=>v*n),BROAD[i]]
-      }))
-      return model.lods.map(({vertices})=>this.mesh(corners,indices,vertices))
-    })
+    this.meshes=library.models.map(({lods})=>lods.map(({vertices})=>this.mesh(corners,indices,vertices)))
     gl.bindVertexArray(null)
     this.wear=this.paint(people.pictures??[])
+    this.rest=gl.createTexture()
+    this.table(this.rest,REST_TEXELS,library.models.length,library.rests())
     this.rows=[0,1].map(()=>({texture:gl.createTexture(),height:0}))
     for(const t of this.rows)this.grow(t,STEP)
     this.library=library
+  }
+  // A damaged file must not cost the city its picture: the crowd is then
+  // drawn from parts, and this says so once.
+  open({json,data}){
+    try{return new Library(json,data)}
+    catch(error){
+      this.refused=true
+      console.warn('People are drawn from parts',error)
+      return null
+    }
   }
   mesh(corners,indices,at){
     const {gl}=this.ctx,vao=gl.createVertexArray()
@@ -83,11 +84,15 @@ export class People{
     return t
   }
   grow(t,rows){
-    const {gl}=this.ctx
     t.height=Math.ceil(rows/STEP)*STEP
+    this.table(t.texture,TEXELS,t.height,null)
+  }
+  // A table of numbers that the shader reads by column and row.
+  table(texture,width,height,data){
+    const {gl}=this.ctx
     gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D,t.texture)
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,TEXELS,t.height,0,gl.RGBA,gl.FLOAT,null)
+    gl.bindTexture(gl.TEXTURE_2D,texture)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,width,height,0,gl.RGBA,gl.FLOAT,data)
     for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)
     for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
   }
@@ -112,20 +117,15 @@ export class People{
   // then share a mesh are one draw.
   draw(program,coarser){
     const {bodies,library,meshes,rows,index}=this,{gl}=this.ctx,{groups,used}=bodies
-    program.tex('bonesNow',rows[index].texture)
+    program.tex('bonesNow',rows[index].texture).tex('restPose',this.rest)
     // Skirts, collars and sleeves are open: their inside is seen as well.
     gl.disable(gl.CULL_FACE)
-    let known=-1
     for(let i=0;i<used;){
-      const {model,lod,from}=groups[i],{lods,joint,axis}=library.models[model],k=Math.min(lod+coarser,lods.length-1)
+      const {model,lod,from}=groups[i],{lods}=library.models[model],k=Math.min(lod+coarser,lods.length-1)
       let count=0
       do count+=groups[i++].count
       while(i<used&&groups[i].model===model&&Math.min(groups[i].lod+coarser,lods.length-1)===k)
       if(!count)continue
-      if(known!==model){
-        known=model
-        program.set('joint',joint).set('axis',axis)
-      }
       program.set('firstRow',from)
       gl.bindVertexArray(meshes[model][k])
       gl.drawElementsInstanced(gl.TRIANGLES,lods[k].triangles*3,gl.UNSIGNED_SHORT,lods[k].indices,count)
