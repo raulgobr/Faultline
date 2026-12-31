@@ -24,7 +24,8 @@ export function bladeRay(arena,eye,dir,range,solid=undefined){
   if(solid===undefined)solid=arena.physics.ray(eye,dir,range,null,true)
   const blocked=solid&&solid.dist<=range
   const person=arena.crowd?.personRay?.(eye,dir,blocked?solid.dist:range)
-  if(person&&person.dist<=(blocked?solid.dist:range))return person
+  // Somebody on a chair is not safe behind its back.
+  if(person&&person.dist<=(blocked&&!person.tenant?solid.dist:range))return person
   return blocked?solid:null
 }
 

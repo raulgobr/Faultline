@@ -27,10 +27,14 @@ const TOUGH=.45
 const place=vec(),aside=vec()
 const chance=(a,k)=>{const x=Math.sin(a.id*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)}
 const DROPS=.62
+// Seconds for which somebody crawls in a room, between the furniture.
+const INDOORS=4
 
 // A hard hit in a limb brings some people down for good. The rule may not ask
 // how far away the player is, or whether a body of joints is free.
 export function severity(crowd,a,down,surely=false){
+  // Inside a house nobody gets up again and walks about.
+  if(a.tenant)return 3
   if(!down)return 1
   const worst=a.role==='civilian'&&(surely||a.trait>=TOUGH)&&!a.indoor&&!a.airborne&&crowd.wounded?.length<MOST
   return worst?3:2
@@ -49,7 +53,8 @@ export function collapse(crowd,a,direction,power,hit,weapon){
   a.down=DOWN
   a.tripAt=0
   crowd.wounded.push(a)
-  crowd.fallen.push(a)
+  // Nobody out in the street sees them in there.
+  if(!a.indoor)crowd.fallen.push(a)
   const pose=crowd.capturePose?.(a,new FallPose(a))
   if(!pose)return
   if(a.p.distanceToSquared(crowd.eye)<NEAR**2&&crowd.falls.start(a,pose,a.v))
@@ -169,7 +174,7 @@ function think(crowd,a,f,s){
     return
   }
   const leg=s.limb===HIP||s.limb===KNEE
-  if(left<14||f.age>26||!leg&&!wall||r>.74&&!wall){
+  if(left<14||f.age>(a.indoor?INDOORS:26)||!leg&&!wall||r>.74&&!wall){
     if(s.plan===CRAWL){s.plan=LIE;s.call=0}
     beckon(crowd,a,s)
     return
