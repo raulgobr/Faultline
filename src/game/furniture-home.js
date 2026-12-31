@@ -23,20 +23,23 @@ function living(room,style){
     const deep=Math.min(3.7,room.depth(side)-.7)
     if(deep<2.3)continue
     if(!room.against(side,2.3,deep,k=>{
-      k.model('sofa',0,0,.5,sofa,{variant:Math.floor(rng()*8)})
-      k.solid(0,.32,.47,2.1,.64,.86)
+      k.whole(()=>{
+        k.model('sofa',0,0,.5,sofa,{variant:Math.floor(rng()*8)})
+        k.solid(0,.32,.47,2.1,.64,.86)
+      })
       if(rng()<.5)k.person(rng()<.5?-.5:.5,.59,.42,false)
       const {ox,oz,turn}=k
       k.at(...frontOf(k,0,1.55),turn)
       rug(k,2.3,1.7,pick(rng,RUGS),Math.floor(rng()*64))
-      k.soft(ROOM.VENEER,0,.36,0,1.05,.045,.55,style.wood)
-      for(const s of [-1,1])k.box(ROOM.STEEL,s*.44,.17,0,.03,.34,.46,0x26292b)
-      k.solid(0,.2,0,1.05,.4,.55)
-      if(rng()<.7)k.box(ROOM.SHELF,.28,.4,.05,.24,.045,.18,0xe5ddca,STOCK.BOOKS+16*Math.floor(rng()*16))
-      if(rng()<.6)mug(k,rng,-.25,.383,.1)
+      k.whole(()=>{
+        k.soft(ROOM.VENEER,0,.36,0,1.05,.045,.55,style.wood)
+        for(const s of [-1,1])k.box(ROOM.STEEL,s*.44,.17,0,.03,.34,.46,0x26292b)
+        k.solid(0,.2,0,1.05,.4,.55)
+        if(rng()<.7)k.box(ROOM.SHELF,.28,.4,.05,.24,.045,.18,0xe5ddca,STOCK.BOOKS+16*Math.floor(rng()*16))
+        if(rng()<.6)mug(k,rng,-.25,.383,.1)
+      })
       k.at(ox,oz,turn)
-      const high=!room.hasWindow(side)
-      if(high){k.at(ox,oz,turn);picture(k,1.62,1.2,.75,Math.floor(rng()*64))}
+      if(!room.hasWindow(side))k.whole(()=>picture(k,1.62,1.2,.75,Math.floor(rng()*64)))
     },{solid:false,front:0,want:(rng()-.5)*1.2}))continue
     // The television faces the sofa across the room, on a low board.
     const across=(side+2)%4
@@ -63,13 +66,13 @@ function bed(room,side,want=0){
   return room.against(side,2.7,2.2,k=>{
     k.model('bedding',0,0,1.09,pick(rng,COVERS),{variant:Math.floor(rng()*8)})
     k.solid(0,.28,1.08,1.7,.56,2.12)
-    for(const s of [-1,1]){
+    for(const s of [-1,1])k.whole(()=>{
       const {ox,oz,turn}=k
       k.at(...frontOf(k,s*1.1,0),turn)
       cupboard(k,.45,.48,.4,room.style.furniture,33)
       if(s>0||rng()<.5){k.model('tableLamp',0,.49,.2,0x8a6d50,{variant:1});k.lamp(0,.9,.24,[1,.72,.44],.24,{reach:3.5,down:0})}
       k.at(ox,oz,turn)
-    }
+    })
   },{solid:false,front:.6,want})
 }
 function bedroom(room,style){
@@ -128,7 +131,8 @@ function washroom(room){
     k.model('toilet',0,0,.36,0xffffff)
     for(const s of [-1,1])k.box(ROOM.PAINT,s*.49,1.12,.75,.025,1.95,1.5,0x6f8288,1)
     k.box(ROOM.PAINT,-.3,1.12,1.5,.38,1.95,.03,0x6f8288,1)
-  },{h:2,front:.7,solid:false,want:(i-(n-1)/2)*1.05})&&(room.kit.solid(0,.2,.36,.4,.42,.66))
+    k.solid(0,.2,.36,.4,.42,.66)
+  },{front:.7,solid:false,want:(i-(n-1)/2)*1.05})
   for(let i=0;i<3;i++)basinPlace(room)
 }
 export {TAU}

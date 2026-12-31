@@ -20,6 +20,7 @@ export class Kit{
     this.lamps=[]
     this.loose=[]
     this.seats=[]
+    this.count=this.piece=0
     this.at(0,0)
   }
   at(x,z,turn=0,y=0){
@@ -29,9 +30,17 @@ export class Kit{
     this.q=quarterOf(turn)??rot(0,turn)
     return this
   }
+  // Whatever `draw` adds is one piece of furniture and breaks as a whole. What
+  // belongs to no piece is part of the building.
+  whole(draw){
+    const around=this.piece
+    this.piece=++this.count
+    draw(this)
+    this.piece=around
+  }
   place(x,y,z){return vec(this.ox+x*this.c+z*this.s,this.oy+y,this.oz-x*this.s+z*this.c)}
   put(shape,x,y,z,w,h,d,color,mat,param,q){
-    const a={p:this.place(x,y,z),s:vec(w,h,d),q:q?this.q.clone().multiply(q):this.q,color,mat,shape,param}
+    const a={p:this.place(x,y,z),s:vec(w,h,d),q:q?this.q.clone().multiply(q):this.q,color,mat,shape,param,piece:this.piece}
     this.parts.push(a)
     return a
   }
@@ -46,21 +55,30 @@ export class Kit{
       finish(ROOM.MODEL,variant),turn?mix.setFromAxisAngle(spot.set(0,1,0),turn):null)
   }
   solid(x,y,z,w,h,d){
-    this.solids.push({p:this.place(x,y,z),s:vec(w,h,d),q:this.q})
+    this.solids.push({p:this.place(x,y,z),s:vec(w,h,d),q:this.q,piece:this.piece})
   }
-  // `power` is the light on a white wall one metre away. `reach` in metres.
+  // `power` is the light on a white wall one metre away. `reach` in metres. The
+  // part that was put down last is its fitting.
   lamp(x,y,z,color,power,{reach=7,down=1}={}){
-    const lamp={p:this.place(x,y,z),color,power,reach,down}
+    const lamp={p:this.place(x,y,z),color,power,reach,down,piece:this.piece,fitting:this.parts.at(-1)}
     this.lamps.push(lamp)
     return lamp
   }
   // Room for one person here, who looks along +z. `on` is the height of the
   // seat, or 0 for somebody who stands.
   person(x,z,on=.46,busy=true){this.seats.push({p:this.place(x,0,z),yaw:this.turn,on,busy})}
-  // What `draw` adds can be thrown about: one body per call.
+  // What `draw` adds can be thrown about: one body per call. It keeps its
+  // place when the desk behind it breaks, but not when it stood `on` that desk.
   free(w,h,d,draw){
-    const first=this.parts.length,p=this.place(0,h/2,0)
+    const first=this.parts.length,p=this.place(0,h/2,0),on=this.piece
+    this.piece=0
     draw()
-    this.loose.push({first,count:this.parts.length-first,p,s:vec(w,h,d),q:this.q})
+    this.piece=on
+    this.loose.push({first,count:this.parts.length-first,p,s:vec(w,h,d),q:this.q,on:p.y-h/2>this.y+.2?on:0})
+  }
+  // The same for a single part that has just been put down.
+  toss(a){
+    a.piece=0
+    this.loose.push({first:this.parts.length-1,count:1,p:a.p,s:a.s,q:a.q,on:this.piece})
   }
 }

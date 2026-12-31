@@ -133,7 +133,9 @@ test('windows have the size that the facade draws',()=>{
 })
 test('the sun passes windows and stops at piers, sills and partitions',()=>{
   const b=towers[21],f=2,plan=floorPlan(b),made=furnish(b,f),list=[],y=b.base+f*H,z=b.z+b.d/2-.18
-  castStorey({add:(shape,p,s,q)=>list.push({p:p.clone(),s:s.clone(),back:q?.clone().invert()})},b,{f,row:b.rows[f],plan,made})
+  const shell=plan.walls(f).map(w=>({bay:w.i*b.nz+w.j,wall:true,solid:{p:vec((w.x0+w.x1)/2,y+(w.y0+w.y1)/2,(w.z0+w.z1)/2),s:vec(w.x1-w.x0,w.y1-w.y0,w.z1-w.z0)}}))
+  const goods=made.solids.map(solid=>({bay:0,goods:true,solid}))
+  castStorey({add:(shape,p,s,q)=>list.push({p:p.clone(),s:s.clone(),back:q?.clone().invert()})},b,{f,row:b.rows[f],shell,goods})
   const blocked=(px,py)=>list.some(({p,s,back})=>{
     const at=vec(px,py,z).sub(p)
     if(back)at.applyQuaternion(back)

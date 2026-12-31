@@ -75,8 +75,26 @@ void wallCover(inout Surface s,RoomFace f,float code,float up,bool whole){
   // Hands and shoes leave marks where people pass.
   s.albedo*=1.-.10*smoothstep(1.4,.2,up)*noise2(at*vec2(1.3,2.1)+f.key*9.);
 }
+// What a hole in a partition shows of its core: two boards with wool between
+// them, or brick.
+void tornCore(inout Surface s,bool thinX,bool masonry){
+  float across=abs(thinX?local.x:local.z),skin=.5*(thinX?size.x:size.z)-across;
+  vec2 at=vec2(dot(w,vec3(1.,.31,1.)),w.y+.37*w.x);
+  float crumb=noise2(at*61.),fine=noise2(at*190.);
+  s.rough=.96;
+  if(masonry){
+    float joint=smoothstep(.09,.05,abs(fract(w.y/.083)-.5)*.9);
+    s.albedo=mix(vec3(.36,.34,.30),vec3(.27,.105,.062)*(.75+.6*crumb),joint)*(.8+.4*fine);
+    s.ao=.6+.4*crumb;
+    return;
+  }
+  float board=step(skin,.0145+.006*crumb);
+  s.albedo=mix(vec3(.25,.19,.09)*(.45+1.1*fine),vec3(.66,.65,.61)*(.86+.2*crumb),board);
+  s.ao=mix(.5,1.,board);
+}
+// Pieces of a torn wall carry one more code: their edges show the core.
 void roomWall(inout Surface s,RoomFace f){
-  float codes=floor(seed/64.),front=mod(codes,128.),back=floor(codes/128.);
+  float codes=floor(seed/64.),cut=floor(codes/16384.),front=mod(codes,128.),back=mod(floor(codes/128.),128.);
   bool thinX=size.x<size.z;
   float side=thinX?face.x:face.z;
   // A wall with holes in it is in pieces, so height counts from the floor of
@@ -84,7 +102,8 @@ void roomWall(inout Surface s,RoomFace f){
   bool falls=mover>.5,whole=!falls||size.y>3.5;
   float up=falls?local.y+size.y*.5+(whole?0.:2.2):mod(w.y-.21,4.)-.01;
   if(abs(side)<.5||abs(face.y)>.5){
-    rolled(s,f,roomPaint[int(mod(front,16.))],.8);
+    if(cut>0.)tornCore(s,thinX,floor(front/16.)==C_BRICK||floor(back/16.)==C_BRICK);
+    else rolled(s,f,roomPaint[int(mod(front,16.))],.8);
     return;
   }
   wallCover(s,f,side>0.?front:back,up,whole);
