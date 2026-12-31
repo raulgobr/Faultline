@@ -174,8 +174,9 @@ export class Falls{
     if(force)this.thud(a,f,force)
     this.root(a,f)
     if(!a.dead){body.still=0;return}
-    if(body.landed>1)this.crowd.blood?.pool(a)
-    if(body.still>.3&&body.quiet>.12||body.still>1.5||body.landed>7)this.sleep(a)
+    const rests=body.still>.3&&body.quiet>.12||body.still>1.5||body.landed>7
+    if(rests||body.landed>1)this.crowd.blood?.pool(a)
+    if(rests)this.sleep(a)
   }
   // Every blow is heard for itself, by its force: the knees, then the trunk, or
   // the bonnet and then the street.
