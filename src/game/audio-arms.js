@@ -208,12 +208,12 @@ export const arms={
   shellDrop:{gate:.06,sources:1,most:2,fade:.1,send:.12,loud:()=>.12,play(s){s.take('hull',{level:.2,rate:random(.92,1.1)})}},
   // One shot of a soldier. Many fire at once, so each costs a single source,
   // and shots that arrive together count as one.
-  // A gun on a vehicle says how much larger it is.
+  // A gun on a vehicle or a deck says how much larger it is, up to 3.
   // The street answers softly, or the bursts of a platoon would run together.
-  rifle:{gate:.045,sources:2,most:5,fade:.06,weight:1.3,send:.2,loud:size=>.52*limit(size,1,2)**.5,play(s){
-    const large=limit(s.size,1,2)
+  rifle:{gate:.045,sources:2,most:5,fade:.06,weight:1.3,send:.2,loud:size=>.52*limit(size,1,3)**.5,play(s){
+    const large=limit(s.size,1,3)
     s.take('rifle',{level:.66*large**.5,rate:random(.95,1.08)*large**-.4})
-    if(large>1.6)s.take('round',{level:.4,rate:1.1})
+    if(large>1.6)s.take('round',{level:.22*large,rate:1.35-.14*large})
   }},
   // `size` is how far the bullet misses the ear, in metres.
   bulletPass:{gate:.06,sources:1,most:3,fade:.035,send:.08,loud:miss=>.4*limit(miss,.7,PASS)**-.6,play(s){

@@ -3,7 +3,7 @@ import {DESTRUCTION,FATALITIES} from './game/score.js'
 const storage='faultline.totals.v1'
 const $=id=>document.getElementById(id)
 const fmt=new Intl.NumberFormat('en-US')
-const labels={...DESTRUCTION,...FATALITIES,evacuated:'Evacuated'}
+const labels={...DESTRUCTION,...FATALITIES,evacuated:'Evacuated',rescued:'Rescued'}
 const keys=Object.keys(labels)
 const empty=()=>Object.fromEntries(keys.map(k=>[k,0]))
 function totals(){
@@ -48,6 +48,7 @@ export class Scoreboard {
     this.recent=''
     this.saved=totals()??this.saved
     score.onEvacuated=()=>score.onDestroyed('evacuated',1)
+    score.onRescued=n=>score.onDestroyed('rescued',n)
     score.onCasualty=score.onDestroyed=(key,count)=>{
       if(key!=='floors'&&key in DESTRUCTION)this.recent=labels[key]+'  ×'+score.counts[key]
       // A chain reaction can take out a whole line of cars on the same
@@ -74,7 +75,7 @@ export class Scoreboard {
     this.refreshPeople()
     for(const [i,key] of keys.entries()){
       const row=this.board.children[i]
-      const count=key==='evacuated'?this.score.evacuated??0:this.score.counts[key]??this.score.fatalities[key]
+      const count=this.score.counts[key]??this.score.fatalities[key]??this.score[key]??0
       row.children[1].textContent=fmt.format(count)
       row.children[2].textContent=fmt.format(this.saved[key])
       row.classList.toggle('scored',count>0)

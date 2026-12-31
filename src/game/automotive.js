@@ -10,6 +10,9 @@ import {block} from './automotive-mesh.js'
 // its instances scale back to metres. The meshes are shared by all cars of a
 // style and never change, so build them once.
 let shapes=null
+// The same meshes for the simulation, or null before a renderer needed them.
+// Building them takes a tenth of a second, too long in the middle of play.
+export const builtShapes=()=>shapes
 export function vehicleShapes(){
   if(shapes)return shapes
   shapes={

@@ -43,6 +43,7 @@ export function refreshLoose(crowd){
   const {arena,bins}=crowd
   if(!crowd.indexed){
     crowd.props=new Set(arena.city.props||[])
+    for(const {pieces} of arena.petrol||[])for(const obj of pieces)crowd.props.add(obj)
     for(const obj of crowd.props)if(!obj.active&&obj.p.y<=4.5)insert(bins,obj.p,PROP_REACH,PROP_REACH,obj)
     bins.seal()
     crowd.indexed=true
@@ -170,7 +171,8 @@ function avoidPeople(crowd,a,p,wish,bin){
 
 export function avoid(crowd,a,wish,canStop){
   a.dodge=false
-  const p=a.p,key=tile(p.x,p.z),goal=a.role==='civilian'?a.exit||a.spot||a.dest?.p:null
+  const p=a.p,key=tile(p.x,p.z)
+  const goal=a.soldier?a.soldier.goal:a.role==='civilian'?a.exit||a.spot||a.dest?.p:null
   const folk=crowd.hitBins.get(key)
   if(folk)avoidPeople(crowd,a,p,wish,folk)
   const {road}=crowd,traffic=road.around(p)

@@ -169,8 +169,8 @@ const weatherGLSL=`
 float cleared=0.;
 bool streetPart=false;
 void weather(inout Surface s){
-  if(device>.5||id==4.||id==5.||id==7.||id==9.||id==37.||dist>420.)return;
-  if(!streetPart&&(id<=1.||id>=10.&&id<=17.||id==28.||id==32.))return;
+  if(device>.5||id==4.||id==5.||id==7.||id==9.||id==37.||id==47.||dist>420.)return;
+  if(!streetPart&&(id<=1.||id>=10.&&id<=17.||id==28.||id==32.||id==48.))return;
   vec3 up=normalize(n);
   vec2 at=pastAt(w.xz);
   vec4 fleck=texture(turbulence,plane*.21),drift=texture(turbulence,plane*.047);

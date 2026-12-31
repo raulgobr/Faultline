@@ -196,6 +196,10 @@ export class Physics {
     this.dirty=true
     return c
   }
+  // Falling blocks and debris go through a player who rides down with them.
+  pass(loose){
+    this.walker.groups=groups(WORLD,loose?WORLD|SOLID:WORLD|SOLID|RUBBLE|LIGHT|FALLING)
+  }
   release(c){
     this.targets.delete(c.handle)
     this.features.delete(c.handle)
@@ -477,7 +481,7 @@ export class Physics {
     this.dirty=false
     this.scene.timestep=0
     this.steps++
-    stepWorld(this.scene,this.events)
+    stepWorld(this.scene,this.events,this.hooks)
     this.scene.timestep=stepSize
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
@@ -572,7 +576,7 @@ export class Physics {
   }
   step() {
     this.steps++
-    stepWorld(this.scene,this.events)
+    stepWorld(this.scene,this.events,this.hooks)
     this.dirty=false
     const contacts=[]
     const read=(a,b,first,second,patch=null,ongoing=false)=>{

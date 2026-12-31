@@ -79,11 +79,11 @@ let bare=null
 const deck=()=>bare??=[piece('litterFrame',STEEL,M.METAL),piece('litterPad',PAD),piece('litterPillow',LINEN)]
 // Blanket, straps, and what can be seen of the person above them.
 function lying(person){
-  const {skin=0xb08a74,hair=0x302a2b,color=0x46584b}=person?.style??{}
+  const {skin=0xb08a74,hair=0x302a2b,coat=0x46584b}=person?.style??{}
   const ball=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,M.PLAIN,undefined,'ball')
   return [...deck(),piece('litterBlanket',BLANKET),piece('litterStrap',STRAP),
     ball(0,.245,-.79,.165,.2,.225,skin),ball(0,.225,-.845,.185,.2,.2,hair),ball(0,.2,-.655,.12,.1,.12,skin),
-    ball(0,.2,-.53,.46,.17,.26,color)]
+    ball(0,.2,-.53,.46,.17,.26,coat)]
 }
 const covered=()=>[...deck(),piece('shroudOnLitter',SHROUD)]
 const bagParts=()=>[piece('medicBag',BAG),piece('medicBagTrim',STRIPE),piece('medicBagGrip',STRAP)]
@@ -115,13 +115,13 @@ export class Litter{
     this.height+=clamp(height-this.height,-.8*dt,.8*dt)
     return Math.abs(height-this.height)<.01
   }
-  // Put the front end at (x, z). The direction follows.
-  pull(x,z){
-    const bx=this.p.x-this.dir.x*LENGTH-x,bz=this.p.z-this.dir.z*LENGTH-z,l=Math.hypot(bx,bz)
+  // Put one end at (x, z), 1 for the head and -1 for the feet. The rest follows.
+  pull(x,z,end=1){
+    const bx=this.p.x-this.dir.x*LENGTH*end-x,bz=this.p.z-this.dir.z*LENGTH*end-z,l=Math.hypot(bx,bz)
     if(l<.05)return
-    this.dir.set(-bx/l,0,-bz/l)
-    this.p.x=x-this.dir.x*LENGTH
-    this.p.z=z-this.dir.z*LENGTH
+    this.dir.set(-bx/l*end,0,-bz/l*end)
+    this.p.x=x-this.dir.x*LENGTH*end
+    this.p.z=z-this.dir.z*LENGTH*end
   }
   // The place of a hand on it, or of somebody beside it.
   at(side,along,out){

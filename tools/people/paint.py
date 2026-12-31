@@ -6,6 +6,9 @@ shader (tint * texel * 2). Everything else has its final colour.
 import os
 import numpy as np
 from PIL import Image
+from scipy.ndimage import zoom
+import atlas
+import fabric
 from atlas import SIZE, SHEETS, EYE, HAIR, FACES, HAND, LIMB
 
 
@@ -73,8 +76,39 @@ def iris(image, colour, size):
     return out * (1 - .5 * np.clip((-y - .15) / .5, 0, 1))[..., None]
 
 
-def paint(source, ref, people):
+def cells():
+    """All cells that get baked shade, by name."""
+    groups = dict(TOPS=atlas.TOPS, LEGS=atlas.LEGS, SLEEVES=atlas.SLEEVES)
+    return {f'{group}.{name}': cell for group, table in groups.items() for name, cell in table.items()}
+
+
+def finer(picture, scale):
+    """Shade was baked at the size of the cell, cloth is painted larger."""
+    return zoom(picture, scale, order=1, mode='nearest', grid_mode=True)
+
+
+def clothes(canvas, dark):
+    for group, table in (('TOPS', fabric.TOPS), ('LEGS', fabric.LEGS), ('SLEEVES', fabric.SLEEVES)):
+        for name, cell in getattr(atlas, group).items():
+            image = table[name](cell)
+            key = f'{group}.{name}'
+            if key in dark:
+                image = image * finer(dark[key], image.shape[0] // cell.h)[..., None]
+            canvas.put(cell, image)
+    for name, cell in atlas.SHOE.items():
+        canvas.put(cell, fabric.SHOE[name](cell))
+    canvas.put(atlas.VEST, fabric.webbing(atlas.VEST))
+    canvas.put(atlas.BELT, fabric.belt(atlas.BELT))
+    canvas.put(atlas.TIE, fabric.stripes(atlas.TIE))
+    for k, (name, cell) in enumerate(atlas.PLAIN.items()):
+        canvas.put(cell, fabric.swatch(cell, name, 70 + k))
+    for name, cell in atlas.TEXT.items():
+        canvas.put(cell, fabric.lettering(cell, *fabric.WORDS[name]))
+
+
+def paint(source, ref, people, dark):
     canvas = Canvas()
+    clothes(canvas, dark)
     eyes(canvas, source)
     for cell in [*FACES, HAND, LIMB]:
         canvas.put(cell, .5 + .03 * (noise((cell.h, cell.w), (24, 24), 5) - .5))

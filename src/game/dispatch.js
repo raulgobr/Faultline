@@ -8,6 +8,7 @@ import { TRACKS } from './street-graph.js'
 import { deckRoom, hurry, reconsider, reversing, ride } from './transit.js'
 export { approach, streetAccess, streetTarget } from './corridor.js'
 export { arrive, homeward } from './arrivals.js'
+export { givenUp } from './transit.js'
 
 const fromLane=[SHOULDER-LANE,-2*LANE],fromCurb=[LANE-SHOULDER,-LANE-SHOULDER]
 const probe={x:0,z:0,fx:0,fz:0,scale:1}

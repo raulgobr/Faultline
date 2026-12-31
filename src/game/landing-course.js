@@ -134,37 +134,33 @@ function chartOf(slip,berth){
   chart.home.sort((a,b)=>Math.abs(a.ahead.length-230)-Math.abs(b.ahead.length-230))
   return chart
 }
-// Another hull lies there already.
-function crowded(arena,x,z){
-  for(const o of arena.landings)if((o.p.x-x)**2+(o.p.z-z)**2<45*45)return true
-  for(const o of arena.boats)if(o.afloat&&(o.p.x-x)**2+(o.p.z-z)**2<50*50)return true
-  return false
-}
-// The best course in from a place that nobody is looking at.
-export function hiddenCourse(arena,slip,berth){
+// The best course in from a place that nobody is looking at. `clear` tells
+// whether a course keeps off everything else that is afloat.
+export function hiddenCourse(arena,slip,berth,clear){
   for(const course of chartOf(slip,berth).near){
     along(course,0,ends)
-    if(!crowded(arena,ends.x,ends.z)&&unseen(arena,ends,ends.fx,ends.fz))return course
+    if(unseen(arena,ends,ends.fx,ends.fz)&&clear(course))return course
   }
   return null
 }
 // The farthest one, if somebody has the whole harbour in sight.
-export function distantCourse(arena,slip,berth,eye){
+export function distantCourse(slip,berth,eye,clear){
   const {near,far}=chartOf(slip,berth)
   let best=null,most=-1
   for(const list of [far,near])for(const course of list){
     along(course,0,ends)
     const d=eye?Math.hypot(ends.x-eye.x,ends.z-eye.z):course.length
-    if(d<=most||crowded(arena,ends.x,ends.z))continue
+    if(d<=most||!clear(course))continue
     most=d
     best=course
   }
   return best
 }
-// The way home: astern to one side, then off to where nobody looks.
-export function departure(arena,slip,berth){
-  const {home}=chartOf(slip,berth)
-  return home.find(a=>!inView(arena,a.to,2))??home[0]??null
+// The way home: astern to one side, then off to where nobody looks. Without
+// `anyway` it has to be clear of the others.
+export function departure(arena,slip,berth,clear,anyway=true){
+  const {home}=chartOf(slip,berth),open=home.filter(a=>clear(a.back))
+  return open.find(a=>!inView(arena,a.to,2))??open[0]??(anyway&&home[0]||null)
 }
 // From one place on open water to the next, for a craft that is not wanted
 // anywhere. `turn` walks around the clock.

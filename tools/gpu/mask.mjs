@@ -58,3 +58,37 @@ export const mask=[
   ...[[8,'going'],[17,'just-on'],[60,'settled-on']].map(([settle,name])=>({shot:'switch-'+name,eye:[.6,1.8,64],target:[-.6,3.4,20],fov:63,
     ramp:Array.from({length:16},(_,i)=>{const t=i/15;return t*t*(3-2*t)}),lead:24,settle:24+settle}))
 ]
+
+// Everything on wheels that serves the city, in line on the east waterfront, and
+// a landing craft with a tank on board on its way to the quay.
+const line=`(async()=>{
+  const [{buildUnit,updateUnit},{ferryOver}]=await Promise.all(['fleet','landing-craft'].map(n=>import('/src/game/'+n+'.js')))
+  const {arena,camera}=run,{response}=arena,near=o=>Math.hypot(o.p.x-224,o.p.z-30)<80
+  arena.objects=arena.objects.filter(o=>!near(o))
+  arena.cars=arena.cars.filter(o=>!near(o))
+  const build=(kind,x,z)=>{
+    const u=buildUnit(kind)
+    Object.assign(u,{hp:100,military:true,active:false,p:vec(x,u.s.y*.5+.035,z),q:camera.q.clone().identity(),v:vec(0,0,-7),speed:7})
+    updateUnit(u,1/60,0)
+    arena.objects.push(u);response.units.push(u)
+    return u
+  }
+  const kinds=['ambulance','engine','patrol','truck','apc','tank']
+  kinds.forEach((kind,i)=>build(kind,214+i*4.1,i%2*3+24))
+  const ferried=ferryOver(arena,build('tank',240,60),vec(180,0,0))
+  return {ferried,landings:arena.landings.length,aboard:arena.landings[0]?.cargo.length}
+})()`
+const alongside=`(()=>{
+  const [o]=run.arena.landings
+  if(!o)return 'no landing craft'
+  const at=(x,y,z)=>vec(x,y,z).applyQuaternion(o.q).add(o.p).toArray()
+  run.spots={astern:{eye:at(-34,15,17),target:at(0,2,0)},ahead:{eye:at(33,9,-15),target:at(0,2,0)}}
+  return run.spots
+})()`
+export const heat=[
+  {tick:16},{eval:line},
+  ...pair('line-front',[219,3.4,7],[225,1.2,27],60),
+  ...pair('line-back',[229,5.2,48],[224,1,24],60),
+  {tick:200},{eval:alongside},
+  ...['astern','ahead'].flatMap(spot=>[{shot:'landing-'+spot+'-bare',spot},{shot:'landing-'+spot+'-mask',spot,mask:1}])
+]

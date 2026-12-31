@@ -97,15 +97,26 @@ export const GATE=590
 // Where the street takes over, inside the first junction. The stop line lies
 // in front of both the inner turn and that junction.
 const STREET=EDGE-5,HALT=near+1.2,CROSSING=-SIDE*PITCH
-function straightOn({sign,z},s,lane,out){
-  out.x=sign*(far+leg-s)
-  out.z=z-sign*lane
-  out.fx=-sign
+// Somebody who cannot turn at the outer end, because a siren is coming, drives
+// on into the tunnel instead and is not seen again.
+function straightOn({sign,z,outward},s,lane,out){
+  out.x=sign*(outward?near+s:far+leg-s)
+  out.fx=outward?sign:-sign
+  out.z=z+out.fx*lane
   out.fz=out.curve=0
   out.rate=1
   out.approach=Infinity
 }
-const straightOf=loop=>loop.straight??={bridge:loop.bridge,sign:loop.sign,z:loop.z,cars:[],passing:true,loop}
+const line=(loop,outward)=>({bridge:loop.bridge,sign:loop.sign,z:loop.z,cars:[],passing:true,loop,outward})
+const straightOf=loop=>loop.straight??=line(loop,false)
+function leave(car){
+  const loop=car.quay,out=loop.outward??=line(loop,true)
+  car.quay=out
+  car.quayIndex=-1
+  out.cars.push(car)
+  loop.passing=true
+}
+export const inTunnel=car=>Math.abs(car.p.x)>GATE
 export const inLoop=car=>car.quay&&!car.quay.loop&&!car.active&&!!car.body
 // A new car at the gate, on the way to an empty place in the loop.
 export function enter(car,loop,seat){
@@ -181,6 +192,7 @@ function settleIn(car,grid){
   if(grid)grid.count=-1
 }
 
+const LAST_LOOK=taper+9
 const approachSpeed=d=>Math.sqrt(turnSpeed**2+2*3.4*d)
 
 export function sideTraffic(city,cars,spawn){
@@ -240,9 +252,11 @@ function lookAhead(car){
     }else if((here>taper||!round&&car.course<leg-taper)&&here<span-taper-24&&here+ahead<span-taper)return
     if(ahead<best){best=ahead;front.lead=other}
   }
-  // Whoever drives straight on only shares the way back with the loop.
-  for(const other of fleet)if(other.quay===loop&&(round||other.course>span))look(other,round)
-  if(loop.straight&&(!round||car.course>span))for(const other of loop.straight.cars)look(other,false)
+  // Whoever drives straight on only shares one of the ways with the loop.
+  const {straight,outward}=loop,out=quay===outward
+  for(const other of fleet)if(other.quay===loop&&(round||(out?other.course<leg+2:other.course>span)))look(other,round)
+  if(straight&&!out&&(!round||car.course>span))for(const other of straight.cars)look(other,false)
+  if(outward&&(out||round&&car.course<span))for(const other of outward.cars)look(other,false)
 }
 // Speed that keeps the distance, or -1 for a bump that nobody can avoid.
 const between=(car,lead)=>(lead.course-car.course+length)%length-(car.s.z+lead.s.z)*.5
@@ -310,12 +324,20 @@ function yieldTo(car,sirens,look){
   const step=Math.max(.5,across*car.velocity)*look
   car.sway=clamp(edge,Math.max(0,car.sway-step),car.sway+step)
 }
-const standby=2.2
+// Whoever has begun to turn finishes it, and so does anybody who is through
+// before the siren comes. In the outer lane, or before the inner one swings
+// out, a driver can still go straight on.
+const standby=2.2,turnTime=Math.PI*radius/turnSpeed+1.4
 function turnRoom(car,sirens){
-  const outer=car.course<leg,end=car.quay.sign*(outer?far:near)
-  // Whoever has begun to turn finishes it.
-  if(sample.approach<=.5||!sirens?.passes(car,end)&&!(outer&&expects(car.quay)))return Infinity
-  return Math.max(0,sample.approach-standby)
+  const {approach}=sample,outer=car.course<leg,end=car.quay.sign*(outer?far:near)
+  if(approach<=.5)return Infinity
+  const late=!!sirens&&sirens.due(car,end)<turnTime+approach/Math.max(4,car.velocity*.8)
+  if(!late&&!(outer&&expects(car.quay)))return Infinity
+  if(late&&outer&&approach<LAST_LOOK&&(car.quayLane>3||approach>taper)){
+    leave(car)
+    return Infinity
+  }
+  return Math.max(0,approach-standby)
 }
 
 export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
@@ -343,7 +365,7 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
     if(speed<0)return true
   }
   if(obstacle<.2+v*look&&v>1.5)return true
-  const wait=car.quay.loop?haltRoom(car,time,grid,look,dt):turnRoom(car,sirens)
+  const wait=!car.quay.loop?turnRoom(car,sirens):car.quay.outward?Infinity:haltRoom(car,time,grid,look,dt)
   const space=Math.min(obstacle-1.5,wait,crossingRoom(car,grid?.hitBins,sample.fx,sample.fz,braking,look),
     playerRoom(grid?.player,car,sample.fx,sample.fz))
   speed=Math.min(speed,Math.sqrt(2*braking*Math.max(0,space-v*look*.5)))
@@ -357,7 +379,7 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   }else if(car.v)car.v.set(0,0,0)
   car.rate=sample.rate
   follow(car)
-  if(car.quay.loop)settleIn(car,grid)
+  if(car.quay.loop&&!car.quay.outward)settleIn(car,grid)
   return false
 }
 

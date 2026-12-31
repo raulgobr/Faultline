@@ -173,6 +173,31 @@ class Piece:
             rings.append(np.array(ring))
         return rings
 
+    def extend(self, ring, place, rows):
+        """Continues an open border: place(k, points, chart) gives the points and
+        chart positions of row k = 1..rows from those of the border."""
+        n, count = len(self.points), len(ring)
+        points, charts, tris = [self.points], [self.chart], [self.tris]
+        i = np.arange(count)
+        j = (i + 1) % count
+        above = ring
+        for k in range(1, rows + 1):
+            p, c = place(k, self.points[ring], self.chart[ring])
+            points.append(p)
+            charts.append(c)
+            below = n + (k - 1) * count + i
+            a, b, c, d = above[i], above[j], below[i], below[j]
+            flip = (i + k) % 2 == 0
+            tris.append(np.where(flip[:, None], np.stack([b, a, c], 1), np.stack([b, a, d], 1)))
+            tris.append(np.where(flip[:, None], np.stack([b, c, d], 1), np.stack([d, a, c], 1)))
+            above = below
+        self.points, self.chart = np.concatenate(points), np.concatenate(charts)
+        self.weights = np.concatenate([self.weights] + [self.weights[ring]] * rows)
+        self.detail = np.concatenate([self.detail] + [self.detail[ring]] * rows)
+        self.tris = np.concatenate(tris)
+        self.normals = None
+        return self
+
     def neighbours(self):
         e, _, _ = edges_of(self.tris)
         n = len(self.points)
@@ -249,5 +274,24 @@ class Shape:
         return ((p - base) * normal).sum(1), normal
 
     def push(self, p, margin):
+        shape, p = np.shape(p), np.reshape(p, (-1, 3))
         d, normal = self.distance(p)
-        return p + normal * np.maximum(0, margin - d)[:, None]
+        return (p + normal * np.maximum(0, margin - d)[:, None]).reshape(shape)
+
+    def onto(self, p, lift, rounds=3):
+        """The nearest place at the given distance over the surface."""
+        shape, p = np.shape(p), np.reshape(p, (-1, 3))
+        for _ in range(rounds):
+            d, normal = self.distance(p)
+            p = p - normal * (d - lift).reshape(-1, 1)
+        return p.reshape(shape)
+
+    def cast(self, p, way, lift, rounds=16):
+        """Where a ray meets the surface, stopped at the given distance over it."""
+        start = np.array(p, float)
+        p, way = start.reshape(-1, 3), np.broadcast_to(unit(np.asarray(way, float)), start.shape).reshape(-1, 3)
+        for _ in range(rounds):
+            d, normal = self.distance(p)
+            slope = np.clip(-(normal * way).sum(1), .35, 1)
+            p = p + way * np.where(d > .05, d * .8, (d - lift) / slope * .9)[:, None]
+        return p.reshape(start.shape)
