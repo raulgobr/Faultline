@@ -4,12 +4,12 @@ import {clamp} from './common.js'
 // order, see Targets.focus().
 
 // Metres from which they open fire, see Response.canEngage().
-export const FIRES_FROM={patrol:42,fighter:760,helicopter:198,apc:125,tank:154,truck:135}
+export const FIRES_FROM={patrol:42,fighter:760,helicopter:198,apc:125,tank:154,truck:135,boss:430}
 const RANGE={...FIRES_FROM,officer:FIRES_FROM.patrol,troop:FIRES_FROM.truck}
 // The order follows what one of them costs a player in clear sight, see the table in
 // SESSION_NOTES.md. A carrier counts with its three soldiers, who run when it is
 // destroyed. A loaded truck is eight rifles that have not come out yet.
-const POWER={missile:8,fighter:7,apc:6,tank:5,helicopter:4,truck:3.5,troop:3,officer:2,patrol:1}
+const POWER={boss:9,missile:8,fighter:7,apc:6,tank:5,helicopter:4,truck:3.5,troop:3,officer:2,patrol:1}
 // One shell does as much to a vehicle as seventeen light rounds, see shotAt() in pilot.js.
 const TO_VEHICLES={...POWER,tank:POWER.apc,apc:POWER.tank}
 // Jets and missiles are too fast to be hit from further away than this. Out there

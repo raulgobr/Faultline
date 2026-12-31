@@ -102,6 +102,18 @@ export function crushCar(arena,car){
   yieldTo(arena,car)
   flatten(arena,car,1)
 }
+// Something far heavier than a tank steps on it, see boss-crush.js. Returns whether
+// it was low and light enough to go flat.
+export function squash(arena,car){
+  if(!flat(car)||car===arena.held)return false
+  if(!car.active)arena.activate(car)
+  if(!car.body)return false
+  if(!car.squeeze)yieldTo(arena,car)
+  flatten(arena,car,1)
+  car.body.setLinvel(push.set(0,0,0),false)
+  car.body.setAngvel(push,false)
+  return true
+}
 
 // Where the box of a vehicle is, seen from the hull: how far the bow is past its
 // near end, and how much of it is in the way. `ahead` is false for what stands
