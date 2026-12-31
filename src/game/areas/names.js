@@ -1,3 +1,16 @@
+// The streets of the shores by their line of the lattice: first those along z,
+// then those along x. Fernhill names its lanes after trees.
+export const streetNames={
+  west:[{'-14':'RAMPART RD','-12':'DEPOT AV','-9':'DOCKSIDE AV'},
+    {'-9':'BASTION ST','-6':'SENTRY ST','-3':'CABLE ST',1:'IRONSIDE ST',3:'ANCHOR ST',6:'FURNACE ST',9:'CINDER ST'}],
+  east:[{9:'EASTSIDE AV',10:'LANTERN AV',11:'PAPER AV',12:'DYNAMO AV',13:'INK AV',14:'TERRACE RD'},
+    {'-9':'TURBINE ST','-6':'COPPER ST','-3':'SPARK ST','-2':'SILK ST','-1':'LANTERN ST',0:'TEA ST',1:'PEPPER ST',2:'CANDLE ST',3:'GATE ST',
+      6:'CARNIVAL ST',9:'BREAKER ST'}],
+  south:[{'-5':'HANGAR RD',1:'ARRIVAL AV',5:'RUNWAY RD'},{9:'AIRPORT RD',11:'TERMINAL RD'}],
+  hills:[{'-5':'ALDER LN','-3':'BIRCH LN','-1':'CEDAR LN',1:'HILL RD',3:'HAZEL LN',5:'MAPLE LN',7:'WILLOW LN'},
+    {'-16':'SHORE RD','-17':'FERN ST','-18':'IVY ST','-19':'MOSS ST','-20':'RIDGE ST'}]
+}
+
 // The words on signs in the new districts, at most 25 capital letters each
 // (A to Z, 0 to 9, space, - / +). One line per district, so that their builders
 // stay out of each other's way. kit.sign() draws them.
@@ -9,5 +22,6 @@ export const areaNames={
   oldtown:['LANTERN QUARTER'],
   pier:['BRIGHTWATER PIER'],
   airport:['BREAKWATER FIELD'],
-  hills:['FERNHILL']
+  hills:['FERNHILL'],
+  streets:Object.values(streetNames).flatMap(axes=>axes.flatMap(names=>Object.values(names)))
 }
