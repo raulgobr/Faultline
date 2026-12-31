@@ -77,7 +77,7 @@ export class Arena {
     this.areas=this.city.areas
     this.bridges=this.city.bridges
     this.cars = traffic(this.city)
-    this.trafficGrid = new TrafficGrid(car=>this.activate(car))
+    this.trafficGrid = new TrafficGrid(car=>this.activate(car),this.city)
     this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
     openStations(this)
@@ -197,6 +197,7 @@ export class Arena {
 
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
+    b.unpaid=!!(this.unpaid||chain?.unpaid)
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
     for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
@@ -279,15 +280,15 @@ export class Arena {
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
-    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure') return
-    if(obj.rail)return
+    if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure'&&!obj.rubble) return
     if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
+    if(this.unpaid)obj.unpaid=true
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
     }
     // What was wedged in a pile has been knocked loose again.
-    if(this.wedged?.delete(obj)&&obj.rubble)countRubble(this,obj)
+    if(this.wedged?.delete(obj)&&obj.rubble)obj.kind==='structure'?this.structures?.wrecks.add(obj):countRubble(this,obj)
     obj.pile=null
     this.active.add(obj)
     if(obj.station)loosen(this,obj)
@@ -320,6 +321,8 @@ export class Arena {
   damageVehicle(obj,p,normal,severity) {
     if(obj.wrecked || !obj.body || severity<.045)return
     this.activate(obj)
+    // Whoever dents it answers for the fire that may follow, see ignite().
+    obj.unpaid=!!this.unpaid
     const amount=Math.min(1-obj.damage,severity)
     if(amount>.01){
       crumple(obj,p,normal,amount)
@@ -348,7 +351,10 @@ export class Arena {
     if(a===this.held || b===this.held)return ram(this,a,b,hit)
     // What a responder's shell broke loose is not the player's doing either,
     // unless the player sends something into it.
-    if((pace(a)>=pace(b)?a:b).unpaid&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+    // A driver who runs into something is nobody's doing but that of whoever
+    // left it there.
+    const [fast,slow]=pace(a)>=pace(b)?[a,b]:[b,a]
+    if((fast.unpaid||!fast.active&&slow.unpaid)&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
       return blame(this,true,()=>this.resolve(a,b,hit))
     }
     if(a.active&&!a.body||b.active&&!b.body)return
@@ -439,6 +445,8 @@ export class Arena {
       this.kick(a,normal.clone().multiplyScalar(impulse),p)
       if(!a.hit&&!a.vehicle)this.award(p,60)
       a.hit=true
+      // Whatever it knocks over next is not the player's doing either.
+      if(this.unpaid)a.unpaid=true
     }
     if (!a.body)return
     if (a.kind==='section') {

@@ -16,8 +16,8 @@ import {petrolStations} from './petrol-lots.js'
 import {fitRoof,pierced,slabPieces} from './openings.js'
 import {dressBuilding} from './northbank-buildings.js'
 import {buildAreas} from './areas/index.js'
-import {viaduct} from './viaduct.js'
 import {substations} from './utilities-yards.js'
+import {viaduct} from './viaduct.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 // Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
@@ -302,7 +302,7 @@ function streets(city,rng) {
       // Return the parapet around each bridge mouth. The two approach
       // lanes and the service strips share the same unobstructed width.
       for(const axis of [0,1]){
-        const opening=axis===0?i*PITCH===s*roads[s===1?3:1]:s===-1&&i*PITCH===roads[0]
+        const opening=i*PITCH===(axis===0?s*roads[s===1?3:1]:-s*roads[s===1?2:0])
         const len=opening?PITCH/2-7.5:PITCH
         for(const half of opening?[-1,1]:[0]){
           const across=i*PITCH+half*(7.5+len/2),along=s*(EDGE-.4)
@@ -430,11 +430,11 @@ export function district({expanded=true,areas=false}={}) {
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
   petrolStations(city)
   openSlips(city)
+  if(expanded&&(areas===true||areas?.includes?.('rail')))viaduct(city)
   if(expanded&&areas){
     substations(city)
     buildAreas(city,areas,{makeTower,dressBuilding,tree,streetLamp,streetSign})
   }
-  if(expanded&&(areas===true||areas?.includes?.('rail')))viaduct(city)
   for(const b of city.towers)fitRoof(b)
   return city
 }

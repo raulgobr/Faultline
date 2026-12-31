@@ -96,6 +96,13 @@ function finish(arena,car,s){
   writeOff(arena,car)
 }
 
+// Something far heavier has come down on a car.
+export function crushCar(arena,car){
+  if(car.squeeze||!car.body||!flat(car)||car===arena.held||car===arena.physics.driven)return
+  yieldTo(arena,car)
+  flatten(arena,car,1)
+}
+
 // Where the box of a vehicle is, seen from the hull: how far the bow is past its
 // near end, and how much of it is in the way. `ahead` is false for what stands
 // beside the hull or behind it. The result is shared.
@@ -131,6 +138,17 @@ function shove(o,speed){
 }
 
 const flat=o=>o.s.y<LOW&&o.mass<THIN&&(!!o.vehicle||o.wrecked)&&!!o.full
+// Something far heavier than a tank rolls over it. False if it is too big for that.
+export function press(arena,car){
+  if(car.squeeze)return true
+  if(!car.active)arena.activate(car)
+  if(!car.body||car===arena.held||!flat(car))return false
+  yieldTo(arena,car)
+  flatten(arena,car,1)
+  car.body.setLinvel(push.set(0,0,0),true)
+  car.body.setAngvel(push,true)
+  return true
+}
 function meetCar(arena,u,car,speed,step,pressing){
   if(!car.active)arena.activate(car)
   if(!car.body||car===arena.held)return
@@ -213,6 +231,7 @@ function plough(arena,u,o,stuck){
   o.body.setLinvel(push,true)
 }
 function topple(arena,u,o){
+  if(o.kind==='structure')return arena.structures?.press(o,u)
   if(o.toppled||o===arena.held||o.kind==='ground'||o.kind==='ruin'||o.kind==='tower'||o.kind==='bridge'||o.kind==='boat')return
   arena.activate(o)
   if(!o.body)return

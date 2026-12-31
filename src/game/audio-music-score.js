@@ -1,4 +1,4 @@
-import {TONIC,STEPS,chance,chords,moves,turns,theme,groups,drums,pulses,rides,riffs,seats} from './audio-music-theme.js'
+import {TONIC,STEPS,chance,chords,moves,turns,theme,dresses,groups,drums,pulses,rides,riffs,seats} from './audio-music-theme.js'
 import * as parts from './audio-music-parts.js'
 
 // The composer. It writes the score one bar at a time and for ever, so it can
@@ -25,15 +25,19 @@ const forms=[
   [{},{brass:.5,strings:1.15,choir:1.4},{strings:0,toms:1.15,metal:1.2},{brass:.7,lead:1.2},{pads:0,snare:.8,strings:1.1}],
   [{},{strings:0,choir:1.2},{choir:.4,strings:1.3},{lead:.9,brass:1.1,toms:1.2}]
 ]
+// Whoever carries the theme is to be heard above the rest.
+const solo={brass:.5,strings:.7,pads:.7,choir:1.2,pulse:.6}
 // While somebody hides, the band sits still and listens.
-const hiding={drone:.9,tension:1,hunt:1,ticks:.3,pads:.35,far:.6}
+const hiding={drone:1.2,tension:1.3,hunt:1.35,ticks:.35,pads:.45,far:.7}
 // What is left of the drums where a section begins with a breath.
 const hush={low:.3,snare:0,toms:0,metal:.25,bass:.4,brass:0,ticks:.6}
 // By night there is more air between fewer players.
 const dark={drone:.75,pads:.5,toms:.7,metal:.6,strings:.85,bells:1.15,ticks:1.05,choir:.8}
 // Evens out what the players add up to at each star.
-export const trims=[1,1,1,1,1,1,1,1]
+const trims=[.69,.81,.91,.89,.81,.82,.75,.86]
 const mix=(a,b,x)=>a+(b-a)*x
+// The same chord, some semitones higher.
+const shifted=({root,tones},by)=>({root:(root+by+12)%12,tones:tones.map(n=>(n+by+12)%12)})
 
 export class Score{
   constructor(seed=1){
@@ -45,6 +49,7 @@ export class Score{
     this.gains={}
     this.voices=[TONIC+24,TONIC+27,TONIC+31]
     this.past=[]
+    this.told=[]
     this.taken={}
   }
   dice(n,salt){return chance(Math.imul(this.seed^salt,0x9e3779b1)+Math.imul(n+1,0x85ebca6b))}
@@ -80,9 +85,12 @@ export class Score{
     const dice=this.dice(this.count++,0x51ab),s={scene,level,length:scene==='ending'?ENDING:SECTION}
     const pick=(list,name)=>this.fresh(dice,list,name)
     s.tune=scene==='play'&&(level===7?this.count%3!==0:level===6?dice.odds(.4):level===5&&dice.odds(.28))
+    // The theme comes back in another key and in other clothes.
+    s.shift=s.tune?pick([0,5,-2,3],'shift'):0
+    s.dress=s.tune?dresses.indexOf(pick(dresses,'dress')):0
     s.names=s.tune?theme.map(a=>a.chord):this.harmony(dice,scene,level)
-    s.basses=s.tune?theme.map(a=>a.bass??chords[a.chord].root):this.ground(dice,s.names,level)
-    s.form=scene==='play'?pick(forms[level],'form'):{}
+    s.basses=s.tune?theme.map(a=>(a.bass??chords[a.chord].root)+s.shift):this.ground(dice,s.names,level)
+    s.form=s.tune?solo:scene==='play'?pick(forms[level],'form'):{}
     for(const name of ['low','snare','toms','metal','ticks'])s[name]=pick(drums[name][level],name)??[]
     s.riff=pick(riffs[level],'riff')??[]
     s.pulse=pick(pulses,'pulse')
@@ -132,13 +140,13 @@ export class Score{
     for(const name of Object.keys(seats).concat('hunt')){
       const goal=this.target(name,mood),old=before[name]=gains[name]??0
       // A new player comes in over two bars and leaves within one.
-      now[name]=arrives||index===0?goal:goal>old?Math.min(goal,old+Math.max(.3,goal*.5)):goal>0?goal:old>.3?old*.35:0
+      now[name]=arrives||index===0?goal:goal>old?Math.min(goal,old+Math.max(.3,goal*.5)):goal>0?goal:old>.38?old*.3:0
     }
     this.gains=now
-    const name=s.names[i%s.names.length],after=s.basses[(i+1)%s.basses.length],last=i===s.length-1
-    this.voices=parts.lead(this.voices,chords[name],TONIC+18,TONIC+34)
-    const b={index,i,s,level,heat,weak:mood.weak||0,last,arrives,chord:chords[name],bass:s.basses[i%s.basses.length],next:after,
-      voices:this.voices,notes:[],chance:this.dice(index,0xc3a5),gain:(layer,at)=>mix(before[layer]??0,now[layer]??0,Math.min(1,at/8+(arrives?1:.4)))*trims[level]}
+    const name=s.names[i%s.names.length],after=s.basses[(i+1)%s.basses.length],last=i===s.length-1,chord=shifted(chords[name],s.shift)
+    this.voices=parts.lead(this.voices,chord,TONIC+18,TONIC+34)
+    const b={index,i,s,level,heat,weak:mood.weak||0,last,arrives,chord,bass:s.basses[i%s.basses.length],next:after,
+      voices:this.voices,told:this.told,notes:[],chance:this.dice(index,0xc3a5),gain:(layer,at)=>mix(before[layer]??0,now[layer]??0,Math.min(1,at/8+(arrives?1:.4)))*trims[level]}
     if(level>1&&s.scene==='play'){
       const turn=last||i===s.breath-1
       if(turn||i%4===3&&b.chance.odds(.6))b.fill=turn?b.chance.pick([8,10,12]):b.chance.pick([12,13])
@@ -147,7 +155,7 @@ export class Score{
     else for(const part of players)parts[part](b)
     if(s.scene==='hunt')parts.hunt(b)
     if(b.weak>.25&&s.scene==='play')parts.heart(b,.35+.5*b.weak)
-    return {index,i,level,scene:s.scene,chord:name,steps:STEPS,notes:b.notes}
+    return {index,i,level,scene:s.scene,chord:name,shift:s.shift,steps:STEPS,notes:b.notes}
   }
   // A short piece for one moment, outside the count of the bars.
   cue(kind){

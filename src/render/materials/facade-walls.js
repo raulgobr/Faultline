@@ -2,7 +2,7 @@
 // and the weather on them. Each photograph is laid at its real size, see
 // public/art/pbr/manifest.json.
 export const facadeWallsGLSL=`
-const float BRICK_TILE=2.,STONE_TILE=2.,CONCRETE_TILE=3.,PANEL_TILE=2.;
+const float BRICK_TILE=2.,STONE_TILE=2.,CONCRETE_TILE=3.,PANEL_TILE=2.,PLASTER_TILE=2.;
 
 // Rain carries dirt down in long streaks. Around 0, about +-.5.
 float runoff(Site a){
@@ -36,6 +36,20 @@ void course(inout Surface m,Site a,float y,float low,float high,float part,float
 void facadeWall(inout Surface m,Site a,Layout l,vec2 spot,vec2 cellSize,vec2 h){
   float run=runoff(a),patchy=blotches(a),tone=0.,joint=0.;
   m.f0=.04;
+  // Light colours are plaster on the same houses, as plastered() has it in
+  // areas/oldtown-houses.js. It has come off in places down to the brick.
+  if(a.family==BRICKWORK&&max(base.r,max(base.g,base.b))>.5){
+    vec4 old=texture(turbulence,a.metres*.043+a.luck.xy*3.);
+    float worn=old.r*.62+old.a*.38-mix(.75,.675,a.luck.x),gone=smoothstep(0.,.005,worn),rim=smoothstep(-.012,0.,worn)*(1.-gone);
+    vec2 course=vec2(fract(a.metres.x/.22+.5*floor(a.metres.y/.075)),fract(a.metres.y/.075))-.5;
+    float grout=max(share(course.x,.06,h.x/.22),share(course.y,.16,h.y/.075));
+    m.albedo=base*(.9+.12*a.luck.z);
+    pbr(m,PLASTER,a.metres/PLASTER_TILE+a.luck.xy,a.along,a.up,.6);
+    m.albedo*=1.+.34*patchy+.42*run;
+    m.albedo=mix(m.albedo*(1.-.3*rim),mix(vec3(.27,.105,.066),vec3(.33,.29,.23),grout)*(1.+.6*patchy),gone);
+    m.rough=max(m.rough,.8);
+    return;
+  }
   if(a.family==BRICKWORK){
     // The authored colour is that of the bricks. Mortar fills a sixth of the wall.
     m.albedo=mix(base*vec3(1.,1.14,.86),vec3(.36,.3,.21),.16)*(.92+.25*a.luck.z);

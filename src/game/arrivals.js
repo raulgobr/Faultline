@@ -1,11 +1,12 @@
 import {EDGE,PITCH,UP,quat,vec} from './common.js'
-import {localGrid} from './world.js'
 import {end as DECK_END,span as DECK} from './harbor.js'
 import {JOINT,LANE,approach,course,directions,driving,lastStreet,streetTarget,survey} from './corridor.js'
 import {Way} from './route-legs.js'
-import {blockShut,edgeAt,edges,entering,gates,lookAtStreets,nodes,reachedAt,resetSearch,shutBlock,spread,
+import {blockMissing,blockShut,edgeAt,edges,entering,gates,lookAtStreets,nodes,reachedAt,resetSearch,shutBlock,spread,
   startFrom,wayInto,wayTo} from './street-graph.js'
+import {crossings,shoreAt} from './street-net.js'
 import {ferryOver} from './landing-craft.js'
+import {swiftness} from './transit.js'
 
 // Land vehicles come into the city where a road leads into it: over one of the
 // harbour bridges or the causeway in the north. They begin inside a tunnel on
@@ -26,6 +27,12 @@ const RADIUS=10.6,RIGHT=9,INTO_LANE=7.6
 const TURN=9,ABOUT=5
 // Metres for a change from one line to another.
 const EASE=26
+
+// Land vehicles come from outside the city. They set off this many seconds
+// before their star is due, and before a lost one would have been replaced. Out
+// at the end of the world the last way in metres tells that it takes longer.
+const HEADSTART=16,USUAL=1000,PACE=30,EARLIEST=40
+export const headstart=({lastWay=0})=>Math.min(EARLIEST,HEADSTART+Math.max(0,lastWay-USUAL)/PACE)
 
 const dirOf=(fx,fz)=>Math.abs(fx)>.5?fx>0?1:3:fz>0?0:2
 const haste=u=>HASTE[u.kind]??24
@@ -95,11 +102,11 @@ const steps=list=>list.map(e=>edges[e])
 function decksOn(arena,legs){
   const list=[]
   for(const leg of legs)for(const bridge of arena.bridges??[]){
-    const side=bridge.k!==0
-    if(leg.radius||side!==(leg.fx!==0))continue
-    if(Math.abs(side?leg.z-bridge.origin.z:leg.x-bridge.origin.x)>8)continue
-    const at=side?leg.x:leg.z,sign=side?leg.fx:leg.fz
-    const low=bridge.k===3?EDGE:-DECK_END,start=((sign>0?low:low+DECK)-at)*sign
+    const {axis,dir}=crossings[bridge.k]
+    if(leg.radius||!axis!==(leg.fx===0))continue
+    if(Math.abs(axis?leg.z-bridge.origin.z:leg.x-bridge.origin.x)>8)continue
+    const at=axis?leg.x:leg.z,sign=axis?leg.fx:leg.fz
+    const low=dir>0?EDGE:-DECK_END,start=((sign>0?low:low+DECK)-at)*sign
     const from=Math.max(0,start),to=Math.min(leg.length,start+DECK)
     if(to>from)list.push({bridge,from:leg.from+from,to:leg.from+to,seen:0,gap:Infinity})
   }
@@ -128,13 +135,13 @@ function setOff(arena,u,{way,tail},target){
 // the last street be the first one as well.
 const arrival=(pace,begun)=>(p,first)=>{
   const edge=edgeAt(p.x,p.z,dirOf(first.x,first.z))
-  return edge<0?Infinity:entering(edge,pace,begun)+JOINT/pace
+  return edge<0||blockMissing(edges[edge].block)?Infinity:entering(edge,pace,begun)+JOINT/pace
 }
 const lastEdge=tail=>edgeAt(tail.start.x,tail.start.z,dirOf(tail.first.x,tail.first.z))
 
-// Does any road lead from outside to the island of this target?
-function connected(target){
-  const {left,right,top,bottom}=localGrid(target.z)
+// Does any road lead from outside to the shore of this target?
+function connected(target,areas){
+  const {left,right,top,bottom}=shoreAt(target.x,target.z,areas??[])
   return edges.some((edge,i)=>{
     const {x,z}=nodes[edge.from]
     return reachedAt(i)<Infinity&&x>=left*PITCH&&x<=right*PITCH&&z>=top*PITCH&&z<=bottom*PITCH
@@ -144,7 +151,7 @@ function connected(target){
 // Put a unit on its way from outside the city. False when there is none now.
 export function arrive(arena,u,target,sequence,fire=null,patient=false){
   if(!arena.bridges?.length)return approach(arena,u,target,sequence,fire,patient)
-  target=streetTarget(target)
+  target=streetTarget(target,arena.areas)
   lookAtStreets(arena,survey(arena).list,u)
   resetSearch()
   const pace=haste(u),starts=new Map()
@@ -164,14 +171,16 @@ export function arrive(arena,u,target,sequence,fire=null,patient=false){
     const at=starts.get(list[0]),way=new Way(at.x,at.z,at.fx,at.fz)
     if(pave(way,steps(list),tail)){
       setOff(arena,u,{way,tail},target)
+      arena.lastWay=way.length
       u.p=vec(at.x,u.s.y*.5+.077,at.z)
       u.q=quat().setFromAxisAngle(UP,Math.atan2(-at.fx,-at.fz))
-      u.speed=pace*.8
+      // Far from the player it has gathered speed in the dark.
+      u.speed=pace*(.8+1.2*(swiftness(arena,u)-1))
       u.v=vec(at.fx*u.speed,0,at.fz*u.speed)
       return true
     }
   }
-  return held||connected(target)?false:ferryOver(arena,u,target)
+  return held||connected(target,arena.areas)?false:ferryOver(arena,u,target)
 }
 
 // A way for a unit that is in the streets already, on along its own street or
@@ -222,7 +231,7 @@ function shutAhead(u){
 // Blocked, cut off, or the target has moved on.
 export function seekAnotherWay(arena,u,target=u.route.target,stuck=true){
   const r=u.route
-  target=streetTarget(target)
+  target=streetTarget(target,arena.areas)
   lookAtStreets(arena,survey(arena).list,u)
   const found=wayFrom(arena,u,target,!stuck||shutAhead(u),stuck)
   if(!found)return false
@@ -250,7 +259,7 @@ export function ashore(arena,u,slip,target){
   const {x,z,dx,dz}=slip,dir=dirOf(dx,dz),pace=haste(u)
   const to=nodes.findIndex(n=>Math.abs((n.x-x)*dz-(n.z-z)*dx)<4&&(n.x-x)*dx+(n.z-z)*dz>0&&Math.hypot(n.x-x,n.z-z)<PITCH*.6)
   if(to<0)return false
-  target=streetTarget(target)
+  target=streetTarget(target,arena.areas)
   lookAtStreets(arena,survey(arena).list,u)
   resetSearch()
   nodes[to].out.forEach((edge,d)=>{

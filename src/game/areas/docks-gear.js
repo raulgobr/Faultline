@@ -5,7 +5,7 @@ import {cabShapes} from '../automotive-cab.js'
 import {BOX,container,stack} from './docks-stacks.js'
 import {TOP} from './docks-plan.js'
 
-const OCHRE=0xb98a2f,DARK=0x2e3437,STEEL=0x8b8f8d,RUST=0x4a2c1c,PALE=0xb7b2a4,GLASS=0x16242c
+const OCHRE=0xa57f35,DARK=0x2e3437,STEEL=0x8b8f8d,RUST=0x4a2c1c,PALE=0xb7b2a4,GLASS=0x16242c
 const axle=rot(0,0,TAU/4),half=TAU/4
 const box=(x,y,z,w,h,d,color,mat=M.METAL,q=ID,shape='box')=>part(x,y,z,w,h,d,color,mat,q,shape)
 const hull=(x,y,z,w,h,d,weight)=>({p:vec(x,y,z),s:vec(w,h,d),q:ID,weight})
@@ -35,8 +35,8 @@ export function wagon(kit,x,z){
 }
 // A shunting engine: a cab between two bonnets, in the colours of the port.
 export function shunter(kit,x,z){
-  const parts=[box(0,1.05,0,2.7,.5,8.8,DARK),box(0,2.1,-2.5,1.9,1.6,3.5,0x8f4128),box(0,1.95,2.9,1.9,1.3,2.6,0x8f4128),
-    box(0,2.75,.55,2.6,2.9,2.1,0x8f4128),box(0,4.25,.55,2.9,.16,2.5,PALE),box(0,3.35,.55,2.64,.95,1.7,GLASS,M.GLASS),
+  const parts=[box(0,1.05,0,2.7,.5,8.8,DARK),box(0,2.1,-2.5,1.9,1.6,3.5,0x7d4335),box(0,1.95,2.9,1.9,1.3,2.6,0x7d4335),
+    box(0,2.75,.55,2.6,2.9,2.1,0x7d4335),box(0,4.25,.55,2.9,.16,2.5,PALE),box(0,3.35,.55,2.64,.95,1.7,GLASS,M.GLASS),
     box(0,3.35,.55,2.2,.95,2.14,GLASS,M.GLASS),box(.5,3.2,-2.9,.26,.7,.26,DARK,M.METAL,ID,'drum')]
   for(const s of [-1,1]){
     parts.push(box(0,.85,s*4.42,2.7,.9,.12,OCHRE,M.STRIPE),box(s*.8,1.4,-4.45,.3,.3,.06,0xffe2ae,M.GLOW))
@@ -70,17 +70,22 @@ const liveries=[0x8c3a2a,0x31566d,0xb4b0a4,0x45604a,0xa67a2e]
 export function lorry(kit,x,z,turn=0,{loaded=true,color=null}={}){
   const {rng}=kit,q=rot(0,turn*half),ahead=vec(0,0,-7.4).applyQuaternion(q)
   const livery=color??liveries[Math.floor(rng()*liveries.length)]
-  const front=stand(kit,'lorry',x+ahead.x,z+ahead.z,[2.5,3.2,6.6],8.4,tractor(livery),{q,hulls:[hull(0,1.95,-1.9,2.4,2.4,2.4,2),hull(0,.72,0,2.2,.8,6.2,2)]})
-  const parts=[box(0,1.22,.6,2.44,.2,12.3,DARK)]
+  stand(kit,'lorry',x+ahead.x,z+ahead.z,[2.5,3.2,6.6],8.4,tractor(livery),{q,hulls:[hull(0,1.95,-1.9,2.4,2.4,2.4,2),hull(0,.72,0,2.2,.8,6.2,2)]}).hold=12
+  return trailer(kit,x,z,turn,loaded)
+}
+// The bed reaches over the tractor, so only its wheels touch the ground.
+export function trailer(kit,x,z,turn=0,loaded=true){
+  const q=rot(0,turn*half),parts=[box(0,1.22,.6,2.44,.2,12.3,DARK)]
   for(const s of [-1,1]){
     parts.push(box(s*.55,.98,.6,.2,.44,12.2,0x59402c),box(s*.8,.55,-3.1,.14,1.1,.2,STEEL))
     for(const z of [3,4.3,5.6])parts.push(...wheel(s*1,z,.5,.34))
     parts.push(box(s*.9,.9,6.75,.4,.14,.06,0xc62a18,M.GLOW))
   }
   parts.push(box(0,.72,6.7,2.3,.14,.12,STEEL))
-  const bed=stand(kit,'trailer',x,z,[2.5,1.32,13.4],6.2,parts,{q})
-  bed.hold=front.hold=12
-  if(loaded)bed.above=stack(kit,x+vec(0,0,.6).applyQuaternion(q).x,z+vec(0,0,.6).applyQuaternion(q).z,[container(kit)],1-turn%2,TOP+1.32)
+  const bed=stand(kit,'trailer',x,z,[2.5,1.32,13.4],6.2,parts,{q,hulls:[hull(0,1.23,0,2.4,.18,13.4,1),hull(0,.57,4.4,2.3,1.12,4.4,2),hull(0,.57,-3.1,1.8,1.12,.3,.3)]})
+  const load=vec(0,0,.6).applyQuaternion(q)
+  bed.hold=12
+  if(loaded)bed.above=stack(kit,x+load.x,z+load.z,[container(kit)],1-turn%2,TOP+1.32)
   return bed
 }
 
@@ -114,8 +119,8 @@ export function straddler(kit,x,z,turn=0,full=true){
 }
 // A reach stacker holds a box out in front of its cab with one long arm.
 export function stacker(kit,x,z,turn=0,full=false){
-  const lift=full?3.4:2.2,parts=[box(0,1.35,.8,2.6,.9,6.6,0x9c3f28),box(0,2.1,3.3,2.7,1.3,1.8,0x9c3f28),box(0,2.75,1,1.5,1.7,1.7,PALE),
-    box(0,2.95,1,1.54,.95,1.4,GLASS,M.GLASS),box(0,3.65,1,1.7,.12,2,DARK),link(vec(0,2.7,3.6),vec(0,lift+3.3,-4.9),.62,0x9c3f28,M.METAL,'box'),
+  const lift=full?3.4:2.2,parts=[box(0,1.35,.8,2.6,.9,6.6,0x8a4434),box(0,2.1,3.3,2.7,1.3,1.8,0x8a4434),box(0,2.75,1,1.5,1.7,1.7,PALE),
+    box(0,2.95,1,1.54,.95,1.4,GLASS,M.GLASS),box(0,3.65,1,1.7,.12,2,DARK),link(vec(0,2.7,3.6),vec(0,lift+3.3,-4.9),.62,0x8a4434,M.METAL,'box'),
     link(vec(.0,1.6,-1.6),vec(0,lift+1.9,-2.4),.3,STEEL,M.METAL,'rod'),box(0,lift+2.75,-5.1,11.6,.42,.5,OCHRE),box(0,lift+2.95,-5.1,3,.6,1.1,DARK)]
   const hulls=[hull(0,1.7,1,2.7,1.9,6.6,5),hull(0,2.9,1,1.5,1.6,1.8,.5),hull(0,lift+2.75,-5.1,11.6,.6,.8,.7)]
   for(const s of [-1,1]){
@@ -161,14 +166,6 @@ export function reel(kit,x,z,yaw=0){
   const on=rot(0,yaw).multiply(axle),parts=[-1,1].map(s=>part(0,.95,0,1.9,.1,1.9,wood,M.WOOD,on,'barrel')).map((a,i)=>({...a,p:vec(i?.55:-.55,0,0).applyQuaternion(rot(0,yaw)).setY(.95)}))
   parts.push(part(0,.95,0,1.35,1,1.35,0x23272a,M.PLAIN,on,'barrel'))
   return stand(kit,'reel',x,z,[1.5,1.9,1.5],1.9,parts)
-}
-// Cast iron, sunk into the quay. It takes more than a car to pull one out.
-export function bollard(kit,x,z){
-  const parts=[box(0,.08,0,1,.16,1,0x494b4a,M.METAL,ID,'drum'),box(0,.42,0,.46,.6,.46,0x2c3033,M.METAL,ID,'drum'),
-    box(.08,.78,0,.78,.24,.62,0x2c3033,M.METAL,ID,'trim'),paint(box(0,.6,0,.48,.12,.48,0xc39a33,M.METAL,ID,'drum'))]
-  const o=stand(kit,'bollard',x,z,[.8,.9,.7],1.1,parts)
-  o.hold=70
-  return o
 }
 // Concrete blocks with a stripe that keep the lorries on their lane.
 export function barrier(kit,x,z,turn=0){

@@ -61,7 +61,7 @@ const sticks={
     squash(out,2.1)
   }},
   // Three players on one large drum, never quite together.
-  drum:{takes:8,seconds:1.1,strike(out,rate,u){
+  drum:{takes:8,seconds:1,strike(out,rate,u){
     const hz=74*(1+1.35*u)
     for(let n=0;n<3;n++)skin(out,Math.floor(n*rand(.002,.009)*rate),rate,hz*rand(.985,1.015),.34-.14*u,.6-.12*n)
     squash(out,1.5)
@@ -84,7 +84,7 @@ const sticks={
   }},
   hiss:{takes:2,seconds:.6,strike(out,rate){sizzle(out,0,rate,5200,.13,.6,.03)}},
   // A hammer on a rail.
-  anvil:{takes:6,seconds:1,strike(out,rate,u){
+  anvil:{takes:5,seconds:.85,strike(out,rate,u){
     const hz=430+520*u
     for(const [k,r] of RATIOS.entries())for(const side of [-1,1])
       ring(out,0,rate,hz*r*rand(.99,1.01)*(1+side*.0022),(.24-.02*k)*rand(.7,1.2),.32/(1+k*.45))
@@ -93,7 +93,7 @@ const sticks={
     squash(out,1.4)
   }},
   // A pipe as long as a street, thrown on concrete.
-  clang:{takes:5,seconds:2.3,strike(out,rate,u){
+  clang:{takes:4,seconds:1.8,strike(out,rate,u){
     const hz=112+96*u
     for(const [k,r] of [1,2.32,2.76,4.1,5.4,6.9,8.93].entries())for(const side of [-1,1])
       ring(out,0,rate,hz*r*(1+side*rand(.001,.003)),(.72-.075*k)*rand(.75,1.1),(k===0?.32:.4)/(1+k*.4))
@@ -102,7 +102,7 @@ const sticks={
     squash(out,1.25)
   }},
   // The blow at the head of a section: skins, metal and a wash behind them.
-  crash:{takes:3,seconds:2.4,strike(out,rate,u){
+  crash:{takes:3,seconds:2,strike(out,rate,u){
     skin(out,0,rate,70,.36,.8)
     skin(out,Math.floor(.011*rate),rate,103,.27,.5)
     for(const [k,r] of RATIOS.entries())ring(out,0,rate,(212+60*u)*r*rand(.98,1.02),.5-.04*k,.13)

@@ -3,18 +3,29 @@
 // the water, 58 m high: they are what one sees of the harbour from the island.
 // Every crane is drawn with its boom towards +X, y=0 is the ground.
 import {ID,MAT as M,TAU,link,part,placed,rot,vec} from '../common.js'
+import {FAR} from '../far-shore.js'
 import {BOX,container} from './docks-stacks.js'
 import {RAILS,TOP,cranes,portals,yard} from './docks-plan.js'
 
-const RED=0xa94a30,PALE=0xb7b2a4,OCHRE=0xb98a2f,DARK=0x3a4246,STEEL=0x8b8f8d,LAMP=0xffb35c
-const onSide=rot(TAU/4),axle=rot(0,0,TAU/4)
+const RED=0x84402f,PALE=0xaeaa9d,OCHRE=0xa57f35,DARK=0x3a4246,STEEL=0x8b8f8d,LAMP=0xffb35c
+const axle=rot(0,0,TAU/4)
 const box=(x,y,z,w,h,d,color,mat=M.METAL,q=ID,shape='box')=>part(x,y,z,w,h,d,color,mat,q,shape)
 const beam=(a,b,width,color=RED)=>link(vec(...a),vec(...b),width,color,M.METAL,'box')
 const rope=(a,b,width=.07,color=DARK)=>link(vec(...a),vec(...b),width,color,M.METAL,'rod')
 const trim=(...parts)=>parts.flat().map(a=>Object.assign(a,{cosmetic:true}))
 const hull=(x,y,z,w,h,d,q=ID)=>({p:vec(x,y,z),s:vec(w,h,d),q})
+// What is welded of plates and painted looks its age, see cargoSteel in cargo.js.
+let lot=0
+const painted=a=>a.mat===M.METAL&&a.shape==='box'&&Math.max(a.s.x,a.s.y,a.s.z)>1.2&&Math.max(a.color>>16&255,a.color>>8&255)-(a.color&255)>24
+const weather=parts=>{
+  for(const a of parts)if(painted(a)){
+    a.mat=M.FAR
+    a.param=FAR.STEEL+.02+(lot=(lot+.618)%1)*.95
+  }
+  return parts
+}
 // A member hangs together with its hulls: rails, wheels and ladders are only seen.
-const member=(id,on,mass,hp,parts,hulls,more)=>({id,on,mass,hp,parts,hulls,...more})
+const member=(id,on,mass,hp,parts,hulls,more)=>({id,on,mass,hp,parts:weather(parts),hulls,...more})
 
 const back=26,deck=36,half=8.6           // gauge, height of the girder, half the width between the legs
 const reach=43                           // of the boom beyond the sea leg
@@ -33,14 +44,16 @@ function leg(id,x,s){
   const lamps=[box(x+(x?1.1:-1.1),13,s*(half-.4),.5,.1,.8,LAMP,M.GLOW)]
   // Hazard stripes at bumper height, for the lorries.
   const skirt=box(x,3.9,s*(half-.05),1.62,1.7,1.62,OCHRE)
-  return member(id,[],46,1500,[main,...foot,skirt,...trim(lamps)],[main,hull(x,1.4,s*half,1.2,2.8,6)])
+  // Half of the beam to the next leg on the same rail. The lanes cross no beam.
+  const sill=box(x,3.3,s*half*.5,1,1,half,RED)
+  return member(id,[],46,1500,[main,...foot,skirt,sill,...trim(lamps)],[main,hull(x,1.4,s*half,1.2,2.8,6),sill])
 }
 function side(id,s,legs){
-  const z=s*(half-.75),low=beam([1.2,15,z],[-back-1.2,15,z],1.35)
-  const brace=beam([-back,16,z],[-1,deck-1,s*(half-1.5)],.8),sill=beam([0,3.2,z],[-back,3.2,z],.9)
-  return member(id,legs,34,900,[low,brace,sill,
+  const z=s*(half-.75),low=box(-back*.5,15,z,back+2.4,1.35,1.35,RED)
+  const brace=beam([-back,16,z],[-1,deck-1,s*(half-1.5)],.8)
+  return member(id,legs,34,900,[low,brace,
     box(-back*.5,16,z+s*.75,back-2,.08,1,STEEL,M.VENT),
-    ...trim([box(-back*.5,17,z+s*1.2,back-2,.07,.07,OCHRE),box(-back*.5,16.5,z+s*1.2,back-2,.05,.05,OCHRE)])],[low,brace,sill],{needs:2})
+    ...trim([box(-back*.5,17,z+s*1.2,back-2,.07,.07,OCHRE),box(-back*.5,16.5,z+s*1.2,back-2,.05,.05,OCHRE)])],[low,brace],{needs:2})
 }
 function girder(kit,n){
   const parts=[],hulls=[],from=-44,to=1.4,long=to-from,mid=(from+to)*.5
@@ -57,8 +70,10 @@ function girder(kit,n){
   }
   for(const x of [-43,-34,-17,-9])parts.push(box(x,deck+.9,0,.8,.8,5.6,RED))
   // The name of the port, in letters that are read from the bridge.
-  const sign=[kit.sign('IRONSIDE',-14,deck+.42,3.9,15.4,1.9,0xd8d2c2),kit.sign('IRONSIDE',-14,deck+.42,-3.9,15.4,1.9,0xd8d2c2,rot(0,Math.PI)),
-    kit.sign(String(n+1),-44.1,deck+.5,0,2,2.2,0xd8d2c2,rot(0,-TAU/4))]
+  const sign=[]
+  for(const s of [-1,1])sign.push(box(-14,deck+1.3,s*5.16,17,2.3,.12,0x2b3b42),
+    kit.sign('IRONSIDE',-14,deck+1.32,s*5.24,14.6,1.75,0xd8d2c2,s<0?rot(0,Math.PI):ID))
+  sign.push(kit.sign(String(n+1),-44.1,deck+.5,0,2,2.2,0xd8d2c2,rot(0,-TAU/4)))
   return member('girder',['seaN','seaS','landN','landS'],150,2600,[...parts,...sign],hulls,{needs:3})
 }
 // Two trussed beams on a hinge above the edge of the quay.
@@ -137,11 +152,11 @@ function stairs(){
 
 function shipToShore(kit,{name,z,up=false,out=null},n){
   const at=out??-11,full=out!==null
-  return kit.structure({name,category:'crane',x:RAILS.sea,z,yaw:0,members:[
+  return kit.structure({name,category:'crane',x:RAILS.sea,y:TOP,z,yaw:0,members:[
     leg('seaN',0,-1),leg('seaS',0,1),leg('landN',-back,-1),leg('landS',-back,1),
     side('sideN',-1,['seaN','landN']),side('sideS',1,['seaS','landS']),
     girder(kit,n),apex(),stays(up),boom(up),house(),
-    trolley(at,out>2?'boom':'girder'),load(kit,at,full?19:24,full),stairs()
+    trolley(at,out>2?'boom':'girder'),load(kit,at,full?15:24,full),stairs()
   ]})
 }
 
@@ -164,7 +179,7 @@ function portal(kit,{x,z},n){
     [hull(at,top+1.9,0,3.6,1,7),hull(at+1.2,top-1.7,-2.2,1.8,2.1,1.9)])
   const low=14.4,hang=member('load',['trolley'],7,200,[box(at,low+.3,0,1,.45,11.6,DARK),box(at,low+.25,5.9,2.4,.34,.34,DARK),box(at,low+.25,-5.9,2.4,.34,.34,DARK),
     ...[[-.7,-1.5],[.7,-1.5],[-.7,1.5],[.7,1.5]].map(([a,b])=>rope([at+a,low+.5,b],[at+a,top+1.4,b*1.4]))],[hull(at,low+.3,0,2.4,.6,12)])
-  return kit.structure({name:'PORTAL '+(n+1),category:'crane',x:x+yard.lane*.5+.1,z,yaw:0,members:[frame('west',-1),frame('east',1),roof,cab,hang]})
+  return kit.structure({name:'PORTAL '+(n+1),category:'crane',x:x+yard.lane*.5+.1,y:TOP,z,yaw:0,members:[frame('west',-1),frame('east',1),roof,cab,hang]})
 }
 
 // Floodlights on tubes of thirty metres, their amber lamps in a ring.
@@ -177,16 +192,16 @@ function mast(kit,x,z){
     head.push(box(Math.sin(a)*1.55,high-.75,Math.cos(a)*1.55,.86,.34,.5,DARK,M.METAL,q),
       box(Math.sin(a)*1.58,high-.95,Math.cos(a)*1.58,.76,.08,.42,LAMP,M.GLOW,q))
   }
-  return kit.structure({name:'FLOODLIGHT',category:'structure',x,z,yaw:0,members:[
+  return kit.structure({name:'FLOODLIGHT',category:'structure',x,y:TOP,z,yaw:0,members:[
     member('pole',[],3.4,150,pole,[hull(0,high*.5,0,.6,high-1,.6)]),
     member('head',['pole'],.7,60,head,[hull(0,high-.6,0,3.4,.6,3.4)])
   ]})
 }
-export const masts=[[-630,-80],[-601,-80],[-566,-80],[-531,-80],[-630,4],[-531,4],[-740,-84],[-740,8],[-481,-104],[-481,152]]
+const masts=[[-630,-80],[-601,-80],[-566,-80],[-531,-80],[-630,4],[-531,4],[-740,-84],[-740,8],[-481,-104],[-481,152]]
 
 export function raiseCranes(kit){
   cranes.forEach((c,n)=>{shipToShore(kit,c,n);kit.place(c.name,RAILS.sea,c.z,'crane')})
   portals.forEach((p,n)=>portal(kit,p,n))
   for(const [x,z] of masts)mast(kit,x,z)
 }
-export {TOP,member,hull,beam,box,trim,onSide}
+export {member,hull,beam,box,trim}

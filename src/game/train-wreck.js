@@ -15,8 +15,10 @@ const TEARS=1100,LONGEST=.6   // kN and metres
 const BENDS=.55               // the cosine between two cars
 // Metres a second sideways or upward that lift a car off the rails.
 const LIFTS=2.6
-// A blow of this many metres a second is felt, and one that breaks a wall.
-const FELT=2.1,BREACH=3.4
+// A blow of this many metres a second is felt, and one that breaks a wall. The
+// solver takes several steps to stop such a body, so its losses are added up
+// over a few of them, and the largest sum counts. At rest it stays below 1.5.
+const FELT=2.1,BREACH=3.4,MEMORY=.88,OVER=.82
 
 const a1=vec(),a2=vec(),v1=vec(),v2=vec(),pull=vec(),arm=vec(),w=vec(),ahead=vec(),other=vec()
 
@@ -45,6 +47,9 @@ export function derail(line,car,push,point=null){
   car.lastV=v.clone()
   // The jolt of leaving the rails is not a collision.
   car.freeAt=arena.time+.1
+  car.jolt=vec()
+  car.worst=vec()
+  car.peak=0
   car.unpaid=!!arena.unpaid
   line.wrecks.push(car)
   line.derailed++
@@ -193,18 +198,28 @@ export function stepWrecks(line,dt){
   }
 }
 
-// The solver has stopped part of the motion: that is how hard the car has hit
+// What the solver has taken from the motion: that is how hard the car has hit
 // something, and it was the side that led the way.
 const change=vec(),point=vec()
 function blow(line,car){
-  const v=car.body.linvel(),{lastV}=car
+  const {arena}=line,{lastV,jolt,worst}=car,{time}=arena
   if(car.body.isSleeping())return
+  const v=car.body.linvel()
   change.set(v.x-lastV.x,v.y-lastV.y+gravity/60,v.z-lastV.z)
   lastV.set(v.x,v.y,v.z)
-  const hard=change.length(),{arena}=line
-  if(hard<FELT||arena.time<(car.nextBlow??0)||arena.time<car.freeAt)return
-  car.nextBlow=arena.time+.16
-  change.divideScalar(-hard)
+  jolt.multiplyScalar(MEMORY).add(change)
+  if(time<car.freeAt)return void jolt.set(0,0,0)
+  const now=jolt.length(),hard=car.peak
+  if(now>=hard||hard<FELT){
+    car.peak=now
+    worst.copy(jolt)
+    return
+  }
+  if(now>hard*OVER)return
+  change.copy(worst).divideScalar(-hard)
+  jolt.set(0,0,0)
+  car.peak=0
+  car.freeAt=time+.05
   // The corner of the box that is furthest that way.
   turn.copy(car.q).conjugate()
   near.copy(change).applyQuaternion(turn)

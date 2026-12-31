@@ -1,6 +1,6 @@
 import {vec,rot,MAT as M} from '../common.js'
 import {paint,QUARTER,box,can,lying,pipe} from './refinery-parts.js'
-import {barrels,pipeStack,crate,container,hydrant,monitor,board,floodlight,netting} from './refinery-yard.js'
+import {barrels,pipeStack,crate,heap,container,hydrant,monitor,board,bollard,floodlight,netting} from './refinery-yard.js'
 import {FARM,CELLS,middle} from './refinery-plan.js'
 
 // Everything loose at Cinder Point. A car knocks it over, a blast throws it.
@@ -23,11 +23,22 @@ function run(kit,x0,x1,z){
 }
 
 export function furnish(kit){
+  south(kit)
   tankFarm(kit)
   process(kit)
   gate(kit)
   gas(kit)
   quay(kit)
+}
+// The strip behind the last street, at the water.
+function south(kit){
+  for(const [x,d,h] of [[-756,17,6.2],[-738,14,5],[-722,16,5.8],[-707,11,4]])heap(kit,x,526,d,h)
+  for(const [i,x] of [-684,-676.5,-669,-684,-676.5].entries())container(kit,x,i>2?523.4:519.8,kit.rng()*.04,[paint.blue,paint.rust,paint.teal,paint.cream,paint.green][i])
+  for(const [x,z,turn] of [[-650,520,0],[-650,526,.05],[-641,520,0],[-641,526,-.04],[-560,521,0],[-551,521,.03]])pipeStack(kit,x,z,turn)
+  for(const [x,n] of [[-628,9],[-624,9],[-620,6],[-572,9],[-568,9]])barrels(kit,x,520,n)
+  for(const x of [-740,-690,-640,-590,-540])floodlight(kit,x,532,Math.PI,16)
+  for(const [i,x] of [-608,-602,-596].entries())exchanger(kit,x,522+i%2,0)
+  for(const x of [-590,-588,-586.4])crate(kit,x,520+kit.rng()*2,1.2+kit.rng()*.7)
 }
 function tankFarm(kit){
   for(const [i,j,tanks] of FARM){
@@ -59,6 +70,7 @@ function process(kit){
   board(kit,-662,257,'HARD HATS',-QUARTER,paint.blue,0xf4f2e6);board(kit,-516,256,'DANGER GAS',QUARTER)
 }
 function gate(kit){
+  for(const x of [-726.5,-699.5])for(const z of [289.6,292.4])bollard(kit,x,z)
   for(const z of [214,275,307])netting(kit,-682.4,z,9.4,QUARTER)
   barrels(kit,-737,318,9);barrels(kit,-733,318,7)
   pipeStack(kit,-722,314,0);pipeStack(kit,-712,314,.08);pipeStack(kit,-722,319,-.04)
@@ -80,6 +92,7 @@ function gas(kit){
   exchanger(kit,-690,397.6,0);pump(kit,-709,397.5,0);pump(kit,-705,397.5,0)
 }
 function quay(kit){
+  for(const z of [246,258,439,451])bollard(kit,-464.8,z)
   for(const [x,z,c] of [[-489,214,paint.blue],[-489,217,paint.rust],[-489,220,paint.teal],[-482,215,paint.cream],[-489,412,paint.rust],[-489,415,paint.blue],[-482,414,paint.green]])container(kit,x,z,kit.rng()*.06,c)
   barrels(kit,-490,270,9);barrels(kit,-487,270,6);barrels(kit,-490,462,8);pipeStack(kit,-484,232,0);pipeStack(kit,-484,428,.05);pipeStack(kit,-484,470,0)
   crate(kit,-478,216);crate(kit,-476.4,217.4,1.1);crate(kit,-478,411);crate(kit,-486,476,1.7)

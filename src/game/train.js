@@ -1,5 +1,5 @@
 import {vec,quat} from './common.js'
-import {STATIONS,SPANS,LENGTH,along,onLoop,spanAt} from './viaduct-route.js'
+import {STATIONS,SPANS,LENGTH,PLATFORM,along,onLoop,spanAt} from './viaduct-route.js'
 import {carHulls,carSize,carShell,carRiders,SPACING,BOGIE,LONG,WIDE,TALL,MIDDLE} from './train-model.js'
 import {drive,makeRake,seat,sway,haltAt} from './train-run.js'
 import {derail,stepWrecks,push,blastTrain,hitTrain,pullTrain} from './train-wreck.js'
@@ -20,6 +20,11 @@ import {displayed} from './motion.js'
 const MASS=26,HEALTH=100
 // Where the first cars are when the city opens: one comes toward the start.
 const STARTS=[{at:128,livery:0,name:'Red train'},{at:554.5,livery:1,name:'Blue train'}]
+// The map marks the stops where their platforms are.
+const stops=STATIONS.map(a=>{
+  const {x,z}=along(a.s)
+  return {...a,p:vec(x,PLATFORM,z)}
+})
 const NEAR=78,CAST=140,NONE=[]
 
 function makeCar(train,index){
@@ -37,8 +42,8 @@ function makeTrain(start,index){
 export function createTrain(arena,player){
   if(!arena.city.rail)return null
   const trains=STARTS.map(makeTrain),line={
-    name:'train',arena,player,trains,rakes:[],wrecks:[],broken:false,derailed:0,held:false,
-    gone:new Uint8Array(SPANS.length),stations:STATIONS,length:LENGTH,at:along,aboard:null,
+    name:'train',arena,player,trains,rakes:[],wrecks:[],broken:false,derailed:0,held:false,nextHit:0,
+    gone:new Uint8Array(SPANS.length),stations:stops,length:LENGTH,at:along,aboard:null,
     // What arena.kick() and arena.activate() ask about a car on the rails.
     push:(car,impulse,point)=>push(line,car,impulse,point),
     step:dt=>step(line,dt),
@@ -87,6 +92,7 @@ const powered=line=>{
 }
 function advance(line,rake,dt){
   const {player}=line
+  if(player&&rake.v>1)shove(line,rake.cars[0],rake.v,dt)
   for(let k=0;k<rake.cars.length;k++){
     const car=rake.cars[k],s=rake.s-k*SPACING
     const curve=seat(s,car.roll,nextP,nextQ)
@@ -121,6 +127,24 @@ function carry(car,player,p,q){
   player.orient()
 }
 
+// Whoever stands on the track is pushed along by the first car and slides off
+// to the side of it. That hurts, but it does not stop somebody like him.
+const ASIDE=7,HURTS=16,way=vec()
+function shove(line,car,v,dt){
+  const {player,arena}=line
+  if(player.craft)return
+  feet.copy(player.eye).sub(car.p)
+  if(feet.lengthSq()>90)return
+  feet.applyQuaternion(turn.copy(car.q).conjugate())
+  if(Math.abs(feet.x)>WIDE/2+.35||Math.abs(feet.y)>MIDDLE+.3||feet.z>-LONG/2+2.5||feet.z<-LONG/2-.7)return
+  way.set((feet.x<0?-1:1)*ASIDE,0,-v-.6).applyQuaternion(car.q)
+  player.eye.addScaledVector(way,dt)
+  if(arena.time<line.nextHit)return
+  line.nextHit=arena.time+1.2
+  arena.emit('impact',player.eye.clone(),2.4,way.clone().normalize())
+  arena.response?.hurt({v:way.clone(),power:Math.min(HURTS,v*1.6)})
+}
+
 // A car needs sound track below both bogies.
 function overEdge(line){
   for(const rake of line.rakes.slice())for(let k=0;k<rake.cars.length;k++){
@@ -136,7 +160,6 @@ function hear(line,kind,p,size,dir,obj){
   if(kind==='blast')blastTrain(line,p,size)
   else if(kind==='pierce')hitTrain(line,p,size*5,dir)
   else if(kind==='wellPulse')pullTrain(line,p)
-  else if(kind==='steelBreak')line.changed=true
 }
 
 const poseP=vec(),poseQ=quat()

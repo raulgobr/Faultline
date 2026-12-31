@@ -114,10 +114,9 @@ export class Missions{
     }
   }
   announce(run){
-    const {title,text}=run.mission,{eye}=this.player
+    const {mission}=run
     run.announced=true
-    this.arena.emit('missionStart',eye.clone(),1,null,run.mission)
-    this.arena.emit('notice',eye.clone(),1,null,{text:title,sub:text,tone:'info'})
+    this.tell('missionStart',mission.title,mission.text,mission)
   }
   // The clock stops with the last goal. What still falls may hit what had to stay whole.
   settle(run){
@@ -132,25 +131,28 @@ export class Missions{
   }
 
   win(run){
-    const {arena,player}=this,{mission}=run,{career}=arena
-    const seconds=(run.reached??arena.time)-run.begun
+    const {arena}=this,{mission}=run,{career}=arena,seconds=(run.reached??arena.time)-run.begun
     const value=mission.medals.by?losses(arena.score)-run.losses:seconds
-    const medal=medalOf(mission,value),known=career?.missions?.[mission.id]?.medal??0
-    const points=Math.round(mission.reward*SHARE[medal]*(medal>known?1:AGAIN)/50)*50
+    // Whoever turns on the switches of the sandbox plays for fun, see rules.js.
+    const eased=!!arena.rules?.easier,medal=eased?0:medalOf(mission,value),known=career?.missions?.[mission.id]?.medal??0
+    const points=Math.round(mission.reward*(medal>known?SHARE[medal]:AGAIN*SHARE[medal||1])/50)*50
     this.close(run)
     career?.credit(points)
-    career?.finish(mission.id,medal,record(mission,value))
-    this.result={mission,medal,seconds,points,why:''}
-    arena.emit('missionWon',player.eye.clone(),medal,null,mission)
-    arena.emit('notice',player.eye.clone(),medal,null,{text:'Mission complete',
-      sub:`${mission.title}  ·  ${MEDALS[medal]} medal  ·  +${points.toLocaleString('en-US')} points`,tone:'good'})
+    if(medal)career?.finish(mission.id,medal,record(mission,value))
+    this.result={mission,medal,seconds,points,why:eased?'done with the sandbox switches, so without a medal':''}
+    this.tell('missionWon','Mission complete',`${mission.title}  ·  ${medal?MEDALS[medal]+' medal':'No medal'}  ·  +${points.toLocaleString('en-US')} points`,mission,medal||1)
   }
   lose(run,why){
-    const {arena,player}=this,{mission}=run
+    const {mission}=run
     this.close(run)
-    this.result={mission,medal:0,seconds:arena.time-run.begun,points:0,why}
-    arena.emit('missionLost',player.eye.clone(),1,null,mission)
-    arena.emit('notice',player.eye.clone(),1,null,{text:'Mission failed',sub:`${mission.title}  ·  ${why}`,tone:'bad'})
+    this.result={mission,medal:0,seconds:this.arena.time-run.begun,points:0,why}
+    this.tell('missionLost','Mission failed',`${mission.title}  ·  ${why}`,mission)
+  }
+  // To the sounds and to the banner.
+  tell(kind,text,sub,mission,size=1){
+    const {arena,player}=this,tone={missionStart:'info',missionWon:'good',missionLost:'bad'}[kind]
+    arena.emit(kind,player.eye.clone(),size,null,mission)
+    arena.emit('notice',player.eye.clone(),size,null,{text,sub,tone})
   }
   close(run){
     this.run=null

@@ -1,23 +1,37 @@
+import {Color} from 'three'
 import {ID,MAT as M,part,placed,rot,vec} from '../common.js'
 import {shaped,steel,turned} from './fort-shapes.js'
 import {DEEP,GALV,IVORY,OLIVE,SAND,STONE} from './fort-steel.js'
 import {badge} from './fort-works.js'
+import {PLAIN,isPane} from '../window-holes.js'
 
 // The buildings of Fort Calder: brick barracks with a porch and a green roof
 // of sheet steel, the mess hall and the headquarters.
 const BRICK=[0x8b4d3a,0x7d4636,0x945a42],GREEN=0x465343,SIDES=[-1,1]
 const cosmetic=a=>Object.assign(a,{cosmetic:true})
-const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
+// They stand free, so every front has a street door that opens.
+const ALL=[0,1,2,3]
 
-// Brick walls with sash windows on every storey, as on the old houses in town.
+// Brick walls with sash windows on every storey, as on the old houses in town,
+// but without shops: `plain` keeps the ground floor like the ones above it.
 function bricks(b,color){
-  b.residential=true
+  b.residential=b.plain=true
+  const pier=new Color(color).multiplyScalar(.86).getHex()
   for(const row of b.rows)for(const t of row.tiles)for(const a of t.parts.slice()){
+    if(a.pillar&&t.wall)brickPier(a,pier)
+    else if(a.structural)Object.assign(a,{color:STONE,mat:M.CONCRETE})
     if(!isPane(a))continue
-    a.param+=64
+    a.param+=row.f?64:64+PLAIN
     a.color=color
-    if(row.f)t.parts.push(...placed([-1.3,1.3].map(u=>cosmetic(part(u,-1.36,.24,1.75,.12,.2,IVORY,M.CONCRETE))),a.p,a.q))
+    t.parts.push(...placed([-1.3,1.3].map(u=>cosmetic(part(u,-1.36,.24,1.75,.12,.2,IVORY,M.CONCRETE))),a.p,a.q))
   }
+}
+// The ribs and the columns at the doors stand hardly out of the wall.
+function brickPier(a,color){
+  a.mat=M.BRICK
+  a.color=color
+  if(a.s.z>.9)a.s.z=.62
+  else if(a.s.z>.8)a.s.z=.56
 }
 // A roof with its ridge along x. Each bay carries its own two sheets, so the
 // roof comes down bay by bay with what is under it.
@@ -30,8 +44,9 @@ function pitchedRoof(b,color,rise=3){
     crown.push(cosmetic(part(x+end*.2,rise+.14,0,w,.14,.5,color,M.METAL)))
   }
   for(const s of SIDES){
-    crown.push(cosmetic({...part(s*(b.w/2-.1),rise/2,0,b.d,rise,.3,b.rows[0].tiles[0].parts[0].color,M.BRICK,turned(1),'fortPrism')}),
-      cosmetic(part(s*(b.w/2+.08),rise*.42,0,1.2,1.2,.08,IVORY,M.LOUVER,turned(1))))
+    crown.push(cosmetic(part(s*(b.w/2-.1),rise/2,0,b.d,rise,.3,0xc9c1ab,M.LOUVER,turned(1),'fortPrism')),
+      cosmetic(part(s*(b.w/2+.1),rise*.4,0,1.1,1.1,.1,DEEP,M.METAL,turned(1),'drum')),
+      cosmetic(part(s*(b.w/2-.02),.08,0,b.d+.2,.2,.34,IVORY,M.CONCRETE,turned(1))))
   }
   // Chimneys and roof lights break the long line.
   for(const u of [-b.w*.31,b.w*.19])crown.push(part(u,rise+.2,-1.1,.9,1.7,.9,b.rows[0].tiles[0].parts[0].color,M.BRICK),part(u,rise+1.1,-1.1,1.05,.14,1.05,STONE,M.CONCRETE))
@@ -47,14 +62,14 @@ function porch(b,s=1){
 
 // Six bays long, three deep, two or three storeys.
 export function barracks(kit,x,z,name,levels,n){
-  const b=kit.tower(x,z,{nx:6,nz:3,levels,style:2,site:{kind:'barracks',name,color:OLIVE,tint:BRICK[n%3]}})
+  const b=kit.tower(x,z,{nx:6,nz:3,levels,style:2,fronts:ALL,site:{kind:'barracks',name,color:OLIVE,tint:BRICK[n%3]}})
   bricks(b,BRICK[n%3])
   porch(b)
   pitchedRoof(b,GREEN)
   return b
 }
 export function messHall(kit,x,z){
-  const b=kit.tower(x,z,{nx:6,nz:5,levels:2,style:2,site:{kind:'barracks',name:'MESS HALL',color:OLIVE,tint:BRICK[1]}})
+  const b=kit.tower(x,z,{nx:6,nz:5,levels:2,style:2,fronts:ALL,site:{kind:'barracks',name:'MESS HALL',color:OLIVE,tint:BRICK[1]}})
   bricks(b,BRICK[1])
   porch(b)
   pitchedRoof(b,GREEN,4.2)
@@ -63,10 +78,16 @@ export function messHall(kit,x,z){
     part(8.4,3.2,-6.2,.8,2.9,.8,GALV,M.METAL,ID,'drum')],vec(b.x,b.top,b.z)))
   return b
 }
+// Offices from the ground up: no shops here either.
+function lobby(b){
+  b.plain=true
+  for(const t of b.rows[0].tiles)for(const a of t.parts)if(isPane(a))a.param+=PLAIN
+}
 // The headquarters looks east over the parade ground, towards the gate.
 export function headquarters(kit,x,z){
-  const b=kit.tower(x,z,{nx:5,nz:6,levels:4,style:4,site:{kind:'civic',name:'HEADQUARTERS',color:DEEP,tint:0xcdbf9d}})
+  const b=kit.tower(x,z,{nx:5,nz:6,levels:4,style:4,fronts:ALL,site:{kind:'civic',name:'HEADQUARTERS',color:DEEP,tint:0xcdbf9d}})
   const front=[],at=b.w/2
+  lobby(b)
   // Panels of one bay each, so that they fall with the wall that carries them.
   for(let i=0;i<b.nz;i++){
     const z=(i+.5-b.nz/2)*b.dz

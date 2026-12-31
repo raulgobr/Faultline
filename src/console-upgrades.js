@@ -16,7 +16,7 @@ const pips=(level,most)=>`<span class="tab-pips" role="img" aria-label="Level ${
 function buyButton(u,level,price,points){
   if(price===null)return '<button class="tab-button" disabled>Full level</button>'
   const short=price-points
-  return short>0?`<button class="tab-button" data-id="buy-${u.id}" disabled>${fmt.format(short)} missing</button>`:
+  return short>0?`<button class="tab-button" data-id="buy-${u.id}" disabled>${fmt.format(short)}&nbsp;missing</button>`:
     `<button class="tab-button primary" data-id="buy-${u.id}" aria-label="Buy ${u.name}, level ${level+1}, for ${fmt.format(price)} points">Buy</button>`
 }
 function card(u,career){
@@ -27,8 +27,8 @@ function card(u,career){
     ${pips(level,most)}
     <p>${u.effect(valueAt(u,off?0:level))}</p>
     ${price===null?'':`<p class="tab-note">Level ${level+1} for <b>${fmt.format(price)}</b> points: ${u.effect(valueAt(u,level+1))}</p>`}
-    <div class="tab-row">${level?`<input type="checkbox" class="tab-switch" id="use-${u.id}" data-id="use-${u.id}"${off?'':' checked'}>
-      <label for="use-${u.id}">${off?'Switched off':'In use'}</label>`:'<span>Not bought yet</span>'}
+    <div class="tab-row">${level?`<input type="checkbox" class="tab-switch" id="use-${u.id}" data-id="use-${u.id}" aria-label="Use ${u.name}"${off?'':' checked'}>
+      <label for="use-${u.id}">${off?'Off':'On'}</label>`:'<span>Not bought yet</span>'}
       ${buyButton(u,level,price,career.points)}</div>
   </article>`
 }
@@ -37,10 +37,12 @@ const page=career=>`<p class="tab-note">Every ${1/SHARE} points of damage earn o
   <div class="tab-grid">${UPGRADES.filter(u=>u.group===group).map(u=>card(u,career)).join('')}</div>`).join('')}
   <h3>Start over</h3>
   <div class="tab-row"><span id="reset-note">Deletes your points, upgrades and medals. The tally of all runs stays.</span>
-    <button class="tab-button" data-id="reset" aria-describedby="reset-note">Reset career</button></div>`
+    <button class="tab-button" data-id="reset" aria-describedby="reset-note" disabled>Reset career</button></div>`
 
 function wireReset(button,note,reset){
   let clicked=0
+  // Asleep until the console has placed the focus, which must never land here by itself.
+  setTimeout(()=>button.removeAttribute('disabled'))
   button.onclick=()=>{
     const before=clicked
     clicked=performance.now()
@@ -52,7 +54,7 @@ function wireReset(button,note,reset){
   }
 }
 
-let stop=null
+let stop=null,bought={id:'',at:0}
 export const upgradesTab={id:'upgrades',title:'Upgrades',key:'I',
   render(root,context){
     const {career,arena,player,refresh}=context
@@ -69,9 +71,17 @@ export const upgradesTab={id:'upgrades',title:'Upgrades',key:'I',
     for(const u of UPGRADES){
       const level=career.level(u.id),price=priceAt(u,level),buy=find('buy-'+u.id),use=find('use-'+u.id)
       if(buy)buy.onclick=()=>{
-        if(career.buy(u.id,price,level)&&arena)arena.emit('upgrade',player.eye.clone(),1,null,{id:u.id,level:level+1})
+        if(!career.buy(u.id,price,level))return
+        // The next level may be too dear, and a button that is out loses the focus. It
+        // stays on this card then, where pressing on must not switch off what was bought.
+        bought={id:u.id,at:performance.now()}
+        if(document.activeElement?.dataset?.id!=='buy-'+u.id)find('use-'+u.id).focus({preventScroll:true})
+        arena?.emit('upgrade',player.eye.clone(),1,null,{id:u.id,level:level+1})
       }
-      if(use)use.onchange=()=>career.toggle(u.id,use.checked)
+      if(use)use.onchange=()=>{
+        if(bought.id===u.id&&performance.now()-bought.at<PAUSE)use.checked=true
+        else career.toggle(u.id,use.checked)
+      }
     }
     wireReset(find('reset'),root.querySelector('#reset-note'),()=>career.reset())
   }

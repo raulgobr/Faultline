@@ -1,5 +1,4 @@
-import {ID,MAT,clamp,quat,rot,vec} from './common.js'
-import {DESTRUCTION} from './score.js'
+import {ID,MAT,TAU,clamp,part,quat,rot,vec} from './common.js'
 
 // A structure as the game knows it: the definition of its builder, turned into
 // members with a place in the world, a weight, and links to what carries them.
@@ -72,7 +71,7 @@ export function makeMember(structure,def){
   const m={kind:'structure',structure,id:def.id,parts:def.parts,shapes:hulls,box,c:box.p,s:box.s,mass,hp,maxHp:hp,
     names:def.on??[],on:[],holds:[],needs:def.needs??1,fuel:def.fuel??0,burst:def.burst??null,joint:def.joint??1,spin:def.spin??null,
     // Concrete and brick break in pieces, steel stays in one.
-    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,standing:true,footed:true,wreck:null,marks:null,
+    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??0,standing:true,footed:true,cuts:0,wreck:null,marks:null,
     p:vec(),q:quat(),collider:null,colliders:null,body:null}
   m.hulls=hulls
   place(structure,m)
@@ -85,9 +84,13 @@ function place(structure,m){
   m.hulls=m.shapes.map(h=>({p:h.p.clone().sub(m.c),s:h.s,q:h.q,round:h.round}))
 }
 
+// The row of the statistics that a category counts in.
+const ROWS=new Map([['tank','tankfarm'],...['crane','tankfarm','train','aircraft','boss'].map(a=>[a,a])])
+export const rowOf=category=>ROWS.get(category)??'structure'
+
 export function buildStructure(def){
-  const category=Object.hasOwn(DESTRUCTION,def.category)?def.category:'structure'
-  const s={kind:category,category,name:def.name??'',area:def.area,def,p:vec(def.x??0,def.y??0,def.z??0),q:rot(0,def.yaw??0),
+  const category=def.category??'structure'
+  const s={kind:rowOf(category),category,name:def.name??'',area:def.area,def,p:vec(def.x??0,def.y??0,def.z??0),q:rot(0,def.yaw??0),
     members:[],ids:new Map(),down:false,mass:0,share:1,radius:0,height:0,revision:0,spins:false}
   for(const a of def.members){
     const m=makeMember(s,a)
@@ -151,5 +154,27 @@ export function sliceOf(m,from,to){
   const hulls=between(m.shapes,m.axis,start+from,start+to)
   if(!hulls.length)return null
   const parts=between(m.parts.concat(m.marks??[]),m.axis,start+from,start+to),share=clamp((to-from)/m.long,.05,1)
-  return {id:m.id+'~',parts,hulls,mass:m.mass*share,hp:m.maxHp*.7,brittle:m.brittle,joint:m.joint}
+  if(from>.01)parts.push(...tornEnd(m,start+from,-1))
+  if(to<m.long-.01)parts.push(...tornEnd(m,start+to,1))
+  return {id:m.id+'~',parts,hulls,mass:m.mass*share,hp:m.maxHp*.7,brittle:m.brittle,joint:m.joint,hollow:m.hollow}
+}
+// Where a shell was cut one looks into it, and concrete leaves a jagged edge with the
+// ends of its bars.
+function tornEnd(m,at,side){
+  const shell=m.hollow&&m.parts.find(a=>a.shape==='barrel'&&!a.cosmetic)
+  if(!shell)return []
+  const {axis}=m,r=shell.s.x*.5,q=shell.q,mid=shell.p.clone().addScaledVector(axis,at-shell.p.dot(axis)),list=[]
+  const trim=a=>list.push(Object.assign(a,{cosmetic:true}))
+  const inner=(r-m.hollow)*2,hole=mid.clone().addScaledVector(axis,side*.004)
+  trim(part(hole.x,hole.y,hole.z,inner,.05,inner,0x191614,MAT.WALL,q,'barrel'))
+  const n=clamp(Math.round(r*5),7,22)
+  for(let i=0;i<n;i++){
+    // Uneven, but the same for the same place.
+    const a=i/n*TAU,k=Math.abs(Math.sin(i*12.9+at*7.3)),h=m.brittle?.25+k*r*.42:.12+k*.4
+    const p=vec(Math.cos(a)*(r-m.hollow*.5),0,Math.sin(a)*(r-m.hollow*.5)).applyQuaternion(q).add(mid).addScaledVector(axis,side*h*.45)
+    const roll=q.clone().multiply(rot((k-.5)*.3,-a,(k-.5)*.4))
+    trim(part(p.x,p.y,p.z,m.hollow,h,TAU*r/n*(.7+.5*k),shell.color,shell.mat,roll,m.brittle?i%2?'slabA':'slabB':'box'))
+    if(m.brittle&&i%2)trim(part(p.x+axis.x*h*.5*side,p.y+axis.y*h*.5*side,p.z+axis.z*h*.5*side,.05,h*.9+.35,.05,0x4a3a30,MAT.METAL,roll,'rod'))
+  }
+  return list
 }

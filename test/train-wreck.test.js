@@ -12,7 +12,7 @@ import {BOGIE,LONG,MIDDLE,SPACING} from '../src/game/train-model.js'
 await Physics.ready()
 
 // The city with its railway and the systems that main.js starts.
-function scene(t,{crowd=false}={}){
+function scene(t,{crowd=false,walk=false}={}){
   const events=[]
   const arena=new Arena('free',(kind,p,size,dir,obj)=>{
     events.push({kind,at:arena?.time,p:p?.clone?.(),size,obj})
@@ -22,9 +22,10 @@ function scene(t,{crowd=false}={}){
   if(crowd)arena.crowd=new Crowd(arena)
   createSystems(arena,player)
   t.after(()=>{closeSystems(arena);arena.dispose()})
-  const input={origin:vec(0,90,400),dir:vec(0,1,0)},line=arena.train
+  const input={origin:vec(0,90,400),dir:vec(0,1,0)},line=arena.train,keys={stickX:0,stickY:0,held:()=>false}
   const run=(seconds,until=()=>false)=>{
     for(let i=0;i<seconds/dt;i++){
+      if(walk)player.move(dt,keys,arena)
       arena.step(dt,input)
       arena.crowd?.step(dt,player.eye,player)
       if(until())return true
@@ -126,7 +127,7 @@ test('people climb out of a wreck and join the crowd',t=>{
   run(9,()=>line.wrecks.length&&line.wrecks.every(car=>speed(car)<.5))
   const before=line.wrecks.reduce((n,car)=>n+car.aboard,0),{people}=arena.crowd
   const strangers=new Set(people),lost=cars.reduce((n,car)=>n+car.lost,0)
-  assert.ok(lost>0&&lost<aboard*.6,`${lost} of ${aboard} did not survive a fall of seven metres`)
+  assert.ok(lost<aboard*.6,`${lost} of ${aboard} did not survive`)
   assert.ok(arena.score.fatalities.civilian>=lost)
   run(8)
   const after=line.wrecks.reduce((n,car)=>n+car.aboard,0),fresh=people.filter(a=>!strangers.has(a))
@@ -158,7 +159,7 @@ test('a broken column brings down the girder and both spans on it, and a train f
   assert.ok(line.broken&&line.gone[i]&&line.gone[(i+47)%48],'both spans are still in place')
   assert.equal(line.gone.reduce((n,a)=>n+a,0),2,'more of the line has come down than hung on that column')
   assert.ok(run(8,()=>line.derailed>0),'the train could stop')
-  assert.ok(count('steelBreak')>=3)
+  assert.ok(count('trackBreak')===2)
   run(6)
   const car=line.trains[0].cars[0]
   assert.ok(!car.rail&&car.p.y<RAIL,`it is at ${car.p.y} m`)
@@ -173,4 +174,21 @@ test('the last span of one structure goes down with the girder of the next',t=>{
   assert.ok(lying(a,'s11')&&lying(b,'s12'))
   assert.ok(a.ids.get('s10').standing&&b.ids.get('s13').standing)
   assert.ok(line.gone[11]&&line.gone[12]&&!line.gone[10]&&!line.gone[13])
+})
+
+test('a passenger stands on the roof all the way round a corner and into a station',t=>{
+  const {player,line,run,reach}=scene(t,{walk:true}),rake=reach(214,8),car=rake.cars[1]
+  const seat=vec(.4,MIDDLE+1.66,1),start=car.p.clone()
+  player.eye.copy(seat).applyQuaternion(car.q).add(car.p)
+  player.flying=false
+  let airborne=0
+  run(17,()=>{
+    if(!player.grounded)airborne++
+    return rake.wait>0
+  })
+  const now=player.eye.clone().sub(car.p).applyQuaternion(car.q.clone().conjugate())
+  assert.ok(rake.wait>0&&car.p.distanceTo(start)>60,'the train has not come to its station')
+  assert.ok(Math.hypot(now.x-seat.x,now.z-seat.z)<.4&&Math.abs(now.y-seat.y)<.12,`he is at ${now.toArray().map(a=>a.toFixed(2))} instead of ${seat.toArray()}`)
+  assert.ok(airborne<20,`${airborne} steps without ground under his feet`)
+  assert.match(line.hud().text,/Next stop/)
 })

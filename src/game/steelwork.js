@@ -1,8 +1,9 @@
 import {vec} from './common.js'
 import {buildStructure,measure} from './steelwork-model.js'
 import {blade,blast,pull,shot,strike,struck,tell} from './steelwork-damage.js'
-import {advanceWrecks,giveWay} from './steelwork-fall.js'
+import {advanceWrecks,dropped,giveWay} from './steelwork-fall.js'
 import {advanceFires} from './steelwork-fire.js'
+import {press,ram,shake,under,undermine} from './steelwork-contact.js'
 import {SteelView} from './steelwork-view.js'
 
 // Cranes, chimneys, tanks, masts, tracks: everything in the city that is neither a
@@ -14,8 +15,9 @@ import {SteelView} from './steelwork-view.js'
 // or later in the game: arena.structures.add(def). See steelwork-parts.js for builders
 // of lattices, shells, stairs and pipes that return the parts and hulls of a member.
 //
-// A structure: name, category (a row of DESTRUCTION in score.js), x, y, z (y is the
-// height of its ground, 0), yaw, members.
+// A structure: name, category, x, y, z (y is the height of its ground, 0), yaw, members.
+// Cranes, tanks (tank or tankfarm), trains, aircraft and bosses have rows of their own in
+// the statistics, every other category counts as a structure.
 // A member, in the frame of the structure with y=0 at the ground:
 //   id      a name of its own
 //   parts   part(...) as everywhere. With `fine:true` it is gone beyond 150 m
@@ -35,6 +37,12 @@ import {SteelView} from './steelwork-view.js'
 //   .shot(hit,'cut'|'round'|'shell'|'heavy'|'light',dir,share)   a hit of physics.ray
 //   .fell(structure,dir)                       it falls in that direction
 //   .near(p,r)                                 structures within r metres
+//   .drop(def,{p,q,v,w})                       comes in as one falling piece, with its
+//                                              middle at p, and is not in the list
+//   .shake(structure,power)                    an earthquake, power 0 to 1
+//   .dismount(member), .discard(piece)         takes it out of the world
+// A member has standing, hp, maxHp, mass, structure, p (its middle in the world) and,
+// once it has come loose, `wreck`: the piece that it falls with, {p,q,body,members}.
 // Events: steelBreak(p,size,dir,member), steelGroan(p,size,dir,piece),
 // tankRupture(p,radius,dir,member).
 
@@ -45,6 +53,7 @@ class Structures{
     this.list=[]
     this.wrecks=new Set()     // pieces that fall or have fallen
     this.fuses=[]             // members about to go up
+    this.torches=[]           // members that leak and burn
     this.view=new SteelView(this.list)
   }
   add(def){
@@ -57,6 +66,7 @@ class Structures{
   dismount(m){
     this.arena.physics.remove(m)
     m.standing=false
+    m.fallen=true
     m.structure.revision++
   }
   discard(w){
@@ -81,7 +91,12 @@ class Structures{
   shot(hit,type,dir,share){return shot(this,hit,type,dir,share)}
   blade(hit,energy,dir){return blade(this,hit,energy,dir)}
   struck(...contact){struck(this,...contact)}
+  under(block){under(this,block)}
+  press(m,unit){press(this,m,unit)}
+  ram(...blow){ram(this,...blow)}
+  shake(s,power){shake(this,s,power)}
   near(p,r){return this.list.filter(s=>Math.hypot(s.p.x-p.x,s.p.z-p.z)<r+s.radius)}
+  drop(def,pose){return dropped(this,buildStructure(def),pose)}
   // The members on the ground are cut on the side that it is to fall to.
   fell(s,dir){
     const way=vec(dir.x,0,dir.z).normalize()
@@ -91,13 +106,16 @@ class Structures{
   }
   step(dt){
     if(this.wrecks.size)advanceWrecks(this,dt)
-    if(this.fuses.length)advanceFires(this)
+    if(this.fuses.length||this.torches.length)advanceFires(this)
+  }
+  event(kind,p,size){
+    if(kind==='excavate')undermine(this,p,size)
   }
   place(scene){this.view.place(scene)}
   cast(shadows,reach){this.view.cast(shadows,reach)}
   measure(s){measure(s)}
   dispose(){
-    this.list.length=this.fuses.length=0
+    this.list.length=this.fuses.length=this.torches.length=0
     this.wrecks.clear()
     this.arena=null
   }

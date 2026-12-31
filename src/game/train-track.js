@@ -5,7 +5,7 @@ import {blame} from './score.js'
 
 // Which spans still carry a train. The steel belongs to steelwork.js. Here is
 // only a list of the spans that have come down, brought up to date whenever
-// steel breaks somewhere in the city.
+// something on the line has changed.
 const place={},DOWN=vec(0,-1),CRUSHING=1e4
 
 // A span that has left its place is gone for good.
@@ -22,11 +22,13 @@ export function loseSpan(line,i){
 
 const standing=(block,id)=>!!block?.ids.get(id)?.standing
 export function watchTrack(line){
-  if(!line.changed)return
-  line.changed=false
   const {arena}=line,{structures}=arena
   if(!structures?.list)return
-  line.steel??=structures.list.filter(s=>s.def.block!==undefined&&s.name==='viaduct')
+  const steel=line.steel??=structures.list.filter(s=>s.def.block!==undefined&&s.name==='viaduct')
+  let known=0
+  for(let i=0;i<steel.length;i++)known+=steel[i].revision
+  if(known===line.known)return
+  line.known=known
   for(const s of line.steel){
     const k=s.def.block,next=line.steel[(k+1)%blocks],i=(k+1)%blocks*BLOCK
     // The last span rests on the girder of the next structure.

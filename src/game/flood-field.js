@@ -1,4 +1,5 @@
 import {clamp} from './common.js'
+import {LANDS} from './world.js'
 import {NEAR,PAST,SPEED,FAST,arrivalAlong,smooth} from './flood-wave.js'
 
 // When the front gets to every place in the world and how much of it arrives
@@ -15,6 +16,16 @@ const NEVER=1e6
 // Where the wave comes from, and the way it runs.
 export const COURSES={south:[0,-1],east:[-1,0],west:[1,0]}
 
+// 1 on land, 0 at sea, and what lies between within 45 m of a quay.
+const NEAR_LAND=45
+function shoreward(x,z){
+  let least=NEAR_LAND
+  for(const a of LANDS){
+    const d=Math.hypot(Math.max(a.left-x,0,x-a.right),Math.max(a.top-z,0,z-a.bottom))
+    if(d<least)least=d
+  }
+  return 1-least/NEAR_LAND
+}
 const column=x=>clamp((x-left)/CELL-.5,0,nx-1.001)
 const line=z=>clamp((z-top)/CELL-.5,0,nz-1.001)
 function sample(grid,x,z){
@@ -31,6 +42,7 @@ export class FloodField{
     this.cost=new Float32Array(COUNT)
     this.time=new Float32Array(COUNT)
     this.gain=new Float32Array(COUNT).fill(1)
+    this.land=new Float32Array(COUNT)
     this.revision=0
     this.ready=false
     this.towers=new Set()
@@ -44,6 +56,7 @@ export class FloodField{
   along(x,z){return x*this.dx+z*this.dz-this.start}
   arrival(x,z){return this.ready?sample(this.time,x,z):arrivalAlong(this.along(x,z))}
   strength(x,z){return this.ready?sample(this.gain,x,z):1}
+  ashore(x,z){return this.ready?sample(this.land,x,z):shoreward(x,z)}
   inside(x,z){return this.solid[(line(z)+.5|0)*nx+(column(x)+.5|0)]===1}
   // The way the front runs here, into `out` with length 1.
   heading(x,z,out){
@@ -88,11 +101,12 @@ export class FloodField{
     for(let j=1;j<nz-1;j++){this.face(j);yield}
   }
   prepare(j){
-    const {solid,near,cost,time,dx,dz}=this,z=top+(j+.5)*CELL
+    const {solid,near,cost,time,land,dx,dz}=this,z=top+(j+.5)*CELL
     for(let i=0,n=j*nx;i<nx;i++,n++){
       const s=(left+(i+.5)*CELL)*dx+z*dz-this.start,edge=i===0||j===0||i===nx-1||j===nz-1
       const pace=s<-NEAR||s>PAST?FAST:SPEED
       time[n]=edge?arrivalAlong(s):NEVER
+      land[n]=shoreward(left+(i+.5)*CELL,z)
       cost[n]=CELL/(solid[n]?SEEP:edge||!near[n]?pace:pace*NARROW)
     }
   }
@@ -146,6 +160,18 @@ export class FloodField{
     time[n]=sum/count+.05
     gain[n]=most/count
     return true
+  }
+  // The same for the graphics card. Seconds are counted from the plain wave:
+  // half a float is not exact enough for the whole.
+  picture(){
+    const {time,gain,land,dx,dz}=this,data=new Float32Array(COUNT*4)
+    for(let j=0,n=0;j<nz;j++)for(let i=0;i<nx;i++,n++){
+      const x=left+(i+.5)*CELL,z=top+(j+.5)*CELL
+      data[n*4]=time[n]-arrivalAlong(x*dx+z*dz-this.start)
+      data[n*4+1]=gain[n]
+      data[n*4+2]=land[n]
+    }
+    return data
   }
   // Fallen buildings let the water through: their ground takes over from
   // what surrounds it, ring by ring.

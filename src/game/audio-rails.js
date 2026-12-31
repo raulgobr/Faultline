@@ -102,12 +102,26 @@ export const rails={
 
 const rail={deep:true,exposed:true,send:.5}
 export const railway={
-  trainHorn:{...rail,gate:1.2,sources:1,most:2,fade:1.6,weight:1.7,loud:()=>1.1,radius:()=>6,play(s){s.take('trumpets',{level:1.05,rate:random(.985,1.015)})}},
+  trainHorn:{...rail,gate:1.2,sources:1,most:2,fade:1.6,weight:1.7,loud:()=>1.1,radius:()=>6,play(s){s.take('trumpets',{level:.85,rate:random(.985,1.015)})}},
   trainBrake:{...rail,gate:1.4,sources:3,most:2,fade:2,weight:1.2,loud:()=>.6,radius:()=>4,play(s){
     s.take('squeal',{level:.6,rate:random(.94,1.05)})
     // Air for the cylinders goes in, and out again when it stands.
     s.sweep('air',3300,2400,.16,.6,0,.02,.6,.2)
     s.sweep('air',4200,2600,.24,.9,3.3,.006,.6,.25)
+  }},
+  trainDoors:{...rail,gate:.8,sources:5,most:2,fade:1,loud:()=>.3,radius:()=>8,play(s){
+    s.sweep('sine',932,932,.07,.34,0,.004,.68,.09)
+    s.sweep('sine',740,740,.08,.5,.24,.004,.68,.12)
+    s.sweep('air',900,1500,.13,.8,.3,.12,.5,.3)
+    s.take('knock',{level:.22,rate:.8,at:1.05})
+  }},
+  // A car that lies on its side slides on. It is heard again and again until
+  // it rests. The size is its speed.
+  trainScrape:{...rail,gate:.34,sources:3,most:3,fade:.5,loud:speed=>.7*limit(speed/12,.25,1.2),radius:()=>6,play(s){
+    const force=limit(s.size/12,.25,1.2)
+    s.take('squeal',{level:.34*force,rate:random(.42,.6)})
+    s.sweep('grit',1300,800,.9*force,.55,0,.04,.4,.2)
+    s.sweep('roar',260,140,.6*force,.6,0,.05,.5,.2)
   }},
   trainDerail:{...rail,gate:.7,sources:7,most:2,fade:2.4,weight:2.2,loud:()=>1.7,radius:()=>12,play(s){
     s.take('wreck',{level:1.6,rate:random(.93,1.02)})
@@ -120,59 +134,77 @@ export const railway={
   }}
 }
 
-// What the mixer reads of a train, whatever its owner calls it. Each car or the
-// whole train has a place `p`, and the speed is given in metres a second.
-const speedOf=o=>Math.abs(finite(o?.speed,finite(o?.velocity,o?.v?Math.hypot(finite(o.v.x),finite(o.v.y),finite(o.v.z)):0)))
-const carsOf=train=>train?.cars??train?.wagons??(train?.p?[train]:[])
-const STATION=34                  // metres around its platform in which a hall answers
+const STATION=40                  // metres around the middle of a platform in which its hall answers
+const FAR=620                     // metres at which nothing is left of a train
 const NAMES=['train','train deck','train motor','train idle']
 
+// Follows the row of cars whose nearest car is nearest to the listener. The rows
+// are those of train-run.js: {cars,v,doors}, only of cars that are on the rails.
 export class Railway{
   constructor(){this.from={level:1,rate:1,pan:0,distance:0,cut:20000};this.reset()}
-  reset(){this.look=0;this.train=null;this.spots=null;this.speed=0}
-  // The nearest car that still stands on its rails, and its train.
-  find(eye,trains){
+  reset(){
+    this.away=this.look=this.doors=0
+    this.last={car:null,d:0,t:-1}
+    this.rake=this.car=this.line=this.spot=null
+    this.halls=[]
+    this.hall=false
+  }
+  find(eye,rakes){
     let near=Infinity
-    this.train=this.car=null
-    for(const train of trains)for(const car of carsOf(train)){
-      if(!car?.p||car.fallen||car.derailed||car.wrecked)continue
+    this.rake=this.car=null
+    for(const rake of rakes)for(const car of rake.cars){
       const d=(car.p.x-eye.x)**2+(car.p.y-eye.y)**2+(car.p.z-eye.z)**2
-      if(d<near){near=d;this.train=train;this.car=car}
+      if(d<near){near=d;this.rake=rake;this.car=car}
     }
     return Math.sqrt(near)
   }
-  hush(loops){for(const name of NAMES)if(loops.live.has(name))loops.set(name,{level:0,smooth:.3})}
-  step(ear,loops,arena,player,t){
-    const trains=arena?.train?.trains
-    if(!trains?.length)return this.train&&(this.reset(),this.hush(loops))
-    const away=this.find(ear.eye,trains)
-    if(!this.car||away>620)return this.hush(loops)
-    const {from,car,train}=this,speed=speedOf(train)||speedOf(car),way=limit(speed/PACE,0,1.8)
+  // The line knows its stations by the metre. Here they are places in the city.
+  stations(line){
+    if(line!==this.line){
+      this.line=line
+      this.halls=(line.stations??[]).map(({s})=>line.at(s))
+    }
+    return this.halls
+  }
+  step(ear,loops,arena,t){
+    const line=arena?.train
+    if(!line?.rakes?.length)return loops.hush(NAMES)
+    const away=this.find(ear.eye,line.rakes)
+    if(!this.car||away>FAR)return loops.hush(NAMES)
+    const {from,car,rake}=this,speed=Math.abs(finite(rake.v)),way=limit(speed/PACE,0,1.8)
     if(t>=this.look){
       this.look=t+.13
       this.spot=place(ear,car.p,ear.towers,{radius:7,exposed:true})
-      this.hall=(arena.train.stations??[]).some(s=>s&&inside(s.p??s,ear.eye))
+      this.hall=ear.eye.y>4&&this.stations(line).some(p=>Math.hypot(p.x-ear.eye.x,p.z-ear.eye.z)<STATION)
     }
+    this.open(ear,rake,car)
     const {spot,hall}=this,riding=away<4
     from.pan=riding?0:spot.pan
     from.cut=riding?2600:spot.cut
     from.distance=spot.distance
     // Doppler of something forty metres long that passes at a walking distance
     // is small, but the ear misses it when it is not there.
-    from.rate=limit(1-(speed-this.speed>9?0:this.closing(ear,car,train))/343,.8,1.25)
-    this.speed=speed
+    from.rate=limit(1-this.leaving(ear,car,t)/343,.8,1.25)
     const near=riding?.7:spot.high,low=spot.low,echo=hall?.6:.16
-    loops.set('train',{texture:'wheels',hz:760,q:.12,level:1.15*way**.8*near,pitch:limit(way,.34,1.5),smooth:.1,from,solid:true,send:echo})
+    loops.set('train',{texture:'wheels',hz:760,q:.12,level:.85*way**.8*near,pitch:limit(way,.34,1.5),smooth:.1,glide:.25,from,solid:true,send:echo})
     // Only the girders carry far. Seen from the street they are what roars.
-    loops.set('train deck',{texture:'roar',hz:120,q:.2,level:.8*way**1.1*low*(hall?1.3:1),pitch:.75+.35*way,smooth:.14,from,solid:true,send:.14})
-    loops.set('train motor',{texture:'whine',hz:900,q:.5,level:(.05+.09*limit(way,0,1))*near*(speed>.4?1:0),pitch:.12+.42*way,smooth:.12,from})
-    loops.set('train idle',{texture:'grid',hz:240,q:.2,level:.16*near*(1-limit(way*3,0,.8)),smooth:.3,from})
+    loops.set('train deck',{texture:'roar',hz:120,q:.2,level:.42*way**1.1*low*(hall?1.3:1),pitch:.75+.35*way,smooth:.14,glide:.25,from,solid:true,send:.14})
+    loops.set('train motor',{texture:'whine',hz:900,q:.5,level:(.03+.045*limit(way,0,1))*near*(speed>.4?1:0),pitch:.12+.42*way,smooth:.12,from})
+    loops.set('train idle',{texture:'grid',hz:240,q:.2,level:.1*near*(1-limit(way*3,0,.8)),smooth:.3,from})
   }
-  closing(ear,car,train){
-    const v=car.v??train.v
-    if(!v)return 0
-    const x=car.p.x-ear.eye.x,y=car.p.y-ear.eye.y,z=car.p.z-ear.eye.z,d=Math.max(6,Math.hypot(x,y,z))
-    return ((finite(v.x)-finite(ear.dx))*x+(finite(v.y)-finite(ear.dy))*y+(finite(v.z)-finite(ear.dz))*z)/d
+  // Two notes and the leaves slide, on opening and again before they close.
+  open(ear,rake,car){
+    const doors=finite(rake.doors),{last}=this
+    if(last.rake===rake&&(doors>0&&!this.doors||doors<1&&this.doors===1))ear.play('trainDoors',car.p,1)
+    last.rake=rake
+    this.doors=doors
+  }
+  // Metres per second at which the car leaves the listener, measured.
+  leaving(ear,car,t){
+    const {last}=this,{p}=car,{eye}=ear,d=Math.max(6,Math.hypot(p.x-eye.x,p.y-eye.y,p.z-eye.z)),dt=t-last.t
+    const same=last.car===car&&dt>.001&&dt<.4,away=same?limit((d-last.d)/dt,-90,90):0
+    Object.assign(last,{car,d,t})
+    this.away=same?this.away+(away-this.away)*.5:0
+    return this.away
   }
 }
-const inside=(p,eye)=>Number.isFinite(p?.x)&&Math.hypot(p.x-eye.x,p.z-eye.z)<STATION&&Math.abs(finite(p.y,8)+2-eye.y)<9

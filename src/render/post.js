@@ -36,7 +36,8 @@ export class Post{
     this.ctx.mark('mask')
     return this.mask.render(frame,g,lit,this.meter.texture)
   }
-  render(frame,g,hdr){
+  // `rain` is laid over the filtered picture: drops are too quick for the filter.
+  render(frame,g,hdr,rain=null){
     const {ctx,bloom,meter}=this,gl=ctx.gl
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
@@ -48,7 +49,7 @@ export class Post{
     meter.render(frame,bloom.smallest.texture,g.depth)
     bloom.spread()
     ctx.mark('finish')
-    this.finish.render(frame,this.filter.picture,bloom,meter.texture)
+    this.finish.render(frame,this.filter.picture,bloom,meter.texture,rain)
     if(frame.visor>0)this.mask.frame()
     gl.enable(gl.DEPTH_TEST)
     gl.depthMask(true)
