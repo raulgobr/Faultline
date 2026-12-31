@@ -7,6 +7,7 @@ import {interrupt,letGo,trip,startle} from './crowd-mood.js'
 import {inView} from './spawn-sight.js'
 import {refuge} from './crowd-routing.js'
 import {underWay} from './crowd-motion.js'
+import {hearIndoors} from './tenant-hit.js'
 
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,shotgun:27,pierce:24,enemyShot:21,rifle:24,cannon:38,tankShot:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
@@ -119,6 +120,7 @@ export function event(crowd,kind,p,size=1,dir=null,obj=null){
     crowd.nextMinor=crowd.time+.12
   }
   crowd.army?.hear(kind,p)
+  if(!minor)hearIndoors(crowd,kind,p,size)
   crowd.danger.event(kind,p,size,dir,obj)
   if(kind==='blast')crowd.smoke.blast(p,size)
   hear(crowd,p,radius+Math.min(18,size),kind==='blast'?size*1.7:0)

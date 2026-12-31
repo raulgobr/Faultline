@@ -49,6 +49,9 @@ export const doors=[
   {eval:visit(13,17)},
   spot('top-landing','landing'),spot('roof-exit','roof-exit'),spot('roof-door','roof-door',62),
   {eval:visit(67,0)},
-  spot('house-hall','hall'),spot('house-stairs','stairs-door')
+  spot('house-hall','hall'),spot('house-stairs','stairs-door'),
+  // Three by four bays: the stairs begin at the other end of their well.
+  {eval:visit(105,0)},
+  spot('turned-hall','hall'),spot('turned-stairs','stairs-door'),spot('turned-landing','landing'),spot('turned-way-out','way-out')
 ]
 export {still}

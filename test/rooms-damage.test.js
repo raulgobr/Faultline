@@ -39,7 +39,7 @@ test('strips beside a hole know which way their wall runs, and what flies out of
     assert.ok(pieces.length>2&&pieces.every(a=>Math.floor(a.param/1048576)===(thinX?1:2)&&a.param%1048576===4000))
   }
   const fx=new Effects()
-  fx.emit('shatter',vec(0,2,0),2,vec(0,0,1),{glazing:0,colors:[0xffffff]})
+  fx.emit('shatter',vec(0,2,0),2,vec(0,2,3),vec(0,0,1),{glazing:0,colors:[0xffffff]})
   assert.ok(fx.chips.length>2&&fx.chips.every(a=>a.color===0xffffff&&Math.max(a.s.x,a.s.y,a.s.z)<.22))
 })
 

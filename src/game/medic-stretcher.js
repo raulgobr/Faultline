@@ -17,6 +17,12 @@ const GRIP=.43 // from the end of the stretcher to whoever holds it there
 const LATE=40,CLOSE=5
 // Metres that a stretcher needs to each side, and how fast it gives way.
 const SLIM=.42,SWERVE=2.4
+// Seconds until it has rolled in through the doors, or out, and until it
+// stands in line with them.
+const ROLL=2.4,SWING=1.3
+const PLACES=[[1,1],[-1,1],[1,0],[-1,0]]
+// Whoever gets no further with it puts it down if they are as close as this.
+const ENOUGH=2.4
 const spot=vec(),ahead=vec()
 
 export class StretcherTeam extends Team{
@@ -45,20 +51,24 @@ export class StretcherTeam extends Team{
       this.medics.gear.push(this.litter.deck,this.litter.legs)
       this.clatter()
     }
-    this.slide=Math.max(0,this.slide-dt/1.4)
+    this.slide=Math.max(0,this.slide-dt/ROLL)
     this.place(this.slide)
-    this.go(this.mateGoal,this.at(0,Math.max(BEHIND,OUT+(BAY-OUT)*smooth(this.slide)+LENGTH+GRIP)),2,.1,0,null,true)
+    this.go(this.mateGoal,this.foot(1),3.2,.1,0,null,true)
     mate.tow=-1
     if(this.slide)return
     this.aim(b)
     this.enter(this.bring,t)
   }
   // Where the stretcher will stand: beside them, its head to the ambulance.
+  // Along a wall only one side is left, or the space before them.
   aim(b){
     const {lead,litter}=this
     ahead.set(b.p.x-litter.p.x,0,b.p.z-litter.p.z).normalize()
     const side=(lead.p.x-b.p.x)*-ahead.z+(lead.p.z-b.p.z)*ahead.x>0?-1:1
-    this.park.set(b.p.x-ahead.z*side*.95,0,b.p.z+ahead.x*side*.95).addScaledVector(ahead,LENGTH+GRIP)
+    for(const [turn,past] of PLACES){
+      this.park.set(b.p.x-ahead.z*side*turn*.95,0,b.p.z+ahead.x*side*turn*.95).addScaledVector(ahead,(LENGTH+GRIP)*past)
+      if(this.free(this.park))return
+    }
   }
   bring(dt,t){
     const {mate,patient:b}=this
@@ -67,7 +77,8 @@ export class StretcherTeam extends Team{
     this.go(this.mateGoal,this.park,3.1,.3)
     mate.tow=-1
     this.tow(mate,-1,dt)
-    if(near(mate,this.mateGoal)||t>this.began+LATE)this.enter(this.lift,t)
+    const stuck=mate.squeeze>this.crowd.time&&sq(b.p.x-this.litter.p.x,b.p.z-this.litter.p.z)<ENOUGH*ENOUGH
+    if(near(mate,this.mateGoal)||stuck||t>this.began+LATE)this.enter(this.lift,t)
   }
   // Down with it, over they go, and up again.
   lift(dt,t){
@@ -149,25 +160,36 @@ export class StretcherTeam extends Team{
       return this.goHome(t)
     }
     this.slide=0
+    this.round=0
     this.enter(this.load,t)
+  }
+  // Where whoever pulls it out (1) or pushes it in (-1) walks to meanwhile.
+  foot(way){
+    const k=this.slide,speed=6*k*(1-k)*(OUT-BAY)/ROLL
+    return this.at(0,Math.max(BEHIND,OUT+(BAY-OUT)*smooth(k)+LENGTH+GRIP+way*lag(speed)))
   }
   // In through the doors, head first, as soon as somebody is there to push.
   // Nothing interrupts these few seconds.
   load(dt,t){
-    const {litter,mate}=this
-    this.go(this.leadGoal,this.at(1.65,HALF+.8),2.4,.3)
-    mate.tow=this.slide<.85&&this.holds(mate)?1:0
-    if(this.slide===0&&(t<this.began+.9||!this.holds(mate)&&t<this.began+4)){
-      const k=Math.min(1,dt/Math.max(dt,this.began+.9-t))
+    const {litter,mate}=this,{dir}=litter,pushes=this.holds(mate)&&mate.face.x*dir.x+mate.face.z*dir.z>.7
+    // Beside it, clear of the open door.
+    this.go(this.leadGoal,this.at(1.25,HALF+1.5),2.4,.3)
+    mate.tow=pushes?1:0
+    // It swings round to the doors. Whoever is not at its foot end by then
+    // walks to a place behind it (1) and comes up from there, facing it (2).
+    const swung=this.began+SWING
+    if(!this.round&&t>=swung)this.round=pushes?2:1
+    if(this.round===1&&near(mate,this.go(this.mateGoal,this.at(0,OUT+LENGTH+GRIP+.6),3.2,.2,0,null,true),.05))this.round=2
+    if(this.round!==1)this.go(this.mateGoal,this.foot(-1),3.2,.1,0,null,true)
+    if(this.slide===0&&(t<swung||!pushes&&t<swung+5)){
+      const k=Math.min(1,dt/Math.max(dt,swung-t))
       litter.p.lerp(this.at(0,OUT),k)
-      litter.dir.lerp(ahead.set(0,0,-1).applyQuaternion(this.u.q),k).setY(0).normalize()
+      dir.lerp(ahead.set(0,0,-1).applyQuaternion(this.u.q),k).setY(0).normalize()
       this.settle(dt)
     }else{
-      this.slide=Math.min(1,this.slide+dt/2.1)
+      this.slide=Math.min(1,this.slide+dt/ROLL)
       this.place(this.slide)
     }
-    const rear=this.slide?OUT+(BAY-OUT)*smooth(this.slide):OUT
-    this.go(this.mateGoal,this.at(0,Math.max(BEHIND,rear+LENGTH+GRIP)),2.6,.1,0,null,true)
     if(this.slide<1)return
     this.clatter()
     this.lostRider()

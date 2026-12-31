@@ -185,14 +185,14 @@ test('no skin is left below the clothes at the hips, where it came through while
 test('the neck reaches down into every collar, so that no dark gap shows between them',()=>{
   const SECTORS=16,DEEP=.015
   for(const m of models){
-    const [near]=m.levels,edge=new Array(SECTORS).fill(0),skin=new Array(SECTORS).fill(9),hidden=new Array(SECTORS).fill(false)
+    const [near]=m.levels,edge=new Array(SECTORS).fill(0),skin=new Array(SECTORS).fill(9),hair=new Array(SECTORS).fill(9),masked=new Array(SECTORS).fill(false)
     const look=([x,y,z],isSkin,isHair)=>{
       const middle=.005+(y-1.45)*.24,s=Math.floor((Math.atan2(x,z-middle)/(2*Math.PI)+1)*SECTORS)%SECTORS
       if(y<1.36||y>1.62||Math.hypot(x,z-middle)>.115)return
-      // Nobody sees the neck below long hair or a mask.
-      if(isHair?y<1.48:!isSkin&&y>1.55)hidden[s]=true
+      if(isHair)hair[s]=Math.min(hair[s],y)
       else if(isSkin)skin[s]=Math.min(skin[s],y)
-      else if(!isHair&&y<1.54)edge[s]=Math.max(edge[s],y)
+      else if(y>1.55)masked[s]=true
+      else if(y<1.54)edge[s]=Math.max(edge[s],y)
     }
     // Faces are large at the neck, so points all over them are looked at.
     for(let i=0;i<near.index.length;i+=3){
@@ -201,7 +201,8 @@ test('the neck reaches down into every collar, so that no dark gap shows between
       for(let u=0;u<=8;u++)for(let v=0;v<=8-u;v++)look(a.map((x,k)=>(x*(8-u-v)+b[k]*u+c[k]*v)/8),bare(near,t[0]),finish===FINISH.hair)
     }
     edge.forEach((y,s)=>{
-      if(y&&!hidden[s])assert.ok(skin[s]<y-DEEP,`${m.name}: the skin ends at ${skin[s].toFixed(3)} m, the collar at ${y.toFixed(3)} m in direction ${s}`)
+      // Hair that hangs down to the collar hides the neck, and so does a mask.
+      if(y&&!masked[s]&&hair[s]>y)assert.ok(skin[s]<y-DEEP,`${m.name}: the skin ends at ${skin[s].toFixed(3)} m, the collar at ${y.toFixed(3)} m in direction ${s}`)
     })
   }
 })
@@ -229,4 +230,17 @@ test('at least fourteen adults cover every role and both sexes, all with their o
   }
   assert.equal(new Set(people.models.map(m=>m.name)).size,people.models.length)
   for(const sex of ['male','female'])assert.ok(people.models.some(m=>m.sex===sex))
+})
+test('a belt lies close on the trousers all around and does not stand off like a hoop',()=>{
+  const SECTORS=16,CLOSE=.018
+  for(const name of ['pensioner','engineer']){
+    const {levels:[near]}=models.find(m=>m.name===name),belt=new Array(SECTORS).fill(0),worn=new Array(SECTORS).fill(0)
+    near.p.forEach(([x,y,z],i)=>{
+      if(near.bones[i][0]>2&&near.bones[i][0]<11)return // hands
+      const s=Math.round((Math.atan2(x,z)/(2*Math.PI)+1)*SECTORS)%SECTORS,r=Math.hypot(x,z)
+      if(near.finish[i]===FINISH.gear&&y>.98&&y<1.03)belt[s]=Math.max(belt[s],r)
+      if(near.finish[i]===FINISH.trousers&&y>.94&&y<1.03)worn[s]=Math.max(worn[s],r)
+    })
+    belt.forEach((r,s)=>assert.ok(r&&r<worn[s]+CLOSE,`${name}: the belt reaches ${r.toFixed(3)} m in direction ${s}, the trousers ${worn[s].toFixed(3)} m`))
+  }
 })

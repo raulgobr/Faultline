@@ -13,6 +13,12 @@ const none=[]
 // distance (squared) a driver decides on every fourth tick and holds that
 // acceleration in between, so the car itself still moves on each tick.
 const attentive=120**2,stride=4
+// Outside the picture, but not right beside the player, and far away from him,
+// a calm driver looks half as often. The picture is this wide (a cosine), with
+// room for a quick turn of the head.
+const beside=60**2,remote=240**2,WIDE=.35
+// Around a landing craft (metres, squared) everyone stays as awake as ever.
+const ashore=120**2
 
 // Fastest approach that still leaves room for the cars ahead. The grid keeps
 // each lane in travelling order. A loose list of peers is searched in full.
@@ -127,6 +133,30 @@ function think(arena,car,dt,look){
   }else if(uneasy)alarm.steer(car,look)
 }
 
+// Whoever is on the street of a siren, turns into it or comes to a junction
+// that is kept free for it. The player clears his way with one as well. And
+// whoever is near the place where a landing craft comes ashore.
+function inTheWay(car,{alarm,landings,trafficGrid:grid}){
+  if(landings)for(const {p} of landings)if((p.x-car.p.x)**2+(p.z-car.p.z)**2<ashore)return true
+  const sirens=alarm?.sirens
+  if(!sirens?.count)return false
+  if(sirens.streets[car.street].length||car.turn&&sirens.streets[car.turn.street].length)return true
+  return grid.inBox[grid.junction(car,Math.ceil(car.along/PITCH))]===3
+}
+function outOfSight(player,{x,y,z},origin,d){
+  if(!player?.dir)return false
+  const {dir}=player,ahead=(x-origin.x)*dir.x+(y-origin.y)*dir.y+(z-origin.z)*dir.z
+  return ahead<0||ahead*ahead<WIDE*WIDE*d
+}
+// Ticks from one decision of a driver to the next.
+function rhythm(car,d,origin,arena){
+  const near=d<attentive,{trafficGrid:grid}=arena,{player}=grid
+  const seldom=(near?d>beside&&!player?.traffic?.aboard:d>remote)&&outOfSight(player,car.p,origin,d)
+  if(near&&!seldom||car.active||car.serial==null||car.speed&&(car.nerve?.drill||!grid.quiet(car)))return 1
+  const often=near?1:stride
+  return seldom&&!(car.speed&&(car.nerve||car.sway||car.lean||inTheWay(car,arena)))?often*2:often
+}
+
 export function advanceTraffic(arena,dt,origin){
   const {cars,trafficGrid:grid,physics}=arena
   const tick=grid.tick=(grid.tick??0)+1
@@ -135,20 +165,14 @@ export function advanceTraffic(arena,dt,origin){
   physics.guides?.update(arena,dt)
   replaceLost(arena)
   for(let i=0;i<cars.length;i++){
-    const car=cars[i],{p}=car
-    const near=p.distanceToSquared(origin)<attentive
-    if(watch&&near)watch.watch(car,player.eye)
-    const phase=(tick+car.serial)%stride
-    if(near||car.active||car.serial==null||car.speed&&(car.nerve?.drill||!grid.quiet(car))){
-      if(!car.active&&car.speed)think(arena,car,dt,dt)
-      car.sliced=false
-      updateCar(car,origin,dt,physics)
-    }else if(phase&&car.sliced)coast(car,dt)
-    else{
-      const look=(stride-phase)*dt
-      if(car.speed)think(arena,car,dt,look)
-      car.sliced=true
-      updateCar(car,origin,look,physics)
-    }
+    const car=cars[i],d=car.p.distanceToSquared(origin)
+    if(watch&&d<attentive)watch.watch(car,player.eye)
+    const ticks=rhythm(car,d,origin,arena),phase=(tick+car.serial)%ticks
+    // Whoever has to look more often from now on does so right away.
+    if(phase&&car.rhythm===ticks){coast(car,dt);continue}
+    const look=(ticks-(phase||0))*dt
+    if(!car.active&&car.speed)think(arena,car,dt,look)
+    car.rhythm=ticks
+    updateCar(car,origin,look,physics)
   }
 }

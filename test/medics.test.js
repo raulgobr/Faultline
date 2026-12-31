@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
+import {cell} from '../src/game/crowd-grid.js'
 import {MOOD} from '../src/game/crowd-mood.js'
 import {inView} from '../src/game/spawn-sight.js'
 import {FallPose} from '../src/game/crowd-pose.js'
@@ -418,8 +419,10 @@ test('MEDICS-29 hands are on the bars of the stretcher, and somebody pushes it i
   }))
   assert.ok(s.run(90,()=>crew.job===crew.roll&&crew.mate.tow===1&&s.arena.time>crew.began+2)<Infinity)
   assert.ok(gap(crew.lead,1)<.17&&gap(crew.mate,-1)<.17,`${gap(crew.lead,1)} ${gap(crew.mate,-1)}`)
-  assert.ok(s.run(60,()=>crew.job===crew.load&&crew.slide>.05)<Infinity)
-  assert.equal(crew.mate.tow,1)
+  assert.ok(s.run(60,()=>crew.job===crew.load&&crew.slide>.4)<Infinity)
+  const {mate,litter:{dir}}=crew
+  assert.equal(mate.tow,1)
+  assert.ok(mate.face.x*dir.x+mate.face.z*dir.z>.9&&gap(mate,-1)<.2,`${gap(mate,-1)}`)
 })
 
 test('MEDICS-30 the arm beside the patient holds them up, not the one across the own back',()=>{
@@ -433,4 +436,36 @@ test('MEDICS-30 the arm beside the patient holds them up, not the one across the
   const side=p=>p.x*(b.p.x-m.p.x)+p.z*(b.p.z-m.p.z)
   for(const i of [3,9])assert.ok(side(points[i])*side(points[i+1])>0,'the elbow stays on the side of its shoulder')
   assert.ok(points.some((p,i)=>i%6===5&&side(p)>.2*flat(b.p,m.p)),'and one hand reaches the patient')
+})
+
+test('MEDICS-31 the stretcher finds a place although the patient lies along a wall',()=>{
+  for(const z of [54,66,78]){
+    const s=rescueScene(vec(-6,1.7,72)),a=s.walker(8,z),crew=onScene(s,a),{x}=a.p
+    // The front of a building, a step beyond the patient.
+    const b={x:x+6,z,w:10,d:60,rows:[1],top:40},block=s.crowd.blocks.get(cell(x,z))
+    s.crowd.blocks.set(cell(x,z),{...block,towers:[b]})
+    let inside=0
+    const took=s.run(60,()=>{
+      if(crew.job===crew.lift&&crew.litter.p.x>x+1)inside++
+      return crew.job===crew.roll
+    })
+    assert.ok(took<34&&!inside,`${z}: ${took} s, ${inside} steps in the wall`)
+  }
+})
+
+test('MEDICS-32 a crew that had to stop round the corner still gets to them',()=>{
+  const s=rescueScene(vec(-6,1.7,72)),dead=s.walker(8,88),b={x:28,z:84,w:30,d:30,rows:[1],top:40}
+  s.run(.2)
+  s.kill(dead)
+  const crew=onScene(s),{blocks}=s.crowd,key=cell(28,84)
+  blocks.set(key,{...blocks.get(key),towers:[b]})
+  s.arena.physics.ray=(from,dir,far)=>{
+    for(let d=0;d<far;d+=.25)
+      if(Math.abs(from.x+dir.x*d-b.x)<b.w/2&&Math.abs(from.z+dir.z*d-b.z)<b.d/2)return {obj:{kind:'tower'}}
+    return null
+  }
+  const a=s.wound(s.walker(20,65),true)
+  assert.ok(!s.arena.physics.ray(crew.u.p,vec(1,0,0),9)&&crew.u.p.z>74,'the ambulance stands in the other street')
+  assert.ok(s.run(50,()=>crew.patient===a&&crew.lead.partner===a)<Infinity,'they go to them')
+  assert.ok(s.run(95,()=>s.score.rescued)<Infinity,'and take them along')
 })

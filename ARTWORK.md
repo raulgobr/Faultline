@@ -144,13 +144,12 @@ The bodies start from [MakeHuman](https://github.com/makehumancommunity/makehuma
 | `3dobjs/base.obj` | body, eyes, and the smooth hull from which the clothes are cut |
 | `targets/` | age, sex, weight, muscles, proportions and the shape of each face |
 | `rigs/default_weights.mhw` | how the skin follows the bones, reduced to the 17 bones of the game |
-| `eyes/materials/brown_eye.png` | the white and the iris, recoloured |
 
 Everything else is made by the scripts in `tools/people/`:
 
 - The bodies are turned from the pose of MakeHuman into the rest pose of the game, 1.75 m tall with hanging arms.
 - Jackets, coats, trousers, skirts, hoods, collars, shoes, hair, helmets, vests, pouches and all other gear are cut, draped or built by the scripts. No clothes or hair of MakeHuman are used, and nothing from its separate asset repositories.
-- Skin, brows, lips, lids, beards, hair, cloth and camouflage are painted by the scripts. The shade in folds and under collars is baked in.
+- Skin, eyes, brows, lips, lids, beards, hair, cloth and camouflage are painted by the scripts. The shade in folds and under collars is baked in.
 - Skin below clothes is taken out, and each person is reduced to about 5000, 1400 and 350 triangles.
 
 There are no real insignia. The only words in the pictures are POLICE, FIRE and MEDIC.
