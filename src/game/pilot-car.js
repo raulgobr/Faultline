@@ -138,12 +138,14 @@ function seatOf(obj,out){
   return out.set(0,obj.s.y*.5+.3,-obj.s.z*.06).applyQuaternion(obj.q).add(obj.p)
 }
 
-// Without a driver it rolls on until it stands. See arena.step().
+// `arena.rolling` holds every car that stands on its own tyres. Without a driver it
+// rolls on until it stands, or until the city takes it away. See arena.step().
 const free={side:0,forward:0,power:0,hand:false,loose:false}
 export function rollOut(arena,dt){
   const list=arena.rolling
   for(let i=list.length-1;i>=0;i--){
     const {obj,until}=list[i],{tyres}=obj
+    if(obj===arena.physics.driven)continue
     if(tyres&&obj.body&&!obj.wrecked&&!obj.submerged){
       rollOn(arena,obj,free,dt)
       obj.velocity=tyres.speed
@@ -175,13 +177,14 @@ export const wheels={
   },
   enter(arena,player,obj){
     if(!usable(arena,obj))return null
-    const i=arena.rolling?.findIndex(a=>a.obj===obj)??-1
+    const rolling=arena.rolling??=[],i=rolling.findIndex(a=>a.obj===obj)
     if(i>=0){
       letStand(arena,obj)
-      arena.rolling.splice(i,1)
+      rolling.splice(i,1)
     }
     const craft=obj.vehicle?takeCar(arena,player,obj):takeUnit(arena,obj)
     putOn(arena,obj)
+    rolling.push({obj,until:0})
     seatOf(obj,player.eye)
     return Object.assign(craft,{carry:1,v:vec(),idle:IDLE,lean:0,burning:false,horn:0,look:0,rub:0,smoke:0})
   },
@@ -193,6 +196,7 @@ export const wheels={
     if(player.craft!==craft)return
     if(!turnOver(obj,!!controls.forward,dt)){
       clearRoad(arena,craft,dt)
+      if(player.craft!==craft)return
       rollOn(arena,obj,{side:controls.side,forward:controls.forward,power,hand:controls.rise>0,loose:controls.boost},dt)
     }
     const {tyres}=obj
@@ -216,7 +220,7 @@ export const wheels={
     seatOf(obj,player.eye)
   },
   view(player,craft,view,arena){
-    const {s}=craft.obj,frame=craft.frame??={height:s.y*.5+.5,back:3.2+s.z*.72,lift:.5+s.y*.22,reach:s.z*.5+.9}
+    const {s}=craft.obj,frame=craft.frame??={height:s.y*.5+.45,back:3.9+s.z*.95,lift:.2+s.y*.22,reach:s.z*.5+.9}
     chase(arena,craft,view,frame)
   },
   leave(arena,player,craft){
@@ -228,7 +232,7 @@ export const wheels={
         obj.offDuty=true
       }
       arena.physics.sync()
-      ;(arena.rolling??=[]).push({obj,until:arena.time+ROLLING})
+      arena.rolling.find(a=>a.obj===obj).until=arena.time+ROLLING
     }
     stepOut(arena,player,obj)
   },

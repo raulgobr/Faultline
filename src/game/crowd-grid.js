@@ -75,6 +75,86 @@ export class TileGrid{
   values(){return this.used.values()}
 }
 
+// Lists per tile in plain numbers. A tile starts a chain of entries, each entry
+// names its owner and the next entry, and entry 0 ends every chain. Following
+// one touches three small tables instead of a scattered object per member.
+export class Chains{
+  constructor(){
+    this.heads=new Int32Array(SPAN)
+    this.next=new Int32Array(1)
+    this.owner=new Int32Array(1)
+    this.spare=0
+  }
+  grow(){
+    const from=this.next.length,size=Math.max(512,from*2)
+    const next=new Int32Array(size),owner=new Int32Array(size)
+    next.set(this.next)
+    owner.set(this.owner)
+    // Entries that nobody uses form a chain of their own.
+    for(let e=from;e<size-1;e++)next[e]=e+1
+    this.next=next
+    this.owner=owner
+    this.spare=from
+  }
+  add(at,who){
+    if(!this.spare)this.grow()
+    const {heads,next}=this,e=this.spare
+    this.spare=next[e]
+    this.owner[e]=who
+    next[e]=heads[at]
+    heads[at]=e
+  }
+  remove(at,who){
+    const {heads,next,owner}=this
+    let e=heads[at],before=0
+    while(e&&owner[e]!==who){before=e;e=next[e]}
+    if(!e)return
+    if(before)next[before]=next[e]
+    else heads[at]=next[e]
+    next[e]=this.spare
+    this.spare=e
+  }
+}
+
+// Everyone on foot, by tile. Every driver and every walker asks who is near,
+// and the answer is mostly nobody. The bins hold the people themselves. Beside
+// them, the chains and `places` (x and z of everybody, by their number) answer
+// that question without opening anyone's record.
+// Whoever moves a person calls Crowd.index() afterwards. Only a car may push
+// somebody aside in between, at most SLACK metres until their next step.
+export const SLACK=2.5
+export class LiveGrid extends TileGrid{
+  constructor(){
+    super()
+    this.chains=new Chains()
+    this.places=new Float64Array(4096)
+    this.people=[]
+  }
+  // Index of a tile in the flat tables. Far out over the bay it is outside.
+  static at(key){return key+ORIGIN}
+  enter(key,a){
+    this.add(key,a)
+    this.people[a.id]=a
+    const at=key+ORIGIN
+    if(at>=0&&at<SPAN)this.chains.add(at,a.id)
+  }
+  leave(key,a){
+    this.delete(key,a)
+    this.people[a.id]=null
+    const at=key+ORIGIN
+    if(at>=0&&at<SPAN)this.chains.remove(at,a.id)
+  }
+  place({id,p}){
+    if(2*id>=this.places.length){
+      const places=new Float64Array(Math.max(4*id,2*this.places.length))
+      places.set(this.places)
+      this.places=places
+    }
+    this.places[2*id]=p.x
+    this.places[2*id+1]=p.z
+  }
+}
+
 const walk=PITCH*.5-10.74
 const ids=[-1,1]
 

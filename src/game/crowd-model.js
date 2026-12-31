@@ -6,6 +6,7 @@ import {stance,headTurn,turnChest,turnHead,leg,arm,hipJoint,knee,ankle,sole,shou
 import {drawFallen} from './crowd-fallen.js'
 import {LEAN,BONE} from './crowd-bones.js'
 import * as weapon from './crowd-weapons.js'
+import {equip,wearHat} from './crowd-gear.js'
 
 export {FallPose,pedestrianHead} from './crowd-pose.js'
 export const BLACK=0x202126
@@ -34,9 +35,11 @@ export class CrowdRig extends PartPool{
   }
   // Clothes on the upper body. Every piece shares the frame of the chest.
   torso(frame,style,look,lod){
-    if(this.bodies){
-      this.bodies.trunkAt(frame)
+    const {bodies}=this
+    if(bodies){
+      bodies.trunkAt(frame)
       this.luggage(frame,style,look)
+      if(bodies.plain&&bodies.fine&&!look.civilian)equip(this,frame,style,look)
       return null
     }
     // A safety vest or body armour covers the trunk and leaves the sleeves.
@@ -84,13 +87,15 @@ export class CrowdRig extends PartPool{
   }
   // Skin, hair, eyes and headwear on the rigid frame of the skull.
   head(frame,style,look,lod){
-    if(this.bodies){
-      this.bodies.skullAt(frame)
+    const {bodies}=this
+    if(bodies){
+      bodies.skullAt(frame)
+      if(look.hat&&bodies.plain&&bodies.fine)wearHat(this,frame,look)
       return
     }
     this.bodyPart='head'
     this.put(frame,0,0,0,.168,.262,.21,style.skin,lod===0?'face':lod===1?'midHead':'farHead',SKIN)
-    const hat=look.hat==='helmet'?'helmet':look.hat?'cap':null
+    const hat=look.hat==='cap'?'cap':look.hat?'helmet':null
     if(look.hair&&hat!=='helmet')
       this.put(frame,0,0,0,.168,.262,.21,style.hair,lod===0?look.hair:lod===1?look.farHair:'farHair',HAIR)
     if(hat)hat==='cap'?this.put(frame,0,.085,.03,.2,.115,.3,look.hatColor,'cap',CLOTH):
@@ -184,7 +189,7 @@ export class CrowdRig extends PartPool{
       if(lod===2&&steady(a)&&bodies.again(a,pose.p))return this.carry(a,pose.p)
       bodies.start(a)
     }
-    if(a.dead){
+    if(a.dead||a.ragdoll){
       // A smooth body needs its knees and elbows at any distance.
       drawFallen(this,a,bodies?Math.min(lod,1):lod)
       if(bodies?.posed)weapon.dropped(this,a,outfit(a.style,a.occupation??a.role),bodies.joints[BONE.handR],lod)

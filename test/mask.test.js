@@ -122,15 +122,18 @@ test('In heavy traffic the nearest twenty count, and whoever left the list is le
 
 // A point of the world as the shader sees it from the first body.
 const local=({data},p)=>[0,4,8].map(o=>data[o]*p.x+data[o+1]*p.y+data[o+2]*p.z+data[o+3])
-const [WARMTH,ALONG,WHEELS]=[15,17,23]
+const [HALF,WARMTH,ALONG,WHEELS]=[14,15,17,23]
 test('Engines are in front in cars, in the back of tanks and at the stern of ships',()=>{
   const turn=rot(0,.7,0),at=(s,more)=>({p:vec(4,1,-30),q:turn,s,hp:50,occupied:true,...more})
   const front=(o,x,z)=>vec(x,0,z).applyQuaternion(turn).add(o.p)
-  const sedan=at(vec(1.8,1.5,4.4),{kind:'car'}),tank=at(vec(3.6,3,7.4),{kind:'tank',military:true}),ship=at(vec(42,6,10),{kind:'boat'})
-  for(const [o,nose,behind] of [[sedan,front(sedan,0,-2.2),false],[tank,front(tank,0,-3.7),true],[ship,front(ship,21,0),true]]){
+  const sedan=at(vec(1.8,1.5,4.4),{kind:'car'}),tank=at(vec(3.6,3,7.4),{kind:'tank',military:true})
+  const ship=at(vec(42,6,10),{kind:'boat'}),skiff=at(vec(8.2,1.6,2.6),{kind:'boat'})
+  for(const [o,nose,behind] of [[sedan,front(sedan,0,-2.2),false],[tank,front(tank,0,-3.7),true],[ship,front(ship,21,0),true],[skiff,front(skiff,4.1,0),true]]){
     const warm=list({cars:[o]}),[x,y,z]=local(warm,nose)
     assert.ok(Math.hypot(x,y)<1e-4&&Math.abs(z+Math.max(o.s.x,o.s.z)*.5)<1e-4,o.kind+' points the wrong way')
     assert.equal(warm.data[ALONG]>0,behind,o.kind)
+    // The shader skips whatever is outside of the box around the body.
+    assert.ok(Math.abs(warm.data[ALONG])<warm.data[HALF],o.kind+' has its engine outside')
   }
   assert.ok(FLOATS===24&&list({cars:[tank]}).data[WARMTH]>0&&list({cars:[sedan]}).data[WARMTH]===0)
 })
