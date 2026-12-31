@@ -111,17 +111,6 @@ export function drown(blaze,fire,level){
   for(let n=0;n<cells;n++)if(stage[n]===COLD)stage[n]=SOAKED
 }
 
-// What a fountain in the street reaches: the lowest floors beside it.
-const HIGH=5        // metres
-export function splash(blaze,fire,p,reach,amount){
-  const {b}=fire
-  if(Math.abs(p.x-b.x)-b.w*.5>reach||Math.abs(p.z-b.z)-b.d*.5>reach)return
-  for(let at=fire.count-1;at>=0;at--){
-    const q=fire.tile(fire.live[at])?.p
-    if(q&&q.y-2<p.y+HIGH&&(q.x-p.x)**2+(q.z-p.z)**2<reach*reach&&blaze.rng()<amount*.12)soak(blaze,fire,at)
-  }
-}
-
 // Every step, while anybody may be holding a hose.
 export function hose(blaze,fire){
   for(let i=0;i<fire.posts.length;i++){

@@ -170,7 +170,8 @@ test('hoses put a small fire out as high as they reach, once somebody has called
   s.run(400,hoses(s,fx,9.6))
   assert.ok(!b.failure&&!s.z.fires.length,'the crew lost the house')
   assert.equal(fx.fires.length,0,'a flame was left behind')
-  assert.ok(fire.saved>0&&b.rows[4].load===b.rows[4].capacity)
+  const worst=Math.max(...b.rows.map(row=>1-row.load/row.capacity))
+  assert.ok(fire.saved>2&&worst<.2,`${fire.saved} rooms saved, a storey has lost ${worst.toFixed(2)} of its strength`)
 })
 test('one engine saves rooms, but not the tower that a missile has set on fire',()=>{
   for(const [levels,low] of [[9,1],[20,2]]){
@@ -279,17 +280,6 @@ test('the player hears once that a tower burns and once that it will fall',()=>{
   assert.deepEqual(news.map(n=>n.tone),['warn','bad'])
   assert.ok(news[0].at>10&&news[1].at<s.a.time-8,`${news.map(n=>n.at)} and the end at ${s.a.time}`)
   assert.match(news[1].text,/about to fall/)
-})
-
-test('water from a burst main puts out the lowest floor beside it only',()=>{
-  const b=house(5,5,10),s=stage([b]),fire=s.z.ignite(b,wall(b,0),3)
-  s.run(70)
-  const high=touched(fire).filter(o=>o.f>2).length
-  for(let i=0;i<60;i++)s.z.douse(vec(b.x+200,.2,b.z),9,.5)
-  assert.equal(bays(fire,[SOAKED]).length,0)
-  for(let i=0;i<120;i++)s.z.douse(vec(b.x,.2,b.z+b.d*.5+2),12,.5)
-  assert.ok(bays(fire,[SOAKED]).length>=2&&bays(fire,[SOAKED]).every(o=>o.f<=1))
-  assert.ok(touched(fire).filter(o=>o.f>2).length>=high)
 })
 
 test('the soot lies under the address of the panels and stays when the glow is gone',()=>{
