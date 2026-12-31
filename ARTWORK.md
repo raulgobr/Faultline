@@ -132,3 +132,35 @@ python3 -I tools/art/build-pbr.py ~/scratch/pbr --fetch --sheet ~/scratch/sheet.
 ```
 
 The tool evens out brightness, clones over landmarks that would show up as a grid and scales each base colour to a plausible albedo. It also sets the average roughness, so the colours and roughness are tuned values, not measurements. The published normal map of `concrete_floor_worn_001` has X reversed. The tool corrects it and stops if another map has the same fault.
+
+## People in v0.10
+
+`src/assets/people.bin`, `people.json`, `people-skin.webp` and `people-wear.webp` hold the bodies, faces and clothes of fifteen adults: ten civilians, and one each of police officer, trooper, soldier, firefighter and medic. None of them is a portrait of a real person.
+
+The bodies start from [MakeHuman](https://github.com/makehumancommunity/makehuman), commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` of 26 June 2024. The program is AGPL and none of its code is used. The graphical data bundled with it is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) according to section C of its `LICENSE.md`, to its `LICENSE.ASSETS.md` and to the headers of the files. It may be used and changed without a credit. The credit is given here anyway: Data Collection AB, Joel Palmius, Jonas Hauquier.
+
+| File in `makehuman/data/` | Used for |
+|---|---|
+| `3dobjs/base.obj` | body, eyes, and the smooth hull from which the clothes are cut |
+| `targets/` | age, sex, weight, muscles, proportions and the shape of each face |
+| `rigs/default_weights.mhw` | how the skin follows the bones, reduced to the 17 bones of the game |
+| `eyes/materials/brown_eye.png` | the white and the iris, recoloured |
+
+Everything else is made by the scripts in `tools/people/`:
+
+- The bodies are turned from the pose of MakeHuman into the rest pose of the game, 1.75 m tall with hanging arms.
+- Jackets, coats, trousers, skirts, hoods, collars, shoes, hair, helmets, vests, pouches and all other gear are cut, draped or built by the scripts. No clothes or hair of MakeHuman are used, and nothing from its separate asset repositories.
+- Skin, brows, lips, lids, beards, hair, cloth and camouflage are painted by the scripts. The shade in folds and under collars is baked in.
+- Skin below clothes is taken out, and each person is reduced to about 5000, 1400 and 350 triangles.
+
+There are no real insignia. The only words in the pictures are POLICE, FIRE and MEDIC.
+
+To build them again (needs numpy, scipy, Pillow, Node and `cwebp`):
+
+```sh
+git clone https://github.com/makehumancommunity/makehuman ~/scratch/makehuman
+git -C ~/scratch/makehuman checkout a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+python3 -I tools/people/build.py ~/scratch/makehuman
+```
+
+`node tools/people/view.mjs` draws the result in several poses and levels.

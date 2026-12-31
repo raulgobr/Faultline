@@ -51,9 +51,9 @@ test('two shells at a partition open it and leave the bay behind it whole',t=>{
   step(2)
   assert.equal(alive(b),before)
   assert.ok(hit.tile.alive&&!hit.tile.boreHits,'the bay has taken no damage')
-  // A slab of it still hangs there, for no body moves in this test.
-  const beyond=arena.physics.ray(eye,dir,30,null,true)
-  assert.ok(!beyond||beyond.obj.rubble||beyond.dist>hit.dist+.1,'the next shot flies through the hole')
+  // No body moves in this test: the slab that was knocked out still hangs there.
+  const [slab]=arena.rubble,beyond=arena.physics.ray(eye,dir,30,slab,true)
+  assert.ok(!beyond||beyond.dist>hit.dist+.1,'the next shot flies through the hole')
   assert.ok(s.wreckage.walls.has(k)&&!s.parts.includes(s.made.parts[k]),'and one sees through it')
 })
 

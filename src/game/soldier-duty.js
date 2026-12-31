@@ -14,8 +14,9 @@ import {enter,mayEnter,storm} from './soldier-storm.js'
 export const DUTY={JUMP:0,SETTLE:1,RUN:2,HIDE:3,PEEK:4,OPEN:5,TRAVEL:6,AID:7,SEARCH:8,FLEE:9,DOOR:10,STORM:11}
 const {JUMP,SETTLE,RUN,HIDE,PEEK,OPEN,TRAVEL,AID,SEARCH,FLEE,DOOR,STORM}=DUTY
 // They want to be this close, bound by bound, and march along the streets when
-// they are further away than FAR.
-const CLOSE=20,FAR=78,BOUND=11,MARCH=2.6
+// they are further away than FAR. So does a squad in which nobody has seen the
+// enemy for CONTACT seconds, until he is no more than NEARBY away.
+const CLOSE=20,FAR=78,BOUND=11,MARCH=2.6,CONTACT=7,NEARBY=26
 const AID_WITHIN=15
 const change=(s,duty,time)=>{
   s.duty=duty
@@ -24,6 +25,8 @@ const change=(s,duty,time)=>{
   afresh(s)
   if(duty!==RUN&&duty!==AID)s.steps=0
 }
+
+const contact=(s,time)=>s.pressed||time-s.squad.seenAt<CONTACT
 
 function flee(crowd,a,s,zone,time){
   const x=a.p.x-zone.x,z=a.p.z-zone.z,side=z*zone.dx-x*zone.dz,sign=Math.sign(side)||1
@@ -132,7 +135,7 @@ function inHouse(army,a,s,time,hurry){
 
 function settle(army,a,s,time){
   const {crowd,threat}=army,d=flat(a.p,threat)
-  if(d>FAR){change(s,TRAVEL,time);return}
+  if(d>FAR||d>NEARBY&&!contact(s,time)){change(s,TRAVEL,time);return}
   // One search per step is enough. The others think again on the next one.
   if(army.sought===crowd.tick){s.thinkAt=time;return}
   army.sought=crowd.tick
@@ -145,7 +148,7 @@ function settle(army,a,s,time){
   }
   s.shunned=null
   // Nothing to hide behind. Fire from here, or look for a better place.
-  if(!s.sees&&d>CLOSE+6){change(s,TRAVEL,time);return}
+  if(!s.sees&&d>NEARBY){change(s,TRAVEL,time);return}
   change(s,OPEN,time)
   s.until=time+1.8+crowd.rng()*1.4
 }
@@ -174,7 +177,7 @@ export function think(army,a,s){
     case PEEK:peek(army,a,s,time);break
     case OPEN:if(time>s.until&&s.burst<=0)change(s,SETTLE,time);break
     case TRAVEL:
-      if(d<FAR-6&&(s.sees||time-s.since>MARCH)){s.range=d;change(s,SETTLE,time)}
+      if(d<NEARBY||d<FAR-6&&contact(s,time)&&(s.sees||time-s.since>MARCH)){s.range=d;change(s,SETTLE,time)}
       else if(!march(crowd,a,s,army.threat))s.node=null
       break
     default:if(s.duty!==SETTLE)change(s,SETTLE,time)
@@ -210,7 +213,7 @@ function hide(army,a,s,time,d){
     change(s,SETTLE,time)
     return
   }
-  if(s.blind>1||s.team===squad.turn&&rested>1.2+a.trait&&s.bursts>0&&d>CLOSE+5&&!s.reloadUntil){
+  if(s.blind>1||d>NEARBY&&!contact(s,time)||s.team===squad.turn&&rested>1.2+a.trait&&s.bursts>0&&d>CLOSE+5&&!s.reloadUntil){
     s.range=Math.max(CLOSE,d-BOUND)
     s.shunned=post.obj
     s.bursts=0

@@ -113,7 +113,7 @@ def vest(tailor, *, text=None, pouches='rifle', half=.135, bottom=1.07):
     out = [front.piece, back.piece]
     out.append(ring(tailor, 'cummerbund', y=bottom + .085, high=.12, thick=.013, cell=VEST, finish=SHOES))
     for sign, side in ((1, 'L'), (-1, 'R')):
-        a = np.linspace(.42, np.pi - .42, 11)
+        a = np.linspace(-.02, np.pi + .02, 13)
         way = np.stack([0 * a, np.sin(a), np.cos(a)], 1)
         path = tailor.solid.cast(np.array([sign * .098, 1.335, 0]) + way * .30, -way, .001)
         out.append(ribbon('strap' + side, path, way, .046, .009, tailor.follow(path), cell=PLAIN['web'], finish=SHOES, detail=.8))

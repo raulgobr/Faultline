@@ -2,10 +2,11 @@
 // from its rest direction to the direction the pose asks for.
 import {Matrix4,Quaternion,Vector3} from 'three'
 import {stance,headTurn,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from '/src/game/crowd-pose.js'
+import {NEUTRAL} from '/src/game/crowd-manner.js'
 
 const X=new Vector3(1,0,0),Y=new Vector3(0,1,0),Z=new Vector3(0,0,1)
-const person=(change={})=>({role:'civilian',style:{size:1},face:{x:0,z:1},p:{x:0,y:0,z:0},speed:0,phase:0,panic:0,...change})
-const feet=(l,r)=>[l,r].map((f,i)=>({side:i?.09:-.09,along:0,height:0,pitch:0,lift:0,...f}))
+const person=(change={})=>({role:'civilian',style:{size:1,manner:NEUTRAL},face:{x:0,z:1},p:{x:0,y:0,z:0},speed:0,phase:0,panic:0,...change})
+const feet=(l,r)=>[l,r].map((f,i)=>({side:i?.09:-.09,along:0,height:0,pitch:0,lift:0,turn:0,...f}))
 // Feet are listed right foot first, like in crowd-motion.js.
 export const POSES={
   rest:person({feet:feet({},{})}),
