@@ -260,7 +260,7 @@ export class Indoors{
     const s=o.storeys.get(f)
     for(const c of s.colliders)if(c)this.arena.physics.release(c)
     s.colliders.fill(null)
-    if(s.wreckage)this.keep(s)
+    if(s.wreckage||s.gone)this.keep(s)
     o.storeys.delete(f)
     this.storeys.delete(s)
     this.arena.storeys=[...this.storeys]

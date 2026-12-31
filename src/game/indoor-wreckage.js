@@ -252,7 +252,7 @@ export class Wreckage{
     const {s}=this,rng=this.arena.random
     let wall=this.walls.get(k)
     if(!wall){
-      const drawn=s.made.parts[k],solid=s.shell.find(e=>e.wall&&e.solid.wall===k)
+      const drawn=s.made.parts[k],solid=s.shell.find(e=>e.wall&&e.solid?.wall===k)
       if(!drawn?.bay||!solid)return 0
       const mine=this.entries.get(drawn)
       this.walls.set(k,wall={torn:new TornWall(drawn),entries:mine?[mine,solid]:[solid],bay:solid.bay,looks:rng()})

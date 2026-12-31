@@ -32,7 +32,7 @@ export const roomShells=[
   before('desk','desk',2,2.4,{low:.7}),spot('desk-0','desk'),stand('desk'),...shell(8),spot('desk-1','desk'),{tick:60},...shell(60),spot('desk-2','desk'),spot('desk-near','desk-near'),
   {eval:open(26,2)},
   before('sofa','sofa',0,2.4),spot('sofa-0','sofa'),stand('sofa'),...shell(8),spot('sofa-1','sofa'),{tick:60},...shell(60),spot('sofa-2','sofa'),
-  before('bed','bed',0,2.6),spot('bed-0','bed'),stand('bed'),...shell(8),spot('bed-1','bed'),{tick:60},...shell(60),spot('bed-2','bed')
+  before('bed','bedding',0,2.6),spot('bed-0','bed'),stand('bed'),...shell(8),spot('bed-1','bed'),{tick:60},...shell(60),spot('bed-2','bed')
 ]
 // From the street: a tower that nobody has entered, then the same hole from
 // close by, where the real storey stands open.
@@ -46,13 +46,4 @@ const across=(index,f,away,name)=>({eval:`(()=>{
 export const roomFronts=[
   {tick:2},across(21,2,34,'front'),stand('front'),{tick:1,fire:1,weapon:0},{tick:300},spot('front-hole','front',50),spot('front-level','front-level',62),
   {eval:open(21,2)},spot('front-open','front-level',62)
-]
-export const roomProbe=[
-  {tick:2},{eval:open(21,3)},stand('office'),{tick:1,fire:1,weapon:0},{tick:361},
-  {eval:`(()=>{
-    const {arena,fx}=run,b=arena.inside.tower,y=b.base+12,inBox=p=>Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2&&p.y>y+.3&&p.y<y+3.6
-    const list=arena.objects.filter(o=>o.p&&inBox(o.p)).map(o=>[o.kind,!!o.active,!!o.body,o.body?o.body.isSleeping():null,o.p.y-y,o.s.x,o.s.y,o.s.z,o.parts?.length,o.parts?.[0]?.shape,o.parts?.[0]?.mat].map(v=>typeof v==='number'?+v.toFixed(2):v))
-    const chips=fx.chips.filter(a=>inBox(a.p)).map(a=>[a.kind,a.sleeping,a.heavy,+(a.p.y-y).toFixed(2),+a.s.x.toFixed(2),+a.age.toFixed(1),+a.life.toFixed(1),+a.v.length().toFixed(1)])
-    return {objects:list.length,list:list.slice(0,14),chips:chips.length,some:chips.slice(0,20)}
-  })()`}
 ]
