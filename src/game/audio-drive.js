@@ -58,13 +58,16 @@ const turning=(spec,revs)=>revs/PAINTED[spec.texture]
 // Metres a second at which the tracks were painted.
 const LAID=6
 
-const OWN=['own engine','own hull','own tracks','own whine','own road','own wash']
+// What is on the roof of whoever has right of way, see car-horn.js.
+const SIRENS={patrol:{texture:'siren',hz:943,q:.52,pitch:1},engine:{texture:'siren',hz:943,q:.52,pitch:.83},ambulance:{texture:'hilo',hz:1050,q:.45,pitch:1}}
+
+const OWN=['own engine','own hull','own tracks','own whine','own road','own wash','own siren']
 // The vehicle under the player. It sounds right at the ear, from all around.
 export class Drive{
   constructor(){this.box=new Gearbox();this.reset()}
   reset(){
     this.box.reset()
-    this.craft=this.spec=this.time=null
+    this.craft=this.spec=this.time=this.called=null
   }
   step(loops,player,t,dt=limit(t-(this.time??t),0,.25)){
     this.time=t
@@ -82,6 +85,14 @@ export class Drive{
     if(spec.wash)box.steer(spec,speed,craft.throttle,dt)
     else box.step(spec,speed,craft.throttle,dt)
     this.sound(loops,spec,speed,limit((t-this.since-.15)/.8,0,1))
+    this.call(loops,craft,t)
+  }
+  // It is loud when it starts. Whoever sits below it soon gets used to it.
+  call(loops,craft,t){
+    const siren=craft.siren?SIRENS[craft.obj.kind]:null
+    if(!siren)this.called=null
+    this.called??=siren?t:null
+    if(siren||loops.live.has('own siren'))loops.set('own siren',{...siren,level:siren?.058+.052*Math.exp((this.called-t)/5):0,smooth:.05,send:.3})
   }
   sound(loops,spec,speed,started){
     const {revs,load}=this.box,high=limit((revs-spec.idle)/(spec.top-spec.idle),0,1)
