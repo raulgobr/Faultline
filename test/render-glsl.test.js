@@ -83,8 +83,9 @@ test('Vertex outputs and fragment inputs agree in name, type and interpolation',
 
 // GLSL and JavaScript agree on the syntax of this switch. Ask it about a part
 // of a building, high above anything that lies on the ground.
-const choices=new Function('id','seed','device','w',materialMain.replace(/(\w+)\(s\);/g,'return "$1";'))
-const choose=id=>choices(id,0,0,{x:0,y:30,z:0})
+// The sheets of the power station are told by their seed, which is 0 here.
+const choices=new Function('id','seed','device','w','mod','plantPart',materialMain.replace(/(\w+)\(s\);/g,'return "$1";'))
+const choose=id=>choices(id,0,0,{x:0,y:30,z:0},(a,b)=>a%b,code=>id===19&&code>=100)
 test('Every material of the game reaches a surface function of its own',()=>{
   const defined=new Set(declarations(materialSource).filter(d=>d.kind==='function'&&d.signature==='Surface').map(d=>d.name))
   // Crater earth has no name in MAT. Facades come in six styles.

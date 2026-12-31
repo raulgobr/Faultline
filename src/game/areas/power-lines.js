@@ -7,11 +7,12 @@ import {hooks} from './power-yard.js'
 // water, and across it to the end of the sea cable off the island. The plan
 // is a table, because the wires are meshes that exist before the city does.
 const DEEP=6.4,LIFT=.85
-// name, x, z, quarter turns of the arms (they lie across the line), metres of water
+// name, x, z, quarter turns of the arms (they lie across the line), metres of water.
+// The three in the water leave the tug and its lighter 9 m, see courses in boats.js.
 export const PYLONS={
   north:[492.5,-484,0],mill:[492.5,-416,0],slip:[492.5,-350,0],pier:[492.5,-284,0],bend:[492.5,-196,-.5],
   gate:[640,-186,-1],yard:[566,-186,-1],
-  near:[419,-196,-1,DEEP],middle:[343,-196,-1,DEEP],far:[267,-196,-1,DEEP]
+  near:[438,-196,-1,DEEP],middle:[345,-196,-1,DEEP],far:[253,-196,-1,DEEP]
 }
 export const pylonYaw=([,,turn])=>turn*Math.PI/2
 const lifted=([,,,sunk])=>sunk?LIFT:0

@@ -10,7 +10,8 @@ import {YARD} from './power-lines.js'
 // the station are in power.js, this is the system `arena.plant`.
 //
 //   .live                    the station feeds the city
-//   .source                  its place in the power grid, see ../power.js
+//   .source                  its place in the power grid, see ../power.js. The
+//                            grid makes it from the halls, and may end it too
 //   .shells .lines .rotors   the moving parts
 //
 // Each of the four transformers in the switchyard feeds a part of the city.
@@ -48,7 +49,7 @@ export class Plant{
     this.arcs=[]
     this.seen=-1
     this.live=true
-    this.source=arena.power?.feed('station',vec(YARD.x,6,YARD.rows[1]),[],this)??null
+    this.source=arena.power?.sources?.find(s=>s.kind==='station')??null
   }
 
   step(dt){
@@ -62,13 +63,14 @@ export class Plant{
   }
   // One number that changes whenever something of the station is lost.
   pulse(){
-    let sum=this.bank.revision+this.steps.revision
+    let sum=this.bank.revision+this.steps.revision+(this.source?.alive===false?.5:0)
     for(let i=0;i<this.yard.length;i++)sum+=this.yard[i].revision
     for(let i=0;i<this.halls.length;i++)sum-=this.halls[i].rows.length
     for(let i=0;i<this.boilers.length;i++)sum-=this.boilers[i].rows.length
     return sum
   }
   audit(){
+    if(this.source?.alive===false)return this.fail()
     const {arena,bank,steps}=this,up=(s,id)=>!!s.ids.get(id)?.standing,whole=b=>b.rows.length>this.full.get(b)*.6
     let left=0
     REGIONS.forEach(([x,z,r],i)=>{
@@ -85,12 +87,15 @@ export class Plant{
     this.fail()
   }
   // The city loses its light. The blocks with a generator of their own keep it.
+  // The grid may have found out first, from the halls or because somebody has
+  // cut the whole city: then the bang and the outage are its own.
   fail(){
-    const {arena}=this,p=vec(YARD.x,6,YARD.rows[1])
+    const {arena,source}=this,p=vec(YARD.x,6,YARD.rows[1])
     this.live=false
-    arena.emit('transformerBlow',p,6,null,this)
-    if(this.source)this.source.alive=false
-    arena.power?.cut(p.x,p.z,Infinity)
+    if(source?.alive){
+      arena.emit('transformerBlow',p,6,null,this)
+      arena.power.lose(source,Infinity,true)
+    }
     arena.emit('notice',p.clone(),1,null,{text:'City blackout',sub:'Dynamo Flats is off the grid',tone:'bad'})
   }
 

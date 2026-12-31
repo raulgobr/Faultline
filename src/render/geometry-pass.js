@@ -157,6 +157,7 @@ void main(){
 `
 
 const stillWater=new Float32Array(32)
+const dryStreets=new Float32Array(64)
 function attribute(gl,index,size,stride,offset,divisor){
   gl.enableVertexAttribArray(index)
   gl.vertexAttribPointer(index,size,gl.FLOAT,false,stride*4,offset*4)
@@ -276,6 +277,7 @@ export class GeometryPass{
     this.shoreline.bind(p,frame)
     this.rain?.wet(p)
     p.set('ripples',fx.ripples??stillWater)
+    p.set('soaked',fx.soaked??dryStreets)
     if(this.openStoreys)p.set('openStorey',this.openStoreys)
     this.blaze?.set(p)
     const {dents}=scene

@@ -7,6 +7,7 @@ import {brokenGLSL} from './broken.js'
 import {rubbleGLSL} from './rubble.js'
 import {interiorGLSL} from './interior.js'
 import {roofGLSL} from './roof.js'
+import {roofTilesGLSL} from './roof-tiles.js'
 
 const dispatch=`
 // Paint, plastic and varnish: one colour, a little life in the gloss.
@@ -96,10 +97,11 @@ void structureSurface(inout Surface s){
   s.normal=p.n;
   if(id==1.)concreteSurface(s,p);
   else if(id==17.)wallSurface(s,p);
+  else if(id==16.&&mod(seed,1024.)>.5)tiledSurface(s,p,mod(seed,1024.)>1.5);
   else if(id==16.)roofSurface(s,p);
   else if(id==28.)brickSurface(s,p);
   else if(id==32.)woodSurface(s,p);
   else plainSurface(s,p);
 }
 `
-export const structureGLSL=structureCommon+reliefGLSL+concreteGLSL+brokenGLSL+rubbleGLSL+interiorGLSL+roofGLSL+dispatch
+export const structureGLSL=structureCommon+reliefGLSL+concreteGLSL+brokenGLSL+rubbleGLSL+interiorGLSL+roofGLSL+roofTilesGLSL+dispatch

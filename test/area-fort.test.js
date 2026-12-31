@@ -5,6 +5,9 @@ import {district} from '../src/game/district.js'
 import {AREAS} from '../src/game/world.js'
 import {areaNames} from '../src/game/areas/names.js'
 import {breakTile,pruneRoof} from '../src/game/structure.js'
+import {PLAIN} from '../src/game/window-holes.js'
+import {exterior} from '../src/game/tower-parts.js'
+import {floorPlan} from '../src/game/floor-plan.js'
 import {STORE_BLAST} from '../src/game/areas/fort-works.js'
 
 const entry=AREAS.find(a=>a.id==='fort'),half=7.5
@@ -70,7 +73,9 @@ test('the fort stays inside its budget and is built quickly',t=>{
 })
 
 test('streets, the pavement beside them and the lanes of the gates stay free',()=>{
-  const boxes=[...towerBoxes(),...steelBoxes(),...propBoxes(),...vehicleBoxes()]
+  // The lamps of the streets and the trees behind them are part of the ground.
+  const mine=propBoxes().filter(b=>!(b.of.kind==='lamp'&&b.of.streetDetail))
+  const boxes=[...towerBoxes(),...steelBoxes(),...mine,...vehicleBoxes()]
   const corner=b=>[-1,1].flatMap(i=>[-1,1].flatMap(j=>[-1,1].map(k=>b.axes[0].clone().multiplyScalar(i*b.h[0])
     .addScaledVector(b.axes[1],j*b.h[1]).addScaledVector(b.axes[2],k*b.h[2]).add(b.p))))
   const inWay=[]
@@ -142,7 +147,11 @@ test('the places have names, and every word is on the list of signs',()=>{
 test('barracks have ordinary windows at the street and a roof that comes down in bays',()=>{
   const b=fort().towers.find(b=>b.name==='ALPHA HOUSE')
   assert.ok(b.plain&&b.residential)
-  for(const t of b.rows[0].tiles)for(const a of t.parts)if(a.mat>=10&&a.mat<16)assert.equal(Math.floor(a.param),65)
+  for(const t of b.rows[0].tiles)for(const a of t.parts)if(a.mat>=10&&a.mat<16)assert.equal(Math.floor(a.param),64+PLAIN)
+  // From afar the street storey is a panel of its own, with the same windows.
+  const walls=exterior(b,true).filter(a=>a.mat>=10&&a.mat<16),low=walls.filter(a=>a.p.y<b.base+H)
+  assert.ok(low.length===4&&low.every(a=>a.param===64+PLAIN&&a.s.y===H))
+  assert.ok(walls.length===8&&walls.filter(a=>a.p.y>b.base+H).every(a=>a.param===65&&a.s.y===H*(b.levels-1)))
   // Each bay of the length has its own two sheets of roof.
   const middle=b.z,sheets=b.crown.filter(a=>a.shape==='fortSheet')
   assert.equal(sheets.length,b.nx*2)
@@ -152,6 +161,14 @@ test('barracks have ordinary windows at the street and a roof that comes down in
   assert.ok(lost.length&&lost.every(t=>breakTile(top,t)))
   assert.ok(pruneRoof(b,top).some(a=>a===sheet))
   assert.equal(b.crown.filter(a=>a.shape==='fortSheet').length,b.nx*2-1)
+})
+
+test('the front doors open, and behind the plain windows nobody runs a shop',()=>{
+  for(const b of fort().towers){
+    const plan=floorPlan(b),front=b.name==='HEADQUARTERS'?1:0
+    assert.ok(plan.doors.some(d=>d.side===front),b.name+' has no door at the front')
+    for(let f=0;f<b.levels;f++)assert.ok(plan.rooms(f).every(r=>r.use!=='shop'),`${b.name} sells something on storey ${f}`)
+  }
 })
 
 test('one magazine that goes up takes all six along',()=>{
@@ -173,4 +190,23 @@ test('one magazine that goes up takes all six along',()=>{
     burning.push(b)
   }
   assert.equal(left.size,0,[...left].map(s=>s.name).join(', ')+' stay whole')
+})
+
+test('two bolts at the door of one magazine blow up the whole row, and the earth stays',async t=>{
+  const {yard}=await import('../tools/steel-yard.mjs')
+  const {a,s,run,of}=await yard(t,fort().structures.filter(s=>s.name.startsWith('Magazine')))
+  const door=s.list[0].ids.get('door').p.clone()
+  a.blast(door,9.65)
+  run(1)
+  assert.equal(of('tankRupture').length,0)
+  a.blast(door,9.65)
+  run(8)
+  assert.equal(of('tankRupture').length,6)
+  for(const store of s.list){
+    const standing=id=>store.ids.get(id).standing
+    assert.ok(standing('bank'),store.name+' has lost its earth')
+    for(const id of ['front','door','roof0','roof1','stock'])assert.ok(!standing(id),store.name+' '+id)
+  }
+  const gaps=of('tankRupture').map((e,i,all)=>i?e.at-all[i-1].at:0)
+  assert.ok(gaps.some(x=>x>.04),'one after the other')
 })
