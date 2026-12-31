@@ -2,7 +2,7 @@ import {UP,clamp,placed,quat,vec} from './common.js'
 import {WATER} from './world.js'
 import {afloat,carryFires,crafts,labour,settle} from './fleet-motion.js'
 import {FLEET,GUN,HINGE,RAMP,WELL,landerParts,rampParts} from './landing-model.js'
-import {along,backing,departure,distantCourse,free,hiddenCourse,idleCourse,inbound,lay,off,unseen} from './landing-course.js'
+import {CRUISE,THRUST,along,backing,departure,distantCourse,free,hiddenCourse,idleCourse,inbound,lay,off,paceAt,unseen} from './landing-course.js'
 import {AXLE,berthOf,board,carry,fits,forsake,ground,hang,lip,lower,moveBody,raise,roll,spill} from './landing-deck.js'
 import {clashes,forecast,giveWay} from './landing-traffic.js'
 import {passable,slips,sound} from './slipway.js'
@@ -19,8 +19,8 @@ export {slips}
 //   ramp   0 raised, 1 on the quay    gate  the ramp itself, a body of its own
 //   cargo  vehicles on deck, the first one at the bow     rolling  on the way off
 //   most   the speed limit of its stage     away  its slip is free for others
-const CRUISE=14,ASTERN=4.6,HOME=11,TOUCH=.45
-const BRAKE=1.5,THRUST=1.7,FULL_ASTERN=3
+//   failed slips from which its cargo found no way
+const ASTERN=4.6,HOME=11,FULL_ASTERN=3,SWING=.55
 // Seconds for which a craft waits for more cargo, and for which it still takes
 // some on board as long as nobody can see it.
 const WAIT=2.2,BOARDING=6
@@ -30,10 +30,17 @@ const UNSEEN=9,LAPSED=5
 // Seconds that the road planner gets for one vehicle before another slip is
 // tried, and metres between targets that one craft can serve.
 const PATIENCE=5,NEAR=170
+// A craft that cannot get rid of its cargo goes home after this many slips, or
+// after this many seconds. Whoever puts out fires is wanted without a star.
+const MISSES=3,LONGEST=160,RESCUE={engine:true,ambulance:true}
+// With no way to the target a vehicle makes for a place nearer to its slip and
+// looks for the rest of the way from there. These are the shares of the
+// distance that it tries, from metres behind the edge on.
+const SHARES=[1,.66,.33,0],BEHIND=68
 // Seconds for which a craft stays at the quay until its way out is clear, and
 // for which it waits for a ship that lies across its course.
 const LINGER=14,HELD=6
-const way={x:0,z:0,fx:0,fz:0},heading={fx:0,fz:0},muzzle=vec(),line=vec()
+const way={x:0,z:0,fx:0,fz:0},heading={fx:0,fz:0},place={x:0,z:0},muzzle=vec(),line=vec()
 let serial=0
 
 const eyeOf=arena=>(arena.response?.player??arena.trafficGrid?.player)?.eye
@@ -61,6 +68,7 @@ function canWait(arena){
 }
 function plan(arena,target){
   const list=slips(arena).map(slip=>({slip,cost:rank(arena,slip,target)})).sort((a,b)=>a.cost-b.cost)
+  if(!list.length)return null
   const others=forecast(arena),clear=delay=>course=>!clashes(course,others,CRUISE,delay)
   for(let i=0;i<list.length&&i<TRIES;i++){
     const {slip}=list[i],course=hiddenCourse(arena,slip,berthOf(slip),clear(WAIT))
@@ -68,7 +76,7 @@ function plan(arena,target){
     calls.delete(arena)
     return {slip,course,hidden:true}
   }
-  if(!list.length||canWait(arena))return null
+  if(canWait(arena))return null
   const {slip}=list[0],course=distantCourse(slip,berthOf(slip),eyeOf(arena),clear(0))
   return course&&{slip,course,hidden:false}
 }
@@ -83,7 +91,7 @@ function launch(arena,{slip,course,hidden},target){
     pace:CRUISE,engine:true,afloat:true,loose:false,broken:false,gone:false,unpaid:false,scare:0,rush:1,lost,
     slip,target:vec(target.x,0,target.z),track:course,at:0,speed:CRUISE,most:CRUISE,sense:1,ease:1,yields:0,stage:wait,hidden,
     turn:serial,away:false,born:arena.time,castsOff:arena.time+(hidden?WAIT:0),review:arena.time+.5,watch:0,landed:0,
-    ramp:0,falling:0,angle:0,heldSince:0,
+    ramp:0,falling:0,angle:0,heldSince:0,failed:[],
     cargo:[],rolling:[],room:WELL.to-.2,burst:0,nextFire:arena.time+3
   })
   o.gate={kind:'boat',craft:'lander',ship:o,boat:o,make,parts:ramp,mass:12,marks:0,radius:6,fires:[],under:false,
@@ -121,17 +129,18 @@ export function ferryOver(arena,unit,target){
 function sail(o,dt,most){
   const {track}=o,left=track.length-o.at
   o.most=most
-  const goal=Math.min(most*o.ease,Math.sqrt(TOUCH*TOUCH+2*BRAKE*left))
   // A dead hull runs on for a while.
   if(!o.engine)o.speed*=Math.exp(-dt/o.make.stop)
-  else o.speed+=clamp(goal-o.speed,-FULL_ASTERN*dt,THRUST*dt)
+  else o.speed+=clamp(Math.min(most*o.ease,paceAt(track,o.at))-o.speed,-FULL_ASTERN*dt,THRUST*dt)
   o.at=Math.min(track.length,o.at+o.speed*dt)
   if(o.at===track.length)o.speed=0
   along(track,o.at,way)
   o.p.x=way.x+o.drift.x
   o.p.z=way.z+o.drift.z
   o.v.set(way.fx*o.speed,0,way.fz*o.speed)
-  o.yaw=Math.atan2(-way.fz*o.sense,way.fx*o.sense)
+  // One course does not always begin quite as the last one ended.
+  const miss=Math.atan2(-way.fz*o.sense,way.fx*o.sense)-o.yaw,turn=Math.atan2(Math.sin(miss),Math.cos(miss))
+  o.yaw+=dt?clamp(turn,-SWING*dt,SWING*dt):turn
   o.pace=o.speed>o.pace?Math.min(o.speed,o.pace+dt*2):Math.max(o.speed,o.pace-dt*.9)
   return track.length-o.at
 }
@@ -154,7 +163,7 @@ function come(arena,o,dt){
   if(arena.time>=o.review){
     o.review=arena.time+.5
     const held=o.heldSince&&arena.time-o.heldSince>HELD
-    if((held||!passable(arena,o.slip))&&divert(arena,o))return
+    if((held||hasRoom(o)&&futile(arena,o)||!passable(arena,o.slip))&&divert(arena,o))return
   }
   const left=sail(o,dt,CRUISE)
   if(left>2.7&&!o.ramp)return
@@ -180,7 +189,9 @@ function unload(arena,o,dt){
   }
   if(!rolling.length&&arena.time>=o.review){
     o.review=arena.time+.5
-    if((arena.time-o.landed>PATIENCE||!sound(arena,slip))&&divert(arena,o))return
+    const missed=arena.time-o.landed>PATIENCE
+    if(missed)o.failed.push(slip)
+    if((missed||!sound(arena,slip))&&divert(arena,o))return
   }
   // Backwards, since the first one may have left the list at the end.
   for(let i=cargo.length-1;i>=0;i--)drive(arena,o,cargo[i],i?cargo[i-1]:rolling.at(-1),dt)
@@ -204,8 +215,10 @@ function drive(arena,o,u,ahead,dt){
 function setAshore(arena,o,u){
   if(arena.time<(u.asked??0))return false
   u.asked=arena.time+.4
-  const {speed}=u
-  if(ashore(arena,u,o.slip,o.target)===false||!u.route)return false
+  const {speed}=u,share=SHARES[u.tries++%SHARES.length]
+  if(ashore(arena,u,o.slip,nearer(o,share))===false||!u.route)return false
+  // Where it is still wanted, see reconsider() in transit.js.
+  u.bound=share<1?o.target:null
   u.speed=speed
   u.aboard=null
   u.stopped=false
@@ -214,6 +227,12 @@ function setAshore(arena,o,u){
   o.cargo.shift()
   o.rolling.push(u)
   return true
+}
+function nearer({slip,target},share){
+  const x=slip.x+slip.dx*BEHIND,z=slip.z+slip.dz*BEHIND
+  place.x=x+(target.x-x)*share
+  place.z=z+(target.z-z)*share
+  return place
 }
 function shepherd(o){
   const {rolling}=o
@@ -227,7 +246,7 @@ function shepherd(o){
 
 function depart(arena,o){
   const late=arena.time-o.landed>LINGER,others=forecast(arena,o)
-  const found=departure(arena,o.slip,berthOf(o.slip),course=>!clashes(course,others,ASTERN),late)
+  const found=departure(arena,o.slip,berthOf(o.slip),course=>!clashes(course,others,ASTERN,0,0),late)
   if(!found&&!late)return
   o.next=found?.ahead??null
   follow(o,back,found?.back??straightOut(o),-1)
@@ -238,32 +257,44 @@ const straightOut=o=>lay([0,14,28,42].map(d=>off(o.slip,distanceOut(o)+d,0)))
 function back(arena,o,dt){
   raise(o,dt)
   if(o.ramp>.72)return
-  if(sail(o,dt,ASTERN)>.3)return
-  if(o.cargo.length&&retry(arena,o))return
+  if(sail(o,dt,ASTERN)>.3||retry(arena,o))return
   if(o.next)follow(o,leave,o.next)
   else idle(arena,o)
 }
+// Home, or around the harbour until a slip is free or nobody is looking.
 function leave(arena,o,dt){
   raise(o,dt)
   const left=sail(o,dt,HOME)
   if(arena.time<o.review)return
-  o.review=arena.time+.5
+  o.review=arena.time+(o.cargo.length?1.5:.5)
+  if(retry(arena,o))return
   const eye=eyeOf(arena),{fx,fz}=bow(o)
-  if(left<90&&(!eye||o.p.distanceToSquared(eye)>85*85)&&unseen(arena,o.p,fx,fz))o.gone=true
-  else if(left<1&&!(o.cargo.length&&retry(arena,o)))idle(arena,o)
+  if(!o.cargo.length||futile(arena,o)){
+    // The place that its cargo has in the wave is free from now on.
+    for(const u of o.cargo)u.leaving=true
+    if(left<90&&(!eye||o.p.distanceToSquared(eye)>85*85)&&unseen(arena,o.p,fx,fz)){o.gone=true;return}
+  }
+  if(left<1)idle(arena,o)
 }
-// Somebody is watching. Circle in the harbour until he looks away.
 function idle(arena,o){
   const {fx,fz}=bow(o),course=idleCourse({x:o.p.x,z:o.p.z},{fx,fz},Math.floor(arena.time)%9)
   if(course)follow(o,leave,course)
   else o.stage=leave
+  return true
 }
 
+// No street, too long under way, or the alarm is over.
+function futile(arena,o){
+  const {response}=arena
+  return o.failed.length>=MISSES||arena.time-o.born>LONGEST||
+    !!response&&!response.level&&!(response.pending>0)&&!o.cargo.some(u=>RESCUE[u.kind])
+}
 // The slip is blocked. With room to turn, make for another one. Otherwise stop
 // and back out first.
+const hasRoom=o=>!o.ramp&&o.track.length-o.at>32
 function divert(arena,o){
   for(const u of o.cargo)u.speed=0
-  if(!o.ramp&&o.track.length-o.at>32)return retry(arena,o)
+  if(hasRoom(o))return futile(arena,o)?idle(arena,o):retry(arena,o)
   o.stage=halt
   return true
 }
@@ -272,26 +303,39 @@ function halt(arena,o,dt){
   sail(o,dt,0)
   if(o.speed>.2)return
   const out=distanceOut(o)
-  let track=straightOut(o)
-  for(const hand of [1,-1]){
-    const curve=backing(o.slip,out,hand,hand===1?25:38)
-    if(free(curve)){track=curve;break}
+  let track=straightOut(o),least=Infinity
+  // To the side from which the next slip lies ahead of the bow.
+  for(const hand of [1,-1])for(const swing of [38,25]){
+    const curve=backing(o.slip,out,hand,swing)
+    if(!free(curve))continue
+    along(curve,curve.length,way)
+    const cost=another(arena,o,way,Math.atan2(-way.fz,-way.fx))?.cost??1e6
+    if(cost<least){least=cost;track=curve}
+    break
   }
   o.next=null
   o.drift.set(0,0,0)
   follow(o,back,track,-1)
 }
-function retry(arena,o){
-  const {fx,fz}=bow(o),others=forecast(arena,o)
-  let best=null,least=Infinity
+// The best slip for a craft that lies here and points there, and the way to it.
+function another(arena,o,from,angle){
+  const others=forecast(arena,o)
+  let best=null,cost=Infinity
   for(const slip of slips(arena,o)){
-    if(slip===o.slip)continue
-    const course=inbound(slip,berthOf(slip),o.p,{fx,fz}),cost=course.length+rank(arena,slip,o.target)
-    if(cost>=least||course.length>420||!free(course)||clashes(course,others,CRUISE))continue
-    least=cost
-    best={slip,course}
+    const extra=rank(arena,slip,o.target)
+    if(slip===o.slip||o.failed.includes(slip)||Math.hypot(slip.x-from.x,slip.z-from.z)+extra>=cost)continue
+    const course=inbound(slip,berthOf(slip),from,angle,o.speed)
+    if(!course||course.length>420||course.length+extra>=cost||clashes(course,others,CRUISE,0,o.speed))continue
+    cost=course.length+extra
+    best={slip,course,cost}
   }
+  return best
+}
+function retry(arena,o){
+  if(!o.cargo.length||futile(arena,o))return false
+  const {fx,fz}=bow(o),best=another(arena,o,o.p,Math.atan2(fz,fx))
   if(!best)return false
+  for(const u of o.cargo){u.tries=0;u.leaving=null}
   o.slip=best.slip
   o.drift.set(0,0,0)
   follow(o,come,best.course)
@@ -307,8 +351,12 @@ function lost(arena,o){
   arena.physics.remove(gate)
   o.gate=null
   o.parts=o.parts.concat(placed(gate.parts,hinge,inverse.multiply(gate.q)).map(a=>Object.assign(a,{hull:true})))
-  // Whoever has made it to the quay drives on.
-  for(const u of o.rolling)if(u.hp>0&&!ground(o,u))o.cargo.push(u)
+  // Whoever has made it to the quay drives on. The others go down with it.
+  for(const u of o.rolling)if(u.hp>0&&!ground(o,u)){
+    u.aboard=o
+    u.route=null
+    o.cargo.push(u)
+  }
   o.rolling.length=0
   spill(arena,o)
 }

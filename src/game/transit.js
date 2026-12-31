@@ -113,7 +113,8 @@ export const reversing=r=>legAt(r,r.travel).way<0
 const PATIENCE=3.5,QUEUED=11,BEAT=.8,MOVED=48
 const RESCUE={engine:true,ambulance:true}
 function goal(arena,u){
-  if(RESCUE[u.kind])return u.route.target
+  // `bound` is where it is wanted, if a landing craft found no way there.
+  if(RESCUE[u.kind])return u.bound??u.route.target
   const {response}=arena
   return response&&!response.hidden&&response.lastKnown||u.route.target
 }
@@ -127,5 +128,7 @@ export function reconsider(arena,u){
   const target=goal(arena,u),moved=distance(streetTarget(target),r.target)>MOVED&&r.travel<r.lead-20
   if(!stuck&&!moved)return false
   arena.planned=time
-  return seekAnotherWay(arena,u,target,stuck)
+  if(!seekAnotherWay(arena,u,target,stuck))return false
+  u.bound=null
+  return true
 }
