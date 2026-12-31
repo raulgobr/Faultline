@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-simd-compat'
-import {vec,quat} from './common.js'
+import {vec,quat,clamp,UP} from './common.js'
 import {massOf} from './physics.js'
+import {crumple} from './traffic.js'
 
 // What the vehicle of the player does to everybody else on the road. Runs only
 // while the player drives.
@@ -8,12 +9,23 @@ import {massOf} from './physics.js'
 const NEAR=(1<<16)|(1|2)
 // Things that never come loose as a whole.
 const FIXED={ground:true,tower:true,ruin:true,bridge:true,boat:true,falling:true,section:true}
-const found=[],centre=vec(),turn=quat(),v=vec(),other=vec(),box=new R.Cuboid(1,1,1)
+const LIGHT=.15           // of the mass of the car: such things fly out of its way
+const found=[],centre=vec(),turn=quat(),v=vec(),other=vec(),aside=vec(),box=new R.Cuboid(1,1,1)
 let targets=null
 const note=c=>{
   const o=targets.get(c.handle)
-  if(o&&!o.active&&o.collider&&!o.military&&!FIXED[o.kind]&&!found.includes(o))found.push(o)
+  if(o&&(!o.active||o.vehicle)&&o.collider&&!o.military&&!FIXED[o.kind]&&!found.includes(o))found.push(o)
   return true
+}
+// A car that is shoved rolls away. On blocked wheels it would stop a lighter one.
+const ROLLS=.34
+function release(o){
+  if(o.shoved===o.body)return
+  o.shoved=o.body
+  for(const c of o.colliders){
+    c.setFriction(ROLLS)
+    c.setFrictionCombineRule(R.CoefficientCombineRule.Min)
+  }
 }
 // The same threshold as in Arena.collision(): a tree holds longer than a sign.
 function yields(craft,o){
@@ -21,30 +33,62 @@ function yields(craft,o){
   if(o.vehicle)return other.set(0,0,-o.velocity).applyQuaternion(o.q).sub(v).lengthSq()>.8
   return .5*speed2/(1/craft.obj.mass+1/massOf(o))>(o.kind==='tree'?3:.8)
 }
+// Bins, signs and mailboxes tumble ahead and to the side on which they stood. Left in
+// front of the bumper, they would be pushed into the next post, or lift the car. Of
+// something tall only the foot is knocked away.
+function bowlOver(arena,{obj},o,speed){
+  const mass=massOf(o),tall=o.s.y>2.5
+  if(speed<4||mass>LIGHT*obj.mass)return
+  aside.crossVectors(v,UP).normalize()
+  const side=Math.sign(other.subVectors(o.p,obj.p).dot(aside))||1
+  o.body.setAngvel(other.copy(aside).multiplyScalar(tall?.5:-speed*.3),true)
+  other.copy(v).multiplyScalar(tall?.6:1.12).addScaledVector(aside,side*(1.4+speed*.13))
+  other.y+=tall?.5:1+speed*.08
+  o.body.setLinvel(other,true)
+  obj.body.applyImpulse(other.copy(v).multiplyScalar(-mass),true)
+  arena.emit('impact',o.p.clone(),clamp(Math.sqrt(.5*mass)*speed*.24,1.1,4.7),v.clone().normalize().negate())
+  o.noiseUntil=arena.time+.35
+}
+// A post costs a car its bumper, though it hardly slows it down.
+function scratch(arena,{obj,strike,maxHp},o,speed){
+  const amount=Math.min(.07,massOf(o)*speed*speed*9e-4)
+  if(amount<.012)return
+  if(!obj.vehicle)return strike(amount*maxHp*.5,obj.p)
+  other.subVectors(o.p,obj.p).applyQuaternion(turn.invert())
+  other.set(Math.max(-1,Math.min(1,other.x/obj.s.x*2))*obj.s.x*.4,-.1*obj.s.y,Math.sign(other.z)*obj.s.z*.5)
+  turn.copy(obj.q)
+  crumple(obj,other.applyQuaternion(turn).add(obj.p),centre.copy(v).normalize().negate(),amount)
+  arena.physics.reshape(obj)
+}
 // Street furniture and guided cars weigh infinitely much for the solver until the
 // first blow has been counted. That stops nobody on foot, but a car at speed would
-// stand still at a litter bin. Whatever it reaches in this step comes loose first.
-export function clearRoad(arena,{obj},dt){
-  const {body,s}=obj,{scene}=arena.physics
+// stand still at a litter bin. Whatever it is about to reach comes loose first.
+export function clearRoad(arena,craft,dt){
+  const {obj}=craft,{body,s}=obj,{scene}=arena.physics
   v.copy(body.linvel())
   const speed=v.length()
-  if(speed<.9)return
+  // Pushing against something counts, standing does not.
+  if(speed<.9&&Math.abs(obj.tyres.throttle)<.3)return
   turn.copy(body.rotation())
   other.set(0,0,-1).applyQuaternion(turn)
-  const along=Math.abs(v.dot(other))
+  const along=Math.abs(v.dot(other)),lead=.1+Math.min(.8,along*.05)
   box.halfExtents.x=s.x*.5+Math.sqrt(Math.max(0,speed*speed-along*along))*dt*.5
   box.halfExtents.y=(s.y-.3)*.5
-  box.halfExtents.z=s.z*.5+along*dt*.6
-  centre.copy(body.translation()).addScaledVector(v,dt*.6)
+  box.halfExtents.z=s.z*.5+lead*.5
+  centre.copy(body.translation()).addScaledVector(v,lead*.5/Math.max(.9,speed))
   centre.y+=.15
   targets=arena.physics.targets
   scene.intersectionsWithShape(centre,turn,box,note,undefined,NEAR,undefined,body)
   targets=null
-  for(const o of found)if(yields({obj},o)){
-    arena.activate(o)
-    if(!o.vehicle&&!o.hit){
+  for(const o of found){
+    if(!o.active&&!yields(craft,o))continue
+    if(!o.active)arena.activate(o)
+    if(o.vehicle)release(o)
+    else if(!o.hit){
       o.hit=true
       arena.award(o.p,60)
+      bowlOver(arena,craft,o,speed)
+      scratch(arena,craft,o,speed)
     }
   }
   found.length=0

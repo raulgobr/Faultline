@@ -144,6 +144,7 @@ export class Player {
     if(dt<=0)return
     // Keep driver perception independent of whether pursuit is enabled.
     if(arena.trafficGrid)arena.trafficGrid.player=this
+    if(arena.indoors?.ride.holding)return
     this.arrival=Math.max(0,this.arrival-dt)
     this.waterRescue=Math.max(0,this.waterRescue-dt)
     if((this.waterGuard||this.waterRescue)&&onLand(this.eye.x,this.eye.z)){
