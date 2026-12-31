@@ -1,5 +1,6 @@
 import {frameBlock,lightBlock,mathGLSL} from './glsl.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL} from './modules.js'
+import {lampFieldGLSL} from './lamp-field.js'
 import {coverGLSL} from './rain-cover.js'
 
 // Rain in the air and where it lands. Nothing is simulated: the number of a
@@ -16,18 +17,23 @@ export const LATTICES=[[.36,56],[1.05,64]]
 export const SPLASHES=LATTICES.reduce((sum,[,n])=>sum+n*n,0)
 
 const f=v=>Number.isInteger(v)?v+'.':String(v)
-const common=frameBlock+lightBlock+mathGLSL+environmentGLSL+cityLightGLSL+coverGLSL+`
+const common=frameBlock+lightBlock+mathGLSL+environmentGLSL+cityLightGLSL+lampFieldGLSL+coverGLSL+`
 uniform vec4 rainfall;        // rain, gust, storm, light of a flash in the air
 // What a drop shows: the light of everything around it, and above all of what
-// stands behind it as seen from here.
+// stands behind it as seen from here. That is why rain shines around a lamp.
+float throughDrop(float ahead){return .16+1.5*sq(sq(max(ahead,0.)));}
 vec3 dropLight(vec3 p){
   vec3 c=cityIrradiance(p,vec3(0.,1.,0.))*.62+cityIrradiance(p,normalize(p-eye+vec3(0.,.4,0.)))*.5,way=normalize(p-eye);
   for(int i=0;i<lightCount.x;i++){
     vec3 d=lightPlace[i].xyz-p;
     float d2=dot(d,d),r=lightPlace[i].w;
     if(d2>r*r)continue;
-    float ahead=max(dot(way,d)*inversesqrt(max(d2,1e-4)),0.);
-    c+=lightPower[i].rgb*(sq(1.-sq(d2/(r*r)))/(d2+.6)*(.16+1.5*sq(sq(ahead))));
+    c+=lightPower[i].rgb*(sq(1.-sq(d2/(r*r)))/(d2+.6)*throughDrop(dot(way,d)*inversesqrt(max(d2,1e-4))));
+  }
+  if(hour.x>0.)for(int i=0;i<LAMPS_PER_CELL;i++){
+    vec3 lamp,power;
+    if(!lampNear(p,i,lamp,power))break;
+    c+=power*(hour.x*throughDrop(dot(way,lamp)));
   }
   return c+vec3(.62,.72,1.)*rainfall.w;
 }

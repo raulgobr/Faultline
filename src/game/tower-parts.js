@@ -20,10 +20,12 @@ export function exterior(b,far){
       f++
       continue
     }
-    const start=f
-    while(f<b.rows.length&&!b.rows[f].scar&&!b.rows[f].pitted)f++
+    // Storeys of a works are clad in sheets instead of windows, see
+    // areas/power-buildings.js. Where the sheets change, a new run begins.
+    const start=f,{skin}=row
+    while(f<b.rows.length&&!b.rows[f].scar&&!b.rows[f].pitted&&b.rows[f].skin===skin)f++
     const h=(f-start)*H,y=b.base+start*H+h*.5
-    const panel=(x,z,width,q,i,j)=>parts.push({...part(x,y,z,width,h,.36,
+    const panel=(x,z,width,q,i,j)=>parts.push(skin?part(x,y,z,width,h,.36,skin.color,skin.mat,q,'box',skin.kind+start):{...part(x,y,z,width,h,.36,
       b.residential?row.tiles[0].parts[0]?.color??b.shade:b.shade,M.FACADE+b.style,q,'box',
       start+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
     panel(b.x,b.z-b.d*.5+.18,b.w,backWall,b.nx-1,0)
@@ -38,7 +40,7 @@ export function exterior(b,far){
         parts.push({...a,s:vec(a.s.x,h,a.s.z),p:vec(a.p.x,y,a.p.z)})
     }
     for(let i=start;i<f;i++){
-      if(i&&b.style!==1&&!(b.style===4&&i%5===0)&&!(b.style===0&&i%6===5))continue
+      if(skin||i&&b.style!==1&&!(b.style===4&&i%5===0)&&!(b.style===0&&i%6===5))continue
       const color=b.style===4?0xb9ae9d:b.style===1?0xc0bdb4:0x49525b
       const cy=b.base+i*H+3.89,depth=b.style===4?1.4:.88
       for(const s of [-1,1]){
@@ -84,7 +86,7 @@ export function towerCasters(batch,b,open=[]){
     else if(row.scar){
       for(const t of row.tiles)if(t.alive){
         batch.add('box',t.slab.p,t.slab.s)
-        for(const a of t.parts)if(a.mat>=10&&a.mat<16||a.pillar)batch.add('box',a.p,a.s,a.q)
+        for(const a of t.parts)if(a.mat>=10&&a.mat<16||a.pillar||a.skin)batch.add('box',a.p,a.s,a.q)
       }
       k++
     }else{

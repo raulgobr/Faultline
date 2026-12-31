@@ -55,7 +55,7 @@ function approach(arena,obj,metres,height=0){
 }
 
 test('the shotgun is the ninth tool and has its own key',async()=>{
-  assert.equal(TOOLS.length,9)
+  assert.equal(TOOLS.length,10)
   assert.equal(TOOLS[SLOT].icon,'shotgun')
   assert.equal(SLOT,8)
   assert.ok(!TOOLS[SLOT].reach)

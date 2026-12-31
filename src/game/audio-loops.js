@@ -21,7 +21,7 @@ export class Loops{
     if(level<SILENT){if(loop)this.fade(name,loop,spec);return}
     const speed=finite((spec.pitch??1)*(from.rate??1),1)*this.rate
     if(!loop){
-      if(!this.bank[spec.texture])return
+      if(!this.bank[spec.texture])return this.want?.(spec.texture)
       loop=this.start(spec,speed)
       this.live.set(name,loop)
     }
