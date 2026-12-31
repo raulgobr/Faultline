@@ -982,7 +982,7 @@ export class Arena {
     this.physics=this.city=this.trafficGrid=this.emit=null
     this.inside=this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
-      this.projectiles,this.wells,this.meteors,this.boats??[],this.landings??[],this.hulks??[],this.flotsam??[],this.petrol??[]])items.length=0
+      this.projectiles,this.wells,this.meteors,this.rolling??[],this.boats??[],this.landings??[],this.hulks??[],this.flotsam??[],this.petrol??[]])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()
     this.leaks?.clear()
     this.unmeshed?.clear()

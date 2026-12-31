@@ -478,7 +478,7 @@ export class Physics {
     this.dirty=false
     this.scene.timestep=0
     this.steps++
-    stepWorld(this.scene,this.events)
+    stepWorld(this.scene,this.events,this.hooks)
     this.scene.timestep=stepSize
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
@@ -573,7 +573,7 @@ export class Physics {
   }
   step() {
     this.steps++
-    stepWorld(this.scene,this.events)
+    stepWorld(this.scene,this.events,this.hooks)
     this.dirty=false
     const contacts=[]
     const read=(a,b,first,second,patch=null,ongoing=false)=>{
