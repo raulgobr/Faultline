@@ -78,9 +78,11 @@ const landings=()=>(__tour.run().arena.landings??[]).map(o=>({...__tour.thing(o)
 export async function bridges(stage){
   const {hands}=stage
   stage.need(await stage.ask(()=>Array.isArray(__tour.run().arena.landings)),'no landing craft')
+  // The south bridge joined the other three with version 0.11.
+  const spans=(await stage.ask(roads)).filter(b=>b.open).map(b=>b.k)
   let down=0
-  for(const k of [1,0,3])if(await breakBridge(stage,k))down++
-  stage.must(down===3,'all three bridges are broken',down+' of 3')
+  for(const k of spans)if(await breakBridge(stage,k))down++
+  stage.must(down===spans.length,'all '+down+' bridges are broken',down+' of '+spans.length)
   await hands.jumpTo(0,60)
   const {time}=await stage.state()
   await stage.stars(5)

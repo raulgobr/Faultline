@@ -77,6 +77,13 @@ export class Stage{
     this.from=await this.ask(()=>performance.now())
     hands.limit=this.limit
   }
+  // Go on in the city of the chapter before. The limit counts from here.
+  async goOn(url){
+    const state=await this.ask(()=>window.__tour?.state()??null).catch(()=>null)
+    if(!state)return this.fresh(url)
+    this.from=await this.ask(()=>performance.now())
+    this.hands.limit=state.time+this.limit
+  }
   async again(){
     const {hands}=this,hud=await hands.hud()
     if(hud.issue||!['playing','pause'].includes(hud.screen))return false
@@ -154,6 +161,11 @@ export class Stage{
     await this.hands.press('KeyH')
     await this.hands.until(()=>true,0,'')
     try{return await during()}finally{await this.hands.press('KeyH')}
+  }
+  // On foot and standing, wherever the last step ended.
+  async reachGround(){
+    if((await this.state()).flying)await this.hands.press('KeyF')
+    return this.hands.reach(s=>s.grounded&&!s.flying,9000,'The player did not get to the ground')
   }
   distance(a,b){return round(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))}
 }
