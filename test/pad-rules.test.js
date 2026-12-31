@@ -210,6 +210,25 @@ test('Traffic: none, dense and back, in the running city',t=>{
   assert.ok(arena.cars.filter(car=>car.active).length<4,'without an accident')
 })
 
+test('From none straight to dense and back: nobody is missed afterwards',t=>{
+  const {arena,rules,run}=city(t,{crowd:true})
+  const driving=()=>arena.cars.filter(car=>car.speed&&!car.active&&car.body&&!car.quay).length
+  const walking=()=>arena.crowd.people.filter(a=>a.role==='civilian'&&!a.dead&&!a.indoor).length
+  run(.1)
+  const cars=driving(),people=walking()
+  // Before the streets are full again, and after that.
+  for(const wait of [.3,5]){
+    for(const [share,seconds] of [[0,1/60],[1.4,wait],[1,4]]){
+      rules.set('traffic',share)
+      rules.set('people',share)
+      run(seconds)
+    }
+    const drive=driving(),walk=walking()
+    assert.ok(drive>cars*.85&&drive<=cars*1.02,`${drive} of ${cars} cars after ${wait} s`)
+    assert.ok(walk>people*.85&&walk<=people*1.05,`${walk} of ${people} people after ${wait} s`)
+  }
+})
+
 test('People: none, many and back, and nobody comes out of the houses of an empty city',t=>{
   const {arena,rules,run}=city(t,{crowd:true}),{crowd}=arena
   const walking=()=>crowd.people.filter(a=>a.role==='civilian'&&!a.dead&&!a.indoor).length

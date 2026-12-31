@@ -14,6 +14,7 @@ const FAR=520                     // metres from which nobody sees its smoke
 const FUNNELS=.17,LEAKS=.24       // seconds between two puffs
 const STEAM=0xc9ccc9,SOOT=0x2b2a29,GREY=0x6f6c67
 const REACH=150                   // metres of the searching light
+const SPREAD=.17                  // metres that it widens with each metre
 const SIGHTED=430                 // and of the line that it aims along
 
 const at=vec(),to=vec(),dir=vec(),flow=vec(),side=vec(),still=vec(),size=vec(),turn=quat()
@@ -142,6 +143,12 @@ export const bossEffects={
   }
 }
 
+// How far the eye is from the middle of the beam, in half widths that it has there.
+function besideBeam(eye){
+  side.subVectors(eye,at)
+  const ahead=side.dot(dir)
+  return ahead>0?side.addScaledVector(dir,-ahead).length()/(.8+ahead*SPREAD*.5):Infinity
+}
 // A light that looks for the player. The street shines where it ends.
 function light(fx,arena,boss,eye,night){
   const {head}=boss.model
@@ -150,11 +157,14 @@ function light(fx,arena,boss,eye,night){
   forward(head)
   const hit=arena.physics.first?.(at,dir,REACH,(1<<16)|1,null,null,true),long=hit?.timeOfImpact??REACH
   billboard(fx.glow,at,3.2,0xfff0d2,FLARE,.55*clamp(dir.dot(side.subVectors(eye,at).normalize())*1.6-.35,.12,1))
-  if(!fx.software){
+  // The air in the beam shines at night. Whoever it points at would look into the
+  // round end of the cone, a disc across the whole picture. It fades out for them.
+  const shine=fx.software?0:night*clamp((besideBeam(eye)-1)/1.5,0,1)
+  if(shine>0){
     to.copy(at).addScaledVector(dir,long*.5)
     turn.setFromUnitVectors(UP,side.copy(dir).negate())
-    const wide=1.6+long*.17
-    fx.glow.add('cone',to,size.set(wide,long,wide),turn,0xfff0d2,31,0,.016+.06*night)
+    const wide=1.6+long*SPREAD
+    fx.glow.add('cone',to,size.set(wide,long,wide),turn,0xfff0d2,31,0,.076*shine)
   }
   if(hit)fx.lit.add(to.copy(at).addScaledVector(dir,long-1.6),70,hue.FLAME)
 }

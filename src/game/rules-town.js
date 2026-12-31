@@ -28,6 +28,7 @@ class Share{
     this.share=1
     this.usual=0            // with a share of one
     this.owed=this.tries=this.clock=0
+    this.lack=0             // of the ordinary ones, who come first
     this.places=[]          // where somebody was when the streets were emptied
     this.random=seeded(7741)
   }
@@ -41,7 +42,9 @@ class Share{
   change(share){
     if(this.share>1)this.shed()
     const there=this.present()
-    if(this.share>=1)this.usual=there.length
+    // While some are still to come, those who are there are not all.
+    if(this.share>=1&&this.owed<=0)this.usual=there.length
+    this.lack=Math.max(0,this.usual-there.length)
     this.share=share
     this.owe(Math.round(this.usual*share)-there.length,false)
     if(!share){
@@ -56,6 +59,14 @@ class Share{
     this.quiet=quiet         // nobody is to see where they come from
   }
   follow(){}
+  // Whether one more is on top of the ordinary number.
+  beyond(){
+    if(this.lack>0){
+      this.lack--
+      return false
+    }
+    return this.share>1
+  }
   // Every so-manieth goes, so that all streets keep their share.
   thin(there,n){
     there.forEach((a,i)=>{if(i*n%there.length<n)this.leave(a)})
@@ -126,7 +137,7 @@ export class Streets extends Share{
     const car=streetCar(serial,place.speed,this.random)
     car.p.set(x,floor+car.s.y*.5,z)
     Object.assign(car,{axis,sign,street,bridge:place.bridge,q:place.q.clone(),along,velocity:Math.min(place.speed,4),
-      extra:this.share>1&&gap===GAP})
+      extra:this.beyond()})
     join(arena,car)
     return true
   }
@@ -203,7 +214,7 @@ export class Folk extends Share{
     const {p,from,dest}=place
     if(this.quiet&&!crowd.sleep.unseen(p,p.distanceToSquared(viewer??crowd.eye))||crowd.exitBlocked(p,1))return false
     const a=crowd.add(p,'civilian')
-    a.extra=!known&&this.share>1
+    a.extra=this.beyond()
     a.from=from
     a.dest=dest
     a.face.subVectors(dest.p,p).setY(0).normalize()
