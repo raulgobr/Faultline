@@ -99,7 +99,8 @@ try {
       }
       for(const actor of [...arena.response.shots,...arena.crowd.people])assert.ok(actor.p.toArray().every(Number.isFinite))
       const {people,indoors,occupants}=arena.crowd
-      assert.equal(people.filter(a=>a.indoor).length,indoors)
+      // The dead of a house no longer take up a place.
+      assert.equal(people.filter(a=>a.indoor&&!a.dead).length,indoors)
       assert.ok(indoors>=0&&indoors<=16)
       assert.ok(occupants.visible.length<=263)
       for(const m of occupants.rig.parts)assert.ok(m.p.toArray().every(Number.isFinite))
@@ -131,7 +132,9 @@ try {
   assert.equal(arena.score.counts.bridge,3,'all crossings lose support')
   assert.ok(arena.craters.cellCount>0,'Street excavations from live shots')
   assert.ok(arena.ruins.length>0,'Lasting rubble from real collapses')
-  assert.ok(peakUnits>=8 && peakUnits<=12)
+  // The units of six stars, their escorts, ambulances and fire engines, and those on
+  // their way home.
+  assert.ok(peakUnits>=8 && peakUnits<=24,peakUnits+' units at once')
   assert.ok(arena.score.collapses > 0 && arena.score.vehicles > 0)
   assert.ok(peakRubble > 100 && peakRubble < 200, 'Debris recycling')
 } finally {
