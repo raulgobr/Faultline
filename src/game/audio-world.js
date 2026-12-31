@@ -1,0 +1,69 @@
+import {limit,finite,carry,afar} from './audio-space.js'
+import {Weather} from './audio-storm.js'
+import {Havoc} from './audio-havoc.js'
+import {Railway} from './audio-rails.js'
+import {Giant} from './audio-giant.js'
+import {Mains} from './audio-mains.js'
+import {Wings,Apron} from './audio-wings.js'
+import {Ambience} from './audio-ambience.js'
+
+// Whole houses on fire. Every storey that burns adds to one deep roar, which
+// comes from where most of the heat is. Single flames are in audio-scape.js.
+const BLAZE=['blaze','blaze draught','blaze crackle']
+export class Blazes{
+  constructor(){this.at={x:0,y:0,z:0};this.from={level:1,high:1,rate:1,pan:0,distance:0,cut:20000}}
+  step(ear,loops,arena,t){
+    const fires=arena?.blaze?.fires
+    let heat=0,x=0,y=0,z=0
+    if(fires)for(const f of fires){
+      const p=f.eye??f.p,bays=finite(f.count,finite(f.size,8))
+      if(!p||!(bays>0))continue
+      const near=bays*carry(Math.hypot(p.x-ear.eye.x,p.y-ear.eye.y,p.z-ear.eye.z))**2
+      heat+=near;x+=p.x*near;y+=p.y*near;z+=p.z*near
+    }
+    if(!(heat>0)){
+      loops.hush(BLAZE,.6)
+      return
+    }
+    const {at,from}=this
+    at.x=x/heat;at.y=y/heat;at.z=z/heat
+    afar(ear,at,8,from)
+    // The sum above has lost its share to the distance already.
+    const {high}=from,force=limit((heat/26)**.5,0,1.25)
+    from.level=ear.home&&from.cut<1000?.6:1
+    const lick=.86+.14*Math.sin(t*3.1+2*Math.sin(t*1.3))
+    loops.set('blaze',{texture:'roar',hz:125,q:.14,level:.95*force*lick,pitch:.92-.16*force,smooth:.3,from,solid:true,send:.12})
+    loops.set('blaze draught',{texture:'air',hz:430,q:.5,level:.3*force*high*lick,smooth:.3,from})
+    loops.set('blaze crackle',{texture:'crackle',hz:1500,q:.3,level:.95*force*high,smooth:.2,from})
+  }
+}
+
+// Everything that version 0.11 added to the city, as far as it goes on for
+// longer than one event. None of it has to exist. The parts take turns, so that
+// no mixer tick pays for all of them.
+export class World{
+  constructor(){
+    Object.assign(this,{weather:new Weather(),havoc:new Havoc(),railway:new Railway(),giant:new Giant(),mains:new Mains(),
+      wings:new Wings(),apron:new Apron(),blazes:new Blazes(),ambience:new Ambience()})
+  }
+  reset(){for(const part of Object.values(this))part.reset?.()}
+  // `loud` is the level of the event at one metre.
+  notice(ear,kind,p,size,obj,loud,t){
+    this.mains.notice(kind,p,size,obj,t)
+    this.ambience.notice(ear,kind,p,loud,t)
+  }
+  // The machine that the player flies answers on every tick.
+  hands(ear,loops,player,t){this.wings.step(ear,loops,player,t)}
+  sky(ear,loops,arena,player,t){
+    this.weather.step(ear,loops,arena,player,t)
+    this.ambience.step(ear,loops,arena,player,t)
+    this.blazes.step(ear,loops,arena,t)
+  }
+  ground(ear,loops,arena,player,t){
+    this.havoc.step(ear,loops,arena,player,t)
+    this.railway.step(ear,loops,arena,player,t)
+    this.giant.step(ear,loops,arena,t)
+    this.mains.step(ear,loops,arena,t)
+    this.apron.step(ear,loops,arena,player)
+  }
+}

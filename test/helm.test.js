@@ -84,7 +84,7 @@ test('a freighter gathers way slowly and needs far longer to stop than a motor b
     player.action('KeyZ',arena,{notify(){}})
     return {early,way}
   }
-  const small=measure(MOTORBOAT,-150,290),large=measure(FREIGHTER,-120,290)
+  const small=measure(MOTORBOAT,-150,290),large=measure(FREIGHTER,-720,-700)
   assert.ok(small.early>9&&large.early<1.5,`${small.early} ${large.early}`)
   assert.ok(small.way>2&&small.way<30,'motor boat '+small.way)
   assert.ok(large.way>100&&large.way<260,'freighter '+large.way)

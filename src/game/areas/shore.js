@@ -1,5 +1,6 @@
 import {MAT as M,PITCH,rot} from '../common.js'
 import {DAMS,WATER} from '../world.js'
+import {harborSlips,slipParts} from '../slipway.js'
 import {netOf,linkRoom,ROAD} from './plots.js'
 import {kerb,TOP} from './ground.js'
 
@@ -146,5 +147,6 @@ export function shoreOf(kit,look){
     const {low,high}=linkRoom(l)
     for(const s of [-1,1])kit.box((low+high)*.5,.19,l.line*PITCH+s*(l.wide*.5+.18),high-low,.139,.36,0xbeb9b1,M.CONCRETE)
   }
+  for(const slip of harborSlips)if(slip.area===area.id)kit.fixed(...slipParts(slip))
   for(const d of DAMS)if(builders[d.id]===area.id)dam(kit,d)
 }

@@ -188,7 +188,7 @@ export function traffic(city) {
   }
   if(city?.expanded)sideTraffic(city,cars,spawn)
   // Customers of the petrol stations stand on the forecourt, off every lane.
-  for(const {customers} of city?.petrol??[])for(const {p,turn,kind} of customers){
+  for(const {customers} of [...city?.petrol??[],...city?.yards??[]])for(const {p,turn,kind} of customers){
     const n=cars.length,paint=kind==='tanker'?0x2f6f73:kind==='cab'?0xffba24:seededChoice(rng,PAINT)
     const model=new StreetCar(paint,kind,n,false),axis=Number(Math.abs(Math.sin(turn))>.5)
     cars.push(Object.assign(model,{p:vec(p.x,p.y+model.s.y*.5+.045,p.z),q:rot(0,turn),axis,sign:1,

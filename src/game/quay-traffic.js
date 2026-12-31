@@ -2,6 +2,7 @@ import {EDGE,PITCH,SIDE,UP,clamp,quat,seeded,vec} from './common.js'
 import {end} from './harbor.js'
 import {axleLost,crossingRoom,follow,laneIndex,laneOffset} from './road-course.js'
 import {lineRoom} from './junctions.js'
+import {OUTER} from './street-net.js'
 import {light} from './signals.js'
 import {playerRoom} from './player-traffic.js'
 
@@ -93,7 +94,7 @@ function place(car,o){
 // from the far shore takes the empty place, see newcomers.js. Both follow the
 // line of the way back, in the same measure as the loop: the outer turn ends at
 // `leg`, whoever still comes from the gate is short of it.
-export const GATE=590
+export const GATE=OUTER.side
 // Where the street takes over, inside the first junction. The stop line lies
 // in front of both the inner turn and that junction.
 const STREET=EDGE-5,HALT=near+1.2,CROSSING=-SIDE*PITCH
@@ -340,6 +341,12 @@ function turnRoom(car,sirens){
   return Math.max(0,approach-standby)
 }
 
+// Only the loop leads back to its beginning.
+function goAlong(car,run){
+  car.course+=run
+  if(!car.quay.loop&&car.course>=length)car.course-=length
+}
+
 export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   car.queueContact=null
   if(grid?.cutouts?.length&&axleLost(grid.craters,car))return true
@@ -373,7 +380,7 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   car.accel=clamp((speed-v)/look,-8.8,2.95)
   car.velocity=Math.max(0,v+car.accel*dt)
   if(car.velocity){
-    car.course=(car.course+car.velocity*dt*sample.rate)%length
+    goAlong(car,car.velocity*dt*sample.rate)
     course(car.quay,car.course,laneOf(car),sample)
     if(!place(car,sample))return true
   }else if(car.v)car.v.set(0,0,0)
@@ -387,7 +394,7 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
 // decisions. The tapers and hairpins turn the chassis on every tick.
 export function sideCoast(car,travel){
   if(travel){
-    car.course=(car.course+travel*(car.rate??1))%length
+    goAlong(car,travel*(car.rate??1))
     course(car.quay,car.course,laneOf(car),sample)
     car.rate=sample.rate
     if(sample.curve||car.turn)place(car,sample)

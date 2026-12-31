@@ -84,8 +84,8 @@ test('facade words carry wall colour, style, brick and the corner that lines up 
   const i=texel(b.x-b.w*.5+3.2,b.z)*2
   assert.equal(map.facade[i]>>>24,SURFACE.TOWER+2)
   const corner=map.facade[i+1]
-  assert.ok(Math.abs((corner&16383)/32+MAP.left-(b.x-b.w*.5))<.05)
-  assert.ok(Math.abs((corner>>>14&16383)/16+MAP.top-(b.z-b.d*.5))<.07)
+  assert.ok(Math.abs((corner&65535)/32+MAP.left-(b.x-b.w*.5))<.05)
+  assert.ok(Math.abs((corner>>>16)/16+MAP.top-(b.z-b.d*.5))<.07)
   // Stone keeps the authored colour of the building.
   const red=(((b.shade>>16&255)/255+.055)/1.055)**2.4,stored=(map.facade[i]&255)/255
   assert.ok(Math.abs(stored*stored-red*.9)<.02)

@@ -1,0 +1,210 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Arena} from '../src/game/arena.js'
+import {Craters} from '../src/game/craters.js'
+import {Score} from '../src/game/score.js'
+import {Physics,halfExtent,stepSize as dt} from '../src/game/physics.js'
+import {TrafficGrid,traffic} from '../src/game/traffic.js'
+import {district} from '../src/game/district.js'
+import {AREAS} from '../src/game/world.js'
+import {ID,PITCH,rot,seeded,vec} from '../src/game/common.js'
+import {createRides} from '../src/game/areas/pier-rides.js'
+import {PRICE,HUB} from '../src/game/areas/pier-wheel.js'
+import {Roll} from '../src/game/areas/pier-roll.js'
+import {dropHeight} from '../src/game/areas/pier-spinners.js'
+
+await Physics.ready()
+const X=vec(1),Z=vec(0,0,1)
+
+// The finished plan, for the tests that only look at it.
+const bare=district({areas:false}),city=district({areas:['pier']})
+const mine={
+  props:city.props.slice(bare.props.length),fixed:city.fixed.slice(bare.fixed.length),towers:city.towers.filter(b=>b.area==='pier'),
+  structures:city.structures.filter(s=>s.area==='pier')
+}
+const members=mine.structures.flatMap(s=>s.members)
+
+// The builder of the districts asks for each of them in turn, so the clock runs
+// from the question about this one to the next question.
+function buildTime(){
+  let from=0,took=0
+  district({areas:Object.assign(['pier'],{includes(id){
+    if(from){took=performance.now()-from;from=0}
+    if(id!=='pier')return false
+    from=performance.now()
+    return true
+  }})})
+  return took
+}
+test('the district stays within its budget and is built in a few milliseconds',t=>{
+  // The best of a few, because other things run on this machine as well.
+  const took=Math.min(...[1,2,3,4,5].map(buildTime))
+  t.diagnostic(`built in ${took.toFixed(0)} ms`)
+  assert.ok(took>0&&took<150,`it takes ${took.toFixed(0)} ms`)
+  assert.ok(mine.towers.length<=16&&mine.towers.reduce((n,b)=>n+b.nx*b.nz*b.rows.length,0)<=900)
+  assert.ok(mine.props.length<=350,`${mine.props.length} props`)
+  assert.ok(mine.structures.length<=40&&members.length<=500,`${mine.structures.length} structures, ${members.length} members`)
+  assert.ok(mine.fixed.length<=6000,`${mine.fixed.length} parts on the ground`)
+})
+
+test('nothing stands on a street',()=>{
+  const {streets}=AREAS.find(a=>a.id==='pier')
+  const roads=[...streets,[1,3,9,14]].map(([axis,line,from,to])=>axis?[from*PITCH,to*PITCH,line*PITCH-7.5,line*PITCH+7.5]:[line*PITCH-7.5,line*PITCH+7.5,from*PITCH,to*PITCH])
+  const onRoad=(x,z,w,d)=>roads.some(([a,b,c,e])=>x+w>a+.01&&x-w<b-.01&&z+d>c+.01&&z-d<e-.01)
+  for(const b of mine.towers)assert.ok(!onRoad(b.x,b.z,b.w/2,b.d/2),b.name)
+  for(const o of mine.props){
+    // The arm of a street lamp reaches over the road, its post does not.
+    const post=o.kind==='lamp'||o.kind==='tree',w=post?.2:halfExtent(o.s,o.q??ID,X),d=post?.2:halfExtent(o.s,o.q??ID,Z)
+    assert.ok(!onRoad(o.p.x,o.p.z,w,d),`${o.kind} at ${o.p.x.toFixed(1)}, ${o.p.z.toFixed(1)}`)
+  }
+  for(const s of mine.structures){
+    const turn=rot(0,s.yaw)
+    for(const m of s.members)for(const a of m.parts){
+      if(a.p.y-halfExtent(a.s,a.q,vec(0,1))>5)continue
+      const p=a.p.clone().applyQuaternion(turn),q=turn.clone().multiply(a.q)
+      assert.ok(!onRoad(s.x+p.x,s.z+p.z,halfExtent(a.s,q,X),halfExtent(a.s,q,Z)),`${s.name} ${m.id}`)
+    }
+  }
+})
+
+test('every member of a structure is carried by one that exists, down to the ground',()=>{
+  for(const s of mine.structures){
+    const byId=new Map(s.members.map(m=>[m.id,m]))
+    assert.equal(byId.size,s.members.length,`${s.name} has an id twice`)
+    for(const m of s.members){
+      assert.ok(m.on.every(id=>byId.has(id)),`${s.name} ${m.id}`)
+      assert.ok((m.needs??1)<=Math.max(1,m.on.length)&&m.mass>0&&m.parts.length>0,`${s.name} ${m.id}`)
+      let at=m
+      for(let i=0;at.on.length;i++){assert.ok(i<20,`${s.name} ${m.id} hangs in a circle`);at=byId.get(at.on[0])}
+    }
+  }
+})
+
+// The square and the avenue with the wheel, and nothing else. The frames are a
+// stand-in for the structures of steelwork.js: what is in `cut` has fallen.
+function scene(t,{towers=[],cars=[],props=[],rides=null,people=null}={}){
+  const frame={name:'Wheel frames',members:[]},cut=new Set(),events=[]
+  const plan=rides??{wheel:{x:560,z:382,frame,ramp:22,course:560}}
+  const a=Object.assign(Object.create(Arena.prototype),{
+    physics:new Physics(),city:{props,towers,fixed:[],parks:[],bridges:[],expanded:false,rides:plan},cars,objects:[...cars,...props],score:new Score(),
+    emit:(kind,p,size,dir,obj)=>{events.push({kind,at:a.time,p:p?.clone?.(),size,obj});for(const s of a.listeners??[])s.event(kind,p,size,dir,obj)},time:0,random:seeded(7),
+    trafficGrid:new TrafficGrid(car=>a.activate(car)),active:new Set(),rubble:new Set(),changed:new Set(),ruinOwners:new Set(),settling:new Set(),
+    strikes:[],projectiles:[],wells:[],meteors:[],bridges:[],lamps:[],ruins:[],falling:[],cooldowns:Array(8).fill(0),heat:0,overheat:0,cutDelay:0,
+    unitImpacts:new WeakMap(),revision:0,ruinRevision:0,salvos:0,held:null,beam:null
+  })
+  t.after(()=>{for(const s of a.systems??[])s.dispose?.();a.systems=null;a.dispose()})
+  a.craters=new Craters(a)
+  a.physics.expandHarbor()      // the ground of the shores
+  a.setupColliders()
+  const ids={get:id=>({id,standing:!cut.has(id)})}
+  a.structures={list:[frame,...(plan.defs??[])].map(def=>({def,ids,members:[],p:vec(),radius:0}))}
+  if(people)a.crowd={people,kill:people.kill}
+  const player={craft:null},system=createRides(a,player)
+  a.systems=[system];a.listeners=[system]
+  const input={origin:vec(600,40,300),dir:vec(0,1,0)}
+  const run=(seconds,until=()=>false)=>{
+    for(let i=0;i<Math.round(seconds/dt)&&!until();i++)a.step(dt,input)
+  }
+  return {a,events,cut,run,system,wheel:system.wheel,count:kind=>events.filter(e=>e.kind===kind).length}
+}
+
+test('the wheel turns slowly on its frames and nothing else moves it',t=>{
+  const {wheel,run}=scene(t),from=wheel.angle
+  run(6)
+  assert.ok(!wheel.loose&&wheel.p.y===HUB&&wheel.p.x===560)
+  const round=Math.PI*2/Math.abs((wheel.angle-from)/6)
+  assert.ok(round>30&&round<80,`once around in ${round.toFixed(0)} s`)
+  // Every gondola hangs upright and clear of the boarding deck.
+  assert.ok(wheel.tubs.every(o=>o.on&&o.p.y-2.7>2.5&&Math.abs(o.q.x)<1e-6))
+})
+
+test('without its bearings the wheel drops, rolls up the avenue, falls over and is paid for once',t=>{
+  const {a,wheel,run,cut,count,events}=scene(t)
+  run(1)
+  const before=a.score.total
+  cut.add('headA').add('headB')
+  run(1)
+  assert.ok(wheel.loose,'it still hangs in the air')
+  run(9)
+  assert.ok(wheel.p.z<350&&Math.abs(wheel.p.x-560)<3,`at ${wheel.p.x.toFixed(1)}, ${wheel.p.z.toFixed(1)}`)
+  assert.ok(wheel.roll.speed>4&&wheel.roll.speed<12)
+  assert.ok(wheel.tubs.some(o=>!o.on),'no gondola was torn off')
+  const paid=a.score.total-before
+  assert.ok(paid>=PRICE&&paid<PRICE*2,`${paid} points`)
+  assert.equal(count('notice'),1)
+  run(90,()=>wheel.gone)
+  assert.ok(wheel.gone,'it never comes to rest')
+  assert.ok(wheel.pieces.length===11&&wheel.pieces.every(o=>o.body&&a.objects.includes(o)))
+  const after=a.score.total
+  wheel.release()
+  run(6)
+  assert.ok(a.score.total-after<PRICE*.5,'it was paid for again')
+  // The pieces come to rest on the ground, none of them sinks into it or flies off.
+  assert.ok(wheel.pieces.every(o=>o.p.y>-.5&&o.p.y<9&&o.p.distanceTo(wheel.p)<60))
+  assert.ok(events.every(e=>!e.p||Number.isFinite(e.p.x+e.p.y+e.p.z)))
+})
+
+test('with one frame gone it leans to that side',t=>{
+  const {wheel,run,cut}=scene(t)
+  cut.add('headB')
+  run(1.2)
+  assert.ok(wheel.loose&&wheel.roll.lean!==0)
+  const sides=['headA','headB'].map(id=>{
+    const roll=new Roll({radius:24.6,half:2.3,mass:118,p:vec(0,30,0)})
+    const side=id==='headA'?1:-1
+    roll.lean=.004*side;roll.rate=.02*side
+    roll.step(dt,0)
+    return Math.sign(roll.lean)
+  })
+  assert.ok(sides[0]===-sides[1])
+})
+
+test('a car under the rim goes flat, somebody in its way is caught, a mast goes over',t=>{
+  const killed=[],people=[{p:vec(562,0,330)},{p:vec(552,0,330)}]
+  people.kill=who=>{who.dead=true;killed.push(who)}
+  const car=traffic({expanded:false}).find(c=>!c.speed&&c.kind==='car')
+  car.p.set(562,car.p.y,300)
+  car.q.copy(ID)
+  const post={kind:'lantern',p:vec(558,2.3,322),q:ID.clone(),s:vec(.3,4.6,.3),mass:.1,parts:[]}
+  const {a,run,cut,wheel}=scene(t,{cars:[car],props:[post],people})
+  cut.add('headA').add('headB')
+  run(18,()=>wheel.p.z<290)
+  assert.ok(wheel.p.z<290)
+  assert.ok(car.squeeze,'the car is not flat')
+  assert.ok(killed.length===1&&killed[0]===people[0])
+  assert.ok(post.active&&a.active.has(post))
+})
+
+test('the drop ride waits, climbs, falls and brakes',()=>{
+  let top=0,fastest=0
+  for(let s=0;s<40;s+=.05){
+    const h=dropHeight(s),v=(dropHeight(s+.01)-h)/.01
+    assert.ok(h>=-1e-6&&h<=36.01)
+    top=Math.max(top,h)
+    fastest=Math.min(fastest,v)
+  }
+  assert.ok(top>35.9&&fastest<-19&&fastest>-23,`${fastest.toFixed(1)} m/s`)
+})
+
+const coaster=city.rides?.coaster
+test('the train runs the whole line and stops at the platform again',t=>{
+  const {system,run}=scene(t,{rides:{coaster,defs:[...new Set(coaster.spans.map(s=>s.def))]}}),{train}=system
+  let fastest=0,highest=0
+  run(8)
+  run(110,()=>{fastest=Math.max(fastest,train.v);highest=Math.max(highest,train.cars[0].p.y);return train.wait>0})
+  assert.ok(train.wait>0&&!train.gone,'it does not come back')
+  assert.ok(fastest>15&&fastest<24,`${fastest.toFixed(1)} m/s`)
+  assert.ok(highest>23)
+})
+
+test('where a span is missing the train flies off, once',t=>{
+  const {a,system,run,cut,count}=scene(t,{rides:{coaster,defs:[...new Set(coaster.spans.map(s=>s.def))]}}),{train}=system
+  run(8)
+  cut.add('span20')
+  run(80,()=>train.gone)
+  assert.ok(train.gone&&count('trainDerail')===1)
+  const cars=[...a.rubble].filter(o=>o.ride)
+  assert.ok(cars.length===4&&cars.every(o=>o.body.linvel().x**2+o.body.linvel().z**2>9),'they stand still')
+  run(5)
+  assert.equal(count('trainDerail'),1)
+})

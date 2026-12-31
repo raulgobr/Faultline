@@ -81,6 +81,26 @@ Chunks that other modules export for the lighting, volume and particle shaders:
 - `city-light.js` `cityLightGLSL`: `vec3 cityIrradiance(vec3 p, vec3 n)` replaces `skyIrradiance` inside the streets (sky visibility plus bounced sun), `vec4 cityReflection(vec3 p, vec3 d, float rough)` rgb = radiance of the building hit, a = 1 on a hit. JS: `cityLight.bind(program)`.
 - `volume.js` `hazeGLSL`: `vec3 throughAir(vec3 radiance, vec3 from, vec3 to)` analytic aerial perspective.
 
+## Night and storm
+
+`src/game/looks.js` gives every look a share of `night` and of `storm`. Both are in the frame block as `hour`
+(x night, y storm, z lightning of this moment from `arena.weather.flash`, w share of the city with power). By day, at
+sunset and after rain `hour` is zero, and everything below is multiplied by it, so those looks do not change.
+
+- `environment-night.js` paints the two skies on the graphics card into the same map that holds the photographs. Their
+  harmonics and averages are read back with the lab group `skylight` in `tools/gpu/night.mjs`. After a change of the
+  painting run it for both looks and copy the numbers. Stars and the disc of the moon are drawn over it in full detail.
+- The scale of the night: moonlight .05, pavement under a lamp .4, exposure 2 (daylight 4 and .42).
+- `power-bits.js`: which blocks have power, one bit each in the frame block, from `arena.power.cells`. `mains(xz)` in a shader.
+- `lamp-field.js`: all lamps in a table of cells of 28 m, twelve lamps each. Every pixel looks up its cell, nothing is
+  sorted or culled on the processor. A few lamps per picture are checked for being knocked over, all of them after a power cut.
+- `lamp-glow.js`: the point and halo of every lamp and the red warning lights, one draw call without vertex buffers.
+- `light-beams.js`: beams are lights with a direction, behind the bulbs in the `Lights` block (`lightCount.zw`). Game code
+  adds one with `fx.lit.beam(place, way, strength, colour, cosine, reach, glare)`. The haze pass draws the cone.
+  `src/game/searchlights.js` and `effects-night.js` use it for helicopters, vehicles and the craft of the player.
+- Lit windows: `materials/facade-rooms.js` (rooms), `skyline.js` (far away), `facade-street.js` (shops). The light between
+  the buildings knows about them (`cityWindows`, `cityShops`) and is traced again around a block that loses its power.
+
 ## Materials
 
 Each file in `materials/` exports GLSL with functions `void nameSurface(inout Surface s)`. They describe the surface,
