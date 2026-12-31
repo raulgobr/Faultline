@@ -104,7 +104,7 @@ test('A boat: the stick steers, one press of it gives full speed, A sounds the h
 })
 
 test('The helicopter: A rises, B sinks, the stick flies where the view looks, both guns and the flares',t=>{
-  const run=flightRun(t),{player,hangar}=run,u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(0,200,300),0)
+  const run=flightRun(t),{player,hangar}=run,u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(0,200,300),0)
   const {go,hold,stick}=hands(t,run),[rockets,gun]=craft.weapons
   hold(A,2)
   assert.ok(u.p.y>206,'A climbs: '+u.p.y)

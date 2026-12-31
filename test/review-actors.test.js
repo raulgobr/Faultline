@@ -126,7 +126,7 @@ test('no part of a living Goliath gives way to an aircraft',t=>{
 })
 test('a helicopter locks no Goliath that is still under the water',t=>{
   const run=flightRun(t),{player}=run,boss=withBoss(run)
-  const craft=run.launch(run.find('helicopter',[28,100.6]),boss.p.clone().setY(90),0)
+  const craft=run.launch(run.find('helicopter',[28,93.4]),boss.p.clone().setY(90),0)
   const lookAt=()=>{
     const dir=boss.p.clone().sub(player.eye).normalize()
     run.face(Math.atan2(-dir.x,-dir.z),Math.asin(dir.y))

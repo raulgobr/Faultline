@@ -1,19 +1,36 @@
 // A stand-in for AudioContext, so the mixer runs in Node. It keeps time,
-// evaluates automation and ends sources when a browser would.
+// evaluates automation, ends sources when a browser would and refuses what
+// Firefox refuses. There an exception like that ends the frame of the game.
 class Param{
   constructor(ctx,value){this.ctx=ctx;this.base=value;this.events=[]}
   add(type,value,at,extra){
     assertFinite(value,at,extra??0)
+    assertPositive(at,extra??0)
     if(type==='exponential'&&!(value>0))throw RangeError('Exponential ramps need a positive value')
+    this.forget()
     this.events.push({type,value,at,extra})
     this.events.sort((a,b)=>a.at-b.at)
     return this
+  }
+  // What came before the last event that has begun no longer counts. Browsers let
+  // go of it too, and a long run would sort ever longer lists.
+  forget(){
+    if(this.events.length<48)return
+    const last=this.events.findLastIndex(e=>e.at<=this.ctx.currentTime)
+    if(last<1)return
+    this.base=this.at(this.events[last].at)
+    this.events=this.events.slice(last)
   }
   setValueAtTime(v,at){return this.add('set',v,at)}
   linearRampToValueAtTime(v,at){return this.add('linear',v,at)}
   exponentialRampToValueAtTime(v,at){return this.add('exponential',v,at)}
   setTargetAtTime(v,at,time){return this.add('target',v,at,time)}
-  cancelScheduledValues(at){this.events=this.events.filter(e=>e.at<at);return this}
+  cancelScheduledValues(at){
+    assertFinite(at)
+    assertPositive(at)
+    this.events=this.events.filter(e=>e.at<at)
+    return this
+  }
   set value(v){assertFinite(v);this.base=v}
   get value(){return this.at(this.ctx.currentTime)}
   at(t){
@@ -43,24 +60,53 @@ class Param{
 function assertFinite(...values){
   if(!values.every(Number.isFinite))throw TypeError('Audio parameters must be finite: '+values)
 }
+function assertPositive(...values){
+  if(values.some(v=>v<0))throw RangeError('Times must not be negative: '+values)
+}
 class Node{
   constructor(ctx,kind,params={}){
     this.ctx=ctx;this.kind=kind;this.outputs=new Set()
     for(const [name,value] of Object.entries(params))this[name]=new Param(ctx,value)
     ctx.nodes.push(this)
   }
-  connect(to){if(!to)throw TypeError('Nothing to connect to');this.outputs.add(to);return to}
-  disconnect(to){if(to)this.outputs.delete(to);else this.outputs.clear()}
+  // `wired` counts the nodes that lead anywhere. The browser works on them.
+  connect(to){
+    if(!(to instanceof Node))throw TypeError('Nothing to connect to')
+    if(!this.outputs.size)this.ctx.wired++
+    this.outputs.add(to)
+    return to
+  }
+  disconnect(to){
+    if(to&&!this.outputs.has(to))throw Error('Not connected to that node')
+    if(!this.outputs.size)return
+    if(to)this.outputs.delete(to)
+    else this.outputs.clear()
+    if(!this.outputs.size)this.ctx.wired--
+  }
+  get buffer(){return this.content??null}
+  set buffer(buffer){
+    if(typeof buffer?.getChannelData!=='function')throw TypeError('Not a buffer')
+    if(this.content)throw Error('A node takes only one buffer')
+    if(this.kind==='convolver'&&buffer.sampleRate!==this.ctx.sampleRate)throw Error('A reply needs the rate of the device')
+    this.content=buffer
+  }
 }
 class Source extends Node{
   start(at=0,offset=0){
     assertFinite(at,offset)
+    assertPositive(at,offset)
     if(this.began!==undefined)throw Error('A source starts only once')
     this.began=Math.max(at,this.ctx.currentTime)
     this.offset=offset
     this.ctx.playing.add(this)
   }
-  stop(at=0){assertFinite(at);this.until=at}
+  // Later calls replace the time of the first.
+  stop(at=0){
+    assertFinite(at)
+    assertPositive(at)
+    if(this.began===undefined)throw Error('A source that never started cannot stop')
+    this.until=at
+  }
   get end(){
     const length=this.buffer&&!this.loop?(this.buffer.duration-this.offset)/this.playbackRate.value:Infinity
     return Math.min(this.until??Infinity,this.began+length)
@@ -68,11 +114,12 @@ class Source extends Node{
 }
 export class FakeAudioContext{
   constructor({sampleRate=48000}={}){
-    Object.assign(this,{sampleRate,currentTime:0,state:'running',nodes:[],playing:new Set()})
+    Object.assign(this,{sampleRate,currentTime:0,state:'running',nodes:[],wired:0,playing:new Set()})
     this.destination=new Node(this,'destination')
   }
   resume(){this.state='running';return Promise.resolve()}
   createBuffer(channels,length,sampleRate){
+    if(!(channels>=1&&length>=1&&sampleRate>=8000&&sampleRate<=192000))throw Error('No such buffer: '+[channels,length,sampleRate])
     const data=Array.from({length:channels},()=>new Float32Array(length))
     return {length,sampleRate,duration:length/sampleRate,numberOfChannels:channels,getChannelData:i=>data[i]}
   }

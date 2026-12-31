@@ -31,7 +31,7 @@ const BEDS=[
   {name:'turbines',area:'power',texture:'grid',hz:200,q:.2,level:.07,pitch:1,mains:true,when:()=>1},
   {name:'visitors',area:'pier',texture:'babble',hz:900,q:.12,level:.17,pitch:1.05,when:s=>s.people*s.quiet},
   {name:'apron',area:'airport',texture:'whine',hz:1100,q:.5,level:.05,pitch:.52,when:s=>s.quiet},
-  {name:'field',area:'airport',texture:'air',hz:700,q:.4,level:.02,when:()=>1}
+  {name:'airfield',area:'airport',texture:'air',hz:700,q:.4,level:.02,when:()=>1}
 ]
 // Single sounds: seconds between two of them, and where they come from around
 // the listener, in metres [near, far, low, high].

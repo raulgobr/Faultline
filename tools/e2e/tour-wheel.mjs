@@ -12,13 +12,15 @@ export function bearing({p,forward:[fx,fz]},goal){
 // The free way ahead in 24 directions, at the height of a bow and as wide as
 // the vehicle. Runs in the page.
 const freeWays=([height,half,reach])=>{
-  const {arena,player}=__tour.run(),{obj}=player.craft,out=[]
+  const {arena,player}=__tour.run(),{obj}=player.craft,out=[],HEAVY=2 // tonnes
   for(let i=0;i<24;i++){
     const a=i*Math.PI/12,x=Math.sin(a),z=Math.cos(a)
     let free=reach
     for(const s of [-half,0,half]){
       const from=player.eye.clone().set(obj.p.x+z*s,obj.p.y+height,obj.p.z-x*s),dir=player.eye.clone().set(x,0,z)
-      const hit=arena.physics.ray(from,dir,reach,obj,false)
+      // Fallen steel and the wreck of a train are in the way, bricks are not.
+      let hit=arena.physics.ray(from,dir,reach,obj,true)
+      if(hit?.obj?.rubble&&hit.obj.mass<HEAVY)hit=arena.physics.ray(from,dir,reach,obj,false)
       free=Math.min(free,hit?.dist??reach)
       // Tracks and tyres stay on land, hulls on the water.
       const wet=__tour.overWater(obj.p.x,obj.p.z)

@@ -26,7 +26,7 @@ test('one helicopter waits on the roof of the hospital and one on the plaza, lis
 })
 
 test('the rotor needs a moment, then Space lifts off and it hovers on the spot',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.sit(u)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.sit(u)
   assert.equal(craft.wings,'helicopter')
   assert.ok(craft.maxHp>400)
   run.hold('Space')
@@ -44,7 +44,7 @@ test('the rotor needs a moment, then Space lifts off and it hovers on the spot',
 })
 
 test('it leans into its way, turns with the mouse and needs room to stop',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(0,110,200),0)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(0,110,200),0)
   run.hold('KeyW')
   run.step(.6)
   assert.ok(up(u).z<-.12,'nose down')
@@ -67,7 +67,7 @@ test('it leans into its way, turns with the mouse and needs room to stop',t=>{
 })
 
 test('it settles on a roof and stands there when the player gets out',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),hospital=run.arena.city.towers.find(b=>b.name==='NORTHBANK GENERAL')
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),hospital=run.arena.city.towers.find(b=>b.name==='NORTHBANK GENERAL')
   // The pad is free once its own helicopter is gone.
   run.arena.remove(run.find('helicopter',[28,-532]))
   const craft=run.launch(u,vec(hospital.x,hospital.top+30,hospital.z),0)
@@ -87,7 +87,7 @@ test('it settles on a roof and stands there when the player gets out',t=>{
 })
 
 test('a wall breaks the rotor: it spins, sinks and does not fly again',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),b=run.arena.city.towers.filter(b=>b.top>70).sort((p,q)=>p.z-q.z)[0]
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),b=run.arena.city.towers.filter(b=>b.top>70).sort((p,q)=>p.z-q.z)[0]
   const craft=run.launch(u,vec(b.x+b.w*.5+16,48,b.z),Math.PI/2)
   run.hold('KeyW')
   run.step(4,()=>craft.flight.blades===4)
@@ -106,7 +106,7 @@ test('a wall breaks the rotor: it spins, sinks and does not fly again',t=>{
 })
 
 test('with a broken rotor it still comes down in one piece',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(0,45,150),0)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(0,45,150),0)
   craft.flight.blades=3
   run.hold('Space')
   run.step(11,()=>!!run.player.craft&&!craft.flight.down)
@@ -116,7 +116,7 @@ test('with a broken rotor it still comes down in one piece',t=>{
 })
 
 test('a fall without a rotor is the end of it, though not of the player',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(0,60,150),0)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(0,60,150),0)
   // The last blade is gone, so nothing holds it any more.
   craft.flight.blades=0
   run.step(6,()=>!!run.player.craft)
@@ -130,7 +130,7 @@ test('a fall without a rotor is the end of it, though not of the player',t=>{
 })
 
 test('the edge of the world turns it back without a stop, and says why',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(HARBOR.right-150,90,-200),-Math.PI/2,40)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(HARBOR.right-150,90,-200),-Math.PI/2,40)
   run.hold('KeyW','ShiftLeft')
   let most=-Infinity,jerk=0,before=craft.v.clone()
   run.step(14,()=>{
@@ -145,7 +145,7 @@ test('the edge of the world turns it back without a stop, and says why',t=>{
 })
 
 test('getting out in mid-air: the player glides down, the helicopter falls and burns',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6])
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4])
   run.launch(u,vec(0,120,150),0)
   run.step(.1)
   run.player.dismount(run.arena)

@@ -217,7 +217,9 @@ export async function destroy(stage){
   await stage.shoot('landing')
   now=(await stage.state()).counts
   stage.check(down&&now.landing>(before.landing??0),'sank a landing craft',down?'not counted':'still afloat')
-  const left=await stage.ask(orders=>__tour.run().arena.response.units.filter(u=>orders.includes(u.order)&&u.hp>0&&u.aboard).length,cargo)
-  stage.check(!left,'its cargo went down with it')
+  // The deck tips first. What stood on it is lost when the water has closed over the craft.
+  const lost=await stage.until(({left})=>!left,16,'',orders=>
+    ({left:__tour.run().arena.response.units.filter(u=>orders.includes(u.order)&&u.hp>0&&u.aboard).length}),cargo)
+  stage.check(lost,'its cargo went down with it')
   stage.note(Math.round((await stage.state()).time-time)+' s for the craft')
 }
