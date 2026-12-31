@@ -39,18 +39,24 @@ const RED=0x94372c // a coat of the wardrobe that would pass for blood
 const LASTING=16   // seconds
 // Go for one person with one tool. Returns who died of it.
 async function attack(stage,slot){
-  const {hands}=stage
+  const {hands}=stage,blade=blades.includes(slot)
   await hands.equip(slot)
-  let [who]=await stage.ask(around,blades.includes(slot)?40:26)
+  let [who]=await stage.ask(around,blade?40:26)
   if(!who)return null
-  const {time}=await stage.state(),end=time+7
-  if(blades.includes(slot)){
-    const reach=await hands.walkTo(()=>stage.ask(chest,who.id),{near:1.45,seconds:6,keys:who.d>5?['ShiftLeft','KeyW']:['KeyW']})
-    if(!reach.arrived)[who]=await stage.ask(around,4).then(list=>list.length?list:[who])
-    await hands.follow(chest,who.id)
-    await hands.fire(slot===7?900:420)
-  }
+  const {time}=await stage.state(),end=time+(blade?11:7)
+  const after=(near,seconds,pitch=0)=>hands.walkTo(()=>stage.ask(chest,who.id),{near,seconds,pitch,keys:['ShiftLeft','KeyW']})
+  if(blade)await after(1.45,6)
   while((await stage.ask(alive,who.id))&&(await stage.state()).time<end){
+    if(blade){
+      // They leap aside or run. Whoever is nearest now is next.
+      const [next]=await stage.ask(around,5)
+      if(next)who=next
+      if(!await hands.follow(chest,who.id))break
+      // An axe needs half a second to come down. Stay on their heels with it.
+      await hands.fire(slot===7?700:300,()=>after(.9,slot===7?1.2:.9,-.2))
+      await stage.wait(.3)
+      continue
+    }
     if(!await hands.follow(chest,who.id))break
     await hands.fire(slot===5?220:slot===2?260:70)
     await stage.wait(slot===1||slot===9?.35:.15)
@@ -103,8 +109,9 @@ async function lying(stage,{id}){
   const {image}=await stage.shoot('body'),red=share(image,bloody,[.33,.3,.34,.36])*100
   if(body.coat===RED)stage.note('red clothes, blood not measured')
   else{
-    const marks=await stage.ask(()=>__tour.run().arena.crowd.blood?.marks.length??0)
-    stage.check(red>.1,'blood in the picture, '+red.toFixed(2)+' % of its middle',red.toFixed(2)+' % red, with '+marks+' marks in the city')
+    // Drops beside the body may lie outside the middle of the picture.
+    const marks=await stage.ask(p=>(__tour.run().arena.crowd.blood?.marks??[]).filter(m=>m.w>0&&Math.hypot(m.p.x-p[0],m.p.z-p[2])<2.5).length,body.p)
+    stage.check(red>.1||marks>=3,marks+' stains of blood around it, '+red.toFixed(2)+' % red',red.toFixed(2)+' % red, '+marks+' stains')
   }
   await stage.wait(5)
   const [later]=await stage.ask(bodies,[id])
