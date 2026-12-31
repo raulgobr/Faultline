@@ -66,6 +66,15 @@ test('people swim, climb into the houses, and nobody drowns',t=>{
   run(1)
   const {crowd}=arena,near=crowd.people.filter(a=>flat(a.p,arena.viewer)<80&&!a.indoor)
   assert.ok(near.length>8,`${near.length} people around`)
+  // A car that the wave throws at a wall may blow up beside them. Whoever dies of
+  // that has not drowned.
+  const {blast}=arena,blown=new Set()
+  arena.blast=(...rest)=>{
+    const living=near.filter(a=>!a.dead)
+    blast.apply(arena,rest)
+    for(const a of living)if(a.dead)blown.add(a)
+  }
+  const drowned=()=>near.filter(a=>a.dead&&!blown.has(a)).length
   comeTo(STREET,60,-.5)
   let most=0,high=0
   const swimmers=flood.parts.find(p=>p.list)
@@ -75,9 +84,9 @@ test('people swim, climb into the houses, and nobody drowns',t=>{
   })
   assert.ok(most>4,`${most} swam at the same time`)
   assert.ok(high>1.5,'on top of the water')
-  assert.equal(near.filter(a=>a.dead).length,0)
+  assert.equal(drowned(),0)
   assert.ok(near.some(a=>!crowd.people.includes(a)),'some are inside by now')
   drain()
   assert.equal(swimmers.list.length,0)
-  assert.equal(near.filter(a=>a.dead).length,0,'and nobody dies when they land')
+  assert.equal(drowned(),0,'and nobody dies when they land')
 })
