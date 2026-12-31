@@ -138,6 +138,8 @@ void fleshSurface(inout Surface s,vec3 paint,float px){
   c*=mix(vec3(1.05,.95,.93),vec3(.98,1.01,1.02),smoothstep(.25,.7,blush));
   s.albedo=min(c,vec3(.58));
   s.rough=.5+.08*(blush-.5);
+  // Nothing else may mirror this little: the light at the edge of a shadow
+  // and the thermal mask know skin by it, see lighting.js and post-mask.js.
   s.f0=.028;
   relief(s,grain3(local*900.).yzw*.035*resolved(.0015,px));
 }
@@ -159,13 +161,14 @@ void locksSurface(inout Surface s,vec3 paint,float px){
 }
 void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
   vec3 who=vec3(seed*7.,seed*3.,seed*11.),c=max(dyed(paint),vec3(.01)),dye=toLinear(tint);
-  // Folds pull across a bent elbow or knee, and hang down everywhere else.
+  // The picture of a model has its seams and large folds. These are the small
+  // ones: they pull across a bent elbow or knee, and hang down elsewhere.
   float bent=smoothstep(.05,.5,bending);
   if((kit&CAMO)!=0)c=camouflage(c,who,px);
   vec4 crease=grain3(vec3(local.x*11.,local.y*31.+local.x*13.,local.z*11.)+who);
   vec4 drape=grain3(vec3(local.x*21.+local.y*4.,local.y*5.5,local.z*21.)-who);
-  relief(s,crease.yzw*vec3(.08,.24,.08)*(.3+bent)+drape.yzw*vec3(.15,.05,.15));
-  s.ao*=1.-.26*(.3+bent)*smoothstep(.5,.2,crease.x)-.14*smoothstep(.45,.15,drape.x);
+  relief(s,crease.yzw*vec3(.08,.24,.08)*(.18+bent)+drape.yzw*vec3(.09,.03,.09));
+  s.ao*=1.-.26*(.18+bent)*smoothstep(.5,.2,crease.x)-.1*smoothstep(.45,.15,drape.x);
   float thread=resolved(.0028,px);
   if(legs&&dye.b>dye.r*1.75&&dye.b<.3&&dye.b>.03){
     // Denim: a diagonal twill, worn pale where it stretches.
@@ -175,7 +178,7 @@ void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
   }else{
     // Wool and cotton scatter in fibres: slightly mottled, no highlight.
     vec4 yarn=grain3(local*vec3(330.,480.,330.));
-    c*=1.+(yarn.x-.5)*.24*thread+(grain3(local*vec3(23.,17.,23.)-who).x-.5)*.12;
+    c*=1.+(yarn.x-.5)*.24*thread+(grain3(local*vec3(23.,17.,23.)-who).x-.5)*.08;
     relief(s,yarn.yzw*.05*thread);
     s.rough=.9;
   }
@@ -184,12 +187,14 @@ void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
   s.albedo=min(c*(.93+.55*pow(1.-nv,3.)),vec3(.88));
   s.f0=.035;
 }
+// Shoes, and whatever has their colour further up: straps, vests and helmets
+// of nylon and hard plastic.
 void leatherSurface(inout Surface s,vec3 paint,float px){
-  float sole=1.-smoothstep(.018,.026,local.y);
+  float sole=1.-smoothstep(.018,.026,local.y),gear=smoothstep(.36,.5,local.y);
   bool sport=toLinear(tint).g>.25;
   s.albedo=mix(max(dyed(paint),vec3(.013)),sport?vec3(.6):vec3(.02),sole);
   relief(s,grain3(local*vec3(90.,60.,90.)).yzw*.05*resolved(.011,px));
-  s.rough=mix(sport?.68:.4,.85,sole);
+  s.rough=mix(mix(sport?.7:.5,.85,sole),.8,gear);
   s.f0=.04;
 }
 // Up to three wounds. A stain soaks through the cloth from the middle, runs

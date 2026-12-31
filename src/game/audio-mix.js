@@ -8,6 +8,8 @@ const KNEE=.62,OVERDRIVE=2.4
 const OPEN=20000,SLOWED=1700
 // What the rubber of a mask lets through to the ears.
 const HOODED=4300
+// How fast the world comes back after a near shot, in seconds.
+const RETURN=.13
 // Slow motion halves every pitch. What drops below hearing would only push
 // the limiter around.
 const SUBSONIC=30
@@ -60,11 +62,18 @@ export class Mix{
     // Menus and tools held at the ear ignore slow motion and the street.
     this.ui=gain(1)
     this.ui.connect(ceiling)
+    // All that has a place out there. It steps back for the weapon in hand.
+    this.world=gain(1)
+    this.world.connect(this.dry)
+    this.behind={until:-1,depth:1}
     // Continuous city sounds give way for a moment after a loud event.
     this.bed=gain(1)
-    this.bed.connect(this.dry)
+    this.bed.connect(this.world)
     this.ducked={at:-1,until:-1,depth:1}
     this.street()
+    // What the world, but not the player, sends to the streets.
+    this.echo=gain(1)
+    this.echo.connect(this.wet)
   }
   // Two early returns, one from each side, and a send to the diffuse tail.
   street(){
@@ -137,6 +146,20 @@ export class Mix{
     const {frequency}=this.tone
     frequency.cancelScheduledValues(t)
     frequency.setTargetAtTime(this.slowed?SLOWED:this.hooded?HOODED:OPEN,t,smooth)
+  }
+  // Everything in the world becomes quieter by `depth` for `hold` seconds, so
+  // that one near sound stands out in a battle. A louder one would not: the
+  // limiter already holds the whole mix down.
+  favour(at,{depth,hold},rate=1){
+    const {behind}=this,until=at+hold/rate
+    if(at<behind.until&&depth>behind.depth)return
+    behind.until=until
+    behind.depth=depth
+    for(const {gain} of [this.world,this.echo]){
+      gain.cancelScheduledValues(at)
+      gain.setTargetAtTime(depth,at,.004)
+      gain.setTargetAtTime(1,until,RETURN/rate)
+    }
   }
   duck(at,level,hold=.28){
     const depth=limit(1-level*.9,.16,1)

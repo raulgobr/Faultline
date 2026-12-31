@@ -21,12 +21,13 @@ import {Faults} from './faults.js'
 import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
+import Workshop from './game/audio-workshop.js?worker&inline'
 import {TOOLS,vec} from './game/common.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
 import {drive,look,nearest} from './game/pilot.js'
 
-const audio=new AudioFX()
+const audio=new AudioFX(()=>new Workshop())
 const targetCanvas=document.getElementById('targets')
 const targets=new Targets(targetCanvas,texts.map(id=>document.getElementById(id)))
 // Prompts and messages come and go. Labels of enemies make room at once.

@@ -41,6 +41,7 @@ export function rescueScene(eye=vec(2,3,150)){
     },
     // A graze lets them limp on, a hard hit does not let them get up.
     wound(a,hard=false){
+      if(hard)a.trait=Math.max(a.trait,.6)
       resolveContact(crowd,{person:a,p:a.p.clone(),bodyPart:'leg'},vec(1,0,0),hard?3.4:1.4,'auto')
       return a
     },

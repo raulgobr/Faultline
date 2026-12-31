@@ -1,12 +1,14 @@
 import {vec,quat,clamp,damp,UP} from './common.js'
 import {chase,headingOf,stepOut} from './pilot-tools.js'
 import {drives,jolt,putOn,rollOn,takeOff,turnOver} from './wheel-drive.js'
-import {clearRoad,warnOthers} from './car-road.js'
+import {bump,clearRoad,warnOthers} from './car-road.js'
 import {burnRubber,moveWheels,smoulder} from './car-show.js'
 import {crumple} from './traffic.js'
 import {abandonCar,retireDriver} from './drivers.js'
 import {closeDoor,openDoor} from './car-door.js'
+import {useHorn} from './car-horn.js'
 import {MOOD,begin,trip} from './crowd-mood.js'
+import {blame} from './score.js'
 
 // Everything with wheels that the player drives, see pilot.js for what a handler
 // has to do. Any car will do, whoever sits in it. Police cars, fire engines and the
@@ -30,9 +32,15 @@ function outside(o,eye){
   gap.set(Math.max(0,Math.abs(gap.x)-o.s.x*.5),Math.max(0,Math.abs(gap.y)-o.s.y*.5-1.7),Math.max(0,Math.abs(gap.z)-o.s.z*.5))
   return gap.length()
 }
-const deserted=(arena,u)=>!!u.offDuty||u.crew?.length===2||!!arena.crowd?.deployed?.has(u)
+// Everybody who sat in it has got out. Paramedics come back to their ambulance, and
+// from then on it is theirs again.
+function deserted(arena,u){
+  if(u.care&&!u.care.done)return u.care.empty
+  return !!u.offDuty||u.crew?.length===2||!!arena.crowd?.deployed?.has(u)
+}
+// Not on the deck of a landing craft, which would go on moving it.
 function usable(arena,o){
-  if(!drives[o.kind]||!o.body||o.wrecked||o.submerged||o.fuse!=null||o===arena.held)return false
+  if(!drives[o.kind]||!o.body||o.aboard||o.wrecked||o.submerged||o.fuse!=null||o===arena.held)return false
   if(!o.vehicle)return o.hp>0&&deserted(arena,o)
   return o.damage<BROKEN
 }
@@ -73,9 +81,13 @@ function takeCar(arena,player,car){
   return {maxHp,hp:maxHp*Math.max(.05,1-car.damage/BROKEN),dents:car.damage,shut:side?arena.time+DOOR:0}
 }
 function takeUnit(arena,u){
+  if(!u.offDuty)arena.response?.report?.(0)
   arena.response?.surrender?.(u)
-  Object.assign(u,{military:true,offDuty:false,dislodged:true,stopped:false,reversing:false,route:null,crew:null,
-    fired:0,settle:0,settleAt:0})
+  // Its lights go on flashing. What has none is off duty, and a squad that fights on
+  // without its truck still counts, see soldiers.js.
+  Object.assign(u,{military:true,offDuty:!u.strobes?.length,dislodged:true,stopped:false,reversing:false,leaving:false,
+    route:null,crew:null,fired:0,settle:0,settleAt:0})
+  if(u.gate)u.gate.wanted=0
   u.v??=vec()
   arena.activate(u)
   const maxHp=HEALTH[u.kind]
@@ -93,13 +105,19 @@ function countDents(arena,craft){
     else if(fresh>0)craft.strike(fresh/BROKEN*craft.maxHp,obj.p)
     return
   }
+  const share=crash(arena,obj)
+  if(share)craft.strike(share*craft.maxHp,wound,ahead.clone().negate())
+}
+// Vehicles of the city keep no dents. Returns the share of its points that a crash
+// has cost since the last step, by the rule for cars.
+function crash(arena,obj){
   const hit=jolt(obj)
-  if(hit<2.4)return
+  if(hit<2.4)return 0
   const severity=hit*hit/278*.55
   ahead.copy(obj.tyres.expected).normalize()
   wound.copy(obj.p).addScaledVector(ahead,obj.s.z*.45)
   arena.emit('crumple',wound.clone(),clamp(severity*6,.65,7),ahead.clone().negate(),obj)
-  craft.strike(severity/BROKEN*craft.maxHp,wound,ahead.clone().negate())
+  return severity/BROKEN
 }
 // What is left of the engine: it loses breath, misfires, and burns at the end.
 function engineOf(arena,craft,dt){
@@ -141,21 +159,26 @@ function seatOf(obj,out){
 // `arena.rolling` holds every car that stands on its own tyres. Without a driver it
 // rolls on until it stands, or until the city takes it away. See arena.step().
 const free={side:0,forward:0,power:0,hand:false,loose:false}
+const gone=o=>!o.tyres||!o.body||o.wrecked||o.submerged||o.hp<=0
 export function rollOut(arena,dt){
   const list=arena.rolling
   for(let i=list.length-1;i>=0;i--){
-    const {obj,until}=list[i],{tyres}=obj
-    if(obj===arena.physics.driven)continue
-    if(tyres&&obj.body&&!obj.wrecked&&!obj.submerged){
-      rollOn(arena,obj,free,dt)
-      obj.velocity=tyres.speed
-      obj.v.copy(obj.body.linvel())
-      moveWheels(arena,obj,dt)
-      if(arena.time<until&&(Math.abs(tyres.speed)>.3||tyres.grounded<.5))continue
-    }
+    const {obj}=list[i]
+    if(obj===arena.physics.driven||!gone(obj)&&coast(arena,list[i],dt))continue
     letStand(arena,obj)
     list.splice(i,1)
   }
+}
+function coast(arena,{obj,craft,until},dt){
+  const {tyres}=obj,share=obj.vehicle?0:crash(arena,obj)
+  if(share)blame(arena,true,()=>arena.response?.damage(obj,wound,share*obj.maxHp,ahead))
+  if(gone(obj))return false
+  clearRoad(arena,craft,dt)
+  rollOn(arena,obj,free,dt)
+  obj.velocity=tyres.speed
+  obj.v.copy(obj.body.linvel())
+  moveWheels(arena,obj,dt)
+  return arena.time<until&&(Math.abs(tyres.speed)>.3||tyres.grounded<.5)
 }
 function letStand(arena,obj){
   moveWheels(arena,obj,0,true)
@@ -184,7 +207,7 @@ export const wheels={
     }
     const craft=obj.vehicle?takeCar(arena,player,obj):takeUnit(arena,obj)
     putOn(arena,obj)
-    rolling.push({obj,until:0})
+    rolling.push({obj,craft,until:0})
     seatOf(obj,player.eye)
     return Object.assign(craft,{carry:1,v:vec(),idle:IDLE,lean:0,burning:false,horn:0,look:0,rub:0,smoke:0})
   },
@@ -192,9 +215,11 @@ export const wheels={
     const {obj}=craft
     countDents(arena,craft)
     if(player.craft!==craft)return
+    useHorn(arena,craft,controls.second)
     const power=engineOf(arena,craft,dt)
     if(player.craft!==craft)return
     if(!turnOver(obj,!!controls.forward,dt)){
+      if(obj.tyres.struck)bump(arena,craft)
       clearRoad(arena,craft,dt)
       if(player.craft!==craft)return
       rollOn(arena,obj,{side:controls.side,forward:controls.forward,power,hand:controls.rise>0,loose:controls.boost},dt)
@@ -235,6 +260,11 @@ export const wheels={
       arena.rolling.find(a=>a.obj===obj).until=arena.time+ROLLING
     }
     stepOut(arena,player,obj)
+    // Whoever jumps off at speed runs on for a few steps.
+    const speed=craft.v.length()
+    if(speed<3||player.flying)return
+    player.velocity.copy(craft.v).setY(0).setLength(Math.min(9,speed*.5))
+    player.arrival=Math.max(player.arrival,Math.min(1.2,speed*.05))
   },
   // The player has been thrown clear. It goes up a moment later, like any other.
   wreck(arena,obj,p,dir){

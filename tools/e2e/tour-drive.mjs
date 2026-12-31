@@ -90,8 +90,11 @@ export async function hijack(stage){
   // From the ground, in a wide street, so that tanks come close.
   await hands.jumpTo(0,60)
   await stage.stars(4)
-  const there=await stage.until(u=>u&&Math.hypot(u.p[0],u.p[2]-60)<110,32,'',enemyTank)
-  stage.must(there,'an enemy tank came')
+  const came=await stage.until(u=>u&&Math.hypot(u.p[0],u.p[2]-60)<110,32,'',enemyTank)
+  stage.must(came,'an enemy tank came')
+  // It rolls on for a while. Nobody climbs onto a tank that is moving.
+  const there=await stage.until(u=>u&&Math.abs(u.speed??0)<.4,14,'',enemyTank)??await stage.ask(enemyTank)??came
+  await hands.aim(there.p,150)
   await stage.shoot('enemy')
   await hands.jumpTo(there.p[0]-(there.forward[1]*6),there.p[2]+there.forward[0]*6)
   const craft=await getIn(stage,enemyTank)
@@ -145,18 +148,20 @@ export async function car(stage){
   await stage.shoot('driving')
   const before=await stage.state()
   if(!stage.check(before.craft,'still at the wheel'))return
-  // Into a wall, on purpose.
-  let hit=null
+  // Whoever hurries through this traffic has dents by now. If not, a wall helps.
+  const dented=c=>!c||c.hp<craft.hp*.985
+  let hit=dented(before.craft)&&{now:before.craft}
   const tries=[]
   for(let round=0;round<4&&!hit;round++){
     const wall=await stage.ask(wallAhead)
     if(!wall){tries.push('no wall');await wheel.wander(20,{seconds:4,half:1.2});continue}
-    const how=await wheel.to(wall.p,{near:3,seconds:7,stop:c=>c.hp<before.craft.hp*.985})
+    const how=await wheel.to(wall.p,{near:3,seconds:7,stop:dented})
     const {craft:now}=await stage.state()
     tries.push(Math.round(wall.dist)+' m: '+how)
-    if(!now||now.hp<before.craft.hp*.985)hit={now}
+    if(dented(now))hit={now}
+    else await wheel.back()
   }
-  if(stage.check(hit,'a crash on purpose leaves dents',tries.join(', '))){
+  if(stage.check(hit,'crashes leave dents',tries.join(', '))){
     await stage.shoot('crash')
     stage.note(hit.now?'car at '+Math.round(100*hit.now.hp/hit.now.maxHp)+' %':'car lost')
   }

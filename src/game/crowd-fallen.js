@@ -27,7 +27,6 @@ export function drawFallen(rig,a,lod){
   if(age>=12)return
   const look=outfit(a.style,a.occupation??a.role)
   if(a.ragdoll)limp(rig,a,lod,look,a.ragdoll)
-  else if(a.impactBody)struck(rig,a,lod,look)
   else fall(rig,a,lod,look,age)
 }
 
@@ -133,50 +132,10 @@ function throwArm(hand,open,variant,width,{air,hip,spread,t,sign,c,s}){
   wrist.set(elbow.x+hand*d*Math.sin(a2),elbow.y+h,elbow.z-sign*d*Math.cos(a2))
 }
 
-// The contact solver owns all these positions in world space. Keep the
-// same skeleton at every detail level, including during cleanup.
+// Joints of a body are places in the world. The rig wants them in its frame.
 function inside(out,frame,p){
   const x=(p.x-frame.p.x)/frame.size,y=(p.y-frame.p.y)/frame.size,z=(p.z-frame.p.z)/frame.size
   out.set(x*frame.rx+y*frame.ry+z*frame.rz,x*frame.ux+y*frame.uy+z*frame.uz,x*frame.fx+y*frame.fy+z*frame.fz)
-}
-function struck(rig,a,lod,look){
-  const {style,impactBody:b}=a,size=style.size
-  const spread=smooth((b.time-.145)*2.1),prone=b.forward.y<0
-  // Reconstruct the chest frame without an Euler singularity during a
-  // side fall. The shoulder line captures twist around the spine.
-  orientation.setFromUnitVectors(UP,b.up)
-  delta.copy(horizontal).applyQuaternion(orientation)
-  const turn=Math.atan2(localA.crossVectors(delta,b.right).dot(b.up),delta.dot(b.right))
-  orientation.premultiply(twist.setFromAxisAngle(b.up,turn))
-  ground.size=chest.size=skull.size=size
-  chest.p.copy(b.hips)
-  chest.copyTurn(orientation)
-  for(const l of b.limbs){
-    inside(hipJoint,chest,l.hip.p);inside(knee,chest,l.knee.p);inside(ankle,chest,l.ankle.p)
-    inside(shoulder,chest,l.shoulder.p);inside(elbow,chest,l.elbow.p);inside(wrist,chest,l.wrist.p)
-    rig.bodyPart='leg'
-    if(lod===2)rig.limb(chest,hipJoint,ankle,.15,.7,look.bareShins?style.skin:style.pants,'farLimb',CLOTH)
-    else{
-      const shin=rig.legs(chest,style,look,l.side,lod)
-      // Feet start flat below the ankle, on the heading of the last step.
-      ground.p.copy(l.ankle.p)
-      ground.heading(Math.sin(b.yaw),Math.cos(b.yaw),0,0)
-      ankle.set(0,0,0)
-      restingFoot(rig,ground,style,l.side,lod,prone,spread,shin,l.ankle.p.y-l.ankle.radius)
-    }
-    rig.bodyPart='arm'
-    if(lod===2)rig.limb(chest,shoulder,wrist,.1,.7,style.coat,'farLimb',CLOTH)
-    else rig.arms(chest,style,look,l.side,lod)
-  }
-  rig.torso(chest,style,look,lod)
-  skull.p.copy(b.head.p)
-  delta.subVectors(b.head.p,b.shoulders).normalize()
-  orientation.premultiply(twist.setFromUnitVectors(b.up,delta))
-  orientation.multiply(twist.setFromAxisAngle(UP,b.side*spread*(.91-.27*b.forward.y)))
-  if(b.time<.173)orientation.slerp(b.gaze,1-smooth(b.time/.173))
-  skull.copyTurn(orientation)
-  rig.head(skull,style,look,lod)
-  rig.bodyPart=null
 }
 
 // A turn from three axes that are square to each other.
@@ -184,18 +143,18 @@ export function basis(out,xx,xy,xz,yx,yy,yz,zx,zy,zz){
   const trace=xx+yy+zz
   if(trace>0){
     const s=.5/Math.sqrt(trace+1)
-    return out.set((yz-zy)*s,(zx-xz)*s,(xy-yx)*s,.25/s)
+    return out.set((yz-zy)*s,(zx-xz)*s,(xy-yx)*s,.25/s).normalize()
   }
   if(xx>yy&&xx>zz){
     const s=2*Math.sqrt(1+xx-yy-zz)
-    return out.set(.25*s,(yx+xy)/s,(zx+xz)/s,(yz-zy)/s)
+    return out.set(.25*s,(yx+xy)/s,(zx+xz)/s,(yz-zy)/s).normalize()
   }
   if(yy>zz){
     const s=2*Math.sqrt(1+yy-xx-zz)
-    return out.set((yx+xy)/s,.25*s,(zy+yz)/s,(zx-xz)/s)
+    return out.set((yx+xy)/s,.25*s,(zy+yz)/s,(zx-xz)/s).normalize()
   }
   const s=2*Math.sqrt(1+zz-xx-yy)
-  return out.set((zx+xz)/s,(zy+yz)/s,.25*s,(xy-yx)/s)
+  return out.set((zx+xz)/s,(zy+yz)/s,.25*s,(xy-yx)/s).normalize()
 }
 // The shoe follows the ball of the foot, with its sole away from the shin.
 function shoe(rig,frame,style,s,lod,p,k,size){
