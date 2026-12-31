@@ -67,6 +67,8 @@ const HEADSTART=14,AIR={helicopter:true,fighter:true}
 // A star does not fade while the first ones are on their way, for this long.
 const EXPECTED=75,WELCOME=11
 const coming=u=>u.route?.travel<u.route?.lead||!!u.aboard
+// Boxed in or cut off for so many seconds, a crew gives up and turns back.
+const GIVE_UP=20
 const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
 const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0,'YXZ'),attitude=quat()
 const vision={fighter:420,helicopter:207,tank:159,apc:129,truck:140,patrol:76}
@@ -827,6 +829,7 @@ export class Response {
   // Back over the bridge. True at its far end, or when nobody can see it.
   driveHome(u,dt,t){
     driveUnit(this.arena,u,dt)
+    if(u.route?.waiting>GIVE_UP&&!homeward(this.arena,u,true))u.route=null
     u.viewDistance=u.p.distanceTo(this.player.eye)
     updateUnit(u,dt,t,FORWARD)
     if(!u.route){
@@ -928,17 +931,18 @@ export class Response {
       const rescue=!!RESCUE[u.kind]
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
       const excess=!waves[this.level].includes(u.kind)
+      const lost=coming(u)&&u.route?.waiting>GIVE_UP
       const dismiss=rescue ? t>this.alarm+11&&!coming(u)||u.age>33 :
         (excess&&u.age>6 || u.age>9&&far&&u.kind!=='helicopter')
       const empty=crewLost(u)
-      if(empty||dismiss&&(!this.level||this.hidden||u.p.distanceTo(this.player.eye)>67||u.age>45)){
+      if(empty||lost||dismiss&&(!this.level||this.hidden||u.p.distanceTo(this.player.eye)>67||u.age>45)){
         if(empty&&u.kind==='patrol')this.reserve.patrol=t+period.patrol
         if(u.kind==='helicopter'){
           this.depart(u)
           continue
         }
         // With the crew still aboard it drives out of the city again.
-        if(!empty&&!this.arena.crowd?.deployed?.has(u)&&homeward(this.arena,u)){
+        if(!empty&&!this.arena.crowd?.deployed?.has(u)&&homeward(this.arena,u,lost)){
           u.leaving=true
           continue
         }
