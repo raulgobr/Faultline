@@ -170,7 +170,8 @@ function avoidPeople(crowd,a,p,wish,bin){
 
 export function avoid(crowd,a,wish,canStop){
   a.dodge=false
-  const p=a.p,key=tile(p.x,p.z),goal=a.role==='civilian'?a.exit||a.spot||a.dest?.p:null
+  const p=a.p,key=tile(p.x,p.z)
+  const goal=a.soldier?a.soldier.goal:a.role==='civilian'?a.exit||a.spot||a.dest?.p:null
   const folk=crowd.hitBins.get(key)
   if(folk)avoidPeople(crowd,a,p,wish,folk)
   const {road}=crowd,traffic=road.around(p)

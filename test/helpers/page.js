@@ -127,7 +127,8 @@ export function openPage(t,{coarse=false,width=1879,height=922}={}){
   page.createElement=tag=>new Node(tag)
   const listener={addEventListener(){},removeEventListener(){}}
   const matchMedia=query=>({matches:/coarse/.test(query)?coarse:false,...listener})
-  const globals={document:page,window:{...listener,matchMedia},matchMedia,innerWidth:width,innerHeight:height,
+  // The physics library takes the clock from the window as soon as there is one.
+  const globals={document:page,window:{...listener,matchMedia,performance},matchMedia,innerWidth:width,innerHeight:height,
     HTMLButtonElement:class{static [Symbol.hasInstance](node){return node?.tagName==='BUTTON'}},
     localStorage:{getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)}}
   for(const [key,value] of Object.entries(globals)){

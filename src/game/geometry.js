@@ -16,6 +16,7 @@ import {furnitureShapes} from './street-furniture.js'
 import {sculptureShapes} from './sculptures.js'
 import {fighterShapes} from './fighter-mesh.js'
 import {wreckShapes} from './fighter-wreck.js'
+import {truckShapes} from './army-truck.js'
 import {gateShapes} from './openings.js'
 import {roomShapes} from './furniture-shapes.js'
 
@@ -96,7 +97,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...roomShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'
