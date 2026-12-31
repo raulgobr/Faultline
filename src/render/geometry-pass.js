@@ -157,6 +157,7 @@ void main(){
 `
 
 const stillWater=new Float32Array(32)
+const dryStreets=new Float32Array(64)
 function attribute(gl,index,size,stride,offset,divisor){
   gl.enableVertexAttribArray(index)
   gl.vertexAttribPointer(index,size,gl.FLOAT,false,stride*4,offset*4)
@@ -270,11 +271,13 @@ export class GeometryPass{
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     const p=this.surface.use()
     p.set('pass',frame.viewProj.elements).set('device',0).set('mover',0).set('excavation',0).set('flooded',flooded?1:0)
+      .set('silt',Math.min(1,(frame.arena.flood?.mud??0)*5))
     for(const name of ['turbulence','labels','leaves','interiors','stores','glassMap'])p.tex(name,t[name])
     p.tex('pbrColor',t.pbrColor,gl.TEXTURE_2D_ARRAY).tex('pbrDetail',t.pbrDetail,gl.TEXTURE_2D_ARRAY).set('pbrMean',t.pbrMean)
     this.shoreline.bind(p,frame)
     this.rain?.wet(p)
     p.set('ripples',fx.ripples??stillWater)
+    p.set('soaked',fx.soaked??dryStreets)
     if(this.openStoreys)p.set('openStorey',this.openStoreys)
     this.blaze?.set(p)
     const {dents}=scene

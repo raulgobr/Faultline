@@ -3,13 +3,14 @@ import {ID,MAT as M,clamp,quat,rot,vec} from './common.js'
 import {add,arm,correction,glove,stud,tube} from './melee-models.js'
 
 // The charge, and the remote that sets it off. A charge is a wrapped block on
-// a steel plate, with a timer that shows its place in the sequence. Its back
-// lies at z=0, on whatever it sticks to. Lengths in metres.
+// a steel plate, with a timer that shows its place in the sequence. The plate
+// lies at z=0, the pad behind it sinks into whatever it sticks to. Metres.
 const wrap=0xc77a2c,fold=0xa9621f,band=0x1b1e20,steel=0x8d969b,dark=0x14171a,shell=0x24292d
 const red=0xff3a24,dim=0x4a1512,amber=0xffb347,yellow=0xe3b23a,copper=0xb87440,bright=0xaab3b8
 export const WIDE=.24,HIGH=.16,THICK=.082
 
 function block(a){
+  add(a,0,0,-.008,WIDE,HIGH-.002,.016,band,'trim',ID,0,M.WIRE)
   add(a,0,0,.006,WIDE+.022,HIGH+.02,.012,steel,'trim',ID,1)
   for(const x of [-1,1])for(const y of [-1,1])stud(a,x*(WIDE/2+.001),y*(HIGH/2-.004),.0125,.0062)
   add(a,0,0,.036,WIDE-.018,HIGH-.02,.05,wrap,'trim',ID,2)
@@ -91,7 +92,7 @@ const lights={wait:build(a=>light(a,0x59f08d,true)),fire:build(a=>light(a,red,tr
 const ease=(t,from,to)=>{const u=clamp((t-from)/(to-from),0,1);return u*u*(3-2*u)}
 const turn=new Euler(),spot=vec(),tilt=quat(),lid=quat()
 // Where both hands are at rest: x, y, z, pitch, yaw, roll.
-const LEFT=[-.186,-.186,-.5,.1,.34,.05],RIGHT=[.205,-.206,-.46,.14,-.18,-.06]
+const LEFT=[-.222,-.246,-.62,.1,.34,.05],RIGHT=[.205,-.206,-.46,.14,-.18,-.06]
 
 export class ChargesModel{
   constructor(){

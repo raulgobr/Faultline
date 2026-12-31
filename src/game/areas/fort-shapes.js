@@ -20,7 +20,7 @@ function vault(from,to,n){
     return [half*c+c/half/l*out,eaves+rise*s+s/rise/l*out,z]
   }))
 }
-// A wall under the vault with ribs that run upwards, from `low(x)` to the roof.
+// A wall under the vault with ribs that run upwards, from the height `low` to the roof.
 const gable=(from,to,low)=>sheet(range(from,to,.5),[0,.5,1],(x,t)=>[x,mix(low,arch(x)-.02,t),wave(x,.5,.04)])
 
 // ---- bunker ----

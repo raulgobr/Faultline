@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {makeTower} from '../src/game/district.js'
 import {H,seeded,vec} from '../src/game/common.js'
 import {Effects} from '../src/game/effects.js'
-import {FIRE,spriteLimit} from '../src/game/effects-kinds.js'
+import {FIRE,SMOKE,spriteLimit} from '../src/game/effects-kinds.js'
 import {moveSprites} from '../src/game/effects-sprites.js'
 import {blazeEffects} from '../src/game/effects-blaze.js'
 import {createBlaze} from '../src/game/blaze.js'
@@ -86,6 +86,19 @@ test('smoke comes out of the burning windows and rises',()=>{
     assert.ok(Math.abs(s.p.x-b.x)>=b.w*.5||Math.abs(s.p.z-b.z)>=b.d*.5,'smoke inside the wall')
     assert.ok(s.v.y>3)
   }
+})
+
+test('smoke leans with the weather, a storm blows it away above the roofs first',()=>{
+  const drift=(weather,y)=>{
+    const fx=new Effects(),a={time:0,revision:0,wells:[],weather}
+    const s=fx.puff(vec(0,y,0),vec(),4,9,0x222222,SMOKE,.8)
+    for(let i=0;i<4/dt;i++){fx.time+=dt;moveSprites(fx,dt,a)}
+    return s.p
+  }
+  const calm=drift(undefined,60),storm={wind:vec(-8,0,14),storm:1},high=drift(storm,90),low=drift(storm,8)
+  assert.ok(calm.x>4&&Math.abs(calm.z)<6)
+  assert.ok(high.x<-15&&high.z>25,`${high.x} ${high.z}`)
+  assert.ok(low.z>5&&low.z<high.z*.65,`${low.z} in the street, ${high.z} above`)
 })
 
 test('the map on the card is one texel until something burns, then only the changed building is sent',()=>{

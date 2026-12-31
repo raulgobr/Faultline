@@ -33,7 +33,7 @@ const seal=[0,1,2,3,4,5].map(i=>vec(PYLONS.far[0]-4.2,2.4,PYLONS.far[1]+(i%2?1:-
 // holder is the member of the structure with that `key`.
 const spans=[],on=(key,member='head')=>({key,member})
 function span(a,b,from,to,slack=1){
-  const wires=from.map((p,i)=>({a:p,b:to[i],sag:p.distanceTo(to[i])**2/1500*slack,thick:i===6?.035:.055}))
+  const wires=from.map((p,i)=>({a:p,b:to[i],sag:p.distanceTo(to[i])**2/1500*slack,thick:i===6?.055:.085}))
   spans.push({name:'wires'+spans.length,a,b,wires})
 }
 const along=(...names)=>{for(let i=1;i<names.length;i++)span(on(names[i-1]),on(names[i]),hangers(names[i-1]),hangers(names[i]))}

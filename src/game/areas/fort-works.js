@@ -38,7 +38,7 @@ export function bunker(kit,x,z,yaw,n){
   {hulls:[...SIDES.map(slope),hull(0,high*.46,back-run*.46,2*half+3,.5,Math.hypot(run,high),rot(-Math.atan2(high,run))),
     ...SIDES.map(s=>hull(s*(half-.22),high/2,mid,.45,high,deep)),hull(0,high/2,back+.22,2*half,high,.45)]})
   const face=front+.2,door=1.5
-  const wall=member('front',38,260,[
+  const wall=member('front',38,200,[
     ...SIDES.map(s=>part(s*(half+door)/2,(high+.5)/2,face,half-door,high+.5,.5,STONE,M.CONCRETE)),part(0,high-.35,face,2*door,1.7,.5,STONE,M.CONCRETE),
     part(0,high+.62,face,2*half+.5,.26,.9,SAND,M.CONCRETE),...SIDES.map(s=>shaped('fortWing',s*half,0,face,STONE,M.CONCRETE,s<0?turned(2):ID)),
     cosmetic(part(0,high-.35,face+.262,2.6,1.05,.02,IVORY,M.METAL)),part(0,high-.99,face+.45,.7,.14,.5,DARK,M.METAL),part(0,high-1.06,face+.45,.5,.03,.3,LAMP,M.GLOW),
