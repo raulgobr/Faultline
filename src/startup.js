@@ -56,7 +56,9 @@ export async function createRun(emit,progress){
 // The first steps after generation sort out signals, walkers and contacts
 // and are far more expensive than later ones. Run them behind the menu.
 export async function settle(run,progress){
-  const {arena,player,fx}=run
+  const {arena,player,fx}=run,{mounting}=arena.physics
+  // The far shores become solid once the game is seen. Here somebody waits.
+  if(mounting)mounting.held=true
   for(let i=0;i<warmSteps;i++){
     arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:false})
     arena.crowd.step(stepSize,player.eye,player)
@@ -64,6 +66,7 @@ export async function settle(run,progress){
     arena.dust.step(stepSize,arena)
     await progress.pause('step')
   }
+  if(mounting)mounting.held=false
   mark('settled')
 }
 

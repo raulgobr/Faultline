@@ -42,6 +42,17 @@ test('the nearest shore comes first and in the end nothing waits any more',()=>{
   assert.ok(steps>3&&steps<200,`${steps} steps`)
 })
 
+test('while a game is prepared only what the player could touch is made',()=>{
+  const ph=solver(),queue=ph.mounting=new Mounting(ph),near=prop(WEST,0),far=prop(WEST,150),arena=world(vec(WEST,2,20))
+  queue.add('prop',near);queue.add('prop',far)
+  queue.held=true
+  for(let i=0;i<48;i++)queue.step(arena)
+  assert.ok(near.collider&&!far.collider)
+  queue.held=false
+  for(let i=0;i<3&&ph.mounting;i++)queue.step(arena)
+  assert.ok(far.collider&&!ph.mounting)
+})
+
 test('around the player and around whatever is loose everything is solid at once',()=>{
   const ph=solver(),queue=ph.mounting=new Mounting(ph),list=[]
   for(let i=0;i<4000;i++)list.push(prop(EAST+(i%60)*3-90,Math.floor(i/60)*8-260))

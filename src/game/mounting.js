@@ -112,6 +112,7 @@ export class Mounting{
     this.shores=new Map()
     this.gone=new Set()
     this.open=true     // until the first step. What comes later is solid at once
+    this.held=false    // while the game is prepared only what is asked for is made
     this.working=false
     this.ticks=0
   }
@@ -183,6 +184,7 @@ export class Mounting{
     this.open=false
     if(this.ticks++%SCAN===0)this.watch(arena)
     this.reach(eye,CLOSE)
+    if(this.held)return
     let next=null,least=Infinity
     for(const [area,shore] of this.shores){
       if(shore.empty){this.shores.delete(area);continue}
