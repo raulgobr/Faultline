@@ -469,3 +469,84 @@ test('MEDICS-32 a crew that had to stop round the corner still gets to them',()=
   assert.ok(s.run(50,()=>crew.patient===a&&crew.lead.partner===a)<Infinity,'they go to them')
   assert.ok(s.run(95,()=>s.score.rescued)<Infinity,'and take them along')
 })
+
+// Dead for good and out of the crowd, as when more dead lie about than stay.
+const takeAway=(s,a)=>{s.kill(a);s.crowd.remove(s.crowd.people.indexOf(a))}
+// Somebody lies on the stretcher, and the crew is at this job with them.
+function onStretcher(job,more=()=>true){
+  const s=rescueScene(vec(-6,1.7,72)),a=s.walker(8,66),crew=onScene(s,a)
+  assert.ok(s.run(120,()=>crew.job===crew[job]&&crew.litter?.rider===a&&more(crew))<Infinity)
+  return {s,a,crew}
+}
+const goesOn=(s,crew,a)=>{
+  assert.ok(crew.rider!==a&&crew.litter?.rider!==a,'nobody lies on it any more')
+  assert.ok(s.run(90,()=>crew.phase===crew.leaving)<Infinity,'and they drive home in the end')
+}
+
+test('MEDICS-33 a patient who dies and is taken away while the crew hides',()=>{
+  const {s,a,crew}=onStretcher('roll'),noise=()=>s.arena.emit('shoot',crew.u.p.clone(),1)
+  noise()
+  s.run(1)
+  assert.ok(crew.hiding&&crew.litter.rider===a)
+  takeAway(s,a)
+  for(let i=0;i<3;i++){noise();s.run(1)}
+  assert.ok(crew.hiding)
+  goesOn(s,crew,a)
+})
+
+test('MEDICS-34 a patient who dies inside the ambulance and is covered by another crew',()=>{
+  const {s,a,crew}=onStretcher('seek',c=>c.full)
+  s.kill(a)
+  s.medics.cover(a)
+  assert.ok(!s.crowd.people.includes(a)&&s.medics.sheets.length===1)
+  s.run(.5)
+  goesOn(s,crew,a)
+})
+
+test('MEDICS-35 a patient who dies and is taken away at any other moment on the stretcher',()=>{
+  for(const [job,more] of [['lift'],['lift',c=>c.litter.load],['gather'],['load',c=>c.slide>.3]]){
+    const {s,a,crew}=onStretcher(job,more)
+    takeAway(s,a)
+    s.run(.5)
+    goesOn(s,crew,a)
+  }
+})
+
+test('MEDICS-36 the crew is attacked in the same instant in which their patient is taken away',()=>{
+  const {s,a,crew}=onStretcher('load',c=>c.slide>.3)
+  takeAway(s,a)
+  crew.u.hp-=50
+  s.run(.5)
+  assert.ok(crew.fled&&!s.medics.strays.some(o=>o.rider===a||o.litter.rider===a))
+  goesOn(s,crew,a)
+})
+
+test('MEDICS-37 a stretcher left in the street whose patient is taken away before the next crew has it',()=>{
+  const {s,a,crew}=onStretcher('roll')
+  crew.flee(s.arena.time)
+  const [stray]=s.medics.strays
+  assert.ok(stray.rider===a)
+  takeAway(s,a)
+  s.medics.nextLook=Infinity // nobody has looked after it since
+  crew.fled=false
+  crew.phase=crew.working
+  crew.next=0
+  crew.enter(crew.seek,s.arena.time)
+  s.run(.1)
+  assert.ok(crew.litter===stray.litter,'they take the stretcher')
+  assert.ok(!crew.rider&&!crew.litter.rider)
+})
+
+test('MEDICS-38 somebody who walks along with them, or a body, that is no longer there',()=>{
+  const s=rescueScene(vec(-6,1.7,72)),a=s.walker(8,66)
+  s.run(.2)
+  s.wound(a)
+  const crew=onScene(s)
+  assert.ok(s.run(60,()=>crew.job===crew.walk&&crew.guest===a)<Infinity)
+  s.crowd.remove(s.crowd.people.indexOf(a))
+  assert.ok(s.run(1,()=>!crew.guest)<Infinity&&!s.score.rescued,'nobody waits for them')
+  const dead=s.kill(s.walker(9,70))
+  assert.ok(s.run(30,()=>crew.job===crew.veil)<Infinity)
+  s.crowd.remove(s.crowd.people.indexOf(dead))
+  assert.ok(s.run(1,()=>crew.job!==crew.veil)<Infinity&&!s.medics.sheets.length,'nobody kneels before an empty place')
+})

@@ -51,7 +51,10 @@ export function takeBody(crowd,a,litter){
 // Every joint to its place on the deck. For a picture that is the place in
 // between two steps of the simulation.
 export function ride(litter,view){
-  const {rider:a,deck,from,lifted}=litter,{body}=a.ragdoll,{p,size}=body
+  const {rider:a,deck,from,lifted}=litter
+  // The dead can be taken out of the crowd at any time, and their joints with them.
+  if(!a?.ragdoll)return
+  const {p,size}=a.ragdoll.body
   const at=view?displayed(deck,view):deck,{q}=at,sin=2*q.y*q.w,cos=1-2*q.y*q.y
   const k=lifted*lifted*(3-2*lifted),up=Math.sin(Math.PI*k)*ARC
   for(let i=0;i<JOINTS*3;i+=3){

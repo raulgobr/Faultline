@@ -121,18 +121,23 @@ export class StretcherTeam extends Team{
     }
     this.clatter()
   }
-  // Whoever dies on the stretcher does not stay there.
+  // Whoever dies on the stretcher does not stay there. Those who are inside the
+  // ambulance already do, and are no longer in the street for anybody else.
   lostRider(){
     const {litter,rider}=this
     if(!litter||!rider||rider.shroud||!rider.dead&&rider.cells.length)return false
     this.rider=null
-    litter.clear()
+    if(this.stowed&&this.u.hp>0){
+      litter.rider=rider.carried=null
+      this.leaveStreet(rider)
+    }else litter.clear()
     return true
   }
   // One to the head and one to the feet.
   gather(dt,t){
     const {litter,lead,mate}=this
-    this.lostRider()
+    // It may still be down if they lost somebody while they lifted them.
+    if(!litter.level(RAISED,dt))litter.settle(this.floor)
     this.go(this.leadGoal,litter.at(0,LENGTH+GRIP,spot),3,.3)
     this.go(this.mateGoal,litter.at(0,-LENGTH-GRIP,spot),3,.3)
     const late=t>this.began+12
@@ -146,7 +151,6 @@ export class StretcherTeam extends Team{
   }
   roll(dt,t){
     const {litter,lead,mate}=this,late=t>this.began+LATE
-    this.lostRider()
     this.open=true
     this.go(this.leadGoal,this.at(0,HALF+.65),this.rider?2.2:2.8,.3)
     this.tow(lead,1,dt)
@@ -192,7 +196,6 @@ export class StretcherTeam extends Team{
     }
     if(this.slide<1)return
     this.clatter()
-    this.lostRider()
     const b=this.rider
     if(b){
       this.full=this.stowed=true

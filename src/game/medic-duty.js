@@ -73,6 +73,8 @@ export class Care extends StretcherTeam{
   step(dt,t){
     const {u}=this
     if(!(u.hp>0)||!this.medics.response.units.includes(u))return this.lost()
+    // Before anything else, whatever they are about: they may even be hiding.
+    this.lostRider()
     this.face()
     this.phase(dt,t)
     this.swing(dt)
@@ -226,6 +228,7 @@ export class Care extends StretcherTeam{
         if(stray){
           this.litter=stray.litter
           this.rider=stray.rider
+          this.lostRider()
           return this.enter(this.gather,t)
         }
         if(this.nextBody(0)){this.nextBody(1);return this.enter(this.veil,t)}
@@ -289,7 +292,7 @@ export class Care extends StretcherTeam{
   }
   walk(dt,t){
     const {guest:b,lead,mate,u}=this
-    if(!b||b.dead||b.unit!==u){
+    if(!b||b.dead||b.unit!==u||!b.cells.length){
       this.guest=lead.escort=null
       return this.enter(this.seek,t)
     }
@@ -321,6 +324,7 @@ export class Care extends StretcherTeam{
     let busy=false
     for(let i=0;i<2;i++){
       const task=this.tasks[i],a=i?this.mate:this.lead,g=i?this.mateGoal:this.leadGoal
+      if(task.body&&!this.crowd.people.includes(task.body))task.body=null
       if(!task.body)continue
       const {p}=task.body
       busy=true
@@ -400,7 +404,7 @@ export class Care extends StretcherTeam{
   // ---- Small things that several jobs need
 
   // Rescued by somebody else, dead, or gone.
-  given(b){return b.shroud?!this.medics.sheets.includes(b):b.dead||!b.cells.length}
+  given(b){return !b||(b.shroud?!this.medics.sheets.includes(b):b.dead||!b.cells.length)}
   leaveAlone(){
     const {lead,patient:b}=this
     if(lead?.partner)release(lead)
