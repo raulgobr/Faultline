@@ -19,7 +19,7 @@ const HIP=[-.2,-.1,.9,-1,0,-.3,0],LOW=[-.3,-.6,0,0,0,-1,0],BACK=[-.2,-.5,.1,0,0,
 const SCREEN=[0,.5,.3,0,.5,-.85,0],EAR=[-.35,1.2,-.6,-1,0,-.15,1],LENS=[.1,.5,-.1,0,.1,-1,0]
 const MOUTH=[-.2,.4,-.1,0,.1,-1,1],FIST=[-.7,.2,0,0,-.1,-1,1],BROW=[-1.1,-.5,.35,0,-1,.15,1],CROWN=[-.9,.2,-.2,-.3,-1,0,1]
 const OVER=[-.5,.1,-.6,-.2,-1,0,1],AWAY=[0,1.2,-.2,0,.1,1,0],KNEE=[-.25,0,.6,0,-.7,-.7,0],DOWN=[0,.3,.7,0,-1,.1,0]
-const OPEN=[.1,.1,.4,-.6,.8,-.1,0],POINTED=[0,0,0,-.5,-.85,0,0]
+const OPEN=[.1,.1,.4,-.6,.8,-.1,0],POINTED=[0,0,0,-.5,-.85,0,0],BAR=[-.2,-.5,.2,-.3,-1,0,0]
 const FREE=[0,.2,0,.05,.5,-1,-.5,...HANG]
 function row(main,other,body={}){
   const q=new Float64Array(SIZE)
@@ -72,15 +72,19 @@ const CROUCH=add(3,[1,.055,.1,.02,.9,.3,.7,...OVER],[1,.055,.09,.01,.9,.3,.7,...
 const HUDDLE=add(2.4,[1,-.03,.27,.31,.9,-.4,.4,...BODY],[1,-.02,.22,.33,.9,-.4,.4,...BODY],{squat:1.2,tilt:.25,nod:.1})
 const TALK=add(2,[1,.13,.24,.22,.6,-1,-.4,...OPEN],[1,.14,.17,.2,.6,-1,-.4,...OPEN])
 const TALK_ONE=add(2,[1,.13,.26,.23,.6,-1,-.4,...OPEN],[1,.185,-.015,.07,.55,-.2,-1,...POCKET])
-// Holds up somebody who limps, and the arm of the one who is held.
-const CARRY=add(1.8,[1,-.32,.38,-.09,.4,-1,-.6,-.3,0,.4,0,0,1,0],[1,.05,.4,.2,.6,-1,-.2,...BODY],{lean:-.06})
+// Holds up somebody who limps, and the arm of the one who is held. The near
+// hand is round their waist, the far one keeps their hand on the shoulder.
+const CARRY=add(1.8,[1,-.1,.49,.22,.5,-1,-.2,...BODY],[1,.5,.14,-.13,.3,-.6,-1,.3,0,.4,0,0,1,0],{lean:-.06})
 const HELD=add(1.8,[1,.42,.47,.05,.3,-.7,-1,0,-.8,.6,-.3,-.5,-.8,0],[1,.04,.12,.16,.7,-.6,-.4,...BODY],{lean:.1,tilt:.08,nod:.12})
+// Both hands on the bars of a stretcher in front, and one on a bar behind.
+const PUSH=add(2.4,[1,.25,0,.28,.5,-.4,-1,...BAR],[1,.25,0,.28,.5,-.4,-1,...BAR],{tilt:.15})
+const PULL=add(2.4,[1,.25,-.22,-.28,.4,-.2,-1,...BAR],null,{tilt:.05})
 const LEFT=rows.map(mirror)
 export const REST=rows[NONE]
 // Which hand does it is a matter of habit. Two who walk arm in arm use the one
 // on the side of the other: these rows have the patient on the left.
 const table=(a,who,id)=>(id===CARRY?a.grip>0:id===HELD?!(a.grip>0):who.hand<0)?rows:LEFT
-export const ATTITUDES={CROSSED,HIPS,POCKETS,READ,CALL,FILM,FILM_BOTH,POINT,GASP,FREEZE,COUGH,SLEEVE,WINDED,HELP,TREAT,SEARCH,HALT,CROUCH,TALK,CARRY,HELD}
+export const ATTITUDES={PUSH,PULL,CROSSED,HIPS,POCKETS,READ,CALL,FILM,FILM_BOTH,POINT,GASP,FREEZE,COUGH,SLEEVE,WINDED,HELP,TREAT,SEARCH,HALT,CROUCH,TALK,CARRY,HELD}
 
 // Something else every few seconds, the same for everyone who looks.
 export function chance(n){
@@ -124,6 +128,7 @@ function choose(a,pose,who,now,wind){
   if(a.seated||a.airborne||a.injury||a.down>0)return NONE
   if(a.escort)return a.limp>0?HELD:CARRY
   if(a.act)return busy(a,who,now)
+  if(a.tow)return a.tow>0?PUSH:PULL
   const {speed}=pose
   if(a.mood===MOOD.COUGHING)return speed>1.1||who.habit>.6?SLEEVE:COUGH
   if(a.phone)return CALL

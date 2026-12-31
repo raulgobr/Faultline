@@ -13,8 +13,7 @@ const boneGLSL=frameBlock+`
 uniform mat4 pass;
 uniform sampler2D bonesNow;
 uniform int firstRow;
-uniform vec4 joint[17]; // rest place of a bone, and 1 for the long ones of arms and legs
-uniform vec4 axis[17];  // which way it points at rest, and its share in a broad chest
+uniform sampler2D restPose; // a row per model, see REST_TEXELS in people-model.js
 layout(location=0) in vec4 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 st;
@@ -22,13 +21,18 @@ layout(location=3) in vec4 bone;
 layout(location=4) in vec4 weight;
 ${Object.entries(ABOUT).map(([name,i])=>`const int ${name}=${i};`).join('')}
 float about(int what,int person){return texelFetch(bonesNow,ivec2(what*2,person),0).w;}
+int model; // of the person at hand
+// Rest place of a bone, and 1 for the long ones of arms and legs.
+vec4 joint(int b){return texelFetch(restPose,ivec2(b,model),0);}
 vec3 spun(vec4 q,vec3 p){return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);}
 // Bones only turn. What makes somebody broad or slim is done before, across
 // the bone, so that no joint moves.
 vec3 grown(int b,vec3 rest,vec4 build){
-  vec3 o=rest-joint[b].xyz;
-  if(joint[b].w>.5)o=mix(axis[b].xyz*dot(o,axis[b].xyz),o,build.w);
-  return o*mix(vec3(1.),vec3(build.y,1.,build.z),axis[b].w)*build.x;
+  // Which way it points at rest, and its share in a broad chest.
+  vec4 from=joint(b),axis=texelFetch(restPose,ivec2(b+17,model),0);
+  vec3 o=rest-from.xyz;
+  if(from.w>.5)o=mix(axis.xyz*dot(o,axis.xyz),o,build.w);
+  return o*mix(vec3(1.),vec3(build.y,1.,build.z),axis.w)*build.x;
 }
 vec4 buildOf(int person){return vec4(about(SIZE,person),about(SHOULDERS,person),about(WAIST,person),about(LIMBS,person));}
 vec3 bent(sampler2D rows,int person,vec3 rest,vec4 build){
@@ -46,6 +50,7 @@ export const bodyDepthVertex=boneGLSL+`
 flat out float coverage;
 void main(){
   int person=firstRow+gl_InstanceID;
+  model=int(about(KIT,person))>>8;
   coverage=about(COVERAGE,person);
   gl_Position=pass*vec4(bent(bonesNow,person,position.xyz*${REACH.toFixed(4)},buildOf(person)),1.);
 }
@@ -69,6 +74,9 @@ vec3 pigment(float packed_){
 }
 void main(){
   row=firstRow+gl_InstanceID;
+  kit=int(about(KIT,row));
+  model=kit>>8;
+  kit&=255;
   finish=floor(position.w*32767.+.5);
   vec4 build=buildOf(row);
   vec3 rest=position.xyz*${REACH.toFixed(4)};
@@ -80,16 +88,15 @@ void main(){
   int what=finish==${FINISH.SKIN}.?SKIN:finish==${FINISH.HAIR}.?HAIR:finish==${FINISH.COAT}.?COAT:finish==${FINISH.LEGS}.?LEGS:finish==${FINISH.SHOES}.?SHOES:-1;
   if(what>=0)tint=pigment(about(what,row));
   // Gear lies on the trunk alone, not on the arms beside it.
-  kit=int(about(KIT,row));
   strap=about(STRAP,row);
   webbing=pigment(max(0.,abs(strap)-1.));
   float vest=about(VEST,row);
   armour=vest>0.?pigment(vest-1.):vec3(-1.);
-  worn=vec4(rest-joint[0].xyz,0.);
+  worn=vec4(rest-joint(0).xyz,0.);
   for(int i=0;i<4;i++)if(bone[i]<3.5)worn.w+=weight[i];
   if(kit!=0||vest>0.)rest+=normal*liftOf(worn.xyz,worn.w,kit,vest>0.);
   // A hat presses the hair down, and gloves are hands in leather.
-  if((kit&HAT)!=0&&finish==${FINISH.HAIR}.){vec3 up=rest-joint[4].xyz;rest-=up*.2*smoothstep(-.01,.035,up.y);}
+  if((kit&HAT)!=0&&finish==${FINISH.HAIR}.){vec3 up=rest-joint(4).xyz;rest-=up*.2*smoothstep(-.01,.035,up.y);}
   if((kit&GLOVES)!=0&&finish==${FINISH.SKIN}.&&(bone.x==7.||bone.x==10.)){
     finish=${FINISH.SHOES}.;
     tint=(kit&BLUE)!=0?vec3(.2,.42,.62):vec3(.13,.13,.125);

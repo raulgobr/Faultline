@@ -1,11 +1,11 @@
 import {MAT as M,vec,quat,part,link,clamp,UP} from './common.js'
-import {Mesh,merge,sheet,block,steps} from './automotive-mesh.js'
+import {Mesh,merge,sheet,block,steps,lathe} from './automotive-mesh.js'
 import {displayed} from './motion.js'
 import {TAG} from './tracks.js'
 
 // What paramedics carry about: a wheeled stretcher, their bags, and sheets
 // over the dead. The head end of a stretcher is its front, at -z.
-export const RAISED=.72,LOWERED=.3,LENGTH=1.05
+export const RAISED=.84,LOWERED=.3,LENGTH=1.05
 const STEEL=0xb9bfc2,RUBBER=0x15181c,PAD=0x23425e,LINEN=0xe8ebe9,BLANKET=0xd8b04a,STRAP=0x20262b
 const BAG=0xd9541e,STRIPE=0xeef2d8,SHROUD=0xdfe3e2,LEVELS=6
 
@@ -31,14 +31,34 @@ function cloth(props,from,to,hem,floor,slope){
   },{up:true,h:.012,k:.012})
 }
 const edge=x=>.09-.55*Math.max(0,Math.abs(x)-.25)
-// The same with a real body below it, arms and all, see medic-rider.js.
-const TUCKED=[...BODY.map(([x,z,h,r])=>[x,z,h+.125,r]),...[-.3,-.15,0,.15].flatMap(z=>[-1,1].map(s=>[s*.235,z,.245,.05]))]
+
+// A blanket over a real body, arms and all, see medic-rider.js. It lies on
+// these ridges: from x, z, height and radius to the same at their other end.
+const RIDGES=[[0,-.6,.41,.27,0,.02,.37,.25],...[-1,1].flatMap(s=>[[s*.24,-.5,.32,.1,s*.24,.17,.255,.085],
+  [s*.1,0,.355,.14,s*.1,.45,.34,.13],[s*.1,.45,.34,.13,s*.105,.82,.285,.11],[s*.12,.86,.355,.07,s*.13,.9,.355,.07]])]
+const SOFT=1.25,HEM=.33,FOOT=.99
+function over(x,z,lift=0){
+  let y=0
+  for(const [ax,az,ah,ar,bx,bz,bh,br] of RIDGES){
+    const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1)
+    const d=Math.hypot(x-ax-dx*t,z-az-dz*t),r=ar+(br-ar)*t
+    y=Math.max(y,ah+(bh-ah)*t-SOFT*(d<r?d*d/(2*r):d-r/2))
+  }
+  // Beside the body and beyond the feet it hangs down over the edge.
+  const side=clamp((Math.abs(x)-.27)/(HEM-.27),0,1),end=clamp((z-.93)/(FOOT-.93),0,1),k=Math.max(side*side,end*end)
+  y+=.006*Math.sin(x*31+z*9)+.005*Math.sin(z*23-x*13)
+  return Math.max(.1,y)*(1-k)+.045*k+lift
+}
+const blanket=(from,to,rows,lift)=>sheet(steps(-HEM,HEM,16),steps(from,to,rows),(x,z)=>[x,over(x,z,lift),z],{up:true,h:.012,k:.012})
 
 let shapes=null
 export function gearShapes(){
   if(shapes)return shapes
   const rail=(x,y,z,l)=>block([x,y,z],[.032,.032,l],.012),bar=(y,z,w=.56)=>block([0,y,z],[w,.03,.03],.012)
-  const tyres=y=>merge(...[-.62,.62].flatMap(z=>[-1,1].map(s=>block([s*.25,y,z],[.045,.15,.15],.045))))
+  // Turned about an axle across the stretcher.
+  const wheel=(x,y,z)=>lathe([[0,-.015],[.05,-.015],[.056,-.02],[.075,-.013],[.075,.013],[.056,.02],[.05,.015],[0,.015]],10)
+    .map(v=>{[v[0],v[1],v[2]]=[v[1]+x,y-v[0],v[2]+z];[v[3],v[4]]=[v[4],-v[3]]})
+  const tyres=y=>merge(...[-.62,.62].flatMap(z=>[-1,1].map(s=>wheel(s*.25,y,z))))
   const meshes={
     litterFrame:merge(...[-1,1].map(s=>merge(rail(s*.27,0,0,2.42),rail(s*.29,.14,.12,.86),
       ...[-.24,.46].map(z=>block([s*.29,.07,z],[.022,.14,.022],.008)))),...[-1,-.5,0,.5,1].map(z=>bar(-.01,z))),
@@ -46,8 +66,8 @@ export function gearShapes(){
     litterWheels:tyres(.075),
     litterPillow:block([0,.125,-.78],[.4,.07,.3],.03),
     // Turned down over the chest. Head and shoulders stay free.
-    litterBlanket:cloth(TUCKED,-.52,.95,.33,edge,1.5),
-    litterStrap:merge(...[-.2,.44].map(z=>cloth(TUCKED.map(([x,a,h,r])=>[x,a,h+.008,r]),z-.03,z+.03,.3,x=>edge(x)+.008,1.5))),
+    litterBlanket:blanket(-.5,FOOT,26,0),
+    litterStrap:merge(...[-.2,.44].map(z=>blanket(z-.03,z+.03,2,.009))),
     shroud:cloth([...HEAD,...BODY],-1.06,.98,.5,()=>.012,1.15),
     shroudOnLitter:cloth([...HEAD,...BODY].map(([x,z,h,r])=>[x,z,h+.09,r]),-.99,.95,.33,edge,1.5),
     medicBag:block([0,.15,0],[.24,.27,.46],.05),
@@ -73,7 +93,7 @@ const folded=[]
 function chassis(height){
   const i=Math.round(clamp((height-LOWERED)/(RAISED-LOWERED),0,1)*LEVELS)
   if(folded[i])return folded[i]
-  const h=LOWERED+(RAISED-LOWERED)*i/LEVELS,reach=Math.sqrt(.62**2-(h-.1)**2)
+  const h=LOWERED+(RAISED-LOWERED)*i/LEVELS,reach=Math.sqrt(.8**2-(h-.1)**2)
   const legs=[-1,1].flatMap(s=>[-1,1].map(k=>link(vec(s*.25,.09,k*.62),vec(s*.25,h-.02,k*(.62-reach)),.03,STEEL,M.METAL)))
   return folded[i]=[...legs,piece('litterWheels',RUBBER,M.TIRE)]
 }

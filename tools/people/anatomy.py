@@ -1,8 +1,11 @@
 """Skin, eyes and hands: the parts of the body that clothes leave open."""
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from piece import AS_PAINTED, EYES, GEAR, Piece, SKIN, triangles, unit
 from atlas import EYE, HAND, LIMB, PLAIN
 import body as rig
+import light
 
 
 def ramp(x, a, b):
@@ -26,6 +29,44 @@ class Reference:
         self.body = body
         self.chart = self._chart(self.points)
         self.eye_height = np.mean([m[1] for m in eye_middles(source, self)])
+        self._skin(source)
+
+    def _skin(self, source):
+        """Leaves out mouth, throat, nose and eye sockets: what nobody sees."""
+        head = head_faces(source, self.body, self)
+        eyes = [triangles(source.faces[f'helper-{side}-eye']) for side in 'lr']
+        tris = np.concatenate([head, *eyes])
+        layer = np.repeat([0, 1], [len(head), len(tris) - len(head)])
+        _, seen = light.exposure(self.points, tris, layer, count=70, cell=.0015, bias=.0011)
+        outer = head[seen[:len(head)] > .05]
+        pairs = outer[:, [0, 1, 1, 2]].reshape(-1, 2)
+        _, part = connected_components(coo_matrix((np.ones(len(pairs)), pairs.T), shape=(len(self.points),) * 2), directed=False)
+        outer = outer[part[outer[:, 0]] == np.bincount(part[outer[:, 0]]).argmax()]
+        self.outer = outer
+        # One more row, so that lips and lids have an edge that turns inwards.
+        near = np.zeros(len(self.points), bool)
+        near[outer.ravel()] = True
+        loops = Piece('head', self.points, outer, self.chart, self.weights).loops()
+        # The slit between the lips is closed with faces from one corner of the mouth.
+        lips = max((ring for ring in loops if self.points[ring, 1].mean() > 1.5), key=len)
+        lips = np.roll(lips, -np.argmax(self.points[lips, 0]))
+        slit = np.stack([np.full(len(lips) - 2, lips[0]), lips[2:], lips[1:-1]], 1)
+        self.head = np.concatenate([head[near[head].any(1) & ~np.isin(head, lips).any(1) | np.isin(head @ [1, 20000, 400000000], outer @ [1, 20000, 400000000])], slit])
+        middles = eye_middles(source, self)
+        self.lid_rings = [min((ring for ring in loops if len(ring) > 12), key=lambda ring: np.linalg.norm(self.points[ring].mean(0) - m)) for m in middles]
+        self.lids = [self.points[ring] for ring in self.lid_rings]
+
+    def unrolled(self):
+        """The outer skin and the openings of the eyes: faces, points, chart.
+        The faces from outer_count on lie inside the eyes."""
+        points, tris = [self.points], [self.outer]
+        for ring in self.lid_rings:
+            n = sum(len(p) for p in points)
+            points.append(self.points[ring].mean(0)[None])
+            tris.append(np.stack([ring, np.roll(ring, -1), np.full(len(ring), n)], 1))
+        self.outer_count = len(self.outer)
+        points = np.concatenate(points)
+        return np.concatenate(tris), points, self._chart(points)
 
     def _chart(self, p):
         """A cylinder around the leaning axis of neck and skull. The face gets
@@ -53,6 +94,7 @@ def skin_pieces(source, body, ref, cell):
     head = head_faces(source, body, ref)
     code = lambda f: np.sort(f, 1) @ np.array([1, 20000, 400000000], dtype=np.int64)
     is_head = np.isin(code(faces), code(head))
+    head = ref.head
     hand = body.weights[:, [7, 10]].sum(1)
     is_hand = (hand[faces] > .5).all(1) & ~is_head
     w = body.weights
@@ -89,6 +131,23 @@ def eye_pieces(source, body, colour):
         front = faces[(d[faces][:, :, 2] > -.05).all(1)]
         chart = np.clip(.5 + np.stack([d[:, 0], -d[:, 1]], 1) * .5, 0, 1)
         out.append(Piece('eye.' + side, p, front, chart, body.weights, cell=EYE[colour], finish=EYES, detail=6, levels=(0,), hide=False).compact())
+    return out
+
+
+def closed_eyes(body, ref, cell):
+    """The far levels have no eyeballs: a painted eye fills the opening."""
+    out = []
+    for side, ring in zip('lr', ref.lid_rings):
+        points = np.concatenate([body.points[ring], body.points[ring].mean(0)[None] + [0, 0, .0035]])
+        chart = ref._chart(np.concatenate([ref.points[ring], ref.points[ring].mean(0)[None]]))
+        n = len(ring)
+        tris = np.stack([np.arange(n), np.roll(np.arange(n), -1), np.full(n, n)], 1)
+        a, b, c = points[tris].transpose(1, 0, 2)
+        if np.cross(b - a, c - a)[:, 2].sum() < 0:
+            tris = tris[:, ::-1]
+        w = np.zeros((n + 1, 17))
+        w[:, 4] = 1
+        out.append(Piece('skin.eye.' + side, points, tris, chart, w, cell=cell, finish=SKIN, detail=1.5, levels=(1, 2), hide=False))
     return out
 
 

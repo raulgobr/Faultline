@@ -5,6 +5,7 @@ import {resolveContact} from '../src/game/outcomes.js'
 import {MOOD} from '../src/game/crowd-mood.js'
 import {VOLLEY} from '../src/game/soldier-fire.js'
 import {DUTY,armyScene,dt,inside} from './helpers/army-scene.js'
+import {groundFloor,roomAt} from '../src/game/soldier-rooms.js'
 
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // A street with a row of standing vans on both sides and corner buildings.
@@ -234,17 +235,89 @@ test('FIGHT-11 at most eight sight lines per step, also with three squads',t=>{
   assert.ok(peak>0&&peak<=8,`${peak}`)
 })
 
-test('FIGHT-12 a pair of teams lines up at the door of the building the player is in',t=>{
-  const s=armyScene(t,street),{arena,run,player}=s
+test('FIGHT-12 a team lines up on both sides of the door of the building the player is in',t=>{
+  const s=armyScene(t,{...street,towers:[[28,-28,31.2,31.2],...street.towers.slice(1)]}),{arena,run,player}=s
   s.truck(1.9,-50)
   run(10)
   const tower=arena.city.towers[0]
+  // He is upstairs. On the ground floor they would go in after him.
+  arena.inside={tower,floor:2}
+  player.eye.set(tower.x,9.2,tower.z)
+  run(15)
+  const team=s.of(DUTY.DOOR),{door}=s.army.squads[0],sides=[0,0]
+  assert.equal(team.length,4)
+  for(const a of team){
+    const x=a.p.x-door.p.x,z=a.p.z-door.p.z,out=x*door.dir.x+z*door.dir.z,along=x*door.dir.z-z*door.dir.x
+    assert.ok(out>.4&&out<2&&Math.abs(along)>door.width*.5&&Math.abs(along)<5,'close to the wall beside the way in')
+    sides[along>0?1:0]++
+  }
+  assert.deepEqual(sides,[2,2])
+})
+
+test('FIGHT-13 nobody fires into his own cover while he steps back behind it',t=>{
+  const s=armyScene(t,street),{r,arena,run}=s,launch=r.launch.bind(r)
+  let rounds=0,retreating=0,wasted=0
+  r.launch=(unit,p,dir,speed,spread,heavy,shooter,round)=>{
+    const shot=launch(unit,p,dir,speed,spread,heavy,shooter,round)
+    if(!shot||!round)return shot
+    rounds++
+    if(shooter.soldier.duty===DUTY.HIDE&&shooter.speed>.6)retreating++
+    if(arena.physics.responseRay(p,dir,2)?.obj===shooter.soldier.post.obj)wasted++
+    return shot
+  }
+  s.truck(1.9,-66)
+  run(32)
+  assert.ok(rounds>150)
+  assert.equal(retreating,0)
+  assert.ok(wasted<rounds*.01,`${wasted} of ${rounds}`)
+})
+
+test('FIGHT-14 they go in after the enemy, door by door and through no wall, and come out when he has left',t=>{
+  const s=armyScene(t,{...street,towers:[[28,-28,31.2,31.2],...street.towers.slice(1)]}),{arena,r,c,run,player}=s
+  s.truck(1.9,-50)
+  run(10)
+  const tower=arena.city.towers[0],floor=groundFloor(tower),entry=()=>s.army.squads[0].door
   arena.inside={tower,floor:0}
-  player.eye.set(tower.x,1.67,tower.z)
-  s.army.entrance=b=>b===tower?{p:vec(13,.22,-28),dir:vec(1,0,0),width:2.4,height:2.6}:null
-  run(12)
-  const at=s.of(DUTY.DOOR).filter(a=>flat(a.p,vec(13,0,-28))<4.5)
-  assert.ok(at.length>=3,`${at.length}`)
-  // Beside the way in, never right in front of it.
-  assert.ok(at.every(a=>Math.abs(a.p.z+28)>1.2))
+  // He stands in the room that is the most doors away from the street.
+  const hall=roomAt(floor,vec(28,0,-28)),{x0,x1,z0,z1}=floor.rooms[hall]
+  player.eye.set((x0+x1)/2,1.67,(z0+z1)/2)
+  r.lastKnown.copy(player.eye)
+  let most=0,through=0,closest=99,steps=0
+  const watch=()=>{
+    const men=s.army.men.filter(a=>a.indoor===tower)
+    most=Math.max(most,men.length)
+    for(const a of men){
+      steps++
+      closest=Math.min(closest,Math.hypot(a.p.x-player.eye.x,a.p.z-player.eye.z))
+      if(floor.walls.some(w=>a.p.x>w.x0-.03&&a.p.x<w.x1+.03&&a.p.z>w.z0-.03&&a.p.z<w.z1+.03))through++
+    }
+  }
+  run(34,watch)
+  assert.ok(entry()&&most>1&&most<=4,`${most} inside`)
+  assert.ok(closest<7,`nearest ${closest.toFixed(1)} m`)
+  assert.ok(steps>600)
+  assert.equal(through,0)
+  // He has left on the other side.
+  arena.inside=null
+  player.eye.set(1.9,1.67,30)
+  r.lastKnown.copy(player.eye)
+  run(26,watch)
+  assert.equal(through,0)
+  assert.equal(s.army.men.filter(a=>a.indoor||a.soldier.inside).length,0)
+  assert.equal(c.indoors,0)
+})
+
+test('FIGHT-15 a squad that has not met the enemy yet goes on until it sees him',t=>{
+  // He stands round the corner of a house, and a helicopter reports where.
+  const s=armyScene(t,{eye:vec(40,1.67,1),towers:[[28,28,30,30],[-28,28,30,30],[28,-28,30,30],[-28,-28,30,30]],
+    cars:[[-6.4,30],[6.4,20],[-6.4,14],[6.4,33],[14,-6.4,'x'],[24,6.4,'x'],[-14,6.4,'x']]}),{r,run}=s
+  r.sighted=()=>true
+  s.truck(1.9,34)
+  let off=null,met=null
+  run(24,time=>{
+    if(off===null&&s.army?.men.length)off=time
+    if(met===null&&s.army?.men.some(a=>a.soldier?.sees))met=time
+  })
+  // Bound by bound, as under fire, this took more than 17 seconds.
+  assert.ok(met!==null&&met-off<15,met===null?'never':(met-off).toFixed(1))
 })

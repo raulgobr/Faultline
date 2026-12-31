@@ -214,7 +214,7 @@ export async function ambulance(stage){
   if(!stage.check(sent,'an ambulance is on its way at zero stars'))return
   const [first]=(await stage.ask(()=>__tour.firsts)).filter(u=>u.kind==='ambulance')
   stage.check(Math.abs(first.p[0])>236||Math.abs(first.p[2])>236,'it comes in from outside the city','first seen at '+first.p.map(Math.round))
-  const there=await step('there',34,u=>u.stopped)
+  const there=await step('there',45,u=>u.stopped)
   if(!stage.check(there,'it stopped '+(there?Math.round(flat(there.p,spot)):0)+' m from them',
     'now at '+(await stage.ask(ambulanceNow))?.p.map(Math.round)))return stage.note(times.join(', '))
   stage.check(await step('crew out',8,u=>u.medics===2),'two paramedics got out')
@@ -226,8 +226,10 @@ export async function ambulance(stage){
     await look()
     await stage.shoot('stretcher')
   }
-  stage.check(await step('loaded',26,u=>u.loaded),'somebody is taken aboard')
-  stage.check(await step('leaves',26,u=>u.leaving),'it drives away')
+  // They treat, carry and roll for half a minute before the doors close.
+  const taken=await step('loaded',45,u=>u.loaded||u.leaving)
+  stage.check(taken?.loaded,'somebody is taken aboard',taken?'it leaves empty':'not within 45 s')
+  stage.check(await step('leaves',30,u=>u.leaving),'it drives away')
   await look()
   await stage.shoot('leaving')
   stage.note(times.join(', '))

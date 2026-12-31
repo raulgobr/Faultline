@@ -92,10 +92,11 @@ void tornCore(inout Surface s,bool thinX,bool masonry){
   s.albedo=mix(vec3(.25,.19,.09)*(.45+1.1*fine),vec3(.66,.65,.61)*(.86+.2*crumb),board);
   s.ao=mix(.5,1.,board);
 }
-// Pieces of a torn wall carry one more code: their edges show the core.
+// Pieces of a torn wall carry one more code: their edges show the core. 1 is a
+// wall that is thin along x, 2 one that is thin along z.
 void roomWall(inout Surface s,RoomFace f){
   float codes=floor(seed/64.),cut=floor(codes/16384.),front=mod(codes,128.),back=mod(floor(codes/128.),128.);
-  bool thinX=size.x<size.z;
+  bool thinX=cut>0.?cut<1.5:size.x<size.z;
   float side=thinX?face.x:face.z;
   // A wall with holes in it is in pieces, so height counts from the floor of
   // the storey. In a building that falls it counts from the piece.

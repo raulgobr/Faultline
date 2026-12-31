@@ -1,5 +1,6 @@
 import {vec,quat,UP,clamp} from './common.js'
 import {MOOD,begin,interrupt} from './crowd-mood.js'
+import {tile} from './crowd-grid.js'
 import {treat} from './crew-duty.js'
 
 // How the two paramedics of an ambulance get about: the places around their
@@ -11,12 +12,19 @@ export const WIDE=1.92 // how far a door opens
 const SWING=2.6,CARE=5.5,RUN=3.9
 // Whoever has got nowhere for so many seconds squeezes through for a while.
 const HELD=1.7,SQUEEZE=1.5
+// Metres that they keep from the side of a car at the very least, a little
+// less where it is narrow, and how fast they make way.
+const BODY=.18,NARROW=.05,ASIDE=4.2
 const RIGHT=vec(1,0,0)
 const WALL={tower:true,ruin:true,ground:true}
 const spot=vec(),from=vec(),ahead=vec(),inverse=quat()
 export const sq=(x,z)=>x*x+z*z
 export const smooth=t=>t*t*(3-2*t)
 
+// They slow down over the last metre to a goal, so behind one that moves away
+// at `speed` they stay back this far. Whoever keeps up aims ahead by as much.
+const START=.4,CHASE=2.6
+export const lag=speed=>Math.max(0,(speed-START)/CHASE)
 const goal=()=>({p:vec(),pace:0,near:.3,act:0,look:vec(),touch:false})
 export const near=(a,g,more=.12)=>sq(a.p.x-g.p.x,a.p.z-g.p.z)<(g.near+more)**2
 
@@ -71,7 +79,9 @@ export class Team{
       if(wish.lengthSq())this.walkTo(a,p,RUN,false,dt,wish)
       return
     }
-    const g=a===this.lead?this.leadGoal:a===this.mate?this.mateGoal:this.guestGoal
+    const g=a===this.lead?this.leadGoal:a===this.mate?this.mateGoal:a===this.guest?this.guestGoal:null
+    // The first one out waits at the door for the other one.
+    if(!g){wish.set(0,0,0);return}
     const d=Math.sqrt(sq(g.p.x-a.p.x,g.p.z-a.p.z))
     if(d<=g.near){
       wish.set(0,0,0)
@@ -80,7 +90,7 @@ export class Team{
       return
     }
     if(a.act)interrupt(a)
-    this.walkTo(a,g.p,Math.min(g.pace,.4+2.6*d),g.touch,dt,wish)
+    this.walkTo(a,g.p,Math.min(g.pace,START+CHASE*d),g.touch,dt,wish)
   }
   walkTo(a,p,pace,touch,dt,wish){
     const {crowd}=this
@@ -95,8 +105,17 @@ export class Team{
       a.stall=0
       a.squeeze=crowd.time+SQUEEZE
     }
-    if(!touch&&a.squeeze<=crowd.time)crowd.avoid(a,wish,false)
+    const wide=!touch&&a.squeeze<=crowd.time
+    if(wide)crowd.avoid(a,wish,false)
     wish.clampLength(0,4)
+    this.clearCars(a.p,wide?BODY:NARROW,ASIDE*dt)
+  }
+  // Whoever is in a hurry cuts the flank of a car, and what is towed cuts every
+  // corner. Out of there by no more than `most` metres at a time.
+  clearCars(p,room,most){
+    const {road,bins}=this.crowd,list=road.around(p),bin=bins.get(tile(p.x,p.z))
+    if(list)for(let i=0;i<list.length;i++)if(road.noticed(list[i],p))giveWay(p,road.cars[list[i]],room,most)
+    if(bin)for(let i=bin.movers;i<bin.length;i++)giveWay(p,bin[i],room,most)
   }
   // The straight way, or first to a corner of the ambulance if that is where
   // the straight way leads through.
@@ -146,6 +165,16 @@ export class Team{
       bag.q.setFromAxisAngle(UP,Math.atan2(f.x,f.z)).multiply(inverse.setFromAxisAngle(RIGHT,(s-1)*Math.PI/2))
     }
   }
+}
+
+function giveWay(p,car,room,most){
+  if(car.p.y-car.s.y*.5>1.4)return
+  const {q}=car,c=1-2*q.y*q.y,s=2*q.w*q.y,dx=p.x-car.p.x,dz=p.z-car.p.z
+  const x=dx*c-dz*s,z=dx*s+dz*c,wide=car.s.x*.5+room-Math.abs(x),long=car.s.z*.5+room-Math.abs(z)
+  if(wide<=0||long<=0)return
+  const across=wide<long,k=Math.min(most,across?wide:long)*Math.sign(across?x:z)
+  p.x+=across?k*c:k*s
+  p.z+=across?-k*s:k*c
 }
 
 // Does the straight line between two places run through the vehicle? Every

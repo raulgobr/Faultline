@@ -11,7 +11,9 @@ const away=vec(),wound=vec()
 // half only loses its footing. `push` points from the blast at `p` to the
 // person.
 export function nearMiss(crowd,a,p,push,share){
-  if(a.indoor||a.airborne)return
+  // Walls and furniture shield the people who live there, but not soldiers
+  // who storm in while somebody fires rockets at them.
+  if(a.indoor&&!a.soldier||a.airborne)return
   away.copy(push).setY(0)
   if(away.lengthSq()<.01)away.copy(a.face).setY(0)
   away.normalize()
