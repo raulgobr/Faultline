@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {MAT as M,PITCH,SIDE,rot,vec} from '../src/game/common.js'
 import {TrafficGrid,drive,light,traffic} from '../src/game/traffic.js'
+import {tileKey} from '../src/game/crowd-grid.js'
 import {district} from '../src/game/district.js'
 import {advanceDrill,canRetreat,retreat,turnBack} from '../src/game/car-drills.js'
 import {takeSeat} from '../src/game/drivers.js'
@@ -95,7 +96,7 @@ test('A car that stood across the road is only put back on an empty piece of roa
   }
   assert.ok(!attempt(),'another car stands there')
   next.p.z=80
-  assert.ok(!attempt(new Map([[-128+2,new Set([{p:vec(-2,.2,29),v:vec()}])]])),'somebody walks there')
+  assert.ok(!attempt(new Map([[tileKey(-1,2),new Set([{p:vec(-2,.2,29),v:vec()}])]])),'somebody walks there')
   assert.ok(!attempt(null,{eye:vec(-1,1.7,30),velocity:vec()}),'the player stands there')
   hidden=at=>at.distanceTo(home)>4
   assert.ok(!attempt(),'the empty place is in sight')
