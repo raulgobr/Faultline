@@ -39,8 +39,8 @@ test('haze lowers contrast and detail',()=>{
   assert.ok(b.mean>a.mean)
 })
 test('blood is told from brick, skin and asphalt',()=>{
-  for(const c of [[120,12,10],[70,14,12],[150,30,24]])assert.ok(bloody(...c),c+' is blood')
-  for(const c of [[148,90,70],[207,168,146],[60,60,64],[220,60,50],[20,8,8]])assert.ok(!bloody(...c),c+' is none')
+  for(const c of [[120,12,10],[70,14,12],[150,30,24],[30,0,1]])assert.ok(bloody(...c),c+' is blood')
+  for(const c of [[148,90,70],[207,168,146],[60,60,64],[220,60,50],[20,8,8],[30,14,10]])assert.ok(!bloody(...c),c+' is none')
   assert.equal(share(picture(10,10,(x,y)=>y<5?[120,12,10]:[90,90,90]),bloody),.5)
 })
 test('limits stretch with the load, up to four times',()=>{
@@ -60,6 +60,15 @@ test('a chapter ends when its city is older than the limit',async()=>{
   assert.equal((await hands.state()).time,59)
   time=60.1
   await assert.rejects(hands.state(),/longer than 60 s of the city/)
+})
+test('something straight below can be looked at',async()=>{
+  const hands=new Hands({}),view={eye:[0,72,0],yaw:0,pitch:0},stop=1.546
+  hands.state=async()=>({...view})
+  hands.frame=async()=>{}
+  hands.turn=async(yaw,pitch)=>{view.yaw+=yaw;view.pitch=Math.max(-stop,Math.min(stop,view.pitch+pitch))}
+  assert.equal((await hands.aim([.4,0,.3])).pitch,-stop)
+  hands.turn=async()=>{}
+  await assert.rejects(hands.aim([0,72,-9]),/did not turn/)
 })
 // What the tour asks inside the page, asked of a small city of our own.
 const inPage=(arena,ask,{eye=vec(0,1.8,0),clear=()=>true}={})=>{
@@ -83,6 +92,8 @@ test('blood is looked for on the whole way from the blow to the body',()=>{
   const {count,most}=inPage({crowd},()=>stains(way))
   assert.equal(count,4)
   assert.equal(Math.round(most[0]),5)
+  // The same place, with the body on it: then the drop beside it.
+  assert.deepEqual(inPage({crowd},()=>stains([[0,0,0],[5.1,0,.1]])).most,[0,0,1])
   assert.deepEqual(inPage({crowd},()=>stains(way),{clear:()=>false}),{count:4,most:null})
 })
 test('one landing craft is sunk, without turning to the next',()=>{

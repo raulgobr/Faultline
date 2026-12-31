@@ -3,7 +3,7 @@
 import {pause} from './wait.mjs'
 
 const radians=.00208 // One pixel of mouse travel at the default sensitivity.
-const upright=1.546 // The game stops the view just short of straight up.
+export const upright=1.546 // The game stops the view just short of straight up.
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
 const clamp=(v,low,high)=>Math.max(low,Math.min(high,v))
 export const plaza={x:3,y:66,z:96,yaw:-.335,pitch:-.28}

@@ -36,4 +36,4 @@ export function share(image,test,box=[0,0,1,1]){
   return hits/n
 }
 // Wet and dried blood in daylight and shade: clearly red, never bright.
-export const bloody=(r,g,b)=>r>38&&r<190&&r>g*2.05&&r>b*1.85&&g<74
+export const bloody=(r,g,b)=>r<190&&g<74&&(r>38?r>g*2.05&&r>b*1.85:r>24&&r>g*2.3&&r>b*2.1)

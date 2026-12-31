@@ -84,14 +84,20 @@ const enemyTank=()=>{
     .sort((a,b)=>a.p.distanceToSquared(player.eye)-b.p.distanceToSquared(player.eye))[0]
   return u?{...__tour.unit(u),name:u.kind}:null
 }
+const whereTanks=()=>{
+  const {units}=__tour.run().arena.response,at=v=>Math.round(v)
+  return units.map(u=>u.kind+(u.kind==='tank'?' at '+at(u.p.x)+' '+at(u.p.z)+', '+at(u.speed??0)+' m/s':'')).join(', ')||'no unit at all'
+}
 export async function hijack(stage){
   const {hands}=stage
   stage.need(await stage.ask(drivable),'nothing can be driven yet')
   // From the ground, in a wide street, so that tanks come close.
   await hands.jumpTo(0,60)
   await stage.stars(4)
-  const came=await stage.until(u=>u&&Math.hypot(u.p[0],u.p[2]-60)<110,32,'',enemyTank)
-  stage.must(came,'an enemy tank came')
+  // On a free road it takes 25 seconds from the tunnel over the bridge to here,
+  // behind other cars a good deal longer.
+  const came=await stage.until(u=>u&&Math.hypot(u.p[0],u.p[2]-60)<110,60,'',enemyTank)
+  stage.must(came,'an enemy tank came',await stage.ask(whereTanks))
   // It rolls on for a while. Nobody climbs onto a tank that is moving.
   const there=await stage.until(u=>u&&Math.abs(u.speed??0)<.4,14,'',enemyTank)??await stage.ask(enemyTank)??came
   await hands.aim(there.p,150)
