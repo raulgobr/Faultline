@@ -86,9 +86,18 @@ function quayside(x,z){
   }
   return best
 }
+// An aircraft fills the whole view from right next to it. Step back by so many metres
+// to its right and ahead.
+const OFF={helicopter:[3.6,3.8],fighter:[4.6,6.4]}
 // Next to a vehicle and turned to it, close enough to get in. A ship at the quay
 // is boarded from there, one out on the water from the air above its deck.
 function beside({arena,x,z,selected}){
+  const {obj}=selected.ride,off=OFF[obj?.kind]
+  if(off){
+    const yaw=2*Math.atan2(obj.q.y,obj.q.w),sin=Math.sin(yaw),cos=Math.cos(yaw)
+    x+=cos*off[0]-sin*off[1]
+    z-=sin*off[0]+cos*off[1]
+  }
   const ashore=quayside(x,z),target=ashore?destination(arena,ashore.x,ashore.z,'street'):destination(arena,x,z,'air',4)
   if(!target)return null
   if(!ashore)target.reason='Above the deck'
