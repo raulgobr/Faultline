@@ -9,6 +9,7 @@ import { bridgeShot,bridgeBlast } from './bridge-damage.js'
 import { boatShot,boatBlast } from './boat-damage.js'
 import { shaken } from './petrol.js'
 import { breaks } from './indoor-pieces.js'
+import { openStacks } from './areas/docks-stacks.js'
 
 // One car blowing up beside another lifts it no faster than this.
 const carLift=5.5
@@ -146,6 +147,7 @@ export function blast(arena,p,radius,dir=null,hit=null,source=null,projectile=nu
 }
 
 export function shock(arena,p,reach,strength,source=null){
+  if(arena.city.stacks)openStacks(arena,p,reach)
   let horns=0
   const affected=[]
   for (const obj of arena.objects) {

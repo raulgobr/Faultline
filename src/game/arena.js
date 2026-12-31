@@ -34,6 +34,7 @@ import { Indoors } from './indoors.js'
 import { crushInside } from './indoor-damage.js'
 import { grab, hold, trigger, advanceShots } from './arena-tools.js'
 import { cut, exactHit, advanceWells, blast, shock } from './arena-blast.js'
+import { unstack, unload } from './areas/docks-stacks.js'
 
 // Things thrown out over the water exist as far as the boats go.
 const REACH = 104
@@ -275,6 +276,7 @@ export class Arena {
 
   activate(obj) {
     if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat') return
+    if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
@@ -284,6 +286,7 @@ export class Arena {
     obj.pile=null
     this.active.add(obj)
     if(obj.station)loosen(this,obj)
+    if(obj.above)unload(this,obj)
   }
 
   remove(obj) {
@@ -422,7 +425,7 @@ export class Arena {
     if (!a.active) {
       // Mounted props and guided traffic begin with infinite solver mass.
       // Carry momentum from the first substantial impact into the freed body.
-      if(energy<(a.vehicle?4:a.kind==='tree'?3:.8)||!a.collider)return
+      if(energy<(a.hold??(a.vehicle?4:a.kind==='tree'?3:.8))||!a.collider)return
       this.activate(a)
       const impulse=Math.min(a.mass*speed,2*energy/speed)
       this.kick(a,normal.clone().multiplyScalar(impulse),p)

@@ -3,7 +3,8 @@
 // stay out of each other's way. kit.sign() draws them.
 export const areaNames={
   fort:['FORT CALDER'],
-  docks:['IRONSIDE DOCKS'],
+  docks:['IRONSIDE DOCKS','IRONSIDE','TERNWAY','OSTERVIK','VESPERLINE','MERROWLINE','GREYHAVEN','SALTMARSH','CUSTOMS HOUSE','FISH MARKET',
+    'MERROW + SONS','TIDEHOUSE','PELLAN STORES','TRUCKS ONLY','SLIPWAY 1'],
   refinery:['CINDER POINT'],
   power:['DYNAMO FLATS'],
   oldtown:['LANTERN QUARTER'],
