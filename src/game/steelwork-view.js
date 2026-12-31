@@ -1,4 +1,4 @@
-import {MAT} from './common.js'
+import {MAT,vec} from './common.js'
 import {Batch} from './batches.js'
 import {flat} from './steelwork-model.js'
 
@@ -6,6 +6,7 @@ import {flat} from './steelwork-model.js'
 // packed when it has changed or when it crosses the distance at which its trim shows.
 
 const FINE=150,MARGIN=12   // metres
+const CLOSE=FINE*FINE,AWAY=(FINE+MARGIN)*(FINE+MARGIN)
 const draft=new Batch()
 const casts=a=>!flat(a)&&a.mat!==MAT.GLASS&&a.mat!==MAT.GLOW
 const coarse=a=>!a.fine&&!a.cosmetic
@@ -33,10 +34,10 @@ export class SteelView{
       for(const s of this.list)s.view=this.fresh()
     }
     for(let i=0;i<this.list.length;i++){
-      const s=this.list[i],entry=s.view??=this.fresh()
-      const d=Math.max(0,Math.hypot(s.p.x-eye.x,s.p.z-eye.z)-s.radius),up=Math.max(0,eye.y-s.p.y-s.height)
+      const s=this.list[i],entry=s.view??=this.fresh(),{p}=s,dx=p.x-eye.x,dz=p.z-eye.z
+      const d=Math.max(0,Math.sqrt(dx*dx+dz*dz)-s.radius),up=Math.max(0,eye.y-p.y-s.height)
       entry.distance=d*d+up*up
-      const near=entry.distance<(FINE+(entry.near?MARGIN:0))**2
+      const near=entry.distance<(entry.near?AWAY:CLOSE)
       if(entry.drawn===s.revision&&entry.near===near)continue
       entry.near=near
       entry.drawn=s.revision
@@ -45,13 +46,20 @@ export class SteelView{
   }
   // Called while the scene puts the casters that stand still in its shadow lists.
   cast(shadows,reach){
+    const near=reach*reach,away=(reach+MARGIN)*(reach+MARGIN)
     for(let i=0;i<this.list.length;i++){
       const s=this.list[i],entry=s.view
       if(!entry)continue
-      const within=entry.distance<(reach+(entry.cast<0?0:MARGIN))**2
+      const within=entry.distance<(entry.cast<0?near:away)
       if(entry.cast===(within?s.revision:-1))continue
       entry.cast=within?s.revision:-1
       shadows.put(entry,within?pack(s,casts):null)
     }
+  }
+  // One object without its trim, for the renderer that works without a graphics card.
+  sketch(s){
+    if(s.sketch?.revision===s.revision)return s.sketch
+    const parts=s.members.flatMap(m=>m.standing?m.parts.filter(coarse):[])
+    return s.sketch={kind:'structure',active:true,revision:s.revision,p:s.p,q:s.q,s:vec(s.radius*2,s.height*2,0),parts}
   }
 }

@@ -1,6 +1,6 @@
-import {vec} from './common.js'
+import {H,clamp,vec} from './common.js'
 import {fireReachable} from './fire-access.js'
-import {BURN,SOAKED} from './blaze-fire.js'
+import {BURN,COLD,SOAKED} from './blaze-fire.js'
 import {driedUp} from './blaze-causes.js'
 
 // What the city sees of a burning building. One or two of its windows stand
@@ -76,6 +76,13 @@ function choose(fire,taken,side){
   }
   return best
 }
+// Wet rooms do not burn again. `at` is the place in the list of live bays.
+export function soak(blaze,fire,at){
+  const n=fire.live[at],f=n/fire.N|0,tile=fire.tile(n)
+  fire.drop(at,SOAKED)
+  blaze.alight--
+  if(tile)blaze.soot.mark(fire.b,f,tile,0,.7)
+}
 function douse(blaze,fire,n){
   const {stage,b,N}=fire,tile=fire.tile(n)
   if(!tile)return
@@ -87,12 +94,16 @@ function douse(blaze,fire,n){
     if(m!==n&&next.wall){fire.warmth[m]-=.6;continue}
     if(stage[m]===SOAKED)continue
     const at=fire.live.subarray(0,fire.count).indexOf(m)
-    if(at>=0){
-      fire.drop(at,SOAKED)
-      blaze.alight--
-      blaze.soot.mark(b,f,next,0,.7)
-    }else if(stage[m]===0)stage[m]=SOAKED
+    if(at>=0)soak(blaze,fire,at)
+    else if(stage[m]===COLD)stage[m]=SOAKED
   }
+}
+
+// The flood wave puts out what it covers.
+export function drown(blaze,fire,level){
+  const {b,N,stage}=fire,cells=clamp(Math.floor((level-b.base-1)/H)+1,0,b.rows.length)*N
+  for(let at=fire.count-1;at>=0;at--)if(fire.live[at]<cells)soak(blaze,fire,at)
+  for(let n=0;n<cells;n++)if(stage[n]===COLD)stage[n]=SOAKED
 }
 
 // Every step, while anybody may be holding a hose.

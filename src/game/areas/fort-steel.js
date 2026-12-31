@@ -6,7 +6,7 @@ import {HANGAR,shaped,steel,turned} from './fort-shapes.js'
 // with y=0 at the ground, and looks towards +z before it is turned by `yaw`.
 export const OLIVE=0x5d6545,DEEP=0x434a35,SAND=0xa89a78,STONE=0x9d998e,DARK=0x23282a,GALV=0x9aa19f,IVORY=0xe4dfcd
 const RED=0xb23322,LAMP=0xffefcb,WOOD=0x7a6243
-const Z90=rot(0,0,Math.PI/2),X90=rot(Math.PI/2),SIDES=[-1,1]
+const X90=rot(Math.PI/2),SIDES=[-1,1]
 const hull=(x,y,z,w,h,d,q=ID)=>({p:vec(x,y,z),s:vec(w,h,d),q})
 const boxHull=a=>({p:a.p.clone(),s:a.s.clone(),q:a.q})
 const member=(id,mass,hp,parts,on=[],extra={})=>({id,mass,hp,parts,on,...extra})
@@ -108,8 +108,7 @@ export function radar(kit,x,z,yaw){
     shaped('fortDish',0,arm,-.5,OLIVE,M.METAL,rot(-.12),4.6,1.75,2.6),part(0,arm,-.72,5.4,.16,.16,DEEP,M.METAL),part(0,arm,-.8,.18,3,.18,DEEP,M.METAL),
     link(vec(0,arm-1.6,-.3),vec(0,arm-.1,2.5),.1,DEEP,M.METAL),part(0,arm,2.5,.9,.42,.4,SAND,M.METAL),
     part(0,arm-.2,-1.25,1.3,.9,.7,DEEP,M.METAL)]
-  // Turned by steelwork.js where it can, still otherwise.
-  members.push(member('dish',1.9,80,parts,['deck'],{turn:{axis:'y',x:0,z:0,rate:.55},hulls:[hull(0,arm,-.1,8.4,3.2,.8),hull(0,high+1.5,0,.8,2.8,.8)]}))
+  members.push(member('dish',1.9,80,parts,['deck'],{spin:.55,hulls:[hull(0,arm,-.1,8.4,3.2,.8),hull(0,high+1.5,0,.8,2.8,.8)]}))
   return erect(kit,{name:'Search radar',x,z,yaw,members})
 }
 // A white ball over another aerial, on a concrete house.

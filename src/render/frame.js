@@ -114,10 +114,12 @@ export class FrameState{
   offset(m){m.elements[8]-=this.jitter[0];m.elements[9]-=this.jitter[1]}
   pack(){
     const d=this.data,put=(o,m)=>d.set(m.elements,o),e=this.eye,s=this.sun,c=this.look.climate
+    // A flood leaves everything wet, whatever the weather.
+    const wet=Math.max(c[2],this.arena?.flood?.mud??0)
     for(const k of ['viewProj','invViewProj','cleanViewProj','prevViewProj','view','proj','invDevice'])put(at[k],this[k])
     this.sunVP.forEach((m,i)=>put(at.sunVP+i*16,m))
     d.set([e.x,e.y,e.z,this.time, s.x,s.y,s.z,this.sunOn??1, ...this.sunColor,this.visor,
-      this.width,this.height,1/this.width,1/this.height, ...this.jitter, c[0],c[1],c[2],c[3]],at.eye)
+      this.width,this.height,1/this.width,1/this.height, ...this.jitter, c[0],c[1],wet,c[3]],at.eye)
     const ty=Math.tan(this.camera.fov*Math.PI/360)
     d.set([this.right.x,this.right.y,this.right.z,ty*this.camera.aspect,this.up.x,this.up.y,this.up.z,ty,
       this.quality,this.slow,this.index%4096,this.cut?1:0,

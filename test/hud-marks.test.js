@@ -7,8 +7,8 @@ import {vec,rot} from '../src/game/common.js'
 const W=1879,H=922
 // A canvas that remembers its plates and words. Six pixels a letter.
 function stage(panels=[]){
-  const plates=[],words=[],rings=[]
-  const ctx=new Proxy({fillStyle:'',measureText:text=>({width:text.length*6}),
+  const plates=[],words=[],rings=[],asked=[]
+  const ctx=new Proxy({fillStyle:'',measureText(text){asked.push(text);return {width:text.length*6}},
     fillRect(x,y,w,h){if(this.fillStyle==='#0b131fed')plates.push({left:x,top:y,right:x+w,bottom:y+h})},
     fillText(text,x,y){words.push({text,x,y})},arc(x,y,r){rings.push({x,y,r})}},{get:(o,key)=>o[key]??(()=>{})})
   const targets=new Targets({clientWidth:W,clientHeight:H,width:0,height:0,getContext:()=>ctx},panels)
@@ -18,7 +18,7 @@ function stage(panels=[]){
     targets.draw({response:{level:0},...arena},view,{cleanView:false},marks,...more)
     return words.map(w=>w.text)
   }
-  return {draw,plates,words,rings,targets}
+  return {draw,plates,words,rings,asked,targets}
 }
 const systems=(...list)=>({systems:[{},{marks(add){for(const mark of list)add(...mark)}}]})
 
@@ -61,12 +61,32 @@ test('words of marks stay off the crosshair, off the panels and off each other',
   assert.ok(plates.every((a,i)=>plates.every((b,j)=>i===j||!hits(a,b))))
 })
 
+test('a mark moves above the crosshair instead of covering it',()=>{
+  const {draw,rings}=stage()
+  // Straight under it, a little below, and well beside it.
+  for(const [x,y,moved] of [[0,10,true],[.2,9.4,true],[2,10,false]]){
+    assert.deepEqual(draw(collectMarks(systems([vec(x,y,-20),'1']))),['1'])
+    const [{x:cx,y:cy,r}]=rings
+    assert.ok(cy+r<H/2-18||Math.abs(cx-W/2)-r>18,'the ring at '+[cx,cy])
+    assert.equal(Math.abs(cx-W/2)<40,moved)
+  }
+})
+
 test('the number of a charge stands on its spot only, and ten marks are enough',()=>{
   const {draw,rings}=stage()
   assert.deepEqual(draw(collectMarks(systems([vec(3,10,-20),'1'],[vec(4,10,20),'2']))),['1'])
   assert.equal(rings.length,1)
   const many=Array.from({length:30},(_,i)=>[vec(i-15,10,-20-i),String(i)])
   assert.equal(draw(collectMarks(systems(...many))).length,10)
+})
+
+test('the width of a text is asked for once, not in every picture',()=>{
+  const {draw,plates,asked}=stage(),marks=()=>collectMarks(systems([vec(22,10,-61),'Union Hospital','good'],[vec(-900,10,40),'Freighter']))
+  assert.equal(draw(marks()).length,4)
+  const first=plates.map(b=>b.right-b.left),before=asked.length
+  for(let i=0;i<10;i++)draw(marks())
+  assert.equal(asked.length,before)
+  assert.deepEqual(plates.map(b=>b.right-b.left),first)
 })
 
 test('marks stay when the player does not want enemies marked, enemies go',()=>{

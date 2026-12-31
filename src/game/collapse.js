@@ -46,7 +46,7 @@ export function collapse(arena,b){
   const s=shear(b,joint,source),{seam}=s
   b.leaning??={dir:s.dir.clone(),amount:clamp((joint.eccentricity??0)*8/b.w,.25,1)}
   s.chain=chain
-  s.unpaid=!!chain.unpaid
+  s.unpaid=b.unpaid=!!chain.unpaid
   arena.crowd?.occupants?.detach(b,arena.crowd.time)
   arena.changed.add(b)
   const p=vec(b.x,b.top+H*.5,b.z),floors=1+s.layers.length
@@ -229,6 +229,7 @@ function follow(arena,s,contacts){
   abandon(arena,s)
   meetBridge(arena,s)
   if(!s.body)return
+  arena.structures?.under(s)
   if(s.stale)lighten(arena,s)
   if(!s.body||fail(arena,s))return
   drawFront(arena,s)

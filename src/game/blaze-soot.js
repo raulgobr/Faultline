@@ -24,7 +24,7 @@ export class Soot{
     this.version=0
     this.places=[]                                  // buildings, the latest last
     this.boxes=new Float32Array(PLACES*4)           // their middle and half their size
-    this.lots=new Float32Array(PLACES*4)            // lot, bays along x and along z
+    this.lots=new Float32Array(PLACES*4)            // lot, bays along x and z, height of the ground floor
     this.count=0
   }
   // The building that the marks of this lot are for from now on.
@@ -44,9 +44,8 @@ export class Soot{
   // Pillars, floors and beams carry no address. The shader finds them by
   // where they are, for as many buildings as it can look through.
   remember(b){
-    const list=this.places
-    list.push(b)
-    if(list.length>PLACES)list.shift()
+    const list=this.places.filter(o=>o!==b).concat(b).slice(-PLACES)
+    this.places=list
     this.count=list.length
     list.forEach((o,i)=>{
       this.boxes.set([o.x,o.z,o.w*.5,o.d*.5],i*4)
