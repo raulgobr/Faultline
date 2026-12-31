@@ -1,21 +1,30 @@
 # Faultline project handoff
 
-<!-- TODO-RESULTS marks what has to be filled in after the final build: grep -rn TODO-RESULTS README.md SESSION_NOTES.md -->
-
 Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.13.0** draws what is near the player in far more detail: vehicles, people, plants, buildings and rooms. Rules, weapons, controls and pursuit are those of 0.12.0.
 
-**Current state.** TODO-RESULTS (merged to `main`, tagged, published or not, open points). The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner. The release before is [v0.12.0](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) at `fec8961`. The owner posts the Reddit draft of 0.12.0.
+**Current state.** Committed on `main` on the owner's PC and in place as `Faultline.html`. Not pushed, tagged or published yet: that waits for the owner's yes. The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner. The release before is [v0.12.0](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) at `fec8961`. The owner posts the Reddit draft of 0.12.0.
 
-**Claude Code.** Start with [CLAUDE.md](CLAUDE.md) and [the shared project instructions](AGENTS.md).
+**Where to start.** Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md). Both lead to this file. Read [Next steps](#next-steps), [What changed since 0.12.0](#what-changed-since-0120) and [Known weak spots](#known-weak-spots) before the first change.
 
 **Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.13.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
 
 To see the new detail, choose **Play sandbox**, hold **C** to come down and press **F** to walk. Go up to a parked car, a front door, a tree or a person. With **Settings → Quality** on High the detailed models appear from the furthest away. **G** cycles the five looks, **J** shows frame times and **K** saves a picture.
 
+## Next steps
+
+No feature is queued. Ask the owner what comes next.
+
+1. **Publish 0.13.0, only after a yes from the owner.** Push `main`, tag `v0.13.0` and create the release with `Faultline.html` and `SHA256SUMS.txt`. README.md already links to that release, so do all three in one go. The latest version on GitHub is 0.12.0 until then.
+2. **Watch the size.** GitHub warns about files above 50 MB and refuses them above 100 MB. The game has 70.8 MB, nearly all of it models and pictures.
+3. **Speed in Firefox, if the owner asks for more.** The seconds after a collapse and a meteor are the two moments that got slower, see [the results](#results-of-0130). The shadow maps draw 107 shapes in place of 33. Not tried yet: small inner parts of shops and petrol stations need no shadow (`castStill()` in `src/game/render-scene.js`, `solidParts()` in `src/game/close-ups.js`), and the shapes `wires0` and up, which hold one span each (`src/game/areas/power-lines.js`), could share one mesh.
+4. **After a change of a model** in `tools/models/` or `tools/people/`, bake it as described in [Baked models](src/render/README.md#baked-models), and leave `cabin` and `docks` alone until their generators are repaired.
+
+Branches on this PC: `v0.13` holds the single steps of this version with every state of the model files, and `main` has the result as one commit. `docks-step2` is an unfinished second step for Ironside Docks, neither baked nor tested. Do not push either of them.
+
 ## Release and backup
 
-- The 0.13.0 portable game has SHA-256 `TODO-RESULTS`. See [the results](#results-of-0130).
-- `archive/v0.12.0/Faultline.html` retains the last 0.12.0 file, SHA-256 `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c`. See [the results](#results-of-0120). <!-- TODO-RESULTS: this folder did not exist at 22:20. Copy the old file there before the build. -->
+- The 0.13.0 portable game has SHA-256 `3b66a432d2b2d0d4be0628fcfe5db3a2dc42e1a889bb2d41a320c2fbc8b41b3f`. See [the results](#results-of-0130).
+- `archive/v0.12.0/Faultline.html` retains the last 0.12.0 file, SHA-256 `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c`. See [the results](#results-of-0120).
 - `archive/v0.11.1/Faultline.html` has SHA-256 `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e`, `archive/v0.11.0/Faultline.html` has `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
 - The [v0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has the previous game, its checksum, the trailer and the media pack. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has that game and three ZIP files with older builds and evidence. See [Folders](README.md#folders).
 - The [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt), the trailer and the screenshots show 0.12.0. To restore the media, extract [Faultline-v0.12.0-Reddit.zip](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip) into `reports/`.
@@ -36,13 +45,14 @@ To see the new detail, choose **Play sandbox**, hold **C** to come down and pres
 
 ## Restart
 
-Start Claude Code in the project folder.
+Start one of the two tools in the project folder, never both on the same files at the same time.
 
 ```sh
+cd ~/Desktop/Destroyer && ./codex-10
 cd ~/Desktop/Destroyer && claude
 ```
 
-The existing `./codex-10` launcher is specific to Codex. Its concurrency setting applies only to that tool. Check the current session's capacity before delegating. Switching coding tools leaves the running game alone. Reloading the game resets the city.
+`./codex-10` starts Codex with up to ten helpers at the same time. Its setting applies only to that tool. Check the current session's capacity before delegating. Switching coding tools leaves the running game alone. Reloading the game resets the city.
 
 ## Files to open
 
@@ -248,19 +258,20 @@ Frame times fall for about fifteen seconds after the start, until the browser ha
 
 ## Results of 0.13.0
 
-TODO-RESULTS: date, browsers, size of the window, look and quality. Nothing below is measured yet.
+Checked on 1 January 2027 on a Ryzen 5 7600 and Radeon RX 7800 XT with Firefox 162 and Chrome 159 at 1879 × 922, the Clear daylight look and Quality on Auto. See [the recorded measurements](reports/Faultline-0.13.0.json).
 
 | Check | Result |
 | --- | --- |
-| Game tests, `npm test` | TODO-RESULTS |
-| Collapse replay, `check:collapse`, `check:walkers`, `stress` | TODO-RESULTS |
-| Play test in Firefox | TODO-RESULTS |
-| Play test in Chrome | TODO-RESULTS |
-| Frame rate against 0.12.0 in Firefox, in turns | TODO-RESULTS (street, collapse, aftermath, meteor, street collapse) |
-| Graphics card per picture and triangles in a street view | TODO-RESULTS |
-| Loading: menu, first playable picture | TODO-RESULTS (0.12.0: first playable picture after 2.9 s in Firefox and 2.5 s in Chrome) |
-| Size of `Faultline.html` | TODO-RESULTS (0.12.0: 28.8 MB) |
-| Memory at the start, before and after a restart | TODO-RESULTS |
+| Game tests, `npm test` | 2,882 pass, 0 fail. Five of them and two arguments in `rain-cover.js` came after the full run. The tests of the weather and the renderer were run again with them. |
+| Collapse replay, `check:collapse`, `check:walkers`, `stress` | The replay matches the baseline that was recorded again for this version: 54 impacts on 7 buildings, 36 floors. All 24 cases of the collapse check finished, and 1,040 people walked at least 10 m. The stress run held six stars for its five minutes and then failed its last check, because 25 units were there at once and its limit was 24. 15 of them were on duty, as many as in the first two minutes of the same run with 0.12.0, 3 came to the rescue and 7 were driving home. The limit is 30 now. After a restart no old city stayed in memory. |
+| Play test in Firefox | 34 of 34 checks passed. FPS standing, collapse, aftermath, meteor and street collapse: 60, 57, 41, 44, 39. No page, console or WebGL error. Other programs were busy, load 8.8 on 12 threads. |
+| Play test in Chrome | 34 of 34 checks passed. FPS standing, collapse, aftermath, meteor and street collapse: 60, 60, 51, 51, 49. No page, console or WebGL error. Other programs were busy, load 7 on 12 threads. |
+| Tour of features, `tools/e2e/tour.mjs` | 14 of 14 chapters passed |
+| Frame rate against 0.12.0 in Firefox, in turns | 0.12.0 first, then 0.13.0. Street 60 and 58 FPS, script 7.5 and 9.8 ms; collapse 45 and 45 FPS, script 16.1 and 16.9 ms; fight 56 and 55 FPS, script 11.3 and 13.4 ms. |
+| Graphics card per picture and triangles in a street view | About 10 ms per picture in a street at 1879 × 922 on High, and about 0.5 ms more for each shadow map. 9.9 million triangles in 750 draw calls there, 7.4 million in 410 from above the plaza. Measured while other programs were busy. |
+| Loading: menu, first playable picture | Firefox: menu after 0.8 s, first playable picture after 3.8 s. Chrome: menu after 0.3 s, first playable picture after 3.5 s. 0.12.0: 2.9 s in Firefox and 2.5 s in Chrome. |
+| Size of `Faultline.html` | 70.8 MB (0.12.0: 28.8 MB) |
+| Memory | The game's own memory after six restarts: 183 MB in Chrome (0.12.0: 189) and 417 MB in Firefox (388). The whole browser takes about 0.4 to 0.5 GB more than with 0.12.0, the graphics card 1.2 to 1.8 GB. |
 
 ## Results of 0.12.0
 

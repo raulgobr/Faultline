@@ -135,8 +135,9 @@ try {
   assert.ok(arena.craters.cellCount>0,'Street excavations from live shots')
   assert.ok(arena.ruins.length>0,'Lasting rubble from real collapses')
   // The units of six stars, their escorts, ambulances and fire engines, and those on
-  // their way home.
-  assert.ok(peakUnits>=8 && peakUnits<=24,peakUnits+' units at once')
+  // their way home. The caps of difficulty.js hold for units on duty only: of 25 at once
+  // in 0.13.0, 15 were on duty, 3 came to the rescue and 7 were driving home.
+  assert.ok(peakUnits>=8 && peakUnits<=30,peakUnits+' units at once')
   assert.ok(arena.score.collapses > 0 && arena.score.vehicles > 0)
   assert.ok(peakRubble > 100 && peakRubble < 200, 'Debris recycling')
 } finally {

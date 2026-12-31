@@ -6,7 +6,7 @@
 
 Read the opening of [SESSION_NOTES.md](SESSION_NOTES.md) for the latest handoff, then follow the owner's current request. Check `git status --short --branch` before editing. The [player guide](README.md#how-to-play) and [source guide](README.md#source-guide) cover the game and its implementation.
 
-At handoff, **Alpha v0.12.0** is released on [GitHub](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0). Continue from `main`. The two `idea/` branches are older experiments. The owner will post the [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt). No new feature or version is queued.
+**Alpha v0.13.0** is on `main` on the owner's PC since 1 January 2027. The latest release on [GitHub](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) was v0.12.0 at that time. See the [next steps](SESSION_NOTES.md#next-steps). The two `idea/` branches are older experiments. The owner will post the [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt). No new feature or version is queued.
 
 The player opens the tracked **`Faultline.html`** directly in a desktop browser. Keep it self-contained and offline. Edit source, then generate the HTML with `npm run build`. Keep `Faultline-City.html` as a relative symlink to `Faultline.html`. Avoid cleaning ignored files wholesale because `archive/` and `reports/` contain local builds and evidence.
 
@@ -19,6 +19,7 @@ The player opens the tracked **`Faultline.html`** directly in a desktop browser.
 | Targeting and pursuit | `src/game/targets.js`, `src/game/threat.js`, `src/game/difficulty.js`, `src/game/response.js` |
 | Vehicles and map | `src/game/areas/fort.js`, `src/game/hangar.js`, `src/game/garage.js`, `src/game/pilot*.js`, `src/map-places.js` |
 | Graphics and assets | `src/graphics.js`, [renderer guide](src/render/README.md), `src/game/software.js`, [artwork and licences](ARTWORK.md) |
+| Detailed models for close views | `tools/models/`, `src/assets/models/`, `src/game/close-ups.js`, `src/game/finishes.js`, `tools/gpu/model.mjs`, [guide](src/render/README.md#baked-models) |
 
 Preserve the [0.12.0 gameplay rules](SESSION_NOTES.md#what-changed-since-0111). A fresh **X** press ranks incoming missiles by time to impact. Holding **X** keeps the existing lock. Difficulty caps include dispatched vehicles and exclude parked ones. The outer wall at Ironside Docks is the intentional map boundary. The owner declined an in-game collapse replay. The existing `npm run replay` is a physics regression test.
 
@@ -42,7 +43,7 @@ nice -n 19 taskset -c 0-3,6-9 timeout -k 10s 180s \
   node tools/e2e/play.mjs Faultline.html --browser=chrome --seconds=20 --out="$out"
 ```
 
-Check `$out/result.json` for failures and skipped browsers. See the [last release results](SESSION_NOTES.md#results-of-0120) before comparing performance. The browser test needs installed Chrome or the `CHROME` override. Firefox uses Playwright separately.
+Check `$out/result.json` for failures and skipped browsers. See the [last results](SESSION_NOTES.md#results-of-0130) before comparing performance. The browser test needs installed Chrome or the `CHROME` override. Firefox uses Playwright separately.
 
 ## Shipping
 

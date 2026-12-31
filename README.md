@@ -1,6 +1,6 @@
 # Faultline · Alpha v0.13.0
 
-**[Download Faultline.html · TODO-RESULTS MB](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/Faultline.html)** · [30-second trailer of 0.12.0](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
+**[Download Faultline.html · 70.8 MB](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/Faultline.html)** · [30-second trailer of 0.12.0](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
 
 Faultline is a first-person destruction sandbox set in Breakwater City. Fly between towers, cut through their supports and follow the falling floors into the next building. Take out all four bridges and watch the army bring its vehicles in by boat.
 
