@@ -8,6 +8,7 @@ import {flyJet,jetState} from './pilot-air-jet.js'
 import {loadArms,workArms} from './pilot-air-arms.js'
 import {follow} from './pilot-air-view.js'
 import {seatPilot} from './airframe.js'
+import {inputLabel} from './input-names.js'
 
 // Helicopters and jets, see pilot.js for what a handler has to do. The ones that stand
 // around come from hangar.js, which also takes over whatever is left of one in the air.
@@ -20,6 +21,7 @@ const REACH=5               // metres from the hull within which Z works
 const SEAT={helicopter:vec(0,.55,-2.9),fighter:vec(0,.62,-4.6)}
 const SEES=900              // metres that the crosshair reaches from the air
 const SMOKES=.4             // of its strength, below which it trails smoke
+const DOOMED=.25            // and below which it is time to get out
 const HIGH=3.5              // metres above the ground from which one jumps out
 
 const gap=vec(),inverse=quat(),puff=vec()
@@ -99,6 +101,7 @@ export const wings={
     if(!jet)u.v.copy(craft.v)
     craft.height=craft.flight.height
     if(!jet)craft.warning=craft.flight.blades<4?'Rotor damaged':''
+    if(!craft.warning&&craft.hp<craft.maxHp*DOOMED)craft.warning=`On fire. ${inputLabel('KeyZ')} to bail out`
     u.viewDistance=0
     workArms(arena,player,craft,controls,dt)
     if(player.craft!==craft)return
