@@ -8,6 +8,15 @@ const press=async(stage,button,seconds=.12)=>{
   await stage.ask(n=>__tour.button(n,0),button)
   await stage.wait(.1)
 }
+// By the clock of the page. Y held for more than 260 ms opens the wheel instead, and
+// on a busy computer the way there and back takes longer than that.
+const tap=async(stage,button)=>{
+  await stage.ask(n=>new Promise(done=>{
+    __tour.button(n,1)
+    setTimeout(()=>{__tour.button(n,0);done()},120)
+  }),button)
+  await stage.wait(.1)
+}
 export async function pad(stage){
   const {hands}=stage
   await hands.jumpTo(10.5,101.5)
@@ -27,7 +36,7 @@ export async function pad(stage){
   const {time,weapon}=await stage.state()
   await press(stage,RT,.5)
   stage.check((await stage.events(time,'shoot')).length,'the right trigger fires')
-  await press(stage,Y)
+  await tap(stage,Y)
   stage.check((await stage.state()).weapon!==weapon,'Y takes the next tool')
   await press(stage,A)
   const up=await stage.until(s=>s.eye[1]>c.eye[1]+.4,1.5,'')
@@ -37,21 +46,21 @@ export async function pad(stage){
 async function menus(stage){
   const {hands}=stage,button=(n,value)=>stage.ask(([n,value])=>__tour.button(n,value),[n,value])
   // The city stands still behind a page, so this waits by the clock.
-  const tap=async n=>{
+  const push=async n=>{
     await button(n,1)
     await new Promise(done=>setTimeout(done,160))
     await button(n,0)
     await new Promise(done=>setTimeout(done,160))
   }
-  await tap(BACK)
+  await push(BACK)
   stage.check(await hands.until(h=>h.map,2500,'').catch(()=>null),'Back opens the map')
   await stage.shoot('map')
-  await tap(BACK)
+  await push(BACK)
   await hands.until(h=>!h.map,2500,'Back did not close the map')
-  await tap(START)
+  await push(START)
   stage.check(await hands.until(h=>h.screen==='pause',2500,'').catch(()=>null),'Start pauses')
   await stage.shoot('pause')
-  await tap(START)
+  await push(START)
   stage.check(await hands.until(h=>h.screen==='playing',2500,'').catch(()=>null),'and goes on')
   await stage.ask(()=>__tour.unplug())
 }

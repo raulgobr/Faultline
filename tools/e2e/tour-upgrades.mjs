@@ -69,9 +69,11 @@ export async function upgrades(stage){
   stage.must(bought.level===from.level+1,'bought: level '+bought.level+', '+bought.points+' points left','level '+bought.level)
   const cooler=await burst(stage)
   stage.check(cooler>plain,'the barrel now lasts '+cooler+' rounds instead of '+plain,cooler+' rounds, before '+plain)
+  // What burns goes on paying, so the points are those of the last moment.
+  const {points}=await stage.ask(career)
   await reload(stage)
   const again=await stage.ask(career)
-  stage.check(again.level===bought.level&&Math.abs(again.points-bought.points)<400,'level '+again.level+' and '+again.points+' points are still there after loading',
+  stage.check(again.level===bought.level&&Math.abs(again.points-points)<400,'level '+again.level+' and '+again.points+' points are still there after loading',
     'level '+again.level+' and '+again.points+' points')
   stage.check(again.heat<1,'and the upgrade works in the new city','heat '+again.heat)
 }
