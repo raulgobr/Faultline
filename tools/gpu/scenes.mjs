@@ -27,7 +27,6 @@ import {landing,sinking} from './landing.mjs'
 import {night,nightfight,nightpower,skylight} from './night.mjs'
 import {refinery,refineryNear} from './area-refinery.mjs'
 import {land,horizon} from './land.mjs'
-import {night} from './night.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
@@ -141,7 +140,6 @@ export const groups={
   areaFort,areaFortNear,
   wheels,garage,crowns,
   land,horizon,
-  night,
   fighter,
   strike,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
