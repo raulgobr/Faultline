@@ -1,4 +1,5 @@
 import {frameBlock,mathGLSL,readGLSL} from './glsl.js'
+import {powerGLSL} from './power-bits.js'
 import {instanceVertex} from './geometry-pass.js'
 import {shadowGLSL} from './shadows.js'
 import {groundDecalGLSL} from './materials/ground-decals.js'
@@ -7,7 +8,7 @@ import {groundDecalGLSL} from './materials/ground-decals.js'
 // doorways. Drawn over the lit image with one premultiplied blend. The scene
 // depth is read here instead of tested, because the stamps need the ground
 // below them: over a fresh crater or past a quay there is nothing to shade.
-const fragment=frameBlock+mathGLSL+readGLSL+shadowGLSL+groundDecalGLSL
+const fragment=frameBlock+mathGLSL+powerGLSL+readGLSL+shadowGLSL+groundDecalGLSL
 
 export class GroundPass{
   constructor(ctx,geometry){
