@@ -14,6 +14,8 @@ const sources={
   meteor:{notice:90,scale:1.2,shut:30,grow:1.2,seconds:70},
   impact:{notice:14,scale:3.2,shut:9,grow:1.6,seconds:60},
   blast:{notice:34,scale:2.4,shut:9,grow:1.6,seconds:28},
+  petrolBurn:{notice:58,scale:0,shut:24,grow:0,seconds:26},
+  petrolBlast:{notice:130,scale:0,shut:46,grow:0,seconds:75},
   cannon:{notice:44,scale:0},
   tankShot:{notice:44,scale:0},
   shatter:{notice:20,scale:1,brief:true},

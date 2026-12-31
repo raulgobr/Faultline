@@ -1,6 +1,7 @@
-import {vec,quat,clamp,toVec,UP,MAT} from './common.js'
+import {vec,UP,MAT,seeded} from './common.js'
 import {blame} from './score.js'
 import {breakTile} from './structure.js'
+import {explodeCar} from './car-wreck.js'
 
 // What happens to a petrol station. An intact one is scenery: nobody looks at
 // it from step to step. Whatever knocks one of its pieces loose goes through
@@ -12,16 +13,26 @@ const FUSE=[3,8],HURRY=[1.2,2.6]
 // Blasts from this radius on break the slab above the tanks.
 const STRONG=12
 // Metres from the middle of the explosion.
-export const REACH={people:23,cars:36,towers:47,chain:62}
+export const REACH={people:23,cars:40,towers:47,chain:62}
 const PUDDLES=5,SPREAD=.62
-const flash=vec(),out=vec(),arm=vec(),turn=quat()
+const out=vec(),arm=vec(),low=vec(),centre=vec()
 
 export function openStations(arena){
   arena.petrol=arena.city.petrol??[]
   arena.leaks=new Set()
   for(const station of arena.petrol){
-    Object.assign(station,{alive:true,jets:[],puddles:0,due:Infinity,since:0,unpaid:null})
+    Object.assign(station,{alive:true,jets:[],puddles:0,spill:Infinity,due:Infinity,since:0,stage:0,unpaid:null})
     arena.objects.push(...station.pieces)
+  }
+}
+
+// The drivers stand beside their cars until something scares them.
+export function refuelling(crowd){
+  const rng=seeded(5113)
+  for(const {drivers} of crowd.arena.petrol??[])for(const {p,turn} of drivers){
+    const a=crowd.add(p.clone(),'civilian',null,rng)
+    a.face.set(Math.sin(turn),0,Math.cos(turn))
+    a.wait=1e6
   }
 }
 
@@ -73,7 +84,7 @@ function shear(arena,station,pump){
   // seconds from the first: long enough to see it coming and run.
   const due=arena.time+arena.range(...station.jets.length===1?FUSE:HURRY)
   station.due=Math.min(station.due,Math.max(station.since+FUSE[0],due))
-  station.spill=Math.min(station.spill??Infinity,arena.time+.5)
+  station.spill=Math.min(station.spill,arena.time+.5)
   arena.emit('petrolBurn',foot,6,jet.dir,jet)
   arena.emit('fire',foot.clone(),1.7)
 }
@@ -102,10 +113,14 @@ function near(station,p){
 // Runs only while something burns, see Arena.step.
 export function advanceStations(arena){
   for(const station of arena.leaks){
-    if(arena.time>=station.due){
-      arena.leaks.delete(station)
-      detonate(arena,station)
-    }else if(arena.time>=station.spill&&station.puddles<PUDDLES)spill(arena,station)
+    if(arena.time<station.due){
+      if(arena.time>=station.spill&&station.puddles<PUDDLES)spill(arena,station)
+      continue
+    }
+    const [stage,pause]=STAGES[station.stage++]
+    station.due=arena.time+pause
+    if(station.stage===STAGES.length)arena.leaks.delete(station)
+    blame(arena,station.unpaid,()=>stage(arena,station,centre.copy(station.tank).setY(station.p.y+1.1)))
   }
 }
 // Burning petrol runs away from the pumps, and sets cars alight that it reaches.
@@ -115,32 +130,43 @@ function spill(arena,station){
   const reach=1.5+station.puddles*.62,at=vec(jet.p.x+Math.cos(turn)*reach,station.p.y+.1,jet.p.z+Math.sin(turn)*reach)
   arena.emit('fire',at,1.5+station.puddles*.16)
   for(const car of arena.cars)if(!car.wrecked&&car.fuse===undefined&&Math.hypot(car.p.x-at.x,car.p.z-at.z)<2.7){
-    blame(arena,station.unpaid,()=>arena.ignite(car,arena.range(1.8,3.6)))
+    arena.ignite(car,arena.range(1.8,3.6))
+    // Its explosion belongs to whoever is to blame for the fire.
+    car.unpaid=station.unpaid
   }
 }
 
-function detonate(arena,station){
+// The explosion in the order in which it happens, each with the seconds until
+// the next. The wave needs a moment to reach the cars, and one more to reach
+// the houses. That also spreads the work over several pictures.
+const FRAME=1/60
+const STAGES=[[burst,FRAME],[dig,FRAME],[shove,2*FRAME],[batter,FRAME],[batter,2*FRAME],[batter,0]]
+
+function burst(arena,station,p){
   station.alive=false
   for(const jet of station.jets)jet.out=true
-  blame(arena,station.unpaid,()=>explode(arena,station))
-}
-function explode(arena,station){
-  const p=station.tank.clone().setY(station.p.y+1.1)
   if(!arena.unpaid)arena.score.destroy(station)
   arena.award(station.p,3500,'structure')
-  arena.emit('petrolBlast',p,22,UP,station)
+  arena.emit('petrolBlast',p.clone(),22,UP,station)
   arena.crowd?.impact?.(p,REACH.people,15,station)
-  arena.blast(p,13)
-  const bowl=arena.craters?.hit(station.tank,16,true)
-  if(bowl)arena.excavate(bowl,station.tank)
+  // First of all what shatters, while it still belongs to the standing shop.
+  // The blast would give it a body that is gone again within the same step.
+  for(const o of station.pieces)if(o.collider&&o!==arena.held&&SCRAPS.has(o.role))shatter(arena,o,p)
+  // A tanker over the fillers goes with the tanks.
+  for(const car of arena.cars.filter(c=>c.kind==='tanker'&&c.p.distanceTo(p)<15))explodeCar(arena,car)
+  arena.blast(p.clone(),13)
   launch(arena,station,p)
-  shove(arena,p)
-  batter(arena,p)
   for(const other of arena.petrol){
     if(other.alive&&other.tank.distanceTo(p)<REACH.chain)rupture(arena,other,arena.range(.45,1.1))
   }
 }
+function dig(arena,station){
+  const bowl=arena.craters?.hit(station.tank,16,true)
+  if(bowl)arena.excavate(bowl,station.tank)
+}
 
+// Too small or too brittle to be seen again after the burst.
+const SCRAPS=new Set(['glazing','goods','guard','bin','air'])
 // The burst of the tanks carries the whole station. The canopy leaves as one
 // sheet: first up on the side of the tanks, then over, and every tray soon
 // goes its own way. The shop flies apart from its middle.
@@ -148,10 +174,8 @@ function launch(arena,station,p){
   const roof=vec(station.p.x,station.p.y+5,station.p.z),shop=station.shop
   const away=out.subVectors(roof,p).setY(0).normalize().clone()
   const tip=vec().crossVectors(UP,away).multiplyScalar(arena.range(.75,1.05)),lift=arena.range(12.5,15)
-  const pieces=station.pieces.filter(o=>o.collider)
-  for(const o of pieces)if(o.role==='glazing'||o.role==='goods')shatter(arena,o,p)
-  for(const o of pieces){
-    if(!o.collider)continue
+  for(const o of station.pieces){
+    if(!o.collider||o===arena.held)continue
     arena.activate(o)
     const v=vec(),w=arena.scatter(1)
     if(o.role==='canopy'){
@@ -159,7 +183,7 @@ function launch(arena,station,p){
       v.crossVectors(tip,arm).addScaledVector(away,4.2).add(arena.scatter(1.7)).y+=lift
       w.multiplyScalar(.75).add(tip)
     }else if(o.role==='wall'||o.role==='roof'){
-      v.subVectors(o.p,shop).setY(0).setLength(arena.range(7,12)).addScaledVector(flash.subVectors(shop,p).setY(0).normalize(),5)
+      v.subVectors(o.p,shop).setY(0).setLength(arena.range(7,12)).addScaledVector(low.subVectors(shop,p).setY(0).normalize(),5)
       v.y=o.role==='roof'?arena.range(10,14):arena.range(3.5,7)
       w.multiplyScalar(o.role==='roof'?1.6:3.2)
     }else if(o.role==='board'){
@@ -177,43 +201,42 @@ function launch(arena,station,p){
   }
 }
 function shatter(arena,o,p){
-  arena.emit('shatter',o.p.clone(),5,flash.subVectors(o.p,p).setY(1).normalize().clone(),o.role==='goods'?{glazing:.4}:{glazing:1})
+  arena.emit('shatter',o.p.clone(),5,vec().subVectors(o.p,p).setY(1).normalize(),{glazing:o.role==='glazing'?1:.4})
   arena.remove(o)
+  o.active=true                       // nothing that walkers would go around
 }
 
 // Cars further out than the blast itself reaches are pushed along by the
 // pressure. Close ones catch fire and explode one after another, tankers first.
-function shove(arena,p){
+function shove(arena,station,p){
   const cars=arena.cars.filter(c=>c.body&&!c.wrecked&&c.p.distanceTo(p)<REACH.cars).sort((a,b)=>a.p.distanceTo(p)-b.p.distanceTo(p))
   let n=0
   for(const car of cars){
     const distance=car.p.distanceTo(p),force=1-distance/REACH.cars
     if(car.kind==='tanker')arena.ignite(car,arena.range(.35,.8))
     else if(distance<20&&n<5)arena.ignite(car,.5+n++*.55+arena.range(0,.4))
-    else if(force<.12)continue
+    else if(force<.1)continue
     arena.activate(car)
-    const push=out.subVectors(car.p,p).setY(0).normalize().multiplyScalar(3+13*force).setY(1.5+4.5*force)
-    arena.kick(car,push.multiplyScalar(car.mass*(car.kind==='tanker'?.5:1)),flash.copy(car.p).addScaledVector(UP,-car.s.y*.2))
+    const push=out.subVectors(car.p,p).setY(0).normalize().multiplyScalar(2+14*force).setY(1+5*force)
+    arena.kick(car,push.multiplyScalar(car.mass*(car.kind==='tanker'?.5:1)),low.copy(car.p).addScaledVector(UP,-car.s.y*.2))
   }
 }
 
-// The front of the wave reaches the houses across the street and blows in bays
-// of the lower storeys that look at the fire. The glass around them cracks.
-function batter(arena,p){
-  const gap=b=>Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w*.5),Math.max(0,Math.abs(p.z-b.z)-b.d*.5))
-  const near=arena.city.towers.filter(b=>b.rows.length&&gap(b)<REACH.towers).sort((a,b)=>gap(a)-gap(b)).slice(0,4)
-  for(const b of near){
-    const force=1-gap(b)/REACH.towers,bays=[]
-    for(const row of b.rows.slice(0,7))for(const tile of row.tiles){
-      if(!tile.alive||!tile.wall||!row.f&&arena.random()<.7)continue
-      out.subVectors(tile.p,p)
-      const wall=Math.abs(tile.p.x-b.x)/b.w>Math.abs(tile.p.z-b.z)/b.d?-out.x*(tile.p.x-b.x):-out.z*(tile.p.z-b.z)
-      if(wall>0)bays.push({row,tile,at:out.length()*(.8+arena.random()*.5)})
-    }
-    bays.sort((a,b)=>a.at-b.at)
-    const broken=bays.slice(0,Math.round(2+force*9)).filter(({row,tile})=>breakTile(row,tile)).map(a=>a.tile)
-    // Few loose pieces: what falls out here is glass and frames.
-    if(broken.length)arena.wound(b,broken,broken[0].p.clone(),'cut')
+// The front of the wave reaches the houses across the street, one after the
+// other, and blows in bays of the lower storeys that look at the fire.
+const gap=(b,p)=>Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w*.5),Math.max(0,Math.abs(p.z-b.z)-b.d*.5))
+const facing=(b,tile,p)=>Math.abs(tile.p.x-b.x)/b.w>Math.abs(tile.p.z-b.z)/b.d?(p.x-tile.p.x)*(tile.p.x-b.x)>0:(p.z-tile.p.z)*(tile.p.z-b.z)>0
+function batter(arena,station,p){
+  station.houses??=arena.city.towers.filter(b=>b.rows.length&&gap(b,p)<REACH.towers).sort((a,b)=>gap(a,p)-gap(b,p))
+  const b=station.houses.shift()
+  if(!b?.rows.length)return
+  const bays=[]
+  for(const row of b.rows.slice(0,7))for(const tile of row.tiles){
+    if(!tile.alive||!tile.wall||!row.f&&arena.random()<.7||!facing(b,tile,p))continue
+    bays.push({row,tile,at:tile.p.distanceTo(p)*(.8+arena.random()*.5)})
   }
-  arena.rebuild()
+  bays.sort((a,b)=>a.at-b.at)
+  const broken=bays.slice(0,Math.round(2+9*(1-gap(b,p)/REACH.towers))).filter(a=>breakTile(a.row,a.tile)).map(a=>a.tile)
+  // Few loose pieces: what falls out here is glass and frames.
+  if(broken.length)arena.wound(b,broken,broken[0].p.clone(),'cut')
 }

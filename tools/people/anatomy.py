@@ -1,7 +1,7 @@
 """Skin, eyes and hands: the parts of the body that clothes leave open."""
 import numpy as np
-from piece import Piece, SKIN, EYES, triangles, unit
-from atlas import HAND, LIMB, EYE
+from piece import AS_PAINTED, EYES, GEAR, Piece, SKIN, triangles, unit
+from atlas import EYE, HAND, LIMB, PLAIN
 import body as rig
 
 
@@ -25,6 +25,7 @@ class Reference:
         self.weights = body.weights
         self.body = body
         self.chart = self._chart(self.points)
+        self.eye_height = np.mean([m[1] for m in eye_middles(source, self)])
 
     def _chart(self, p):
         """A cylinder around the leaning axis of neck and skull. The face gets
@@ -68,7 +69,8 @@ def skin_pieces(source, body, ref, cell):
         ahead = unit(np.cross([1, 0, 0], down))
         s = .5 + (q @ ahead) / .15
         out.append(Piece('skin.hand' + side, body.points, f, np.stack([np.clip(s, 0, 1), np.clip(t, 0, 1)], 1), w, cell=HAND, finish=SKIN, detail=1.25).compact())
-    rest = faces[~is_head & ~is_hand]
+    # Feet are never seen: everybody wears shoes.
+    rest = faces[~is_head & ~is_hand & (body.points[faces][:, :, 1] > .085).all(1)]
     chart = np.stack([np.clip(.5 + body.points[:, 0], 0, 1), np.clip(1 - body.points[:, 1] / 1.75, 0, 1)], 1)
     out.append(Piece('skin.limb', body.points, rest, chart, w, cell=LIMB, finish=SKIN).compact())
     return out
@@ -88,3 +90,35 @@ def eye_pieces(source, body, colour):
         chart = np.clip(.5 + np.stack([d[:, 0], -d[:, 1]], 1) * .5, 0, 1)
         out.append(Piece('eye.' + side, p, front, chart, body.weights, cell=EYE[colour], finish=EYES, detail=6, levels=(0,), hide=False).compact())
     return out
+
+
+def eye_middles(source, body):
+    out = []
+    for side in 'lr':
+        p = body.points[np.unique(source.faces[f'helper-{side}-eye'])]
+        out.append((p.min(0) + p.max(0)) / 2)
+    return out
+
+
+def gloves(pieces, cell):
+    for piece in pieces:
+        if piece.name.startswith('skin.hand'):
+            piece.grow(.0028)
+            piece.cell, piece.finish, piece.name = cell, GEAR, 'glove' + piece.name[-1]
+
+
+def balaclava(head, ref):
+    """A hood with a slot for the eyes."""
+    g = head.copy()
+    p = ref.points[head.source]
+    eye = ref.eye_height
+    turn = np.arctan2(p[:, 0], p[:, 2] - .01)
+    slot = (np.abs(p[:, 1] - eye) / .0235) ** 4 + (np.abs(turn) / .92) ** 4 - 1
+    g.smooth(1, .5)
+    g.grow(.0045)
+    g = g.clip(np.clip(slot, -1, 1))
+    g = g.clip(g.points[:, 1] - 1.44)
+    for ring in g.loops():
+        g.hem(ring, depth=.004, inset=.003)
+    g.name, g.cell, g.finish, g.detail[:] = 'mask', PLAIN['black'], AS_PAINTED, 1.6
+    return g

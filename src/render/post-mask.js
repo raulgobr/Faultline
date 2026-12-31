@@ -35,22 +35,28 @@ float personHeat(Pixel p,float facing){
 // a hull that is only warm on armour and wrecks.
 float vehicleHeat(Pixel p){
   vec4 h=vec4(p.world,1.);
-  float t=0.;
+  float t=0.,rubber=step(.7,p.rough)*step(luma(p.albedo),.08);
   for(int i=0;i<bodies;i++){
     int o=i*${ROWS};
     vec4 size=body[o+3];
     vec3 q=vec3(dot(body[o],h),dot(body[o+1],h),dot(body[o+2],h));
     if(any(greaterThan(abs(q),size.xyz+.35)))continue;
     vec4 engine=body[o+4],wheel=body[o+5];
-    vec3 e=vec3(q.x/(size.x*1.05),(q.y-engine.x)/engine.z,(q.z-engine.y)/engine.z);
+    // An engine room warms the plates from one side to the other.
+    float wide=max(size.x*1.05,wheel.x==0.?engine.z*1.6:0.);
+    vec3 e=vec3(q.x/wide,(q.y-engine.x)/engine.z,(q.z-engine.y)/engine.z);
     float grille=max(0.,sign(engine.y)*dot(body[o+2].xyz,p.normal));
     float spots=.5+.5*sin(q.x*4.7+2.*sin(q.z*2.3))*sin(q.y*5.1+1.7*sin(q.x*1.9+q.z));
     t=max(t,max(size.w*(.55+.45*spots),engine.w*exp(-1.7*dot(e,e))*(.74+.36*grille)));
-    // A belt is as warm as its whole length, a tyre only by itself.
-    bool belt=wheel.x<0.;
-    float along=belt?max(0.,max(wheel.y-q.z,q.z-wheel.z)):min(abs(q.z-wheel.y),abs(q.z-wheel.z));
-    float hub=q.y+size.y-(belt?.5:.34),off=length(vec2(belt?max(0.,hub):hub,along));
-    if(wheel.x!=0.)t=max(t,wheel.w*step(abs(wheel.x)-.32,abs(q.x))*(belt?smoothstep(.6,.2,off):smoothstep(.42,.36,off)*(1.12-off)));
+    if(wheel.x==0.||abs(q.x)<size.x*.84-.32)continue;
+    // A tyre is warm by itself, hottest at the hub. In a belt or a row of
+    // wheels it is the rubber, and what hangs beside it a little.
+    float r=abs(wheel.x),hub=q.y+size.y-r;
+    if(wheel.x<0.)t=max(t,wheel.w*smoothstep(1.35,.5,length(vec2(max(0.,hub),max(0.,max(wheel.y-q.z,q.z-wheel.z))))/r)*mix(.45,1.,rubber));
+    else{
+      float off=length(vec2(hub,min(abs(q.z-wheel.y),abs(q.z-wheel.z))))/r;
+      t=max(t,wheel.w*smoothstep(1.22,1.05,off)*(1.12-.35*off));
+    }
   }
   // Glass is as cold as what it mirrors, and polished metal nearly so.
   bool pane=p.rough<.2&&abs(p.f0.x-.0453)<.0016;
