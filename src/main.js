@@ -26,6 +26,8 @@ import {TOOLS,vec} from './game/common.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
 import {drive,look,nearest} from './game/pilot.js'
+import {hearSystems,pressSystems} from './game/systems.js'
+import {Career} from './game/career.js'
 
 const audio=new AudioFX(()=>new Workshop())
 const targetCanvas=document.getElementById('targets')
@@ -40,6 +42,9 @@ const meter=new FrameMeter()
 const motion=new CollapseMotion()
 const faults=new Faults()
 const guide=new Guide(nearest)
+const career=new Career()
+// Keys that stop the game and open a page of the console.
+const pages={KeyO:'missions',KeyI:'upgrades',KeyU:'sandbox'}
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.
 const autoStart=matchMedia('(pointer:coarse)').matches?'medium':'high'
@@ -108,7 +113,9 @@ input=new Input(graphics.canvas,{
       player.dismount(arena)
       return vanish(!player.vanished)
     }
+    if(pages[key])return openPage(pages[key])
     if(player.vanished&&['Fire','Enter','KeyE','KeyZ'].includes(key))vanish(false)
+    if(pressSystems(arena,key,player,ui,audio))return
     player.action(key,arena,ui,audio)
   },
   cycle:inc=>player.action('Digit'+((player.weapon+inc+TOOLS.length)%TOOLS.length+1),arena,ui,audio)
@@ -200,6 +207,10 @@ function changeScreen(next) {
   }
 }
 
+function openPage(id){
+  pause()
+  ui.openPage?.(id,{arena,player,career,ui,close:resume})
+}
 function pause() {
   if(screen==='playing')changeScreen('pause')
 }
@@ -225,6 +236,10 @@ function menu() {
 }
 function emit(run,kind,p,size=1,dir=null,obj=null){
   const {arena,player,fx,device,live}=run
+  if(kind==='notice'){
+    if(live)ui.banner?.(obj)
+    return
+  }
   if(kind==='excavate')fx.craters=arena.craters
   if(kind==='slabLand'){
     device.landing(size,p,player)
@@ -239,6 +254,7 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
   arena?.dust?.event(kind,p,size,dir,obj)
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
+  if(arena?.listeners)hearSystems(arena,kind,p,size,dir,obj)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
   if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
 }
@@ -324,6 +340,7 @@ function begin(made){
   run.live=true
   faults.reset()
   arena.score.mode=mode
+  arena.career=career
   stats.bind(arena.score)
   elapsed=0
   changeScreen('playing')
@@ -435,6 +452,7 @@ function pace(age,now){
   return rendering
 }
 function simulate(steps,dt){
+  arena.look=ui.settings.look
   player.look(dt,input,ui.settings)
   // Mouse look and flight remain responsive during time dilation. The rigid
   // body solver and every weapon share a fixed 60 Hz simulation clock.

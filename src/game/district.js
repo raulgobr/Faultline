@@ -14,6 +14,8 @@ import {quayParts} from './vessels.js'
 import {dressStreets} from './street-plan.js'
 import {petrolStations} from './petrol-lots.js'
 import {fitRoof,pierced,slabPieces} from './openings.js'
+import {dressBuilding} from './northbank-buildings.js'
+import {buildAreas} from './areas/index.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 // Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
@@ -417,9 +419,11 @@ function bridges(city) {
   }
 }
 
-export function district({expanded=true}={}) {
+export function district({expanded=true,areas=false}={}) {
   const rng=seeded(7085)
-  const city={fixed:[],towers:[],props:[],landmarks:[],expanded}
+  // `structures` and `parked` are filled by the builders of the districts on
+  // the shores, see areas/kit.js. `areas` names those that have been built.
+  const city={fixed:[],towers:[],props:[],landmarks:[],structures:[],parked:[],places:[],areas:[],expanded}
   for(let j=0;j<6;j++)for(let i=0;i<6;i++) {
     let n=buildingHeights[j][i]
     if(!n)continue
@@ -444,6 +448,7 @@ export function district({expanded=true}={}) {
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
   petrolStations(city)
   openSlips(city)
+  if(expanded&&areas)buildAreas(city,areas,{makeTower,dressBuilding,tree,streetLamp,streetSign})
   for(const b of city.towers)fitRoof(b)
   return city
 }

@@ -1,6 +1,6 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {clamp,quat,vec} from './common.js'
-import {CENTRAL,EAST_PAD,NORTH,WATER,WEST_PAD} from './world.js'
+import {LANDS,WATER} from './world.js'
 import {bridgeImpact} from './bridge-damage.js'
 import {sideAt} from './hull-mesh.js'
 import {strikeBoat} from './boat-damage.js'
@@ -16,7 +16,7 @@ const GENTLE=1.3          // m/s up to which fenders take the blow
 const CRUSH=.36           // strength lost per root of a kilojoule, like boatImpact()
 const ABSORB=9000         // most energy that one blow takes out of a ship
 const PAUSE=.24           // seconds between two blows on the same thing
-const lands=[CENTRAL,NORTH,WEST_PAD,EAST_PAD]
+const lands=LANDS
 const solidKinds={bridge:true,boat:true}
 
 const at=vec(),n=vec(),lever=vec(),middle=vec(),turned=quat(),half=vec(),struck=vec(),found=[]

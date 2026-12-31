@@ -1,9 +1,9 @@
 import {vec,clamp} from './common.js'
-import {CENTRAL,NORTH,landAt} from './world.js'
+import {landAt} from './world.js'
 
 const span=16, stride=span+1, count=stride*stride
 const maxRadius=23, maxDepth=12, maxSites=2048, maxCells=65536
-const key=(x,z)=>Math.floor(x/span)*128+Math.floor(z/span)
+const key=(x,z)=>Math.floor(x/span)*256+Math.floor(z/span)
 // Adjacent patches both contain their shared row of vertices, including
 // any paving whose outer edge lies exactly on that row.
 const intersects=(a,b)=>a.right>=b.left&&a.left<=b.right&&a.bottom>=b.top&&a.top<=b.bottom
@@ -236,7 +236,7 @@ export class Craters{
   hit(p,radius,first=true){
     if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(radius)||radius<=0)return null
     const ph=this.physics,land=landAt(p.x,p.z,1.25)
-    if(land!==CENTRAL&&land!==NORTH)return null
+    if(!land)return null
     if(p.y>3||p.y< -maxDepth-.1||this.foundations.some(b=>inside(b,p.x,p.z)))return null
     let ground=this.land.get(land)
     if(!ground){
@@ -303,7 +303,7 @@ export class Craters{
     }
     if(!edited)return null
     if(opened){
-      rebuildFlat(ph,ground,span,(i,j)=>this.patches.has(i*128+j))
+      rebuildFlat(ph,ground,span,(i,j)=>this.patches.has(i*256+j))
       ph.landColliders.delete(land)
     }
     if(changed.length){

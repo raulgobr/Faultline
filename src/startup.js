@@ -9,6 +9,7 @@ import {drained} from './game/card.js'
 import {mark,turn} from './game/progress.js'
 import {DustFeed} from './game/dust-feed.js'
 import {stockGarage} from './game/garage.js'
+import {createSystems} from './game/systems.js'
 import {TOOLS} from './game/common.js'
 import {modelCount} from './game/geometry.js'
 import {pictureCount} from './render/art.js'
@@ -32,7 +33,7 @@ export async function createRun(emit,progress){
   run.device=new Device()
   run.fx=new Effects()
   await turn()
-  const arena=run.arena=new Arena('free',(...event)=>emit(run,...event),true)
+  const arena=run.arena=new Arena('free',(...event)=>emit(run,...event),true,{areas:true})
   await turn()
   progress.close('city')
   mark('city')
@@ -45,6 +46,7 @@ export async function createRun(emit,progress){
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,run.player)
   stockGarage(arena)
+  createSystems(arena,run.player)
   arena.response.rehearse()
   await pause('crowd')
   mark('people')

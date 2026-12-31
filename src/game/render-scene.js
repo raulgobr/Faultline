@@ -157,6 +157,7 @@ export class SceneBatches{
     if(arena.response?.missiles)this.placeMissiles(arena.response.missiles,view)
     placeGear(this,arena,view,castShadows)
     placeFleet(this,arena,view,castShadows)
+    if(arena.systems)for(const system of arena.systems)system.draw?.(this,view,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)
     this.bodies=arena.crowd?.bodies??null

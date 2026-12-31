@@ -90,7 +90,8 @@ export class Player {
       else if((key==='Fire'||key==='Enter')&&!this.craft.armed&&TOOLS[this.weapon]?.reach)ui.notify('Blades stay stowed in vehicles')
     }
     if(key.startsWith('Digit')){
-      const index=Number(key.slice(5))-1
+      // The key 0 lies to the right of 9: it is the tenth tool.
+      const index=(Number(key.slice(5))+9)%10
       if(!TOOLS[index]||this.weapon===index)return
       arena.melee=null
       this.weapon=index

@@ -1,5 +1,6 @@
 import { vec, UP, TOOLS, MAT, clamp, seeded, toVec } from './common.js'
 import {inWorld,onLand,WATER} from './world.js'
+import {closeSystems} from './systems.js'
 import {Craters} from './craters.js'
 import { district } from './district.js'
 import { Physics, gravity, halfExtent, massOf } from './physics.js'
@@ -61,7 +62,7 @@ function pace(o){
 
 export class Arena {
   // `deferred` leaves the collision shapes to a caller of `colliders()`.
-  constructor(mode='free', emit=()=>{}, deferred=false) {
+  constructor(mode='free', emit=()=>{}, deferred=false, {areas=false}={}) {
     // Drivers hear the same events as the crowd and the loudspeakers.
     this.emit = (kind,p,size,dir,obj)=>{
       this.alarm?.hear(kind,p,size)
@@ -71,7 +72,8 @@ export class Arena {
     this.time = 0
     this.score = new Score(mode)
     this.physics = new Physics()
-    this.city = district()
+    this.city = district({areas})
+    this.areas=this.city.areas
     this.bridges=this.city.bridges
     this.cars = traffic(this.city)
     this.trafficGrid = new TrafficGrid(car=>this.activate(car))
@@ -562,11 +564,13 @@ export class Arena {
     for (const [a,b,contact] of contacts)this.resolve(a,b,contact)
     this.rebuild()
     playerTraffic?.finish(this,player)
+    if(this.systems)for(let i=0;i<this.systems.length;i++)this.systems[i].step?.(dt)
     if(this.crowd?.people)advanceHazards(this,dt)
   }
 
   dispose() {
     if(!this.physics)return
+    closeSystems(this)
     this.indoors?.dispose()
     this.physics.dispose()
     releaseDispatch(this)

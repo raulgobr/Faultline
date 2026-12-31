@@ -7,7 +7,7 @@ import { stepWorld, dropBody } from './solver.js'
 import { LateColliders } from './late-colliders.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
 import { emptyFrame } from './window-holes.js'
-import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
+import {HARBOR as BOUNDS,CENTRAL,LANDS,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
 // 1 m/s. A separate layer keeps tiny chips from locking up large piles.
@@ -180,7 +180,8 @@ export class Physics {
   expandHarbor(){
     if(this.harbor)return
     this.harbor=true
-    for(const coast of [NORTH,EAST_PAD,WEST_PAD]){
+    for(const coast of LANDS){
+      if(coast===CENTRAL)continue
       const {left,right,top,bottom}=coast
       const c=this.solid(vec((left+right)*.5,-2,(top+bottom)*.5),vec(right-left,4,bottom-top),{kind:'ground'})
       this.landColliders.set(coast,c)
