@@ -116,3 +116,17 @@ test('drivers who block a column for good are pushed aside after some seconds, a
   assert.ok(u.p.x>=-340&&time*dt<45,`it stands at ${u.p.x.toFixed(0)} after ${(time*dt).toFixed(0)} s`)
   assert.ok(cars.every(c=>c.body&&!c.wrecked&&c.damage<.3))
 })
+
+test('whoever has a car against the bow can still back away from it',t=>{
+  const {r,step,leave,call}=bridge(t),u=call('apc'),from=u.p.x
+  // Guided cars do not touch a unit, so one that turns round can end up in its
+  // bow. A tanker is never pushed, and there is no other way in.
+  leave(from+u.s.z*.5+.5,u.p.z,true).kind='tanker'
+  let back=0
+  for(let i=0;i<45*60&&r.units.includes(u);i++){
+    step()
+    back=Math.max(back,from-u.p.x)
+  }
+  // Without that it never got away by a centimetre.
+  assert.ok(back>1.5,`it backed away by ${back.toFixed(1)} m`)
+})
