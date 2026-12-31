@@ -84,16 +84,24 @@ const station=()=>{
     .sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye))[0]
   return s&&{index:arena.petrol.indexOf(s),p:[s.p.x,s.p.y,s.p.z],tank:[s.tank.x,s.tank.y,s.tank.z]}
 }
-// Where somebody on foot has a free line to a pump, as far off as he can.
+// Where somebody on foot sees most pumps and no tree hides the station. Crowns
+// are not solid, so count the trees beside the line.
 const viewpoint=index=>{
   const {arena}=__tour.run(),s=arena.petrol[index],pumps=s.pieces.filter(o=>o.role==='pump').map(o=>[o.p.x,o.p.y+.2,o.p.z])
+  const trees=arena.objects.filter(o=>o.kind==='tree'&&o.p.distanceTo(s.p)<40)
+  const hides=(o,x,z,r)=>{
+    const dx=(s.p.x-x)/r,dz=(s.p.z-z)/r,along=(o.p.x-x)*dx+(o.p.z-z)*dz
+    return along>-2&&along<r&&Math.abs((o.p.x-x)*dz-(o.p.z-z)*dx)<4.2
+  }
   let best=null
-  for(const r of [34,30,26,22,18])for(let i=0;i<24&&!best;i++){
+  for(const r of [30,26,22,34,18])for(let i=0;i<24;i++){
     const x=s.p.x+Math.sin(i*Math.PI/12)*r,z=s.p.z+Math.cos(i*Math.PI/12)*r
     if(__tour.overWater(x,z)||__tour.look([x,30,z],[x,1.2,z],false))continue
-    if(pumps.some(p=>__tour.clear([x,1.9,z],p,.8)))best=[x,z]
+    const free=pumps.filter(p=>__tour.clear([x,1.9,z],p,.8)).length
+    const worth=free-1.5*trees.filter(o=>hides(o,x,z,r)).length
+    if(free&&(!best||worth>best.worth))best={worth,at:[x,z]}
   }
-  return best
+  return best?.at??null
 }
 // A pump that can be seen from here, and how the station is doing.
 const pumpInSight=index=>{
