@@ -45,8 +45,8 @@ function crestSpray(fx,flood,arena){
   at.y=rand(.8,1.8)
   const foot=fx.puff(at,v.set(field.dx*(run+2)+signed()*2,rand(.4,2.4),field.dz*(run+2)+signed()*2),big*rand(.9,1.5),rand(.7,1.2),BROWN,SMOKE,.66)
   if(foot)foot.spray=true
-  if(d<130&&!fx.software)fx.shards.burst(SHARD.WATER,at.setY(height),10+quality*14,
-    {spread:2.6,speed:7,normal:v.set(field.dx,.55,field.dz).normalize(),up:.6,size:[.012,.055],life:[.7,1.7],colors:FOAM,time:fx.time,craters:fx.craters})
+  if(d<130&&!fx.software)fx.shards.burst(SHARD.WATER,at.setY(height),16+quality*20,
+    {spread:2.6,speed:7,normal:v.set(field.dx,.55,field.dz).normalize(),up:.6,size:[.006,.026],life:[.7,1.7],colors:FOAM,time:fx.time,craters:fx.craters})
 }
 
 // A house is hit: a sheet of water goes up its wall.
@@ -61,8 +61,8 @@ function wallSpray(fx,p,wide,dir){
   if(d>150||fx.software)return
   for(let i=0;i<3+quality;i++){
     const along=rand(-wide,wide)
-    fx.shards.burst(SHARD.WATER,at.set(p.x-dir.z*along,4,p.z+dir.x*along),26+quality*22,
-      {spread:2.4,speed:11,normal:UP,up:1.2,size:[.012,.06],life:[.9,2.1],colors:FOAM,time:fx.time,craters:fx.craters})
+    fx.shards.burst(SHARD.WATER,at.set(p.x-dir.z*along,4,p.z+dir.x*along),34+quality*26,
+      {spread:2.4,speed:11,normal:UP,up:1.2,size:[.006,.030],life:[.9,2.1],colors:FOAM,time:fx.time,craters:fx.craters})
   }
 }
 
