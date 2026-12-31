@@ -1,51 +1,17 @@
 # Faultline restart handoff
 
-Saved 31 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.11.0**: eleven ideas from a list and eight new districts, both ordered by the owner on the afternoon of 31 December.
+Saved 31 December 2026 in `~/Desktop/Destroyer`. **Faultline 0.11.1** restores traffic after a flood. It includes the eight districts and all eleven features shipped in 0.11.0.
 
-**`Faultline.html` in the main folder is version 0.11.0.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the five looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
+**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.11.1**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
 
-## Handover to Codex
+Choose **Play sandbox**, press **U**, select **Normal** traffic and click **Flood wave**. Hold **Space** to rise, then watch the streets for two to three minutes after the water drains. **G** cycles the five looks, **J** shows frame times and **K** saves a picture. The default look is Clear daylight.
 
-On 31 December 2026 at 20:05 the owner gave the project from Claude to Codex. Nothing of Claude's is running any more. All work is committed, there is no remote, and nothing was ever pushed.
+## Release and backup
 
-**Shipped and tested: 0.11.0.** `Faultline.html` in this folder is the build of `2660542`, SHA-256 `3123946267b9de64…`. `main` is checked out and holds the same game code. The same file is already in `archive/v0.11.0/`, ready for the day when a newer build takes its place.
-
-**Finished but not shipped: 0.11.1**, on the branch `fix/flood-traffic` (`1ccc0a6` and `ab9a88c`). It repairs one fault of 0.11.0: after a flood the lost cars stand across the lanes for the rest of the run, and the traffic around the player never comes back. Five minutes after the water 22 of 186 cars drove there, 78 of 190 before it. On the branch the lost cars are towed where nobody looks and their drivers come back, so that after two to three minutes the streets are nearly as busy as before.
-
-| Check of `ab9a88c` | State |
-| --- | --- |
-| New tests, and the test files next to the change | Pass. The new ones fail without the repair |
-| Measured without a browser | After 120 seconds 59 of the usual 78 cars drive around the player and 365 of 417 in the city |
-| Review by a second agent | Done for `1ccc0a6`. It found seven faults, all repaired in `ab9a88c`. That second commit has not been reviewed |
-| `npm test` in full | **Not finished.** 1,712 of about 2,610 tests had passed and none had failed when the run was stopped for this handover |
-| Flood and sandbox replayed in Firefox | **Not done.** Two attempts, one for each commit, were cut off before the end |
-| Play test in Firefox and Chrome | **Not done** |
-
-To finish it, from this folder:
-
-```sh
-git checkout fix/flood-traffic
-
-# 1. All tests, about six minutes. Leaves two of the six cores to the owner.
-for i in 1 2 3; do nice -n 19 taskset -c 0-3,6-9 node --max-old-space-size=700 --test --test-concurrency=2 \
-  --test-shard=$i/3 --test-timeout=300000 test/*.test.js > /tmp/faultline-tests-$i.log 2>&1 & done; wait
-grep -hE '^not ok|^# (pass|fail)' /tmp/faultline-tests-*.log
-
-# 2. A build outside this folder, so that the game of the owner stays as it is.
-CHECK=$(mktemp -d); git archive fix/flood-traffic | tar -x -C "$CHECK"
-ln -s "$PWD/node_modules" "$CHECK/node_modules"; (cd "$CHECK" && npm run build)
-
-# 3. Real browsers, while the owner is not playing. The flood takes five minutes.
-node tools/e2e/tour.mjs "$CHECK/Faultline.html" --browser=firefox --only=flood,sandbox --out="$CHECK/tour"
-node tools/e2e/play.mjs "$CHECK/Faultline.html" --browser=firefox --seconds=45 --out="$CHECK/firefox"
-node tools/e2e/play.mjs "$CHECK/Faultline.html" --browser=chrome --seconds=45 --out="$CHECK/chrome"
-
-# 4. Only when all of that is clean.
-git checkout main && git merge fix/flood-traffic
-cp "$CHECK/Faultline.html" Faultline.html.new && mv Faultline.html.new Faultline.html
-```
-
-Then change 0.11.0 to 0.11.1 at the top of this file, in the table of files and in the verification steps, add the results, and tell the owner to reload the game.
+- The verified game and test tools were built from `55b7d7c` on `fix/flood-traffic`. The shipped copy is on `main`. Its SHA-256 is `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e`. See [the results](#results-of-0111).
+- `archive/v0.11.0/Faultline.html` retains the last 0.11.0 file, SHA-256 `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
+- The GitHub repository [raulgobr/Faultline](https://github.com/raulgobr/Faultline) is private. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) includes the standalone game, checksums and three ZIP files. See [Folders](README.md#folders) for how to restore the older builds and evidence.
+- Build changes with `npm run build`. The current portable file and shortcut are tracked on `main` from 0.11.1 onward. Use an isolated checkout or extract a Git archive in a temporary directory to test earlier branches without replacing either file.
 
 **Open with the owner**
 
@@ -55,8 +21,8 @@ Then change 0.11.0 to 0.11.1 at the top of this file, in the table of files and 
 
 **Learned about working here**
 
-- The owner uses the PC meanwhile and has complained when it was slow. Keep heavy work on four cores at the lowest priority, as in the command above, and out of the way while the owner plays.
-- `timeout` starts a process group of its own. A script that wants to stop or pause a check has to signal that group too. One of Claude's did not, and a replay went on although it was reported as stopped.
+- Use all available agents for independent tasks, per the owner. Reserve two physical cores on this PC. Use `nice -n 19 taskset -c 0-3,6-9` for the heavy work. Run the browser checks one at a time when the player is away.
+- `timeout` starts a process group of its own. Check the actual test processes and the result JSON if a parent shell exits. In the 0.11.1 tour the shell exited early and Firefox finished both chapters under the original timeout.
 - Two ideas for more speed are written but not measured: the branches `idea/rain-spray` and `idea/quicker-loading`.
 
 ## Restart
@@ -75,7 +41,7 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.11.0**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.11.1**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, the human bodies and their clothes, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
@@ -84,17 +50,16 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 | [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+Older builds are in `archive/` (0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
 
 ## What changed since 0.11.0
 
-Version 0.11.1 followed on the same evening with one repair. After a flood the traffic did not come back: 124 cars stood across the lanes around the player for the rest of the run, and five minutes later 22 of 186 cars drove there, 78 of 190 before the water came. The tour had counted this ("1 of 148 cars drive") and still said PASS.
+The flood in 0.11.0 could leave 124 cars across the lanes near the player. Five minutes later only 22 of 186 cars were moving, down from 78 of 190 before the wave. The old browser check passed even once when only one car moved.
 
-- **`flood-tow.js`.** For every car that the water takes, `keep()` remembers the lane or the kerb where it was. When the water has gone, a line for each of them goes into the list of sleeping drivers (`trafficGrid.around.waiting`) with an earliest time `from`, spread over the 150 seconds in which the mud dries. The lost cars are towed in 45 % of that time, and only where nobody looks. Wrecks stay, and so does every car that the player has driven (`car.driven`), holds or hangs on.
-- **Nobody appears within 45 m of the player** any more, nor on top of a car that lies across the lane from another street (`hasRoom()` in `traffic-around.js` now measures every car as it lies). Both were rare before and are now certain for all sleeping drivers, not only after a flood.
-- A lost car whose driver is on the list already counts once (`flood.lost` in `newcomers.js`). Counted twice, the city seemed full, and `forget()` cleared away old wrecks to make room.
-- Measured without a browser: after 160 seconds 358 cars drive in the whole city, 417 did before, and 200 without the repair. The number of cars never grows beyond the usual one.
-- `carOf()` takes a height `y` and a heading `q`, for parked cars and customers of a petrol station that come back to exactly their place.
+- `flood-tow.js` saves the lane or parking space before the water takes a car. Over the first 67.5 seconds after drainage, towing checks each stranded vehicle once. It retries cars within 45 m, in sight, held, grappled or about to explode. Wrecks and cars the player has driven are exempt from flood towing.
+- `traffic-around.js` admits returning drivers between 12 and 150 seconds after drainage, or later if the road stays blocked, visible or too close. The same rules apply to these drivers during a map jump or traffic change. Another flood suspends arrivals. `newcomers.js` accounts for the cars awaiting collection so the replacement queue does not accidentally cause old wrecks to be removed.
+- Cars swept away during turns return on the incoming block, including at a quay. `roadBounds()` in `road-course.js` gives the same rotated vehicle dimensions to drivers and to the placement check. Parked cars keep their height and heading, avoid new craters and can return off the street grid, including at the Cinder Point loading rack. A customer returning to an intact pump can still be rammed into it.
+- `tools/e2e/tour-disasters.mjs` checks walkers after drainage and measures traffic again 90 seconds after that first sample. The probe counts cars with drivers that actually move over eight seconds. `tour-missions.mjs` waits for a hover before switching off flight to measure gravity.
 
 ## What changed since 0.10.1
 
@@ -201,13 +166,30 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.11.0.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.11.1.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
 6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=tank,ship`. An unknown name prints the list.
-7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.10.1/Faultline.html Faultline.html --browser=firefox`.
+7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.11.0/Faultline.html Faultline.html --browser=firefox`.
 8. CPU cost without a browser: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
 9. What the big events cost in the browser: `node tools/e2e/strain.mjs Faultline.html --only=quake,tornado,flood,boss`.
 10. Random play without a browser, which finds crashes and freezes: `node tools/sim/soak.mjs`. Its head explains the options.
+
+## Results of 0.11.1
+
+Checked on 31 December 2026 on a Ryzen 5 7600 and Radeon RX 7800 XT, with four physical cores available to the tests. See [the recorded measurements](reports/Faultline-0.11.1.json). Both browsers opened the same offline HTML file at 1879 × 922 with Clear daylight and Auto quality.
+
+| Check | Result |
+| --- | --- |
+| Game tests | 2,617 passed in 343 files split across three groups. No failures, cancellations or skips. The remaining 32 browser-tool tests and 29 helper files passed separately. |
+| Traffic simulation | Within 160 m of the player, 158 cars had active drivers before flooding, 60 at 80 seconds after drainage and 97 at 160 seconds. The stranded count fell from 191 to 35. None of the returning cars overlapped another car or appeared within 45 m. |
+| Flood in Firefox 162 | Passed at 59 FPS overall. Water drained after 140 seconds. In the first eight-second sample, 318 of 324 people walked and 3 of 136 cars drove. After a further 90 seconds, 49 of 93 cars drove. No points or wanted stars were charged to the player. |
+| Sandbox in Firefox 162 | Passed. The traffic switch took 706 drivers to zero, then 812 on Dense and 706 after reset. Gravity measured 25.1 m/s² on Normal and 4.3 m/s² on Moon. |
+| Replay, collapse and walkers | The replay matched the 0.11.0 baseline exactly, with 56 impacts on other buildings and 33 floors lost. All 24 collapse trials finished and all 1,040 walkers travelled at least 10 m. |
+| Five-minute stress run | Passed at six stars with 24 units at peak and 57 craters. The first run exposed an obsolete three-bridge assertion from before the airport crossing. The rerun verified all four bridges closed and the score counted four. |
+| Firefox 162 play test | 34 of 34 checks passed. Loading took 3.1 s. FPS for idle, collapse, aftermath, meteor and street collapse were 60, 49, 46, 34 and 50. Firefox reported 12 warnings about texture initialization and depth filtering. |
+| Chrome 159 play test | 34 of 34 checks passed. Loading took 2.5 s. FPS in the same scenes were 60, 52, 57, 54 and 47. One collapse frame lasted 267 ms. Chrome logged one audio autoplay warning before interaction. |
+
+Both play tests saved a PNG and restarted the city. Neither recorded a page, console or WebGL error or lost its graphics context. Frame rates are from individual runs under the CPU limit. The tour was limited to the flood and sandbox chapters.
 
 ## Results of 0.11.0
 
@@ -222,7 +204,7 @@ Checked on 31 December 2026 on the same PC and browsers as 0.10.1.
 | Play test in Chrome, 1879 × 922 | 34 of 34 checks, no errors. 60, 55, 59, 55 and 51 FPS in the same scenes. Loading 2.3 s |
 | Same scenes against 0.10.1 in Firefox | Street 60 and 60 FPS, collapse 42 instead of 52, fight with the police 53 instead of 59. In that run 92 floors came down instead of 67 |
 | Heavy moments in Firefox | On a quiet PC: earthquake 55 FPS, tornado 53, flood 59, Goliath with seven stars 59. The longest script time of one picture was 54 ms |
-| Tour of every new feature in real browsers | Chrome: 35 of 37 chapters passed on one of the last builds. The jet flew and landed, but its cannon missed what the chapter aimed at. Without a browser it hits. The streets went dark, but fires kept the measured brightness above the limit. Firefox: 19 of the 23 chapters about new features passed. Flood and sandbox each showed a fault of the game: people did not come back after the water, and half of the cars were missing after the traffic switch. Both are repaired. Replayed in Firefox on the shipped build, 310 of 318 people were back after the flood and the traffic switch worked, but only 1 of 148 cars drove after the water, see the handover. The gravity part of the sandbox chapter stopped because the tool jumped too low, which is corrected on `fix/flood-traffic`. Streets and upgrades stopped at limits of the tool |
+| Tour of every new feature in real browsers | Chrome: 35 of 37 chapters passed on one of the last builds. The jet flew and landed, but its cannon missed what the chapter aimed at. Without a browser it hits. The streets went dark, but fires kept the measured brightness above the limit. Firefox: 19 of the 23 chapters about new features passed. Flood and sandbox each showed a fault of the game: people did not come back after the water, and half of the cars were missing after the traffic switch. Both are repaired. Replayed in Firefox on the shipped build, 310 of 318 people were back after the flood and the traffic switch worked, but only 1 of 148 cars drove after the water. The sandbox gravity check timed out. Both cases are covered in the 0.11.1 results above. Streets and upgrades stopped at limits of the tool |
 | All bridges blown up at once, quiet PC, Chrome | No picture over 0.35 s |
 | Random play without a browser | 11 runs, 12 minutes of game time, no freeze and no exception |
 
@@ -276,9 +258,9 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 
 ## Known weak spots
 
-### Weak spots of 0.11.0
+### Known limitations carried over from 0.11.0
 
-- **After a flood** the traffic around the player does not come back. Repaired on the branch `fix/flood-traffic`, see the handover.
+- **Traffic recovery.** Flood towing protects wrecks and player vehicles. When the city reaches its general vehicle limit, the separate `forget()` routine in `newcomers.js` can still remove a distant stationary vehicle. Persistent debris or a closed bridge can keep individual lanes blocked.
 - **Places.** A ship that sank at Ironside Docks is not replaced, and wreckage on the moored ship never comes to rest. The yard's floodlights do not light it at night, and nobody walks between the container stacks. The quay at Fort Calder is large and plain, its parade ground dark at night. House doors in Fernhill do not open. The lanterns of Lantern Quarter cast no light, and the back wall of a terrace house can stay up alone until it is hit again. At Brightwater Pier the square south of the big wheel is sparse, a trestle of the coaster stands in the deck of its station, the stands of the stadium overlap at the seams and the slope of the beach looks blue from the water. Three basketball hoops stand in the roofs of garages.
 - **Heavy moments.** In Firefox a collapse runs about a fifth slower than in 0.10.1 and a fight with the police a tenth, see the results. While other programs keep the PC busy, single steps grow to 60 to 300 ms: when the flood wave reaches the middle of the city, or when a house blows up beside a crowd. On a quiet PC the longest picture of the four big events took 54 ms.
 - **Traffic.** After 14 abandoned cars nobody leaves a car any more. In the airport a patrol can stand in a queue of cars, and at six stars units two to five arrive about ten seconds later than in 0.10.1. A wreck that a tank pushes sometimes jumps.

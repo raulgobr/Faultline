@@ -4,7 +4,13 @@
 
 Faultline is an original first-person destruction sandbox set in Breakwater City, a fictional waterfront city inspired by New York. Fly between towers, tear out a floor, follow the falling section and see where the damage spreads. **Sandbox** has no time limit. **Time attack** gives you two minutes to build a score.
 
-## What is new in 0.11.0
+## What is new in 0.11.1
+
+Traffic returns after a flood. Stranded cars get towed out of sight, and drivers gradually return over the next two to three minutes. The tow crews leave wrecks, cars you have driven and anything you are holding or grappling in place.
+
+To try it, choose **Play sandbox**, press **U**, set **Traffic** to **Normal** and choose **Flood wave**. Hold **Space** to watch from above. After the water drains, look up and down the street to see the traffic build back up. Wreckage and damaged bridges can still block individual roads.
+
+## What was new in 0.11.0
 
 - **Missions.** Press **O**, choose one, and it takes you to the right place. A card on the right shows what to do. Medals pay points.
 - **Upgrades.** Whatever you destroy earns points. Press **I** to spend them. You keep what you buy.
@@ -19,8 +25,6 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 - **An elevated train** that derails when its track breaks.
 - **A seventh star.** Something very big comes for you.
 - **Music** that rises with the stars, and **gamepads**.
-
-Version 0.11.1 brings the traffic back after a flood. The lost cars are towed while you look elsewhere, and after two to three minutes the streets are busy again.
 
 ### Where to find the new places
 
@@ -73,7 +77,7 @@ Press **M** to go to any of them.
 - Photographed skies and surfaces with soft shadows and reflections. Press **G** to change the lighting.
 - Emergency crews with a job to do, and sound that depends on distance and weight.
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.11.1** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.10.1](archive/v0.10.1/Faultline.html), [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.11.1** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`, including [0.11.0](archive/v0.11.0/Faultline.html), [0.10.1](archive/v0.10.1/Faultline.html), [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
 
 ## First flight
 
@@ -195,9 +199,9 @@ A grabbed object follows the aim point with its own inertia. Watch for **Pulling
 
 The central island has 79 destructible buildings. Northbank adds 30 more across 24 blocks, with a waterfront promenade, two hospitals, markets, apartments, a library and parks. The city starts with 800 pedestrians in central Breakwater and 240 in Northbank. The distant skyline is scenery.
 
-The starting fleet has 702 drivers and 186 parked cars, six of them at the petrol pumps. Northbank Bridge starts with 32 vehicles on the deck. Each side crossing has 30 cars circulating between the bridge and its approaches. The map shows where a crossing has lost support.
+The city simulates traffic in detail near you. Drivers on distant streets wait until you approach, so you can travel across the whole city without simulating every vehicle at once. The map shows where a crossing has lost support.
 
-**Northbank Bridge** carries through traffic between the two districts. **West Harbor Bridge** and **East Harbor Bridge** run to waterfront landings where cars turn around. All three crossings have walkable decks, individual roadway sections, cable stays, anchors and supporting piers. A hit can tear out part of a lane while adjacent lanes remain. Losing enough support can make the deck sag, twist and fail in sequence. Drivers brake for queues, wrecks and holes. Cars that lose wheel support carry their momentum into the fall.
+**Northbank Bridge** links the island to Northbank. **West Harbor Bridge**, **East Harbor Bridge** and **South Harbor Bridge** carry traffic to the outer districts. All four crossings have walkable decks, individual roadway sections, cable stays, anchors and supporting piers. A hit can tear out part of a lane while adjacent lanes remain. Losing enough support can make the deck sag, twist and fail in sequence. Drivers brake for queues, wrecks and holes. Cars that lose wheel support carry their momentum into the fall.
 
 **M** opens a live map with **Overview**, **Breakwater** and **Northbank** views. Use a bridge button to inspect gaps and the **Open**, **Damaged** or **Closed** status. A red cross marks where a road ends. Landmark labels track damage. The map also shows petrol stations, vehicles that are free to drive (blue squares, the ships at the quay among them), fires, fire crews, ambulances, police (diamonds), army (triangles), landing craft and ground rubble. A legend beside it explains the marks.
 
@@ -298,12 +302,14 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `npm run replay` | Replays two Impulse shots over 890 steps and checks fragment motion and neighboring impacts against `scripts/replay-baseline.json`. `npm run replay -- --record` stores a new baseline. |
 | `npm run check:collapse` | Tries several aim directions and burst lengths in fresh cities without responders, crowds or effects. |
 | `npm run check:walkers` | Follows the street population in both districts for a minute. Checks walking distance and survival, vehicle motion and traffic on each bridge. |
-| `npm run stress` | Simulates five minutes of damage across both districts, including bridge failures, craters, debris, crowds and all six response levels. Use `npm run stress -- --long` for 15 simulated minutes. |
+| `npm run stress` | Simulates five minutes of damage in the two core districts. Checks that all four bridges close and score once each, tests craters, debris and crowds, and reaches six stars. Use `npm run stress -- --long` for 15 simulated minutes. |
 | `npm run audit` | Validates the findings and rebuilds `reports/Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
 Results are in [SESSION_NOTES.md](SESSION_NOTES.md). The [interactive audit](reports/Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](reports/Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
 
 ### Folders
+
+The [private 0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) includes the offline game and three optional ZIP files. To restore the historical files in a fresh clone, extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests. Use `SHA256SUMS.txt` to check the downloads.
 
 | Name | What is in it |
 | --- | --- |
@@ -326,7 +332,7 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `tools/hud`: draws the HUD, the map and the menus in many states and window sizes, and lists panels that cover each other. `node tools/hud/run.mjs --out=<folder> --size=1366x768,1879x922`. Add a **t** to a size for a touchscreen.
 - `tools/people`: builds the models of the people in `src/assets/`.
 - `tools/shell`: opens the portable file the way a player does and reports time to menu, time to first frame and long frames. `node tools/shell/run.mjs Faultline.html --browser=firefox --wait`. Needs `playwright-core`.
-- `tools/e2e`: acceptance test that plays the portable file with real keys and mouse in Firefox and Chrome. `node tools/e2e/play.mjs Faultline.html --browser=both --seconds=45`. Compare two saved results with `node tools/e2e/compare.mjs old.json new.json`. `node tools/e2e/tour.mjs Faultline.html --browser=firefox` plays every feature of 0.10.0 in fourteen chapters, `--only=tank,ship` picks some. `node tools/e2e/rate.mjs old.html new.html --browser=firefox` compares the frame rate of two builds in turns. `node tools/e2e/places.mjs game.html` measures one picture at fixed places of all districts, `node tools/e2e/strain.mjs game.html --only=quake,boss` during the big events.
+- `tools/e2e` plays the portable file with real keys and mouse in Firefox and Chrome. Run `node tools/e2e/play.mjs Faultline.html --browser=both --seconds=45`. Compare two saved results with `node tools/e2e/compare.mjs old.json new.json`. For this release, `node tools/e2e/tour.mjs Faultline.html --browser=firefox --only=flood,sandbox --strict` checks the flood and sandbox controls. Omit `--only=flood,sandbox` for the whole tour. `node tools/e2e/rate.mjs old.html new.html --browser=firefox` compares the frame rate of two builds in turns. `node tools/e2e/places.mjs game.html` measures one picture at fixed places of all districts, `node tools/e2e/strain.mjs game.html --only=quake,boss` during the big events.
 - `tools/art`: rebuilds the pictures. `python3 tools/art/build-sky.py <folder>` for the skies, `python3 -I tools/art/build-pbr.py <folder> --fetch` for the surfaces, `python3 -I tools/art/canopy.py <folder> public/art/canopy.webp` for the trees. See [ARTWORK.md](ARTWORK.md).
 
 ### Source guide
