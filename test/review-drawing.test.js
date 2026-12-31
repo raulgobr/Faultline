@@ -121,3 +121,13 @@ test('the simple renderer draws a plate of a round tank no larger than the plate
     assert.ok(plate>8&&plate<whole*.2,`${shape}: ${plate} of ${whole} pixels`)
   }
 })
+
+test('the simple renderer makes no wall of a big wheel or of wires',t=>{
+  const {count}=simple(t),view=smallView({eye:vec(0,30,44)})
+  const seen=shape=>count(smallArena({systems:[{name:'rides',draw(scene){
+    scene.moving.add(shape,vec(0,30,0),vec(11.2,49.3,49.3),rot(0,Math.PI/2),0xff0000,MAT.METAL)
+  }}]}),view,red)
+  const wall=seen('box'),wheel=seen('wheelFrame')
+  assert.ok(wall>3000&&wheel>wall*.02&&wheel<wall*.5,`${wheel} of ${wall} pixels`)
+  assert.equal(seen('wires0'),0)
+})
