@@ -30,7 +30,7 @@ export const lineNames=lines.filter(a=>a.name).map(a=>a.name)
 
 // Sun and salt take the strength out of a paint, on every box a little more or less.
 function faded(color,rng){
-  const wash=.06+rng()*.22,light=.84+rng()*.26
+  const wash=.26+rng()*.26,light=.80+rng()*.26
   return [16,8,0].reduce((sum,bit)=>sum|clamp(Math.round(((color>>bit&255)*(1-wash)+118*wash)*light),0,255)<<bit,0)
 }
 // One container around its own middle, the doors at -X. `wanted` asks for a line.
@@ -63,7 +63,8 @@ function single(o,a,p,q){
 // The column becomes its containers, from the ground up. `keep` is the tier that
 // goes on as the object the column was, so that whoever has hit it can push it.
 function open(arena,obj,keep=-1){
-  const {tiers,p,s,q}=obj,ph=arena.physics,foot=p.y-s.y*.5,{x,z}=p,above=obj.above
+  const {tiers,p,s,q}=obj,ph=arena.physics,foot=p.y-s.y*.5,{x,z}=p,above=obj.above,{stacks}=arena.city
+  stacks.splice(stacks.indexOf(obj),1)
   ph.release(obj.collider)
   obj.collider=null
   if(keep<0)arena.objects.splice(arena.objects.indexOf(obj),1)
@@ -93,10 +94,9 @@ export function openStacks(arena,p,reach){
   const {stacks}=arena.city,far=reach*PUSH
   for(let i=stacks.length-1;i>=0;i--){
     const o=stacks[i]
-    if(!o.tiers){stacks.splice(i,1);continue}
     // Columns stand along one of the two axes.
     const along=Math.abs(o.q.y)>.5,hx=(along?o.s.z:o.s.x)*.5,hz=(along?o.s.x:o.s.z)*.5
     const dx=Math.max(0,Math.abs(p.x-o.p.x)-hx),dz=Math.max(0,Math.abs(p.z-o.p.z)-hz),dy=Math.max(0,Math.abs(p.y-o.p.y)-o.s.y*.5)
-    if(dx*dx+dy*dy+dz*dz<far*far&&o.collider)open(arena,o)
+    if(dx*dx+dy*dy+dz*dz<far*far)open(arena,o)
   }
 }

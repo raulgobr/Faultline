@@ -9,9 +9,9 @@ import {Ambience} from './audio-ambience.js'
 
 // Whole houses on fire. Every storey that burns adds to one deep roar, which
 // comes from where most of the heat is. Single flames are in audio-scape.js.
+const BLAZE=['blaze','blaze draught','blaze crackle']
 export class Blazes{
-  constructor(){this.at={x:0,y:0,z:0};this.from={level:1,high:1,rate:1,pan:0,distance:0,cut:20000};this.reset()}
-  reset(){this.on=false}
+  constructor(){this.at={x:0,y:0,z:0};this.from={level:1,high:1,rate:1,pan:0,distance:0,cut:20000}}
   step(ear,loops,arena,t){
     const fires=arena?.blaze?.fires
     let heat=0,x=0,y=0,z=0
@@ -22,11 +22,9 @@ export class Blazes{
       heat+=near;x+=p.x*near;y+=p.y*near;z+=p.z*near
     }
     if(!(heat>0)){
-      if(this.on)for(const name of ['blaze','blaze draught','blaze crackle'])if(loops.live.has(name))loops.set(name,{level:0,smooth:.6})
-      this.on=false
+      loops.hush(BLAZE,.6)
       return
     }
-    this.on=true
     const {at,from}=this
     at.x=x/heat;at.y=y/heat;at.z=z/heat
     afar(ear,at,8,from)

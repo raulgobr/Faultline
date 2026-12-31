@@ -96,19 +96,28 @@ export const flying={
     s.sweep('sine',2050,760,.055,3.4,.25,1.3,.7,.4)
     s.sweep('air',2050,760,.4,3.4,.25,1.3,9,.4)
   }},
+  // Four burning lumps are thrown out behind, one after the other.
+  flares:{...world,gate:.3,sources:9,most:2,fade:.8,loud:()=>.5,play(s){
+    for(let k=0;k<4;k++){
+      const at=k*.11+random(0,.03)
+      s.take('knock',{level:.26,rate:random(1.4,1.7),at})
+      s.sweep('air',3600,1500,.17,1.1,at+.01,.01,.6,.1)
+    }
+  }},
   sonicBoom:{...world,gate:.4,sources:4,most:2,fade:1.3,weight:2.2,exposed:true,send:.55,radius:()=>90,loud:()=>1.7,play(s){
-    s.take('nwave',{level:1.7,rate:random(.95,1.05)})
-    s.take('thump',{level:.9,rate:.72,deep:true})
-    s.take('roll',{level:.6+.4*s.built,rate:.85,deep:true,at:.1})
-    if(s.distance<220)s.take('shards',{level:.14,rate:.9,at:.12})
+    // Whoever breaks the barrier runs ahead of the bang and only feels a knock.
+    const ahead=s.distance<60?.4:1
+    s.take('nwave',{level:1.7*ahead,rate:random(.95,1.05)*(ahead<1?.7:1)})
+    s.take('thump',{level:.9*ahead,rate:.72,deep:true})
+    s.take('roll',{level:(.6+.4*s.built)*ahead,rate:.85,deep:true,at:.1})
+    if(s.distance<220&&ahead===1)s.take('shards',{level:.14,rate:.9,at:.12})
   }}
 }
 
 const PLANES={helicopter:true,jet:true,fighter:true}
 export const aircraft=obj=>!!PLANES[obj?.kind]
 const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
-const first=(...values)=>values.find(Number.isFinite)
-const NAMES=['wing rotor','wing chop','wing turbine','wing roar','wing tear','wing air','wing shake','wing wheels','wing wash','wing horn']
+const NAMES=['wing rotor','wing chop','wing turbine','wing roar','wing tear','wing air','wing shake','wing wheels','wing wash','wing horn','wing lock']
 // Metres a second at which each of them is fast.
 const FAST={helicopter:62,jet:230}
 
@@ -117,14 +126,11 @@ export class Wings{
   reset(){
     this.craft=this.time=null
     this.spool=this.load=this.burner=0
-    this.climb=0
   }
   stop(loops){
-    if(!this.craft)return
-    this.reset()
-    for(const name of NAMES)if(loops.live.has(name))loops.set(name,{level:0,smooth:.18})
+    if(this.craft)this.reset()
+    loops.hush(NAMES,.18)
   }
-  // `chase` is false for somebody who sits in the cockpit.
   step(ear,loops,player,t){
     const craft=player?.craft,{obj}=craft??{}
     if(!craft||!aircraft(obj)||!(finite(craft.hp,1)>0))return this.stop(loops)
@@ -136,17 +142,18 @@ export class Wings{
     }
     const dt=limit(t-(this.time??t),0,.25)
     this.time=t
-    // The owner may know the revs. If not, they come up within some seconds.
-    const told=first(craft.spool,craft.rotor,craft.rpm,obj.rotorPower)
-    this.spool=told===undefined?ease(this.spool,1,dt,2.4):limit(told,0,1.15)
-    const inside=!!(craft.cockpit??(craft.chase===false)),pull=limit(finite(craft.throttle),-1,1)
+    // A rotor tells its revs. A turbine comes up within some seconds.
+    const told=obj.kind==='helicopter'?obj.rotorPower:undefined
+    this.spool=!Number.isFinite(told)?ease(this.spool,1,dt,2.4):limit(told,0,1.15)
+    // The camera flies behind the machine, unless the craft says `cockpit`.
+    const inside=!!craft.cockpit,pull=limit(finite(craft.throttle),-1,1)
     obj.kind==='helicopter'?this.rotor(loops,craft,dt,pull,inside):this.jet(loops,craft,dt,pull,inside)
     this.air(loops,ear,craft,inside,FAST[obj.kind]??FAST.jet)
   }
   // Blades slap when they are loaded: on the way up, in a hard turn, and on the
   // way down into their own wake.
   rotor(loops,craft,dt,pull,inside){
-    const v=craft.v,sink=-finite(v?.y),g=finite(craft.g,1)
+    const v=craft.v,sink=-finite(v?.y),g=finite(craft.obj.load,1)
     const goal=limit(.3+.35*Math.max(0,pull)+.55*Math.max(0,g-1)+.4*limit(sink/7,0,1),0,1.3)
     this.load=ease(this.load,goal,dt,.22)
     const {spool,load}=this,turning=spool**2,pitch=limit(.16+.84*spool,.2,1.15),glide=.05
@@ -157,41 +164,42 @@ export class Wings{
     loops.set('wing shake',{texture:'bass',hz:68,q:.5,level:(inside?.42:.2)*turning*(.6+.5*load),smooth:.1,solid:true})
   }
   jet(loops,craft,dt,pull,inside){
-    const push=limit(first(craft.power,craft.thrust,.5+.5*pull)??.5,0,1),lit=first(craft.burner,craft.afterburner,craft.boost?1:0)??0
-    this.burner=ease(this.burner,limit(Number(lit),0,1),dt,.16)
+    const push=limit(finite(craft.flight?.power,.5+.5*pull),0,1),lit=finite(craft.obj.burner)
+    this.burner=ease(this.burner,limit(lit,0,1),dt,.16)
     this.load=ease(this.load,push,dt,.5)
     const {spool,load,burner}=this,power=spool*(.24+.76*load),glide=.06
-    loops.set('wing roar',{texture:'roar',hz:(inside?95:150)-40*burner,q:.18,level:(inside?.5:.72)*power*(.62+.5*burner),pitch:1.05-.22*burner,smooth:.1,glide,solid:true})
+    loops.set('wing roar',{texture:'roar',hz:(inside?95:150)-40*burner,q:.18,level:(inside?.42:.54)*power*(.62+.5*burner),pitch:1.05-.22*burner,smooth:.1,glide,solid:true})
     // Its own noise stays behind a fast jet, so the cockpit hears little of it.
-    loops.set('wing tear',{texture:'tear',hz:inside?480:1000,q:.16,level:(inside?.16:.62)*power*(.3+.8*burner),pitch:1.08-.14*burner,smooth:.09,glide,solid:true,send:inside?0:.1})
+    loops.set('wing tear',{texture:'tear',hz:inside?480:1000,q:.16,level:(inside?.14:.46)*power*(.3+.8*burner),pitch:1.08-.14*burner,smooth:.09,glide,solid:true,send:inside?0:.1})
     loops.set('wing turbine',{texture:'whine',hz:inside?1100:1700,q:.4,level:(inside?.085:.12)*spool*(.55+.45*load),pitch:.18+.5*spool+.42*load*spool,smooth:.12,glide})
   }
   air(loops,ear,craft,inside,fast){
     const v=craft.v,pace=Math.abs(finite(craft.speed,v?Math.hypot(finite(v.x),finite(v.y),finite(v.z)):0)),way=limit(pace/fast,0,1.4)
-    const down=!!(craft.grounded??craft.landed??craft.ground),stall=limit(Number(first(craft.stall,craft.stalled?1:0,craft.stalling?1:0)??0),0,1)
-    const angle=limit(finite(craft.g,1)-1,0,5)*.12
+    const {flight}=craft,down=!!(flight?.ground||flight?.down),{warning}=craft,stall=warning==='Stall'?1:0,low=warning==='Pull up'&&this.time%.42<.24
+    const angle=limit(finite(craft.obj.load,1)-1,0,5)*.12
     loops.set('wing air',{texture:'air',hz:420+1500*way,q:.4,level:(inside?.3:.2)*(way**1.7+angle*way),smooth:.12,cut:inside?2400:20000,solid:true})
     // The wing shakes before it lets go, and the horn says why.
-    if(craft.obj.kind!=='helicopter')loops.set('wing shake',{texture:'tremor',hz:120,q:.2,level:.5*stall+.16*limit(angle,0,1),pitch:1.5,smooth:.08,solid:true})
-    loops.set('wing horn',{texture:'reed',hz:1100,q:.3,level:stall>.15?.09+.05*stall:0,smooth:.02,solid:true})
+    if(craft.obj.kind!=='helicopter')loops.set('wing shake',{texture:'tremor',hz:120,q:.2,level:.26*stall+.14*limit(angle,0,1),pitch:1.5,smooth:.08,solid:true})
+    loops.set('wing horn',{texture:'reed',hz:1100,q:.3,level:stall||low?.13:0,pitch:low?1.5:1,smooth:.02,solid:true})
     loops.set('wing wheels',{texture:'crush',hz:260+3*pace,q:.2,level:down?.3*limit(pace/45,0,1)**.8:0,pitch:.5+.7*limit(pace/60,0,1),smooth:.09,solid:true})
+    // The missile looks for its target, then it has it.
+    const ready=finite(craft.lock?.ready,-1)
+    loops.set('wing lock',{texture:'reed',hz:2300,q:.4,level:ready<0?0:ready<1?.045:.075,pitch:ready<1?1.7:2.5,smooth:.02,solid:true})
     // Close to the ground the wash of the rotor comes back up.
     const height=Math.max(0,ear.eye.y-2)
     loops.set('wing wash',{texture:'air',hz:620,q:.35,level:craft.obj.kind==='helicopter'?.16*this.spool**2/(1+(height/9)**2):0,smooth:.2,cut:inside?1200:9000})
   }
 }
 
-// Aircraft that wait for somebody or fly without the player and are no units of
-// the forces: their owner keeps a list.
-const running=o=>first(o.spool,o.rotor,o.rotorPower,o.rpm)>.05&&finite(o.hp,1)>0
+// Machines whose pilot has jumped out. They run down on their way to the ground.
+const DOWN=['apron rotor','apron turbine']
 export class Apron{
   step(ear,loops,arena,player){
-    const list=arena?.hangar?.list??arena?.hangar?.craft
-    if(!Array.isArray(list)||!list.length)return
-    const own=player?.craft?.obj,other=nearest(ear,list,o=>o!==own&&running(o),70),{best}=other
-    if(!best&&!loops.live.has('apron rotor')&&!loops.live.has('apron turbine'))return
-    const spool=limit(first(best?.spool,best?.rotor,best?.rotorPower,best?.rpm)??0,0,1),heli=best?.kind==='helicopter'
+    const list=arena?.hangar?.falling
+    if(!list?.length)return loops.hush(DOWN)
+    const own=player?.craft?.obj,other=nearest(ear,list,o=>o!==own&&o.failing!==false,80),{best}=other,heli=best?.kind==='helicopter'
+    const spool=heli?limit(finite(best.rotorPower),0,1):.8
     loops.set('apron rotor',{texture:'rotor',hz:157,q:.42,level:heli?.6*spool**2:0,pitch:.3+.7*spool,smooth:.15,from:other,send:.2})
-    loops.set('apron turbine',{texture:'whine',hz:1200,q:.4,level:(heli?.05:.14)*spool,pitch:.2+.6*spool,smooth:.15,from:other,send:.15})
+    loops.set('apron turbine',{texture:'whine',hz:1200,q:.4,level:(heli?.05:.16)*spool,pitch:.2+.6*spool,smooth:.15,from:other,send:.15})
   }
 }

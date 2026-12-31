@@ -6,6 +6,7 @@ import {leafSway} from './materials/foliage.js'
 import {boatSail} from './materials/wakes.js'
 import {wetGLSL} from './rain-wet.js'
 import {Shoreline} from './materials/shoreline.js'
+import {FloodPass} from './flood-pass.js'
 import {indexed} from './indexed.js'
 import {geometry} from '../game/geometry.js'
 import {TAG} from '../game/tracks.js'
@@ -19,6 +20,7 @@ const varyings=way=>['vec3 w','vec3 n','vec3 local','vec3 face','vec2 uv'].map(v
 export const instanceVertex=frameBlock+`
 uniform mat4 pass;
 uniform float device;
+uniform float flooded;   // the flood brings its own sea, see flood-pass.js
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 st;
@@ -84,6 +86,7 @@ void main(){
   if(id==5.&&pigment.a<-999.)sail();
   gl_Position=pass*vec4(w,1.);
   if(device>.5)gl_Position.z=mix(-gl_Position.w,gl_Position.z,.032);
+  if(flooded>.5&&id==4.&&dimensions.x>3000.)gl_Position=vec4(0.,0.,2.,1.);
 }
 `
 // Fixed in screen space, so overlapping layers of a fading person leave the
@@ -167,6 +170,7 @@ export class GeometryPass{
     this.depth=ctx.program(instanceVertex,depthFragment,'depth')
     this.rooms=ctx.program(instanceVertex,roomFragment,'rooms')
     this.shoreline=new Shoreline(ctx)
+    this.flood=new FloodPass(ctx,textures,this.shoreline)
     this.lists=new Map()
     this.shapes={}
     this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f','r8'],depth:'depth24',filter:'nearest',label:'geometry'})
@@ -199,6 +203,7 @@ export class GeometryPass{
     for(const d of this.lists.values()){this.ctx.gl.deleteBuffer(d.buffer);this.ctx.gl.deleteVertexArray(d.vao)}
     this.lists.clear()
     this.shoreline.city=null
+    this.flood.release()
   }
   // Instance lists may name the changed range. Without one, all is sent.
   upload(list,d){
@@ -258,11 +263,12 @@ export class GeometryPass{
   render(frame,scene,terrain,fx,weapon,history,cut){
     const gl=this.ctx.gl,t=this.textures
     this.shoreline.update(frame.arena.city)
+    const flooded=this.flood.prepare(frame.arena)
     this.target.bind()
     gl.clearColor(0,0,0,0)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     const p=this.surface.use()
-    p.set('pass',frame.viewProj.elements).set('device',0).set('mover',0).set('excavation',0)
+    p.set('pass',frame.viewProj.elements).set('device',0).set('mover',0).set('excavation',0).set('flooded',flooded?1:0)
     for(const name of ['turbulence','labels','leaves','interiors','stores','glassMap'])p.tex(name,t[name])
     p.tex('pbrColor',t.pbrColor,gl.TEXTURE_2D_ARRAY).tex('pbrDetail',t.pbrDetail,gl.TEXTURE_2D_ARRAY).set('pbrMean',t.pbrMean)
     this.shoreline.bind(p,frame)
@@ -285,6 +291,10 @@ export class GeometryPass{
     p.set('mover',1)
     this.draw(scene.moving)
     this.draw(fx.opaque)
+    if(flooded){
+      this.flood.draw(frame,fx,stillWater)
+      p.use()
+    }
     if(weapon){
       p.set('device',1).set('pass',frame.deviceProj.elements)
       this.draw(weapon)

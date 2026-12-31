@@ -3,6 +3,7 @@ import {MAT as M,TAU,link,part,quat,seeded,vec} from './common.js'
 import {WATER,onLand} from './world.js'
 import {FAR} from './far-shore.js'
 import {inView} from './spawn-sight.js'
+import {gravity} from './gravity.js'
 
 // What a sunken boat leaves behind. People in orange vests jump while the hull
 // goes down and swim to a life raft, and planks come up through the foam. All
@@ -167,7 +168,7 @@ function pose(o,roll,pitch){
   o.q.setFromEuler(angles)
 }
 function fall(arena,o,dt){
-  o.v.y-=9.81*dt
+  o.v.y-=gravity*dt
   o.lift+=o.v.y*dt
   o.p.x+=o.v.x*dt
   o.p.z+=o.v.z*dt

@@ -1,11 +1,10 @@
 // Everything that stands about in the harbour because somebody works there:
-// lorries in the queue, machines, goods, fish boxes, bollards, lamps.
+// lorries in the queue, machines, goods, fish boxes.
 import {MAT as M,ID,part,vec} from '../common.js'
-import {barrels,barrier,bollard,fishBoxes,forklift,lorry,pallets,reel,shunter,stacker,stall,straddler} from './docks-gear.js'
-import {EDGE,TOP,customs,gate,sheds,sidings,slip} from './docks-plan.js'
+import {barrels,barrier,fishBoxes,forklift,lorry,pallets,reel,shunter,stacker,stall,straddler} from './docks-gear.js'
+import {customs,gate,sheds,sidings,slip} from './docks-plan.js'
 import {container,stack} from './docks-stacks.js'
 
-const STEEL=0x8b8f8d
 function machines(kit){
   straddler(kit,-524,-128,0,true)
   straddler(kit,-524,-52,0,false)
@@ -63,16 +62,6 @@ function shipyard(kit){
   for(let i=0;i<4;i++)pallets(kit,x-10.5,z-20+i*9,2,2,i)
   for(const d of [-12,12])reel(kit,x-11.5,z+d+3,1.2)
 }
-function edges(kit){
-  for(const z of [-112,-90,-66,-44,-22,0,24,84,104,126,148])bollard(kit,EDGE-1.5,z)
-}
-// The lamps of the streets. Their arms reach over the road.
-function lamps(kit){
-  for(let x=-764;x<-515;x+=36)kit.lamp(x,65,1)
-  for(let x=-746;x<-515;x+=36)kit.lamp(x,47,3)
-  for(let z=-140;z<40;z+=45){kit.lamp(-513,z,0);kit.lamp(-678,z,0)}
-  for(const z of [76,116,152]){kit.lamp(-513,z,0);kit.lamp(-678,z,0)}
-}
 // A little green in front of the customs house, and flags on both sides of its door.
 function forecourt(kit){
   const {x,z}=customs
@@ -88,10 +77,7 @@ export function fillDocks(kit){
   goods(kit)
   market(kit)
   shipyard(kit)
-  edges(kit)
-  lamps(kit)
   forecourt(kit)
   kit.vehicle('patrol',customs.x-22,customs.z-14.6,Math.PI/2)
   kit.vehicle('truck',-690,140,0)
 }
-export {TOP,STEEL}

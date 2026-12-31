@@ -1,20 +1,12 @@
 // Ironside Docks: asphalt, rails, paint and the edge of the quay. None of this
 // can be knocked over, so it is fixed ground.
-import {ID,MAT as M,TAU,part,rot,vec} from '../common.js'
-import {EDGE,RAILS,TOP,quay,railRuns,sidings,slip,yard} from './docks-plan.js'
+import {ID,MAT as M,TAU,rot} from '../common.js'
+import {EDGE,RAILS,TOP,railRuns,sidings,slip,yard} from './docks-plan.js'
 
-const WHITE=0xd2cec0,YELLOW=0xc99a34,STONE=0xa39e93,IRON=0x6d6f70,asphalt=0x55575a
-const flat=rot(TAU/4)
+const WHITE=0xd2cec0,YELLOW=0xc99a34
 
-// Tarmac on the paving of a lot, and what is painted on it.
-function pads(kit){
-  const pad=(x0,x1,z0,z1,color=asphalt)=>
-    kit.box((x0+x1)*.5,TOP+.012,(z0+z1)*.5,x1-x0,.026,z1-z0,color,M.ROAD)
-  pad(-775,-681,-159,47,0x4f5153)
-  pad(-663,-513,-159,47)
-  pad(-775,-681,65,159)
-  pad(-663,-548,99.6,123.8,0x57595b)
-}
+// The streets, the pavement, the tarmac of the yards and the wall of the quay are
+// there already, see ground.js and shore.js. This is what lies on top of them.
 const painter=kit=>(x,z,w,d,color=WHITE,q=ID)=>kit.box(x,TOP+.031,z,w,.014,d,color,M.MARK,q)
 
 // Slots for forty-foot boxes: a tick at every corner is what remains of the paint.
@@ -28,7 +20,7 @@ function yardPaint(kit,paint){
     // Lane of the lorries, and the runways of the portal crane beside it.
     for(let z=-150;z<-8;z+=9)paint(x+wide*.5+lane*.5+.5,z,.14,3.4)
     kit.box(x+wide*.5+lane*.5+.3,TOP+.031,2,3.2,.014,.5,WHITE,M.MARK)
-    for(const s of [-1,1])kit.box(x+(s<0?-wide*.5-1.5:wide*.5+lane+1.3),TOP+.030,-80.5,1.5,.012,146,0x8a877e,M.CONCRETE)
+    for(const s of [-1,1])kit.box(x+(s<0?-wide*.5-1.5:wide*.5+lane+1.3),TOP+.030,-80.5,1.5,.012,146,0x6a6963,M.CONCRETE)
     if(n%2)paint(x,3,wide,.3,YELLOW)
   }
 }
@@ -78,16 +70,12 @@ function quayPaint(kit,paint){
   // Nobody parks in front of the market or where the cranes let down their load.
   for(let i=0;i<13;i++)paint(-487+i*1.7,76,.22,2.6,YELLOW,rot(0,.7))
 }
-// Coping, ladders, and lorry tyres that keep the ships off the wall.
+// Lorry tyres on chains keep the ships off the piles, ladders lead down between.
 function edge(kit){
-  for(const [z0,z1] of [[quay.top,43],[69,quay.bottom]]){
-    kit.box(EDGE-.32,TOP+.07,(z0+z1)*.5,.62,.15,z1-z0,STONE,M.CONCRETE)
-    kit.box(EDGE+.04,-.35,(z0+z1)*.5,.08,.5,z1-z0,0x5a4636,M.WOOD)
-  }
   for(let z=-160;z<=162;z+=11.5){
     if(z>38&&z<74)continue
-    for(const y of [-.75,-1.9])kit.box(EDGE+.24,y,z,1.5,.46,1.5,0x1b1c1e,M.TIRE,rot(0,0,TAU/4),'drum')
-    kit.box(EDGE+.05,-1.3,z+3.4,.12,2.3,.5,0x6b4a34,M.METAL)
+    for(const y of [-.75,-1.95])kit.box(EDGE+1.1,y,z,1.5,.46,1.5,0x1b1c1e,M.TIRE,rot(0,0,TAU/4),'drum')
+    kit.box(EDGE+.76,-1.3,z+3.4,.12,2.6,.5,0x6b4a34,M.METAL)
   }
 }
 // The slip: keel blocks and greased ways that run out over the edge.
@@ -101,8 +89,6 @@ function ways(kit){
 
 export function layGround(kit){
   const paint=painter(kit)
-  kit.box((quay.left+quay.right)*.5,.095,0,quay.right-quay.left,.25,quay.bottom-quay.top,0xa8a297,M.PAVING)
-  pads(kit)
   yardPaint(kit,paint)
   gatePaint(kit,paint)
   railways(kit,paint)

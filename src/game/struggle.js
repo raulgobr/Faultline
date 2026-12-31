@@ -1,12 +1,12 @@
 import {clamp} from './common.js'
 import {HIP,KNEE,ANKLE,SHOULDER,ELBOW,WRIST,CHEST,HEAD,axes,h} from './ragdoll.js'
+import {gravity} from './gravity.js'
 
 // The muscles of somebody who lives but cannot walk any more. They work on
 // the same body of joints as a fall: every joint that is meant to be somewhere
 // is drawn there with the strength that is left, and bones, floor and walls
 // decide what comes of it.
 export const LIE=0,CRAWL=1,SIT=2
-const G=9.81*h
 // Metres per second at which a limb moves on purpose.
 const LIMB=1.5,TRUNK=.8
 const STROKE=1.35
@@ -65,7 +65,7 @@ export class Struggle{
     x=(x-p[j])*7;y=(y-p[j+1])*7;z=(z-p[j+2])*7
     const d=Math.sqrt(x*x+y*y+z*z),s=d>most?most/d:1,k=firm*this.strength
     v[j]+=(x*s-v[j])*k
-    v[j+1]+=(y*s-v[j+1])*k+G*lift*this.strength
+    v[j+1]+=(y*s-v[j+1])*k+gravity*h*lift*this.strength
     v[j+2]+=(z*s-v[j+2])*k
   }
   // A point given in the frame of the trunk, from joint `from`: across to the
@@ -112,7 +112,7 @@ export class Struggle{
     const up=.055*pain*(.6+.4*chance),rock=Math.sin(t*1.05)*.5
     for(let k=0;k<2;k++){
       const j=(SHOULDER+k)*3+1
-      body.v[j]+=(up*9-body.v[j]*.6)*.05*this.strength+G*.5*pain
+      body.v[j]+=(up*9-body.v[j]*.6)*.05*this.strength+gravity*h*.5*pain
     }
     this.gaze(body,.12+.16*pain,.5+.4*pain)
     this.roll(body,rock*this.strength,.02)
@@ -130,7 +130,7 @@ export class Struggle{
     for(let n=0;n<4;n++){
       const j=CORNERS[n]*3,x=p[j]-p[c],y=p[j+1]-p[c+1],z=p[j+2]-p[c+2]
       const a=w*(axes[4]*z-axes[5]*y),b=w*(axes[5]*x-axes[3]*z),d=w*(axes[3]*y-axes[4]*x)
-      v[j]+=(a-v[j])*firm;v[j+1]+=(b-v[j+1])*firm+(b>0?G*lift:0);v[j+2]+=(d-v[j+2])*firm
+      v[j]+=(a-v[j])*firm;v[j+1]+=(b-v[j+1])*firm+(b>0?gravity*h*lift:0);v[j+2]+=(d-v[j+2])*firm
     }
   }
   // Onto the back (1) or onto the belly (-1), over the side that is lower. The
@@ -183,12 +183,12 @@ export class Struggle{
       const j=CORNERS[i]*3,k=.16*this.strength
       v[j]+=(dx*this.speed-v[j])*k;v[j+2]+=(dz*this.speed-v[j+2])*k
       // Part of the weight rests on the elbows and the sound knee.
-      if(CORNERS[i]<SHOULDER)v[j+1]+=G*.55*this.strength
+      if(CORNERS[i]<SHOULDER)v[j+1]+=gravity*h*.55*this.strength
     }
     // The elbows carry the chest, the head looks where it wants to go.
     for(let k=0;k<2;k++){
       const j=(SHOULDER+k)*3+1,high=base[SHOULDER+k]+(.235+.02*pull)*size-p[j]
-      v[j]+=clamp(high*6-v[j],-1,1)*.1*this.strength+(high>0?G*.9*this.strength:0)
+      v[j]+=clamp(high*6-v[j],-1,1)*.1*this.strength+(high>0?gravity*h*.9*this.strength:0)
     }
     this.servo(body,HEAD,(p[24]+p[27])*.5+dx*.2*size,(p[25]+p[28])*.5+.15*size,(p[26]+p[29])*.5+dz*.2*size,1,.12,.95)
     this.legs(body,t,leg,side)

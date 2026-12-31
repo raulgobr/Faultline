@@ -6,7 +6,7 @@ import {address} from '../boroughs.js'
 import {FAR} from '../far-shore.js'
 import {customs,sheds} from './docks-plan.js'
 
-const BRICK=0x8a4a35,CREAM=0xcfc5ac,DARK=0x2f3538,STEEL=0x8b8f8d,AMBER=0xffb35c,IVORY=0xe4dcc8
+const BRICK=0x77503f,CREAM=0xcfc5ac,DARK=0x2f3538,STEEL=0x8b8f8d,AMBER=0xffb35c,IVORY=0xe4dcc8
 const SHEET=FAR.SHEET+.35
 const paint=a=>Object.assign(a,{cosmetic:true}),fine=a=>Object.assign(a,{cosmetic:true,detail:true,fadeTrim:1})
 const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
@@ -26,12 +26,13 @@ function walls(b,dress){
     }
   }
 }
-// What makes an office of a tower: sills, awnings, fire escapes, tanks on the roof.
-function strip(b,column){
+// Away with what makes an office of a tower: signs, awnings, fire escapes, tanks on
+// the roof. What stays is the frame that carries it, and the walls.
+function strip(b,color,mat){
   b.crown=b.crown.filter(a=>!a.cosmetic&&a.s.y<1.3&&Math.max(a.s.x,a.s.z)>b.dx*2)
   for(const row of b.rows)for(const tile of row.tiles){
-    tile.parts=tile.parts.filter(a=>!a.cosmetic&&a.mat!==M.LOUVER)
-    for(const a of tile.parts)if(a.mat===M.CONCRETE&&a.pillar&&tile.wall)a.color=column
+    tile.parts=tile.parts.filter(a=>isPane(a)||a.pillar||a.structural)
+    if(tile.wall)for(const a of tile.parts)if(a.mat===M.CONCRETE&&a.pillar){a.color=color;a.mat=mat}
   }
 }
 function house(kit,x,z,plan,{name,shade,brick}){
@@ -41,7 +42,7 @@ function house(kit,x,z,plan,{name,shade,brick}){
   b.name=name
   address(b,!!brick)
   b.residential=false
-  strip(b,shade)
+  strip(b,shade,brick?M.BRICK:M.CONCRETE)
   b.shade=shade
   return b
 }
@@ -101,7 +102,7 @@ function gableWall(b,side,{rise,color,stepped}){
 
 const DOORS=[0x3f5f5a,0x6b3b2c,0x2f4a5e]
 function brickHall(kit,x,z,{name,first,last,start}){
-  const tone=[0x8a4a35,0x7c4231,0x93543b][start%3]
+  const tone=[0x7a5544,0x6c4a3d,0x82604d][start%3]
   const b=house(kit,x,z,{nx:6,nz:5,levels:2},{name,shade:tone,brick:true})
   b.residential=true
   walls(b,({f,side,n,count,pane,add})=>{
@@ -175,12 +176,11 @@ function customsHouse(kit){
     pane.color=BRICK
     const band=part(0,3.86,.3,5.21,.28,.7,CREAM,M.CONCRETE)
     if(f)return add([band,fine(part(0,.62,.25,4.4,.16,.4,CREAM,M.CONCRETE)),fine(part(0,3.5,.25,3.6,.3,.36,CREAM,M.CONCRETE))])
-    pane.mat=M.BRICK
-    pane.param=0
+    // A brick wall with windows like upstairs, not the shop front of a street.
+    pane.param+=1
     if(n===2)add([part(0,1.6,.24,3.3,3.2,.14,0x1a2830,M.GLASS,ID,'box',3),part(0,1.6,.34,.1,3.2,.08,DARK,M.METAL),
       ...[-1,1].map(s=>part(s*2,1.75,.75,.6,3.5,.6,CREAM,M.CONCRETE,ID,'drum')),part(0,3.7,.8,5.2,.5,1.5,CREAM,M.CONCRETE)])
-    else add([part(0,1.9,.2,2.3,2.4,.1,0x1e2b31,M.GLASS,ID,'box',3),part(0,.62,.27,2.7,.2,.4,CREAM,M.CONCRETE),part(0,3.25,.26,2.7,.34,.36,CREAM,M.CONCRETE),
-      fine(part(0,1.9,.27,.09,2.4,.06,CREAM,M.METAL)),fine(part(0,2.1,.27,2.3,.09,.06,CREAM,M.METAL))])
+    else add([part(0,.32,.26,5.21,.64,.44,CREAM,M.CONCRETE),fine(part(0,3.42,.25,4.2,.32,.4,CREAM,M.CONCRETE))])
     add([band])
   })
   // A hipped roof around the tower, and the name in stone on two sides.

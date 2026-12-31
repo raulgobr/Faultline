@@ -11,7 +11,7 @@ export function hostileCrew(a,response){
     response.units.includes(a.unit))
 }
 
-const UNSET=1<<29
+export const UNSET=1<<29
 // Every field exists from the start, in one order. A record that grows fields
 // as events happen turns into a hash table, and then each number written to it
 // allocates. The scheduler reads only `due` of everyone, every tick.
@@ -88,6 +88,8 @@ export class Person{
     // their left (1) or right (-1).
     this.friend=null
     this.escort=null
+    // Who they are out with. The two take the same way at every corner.
+    this.mate=null
     this.grip=1
     // Where paramedics are going, and the stretcher that somebody lies on, or
     // true while they wait for it.
