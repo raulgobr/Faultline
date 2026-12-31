@@ -82,9 +82,9 @@ async function city(){
   // The clock of the game follows the steps, so that a seed always does the same.
   let clock=0
   Object.defineProperty(performance,'now',{configurable:true,writable:true,value:()=>clock+=.002})
-  const {seeded}=await import('../../src/game/common.js'),{AREAS}=await import('../../src/game/world.js')
+  const {seeded}=await import('../../src/game/common.js'),{AREAS}=await import('../../src/game/world.js'),{holder}=await import('../../test/helpers/holder.js')
   const {Game,dt}=await import('./soak-city.mjs'),{Wild}=await import('./soak-whims.mjs')
-  const {broken,crooked,census,growing,holder,timeEverything,timeSystems,weigh,causes}=await import('./soak-checks.mjs')
+  const {broken,crooked,census,growing,timeEverything,timeSystems,weigh,causes}=await import('./soak-checks.mjs')
   await Game.ready()
   timeEverything()
   const known=new Map(),slow=[],costs=[],heaps=[]
@@ -160,7 +160,7 @@ async function city(){
       globalThis.gc()
       await new Promise(setImmediate)
       globalThis.gc()
-      if(gone.deref())tell('LEAK','leak','the old city is still in memory, held by '+holder(game,gone.deref()))
+      if(gone.deref())tell('LEAK','leak','the old city is still in memory, held by '+(holder(game,gone.deref())??'a variable of a module'))
       heaps.push(Math.round(process.memoryUsage().heapUsed/2**20))
       open()
     }

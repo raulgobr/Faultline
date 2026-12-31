@@ -102,20 +102,6 @@ export function census(game){
   }
   return sizes
 }
-// By which way the game still gets to a city that is over.
-export function holder(game,arena){
-  const seen=new Set(),queue=[[game,'game']]
-  while(queue.length){
-    const [o,path]=queue.shift()
-    if(o===arena||o.arena===arena)return path
-    if(seen.has(o)||ArrayBuffer.isView(o)||path.length>200)continue
-    seen.add(o)
-    const next=o instanceof Map?[...o.entries()].flat():o instanceof Set?[...o]:Reflect.ownKeys(o).map(k=>Object.getOwnPropertyDescriptor(o,k)?.value)
-    const keys=o instanceof Map||o instanceof Set?next.map((_,i)=>'#'+i):Reflect.ownKeys(o)
-    next.forEach((a,i)=>{if(a&&typeof a==='object')queue.push([a,path+'.'+String(keys[i])])})
-  }
-  return 'something outside of what main.js knows: a variable of a module'
-}
 // Those that have never stopped growing: `history` holds one census after the other.
 export function growing(history,least=400){
   const last=history.at(-1),out=[]

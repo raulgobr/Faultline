@@ -205,6 +205,7 @@ export class Dust{
     this.pending.length=0
     this.quiet=0
     this.pull=null
+    this.solids.arena=null
   }
   // Called once per frame. The feed in src/game/dust-feed.js keeps its own
   // clock on the simulation's ticks, so pauses and slow motion just work.
