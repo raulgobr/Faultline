@@ -34,9 +34,11 @@ export function vary(b,groove,wild=1){
 // chord, and the tonic never moves.
 export function drone(b){
   const {chord}=b,near=chord.tones.map(n=>within(n,4)).filter(n=>n<11).sort((x,y)=>Math.abs(x-7)-Math.abs(y-7))[0]??7
-  put(b,'drone','drone',0,STEPS,TONIC,.9,{hold:true})
-  put(b,'drone','drone',0,STEPS,TONIC+near,.5,{hold:true})
-  put(b,'drone','drone',0,STEPS,TONIC+12,.34,{hold:true})
+  // It comes and goes like a distant plant over the water.
+  const tide=.62+.38*Math.sin(b.index*.53+1.1*Math.sin(b.index*.19))
+  put(b,'drone','drone',0,STEPS,TONIC,.9*tide,{hold:true})
+  put(b,'drone','drone',0,STEPS,TONIC+near,.5*tide,{hold:true})
+  put(b,'drone','drone',0,STEPS,TONIC+12,.4*(1.24-tide),{hold:true})
 }
 // The theme, half forgotten. Bars without a note belong to it.
 export function bells(b){
@@ -152,7 +154,7 @@ export function strings(b){
     const p=loud?rungs[rung]:chance.odds(.1)?rungs[1]:pedal,t=at+loose(b,.045)
     const level=(loud?.95:.5)*touch(b)
     put(b,'strings','short',t,loud?1.5:1.05,p,level,{pan:-.3})
-    if(s.octaves&&loud)put(b,'strings','short',t+.04,1.5,p+12,level*.55,{pan:.42})
+    if(s.octaves&&loud&&p<75)put(b,'strings','short',t+.04,1.5,p+12,level*.55,{pan:.42})
     if(s.cellos)put(b,'strings','short',t+.02,1.2,p-12,level*.6,{pan:.25})
   }
 }

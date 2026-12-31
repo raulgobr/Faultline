@@ -25,6 +25,8 @@ const forms=[
   [{},{brass:.5,strings:1.15,choir:1.4},{strings:0,toms:1.15,metal:1.2},{brass:.7,lead:1.2},{pads:0,snare:.8,strings:1.1}],
   [{},{strings:0,choir:1.2},{choir:.4,strings:1.3},{lead:.9,brass:1.1,toms:1.2}]
 ]
+// Whoever carries the theme is to be heard above the rest.
+const solo={brass:.5,strings:.7,pads:.7,choir:1.2,pulse:.6}
 // While somebody hides, the band sits still and listens.
 const hiding={drone:.9,tension:1,hunt:1,ticks:.3,pads:.35,far:.6}
 // What is left of the drums where a section begins with a breath.
@@ -32,7 +34,7 @@ const hush={low:.3,snare:0,toms:0,metal:.25,bass:.4,brass:0,ticks:.6}
 // By night there is more air between fewer players.
 const dark={drone:.75,pads:.5,toms:.7,metal:.6,strings:.85,bells:1.15,ticks:1.05,choir:.8}
 // Evens out what the players add up to at each star.
-export const trims=[1,1,1,1,1,1,1,1]
+export const trims=[.69,.81,.91,.89,.81,.82,.75,.86]
 const mix=(a,b,x)=>a+(b-a)*x
 
 export class Score{
@@ -82,7 +84,7 @@ export class Score{
     s.tune=scene==='play'&&(level===7?this.count%3!==0:level===6?dice.odds(.4):level===5&&dice.odds(.28))
     s.names=s.tune?theme.map(a=>a.chord):this.harmony(dice,scene,level)
     s.basses=s.tune?theme.map(a=>a.bass??chords[a.chord].root):this.ground(dice,s.names,level)
-    s.form=scene==='play'?pick(forms[level],'form'):{}
+    s.form=s.tune?solo:scene==='play'?pick(forms[level],'form'):{}
     for(const name of ['low','snare','toms','metal','ticks'])s[name]=pick(drums[name][level],name)??[]
     s.riff=pick(riffs[level],'riff')??[]
     s.pulse=pick(pulses,'pulse')
@@ -132,7 +134,7 @@ export class Score{
     for(const name of Object.keys(seats).concat('hunt')){
       const goal=this.target(name,mood),old=before[name]=gains[name]??0
       // A new player comes in over two bars and leaves within one.
-      now[name]=arrives||index===0?goal:goal>old?Math.min(goal,old+Math.max(.3,goal*.5)):goal>0?goal:old>.3?old*.35:0
+      now[name]=arrives||index===0?goal:goal>old?Math.min(goal,old+Math.max(.3,goal*.5)):goal>0?goal:old>.38?old*.3:0
     }
     this.gains=now
     const name=s.names[i%s.names.length],after=s.basses[(i+1)%s.basses.length],last=i===s.length-1
