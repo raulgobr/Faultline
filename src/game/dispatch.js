@@ -5,7 +5,8 @@ import { playerRoom } from './player-traffic.js'
 import { LANE, SHOULDER, GLANCE, survey, course, overlaps, distance, flows, onStreet, releaseSurvey } from './corridor.js'
 import { legAt } from './route-legs.js'
 import { TRACKS } from './street-graph.js'
-import { deckRoom, hurry, reconsider, reversing, ride } from './transit.js'
+import { deckRoom, holds, hurry, reconsider, reversing, ride } from './transit.js'
+import { pushable, shove } from './shove.js'
 export { approach, streetAccess, streetTarget } from './corridor.js'
 export { arrive, homeward } from './arrivals.js'
 export { givenUp } from './transit.js'
@@ -45,6 +46,10 @@ function slide(p,offset,angle){
 
 // The course can swing across every lane of a street on the way.
 const SWERVE=9
+// Inches between a siren and those who make room, and where they cannot give
+// more: past somebody who has not managed to, and on a harbour bridge, where
+// two rows of cars stand between the siren and the pylons.
+const BESIDE=.31,TIGHT=.07
 const within=[]
 function clearance(r,near,horizon) {
   if(!near.length)return Infinity
@@ -53,7 +58,7 @@ function clearance(r,near,horizon) {
   for(const h of near)
     if(Math.abs(h.p.x-x)<reach+h.x&&Math.abs(h.p.z-z)<reach+h.z)within.push(h)
   if(!within.length)return Infinity
-  const underway=r.travel<r.lead,pad=r.skid ? .04 : r.travel<r.tight?.07:.31
+  const underway=r.travel<r.lead,pad=r.skid ? .04 : r.travel<r.tight?TIGHT:BESIDE
   // No vehicle is shorter than two of the longer steps far ahead.
   for(let d=0,step=1.25;d<horizon+step;d+=step){
     if(d>24)step=2.4
@@ -62,7 +67,7 @@ function clearance(r,near,horizon) {
     if(r.skid)slide(p,r.skid.offset,r.skid.angle)
     // The model turns about its middle. A real driver keeps the corners in.
     const turning=underway&&Math.abs(p.fx*p.fz)>.05
-    for(const h of within)if(overlaps(p,turning&&flows(h)?r.half*CORNERS:r.half,r.width,h,h.margin??pad)){
+    for(const h of within)if(overlaps(p,turning&&flows(h)?r.half*CORNERS:r.half,r.width,h,h.margin??(underway&&h.a.quay?TIGHT:pad))){
       r.block=h
       return Math.max(0,sample-1.6)
     }
@@ -74,7 +79,7 @@ const CORNERS=.74
 // On the way through the city a unit drives in the middle of the road. Past
 // something that stays there it takes one of the other tracks.
 const KEEP=6.5
-function sidestep(r,near,gap){
+function sidestep(u,r,near,gap){
   const leg=legAt(r,r.travel),h=r.block
   if(r.skid||r.bypass||r.cooldown>0||gap<7||gap>42||leg.radius||leg.slip)return false
   if(h.moving||flows(h)&&r.waiting<.8)return false
@@ -85,10 +90,42 @@ function sidestep(r,near,gap){
   for(const offset of TRACKS){
     if(!offset)continue
     r.bypass={from:r.travel,to:end,offset,ramp:clamp(gap*.85,6,26)}
-    if(clearance(r,near,end-r.travel)===Infinity)return true
+    if(clearance(r,near,end-r.travel)===Infinity&&holds(r))return true
   }
   r.bypass=null
+  if(gap>AIM&&pushable(h.a,u)){
+    firm.length=0
+    for(const other of near)if(!pushable(other.a,u))firm.push(other)
+    takeEnd(r,firm,h,end+AIM,clamp(gap*.85,6,26))
+  }
   return false
+}
+// A wreck that is pushed at its middle goes on ahead for ever. At one end it
+// turns out of the way. So choose that line early, and drive up to it straight:
+// whoever swings out while he pushes jams the wreck against the next one.
+const AIM=12,GRASP=.7,WIDEST=4.2
+const firm=[],ends=[0,0]
+function takeEnd(r,near,h,end,ramp){
+  const p=course(r,r.travel,probe),{fx,fz}=p
+  const beside=(h.p.x-p.x)*-fz+(h.p.z-p.z)*fx,reach=(Math.abs(fx)>.5?h.z:h.x)+r.width-GRASP
+  ends[0]=beside-Math.sign(beside||1)*reach
+  ends[1]=beside+Math.sign(beside||1)*reach
+  for(const offset of ends){
+    if(Math.abs(offset)>WIDEST)continue
+    r.bypass={from:r.travel,to:end,offset,ramp}
+    if(clearance(r,near,end-r.travel)===Infinity&&holds(r))return
+  }
+  r.bypass=null
+}
+// Only where nothing else lies beside it, a wreck may go sideways.
+function swingOut(r,near,push){
+  const leg=legAt(r,r.travel),end=r.travel+2*r.half+22
+  if(!push.car||r.bypass||r.cooldown>0||leg.radius||leg.slip||end>leg.from+leg.length)return
+  r.cooldown=.4
+  const {length}=near
+  near.push(...push.others)
+  takeEnd(r,near,push.car,end,8)
+  near.length=length
 }
 // Behind someone who drives the same way there is more room than the gap.
 function leadRun(r,gap){
@@ -98,9 +135,9 @@ function leadRun(r,gap){
   return moving&&v>0?v*v/18:-Math.min(gap*.6,KEEP)
 }
 
-function bypass(r,near,gap,room) {
+function bypass(u,r,near,gap,room) {
   if(gap===Infinity)return false
-  if(r.travel<r.lead)return sidestep(r,near,gap)
+  if(r.travel<r.lead)return sidestep(u,r,near,gap)
   // A pair of smooth lane changes can go around a stopped car where the
   // opposite lane or shoulder is clear. Never change lanes inside a turn.
   if(r.skid || r.bypass || r.cooldown>0 || gap<9 || gap>22)return false
@@ -221,12 +258,12 @@ function stage(r,u,time){
   r.staged=time+.72
 }
 
-function reopen(r,near,remaining){
+function reopen(u,r,near,remaining){
   // Only release the brakes for a genuinely clear approach. The entire
   // proposed lane change is tested before the vehicle backs up to start it.
   const gap=clearance(r,near,Math.min(remaining,25))
   r.cooldown=0
-  if(gap===Infinity||bypass(r,near,gap,remaining-r.merge)){
+  if(gap===Infinity||bypass(u,r,near,gap,remaining-r.merge)){
     r.reverseTo=null
     r.backed=false
     return true
@@ -239,7 +276,7 @@ function reopen(r,near,remaining){
   if(!onStreet(start,localGrid(r.target.z)))return false
   if(clearance(trial,near,r.travel-from)!==Infinity)return false
   const space=clearance(trial,near,25)
-  if(!bypass(trial,near,space,trial.length-from-trial.merge))return false
+  if(!bypass(u,trial,near,space,trial.length-from-trial.merge))return false
   r.reverseTo=from
   return true
 }
@@ -356,9 +393,9 @@ export function driveUnit(arena,u,dt) {
     return
   }
   if(u.stopped&&!r.skid&&(!r.staged||arena.time<r.staged))return
-  const remaining=r.length-r.travel
+  const remaining=r.length-r.travel,underway=r.travel<r.lead
   const near=surroundings(arena,u,r)
-  if(r.skid&&u.reversing){
+  if(r.skid&&u.reversing&&!underway){
     r.reverseTo=null
     stage(r,u,arena.time)
   }
@@ -368,7 +405,7 @@ export function driveUnit(arena,u,dt) {
       return
     }
     if(r.staged){
-      if(!reopen(r,near,remaining)){
+      if(!reopen(u,r,near,remaining)){
         r.staged=arena.time+.72
         return
       }
@@ -384,9 +421,10 @@ export function driveUnit(arena,u,dt) {
   }
   r.cooldown-=dt
   if(r.bypass && r.travel>=r.bypass.to)r.bypass=null
-  const underway=r.travel<r.lead
+  const push=underway?shove(arena,u,r,near,course(r,r.travel,probe),dt):null
   let gap=clearance(r,near,Math.min(remaining,underway?Math.max(25,u.speed**2/(2*r.brake)+12):25))
-  if(bypass(r,near,gap,remaining-r.merge))gap=Infinity
+  if(push)swingOut(r,near,push)
+  if(!push&&bypass(u,r,near,gap,remaining-r.merge))gap=Infinity
   else if(underway)gap+=leadRun(r,gap)
   const room=Math.min(gap,remaining,r.skid?Infinity:footRoom(arena,u,r),r.decks?.length?deckRoom(r):Infinity)
   let target=Math.min(underway?hurry(r,(u.due??0)+2-arena.time):r.cruise,Math.sqrt(2*r.brake*room))
@@ -395,12 +433,13 @@ export function driveUnit(arena,u,dt) {
     target=Math.min(target,Math.sqrt(4.3*r.radius+2*r.brake*entry))
   }
   if(!underway&&(r.bypass || r.travel>(r.mergeAt??r.length-r.merge)))target=Math.min(target,r.curb?7:10)
+  if(push)target=Math.min(target,push.speed)
   const before=r.skid?r.skid.speed:u.speed
   const speed=u.stopped?0:before+clamp(target-before,-r.brake*dt,r.accel*dt)
   // During a lane change only the longitudinal component of ground speed
   // advances the route. Wheel rotation uses the full distance travelled.
   const scale=r.scale??1
-  const ds=Math.min(room,Math.max(0,speed*dt*scale))
+  const ds=Math.min(room,push?push.room:Infinity,Math.max(0,speed*dt*scale))
   r.travel+=ds
   const p=course(r,r.travel)
   if(r.skid){
@@ -425,18 +464,18 @@ export function driveUnit(arena,u,dt) {
   r.waiting=u.speed<.1?r.waiting+dt:0
   // Past a car that cannot give more room a driver takes it by centimetres.
   if(underway&&r.waiting>.5&&r.block&&flows(r.block))r.tight=r.travel+2*r.half+8
-  if(r.skid){
-    // A wreck against the chassis can keep it from ever straightening out.
-    // The crew then gets out where it stands.
-    if(r.waiting>2.45&&!u.stopped)stage(r,u,arena.time)
-    return
-  }
   // A queued truck can unload from the forward cab even if its geometric
   // center is a couple of metres behind the requested stopping radius.
   const cabDistance=distance(r.target,u.p)-Math.min(2,r.half*.5)
   // Far from the scene nobody gets out. Look for another way instead.
   if(underway&&(r.out||cabDistance>59)){
     reconsider(arena,u)
+    return
+  }
+  if(r.skid){
+    // A wreck against the chassis can keep it from ever straightening out.
+    // The crew then gets out where it stands.
+    if(r.waiting>2.45&&!u.stopped)stage(r,u,arena.time)
     return
   }
   // A full-width collapse cannot clear like traffic. Stage on the safe
