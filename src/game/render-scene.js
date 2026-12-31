@@ -38,6 +38,7 @@ import {ResidentBatch} from './resident-batch.js'
 import {StreetProps,treeView,treeLevel,fittings} from './street-props.js'
 import {farSectors} from './far-sectors.js'
 import {towerModel,towerCasters,mountedCasters} from './tower-parts.js'
+import {castStorey} from './window-holes.js'
 import {PANELS,ROAD,OUTLINE,HULLS} from './movers.js'
 import {GroundLight} from './ground-light.js'
 import {Sightlines} from './occlusion.js'
@@ -125,9 +126,9 @@ export class SceneBatches{
     this.camera(cam)
     const eye=cam.position,detail=quality==='high'?2:quality==='medium'?1:0
     for(const g of this.far)g.visible=this.visible(g.center.x-eye.x,g.center.y-eye.y,g.center.z-eye.z,g.radius)
+    this.placeStoreys(arena.indoors)
     this.placeTowers(arena,eye,detail)
     this.placeRuins(arena,eye,detail)
-    this.placeStoreys(arena.indoors)
     this.placeBridges()
     // What was set loose leaves the resident lists in the frame it moves.
     this.props.track(arena)
@@ -194,16 +195,18 @@ export class SceneBatches{
     for(const storey of this.storeys.keys())if(!indoors.storeys.has(storey)){
       this.storeys.delete(storey)
       this.world.put(storey)
+      this.shadowCity.put(storey)
       this.recast(storey.b)
     }
     // Before its furniture is there, a storey has version 0 and nothing to draw.
     for(const storey of indoors.storeys)if((this.storeys.get(storey)??0)!==storey.version){
       this.storeys.set(storey,storey.version)
       this.world.put(storey,draft.reset().parts(storey.parts)??draft)
+      this.shadowCity.put(storey,castStorey(draft.reset(),storey.b,storey))
       this.recast(storey.b)
     }
   }
-  // The sun finds other holes in a tower now.
+  // The rest of the tower casts a shadow without its open storeys.
   recast(b){for(const entry of this.towers)if(entry.b===b)entry.recast=true}
   // Deposits grow independently. Only the models that gained a layer are
   // built again.

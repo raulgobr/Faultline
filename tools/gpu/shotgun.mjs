@@ -33,21 +33,34 @@ const setup=`(async()=>{
     const f=face(b,21.9,x,4)
     if(f&&solidWall(arena.physics.ray(f.eye,down,40)))store('stone',f,1.7)
   }
+  if(spots.wall){
+    // The same wall two storeys higher, from across the street.
+    const {eye,target}=spots.wall,p=vec(...target).add(vec(0,8,0))
+    spots.far={eye:list(vec(...eye).add(vec(0,8,22))),target:list(p)}
+    spots.farClose={eye:list(p.clone().add(vec(.6,.1,2.6))),target:list(p)}
+  }
   store('glass',first(b=>!b.residential,17.7,1.2,6),5)
   store('shop',first(b=>!b.residential,1.7,1.4,8),7)
   for(const car of arena.cars){
     if(car.kind!=='car'||car.quay||car.speed)continue
-    const target=car.p.clone().add(vec(0,.3,0))
+    const target=car.p.clone().add(vec(0,-.12,0))
     const eye=car.p.clone().add(vec(3.6,.9,2.6).applyQuaternion(car.q))
     const line=target.clone().sub(eye),hit=arena.physics.ray(eye,line.clone().normalize(),20,null,true)
     if(hit?.obj!==car)continue
     run.car=car
     spots.car={eye:list(eye),target:list(target)}
+    spots.carClose={eye:list(target.clone().addScaledVector(line,-.42)),target:list(target)}
     break
   }
   return Object.keys(spots)
 })()`
 const aim=spot=>({eval:`lab.aim(run.spots.${spot}.eye,run.spots.${spot}.target),1`})
+// The empty shells next to the car.
+const lying=`(()=>{
+  const {p}=run.arena.shotgun.shells.list.filter(a=>a.resting&&a.bornAt>0).sort((a,b)=>b.bornAt-a.bornAt)[0]
+  run.spots.shells={eye:[p.x+.5,p.y+.62,p.z+.6],target:[p.x,p.y,p.z]}
+  return 1
+})()`
 const hold={eval:'run.car.velocity=run.car.speed=0,1'}
 
 export const shotgun=[
@@ -68,11 +81,14 @@ export const shotgun=[
   {tick:49,weapon:8},held('brick-1','brick'),seen('brick-1-close','brickClose'),
   ...shoot(52),held('brick-2','brick'),
   aim('wall'),...shoot(80),held('wall-1','wall'),seen('wall-1-close','wallClose'),
+  aim('far'),...shoot(80),seen('far-1-close','farClose'),
   aim('stone'),...shoot(80),held('stone-1','stone'),seen('stone-1-close','stoneClose'),
   aim('glass'),...shoot(3),held('glass-flash','glass'),
   {tick:49,weapon:8},held('glass-1','glass'),seen('glass-1-close','glassClose'),
   ...shoot(52),held('glass-2','glass'),
   aim('shop'),...shoot(6),held('shop-flash','shop'),{tick:60,weapon:8},held('shop-1','shop'),
-  hold,aim('car'),...shoot(3),held('car-flash','car'),{tick:49,weapon:8},held('car-1','car'),
-  ...shoot(52),...shoot(52),held('car-3','car')
+  hold,aim('car'),...shoot(3),held('car-flash','car'),{tick:49,weapon:8},held('car-1','car'),seen('car-1-close','carClose'),
+  ...shoot(52),...shoot(52),held('car-3','car'),seen('car-3-close','carClose'),
+  {eval:lying},
+  seen('shells','shells',40)
 ]
