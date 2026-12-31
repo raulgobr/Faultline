@@ -9,7 +9,7 @@ import {breakMix} from './debris.js'
 // with it. Nobody is hurt: the bay is never one over the street.
 const PANES=3.4               // metres around the place where the wall is struck
 const ROOF=.42,FIRE=.3,POWER=.22
-const BLACKOUT=70             // metres
+const BLACKOUT=50             // seconds, then its block has light again
 const wall=vec(),side=vec()
 
 export function strikeRoof(arena,target,rng,rain=1){
@@ -23,7 +23,7 @@ export function strikeRoof(arena,target,rng,rain=1){
     if(rng()<ROOF)openRoof(arena,tower,p)
   })
   if(rng()<FIRE*(1.3-.6*rain))arena.emit('ignite',p.clone().setY(roofOf(tower)),1.3)
-  if(rng()<POWER)arena.power?.cut?.(tower.x,tower.z,BLACKOUT)
+  if(rng()<POWER)arena.power?.cut?.(tower.x,tower.z,0,BLACKOUT)
 }
 const roofOf=b=>b.top+.2
 
