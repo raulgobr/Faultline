@@ -11,6 +11,7 @@ import { bridgeBlast } from './bridge-damage.js'
 import { boatBlast } from './boat-damage.js'
 import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
 import { SLOT as SHOTGUN, fireShell, advanceShotgun } from './shotgun.js'
+import { SLOT as CHARGES } from './charges.js'
 import { intercept } from './missiles.js'
 import { advanceShell } from './tank-gun.js'
 import { launchVector, leadPath, markStrike } from './sighting.js'
@@ -127,6 +128,11 @@ export function trigger(arena,origin,dir,weapon,fire,dt=stepSize){
   }
   if (weapon===SHOTGUN) return fireShell(arena,origin,dir)
   arena.cooldowns[weapon] = TOOLS[weapon].cooldown
+  if (weapon===CHARGES) {
+    arena.charges?.use(origin,dir)
+    arena.waitForRelease = true
+    return
+  }
   if (weapon===0) {
     arena.projectiles.push({kind:'impulse', p:origin.clone(), v:dir.clone().multiplyScalar(156), life:2.7})
     arena.emit('shoot',origin.clone(),1,dir)
