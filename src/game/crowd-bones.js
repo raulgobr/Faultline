@@ -362,7 +362,7 @@ export class BodyPool{
   }
   // `o` is the number beside the place of the first bone.
   describe(person,style,look,o){
-    const {rows,model}=this,{figure}=person
+    const {rows,model}=this,{figure}=person,{wear}=model
     rows[o+ABOUT.SIZE*8]=style.size
     rows[o+ABOUT.SHOULDERS*8]=style.width/model.width
     rows[o+ABOUT.WAIST*8]=look.waist
@@ -370,9 +370,9 @@ export class BodyPool{
     rows[o+ABOUT.SKIN*8]=look.complexion
     // A hat too far away for a thing of its own.
     rows[o+ABOUT.HAIR*8]=this.plain&&!this.fine&&look.hat?look.hatColor:style.hair
-    rows[o+ABOUT.COAT*8]=style.coat
-    rows[o+ABOUT.LEGS*8]=look.bareShins&&look.skirt?look.skirt:style.pants
-    rows[o+ABOUT.SHOES*8]=style.shoe
+    rows[o+ABOUT.COAT*8]=wear?wear.coat:style.coat
+    rows[o+ABOUT.LEGS*8]=wear?wear.legs:look.bareShins&&look.skirt?look.skirt:style.pants
+    rows[o+ABOUT.SHOES*8]=wear?wear.shoes:style.shoe
     rows[o+ABOUT.SEED*8]=look.seed
     rows[o+ABOUT.DUST*8]=figure?.dust??0
     rows[o+ABOUT.COVERAGE*8]=person.coverage??1

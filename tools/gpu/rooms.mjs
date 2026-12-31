@@ -4,7 +4,7 @@ const still=(name,eye,target,fov=72,extra={})=>({shot:name,eye,target,fov,...ext
 // Walk the player into a storey the way the game does, and note a camera for
 // each of its rooms: the first room of a use is called "office", the next
 // "office1" and so on.
-const open=(index,f)=>`(async()=>{
+export const open=(index,f)=>`(async()=>{
   const {floorPlan}=await import('/src/game/floor-plan.js')
   const {arena,player}=run,b=arena.city.towers.find(b=>b.index===${index}),plan=floorPlan(b),{core}=plan
   if(renderer.arena!==arena){renderer.setLook('day');renderer.enter(arena)}
@@ -41,7 +41,7 @@ const open=(index,f)=>`(async()=>{
   return {b:b.index,size:b.nx+'x'+b.nz,style:made.style.kind,state:made.style.state,parts:made.parts.length,worst:+worst.toFixed(1),
     storeys:arena.indoors.storeys.size,count}
 })()`
-const spot=(name,at,fov=78,extra={})=>({shot:name,spot:at,fov,...extra})
+export const spot=(name,at,fov=78,extra={})=>({shot:name,spot:at,fov,...extra})
 // A camera in front of one resident of the storey, `away` metres off and `aside`
 // radians round from where he looks. `nth` counts those on a chair, or those
 // on their feet.

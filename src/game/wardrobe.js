@@ -13,8 +13,10 @@ export const UNIFORM={engine:0x493d32,patrol:0x20324c,apc:0x687052,truck:0x6d6a4
 export function wardrobe(role,rng){
   const pick=list=>seededChoice(rng,list)
   const suit=rng()<.24, uniform=UNIFORM[role], pants=uniform||pick(PANTS), skin=pick(SKIN)
+  // Light shoes never go with a suit.
+  const shoes=kind=>kind<.52?0x242326:kind<.68?0x4a3123:kind<.81?0x382a22:suit?0x242326:0xb6b4ae
   return {skin,hair:pick(DARK.has(skin)?DARK_HAIR:HAIR),pants,coat:uniform||(suit?pants:pick(COATS)),
-    shoe:uniform||rng()<.81?0x242326:0xb6b4ae,long:rng()<.3,short:!suit&&rng()<.29,
+    shoe:uniform?0x242326:shoes(rng()),long:rng()<.3,short:!suit&&rng()<.29,
     guard:rng()<.41,suit,bag:!suit&&rng()<.27?pick(PANTS):0,
     size:.926+rng()*.161,width:uniform?.415:.356+rng()*.081}
 }
