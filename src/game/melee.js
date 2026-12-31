@@ -82,6 +82,9 @@ function cast(arena,m,eye,dir,range,yaw,pitch){
     return true
   }
   if(!hit)return false
+  // In a room there is always a wall or a screen at the edge of a stroke. What
+  // the blade only brushes does not save somebody straight ahead.
+  if(!hit.person&&bladeRay(arena,eye,dir,range)?.person)return false
   if(m.kind==='katana'&&(hit.bodyPart==='arm'||hit.bodyPart==='leg')){
     m.graze??={hit,dir:swingAxis.clone()}
     return false

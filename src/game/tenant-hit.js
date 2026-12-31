@@ -1,6 +1,6 @@
 import {H,vec,quat} from './common.js'
 import {personContact} from './person-contact.js'
-import {posture,tenantsOf,alarmOf,present} from './tenants.js'
+import {posture,tenantsOf,alarmOf,present,floorless} from './tenants.js'
 import {loosen} from './indoor-damage.js'
 
 // The residents of open storeys have a pose but no place in the grid of the
@@ -53,7 +53,7 @@ function unseat(crowd,t){
   const {seat,storey:s,pose}=t
   if(!seat.on||pose.seated<.4||!crowd.arena.addRubble)return
   const chair=s.made.loose.find(a=>!a.on&&Math.hypot(a.p.x-seat.p.x,a.p.z-seat.p.z)<.3)
-  if(chair)t.chair=loosen(crowd.arena,s,{thing:chair},vec(-pose.face.x*1.8,.3,-pose.face.z*1.8))
+  if(chair)t.chair=loosen(crowd.arena,s,{thing:chair},vec(-pose.face.x*3.2,.3,-pose.face.z*3.2))
   else t.sofa=s.made.solids.find(a=>around(a,seat))??null
 }
 // Does somebody on this seat sit inside the solid `a`, deeper than on its top?
@@ -65,7 +65,9 @@ const around=({p,s,q},seat)=>{
 // From here on this resident is a person of the crowd.
 export function embody(crowd,t){
   if(t.person)return t.person
-  const {resident,pose,storey:s}=t,a=t.person=crowd.add(pose.p.clone())
+  const {resident,storey:s}=t
+  // A blast also finds those who have never been drawn, and so have no pose.
+  const pose=posture(t,crowd.eye,crowd.time,alarmOf(crowd,s),0),a=t.person=crowd.add(pose.p.clone())
   if(resident.trip)resident.trip.cancelled=true
   resident.trip=null
   crowd.occupants.status(resident,'active')
@@ -83,6 +85,18 @@ export function embody(crowd,t){
   unseat(crowd,t)
   scare(crowd,s,a.p)
   return a
+}
+
+// Something of this storey has just broken. Who sat in a bay that is gone falls
+// with its floor, or lies hurt under the open sky when the floor is still there.
+export function spill(crowd,s,hurt){
+  const list=s.tenants
+  if(!crowd||!list)return
+  for(let i=list.length-1;i>=0;i--){
+    const t=list[i]
+    if(t.lost||present(s,t)||t.resident.away)continue
+    hurt(embody(crowd,t),floorless(s,t.bay))
+  }
 }
 
 // Whoever is left in this storey screams and gets down.

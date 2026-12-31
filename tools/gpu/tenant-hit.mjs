@@ -26,15 +26,15 @@ const face=(away,{on=true,use=null,round=beside,low=false}={})=>({eval:`(async()
   }
   return 'nobody in the open'
 })()`})
-const moments=[4,8,12,18,36,90,240]
+const moments=[4,8,12,18,36,90,900]
 const film=(name,weapon)=>[
   {shot:'fall-'+name+'-0',spot:'low',fov:66},{tick:1,fire:1,weapon},
   ...moments.flatMap((n,i)=>[{tick:n,weapon},{shot:'fall-'+name+'-'+(i+1),spot:'low',fov:66}])]
 export const tenantHit=[
   {tick:2},{eval:open(21,3)},{tick:2},face(2.4),...film('desk',8),
   face(2.4,{low:true}),...film('knee',8),
-  face(5),...film('rocket',0),
+  {eval:open(21,0)},{tick:2},face(3,{use:'lobby',round:before}),...film('lobby',4),
   {eval:open(26,2)},{tick:2},face(2.6,{round:before}),...film('sofa',8),
   face(1.5,{round:before}),...film('sword',5),
-  {eval:open(21,0)},{tick:2},face(3,{on:false,use:'lobby',round:before}),...film('lobby',4)
+  face(5,{round:before}),...film('rocket',0)
 ]
