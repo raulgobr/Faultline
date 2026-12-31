@@ -42,14 +42,14 @@ const driving=[
   ['Machine gun of a tank',keys('E')],
   ["Handbrake / ship's horn",keys('Space')]
 ]
-const places=[
+const places=touch=>[
   ['Tanks','Plaza beside the start'],
   ['Ships','South quay'],
   ['Cars','Any street'],
   ['Petrol stations','Two quays, Northbank'],
   ['Way in','Any front door'],
   ['Way to the roof','Up the stairs'],
-  ['All vehicles','On the map '+keys('M')]
+  ['Tanks, ships and petrol','On the map'+(touch?'':' '+keys('M'))]
 ]
 const tip=(title,text)=>`<p class="tip">${title?`<b>${title}</b> • `:''}${text}</p>`
 
@@ -59,7 +59,7 @@ export function controlsPage(touch,icon,buttons){
     touch?'':keys(i+1)+' '}${tool.name}${tool.reach?` <small>${tool.reach} m</small>`:''}</b>${tool.detail}</span></li>`
   return `
     <div class="guide">${table('Movement',movement,'keys')}${table('Actions',actions,'keys')}
-      <div>${table('In a vehicle',driving,'keys')}${table('Where to find it',places)}</div></div>
+      <div>${table('In a vehicle',driving,'keys')}${table('Where to find it',places(touch))}</div></div>
     ${touch?tip('','Drag on the left side to move and on the right to aim. Tap a slot to equip it. Use the large button to fire or strike.')+
       `<ul class="touch-guide">${buttons.map(([,image,label])=>`<li>${icon(image)}${label}</li>`).join('')}</ul>`:''}
     <h3>Weapons and powers</h3>

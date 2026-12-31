@@ -5,6 +5,7 @@ import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
 import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
 import {makeCraftHUD} from './hud-craft.js'
 import {controlsPage} from './help.js'
+import {makeRoom} from './hud-room.js'
 
 const icons = {
   report:'<path d="M4 20V12H8V20ZM10 20V4H14V20ZM16 20V8H20V20Z"/>',
@@ -132,17 +133,9 @@ function placeMark(el,p,view,atEdge=false){
   }
   return spot
 }
-// Everything with words in it. Texts that move over the screen stay off these.
-export const texts=['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft',
-  'prompts','toast','hints','collapse-note','timer','tally','frame-meter']
-function covers(node){
-  const a=node.getBoundingClientRect()
-  return texts.some(id=>{
-    const b=$(id).getBoundingClientRect()
-    return b.width>0&&b.height>0&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom
-  })
-}
-function impactHUD(state){
+// The marker of the meteor is a ring of 27 pixels, and its text stands 13 above.
+const RING=13.5,ABOVE=26.5
+function impactHUD(state,room){
   const {weapon,spread,view,meteor,strikes,simTime}=state
   const gun=weapon===4&&!state.holding,pellets=weapon===SHOTGUN&&!state.holding
   const ring=$('dispersion')
@@ -166,12 +159,34 @@ function impactHUD(state){
   const spot=placeMark(guide,meteor?.p,view,true)
   if(spot){
     guide.classList.toggle('early',meteor.early)
-    guide.classList.toggle('left',spot.x>65)
-    guide.classList.toggle('right',spot.x<35)
+    const side=spot.x>65?-1:spot.x<35?1:0
+    guide.classList.toggle('left',side<0)
+    guide.classList.toggle('right',side>0)
     const title=meteor.early?'Intercept':meteor.live?'Inbound':'Impact'
-    const label=guide.firstElementChild,seen=covers(label)?'hidden':''
+    const label=guide.firstElementChild
     write(label, title+'  '+Math.round(meteor.distance)+' m')
-    if(label.style.visibility!==seen)label.style.visibility=seen
+    const free=room(label,spot.x*innerWidth/100-side*RING,spot.y*innerHeight/100-ABOVE,side,state.time)
+    if(label.style.visibility!==(free?'':'hidden'))label.style.visibility=free?'':'hidden'
+  }
+}
+
+// The condition of what was hit. Rubble falls on things all over the city, so it
+// takes a place in the picture, or a shot of the player that landed there just now.
+const SIGHT=350,SPLASH=12
+const inPicture=(p,view)=>p.distanceTo(view.eye)<SIGHT&&!!projectSight(p,view)
+function makeContactText(){
+  let latest=null,shown=null,own=false
+  return ({response:r,view,strikes})=>{
+    const contact=r?.contact
+    if(contact!==latest){
+      latest=contact
+      const shot=!!contact&&strikes.some(s=>s.p.distanceTo(contact.p)<SPLASH)
+      // A hit that nobody sees leaves the one that is being shown alone.
+      if(!contact||shot||inPicture(contact.p,view)){shown=contact;own=shot}
+    }
+    if(!shown||shown.until<=r.arena.time||!own&&!inPicture(shown.p,view))return ''
+    const {kind,hp,maxHp,failing}=shown
+    return unitName(kind)+(hp<=0?'  /  Destroyed':failing?'  /  Losing control':'  /  '+Math.ceil(100*hp/maxHp)+'%')
   }
 }
 
@@ -219,7 +234,7 @@ function makeHUD(){
   const slots=[...$('tools').children]
   const trigger=$('touch').firstElementChild
   const [maskButton,rideButton]=[...$('touch').children].slice(-2)
-  const vehicle=makeCraftHUD()
+  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom()
   let lastWeapon=-1, lastTouch, lastHint, lastStars=-1, lastTrigger, lastMask=false
   return (state,touch)=>{
     const {view,score,weapon,cooldowns,holding,slow,flying,tether,hit,height,firing,time,target,locked,craft,mask} = state
@@ -268,7 +283,7 @@ function makeHUD(){
     const tool=TOOLS[weapon]
     if(!tool.reach||holding)$('hit').style.opacity=weapon===1||weapon===2?hit||0:0
     const bladeContact=bladeHUD(state,tool)
-    impactHUD(state)
+    impactHUD(state,room)
     const chain=score.chainTime>0&&score.chain
     $('collapse-note').hidden=!chain
     if(chain)write($('collapse-note'),'Chain collapse   /   '+chain.buildings+' buildings  ·  '+chain.floors+' floors')
@@ -317,9 +332,7 @@ function makeHUD(){
     const seat=!!(craft||state.near)
     if(rideButton.hidden===seat)rideButton.hidden=!seat
     const grab=target&&!craft?(touch?'Grab ':'E  •  Grab ')+target:''
-    const contact=r?.contact
-    const fresh=contact&&contact.until>r.arena.time
-    const damaged=fresh?unitName(contact.kind)+(contact.hp<=0?'  /  Destroyed':contact.failing?'  /  Losing control':'  /  '+Math.ceil(100*contact.hp/contact.maxHp)+'%'):''
+    const damaged=contactText(state)
     const aim=state.throwState
     const release=aim==='blocked'?'Throw blocked':aim==='pulling'?'Pulling in':touch?'Tap grab to throw':'E  •  Throw clear'
     $('prompt').classList.toggle('blocked',aim==='blocked')

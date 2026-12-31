@@ -122,6 +122,35 @@ test('an ambulance and a landing craft look different from everything that hunts
   assert.equal(draw(c=>landing(c,{...craft,gone:true},1)).list.length,0)
 })
 
+test('a landing craft shows at the edge of the overview before it reaches the south quay',t=>{
+  const craft={p:vec(40,0,350),q:rot(0,1.57),hp:200,ramp:0,cargo:[]},crew={kind:'truck',hp:90,p:craft.p,v:vec(),aboard:craft}
+  const {map,arena,player}=chart(t,{landings:[craft]}),half=300,seen=[]
+  arena.response={units:[crew]}
+  // The square goes from 0 to 600 on the page. Where is something red, in these pixels?
+  const watch=()=>{
+    const r=recorder(),c=map.full
+    let view=null
+    seen.length=0
+    for(const name of ['save','restore','translate','fill'])c[name]=(...a)=>r.c[name](...a)
+    // The first transform of a picture is that of the city, the second is for the names.
+    c.setTransform=(s,b,d,e,x,z)=>{view??={r:600/s,x:600/s-x/s,z:600/s-z/s}}
+    Object.defineProperty(c,'fillStyle',{configurable:true,get:()=>r.c.fillStyle,set:v=>{r.c.fillStyle=v}})
+    map.draw(arena,player,true)
+    for(const a of r.list)if(a.tint===color.enemy&&a.by==='path')seen.push([(a.x-view.x)/view.r*half+half,(a.y-view.z)/view.r*half+half])
+    return seen
+  }
+  const [[x,y],...more]=watch()
+  // One mark: the hull stands for the trucks on it.
+  assert.equal(more.length,0)
+  assert.ok(x>300&&x<340&&y>575&&y<597)
+  // In the picture it is where it is, and gone when it is far out.
+  craft.p.set(-290,0,-300)
+  assert.equal(watch().length,1)
+  assert.ok(seen[0][0]>100&&seen[0][0]<150&&seen[0][1]>240&&seen[0][1]<290)
+  craft.p.set(40,0,900)
+  assert.equal(watch().length,0)
+})
+
 test('police and army can be told apart',()=>{
   const outline=kind=>{
     const r=recorder()

@@ -770,7 +770,7 @@ export class Response {
     if(u.kind==='fighter'&&!u.crashed){
       wound(this,u,p,amount,dir)
       if(amount>8){
-        this.contact={kind:u.kind,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:this.arena.time+(u.failing?1.55:.59)}
+        this.contact={kind:u.kind,p:u.p,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:this.arena.time+(u.failing?1.55:.59)}
         this.arena.award(u.p,35)
       }
       return
@@ -780,7 +780,7 @@ export class Response {
     if(aircraft && u.hp>0 && !u.failing)this.loseControl(u,dir)
     if(amount>8){
       const duration=u.hp>0&&!u.failing ? .59 : 1.55
-      this.contact={kind:u.kind,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:this.arena.time+duration}
+      this.contact={kind:u.kind,p:u.p,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:this.arena.time+duration}
     }
     if(u.hp>0){
       if(!aircraft&&contactImpulse)deflectUnit(u,contactImpulse,p)
