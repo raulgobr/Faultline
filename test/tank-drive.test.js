@@ -4,7 +4,7 @@ import {place,tankRun} from './helpers/tank.js'
 import {vec} from '../src/game/common.js'
 import {heap} from '../src/game/ruins.js'
 import {floorPlan} from '../src/game/floor-plan.js'
-import {intact} from '../src/game/indoor-damage.js'
+import {intact} from '../src/game/indoor-pieces.js'
 
 const pace=u=>Math.hypot(u.v.x,u.v.z)
 const heading=q=>Math.atan2(2*q.y*q.w,1-2*q.y*q.y)

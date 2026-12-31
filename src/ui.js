@@ -137,7 +137,9 @@ function placeMark(el,p,view,atEdge=false){
 const RING=13.5,ABOVE=26.5
 function impactHUD(state,room){
   const {weapon,spread,view,meteor,strikes,simTime}=state
-  const gun=weapon===4&&!state.holding,pellets=weapon===SHOTGUN&&!state.holding
+  // With something in hand or at the gun of a tank, none of the tools can be fired.
+  const stowed=state.holding||state.craft?.armed
+  const gun=weapon===4&&!stowed,pellets=weapon===SHOTGUN&&!stowed
   const ring=$('dispersion')
   ring.hidden=!pellets&&(!gun||spread<.0004)
   // Where nine pellets go, whatever the lens of the player.
@@ -156,7 +158,7 @@ function impactHUD(state,room){
     el.style.opacity=clamp((strike.time+.36-simTime)/.23,0,1)
   }
   const guide=$('meteor-mark')
-  const spot=placeMark(guide,meteor?.p,view,true)
+  const spot=placeMark(guide,stowed?null:meteor?.p,view,true)
   if(spot){
     guide.classList.toggle('early',meteor.early)
     const side=spot.x>65?-1:spot.x<35?1:0
@@ -227,7 +229,7 @@ function makeHUD(){
   $('touch').innerHTML=touchControls.map(([code,image,label])=>
     `<button class="touch-control" data-key="${code}" aria-label="${label}">${icon(image)}</button>`).join('')
   $('tools').innerHTML=TOOLS.map((tool,i)=>
-    `<button class="slot" data-key="Digit${i+1}" aria-label="${tool.name}" aria-keyshortcuts="${i+1}" title="${i+1} · ${tool.name}" style="--power:${cssColor(tool.color)}">
+    `<button class="slot${tool.reach?' sharp':''}" data-key="Digit${i+1}" aria-label="${tool.name}" aria-keyshortcuts="${i+1}" title="${i+1} · ${tool.name}" style="--power:${cssColor(tool.color)}">
       <span class="recharge"></span><span class="key">${i+1}</span>${icon(tool.icon)}<span class="cool"></span>
     </button>`).join('')
   $('loadout').style.setProperty('--slots',TOOLS.length)
@@ -312,7 +314,7 @@ function makeHUD(){
       write(slot.lastElementChild,load&&TOOLS[i].cooldown>1?seconds.toFixed(1):'')
     })
     write($('motion'),[slow?'Slow motion':'',tether?'Grappling':'',weapon===4&&state.overheat>0?'Cooling':''].filter(Boolean).join(' • '))
-    $('barrel').hidden=weapon!==4
+    $('barrel').hidden=weapon!==4||!!craft?.armed
     if(weapon===4)$('barrel').firstElementChild.style.transform=`scaleX(${state.heat||0})`
     const driving=vehicle(state,touch)
     const symbol = driving?'wheel':flying?'flight':'ground'

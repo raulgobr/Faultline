@@ -43,8 +43,6 @@ function walling(a,f,layout,put){
   box(-half,half,head,H)
   for(const [x0,x1] of piers(a.s.x,f,layout))box(x0,x1,sill,head)
 }
-// Shadow of one pane.
-const castPane=(batch,a,f,layout)=>walling(a,f,layout,(p,s,q)=>batch.add('box',p,s,q))
 // What is still solid of a pane that has lost its glass. One can climb
 // through the rest.
 export function emptyFrame(a,b,f){
@@ -52,18 +50,19 @@ export function emptyFrame(a,b,f){
   walling(a,f,windowRow(b,f),(p,s,q)=>left.push({p:p.clone(),s:s.clone(),q}))
   return left
 }
-// Everything in a storey that stands open to the player and keeps out the sun.
-export function castStorey(batch,b,{f,row,plan,made}){
-  const layout=windowRow(b,f)
+// Everything in a storey that stands open to the player and keeps out the sun,
+// as far as it is still there. See indoor-pieces.js for the two lists.
+export function castStorey(batch,b,{f,row,shell,goods}){
+  const layout=windowRow(b,f),put=(p,s,q)=>batch.add('box',p,s,q)
   if(!row.scar)batch.add('box',row.slab.p,row.slab.s)
   for(const t of row.tiles)if(t.alive){
     if(row.scar)batch.add('box',t.slab.p,t.slab.s)
-    for(const a of t.parts)if(isPane(a))castPane(batch,a,f,layout)
+    for(const a of t.parts)if(isPane(a))walling(a,f,layout,put)
     else if(a.pillar)batch.add('box',a.p,a.s,a.q)
   }
-  const y=b.base+f*H
-  for(const w of plan.walls(f))if(row.tiles[w.i*b.nz+w.j]?.alive)
-    batch.add('box',at.set((w.x0+w.x1)/2,y+(w.y0+w.y1)/2,(w.z0+w.z1)/2),size.set(w.x1-w.x0,w.y1-w.y0,w.z1-w.z0))
-  for(const a of made.solids)batch.add('box',a.p,a.s,a.q)
+  for(const pieces of [shell,goods])for(const piece of pieces){
+    const {solid,bay,wall,thing}=piece
+    if(solid&&(wall||piece.goods&&!thing)&&row.tiles[bay]?.alive)put(solid.p,solid.s,solid.q)
+  }
   return batch
 }
