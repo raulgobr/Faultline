@@ -58,12 +58,17 @@ export function waterTower({h=24,d=8.6}={}){
 }
 
 // Loose things.
+const DRUMS=[paint.blue,paint.rust,paint.teal,paint.red,paint.amber]
+const drum=(x,y,z,color)=>[can(x,y+.44,z,.58,.88,color,M.METAL,'drum'),can(x,y+.3,z,.6,.04,paint.dull,M.METAL,'drum'),can(x,y+.6,z,.6,.04,paint.dull,M.METAL,'drum')]
+// Four on a pallet each, what is left over stands beside them.
 export function barrels(kit,x,z,n){
-  const colors=[paint.blue,paint.rust,paint.teal,paint.red,paint.amber]
-  for(let i=0;i<n;i++){
-    const color=colors[Math.floor(kit.rng()*colors.length)]
-    kit.prop('drum',x+(i%3)*.66+kit.rng()*.08,z+Math.floor(i/3)*.66,vec(.58,.88,.58),[can(0,.44,0,.58,.88,color,M.METAL,'drum'),can(0,.3,0,.6,.04,paint.dull,M.METAL,'drum'),can(0,.6,0,.6,.04,paint.dull,M.METAL,'drum')]).mass=.09
+  const shade=()=>DRUMS[Math.floor(kit.rng()*DRUMS.length)]
+  for(let i=0;i<n>>2;i++){
+    const parts=[box(0,.07,0,1.3,.14,1.3,0x7a6040,M.WOOD)],color=shade()
+    for(const [u,w] of [[-1,-1],[1,-1],[-1,1],[1,1]])parts.push(...drum(u*.31,.14,w*.31,kit.rng()<.75?color:shade()))
+    kit.prop('pallet',x+i%2*1.55,z+(i>>1)*1.6,vec(1.3,1.02,1.3),parts,rot(0,kit.rng()*.16)).mass=.4
   }
+  for(let i=0;i<n%4;i++)kit.prop('drum',x-1+kit.rng()*.2,z+i*.8,vec(.58,.88,.58),drum(0,0,0,shade())).mass=.09
 }
 export function pipeStack(kit,x,z,turn=0){
   const parts=[box(-2,.1,0,.2,.2,2.4,0x6b5136,M.WOOD),box(2,.1,0,.2,.2,2.4,0x6b5136,M.WOOD)]

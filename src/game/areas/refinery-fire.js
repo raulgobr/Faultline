@@ -47,6 +47,7 @@ class Works{
     if(now>=this.look){
       this.look=now+LOOK
       this.watch()
+      if(this.alight.length)this.follow()
       if(this.pools.length)this.warm()
       if(this.brands.length)this.land(now)
     }
@@ -62,7 +63,18 @@ class Works{
   watch(){
     for(const v of this.vessels){
       if(v.state!==COLD)continue
-      if(v.shell.some(m=>!m.standing))this.breach(v)
+      let whole=true
+      for(let i=0;i<v.shell.length&&whole;i++)whole=v.shell[i].standing
+      if(!whole)this.breach(v)
+    }
+  }
+  // A sphere without its legs rolls away, and its fire goes with it.
+  follow(){
+    for(const v of this.alight){
+      const w=v.kind==='oil'?null:v.m.wreck
+      if(!w?.body)continue
+      v.fire.copy(w.p)
+      v.p.set(w.p.x,v.p.y,w.p.z)
     }
   }
   breach(v){
