@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BOAT_CODE,boatParts,boatsAt,courses} from '../src/game/boats.js'
+import {BOAT_CODE,boatParts,boatsAt,courses,vessels} from '../src/game/boats.js'
 import {MAT as M} from '../src/game/common.js'
 import {WATER} from '../src/game/world.js'
 import {district} from '../src/game/district.js'
@@ -49,6 +49,6 @@ test('no boat runs into a pier, a bridge or a wall',()=>{
 
 test('every part of a boat names its course',()=>{
   const parts=boatParts()
-  assert.ok(parts.length>40&&parts.length<160)
-  assert.deepEqual(new Set(parts.map(a=>-BOAT_CODE-a.canyon)),new Set(courses.keys()))
+  assert.ok(parts.length>40&&parts.length<180)
+  assert.deepEqual(new Set(parts.map(a=>-BOAT_CODE-a.canyon)),new Set(vessels.keys()))
 })

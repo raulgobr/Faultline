@@ -50,7 +50,7 @@ function city(scene,sound){
     arena.response?.event(kind,p,size)
     // Shots leave the muzzle. A distant listener never hears them up close.
     if(!scene.own&&['shoot','auto','throw'].includes(kind))return
-    sound.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj)
+    sound.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
   })
   arena.fx=fx
   arena.crowd=new Crowd(arena)
@@ -112,9 +112,9 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
     }
   }
   const sound={
-    play(kind,p,size,obj){
+    play(kind,p,size,obj,dir){
       const before=nodes.started,at=Array.isArray(p)?point(p):p
-      timed(()=>audio.play(kind,at,size,obj))
+      timed(()=>audio.play(kind,at,size,obj,Array.isArray(dir)?point(dir):dir))
       count(kind,'sent')
       if(deferred)return
       if(nodes.started>before)count(kind,'heard')
@@ -132,7 +132,7 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
   if(scene.shooter)aim(player,scene.shooter,scene.aim||scene.volley[0])
   const updates=[],frames=[],script=(scene.script||[]).slice(),units=actors(),missiles=actors()
   // In a simulated scene the simulation must not see what the scene flies.
-  const heard=scene.sim&&(scene.units||scene.missiles)?Object.create(arena,{response:{value:{}}}):arena
+  const heard=scene.sim&&(scene.units||scene.missiles||scene.state)?Object.create(arena,{response:{value:{}}}):arena
   let accumulator=0,tick=0
   const advance=k=>{
     const t=k*dt,started=performance.now()
@@ -158,7 +158,8 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
         tick++
       }
     }
-    if(heard!==arena)Object.assign(heard.response,{shots:arena.response.shots,
+    scene.state?.(t,{arena:heard,player,eye,dt})
+    if(heard!==arena)Object.assign(heard.response,{player,shots:arena.response.shots,
       units:[...arena.response.units,...units(scene.units?.(t)||[])],missiles:missiles(scene.missiles?.(t)||[])})
     const speed=scene.fly?.(t)??0
     eye.addScaledVector(dir,speed*dt)

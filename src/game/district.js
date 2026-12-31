@@ -4,11 +4,15 @@ import { businesses, inscriptions } from './labels.js'
 import { waterfront, park, furniture } from './boroughs.js'
 import { northbank } from './northbank.js'
 import {roads} from './harbor.js'
+import {openSlips} from './slipway.js'
 import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
 import {FAR,farShore} from './far-shore.js'
 import {boatParts} from './boats.js'
+import {quayParts} from './vessels.js'
 import {dressStreets} from './street-plan.js'
+import {petrolStations} from './petrol-lots.js'
+import {fitRoof,pierced,slabPieces} from './openings.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 // Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
@@ -170,15 +174,22 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
   return b
 }
 
+// A slab, or what the stairwell of an open tower leaves of it.
+function floor(result,b,row,slab){
+  const pieces=pierced(b,row)&&slabPieces(slab,b.well)
+  if(pieces)result.push(...pieces)
+  else result.push(slab)
+}
+
 export function intactParts(b, from=0) {
   const result=[]
   for(let f=from; f<b.rows.length;f++){
     const row=b.rows[f]
     for(const t of row.tiles) if(t.alive){
       result.push(...t.parts)
-      if(row.scar)result.push(t.slab)
+      if(row.scar)floor(result,b,row,t.slab)
     }
-    if(!row.scar)result.push(row.slab)
+    if(!row.scar)floor(result,b,row,row.slab)
   }
   result.push(...b.crown)
   return result
@@ -369,7 +380,7 @@ function bridges(city) {
   city.bridges=[]
   city.boats=boatParts()
   const fixed=city.fixed
-  fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER))
+  fixed.push(part(0,-3.65,0,4100,.1,4100,0x466573,M.WATER),...quayParts())
   // Local -Z points toward the far shore, whose blocks come from far-shore.js.
   for(let k=0;k<4;k++){
     const shore=[], road=roads[k]
@@ -429,5 +440,8 @@ export function district({expanded=true}={}) {
   dressStreets(city)
   bridges(city)
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
+  petrolStations(city)
+  openSlips(city)
+  for(const b of city.towers)fitRoof(b)
   return city
 }
