@@ -1,8 +1,8 @@
 // Usage: node tools/audio/sheet.mjs [pack|name[,name]] [--out=file.png] [--seed=11] [--columns=4]
 // Paints recordings without a browser and shows them as one sheet of
 // spectrograms, 20 Hz to 11 kHz on a log axis with the level on top of each.
-// Prints peak, loudness, spectrum, the step at both ends and at the seam of a
-// loop, and the milliseconds that painting took. Names go row by row.
+// Prints peak, loudness, spectrum, the step at the end or at the seam of a loop,
+// and the milliseconds that painting took. Names go row by row.
 import {deflateSync} from 'node:zlib'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {dirname,resolve} from 'node:path'
@@ -57,10 +57,11 @@ names.forEach((name,cell)=>{
   reseed(Number(args.seed||11))
   const began=performance.now(),data=paint(entry),ms=performance.now()-began,n=data.length,{s,l}=draw(cell,data,entry.rate),b=bands(s)
   samples+=n*(entry.count||1)
-  // How far the wave jumps at its ends, next to its usual step.
-  let usual=0
-  for(let i=1;i<n;i++)usual+=Math.abs(data[i]-data[i-1])
-  const jump=x=>(x/(usual/n+1e-9)).toFixed(1),seam=entry.count?jump(Math.abs(data[n-1])):jump(Math.abs(data[0]-data[n-1]))
+  // How far the wave jumps at its ends, next to its own largest step. A seam
+  // of more than 1 would click.
+  let steepest=1e-9
+  for(let i=1;i<n;i++)steepest=Math.max(steepest,Math.abs(data[i]-data[i-1]))
+  const seam=(Math.abs(entry.count?data[n-1]:data[0]-data[n-1])/steepest).toFixed(2)
   console.log(name.padEnd(11),`${entry.seconds.toFixed(1)} s x${entry.count||1}`.padEnd(9),`${ms.toFixed(0)} ms`.padStart(6),
     `peak ${l.peak.toFixed(2)} rms ${db(l.rms**2).toFixed(1)}`,JSON.stringify(b),`centre ${centroid(s)}`,`${entry.count?'end':'seam'} ${seam}`,data.some(x=>!Number.isFinite(x))?'BROKEN':'')
 })
