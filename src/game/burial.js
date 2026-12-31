@@ -11,6 +11,7 @@ import {driverImpact} from './drivers.js'
 // stays where it is, drawn and solid, but no longer moves or costs anything.
 const mostWedged=90
 const touch=.03
+const LONG=7
 const passing=3.5
 const under=(o,{p,s})=>Math.abs(o.p.x-p.x)<s.x*.5-.2&&Math.abs(o.p.z-p.z)<s.z*.5-.2
 
@@ -31,7 +32,8 @@ export function engulf(arena,ruin,step){
 
 // Rubble and cars go under once they are half covered. Anything taller stands
 // or lies in the pile until little more than its tip shows.
-const sinks=(o,top)=>o.p.y+(o.rubble||o.vehicle?0:halfExtent(o.s,o.q,UP)*.7)<top
+// A long beam is never gone altogether.
+const sinks=(o,top)=>!(o.kind==='structure'&&Math.max(o.s.x,o.s.y,o.s.z)>LONG)&&o.p.y+(o.rubble||o.vehicle?0:halfExtent(o.s,o.q,UP)*.7)<top
 
 // The masonry of a piece counts for the pile that it is stuck in.
 function load(ruin,o){

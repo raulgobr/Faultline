@@ -229,6 +229,7 @@ function follow(arena,s,contacts){
   abandon(arena,s)
   meetBridge(arena,s)
   if(!s.body)return
+  arena.structures?.under(s)
   if(s.stale)lighten(arena,s)
   if(!s.body||fail(arena,s))return
   drawFront(arena,s)

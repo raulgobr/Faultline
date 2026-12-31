@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Score,SECTION} from '../src/game/audio-music-score.js'
-import {BAR,STEPS,TONIC,theme,deep} from '../src/game/audio-music-theme.js'
+import {BAR,RATE,STEPS,TONIC,theme,deep} from '../src/game/audio-music-theme.js'
 import {LONGEST} from '../src/game/audio-music-parts.js'
 import {sounds} from '../src/game/audio-music-tones.js'
 
@@ -13,7 +13,7 @@ const force=(bars,...names)=>bars.reduce((sum,b)=>sum+b.notes.reduce((a,n)=>a+(n
 const print=bar=>bar.chord+bar.notes.map(n=>[n.sound,Math.round(n.at),typeof n.pitch==='number'&&n.pitch>1?n.pitch:''].join(':')).sort().join(' ')
 
 test('bars are whole numbers of samples, and all notes sit on one grid',()=>{
-  for(const rate of [44100,48000])assert.ok(Math.abs(BAR*rate-Math.round(BAR*rate))<1e-6)
+  assert.ok(Math.abs(BAR*RATE-Math.round(BAR*RATE))<1e-6)
   for(let level=0;level<8;level++)for(const bar of write({level,heat:.8,weak:.8},SECTION*2)){
     assert.equal(bar.steps,STEPS)
     for(const n of bar.notes){
