@@ -179,7 +179,7 @@ function motorPool(kit){
 function stores(kit){
   slab(kit,-574,-399,-524,-355,GRAVEL,M.MARK,ROAD-.008)
   put(kit,camouflage(),-565,-389);put(kit,camouflage(),-552,-388,.12);put(kit,camouflage(),-565,-366,-.08)
-  kit.vehicle('truck',-565,-389,Math.PI)
+  kit.vehicle('truck',-565,-389,Math.PI,{under:3.4})
   for(const [i,z] of [-394,-386.5].entries())put(kit,container(i?0x8f8566:OLIVES[0],kit,i?null:'FORT CALDER'),-532,z,TURN)
   put(kit,container(OLIVES[1],kit,'RESTRICTED AREA'),-532,-394,TURN,.22+2.6)
   put(kit,container(OLIVES[2],kit),-541.5,-394,TURN)
