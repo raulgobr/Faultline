@@ -4,6 +4,7 @@ import {chassis,mountHull,releaseHull,rollHull,rightHull} from './tank-drive.js'
 import {guns,workGuns} from './tank-gun.js'
 import {ram} from './tank-ram.js'
 import {NAMES,leaveStanding,throwOut} from './garage.js'
+import {warnOthers} from './car-road.js'
 
 // Tanks and armored carriers, see pilot.js for what a handler has to do. The empty
 // ones at the army posts are free to take. A crew is thrown out first.
@@ -20,6 +21,9 @@ const seats={tank:vec(0,.95,-.2),apc:vec(0,1.02,-.4)}
 // Seconds between two puffs behind the tracks at full speed, and where they rise.
 const PUFF=.13,heels={tank:vec(1.43,-1.1,3.1),apc:vec(1.27,-1.25,3)}
 
+// A stop as hard as this, in metres per second, is heard, and what it costs.
+const THUD=2.6,BRUISE=.45
+
 const gap=vec(),inverse=quat(),heel=vec()
 // Distance from a point to the box of a vehicle, wherever it is turned to.
 function outside(u,eye){
@@ -27,7 +31,8 @@ function outside(u,eye){
   gap.set(Math.max(0,Math.abs(gap.x)-u.s.x*.5),Math.max(0,Math.abs(gap.y)-u.s.y*.5-1),Math.max(0,Math.abs(gap.z)-u.s.z*.5))
   return gap.length()
 }
-const usable=u=>!!chassis[u.kind]&&!!u.body&&u.hp>0&&!u.wrecked&&!u.submerged
+// Not while a landing craft carries it.
+const usable=u=>!!chassis[u.kind]&&!!u.body&&u.hp>0&&!u.wrecked&&!u.submerged&&!u.aboard
 
 function nearest(u,eye,best){
   if(Math.abs(u.p.x-eye.x)>12||Math.abs(u.p.z-eye.z)>12||!usable(u))return best
@@ -49,6 +54,24 @@ function raise(arena,craft,dt){
   arena.emit('trackDust',heel.applyQuaternion(u.q).add(u.p).clone(),ground.rough<.9?2.2:1,u.v,u)
 }
 
+// The solver has stopped the hull: whatever that was did not give way.
+const lost=vec(),way=vec()
+function thud(arena,craft){
+  const {obj:u}=craft,pace=Math.hypot(u.v.x,u.v.z)
+  if(pace<THUD)return
+  way.copy(u.v).setY(0).divideScalar(pace)
+  const loss=-lost.copy(u.body.linvel()).sub(u.v).dot(way)
+  if(loss<THUD)return
+  const at=u.p.clone().addScaledVector(way,u.s.z*.5)
+  arena.emit('impact',at,clamp(1.5+loss*.4,2,5),way.clone().negate(),u)
+  craft.strike(loss*loss*BRUISE,at)
+}
+
+// Where the bow will be in half a second. The tower there opens, see indoors.js.
+function lookAhead({obj:u,speed,bow}){
+  bow.set(0,.6,-Math.sign(speed||1)*u.s.z*.5-speed*.55).applyQuaternion(u.q).add(u.p)
+}
+
 export const armour={
   find(arena,eye){
     let best=null
@@ -63,6 +86,8 @@ export const armour={
     if(!usable(u))return null
     if(!u.offDuty)throwOut(arena,u)
     arena.response?.surrender?.(u)
+    // A tank that drives off with a stranger is worth a patrol.
+    arena.response?.report?.(0)
     const velocity=vec().copy(u.body.linvel())
     Object.assign(u,{military:true,offDuty:true,dislodged:true,stopped:false,reversing:false,route:null,crew:null,
       driven:true,settleAt:0,settle:0,fired:0})
@@ -70,16 +95,18 @@ export const armour={
     u.mount=guns[u.kind].mount
     mountHull(arena,u,velocity)
     const maxHp=ARMOR[u.kind]
-    return {maxHp,hp:Math.max(1,maxHp*u.hp/(u.maxHp||u.hp)),armed:true,carry:0,v:vec(),
+    return {maxHp,hp:Math.max(1,maxHp*u.hp/(u.maxHp||u.hp)),armed:true,carry:0,v:vec(),bow:u.p.clone(),horn:0,look:0,
       gun:{wait:.4,pause:0,rounds:0,asked:0,off:0,ready:0,limited:false},state:{}}
   },
   step(arena,player,craft,controls,dt){
     const u=craft.obj,{state}=craft
+    thud(arena,craft)
+    if(player.craft!==craft)return
     if(!rightHull(arena,u,dt,state)){
       craft.ground=rollHull(arena,u,controls,dt,state)
       ram(arena,u,craft.ground,controls.forward,!!controls.side,dt,state)
-      if(state.jolt){craft.jolt=state.jolt;state.jolt=0}
       raise(arena,craft,dt)
+      warnOthers(arena,craft,dt)
     }
     u.v.copy(u.body.linvel())
     craft.v.copy(u.v)
@@ -90,6 +117,11 @@ export const armour={
     u.viewDistance=craft.eye.distanceTo(u.p)
     workGuns(arena,player,craft,controls,dt)
     player.eye.copy(seats[u.kind]).applyQuaternion(u.q).add(u.p)
+    lookAhead(craft)
+    // What it cost to break a column, last of all: at zero the player is out of it.
+    const {jolt}=state
+    state.jolt=0
+    if(jolt)craft.strike(jolt,u.p.clone())
   },
   view(player,craft,view,arena){
     chase(arena,craft,view,cameras[craft.obj.kind])

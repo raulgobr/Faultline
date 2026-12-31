@@ -10,8 +10,12 @@ const START=.17,HANDS=.29,HOLD=.36,OVER=.95
 export const fright={jolt:0,hands:0,side:0,ahead:0,back:0,stumble:0,down:0,up:0}
 const ramp=x=>smooth(clamp(x,0,1))
 
-export function frighten(a,pose,who,now){
+// Nothing of the kind.
+export function compose(){
   fright.jolt=fright.hands=fright.back=fright.stumble=fright.down=0
+}
+export function frighten(a,pose,who,now){
+  compose()
   const age=a.jolt>0?now-a.jolt:OVER
   if(age>=0&&age<OVER){
     // Where it came from, seen from this person: 1 is their left, or ahead.

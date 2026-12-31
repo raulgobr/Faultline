@@ -1,20 +1,93 @@
-"""Clothes: cut from the smooth hull of the body, widened and hemmed."""
+"""Clothes: cut from the smooth hull of the body, widened, draped and hemmed."""
 import numpy as np
-from piece import Piece, Shape, COAT, TROUSERS, SHOES, AS_PAINTED, triangles, unit
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial import cKDTree
 from anatomy import ramp
-from atlas import TOPS, SLEEVES, LEGS, SHOE
+from cloth import drape
+from piece import Piece, Shape, COAT, TROUSERS, triangles, unit
+
+
+class Girth:
+    """How far the trunk reaches in every direction at every height. Cloth hangs
+    from chest and shoulder blades instead of following the waist."""
+
+    def __init__(self, points):
+        self.heights = np.arange(.80, 1.48, .01)
+        self.angles = np.arange(72) / 72 * 2 * np.pi
+        a, r = self.polar(points)
+        key = lambda a, y: np.stack([np.sin(a) * .15, np.cos(a) * .15, y], -1)
+        d, i = cKDTree(key(a, points[:, 1])).query(key(*np.meshgrid(self.angles, self.heights, indexing='ij')), k=5)
+        w = 1 / np.maximum(d, .002) ** 2
+        self.radius = (r[i] * w).sum(-1) / w.sum(-1)
+
+    @staticmethod
+    def middle(y):
+        return np.interp(y, [.8, .957, 1.1, 1.4], [0, 0, .005, .02])
+
+    def polar(self, p):
+        dz = p[:, 2] - self.middle(p[:, 1])
+        return np.arctan2(p[:, 0], dz) % (2 * np.pi), np.hypot(p[:, 0], dz)
+
+    def hanging(self, slope, start=1.30, soft=2.):
+        """slope: how much closer to the body the cloth gets per metre down."""
+        out = self.radius.copy()
+        step = self.heights[1] - self.heights[0]
+        for j in range(len(self.heights) - 2, -1, -1):
+            if self.heights[j] < start:
+                out[:, j] = np.maximum(out[:, j], out[:, j + 1] - slope * step)
+        out = gaussian_filter1d(out, soft, axis=0, mode='wrap')
+        return gaussian_filter1d(out, 1.5, axis=1, mode='nearest')
+
+    def look(self, table, a, y):
+        i = a / (2 * np.pi) * 72
+        j = np.clip((y - self.heights[0]) / .01, 0, len(self.heights) - 1.001)
+        i0, j0 = np.floor(i).astype(int), np.floor(j).astype(int)
+        fi, fj = i - i0, j - j0
+        at = lambda p, q: table[(i0 + p) % 72, j0 + q]
+        return (at(0, 0) * (1 - fi) + at(1, 0) * fi) * (1 - fj) + (at(0, 1) * (1 - fi) + at(1, 1) * fi) * fj
 
 
 class Tailor:
-    """The hull of one body with the measures that every garment needs."""
+    """The hull of one body with the measures that every garment needs, and
+    everything that is worn already."""
 
-    def __init__(self, source, body):
-        self.body = body
-        self.joints = body.joints
-        skin = triangles(source.faces['body'])
-        self.shape = Shape(body.points, skin)
+    def __init__(self, source, body, seed=1):
+        self.body, self.joints, self.seed = body, body.joints, seed
+        self.skin = triangles(source.faces['body'])
         hull = Piece('cloth', body.points, triangles(source.faces['helper-tights']), np.zeros((len(body.points), 2)), body.weights, detail=1.).compact()
         self.hull = hull.subdivide()
+        _, arm = self.arm(self.hull.points, self.hull.weights)
+        self.girth = Girth(self.hull.points[arm < .35])
+        self.layers = [(body.points, self.skin)]
+        self.shape = self.bare = Shape(body.points, self.skin)
+        ids = np.unique(self.skin)
+        self.near = cKDTree(body.points[ids]), body.weights[ids]
+        self.trunk = None
+
+    def cover(self, pieces):
+        """What is made after this goes over these pieces."""
+        fine = [p.subdivide() if p.name.startswith(('shoe', 'sole')) else p for p in pieces]
+        self.layers += [(p.points, p.tris) for p in fine]
+        base = np.cumsum([0] + [len(p) for p, _ in self.layers])
+        self.shape = Shape(np.concatenate([p for p, _ in self.layers]), np.concatenate([t + b for (_, t), b in zip(self.layers, base)]))
+        return pieces
+
+    def lay(self, piece):
+        """What collars rest on: bare skin and one smooth layer, without its hems."""
+        n = len(self.body.points)
+        neck = self.skin[(self.body.points[self.skin][:, :, 1] > 1.40).all(1)]
+        self.ground = Shape(np.concatenate([self.body.points, piece.points]), np.concatenate([neck, piece.tris + n]))
+
+    def follow(self, p, k=8):
+        """Weights of the skin next to every point."""
+        d, i = self.near[0].query(np.reshape(p, (-1, 3)), k=k)
+        w = 1 / np.maximum(d, .004)[..., None] ** 2
+        out = (self.near[1][i] * w).sum(1) / w.sum(1)
+        return out / out.sum(1, keepdims=True)
+
+    def rigid(self, p):
+        """One row of weights for a stiff thing fixed at p."""
+        return self.follow(np.reshape(p, (1, 3)), 24)[0]
 
     def arm(self, p, w):
         """0 at the shoulder, 1 at the elbow, 2 at the wrist, and how much arm it is."""
@@ -23,98 +96,277 @@ class Tailor:
         t = np.zeros(len(p))
         for side, a in ((left, 5), (~left, 8)):
             u, v = j[a + 1] - j[a], j[a + 2] - j[a + 1]
-            upper = (p - j[a]) @ u / (u @ u)
-            lower = (p - j[a + 1]) @ v / (v @ v)
-            t = np.where(side, np.where((upper < 1) & (lower < .3), np.minimum(upper, 1 + lower * 0), 1 + np.maximum(lower, 0)), t)
+            upper, lower = (p - j[a]) @ u / (u @ u), (p - j[a + 1]) @ v / (v @ v)
+            t = np.where(side, np.where((upper < 1) & (lower < .3), upper, 1 + np.maximum(lower, 0)), t)
         return t, w[:, 5:11].sum(1)
 
-    def around_arm(self, p):
+    def arm_axis(self, p, t):
+        """The nearest place on the line from shoulder to elbow to wrist, and its direction."""
         j = self.joints
-        s = np.zeros(len(p))
-        for left, a in ((True, 5), (False, 8)):
-            side = (p[:, 0] > 0) == left
-            t, _ = self.arm(p, np.zeros((len(p), 17)))
-            k = np.clip(t, 0, 2)[:, None]
-            axis = np.where(k < 1, j[a] + (j[a + 1] - j[a]) * k, j[a + 1] + (j[a + 2] - j[a + 1]) * (k - 1))
-            d = p - axis
-            angle = np.arctan2(d[:, 0] * (1 if left else -1), d[:, 2]) / (2 * np.pi)
-            s = np.where(side, angle, s)
-        return s % 1
+        k = np.clip(t, 0, 3)[:, None]
+        axis, way = np.zeros_like(p), np.zeros_like(p)
+        for side, a in ((p[:, 0] > 0, 5), (p[:, 0] <= 0, 8)):
+            u, v = j[a + 1] - j[a], j[a + 2] - j[a + 1]
+            place = np.where(k < 1, j[a] + u * k, j[a + 1] + v * (k - 1))
+            turn = ramp(k, .85, 1.15)
+            axis = np.where(side[:, None], place, axis)
+            way = np.where(side[:, None], unit(u) * (1 - turn) + unit(v) * turn, way)
+        return axis, unit(way)
+
+    def around_arm(self, p):
+        """0 at the side that rests against the body, .5 outside."""
+        t, _ = self.arm(p, np.zeros((len(p), 17)))
+        axis, _ = self.arm_axis(p, t)
+        d = p - axis
+        return np.arctan2(d[:, 2], -d[:, 0] * np.where(p[:, 0] > 0, 1, -1)) / (2 * np.pi) % 1
 
     def around_trunk(self, p):
-        # 0 in the middle of the back, .5 at the buttons.
-        z0 = np.interp(p[:, 1], [.8, .957, 1.1, 1.4], [.0, .0, .005, .02])
-        return (.5 + np.arctan2(p[:, 0], p[:, 2] - z0) / (2 * np.pi)) % 1
+        """0 in the middle of the back, .5 at the buttons."""
+        return (.5 + self.girth.polar(p)[0] / (2 * np.pi)) % 1
 
-    def top(self, *, cell, sleeve_cell, hem=.88, sleeve=1.93, ease=.012, arm_ease=.010, collar=1.478, neck=None, finish=COAT, name='top', smooth=6, detail=1.):
+    def tails(self, p, w, most):
+        """Below the waist a coat is one tube around the hips. Its front and back
+        give way to the thighs a little, more the lower it hangs."""
+        y = p[:, 1]
+        thigh = most * ramp(y, .985, .985 - .36 * most)
+        left = ramp(p[:, 0], -.075, .075)
+        own = np.zeros_like(w)
+        own[:, 0], own[:, 11], own[:, 14] = 1 - thigh, thigh * left, thigh * (1 - left)
+        k = ramp(y, 1.03, .95)[:, None] * (1 - ramp(w[:, 5:11].sum(1), .2, .6))[:, None]
+        return w * (1 - k) + own * k
+
+    def _sleeves(self, g, arm_ease, radius):
+        """Sleeves are tubes with at least the given radius at 0, 1 and 2."""
+        t, arm = self.arm(g.points, g.weights)
+        axis, way = self.arm_axis(g.points, t)
+        d = g.points - axis
+        d -= way * (d * way).sum(1, keepdims=True)
+        r = np.linalg.norm(d, axis=1)
+        want = np.maximum(r + arm_ease, np.interp(t, [.25, 1, 2], radius))
+        k = ramp(arm, .55, .97) * ramp(t, .12, .42)
+        # The outside of the shoulder is where the cloth rests.
+        rests = np.clip(d[:, 0] * np.where(g.points[:, 0] > 0, 1, -1) / np.maximum(r, 1e-6), 0, 1) * ramp(t, 1.0, .5)
+        want = want - (want - r - arm_ease) * rests * .8
+        grow = g.normal() * arm_ease * (ramp(arm, .3, .7) * (1 - k))[:, None]
+        g.points = g.points + d / np.maximum(r, 1e-6)[:, None] * ((want - r) * k)[:, None] + grow
+
+    def top(self, *, name='top', cell, sleeve_cell=None, finish=COAT, sleeve_finish=None, hem=.90, sleeve=2.0, neck=None, front=None, ease=.009, hang=.22,
+            arm=(.064, .056, .047), arm_ease=.004, flare=.0, tail=.45, long=.03, sleeve_long=.07, cuff=None, wave=None, pull=0., tuck=False, margin=.005, crumple=.0025, detail=1.):
+        """A garment for the trunk with sleeves. hem: height of its lower edge.
+        neck, front: functions of the points, negative where cloth is cut away."""
         g = self.hull.copy()
-        t, arm = self.arm(g.points, g.weights)
-        g = g.clip(np.where(arm > .5, 1, g.points[:, 1] - hem))
-        t, arm = self.arm(g.points, g.weights)
-        g = g.clip(np.where(arm > .5, sleeve - t, 1))
-        p = g.points
-        line = collar - p[:, 1] if neck is None else neck(p)
-        g = g.clip(np.where(np.abs(p[:, 0]) < .13, line, 1))
-        t, arm = self.arm(g.points, g.weights)
-        g.grow(ease * (1 - arm) + arm_ease * arm)
-        g.smooth(smooth, .5)
-        g.points = self.shape.push(g.points, ease * .45)
+        t, share = self.arm(g.points, g.weights)
+        g = g.clip(np.where(share > .5, 1, g.points[:, 1] - max(hem, .955)))
+        t, share = self.arm(g.points, g.weights)
+        g = g.clip(np.where(share > .5, min(sleeve, 1.93) - t, 1))
+        t, share = self.arm(g.points, g.weights)
+        g = g.clip(np.where(share < .5, (neck or crew())(g.points), 1))
+        g = g.clip(1.54 - g.points[:, 1])
+        self._sleeves(g, arm_ease, arm)
+        # The trunk: out to where the cloth would hang.
+        t, share = self.arm(g.points, g.weights)
+        body = 1 - ramp(share, .2, .75)
+        a, r = self.girth.polar(g.points)
+        want = self.girth.look(self.girth.hanging(hang), a, g.points[:, 1]) + ease
+        low = ramp(g.points[:, 1], 1.36, 1.28)
+        out = unit(g.points * [1, 0, 1] - np.stack([0 * a, 0 * a, self.girth.middle(g.points[:, 1])], 1))
+        g.points = g.points + out * (np.maximum(want - r, 0) * body * low)[:, None] + g.normal() * (np.minimum(ease, .009) * .6 * body * (1 - low))[:, None]
+        g.smooth(5, .5)
         for ring in g.loops():
-            g.hem(ring, depth=.022, inset=.005)
+            y = g.points[ring, 1].mean()
+            if share_of(self, g, ring) > .5 and sleeve > 1.93:
+                self._cuff(g, ring, sleeve)
+            elif y < 1.0 and hem < .955:
+                self._skirt(g, ring, hem, flare, wave)
+        g.weights = self.tails(g.points, g.weights, tail)
+        t, share = self.arm(g.points, g.weights)
+        _, way = self.arm_axis(g.points, t)
+        way = np.where(share[:, None] > .5, way, [0, 1., 0])
+        pin = np.maximum(ramp(g.points[:, 1], 1.33, 1.42) * (1 - ramp(share, .3, .6)), ramp(share, .4, .6) * ramp(t, .30, .05))
+        folds = np.where(share > .5, sleeve_long * (.35 + np.exp(-((t - 1.02) / .22) ** 2) + .7 * ramp(t, 1.6, 1.9)), long)
+        # Cloth is hardly elastic: it cannot sink further than its folds allow.
+        sag = np.where(share > .5, .004 + sleeve_long * .15, .003 + long * .30 * ramp(g.points[:, 1], 1.36, 1.0))
+        drape(g, self.shape, margin=margin, long=folds, wide=.0, axis=way, pin=pin, sag=sag, steps=70, bend=.2, crumple=crumple, seed=self.seed)
+        if pull:
+            self._gather(g, hem, pull)
+            g.points = self.shape.push(g.points, margin)
+        if sleeve > 1.93:
+            self._cuffs(g, arm, cuff)
+        g.smooth(1, .35)
+        g.points = self.shape.push(g.points, margin * .8)
+        if tuck:
+            self._tuck(g)
+        t, share = self.arm(g.points, g.weights)
+        whole = g.keep((share[g.tris] < .55).all(1))
+        self.solid = Shape(whole.points, whole.tris)
+        self.lay(whole)
+        if front is not None:
+            g = g.clip(np.where((g.points[:, 2] > .0) & (share < .5), front(g.points), 1))
+        close = g.points[:, 1] > 1.36
+        g.weights = np.where(close[:, None], g.weights * .3 + self.follow(g.points) * .7, g.weights)
+        self.top_piece = g.copy()
+        for ring in g.loops():
+            g.hem(ring, depth=.018, inset=.004)
         g.detail[:] = detail
-        t, arm = self.arm(g.points, g.weights)
-        body = g.clip(.5 - arm)
-        sleeves = g.clip(arm - .5)
-        top = collar + .02
-        body.chart = np.stack([self.around_trunk(body.points), np.clip((top - body.points[:, 1]) / (top - hem + .03), 0, 1)], 1)
+        return self._split(g, name, cell, sleeve_cell or cell, finish, sleeve_finish or finish, hem)
+
+    def _cuff(self, g, ring, sleeve):
+        p = g.points[ring]
+        t, _ = self.arm(p, g.weights[ring])
+        _, way = self.arm_axis(p, t)
+        way = unit(way.mean(0))
+        fore = np.linalg.norm(self.joints[7] - self.joints[6])
+        end = (sleeve - 1.93) * fore
+        g.extend(ring, lambda k, q, c: (q + way * end * k / 4, c), 4)
+
+    def _skirt(self, g, ring, hem, flare, wave):
+        p = g.points[ring]
+        rows = max(2, int(np.ceil((p[:, 1].mean() - hem) / .022)))
+
+        def place(k, q, c):
+            f = k / rows
+            a, _ = self.girth.polar(q)
+            far = np.full(len(a), 1 + flare * f)
+            if wave is not None:
+                count, height = wave
+                far = far + height * f ** 1.3 * (np.sin(a * count + .6 * np.sin(2 * a)) + .4 * np.sin(a * (count + 4) + 1))
+            return np.stack([q[:, 0] * far, q[:, 1] + (hem - q[:, 1]) * f, q[:, 2] * far], 1), c
+        g.extend(ring, place, rows)
+
+    def _gather(self, g, hem, pull):
+        """The ribbed edge of a hoodie or bomber jacket holds the cloth together."""
+        a, r = self.girth.polar(g.points)
+        body = g.weights[:, 5:11].sum(1) < .5
+        k = ramp(g.points[:, 1], hem + .075, hem + .045) * body
+        goal = self.girth.look(self.girth.hanging(.3), a, np.maximum(g.points[:, 1], .9)) + pull
+        flat = unit(g.points * [1, 0, 1])
+        g.points = g.points + flat * ((goal - r) * k)[:, None]
+
+    def _tuck(self, g):
+        """The lower end of a shirt goes inside the trousers."""
+        a, r = self.girth.polar(g.points)
+        goal = self.girth.look(self.girth.radius, a, g.points[:, 1]) + .002
+        k = ramp(g.points[:, 1], 1.040, 1.022) * (g.weights[:, 5:11].sum(1) < .5)
+        g.points = g.points + unit(g.points * [1, 0, 1]) * (np.minimum(goal - r, 0) * k)[:, None]
+
+    def _cuffs(self, g, arm, radius):
+        """Sleeves narrow towards the wrist, or end in a band of the given radius."""
+        t, share = self.arm(g.points, g.weights)
+        axis, way = self.arm_axis(g.points, t)
+        d = g.points - axis
+        d -= way * (d * way).sum(1, keepdims=True)
+        r = np.maximum(np.linalg.norm(d, axis=1), 1e-6)
+        want = np.interp(t, [1, 2], arm[1:])
+        k = ramp(t, 1.45, 1.92)
+        if radius:
+            want, k = radius, ramp(t, 1.70, 1.84)
+        k = k * (share > .5) * (r > want)
+        g.points = g.points + d * ((want / r - 1) * k)[:, None]
+
+    def _split(self, g, name, cell, sleeve_cell, finish, sleeve_finish, hem):
+        _, share = self.arm(g.points, g.weights)
+        body, sleeves = g.clip(.5 - share), g.clip(share - .5)
+        body.chart = np.stack([self.around_trunk(body.points), np.clip((1.50 - body.points[:, 1]) / (1.50 - hem), 0, 1)], 1)
         t, _ = self.arm(sleeves.points, sleeves.weights)
         sleeves.chart = np.stack([self.around_arm(sleeves.points), np.clip((t + .3) / 2.4, 0, 1)], 1)
-        for piece, c in ((body, cell), (sleeves, sleeve_cell)):
-            piece.period, piece.cell, piece.finish = 1, c, finish
+        for piece, c, f in ((body, cell, finish), (sleeves, sleeve_cell, sleeve_finish)):
+            piece.period, piece.cell, piece.finish = 1, c, f
         body.name, sleeves.name = name + '.body', name + '.sleeves'
+        self.trunk = Shape(body.points, body.tris)
         return [body, sleeves]
 
-    def trousers(self, *, cell, waist=1.0, hem=.075, ease=.010, finish=TROUSERS, name='legs', smooth=6, flare=.006):
+    def leg_axis(self, p):
+        j, y = self.joints, p[:, 1]
+        out = np.zeros_like(p)
+        for side, leg, sign in ((p[:, 0] > 0, 11, 1), (p[:, 0] <= 0, 14, -1)):
+            rows = [0, j[leg + 2][1], .30, j[leg + 1][1], j[leg][1], 1.05]
+            x = [j[leg + 2][0]] * 2 + [np.interp(.30, [j[leg + 2][1], j[leg + 1][1]], [j[leg + 2][0], j[leg + 1][0]]), j[leg + 1][0], j[leg][0], .075 * sign]
+            z = [j[leg + 2][2] - .012] * 2 + [np.interp(.30, [j[leg + 2][1], j[leg + 1][1]], [j[leg + 2][2], j[leg + 1][2]]) - .022, j[leg + 1][2] - .006, j[leg][2], 0]
+            at = np.stack([np.interp(y, rows, x), y, np.interp(y, rows, z)], 1)
+            out = np.where(side[:, None], at, out)
+        return out
+
+    def trousers(self, *, name='legs', cell, finish=TROUSERS, waist=1.02, under=None, hem=.052, ease=.007, tube=(.080, .072, .070), long=.08, tilt=.035, crumple=.003, margin=.005,
+                 bend=.2, blouse=None, detail=1.):
+        """tube: least radius of a leg at the thigh, the knee and the hem. under:
+        hem of a coat, the part that it hides is not made. blouse: radius of the
+        boots that the legs are tucked into."""
         g = self.hull.copy()
-        w = g.weights
-        _, arm = self.arm(g.points, w)
-        g = g.clip(np.where(arm > .3, -1, waist - g.points[:, 1]))
-        g = g.clip(g.points[:, 1] - hem)
+        _, share = self.arm(g.points, g.weights)
+        edge = waist if under is None else min(waist, under + .075)
+        g = g.clip(np.where(share > .3, -1, edge - g.points[:, 1]))
+        g = g.clip(g.points[:, 1] - max(hem, .15))
+        if hem < .15:
+            for ring in [r for r in g.loops() if g.points[r, 1].mean() < .3]:
+                axis = self.leg_axis(g.points[ring])
+                front = ramp((g.points[ring] - axis)[:, 2], -.02, .05)[:, None]
+                rows = max(3, round((.15 - hem) / .014))
+                g.extend(ring, lambda k, q, c: (q + [0, 1, 0] * (hem + tilt * front - q[:, 1:2]) * k / rows, c), rows)
+        p = g.points
+        d = (p - self.leg_axis(p)) * [1, 0, 1]
+        r = np.linalg.norm(d, axis=1)
+        y = p[:, 1]
+        want = np.maximum(r + ease, np.interp(y, [.05, .5, .74], tube[::-1]))
+        k = ramp(y, .84, .70)
+        g.points = p + d / np.maximum(r, 1e-6)[:, None] * ((want - r) * k)[:, None] + g.normal() * (ease * (1 - k))[:, None]
+        g.smooth(8, .5)
         y = g.points[:, 1]
-        g.grow(ease + flare * ramp(y, .5, .1))
-        g.smooth(smooth, .5)
-        g.points = self.shape.push(g.points, ease * .4)
+        extra = long * (.35 + .55 * ramp(y, .42, .12) + .8 * np.exp(-((y - .50) / .09) ** 2) + .5 * np.exp(-((y - .86) / .05) ** 2))
+        up = np.tile([0, 1., 0], (len(y), 1))
+        drape(g, self.shape, margin=margin, long=extra, wide=.01, axis=up, pin=ramp(y, edge - .05, edge - .01), sag=.004 + .032 * ramp(y, .80, .15), floor=.024, steps=80, bend=bend, crumple=crumple, seed=self.seed + 1)
+        if blouse:
+            d = (g.points - self.leg_axis(g.points)) * [1, 0, 1]
+            r = np.maximum(np.linalg.norm(d, axis=1), 1e-6)
+            g.points = g.points + d * ((blouse / r - 1) * ramp(g.points[:, 1], hem + .055, hem + .02))[:, None]
+        g.smooth(1, .35)
+        g.points = self.shape.push(g.points, margin * .8)
+        if under is not None:
+            # The hidden end keeps clear of the coat.
+            g.grow(-.016 * ramp(g.points[:, 1], edge - .055, edge - .01))
         for ring in g.loops():
-            g.hem(ring, depth=.02, inset=.004)
+            g.hem(ring, depth=.018, inset=.004)
+        g.detail[:] = detail
         out = []
-        for side, sign, leg in (('L', 1, 11), ('R', -1, 14)):
+        for side, sign in (('L', 1), ('R', -1)):
             half = g.clip(g.points[:, 0] * sign)
-            j = self.joints
-            y = half.points[:, 1]
-            cx = np.interp(y, [j[leg + 2][1], j[leg + 1][1], j[leg][1], 1.05], [j[leg + 2][0], j[leg + 1][0], j[leg][0], .075 * sign])
-            cz = np.interp(y, [j[leg + 2][1], j[leg + 1][1], j[leg][1], 1.05], [j[leg + 2][2], j[leg + 1][2], j[leg][2], 0])
-            d = half.points - np.stack([cx, y, cz], 1)
-            s = np.arctan2(d[:, 0] * sign, d[:, 2]) / (2 * np.pi) % 1
-            half.chart = np.stack([s, np.clip((waist - y) / (waist - hem + .02), 0, 1)], 1)
+            d = half.points - self.leg_axis(half.points + [sign * 1e-6, 0, 0])
+            # The seam runs along the inside of the leg.
+            s = np.arctan2(d[:, 2], -d[:, 0] * sign) / (2 * np.pi) % 1
+            half.chart = np.stack([s, np.clip((waist - half.points[:, 1]) / (waist - hem + .02), 0, 1)], 1)
             half.period, half.cell, half.finish, half.name = 1, cell, finish, name + '.' + side
             out.append(half)
         return out
 
-    def shoes(self, *, cell, top=.105, sole=.012, ease=.007, finish=SHOES, name='shoe'):
-        g = self.hull.copy()
-        g = g.clip(np.where(g.weights[:, [13, 16]].sum(1) > .02, top - g.points[:, 1], -1))
-        g.smooth(26, .6)
-        g.grow(ease)
-        p = g.points
-        p[:, 1] = np.where(p[:, 1] < .02, np.minimum(p[:, 1], .02) * .0 + np.maximum(p[:, 1] * .3, 0), p[:, 1])
-        for ring in g.loops():
-            g.hem(ring, depth=.02, inset=.004)
-        out = []
-        for side, sign, leg in (('L', 1, 11), ('R', -1, 14)):
-            f = (g.points[g.tris][:, :, 0] * sign > 0).all(1)
-            half = g.keep(f)
-            d = half.points - self.joints[leg + 2]
-            half.chart = np.stack([np.clip(.3 + d[:, 2] / .26, 0, 1), np.clip(1 - half.points[:, 1] / .12, 0, 1)], 1)
-            half.cell, half.finish, half.name = cell, finish, name + side
-            out.append(half)
-        return out
+
+def share_of(tailor, g, ring):
+    return tailor.arm(g.points[ring], g.weights[ring])[1].mean()
+
+
+def neck_middle(y):
+    """The neck leans forward: z of its middle at a height."""
+    return .005 + (y - 1.45) * .24
+
+
+def crew(wide=.070, deep=.069, down=0., back=1.476):
+    """A round neckline. down: how much lower it hangs in front, back: height
+    of its edge behind the neck."""
+    def cut(p):
+        z = p[:, 2] - neck_middle(p[:, 1])
+        far = np.hypot(p[:, 0] / wide, z / np.where(z > 0, deep + down, .046))
+        ring = np.where(p[:, 1] > 1.385, far - 1, 1) * .07
+        behind = np.where(np.abs(p[:, 0]) < wide * 1.5, back + .10 * np.abs(p[:, 0]) - p[:, 1], 1)
+        return np.minimum(ring, np.where(z < .012, behind, 1))
+    return cut
+
+
+def vee(bottom, top=1.45, half=.062, power=1.):
+    """The opening of a jacket that is closed by buttons at `bottom`."""
+    def cut(p):
+        k = np.clip((p[:, 1] - bottom) / (top - bottom), 0, 1.3)
+        return np.where(p[:, 1] > bottom, np.abs(p[:, 0]) - half * k ** power, .05)
+    return cut
+
+
+def apart(gap=.05, top=.055, height=1.45):
+    """The front of a jacket that is worn open."""
+    return lambda p: np.abs(p[:, 0]) - np.interp(p[:, 1], [.7, 1.1, height], [gap * 1.15, gap, top])
