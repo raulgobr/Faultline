@@ -34,8 +34,9 @@ layout(std140) uniform Frame{
 export const lightBlock=`
 layout(std140) uniform Lights{
   vec4 lightPlace[32]; // position, radius of influence in metres
-  vec4 lightPower[32]; // colour times intensity: radiance on a white wall 1 m away
-  ivec4 lightCount;    // x = number of lights, y = 1 when light 0 has a shadow map
+  vec4 lightPower[32]; // colour times intensity: radiance on a white wall 1 m away. a = how far the air shows it
+  ivec4 lightCount;    // number of lights, 1 when light 0 has a shadow map, the first beam, number of beams
+  vec4 lightBeam[32];  // way of a beam and the cosine of its half angle, below -1 for a bulb
 };
 `
 

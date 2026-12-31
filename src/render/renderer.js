@@ -10,6 +10,7 @@ import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
 import {IndoorLight} from './indoor-light.js'
 import {LampField} from './lamp-field.js'
+import {LampGlow} from './lamp-glow.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
@@ -65,6 +66,7 @@ export class Renderer{
     this.reflections=new Reflections(ctx)
     this.dust=new Dust(ctx)
     this.volume=new Volume(ctx,this)
+    this.glow=new LampGlow(ctx)
     this.particles=new Particles(ctx,this.geometry,this)
     this.post=new Post(ctx)
     this.scene=new SceneBatches()
@@ -240,6 +242,7 @@ export class Renderer{
     ctx.mark('volume')
     this.dust.update(frame)
     this.volume.render(frame,g,this.lighting.target)
+    this.glow.render(frame,g,this.lighting.target,this.lamps,[this.environment,this.dust])
     const seen=this.post.seen(frame,g,this.lighting.target)
     ctx.mark('particles')
     this.particles.render(frame,g,seen,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})

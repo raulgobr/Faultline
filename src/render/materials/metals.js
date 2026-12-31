@@ -142,7 +142,7 @@ void signSurface(inout Surface s){
     s.f0=mix(.04,.08,pane);
     float lit=step(.62,hash12(floor(cell)+floor(w.xz*.03)));
     lit*=mix(1.,step(.45,hash12(floor(cell/vec2(3.,1.))+4.4)),nightTime())*mains(w.xz);
-    s.emit=vec3(1.,.66,.33)*lit*pane*(.08+2.2*climate.x*lampLevel()*mix(1.,.6,nightTime()));
+    s.emit=vec3(1.,.66,.33)*lit*pane*(.08+2.2*climate.x*lampLevel()*mix(1.,.6,nightTime())*mix(1.,.45,hour.y));
     return;
   }
   // Letters are cut from a coverage mask. The camera shifts by a fraction of

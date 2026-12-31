@@ -552,9 +552,9 @@ export function createUI(actions,compatibility=false){
   renderFullscreen()
   show('menu')
   function cycleLighting(){
-    if(compatibility)return notify('Lighting options require WebGL 2')
-    const index=looks.indexOf(lighting(settings.look))
-    const next=looks[(index+1)%looks.length]
+    // Simple graphics only know daylight and a darker palette for night and storm.
+    const choices=compatibility?looks.filter(l=>l.id==='day'||l.night):looks
+    const next=choices[(choices.indexOf(lighting(settings.look))+1)%choices.length]
     settings.look=next.id
     change()
     notify(next.name)

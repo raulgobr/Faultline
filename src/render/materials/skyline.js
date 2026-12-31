@@ -274,7 +274,7 @@ void skylineSurface(inout Surface s){
   float on=mix(share,smoothstep(-.03,.03,share-roll*mix(1.,.86,dusk)),style==3.||style==4.?detail:suiteDetail);
   vec3 lamp=mix(vec3(1.,.63,.30),vec3(.92,.94,.90),(style==3.||style==4.?.15:.75)*own.w);
   float glow=(.35+.65*pane)*(1.-.55*drawn)*mix(.10,mix(.66,.62,climate.y),dusk);
-  s.emit+=lamp*(on*glow*glass*mix(1.,.55,still)*mains(w.xz));
+  s.emit+=lamp*(on*glow*glass*mix(1.,.42,max(still,.8*hour.y))*mains(w.xz));
   // Some towers floodlight their crowns at dusk.
   if(style==2.&&own.y>.45&&crowned)s.emit+=vec3(1.,.72,.42)*base*(climate.x*.55*lampLevel()*mains(w.xz)*(1.-glass)*exp(-under*.09));
 }
