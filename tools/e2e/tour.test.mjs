@@ -3,12 +3,16 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {clarity,share,bloody} from './tour-image.mjs'
+import {Hands} from './tour-hands.mjs'
 import {readTourOptions} from './tour-options.mjs'
+import {stains,target} from './tour-people.mjs'
 import {chapters,groups} from './tour-plan.mjs'
 import {openPlan,wayAround,wayIn,wayOut,flight} from './tour-route.mjs'
-import {slack} from './tour-slack.mjs'
+import {cityClock,slack} from './tour-slack.mjs'
 import {leash} from './tour-stage.mjs'
+import {craftAt,nearestCraft} from './tour-war.mjs'
 import {bearing} from './tour-wheel.mjs'
+import {vec} from '../../src/game/common.js'
 
 const picture=(width,height,color)=>{
   const data=new Uint8Array(width*height*3)
@@ -43,6 +47,51 @@ test('limits stretch with the load, up to four times',()=>{
   assert.equal(slack(3,12),1)
   assert.equal(slack(30,12),3)
   assert.equal(slack(400,12),4)
+})
+test('a wait counts seconds of the city, not of the clock',()=>{
+  const over=cityClock(20,5)
+  assert.equal(over(24.9),false)
+  assert.equal(over(25),true)
+})
+test('a chapter ends when its city is older than the limit',async()=>{
+  let time=59
+  const hands=new Hands({evaluate:async()=>({time})})
+  hands.limit=60
+  assert.equal((await hands.state()).time,59)
+  time=60.1
+  await assert.rejects(hands.state(),/longer than 60 s of the city/)
+})
+// What the tour asks inside the page, asked of a small city of our own.
+const inPage=(arena,ask,{eye=vec(0,1.8,0),clear=()=>true}={})=>{
+  globalThis.__tour={run:()=>({arena,player:{eye}}),clear}
+  try{return ask()}finally{delete globalThis.__tour}
+}
+test('the aim goes down with somebody who falls, and not through a tree',()=>{
+  const a={id:7,p:vec(0,0,-10),v:vec(2,0,0)}
+  let height=1.7
+  const crowd={people:[a],personRay:(from,{x,y,z})=>from.y+y/Math.hypot(x,z)*10<height?{person:a}:null}
+  assert.deepEqual(inPage({crowd},()=>target(7)),[.2,1.12,-10])
+  height=.4
+  assert.deepEqual(inPage({crowd},()=>target(7)),[.2,.2,-10])
+  assert.equal(inPage({crowd},()=>target(7),{clear:()=>false}),null)
+  assert.equal(inPage({crowd},()=>target(8)),null)
+})
+test('blood is looked for on the whole way from the blow to the body',()=>{
+  const mark=(x,z,w=.2)=>({p:vec(x,0,z),w,l:.2}),way=[[0,0,0],[8,0,0]]
+  // A drop alone, three close together, one far off and one that was swept away.
+  const crowd={blood:{marks:[mark(0,1),mark(5,0),mark(5.2,.3),mark(5.1,.1),mark(4,9),mark(5,.2,0)]}}
+  const {count,most}=inPage({crowd},()=>stains(way))
+  assert.equal(count,4)
+  assert.equal(Math.round(most[0]),5)
+  assert.deepEqual(inPage({crowd},()=>stains(way),{clear:()=>false}),{count:4,most:null})
+})
+test('one landing craft is sunk, without turning to the next',()=>{
+  const landings=[90,30].map((z,turn)=>({turn,hp:9,afloat:true,p:vec(0,0,z),v:vec()}))
+  assert.equal(inPage({landings},nearestCraft).turn,1)
+  assert.ok(inPage({landings},()=>craftAt(1)))
+  landings[1]={...landings[1],afloat:false}
+  assert.equal(inPage({landings},()=>craftAt(1)),null)
+  assert.equal(inPage({landings},nearestCraft).turn,0)
 })
 test('bearing tells right from left and ahead from behind',()=>{
   // Heading towards -z, so +x lies to the right.
