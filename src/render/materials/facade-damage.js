@@ -69,15 +69,15 @@ void tearEdge(inout Surface s,inout vec3 emit,Site a,vec2 at,vec2 hm){
 }
 
 // Powder that settled on this wall, and scorched ground in front of it. The
-// map holds the ground in one bank per island and the walls in 16 slices.
-vec2 historyBank(vec2 at){return vec2(at.x,(at.y+(w.z< -349.?1.:0.))*.5);}
+// map holds the ground and the walls in 16 slices, see pastAt().
 void settleDust(inout Surface s,inout vec3 emit,Site a){
   if(a.released||mover>.5)return;
-  vec2 ground=(w.xz+vec2(0.,w.z< -349.?600.:0.))/512.+.5;
+  vec3 ground=pastAt(w.xz);
   if(max(abs(ground.x-.5),abs(ground.y-.5))>.48)return;
   float l=clamp((w.y-2.)*.125,0.,15.);
-  vec2 at=ground+N.xz*.002,field=mix(powderSlice(at,floor(l)),powderSlice(at,ceil(l)),fract(l));
-  float scorch=w.y<9.?textureLod(historyMap,historyBank(ground+N.xz*.003),0.).r*exp(-.32*w.y):0.;
+  vec3 at=ground+vec3(N.xz*.002,0.);
+  vec2 field=mix(powderSlice(at,floor(l)),powderSlice(at,ceil(l)),fract(l));
+  float scorch=w.y<9.?textureLod(historyMap,pastTexel(ground+vec3(N.xz*.003,0.)),0.).r*exp(-.32*w.y):0.;
   if(field.x+scorch<.006)return;
   float angle=(field.y-.5)*6.2831853,facing=clamp(-dot(N.xz,vec2(cos(angle),sin(angle))),0.,1.);
   float grain=texture(turbulence,a.metres*vec2(.21,.13)).g;
