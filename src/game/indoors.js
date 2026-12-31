@@ -60,7 +60,7 @@ const bayAt=(b,p)=>clamp(Math.floor((p.x-b.x+b.w/2)/b.dx),0,b.nx-1)*b.nz+clamp(M
 
 // A chair, a plant or a printer as a body of its own, from the parts that are
 // drawn for it in the world.
-function bodyOf({first,count,p,s,q},parts){
+export function bodyOf({first,count,p,s,q},parts){
   const back=q.clone().invert()
   return {kind:'rubble',p:p.clone(),s:s.clone(),q:q.clone(),rubble:true,active:true,
     parts:parts.slice(first,first+count).map(a=>({...a,p:a.p.clone().sub(p).applyQuaternion(back),q:back.clone().multiply(a.q)}))}
@@ -79,7 +79,8 @@ export class Indoors{
     const {arena}=this,player=arena.trafficGrid?.player,eye=player?.eye
     if(!eye)return
     this.ride.step(player,dt)
-    if(this.count++%LOOK===0)this.look(eye)
+    // The bow of a tank is at the wall long before its driver.
+    if(this.count++%LOOK===0)this.look(player.craft?.bow??eye)
     this.locate(eye)
     if(!this.open.length)return
     let busy=false

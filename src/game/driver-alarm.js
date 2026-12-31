@@ -15,6 +15,7 @@ const sources={
   impact:{notice:14,scale:3.2,shut:9,grow:1.6,seconds:60},
   blast:{notice:34,scale:2.4,shut:9,grow:1.6,seconds:28},
   cannon:{notice:44,scale:0},
+  tankShot:{notice:44,scale:0},
   shatter:{notice:20,scale:1,brief:true},
   slabLand:{notice:15,scale:1,brief:true}
 }
