@@ -28,6 +28,8 @@ export class Score {
     this.lostFloors=new WeakMap()
     this.safe=new WeakSet()
     this.evacuated=0
+    this.saved=new WeakSet()
+    this.rescued=0
     this.displaced=0
     this.trapped=0
     this.injured=0
@@ -61,6 +63,15 @@ export class Score {
     this.safe.add(person)
     this.evacuated++
     this.onEvacuated?.(person)
+    return true
+  }
+  // Somebody in an ambulance. Whoever dies on the way was not rescued.
+  rescue(person){
+    if(this.ended||!person||person.dead||this.saved.has(person))return false
+    this.saved.add(person)
+    this.recovered(person)
+    this.rescued++
+    this.onRescued?.(1)
     return true
   }
   destroy(object,floors=0,chain){
@@ -105,6 +116,7 @@ export class Score {
     if(!this.ended&&!this.treating.has(person)){
       this.treating.add(person)
       this.injured++
+      this.onHurt?.(person)
     }
   }
   recovered(person){
@@ -118,6 +130,10 @@ export class Score {
   casualty(person){
     if(this.ended||!person||this.counted.has(person))return
     this.recovered(person)
+    if(this.saved.delete(person)){
+      this.rescued--
+      this.onRescued?.(-1)
+    }
     const key=personnel[person.occupation??person.role]
     if(!key)return
     this.counted.add(person)

@@ -132,7 +132,11 @@ function choose(a,pose,who,now,wind){
 // the present attitude has replaced the one before.
 // The other four go from 0 to 1: how far the knees give after a landing, how
 // far the legs hang in the air, how much a leg is spared, and fear.
-export const poise={q:rows[0],id:0,share:1,wind:0,give:0,air:0,limp:0,fear:0,nod:0}
+// `most` and `least` say how high and how low the hips can be by now, `m` is
+// the memory that knows it.
+export const poise={q:rows[0],id:0,share:1,wind:0,give:0,air:0,limp:0,fear:0,nod:0,most:9,least:-9,m:null}
+// Metres per second that a body can rise and sink at.
+const RISE=1.3,SINK=1.2
 const give=a=>a.injury||!a.recover?0:Math.min(1,a.recover/.48)
 const spared=a=>a.injury||a.down>0||!a.limp?0:a.limp*.8
 // The same without a memory: for somebody behind glass, or so far away that
@@ -148,6 +152,9 @@ export function glimpse(a,pose,who,now,far=false){
   poise.limp=spared(a)
   poise.fear=a.panic>0?1:0
   poise.nod=a.nod||0
+  poise.most=9
+  poise.least=-9
+  poise.m=null
   return poise
 }
 export function attitude(a,pose,who,now){
@@ -156,8 +163,13 @@ export function attitude(a,pose,who,now){
   const dt=now-m.at,known=m.at>=0&&dt>=0&&dt<.7
   if(dt||!known){
     m.at=now
-    if(known)live(m,a,pose,who,now,dt)
-    else{
+    if(known){
+      m.most=m.hip+RISE*dt
+      m.least=m.hip-SINK*dt
+      live(m,a,pose,who,now,dt)
+    }else{
+      m.most=9
+      m.least=-9
       m.id=m.last=choose(a,pose,who,now,0)
       m.eased=1
       m.wind=0
@@ -177,6 +189,9 @@ export function attitude(a,pose,who,now){
   poise.limp=m.limp
   poise.fear=m.fear
   poise.nod=m.nod
+  poise.most=m.most
+  poise.least=m.least
+  poise.m=m
   poise.q=s<1?m.blend:table(a,who,m.id)[m.id]
   return poise
 }

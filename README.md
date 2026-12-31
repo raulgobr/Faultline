@@ -1,27 +1,27 @@
-# Faultline 0.9.0
+# Faultline 0.10.0
 
 **[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, pictures, sounds, fonts and notices. You can copy that single file to another computer.
 
 Faultline is an original first-person destruction sandbox set in Breakwater City, a fictional waterfront city inspired by New York. Fly between towers, tear out a floor, follow the falling section and see where the damage spreads. **Sandbox** has no time limit. **Time attack** gives you two minutes to build a score.
 
-## What is new in 0.9.0
+## What is new in 0.10.0
 
-- **People panic when they see smoke.** Whoever has a clear view of a fire, an explosion or the dust of a collapse runs into streets from which it is out of sight. Drivers brake, back off or turn round.
-- **Two F-16s join at six stars.** They run in from far away and fire guided missiles.
-- **The stars come faster** once you have torn down a lot of the city.
-- **You can shoot the boats.** Ferries, the launch and the tug burn, list and go down.
+- **Drive what you find.** Stand beside a tank, a car or a ship and press **Z**. A panel shows its condition, its speed and whether the gun is loaded. All of it can be destroyed too, with you inside or not.
+- **Walk into the buildings.** Doors open by themselves. Stairs lead from floor to floor, past furnished rooms.
+- **See through the dust.** **N** puts on a mask that finds people, vehicles and fires in dust and smoke.
+- **A pump shotgun** on **9**. The closer the target, the worse the damage.
+- **Petrol stations** burn and blow up when you hit them.
+- **The army comes in trucks** at five stars, with soldiers who carry assault rifles. **Ambulances** bring paramedics for the injured.
+- **Nobody appears out of nowhere.** Police and army drive in over the bridges. When all three bridges are down, landing craft bring them over the water. You can sink those with everything on board.
+- **People look, move and fall like people.**
 
-## What was new in 0.8.0
+## What was new in 0.9.0 and 0.8.0
 
-- The three lighting looks use real photographed skies. **Clear daylight** is still the default. Press **G** to change it.
-- Streets, roads, walls, roofs, rubble and trees show photographed surfaces.
-- A new renderer adds soft shadows, darker corners, reflections and light bounced from the buildings into the streets.
-- People react to what they see, and emergency crews arrive with a job to do.
-- Road cars have smoother bodies. Ferries, a launch and a tug sail the harbour.
-- Sound is rebuilt around distance, what a sound hits and how heavy the thing is.
-- Settings add **Quality** (Auto, High, Medium or Low), **Render scale** and **Sharpen image**.
+- People run from smoke, two F-16s join at six stars, and boats can be sunk.
+- Photographed skies and surfaces with soft shadows and reflections. Press **G** to change the lighting.
+- Emergency crews with a job to do, and sound that depends on distance and weight.
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.9.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.10.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
 
 ## First flight
 
@@ -29,7 +29,12 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 2. **Follow the traffic.** Press **M** and select **Northbank** in the bridge row. Choose **Air**, then **Reappear**. Fly along the deck toward the waterfront. Try **2** on a cable anchorage or **1** on the road between the towers. Watch the deck flex, cars brake and unsupported sections drop into the harbor.
 3. **Explore on foot.** On the map, use **Find a landmark** to select **Linden Gardens** or **Ferry Courts**. Choose **Street** and reappear. Equip the chainsaw with **7**, approach a tree until the reticle brackets close and hold the attack button against the trunk.
 4. **Compare two meteor strikes.** Press **Space** to rise, then **4**. Aim at the metal crown of a building and follow the lead meteor's marker. After cooldown, aim at a clear stretch of road. The roof sheds damaged parts while the street develops a crater you can enter. Hold **Space** to fly out.
-5. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
+5. **Take a tank.** Press **M** and choose one under **Find a landmark → Vehicles to drive**, or click a blue square on the map. Reappear and press **Z**. **W** and **S** drive, **A** and **D** steer, and the gun fires where you look. **E** works the machine gun. **Z** lets you out.
+6. **Ram a bridge with a ship.** The container ship lies at the south quay and is on the map as well. Press **Z** to take the helm, sail round the west corner of the island and head for West Harbor Bridge at full speed. The deck is only two metres above the water, so nothing fits under it and something has to give. Ships need time to turn, so line up early. **Space** sounds the horn.
+7. **Walk up a building.** Go through a front door, take the stairs and look around the rooms. The building can still come down with you in it.
+8. **Blow up a petrol station.** The yellow marks on the map show them. Shoot a pump from a distance. The cars at the pumps go up as well.
+9. **Put on the mask.** Bring a tower down, stay in the dust and press **N**.
+10. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
 
 ## Controls
 
@@ -38,13 +43,15 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 | Move and boost | WASD and Shift |
 | Aim | Mouse or arrow keys |
 | Fire, strike or throw a held object | Left click or Enter |
-| Equip a weapon or power | 1–8 or mouse wheel |
+| Equip a weapon or power | 1–9 or mouse wheel |
 | Grab a vehicle, loose object or building panel, then throw it | Right click or E, then repeat |
 | Pull yourself toward a surface | Hold Q |
 | Launch or rise | Space |
 | Descend in flight | C, including C + W |
 | Toggle flight | F |
 | Return to the plaza | R |
+| Get in or out of a vehicle | Z |
+| Put the mask on or take it off | N |
 | Vanish or reappear | V |
 | Open or dismiss the teleport map | M |
 | Move the map marker | Click, arrows for 1 m or Shift + arrows for 10 m |
@@ -60,7 +67,9 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 | Recapture the mouse | L or click the game |
 | Pause or resume | Esc or P |
 
-On touchscreens, drag on the left to move and the right to aim. Tap a slot to equip it. The large button fires, swings, saws or throws according to what you're holding. Tap the map, stats or pause button for those views. Landscape gives the widest view.
+**In a vehicle** WASD drives and steers and the mouse looks around. A tank, an armored carrier and the coast guard cutter have a gun of their own, which fires with the left mouse button. In everything else you keep firing the weapon in your hand. **Space** is the handbrake of a car and the horn of a ship. **E** is the machine gun of a tank. When a vehicle is shot to pieces, you are thrown clear.
+
+On touchscreens, drag on the left to move and the right to aim. Tap a slot to equip it. The large button fires, swings, saws or throws according to what you're holding. Tap the map, stats or pause button for those views. The mask has its own button, and a steering wheel appears when a vehicle is in reach. Landscape gives the widest view.
 
 Use **C** to descend. Browsers can reserve **Ctrl + W** for closing the tab. Faultline requests protection for W during fullscreen play and a close warning during a run. Browser and system settings determine whether those protections work.
 
@@ -76,6 +85,7 @@ Use **C** to descend. Browsers can reserve **Ctrl + W** for closing the tab. Fau
 | 6 | Katana | Slash across the target within 2.25 m. Hold to alternate cuts from right and left. |
 | 7 | Chainsaw | Tap for one cut or hold to keep sawing within 1.8 m. Keep contact to cut through a tree. |
 | 8 | Axe | Swing down from overhead within 2 m. Repeated blows can fell a tree or dent a car. |
+| 9 | Pump shotgun | Nine heavy pellets per shell. Get close: within 7 m they hit with full strength, and past 70 m they do nothing. |
 
 **The boats in the harbour** can be hit with everything that reaches them. A ferry takes two or three Impulse bolts or about 25 machine-gun rounds, the small launch about 9 rounds. First come holes and torn deckhouses, then fire, then the engine stops, and in the end the hull lists and goes under. A meteor breaks a ferry in two. Survivors swim to life rafts. The boat counts as destroyed when it starts to sink. Some minutes later another one takes over its route.
 
@@ -91,7 +101,7 @@ The starting fleet has 702 drivers and 180 parked cars. Northbank Bridge starts 
 
 **Northbank Bridge** carries through traffic between the two districts. **West Harbor Bridge** and **East Harbor Bridge** run to waterfront landings where cars turn around. All three crossings have walkable decks, individual roadway sections, cable stays, anchors and supporting piers. A hit can tear out part of a lane while adjacent lanes remain. Losing enough support can make the deck sag, twist and fail in sequence. Drivers brake for queues, wrecks and holes. Cars that lose wheel support carry their momentum into the fall.
 
-**M** opens a live map with **Overview**, **Breakwater** and **Northbank** views. Use a bridge button to inspect gaps and the **Open**, **Damaged** or **Closed** status. Landmark labels track damage. The map also shows fires, emergency crews, pursuit units and ground rubble.
+**M** opens a live map with **Overview**, **Breakwater** and **Northbank** views. Use a bridge button to inspect gaps and the **Open**, **Damaged** or **Closed** status. A red cross marks where a road ends. Landmark labels track damage. The map also shows petrol stations, vehicles that are free to drive (blue squares), fires, fire crews, ambulances, pursuit units, landing craft and ground rubble. A legend beside it explains the marks.
 
 Choose **Street** for a road, intact deck or accessible crater floor, **Roof** for a surviving roof, or **Air** to set an altitude. Check the proposed landing before confirming. The game searches for a clear spot and can switch to flight over gaps or water. If the surface changes just as you confirm, check the revised landing and press **Reappear** again.
 
@@ -111,7 +121,7 @@ The first patrol takes 15 seconds of simulation time after a report. Separate co
 | 2 | 12–30 seconds | Police backup |
 | 3 | 16.8–42 seconds | Helicopter and armored support |
 | 4 | 18–45 seconds | Tanks |
-| 5 | 20.4–51 seconds | Additional air support |
+| 5 | 20.4–51 seconds | Army trucks with soldiers, and more air support |
 | 6 | 24–60 seconds | Two F-16s with guided missiles, on top of everything else |
 
 **Tear down a lot of the city and the stars come much faster.** From the third fallen building on every wait gets shorter. From the sixth on, the first patrol leaves after 5 seconds and each further star follows after about 4.
@@ -187,7 +197,7 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `npm run stress` | Simulates five minutes of damage across both districts, including bridge failures, craters, debris, crowds and all six response levels. Use `npm run stress -- --long` for 15 simulated minutes. |
 | `npm run audit` | Validates the findings and rebuilds `Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
-Results for 0.9.0 are in [SESSION_NOTES.md](SESSION_NOTES.md). The [interactive audit](Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
+Results are in [SESSION_NOTES.md](SESSION_NOTES.md). The [interactive audit](Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
 
 ### Tools
 
@@ -197,6 +207,8 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `tools/sim`: CPU cost of the simulation and of drawing, with no browser. `node --max-old-space-size=512 tools/sim/bench.mjs idle,tower,barrage`. Also `tools/sim/draw.mjs` (`--against=<folder>` compares another checkout) and `tools/sim/crowd-build.mjs` (`--root=<folder>`).
 - `tools/sky`: measures the photographed sky module on the graphics card. `node tools/sky/run.mjs --browser=chrome --look=day,gold,rain --shots`.
 - `tools/audio`: renders the sound mixer offline and writes a WAV, a spectrogram and numbers for each scene. `node tools/audio/run.mjs mayhem,siren-street --out=<folder>`. Use `--list` to see every scene.
+- `tools/hud`: draws the HUD, the map and the menus in many states and window sizes, and lists panels that cover each other. `node tools/hud/run.mjs --out=<folder> --size=1366x768,1879x922`. Add a **t** to a size for a touchscreen.
+- `tools/people`: builds the models of the people in `src/assets/`.
 - `tools/shell`: opens the portable file the way a player does and reports time to menu, time to first frame and long frames. `node tools/shell/run.mjs Faultline.html --browser=firefox --wait`. Needs `playwright-core`.
 - `tools/e2e`: acceptance test that plays the portable file with real keys and mouse in Firefox and Chrome. `node tools/e2e/play.mjs Faultline.html --browser=both --seconds=45`. Compare two saved results with `node tools/e2e/compare.mjs old.json new.json`.
 - `tools/art`: rebuilds the pictures. `python3 tools/art/build-sky.py <folder>` for the skies, `python3 -I tools/art/build-pbr.py <folder> --fetch` for the surfaces, `python3 -I tools/art/canopy.py <folder> public/art/canopy.webp` for the trees. See [ARTWORK.md](ARTWORK.md).
@@ -208,17 +220,21 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `src/graphics.js` owns the canvas and the WebGL context, loads the pictures, and switches to the CPU renderer when WebGL is missing or lost.
 - `src/faults.js` skips a frame that throws an error, and ends the run only when errors keep coming.
 - `src/capture.js` saves screenshots as PNG files, with or without the HUD.
-- `src/ui.js`, `src/map.js`, `src/stats.js`, `src/style.css`, `src/map.css` and `index.html` hold the menus, HUD, map, settings and reports.
+- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` has the prompts and the panel for vehicles, `src/guide.js` decides when a hint is due, and `src/map-marks.js` draws the marks of the map and its legend.
+- `src/assets/people.bin` and `people.json` hold the models of the people.
 - `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
 - `src/game/` holds the simulation and the rules. Its files are grouped by name:
   - Loop and player: `clock.js`, `performance.js`, `viewport.js`, `input.js`, `player.js`, `flight.js`, `navigation.js`, `settings.js`, `looks.js`, `next-run.js` (the city that waits behind the menu), `progress.js`, `card.js`.
   - City: `arena.js`, `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js` (courses and hulls), `boat-damage.js`, `fleet-motion.js`, `fleet-view.js`, `flotsam.js`, `flora.js`, `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `far-*.js`.
   - Destruction: `structure.js`, `collapse.js`, `front.js`, `crush-front.js`, `block.js`, `snap.js`, `crumple.js`, `footing.js`, `spoil.js`, `debris.js`, `burial.js`, `physics.js`, `solver.js`, `column-impact.js`, `masonry.js`, `tower-parts.js`, `bearings.js`, `crush.js`, `fracture-detail.js`, `section-contact.js`, `pile-contact.js`, `roof-support.js`, `held-impact.js`, `meteor-roof.js`, `craters.js`, `crater-mesh.js`, `ruins.js`, `ruin-model.js`, `wreckage.js`, `rubble-impact.js`.
   - Bridges: `bridge-*.js`.
+  - Driving: `pilot.js` (getting in and out, controls, hits), `pilot-tank.js`, `pilot-boat.js`, `pilot-car.js` (one file per family), `pilot-tools.js` (the camera behind a vehicle), `tank-*.js`, `wheel-drive.js`, `car-road.js`, `car-show.js`, `boat-handling.js`, `boat-contact.js`, `boat-crew.js`, `deck-gun.js`, `garage.js` and `army-post.js` (tanks that wait for you).
+  - Inside buildings: `floor-plan.js` (rooms, doors and stairs of a tower), `indoors.js`, `openings.js`, `stairs.js`, `furnish*.js`, `furniture*.js`, `room-*.js`.
+  - Petrol stations: `petrol.js`, `petrol-lots.js` (where they stand), `petrol-model.js`.
   - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `movers.js`, `fleet.js`.
-  - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`.
-  - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js`, `sighting.js`, `head-mesh.js`, `body-mesh.js`.
-  - Pursuit: `response.js` (stars and units), `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
+  - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `blood.js` (how people fall).
+  - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js`, `sighting.js`, `head-mesh.js`, `body-mesh.js`, `shotgun*.js`, `mask.js`.
+  - Pursuit: `response.js` (stars and units), `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medics.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software.js` and `software-materials.js` are the CPU fallback.
   - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes).
