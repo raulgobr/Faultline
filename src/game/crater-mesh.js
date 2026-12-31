@@ -1,9 +1,9 @@
 import {Batch} from './batches.js'
 import {clamp,quat,rot,seeded,vec} from './common.js'
+import {CraterMap,PAGES} from './crater-map.js'
 
 const a=vec(),b=vec(),c=vec(),delta=vec(),edge=quat(),normal=vec(),mid=vec()
 const facets=[0x53504d,0x6a6661,0x8e8072,0x373635,0x44413c]
-const pixel=(x,z)=>((z+768)*512+x+256)*4
 
 // Each corner carries a slope in X and Z. These pairs fit exactly in a
 // float, leaving the edge vectors free for the actual collision geometry.
@@ -20,20 +20,17 @@ export class CraterMesh{
   constructor(){
     this.surface=new Batch()
     this.stones=new Batch()
+    this.map=new CraterMap()
     this.ranges=[]
     this.cache=new WeakMap()
     this.stoneEye=vec(1e6,0,0)
     this.revision=-1
   }
-  covers(x,z){
-    const i=Math.floor(x),j=Math.floor(z)
-    if(i< -256||i>=256||j< -768||j>=256)return false
-    return !!this.active&&!!this.mask[pixel(i,j)+Number((x-i)+(z-j)>1)]
-  }
+  covers(x,z){return !!this.active&&this.map.covers(x,z)}
   update(field){
     if(this.field===field&&this.revision===field?.revision)return false
     if(this.field!==field){
-      this.mask?.fill(0)
+      this.map.clear()
       this.cache=new WeakMap()
     }
     this.field=field
@@ -43,7 +40,6 @@ export class CraterMesh{
     this.ranges.length=0
     this.active=!!field?.patches?.size
     if(!this.active)return false
-    this.mask??=new Uint8Array(512*1024*4)
     for(const patch of field.patches.values()){
       const version=patch.version??patch.indices
       let entry=this.cache.get(patch)
@@ -74,6 +70,9 @@ export class CraterMesh{
     const {vertices:v,indices:t,mask}=patch
     data.surface.reset()
     data.stones.reset()
+    const page=this.map.open(patch.x/16,patch.z/16)
+    // Beyond the last page the hole stays closed.
+    const mark=(x,z,channel,value)=>{if(page>=0)this.map.data[page+((z-patch.z)*PAGES.size+x-patch.x)*4+channel]=value}
     const slopes=new Uint16Array(mask.length)
     for(let i=0;i<slopes.length;i++)slopes[i]=corner(v,i)
     for(let i=0;i<t.length;i+=3){
@@ -82,12 +81,10 @@ export class CraterMesh{
       if(!(cut>0))continue
       a.fromArray(v,ia*3);b.fromArray(v,ib*3);c.fromArray(v,ic*3)
       const ma=Math.round(mask[ia]*255),mb=Math.round(mask[ib]*255),mc=Math.round(mask[ic]*255)
-      this.mask[pixel(a.x,a.z)+2]=ma
-      this.mask[pixel(b.x,b.z)+2]=mb
-      this.mask[pixel(c.x,c.z)+2]=mc
+      mark(a.x,a.z,2,ma);mark(b.x,b.z,2,mb);mark(c.x,c.z,2,mc)
       mid.copy(a).add(b).add(c).multiplyScalar(1/3)
       const x=Math.floor(mid.x),z=Math.floor(mid.z)
-      this.mask[pixel(x,z)+Number(mid.x-x+mid.z-z>1)]=255
+      mark(x,z,Number(mid.x-x+mid.z-z>1),255)
       b.sub(a);c.sub(a)
       normal.crossVectors(b,c).normalize()
       if(normal.y<0)normal.negate()
