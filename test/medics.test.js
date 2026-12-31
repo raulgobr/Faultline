@@ -682,3 +682,17 @@ test('MEDICS-45 where nobody can get out, as on a bridge, it drives on as soon a
   delete s.crowd.exitBlocked
   assert.ok(s.run(30,()=>u.care.phase===u.care.working)<Infinity&&flat(u.p,a.p)<30)
 })
+
+test('MEDICS-46 a medic gets round the corner to somebody who lies right against the next wall',()=>{
+  for(const from of [2,.1]){
+    const s=rescueScene(vec(-6,1.7,72)),a=s.walker(8,62),crew=onScene(s,a),{lead}=crew
+    assert.ok(s.run(5,()=>crew.job===crew.tend&&lead.partner===a)<Infinity)
+    // They lie along the side of a building, and he comes from its front.
+    const {x,z}=a.p,b={x:x+10.3,z:z-5,w:20,d:20,rows:[1],top:40},key=cell(x,z+6),{blocks}=s.crowd
+    blocks.set(key,{...blocks.get(key),towers:[b]})
+    lead.p.x=x+from
+    lead.p.z=z+9
+    const took=s.run(20,()=>lead.act===MOOD.TREATING)
+    assert.ok(took<8,`${took} s`)
+  }
+})

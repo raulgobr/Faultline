@@ -14,7 +14,7 @@ const SWING=2.6,CARE=5.5,RUN=3.9
 const HELD=1.7,SQUEEZE=1.5
 // Metres that they keep from the side of a car at the very least, a little
 // less where it is narrow, and how fast they make way.
-const BODY=.18,NARROW=.05,ASIDE=4.2,WALLED=.6
+const BODY=.18,NARROW=.05,ASIDE=4.2,WALLED=.6,PAST=.15
 // Metres that they go round a corner to somebody.
 const ROUND=60
 const RIGHT=vec(1,0,0)
@@ -129,14 +129,23 @@ export class Team{
     this.clearCars(a.p,wide?BODY:NARROW,ASIDE*dt)
   }
   // Whoever pushes against a wall only creeps along it. Along it at full pace
-  // they get to the corner, and round it.
+  // they get to the corner, and round it. To somebody who lies close beside the
+  // next wall they have to go past the corner first.
   skirt(p,to,wish,pace){
     const block=this.crowd.blocks?.get(cell(p.x,p.z))
     if(block)for(const b of block.towers){
       const dx=p.x-b.x,dz=p.z-b.z,x=b.w*.5+WALLED-Math.abs(dx),z=b.d*.5+WALLED-Math.abs(dz)
       if(x<=0||z<=0||!b.rows.length)continue
-      const side=x<z,left=side?to.z-p.z:to.x-p.x
+      const side=x<z,gx=to.x-b.x,gz=to.z-b.z
       if(side?dx*wish.x>=0:dz*wish.z>=0)continue
+      let left=side?to.z-p.z:to.x-p.x
+      if(side){
+        const reach=b.d*.5+WALLED
+        if(Math.abs(gx)<b.w*.5&&Math.abs(gz)<reach)left=Math.sign(gz)*(reach+PAST)-dz
+      }else{
+        const reach=b.w*.5+WALLED
+        if(Math.abs(gz)<b.d*.5&&Math.abs(gx)<reach)left=Math.sign(gx)*(reach+PAST)-dx
+      }
       const along=Math.sign(left)*Math.min(pace,CHASE*Math.abs(left))
       wish.set(side?0:along,0,side?along:0)
     }
