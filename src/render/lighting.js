@@ -4,6 +4,7 @@ import {waterLightGLSL} from './water-light.js'
 import {indoorGLSL} from './indoor-light.js'
 import {starsGLSL} from './environment-night.js'
 import {lampFieldGLSL} from './lamp-field.js'
+import {flashGLSL} from './rain-bolt.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL,occlusionGLSL,reflectionGLSL,dustShadeGLSL} from './modules.js'
 
 // Turns the geometry buffers into light: sun, sky, bounced light, point
@@ -55,6 +56,14 @@ vec3 pointLights(Pixel p,Lobe l,float flashShade){
   }
   return sum;
 }
+${flashGLSL}
+// Lightning: hard light from the channel, soft light from the clouds around it.
+vec3 lightning(Pixel p,Lobe l,vec3 around,float open,float outside){
+  vec3 d=boltPlace.xyz-p.world;
+  float far=length(d);
+  vec3 L=d/far,power=FLASH_TINT*(boltPlace.w*1.3/(1.+sq(far/300.)));
+  return (litBy(p,l,L,power)*flashFree(p.world+p.normal*.4,L,min(far,320.))+p.albedo*around*(boltPlace.w*2.2*open))*outside;
+}
 vec3 streetLamps(Pixel p,Lobe l){
   vec3 sum=vec3(0.),L,power;
   for(int i=0;i<LAMPS_PER_CELL;i++){
@@ -73,6 +82,7 @@ void main(){
     vec3 d=normalize(worldAt(uv,1.)-eye);
     vec3 far=skyRadiance(d)+sunDisc(d,sun,sunColor);
     if(hour.x>0.)far+=nightSky(d);
+    if(boltPlace.w>0.)far+=flashSky(d,far);
     color=vec4(throughAir(far,eye,eye+d*2200.)+cityGlow(eye,eye+d*2200.),1.);
     return;
   }
@@ -117,6 +127,7 @@ void main(){
   vec4 indoors=vec4(0.,0.,0.,1.);
   if(room.share>0.)indoors=roomMirror(room,p.world,R,p.rough,from);
   vec3 mirror=envSpecular(R,p.rough);
+  if(boltPlace.w>0.)mirror+=flashSky(R,mirror);
   // One ray stands for a narrow lobe only. On skin or satin paint it would
   // draw the sharp outline of a building, so those take the average below.
   if(!hand&&p.rough<.55){
@@ -137,6 +148,7 @@ void main(){
 
   c+=pointLights(p,l,shade.y)*mix(open,1.,.5);
   if(hour.x>0.&&room.share<1.&&!hand)c+=streetLamps(p,l)*(hour.x*(1.-room.share)*mix(open,1.,.35)*cloud.y);
+  if(boltPlace.w>0.&&!hand)c+=lightning(p,l,around,open,1.-.92*room.share);
   // Lamps, screens and signs of a storey fail together.
   c+=p.emit*mix(1.,room.power,hand?0.:room.share);
   if(!hand)c=throughAir(c,eye,p.world)+cityGlow(eye,p.world);

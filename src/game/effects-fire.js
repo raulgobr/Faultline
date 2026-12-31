@@ -5,6 +5,7 @@ import {spray} from './effects-chips.js'
 import {dust,shockRing} from './effects-dust.js'
 import {SHARD} from './effects-shards.js'
 import {onLand} from './world.js'
+import {quench} from './weather-fire.js'
 
 const at=vec(),flow=vec(),temp=vec(),carried=vec(),still=vec(),lean=vec()
 
@@ -219,8 +220,9 @@ export function advanceFires(fx,dt,arena){
   let n=0
   for(let i=0;i<fx.fires.length;i++){
     const f=fx.fires[i]
-    if(f.fuel>0)f.fuel-=dt
-    else f.life-=dt
+    const pace=arena.weather?.rain?quench(f,arena):1
+    if(f.fuel>0)f.fuel-=dt*pace
+    else f.life-=dt*pace
     if(f.life>0&&burn(fx,f,dt,arena.physics))fx.fires[n++]=f
   }
   fx.fires.length=n

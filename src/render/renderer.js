@@ -10,6 +10,7 @@ import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
 import {IndoorLight} from './indoor-light.js'
 import {Rain} from './rain.js'
+import {Lightning} from './rain-bolt.js'
 import {LampField} from './lamp-field.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
 import {SceneBatches} from '../game/render-scene.js'
@@ -68,6 +69,7 @@ export class Renderer{
     this.volume=new Volume(ctx,this)
     this.particles=new Particles(ctx,this.geometry,this)
     this.rain=this.geometry.rain=new Rain(ctx)
+    this.lightning=new Lightning(ctx)
     this.post=new Post(ctx)
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
@@ -225,6 +227,7 @@ export class Renderer{
     this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
     this.people.render(frame,this.historyMap.texture)
     this.particles.geometry?.(frame,fx)
+    this.rain.geometry(frame,this.cityLight)
     const g=this.geometry.buffers
     ctx.mark('city light')
     this.cityLight.update(frame)
@@ -235,7 +238,8 @@ export class Renderer{
     ctx.mark('shade')
     this.shade.render(frame,g,this.shadows,scene.tracks.shaded)
     ctx.mark('lighting')
-    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.lamps,this.indoor,this.occlusion,this.reflections,this.dust])
+    this.lightning.update(arena.weather)
+    this.lighting.render(frame,g,[this.shade,this.environment,this.cityLight,this.lamps,this.lightning,this.indoor,this.occlusion,this.reflections,this.dust])
     // Blended passes read scene depth, so they draw into the image alone.
     // WebGL refuses a draw that samples an attached depth buffer.
     ctx.mark('ground')
@@ -246,6 +250,7 @@ export class Renderer{
     const seen=this.post.seen(frame,g,this.lighting.target)
     ctx.mark('particles')
     this.particles.render(frame,g,seen,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
+    this.lightning.render(g,arena.weather,this.particles,seen)
     this.rain.render(frame,g,[this.environment,this.cityLight,this.lamps])
     ctx.mark('post')
     this.post.render(frame,g,seen.texture,this.rain.texture)
