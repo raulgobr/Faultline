@@ -1,0 +1,28 @@
+/* With a gamepad in hand nobody needs the arrow of the mouse. */
+.padded,.padded #game{cursor:none}
+
+/* The tool wheel, see pad-wheel.js. */
+.pad-wheel{
+  --reach:clamp(98px,17vh,172px);--tile:clamp(38px,6.6vh,66px);
+  position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;
+}
+.pad-wheel::before{
+  content:"";position:absolute;inset:calc(var(--reach)*-1.36);border-radius:50%;
+  background:radial-gradient(closest-side,#07111ad9 0 44%,#07111a9c 62%,#07111ac4 96%,transparent);
+}
+.pad-wheel-tool{
+  position:absolute;display:grid;place-items:center;width:var(--tile);height:var(--tile);
+  left:calc(var(--x)*var(--reach));top:calc(var(--y)*var(--reach));transform:translate(-50%,-50%);
+  color:#dbe7ef;font-size:.7em;text-align:center;border:1px solid #e8f4ff4a;border-radius:50%;background:#0a1621d9;
+}
+.pad-wheel-tool .icon{width:56%;height:auto}
+.pad-wheel-tool.on{color:var(--power);border:2px solid var(--power);background:#13283a;transform:translate(-50%,-50%) scale(1.18)}
+.pad-wheel-name{
+  position:absolute;left:0;top:-3.1em;width:9.5em;transform:translateX(-50%);
+  font-size:.95em;line-height:1.2;text-align:center;height:2.4em;display:grid;place-items:center;
+}
+.pad-wheel-more{
+  position:absolute;left:0;top:-.35em;transform:translateX(-50%);display:grid;gap:.18em;
+  font-size:.76em;color:#c4d4e0;white-space:nowrap;
+}
+.pad-wheel-more kbd{margin-right:.5em;min-width:1.5em;display:inline-block;text-align:center}
