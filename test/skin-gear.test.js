@@ -23,7 +23,7 @@ function drawn(a,library,lod=0){
   pool.group(library.choose(look,a.role,a.style),lod)
   rig.draw(a,lod)
   const told=what=>pool.rows[ABOUT[what]*8+3],o=BONE.head*8
-  return {rig,look,told,kit:told('KIT'),shapes:rig.parts.map(p=>p.shape),head:vec(...pool.rows.slice(o,o+3)),
+  return {rig,look,told,kit:told('KIT')&255,shapes:rig.parts.map(p=>p.shape),head:vec(...pool.rows.slice(o,o+3)),
     part:shape=>rig.parts.find(p=>p.shape===shape)}
 }
 const WEAPON=/^(pistol|shotgun|rifle|branch)/

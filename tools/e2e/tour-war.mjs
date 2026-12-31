@@ -19,7 +19,7 @@ export async function army(stage){
   const {time,armor}=await stage.state()
   const truck=await stage.until(list=>list.length,30,'',trucks)
   stage.must(truck,'an army truck came')
-  const rode=await stage.until(list=>list.some(u=>u.stopped),30,'',trucks)
+  const rode=await stage.until(list=>list.some(u=>u.stopped),45,'',trucks)
   if(rode){
     const {p}=rode.find(u=>u.stopped)
     // Go and meet them, no closer than a street's width.

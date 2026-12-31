@@ -1,5 +1,6 @@
 // The tools in the player's hands. Needs finish.js. Finish codes come in the
-// seed: 0 hard anodised, 1 bare metal, 2 painted, 3 barrels that get hot.
+// seed: 0 hard anodised, 1 bare metal, 2 painted, 3 barrels that get hot,
+// 4 the dull steel and polymer of service weapons.
 // Turned parts add 8, so machining marks follow the shaft.
 export const deviceGLSL=`
 // Flat coordinates in metres on the face of the part, and their directions.
@@ -46,6 +47,11 @@ void machined(inout Surface s,float finish,bool turnedPart,float px){
     s.rough=.42+.08*speck.x;
     s.f0=.045;
     relief(s,speck.yzw*.028*resolved(.003,px)+cloud.yzw*.008);
+  }else if(finish==4.){
+    s.albedo=max(base*.8,vec3(.014))*(.88+.24*cloud.x);
+    s.rough=.6+.1*cloud.x;
+    s.f0=.045;
+    relief(s,speck.yzw*.03*resolved(.003,px));
   }else{
     s.albedo=max(base*.85,vec3(.016))*(.9+.2*cloud.x);
     s.rough=.40+.1*cloud.x;
@@ -67,7 +73,7 @@ void machined(inout Surface s,float finish,bool turnedPart,float px){
   s.rough=clamp(s.rough+.09*smudge,.16,.9);
   if(finish==1.)return;
   float worn=finish==2.?smoothstep(.38,.46,corner*smoothstep(.36,.6,cloud.x*.6+speck.x*.42)):
-    smoothstep(.6,1.,corner)*(.12+.42*smoothstep(.35,.7,cloud.x));
+    smoothstep(.6,1.,corner)*(.12+.42*smoothstep(.35,.7,cloud.x))*(finish==4.?.3:1.);
   s.metal=worn;
   s.albedo=mix(s.albedo,vec3(.6,.595,.58)*(.8+.3*speck.x),worn);
   s.rough=mix(s.rough,.3,worn);

@@ -247,6 +247,32 @@ test('a hit shows the condition of its target only in the picture, or after a sh
   state.response.arena.time=10
 })
 
+test('no sight of a tool that cannot be fired from the seat',t=>{
+  const {$,play}=open(t),view={eye:vec(),q:rot(),fov:72,aspect:2}
+  const meteor={p:vec(0,-4,-20),distance:20,early:false,live:false},pump=TOOLS.findIndex(tool=>tool.icon==='shotgun')
+  const ring=()=>$('dispersion').shown,mark=()=>$('meteor-mark').shown,cannon=()=>$('reticle').classList.contains('cannon')
+  // On foot and in a car they are there, in a tank the trigger belongs to its gun.
+  for(const [craft,on] of [[null,true],[taxi(),true],[tank({armed:true}),false],[null,true]]){
+    play({craft,view,weapon:pump,spread:.01,meteor:null})
+    assert.equal(ring(),on)
+    play({weapon:4})
+    assert.ok(ring()===on&&cannon()===on&&$('barrel').shown===on)
+    play({weapon:3,meteor})
+    assert.equal(mark(),on)
+  }
+})
+
+test('blades look put away in a car, and all tools do in a tank',t=>{
+  const {$,play}=open(t),slots=[...$('tools').children],has=name=>$('loadout').classList.contains(name)
+  assert.deepEqual(slots.map(el=>el.classList.contains('sharp')),TOOLS.map(tool=>!!tool.reach))
+  play({craft:taxi()})
+  assert.ok(has('seated')&&!has('stowed'))
+  play({craft:tank({armed:true})})
+  assert.ok(!has('seated')&&has('stowed'))
+  play({craft:null})
+  assert.ok(!has('seated')&&!has('stowed'))
+})
+
 test('damage tells the HUD where the thing is that was hit',()=>{
   const arena={time:3,award(){},emit(){}},response={player:{},arena},u={kind:'tank',military:true,body:{},hp:100,maxHp:240,p:vec(7,1,-9)}
   Response.prototype.damage.call(response,u,vec(7,2,-9),20)

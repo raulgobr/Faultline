@@ -11,6 +11,7 @@ import {Breath} from './audio-mask.js'
 import {Steps,hardness} from './audio-indoors.js'
 import {recipes,loudness,nameOf} from './audio-recipes.js'
 import {siren,scrape,rumble,screen} from './audio-sources.js'
+import {inTunnel} from './outer-roads.js'
 import {soundscape,tools,quiet} from './audio-scape.js'
 
 // The game's sound. Everything is synthesised in the browser after the first
@@ -22,6 +23,9 @@ const PER_FRAME=[2,3,4]           // most new world events in one frame
 const LOUDER=1.5                  // a sound this much louder ignores its gate
 const AUDIBLE=.004
 const PAINT=6                     // milliseconds of synthesis per slice
+// Fifteen metres from one bare wall to the other: every sound flies back and
+// forth, and the whole tube rings longer than a dense street.
+const TUBE={left:{delay:.039,gain:.86},right:{delay:.047,gain:.86},gain:.2}
 const clock=()=>globalThis.performance?.now?.()??Date.now()
 
 export class AudioFX {
@@ -258,7 +262,7 @@ export class AudioFX {
       this.nextReflection=t+.26
       this.towers=outlines(arena?.city?.towers)
       this.home=arena?.inside?.tower??null
-      this.room=this.surroundings(this.towers)
+      this.room=inTunnel(eye)?TUBE:this.surroundings(this.towers)
       if(this.home)Object.assign(this.room,{inside:1,hard:hardness(arena.inside,eye)})
       // No street answers in a room.
       this.built=this.home?0:limit((this.room.gain-.021)/.16,0,1)

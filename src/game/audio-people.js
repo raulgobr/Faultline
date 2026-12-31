@@ -178,6 +178,23 @@ export const voices={
     hiss(out,0,out.length,rate,700,2600,.24,u=>(.6+.4*fold(32))*(Math.exp(-u*8.6)+.5*Math.exp(-(((u-.28)/.083)**2))))
     drive(out,1.6)
     finish(out,rate)
+  }},
+  // Sheet metal over a hollow. It booms, gives way with a buckle that jumps in,
+  // and part of the dent pops out again.
+  panel:{count:3,seconds:.62,rate:MID,paint(out,rate){
+    const bend=(t,base,level)=>{
+      const i=at(t,rate)
+      burst(out,i,rate,1100,.012,level*.7)
+      burst(out,i,rate,340,.034,level*.6)
+      for(const [ratio,decay,part] of [[1,.062,1],[1.62,.05,.62],[2.47,.034,.5],[3.9,.021,.34],[6.3,.012,.2]])
+        ring(out,i,rate,base*ratio*rand(.94,1.06),decay*rand(.8,1.2),level*part)
+    }
+    const base=rand(78,104)
+    bend(0,base,1)
+    bend(rand(.018,.034),base*rand(1.7,2.1),rand(.4,.6))
+    bend(rand(.1,.19),base*rand(2.3,2.9),rand(.12,.26))
+    drive(out,1.7)
+    finish(out,rate)
   }}
 }
 
@@ -187,6 +204,15 @@ export const folk={
     const hard=limit(.1+.055*s.size,.14,.85)
     s.take('body',{level:hard,rate:limit(1.22-.035*s.size,.74,1.2)})
     if(s.size>7)s.take('slam',{level:.16*hard,rate:1.35})
+  }},
+  // Somebody meets a car. From ten metres a second the windscreen goes too.
+  // It is one glued sheet, so it crunches and hardly rings.
+  bonnet:{family:'bodyFall',gate:.11,sources:4,most:3,fade:.17,send:.25,loud:speed=>limit(.22+.05*speed,.28,1),play(s){
+    const hard=limit(.22+.05*s.size,.28,1)
+    s.take('panel',{level:.8*hard,rate:limit(1.16-.02*s.size,.78,1.1)})
+    s.take('body',{level:.5*hard,rate:1.05})
+    if(s.size>6)s.take('crumple',{level:.2*hard,rate:1.2})
+    if(s.size>10)s.take('shards',{level:.17*hard,rate:.74,at:.03})
   }},
   // Few and far between. Many people may lie hurt, and a street full of
   // groans would sound like a farce. `size` is the strength that is left.

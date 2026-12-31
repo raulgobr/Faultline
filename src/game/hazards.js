@@ -125,10 +125,14 @@ function runDown(crowd,a,car){
   const closing=speed.dot(normal)-a.v.dot(normal)
   if(speed.dot(normal)<KNOCK||a.injury||a.down>0||a.airborne)return
   car.tyres.struck=a
+  thump(crowd,a,car)
   resolveContact(crowd,{person:a,p:vec(a.p.x,a.p.y+.45,a.p.z).addScaledVector(normal,-.12),bodyPart:'leg'},
     normal,clamp(closing*.58,2.1,3.9),'vehicle')
 }
 const byVehicle=obj=>({weapon:'vehicle',variant:null,bodyPart:null,point:null,obj})
+// The bumper and the edge of the bonnet. What follows on the metal and on the
+// street is up to the body itself, see falls.js.
+const thump=(crowd,a,car)=>crowd.arena.emit?.('bonnet',vec(a.p.x,a.p.y+.7,a.p.z),speed.length(),null,car)
 
 function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
   const {p,s,hulls}=obj
@@ -172,7 +176,9 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
       const power=clamp(speed.length()*.58,3,19)
       if(obj.route)crowd.arena.score?.excuse?.(a)
       if(obj.tyres)obj.tyres.struck=a
-      crowd.kill(a,speed.normalize(),power,obj.vehicle||obj.military?byVehicle(obj):null)
+      const by=obj.vehicle||obj.military?byVehicle(obj):null
+      if(by)thump(crowd,a,obj)
+      crowd.kill(a,speed.normalize(),power,by)
       if(vehicle&&!obj.active)obj.impactStopUntil=crowd.arena.time+3
     }
   }

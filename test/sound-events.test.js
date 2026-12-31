@@ -12,7 +12,7 @@ test('every event of the contract makes a sound of its own',t=>{
   const {audio,run}=stage(t),silent=[]
   for(const [kind,size=1,obj=null] of [['shotgun'],['pump'],['shellDrop'],['rifle'],['maskOn'],['maskOff'],['board',1,{kind:'tank'}],
     ['alight',1,{kind:'car'}],['tankShot',5],['horn',1,{kind:'boat',s:vec(40,9,8)}],['rampDown'],['petrolBurn',6],['petrolBlast',22],
-    ['glassDoor'],['bodyFall',7],['groan'],['stretcher']]){
+    ['glassDoor'],['bodyFall',7],['bonnet',14],['groan'],['stretcher']]){
     audio.play(kind,near.clone(),size,obj)
     if(!run(1/30).length)silent.push(kind)
     run(6)

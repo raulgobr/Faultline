@@ -1,5 +1,5 @@
 import {clamp} from './common.js'
-import {HIP,ANKLE,SHOULDER,WRIST,CHEST,HEAD,JOINTS,NECK,W,axes,h} from './ragdoll.js'
+import {HIP,KNEE,ANKLE,SHOULDER,WRIST,CHEST,HEAD,JOINTS,NECK,W,axes,h,TOTAL} from './ragdoll.js'
 import {Legs,smooth,wane} from './fall-legs.js'
 
 // What the muscles still do after a hit. Nobody drops like a cut puppet and
@@ -38,6 +38,8 @@ const KINDS={
 }
 // Height of the chest above the ground from which on somebody does not lie.
 export const PROPPED=.205
+// A foot this high above the ground is still on its way down.
+export const RAISED=.4
 // What the two hands do.
 export const HANDS={LIMP:0,CLUTCH:1,BRACE:2,FLAIL:3}
 
@@ -122,6 +124,7 @@ export class Reaction{
     if(this.yaw)this.turn(body,wane(body.time,.12+this.late*.7,.3))
     const loose=Math.max(t-rule.back[0]-rule.back[1],body.time-this.seat-.2)
     if(loose>0&&!body.still)this.topple(body,loose)
+    if(body.landed)this.drop(body)
     const neck=wane(t,rule.neck,.3)
     if(neck>0)this.head(body,neck)
     if(rule.arms)for(let k=0;k<2;k++)this.arm(body,k,wane(t,rule.arms*(k===weak?1:.72),.35)*smooth((body.time-.05)/.16))
@@ -198,16 +201,38 @@ export class Reaction{
     const by=h*Math.min(12,4+loose*12)
     if(axes[4]>.5&&loose<.7){
       const x=axes[3]+this.dx*.12,z=axes[5]+this.dz*.12,n=by/(Math.hypot(x,z)||1)
-      for(let i=0;i<6;i+=3){v[s+i]+=x*n;v[s+i+2]+=z*n}
+      this.tip(body,x*n,z*n,0)
       return
     }
-    // It only has to lose its hold. Nobody is pushed across the street.
-    const side=this.weak?1:-1,n=side/(Math.hypot(axes[9],axes[11])||1),x=axes[9]*n,z=axes[11]*n
-    if((v[0]+v[3])*x+(v[2]+v[5])*z>1.2)return
-    for(let i=0;i<6;i+=3){
-      v[i]+=x*by;v[i+2]+=z*by
-      v[s+i]+=x*by*.6;v[s+i+2]+=z*by*.6
+    // It only has to lose its hold, to the side where the hips are not above the
+    // legs. Some do stay on their knees and their face.
+    let n=1/(Math.hypot(axes[9],axes[11])||1),off=0
+    for(let j=KNEE*3;j<SHOULDER*3;j+=3)off+=((p[0]+p[3])*.5-p[j])*axes[9]*n+((p[2]+p[5])*.5-p[j+2])*axes[11]*n
+    n*=Math.abs(off)>.12?Math.sign(off):this.weak?1:-1
+    const x=axes[9]*n,z=axes[11]*n
+    if(loose>3)return
+    // Sitting, it is the shoulders that go over. On the knees it is the hips.
+    if((p[1]+p[4])*.5-base[0]<.2*size){if((v[s]+v[s+3])*x+(v[s+2]+v[s+5])*z<2)this.tip(body,x*by,z*by,0)}
+    else if((v[0]+v[3])*x+(v[2]+v[5])*z<1.2)this.tip(body,x*by*.6,z*by*.6,1.7)
+  }
+  // A leg that points up when the body has come down does not stay there.
+  drop({p,v,base,size}){
+    for(let k=0;k<2;k++){
+      const j=(ANKLE+k)*3
+      if(p[j+1]-base[ANKLE+k]<RAISED*size)continue
+      const side=k?2.5*h:-2.5*h
+      for(let i=0;i<3;i++){v[j+i]+=axes[9+i]*side-axes[3+i]*7*h;v[j-6+i]+=axes[9+i]*side-axes[3+i]*5*h}
     }
+  }
+  // Shoulders go one way, the hips by a share of it, and all the rest the other
+  // way, so that nobody is pushed along the street.
+  tip({v},x,z,hips){
+    const s=SHOULDER*3,mean=(2/W[SHOULDER]+2*hips/W[HIP])/TOTAL,u=x*mean,w=z*mean
+    for(let i=0;i<6;i+=3){
+      v[i]+=x*hips;v[i+2]+=z*hips
+      v[s+i]+=x;v[s+i+2]+=z
+    }
+    for(let j=0;j<JOINTS*3;j+=3){v[j]-=u;v[j+2]-=w}
   }
   head(body,tone){
     const {p,v,size}=body,s=SHOULDER*3,q=HEAD*3,L=NECK*size,K=170*tone*h,C=15*tone*h
