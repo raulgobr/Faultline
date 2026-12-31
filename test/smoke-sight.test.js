@@ -100,7 +100,8 @@ test('SMOKE-04 whoever comes round a corner and sees the smoke turns round, and 
   const nearest=people.map(()=>999)
   run(c,60,()=>{
     if(people.some(a=>a.panic>0))frightened++
-    people.forEach((a,i)=>{nearest[i]=Math.min(nearest[i],away(a,fire.p))})
+    // Later on, calm again, some take the next street, where nobody sees it.
+    people.forEach((a,i)=>{if(Math.abs(a.p.x)<14)nearest[i]=Math.min(nearest[i],away(a,fire.p))})
   })
   assert.ok(frightened>0,'they notice it at the corner')
   assert.ok(nearest.every(d=>d>112),'nobody walks up the avenue: '+nearest.map(d=>d.toFixed(0)))

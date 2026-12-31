@@ -1,0 +1,70 @@
+// The part of the HUD about vehicles: what can be entered here, the way out, and
+// a panel with the condition, the speed and the gun of the one the player drives.
+// Nothing is written to the page unless it changes.
+const $=id=>document.getElementById(id)
+const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
+const show=(node,on)=>{if(node.hidden===on)node.hidden=!on}
+
+const REMIND=5            // seconds that the way out is shown after getting in
+const LOW=.3
+const KMH=3.6,KNOTS=1.944
+const BOATS=/\b(boat|ship|ferry|launch|tug|barge|yacht|landing craft)|boat\b|ship\b/i
+const words={
+  tank:{enter:'Drive tank',state:'Driving'},
+  apc:{enter:'Drive carrier',state:'Driving'},
+  boat:{enter:'Take the helm',state:'At the helm'},
+  car:{enter:'Get in',state:'Driving'}
+}
+export function familyOf({obj,name=''}){
+  if(obj?.kind==='tank'||obj?.kind==='apc')return obj.kind
+  return obj?.kind==='boat'||BOATS.test(name)?'boat':'car'
+}
+export const enterText=vehicle=>words[familyOf(vehicle)].enter
+
+// A bar that follows a share of 0 to 1 in steps of one percent.
+function gauge(node){
+  let last=-1
+  return share=>{
+    const now=Math.round(Math.min(1,Math.max(0,share||0))*100)/100
+    if(now!==last)node.style.transform='scaleX('+(last=now)+')'
+  }
+}
+
+export function makeCraftHUD(){
+  const panel=$('craft'),prompt=$('ride-prompt'),gun=$('craft-gun')
+  const life=gauge($('craft-life').firstElementChild),load=gauge($('craft-load').firstElementChild)
+  let craft=null,family='car',since=0,low=null,lastNear=null,offer=''
+  function enter(next,time){
+    craft=next
+    since=time
+    show(panel,!!craft)
+    if(!craft)return
+    family=familyOf(craft)
+    write($('craft-name'),craft.name||'Vehicle')
+    show(gun,Number.isFinite(craft.reload))
+  }
+  function instruments(){
+    const share=craft.maxHp>0?craft.hp/craft.maxHp:1
+    life(share)
+    if(low!==share<LOW)panel.classList.toggle('low',low=share<LOW)
+    const speed=Math.round(Math.abs(craft.speed||0)*(family==='boat'?KNOTS:KMH))
+    write($('craft-speed'),speed+(family==='boat'?' knots':' km/h'))
+    if(gun.hidden)return
+    load(craft.reload)
+    write($('craft-ready'),craft.reload<1?'Reloading':'Gun ready')
+  }
+  // Returns what the player is doing in the vehicle, '' on foot or in the air.
+  return (state,touch)=>{
+    const {near,time}=state
+    if((state.craft??null)!==craft)enter(state.craft??null,time)
+    if(craft)instruments()
+    if(near!==lastNear){
+      lastNear=near
+      offer=near?enterText(near):''
+    }
+    const text=craft?(time-since<REMIND?'Get out':''):state.holding||state.hidden?'':offer
+    show(prompt,!!text)
+    if(text)write(prompt,touch?text:'Z  •  '+text)
+    return craft?words[family].state:''
+  }
+}

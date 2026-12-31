@@ -1,0 +1,109 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Renderer} from '../src/render/renderer.js'
+import {Crowd} from '../src/game/crowd.js'
+import {Score} from '../src/game/score.js'
+import {vec} from '../src/game/common.js'
+import {TEXELS} from '../src/game/crowd-bones.js'
+import {fakeGL,alive} from './helpers/webgl.js'
+import {images,smallArena,smallEffects,smallView} from './helpers/scene.js'
+import {peopleBody} from './helpers/people-body.js'
+
+function complaints(gl){
+  const all=[...new Set([...gl.errors,...gl.empty.map(name=>name+' has no texture')])]
+  gl.errors.length=gl.empty.length=0
+  return all
+}
+// Nine people on the road in front of the camera, near and far.
+function street(options={}){
+  const gl=fakeGL(),people={...peopleBody(),pictures:[]}
+  const renderer=new Renderer(gl,{...images(),people:options.plain?null:people})
+  const arena=smallArena({score:new Score(),cars:[]}),crowd=arena.crowd=new Crowd(arena)
+  while(crowd.people.length)crowd.remove(crowd.people.length-1)
+  crowd.refreshBins()
+  for(let i=0;i<9;i++)crowd.add(vec(i%3-1,.02,16-(i/3|0)*13))
+  const view=smallView({eye:vec(0,1.7,24),aspect:16/9,alpha:1}),fx=smallEffects()
+  const picture=(more={})=>{
+    arena.time+=.05
+    crowd.time+=1/60
+    Object.assign(view,more,{people:renderer.people.library})
+    crowd.build(view)
+    gl.draws.length=0
+    renderer.render(arena,view,fx)
+    return gl.draws.filter(d=>d.reads.some(([u])=>u.name==='bonesNow'))
+  }
+  return {gl,renderer,arena,crowd,picture}
+}
+const instances=list=>list.reduce((n,d)=>n+d.instances,0)
+
+test('Every person in view is drawn once for the picture and once for each sun shadow map, in a few draws',()=>{
+  const {gl,renderer,crowd,picture}=street()
+  for(const quality of ['high','medium','low']){
+    const draws=picture({quality}),count=crowd.bodies.count
+    assert.deepEqual(complaints(gl),[],quality)
+    assert.ok(count>=6,'people in view: '+count)
+    const into=label=>draws.filter(d=>d.target===label.fbo)
+    assert.equal(instances(into(renderer.geometry.target)),count)
+    assert.equal(instances(into(renderer.shadows.near)),count)
+    assert.equal(instances(into(renderer.shadows.city)),count)
+    assert.ok(into(renderer.geometry.target).length<=crowd.bodies.used)
+    // Far maps show the smallest mesh only.
+    const small=renderer.people.library.models.map(m=>m.lods.at(-1).triangles*3)
+    assert.ok(into(renderer.shadows.city).every(d=>small.includes(d.vertices)))
+    assert.ok(draws.every(d=>!d.enabled.has('CULL_FACE')),'open sleeves are seen from inside')
+    assert.ok(gl.enabled.has('CULL_FACE'))
+  }
+})
+test('A crowd that goes on walking makes no new objects and sends only its bones',()=>{
+  const {gl,crowd,picture}=street()
+  for(let i=0;i<4;i++)picture()
+  const before=alive(gl),calls=gl.calls.texSubImage2D
+  for(let i=0;i<5;i++)picture()
+  assert.deepEqual(alive(gl),before)
+  assert.ok(gl.calls.texSubImage2D-calls>=5)
+  assert.deepEqual(complaints(gl),[])
+  assert.equal(crowd.bodies.rows.length%(TEXELS*4),0)
+})
+test('More people than before get more rows',()=>{
+  const {gl,renderer,crowd,picture}=street()
+  picture()
+  const rows=renderer.people.rows.map(t=>t.height)
+  for(let i=0;i<150;i++)crowd.add(vec(i%15*.8-5,.02,14-(i/15|0)*2))
+  for(let i=0;i<3;i++)picture()
+  assert.ok(crowd.bodies.count>rows[0])
+  assert.ok(renderer.people.rows.every(t=>t.height>=crowd.bodies.count))
+  assert.deepEqual(complaints(gl),[])
+})
+test('The motion of a person is only told when the last picture held the pose before',()=>{
+  const {gl,renderer,arena,crowd,picture}=street()
+  const linked=draws=>draws.find(d=>d.values.has('linked')).values.get('linked')[0]
+  assert.equal(linked(picture()),0)
+  assert.equal(linked(picture()),1)
+  // Drawn again without new poses: where everybody was before is not known.
+  gl.draws.length=0
+  renderer.render(arena,smallView({eye:vec(0,1.7,24)}),smallEffects())
+  assert.equal(linked(gl.draws.filter(d=>d.reads.some(([u])=>u.name==='bonesNow'))),0)
+  // A build that nobody drew leaves a hole as well.
+  crowd.build(smallView({eye:vec(0,1.7,24),people:renderer.people.library}))
+  assert.equal(linked(picture()),0)
+  assert.equal(linked(picture()),1)
+})
+test('Without models people are drawn from parts, and nothing of the bodies runs',()=>{
+  const {gl,renderer,arena,crowd,picture}=street({plain:true})
+  assert.equal(picture().length,0)
+  assert.equal(crowd.bodies,null)
+  assert.ok(crowd.parts.some(p=>p.shape==='boot'))
+  assert.ok(renderer.scene.moving.shapes.get('boot').count>0)
+  assert.deepEqual(complaints(gl),[])
+  assert.ok(arena.crowd.rig.bodies===null)
+})
+test('Leaving a city lets go of its people',()=>{
+  const {gl,renderer,picture}=street()
+  picture()
+  renderer.releaseRun()
+  assert.equal(renderer.people.bodies,null)
+  gl.draws.length=0
+  renderer.render(smallArena(),smallView(),smallEffects())
+  assert.equal(gl.draws.filter(d=>d.reads.some(([u])=>u.name==='bonesNow')).length,0)
+  assert.deepEqual(complaints(gl),[])
+})

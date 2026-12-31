@@ -71,6 +71,7 @@ export function playerPath(path,eye,player,field){
 }
 
 const aside=vec()
+// Returns true for somebody who has to jump aside.
 export function yieldToPlayer(crowd,path,a,wish){
   const dx=a.p.x-path.x,dz=a.p.z-path.z
   if(Math.abs(dx)>path.range||Math.abs(dz)>path.range||Math.abs(a.p.y-path.y)>1.65)return
@@ -96,13 +97,14 @@ export function yieldToPlayer(crowd,path,a,wish){
     for(let i=0;i<2;i++,sign=-sign){
       aside.set(a.p.x+fz*sign,a.p.y,a.p.z-fx*sign)
       if((a.p.y<.2||pavement(aside.x,aside.z)>.2)&&!crowd.occupied(aside,.31))break
-      if(i===1){wish.multiplyScalar(.22);return}
+      if(i===1){wish.multiplyScalar(.22);return true}
     }
   }
   const steer=clamp((1.09-side*sign)/Math.max(.19,t-.12),0,3.8)
   const change=sign*Math.max(0,steer-cross*sign)
   wish.x+=fz*change
   wish.z-=fx*change
+  return true
 }
 
 // Turn an approach into a tangent before reaching the rim. A pedestrian

@@ -15,6 +15,11 @@ export const METERS={
 export const meterFor=look=>METERS[look?.id]??METERS.day
 // Seconds until nine tenths of a change in brightness are absorbed.
 export const ADAPT={bright:.6,dark:1.2}
+// The vision mask changes the scene at once, dust and all. For as long as that
+// takes, and a moment longer, the eye follows within SWIFT seconds.
+const SWIFT=.12,MOMENT=.25
+// Behind the mask, shade is opened and glare held back by this much more.
+export const MASKED={open:.11,hold:.15}
 export const approach=(dt,seconds)=>1-Math.pow(.1,dt/seconds)
 const STRENGTH=.62
 
@@ -76,6 +81,7 @@ export class Exposure{
     this.states=[0,1].map(()=>ctx.target({colors:['rgba16f'],filter:'nearest',label:'exposure'}))
     for(const s of this.states)s.resize(1,1)
     this.index=0
+    this.visor=this.swift=0
     this.start()
   }
   // A sensible value for the very first frame, before anything was metered.
@@ -92,11 +98,14 @@ export class Exposure{
     const old=this.states[this.index],next=this.states[this.index^=1]
     const m=meterFor(frame.look)
     // Eyes adapt in real time, also while the city runs at a quarter speed.
-    const dt=frame.dt*(frame.slow?4:1)
+    const dt=frame.dt*(frame.slow?4:1),visor=frame.visor??0
+    this.swift=visor===this.visor?Math.max(0,this.swift-dt):MOMENT
+    this.visor=visor
+    const {bright,dark}=this.swift>0?{bright:SWIFT,dark:SWIFT}:ADAPT
     next.bind()
     this.program.use().tex('scene',small).tex('stateMap',old.texture).tex('gDepthMap',depth)
       .set('meter',m.level,m.darker,m.brighter,m.exposure)
-      .set('rate',approach(dt,ADAPT.bright),approach(dt,ADAPT.dark))
+      .set('rate',approach(dt,bright),approach(dt,dark))
       .set('jump',this.fresh||frame.cut?1:0)
     this.ctx.quad()
     this.fresh=false

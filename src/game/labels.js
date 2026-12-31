@@ -28,8 +28,11 @@ const northSigns=[
   'TIDEWALK PARK','LINDEN GARDENS','FERRY COURTS','ORCHARD ROW',
   'GENERAL','UNION','MARKET','QUAY','HARBOR','FOODS','PUBLIC','LIBRARY','LINDEN','SCHOOL','CIVIC','HALL'
 ]
+// Petrol stations: invented brands, what they sell and for how much.
+const petrolSigns=['TIDEFUEL','KITTIWAKE','REDSHANK','FUEL','REGULAR','SUPER','DIESEL','AIR WATER','SHOP','COFFEE','ICE','OPEN',
+  '3-59','4-19','3-95','0-00','46-20','1','2','3','4']
 export const inscriptions=[...businesses,'FL-04','////','K-04','CAUTION',...streets,...avenues,'TAXI','ONE WAY',...plates,
-  ...northStreets,...northAvenues,...northSigns]
+  ...northStreets,...northAvenues,...northSigns,...petrolSigns]
 export function lettering(){
   const width=384, height=inscriptions.length*32
   if(typeof document!=='undefined'){
