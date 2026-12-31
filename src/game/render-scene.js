@@ -133,6 +133,7 @@ export class SceneBatches{
     this.tracks.begin(castShadows)
     this.ground.begin(detail,arena)
     this.lightGround(eye)
+    if(arena.skids)this.ground.skids(arena.skids,eye)
     this.placeRooms(arena.crowd?.occupants)
     this.placeSpans(eye,castShadows)
     this.placeCars(this.props.cars,view,detail,castShadows)

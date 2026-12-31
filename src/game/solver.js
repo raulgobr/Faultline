@@ -2,10 +2,11 @@
 // removal by asking about each body and collider in the world. That made a
 // megabyte of garbage per tick here and cost more than a quiet step itself.
 // This city has no soft bodies, so talk to the pipeline directly.
-export function stepWorld(scene,events){
+// `hooks` are there while the player drives a car, see wheel-hull.js.
+export function stepWorld(scene,events,hooks){
   scene.physicsPipeline.step(scene.gravity,scene.integrationParameters,scene.islands,
     scene.broadPhase,scene.narrowPhase,scene.bodies,scene.colliders,scene.softBodies,
-    scene.impulseJoints,scene.multibodyJoints,scene.ccdSolver,events)
+    scene.impulseJoints,scene.multibodyJoints,scene.ccdSolver,events,hooks)
 }
 
 // Joints are not used either. Forget the wrappers of the attached colliders,
