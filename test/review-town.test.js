@@ -46,6 +46,8 @@ test('whoever drives out of sight around a player who stays comes back',()=>{
   // On the other lane, towards the player, and he is not sent away at once.
   assert.ok(cars.length===1&&cars[0].sign===-1&&Math.abs(cars[0].p.z-700)<=28&&Math.sign(cars[0].p.x)===-Math.sign(car.p.x))
   assert.ok(around.waiting.length===0&&cars[0].serial===car.serial)
+  // A lorry has to stop behind whoever waits there.
+  assert.ok(cars[0].velocity<=4)
 })
 
 test('who had no room before does not appear in front of the player',()=>{
