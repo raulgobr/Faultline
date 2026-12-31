@@ -30,7 +30,7 @@ import {landing,sinking} from './landing.mjs'
 import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
 import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
 import {steelstack,steelcrane,steelfire} from './steelwork.mjs'
-import {night,nightfight,nightpower,skylight} from './night.mjs'
+import {night,nightfight,nightpower,skylight,nightshore} from './night.mjs'
 import {weather,lightning} from './storm.mjs'
 import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
@@ -153,8 +153,8 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
   charges,chargehand,chargefall,chargeblow,
+  night,nightfight,nightpower,nightshore,skylight,
   areaPier,wheelRun,
-  night,nightfight,nightpower,skylight,
   weather,
   flood,floodlook,
   lightning,
