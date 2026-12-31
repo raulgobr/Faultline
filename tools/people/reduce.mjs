@@ -18,7 +18,9 @@ const read=(Type,count)=>{
 }
 const [n,width,m,levels,labels]=read(Int32Array,6)
 const x=read(Float64Array,n*width),tris=read(Int32Array,m*3).slice(),label=read(Int32Array,m)
-const importance=read(Float64Array,n),targets=read(Int32Array,levels),shows=read(Uint8Array,levels*labels)
+// Points with an importance below zero stay where they are.
+const importance=read(Float64Array,n).slice(),fixed=Uint8Array.from(importance,v=>v<0),targets=read(Int32Array,levels),shows=read(Uint8Array,levels*labels)
+for(let v=0;v<n;v++)importance[v]=Math.abs(importance[v])
 const BORDER=6,SLIVER=.012
 
 // Upper triangle of the matrix, then the vector, then the constant.
@@ -144,6 +146,10 @@ function linked(u,v){
   return common===shared[v]
 }
 const square=(a,b)=>(P(a,0)-P(b,0))**2+(P(a,1)-P(b,1))**2+(P(a,2)-P(b,2))**2
+// How strictly faces have to keep their direction and shape. The far level only
+// gets small enough when the last collapses may be rough.
+const STRICT=[{turn:.3,side:.05,sliver:SLIVER},{turn:0,side:-.3,sliver:0},{turn:-.6,side:-2,sliver:0}]
+let rule=STRICT[0]
 const longest=(a,b,c)=>Math.max(square(a,b),square(b,c),square(c,a),1e-16)
 function fits(u,v){
   for(let c=head[u];c>=0;c=next[c]){
@@ -154,12 +160,12 @@ function fits(u,v){
     const a2=a===u?v:a,b2=b===u?v:b,d2=d===u?v:d
     cross(t0,a,b,d);cross(t1,a2,b2,d2)
     const was=length(t0),now=length(t1)
-    if(was>1e-12&&t0[0]*t1[0]+t0[1]*t1[1]+t0[2]*t1[2]<.3*was*now)return false
+    if(was>1e-12&&t0[0]*t1[0]+t0[1]*t1[1]+t0[2]*t1[2]<rule.turn*was*now)return false
     const shape=now/longest(a2,b2,d2)
-    if(shape<SLIVER&&shape<was/longest(a,b,d))return false
+    if(now<4e-9||shape<rule.sliver&&shape<was/longest(a,b,d))return false
     let mx=0,my=0,mz=0
     for(const w of [a2,b2,d2]){mx+=normal[w*3];my+=normal[w*3+1];mz+=normal[w*3+2]}
-    if(mx*t1[0]+my*t1[1]+mz*t1[2]<.05*Math.hypot(mx,my,mz)*now)return false
+    if(mx*t1[0]+my*t1[1]+mz*t1[2]<rule.side*Math.hypot(mx,my,mz)*now)return false
   }
   return true
 }
@@ -168,7 +174,7 @@ function plan(u){
   version[u]++
   target[u]=-1
   prune(u)
-  if(head[u]<0)return
+  if(head[u]<0||fixed[u])return
   ring(u)
   let lines=0
   for(const w of around){
@@ -231,11 +237,14 @@ function collapse(u,v){
   for(const w of touched)plan(w)
 }
 function shrink(goal){
-  heapV.length=heapS.length=heapC.length=0
-  for(let v=0;v<n;v++)if(head[v]>=0)plan(v)
-  while(count>goal&&heapV.length){
-    const [u,s]=pop()
-    if(s===version[u]&&target[u]>=0)collapse(u,target[u])
+  for(rule of STRICT){
+    if(count<=goal)return
+    heapV.length=heapS.length=heapC.length=0
+    for(let v=0;v<n;v++)if(head[v]>=0)plan(v)
+    while(count>goal&&heapV.length){
+      const [u,s]=pop()
+      if(s===version[u]&&target[u]>=0)collapse(u,target[u])
+    }
   }
 }
 

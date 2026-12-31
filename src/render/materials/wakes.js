@@ -1,5 +1,6 @@
 import {vessels} from '../../game/boats.js'
 import {BOILS,TRAIL,fullness} from '../../game/fleet-view.js'
+import {FLEET,HALF} from '../../game/landing-model.js'
 
 // Everything that stirs the harbour water: falling debris, boats and wrecks.
 
@@ -23,6 +24,8 @@ void sail(){
 // The boats that sail on courses have oval ones.
 const outline=({half:[x,z],cx})=>`vec3(${[x,z,fullness(x*2,z*2,cx!==undefined)].map(v=>v.toFixed(2))})`
 
+const ferry=outline({half:HALF})
+
 export const wakesGLSL=`
 uniform vec4 boats[${vessels.length}];     // x, z, heading times speed
 uniform float wakePower[${vessels.length}]; // strength of the wake, 0 for an empty place
@@ -31,6 +34,9 @@ uniform vec4 trail[${TRAIL}];  // the way of a boat that is steered by hand, fro
 uniform vec4 trailArea;     // circle around it: x, z, radius, number of points
 uniform vec4 trailHull;     // half the length and half the beam, fullness of the stern, speed
 const vec3 hulls[${vessels.length}]=vec3[${vessels.length}](${vessels.map(outline)});
+uniform vec4 craft[${FLEET}];     // the same two for landing craft, if there are any
+uniform float craftPower[${FLEET}];
+uniform int craftCount;
 uniform vec4 ripples[8];     // splashes: x, z, age from 0 to 1, size
 
 // Foam of a given strength, torn by the noise. Without a cause there is none.
@@ -124,11 +130,12 @@ float trailing(vec2 p,float wide,inout vec2 slope,inout float air,float froth){
 // Everybody else follows a course that is nearly straight.
 float wakes(vec2 p,float wide,inout vec2 slope,inout float air,float froth){
   float foam=trailing(p,wide,slope,air,froth);
-  for(int i=0;i<${vessels.length};i++){
-    float push=wakePower[i];
+  for(int i=-craftCount;i<${vessels.length};i++){
+    int k=i<0?-1-i:i;
+    float push=i<0?craftPower[k]:wakePower[k];
     if(push<=0.)continue;
-    vec4 b=boats[i];
-    vec3 hull=hulls[i];
+    vec4 b=i<0?craft[k]:boats[k];
+    vec3 hull=i<0?${ferry}:hulls[k];
     vec2 q=p-b.xy;
     if(dot(q,q)>9e4)continue;
     float speed=max(length(b.zw),.3);

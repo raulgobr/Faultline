@@ -1,6 +1,9 @@
 """Puts pieces together to one figure and reduces it to three levels."""
 import numpy as np
-from piece import edges_of, vertex_normals, unit
+from anatomy import ramp
+from bake import raster, shade, unwrapped
+from piece import Shape, edges_of, unit
+from scipy.spatial import cKDTree
 import body as rig
 import export
 import light
@@ -17,6 +20,72 @@ def bent(points, weights, joints):
     sit = {11: turn(x, -1.45), 14: turn(x, -1.45), 12: turn(x, 1.5), 15: turn(x, 1.5), 6: turn(x, -1.5), 9: turn(x, -1.5), 1: turn(x, .2), 3: turn(x, .25)}
     reach = {5: turn(z, 1.5), 8: turn(z, -1.5), 11: turn(x, .5), 14: turn(x, -.6), 15: turn(x, 1.), 13: turn(x, .4), 16: turn(x, -.3), 2: turn([0, 1, 0], .3)}
     return rig.pose(points, weights, joints, sit), rig.pose(points, weights, joints, reach)
+
+
+CLOTH = ('legs', 'top', 'dress', 'shirtfront', 'under', 'glove')
+
+
+class Cover:
+    """One garment that hides what is below it."""
+
+    def __init__(self, pieces):
+        base = np.cumsum([0] + [len(p.points) for p in pieces])
+        points = np.concatenate([p.points for p in pieces])
+        tris = np.concatenate([p.tris + b for p, b in zip(pieces, base)])
+        self.shape = Shape(points, tris)
+        _, first, back = np.unique(np.round(points * 1e5).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+        e, count, _ = edges_of(first[back.reshape(-1)][tris])
+        self.edge = points[np.unique(e[count == 1])]
+
+    def over(self, p):
+        """Whether the cloth lies over these points. Next to its edge it does not."""
+        away, _ = self.shape.distance(p)
+        near, _ = self.shape.tree.query(p)
+        rim, _ = cKDTree(self.edge).query(p)
+        return (away < .012) & (near < .05) & (near < rim - .0015)
+
+
+def sink(lower, upper, *, drop=.045, deep=.012):
+    """Keeps a lower layer from showing through the cloth above it: covered
+    points move inwards, and what is far from any edge is not kept at all."""
+    families = list(dict.fromkeys(p.name.split('.')[0] for p in upper))
+    covers = [Cover([p for p in upper if p.name.split('.')[0] == name]) for name in families]
+    if not lower or not covers:
+        return
+    # An edge below another garment is no place to look through.
+    edges = []
+    for cover in covers:
+        hidden = np.zeros(len(cover.edge), bool)
+        for other in covers:
+            if other is not cover:
+                hidden |= other.over(cover.edge)
+        edges.append(cover.edge[~hidden])
+    edge = cKDTree(np.concatenate(edges))
+    for piece in lower:
+        covered = np.any([c.over(piece.points) for c in covers], axis=0)
+        far, _ = edge.query(piece.points)
+        piece.points = piece.points - piece.normal() * (covered * (.001 + deep * ramp(far, .003, .035)))[:, None]
+        piece.normals = None
+        gone = (covered & (far > drop))[piece.tris].all(1)
+        if gone.any() and not gone.all():
+            keep = piece.keep(~gone)
+            piece.points, piece.tris, piece.chart, piece.weights, piece.detail = keep.points, keep.tris, keep.chart, keep.weights, keep.detail
+
+
+def layers(pieces):
+    """Skin below everything, trousers and shirts below coats, tucked shirts
+    below trousers."""
+    family = lambda p: p.name.split('.')[0]
+    part = lambda *names: [p for p in pieces if family(p) in names]
+    top = part('top')
+    if top and min(p.points[:, 1].min() for p in top) < .955:
+        sink(part('legs', 'under', 'shirtfront'), top, drop=.06, deep=.014)
+    elif top:
+        sink(top, part('legs'), drop=.03, deep=.010)
+    skin = [p for p in pieces if p.name.startswith('skin')]
+    # Lips and nostrils turn inwards, so nothing of them stays under a mask.
+    sink([p for p in skin if p.name == 'skin.head'], part('mask'), drop=.012, deep=.004)
+    sink(skin, [p for p in pieces if family(p).rstrip('LR') in CLOTH and family(p) != 'mask'])
 
 
 class Mesh:
@@ -43,7 +112,8 @@ class Mesh:
 
     def _weld(self):
         """Joins equal points of pieces with the same family name before the dot."""
-        family = np.array([hash(self.pieces[k].name.split('.')[0]) % 100003 for k in range(len(self.pieces))])
+        names = [p.name.split('.')[0] for p in self.pieces]
+        family = np.array([names.index(name) for name in names])
         key = np.column_stack([np.round(self.points * 1e6).astype(np.int64), family[self.owner]])
         _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
         self.group = first[back.reshape(-1)]
@@ -52,6 +122,7 @@ class Mesh:
         np.add.at(total, self.group, self.normals)
         self.normals = unit(total)[self.group]
         ok = (self.tris[:, 0] != self.tris[:, 1]) & (self.tris[:, 1] != self.tris[:, 2]) & (self.tris[:, 2] != self.tris[:, 0])
+        self.whole = ok
         self.tris, self.label = self.tris[ok], self.label[ok]
         # Chart lookup: (piece, joined point) -> own point of the piece.
         order = np.lexsort((self.group, self.owner))
@@ -102,31 +173,84 @@ def finish_mesh(mesh, points, tris, label, normals):
 
 
 def open_faces(mesh):
-    """Faces that somebody can see, with two rings around them for movement."""
+    """Faces that somebody can see, with two rings around them for movement, and
+    how much sky every face sees."""
     keep = np.array([not p.hide for p in mesh.pieces])[mesh.label]
     family = {}
     layer = np.array([family.setdefault(p.name.split('.')[0], len(family)) for p in mesh.pieces])[mesh.label]
-    _, seen = light.exposure(mesh.points, mesh.tris, layer)
+    sky, seen = light.exposure(mesh.points, mesh.tris, layer)
     keep |= seen > .02
     for _ in range(2):
         near = np.zeros(len(mesh.points), bool)
         near[mesh.tris[keep].ravel()] = True
         keep = keep | near[mesh.tris].any(1)
-    return keep
+    return keep, np.where(seen > .02, sky, np.nan)
 
 
-def levels(pieces, joints, targets=LEVELS, report=None):
+def shades(mesh, sky, wanted):
+    """Pictures of the light on those pieces whose cells are asked for."""
+    out = {}
+    faces = np.full(len(mesh.whole), np.nan)
+    faces[mesh.whole] = sky
+    start = np.cumsum([0] + [len(p.tris) for p in mesh.pieces])
+    for k, piece in enumerate(mesh.pieces):
+        name = wanted.get(id(piece.cell))
+        if name is None or name in out or 'tape' in piece.name:
+            continue
+        own = faces[start[k]:start[k + 1]]
+        if np.isnan(own).all():
+            continue
+        out[name] = shade(piece.cell, piece, np.where(np.isnan(own), np.nanpercentile(own, 25), own)).astype(np.float32)
+    return out
+
+
+def whole(pieces):
+    """The figure before anything is reduced or removed."""
+    layers(pieces)
+    mesh = Mesh([p for p in pieces if 0 in p.levels])
+    return finish_mesh(mesh, mesh.points, mesh.tris, mesh.label, mesh.normals)
+
+
+def corners(mesh):
+    """How dear every point is to the reduction. Points below zero never move:
+    the outermost ones, elbows, tips of the feet and the crown, hold the outline."""
+    detail, used = mesh.detail.copy(), np.unique(mesh.tris)
+    p = mesh.points[used]
+    detail[used[np.argmax(p[:, 1])]] *= -1
+    for part in (p[:, 0] > 0, p[:, 0] < 0):
+        ids, q = used[part], p[part]
+        foot = q[:, 1] < .12
+        for way, own in (([1, 0, 0], q[:, 1] > .9), ([1, 0, 0], foot), ([0, 0, 1], foot), ([0, 0, -1], foot), ([0, -1, 0], foot)):
+            way = np.multiply(way, [np.sign(q[0, 0]), 1, 1])
+            best = ids[own][np.argmax(q[own] @ way)]
+            detail[best] = -abs(detail[best])
+    return detail
+
+
+def stand(points, tris):
+    """Puts both feet of a reduced figure down on the ground."""
+    used = np.unique(tris)
+    for part in (points[used, 0] > 0, points[used, 0] < 0):
+        ids = used[part]
+        points[ids, 1] -= points[ids, 1].min() * ramp(points[ids, 1], .10, .03)
+    return points
+
+
+def levels(pieces, joints, targets=LEVELS, report=None, wanted=None):
+    """The three levels, and pictures of the shade on the cells in `wanted`."""
+    layers(pieces)
     mesh = Mesh(pieces)
-    keep = open_faces(mesh)
+    keep, sky = open_faces(mesh)
+    dark = shades(mesh, sky, wanted or {})
     mesh.tris, mesh.label = mesh.tris[keep], mesh.label[keep]
     one, two = bent(mesh.points, mesh.weights, joints)
     x = np.concatenate([mesh.points, one * .55, two * .55, mesh.normals * .012], 1)
     shows = np.array([[level in p.levels for p in pieces] for level in range(len(targets))])
     out = []
-    for level, (tris, label, normals) in enumerate(reduce(x, mesh.tris, mesh.label, mesh.detail, targets, shows)):
+    for level, (tris, label, normals) in enumerate(reduce(x, mesh.tris, mesh.label, corners(mesh), targets, shows)):
         own = shows[level][mesh.label]
         points = fit((mesh.points, mesh.tris[own], mesh.label[own]), mesh.points, tris, label, step=(.009, .011, .013)[level], stiff=(.05, .04, .03)[level], far=(.004, .009, .016)[level])
-        out.append(finish_mesh(mesh, points, tris, label, normals))
+        out.append(finish_mesh(mesh, stand(points, tris), tris, label, normals))
         if report is not None:
             report.append({pieces[k].name: int((label == k).sum()) for k in np.unique(label)})
-    return out
+    return out, dark

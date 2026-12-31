@@ -6,6 +6,7 @@ import {playerRoom} from './player-traffic.js'
 import {arcRoom,obstruction} from './obstacles.js'
 import {claimRoom,lineRoom,stuckGap} from './junctions.js'
 import {updateCar} from './car-motion.js'
+import {replaceLost} from './newcomers.js'
 
 const none=[]
 // Everyone near the player looks at the road on every tick. Beyond this
@@ -132,6 +133,7 @@ export function advanceTraffic(arena,dt,origin){
   const player=grid.player,watch=player&&!player.vanished?player.traffic:null
   arena.alarm?.step(dt)
   physics.guides?.update(arena,dt)
+  replaceLost(arena)
   for(let i=0;i<cars.length;i++){
     const car=cars[i],{p}=car
     const near=p.distanceToSquared(origin)<attentive

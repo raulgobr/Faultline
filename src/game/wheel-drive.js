@@ -101,7 +101,7 @@ export function putOn(arena,obj){
   obj.resting=false
   obj.v=vec()
   return obj.tyres={spec,wheels,base:pivot-nose,steer:0,gear:1,shifting:0,revs:0,throttle:0,speed:0,
-    pace:0,top:0,stuck:0,grounded:1,gripping:1,sliding:0,braking:false,lying:0,expected:vec().copy(body.linvel())}
+    pace:0,top:0,stuck:0,grounded:1,gripping:1,sliding:0,braking:false,lying:0,struck:null,expected:vec().copy(body.linvel())}
 }
 // An ordinary object again, on its axle boxes.
 export function takeOff(arena,obj){
