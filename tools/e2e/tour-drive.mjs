@@ -71,7 +71,8 @@ export async function tank(stage){
   },['tank',near.p])
   stage.must(craft,'got in with Z',near.p.map(Math.round))
   stage.check(craft.kind==='tank','in a '+craft.name,craft.kind)
-  const wheel=new Wheel(stage),metres=await wheel.wander(60,{seconds:22})
+  // From behind the hedge of the plaza, and round the columns of the railway.
+  const wheel=new Wheel(stage),metres=await wheel.wander(60,{seconds:30})
   stage.check(metres>=60,'drove '+metres+' m at up to '+wheel.fastest.toFixed(0)+' m/s')
   await stage.shoot('driving')
   await shell(stage)
