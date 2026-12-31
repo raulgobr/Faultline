@@ -1,5 +1,6 @@
 import {vec,rot,clamp,FORWARD,TOOLS} from './common.js'
 import {clearAerial} from './navigation.js'
+import {weight} from './gravity.js'
 import {attachGrapple,followGrapple} from './grapple.js'
 import {onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
@@ -197,7 +198,7 @@ export class Player {
     const mix=1-Math.exp(-dt*(this.tether?10:this.flying?6.6:14))
     v.x+=(desired.x-v.x)*mix
     v.z+=(desired.z-v.z)*mix
-    v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*dt)
+    v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*weight*dt)
     const previous=this.eye.clone(),requestedY=v.y
     this.grounded=arena.physics.move(this.eye,v.clone().multiplyScalar(dt))
     // Let a broken deck drop away first. Recover below road level, then

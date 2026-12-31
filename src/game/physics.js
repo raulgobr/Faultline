@@ -7,6 +7,7 @@ import { stepWorld, dropBody } from './solver.js'
 import { LateColliders } from './late-colliders.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
 import { emptyFrame } from './window-holes.js'
+import {gravity} from './gravity.js'
 import {HARBOR as BOUNDS,CENTRAL,LANDS,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
@@ -17,7 +18,7 @@ const groups=(type,mask=0xffff)=>(type<<16)|mask
 const light=.3
 const box = s => R.ColliderDesc.cuboid(s.x*.5,s.y*.5,s.z*.5)
 export const stepSize=1/60
-export const gravity=9.81
+export {gravity}
 // Surfaces closer than this after a step have been in contact during it.
 const contactGap=.02
 // Metres a second at which light rubble moves aside for the player.

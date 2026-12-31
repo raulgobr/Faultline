@@ -1,6 +1,7 @@
 import {vec,FORWARD,UP,clamp,TAU} from './common.js'
 import {crewHeight,hostileCrew} from './crowd.js'
 import {COVER} from './spawn-sight.js'
+import {gravity} from './gravity.js'
 import {THREAT,URGENT,dangerOf,flownPast,nearness} from './threat.js'
 
 const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',truck:'ARMY TRUCK',
@@ -21,7 +22,7 @@ const COMES_ROUND=.15
 const JUMP=20
 // Metres per second of what the tools in hand fire, by slot. All others hit at once.
 const ROUNDS={0:156,4:371}
-const LONGEST=2,HALF_G=4.905
+const LONGEST=2
 // From the middle of a target up to what still shows over a parked car.
 const above=({obj,person})=>person?(obj.style?.size||1)*(.5-.1*(obj.crouch||0)-.3*(obj.prone||0)):(obj.s?.y??0)*.36
 const INK='#130d16df', RED='#ff5451', ORANGE='#ff7746', LOCK='#ffbd48'
@@ -273,13 +274,13 @@ export class Targets{
     for(let i=0;i<5;i++)flight=Math.min(LONGEST,this.ahead(m,flight).distanceTo(eye)/speed)
     const point=this.ahead(m,flight)
     // The guns of a vehicle allow for the drop themselves.
-    if(weapon===4&&!craft?.armed)point.y+=HALF_G*flight*flight
+    if(weapon===4&&!craft?.armed)point.y+=.5*gravity*flight*flight
     return point
   }
   // Where a target will be in `t` seconds. The wings of a jet pull it out of its
   // straight way, in a hard turn by more than its own length.
   ahead({point,obj:{v,top,load}},t){
-    const ahead=this.lead.copy(point).addScaledVector(v,t),bend=HALF_G*t*t
+    const ahead=this.lead.copy(point).addScaledVector(v,t),bend=.5*gravity*t*t
     return top?ahead.addScaledVector(top,load*bend).addScaledVector(UP,-bend):ahead
   }
 
