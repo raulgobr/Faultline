@@ -1,7 +1,7 @@
 // The two aircraft of the player: find one, get in, take off, fly, fire every
 // weapon at something, and come down again alive.
 const machine=([kind,x,z])=>{
-  const {arena:{garage}}=__tour.run(),wide=kind==='jet'?9:6
+  const {arena:{garage}}=__tour.run(),wide=kind==='jet'?9:8
   const o=garage.map(a=>a.obj).filter(o=>o&&o.kind===(kind==='jet'?'fighter':'helicopter')&&o.hp>0&&o.body)
     .sort((a,b)=>Math.hypot(a.p.x-x,a.p.z-z)-Math.hypot(b.p.x-x,b.p.z-z))[0]
   if(!o)return null

@@ -81,12 +81,15 @@ async function trouble(driver,seen){
 async function timing(driver,stage){
   const samples=await within(driver.evaluate(()=>{
     const {frames,long,longTasks}=window.__e2e
-    return {frames,long,longTasks,now:performance.now(),city:window.__tour.state()?.time}
+    return {frames,long,longTasks,now:performance.now(),city:window.__tour.state()?.time,slow:window.__tour.slow.splice(0)}
   }),6000,'')
   const {all}=phaseStats({...samples,spans:[['all',stage.from??0,samples.now]],holds:stage.holds})
   await driver.evaluate(()=>{window.__e2e.frames.length=window.__e2e.long.length=0})
+  // The three slowest frames. While a picture is taken the page stands still.
+  const from=stage.from??0,held=f=>stage.holds.some(([a,b])=>f.from<b&&f.from+f.ms>a)
+  const slow=samples.slow.filter(f=>f.from>from&&!held(f)).sort((a,b)=>b.ms-a.ms).slice(0,3)
   // Seconds of the city say how long a chapter is on a machine that is free.
-  return {city:Math.round(samples.city??0),fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
+  return {slow,city:Math.round(samples.city??0),fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
 }
 
 const line=r=>'  '+r.verdict+'  '+r.name.padEnd(10)+String(r.seconds).padStart(3)+' s  '+
@@ -121,6 +124,8 @@ const partFile=({out,browser},index)=>join(out,'part-'+browser+'-'+index+'.json'
 
 // --- report -------------------------------------------------------------------
 
+const slowest=({ms,t,p,kinds})=>ms+' ms at '+t+' s, '+p.join(' ')+' ('+
+  (Object.entries(kinds).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([kind,n])=>n+' '+kind).join(', ')||'nothing')+')'
 function describe({browser,results},options){
   const rows=[['chapter','','s','city s','fps','median','p95','worst','script','p95','load']]
   for(const r of results){
@@ -130,6 +135,7 @@ function describe({browser,results},options){
   const busy=results.flatMap(r=>r.busy),threads=availableParallelism(),count=v=>results.filter(r=>r.verdict===v).length
   return ['',browser+'  |  '+options.file,table(rows,['left','left']),'',
     ...results.filter(r=>r.verdict!=='PASS').map(r=>r.verdict+'  '+r.name+': '+r.reason),
+    ...results.filter(r=>r.frames?.slow?.length).map(r=>'Slowest frames of '+r.name+': '+r.frames.slow.map(slowest).join('; ')),
     'Machine load '+Math.min(...busy)+' to '+Math.max(...busy)+' on '+threads+' threads'+
       (crowded(busy,threads)?'. OTHER PROGRAMS WERE BUSY: frame times say nothing about the game':''),
     (count('FAIL')?'FAIL':'PASS')+'  '+count('PASS')+' passed, '+count('FAIL')+' failed, '+count('SKIP')+' not in this build',
