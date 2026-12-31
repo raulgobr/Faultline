@@ -4,7 +4,7 @@ import {clamp,TAU} from './common.js'
 // step and swing their arms. Everything follows from the numbers that their
 // style already has, so somebody behind a window, in a car and on the street
 // moves alike, and no random stream is touched.
-const GREY=0x867c6f
+export const GREY=0x867c6f
 
 function dice(style){
   let h=Math.imul(style.size*0x7fffff|0,0x1b873593)^Math.imul(style.width*0x7fffff|0,0x2545f491)

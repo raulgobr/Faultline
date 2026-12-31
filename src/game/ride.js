@@ -1,5 +1,6 @@
 import {vec,quat,UP} from './common.js'
 import {displayed} from './motion.js'
+import {intact} from './indoor-damage.js'
 
 // A building that comes down takes its visitor along. The piece that holds his
 // storey carries him, everything else that falls passes him by, and in the end
@@ -73,8 +74,8 @@ export class Ride{
     this.cargo=[]
     this.scar=row?.scar
     if(!row||!storey)return
-    for(const list of [storey.shell,storey.goods??none])for(const {bay,drawn} of list){
-      if(drawn&&(bay<0||row.tiles[bay].alive))this.cargo.push(drawn)
+    for(const list of [storey.shell,storey.goods??none])for(const piece of list){
+      if(piece.drawn&&intact(storey,piece)&&(piece.bay<0||row.tiles[piece.bay].alive))this.cargo.push(piece.drawn)
     }
   }
   // The piece breaks up on the way. He stays with the part that has his bay,

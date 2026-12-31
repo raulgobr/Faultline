@@ -107,6 +107,16 @@ test('a resident who leaves for the street fades with everything he carries',()=
     assert.equal(smooth?crowd.bodies.count:crowd.rig.parts.length,0)
   }
 })
+test('a storey that is seen before it is furnished gets its residents afterwards',()=>{
+  const {crowd,storey,look}=office(),{made}=storey
+  // A player who flies up fast sees the storey one or two steps too early.
+  storey.made=null
+  storey.tenants=undefined
+  assert.equal(look().count,0)
+  storey.made=made
+  assert.ok(look().count>2,'bodies: '+crowd.bodies.count)
+  assert.ok(storey.tenants.length>3)
+})
 test('looking at the same residents again makes no new rows and no new objects',()=>{
   const {crowd,look}=office()
   look()

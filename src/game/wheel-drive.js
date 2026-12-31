@@ -101,7 +101,7 @@ export function putOn(arena,obj){
   obj.resting=false
   obj.v=vec()
   return obj.tyres={spec,wheels,base:pivot-nose,steer:0,gear:1,shifting:0,revs:0,throttle:0,speed:0,
-    pace:0,top:0,stuck:0,grounded:1,gripping:1,sliding:0,braking:false,lying:0,expected:vec().copy(body.linvel())}
+    pace:0,top:0,stuck:0,grounded:1,gripping:1,sliding:0,braking:false,lying:0,struck:null,expected:vec().copy(body.linvel())}
 }
 // An ordinary object again, on its axle boxes.
 export function takeOff(arena,obj){
@@ -192,6 +192,8 @@ function carry(scene,targets,obj,a,t,dt){
   start.addScaledVector(down,hit.timeOfImpact)
   arm.subVectors(start,com)
   slip.crossVectors(w,arm).add(v)
+  // The deck of a ship takes along whatever stands on it.
+  if(a.ground?.kind==='boat'&&a.ground.v)slip.sub(a.ground.v)
   const closing=-slip.dot(normal)
   const stiff=1+a.press/sag+Math.max(0,a.press-STOP)*6/sag
   const soft=2*(closing>0?.34:.52)*a.share*mass*Math.sqrt(gravity/sag)

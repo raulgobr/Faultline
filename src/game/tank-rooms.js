@@ -1,5 +1,5 @@
 import {vec,H,ID} from './common.js'
-import {bodyOf} from './indoors.js'
+import {bodyOf,intact} from './indoor-damage.js'
 import {piece} from './debris.js'
 
 // The rooms of an open tower, see indoors.js, in the way of a tank. Partitions are
@@ -46,7 +46,7 @@ function storeyOf(arena,b,u){
   if(arena.indoors)for(const s of arena.indoors.storeys)if(s.b===b&&s.f===f)return s
   return null
 }
-const blocked=(list,plan)=>!!list&&list.some(({solid})=>solid&&meets(solid.p,solid.s,solid.q??ID,NEAR)&&!inWell(plan.core,solid.p))
+const blocked=(s,list)=>!!list&&list.some(a=>a.solid&&intact(s,a)&&meets(a.solid.p,a.solid.s,a.solid.q??ID,NEAR)&&!stays(s.plan,a.solid.p))
 
 // Which partitions give way. A lintel goes with the wall that carried it.
 function brokenWalls(s){
@@ -55,7 +55,7 @@ function brokenWalls(s){
   const hanging=walls.filter(w=>!hit.includes(w)&&w.p.y-w.s.y*.5>s.b.base+s.f*H+1.8&&hit.some(a=>touching(a,w)))
   return hit.concat(hanging)
 }
-const crushed=s=>s.goods.filter(({solid:a})=>a&&!stays(s.plan,a.p)&&meets(a.p,a.s,a.q,SWEEP)).map(a=>a.solid)
+const crushed=s=>s.goods.filter(a=>a.solid&&!a.thing&&!a.gone&&!stays(s.plan,a.solid.p)&&meets(a.solid.p,a.solid.s,a.solid.q,SWEEP)).map(a=>a.solid)
 // Chairs, plants and screens fly ahead as bodies of their own, up to `left` of them.
 function throwLoose(arena,s,boxes,left,dir,speed){
   const {made}=s,flown=new Set()
@@ -64,7 +64,7 @@ function throwLoose(arena,s,boxes,left,dir,speed){
     if(s.gone.has(thing)||!meets(thing.p,thing.s,thing.q,SWEEP)&&!boxes.some(box=>within(thing.p,box,.15,1.3)))continue
     s.gone.add(thing)
     for(let i=thing.first;i<thing.first+thing.count;i++)flown.add(made.parts[i])
-    if(left-->0)arena.addRubble(bodyOf(thing,made.parts),dir.clone().multiplyScalar(speed*.9+1).setY(1.4+arena.random()*1.6))
+    if(left-->0)arena.addRubble(bodyOf(thing,made.parts.slice(thing.first,thing.first+thing.count)),dir.clone().multiplyScalar(speed*.9+1).setY(1.4+arena.random()*1.6))
   }
   return flown
 }
@@ -121,7 +121,7 @@ export function clearRooms(arena,u,b,dir,speed){
   hull.reach=u.s.z*.5;hull.half=u.s.x*.5
   const late=!!s.goods&&!!s.trail
   if(!s.goods)leaveTrail(s)
-  if(!late&&!blocked(s.shell,s.plan)&&!blocked(s.goods,s.plan))return 0
+  if(!late&&!blocked(s,s.shell)&&!blocked(s,s.goods))return 0
   const {indoors}=arena
   if(late)keepTrail(arena,s)
   const walls=brokenWalls(s),things=s.goods?crushed(s):[]
@@ -133,6 +133,7 @@ export function clearRooms(arena,u,b,dir,speed){
     vacate(arena,s,dir)
     takeOut(s,walls,things,throwLoose(arena,s,things,THROWN,dir,speed))
     indoors.mesh(s,1,s.goods)
+    indoors.mesh(s,2,s.goods)
     indoors.show(s)
   }else s.trail.walls.push(...walls)
   for(const w of walls)if(w.s.y>2)chunks(arena,w,dir,speed)

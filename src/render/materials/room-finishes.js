@@ -79,12 +79,15 @@ void roomWall(inout Surface s,RoomFace f){
   float codes=floor(seed/64.),front=mod(codes,128.),back=floor(codes/128.);
   bool thinX=size.x<size.z;
   float side=thinX?face.x:face.z;
-  bool whole=size.y>3.5;
+  // A wall with holes in it is in pieces, so height counts from the floor of
+  // the storey. In a building that falls it counts from the piece.
+  bool falls=mover>.5,whole=!falls||size.y>3.5;
+  float up=falls?local.y+size.y*.5+(whole?0.:2.2):mod(w.y-.21,4.)-.01;
   if(abs(side)<.5||abs(face.y)>.5){
     rolled(s,f,roomPaint[int(mod(front,16.))],.8);
     return;
   }
-  wallCover(s,f,side>0.?front:back,local.y+size.y*.5+(whole?0.:2.2),whole);
+  wallCover(s,f,side>0.?front:back,up,whole);
 }
 void carpetSurface(inout Surface s,RoomFace f,float kind){
   vec2 at=w.xz;

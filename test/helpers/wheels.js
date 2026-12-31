@@ -49,8 +49,13 @@ export function atTheWheel(world,kind='car',{x=3,z=20,yaw=0,speed=0}={}){
   car.body.setRotation(car.q,true)
   stand(player,car)
   assert.ok(board(arena,player),'in the '+kind)
-  if(speed)car.body.setLinvel(vec(0,0,-speed).applyQuaternion(car.q),true)
+  if(speed)launch(car,speed)
   return car
+}
+// At speed from one moment to the next, which is not a collision.
+export function launch(car,speed){
+  car.body.setLinvel(vec(0,0,-speed).applyQuaternion(car.q),true)
+  car.tyres.expected.copy(car.body.linvel())
 }
 export const stand=(player,o)=>{
   player.flying=false

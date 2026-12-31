@@ -4,6 +4,7 @@ import {place,tankRun} from './helpers/tank.js'
 import {vec} from '../src/game/common.js'
 import {heap} from '../src/game/ruins.js'
 import {floorPlan} from '../src/game/floor-plan.js'
+import {intact} from '../src/game/indoor-damage.js'
 
 const pace=u=>Math.hypot(u.v.x,u.v.z)
 const heading=q=>Math.atan2(2*q.y*q.w,1-2*q.y*q.y)
@@ -171,7 +172,7 @@ test('a storey is furnished bit by bit, even around a tank that is already in it
   assert.equal(most,1,'portions of furniture in one step')
   assert.ok(from-tank.p.z>5,`${from-tank.p.z} m: new walls do not stop it dead`)
   // What is built later does not stand where the hull has been.
-  const trail=rooms.shell.concat(rooms.goods).map(a=>a.solid??a.drawn).filter(({p,s})=>p.y>.4&&p.y<2.4&&s.x<2&&s.z<2&&
+  const trail=rooms.shell.concat(rooms.goods).filter(a=>intact(rooms,a)).map(a=>a.solid??a.drawn).filter(({p,s})=>p.y>.4&&p.y<2.4&&s.x<2&&s.z<2&&
     Math.abs(p.x-x)<1.2&&p.z<from+3&&p.z>tank.p.z+3.7)
   assert.equal(trail.length,0,'pieces of furniture in its trail')
 })
