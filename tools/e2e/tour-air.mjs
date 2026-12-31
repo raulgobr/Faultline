@@ -87,7 +87,8 @@ async function cross(stage,start){
   await hands.hold(['KeyW','ShiftLeft'],0,async()=>{
     for(let i=0;i<60;i++){
       const f=await stage.ask(flight)
-      if(!f||Math.hypot(f.p[0]-goal[0],f.p[2]-goal[2])<75)return
+      // It rolls on for a good while after W is let go.
+      if(!f||Math.hypot(f.p[0]-goal[0],f.p[2]-goal[2])<f.speed**2/15+15)return
       const state=await stage.state()
       await hands.lean(await way()-state.yaw,-.08-state.pitch)
       if(!shot&&f.p[2]>300){shot=true;await stage.shoot('flight')}
