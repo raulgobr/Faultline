@@ -4,6 +4,7 @@ import {vec} from '../src/game/common.js'
 import {floorPlan} from '../src/game/floor-plan.js'
 import {Gearbox,engineOf} from '../src/game/audio-drive.js'
 import {district} from '../src/game/district.js'
+import {gates} from '../src/game/street-graph.js'
 import {dt,stage} from './helpers/sound-stage.js'
 
 const car=(kind,extra={})=>({obj:{kind,p:vec(),...extra},name:kind,throttle:0,speed:0,hp:100,maxHp:100})
@@ -62,6 +63,18 @@ test('the siren of the player goes with the key, calms down and ends when he get
     s.run(2)
     assert.ok(!s.audio.loops.live.has('own siren'))
   }
+})
+test('a tunnel at the end of a harbour road throws everything back',t=>{
+  const s=stage(t),{eye,audio}=s,slap=()=>Math.min(...audio.mix.slaps.map(a=>a.level.gain.value))
+  const {k,x,z}=gates[0],into=k===1?1:-1
+  eye.set(x+into*8,1.7,z)
+  s.run(1)
+  const inside=slap()
+  assert.ok(inside>.4&&audio.mix.halls.street.level.gain.value>.9)
+  // Twenty metres in front of it there is only the open shore.
+  eye.set(x+into*30,1.7,z)
+  s.run(1.5)
+  assert.ok(slap()<inside*.3)
 })
 test('a gear box shifts up under load and never runs beyond its limit',()=>{
   const box=new Gearbox(),spec=engineOf({kind:'car'}),shifts=[]
