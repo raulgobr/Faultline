@@ -1,9 +1,10 @@
 import { PITCH, UP, clamp, vec, quat } from './common.js'
-import { localGrid, landAt, NORTH, CENTRAL } from './world.js'
+import { landAt, mainGrid, northGrid, NORTH, CENTRAL } from './world.js'
 import { fireReachable } from './fire-access.js'
 import { nearbyCutouts } from './road-course.js'
 import { inView } from './spawn-sight.js'
 import { transit } from './route-legs.js'
+import { shoreAt, streetNear } from './street-net.js'
 
 // How a ground unit gets to the scene: what stands in the streets, where it
 // can start unseen, which way it takes and where it stops. The driving itself
@@ -11,15 +12,27 @@ import { transit } from './route-legs.js'
 export const driving={patrol:[18,5,8],engine:[13,2.7,6],apc:[14,3,6],tank:[10,2.1,5],truck:[14,3,6],ambulance:[17,4.5,8]}
 export const LANE=1.86, SHOULDER=4.94
 export const directions=[{x:0,z:1},{x:1,z:0},{x:0,z:-1},{x:-1,z:0}]
-const low=(axis,g)=>axis==='x'?g.left:g.top
-const high=(axis,g)=>axis==='x'?g.right:g.bottom
-const road=(x,axis,g)=>clamp(Math.round(x/PITCH),low(axis,g),high(axis,g))*PITCH
-export const onStreet=(p,g)=>p.x>=g.left*PITCH-5&&p.x<=g.right*PITCH+5&&p.z>=g.top*PITCH-5&&p.z<=g.bottom*PITCH+5
-// Ground crews stage at the closest quay when the incident is over water.
-export function streetTarget(p,g=localGrid(p.z)){
-  const parcel=landAt(p.x,p.z)
-  if(onStreet(p,g)||parcel===CENTRAL||parcel===NORTH)return p
-  return {x:clamp(p.x,g.left*PITCH,g.right*PITCH),z:clamp(p.z,g.top*PITCH,g.bottom*PITCH)}
+// Between the outer streets of one shore.
+export const onStreet=(p,g=shoreAt(p.x,p.z))=>p.x>=g.left*PITCH-5&&p.x<=g.right*PITCH+5&&p.z>=g.top*PITCH-5&&p.z<=g.bottom*PITCH+5
+// Ground crews stage at the closest quay when the incident is over water, and
+// at the closest street when it is in the middle of a wide yard or an airfield.
+// `areas` are the districts that the city has besides the island and Northbank.
+const YARD=60
+export function streetTarget(p,areas=[]){
+  const g=shoreAt(p.x,p.z,areas),parcel=landAt(p.x,p.z),old=g===mainGrid||g===northGrid
+  let {x,z}=p
+  if(!onStreet(p,g)&&!(old?parcel===CENTRAL||parcel===NORTH:parcel===g.land)){
+    x=clamp(x,g.left*PITCH,g.right*PITCH)
+    z=clamp(z,g.top*PITCH,g.bottom*PITCH)
+  }else if(old)return p
+  if(old)return {x,z}
+  let best=p,least=Infinity
+  for(let axis=0;axis<2;axis++){
+    const {line,low,high}=streetNear(axis,x,z,areas)
+    const q=axis?{x:clamp(x,low,high),z:line*PITCH}:{x:line*PITCH,z:clamp(z,low,high)},away=Math.hypot(q.x-x,q.z-z)
+    if(away<least){least=away;best=q}
+  }
+  return least>YARD?best:{x,z}
 }
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const frames=new WeakMap()
@@ -142,22 +155,28 @@ export function overlaps(p,half,width,h,pad) {
     Math.abs(dz*p.fx-dx*p.fz)<width+x*h.z+z*h.x+pad
 }
 
+// Metres from a place to the further one of its two streets. In a full grid it
+// is never more than this, where the blocks are larger it may be.
+const BLOCK=34
+const offStreet=(runs,p)=>Math.max(...runs.map(r=>Math.abs((r.axis?p.z:p.x)-r.line*PITCH)))
+
 // Estimate the usable frontage before allocating a reinforcement. Check a
 // short arrival corridor on either side of each street. The full route
 // planner still has to find a safe start, transit and stopping place.
 export function streetAccess(arena,target){
-  const grid=localGrid(target.z)
-  target=streetTarget(target,grid)
+  target=streetTarget(target,arena.areas)
+  const runs=[0,1].map(axis=>streetNear(axis,target.x,target.z,arena.areas??[]))
+  const reach=46+Math.max(0,offStreet(runs,target)-BLOCK)
   const nearby=obstacles(arena).filter(h=>!h.moving&&h.bottom<2.8&&
-    Math.abs(h.p.x-target.x)<h.x+46&&Math.abs(h.p.z-target.z)<h.z+46)
-  nearbyCutouts(arena.craters,target,46,nearby)
+    Math.abs(h.p.x-target.x)<h.x+reach&&Math.abs(h.p.z-target.z)<h.z+reach)
+  nearbyCutouts(arena.craters,target,reach,nearby)
   let open=0,wide=0
   for(const {x:fx,z:fz} of directions){
     let light=false,heavy=false
+    const {line,low,high}=runs[fx?1:0],at=fx?target.x-20*fx:target.z-20*fz
+    if(at<low-5||at>high+5)continue
     for(const lane of [LANE,SHOULDER]){
-      const x=fx?target.x-20*fx:road(target.x,'x',grid)-lane*fz
-      const z=fz?target.z-20*fz:road(target.z,'z',grid)+lane*fx
-      if(!onStreet({x,z},grid))continue
+      const x=fx?at:line*PITCH-lane*fz,z=fz?at:line*PITCH+lane*fx
       const p={x,z,fx,fz}
       if(!nearby.some(h=>overlaps(p,13,1.77,h,.34))){heavy=light=true;break}
       if(!nearby.some(h=>overlaps(p,11,1.02,h,.34)))light=true
@@ -298,22 +317,28 @@ const AHEAD=[76,87,68,97], BEYOND=[104,118,92], FEEDER=[75,88,60,98], ONE=[0], S
 // a junction. A second of driving counts as much as this in the comparison.
 export const JOINT=15
 const HASTE=.7,joints=[]
+// Places to stop along a street that is far from the scene lie this much
+// further apart than the distances above.
+const APART=1.6
 const aim=vec()
-// No candidate starts or passes further out than the annulus from the scene.
+// No candidate starts or passes further out than the annulus from the scene, or
+// from the streets beside it where these are further away.
 function search(arena,u,target,sequence,fire,patient,seconds){
+  const runs=[0,1].map(axis=>streetNear(axis,target.x,target.z,arena.areas??[]))
+  const reach=ANNULUS+Math.max(0,offStreet(runs,target)-BLOCK)
   try{
     for(const h of obstacles(arena))if(h.a!==u && h.bottom<u.s.y &&
-      Math.abs(h.p.x-target.x)<ANNULUS+h.x && Math.abs(h.p.z-target.z)<ANNULUS+h.z)traffic.push(h)
-    nearbyCutouts(arena.craters,target,ANNULUS,traffic)
-    return findRoute(arena,u,target,localGrid(target.z),sequence,fire,patient,seconds)
+      Math.abs(h.p.x-target.x)<reach+h.x && Math.abs(h.p.z-target.z)<reach+h.z)traffic.push(h)
+    nearbyCutouts(arena.craters,target,reach,traffic)
+    return findRoute(arena,u,target,runs,sequence,fire,patient,seconds)
   }finally{clearSearch()}
 }
 // The last street of a longer way and the place to stop there. `seconds` tells
 // how long it takes to get to a place with a heading.
 export const lastStreet=(arena,u,target,sequence,fire,seconds)=>
-  search(arena,u,streetTarget(target),sequence,fire,false,seconds)
+  search(arena,u,streetTarget(target,arena.areas),sequence,fire,false,seconds)
 export function approach(arena,u,target,sequence,fire=null,patient=false) {
-  target=streetTarget(target)
+  target=streetTarget(target,arena.areas)
   const [cruise,accel,brake]=driving[u.kind]
   const route=search(arena,u,target,sequence,fire,patient,null)
   if(!route)return false
@@ -329,17 +354,18 @@ export function approach(arena,u,target,sequence,fire=null,patient=false) {
 
 // Where the last street can begin: a little way past one of the two junctions
 // before the place to stop.
-function fromJunctions(stop,axis,sign,grid,merge){
+function fromJunctions(stop,sign,{from,to},merge){
   joints.length=0
   const nearest=stop*sign-JOINT-(merge?34:14)
   let n=Math.floor(nearest/PITCH)*sign
-  for(let i=0;i<2;i++,n-=sign)if(n>=low(axis,grid)&&n<=high(axis,grid))joints.push(stop*sign-JOINT-n*PITCH*sign)
+  for(let i=0;i<2;i++,n-=sign)if(n>=from&&n<=to)joints.push(stop*sign-JOINT-n*PITCH*sign)
   return joints
 }
 
-function findRoute(arena,u,target,grid,sequence,fire,patient,seconds){
+// `runs` are the streets beside the target, along z and along x.
+function findRoute(arena,u,target,runs,sequence,fire,patient,seconds){
   const half=u.s.z*.5,width=u.s.x*.5,radius=7.6+half*.4
-  const reserved=enRoute(),zone=localGrid(target.z)
+  const reserved=enRoute(),zone=shoreAt(target.x,target.z,arena.areas??[])
   fillCells(target,Math.hypot(half,width)+1.45)
   const standOff=traffic.some(h=>h.radius&&distance(h.p,target)<h.radius+13)
   const {start,end,goal}=trial
@@ -368,25 +394,26 @@ function findRoute(arena,u,target,grid,sequence,fire,patient,seconds){
     const last=trial.last=directions[(sequence+n)%4]
     const axis=last.x?'x':'z', across=last.x?'z':'x', sign=last[axis]
     const side=last.x||-last.z
-    const lane=road(target[across],across,grid)
+    const run=runs[last.x?1:0],lane=run.line*PITCH
     for(let shoulder=0;shoulder<2;shoulder++)for(const range of standOff?WIDE:NEAR){
       const lateral=lane+side*(shoulder?SHOULDER:LANE)
       const off=Math.abs(lateral-target[across])
-      const advance=sign*Math.sign(range)*Math.sqrt(Math.max(0,range*range-off*off))
+      // Far from the street all of these would be one and the same place.
+      const advance=sign*(off>BLOCK?range*APART:Math.sign(range)*Math.sqrt(Math.max(0,range*range-off*off)))
       const line=lane+side*LANE
-      const stop=clamp(target[axis]-advance,low(axis,grid)*PITCH-5,high(axis,grid)*PITCH+5)
+      const stop=clamp(target[axis]-advance,run.low-5,run.high+5)
       goal[axis]=stop
       goal[across]=lateral
       if(fire&&!fireReachable(fire,aim.set(goal.x,0,goal.z)))continue
       const arrival=distance(target,goal)
-      const junction=Math.abs(stop-road(stop,axis,grid))<8+half
+      const junction=Math.abs(stop-clamp(Math.round(stop/PITCH),run.from,run.to)*PITCH)<8+half
       const cost=.46*n+.24*Math.abs(16-arrival)+(arrival>24||arrival<9?15:0)+
         (shoulder?1.9:0)+(range<0?6.5:0)+(junction?.38:0)
       if(cost>=best)continue
       conflicts=berthing(reserved)
       if(conflicts===Infinity)continue
       const merge=shoulder?26:0
-      for(const d of seconds?fromJunctions(stop,axis,sign,grid,merge):range<0?BEYOND:AHEAD){
+      for(const d of seconds?fromJunctions(stop,sign,run,merge):range<0?BEYOND:AHEAD){
         const extra=cost+(sequence%3===0?2:0)
         end[axis]=stop
         end[across]=line
@@ -406,18 +433,18 @@ function findRoute(arena,u,target,grid,sequence,fire,patient,seconds){
       trial.merge=merge
       trial.curb=false
       const crossing=sign>0?Math.floor((stop-radius-3)/PITCH):Math.ceil((stop+radius+3)/PITCH)
-      if(crossing<low(axis,grid)||crossing>high(axis,grid))continue
+      if(crossing<run.from||crossing>run.to)continue
       for(const dir of SIDES){
         const first=directions[last.x?(dir>0?0:2):dir>0?1:3]
         const bend=crossing*PITCH+(first.x||-first.z)*LANE
-        const run=(stop-bend)*sign-radius
-        if(run<trial.merge+1)continue
+        const rest=(stop-bend)*sign-radius
+        if(rest<trial.merge+1)continue
         for(const place of seconds?ONE:FEEDER){
           const depth=seconds?PITCH-JOINT+first[across]*side*LANE:place
           start[axis]=bend-first[axis]*depth
           start[across]=line-first[across]*depth
           const enter=depth-radius,exit=enter+radius*Math.PI*.5
-          consider(first,exit+run,enter,exit,cost+(sequence%3===0?0:1.75))
+          consider(first,exit+rest,enter,exit,cost+(sequence%3===0?0:1.75))
         }
       }
     }

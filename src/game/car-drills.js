@@ -1,5 +1,5 @@
 import {PITCH,UP,clamp,vec} from './common.js'
-import {crossingRoom,follow,laneIndex,laneOffset,outsideLane,placeOnArc} from './road-course.js'
+import {crossingRoom,follow,laneIndex,laneOffset,laneOutside,placeOnArc} from './road-course.js'
 import {playerRoom} from './player-traffic.js'
 import {tileKey} from './crowd-grid.js'
 
@@ -291,7 +291,7 @@ export function pullOver(car,edge,dt,urgent=false,grid=null){
   const run=car.velocity*dt
   // The outer lane of the main bridge begins further out than its own row.
   if(car.span&&car.outside){
-    const own=outsideLane(car.p.z)-laneOffset
+    const own=laneOutside(car)-laneOffset
     if(car.sway<=own+.01){
       car.sway=own
       if(edge<=own){
