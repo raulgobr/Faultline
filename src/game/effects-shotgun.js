@@ -4,7 +4,8 @@ import {SHARD} from './effects-shards.js'
 import {LENGTH,WIDTH,presence} from './shotgun-shells.js'
 
 const flow=vec(),axis=vec(),at=vec(),size=vec()
-const powder=[0xff7725,0xffd69a,0xffa137],haze=0xb7b0a5
+const powder=[0xff7725,0xffd69a,0xffa137],haze=0xb7b0a5,hot=[0xffd9a0,0xffb35c]
+const grit=[0x8d877c,0x6d675e,0xa79f92],bricks=[0x8c4b35,0x6f4636,0xa06a55,0x9a938a],up=vec(0,1,0)
 // Beyond this distance an empty case is smaller than a pixel.
 const NEAR=34
 
@@ -22,6 +23,21 @@ export function muzzleBlast(fx,p,r,dir){
     flow.x+=rand(-.3,.3);flow.y+=rand(.1,.5);flow.z+=rand(-.3,.3)
     fx.puff(p,flow,.5+.3*i,.55+.4*i,haze,SMOKE,.3)
   }
+}
+// What pellets knock out of a road or a wall: grit, crumbs and a little dust.
+// Only metal gives sparks. `share` is how much of a full close load arrived.
+export function buckshot(fx,p,r,dir,{pellets,share,metal,brick}){
+  flow.copy(dir??up)
+  if(metal){
+    fx.flash(p,3+pellets,.05)
+    fx.shards.burst(SHARD.SPARK,p,4+3*pellets,{spread:.14,speed:11,normal:flow.multiplyScalar(1.3),up:.1,
+      size:[.003,.008],life:[.1,.4],colors:hot,time:fx.time,craters:fx.craters})
+    fx.puff(p,flow.multiplyScalar(.5),.28,.4,0x8f8b86,SMOKE,.2)
+    return
+  }
+  fx.shards.burst(SHARD.STONE,p,Math.round(pellets*(3+2*fx.quality)),{spread:.05+.03*pellets,speed:3.5+5*share,normal:flow.multiplyScalar(1.4),up:.3,
+    size:[.006,.022+.05*share],life:[4,9],colors:brick?bricks:grit,time:fx.time,craters:fx.craters})
+  for(let i=0;i<2;i++)fx.puff(p,flow.set(dir?.x??0,dir?.y??1,dir?.z??0).multiplyScalar(1.5-.6*i),.22+.32*share+.14*i,.7+.5*i,brick?0xa9826f:0xa8a196,SMOKE,.2+.16*share)
 }
 // A last wisp as the bolt goes back.
 export function openBreech(fx,p){
