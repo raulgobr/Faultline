@@ -8,6 +8,7 @@ import {LEAN,BONE} from './crowd-bones.js'
 import {restHand} from './crowd-hands.js'
 import * as weapon from './crowd-weapons.js'
 import {equip,wearHat} from './crowd-gear.js'
+import {UMBRELLA_PARTS,sheltered,umbrella} from './weather-people.js'
 
 export {FallPose,pedestrianHead} from './crowd-pose.js'
 export const BLACK=0x202126
@@ -229,6 +230,7 @@ export class CrowdRig extends PartPool{
     if(armed)weapon.place(a,chest,pose.p)
     const trunk=this.count,fine=lod<2&&!bodies
     this.torso(chest,style,look,lod)
+    if(sheltered(a))umbrella(this,chest,a)
     if(fine)this.mark(a,chest,trunk)
     const top=this.count
     this.face(a,g,pose,look,bodies?0:lod,sin,cos,sample)
@@ -279,17 +281,19 @@ export class CrowdRig extends PartPool{
     const {bodies}=this,{style}=a,look=outfit(style,a.occupation??a.role),things=this.count-first
     bodies.finish(a,style,look,lean)
     if(things)this.mark(a,bodies.trunk,first,bodies.at)
-    // Only a bag is drawn again without the pose, not a hat or a telephone.
-    if(wait&&a.figure&&bodies.posed&&things===(style.bag&&look.civilian?1:0))bodies.keep(a,p,wait)
+    // Only a bag and an umbrella are drawn again without the pose, not a hat or
+    // a telephone.
+    if(wait&&a.figure&&bodies.posed&&things===(style.bag&&look.civilian?1:0)+(sheltered(a)?UMBRELLA_PARTS:0))bodies.keep(a,p,wait)
   }
-  // The bag of somebody whose pose serves once more.
+  // Bag and umbrella of somebody whose pose serves once more.
   carry(a){
     const {style}=a,{trunk}=this.bodies,first=this.count
-    if(!style.bag)return
+    if(!style.bag&&!sheltered(a))return
     chest.size=style.size
     chest.copyTurn(trunk.q)
     chest.p.copy(trunk.p)
     this.luggage(chest,style,outfit(style,a.occupation??a.role))
+    if(sheltered(a))umbrella(this,chest,a)
     if(this.count>first)this.mark(a,trunk,first,a.figure.row)
     if(a.coverage<1)this.fade(a.coverage,first)
   }

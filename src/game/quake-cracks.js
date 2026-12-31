@@ -9,7 +9,7 @@ import {onLand} from './world.js'
 const KERB=7.5                     // metres from the middle of a street
 const ROAD=.034,WALK=.252          // just above the paint, and above the paving
 const MOST=9                       // cracks in one city, the oldest one closes
-const GAP=0x14110f,TAR=0x3b3c40,PAVED=0x8f8a80
+const GAP=0x050404,TAR=0x3b3c40,PAVED=0x8f8a80
 const across=v=>v-Math.round(v/PITCH)*PITCH
 export const inStreet=(x,z)=>Math.abs(across(x))<KERB||Math.abs(across(z))<KERB
 const heightOf=(x,z)=>inStreet(x,z)?ROAD:WALK
@@ -19,8 +19,8 @@ function wander(random,x,z,turn,length,out=[]){
   let way=turn,left=length
   out.push([x,z])
   while(left>0){
-    const step=.9+random()*1.7
-    way=turn+(way-turn)*.35+(random()-.5)*1.5
+    const step=.4+random()*.8
+    way=turn+(way-turn)*.3+(random()-.5)*2
     x+=Math.sin(way)*step
     z+=Math.cos(way)*step
     left-=step
@@ -42,7 +42,7 @@ export class Cracks{
   open(x,z,turn,length,width){
     const {arena}=this,random=()=>arena.random()
     const trunk=wander(random,x,z,turn,length),lines=[trunk]
-    for(let i=2;i<trunk.length-1;i++)if(random()<.24){
+    for(let i=2;i<trunk.length-1;i++)if(random()<.1){
       lines.push(wander(random,...trunk[i],turn+(random()<.5?-1:1)*(.6+random()*.7),2+random()*5))
     }
     const crack={x,z,lines,parts:[],pieces:[],grown:0,width}
@@ -57,17 +57,17 @@ export class Cracks{
     for(let i=1;i<line.length;i++){
       const [x0,z0]=line[i-1],[x1,z1]=line[i],x=(x0+x1)*.5,z=(z0+z1)*.5
       if(!this.solid(x,z))continue
-      const along=i/line.length,wide=Math.max(.05,width*Math.sin(Math.PI*clamp(along,.08,.92))*(.6+.8*random()))
+      const along=i/line.length,wide=Math.max(.05,width*Math.sin(Math.PI*clamp(along,.08,.92))*(.45+1.1*random()))
       const length=Math.hypot(x1-x0,z1-z0),yaw=Math.atan2(x1-x0,z1-z0),y=heightOf(x,z),q=rot(0,yaw)
       const from=Math.hypot(x-crack.x,z-crack.z)
-      crack.pieces.push({from,part:part(x,y,z,wide,.012,length+wide*.5,GAP,M.WALL,q)})
-      if(wide<.13||random()>.5)continue
+      crack.pieces.push({from,part:part(x,y,z,wide*1.2,.012,length*1.25+wide*.4,GAP,M.WALL,q,random()<.5?'slabA':'slabB')})
+      if(wide<.13||random()>.3)continue
       // The lip of the higher side leans down towards the sound road.
       const side=random()<.5?-1:1,reach=.7+random()*.9,rise=.05+random()*.09,tilt=Math.atan2(rise,reach)
       const off=side*(wide*.5+reach*.5),cx=x+Math.cos(yaw)*off,cz=z-Math.sin(yaw)*off
       if(heightOf(cx,cz)!==y||!this.solid(cx,cz))continue
-      crack.pieces.push({from:from+.6,part:part(cx,y+rise*.5-.035,cz,reach,.07,length*.94,y===ROAD?TAR:PAVED,
-        y===ROAD?M.ROAD:M.CONCRETE,rot(0,yaw).multiply(rot(0,0,-side*tilt)))})
+      crack.pieces.push({from:from+.6,part:part(cx,y+rise*.5-.035,cz,reach,.07,length*1.3,y===ROAD?TAR:PAVED,
+        y===ROAD?M.ROAD:M.CONCRETE,rot(0,yaw).multiply(rot(0,0,-side*tilt)),random()<.5?'slabA':'slabB')})
     }
   }
   // Open ground without a building, a pit or water.

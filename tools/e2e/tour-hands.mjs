@@ -1,14 +1,19 @@
 // The tour plays with the same keys and mouse as the pilot of the play test. It
 // knows exactly where the player stands and looks, so it can hit a person at
 // ten metres, follow a staircase and keep a tank on the road.
+import {views} from '../../src/map-view.js'
 import {Pilot,heading,upright} from './pilot.mjs'
 import {cityClock,clockIn} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
-// The map shows these squares, see `views` in src/map.js.
-const views={central:{x:0,z:0,r:257},north:{x:56,z:-601,r:198}}
+// The button and the square of the closest map that shows a point. The bridges
+// have buttons of another kind.
+export function mapOf(x,z){
+  const shows=v=>Math.abs(x-v.x)<v.r-4&&Math.abs(z-v.z)<v.r-4
+  return Object.entries(views).filter(([name,v])=>!name.startsWith('bridge')&&shows(v)).sort((a,b)=>a[1].r-b[1].r)[0]??null
+}
 const aligned=.004,patience=1.7 // seconds without coming nearer
 
 export class Hands extends Pilot{
@@ -60,7 +65,8 @@ export class Hands extends Pilot{
   }
   async equip(slot){
     if((await this.state()).weapon===slot-1)return
-    await this.press('Digit'+slot)
+    // The tenth tool lies on the key 0.
+    await this.press('Digit'+slot%10)
     await this.reach(s=>s.weapon===slot-1,1500,'Key '+slot+' did not change the tool')
   }
   // Like `until`, for the state of the city.
@@ -159,7 +165,7 @@ export class Hands extends Pilot{
   // A click on the sign of a landmark selects the landmark, so then click a
   // little further away and walk the marker back with the arrow keys.
   async jumpTo(x,z,kind='street'){
-    const [region,view]=Object.entries(views).find(([,v])=>Math.abs(x-v.x)<v.r-4&&Math.abs(z-v.z)<v.r-4)??[]
+    const [region,view]=mapOf(x,z)??[]
     if(!region)throw Error('No map shows '+Math.round(x)+', '+Math.round(z))
     let state
     for(const offset of [0,9,-9,18]){
@@ -182,6 +188,13 @@ export class Hands extends Pilot{
   async jumpToBridge(k,kind='air'){
     await this.openMap()
     await this.click('[data-map-bridge="'+k+'"]')
+    await this.reappear(kind)
+    return this.state()
+  }
+  // The button of a district puts the marker on the crossing nearest to its middle.
+  async jumpToDistrict(id,kind='street'){
+    await this.openMap()
+    await this.click('[data-map-region="'+id+'"]')
     await this.reappear(kind)
     return this.state()
   }

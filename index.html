@@ -58,7 +58,7 @@
   </main>
   <footer id="footer">
     <span class="version">Alpha <b>/</b> v0.11.0</span>
-    <span class="fresh"><b>New</b><span><kbd>O</kbd> Missions</span><span><kbd>I</kbd> Upgrades</span><span><kbd>0</kbd> Demolition charges</span><span><kbd>Z</kbd> Fly helicopters and jets</span><span>Eight new districts</span></span>
+    <span class="fresh"><b>New</b><span><kbd>O</kbd> Missions</span><span><kbd>I</kbd> Upgrades</span><span><kbd>U</kbd> Disasters</span><span><kbd>0</kbd> Demolition charges</span><span><kbd>Z</kbd> Fly helicopters and jets</span><span>Eight new districts</span></span>
     <span class="location"><span data-icon="pin"></span>Breakwater City</span>
   </footer>
 
@@ -217,7 +217,7 @@
       <div class="map-details">
         <header><span class="slashes"></span> Breakwater City <button id="map-close" aria-label="Close map" data-icon="close"></button></header>
         <h2>Teleport</h2>
-        <p class="map-tip">Click to preview a spot. Double-click to reappear there. You're invisible while the map is open.</p>
+        <p class="map-tip">Click to preview a spot, double-click to reappear there. Wheel to zoom, drag to look around. You're invisible while the map is open.</p>
         <div class="map-places">
           <span data-icon="pin"></span>
           <select id="map-place" aria-label="Choose a landmark"><option value="" disabled selected>Find a landmark</option></select>
@@ -245,7 +245,7 @@
           <span><canvas data-mark="ambulance" width="48" height="48"></canvas>Ambulance</span>
           <span><canvas data-mark="bridge" width="48" height="48"></canvas>Bridge down</span>
           <span data-when="goal" hidden><canvas data-mark="goal" width="48" height="48"></canvas>Goal</span>
-          <span data-when="walker" hidden><canvas data-mark="walker" width="48" height="48"></canvas>Walker</span>
+          <span data-when="walker" hidden><canvas data-mark="walker" width="48" height="48"></canvas>Goliath</span>
           <span data-when="tornado" hidden><canvas data-mark="tornado" width="48" height="48"></canvas>Tornado</span>
           <span data-when="flood" hidden><canvas data-mark="flood" width="48" height="48"></canvas>Flood</span>
           <span data-when="dark" hidden><canvas data-mark="dark" width="48" height="48"></canvas>No power</span>
@@ -270,7 +270,7 @@
       <button id="console-close" class="square" data-icon="close" aria-label="Close"></button>
     </header>
     <div id="console-body" role="tabpanel"></div>
-    <footer><span><kbd data-code="Escape">Esc</kbd><span id="console-back"></span></span><span><kbd>Arrows</kbd>Choose</span><span><kbd>Enter</kbd>Select</span></footer>
+    <footer><span><kbd data-code="Escape">Esc</kbd><span id="console-back"></span></span><span><kbd data-code="Arrows">Arrows</kbd>Choose</span><span><kbd data-code="Enter">Enter</kbd>Select</span></footer>
   </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>

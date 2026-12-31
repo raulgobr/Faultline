@@ -6,6 +6,7 @@ import {avoidFire} from './fire-avoidance.js'
 import {burden,arrive,interrupt} from './crowd-mood.js'
 import {manner} from './crowd-manner.js'
 import {meet,accompany,rest,together} from './crowd-company.js'
+import {haste} from './weather-people.js'
 
 const sq=(x,z)=>x*x+z*z
 const link=vec(),away=vec()
@@ -98,7 +99,7 @@ export function evacuate(crowd,a,dt,wish){
   const p=a.p
   noticeStall(crowd,a,dt)
   if(a.exit)leaveDoor(a,p)
-  const who=manner(a.style),pace=a.pace*burden(crowd,a)*(a.panic>0?who.haste:who.pace)
+  const who=manner(a.style),pace=a.pace*burden(crowd,a)*(a.panic>0?who.haste:who.pace*haste(crowd.arena.weather))
   if(a.spot)arrive(a)
   if(a.escort&&a.limp<=0&&accompany(crowd,a,wish))return
   const detour=a.exit||a.spot

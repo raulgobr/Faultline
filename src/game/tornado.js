@@ -3,6 +3,7 @@ import {WATER,inWorld,onLand} from './world.js'
 import {breakWindows,dropCornice,dropTank,giveWay,sideTowards,soundness,stripRoof,tearFacade,tumbling} from './disaster-harm.js'
 import {Catch} from './tornado-catch.js'
 import {axisAt,gale,radiusAt} from './tornado-wind.js'
+import {unroof} from './timber.js'
 
 // A tornado. It forms far out, if possible over the water, walks towards the
 // player at 10 to 16 metres a second, passes beside them after half a minute
@@ -48,7 +49,7 @@ export class Tornado{
     this.speed=13
     this.fallen=0
     this.lifted=0
-    this.due={wall:0,units:0,crowd:0,cars:0,spray:0,near:0}
+    this.due={roofs:0,wall:0,units:0,crowd:0,cars:0,spray:0,near:0}
     this.near=[]
     this.touched=new Map()
     this.phase=arena.range(0,6)
@@ -133,6 +134,7 @@ export class Tornado{
     else if(turn===1)this.forces()
     else if(turn===2)this.alarm()
     else if(turn===3)this.water()
+    else if(this.power>.35&&this.ready('roofs',.35))unroof(this.arena,this.p,this.r+4,this.power)
     return true
   }
   walk(dt){
@@ -182,7 +184,7 @@ export class Tornado{
         if(b.rows.length&&!b.landmark&&Math.abs(b.x-p.x)<b.w*.5+r+9&&Math.abs(b.z-p.z)<b.d*.5+r+9)near.push(b)
       }
     }
-    if(!near.length||!this.ready('wall',.32))return
+    if(!near.length||!this.ready('wall',.22))return
     const b=near[Math.floor(arena.random()*near.length)]
     if(!b.rows.length||b.failure||b.crushing?.size)return
     const hits=(this.touched.get(b)??0)+1
@@ -192,17 +194,19 @@ export class Tornado{
     const at=vec(b.x+way.x*b.w*.5,b.base+up,b.z+way.z*b.d*.5)
     const along=way.x?'z':'x',half=(way.x?b.d:b.w)*.5
     at[along]=clamp(p[along]+arena.range(-r,r),b[along]-half,b[along]+half)
+    // New collision shapes for a front that has lost bays are the dearest part
+    // of all this, about one a second. Glass costs next to nothing.
     const chance=arena.random()
-    if(chance<.4)breakWindows(arena,b,at,way,arena.range(6,11),9)
-    else if(chance<.72)tearFacade(arena,b,at,way,b.residential?4:2+Math.floor(arena.random()*2))
-    else if(b.top<150)(chance<.8?dropTank(arena,b,7):chance<.9?stripRoof(arena,b,4):dropCornice(arena,b,way,6.5))??breakWindows(arena,b,at,way,8,9)
+    if(chance<.56)breakWindows(arena,b,at,way,arena.range(6,11),9)
+    else if(chance<.8)tearFacade(arena,b,at,way,b.residential?4:2+Math.floor(arena.random()*2))
+    else if(b.top<150)(chance<.86?dropTank(arena,b,7):chance<.93?stripRoof(arena,b,4):dropCornice(arena,b,way,6.5))??breakWindows(arena,b,at,way,8,9)
   }
   // Weakened buildings fall, and light houses are taken apart.
   finish(b,hits){
     const {arena,p,r}=this
     if(this.fallen>=FALLS||tumbling(arena)>1||arena.inside?.tower===b)return false
     const light=b.residential&&b.rows.length<=LIGHT,sound=soundness(b)
-    if(!(light?hits>3:hits>2&&sound<.8))return false
+    if(!(light?hits>2:hits>1&&sound<.8))return false
     if(Math.abs(b.x-p.x)>b.w*.5+r||Math.abs(b.z-p.z)>b.d*.5+r)return false
     let f=0
     if(light)f=Math.min(b.rows.length-1,Math.floor(arena.random()*2))

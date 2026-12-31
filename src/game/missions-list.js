@@ -1,6 +1,6 @@
 import {CENTRAL} from './world.js'
-import {GONE,MISSING,absent,all,around,boat,bridges,building,crowded,openBridge,parked,station,structure,tanks,towerTarget} from './missions-targets.js'
-import {blackout,board,chain,charges,craftOf,destroy,happens,kills,last,more,reach,spare,stars,unbroken,unharmed} from './missions-goals.js'
+import {GONE,MISSING,absent,all,around,boat,bridges,building,crowded,ferrisWheel,openBridge,parked,station,structure,tanks,towerTarget} from './missions-targets.js'
+import {blackout,board,chain,charges,craftOf,destroy,happens,harmless,hunt,kills,last,reach,spare,stars,unbroken} from './missions-goals.js'
 import {convoy} from './missions-convoy.js'
 import {pass,rings} from './missions-gates.js'
 
@@ -16,6 +16,7 @@ import {pass,rings} from './missions-gates.js'
 //   reward            points for a bronze medal, half as much more for each better one
 const CHARGE=9,BLADES=[5,6,7]
 const TANKS=8
+const BYSTANDERS=2        // people who may run into the blade
 const CLOSE=30            // metres to the buildings that a falling one could reach
 const flying=craftOf('helicopter'),sailing=craftOf('motorboat','launch','tug','cutter','ferry','freighter')
 const facing=(target,dx,dz,y=26)=>({x:target.at.x+dx,y,z:target.at.z+dz,look:{x:target.at.x,y:target.at.y*.5,z:target.at.z}})
@@ -46,14 +47,14 @@ export const MISSIONS=[
     scene:({target:{at}})=>Math.abs(at.x)>Math.abs(at.z)?{x:at.x*.62,y:26,z:at.z+24,look:{x:at.x*1.3,y:0,z:at.z}}:
       {x:at.x+24,y:26,z:at.z*.62,look:{x:at.x,y:0,z:at.z*1.3}},
     goals:({target},a)=>[convoy(a,target,'Stop the trucks')],
-    stars:3,time:240,late:'won',medals:{silver:75,gold:45},reward:2500},
+    stars:3,time:240,late:'won',medals:{silver:60,gold:45},reward:2500},
   {id:'siege',title:'Five minutes at six stars',place:'Anywhere',
     text:'The whole army is after you. Stay alive for five minutes without your armor breaking. More medals for more losses on their side.',
     find:a=>needs(a.response,()=>({})),
     scene:()=>({x:3,y:66,z:96,look:{x:40,y:20,z:-60}}),
     goals:(_,a,player)=>[last(player,300,'Stay alive'),unbroken()],
     stars:6,medals:{by:'enemies',silver:8,gold:16},reward:5000},
-  {id:'clean',title:'Clean cut',place:'Crown Heights',
+  {id:'clean',title:'Clean cut',place:'Breakwater',
     text:'Demolition by the book: bring down the marked tower with six charges at most. None of the buildings around it may lose a floor.',
     find:a=>needs(a.charges,()=>one(crowded(a,[9,16],CLOSE,CENTRAL))),
     scene:({target:b})=>({x:b.x+b.w*.5+9,z:b.z+b.d*.5+9,mode:'street',look:{x:b.x,y:6,z:b.z}}),
@@ -82,7 +83,7 @@ export const MISSIONS=[
     }})],
     time:240,medals:{silver:90,gold:40},reward:2000},
   {id:'dark',title:'Lights out',place:'Dynamo Flats',
-    text:'Turn off the whole city. The turbine halls of the power station feed every block, a substation only its quarter.',
+    text:'Turn off the whole city. All of its current comes from the power station: take away its turbine halls or its switchyard.',
     find:a=>one(station(a)),
     scene:({target})=>facing(target,-90,74,34),
     goals:(_,a)=>[blackout(a.power,'Blocks without power')],
@@ -101,21 +102,17 @@ export const MISSIONS=[
     goals:(_,a)=>[kills(a,'fighter',2,'F-16s shot down')],
     stars:6,time:420,medals:{silver:200,gold:110},reward:3500},
   {id:'wheel',title:'Roll the wheel',place:'Brightwater Pier',
-    text:'Cut the Ferris wheel loose from its axle and let it go for a walk.',
-    find:a=>one(structure(a,{area:'pier',name:/wheel/i},'Ferris wheel')),
-    scene:({target})=>facing(target,-52,40,20),
+    text:'Knock a leg of the Ferris wheel away, so that it leaves its axle and goes for a walk.',
+    find:a=>one(ferrisWheel(a)),
+    scene:({target})=>({...facing(target,-56,46,24),look:target.at}),
     goals:({target})=>[destroy([target],'Break the Ferris wheel loose')],
     time:240,medals:{silver:90,gold:40},reward:2000},
   // It has a card and a marker of its own, see boss.js.
   {id:'walker',title:'The seventh star',place:'Anywhere',
     text:'They have built something for people like you. It walks, it is taller than a house and it knows where you are. Bring it down.',
-    find:a=>needs(a.boss,()=>({})),
+    find:a=>needs(a.boss,()=>a.boss.alive||a.boss.state==='away'?{}:GONE),
     scene:()=>({x:3,y:66,z:96,look:{x:0,y:20,z:-60}}),
-    goals(_,a){
-      const {boss}=a
-      boss.summon?.()
-      return [happens('bossFall',`Bring down ${boss.title??'the walker'}`,{share:()=>boss.maxHp&&boss.hp>0?1-boss.hp/boss.maxHp:0})]
-    },
+    goals:(_,a)=>[hunt(a,a.boss)],
     stars:7,time:900,medals:{silver:420,gold:240},reward:8000},
   {id:'cooling',title:'Cooling off',place:'Dynamo Flats',
     text:'Bring down one of the cooling towers of the power station.',
@@ -128,7 +125,7 @@ export const MISSIONS=[
     find:a=>needs(a.response,()=>list(bridges(a,1))),
     scene:({list:[b]})=>facing(b,b.at.x*-.3,b.at.z*-.3||30,40),
     goals:({list:spans},a)=>[destroy(spans,'Destroy the bridges'),
-      kills(a,'landing',1,'Sink a landing craft')],
+      kills(a,'landing',1,'Sink a landing craft',add=>{for(const o of a.landings??[])if(o.afloat)add(o.p,'Landing craft','warn')})],
     stars:4,time:720,medals:{silver:330,gold:200},reward:5000},
   {id:'rings',title:'Ring run',place:'Breakwater and Northbank',
     text:'Fly through every ring: down the streets, along two bridges and between hotel and hospital. The police take the day off.',
@@ -144,16 +141,16 @@ export const MISSIONS=[
       pass(player,rings(SLALOM,9),'Gates',sailing)],
     stars:0,time:240,medals:{silver:130,gold:95},reward:1500},
   {id:'domino',title:'Domino',place:'Anywhere',
-    text:'Make three buildings fall in one chain reaction. The first one has to take the next one along.',
+    text:'Make a building take the next one along when it falls. Charges on the side of its neighbor tip it that way.',
     find:a=>needs(crowded(a,[14,40],CLOSE,CENTRAL)!==MISSING,()=>one(crowded(a,[14,40],CLOSE,CENTRAL))),
     scene:({target:b})=>({x:b.x+52,y:44,z:b.z+44,look:{x:b.x,y:20,z:b.z}}),
-    goals:(_,a)=>[chain(a.score,3,'Buildings in one chain')],
+    goals:(_,a)=>[chain(a,2,'Buildings in one chain')],
     time:420,medals:{silver:180,gold:80},reward:3000},
   {id:'blades',title:'Sharp work',place:'Anywhere',
-    text:'Take six police cars apart with nothing but katana, chainsaw and axe. No civilian may die.',
+    text:'Take four police cars apart with nothing but katana, chainsaw and axe. Keep the blades away from civilians.',
     find:a=>needs(a.response,()=>({})),
     scene:()=>({x:3,z:56,mode:'street',look:{x:60,y:1,z:56}}),
-    goals:(_,a)=>[kills(a,'patrol',6,'Police cars'),unharmed(a)],
+    goals:(_,a)=>[kills(a,'patrol',4,'Police cars'),harmless(BYSTANDERS)],
     stars:2,tools:BLADES,onFoot:true,time:420,medals:{silver:240,gold:150},reward:2500},
   {id:'fame',title:'Public enemy',place:'Anywhere',
     text:'From nobody to five stars, as fast as you can. Then hold them for twenty seconds.',

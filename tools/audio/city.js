@@ -18,8 +18,9 @@ export const TABLE={
   storm:[['thunder',1,60],['thunder',.9,260],['thunder',.6,900]],
   calamity:[['quakeStart',1,40,{echo:false}],['quakeStart',.45,40,{echo:true}],['quakeEnd',1,40],['tornadoStart',26,260],['tornadoEnd',26,260],['floodWarning',1,20],['floodWave',7,1],['floodHit',14,30],['floodHit',7,90],['thrown',1,0]],
   railway:[['trainHorn',1,40],['trainBrake',1,25],['trainBrake',2,25],['trainScrape',10,25],['trainDerail',7,40]],
-  aircraft:[['rotorStart',1,6],['jetStart',1,8],['rocketFire',1,3],['bombDrop',1,4],['sonicBoom',1,120]],
+  aircraft:[['rotorStart',1,6],['jetStart',1,8],['rocketFire',1,3],['rocketFire',1.8,3],['bombDrop',1,4],['sonicBoom',1,120],['sonicBoom',1,4]],
   goliath:[['bossArrive',1,160],['bossStep',1,15],['bossStep',1,70],['bossStep',1,220],['bossCharge',1,60],['bossFire',1,60],['bossFall',1,80],['bossFall',2,80],['bossFall',3,80]],
+  armour:[['bossHit',3,40],['bossHit',250,40],['bossHit',600,40,{vent:true}],['bossKnee',1,40],['bossStep',.6,40],['enemyShot',1,60,{kind:'boss'}]],
   messages:[['missionStart'],['missionWon',3],['missionLost'],['upgrade'],['notice',1,0,{tone:'info'}],['notice',1,0,{tone:'good'}],['notice',1,0,{tone:'warn'}],['notice',1,0,{tone:'bad'}]]
 }
 const LONG={storm:9,calamity:8,goliath:6,railway:6,aircraft:6}
@@ -52,13 +53,13 @@ const pilot=(kind,course,seconds=16)=>{
   return scene(seconds,(t,{player,eye})=>{
     if(t<.5){player.craft=null;return}
     craft??={obj:{kind,p:eye,s:vec(3,2,12),rotorPower:0,burner:0,load:1},hp:100,maxHp:100,name:kind,flight:{started:true,power:0,ground:true,down:true}}
-    const [speed,height,throttle,load=1,burner=0,warning='']=course(t-.5),{obj,flight}=craft
+    const [speed,height,throttle,load=1,burner=0,warning='',blades=4]=course(t-.5),{obj,flight}=craft
     eye.y=2+height
     Object.assign(craft,{speed,throttle,warning})
     Object.assign(obj,{burner,load,rotorPower:Math.min(1,(t-.5)/3.4)})
-    Object.assign(flight,{power:kind==='jet'?throttle:obj.rotorPower,ground:height<.3,down:height<.3})
+    Object.assign(flight,{power:kind==='jet'?throttle:obj.rotorPower,ground:height<.3,down:height<.3,blades})
     player.craft=craft
-  },{eye:[0,2,0]})
+  },{eye:[0,2,0],fly:t=>t<.5?0:course(t-.5)[0]})
 }
 const walker=distance=>scene(14,(t,s)=>{
   const x=-distance+t*4.2
@@ -95,7 +96,7 @@ export const news={...parades,...districts,
   },{script:[once(1,g=>g.play('floodWarning',[0,2,0],1)),once(9,g=>g.play('floodWave',corner,7))]}),
   'train-pass':scene(20,train(12),{script:[once(4.2,g=>g.play('trainHorn',[-40,9,11],1))]}),
   'train-station':scene(12,(t,s)=>{const left=Math.max(0,8-t);train(left,9,()=>24-left*left*.5)(t,s);Object.assign(s.arena.train,{stations:[{s:0}],at:()=>vec(0,0,12)}).rakes[0].doors=t>8.6&&t<11?1:0},{eye:[0,9.8,20]}),
-  'pilot-rotor':pilot('helicopter',t=>t<4?[0,0,.12]:t<8?[8,(t-4)*4,.8,1.2]:t<12?[50,16,.5,1]:[40,14,.5,2.1]),
+  'pilot-rotor':pilot('helicopter',t=>t<4?[0,0,.12]:t<8?[8,(t-4)*4,.8,1.2]:t<11?[50,16,.5,1]:t<13?[40,14,.5,2.1]:[30,30-(t-13)*8,.5,1,0,'Rotor damaged',t<14.6?3:0]),
   'pilot-jet':pilot('jet',t=>t<2?[0,0,.1]:t<6?[(t-2)*20,0,1,1,1]:t<11?[80+(t-6)*30,(t-6)*20,1,3,1]:t<13?[150,90,.3,1]:[52,80,.4,1,0,'Stall']),
   'pilot-pullup':pilot('jet',t=>[180,70-t*3,.6,1,.1,t>4?'Pull up':'']),
   'goliath-near':walker(40),'goliath-far':walker(200),

@@ -9,6 +9,7 @@ import {SLOT} from '../src/game/charges.js'
 import {chargeEffects} from '../src/game/effects-charges.js'
 import {placedParts} from '../src/game/charges-model.js'
 import {geometry} from '../src/game/geometry.js'
+import {showDevice} from '../src/game/input-names.js'
 import {demolition,dt,inner,lay} from './helpers/charges.js'
 
 // What the renderer offers to a system, see systems.js.
@@ -118,18 +119,37 @@ test('the hands hold a charge and the remote, and move when they are used',()=>{
 test('the card says how many are set and what will happen',()=>{
   const run=demolition(),{charges,player,arena,live}=run,b=arena.city.towers[0]
   assert.match(charges.hud().title,/0\/6/)
+  assert.match(charges.hud().text,/^Click on a column. Red ones/)
   lay(run,b,[[0,1],[0,2]])
   const some=charges.hud()
   assert.ok(/2\/6/.test(some.title)&&/will stand/.test(some.text)&&some.bar>0&&some.bar<1&&some.tone==='warn')
+  // He still looks at the one that he has just set.
+  assert.match(some.text,/Y to set off. Click takes this one back/)
   lay(run,b,inner(b).west)
+  player.dir.set(0,1,0)
+  live(9)
   const all=charges.hud()
-  assert.ok(/falls west/.test(all.text)&&all.bar===1&&all.tone==='good')
+  assert.ok(/^Falls west/.test(all.text)&&all.bar===1&&all.tone==='good')
+  assert.match(all.text,/Y to set off in order, hold Y for all at once/)
+  // The buttons of a gamepad have other names.
+  showDevice('xbox')
+  const pad=charges.hud().text
+  showDevice(null)
+  assert.ok(/D-pad/.test(pad)&&!/ Y /.test(pad),pad)
   const marks=[]
   charges.marks((p,text)=>marks.push(text))
   assert.deepEqual(marks,['1','2','3','4'])
   charges.fire()
   live(3)
   assert.match(charges.hud().title,/1 of 4/)
+  // Whatever is left keeps its number while they go off.
+  live(21)
+  const left=[]
+  charges.marks((p,text)=>left.push(text))
+  assert.deepEqual(left,['2','3','4'])
+  assert.match(charges.hud().title,/2 of 4/)
+  const [next]=numbers(drawn(run,charges.list[0].p.clone().add(vec(1,0,0))))
+  assert.ok([true,false].some(lit=>next.parts===placedParts(2,lit)))
   player.weapon=0
   live(120)
   assert.equal(charges.hud(),null)

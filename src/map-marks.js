@@ -109,18 +109,18 @@ const rides={tank:'tank',apc:'tank',boat:'boat',helicopter:'helicopter',jet:'jet
 // The words that the builders of the districts use for their places, by the
 // picture that stands for them. Anything else gets a flag.
 const pictures=new Map(Object.entries({
-  anchor:'jetty pier dock quay harbor harbour ferry berth marina slip slipway boat port ship wharf waterfront',crane:'crane gantry',
+  anchor:'jetty pier dock quay harbor harbour ferry berth marina slip slipway boat port ship wharf waterfront boardwalk',crane:'crane gantry',
   box:'container warehouse depot store cargo freight stack',drop:'fuel tank oil gas refuel',
   works:'works refinery factory plant industry kiln mill column flare chimney scrap brewery',
-  bolt:'power substation turbine transformer dynamo electric switchyard reactor station cooling',
-  plane:'runway airport hangar apron terminal airfield plane jet arrivals',pad:'helipad heliport',
+  bolt:'power substation turbine transformer dynamo electric switchyard reactor cooling',
+  plane:'runway airport hangar apron terminal plane jet arrivals',pad:'helipad heliport',
   star:'headquarters barracks fort bunker battery armory army guard base military magazine range police parade obstacle motor',
   mast:'mast radar antenna radio beacon signal',gate:'gate arch temple shrine pagoda',
-  wheel:'wheel ferris ride fair carousel coaster amusement arcade attraction',
-  spire:'tower lighthouse clock watertower church chapel monument steeple statue',
+  wheel:'wheel ferris ride fair carousel coaster amusement arcade attraction heron plummet',flag:'bowl stadium',
+  spire:'tower lighthouse light clock watertower church chapel monument steeple statue',
   market:'market shop stall food restaurant mall cafe bakery diner supermarket lane',housing:'housing house home villa hotel suburb homes farm',
-  civic:'civic school library hall museum theatre theater bank cinema courthouse court customs',hospital:'hospital clinic',
-  park:'park garden lake beach playground field pitch golf square plaza pond wood orchard',stop:'stop train tram'
+  civic:'civic school library hall museum theatre theater bank cinema courthouse court customs',hospital:'hospital clinic rescue',
+  park:'park garden lake beach playground pitch golf square plaza pond wood orchard',stop:'stop train tram'
 }).flatMap(([picture,list])=>list.split(' ').map(kind=>[kind,picture])))
 function lookUp(words){
   for(const word of words.toLowerCase().split(/[^a-z]+/)){

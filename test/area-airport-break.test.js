@@ -5,7 +5,7 @@ import {vec} from '../src/game/common.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
 import {RUNWAY} from '../src/game/areas/airport-ground.js'
-import {JETS} from '../src/game/areas/airport.js'
+import {JETS,PADS} from '../src/game/areas/airport.js'
 
 await Physics.ready()
 
@@ -44,13 +44,21 @@ test('a parked airliner loses its wing, its fuel goes up and the hull breaks apa
   while(wing.standing&&bolts<4){arena.blast(wing.p.clone().setY(wing.p.y+.4),9.65,vec(0,-1),null);bolts++}
   assert.ok(!wing.standing&&bolts<4,'the wing holds')
   assert.equal(plane.ids.get('tipR').standing,false,'the tip hangs in the air without its wing')
-  run(1)
-  assert.ok(count('tankRupture')>=1,'the fuel did not burn')
-  // One more into the hull, which the first fire has already weakened.
-  const mid=plane.ids.get('mid')
-  if(mid.standing)arena.blast(mid.p.clone(),9.65,vec(0,-1),null)
-  run(5)
+  // The rest goes by itself: the leg below, the tank in the middle, the hull.
+  const nose=plane.ids.get('nose').p.clone()
+  run(1.2)
+  assert.ok(count('tankRupture')>=2,'the fire did not reach the tank in the hull')
   assert.deepEqual(standing(plane,'mid','front','nose','rear','tail','fin'),[],'the hull still stands')
+  run(5)
+  const pieceOf=id=>plane.ids.get(id).wreck,[front,rear]=[pieceOf('front'),pieceOf('rear')]
+  assert.ok(front&&rear&&front!==rear&&pieceOf('mid')!==front&&pieceOf('mid')!==rear,'the hull lies there as one long tube')
+  // Where the front broke off it lies on the ground, no longer up on its wheels.
+  const end=vec(plane.p.x,plane.p.y+3.62,plane.p.z-4.8).sub(vec(plane.p.x,plane.p.y+3.62,plane.p.z-8.25)).applyQuaternion(front.q)
+  assert.ok(front.p.y+end.y<3.2,'the front hangs in the air at '+(front.p.y+end.y).toFixed(1))
+  assert.ok(nose.distanceTo(front.p)>.5)
+  const light=w=>w.parts.reduce((n,{color:c})=>n+(c>>16&255)+(c>>8&255)+(c&255),0)/w.parts.length
+  assert.ok(light(pieceOf('mid'))<200,'no soot around the tank, '+light(pieceOf('mid')).toFixed(0))
+  assert.ok(light(pieceOf('tail'))>2*light(pieceOf('mid')),'the tail is as black as the middle')
   assert.ok(plane.down)
   assert.ok(arena.score.counts.aircraft>before,'the aircraft is not counted')
 })
@@ -102,4 +110,27 @@ test('in the physics world nothing stands on the runway, and each jet can roll t
     clear(vec(RUNWAY.x0,y,RUNWAY.z+across),vec(RUNWAY.x1,y,RUNWAY.z+across),'runway')
   for(const [x,z] of JETS)for(const y of [.8,2,4])for(const u of [-5.4,0,5.4])
     clear(vec(x+u,y,z+8.6),vec(x+u,y,RUNWAY.z),'way of the jet at '+x)
+})
+
+test('the jets and helicopters for the player stand on their wheels, and nothing stands in them',t=>{
+  const {arena,run}=airfield(t),stands=arena.hangar.stands.filter(a=>a.z>462)
+  assert.deepEqual(stands.map(a=>[a.x,a.z]).sort(),[...JETS,...PADS].sort())
+  run(4)
+  for(const {kind,x,z,entry} of stands){
+    const u=entry?.obj,name=kind+' at '+x
+    assert.ok(u?.body,name+' has no place')
+    assert.ok(Math.hypot(u.p.x-x,u.p.z-z)<.4&&vec(0,1).applyQuaternion(u.q).y>.985,name+' slid or fell over')
+    assert.ok(u.hp===u.maxHp&&u.p.y<4,name+' is damaged')
+    // The rotor needs nine metres around it. Whatever stood in the way of the
+    // machine or above it would stop one of these rays.
+    const free=kind==='jet'?7.5:9
+    for(let i=0;i<24;i++)for(const y of [.9,2.2,4.4]){
+      const a=i/24*Math.PI*2,hit=arena.physics.ray(vec(u.p.x,y,u.p.z),vec(Math.sin(a),0,Math.cos(a)),free,u)
+      assert.ok(!hit,name+' touches '+(hit?.obj?.name??hit?.obj?.kind))
+    }
+    for(let dx=-6;dx<=6;dx+=2)for(let dz=-8;dz<=8;dz+=2){
+      const hit=arena.physics.ray(vec(x+dx,30,z+dz),vec(0,-1),40)
+      assert.ok(hit&&(hit.obj===u||hit.obj?.kind==='ground'),name+' has '+(hit?.obj?.name??hit?.obj?.kind)+' above it')
+    }
+  }
 })

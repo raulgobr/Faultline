@@ -2,6 +2,7 @@ import { vec, UP, TOOLS, MAT, clamp, seeded, toVec } from './common.js'
 import {inWorld,onLand,WATER} from './world.js'
 import {closeSystems} from './systems.js'
 import {Craters} from './craters.js'
+import {Mounting,isGround,LOOSE} from './mounting.js'
 import { district } from './district.js'
 import { Physics, gravity, halfExtent, massOf } from './physics.js'
 import { Score, blame } from './score.js'
@@ -109,31 +110,27 @@ export class Arena {
     this.indoors=new Indoors(this)
     launchFleet(this)
     this.landings=[]
-    if(!deferred)this.setupColliders()
+    if(!deferred)this.setupColliders(areas===true)
   }
 
-  setupColliders() { for(const _ of this.colliders()); }
+  // A test that builds one district wants it solid at once. With the whole
+  // world the far shores follow while the game runs, see mounting.js.
+  setupColliders(later=false) {
+    for(const _ of this.colliders());
+    if(!later)this.physics.mounting?.finish()
+  }
 
   // Yields between buildings and vehicles, so a menu can stay responsive.
   *colliders() {
-    const ph = this.physics
+    const ph = this.physics,mounting=ph.mounting=new Mounting(ph)
     if(this.city.expanded)ph.expandHarbor()
-    const ground = {kind:'ground'}
-    for (const a of this.city.fixed) {
-      // Raised walkways and the low plinth in the open plaza.
-      // Low ones give way to craters. What the shores mark as `solid` and is
-      // taller is a wall at the edge of the land.
-      if (a.mat===MAT.PAVING || a.solid&&a.s.y<.8 || (a.mat===MAT.CONCRETE && a.s.x>=1 && a.p.y>.25 && a.p.y<1 && a.s.z>1)) {
-        this.craters.mount(a,ground)
-      }else if(a.solid)ph.solid(a.p,a.s,ground,a.q)
-    }
+    for (const a of this.city.fixed) if(isGround(a))mounting.add('ground',a)
     for (const b of this.city.towers) {
       b.kind = 'tower'
-      ph.rebuild(b)
-      yield
+      if(mounting.add('tower',b))yield
     }
     let count=0
-    for (const a of this.city.props) { ph.mount(a); if(++count%64===0)yield }
+    for (const a of this.city.props) if(mounting.add('prop',a)&&++count%64===0)yield
     for (const a of this.petrol??[]) for (const o of a.pieces) ph.mount(o)
     for (const car of this.cars) { ph.attach(car,true); if(++count%64===0)yield }
     ph.guides=new GuidedCars(ph,this.cars)
@@ -192,12 +189,16 @@ export class Arena {
     if(spin.lengthSq()>cap*cap)obj.body.setAngvel(spin.setLength(cap),true)
   }
 
-  shock(p,reach,strength,source){shock(this,p,reach,strength,source)}
+  shock(p,reach,strength,source){
+    this.physics.mounting?.reach(p,reach+LOOSE,true)
+    shock(this,p,reach,strength,source)
+  }
   dropIslands(b,islands,chain,span=null){return dropIslands(this,b,islands,chain,span)}
 
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
-    b.unpaid=!!(this.unpaid||chain?.unpaid)
+    if(chain?.unpaid&&!this.unpaid)return blame(this,true,()=>this.wound(b,tiles,p,source,chain,isolated))
+    b.unpaid=!!this.unpaid
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
     for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
@@ -281,6 +282,7 @@ export class Arena {
 
   activate(obj) {
     if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure'&&!obj.rubble) return
+    this.physics.mounting?.reach(obj.p,LOOSE)
     if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
     if(this.unpaid)obj.unpaid=true
@@ -489,6 +491,7 @@ export class Arena {
   step(dt,{origin,dir,weapon=0,fire=false,rate=1}) {
     if (this.score.ended) return
     this.viewer=origin
+    this.physics.mounting?.step(this)
     this.time+=dt
     this.response?.step(dt,origin)
     for (let i=0;i<this.cooldowns.length;i++) this.cooldowns[i]=Math.max(0,this.cooldowns[i]-dt)

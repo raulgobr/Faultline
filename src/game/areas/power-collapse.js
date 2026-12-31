@@ -111,6 +111,8 @@ export class Shell{
     let crushed=0
     for(let i=flying.length;i--&&crushed<CRUSHED;){
       const f=flying[i]
+      // Others may have been quicker: a hit has split the plate, and the pieces
+      // fall on by themselves, a heap has taken it in, or it had to make room.
       if(!f.w.body||!arena.active.has(f.w)){flying.splice(i,1);continue}
       if(!down(arena,f))continue
       flying.splice(i,1)
@@ -147,7 +149,8 @@ export class Shell{
     this.most=Math.max(this.most,fast)
     w.body.setGravityScale(1,true)
     deposit(arena,w.p.clone().setY(.3),volume*(whole?.45:.9),this.origin,null)
-    if(!whole)shatter(arena,s,w,shape,m.parts[0].color)
+    // The heap that has just grown may have taken the plate in, and its body.
+    if(!whole&&w.body)shatter(arena,s,w,shape,m.parts[0].color,v)
   }
   // The air below the shell leaves through the legs and takes the dust along.
   cloud(arena){
@@ -165,9 +168,10 @@ function down(arena,{w,m,born}){
   const v=w.body.linvel(),{s,q}=m.shapes[0]
   return p.y-halfExtent(s,pose.multiplyQuaternions(w.q,q),UP)<2||age>1.4&&v.x*v.x+v.y*v.y+v.z*v.z<6
 }
-// Slabs of a few metres are left of a plate. The budget for rubble looks after them.
-function shatter(arena,s,w,shape,color){
-  const v=w.body.linvel(),q=quat().multiplyQuaternions(w.q,shape.q),at=w.p.clone(),wide=shape.s.x*1.5,high=shape.s.y
+// Slabs of a few metres are left of a plate that came down with the speed `v`. The
+// budget for rubble looks after them.
+function shatter(arena,s,w,shape,color,v){
+  const q=quat().multiplyQuaternions(w.q,shape.q),at=w.p.clone(),wide=shape.s.x*1.5,high=shape.s.y
   arena.structures.discard(w)
   for(const k of arena.rubble.size>130?[0]:[-1,1]){
     const size=vec(wide*(.7+.45*arena.random()),.5,high*(.26+.16*arena.random()))

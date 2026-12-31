@@ -109,6 +109,18 @@ function scene(t,{towers=[],cars=[],props=[],rides=null,people=null}={}){
   return {a,events,cut,run,system,wheel:system.wheel,count:kind=>events.filter(e=>e.kind===kind).length}
 }
 
+test('ramp and stairs rise towards the wheel, for the eye and for the feet',()=>{
+  const {z}=city.rides.wheel,tilted=a=>a.q&&Math.abs(a.q.x)>.05
+  const ways=mine.props.filter(o=>o.kind==='deck'&&o.hulls.some(tilted))
+  assert.equal(ways.length,2)
+  for(const o of ways){
+    const inward=Math.sign(z-o.p.z),rise=a=>{const v=vec(0,0,1).applyQuaternion(a.q);return v.y/v.z*inward}
+    const treads=o.parts.filter(a=>a.s.x>4&&a.s.y<.2&&a.s.z>.3).sort((a,b)=>(a.p.z-b.p.z)*inward)
+    assert.ok(rise(o.hulls[0])>.1,'the solid slope falls towards the wheel')
+    assert.ok(treads.length===1?rise(treads[0])>.1:treads.every((a,i)=>!i||a.p.y>treads[i-1].p.y),'what one sees falls towards the wheel')
+  }
+})
+
 test('the wheel turns slowly on its frames and nothing else moves it',t=>{
   const {wheel,run}=scene(t),from=wheel.angle
   run(6)
@@ -224,22 +236,25 @@ test('when the post of the carousel goes, its horses come loose once',t=>{
 })
 
 // The finished district with everything that belongs to it.
-test('in the real city a broken leg drops the wheel on its side, and it rolls over what is in its way',t=>{
+function town(t,eye){
   let a=null
-  const events=[],player={craft:null,eye:vec(600,1.7,352),dir:vec(0,0,1)}
+  const events=[],player={craft:null,eye,dir:vec(0,0,1)},input={origin:player.eye,dir:player.dir}
   a=new Arena('free',(kind,p,size,dir,obj)=>{events.push(kind);if(a?.listeners)hearSystems(a,kind,p,size,dir,obj)},false,{areas:['pier']})
   t.after(()=>a.dispose())
   createSystems(a,player)
-  const {wheel}=a.rides,input={origin:player.eye,dir:player.dir},step=a.rides.step.bind(a.rides)
+  const run=(seconds,until=()=>false)=>{for(let i=0;i<Math.round(seconds/dt)&&!until();i++)a.step(dt,input)}
+  const named=name=>a.structures.list.filter(s=>s.name===name),strike=m=>a.structures.strike(m,1000,m.p.clone(),vec(0,0,1))
+  return {a,events,run,named,strike}
+}
+test('in the real city a broken leg drops the wheel on its side, and it rolls over what is in its way',t=>{
+  const {a,events,run,named,strike}=town(t,vec(600,1.7,352)),{wheel}=a.rides,step=a.rides.step.bind(a.rides)
   let spent=0,steps=0
   a.rides.step=x=>{const from=performance.now();step(x);spent+=performance.now()-from;steps++}
-  const run=(seconds,until=()=>false)=>{for(let i=0;i<Math.round(seconds/dt)&&!until();i++)a.step(dt,input)}
   const cost=()=>{const ms=spent/steps;spent=steps=0;return ms}
   run(2)
   const quiet=cost()
   assert.ok(!wheel.loose,'it falls without a reason')
-  const frame=a.structures.list.find(s=>s.name==='Wheel frames'),leg=frame.ids.get('legB1')
-  a.structures.strike(leg,1000,leg.p.clone(),vec(0,0,1))
+  strike(named('Wheel frames')[0].ids.get('legB1'))
   run(1.2)
   assert.ok(wheel.loose&&wheel.roll.lean>0,'it does not lean to the broken frame')
   // Something heavy in its way, to see that nothing real stops it or throws.
@@ -251,4 +266,58 @@ test('in the real city a broken leg drops the wheel on its side, and it rolls ov
   assert.ok(wheel.p.z<340,`only at ${wheel.p.z.toFixed(0)}`)
   assert.ok(wheel.tubs.some(o=>!o.on)&&events.includes('notice'))
   assert.ok(quiet<.5&&rolling<4)
+})
+
+test('in the real city a lost trestle throws the train off, and a stand comes down where its frame is gone',t=>{
+  const {a,events,run,named,strike}=town(t,vec(712,1.7,330)),{train}=a.rides
+  const {spans}=a.city.rides.coaster,line=named('Wild Heron').find(s=>s.ids.has('bent17')),stand=named('Stadium stand')[2]
+  const up=(s,ids)=>ids.map(id=>s.ids.get(id).standing)
+  run(.5)
+  strike(line.ids.get('bent17'))
+  strike(stand.ids.get('frame5'))
+  run(1.2)
+  assert.ok(!line.ids.get('span17').standing&&!train.gone)
+  // The train comes out of the first valley and climbs towards the gap.
+  Object.assign(train,{at:spans[13].to,v:18,wait:0})
+  run(8,()=>train.gone)
+  assert.ok(train.gone,'it runs over the gap')
+  const cars=[...a.rubble].filter(o=>o.ride),high=Math.max(...cars.map(o=>o.p.y))
+  assert.ok(cars.length===4&&high>6,`${cars.length} cars, ${high.toFixed(1)} m up`)
+  run(7)
+  const pose=o=>`${[o.p.x,o.p.y,o.p.z].map(v=>v.toFixed(1)).join('/')} at ${Math.hypot(...Object.values(o.body?.linvel()??{x:0,y:0,z:0})).toFixed(1)} m/s`
+  t.diagnostic(`the train leaves the track ${high.toFixed(1)} m up; after 7 s: ${cars.map(pose).join(', ')}`)
+  assert.ok(cars.filter(o=>o.p.y<4).length>=3,'most of it is not on the ground')
+  assert.equal(events.filter(e=>e==='trainDerail').length,1)
+  // Only the two bays on the lost frame go, with their roofs.
+  assert.deepEqual(up(stand,['deck4','deck5','roof4','roof5']),[false,false,false,false])
+  assert.deepEqual(up(stand,['deck0','deck1','deck2','frame1','frame2']),[true,true,true,true,true])
+  // They come down for all to see, and do not lie across the gap in one piece.
+  const pieces=[...new Set([...a.active,...a.rubble,...a.structures.wrecks])].filter(o=>o.members?.some(m=>/^deck[45]/.test(m.id)))
+  const sum=f=>pieces.reduce((n,o)=>n+f(o),0),mean=sum(o=>o.mass*o.p.y)/sum(o=>o.mass)
+  t.diagnostic(`${pieces.length} pieces of the two decks, ${mean.toFixed(1)} m up on average`)
+  assert.ok(pieces.length>=2&&mean<4.5,'the stand looks as if nothing had happened')
+})
+
+test('a house in its way loses its front, slows the wheel and is not run over whole',t=>{
+  const {a,events,run}=town(t,vec(600,1.7,340)),{wheel}=a.rides,house=a.city.towers.find(b=>b.name==='PEARL BALLROOM')
+  const standing=()=>house.rows.reduce((n,row)=>n+row.tiles.filter(o=>o.alive).length,0)
+  run(.3)
+  const before=standing()
+  wheel.release(0)
+  run(4,()=>wheel.roll.phase==='roll')
+  const {roll}=wheel
+  assert.equal(roll.phase,'roll')
+  // Straight at its front from the avenue, as fast as after a hundred metres.
+  roll.foot.set(568,0,305)
+  Object.assign(roll,{heading:Math.PI/2,speed:11,lean:.004,rate:0})
+  events.length=0
+  run(4)
+  const after=standing(),left=roll.speed
+  assert.ok(before-after>=3,`only ${before-after} bays`)
+  assert.ok(left<9,`still ${left.toFixed(1)} m/s`)
+  assert.ok(events.includes('impact'))
+  run(40,()=>wheel.state==='wreck'||roll.phase==='rest')
+  t.diagnostic(`${before-after} of ${before} bays broken, ${left.toFixed(1)} m/s left, then ${wheel.state} (${roll.phase}) with ${standing()} bays standing`)
+  assert.ok(wheel.state==='wreck'||roll.phase==='rest','it never comes to an end')
+  assert.ok(standing()>0&&Number.isFinite(wheel.p.x+wheel.p.y+wheel.p.z))
 })

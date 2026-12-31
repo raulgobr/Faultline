@@ -21,6 +21,7 @@ const steps=[
   still('quay',[467,2.1,48],[484,6,-30],68),
   still('cottages',[566,2.4,53],[530,4.5,68],66),
   still('garden',[590,2.2,84],[584,3,118],72),
+  still('yards',[709,8.5,106],[726,1,78],72),
   still('brewery',[655,2.2,-103],[640,15,-128],70)
 ]
 export const oldtown=Object.assign(steps,{areas:['oldtown']})

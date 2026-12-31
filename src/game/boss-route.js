@@ -1,5 +1,6 @@
 import {PITCH,vec,clamp} from './common.js'
 import {AREAS,inWorld,onLand,mainGrid,northGrid} from './world.js'
+import {LOOP} from './viaduct-route.js'
 
 // The way of the great machine over the lattice of the streets, and through the harbour,
 // where every line of the lattice is as good as any other. One search from the place it
@@ -7,7 +8,7 @@ import {AREAS,inWorld,onLand,mainGrid,northGrid} from './world.js'
 // player who moves along the same block needs no new one.
 const LEFT=-14,RIGHT=14,TOP=-20,BOTTOM=14
 const W=RIGHT-LEFT+1,D=BOTTOM-TOP+1,NODES=W*D
-const STREET=1,WATER=1.15,QUAY=1.7,BLOCK=9,DECK=1.8,ALONG=7
+const STREET=1,WATER=1.15,QUAY=1.7,BLOCK=9,DECK=1.8,ALONG=7,TRACK=.8
 const PASSED=8                    // metres from a crossing at which it turns
 const AHEAD=15                    // how soon it is back in the middle of the street
 const SETTLED=.4                  // so much better another way has to be
@@ -30,6 +31,12 @@ function runs(){
 const decks=[[0,1,-8,-5],[1,1,-8,-5],[1,-1,5,8],[0,1,5,8]]
 const onDeck=(i,j)=>decks.some(([axis,line,from,to])=>axis?j===line&&i>=from&&i<=to:i===line&&j>=from&&j<=to)
 
+// The elevated railway stands above some of the streets. It rather takes the next one.
+const underTrack=(i,j,axis)=>{
+  const a=(axis?i:j)*PITCH,line=(axis?j:i)*PITCH,[from,to]=axis?[LOOP.left,LOOP.right]:[LOOP.top,LOOP.bottom]
+  return a>=from&&a<to&&(axis?line===LOOP.top||line===LOOP.bottom:line===LOOP.left||line===LOOP.right)
+}
+
 let costs=null
 function survey(){
   const east=new Float32Array(NODES).fill(Infinity),south=new Float32Array(NODES).fill(Infinity)
@@ -44,6 +51,7 @@ function survey(){
     const from=onDeck(i,j),to=onDeck(a,b)
     if(from&&to)cost+=ALONG
     else if(from||to)cost+=DECK
+    if(underTrack(i,j,axis))cost+=TRACK
     ;(axis?east:south)[n]=cost
   }
   return {east,south}

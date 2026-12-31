@@ -108,14 +108,14 @@ function midway(kit){
   for(const z of [245,259])strings(kit,[[582,z],[594,z],[606,z],[618,z]],{h:5,mix:true,colors:[CORAL,SUN]})
   strings(kit,[[575,284],[588,284],[601,284]],{h:5,colors:[TEAL,SUN],flags:true})
   strings(kit,[[656,285.2],[670,285.2],[684,285.2],[698,285.2],[712,285.2],[726,285.2],[740,285.2]],{h:4.8,mix:true,colors:[SKY,SUN]})
-  for(let i=0;i<6;i++)bench(kit,590+(i%3)*14,249+Math.floor(i/3)*6-(i%3===1?0:.6),i>2?Math.PI:0,[TEAL,CORAL,SUN][i%3])
-  for(const [x,z] of [[585,247],[603,257],[619,247],[634,284],[690,286.4],[730,286.4]])bin(kit,x,z,CORAL)
-  for(const [x,z,s] of [[572,182,1],[572,198,.9],[572,216,1],[636,182,1],[634,204,.9],[636,222,.8],[573,322,.9],[640,322,.9],[642,300,.8],[658,318,.8]])kit.tree(x,z,s)
-  for(const [x,z] of [[690,214],[704,222],[722,212],[676,222],[735,222],[668,208],[716,247.5],[690,247.5]])kit.tree(x,z,.65+.25*kit.rng())
+  for(let i=0;i<4;i++)bench(kit,590+(i%2)*28,248.4+Math.floor(i/2)*6,i>1?Math.PI:0,[TEAL,SUN][i%2])
+  for(const [x,z] of [[585,247],[619,247],[634,284],[690,286.4]])bin(kit,x,z,CORAL)
+  for(const [x,z,s] of [[572,182,1],[572,216,1],[636,182,1],[634,204,.9],[573,322,.9],[640,322,.9],[642,300,.8],[658,318,.8]])kit.tree(x,z,s)
+  for(const [x,z] of [[690,214],[704,222],[722,212],[676,222],[668,208],[716,247.5]])kit.tree(x,z,.65+.25*kit.rng())
   for(let i=0;i<4;i++)flagpole(kit,570.5,[236,241,263,268][i],[SUN,CORAL,TEAL,SKY][i],{h:9.5})
-  fence(kit,641,181.5,770,181.5,{color:WHITE,most:13})
-  fence(kit,770.5,184,770.5,284,{color:WHITE,most:12.5})
-  fence(kit,641,184,641,262,{color:WHITE,most:13})
+  fence(kit,641,181.5,770,181.5,{color:WHITE,most:16.5})
+  fence(kit,770.5,184,770.5,284,{color:WHITE,most:17})
+  fence(kit,641,184,641,262,{color:WHITE,most:16})
 }
 
 export function park(kit){

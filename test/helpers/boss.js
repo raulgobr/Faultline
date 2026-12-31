@@ -10,14 +10,15 @@ import {vec} from '../../src/game/common.js'
 await Physics.ready()
 
 // The city with the machine of the seventh star as its only system. `safe`: nothing
-// that it fires does any harm, for tests that look at something else.
-export function bossRun(t,{x=0,z=0,y=1.68,safe=true,traffic=false,level=7}={}){
+// that it fires does any harm, for tests that look at something else. `areas`: the
+// districts beside the island, which most of the tests do not need.
+export function bossRun(t,{x=0,z=0,y=1.68,safe=true,traffic=false,level=7,areas=false}={}){
   const events=[],player=new Player()
   let arena=null
   arena=new Arena('free',(name,p,size,dir,obj)=>{
     events.push({name,p,size,dir,obj,at:arena?.time??0})
     if(arena?.listeners)hearSystems(arena,name,p,size,dir,obj)
-  })
+  },false,{areas})
   t.after(()=>arena.dispose())
   const response=arena.response=new Response(arena,player)
   // Nobody else comes: a test wants to know who did it.

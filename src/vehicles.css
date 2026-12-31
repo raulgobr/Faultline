@@ -64,9 +64,10 @@
   #player-state{top:var(--top);left:calc(var(--left) + 9.8rem)}
 }
 /* New keys on the start screen, where there is room for them and a keyboard. */
-.fresh{display:none;align-items:center;gap:1.5em;margin:0 auto;padding:.72em 1.15em;font-size:.86rem;font-weight:600;
+.fresh{display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6em 1.5em;margin:0 auto;padding:.72em 1.15em;font-size:.86rem;font-weight:600;
   letter-spacing:.03em;text-transform:none;color:#eef4f7;background:#07121dd9;border-left:3px solid var(--amber)}
 .fresh b{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.fresh>*{white-space:nowrap}
 .fresh kbd{margin-right:.35em}
 @media (min-width:1000px) and (min-height:571px){.fresh{display:flex}}
 @media (pointer:coarse){.fresh{display:none}}

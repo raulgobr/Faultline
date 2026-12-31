@@ -1,4 +1,4 @@
-import {MAT,vec} from '../game/common.js'
+import {ID,MAT,vec} from '../game/common.js'
 
 // The street lamps of the whole city. Every point of the picture asks the cell
 // of 28 metres that it lies in for the lamps around it, so hundreds of lamps
@@ -15,8 +15,10 @@ const POWER=25
 // Share of the lamps that are looked at again in one picture.
 const ROUNDS=24
 const head=vec()
-// Power of a light in the list: 1 for a lamp, 2 for a red warning light.
+// Power of a light in the list: 1 for a lamp, 2 for a red warning light, and from
+// 3 to 7 the white, amber, green, blue and red lights of a runway.
 const WARNING=2
+const NOWHERE=vec()
 const LANTERNS=new Set(['lantern','shelter','mast'])
 const warns=c=>(c>>16&255)>190&&(c>>8&255)<100
 
@@ -60,6 +62,9 @@ export class LampField{
       if(warns(part.color))this.add(part,s,m,WARNING)
       else if(part.s.y<.17)this.add(part,s,m)
     }
+    // One in the ground goes out when a crater opens below it.
+    for(const {p,tone} of arena.city.beacons??[])
+      this.add({p,mat:MAT.GLOW},{p:NOWHERE,q:ID,get active(){return arena.streetHeight?.(p)<-.1}},null,tone)
     this.count=this.lamps.length
     this.lamps.forEach((lamp,i)=>this.settle(lamp,i))
     for(const lamp of this.lamps)lamp.lit=this.shines(lamp,power)
@@ -77,8 +82,8 @@ export class LampField{
   // where more than a dozen meet does the nearest one count.
   settle(lamp,i){
     this.list.set([lamp.x,lamp.y,lamp.z,0],i*4)
-    // A warning light is there to be seen, it lights nothing.
-    if(lamp.power===WARNING)return
+    // A warning light is there to be seen, it lights nothing. Nor do those of a runway.
+    if(lamp.power>=WARNING)return
     const {cell,left,top,width,depth,slots,reach}=FIELD,at=v=>Math.floor(v/cell)
     for(let z=Math.max(0,at(lamp.z-reach-top));z<=Math.min(depth-1,at(lamp.z+reach-top));z++)
       for(let x=Math.max(0,at(lamp.x-reach-left));x<=Math.min(width-1,at(lamp.x+reach-left));x++){

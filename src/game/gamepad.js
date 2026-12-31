@@ -121,6 +121,7 @@ export class Pad{
   //   map            {move(x,y) the marker, for so many seconds, go(), close(), region(step), steer(way)}
   //   wheel          the tool wheel: open(), point(x,y), and close(), which returns a number or -1
   //   seated()       the player sits in a vehicle
+  //   winged()       and that one flies
   //   marked()       X has a target
   constructor(input,host,source=()=>globalThis.navigator?.getGamepads?.()??[]){
     Object.assign(this,{input,host,source})
@@ -141,6 +142,8 @@ export class Pad{
     for(const type of ['keydown','pointerdown','wheel'])
       window.addEventListener(type,event=>{if(own(event))this.yield()},{capture:true,passive:true})
     window.addEventListener('mousemove',event=>{if(own(event))this.budge(event)},{capture:true,passive:true})
+    // Its event comes once. Somebody may have touched it while the page was loading.
+    if([...this.source()].some(usable))this.plug()
   }
 
   plug(){
@@ -270,10 +273,10 @@ export class Pad{
     }
   }
   // Y takes the next tool. Held, it opens the wheel, and the right stick chooses.
+  // In an aircraft the tools rest, there the shoulder buttons throw flares.
   tools(s,fresh,gone,now){
-    const {input,host}=this
-    if(fresh>>LB&1)input.actions.cycle(-1)
-    if(fresh>>RB&1)input.actions.cycle(1)
+    const {input,host}=this,turn=(fresh>>RB&1)-(fresh>>LB&1)
+    if(turn)host.winged?.()?input.actions.action('KeyF'):input.actions.cycle(turn)
     if(fresh>>Y&1)this.wheelAt=now+WHEEL
     if(!this.wheeling&&now>=this.wheelAt&&host.wheel){
       this.wheeling=true

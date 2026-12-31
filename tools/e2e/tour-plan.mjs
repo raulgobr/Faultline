@@ -1,11 +1,32 @@
 // The chapters of the tour, and which of them share a browser. The groups play
-// at the same time and take about as long as each other.
+// one after the other. Whoever changes the career or the switches of the sandbox
+// comes last in its group: the browser keeps both for the next city.
+import {helicopter,jet} from './tour-air.mjs'
+import {blaze,streets} from './tour-blaze.mjs'
+import {boss} from './tour-boss.mjs'
+import {chargesChapter as charges} from './tour-charges.mjs'
+import {disasterChapters} from './tour-disasters.mjs'
+import {districts} from './tour-districts.mjs'
 import {car,hijack,tank} from './tour-drive.mjs'
+import {looks} from './tour-looks.mjs'
+import {missions,sandbox} from './tour-missions.mjs'
+import {pad} from './tour-pad.mjs'
 import {people,shotgun} from './tour-people.mjs'
+import {train} from './tour-rails.mjs'
 import {boat,ship} from './tour-sail.mjs'
 import {mask} from './tour-sight.mjs'
 import {ambulance,building,petrol} from './tour-town.mjs'
+import {upgrades} from './tour-upgrades.mjs'
 import {army,bridges,destroy} from './tour-war.mjs'
 
-export const chapters={mask,shotgun,people,tank,hijack,boat,ship,car,building,petrol,ambulance,army,bridges,destroy}
-export const groups=[['mask','shotgun','people','ambulance','army'],['tank','hijack','car','ship','building'],['boat','petrol','bridges','destroy']]
+export const chapters={mask,shotgun,people,tank,hijack,boat,ship,car,building,petrol,ambulance,army,bridges,destroy,
+  ...districts,looks,...disasterChapters,train,blaze,streets,helicopter,jet,pad,missions,charges,upgrades,sandbox,boss}
+export const groups=[['mask','shotgun','people','ambulance','army'],['tank','hijack','car','ship','building'],['boat','petrol','bridges','destroy'],
+  [...Object.keys(districts),'looks'],['quake','tornado','flood'],['train','blaze','streets'],['helicopter','jet','pad'],
+  ['missions','charges','upgrades'],['sandbox','boss']]
+// Goes on in the city of the chapter before. Its limit counts from there.
+export const onward=new Set(Object.keys(districts))
+// Seconds of the city that a chapter may take, if it needs more than usual.
+// Whoever comes from outside first drives half a kilometre.
+export const limits={army:110,ambulance:160,hijack:110,bridges:130,people:90,looks:110,quake:130,tornado:170,flood:260,
+  missions:260,upgrades:180,sandbox:200,train:210,blaze:310,streets:150,helicopter:150,jet:110,charges:200,boss:280}

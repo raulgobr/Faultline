@@ -91,8 +91,9 @@ const lights={wait:build(a=>light(a,0x59f08d,true)),fire:build(a=>light(a,red,tr
 
 const ease=(t,from,to)=>{const u=clamp((t-from)/(to-from),0,1);return u*u*(3-2*u)}
 const turn=new Euler(),spot=vec(),tilt=quat(),lid=quat()
-// Where both hands are at rest: x, y, z, pitch, yaw, roll.
-const LEFT=[-.222,-.246,-.62,.1,.34,.05],RIGHT=[.205,-.206,-.46,.14,-.18,-.06]
+// Where both hands are at rest: x, y, z, pitch, yaw, roll. The number on the
+// block stays above the tool bar.
+const LEFT=[-.262,-.186,-.64,.1,.34,.05],RIGHT=[.205,-.206,-.46,.14,-.18,-.06]
 
 export class ChargesModel{
   constructor(){
