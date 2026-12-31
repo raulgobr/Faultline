@@ -1,4 +1,4 @@
-import {vec,quat,clamp,UP} from './common.js'
+import {vec,quat,clamp,H,UP} from './common.js'
 import {ELBOW,KNEE,SHOULDER,HIP,ANKLE,WRIST,CHEST,HEAD,axes} from './ragdoll.js'
 import {floorAt} from './fall-ground.js'
 import {basis} from './crowd-fallen.js'
@@ -20,6 +20,23 @@ const EDGE=4
 const across=vec(),along=vec(),at=vec(),behind=vec(),flat=vec(),size=vec(1,1,1),beside=vec(),spot=vec()
 const AHEAD=vec(0,0,1)
 const chance=(a,b)=>{const x=Math.sin(a*12.9898+b*78.233)*43758.5453;return x-Math.floor(x)}
+
+// How high boards, tiles or a rug lie on the slab of an open storey, at a point
+// and `around` it. Below them nobody would see a stain.
+const LAID=.05
+function cover(storeys,b,level,p,around){
+  let top=0
+  if(storeys)for(const s of storeys){
+    if(s.b!==b||!s.parts||Math.abs(s.b.base+s.f*H-level)>.2)continue
+    for(const a of s.parts){
+      const high=a.p.y+a.s.y*.5-level
+      if(high<=top||high>LAID)continue
+      at.subVectors(p,a.p).applyQuaternion(inverse.copy(a.q).conjugate())
+      if(Math.abs(at.x)<a.s.x*.5+around&&Math.abs(at.z)<a.s.z*.5+around)top=high
+    }
+  }
+  return top
+}
 
 class Mark{
   constructor(){
@@ -70,6 +87,7 @@ export class Blood{
     flat.set(dx,0,dz)
     const m=this.add(kind,at,UP,flat,w,l,grow)
     m.indoor=a.indoor||null
+    if(m.indoor)m.p.y+=cover(this.crowd.arena.storeys,m.indoor,m.level,m.p,Math.max(w,l)*.35)
     return m
   }
   // What a hit leaves behind: a spray along the shot, spots on the wall or on
