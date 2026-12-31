@@ -5,6 +5,7 @@
 // of that takes longer than ten seconds of processor time it asks the debugger where.
 // The same seed does the same things again. --city: seconds until a new city begins, --areas: how many
 // districts it has, 8 for the whole world. --trace: a line for all that the player does. --profile: what the time of these steps goes into.
+// --hang=<step>: stands still there on purpose, to see that the watcher works.
 // Exit: 0 clean, 1 something was found, 3 it hung.
 import {spawn} from 'node:child_process'
 import {readFileSync,writeSync} from 'node:fs'
@@ -91,7 +92,7 @@ async function city(){
   const wild=new Wild(game,seeded(seed*7919+3))
   Math.random=seeded(seed*6151+17)
   let step=0,cities=0,history=[],errors=[],found=0,opened=0,worst=[0,'']
-  const at=()=>`seed ${seed} step ${step} (${game.arena?.time.toFixed(1)} s in city ${cities})`
+  const at=()=>`seed ${seed} step ${step} (${game.arena?.time.toFixed(1)??'end'} s in city ${cities})`
   const tell=(sort,key,text)=>{
     const n=known.get(key)??0
     known.set(key,n+1)
@@ -137,6 +138,7 @@ async function city(){
     if(step===first)await startProfile()
     if(step===last_)await endProfile()
     const ms=weigh(()=>{
+      if(flag('hang')===String(step))for(;;)wild.rng()
       try{wild.step()}catch(error){over=fail(error,'whim '+wild.doing)}
       try{game.step()}catch(error){over=fail(error,'step')||over}
     })
