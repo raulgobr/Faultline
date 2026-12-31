@@ -184,7 +184,7 @@ export class CrowdRig extends PartPool{
       if(lod===2&&steady(a)&&bodies.again(a,pose.p))return this.carry(a,pose.p)
       bodies.start(a)
     }
-    if(a.dead){
+    if(a.dead||a.ragdoll){
       // A smooth body needs its knees and elbows at any distance.
       drawFallen(this,a,bodies?Math.min(lod,1):lod)
       if(bodies?.posed)weapon.dropped(this,a,outfit(a.style,a.occupation??a.role),bodies.joints[BONE.handR],lod)
