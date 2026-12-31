@@ -29,7 +29,7 @@ import {landing,sinking} from './landing.mjs'
 import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
 import {steelwork,steelstack,steelcrane,steelfire} from './steelwork.mjs'
 import {night,nightfight,nightpower,skylight} from './night.mjs'
-import {weather} from './storm.mjs'
+import {weather,lightning} from './storm.mjs'
 import {flood,floodlook} from './flood.mjs'
 import {land,horizon} from './land.mjs'
 import {airport} from './area-airport.mjs'
@@ -149,6 +149,7 @@ export const groups={
   night,nightfight,nightpower,skylight,
   weather,
   flood,floodlook,
+  lightning,
   areaFort,areaFortNear,
   rail,railnight,
   areaPier,wheelRun,
