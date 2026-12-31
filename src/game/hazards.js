@@ -8,6 +8,9 @@ import {resolveContact} from './outcomes.js'
 // Crowd.hitBins contains live feet positions, padded by the capsule radius
 // at cell boundaries. No Rapier colliders or all-pairs scans for pedestrians.
 const edgeCell=Math.ceil(-WORLD.top/TILE)
+// Nobody lives beyond the edge. A body that the solver throws out of a tight spot may
+// have any speed, and without an end the search along its way would not stop.
+const firstCell=v=>Math.max(-edgeCell,Math.floor(v/TILE)),lastCell=v=>Math.min(edgeCell,Math.floor(v/TILE))
 const zero=vec(), travel=vec(), spin=vec(), arm=vec(), speed=vec()
 const center=vec(), spine=vec(), sweep=vec(), half=vec(), inverse=quat()
 const crossed=vec(), gap=vec(), axes=[vec(1),UP,vec(0,0,1)]
@@ -18,8 +21,7 @@ const REACH=1.4
 // Nearly every vehicle and piece of rubble passes nobody at all. Look for
 // feet within reach on the ground plan before any vector maths.
 function someoneNear(grid,p,reach){
-  const x0=Math.floor((p.x-reach)/TILE),x1=Math.floor((p.x+reach)/TILE)
-  const z0=Math.floor((p.z-reach)/TILE),z1=Math.floor((p.z+reach)/TILE)
+  const x0=firstCell(p.x-reach),x1=lastCell(p.x+reach),z0=firstCell(p.z-reach),z1=lastCell(p.z+reach)
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
     const bin=grid.get(tileKey(x,z))
     if(!bin)continue
@@ -147,8 +149,7 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
   const testSpeed=vehicle ? .03 : load ? .6 : minSpeed
   if(maxSpeed<testSpeed||!Number.isFinite(maxSpeed))return
   const reach=radius+linear*dt
-  const x0=Math.max(-edgeCell,Math.floor((p.x-reach)/TILE)),x1=Math.min(edgeCell,Math.floor((p.x+reach)/TILE))
-  const z0=Math.max(-edgeCell,Math.floor((p.z-reach)/TILE)),z1=Math.min(edgeCell,Math.floor((p.z+reach)/TILE))
+  const x0=firstCell(p.x-reach),x1=lastCell(p.x+reach),z0=firstCell(p.z-reach),z1=lastCell(p.z+reach)
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
     const bin=crowd.hitBins.get(tileKey(x,z))
     if(!bin)continue
