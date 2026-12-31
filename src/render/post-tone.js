@@ -22,7 +22,9 @@ const weights=[.2126,.7152,.0722]
 export const GRADES={
   day:{lift:1.17,power:1.24,saturation:1.2,shade:[.985,.997,1.025],light:[1.004,1,.992]},
   gold:{lift:1.15,power:1.2,saturation:1.26,shade:[.94,.985,1.07],light:[1.06,1,.9]},
-  rain:{lift:1.12,power:1.2,saturation:.94,shade:[.955,1,1.05],light:[.985,1,1.015]}
+  rain:{lift:1.12,power:1.2,saturation:.94,shade:[.955,1,1.05],light:[.985,1,1.015]},
+  night:{lift:1.13,power:1.14,saturation:1.1,shade:[.90,.985,1.12],light:[1.02,1,.965]},
+  storm:{lift:1.12,power:1.2,saturation:.93,shade:[.95,1,1.06],light:[1,1,1]}
 }
 export const gradeFor=look=>GRADES[look?.id]??GRADES.day
 

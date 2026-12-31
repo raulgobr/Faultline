@@ -5,6 +5,15 @@ import {engineroom} from './audio-engines.js'
 import {folk} from './audio-people.js'
 import {breathing} from './audio-mask.js'
 import {doors} from './audio-indoors.js'
+import {steelwork} from './audio-steel.js'
+import {utility} from './audio-mains.js'
+import {weathering} from './audio-storm.js'
+import {calamity} from './audio-havoc.js'
+import {railway} from './audio-rails.js'
+import {flying} from './audio-wings.js'
+import {titan} from './audio-giant.js'
+import {residents} from './audio-places.js'
+import {signals as messages} from './audio-signals.js'
 
 // Tools, weapons and signals. `at` says where a sound lives. 'ear' stays with
 // the player, 'ui' also ignores slow motion and echoes, and anything else has
@@ -222,12 +231,13 @@ const street={
 }
 
 export const recipes=Object.fromEntries(Object.entries({...destruction,...melee,...signals,...weapons,...aircraft,...street,
-  ...arms,...engineroom,...folk,...breathing,...doors})
+  ...arms,...engineroom,...folk,...breathing,...doors,
+  ...steelwork,...utility,...weathering,...calamity,...railway,...flying,...titan,...residents,...messages})
   .map(([kind,r])=>[kind,{family:kind,gate:.09,weight:1,fade:.3,sources:3,most:3,send:.3,at:'world',...r}]))
 
 // A ship and a car both say `horn`. Their size could not be more different.
 const HULLS={boat:true,ship:true,landing:true}
-export const nameOf=(kind,obj)=>kind==='horn'&&HULLS[obj?.kind]?'shipHorn':kind
+export const nameOf=(kind,obj)=>kind==='horn'&&HULLS[obj?.kind]?'shipHorn':kind==='quakeStart'&&obj?.echo?'aftershock':kind
 
 // Level of an event at the listener. The louder of its two bands counts.
 export const loudness=(recipe,size,obj,place)=>recipe.loud(size,obj)*

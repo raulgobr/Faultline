@@ -185,7 +185,8 @@ async function pagesOf(name){
   const title=name.endsWith('-title')
   await menu(title?'menu':'pause')
   missionsTab.render=name.startsWith('console-')?missions:sampleTab.render
-  const career=Object.assign(new Career(null),{points:12400,earned:30000})
+  // Cards of every kind: bought, switched off, complete, and too expensive.
+  const career=Object.assign(new Career(null),{points:12400,earned:30000,owned:{impulse:2,cutter:3,barrel:1,shells:1},off:{barrel:1}})
   ui.openPage(name.match(/missions|upgrades|sandbox/)?.[0]??'missions',{career,ui,menu:true,close:nothing,play:nothing,
     arena:title?null:arena,player:title?null:chart.player})
 }

@@ -174,7 +174,8 @@ function bladeHUD(state,tool){
   if(!armed)return ''
   const melee=state.melee?.kind===tool.icon?state.melee:null
   const impact=clamp(melee?.contact||0,0,1)
-  const close=Number.isFinite(state.targetDistance)&&state.targetDistance<=tool.reach
+  const reach=state.reach||tool.reach
+  const close=Number.isFinite(state.targetDistance)&&state.targetDistance<=reach
   const sawing=tool.icon==='chainsaw'&&!!melee?.running
   const phase=melee?.phase
   const swing=phase!=null||sawing
@@ -190,7 +191,7 @@ function bladeHUD(state,tool){
     $('blade-pass').setAttribute('stroke-dashoffset',offset)
   }
   label.classList.toggle('near',close)
-  write(label,close?'In reach':tool.reach+' m reach')
+  write(label,close?'In reach':+reach.toFixed(2)+' m reach')
   $('hit').style.opacity=clamp(impact*2,0,1)
   return impact>.07?surfaces[melee.material]||'Hit':''
 }
