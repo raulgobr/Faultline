@@ -24,7 +24,7 @@ import {mask,heat} from './mask.mjs'
 import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
 import {landing,sinking} from './landing.mjs'
-import {refinery,refineryNear} from './area-refinery.mjs'
+import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
 import {land,horizon} from './land.mjs'
 import {night} from './night.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
@@ -142,7 +142,7 @@ export const groups={
   night,
   fighter,
   strike,
-  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,refineryChain,refineryNight,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),

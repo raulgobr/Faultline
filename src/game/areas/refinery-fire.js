@@ -1,7 +1,7 @@
 import {UP,vec} from '../common.js'
 import {blame} from '../score.js'
 import {REACH,fittings,vesselsOf} from './refinery-vessels.js'
-import {tearOpen} from './refinery-burst.js'
+import {leaveRuin,tearOpen} from './refinery-burst.js'
 
 // The fire at Cinder Point. Every vessel that holds oil or gas is cold, burns,
 // boils over or is gone. One that breaks burns for a few seconds and then goes
@@ -15,8 +15,8 @@ const FUSE=[1.7,4.4],HIT=[.5,1.2] // seconds from the first flame to the boiling
 const BOIL=[1,1.5]
 const POOL=58                    // seconds that the floor of a bund burns on
 const LOOK=.2                    // seconds between two looks at the vessels
-const BRAND=[42,95],LUCK=.42     // a burning scrap flies this far, and how often one does
-const centre=vec()
+const BRAND=[42,120],LUCK=.36    // a burning scrap flies this far, and how often one does
+const centre=vec(),weigh=pool=>pool.r*pool.power+pool.since*.35
 
 export function createRefinery(arena){
   if(!arena.structures?.list||!arena.city.areas?.some(a=>a.id==='refinery'))return null
@@ -30,14 +30,15 @@ class Works{
     this.arena=arena
     this.vessels=vessels
     this.alight=[]                 // vessels that burn or boil
-    this.pools=[]                  // fires that are drawn, see effects-refinery.js
+    this.pools=[]                  // fires that are drawn, see refinery-effects.js
+    this.columns=[null,null,null]  // the three of them that send up the black smoke
     this.brands=[]
     this.jobs=[]                   // the rest of an explosion, one piece a step
     this.next=0                    // when the next one may go up
     this.look=0
     this.gone=0
     this.of=new Map(vessels.flatMap(v=>v.shell.map(m=>[m,v])))
-    this.clock={flare:0,halo:0,wisp:0,steam:0,vent:0,flame:0,cloud:0,turn:0}   // of refinery-effects.js
+    this.clock={flare:0,halo:0,wisp:0,steam:0,vent:0,flame:0,cloud:0,turn:0,puff:0}   // of refinery-effects.js
     Object.assign(this,fittings(arena.structures.list))
   }
   step(){
@@ -96,6 +97,21 @@ class Works{
       if(v)for(const {to,rate} of v.near)if(to.state===COLD)this.heat(to,rate*pool.power*LOOK,v.unpaid)
     }
     this.pools.length=n
+    this.choose()
+  }
+  // The largest fires that began last. One column that holds together says more
+  // than a puff here and there.
+  choose(){
+    const {columns,pools}=this
+    columns.fill(null)
+    for(const pool of pools){
+      let last=pool
+      for(let i=0;i<columns.length&&last;i++)if(!columns[i]||weigh(last)>weigh(columns[i])){
+        const other=columns[i]
+        columns[i]=last
+        last=other
+      }
+    }
   }
   burn(now){
     let n=0
@@ -117,7 +133,7 @@ class Works{
     v.state=GONE
     this.gone++
     Object.assign(v.pool,{power:1,since:now,until:now+POOL*(.7+.3*Math.min(1,v.r/16)),r:v.r,p:v.p})
-    const work=[()=>this.burst(v),()=>tearOpen(arena,v),()=>this.wave(v),()=>this.scatter(v)]
+    const work=[()=>this.burst(v),()=>tearOpen(arena,v),()=>this.wave(v),()=>leaveRuin(arena,v),()=>this.scatter(v)]
     this.jobs.push(...work.map(job=>()=>blame(arena,v.unpaid,job)))
   }
   burst(v){
@@ -145,7 +161,7 @@ class Works{
       if(now<b.due)return true
       blame(this.arena,b.unpaid,()=>{
         this.arena.emit('fire',b.to.p.clone(),2.4)
-        this.heat(b.to,.8,b.unpaid)
+        this.heat(b.to,1,b.unpaid)
       })
       return false
     })

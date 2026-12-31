@@ -54,11 +54,16 @@ function openTank(arena,structures,v){
     throwOff(arena,m,dir.clone().multiplyScalar(arena.range(9,14)).setY(arena.range(4,8)),spin.crossVectors(UP,dir).multiplyScalar(arena.range(.9,1.8)).clone())
   }
   if(roof?.standing){
-    // It goes up level and then rolls over in the air.
-    const a=arena.range(0,TAU),high=Math.max(13,25-v.r*.45)
-    throwOff(arena,roof,vec(Math.cos(a)*4,high,Math.sin(a)*4),vec(Math.cos(a+1.6),.2,Math.sin(a+1.6)).multiplyScalar(arena.range(.45,.95)))
+    // It rolls over in the air and comes down beside its tank, leaning on the rim
+    // or flat on its back.
+    const a=arena.range(0,TAU),high=Math.max(14,25-v.r*.45),far=(v.r*arena.range(1.15,1.9)+4)/(high*.2)
+    throwOff(arena,roof,vec(Math.cos(a)*far,high,Math.sin(a)*far),vec(Math.sin(a),.12,-Math.cos(a)).multiplyScalar(-arena.range(.75,1.7)))
   }
-  if(v.r>5)structures.add({name:'Burnt tank',category:'structure',area:'refinery',x:v.p.x,y:0,z:v.p.z,yaw:0,members:burntTank(v.r*2,v.top,v.r>8?gone:gone.slice(0,1))})
+  v.gaps=v.r>8?gone:gone.slice(0,1)
+}
+// What is left of a tank stands there once its own blast is over.
+export function leaveRuin(arena,v){
+  if(v.kind==='oil'&&v.r>5)arena.structures?.add({name:'Burnt tank',category:'structure',area:'refinery',x:v.p.x,y:0,z:v.p.z,yaw:0,members:burntTank(v.r*2,v.top,v.gaps)})
 }
 
 // The ball bursts in petals. Two pairs of legs go with it, the others stay.

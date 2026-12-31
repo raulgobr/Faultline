@@ -35,3 +35,19 @@ export const refineryNear=group([
   still('ref-flare',[-500,2,498],[-481,34,528],76),
   still('ref-rail',[-694,2,470],[-724,4,479],66)
 ])
+
+// One plate of a tank is broken. What the tank farm looks like after 2, 6, 15
+// and 32 seconds, from the air and from the street.
+const hole={eval:`(()=>{const v=run.arena.refinery.vessels.find(v=>v.s.name==='Tank 22'),m=v.shell.find(m=>m.id==='wall6')
+  return run.arena.structures.strike(m,1e4,m.p.clone(),vec(1,0,0))})()`}
+const air=n=>still('ref-chain-air-'+n,[-652,64,566],[-580,10,420],64),street=n=>still('ref-chain-street-'+n,[-503.5,2.2,330],[-545,12,400],72)
+export const refineryChain=group([
+  {aim:[[-503.5,2.2,330],[-545,12,400]]},hole,
+  {tick:128},air(2),street(2),{tick:232},air(6),street(6),{tick:540},air(15),street(15),{tick:1020},air(32),street(32),{tick:1500},air(57)
+])
+export const refineryNight=group([
+  {tick:150},
+  still('ref-night-island',[-226,14,236],[-481,40,500],50),
+  still('ref-night-road',[-503,2,300],[-600,22,250],70),
+  still('ref-night-air',[-430,90,560],[-610,6,330],62)
+])
