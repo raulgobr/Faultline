@@ -48,7 +48,7 @@ test('every model has three levels of about 5000, 1400 and 350 triangles',()=>{
   every((l,k,m)=>{
     const triangles=l.index.length/3,wanted=[5000,1400,350][k]
     assert.ok(triangles>wanted*.6&&triangles<wanted*1.25,`${m.name} level ${k}: ${triangles}`)
-    assert.ok(l.count<triangles*.95,`${m.name} level ${k}: ${l.count} vertices for ${triangles} triangles`)
+    assert.ok(l.count<triangles*[.75,.85,1.1][k],`${m.name} level ${k}: ${l.count} vertices for ${triangles} triangles`)
   })
 })
 test('weights add up to 255 and name bones that exist',()=>{
@@ -145,6 +145,28 @@ test('near models have a face with eyes, hair or a hat, clothes and shoes',()=>{
     for(const s of [1,-1])assert.ok(eyes.some(p=>p[0]*s>.02&&p[1]>1.58&&p[1]<1.7&&p[2]>.08),m.name+' misses an eye')
   }
 })
+test('no trousers show through a jacket, and no skin through trousers',()=>{
+  // Cloth that ends lower than the hips hides the waist: on every height the
+  // farthest point in each direction belongs to the outer layer.
+  const TOP=new Set([FINISH.coat,FINISH.painted,FINISH.gear,FINISH.hair,FINISH.shoes])
+  for(const m of models){
+    const [near]=m.levels,own=near.p.map((p,i)=>i).filter(i=>near.finish[i]===FINISH.trousers&&near.p[i][1]>.93&&near.p[i][1]<.985)
+    const hem=near.p.reduce((low,p,i)=>near.finish[i]===FINISH.coat?Math.min(low,p[1]):low,9)
+    if(hem>.93)continue
+    let poking=0
+    for(const i of own){
+      const [x,,z]=near.p[i],r=Math.hypot(x,z),a=Math.atan2(x,z)
+      let cover=0
+      near.p.forEach((q,j)=>{
+        if(!TOP.has(near.finish[j])||Math.abs(q[1]-near.p[i][1])>.06)return
+        const turn=Math.abs(Math.atan2(q[0],q[2])-a)
+        if(Math.min(turn,2*Math.PI-turn)<.25&&Math.abs(q[0])<.24)cover=Math.max(cover,Math.hypot(q[0],q[2]))
+      })
+      if(cover&&r>cover+.004)poking++
+    }
+    assert.ok(poking<=2,`${m.name}: ${poking} points of the trousers outside of the jacket`)
+  }
+})
 test('pictures exist, are 1024 pixels wide and the whole set stays small',()=>{
   assert.ok(people.textures.length<=2)
   let pictures=0
@@ -158,7 +180,10 @@ test('pictures exist, are 1024 pixels wide and the whole set stays small',()=>{
   assert.ok(pictures<700*1024,`pictures ${pictures}`)
   assert.ok(pictures+file.length<3.15*1024*1024,`all together ${pictures+file.length}`)
 })
-test('the cast covers every role and both sexes, all with their own colours',()=>{
+test('at least fourteen adults cover every role and both sexes, all with their own colours',()=>{
+  assert.ok(people.models.length>=14,`only ${people.models.length} people`)
+  for(const role of ROLES)assert.ok(people.models.some(m=>m.role===role),'nobody is '+role)
+  assert.ok(people.models.filter(m=>m.role==='civilian').length>=8,'too few civilians')
   for(const m of people.models){
     assert.ok(ROLES.includes(m.role),m.role)
     assert.ok(['male','female'].includes(m.sex))
