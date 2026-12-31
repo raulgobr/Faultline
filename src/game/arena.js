@@ -1,49 +1,39 @@
-import { vec, ID, H, TAU, UP, TOOLS, MAT, clamp, seeded, toVec } from './common.js'
-import {inWorld,onLand,WATER,waterPoint} from './world.js'
+import { vec, UP, TOOLS, MAT, clamp, seeded, toVec } from './common.js'
+import {inWorld,onLand,WATER} from './world.js'
 import {Craters} from './craters.js'
-import {advanceMelee} from './melee.js'
-import {resolveContact} from './outcomes.js'
 import { district } from './district.js'
-import { Physics, gravity, halfExtent, stepSize, massOf } from './physics.js'
+import { Physics, gravity, halfExtent, massOf } from './physics.js'
 import { Score, blame } from './score.js'
 import { GuidedCars } from './guided-cars.js'
 import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, TrafficGrid, crashSeverity } from './traffic.js'
 import {
-  breakTile, nearestTile, fracture, detachUnsupported, weakestJoint, pruneRoof, blastExposure
+  breakTile, fracture, detachUnsupported, weakestJoint, pruneRoof
 } from './structure.js'
 import { scars } from './wreckage.js'
 import { shedRoof } from './roof-support.js'
 import { breakMix, dropIslands, crash, split, piece, addRubble, countRubble, land } from './debris.js'
 import { collapse, advanceFalls, lower } from './collapse.js'
-import { roofStrike,ejectRoof } from './meteor-roof.js'
 import { rubbleImpact } from './rubble-impact.js'
-import { ram, follow, RAM_SPEED } from './held-impact.js'
-import { liftPeople } from './crowd-lift.js'
-import { bridgeShot,bridgeBlast,bridgeImpact } from './bridge-damage.js'
+import { ram } from './held-impact.js'
+import { bridgeImpact } from './bridge-damage.js'
 import { advanceBridges,settleBridges } from './bridge-collapse.js'
-import { boatShot,boatBlast,boatImpact,floodFleet } from './boat-damage.js'
+import { boatImpact,floodFleet } from './boat-damage.js'
 import { launchFleet,mountFleet,advanceFleet } from './fleet-motion.js'
 import { advanceLandings } from './landing-craft.js'
 import {advanceDriver,driverImpact,retireDriver} from './drivers.js'
 import { explodeCar, writeOff } from './car-wreck.js'
 import { exposeOffices } from './interior.js'
-import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
-import { SLOT as SHOTGUN, fireShell, advanceShotgun } from './shotgun.js'
-import { intercept } from './missiles.js'
-import { advanceShell } from './tank-gun.js'
 import { rollOut } from './pilot-car.js'
-import { launchVector, leadPath, markStrike } from './sighting.js'
 import { advanceHazards } from './hazards.js'
 import { releaseDispatch } from './dispatch.js'
 import { settleRuins, releaseRuins } from './ruins.js'
-import { openStations, loosen, shaken, advanceStations } from './petrol.js'
+import { openStations, loosen, advanceStations } from './petrol.js'
 import { Indoors } from './indoors.js'
-import { breaks } from './indoor-pieces.js'
 import { crushInside } from './indoor-damage.js'
+import { grab, hold, trigger, advanceShots } from './arena-tools.js'
+import { cut, exactHit, advanceWells, blast, shock } from './arena-blast.js'
 
-const IMPULSE_RADIUS = 9.65
-const maxReach = 420
 // Things thrown out over the water exist as far as the boats go.
 const REACH = 104
 
@@ -54,7 +44,6 @@ const REACH = 104
 // apart. Nothing leaves a collapse much faster than a falling floor.
 const squeezed=4
 const shoved=18
-const carLift=5.5
 function settle(a){
   const v=a.body.linvel(),y=Math.min(v.y,Math.max(squeezed,a.beforeV.y))
   const most=Math.max(shoved,a.speedBefore+.3),speed=Math.sqrt(v.x*v.x+y*y+v.z*v.z)
@@ -160,223 +149,10 @@ export class Arena {
     if (this.score.total>before) this.emit('hit',p.clone(),this.score.total-before)
   }
 
-  // Pull the closest visible piece loose. A grab may pick up a single
-  // window bay, a free rigid body or an intact roadside object.
-  grab(origin,dir) {
-    if (this.held) {
-      const obj = this.held
-      const launch = launchVector(this,origin,dir)
-      this.held = null
-      this.physics.hold(obj,false)
-      const current = toVec(obj.body.linvel())
-      const momentum = launch.sub(current)
-      obj.body.applyImpulse(momentum.multiplyScalar(obj.mass),true)
-      const spin = this.scatter(2.9/Math.sqrt(1+obj.mass*.43))
-      obj.body.setAngvel(spin.addScaledVector(obj.body.angvel(),.36),true)
-      obj.thrown = 3.35
-      this.emit('throw',obj.p.clone(),1,dir)
-      return true
-    }
-    const hit = this.physics.ray(origin,dir,175,null,true)
-    if (!hit) return false
-    let obj = hit.obj
-    const fitting = hit.fitting && this.indoors.take(hit,dir)
-    if (fitting) obj=fitting
-    else if (obj.kind==='tower') {
-      const picked = hit.tile?.alive ? hit : nearestTile(obj,hit.p)
-      if (!picked) return false
-      const {row,tile} = picked
-      const plate = hit.part || [tile.slab,...tile.parts.filter(a=>!a.detail && a.s.y>1)].reduce((best,a)=>
-        a.p.distanceToSquared(hit.p)<best.p.distanceToSquared(hit.p) ? a : best)
-      // The held fitting has already left the roof. Only its neighbours
-      // can become loose roof debris when the supporting bay breaks.
-      if(hit.roof){
-        const index=obj.crown.indexOf(plate)
-        if(index<0)return false
-        obj.crown.splice(index,1)
-        obj.roofRevision=(obj.roofRevision||0)+1
-      }
-      breakTile(row,tile)
-      this.wound(obj,[tile],hit.p,'grab')
-      this.rebuild()
-      // Lift the torn piece out of its frame before enabling collision. A
-      // full-width panel otherwise starts embedded in its jagged neighbours.
-      const out=hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
-      const p=plate.p.clone().addScaledVector(out,Math.min(1.75,origin.distanceTo(hit.p)*.55))
-      obj = this.piece({...plate,p},vec(),true)
-    } else if (obj.military || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section' || obj.kind==='boat') {
-      return false
-    } else {
-      this.activate(obj)
-    }
-    this.held = obj
-    obj.thrown = 0
-    obj.grip = null
-    obj.unpaid = false
-    this.physics.hold(obj,true)
-    obj.body.setAngvel(this.scatter(.6),true)
-    this.emit('grab',obj.p.clone(),1)
-    return true
-  }
-
-  // The viewer keeps full speed in slow motion. `pace` is how much faster than
-  // the city that is, and the grip has to keep up with it.
-  hold(origin,dir,dt=stepSize,pace=1) {
-    const a=this.held
-    const radius=halfExtent(a.s,a.q,dir)
-    const dist=Math.max(a.s.x,a.s.y,a.s.z)*.5+5
-    const rush=follow(a,origin,dir,dt*pace)
-    // The grip draws an object back from a wall. Rushing at the wall drives
-    // the object into it instead.
-    const hit=rush<RAM_SPEED && this.physics.ray(origin,dir,dist+radius,a,true)
-    const reach=hit ? clamp(hit.dist-radius-.28,radius+.8,dist) : dist
-    const desired=origin.clone().addScaledVector(dir,reach)
-    desired.y+=.22+.085*Math.sin(3.2*this.time)
-    desired.y=Math.max(desired.y,this.streetHeight(desired)+halfExtent(a.s,a.q,UP)+.16)
-    // A damped, force-limited servo preserves a sense of inertia. Heavier
-    // targets lag the reticle, and solid walls still arrest the actual body.
-    const response=1-Math.exp(-dt*pace*23/Math.sqrt(1+a.mass*.14))
-    const v=desired.sub(a.p).multiplyScalar(9*pace).clampLength(0,112*pace)
-    const delta=v.sub(a.body.linvel()).multiplyScalar(response).clampLength(0,1290*dt*pace*pace)
-    a.body.applyImpulse(delta.multiplyScalar(a.mass),true)
-    a.body.setAngvel(toVec(a.body.angvel()).lerp(vec(.035,.31,.025),response),true)
-  }
-
-  trigger(origin,dir,weapon,fire,dt=stepSize) {
-    this.beam = null
-    if(this.shotgun)advanceShotgun(this,origin,dir,weapon,dt)
-    if(this.response?.hidden){
-      this.melee=null
-      this.waitForRelease=false
-      return
-    }
-    if(this.melee||TOOLS[weapon]?.reach)advanceMelee(this,origin,dir,weapon,fire&&!this.waitForRelease,dt)
-    if (!fire) {
-      this.waitForRelease = false
-      // A fresh tap still has to wait for the previous cutter pulse.
-      return
-    }
-    if (this.waitForRelease) return
-    if (this.held) {
-      this.grab(origin,dir)
-      this.waitForRelease = true
-      return
-    }
-    if (TOOLS[weapon]?.reach||this.cooldowns[weapon]>0) return
-    if (weapon===4) {
-      if (!this.overheat) fireRound(this,origin,dir)
-      return
-    }
-    if (weapon===SHOTGUN) return fireShell(this,origin,dir)
-    this.cooldowns[weapon] = TOOLS[weapon].cooldown
-    if (weapon===0) {
-      this.projectiles.push({kind:'impulse', p:origin.clone(), v:dir.clone().multiplyScalar(156), life:2.7})
-      this.emit('shoot',origin.clone(),1,dir)
-      return
-    }
-    const hit = this.physics.ray(origin,dir,maxReach,null,true)
-    const surface=waterPoint(origin,dir,hit?.dist??maxReach)
-    if (weapon===1) {
-      const contact=this.crowd?.personRay?.(origin,dir,hit?.dist??maxReach)
-      this.beam = contact?.p || surface || hit?.p || origin.clone().addScaledVector(dir,maxReach)
-      if ((contact||hit||surface) && this.cutDelay<=0) {
-        this.cutDelay = .066
-        this.response?.event('cutterPulse',origin,1)
-        if(contact){
-          resolveContact(this.crowd,contact,dir,1.45,'cutter')
-          this.emit('contact',contact.p)
-        }
-        else if(surface)this.emit('splash',surface,.57)
-        else this.cut(hit,dir)
-      }
-      return
-    }
-    const target = surface||hit?.p || origin.clone().addScaledVector(dir,63)
-    if (weapon===2) {
-      if (hit&&!surface) target.addScaledVector(hit.normal,3.8)
-      target.y = Math.max(6,target.y)
-      this.wells.push({p:target,age:0,life:3.24,nextPulse:0})
-      this.emit('well',target.clone(),5)
-    } else if (weapon===3) {
-      // Falling projectiles are real swept trajectories. A roof or another
-      // collapsing building may intercept a meteor before its marked point.
-      if (!hit&&!surface) target.y = 0
-      // Vary the spread around the marked point. Only the leading rock
-      // is aimed precisely, so repeat barrages don't draw a five-petal rim.
-      const street=target.y<3&&onLand(target.x,target.z)
-      const bearing=street?(this.salvos||0)*2.39996+target.x*.063+target.z*.031:0
-      for (let i=0;i<6;i++) {
-        const a = bearing+i*TAU/5+(i&&street?this.range(-.42,.42):0), r = i ? this.range(street?6.6:8,16) : 0
-        const destination = target.clone().add(vec(Math.cos(a)*r,0,Math.sin(a)*r))
-        this.meteors.push({destination,at:this.time+i*.22,first:i===0})
-      }
-      this.emit('meteor',target.clone(),14)
-    }
-  }
-
-  advanceShots(dt) {
-    coolBarrel(this,dt)
-    while(this.strikes.length&&this.time-this.strikes[0].time>.36)this.strikes.shift()
-    while (this.meteors.length && this.meteors[0].at<=this.time) {
-      const {destination,first} = this.meteors.shift()
-      if(first){
-        this.projectiles.push(leadPath(destination,this.salvos++))
-        continue
-      }
-      const v = vec(this.range(-.23,-.12),-1,this.range(-.23,.04)).normalize().multiplyScalar(148)
-      const start = destination.clone().addScaledVector(v,-this.range(.94,1.14))
-      this.projectiles.push({kind:'meteor',p:start,v,life:3.3,first})
-    }
-    for (let j=this.projectiles.length-1;j>=0;j--) {
-      const shot = this.projectiles[j]
-      if(shot.kind==='auto'){
-        if(!advanceRound(this,shot,dt))this.projectiles.splice(j,1)
-        continue
-      }
-      if(shot.kind==='shell'){
-        if(!advanceShell(this,shot,dt))this.projectiles.splice(j,1)
-        continue
-      }
-      const dir = shot.v.clone().normalize()
-      const reach=shot.v.length()*dt+.015
-      const hit = this.physics.ray(shot.p,dir,reach,null,true)
-      const surface=waterPoint(shot.p,dir,hit?.dist??reach)
-      const contact=shot.kind==='impulse'&&this.crowd?.personRay?.(shot.p,dir,hit?.dist??reach)
-      const missile=shot.kind==='impulse'&&intercept(this,shot.p,dir,hit?.dist??reach,dt)
-      shot.life -= dt
-      if (missile) this.blast(missile,IMPULSE_RADIUS,dir)
-      else if (contact) {
-        markStrike(this,contact.p,{person:true})
-        resolveContact(this.crowd,contact,dir,9.5,'impulse')
-        this.emit('contact',contact.p)
-        this.blast(contact.p,IMPULSE_RADIUS,dir)
-      } else if (surface) {
-        const r=shot.kind==='impulse'?5.4:shot.first?12:9
-        this.emit('splash',surface,r)
-        this.shock(surface,r*.85,.45)
-        bridgeBlast(this,surface,r*.82)
-        boatBlast(this,surface,r*.82)
-      } else if (hit) {
-        if(shot.kind==='impulse'||shot.first)markStrike(this,hit.p,hit.obj)
-        const radius = shot.kind==='impulse' ? IMPULSE_RADIUS : shot.first ? 17 : 13
-        this.blast(hit.p,radius,dir,hit,null,shot)
-        if(shot.kind==='meteor'&&this.craters&&hit.obj?.kind!=='bridge'&&onLand(hit.p.x,hit.p.z)){
-          // A parked car or a loose fragment can be the first object
-          // touched on the street. Let a near-ground impact reach the
-          // floor beneath it without drilling through an intervening roof.
-          const ground=this.craters.heightAt(hit.p.x,hit.p.z)??0
-          if(hit.obj.kind==='ground'||hit.p.y-ground<2.6&&hit.obj.kind!=='tower'){
-            const bowl=this.craters.hit(hit.p,radius,shot.first)
-            if(bowl)this.excavate(bowl,hit.p)
-          }
-        }
-      } else {
-        shot.p.addScaledVector(shot.v,dt)
-        if (shot.life>0 && shot.p.y> -17) continue
-      }
-      this.projectiles.splice(j,1)
-    }
-  }
+  grab(origin,dir){return grab(this,origin,dir)}
+  hold(origin,dir,dt,pace){hold(this,origin,dir,dt,pace)}
+  trigger(origin,dir,weapon,fire,dt){return trigger(this,origin,dir,weapon,fire,dt)}
+  advanceShots(dt){advanceShots(this,dt)}
 
   streetHeight(p){
     return this.craters?.heightAt(p.x,p.z)??0
@@ -393,137 +169,10 @@ export class Arena {
     this.emit('excavate',point.clone(),bowl.radius,UP)
   }
 
-  cut(hit,dir) {
-    const {p,obj}=hit
-    this.emit('spark',p.clone(),1.1,hit.normal)
-    if(obj.kind==='bridge')return bridgeShot(this,hit,'cut',dir)
-    if(obj.kind==='boat')return boatShot(this,hit,'cut',dir)
-    if (obj.military) {
-      this.response?.damage(obj,p,30,dir)
-      return
-    }
-    if (hit.fitting && this.indoors.strike(hit,dir,1.6)) return
-    if (obj.kind==='tower') {
-      const tiles=hit.tile?.alive?[]:fracture(obj,p,4.6,dir)
-      this.exactHit(hit,tiles)
-      this.wound(obj,tiles,p,'cut')
-    } else if (obj.kind==='falling') {
-      obj.damage?.(p,2.6,dir)
-    } else if (obj.kind==='section') {
-      obj.unpaid=!!this.unpaid
-      this.split(obj,p,hit.normal)
-    } else if (obj.kind!=='ground' && obj.kind!=='ruin' && obj.kind!=='bridge') {
-      this.activate(obj)
-      if (obj.vehicle) {
-        this.damageVehicle(obj,p,hit.normal,.29)
-        this.ignite(obj,.08)
-      } else if (!obj.hit) {
-        this.award(p,60)
-        obj.hit = true
-      }
-      const impulse=dir.clone().addScaledVector(UP,.31).normalize()
-      // Repeated upward beam ticks must not levitate a dead aircraft.
-      const power=obj.lostLift!==undefined?.67:Math.min(9,obj.mass*19)
-      this.kick(obj,impulse.multiplyScalar(power),p)
-    }
-  }
-
-  // A beam may clip a projecting column or roof mast without intersecting
-  // any tile centre. Route that contact to its exact owner when available.
-  exactHit(hit,tiles) {
-    if(breaks(hit.fitting))return
-    if(hit.tile?.alive){
-      if(breakTile(hit.row,hit.tile))tiles.push(hit.tile)
-    } else if(!tiles.length) {
-      const top=nearestTile(hit.obj,hit.p)
-      if(top && breakTile(top.row,top.tile))tiles.push(top.tile)
-    }
-  }
-
-  advanceWells(dt) {
-    for (let i=this.wells.length-1;i>=0;i--) {
-      const well = this.wells[i]
-      const p=well.p
-      well.age+=dt
-      if (well.age>=well.life) {
-        this.blast(p,21)
-        this.wells.splice(i,1)
-        continue
-      }
-      if (well.age>=well.nextPulse) {
-        well.pulseAt=well.age
-        well.nextPulse+=.44
-        this.emit('wellPulse',p.clone(),well.nextPulse>=well.life?2:1)
-        const r = 9 + 12*well.age/well.life
-        bridgeBlast(this,p,r,null,true)
-        for (const b of this.city.towers) {
-          const removed = fracture(b,p,r)
-          if (removed.length) this.wound(b,removed,p,'pull')
-        }
-        for (const a of this.objects) {
-          if (a.military || a===this.held || a.active || a.p.distanceToSquared(p)>32*32) continue
-          this.activate(a)
-          a.body.setAngvel(this.scatter(2.4),true)
-        }
-      }
-      const tightening = clamp((well.life-well.age)*2.2,0,1)
-      for (const a of this.active) {
-        if (a.military || a===this.held || a.p.distanceToSquared(p)>37*37) continue
-        const offset = p.clone().sub(a.p)
-        const distance = offset.length()
-        offset.normalize()
-        const tangent = vec(-offset.z,.035,offset.x).normalize()
-        const target = offset.multiplyScalar(clamp((distance-4.1*tightening)*4,-16,38))
-        target.addScaledVector(tangent,14*tightening)
-        target.y += 3
-        const velocity = toVec(a.body.linvel()).lerp(target,1-Math.exp(-7*dt))
-        a.body.setLinvel(velocity,true)
-        a.unpaid=false
-      }
-      if(this.crowd)liftPeople(this.crowd,p,tightening,dt)
-    }
-  }
-
-  blast(p,radius,dir=null,hit=null,source=null,projectile=null) {
-    const reach=radius*.83,strength=Math.min(16,6+radius*.53)
-    this.crowd?.impact?.(p,reach,strength,source)
-    this.emit('blast',p.clone(),radius,dir)
-    const center = dir ? p.clone().addScaledVector(dir,radius*.32) : p
-    this.shock(p,radius*1.72,1,source)
-    bridgeBlast(this,p,radius,hit,false,source)
-    boatBlast(this,p,radius,hit,projectile)
-    const firstResidentID=this.crowd?.id
-    this.openingImpact={p,radius:reach}
-    for (const b of this.city.towers) {
-      const tiles = fracture(b,center,radius)
-      let roof
-      if(hit?.obj===b){
-        this.exactHit(hit,tiles)
-        if(projectile?.kind==='meteor'||projectile?.kind==='impulse'&&hit.roof){
-          roof=roofStrike(b,hit,radius,dir,tiles)
-        }
-      }
-      if (tiles.length) this.wound(b,tiles,roof?.foot??p,'blast')
-      if(roof)ejectRoof(this,b,roof,projectile.first)
-    }
-    this.openingImpact=null
-    this.indoors?.blast(center,radius)
-    if(hit?.obj.kind==='section' && hit.obj.body){
-      hit.obj.unpaid=!!this.unpaid
-      this.split(hit.obj,p,hit.normal)
-    }
-    for (const fall of this.falling.slice()) {
-      // Fracture measures each bay from the original detonation. Only
-      // the angular impulse needs a separate distance falloff.
-      const exposure=blastExposure(fall,p,radius)
-      if(exposure>0 && fall.damage?.(p,radius) && !fall.hanging)fall.spin+=.08*exposure
-    }
-    this.rebuild()
-    shaken(this,p,radius)
-    // Test only newly exposed residents, once. Intact walls, surviving
-    // floors and solid debris still screen them after the opening forms.
-    if(this.crowd?.id>firstResidentID)this.crowd.impact?.(p,reach,strength,source,firstResidentID)
-  }
+  cut(hit,dir){return cut(this,hit,dir)}
+  exactHit(hit,tiles){exactHit(this,hit,tiles)}
+  advanceWells(dt){advanceWells(this,dt)}
+  blast(p,radius,dir,hit,source,projectile){blast(this,p,radius,dir,hit,source,projectile)}
 
   // Whoever pushed a body last answers for what it hits.
   kick(obj,impulse,point) {
@@ -536,67 +185,7 @@ export class Arena {
     if(spin.lengthSq()>cap*cap)obj.body.setAngvel(spin.setLength(cap),true)
   }
 
-  shock(p,reach,strength,source=null) {
-    let horns=0
-    const affected=[]
-    for (const obj of this.objects) {
-      if(obj===this.held||obj===source)continue
-      const d2=obj.p.distanceToSquared(p)
-      if(obj.vehicle&&!obj.active&&obj.speed&&d2<(reach+31)**2){
-        if(horns<2 && !(obj.panicUntil>this.time)){
-          this.emit('horn',obj.p.clone(),1,null,obj)
-          horns++
-        }
-        obj.panicUntil=this.time+this.range(3.6,6.2)
-        // What a driver runs into in his fright is on whoever frightened him.
-        obj.unpaid=!!this.unpaid
-      }
-      if(d2>(reach+Math.max(obj.s.x,obj.s.y,obj.s.z)*.5)**2)continue
-      const distance=Math.sqrt(d2)
-      const dir=distance>.001 ? obj.p.clone().sub(p).normalize() : UP.clone()
-      const depth=halfExtent(obj.s,obj.q,dir)
-      const travel=Math.max(0,distance-depth*.63)
-      if(travel>=reach)continue
-      let amount=(1-travel/reach)*strength
-      // A wall that intercepts the pressure front shields the object.
-      if(travel>1.2) {
-        const obstruction=this.physics.ray(p.clone().addScaledVector(dir,.18),dir,travel-.2,source)
-        if(obstruction && obstruction.obj!==obj){
-          amount*=obstruction.obj.kind==='tower'?.15:.69
-        }
-      }
-      affected.push({obj,amount,dir,depth})
-    }
-    // Complete line-of-sight queries before moving or removing colliders.
-    for(const {obj,amount,dir,depth} of affected){
-      if(!obj.collider)continue
-      if(obj.military){
-        this.response?.damage(obj,p,amount*130,dir)
-        continue
-      }
-      if(amount<.075 || (!obj.active&&amount<.17))continue
-      this.activate(obj)
-      // Pressure falls continuously to zero at the wavefront. Apply the
-      // force off-centre so the body pitches about its actual mass centre.
-      const speed=Math.min(51,34*Math.pow(amount,1.4)*Math.pow(1.5/obj.mass,.31))*(obj.crushed?.27:1)
-      const face=obj.p.clone().addScaledVector(dir,-depth*.62)
-      face.y-=Math.min(obj.s.y*.22,.68)
-      // A body that is already rising gets a sideways push, not another lift.
-      const rising=obj.active?clamp(obj.body.linvel().y/7,0,1):0
-      const push=dir.clone().setY(dir.y>0?dir.y*(1-rising):dir.y).addScaledVector(UP,(.32+amount*.24)*(1-rising)).normalize()
-      // One car blowing up beside another shoves it. Stacked cars and trees in
-      // a collapse would otherwise fire each other over the rooftops.
-      if(source?.vehicle)push.y=Math.min(push.y,carLift/Math.max(speed,carLift))
-      this.kick(obj,push.multiplyScalar(speed*obj.mass),face)
-      if(obj.vehicle){
-        const damage=amount*(obj.kind==='tanker'?1.93:1.55)
-        this.damageVehicle(obj,face,dir,damage)
-        if(!obj.hit && !obj.wrecked)this.award(obj.p,150)
-      } else if(!obj.rubble && !obj.hit)this.award(obj.p,60)
-      obj.hit=true
-    }
-  }
-
+  shock(p,reach,strength,source){shock(this,p,reach,strength,source)}
   dropIslands(b,islands,chain,span=null){return dropIslands(this,b,islands,chain,span)}
 
   wound(b,tiles,p,source,chain,isolated) {
@@ -671,9 +260,7 @@ export class Arena {
   }
 
   collapse(b){collapse(this,b)}
-
   advanceFalls(dt){advanceFalls(this,dt)}
-
   crash(...hit){crash(this,...hit)}
 
   // The pieces answer to whoever moved the whole.
@@ -682,7 +269,6 @@ export class Arena {
   }
 
   piece(part,velocity,whole){return piece(this,part,velocity,whole)}
-
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
