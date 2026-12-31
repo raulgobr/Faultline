@@ -59,6 +59,13 @@ export function turnTo(a,dir,dt){
   }
   a.turn+=clamp((off-a.turn)*(1-Math.exp(-dt*9)),-ROUSE*dt,ROUSE*dt)
 }
+// Through the air the legs have nothing to push against. The stride is still
+// that of the last step, until somebody lands with the speed that is left.
+export function coast(a,dt){
+  a.push-=clamp(a.push,-LEAN*dt,LEAN*dt)
+  a.spin=0
+  if(!a.airborne)a.speed=Math.sqrt(a.v.x*a.v.x+a.v.z*a.v.z)
+}
 // Nobody stops in the middle of a stride. The foot in the air comes down and
 // the other one is set beside it. Phases of rest lie a tenth of a step before
 // a toe leaves the ground. `halt` runs ahead with every bit of ground that is
@@ -90,7 +97,7 @@ class Motion{
     // What the hands and the trunk are busy with, and how far the knees give,
     // the feet hang, a leg is spared and fear shows, and how high the hips are
     // and can be. See crowd-attitude.js.
-    this.hip=this.most=this.least=this.eased=this.wind=this.give=this.air=this.limp=this.fear=this.nod=.5
+    this.hip=this.most=this.least=this.eased=this.wind=this.give=this.air=this.fling=this.limp=this.fear=this.nod=.5
     this.id=this.last=0
     this.from=this.blend=null
     this.at=-1
@@ -127,13 +134,14 @@ function surface(x,z,field){
   return edge<0?.02:edge<.39?.26:.22
 }
 // Contact in the world while the foot is down, and the point where it left the
-// ground while it swings. Then (tx, tz) is where it is going to land. The rest
-// is where it is now, seen from the hips.
+// ground while it swings. Then (tx, tz) is where it is going to land, and ty
+// the height of the ground there. The rest is where it is now, seen from the
+// hips.
 class Foot{
   constructor(){
     this.cycle=-1
     this.down=false
-    this.x=this.y=this.z=this.tx=this.tz=.5
+    this.x=this.y=this.z=this.tx=this.ty=this.tz=.5
     this.hx=0;this.hz=1
     this.side=this.along=this.height=this.lift=this.pitch=this.turn=.5
     this.planted=-1
@@ -144,6 +152,7 @@ export const newFoot=()=>new Foot()
 // A foot this far from the hips belongs to somebody who has been moved.
 const LOST=1.6**2
 const NEAR=.05,LEASH=.25
+const ROUNDS=1/TAU
 // Angle from the heading of the body to that of the foot.
 function bearing(foot,face){
   const s=foot.hx*face.z-foot.hz*face.x,c=foot.hx*face.x+foot.hz*face.z
@@ -158,15 +167,11 @@ function coming(way){
   const time=way/(speed+.2)
   return time*push<-speed?speed*speed*-.5/push:way+.5*push*time*time
 }
-// During stance the contact is a point in the world. During swing the foot
-// goes from there to the predicted landing, wherever the body has got to in
-// the meantime, and to the height of the ground there, curb lips included.
-function plant(foot,side,phase,size,splay,field,flat){
-  const {p,face}=pose,{swing,length,front}=gait
-  const cycle=Math.floor(phase/TAU),angle=phase-cycle*TAU,effort=clamp(pose.speed*1.6,0,1)
-  const x=side*gait.width*size,ahead=front*size+coming((swing-angle)/TAU*length*size)
+// The part of it that concerns a foot in the air: where it is going to land,
+// and whether it does by now. `x` is its distance from the middle.
+function step(foot,x,cycle,angle,size,toe,field,flat){
+  const {p,face}=pose,{swing,length,front}=gait,ahead=front*size+coming((swing-angle)/TAU*length*size)
   const lx=p.x+x*face.z+ahead*face.x,lz=p.z-x*face.x+ahead*face.z
-  const toe=side*splay+clamp(pose.turn,-.8,.8)*.5
   if(foot.cycle<cycle||foot.cycle>cycle+1){
     if(foot.cycle!==cycle-1||!foot.down||(foot.x-p.x)**2+(foot.z-p.z)**2>LOST*size*size){
       // Take up the stride as if it had been going on all the time.
@@ -180,29 +185,42 @@ function plant(foot,side,phase,size,splay,field,flat){
     foot.down=false
     foot.tx=lx
     foot.tz=lz
+    foot.ty=surface(lx,lz,field)
   }
-  if(!foot.down&&foot.cycle===cycle){
-    // Who brakes or turns corrects the step that is under way, once the foot
-    // would come down too far from where the body needs it.
-    const x=lx-foot.tx,z=lz-foot.tz,d=Math.sqrt(x*x+z*z),slack=(NEAR+LEASH*Math.max(0,1-angle/swing))*size
-    if(d>slack){
-      foot.tx+=x*(1-slack/d)
-      foot.tz+=z*(1-slack/d)
-    }
+  if(foot.cycle!==cycle)return
+  // Who brakes or turns corrects the step that is under way, once the foot
+  // would come down too far from where the body needs it.
+  const dx=lx-foot.tx,dz=lz-foot.tz,d=Math.sqrt(dx*dx+dz*dz),slack=(NEAR+LEASH*Math.max(0,1-angle/swing))*size
+  if(d>slack){
+    foot.tx+=dx*(1-slack/d)
+    foot.tz+=dz*(1-slack/d)
+    foot.ty=surface(foot.tx,foot.tz,field)
   }
-  if(!foot.down&&angle>=swing&&foot.cycle===cycle){
-    foot.down=true
-    foot.x=foot.tx
-    foot.z=foot.tz
-    aim(foot,face,toe)
-  }
+  if(angle<swing)return
+  foot.down=true
+  foot.x=foot.tx
+  foot.y=foot.ty
+  foot.z=foot.tz
+  aim(foot,face,toe)
+}
+// During stance the contact is a point in the world. During swing the foot
+// goes from there to the predicted landing, wherever the body has got to in
+// the meantime, and to the height of the ground there, curb lips included.
+function plant(foot,side,phase,size,splay,field,flat){
+  const {p,face}=pose,{swing}=gait,unit=1/size
+  const cycle=Math.floor(phase*ROUNDS),angle=phase-cycle*TAU,effort=clamp(pose.speed*1.6,0,1)
+  const toe=side*splay+clamp(pose.turn,-.8,.8)*.5
+  if(!foot.down||foot.cycle<cycle||foot.cycle>cycle+1)step(foot,side*gait.width*size,cycle,angle,size,toe,field,flat)
   let dx,dz,ground
   // A hit test may have been a moment ahead of the picture. The foot stays.
   if(foot.down||foot.cycle>cycle){
     stanceFoot(foot,clamp((angle-swing)/(TAU-swing),0,1),effort)
     dx=foot.x-p.x
     dz=foot.z-p.z
-    ground=foot.y=flat?p.y:surface(foot.x,foot.z,field)
+    // The street does not move under a foot, unless something digs it up.
+    if(flat)foot.y=p.y
+    else if(field)foot.y=surface(foot.x,foot.z,field)
+    ground=foot.y
     foot.turn=clamp(bearing(foot,face),-1.25,1.25)
   }else{
     const t=foot.t=angle/swing,s=smooth(t),wx=foot.tx-foot.x,wz=foot.tz-foot.z,from=clamp(bearing(foot,face),-1.25,1.25)
@@ -210,12 +228,12 @@ function plant(foot,side,phase,size,splay,field,flat){
     dx=foot.x+wx*s-p.x
     dz=foot.z+wz*s-p.z
     foot.turn=from+(toe-from)*s
-    const start=flat?p.y:foot.y,end=flat?p.y:surface(foot.tx,foot.tz,field)
+    const start=flat?p.y:foot.y,end=flat?p.y:field?surface(foot.tx,foot.tz,field):foot.ty
     ground=start+(end-start)*smooth(clamp(t*1.35-(start>end?.35:0),0,1))+Math.abs(end-start)*4*t*(1-t)*.36
   }
-  foot.side=(face.z*dx-face.x*dz)/size
-  foot.along=(face.x*dx+face.z*dz)/size
-  foot.height=clamp((ground-p.y)/size,-.39,.42)
+  foot.side=(face.z*dx-face.x*dz)*unit
+  foot.along=(face.x*dx+face.z*dz)*unit
+  foot.height=clamp((ground-p.y)*unit,-.39,.42)
 }
 function aim(foot,face,toe){
   const s=toe*(1-toe*toe*.1667),c=1-toe*toe*.5
@@ -224,11 +242,26 @@ function aim(foot,face,toe){
 }
 
 const lift=t=>smooth(clamp(t,0,1))
+// Through the air nobody strides on. The feet stay under the body where they
+// left the ground, from there the legs begin to hang, and after the landing
+// they are set down afresh.
+function aloft(a,{feet,air}){
+  pose.p.copy(a.p)
+  pose.face.copy(a.face)
+  pose.phase=a.phase
+  pose.speed=a.speed*(1-air)
+  pose.turn=a.turn||0
+  pose.push=0
+  pose.feet=feet
+  if(feet)feet[0].cycle=feet[1].cycle=-9
+  return pose
+}
 // `placed` asks for the place alone, for a body whose last pose serves again.
 // Feet take up their stride with the next pose.
 export function displayWalk(a,view,dt,lod,field,placed=false){
   const m=a.motion
-  if(!m||a.dead||a.airborne)return a
+  if(!m||a.dead)return a
+  if(a.airborne)return aloft(a,m)
   const t=m.span&&!view.resetMotion?clamp((a.pending+(view.alpha??1)*dt)/m.span,0,1):1
   pose.p.lerpVectors(m.p,a.p,t)
   // Rubble and floors carry the feet at the height of the body.

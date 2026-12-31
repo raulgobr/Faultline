@@ -104,6 +104,17 @@ function swing(out,q,ux,uy,uz,vx,vy,vz){
   x*=n;y*=n;z*=n;w*=n
   return out.set(w*q.x+x*q.w+y*q.z-z*q.y,w*q.y-x*q.z+y*q.w+z*q.x,w*q.z+x*q.y-y*q.x+z*q.w,w*q.w-x*q.x-y*q.y-z*q.z)
 }
+// A forearm takes half of the roll of its hand, as real ones do, or the skin
+// of the wrist would be wrung. Both joints lie on that axis and stay. Only
+// from close by can anybody see it.
+function pronate(fore,hand){
+  let y=fore.w*hand.y+fore.x*hand.z-fore.y*hand.w-fore.z*hand.x,w=fore.w*hand.w+fore.x*hand.x+fore.y*hand.y+fore.z*hand.z
+  if(w<0){y=-y;w=-w}
+  w+=Math.sqrt(y*y+w*w)
+  const n=1/Math.sqrt(y*y+w*w||1)
+  y*=n;w*=n
+  fore.set(fore.x*w-fore.z*y,fore.y*w+fore.w*y,fore.z*w+fore.x*y,fore.w*w-fore.y*y)
+}
 // Writes a bone: its place, and q times the inverse of its turn at rest.
 function write(rows,i,p,q,t){
   rows[i]=p.x;rows[i+1]=p.y;rows[i+2]=p.z
@@ -350,6 +361,7 @@ export class BodyPool{
     if(!this.posed)return this.drop()
     this.open=false
     const {rows,joints,turns,model}=this,{size}=style,rest=model.turns,o=this.at*FLOATS,{figure}=person
+    const near=!this.groups[this.used-1].lod
     this.spine(model.joints,rest,size,lean)
     lay(rows,o,joints[PELVIS],pelvis)
     lay(rows,o+ABDOMEN*8,joints[ABDOMEN],abdomen)
@@ -358,6 +370,7 @@ export class BodyPool{
     lay(rows,o+HEAD*8,joints[HEAD],head)
     for(let k=0;k<2;k++){
       const arm=ARM[k],leg=LEG[k],foot=this.feet[k],palm=this.palms[k]
+      if(near)pronate(turns[arm+1],palm.q)
       write(rows,o+arm*8,joints[arm],turns[arm],rest[arm])
       write(rows,o+arm*8+8,joints[arm+1],turns[arm+1],rest[arm+1])
       // The pose code may lift a hand off the ground, or lay a foot down.
