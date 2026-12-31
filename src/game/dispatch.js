@@ -3,6 +3,7 @@ import { nearbyCutouts, axleLost, crossingRoom } from './road-course.js'
 import { playerRoom } from './player-traffic.js'
 import { LANE, SHOULDER, GLANCE, survey, course, overlaps, distance, flows, onStreet, releaseSurvey } from './corridor.js'
 import { legAt } from './route-legs.js'
+import {isTruck} from './automotive-parts.js'
 import { TRACKS } from './street-graph.js'
 import { deckRoom, holds, hurry, reconsider, reversing, ride, swiftness } from './transit.js'
 import { pushable, shove } from './shove.js'
@@ -46,8 +47,9 @@ function slide(p,offset,angle){
 // The course can swing across every lane of a street on the way.
 const SWERVE=9
 // Inches between a siren and those who make room, and where they cannot give
-// more: past somebody who has not managed to, and on a harbour bridge, where
-// two rows of cars stand between the siren and the pylons.
+// more: past somebody who has not managed to, past a truck, which reaches from the
+// kerb to the bow of a tank, and on a harbour bridge, where two rows of cars stand
+// between the siren and the pylons.
 const BESIDE=.31,TIGHT=.07
 const within=[]
 function clearance(r,near,horizon) {
@@ -66,7 +68,7 @@ function clearance(r,near,horizon) {
     if(r.skid)slide(p,r.skid.offset,r.skid.angle)
     // The model turns about its middle. A real driver keeps the corners in.
     const turning=underway&&Math.abs(p.fx*p.fz)>.05
-    for(const h of within)if(overlaps(p,turning&&flows(h)?r.half*CORNERS:r.half,r.width,h,h.margin??(underway&&h.a.quay?TIGHT:pad))){
+    for(const h of within)if(overlaps(p,turning&&flows(h)?r.half*CORNERS:r.half,r.width,h,h.margin??(underway&&(h.a.quay||isTruck(h.a))?TIGHT:pad))){
       r.block=h
       return Math.max(0,sample-1.6)
     }
@@ -388,6 +390,13 @@ export function driveUnit(arena,u,dt) {
   const r=u.route
   // The deck of a landing craft carries whoever is aboard.
   if(dt<=0||!r||u.aboard)return
+  // What was knocked or swept off its way is a loose body, which the solver puts
+  // back where it lies in every step. The way between there and its route would
+  // count as speed, and the vehicle would look ahead for thousands of kilometres.
+  if(u.dislodged){
+    u.route=null
+    return
+  }
   // Remember this pose, so that the chassis can never pass through the player.
   const walker=arena.trafficGrid?.player
   if(walker&&!walker.vanished)walker.traffic?.watch(u,walker.eye)

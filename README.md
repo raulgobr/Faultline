@@ -146,6 +146,8 @@ When a vehicle is shot to pieces, you are thrown clear.
 | Aim at the most dangerous enemy | Hold X | Hold X |
 | Get out, also in the air | Z | Z |
 
+Helicopters wait on the plaza, on the roof of the hospital in Northbank, at the army base and at the airport, jets at the airport. The map lists them all. To land a jet, hold S and come in low. Below 70 m the wheels come out once you are slow enough, and a mark shows the start of the runway. If you get out in the air, you glide down, and Space lets you fly on.
+
 | Gamepad | |
 | --- | --- |
 | Move, push for full speed | Left stick |

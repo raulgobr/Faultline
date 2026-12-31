@@ -39,7 +39,7 @@ import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,derail} from './train.mjs'
 import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
 import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
-import {steelstack,steelcrane,steelfire} from './steelwork.mjs'
+import {steelstack,steelcrane,steelfire,steelburst} from './steelwork.mjs'
 import {night,nightfight,nightpower,skylight,nightshore} from './night.mjs'
 import {weather,lightning} from './storm.mjs'
 import {quake,tornado,waterspout} from './quake.mjs'
@@ -159,7 +159,7 @@ export const groups={
   night,nightfight,nightpower,nightshore,skylight,
   weather,lightning,
   refinery,refineryNear,refineryChain,refineryNight,
-  steelstack,steelcrane,steelfire,
+  steelstack,steelcrane,steelfire,steelburst,
   streets,
   flood,floodlook,floodforce,
   missions,
