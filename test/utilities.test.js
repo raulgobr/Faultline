@@ -11,7 +11,9 @@ import {PipeNet,SHAFT} from '../src/game/utilities-net.js'
 import {JETS} from '../src/game/utilities-water.js'
 import {COVERS,FLAMES} from '../src/game/utilities-gas.js'
 import {AREAS} from '../src/game/world.js'
-import {MAT,PITCH,part,rot,vec} from '../src/game/common.js'
+import {H,MAT,PITCH,part,rot,seeded,vec} from '../src/game/common.js'
+import {createBlaze} from '../src/game/blaze.js'
+import {makeTower} from '../src/game/district.js'
 
 await Physics.ready()
 
@@ -144,6 +146,21 @@ test('a jet puts out the fires around it and no others',t=>{
   s.a.fx=null
   assert.ok(near.life<=0,'the fire four metres away still burns')
   assert.equal(far.life,7)
+})
+
+test('the rain of a jet gets into the burning rooms next to it, as high as it is thrown',t=>{
+  const s=scene(t),b=makeTower(28,28,4,4,12,1,seeded(10),12),quiet=()=>{}
+  b.floorsAtStart=12
+  const blaze=createBlaze({time:0,city:{towers:[b]},score:new Score(),emit:quiet,wound:quiet})
+  const bay=f=>vec(b.x+b.dx*.5,b.base+(f+.5)*H,b.z+b.d*.5),fire=blaze.ignite(b,bay(0),1)
+  blaze.ignite(b,bay(9),1)
+  const storeys=()=>Array.from(fire.live.subarray(0,fire.count),n=>n/fire.N|0).sort()
+  assert.deepEqual(storeys(),[0,9])
+  s.a.blaze=blaze
+  s.u.water.burst(vec(b.x,0,b.z+b.d*.5+4))
+  s.flow(5)
+  s.a.blaze=null
+  assert.deepEqual(storeys(),[9])
 })
 
 test('no more than twelve hydrants run at once, with less pressure each',t=>{
