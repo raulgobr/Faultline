@@ -8,7 +8,7 @@ import {KIND} from '../glsl.js'
 //   0 glass curtain wall      1 ribbon windows     2 limestone piers
 //   3 punched brick           4 balcony flats      5 dark bronze grid
 //   6 blank wall or steel     7 copper roof        8 ground     9 containers
-//  10 deckhouse of a boat   11 burnt steel
+//  10 deckhouse of a boat   11 burnt steel     12 containers on a deck
 export const skylineGLSL=`
 // Share of the pixel inside the opening lo..hi of a grid with period one.
 vec2 openShare(vec2 x,vec2 px,vec2 lo,vec2 hi){
@@ -73,6 +73,32 @@ void farCargo(inout Surface s,float lot){
   s.albedo=mix(vec3(.20,.15,.12),c*(.8+.3*noise2(local.xz*.9+local.y)),fade)*mix(.35,1.,full.x*full.y);
   s.rough=.55;
 }
+// One column of containers: ribbed plates in a frame, doors at one end, and a
+// paint of its own for every tier.
+void farCrate(inout Surface s,float lot){
+  bool top=abs(face.y)>.5,end=abs(face.x)>.5;
+  float tiers=max(1.,floor(size.y/2.6+.5)),rise=clamp((local.y/size.y+.5)*tiers,0.,tiers-.001);
+  float tier=top?(face.y>0.?tiers-1.:0.):floor(rise),pick=hash12(vec2(tier*7.+1.,floor(lot*97.)));
+  vec3 c=pick<.18?vec3(.24,.055,.035):pick<.36?vec3(.030,.075,.16):pick<.50?vec3(.045,.13,.08):pick<.64?vec3(.27,.28,.28):
+    pick<.80?vec3(.42,.19,.035):pick<.90?vec3(.46,.45,.41):vec3(.035,.18,.20);
+  vec2 rim=top?size.xz*.5-abs(local.xz):vec2(end?size.z*.5-abs(local.z):size.x*.5-abs(local.x),
+    min(fract(rise),1.-fract(rise))*size.y/tiers);
+  float edge=min(rim.x,rim.y),px=max(fwidth(end||top?local.z:local.x),.004),frame=1.-smoothstep(.10-px,.10+px,edge);
+  float along=end||top?local.z:local.x,pitch=top?.46:.29,near=1.-smoothstep(.25,.75,px/pitch);
+  float wave=sin(along*6.2832/pitch),grime=noise2(vec2(along*1.3,local.y*.35)+lot*40.);
+  s.albedo=c*(.78+.30*noise2(local.xz*.5+local.yy*.7+lot*9.))*(1.+.20*wave*near*(1.-frame));
+  s.albedo=mix(s.albedo,vec3(.10,.050,.028),.55*smoothstep(.62,.86,grime));
+  if(end&&face.x<0.){
+    // Two leaves with four locking bars.
+    float bar=bandShare(abs(local.z)/.40,px/.40,.44,.56),gap=1.-smoothstep(.02,.02+px,abs(local.z));
+    s.albedo=mix(s.albedo,vec3(.42,.42,.40),.75*bar*(1.-frame))*(1.-.7*gap);
+    near=0.;
+  }
+  s.albedo*=1.-.45*frame*(1.-smoothstep(.02,.02+px,edge));
+  vec3 east=normalize(top?vec3(0.,0.,1.):cross(vec3(0.,1.,0.),N)+1e-6);
+  if(!top)s.normal=normalize(N+east*(.55*cos(along*6.2832/pitch)*near*(1.-frame)));
+  s.rough=.55;
+}
 void farCabin(inout Surface s){
   s.albedo=base*(.92+.12*noise2(local.xy*.6+local.z));
   s.rough=.42;
@@ -98,6 +124,7 @@ void farPlain(inout Surface s,float style,float lot){
   if(boat)s.kind=${KIND.MOVING};
   if(style==10.){farCabin(s);return;}
   if(style==11.){farBurnt(s,lot);return;}
+  if(style==12.){farCrate(s,lot);return;}
   if(style==8.){farGround(s,lot);return;}
   if(style==9.){farCargo(s,lot);return;}
   // Stains stay where they are on the plating of a boat under way.

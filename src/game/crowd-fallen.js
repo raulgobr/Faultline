@@ -2,6 +2,7 @@ import {vec,quat,clamp,UP} from './common.js'
 import {outfit} from './crowd-outfit.js'
 import {Frame,CLOTH,horizontal} from './crowd-rig.js'
 import {smooth,hipJoint,knee,ankle,shoulder,elbow,wrist} from './crowd-pose.js'
+import {HIP,KNEE,ANKLE,TOE,SHOULDER,ELBOW,WRIST,HEAD,axes} from './ragdoll.js'
 
 // Bodies on their way down and on the ground. The simulation owns the root's
 // trajectory. Only the joints move here, on the same simulation clock.
@@ -25,7 +26,8 @@ export function drawFallen(rig,a,lod){
   const age=a.deathAge||0
   if(age>=12)return
   const look=outfit(a.style,a.occupation??a.role)
-  if(a.impactBody)struck(rig,a,lod,look)
+  if(a.ragdoll)limp(rig,a,lod,look,a.ragdoll)
+  else if(a.impactBody)struck(rig,a,lod,look)
   else fall(rig,a,lod,look,age)
 }
 
@@ -172,6 +174,79 @@ function struck(rig,a,lod,look){
   orientation.premultiply(twist.setFromUnitVectors(b.up,delta))
   orientation.multiply(twist.setFromAxisAngle(UP,b.side*spread*(.91-.27*b.forward.y)))
   if(b.time<.173)orientation.slerp(b.gaze,1-smooth(b.time/.173))
+  skull.copyTurn(orientation)
+  rig.head(skull,style,look,lod)
+  rig.bodyPart=null
+}
+
+// A turn from three axes that are square to each other.
+function basis(out,xx,xy,xz,yx,yy,yz,zx,zy,zz){
+  const trace=xx+yy+zz
+  if(trace>0){
+    const s=.5/Math.sqrt(trace+1)
+    return out.set((yz-zy)*s,(zx-xz)*s,(xy-yx)*s,.25/s)
+  }
+  if(xx>yy&&xx>zz){
+    const s=2*Math.sqrt(1+xx-yy-zz)
+    return out.set(.25*s,(yx+xy)/s,(zx+xz)/s,(yz-zy)/s)
+  }
+  if(yy>zz){
+    const s=2*Math.sqrt(1+yy-xx-zz)
+    return out.set((yx+xy)/s,.25*s,(zy+yz)/s,(zx-xz)/s)
+  }
+  const s=2*Math.sqrt(1+zz-xx-yy)
+  return out.set((zx+xz)/s,(zy+yz)/s,.25*s,(xy-yx)/s)
+}
+// The shoe follows the ball of the foot, with its sole away from the shin.
+function shoe(rig,frame,style,s,lod,p,k,size){
+  const m=rig.foot(frame,style.shoe,lod,0,s),a=(ANKLE+k)*3,b=(TOE+k)*3,c=(KNEE+k)*3
+  let tx=p[b]-p[a],ty=p[b+1]-p[a+1],tz=p[b+2]-p[a+2],n=1/(Math.hypot(tx,ty,tz)||1)
+  tx*=n;ty*=n;tz*=n
+  const sx=p[c]-p[a],sy=p[c+1]-p[a+1],sz=p[c+2]-p[a+2]
+  let xx=sy*tz-sz*ty,xy=sz*tx-sx*tz,xz=sx*ty-sy*tx
+  n=Math.hypot(xx,xy,xz)
+  if(n<1e-4){xx=axes[0];xy=axes[1];xz=axes[2];n=1}
+  xx/=n;xy/=n;xz/=n
+  const ux=ty*xz-tz*xy,uy=tz*xx-tx*xz,uz=tx*xy-ty*xx
+  const yx=.933*ux-.359*tx,yy=.933*uy-.359*ty,yz=.933*uz-.359*tz
+  const zx=.359*ux+.933*tx,zy=.359*uy+.933*ty,zz=.359*uz+.933*tz
+  basis(m.q,xx,xy,xz,yx,yy,yz,zx,zy,zz)
+  m.p.set(p[a]+(zx*.054-yx*.028)*size,p[a+1]+(zy*.054-yy*.028)*size,p[a+2]+(zz*.054-yz*.028)*size)
+}
+// A body of joints, in the air, on the ground or hanging over something.
+const joint=(out,frame,p,i)=>inside(out,frame,delta.set(p[i*3],p[i*3+1],p[i*3+2]))
+function limp(rig,a,lod,look,{body,turn,gaze}){
+  const {style}=a,size=style.size,{p,time}=body
+  body.frame()
+  const upright=axes[4],front=axes[7]
+  ground.size=chest.size=skull.size=size
+  chest.p.set((p[0]+p[3])*.5,(p[1]+p[4])*.5,(p[2]+p[5])*.5)
+  basis(orientation,axes[0],axes[1],axes[2],axes[3],axes[4],axes[5],axes[6],axes[7],axes[8])
+  chest.copyTurn(orientation)
+  for(let k=0;k<2;k++){
+    const s=k?1:-1
+    joint(hipJoint,chest,p,HIP+k);joint(knee,chest,p,KNEE+k);joint(ankle,chest,p,ANKLE+k)
+    joint(shoulder,chest,p,SHOULDER+k);joint(elbow,chest,p,ELBOW+k);joint(wrist,chest,p,WRIST+k)
+    rig.bodyPart='leg'
+    if(lod===2)rig.limb(chest,hipJoint,ankle,.15,.7,look.bareShins?style.skin:style.pants,'farLimb',CLOTH)
+    else{
+      rig.legs(chest,style,look,s,lod)
+      shoe(rig,chest,style,s,lod,p,k,size)
+    }
+    rig.bodyPart='arm'
+    if(lod===2)rig.limb(chest,shoulder,wrist,.1,.7,style.coat,'farLimb',CLOTH)
+    else rig.arms(chest,style,look,s,lod)
+  }
+  rig.torso(chest,style,look,lod)
+  // The skull sits on a neck that leans, and the cheek rolls to the ground.
+  const q=HEAD*3,s=SHOULDER*3
+  skull.p.set(p[q],p[q+1],p[q+2])
+  delta.set(p[q]-(p[s]+p[s+3])*.5,p[q+1]-(p[s+1]+p[s+4])*.5,p[q+2]-(p[s+2]+p[s+5])*.5).normalize()
+  localA.set(axes[3],axes[4],axes[5])
+  orientation.premultiply(twist.setFromUnitVectors(localA,delta))
+  const roll=turn*smooth(body.landed/.3)*(1-Math.abs(upright))*(.72-.42*front)
+  if(roll)orientation.multiply(twist.setFromAxisAngle(UP,roll))
+  if(gaze&&time<.17)orientation.slerp(gaze,1-smooth(time/.17))
   skull.copyTurn(orientation)
   rig.head(skull,style,look,lod)
   rig.bodyPart=null

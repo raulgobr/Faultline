@@ -1,7 +1,7 @@
 import {frameBlock,mathGLSL} from './glsl.js'
 import {squashGLSL} from './post-temporal.js'
 import {toneGLSL,bindGrade} from './post-tone.js'
-import {exposureGLSL,localGLSL,meterFor} from './post-exposure.js'
+import {exposureGLSL,localGLSL,meterFor,MASKED} from './post-exposure.js'
 
 // The last pass: sharpen, lens glow, tone curve, grade, grain and dither.
 const fragment=frameBlock+mathGLSL+squashGLSL+toneGLSL+exposureGLSL+localGLSL+`
@@ -71,9 +71,10 @@ export class Finish{
     this.calm=frame.cut?frame.slow:this.calm+(frame.slow-this.calm)*(1-Math.exp(-14*frame.dt*(frame.slow?4:1)))
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     gl.viewport(0,0,w,h)
-    const p=this.program.use(),meter=meterFor(frame.look)
+    const p=this.program.use(),meter=meterFor(frame.look),visor=frame.visor??0
     p.tex('scene',scene).tex('glowMap',bloom.texture).tex('aroundMap',bloom.around).tex('exposureMap',exposure)
-      .set('sharpness',frame.viewState?.sharpen===false?0:SHARPNESS[q]).set('glow',GLOW[q]).set('grain',GRAIN[q]).set('calm',this.calm).set('dodge',meter.open,meter.hold)
+      .set('sharpness',frame.viewState?.sharpen===false?0:SHARPNESS[q]).set('glow',GLOW[q]).set('grain',GRAIN[q]).set('calm',this.calm)
+      .set('dodge',meter.open+MASKED.open*visor,meter.hold+MASKED.hold*visor)
     bindGrade(p,frame.look)
     this.ctx.quad()
   }

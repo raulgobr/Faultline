@@ -123,10 +123,11 @@ function stepOut(arena,car,spot,threat){
 
 // A frightened driver abandons an intact car where it stands and runs from
 // the danger. Returns the side of the open door, or 0 while nobody can leave.
-export function abandonCar(arena,car,threat){
+// `pulled` takes out somebody who would not leave, or cannot after a crash.
+export function abandonCar(arena,car,threat,pulled=false){
   const {crowd}=arena
-  if(!car.occupied||car.driver?.state!=='seated'||arena.score?.ended||!crowd?.exitBlocked)return 0
-  if(crowd.people.length+crowd.queue.length>=crowd.evacuationLimit)return 0
+  if(!car.occupied||!pulled&&car.driver?.state!=='seated'||arena.score?.ended||!crowd?.exitBlocked)return 0
+  if(!pulled&&crowd.people.length+crowd.queue.length>=crowd.evacuationLimit)return 0
   const spot=exitPoint(arena,car)
   if(!spot)return 0
   const side=across.dot(door.set(1,0,0).applyQuaternion(car.q))>0?1:-1

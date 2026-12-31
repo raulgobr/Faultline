@@ -1,8 +1,10 @@
 import {looks,lighting} from './game/looks.js'
-import { TOOLS, cssColor, seeded, clamp, RUN_TIME } from './game/common.js'
+import { TOOLS, cssColor, seeded, clamp } from './game/common.js'
 import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
+import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
 import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
 import {makeCraftHUD} from './hud-craft.js'
+import {controlsPage} from './help.js'
 
 const icons = {
   report:'<path d="M4 20V12H8V20ZM10 20V4H14V20ZM16 20V8H20V20Z"/>',
@@ -16,6 +18,7 @@ const icons = {
   katana: '<path d="M7.4 14.6Q16 6.6 21.7 1.5Q20 7.5 9.6 16.8Z" fill="currentColor" stroke-width="1.1"/><path d="M5.2 12.7L11.5 19M2.1 20.7L7.8 15.2M3.3 22L9 16.5M2 20.8L3.2 22" stroke-width="1.65"/>',
   chainsaw: '<path d="M9.6 12.8L17.7 4.7A2.8 2.8 0 0 1 21.7 8.7L13.5 16.8M12.6 13.9L19.6 6.9M12.8 9.5L11.8 8.5M15.9 6.5L14.9 5.5M17 13.5L18 14.5M20.1 10.4L21.1 11.4" stroke-width="1.55"/><path d="M4.6 14H12L14 17V20H5L3 18ZM6 14V10H10L11 14M4 16H1.5V20H5M8 17H10.1" stroke-width="1.8"/>',
   axe: '<path d="M13.7 5L9.2 11.8Q6.3 16.5 2.4 20.1L4.5 22Q9.1 17.4 11.7 12.9L16 6.2Z" fill="currentColor" stroke-width="1"/><path d="M10.5 5.8L13.2 2L17.9 5.3Q20 6.8 22.2 6.7Q22.2 12 17.8 15Q17.3 11 13.5 8.1Z" stroke-width="1.7"/><path d="M19.2 6.7Q19.1 9.7 16.8 12" stroke-width="1.45"/>',
+  shotgun: '<path d="M10.6 11.5L22.2 4.7" stroke-width="1.75"/><path d="M12 13.6L20 8.9" stroke-width="1.5"/><path d="M13.9 12.6L18.3 10" stroke-width="3.7" stroke-linecap="butt"/><path d="M10.6 11.2L12.4 14.2L9.2 16.2L4.1 21.3L1.4 17.1L7.4 13.5Z" fill="currentColor" stroke-width="1"/><path d="M10 15.9Q11.1 17.7 12.7 16.4" stroke-width="1.1"/>',
   camera:'<path d="M3 7H7L9 4H15L17 7H21Q22 7 22 8V19Q22 20 21 20H3Q2 20 2 19V8Q2 7 3 7Z"/><circle cx="12" cy="13" r="4"/>',
   play: '<path fill="currentColor" d="M5 3.4Q5 1.8 6.4 2.6L21 11.2Q22.2 12 21 12.8L6.4 21.4Q5 22.2 5 20.6Z"/>',
   next: '<path d="M5 6L11 12L5 18M13 6L19 12L13 18" stroke-width="2.4"/>',
@@ -91,64 +94,6 @@ function menus() {
   }
 }
 
-function controlsPage(touch){
-  const pair=(keys,name)=>`<li><span>${name}</span><span>${keys.map(k=>`<kbd>${k}</kbd>`).join('')}</span></li>`
-  return `
-    <div class="guide">
-      <section>
-        <h3>Movement</h3>
-        <ul>
-          ${pair(['W','A','S','D'],'Move')}
-          ${pair(['Mouse','Arrows'],'Look around')}
-          ${pair(['Shift'],'Boost')}
-          ${pair(['Space'],'Launch / rise')}
-          ${pair(['C'],'Descend')}
-          ${pair(['F'],'Toggle flight')}
-          ${pair(['Z'],'Vehicle in / out')}
-          ${pair(['R'],'Return to spawn')}
-          ${pair(['M'],'Teleport map')}
-          ${pair(['B'],'Run stats')}
-          ${pair(['L'],'Restore mouse aim')}
-          ${pair(['V'],'Vanish / reappear')}
-        </ul>
-      </section>
-      <section>
-        <h3>Actions</h3>
-        <ul>
-          ${pair(['Left click','Enter'],'Fire / strike')}
-          ${pair(['1–'+TOOLS.length,'Wheel'],'Select weapon or power')}
-          ${pair(['Right click','E'],'Grab / throw')}
-          ${pair(['Hold Q'],'Grapple')}
-          ${pair(['N'],'Mask on / off')}
-          ${pair(['X'],'Focus strongest enemy')}
-          ${pair(['T'],'Slow motion')}
-          ${pair(['G'],'Cycle lighting')}
-          ${pair(['J'],'Frame times')}
-          ${pair(['H'],'Hide HUD and weapon')}
-          ${pair(['K'],'Save screenshot')}
-          ${pair(['Esc','P'],'Pause / resume')}
-        </ul>
-      </section>
-    </div>
-    ${touch?`
-      <p class="tip">Drag on the left side to move and on the right to aim. Tap a slot to equip it. Use the large button to fire or strike.</p>
-      <ul class="touch-guide">${touchControls.map(([,image,label])=>`<li>${icon(image)}${label}</li>`).join('')}</ul>
-    `:''}
-    <h3>Weapons and powers</h3>
-    <ul class="power-guide">
-      ${TOOLS.map((tool,i)=>`<li><i style="color:${cssColor(tool.color)}">${icon(tool.icon)}</i><span><b>${touch?'':'<kbd>'+(i+1)+'</kbd> '}${tool.name}${tool.reach?` <small>${tool.reach} m</small>`:''}</b>${tool.detail}</span></li>`).join('')}
-    </ul>
-    <p class="tip"><b>Vehicles</b> • Stand beside a tank, a car or a boat and ${touch?'tap the wheel button':'press Z'}. The map shows the ones that wait for you. ${touch?'The left side drives and steers':'W and S drive, A and D steer'}. A tank fires where you look${touch?'':', and E works its machine gun'}. When it is shot to pieces you are thrown clear.</p>
-    <p class="tip"><b>Mask</b> • ${touch?'Tap the mask button':'Press N'} to see through dust and smoke.</p>
-    <p class="tip">With a melee weapon equipped, the brackets close when your target is in reach. A flash confirms contact.</p>
-    <p class="tip"><b>Chain collapses</b> • From the starting view, aim about one floor lower and fire two Impulse shots. Watch the tower on the left. A falling section can lodge against it, shear off floors or shower its windows with debris. Press B to check the damage.</p>
-    <p class="tip">Hold the cutter on a broken opening to reach the next support. The meteor marker shows the first obstruction. A wide machine gun sight means the barrel needs to cool.</p>
-    <p class="tip">Tap X to face the strongest enemy in clear sight. Hold X to keep tracking. Within a class, the healthiest unit takes priority. Vanishing preserves stars. Gunfire reveals your position.</p>
-    <p class="tip">Different buildings count separately. More severe damage brings reinforcements sooner. The timer under the stars shows when the next response is due.</p>
-    <p class="tip">Open the map to disappear and choose a new location. Time keeps moving. The camera button saves a screenshot during play.</p>
-    <p class="tip"><b>Time attack</b> • You have ${RUN_TIME} seconds. Chain hits to multiply your score by up to 8×.</p>`
-}
-
 function settingsPage(prefs,compatibility){
   const range=(key,title) => `<label class="setting">${title}
     <input type="range" min="${ranges[key][0]}" max="${ranges[key][1]}" step="${ranges[key][2]}" name="${key}" value="${prefs[key]}">
@@ -187,11 +132,23 @@ function placeMark(el,p,view,atEdge=false){
   }
   return spot
 }
+// Everything with words in it. Texts that move over the screen stay off these.
+export const texts=['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft',
+  'prompts','toast','hints','collapse-note','timer','tally','frame-meter']
+function covers(node){
+  const a=node.getBoundingClientRect()
+  return texts.some(id=>{
+    const b=$(id).getBoundingClientRect()
+    return b.width>0&&b.height>0&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom
+  })
+}
 function impactHUD(state){
   const {weapon,spread,view,meteor,strikes,simTime}=state
-  const gun=weapon===4&&!state.holding
+  const gun=weapon===4&&!state.holding,pellets=weapon===SHOTGUN&&!state.holding
   const ring=$('dispersion')
-  ring.hidden=!gun||spread<.0004
+  ring.hidden=!pellets&&(!gun||spread<.0004)
+  // Where nine pellets go, whatever the lens of the player.
+  if(pellets)ring.style.width=2*coneRadius(CONE,view.fov,innerHeight)+'px'
   $('reticle').classList.toggle('cannon',gun)
   if(gun){
     const radius=coneRadius(spread,view.fov,innerHeight)
@@ -212,7 +169,9 @@ function impactHUD(state){
     guide.classList.toggle('left',spot.x>65)
     guide.classList.toggle('right',spot.x<35)
     const title=meteor.early?'Intercept':meteor.live?'Inbound':'Impact'
-    write(guide.firstElementChild, title+'  '+Math.round(meteor.distance)+' m')
+    const label=guide.firstElementChild,seen=covers(label)?'hidden':''
+    write(label, title+'  '+Math.round(meteor.distance)+' m')
+    if(label.style.visibility!==seen)label.style.visibility=seen
   }
 }
 
@@ -493,7 +452,7 @@ export function createUI(actions,compatibility=false){
 
   function command(name){
     switch(name){
-      case 'controls': showPanel('Controls',controlsPage(touch.matches));break
+      case 'controls': showPanel('Controls',controlsPage(touch.matches,icon,touchControls));break
       case 'settings': showPanel('Settings',settingsPage(settings,compatibility));values();break
       case 'free':case 'rush':actions.start(name);break
       case 'pause':actions.pause();break

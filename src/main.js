@@ -1,6 +1,6 @@
 import './style.css'
 import './map.css'
-import {createUI} from './ui.js'
+import {createUI,texts} from './ui.js'
 import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
@@ -27,8 +27,10 @@ import {drive,look,nearest} from './game/pilot.js'
 
 const audio=new AudioFX()
 const targetCanvas=document.getElementById('targets')
-const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft']
-  .map(id=>document.getElementById(id)))
+const targets=new Targets(targetCanvas,texts.map(id=>document.getElementById(id)))
+// Prompts and messages come and go. Labels of enemies make room at once.
+const moved=new ResizeObserver(()=>{targets.measureAt=0})
+targets.panels.forEach(panel=>moved.observe(panel))
 const stats=new Scoreboard()
 const clock=new StepClock(stepSize)
 const budget=new FrameBudget()
@@ -236,7 +238,7 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
   arena?.crowd?.event(kind,p,size,dir,obj)
   arena?.response?.event(kind,p,size)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
-  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj)
+  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
 }
 
 // The next city is generated, settled and drawn behind the menu or the
@@ -463,6 +465,7 @@ function draw(rendering,age){
   overlay(run,view)
 }
 function paint({arena,player,fx,device},view,dt){
+  view.people=graphics.people
   arena.crowd.build(view)
   const weapon=device.update(dt,elapsed,view.aspect,player,arena)
   const visibleWeapon=player.cleanView||capture.clean||player.vanished||player.craft?null:weapon

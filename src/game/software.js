@@ -8,6 +8,7 @@ import {eachAfloat} from './fleet-motion.js'
 import {CENTRAL,NORTH,onNorthbank} from './world.js'
 import {CraterMesh} from './crater-mesh.js'
 import {crowdShapes} from './crowd-mesh.js'
+import {CLEARED} from '../render/visor.js'
 
 const origin=vec(), sun=vec(.82,.38,-.57).normalize()
 const near=.065
@@ -657,6 +658,16 @@ export class SoftwareRenderer {
       }
     }
   }
+  // Smoke and dust, and light on top. The vision mask leaves a hint of dust.
+  sprites(ctx,fx,view){
+    const air=1-CLEARED*(view.mask??0)
+    const sprite=(p,s,q,color,mat,spin,alpha,name)=>this.imageAt(ctx,p,s,q,color,mat,spin,mat===40?alpha*air:alpha,name)
+    ctx.save()
+    this.instances(fx.alpha,sprite)
+    ctx.globalCompositeOperation='lighter'
+    this.instances(fx.glow,sprite)
+    ctx.restore()
+  }
   sky(c){
     const sky=this.images.sky,d=this.forward
     const turn=Math.atan2(d.x,-d.z)/TAU+.466
@@ -846,12 +857,7 @@ export class SoftwareRenderer {
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
     this.sky(ctx)
     ctx.drawImage(frame.canvas,0,0)
-    const sprite=(...args)=>this.imageAt(ctx,...args)
-    ctx.save()
-    this.instances(fx.alpha,sprite)
-    ctx.globalCompositeOperation='lighter'
-    this.instances(fx.glow,sprite)
-    ctx.restore()
+    this.sprites(ctx,fx,view)
     ctx.fillStyle=this.vignette;ctx.fillRect(0,0,w,h)
     if(view.slow){ctx.fillStyle='#3364ff1f';ctx.fillRect(0,0,w,h)}
     if(weapon){

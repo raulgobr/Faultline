@@ -64,7 +64,7 @@ export function meleeShapes(){
   return Object.fromEntries(Object.entries(surfaces).map(([name,spec])=>[name,profile(spec)]))
 }
 
-function add(arr,x,y,z,w,h,d,color,shape='trim',q=ID,finish=0,mat=M.DEVICE){
+export function add(arr,x,y,z,w,h,d,color,shape='trim',q=ID,finish=0,mat=M.DEVICE){
   const turned=shape==='barrel'||shape==='rod'||shape==='drum'
   arr.push(part(x,y,z,w,h,d,color,mat,q,shape,finish+(turned?8:0)))
 }
@@ -74,7 +74,7 @@ function forging(arr,name,color,paint=false){
   add(arr,x,(lo+hi)*.5,0,w,hi-lo,d,color,name,ID,paint?2:1)
 }
 
-function stud(arr,x,y,z,r,q=front){
+export function stud(arr,x,y,z,r,q=front){
   const a=vec(x,y,z).addScaledVector(UP.clone().applyQuaternion(q),.0025)
   add(arr,x,y,z,r*2,.005,r*2,steel,'drum',q,1)
   add(arr,a.x,a.y,a.z,r,.001,r,rubber,'rod',q)
@@ -134,7 +134,7 @@ function axe(){
   return a
 }
 
-function tube(a,from,to,w,color,mat=M.WIRE){
+export function tube(a,from,to,w,color,mat=M.WIRE){
   const tube=link(from,to,w,color,mat,'drum')
   tube.param=mat===M.WIRE?8:9
   a.push(tube)
@@ -212,7 +212,7 @@ function chainsaw(){
 
 // The thumb crosses the upper two fingers. The knuckle pads and seams
 // turn with each glove, while the forearm follows its wrist separately.
-function glove(sign){
+export function glove(sign){
   const a=[]
   const pad=(x,y,z,w,h,d,c,shape='trim',q=ID)=>add(a,sign*x,y,z,w,h,d,c,shape,q,0,M.WIRE)
   const at=(x,y,z)=>vec(sign*x,y,z)
@@ -284,20 +284,21 @@ function strike(idle,variant,phase){
   return from.map((a,j)=>a+(to[j]-a)*blend+(arc[2][j]-arc[0][j])*tangent)
 }
 
-const correction=rot(.084,.216,.035).invert(),rearGrip=rot(-.214),sideGrip=rot(-.593)
+// Cancels the neutral pose that Device gives to everything held.
+export const correction=rot(.084,.216,.035).invert()
+const rearGrip=rot(-.214),sideGrip=rot(-.593)
 const cuff=[
   [.014,.043,.082,leather],[.032,.022,.093,rubber],[.039,.004,.094,orange],
   [.06,.033,.098,0x243138],[.08,.011,.1,0x37484e]
 ]
-function arm(batch,gloves,sign,grip,p,q,compact,twist=ID){
+export function arm(batch,gloves,sign,grip,p,q,compact,twist=ID,elbow=vec(sign*(.375-.15*compact),-.50,-.179),width=.139){
   const at=grip.applyQuaternion(q).add(p),r=q.clone().multiply(twist)
   batch.parts(gloves[sign],at,r)
   const wrist=vec(sign*.035,-.028,.051).applyQuaternion(r).add(at)
-  const elbow=vec(sign*(.375-.15*compact),-.50,-.179)
   const axis=elbow.clone().sub(wrist),len=axis.length()
   axis.normalize()
   const n=quat().setFromUnitVectors(UP,axis.clone().negate())
-  batch.add('sleeve',elbow.lerp(wrist,.5),vec(.139,len,.137),n,0x263336,M.WIRE)
+  batch.add('sleeve',elbow.lerp(wrist,.5),vec(width,len,width-.002),n,0x263336,M.WIRE)
   for(const [d,h,w,c] of cuff){
     batch.add('drum',elbow.copy(wrist).addScaledVector(axis,d),vec(w,h,w),n,c,M.WIRE,8)
   }

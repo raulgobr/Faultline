@@ -1,4 +1,4 @@
-import { H, MAT, UP, vec, rot, part, link, seeded } from './common.js'
+import { H, MAT, SHOT_OUT, UP, vec, rot, part, link, seeded } from './common.js'
 
 const iron=0x53463f, steel=0x777677, soot=0x494442, aggregate=0x978e81
 const sides=[[-1,0],[1,0],[0,-1],[0,1]]
@@ -16,7 +16,7 @@ function scar(tile,part) {
 // storey and material parameters alone for collision and CPU rendering.
 function crack(tile,hole){
   for(const a of tile.parts){
-    if(a.mat<MAT.FACADE||a.mat>=MAT.ROOF||a.glassEdge)continue
+    if(a.mat<MAT.FACADE||a.mat>=MAT.ROOF||a.glassEdge&&a.glassEdge<SHOT_OUT)continue
     const delta=hole.p.clone().sub(tile.p).applyQuaternion(a.q.clone().invert())
     if(Math.abs(delta.z)>1)continue
     a.glassEdge=Math.abs(delta.y)>1?(delta.y<0?3:4):(delta.x<0?1:2)

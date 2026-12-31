@@ -1,7 +1,7 @@
 // Shared by everything that lies on the ground: photographs without visible
 // repeats, standing water, the cut-out above craters, and the soot and powder
 // that past collapses left behind. Needs materialCommon.
-export const groundGLSL=`
+const layingGLSL=`
 const vec3 EAST=vec3(1.,0.,0.),SOUTH=vec3(0.,0.,1.);
 vec3 hash32(vec2 p){
   vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
@@ -138,7 +138,9 @@ bool dugOut(){
   if(w.y<-.01||m>.42)return true;
   return m>.085&&slabGone(nearestSlab(w.xz));
 }
-
+`
+// Needs a world position called w and the uniform historyMap.
+export const powderGLSL=`
 // Soot in red and settled powder in green, one metre per texel. Blue and
 // alpha hold sixteen slices of what the walls above caught, with its wind.
 vec2 pastAt(vec2 p){return (p+vec2(0.,p.y< -349.?600.:0.))/512.+.5;}
@@ -158,6 +160,8 @@ float powderOn(vec3 up){
   float a=(field.y-.5)*6.2831853;
   return field.x*clamp(.19+up.y*.84+.68*clamp(-dot(up.xz,vec2(cos(a),sin(a))),0.,1.),0.,1.);
 }
+`
+const weatherGLSL=`
 // Runs after every material. Soot blackens, powder covers in a matt coat that
 // gathers in hollows, tyres clear their paths and water turns it to mud.
 // Facades and concrete read the same maps by their own rules, unless the
@@ -195,3 +199,4 @@ void weather(inout Surface s){
   s.normal=normalize(mix(s.normal,up,cover*.55));
 }
 `
+export const groundGLSL=layingGLSL+powderGLSL+weatherGLSL

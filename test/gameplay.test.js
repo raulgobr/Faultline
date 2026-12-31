@@ -271,15 +271,24 @@ test('tracking leads a moving helicopter and releases the wreck after a short 50
   assert.ok(!targets.candidates.some(m=>m.obj===aircraft))
 })
 
+// Seconds from the first shot until the last of the first helpers is at work.
+const ARRIVAL=60
 test('ground response arrives at an incident and deploys a crew on foot',t=>{
   const {a,player,r,run}=scene(t,true)
   player.eye.set(2,3,106)
   player.yaw=0;player.pitch=-.1;player.orient()
-  run(36,0,true);run(1540)
-  for(const kind of ['patrol','engine']){
-    assert.ok(r.units.some(u=>u.kind===kind&&u.stopped))
-    assert.ok(a.crowd.people.some(p=>p.role===kind))
+  run(36,0,true)
+  // An engine drives on as soon as its fire is out, and nobody knows when that
+  // is. So look at every step instead of one instant. Both vehicles come from
+  // outside the city and need their time.
+  const kinds=['patrol','engine'],arrived=new Set()
+  for(let i=0;i<ARRIVAL*60&&arrived.size<kinds.length;i++){
+    run(1)
+    for(const u of r.units){
+      if(kinds.includes(u.kind)&&u.stopped&&a.crowd.people.some(p=>p.unit===u))arrived.add(u.kind)
+    }
   }
+  for(const kind of kinds)assert.ok(arrived.has(kind),`no ${kind} has stopped and let its crew out`)
 })
 
 test('line of sight blocks fire, destroyed units retain momentum and recycle safely',t=>{

@@ -11,7 +11,9 @@ import {Physics} from '../src/game/physics.js'
 import {Response} from '../src/game/response.js'
 import {nearest,drive} from '../src/game/pilot.js'
 import {Guide} from '../src/guide.js'
-import {vec} from '../src/game/common.js'
+import {vec,rot} from '../src/game/common.js'
+import {berths,QUAY} from '../src/game/vessels.js'
+import {CENTRAL,NORTH,landAt} from '../src/game/world.js'
 
 // The real page with the real HUD code. `play` shows one frame of a run.
 function open(t,options){
@@ -206,7 +208,8 @@ test('nine tools have nine slots, and the page tells the new keys and its versio
   assert.ok(hints.includes('1–'+TOOLS.length))
   page.querySelectorAll('[data-command="controls"]')[0].click()
   const help=$('panel-body').textContent
-  for(const text of [/Vehicle in \/ out\s*Z/,/Mask on \/ off\s*N/])assert.match(help,text)
+  for(const text of [/Mask on \/ off\s*N/,/Get in \/ out\s*Z/,/Full speed\s*Shift/,/Handbrake \/ ship's horn\s*Space/,
+    /Tanks\s*Plaza beside the start/,/Ships\s*South quay/,/Cars\s*Any street/,/Way in\s*Any front door/,/Way to the roof\s*Up the stairs/])assert.match(help,text)
   const news=page.querySelector('.fresh').textContent.replace(/\s+/g,' ')
   for(const text of ['Z Drive','N ','9 Shotgun'])assert.ok(news.includes(text),text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
@@ -214,6 +217,28 @@ test('nine tools have nine slots, and the page tells the new keys and its versio
   assert.equal(version,'0.10.0')
   assert.ok(lock.version===version&&lock.packages[''].version===version)
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
+})
+
+test('the text of the meteor mark makes room for prompts and panels, its ring stays',t=>{
+  const {$,play}=open(t),mark=$('meteor-mark'),label=mark.firstElementChild
+  const box=(left,top)=>()=>({left,top,right:left+160,bottom:top+24,width:160,height:24})
+  const view={eye:vec(),q:rot(),fov:72,aspect:2},meteor={p:vec(0,-4,-20),distance:20,early:true,live:false}
+  label.getBoundingClientRect=box(860,520)
+  play({weapon:3,view,meteor})
+  assert.ok(mark.shown&&label.style.visibility!=='hidden')
+  $('prompts').getBoundingClientRect=box(900,510)
+  play({near:tank()})
+  assert.ok(mark.shown&&label.style.visibility==='hidden')
+  label.getBoundingClientRect=box(860,440)
+  play({})
+  assert.notEqual(label.style.visibility,'hidden')
+})
+
+test('ships and petrol stations are where the help page sends the player',()=>{
+  const arena=new Arena('free')
+  assert.ok(berths.length===3&&berths.every(b=>landAt(b.x,b.z-14)===CENTRAL&&b.z>QUAY))
+  assert.equal(arena.petrol.filter(s=>landAt(s.p.x,s.p.z)===CENTRAL).length,2)
+  assert.equal(arena.petrol.filter(s=>landAt(s.p.x,s.p.z)===NORTH).length,1)
 })
 
 test('a touch screen has a button for the mask and one for the vehicle when there is one',t=>{
