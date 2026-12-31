@@ -1,6 +1,6 @@
 import {UP,vec} from '../common.js'
 import {blame} from '../score.js'
-import {REACH,vesselsOf} from './refinery-vessels.js'
+import {REACH,fittings,vesselsOf} from './refinery-vessels.js'
 import {tearOpen} from './refinery-burst.js'
 
 // The fire at Cinder Point. Every vessel that holds oil or gas is cold, burns,
@@ -9,10 +9,10 @@ import {tearOpen} from './refinery-burst.js'
 // fire walks through the tank farm. All of them wait in one line: between two
 // explosions there is always time to look, to run, and for the solver to rest.
 export const COLD=0,BURNING=1,BOILING=2,GONE=3
-export const PAUSE=1.05          // seconds between two explosions, at the least
+export const PAUSE=[1.05,2.3]    // seconds between two explosions
 export const MOST=7              // vessels that burn at a time and are not gone yet
-const FUSE=[2.6,6],HIT=[1.2,2.4]  // seconds from the first flame to the boiling, after heat or after a hit
-const BOIL=[1.1,1.6]
+const FUSE=[1.7,4.4],HIT=[.5,1.2] // seconds from the first flame to the boiling, after heat or after a hit
+const BOIL=[1,1.5]
 const POOL=58                    // seconds that the floor of a bund burns on
 const LOOK=.2                    // seconds between two looks at the vessels
 const BRAND=[42,95],LUCK=.42     // a burning scrap flies this far, and how often one does
@@ -37,6 +37,8 @@ class Works{
     this.look=0
     this.gone=0
     this.of=new Map(vessels.flatMap(v=>v.shell.map(m=>[m,v])))
+    this.clock={flare:0,halo:0,wisp:0,steam:0,vent:0,flame:0,cloud:0,turn:0}   // of refinery-effects.js
+    Object.assign(this,fittings(arena.structures.list))
   }
   step(){
     const {arena}=this,now=arena.time
@@ -49,6 +51,8 @@ class Works{
     }
     if(this.alight.length)this.burn(now)
   }
+  // Whether a point lies within the works.
+  holds(p){return p.x<-400&&p.z>150&&p.z<560}
   // The structures say when a member breaks. Whatever they miss is seen here.
   event(kind,p,size,dir,obj){
     if(kind==='steelBreak'&&obj&&this.of.has(obj))this.breach(this.of.get(obj))
@@ -100,7 +104,7 @@ class Works{
         v.state=BOILING
         v.due=now+this.arena.range(...BOIL)
         v.pool.power=1.25
-        this.next=now+PAUSE
+        this.next=now+this.arena.range(...PAUSE)
         this.arena.emit('steelGroan',v.fire.clone(),v.r*.5,UP,v)
       }else if(v.state===BOILING&&now>=v.due)this.goUp(v,now)
       if(v.state!==GONE)this.alight[n++]=v
