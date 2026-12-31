@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
 import {MOOD} from '../src/game/crowd-mood.js'
 import {inView} from '../src/game/spawn-sight.js'
+import {FallPose} from '../src/game/crowd-pose.js'
+import {RAISED} from '../src/game/medic-gear.js'
 import {rescueScene} from './helpers/rescue-scene.js'
 
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -384,4 +386,51 @@ test('MEDICS-27 an injured firefighter is bandaged and stays on duty',()=>{
     return treated>200&&!a.partner
   })<Infinity,`${treated}`)
   assert.ok(a.role==='engine'&&a.unit===u&&a.limp<.4&&s.crowd.people.includes(a)&&s.score.rescued===0)
+})
+
+test('MEDICS-28 nobody walks through the flank of a car, wherever the patient lies behind it',()=>{
+  for(const x of [7.2,7.8,8.5,8.9]){
+    const s=rescueScene(),dead=s.walker(8,66)
+    s.run(.2)
+    s.kill(dead)
+    const crew=onScene(s),{u}=crew,z=u.p.z+3.9
+    const car={kind:'car',vehicle:true,p:vec(4.95,.7,z),s:vec(1.9,1.4,4.6),q:u.q.clone(),v:vec(),axis:0,sign:-1,velocity:0,serial:1}
+    s.arena.cars.push(car)
+    s.wound(s.walker(x,z),true)
+    let deepest=0
+    const depth=p=>Math.min(.95-Math.abs(p.x-car.p.x),2.3-Math.abs(p.z-car.p.z))
+    const took=s.run(90,()=>{
+      for(const m of s.paramedics)deepest=Math.max(deepest,depth(m.p))
+      if(crew.litter)for(const k of [-1,0,1])deepest=Math.max(deepest,depth(crew.litter.at(0,k,vec())))
+      return s.score.rescued
+    })
+    assert.ok(took<75&&deepest<=0,`${x}: ${took} s, ${deepest} m`)
+  }
+})
+
+test('MEDICS-29 hands are on the bars of the stretcher, and somebody pushes it in',()=>{
+  const s=rescueScene(vec(-6,1.7,72)),a=s.walker(8,66),crew=onScene(s,a)
+  const hands=m=>s.crowd.capturePose(m,new FallPose(m)).points.filter((p,i)=>i%6===5).map(p=>p.clone().add(m.p).setY(p.y))
+  // How far the closest hand of theirs is from the nearest of two bars.
+  const gap=(m,end)=>Math.min(...[-1,1].flatMap(side=>{
+    const bar=crew.litter.at(side*.27,end*1.18,vec())
+    return hands(m).map(p=>Math.hypot(p.x-bar.x,p.z-bar.z,p.y-RAISED-.06))
+  }))
+  assert.ok(s.run(90,()=>crew.job===crew.roll&&crew.mate.tow===1&&s.arena.time>crew.began+2)<Infinity)
+  assert.ok(gap(crew.lead,1)<.17&&gap(crew.mate,-1)<.17,`${gap(crew.lead,1)} ${gap(crew.mate,-1)}`)
+  assert.ok(s.run(60,()=>crew.job===crew.load&&crew.slide>.05)<Infinity)
+  assert.equal(crew.mate.tow,1)
+})
+
+test('MEDICS-30 the arm beside the patient holds them up, not the one across the own back',()=>{
+  const s=rescueScene(vec(-6,1.7,72)),a=s.walker(8,66)
+  s.run(.2)
+  s.wound(a)
+  const crew=onScene(s)
+  assert.ok(s.run(60,()=>crew.job===crew.walk&&crew.guest?.speed>1)<Infinity)
+  s.run(1.5)
+  const {lead:m,guest:b}=crew,{points}=s.crowd.capturePose(m,new FallPose(m))
+  const side=p=>p.x*(b.p.x-m.p.x)+p.z*(b.p.z-m.p.z)
+  for(const i of [3,9])assert.ok(side(points[i])*side(points[i+1])>0,'the elbow stays on the side of its shoulder')
+  assert.ok(points.some((p,i)=>i%6===5&&side(p)>.2*flat(b.p,m.p)),'and one hand reaches the patient')
 })

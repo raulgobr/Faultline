@@ -1,7 +1,6 @@
 import {vec,clamp} from './common.js'
 import {MOOD} from './crowd-mood.js'
 import {pavement} from './crowd-routing.js'
-import {tile} from './crowd-grid.js'
 import {FLOOR,BAY} from './ambulance.js'
 import {Litter,RAISED,LOWERED,LENGTH} from './medic-gear.js'
 import {Team,HALF,BEHIND,WIDE,near,smooth,lag,sq} from './medic-steps.js'
@@ -152,18 +151,19 @@ export class StretcherTeam extends Team{
     this.slide=0
     this.enter(this.load,t)
   }
-  // In through the doors, head first. Nothing interrupts these two seconds.
+  // In through the doors, head first, as soon as somebody is there to push.
+  // Nothing interrupts these few seconds.
   load(dt,t){
     const {litter,mate}=this
     this.go(this.leadGoal,this.at(1.65,HALF+.8),2.4,.3)
     mate.tow=this.slide<.85&&this.holds(mate)?1:0
-    if(this.slide===0&&t<this.began+.9){
+    if(this.slide===0&&(t<this.began+.9||!this.holds(mate)&&t<this.began+4)){
       const k=Math.min(1,dt/Math.max(dt,this.began+.9-t))
       litter.p.lerp(this.at(0,OUT),k)
       litter.dir.lerp(ahead.set(0,0,-1).applyQuaternion(this.u.q),k).setY(0).normalize()
       this.settle(dt)
     }else{
-      this.slide=Math.min(1,this.slide+dt/1.7)
+      this.slide=Math.min(1,this.slide+dt/2.1)
       this.place(this.slide)
     }
     const rear=this.slide?OUT+(BAY-OUT)*smooth(this.slide):OUT
@@ -196,25 +196,16 @@ export class StretcherTeam extends Team{
     const {litter}=this,x=litter.p.x+litter.dir.x*LENGTH*end-a.p.x,z=litter.p.z+litter.dir.z*LENGTH*end-a.p.z
     const l=Math.hypot(x,z)
     if(l>GRIP)litter.pull(a.p.x+x/l*GRIP,a.p.z+z/l*GRIP,end)
-    this.swerve(litter.at(0,0,spot),dt)
-    this.swerve(litter.at(0,-LENGTH*end,spot),dt)
+    this.swerve(0,dt)
+    this.swerve(-LENGTH*end,dt)
     this.settle(dt)
   }
-  // What is towed cuts every corner. Whoever walks at the other end keeps it
-  // out of the cars there.
-  swerve(p,dt){
-    const {road,bins}=this.crowd,list=road.around(p),bin=bins.get(tile(p.x,p.z))
-    if(list)for(let i=0;i<list.length;i++)if(road.noticed(list[i],p))this.giveWay(p,road.cars[list[i]],dt)
-    if(bin)for(let i=bin.movers;i<bin.length;i++)this.giveWay(p,bin[i],dt)
-  }
-  giveWay(p,car,dt){
-    if(car.p.y-car.s.y*.5>1.4)return
-    const {q}=car,c=1-2*q.y*q.y,s=2*q.w*q.y,dx=p.x-car.p.x,dz=p.z-car.p.z
-    const x=dx*c-dz*s,z=dx*s+dz*c,wide=car.s.x*.5+SLIM-Math.abs(x),long=car.s.z*.5+SLIM-Math.abs(z)
-    if(wide<=0||long<=0)return
-    const across=wide<long,k=Math.min(SWERVE*dt,across?wide:long)*Math.sign(across?x:z)
-    this.litter.p.x+=across?k*c:k*s
-    this.litter.p.z+=across?-k*s:k*c
+  // Whoever walks at the other end keeps it out of the cars there.
+  swerve(along,dt){
+    const {p}=this.litter,{x,z}=this.litter.at(0,along,spot)
+    this.clearCars(spot,SLIM,SWERVE*dt)
+    p.x+=spot.x-x
+    p.z+=spot.z-z
   }
   settle(dt){
     const {litter}=this,ground=pavement(litter.p.x,litter.p.z,this.arena.craters)

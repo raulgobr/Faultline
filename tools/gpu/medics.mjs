@@ -108,7 +108,7 @@ export const rescue=[
   ...behind('rescue-fetch',first+'&&c.litter&&c.slide<.35',0,3.2,1.75,8.6),
   ...beside('rescue-bring',first+'&&c.job===c.bring','run.seen.litter.p',110),
   ...beside('rescue-lift',last+'&&c.litter.lifted>.45','run.seen.litter.p'),
-  ...beside('rescue-lying',last+'&&c.litter.load','run.seen.litter.p',4,{back:-1.2,aside:1.5,up:1.5,low:.5,past:0},56),
+  ...beside('rescue-lying',last+'&&c.litter.load','run.seen.litter.p',50,{back:-.7,aside:1.1,up:2.5,low:.5,past:0},56),
   ...beside('rescue-roll',last+'&&c.job===c.roll','run.seen.litter.p',90,{back:3,aside:2.6}),
   {eval:'run.limps()'},
   ...behind('rescue-load',last+'&&c.job===c.load&&c.slide>.12',0,2.6,1.8,8.8),
