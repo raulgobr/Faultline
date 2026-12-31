@@ -5,6 +5,9 @@ import {district} from '../src/game/district.js'
 import {AREAS} from '../src/game/world.js'
 import {areaNames} from '../src/game/areas/names.js'
 import {breakTile,pruneRoof} from '../src/game/structure.js'
+import {PLAIN} from '../src/game/window-holes.js'
+import {exterior} from '../src/game/tower-parts.js'
+import {floorPlan} from '../src/game/floor-plan.js'
 import {STORE_BLAST} from '../src/game/areas/fort-works.js'
 
 const entry=AREAS.find(a=>a.id==='fort'),half=7.5
@@ -144,7 +147,11 @@ test('the places have names, and every word is on the list of signs',()=>{
 test('barracks have ordinary windows at the street and a roof that comes down in bays',()=>{
   const b=fort().towers.find(b=>b.name==='ALPHA HOUSE')
   assert.ok(b.plain&&b.residential)
-  for(const t of b.rows[0].tiles)for(const a of t.parts)if(a.mat>=10&&a.mat<16)assert.equal(Math.floor(a.param),65)
+  for(const t of b.rows[0].tiles)for(const a of t.parts)if(a.mat>=10&&a.mat<16)assert.equal(Math.floor(a.param),64+PLAIN)
+  // From afar the street storey is a panel of its own, with the same windows.
+  const walls=exterior(b,true).filter(a=>a.mat>=10&&a.mat<16),low=walls.filter(a=>a.p.y<b.base+H)
+  assert.ok(low.length===4&&low.every(a=>a.param===64+PLAIN&&a.s.y===H))
+  assert.ok(walls.length===8&&walls.filter(a=>a.p.y>b.base+H).every(a=>a.param===65&&a.s.y===H*(b.levels-1)))
   // Each bay of the length has its own two sheets of roof.
   const middle=b.z,sheets=b.crown.filter(a=>a.shape==='fortSheet')
   assert.equal(sheets.length,b.nx*2)
@@ -154,6 +161,14 @@ test('barracks have ordinary windows at the street and a roof that comes down in
   assert.ok(lost.length&&lost.every(t=>breakTile(top,t)))
   assert.ok(pruneRoof(b,top).some(a=>a===sheet))
   assert.equal(b.crown.filter(a=>a.shape==='fortSheet').length,b.nx*2-1)
+})
+
+test('the front doors open, and behind the plain windows nobody runs a shop',()=>{
+  for(const b of fort().towers){
+    const plan=floorPlan(b),front=b.name==='HEADQUARTERS'?1:0
+    assert.ok(plan.doors.some(d=>d.side===front),b.name+' has no door at the front')
+    for(let f=0;f<b.levels;f++)assert.ok(plan.rooms(f).every(r=>r.use!=='shop'),`${b.name} sells something on storey ${f}`)
+  }
 })
 
 test('one magazine that goes up takes all six along',()=>{

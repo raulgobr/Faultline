@@ -5,6 +5,9 @@ import {hash12} from '../render/block-walls.js'
 // and daylight as the rooms receive it. The same numbers as facadeLayout in
 // render/materials/facade-layout.js, which draws the windows.
 const BAY=5.2
+// The number of a street storey that has windows instead of shops. Towers with
+// `plain` carry it in the panes of their ground floor, see facade-layout.js.
+export const PLAIN=63
 export const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 // Openings in a bay, half the wall between two of them, height of sill and
 // lintel over the floor.

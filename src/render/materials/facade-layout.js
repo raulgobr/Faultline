@@ -8,6 +8,7 @@ struct Site{
   int family;      // one of the constants above
   bool brick;      // apartment house, also on its shop floor
   float level;     // storey, 0 at the street
+  bool plain;      // street storey with the windows of the storeys above
   float lot;       // building number
   float bay;       // room address: 36 per building
   vec4 luck;       // four random numbers of the building
@@ -52,9 +53,11 @@ float over(float d,float h){return clamp(d/(2.*h)+.5,0.,1.);}
 Site facadeSite(){
   Site a;
   float part=floor(seed),key=floor(part/1024.),low=mod(part,128.);
-  a.level=mod(low,64.)+floor(uv.y);
+  a.level=mod(low,64.);
+  a.plain=a.level>62.5;   // see PLAIN in window-holes.js
+  a.level=(a.plain?0.:a.level)+floor(uv.y);
   a.brick=low>=64.;
-  a.family=a.brick&&a.level>.5?BRICKWORK:int(id)-10;
+  a.family=a.brick&&(a.plain||a.level>.5)?BRICKWORK:int(id)-10;
   a.along=paneAxis;
   a.up=cross(N,paneAxis)*sign(face.z);
   a.bay=mod(key,4096.)-1.+floor(uv.x)*floor(dot(paneAxis.xz,vec2(6.,1.))+.5);
