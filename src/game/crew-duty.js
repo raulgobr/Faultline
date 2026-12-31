@@ -1,5 +1,5 @@
 import {vec} from './common.js'
-import {MOOD,begin,interrupt} from './crowd-mood.js'
+import {MOOD,begin,interrupt,letGo} from './crowd-mood.js'
 
 // What dismounted crews do when there is nothing to hose down or to shoot at.
 // Firefighters treat the injured first and then search the ruins. Officers
@@ -8,14 +8,15 @@ const {TREATING,SEARCHING,GUARDING,FALLEN,LIMPING}=MOOD
 const THINK=.55,PATIENTS=26,RUINS=48,SEEN_FROM=95
 const REACH_IN=14,GIVE_UP=40
 const sq=(x,z)=>x*x+z*z
-const hurt=a=>a.mood===LIMPING&&a.limp>.4||a.mood===FALLEN&&a.down>1
+const hurt=a=>a.role==='civilian'&&(a.mood===LIMPING&&a.limp>.4||a.mood===FALLEN&&a.down>1)
 
 // ---- First aid, for firefighters and paramedics
 
-// Visitor for the live grid: the closest person who needs a hand.
+// Visitor for the live grid: the closest person who needs a hand. They take
+// over from a passer-by, and leave everybody else to those who are there.
 const ward={p:null,best:0,patient:null,now:0,fits:hurt}
 function triage(b){
-  if(b.role!=='civilian'||b.partner||b.panic>0&&b.down<=0||b.unreached>ward.now)return
+  if(b.partner&&b.partner.role!=='civilian'||b.panic>0&&b.down<=0||b.unreached>ward.now)return
   const d2=sq(b.p.x-ward.p.x,b.p.z-ward.p.z)
   if(d2<ward.best&&ward.fits(b)){ward.best=d2;ward.patient=b}
 }
@@ -31,6 +32,7 @@ export function nearestPatient(crowd,p,range=PATIENTS,fits=hurt){
   return b
 }
 export function lookAfter(a,b){
+  letGo(b)
   a.partner=b
   b.partner=a
   a.patience=REACH_IN

@@ -102,6 +102,8 @@ test('G008 an angled loose or held slab intercepts fire just in front of the pla
   const loose=(z,s,mass)=>{
     const o={kind:'rubble',rubble:true,p:vec(0,1.62,z),q:rot(0,.27),s,mass}
     physics.attach(o)
+    // Rays meet loose pieces from the step after they came.
+    physics.step()
     return o
   }
   loose(6,vec(.16,.19,.14),.02)
@@ -131,6 +133,7 @@ test('G008 a near miss on the far side of a slab cannot reach through its thickn
   r.level=4
   const slab={kind:'rubble',rubble:true,p:vec(.34,1.62,0),q:rot(),s:vec(.16,3,5),mass:2}
   physics.attach(slab)
+  physics.step()
   const start=vec(.69,1.62,5)
   assert.ok(!physics.responseRay(start,FORWARD,10))
   r.launch({kind:'apc'},start,FORWARD,112,0)

@@ -226,8 +226,10 @@ export async function ambulance(stage){
     await look()
     await stage.shoot('stretcher')
   }
-  stage.check(await step('loaded',26,u=>u.loaded),'somebody is taken aboard')
-  stage.check(await step('leaves',26,u=>u.leaving),'it drives away')
+  // They treat, carry and roll for half a minute before the doors close.
+  const taken=await step('loaded',45,u=>u.loaded||u.leaving)
+  stage.check(taken?.loaded,'somebody is taken aboard',taken?'it leaves empty':'not within 45 s')
+  stage.check(await step('leaves',30,u=>u.leaving),'it drives away')
   await look()
   await stage.shoot('leaving')
   stage.note(times.join(', '))

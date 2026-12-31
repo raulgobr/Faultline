@@ -31,7 +31,9 @@ export class Visitor{
     this.player.move(stepSize,this.input,arena)
     arena.indoors.step(stepSize)
     arena.rebuild()
-    arena.physics.sync()
+    // A whole step of the solver as in the game. After a few steps of no
+    // length its search tree can lose a floor until the next one.
+    arena.physics.step()
   }
   // Steps of the whole city, with everything that falls and rolls in it.
   live(steps,each=null,weapon=null){
@@ -72,6 +74,12 @@ export class Visitor{
   }
 }
 
+// Where to walk through a door. A column may stand in the middle of a wide
+// opening.
+export function gap({pillars},{p,dir}){
+  if(!pillars.some(a=>Math.hypot(a.x-p.x,a.z-p.z)<1))return p
+  return p.clone().addScaledVector(vec(dir.z,0,dir.x),1.4)
+}
 // Doors to pass from the street to the landing of the stairs, room by room.
 export function route(b,f=0){
   const plan=floorPlan(b),rooms=plan.rooms(f),{core}=plan
@@ -81,7 +89,7 @@ export function route(b,f=0){
   while(queue.length){
     const {room,way}=queue.shift()
     for(const door of room.doors)if(!door.street){
-      const next=[...way,{p:door.p,dir:door.dir}],beyond=door.p.clone().addScaledVector(door.dir,.5)
+      const next=[...way,{p:gap(plan,door),dir:door.dir}],beyond=door.p.clone().addScaledVector(door.dir,.5)
       if(Math.abs(beyond.x-core.x)<core.w/2&&Math.abs(beyond.z-core.z)<core.d/2)return next
       const other=rooms.find(r=>r!==room&&!seen.has(r)&&inside(r,beyond))
       if(other){seen.add(other);queue.push({room:other,way:next})}
@@ -89,13 +97,20 @@ export function route(b,f=0){
   }
 }
 
-// In the street, five metres in front of the main door.
+// In the street, five metres in front of the main door, or a little aside or
+// nearer where a tree or rubbish stands in the way.
 export function caller(index,{sprint=false}={}){
   const arena=new Arena('free'),b=arena.city.towers[index],plan=floorPlan(b),{door}=plan
-  const him=new Visitor(arena,door.p.clone().addScaledVector(door.dir,5).setY(b.base+FEET+.03))
+  const spots=[[5,0],[5,1.6],[5,-1.6],[5,3],[5,-3],[2.1,0],[2.1,1.4],[2.1,-1.4]]
+    .map(([out,k])=>door.p.clone().addScaledVector(door.dir,out).add(vec(door.dir.z*k,0,door.dir.x*k)).setY(b.base+FEET+.03))
+  const open=p=>arena.physics.walker.free(p.clone().setY(p.y-.74))&&[-1.2,-.4].every(y=>{
+    const from=p.clone().setY(p.y+y),way=door.p.clone().setY(from.y).sub(from)
+    return [-.45,-.3,-.15,0,.15,.3,.45].every(k=>!arena.physics.ray(from.clone().add(vec(way.z*k/way.length(),0,-way.x*k/way.length())),way.clone().normalize(),way.length()-1.2,null,true))
+  })
+  const start=spots.find(open)??spots[0],him=new Visitor(arena,start)
   him.sprint=sprint
   him.stand(40)
-  return {arena,b,plan,him}
+  return {arena,b,plan,him,start}
 }
 // In the middle of a room with windows on this floor, or in one of this use.
 export function guest(index,f,fits=r=>r.use!=='corridor'&&r.use!=='bath'&&r.windows.length>0){

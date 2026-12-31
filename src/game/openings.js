@@ -5,9 +5,9 @@
 import {H,ID,MAT as M,part,placed,vec} from './common.js'
 import {entrances,floorPlan} from './floor-plan.js'
 import {Well,carveBox,stairHead} from './stairs.js'
+import {isPane} from './window-holes.js'
 
 const frame=0x2c3438, pane=0x9db4bb, metal=0x636c6d
-const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 const quarter=a=>Math.abs(a.q.x)+Math.abs(a.q.z)<1e-6
 
 // The bays with a street door, found once. Their parts have a collider of
@@ -32,18 +32,20 @@ export function gatesOf(b){
 }
 
 // The parts of an entrance with its passage cut free, and the two leaves.
+// Notes for each of them which part of the closed bay it was made from.
 function cutGate(gate){
-  const {tile,hole,door}=gate,parts=[]
+  const {tile,hole,door}=gate,parts=[],origin=gate.origin=new Map()
+  const add=(from,...made)=>{for(const a of made){origin.set(a,from);parts.push(a)}}
   const glazing=tile.parts.find(a=>a.mat===M.GLASS&&a.param===3&&
     (door.side%2?Math.abs(a.p.z-door.p.z)<.3&&Math.sign(a.p.x-tile.p.x)===door.dir.x:Math.abs(a.p.x-door.p.x)<.3&&Math.sign(a.p.z-tile.p.z)===door.dir.z))
   for(const a of tile.parts){
     if(a===glazing)continue
     const pieces=a.shape==='box'&&quarter(a)?carveBox(a,hole):null
-    if(!pieces)parts.push(a)
+    if(!pieces)add(a,a)
     else if(gate.front(a)){
       const shift=(door.side%2?door.p.z-a.p.z:door.p.x-a.p.x)*(door.side===0||door.side===3?1:-1)
-      parts.push({...a,shape:Math.abs(shift)<.05?'gate':shift>0?'gateA':'gateB',solids:pieces})
-    }else if(!a.cosmetic&&!a.detail)parts.push(...pieces)
+      add(a,{...a,shape:Math.abs(shift)<.05?'gate':shift>0?'gateA':'gateB',solids:pieces})
+    }else if(!a.cosmetic&&!a.detail)add(a,...pieces)
   }
   if(!glazing)return parts
   // Posts, transom and side lights stay. The leaves move behind the lights.
@@ -59,8 +61,19 @@ function cutGate(gate){
   if(s.y-high>.3)local.push(part(0,(s.y+high)/2,0,w-.1,s.y-high-.1,.03,pane,M.GLASS,ID,'box',3))
   gate.foot=vec(p.x,p.y-s.y/2,p.z)
   gate.q=q
-  parts.push(...placed(local,gate.foot,q))
+  add(glazing,...placed(local,gate.foot,q))
   return parts
+}
+// The closed bay again. What happened to it while it stood open stays: windows
+// without glass, torn edges, pits, and columns that were shot to pieces.
+function sealed({tile,closed,origin}){
+  const cut=new Set(origin.values()),left=new Map()
+  for(const a of tile.parts)if(origin.has(a))left.set(origin.get(a),a)
+  const whole=closed.filter(a=>left.has(a)||!cut.has(a)).map(a=>{
+    const glassEdge=left.get(a)?.glassEdge
+    return glassEdge===a.glassEdge||glassEdge===undefined?a:{...a,glassEdge}
+  })
+  return whole.concat(tile.parts.filter(a=>!origin.has(a)))
 }
 
 // One leaf, drawn around the middle of its lower edge.
@@ -137,7 +150,7 @@ export function openTower(b){
   for(const gate of gatesOf(b).values()){
     if(!gate.tile.alive||b.rows[0]?.tiles[gate.door.i*b.nz+gate.door.j]!==gate.tile)continue
     gate.closed=gate.tile.parts
-    gate.opened=gate.tile.parts=cutGate(gate)
+    gate.tile.parts=cutGate(gate)
   }
   const at=b.head?b.crown.indexOf(b.head.leaf):-1
   if(at>=0){
@@ -150,9 +163,9 @@ export function openTower(b){
 export function closeTower(b){
   b.well=null
   for(const gate of gatesOf(b).values()){
-    // A bay that has changed since keeps what it has now.
-    if(gate.closed&&gate.tile.parts===gate.opened)gate.tile.parts=gate.closed
-    gate.closed=gate.opened=null
+    // A bay that has fallen out keeps what it has now.
+    if(gate.closed&&gate.tile.alive)gate.tile.parts=sealed(gate)
+    gate.closed=gate.origin=null
     gate.gap=gate.wide=0
   }
   if(b.head?.open){

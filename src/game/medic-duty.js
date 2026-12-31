@@ -4,7 +4,7 @@ import {newBag} from './medic-gear.js'
 import {nearestPatient,lookAfter,release,relieve,TREATED,LOST} from './crew-duty.js'
 import {StretcherTeam} from './medic-stretcher.js'
 import {ride} from './medic-rider.js'
-import {HALF,BEHIND,WIDE,near,sq} from './medic-steps.js'
+import {HALF,BEHIND,WIDE,near,sq,lag} from './medic-steps.js'
 import {goOut,goOn,exits} from './medic-way.js'
 import {rescue} from './wounded.js'
 
@@ -12,7 +12,9 @@ import {rescue} from './wounded.js'
 // home. `phase` and `job` are methods: what the vehicle is about, and what the
 // two do while it stands there. They work on one patient at a time, together.
 const {TREATING,SHELTERING}=MOOD
-const THINK=.45,REACH=44,COVER=2.2,SEATS=2
+const THINK=.45,COVER=2.2,SEATS=2,TURNS=[0,1,-1]
+// Metres from the ambulance: as far as it may have to stop from the scene.
+export const REACH=62
 // Seconds: the longest stay, a look around before they give up, how long it
 // has to be quiet, and how long they put up with the noise.
 const STAY=140,LINGER=6,QUIET=4.5,NOISE=35,DUCK=.55
@@ -30,9 +32,11 @@ const upright=({q})=>q.x*q.x+q.z*q.z<.12
 const spot=vec(),aside=vec(),inverse=quat()
 
 // Grades of an injury are in wounded.js. A graze stops bleeding by itself, and
-// somebody who only limps can walk to the ambulance.
+// somebody who only limps can walk to the ambulance. Police officers and
+// firefighters are bandaged between two tasks, and go on with their duty.
+const ON_DUTY={patrol:true,engine:true}
 export const isGrave=b=>b.injury?.severity>=3
-export const needsHelp=b=>b.role==='civilian'&&!b.indoor&&!b.airborne&&!b.carried&&b.p.y<3&&
+export const needsHelp=b=>(b.role==='civilian'||ON_DUTY[b.role]&&!b.aiming&&!b.jet)&&!b.indoor&&!b.airborne&&!b.carried&&b.p.y<3&&
   (isGrave(b)||(b.injury&&!b.injury.treated?b.injury.severity>1||b.injury.bleeding>.1:b.limp>.4))
 
 export class Care extends StretcherTeam{
@@ -79,6 +83,11 @@ export class Care extends StretcherTeam{
     this.job=job
     this.began=t
     this.result=0
+    this.letGo()
+  }
+  letGo(){
+    if(this.lead)this.lead.tow=0
+    if(this.mate)this.mate.tow=0
   }
 
   // ---- What the vehicle is about
@@ -136,6 +145,7 @@ export class Care extends StretcherTeam{
   goHome(t){
     this.phase=this.boarding
     this.began=t
+    this.letGo()
     if(!this.onFoot&&upright(this.u))return
     const {u,crowd,fear}=this
     for(const a of u.crew)if(!a.dead&&a.unit===u){
@@ -189,6 +199,7 @@ export class Care extends StretcherTeam{
     this.leaveAlone()
     this.sendAway()
     this.packUp()
+    this.letGo()
     for(const a of [this.lead,this.mate])if(a)a.goal=null
     this.done=true
   }
@@ -206,6 +217,7 @@ export class Care extends StretcherTeam{
       if(b){
         interrupt(lead)
         lookAfter(lead,b)
+        lead.patience+=lead.p.distanceTo(b.p)*.25
         b.transient=undefined
         return this.workOn(b,this.tend,t)
       }
@@ -242,9 +254,7 @@ export class Care extends StretcherTeam{
       if(lead.partner)release(lead)
       return this.enter(this.seek,t)
     }
-    aside.set(b.p.x-lead.p.x,0,b.p.z-lead.p.z)
-    if(aside.lengthSq()<.01)aside.set(1,0,0)
-    this.go(this.mateGoal,aside.setLength(.85).add(b.p),3.7,.3,TREATING,b.p)
+    this.go(this.mateGoal,this.opposite(b),3.7,.3,TREATING,b.p)
     if(this.result!==TREATED)return
     rescue(crowd,b)
     if(isGrave(b)&&!this.onFoot){
@@ -255,9 +265,18 @@ export class Care extends StretcherTeam{
     relieve(b)
     release(lead)
     this.patient=null
-    if(this.onFoot)return this.enter(this.seek,t)
+    if(this.onFoot||ON_DUTY[b.role])return this.enter(this.seek,t)
     this.invite(b)
     this.enter(this.walk,t)
+  }
+  // Across from the first one, or at one end of whoever lies against a wall.
+  opposite(b){
+    const {lead}=this,x=b.p.x-lead.p.x||.01,z=b.p.z-lead.p.z
+    for(const turn of TURNS){
+      aside.set(turn?-z*turn:x,0,turn?x*turn:z).setLength(.85).add(b.p)
+      if(this.free(aside))break
+    }
+    return aside
   }
   // They come along, so for a while they walk like one of the crew.
   invite(b){
@@ -278,7 +297,8 @@ export class Care extends StretcherTeam{
     if(near(mate,this.mateGoal)||t>this.began+9)this.open=true
     this.go(this.guestGoal,this.at(0,STEP),1.45,.35)
     // The helper is on the right, where the arms of the two poses meet.
-    this.go(this.leadGoal,spot.set(b.p.x-b.face.z*.5,0,b.p.z+b.face.x*.5),2.6,.05)
+    const {x,z}=b.face,on=lag(b.speed)
+    this.go(this.leadGoal,spot.set(b.p.x-z*.5+x*on,0,b.p.z+x*.5+z*on),2.6,.05)
     const late=t>this.began+45
     if(!late&&(!near(b,this.guestGoal)||this.angle<WIDE-.2))return
     if(!this.climbIn(b,dt))return
@@ -331,6 +351,7 @@ export class Care extends StretcherTeam{
     if(!this.hiding){
       this.hiding=true
       this.scared=t
+      this.letGo()
       if(this.job===this.tend)this.leaveAlone()
       this.sendAway()
     }

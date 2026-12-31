@@ -15,6 +15,7 @@ const DOORSTEP=12, BRUSH=3, LEAVE=40  // metres: to a door, to a wall, and away
 const SEEN=150, KEPT=5                // a hole shows the rooms behind it from afar: metres, storeys
 const TOWERS=2                       // open at the same time
 const FEET=1.64, SLIDE=7, PACE=1.9   // leaves move when he is this near a door
+const CALLER=2.4                     // and when a soldier is this near
 const LOOK=6                         // steps between two looks around
 const ROOMS=5                        // furnished in one step
 const plaster=0xd9d5cb
@@ -135,10 +136,17 @@ export class Indoors{
     }
     if(!place)this.ride.place=null
   }
+  // Doors open for the player, and for soldiers who go in after him.
+  visited(b,p){
+    const men=this.arena.crowd?.army?.men
+    if(men?.length)for(const a of men)
+      if(a.soldier?.inside===b&&Math.abs(a.p.x-p.x)<CALLER&&Math.abs(a.p.z-p.z)<CALLER)return true
+    return false
+  }
   slide(o,eye,dt){
     if(o.phase===CUT)return
     for(const gate of gatesOf(o.b).values()){
-      const {p}=gate.door,wide=Number(Math.abs(eye.y-p.y)<5&&Math.hypot(eye.x-p.x,eye.z-p.z)<SLIDE)
+      const {p}=gate.door,wide=Number(Math.abs(eye.y-p.y)<5&&Math.hypot(eye.x-p.x,eye.z-p.z)<SLIDE||this.visited(o.b,p))
       if(gate.gap===wide||!gate.tile.alive)continue
       if(gate.wide!==wide){
         gate.wide=wide
@@ -265,7 +273,7 @@ export class Indoors{
     const s=o.storeys.get(f)
     for(const c of s.colliders)if(c)this.arena.physics.release(c)
     s.colliders.length=0
-    if(s.wreckage)this.keep(s)
+    if(s.wreckage||s.gone)this.keep(s)
     o.storeys.delete(f)
     this.storeys.delete(s)
     this.arena.storeys=[...this.storeys]

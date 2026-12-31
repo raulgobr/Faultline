@@ -32,7 +32,7 @@ export const roomShells=[
   before('desk','desk',2,2.4,{low:.7}),spot('desk-0','desk'),stand('desk'),...shell(8),spot('desk-1','desk'),{tick:60},...shell(60),spot('desk-2','desk'),spot('desk-near','desk-near'),
   {eval:open(26,2)},
   before('sofa','sofa',0,2.4),spot('sofa-0','sofa'),stand('sofa'),...shell(8),spot('sofa-1','sofa'),{tick:60},...shell(60),spot('sofa-2','sofa'),
-  before('bed','bed',0,2.6),spot('bed-0','bed'),stand('bed'),...shell(8),spot('bed-1','bed'),{tick:60},...shell(60),spot('bed-2','bed')
+  before('bed','bedding',0,2.6),spot('bed-0','bed'),stand('bed'),...shell(8),spot('bed-1','bed'),{tick:60},...shell(60),spot('bed-2','bed')
 ]
 // From the street: a tower that nobody has entered, then the same hole from
 // close by, where the real storey stands open.

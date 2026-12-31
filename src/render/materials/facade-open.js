@@ -38,7 +38,7 @@ void openInside(inout Surface s,Site a,Opening o,vec2 spot,vec2 span,vec2 hm,flo
   if(o.rail>0.)glass*=1.-over(.034-abs(rear.y+o.mid.y-o.rail),hm.y);
   vec3 wall=s.albedo;
   float nv=clamp(dot(N,V),.02,1.),fres=f0+(1.-f0)*pow(1.-nv,5.),keep=mix(1.,paneInner(fres),real);
-  if(ign(gl_FragCoord.xy,frameIndex)<glass*(1.-keep))discard;
+  if(ign(gl_FragCoord.xy,quality>.5?frameIndex:0.)<glass*(1.-keep))discard;
   float side=mouth-back,trim=back-glass,rest=max(1.-glass*(1.-keep),.02);
   // Sides of the opening, and a sill of stone at the bottom.
   if(side>max(trim,1.-mouth)&&side>glass*keep){

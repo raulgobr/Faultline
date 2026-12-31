@@ -2,6 +2,8 @@
 // Pictures of the people from the final files, posed by the game's own code.
 // Usage: node tools/people/view.mjs [--dir=src/assets] [--out=people.jpg] [--names=a,b] [--shot=body|face|hands|poses|levels|far|line]
 //        [--poses=rest,walk,sit] [--level=0] [--yaw=0,40,180] [--w=360] [--h=640] [--plain=1] [--shade=1] [--gap=.85]
+//        [--at=1.4 (height to look at)] [--far=1 (distance)] [--fov=30]
+// Several sheets in one run: --plan=sheets.json, a list of such options, for example [{"out":"a.jpg","shot":"face"}].
 import {spawn} from 'node:child_process'
 import {createServer} from 'node:http'
 import {createReadStream,existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
@@ -12,7 +14,7 @@ import {fileURLToPath} from 'node:url'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..')
 const args=Object.fromEntries(process.argv.slice(2).filter(a=>a.startsWith('--')).map(a=>{
   const [k,v]=a.slice(2).split('=');return [k,v??'1']}))
-const folder=resolve(root,args.dir||'src/assets'),out=resolve(args.out||'people.jpg')
+const folder=resolve(root,args.dir||'src/assets'),sheets=args.plan?JSON.parse(readFileSync(args.plan,'utf8')).map(s=>({...args,...s})):[args]
 const type={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.webp':'image/webp'}
 const server=createServer((ask,answer)=>{
   const path=decodeURIComponent(new URL(ask.url,'http://x').pathname)
@@ -23,7 +25,7 @@ const server=createServer((ask,answer)=>{
 })
 await new Promise(done=>server.listen(0,'127.0.0.1',done))
 
-function shots(names){
+function shots(names,args){
   const list=(args.names||'').split(',').filter(Boolean),chosen=list.length?list:names
   const poses=(args.poses||'rest').split(','),yaws=(args.yaw||'0').split(',').map(v=>v*Math.PI/180),level=Number(args.level||0)
   const plain=Number(args.plain||0),out=[]
@@ -42,6 +44,11 @@ function shots(names){
     else if(kind==='far')for(const [l,d] of [[0,2],[0,5],[1,12],[2,30]])add([{name,pose:poses[0],yaw:yaws[0],level:l}],{eye:[0,1.65,d],look:[0,d<3?1.25:.95,0],fov:d<3?60:Math.min(30,110/d)})
     else for(const pose of poses)for(const yaw of yaws){
       const one=[{name,pose,yaw,level}]
+      if(args.at){
+        const at=Number(args.at),up=Number(args.up||0)
+        add(one,{eye:[0,at+up,Number(args.far||1)],look:[0,at,0],fov:Number(args.fov||30),reach:1.1})
+        continue
+      }
       if(kind==='face')add(one,{eye:[0,1.66,Number(args.far||1.05)],look:[0,1.62,0],fov:22,reach:.8})
       else if(kind==='hands')add(one,{eye:[Math.sin(yaw)*0+.0,.85,1.3],look:[0,.8,0],fov:28,reach:.8})
       else add(one,body)
@@ -90,10 +97,12 @@ try{
   await send('Runtime.enable');await send('Page.enable')
   await send('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/tools/people/view.html`})
   for(let i=0;i<100&&!await evaluate('!!window.viewer').catch(()=>false);i++)await new Promise(d=>setTimeout(d,100))
-  const names=await evaluate(`viewer.load('/people')`),list=shots(names)
-  const columns=Number(args.columns||Math.min(list.length,8))
-  const picture=await evaluate(`viewer.sheet(${JSON.stringify(list)},${columns})`)
-  writeFileSync(out,Buffer.from(picture.split(',')[1],'base64'))
-  console.log(out,list.length,'pictures')
+  const names=await evaluate(`viewer.load('/people')`)
+  for(const sheet of sheets){
+    const list=shots(names,sheet),columns=Number(sheet.columns||Math.min(list.length,8)),out=resolve(sheet.out||'people.jpg')
+    const picture=await evaluate(`viewer.sheet(${JSON.stringify(list)},${columns})`)
+    writeFileSync(out,Buffer.from(picture.split(',')[1],'base64'))
+    console.log(out,list.length,'pictures')
+  }
   await close(0)
 }catch(error){await fail(error)}

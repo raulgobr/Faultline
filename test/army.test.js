@@ -122,3 +122,54 @@ test('ARMY-09 below five stars the soldiers withdraw and put nobody in their pla
   assert.ok(men.every(a=>!a.soldier&&!a.crouch&&!a.prone&&!a.lean))
   assert.ok(!c.army.squads.length)
 })
+
+test('ARMY-10 a squad stays in its truck on the deck of a landing craft and on a bridge',t=>{
+  const s=armyScene(t),{r,run}=s,u=s.truck(1.9,-70)
+  u.aboard={}
+  run(8)
+  assert.equal(s.army.men.length,0)
+  // Ashore it stands still for a moment before it drives on. That is no jam.
+  u.aboard=null
+  u.stopped=false
+  u.route=null
+  run(3)
+  assert.equal(s.army.men.length,0)
+  run(3)
+  assert.ok(s.army.men.length>0)
+  const b=s.truck(400,-56)
+  r.lastKnown.set(380,1.67,-56)
+  run(6)
+  assert.equal(b.squad.aboard,8)
+})
+
+test('ARMY-11 in stop-and-go traffic the squad gets off and walks, on a free road it stays seated',t=>{
+  const s=armyScene(t),{run}=s,u=s.truck(1.9,-88)
+  u.stopped=false
+  u.route=null
+  // Every three seconds the queue moves on by one length.
+  const creep=time=>{
+    u.speed=s.arena.time<u.holdUntil?0:time%3<1?3:0
+    u.p.z+=u.speed*dt
+  }
+  run(15,creep)
+  assert.equal(s.army.men.length,8)
+  const b=s.truck(-54,-110)
+  b.stopped=false
+  b.route=null
+  b.speed=6
+  run(12,()=>{b.p.z+=b.speed*dt})
+  assert.equal(b.squad.aboard,8)
+})
+
+test('ARMY-12 the convoy sets off before a tank that is called at the same time',t=>{
+  const {r,run}=armyScene(t),calls=[],deploy=r.deploy.bind(r)
+  r.dispatch=0
+  r.deploy=(kind,...rest)=>{
+    const u=deploy(kind,...rest)
+    if(u)calls.push(kind)
+    return u
+  }
+  run(20)
+  assert.ok(calls.includes('tank'))
+  assert.ok(calls.lastIndexOf('truck')<calls.indexOf('tank'),calls.join(' '))
+})

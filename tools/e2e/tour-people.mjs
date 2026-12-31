@@ -18,6 +18,18 @@ const chest=id=>{
   const a=__tour.run().arena.crowd.people.find(a=>a.id===id)
   return a&&!a.dead?[a.p.x+(a.v?.x??0)*.1,a.p.y+1.12*(a.style?.size??1),a.p.z+(a.v?.z??0)*.1]:null
 }
+// Where a shot hits somebody: at the chest, or lower once they lie there. Null
+// when a wall, a tree or somebody else is in the way.
+export const target=id=>{
+  const {arena:{crowd},player:{eye}}=__tour.run(),a=crowd.people.find(a=>a.id===id)
+  if(!a||a.dead||a.indoor)return null
+  const size=a.style?.size??1,from=[eye.x,eye.y,eye.z]
+  const y=[1.12,.75,.45,.2].map(y=>a.p.y+y*size).find(y=>{
+    const dir=eye.clone().set(a.p.x-eye.x,y-eye.y,a.p.z-eye.z),far=dir.length()
+    return crowd.personRay(eye,dir.normalize(),far+1)?.person===a&&__tour.clear(from,[a.p.x,y,a.p.z])
+  })
+  return y===undefined?null:[a.p.x+(a.v?.x??0)*.1,y,a.p.z+(a.v?.z??0)*.1]
+}
 const bodies=ids=>__tour.run().arena.crowd.people.filter(a=>a.dead&&ids.includes(a.id))
   .map(a=>({...__tour.person(a),coat:a.style?.coat}))
 const alive=id=>!!__tour.run().arena.crowd.people.find(a=>a.id===id&&!a.dead)
@@ -37,31 +49,50 @@ export const tools={1:'impulse',2:'cutter',5:'50 mm gun',6:'katana',7:'chainsaw'
 const blades=[6,7,8]
 const RED=0x94372c // a coat of the wardrobe that would pass for blood
 const LASTING=16   // seconds
-// Go for one person with one tool. Returns who died of it.
+// Go for one person with one tool. Returns who died of it, with the place of the
+// last blow, or what came of it instead.
 async function attack(stage,slot){
   const {hands}=stage,blade=blades.includes(slot)
   await hands.equip(slot)
-  let [who]=await stage.ask(around,blade?40:26)
-  if(!who)return null
-  const {time}=await stage.state(),end=time+(blade?11:7)
+  let [who]=await stage.ask(around,40),tries=0
+  if(!who)return {why:'nobody within 40 m'}
+  const {time}=await stage.state(),end=time+(blade?11:9)
   const after=(near,seconds,pitch=0)=>hands.walkTo(()=>stage.ask(chest,who.id),{near,seconds,pitch,keys:['ShiftLeft','KeyW']})
   if(blade)await after(1.45,6)
+  else if(who.d>20)await after(16,4)
+  const turnTo=async reach=>{
+    const [next]=await stage.ask(around,reach)
+    if(next)who=next
+  }
   while((await stage.ask(alive,who.id))&&(await stage.state()).time<end){
     if(blade){
       // They leap aside or run. Whoever is nearest now is next.
-      const [next]=await stage.ask(around,5)
-      if(next)who=next
+      await turnTo(5)
       if(!await hands.follow(chest,who.id))break
+      tries++
       // An axe needs half a second to come down. Stay on their heels with it.
       await hands.fire(slot===7?700:300,()=>after(.9,slot===7?1.2:.9,-.2))
       await stage.wait(.3)
       continue
     }
-    if(!await hands.follow(chest,who.id))break
-    await hands.fire(slot===5?220:slot===2?260:70)
+    const p=await hands.follow(target,who.id)
+    if(!p){
+      // Round a corner, or behind somebody. Whoever stands free now is next.
+      if(await stage.ask(alive,who.id))await turnTo(40)
+      await stage.wait(.1)
+      continue
+    }
+    who={...who,p}
+    tries++
+    // Three rounds at somebody who runs need a gun that turns with them.
+    await hands.fire(slot===2?260:70,slot===5?()=>trail(stage,who.id):undefined)
     await stage.wait(slot===1||slot===9?.35:.15)
   }
-  return await stage.ask(alive,who.id)?null:who
+  return await stage.ask(alive,who.id)?{why:tries+' tries'}:who
+}
+async function trail(stage,id){
+  await stage.wait(.05)
+  for(let i=0;i<4;i++)await stage.hands.follow(target,id)
 }
 
 export async function people(stage){
@@ -74,12 +105,12 @@ export async function people(stage){
   const slots=(await stage.ask(()=>__tour.run().arena.cooldowns.length))>8?[6,8,9,5]:[6,8,5]
   for(const slot of slots){
     let hit=await attack(stage,slot)
-    if(!hit&&!(await stage.ask(around,40)).length){
+    if(hit.why&&!(await stage.ask(around,40)).length){
       // The street is empty by now. Go where the others are.
       await hands.jumpTo(...(await stage.ask(crowdSpot)).spot)
       hit=await attack(stage,slot)
     }
-    if(!stage.check(hit,'killed with the '+tools[slot]))continue
+    if(!stage.check(!hit.why,'killed with the '+tools[slot],hit.why))continue
     killed.push(hit.id)
     if(killed.length===1){
       first={time:(await stage.state()).time,eye:(await stage.state()).eye}
@@ -99,7 +130,7 @@ export async function people(stage){
   await stage.shoot('later')
 }
 // Stand over the body, look for blood, and see that it stays where it fell.
-async function lying(stage,{id}){
+async function lying(stage,{id,p}){
   const {hands}=stage
   await stage.wait(2.2)
   const [body]=await stage.ask(bodies,[id]),slot=(await stage.state()).weapon+1
@@ -110,17 +141,39 @@ async function lying(stage,{id}){
   if(stage.distance(eye,body.p)>3.4)await hands.walkTo(body.p,{near:2.4,seconds:5})
   await hands.aim([body.p[0],body.p[1]+.12,body.p[2]],150)
   await stage.wait(.5)
-  const {image}=await stage.shoot('body'),red=share(image,bloody,[.33,.3,.34,.36])*100
+  const {image}=await stage.shoot('body')
   if(body.coat===RED)stage.note('red clothes, blood not measured')
-  else{
-    // Drops beside the body may lie outside the middle of the picture.
-    const marks=await stage.ask(p=>(__tour.run().arena.crowd.blood?.marks??[]).filter(m=>m.w>0&&Math.hypot(m.p.x-p[0],m.p.z-p[2])<2.5).length,body.p)
-    stage.check(red>.1||marks>=3,marks+' stains of blood around it, '+red.toFixed(2)+' % red',red.toFixed(2)+' % red, '+marks+' stains')
-  }
+  else await blood(stage,[p,body.p],image)
   await stage.wait(5)
   const [later]=await stage.ask(bodies,[id])
   stage.check(later&&!later.airborne&&stage.distance(later.p,body.p)<1,'still there 7 s later',later?'moved '+stage.distance(later.p,body.p)+' m':'gone')
   await hands.equip(slot)
+}
+
+// Blood on the ground between the place of the blow and the body: how many
+// stains, and where most of it lies in plain sight.
+export const stains=([a,b])=>{
+  const {arena,player:{eye}}=__tour.run(),x=b[0]-a[0],z=b[2]-a[2],l=x*x+z*z||1
+  const near=(arena.crowd.blood?.marks??[]).filter(({w,p})=>{
+    const k=Math.min(1,Math.max(0,((p.x-a[0])*x+(p.z-a[2])*z)/l))
+    return w>0&&Math.hypot(p.x-a[0]-x*k,p.z-a[2]-z*k)<2.5
+  })
+  const area=m=>near.reduce((sum,n)=>sum+(n.p.distanceTo(m.p)<.8?n.w*n.l:0),0)
+  const [most]=near.filter(({p})=>__tour.clear([eye.x,eye.y,eye.z],[p.x,p.y+.05,p.z])).sort((m,n)=>area(n)-area(m))
+  return {count:near.length,most:most?[most.p.x,most.p.y,most.p.z]:null}
+}
+// Whoever is thrown, or staggers on, leaves most of the blood behind. So look at
+// the body first, and then at the place with most of it.
+async function blood(stage,way,image){
+  const red=image=>share(image,bloody,[.33,.3,.34,.36])*100
+  const {count,most}=await stage.ask(stains,way)
+  let seen=red(image)
+  if(seen<=.1&&most){
+    await stage.hands.aim(most,150)
+    await stage.wait(.4)
+    seen=red((await stage.shoot('blood')).image)
+  }
+  stage.check(seen>.1||!most&&count>2,count+' stains of blood, '+seen.toFixed(2)+' % of the picture red',most?'':'none in sight')
 }
 
 // --- shotgun ------------------------------------------------------------------
@@ -144,6 +197,12 @@ const car=reach=>{
     best={...__tour.thing(c),d,index:arena.cars.indexOf(c),v:Number(c.velocity)||0}
   }
   return best
+}
+// The nearest empty case on the ground.
+const shellCase=()=>{
+  const {arena,player:{eye}}=__tour.run(),{p}=(arena.shotgun?.shells?.list??[]).filter(s=>s.resting&&arena.time-s.bornAt<20)
+    .sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye))[0]??{}
+  return p?[p.x,p.y,p.z]:null
 }
 export async function shotgun(stage){
   const {hands}=stage
@@ -174,7 +233,7 @@ export async function shotgun(stage){
   await stage.wait(.7)
   stage.check((await stage.events(before.time,'shellDrop')).length,'cases dropped')
   const {yaw}=await stage.state()
-  await hands.face(yaw-.5,-1.1,150)
+  if(!await hands.follow(shellCase,null,150))await hands.face(yaw-.5,-1.1,150)
   await stage.shoot('cases')
   // Holding the trigger fires as fast as the pump allows.
   await hands.face(yaw,.1,150)

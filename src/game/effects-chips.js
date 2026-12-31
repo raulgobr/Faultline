@@ -23,13 +23,14 @@ const swarm={
 
 // Small fragments near the player are integrated here: they collide, slide,
 // scar walls and make a sound. Every spray also launches a larger swarm
-// that costs nothing after its first moment.
-export function spray(fx,kind,p,count,spread,speed,normal=null){
+// that costs nothing after its first moment. `look` gives them other colours
+// and a share of their size: {colors,scale}.
+export function spray(fx,kind,p,count,spread,speed,normal=null,look=null){
   const glass=kind==='glass',spark=isLight(kind)
   const speedBias=kind==='ember'?1.3:.24,quality=fx.quality
   const distance=Math.sqrt(p.distanceToSquared(fx.eye)),far=distance>62+quality*22
   if(!fx.software){
-    const [type,more,size,life,colors]=swarm[kind]
+    const [type,more,full,life,own]=swarm[kind],size=look?full.map(v=>v*look.scale):full,colors=look?.colors??own
     const n=Math.min(700,Math.ceil(count*more*(.4+quality*.3)*shardShare(distance,quality)))
     fx.shards.burst(type,p,n,{spread,speed:speed*1.12,normal,up:speedBias,size,life,colors,time:fx.time,craters:fx.craters})
     // Lights without weight have nothing to hit nearby. The swarm carries
@@ -45,8 +46,8 @@ export function spray(fx,kind,p,count,spread,speed,normal=null){
     v.normalize()
     const pos=p.clone().addScaledVector(v,spread*Math.random())
     v.multiplyScalar(speed*rand(.29,1.21))
-    const size=spark?rand(.016,.052):glass?rand(.053,.36):rand(.065,.48)
-    const color=kind==='water'?0xb3d1db:kind==='ion'?CYAN:spark?pick(HOT):glass?pick(GLASS):pick(STONE)
+    const size=(spark?rand(.016,.052):glass?rand(.053,.36):rand(.065,.48))*(look?.scale??1)
+    const color=look?pick(look.colors):kind==='water'?0xb3d1db:kind==='ion'?CYAN:spark?pick(HOT):glass?pick(GLASS):pick(STONE)
     pos.y=Math.max((onLand(pos.x,pos.z)?fx.street(pos):WATER)+.04,pos.y)
     fx.chips.push({
       p:pos,v,s:vec(size,size*rand(.41,1.82),size*(glass?.071:rand(.46,.93))),spark,glass,hot:kind==='slag',kind,color,heavy:false,
