@@ -1,7 +1,7 @@
 // Everything that stands about in the harbour because somebody works there:
 // lorries in the queue, machines, goods, fish boxes.
 import {MAT as M,ID,part,vec} from '../common.js'
-import {barrels,barrier,fishBoxes,forklift,lorry,pallets,reel,shunter,stacker,stall,straddler} from './docks-gear.js'
+import {barrels,barrier,fishBoxes,forklift,lorry,pallets,reel,shunter,stacker,stall,straddler,trailer} from './docks-gear.js'
 import {customs,gate,sheds,sidings,slip} from './docks-plan.js'
 import {container,stack} from './docks-stacks.js'
 
@@ -11,13 +11,14 @@ function machines(kit){
   straddler(kit,-530,16,1,true)
   stacker(kit,-690,-150,3,true)
   stacker(kit,-627,17,1,false)
-  shunter(kit,sidings[0],-150-9.6)
-  shunter(kit,sidings[2],-120+6*14.7+1)
+  shunter(kit,sidings[0],-146+7*14.7-1.4)
+  shunter(kit,sidings[2],-120+6*14.7-1.4)
 }
 // Queue before the gate, lorries under the cranes and in the truck court.
 function traffic(kit){
   const {x,z}=gate
-  for(const [i,row] of [[0,1],[0,2],[1,1],[3,1]])lorry(kit,x-10.5+i*7,z+6-row*21.5+6,0,{loaded:row!==2})
+  for(const i of [0,1,3])lorry(kit,x-10.5+i*7,z-9.5,0)
+  lorry(kit,-604.3,-38,0,{loaded:false})
   lorry(kit,-479,-52,0)
   lorry(kit,-484,22,0,{loaded:false})
   lorry(kit,-645,112,1)
@@ -27,10 +28,15 @@ function traffic(kit){
   lorry(kit,-765,121,0)
   lorry(kit,-752,121,0)
   lorry(kit,-739,121,0,{loaded:false})
+  // Trailers that wait for a tractor, in two rows west of the yard.
+  for(let i=0;i<7;i++){
+    trailer(kit,-732+i*5.2,-78,0,i%3!==1)
+    if(i%2)trailer(kit,-732+i*5.2,-46,2,i!==3)
+  }
 }
 // Boxes of the day that wait on the quay, and refrigerated ones at the market.
 function quayBoxes(kit){
-  for(const [x,z,n] of [[-476,-96,2],[-476,-24,1],[-488,-68,2],[-488,-8,1],[-473,112,1]])
+  for(const [x,z,n] of [[-476,-96,2],[-476,-24,1],[-488,-61,2],[-488,-8,1],[-479,99,1]])
     stack(kit,x,z,Array.from({length:n},()=>container(kit)),1)
   for(const [x,z,n] of [[-556,152,2],[-543,152,1],[-700,120,3],[-700,123,2],[-700,134,3],[-714,120,1],[-714,134,2]])
     stack(kit,x,z,Array.from({length:n},()=>container(kit)),0)

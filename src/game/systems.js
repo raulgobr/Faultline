@@ -14,6 +14,7 @@ import {createBoss} from './boss.js'
 import {createMissions} from './missions.js'
 import {createRefinery} from './areas/refinery-fire.js'
 import {createRides} from './areas/pier-rides.js'
+import {createBerths} from './areas/docks-ship.js'
 
 // Everything that goes on in the city beside its forces and its crowd. A
 // system is one object with a `name`, under which the arena knows it
@@ -27,7 +28,8 @@ import {createRides} from './areas/pier-rides.js'
 //   dispose()
 // A maker may return null while there is nothing to do in this city.
 const makers=[createRules,createUpgrades,createStructures,createPower,createUtilities,createBlaze,createCharges,
-  createTrain,createWeather,createFlood,createDisasters,createHangar,createBoss,createMissions,createRefinery,createRides]
+  createTrain,createWeather,createFlood,createDisasters,createHangar,createBoss,createMissions,
+  createRefinery,createRides,createBerths]
 
 export function createSystems(arena,player){
   const list=arena.systems=[]
