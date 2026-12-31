@@ -84,7 +84,7 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 | Drive and steer | WASD |
 | Full speed | Shift. In a car it also lets the rear slide |
 | Look and aim | Mouse |
-| Fire | Left click. A tank, an armored carrier and the coast guard cutter have a gun of their own. Anywhere else you fire the weapon in your hand |
+| Fire | Left click. A tank, an armored carrier and the coast guard cutter have a gun of their own. Anywhere else you fire your ranged weapons. Blades stay stowed |
 | Machine gun of a tank | E |
 | Handbrake of a car, horn of a ship | Space |
 | Get out | Z |
