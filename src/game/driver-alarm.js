@@ -17,6 +17,7 @@ const sources={
   petrolBurn:{notice:58,scale:0,shut:24,grow:0,seconds:26},
   petrolBlast:{notice:130,scale:0,shut:46,grow:0,seconds:75},
   cannon:{notice:44,scale:0},
+  tankShot:{notice:44,scale:0},
   shatter:{notice:20,scale:1,brief:true},
   slabLand:{notice:15,scale:1,brief:true}
 }
