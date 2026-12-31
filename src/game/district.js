@@ -302,7 +302,7 @@ function streets(city,rng) {
       // Return the parapet around each bridge mouth. The two approach
       // lanes and the service strips share the same unobstructed width.
       for(const axis of [0,1]){
-        const opening=axis===0?i*PITCH===s*roads[s===1?3:1]:s===-1&&i*PITCH===roads[0]
+        const opening=i*PITCH===(axis===0?s*roads[s===1?3:1]:-s*roads[s===1?2:0])
         const len=opening?PITCH/2-7.5:PITCH
         for(const half of opening?[-1,1]:[0]){
           const across=i*PITCH+half*(7.5+len/2),along=s*(EDGE-.4)

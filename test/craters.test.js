@@ -21,11 +21,11 @@ function ground(t,towers=[],limit){
   return {ph,c,add,ray,verify}
 }
 
-test('A meteor excavates both physical districts and leaves channels, ferry pads and bridge approaches intact',t=>{
+test('A meteor excavates both physical districts and leaves channels and bridge approaches intact',t=>{
   const {c,ph,ray,verify}=ground(t)
   verify(0,0,0)
   verify(56,-504,0)
-  for(const p of [vec(56,0,-339),vec(-470,0,56),vec(470,0,-56),vec(0,0,-235.9),vec(0,17,0),
+  for(const p of [vec(56,0,-339),vec(-455,0,56),vec(455,0,-56),vec(56,0,455),vec(0,0,-235.9),vec(0,17,0),
     vec(-240,0,-139),vec(8192,0,0),vec(50,0,-9999),vec(NaN,0,-504)]){
     assert.ok(!c.hit(p,17,true))
   }

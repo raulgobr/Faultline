@@ -575,7 +575,8 @@ export class Physics {
     return false
   }
   move(eye,delta){
-    const reach=walkReach+delta.length()
+    // Whoever jumps out of an aircraft may be higher up than anybody can fly.
+    const reach=walkReach+delta.length(),highest=Math.max(232,eye.y)
     this.guides?.near(eye,reach)
     // A new wall across the city is nothing to walk into.
     if(this.dirty||this.late.near(eye,reach))this.sync()
@@ -597,7 +598,7 @@ export class Physics {
     limitToLand(eye,this.harbor?BOUNDS:CENTRAL,1)
     const solid=!this.harbor||onLand(eye.x,eye.z)
     const ground=solid?this.craters?.heightAt(eye.x,eye.z)??0:WATER
-    eye.y=clamp(eye.y,ground+1.67,232)
+    eye.y=clamp(eye.y,ground+1.67,highest)
     return this.walking=standing||solid&&eye.y<=ground+1.68
   }
   // Light rubble in the way of the player gives way, such as the panel that

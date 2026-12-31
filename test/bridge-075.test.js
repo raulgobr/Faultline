@@ -46,7 +46,7 @@ function trial(run,k=0){
 }
 
 test('BRI-01 only the isolated shoulder drops after its final cable breaks',()=>{
-  for(const k of [0,1,3])trial(({a,b,cells,cut,advance})=>{
+  for(const k of [0,1,2,3])trial(({a,b,cells,cut,advance})=>{
     const panel=b.deck[12],stay=panel.stays[0]
     const shoulder=panel.cells.slice(0,2).map(c=>c.p.clone().setY(3))
     const through=panel.cells[4].p.clone().setY(3)
@@ -84,7 +84,7 @@ test('A settled deck panel adjusts its pitch after the next span falls',()=>{
 })
 
 test('BRI-02 chips eject clear of a severed tower cap',()=>{
-  for(const k of [0,1,3])trial(({b,cut,advance})=>{
+  for(const k of [0,1,2,3])trial(({b,cut,advance})=>{
     const leg=b.pylons[0].legs[1],dir=vec(-1).applyQuaternion(b.q)
     const eye=leg.p.clone().setY(49.6).addScaledVector(dir,-9)
     cut(leg,eye,dir)

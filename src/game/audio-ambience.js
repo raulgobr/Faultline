@@ -21,18 +21,15 @@ const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
 // one it comes from everywhere. `mains` says that it needs electricity, and
 // `when` how much of it there is, from the state in Ambience.look().
 const BEDS=[
-  {name:'crickets',area:'hills',texture:'crickets',hz:4300,q:.25,level:.17,when:s=>s.night*s.quiet*s.dry},
+  {name:'crickets',area:'hills',texture:'crickets',hz:4300,q:.25,level:.07,when:s=>s.night*s.quiet*s.dry},
   {name:'market',area:'oldtown',texture:'babble',hz:800,q:.12,level:.2,when:s=>s.people*s.quiet*(1-.55*s.night)},
   {name:'hoists',area:'docks',texture:'motor',hz:240,q:.3,level:.16,pitch:.74,mains:true,spot:/crane|gantry/i,radius:14,when:s=>.55+.45*Math.sin(s.t*.31)*Math.sin(s.t*.083)},
   {name:'generator',area:'fort',texture:'diesel',hz:170,q:.2,level:.05,pitch:1.1,mains:true,when:()=>1},
-  {name:'works',area:'refinery',texture:'grid',hz:260,q:.2,level:.12,pitch:.5,mains:true,when:()=>1},
+  {name:'works',area:'refinery',texture:'grid',hz:260,q:.2,level:.06,pitch:.5,mains:true,when:()=>1},
   {name:'flare',area:'refinery',texture:'roar',hz:240,q:.14,level:.75,pitch:1.25,spot:/flare/i,radius:6,when:s=>.8+.2*Math.sin(s.t*2.1+Math.sin(s.t*.7))},
   {name:'cooling',area:'power',texture:'gush',hz:1500,q:.12,level:.42,pitch:1.2,spot:/cooling/i,radius:22,when:()=>1},
-  {name:'turbines',area:'power',texture:'grid',hz:200,q:.2,level:.2,pitch:1,mains:true,when:()=>1},
-  {name:'organ',area:'pier',texture:'organ',hz:900,q:.12,level:.3,mains:true,spot:/carousel|merry|organ/i,radius:5,when:s=>s.quiet>.3?1:0},
-  {name:'big wheel',area:'pier',texture:'servo',hz:300,q:.3,level:.2,pitch:.42,mains:true,spot:/ferris|big wheel|\bwheel\b/i,radius:16,when:()=>1},
-  {name:'coaster',area:'pier',texture:'ratchet',hz:900,q:.15,level:.32,mains:true,spot:/coaster/i,radius:18,when:s=>s.t%34<13?1:0},
-  {name:'coaster run',area:'pier',texture:'wheels',hz:520,q:.2,level:.42,pitch:1.35,mains:true,spot:/coaster/i,radius:18,when:s=>s.t%34>15&&s.t%34<29?.6+.4*Math.sin(s.t*1.3):0},
+  {name:'turbines',area:'power',texture:'grid',hz:200,q:.2,level:.07,pitch:1,mains:true,when:()=>1},
+  {name:'visitors',area:'pier',texture:'babble',hz:900,q:.12,level:.17,pitch:1.05,when:s=>s.people*s.quiet},
   {name:'apron',area:'airport',texture:'whine',hz:1100,q:.5,level:.05,pitch:.52,when:s=>s.quiet},
   {name:'field',area:'airport',texture:'air',hz:700,q:.4,level:.02,when:()=>1}
 ]
@@ -43,14 +40,13 @@ const CALLS=[
   {kind:'gull',area:'pier',every:[5,14],from:[25,80,10,30],when:s=>(1-s.night)*s.quiet*s.dry},
   {kind:'container',area:'docks',every:[9,24],from:[70,150,3,14],mains:true,when:s=>s.quiet},
   {kind:'steam',area:'refinery',every:[5,15],from:[25,90,3,18],when:()=>1},
-  {kind:'boarding',area:'airport',every:[26,55],from:[30,70,4,8],mains:true,when:s=>s.quiet},
-  {kind:'thrill',area:'pier',every:[7,16],from:[50,90,8,20],mains:true,when:s=>s.quiet*s.people}
+  {kind:'boarding',area:'airport',every:[26,55],from:[30,70,4,8],mains:true,when:s=>s.quiet}
 ]
 const middle=a=>({x:(a.left+a.right)*.5*PITCH,z:(a.top+a.bottom)*.5*PITCH})
 const spot=()=>({level:1,high:1,pan:0,rate:1,distance:0,cut:20000})
 const outside=(a,x,z)=>Math.hypot(Math.max(0,a.left*PITCH-x,x-a.right*PITCH),Math.max(0,a.top*PITCH-z,z-a.bottom*PITCH))
-// Something fell over, was torn apart or never stood there.
-const stands=o=>!!o&&!o.fallen&&!o.gone&&!o.dead&&!o.wrecked&&!o.falling&&o.rows?.length!==0&&!(o.members?.length&&o.members.every?.(m=>m.gone||m.lost||m.fallen||m.dead))
+// Machines work as long as most of their frame stands. A building has rows.
+const stands=o=>!o.down&&!(o.share<.6)&&o.rows?.length!==0
 
 export class Ambience{
   constructor(){
@@ -58,9 +54,10 @@ export class Ambience{
     this.calls=CALLS.map(call=>({...call,due:0}))
     this.state={t:0,night:0,dry:1,quiet:1,people:0}
     this.near=new Map(AREAS.map(a=>[a.id,0]))
+    this.centres=new Map(AREAS.map(a=>[a.id,middle(a)]))
     this.waves=spot()
     this.reset()
-    this.arena=null
+    this.arena=this.structures=null
   }
   reset(){
     this.time=null
@@ -78,13 +75,14 @@ export class Ambience{
   // What makes the sounds of a district. Builders name their structures.
   locate(arena){
     this.arena=arena
-    const {city}=arena??{},named=[...arena?.structures?.list??city?.structures??[],...city?.towers??[],...city?.places??[]].filter(o=>o?.name)
+    this.structures=arena.structures
+    const named=[...arena.structures?.list??[],...arena.city.places??[]]
     for(const bed of this.beds){
       if(!bed.spot)continue
-      const found=named.filter(o=>(!o.area||o.area===bed.area)&&bed.spot.test(o.name)),o=found.find(stands)
+      const o=named.find(o=>o.area===bed.area&&bed.spot.test(o.name+' '+o.category)&&stands(o))
       const p=o?.p??o
       bed.obj=o??null
-      bed.at=o&&Number.isFinite(p?.x)?{x:p.x,y:finite(p.y,0)+6,z:p.z}:null
+      bed.at=o&&Number.isFinite(p?.x)?{x:p.x,y:finite(p.y)+Math.min(finite(o.height,6),30),z:p.z}:null
     }
   }
   look(ear,arena,t){
@@ -108,7 +106,7 @@ export class Ambience{
   }
   step(ear,loops,arena,player,t){
     if(!arena?.city)return
-    if(arena!==this.arena)this.locate(arena)
+    if(arena!==this.arena||arena.structures!==this.structures)this.locate(arena)
     if(t>=this.next)this.look(ear,arena,t)
     const dt=limit(t-(this.time??t),0,.25),{state,near}=this
     this.time=t
@@ -124,11 +122,17 @@ export class Ambience{
   }
   powered(arena,area,at){
     if(!arena.power?.lit)return true
-    const p=at??middle(AREAS.find(a=>a.id===area))
-    return arena.power.lit(p.x,p.z)
+    const {x,z}=at??this.centres.get(area)
+    return arena.power.lit(x,z)
   }
   lay(ear,loops,arena,bed,near,walls,cut,dt){
-    const wanted=near&&(!bed.spot||bed.at)?limit(bed.when(this.state),0,1):0
+    if(bed.spot&&!bed.at){
+      // What made the sound has come down, or was never built.
+      bed.share=0
+      if(loops.live.has(bed.name))loops.hush([bed.name])
+      return
+    }
+    const wanted=near?limit(bed.when(this.state),0,1):0
     if(!wanted&&bed.share<.004&&!loops.live.has(bed.name)){bed.share=0;return}
     bed.share=ease(bed.share,wanted*(bed.at?1:near),dt,.9)
     // Machines run down when the current fails, and their pitch goes with them.
