@@ -6,50 +6,10 @@ import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
 import {makeCraftHUD} from './hud-craft.js'
 import {controlsPage} from './help.js'
 import {makeRoom} from './hud-room.js'
+import {icon} from './hud-icons.js'
+import {makeConsole,pageOf} from './console.js'
+import {showFocus,steer} from './hud-focus.js'
 
-const icons = {
-  report:'<path d="M4 20V12H8V20ZM10 20V4H14V20ZM16 20V8H20V20Z"/>',
-  jump:'<path d="M3 19L10 12M4 13L3 19L9 18M21 5L14 12M20 11L21 5L15 6"/><path d="M3 10V4H10M21 14V20H14"/>',
-  armor:'<path d="M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z" fill="currentColor"/><path d="M12 5V18" stroke="#132638" opacity=".6"/>',
-  star:'<path d="M12 1L15.1 8L22.5 9L17 14.3L18.6 22L12 18.1L5.4 22L7 14.3L1.5 9L9 8Z" stroke-width="1.5"/>',
-  vanish:'<path d="M3 3L21 21M10 5Q17 4 22 12L19 16M14 19Q7 20 2 12L5 8"/><path d="M10 10Q8 14 14 14M13 9L15 11"/>',
-  mask:'<path d="M4 5Q12 1.5 20 5V11Q20 15 16.5 16.2L15 20.5H9L7.5 16.2Q4 15 4 11Z"/><path d="M7 7.5Q12 5.8 17 7.5V10.2Q14.6 11.6 12 9.8Q9.4 11.6 7 10.2Z" fill="currentColor" stroke-width="1"/><path d="M10.4 14.5H13.6M10.4 17.3H13.6"/>',
-  wheel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M3.3 10.2Q8 8.6 9.8 11M20.7 10.2Q16 8.6 14.2 11M12 14.4V21"/>',
-  auto: '<path d="M3 19V9L5 5L7 9V19ZM10 19V7L12 3L14 7V19ZM17 19V9L19 5L21 9V19ZM3 15H7M10 15H14M17 15H21M2 21H22"/>',
-  katana: '<path d="M7.4 14.6Q16 6.6 21.7 1.5Q20 7.5 9.6 16.8Z" fill="currentColor" stroke-width="1.1"/><path d="M5.2 12.7L11.5 19M2.1 20.7L7.8 15.2M3.3 22L9 16.5M2 20.8L3.2 22" stroke-width="1.65"/>',
-  chainsaw: '<path d="M9.6 12.8L17.7 4.7A2.8 2.8 0 0 1 21.7 8.7L13.5 16.8M12.6 13.9L19.6 6.9M12.8 9.5L11.8 8.5M15.9 6.5L14.9 5.5M17 13.5L18 14.5M20.1 10.4L21.1 11.4" stroke-width="1.55"/><path d="M4.6 14H12L14 17V20H5L3 18ZM6 14V10H10L11 14M4 16H1.5V20H5M8 17H10.1" stroke-width="1.8"/>',
-  axe: '<path d="M13.7 5L9.2 11.8Q6.3 16.5 2.4 20.1L4.5 22Q9.1 17.4 11.7 12.9L16 6.2Z" fill="currentColor" stroke-width="1"/><path d="M10.5 5.8L13.2 2L17.9 5.3Q20 6.8 22.2 6.7Q22.2 12 17.8 15Q17.3 11 13.5 8.1Z" stroke-width="1.7"/><path d="M19.2 6.7Q19.1 9.7 16.8 12" stroke-width="1.45"/>',
-  shotgun: '<path d="M10.6 11.5L22.2 4.7" stroke-width="1.75"/><path d="M12 13.6L20 8.9" stroke-width="1.5"/><path d="M13.9 12.6L18.3 10" stroke-width="3.7" stroke-linecap="butt"/><path d="M10.6 11.2L12.4 14.2L9.2 16.2L4.1 21.3L1.4 17.1L7.4 13.5Z" fill="currentColor" stroke-width="1"/><path d="M10 15.9Q11.1 17.7 12.7 16.4" stroke-width="1.1"/>',
-  camera:'<path d="M3 7H7L9 4H15L17 7H21Q22 7 22 8V19Q22 20 21 20H3Q2 20 2 19V8Q2 7 3 7Z"/><circle cx="12" cy="13" r="4"/>',
-  play: '<path fill="currentColor" d="M5 3.4Q5 1.8 6.4 2.6L21 11.2Q22.2 12 21 12.8L6.4 21.4Q5 22.2 5 20.6Z"/>',
-  next: '<path d="M5 6L11 12L5 18M13 6L19 12L13 18" stroke-width="2.4"/>',
-  timer: '<circle cx="12" cy="14" r="8.2"/><path d="M9 2H15M12 2V5M18 7L20 5M12 14L15.5 10"/>',
-  controls: '<path d="M8 5H16C19 5 20 7 20.8 10.1L22.5 17Q22.7 21.2 19.3 19.2L15.9 16H8.1L4.7 19.2Q1.3 21.2 1.5 17L3.2 10.1C4 7 5 5 8 5Z"/><path d="M5.5 10.7H10M7.75 8.45V13M15 12H15.2M17.5 9.5H17.7" stroke-width="2"/>',
-  settings: '<path d="M10 2H14L14.7 4.4L16.9 5.7L19.2 5.1L21.3 8.7L19.6 10.5V13.5L21.3 15.3L19.2 18.9L16.9 18.3L14.7 19.6L14 22H10L9.3 19.6L7.1 18.3L4.8 18.9L2.7 15.3L4.4 13.5V10.5L2.7 8.7L4.8 5.1L7.1 5.7L9.3 4.4Z"/><circle cx="12" cy="12" r="3.3"/>',
-  pause: '<path d="M8.5 5V19M15.5 5V19" stroke-width="4" stroke-linecap="butt"/>',
-  mute: '<path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M16 15L22 9"/>',
-  sound: '<path d="M2 9H6L11 5V19L6 15H2ZM15 8Q18 12 15 16M18 5Q24 12 18 19"/>',
-  fullscreen: '<path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/>',
-  window: '<path d="M3 9H9V3M21 9H15V3M3 15H9V21M21 15H15V21"/>',
-  pin: '<path d="M12 22S4.5 15 4.5 9.5A7.5 7.5 0 0 1 19.5 9.5C19.5 15 12 22 12 22Z"/><circle cx="12" cy="9.5" r="2.6"/>',
-  retry: '<path d="M3 3V10H10M3.3 9.5A9 9 0 1 1 4.5 17"/>',
-  exit: '<path d="M12 3H4V21H12M10 12H22M17 7L22 12L17 17"/>',
-  close: '<path d="M5 5L19 19M19 5L5 19"/>',
-  impulse: '<path d="M13.5 1L4 13H11L9.5 23L20 10.5H13Z" fill="currentColor" stroke-width="1"/><path d="M6 4L2 9M18 20L22 15"/>',
-  cutter: '<path d="M3 21L15 9M2 16L10 8M8 22L16 14M17.5 2V5M22 6.5H19M17.5 10V11.5M14 6.5H12.5M19.5 4.5L21 3"/>',
-  well: '<circle cx="12" cy="12" r="4.3" fill="currentColor"/><path d="M3 14Q6 21 14 19T21 7M21 10Q18 3 10 5T3 17"/>',
-  meteor: '<path d="M20 3L11 12M14 3L5.1 11.8C-.8 17.6 6.4 25.1 12.7 19L21 10.5M19 1L16 4M23 6L17 12"/><circle cx="8.5" cy="15.7" r="2" fill="currentColor"/>',
-  flight: '<path d="M3 18L12 4L21 18L12 14Z"/>',
-  ground: '<path d="M4 20H20M12 3V15M7 10L12 15L17 10"/>',
-  fire: '<circle cx="12" cy="12" r="7"/><path d="M1 12H7M12 1V7M23 12H17M12 23V17"/><circle cx="12" cy="12" r=".7"/>',
-  grab: '<path d="M6 14V6A1.5 1.5 0 1 1 9 6V12V4A1.5 1.5 0 1 1 12 4V12V5A1.5 1.5 0 1 1 15 5V12V7A1.5 1.5 0 1 1 18 7V14Q18 22 12 22Q7.5 22 5 17L2 12Q2 9 6 14Z"/>',
-  grapple: '<path d="M3 21L16 8M11 5L20 4L19 13M14 11Q16 21 10 21L7 19"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6V12L17 15"/>',
-  up: '<path d="M4 15L12 7L20 15M12 7V21M4 3H20"/>',
-  down: '<path d="M4 9L12 17L20 9M12 17V3M4 21H20"/>'
-}
-
-const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
 const $ = id => document.getElementById(id)
 const write = (node,text) => { if(node.textContent!==text) node.textContent=text }
 const fmt = new Intl.NumberFormat('en-US')
@@ -79,11 +39,15 @@ function button(label,graphic,command,isPrimary=false) {
     ${icon(graphic)}<span>${label}</span>${isPrimary ? icon('next') : ''}
   </button>`
 }
+// The pages of the console, side by side to save height.
+const pages=[['Missions','missions','O'],['Upgrades','upgrades','I'],['Sandbox','sandbox','U']]
+const pageRow=list=>`<div class="choice-row">${list.map(([label,id,key])=>
+  `<button class="choice" data-command="${id}">${icon(id)}<span>${label}</span><kbd>${key}</kbd></button>`).join('')}</div>`
 function menus() {
   const options = button('Controls','controls','controls') + button('Settings','settings','settings')
   const home = button('Main menu','exit','menu')
-  $('main-list').innerHTML = button('Play sandbox','play','free',true) + button('Time attack','timer','rush') + options
-  $('pause-list').innerHTML = button('Resume','play','resume',true) + button('Restart','retry','restart') + options + home
+  $('main-list').innerHTML = button('Play sandbox','play','free',true) + button('Time attack','timer','rush') + pageRow(pages.slice(0,2)) + options
+  $('pause-list').innerHTML = button('Resume','play','resume',true) + pageRow(pages) + button('Restart','retry','restart') + options + home
   $('end-list').innerHTML = button('Play again','retry','restart',true) + home
   document.querySelectorAll('[data-icon]').forEach(node=>{node.innerHTML=icon(node.dataset.icon)})
   // A sparse, deterministic layer of embers over the cover art.
@@ -367,6 +331,7 @@ export function createUI(actions,compatibility=false){
   let best=load(bestKey)||0
   const panel=$('panel')
   const sfx=kind=>actions.sound(kind)
+  const board=makeConsole(sfx)
   // `time` in milliseconds, Infinity until the next message.
   function notify(message,time=2400){
     clearTimeout(toastTimer)
@@ -432,6 +397,7 @@ export function createUI(actions,compatibility=false){
   function show(screen,current){
     if(current)score=current
     if(panel.open)panel.close()
+    board.hide()
     $('toast').hidden=true
     document.body.dataset.screen=screen
     for(const id of ['menu','loading','pause','end'])$(id).hidden=screen!==id
@@ -475,7 +441,21 @@ export function createUI(actions,compatibility=false){
       case 'resume':actions.resume();break
       case 'restart':actions.restart();break
       case 'menu':actions.menu();break
+      case 'missions':case 'upgrades':case 'sandbox':actions.page?.(name);break
     }
+  }
+  // One step with a gamepad, on whatever menu is open: up, down, left, right,
+  // press, back, and next or previous for the tabs of the console.
+  function navigate(way){
+    const screen=document.body.dataset.screen
+    if(board.open)return board.navigate(way)
+    if(way==='back'){
+      if(panel.open)panel.close()
+      else if(screen==='pause')actions.resume()
+      return
+    }
+    const root=panel.open?panel:['menu','pause','end'].includes(screen)?$(screen):null
+    if(root&&steer(root,way)&&way!=='press')sfx('hover')
   }
   $('sound').onclick=()=>{
     if(!settings.volume){settings.volume=defaults.volume;settings.muted=false}
@@ -519,7 +499,21 @@ export function createUI(actions,compatibility=false){
       if(node.dataset.command)command(node.dataset.command)
     })
   }
+  document.addEventListener('pointermove',()=>showFocus(false),{passive:true})
+  const arrows={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
+  // The console takes the keys that it knows and leaves the rest to the browser.
+  function consoleKey(event){
+    const plain=!event.ctrlKey&&!event.altKey&&!event.metaKey,way=arrows[event.key]
+    const slides=event.target?.type==='range'&&(way==='left'||way==='right')
+    event.stopImmediatePropagation()
+    if(event.key==='Escape')event.repeat||board.navigate('back')
+    else if(way&&plain&&!slides)board.navigate(way)
+    else if(!plain||event.repeat||!board.key(event.code))return
+    event.preventDefault()
+  }
   window.addEventListener('keydown',event=>{
+    if(document.body.dataset.screen!=='playing'&&(['Tab','Enter',' '].includes(event.key)||arrows[event.key]))showFocus(true)
+    if(board.open)return consoleKey(event)
     if(panel.open){
       if(event.key==='Escape'){
         event.preventDefault()
@@ -537,16 +531,17 @@ export function createUI(actions,compatibility=false){
       if(!event.repeat)actions.resume()
       return
     }
-    const list=[...$(screen).querySelectorAll('button.choice')]
-    const active=list.indexOf(document.activeElement)
-    if(['ArrowUp','ArrowDown'].includes(event.key)){
+    const page=pageOf(event.code)
+    if(page&&!event.repeat&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&$(screen).querySelector('[data-command="'+page+'"]')){
       event.preventDefault()
-      const i=event.key==='ArrowDown'?active+1:(active<0?list.length-1:active-1)
-      list[(i+list.length)%list.length].focus()
-      sfx('hover')
+      event.stopImmediatePropagation()
+      command(page)
+    }else if(arrows[event.key]){
+      event.preventDefault()
+      navigate(arrows[event.key])
     }else if(event.key==='Enter' && !(document.activeElement instanceof HTMLButtonElement) && !event.repeat){
       event.preventDefault()
-      list[0].click()
+      $(screen).querySelector('button.choice').click()
     }
   },true)
   renderSound()
@@ -560,6 +555,7 @@ export function createUI(actions,compatibility=false){
     change()
     notify(next.name)
   }
-  return {settings, show, update, notify, progress, practise, error, cycleLighting,
+  return {settings, show, update, notify, progress, practise, error, cycleLighting, navigate,
+    openPage:(id,context)=>board.show(id,context),
     useCompatibility(){compatibility=true}}
 }
