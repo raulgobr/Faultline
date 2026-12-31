@@ -23,6 +23,7 @@ const ALIVE=11                      // seconds until the last plate counts as la
 const BEAT=.24                      // seconds between two clouds from the foot
 const CRUSHED=3                     // plates that may break in one step
 const LIE=quat().setFromAxisAngle(vec(1),TAU/4)
+const FREE={unpaid:true}            // whose heap it is after an earthquake, see score.js
 const away=(a,b)=>Math.abs(((a-b)%TAU+TAU*1.5)%TAU-Math.PI)/Math.PI
 const speed=vec(),turn=vec(),inward=vec(),side=vec(),pose=quat()
 
@@ -111,6 +112,8 @@ export class Shell{
     let crushed=0
     for(let i=flying.length;i--&&crushed<CRUSHED;){
       const f=flying[i]
+      // Others may have been quicker: a hit has split the plate, and the pieces
+      // fall on by themselves, a heap has taken it in, or it had to make room.
       if(!f.w.body||!arena.active.has(f.w)){flying.splice(i,1);continue}
       if(!down(arena,f))continue
       flying.splice(i,1)
@@ -146,9 +149,9 @@ export class Shell{
     this.volume+=volume
     this.most=Math.max(this.most,fast)
     w.body.setGravityScale(1,true)
-    deposit(arena,w.p.clone().setY(.3),volume*(whole?.45:.9),this.origin,null)
-    // The heap may have taken the plate in already.
-    if(!whole&&w.body)shatter(arena,s,w,shape,m.parts[0].color)
+    deposit(arena,w.p.clone().setY(.3),volume*(whole?.45:.9),this.origin,null,s.unpaid?FREE:null)
+    // The heap that has just grown may have taken the plate in, and its body.
+    if(!whole&&w.body)shatter(arena,s,w,shape,m.parts[0].color,v)
   }
   // The air below the shell leaves through the legs and takes the dust along.
   cloud(arena){
@@ -166,9 +169,10 @@ function down(arena,{w,m,born}){
   const v=w.body.linvel(),{s,q}=m.shapes[0]
   return p.y-halfExtent(s,pose.multiplyQuaternions(w.q,q),UP)<2||age>1.4&&v.x*v.x+v.y*v.y+v.z*v.z<6
 }
-// Slabs of a few metres are left of a plate. The budget for rubble looks after them.
-function shatter(arena,s,w,shape,color){
-  const v=w.body.linvel(),q=quat().multiplyQuaternions(w.q,shape.q),at=w.p.clone(),wide=shape.s.x*1.5,high=shape.s.y
+// Slabs of a few metres are left of a plate that came down with the speed `v`. The
+// budget for rubble looks after them.
+function shatter(arena,s,w,shape,color,v){
+  const q=quat().multiplyQuaternions(w.q,shape.q),at=w.p.clone(),wide=shape.s.x*1.5,high=shape.s.y
   arena.structures.discard(w)
   for(const k of arena.rubble.size>130?[0]:[-1,1]){
     const size=vec(wide*(.7+.45*arena.random()),.5,high*(.26+.16*arena.random()))
@@ -176,6 +180,6 @@ function shatter(arena,s,w,shape,color){
     p.y=Math.max(p.y,.6)
     arena.addRubble({kind:'rubble',active:true,rubble:true,crushed:true,p,q:q.clone().multiply(LIE),s:size,mass:size.x*size.z*.6,
       parts:[part(0,0,0,size.x,size.y,size.z,color,M.CONCRETE,undefined,k>0?'slabA':'slabB')],
-      originTower:s,breakUntil:arena.time+.4},arena.scatter(1.4).add(speed.set(v.x*.35,clamp(v.y*.2,-4,0),v.z*.35)),false)
+      originTower:s,breakUntil:arena.time+.4,unpaid:w.unpaid},arena.scatter(1.4).add(speed.set(v.x*.35,clamp(v.y*.2,-4,0),v.z*.35)),false)
   }
 }

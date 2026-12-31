@@ -1,6 +1,6 @@
 import {MAT as M,ID,part,rot,vec} from '../common.js'
 import {ARCH,archAt} from './airport-mesh.js'
-import {AMBER,BLACK,CHALK,FLOOR,GALV,NAVY,SAFETY,SIDES,SILVER,STEEL,STONE,TEAL,WHITE,YELLOW,
+import {AMBER,BLACK,CHALK,FLOOR,GALV,SAFETY,SIDES,SILVER,STEEL,STONE,TEAL,WHITE,YELLOW,
   hull,lamp,member,piece,quarter,rod,trim,tyre} from './airport-parts.js'
 
 // The passenger building: a glass hall under five vaults, between two wings of
@@ -74,10 +74,12 @@ function gallery(i){
   {hulls:[hull(x,y,z,W-.02,.4,deep),hull(x,y+.66,z-deep*.5+.08,W-.02,.92,.12),...SIDES.map(s=>hull(x+s*4.1,y*.5-.1,z-1.7,.34,y-.1,.34))]})
 }
 // Letters that stand free on the edge of the roof.
+// Coral stands out from any sky. It is just bright enough for the shader of the
+// signs to take the letters for lit ones, so they shine after dark.
+const CORAL=0xff7043
 function name(kit){
   const y=12.7,z=-18.3,wide=22
-  return member('title',1.6,60,[trim(kit.sign('BREAKWATER FIELD',0,y+1.2,z-.13,wide-1.6,1.7,CHALK,rot(0,Math.PI))),
-    part(0,y+1.18,z,wide,2.3,.16,NAVY,M.PLAIN),
+  return member('title',1.1,60,[trim(kit.sign('BREAKWATER FIELD',0,y+1.14,z-.13,wide-.9,2.12,CORAL,rot(0,Math.PI))),
     part(0,y,z,wide,.2,.24,FRAME,M.METAL),part(0,y+2.28,z,wide,.1,.12,FRAME,M.METAL),
     ...[-10.8,-6.24,0,6.24,10.8].flatMap(x=>{
       const foot=crownOf(((x/W+.5)%1+1)%1-.5)+.6

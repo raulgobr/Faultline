@@ -36,7 +36,7 @@ test('the path comes down to the runway, stays on it and never jumps',()=>{
 })
 
 test('a light aircraft lands, takes off again and is gone, its shell with it',t=>{
-  const {arena,run,flights}=airfield(t,vec(40,1.7,676)),before=arena.objects.length
+  const {arena,run,flights}=airfield(t,vec(40,1.7,676)),before=new Set(arena.objects)
   assert.ok(run(12,()=>flights.plane),'nobody comes')
   const {plane}=flights
   assert.ok(plane.p.y>40&&Math.abs(plane.p.x)>600)
@@ -45,7 +45,9 @@ test('a light aircraft lands, takes off again and is gone, its shell with it',t=
   const hit=arena.physics.ray(vec(plane.p.x,plane.p.y,690),vec(0,0,1),80)
   assert.ok(hit?.obj===plane,'a shot would miss it')
   assert.ok(run(40,()=>!flights.plane),'it never leaves')
-  assert.ok(!plane.active&&plane.body===null&&arena.objects.length===before)
+  assert.ok(!plane.active&&plane.body===null)
+  // Cars come and go with the traffic around the player, everything else stays.
+  assert.deepEqual(arena.objects.filter(o=>!before.has(o)&&!o.vehicle).map(o=>o.kind),[],'something of it is left')
 })
 
 test('one that is hit falls out of the sky, explodes and leaves its pieces behind',t=>{
@@ -72,4 +74,17 @@ test('it flies over a runway that is not free, and nobody comes while the player
   assert.ok(low>12,'it would have hit somebody on the runway, '+low.toFixed(1)+' m')
   eye.set(0,1.7,-60)
   assert.equal(run(50,()=>flights.plane),false,'it flies for nobody')
+})
+
+test('cars stand in the car park and at the kerb whenever the player comes, also after he was far away',t=>{
+  const eye=vec(60,1.7,556),{arena,run}=airfield(t,eye)
+  const here=()=>arena.cars.filter(c=>!c.active&&!c.speed&&c.p.x>5&&c.p.x<156&&c.p.z>515&&c.p.z<573.4).length
+  run(2)
+  const first=here()
+  assert.ok(first>=18,first+' cars when he comes')
+  eye.set(0,1.7,-700)
+  run(6)
+  eye.set(60,1.7,556)
+  run(4)
+  assert.ok(here()>=first-1,here()+' of '+first+' cars when he comes back')
 })

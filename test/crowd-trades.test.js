@@ -116,5 +116,6 @@ test('at night fewer people are out, on the shores and on the island, and nobody
   other.look='dark'
   second.step(dt,vec(640,1.7,0))
   second.step(dt,vec(640,1.7,0))
-  assert.ok(second.people.length<150*.75,second.people.length+'')
+  const all=second.districts[0].folk.people
+  assert.ok(second.people.length<all*.75,second.people.length+' of '+all)
 })

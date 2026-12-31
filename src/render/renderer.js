@@ -212,6 +212,7 @@ export class Renderer{
     this.terrain.nearby(view.eye,view.quality)
     this.scene.update(arena,this.frame.camera,view.lod??view.quality,this.shadows.isDue(arena.time),view)
     this.blazeMap.update(arena.blaze?.soot??null)
+    this.geometry.tremor.update(arena,this.scene,((view.alpha??1)-1)/60)
     const history=fx.history,version=history?.version??-2
     if(this.historyVersion!==version){
       if(history)this.historyMap.writeBanks(history)

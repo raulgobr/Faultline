@@ -1,4 +1,5 @@
 import {vec,quat,clamp} from './common.js'
+import {gravity} from './gravity.js'
 import {onLand} from './world.js'
 import {pavement} from './crowd-routing.js'
 import {abandonCar,retireDriver} from './drivers.js'
@@ -9,7 +10,7 @@ import {inView} from './spawn-sight.js'
 // them, the solver does the walls and the pile-ups at the corners. Farther away
 // cars drift on the surface without any body, which costs next to nothing.
 const SIGHT=300           // metres within which cars drift at all
-const STILL=100           // beyond this a body that swims is put to sleep where it is
+const REACH=80            // beyond this no body is pushed: it goes down and lies still
 const LIGHT_REACH=60,MOST_LIGHT=18
 // How many cars may be bodies, for one that is so far away: the nearest go first.
 const roomFor=d2=>d2<26*26?24:d2<45*45?18:d2<75*75?10:0
@@ -19,7 +20,6 @@ const LIGHT=new Set(['bin','newsbox','bags','cone','barrier','cafe','vendor','pi
 const HEAVIEST=.3
 // A body displaces this share of its box. Tanks take in water at once.
 const FULLNESS=.45,OPEN={tank:.35,apc:.6}
-const GRAVITY=9.81
 const LOOKS=8             // cars are looked at once in so many steps, things in LOOKS*12
 const TURNS=3,IDLE=24     // steps between two pushes, for what moves and what lies still
 const AIR=new Set(['helicopter','fighter'])
@@ -43,13 +43,11 @@ export class Floats{
   }
   begin(){
     this.clock=this.cars=this.light=this.quota=0
-    this.sinks=false
   }
   // Everything stays where it is. What lies far away and out of sight is
   // cleared little by little, and the traffic finds its way again.
   end(){
     const {arena,drifting,stranded}=this
-    this.wake()
     for(const d of drifting){
       d.car.drift=null
       // Out in the harbour a car goes down, on land it stands on its wheels.
@@ -70,10 +68,6 @@ export class Floats{
     const {arena,clock}=this,eye=arena.viewer??this.flood.origin
     this.clock++
     this.quota=LAUNCHES
-    if(!this.sinks&&this.flood.phase==='draining'){
-      this.sinks=true
-      this.wake()
-    }
     this.count()
     this.embark(eye)
     let i=0
@@ -89,13 +83,6 @@ export class Floats{
     for(const o of this.arena.active)if(!o.resting){
       if(o.vehicle)this.cars++
       else if(o.floated!==undefined)this.light++
-    }
-  }
-  // Bodies that were put to sleep in the water must not hang in the air.
-  wake(){
-    for(const o of this.arena.active)if(o.hung){
-      o.hung=false
-      o.body?.wakeUp()
     }
   }
 
@@ -166,27 +153,23 @@ export class Floats{
     if(o.kind==='falling')return
     const level=flood.levelAt(p.x,p.z),deep=level-p.y+s.y*.5
     if(deep<=.05)return
-    // Whatever lies in the water was not set in motion by the player.
-    o.unpaid=true
+    // Whatever lies in the water was not set in motion by the player, but what they
+    // drive is theirs. The mark would stay on it, and it would never count again.
+    if(o!==this.arena.physics.driven)o.unpaid=true
     if(o.vehicle)this.soak(o)
-    const x=p.x-eye.x,z=p.z-eye.z,floats=o.floated!==undefined
-    if(x*x+z*z>STILL*STILL&&!this.sinks){
-      if(floats&&!o.resting){
-        o.hung=true
-        body.sleep()
-      }
-      return
-    }
+    // Never put a body to sleep by hand to save it: the solver keeps lists of
+    // what touches what, and waking many of them again made it hang for good.
+    const x=p.x-eye.x,z=p.z-eye.z
+    if(x*x+z*z>REACH*REACH)return
     const v=body.linvel(),wet=Math.min(deep,s.y)
     const draft=Math.min(draftOf(o,o.vehicle?clamp((flood.time-o.floated)/60,0,.5):0),s.y*3)
     flood.current(p.x,p.z,flow)
     const area=wet*(s.x+s.z)*.5,rx=flow.x-v.x,rz=flow.z-v.z,rel=Math.hypot(rx,rz)
     const drag=.55*area/Math.max(o.mass,.03)*rel,swims=wet>=draft*.92
-    // Whatever stands firm may fall asleep.
-    if(o.resting&&!o.hung&&!swims&&drag*rel<3.2)return
-    o.hung=false
+    // Whatever is too heavy to swim and stands firm may fall asleep.
+    if(!swims&&drag*rel<3.2)return
     const share=drag*dt/(1+drag*dt)
-    const lift=Math.min(24,GRAVITY*wet/draft)*Math.min(1,deep/.3)
+    const lift=Math.min(24,gravity*wet/draft)*Math.min(1,deep/.3)
     speed.set(v.x+rx*share,v.y+(lift-v.y*(swims?2.6:1.2))*dt,v.z+rz*share)
     if(speed.y>4.5)speed.y=4.5
     body.setLinvel(speed,true)

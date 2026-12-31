@@ -63,6 +63,18 @@ function catchFire(blaze,fire,n,f,k){
   fire.kindle(n,SMOULDER,(3+5*grain(fire.b,f,k,1,5))/fire.pace)
   blaze.alight++
 }
+// Storeys that come down leave glowing debris on what still stands, so the
+// stump burns on for a while like a torch.
+const TORCH=7
+export function rekindle(blaze,fire){
+  const {b,N}=fire
+  for(let i=Math.min(TORCH,fire.most>>2);i>0&&!blaze.full();i--){
+    const f=Math.max(0,b.rows.length-1-(i&1)),k=Math.floor(blaze.rng()*N),n=f*N+k
+    if(!b.rows[f].tiles[k].alive||fire.stage[n]!==COLD)continue
+    fire.kindle(n,SMOULDER,1+4*blaze.rng())
+    blaze.alight++
+  }
+}
 export const burnTime=(b,f,k)=>least+longest*grain(b,f,k,2,5)
 function flare(blaze,fire,n,f,tile){
   fire.stage[n]=BURN

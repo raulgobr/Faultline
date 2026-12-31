@@ -29,11 +29,15 @@ export class Fire{
     const {floors}=design(b),cells=Math.min(b.rows.length,LEVELS)*b.nx*b.nz
     this.b=b
     this.N=b.nx*b.nz
-    this.count=0
+    this.count=this.most=0
     this.top=-1
+    this.height=b.rows.length           // storeys, to see when some of them have come down
+    this.fallen=false
     this.age=this.idle=0
     this.saved=0                        // bays that the hoses have put out
     this.dry=false                      // there is no water nearby
+    this.fuelled=false                  // petrol, kerosene or a warhead has lit it
+    this.told=0                         // what the player has heard: 1 it burns, 2 it will fall
     this.doomed=false                   // it will not stand much longer
     this.unpaid=unpaid
     this.chain=chain

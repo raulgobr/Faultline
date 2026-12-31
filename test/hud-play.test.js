@@ -122,7 +122,7 @@ test('the tenth tool lies on the key 0 and tells how many charges are left',t=>{
 })
 
 test('prompts, panel and page name the buttons of a gamepad while it is in use, then the keys again',t=>{
-  const {$,page,play,read}=open(t),names={KeyE:'LT',KeyZ:'X',KeyN:'D-pad ←',KeyM:'Back',Fire:'RT',KeyC:'B'}
+  const {$,page,play,read}=open(t),names={KeyE:'LT',KeyZ:'X',KeyN:'D-pad ←',KeyM:'Back',Fire:'RT',KeyC:'B',KeyF:'LB'}
   const pad=code=>names[code]??code.replace(/^Key/,''),map=()=>page.querySelectorAll('kbd').find?.(n=>n.dataset.code==='KeyM').textContent
   play({label:pad,target:'vehicle',near:helicopter(),tip:true})
   assert.equal(read('prompt'),'LT • Grab vehicle')
@@ -131,9 +131,9 @@ test('prompts, panel and page name the buttons of a gamepad while it is in use, 
   assert.equal(map(),'Back')
   play({craft:helicopter(),near:null,target:'',tip:false})
   assert.equal(rows($)[0],'RT|Rockets|6')
-  assert.equal(rows($)[2],'F|Flares|')
+  assert.equal(rows($)[2],'LB|Flares|')
   play({craft:jet()})
-  assert.equal(rows($)[3],'B|Flares|')
+  assert.equal(rows($)[3],'LB|Flares|')
   play({craft:null,near:helicopter(),target:'vehicle',label:undefined})
   assert.equal(read('prompt'),'E • Grab vehicle')
   assert.equal(map(),'M')
@@ -203,6 +203,6 @@ test('the help names all eight districts, the new keys and the gamepad',t=>{
   const real=Object.values(AREAS).map(area=>area.name+' '+side(area)).sort()
   assert.deepEqual(districts.map(([,name,at])=>name+' '+at).sort(),real)
   assert.match(text,/Airport\s*Breakwater Field, south/)
-  for(const part of [/Missions\s*O/,/Upgrades\s*I/,/Sandbox and disasters\s*U/,/Demolition charges\s*0/,/Set them off\s*Y/,/Fly a helicopter or a jet\s*Z/,/Select weapon or power\s*1–0/,/Nose gun\s*E/,/Bombs\s*E/,/Fire\s*RT/,
-    /0 Demolition charges/,/Helicopters\s*Army base/])assert.match(text,part)
+  for(const part of [/Missions\s*O/,/Upgrades\s*I/,/Sandbox and disasters\s*U/,/Demolition charges\s*0/,/Set them off\s*Y/,/Fly a helicopter or a jet\s*Z/,/Select weapon or power\s*1–0/,/Nose gun\s*E/,/Bombs\s*E/,/Fire\s*RT/,/Flares in an aircraft\s*LBRB/,
+    /0 Demolition charges/,/Helicopters\s*.*army base/i])assert.match(text,part)
 })

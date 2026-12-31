@@ -1,9 +1,10 @@
 import {seeded,vec} from './common.js'
 import {Fire,BURN,SMOULDER,FEEBLE,OUT,COLD,BAYS,LEVELS,MOST} from './blaze-fire.js'
-import {burnBay,burnTime} from './blaze-spread.js'
+import {burnBay,burnTime,rekindle} from './blaze-spread.js'
 import {inspect} from './blaze-steel.js'
 import {drown,hose,report,withdraw,windowOf} from './blaze-crews.js'
-import {blameless,blasted,firstBay,hear} from './blaze-causes.js'
+import {blameless,blasted,firstBay,hear,nextBay} from './blaze-causes.js'
+import {tell} from './blaze-news.js'
 import {Soot} from './blaze-soot.js'
 
 // Fire that climbs from floor to floor until the frame of the building gives
@@ -16,6 +17,7 @@ const PUBLISH=7           // steps between two versions of the soot
 const REST=25             // seconds that a dead fire is kept, should it be lit again
 const SOUND=.55           // seconds between two windows that burst, for ears and eyes
 const JUMP=12             // metres of street that a fire can cross
+const MANY=6              // bays that one cause can light
 const SPARKS=.034         // chance per second right next to it
 const at=vec()
 
@@ -33,12 +35,14 @@ export class Blaze{
     this.bolt=null
     this.outside=this.inside=this.damp=1
     this.quiet=0
+    this.newsAt=0         // when the player may hear of a fire again
   }
   full(){return this.alight>=MOST}
   of(b){return this.fires.find(fire=>fire.b===b)??null}
 
   // Sets the bay of a building that is nearest to p on fire. At a heat of 1 it
-  // takes hold for certain. Most small flames find nothing and die.
+  // takes hold for certain, at 2 or more it lights as many bays at once. Most
+  // small flames find nothing and die.
   ignite(b,p,heat=1){
     if(!b?.rows?.length||this.full())return null
     const n=firstBay(b,p)
@@ -53,10 +57,17 @@ export class Blaze{
       fire.unpaid=false
       fire.chain=null
     }
+    if(heat>=2)fire.fuelled=true
     if(fire.stage[n]!==COLD)return fire
     const holds=heat>=1||this.rng()<.1+.7*heat
     fire.kindle(n,!holds?FEEBLE:heat>=.8?BURN:SMOULDER,!holds?18+22*this.rng():heat>=.8?burnTime(b,n/fire.N|0,n%fire.N):6)
     this.alight++
+    for(let more=Math.min(MANY,heat|0);more>1&&!this.full();more--){
+      const m=nextBay(fire,n)
+      if(m<0)break
+      fire.kindle(m,SMOULDER,1+5*this.rng())
+      this.alight++
+    }
     return fire
   }
   open(b,unpaid,chain){
@@ -107,11 +118,20 @@ export class Blaze{
     if(flood?.active)drown(this,fire,flood.levelAt(b.x,b.z))
     fire.idle=fire.count?0:fire.idle+seconds
     if(!b.rows.length||fire.idle>REST){this.close(fire);return}
+    fire.most=Math.max(fire.most,fire.count)
+    if(b.rows.length<fire.height){
+      fire.height=b.rows.length
+      fire.fallen=true
+    }else if(fire.fallen&&!b.failure&&!b.front){
+      fire.fallen=false
+      rekindle(this,fire)
+    }
     if(!fire.count){withdraw(this,fire);return}
     this.watch(fire)
     report(this,fire,seconds)
     this.jump(fire)
     inspect(this,fire,seconds)
+    tell(this,fire)
   }
   // The highest window that burns, where everybody looks.
   watch(fire){

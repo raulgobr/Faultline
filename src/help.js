@@ -37,8 +37,7 @@ const actions=[
   ['Mask on / off',keys('N')],
   ['Lock most dangerous enemy',keys('Hold X')],
   ['Slow motion',keys('T')],
-  ['Hide HUD and weapon',keys('H')],
-  ['Save screenshot',keys('K')],
+  ['Save screenshot / hide HUD',keys('K','H')],
   ['Pause / resume',keys('Esc','P')]
 ]
 const driving=[
@@ -73,6 +72,7 @@ const gamepad=[
   ['Up / down',keys('A','B')],
   ['Get in / out',keys('X')],
   ['Tools, hold Y for all',keys('LB','RB','Y')],
+  ['Flares in an aircraft',keys('LB','RB')],
   ['Slow motion / charges','Cross up / down'],
   ['Mask / lighting','Cross left / right'],
   ['Map / pause',keys('Back','Start')]
@@ -92,7 +92,7 @@ const places=touch=>[
   ['Tanks','Plaza beside the start'],
   ['Ships','South quay'],
   ['Cars','Any street'],
-  ['Helicopters','Army base, airport'],
+  ['Helicopters','Plaza, army base, airport'],
   ['Jets','Airport'],
   ['Petrol stations','Two quays, Northbank'],
   ['Way in','Doors, broken windows'],
@@ -121,7 +121,7 @@ export function controlsPage(touch,icon,buttons){
       ['Upgrades',`Whatever you destroy earns points. ${touch?'Spend them under Upgrades in the pause menu':'Press I to spend them'}. You keep what you buy.`],
       ['Charges',`Take ${touch?'the last tool, tap':'tool 0, click'} a column and do the same on more columns.${touch?'':' Step back and press Y. They go off one after the other. Hold Y for all at once.'}`],
       ['Sandbox',`${touch?'Sandbox in the pause menu':'Press U. The page'} sets stars, traffic and gravity, and starts an earthquake, a tornado or a flood wave.`],
-      ['Aircraft',`Stand beside one and ${touch?'tap the wheel button':'press Z. For the jet hold W, then Space'}. Keep an enemy in the crosshair until it is locked, then fire. You can get out in the air.`],
+      ['Aircraft',`Stand beside one and ${touch?'tap the wheel button':'press Z. For the jet hold W, then Space'}. Keep an enemy in the crosshair until it is locked, then fire. To land, ${touch?'slow down':'hold S'} and come in low over the runway or a long straight street. You can also get out in the air.`],
       ['Vehicles',`Stand beside one and ${touch?'tap the wheel button. The left side drives and steers':'press Z'}. Any car will do, whoever sits in it. Police cars and fire engines are free once their crew has left.`],
       // A touch screen has no button for the lock.
       ...touch?[]:[['Enemies','Hold X to lock the most dangerous one in clear sight. The lock stays until that one is gone, then moves on. Press X again when a missile comes.']],

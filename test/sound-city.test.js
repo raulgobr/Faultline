@@ -7,13 +7,15 @@ import {BEDS} from '../src/game/audio-loops.js'
 import {AREAS} from '../src/game/world.js'
 import {PITCH} from '../src/game/common.js'
 import {stage} from './helpers/sound-stage.js'
+import {Ambience} from '../src/game/audio-ambience.js'
+import {district} from '../src/game/district.js'
 
 // What version 0.11 added: weather, disasters, railway, aircraft, Goliath and
 // the districts. The other modules only have to keep the state that is written
 // here by hand.
 const EVENTS=['chargeSet','chargeBeep','chargeBlow','ignite','blazeRoar','floorCave','hydrantBurst','gasBurst','gasJet','powerDown','powerUp',
   'transformerBlow','thunder','quakeStart','quakeEnd','tornadoStart','tornadoEnd','floodWarning','floodWave','floodHit','thrown','trainHorn','trainBrake','trainScrape',
-  'trainDerail','trackBreak','rotorStart','jetStart','rocketFire','bombDrop','sonicBoom','bossArrive','bossStep','bossCharge','bossFire','bossFall',
+  'trainDerail','trackBreak','rotorStart','jetStart','rocketFire','bombDrop','sonicBoom','bossArrive','bossStep','bossCharge','bossFire','bossHit','bossKnee','bossFall',
   'steelGroan','steelBreak','tankRupture','missionStart','missionWon','missionLost','upgrade','notice']
 const place=(t,...names)=>{
   const s=stage(t)
@@ -26,7 +28,7 @@ const middle=id=>{const a=AREAS.find(a=>a.id===id);return vec((a.left+a.right)*.
 test('every event of the city has a sound, and each asks for recordings that exist',()=>{
   const all={...beds,...oneShots,...Object.assign({},...Object.values(packs))},tones=['sine','triangle','sawtooth']
   const missing=EVENTS.filter(kind=>!recipes[kind]?.play),wrong=new Set()
-  for(const [kind,recipe] of Object.entries(recipes))for(const size of [.5,1,6,20])for(const distance of [3,60,300])recipe.play?.({size,distance,built:.5,obj:{},
+  for(const [kind,recipe] of Object.entries(recipes))for(const size of [.5,1,6,20,400])for(const distance of [3,60,300])for(const obj of [{},{kind:'boss',vent:true}])recipe.play?.({size,distance,built:.5,obj,
     take:name=>all[name]?.count||wrong.add(kind+' takes '+name),sweep:name=>all[name]||tones.includes(name)||wrong.add(kind+' sweeps '+name)})
   assert.deepEqual(missing,[])
   assert.deepEqual([...wrong],[])
@@ -202,6 +204,15 @@ test('the jet: turbine with power, thunder with the burner, wheels on the ground
   run(.5)
   assert.ok(!loop('wing horn'))
 })
+test('a steam pipe that breaks blows off, a girder does not',t=>{
+  const {audio,run,names}=place(t,'steel'),of=obj=>{
+    audio.play('steelBreak',vec(3,2,-20),4,obj)
+    const parts=names(run(.5).find(s=>s.kind==='steelBreak').parts)
+    run(4)
+    return parts
+  }
+  assert.ok(of({burst:'steam'}).includes('air')&&!of({burst:null}).includes('air')&&!of(null).includes('air'))
+})
 test("Goliath's step is a crash near by and a push of deep air some streets away",t=>{
   const {audio,run,names,arena,level}=place(t,'giant','havoc','mains')
   audio.play('bossStep',vec(4,0,-14),1)
@@ -251,6 +262,25 @@ test('a cooling tower is heard from where it stands, until it has come down',t=>
   tower.down=true
   run(9)
   assert.ok(gone(s,['cooling']))
+})
+test('the flare goes out with its mast, although the map still knows the place',t=>{
+  const s=place(t,'places'),{arena,eye,run,level}=s
+  eye.copy(middle('refinery'))
+  const p=eye.clone().add(vec(40,0,0)),flare={burning:true}
+  arena.city.places=[{name:'The flare',...p,area:'refinery',kind:'landmark'}]
+  arena.structures={list:[{name:'Flare',category:'structure',area:'refinery',p,height:40,share:1}]}
+  arena.refinery={flare,alight:[]}
+  run(4)
+  assert.ok(level('flare')>.1)
+  flare.burning=false
+  arena.structures.list[0].down=true
+  run(9)
+  assert.ok(gone(s,['flare']))
+})
+test('the builders of the districts still name every machine that the ambience looks for',()=>{
+  const {structures,places}=district({areas:['docks','power','refinery']}),ambience=new Ambience()
+  ambience.locate({city:{places},structures:{list:structures.map(d=>({name:d.name,category:d.category,area:d.area,p:vec(d.x,d.y,d.z),height:20,share:1}))}})
+  assert.deepEqual(ambience.beds.filter(bed=>bed.spot&&!bed.at).map(bed=>bed.name),[])
 })
 test('the fair: a chain that clacks uphill, wheels that roar downhill, an organ that runs down without power',t=>{
   const s=place(t,'places','rails','giant','havoc'),{arena,eye,run,level,pitch}=s,near=(x,z)=>eye.clone().add(vec(x,4,z))

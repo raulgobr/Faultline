@@ -2,6 +2,7 @@ import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
 import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
 import {powerGLSL} from './power-bits.js'
+import {Tremor,tremorGLSL} from './tremor.js'
 import {leafSway} from './materials/foliage.js'
 import {boatSail} from './materials/wakes.js'
 import {wetGLSL} from './rain-wet.js'
@@ -30,7 +31,7 @@ layout(location=5) in vec4 rotation;
 layout(location=6) in vec4 pigment;
 ${varyings('out')}
 vec3 turn(vec3 p){return p+2.*cross(rotation.xyz,cross(rotation.xyz,p)+rotation.w*p);}
-${leafSway}${boatSail}
+${leafSway}${boatSail}${tremorGLSL}
 void main(){
   track=floor(dimensions.w/${TAG}.);
   id=dimensions.w-track*${TAG}.;
@@ -84,7 +85,7 @@ void main(){
   }
   if(id==9.)swayLeaf();
   if(id==5.&&pigment.a<-999.)sail();
-  gl_Position=pass*vec4(w,1.);
+  gl_Position=pass*vec4(quake.x>0.?swayed(w,center.xyz):w,1.);
   if(device>.5)gl_Position.z=mix(-gl_Position.w,gl_Position.z,.032);
   if(flooded>.5&&id==4.&&dimensions.x>3000.)gl_Position=vec4(0.,0.,2.,1.);
 }
@@ -171,6 +172,7 @@ export class GeometryPass{
     this.surface=ctx.program(instanceVertex,surfaceFragment,'surface')
     this.depth=ctx.program(instanceVertex,depthFragment,'depth')
     this.rooms=ctx.program(instanceVertex,roomFragment,'rooms')
+    this.tremor=new Tremor()
     this.shoreline=new Shoreline(ctx)
     this.flood=new FloodPass(ctx,textures,this.shoreline)
     this.lists=new Map()
@@ -252,6 +254,7 @@ export class GeometryPass{
   }
   drawDepth(batch,matrix){
     this.depth.use().set('pass',matrix.elements).set('device',0).tex('leaves',this.textures.leaves)
+    this.tremor.set(this.depth,batch!==this.tremor.loose)
     this.draw(batch)
   }
   renderRooms(frame,rooms){
@@ -260,6 +263,7 @@ export class GeometryPass{
     gl.clearColor(0,0,0,0)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     this.rooms.use().set('pass',frame.viewProj.elements).set('device',0)
+    this.tremor.set(this.rooms,true)
     this.draw(rooms)
   }
   render(frame,scene,terrain,fx,weapon,history,cut){
@@ -284,6 +288,7 @@ export class GeometryPass{
     p.set('dentCount',dents?.count??0)
     if(dents?.count)p.set('dentAt',dents.at).set('dentWay',dents.way)
     p.tex('officeView',this.roomTarget.texture).tex('historyMap',history).tex('excavationMap',cut)
+    this.tremor.set(p,true)
     this.draw(scene.world)
     if(terrain.active)p.set('excavation',1)
     this.draw(scene.terrain)
@@ -294,6 +299,7 @@ export class GeometryPass{
     }
     for(const sector of scene.far)if(sector.visible)this.draw(sector.batch)
     p.set('mover',1)
+    this.tremor.set(p,false)
     this.draw(scene.moving)
     this.draw(fx.opaque)
     if(flooded){

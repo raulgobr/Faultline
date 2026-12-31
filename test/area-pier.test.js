@@ -109,6 +109,18 @@ function scene(t,{towers=[],cars=[],props=[],rides=null,people=null}={}){
   return {a,events,cut,run,system,wheel:system.wheel,count:kind=>events.filter(e=>e.kind===kind).length}
 }
 
+test('ramp and stairs rise towards the wheel, for the eye and for the feet',()=>{
+  const {z}=city.rides.wheel,tilted=a=>a.q&&Math.abs(a.q.x)>.05
+  const ways=mine.props.filter(o=>o.kind==='deck'&&o.hulls.some(tilted))
+  assert.equal(ways.length,2)
+  for(const o of ways){
+    const inward=Math.sign(z-o.p.z),rise=a=>{const v=vec(0,0,1).applyQuaternion(a.q);return v.y/v.z*inward}
+    const treads=o.parts.filter(a=>a.s.x>4&&a.s.y<.2&&a.s.z>.3).sort((a,b)=>(a.p.z-b.p.z)*inward)
+    assert.ok(rise(o.hulls[0])>.1,'the solid slope falls towards the wheel')
+    assert.ok(treads.length===1?rise(treads[0])>.1:treads.every((a,i)=>!i||a.p.y>treads[i-1].p.y),'what one sees falls towards the wheel')
+  }
+})
+
 test('the wheel turns slowly on its frames and nothing else moves it',t=>{
   const {wheel,run}=scene(t),from=wheel.angle
   run(6)
@@ -280,9 +292,10 @@ test('in the real city a lost trestle throws the train off, and a stand comes do
   assert.deepEqual(up(stand,['deck4','deck5','roof4','roof5']),[false,false,false,false])
   assert.deepEqual(up(stand,['deck0','deck1','deck2','frame1','frame2']),[true,true,true,true,true])
   // They come down for all to see, and do not lie across the gap in one piece.
-  const drop=['deck4','deck5'].map(id=>{const m=stand.ids.get(id),w=m.wreck,at=w?m.c.clone().sub(w.com).applyQuaternion(w.q).add(w.p).y:0;return stand.p.y+m.c.y-at})
-  t.diagnostic(`the decks have come down by ${drop.map(v=>v.toFixed(1)).join(' and ')} m`)
-  assert.ok(drop.every(v=>v>1),'the stand looks as if nothing had happened')
+  const pieces=[...new Set([...a.active,...a.rubble,...a.structures.wrecks])].filter(o=>o.members?.some(m=>/^deck[45]/.test(m.id)))
+  const sum=f=>pieces.reduce((n,o)=>n+f(o),0),mean=sum(o=>o.mass*o.p.y)/sum(o=>o.mass)
+  t.diagnostic(`${pieces.length} pieces of the two decks, ${mean.toFixed(1)} m up on average`)
+  assert.ok(pieces.length>=2&&mean<4.5,'the stand looks as if nothing had happened')
 })
 
 test('a house in its way loses its front, slows the wheel and is not run over whole',t=>{

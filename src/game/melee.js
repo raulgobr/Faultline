@@ -72,7 +72,7 @@ function touch(arena,m,hit,dir){
     }
   }
   const normal=hit.normal||force.clone().negate()
-  arena.emit('bladeHit',p.clone(),energy,normal,{kind:m.kind,material:m.material})
+  arena.emit('bladeHit',p.clone(),energy,normal,{kind:m.kind,material:m.material,person:hit.person??null})
 }
 
 function cast(arena,m,eye,dir,range,yaw,pitch){

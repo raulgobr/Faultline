@@ -1,6 +1,7 @@
 import {vec,quat,part,MAT as M} from '../common.js'
 import {Batch} from '../batches.js'
 import {onLand,WATER} from '../world.js'
+import {gravity} from '../gravity.js'
 import {spans,wireParts,wirePoint} from './power-lines.js'
 
 // The wires of the overhead line and the busbars of the switchyard. While both
@@ -29,7 +30,7 @@ class Wire{
   }
   // Verlet: the speed is the way since the last step.
   step(dt){
-    const {points,last,pins}=this,fall=9.81*dt*dt
+    const {points,last,pins}=this,fall=gravity*dt*dt
     let fastest=0
     for(let i=0;i<points.length;i++){
       const p=points[i],l=last[i],x=p.x-l.x,y=p.y-l.y,z=p.z-l.z

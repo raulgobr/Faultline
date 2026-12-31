@@ -31,20 +31,26 @@ export function steepest(y,radius){
 // The part of dir that points outwards shrinks with the distance that is left, until it
 // points back in. Returns how much it was changed.
 export function turnBack(p,v,dir,radius){
-  const reach=radius*1.3+90
-  return side(dir,v,reach,HARBOR.right+SPARE-p.x,'x','z',1,p.z)+side(dir,v,reach,p.x-HARBOR.left+SPARE,'x','z',-1,p.z)+
-    side(dir,v,reach,HARBOR.bottom+SPARE-p.z,'z','x',1,p.x)+side(dir,v,reach,p.z-HARBOR.top+SPARE,'z','x',-1,p.x)
+  const reach=radius*1.3+90,east=p.x>(HARBOR.left+HARBOR.right)*.5?1:-1,south=p.z>(HARBOR.top+HARBOR.bottom)*.5?1:-1
+  const x=freedom((east>0?HARBOR.right-p.x:p.x-HARBOR.left)+SPARE,reach),z=freedom((south>0?HARBOR.bottom-p.z:p.z-HARBOR.top)+SPARE,reach)
+  const outX=dir.x*east-x,outZ=dir.z*south-z
+  if(outX<=0&&outZ<=0)return 0
+  // In a corner the edge that is closer decides, and the other one has its say in it.
+  if(outX>outZ)comeRound(dir,v,'x','z',east,south,x,z)
+  else comeRound(dir,v,'z','x',south,east,z,x)
+  return Math.max(outX,outZ)
 }
-function side(dir,v,reach,left,axis,other,sign,across){
-  if(left>=reach)return 0
-  const allowed=lerp(-.7,1,clamp(left/reach,0,1)),out=dir[axis]*sign
-  if(out<=allowed)return 0
-  // Once it has begun to turn to one side it goes on to that side.
-  const lean=Math.abs(v[other])>2?v[other]:-across||1,rest=Math.max(0,1-allowed*allowed-dir.y*dir.y)
-  dir[axis]=allowed*sign
-  dir[other]=Math.sign(lean)*Math.sqrt(rest)
+const freedom=(left,reach)=>left>=reach?1:lerp(-.7,1,clamp(left/reach,0,1))
+function comeRound(dir,v,axis,other,sign,across,allowed,free){
+  const rest=Math.sqrt(Math.max(.04,1-allowed*allowed-dir.y*dir.y))
+  // To the side where the pilot looks, or else to where it is turning already.
+  let way=Math.sign(Math.abs(dir[other])>.25?dir[other]:Math.abs(v[other])>2?v[other]:-across)
+  if(way===across&&rest>free)way=-across
+  // If it flies the other way it turns on the inside.
+  const about=v[other]*way<-.3*v.length()
+  dir[axis]=(about?Math.min(allowed,-.8):allowed)*sign
+  dir[other]=way*rest
   dir.normalize()
-  return out-allowed
 }
 // The same for something that can hover: the speed towards the edge fades out.
 export function slowAtEdge(p,wish){

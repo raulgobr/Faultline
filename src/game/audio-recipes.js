@@ -14,6 +14,7 @@ import {flying} from './audio-wings.js'
 import {titan} from './audio-giant.js'
 import {residents} from './audio-places.js'
 import {signals as messages} from './audio-signals.js'
+import {isTimber} from './timber.js'
 
 // Tools, weapons and signals. `at` says where a sound lives. 'ear' stays with
 // the player, 'ui' also ignores slow motion and echoes, and anything else has
@@ -158,7 +159,13 @@ const weapons={
     s.sweep('air',4500,650,.35,.195)
     s.sweep('triangle',random(1600,2300),210,.044,.226,.016)
   }},
-  enemyShot:{gate:.078,sources:1,fade:.12,send:.5,loud:()=>.6,play(s){
+  // The cannons under the bow of Goliath are heavier than any gun on wheels.
+  enemyShot:{gate:.078,sources:2,fade:.12,send:.5,loud:(size,unit)=>unit?.kind==='boss'?1.2:.6,play(s){
+    if(s.obj?.kind==='boss'){
+      s.take('round',{level:1.15,rate:random(.68,.76)})
+      s.take('crack',{level:.4,rate:1.5})
+      return
+    }
     s.take('round',{level:.62,rate:random(1.18,1.42)})
   }},
   cannon:{gate:.23,sources:4,fade:.5,weight:1.3,deep:true,send:.6,loud:()=>1,play(s){
@@ -237,7 +244,7 @@ export const recipes=Object.fromEntries(Object.entries({...destruction,...melee,
 
 // A ship and a car both say `horn`. Their size could not be more different.
 const HULLS={boat:true,ship:true,landing:true}
-export const nameOf=(kind,obj)=>kind==='horn'&&HULLS[obj?.kind]?'shipHorn':kind==='quakeStart'&&obj?.echo?'aftershock':kind
+export const nameOf=(kind,obj)=>kind==='horn'&&HULLS[obj?.kind]?'shipHorn':kind==='steelBreak'&&isTimber(obj)?'timberBreak':kind==='quakeStart'&&obj?.echo?'aftershock':kind
 
 // Level of an event at the listener. The louder of its two bands counts.
 export const loudness=(recipe,size,obj,place)=>recipe.loud(size,obj)*

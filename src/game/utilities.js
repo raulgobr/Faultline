@@ -1,5 +1,6 @@
 import {ID,MAT as M,clamp,part,seeded,vec} from './common.js'
 import {onLand} from './world.js'
+import {blame} from './score.js'
 import {PipeNet} from './utilities-net.js'
 import {Water} from './utilities-water.js'
 import {Gas} from './utilities-gas.js'
@@ -82,13 +83,13 @@ export class Utilities{
   shake(p,tries){
     for(let i=0;i<tries;i++){
       const a=this.random()*6.283,d=30+190*Math.sqrt(this.random())
-      if(this.random()<ODDS.quake)this.shaken.push({at:this.arena.time+2+26*this.random(),x:p.x+Math.cos(a)*d,z:p.z+Math.sin(a)*d})
+      if(this.random()<ODDS.quake)this.shaken.push({at:this.arena.time+2+26*this.random(),x:p.x+Math.cos(a)*d,z:p.z+Math.sin(a)*d,unpaid:!!this.arena.unpaid})
     }
     this.shaken.sort((a,b)=>a.at-b.at)
   }
-  quake({x,z}){
+  quake({x,z,unpaid}){
     const pipe=this.net.near('gas',x,z,28)
-    if(pipe)this.gas.open(pipe,{runs:this.random()<.5})
+    if(pipe)blame(this.arena,unpaid,()=>this.gas.open(pipe,{runs:this.random()<.5}))
   }
 
   draw(scene,view){

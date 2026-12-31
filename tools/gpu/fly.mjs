@@ -4,20 +4,25 @@ const chase=name=>({shot:name,spot:'chase',fov:72})
 const near=(name,spot,fov=50)=>({shot:name,spot,fov})
 const act=code=>({eval:`(()=>{const {arena,player}=run;${code}})()`})
 
-const setup=`(async()=>{
+const setup=more=>`(async()=>{
   const {createHangar}=await import('/src/game/hangar.js')
   const pilot=await import('/src/game/pilot.js'),{rot}=await import('/src/game/common.js')
   const {arena,player,fx}=run
   run.keys=new Set()
   const input={held:k=>run.keys.has(k),stickX:0,stickY:0,consumeFire:()=>run.keys.has('Fire')}
   const clear=(x,z,r)=>{for(const car of [...arena.cars])if(Math.hypot(car.p.x-x,car.p.z-z)<r)arena.remove(car)}
-  arena.city.parked.push({kind:'jet',x:0,z:200,yaw:0},{kind:'jet',x:56,z:150,yaw:0,paint:'civil'})
+  // Two more jets on the island, and with them the whole hangar once again.
+  for(const stand of arena.hangar?.stands??[])if(stand.entry){
+    arena.garage.splice(arena.garage.indexOf(stand.entry),1)
+    arena.remove(stand.entry.obj)
+  }
+  if(${more})arena.city.parked.push({kind:'jet',x:0,z:200,yaw:0},{kind:'jet',x:56,z:150,yaw:0,paint:'civil'})
   clear(0,200,60)
   // The jet needs the avenue for itself.
   run.empty=()=>{for(const car of [...arena.cars])if(Math.abs(car.p.x)<10)arena.remove(car)}
   clear(56,150,24)
   arena.hangar=createHangar(arena,player)
-  arena.systems=[arena.hangar]
+  arena.systems=[...(arena.systems??[]).filter(a=>a.name!=='hangar'),arena.hangar]
   run.craft=(kind,n=0)=>arena.hangar.stands.filter(s=>s.kind===kind)[n].entry.obj
   const a=v=>v.toArray().map(x=>+x.toFixed(2))
   run.around=u=>{
@@ -70,7 +75,7 @@ const setup=`(async()=>{
 })()`
 
 export const fly=[
-  {tick:2},{eval:setup},{tick:60},
+  {tick:2},{eval:setup(true)},{tick:60},
   act(`return run.look(run.craft('helicopter',1))`),near('heli-plaza','quarter'),near('heli-side','side',44),
   act(`return run.look(run.craft('helicopter',0))`),near('heli-roof','rear',60),
   act(`return run.look(run.craft('jet',0))`),near('jet-parked','quarter'),near('jet-gear','front',34),near('jet-seat','seat',46),near('jet-side','side',50),
@@ -82,7 +87,7 @@ export const fly=[
   act(`return run.fly(1.2,[],0,-.2)`),chase('heli-hit')
 ]
 export const flyjet=[
-  {tick:2},{eval:setup},{tick:30},
+  {tick:2},{eval:setup(true)},{tick:30},
   act(`run.empty();run.sit(run.craft('jet',0));return run.fly(3.4,['KeyW','ShiftLeft'],0,-.05)`),chase('jet-roll'),near('jet-roll-side','rear',56),
   act(`run.fly(3.2,['KeyW','ShiftLeft','Space'],0,.12);return run.fly(1.4,['KeyW','ShiftLeft'],0,.3)`),chase('jet-climb'),near('jet-climb-side','quarter',56),
   act(`run.air(run.u,[-300,210,300],-.9,190);run.fly(1,['ShiftLeft'],-.9,-.05);return run.fly(.75,['ShiftLeft'],-2.4,.05)`),chase('jet-turn'),near('jet-turn-side','above',60),
@@ -92,3 +97,13 @@ export const flyjet=[
   act(`run.air(run.u,[-80,190,170],-.2,170);player.craft.strike(400,run.u.p.clone());run.fly(.5,['KeyW'],-.2,-.03);player.craft?.strike(400,run.u.p.clone());return run.fly(1.1,[],-.2,-.1)`),
   near('jet-falls','rear',72),chase('jet-out')
 ]
+// The aircraft where the districts park them, and a start from the runway.
+export const flyfield=[
+  {tick:2},{eval:setup(false)},{tick:40},
+  act(`return run.look(run.craft('jet',0))`),near('field-jet','quarter'),
+  act(`return run.look(run.craft('helicopter',0))`),near('field-heli','quarter'),
+  act(`run.sit(run.craft('jet',0));const {craft}=player,u=run.u;u.p.set(-250,2.44,740);u.q.setFromAxisAngle(vec(0,1,0),-Math.PI/2);u.body.setTranslation(u.p,true);u.body.setRotation(u.q,true);
+    player.yaw=-Math.PI/2;player.pitch=0;player.orient();return run.fly(4.6,['KeyW','ShiftLeft'],-Math.PI/2,-.03)`),chase('field-roll'),near('field-roll-side','quarter',56),
+  act(`return run.fly(3.4,['KeyW','ShiftLeft','Space'],-Math.PI/2,.16)`),chase('field-start'),near('field-start-side','rear',60)
+]
+flyfield.areas=['airport','fort']

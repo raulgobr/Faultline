@@ -3,6 +3,7 @@ import {Crowd} from '../../src/game/crowd.js'
 import {DRAIN,EBB} from '../../src/game/flood-wave.js'
 import {Physics,stepSize as dt} from '../../src/game/physics.js'
 import {Player} from '../../src/game/player.js'
+import {Response} from '../../src/game/response.js'
 import {createSystems} from '../../src/game/systems.js'
 
 await Physics.ready()
@@ -11,14 +12,18 @@ await Physics.ready()
 export const STREET=0
 export const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // The middle island with somebody in it and a flood that can be wound forward.
-export function town(t,{people=false,eye=[STREET,1.7,30]}={}){
-  const cues=[],arena=new Arena('free',(kind,p,size,dir,obj)=>cues.push({kind,obj}))
+export function town(t,{people=false,police=false,eye=[STREET,1.7,30]}={}){
+  const cues=[],arena=new Arena('free',(kind,p,size,dir,obj)=>{
+    cues.push({kind,obj})
+    arena.response?.event(kind,p,size)
+  })
   t.after(()=>arena.dispose())
   const player=new Player()
   player.eye.set(...eye)
   player.flying=false
   arena.trafficGrid.player=player
   if(people)arena.crowd=new Crowd(arena)
+  if(police)arena.response=new Response(arena,player)
   createSystems(arena,player)
   const {flood}=arena
   const run=(seconds,each)=>{

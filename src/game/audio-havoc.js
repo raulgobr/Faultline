@@ -164,8 +164,9 @@ export class Havoc{
   }
   quake(ear,loops,arena,player,dt){
     const now=arena?.disasters?.active,shaking=now?.kind==='quake'
-    // It comes up within a second and dies away over its last three.
-    const goal=shaking?limit(finite(now.power,1),.12,1.4)*limit(finite(now.left,9)/3,.15,1):0
+    // It swells and dies away in waves of its own, see swell() in quake.js. A
+    // trembling of the ground is there from the first moment to the last.
+    const goal=shaking?limit(finite(now.power,1),.12,1.4):0
     this.shake=ease(this.shake,goal,dt,goal>this.shake?.7:1.3)
     if(this.shake<.003){this.shake=0;return loops.hush(NAMES.quake)}
     // Nobody feels it in the air. In a room everything on the shelves joins in.

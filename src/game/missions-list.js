@@ -1,6 +1,6 @@
 import {CENTRAL} from './world.js'
 import {GONE,MISSING,absent,all,around,boat,bridges,building,crowded,ferrisWheel,openBridge,parked,station,structure,tanks,towerTarget} from './missions-targets.js'
-import {blackout,board,chain,charges,craftOf,destroy,happens,hunt,kills,last,reach,spare,stars,unbroken,unharmed} from './missions-goals.js'
+import {blackout,board,chain,charges,craftOf,destroy,happens,harmless,hunt,kills,last,reach,spare,stars,unbroken} from './missions-goals.js'
 import {convoy} from './missions-convoy.js'
 import {pass,rings} from './missions-gates.js'
 
@@ -16,7 +16,7 @@ import {pass,rings} from './missions-gates.js'
 //   reward            points for a bronze medal, half as much more for each better one
 const CHARGE=9,BLADES=[5,6,7]
 const TANKS=8
-const BYSTANDERS=5        // a car that is cut up flies and burns
+const BYSTANDERS=2        // people who may run into the blade
 const CLOSE=30            // metres to the buildings that a falling one could reach
 const flying=craftOf('helicopter'),sailing=craftOf('motorboat','launch','tug','cutter','ferry','freighter')
 const facing=(target,dx,dz,y=26)=>({x:target.at.x+dx,y,z:target.at.z+dz,look:{x:target.at.x,y:target.at.y*.5,z:target.at.z}})
@@ -78,7 +78,8 @@ export const MISSIONS=[
     text:'Make a train of the elevated line leave its track. How is up to you.',
     find:a=>needs(a.train?.trains?.length,()=>one(a.train.trains.find(t=>!t.derailed)??GONE)),
     scene:({target:{p}})=>({x:p.x+30,y:26,z:p.z+30,look:p}),
-    goals:(_,a)=>[happens('trainDerail','Derail a train',{marks:add=>{
+    // The coaster of Brightwater Pier leaves its track with the same event, and no car.
+    goals:(_,a)=>[happens('trainDerail','Derail a train',{of:car=>!!car,marks:add=>{
       for(const t of a.train.trains)if(!t.derailed)add(t.p,t.name,'warn')
     }})],
     time:240,medals:{silver:90,gold:40},reward:2000},
@@ -141,16 +142,16 @@ export const MISSIONS=[
       pass(player,rings(SLALOM,9),'Gates',sailing)],
     stars:0,time:240,medals:{silver:130,gold:95},reward:1500},
   {id:'domino',title:'Domino',place:'Anywhere',
-    text:'Make three buildings fall in one chain reaction. The first one has to take the next one along.',
+    text:'Make a building take the next one along when it falls. Charges on the side of its neighbor tip it that way.',
     find:a=>needs(crowded(a,[14,40],CLOSE,CENTRAL)!==MISSING,()=>one(crowded(a,[14,40],CLOSE,CENTRAL))),
     scene:({target:b})=>({x:b.x+52,y:44,z:b.z+44,look:{x:b.x,y:20,z:b.z}}),
-    goals:(_,a)=>[chain(a,3,'Buildings in one chain')],
+    goals:(_,a)=>[chain(a,2,'Buildings in one chain')],
     time:420,medals:{silver:180,gold:80},reward:3000},
   {id:'blades',title:'Sharp work',place:'Anywhere',
-    text:'Take six police cars apart with nothing but katana, chainsaw and axe. Keep it among yourselves: hardly any civilian may die.',
+    text:'Take four police cars apart with nothing but katana, chainsaw and axe. Keep the blades away from civilians.',
     find:a=>needs(a.response,()=>({})),
     scene:()=>({x:3,z:56,mode:'street',look:{x:60,y:1,z:56}}),
-    goals:(_,a)=>[kills(a,'patrol',6,'Police cars'),unharmed(a,BYSTANDERS)],
+    goals:(_,a)=>[kills(a,'patrol',4,'Police cars'),harmless(BYSTANDERS)],
     stars:2,tools:BLADES,onFoot:true,time:420,medals:{silver:240,gold:150},reward:2500},
   {id:'fame',title:'Public enemy',place:'Anywhere',
     text:'From nobody to five stars, as fast as you can. Then hold them for twenty seconds.',

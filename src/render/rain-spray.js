@@ -8,6 +8,11 @@ const CARS=20,PUFFS=34
 const REACH=75                // metres
 const SLOW=3.5                // m/s, below that the tyres only roll
 const AIRBORNE=new Set(['helicopter','fighter','drone','boat'])
+const PAUSE=.25               // seconds between two looks through the whole city
+const DRIVE=18                // metres that car and camera close up in that time
+const NEAR=192
+const NONE=[]
+const within=(p,eye,reach)=>!!p&&(p.x-eye.x)**2+(p.z-eye.z)**2<reach*reach&&Math.abs(p.y-eye.y)<reach
 
 const vertex=rainLightGLSL+`
 uniform vec4 cars[${CARS}];   // middle of the car on the road, speed
@@ -58,22 +63,31 @@ export class Spray{
     this.cars=new Float32Array(CARS*4)
     this.ways=new Float32Array(CARS*4)
     this.count=0
+    this.near=new Uint16Array(NEAR)
+    this.nearby=0
+    this.looked=-Infinity
   }
-  // The cars that throw up water near the camera.
+  // The cars that throw up water near the camera. Going through all cars of the
+  // city costs as much as the rest of the rain, so that happens four times a
+  // second. In between only places in the list are remembered, never the cars:
+  // nothing here may keep a finished game alive. A place that has got another car
+  // meanwhile does no harm, for each one is checked again.
   gather({arena,eye}){
+    const {cars=NONE,time=0}=arena,units=arena.response?.units??NONE
+    if(!(Math.abs(time-this.looked)<PAUSE))this.scan(cars,time,eye)
     this.count=0
-    this.look(arena.cars,eye)
-    this.look(arena.response?.units,eye)
+    for(let i=0;i<this.nearby;i++)this.look(cars[this.near[i]],eye)
+    for(let i=0;i<units.length;i++)this.look(units[i],eye)
   }
-  look(list,eye){
-    if(list)for(let i=0;i<list.length&&this.count<CARS;i++){
-      const o=list[i]
-      if(!o.vehicle&&!o.military||!o.p||!o.q||!o.s||AIRBORNE.has(o.kind))continue
-      const dx=o.p.x-eye.x,dz=o.p.z-eye.z
-      if(dx*dx+dz*dz>REACH*REACH||Math.abs(o.p.y-eye.y)>REACH||o.p.y<-1)continue
-      const speed=o.active&&o.beforeV?Math.hypot(o.beforeV.x,o.beforeV.z):Math.abs(o.velocity||(o.military?o.speed:0)||0)
-      if(speed>SLOW)this.add(o,speed)
-    }
+  scan(cars,time,eye){
+    this.looked=time
+    this.nearby=0
+    for(let i=0;i<cars.length&&this.nearby<NEAR;i++)if(within(cars[i].p,eye,REACH+DRIVE))this.near[this.nearby++]=i
+  }
+  look(o,eye){
+    if(!o||this.count>=CARS||!o.vehicle&&!o.military||!o.q||!o.s||AIRBORNE.has(o.kind)||!within(o.p,eye,REACH)||o.p.y<-1)return
+    const speed=o.active&&o.beforeV?Math.hypot(o.beforeV.x,o.beforeV.z):Math.abs(o.velocity||(o.military?o.speed:0)||0)
+    if(speed>SLOW)this.add(o,speed)
   }
   add(o,speed){
     const {p,q,s}=o,k=this.count++*4,x=-2*(q.x*q.z+q.w*q.y),z=2*(q.x*q.x+q.y*q.y)-1,flat=Math.hypot(x,z)||1

@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {vec,quat,clamp,MAT,H,UP} from './common.js'
 import {onLand,WATER} from './world.js'
+import {gravity} from './gravity.js'
 import {fracture} from './structure.js'
 import {survey} from './boss-crush.js'
 import {glowing} from './boss-model.js'
@@ -15,7 +16,7 @@ export const SINKING=3            // seconds until it tips over
 const TIPPED=14                   // after this long it goes up, wherever it is
 const FUSE=1.5                    // seconds from the impact to the explosion
 const EDGE=2.4,PUSH=.34           // metres to the edge that it turns about, rad/s at first
-const WEIGHT=.75*9.81             // m/s² of a tall body that falls over
+const WEIGHT=.75                  // share of gravity that turns a tall body that falls over
 const DOWN=1.3,LOW=6.3            // rad and metres at which the solver takes over
 const SETTLED=[.25,2.6]           // seconds after that in which it comes to rest
 const DRAG=.84                    // of its speed is left after every wall that it breaks
@@ -102,7 +103,7 @@ function lean(boss){
 }
 function goOver(boss,dt){
   const {fall,model:{hull,legs}}=boss,{pivot,from,height}=fall
-  fall.spin+=WEIGHT/Math.hypot(EDGE,height)*Math.sin(fall.angle-Math.atan2(EDGE,height))*dt
+  fall.spin+=WEIGHT*gravity/Math.hypot(EDGE,height)*Math.sin(fall.angle-Math.atan2(EDGE,height))*dt
   fall.angle+=fall.spin*dt
   axis.crossVectors(UP,fall.dir).normalize()
   over.setFromAxisAngle(axis,fall.angle)

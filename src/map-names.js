@@ -5,18 +5,20 @@ import {TINT,collectMarks} from './hud-marks.js'
 import {bridgeGap,closed,goal,rect,road,stateColor,symbol,tintOf} from './map-marks.js'
 import {OFFSHORE,bridges,crossingState,giant} from './map-layers.js'
 import {usable} from './map-places.js'
-import {WIDE,inView,views} from './map-view.js'
+import {WIDE,inView,pin,views} from './map-view.js'
 
 // Names, symbols and the scale, in pixels of the page. What can be clicked is
 // left in `chart.markers` as {x,y,w,h} with a place, a region or a bridge.
-// Where the name of a district stands on the overview: on its northern streets,
-// those of the two old islands in the water beside them.
+// Where the names of the districts stand on the overview: those of the two old
+// islands in the water beside them, the others clear of parked aircraft.
+const stands={north:[NORTH.left-150,-601],central:[-205,-268,'Island'],fort:[-664,-228,'Calder'],docks:[-664,-95,'Docks'],refinery:[-664,428,'Cinder'],
+  power:[664,-344,'Dynamo'],oldtown:[664,-8,'Lantern'],pier:[664,428,'Pier'],airport:[0,778,'Airfield'],hills:[56,-983]}
 const banners=quarters.map(q=>{
-  if(q.id==='north')return {region:q.id,name:q.name,x:NORTH.left-150,z:-601}
-  if(q.id==='central')return {region:q.id,name:q.name,x:-205,z:-268}
-  const v=views[q.id],outward=Math.abs(v.x)>400?Math.sign(v.x)*30:0
-  return {region:q.id,name:q.name,x:v.x+outward,z:v.z+(q.id==='hills'?20:-8)}
+  const [x,z,short=q.name]=stands[q.id]
+  return {region:q.id,name:q.name,short,x,z}
 })
+// Pixels below which a map has no room for whole names.
+const COMPACT=600
 
 function chip(pen,name,x,y,w,h,tint){
   const {c}=pen
@@ -28,9 +30,9 @@ function chip(pen,name,x,y,w,h,tint){
 
 function districts(pen,view){
   const {c,size,font,sx,sy,markers}=pen
-  for(const {region,name,x,z} of banners){
+  for(const {region,name,short,x,z} of banners){
     if(!inView(view,x,z))continue
-    const text=name.toUpperCase(),w=Math.min(size*.27,c.measureText(text).width+15)
+    const text=(size<COMPACT?short:name).toUpperCase(),w=Math.min(size*.27,c.measureText(text).width+15)
     const marker={region,x:clamp(sx(x),w*.5+3,size-w*.5-3),y:sy(z),w,h:font+9}
     chip(pen,text,marker.x,marker.y,w,marker.h,'#d7f0fa')
     markers.push(marker)
@@ -38,12 +40,18 @@ function districts(pen,view){
 }
 
 function crossingNames(pen,view,wide,arena){
-  const {c,size,font,sx,sy,markers}=pen,compact=size<455
+  const {c,size,font,sx,sy,markers}=pen
   for(const b of bridges(arena)){
     if(!wide&&view.k!==b.k)continue
     const a=views['bridge'+b.k],state=crossingState(b)
     if(!a||!inView(view,a.x,a.z))continue
-    const name=wide?(compact?a.name.split(' ')[0]:a.name.replace(' Bridge','')):a.name+' · '+state
+    // On a small map the buttons below it have the names. The bridge itself can be clicked.
+    if(wide&&size<COMPACT){
+      const across=b.k%2===0
+      markers.push({bridge:b.k,x:sx(a.x),y:sy(a.z),w:across?18:26,h:across?26:18})
+      continue
+    }
+    const name=wide?a.name.replace(' Bridge',''):a.name+' · '+state
     const w=Math.min(c.measureText(name).width+15,size*(wide?.217:.65)),h=font+8
     let x=sx(a.x),y=sy(a.z)
     if(b.k%2===0)x+=(w*.5+(wide?11:21))*(wide?1:-1)
@@ -79,12 +87,12 @@ function places(pen,chart,view,wide,full){
 // the number of a charge: those are only shown from nearby.
 const NUMBER=2
 function goals(pen,arena,view,wide,full){
-  const {c,size,sx,sy,radius,markers}=pen,rim=radius+4,named=[],boss=giant(arena)
+  const {c,sx,sy,radius,markers}=pen,margin=(radius+4)*2*view.r/pen.size,named=[],boss=giant(arena)
   for(const {p,text,tone} of collectMarks(arena)){
     if(boss&&(p.x-boss.p.x)**2+(p.z-boss.p.z)**2<64)continue
-    const inside=inView(view,p.x,p.z),number=text.length>0&&text.length<=NUMBER
-    if(!inside&&(full||number)||number&&wide)continue
-    const x=clamp(sx(p.x),rim,size-rim),y=clamp(sy(p.z),rim,size-rim)
+    const number=text.length>0&&text.length<=NUMBER,at=pin(view,p,margin),{inside}=at
+    if((full||number)&&!inView(view,p.x,p.z)||number&&wide)continue
+    const x=sx(at.x),y=sy(at.z)
     goal(c,x,y,number?radius*.6:inside?radius+.6:radius*.8,tone)
     if(!full)continue
     const marker={x,y,w:2*radius+6,h:2*radius+6,goal:{x:p.x,z:p.z}}

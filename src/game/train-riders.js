@@ -11,6 +11,7 @@ import {blame} from './score.js'
 const HURTS=4.4          // metres a second, the hardest jolt that everybody survives
 const DOORS=[0,-4.75,4.75]
 const SLOW=.7
+const WOUNDED=.26,HELPLESS=.1   // shares of those who climb out
 
 export function shake(line,car,hard,p){
   if(hard<HURTS||!(car.aboard>0))return
@@ -57,8 +58,10 @@ export function leave(line,car){
   person.face.copy(across)
   person.transient=crowd.time+42
   person.evacuating={x:car.p.x,z:car.p.z,w:2*halfExtent(car.s,car.q,SIDE),d:2*halfExtent(car.s,car.q,FRONT)}
-  // A derailment leaves every fourth of them with a wound.
-  if(arena.random()<.26)resolveContact(crowd,{person,p:vec(spot.x,spot.y+.6,spot.z),bodyPart:'leg'},away.copy(across),1.2,'debris')
+  // Every fourth of them needs a medic, and some of those cannot walk.
+  const luck=arena.random()
+  if(luck<WOUNDED)blame(arena,car.unpaid,()=>
+    resolveContact(crowd,{person,p:vec(spot.x,spot.y+.6,spot.z),bodyPart:'leg',swept:luck<HELPLESS},away.copy(across),2.4,'debris'))
   else crowd.alarm(person,car.p)
 }
 const SIDE=vec(1),FRONT=vec(0,0,1)

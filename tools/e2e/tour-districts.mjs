@@ -15,7 +15,7 @@ const list={
   airport:['Breakwater Field','control tower'],
   hills:['Fernhill','water tower|television|church']
 }
-const REACH=120,WALK=15 // metres
+const REACH=120,WIDE=420,WALK=15 // metres
 
 const landmark=([area,words])=>{
   const tall=__tour.structures(area,words).sort((a,b)=>b.high-a.high)[0]
@@ -36,6 +36,11 @@ const freeWay=metres=>{
   }
   return null
 }
+async function bustle(stage,reach){
+  await stage.ask(reach=>__tour.mark(reach),reach)
+  await stage.wait(1.5)
+  return stage.ask(()=>__tour.moved())
+}
 async function walkAbout(stage){
   const {hands}=stage,from=(await stage.state()).eye
   let step=null
@@ -49,17 +54,17 @@ async function walkAbout(stage){
 }
 async function visit(stage,id){
   const {hands}=stage,[name,words]=list[id]
+  // The display tells a change of district, so it has to know the one before.
+  await stage.until(s=>s.time>2.5,4,'')
   const {eye,flying}=await hands.jumpToDistrict(id),at=eye.map(Math.round)
-  await stage.wait(1.5)
-  const {place}=await stage.ask(()=>__tour.screen())
+  const told=await stage.until(s=>new RegExp(name,'i').test(s.place),5,'',()=>__tour.screen())
   stage.check(!flying&&eye[1]<4,'on the ground at '+at,'at '+at+(flying?', flying':''))
-  stage.check(new RegExp(name,'i').test(place),'the display says '+name,'it says "'+place+'"')
+  stage.check(told,'the display says '+name)
   await stage.shoot('arrival')
   await stage.wait(4.5)
-  await stage.ask(reach=>__tour.mark(reach),REACH)
-  await stage.wait(1.5)
-  const life=await stage.ask(()=>__tour.moved())
-  stage.check(life.driving>0,life.driving+' of '+life.cars+' cars drive','none of '+life.cars+' cars within '+REACH+' m')
+  const life=await bustle(stage,REACH)
+  stage.check(life.driving>0,life.driving+' of '+life.cars+' cars drive','none of '+life.cars+' cars within '+REACH+' m, '+
+    (life.driving?'':(await bustle(stage,WIDE)).driving)+' within '+WIDE+' m')
   stage.check(life.walking>0,life.walking+' of '+life.people+' people walk','none of '+life.people+' within '+REACH+' m')
   await walkAbout(stage)
   await seeLandmark(stage,[id,words])

@@ -113,6 +113,12 @@ function rectangles(area,step,cut){
   return boxes
 }
 
+function edges({p,s,q}){
+  const turn=Math.abs((q?.y||0)**2-.5)<.001
+  const w=(turn?s.z:s.x)*.5,d=(turn?s.x:s.z)*.5
+  return {left:p.x-w,right:p.x+w,top:p.z-d,bottom:p.z+d}
+}
+
 function layer(bounds,c,y,h,ph){
   return {...bounds,boxes:new Map([[id(bounds),c]]),y,h,owner:ph.targets.get(c.handle)}
 }
@@ -237,21 +243,21 @@ export class Craters{
     }))
     this.revision=0
   }
-  mount(a,owner){
+  // Where the feet of the crowd find it, solid or not, see mounting.js.
+  lay(a){this.floors.add(a,edges(a))}
+  // `laid` tells that lay() has seen it already.
+  mount(a,owner,laid=false){
     const ph=this.physics
+    if(!laid)this.lay(a)
     if(a.shape!=='drum')return this.register(a,ph.solid(a.p,a.s,owner,a.q))
     const outline=drumOutline(a)
     const c=plinth(ph,{outline,y:a.p.y,h:a.s.y,owner})
     return this.register(a,c,outline)
   }
   register(a,c,outline=null){
-    const {p,s,q}=a
-    const turn=Math.abs((q?.y||0)**2-.5)<.001
-    const w=(turn?s.z:s.x)*.5,d=(turn?s.x:s.z)*.5
-    const surface=layer({left:p.x-w,right:p.x+w,top:p.z-d,bottom:p.z+d},c,p.y,s.y,this.physics)
+    const surface=layer(edges(a),c,a.p.y,a.s.y,this.physics)
     surface.outline=outline
     this.layers.push(surface)
-    this.floors.add(a,surface)
     return c
   }
   hit(p,radius,first=true){
@@ -259,6 +265,8 @@ export class Craters{
     const land=landAt(p.x,p.z,1.25)
     if(!land||!this.groundOf(land))return null
     if(p.y>3||p.y< -maxDepth-.1||this.foundations.some(b=>inside(b,p.x,p.z)))return null
+    // Every square that the bowl may cut needs its paving.
+    this.physics.mounting?.reach(p,(maxRadius+span)*1.5)
     let target=-1,nearest=Infinity
     for(const [i,b] of this.list.entries()){
       const d=(b.x-p.x)**2+(b.z-p.z)**2
