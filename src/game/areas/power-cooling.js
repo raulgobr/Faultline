@@ -21,9 +21,11 @@ function leg(k){
   const stand=part(0,.5,0,2.3,1.4,1.7,legs,M.CONCRETE,rot(0,at))
   stand.p.copy(out(at,foot,.5))
   parts.push(stand)
-  for(const s of [-1,1])parts.push(link(out(at+s*.012,foot,.9),out(at+s*step*.37,shellRadius(rings[0])-.2,rings[0]+.35),1.02,legs,M.CONCRETE,'drum'))
-  return {id:legId(k),parts,hulls:parts.map(({p,s,q})=>({p,s,q})),mass:26,hp:90,on:[]}
+  for(const s of [-1,1])parts.push(link(out(at+s*.012,foot,.9),out(at+s*step*.37,shellRadius(rings[0])-.12,rings[0]-.12),1.02,legs,M.CONCRETE,'drum'))
+  return {id:legId(k),parts,hulls:parts.map(({p,s,q})=>({p,s,q})),mass:26,hp:90,on:[],joint:0}
 }
+// Plates hold each other up but do not hang together (`joint`): one that has
+// lost its hold falls alone, and power-collapse.js looks after all of them.
 // What a plate stands on: three legs, or the two plates below its corners.
 // The arch above a gap holds until the last of them is gone.
 function bearers(ring,k){
@@ -46,7 +48,7 @@ function plate(ring,k){
   // that neighbours do not push each other away when they come loose.
   const hulls=[-1,1].map(s=>({p:out(at+s*step/4,r,middle),
     s:vec(2*r*Math.tan(step/4)*.95,(hi-lo)*Math.hypot(1,slope)*.95,.7),q:rot(Math.atan(slope),at+s*step/4)}))
-  return {id:plateId(ring,k),parts,hulls,mass:Math.round(r*step*(hi-lo)*.42),hp:70,on:bearers(ring,k),burst:'dust'}
+  return {id:plateId(ring,k),parts,hulls,mass:Math.round(r*step*(hi-lo)*.42),hp:70,on:bearers(ring,k),burst:'dust',joint:0,brittle:false}
 }
 export function coolingTower(name,x,z){
   const members=[]

@@ -104,6 +104,34 @@ export const giant={
 }
 
 const huge={deep:true,exposed:true,send:.45}
+// The reactor winds down while the joints give way one after the other.
+function kneel(s){
+  s.sweep('sawtooth',118,34,.2,2.2,0,.02,.68,.3)
+  s.take('groan',{level:1,rate:.42})
+  s.take('girder',{level:1,rate:.72,at:.3})
+  s.take('stomp',{level:1.5,rate:.8,at:.85})
+  s.take('thump',{level:1.2,rate:.55,deep:true,at:.85})
+  s.take('groan',{level:.9,rate:.5,at:1.2})
+}
+function strikeGround(s){
+  s.take('stomp',{level:1.9,rate:.62})
+  s.take('girder',{level:1.4,rate:.52,at:.02})
+  s.take('slam',{level:1.6,rate:.5,at:.05})
+  s.take('thump',{level:2,rate:.42,deep:true,at:.02})
+  s.take('roll',{level:1.4,rate:.5,deep:true,at:.1})
+  s.take('debris',{level:.7,rate:.7,at:.4})
+  s.take('scrap',{level:.8,rate:.72,at:.5})
+}
+function burstOpen(s){
+  s.take('crack',{level:1.6,rate:.6})
+  s.take('fireball',{level:1.4,rate:.55,at:.01})
+  s.take('inferno',{level:1.3,rate:.72,at:.04})
+  s.take('thump',{level:2,rate:.4,deep:true})
+  s.take('roll',{level:1.5,rate:.48,deep:true,at:.1})
+  s.take('girder',{level:.9,rate:.6,at:.15})
+  s.take('debris',{level:.9,rate:.8,at:.6})
+  s.take('scrap',{level:.9,rate:.68,at:1.1})
+}
 // Its feet weigh 1, in water less, and more when it stamps.
 const weight=size=>limit(size**.35,.75,1.35)
 export const titan={
@@ -135,19 +163,10 @@ export const titan={
     s.take('roll',{level:.6+.5*s.built,rate:.72,deep:true,at:.1})
     s.take('roll',{level:.3+.4*s.built,rate:.9,deep:true,at:.9})
   }},
-  // It goes down on its knees first.
-  bossFall:{...huge,gate:2,sources:11,most:1,fade:4.5,weight:3.2,radius:()=>22,loud:()=>2.2,play(s){
-    s.take('groan',{level:1,rate:.42})
-    s.take('girder',{level:1,rate:.72,at:.3})
-    s.take('stomp',{level:1.5,rate:.8,at:.85})
-    s.take('groan',{level:.9,rate:.5,at:1.2})
-    s.take('stomp',{level:1.9,rate:.62,at:2.5})
-    s.take('girder',{level:1.4,rate:.52,at:2.52})
-    s.take('slam',{level:1.6,rate:.5,at:2.55})
-    s.take('thump',{level:2,rate:.42,deep:true,at:2.52})
-    s.take('roll',{level:1.4,rate:.5,deep:true,at:2.6})
-    s.take('scrap',{level:.8,rate:.72,at:3})
-    s.take('debris',{level:.7,rate:.7,at:2.9})
+  // Three moments: its knees give way, the hull comes down, and some seconds
+  // later the magazines go up. Their sizes are 1, 2 and 3, see boss-fall.js.
+  bossFall:{...huge,gate:.4,sources:9,most:3,fade:4,weight:3.2,radius:()=>22,loud:size=>size>1?2.2:1.4,play(s){
+    ;(s.size<1.5?kneel:s.size<2.5?strikeGround:burstOpen)(s)
   }}
 }
 
@@ -155,25 +174,27 @@ const NAMES=['giant engine','giant hum','giant servo','giant sparks']
 const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
 export class Giant{
   constructor(){this.from={level:1,high:1,rate:1,pan:0,distance:0,cut:20000};this.at={x:0,y:0,z:0};this.reset()}
-  reset(){this.time=this.last=null;this.motion=0}
+  reset(){this.time=null;this.motion=0;this.known=false}
   step(ear,loops,arena,t){
-    const boss=arena?.boss,p=boss?.p,lives=!!p&&Number.isFinite(p.x+p.y+p.z)&&finite(boss.hp,1)>0&&!boss.gone&&!boss.fallen
-    if(!lives){
-      if(this.last)this.reset()
+    const boss=arena?.boss
+    if(!boss?.alive){
+      if(this.known)this.reset()
       return loops.hush(NAMES,.5)
     }
-    const dt=limit(t-(this.time??t),0,.25),{at,from}=this
+    const dt=limit(t-(this.time??t),0,.25),{at,from}=this,{p}=boss
     this.time=t
     // It wades and climbs, so what counts is how its body really moves.
-    if(this.last&&dt>.001)this.motion=ease(this.motion,limit(Math.hypot(p.x-this.last.x,p.z-this.last.z)/dt/5,0,1.3),dt,.35)
-    this.last=Object.assign(this.last??{},{x:p.x,y:p.y,z:p.z})
-    Object.assign(at,{x:p.x,y:p.y+10,z:p.z})
+    if(this.known&&dt>.001)this.motion=ease(this.motion,limit(Math.hypot(p.x-at.x,p.z-at.z)/dt/5,0,1.3),dt,.35)
+    this.known=true
+    at.x=p.x
+    at.y=p.y+10
+    at.z=p.z
     afar(ear,at,10,from)
     const {motion}=this,{high}=from,hurt=1-limit(finite(boss.hp,1)/Math.max(1,finite(boss.maxHp,boss.hp)),0,1)
     const angry=limit(finite(boss.guns?.charge),0,1)
-    loops.set('giant engine',{texture:'reactor',hz:95,q:.14,level:.95*(.72+.28*motion),pitch:.78+.26*motion+.2*angry,smooth:.2,from,solid:true,send:.1})
-    loops.set('giant hum',{texture:'grid',hz:260,q:.2,level:.3*high*(1+.8*angry),pitch:.42+.12*angry,smooth:.25,from})
-    loops.set('giant servo',{texture:'servo',hz:700,q:.16,level:.55*high*limit(motion*1.3,0,1),pitch:.62+.5*motion+.05*Math.sin(t*2.6),smooth:.14,from,solid:true,send:.15})
+    loops.set('giant engine',{texture:'reactor',hz:95,q:.14,level:.48*(.72+.28*motion),pitch:.78+.26*motion+.2*angry,smooth:.2,from,solid:true,send:.1})
+    loops.set('giant hum',{texture:'grid',hz:260,q:.2,level:.18*high*(1+.8*angry),pitch:.42+.12*angry,smooth:.25,from})
+    loops.set('giant servo',{texture:'servo',hz:700,q:.16,level:.32*high*limit(motion*1.3,0,1),pitch:.62+.5*motion+.05*Math.sin(t*2.6),smooth:.14,from,solid:true,send:.15})
     loops.set('giant sparks',{texture:'crackle',hz:2600,q:.3,level:hurt>.5?1.2*(hurt-.5)*high:0,smooth:.3,from})
   }
 }

@@ -83,14 +83,11 @@ export function pullTowards(a,wells,dt,chip){
     if(chip){a.sleeping=false;a.slide=null}
   }
 }
-const STREETS=.42 // share of a storm that is felt between the houses
 export function moveSprites(fx,dt,arena){
-  const list=fx.sprites,time=fx.time,{weather}=arena
-  // Without weather there is still a light breeze. A storm blows hardest above
-  // the roofs, see weather.js.
-  const wind=weather?weather.wind.x:2.7+Math.sin(time*.69)*.76,aside=weather?weather.wind.z:-.76
-  const lee=weather?weather.storm*(1-STREETS):0
+  const list=fx.sprites,time=fx.time,wind=2.7+Math.sin(time*.69)*.76
   const wells=arena.wells.length?arena.wells:null
+  // What a storm adds to the breeze: little in the streets, all of it above.
+  const gale=arena.weather?.storm>0?arena.weather.wind:null,gx=gale?gale.x-wind:0,gz=gale?gale.z+.76:0
   const slow=1-Math.exp(-dt*1.07),dusty=1-Math.exp(-dt*1.35),hot=1-Math.exp(-dt*1.69)
   let n=0
   for(let i=0;i<list.length;i++){
@@ -108,10 +105,10 @@ export function moveSprites(fx,dt,arena){
       const swirl=Math.sin(a.seed*TAU+time*(mineral?1.04:2.35)+p.y*.19)
       let k=a.type===FIRE?hot:mineral?dusty:slow
       if(a.drag){k=dt*(1.1+a.drag*Math.exp(-a.age*2.6));k/=1+k}
-      const blow=lee?1-lee*Math.max(0,Math.min(1,1-(p.y-5)/70)):1
-      v.x+=(wind*blow*(mineral?.48:1)+swirl-v.x)*k
+      const high=gale?Math.min(1,.38+p.y*.009):0
+      v.x+=((wind+gx*high)*(mineral?.48:1)+swirl-v.x)*k
       v.y+=(lift(a,t)+swirl*.38-v.y)*k
-      v.z+=(swirl*1.35+aside*blow-v.z)*k
+      v.z+=(swirl*1.35-.76+gz*high*(mineral?.48:1)-v.z)*k
       if(wells)pullTowards(a,wells,dt,false)
     }
     p.x+=v.x*dt;p.y+=v.y*dt;p.z+=v.z*dt

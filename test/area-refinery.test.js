@@ -6,20 +6,32 @@ import {createSystems,hearSystems} from '../src/game/systems.js'
 import {district} from '../src/game/district.js'
 import {netOf} from '../src/game/areas/plots.js'
 import {AREAS} from '../src/game/world.js'
-import {rot,vec} from '../src/game/common.js'
-import {COLD,GONE,MOST,PAUSE} from '../src/game/areas/refinery-fire.js'
+import {rot,seeded,vec} from '../src/game/common.js'
+import {buildStructure} from '../src/game/steelwork-model.js'
+import {COLD,GONE,MOST,PAUSE,createRefinery} from '../src/game/areas/refinery-fire.js'
 import {FARM} from '../src/game/areas/refinery-plan.js'
+import {refinery} from '../src/game/areas/refinery.js'
 
 const area=AREAS.find(a=>a.id==='refinery'),origin=vec(-440,40,560),dir=vec(-.6,-.1,-.7).normalize()
+// Milliseconds of this thread. Those of the process would count the collector and
+// the compiler, which work beside it, and a clock on the wall the other programs.
+const spent=process.threadCpuUsage?.bind(process)??process.cpuUsage.bind(process)
 const cpu=work=>{
-  const before=process.cpuUsage()
+  const before=spent()
   work()
-  const {user,system}=process.cpuUsage(before)
+  const {user,system}=spent(before)
   return (user+system)/1000
 }
 let plan
 const works=()=>plan??=district({areas:['refinery']})
 
+// The refinery without a solver, for everything that does not fall.
+function standIn(){
+  const random=seeded(5),arena={time:0,city:works(),unpaid:false,said:[],random,range:(a,b)=>a+(b-a)*random(),
+    emit(kind){this.said.push(kind)},structures:{list:works().structures.map(buildStructure)}}
+  const refinery=createRefinery(arena)
+  return {arena,refinery,pass(seconds){for(let i=0;i<seconds*60;i++){arena.time+=1/60;refinery.step(1/60)}}}
+}
 await Physics.ready()
 // The refinery with its systems and nobody else.
 function city(){
@@ -38,16 +50,18 @@ function city(){
 
 test('Cinder Point stays within the budget of a district and is built quickly',t=>{
   works()
-  const bare=[],full=[]
-  for(let i=0;i<3;i++){bare.push(cpu(()=>district({areas:[]})));full.push(cpu(()=>district({areas:['refinery']})))}
-  const ms=Math.min(...full)-Math.min(...bare),empty=district({areas:[]})
+  // The builder alone, on the ground that the city offers to tests.
+  const own=[],whole=[]
+  for(let i=0;i<4;i++)whole.push(cpu(()=>district({areas:[kit=>own.push(cpu(()=>refinery({...kit,area})))]})))
+  const ms=Math.max(...own),rest=Math.min(...whole),empty=district({areas:[]})
   const towers=plan.towers.filter(b=>b.area==='refinery'),members=plan.structures.flatMap(s=>s.members)
-  t.diagnostic(`built in ${ms.toFixed(0)} ms, ${towers.length} towers, ${plan.structures.length} structures of ${members.length} members, ${plan.props.length-empty.props.length} props`)
+  t.diagnostic(`built in ${Math.min(...own).toFixed(0)} to ${ms.toFixed(0)} ms, the whole city takes ${rest.toFixed(0)}, ${towers.length} towers, ${plan.structures.length} structures of ${members.length} members, ${plan.props.length-empty.props.length} props`)
   assert.ok(towers.length<=16&&towers.reduce((n,b)=>n+b.nx*b.nz*b.levels,0)<=900)
   assert.ok(plan.structures.length<=40&&members.length<=500)
   assert.ok(plan.props.length-empty.props.length<=350)
   assert.ok(plan.fixed.length-empty.fixed.length<=6000)
-  assert.ok(ms<260,`${ms} ms`)
+  // Beside the whole city, because a busy machine is slower at both.
+  assert.ok(ms<rest*.4,`${ms} ms beside ${rest} ms`)
 })
 
 test('nothing of the refinery stands on a street or hangs low over one',()=>{
@@ -86,6 +100,29 @@ test('the places of the refinery have names for the map and the missions',()=>{
   for(const name of ['Tank farm','The flare','Distillation columns','Tidefuel jetty'])assert.ok(names.includes(name),name)
 })
 
+test('far fires leave a cold refinery alone, a fire at the shell does not',()=>{
+  const {arena,refinery,pass}=standIn(),v=refinery.vessels.find(v=>v.s.name==='Tank 11')
+  refinery.event('ignite',vec(-300,1,300),4)
+  pass(.3)
+  assert.equal(refinery.alight.length,0)
+  for(let i=0;i<3;i++)refinery.event('ignite',vec(v.p.x+v.r+1,1,v.p.z),4)
+  assert.ok(v.state!==COLD)
+  assert.ok(arena.said.includes('notice')&&arena.said.includes('blazeRoar'))
+})
+
+test('the flare burns until its mast is broken',()=>{
+  const {arena,refinery}=standIn(),{flare}=refinery
+  assert.ok(flare.burning&&flare.tip.y>55)
+  arena.structures.list.find(s=>s.name==='Flare').ids.get('mast4').standing=false
+  assert.ok(!flare.burning)
+})
+
+test('a city without Cinder Point has no fire system for it',()=>{
+  const {arena}=standIn()
+  assert.equal(createRefinery({...arena,city:{areas:[]}}),null)
+  assert.equal(createRefinery({city:arena.city}),null)
+})
+
 test('a broken tank burns first, then goes up and leaves torn plates in its bund',()=>{
   const {arena,blasts,run,vessel,pierce}=city(),tank=vessel('Tank 21')
   run(.5)
@@ -93,60 +130,37 @@ test('a broken tank burns first, then goes up and leaves torn plates in its bund
   pierce(tank)
   run(.4)
   assert.ok(tank.state!==COLD&&tank.state!==GONE,'it burns')
-  run(4)
+  for(let i=0;i<240&&tank.state!==GONE;i++)run(1/60)
   assert.equal(tank.state,GONE)
+  run(.1)
   assert.ok(blasts[0].vessel===tank)
   assert.ok(tank.skin.every(m=>!m.standing),'nothing of the whole tank is left standing')
   const ruin=arena.structures.list.find(s=>s.name==='Burnt tank')
   assert.ok(ruin&&ruin.members.filter(m=>m.standing).length>=4,'its plates stand around the floor')
+  const bright=p=>Math.max(p.color>>16,p.color>>8&255,p.color&255),roof=tank.skin.find(m=>m.id.endsWith('roof'))
+  assert.ok(roof.wreck?.body.linvel().y>8,'the roof flies')
+  assert.ok(Math.max(...roof.wreck.parts.map(bright))<130,'and it is black')
+  assert.ok(Math.max(...roof.parts.map(bright))>150,'the parts of the plan keep their paint')
 })
 
-test('one tank sets off its neighbours one after another, never two at a time',()=>{
+test('one tank sets off its neighbours one after another, at little cost for a step',t=>{
   const {arena,blasts,run,vessel,pierce}=city()
+  run(2)
+  const quiet=cpu(()=>{for(let i=0;i<6000;i++)arena.refinery.step(1/60)})/6000,cost=[]
   pierce(vessel('Tank 22'))
-  run(7)
+  run(6)
   assert.ok(blasts.length>=1&&blasts.length<=3,`${blasts.length} went up in the first seconds`)
   let burning=0
-  for(let i=0;i<33;i++){run(1);burning=Math.max(burning,arena.refinery.alight.length)}
-  assert.ok(blasts.length>=8,`${blasts.length} after 40 seconds`)
-  const gaps=blasts.slice(1).map((b,i)=>b.time-blasts[i].time)
-  assert.ok(Math.min(...gaps)>PAUSE[0]-.6,`${Math.min(...gaps).toFixed(2)} s between two`)
+  for(let i=0;i<14;i++){
+    cost.push(cpu(()=>run(2))/120)
+    burning=Math.max(burning,arena.refinery.alight.length)
+  }
+  const gaps=blasts.slice(1).map((b,i)=>b.time-blasts[i].time),worst=Math.max(...cost)
+  t.diagnostic(`${blasts.length} vessels in 34 s, at least ${Math.min(...gaps).toFixed(2)} s apart. The refinery takes ${(quiet*1000).toFixed(1)} microseconds a step while quiet, the whole city ${Math.min(...cost).toFixed(1)} to ${worst.toFixed(1)} ms during the chain`)
+  assert.ok(blasts.length>=8,`${blasts.length} after 34 seconds`)
+  assert.ok(Math.min(...gaps)>PAUSE[0]-.6)
   assert.ok(burning<=MOST+2,`${burning} burn at a time`)
   assert.ok(arena.refinery.vessels.some(v=>v.state===COLD),'the fire has not taken everything at once')
-})
-
-test('far fires leave a cold refinery alone, a fire at the shell does not',()=>{
-  const {arena,run,vessel}=city(),v=vessel('Tank 11')
-  hearSystems(arena,'ignite',vec(-300,1,300),4)
-  run(.3)
-  assert.equal(arena.refinery.alight.length,0)
-  for(let i=0;i<3;i++)hearSystems(arena,'ignite',vec(v.p.x+v.r+1,1,v.p.z),4)
-  assert.ok(v.state!==COLD)
-})
-
-test('the chain costs little in a step and nothing while the works are quiet',t=>{
-  const {arena,run,vessel,pierce}=city()
-  run(3)
-  const quiet=cpu(()=>{for(let i=0;i<6000;i++)arena.refinery.step(1/60)})/6000
-  pierce(vessel('Tank 22'))
-  let worst=0
-  const parts=[]
-  for(let i=0;i<8;i++){
-    const ms=cpu(()=>run(5))/300
-    parts.push(ms.toFixed(1))
-    worst=Math.max(worst,ms)
-  }
-  t.diagnostic(`quiet ${(quiet*1000).toFixed(1)} microseconds, whole city during the chain ${parts.join(' ')} ms per step`)
-  assert.ok(quiet<.05,`${quiet} ms`)
-  assert.ok(worst<16,`${worst} ms`)
+  assert.ok(quiet<.05&&worst<16)
   assert.ok(arena.structures.wrecks.size<90)
-})
-
-test('the flare goes out with its mast, and a new city starts cold',()=>{
-  const {arena,run}=city(),{flare,pools,alight}=arena.refinery
-  assert.ok(flare.burning&&!pools.length&&!alight.length)
-  const mast=arena.structures.list.find(s=>s.name==='Flare').ids.get('mast1')
-  arena.structures.strike(mast,1e4,mast.p.clone(),vec(1,0,0))
-  run(.1)
-  assert.ok(!flare.burning)
 })

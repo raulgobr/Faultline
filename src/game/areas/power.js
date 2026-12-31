@@ -4,7 +4,7 @@ import {coolingTower,chimney} from './power-cooling.js'
 import {clad,skin,HALL,hallRoof,boilerRoof,plainRoof,join} from './power-buildings.js'
 import {transformer,fireWall,yardRow,pylon} from './power-yard.js'
 import {PYLONS,pylonYaw,STEPS,STEP_X,ENTRY,YARD} from './power-lines.js'
-import {pierBelt,boilerBelt,yardBelt,coalHeap,stacker,unloader,cladding,pale} from './power-coal.js'
+import {pierBelt,boilerBelt,yardBelt,coalHeap,stacker,unloader,barge,cladding,pale} from './power-coal.js'
 import {windTurbine,gasTurbine,oilTank,ashSilos,dustFilter,pipeBridge,waterMain} from './power-machines.js'
 import {fenceRound,cableDrum,crates,gasBottles,barrier,cabin,floodMast,solar,bollards,pipeStack,noticeBoard} from './power-props.js'
 
@@ -15,7 +15,7 @@ import {fenceRound,cableDrum,crates,gasBottles,barrier,cabin,floodMast,solar,bol
 //   quay | halls, boilers, chimneys | three cooling towers
 //        | (street)                 |
 //        | coal, gas, workshop      | switchyard
-//   wind turbines and solar tables stand on the north shore.
+//   wind turbines stand on the north shore, solar tables along the water.
 //
 // The system of the station, power-plant.js, finds things by the `key` and the
 // `role` of their definition.
@@ -58,9 +58,10 @@ function powerBlock(kit){
     kit.structure(dustFilter('Dust filter',FILTER_X,z,CHIMNEY_X-FILTER_X-3.2))
     kit.structure({...chimney('Chimney',CHIMNEY_X,z),key:'chimney'+i})
   })
-  const control=kit.tower(530,-358,{nx:5,nz:3,levels:3,style:4})
+  const control=kit.tower(530,-358,{nx:5,nz:3,levels:3,style:0}),wall=skin(0xb9b7ac,HALL)
   control.name='CONTROL ROOM'
   control.place='Control building'
+  clad(control,[skin(0x9b9488),wall,wall],0xb9b7ac)
   plainRoof(control,0x5d666a)
   kit.structure(gather('Steam lines','steam','pipes','structure',BOILERS.map(z=>pipeBridge('',550.7,z,11.6,9.4))
     .concat(COOLING.map(([x,z])=>waterMain(x-37.2,z)))))
@@ -76,9 +77,10 @@ function coalAndGas(kit){
   kit.structure(coalHeap(HEAP_X,-270,3))
   kit.structure(stacker(STACKER_X,-262))
   kit.structure(unloader(CRANE_X,-268))
+  kit.structure(barge(-268))
   kit.structure(gasTurbine('Gas turbine',608,-306,0))
   kit.structure(gasTurbine('Gas turbine',608,-284,0))
-  const words=r=>({...kit.sign('GAS OIL',0,0,0,7,1.5,0x3a3f42),p:vec(-r*.985,6.6,0),q:west})
+  const words=r=>placed([part(0,0,-.1,8.2,2.1,.14,0xe3e0d6,M.METAL),kit.sign('GAS OIL',0,0,0,7,1.5,0x3a3f42),...[-1,1].map(s=>part(s*3,0,-.5,.14,1.6,.8,0x4e595e,M.METAL))],vec(-r-.42,6.6,0),west)
   kit.structure(gather('Oil tanks','oil','tank','tank',[oilTank('',642,-306,7,10,0xd3cfc2,words(7)),oilTank('',642,-285,7,10,0xc9c4b5,words(7))]))
   const shop=kit.tower(634,-222,{nx:4,nz:3,levels:2,style:0})
   shop.name='WORKSHOP'
@@ -96,18 +98,19 @@ function highVoltage(kit){
   for(const [key,at] of Object.entries(PYLONS))kit.structure({...pylon('Pylon',at[0],at[1],pylonYaw(at),at[3]),key})
 }
 
-// The outer wall of the city stands behind it. Trees would shade the tables.
-const SUN={x0:566,x1:716,z0:-536,z1:-514}
-function northShore(kit){
-  const {props}=kit.city,shades=o=>o.kind==='tree'&&o.p.z<SUN.z1+3&&(o.p.x>SUN.x0-4&&o.p.x<SUN.x1+4&&Math.abs(o.p.x-640)>9||WIND.some(x=>Math.abs(o.p.x-x)<8))
-  for(let i=props.length;i--;)if(shades(props[i]))props.splice(i,1)
+// Wind on the north shore, and sun along the water in front of the halls. No
+// tree stands at the foot of a turbine.
+const WIND=[544,640,736]
+function windAndSun(kit){
+  const {props}=kit.city,close=o=>o.kind==='tree'&&o.p.z<-508&&WIND.some(x=>Math.abs(o.p.x-x)<8)
+  for(let i=props.length;i--;)if(close(props[i]))props.splice(i,1)
   WIND.forEach((x,i)=>kit.structure({...windTurbine('Wind turbine',x,-527,-.5+.12*i),key:'wind'+i}))
-  for(const z of [-519.5,-526.5,-533.5])for(let i=0;i<8;i++){
-    const at=SUN.x0+6+i*8.6+(i>3?74:0)
-    solar(kit,at-(i>3?17:0),z)
+  for(let i=0;i<15;i++)for(const x of [474.4,482.6])solar(kit,x,-489+i*9.4)
+  for(let i=0;i<14;i++){
+    const x=521+i*18.6
+    if(!WIND.some(w=>Math.abs(w-x)<8))kit.tree(x,i%2?-519:-530,.75+.4*kit.rng())
   }
 }
-const WIND=[544,640,736]
 
 function dress(kit){
   const danger=()=>[part(0,0,0,.9,.62,.03,0xe2b53a,M.METAL),kit.sign('DANGER',0,.14,.024,.72,.17,0x1b1c1d),kit.sign('HIGH VOLTAGE',0,-.12,.024,.78,.13,0x1b1c1d)]
@@ -115,20 +118,21 @@ function dress(kit){
   fenceRound(kit,{x0:512.4,x1:546,z0:-489,z1:-384},[{side:1,at:530,wide:60},{side:2,at:-440,wide:120},{side:3,at:530,wide:60}],danger())
   const board=(x,z,yaw,...words)=>noticeBoard(kit,x,z,yaw,words.map((w,i)=>kit.sign(w,0,0,0,i?3.4:3.9,i?.3:.42,i?0x46545b:0x9c3a2a)))
   board(515,-346,-TAU/4-.3,'DYNAMO FLATS','HARD HATS ONLY','VISITORS TO THE GATE')
-  board(513.6,-331,-TAU/4+.3,'COAL PIER','KEEP CLEAR OF THE CRANE','NO SMOKING')
+  board(514.6,-324,-TAU/4+.3,'COAL PIER','KEEP CLEAR OF THE CRANE','NO SMOKING')
   board(682.6,-296,-TAU/4,'SWITCHYARD','HIGH VOLTAGE','KEEP OUT')
   board(682.4,-392,-TAU/4,'COOLING WATER','KEEP OUT')
-  for(const [x,z,yaw,c] of [[690,-236,.2],[693.4,-235,1.1,0x9b4a35],[764,-190,-.4],[588,-196,.6],[592,-193,2],[655,-470,.3,0x9b4a35],[655,-466.6,1.2]])cableDrum(kit,x,z,yaw,c)
-  for(const [x,z,yaw] of [[652,-214,.3],[653,-218,1.7],[626,-392,.2],[610,-376,1.5],[560,-386,.1],[478,-222,.4],[491,-240,1.4],[760,-188,.2]])crates(kit,x,z,yaw)
+  for(const [x,z,yaw,c] of [[690,-233.4,.2],[693.6,-233,1.1,0x9b4a35],[764,-190,-.4],[588,-196,.6],[592,-193,2],[549,-206,.4],[552.6,-204.4,1.7,0x9b4a35],[546,-202,2.6],[655,-470,.3,0x9b4a35],[655,-466.6,1.2]])cableDrum(kit,x,z,yaw,c)
+  for(const [x,z,yaw] of [[652,-214,.3],[653,-218,1.7],[626,-392,.2],[610,-376,1.5],[560,-386,.1],[478,-222,.4],[491,-240,1.4],[760,-188,.2],[536,-184,.3],[540,-187,1.2]])crates(kit,x,z,yaw)
   for(const [x,z,yaw] of [[648.5,-215.5,0],[619,-392.5,.4],[626,-446,1.6]])gasBottles(kit,x,z,yaw)
-  for(const [x,z,yaw] of [[655,-440,0],[656,-425,.1],[589,-216,1.57],[592.6,-216,1.57],[488,-222,1.5]])pipeStack(kit,x,z,yaw)
-  for(let i=0;i<10;i++)barrier(kit,597+i*3.3,-331.4,0)
+  for(const [x,z,yaw] of [[655,-440,0],[656,-425,.1],[589,-216,1.57],[592.6,-216,1.57],[488,-222,1.5],[534,-199,.1],[534.4,-194.6,.06],[546,-184,1.5]])pipeStack(kit,x,z,yaw)
+  for(let i=0;i<10;i++)barrier(kit,597+i*3.3,-326.9,0)
   for(let i=0;i<5;i++)barrier(kit,652.6,-314+i*8.4,TAU/4)
-  for(const [x,z,yaw,c,l] of [[766,-226,-TAU/4,0x9aa79f,7.5],[690,-215,TAU/4,0x9aa79f,6],[588,-188,0,0xb5803f,6],[580,-188,0,0x6d8791,6],[474,-332,0,0xb5803f,6],[655,-484,-TAU/4,0x6d8791,6]])cabin(kit,x,z,yaw,c,l)
+  for(const [x,z,yaw,c,l] of [[766,-226,-TAU/4,0x9aa79f,7.5],[690,-215,TAU/4,0x9aa79f,6],[588,-188,0,0xb5803f,6],[580,-188,0,0x6d8791,6],[474,-332,0,0xb5803f,6],[655,-484,-TAU/4,0x6d8791,6],...COOLING.map(([,z])=>[688,z+16,TAU/4,0x9aa79f,6])])cabin(kit,x,z,yaw,c,l)
   for(const [x,z,yaw] of [[559,-436,0],[559,-486,0],[644,-380,2.4],[572,-252,.8],[656,-262,-2],[688,-288,.8],[768,-184,-2.4],[688,-186,2.2],[489,-316,-1.8],[489,-224,-1.8],[584,-384,1.6]])floodMast(kit,x,z,yaw)
-  bollards(kit,[-476,-456,-443,-423,-410,-390].flatMap(z=>[[545.6,z],[556,z+3]]).concat([[601,-312],[601,-300],[601,-290],[601,-278],[622,-312],[622,-300],[622,-290],[622,-278]]))
+  bollards(kit,[-476,-452,-443,-423,-403,-390].flatMap(z=>[[545.6,z],[556,z+3]]).concat([[601,-312],[601,-300],[601,-290],[601,-278],[622,-312],[622,-300],[622,-290],[622,-278]]))
   for(let i=0;i<7;i++)kit.tree(521+i*21,-346.6,.7+.3*kit.rng())
-  for(let i=0;i<9;i++)kit.tree(774.6,-488+i*21,.75+.35*kit.rng())
+  for(let i=0;i<9;i++)kit.tree(773.6,-488+i*21,.75+.35*kit.rng())
+  for(const [x,z] of [[684,-492],[684.6,-427],[685,-421],[684,-360],[685,-354],[612,-203],[621,-181],[655,-181],[658,-202],[628,-204]])kit.tree(x,z,.7+.4*kit.rng())
 }
 
 export function power(kit){
@@ -137,7 +141,7 @@ export function power(kit){
   for(const [i,[x,z]] of COOLING.entries())kit.structure({...coolingTower('Cooling tower',x,z),key:'cooling'+i})
   coalAndGas(kit)
   highVoltage(kit)
-  northShore(kit)
+  windAndSun(kit)
   dress(kit)
   for(const [kind,x,z,yaw] of [['truck',524,-372,0],['truck',612,-252,0],['truck',620.4,-252,0],['patrol',531,-379,0],['patrol',537.4,-379,0]])kit.vehicle(kind,x,z,yaw)
   kit.place('Cooling towers',COOLING[1][0],COOLING[1][1])

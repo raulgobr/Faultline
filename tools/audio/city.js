@@ -16,10 +16,10 @@ export const TABLE={
   fires:[['ignite',2,12],['blazeRoar',8,30],['floorCave',12,30],['tankRupture',16,70],['petrolBlast',12,70]],
   mains:[['hydrantBurst',1,10],['gasJet',1,10],['gasBurst',2.4,25],['transformerBlow',1,12],['transformerBlow',6,90],['powerDown',8,40],['powerUp',8,40]],
   storm:[['thunder',1,60],['thunder',.9,260],['thunder',.6,900]],
-  calamity:[['quakeStart',1,40,{echo:false}],['quakeStart',.45,40,{echo:true}],['quakeEnd',1,40],['tornadoStart',26,260],['tornadoEnd',26,260],['floodWarning',1,20],['floodWave',7,1]],
+  calamity:[['quakeStart',1,40,{echo:false}],['quakeStart',.45,40,{echo:true}],['quakeEnd',1,40],['tornadoStart',26,260],['tornadoEnd',26,260],['floodWarning',1,20],['floodWave',7,1],['floodHit',14,30],['floodHit',7,90],['thrown',1,0]],
   railway:[['trainHorn',1,40],['trainBrake',1,25],['trainBrake',2,25],['trainScrape',10,25],['trainDerail',7,40]],
   aircraft:[['rotorStart',1,6],['jetStart',1,8],['rocketFire',1,3],['bombDrop',1,4],['sonicBoom',1,120]],
-  goliath:[['bossArrive',1,160],['bossStep',1,15],['bossStep',1,70],['bossStep',1,220],['bossCharge',1,60],['bossFire',1,60],['bossFall',1,80]],
+  goliath:[['bossArrive',1,160],['bossStep',1,15],['bossStep',1,70],['bossStep',1,220],['bossCharge',1,60],['bossFire',1,60],['bossFall',1,80],['bossFall',2,80],['bossFall',3,80]],
   messages:[['missionStart'],['missionWon',3],['missionLost'],['upgrade'],['notice',1,0,{tone:'info'}],['notice',1,0,{tone:'good'}],['notice',1,0,{tone:'warn'}],['notice',1,0,{tone:'bad'}]]
 }
 const LONG={storm:9,calamity:8,goliath:6,railway:6,aircraft:6}
@@ -41,10 +41,10 @@ const calamity=(kind,extra)=>(t,s)=>{
 // Two trains of four cars. One runs over the street that the listener stands in.
 const train=(speed,near=9,at=t=>-90+speed*t)=>(t,s)=>{
   const head=at(t)
-  s.arena.train??={stations:[],trains:[{name:'A',cars:[0,1,2,3].map(()=>({p:vec(0,9,0)}))}]}
-  const line=s.arena.train.trains[0]
-  line.v=speed
-  line.cars.forEach((car,i)=>Object.assign(car.p,{x:head-i*16.4,y:9,z:corner[2]-near}))
+  if(!s.arena.train?.shown)s.arena.train={shown:true,stations:[],rakes:[{v:0,doors:0,cars:[0,1,2,3].map(()=>({p:vec(0,9,0)}))}]}
+  const [rake]=s.arena.train.rakes
+  rake.v=speed
+  rake.cars.forEach((car,i)=>Object.assign(car.p,{x:head-i*16.4,y:9,z:corner[2]-near}))
 }
 // The player's machine. `course` gives [metres a second, height, throttle, load].
 const pilot=(kind,course,seconds=16)=>{
@@ -60,10 +60,9 @@ const pilot=(kind,course,seconds=16)=>{
     player.craft=craft
   },{eye:[0,2,0]})
 }
-const Q={x:0,y:0,z:0,w:1}
 const walker=distance=>scene(14,(t,s)=>{
   const x=-distance+t*4.2
-  s.arena.boss=t<.5?null:{p:vec(x,0,corner[2]-distance*.7),q:Q,hp:900,maxHp:1000,state:'walk'}
+  s.arena.boss=t<.5?null:{p:vec(x,0,corner[2]-distance*.7),alive:true,hp:900,maxHp:1000}
 },{script:Array.from({length:9},(_,i)=>once(1+i*1.35,g=>g.play('bossStep',[-distance+(1+i*1.35)*4.2,0,corner[2]-distance*.7],1)))})
 
 // Each district from its middle, by day and at night.
@@ -79,7 +78,7 @@ const everything=(t,s)=>{
   s.arena.weather=sky(1,.7)
   train(12)(t,s)
   calamity('tornado',{until:18,p:()=>vec(90-t*8,0,-90)})(t,s)
-  s.arena.boss=walker(60).state&&{p:vec(-60+4*t,0,-50),q:Q,hp:400,maxHp:1000,state:'walk'}
+  s.arena.boss={alive:true,p:vec(-60+4*t,0,-50),hp:400,maxHp:1000}
   s.arena.blaze={fires:[{eye:vec(24,30,-20),count:30},{eye:vec(-40,20,10),count:14}]}
 }
 
@@ -95,11 +94,18 @@ export const news={...parades,...districts,
     s.arena.flood={active:t>1,phase:t<19.5?'wave':'standing',front,due:19.5-t,field:{dx:0,dz:-1},depthAt:()=>wet,flowAt:(x,z,out)=>out.set(0,0,-7)}
   },{script:[once(1,g=>g.play('floodWarning',[0,2,0],1)),once(9,g=>g.play('floodWave',corner,7))]}),
   'train-pass':scene(20,train(12),{script:[once(4.2,g=>g.play('trainHorn',[-40,9,11],1))]}),
-  'train-station':scene(12,(t,s)=>{const left=Math.max(0,8-t);train(left,9,()=>24-left*left*.5)(t,s);s.arena.train.stations=[{p:vec(0,8,12)}]},{eye:[0,9.8,20]}),
+  'train-station':scene(12,(t,s)=>{const left=Math.max(0,8-t);train(left,9,()=>24-left*left*.5)(t,s);Object.assign(s.arena.train,{stations:[{s:0}],at:()=>vec(0,0,12)}).rakes[0].doors=t>8.6&&t<11?1:0},{eye:[0,9.8,20]}),
   'pilot-rotor':pilot('helicopter',t=>t<4?[0,0,.12]:t<8?[8,(t-4)*4,.8,1.2]:t<12?[50,16,.5,1]:[40,14,.5,2.1]),
   'pilot-jet':pilot('jet',t=>t<2?[0,0,.1]:t<6?[(t-2)*20,0,1,1,1]:t<11?[80+(t-6)*30,(t-6)*20,1,3,1]:t<13?[150,90,.3,1]:[52,80,.4,1,0,'Stall']),
   'pilot-pullup':pilot('jet',t=>[180,70-t*3,.6,1,.1,t>4?'Pull up':'']),
   'goliath-near':walker(40),'goliath-far':walker(200),
   'blaze-near':scene(10,(t,s)=>{s.arena.blaze={fires:t<1?[]:[{eye:vec(8,18,-6),count:26}]}}),
+  'fair':scene(20,(t,s)=>{
+    const near=(x,y,z)=>vec(x,y,corner[2]+z),climbs=t<8,v=climbs?4.4:6+13*Math.abs(Math.sin((t-8)*.6))
+    s.arena.rides??={wheel:{p:near(35,24,-50),home:near(35,24,-50),state:'turning'},spinners:[{kind:'carousel',p:near(-14,3,-10),speed:.8},{kind:'swings',p:near(-30,6,-34),speed:.6}],
+      train:{cars:[{p:near(20,10,-20)},{p:near(20,10,-23)}],lift:80}}
+    Object.assign(s.arena.rides.train,{at:climbs?20:200,v})
+    s.arena.power=t>16?{lit:()=>false}:null
+  }),
   'everything':scene(18,everything)
 }

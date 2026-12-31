@@ -70,17 +70,22 @@ const liveries=[0x8c3a2a,0x31566d,0xb4b0a4,0x45604a,0xa67a2e]
 export function lorry(kit,x,z,turn=0,{loaded=true,color=null}={}){
   const {rng}=kit,q=rot(0,turn*half),ahead=vec(0,0,-7.4).applyQuaternion(q)
   const livery=color??liveries[Math.floor(rng()*liveries.length)]
-  const front=stand(kit,'lorry',x+ahead.x,z+ahead.z,[2.5,3.2,6.6],8.4,tractor(livery),{q,hulls:[hull(0,1.95,-1.9,2.4,2.4,2.4,2),hull(0,.72,0,2.2,.8,6.2,2)]})
-  const parts=[box(0,1.22,.6,2.44,.2,12.3,DARK)]
+  stand(kit,'lorry',x+ahead.x,z+ahead.z,[2.5,3.2,6.6],8.4,tractor(livery),{q,hulls:[hull(0,1.95,-1.9,2.4,2.4,2.4,2),hull(0,.72,0,2.2,.8,6.2,2)]}).hold=12
+  return trailer(kit,x,z,turn,loaded)
+}
+// The bed reaches over the tractor, so only its wheels touch the ground.
+export function trailer(kit,x,z,turn=0,loaded=true){
+  const q=rot(0,turn*half),parts=[box(0,1.22,.6,2.44,.2,12.3,DARK)]
   for(const s of [-1,1]){
     parts.push(box(s*.55,.98,.6,.2,.44,12.2,0x59402c),box(s*.8,.55,-3.1,.14,1.1,.2,STEEL))
     for(const z of [3,4.3,5.6])parts.push(...wheel(s*1,z,.5,.34))
     parts.push(box(s*.9,.9,6.75,.4,.14,.06,0xc62a18,M.GLOW))
   }
   parts.push(box(0,.72,6.7,2.3,.14,.12,STEEL))
-  const bed=stand(kit,'trailer',x,z,[2.5,1.32,13.4],6.2,parts,{q})
-  bed.hold=front.hold=12
-  if(loaded)bed.above=stack(kit,x+vec(0,0,.6).applyQuaternion(q).x,z+vec(0,0,.6).applyQuaternion(q).z,[container(kit)],1-turn%2,TOP+1.32)
+  const bed=stand(kit,'trailer',x,z,[2.5,1.32,13.4],6.2,parts,{q,hulls:[hull(0,1.23,0,2.4,.18,13.4,1),hull(0,.57,4.4,2.3,1.12,4.4,2),hull(0,.57,-3.1,1.8,1.12,.3,.3)]})
+  const load=vec(0,0,.6).applyQuaternion(q)
+  bed.hold=12
+  if(loaded)bed.above=stack(kit,x+load.x,z+load.z,[container(kit)],1-turn%2,TOP+1.32)
   return bed
 }
 
