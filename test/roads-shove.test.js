@@ -103,3 +103,16 @@ test('a unit that is knocked out of its line on the way goes on',t=>{
   for(let i=0;i<30*60&&u.p.x<-400;i++)step()
   assert.ok(u.p.x>=-400&&!u.dislodged&&car.body,`it stands at ${u.p.x.toFixed(0)},${u.p.z.toFixed(1)}`)
 })
+
+test('drivers who block a column for good are pushed aside after some seconds, and not before',t=>{
+  const {step,leave,call}=bridge(t),u=call('apc')
+  const cars=[-1,0,1].map(i=>Object.assign(leave(-380,56+4.75*i,true),{abandoned:false,speed:8,impactStopUntil:Infinity}))
+  let waited=0,time=0
+  for(;time<60*60&&u.p.x<-340;time++){
+    step()
+    if(!cars.some(c=>c.active))waited=Math.max(waited,u.route?.waiting??0)
+  }
+  assert.ok(waited>5,`it pushes after ${waited.toFixed(1)} s`)
+  assert.ok(u.p.x>=-340&&time*dt<45,`it stands at ${u.p.x.toFixed(0)} after ${(time*dt).toFixed(0)} s`)
+  assert.ok(cars.every(c=>c.body&&!c.wrecked&&c.damage<.3))
+})
