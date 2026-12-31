@@ -69,6 +69,8 @@ async function burn(stage,first,now,look){
   await look()
   await stage.shoot('late')
   stage.note((first.name||'a house')+' with '+first.floors+' storeys, '+story.filter((_,i)=>i%3===0).join('; ')+', '+left+' storeys left')
+  const engines=await stage.ask(([x,,z])=>__tour.run().arena.response.units.filter(u=>u.kind==='engine').map(u=>Math.round(Math.hypot(u.p.x-x,u.p.z-z))),first.p)
+  stage.note(engines.length?engines.length+' fire engines, '+engines.join(' and ')+' m away':'no fire engine by then')
   const said=(await stage.events(time-20,'notice')).map(e=>e.text).filter(t=>/fire|fall/i.test(t??''))
   stage.check(said.length,'the display says "'+said.join('", "')+'"','no word about it on the display')
   stage.check(top>first.top+1||left<first.floors,'the fire climbs from storey '+(first.top+1)+' to '+(top+1),'still at storey '+(top+1))

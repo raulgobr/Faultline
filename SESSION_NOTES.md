@@ -24,12 +24,12 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, the human bodies and their clothes, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
-| [Faultline-Report-0.8.0.html](Faultline-Report-0.8.0.html) | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
-| [Faultline-Realism-Results.html](Faultline-Realism-Results.html) | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
-| [Faultline-audit.html](Faultline-audit.html) and [Faultline-Realism-Audit.html](Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
+| [reports/Faultline-Report-0.8.0.html](reports/Faultline-Report-0.8.0.html) | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
+| [reports/Faultline-Realism-Results.html](reports/Faultline-Realism-Results.html) | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
+| [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working.
+Older builds are in `archive/` (0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
 
 ## What changed since 0.10.0
 
@@ -189,6 +189,6 @@ The project uses Node.js 22.12+, Vite 7, Three.js 0.180 and Rapier 0.21. See the
 | `npm run check:collapse` and `npm run check:walkers` | Run separately: collapse trials and street activity. |
 | `npm run stress` or `npm run stress -- --long` | Five or fifteen simulated minutes without rendering. |
 | `npm run build` | Generate `dist/` and `Faultline.html`. |
-| `npm run audit` | Rebuild `Faultline-audit.html` from saved evidence. Does not remeasure. |
+| `npm run audit` | Rebuild `reports/Faultline-audit.html` from saved evidence. Does not remeasure. |
 
 The earlier freeze coincided with a test failure that printed a huge cyclic physics object. Keep logs bounded and avoid running several heavy checks together. The long simulation is evidence about physics and memory only, not about frame rates. If the player reports a slowdown, check their renderer and live FPS before attributing a cause.

@@ -192,6 +192,7 @@ export class Targets{
       this.shift(m,eye)
       if(this.trace(arena,eye,m))this.shift(m,eye)
     }
+    if(!m.clear&&m.obj.boss)this.hull(arena,eye,m)
     m.obstructed=false
     if(m.clear){
       const person=arena.crowd?.personRay?.(eye,axis.copy(m.delta).multiplyScalar(1/m.dist),m.reach)?.person
@@ -214,8 +215,21 @@ export class Targets{
   shift(m,eye){
     m.raised=!m.raised
     m.point.y+=(m.raised?1:-1)*above(m)
+    this.measure(m,eye)
+  }
+  measure(m,eye){
     m.delta.subVectors(m.point,eye)
     m.dist=m.delta.length()
+  }
+  // The knees of Goliath are behind the next house all the time, while its hull
+  // stands above the roofs. As long as that is in sight, X holds on to it.
+  hull(arena,eye,m){
+    const {x,y,z}=m.point
+    m.point.copy(m.obj.boss.p)
+    this.measure(m,eye)
+    if(!this.trace(arena,eye,m))return
+    m.point.set(x,y,z)
+    this.measure(m,eye)
   }
 
   // The answer of X: the point to aim at, or null. `pressed` is the moment when
@@ -410,7 +424,10 @@ export class Targets{
       boxes.push(square(m.ax,m.ay,11*k))
     }
     for(let i=visible.length-1;i>=0;i--)ring(c,visible[i],k)
-    if(marks.length)drawMarks(this,marks,view.eye,w,h,f,k)
+    // Goliath wears the ring on its weak spot. The mark on its middle would name it twice.
+    const named=visible.some(m=>m.kind==='boss')?arena.boss.title:null
+    const others=named?marks.filter(m=>m.text!==named):marks
+    if(others.length)drawMarks(this,others,view.eye,w,h,f,k)
     let labels=w<650?3:5
     for(const m of visible){
       if(this.label(m,w,h,k)&&--labels===0)break

@@ -68,7 +68,7 @@ export function barrels(kit,x,z,n){
     for(const [u,w] of [[-1,-1],[1,-1],[-1,1],[1,1]])parts.push(...drum(u*.31,.14,w*.31,kit.rng()<.75?color:shade()))
     kit.prop('pallet',x+i%2*1.55,z+(i>>1)*1.6,vec(1.3,1.02,1.3),parts,rot(0,kit.rng()*.16)).mass=.4
   }
-  for(let i=0;i<n%4;i++)kit.prop('drum',x-1+kit.rng()*.2,z+i*.8,vec(.58,.88,.58),drum(0,0,0,shade())).mass=.09
+  for(let i=0;i<n%4;i++)kit.prop('drum',x-1.25+kit.rng()*.2,z+i*.8,vec(.58,.88,.58),drum(0,0,0,shade())).mass=.09
 }
 export function pipeStack(kit,x,z,turn=0){
   const parts=[box(-2,.1,0,.2,.2,2.4,0x6b5136,M.WOOD),box(2,.1,0,.2,.2,2.4,0x6b5136,M.WOOD)]

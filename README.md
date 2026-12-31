@@ -297,9 +297,21 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `npm run check:collapse` | Tries several aim directions and burst lengths in fresh cities without responders, crowds or effects. |
 | `npm run check:walkers` | Follows the street population in both districts for a minute. Checks walking distance and survival, vehicle motion and traffic on each bridge. |
 | `npm run stress` | Simulates five minutes of damage across both districts, including bridge failures, craters, debris, crowds and all six response levels. Use `npm run stress -- --long` for 15 simulated minutes. |
-| `npm run audit` | Validates the findings and rebuilds `Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
+| `npm run audit` | Validates the findings and rebuilds `reports/Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
-Results are in [SESSION_NOTES.md](SESSION_NOTES.md). The [interactive audit](Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
+Results are in [SESSION_NOTES.md](SESSION_NOTES.md). The [interactive audit](reports/Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](reports/Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
+
+### Folders
+
+| Name | What is in it |
+| --- | --- |
+| `Faultline.html` | The game. `Faultline-City.html` is a shortcut to it. |
+| `archive/` | Every older version, playable. `older-builds/` holds the two files from before the version numbers, `test-screenshots/` the pictures of early checks. |
+| `reports/` | Audits, comparisons and results, with pictures and the video in `media/`. |
+| `src/`, `public/`, `index.html` | The game's code, pictures, sounds and fonts. |
+| `test/`, `tools/`, `scripts/` | Tests, measuring tools and the build. |
+| `audit/` | Measurements behind the reports. |
+| `dist/`, `node_modules/` | Made by `npm`. Nothing in there is edited by hand. |
 
 ### Tools
 
@@ -341,6 +353,6 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `pile-queue.js` spreads the models of growing rubble piles over several pictures. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software*.js` are the CPU fallback: `software.js` rasterizes, `software-solids.js`, `software-city.js` and `software-sprites.js` draw shapes, towers and effects, `software-materials.js` bakes the textures.
   - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes).
 
-The [gameplay preview](Faultline-preview.mp4) was made before 0.8.0 with scripted cameras and the game's own physics, graphics and sound effects. The audit has a silent copy under **Play here without sound**.
+The [gameplay preview](reports/media/Faultline-preview.mp4) was made before 0.8.0 with scripted cameras and the game's own physics, graphics and sound effects. The audit has a silent copy under **Play here without sound**.
 
 [Artwork sources, prompts and licences](ARTWORK.md) cover the original images, the photographed skies and the surface photographs. Sound effects are synthesized locally by the `audio*.js` files. Third-party notices for Three.js, Rapier, Ubuntu Sans and Ubuntu Sans Mono are in `dist/NOTICES.txt` and embedded in the portable file.

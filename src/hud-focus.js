@@ -71,8 +71,10 @@ function adjust(node,step){
   for(const type of ['input','change'])node.dispatchEvent(new Event(type,{bubbles:true}))
   return true
 }
-// `way` is up, down, left, right or press. Returns whether anything happened.
+// `way` is up, down, left, right or press. Returns whether anything happened. The
+// shoulder buttons of a gamepad say next and previous, which only the console knows.
 export function steer(root,way){
+  if(way!=='press'&&!WAYS[way])return false
   const list=reachable(root),now=list.indexOf(document.activeElement)
   if(!list.length)return false
   if(now<0){

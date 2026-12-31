@@ -13,7 +13,8 @@ Read [SESSION_NOTES.md](SESSION_NOTES.md) for the last verified build and handof
 
 ## Working in this folder
 
-- The user opens `Faultline.html` directly from **Desktop → Destroyer**. `Faultline-City.html` is a relative symlink to it. Keep that shortcut working. `Faultline-FPS.html` and `Faultline-Playtest.html` are older builds.
+- The user opens `Faultline.html` directly from **Desktop → Destroyer**. `Faultline-City.html` is a relative symlink to it. Keep that shortcut working. Older builds are in `archive/`.
+- The user wants a tidy root folder. It holds the game, the guides, the configuration and the source folders, nothing else. Reports, pictures and videos go to `reports/`, older builds to `archive/`, everything temporary outside the project.
 - Edit the source and build with `npm run build` when shipping game changes. Check the portable file in a browser. Use `npm run audit` for the separate HTML report. Rebuilding the report packages existing evidence and does not rerun measurements.
 - Run the relevant tests first. The default `npm test` runs files serially. Avoid formatting entire cyclic physics worlds in failing assertions. Compare IDs or booleans such as `assert.ok(actual === expected)` for object identity.
 - For a new screenshot report, compare timestamps in `~/Downloads/Faultline*.png` and `~/Pictures/Screenshot*.png`. Inspect the relevant game image and check which build was open. Distinguish the user's capture from an approximate replay.

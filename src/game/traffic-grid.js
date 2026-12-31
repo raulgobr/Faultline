@@ -6,6 +6,9 @@ import {Surroundings} from './traffic-around.js'
 import {hasSignals} from './areas/ground.js'
 
 export const clearance=.18
+// A siren comes past closer than that, see TIGHT in dispatch.js. It is no obstacle
+// for the driver beside it.
+const ALONGSIDE=.05
 // A driver who comes to a stop up to this far beyond the stop line still
 // waits there. Cross traffic passes ahead of the bumper without touching it.
 export const overrun=6.2
@@ -223,8 +226,9 @@ function post(footprint,{s,q}){
 export function roadHazards(active,held,hazards=[]) {
   for(const a of active){
     if(a===held||!a.body||a.mass<.03)continue
-    const footprint=a.footprint??={p:a.p,rx:0,rz:0,bottom:0,visible:false,resting:false,reach:0,ux:0,uz:0,thick:0}
+    const footprint=a.footprint??={p:a.p,rx:0,rz:0,bottom:0,visible:false,resting:false,reach:0,ux:0,uz:0,thick:0,gap:clearance}
     if(!a.resting || !footprint.resting){
+      footprint.gap=a.route?ALONGSIDE:clearance
       footprint.resting=a.resting
       footprint.visible=false
       const {x,y,z,w}=a.q, s=a.s

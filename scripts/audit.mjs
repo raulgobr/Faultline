@@ -1,6 +1,6 @@
 // Bundle the verified capture set. Rebuilding the document does not run
 // the game or remeasure it. Replace the measurements when changing builds.
-import {readFileSync,writeFileSync,renameSync,existsSync} from 'node:fs'
+import {readFileSync,writeFileSync,renameSync,existsSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const text=path=>readFileSync(path,'utf8')
 const b64=path=>readFileSync(path).toString('base64')
@@ -166,8 +166,9 @@ const result=text('audit/report.html').replace(/%%([A-Z]+)%%/g,(_,name)=>{
   assert.ok(tags[name]!==undefined,name)
   return tags[name]
 })
-writeFileSync('Faultline-audit.html.tmp',result)
-renameSync('Faultline-audit.html.tmp','Faultline-audit.html')
+mkdirSync('reports',{recursive:true})
+writeFileSync('reports/Faultline-audit.html.tmp',result)
+renameSync('reports/Faultline-audit.html.tmp','reports/Faultline-audit.html')
 console.log('Bundled',slides.length,'comparisons,',critical.length,'implemented critical priorities,',real.length,'realism findings and',game.length,'gameplay suggestions.',(result.length/1e6).toFixed(1),'MB')
 
 

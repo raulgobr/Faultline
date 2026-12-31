@@ -39,7 +39,7 @@ Keep the offline browser build for now. Enable automatic detail adjustment and t
 - **Pedestrian** At 11 seconds, the earlier figure has shrunk in place. The revised figure holds its full size before fading out. Both runs remove the model at 12 seconds.
 - **Tower** The opening collapse still reaches its neighbor. Both runs lose 17 floors by nine seconds. The updated run records 21 civilian deaths and five evacuations, compared with 14 and three before. This view checks the chain reaction. A separate simulation tests isolated corners.
 
-See Faultline-Realism-Results.html for embedded comparisons and audit/realism-075/frames for all 42 screenshots.
+See Faultline-Realism-Results.html for embedded comparisons and ../audit/realism-075/frames for all 42 screenshots.
 
 ## Findings from 0.7.4 and verification in 0.7.5
 

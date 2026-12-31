@@ -32,7 +32,8 @@ function terminal(kit){
 function stands(kit){
   for(const [n,{x,z,livery}] of GATES.entries()){
     airliner(kit,x,z,0,livery)
-    luggageTrain(kit,x+7.5,z+4.5,n*.1-.1,n===1?4:3)
+    // The first cart waits beside the low end of the belt.
+    luggageTrain(kit,x+9.2,z+4.5,n*.1-.1,n===1?4:3)
     beltLoader(kit,x+4.6,z+7.8,-quarter)
     powerCart(kit,x+2.6,z-15.4,.2)
     for(const [u,v] of [[-19,4],[19,4],[-19,7],[19,7],[0,21]])cone(kit,x+u,z+v)

@@ -38,11 +38,15 @@ export function watchParting(sys,w){
   if(!list.size)return
   const {physics}=sys.arena
   w.parting=list
+  w.boxes=w.colliders
   w.look=EVERY
   physics.hooks??=contactFilter(physics.targets)
   for(const c of w.colliders)c.setActiveHooks(R.ActiveHooks.FILTER_CONTACT_PAIRS)
 }
 export function parting(w,crush){
+  // A heap has held it for a while, see burial.js. It came out with new colliders, and
+  // the solver fails for good when it is asked about the old ones.
+  if(w.boxes!==w.colliders){w.parting=w.boxes=null;return}
   if(--w.look>0)return
   w.look=EVERY
   for(const [m,pairs] of w.parting){
@@ -56,6 +60,6 @@ export function parting(w,crush){
     if(!w.body||!w.parting)return
   }
   if(w.parting.size)return
-  w.parting=null
+  w.parting=w.boxes=null
   for(const c of w.colliders)c.setActiveHooks(R.ActiveHooks.NONE)
 }

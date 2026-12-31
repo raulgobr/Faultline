@@ -191,8 +191,9 @@ export function stepWrecks(line,dt){
   }
   for(let i=line.wrecks.length-1;i>=0;i--){
     const car=line.wrecks[i]
-    if(!car.body)line.wrecks.splice(i,1)
-    else if(!car.resting||car.aboard>0)blame(arena,car.unpaid,()=>blow(line,car))
+    // One that is stuck in a heap has no body, but it is still there to be seen.
+    if(!car.collider)line.wrecks.splice(i,1)
+    else if(car.body&&(!car.resting||car.aboard>0))blame(arena,car.unpaid,()=>blow(line,car))
   }
   for(const rake of line.rakes.slice())for(const car of rake.cars)if(car.torn){
     const {unpaid}=car.torn

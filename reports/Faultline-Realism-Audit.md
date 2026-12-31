@@ -8,7 +8,7 @@ Alpha 0.7.4 · 30 December 2026 · Breakwater City
 
 A road fragment stayed solid in midair after every connection was cut. A slow car shot upward over 42 m. Moving the camera changed a fatality count. The first fixes should make the visible scene, collision checks and recorded outcomes agree.
 
-[Open the interactive field report](Faultline-Realism-Audit.html) · [Download the register](audit/realism-074/findings.csv)
+[Open the interactive field report](Faultline-Realism-Audit.html) · [Download the register](../audit/realism-074/findings.csv)
 
 ## Most important evidence
 
@@ -24,19 +24,19 @@ A road fragment stayed solid in midair after every connection was cut. A slow ca
 
 **19 cars** — The bridge replay recorded 19 civilian cars destroyed and no civilian deaths. Visible drivers have no individual outcome records. A separate one-shot replay confirmed three occupied wrecks.
 
-![Unsupported shoulder](audit/realism-074/frames/day-shoulder-661.png)
+![Unsupported shoulder](../audit/realism-074/frames/day-shoulder-661.png)
 
 Unsupported shoulder · 11.02 s. Full city with traffic. Four downward Arc cutter taps at the adjoining asphalt cells and a horizontal tap at the stay. Scripted aim and flight positions, normal game weapon and collision code.
 
-![Northbank failure](audit/realism-074/frames/day-bridge-154.png)
+![Northbank failure](../audit/realism-074/frames/day-bridge-154.png)
 
 Northbank failure · 2.57 s. 16 settling ticks. Fire Impulse for ticks 1–74 toward the near pier of Northbank Bridge. Camera stays fixed.
 
-![Street-level cleanup](audit/realism-074/frames/day-pedestrian-660.png)
+![Street-level cleanup](../audit/realism-074/frames/day-pedestrian-660.png)
 
 Street-level cleanup · 11.00 s. Northbank at street level. A single Arc cutter pulse at tick 1 after 16 settling steps. The camera, NPC and player are not repositioned after contact.
 
-![Lost floors](audit/realism-074/frames/day-tower-240.png)
+![Lost floors](../audit/realism-074/frames/day-tower-240.png)
 
 Lost floors · 4.00 s. From the opening position with pitch −0.35 and yaw −0.335. Hold Impulse for the first 36 ticks and release.
 
@@ -95,7 +95,7 @@ Seven Northbank Bridge trials used the game’s physics rays, Arc cutter hit han
 
 **Control** — One cut cable produced 9 cm of sag after 0.25 seconds. The first three cuts on the same side left all 30 panels standing. Cutting a fourth neighboring cable queued two failures. Both panels fell, the map closed the crossing and the score counted it once. Two equal hits to one tower leg also released its 14 cables and the upper brace while the lower brace survived the initial break.
 
-[Raw evidence](audit/realism-074/evidence/bridge.json)
+[Raw evidence](../audit/realism-074/evidence/bridge.json)
 
 #### BRI-01 · P1 · bug · An isolated lane hangs in the air after its last cable snaps
 
@@ -139,7 +139,7 @@ Eight seconds in the full city at High detail after 16 initial ticks. The same s
 
 **Control** — In the quiet run, the same car stayed at y = 0.965 m at every sample. No bridge or car was destroyed. The damage run reproduced the rendered sequence’s final tally of one closed crossing, 19 cars and 105,241 points.
 
-[Raw evidence](audit/realism-074/evidence/launch.json)
+[Raw evidence](../audit/realism-074/evidence/launch.json)
 
 #### LAU-01 · P1 · bug · Deck contact launches a slow car over 42 metres upward
 
@@ -159,7 +159,7 @@ Six isolated Northbank Bridge runs used the 0.7.4 Arena.step loop, weapon rays a
 
 **Control** — One Arc cut left seven of eight road cells intact and all 30 panels standing for 3 seconds. A midspan Impulse caused 1.00 m of sag and released two 34.875 t pieces at 0.633 s. Both sank and lost their colliders at 1.517 s, with their highest collision surfaces at least 0.14 m underwater. The bridge counted once.
 
-[Raw evidence](audit/realism-074/evidence/span.json)
+[Raw evidence](../audit/realism-074/evidence/span.json)
 
 #### SPA-01 · P2 · bug · The roadway sinks into an intact pier footing
 
@@ -203,7 +203,7 @@ A single street actor in a level-road fixture. Compared the game's detailed pose
 
 **Control** — A centered Arc cutter hit caused one civilian fatality, zero damage points and a patrol scheduled for 15 seconds. A wider miss caused no fatality. Solid cover 2.98 m from the camera stopped the round. The open-road casualty left the target list immediately, rejected a repeat hit and was counted once through cleanup.
 
-[Raw evidence](audit/realism-074/evidence/people.json)
+[Raw evidence](../audit/realism-074/evidence/people.json)
 
 #### PEO-01 · P1 · approximation · The hit area extends into empty space and misses moving limbs
 
@@ -259,7 +259,7 @@ Five weapon paths with a stationary pedestrian in a level-road fixture. Each use
 
 **Control** — All five facing-away controls missed. All five contacts recorded one fatality and zero damage points. The striking tools applied their distinct wind-up times.
 
-[Raw evidence](audit/realism-074/evidence/outcomes.json)
+[Raw evidence](../audit/realism-074/evidence/outcomes.json)
 
 #### OUT-01 · P1 · design · Five different direct hits all jump straight to a fatality
 
@@ -279,7 +279,7 @@ Paired flat-ground fixtures ran the real 60 Hz arena, crowd and effects steps wi
 
 **Control** — Dropping the same 4.88 t block from 4 m produced exactly one civilian fatality, zero points and no harm to the bystander 2 m away. A 4 m pedestrian fall ended in recovery while a 12 m fall recorded one fatality. Both landed at the road surface. See drops and falls.
 
-[Raw evidence](audit/realism-074/evidence/hazards.json)
+[Raw evidence](../audit/realism-074/evidence/hazards.json)
 
 #### HAZ-01 · P1 · bug · A falling concrete block passes through a living pedestrian
 
@@ -335,7 +335,7 @@ Four seconds of the seeded two-Impulse replay with 109 towers, 37,172 registered
 
 **Control** — The clear-door resident left the window at 2.057 s and appeared outside at 2.917 s with matching clothing. Blocking one exit sent that same resident to the opposite door. Both runs credited one evacuation and zero deaths.
 
-[Raw evidence](audit/realism-074/evidence/evacuation.json)
+[Raw evidence](../audit/realism-074/evidence/evacuation.json)
 
 #### EVA-01 · P1 · bug · Moving away can erase an airborne resident before landing
 
@@ -391,7 +391,7 @@ A seven-second, 60 Hz replay used the full starting city, traffic and crowd. It 
 
 **Control** — At 10 m/s with 17 m of warning the sedan slowed to 0.334 m/s and kept 3.109 m clear. A 13 m/s rear impact released both cars in one tick, pushed the lead car to 7.03 m/s and dented both. An empty parked car dropped into a crater. Three wrecks counted exactly once each, including two that later sank. All 30 West Harbor cars were moving at seven seconds.
 
-[Raw evidence](audit/realism-074/evidence/traffic.json)
+[Raw evidence](../audit/realism-074/evidence/traffic.json)
 
 #### TRA-01 · P1 · bug · Ordinary traffic can drive through a pedestrian
 
@@ -435,7 +435,7 @@ Six fresh v0.7.4 cities at 60 physics steps per second. Three fixtures staged ma
 
 **Control** — The opening collapse damaged seven bays in the neighboring tower. Seven storeys lodged between two supports with no measured drift over 20 steps. A blast at the bearing released the section on the next step. Five seconds later, ten of the 13 solid piles contained material from the original tower. The physics world had 3,942 tracked colliders and one player capsule.
 
-[Raw evidence](audit/realism-074/evidence/towers.json)
+[Raw evidence](../audit/realism-074/evidence/towers.json)
 
 #### TOW-01 · P1 · bug · One extra isolated bay pulls down five floors
 
@@ -479,7 +479,7 @@ An intact 0.7.4 city for plaza walks and Street destinations. Separate flat-grou
 
 **Control** — The first lead rock cut 3.23 m into the road. At maximum depth the collision surface and terrain sampler agreed within 0.01 mm at 441 positions. The first of 120 permanent piles kept all nine solid steps and its original 2.77 m height after extra deposits.
 
-[Raw evidence](audit/realism-074/evidence/ground.json)
+[Raw evidence](../audit/realism-074/evidence/ground.json)
 
 #### GRO-01 · P2 · approximation · Large slabs on a rubble pile extend above the solid cover
 
@@ -535,7 +535,7 @@ The probe uses the 0.7.4 city, vehicle and crowd simulation, response system and
 
 **Control** — Boosting for half a second covered 20.63 m in open air. An 8 cm wall at 4 m stopped the player at 3.56 m. Removing it let the player reach 11.57 m before the next wall. Machine gun rounds hit the front faces at 3.96 and 11.96 m respectively.
 
-[Raw evidence](audit/realism-074/evidence/player.json)
+[Raw evidence](../audit/realism-074/evidence/player.json)
 
 #### PLA-01 · P1 · bug · An approaching SUV passes through the player
 
@@ -579,7 +579,7 @@ Eight deterministic 60 Hz fixtures used the game’s response, crowd, routing an
 
 **Control** — One civilian casualty from the cutter gave zero damage points and sent the first patrol at 15 seconds. The two officers fired 24 times after the player returned. Each bridge test registered one closure. Changing the second fire’s separation to 44 m allowed another engine to deploy.
 
-[Raw evidence](audit/realism-074/evidence/response.json)
+[Raw evidence](../audit/realism-074/evidence/response.json)
 
 #### RES-01 · P2 · bug · An unstaffed patrol still locates the player
 

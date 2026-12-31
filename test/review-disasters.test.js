@@ -5,6 +5,7 @@ import {BURN,SMOULDER} from '../src/game/blaze-fire.js'
 import {H,seeded,vec} from '../src/game/common.js'
 import {makeTower} from '../src/game/district.js'
 import {Breach} from '../src/game/flood-damage.js'
+import {advanceHazards} from '../src/game/hazards.js'
 import {Score} from '../src/game/score.js'
 import {nearbyCutouts} from '../src/game/road-course.js'
 import {Gas} from '../src/game/utilities-gas.js'
@@ -97,4 +98,17 @@ test('what the player drives through the water still counts afterwards',t=>{
   assert.equal(car.unpaid,false,'nothing that this car hits is paid for any more')
   flood.floats.push(car,.05,flood.origin)
   assert.equal(car.unpaid,true,'the water moves it now')
+})
+
+test('the search for people ahead of a flying piece ends at the edge of the world',()=>{
+  for(const speed of [30,1e7,Infinity]){
+    let asked=0
+    const hitBins={size:1,get(){
+      if(++asked>4e5)throw new Error('it does not stop at '+speed+' m/s')
+    }}
+    const piece={p:vec(12,4,30),q:{x:0,y:0,z:0,w:1},s:vec(1,.4,2),mass:.6,rubble:true,beforeV:vec(speed,0,0),beforeW:vec()}
+    const arena={falling:[],active:new Set([piece]),cars:[],unpaid:false,crowd:{hitBins,people:[]}}
+    advanceHazards(arena,1/60)
+    assert.ok(asked>0,'nobody is looked for')
+  }
 })

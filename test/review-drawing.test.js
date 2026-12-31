@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {setFlagsFromString} from 'node:v8'
 import {runInNewContext} from 'node:vm'
-import {MAT,vec,quat} from '../src/game/common.js'
+import {ID,MAT,rot,vec,quat} from '../src/game/common.js'
 import {nightEffects} from '../src/game/effects-night.js'
 import {SoftwareRenderer} from '../src/game/software.js'
 import {TAG} from '../src/game/tracks.js'
@@ -107,4 +107,27 @@ test('the simple renderer shows the water of a flood',t=>{
   assert.ok(count(arena,smallView(),blue)>dry+2000)
   arena.flood.levelAt=()=>-1
   assert.equal(count(arena,smallView(),blue),dry)
+})
+
+test('the simple renderer draws a plate of a round tank no larger than the plate is',t=>{
+  const {count}=simple(t),above=smallView({eye:vec(0,40,0),q:rot(-Math.PI/2)})
+  const seen=shape=>count(smallArena({systems:[{name:'tank',draw(scene){
+    scene.moving.add(shape,vec(0,5,0),vec(28,1.5,28),ID,0xff0000,MAT.METAL)
+  }}]}),above,red)
+  const whole=seen('box')
+  assert.ok(whole>800)
+  for(const shape of ['worksPlate8','shell0']){
+    const plate=seen(shape)
+    assert.ok(plate>8&&plate<whole*.2,`${shape}: ${plate} of ${whole} pixels`)
+  }
+})
+
+test('the simple renderer makes no wall of a big wheel or of wires',t=>{
+  const {count}=simple(t),view=smallView({eye:vec(0,30,44)})
+  const seen=shape=>count(smallArena({systems:[{name:'rides',draw(scene){
+    scene.moving.add(shape,vec(0,30,0),vec(11.2,49.3,49.3),rot(0,Math.PI/2),0xff0000,MAT.METAL)
+  }}]}),view,red)
+  const wall=seen('box'),wheel=seen('wheelFrame')
+  assert.ok(wall>3000&&wheel>wall*.02&&wheel<wall*.5,`${wheel} of ${wall} pixels`)
+  assert.equal(seen('wires0'),0)
 })
