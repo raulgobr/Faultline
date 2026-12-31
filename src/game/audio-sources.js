@@ -4,7 +4,10 @@ import {limit,finite,nearest,detour,muffle,indoors,shutOut,carry} from './audio-
 // the simulation and never changes it. `ear` holds the listener's position,
 // view direction and velocity.
 
-const engine=o=>(o.kind==='patrol'||o.kind==='engine')&&o.hp>0
+// Nobody has to make way on a landing craft, and whoever drives home is in no
+// hurry any more.
+const calling=o=>o.hp>0&&!o.aboard&&!o.leaving
+const engine=o=>(o.kind==='patrol'||o.kind==='engine')&&calling(o)
 const SIREN=110
 // Follow one siren. A near tie keeps the current vehicle, and a change of
 // vehicle glides instead of jumping from ear to ear.
@@ -28,8 +31,8 @@ export function siren(ear,units,t){
 }
 
 // Paramedics switch the horn off once they are there. Whoever is hurt has
-// enough noise around already. Nobody has to make way on a landing craft.
-const hurrying=o=>o.kind==='ambulance'&&o.hp>0&&!o.stopped&&!o.aboard
+// enough noise around already.
+const hurrying=o=>o.kind==='ambulance'&&!o.stopped&&calling(o)
 export const ambulance=(ear,units)=>nearest(ear,units,hurrying,SIREN)
 
 const SLIDE=45
