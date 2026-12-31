@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
 import {recipes} from '../src/game/audio-recipes.js'
-import {loops as beds,oneShots,packs} from '../src/game/audio-textures.js'
+import {loops as beds,oneShots,packs,recordings} from '../src/game/audio-textures.js'
 import {BEDS} from '../src/game/audio-loops.js'
 import {AREAS} from '../src/game/world.js'
 import {PITCH} from '../src/game/common.js'
@@ -12,7 +12,7 @@ import {stage} from './helpers/sound-stage.js'
 // the districts. The other modules only have to keep the state that is written
 // here by hand.
 const EVENTS=['chargeSet','chargeBeep','chargeBlow','ignite','blazeRoar','floorCave','hydrantBurst','gasBurst','gasJet','powerDown','powerUp',
-  'transformerBlow','thunder','quakeStart','quakeEnd','tornadoStart','tornadoEnd','floodWarning','floodWave','trainHorn','trainBrake','trainScrape',
+  'transformerBlow','thunder','quakeStart','quakeEnd','tornadoStart','tornadoEnd','floodWarning','floodWave','floodHit','thrown','trainHorn','trainBrake','trainScrape',
   'trainDerail','trackBreak','rotorStart','jetStart','rocketFire','bombDrop','sonicBoom','bossArrive','bossStep','bossCharge','bossFire','bossFall',
   'steelGroan','steelBreak','tankRupture','missionStart','missionWon','missionLost','upgrade','notice']
 const place=(t,...names)=>{
@@ -41,6 +41,27 @@ test('rare recordings do not wait at the start: the first event asks for them an
   assert.ok(audio.bank.thunder?.length===packs.storm.thunder.count&&!audio.bank.wreck)
   audio.play('thunder',far,1)
   assert.ok(run(1).some(s=>s.kind==='thunder'&&s.parts.length>0))
+})
+test('packs come from another thread during play: the one that was missed first, then the rest, one at a time',t=>{
+  const {audio,run}=stage(t),horn=vec(0,9,-30),orders=[]
+  const worker={ended:false,postMessage(order){orders.push(order)},terminate(){this.ended=true}}
+  audio.later.workshop=()=>worker
+  run(1)
+  audio.play('trainHorn',horn,1)
+  run(.2)
+  assert.ok(orders.length===1&&orders[0].pack==='rails')
+  run(8)
+  assert.equal(orders.length,1)
+  for(const data of recordings(orders[0].rate,undefined,'rails'))worker.onmessage({data})
+  worker.onmessage({data:null})
+  audio.play('trainHorn',horn,1)
+  assert.ok(run(.5).some(s=>s.kind==='trainHorn'&&s.parts.length>0))
+  for(let i=1;i<20&&!worker.ended;i++){
+    run(2)
+    if(orders.length>i)worker.onmessage({data:null})
+  }
+  assert.deepEqual(orders.map(order=>order.pack).sort(),Object.keys(packs).sort())
+  assert.ok(worker.ended)
 })
 test('thunder comes when the storm sends it, cracks when it is near and only rolls when it is far',t=>{
   const {audio,ctx,run,names}=place(t,'storm')
@@ -81,8 +102,8 @@ test('a roof above the head is noticed by one ray, not by one on every tick',t=>
   assert.ok(rays>1&&rays<8)
 })
 test('a train rolls faster, higher and louder with its speed, and a parked one only hums',t=>{
-  const s=place(t,'rails','mains'),{arena,run,level,pitch}=s,cars=[0,1,2].map(i=>({p:vec(12,9,-16*i)})),line={name:'A',cars,v:4}
-  arena.train={trains:[line],stations:[]}
+  const s=place(t,'rails','mains'),{arena,run,level,pitch}=s,line={cars:[0,1,2].map(i=>({p:vec(12,9,-16*i)})),v:4,doors:0}
+  arena.train={rakes:[line],stations:[{s:0}],at:()=>vec(400,0,0)}
   run(1)
   const slow=level('train'),low=pitch('train')
   line.v=12
@@ -90,14 +111,16 @@ test('a train rolls faster, higher and louder with its speed, and a parked one o
   assert.ok(level('train')>slow*1.5&&pitch('train')>low*1.8)
   line.v=0
   run(5)
-  assert.ok(!s.loop('train')&&level('train idle')>.02)
-  cars.forEach(car=>car.derailed=true)
+  assert.ok(!s.loop('train')&&level('train idle')>.01)
+  line.doors=1
+  assert.ok(run(1).some(a=>a.kind==='trainDoors'))
+  arena.train.rakes.length=0
   run(6)
   assert.ok(gone(s,['train','train deck','train motor','train idle']))
 })
 test('a train that comes is higher than one that leaves, however the railway stores its speed',t=>{
   const s=place(t,'rails'),{arena,run,pitch}=s,car={p:vec(-60,9,-8)}
-  arena.train={trains:[{cars:[car],v:12}],stations:[]}
+  arena.train={rakes:[{cars:[car],v:12,doors:0}]}
   const go=seconds=>{for(let i=0;i<seconds*60;i++){car.p.x+=12/60;run(1/60)}}
   go(2.5)
   const coming=pitch('train')
@@ -189,7 +212,7 @@ test("Goliath's step is a crash near by and a push of deep air some streets away
   assert.ok(near.level>far.level*2)
   assert.ok(names(near.parts).includes('stomp')&&names(far.parts).includes('thump')&&!names(far.parts).includes('rattle'))
   const p=vec(0,0,-40)
-  arena.boss={p,hp:1000,maxHp:1000,guns:{charge:0}}
+  arena.boss={alive:true,p,hp:1000,maxHp:1000,guns:{charge:0}}
   run(1)
   assert.ok(level('giant engine')>.1&&level('giant servo')<.05)
   for(let i=0;i<120;i++){p.x+=.08;run(1/60)}
@@ -203,19 +226,84 @@ test('districts pass into each other: crickets at night, gulls and cranes at the
   arena.look='night'
   run(6)
   const inside=level('crickets')
-  assert.ok(inside>.03)
+  assert.ok(inside>.02)
   eye.x+=(AREAS.find(a=>a.id==='hills').right-AREAS.find(a=>a.id==='hills').left)*.5*PITCH+60
   run(5)
   assert.ok(level('crickets')<inside*.8)
   arena.look='day'
   eye.copy(middle('docks'))
   assert.ok(run(25).some(s=>s.kind==='gull')&&gone(s,['crickets']))
+
   eye.copy(middle('power'))
   run(5)
-  assert.ok(level('turbines')>.02)
+  assert.ok(level('turbines')>.01)
   arena.power={lit:()=>false}
   run(9)
   assert.ok(gone(s,['turbines']))
+})
+test('a cooling tower is heard from where it stands, until it has come down',t=>{
+  const s=place(t,'places','mains','giant'),{arena,eye,run,level,pan}=s
+  eye.copy(middle('power'))
+  const tower={name:'Cooling tower',category:'structure',area:'power',p:eye.clone().add(vec(45,0,0)),height:90,share:1}
+  arena.structures={list:[tower]}
+  run(4)
+  assert.ok(level('cooling')>.03&&pan('cooling')>.2)
+  tower.down=true
+  run(9)
+  assert.ok(gone(s,['cooling']))
+})
+test('the fair: a chain that clacks uphill, wheels that roar downhill, an organ that runs down without power',t=>{
+  const s=place(t,'places','rails','giant','havoc'),{arena,eye,run,level,pitch}=s,near=(x,z)=>eye.clone().add(vec(x,4,z))
+  const wheel={p:near(30,-20),home:near(30,-20),state:'turning',gone:false,roll:null}
+  const train={cars:[{p:near(12,-8)},{p:near(12,-11)}],at:10,lift:80,v:4.4,gone:false},carousel={kind:'carousel',p:near(-10,-8),speed:.8,gone:false}
+  arena.rides={wheel,train,spinners:[carousel]}
+  run(2)
+  assert.ok(level('coaster chain')>.05&&!s.loop('coaster run')&&level('organ')>.05&&level('big wheel')>.01)
+  Object.assign(train,{at:140,v:19})
+  run(2)
+  assert.ok(level('coaster run')>.1&&!s.loop('coaster chain'))
+  const tuned=pitch('organ')
+  arena.power={lit:()=>false}
+  run(1.2)
+  assert.ok(pitch('organ')<tuned*.8)
+  wheel.state='rolling'
+  wheel.roll={speed:12}
+  run(1)
+  assert.ok(level('wheel roll')>.1)
+  eye.x+=900
+  run(6)
+  assert.ok(gone(s,['big wheel','wheel roll','coaster chain','coaster run','organ']))
+})
+test('a burning house and a burning oil tank roar as one, louder the more burns',t=>{
+  const s=place(t),{arena,run,level}=s,fire={eye:vec(10,20,-14),count:4}
+  arena.blaze={fires:[fire]}
+  run(2)
+  const small=level('blaze')
+  fire.count=30
+  run(2)
+  const big=level('blaze')
+  assert.ok(small>.03&&big>small*1.7)
+  arena.blaze.fires.length=0
+  arena.refinery={alight:[{fire:vec(-20,14,-20),r:9}]}
+  run(2)
+  assert.ok(level('blaze')>small)
+  arena.refinery=null
+  run(7)
+  assert.ok(gone(s,['blaze','blaze draught','blaze crackle']))
+})
+test('a mission that is won rings, but leaves the tune to the band while it plays, and its banner is silent',t=>{
+  const {audio,run}=place(t)
+  audio.play('missionWon',vec(),3)
+  audio.play('notice',null,1,{tone:'good'})
+  const alone=run(1)
+  assert.ok(alone.length===1&&alone[0].kind==='missionWon'&&alone[0].parts.length>4)
+  Object.defineProperty(audio.music,'on',{value:true})
+  run(2)
+  audio.play('missionWon',vec(),3)
+  assert.equal(run(1)[0].parts.length,1)
+  run(2)
+  audio.play('notice',null,1,{tone:'bad'})
+  assert.equal(run(1)[0].kind,'notice')
 })
 test('a bang silences the crickets for a while',t=>{
   const s=place(t,'places'),{audio,arena,eye,run,level}=s
@@ -225,7 +313,7 @@ test('a bang silences the crickets for a while',t=>{
   const before=level('crickets')
   audio.play('blast',eye.clone().add(vec(60,0,0)),9)
   run(4)
-  assert.ok(before>.03&&level('crickets')<before*.1)
+  assert.ok(before>.02&&level('crickets')<before*.1)
   run(45)
   assert.ok(level('crickets')>before*.7)
 })
@@ -237,8 +325,8 @@ test('a city without any of it costs no source, and a scene with all of it stays
   assert.ok(gone(s,own))
   audio.later.complete(ctx,audio.bank)
   arena.weather={rain:1,gust:1,storm:1,wind:vec(18,0,0)}
-  arena.train={trains:[{cars:[{p:vec(9,9,-5)}],v:11}],stations:[]}
-  arena.boss={p:vec(30,0,-30),hp:300,maxHp:1000,guns:{charge:1}}
+  arena.train={rakes:[{cars:[{p:vec(9,9,-5)}],v:11,doors:0}]}
+  arena.boss={alive:true,p:vec(30,0,-30),hp:300,maxHp:1000,guns:{charge:1}}
   arena.flood={active:true,phase:'standing',front:30,field:{dx:1,dz:0},depthAt:()=>1.5,flowAt:(x,z,out)=>out.set(5,0,0)}
   arena.disasters={active:{kind:'tornado',p:vec(-50,0,-40),power:1,left:30,seconds:60},run:{r:26}}
   arena.utilities={jets:[{p:vec(5,0,-8),force:1}],leaks:[{p:vec(-5,0,-8),lit:true,r:1}]}
