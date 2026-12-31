@@ -35,7 +35,7 @@ const scenes={
   slow:{seconds:24,script:[[0,stars(4)],[8,s=>{s.player.slow=true}],[14.3,s=>{s.player.slow=false}]]},
   walls:{seconds:24,script:[[0,stars(3)],[7,s=>{s.audio.home={}}],[14,s=>{s.audio.home=null}],[15,s=>{s.response.hp=12}]]},
   away:{seconds:38,script:[[0,stars(4)],[6,s=>{s.response.searching=true}],[18,s=>{s.response.searching=false;s.response.level=0}]]},
-  boss:{seconds:40,script:[[0,stars(6)],[4,s=>{s.arena.boss={hp:900}}],[34,s=>{s.arena.boss={hp:0};s.audio.play('bossFall',vec(0,4,-60),12)}]]}
+  boss:{seconds:40,script:[[0,stars(6)],[4,s=>{s.arena.boss={alive:true,state:'hunt',hp:900,maxHp:900,p:vec(0,0,-60)}}],[34,s=>{s.arena.boss.alive=false;s.audio.play('bossFall',vec(0,4,-60),1)}]]}
 }
 const base64=samples=>new Promise(done=>{
   const reader=new FileReader()

@@ -68,6 +68,7 @@ export function truckShapes(){
   return shapes
 }
 const boxes={}
+export {boxes as canvasBoxes}
 
 function cab({u,box,line}){
   const cabs=cabShapes()

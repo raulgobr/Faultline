@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {vec,quat,part,MAT} from '../src/game/common.js'
 import {PowerBits,POWER} from '../src/render/power-bits.js'
-import {FIELD,LampField} from '../src/render/lamp-field.js'
+import {FIELD,LIST,ROW,LampField} from '../src/render/lamp-field.js'
 import {RenderContext} from '../src/render/gl.js'
 import {fakeGL} from './helpers/webgl.js'
 import {smallArena,smallEffects,smallRenderer,smallView} from './helpers/scene.js'
@@ -100,4 +100,10 @@ test('Floods and warning lights of a crane shine until it comes down, the warnin
   assert.deepEqual(run(),[1,0,0])
   frame.arena.lamps[0].active=true
   assert.deepEqual(run(),[0,0,0],'a post on the ground is dark')
+})
+test('The list holds more lamps than one row of its texture, and all of them reach the glow',()=>{
+  const posts=Array.from({length:2300},(_,i)=>lamp((i%60)*20-600,Math.floor(i/60)*20-400)),{field}=lights(posts,grid())
+  assert.equal(field.count,2300)
+  assert.ok(field.list[2299*4+3]>.9&&Math.abs(field.list[2299*4]-posts[2299].p.x+1.2)<1e-3)
+  assert.ok(ROW<=2048&&LIST%ROW===0,'every card can hold this texture')
 })

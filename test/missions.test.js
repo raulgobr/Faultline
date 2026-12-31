@@ -166,6 +166,13 @@ test('a mission wished for in the next city starts there, once the player is in 
   assert.ok(first.missions.begin(wished)&&first.missions.stateOf(wished)===RUNNING)
 })
 
+test('a wish that the new city cannot fulfil is told, not swallowed',()=>{
+  const {notices,pass}=cityOf()
+  playNext('walker')
+  pass(.1)
+  assert.deepEqual([notices[0].text,notices[0].tone],['The seventh star','warn'])
+})
+
 test('the system is made without a look at the city',()=>{
   const missions=createMissions({},{})
   assert.equal(missions.name,'missions')

@@ -147,7 +147,8 @@ export class Shell{
     this.most=Math.max(this.most,fast)
     w.body.setGravityScale(1,true)
     deposit(arena,w.p.clone().setY(.3),volume*(whole?.45:.9),this.origin,null)
-    if(!whole)shatter(arena,s,w,shape,m.parts[0].color)
+    // The heap may have taken the plate in already.
+    if(!whole&&w.body)shatter(arena,s,w,shape,m.parts[0].color)
   }
   // The air below the shell leaves through the legs and takes the dust along.
   cloud(arena){

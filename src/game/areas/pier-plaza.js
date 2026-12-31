@@ -1,6 +1,6 @@
 import {vec,part,rot,link,ID,TAU,MAT as M} from '../common.js'
 import {HUB} from './pier-wheel.js'
-import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,BULB,cosmetic,hull,garland,hut,bench,bin,flagpole} from './pier-kit.js'
+import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,BULB,cosmetic,hull,garland,hut,bench,bin,flagpole,parkCars} from './pier-kit.js'
 import {stall} from './pier-stalls.js'
 import {foodCourt} from './pier-attractions.js'
 import {lawn} from './pier-park.js'
@@ -8,6 +8,7 @@ import {lawn} from './pier-park.js'
 // The square under the big wheel: its two A frames, the wooden deck where the
 // gondolas are boarded, stalls and strings of bulbs in a ring around it. The
 // wheel stands in the line of the avenue to the north, along which it rolls.
+const COURSE=564
 export const SPOT={x:560,z:382}
 const TIMBER=0x9c7449,CONCRETE=0xb5afa2
 
@@ -101,10 +102,13 @@ export function plaza(kit){
   })
   const posts=Array.from({length:9},(_,i)=>{const a=.62+i*(TAU-1.24)/8;return [x+Math.sin(a)*21.2,z-Math.cos(a)*21.2]})
   for(let i=1;i<posts.length;i++)garland(kit,...posts[i-1],...posts[i],{h:5.4,flags:i%3===2,colors:[CORAL,SUN]})
-  for(let i=0;i<8;i++){const a=.5+i*.75;bench(kit,x+Math.sin(a)*18.8,z-Math.cos(a)*18.8,-a+Math.PI*2,[TEAL,CORAL][i%2])}
+  for(const [i,a] of [.5,2,2.75,3.5,5,5.75].entries())bench(kit,x+Math.sin(a)*18.8,z-Math.cos(a)*18.8,-a+Math.PI*2,[TEAL,CORAL][i%2])
   for(const a of [1.6,4.7])bin(kit,x+Math.sin(a)*20.4,z-Math.cos(a)*20.4,SUN)
   foodCourt(kit,600.5,376)
   for(const s of [-1,1])for(let i=0;i<2;i++)flagpole(kit,x+s*(12+i*5),z-30,[SUN,CORAL,TEAL,SKY][i+(s>0?2:0)],{h:10})
   kit.place('Brightwater Wheel',x,z+16,'crowd')
-  return {x,z,frame:wheelFrame(kit),ramp:22,course:560}
+  // The street that it takes, a little to the right of its middle: so one rim runs along
+  // the lane and the other one along the cars at the kerb.
+  parkCars(kit,[205,222,251,287,318].map(z=>[COURSE+1.5,0,z,0]))
+  return {x,z,frame:wheelFrame(kit),ramp:22,course:COURSE}
 }

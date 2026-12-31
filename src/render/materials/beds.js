@@ -29,8 +29,8 @@ void paperSurface(inout Surface s){
   float belly=clamp(dot(N,V),0.,1.)*(1.-1.5*abs(y));
   s.rough=.72;
   s.albedo=base*(.62+.5*fold);
-  vec3 flame=mix(base,vec3(1.,.36,.085),.62*belly*belly);
-  s.emit=flame*(.4+.9*belly)*(.72+.42*fold)*mix(.75,8.5,dusk)*lampLevel();
+  vec3 flame=mix(base,vec3(1.,.3,.05),.5*belly*belly);
+  s.emit=flame*(.4+.9*belly)*(.72+.42*fold)*mix(.75,4.4,dusk)*lampLevel();
   if(mover<.5)s.emit*=mix(.01,1.,mains(w.xz));
 }
 `
