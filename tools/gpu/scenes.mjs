@@ -8,6 +8,7 @@ import {strike} from './strike.mjs'
 import {boats,craft,twins} from './boats.mjs'
 import {smoke} from './smoke.mjs'
 import {armyAction,soldierPoses,truckShow} from './army.mjs'
+import {fall} from './fall.mjs'
 import {roads} from './roads.mjs'
 import {petrol,petrolfire} from './petrol.mjs'
 import {doors} from './doors.mjs'
@@ -16,7 +17,6 @@ import {shotgun} from './shotgun.mjs'
 import {berths,gunner,losses,spray,track,wheel} from './helm.mjs'
 import {ambulance} from './medics.mjs'
 import {mask} from './mask.mjs'
-import {fall} from './fall.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -127,8 +127,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
 export const groups={
   fighter,
   strike,
-  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,
-  truck,truckShow,soldiers,soldierPoses,army,armyAction,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck,truckShow,soldiers,soldierPoses,army,armyAction,
   track,losses,gunner,spray,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),

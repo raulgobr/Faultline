@@ -180,7 +180,7 @@ function struck(rig,a,lod,look){
 }
 
 // A turn from three axes that are square to each other.
-function basis(out,xx,xy,xz,yx,yy,yz,zx,zy,zz){
+export function basis(out,xx,xy,xz,yx,yy,yz,zx,zy,zz){
   const trace=xx+yy+zz
   if(trace>0){
     const s=.5/Math.sqrt(trace+1)

@@ -24,6 +24,9 @@ export class Fall{
     this.body=new Ragdoll()
     this.ground=null
     this.reaction=null
+    // The muscles of somebody who lives, see wounded.js.
+    this.struggle=null
+    this.age=0
     this.turn=1
     this.gaze=null
   }
@@ -38,6 +41,7 @@ export class Falls{
     this.bodies=[]
     this.grounds=[]
     this.reactions=[]
+    this.struggles=[]
   }
   get room(){return this.moving.size<MOVING}
   // The body takes over from the pose in `sample`, with the speed that the
@@ -104,6 +108,7 @@ export class Falls{
     let dx=way.x,dz=way.z,flat=Math.hypot(dx,dz)
     if(flat<.05){dx=a.face.x;dz=a.face.z;flat=1}
     dx/=flat;dz/=flat
+    if(f.struggle)this.relax(f)
     if(impact?.point)point.copy(impact.point)
     else point.set(body.p[CHEST*3],body.p[CHEST*3+1],body.p[CHEST*3+2])
     // The side of the body that was hit gives way first.
@@ -111,23 +116,36 @@ export class Falls{
     const side=Math.abs(off)>.03?Math.sign(off):r<.5?-1:1
     f.turn=chance(a,2)<.5?-1:1
     const hit={a,f,body,reaction,dx,dz,side,r,power,impact,ahead:dx*a.face.x+dz*a.face.z}
-    ;(CAUSES[impact?.weapon??(power===0?'height':null)]??thrown)(hit)
+    const cause=CAUSES[impact?.weapon??(power===0?'height':null)]??thrown
+    // Somebody on the ground can neither stagger nor drop to the knees.
+    if(cause.stands&&(body.landed||axes[4]<.45))prone(hit)
+    else cause(hit)
     if(impact?.point)reaction.hurt(body,point.x,point.y,point.z)
     else reaction.hurt(body,body.p[CHEST*3],body.p[CHEST*3+1]-.06,body.p[CHEST*3+2])
+  }
+  // Life or strength has left the body.
+  relax(f){
+    this.struggles.push(f.struggle)
+    f.struggle=null
+    f.body.drive=f.reaction
+    f.body.stir()
   }
   step(a,dt){
     if(!this.wake(a))return
     const f=a.ragdoll,{body,ground}=f,before=body.touched&TRUNK,drop=body.v[CHEST*3+1]
     const speed=Math.hypot(body.v[CHEST*3],drop,body.v[CHEST*3+2])
     ground.look(body,dt,speed)
-    body.advance(dt,body.landed?3+body.still*9:1.2)
+    const works=f.struggle&&body.drive===f.struggle
+    body.advance(dt,works?7:body.landed?3+body.still*9:1.2)
     ashore(body)
     const down=body.touched&TRUNK
-    if(down||body.landed)body.landed+=dt
+    if(!works&&(down||body.landed))body.landed+=dt
     // Rolling down a slope or sliding is not lying still yet.
     body.still=down&&speed<.75&&body.landed>.3?body.still+dt:Math.max(0,body.still-dt*2)
     if(down&&!before&&drop< -1.1)this.thud(a,body,-drop)
     this.root(a,f)
+    if(!a.dead){body.still=0;return}
+    if(body.landed>1)this.crowd.blood?.pool(a)
     if(body.still>.3&&body.quiet>.12||body.still>1.5||body.landed>7)this.sleep(a)
   }
   thud(a,body,speed){
@@ -163,13 +181,15 @@ export class Falls{
     this.down.delete(a)
     a.ragdoll=null
     f.gaze=null
+    if(f.struggle){this.struggles.push(f.struggle);f.struggle=null}
     this.bodies.push(f)
   }
 }
 
 const quick=a=>a.speed>2.1
 const CAUSES={auto:bullet,rifle:bullet,shotgun,cutter,impulse:shove,blast,vehicle,masonry,height,
-  katana:blade,axe:blade,chainsaw:blade}
+  katana:blade,axe:blade,chainsaw:blade,limb:giveWay,bleeding:fade}
+for(const cause of [bullet,shotgun,cutter,blade])cause.stands=true
 
 // A round goes through. It hurts and unbalances, it does not carry anybody off.
 function bullet({a,body,reaction,dx,dz,side,r,power,impact,ahead}){
@@ -191,6 +211,21 @@ function bullet({a,body,reaction,dx,dz,side,r,power,impact,ahead}){
   reaction.reach(kind==='drop'?[LIMP,LIMP]:ahead>.3&&r>.2?[BRACE,BRACE]:side>0?[r*7%1<.5?CLUTCH:FLAIL,CLUTCH]:[CLUTCH,r*7%1<.5?CLUTCH:FLAIL])
   if(kind==='stagger')reaction.stagger(body,r<.15?2:1,.34+r*.5)
   strike(body,point,dx,way.y*.3,dz,.28*push,1.5*push)
+}
+// A leg folds under its owner, or a hit in the arm turns them round and down.
+function giveWay({a,body,reaction,dx,dz,side,r,power,impact}){
+  const leg=impact.bodyPart==='leg'
+  reaction.begin(body,quick(a)?'tumble':leg?'knees':'buckle',leg?a.face.x*.6+dx*.4:dx,leg?a.face.z*.6+dz*.4:dz,side,r)
+  reaction.reach(leg?[BRACE,BRACE]:side>0?[BRACE,CLUTCH]:[CLUTCH,BRACE])
+  strike(body,point,dx,way.y*.3,dz,.22,Math.min(2,power*.4))
+}
+// Consciousness goes, and with it the last hold.
+function fade({a,body,reaction,side,r}){
+  reaction.begin(body,'limp',a.face.x,a.face.z,side,r)
+}
+function prone({body,reaction,dx,dz,side,r,power}){
+  reaction.begin(body,'limp',dx,dz,side,r)
+  strike(body,point,dx,way.y*.4,dz,.1*power/3.8,Math.min(1.8,power*.3))
 }
 // Close up the whole load lands at once and takes somebody off their feet.
 function shotgun(hit){
