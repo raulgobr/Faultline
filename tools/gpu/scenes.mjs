@@ -14,6 +14,7 @@ import {ambulance,rescue} from './medics.mjs'
 import {roads} from './roads.mjs'
 import {petrol,petrolfire,petrolsoot} from './petrol.mjs'
 import {doors} from './doors.mjs'
+import {blaze,blazefall,blazequick} from './blaze.mjs'
 import {rooms,storeys,residents} from './rooms.mjs'
 import {roomRocket,roomShells,roomFronts,roomProbe} from './rooms-hit.mjs'
 import {shotgun} from './shotgun.mjs'
@@ -157,6 +158,7 @@ export const groups={
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,refineryChain,refineryNight,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,steelwork,steelstack,steelcrane,steelfire,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,blazefall,blazequick,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),

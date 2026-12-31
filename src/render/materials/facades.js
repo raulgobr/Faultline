@@ -4,6 +4,7 @@ import {facadeWallsGLSL} from './facade-walls.js'
 import {facadeDamageGLSL} from './facade-damage.js'
 import {facadeStreetGLSL} from './facade-street.js'
 import {facadeOpenGLSL} from './facade-open.js'
+import {facadeFireGLSL} from './facade-fire.js'
 
 // Building facades, material ids 10 to 15. One flat panel is resolved into
 // layers along the line of sight: the wall, the sides of the window recess,
@@ -247,8 +248,9 @@ void facadeSurface(inout Surface s){
   if(face.z<-.8){facadeInside(s,a);return;}
   if(a.level<.5)facadeStreet(s,a);
   else facadeStorey(s,a);
+  burnFacade(s,a);
   if(a.damage>.5)tearEdge(s,s.emit,a,vec2(fract(uv.x)*a.width,fract(uv.y)*4.),a.h*vec2(a.width,4.));
   settleDust(s,s.emit,a);
 }
 `
-export const facadesGLSL=facadeLayoutGLSL+facadeRoomsGLSL+facadeWallsGLSL+facadeDamageGLSL+facadeOpenGLSL+compose+facadeStreetGLSL+storey+inside+entry
+export const facadesGLSL=facadeLayoutGLSL+facadeRoomsGLSL+facadeWallsGLSL+facadeDamageGLSL+facadeOpenGLSL+facadeFireGLSL+compose+facadeStreetGLSL+storey+inside+entry
