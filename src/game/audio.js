@@ -2,7 +2,7 @@ import {limit,finite,nearest,place,spread,carry,surroundings,outlines,SOUND} fro
 import {painter,shelve} from './audio-textures.js'
 import {Mix} from './audio-mix.js'
 import {Voices,CAP} from './audio-voices.js'
-import {Loops} from './audio-loops.js'
+import {Loops,BEDS} from './audio-loops.js'
 import {Collapse} from './audio-collapse.js'
 import {Flight} from './audio-flight.js'
 import {Drive,Convoy} from './audio-drive.js'
@@ -29,8 +29,6 @@ const PAINT=6                     // milliseconds of synthesis per slice
 // Fifteen metres from one bare wall to the other: every sound flies back and
 // forth, and the whole tube rings longer than a dense street.
 const TUBE={left:{delay:.039,gain:.86},right:{delay:.047,gain:.86},gain:.2}
-// What burns on after its event, see Torches in audio-arms.js.
-const FLAMES={petrolBurn:true,gasJet:true}
 const clock=()=>globalThis.performance?.now?.()??Date.now()
 
 export class AudioFX {
@@ -166,7 +164,7 @@ export class AudioFX {
   }
   // What an event means beyond its own sound.
   notice(kind,p,size,obj,dir){
-    if(FLAMES[kind])this.torches.light(p,size,obj,this.ctx.currentTime)
+    if(kind==='petrolBurn')this.torches.light(p,size,obj,this.ctx.currentTime)
     else if(kind==='rifle'){
       const bullet=passing(p,dir,this.eye)
       if(bullet)this.expect('bulletPass',bullet.p,bullet.miss,null,bullet.after)
@@ -276,9 +274,11 @@ export class AudioFX {
     this.physics=arena?.physics
     this.queries=this.detail===0?1:3
     this.voices.cap=CAP[this.detail]
+    this.loops.cap=BEDS[this.detail]
     this.nextUpdate=t+TICKS[this.detail]
     this.track(eye,t)
     this.later.step(this.ctx,this.bank,t)
+    this.loops.tidy(t)
     if(t>=(this.nextReflection||0)){
       this.nextReflection=t+.26
       this.towers=outlines(arena?.city?.towers)
