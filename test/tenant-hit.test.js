@@ -124,10 +124,15 @@ test('a ray in another storey asks nobody, and one without an open storey costs 
   assert.ok(crowd.personRay(origin,dir,4)===null&&asked===0)
 })
 
+// The test runner keeps what it calls after a test. A function that knows its city
+// would keep all of them in memory, so this one only knows the list.
+const cities=[]
+const leave=()=>{while(cities.length)cities.pop().dispose()}
 // With the walls, the furniture and the weapons of the game.
 function visit(t,index,f,fits){
   const v=guest(index,f,fits),{arena,b,him}=v,crowd=arena.crowd=new Crowd(arena)
-  t.after(()=>arena.dispose())
+  cities.push(arena)
+  t.after(leave)
   while(crowd.people.length)crowd.remove(crowd.people.length-1)
   crowd.refreshBins()
   crowd.step(1/60,him.eye)
