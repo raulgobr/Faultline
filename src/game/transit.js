@@ -30,19 +30,12 @@ const breaking=(bridge,at,reach)=>{
   return false
 }
 
-// Follow the road over a deck and up a ramp. False when the ground under one
-// of the axles is gone: then the vehicle has to fall.
+// Follow the road over a deck. False when the ground under one of the axles is
+// gone: then the vehicle has to fall.
 export function ride(arena,u,r){
-  const {x,z}=u.p,{ramp}=r
-  if(ramp){
-    const t=r.travel/ramp.length
-    if(t>=1)r.ramp=null
-    const at=u.s.y*.5+.035,k=Math.min(1,t)
-    u.p.y=ramp.from+(at-ramp.from)*k*k*(3-2*k)
-    tilt.setFromAxisAngle(X,Math.atan2((at-ramp.from)*6*k*(1-k),ramp.length))
-    u.q.multiply(tilt)
-    return true
-  }
+  const {x,z}=u.p
+  // The landing craft holds the wheels on its ramp, see landing-deck.js.
+  if(r.travel<r.ramp)return true
   if(inland(x,z,u.s.z*.5)){
     if(r.lifted){
       u.p.y=u.s.y*.5+.035

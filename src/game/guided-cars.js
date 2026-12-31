@@ -67,6 +67,15 @@ export class GuidedCars{
       this.park(car)
     }
   }
+  // A car that has come into the city after the start.
+  adopt(car){
+    car.bound=boundOf(car)
+    this.park(car)
+    if(this.cars.length*4<=this.next.length)return
+    this.next=new Int32Array((this.cars.length+64)*4)
+    this.owner=new Int32Array(this.next.length)
+    this.stale=true
+  }
   park(car){
     car.parked=true
     car.body.setEnabled(false)

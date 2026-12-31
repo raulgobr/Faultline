@@ -60,7 +60,8 @@ function streets(city,prop,streetLamp,streetSign){
   box((left+right)*.5,-2.04,(top+bottom)*.5,w,4,d,0x706b61,M.CONCRETE)
   box((left+right)*.5,-.04,(top+bottom)*.5,w,.08,d,0x626368,M.ROAD)
   const rim=startX-left-halfRoad
-  sidewalk((right+left)*.5,top+rim*.5,w,rim)
+  // The road to the causeway leaves an opening, see outer-roads.js.
+  for(const [a,b] of [[left,bridge-halfRoad],[bridge+halfRoad,right]])sidewalk((a+b)*.5,top+rim*.5,b-a,rim)
   for(const x of [left+rim*.5,right-rim*.5])sidewalk(x,(top+rim+startZ+halfRoad)*.5,rim,startZ+halfRoad-top-rim)
   for(const s of [-1,1]){
     segment.push(part(.14*s,.013,0,.08,.019,34.6,0xe6b14b,M.MARK),
