@@ -138,6 +138,8 @@ void fleshSurface(inout Surface s,vec3 paint,float px){
   c*=mix(vec3(1.05,.95,.93),vec3(.98,1.01,1.02),smoothstep(.25,.7,blush));
   s.albedo=min(c,vec3(.58));
   s.rough=.5+.08*(blush-.5);
+  // Nothing else may mirror this little: the light at the edge of a shadow
+  // and the thermal mask know skin by it, see lighting.js and post-mask.js.
   s.f0=.028;
   relief(s,grain3(local*900.).yzw*.035*resolved(.0015,px));
 }
@@ -193,7 +195,7 @@ void leatherSurface(inout Surface s,vec3 paint,float px){
   s.albedo=mix(max(dyed(paint),vec3(.013)),sport?vec3(.6):vec3(.02),sole);
   relief(s,grain3(local*vec3(90.,60.,90.)).yzw*.05*resolved(.011,px));
   s.rough=mix(mix(sport?.7:.5,.85,sole),.8,gear);
-  s.f0=mix(.04,.03,gear);
+  s.f0=.04;
 }
 // Up to three wounds. A stain soaks through the cloth from the middle, runs
 // down a little, shines while it is wet and turns brown in a minute or two.
