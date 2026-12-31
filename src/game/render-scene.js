@@ -45,6 +45,7 @@ import {Sightlines} from './occlusion.js'
 import {displayed} from './motion.js'
 import {Tracks,TAG} from './tracks.js'
 import {ruinParts} from './ruin-model.js'
+import {PileQueue} from './pile-queue.js'
 import {placeFleet} from './fleet-view.js'
 import {DentList} from './car-dents.js'
 import {placeGear} from './medic-gear.js'
@@ -60,6 +61,8 @@ const bodyReach=[52,80,120], roadReach=[102,166,250]
 const casterReach=[91,177,260], moverShade=[91,134,177], debrisReach=[115,200,320]
 // Cars carry their fine trim only inside this distance (see updateCar).
 const TRIM=48
+// Seconds between two pictures, after which every pile is brought up to date.
+const PAUSE=.25
 // Frames without a change before a bridge counts as standing still.
 const SETTLED=30
 // One owner is packed here at a time. put() copies out of it.
@@ -90,6 +93,7 @@ export class SceneBatches{
     this.towers=[]
     this.far=[]
     this.ruins=[]
+    this.piles=new PileQueue(entry=>this.showRuin(entry))
     this.lost=[]
     this.bridges=[]
     this.storeys=new Map()
@@ -103,6 +107,7 @@ export class SceneBatches{
     this.bridges=(arena.bridges||[]).map(bridge=>({bridge,revision:bridge.revision,still:SETTLED,resident:false,casts:false,distance:1e9}))
     this.props=new StreetProps(arena)
     this.ruins=[]
+    this.pilesAt=NaN
     this.storeys.clear()
     this.ruinVersion=this.version=-1
     this.roomVersion=null
@@ -214,7 +219,7 @@ export class SceneBatches{
   // The rest of the tower casts a shadow without its open storeys.
   recast(b){for(const entry of this.towers)if(entry.b===b)entry.recast=true}
   // Deposits grow independently. Only the models that gained a layer are
-  // built again.
+  // built again, spread over several frames, see pile-queue.js.
   placeRuins(arena,eye,detail){
     if(this.ruinVersion!==arena.ruinRevision){
       this.ruinVersion=arena.ruinRevision
@@ -222,26 +227,35 @@ export class SceneBatches{
       const old=new Map(this.ruins.map(entry=>[entry.ruin,entry]))
       this.ruins=(arena.ruins||[]).map(ruin=>{
         for(const step of ruin.steps||[])this.shadowPiles.add('box',step.p,step.s)
-        const entry=old.get(ruin)??{ruin}
+        const entry=old.get(ruin)??{ruin,distance:0,wanted:0,parts:null,lod:-1,version:-1,tall:0,job:null,since:0,casts:false}
         old.delete(ruin)
-        if(entry.version===ruin.revision)return entry
-        return Object.assign(entry,{version:ruin.revision,lod:-1})
+        return entry
       })
       for(const entry of old.values()){this.world.put(entry);this.lost.push(entry)}
     }
     for(const entry of this.ruins){
       const {p,s}=entry.ruin
       const d=entry.distance=beside(p.x-eye.x,s.x*.5)+beside(p.z-eye.z,s.z*.5)+sq(Math.max(0,p.y-eye.y,eye.y-p.y-s.y))
-      const lod=d<sq(rubbleNear[detail]+(entry.lod===0?4:0))?0:d<sq(rubbleMid[detail]+(entry.lod===1?7:0))?1:2
-      if(lod===entry.lod)continue
-      entry.lod=lod
-      entry.casts=false
-      this.world.put(entry,this.ruinModel(entry))
+      entry.wanted=d<sq(rubbleNear[detail]+(entry.lod===0?4:0))?0:d<sq(rubbleMid[detail]+(entry.lod===1?7:0))?1:2
+    }
+    // After a pause without pictures nothing is left to be spread.
+    const late=!(arena.time-this.pilesAt<PAUSE)
+    this.pilesAt=arena.time
+    this.piles.advance(this.ruins,late)
+    // A new pile may not be missing in the picture. Until it is its turn, it
+    // has the shape that is good enough from afar.
+    for(const entry of this.ruins)if(!entry.parts){
+      const {ruin}=entry
+      this.showRuin(Object.assign(entry,{parts:ruinParts(ruin,2),lod:2,version:ruin.revision,tall:ruin.s.y}))
     }
   }
-  ruinModel({ruin,lod}){
+  showRuin(entry){
+    entry.casts=false
+    this.world.put(entry,this.ruinModel(entry))
+  }
+  ruinModel({parts}){
     const batch=draft.reset()
-    batch.parts(ruinParts(ruin,lod))
+    batch.parts(parts)
     return batch
   }
   // Every movement of a bridge raises its revision. While it stands still

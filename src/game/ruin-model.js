@@ -77,19 +77,60 @@ export function foundationParts(b,level){
 // Each pass has its own seed. Growth lifts pieces as the solid terraces
 // rise underneath, without rerolling the rubble when the camera moves.
 export function ruinParts(ruin,level=0){
-  let entry=cache.get(ruin)
-  if(!entry||entry.revision!==ruin.revision){
-    entry={revision:ruin.revision,levels:[]}
-    cache.set(ruin,entry)
+  const {levels}=modelsOf(ruin)
+  return levels[level]??new RuinBuilder(ruin,level).finish()
+}
+
+// The same model, a handful of fragments at a time, for a pile that may be drawn
+// a few frames late. It shows the pile as it was when the work began, no matter
+// how it grows in the meantime.
+export const HANDFUL=64
+export class RuinBuilder{
+  constructor(ruin,level){
+    this.models=modelsOf(ruin)
+    this.level=level
+    this.parts=this.models.levels[level]
+    // Close up, the site details come on top of the model for a distance.
+    this.under=level===0&&!this.parts?new RuinBuilder(ruin,1):null
+    this.stages=null
+    this.stage=this.next=0
   }
-  if(!entry.levels[level]){
-    const parts=level===0?ruinParts(ruin,1).slice():[]
-    const first=parts.length
-    if(ruin.steps.length)populate(ruin,level,parts)
-    if(ruin.elevated)confineToSlab(ruin,parts,first)
-    entry.levels[level]=parts
+  // Adds about a handful of fragments. Returns true when the model is ready.
+  step(){
+    if(this.parts&&!this.stages)return true
+    if(this.under&&!this.under.step())return false
+    const {pile}=this.models
+    if(!this.stages){
+      this.parts=this.under?this.under.parts.slice():[]
+      this.first=this.parts.length
+      this.stages=pile.steps.length?layers(pile,this.level,this.parts):[]
+    }
+    const {stages,parts}=this,full=parts.length+HANDFUL
+    for(;this.stage<stages.length;this.stage++,this.next=0){
+      const [count,lay]=stages[this.stage]
+      while(this.next<count){
+        if(parts.length>=full)return false
+        lay(this.next++)
+      }
+    }
+    if(pile.elevated)confineToSlab(pile,parts,this.first)
+    this.models.levels[this.level]=parts
+    this.stages=null
+    return true
   }
-  return entry.levels[level]
+  finish(){
+    while(!this.step());
+    return this.parts
+  }
+}
+function modelsOf(ruin){
+  const {revision,p,s,steps,materials}=ruin
+  let models=cache.get(ruin)
+  if(models?.revision!==revision){
+    const pile={...ruin,p:p.clone(),s:s.clone(),steps:steps.slice(),materials:materials?.slice()}
+    cache.set(ruin,models={revision,pile,levels:[]})
+  }
+  return models
 }
 
 // On the street a little loose scree can spill over the lip and disappear
@@ -187,7 +228,10 @@ function shoulder(slab,steps){
   slab.q=rot(slope,(x>z?Math.PI*.5:0)+slab.q.y*.074,slab.q.z*.047)
 }
 
-function populate(ruin,level,parts){
+// What a model consists of: for each kind of fragment how many there are, and
+// what puts the next one of them into `parts`. They are laid in this order,
+// because all of them draw from the same dice.
+function layers(ruin,level,parts){
   const {steps,p,s}=ruin
   const rng=seeded(ruin.seed+Math.imul(level+1,0x7f4a7c15))
   // The number of underlying steps changes as the heap builds. Keep
@@ -258,7 +302,7 @@ function populate(ruin,level,parts){
       put(vec(t.p.x,(start+end)*.5-.11,t.p.z),t.s.x*1.14,end-start+.24,t.s.z*1.14,
         char[Math.floor(fill()*char.length)],M.WALL,rot(0,(fill()-.5)*.32),'rock')
     }
-    for(let i=0;i<9;i++){
+    return [[9,i=>{
       const u=(i%3-1)*.29+range(-.04,.04),v=(Math.floor(i/3)-1)*.29+range(-.04,.04)
       const a=seat(u,v,extent*.2)
       a.p.y-=.14
@@ -268,8 +312,7 @@ function populate(ruin,level,parts){
       put(a.p,s.x*range(.39,.59),glass?.097:.42+rise*.31,s.z*range(.36,.52),
         glass||red?coat.color:pick(stone),red?M.BRICK:glass?M.GLASS:M.WALL,
         a.q.multiply(rot(range(-.1,.1),range(-.51,.51),range(-.08,.08))),'rock')
-    }
-    return
+    }]]
   }
 
   if(level===1){
@@ -282,30 +325,31 @@ function populate(ruin,level,parts){
       else put(t.p,t.s.x*.91,t.s.y*1.05,t.s.z*.91,tint,M.WALL,rot(0,(fill()-.5)*.116))
     }
     const nx=Math.ceil(s.x/1.41),nz=Math.ceil(s.z/1.41)
-    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+    const rubble=k=>{
+      const i=Math.floor(k/nz),j=k%nz
       const a=seat((i+range(.17,.83))/nx-.5,(j+range(.17,.83))/nz-.5,.69)
-      const k=i*nz+j,coat=coating(k,a.p),sample=mixed&&k<mix.length
+      const coat=coating(k,a.p),sample=mixed&&k<mix.length
       const red=rng()<(coat.residential?.48:.053)
       const brickFace=coat.residential&&(sample||red)
       const glass=!coat.residential&&(sample||mixed&&material()<.09)
       const panel=rng()<.36
       a.p.y-=range(.0,.06)
-      const rubble=put(a.p,range(1.45,2.35),panel?range(.23,.48):range(.38,.74),
+      const lump=put(a.p,range(1.45,2.35),panel?range(.23,.48):range(.38,.74),
         range(.86,1.9),pick(red?brick:stone),brickFace?M.BRICK:M.CONCRETE,
         a.q.multiply(rot(range(-.36,.36),panel?axis():rng()*TAU,range(-.25,.25))),
         panel?'box':rng()<.54?'rock':'glass')
-      if(brickFace&&(sample||material()<.43))rubble.color=coat.color
+      if(brickFace&&(sample||material()<.43))lump.color=coat.color
       if(glass){
-        rubble.s.y=.069
-        rubble.mat=M.GLASS
-        rubble.p.y+=.14
-        rubble.color=coat.color
-        rubble.shape='glass'
-      }else if(panel)bedFragment(rubble,ruin,.35)
+        lump.s.y=.069
+        lump.mat=M.GLASS
+        lump.p.y+=.14
+        lump.color=coat.color
+        lump.shape='glass'
+      }else if(panel)bedFragment(lump,ruin,.35)
     }
     // Large broken floor sections retain their lighter upper screed and
     // the sheared, granular edge where adjoining panels separated.
-    for(let i=0;i<Math.ceil(area/29);i++){
+    const plate=i=>{
       const a=scatter(.79)
       a.p.y+=.18
       const width=range(2.4,4.7)*amount,depth=range(1.1,2.4)*amount
@@ -318,7 +362,7 @@ function populate(ruin,level,parts){
       attach(slab,-w*.06,slab.s.y*.5,.04,w*.83,.053,d*.94,0xaca59c,M.WALL)
       attach(slab,w*.13,0,-d*.45,w*.72,.41,.69,0x877b6b,M.WALL,rot(.12,.06,.03),'glass')
     }
-    for(let i=0;i<Math.ceil(area/36);i++){
+    const beam=()=>{
       const a=scatter(.78)
       a.p.y+=.26
       const girder=put(a.p,range(2.83,5.9)*amount,.217,.117,pick(frame),M.METAL,
@@ -326,12 +370,11 @@ function populate(ruin,level,parts){
       bedFragment(girder,ruin,.27)
       girder.beam=true
     }
-    return
+    return [[nx*nz,rubble],[Math.ceil(area/29),plate],[Math.ceil(area/36),beam]]
   }
 
   // Site-specific details are only generated when someone gets close.
-  const limit=parts.length
-  for(let i=0;i<limit;i++){
+  const broken=i=>{
     const a=parts[i]
     if(a.plate){
       const count=clamp(Math.round(a.s.x*.99),3,6)
@@ -351,7 +394,7 @@ function populate(ruin,level,parts){
   }
 
   // Twisted window frames, fractured glazing and surviving mullions.
-  for(let i=0;i<Math.ceil(area/32);i++){
+  const window=i=>{
     const a=scatter(.85), w=range(1.2,2.46), d=range(.89,1.72)
     a.p.y+=.15
     const rail=put(a.p,w,.095,.102,pick(frame),M.METAL,
@@ -368,7 +411,7 @@ function populate(ruin,level,parts){
 
   // A fringe of small, irregular fragments softens the transition from
   // the exposed aggregate to the pavement. Chips lie on the actual riser.
-  for(let i=0;i<Math.ceil(area*1.56);i++){
+  const chip=i=>{
     let u=rng()-.5,v=rng()-.5
     const rim=rng()<.36
     if(rim){
@@ -387,11 +430,12 @@ function populate(ruin,level,parts){
   }
   // Fine, dust-coated scree along the silhouette, concentrated beside
   // the stepped edges. Do not scatter fragments into an empty street.
-  for(let i=0;i<Math.ceil(1.95*(s.x+s.z));i++){
+  const scree=i=>{
     const u=range(-.52,.52),v=range(.39,.5)
     const a=i%2?seat(u,i%4===1?-v:v,.49):seat(i%4===2?-v:v,u,.49)
     a.p.y=height(a.p.x,a.p.z)+.025
     put(a.p,range(.57,1.53),range(.26,.64),range(.52,1.15),pick(stone),M.WALL,
       a.q.multiply(rot(.22*rng(),rng()*TAU,.31*rng())),'rock')
   }
+  return [[parts.length,broken],[Math.ceil(area/32),window],[Math.ceil(area*1.56),chip],[Math.ceil(1.95*(s.x+s.z)),scree]]
 }
