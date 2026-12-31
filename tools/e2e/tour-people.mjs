@@ -102,7 +102,10 @@ async function lying(stage,{id}){
   await stage.wait(.5)
   const {image}=await stage.shoot('body'),red=share(image,bloody,[.33,.3,.34,.36])*100
   if(body.coat===RED)stage.note('red clothes, blood not measured')
-  else stage.check(red>.1,'blood in the picture, '+red.toFixed(2)+' % of its middle',red.toFixed(2)+' % red')
+  else{
+    const marks=await stage.ask(()=>__tour.run().arena.crowd.blood?.marks.length??0)
+    stage.check(red>.1,'blood in the picture, '+red.toFixed(2)+' % of its middle',red.toFixed(2)+' % red, with '+marks+' marks in the city')
+  }
   await stage.wait(5)
   const [later]=await stage.ask(bodies,[id])
   stage.check(later&&!later.airborne&&stage.distance(later.p,body.p)<1,'still there 7 s later',later?'moved '+stage.distance(later.p,body.p)+' m':'gone')

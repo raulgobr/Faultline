@@ -77,11 +77,12 @@ async function trouble(driver,seen){
 async function timing(driver,stage){
   const samples=await within(driver.evaluate(()=>{
     const {frames,long,longTasks}=window.__e2e
-    return {frames,long,longTasks,now:performance.now()}
+    return {frames,long,longTasks,now:performance.now(),city:window.__tour.state()?.time}
   }),6000,'')
   const {all}=phaseStats({...samples,spans:[['all',stage.from??0,samples.now]],holds:stage.holds})
   await driver.evaluate(()=>{window.__e2e.frames.length=window.__e2e.long.length=0})
-  return {fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
+  // Seconds of the city say how long a chapter is on a machine that is free.
+  return {city:Math.round(samples.city??0),fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
 }
 
 const line=r=>'  '+r.verdict+'  '+r.name.padEnd(10)+String(r.seconds).padStart(3)+' s  '+
@@ -117,10 +118,10 @@ const partFile=({out,browser},index)=>join(out,'part-'+browser+'-'+index+'.json'
 // --- report -------------------------------------------------------------------
 
 function describe({browser,results},options){
-  const rows=[['chapter','','s','fps','median','p95','worst','script','p95','load']]
+  const rows=[['chapter','','s','city s','fps','median','p95','worst','script','p95','load']]
   for(const r of results){
     const f=r.frames??{}
-    rows.push([r.name,r.verdict,r.seconds,f.fps,f.median,f.p95,f.worst,f.script,f.scriptP95,r.busy.join(' to ')])
+    rows.push([r.name,r.verdict,r.seconds,f.city,f.fps,f.median,f.p95,f.worst,f.script,f.scriptP95,r.busy.join(' to ')])
   }
   const busy=results.flatMap(r=>r.busy),threads=availableParallelism(),count=v=>results.filter(r=>r.verdict===v).length
   return ['',browser+'  |  '+options.file,table(rows,['left','left']),'',
