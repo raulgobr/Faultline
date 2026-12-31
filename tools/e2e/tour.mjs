@@ -1,11 +1,11 @@
-// Tour of version 0.10: one chapter for each new thing in the city, played in
-// the finished file with real keys and mouse. Every chapter takes a new city,
-// looks at what really happened there, takes pictures and says PASS or FAIL.
-// SKIP means that the build does not have the feature yet.
+// Tour of versions 0.10 and 0.11: one chapter for each new thing in the city,
+// played in the finished file with real keys and mouse. Most chapters take a new
+// city. Each looks at what really happened there, takes pictures and says PASS or
+// FAIL. SKIP means that the build does not have the feature yet.
 //   node tools/e2e/tour.mjs Faultline.html --browser=firefox
 //   node tools/e2e/tour.mjs Faultline.html --only=tank,boat --out=/tmp/tour
-// Without --only, three groups play at the same time in two browsers. --strict is
-// for the finished version: then SKIP counts as FAIL.
+// Without --only, all groups play one after the other, each in a browser of its
+// own. --strict is for the finished version: then SKIP counts as FAIL.
 // Exit code: 0 nothing failed, 1 something failed, 2 could not run.
 import {spawn} from 'node:child_process'
 import {accessSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
@@ -16,7 +16,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {openChrome} from './chrome.mjs'
 import {openFirefox} from './firefox.mjs'
 import {crowded,phaseStats,table} from './report.mjs'
-import {chapters,groups} from './tour-plan.mjs'
+import {chapters,groups,limits,onward} from './tour-plan.mjs'
 import {readTourOptions,tourUsage} from './tour-options.mjs'
 import {slack} from './tour-slack.mjs'
 import {Skip,Stage} from './tour-stage.mjs'
@@ -24,12 +24,13 @@ import {pause,within} from './wait.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
 const openers={firefox:openFirefox,chrome:openChrome}
-// Seconds of the city that a chapter may take. A slow machine only needs more
-// time by the clock. Whoever comes from outside first drives half a kilometre.
-const longest=60,longer={army:110,ambulance:160,hijack:110,bridges:90,people:90}
-const together=2 // browsers at a time
+// Seconds of the city that a chapter may take, unless the plan gives it more. A
+// slow machine only needs more time by the clock.
+const longest=60
+const together=1 // browsers at a time
+const scripts=['tour-probe.js','tour-probe-city.js','probe.js']
 // Each script is a call of its own. Without the semicolon they would be one.
-const probe=()=>['tour-probe.js','probe.js'].map(name=>readFileSync(join(here,name),'utf8')).join(';\n')
+const probe=()=>scripts.map(name=>readFileSync(join(here,name),'utf8')).join(';\n')
 const oneLine=text=>String(text).split('\n')[0].replace(/^(?:[\w.]+: )+/,'').slice(0,300)
 
 // --- one group in one browser -------------------------------------------------
@@ -49,13 +50,13 @@ async function play(names,options){
   return {browser:driver?.version,renderer:driver?.renderer,results}
 }
 async function chapter(driver,name,{out,url,strict}){
-  const limit=longer[name]??longest,stage=new Stage(driver,{name,out,limit}),from=Date.now(),busy=[loadavg()[0]],seen=driver.issues.length
+  const limit=limits[name]??longest,stage=new Stage(driver,{name,out,limit}),from=Date.now(),busy=[loadavg()[0]],seen=driver.issues.length
   // By the clock it only ends when the page hangs.
   const hang=Math.round((limit*3+60)*slack())
   let verdict='PASS',reason=''
   try{
     await within((async()=>{
-      await stage.fresh(url)
+      await (onward.has(name)?stage.goOn(url):stage.fresh(url))
       await chapters[name](stage)
     })(),hang*1000,'The page did not get on for '+hang+' s')
   }catch(error){
@@ -80,18 +81,21 @@ async function trouble(driver,seen){
 async function timing(driver,stage){
   const samples=await within(driver.evaluate(()=>{
     const {frames,long,longTasks}=window.__e2e
-    return {frames,long,longTasks,now:performance.now(),city:window.__tour.state()?.time}
+    return {frames,long,longTasks,now:performance.now(),city:window.__tour.state()?.time,slow:window.__tour.slow.splice(0)}
   }),6000,'')
   const {all}=phaseStats({...samples,spans:[['all',stage.from??0,samples.now]],holds:stage.holds})
   await driver.evaluate(()=>{window.__e2e.frames.length=window.__e2e.long.length=0})
+  // The three slowest frames. While a picture is taken the page stands still.
+  const from=stage.from??0,held=f=>stage.holds.some(([a,b])=>f.from<b&&f.from+f.ms>a)
+  const slow=samples.slow.filter(f=>f.from>from&&!held(f)).sort((a,b)=>b.ms-a.ms).slice(0,3)
   // Seconds of the city say how long a chapter is on a machine that is free.
-  return {city:Math.round(samples.city??0),fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
+  return {slow,city:Math.round(samples.city??0),fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
 }
 
 const line=r=>'  '+r.verdict+'  '+r.name.padEnd(10)+String(r.seconds).padStart(3)+' s  '+
   [r.reason,r.notes.join(', '),r.frames?.city?r.frames.city+' s of the city':''].filter(Boolean).join('  |  ')
 
-// --- all groups, two at a time ------------------------------------------------
+// --- all groups ----------------------------------------------------------------
 
 function spawnGroup(names,options,index){
   const args=[fileURLToPath(import.meta.url),options.file,'--browser='+options.browser,'--only='+names.join(),
@@ -120,6 +124,8 @@ const partFile=({out,browser},index)=>join(out,'part-'+browser+'-'+index+'.json'
 
 // --- report -------------------------------------------------------------------
 
+const slowest=({ms,t,p,kinds})=>ms+' ms at '+t+' s, '+p.join(' ')+' ('+
+  (Object.entries(kinds).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([kind,n])=>n+' '+kind).join(', ')||'nothing')+')'
 function describe({browser,results},options){
   const rows=[['chapter','','s','city s','fps','median','p95','worst','script','p95','load']]
   for(const r of results){
@@ -129,6 +135,7 @@ function describe({browser,results},options){
   const busy=results.flatMap(r=>r.busy),threads=availableParallelism(),count=v=>results.filter(r=>r.verdict===v).length
   return ['',browser+'  |  '+options.file,table(rows,['left','left']),'',
     ...results.filter(r=>r.verdict!=='PASS').map(r=>r.verdict+'  '+r.name+': '+r.reason),
+    ...results.filter(r=>r.frames?.slow?.length).map(r=>'Slowest frames of '+r.name+': '+r.frames.slow.map(slowest).join('; ')),
     'Machine load '+Math.min(...busy)+' to '+Math.max(...busy)+' on '+threads+' threads'+
       (crowded(busy,threads)?'. OTHER PROGRAMS WERE BUSY: frame times say nothing about the game':''),
     (count('FAIL')?'FAIL':'PASS')+'  '+count('PASS')+' passed, '+count('FAIL')+' failed, '+count('SKIP')+' not in this build',

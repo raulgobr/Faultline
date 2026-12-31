@@ -10,12 +10,14 @@ import {Pilot,plaza} from './pilot.mjs'
 const playing=['#hud-score','#fps','#mode-label','#tool-name','#altitude','#armor-value']
 const texts={menu:['#main-list','.version','.tagline'],playing,pause:['#pause h2','#pause-list'],
   map:['#city-map h2','#map-zone','#jump'],panel:['#panel-title','#panel-body h3']}
-const lookNames={day:'Clear daylight',gold:'Golden hour',rain:'After rain'}
+const lookNames={day:'Clear daylight',gold:'Golden hour',rain:'After rain',night:'Night',storm:'Thunderstorm'}
 // Points around the start, in metres. The lab scenes use the same first tower.
 // The second one stands across the street, south of the plaza. The corner on
 // the pavement has a view of it that no tree blocks.
 const north=[25.5,37.5,31.4],road=[0,0,40],crown=[28,100,-28]
-const south=[20,8,124.4],above=[17,16,124.4],wall={x:28,z:121.5},pavement={x:10.5,z:101.5}
+// Two places on the wall across the street, seen between a column and a brace of the
+// elevated railway.
+const south=[20,8,124.4],beside=[18.2,9,124.4],wall={x:28,z:121.5},pavement={x:10.5,z:101.5}
 
 // Playwright puts the names of the calls in front of its messages.
 const reason=error=>error.message.split('\n')[0].replace(/^(?:[\w.]+: )+/,'')
@@ -92,7 +94,7 @@ export class Session{
       ['chainsaw',()=>this.blade(7)],
       ['axe',()=>this.blade(8)],
       ['machine-gun',()=>this.ranged(5,south)],
-      ['cutter',()=>this.ranged(2,above)],
+      ['cutter',()=>this.ranged(2,beside)],
       ['street-collapse',()=>this.streetCollapse()],
       ['map',()=>this.map()],
       ['teleport',()=>this.teleport()],
@@ -162,12 +164,14 @@ export class Session{
   async drop(){
     const {pilot}=this
     await pilot.press('KeyF')
-    await pilot.until(h=>h.ground&&h.height<=3,6000,'The player did not land')
+    // The elevated railway runs below the start. Its track is a landing as well.
+    const {height}=await pilot.until(h=>h.ground,6000,'The player did not land')
     await pilot.face(0,.02,200)
     // Leave the traffic lane for the pavement beside the plaza, past the row of
     // solid objects along the kerb. Slow frames cover less ground per press.
     let {hud}=await pilot.travel(['KeyD'],950)
     for(let i=0;i<9&&hud.pose.x<10.3;i++)hud=(await pilot.travel(['KeyD'],120)).hud
+    if(height>3)await pilot.until(h=>h.ground&&h.height<=3,4000,'The player did not get down from the track')
     return 'standing at '+Math.round(hud.pose.x)+', '+Math.round(hud.pose.z)
   }
   async idle(){
@@ -367,15 +371,19 @@ export class Session{
     return meter.split('\n')[0].replace(/\s+/g,' ')
   }
   async lighting(){
-    const {pilot}=this
-    await pilot.press('KeyG')
-    const {meter}=await pilot.until(h=>/After rain/.test(h.meter),1500,'G did not change the lighting')
-    await pause(300)
-    await this.shoot('rain')
+    const {pilot}=this,lines=[]
+    // The step before chose the golden hour. G goes on from there.
+    for(const name of ['rain','night','storm']){
+      await pilot.press('KeyG')
+      const {meter}=await pilot.until(h=>h.meter.includes(lookNames[name]),1500,'G did not change the lighting to '+name)
+      await pause(300)
+      await this.shoot(name)
+      lines.push(meter.split('\n')[0].replace(/\s+/g,' '))
+    }
     await pilot.press('KeyG')
     await pilot.until(h=>/Clear daylight/.test(h.meter),1500,'G did not return to daylight')
     await pilot.press('KeyJ')
-    return meter.split('\n')[0].replace(/\s+/g,' ')
+    return lines.join(', ')
   }
   async captureImage(){
     const {saved}=this.driver,before=saved.length

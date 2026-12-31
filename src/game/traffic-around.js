@@ -1,0 +1,135 @@
+import {EDGE,PITCH} from './common.js'
+import {end as DECK_END} from './harbor.js'
+import {carOf} from './traffic.js'
+import {join} from './newcomers.js'
+import {laneCentre} from './road-course.js'
+
+// On the shores around the island only those people drive who are near the
+// player. Of everybody else there is a line in a list: what he drives, where and
+// how fast. He comes to life far out, and goes back into the list when the player
+// is far away. So a world full of traffic costs what the city alone did before, in
+// every step and while it loads.
+//
+// Metres from the player at which somebody appears, behind him and in his
+// picture, where a car is a few points wide, and at which one goes again.
+const BEHIND=430,AHEAD=560,GONE=680,EVER=900
+// The picture is this wide (a cosine), with room for a turn of the head.
+const WIDE=.35
+// Lines of the list and cars that are looked at in one step, and how many of the
+// lines may find their place taken. A new car costs about
+// half a millisecond, so they come one by one, and quicker after a leap over the
+// map. Those close to its end are there at once.
+const LINES=48,TRIES=5,CARS=6,LEAP=60,AT_ONCE=300,QUICK=4,RUSH=150,STEPS=60
+// Whoever drives out there by himself comes back through the same street, so many
+// seconds later at the least, as if he had turned round. Otherwise the streets around
+// a player who stays in one place would run empty, and the lines would pile up in the
+// list where these streets end. He stays for a while, until he is well inside again.
+// When the player drives or flies away from him he only sleeps where he is.
+const BACK=10,SPREAD=30,STAYS=20,ON_FOOT=4,SLOW=4
+// Metres that a new car needs in front and behind.
+const ROOM={ahead:12,behind:7}
+
+const away=(p,eye)=>Math.hypot(p.x-eye.x,p.z-eye.z)
+function inPicture(p,eye,dir){
+  if(!dir)return false
+  const dx=p.x-eye.x,dz=p.z-eye.z,along=dx*dir.x-eye.y*dir.y+dz*dir.z
+  return along>0&&along*along>WIDE*WIDE*(dx*dx+eye.y*eye.y+dz*dz)
+}
+
+// Is the lane free there, and does nothing lie on it?
+function hasRoom(arena,{axis,sign,street,x,z}){
+  for(const {street:s,sign:to,p,s:size} of arena.cars){
+    if(s!==street||to!==sign)continue
+    const along=(axis?p.x-x:p.z-z)*sign,aside=axis?p.z-z:p.x-x
+    if(Math.abs(aside)<2&&along<size.z*.5+ROOM.ahead&&along> -size.z*.5-ROOM.behind)return false
+  }
+  for(const {p,rx,rz} of arena.trafficGrid.streets[street])if(Math.abs(p.x-x)<rx+6&&Math.abs(p.z-z)<rz+6)return false
+  return true
+}
+// Nobody appears on a deck that has lost anything.
+function onWholeRoad(grid,{axis,street,x,z}){
+  const at=axis?x:z,deck=Math.abs(at)>EDGE&&Math.abs(at)<DECK_END&&grid.decks[street]?.[Number(at>0)]
+  return !deck||deck.roadOpen&&!deck.revision
+}
+
+const listOf=({kind,paint,serial,axis,sign,street,speed,extra,p:{x,z}})=>({kind,paint,serial,axis,sign,street,speed,extra,x,z})
+function returning(line,eye,time){
+  const back={...line,back:time+BACK+line.serial%SPREAD},{axis}=line,along=axis?'x':'z'
+  // Not into the crossing traffic of a junction.
+  back[along]=(Math.floor(line[along]/PITCH)+.5)*PITCH
+  if((axis?line.x-eye.x:line.z-eye.z)*line.sign<=0)return back
+  back.sign=-line.sign
+  back[axis?'z':'x']=laneCentre(back)
+  return back
+}
+// Whoever drives along in peace may go. Of those at a kerb only the ones that
+// came from the list, the others belong to the city.
+function idle(car){
+  if(!car.body||car.active||car.abandoned||car.damage||car.dents||car.tyres||car.quay||car.fuse!=null)return false
+  return car.speed?!car.turn&&!car.nerve&&!car.span&&!car.deck&&!car.sway&&!car.lean&&car.errand<0:car.listed
+}
+
+export class Surroundings{
+  constructor(waiting=[]){
+    this.waiting=waiting
+    this.line=this.car=this.rush=0
+    this.x=this.z=Infinity
+    this.pace=0            // of the player, in metres per second
+  }
+  // After a switch of the sandbox everybody comes at once, like after a leap.
+  hasten(){this.rush=RUSH}
+  step(arena,eye){
+    const dir=arena.trafficGrid.player?.dir??null,{waiting}=this,moved=Math.abs(eye.x-this.x)+Math.abs(eye.z-this.z)
+    this.pace+=(Math.min(moved,LEAP)*STEPS-this.pace)*.03
+    if(moved>LEAP){
+      this.hasten()
+      for(let i=waiting.length-1;i>=0;i--)if(away(waiting[i],eye)<AT_ONCE)this.enter(arena,i)
+    }
+    this.x=eye.x
+    this.z=eye.z
+    // Nobody drives into a flooded city.
+    if(!arena.flood?.active)this.fetch(arena,eye,dir,this.rush>0?QUICK:1)
+    if(this.rush>0)this.rush--
+    this.dismiss(arena,eye,dir)
+  }
+  fetch(arena,eye,dir,most){
+    const {waiting}=this
+    let tries=TRIES
+    for(let n=Math.min(LINES,waiting.length);n>0&&most>0&&tries>0&&waiting.length;n--){
+      if(++this.line>=waiting.length)this.line=0
+      const plan=waiting[this.line],d=away(plan,eye),seen=inPicture(plan,eye,dir)
+      if(d>=(seen?AHEAD:BEHIND)&&!(plan.back<=arena.time&&d<EVER+GONE-AHEAD))continue
+      // Whoever found his place taken before does not appear in front of the player.
+      if(seen&&d<AT_ONCE&&!(this.rush>0))continue
+      if(this.enter(arena,this.line))most--
+      else tries--
+    }
+  }
+  enter(arena,i){
+    const {waiting}=this,plan=waiting[i],{trafficGrid:grid}=arena
+    // A switch of the sandbox thins the traffic, see rules-town.js.
+    if(plan.speed&&plan.serial%16>=16*(arena.rules?.traffic??1))return false
+    if(!onWholeRoad(grid,plan)||!hasRoom(arena,plan))return false
+    waiting[i]=waiting[waiting.length-1]
+    waiting.pop()
+    const car=Object.assign(carOf(plan,grid),{extra:plan.extra,stays:plan.back?arena.time+STAYS:0})
+    // Many come back at the same place. Slowly, or a lorry would not stop in time
+    // behind somebody who waits at the light.
+    if(plan.back)car.velocity=Math.min(car.velocity,SLOW)
+    join(arena,car)
+    return true
+  }
+  dismiss(arena,eye,dir){
+    const {cars}=arena
+    for(let n=0;n<CARS&&cars.length;n++){
+      if(++this.car>=cars.length)this.car=0
+      const car=cars[this.car],d=away(car.p,eye)
+      if(d<GONE||car.stays>arena.time||!idle(car)||d<EVER&&inPicture(car.p,eye,dir))continue
+      const line=listOf(car)
+      this.waiting.push(car.speed&&this.pace<=Math.max(ON_FOOT,car.velocity)?returning(line,eye,arena.time):line)
+      arena.remove(car)
+      arena.trafficGrid.count=-1
+      return
+    }
+  }
+}

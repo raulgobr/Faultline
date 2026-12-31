@@ -1,7 +1,7 @@
 import {Euler} from 'three'
 import {vec,quat,rot,seeded,PITCH,clamp,damp,FORWARD,ARMOR_DELAY} from './common.js'
 import {buildUnit,updateUnit} from './fleet.js'
-import {arrive,homeward,givenUp,driveUnit,streetAccess,streetTarget} from './dispatch.js'
+import {arrive,headstart,homeward,givenUp,driveUnit,streetAccess,streetTarget} from './dispatch.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
 import {pedestrianHead} from './crowd-model.js'
@@ -22,16 +22,16 @@ import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response
 // same tower add only newly lost floors. An arcade combo never changes this.
 const severity={
   tower:125,floors:3,bridge:160,traffic:14,tanker:42,patrol:38,apc:65,engine:35,tank:93,helicopter:80,fighter:120,boat:55,
-  truck:70,ambulance:35,landing:90,petrol:90,
+  truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:45,aircraft:95,
   civilian:9,officer:17,trooper:17,firefighter:13,medic:13
 }
-const ratings=[0,1,205,430,745,1130,1650]
-const delays=[15,30,42,45,51,60,Infinity]
+const ratings=[0,1,205,430,745,1130,1650,2600]
+const delays=[15,30,42,45,51,60,90,Infinity]
 // Someone who tears down a lot of the city does not have to wait for the next
 // star. From about three buildings on every interval shrinks, down to these
 // seconds at about six.
-const HASTY=[5,4,4,4,4,4,Infinity],RUIN=[450,950]
-const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike']
+const HASTY=[5,4,4,4,4,4,60,Infinity],RUIN=[450,950]
+const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike','Goliath deployed']
 const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85}
 // The star from which on each of them may fire. The police always may.
 const ENLISTED={helicopter:3,apc:3,tank:4,truck:5,fighter:6}
@@ -42,7 +42,9 @@ const waves=[
   ['patrol','helicopter','apc','patrol'],
   ['patrol','helicopter','apc','tank','patrol','apc'],
   ['patrol','helicopter','apc','tank','truck','truck','helicopter','patrol','apc','tank'],
-  ['fighter','fighter','patrol','helicopter','apc','tank','truck','truck','helicopter','tank','apc','helicopter','patrol','tank']
+  ['fighter','fighter','patrol','helicopter','apc','tank','truck','truck','helicopter','tank','apc','helicopter','patrol','tank'],
+  // Most of them make room for the machine in boss.js.
+  ['fighter','helicopter','patrol','apc','tank','truck','helicopter','tank']
 ]
 const complements=waves.map(wave=>{
   const slots={}
@@ -61,9 +63,7 @@ function reinforcementOrder(target,streets){
 
 const weapons=new Set(['shoot','auto','shotgun','throw','well','meteor','cutterPulse','melee'])
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-// Land vehicles come from outside the city. They set off this many seconds
-// before their star is due, and before a lost one would have been replaced.
-const HEADSTART=14,AIR={helicopter:true,fighter:true}
+const AIR={helicopter:true,fighter:true}
 // A star does not fade while the first ones are on their way, for this long.
 const EXPECTED=75,WELCOME=11
 const coming=u=>u.route?.travel<u.route?.lead||!!u.aboard
@@ -134,9 +134,14 @@ export class Response {
   }
 
   get hidden(){return this.player.vanished}
+  // The level that the sandbox holds, or -1 in the ordinary game, see rules.js.
+  get fixed(){return Math.min(this.arena.rules?.stars??-1,ratings.length-1)}
   get targetLevel(){
+    if(this.fixed>=0)return this.fixed
     let target=this.level
-    while(target<6 && this.points>=ratings[target+1])target++
+    // The seventh star is a machine, and there is only one of it.
+    const top=this.arena.boss?.ready?7:6
+    while(target<top && this.points>=ratings[target+1])target++
     return target
   }
   get pending(){
@@ -147,7 +152,8 @@ export class Response {
     if(!this.level)return this.points>0?'Report pending':''
     if(this.incoming<Infinity)return 'Missile incoming'
     if(this.searching)return this.areaReported?'Search expanding':'Searching'
-    return labels[this.level]
+    // With fixed stars the seventh stays while the machine lies in the street.
+    return labels[this.level===7&&!this.arena.boss?.alive?6:this.level]
   }
 
   // The first call of a run would build its vehicle and run the whole search
@@ -193,7 +199,7 @@ export class Response {
   schedule(){
     // Keep the 15 second first report. Multiple serious incidents can
     // shorten later dispatches, with a lower limit on each interval.
-    const excess=this.level>0&&this.level<6?this.points/ratings[this.level+1]-1:0
+    const excess=this.level>0&&this.level<7?this.points/ratings[this.level+1]-1:0
     const rate=1+clamp(excess*.78,0,1.5)
     const haste=clamp((this.points-RUIN[0])/(RUIN[1]-RUIN[0]),0,1)
     const wait=delays[this.level]/rate
@@ -202,7 +208,7 @@ export class Response {
 
   report(amount){
     const t=this.arena.time
-    if(this.hidden||this.searching||this.arena.unpaid||t-this.disabled<3||this.arena.score.ended)return
+    if(this.hidden||this.searching||this.arena.unpaid||t-this.disabled<3||this.arena.score.ended||this.fixed>=0)return
     if(!this.points){
       this.since=t
       this.remember()
@@ -210,6 +216,18 @@ export class Response {
     this.points=Math.min(4500,Math.max(1,this.points+amount))
     this.schedule()
     this.lastAct=t
+    this.coolAt=t+17
+  }
+
+  // The army has played its last card and falls back to this many stars.
+  stoodDown(level){
+    if(this.level<=level)return
+    const t=this.arena.time
+    this.level=level
+    this.points=ratings[level]
+    this.minorDamage=this.warning=0
+    this.since=t
+    this.schedule()
     this.coolAt=t+17
   }
 
@@ -265,6 +283,10 @@ export class Response {
       observer.y+=height
       const d=sight.subVectors(player.eye,observer).length()
       return d<=range&&(d<.1||!cover(arena,observer,sight.multiplyScalar(1/d),d-.06,unit))
+    }
+    if(arena.boss?.alive){
+      this.hadObservers=true
+      if(arena.boss.watching)return true
     }
     for(const u of this.units){
       if(u.hp<=0||!vision[u.kind]||u.failing||u.leaving||u.dislodged&&!u.stopped||!u.p)continue
@@ -328,11 +350,30 @@ export class Response {
     }
   }
 
+  // Without a report and without a countdown.
+  fix(level){
+    const rises=level>this.level
+    this.level=level
+    this.points=ratings[level]
+    this.warning=0
+    this.since=this.arena.time
+    this.coolAt=this.since+17
+    this.schedule()
+    this.remember()
+    if(rises)this.arena.emit('alert',this.player.eye.clone(),level)
+    if(level)return
+    this.hadObservers=this.searching=false
+    this.lostAt=undefined
+  }
   updateLevel(){
     const t=this.arena.time
     if(this.wasHidden!==!!this.hidden)this.phase(!!this.hidden)
     if(this.hidden)return
+    const {fixed}=this
+    if(fixed>=0&&fixed!==this.level&&t-this.disabled>=3)this.fix(fixed)
     if(this.level)this.search(t)
+    // It neither rises nor fades.
+    if(fixed>=0)return
     if(this.pending){
       // A reported collapse stays in the queue even if the player stops
       // firing while responders are on their way. Handle one tier at a time.
@@ -445,10 +486,11 @@ export class Response {
   // One search per step at most. Ambulances, engines and the regular units
   // take turns.
   reinforcements(){
-    const t=this.arena.time
-    this.searched=!this.searched&&(this.medics.call(t)||this.callEngine(t))
+    // Nobody drives into a flooded city. Helicopters keep coming.
+    const t=this.arena.time,flooded=!!this.arena.flood?.active
+    this.searched=!this.searched&&!flooded&&(this.medics.call(t)||this.callEngine(t))
     if(this.searched)return
-    const early=!!this.pending&&this.advance-t<HEADSTART&&!!this.arena.bridges?.length
+    const early=!!this.pending&&this.advance-t<headstart(this.arena)&&!!this.arena.bridges?.length
     const level=this.level+(early?1:0)
     if(this.hidden||!level||t<this.dispatch)return
     const active=this.strength,eligible=this.eligible
@@ -464,7 +506,8 @@ export class Response {
     if(total>=waves[level].length)return
     for(const [kind,count] of complements[level]){
       if(early&&AIR[kind]||kind==='truck'&&!roomForSquad(this.arena.crowd))continue
-      const lead=this.arena.bridges?.length&&!AIR[kind]?HEADSTART:0
+      if(flooded&&!AIR[kind])continue
+      const lead=this.arena.bridges?.length&&!AIR[kind]?headstart(this.arena):0
       if(active[kind]<count&&!(t<this.reserve[kind]-lead))eligible.push(kind)
     }
     if(!eligible.length)return
@@ -502,7 +545,8 @@ export class Response {
     const z=target.z-Math.cos(u.orbit)*u.radius
     const dx=x-u.p.x,dz=z-u.p.z,left=Math.hypot(dx,dz)
     if(left<45)u.inbound=false
-    const k=Math.min(1,(u.inbound||u.leaving?TRANSIT:20)/Math.max(1,left))*.99
+    // Whoever flies away from them is followed in a hurry.
+    const k=Math.min(1,(u.inbound||u.leaving||this.player.craft?.wings&&left>60?TRANSIT:20)/Math.max(1,left))*.99
     // Test the actual banked course after steering. A distant narrow
     // spire cannot fall between point samples, and running out of climb
     // time limits ground speed instead of teleporting the airframe.
@@ -550,14 +594,14 @@ export class Response {
   step(dt){
     const t=this.arena.time
     this.hit=Math.max(0,this.hit-dt)
-    if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*dt)
+    if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*(this.arena.perks?.repair??1)*dt)
     this.updateLevel()
     this.recycle(t,dt)
     this.reviewParked(t)
     tendGarage(this.arena,this.player)
     // Use the same accessible shore as the road planner for retirement.
     // Search, sight and weapons still use the real offshore coordinates.
-    const groundTarget=streetTarget(this.lastKnown)
+    const groundTarget=streetTarget(this.lastKnown,this.arena.areas)
     for(let i=this.units.length-1;i>=0;i--){
       const u=this.units[i]
       if(u.hp<=0||!u.body){this.units.splice(i,1);continue}
@@ -584,7 +628,7 @@ export class Response {
       const rescue=!!RESCUE[u.kind]
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
       const excess=!waves[this.level].includes(u.kind)
-      const dismiss=u.care ? u.care.over : rescue ? t>this.alarm+11&&!coming(u)||u.age>33 :
+      const dismiss=u.care ? u.care.over : rescue ? t>this.alarm+11&&!coming(u)||u.age>(this.arena.blaze?.holds(u.p)?240:33) :
         (excess&&u.age>6 || u.age>9&&far&&u.kind!=='helicopter')
       // Cut off or boxed in on the way: it turns back, and another one is called.
       const lost=!u.care&&coming(u)&&givenUp(u.route),empty=crewLost(u)

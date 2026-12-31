@@ -1,27 +1,8 @@
-import {TAU,SOUND,limit,random} from './audio-space.js'
-import {HI,MID,LOW,rand,white,pole,ring,burst,hiss,shock,wander,stone,drive,finish} from './audio-paint.js'
+import {SOUND,limit,random} from './audio-space.js'
+import {HI,MID,LOW,rand,white,pole,ring,burst,hiss,shock,wander,stone,strike,slide,step,drive,finish} from './audio-paint.js'
 
 // Guns, large charges and burning fuel: the recordings and how each event
 // layers them. Fields of a recipe are explained in audio-destruction.js.
-
-// A row of partials that start together, such as a piece of steel that is hit.
-function strike(out,at,rate,partials,decay,level){
-  partials.forEach((hz,i)=>ring(out,at,rate,hz*rand(.97,1.03),decay/(1+i*.4),level*rand(.55,1)/(1+i*.35)))
-}
-// A pitch that falls while it dies away. The turbulence of the gas shakes it,
-// or it would ring like a drum.
-function slide(out,at,rate,from,to,glide,decay,level){
-  const end=Math.min(out.length,at+Math.ceil(decay*rate*6.5)),fall=Math.exp(-1/(decay*rate)),near=Math.exp(-1/(glide*rate))
-  const rough=wander(to*.8,rate),heave=wander(to*.45,rate)
-  let phase=0,bend=from-to,amp=level
-  for(let i=at;i<end;i++){
-    phase+=TAU*(to*(1+.42*rough(1))+bend)/rate
-    out[i]+=amp*(1+.45*heave(1))*Math.sin(phase)
-    bend*=near
-    amp*=fall
-  }
-}
-const step=(t,rate)=>Math.floor(t*rate)
 
 export const armory={
   // Twelve gauge beside the ear. A lot of gas behind a slow load of shot: the
@@ -212,7 +193,8 @@ export const arms={
   // A gun on a vehicle or a deck says how much larger it is, up to 3.
   // The street answers softly, or the bursts of a platoon would run together.
   rifle:{gate:.045,sources:2,most:5,fade:.06,weight:1.3,send:.2,loud:size=>.52*limit(size,1,3)**.5,play(s){
-    const large=limit(s.size,1,3)
+    // The cannon of a jet is heavier than the gun of a helicopter.
+    const large=limit(s.size*(s.obj?.kind==='fighter'?1.5:1),1,3)
     s.take('rifle',{level:.66*large**.5,rate:random(.95,1.08)*large**-.4})
     if(large>1.6)s.take('round',{level:.22*large,rate:1.35-.14*large})
   }},

@@ -1,8 +1,8 @@
 # Faultline restart handoff
 
-Saved 31 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.10.1**: the nine wishes that the owner sent on the evening of 30 December (0.10.0), and a new lock for **X** (0.10.1).
+Saved 31 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.11.0**: eleven ideas from a list and eight new districts, both ordered by the owner on the afternoon of 31 December.
 
-**`Faultline.html` in the main folder is version 0.10.1.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the three looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
+**`Faultline.html` in the main folder is version 0.11.0.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the five looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
 
 ## Restart
 
@@ -20,16 +20,49 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.10.1**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.11.0**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, the human bodies and their clothes, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
-| [Faultline-Report-0.8.0.html](Faultline-Report-0.8.0.html) | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
-| [Faultline-Realism-Results.html](Faultline-Realism-Results.html) | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
-| [Faultline-audit.html](Faultline-audit.html) and [Faultline-Realism-Audit.html](Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
+| [reports/Faultline-Report-0.8.0.html](reports/Faultline-Report-0.8.0.html) | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
+| [reports/Faultline-Realism-Results.html](reports/Faultline-Realism-Results.html) | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
+| [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working.
+Older builds are in `archive/` (0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+
+## What changed since 0.10.1
+
+The owner's words: "do 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12 and also open another 5-10 areas around, expand the city". The numbers come from a list of twelve ideas. Number 8, a replay of a collapse, was left out by the owner. Do not build it without a new request.
+
+- **The frame** (`src/game/systems.js`). Each idea is one object with a name and any of the methods `step`, `event`, `action`, `draw`, `hud`, `marks` and `dispose`. The arena knows it under its name (`arena.train`, `arena.boss`), and any of them may be null. `arena.emit(kind,...)` reaches effects, sound, crowd, police and all systems. Cards on the screen come from `hud()` (`hud-cards.js`), marks from `marks()` (`hud-marks.js`).
+- **The land** (`world.js`, `areas/kit.js`, `areas/index.js`). `LANDS`, `AREAS` and `DAMS` describe all shores on the one lattice of 56 m. `new Arena(mode,emit,deferred,{areas:true})` builds everything, a list builds only some districts, and without the option the old city of the tests stands. Two dams, a south bridge and the tunnels at the outer edge join it to the old roads.
+- **Eight districts** (`areas/`): Fort Calder (`fort*`), Ironside Docks (`docks*`), Cinder Point (`refinery*`), Dynamo Flats (`power*`), Lantern Quarter (`oldtown*`), Brightwater Pier (`pier*`), Breakwater Field (`airport*`) and Fernhill (`hills*`). Each has its own streets, traffic (`street-net.js`, `traffic-around.js`, `district-traffic.js`), people (`crowd-shores.js`, `crowd-sleep.js`, `crowd-trades.js`) and things that break in their own way. What is far from the player sleeps.
+- **Steel** (`steelwork*.js`). Cranes, tanks, chimneys, masts, wheels, tracks and pylons are made of members that carry each other. What loses its hold falls as one piece and breaks on impact. Timber houses use the same code (`timber.js`).
+- **Loading** (`mounting.js`). The far shores get their colliders in small slices while the game runs, nearest first. A ray, a blast or anything that tumbles gets what it needs at once.
+- **1 Missions, O** (`missions*.js`, `console-missions.js`). Nineteen, with medals. A script has won and lost each of them.
+- **2 Night and weather, G** (`looks.js`, `weather*.js`, `src/render/rain*.js`, `lamp-field.js`, `light-beams.js`, `searchlights.js`). Lit windows, lamps, headlights and searchlights, rain, wind and lightning that strikes.
+- **3 Charges, 0 and Y** (`charges*.js`). They sit on columns, on steel and on the legs of cranes. The card says which way the tower will fall.
+- **4 Fire** (`blaze*.js`). It climbs from floor to floor and weakens the frame. The brigade saves low floors only.
+- **5 Helicopter and jet, Z** (`hangar.js`, `pilot-air*.js`, `airframe.js`).
+- **6 Upgrades, I** (`upgrades.js`, `career.js`, `console-upgrades.js`). 100 damage are one point. The prices rest on runs of a bot (`SHARE` in `upgrades.js`). They are kept in the browser, apart from the settings.
+- **7 Disasters, U** (`disasters.js`, `quake*.js`, `tornado*.js`, `flood*.js`). Nothing that a disaster breaks is paid or calls the police.
+- **9 Elevated train** (`train*.js`, `viaduct*.js`).
+- **10 Streets that react** (`utilities*.js`, `power.js`). Hydrants, water mains, gas lines, manhole covers and blackouts by block, by quarter and, when the power station falls, in the whole city.
+- **11 Seventh star** (`boss*.js`). Goliath, a walking machine of 22 m. Its knees are the weak spot.
+- **12 Extras.** Music in layers that follows the stars (`audio-music*.js`), gamepads (`gamepad.js`, `pad-*.js`) and the sandbox page (`rules.js`, `rules-town.js`, `console-sandbox.js`).
+
+### Lessons of this version
+
+- **A speed can be a lie.** The game once stood still for good, and only luck showed it. The flood had carried a rescue vehicle off its route. When the vehicle was sent home, it measured the jump back to the route as its speed. The distance it looks ahead grows with the square of the speed, so `crossingRoom()` in `road-course.js` went through billions of tiles. Now a loose vehicle gets no route (`u.dislodged` in `dispatch.js`) and nobody looks further than 240 m. 0.10.1 has the same loop. Whenever the length of a loop comes from a speed, a distance or a position that something else can throw about, give it a limit.
+- **How to find a freeze.** A page that hangs says nothing, and a worker's `console.log` stays silent as long as the main thread is stuck. `tools/sim/soak.mjs` plays the whole city without a browser and a second process fetches the stack. A run that ends only by its time limit counts as hung.
+- **Bodies vanish.** `deposit`, `settle`, `discard` and the limits for rubble take the body of a piece away while other lists still hold the piece. Every loop over pieces has to ask for `o.body` first.
+- **Whoever leaves the picture has to be able to come back.** `crowd.populate()` runs once, when a city is made. The flood took everybody off the list who swam out of sight or climbed into a house, and the middle of the city stayed empty for the rest of the run. They sleep now (`crowd-sleep.js`) and come out when the street is dry. Only `crowd.remove()` somebody who is meant to be gone for good.
+- **Some tests stood on the edge.** A collapse is chaotic: an aim a few centimetres beside the old one makes a floor leap 0.1 or 1.5 m. Before you blame a change, run the case with ten slightly shifted starts on both versions. If both spread alike, the limit of the test is wrong.
+- **Switches need the ordinary number.** `rules-town.js` counts who drives and walks at normal traffic. Whoever comes first after an empty city fills that number up (`beyond()`), only the rest are extra and leave with the next switch.
+- **A browser can outlive its test.** Look for old processes with `faultline-e2e` in their command line before measuring. One used a whole core for 48 minutes.
+- **A merge can hold repairs.** Compare the merged tree with the current one (`git merge-tree --write-tree`), not the list of commits, before calling a branch empty.
+- `tools/gpu/scenes.mjs` merges with git's `union` rule, which can leave lines twice or lose the end of a list. Load it with node after each merge.
 
 ## What changed since 0.10.0
 
@@ -103,11 +136,32 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.10.1.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.11.0.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
-6. The tour plays every feature of 0.10.0 with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=tank,ship`.
-7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.10.0/Faultline.html Faultline.html --browser=firefox`.
+6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=tank,ship`. An unknown name prints the list.
+7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.10.1/Faultline.html Faultline.html --browser=firefox`.
 8. CPU cost without a browser: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
+9. What the big events cost in the browser: `node tools/e2e/strain.mjs Faultline.html --only=quake,tornado,flood,boss`.
+10. Random play without a browser, which finds crashes and freezes: `node tools/sim/soak.mjs`. Its head explains the options.
+
+## Results of 0.11.0
+
+Checked on 31 December 2026 on the same PC and browsers as 0.10.1.
+
+| Check | Result |
+| --- | --- |
+| Tests, `npm test` | 2,602 of 2,602 passed on `4f3e55f` (19:00). Small repairs followed, each with its own tests |
+| Collapse replay | Repeats itself exactly. Against 0.10.1: 56 impacts on other buildings instead of 53, 33 floors as before |
+| `npm run stress`, collapse and walker checks | Pass |
+| Play test in Firefox, 1879 × 922 | 34 of 34 checks, no errors. On a quiet PC 60 FPS standing still, 49 while a tower falls, 55 after it, 53 in a meteor strike, 47 while a tower falls across the street. Loading 2.7 s |
+| Play test in Chrome, 1879 × 922 | 34 of 34 checks, no errors. 60, 55, 59, 55 and 51 FPS in the same scenes. Loading 2.3 s |
+| Same scenes against 0.10.1 in Firefox | Street 60 and 60 FPS, collapse 42 instead of 52, fight with the police 53 instead of 59. In that run 92 floors came down instead of 67 |
+| Heavy moments in Firefox | On a quiet PC: earthquake 55 FPS, tornado 53, flood 59, Goliath with seven stars 59. The longest script time of one picture was 54 ms |
+| Tour of every new feature in real browsers | Chrome: 35 of 37 chapters passed on one of the last builds. The jet flew and landed, but its cannon missed what the chapter aimed at. Without a browser it hits. The streets went dark, but fires kept the measured brightness above the limit. Firefox: 19 of the 23 chapters about new features passed. Flood and sandbox each showed a fault of the game: people did not come back after the water, and half of the cars were missing after the traffic switch. Both are repaired. The flood was then replayed in Chrome only, the sandbox in tests only. Streets and upgrades stopped at limits of the tool |
+| All bridges blown up at once, quiet PC, Chrome | No picture over 0.35 s |
+| Random play without a browser | 11 runs, 12 minutes of game time, no freeze and no exception |
+
+The late speed-up (`f608982`) leaves out whatever lies still. Measured in turns on the same destruction, a step costs 13 to 18 % less from the collapse on, and a picture between two steps 26 to 37 % less. During the first collapse a step still costs about 2.6 ms more than in 0.10.1, because the city has 17,300 solid parts instead of 6,400.
 
 ## Results of 0.10.1
 
@@ -157,6 +211,39 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 
 ## Known weak spots
 
+### Weak spots of 0.11.0
+
+- **Places.** A ship that sank at Ironside Docks is not replaced, and wreckage on the moored ship never comes to rest. The yard's floodlights do not light it at night, and nobody walks between the container stacks. The quay at Fort Calder is large and plain, its parade ground dark at night. House doors in Fernhill do not open. The lanterns of Lantern Quarter cast no light, and the back wall of a terrace house can stay up alone until it is hit again. At Brightwater Pier the square south of the big wheel is sparse, a trestle of the coaster stands in the deck of its station, the stands of the stadium overlap at the seams and the slope of the beach looks blue from the water. Three basketball hoops stand in the roofs of garages.
+- **Heavy moments.** In Firefox a collapse runs about a fifth slower than in 0.10.1 and a fight with the police a tenth, see the results. While other programs keep the PC busy, single steps grow to 60 to 300 ms: when the flood wave reaches the middle of the city, or when a house blows up beside a crowd. On a quiet PC the longest picture of the four big events took 54 ms.
+- **Traffic.** After 14 abandoned cars nobody leaves a car any more. In the airport a patrol can stand in a queue of cars, and at six stars units two to five arrive about ten seconds later than in 0.10.1. A wreck that a tank pushes sometimes jumps.
+- **Gas and fire brigade.** Five meteors into a street opened no gas main in most runs. In one run no fire engine came to a burning tower within two minutes.
+- **Labels and stars.** The cargo of a landing craft carries two names, APC and ARMORED CARRIER. Once a star was pending after a flood without any damage by the player. The cause is unknown.
+- **Goliath** breaks the elevated railway where it crosses it, and the trains stop for the rest of the run. Called from the sandbox page at zero stars, it fights until it is destroyed or the player hides with **V**. When the deck under a planted foot breaks, the foot floats until its next step. Dust of falling houses hides it for moments. Whoever stands still at seven stars is knocked out after about 45 seconds and put back on their feet 66 m away.
+- **Disasters.** An earthquake can bring down a house that the player enters after it began. The card of a tornado counts the distance from its edge, its mark counts from the middle. For 25 seconds after a disaster nobody is paid for cars that crash untouched, even when shots of the player scared the drivers. Rain makes no splashes on flood water, and drops fall through umbrellas.
+- **Gravity.** With the gravity of the moon the drop ride and the swing chairs still fall as on earth, and plates of a cooling tower may burst in the air.
+- **Forces.** The jet of a burst hydrant does not push the player. Handrails on the station stairs stop nobody. A charge on a window pane or on furniture may hang in the air when only that part breaks. A burnt-out tower can leave a stump when it was hit high up.
+- **Numbers.** The prices of the upgrades rest on runs of a bot and the times for the medals are estimates. No person has tried them.
+- **Gamepad.** Tested with a simulated one, never with a real one. It only vibrates in Chrome.
+- **Fire and smoke.** Large flames close by show a grid of dots while the resolution is reduced, and black smoke comes as single balls.
+- **Sound and music** were measured, not heard. With the map open, loops hold their last level.
+- **Random play** (`tools/sim/soak.mjs`) found no freeze and no exception, but it only covers about 12 minutes of game time, 2 of them with all districts and full traffic. Lists that grow were not checked. After a restart the tool still finds one old city in memory. Memory did not grow over four cities.
+- **Simple renderer.** Its night and its flood were seen in test pictures only, never in a browser. String lights, coaster timber, track and pylons are solid boxes there, and it leaves the overhead wires out.
+- **Low quality.** The beams of headlights pass through houses.
+- **Graphics cards** that cannot hold a texture of 6144 pixels have no fallback for the light map of the whole world.
+
+### Ideas for 0.11.1
+
+- Speed: skip cars outside the picture before blending, draw the far shores in fewer calls (0.11.0 makes about 150 more than 0.10.1, 96 of them for the shores), and give the tornado fewer loose bodies and a route along the streets.
+- The helicopter takes much damage when its body touches a wall in the first seconds.
+- `protectCrew()` in `dispatch.js` searches in a circle that grows with the speed of the vehicle, without a limit. The freeze of the flood came from a loop of this kind.
+- `dispatch.js` and `shove.js` hold a few cars of the last city after a restart.
+- `watch()` in `refinery-fire.js` may pay the player for a tank that sank into a crater of the soldiers.
+- `spray-0.11.1.patch` (rain: a cheaper search for spraying cars) and `held.patch` (loading: no colliders during the hidden first steps) are written but not measured. They are in `~/.claude/projects/-home-b0b-Desktop-Destroyer/notes-0.11/`.
+- `press()` in `tank-ram.js` is a third near-copy of `crushCar()`.
+- `texSubImage2D` took 1.5 s of the first loading in one Firefox run and 0.13 s in another. The cause is unknown.
+
+### Older ones
+
 - **Buildings.** Seven towers have no way onto their roof (six with spires, one with the helipad). Rooms behind a hole in a front appear only from about 3 m away, and a tower hit from afar shows painted desks until the player comes near. Torn partitions show faint vertical seams. No dust or creaking inside while the house is hit.
 - **Ambulances.** At the western bridge one that arrives and one that leaves can block each other. The one that arrives then gives up without anybody getting out (3 of 12 runs), and another one comes later. The stretcher can pass through a corner or the open door, and an ambulance that leaves can wait up to 20 seconds behind cars.
 - **Army.** Soldiers sometimes take a detour of about 25 m to their cover. They have no grenades.
@@ -189,6 +276,6 @@ The project uses Node.js 22.12+, Vite 7, Three.js 0.180 and Rapier 0.21. See the
 | `npm run check:collapse` and `npm run check:walkers` | Run separately: collapse trials and street activity. |
 | `npm run stress` or `npm run stress -- --long` | Five or fifteen simulated minutes without rendering. |
 | `npm run build` | Generate `dist/` and `Faultline.html`. |
-| `npm run audit` | Rebuild `Faultline-audit.html` from saved evidence. Does not remeasure. |
+| `npm run audit` | Rebuild `reports/Faultline-audit.html` from saved evidence. Does not remeasure. |
 
 The earlier freeze coincided with a test failure that printed a huge cyclic physics object. Keep logs bounded and avoid running several heavy checks together. The long simulation is evidence about physics and memory only, not about frame rates. If the player reports a slowdown, check their renderer and live FPS before attributing a cause.

@@ -1,6 +1,7 @@
 import {PITCH,clamp} from './common.js'
+import {isTruck} from './automotive-parts.js'
 import {planTurn,travelLane,follow,crossingRoom,nextJunction,turnerRoom,
-  bridgeClearance,bridgeLane,bridgeSpeed,axleLost,breakingDeck} from './road-course.js'
+  bridgeClearance,bridgeLane,bridgeSpeed,axleLost,breakingDeck,onBridgeRoad} from './road-course.js'
 import {sideDriving,sideCoast} from './quay-traffic.js'
 import {playerRoom} from './player-traffic.js'
 import {arcRoom,obstruction} from './obstacles.js'
@@ -40,7 +41,7 @@ function queueSpeed(car,fx,fz,braking,dt,ordered){
     // Include the lead vehicle's remaining braking distance and driver
     // reaction time. When the gap is already gone, release both bodies
     // at their actual speeds for the contact solver.
-    const leadRun=lead>0?lead*lead/(other.kind==='tanker'?13.4:17.6):0
+    const leadRun=lead>0?lead*lead/(isTruck(other)?13.4:17.6):0
     // Behind a driver who is stuck, everybody keeps room to pull out.
     const available=Math.max(0,spacing-(other.nerve?.mode==='wait'?stuckGap:1.61)+leadRun)
     const reaction=.45*braking
@@ -54,12 +55,13 @@ function queueSpeed(car,fx,fz,braking,dt,ordered){
 // until this driver decides again. Returns true when the car has to be
 // released to the solver.
 export function drive(car,dt,time,hazards=none,grid,look=dt) {
+  if(grid?.decks)car.bridge=grid.deckOf(car)
   if(breakingDeck(car,look))return true
   if(car.quay)return sideDriving(car,dt,time,hazards,grid,look)
   if((grid?.fixedCount?.[car.street]||car.turn&&grid?.fixedCount?.[car.turn.street])&&axleLost(grid.craters,car))return true
   const key=car.axis?'x':'z', side=car.axis?'z':'x'
   const pos=car.p[key]*car.sign
-  const truck=car.kind==='tanker'
+  const truck=isTruck(car)
   const braking=truck?3.9:5.2, emergency=truck?6.7:8.8
   const v=car.velocity
   const distanceToGap=bridgeClearance(car)
@@ -73,7 +75,7 @@ export function drive(car,dt,time,hazards=none,grid,look=dt) {
   const fz=turn?.travel?2*car.q.y*car.q.y-1:car.axis?0:car.sign
   const hasty=time<car.panicUntil
   let target=hasty?car.speed*1.52:car.speed
-  if(car.bridge&&!car.axis&&Math.abs(car.p.x-PITCH)<6.6)target=bridgeSpeed(car,target)
+  if(onBridgeRoad(car))target=bridgeSpeed(car,target)
   if(turn){
     const turnSpeed=Math.sqrt(turn.radius*(truck?2.36:3.47))
     target=Math.min(target,Math.sqrt(turnSpeed**2+2*braking*Math.max(0,turn.enter-pos)))
@@ -164,6 +166,7 @@ export function advanceTraffic(arena,dt,origin){
   arena.alarm?.step(dt)
   physics.guides?.update(arena,dt)
   replaceLost(arena)
+  grid.around?.step(arena,origin)
   for(let i=0;i<cars.length;i++){
     const car=cars[i],d=car.p.distanceToSquared(origin)
     if(watch&&d<attentive)watch.watch(car,player.eye)

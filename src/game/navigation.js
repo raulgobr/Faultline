@@ -1,7 +1,10 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {clamp,vec,ID,EDGE,PITCH} from './common.js'
-import {CENTRAL,NORTH,WEST_PAD,EAST_PAD,WORLD,inWorld,landAt,mainGrid,northGrid} from './world.js'
+import {AREAS,CENTRAL,NORTH,WORLD,inWorld,landAt,mainGrid,northGrid} from './world.js'
 import {roads,end,deck} from './harbor.js'
+import {avenues,northAvenues,northStreets,streets} from './labels.js'
+import {streetNames} from './areas/names.js'
+import {lotsOf} from './areas/plots.js'
 
 const down=vec(0,-1,0)
 const margin=1.6
@@ -14,39 +17,93 @@ const capsule=new R.Capsule(.53,.38)
 const column=(x,grid)=>clamp(Math.floor(x/PITCH),grid.left,grid.right-1)-grid.left
 const row=(z,grid)=>clamp(Math.floor(z/PITCH),grid.top,grid.bottom-(grid===northGrid?0:1))-grid.top
 const middle=(EDGE+end)*.5
+// Bridge k is the north one after k quarter turns to the left, and its road
+// lies that far to the right of the middle.
+const south=roads[2]??-PITCH
 export const crossings=[
-  {k:1,name:'West Harbor Bridge',x:-middle,z:-roads[1]},
-  {k:0,name:'Northbank Bridge',x:roads[0],z:-middle},
-  {k:3,name:'East Harbor Bridge',x:middle,z:roads[3]}
+  {k:1,name:'West Harbor Bridge',road:roads[1],x:-middle,z:-roads[1]},
+  {k:0,name:'Northbank Bridge',road:roads[0],x:roads[0],z:-middle},
+  {k:3,name:'East Harbor Bridge',road:roads[3],x:middle,z:roads[3]},
+  {k:2,name:'South Harbor Bridge',road:south,x:-south,z:middle}
 ]
 
 export function crossingAt(x,z,extra=0){
   for(const a of crossings){
-    const across=a.k?z-a.z:x-a.x
-    const along=a.k?Math.abs(x-a.x):Math.abs(z-a.z)
+    const across=a.k%2?z-a.z:x-a.x
+    const along=a.k%2?Math.abs(x-a.x):Math.abs(z-a.z)
     if(Math.abs(across)<=deck[0]*.5+extra&&along<=deck[2]*.5+extra)return a
   }
 }
 
-export function blockName(x,z){
+// The parts of the city that have a name of their own, each with the lines of
+// the lattice around its blocks. The letter in front keeps its blocks apart.
+const letters={fort:'F-',docks:'D-',refinery:'C-',power:'P-',oldtown:'L-',pier:'B-',airport:'A-',hills:'H-'}
+export const quarters=[
+  {id:'central',name:'Breakwater',letter:'',land:CENTRAL,grid:mainGrid},
+  {id:'north',name:'Northbank',letter:'N-',land:NORTH,grid:northGrid},
+  ...AREAS.map(area=>({id:area.id,name:area.name,letter:letters[area.id]??'',land:area.land,grid:area,area}))
+]
+const beyond=(v,from,to)=>Math.max(from*PITCH-v,v-to*PITCH,0)
+// A quay belongs to the district behind it. Water and dams belong to none.
+export function quarterAt(x,z){
   const land=landAt(x,z)
-  if(land===WEST_PAD||land===EAST_PAD)return {block:land===WEST_PAD?'West':'East',zone:'Harbor Landing'}
-  if(!land){
+  let best=null,least=Infinity
+  if(land)for(const a of quarters){
+    if(a.land!==land)continue
+    const d=beyond(x,a.grid.left,a.grid.right)+beyond(z,a.grid.top,a.grid.bottom)
+    if(d<least){least=d;best=a}
+  }
+  return best
+}
+
+const dams={northDam:'Fernhill Dam',westDam:'Cinder Dam',eastDam:'Brightwater Dam'}
+export function blockName(x,z){
+  const land=landAt(x,z),quarter=quarterAt(x,z)
+  if(!quarter){
+    if(land)return {block:'Road',zone:dams[land.id]??'Dam'}
     const crossing=crossingAt(x,z)
     return crossing?{block:'Span',zone:crossing.name}:{block:'Air',zone:'Open water'}
   }
-  const grid=land===NORTH?northGrid:mainGrid
-  const i=column(x,grid),j=row(z,grid)
-  const block=String.fromCharCode(65+i)+(j+1)
-  if(land===NORTH)return {block:'N-'+block,zone:z>=northGrid.bottom*PITCH?'Northbank Quay':'Northbank'}
+  const {grid}=quarter,i=column(x,grid),j=row(z,grid)
+  const block=quarter.letter+String.fromCharCode(65+i)+(j+1)
+  if(quarter.area)return {block,zone:quarter.name}
+  if(land===NORTH)return {block,zone:z>=northGrid.bottom*PITCH?'Northbank Quay':'Northbank'}
   const zone=(i===7&&(j===3||j===4))?'Quay Gardens':j===7?'South Quay':i===0?'West Pier':
     j<=1?'Crown Heights':i>=6?'East Market':j>=5?'Harbor Row':i<3?'Foundry Hill':'Financial District'
   return {block,zone}
 }
 
+// Line n of the lattice along z (axis 0) or along x (axis 1) in a district.
+function lineName({land,grid},axis,n){
+  if(land===CENTRAL)return axis?streets[n-grid.top]:avenues[n-grid.left]
+  if(land===NORTH)return axis?northStreets[grid.bottom-n]:northAvenues[n-grid.left]
+  return streetNames[land.id]?.[axis][n]
+}
+const HALF_ROAD=7.5
+// Is there a street? Neighbours on a shore share the one between them, whoever
+// of them it belongs to. Only one road crosses the quay of Northbank.
+function runs({area,grid,land},axis,n,along){
+  if(area)return AREAS.some(b=>b.land===land&&b.streets.some(([a,line,from,to])=>
+    a===axis&&line===n&&along>=from*PITCH-HALF_ROAD&&along<=to*PITCH+HALF_ROAD))
+  if(axis)return n>=grid.top&&n<=grid.bottom
+  return n>=grid.left&&n<=grid.right&&(land!==NORTH||n===1||along<=grid.bottom*PITCH+HALF_ROAD)
+}
+const proper=name=>name.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase())
+// The name of the street under a point, else null. At a crossing both names, on
+// every land the avenue (along z) before the street that crosses it (along x).
+export function streetAt(x,z){
+  const quarter=quarterAt(x,z)
+  if(!quarter)return null
+  const i=Math.round(x/PITCH),j=Math.round(z/PITCH),names=[]
+  if(Math.abs(x-i*PITCH)<=HALF_ROAD&&runs(quarter,0,i,z))names.push(lineName(quarter,0,i))
+  if(Math.abs(z-j*PITCH)<=HALF_ROAD&&runs(quarter,1,j,x))names.push(lineName(quarter,1,j))
+  return names.filter(Boolean).map(proper).join(' & ')||null
+}
+
 export function canStand(arena,eye){
   const physics=arena.physics
   physics.guides?.near(eye,2)
+  physics.mounting?.reach(eye,2)
   physics.sync()
   const at=eye.clone().setY(eye.y-.73)
   return !physics.scene.intersectionWithShape(at,ID,capsule,undefined,undefined,physics.probe)
@@ -87,17 +144,27 @@ export function clearAerial(arena,origin){
   return destination(arena,origin.x,origin.z,'air',origin.y)?.p??null
 }
 
+// Two cells of the lattice are one block unless a street runs between them.
+const lots=new WeakMap()
+function lotAt({area,grid},x,z){
+  const i=column(x,grid),j=row(z,grid)
+  if(!area)return i*64+j
+  if(!lots.has(area))lots.set(area,lotsOf(area))
+  return lots.get(area).findIndex(l=>l.cells.some(([a,b])=>a-grid.left===i&&b-grid.top===j))
+}
+const ROOF_REACH=60       // metres, for the wide yards on the new shores
 function nearbyRoofs(arena,x,z){
   const roofs=[]
-  const land=landAt(x,z)
-  if(land!==CENTRAL&&land!==NORTH)return roofs
-  const grid=land===NORTH?northGrid:mainGrid
-  const i=column(x,grid),j=row(z,grid)
+  const quarter=quarterAt(x,z)
+  if(!quarter)return roofs
+  const lot=lotAt(quarter,x,z)
   for(const b of arena.city.towers){
-    if(!b.rows.length||landAt(b.x,b.z)!==land||column(b.x,grid)!==i||row(b.z,grid)!==j)continue
+    if(!b.rows.length||landAt(b.x,b.z)!==quarter.land)continue
     const px=clamp(x,b.x-b.w*.5+1.25,b.x+b.w*.5-1.25)
     const pz=clamp(z,b.z-b.d*.5+1.25,b.z+b.d*.5-1.25)
-    roofs.push({x:px,z:pz,b,d:(px-x)**2+(pz-z)**2})
+    const d=(px-x)**2+(pz-z)**2
+    if(d>ROOF_REACH*ROOF_REACH||quarterAt(b.x,b.z)!==quarter||lotAt(quarter,b.x,b.z)!==lot)continue
+    roofs.push({x:px,z:pz,b,d})
   }
   return roofs.sort((a,b)=>a.d-b.d)
 }
@@ -118,6 +185,12 @@ function streetSupport(hit,height){
   if(hit.obj.kind!=='ground'||hit.p.y>.93)return false
   return height==null?hit.p.y>=-.12:Math.abs(hit.p.y-height)<.12
 }
+// The flat tops of tanks, sheds and cranes are as good as a roof. Boards on
+// posts in the water are a street, whether they can break or not.
+const PLATFORM=2.4
+const platform=hit=>hit.obj.kind==='structure'&&hit.p.y>PLATFORM
+const boards=hit=>(hit.obj.kind==='structure'||hit.obj.kind==='ground')&&hit.p.y>=-.12&&hit.p.y<=PLATFORM
+const footing=(arena,hit,x,z)=>landAt(x,z)?streetSupport(hit,arena.craters?.heightAt(x,z)):boards(hit)
 
 // Probe actual scene geometry again when the player confirms the jump.
 // An intact roof can become a hole, a bridge or a debris pile while aiming.
@@ -137,16 +210,15 @@ export function destination(arena,x,z,mode='air',height=72){
     if(roof&&(Math.abs(tx-roof.x)>roof.w*.5-.8||Math.abs(tz-roof.z)>roof.d*.5-.8))return
     if(mode==='street'){
       if(land&&landAt(tx,tz,.45)!==land)return
-      if(!land&&(!overDeck||crossingAt(tx,tz)!==crossing))return
+      if(crossing&&(!overDeck||crossingAt(tx,tz)!==crossing))return
       if(land&&arena.city.towers.some(b=>b.rows[0]&&Math.abs(tx-b.x)<b.w*.5+1&&Math.abs(tz-b.z)<b.d*.5+1))return
     }
     const terrain=mode==='street'&&land?arena.craters?.heightAt(tx,tz):null
     const from=vec(tx,mode==='street'?3.3:252,tz)
     const hit=arena.physics.ray(from,down,from.y+1-Math.min(0,terrain??0),null,true)
     if(!high&&(!hit||hit.normal?.y<.8))return
-    if(mode==='street'&&(land?!streetSupport(hit,terrain):
-        !deckSupport(hit)||hit.obj.bridge!==bridge))return
-    if(roof&&(hit.obj!==roof||Math.abs(hit.p.y-roof.top)>.17||hit.roof))return
+    if(mode==='street'&&(crossing?!deckSupport(hit)||hit.obj.bridge!==bridge:!footing(arena,hit,tx,tz)))return
+    if(mode==='roof'&&(roof?hit.obj!==roof||Math.abs(hit.p.y-roof.top)>.17||hit.roof:!platform(hit)))return
     // Open water intentionally has no collision floor.
     const floor=(hit?.p.y??0)+standingEye
     const y=high?Math.max(clamp(height,4,230),floor+1.2):floor
@@ -158,6 +230,9 @@ export function destination(arena,x,z,mode='air',height=72){
     if(terrain!=null&&hit.p.y<-.12)best.craterDepth=-hit.p.y
     if(mode==='street'&&land&&cost>4)best.yaw=Math.atan2(tx-x,tz-z)
   }
+  // Whatever stands right under the point comes before the houses around it.
+  if(roofs&&roofs[0]?.d!==0)sample(x,z)
+  if(best)return best
   if(roofs){
     for(const site of roofs){
       const {b}=site
@@ -190,9 +265,11 @@ export function destination(arena,x,z,mode='air',height=72){
       }
     }
   }
-  const attempts=high?4:mode==='street'?(land?23:overDeck?5:0):0
+  // The yards on the new shores can fill more than a block, so the last rings
+  // there are further apart. A pier over the water is found from close by.
+  const attempts=high?4:mode!=='street'?0:land?(quarterAt(x,z)?.area?32:23):!crossing||overDeck?5:0
   for(let i=1;i<=attempts&&!best;i++){
-    const r=i*(high?.64:1)
+    const r=high?i*.64:i<=23?i:23+(i-23)*3
     for(let n=0;n<12;n++)sample(x+Math.cos(n*Math.PI/6)*r,z+Math.sin(n*Math.PI/6)*r)
   }
   if(best)return best
@@ -219,18 +296,24 @@ export function relocate(arena,player,target){
     if(target.deck){
       if(!deckSupport(hit))return false
     }else if(target.mode==='roof'){
-      if(hit.obj.kind!=='tower'||hit.roof||Math.abs(hit.p.y-hit.obj.top)>.17)return false
+      if(!platform(hit)&&(hit.obj.kind!=='tower'||hit.roof||Math.abs(hit.p.y-hit.obj.top)>.17))return false
     }else{
-      const {x,z}=target.p
-      if(!landAt(x,z)||!streetSupport(hit,arena.craters?.heightAt(x,z)))return false
+      if(!footing(arena,hit,target.p.x,target.p.z))return false
     }
   }
   player.dismount?.(arena)
+  // What is in the hand stays behind. The grip would drag it through every wall on the way.
+  if(arena.held){
+    arena.physics.hold(arena.held,false)
+    arena.held.body.enableCcd(false)
+    arena.held=null
+  }
   arena.indoors?.ride.reset()
   player.eye.copy(target.p)
   player.velocity.set(0,0,0)
   player.tether=null
   player.flying=target.mode==='air'
+  player.gliding=false
   player.grounded=!player.flying
   player.vanished=false
   player.arrival=1.5

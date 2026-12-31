@@ -1,6 +1,6 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {clamp,quat,vec} from './common.js'
-import {CENTRAL,EAST_PAD,NORTH,WATER,WEST_PAD} from './world.js'
+import {LANDS,WATER} from './world.js'
 import {bridgeImpact} from './bridge-damage.js'
 import {sideAt} from './hull-mesh.js'
 import {strikeBoat} from './boat-damage.js'
@@ -16,8 +16,8 @@ const GENTLE=1.3          // m/s up to which fenders take the blow
 const CRUSH=.36           // strength lost per root of a kilojoule, like boatImpact()
 const ABSORB=9000         // most energy that one blow takes out of a ship
 const PAUSE=.24           // seconds between two blows on the same thing
-const lands=[CENTRAL,NORTH,WEST_PAD,EAST_PAD]
-const solidKinds={bridge:true,boat:true}
+const lands=LANDS
+const solidKinds={bridge:true,boat:true,structure:true}
 
 const at=vec(),n=vec(),lever=vec(),middle=vec(),turned=quat(),half=vec(),struck=vec(),found=[]
 const cube=new R.Cuboid(1,1,1)
@@ -77,7 +77,8 @@ function intrusion(boat,[x,z,hx,hz,c,s]){
 }
 function againstShore(arena,boat){
   const reach=boat.s.x*.5+1
-  for(const wall of shoreOf(arena.city)){
+  // Over flooded streets only the houses are in the way.
+  for(const wall of arena.flood?.banks?.(boat)??shoreOf(arena.city)){
     const dx=boat.p.x-wall[0],dz=boat.p.z-wall[1]
     if(Math.abs(dx*wall[4]-dz*wall[5])>wall[2]+reach||Math.abs(dx*wall[5]+dz*wall[4])>wall[3]+reach)continue
     const depth=intrusion(boat,wall)
@@ -181,12 +182,12 @@ function fenders(boat){
 function candidates(arena,boat){
   const {physics}=arena,{s,make,yaw,p}=boat
   const cos=Math.abs(Math.cos(yaw)),sin=Math.abs(Math.sin(yaw))
-  middle.set(p.x,WATER+make.tall*.5,p.z)
+  middle.set(p.x,WATER+(boat.raise||0)+make.tall*.5,p.z)
   half.set((s.x*cos+s.z*sin)*.5+1,make.tall*.5+1.5,(s.x*sin+s.z*cos)*.5+1)
   found.length=0
   physics.scene.collidersWithAabbIntersectingAabb(middle,half,c=>{
     const owner=physics.targets.get(c.handle)
-    if(owner&&owner!==boat&&(solidKinds[owner.kind]||owner.military&&owner.body)&&!owner.under)found.push(c)
+    if(owner&&owner!==boat&&(solidKinds[owner.kind]&&!owner.rubble||owner.military&&owner.body)&&!owner.under)found.push(c)
     return true
   })
   return found
@@ -221,7 +222,7 @@ function contact(arena,boat,owner,collider,depth){
     n.normalize()
     depth=Math.min(depth,.3)
   }
-  if(owner.kind==='bridge')return againstBridge(arena,boat,owner,collider,depth)
+  if(owner.kind==='bridge'||owner.kind==='structure')return againstBridge(arena,boat,owner,collider,depth)
   // The ramp of a landing craft is a body of its own, and shows its own holes.
   const skin=owner
   if(owner.ship)owner=owner.ship
@@ -259,7 +260,8 @@ function againstBridge(arena,boat,u,collider,depth){
   }
   const ram=helm.ram??={kind:'boat',active:true,mass:0},pace=Math.max(3.6,speed),blow=at.clone(),out=n.clone()
   ram.mass=2*energy/(pace*pace)
-  bridgeImpact(arena,u,ram,blow,out,pace)
+  if(u.kind==='structure')arena.structures?.ram(u,ram,blow,out,pace)
+  else bridgeImpact(arena,u,ram,blow,out,pace)
   at.copy(blow)
   n.copy(out)
   const broke=!arena.physics.targets.has(collider.handle)||!u.standing

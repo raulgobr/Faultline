@@ -1,7 +1,7 @@
 import {vec,UP,clamp,TOOLS,MAT} from './common.js'
 import {resolveContact} from './outcomes.js'
 
-const noBreak=new Set(['tower','ground','ruin','bridge','boat','falling','section'])
+const noBreak=new Set(['tower','ground','ruin','bridge','boat','falling','section','structure'])
 const timber=new Set(['tree','bench','picnic','desk'])
 const steel=new Set(['lamp','lantern','bin','rack','fence','shelter','basket','sign','bridge','boat','chair'])
 const swingAxis=vec(),lateral=vec(),vertical=vec()
@@ -16,6 +16,9 @@ function material(hit){
     mat===MAT.LOUVER||mat===MAT.VENT)return 'metal'
   return 'concrete'
 }
+
+// Metres in front of the eyes, longer with the upgrade.
+export const reachOf=(arena,tool)=>tool.reach*(arena.perks?.reach??1)
 
 // Both the reticle and the blade stop at the first solid. A downswing
 // passes through a series of adjacent directions on the simulation clock,
@@ -48,6 +51,8 @@ function touch(arena,m,hit,dir){
     if(obj.kind!=='tank'&&obj.kind!=='apc')arena.response?.damage?.(obj,p,saw?1.1:heavy?6:1,force)
   }else if(hit.fitting){
     arena.indoors.strike(hit,force,saw?.12:heavy?.6:.2)
+  }else if(obj.kind==='structure'){
+    arena.structures?.blade(hit,energy,force)
   }else if(!noBreak.has(obj.kind)){
     if(obj.vehicle){
       if(heavy&&!obj.wrecked)arena.damageVehicle(obj,p,hit.normal,.064)
@@ -67,7 +72,7 @@ function touch(arena,m,hit,dir){
     }
   }
   const normal=hit.normal||force.clone().negate()
-  arena.emit('bladeHit',p.clone(),energy,normal,{kind:m.kind,material:m.material})
+  arena.emit('bladeHit',p.clone(),energy,normal,{kind:m.kind,material:m.material,person:hit.person??null})
 }
 
 function cast(arena,m,eye,dir,range,yaw,pitch){
@@ -103,7 +108,7 @@ function followSwing(arena,m,tool,eye,dir,previous){
     const u=lo+(hi-lo)*i/n,t=(u-.5)*2
     const yaw=m.kind==='axe'?.064*t:(m.variant==='reverse'?1:-1)*t*.79
     const pitch=m.kind==='axe'?.043-t*.82:-.09-.097*t
-    const reach=tool.reach*(1-.12*t*t)
+    const reach=reachOf(arena,tool)*(1-.12*t*t)
     if(cast(arena,m,eye,dir,reach,yaw,pitch)){m.struck=true;return}
   }
   if(hi===1&&m.graze){
@@ -133,8 +138,9 @@ function cut(arena,m,eye,dir,fire,tool,weapon,dt){
   if(m.age<.162||arena.cooldowns[weapon]>0||!fire&&m.struck)return
   // A lead tooth and two teeth on the shallow bevel. The whole bar
   // shares one contact interval, even if a target lies on both traces.
-  if(cast(arena,m,eye,dir,tool.reach,0,-.08)||cast(arena,m,eye,dir,tool.reach,0,0)||
-    cast(arena,m,eye,dir,tool.reach*.97,0,-.17)){
+  const reach=reachOf(arena,tool)
+  if(cast(arena,m,eye,dir,reach,0,-.08)||cast(arena,m,eye,dir,reach,0,0)||
+    cast(arena,m,eye,dir,reach*.97,0,-.17)){
     m.struck=true
     arena.cooldowns[weapon]=tool.cooldown
   }

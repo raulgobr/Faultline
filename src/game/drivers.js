@@ -1,6 +1,8 @@
 import {vec,seeded} from './common.js'
 import {CENTRAL,NORTH,landAt,WATER} from './world.js'
+import {cell} from './crowd-grid.js'
 import {pavement} from './crowd-routing.js'
+import {blame} from './score.js'
 
 // Keep the same civilian identity as it changes from a handful of fields
 // in the vehicle to an actor in the crowd. Empty cars have no such record.
@@ -18,7 +20,7 @@ function loss(arena,car,cause){
   const person=car.driver
   person.dead=true
   person.cause=cause
-  arena.score?.casualty?.(person)
+  blame(arena,car.unpaid,()=>arena.score?.casualty?.(person))
   arena.emit?.('casualty',car.p.clone(),1)
 }
 
@@ -53,10 +55,11 @@ function exitPoint(arena,car){
     const distance=car.s.x*.5+.81
     across.set(side,0,0).applyQuaternion(car.q)
     const spot=door.clone().addScaledVector(across,distance)
-    // The street crowd has routes on the two islands. A harbor deck,
-    // rooftop or ferry turnaround is not a sidewalk on the nearest shore.
+    // The street crowd has routes on the two islands and in the districts on
+    // the shores. A harbor deck, rooftop or ferry turnaround is not a sidewalk
+    // on the nearest shore.
     const land=landAt(spot.x,spot.z,2.1)
-    if(land!==CENTRAL&&land!==NORTH)continue
+    if(!land||land!==CENTRAL&&land!==NORTH&&!arena.crowd.blocks?.get(cell(spot.x,spot.z))?.shore)continue
     spot.y=pavement(spot.x,spot.z,arena.craters)
     if(Math.abs(spot.y-(car.p.y-car.s.y*.5))>.52)continue
     if(arena.crowd.exitBlocked(spot,.5,car))continue

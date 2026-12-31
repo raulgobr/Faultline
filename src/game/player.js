@@ -1,13 +1,16 @@
 import {vec,rot,clamp,FORWARD,TOOLS} from './common.js'
 import {clearAerial} from './navigation.js'
+import {weight} from './gravity.js'
 import {attachGrapple,followGrapple} from './grapple.js'
-import {onLand} from './world.js'
+import {HARBOR,limitToLand,onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
 import {board,alight,bearing} from './pilot.js'
 import {toggleMask,easeMask,maskShare} from './mask.js'
 
 // Radians per second at which X still keeps up with what crosses the view.
 const KEEPS_UP=3
+// Metres per second ahead after a jump out of an aircraft, and how high one can fly.
+const GLIDE=9,CEILING=232
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
 
 // Keys that mean nothing to somebody who sits in a vehicle.
@@ -40,6 +43,7 @@ export class Player {
     this.yaw=-.335
     this.pitch=-.28
     this.flying=true
+    this.gliding=false
     this.tether=null
     this.grounded=false
     this.dx=this.dy=0
@@ -90,7 +94,8 @@ export class Player {
       else if((key==='Fire'||key==='Enter')&&!this.craft.armed&&TOOLS[this.weapon]?.reach)ui.notify('Blades stay stowed in vehicles')
     }
     if(key.startsWith('Digit')){
-      const index=Number(key.slice(5))-1
+      // The key 0 lies to the right of 9: it is the tenth tool.
+      const index=(Number(key.slice(5))+9)%10
       if(!TOOLS[index]||this.weapon===index)return
       arena.melee=null
       this.weapon=index
@@ -114,7 +119,7 @@ export class Player {
       if(!this.flying||this.grounded)this.velocity.y=14
       this.flying=true
     }else if(key==='KeyQ'){
-      const hit=arena.physics.ray(this.eye,this.dir,290,arena.held)
+      const hit=arena.physics.ray(this.eye,this.dir,290*(arena.perks?.grapple??1),arena.held)
       if(!hit){this.tether=null;ui.notify('Aim at a surface to grapple');return}
       this.anchor=attachGrapple(hit)
       // Recheck the exact attachment when one half-lane is torn away,
@@ -176,7 +181,7 @@ export class Player {
     const forward=held('KeyW')-held('KeyS')-input.stickY
     const ascend=held('Space')-(this.waterGuard?0:held('KeyC'))
     const sprint=held('ShiftLeft')||held('ShiftRight')
-    const speed=this.flying?(sprint?57:22):(sprint?15:7.8)
+    const speed=this.flying?(sprint?57:22)*(arena.perks?.speed??1):(sprint?15:7.8)
     const v=this.velocity
     // A step or a rising terrace can lift the character. It contributes
     // to the measured speed for that frame, never to a second jump.
@@ -188,7 +193,13 @@ export class Player {
     const desired=vec(side,0,-forward).applyAxisAngle(vec(0,1,0),this.yaw)
     if(this.flying)desired.y=ascend
     desired.clampLength(0,1).multiplyScalar(speed)
-    if(this.tether)desired.multiplyScalar(.72).add(this.tether.clone().sub(this.eye).setLength(57))
+    // Down from an aircraft with open arms, until a key is pressed or the feet touch.
+    if(this.gliding){
+      this.gliding=this.flying&&!this.grounded&&!side&&!forward&&!ascend
+      if(this.gliding)desired.set(-Math.sin(this.yaw)*GLIDE,-GLIDE*.62,-Math.cos(this.yaw)*GLIDE)
+    }
+    if(this.eye.y>CEILING)desired.y=Math.min(desired.y,-14)
+    if(this.tether)desired.multiplyScalar(.72).add(this.tether.clone().sub(this.eye).setLength(57*(arena.perks?.grapple??1)**.5))
     if(this.waterRescue>0){
       v.y=Math.max(0,v.y)
       desired.y=Math.max(this.eye.y<2.5?7.2:0,desired.y)
@@ -196,7 +207,10 @@ export class Player {
     const mix=1-Math.exp(-dt*(this.tether?10:this.flying?6.6:14))
     v.x+=(desired.x-v.x)*mix
     v.z+=(desired.z-v.z)*mix
-    v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*dt)
+    v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*weight*dt)
+    // Aircraft fly on over the open water for a while. Whoever leaves one there is put
+    // back to the edge of the world first: that jump must not count as speed below.
+    limitToLand(this.eye,HARBOR,1)
     const previous=this.eye.clone(),requestedY=v.y
     this.grounded=arena.physics.move(this.eye,v.clone().multiplyScalar(dt))
     // Let a broken deck drop away first. Recover below road level, then

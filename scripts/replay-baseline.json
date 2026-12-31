@@ -1,23 +1,23 @@
 {
-  "version": "0.10.0",
+  "version": "0.11.0",
   "contact": {
-    "impacts": 53,
+    "impacts": 56,
     "chips": 39,
-    "breaks": 14,
+    "breaks": 17,
     "slabs": 11,
-    "loose": 3,
-    "bays": 41,
-    "buildings": 6,
+    "loose": 6,
+    "bays": 42,
+    "buildings": 5,
     "floors": 33,
     "bestChain": 2,
-    "piles": 25
+    "piles": 24
   },
   "measured": {
-    "rise": 2.12,
-    "up": 5.15,
+    "rise": 2.04,
+    "up": 5.52,
     "width": 4.32,
-    "longest": 4.15,
-    "crashes": 41,
-    "pieces": 219
+    "longest": 2.62,
+    "crashes": 42,
+    "pieces": 215
   }
 }

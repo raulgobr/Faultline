@@ -1,10 +1,13 @@
 import {TAU} from './game/common.js'
+import {TINT} from './hud-marks.js'
 
 // Everything small that the map draws on top of the city: places, vehicles,
 // units and broken bridges. The legend uses the same code, so it always shows
 // what is really on the map.
 export const color={player:'#65ecff',target:'#ffaf32',fire:'#ff872c',enemy:'#ff515c',rescue:'#64e8b3',
-  park:'#8ae2a6',hospital:'#ff9c99',housing:'#afc8ff',market:'#ffd283',civic:'#c6abff',petrol:'#e6f04f',ride:'#65ecff'}
+  park:'#8ae2a6',hospital:'#ff9c99',housing:'#afc8ff',market:'#ffd283',civic:'#c6abff',petrol:'#e6f04f',ride:'#65ecff',
+  stop:'#ffe27a',train:'#ffd23b',anchor:'#8fcdf0',crane:'#ffbe7a',box:'#ffbe7a',drop:'#ffbe7a',works:'#ffbe7a',bolt:'#ffe66b',plane:'#b5d8ff',
+  pad:'#b5d8ff',star:'#c4d08c',mast:'#c4d08c',gate:'#f0a98a',wheel:'#ffa3d7',spire:'#dfe6ea',flag:'#dfe6ea'}
 export const stateColor={Open:'#67dbc6',Damaged:'#f5ad55',Closed:'#ff695e'}
 export const lost='#aab0b1'
 const ink='#071928'
@@ -61,15 +64,85 @@ const glyphs={
   car(c,tint){
     rect(c,0,1,10.4,3,ink);shape(c,[[-3.6,-.2],[-2.2,-3.2],[2.2,-3.2],[3.9,-.2]],ink)
     for(const x of [-3,3])circle(c,x,2.9,1.55,ink,tint,.8)
-  }
+  },
+  helicopter(c){
+    circle(c,-.8,.9,2.9,ink);rect(c,3.2,.5,5,1.3,ink);rect(c,5.6,-.6,1.3,3.2,ink)
+    rect(c,-.8,-3.4,10.6,1.3,ink);rect(c,-.8,-2.4,1.2,2,ink);rect(c,-1,4.6,6.4,1.1,ink)
+  },
+  jet(c){shape(c,[[0,-6.2],[1.2,-1.6],[5.4,2],[5.4,3.4],[1.2,2.4],[2.6,5.2],[-2.6,5.2],[-1.2,2.4],[-5.4,3.4],[-5.4,2],[-1.2,-1.6]],ink)},
+  stop(c,tint){
+    rect(c,0,-.6,7.2,8,ink);rect(c,0,-1.9,5,2.6,tint)
+    for(const x of [-2,2])circle(c,x,1.8,.85,tint)
+    for(const s of [-1,1])road(c,s*2,3.4,s*1.7,2,1.3,ink)
+  },
+  anchor(c){
+    circle(c,0,-3.8,1.4,null,ink,1.3);rect(c,0,.9,1.5,7.6,ink);rect(c,0,-1.1,5,1.3,ink)
+    c.beginPath();c.arc(0,.6,4.1,.15,Math.PI-.15);c.lineWidth=1.6;c.strokeStyle=ink;c.stroke()
+  },
+  crane(c){rect(c,-1.6,.6,1.9,9.4,ink);road(c,-5,-3.4,10.4,0,1.6,ink);road(c,3.4,-3.4,0,4.6,1,ink);rect(c,3.4,2.1,2.6,2.2,ink);rect(c,-1.6,5,5,1.2,ink)},
+  box(c,tint){rect(c,0,.4,10,6.6,ink);for(const x of [-2.6,0,2.6])rect(c,x,.4,.9,4.4,tint)},
+  drop(c){shape(c,[[0,-5.6],[2.9,-.8],[-2.9,-.8]],ink);circle(c,0,1.4,3.6,ink)},
+  works(c){shape(c,[[-5.2,4.4],[-5.2,-.6],[-2,1.2],[-2,-.8],[1.2,1],[1.2,-4.8],[3.8,-4.8],[4.4,4.4]],ink)},
+  bolt(c){shape(c,[[1.6,-6],[-3.8,1],[-.5,1],[-1.6,6],[3.8,-1.2],[.6,-1.2]],ink)},
+  plane(c){shape(c,[[0,-6],[1.1,-2],[5.8,1.4],[5.8,2.8],[1.1,1.2],[.9,3.8],[2.4,5.4],[-2.4,5.4],[-.9,3.8],[-1.1,1.2],[-5.8,2.8],[-5.8,1.4],[-1.1,-2]],ink)},
+  pad(c){for(const x of [-2.7,2.7])rect(c,x,0,1.8,9,ink);rect(c,0,0,5,1.8,ink)},
+  star(c){
+    shape(c,Array.from({length:10},(_,i)=>{
+      const a=i*Math.PI/5-Math.PI/2,r=i%2?2.5:5.8
+      return [Math.cos(a)*r,Math.sin(a)*r]
+    }),ink)
+  },
+  mast(c){
+    road(c,0,-1.6,-2.6,6.6,1.3,ink);road(c,0,-1.6,2.6,6.6,1.3,ink);circle(c,0,-2.4,1.5,ink)
+    for(const s of [-1,1]){c.beginPath();c.arc(0,-2.4,4.4,s>0?-.8:Math.PI-.8,s>0?.8:Math.PI+.8);c.lineWidth=1.2;c.strokeStyle=ink;c.stroke()}
+  },
+  gate(c){rect(c,0,-3.6,11,1.7,ink);rect(c,0,-.8,8.4,1.3,ink);for(const x of [-2.9,2.9])rect(c,x,1,1.7,8.4,ink)},
+  wheel(c){
+    circle(c,0,-.8,4.4,null,ink,1.4)
+    for(let i=0;i<3;i++)road(c,-4.4*Math.cos(i*1.047),-.8-4.4*Math.sin(i*1.047),8.8*Math.cos(i*1.047),8.8*Math.sin(i*1.047),.8,ink)
+    road(c,0,-.8,-2.8,6.2,1.2,ink);road(c,0,-.8,2.8,6.2,1.2,ink)
+  },
+  spire(c){shape(c,[[0,-6],[2.4,-1.8],[-2.4,-1.8]],ink);rect(c,0,1.4,3.6,6.8,ink);rect(c,0,4.6,6.4,1.4,ink)},
+  flag(c){rect(c,-2.8,.4,1.5,10,ink);shape(c,[[-2.4,-4.6],[4.6,-2.4],[-2.4,.2]],ink)}
 }
-const rides={tank:'tank',apc:'tank',boat:'boat'}
+const rides={tank:'tank',apc:'tank',boat:'boat',helicopter:'helicopter',jet:'jet',fighter:'jet'}
+// The words that the builders of the districts use for their places, by the
+// picture that stands for them. Anything else gets a flag.
+const pictures=new Map(Object.entries({
+  anchor:'jetty pier dock quay harbor harbour ferry berth marina slip slipway boat port ship wharf waterfront boardwalk',crane:'crane gantry',
+  box:'container warehouse depot store cargo freight stack',drop:'fuel tank oil gas refuel',
+  works:'works refinery factory plant industry kiln mill column flare chimney scrap brewery',
+  bolt:'power substation turbine transformer dynamo electric switchyard reactor cooling',
+  plane:'runway airport hangar apron terminal plane jet arrivals',pad:'helipad heliport',
+  star:'headquarters barracks fort bunker battery armory army guard base military magazine range police parade obstacle motor',
+  mast:'mast radar antenna radio beacon signal',gate:'gate arch temple shrine pagoda',
+  wheel:'wheel ferris ride fair carousel coaster amusement arcade attraction heron plummet',flag:'bowl stadium',
+  spire:'tower lighthouse light clock watertower church chapel monument steeple statue',
+  market:'market shop stall food restaurant mall cafe bakery diner supermarket lane',housing:'housing house home villa hotel suburb homes farm',
+  civic:'civic school library hall museum theatre theater bank cinema courthouse court customs',hospital:'hospital clinic rescue',
+  park:'park garden lake beach playground pitch golf square plaza pond wood orchard',stop:'stop train tram'
+}).flatMap(([picture,list])=>list.split(' ').map(kind=>[kind,picture])))
+function lookUp(words){
+  for(const word of words.toLowerCase().split(/[^a-z]+/)){
+    const picture=pictures.get(word)??pictures.get(word.replace(/s$/,''))
+    if(picture)return picture
+  }
+  return null
+}
+// Kinds that say nothing about the look of a place. Its name says more.
+const VAGUE=new Set(['place','landmark','crowd','yard',''])
+export function pictureOf(kind='',name=''){
+  if(glyphs[kind]&&!rides[kind])return kind
+  const own=VAGUE.has(kind)?null:lookUp(kind)
+  return own??lookUp(name)??(kind==='landmark'?'spire':'flag')
+}
 
 export const gone=place=>place.tower?!place.tower.rows.length:place.station?.alive===false
+export const tintOf=place=>gone(place)?lost:color[place.kind]??color[pictureOf(place.kind,place.name)]??color.flag
 // All labels use CSS pixels. Their hit areas use the same positions, even
 // on a high-DPI phone or when the player opens a tighter view of a bridge.
 export function symbol(c,place,x,y,r){
-  const out=gone(place),tint=out?lost:color[place.kind]||'#fff'
+  const out=gone(place),tint=tintOf(place)
   // Square badges are yours to take, round ones are places.
   if(place.kind==='ride'){
     rect(c,x,y,2*r+1.6,2*r+1.6,ink)
@@ -78,7 +151,46 @@ export function symbol(c,place,x,y,r){
   if(r<4.2)return
   c.save();c.translate(x,y);c.scale(r/8,r/8)
   if(out)cross(c,3,2,ink)
-  else (glyphs[place.kind==='ride'?rides[place.ride?.kind]??'car':place.kind]??glyphs.civic)(c,tint)
+  else glyphs[place.kind==='ride'?rides[place.ride?.kind]??'car':pictureOf(place.kind,place.name)](c,tint)
+  c.restore()
+}
+// A goal of a mission or whatever else a system points at. `r` is its size.
+export function goal(c,x,y,r,tone){
+  const tint=TINT[tone]??TINT.info
+  c.save();c.translate(x,y);c.scale(r/8,r/8)
+  shape(c,[[0,-10],[10,0],[0,10],[-10,0]],ink)
+  shape(c,[[0,-7.8],[7.8,0],[0,7.8],[-7.8,0]],tint)
+  circle(c,0,0,2.6,ink)
+  c.restore()
+}
+// The machine of the seventh star: larger than everything else that hunts you.
+export function walker(c,x,z,k,t=0){
+  circle(c,x,z,(15+Math.sin(t*3)*1.6)*k,'#ff2d3a2e',color.enemy,1.5*k)
+  c.save();c.translate(x,z);c.scale(k,k)
+  circle(c,0,0,10,color.enemy,ink,1.8)
+  c.scale(1.12,1.12)
+  shape(c,[[-3.9,-.6],[-2.6,-4.6],[2.6,-4.6],[3.9,-.6]],ink)
+  for(const [u,v,w] of [[-3,-4.4,6.2],[0,0,6.4],[3,4.4,6.2]])road(c,u,-.8,v-u,w,1.7,ink)
+  rect(c,0,-2.7,3.4,1.1,color.enemy)
+  c.restore()
+}
+export function tornado(c,x,z,k,t=0){
+  c.save();c.translate(x,z);c.scale(k,k)
+  circle(c,0,0,15,'#0b1621a8')
+  for(let i=0;i<3;i++){
+    c.beginPath()
+    const from=-t*(4-i)+i*2
+    c.arc(0,0,4+i*4.4,from,from+4.1)
+    c.lineWidth=2.4;c.strokeStyle=['#ffffff','#cfdbe2','#9fb2bd'][i];c.stroke()
+  }
+  c.restore()
+}
+// Cars of a train from above, `turn` is the way they head.
+export function carriage(c,x,z,turn,long,k){
+  const size=Math.max(1,3.4*k/3)
+  c.save();c.translate(x,z);c.rotate(turn)
+  rect(c,0,0,long+1.2*k,3*size+1.4*k,ink)
+  rect(c,0,0,long,3*size,color.train)
   c.restore()
 }
 
@@ -158,7 +270,12 @@ const samples={
   petrol:c=>symbol(c,{kind:'petrol'},0,0,7.6),
   ride:c=>symbol(c,{kind:'ride',ride:{kind:'tank'}},0,0,7),
   boat:c=>landing(c,{p:here,q:level},.6),
-  bridge:c=>closed(c,0,0,7.2)
+  bridge:c=>closed(c,0,0,7.2),
+  goal:c=>goal(c,0,0,7,'info'),
+  walker:c=>walker(c,0,0,.76),
+  tornado:c=>tornado(c,0,0,.62,.4),
+  flood(c){rect(c,0,0,15,11,'#3d9fc4');for(const y of [-2,2])road(c,-5.5,y,11,0,1.5,'#c8ecf7')},
+  dark(c){rect(c,0,0,15,15,'#5d7584');rect(c,0,0,12.4,12.4,'#0a141d')}
 }
 // One entry of the legend, on a canvas of 20 by 20 units.
 export function legend(c,name){

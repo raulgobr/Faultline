@@ -1,9 +1,11 @@
 import { vec, UP, TOOLS, MAT, clamp, seeded, toVec } from './common.js'
 import {inWorld,onLand,WATER} from './world.js'
+import {closeSystems} from './systems.js'
 import {Craters} from './craters.js'
+import {Mounting,isGround,LOOSE} from './mounting.js'
 import { district } from './district.js'
 import { Physics, gravity, halfExtent, massOf } from './physics.js'
-import { Score, blame } from './score.js'
+import { Score, blame, nobodys } from './score.js'
 import { GuidedCars } from './guided-cars.js'
 import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, TrafficGrid, crashSeverity } from './traffic.js'
@@ -33,6 +35,7 @@ import { Indoors } from './indoors.js'
 import { crushInside } from './indoor-damage.js'
 import { grab, hold, trigger, advanceShots } from './arena-tools.js'
 import { cut, exactHit, advanceWells, blast, shock } from './arena-blast.js'
+import { unstack, unload } from './areas/docks-stacks.js'
 
 // Things thrown out over the water exist as far as the boats go.
 const REACH = 104
@@ -61,7 +64,7 @@ function pace(o){
 
 export class Arena {
   // `deferred` leaves the collision shapes to a caller of `colliders()`.
-  constructor(mode='free', emit=()=>{}, deferred=false) {
+  constructor(mode='free', emit=()=>{}, deferred=false, {areas=false}={}) {
     // Drivers hear the same events as the crowd and the loudspeakers.
     this.emit = (kind,p,size,dir,obj)=>{
       this.alarm?.hear(kind,p,size)
@@ -71,12 +74,15 @@ export class Arena {
     this.time = 0
     this.score = new Score(mode)
     this.physics = new Physics()
-    this.city = district()
+    this.city = district({areas})
+    this.areas=this.city.areas
     this.bridges=this.city.bridges
     this.cars = traffic(this.city)
-    this.trafficGrid = new TrafficGrid(car=>this.activate(car))
+    this.trafficGrid = new TrafficGrid(car=>this.activate(car),this.city)
     this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
+    // Trees, lamps and benches stand where they are until activate() frees them.
+    for(const o of this.city.props)o.rooted=!(o.active||o.vehicle||o.military||o.rubble)
     openStations(this)
     this.lamps = this.city.props.filter(a=>a.kind==='lamp')
     updateSignals(this.lamps,0)
@@ -106,29 +112,27 @@ export class Arena {
     this.indoors=new Indoors(this)
     launchFleet(this)
     this.landings=[]
-    if(!deferred)this.setupColliders()
+    if(!deferred)this.setupColliders(areas===true)
   }
 
-  setupColliders() { for(const _ of this.colliders()); }
+  // A test that builds one district wants it solid at once. With the whole
+  // world the far shores follow while the game runs, see mounting.js.
+  setupColliders(later=false) {
+    for(const _ of this.colliders());
+    if(!later)this.physics.mounting?.finish()
+  }
 
   // Yields between buildings and vehicles, so a menu can stay responsive.
   *colliders() {
-    const ph = this.physics
+    const ph = this.physics,mounting=ph.mounting=new Mounting(ph)
     if(this.city.expanded)ph.expandHarbor()
-    const ground = {kind:'ground'}
-    for (const a of this.city.fixed) {
-      // Raised walkways and the low plinth in the open plaza.
-      if (a.mat===MAT.PAVING || (a.mat===MAT.CONCRETE && a.s.x>=1 && a.p.y>.25 && a.p.y<1 && a.s.z>1)) {
-        this.craters.mount(a,ground)
-      }
-    }
+    for (const a of this.city.fixed) if(isGround(a))mounting.add('ground',a)
     for (const b of this.city.towers) {
       b.kind = 'tower'
-      ph.rebuild(b)
-      yield
+      if(mounting.add('tower',b))yield
     }
     let count=0
-    for (const a of this.city.props) { ph.mount(a); if(++count%64===0)yield }
+    for (const a of this.city.props) if(mounting.add('prop',a)&&++count%64===0)yield
     for (const a of this.petrol??[]) for (const o of a.pieces) ph.mount(o)
     for (const car of this.cars) { ph.attach(car,true); if(++count%64===0)yield }
     ph.guides=new GuidedCars(ph,this.cars)
@@ -176,6 +180,8 @@ export class Arena {
 
   // Whoever pushed a body last answers for what it hits.
   kick(obj,impulse,point) {
+    // The rails hold a train until a push is strong enough, see train-wreck.js.
+    if(obj.rail)return obj.rail.push(obj,impulse,point)
     obj.unpaid=!!this.unpaid
     obj.body.applyImpulseAtPoint(impulse,point,true)
     // Thin sheets have very little inertia about one axis. Limit rotation
@@ -185,11 +191,16 @@ export class Arena {
     if(spin.lengthSq()>cap*cap)obj.body.setAngvel(spin.setLength(cap),true)
   }
 
-  shock(p,reach,strength,source){shock(this,p,reach,strength,source)}
+  shock(p,reach,strength,source){
+    this.physics.mounting?.reach(p,reach+LOOSE,true)
+    shock(this,p,reach,strength,source)
+  }
   dropIslands(b,islands,chain,span=null){return dropIslands(this,b,islands,chain,span)}
 
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
+    if(chain?.unpaid&&!this.unpaid)return blame(this,true,()=>this.wound(b,tiles,p,source,chain,isolated))
+    b.unpaid=!!this.unpaid
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
     for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
@@ -272,16 +283,23 @@ export class Arena {
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
-    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat') return
+    if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure'&&!obj.rubble) return
+    this.physics.mounting?.reach(obj.p,LOOSE)
+    if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
+    obj.rooted=false
+    if(this.unpaid)obj.unpaid=true
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
     }
     // What was wedged in a pile has been knocked loose again.
-    if(this.wedged?.delete(obj)&&obj.rubble)countRubble(this,obj)
+    if(this.wedged?.delete(obj)&&obj.rubble)obj.kind==='structure'?this.structures?.wrecks.add(obj):countRubble(this,obj)
     obj.pile=null
     this.active.add(obj)
     if(obj.station)loosen(this,obj)
+    // A hydrant or a street cabinet comes off its pipe or its cable.
+    obj.uprooted?.(obj)
+    if(obj.above)unload(this,obj)
   }
 
   remove(obj) {
@@ -308,6 +326,8 @@ export class Arena {
   damageVehicle(obj,p,normal,severity) {
     if(obj.wrecked || !obj.body || severity<.045)return
     this.activate(obj)
+    // Whoever dents it answers for the fire that may follow, see ignite().
+    obj.unpaid=!!this.unpaid
     const amount=Math.min(1-obj.damage,severity)
     if(amount>.01){
       crumple(obj,p,normal,amount)
@@ -336,7 +356,8 @@ export class Arena {
     if(a===this.held || b===this.held)return ram(this,a,b,hit)
     // What a responder's shell broke loose is not the player's doing either,
     // unless the player sends something into it.
-    if((pace(a)>=pace(b)?a:b).unpaid&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+    const [fast,slow]=pace(a)>=pace(b)?[a,b]:[b,a]
+    if((nobodys(this,fast,slow)||this.flood?.carries(fast))&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
       return blame(this,true,()=>this.resolve(a,b,hit))
     }
     if(a.active&&!a.body||b.active&&!b.body)return
@@ -416,16 +437,19 @@ export class Arena {
   land(obj,point,surface,up){land(this,obj,point,surface,up)}
 
   collision(a,b,p,normal,speed,energy,target) {
+    if(a.kind==='structure')return this.structures?.struck(a,b,p,normal,speed,energy)
     if(a.military||a.kind==='bridge'||a.kind==='boat'||a.kind==='tower'||a.kind==='ground'||a.kind==='ruin'||a.kind==='falling')return
     if (!a.active) {
       // Mounted props and guided traffic begin with infinite solver mass.
       // Carry momentum from the first substantial impact into the freed body.
-      if(energy<(a.vehicle?4:a.kind==='tree'?3:.8)||!a.collider)return
+      if(energy<(a.hold??(a.vehicle?4:a.kind==='tree'?3:.8))||!a.collider)return
       this.activate(a)
       const impulse=Math.min(a.mass*speed,2*energy/speed)
       this.kick(a,normal.clone().multiplyScalar(impulse),p)
       if(!a.hit&&!a.vehicle)this.award(p,60)
       a.hit=true
+      // Whatever it knocks over next is not the player's doing either.
+      if(this.unpaid)a.unpaid=true
     }
     if (!a.body)return
     if (a.kind==='section') {
@@ -468,6 +492,7 @@ export class Arena {
   step(dt,{origin,dir,weapon=0,fire=false,rate=1}) {
     if (this.score.ended) return
     this.viewer=origin
+    this.physics.mounting?.step(this)
     this.time+=dt
     this.response?.step(dt,origin)
     for (let i=0;i<this.cooldowns.length;i++) this.cooldowns[i]=Math.max(0,this.cooldowns[i]-dt)
@@ -485,7 +510,7 @@ export class Arena {
     this.rebuild()
     this.indoors?.step(dt)
     if (this.held) this.hold(origin,dir,dt,1/rate)
-    updateSignals(this.lamps,this.time)
+    updateSignals(this.lamps,this.time,this.power,this.physics.steps)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null
@@ -500,7 +525,7 @@ export class Arena {
     }
     for(const a of this.active){
       if(a.body.isSleeping()){
-        a.beforeV=null
+        if(a.beforeV!==null)a.beforeV=null
         continue
       }
       const v=a.body.linvel()
@@ -526,6 +551,13 @@ export class Arena {
     if(this.falling.length)this.unsettled=this.time+2
     for (const a of this.active) {
       const resting=a.body.isSleeping()
+      // Most of the rubble has lain still since the last step. Its place is
+      // known and nothing but time can still do anything to it.
+      if(resting&&a.resting){
+        if(a.driver&&a.occupied)advanceDriver(this,a)
+        if(a.kind==='section'&&!a.submerged&&this.time>a.breakAt)this.split(a)
+        continue
+      }
       if(!resting&&a.crushed&&a.beforeV&&!a.thrown&&a!==this.held){
         // Intersecting slabs can receive a large separation impulse when
         // their supporting floor vanishes. Keep the positional correction,
@@ -539,7 +571,7 @@ export class Arena {
         }
       }
       else if(!resting&&a.beforeV&&!a.thrown&&!a.military&&a!==this.held&&this.time<this.unsettled)settle(a)
-      if(!resting||!a.resting)this.physics.read(a)
+      this.physics.read(a)
       if(resting && a.vehicle)a.velocity=0
       a.resting=resting
       if(a.p.y<WATER&&a!==this.held&&!a.submerged&&!onLand(a.p.x,a.p.z)){
@@ -562,11 +594,13 @@ export class Arena {
     for (const [a,b,contact] of contacts)this.resolve(a,b,contact)
     this.rebuild()
     playerTraffic?.finish(this,player)
+    if(this.systems)for(let i=0;i<this.systems.length;i++)this.systems[i].step?.(dt)
     if(this.crowd?.people)advanceHazards(this,dt)
   }
 
   dispose() {
     if(!this.physics)return
+    closeSystems(this)
     this.indoors?.dispose()
     this.physics.dispose()
     releaseDispatch(this)

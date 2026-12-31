@@ -7,11 +7,23 @@ import {berths,vesselParts} from './vessels.js'
 // water shader read what it wrote.
 //   x = cx + ax sin(p)   z = cz + az sin(turns p + lead)   p = rate t + start
 // `half` holds half the length and half the beam of the hull.
+//
+// No boat passes under a bridge or over a dam, so these cut the water into six
+// parts, and every boat stays in its own: south-west, south-west, north-east and
+// south-east of the island.
 export const courses=[
-  {kind:'ferry',cx:0,ax:240,cz:300,az:22,turns:2,lead:0,rate:.024,start:.4,half:[21,5.2]},
-  {kind:'launch',cx:-375,ax:88,cz:235,az:110,turns:1,lead:Math.PI/2,rate:.062,start:2.1,half:[9,2.4]},
-  {kind:'tug',cx:375,ax:86,cz:-265,az:130,turns:1,lead:Math.PI/2,rate:.030,start:4.4,half:[10,3.6]},
-  {kind:'ferry',cx:375,ax:84,cz:180,az:140,turns:1,lead:-Math.PI/2,rate:.042,start:1.2,half:[21,5.2]}
+  {kind:'ferry',cx:-170,ax:195,cz:365,az:45,turns:2,lead:0,rate:.029,start:.4,half:[21,5.2]},
+  {kind:'launch',cx:-349,ax:78,cz:195,az:105,turns:1,lead:Math.PI/2,rate:.062,start:2.1,half:[9,2.4]},
+  {kind:'tug',cx:349,ax:78,cz:-285,az:130,turns:1,lead:Math.PI/2,rate:.030,start:4.4,half:[10,3.6]},
+  {kind:'ferry',cx:355,ax:72,cz:185,az:150,turns:1,lead:-Math.PI/2,rate:.040,start:1.2,half:[21,5.2]}
+]
+// The same for the wide water outside: up the west channel behind Northbank, the
+// bays in the north-east, and beyond the dams in the south-west and south-east.
+export const outerCourses=[
+  {kind:'ferry',cx:-349,ax:78,cz:-400,az:430,turns:1,lead:Math.PI/2,rate:.020,start:2.6,half:[21,5.2]},
+  {kind:'launch',cx:560,ax:170,cz:-760,az:105,turns:1,lead:Math.PI/2,rate:.048,start:.9,half:[9,2.4]},
+  {kind:'tug',cx:-560,ax:150,cz:672,az:86,turns:1,lead:Math.PI/2,rate:.030,start:5.2,half:[10,3.6]},
+  {kind:'launch',cx:555,ax:160,cz:672,az:84,turns:1,lead:Math.PI/2,rate:.050,start:3.7,half:[9,2.4]}
 ]
 // Writes x, z and the velocity in metres per second of one boat. Every boat
 // carries a clock of its own: slow the clock and the boat falls behind on its
@@ -25,8 +37,9 @@ export function courseAt(c,clock,out,k=0){
   return out
 }
 // Everything that floats and has a place of its own: what is under way on a
-// course, then what lies at a berth. The number of a boat is its place here.
-export const vessels=[...courses,...berths]
+// course, then what lies at a berth, then the outer waters. The number of a boat
+// is its place here.
+export const vessels=[...courses,...berths,...outerCourses]
 // The way of a new vessel along the quay to its berth, like courseAt(). It slows
 // down evenly and slides sideways to the wall at the end. Returns whether it has
 // arrived. out[4] and out[5] are the direction of the bow.

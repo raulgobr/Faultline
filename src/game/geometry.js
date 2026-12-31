@@ -15,10 +15,17 @@ import {floraShapes,growForest,speciesNames,twigUV} from './flora.js'
 import {furnitureShapes} from './street-furniture.js'
 import {sculptureShapes} from './sculptures.js'
 import {fighterShapes} from './fighter-mesh.js'
+import {bossShapes} from './boss-mesh.js'
 import {wreckShapes} from './fighter-wreck.js'
 import {truckShapes} from './army-truck.js'
+import {fortShapes} from './areas/fort-shapes.js'
 import {gateShapes} from './openings.js'
+import {refineryShapes} from './areas/refinery-shapes.js'
+import {hillShapes} from './areas/hills-shapes.js'
 import {roomShapes} from './furniture-shapes.js'
+import {powerShapes} from './areas/power-lines.js'
+import {pierShapes} from './areas/pier-shapes.js'
+import {airportShapes} from './areas/airport-mesh.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -77,13 +84,14 @@ export function personMeshes(){
 // The models that take longest, one by one, so that a page can paint in
 // between. Each of them is built once and kept for geometry().
 const styles=Object.keys(specs)
-export const modelCount=speciesNames.length+styles.length+5
+export const modelCount=speciesNames.length+styles.length+6
 export function* buildModels(){
   while(growForest())yield
   cabShapes();yield
   for(const name of styles){coach(name);yield}
   personMeshes();yield
   fighterShapes();yield
+  bossShapes();yield
   wreckShapes();yield
   roomShapes();yield
 }
@@ -97,7 +105,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...powerShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...refineryShapes(),...fortShapes(),...hillShapes(),...pierShapes().shapes,...airportShapes(),...bossShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'

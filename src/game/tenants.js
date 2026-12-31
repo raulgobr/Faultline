@@ -16,7 +16,7 @@ const spread=(seats,n)=>seats.length<=n?seats:seats.filter((_,i)=>Math.floor(i*n
 // Who of this storey sits where, for as long as it stays open.
 export function settle(occupants,s){
   const {b,f,made}=s,bays=occupants?.walls.get(b)?.levels[f]
-  if(!bays||!made?.seats.length)return none
+  if(!bays||!made?.seats.length||occupants.vacant)return none
   const people=bays.flatMap(bay=>bay.people).filter(a=>!a.away&&!a.trip&&!a.detached)
   return spread(made.seats,Math.min(MOST,people.length)).map((seat,i)=>({resident:people[i],seat,storey:s,person:null,chair:null,sofa:null,
     bay:clamp(Math.floor((seat.p.x-b.x+b.w/2)/b.dx),0,b.nx-1)*b.nz+clamp(Math.floor((seat.p.z-b.z+b.d/2)/b.dz),0,b.nz-1),
@@ -46,8 +46,13 @@ const gone=(s,bay)=>!s.row.tiles[bay]?.alive||floorless(s,bay)
 // Is the sofa still there on which this one sat? A piece of the storey, see
 // indoor-pieces.js, or in a storey without collision only its box.
 export const onSofa=({sofa,storey:s,bay})=>!!sofa&&!sofa.gone&&s.b.rows[s.f]===s.row&&!gone(s,sofa.bay??bay)
-// Nobody sits there before the storey is furnished.
-export const tenantsOf=(crowd,s)=>s.made?s.tenants??=settle(crowd.occupants,s):none
+// Nobody sits there before the storey is furnished, and before the residents of
+// the house are known.
+function moveIn({occupants},s){
+  occupants.house(s.b)
+  return settle(occupants,s)
+}
+export const tenantsOf=(crowd,s)=>s.made?s.tenants??=moveIn(crowd,s):none
 // Is this one still in the room?
 export function present(s,t){
   if(t.counted!==s.version)t.lost=gone(s,t.bay)

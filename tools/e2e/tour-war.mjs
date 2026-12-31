@@ -78,9 +78,11 @@ const landings=()=>(__tour.run().arena.landings??[]).map(o=>({...__tour.thing(o)
 export async function bridges(stage){
   const {hands}=stage
   stage.need(await stage.ask(()=>Array.isArray(__tour.run().arena.landings)),'no landing craft')
+  // The south bridge joined the other three with version 0.11.
+  const spans=(await stage.ask(roads)).filter(b=>b.open).map(b=>b.k)
   let down=0
-  for(const k of [1,0,3])if(await breakBridge(stage,k))down++
-  stage.must(down===3,'all three bridges are broken',down+' of 3')
+  for(const k of spans)if(await breakBridge(stage,k))down++
+  stage.must(down===spans.length,'all '+down+' bridges are broken',down+' of '+spans.length)
   await hands.jumpTo(0,60)
   const {time}=await stage.state()
   await stage.stars(5)
@@ -215,7 +217,9 @@ export async function destroy(stage){
   await stage.shoot('landing')
   now=(await stage.state()).counts
   stage.check(down&&now.landing>(before.landing??0),'sank a landing craft',down?'not counted':'still afloat')
-  const left=await stage.ask(orders=>__tour.run().arena.response.units.filter(u=>orders.includes(u.order)&&u.hp>0&&u.aboard).length,cargo)
-  stage.check(!left,'its cargo went down with it')
+  // The deck tips first. What stood on it is lost when the water has closed over the craft.
+  const lost=await stage.until(({left})=>!left,16,'',orders=>
+    ({left:__tour.run().arena.response.units.filter(u=>orders.includes(u.order)&&u.hp>0&&u.aboard).length}),cargo)
+  stage.check(lost,'its cargo went down with it')
   stage.note(Math.round((await stage.state()).time-time)+' s for the craft')
 }

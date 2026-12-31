@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {vec,rot} from '../src/game/common.js'
 import {FrameBudget} from '../src/game/performance.js'
 import {CollapseMotion,displayed} from '../src/game/motion.js'
+import {Arena} from '../src/game/arena.js'
+import {Physics} from '../src/game/physics.js'
 
 test('R022 resolution remains intact under high simulation cost',()=>{
   const b=new FrameBudget()
@@ -84,6 +86,24 @@ test('R023 traffic and debris blend between steps, parked and relocated objects 
   assert.ok(Math.abs(car.p.x-.2)<1e-9)
   motion.frame(view,1)
   assert.ok(displayed(car,view)===car)
+})
+test('Only what can move costs anything when pictures are blended',async()=>{
+  await Physics.ready()
+  const arena=new Arena('free',()=>{}),motion=new CollapseMotion(),view={}
+  const lamp=arena.objects.find(o=>o.kind==='lamp'),kept=[]
+  motion.save=function(o){kept.push(o);CollapseMotion.prototype.save.call(this,o)}
+  motion.frame(view,1)
+  motion.beforeStep(arena)
+  assert.ok(arena.cars.every(car=>kept.includes(car)),'every car is blended')
+  assert.ok(kept.length<arena.objects.length/2&&!kept.includes(lamp),`${kept.length} of ${arena.objects.length} poses kept`)
+  // Once it is loose, a lamp post moves as smoothly as anything else.
+  arena.activate(lamp)
+  motion.beforeStep(arena)
+  const from=lamp.p.x
+  lamp.p.x+=.4
+  motion.frame(view,.5)
+  assert.ok(Math.abs(displayed(lamp,view).p.x-from-.2)<1e-6)
+  arena.dispose()
 })
 
 import {GroundLight} from '../src/game/ground-light.js'

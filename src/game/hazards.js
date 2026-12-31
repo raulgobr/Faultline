@@ -1,13 +1,16 @@
 import {clamp,ID,quat,UP,vec} from './common.js'
 import {WORLD} from './world.js'
 import {crewHeight} from './crowd-person.js'
-import {TILE} from './crowd-grid.js'
+import {TILE,tileKey} from './crowd-grid.js'
 import {swung} from './held-impact.js'
 import {resolveContact} from './outcomes.js'
 
 // Crowd.hitBins contains live feet positions, padded by the capsule radius
 // at cell boundaries. No Rapier colliders or all-pairs scans for pedestrians.
 const edgeCell=Math.ceil(-WORLD.top/TILE)
+// Nobody lives beyond the edge. A body that the solver throws out of a tight spot may
+// have any speed, and without an end the search along its way would not stop.
+const firstCell=v=>Math.max(-edgeCell,Math.floor(v/TILE)),lastCell=v=>Math.min(edgeCell,Math.floor(v/TILE))
 const zero=vec(), travel=vec(), spin=vec(), arm=vec(), speed=vec()
 const center=vec(), spine=vec(), sweep=vec(), half=vec(), inverse=quat()
 const crossed=vec(), gap=vec(), axes=[vec(1),UP,vec(0,0,1)]
@@ -18,10 +21,9 @@ const REACH=1.4
 // Nearly every vehicle and piece of rubble passes nobody at all. Look for
 // feet within reach on the ground plan before any vector maths.
 function someoneNear(grid,p,reach){
-  const x0=Math.floor((p.x-reach)/TILE),x1=Math.floor((p.x+reach)/TILE)
-  const z0=Math.floor((p.z-reach)/TILE),z1=Math.floor((p.z+reach)/TILE)
+  const x0=firstCell(p.x-reach),x1=lastCell(p.x+reach),z0=firstCell(p.z-reach),z1=lastCell(p.z+reach)
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-    const bin=grid.get(x*128+z)
+    const bin=grid.get(tileKey(x,z))
     if(!bin)continue
     for(let i=0;i<bin.length;i++){
       const q=bin[i].p,dx=q.x-p.x
@@ -147,15 +149,16 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
   const testSpeed=vehicle ? .03 : load ? .6 : minSpeed
   if(maxSpeed<testSpeed||!Number.isFinite(maxSpeed))return
   const reach=radius+linear*dt
-  const x0=Math.max(-edgeCell,Math.floor((p.x-reach)/TILE)),x1=Math.min(edgeCell,Math.floor((p.x+reach)/TILE))
-  const z0=Math.max(-edgeCell,Math.floor((p.z-reach)/TILE)),z1=Math.min(edgeCell,Math.floor((p.z+reach)/TILE))
+  const x0=firstCell(p.x-reach),x1=lastCell(p.x+reach),z0=firstCell(p.z-reach),z1=lastCell(p.z+reach)
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-    const bin=crowd.hitBins.get(x*128+z)
+    const bin=crowd.hitBins.get(tileKey(x,z))
     if(!bin)continue
     // A hit takes the person out of this bin, and the last one fills the gap.
     for(let i=bin.length-1;i>=0;i--){
       const a=bin[i]
       if(!a||a.dead||a.p.y>p.y+reach+.4||a.p.y+2.1<p.y-reach)continue
+      // Things that float only push whoever swims beside them.
+      if(crowd.arena.flood?.active&&crowd.arena.flood.depthAt(a.p.x,a.p.z)>.25)continue
       const size=a.style.size
       arm.subVectors(a.p,p)
       arm.y+=crewHeight(a)-.095*size
@@ -174,7 +177,7 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
       }
       if(!fast&&(!load||!pinned(a)))continue
       const power=clamp(speed.length()*.58,3,19)
-      if(obj.route)crowd.arena.score?.excuse?.(a)
+      if(obj.route||!obj.active&&fleeing(crowd.arena))crowd.arena.score?.excuse?.(a)
       if(obj.tyres)obj.tyres.struck=a
       const by=obj.vehicle||obj.military?byVehicle(obj):null
       if(by)thump(crowd,a,obj)
@@ -183,6 +186,9 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
     }
   }
 }
+
+// Whoever is run over on the way out of an earthquake is a victim of that.
+const fleeing=({disasters})=>!!disasters?.run&&!disasters.paid
 
 // Bound the sweep on the ground plan. The sum of the half extents is never
 // shorter than half the diagonal that trace() uses.

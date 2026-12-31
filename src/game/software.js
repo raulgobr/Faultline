@@ -9,7 +9,8 @@ import {NORTH} from './world.js'
 import {CraterMesh} from './crater-mesh.js'
 import { near, drawRound, paintCoat, drawShard, drawBox } from './software-solids.js'
 import { spanModel, drawFloor, drawEarth, drawTower } from './software-city.js'
-import { drawSprites, drawSky, drawImageAt } from './software-sprites.js'
+import { drawSystems, drawFlood } from './software-stage.js'
+import { drawSprites, drawSky, drawImageAt, darkFor, veil } from './software-sprites.js'
 
 const origin=vec()
 const panelCounts=[3,2,2,3,2,4],frameWidths=[.053,.05,.22,.11,.21,.074]
@@ -197,7 +198,7 @@ export class SoftwareRenderer {
 
   releaseRun(){
     this.city=this.world=this.marks=this.order=this.road=this.northRoad=null
-    this.trim=this.slabs=this.view=null
+    this.trim=this.slabs=this.view=this.stage=null
     this.coats.clear()
     this.earth=new CraterMesh()
     if(this.fixed)this.fixed.valid=false
@@ -207,6 +208,7 @@ export class SoftwareRenderer {
     this.fixed.valid=false
     this.road=terrain(city,this.images)
     this.northRoad=city.expanded?terrain(city,this.images,NORTH):null
+    this.stage=null
     this.world=city.fixed.filter(a=>a.fine?false:a.mat===M.FAR||a.p.y>.24||a.s.y>1||a.mat===M.GRASS||a.mat===M.PAVING||a.mat===M.ROAD||a.mat===M.WATER)
     this.marks=city.fixed.filter(a=>a.mat===M.MARK)
     this.trim=new WeakMap()
@@ -424,10 +426,13 @@ export class SoftwareRenderer {
       this.room=null
     }
     this.windowId.fill(0)
+    if(arena.structures)for(const s of arena.structures.list)this.object(arena.structures.view.sketch(s))
     for(const o of arena.objects)this.object(displayed(o,view))
     if(arena.response?.missiles)for(const o of arena.response.missiles)this.object(displayed(o,view))
     for(const o of arena.falling)this.object(displayed(o,view))
     eachAfloat(arena,o=>this.object(displayed(o,view)))
+    drawSystems(this,arena,view)
+    drawFlood(this,arena,view)
     if(arena.crowd)for(const a of arena.crowd.parts){
       this.fading=a.coverage<1?a.coverage*64:0
       this.part(a)
@@ -436,6 +441,8 @@ export class SoftwareRenderer {
     const draw=(p,s,q,color,mat,param,alpha,name)=>this.box(p,s,q,color,mat,param,name)
     this.instances(fx.opaque,draw)
     frame.putImageData(this.image,0,0)
+    const dark=darkFor(view)
+    if(dark)veil(frame,dark.veil,w,h)
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
     this.sky(ctx)
     ctx.drawImage(frame.canvas,0,0)
@@ -449,6 +456,7 @@ export class SoftwareRenderer {
         this.box(p,s,q,color,mat,Math.floor(param),name)
       })
       frame.putImageData(this.image,0,0)
+      if(dark)veil(frame,dark.weapon,w,h)
       ctx.drawImage(frame.canvas,0,0)
     }
   }

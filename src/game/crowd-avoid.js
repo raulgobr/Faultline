@@ -1,6 +1,6 @@
 import {clamp} from './common.js'
-import {CENTRAL,NORTH,limitToLand,localGrid,northGrid} from './world.js'
-import {TILE,tile,cell} from './crowd-grid.js'
+import {keepAshore} from './crowd-streets.js'
+import {TILE,tile,tileKey,cell} from './crowd-grid.js'
 import {SIDE_CLEARANCE} from './crowd-traffic.js'
 import {insertFallen,avoidFallen,blocksWalker,clearFallen,fallenDepth} from './crowd-routing.js'
 import {climbFace,pushOutside} from './crowd-piles.js'
@@ -14,7 +14,7 @@ const PERSON_WIDTH=.79,RELAY=3.8**2
 function insert(grid,p,rx,rz,object){
   const x0=Math.floor((p.x-rx)/TILE),x1=Math.floor((p.x+rx)/TILE)
   const z0=Math.floor((p.z-rz)/TILE),z1=Math.floor((p.z+rz)/TILE)
-  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)grid.add(x*128+z,object)
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)grid.add(tileKey(x,z),object)
 }
 function insertRubble(crowd){
   const {arena,bins,obstacles}=crowd
@@ -199,7 +199,7 @@ const PINCHED=.27
 export function constrain(crowd,a){
   const p=a.p
   let wreck=null
-  limitToLand(p,localGrid(p.z)===northGrid?NORTH:CENTRAL,2)
+  keepAshore(p,2)
   if(crowd.looseObstacles&&!a.dead){
     const bin=crowd.bins.get(tile(p.x,p.z))
     if(bin)for(let i=bin.fixed;i<bin.movers;i++){
@@ -212,6 +212,7 @@ export function constrain(crowd,a){
   if(crowd.pileBounds.length&&!a.dead)climbFace(crowd,a,p)
   const block=crowd.blocks.get(cell(p.x,p.z))
   if(!block)return
+  if(block.solids&&!a.dead)block.solids.keepOut(a,crowd.arena.structures)
   for(const b of block.towers){
     const dx=p.x-b.x,dz=p.z-b.z,rx=b.w*.5+.53,rz=b.d*.5+.53
     if(dx>=rx||dx<=-rx||dz>=rz||dz<=-rz)continue

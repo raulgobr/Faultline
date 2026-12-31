@@ -1,6 +1,7 @@
 /* Vehicles that the player drives, the mask, and the hints about both. */
 #ride-prompt,#also,#tip{background:#07121dc7;padding:.24em .7em;border-left:2px solid var(--amber)}
 #ride-prompt,#also{color:#fff}
+#also{white-space:pre}
 #prompt:not(:empty){background:#07121d99;padding:.12em .6em}
 #tip{color:#ffe0a8}
 #mask-state{display:flex;align-items:center;gap:.5em;margin-left:.75em;padding-left:1.1em;border-left:1px solid #ffffff52;color:#9be8d6}
@@ -8,18 +9,19 @@
 #mask-state span{display:block}
 #craft{
   position:absolute;right:var(--right);bottom:var(--bottom);width:clamp(186px,15.8vw,300px);
-  display:grid;gap:.55em;padding:.72em .95em .8em;font-size:.88em;letter-spacing:.055em;text-shadow:none;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:.55em;padding:.72em .95em .8em;font-size:.88em;letter-spacing:.055em;text-shadow:none;
   background:#081521db;border-left:3px solid #8fe5fa;box-shadow:0 4px 24px #01081154
 }
 .craft-row{display:flex;align-items:center;justify-content:space-between;gap:1em;white-space:nowrap}
-#craft-name{overflow:hidden;text-overflow:ellipsis;font-weight:800;letter-spacing:.09em}
-#craft-exit{font-size:.8em;font-weight:600;color:#c4d4e0}
+/* A long name takes a second line. The way out always stays beside it. */
+#craft-name{min-width:0;overflow:hidden;font-weight:800;line-height:1.2;letter-spacing:.09em;white-space:normal}
+#craft-exit{flex:none;font-size:.8em;font-weight:600;color:#c4d4e0}
 #craft-exit kbd{margin-right:.3em}
 #craft-life{display:block;height:.52em;background:#33454f}
 #craft-life i,#craft-load i{display:block;height:100%;transform-origin:left center;background:#82d8ef}
 #craft-speed{font:700 1.06em var(--mono);letter-spacing:.01em;text-transform:none}
-#craft-gun{display:flex;align-items:center;gap:.6em;font-size:.8em;color:#ffd28a}
-#craft-load{display:block;width:3.4em;height:.42em;background:#4c412d}
+#craft-gun{display:flex;align-items:center;min-width:0;gap:.6em;font-size:.8em;color:#ffd28a}
+#craft-load{display:block;flex:0 1 3.4em;min-width:1.4em;width:3.4em;height:.42em;background:#4c412d}
 #craft-load i{background:var(--amber)}
 #craft.low{border-color:#ff654a}
 #craft.low #craft-life i{background:#ff654a}
@@ -30,13 +32,16 @@
 /* The tools rest while the trigger belongs to the vehicle. */
 #loadout.stowed #tools,#loadout.seated .slot.sharp{opacity:.42}
 #loadout.stowed #tool-name,#loadout.stowed #tool-reach{visibility:hidden}
-@media (max-width:870px) and (orientation:landscape){
-  /* In a small window the tools take the whole lower edge. */
+@media (max-width:960px) and (orientation:landscape){
+  /* In a small window the ten tools take the lower edge up to the right corner.
+     That leaves room for the words in the left one. */
+  #loadout{margin-right:0}
   #craft{bottom:calc(var(--bottom) + var(--box) + 1.9rem)}
   #mask-state span{display:none}
 }
 @media (pointer:coarse){
   /* The thumbs need the lower corners. */
+  #loadout{margin-right:auto}
   #craft{right:auto;bottom:auto;left:var(--left);top:calc(var(--top) + 6.6rem);width:clamp(146px,21vw,215px);font-size:.74em;gap:.45em}
   #craft-exit{display:none}
   #mask-state span{display:block}
@@ -59,9 +64,10 @@
   #player-state{top:var(--top);left:calc(var(--left) + 9.8rem)}
 }
 /* New keys on the start screen, where there is room for them and a keyboard. */
-.fresh{display:none;align-items:center;gap:1.5em;margin:0 auto;padding:.72em 1.15em;font-size:.86rem;font-weight:600;
+.fresh{display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6em 1.5em;margin:0 auto;padding:.72em 1.15em;font-size:.86rem;font-weight:600;
   letter-spacing:.03em;text-transform:none;color:#eef4f7;background:#07121dd9;border-left:3px solid var(--amber)}
 .fresh b{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.fresh>*{white-space:nowrap}
 .fresh kbd{margin-right:.35em}
 @media (min-width:1000px) and (min-height:571px){.fresh{display:flex}}
 @media (pointer:coarse){.fresh{display:none}}

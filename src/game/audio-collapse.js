@@ -9,6 +9,7 @@ import {rumble} from './audio-sources.js'
 //   crush  from the energy of contacts, including those too many to separate
 //   grit   dust and small pieces that keep running after the last contact
 const ROAR=110000,CRUSH=9000
+const GAP=1                   // seconds without a step after which its past is forgotten
 const SILENCE={top:{level:0},ground:{level:0}}
 const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
 
@@ -38,6 +39,9 @@ export class Collapse{
   // Advance to time t and return the level and place of each layer.
   step(ear,arena,t){
     const dt=limit(t-(this.time??t),0,.25)
+    // Behind the map the city goes on without the mixer. What came down there is
+    // over, and would crash all at once.
+    if(!(t-this.time<GAP))this.impulse=this.dusty=0
     this.time=t
     const moving=rumble(ear,arena)
     const decay=Math.exp(-dt/.32)

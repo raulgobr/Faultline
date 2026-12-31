@@ -1,6 +1,6 @@
 import {vec,UP,TAU,PITCH,EDGE,seeded,seededChoice,clamp} from './common.js'
 import {onLand} from './world.js'
-import {TILE,TileGrid,LiveGrid,tile,cell,sidewalks} from './crowd-grid.js'
+import {TILE,TileGrid,LiveGrid,tile,tileKey,cell,sidewalks} from './crowd-grid.js'
 import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {slideBody} from './crowd-impact.js'
 import {Falls,NEAR} from './falls.js'
@@ -14,6 +14,9 @@ import {recoverContact} from './outcomes.js'
 import {Occupants} from './occupants.js'
 import {Sightlines} from './occlusion.js'
 import {pavement,fillSidewalks,quayLoops,overlaps,playerPath} from './crowd-routing.js'
+import {shoreWalks} from './crowd-shores.js'
+import {quartersOf} from './crowd-folk.js'
+import {Sleep} from './crowd-sleep.js'
 import {captureWalk,propel,turnTo,stepOn,coast,underWay} from './crowd-motion.js'
 import {refreshBins,refreshLoose,avoid,constrain} from './crowd-avoid.js'
 import {RoadView} from './crowd-traffic.js'
@@ -29,6 +32,7 @@ import {RING,nearMiss,insideBlast} from './crowd-blast.js'
 import {tenantRay} from './tenant-hit.js'
 import {inView} from './spawn-sight.js'
 import {refuelling} from './petrol.js'
+import {gravity} from './gravity.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -53,6 +57,7 @@ export class CrowdSim{
     this.wardrobe=wardrobe
     this.rng=seeded(572993)
     this.northRoute=seeded(81357)
+    this.shoreRoute=seeded(40961)
     this.time=0
     this.dt=1/60
     this.tick=0
@@ -98,8 +103,11 @@ export class CrowdSim{
     this.blocks=blocks
     this.nodes=nodes
     this.populate(arena.city.expanded)
+    this.districts=shoreWalks(arena.city,{blocks,nodes})
+    this.quarters=quartersOf(nodes,this.districts)
     for(const a of this.people)underWay(a)
     this.smoke=new SmokeSight(this)
+    this.sleep=new Sleep(this)
     this.maxPeople=this.people.length+160
     this.evacuationLimit=this.maxPeople-32
   }
@@ -135,12 +143,12 @@ export class CrowdSim{
     return openNode(choices,p)||block&&openNode(this.nodes,p)||choices[0]
   }
   // A driver brings along the record they had in the car.
-  add(p,role='civilian',unit=null,rng=this.rng,record=null){
+  add(p,role='civilian',unit=null,rng=this.rng,record=null,trade=null){
     const a=record?adopt(record,this.clock):new Person(this.clock)
     a.p=p
     a.role=a.occupation=role
     a.unit=unit
-    a.style=this.wardrobe(role,rng)
+    a.style=this.wardrobe(role,rng,trade)
     a.dest=this.nearest(p)
     a.phase=TAU*rng()
     a.pace=1.13+.56*rng()
@@ -167,7 +175,7 @@ export class CrowdSim{
     const x0=Math.floor((p.x-r)/TILE),x1=Math.floor((p.x+r)/TILE)
     const z0=Math.floor((p.z-r)/TILE),z1=Math.floor((p.z+r)/TILE)
     for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-      const bin=this.hitBins.get(x*128+z)
+      const bin=this.hitBins.get(tileKey(x,z))
       if(bin)for(const a of bin){
         if(!a.dead&&Math.abs(a.p.y-p.y)<1.9&&sq(a.p.x-p.x,a.p.z-p.z)<(r+.34)**2)return true
       }
@@ -194,15 +202,16 @@ export class CrowdSim{
     const {x,z}=a.p
     const x0=Math.floor((x-LIMBS)/TILE),x1=Math.floor((x+LIMBS)/TILE)
     const z0=Math.floor((z-LIMBS)/TILE),z1=Math.floor((z+LIMBS)/TILE)
-    const lo=x0*128+z0, hi=x1*128+z1
+    const lo=tileKey(x0,z0),hi=tileKey(x1,z1)
     this.hitBins.place(a)
     if(a.lo===lo&&a.hi===hi)return
     this.unindex(a)
     a.lo=lo
     a.hi=hi
     for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
-      this.hitBins.enter(i*128+j,a)
-      a.cells.push(i*128+j)
+      const key=tileKey(i,j)
+      this.hitBins.enter(key,a)
+      a.cells.push(key)
     }
   }
   unindex(a){
@@ -235,7 +244,7 @@ export class CrowdSim{
     const scan=++this.scan
     let person=null,bodyPart=null,enter=0
     while(enter<limit){
-      const bin=this.hitBins.get(x*128+z)
+      const bin=this.hitBins.get(tileKey(x,z))
       if(bin)for(const a of bin){
         if(a.scan===scan||a.dead)continue
         a.scan=scan
@@ -257,7 +266,7 @@ export class CrowdSim{
     const z0=Math.floor((p.z-radius)/TILE),z1=Math.floor((p.z+radius)/TILE)
     const scan=++this.scan
     for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-      const bin=this.hitBins.get(x*128+z)
+      const bin=this.hitBins.get(tileKey(x,z))
       if(bin)for(let i=bin.length-1;i>=0;i--){
         const a=bin[i]
         if(!a||a.scan===scan||a.dead)continue
@@ -328,6 +337,7 @@ export class CrowdSim{
     let count=0
     // Residents exposed by this very blast are only tested for a direct hit.
     const reach=firstResidentID===null?radius*RING:radius
+    this.sleep.rouse(p,reach)
     this.nearby(p,reach,a=>{
       if(firstResidentID!==null&&(a.id<firstResidentID||!a.resident))return
       // A surface impact exposes the near side of a wall. End the probe
@@ -432,7 +442,7 @@ export class CrowdSim{
       if(a.indoor)return
     }
     if(a.airborne){
-      a.v.y-=9.81*dt
+      a.v.y-=gravity*dt
       p.addScaledVector(a.v,dt)
       this.land(a)
       coast(a,dt)
@@ -480,7 +490,7 @@ export class CrowdSim{
     }
     const {p,v}=a
     if(a.airborne){
-      v.y-=9.81*dt
+      v.y-=gravity*dt
       v.multiplyScalar(Math.exp(-.13*dt))
     }else{
       // Sliding friction dissipates horizontal momentum without reversal.
@@ -565,6 +575,7 @@ export class CrowdSim{
     this.hurry(this.arena)
     if(this.queue.length)this.release()
     this.deploy()
+    this.sleep.step(eye)
     this.advance(dt,eye,reach[detail])
   }
   advance(dt,eye,{near,far,drawn}){

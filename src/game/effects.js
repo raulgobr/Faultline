@@ -17,6 +17,7 @@ import {followJets,drawJets,launched} from './effects-jets.js'
 import {petrolBurn,petrolBlast,burnTorches,lightTorches} from './effects-petrol.js'
 import {muzzleBlast,openBreech,buckshot} from './effects-shotgun.js'
 import {bloodSpray} from './effects-blood.js'
+import {moreCues,stepMore,drawMore} from './effects-more.js'
 
 const temp=vec(),flow=vec(),still=vec()
 const camera={forward:vec(),right:vec(),up:vec(),sun:vec(),tanX:1,tanY:1}
@@ -114,7 +115,7 @@ export class Effects{
     }
     if((kind==='dust'||kind==='slabLand')&&r>2&&p.y<9&&onLand(p.x,p.z))this.history.fall(p,r)
     this.eye.copy(eye)
-    cues[kind]?.(this,p,r,dir,obj)
+    ;(cues[kind]??moreCues[kind])?.(this,p,r,dir,obj)
     this.trim()
   }
   step(dt,arena){
@@ -131,6 +132,7 @@ export class Effects{
     if(this.contacts.length)this.contacts=this.contacts.filter(c=>this.time-c.time<.14)
     advanceFires(this,dt,arena)
     if(this.torches.length)burnTorches(this,dt,arena)
+    stepMore(this,dt,arena)
     for(const shot of arena.projectiles)trajectory(this,shot,dt)
     followJets(this,arena)
     if((this.wash-=dt)<=0){
@@ -158,7 +160,8 @@ export class Effects{
     this.setting=view.quality==='low'?0:view.quality==='medium'?1:2
     this.quality=Math.min(this.setting,arena.detail??2)
     this.software=!!view.software
-    this.sun.set(...lighting(view.look).sun).normalize()
+    const look=lighting(view.look)
+    this.sun.set(...look.sun).normalize()
     camera.tanY=Math.tan((view.fov||72)*Math.PI/360)
     camera.tanX=camera.tanY*(view.aspect||globalThis.innerWidth/globalThis.innerHeight||16/9)
     camera.sun.copy(this.sun)
@@ -167,7 +170,7 @@ export class Effects{
     camera.right.set(1,0,0).applyQuaternion(view.q)
     this.eye.copy(view.eye)
     this.opaque.reset();this.alpha.reset();this.glow.reset()
-    this.lit.begin(view.eye)
+    this.lit.begin(view.eye,look.night)
     drawClouds(this,view,camera)
     drawSpalls(this,view.eye,camera.forward)
     drawChips(this,view,camera)
@@ -175,6 +178,7 @@ export class Effects{
     drawWeapons(this,arena,view,player,camera)
     if(this.torches.length)lightTorches(this)
     drawJets(this,arena,view)
+    drawMore(this,arena,view,camera)
     this.lightCount=this.lit.finish()
     return this
   }

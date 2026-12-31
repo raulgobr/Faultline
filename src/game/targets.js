@@ -1,13 +1,15 @@
 import {vec,FORWARD,UP,clamp,TAU} from './common.js'
 import {crewHeight,hostileCrew} from './crowd.js'
 import {COVER} from './spawn-sight.js'
+import {gravity} from './gravity.js'
 import {THREAT,URGENT,dangerOf,flownPast,nearness} from './threat.js'
+import {drawMarks} from '../hud-marks.js'
 
 const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',truck:'ARMY TRUCK',
-  fighter:'F-16',missile:'MISSILE'}
+  fighter:'F-16',missile:'MISSILE',boss:'GOLIATH'}
 const FALLING={helicopter:'HELI · FALLING',fighter:'F-16 · FALLING'}
 const RATED={patrol:75,helicopter:125,apc:160,tank:240,fighter:110,truck:130}
-const REACH={officer:111,troop:111,fighter:950,missile:950},NEARBY=315
+const REACH={officer:111,troop:111,fighter:950,missile:950,boss:950},NEARBY=315
 // X stays on its target until that is gone. Only then the next one gets its turn.
 // Seconds for which something may hide it: a column, a lamp post, a passing car.
 const PATIENCE=1.5
@@ -21,7 +23,7 @@ const COMES_ROUND=.15
 const JUMP=20
 // Metres per second of what the tools in hand fire, by slot. All others hit at once.
 const ROUNDS={0:156,4:371}
-const LONGEST=2,HALF_G=4.905
+const LONGEST=2
 // From the middle of a target up to what still shows over a parked car.
 const above=({obj,person})=>person?(obj.style?.size||1)*(.5-.1*(obj.crouch||0)-.3*(obj.prone||0)):(obj.s?.y??0)*.36
 const INK='#130d16df', RED='#ff5451', ORANGE='#ff7746', LOCK='#ffbd48'
@@ -29,7 +31,7 @@ const byPriority=(a,b)=>a.score-b.score
 const byDanger=(a,b)=>b.danger-a.danger||a.near-b.near
 const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
 const square=(x,y,r)=>({left:x-r,top:y-r,right:x+r,bottom:y+r})
-const axis=vec()
+const axis=vec(),none=[]
 
 function stroke(ctx,color,width){
   ctx.strokeStyle=color
@@ -136,7 +138,7 @@ export class Targets{
     const list=this.candidates
     list.length=0
     const response=arena.response
-    if(!response?.level)return
+    if(!response||!response.level&&!arena.boss?.target)return
     const consider=(obj,kind,person)=>{
       if(!obj.p||obj.hp<=0||obj.wrecked)return
       let m=this.cache.get(obj)
@@ -163,6 +165,7 @@ export class Targets{
       m.tint=m.locked?LOCK:person?ORANGE:RED
       list.push(m)
     }
+    if(arena.boss?.target)consider(arena.boss.target,'boss',false)
     for(const unit of response.units){
       if(NAMES[unit.kind]&&unit.hp>0)consider(unit,unit.kind,false)
     }
@@ -189,6 +192,7 @@ export class Targets{
       this.shift(m,eye)
       if(this.trace(arena,eye,m))this.shift(m,eye)
     }
+    if(!m.clear&&m.obj.boss)this.hull(arena,eye,m)
     m.obstructed=false
     if(m.clear){
       const person=arena.crowd?.personRay?.(eye,axis.copy(m.delta).multiplyScalar(1/m.dist),m.reach)?.person
@@ -205,14 +209,27 @@ export class Targets{
     const hit=arena.physics.ray(eye,axis.copy(m.delta).multiplyScalar(1/m.dist),Math.max(.05,m.dist-.12),null,true)
     m.reach=hit?.dist??m.dist
     // A ray that ends in the air above a vehicle has not found it.
-    m.clear=hit?hit.obj===m.obj:!m.raised||m.person
+    m.clear=hit?hit.obj===m.obj||!!hit.obj.boss&&hit.obj.boss===m.obj.boss:!m.raised||m.person
     return m.clear?null:hit?.obj??m
   }
   shift(m,eye){
     m.raised=!m.raised
     m.point.y+=(m.raised?1:-1)*above(m)
+    this.measure(m,eye)
+  }
+  measure(m,eye){
     m.delta.subVectors(m.point,eye)
     m.dist=m.delta.length()
+  }
+  // The knees of Goliath are behind the next house all the time, while its hull
+  // stands above the roofs. As long as that is in sight, X holds on to it.
+  hull(arena,eye,m){
+    const {x,y,z}=m.point
+    m.point.copy(m.obj.boss.p)
+    this.measure(m,eye)
+    if(!this.trace(arena,eye,m))return
+    m.point.set(x,y,z)
+    this.measure(m,eye)
   }
 
   // The answer of X: the point to aim at, or null. `pressed` is the moment when
@@ -248,6 +265,8 @@ export class Targets{
   first(arena,eye,now,least=0){
     for(const m of this.candidates){
       if(m.danger<least)return null
+      // Pressing again changes over to a missile only, however dangerous another is.
+      if(least===URGENT&&m.kind!=='missile')continue
       if(this.check(arena,eye,m,now,true))return m
     }
     return null
@@ -273,13 +292,13 @@ export class Targets{
     for(let i=0;i<5;i++)flight=Math.min(LONGEST,this.ahead(m,flight).distanceTo(eye)/speed)
     const point=this.ahead(m,flight)
     // The guns of a vehicle allow for the drop themselves.
-    if(weapon===4&&!craft?.armed)point.y+=HALF_G*flight*flight
+    if(weapon===4&&!craft?.armed)point.y+=.5*gravity*flight*flight
     return point
   }
   // Where a target will be in `t` seconds. The wings of a jet pull it out of its
   // straight way, in a hard turn by more than its own length.
   ahead({point,obj:{v,top,load}},t){
-    const ahead=this.lead.copy(point).addScaledVector(v,t),bend=HALF_G*t*t
+    const ahead=this.lead.copy(point).addScaledVector(v,t),bend=.5*gravity*t*t
     return top?ahead.addScaledVector(top,load*bend).addScaledVector(UP,-bend):ahead
   }
 
@@ -356,9 +375,12 @@ export class Targets{
     this.boxes.push(...this.reserved)
   }
 
-  draw(arena,view,player){
+  // `marks` are places in the city, see hud-marks.js. They are there without any
+  // enemies, and also for a player who does not want those marked.
+  draw(arena,view,player,marks=none,enemies=true){
     this.clear()
-    if(!arena.response?.level||player.cleanView)return
+    const hunted=enemies&&!!(arena.response?.level||arena.boss?.target)
+    if(!hunted&&!marks.length||player.cleanView)return
     const now=performance.now()
     const {canvas,ctx:c,right,forward,up,visible,arrows,boxes}=this
     const w=canvas.clientWidth||globalThis.innerWidth||canvas.width
@@ -375,10 +397,10 @@ export class Targets{
     right.set(1,0,0).applyQuaternion(view.q)
     up.copy(UP).applyQuaternion(view.q)
     forward.copy(FORWARD).applyQuaternion(view.q)
-    this.collect(arena,view.eye,forward,now)
+    if(hunted)this.collect(arena,view.eye,forward,now)
     this.probes=arena.detail===0?2:4
     visible.length=arrows.length=boxes.length=0
-    for(const m of this.candidates){
+    if(hunted)for(const m of this.candidates){
       const inside=this.project(m,w,h,f,k)
       if(!inside&&m.person)continue
       if(!this.check(arena,view.eye,m,now))continue
@@ -388,7 +410,7 @@ export class Targets{
         boxes.push(square(m.x,m.y,m.r*.87))
       }else if(arrows.length<5&&!arrows.some(b=>Math.hypot(m.ax-b.ax,m.ay-b.ay)<39*k))arrows.push(m)
     }
-    if(!visible.length&&!arrows.length)return
+    if(!visible.length&&!arrows.length&&!marks.length)return
     this.ink=true
     c.setTransform(width/w,0,0,height/h,0,0)
     c.lineJoin='round'
@@ -402,6 +424,10 @@ export class Targets{
       boxes.push(square(m.ax,m.ay,11*k))
     }
     for(let i=visible.length-1;i>=0;i--)ring(c,visible[i],k)
+    // Goliath wears the ring on its weak spot. The mark on its middle would name it twice.
+    const named=visible.some(m=>m.kind==='boss')?arena.boss.title:null
+    const others=named?marks.filter(m=>m.text!==named):marks
+    if(others.length)drawMarks(this,others,view.eye,w,h,f,k)
     let labels=w<650?3:5
     for(const m of visible){
       if(this.label(m,w,h,k)&&--labels===0)break

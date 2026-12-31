@@ -1,5 +1,6 @@
 import {clamp,TAU} from './common.js'
 import {onLand,WATER} from './world.js'
+import {weight} from './gravity.js'
 
 // Fragments that are never simulated. The launch values of each one are
 // written once, and both the vertex shader (particles-shards.js) and
@@ -7,7 +8,7 @@ import {onLand,WATER} from './world.js'
 // the first contact, then up to three hops and a short slide.
 //   0 position xyz, launch time     4 velocity xyz, life in seconds
 //   8 size, seconds to the first contact, kind + random fraction, width
-//  12 colour rgb, spare
+//  12 colour rgb, how much heavier everything is than on the earth, see gravity.js
 export const STRIDE=16
 export const SHARD={STONE:0,METAL:1,GLASS:2,SPARK:3,ION:4,EMBER:5,WATER:6}
 // Gravity, drag, bounce, share of sideways speed kept in a bounce.
@@ -16,6 +17,8 @@ export const laws=[
   [9.81,1.05,.42,.70],[2,1.18,.3,.6],[-3.1,1.35,0,0],[9.81,1.2,0,0]
 ]
 const NEVER=1e6
+// Sparks of the ion beam and embers float.
+const burden=kind=>kind===SHARD.ION||kind===SHARD.EMBER?0:weight-1
 const capacities=[[1024,768,1024],[2048,1536,2048],[4096,3072,4096]]
 
 // Seconds until a fragment launched at height `h` above its floor lands.
@@ -81,7 +84,7 @@ export class Shards{
   }
   ring(kind){return kind===SHARD.GLASS?this.glass:kind<SHARD.GLASS?this.solid:this.spark}
   add(kind,x,y,z,vx,vy,vz,size,life,color,time,craters,width=1){
-    const ring=this.ring(kind),o=ring.slot(),a=ring.array,[g,k]=laws[kind]
+    const ring=this.ring(kind),o=ring.slot(),a=ring.array,[pull,k]=laws[kind],extra=burden(kind),g=pull*(1+extra)
     let land=NEVER
     if(g>0&&kind!==SHARD.ION){
       let floor=0
@@ -96,7 +99,7 @@ export class Shards{
     a[o]=x;a[o+1]=y;a[o+2]=z;a[o+3]=time
     a[o+4]=vx;a[o+5]=vy;a[o+6]=vz;a[o+7]=life
     a[o+8]=size;a[o+9]=land;a[o+10]=kind+this.random()*.98;a[o+11]=width
-    a[o+12]=(color>>16&255)/255;a[o+13]=(color>>8&255)/255;a[o+14]=(color&255)/255;a[o+15]=0
+    a[o+12]=(color>>16&255)/255;a[o+13]=(color>>8&255)/255;a[o+14]=(color&255)/255;a[o+15]=extra
     ring.until=Math.max(ring.until,time+life)
   }
   // A cone or a full sphere of fragments. `normal` pushes them away from
@@ -138,11 +141,12 @@ export class Shards{
         const dx=at.x-x,dy=at.y-y,dz=at.z-z
         if(dx*dx+dy*dy+dz*dz>reach*reach)continue
         push(at,Math.hypot(dx,dy,dz))
-        const [g,k]=laws[Math.floor(a[o+10])]
+        const kind=Math.floor(a[o+10]),[pull,k]=laws[kind]
+        a[o+15]=burden(kind)
         const floor=onLand(at.x,at.z)?craters?.heightAt(at.x,at.z)??0:WATER
         a[o]=at.x;a[o+1]=Math.max(at.y,floor+.02);a[o+2]=at.z;a[o+3]=time
         a[o+4]=at.vx;a[o+5]=at.vy;a[o+6]=at.vz;a[o+7]-=age
-        a[o+9]=landing(a[o+1]-floor,at.vy,g,k)
+        a[o+9]=landing(a[o+1]-floor,at.vy,pull*(1+a[o+15]),k)
         ring.touch(i)
       }
     }
@@ -153,7 +157,7 @@ const at={x:0,y:0,z:0,vx:0,vy:0,vz:0,rest:false}
 // The flight of one fragment, line for line the same as `flight()` in
 // particles-shards.js.
 export function shardAt(ring,i,time,out={}){
-  const a=ring.array,o=i*STRIDE,[g,k,bounce,keep]=laws[Math.floor(a[o+10])]
+  const a=ring.array,o=i*STRIDE,[pull,k,bounce,keep]=laws[Math.floor(a[o+10])],g=pull*(1+a[o+15])
   const t=Math.max(0,time-a[o+3]),land=a[o+9],s=Math.min(t,land),e=Math.exp(-k*s),fall=-g/k
   out.x=a[o]+a[o+4]*(1-e)/k
   out.y=a[o+1]+fall*s+(a[o+5]-fall)*(1-e)/k

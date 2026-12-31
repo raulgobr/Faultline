@@ -9,6 +9,7 @@ import {drained} from './game/card.js'
 import {mark,turn} from './game/progress.js'
 import {DustFeed} from './game/dust-feed.js'
 import {stockGarage} from './game/garage.js'
+import {createSystems} from './game/systems.js'
 import {TOOLS} from './game/common.js'
 import {modelCount} from './game/geometry.js'
 import {pictureCount} from './render/art.js'
@@ -19,7 +20,7 @@ const smooth=34            // milliseconds of work for a frame that brings nothi
 const patience=900         // milliseconds to wait for four of these
 // Pieces of work and their typical milliseconds, see Progress. The first
 // list prepares a city, the second one everything.
-export const cityWork={city:[1,420],colliders:[260,3],crowd:[1,80],step:[warmSteps,4],frame:[uploadFrames,30]}
+export const cityWork={city:[1,420],colliders:[180,3],crowd:[1,80],step:[warmSteps,4],frame:[uploadFrames,30]}
 export const loadWork={sound:[1,90],picture:[pictureCount,9],physics:[1,120],model:[modelCount,45],
   texture:[textureStepCount,5],shader:[55,30],...cityWork,frame:[warmFrames,22]}
 
@@ -32,7 +33,7 @@ export async function createRun(emit,progress){
   run.device=new Device()
   run.fx=new Effects()
   await turn()
-  const arena=run.arena=new Arena('free',(...event)=>emit(run,...event),true)
+  const arena=run.arena=new Arena('free',(...event)=>emit(run,...event),true,{areas:true})
   await turn()
   progress.close('city')
   mark('city')
@@ -45,6 +46,7 @@ export async function createRun(emit,progress){
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,run.player)
   stockGarage(arena)
+  createSystems(arena,run.player)
   arena.response.rehearse()
   await pause('crowd')
   mark('people')

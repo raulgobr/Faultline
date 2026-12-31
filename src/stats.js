@@ -5,6 +5,8 @@ const $=id=>document.getElementById(id)
 const fmt=new Intl.NumberFormat('en-US')
 const labels={...DESTRUCTION,...FATALITIES,evacuated:'Evacuated',rescued:'Rescued'}
 const keys=Object.keys(labels)
+// Found on the shores and late in a run. Until then they would only fill the board.
+const rare=new Set(['structure','crane','tankfarm','train','aircraft','boss'])
 const empty=()=>Object.fromEntries(keys.map(k=>[k,0]))
 function totals(){
   const data=empty()
@@ -79,6 +81,7 @@ export class Scoreboard {
       row.children[1].textContent=fmt.format(count)
       row.children[2].textContent=fmt.format(this.saved[key])
       row.classList.toggle('scored',count>0)
+      row.hidden=rare.has(key)&&!count&&!this.saved[key]
     }
     $('tally-last').textContent=this.recent||'Stats'
     const best=$('best-collapse')

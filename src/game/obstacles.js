@@ -26,7 +26,7 @@ export function obstruction(car,hazards,fx,fz){
     const h=hazards[i]
     if(h.bottom>car.s.y)continue
     const dx=h.p.x-car.p.x,dz=h.p.z-car.p.z
-    if(Math.abs(dz*fx-dx*fz)>car.s.x*.5+z*h.rx+x*h.rz+clearance)continue
+    if(Math.abs(dz*fx-dx*fz)>car.s.x*.5+z*h.rx+x*h.rz+(h.gap??clearance))continue
     const along=dx*fx+dz*fz
     let length=x*h.rx+z*h.rz
     if(h.radius){

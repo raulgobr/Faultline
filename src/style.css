@@ -306,7 +306,7 @@ h2 {
   overflow: hidden;
   box-shadow: 0 1.5em 6em #0009;
 }
-#panel:has(.guide) { width: min(92vw, 70em) }
+#panel:has(.guide) { width: min(92vw, 96em) }
 #panel::backdrop { background: #02080dc7; backdrop-filter: blur(7px) }
 #panel[open] { display: flex; flex-direction: column }
 #panel header {
@@ -382,17 +382,24 @@ h2 {
   font-size: .87em;
 }
 .link:hover { color: var(--amber); border-color: currentColor }
-.guide, .power-guide { display: grid; grid-template-columns: repeat(3,1fr); gap: 2em }
-.guide > div > section + section { margin-top: 1.1em }
+/* The tables flow into as many columns as there is room for. On a large screen
+   every key can be seen without scrolling. */
+.guide { columns: 17em 4; column-gap: 2em }
+.guide section { break-inside: avoid; padding-bottom: 1.05em }
+.guide ul { margin: 0 }
+#panel .guide h3 { margin: 0 0 .3rem }
+.power-guide { display: grid; grid-template-columns: repeat(auto-fit,minmax(17em,1fr)); gap: 2em }
 .guide li span + span { text-align: right }
+.guide li { gap: .6em }
+.guide kbd { white-space: nowrap }
 ul { padding: 0; list-style: none }
 .guide li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: .44em 0;
+  padding: .15em 0;
   font-size: .95em;
-  min-height: 2.5em;
+  min-height: 1.9em;
 }
 .guide li + li { border-top: 1px solid #cad7e01a }
 .touch-guide {
@@ -431,6 +438,8 @@ kbd + kbd { margin-left: .3em }
   line-height: 1.5;
 }
 .tip b { color: var(--white) }
+.tips { columns: 26em 2; column-gap: 2em; margin-top: 1.5em; padding-top: 1.35em; border-top: 1px solid var(--line) }
+.tips .tip { break-inside: avoid; margin: 0 0 .85em; padding: 0; border: 0 }
 #issue { line-height: 1.5; user-select: text }
 #toast {
   position: absolute;
@@ -580,10 +589,10 @@ kbd + kbd { margin-left: .3em }
   left: var(--left);
   right: var(--right);
   margin-inline: auto;
-  max-width: calc(var(--box) * var(--slots,9) + var(--slot-gap) * (var(--slots,9) - 1));
+  max-width: calc(var(--box) * var(--slots,10) + var(--slot-gap) * (var(--slots,10) - 1));
   white-space: nowrap;
 }
-#hud #tools { display: grid; grid-template-columns: repeat(var(--slots,9),minmax(0,1fr)); gap: var(--slot-gap) }
+#hud #tools { display: grid; grid-template-columns: repeat(var(--slots,10),minmax(0,1fr)); gap: var(--slot-gap) }
 #tool-caption {
   display: flex;
   align-items: center;
@@ -709,17 +718,10 @@ kbd + kbd { margin-left: .3em }
   .tagline { font-size: .79em; margin-top: .87rem }
   .square .icon { width: 1.5rem; height: 1.5rem }
 }
-@media (max-width: 999px) {
-  #panel:has(.guide) { width: min(91vw, 46em) }
-  .guide, .power-guide { grid-template-columns: repeat(2,1fr) }
-  .guide > div { display: grid; grid-column: 1/-1; grid-template-columns: inherit; gap: inherit }
-  .guide > div > section + section { margin-top: 0 }
-}
 @media (max-width: 675px) {
   :root { --panel-w: 91vw }
   #panel header { padding: .85rem 1rem .85rem 1.4rem }
   #panel-body { padding: 1.3rem 1.4rem 1.6rem; font-size: 1.09em }
-  .guide, .power-guide { grid-template-columns: 1fr; gap: 1.45em }
   .setting { gap: .56em }
   .setting input[type=range] { width: 34% }
   #mode-label { display: none }
@@ -756,8 +758,8 @@ kbd + kbd { margin-left: .3em }
     --gutter: 5.2vw;
     --edge: 4.65vh;
     --choice-w: max(204px,53vh);
-    --choice-h: max(34px,10.6vh);
-    --choice-gap: max(5px,1.8vh);
+    --choice-h: max(30px,8.7vh);
+    --choice-gap: max(4px,1.4vh);
   }
   .menu { top: 47.5% }
   .brand { width: min(48vw, 79vh); margin-bottom: 5.3vh }
@@ -789,9 +791,10 @@ kbd + kbd { margin-left: .3em }
   .slot .key { display: none }
   .slot .icon { width: 54% }
   .guide .keys { display: none }
-  #panel-body .tip { margin-top: 0; border-top: 0; padding: 0 }
-  #panel-body .power-guide + .tip { margin-top: 1.5rem }
-  #panel-body .guide + .tip { margin-top: 1.1rem }
+  /* One table is left there. It fills all columns. */
+  .guide section { break-inside: auto }
+  .guide li { break-inside: avoid }
+  #panel-body .guide + .tip { margin-top: .6rem; border-top: 0; padding: 0 }
 }
 @media (pointer:coarse) and (orientation:landscape), (pointer:coarse) and (min-width:721px) {
   /* Keep the tap targets between the two independent thumb zones. */
@@ -895,7 +898,7 @@ kbd + kbd { margin-left: .3em }
 #meteor-mark.right span { left:0;transform:none }
 #capture-hint,#collapse-note { transform:translateX(-50%);left:50%;text-transform:none }
 #capture-hint { position:static;transform:none;color:var(--white) }
-#collapse-note { top:max(14vh,calc(var(--top) + 4.7rem));color:#ffcb78;border-left:2px solid currentColor }
+#collapse-note { top:max(14vh,calc(var(--top) + 4.4rem));color:#ffcb78;border-left:2px solid currentColor }
 #prompt.blocked { color:#ffb18b;background:#200d05bb;padding:.25em .6em }
 #life { position:relative }
 #repair-line {

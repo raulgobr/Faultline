@@ -1,3 +1,5 @@
+import {areaNames} from './areas/names.js'
+
 // Small block lettering for the instrument casing and district signs. Build a
 // single monochrome mask so lettering stays attached to individual wall panels.
 const alphabet={
@@ -13,8 +15,8 @@ const alphabet={
   '8':'0e11110e11110e','9':'0e11110f01010e','+':'0004041f040400'
 }
 export const businesses=['LUMEN','NORTH','HELIX','ATLAS','LEVEL','MERIT','CROWN','MIRA','PORT','SOLAR','HOTEL','HAVEN']
-const streets=['BAY ST','PINE ST','PEARL ST','PARK ST','BROAD ST','21 ST','28 ST','34 ST','42 ST']
-const avenues=['WEST AV','9 AV','8 AV','7 AV','6 AV','5 AV','LEX AV','2 AV','EAST AV']
+export const streets=['BAY ST','PINE ST','PEARL ST','PARK ST','BROAD ST','21 ST','28 ST','34 ST','42 ST']
+export const avenues=['WEST AV','9 AV','8 AV','7 AV','6 AV','5 AV','LEX AV','2 AV','EAST AV']
 const plates=['LFG-3814','JZT-6527','KGA-5931','HDX-8847','HLF-0376','JLB-3208',
   'KDK-8052','JAG-7025','HEC-4362','KUX-1638','LPN-7726','LGZ-4783']
 // Keep all existing sign, plate and instrument indices stable. Northbank
@@ -31,8 +33,10 @@ const northSigns=[
 // Petrol stations: invented brands, what they sell and for how much.
 const petrolSigns=['TIDEFUEL','KITTIWAKE','REDSHANK','FUEL','REGULAR','SUPER','DIESEL','AIR WATER','SHOP','COFFEE','ICE','OPEN',
   '3-59','4-19','3-95','0-00','46-20','1','2','3','4']
-export const inscriptions=[...businesses,'FL-04','////','K-04','CAUTION',...streets,...avenues,'TAXI','ONE WAY',...plates,
+const known=[...businesses,'FL-04','////','K-04','CAUTION',...streets,...avenues,'TAXI','ONE WAY',...plates,
   ...northStreets,...northAvenues,...northSigns,...petrolSigns]
+// One line of the mask each. No graphics card has to take more than 512.
+export const inscriptions=[...known,...new Set(Object.values(areaNames).flat().filter(a=>!known.includes(a)))]
 export function lettering(){
   const width=384, height=inscriptions.length*32
   if(typeof document!=='undefined'){

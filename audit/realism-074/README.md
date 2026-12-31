@@ -1,6 +1,6 @@
 # Faultline 0.7.4 realism audit
 
-Open `Faultline-Realism-Audit.html` in the project root. Keep the report beside `audit/realism-074/` and `public/fonts/`. For a fully local copy, extract the complete ZIP first. The Markdown report and `findings.csv` are alternatives. The previous historical report in `Faultline-audit.html` is separate.
+Open `reports/Faultline-Realism-Audit.html`. It was moved there from the project root and reads `audit/realism-074/` and `public/fonts/` through relative links, so keep the folders where they are. `build.py` still writes to the root. For a fully local copy, extract the complete ZIP first. The Markdown report and `findings.csv` are alternatives. The previous historical report in `Faultline-audit.html` is separate.
 
 This was a read-only review of the game. The report's proposals and acceptance criteria are pending. Its replays are fresh fixed-camera renders of v0.7.4. The most recent local user captures found predate this build. No personal screenshots or saved preferences are in the report.
 

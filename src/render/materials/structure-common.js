@@ -176,19 +176,16 @@ void pieceBite(Piece p,float reach){
 }
 
 // Marks of the event, kept by history-map.js: soot on the ground, powder at
-// street level and in sixteen layers of eight metres above it.
-vec2 pieceHistory(vec2 st){return vec2(st.x,(st.y+(w.z< -349.?1.:0.))*.5);}
-vec2 piecePowder(vec2 st,float layer){
-  return textureLod(historyMap,pieceHistory((vec2(mod(layer,4.),floor(layer*.25))+clamp(st,.004,.996))*.25),0.).ba;
-}
+// street level and in sixteen layers of eight metres above it. See pastAt().
 vec2 pieceMarks(vec3 n){
-  vec2 st=(w.xz+vec2(0.,w.z< -349.?600.:0.))/512.+.5;
+  vec3 st=pastAt(w.xz);
   if(device>.5||max(abs(st.x-.5),abs(st.y-.5))>.48)return vec2(0.);
-  vec4 ground=textureLod(historyMap,pieceHistory(st),0.);
+  vec4 ground=textureLod(historyMap,pastTexel(st),0.);
   float soot=ground.r*exp(-max(w.y-.5,0.)*.17);
   if(w.y<3.1&&n.y>.45)return vec2(soot,ground.g*n.y);
   float l=clamp((w.y-2.)*.125,0.,15.);
-  vec2 high=st+n.xz*.002,field=mix(piecePowder(high,floor(l)),piecePowder(high,ceil(l)),fract(l));
+  vec3 high=st+vec3(n.xz*.002,0.);
+  vec2 field=mix(powderSlice(high,floor(l)),powderSlice(high,ceil(l)),fract(l));
   float angle=(field.y-.5)*2.*PI,facing=clamp(-dot(n.xz,vec2(cos(angle),sin(angle))),0.,1.);
   return vec2(soot,field.x*clamp(.19+n.y*.84+facing*.68,0.,1.));
 }

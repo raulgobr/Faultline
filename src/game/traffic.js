@@ -1,11 +1,13 @@
 import { vec, rot, MAT as M, seeded, seededChoice, PITCH, SIDE, clamp } from './common.js'
-import {streetCount,streetAt,laneOffset,nextJunction,bridgeLane,spanPace} from './road-course.js'
+import {streetCount,streetAt,laneOffset,nextJunction,bridgeLane,onBridgeRoad,spanPace,yawOf} from './road-course.js'
 import {fillStreets,fillBridge} from './street-population.js'
 import {sideTraffic} from './quay-traffic.js'
 import {northGrid} from './world.js'
 import {light} from './signals.js'
 import {steerWheels} from './car-motion.js'
-import {styleOf,panel,cabin,commuter,PAINT} from './automotive-parts.js'
+import {styleOf,panel,cabin,commuter,isTruck,PAINT} from './automotive-parts.js'
+import {civilNet} from './street-net.js'
+import {districtDrivers,paintOf} from './district-traffic.js'
 export {light,signalPhase,updateSignals} from './signals.js'
 export {roadHazards,TrafficGrid} from './traffic-grid.js'
 export {updateCar} from './car-motion.js'
@@ -47,6 +49,8 @@ class StreetCar {
     this.speed=this.velocity=this.accel=this.along=this.ramp=0
     this.panicUntil=this.impactStopUntil=this.denied=0
     this.refused=this.tries=this.triedAt=this.warned=0
+    // The shore for which somebody has come into the city, see traffic-balance.js.
+    this.errand=-1
     this.nerve=null
     this.sway=this.lean=this.door=0
     this.obstacle=Infinity
@@ -54,7 +58,7 @@ class StreetCar {
     this.leaf=null
     this.tyres=null
     this.turn=this.planned=this.queueContact=null
-    this.span=this.deck=this.active=false
+    this.span=this.deck=this.active=this.listed=false
     this.rhythm=0
     this.outside=this.bystander=this.detailed=this.braking=undefined
     this.flash=false
@@ -68,8 +72,9 @@ class StreetCar {
     this.needed=this.solidAt=-1
   }
   get cabin(){
-    if(this.kind==='tanker')return undefined
-    return this.inside??=cabin(this.modelId,styleOf(this.kind),this.occupied?this.driver:null)
+    const style=styleOf(this.kind)
+    if(!style.seat)return undefined
+    return this.inside??=cabin(this.modelId,style,this.occupied?this.driver:null)
   }
   get full(){
     if(this.trimParts)return this.trimParts
@@ -107,9 +112,8 @@ class StreetCar {
 }
 
 // A compact car that belongs to nobody's street yet, see newcomers.js.
-export function streetCar(serial,speed,random){
-  const kind=serial%4===0?'cab':serial%3===0?'suv':commuter(serial)
-  const model=new StreetCar(kind==='cab'?0xffba24:seededChoice(random,PAINT),kind,serial,true)
+export function streetCar(serial,speed,random,kind=serial%4===0?'cab':serial%3===0?'suv':commuter(serial)){
+  const model=new StreetCar(paintOf(kind,random),kind,serial,true)
   return Object.assign(model,{p:vec(),q:rot(0,0),axis:1,sign:1,serial,speed,velocity:speed,vehicle:true,peers:[]})
 }
 
@@ -173,28 +177,42 @@ export function traffic(city) {
   }
   fillStreets(city,cars,spawn)
   if(bridge)fillBridge(spawn)
-  for(const car of cars){
-    if(!car.speed)continue
-    const pos=(car.axis?car.p.x:car.p.z)*car.sign
-    const crossing=nextJunction(car,pos)
-    const room=crossing-pos-11.35-car.s.z*.5
-    const line=crossing*car.sign
-    const phase=car.axis?light(0,1,line,car.p.z):light(0,0,car.p.x,line)
-    if(!phase&&room>=0)car.velocity=Math.min(car.velocity,Math.sqrt((car.kind==='tanker'?7.8:10.4)*room))
-    if(bridge&&!car.axis&&Math.abs(car.p.x-PITCH)<3){
-      car.outside??=car.serial%2===0
-      if(bridgeLane(car))car.velocity=Math.min(car.velocity,car.speed*spanPace)
-    }
-  }
-  if(city?.expanded)sideTraffic(city,cars,spawn)
+  for(const car of cars)approach(car)
+  const net=city?.areas?.length?civilNet(city):null
+  if(city?.expanded)sideTraffic(city,cars,spawn,net)
   // Customers of the petrol stations stand on the forecourt, off every lane.
-  for(const {customers} of city?.petrol??[])for(const {p,turn,kind} of customers){
+  for(const {customers} of [...city?.petrol??[],...city?.yards??[]])for(const {p,turn,kind} of customers){
     const n=cars.length,paint=kind==='tanker'?0x2f6f73:kind==='cab'?0xffba24:seededChoice(rng,PAINT)
     const model=new StreetCar(paint,kind,n,false),axis=Number(Math.abs(Math.sin(turn))>.5)
     cars.push(Object.assign(model,{p:vec(p.x,p.y+model.s.y*.5+.045,p.z),q:rot(0,turn),axis,sign:1,
       street:streetAt(axis,Math.round((axis?p.z:p.x)/PITCH)),serial:n,vehicle:true,peers:[]}))
   }
+  if(net)city.drivers=districtDrivers(city,net,cars.length)
   return cars
+}
+
+// Somebody from that list gets into his car, see traffic-around.js.
+export function carOf({kind,paint,serial,axis,sign,street,speed,x,z,outside},grid){
+  const car=new StreetCar(paint,kind,serial,!!speed)
+  Object.assign(car,{p:vec(x,car.s.y*.5+.035,z),q:rot(0,yawOf({axis,sign})),axis,sign,street,serial,speed,velocity:speed,
+    vehicle:true,peers:[],listed:true,outside})
+  car.bridge=grid.deckOf(car)
+  approach(car)
+  return car
+}
+// Nobody begins too fast for the red light or the bridge in front of him.
+function approach(car){
+  if(!car.speed)return
+  const {bridge}=car,pos=(car.axis?car.p.x:car.p.z)*car.sign
+  const crossing=nextJunction(car,pos)
+  const room=crossing-pos-11.35-car.s.z*.5
+  const line=crossing*car.sign
+  const phase=car.axis?light(0,1,line,car.p.z):light(0,0,car.p.x,line)
+  if(!phase&&room>=0)car.velocity=Math.min(car.velocity,Math.sqrt((isTruck(car)?7.8:10.4)*room))
+  if(bridge&&onBridgeRoad(car)){
+    car.outside??=car.serial%2===0
+    if(bridgeLane(car))car.velocity=Math.min(car.velocity,car.speed*spanPace)
+  }
 }
 
 // In a collision with a light object most energy goes into that object.

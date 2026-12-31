@@ -4,9 +4,10 @@ import {driverImpact} from './drivers.js'
 import {blame} from './score.js'
 
 // Whoever hit or moved a vehicle last is credited with its loss, unless that
-// was one of the city's own missiles.
+// was one of the city's own missiles. Whoever drives into the water or gets under
+// the rubble while a disaster rages has fled from that.
 export function writeOff(arena,car){
-  if(arena.unpaid||car.unpaid)return
+  if(arena.unpaid||(car.unpaid??(car!==arena.physics.driven&&arena.disasters?.upsets)))return
   arena.score.destroy(car)
   arena.award(car.p,car.kind==='tanker'?3000:750,'vehicle')
 }

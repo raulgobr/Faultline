@@ -11,8 +11,10 @@ import {FAR} from './far-shore.js'
 export const QUAY=237.6                  // outer face of the sea wall
 export const berths=[
   {kind:'freighter',x:-112,z:245.3,yaw:0,from:-306,lane:267,time:84,half:[42.5,7]},
-  {kind:'cutter',x:84,z:241.4,yaw:Math.PI,from:282,lane:262.5,time:62,half:[14,3.3]},
-  {kind:'motorboat',x:28,z:242.05,yaw:Math.PI,from:276,lane:261.5,time:44,half:[4.1,1.3]}
+  // Between two slips, and far enough from the south bridge to turn before it.
+  {kind:'cutter',x:140,z:241.4,yaw:Math.PI,from:250,lane:262.5,time:36,half:[14,3.3]},
+  // The south bridge is in the way from the east, so this one comes along it.
+  {kind:'motorboat',x:28,z:242.05,yaw:Math.PI,from:36,lane:300,time:40,half:[4.1,1.3]}
 ]
 const WHITE=0xe4e0d4,GREY=0x8d9493,DARK=0x23282a,ROPE=0x8f8064,RAIL=4.35
 // Stacks of containers: where a bay stands, and how high its rows are. The ship

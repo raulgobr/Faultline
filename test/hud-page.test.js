@@ -59,6 +59,16 @@ test('no offer to get in with something in hand or while invisible, and none on 
   assert.equal(read('ride-prompt'),'')
 })
 
+test('nobody is asked to get in while shooting',t=>{
+  const {play,read}=open(t)
+  play({near:tank(),firing:true,time:30})
+  assert.equal(read('ride-prompt'),'')
+  play({firing:false,time:31})
+  assert.equal(read('ride-prompt'),'','the next shot may follow')
+  play({time:32})
+  assert.equal(read('ride-prompt'),'Z • Drive tank')
+})
+
 test('the way out is shown right after boarding, goes away, and comes back with the next vehicle',t=>{
   const {play,read}=open(t),first=tank()
   play({near:tank(),time:20})
@@ -198,7 +208,7 @@ test('every kind of unit has a name when it is hit, also one the table does not 
   assert.equal(hit('barge'),'Barge / 50%')
 })
 
-test('nine tools have nine slots, and the page tells the new keys and its version',t=>{
+test('every tool has its slot, and the page tells the new keys and its version',t=>{
   const {$,page,play}=open(t)
   const slots=$('tools').children
   assert.equal(slots.length,TOOLS.length)
@@ -206,16 +216,17 @@ test('nine tools have nine slots, and the page tells the new keys and its versio
   const hints=$('hints').textContent
   assert.match(hints,/N Mask/)
   assert.match(hints,/Z Drive/)
-  assert.ok(hints.includes('1–'+TOOLS.length))
+  assert.match(hints,/1–0 Equip/)
+  assert.match(hints,/O Missions/)
   page.querySelectorAll('[data-command="controls"]')[0].click()
   const help=$('panel-body').textContent
   for(const text of [/Mask on \/ off\s*N/,/Get in \/ out\s*Z/,/Full speed\s*Shift/,/Handbrake \/ ship's horn\s*Space/,
     /Tanks\s*Plaza beside the start/,/Ships\s*South quay/,/Cars\s*Any street/,/Way in\s*Doors, broken windows/,/Way to the roof\s*Up the stairs/])assert.match(help,text)
   const news=page.querySelector('.fresh').textContent.replace(/\s+/g,' ')
-  for(const text of ['Z Drive','N ','9 Shotgun'])assert.ok(news.includes(text),text)
+  for(const text of ['O Missions','I Upgrades','U Disasters','0 Demolition charges','Z Fly'])assert.ok(news.includes(text),text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
-  assert.equal(version,'0.10.1')
+  assert.equal(version,'0.11.0')
   assert.ok(lock.version===version&&lock.packages[''].version===version)
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
 })

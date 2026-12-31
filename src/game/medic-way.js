@@ -1,5 +1,5 @@
 import {PITCH,vec} from './common.js'
-import {localGrid} from './world.js'
+import {streetNear} from './street-net.js'
 import {pavement} from './crowd-routing.js'
 import * as roads from './dispatch.js'
 import {LANE} from './corridor.js'
@@ -44,11 +44,11 @@ export function goOut(arena,u){
 const LEG=150,LEAST=24,MERGE=26
 const CRUISE=14,ACCEL=3.6,BRAKE=7.5
 export function goOn(arena,u){
+  if(u.dislodged)return false
   const {x,y,z,w}=u.q,hx=-2*(x*z+w*y),hz=2*(x*x+y*y)-1
   const f=Math.abs(hx)>Math.abs(hz)?{x:Math.sign(hx),z:0}:{x:0,z:Math.sign(hz)}
   if(hx*f.x+hz*f.z<.97)return false
-  const {left,right,top,bottom}=localGrid(u.p.z)
-  const far=(f.x?f.x>0?right:-left:f.z>0?bottom:-top)*PITCH+5
+  const {low,high}=streetNear(f.x?1:0,u.p.x,u.p.z,arena.areas??[]),far=(f.x+f.z>0?high:-low)+5
   const length=Math.min(LEG,far-u.p.x*f.x-u.p.z*f.z)
   if(length<LEAST)return false
   const middle=v=>Math.round(v/PITCH)*PITCH

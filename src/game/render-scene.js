@@ -137,6 +137,8 @@ export class SceneBatches{
     this.placeTowers(arena,eye,detail)
     this.placeRuins(arena,eye,detail)
     this.placeBridges()
+    this.steel=arena.structures
+    this.steel?.place(this)
     // What was set loose leaves the resident lists in the frame it moves.
     this.props.track(arena)
     this.props.place(this.world,eye,detail)
@@ -157,6 +159,7 @@ export class SceneBatches{
     if(arena.response?.missiles)this.placeMissiles(arena.response.missiles,view)
     placeGear(this,arena,view,castShadows)
     placeFleet(this,arena,view,castShadows)
+    if(arena.systems)for(const system of arena.systems)system.draw?.(this,view,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)
     this.bodies=arena.crowd?.bodies??null
@@ -302,6 +305,7 @@ export class SceneBatches{
       if(batch)for(const u of entry.bridge.units)if(u.visible)this.castSpan(batch,u)
       shadows.put(entry,batch)
     }
+    this.steel?.cast(shadows,reach)
     shadows.arrange(nearFirst)
     shadows.reset()
   }
@@ -358,7 +362,7 @@ export class SceneBatches{
     for(const mover of others){
       const o=displayed(mover.body,view),{p,q,s,rubble}=o
       const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,dist=dx*dx+dy*dy+dz*dz
-      const radius=rubble?Math.max(s.x,s.y,s.z)*.92+.8:12
+      const radius=rubble?Math.max(s.x,s.y,s.z)*.92+.8:o.wide??12
       if(castShadows&&dist<moverShade[detail]**2)this.castOther(o)
       if(dist<reach&&this.visible(dx,rubble?dy:-eye.y,dz,radius+4))ground.prop(o,dist)
       if(!this.visible(dx,dy,dz,radius)||radius<2.6&&dist>far)continue
@@ -385,6 +389,7 @@ export class SceneBatches{
   castOther(o){
     const shadow=this.shadowObjects
     if(o.kind==='tree')treeView(shadow,o,1)
+    else if(o.kind==='structure')shadow.place(this.model(o.casters),o.p,o.q)
     else if(o.casters)shadow.parts(o.casters,o.p,o.q)
     else if(o.kind==='lamp'||o.kind==='sculpture')shadow.parts(o.parts,o.p,o.q)
     else if(o.military&&o.hulls){

@@ -6,6 +6,7 @@ import {BodyPool,memory} from './crowd-bones.js'
 import {clock} from './crowd-pose.js'
 import {tenantsInView} from './tenants.js'
 import {ride} from './medic-rider.js'
+import {umbrellaFor} from './weather-people.js'
 
 // Everything the street crowd shows: which people are in view, at which level
 // of detail and in which pose. The simulation in crowd.js never reads this.
@@ -58,6 +59,8 @@ function react(crowd,a,dt){
   const rate=1-Math.exp(-dt*7)
   figure.brace=ease(figure.brace,brace,rate)
   figure.look=ease(figure.look,look,rate*.6)
+  const {weather}=crowd.arena
+  if(weather?.rain||figure.brolly)figure.brolly=ease(figure.brolly??0,weather?umbrellaFor(a,weather):0,rate)
   return figure
 }
 // A person changes level a tenth of the distance later on the way out, so

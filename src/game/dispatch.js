@@ -1,14 +1,14 @@
 import { UP, clamp } from './common.js'
-import { localGrid } from './world.js'
 import { nearbyCutouts, axleLost, crossingRoom } from './road-course.js'
 import { playerRoom } from './player-traffic.js'
 import { LANE, SHOULDER, GLANCE, survey, course, overlaps, distance, flows, onStreet, releaseSurvey } from './corridor.js'
 import { legAt } from './route-legs.js'
+import {isTruck} from './automotive-parts.js'
 import { TRACKS } from './street-graph.js'
-import { deckRoom, holds, hurry, reconsider, reversing, ride } from './transit.js'
+import { deckRoom, holds, hurry, reconsider, reversing, ride, swiftness } from './transit.js'
 import { pushable, shove } from './shove.js'
 export { approach, streetAccess, streetTarget } from './corridor.js'
-export { arrive, homeward } from './arrivals.js'
+export { arrive, headstart, homeward } from './arrivals.js'
 export { givenUp } from './transit.js'
 
 const fromLane=[SHOULDER-LANE,-2*LANE],fromCurb=[LANE-SHOULDER,-LANE-SHOULDER]
@@ -47,9 +47,12 @@ function slide(p,offset,angle){
 // The course can swing across every lane of a street on the way.
 const SWERVE=9
 // Inches between a siren and those who make room, and where they cannot give
-// more: past somebody who has not managed to, and on a harbour bridge, where
-// two rows of cars stand between the siren and the pylons.
+// more: past somebody who has not managed to, past a truck, which reaches from the
+// kerb to the bow of a tank, and on a harbour bridge, where two rows of cars stand
+// between the siren and the pylons.
 const BESIDE=.31,TIGHT=.07
+// Seconds until somebody scrapes along what stands right beside him.
+const SCRAPE=1.2
 const within=[]
 function clearance(r,near,horizon) {
   if(!near.length)return Infinity
@@ -67,7 +70,7 @@ function clearance(r,near,horizon) {
     if(r.skid)slide(p,r.skid.offset,r.skid.angle)
     // The model turns about its middle. A real driver keeps the corners in.
     const turning=underway&&Math.abs(p.fx*p.fz)>.05
-    for(const h of within)if(overlaps(p,turning&&flows(h)?r.half*CORNERS:r.half,r.width,h,h.margin??(underway&&h.a.quay?TIGHT:pad))){
+    for(const h of within)if(overlaps(p,turning&&flows(h)?r.half*CORNERS:r.half,r.width,h,h.margin??(underway&&(h.a.quay||isTruck(h.a))?TIGHT:pad))){
       r.block=h
       return Math.max(0,sample-1.6)
     }
@@ -276,7 +279,7 @@ function reopen(u,r,near,remaining){
   if(r.exit&&r.travel>r.enter&&from<r.exit)return false
   const trial={...r,travel:from,cooldown:0}
   const start=course(trial,from)
-  if(!onStreet(start,localGrid(r.target.z)))return false
+  if(!onStreet(start))return false
   if(clearance(trial,near,r.travel-from)!==Infinity)return false
   const space=clearance(trial,near,25)
   if(!bypass(u,trial,near,space,trial.length-from-trial.merge))return false
@@ -321,7 +324,7 @@ function reverse(r,u,near,dt,time){
 // resolved to the centimetre, against whatever stands there right now.
 const LOOK=53,FAST_LOOK=84
 function surroundings(arena,u,r){
-  const reach=r.travel<r.lead?FAST_LOOK:LOOK
+  const reach=r.travel<r.lead?Math.max(FAST_LOOK,u.speed**2/(2*r.brake)+30):LOOK
   const frame=survey(arena,r.skid?0:GLANCE),seen=r.seen??=[],near=r.near??=[]
   if(r.serial!==frame.serial){
     r.serial=frame.serial
@@ -333,10 +336,11 @@ function surroundings(arena,u,r){
   }
   near.length=0
   nearbyCutouts(arena.craters,u.p,reach,near)
-  // Whatever touches a skidding unit, or the bow of one that backs away from it,
-  // is in the way only if the gap would get smaller, see contactMargin.
+  // Whatever touches a skidding unit, the bow of one that backs away from it or
+  // the flank of one that has waited beside it, is in the way only if the gap would
+  // get smaller, see contactMargin.
   const start=r.skid?slide(course(r,r.travel),r.skid.offset,r.skid.angle):
-    r.travel<r.lead&&reversing(r)?course(r,r.travel):null
+    r.travel<r.lead&&(reversing(r)||r.travel<r.scrape)?course(r,r.travel):null
   for(const h of seen){
     if(start&&overlaps(start,r.half,r.width,h,r.skid?.05:BESIDE))near.push({...h,margin:contactMargin(start,r,h)})
     else near.push(h)
@@ -375,6 +379,14 @@ function footRoom(arena,u,r){
   return Math.max(0,Math.min(open,room))
 }
 
+// Whoever is not where the route has it was moved there by something else.
+const ASTRAY=2
+function strayed(u,r){
+  const at=course(r,r.travel,probe)
+  if(r.skid)slide(at,r.skid.offset,r.skid.angle)
+  return Math.hypot(at.x-u.p.x,at.z-u.p.z)>ASTRAY
+}
+
 // Nothing carries the vehicle any more. The solver takes over at its speed.
 function release(arena,u){
   if(!u.body||!arena.activate){stage(u.route,u,arena.time);return}
@@ -389,6 +401,14 @@ export function driveUnit(arena,u,dt) {
   const r=u.route
   // The deck of a landing craft carries whoever is aboard.
   if(dt<=0||!r||u.aboard)return
+  // What was knocked or swept off its way is a loose body, which the solver puts
+  // back where it lies in every step. The way between there and its route would
+  // count as speed, and the vehicle would look ahead for thousands of kilometres.
+  if(u.dislodged||u.active){
+    u.dislodged=true
+    u.route=null
+    return
+  }
   // Remember this pose, so that the chassis can never pass through the player.
   const walker=arena.trafficGrid?.player
   if(walker&&!walker.vanished)walker.traffic?.watch(u,walker.eye)
@@ -399,6 +419,11 @@ export function driveUnit(arena,u,dt) {
     return
   }
   if(u.stopped&&!r.skid&&(!r.staged||arena.time<r.staged))return
+  // The way back would count as speed here as well.
+  if(strayed(u,r)){
+    release(arena,u)
+    return
+  }
   const remaining=r.length-r.travel,underway=r.travel<r.lead
   const near=surroundings(arena,u,r)
   if(r.skid&&u.reversing&&!underway){
@@ -435,7 +460,7 @@ export function driveUnit(arena,u,dt) {
   // Nobody drives on while people jump off the bed, see army-arrival.js.
   const room=arena.time<u.holdUntil?0:
     Math.min(gap,remaining,r.skid?Infinity:footRoom(arena,u,r),r.decks?.length?deckRoom(r):Infinity)
-  let target=Math.min(underway?hurry(r,(u.due??0)+2-arena.time):r.cruise,Math.sqrt(2*r.brake*room))
+  let target=Math.min(underway?hurry(r,(u.due??0)+2-arena.time,swiftness(arena,u)):r.cruise,Math.sqrt(2*r.brake*room))
   if(!underway&&r.travel<r.exit){
     const entry=Math.max(0,r.enter-r.travel)
     target=Math.min(target,Math.sqrt(4.3*r.radius+2*r.brake*entry))
@@ -472,6 +497,8 @@ export function driveUnit(arena,u,dt) {
   r.waiting=u.speed<.1?r.waiting+dt:0
   // Past a car that cannot give more room a driver takes it by centimetres.
   if(underway&&r.waiting>.5&&r.block&&flows(r.block))r.tight=r.travel+2*r.half+8
+  // A wreck against its side holds nobody.
+  else if(underway&&r.waiting>SCRAPE&&r.block)r.scrape=r.travel+2*r.half+8
   // A queued truck can unload from the forward cab even if its geometric
   // center is a couple of metres behind the requested stopping radius.
   const cabDistance=distance(r.target,u.p)-Math.min(2,r.half*.5)

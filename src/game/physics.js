@@ -5,9 +5,11 @@ import { roofFeature } from './roof-support.js'
 import { deckCell } from './bridge-model.js'
 import { stepWorld, dropBody } from './solver.js'
 import { LateColliders } from './late-colliders.js'
+import { LOOSE } from './mounting.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
 import { emptyFrame } from './window-holes.js'
-import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
+import {gravity} from './gravity.js'
+import {HARBOR as BOUNDS,CENTRAL,LANDS,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
 // 1 m/s. A separate layer keeps tiny chips from locking up large piles.
@@ -17,7 +19,7 @@ const groups=(type,mask=0xffff)=>(type<<16)|mask
 const light=.3
 const box = s => R.ColliderDesc.cuboid(s.x*.5,s.y*.5,s.z*.5)
 export const stepSize=1/60
-export const gravity=9.81
+export {gravity}
 // Surfaces closer than this after a step have been in contact during it.
 const contactGap=.02
 // Metres a second at which light rubble moves aside for the player.
@@ -93,8 +95,13 @@ function extent(vertices){
   for(let i=0;i<vertices.length;i+=3)most=Math.max(most,vertices[i]**2+vertices[i+1]**2+vertices[i+2]**2)
   return Math.sqrt(most)
 }
+// All of them are written into the same long list. The solver keeps a copy of its
+// own, so a collider must not hold on to this one, see createShell().
+let points=new Float32Array(0)
 function shell(parts){
-  const vertices=new Float32Array(parts.length*24)
+  const size=parts.length*24
+  if(points.length<size)points=new Float32Array(size*2)
+  const vertices=points.subarray(0,size)
   for(let i=0,at=0;i<parts.length;i++){
     const {p,q,s}=parts[i].geometry || parts[i].part,{x:a,y:b,z:c,w}=q
     for(let n=0;n<8;n++,at+=3){
@@ -114,14 +121,17 @@ function shell(parts){
 function upright(b,row,tile,part){
   const own=part.upright
   if(own&&own.part===part&&own.tile===tile&&own.row===row)return own
-  const {p,s,q}=part,columns=b.columns??=new Map()
-  let column=-1
-  if(s.y===H&&!q.x&&!q.z){
-    const key=[p.x,p.z,s.x,s.z,q.y,q.w].join('/')
-    column=columns.get(key)??columns.size
-    columns.set(key,column)
-  }
-  return part.upright={row,tile,part,column}
+  return part.upright={row,tile,part,column:part.s.y===H&&!part.q.x&&!part.q.z?columnOf(b,part):-1}
+}
+// Six numbers tell a footprint from the others. Their sum finds the few that it
+// has to be compared with: a city has a hundred thousand uprights to look up.
+function columnOf(b,{p,s,q}){
+  const columns=b.columns??={count:0,found:new Map()},key=p.x+p.z*3.7+s.x*11.3+s.z*17.9+q.y*23.1+q.w*29.7
+  let list=columns.found.get(key)
+  if(!list)columns.found.set(key,list=[])
+  for(const a of list)if(a.x===p.x&&a.z===p.z&&a.w===s.x&&a.d===s.z&&a.sin===q.y&&a.cos===q.w)return a.column
+  list.push({x:p.x,z:p.z,w:s.x,d:s.z,sin:q.y,cos:q.w,column:columns.count})
+  return columns.count++
 }
 
 // Find the member under a point on a tower's mesh. Rays report no usable
@@ -169,6 +179,7 @@ export class Physics {
     this.late=new LateColliders()
     this.steps=0
     this.driven=null      // the vehicle that the player sits in, see pilot.js
+    this.mounting=null    // what will become solid while the game runs, see mounting.js
     // Keep an untouched district as one cuboid. On its first impact
     // Craters takes over the slab and preserves the other coastlines.
     this.landColliders=new Map([[CENTRAL,this.solid(vec(0,-2,0),vec(EDGE*2,4,EDGE*2),{kind:'ground'})]])
@@ -180,7 +191,8 @@ export class Physics {
   expandHarbor(){
     if(this.harbor)return
     this.harbor=true
-    for(const coast of [NORTH,EAST_PAD,WEST_PAD]){
+    for(const coast of LANDS){
+      if(coast===CENTRAL)continue
       const {left,right,top,bottom}=coast
       const c=this.solid(vec((left+right)*.5,-2,(top+bottom)*.5),vec(right-left,4,bottom-top),{kind:'ground'})
       this.landColliders.set(coast,c)
@@ -205,7 +217,7 @@ export class Physics {
   }
   mountBridge(u){
     if(u.collider)this.remove(u)
-    if(!u.hulls.length)return
+    if(!u.hulls.length||u.structure&&this.mounting?.take('member',u))return
     // Keep the hundreds of resting bridge members outside simulation
     // islands. Only a visibly moving member needs a rigid body.
     u.colliders=u.hulls.map(h=>{
@@ -223,13 +235,18 @@ export class Physics {
     ruin.collider??=c
     this.freshSteps.push(step)
   }
+  createShell(desc,body){
+    const c=this.scene.createCollider(desc,body)
+    c.clearShapeCache()
+    return c
+  }
   // Inner walls, stairs or furniture of an open tower: one more mesh, whose
   // members name the bay that carries them.
   // Bodies pass through what is `loose`, shots and the grab do not.
   annex(b,items,loose=false){
     const desc=shell(items)
     if(loose)desc.setCollisionGroups(groups(CHIP,WORLD))
-    const c=this.scene.createCollider(desc)
+    const c=this.createShell(desc)
     this.targets.set(c.handle,b)
     this.features.set(c.handle,{mesh:items,storeys:null})
     this.late.addMesh(c,desc.shape.vertices)
@@ -252,6 +269,7 @@ export class Physics {
   // that opens to a visitor keeps the big mesh of its front.
   rebuild(b,passages=false) {
     const old=b.shapeCache || new Map()
+    if(!b.shapeCache)passages=false
     const cache=b.shapeCache=new Map()
     if(passages)for(const [key,c] of old)if(key.startsWith('facade:')){old.delete(key);cache.set(key,c)}
     const mesh=(key,parts)=>{
@@ -333,6 +351,8 @@ export class Physics {
   }
   feature(handle,p,face=null) {
     const owner=this.targets.get(handle)
+    // Which container of a column it was, see areas/docks-stacks.js.
+    if(owner?.tiers)owner.touch=p.y
     if(owner?.kind==='bridge'&&owner.role==='deck'&&owner.standing){
       const point=p.clone().sub(owner.p).applyQuaternion(owner.q.clone().invert())
       return {tile:deckCell(owner,point)}
@@ -368,12 +388,14 @@ export class Physics {
     // component hulls to recover their mass and angular inertia.
     const {x,y,z}=obj.p
     const desc=shell(obj.hulls.map(part=>({part}))).setTranslation(x,y,z).setRotation(obj.q)
-    obj.collider=this.scene.createCollider(desc)
+    obj.collider=this.createShell(desc)
     this.targets.set(obj.collider.handle,obj)
     this.late.add([obj.collider],x,y,z,extent(desc.shape.vertices))
   }
   attach(obj,kinematic=false){
     const {p,q,s}=obj
+    // Whatever moves by itself from now on needs something to land on.
+    if(!kinematic||obj.kind==='falling')this.mounting?.reach(p,LOOSE+s.length()*.5)
     obj.q=q.clone()
     obj.mass=massOf(obj)
     const desc=kinematic ? R.RigidBodyDesc.kinematicPositionBased():R.RigidBodyDesc.dynamic()
@@ -388,7 +410,7 @@ export class Physics {
       // including wheel gaps, and switch to compound solids on first impact.
       const skin=shell(obj.hulls.map(part=>({part}))).setMass(obj.mass)
         .setCollisionGroups(collisionGroups(obj)).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
-      obj.collider=this.scene.createCollider(skin,body)
+      obj.collider=this.createShell(skin,body)
       obj.colliders=[obj.collider]
       this.targets.set(obj.collider.handle,obj)
       this.late.add(obj.colliders,p.x,p.y,p.z,extent(skin.shape.vertices))
@@ -495,7 +517,7 @@ export class Physics {
     obj.body.enableCcd(true)
   }
   remove(obj){
-    if(!obj.collider)return
+    if(!obj.collider)return this.mounting?.drop(obj)
     if(obj.kind==='ruin'&&this.freshSteps.length){
       this.freshSteps=this.freshSteps.filter(step=>!obj.steps.includes(step))
     }
@@ -524,6 +546,7 @@ export class Physics {
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
   first(origin,dir,max,mask,skip,filter,rough=false){
+    if(!rough)this.mounting?.ray(origin,dir,max)
     if(!rough&&(this.dirty||this.late.crowded))this.sync()
     const ray=new R.Ray(origin,dir)
     const hit=this.scene.castRayAndGetNormal(ray,max,true,undefined,mask,skip?.collider,skip?.body,filter)
@@ -562,6 +585,7 @@ export class Physics {
   }
   launchBlocked(obj,dir,range){
     this.guides?.near(obj.p,range+obj.s.length()*.5)
+    this.mounting?.ray(obj.p,dir,range,obj.s.length()*.5)
     this.sync()
     const mask=groups(WORLD,WORLD|SOLID|RUBBLE|LIGHT|FALLING)
     for(const c of obj.colliders){
@@ -571,7 +595,8 @@ export class Physics {
     return false
   }
   move(eye,delta){
-    const reach=walkReach+delta.length()
+    // Whoever jumps out of an aircraft may be higher up than anybody can fly.
+    const reach=walkReach+delta.length(),highest=Math.max(232,eye.y)
     this.guides?.near(eye,reach)
     // A new wall across the city is nothing to walk into.
     if(this.dirty||this.late.near(eye,reach))this.sync()
@@ -593,7 +618,7 @@ export class Physics {
     limitToLand(eye,this.harbor?BOUNDS:CENTRAL,1)
     const solid=!this.harbor||onLand(eye.x,eye.z)
     const ground=solid?this.craters?.heightAt(eye.x,eye.z)??0:WATER
-    eye.y=clamp(eye.y,ground+1.67,232)
+    eye.y=clamp(eye.y,ground+1.67,highest)
     return this.walking=standing||solid&&eye.y<=ground+1.68
   }
   // Light rubble in the way of the player gives way, such as the panel that
@@ -693,7 +718,7 @@ export class Physics {
     this.freshSteps.length=this.opened.length=0
     this.late.clear()
     this.landColliders.clear()
-    this.craters=this.guides=this.driven=null
+    this.craters=this.guides=this.driven=this.mounting=null
     this.scene=this.events=this.walker=this.probe=null
   }
 }

@@ -1,6 +1,9 @@
 import {PITCH,UP,clamp,vec} from './common.js'
-import {crossingRoom,follow,laneIndex,laneOffset,outsideLane,placeOnArc} from './road-course.js'
+import {crossingRoom,follow,laneIndex,laneOffset,laneOutside,onBridgeRoad,placeOnArc} from './road-course.js'
+import {crossings} from './street-net.js'
+import {isTruck} from './automotive-parts.js'
 import {playerRoom} from './player-traffic.js'
+import {tileKey} from './crowd-grid.js'
 
 // Low-speed moves that leave the normal course of a lane: backing off, a
 // three-point turn into the opposite lane and pulling toward the kerb.
@@ -70,8 +73,8 @@ function advanceBack(car,d,dt,grid){
 // The whole manoeuvre needs an empty stretch of both lanes, and oncoming
 // drivers need room to stop for it. Emergency vehicles go first.
 export function canTurnBack(car,grid,units=[]){
-  if(car.kind==='tanker'||car.quay||car.span||car.deck||car.turn?.committed)return false
-  if(car.bridge&&!car.axis&&Math.abs(car.p.x-PITCH)<7&&car.p.z<-PITCH*4+4)return false
+  if(isTruck(car)||car.quay||car.span||car.deck||car.turn?.committed)return false
+  if(onBridgeRoad(car)&&(car.axis?car.p.x:car.p.z)*crossings[car.bridge.k].dir>PITCH*4-4)return false
   const at=car.along,block=at-Math.floor(at/PITCH)*PITCH
   if(block<13.5||block>42.9)return false
   const lane=grid.lanes[laneIndex(car.street,car.sign)],sweep=sweepAhead+Math.abs(car.lean)*4.3
@@ -137,7 +140,7 @@ export function homeTaken(car,{p,sign},grid){
   const {player,hitBins}=grid
   if(player&&!player.vanished&&within(player.eye,1,1)&&Math.abs(player.eye.y-p.y)<4)return true
   const x=Math.floor((p.x-4)/12),z=Math.floor((p.z-4)/12)
-  for(let i=x;i<=x+1;i++)for(let j=z;j<=z+1;j++)for(const a of hitBins?.get(i*128+j)??[]){
+  for(let i=x;i<=x+1;i++)for(let j=z;j<=z+1;j++)for(const a of hitBins?.get(tileKey(i,j))??[]){
     if(!a.dead&&!a.indoor&&within(a.p,.6,.6))return true
   }
   return false
@@ -290,7 +293,7 @@ export function pullOver(car,edge,dt,urgent=false,grid=null){
   const run=car.velocity*dt
   // The outer lane of the main bridge begins further out than its own row.
   if(car.span&&car.outside){
-    const own=outsideLane(car.p.z)-laneOffset
+    const own=laneOutside(car)-laneOffset
     if(car.sway<=own+.01){
       car.sway=own
       if(edge<=own){

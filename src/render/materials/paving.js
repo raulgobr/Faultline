@@ -166,8 +166,9 @@ void pavingSurface(inout Surface s){
     s.albedo*=.8;
   }
   s.normal=normalize(N+EAST*slope.x+SOUTH*slope.y);
-  if(climate.z<=0.)return;
-  float wet=climate.z,depth=low+1.6*wet-2.05-.12*(grit-1.)+.35*groove;
+  float wet=max(climate.z,drenched(p));
+  if(wet<=0.)return;
+  float depth=low+1.6*wet-2.05-.12*(grit-1.)+.35*groove;
   float soak=max(smoothstep(.62,1.,wet),smoothstep(-1.3+.5*wet,-.1,depth));
   flood(s,depth,soak*min(1.,wet*3.),.56,.44);
 }
@@ -213,9 +214,10 @@ void graniteKerb(inout Surface s,bool slab){
   }
   s.albedo=mix(s.albedo,vec3(.045,.042,.037),joint*.85);
   s.ao*=1.-.4*joint;
-  if(climate.z<=0.)return;
-  float soak=smoothstep(.5,1.,climate.z+.5*(blotch.g-.5));
-  flood(s,-1.,max(soak,top?0.:climate.z*smoothstep(.6,.05,w.y/.26)),.6,.34);
+  float wet=max(climate.z,drenched(w.xz));
+  if(wet<=0.)return;
+  float soak=smoothstep(.5,1.,wet+.5*(blotch.g-.5));
+  flood(s,-1.,max(soak,top?0.:wet*smoothstep(.6,.05,w.y/.26)),.6,.34);
 }
 `
 

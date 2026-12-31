@@ -3,7 +3,8 @@ import { RUN_TIME } from './common.js'
 export const DESTRUCTION={
   tower:'Buildings',floors:'Floors lost',bridge:'Bridges',helicopter:'Helicopters',fighter:'F-16s',tank:'Tanks',
   patrol:'Police cars',apc:'Armored carriers',engine:'Fire engines',tanker:'Fuel tankers',boat:'Boats',traffic:'Civilian cars',
-  truck:'Army trucks',ambulance:'Ambulances',landing:'Landing craft',petrol:'Petrol stations'
+  truck:'Army trucks',ambulance:'Ambulances',landing:'Landing craft',petrol:'Petrol stations',
+  structure:'Structures',crane:'Cranes',tankfarm:'Fuel tanks',train:'Train cars',aircraft:'Aircraft',boss:'Goliath'
 }
 export const FATALITIES={
   civilian:'Civilians',officer:'Police officers',trooper:'Soldiers',firefighter:'Firefighters',medic:'Paramedics'
@@ -14,6 +15,15 @@ export function blame(arena,unpaid,work){
   const before=arena.unpaid
   arena.unpaid=!!(before||unpaid)
   try{return work()}finally{arena.unpaid=before}
+}
+// Whether nobody is to blame that `fast` runs into `slow`. As long as nobody has
+// touched a thing, its `unpaid` is undefined. A driver who sees the other thing
+// too late is the doing of whoever left that there, and rubble belongs to the
+// last house that fell on the heap. While a disaster rages the rest is its doing.
+export function nobodys(arena,fast,slow){
+  if(fast.unpaid)return true
+  if(fast.active&&fast.unpaid===false||fast===arena.physics.driven)return false
+  return !!(slow.unpaid??slow.latest?.chain?.unpaid??arena.disasters?.upsets)
 }
 const personnel={patrol:'officer',apc:'trooper',engine:'firefighter',truck:'trooper',ambulance:'medic',civilian:'civilian'}
 

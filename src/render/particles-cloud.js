@@ -1,4 +1,5 @@
 import {frameBlock,lightBlock,mathGLSL} from './glsl.js'
+import {beamGLSL} from './light-beams.js'
 import {shadowGLSL} from './shadows.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL,dustShadeGLSL} from './modules.js'
 import {heatGLSL} from './particles-heat.js'
@@ -18,7 +19,7 @@ flat VARY vec3 skyTop,skyLow,lamp,lampWay;
 flat VARY mat3 roll;
 flat VARY vec3 veil;      // shares of view, sun and sky left by the collapse dust
 `
-const vertex=frameBlock+lightBlock+mathGLSL+environmentGLSL+cityLightGLSL+dustShadeGLSL+`
+const vertex=frameBlock+lightBlock+mathGLSL+beamGLSL+environmentGLSL+cityLightGLSL+dustShadeGLSL+`
 layout(location=0) in vec3 position;
 layout(location=3) in vec4 center;
 layout(location=4) in vec4 dimensions;
@@ -57,6 +58,7 @@ void main(){
     float r=lightPlace[i].w,d2=dot(d,d);
     if(d2>r*r)continue;
     vec3 c=lightPower[i].rgb*sq(1.-sq(d2/(r*r)))/(d2+reach*reach*.6+1.);
+    if(i>=lightCount.z)c*=lightCone(i,d*inversesqrt(d2+1e-3));
     lamp+=c;
     way+=d*inversesqrt(d2+1e-3)*luma(c);
   }
@@ -271,9 +273,10 @@ export class Clouds{
     this.far.resize(Math.ceil(w/2),Math.ceil(h/2))
   }
   // Fills the half-size image. Returns false when there was nothing to do.
-  render(g,batch,geometry){
+  // `behind(far,width,height)` may draw into it before the sprites.
+  render(g,batch,geometry,behind=null){
     const list=batch.shapes.get('billboard'),gl=this.ctx.gl
-    this.filled=!!list?.count
+    this.filled=!!list?.count||!!behind
     if(!this.filled)return false
     this.far.bind()
     gl.disable(gl.BLEND)
@@ -284,6 +287,8 @@ export class Clouds{
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+    behind?.(this.far.texture,this.image.width,this.image.height)
+    if(!list?.count)return true
     const noise=this.noise.texture,p=this.program.use()
     for(const part of this.parts)part?.bind?.(p)
     p.tex('noise',noise,gl.TEXTURE_3D).tex('farMap',this.far.texture).set('texel',1/this.image.width,1/this.image.height)

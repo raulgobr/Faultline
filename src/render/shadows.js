@@ -1,7 +1,7 @@
 import {limits} from './gl.js'
 import {Matrix4,OrthographicCamera} from 'three'
 import {vec} from '../game/common.js'
-import {closeSun,nearCasters,FlashViews,shoreSun,shoreCasters} from '../game/shadow-projection.js'
+import {closeSun,nearCasters,FlashViews,SHORE,shoreSun,shoreCasters} from '../game/shadow-projection.js'
 
 // Three sun views and the six views around the strongest flash.
 //   0 near   76 x 76 m around the camera, every small part
@@ -55,7 +55,7 @@ float sunlight(vec3 p,vec3 n,float noise){
   c=(sunVP[2]*vec4(p+n*1.35,1.)).xyz*.5+.5;
   if(any(greaterThan(abs(c-.5),vec3(.499))))return 1.;
   float lit=0.;
-  for(int i=0;i<5;i++)lit+=textureLod(shoreShadow,vec3(c.xy+spiral(i,5.,noise*6.28)*shadowTexel.z*vec2(1.2,2.4),c.z-.00018),0.);
+  for(int i=0;i<5;i++)lit+=textureLod(shoreShadow,vec3(c.xy+spiral(i,5.,noise*6.28)*shadowTexel.z*vec2(1.2,${(1.2*SHORE.width/SHORE.height).toFixed(3)}),c.z-.00016),0.);
   return lit*.2;
 }
 // One filtered tap for fog, dust and particles.
@@ -110,12 +110,13 @@ export class Shadows{
     if(this.quality===quality)return
     this.quality=quality
     const s=sizes[quality],near=Math.min(s.near,this.limit),city=Math.min(s.city,this.limit)
+    const shore=Math.min(s.shore*SHORE.width/2048,this.limit)
     this.near.resize(near,near)
     this.city.resize(city,city)
     this.due=-1
-    if(this.shore.resize(s.shore,s.shore/2))this.shoreDue=true
+    if(this.shore.resize(shore,s.shore/2))this.shoreDue=true
     if(this.flash.resize(s.flash*3,s.flash*2))this.flashViews.valid=false
-    this.texels=[NEAR_HALF*2/near,CITY[0]/city,1/s.shore,1/s.flash]
+    this.texels=[NEAR_HALF*2/near,CITY[0]/city,1/shore,1/s.flash]
   }
   setSun(sun){
     if(this.sun?.equals(sun))return

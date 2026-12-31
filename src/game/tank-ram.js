@@ -5,6 +5,7 @@ import {writeOff} from './car-wreck.js'
 import {driverImpact} from './drivers.js'
 import {floorPlan} from './floor-plan.js'
 import {clearRooms,inWell} from './tank-rooms.js'
+import {smash,sweep} from './tank-timber.js'
 
 // What a heavy hull does to whatever stands in its way. A guided car, a lamp post
 // or the wall of a shop has no mass for the solver until something sets it free,
@@ -96,6 +97,17 @@ function finish(arena,car,s){
   writeOff(arena,car)
 }
 
+// Something far heavier has come down on a car. Returns whether it is flat now.
+export function crushCar(arena,car){
+  if(!flat(car)||car===arena.held||car===arena.physics.driven)return false
+  // A car that still follows its lane has a single shape for all of its hulls.
+  if(!car.active)arena.activate(car)
+  if(!car.body)return false
+  if(!car.squeeze)yieldTo(arena,car)
+  flatten(arena,car,1)
+  return true
+}
+
 // Where the box of a vehicle is, seen from the hull: how far the bow is past its
 // near end, and how much of it is in the way. `ahead` is false for what stands
 // beside the hull or behind it. The result is shared.
@@ -131,6 +143,17 @@ function shove(o,speed){
 }
 
 const flat=o=>o.s.y<LOW&&o.mass<THIN&&(!!o.vehicle||o.wrecked)&&!!o.full
+// Something far heavier than a tank rolls over it. False if it is too big for that.
+export function press(arena,car){
+  if(car.squeeze)return true
+  if(!car.active)arena.activate(car)
+  if(!car.body||car===arena.held||!flat(car))return false
+  yieldTo(arena,car)
+  flatten(arena,car,1)
+  car.body.setLinvel(push.set(0,0,0),true)
+  car.body.setAngvel(push,true)
+  return true
+}
 function meetCar(arena,u,car,speed,step,pressing){
   if(!car.active)arena.activate(car)
   if(!car.body||car===arena.held)return
@@ -181,6 +204,7 @@ const box=new R.Cuboid(1.86,.62,3.9),middle=vec(),spin=vec()
 const NEAR=(2<<16)|(1|2|128),NEAR_HEAVY=NEAR|4
 // Street furniture, lamps, trees and debris around the hull. It clears its sides
 // as well, or a parking meter would stop it from turning.
+const bow={dir,side,half:0,speed:0,stuck:false}
 function clearStreet(arena,u,reach,half,step,stuck){
   const {scene,targets}=arena.physics
   owners=targets
@@ -192,8 +216,10 @@ function clearStreet(arena,u,reach,half,step,stuck){
   owners=null
   if(found.length){
     spin.copy(u.body.angvel())
-    for(const o of found)topple(arena,u,o)
+    Object.assign(bow,{half,speed:Math.abs(u.v.dot(dir)),stuck})
+    for(const o of found)if(o.kind!=='structure'||!smash(arena,u,o,bow,letUnder))topple(arena,u,o)
   }
+  sweep(arena,u,letUnder)
   for(const o of loose)plough(arena,u,o,stuck)
 }
 // Debris rolls aside in front of the bow. A slab that is jammed between the hull
@@ -213,6 +239,7 @@ function plough(arena,u,o,stuck){
   o.body.setLinvel(push,true)
 }
 function topple(arena,u,o){
+  if(o.kind==='structure')return arena.structures?.press(o,u)
   if(o.toppled||o===arena.held||o.kind==='ground'||o.kind==='ruin'||o.kind==='tower'||o.kind==='bridge'||o.kind==='boat')return
   arena.activate(o)
   if(!o.body)return

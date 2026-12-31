@@ -370,7 +370,7 @@ export function releaseRuins(arena){
       const slab=part(0,0,0,size.x,size.y,size.z,m.residential?0x985e47:0x938776,
         m.residential?MAT.BRICK:MAT.WALL,ID,i%2?'slabA':'slabB')
       const piece={kind:'rubble',rubble:true,active:true,crushed:true,p,q:rot(0,rng()*2),s:size,parts:[slab],
-        breakUntil:arena.time+.24,masonry:{tower:m.tower,chain:m.chain,volume:m.volume/(r.materials.length===1?count:1)}}
+        breakUntil:arena.time+.24,unpaid:!!m.chain?.unpaid,masonry:{tower:m.tower,chain:m.chain,volume:m.volume/(r.materials.length===1?count:1)}}
       arena.addRubble(piece,vec((i%2?.55:-.55),-.58,rng()-.5))
     }
   }

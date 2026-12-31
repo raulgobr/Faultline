@@ -25,6 +25,7 @@ export class DustFeed{
     this.total=0     // square metres raised so far, for tests and tuning
     this.viewer=null
     this.boats=none
+    this.giant=null  // the bodies of Goliath while it is there
   }
   // The renderer takes everything up to its own point in time.
   take(until){
@@ -41,6 +42,11 @@ export class DustFeed{
     if(onLand(p.x,p.z))return false
     if(p.y<WATER+2)return true
     for(const b of this.boats)if(!b.gone&&p.y<WATER+20&&(p.x-b.p.x)**2+(p.z-b.p.z)**2<(b.radius+12)**2)return true
+    return false
+  }
+  // Nor is there any in the plates of Goliath.
+  onPlates(p){
+    if(this.giant)for(const o of this.giant)if((p.x-o.p.x)**2+(p.y-o.p.y)**2+(p.z-o.p.z)**2<(o.s.length()*.5+1.5)**2)return true
     return false
   }
   add(p,size,o){
@@ -67,13 +73,15 @@ export class DustFeed{
   }
   event(kind,p,size=1,dir=null,obj=null){
     if(!p||this.far(p))return
-    const handler=(obj?.kind!=='falling'&&this.afloat(p)?onWater:handlers)[kind]
+    if(kind==='blast'&&this.onPlates(p))return smoke.blast(this,p,size)
+    const handler=(obj?.kind!=='falling'&&this.afloat(p)?smoke:handlers)[kind]
     if(handler)handler(this,p,size,dir,obj)
   }
   step(dt,arena){
     this.clock+=dt
     this.viewer=arena.viewer??this.viewer
     this.boats=arena.boats??none
+    this.giant=arena.boss?.alive?arena.boss.model.bodies:null
     let n=0
     for(const r of this.running){
       const share=Math.min(dt,r.left)
@@ -211,7 +219,7 @@ const handlers={
 }
 // What goes up from steel and water is fuel smoke alone. Little of it: soot in
 // full sun looks pale, and the flames bring dark smoke of their own.
-const onWater={
+const smoke={
   blast(feed,p,size){
     feed.blow(p,[size*.7,size*.7,size*.7],.18,{amount:size*size*1.2,dark:1,heat:1.6,air:size**3*1.6,velocity:[0,5,0],force:.1})
   }
