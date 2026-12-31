@@ -73,6 +73,18 @@ test('an ambulance has a siren of its own that bends as it passes and rests on a
   s.run(2)
   assert.ok(!s.audio.loops.live.has('ambulance'))
 })
+test('sirens are off on the way home and on the deck of a landing craft',t=>{
+  const s=stage(t),loops={ambulance:'ambulance',patrol:'siren',engine:'siren'}
+  for(const [kind,loop] of Object.entries(loops))for(const off of [{leaving:true},{aboard:{}}]){
+    const unit={kind,hp:90,p:vec(9,1,-30),v:vec(0,0,8)}
+    s.arena.response.units=[unit]
+    s.run(.6)
+    assert.ok(s.loop(loop),kind)
+    Object.assign(unit,off)
+    s.run(2)
+    assert.ok(!s.audio.loops.live.has(loop),`${kind} ${Object.keys(off)}`)
+  }
+})
 test('chains run while a landing craft moves its ramp, and a truck lets its brakes go once it stands',t=>{
   const s=stage(t),craft={kind:'boat',craft:'lander',s:vec(30,6,9),p:vec(0,0,-30),v:vec(0,0,4),hp:100,ramp:0},truck={kind:'truck',hp:90,p:vec(4,1,-20),v:vec(0,0,6)}
   const chains=list=>list.filter(a=>a.kind==='rampChain').length
