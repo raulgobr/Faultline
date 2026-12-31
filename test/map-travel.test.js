@@ -140,8 +140,14 @@ test('streets have names, on the new shores as well as on the old ones',()=>{
   }
   // Between two lots without a street there is no name either.
   assert.equal(streetAt(-13*PITCH,-7.5*PITCH),null)
-  // Where two streets meet both are named, with the words on their signs.
+  // Where two streets meet both are named, with the words on their signs: on
+  // every land the avenue first.
   assert.equal(streetAt(-9*PITCH,-6*PITCH),'Dockside Av & Sentry St')
+  assert.equal(streetAt(0,0),'6 Av & Broad St')
+  for(const {land,grid} of quarters.filter(q=>!q.area)){
+    const x=grid.left*PITCH,z=grid.top*PITCH
+    assert.equal(streetAt(x,z),streetAt(x,z+20)+' & '+streetAt(x+20,z),land.id)
+  }
 })
 
 test('a street landing keeps clear of a big yard full of steel, and never crosses to another land',t=>{

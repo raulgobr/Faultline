@@ -9,6 +9,8 @@ import {MAT,SHOT_OUT,vec} from '../src/game/common.js'
 import {createWeather} from '../src/game/weather.js'
 import {drift} from '../src/game/weather-drift.js'
 import {quench} from '../src/game/weather-fire.js'
+import {strikeRoof} from '../src/game/weather-damage.js'
+import {cellAt,createPower} from '../src/game/power.js'
 
 await Physics.ready()
 const STEP=1/60
@@ -45,6 +47,16 @@ test('Bolts break glass and roofs of the highest houses, for no points and to no
   assert.ok(Object.values(arena.score.fatalities).every(n=>!n))
   assert.ok(arena.crowd.people.length>=people)
   assert.ok(arena.falling.length===0,'no tower comes down from a bolt')
+})
+test('A bolt darkens one block for less than a minute, not the quarter for good',t=>{
+  const {arena}=city(t),tower=arena.city.towers[0],{x,z}=tower,power=arena.power=createPower(arena)
+  strikeRoof(arena,{tower,p:vec(x,tower.top,z)},()=>0)
+  assert.equal(power.outages.length,1)
+  assert.deepEqual([...power.outages[0].cells],[cellAt(x,z)])
+  assert.ok(!power.lit(x,z))
+  arena.time+=60
+  power.step(STEP)
+  assert.ok(power.lit(x,z)&&!power.outages.length)
 })
 test('Rain puts out what burns in the open, not what burns under a roof',t=>{
   const {arena}=city(t),b=arena.city.towers[0]

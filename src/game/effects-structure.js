@@ -2,6 +2,7 @@ import {UP,clamp,rand,vec} from './common.js'
 import {FIRE,SMOKE,signed} from './effects-kinds.js'
 import {dust} from './effects-dust.js'
 import {onLand} from './world.js'
+import {isTimber} from './timber.js'
 
 // Steel and concrete structures that break, and what escapes from them: steam from a
 // boiler, burning gas, coal dust, the water of a tower. See steelwork.js for `burst`.
@@ -14,7 +15,8 @@ const at=vec(),flow=vec()
 
 function broken(fx,p,size,dir,obj){
   if(obj?.brittle){
-    fx.spray('stone',p,6+size*5,size*.35,3+size*.8,dir)
+    // Boards fly off by themselves, see timber.js. There are no stones in them.
+    if(!isTimber(obj))fx.spray('stone',p,6+size*5,size*.35,3+size*.8,dir)
     dust(fx,p,clamp(size,1.4,6.5),dir,.85)
   }else{
     fx.spray('spark',p,6+size*4,.25+size*.06,9+size,dir)

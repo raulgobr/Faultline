@@ -1,4 +1,5 @@
 import {H,vec,clamp} from './common.js'
+import {gravity} from './gravity.js'
 import {pavement} from './crowd-routing.js'
 import {inView} from './spawn-sight.js'
 
@@ -11,7 +12,7 @@ const LIFTS=1.05          // metres of water that take somebody off their feet
 const STROKE=1.5,CLIMB=2.6
 const RUN=15              // seconds before the front that people start to run
 const SPAN=12             // everybody is looked at once in so many steps
-const FALL=9.81*.75       // m/s² that two steps of falling take on average
+const FALL=.75            // share of gravity that two steps of falling take on average
 const flow=vec(),threat=vec()
 
 export class Swimmers{
@@ -89,7 +90,7 @@ export class Swimmers{
     v.x+=(x-v.x)*share
     v.z+=(z-v.z)*share
     const goal=level-HEAD+.07*Math.sin(this.flood.time*2.6+a.id)
-    v.y=clamp((goal-p.y)*4,-2.4,7)+FALL*dt
+    v.y=clamp((goal-p.y)*4,-2.4,7)+FALL*gravity*dt
     if(v.x*v.x+v.z*v.z>.2)a.face.set(v.x,0,v.z).normalize()
   }
   // The nearest house that still stands, rather downstream.
@@ -119,7 +120,7 @@ export class Swimmers{
       s.sill=Math.min(b.top??Infinity,b.base+H*Math.max(1,Math.ceil((level+.9-b.base)/H)))-.5
     }
     // Hand over hand up the wall, then in at the window.
-    v.set(x/d*.4,CLIMB+FALL*dt,z/d*.4)
+    v.set(x/d*.4,CLIMB+FALL*gravity*dt,z/d*.4)
     a.face.set(x/d,0,z/d)
     if(p.y<s.sill)return true
     if(a.role!=='civilian'||!crowd.canRecycle){s.up=false;s.tower=null;s.since=this.flood.time+20;return true}

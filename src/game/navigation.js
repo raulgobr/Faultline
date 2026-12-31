@@ -89,19 +89,21 @@ function runs({area,grid,land},axis,n,along){
   return n>=grid.left&&n<=grid.right&&(land!==NORTH||n===1||along<=grid.bottom*PITCH+HALF_ROAD)
 }
 const proper=name=>name.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase())
-// The name of the street under a point, both names at a crossing, else null.
+// The name of the street under a point, else null. At a crossing both names, on
+// every land the avenue (along z) before the street that crosses it (along x).
 export function streetAt(x,z){
   const quarter=quarterAt(x,z)
   if(!quarter)return null
   const i=Math.round(x/PITCH),j=Math.round(z/PITCH),names=[]
-  if(Math.abs(z-j*PITCH)<=HALF_ROAD&&runs(quarter,1,j,x))names.push(lineName(quarter,1,j))
   if(Math.abs(x-i*PITCH)<=HALF_ROAD&&runs(quarter,0,i,z))names.push(lineName(quarter,0,i))
+  if(Math.abs(z-j*PITCH)<=HALF_ROAD&&runs(quarter,1,j,x))names.push(lineName(quarter,1,j))
   return names.filter(Boolean).map(proper).join(' & ')||null
 }
 
 export function canStand(arena,eye){
   const physics=arena.physics
   physics.guides?.near(eye,2)
+  physics.mounting?.reach(eye,2)
   physics.sync()
   const at=eye.clone().setY(eye.y-.73)
   return !physics.scene.intersectionWithShape(at,ID,capsule,undefined,undefined,physics.probe)

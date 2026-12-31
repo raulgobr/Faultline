@@ -124,7 +124,8 @@ function dam(kit,{left,right,top,bottom}){
     const s=n%2?-1:1
     kit.lamp(long?t:middle+s*8.42,long?middle+s*8.42:t,long?s>0?3:1:s>0?0:2)
   }
-  for(const t of [from,to])lay(0,.02,2*ROAD,.05,0x4b5051,M.METAL,t-.3,t+.3)
+  // Steel joints, flush with the road.
+  for(const t of [from,to])lay(0,-.014,2*ROAD,.05,0x4b5051,M.METAL,t-.18,t+.18)
 }
 // Each dam belongs to the district at its far end.
 const builders={northDam:'hills',westDam:'airport',eastDam:'airport'}

@@ -1,4 +1,5 @@
 import {TAU,limit,finite,random,afar} from './audio-space.js'
+import {WATER} from './world.js'
 import {MID,LOW,rand,ring,burst,hiss,hum,shock,stone,strike,slide,wander,step,drive,finish} from './audio-paint.js'
 
 // Goliath, the walking machine of the seventh star. Every sound of it is low,
@@ -134,6 +135,7 @@ function burstOpen(s){
 }
 // Its feet weigh 1, in water less, and more when it stamps.
 const weight=size=>limit(size**.35,.75,1.35)
+const blow=size=>limit(Math.sqrt(size/300),.12,1.6)
 export const titan={
   bossArrive:{...huge,gate:3,sources:3,most:1,fade:4,weight:3.2,send:.8,radius:()=>420,loud:()=>1.6,play(s){
     s.take('bellow',{level:1.1,rate:random(.98,1.02)})
@@ -142,12 +144,36 @@ export const titan={
   }},
   // Near, a step is a crash. From some streets away it is a push of low air and
   // panes that answer it.
-  bossStep:{...huge,gate:.2,sources:4,most:3,fade:.8,weight:1.8,radius:()=>9,loud:size=>1.35*weight(size),play(s){
+  // In the harbour, where the step has a size of .6, it wades.
+  bossStep:{...huge,gate:.2,sources:5,most:3,fade:.8,weight:1.8,radius:()=>9,loud:size=>1.35*weight(size),play(s){
     const big=weight(s.size)
     s.take('stomp',{level:1.4*big,rate:random(.92,1.04)/big**.3})
     s.take('thump',{level:1.4*big,rate:.56,deep:true})
     s.take('roll',{level:(.25+.25*s.built)*big,rate:.62,deep:true,at:.05})
-    if(s.distance<240)s.sweep('rattle',1700,1300,.4*big,.7,.04,.02,.3)
+    if(s.size<.8)s.sweep('air',1900,380,.6,1.3,.03,.03,.4)
+    else if(s.distance<240)s.sweep('rattle',1700,1300,.4*big,.7,.04,.02,.3)
+  }},
+  // `size` is what the hit has cost it. Bullets only ring on its plates, shells
+  // make the whole hull boom. One that goes into an open radiator, where it is
+  // weak, cracks the hot metal and lets the steam out.
+  bossHit:{...huge,gate:.11,sources:6,most:3,fade:.5,weight:1.9,radius:()=>14,loud:size=>.9*blow(size),play(s){
+    const hard=blow(s.size)
+    s.take('girder',{level:.8*hard,rate:1.4-.5*limit(hard,0,1),at:.02})
+    if(hard>.3){
+      s.take('slam',{level:.9*hard,rate:.62,at:.03})
+      s.take('thump',{level:.9*hard,rate:.7,deep:true})
+    }
+    if(!s.obj?.vent)return
+    s.take('crack',{level:.5+.4*hard,rate:.9,at:.02})
+    s.sweep('air',5200,1300,.5+.35*hard,1.5,.04,.02,.6)
+  }},
+  // A knee breaks, and the hull drops on the legs that are left.
+  bossKnee:{...huge,gate:.6,sources:6,most:2,fade:2,weight:2.4,radius:()=>16,loud:()=>1.6,play(s){
+    s.take('girder',{level:1.5,rate:.62})
+    s.take('slam',{level:1.2,rate:.55,at:.03})
+    s.take('groan',{level:1,rate:.5,at:.12})
+    s.take('stomp',{level:1.3,rate:.74,at:.55})
+    s.take('thump',{level:1.2,rate:.5,deep:true,at:.55})
   }},
   // It climbs until the shot, 2.1 seconds later (CHARGE in boss-guns.js).
   bossCharge:{...huge,gate:.8,sources:2,most:1,fade:3,weight:2.6,radius:()=>30,loud:()=>1.1,play(s){
@@ -170,31 +196,53 @@ export const titan={
   }}
 }
 
-const NAMES=['giant engine','giant hum','giant servo','giant sparks']
+const NAMES=['giant engine','giant hum','giant servo','giant sparks','giant vents']
+const STRIDE=5                    // m/s of its hull at which every joint is at work
+const TRAVERSE=.62                // rad/s of the gun deck, see boss-guns.js
+const SUNK=WATER+1                // height of its hull below which it is under water
 const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
 export class Giant{
   constructor(){this.from={level:1,high:1,rate:1,pan:0,distance:0,cut:20000};this.at={x:0,y:0,z:0};this.reset()}
-  reset(){this.time=null;this.motion=0;this.known=false}
+  reset(){this.time=this.hitAt=null;this.motion=this.hp=this.broken=0;this.known=false}
   step(ear,loops,arena,t){
     const boss=arena?.boss
     if(!boss?.alive){
       if(this.known)this.reset()
       return loops.hush(NAMES,.5)
     }
-    const dt=limit(t-(this.time??t),0,.25),{at,from}=this,{p}=boss
+    const dt=limit(t-(this.time??t),0,.25),{at,from}=this,{p,guns}=boss
     this.time=t
     // It wades and climbs, so what counts is how its body really moves.
-    if(this.known&&dt>.001)this.motion=ease(this.motion,limit(Math.hypot(p.x-at.x,p.z-at.z)/dt/5,0,1.3),dt,.35)
-    this.known=true
+    if(this.known&&dt>.001)this.motion=ease(this.motion,limit(Math.hypot(p.x-at.x,p.z-at.z)/dt/STRIDE,0,1.3),dt,.35)
     at.x=p.x
-    at.y=p.y+10
+    at.y=p.y
     at.z=p.z
+    this.suffer(ear,boss)
+    this.known=true
     afar(ear,at,10,from)
-    const {motion}=this,{high}=from,hurt=1-limit(finite(boss.hp,1)/Math.max(1,finite(boss.maxHp,boss.hp)),0,1)
-    const angry=limit(finite(boss.guns?.charge),0,1)
+    // On the floor of the harbour only a dull throb is left of it.
+    const sunk=p.y<SUNK,high=sunk?0:from.high
+    if(sunk)from.cut=Math.min(from.cut,320)
+    const {motion}=this,hurt=1-limit(finite(boss.hp,1)/Math.max(1,finite(boss.maxHp,boss.hp)),0,1)
+    const angry=limit(finite(guns?.charge),0,1),open=limit(finite(guns?.vents),0,1)
+    // The deck with the great gun turns on motors of the same kind as the legs.
+    const joints=Math.max(motion*1.3,.75*Math.abs(finite(guns?.turn))/TRAVERSE)
     loops.set('giant engine',{texture:'reactor',hz:95,q:.14,level:.48*(.72+.28*motion),pitch:.78+.26*motion+.2*angry,smooth:.2,from,solid:true,send:.1})
     loops.set('giant hum',{texture:'grid',hz:260,q:.2,level:.18*high*(1+.8*angry),pitch:.42+.12*angry,smooth:.25,from})
-    loops.set('giant servo',{texture:'servo',hz:700,q:.16,level:.32*high*limit(motion*1.3,0,1),pitch:.62+.5*motion+.05*Math.sin(t*2.6),smooth:.14,from,solid:true,send:.15})
+    loops.set('giant servo',{texture:'servo',hz:700,q:.16,level:.32*high*limit(joints,0,1),pitch:.62+.38*Math.min(joints,1.7)+.05*Math.sin(t*2.6),smooth:.14,from,solid:true,send:.15})
     loops.set('giant sparks',{texture:'crackle',hz:2600,q:.3,level:hurt>.5?1.2*(hurt-.5)*high:0,smooth:.3,from})
+    // The radiators stand open for the shot and a moment longer. That is the time
+    // to hit it, so nobody should miss the hiss.
+    loops.set('giant vents',{texture:'air',hz:2700,q:.35,level:.6*open*high,smooth:.12,from,solid:true,send:.1})
+  }
+  // The simulation keeps when it was hit last and what is left of it.
+  suffer(ear,boss){
+    const {known,at}=this,hp=finite(boss.hp),broken=finite(boss.broken),harm=this.hp-hp
+    if(known&&broken>this.broken)ear.play('bossKnee',at,1)
+    else if(known&&harm>0&&boss.hitAt!==this.hitAt)ear.play('bossHit',at,harm,boss.ventedAt===boss.hitAt?VENT:null)
+    this.hitAt=boss.hitAt
+    this.broken=broken
+    this.hp=hp
   }
 }
+const VENT={vent:true}

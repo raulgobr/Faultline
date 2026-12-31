@@ -6,6 +6,7 @@ import {lotsOf} from '../src/game/areas/plots.js'
 import {ID,vec,quat} from '../src/game/common.js'
 import {SHELL} from '../src/game/areas/power-shapes.js'
 import {courseAt,craftParts,vessels} from '../src/game/boats.js'
+import {engulf} from '../src/game/burial.js'
 import {Arena} from '../src/game/arena.js'
 import {Physics} from '../src/game/physics.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
@@ -150,6 +151,37 @@ test('a cooling tower stands on ten legs of fourteen, and crumbles into itself w
   assert.ok(pieces.every(o=>o.p.y<14),'nothing hangs in the air')
   assert.equal(a.score.counts.structure,1)
   assert.ok(plant.find('cooling0').members.every(m=>m.standing),'its neighbour stands')
+})
+
+test('a plate that loses its body on the way down does not stop the collapse',async t=>{
+  const {a,run,plant}=await station(t),s=plant.find('cooling1'),shell=plant.shells.find(h=>h.s===s),{structures}=a
+  for(const m of legs(s,[0,1,2,3,4]))structures.strike(m,1e4,m.p.clone(),vec(-1))
+  // The heap grows over the plate that is just landing: deposit() asks for the
+  // number of the tower, and in that moment the plate is wedged in the pile.
+  const {land,origin}=shell,{index}=origin
+  let landing=null,buried=0,thrown=0
+  shell.land=function(arena,f){
+    landing=f.w
+    land.call(this,arena,f)
+    landing=null
+  }
+  Object.defineProperty(origin,'index',{get(){
+    if(landing?.body&&buried<12){
+      landing.speedBefore=0
+      engulf(a,a.ruins[0]??{},{p:landing.p.clone(),s:vec(3,60,3)})
+      if(!landing.body)buried++
+    }
+    return index
+  }})
+  for(let i=0;i<12*60;i++){
+    run(1/60)
+    if(i%30||!shell.flying.length)continue
+    // One goes while it is still in the air.
+    structures.discard(shell.flying.reduce((high,f)=>f.w.p.y>high.w.p.y?f:high).w)
+    thrown++
+  }
+  assert.ok(buried>3&&thrown>3,buried+' buried, '+thrown+' thrown out')
+  assert.ok(!shell.busy&&!plates(s).some(m=>m.standing))
 })
 
 test('the switchyard reports its loss, and the city goes dark',async t=>{

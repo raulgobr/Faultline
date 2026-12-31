@@ -73,7 +73,7 @@ test('The front of a damaged tower has the same boxes in the same order as from 
 test('A further mesh looks up only the columns of parts that are new',t=>{
   const {physics,b}=setup(t)
   physics.rebuild(b)
-  const known=new Map(b.rows.flatMap(r=>r.tiles).flatMap(a=>a.parts).filter(a=>a.upright).map(a=>[a,a.upright])),columns=b.columns.size
+  const known=new Map(b.rows.flatMap(r=>r.tiles).flatMap(a=>a.parts).filter(a=>a.upright).map(a=>[a,a.upright])),columns=b.columns.count
   assert.ok(known.size>500&&columns>20)
   damage(b)
   physics.rebuild(b)
@@ -86,7 +86,7 @@ test('A further mesh looks up only the columns of parts that are new',t=>{
     else copies++
   }
   assert.ok(kept>400&&copies>=6)
-  assert.ok(b.columns.size>columns&&b.columns.size<=columns+copies)
+  assert.ok(b.columns.count>columns&&b.columns.count<=columns+copies)
 })
 
 test('Corners of turned and upright boxes lie where the rotation puts them',t=>{

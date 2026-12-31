@@ -105,6 +105,11 @@ export class Flood{
   flowAt(x,z,out){
     return this.active&&this.levelAt(x,z)>0?this.current(x,z,out):out.set(0,0,0)
   }
+  // Whatever moves now, the water has set going, and nobody calls the police for
+  // that. Only what the player has pushed (`unpaid` is false then) or drives counts.
+  carries(o){
+    return this.active&&o.unpaid!==false&&o!==this.arena.physics.driven
+  }
   // The same for whoever knows already that there is water.
   current(x,z,out){
     const {field,time}=this

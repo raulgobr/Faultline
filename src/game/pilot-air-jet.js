@@ -14,11 +14,12 @@ import {isSolid,knock,steepest,tellEdge,turnBack} from './pilot-air-tools.js'
 export const LIFTOFF=62     // m/s from which the wings carry it
 const SLOW=58,DRY=200,FULL=262 // m/s with the throttle closed, open, and with the afterburner
 const STALL=60,LOST=34     // m/s: below the first the wings carry less, at the second nothing
-const THRUST=9.5,BURNER=17,BRAKES=14 // m/s2 on the ground
+const THRUST=11,BURNER=21,BRAKES=14 // m/s2 on the ground
 const HASTE=.42             // how fast it gets to its speed in the air, per second
 const TIGHT=1.35,WIDE=.8    // rad/s of its turns, slow and at full speed
 const ROLL=4.4,SPIN=3.7     // rad/s into a turn, and with A or D
 const STEEP=1.42            // radians of bank at most
+const SPAN=4.9              // from its middle to the tip of a wing, which must not touch the ground
 const HALF=2.44,NOSE=7.6    // from its middle to the wheels and to the tip of the nose
 const FEEL=90               // how far down it looks for the ground
 const GEAR_BELOW=70,GEAR_SLOW=104
@@ -26,7 +27,7 @@ const SINKS=9.5             // m/s that the landing gear takes
 const SCRAPE=.35,EDGE=.45   // seconds between two scrapes, and metres of a step it rolls over
 
 export const jetState=()=>({ground:true,power:0,speed:0,yaw:null,pitch:0,bank:0,out:1,height:0,floor:0,scrape:0,brushed:null,
-  boom:false,started:false,wall:null,sea:null,lift:0})
+  boom:false,started:false,wall:null,sea:null,lift:0,over:0})
 
 const f=vec(),d=vec(),right=vec(),above=vec(),perp=vec(),nose=vec(),top=vec(),from=vec(),down=vec(0,-1,0),basis=new Matrix4()
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -178,14 +179,26 @@ function turn(craft,controls,speed,grip,dt){
   const {obj:u,flight:s}=craft
   const cos=clamp(f.dot(d),-1,1)
   perp.copy(d).addScaledVector(f,-cos)
-  if(perp.lengthSq()<1e-6)perp.copy(cos<0?right:above).multiplyScalar(cos<0?1:0)
+  // Whoever looks back over the tail gets a level turn, and it stays with its side.
+  if(cos<-.8)perp.copy(right).multiplyScalar(Math.sign(Math.abs(s.bank)>.2?s.bank:perp.dot(right))||1)
+    .addScaledVector(above,clamp((d.y-f.y)*2,-1,1)).normalize()
+  else if(perp.lengthSq()<1e-6)perp.set(0,0,0)
   else perp.normalize()
   const most=lerp(TIGHT,WIDE,clamp((speed-SLOW)/(FULL-SLOW),0,1))*grip,pull=Math.min(most,Math.acos(cos)*2.7)*speed
-  const across=perp.dot(right)*pull
-  let climb=perp.dot(above)*pull
-  // The last metres above the runway: it sinks more and more slowly.
-  if(s.out>.8&&s.height<15&&u.v.y<0)climb=Math.max(climb,clamp((-1.5-s.height*.6-u.v.y)*4,0,34)*grip)
-  const wanted=clamp(Math.atan2(across,gravity+Math.max(climb,-.4*gravity)),-STEEP,STEEP)
+  let across=perp.dot(right)*pull,climb=perp.dot(above)*pull
+  // Below the ceiling levelling out comes first, and the turn takes what is left.
+  if(s.over>0){
+    climb=Math.min(climb,-Math.min(1,s.over*4)*most*speed)
+    across*=Math.max(0,1-s.over*4)
+  }
+  // The last metres above the runway: it sinks more and more slowly. With the throttle
+  // closed it also settles when the pilot already looks along the runway.
+  if(s.out>.8&&s.height<30){
+    if(u.v.y<0&&s.height<15)climb=Math.max(climb,clamp((-1.6-s.height*.65-u.v.y)*4,0,34)*grip)
+    if(controls.forward<0&&d.y<.1)climb=Math.min(climb,Math.max(-12,(-1.2-Math.min(s.height,15)*.45-u.v.y)*4))
+  }
+  const steep=Math.min(STEEP,Math.asin(clamp((s.height+HALF-1.5)/SPAN,0,1)))
+  const wanted=clamp(Math.atan2(across,gravity+Math.max(climb,-.4*gravity)),-steep,steep)
   const rolling=controls.side?controls.side*SPIN:clamp(wrap(wanted-s.bank)*5.5,-ROLL,ROLL)
   s.bank=wrap(s.bank+rolling*dt)
   const share=Math.abs(across)<.5?1:clamp(Math.sin(s.bank)/Math.sin(wanted),0,1)
@@ -202,11 +215,13 @@ function soar(arena,player,craft,controls,dt){
   f.copy(u.v).divideScalar(speed)
   frame()
   const best=arena.perks?.speed??1,brake=controls.forward<0&&s.power<.02
-  const target=controls.boost?FULL*best:brake?SLOW-8:lerp(SLOW,DRY*best,s.power)
+  // With the wheels out it comes in at a speed that still carries it.
+  const target=controls.boost?FULL*best:brake&&s.out<.5?SLOW-8:lerp(SLOW,DRY*best,s.power)
   speed+=(clamp((target-speed)*HASTE,-24,30)-gravity*.7*f.y)*dt
   d.copy(player.dir)
   // It takes a moment to follow, and climbs on meanwhile.
   const room=steepest(u.p.y+Math.max(0,u.v.y)*.42,speed/WIDE*1.15)
+  s.over=f.y-room
   if(d.y>room){
     d.y=room
     d.normalize()

@@ -1,4 +1,5 @@
 import {clamp,placed,quat,vec,TAU,UP} from '../common.js'
+import {scorch} from './airport-burn.js'
 import {FLOOR,hull} from './airport-parts.js'
 import {kiteParts} from './airport-planes.js'
 
@@ -116,6 +117,9 @@ export function createFlights(arena){
   return {
     name:'flights',
     get plane(){return plane},
+    event(kind,p,size,dir,obj){
+      if(kind==='tankRupture'&&p)scorch(arena,p,size,obj)
+    },
     step(dt){
       if(plane){
         // It may have left the world, or somebody has cleared it away.

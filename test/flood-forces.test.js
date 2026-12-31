@@ -31,6 +31,29 @@ test('a car floats up, drifts with the current and comes to rest on the ground',
   assert.ok(car.unpaid&&arena.score.total===0,'nobody is paid for it')
 })
 
+test('nobody pays for what the wave knocks over, and nobody calls the police',t=>{
+  const {arena,flood,player,run}=town(t,{police:true})
+  run(dt)
+  // Two cars that run into others, first while the flood is on its way.
+  const crash=()=>{
+    const [fast,slow]=arena.cars.filter(c=>!c.active&&c.body&&!c.wrecked&&onLand(c.p.x,c.p.z,20)).sort((a,b)=>flat(a.p,player.eye)-flat(b.p,player.eye))
+    arena.activate(fast)
+    const way=slow.p.clone().sub(fast.p).setY(0).normalize()
+    fast.p.copy(slow.p).addScaledVector(way,-6)
+    fast.p.y+=.3
+    fast.body.setTranslation(fast.p,true)
+    fast.body.setLinvel(way.multiplyScalar(24),true)
+    run(.6)
+  }
+  flood.start({from:'south'})
+  crash()
+  assert.ok(arena.score.total===0,`no points, ${arena.score.total}`)
+  assert.ok(arena.response.points===0&&arena.response.level===0,'no stars')
+  flood.stop()
+  crash()
+  assert.ok(arena.score.total>0,'the same crash counts on a dry day')
+})
+
 test('a tank holds where a car is swept away',t=>{
   const {arena,flood,comeTo}=town(t)
   comeTo(STREET,30,2)

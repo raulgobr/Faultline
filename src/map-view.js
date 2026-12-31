@@ -46,3 +46,17 @@ export function reveal(view,x,z){
   const room=view.r*.86
   return aim(view,clamp(view.x,x-room,x+room),clamp(view.z,z-room,z+room))
 }
+
+// Where a mark goes that must not leave the picture: on its place, or on the rim
+// in the direction of it, `margin` metres from the edge. The frame of the radar
+// (`tall` below 1) hides the top and the bottom of its square, and the name of
+// the key covers a corner.
+const spot={x:0,z:0,inside:false}
+export function pin(view,p,margin){
+  const {tall=1,r}=view,wide=r-margin,high=r*tall-margin
+  spot.x=clamp(p.x,view.x-wide,view.x+wide)
+  spot.z=clamp(p.z,view.z-high,view.z+high)
+  if(tall<1&&spot.x<view.x-.26*r+margin)spot.z=Math.min(spot.z,view.z+.63*r-margin)
+  spot.inside=spot.x===p.x&&spot.z===p.z
+  return spot
+}

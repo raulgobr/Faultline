@@ -6,6 +6,8 @@ import {LENGTH,RAIL,SPANS,STATIONS,ahead,along,onLoop,spanAt} from '../src/game/
 import {BOGIE,LONG,MIDDLE,SPACING} from '../src/game/train-model.js'
 import {BEND,TOP,haltAt,limitAt} from '../src/game/train-run.js'
 import {loseSpan} from '../src/game/train-track.js'
+import {shake} from '../src/game/train-riders.js'
+import {Score} from '../src/game/score.js'
 
 // How the trains drive, without a city around them.
 const dt=1/60
@@ -164,4 +166,35 @@ test('a roof carries whoever stands on it, round the corners too',()=>{
   const at=player.eye.clone()
   run(1)
   assert.ok(player.eye.equals(at))
+})
+
+test('a train pushes somebody on the track aside and does not run through him',t=>{
+  const place={},player={eye:vec(),yaw:0,grounded:true,flying:false,craft:null,orient(){}},{arena,run,rake}=railway({player})
+  let blows=0
+  arena.response={hurt:({power})=>{blows++;assert.ok(power>0&&power<30)}}
+  assert.ok(run(60,()=>rake.v>7))
+  along(rake.s+26,place)
+  player.eye.set(place.x+.2,RAIL+1.64,place.z)
+  let inside=0
+  run(6,()=>{
+    for(const car of rake.cars){
+      const at=player.eye.clone().sub(car.p).applyQuaternion(car.q.clone().conjugate())
+      if(Math.abs(at.x)<1.2&&Math.abs(at.y)<1.8&&Math.abs(at.z)<LONG/2-2.6)inside++
+    }
+    return false
+  })
+  assert.equal(inside,0,'he was inside of a car')
+  assert.equal(blows,1)
+  assert.ok(ahead(player.eye.z,rake.cars[0].p.z)>LONG||rake.v<1,'the train has not passed him')
+})
+
+test('a hard landing costs lives, a jolt does not, and everybody is counted',()=>{
+  const {arena,line,rake}=railway(),[car]=rake.cars,score=arena.score=new Score('free'),{aboard}=car
+  arena.random=()=>.5
+  shake(line,car,3.5,car.p)
+  assert.equal(car.aboard,aboard)
+  shake(line,car,10,car.p)
+  assert.ok(car.lost>0&&car.lost<aboard*.6,`${car.lost} of ${aboard}`)
+  assert.equal(car.aboard+car.lost,aboard)
+  assert.equal(score.fatalities.civilian,car.lost)
 })

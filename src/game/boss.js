@@ -14,7 +14,7 @@ import {advanceFall,fallDirection,flicker} from './boss-fall.js'
 // While there is none, a step costs one comparison.
 //
 //   arena.boss.state     'away','rising','hunt','leaving','falling','wreck'
-//   arena.boss.p, hp, maxHp, title
+//   arena.boss.p, hp, maxHp, title   hp is 0 as long as there is none
 //   arena.boss.mark      what a lock holds on to: its weakest place at the moment
 //   arena.boss.summon()  brings it at once, for missions and the sandbox
 export const LEVEL=7
@@ -61,7 +61,7 @@ class Goliath{
     this.model=buildGoliath(this)
     Object.assign(this,{state:'rising',bornAt:t,maxHp:TOUGH,hp:TOUGH,store:STORE,broken:0,blast:{at:-1,p:vec(),size:9.6,done:0},
       tipAt:0,hitAt:-Infinity,ventedAt:-Infinity,provokedUntil:0,calmSince:t,planAt:0,stamping:-1,stampAt:t+14,retreat:false,
-      prints:[],strides:0,bites:0,biteAt:0,gnawed:0,turn:0,surveyAt:0,sweepAt:0,steelAt:0,near:null,fall:null,goal:player.eye.clone()})
+      prints:[],strides:0,bites:0,biteAt:0,gnawed:0,turn:0,surveyAt:0,sweepAt:0,steelAt:0,rammedAt:0,near:null,fall:null,goal:player.eye.clone()})
     for(const leg of this.model.legs)leg.hp=KNEE
     const next=this.route.next[from.node],to=next<0?player.eye:this.route.place(next,vec())
     standAt(this,from.x,from.z,Math.atan2(from.x-to.x,from.z-to.z))
@@ -261,6 +261,7 @@ class Goliath{
     this.state='away'
     this.model=this.wreck=this.apart=this.guns=this.walk=this.fall=null
     this.joints.length=this.towers.length=0
+    this.hp=this.mark.hp=0
     this.p.copy(NOTHING)
   }
   withdraw(pause){

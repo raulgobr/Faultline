@@ -177,17 +177,17 @@ export function spare(list,text,why=null){
 export const unbroken=()=>rule('Your armor must hold',{
   hear(kind){if(kind==='disabled')this.failed='Your armor broke'}
 })
-// `most` civilians may die. Wrecks fly and burst, so a few are nobody's intention.
-export function unharmed({score},most=0){
-  const from=score.fatalities.civilian,say=n=>most?`Civilians killed: ${n}, at most ${most}`:'No civilian may die'
-  let seen=0
-  return rule(say(0),{
-    look(){
-      const lost=score.fatalities.civilian-from
-      if(lost===seen)return
-      seen=lost
-      this.text=say(lost)
-      if(lost>most)this.failed=lost>1?`${lost} civilians died`:'A civilian died'
+// Civilians who get under the player's own blade. What a wreck does to bystanders is
+// not in his hands and does not count.
+export function harmless(most,text='Civilians cut'){
+  const met=new Set(),say=()=>`${text}: ${met.size}, at most ${most}`
+  return rule(say(),{
+    hear(kind,p,size,dir,obj){
+      const who=kind==='bladeHit'&&obj?.person
+      if(!who||(who.occupation??who.role)!=='civilian'||met.has(who))return
+      met.add(who)
+      this.text=say()
+      if(met.size>most)this.failed=`You cut ${met.size} civilians`
     }
   })
 }

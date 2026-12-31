@@ -10,12 +10,12 @@ await Physics.ready()
 
 // The city with its hangar, the player on foot beside one of the aircraft and a set of
 // keys that are held down. `parked` are more places, like those of the districts.
-export function flightRun(t,{parked=[],traffic=false,systems=true}={}){
-  const events=[],arena=new Arena('free',(name,p,size,dir,obj)=>{events.push({name,p,size,dir,obj})}),player=new Player()
+export function flightRun(t,{parked=[],traffic=false,systems=true,areas=false}={}){
+  const events=[],arena=new Arena('free',(name,p,size,dir,obj)=>{events.push({name,p,size,dir,obj})},false,{areas}),player=new Player()
   t.after(()=>arena.dispose())
   const response=arena.response=new Response(arena,player)
   if(!traffic)for(const car of [...arena.cars])arena.remove(car)
-  arena.city.parked=[...parked]
+  arena.city.parked=[...areas?arena.city.parked:[],...parked]
   const hangar=createHangar(arena,player)
   arena.hangar=hangar
   if(systems)arena.systems=[hangar]

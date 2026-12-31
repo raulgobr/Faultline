@@ -34,7 +34,7 @@ function throwOff(arena,m,speed,turn=null){
 }
 // What flew out of the fire is black, and its lamps are out. A falling piece has
 // copies of its parts, so nothing that still stands changes with it.
-const sooty=(color,k)=>[16,8,0].reduce((sum,bit)=>sum|Math.round((color>>bit&255)*(1-k)+26*k)<<bit,0)
+export const sooty=(color,k)=>[16,8,0].reduce((sum,bit)=>sum|Math.round((color>>bit&255)*(1-k)+26*k)<<bit,0)
 function char(arena,m,k=1){
   for(const a of m.wreck?.parts??[]){
     a.color=sooty(a.color,arena.range(.62,.9)*k)
