@@ -2,7 +2,7 @@
 // shape is turned into the flat faces that the renderer rasterizes.
 import { vec, ID, MAT as M, EDGE, TAU } from './common.js'
 import { paintMap } from './software-materials.js'
-import {NORTH,CENTRAL,onNorthbank} from './world.js'
+import {NORTH,CENTRAL,landAt,onNorthbank} from './world.js'
 import {crowdShapes} from './crowd-mesh.js'
 
 export const sun=vec(.82,.38,-.57).normalize()
@@ -136,7 +136,10 @@ export function drawBox(renderer,p,s,q,color,mat=0,param=0,shape='box'){
     renderer.cut=null
     return
   }
-  if(mat===M.ROAD){
+  // Only the two islands have a picture of their ground. The other shores get
+  // plain colours.
+  const land=mat===M.ROAD||mat===M.PAVING?landAt(p.x,p.z):null,plain=!!land&&land!==CENTRAL&&land!==NORTH
+  if(mat===M.ROAD&&!plain){
     const map=onNorthbank(p.x,p.z)&&renderer.northRoad||renderer.road
     renderer.face(sides[3],0,map,map.w,map.h)
     return
@@ -152,7 +155,7 @@ export function drawBox(renderer,p,s,q,color,mat=0,param=0,shape='box'){
     if(mat===M.DEVICE ||mat===M.WIRE)l+=.16
     if(mat===M.SIGN && k===2 && renderer.labels[param]){
       renderer.face(side,0,renderer.labels[param],256,48,0,1.33)
-    }else if(mat===M.PAVING&&k===1){
+    }else if(mat===M.PAVING&&k===1&&!plain){
       const scale=renderer.road.w/(EDGE*2)
       const bank=onNorthbank(p.x,p.z)&&renderer.northRoad?NORTH:CENTRAL
       renderer.face(side,0,bank===NORTH?renderer.northRoad:renderer.road,s.x*scale,s.z*scale,

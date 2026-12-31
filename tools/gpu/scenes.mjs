@@ -16,7 +16,7 @@ import {roads} from './roads.mjs'
 import {streets} from './streets.mjs'
 import {petrol,petrolfire,petrolsoot} from './petrol.mjs'
 import {doors} from './doors.mjs'
-import {blaze,blazefall,blazequick} from './blaze.mjs'
+import {blaze} from './blaze.mjs'
 import {rooms,storeys,residents} from './rooms.mjs'
 import {roomRocket,roomShells,roomFronts,roomProbe} from './rooms-hit.mjs'
 import {shotgun} from './shotgun.mjs'
@@ -28,12 +28,12 @@ import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
 import {fly,flyjet} from './fly.mjs'
 import {landing,sinking} from './landing.mjs'
-import {flood,floodlook,floodforce} from './flood.mjs'
-import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
 import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
+import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
 import {steelstack,steelcrane,steelfire} from './steelwork.mjs'
 import {night,nightfight,nightpower,skylight,nightshore} from './night.mjs'
 import {weather,lightning} from './storm.mjs'
+import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
 import {airport,airportFire} from './area-airport.mjs'
 import {hydrants,mains,gaslines,blackouts} from './utilities.mjs'
@@ -46,6 +46,7 @@ import {areaPier,wheelRun,pierBreak} from './area-pier.mjs'
 import {areaPower,areaPowerNear,powerFall,powerArc,powerLine} from './area-power.mjs'
 import {boss,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs'
 import {missions} from './missions.mjs'
+import {quake,tornado,waterspout} from './quake.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -162,6 +163,7 @@ export const groups={
   areaPier,wheelRun,pierBreak,
   weather,
   lightning,
+  quake,tornado,waterspout,
   areaFort,areaFortNear,
   rail,derail,
   boss,bossStreet,bossWater,bossFight,bossFall,
@@ -175,7 +177,7 @@ export const groups={
   oldtown,
   fighter,
   strike,
-  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,blazefall,blazequick,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   refinery,refineryNear,refineryChain,refineryNight,
   steelstack,steelcrane,steelfire,
   hydrants,mains,gaslines,blackouts,

@@ -144,7 +144,7 @@ export function caravan(kit,x,z,turn){
 // ---- fields ----
 export function crops(kit,x,z,w,d,color,step=1.7){
   surface(kit,x,z,w,d,DIRT,M.BARK,.252)
-  for(let u=-w/2+step/2;u<w/2;u+=step)kit.box(x+u,.3,z,step*.46,.18,d-1,color,M.GRASS)
+  for(let u=-w/2+step/2;u<w/2;u+=step)kit.box(x+u,.34,z,step*.64,.26,d-1,color,M.GRASS)
 }
 export function bale(kit,x,z,turn){
   put(kit,'bale',x,z,vec(1.35,1.4,1.4),[part(0,.7,0,1.4,1.3,1.4,0xc9aa5b,M.WOOD,rot(0,0,TAU/4),'drum'),part(.62,.7,0,.9,.1,.9,0xb3934a,M.WOOD,rot(0,0,TAU/4),'drum')],.3,{turn})

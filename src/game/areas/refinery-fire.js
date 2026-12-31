@@ -38,7 +38,7 @@ class Works{
     this.look=0
     this.gone=0
     this.of=new Map(vessels.flatMap(v=>v.shell.map(m=>[m,v])))
-    this.clock={flare:0,halo:0,wisp:0,steam:0,vent:0,flame:0,cloud:0,turn:0,puff:0}   // of refinery-effects.js
+    this.clock={flare:0,halo:0,wisp:0,steam:0,vent:0,flame:0,cloud:0,puff:0}   // of refinery-effects.js
     Object.assign(this,fittings(arena.structures.list))
   }
   step(){

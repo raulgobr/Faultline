@@ -8,7 +8,12 @@ import {driedUp} from './blaze-causes.js'
 // map and the sound read. The hoses take strength from those records. Here that
 // puts out the bay behind the window, and the record moves on to the next one.
 const FULL=9        // strength that a record is given back in every step
-const WATER=17      // strength that hoses have to take until a bay is out
+// Strength that hoses have to take until a bay is out, and seconds until somebody
+// has called the brigade. Two engines are enough for a small fire. Burning fuel
+// takes more water and keeps the crews away for longer. By then it has gone up
+// two or three storeys, and what they save is the rooms below.
+const WATER=55,FUELLED=90
+const NOTICED=20,KEPT_AWAY=35
 const OUTSIDE=1     // metres between the wall and the flame that is aimed at
 const FEW=3         // up to so many buildings show two windows each
 const CALL=7,SHOUT=13 // seconds between two calls to the brigade, and two alarms in the house
@@ -106,6 +111,17 @@ export function drown(blaze,fire,level){
   for(let n=0;n<cells;n++)if(stage[n]===COLD)stage[n]=SOAKED
 }
 
+// What a fountain in the street reaches: the lowest floors beside it.
+const HIGH=5        // metres
+export function splash(blaze,fire,p,reach,amount){
+  const {b}=fire
+  if(Math.abs(p.x-b.x)-b.w*.5>reach||Math.abs(p.z-b.z)-b.d*.5>reach)return
+  for(let at=fire.count-1;at>=0;at--){
+    const q=fire.tile(fire.live[at])?.p
+    if(q&&q.y-2<p.y+HIGH&&(q.x-p.x)**2+(q.z-p.z)**2<reach*reach&&blaze.rng()<amount*.12)soak(blaze,fire,at)
+  }
+}
+
 // Every step, while anybody may be holding a hose.
 export function hose(blaze,fire){
   for(let i=0;i<fire.posts.length;i++){
@@ -113,7 +129,7 @@ export function hose(blaze,fire){
     if(took<=0)continue
     f.life=FULL
     f.water+=took
-    if(f.water<WATER*(fire.dry?2:1)*(1+.3*f.deep))continue
+    if(f.water<(fire.fuelled?FUELLED:WATER)*(fire.dry?2:1)*(1+.3*f.deep))continue
     f.water=0
     douse(blaze,fire,f.bay)
     fire.saved++
@@ -136,8 +152,8 @@ function place(blaze,fire,f){
 
 // About once a second for every building.
 export function report(blaze,fire,seconds){
-  const {arena,fires}=blaze,list=arena.fx?.fires
-  if(list){
+  const {arena,fires}=blaze,list=arena.fx?.fires,noticed=fire.age>=(fire.fuelled?KEPT_AWAY:NOTICED)
+  if(list&&noticed){
     const wanted=fires.length>FEW?1:2
     for(let i=0;i<2;i++){
       let f=fire.posts[i]
@@ -154,7 +170,7 @@ export function report(blaze,fire,seconds){
     }
   }
   const p=fire.posts[0]?.p??fire.eye
-  if((fire.call-=seconds)<=0){
+  if(noticed&&(fire.call-=seconds)<=0){
     fire.call=CALL
     fire.dry=driedUp(blaze,p)
     if(fireReachable({p,life:1}))arena.response?.event?.('fire',p,6)

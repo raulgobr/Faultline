@@ -3,7 +3,7 @@ import {legend,stateColor,gone} from './map-marks.js'
 import {blockName,crossingAt,quarterAt,streetAt} from './game/navigation.js'
 import {EAST,NORTH,SOUTH,WEST,WORLD,landAt,onLand} from './game/world.js'
 import {collectMarks} from './hud-marks.js'
-import {bridges,coastBearing,crossingState,darkBlocks,drawLayers,giant,locator,sight,twister} from './map-layers.js'
+import {bridges,coastBearing,crossingState,darkBlocks,drawDangers,drawLayers,giant,locator,sight,twister} from './map-layers.js'
 import {annotate,hit} from './map-names.js'
 import {backdrop,damaged} from './map-paint.js'
 import {arrival,doorstep,fixedPlaces,menuGroups,vehicles} from './map-places.js'
@@ -22,6 +22,7 @@ const landing={air:'Air',street:'Street',roof:'Roof'}
 const OPEN_EVERY=.06,RADAR_EVERY=.095,PROBE_EVERY=.4  // seconds
 // The radar shows this many metres to each side, and more from this speed on.
 const NEAR=67,FAR=110,CRUISE=24,FAST=62
+const FRAME=.9            // of its height is inside the frame, see #mini in map.css
 const AHEAD=300           // metres from which the plate of a land is made
 const SPARE=1.2           // milliseconds a radar picture may paint ahead
 
@@ -265,6 +266,7 @@ export class CityMap {
     if(this.savedArena!==arena){
       this.savedArena=arena
       this.watch=new Watch(arena)
+      this.prepared=false
       this.plates.length=0
       this.overview=new Sheet()
       this.close=new Sheet()
@@ -283,7 +285,11 @@ export class CityMap {
   }
   draw(arena,player,force=false){
     const t=performance.now()/1000,dug=this.savedArena===arena&&this.watch.dug
-    if(t<this.next&&!force&&!dug)return
+    if(t<this.next&&!force&&!dug){
+      // The first seconds of a run: what the opened map needs is got ready.
+      if(!this.visible&&!this.prepared&&this.savedArena===arena)this.ahead(performance.now()+SPARE)
+      return
+    }
     this.prepare(arena)
     if(this.visible&&(force||dug||t>=(this.nextProbe||0))){
       this.nextProbe=t+PROBE_EVERY
@@ -308,6 +314,7 @@ export class CityMap {
     drawLayers(c,arena,view,k,t,this.region==='overview')
     this.size=size
     annotate(c,this,{arena,player},view,size,true)
+    drawDangers(c,arena,view,k,t)
     locator(c,player,k)
     if(this.target)sight(c,this.target,k,t)
     const time=Math.ceil(arena.score.left)
@@ -319,7 +326,7 @@ export class CityMap {
     const speed=player.craft?.speed??player.velocity?.length?.()??0
     const wanted=NEAR+(FAR-NEAR)*clamp((Math.abs(speed)-CRUISE)/(FAST-CRUISE),0,1)
     this.reach=Math.abs(wanted-this.reach)<.4?wanted:this.reach+(wanted-this.reach)*.14
-    const r=this.reach,view=this.window??={},scale=c.canvas.width/(2*r),k=.77*r/NEAR
+    const r=this.reach,view=this.window??={tall:FRAME},scale=c.canvas.width/(2*r),k=.77*r/NEAR
     Object.assign(view,{x,z,r,left:x-r,right:x+r,top:z-r,bottom:z+r})
     c.setTransform(scale,0,0,scale,(r-x)*scale,(r-z)*scale)
     backdrop(c,view,scale)
@@ -334,14 +341,16 @@ export class CityMap {
     coastBearing(c,view,k)
     drawLayers(c,arena,view,k,t)
     annotate(c,this,{arena,player},view,180,false)
+    drawDangers(c,arena,view,k,t)
     locator(c,player,k)
   }
   // While nothing else is to be painted, the overview is kept ready.
   ahead(ends){
-    const {overview,full}=this,{x,z,r}=views.overview,scale=full.canvas.width/(2*r)
-    if(!(scale>0))return
+    const {overview,full,watch}=this,{x,z,r}=views.overview,scale=full.canvas.width/(2*r)
+    if(!(scale>0)||!watch.ready(ends)||performance.now()>=ends)return
     if(overview.scale!==scale)overview.cover(x-r,z-r,2*r,2*r,scale)
-    overview.paint(this.watch.model,null,ends)
+    overview.paint(watch.model,null,ends)
+    if(!overview.soiled.length)this.prepared=true
   }
 }
 

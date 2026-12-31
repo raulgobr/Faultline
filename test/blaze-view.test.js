@@ -136,6 +136,11 @@ test('two buildings with one address never burn for each other',()=>{
   const place=soot.at(lotOf(b),LEVELS-1,0),read=k=>(soot.data[place+k]*256+soot.data[place+k+1])/16-2048
   assert.ok(Math.abs(read(0)-b.x)<.1&&Math.abs(read(2)-b.z)<.1)
   assert.match(facadesGLSL,/distance\(home,w\.xz\)/)
+  // The bay past the end of the wall is as black as the last one.
+  const c=house(4,5,6,0,9)
+  soot.claim(c)
+  soot.mark(c,2,c.rows[2].tiles.find(t=>t.i===3&&t.j===4),1,1)
+  assert.deepEqual([[3,4],[4,4],[3,5],[2,4],[3,3]].map(([i,j])=>soot.data[soot.at(lotOf(c),2,i*6+j)+1]),[255,255,255,0,0])
 })
 
 test('the renderer draws a burning tower without a complaint',()=>{
