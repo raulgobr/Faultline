@@ -100,7 +100,7 @@ function chaos(s){
   const machine=kind=>({kind,p:place(),v:vec(span(-160,160),span(-20,20),span(-160,160)),q:{x:0,y:0,z:0,w:1},s:size(),hp:pick([0,40,90]),maxHp:90,
     rotorPower:pick([0,.4,1]),burner:dice(),failing:odds(.2),velocity:span(-20,20)})
   const craft=kind=>({obj:{...machine(kind),p:eye,load:span(0,3)},hp:span(0,100),maxHp:100,name:kind,speed:pick([0,span(0,200)]),throttle:span(-1,1),
-    siren:odds(.3),cockpit:odds(.5),warning:pick(['','Stall','Pull up','Rotor damaged']),lock:{ready:odds(.3)},
+    siren:odds(.3),cockpit:odds(.5),warning:pick(['','Stall','Pull up','Rotor damaged']),lock:{ready:pick([-1,.5,1])},
     flight:{started:true,power:dice(),ground:odds(.3),down:odds(.3),blades:pick([0,2,4])}})
   const sources={
     player(){
@@ -122,7 +122,11 @@ function chaos(s){
         boats:some(.3,3,()=>machine('boat')),projectiles:some(.3,3,()=>({...machine('meteor'),size:3})),
         melee:odds(.3)?{kind:'chainsaw',running:odds(.7),contact:dice()}:null,look:pick(['day','night','dusk']),detail:pick([0,1,2,2])})
       arena.crowd={people:some(.6,30,()=>({p:place(20),panic:odds(.2)?1:0,hp:1})),jets:some(.2,3,()=>({p:place(),jet:{}}))}
-      arena.falling=some(.4,6,()=>({...machine('tower'),mass:span(1e3,1e6),s:size(),bodies:[]}))
+      // Blocks on their way down, pieces of them on the ground, and a bridge.
+      const speed=()=>vec(span(-9,9),span(-40,0),span(-9,9))
+      arena.falling=some(.5,6,()=>({p:place(),s:size(),velocity:speed(),materialMass:span(20,9e5),load:span(0,900),spin:span(-1,1),free:odds(.4),foot:odds(.5)}))
+      arena.rubble=new Set(some(.5,40,()=>({kind:'section',p:place(),s:size(),mass:span(.5,60),v:speed()})))
+      arena.bridges=some(.3,2,()=>({drops:some(.8,4,()=>({p:place(),s:size(),mass:span(5,90),beforeV:speed()}))}))
     },
     weather(){
       arena.weather=odds(.5)?{wind:vec(span(-20,20),0,span(-20,20)),rain:dice(),storm:dice()}:null
@@ -139,7 +143,7 @@ function chaos(s){
       arena.structures={list:odds(.7)?[['crane','docks'],['flare stack','refinery'],['cooling tower','power']].map(([name,area])=>
         ({name,category:'works',area,p:middle(area),height:30,share:dice(),down:odds(.3)})):[]}
       fx.fires=some(.4,5,()=>({p:place(),power:dice()}))
-      fx.chips=some(.4,80,()=>({p:place(),v:vec(span(-20,20),span(-20,20),0),s:span(.05,1),glass:odds(.5),kind:pick(['glass','stone'])}))
+      fx.chips=some(.4,80,()=>({p:place(pick([1,6,20])),s:vec(span(.05,1),.1,.1),glass:odds(.5),slide:odds(.8)?{speed:span(0,14)}:null,sleeping:odds(.1)}))
     },
     rails(){
       arena.train=odds(.6)?{stations:[{s:0},{s:400}],at:s=>vec(s,9,12),rakes:some(.9,2,()=>({v:pick([0,span(0,14)]),doors:dice(),cars:Array.from({length:4},()=>({p:place()}))}))}:null
