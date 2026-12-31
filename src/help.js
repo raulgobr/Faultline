@@ -37,8 +37,7 @@ const actions=[
   ['Mask on / off',keys('N')],
   ['Lock most dangerous enemy',keys('Hold X')],
   ['Slow motion',keys('T')],
-  ['Hide HUD and weapon',keys('H')],
-  ['Save screenshot',keys('K')],
+  ['Save screenshot / hide HUD',keys('K','H')],
   ['Pause / resume',keys('Esc','P')]
 ]
 const driving=[
@@ -73,6 +72,7 @@ const gamepad=[
   ['Up / down',keys('A','B')],
   ['Get in / out',keys('X')],
   ['Tools, hold Y for all',keys('LB','RB','Y')],
+  ['Flares in an aircraft',keys('LB','RB')],
   ['Slow motion / charges','Cross up / down'],
   ['Mask / lighting','Cross left / right'],
   ['Map / pause',keys('Back','Start')]

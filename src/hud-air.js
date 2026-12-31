@@ -23,10 +23,7 @@ export function gauge(node){
 
 const ROWS=4              // three weapons and the flares
 // The third weapon of the jet leaves with the first trigger as soon as it has a target.
-const triggers=['Fire','KeyE','Fire']
-// F drops the flares of both. A gamepad has no button for F, but the one that sinks
-// a helicopter does it in a jet.
-const flareKey=(wings,key)=>wings==='jet'&&key('KeyC')!=='C'?'KeyC':'KeyF'
+const triggers=['Fire','KeyE','Fire'],FLARES='KeyF'
 
 export function makeAirPanel(){
   const height=$('craft-height'),list=$('craft-weapons'),warning=$('craft-warning')
@@ -61,12 +58,11 @@ export function makeAirPanel(){
         const name=weapons[i]?.name??''
         line(rows[i],triggers[i],i===2&&craft.lock?name+(locked?' locked':' aiming'):name,weapons[i],key)
       }
-      const flares=flareKey(wings,key)
-      line(rows[ROWS-1],flares,'Flares',craft.flares,key)
+      line(rows[ROWS-1],FLARES,'Flares',craft.flares,key)
       rows[2].node.classList.toggle('locked',locked)
       // Nothing is more urgent than a missile, and flares are the answer to it.
       const missile=response?.incoming,hunted=missile<Infinity
-      const text=hunted?'Missile '+Math.round(missile)+' m  •  '+key(flares)+' flares':craft.warning||''
+      const text=hunted?'Missile '+Math.round(missile)+' m  •  '+key(FLARES)+' flares':craft.warning||''
       show(warning,!!text)
       if(text)write(warning,text)
     }
