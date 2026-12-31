@@ -21,11 +21,13 @@ export function exterior(b,far){
       continue
     }
     const start=f
-    while(f<b.rows.length&&!b.rows[f].scar&&!b.rows[f].pitted)f++
+    // A `plain` house has the windows of the first floor also at the street.
+    const street=b.plain&&!f
+    while(f<b.rows.length&&!b.rows[f].scar&&!b.rows[f].pitted&&!(street&&f))f++
     const h=(f-start)*H,y=b.base+start*H+h*.5
     const panel=(x,z,width,q,i,j)=>parts.push({...part(x,y,z,width,h,.36,
       b.residential?row.tiles[0].parts[0]?.color??b.shade:b.shade,M.FACADE+b.style,q,'box',
-      start+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
+      start+(street?1:0)+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
     panel(b.x,b.z-b.d*.5+.18,b.w,backWall,b.nx-1,0)
     panel(b.x,b.z+b.d*.5-.18,b.w,ID,0,b.nz-1)
     panel(b.x-b.w*.5+.18,b.z,b.d-.72,leftWall,0,0)
