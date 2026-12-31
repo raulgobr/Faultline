@@ -24,6 +24,12 @@ function yardPaint(kit,paint){
     if(n%2)paint(x,3,wide,.3,YELLOW)
   }
 }
+// Bays of the trailers and of the boxes that the customs look into.
+function sidePaint(paint){
+  for(let i=0;i<=7;i++)for(const z of [-78,-46])paint(-734.6+i*5.2,z,.14,14)
+  for(const z of [2.4,18.6])paint(-708,z,48.8,.16,YELLOW)
+  for(const x of [-732.4,-683.6])paint(x,10.5,.16,16.4,YELLOW)
+}
 // Four queues before the gate, arrows and a stop line.
 function gatePaint(kit,paint){
   for(let i=0;i<=4;i++)paint(-612+i*7,20,.14,24,i%4?WHITE:YELLOW)
@@ -91,6 +97,7 @@ export function layGround(kit){
   const paint=painter(kit)
   yardPaint(kit,paint)
   gatePaint(kit,paint)
+  sidePaint(paint)
   railways(kit,paint)
   craneRails(kit)
   quayPaint(kit,paint)

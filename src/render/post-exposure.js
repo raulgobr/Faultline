@@ -102,7 +102,8 @@ export class Exposure{
     const old=this.states[this.index],next=this.states[this.index^=1]
     const m=meterFor(frame.look)
     // Eyes adapt in real time, also while the city runs at a quarter speed.
-    const dt=frame.dt*(frame.slow?4:1),visor=frame.visor??0
+    // Lightning is over before they have begun to.
+    const dt=frame.dt*(frame.slow?4:1)*(frame.lightning>.02?.12:1),visor=frame.visor??0
     this.swift=visor===this.visor?Math.max(0,this.swift-dt):MOMENT
     this.visor=visor
     const {bright,dark}=this.swift>0?{bright:SWIFT,dark:SWIFT}:ADAPT

@@ -6,7 +6,9 @@ import {Score} from '../src/game/score.js'
 import {breakTile} from '../src/game/structure.js'
 import {outfit} from '../src/game/crowd-outfit.js'
 import {MAT,vec} from '../src/game/common.js'
+import {AREAS} from '../src/game/world.js'
 import {shoreCity} from './helpers/shore-city.js'
+import {rescueScene} from './helpers/rescue-scene.js'
 
 const dt=1/60,ALONG=vec(0,0,-1),RIGHT=vec(1,0,0),UP=vec(0,1,0)
 function town(ids,houses){
@@ -90,4 +92,16 @@ test('an alarm in a house nobody has visited sends its people into the street, e
   assert.ok(saved.length>=2,saved.length+' got out')
   assert.equal(new Set(saved.map(a=>a.resident??a)).size,saved.length)
   assert.ok(everybody(block).filter(a=>a.status==='evacuated').length<=saved.length)
+})
+
+test('an ambulance fetches somebody who was hurt on a shore',()=>{
+  const s=rescueScene(vec(690,3,90),AREAS.filter(a=>['power','oldtown','pier'].includes(a.id)))
+  const a=s.walker(672+10.74,30)
+  assert.ok(a.from.block.shore)
+  s.run(.2)
+  s.wound(a,true)
+  assert.ok(s.run(90,()=>s.paramedics.length===2)<Infinity,'nobody came')
+  assert.ok(s.ambulances[0].p.x>500)
+  assert.ok(s.run(120,()=>s.score.rescued)<Infinity,'nobody was fetched')
+  assert.ok(!a.dead&&s.score.injured===0)
 })

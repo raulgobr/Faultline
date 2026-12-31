@@ -276,7 +276,7 @@ function menu() {
 function emit(run,kind,p,size=1,dir=null,obj=null){
   const {arena,player,fx,device,live}=run
   if(kind==='notice'){
-    if(live)ui.banner?.(obj)
+    if(live){ui.banner?.(obj);audio.play('notice',null,1,obj)}
     return
   }
   if(kind==='excavate')fx.craters=arena.craters

@@ -169,9 +169,9 @@ function draw(fx,arena,view){
 }
 
 const cues={
-  // The panes of a room burst, and the fire breathes out.
-  blazeRoar(fx,p,r,dir){
-    if(p.distanceToSquared(fx.eye)>240**2)return
+  // The panes of a room burst, and the fire breathes out. Tanks roar as well.
+  blazeRoar(fx,p,r,dir,b){
+    if(b?.kind!=='tower'||p.distanceToSquared(fx.eye)>240**2)return
     if(p.distanceToSquared(fx.eye)<110**2&&!fx.software)fx.shards.burst(SHARD.GLASS,p,10+fx.quality*14,
       {spread:1.6,speed:6.5,normal:dir,up:.1,size:[.03,.17],life:[2,5],colors:GLASS,time:fx.time,craters:fx.craters})
     for(let i=0;i<3+fx.quality*2;i++){
@@ -182,7 +182,7 @@ const cues={
   },
   // A floor drops: sparks and smoke are pressed out on all sides.
   floorCave(fx,p,r,dir,b){
-    if(!b||p.distanceToSquared(fx.eye)>330**2)return
+    if(b?.kind!=='tower'||p.distanceToSquared(fx.eye)>330**2)return
     const count=5+fx.quality*4
     for(let i=0;i<count;i++){
       const a=TAU*(i+rand(0,.6))/count,x=Math.cos(a),z=Math.sin(a)
@@ -194,6 +194,4 @@ const cues={
     }
   }
 }
-// The storey goes. A moment later the building is on its way.
-cues.steelBreak=(fx,p,r,dir,b)=>{if(b?.kind==='tower')cues.floorCave(fx,p,r,dir,b)}
 export const blazeEffects={cues,step,draw}

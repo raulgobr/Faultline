@@ -2,16 +2,16 @@ import {MAT as M,TAU,rot} from '../common.js'
 import {flightControl,floodlight,hangar,radar,radioMast,radome,waterTower,watchtower} from './fort-steel.js'
 import {battery,bunker,fuelPoint,gatehouse} from './fort-works.js'
 import {barracks,headquarters,messHall} from './fort-buildings.js'
-import {block,camouflage,cans,container,crates,dropArm,drums,fence,fieldGun,flagpole,hedge,notice,obstacles,put,sandbags,stand,tent,windsock,yardLamp} from './fort-yard.js'
+import {block,camouflage,cans,container,crates,dropArm,drums,fence,fieldGun,flagpole,generator,hedge,notice,obstacles,put,sandbags,stand,tent,windsock,yardLamp} from './fort-yard.js'
 
-// Fort Calder, the army base in the north west. Calder Road runs through the
+// Fort Calder, the army base in the north west. Sentry Street runs through the
 // middle of it, z=-336. South of the road lives the garrison: the main gate on
 // the quay, an avenue between the barracks, the parade ground, headquarters.
 // North of it are the halls with their apron, the helipads and the magazines.
 const SOUTH={x0:-771,x1:-517,z0:-323,z1:-181},NORTH={x0:-771,x1:-517,z0:-491,z1:-349}
 const AXIS=-252,CROSS=-613          // the avenue, and the road that joins both halves
 const TAR=0x55585a,PALE=0x8f8c83,GRAVEL=0x8b8068,TURF=0x70834a,LINE=0xe0ded2,YELLOW=0xd8a53a,DUST=0xa38f68
-const TURN=TAU/4,SIDES=[-1,1],PANEL=14
+const TURN=TAU/4,SIDES=[-1,1],PANEL=17.4
 const GRASS=.255,ROAD=.28,PAINT=.296
 
 // ---- the ground ----
@@ -79,7 +79,7 @@ function perimeter(kit){
   run(kit,x0,n.z1,CROSS-way,n.z1);run(kit,CROSS+way,n.z1,x1,n.z1)
   run(kit,x1,n.z1,x1,n.z0);run(kit,x1,n.z0,x0,n.z0);run(kit,x0,n.z0,x0,n.z1)
   for(const [z,s] of [[z0,1],[n.z1,-1]]){
-    // The two gates on Calder Road have arms and blocks, but no house.
+    // The two gates on Sentry Street have arms and blocks, but no house.
     put(kit,dropArm(),CROSS-way+.6,z+s*1.2,0)
     for(const u of SIDES)put(kit,block(2.4),CROSS+u*(way+1.4),z+s*2.8,0)
     put(kit,sandbags(2.2,2.6),CROSS+way+4.8,z+s*4.4,s>0?Math.PI:0)
@@ -151,6 +151,7 @@ function signals(kit){
   radome(kit,-748,-262,TURN)
   put(kit,crates(3,2),-739,-271,.3);put(kit,drums(6),-741,-279,1.2)
   for(const [x,z] of [[-757,-284],[-751,-318],[-733,-296],[-736,-306],[-762,-240],[-731,-228],[-728,-190],[-701,-190]])kit.tree(x,z,.9+.35*kit.rng())
+  put(kit,generator(),-741,-258,0);put(kit,generator(),-741,-253.5,0);put(kit,cans(),-744,-249.5,TURN)
   kit.place('Radio mast',-745,-212,'mast')
 }
 
@@ -229,6 +230,26 @@ function magazines(kit){
   kit.place('Search radar',-752,-377,'radar')
 }
 
+// The quay of the fort, where supplies come in. The lane in its middle leads
+// down to the water and stays free for landing craft.
+function quay(kit){
+  const x=-483,slip=-336
+  for(const [i,z] of [-398,-390.5,-383].entries())put(kit,container(OLIVES[i],kit,i===1?'FORT CALDER':null),x,z,TURN)
+  put(kit,container(OLIVES[1],kit),x,-398,TURN,.22+2.6)
+  for(const [u,z,k] of [[-486,-374,3],[-481,-372,2],[-486,-366,2],[-479,-362,3]])put(kit,crates(k,2),u,z,k*.3)
+  put(kit,drums(6),-482,-366,.5);put(kit,cans(),-475,-370,.2);put(kit,cans(),-475.4,-367.6,.1)
+  for(const s of SIDES){
+    put(kit,sandbags(2.6,2.8),-472,slip+s*11,TURN)
+    put(kit,notice(kit,'RESTRICTED AREA'),-490,slip+s*8.4,TURN)
+    for(let i=0;i<3;i++)put(kit,block(2.6),-486+i*4.4,slip+s*5.8,TURN)
+  }
+  floodlight(kit,-489,-404,TURN*.4)
+  // Two guns of the old harbour fort still look out over the water.
+  for(const s of SIDES)battery(kit,-480,AXIS+s*38,TURN)
+  kit.place('Harbour battery',-480,AXIS-38,'battery')
+  kit.place('Calder quay',-480,-380,'quay')
+}
+
 function lamps(kit){
   for(let i=0;i<5;i++)for(const s of SIDES)yardLamp(kit,-538-i*17-(s>0?8:0),AXIS+s*5.6,s*TURN)
   for(const z of [-312,-284,-222,-194])yardLamp(kit,CROSS+4.6,z,0)
@@ -249,8 +270,6 @@ export function fort(kit){
   stores(kit)
   helipads(kit)
   magazines(kit)
+  quay(kit)
   lamps(kit)
-  // Two guns of the old harbour fort still look out over the water.
-  for(const s of SIDES)battery(kit,-480,AXIS+s*38,TURN)
-  kit.place('Harbour battery',-480,AXIS-38,'battery')
 }

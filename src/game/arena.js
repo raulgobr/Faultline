@@ -438,6 +438,8 @@ export class Arena {
       this.kick(a,normal.clone().multiplyScalar(impulse),p)
       if(!a.hit&&!a.vehicle)this.award(p,60)
       a.hit=true
+      // Whatever it knocks over next is not the player's doing either.
+      if(this.unpaid)a.unpaid=true
     }
     if (!a.body)return
     if (a.kind==='section') {

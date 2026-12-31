@@ -50,12 +50,13 @@ test('every upgrade has three to five levels, each dearer and further from neutr
 })
 
 test('the first upgrade takes about three minutes of play and all of them about ten hours',()=>{
-  // What a tower brought in the measured runs, one every minute.
-  const minute=200000*SHARE
+  // What a tower brought in the measured runs: one a minute by somebody who is new
+  // here, and one and a half later on, or missions that pay as much.
+  const tower=200000*SHARE
   const all=UPGRADES.reduce((sum,u)=>sum+u.values.reduce((s,_,i)=>s+priceAt(u,i),0),0)
-  const first=Math.min(...UPGRADES.map(u=>priceAt(u,0)))/minute,hours=all/minute/60
-  assert.ok(first>1&&first<4,first+' minutes')
-  assert.ok(hours>8&&hours<14,hours+' hours')
+  const first=Math.min(...UPGRADES.map(u=>priceAt(u,0)))/tower,hours=all/(1.5*tower)/60
+  assert.ok(first>=2.5&&first<=3.5,first+' minutes')
+  assert.ok(hours>=9&&hours<=11,hours+' hours')
 })
 
 test('points are credited once in a while and saved every half minute, never with each hit',t=>{
@@ -101,7 +102,8 @@ test('perks follow the career at once, and stay neutral without one',t=>{
   other.settle()
   for(const u of UPGRADES)assert.equal(other[u.perk],valueAt(u,0))
   perks.refresh()
-  assert.deepEqual([perks.blast,perks.cutter,perks.pellets],[1.2,4,9])
+  const bolts=UPGRADES.find(u=>u.id==='impulse')
+  assert.deepEqual([perks.blast,perks.cutter,perks.pellets],[valueAt(bolts,2),4,9])
   assert.ok(career.buy('shells',5000))
   career.toggle('impulse',false)
   assert.deepEqual([perks.blast,perks.cutter,perks.pellets],[1,4,11])

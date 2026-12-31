@@ -63,9 +63,11 @@ function blackenAll(blaze,b){
 // About once a second for every building.
 export function inspect(blaze,fire,seconds){
   const {arena}=blaze,{b}=fire
+  fire.doomed=false
   if(b.failure||b.front)return
   const {f,margin}=weakestStorey(b)
   if(f<0||margin<-GROANS)return
+  fire.doomed=margin>-CAVES&&margin<0
   if(margin>=0){
     giveWay(blaze,fire,f)
     return
