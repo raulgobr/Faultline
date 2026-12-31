@@ -26,6 +26,7 @@ import {tank,tankNarrow,tankRubble} from './tank.mjs'
 import {landing,sinking} from './landing.mjs'
 import {steelwork,steelstack,steelcrane,steelfire} from './steelwork.mjs'
 import {night,nightfight,nightpower,skylight} from './night.mjs'
+import {weather} from './storm.mjs'
 import {refinery,refineryNear} from './area-refinery.mjs'
 import {land,horizon} from './land.mjs'
 import {night} from './night.mjs'
@@ -139,6 +140,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
   night,nightfight,nightpower,skylight,
+  weather,
   areaFort,areaFortNear,
   wheels,garage,crowns,
   land,horizon,
