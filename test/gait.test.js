@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {vec,TAU} from '../src/game/common.js'
 import {strideLength,cadence,grounded} from '../src/game/crowd-gait.js'
 import {manner} from '../src/game/crowd-manner.js'
+import {displayWalk} from '../src/game/crowd-motion.js'
+import {outfit} from '../src/game/crowd-outfit.js'
 import {MOOD} from '../src/game/crowd-mood.js'
 import {dt,person,tick,joints,angles,contact,edge,NAMES} from './helpers/gait.js'
 
@@ -235,4 +237,20 @@ test('GAIT-12 whoever trips lands on the hands, comes up on all fours and stands
   assert.ok(height(lying)<.75&&lying.list[5].y<.15&&lying.list[11].y<.15,'hands on the ground')
   assert.ok(height(kneeling)>height(lying)+.08&&kneeling.list[5].y<.16&&Math.min(kneeling.list[1].y,kneeling.list[7].y)<.2,'all fours')
   assert.ok(height(up)>1.45)
+})
+test('GAIT-13 somebody far away is drawn from their own state, also as the very first person',async()=>{
+  // A copy of the module in which nobody has been drawn yet.
+  const {stance,headTurn}=await import('../src/game/crowd-pose.js?first')
+  const latest={alpha:1},draw=(a,far)=>{
+    const look=outfit(a.style,a.role)
+    stance(a,displayWalk(a,latest,dt),look,far)
+    const {gaze,nod}=headTurn(a,look)
+    return {gaze,nod}
+  }
+  const walker=person(),fallen=person({seed:9,down:2.4,panic:20,nod:.8,jolt:9.8,joltX:1,joltZ:0,turn:1})
+  fallen.fell=fallen.clock.now-.3
+  const first=draw(walker,true)
+  assert.ok(Number.isFinite(first.gaze)&&Number.isFinite(first.nod))
+  draw(fallen,false)
+  assert.deepEqual(draw(walker,true),first,'nothing is left of the one who was drawn before')
 })

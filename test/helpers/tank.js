@@ -10,6 +10,19 @@ await Physics.ready()
 
 const HP={tank:240,apc:160,patrol:75}
 
+// Puts the hull down somewhere else, at rest.
+export function place({arena,player,tank},x,z,yaw){
+  tank.p.set(x,tank.s.y*.5+.35,z)
+  tank.q.copy(rot(0,yaw))
+  tank.body.setTranslation(tank.p,true)
+  tank.body.setRotation(tank.q,true)
+  tank.body.setLinvel(vec(),true)
+  tank.body.setAngvel(vec(),true)
+  tank.v.set(0,0,0)
+  arena.physics.sync()
+  player.eye.copy(tank.p)
+}
+
 // An empty tank anywhere in the city, the player on foot beside it and a set of
 // keys that are held down.
 export function tankRun(t,{x=0,z=0,yaw=0,kind='tank',traffic=false}={}){

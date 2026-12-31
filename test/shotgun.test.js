@@ -7,6 +7,7 @@ import {Physics,stepSize} from '../src/game/physics.js'
 import {SHOT_OUT,MAT,TOOLS,vec} from '../src/game/common.js'
 import {energyAt,PELLETS,RANGE,SLOT} from '../src/game/shotgun.js'
 import {solidWall} from '../src/game/wall-bite.js'
+import {vehicleShapes} from '../src/game/automotive.js'
 
 await Physics.ready()
 const eye=vec(0,1.67,21.5),ahead=vec(0,-.02,-1).normalize(),dt=stepSize
@@ -258,6 +259,8 @@ test('pellets leave holes in the paint, right on the mesh that is drawn',t=>{
   for(car of arena.cars)if(car.kind==='car'&&!car.quay&&(line=approach(arena,car,4)))break
   assert.ok(line)
   const holes=()=>car.full.filter(a=>a.mat===MAT.WOUND)
+  // The renderer builds the meshes while the game loads.
+  vehicleShapes()
   shoot(line.origin,car.p.clone().add(vec(0,-.2,0)).sub(line.origin).normalize())
   const first=holes()
   assert.ok(first.length>=5&&first.length<=PELLETS,first.length+' holes')

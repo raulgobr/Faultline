@@ -1,5 +1,5 @@
 import {vec,quat,part,MAT} from './common.js'
-import {vehicleShapes} from './automotive.js'
+import {builtShapes} from './automotive.js'
 import {SHEET} from './wall-bite.js'
 
 const local=vec(),inverse=quat(),at=vec()
@@ -69,9 +69,12 @@ function meet(a,mesh,best){
   }
   return best
 }
-// One hole per pellet that reaches painted metal before it meets a window.
+// One hole per pellet that reaches painted metal before it meets a window. The
+// software renderer has no such meshes and goes without holes.
 export function pepper(arena,car,pits,dir){
-  const meshes=vehicleShapes(),seen=car.full.filter(a=>(a.mat===MAT.CAB||a.mat===MAT.GLASS)&&meshes[a.shape])
+  const meshes=builtShapes()
+  if(!meshes)return
+  const seen=car.full.filter(a=>(a.mat===MAT.CAB||a.mat===MAT.GLASS)&&meshes[a.shape])
   let holes=car.full.filter(a=>a.mat===MAT.WOUND).length
   for(const {p} of pits){
     if(holes>=HOLES)return

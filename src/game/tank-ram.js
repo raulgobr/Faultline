@@ -3,6 +3,8 @@ import {vec,quat,clamp,UP,MAT} from './common.js'
 import {breakTile,nearestTile} from './structure.js'
 import {writeOff} from './car-wreck.js'
 import {driverImpact} from './drivers.js'
+import {floorPlan} from './floor-plan.js'
+import {clearRooms,inWell} from './tank-rooms.js'
 
 // What a heavy hull does to whatever stands in its way. A guided car, a lamp post
 // or the wall of a shop has no mass for the solver until something sets it free,
@@ -15,13 +17,14 @@ const BED=.36             // and as the hull meets it: it has to pass under the 
 const LOW=2.1,THIN=3.6    // taller or heavier vehicles are shoved, not run over
 const HOLD=.35            // metres of a car that have to be in the way, or it is only brushed
 const ROLL=1.1            // m/s from which the tracks climb instead of pushing
+const CRUSHED=6           // how bad that looks to other drivers, see driver-alarm.js
 const SCRAP=.35           // tonnes: anything lighter is thrown aside and never stops the hull
 const LITTER=1.6          // tonnes: a tree or a lamp post up to this lies under the tracks, not against the bow
 const STUCK=.7            // seconds without progress until it clears its way
 const SHOVE=2.2           // m/s at which a truck or the wreck of a tank slides ahead of the bow
 // What a bay takes, by its strength: 1 for a front between two piers, 2 for a column
 // inside, 2.4 for the corner of a building. Below that speed the hull stops there.
-const TOUGH=[[1,2.9],[2,8.6],[9,12.4]]
+const TOUGH=[[1,2.9],[2,7],[9,9.4]]
 const LEAN=.6             // seconds at full power until a front gives way as well
 const SCRAPE=.45          // seconds of crawling until the bays beside the hull count as well
 
@@ -87,6 +90,8 @@ function finish(arena,car,s){
   car.cabinDamage=1
   car.fuse=undefined
   driverImpact(arena,car,true)
+  // Everybody who sees that leaves the street, and nobody else drives into it.
+  arena.alarm?.hear('impact',car.p,CRUSHED)
   car.wrecked=true
   writeOff(arena,car)
 }
@@ -272,11 +277,19 @@ function scatter(arena,p,speed){
     o.body.setLinvel(push.copy(dir).multiplyScalar(speed*1.1+1.6).add(at.set(0,-.6,0)),true)
   }
 }
+// The walls around the stairs of an open tower are as strong as its corners.
+const well={row:null,tile:null,strength:2.4}
+function stairwell(b,p){
+  if(!b.well)return null
+  const {core}=floorPlan(b)
+  if(!inWell(core,p))return null
+  well.row=b.rows[0]
+  well.tile=well.row.tiles[core.i*b.nz+core.j]
+  return well.tile.alive?well:null
+}
 // Close enough together that no pier fits between two of them.
 const lanes=[0,-1/3,1/3,-2/3,2/3,-1,1]
-function breach(arena,u,ahead,half,speed,step,throttle,dt,state){
-  const b=nearTower(arena,u)
-  if(!b)return
+function breach(arena,u,b,ahead,half,speed,step,throttle,dt,state){
   let leaning=false
   // A hole of one bay is hardly wider than the hull. When it scrapes along its
   // neighbours, they are in the way too.
@@ -287,9 +300,9 @@ function breach(arena,u,ahead,half,speed,step,throttle,dt,state){
     from.y-=.1
     const hit=arena.physics.ray(from,dir,ahead+.22+step,u,false,true)
     if(hit?.obj.kind!=='tower')continue
-    const bay=hit.tile?.alive&&hit.row?hit:nearestTile(hit.obj,hit.p)
+    const bay=stairwell(hit.obj,hit.p)??(hit.tile?.alive&&hit.row?hit:nearestTile(hit.obj,hit.p))
     if(!bay)continue
-    const {strength}=bay.tile,light=strength<=1
+    const strength=bay.strength??bay.tile.strength,light=strength<=1
     leaning||=light
     if(speed<TOUGH.find(([most])=>strength<=most)[1]&&!(light&&state.lean>LEAN))continue
     if(!breakTile(bay.row,bay.tile))continue
@@ -344,5 +357,12 @@ export function ram(arena,u,ground,throttle,turning,dt,state){
   if(state.stuck>STUCK)state.stuck=STUCK*.4
   if(pace<.4&&Math.abs(throttle)<.2)return
   trample(arena,u,step)
-  breach(arena,u,reach,half,pace,step,Math.abs(throttle),dt,state)
+  const b=nearTower(arena,u)
+  if(!b)return
+  const loss=Math.min(pace*.4,clearRooms(arena,u,b,dir,pace))
+  if(loss){
+    scatter(arena,at.copy(u.p).addScaledVector(dir,reach),pace)
+    u.body.applyImpulse(push.copy(dir).multiplyScalar(-u.mass*loss),true)
+  }
+  breach(arena,u,b,reach,half,pace,step,Math.abs(throttle),dt,state)
 }

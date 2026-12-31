@@ -21,6 +21,7 @@ export class DustFeed{
     this.piles=new WeakMap()
     this.random=seeded(90317)
     this.turn=0
+    this.petrol=null // where the tanks of a petrol station went up
     this.total=0     // square metres raised so far, for tests and tuning
     this.viewer=null
     this.boats=none
@@ -133,6 +134,10 @@ const burst=(feed,p,size,amount,o={})=>{
   const r=[size,size*.85,size]
   feed.add(p,r,{density:amount/(FALL*r[0]*r[1]*r[2]),...o})
 }
+// The tanks of a petrol station report before the blasts that they cause. What
+// goes off around them burns petrol. Its flames bring their own black smoke,
+// and pale dust in so hot a column would stand above the city like steam.
+const burnsPetrol=({petrol,clock},p)=>!!petrol&&clock<petrol.until&&(p.x-petrol.x)**2+(p.z-petrol.z)**2<45*45
 const handlers={
   // One storey of a standing tower is crushed: its air and powder leave
   // through all four sides within a fraction of a second.
@@ -189,14 +194,20 @@ const handlers={
   creak(feed,p,size){burst(feed,p,clamp(size*.5,1.4,5),size*size,{})},
   // Fuel burns hot and dark, and lifts the dust off the street below it.
   blast(feed,p,size,dir){
+    if(burnsPetrol(feed,p)){
+      feed.surge({x:p.x,y:.8,z:p.z},size*.8,10,size*size*1.6,size**3,.3)
+      return
+    }
     feed.blow(p,[size*.7,size*.7,size*.7],.18,{amount:size*size*5,dark:.78,heat:1.6,air:size**3*2.4,velocity:[0,5,0],force:.1})
     if(p.y<size*.9)feed.surge({x:p.x,y:.8,z:p.z},size*.8,10,size*size*4,size**3,.3)
     else burst(feed,p,size*.6,size*size*3,{})
   },
   excavate(feed,p,size){
-    feed.blow({x:p.x,y:1.5,z:p.z},[size*.8,4,size*.8],.5,{amount:size*size*26,air:size**3*1.6,velocity:[0,17,0],force:.4,dark:.12})
-    feed.surge({x:p.x,y:1,z:p.z},size,14,size*size*16,size**3,.5)
-  }
+    const wet=burnsPetrol(feed,p)
+    if(!wet)feed.blow({x:p.x,y:1.5,z:p.z},[size*.8,4,size*.8],.5,{amount:size*size*26,air:size**3*1.6,velocity:[0,17,0],force:.4,dark:.12})
+    feed.surge({x:p.x,y:1,z:p.z},size,14,size*size*(wet?6:16),size**3,.5)
+  },
+  petrolBlast(feed,p){feed.petrol={x:p.x,z:p.z,until:feed.clock+4}}
 }
 // What goes up from steel and water is fuel smoke alone. Little of it: soot in
 // full sun looks pale, and the flames bring dark smoke of their own.
