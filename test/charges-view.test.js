@@ -142,6 +142,14 @@ test('the card says how many are set and what will happen',()=>{
   charges.fire()
   live(3)
   assert.match(charges.hud().title,/1 of 4/)
+  // Whatever is left keeps its number while they go off.
+  live(21)
+  const left=[]
+  charges.marks((p,text)=>left.push(text))
+  assert.deepEqual(left,['2','3','4'])
+  assert.match(charges.hud().title,/2 of 4/)
+  const [next]=numbers(drawn(run,charges.list[0].p.clone().add(vec(1,0,0))))
+  assert.ok([true,false].some(lit=>next.parts===placedParts(2,lit)))
   player.weapon=0
   live(120)
   assert.equal(charges.hud(),null)

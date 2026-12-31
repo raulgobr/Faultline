@@ -245,9 +245,11 @@ export class Charges{
     const falls=heading(plan),what=!falls?'The building will stand':falls==='straight down'?'Comes straight down':`Falls ${falls}`
     return {...card,text:`${what}. ${card.text}`,bar:clamp(plan.share,0,1),tone:falls?'good':'warn'}
   }
+  // The place in the sequence. It stays the same while they go off.
+  numberOf(i){return i+1+(this.run?.shot??0)}
   marks(add){
     if(!this.inHand&&!this.run)return
-    for(let i=0;i<this.list.length;i++)add(this.list[i].p,String(i+1),'warn')
+    for(let i=0;i<this.list.length;i++)add(this.list[i].p,String(this.numberOf(i)),'warn')
   }
 
   draw(scene,view,castShadows){
@@ -260,7 +262,7 @@ export class Charges{
       if(carrier?.rail)trail(carrier,view,spot)
       const dx=spot.x-eye.x,dy=spot.y-eye.y,dz=spot.z-eye.z
       if(dx*dx+dy*dy+dz*dz>FAR*FAR||!scene.visible(dx,dy,dz,.3))continue
-      const model=scene.model(placedParts(i+1,this.lit(c,i)))
+      const model=scene.model(placedParts(this.numberOf(i),this.lit(c,i)))
       moving.place(model,spot,lean,tracks.follow(c,spot,lean)*TAG)
       if(castShadows)shadowObjects.place(model,spot,lean)
     }
