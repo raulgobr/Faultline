@@ -46,7 +46,7 @@ export function controlTower(kit,x,z,yaw=0){
     member('mast',.7,60,[rod([0,top+7.6,0],[0,top+13,0],.24,WHITE,M.PLAIN),part(0,top+9.8,0,4.6,.7,.5,SAFETY,M.METAL),part(0,top+9.3,0,.7,.7,.7,STEEL,M.METAL,ID,'drum'),
       ...SIDES.flatMap(s=>[rod([s*3.6,top+7.8,1],[s*3.6,top+11.4,1],.06,WHITE,M.PLAIN)]),lamp(0,top+13.1,0,.4,.44,.4,RED_LIGHT,'ball')],['roof'],
     {hulls:[hull(0,top+10.2,0,1.6,5.4,.8)]}))
-  return kit.structure({name:'Control tower',category:'structure',x,y:FLOOR,z,yaw,members,craft:null})
+  return kit.structure({name:'Control tower',category:'structure',x,y:FLOOR,z,yaw,members})
 }
 
 // ---- a hangar under a barrel roof, open to the south ----
@@ -145,7 +145,7 @@ export function fuelTank(kit,n,x,z,r=5.2,high=9){
     const a=i/14*TAU
     return part(Math.sin(a)*(r-.15),high+.75,Math.cos(a)*(r-.15),TAU*r/14,.06,.06,YELLOW,M.METAL,rot(0,a))
   })
-  return kit.structure({name:'Fuel tank '+n,category:'structure',x,y:.23,z,yaw:n*1.3,members:[
+  return kit.structure({name:'Fuel tank '+n,category:'tankfarm',x,y:.23,z,yaw:n*1.3,members:[
     member('shell',38,170,[part(0,high/2,0,r*2,high,r*2,WHITE,M.CAB,ID,'barrel'),...[2.6,5.4,8.2].map(y=>part(0,y,0,r*2+.1,.12,r*2+.1,GALV,M.METAL,ID,'barrel')),
       part(0,.12,0,r*2+1,.24,r*2+1,STONE,M.CONCRETE,ID,'barrel'),trim(kit.sign('AVFUEL',0,6.8,r+.03,4.4,1.15,0xc2401f)),...stair,
       part(r*.72,.7,r*.72,.5,1.1,.5,SAFETY,M.METAL,ID,'drum')],[],{fuel:11,hulls:[{...hull(0,high/2,0,r*2,high,r*2),round:true}]}),

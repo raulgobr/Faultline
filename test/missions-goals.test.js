@@ -1,0 +1,227 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {vec} from '../src/game/common.js'
+import {atMost,blackout,board,chain,craftOf,destroy,happens,kills,last,reach,spare,stars,unbroken,unharmed} from '../src/game/missions-goals.js'
+import {GONE,MISSING,boat,bridges,building,crowded,openBridge,parked,standing,structures,towerTarget} from '../src/game/missions-targets.js'
+import {pass,rings} from '../src/game/missions-gates.js'
+import {cityOf,tower} from './helpers/mission-city.js'
+
+test('a building is down when a quarter of its storeys is left, whatever felled it',()=>{
+  const b=tower(0,0,12),goal=destroy([towerTarget(b)],'Down')
+  goal.look()
+  assert.equal(goal.progress,0)
+  b.rows.length=6
+  goal.look()
+  assert.ok(goal.progress>.5&&goal.progress<1)
+  b.rows.length=3
+  goal.look()
+  assert.equal(goal.progress,1)
+})
+
+test('of several targets some are enough, and only what stands is marked',()=>{
+  const list=[tower(0,0,8),tower(50,0,8),tower(100,0,8)],goal=destroy(list.map(b=>towerTarget(b)),'Tanks',2),marks=[]
+  list[0].rows.length=1
+  goal.look()
+  assert.equal(goal.text,'Tanks  1 / 2')
+  assert.equal(goal.progress,.5)
+  goal.marks((p,text)=>marks.push(text))
+  assert.equal(marks.length,2)
+  list[2].rows.length=0
+  goal.look()
+  assert.equal(goal.progress,1)
+})
+
+test('a building to spare is lost by one floor, unless a missile of the F-16s took it',()=>{
+  const b=tower(0,0,8),goal=spare([towerTarget(b,'The hospital')],'Spare it')
+  goal.look()
+  b.front={chain:{unpaid:true}}
+  b.rows.length=7
+  goal.look()
+  assert.equal(goal.failed,'')
+  b.front=null
+  b.rows.length=6
+  goal.look()
+  assert.equal(goal.failed,'The hospital was hit')
+})
+
+test('counters begin with the mission and leave out what the army destroys',()=>{
+  const {arena}=cityOf(),{score}=arena
+  score.counts.fighter=3
+  const goal=kills(arena,'fighter',2,'F-16s')
+  goal.look()
+  assert.equal(goal.progress,0)
+  score.counts.fighter=4
+  goal.look()
+  assert.equal(goal.text,'F-16s  1 / 2')
+  score.counts.fighter=5
+  goal.look()
+  assert.equal(goal.progress,1)
+})
+
+test('a chain counts from the start of the mission and keeps its best',()=>{
+  const {arena}=cityOf(),{score}=arena
+  score.chain={id:++score.sequence,buildings:5}
+  const goal=chain(arena,3,'Chain')
+  goal.look()
+  assert.equal(goal.progress,0,'one from before does not count')
+  score.chain={id:++score.sequence,buildings:2}
+  goal.look()
+  score.chain=null
+  goal.look()
+  assert.equal(goal.text,'Chain  2 / 3')
+  score.chain={id:++score.sequence,buildings:3}
+  goal.look()
+  assert.equal(goal.progress,1)
+})
+
+test('hiding stops the clock of somebody who has to survive',()=>{
+  const player={vanished:false},goal=last(player,10,'Stay alive')
+  for(let i=0;i<50;i++)goal.look(.1)
+  player.vanished=true
+  for(let i=0;i<50;i++)goal.look(.1)
+  assert.ok(Math.abs(goal.left()-5)<.01)
+  player.vanished=false
+  for(let i=0;i<51;i++)goal.look(.1)
+  assert.equal(goal.progress,1)
+  const armor=unbroken()
+  armor.hear('blast')
+  assert.equal(armor.failed,'')
+  armor.hear('disabled')
+  assert.equal(armor.failed,'Your armor broke')
+})
+
+test('stars have to be held without a break',()=>{
+  const response={level:0},goal=stars(response,5,20,'Stars')
+  const wait=s=>{for(let i=0;i<s*10;i++)goal.look(.1)}
+  response.level=5
+  wait(15)
+  response.level=4
+  wait(1)
+  response.level=5
+  wait(15)
+  assert.ok(goal.progress<1)
+  wait(6)
+  assert.equal(goal.progress,1)
+})
+
+test('charges are counted, one too many loses the mission',()=>{
+  const goal=atMost(2,'chargeSet','Charges:','Too many')
+  goal.hear('chargeSet')
+  goal.hear('blast')
+  goal.hear('chargeSet')
+  assert.equal(goal.text,'Charges:  0 left')
+  assert.equal(goal.failed,'')
+  goal.hear('chargeSet')
+  assert.equal(goal.failed,'Too many')
+})
+
+test('no civilian may die, those from before do not count',()=>{
+  const {arena}=cityOf()
+  arena.score.fatalities.civilian=4
+  const goal=unharmed(arena)
+  goal.look()
+  assert.equal(goal.failed,'')
+  arena.score.fatalities.civilian=5
+  goal.look()
+  assert.equal(goal.failed,'A civilian died')
+})
+
+test('a place counts only in the right vehicle',()=>{
+  const player={eye:vec(0,20,0),craft:null},flying=craftOf('helicopter')
+  const seat=board(player,flying,'Get in'),there=reach(player,{name:'Field',x:0,z:616},'Fly',{radius:90,ride:flying})
+  player.eye.z=600
+  there.look()
+  assert.ok(there.progress<1)
+  player.craft={obj:{kind:'helicopter'}}
+  seat.look()
+  there.look()
+  assert.ok(seat.progress===1&&there.progress===1)
+})
+
+test('an event is enough, and so is what the city says about itself',()=>{
+  const goal=happens('trainDerail','Derail it')
+  goal.hear('trainHorn')
+  assert.equal(goal.progress,0)
+  goal.hear('trainDerail')
+  assert.equal(goal.progress,1)
+  let fallen=false
+  const other=happens('bossFall','Fell it',{also:()=>fallen})
+  other.look()
+  assert.equal(other.progress,0)
+  fallen=true
+  other.look()
+  assert.equal(other.progress,1)
+})
+
+test('the blackout counts blocks on land and looks only when the grid has changed',()=>{
+  const power={cells:new Uint8Array(64*64).fill(1),revision:0,sources:[]},goal=blackout(power,'Dark')
+  goal.look()
+  assert.equal(goal.progress,0)
+  power.cells.fill(0)
+  goal.look()
+  assert.equal(goal.progress,0,'nobody has told it')
+  power.revision++
+  goal.look()
+  assert.equal(goal.progress,1)
+  assert.match(goal.text,/100 %/)
+})
+
+test('rings count in their order and only from the inside',()=>{
+  const player={eye:vec(0,30,20),craft:null}
+  const course=rings([{x:0,y:30,z:0},{x:0,y:30,z:-40},{x:0,y:30,z:-80}],8),goal=pass(player,course,'Rings')
+  const to=(x,y,z)=>{player.eye.set(x,y,z);goal.look()}
+  to(20,30,-10)
+  assert.equal(goal.progress,0,'past the first')
+  to(0,30,10)
+  to(1,31,-10)
+  assert.equal(goal.text,'Rings  1 / 3')
+  to(0,30,-50)
+  to(0,30,-90)
+  assert.equal(goal.progress,1)
+  const jump=pass(player,course,'Rings')
+  to(0,30,-90)
+  player.eye.set(0,30,300)
+  jump.look()
+  assert.equal(jump.failed,'You left the course')
+})
+
+test('finders tell a city without the target from one where it is gone',()=>{
+  const {arena}=cityOf({towers:[tower(0,0,10,{name:'BOOKS'}),tower(28,0,12),tower(300,0,12)]})
+  assert.equal(building(arena,'UNION HOSPITAL'),MISSING)
+  assert.equal(building(arena,'BOOKS').name,'Books')
+  assert.ok(crowded(arena,[12,16],30)===arena.city.towers[1],'the one with a neighbor')
+  arena.city.towers[0].rows.length=9
+  assert.equal(building(arena,'BOOKS'),GONE)
+  assert.equal(crowded(arena,[12,16],30),GONE,'its neighbor is damaged')
+  assert.equal(structures(arena,{category:'tank'}),MISSING)
+  assert.equal(parked(arena,['helicopter'],'fort'),MISSING)
+  assert.equal(boat(arena,'freighter'),MISSING)
+  arena.boats.push({craft:'freighter',afloat:false,hp:0,maxHp:900})
+  assert.equal(boat(arena,'freighter'),GONE)
+})
+
+test('a structure falls with half of its members',()=>{
+  const members=Array.from({length:8},()=>({hp:1})),s={name:'crane',category:'crane',area:'docks',x:0,z:0,members}
+  const {arena}=cityOf({structures:{list:[s]}}),[target]=structures(arena,{area:'docks'},'Crane'),goal=destroy([target],'Down')
+  assert.equal(standing(s),1)
+  members[0].broken=members[1].broken=true
+  goal.look()
+  assert.equal(goal.progress,.5)
+  members[2].broken=members[3].broken=true
+  goal.look()
+  assert.equal(goal.progress,1)
+  arena.structures.list=[]
+  assert.equal(target.left(),0,'one that has left the list is gone')
+})
+
+test('bridges count as down as soon as no road leads over them',()=>{
+  const deck=[{start:236,end:349},{start:349,end:462}],bridge=(k,roadOpen=true)=>({k,road:56,roadOpen,deck})
+  const {arena}=cityOf({bridges:[bridge(0),bridge(1),bridge(3)]}),list=bridges(arena),goal=destroy(list,'Bridges')
+  assert.equal(list.length,3)
+  assert.equal(openBridge(arena).name,'West Harbor Bridge')
+  for(const b of arena.bridges)b.roadOpen=false
+  goal.look()
+  assert.equal(goal.progress,1)
+  assert.equal(openBridge(arena),GONE)
+  assert.equal(bridges(arena),GONE)
+})

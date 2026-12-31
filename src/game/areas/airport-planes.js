@@ -78,7 +78,7 @@ export function airliner(kit,x,z,yaw,livery){
     {hulls:[hull(0,8,14.8,.42,6.4,3.4,rot(.42))]}),
     ...SIDES.map(s=>wing(l,s,7)),...SIDES.map(s=>engine(l,s))
   ]
-  return kit.structure({name:l.name,category:'structure',x,y:FLOOR,z,yaw,members,craft:'airliner'})
+  return kit.structure({name:l.name,category:'aircraft',x,y:FLOOR,z,yaw,members,craft:'airliner'})
 }
 
 // ---- a freighter with four propellers, its ramp down at the back ----
@@ -120,7 +120,7 @@ export function freighter(kit,x,z,yaw){
     member('ramp',1,70,[part(0,.52,16.1,3,.16,4.2,GALV,M.METAL,rot(.21)),...SIDES.map(s=>part(s*1.52,.6,16.1,.08,.26,4.2,SAFETY,M.METAL,rot(.21)))],['tail'],
       {hulls:[hull(0,.52,16.1,3,.2,4.2,rot(.21))]})
   ]
-  return kit.structure({name:l.name,category:'structure',x,y:FLOOR,z,yaw,members,craft:'freighter'})
+  return kit.structure({name:l.name,category:'aircraft',x,y:FLOOR,z,yaw,members,craft:'freighter'})
 }
 
 // ---- a propeller plane for four ----
@@ -138,5 +138,5 @@ export function kite(kit,x,z,yaw,[body,trimColor]){
       ...SIDES.map(s=>piece('linerFin',body,M.CAB,{x:s*.02,y:1.72,z:3.6,k:.27,q:rot(0,0,-s*quarter)}))],['body'],
     {hulls:[hull(0,2.3,3.9,.16,1.4,1),hull(0,1.72,3.8,3.4,.12,.9)]})
   ]
-  return kit.structure({name:'Light aircraft',category:'structure',x,y:FLOOR,z,yaw,members,craft:'kite'})
+  return kit.structure({name:'Light aircraft',category:'aircraft',x,y:FLOOR,z,yaw,members,craft:'kite'})
 }

@@ -1,4 +1,5 @@
 import {PITCH,clamp,vec} from './common.js'
+import {landAt} from './world.js'
 
 // Which blocks of the city have electricity. One cell of `cells` is a block of
 // the lattice with half of the streets around it, 1 while it has power. Whoever
@@ -7,11 +8,18 @@ import {PITCH,clamp,vec} from './common.js'
 //
 // A block hangs on the street cabinets at its kerbs, a quarter of the city on
 // its substation, and all of it on the power station of Dynamo Flats.
-const GRID=64,HALF=32,ALL=GRID*GRID
+export const GRID=64,HALF=32
+const ALL=GRID*GRID
 // Half of a block inside its kerbs.
 const BLOCK=20.9
 // Crews patch a cut of a few blocks after this many seconds. A larger one stays.
 const PATCHED=240,PATCHABLE=4
+// The cable of a cabinet lies under the road, this far from the middle of its
+// block, and runs this far to both sides of it.
+const CABLE=23.4,RUN=17,SHALLOW=-.95
+// The crossing of two lines nearest to a point, numbered like the block whose
+// north-west corner it is.
+export const crossingAt=(x,z)=>(Math.round(x/PITCH)+HALF)*GRID+Math.round(z/PITCH)+HALF
 export const cellAt=(x,z)=>(Math.floor(x/PITCH)+HALF)*GRID+Math.floor(z/PITCH)+HALF
 export const cellMiddle=(cell,out=vec())=>out.set((Math.floor(cell/GRID)-HALF+.5)*PITCH,0,(cell%GRID-HALF+.5)*PITCH)
 
@@ -46,16 +54,62 @@ export class Power{
     this.faults=new Uint16Array(ALL)
     this.outages=[]
     this.next=Infinity
+    this.look=0
     // What feeds the blocks: {kind,p,cells,alive,obj}, see feed().
     this.sources=[]
+    this.cables=[]
+    // One per crossing of two lines of the lattice, 1 while its signals work.
+    this.signals=new Uint8Array(ALL).fill(1)
+    for(const o of arena.objects??[])if(o.kind==='cabinet')this.cabinet(o)
+    for(const yard of arena.city?.substations??[])this.substation(yard)
+    this.stations(arena.city)
+    if(arena.trafficGrid)arena.trafficGrid.power=this
   }
   lit(x,z){return this.cells[cellAt(x,z)]!==0}
+  // Do the traffic lights work where these two lines cross? They hang on all
+  // four blocks around them.
+  signalled(x,z){return this.signals[crossingAt(x,z)]!==0}
+  // Called with a list of blocks that went dark or came back.
+  rewire(cells){
+    const {signals,cells:lit}=this
+    for(const c of cells)for(const at of [c,c+1,c+GRID,c+GRID+1])
+      if(at<ALL)signals[at]=lit[at]&(lit[at-1]??1)&(lit[at-GRID]??1)&(lit[at-GRID-1]??1)
+    this.revision++
+  }
 
   // A cabinet, a substation or the station itself. `cells` go dark with it.
   feed(kind,p,cells,obj=null){
     const source={kind,p,cells,alive:true,obj}
     this.sources.push(source)
     return source
+  }
+  // A box at the kerb feeds its own block, and every second one the block across
+  // the street as well.
+  cabinet(o){
+    const cell=cellAt(o.p.x,o.p.z),middle=cellMiddle(cell),dx=o.p.x-middle.x,dz=o.p.z-middle.z
+    const side=Math.abs(dx)>Math.abs(dz)?vec(Math.sign(dx)):vec(0,0,Math.sign(dz)),cells=[cell]
+    const over=middle.clone().addScaledVector(side,PITCH)
+    if((Math.imul(cell+this.sources.length,0x9e3779b1)>>>20)%2&&landAt(over.x,over.z))cells.push(cellAt(over.x,over.z))
+    const source=this.feed('cabinet',o.p.clone(),cells,o),along=side.x?'z':'x'
+    const at=clamp(o.p[along]-middle[along],-RUN,RUN)
+    middle[along]+=at
+    this.cables.push({source,along,from:-RUN-at,to:RUN-at,p:middle.addScaledVector(side,CABLE).clone()})
+    o.uprooted=()=>this.lose(source)
+  }
+  // Two transformers in a yard. Without one of them the other burns out too.
+  substation({name,p,blocks,units}){
+    const source=this.feed('substation',p.clone(),blocks.map(([x,z])=>cellAt(x,z)))
+    source.name=name
+    source.units=units
+    for(const o of units)o.uprooted=()=>{
+      source.p.copy(o.p)
+      this.lose(source)
+    }
+  }
+  // Whatever the builder of a district has marked with `feeds:'city'`.
+  stations(city){
+    this.plants=[...city?.towers??[],...city?.structures??[]].filter(b=>b.feeds==='city')
+      .map(b=>({b,storeys:b.rows?.length??0,p:vec(b.x??b.p?.x,8,b.z??b.p?.z)}))
   }
   // The source is gone. `quiet` is for whoever makes the bang himself.
   lose(source,seconds,quiet=false){
@@ -74,12 +128,12 @@ export class Power{
   fail(cells,p,seconds=cells.length>PATCHABLE?Infinity:PATCHED){
     const {outages,faults}=this,until=this.arena.time+seconds
     // A storm that cuts the same line again and again is one outage.
-    const known=outages.find(o=>o.cells.length>=cells.length&&cells.every(c=>o.cells.includes(c)))
+    const known=outages.find(o=>o.cells.length>=cells.length&&cells.every(c=>o.has.has(c)))
     if(known){
       known.until=Math.max(known.until,until)
       return known
     }
-    const outage={p:p.clone(),cells,until}
+    const outage={p:p.clone(),cells,has:new Set(cells),until}
     let dark=0
     for(const c of cells){
       faults[c]++
@@ -90,7 +144,7 @@ export class Power{
     outages.push(outage)
     this.next=Math.min(this.next,until)
     if(dark){
-      this.revision++
+      this.rewire(cells)
       this.arena.emit('powerDown',outage.p.clone(),dark,null,outage)
     }
     return outage
@@ -111,11 +165,37 @@ export class Power{
     let back=0
     for(const c of outage.cells)if(!--this.faults[c]){this.cells[c]=1;back++}
     if(!back)return
-    this.revision++
+    this.rewire(outage.cells)
     this.arena.emit('powerUp',outage.p.clone(),back,null,outage)
   }
 
+  // A crater that reaches down to the cable of a cabinet cuts it.
+  event(kind,p,size){
+    if(kind!=='excavate'||!p)return
+    for(const {source,along,from,to,p:at} of this.cables){
+      if(!source.alive)continue
+      const across=along==='x'?'z':'x',run=clamp(p[along],at[along]+from,at[along]+to)
+      if(Math.abs(p[across]-at[across])>size||Math.abs(p[along]-run)>size)continue
+      const x=along==='x'?run:at.x,z=along==='z'?run:at.z
+      if((this.arena.craters.heightAt(x,z)??0)<SHALLOW)this.lose(source)
+    }
+  }
+  // A power station that has lost half of its height, or that has fallen.
+  inspect(){
+    for(const plant of this.plants){
+      const {b,storeys}=plant
+      if(storeys?b.rows.length>=storeys*.5:!(b.fallen||b.felled||b.broken||b.down))continue
+      this.plants=[]
+      this.arena.emit('transformerBlow',plant.p.clone(),6,null,b)
+      return this.cut(plant.p.x,plant.p.z,Infinity)
+    }
+  }
+
   step(){
+    if(this.plants.length&&this.arena.time>=this.look){
+      this.look=this.arena.time+.5
+      this.inspect()
+    }
     if(this.arena.time<this.next)return
     for(const o of this.outages.filter(o=>o.until<=this.arena.time))this.mend(o)
     this.next=this.outages.reduce((t,o)=>Math.min(t,o.until),Infinity)

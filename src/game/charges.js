@@ -1,4 +1,250 @@
-// Demolition charges that stick to a column until the remote is pressed.
-export function createCharges(arena,player){
-  return null
+import {clamp,vec,quat} from './common.js'
+import {WATER,onLand} from './world.js'
+import {displayed} from './motion.js'
+import {TAG} from './tracks.js'
+import {carrierOf,follow,normalOf,poseOn,stick} from './charges-hold.js'
+import {blow} from './charges-cut.js'
+import {forecast,heading} from './charges-plan.js'
+import {Hint} from './charges-hint.js'
+import {placedParts} from './charges-model.js'
+
+// Demolition charges, the tenth tool. A click sticks one on whatever is under
+// the crosshair within reach, or throws it. Y sets them off in the order they
+// were laid, and holding Y sets off all of them at once. What they stick to is
+// in charges-hold.js, what they do in charges-cut.js, and what will become of
+// a house in charges-plan.js.
+export const SLOT=9
+export const LIMIT=6
+const REACH=4.5                 // metres of an arm and a step
+const SPEED=19,LOFT=2.6         // of a throw, metres a second
+const GRAVITY=9.81
+const GAP=.35                   // seconds between two of a sequence
+const BEEP=.17                  // seconds that a charge beeps before it goes off
+const PINCH=.19                 // metres beside a charge at which a click still takes it
+const LOST=12                   // seconds after which nobody looks for a thrown one
+const CHECK=15                  // steps between two looks at the ground under it
+const SET_OFF=.55               // metres at which a round sets one off
+const FAR=70                    // metres at which one is still drawn
+const dir=vec(),spot=vec(),lean=quat()
+
+export function createCharges(arena,player){return new Charges(arena,player)}
+
+export class Charges{
+  constructor(arena,player){
+    this.name='charges'
+    this.arena=arena
+    this.player=player??null
+    this.list=[]
+    this.run=null
+    // Whether Y is still down, see simulate in main.js.
+    this.held=false
+    this.ticks=0
+    this.plan=null
+    this.stale=false
+    this.hint=new Hint(arena)
+    this.placedAt=this.thrownAt=this.takenAt=this.pressedAt=this.refusedAt=-9
+  }
+  get limit(){return this.arena.perks?.charges??LIMIT}
+  get inHand(){return this.player?.weapon===SLOT&&!this.player.craft}
+
+  // One click with the tool in hand.
+  use(origin,way){
+    const {arena,list}=this
+    if(this.player?.craft)return
+    const hit=arena.physics.ray(origin,way,REACH,null,true)
+    if(this.takeBack(origin,way,hit?.dist??REACH))return
+    if(this.run||list.length>=this.limit){
+      this.refusedAt=arena.time
+      return
+    }
+    const c={p:origin.clone(),q:quat(),v:vec(),hold:null,born:arena.time,due:Infinity}
+    list.push(c)
+    this.stale=true
+    if(hit)return this.set(c,hit,way)
+    // It leaves the left hand, so that it does not start in the eye.
+    c.p.addScaledVector(way,.5).y-=.16
+    c.v.copy(way).multiplyScalar(SPEED).y+=LOFT
+    this.thrownAt=arena.time
+  }
+  set(c,hit,way){
+    stick(c,hit,way)
+    this.placedAt=this.arena.time
+    this.stale=true
+    this.arena.emit('chargeSet',c.p.clone(),1,normalOf(c,vec()),hit.obj)
+  }
+  // A click on a charge that nothing hides takes it back into the bag.
+  takeBack(origin,way,sight){
+    let best=null,least=PINCH
+    for(const c of this.list){
+      if(!c.hold)continue
+      spot.subVectors(c.p,origin)
+      const along=spot.dot(way)
+      if(along<0||along>sight+.12)continue
+      const beside=spot.addScaledVector(way,-along).length()
+      if(beside<least){least=beside;best=c}
+    }
+    if(!best||this.run)return false
+    this.list.splice(this.list.indexOf(best),1)
+    this.stale=true
+    this.takenAt=this.arena.time
+    this.arena.emit('chargeSet',best.p.clone(),.5,normalOf(best,vec()))
+    return true
+  }
+
+  action(key,player,ui){
+    if(key!=='KeyY')return false
+    if(!this.list.length)ui?.notify?.('No charges placed')
+    else if(!this.run)this.fire()
+    return true
+  }
+  fire(){
+    const {arena}=this
+    this.pressedAt=arena.time
+    this.held=false
+    this.run={at:arena.time+GAP,beeped:false,opening:true,gap:GAP,shot:0,all:this.list.length,chain:arena.score.beginChain(!!arena.unpaid)}
+    this.beep(this.list[0])
+  }
+  beep(c){
+    this.run.beeped=true
+    this.arena.emit('chargeBeep',c.p.clone(),1,normalOf(c,vec()))
+  }
+
+  step(){
+    const {arena,list}=this
+    this.ticks++
+    if(this.inHand&&this.ticks%8===0)this.hint.look(this.player)
+    if(list.length)for(let i=list.length-1;i>=0;i--)this.advance(list[i],i)
+    if(this.run)this.sequence()
+    if(!this.stale)return
+    this.stale=false
+    this.plan=this.outlook()
+  }
+  advance(c,i){
+    const {arena}=this
+    if(c.due<=arena.time){
+      this.list.splice(i,1)
+      this.stale=true
+      return blow(arena,c,0,arena.score.beginChain(!!arena.unpaid))
+    }
+    if(!c.hold)return this.fly(c,i)
+    if(follow(arena,c,(this.ticks+i)%CHECK===0))return
+    // Nothing is left of what it stuck to. It drops with the rubble.
+    const carrier=carrierOf(c.hold),v=carrier?.body?.linvel()
+    normalOf(c,c.v)
+    if(v)c.v.add(v)
+    c.hold=null
+    c.born=arena.time
+    this.stale=true
+  }
+  fly(c,i){
+    const {arena}=this,dt=1/60
+    c.v.y-=GRAVITY*dt
+    const reach=c.v.length()*dt
+    dir.copy(c.v).normalize()
+    const hit=arena.physics.ray(c.p,dir,reach+.04,null,true)
+    // Chips are no place to stick to.
+    if(hit&&!(hit.obj.rubble&&hit.obj.mass<.08))return this.set(c,hit,dir.clone())
+    c.p.addScaledVector(c.v,dt)
+    c.q.multiply(lean.set(.07,.05,.02,1).normalize())
+    const drowned=c.p.y<WATER&&!onLand(c.p.x,c.p.z)
+    if(drowned)arena.emit('splash',c.p.clone().setY(WATER),.4)
+    if(!drowned&&c.p.y>-14&&arena.time-c.born<LOST)return
+    this.list.splice(i,1)
+    this.stale=true
+  }
+
+  sequence(){
+    const {arena,list,run}=this,{time}=arena
+    if(!list.length){
+      this.run=null
+      return
+    }
+    if(!run.beeped&&time>=run.at-BEEP)this.beep(list[0])
+    if(time+1e-6<run.at)return
+    // Whoever still holds the button by now wants all of them at once. One in
+    // each step looks and sounds like one blast, and spreads the work.
+    if(run.opening&&this.held)run.gap=1/60
+    run.opening=false
+    const c=list.shift(),{gap}=run
+    run.at+=gap
+    run.shot++
+    run.beeped=gap<BEEP
+    this.stale=true
+    blow(arena,c,this.lastIn(c.hold?.house),run.chain)
+  }
+  // When the last charge that is still to come in this house goes off.
+  lastIn(house){
+    const {list,run}=this
+    if(!house)return 0
+    for(let i=list.length-1;i>=0;i--)if(list[i].hold?.house===house&&!list[i].hold.block)return run.at+i*run.gap+.02
+    return 0
+  }
+
+  // A round or a blast close by sets a charge off. It waits for the next step:
+  // whoever reports the hit is still in the middle of it.
+  event(kind,p,size){
+    const {list,arena}=this
+    if(!list.length||!p)return
+    const near=kind==='blast'?size*.5+.4:kind==='spark'||kind==='pierce'?SET_OFF:0
+    if(!near)return
+    for(const c of list)if(c.due===Infinity&&c.p.distanceToSquared(p)<near*near)c.due=arena.time+(kind==='blast'?.06:0)
+  }
+
+  // Which house the charges bring down, and to which side.
+  outlook(){
+    let best=null
+    const houses=new Map()
+    for(const {hold} of this.list)if(hold?.house&&!hold.block){
+      const holds=houses.get(hold.house)??[]
+      holds.push(hold)
+      houses.set(hold.house,holds)
+    }
+    for(const [house,holds] of houses){
+      const plan=forecast(house,holds)
+      if(!best||plan.share>best.share)best=plan
+    }
+    return best
+  }
+
+  hud(){
+    const {list,limit,run,plan,arena}=this,n=list.length
+    if(run)return {id:'charges',title:`Charge ${Math.min(run.shot+1,run.all)} of ${run.all}`,text:'Stand clear',bar:run.shot/run.all,tone:'warn'}
+    if(!n&&!this.inHand)return null
+    const card={id:'charges',title:`Charges ${n}/${limit}`,text:n?'Y to set off':'Click a column',tone:n?'warn':'info'}
+    if(arena.time-this.refusedAt<1.2)return {...card,text:'All are out · Y to set off',tone:'bad'}
+    if(!plan)return card
+    const falls=heading(plan)
+    return {...card,text:`Y to set off · ${falls?falls==='straight down'?'comes straight down':`falls ${falls}`:'the building will stand'}`,
+      bar:clamp(plan.share,0,1),tone:falls?'good':'warn'}
+  }
+  marks(add){
+    if(!this.inHand&&!this.run)return
+    for(let i=0;i<this.list.length;i++)add(this.list[i].p,String(i+1),'warn')
+  }
+
+  draw(scene,view,castShadows){
+    const {eye,moving,shadowObjects,tracks}=scene
+    if(this.inHand)this.hint.draw(scene)
+    for(let i=0;i<this.list.length;i++){
+      const c=this.list[i],carrier=c.hold&&carrierOf(c.hold)
+      if(carrier)poseOn(c.hold,displayed(carrier,view),spot,lean)
+      else{spot.copy(c.p);lean.copy(c.q)}
+      const dx=spot.x-eye.x,dy=spot.y-eye.y,dz=spot.z-eye.z
+      if(dx*dx+dy*dy+dz*dz>FAR*FAR||!scene.visible(dx,dy,dz,.3))continue
+      const model=scene.model(placedParts(i+1,this.lit(c,i)))
+      moving.place(model,spot,lean,tracks.follow(c,spot,lean)*TAG)
+      if(castShadows)shadowObjects.place(model,spot,lean)
+    }
+  }
+  // The lamp blinks slowly, and burns while the charge beeps.
+  lit(c,i){
+    const {run,arena}=this
+    if(run&&i===0&&run.beeped)return true
+    return (arena.time*1.1+i*.13)%1<.16
+  }
+  dispose(){
+    this.list.length=0
+    this.run=this.plan=this.player=this.arena=null
+    this.hint.dispose()
+  }
 }

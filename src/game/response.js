@@ -22,7 +22,7 @@ import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response
 // same tower add only newly lost floors. An arcade combo never changes this.
 const severity={
   tower:125,floors:3,bridge:160,traffic:14,tanker:42,patrol:38,apc:65,engine:35,tank:93,helicopter:80,fighter:120,boat:55,
-  truck:70,ambulance:35,landing:90,petrol:90,
+  truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:90,aircraft:95,
   civilian:9,officer:17,trooper:17,firefighter:13,medic:13
 }
 const ratings=[0,1,205,430,745,1130,1650]
@@ -550,14 +550,14 @@ export class Response {
   step(dt){
     const t=this.arena.time
     this.hit=Math.max(0,this.hit-dt)
-    if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*dt)
+    if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*(this.arena.perks?.repair??1)*dt)
     this.updateLevel()
     this.recycle(t,dt)
     this.reviewParked(t)
     tendGarage(this.arena,this.player)
     // Use the same accessible shore as the road planner for retirement.
     // Search, sight and weapons still use the real offshore coordinates.
-    const groundTarget=streetTarget(this.lastKnown)
+    const groundTarget=streetTarget(this.lastKnown,this.arena.areas)
     for(let i=this.units.length-1;i>=0;i--){
       const u=this.units[i]
       if(u.hp<=0||!u.body){this.units.splice(i,1);continue}

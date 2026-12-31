@@ -105,7 +105,8 @@ function frontage(b,tile,pane,site){
   const skin=[]
   if(entry)doors(skin,b.style)
   const attach=()=>tile.parts.push(...placed(skin,vec(pane.p.x,b.base,pane.p.z),pane.q))
-  if(side&&party===Math.round(normal.x))return attach()
+  // A home has no shop front.
+  if(kind==='home'||side&&party===Math.round(normal.x))return attach()
   if(!main&&!entry){
     if(!end&&idx===1&&grocery)skin.push(part(0,1.58,.39,4.22,3.13,.34,0x626568,M.LOUVER))
     return attach()
