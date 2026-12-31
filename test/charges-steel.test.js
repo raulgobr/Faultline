@@ -36,10 +36,38 @@ test('on steel a charge cuts the member it sits on, and the rest comes down on t
   assert.ok(member('leg3').standing&&member('tank').standing,'three legs carry the tank')
   run(.3)
   assert.ok(!member('leg3').standing&&!member('tank').standing)
+  // A charge cuts its own leg and no other. What the tank hits on its way down is
+  // another matter: it knocks the head off a leg that is left, see `struck` in
+  // steelwork-damage.js.
+  assert.ok(member('leg0').standing&&member('leg2').standing)
   run(5)
   const tank=[...s.wrecks].reduce((x,y)=>x.mass>y.mass?x:y)
   assert.ok(tank.p.x>1&&tank.p.y<10,`the tank lies at ${tank.p.x.toFixed(1)}, height ${tank.p.y.toFixed(1)}`)
-  assert.ok(member('leg0').standing&&!charges.list.length)
+  assert.equal(charges.list.length,0)
+})
+
+test('two charges on the legs at the water bring a quay crane down, one does not',()=>{
+  const run=demolition({areas:['docks']}),{arena,charges,click,live}=run
+  const crane=arena.structures.list.find(s=>s.ids.has('seaN')&&s.ids.has('landN')),part=id=>crane.ids.get(id)
+  const set=(id,side)=>{
+    // The beam between the wheels, from the side of the land.
+    const at=vec(crane.p.x,crane.p.y+1.6,crane.p.z+side*8.6),c=click(at.clone().add(vec(-3.6,.2,0)),at)
+    assert.ok(c.hold?.obj===part(id),`${id}: ${c.hold?.obj?.id}`)
+  }
+  set('seaN',-1)
+  charges.fire()
+  live(60)
+  assert.ok(!part('seaN').standing&&part('girder').standing,'three legs carry it')
+  const top=part('girder').p.clone()
+  set('seaS',1)
+  charges.fire()
+  live(60)
+  assert.ok(!part('seaS').standing&&!part('girder').standing)
+  // Five hundred tonnes tip over the edge of the quay. That takes ten seconds.
+  const height=()=>part('girder').wreck?.p.y??0
+  for(let i=0;i<16&&height()>top.y-8;i++)live(60)
+  assert.ok(height()<=top.y-8,`the girder hangs at ${height().toFixed(0)} m`)
+  arena.dispose()
 })
 
 test('a charge stays on the stump of a leg, or goes down with what was cut off',async t=>{
