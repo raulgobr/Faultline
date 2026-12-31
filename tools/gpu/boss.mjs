@@ -48,13 +48,15 @@ export const bossWater=[
   see(until('arena.time-boss.bornAt>4.2')+at('rising',20,5,-46,0,5,0)),film('rising',52),
   see(until('boss.model.legs.some(l=>l.ground.y>1.5&&boss.state==="hunt")',1500)+at('quay',38,7,-30,0,6,0)),film('quay',52)
 ]
+// In front of it on the middle of its street, whichever way it is turning.
+const along=(name,x,y,z,tx,ty,tz)=>`{const {z}=boss.walk.at;run.spots.${name}={eye:[${x},${y},z+${z}],target:[${tx},${ty},z+${tz}]}};`
 // The great gun, the rockets and the light at dusk.
 export const bossFight=[
   make(0,62,0,'player.eye.set(3,1.7,-46);boss.guns.mainAt=0;boss.guns.salvoAt=boss.guns.burstAt=Infinity;boss.stampAt=Infinity;'),
   see(until('boss.guns.charge>.9')+at('charge',4,2.2,-44,0,12.5,0)+at('vents',-15,17,-24,0,14,2)),
   film('charge',52,{look:'gold'}),film('charge',52,{look:'night',shot:'night'}),film('vents',50,{look:'gold'}),
-  see(until('boss.guns.shots')+'lab.tick(3);'+at('fire',-5,6,-41,0,12,-8)),film('fire',62,{look:'gold'}),
-  see('boss.guns.salvoAt=0;'+until('!boss.guns.rockets&&boss.guns.salvoAt>arena.time+4')+at('rockets',5,5,-50,0,20,-6)),film('rockets',62,{look:'gold'})
+  see(until('boss.guns.shots')+'lab.tick(3);'+along('fire',-4,4,-36,0,12,-8)),film('fire',62,{look:'gold'}),
+  see('boss.guns.salvoAt=0;'+until('!boss.guns.rockets&&boss.guns.salvoAt>arena.time+4')+along('rockets',4,4,-42,0,19,-6)),film('rockets',62,{look:'gold'})
 ]
 export const bossFall=[
   make(0,62,0,still+'player.eye.set(3,1.7,-60);'),
