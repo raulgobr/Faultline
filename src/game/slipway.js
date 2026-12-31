@@ -106,9 +106,18 @@ function occupied(arena,{x,z,dx,dz}){
   const px=eye.x-x,pz=eye.z-z,d=px*dx+pz*dz
   return d>-8&&d<9&&Math.abs(px*dz-pz*dx)<4.6
 }
+// A ship that has made fast or was left there. Those on their courses move on.
+const HOLD=14
+function berthed(arena,{x,z,dx,dz}){
+  return (arena.boats??[]).some(b=>{
+    if(!b.body||b.course?.rate&&!b.free)return false
+    const px=x-dx*HOLD-b.p.x,pz=z-dz*HOLD-b.p.z,cos=Math.cos(b.yaw),sin=Math.sin(b.yaw)
+    return Math.abs(px*cos-pz*sin)<b.s.x*.5+7&&Math.abs(px*sin+pz*cos)<b.s.z*.5+12
+  })
+}
 // The hard standing itself will do, and nobody is in the way of the ramp.
 export const sound=(arena,slip)=>undamaged(arena,slip)&&!occupied(arena,slip)
-export const passable=(arena,slip)=>sound(arena,slip)&&unobstructed(arena,slip)
+export const passable=(arena,slip)=>sound(arena,slip)&&!berthed(arena,slip)&&unobstructed(arena,slip)
 
 const taken=(arena,slip,self)=>(arena.landings??[]).some(o=>o!==self&&o.slip===slip&&o.afloat)
 // All slips that a craft could use right now.

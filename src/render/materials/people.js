@@ -161,6 +161,7 @@ void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
   vec3 who=vec3(seed*7.,seed*3.,seed*11.),c=max(dyed(paint),vec3(.01)),dye=toLinear(tint);
   // Folds pull across a bent elbow or knee, and hang down everywhere else.
   float bent=smoothstep(.05,.5,bending);
+  if((kit&CAMO)!=0)c=camouflage(c,who,px);
   vec4 crease=grain3(vec3(local.x*11.,local.y*31.+local.x*13.,local.z*11.)+who);
   vec4 drape=grain3(vec3(local.x*21.+local.y*4.,local.y*5.5,local.z*21.)-who);
   relief(s,crease.yzw*vec3(.08,.24,.08)*(.3+bent)+drape.yzw*vec3(.15,.05,.15));
@@ -227,6 +228,7 @@ void bodySurface(inout Surface s){
     s.rough=finish==6.?.09:finish==7.?.62:.75;
     if(finish!=6.)relief(s,grain3(local*vec3(150.,130.,150.)).yzw*.04*resolved(.007,px));
   }
+  gearSurface(s,px);
   bleed(s);
   if(finish==6.)return;
   // Rain darkens cloth. Powder settles on shoulders and in folds, and what a

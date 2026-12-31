@@ -1,0 +1,119 @@
+import {vec,rot} from './common.js'
+import {buildUnit,updateUnit} from './fleet.js'
+import {armyPosts,stands} from './army-post.js'
+import {UNIFORM} from './wardrobe.js'
+import {inView} from './spawn-sight.js'
+
+// Tanks that stand empty at two small army posts, for the player to take. They
+// are ordinary parked vehicles: they never shoot, and anybody can destroy them.
+// `arena.garage` lists what can be entered now, {kind,name,p,obj} each, for the
+// map and for the prompt. Other handlers may add their own entries to it.
+export const NAMES={tank:'Battle tank',apc:'Armored carrier'}
+const HEALTH={tank:240,apc:160}
+const AWAY=70             // metres to the player before anything is replaced
+const PAUSE=45            // seconds until a lost tank is replaced
+const MOVED=24            // a tank further than this from its place is gone
+const LEFT=3              // vehicles that the player left standing around
+const FULL=65             // metres up to which one shows all its parts
+
+const from=vec(),down=vec(0,-1),spots=[[0,0],[-1.5,-3],[1.5,-3],[-1.5,3],[1.5,3]]
+// Where the ground is, or null while something lies in the way.
+function floorAt(arena,{x,z,yaw}){
+  let height=null
+  for(const [side,along] of spots){
+    from.set(side,0,along).applyQuaternion(rot(0,yaw))
+    from.set(from.x+x,7,from.z+z)
+    const hit=arena.physics.ray(from,down,9,null,true)
+    if(hit?.obj.kind!=='ground'||height!==null&&Math.abs(hit.p.y-height)>.12)return null
+    height=hit.p.y
+  }
+  return height
+}
+function fill(arena,stand){
+  const {kind,x,z,yaw}=stand,floor=floorAt(arena,stand)
+  if(floor===null)return
+  const u=buildUnit(kind),hp=HEALTH[kind]
+  Object.assign(u,{military:true,offDuty:true,dislodged:true,stopped:true,hp,maxHp:hp,order:stand.order,
+    p:vec(x,floor+u.s.y*.5+.01,z),q:rot(0,yaw),v:vec(),speed:0,age:0,fired:0,settle:0,settleAt:0,route:null,crew:null})
+  arena.objects.push(u)
+  arena.physics.attach(u,true)
+  // From here on it lies on the ground like anything else, and sleeps.
+  arena.activate(u)
+  updateUnit(u,0,arena.time,down)
+  stand.lost=undefined
+  stand.entry={kind,name:NAMES[kind],p:u.p,obj:u}
+  arena.garage.push(stand.entry)
+}
+// Once, before the first picture of a run.
+export function stockGarage(arena){
+  for(const o of armyPosts()){
+    arena.objects.push(o)
+    arena.physics.mount(o)
+  }
+  arena.garage??=[]
+  arena.depot={at:0,stands:stands.map((s,i)=>({...s,order:-1-i,p:vec(s.x,0,s.z)}))}
+  for(const stand of arena.depot.stands)fill(arena,stand)
+}
+const whole=u=>!!u.body&&u.hp>0&&!u.wrecked&&!u.submerged
+const strike=(arena,entry)=>{
+  const i=arena.garage.indexOf(entry)
+  if(i>=0)arena.garage.splice(i,1)
+}
+const unseen=(arena,eye,p,u=null)=>p.distanceToSquared(eye)>AWAY*AWAY&&!inView(arena,p,p.y+1.5,u)
+
+// Twice a second. Nobody sees a tank come or go.
+export function tendGarage(arena,player){
+  const {depot,garage}=arena
+  if(!depot||arena.time<depot.at)return
+  depot.at=arena.time+.5
+  const {eye}=player,mine=player.craft?.obj
+  for(let i=garage.length-1;i>=0;i--){
+    const {obj:u}=garage[i]
+    if(!u?.military&&!u?.wrecked)continue
+    if(!whole(u))garage.splice(i,1)
+    else if(u!==mine)u.parts=u.p.distanceToSquared(eye)<FULL*FULL?u.full:u.distant
+  }
+  for(const stand of depot.stands){
+    const {entry}=stand,u=entry?.obj,ok=!!u&&whole(u)
+    if(u&&u===mine||ok&&Math.abs(u.p.x-stand.x)+Math.abs(u.p.z-stand.z)<MOVED){stand.lost=undefined;continue}
+    stand.lost??=arena.time
+    if(arena.time-stand.lost<PAUSE||!unseen(arena,eye,stand.p))continue
+    if(ok){
+      if(!unseen(arena,eye,u.p,u))continue
+      arena.remove(u)
+      strike(arena,entry)
+    }
+    fill(arena,stand)
+  }
+}
+
+// A vehicle that was taken from its crew stays where the player gets out. Only
+// the last few of them do.
+export function leaveStanding(arena,player,u){
+  const garage=arena.garage??=[]
+  if(garage.some(a=>a.obj===u))return
+  garage.push({kind:u.kind,name:NAMES[u.kind],p:u.p,obj:u,taken:true})
+  const taken=garage.filter(a=>a.taken&&a.obj!==u)
+  if(taken.length<LEFT)return
+  const old=taken.find(a=>unseen(arena,player.eye,a.p,a.obj))
+  if(!old)return
+  arena.remove(old.obj)
+  strike(arena,old)
+}
+
+const beside=vec()
+// Whoever sat in it climbs out on both sides and runs.
+export function throwOut(arena,u){
+  const {crowd}=arena
+  if(!crowd?.add||crowd.people.length>=crowd.maxPeople)return
+  for(const side of [-1,1]){
+    beside.set(side*(u.s.x*.5+.8),0,.6).applyQuaternion(u.q).add(u.p)
+    const spot=beside.clone()
+    spot.y=arena.streetHeight(spot)
+    if(crowd.exitBlocked(spot,.45,u))continue
+    const person=crowd.add(spot,'civilian',null)
+    person.style.coat=person.style.pants=UNIFORM.apc
+    person.transient=crowd.time+40
+    crowd.alarm(person,u.p)
+  }
+}

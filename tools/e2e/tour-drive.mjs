@@ -156,7 +156,7 @@ export async function car(stage){
     tries.push(Math.round(wall.dist)+' m: '+how)
     if(!now||now.hp<before.craft.hp*.985)hit={now}
   }
-  if(stage.check(hit,'a crash against a wall leaves dents',tries.join(', '))){
+  if(stage.check(hit,'a crash on purpose leaves dents',tries.join(', '))){
     await stage.shoot('crash')
     stage.note(hit.now?'car at '+Math.round(100*hit.now.hp/hit.now.maxHp)+' %':'car lost')
   }
