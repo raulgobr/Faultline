@@ -40,11 +40,13 @@ void facadeWall(inout Surface m,Site a,Layout l,vec2 spot,vec2 cellSize,vec2 h){
   // areas/oldtown-houses.js. It has come off in places down to the brick.
   if(a.family==BRICKWORK&&max(base.r,max(base.g,base.b))>.5){
     vec4 old=texture(turbulence,a.metres*.043+a.luck.xy*3.);
-    float gone=smoothstep(.665,.685,old.r*.62+old.a*.38);
+    float worn=old.r*.62+old.a*.38-mix(.75,.675,a.luck.x),gone=smoothstep(0.,.005,worn),rim=smoothstep(-.012,0.,worn)*(1.-gone);
+    vec2 course=vec2(fract(a.metres.x/.22+.5*floor(a.metres.y/.075)),fract(a.metres.y/.075))-.5;
+    float grout=max(share(course.x,.06,h.x/.22),share(course.y,.16,h.y/.075));
     m.albedo=base*(.9+.12*a.luck.z);
     pbr(m,PLASTER,a.metres/PLASTER_TILE+a.luck.xy,a.along,a.up,.6);
     m.albedo*=1.+.34*patchy+.42*run;
-    m.albedo=mix(m.albedo,vec3(.3,.135,.09)*(1.+.6*patchy),gone*.8);
+    m.albedo=mix(m.albedo*(1.-.3*rim),mix(vec3(.27,.105,.066),vec3(.33,.29,.23),grout)*(1.+.6*patchy),gone);
     m.rough=max(m.rough,.8);
     return;
   }

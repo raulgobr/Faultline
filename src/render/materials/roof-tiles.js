@@ -28,7 +28,7 @@ void tiledSurface(inout Surface s,Piece p,bool slate){
   // Moss sits in the shade of the laps, soot below the chimneys.
   float moss=smoothstep(.1,.3,slow.b+.3*blot.a+.12*lap);
   s.albedo=mix(s.albedo,vec3(.075,.092,.036)*(1.+blot.g),moss*(slate?.42:.5));
-  s.rough=mix(slate?.52:.8,.95,moss);
+  s.rough=mix(slate?.76:.84,.95,moss);
   s.ao=1.-.35*lap;
   vec2 lean=vec2(lip*.5+(g.x-.5)*.07,-wave*(slate?0.:.62)+(g.y-.5)*.06)*near;
   pieceTilt(s,p,along?vec2(lean.x*way,lean.y):vec2(lean.y,lean.x*way));

@@ -1,8 +1,10 @@
-import {MAT as M,TAU,seeded} from '../common.js'
+import {TAU} from '../common.js'
 import {dressHouses} from './oldtown-houses.js'
 import {dressCourthouse,dressTheatre,roofLetters} from './oldtown-halls.js'
-import {bandstand,chimney,church,fountain,kettle,lamplighter,laneGate,lanternTower,marketHall} from './oldtown-landmarks.js'
-import {cottage} from './oldtown-cottages.js'
+import {bandstand,chimney,church,fountain,kettles,lamplighter,laneGate,lanternTower,marketHall} from './oldtown-landmarks.js'
+import {cottageRow} from './oldtown-cottages.js'
+import {terraceRow} from './oldtown-terraces.js'
+import {greenery,ground} from './oldtown-gardens.js'
 import {furnish,lanterns,market,terrace} from './oldtown-street.js'
 
 // Lantern Quarter, the old town behind the east bridge. Closed rows of houses
@@ -92,18 +94,30 @@ function buildHalls(kit){
     house('oxblood',2,'gable',{shop:shop('BREWERY',0x2c1d18,null)}),house('oxblood',4,'flat',{tank:true})]})
   roofLetters(kit,brewery,['BREWERY'],0,0xffd37a)
   chimney(kit,652,-121)
-  kettle(kit,650,-134);kettle(kit,655.4,-134)
+  kettles(kit,652.7,-134)
 }
 
-// Rows of small houses: first middle, step, count, turn.
-const streets=[
-  [519.5,-152.4,8.5,0,5,Math.PI],[518.4,-134,0,8.5,3,-quarter],[692,-152.4,8.5,0,3,Math.PI],[769.6,-134,0,8.5,2,quarter],
-  [519.5,40.4,8.5,0,4,0],[690,40.4,8.5,0,3,0],[519.5,71.6,8.5,0,5,Math.PI],[690,71.6,8.5,0,3,Math.PI]
+// Small houses where people pass close by: both sides of the road from the
+// bridge, the main street and the quay. Middle, number of houses, turn.
+const cottages=[[482.4,-70.4,3,0],[482.4,-41.6,3,Math.PI],[747.2,-71.4,6,0],[518.4,2.6,8,-quarter]]
+// Closed rows of plain houses round the outer blocks, counted in pairs. The
+// yards behind them are gardens, see oldtown-gardens.js.
+const terraces=[
+  [548.9,-152.4,4,Math.PI],[624.5,-152.4,4,Math.PI],[518.4,-129.8,2,-quarter],
+  [725.3,-152.4,5,Math.PI],[769.6,-114.6,4,quarter],[686.4,-123,3,-quarter],
+  [540.5,40.4,3,0],[632.9,40.4,3,0],[657.6,2.6,4,quarter],[522.3,-40.2,1,Math.PI],[653.7,-40.2,1,Math.PI],
+  [725.3,40.4,5,0],[686.4,2.6,4,-quarter],[769.6,2.6,4,quarter],[691.4,-40.2,1,Math.PI],[764.6,-40.2,1,Math.PI],
+  [540.5,71.6,3,Math.PI],[632.9,71.6,3,Math.PI],[548.9,152.4,4,0],[624.5,152.4,4,0],[518.4,112,4,-quarter],[657.6,112,4,quarter],
+  [725.3,71.6,5,Math.PI],[725.3,152.4,5,0],[686.4,112,4,-quarter],[769.6,112,4,quarter]
 ]
-function buildCottages(kit){
-  let n=0
-  for(const [x,z,dx,dz,count,yaw] of streets)for(let i=0;i<count;i++,n++)
-    cottage(kit,x+dx*i,z+dz*i,yaw,n,{lift:(n*5)%3===1?2:1,w:8.2,d:7+(n%3)*.5})
+function buildSmallHouses(kit){
+  for(const [build,list] of [[cottageRow,cottages],[terraceRow,terraces]]){
+    let n=0
+    for(const [x,z,count,yaw] of list){
+      build(kit,x,z,yaw,count,n)
+      n+=count
+    }
+  }
 }
 function buildLandmarks(kit){
   church(kit,588,20,Math.PI)
@@ -116,21 +130,6 @@ function buildLandmarks(kit){
   bandstand(kit,588,112)
 }
 
-function lawn(kit,x,z,w,d){kit.box(x,.255,z,w,.06,d,0x70834a,M.GRASS)}
-function greenery(kit){
-  const rng=seeded(5113),plane=(x,z,k=1.1)=>kit.tree(x+(rng()-.5)*.8,z+(rng()-.5)*.8,k+rng()*.25,'plane')
-  for(let z=-160;z<=160;z+=13)if(z<-116||z>8)plane(491.6,z)
-  for(const [x,z] of [[616,-103],[628,-101],[622,-92]])plane(x,z,1)
-  for(const x of [706,717,739,750])plane(x,-43.4)
-  // Gardens behind the lane, behind the small houses and round the bandstand.
-  for(const [x,z,w,d] of [[548,-118,46,26],[728,-118,60,34],[588,112,60,40],[728,118,70,60],[545,18,44,24],[648,18,20,30],[728,18,70,22]])lawn(kit,x,z,w,d)
-  for(const [x,z,w,d,n] of [[548,-118,40,20,7],[728,-118,54,28,9],[728,118,62,52,14],[545,18,38,18,5],[648,18,14,24,3],[728,18,62,14,6]])
-    for(let i=0;i<n;i++)kit.tree(x+(rng()-.5)*w,z+(rng()-.5)*d,.8+rng()*.4,['pear','linden','plane'][i%3])
-  for(let i=0;i<10;i++){
-    const a=i*TAU/10
-    plane(588+Math.sin(a)*22,112+Math.cos(a)*15)
-  }
-}
 function furnishLanes(kit){
   market(kit)
   // Cafés on the quay, before the hotel and round the square.
@@ -142,14 +141,14 @@ function furnishLanes(kit){
   lanterns(kit,518,-64.7,658,-64.7,8);lanterns(kit,518,-47.3,558,-47.3,3);lanterns(kit,618,-47.3,658,-47.3,3)
   lanterns(kit,684,-64.7,772,-64.7,5);lanterns(kit,684,-47.3,772,-47.3,5)
   lanterns(kit,466,-160,466,-86,6);lanterns(kit,466,-30,466,160,12)
-  lanterns(kit,612.6,-94,612.6,-110,2);lanterns(kit,566,98,610,98,3);lanterns(kit,566,126,610,126,3)
+  lanterns(kit,612.6,-94,612.6,-110,2);lanterns(kit,566,97,610,97,2);lanterns(kit,566,127,610,127,2)
   for(const [x,z] of [[494,-34],[494,-6]])furnish.lantern(kit,x,z,true)
   // Courtyards: washing, casks, benches, bicycles.
   for(const [x,z,turn,n] of [[534,-104,0,1],[560,-105,0,2],[587,-104,.2,3],[540,-26,0,4],[545,-14,quarter,5],[634,-24,0,6],[640,-12,quarter,2],[700,-88,0,3],[694,-96,.3,1]])
     furnish.washing(kit,x,z,turn,n)
   for(const [x,z,n] of [[648,-110,1],[652.6,-110.6,0],[657,-111,1],[646.8,-126,0],[606.6,-79.4,0],[536,-79.2,1]])furnish.casks(kit,x,z,n)
   for(const [x,z,turn] of [[470,-20,-quarter],[470,-12,-quarter],[470,60,-quarter],[470,84,-quarter],[470,120,-quarter],[720,-40,Math.PI],[736,-40,Math.PI],
-    [588,103,0],[579,112,quarter],[597,112,-quarter],[588,121,Math.PI],[624,-97,0]])furnish.bench(kit,x,z,turn)
+    [588,102.4,0],[578.4,112,quarter],[597.6,112,-quarter],[588,121.6,Math.PI],[624,-97,0]])furnish.bench(kit,x,z,turn)
   for(const [x,z,turn] of [[480,-34,0],[492,-13,0],[712,-37.6,quarter],[744,-37.6,quarter],[610.8,-66,0],[526,-79,quarter],[552,-84.7,quarter],[584,-79,quarter],[600,-84.7,quarter]])
     furnish.planter(kit,x,z,turn)
   for(const [x,z] of [[513.4,-66],[549,-46.4],[640,-46.4]])furnish.bikes(kit,x,z,quarter)
@@ -157,19 +156,11 @@ function furnishLanes(kit){
   furnish.board(kit,480.6,-29,-quarter)
 }
 
-// Setts from the pavement inwards, see setts.js in the renderer.
-const PAVEMENT=4.1
-function cobble(kit){
-  for(const {x0,x1,z0,z1,street} of kit.lots){
-    const [w,s,e,n]=street.map(on=>on?PAVEMENT:0),a=x0+w,b=x1-e,c=z0+n,d=z1-s
-    kit.box((a+b)*.5,.235,(c+d)*.5,b-a,.03,d-c,0xa79a88,M.PAVING).param=1
-  }
-}
 export function oldtown(kit){
-  cobble(kit)
+  ground(kit)
   buildRows(kit)
   buildHalls(kit)
-  buildCottages(kit)
+  buildSmallHouses(kit)
   buildLandmarks(kit)
   greenery(kit)
   furnishLanes(kit)
@@ -184,4 +175,5 @@ export function oldtown(kit){
   kit.place('Lantern Tower',486,-20,'landmark')
   kit.place('Courthouse',728,-40,'courthouse')
   kit.place('Old Brewery',628.6,-112,'brewery')
+  kit.place('Lantern Park',588,112,'park')
 }
