@@ -1,6 +1,6 @@
 import {vec,quat,UP,clamp} from './common.js'
 import {MOOD,begin,interrupt} from './crowd-mood.js'
-import {tile} from './crowd-grid.js'
+import {tile,cell} from './crowd-grid.js'
 import {treat} from './crew-duty.js'
 
 // How the two paramedics of an ambulance get about: the places around their
@@ -14,10 +14,12 @@ const SWING=2.6,CARE=5.5,RUN=3.9
 const HELD=1.7,SQUEEZE=1.5
 // Metres that they keep from the side of a car at the very least, a little
 // less where it is narrow, and how fast they make way.
-const BODY=.18,NARROW=.05,ASIDE=4.2
+const BODY=.18,NARROW=.05,ASIDE=4.2,WALLED=.6
+// Metres that they go round a corner to somebody.
+const ROUND=60
 const RIGHT=vec(1,0,0)
 const WALL={tower:true,ruin:true,ground:true}
-const spot=vec(),from=vec(),ahead=vec(),inverse=quat()
+const spot=vec(),from=vec(),ahead=vec(),corner=vec(),inverse=quat()
 export const sq=(x,z)=>x*x+z*z
 export const smooth=t=>t*t*(3-2*t)
 
@@ -59,16 +61,32 @@ export class Team{
     g.act=act
     g.touch=touch
     if(look)g.look.set(look.x,.3,look.z)
+    return g
   }
   stand(a,g){this.go(g,a.p,0,9)}
-  // A wall in between means a long way round the corner.
+  // A wall in between means a long way round. One street corner is fine, if
+  // both streets are open up to there. They slide along the wall to it.
   sees(p){
-    from.copy(this.lead.p).y+=1.1
+    const a=this.lead.p
+    if(this.clear(a,p))return true
+    if(Math.abs(p.x-a.x)+Math.abs(p.z-a.z)>ROUND)return false
+    return this.clear(a,corner.set(a.x,p.y,p.z))&&this.clear(corner,p)||
+      this.clear(a,corner.set(p.x,p.y,a.z))&&this.clear(corner,p)
+  }
+  clear(a,p){
+    from.copy(a).y+=1.1
     ahead.set(p.x-from.x,p.y+.5-from.y,p.z-from.z)
     const d=ahead.length()
     if(d<1.5)return true
     const hit=this.arena.physics?.ray?.(from,ahead.multiplyScalar(1/d),d-.7,this.u,true)
     return !hit||!WALL[hit.obj?.kind]
+  }
+  // Nobody can stand inside a building or right against its wall.
+  free(p){
+    const block=this.crowd.blocks?.get(cell(p.x,p.z))
+    if(block)for(const b of block.towers)
+      if(b.rows.length&&Math.abs(p.x-b.x)<b.w*.5+WALLED&&Math.abs(p.z-b.z)<b.d*.5+WALLED)return false
+    return true
   }
 
   // Called for each of them from the crowd, on every step.
@@ -94,7 +112,7 @@ export class Team{
   }
   walkTo(a,p,pace,touch,dt,wish){
     const {crowd}=this
-    this.around(a.p,p,wish).setLength(pace)
+    this.skirt(a.p,p,this.around(a.p,p,wish).setLength(pace),pace)
     // With a goal they also find the way round cars, see crowd-avoid.js.
     a.goal=p
     if(sq(a.p.x-a.heldX,a.p.z-a.heldZ)>.36){
@@ -109,6 +127,19 @@ export class Team{
     if(wide)crowd.avoid(a,wish,false)
     wish.clampLength(0,4)
     this.clearCars(a.p,wide?BODY:NARROW,ASIDE*dt)
+  }
+  // Whoever pushes against a wall only creeps along it. Along it at full pace
+  // they get to the corner, and round it.
+  skirt(p,to,wish,pace){
+    const block=this.crowd.blocks?.get(cell(p.x,p.z))
+    if(block)for(const b of block.towers){
+      const dx=p.x-b.x,dz=p.z-b.z,x=b.w*.5+WALLED-Math.abs(dx),z=b.d*.5+WALLED-Math.abs(dz)
+      if(x<=0||z<=0||!b.rows.length)continue
+      const side=x<z,left=side?to.z-p.z:to.x-p.x
+      if(side?dx*wish.x>=0:dz*wish.z>=0)continue
+      const along=Math.sign(left)*Math.min(pace,CHASE*Math.abs(left))
+      wish.set(side?0:along,0,side?along:0)
+    }
   }
   // Whoever is in a hurry cuts the flank of a car, and what is towed cuts every
   // corner. Out of there by no more than `most` metres at a time.

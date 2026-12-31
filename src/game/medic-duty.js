@@ -12,7 +12,7 @@ import {rescue} from './wounded.js'
 // home. `phase` and `job` are methods: what the vehicle is about, and what the
 // two do while it stands there. They work on one patient at a time, together.
 const {TREATING,SHELTERING}=MOOD
-const THINK=.45,COVER=2.2,SEATS=2
+const THINK=.45,COVER=2.2,SEATS=2,TURNS=[0,1,-1]
 // Metres from the ambulance: as far as it may have to stop from the scene.
 export const REACH=62
 // Seconds: the longest stay, a look around before they give up, how long it
@@ -254,9 +254,7 @@ export class Care extends StretcherTeam{
       if(lead.partner)release(lead)
       return this.enter(this.seek,t)
     }
-    aside.set(b.p.x-lead.p.x,0,b.p.z-lead.p.z)
-    if(aside.lengthSq()<.01)aside.set(1,0,0)
-    this.go(this.mateGoal,aside.setLength(.85).add(b.p),3.7,.3,TREATING,b.p)
+    this.go(this.mateGoal,this.opposite(b),3.7,.3,TREATING,b.p)
     if(this.result!==TREATED)return
     rescue(crowd,b)
     if(isGrave(b)&&!this.onFoot){
@@ -270,6 +268,15 @@ export class Care extends StretcherTeam{
     if(this.onFoot||ON_DUTY[b.role])return this.enter(this.seek,t)
     this.invite(b)
     this.enter(this.walk,t)
+  }
+  // Across from the first one, or at one end of whoever lies against a wall.
+  opposite(b){
+    const {lead}=this,x=b.p.x-lead.p.x||.01,z=b.p.z-lead.p.z
+    for(const turn of TURNS){
+      aside.set(turn?-z*turn:x,0,turn?x*turn:z).setLength(.85).add(b.p)
+      if(this.free(aside))break
+    }
+    return aside
   }
   // They come along, so for a while they walk like one of the crew.
   invite(b){

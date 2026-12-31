@@ -1,24 +1,21 @@
 import {Euler} from 'three'
-import {vec,quat,rot,seeded,TAU,PITCH,clamp,damp,FORWARD,UP,MAT,ARMOR_DELAY} from './common.js'
-import {buildUnit,updateUnit,rememberRotor,strikeRotor} from './fleet.js'
-import {bridgeShot} from './bridge-damage.js'
-import {shellStrike} from './autocannon.js'
-import {waterPoint} from './world.js'
-import {arrive,homeward,givenUp,driveUnit,deflectUnit,streetAccess,streetTarget} from './dispatch.js'
-import {destination,relocate} from './navigation.js'
+import {vec,quat,rot,seeded,PITCH,clamp,damp,FORWARD,ARMOR_DELAY} from './common.js'
+import {buildUnit,updateUnit} from './fleet.js'
+import {arrive,homeward,givenUp,driveUnit,streetAccess,streetTarget} from './dispatch.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
 import {pedestrianHead} from './crowd-model.js'
-import {cover,obstacle,inView,flyIn} from './spawn-sight.js'
-import {strikeCraft,shotAt} from './pilot.js'
+import {cover,flyIn} from './spawn-sight.js'
 import {tendGarage} from './garage.js'
-import {enter,flySortie,wound} from './sortie.js'
+import {enter,flySortie} from './sortie.js'
 import {advanceMissiles,upset} from './missiles.js'
 import {advanceWrecks} from './unit-wrecks.js'
 import {wreckShapes} from './fighter-wreck.js'
-import {blame} from './score.js'
 import {escorted,heldOut,nextOfConvoy,roomForSquad} from './army-arrival.js'
 import {Medics} from './medics.js'
+import {RESCUE,launch,rifle,aim,hurt,advanceShots} from './response-fire.js'
+import {period,loseControl,descend,surrender,damage} from './response-losses.js'
+import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response-withdraw.js'
 
 // Each new building is a separate incident. Subsequent shears of the
 // same tower add only newly lost floors. An arcade combo never changes this.
@@ -61,24 +58,17 @@ function reinforcementOrder(target,streets){
 
 const weapons=new Set(['shoot','auto','shotgun','throw','well','meteor','cutterPulse','melee'])
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9}
-// They help and never fight. They come on their own calls, not with a star.
-const RESCUE={engine:true,ambulance:true}
 // Land vehicles come from outside the city. They set off this many seconds
 // before their star is due, and before a lost one would have been replaced.
 const HEADSTART=14,AIR={helicopter:true,fighter:true}
 // A star does not fade while the first ones are on their way, for this long.
 const EXPECTED=75,WELCOME=11
 const coming=u=>u.route?.travel<u.route?.lead||!!u.aboard
-// So many times a crew that cannot get out of the city tries another way.
-const ATTEMPTS=3
-const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
-const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0,'YXZ'),attitude=quat()
+const spare=vec(),sight=vec(),observer=vec()
+const bank=new Euler(0,0,0,'YXZ'),attitude=quat()
 const vision={fighter:420,helicopter:207,tank:159,apc:129,truck:140,patrol:76}
-const settleTime=.64
-const parkedLimit=8
-// Aircraft hurry to the scene and home again, and are gone beyond this range.
-const TRANSIT=36,HORIZON=650
+// Aircraft hurry to the scene and home again.
+const TRANSIT=36
 // Seconds for which a call waits for a street that the player cannot see.
 const PATIENCE=15,LAPSED=6
 
@@ -97,8 +87,6 @@ function coversFire(u,fire,t){
   const spot=u.stopped?u.p:u.route?.goal
   return !!spot&&fireReachable(fire,spare.set(spot.x,0,spot.z))
 }
-// However many tanks are firing, they open at most two bays a second.
-const BREACH_INTERVAL=.5
 // Seconds between the last confirmed sighting and the first fading star.
 const SIGHT_COOLDOWN=9
 
@@ -541,388 +529,26 @@ export class Response {
     u.q.slerp(attitude.setFromEuler(bank),1-Math.exp(-4.2*dt))
   }
 
-  // `round` is the number of a rifle round. Every third one can be seen.
-  launch(unit,p,dir,speed,spread,heavy=false,shooter=unit,round=0){
-    if(this.hidden||this.searching||this.player.arrival>0||!this.level||this.shots.length>=64)return
-    const range=p.distanceTo(this.player.eye)
-    // Project the miss cone onto a disc perpendicular to the shot. At
-    // altitude even trained gunners struggle to track a distant flyer.
-    if(this.player.flying && (range>36||this.player.eye.y-p.y>14)){
-      const air=unit.kind==='helicopter'?.038:heavy?.059:.048
-      spread=Math.max(spread,air)*(1+clamp((range-64)/185,0,.4))
-    }
-    const tangent=vec().crossVectors(dir,Math.abs(dir.y)>.96?FORWARD:UP).normalize()
-    const normal=vec().crossVectors(dir,tangent)
-    const angle=this.rng()*TAU,radius=spread*Math.sqrt(this.rng())
-    const v=dir.clone().addScaledVector(tangent,radius*Math.cos(angle))
-      .addScaledVector(normal,radius*Math.sin(angle)).setLength(speed)
-    this.shots.push({p:p.clone(),v,life:2.6,heavy,unit,rifle:round>0,dark:round%3>0})
-    shooter.lastShot=this.arena.time
-    this.arena.emit(heavy?'cannon':round?'rifle':'enemyShot',p.clone(),heavy?4:1,dir)
-    return true
-  }
-
-  rifle(unit,muzzle,dir,shooter=unit){
-    if(unit.hp>0&&this.canEngage(unit.kind,muzzle)){
-      this.launch(unit,muzzle,dir,218,unit.kind==='patrol'?.057:.026,false,shooter)
-    }
-  }
-
-  aim(u,dt){
-    const fireCrew=!!RESCUE[u.kind]
-    const target=fireCrew?u.site:this.lastKnown
-    const time=this.arena.time
-    const heavy=u.kind==='tank'
-    u.viewDistance=u.p.distanceTo(this.player.eye)
-    u.fired=Math.max(0,u.fired-dt*5)
-    u.cooldown-=dt
-    const speed=heavy?112:191
-    const dist=u.p.distanceTo(target)
-    const aim=toward.subVectors(target,u.p)
-    if(!this.hidden&&!this.searching&&!fireCrew){
-      const age=time-(this.seenAt??time)
-      if(this.lostAt===undefined&&age<.26)aim.addScaledVector(this.observedVelocity,clamp(dist/speed,0,.8)*.48+age)
-      aim.y+=heavy?4.9*(dist/speed)**2-.25:-.23
-    }
-    const local=turned.copy(aim).applyQuaternion(inverse.copy(u.q).invert())
-    if(u.gun){
-      // Aim from the trunnion. Its forward offset rotates with the turret.
-      local.sub(u.turret.origin)
-      const reach=Math.max(.001,Math.hypot(local.x,local.z))
-      const k=Math.max(.001,reach+u.gun.rest.z)/reach
-      local.x*=k
-      local.z*=k
-      local.y-=u.gun.rest.y
-    }
-    local.normalize()
-    if(heavy){
-      const progress=u.settleAt?clamp((u.settleAt-time)/settleTime,0,1):0
-      u.settle=4*progress*(1-progress)
-    }
-    const muzzle=updateUnit(u,dt,time,local).applyQuaternion(u.q).add(u.p)
-    if(fireCrew||u.kind==='patrol'||u.kind==='truck'||u.cooldown>0||dist<4||!this.canEngage(u.kind,muzzle)){
-      if(u.settleAt){u.settleAt=0;u.cooldown=.28}
-      return
-    }
-    const intended=wanted.copy(aim).add(u.p).sub(muzzle).normalize()
-    const dir=FORWARD.clone().applyQuaternion(u.gun.q).applyQuaternion(u.q)
-    const aligned=dir.dot(intended)
-    if(u.settleAt&&time<u.settleAt){
-      if(aligned<.9987){u.settleAt=0;u.cooldown=.28}
-      return
-    }
-    const settled=!!u.settleAt
-    if(heavy)u.settleAt=0
-    if(aligned<(heavy?.99987:.9995))return
-    const blocked=cover(this.arena,muzzle,dir,Math.max(.1,muzzle.distanceTo(target)-.06),u)
-    if(blocked){u.cooldown=.205;return}
-    if(heavy){
-      // Check the actual sightline again at release. A shot arcing over a
-      // wall must still be cancelled if the player ducked behind it.
-      const line=sight.subVectors(this.player.eye,muzzle)
-      const reach=line.length()
-      if(reach<1||cover(this.arena,muzzle,line.multiplyScalar(1/reach),reach-.06,u)){
-        u.cooldown=.34
-        return
-      }
-      if(!settled){
-        u.settleAt=time+settleTime
-        this.arena.emit('turretSettle',muzzle.clone(),1,dir)
-        return
-      }
-    }
-    if(!this.launch(u,muzzle,dir,speed,heavy?.007:.014,heavy))return
-    u.fired=1
-    if(heavy)u.cooldown=3.12
-    else if(++u.burst<(u.kind==='apc'?3:5))u.cooldown=.14
-    else {u.burst=0;u.cooldown=1.6+this.rng()*.7}
-  }
-
-  hurt(shot){
-    if(this.player.craft){
-      if(!this.hidden&&!(this.player.arrival>0))shotAt(this,shot)
-      return
-    }
-    const t=this.arena.time
-    if(this.hidden||this.player.arrival>0||t-this.lastHurt<.22)return
-    const power=shot.power??(shot.heavy?1.5:shot.rifle?.5:.33)
-    // A very strong shield limits incoming damage even at six stars. Only a
-    // missile gets through it at once, and there are never many of those.
-    const cap=shot.power??Math.min(power,Math.max(0,2.1*(t-this.lastHurt)))
-    this.hp=Math.max(0,this.hp-cap)
-    this.hit=.54
-    this.lastHurt=t
-    this.bearing=Math.atan2(-shot.v.x,shot.v.z)
-    this.arena.emit('armor',this.player.eye.clone(),power)
-    if(this.hp>0)return
-    this.disabled=t
-    this.hp=100
-    this.level=this.points=this.minorDamage=this.warning=0
-    for(const m of this.missiles)m.blind=true
-    this.searching=this.hadObservers=false
-    this.lostAt=undefined
-    this.arena.emit('disabled',this.player.eye.clone(),1)
-    if(this.arena.held){
-      this.arena.physics.hold(this.arena.held,false)
-      this.arena.held.body.enableCcd(false)
-      this.arena.held=null
-    }
-    const pad=destination(this.arena,3,96,'air',66)
-    if(!relocate(this.arena,this.player,pad))this.player.respawn(this.arena)
-    this.player.arrival=4
-  }
-
-  advanceShots(dt){
-    const center=spare.copy(this.player.eye).addScaledVector(UP,-.38)
-    for(let i=this.shots.length-1;i>=0;i--){
-      const s=this.shots[i]
-      if(s.heavy)s.v.y-=9.81*dt
-      const d=s.v.length()*dt,dir=flightDir.copy(s.v).normalize()
-      const owner=s.unit.body?s.unit:null
-      // Whatever hits the vehicle of the player has found its target.
-      const {craft}=this.player,block=(craft?obstacle:cover)(this.arena,s.p,dir,d,owner)
-      const sea=waterPoint(s.p,dir,block?.dist??d)
-      const miss=closest.subVectors(center,s.p)
-      const along=Math.max(0,dir.dot(miss))
-      // Wait until the closest approach is actually reached. Early endpoint
-      // hits could otherwise penetrate cover in the next simulation step.
-      let struck=!!craft&&block?.obj===craft.obj&&!this.hidden
-      if(!craft&&along<=d&&!this.hidden&&!this.player.arrival&&(!block||along<block.dist)){
-        const distance=miss.addScaledVector(dir,-along).length()
-        if(distance<(s.heavy?1.55:.91)){
-          // A round skimming the far side of a slab can still pass close
-          // to the player. Check the lateral gap before applying armor loss.
-          struck=distance<.03||!cover(this.arena,observer.copy(s.p).addScaledVector(dir,along),
-            miss.multiplyScalar(1/distance),distance,owner)
-        }
-      }
-      if(struck){
-        this.hurt(s)
-      }else if(sea){
-        this.arena.emit('splash',sea,s.heavy?3.7:.5)
-      }else if(block){
-        this.arena.emit(s.heavy?'pierce':'spark',block.p,s.heavy?3.5:.32,block.normal)
-        if(s.heavy&&this.arena.time>=this.nextBreach&&shellStrike(this.arena,block,dir))
-          this.nextBreach=this.arena.time+BREACH_INTERVAL
-        if(block.obj?.kind==='bridge')bridgeShot(this.arena,block,s.heavy?'heavy':'light',dir)
-      }else{
-        s.p.addScaledVector(s.v,dt)
-        s.life-=dt
-        if(s.life>0)continue
-      }
-      this.shots.splice(i,1)
-    }
-  }
-
-  loseControl(u,dir){
-    // Drop the autopilot permanently. From here on only momentum, the
-    // failing rotor's residual thrust, gravity and contacts move the craft.
-    this.arena.activate(u)
-    u.failing=true
-    u.unpaid=!!this.arena.unpaid
-    u.failureAt=this.arena.time
-    u.smokeAt=0
-    u.fired=0
-    u.v.y=Math.min(0,u.v.y)
-    u.body.setLinvel(u.v,true)
-    u.body.enableCcd(true)
-    const side=dir.x*Math.cos(u.orbit)-dir.z*Math.sin(u.orbit)>0?1:-1
-    const severity=1-u.hp/u.maxHp
-    u.body.setAngvel(vec(.31+severity*.48,side*(1.17+severity*1.41),side*.62),true)
-    u.body.setAngularDamping(.19)
-    u.rotorPower=.6+.34*u.hp/u.maxHp
-    rememberRotor(u)
-  }
-
-  descend(u,dt,t){
-    const age=t-u.failureAt
-    u.v.copy(u.body.linvel())
-    u.speed=u.v.length()
-    u.viewDistance=u.p.distanceTo(this.player.eye)
-    // Lift follows the tilted rotor and falls with the square of its speed.
-    u.rotorPower*=Math.exp(-dt*(.31+.47*(1-u.hp/u.maxHp)))
-    if(u.body.isSleeping() || age>13){
-      u.crashed=true
-      this.damage(u,u.p,u.hp)
-      return
-    }
-    const lift=UP.clone().applyQuaternion(u.q).multiplyScalar(9.81*u.mass*dt*u.rotorPower**2)
-    u.body.applyImpulse(lift,true)
-    if(t>=u.smokeAt){
-      // Keep adjacent plumes connected as the airframe accelerates.
-      u.smokeAt=t+clamp(1.05/Math.max(1,u.speed),.031,.105)
-      this.arena.emit('exhaust',vec(0,1.3,1.4).applyQuaternion(u.q).add(u.p),1.25-u.hp/u.maxHp*.55,u.v)
-    }
-    updateUnit(u,dt,t,FORWARD)
-    strikeRotor(this.arena,u)
-  }
-
-  // The crew of a vehicle that the player takes over is out of the game.
-  surrender(u){
-    const i=this.units.indexOf(u)
-    if(i>=0){
-      this.units.splice(i,1)
-      this.reserve[u.kind]=this.arena.time+period[u.kind]
-    }
-    const j=this.parked.indexOf(u)
-    if(j>=0)this.parked.splice(j,1)
-    // Its wheels may still be on the ramp of the craft that brought it.
-    for(const {rolling} of this.arena.landings??[]){
-      const k=rolling.indexOf(u)
-      if(k>=0)rolling.splice(k,1)
-    }
-  }
-  damage(u,p,amount,dir=UP,contactImpulse=null){
-    if(u===this.player.craft?.obj)return strikeCraft(this.arena,this.player,u.submerged?Infinity:amount,p,dir)
-    if(!u.military||!u.body||u.hp<=0||amount<=0)return
-    // Whoever brought an aircraft down is credited when it finally crashes.
-    if(u.failing&&u.unpaid&&!this.arena.unpaid)return blame(this.arena,true,()=>this.damage(u,p,amount,dir,contactImpulse))
-    if(u.kind==='fighter'&&!u.crashed){
-      wound(this,u,p,amount,dir)
-      if(amount>8){
-        this.contact={kind:u.kind,p:u.p,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:this.arena.time+(u.failing?1.55:.59)}
-        this.arena.award(u.p,35)
-      }
-      return
-    }
-    u.hp=Math.max(0,u.hp-amount)
-    const aircraft=u.kind==='helicopter'
-    if(aircraft && u.hp>0 && !u.failing)this.loseControl(u,dir)
-    if(amount>8){
-      const duration=u.hp>0&&!u.failing ? .59 : 1.55
-      this.contact={kind:u.kind,p:u.p,hp:u.hp,maxHp:u.maxHp,failing:u.failing,until:this.arena.time+duration}
-    }
-    if(u.hp>0){
-      if(!aircraft&&contactImpulse)deflectUnit(u,contactImpulse,p)
-      this.arena.emit('spark',p.clone(),Math.min(amount*.04,3),dir)
-      if(amount>8)this.arena.award(u.p,35)
-      return
-    }
-    const t=this.arena.time
-    u.military=false
-    u.wrecked=u.hit=true
-    if(!u.offDuty)this.reserve[u.kind]=t+period[u.kind]
-    u.crew=null
-    this.arena.activate(u)
-    if(!u.failing&&!u.dislodged)u.body.setLinvel(u.v,true)
-    u.body.enableCcd(true)
-    const away=dir.clone().normalize()
-    if(aircraft)away.y=Math.min(away.y,-.32)
-    else away.y+=.62
-    const impulse=away.multiplyScalar(u.mass*Math.min(15,14*Math.sqrt(2.4/u.mass)))
-    const point=p.clone().sub(u.p).clampLength(0,1.3).add(u.p)
-    if(!u.crashed)this.arena.kick(u,impulse,point)
-    if(aircraft){
-      if(!u.failing)u.body.setAngvel(vec(.54,1.42,.86),true)
-      if(!u.rotorFrame)rememberRotor(u)
-      u.failing=false
-      u.lostLift=t
-    }
-    for(const a of u.full){
-      a.color=((a.color&0xfcfcfc)>>>2)+0x110d09
-      if(a.mat===MAT.GLOW)a.mat=MAT.PLAIN
-    }
-    u.parts=u.full
-    this.wrecks.push({u,at:t+24,burst:!u.submerged&&!u.landed,airborne:aircraft&&!u.submerged,unpaid:!!this.arena.unpaid})
-    if(!this.arena.unpaid)this.arena.score.destroy(u)
-    this.arena.award(u.p,RESCUE[u.kind]?150:u.kind==='fighter'?1500:620,'vehicle')
-    if(!u.submerged)this.arena.emit('fire',u.p.clone(),u.kind==='tank'?4.2:3,null,u)
-  }
+  launch(unit,p,dir,speed,spread,heavy,shooter,round){return launch(this,unit,p,dir,speed,spread,heavy,shooter,round)}
+  rifle(unit,muzzle,dir,shooter){rifle(this,unit,muzzle,dir,shooter)}
+  aim(u,dt){aim(this,u,dt)}
+  hurt(shot){hurt(this,shot)}
+  advanceShots(dt){advanceShots(this,dt)}
+  loseControl(u,dir){loseControl(this,u,dir)}
+  descend(u,dt,t){descend(this,u,dt,t)}
+  surrender(u){surrender(this,u)}
+  damage(u,p,amount,dir,contactImpulse){return damage(this,u,p,amount,dir,contactImpulse)}
 
   recycle(t,dt){
     advanceWrecks(this,t,dt)
   }
 
-  // Fly on past the player, or straight away from them, and climb.
-  depart(u){
-    const away=spare.subVectors(u.p,this.player.eye).setY(0)
-    if(away.lengthSq()<1)away.set(u.v.x,0,u.v.z+.01)
-    u.leaving=away.setLength(HORIZON*1.5).add(u.p).clone().setY(u.p.y+14)
-    u.fired=0
-  }
-  // Returns true once the aircraft is out of the picture.
-  flyHome(u,dt,t){
-    this.fly(u,dt)
-    u.viewDistance=u.p.distanceTo(this.player.eye)
-    updateUnit(u,dt,t,FORWARD)
-    u.body.setNextKinematicTranslation(u.p)
-    u.body.setNextKinematicRotation(u.q)
-    if(t<u.reviewAt)return false
-    u.reviewAt=t+.5
-    return u.viewDistance>HORIZON||u.viewDistance>60&&!inView(this.arena,u.p,u.p.y,u)
-  }
-  // Back over the bridge. True at its far end, or when nobody can see it.
-  driveHome(u,dt,t){
-    driveUnit(this.arena,u,dt)
-    if(u.route&&givenUp(u.route)){
-      u.attempts=(u.attempts||0)+1
-      // Then it stays where it is, as an empty vehicle.
-      if(u.attempts>ATTEMPTS||!homeward(this.arena,u,true))u.route=null
-    }
-    u.viewDistance=u.p.distanceTo(this.player.eye)
-    updateUnit(u,dt,t,FORWARD)
-    if(!u.route){
-      this.standDown(u,t)
-      this.units.splice(this.units.indexOf(u),1)
-      return false
-    }
-    u.body.setNextKinematicTranslation(u.p)
-    u.body.setNextKinematicRotation(u.q)
-    return u.route.travel>=u.route.lead
-  }
-  // The one that nobody would miss: out of the picture, then far away.
-  idlest(eye){
-    let best=0,rank=-1
-    this.parked.forEach((u,i)=>{
-      const score=u.p.distanceTo(eye)+(inView(this.arena,u.p,u.p.y+.6,u)?0:1e4)
-      if(score>rank){rank=score;best=i}
-    })
-    return best
-  }
-  standDown(u,t){
-    const eye=this.player.eye
-    if(u.p.distanceToSquared(eye)>155*155&&!inView(this.arena,u.p,u.p.y+.6,u)){
-      this.arena.remove(u)
-      return
-    }
-    // Keep the chassis in the world and traffic grid, outside the active
-    // wave, map markers, sirens and targeting. Debris or a new crater
-    // under the wheels can still displace the parked vehicle.
-    u.offDuty=u.dislodged=true
-    u.route=u.crew=null
-    u.fired=u.settle=u.settleAt=0
-    if(this.arena.physics.awaken){
-      this.arena.activate(u)
-      if(!u.stopped)u.body.setLinearDamping(1.7)
-    }
-    updateUnit(u,0,t,FORWARD)
-    u.reviewAt=t+.8
-    this.parked.push(u)
-    if(this.parked.length>parkedLimit){
-      const [spareUnit]=this.parked.splice(this.idlest(eye),1)
-      this.arena.remove(spareUnit)
-    }
-  }
-
-  reviewParked(t){
-    const {eye,dir}=this.player
-    for(let i=this.parked.length-1;i>=0;i--){
-      const u=this.parked[i]
-      if(u.hp>0&&u.body){
-        if(t<u.reviewAt)continue
-        u.reviewAt=t+.5
-        const delta=spare.subVectors(u.p,eye)
-        const d2=delta.lengthSq()
-        if(d2<155*155&&(!dir||delta.dot(dir)>-12)||inView(this.arena,u.p,u.p.y+.6,u)){
-          u.parts=d2<65*65?u.full:u.distant
-          continue
-        }
-        this.arena.remove(u)
-      }
-      // Destroyed vehicles have already transferred to the wreck pool.
-      this.parked.splice(i,1)
-    }
-  }
+  depart(u){depart(this,u)}
+  flyHome(u,dt,t){return flyHome(this,u,dt,t)}
+  driveHome(u,dt,t){return driveHome(this,u,dt,t)}
+  idlest(eye){return idlest(this,eye)}
+  standDown(u,t){standDown(this,u,t)}
+  reviewParked(t){reviewParked(this,t)}
 
   step(dt){
     const t=this.arena.time
@@ -1012,4 +638,3 @@ export class Response {
     advanceMissiles(this,dt)
   }
 }
-
