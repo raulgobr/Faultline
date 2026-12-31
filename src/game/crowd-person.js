@@ -93,6 +93,8 @@ export class Person{
     // true while they wait for it.
     this.goal=null
     this.carried=null
+    // 1 while they push a stretcher, -1 while they pull one.
+    this.tow=0
     this.limp=0
     this.limpSide=1
     this.limpUntil=0
