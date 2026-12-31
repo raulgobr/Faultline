@@ -149,6 +149,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
   charges,chargehand,chargefall,chargeblow,
+  areaPier,wheelRun,
   night,nightfight,nightpower,skylight,
   weather,
   flood,floodlook,
@@ -156,7 +157,6 @@ export const groups={
   floodforce,
   areaFort,areaFortNear,
   rail,railnight,
-  areaPier,wheelRun,
   wheels,garage,crowns,
   land,horizon,crowdWest,crowdEast,crowdSouth,crowdNight,airport,
   docks,
