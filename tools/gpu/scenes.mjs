@@ -19,7 +19,7 @@ import {shotgun} from './shotgun.mjs'
 import {shotpeople} from './shotgun-people.mjs'
 import {berths,wheel,gunner,losses,spray,track} from './helm.mjs'
 import {mask,heat} from './mask.mjs'
-import {wheels,garage} from './wheels.mjs'
+import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
 import {landing,sinking} from './landing.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
@@ -130,7 +130,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   for(let i=0;i<512*512;i++){const g=d[i*4+1];if(g){n++;sum+=g;if(g>max){max=g;at=i}}}
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
-  wheels,garage,
+  wheels,garage,crowns,
   fighter,
   strike,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,shotpeople,
