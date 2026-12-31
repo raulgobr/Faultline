@@ -21,8 +21,9 @@ const film=(name,moments,eye=[0,1.5,line+7],target=[0,.62,line],fov=33)=>
 const fallen=[2,6,10,14,20,40,90]
 export const shotpeople=[
   {tick:4},prepare,{eval:setup},
-  act(`run.row([90,-90,20,180,60],{seed:80,gap:2.6});run.each((a,i)=>run.shell(i,3.5))`),...film('close',fallen,[1.4,1.6,line+9],[1.4,.62,line],40),
-  act(`run.row([90,-90,20,180,60],{seed:33,gap:2.6});run.each((a,i)=>run.shell(i,3.5,.45))`),...film('legs',fallen,[1.4,1.6,line+9],[1.4,.62,line],40),
+  // The muzzles are halfway between two people.
+  act(`run.row([90,-90,20],{seed:80,gap:4.2});run.each((a,i)=>run.shell(i,2.6))`),...film('close',fallen,[1.4,1.6,line+9],[1.4,.62,line],40),
+  act(`run.row([90,-90,20],{seed:33,gap:4.2});run.each((a,i)=>run.shell(i,2.6,.45))`),...film('legs',fallen,[1.4,1.6,line+9],[1.4,.62,line],40),
   act(`run.row([90,-90,20,180,60],{seed:20,gap:2.6});run.each((a,i)=>run.shell(i,24))`),...film('far',fallen,[1.4,1.6,line+9],[1.4,.62,line],40),
   // From behind the gun: three people shoulder to shoulder at twelve metres.
   act(`run.row([0,20,-15],{seed:5,gap:.46,z:88});run.shell(1,12,1.2,[0,0,-1])`),...film('cone',fallen,[.3,1.67,96],[0,1,88],38)

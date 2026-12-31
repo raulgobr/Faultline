@@ -15,7 +15,9 @@ const setup=`(async()=>{
   // Put a tank anywhere and get in.
   run.take=(x,z,yaw)=>{
     player.dismount(arena)
-    const u=arena.garage.find(a=>a.obj.body&&!a.used)??arena.garage[0]
+    // Ships are on the same list.
+    const tanks=arena.garage.filter(a=>a.kind==='tank'&&a.obj.body),u=tanks.find(a=>!a.used)??tanks[0]
+    if(!u)throw Error('there is no tank left')
     u.used=true
     u.obj.p.set(x,arena.streetHeight(vec(x,0,z))+u.obj.s.y*.5+.05,z)
     u.obj.q.copy(rot(0,yaw))
@@ -23,7 +25,7 @@ const setup=`(async()=>{
     u.obj.body.setRotation(u.obj.q,true)
     player.eye.copy(u.obj.p).x+=2.6
     player.yaw=yaw;player.pitch=-.06;player.orient()
-    if(!pilot.board(arena,player))throw Error('nobody got in')
+    if(!pilot.board(arena,player)||player.craft.obj!==u.obj)throw Error('nobody got into the tank')
     run.tank=u.obj
   }
   run.drive=(seconds,keys,yaw,pitch)=>{

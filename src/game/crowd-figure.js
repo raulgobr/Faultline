@@ -60,7 +60,8 @@ function react(crowd,a,dt){
 }
 // A person changes level a tenth of the distance later on the way out, so
 // nobody flickers between two models while standing near a limit.
-function level(figure,d2,full,medium){
+function level(figure,d2,full,medium,zoom=1){
+  figure.gap=d2/(zoom*zoom)
   const near=figure.lod===0?full*1.1:full,mid=figure.lod>=0&&figure.lod<2?medium*1.1:medium
   return figure.lod=d2<near*near?0:d2<mid*mid?1:2
 }
@@ -75,13 +76,15 @@ function queued(library,person,lod){
 }
 function drawBodies(crowd,view,field){
   const {rig,bodies}=crowd
+  // After a cut nobody goes on with the pose of the last picture.
+  if(view.resetMotion)bodies.serial++
   bodies.begin(view.people,crowd.time)
   rig.bodies=bodies
   for(let i=0;i<queue.length;i++){
     const list=queue[i],lod=i%3
     if(!list?.length)continue
     bodies.group((i-lod)/3,lod)
-    for(const person of list)rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field))
+    for(const person of list)rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field,rig.waits(person,lod)))
     list.length=0
   }
   rig.bodies=null
@@ -114,7 +117,7 @@ export function drawCrowd(crowd,view){
     if(!person.jet&&(depth< -1.7 || Math.abs(shift.dot(up))>depth*vertical+2.6 ||
       Math.abs(shift.dot(right))>depth*horizontal+2))continue
     if(d>144&&!person.jet&&occupants.sight.hidden(shift.x,shift.y+.87,shift.z,1.3,1.48,1.3))continue
-    const lod=level(react(crowd,person,dt),d,full,medium)
+    const lod=level(react(crowd,person,dt),d,full,medium,zoom)
     if(person.carried?.deck)ride(person.carried,view)
     if(library)queued(library,person,lod)
     else rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field))
