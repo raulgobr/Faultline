@@ -1,5 +1,6 @@
 import {vec,quat,part,placed,rot,ID,TAU,UP,MAT as M} from '../common.js'
 import {displayed} from '../motion.js'
+import {blame} from '../score.js'
 import {TAG} from '../tracks.js'
 import {piece} from './pier-shapes.js'
 
@@ -74,8 +75,8 @@ export function dropHeight(t){
 }
 
 export class Spinner{
-  constructor(arena,{kind,x,z,def,member,holds,seed=0}){
-    Object.assign(this,{arena,kind,def,member,holds,...KINDS[kind]()})
+  constructor(arena,{kind,x,z,def,member,holds,foreign,seed=0}){
+    Object.assign(this,{arena,kind,def,member,holds,foreign,...KINDS[kind]()})
     this.name=kind
     this.p=vec(x,this.height,z)
     this.q=quat()
@@ -91,7 +92,8 @@ export class Spinner{
   }
   step(dt,near,check){
     if(this.gone)return
-    if(check&&!this.holds(this.arena,this.def,this.member))return this.scatter()
+    const {arena,def}=this
+    if(check&&!this.holds(arena,def,this.member))return blame(arena,this.foreign(arena,def),()=>this.scatter())
     this.near=near
     if(!near)return
     this.time+=dt

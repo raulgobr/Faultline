@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {vec,quat,part,placed,UP,MAT as M} from '../common.js'
 import {displayed} from '../motion.js'
+import {blame} from '../score.js'
 import {TAG} from '../tracks.js'
 import {CAR,piece} from './pier-shapes.js'
 
@@ -29,10 +30,11 @@ function model(color,first){
 
 export class Train{
   // `spans` tells for each stretch of track where it ends (in metres of the
-  // line) and what carries it: {to,def,id}. See pier-coaster.js.
-  constructor(arena,{line,spans,station,lift,brakes,holds,cars=4}){
+  // line) and what carries it: {to,def,id}. See pier-coaster.js, and pier-rides.js
+  // for `holds` and `foreign`.
+  constructor(arena,{line,spans,station,lift,brakes,holds,foreign,cars=4}){
     this.arena=arena
-    Object.assign(this,{line,spans,station,lift,brakes,holds})
+    Object.assign(this,{line,spans,station,lift,brakes,holds,foreign})
     this.kind='falling'
     this.ride=true
     this.active=true
@@ -76,20 +78,21 @@ export class Train{
   }
 
   step(dt,near,check){
-    if(this.gone||!near)return
-    if(check)this.survey()
-    if(this.wait>0){
-      this.wait-=dt
-      if(this.broken[this.spanAt(this.at)])this.derail()
+    if(this.gone)return
+    // Whoever is far away sees it stand still, but not in the air.
+    if(!near||this.wait>0){
+      if(near)this.wait-=dt
+      if(check)this.stand()
       return
     }
+    if(check)this.survey()
     this.drive(dt)
     this.at+=this.v*dt
     if(this.at>=this.line.length+this.station)this.arrive()
     this.pose()
     for(let i=0;i<this.cars.length;i++){
       const c=this.cars[i]
-      if(this.broken[this.spanAt(this.at-i*GAP)])return this.derail(i)
+      if(this.broken[this.spanAt(this.at-i*GAP)])return this.fall(i)
       if(c.body){
         c.body.setNextKinematicTranslation(at.set(0,.6,0).applyQuaternion(c.q).add(c.p))
         c.body.setNextKinematicRotation(c.q)
@@ -111,6 +114,18 @@ export class Train{
     this.at=this.station
     this.v=0
     this.wait=WAIT
+  }
+  // At the platform, or wherever it was when the player went away.
+  stand(){
+    for(let i=0;i<this.cars.length;i++){
+      const {def,id}=this.spans[this.spanAt(this.at-i*GAP)]
+      if(!this.holds(this.arena,def,id))return this.fall(i)
+    }
+  }
+  // The track under this car is gone.
+  fall(i){
+    const {def}=this.spans[this.spanAt(this.at-i*GAP)]
+    blame(this.arena,this.foreign(this.arena,def),()=>this.derail(i))
   }
   survey(){
     const {spans,broken,arena}=this

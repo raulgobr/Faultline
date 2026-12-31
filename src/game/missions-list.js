@@ -78,7 +78,8 @@ export const MISSIONS=[
     text:'Make a train of the elevated line leave its track. How is up to you.',
     find:a=>needs(a.train?.trains?.length,()=>one(a.train.trains.find(t=>!t.derailed)??GONE)),
     scene:({target:{p}})=>({x:p.x+30,y:26,z:p.z+30,look:p}),
-    goals:(_,a)=>[happens('trainDerail','Derail a train',{marks:add=>{
+    // The coaster of Brightwater Pier leaves its track with the same event, and no car.
+    goals:(_,a)=>[happens('trainDerail','Derail a train',{of:car=>!!car,marks:add=>{
       for(const t of a.train.trains)if(!t.derailed)add(t.p,t.name,'warn')
     }})],
     time:240,medals:{silver:90,gold:40},reward:2000},

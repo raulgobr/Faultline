@@ -1,3 +1,4 @@
+import {blame} from '../score.js'
 import {Wheel} from './pier-wheel.js'
 import {Train} from './pier-train.js'
 import {Spinner} from './pier-spinners.js'
@@ -9,26 +10,29 @@ const WHEEL_NEAR=420,RIDE_NEAR=300,WAKE=.5
 
 const away=(eye,p)=>eye?(eye.x-p.x)**2+(eye.z-p.z)**2:Infinity
 
+const built=(arena,def)=>arena.structures?.list.find(s=>s.def===def)
 // Whether a member of a structure still stands where it was built.
 export function holds(arena,def,id){
-  const {structures}=arena
-  if(!structures||!def)return true
-  return structures.list.find(s=>s.def===def)?.ids.get(id)?.standing??false
+  if(!arena.structures||!def)return true
+  return built(arena,def)?.ids.get(id)?.standing??false
 }
+// Whether the last blow to a structure was that of an earthquake or a storm. The
+// ride that it carried comes down later, and is nobody's doing either.
+const foreign=(arena,def)=>!!built(arena,def)?.unpaid
 
 export function createRides(arena,player){
   const plan=arena.city?.rides
   if(!plan)return null
   const wheel=plan.wheel?new Wheel(arena,plan.wheel):null
-  const train=plan.coaster?new Train(arena,{...plan.coaster,holds}):null
-  const spinners=(plan.spinners??[]).map(o=>new Spinner(arena,{...o,holds}))
+  const train=plan.coaster?new Train(arena,{...plan.coaster,holds,foreign}):null
+  const spinners=(plan.spinners??[]).map(o=>new Spinner(arena,{...o,holds,foreign}))
   let look=0
   const lit=p=>arena.power?.lit(p.x,p.z)??true
 
   // The bearings lie on two frames. With one of them gone it tips to that side.
   function bearings(){
     const {frame}=plan.wheel,right=holds(arena,frame,'headB'),left=holds(arena,frame,'headA')
-    if(!left||!right)wheel.release(left?1:right?-1:0)
+    if(!left||!right)blame(arena,foreign(arena,frame),()=>wheel.release(left?1:right?-1:0))
   }
   return {
     name:'rides',wheel,train,spinners,

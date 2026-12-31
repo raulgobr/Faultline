@@ -93,7 +93,7 @@ export function plaza(kit){
   const {x,z}=SPOT
   paving(kit)
   deck(kit)
-  hut(kit,x+8.6,z+13,-2.4,CORAL,{text:'TICKETS',w:2.4})
+  hut(kit,x+8.6,z+14.8,-2.4,CORAL,{text:'TICKETS',w:2.4})
   // The ring of stalls leaves the way to the north open.
   const goods=[['HOT CORN',SUN],['LEMON ICE',MINT],['CANDY CLOUD',ROSE],['TIN CAN ALLEY',CORAL],['FRIED DOUGH',TEAL],['RING TOSS',SKY]]
   goods.forEach(([text,color],i)=>{

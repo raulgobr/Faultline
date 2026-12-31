@@ -27,8 +27,9 @@ function city(t,areas,x,z,dir=vec(0,0,-1)){
 }
 
 test('while the city loads nobody on the new shores gets a car',()=>{
-  const whole=district({areas:true}),cars=traffic(whole)
-  assert.ok(cars.length<=888&&whole.drivers.length>400)
+  const whole=district({areas:true}),cars=traffic(whole),moving=list=>list.filter(c=>c.speed).length
+  // Whatever stands in the yards and car parks there comes with its district.
+  assert.ok(moving(cars)<=moving(traffic(district()))&&whole.drivers.length>400)
   assert.ok(cars.every(c=>Math.abs(c.p.x)<470||!c.speed))
   assert.equal(new Set([...cars,...whole.drivers].map(c=>c.serial)).size,cars.length+whole.drivers.length)
   assert.equal(district().drivers,undefined)
