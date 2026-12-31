@@ -330,9 +330,12 @@ function surroundings(arena,u,r){
   }
   near.length=0
   nearbyCutouts(arena.craters,u.p,reach,near)
-  const start=r.skid&&slide(course(r,r.travel),r.skid.offset,r.skid.angle)
+  // Whatever touches a skidding unit, or the bow of one that backs away from it,
+  // is in the way only if the gap would get smaller, see contactMargin.
+  const start=r.skid?slide(course(r,r.travel),r.skid.offset,r.skid.angle):
+    r.travel<r.lead&&reversing(r)?course(r,r.travel):null
   for(const h of seen){
-    if(start&&overlaps(start,r.half,r.width,h,.05))near.push({...h,margin:contactMargin(start,r,h)})
+    if(start&&overlaps(start,r.half,r.width,h,r.skid?.05:BESIDE))near.push({...h,margin:contactMargin(start,r,h)})
     else near.push(h)
   }
   return near
