@@ -126,10 +126,12 @@ test('heavy rain slows a fire down',()=>{
   const grown=rain=>{
     const b=house(6,6,20),s=stage([b],5,{weather:{rain,wind:vec()}}),fire=s.z.ignite(b,wall(b,3),1)
     s.run(130)
-    return touched(fire).length
+    const seen=touched(fire)
+    return {bays:seen.length,up:Math.max(...seen.map(o=>o.f))-3}
   }
   const dry=grown(0),wet=grown(1)
-  assert.ok(wet*2.5<dry,`${wet} bays in the rain and ${dry} without`)
+  assert.ok(wet.bays*2.5<dry.bays,`${wet.bays} bays in the rain and ${dry.bays} without`)
+  assert.ok(wet.up<=dry.up*.65,`${wet.up} storeys up in the rain and ${dry.up} without`)
 })
 
 test('a close building catches fire, one across the street does not',()=>{
@@ -159,14 +161,32 @@ function hoses(s,fx,power){
     return s.z.fires.length===0
   }
 }
-test('hoses put a fire out as high as they reach',()=>{
-  const fx={fires:[]},b=house(5,5,6),s=stage([b],3,{fx}),fire=s.z.ignite(b,wall(b,1),1)
-  s.run(25)
+test('hoses put a small fire out as high as they reach, once somebody has called',()=>{
+  const fx={fires:[]},b=house(5,5,7),s=stage([b],3,{fx}),fire=s.z.ignite(b,wall(b,1),1)
+  s.run(15)
+  assert.equal(fx.fires.length,0,'the brigade was there before anybody could call it')
+  s.run(10)
   assert.ok(fx.fires.length>0&&fx.fires[0].p.z>b.z+b.d*.5,'no flame in front of the wall')
   s.run(400,hoses(s,fx,9.6))
   assert.ok(!b.failure&&!s.z.fires.length,'the crew lost the house')
   assert.equal(fx.fires.length,0,'a flame was left behind')
   assert.ok(fire.saved>0&&b.rows[4].load===b.rows[4].capacity)
+})
+test('one engine saves rooms, but not the tower that a missile has set on fire',()=>{
+  for(const [levels,low] of [[9,1],[20,2]]){
+    const fx={fires:[]},b=house(5,5,levels),s=stage([b],3,{fx}),fire=s.z.ignite(b,wall(b,low),3)
+    let saved=0
+    // Two nozzles, wherever they stand.
+    const spray=()=>{
+      const seen=fx.fires.filter(f=>f.p.y<=28)
+      for(const f of seen)f.life-=6.4/seen.length*dt
+      saved=Math.max(saved,fire.saved)
+      return b.failure
+    }
+    s.run(420,spray)
+    assert.ok(b.failure,`${levels} storeys still stand, ${saved} rooms saved`)
+    assert.ok(saved>=4,`${saved} rooms saved`)
+  }
 })
 test('above their reach the fire goes on',()=>{
   const fx={fires:[]},b=house(5,5,16),s=stage([b],3,{fx})
@@ -179,7 +199,7 @@ test('a burst hydrant nearby leaves the crew with half the water',()=>{
     const fx={fires:[]},b=house(5,5,6),s=stage([b],3,{fx}),fire=s.z.ignite(b,wall(b,1),1)
     if(burst)s.z.event('hydrantBurst',vec(b.x+20,0,b.z+20),1)
     s.run(50)
-    s.run(22,hoses(s,fx,4))
+    s.run(60,hoses(s,fx,4))
     return fire.saved
   }
   const full=saved(false),half=saved(true)
@@ -205,10 +225,71 @@ test('fire engines and the crowd hear of it while it burns',()=>{
   const s=stage([b],5,{fx:{fires:[]},response:{event:kind=>{if(kind==='fire')heard.response++}},
     crowd:{time:3,event:kind=>{if(kind==='fire')heard.crowd++}}})
   s.z.ignite(b,wall(b,1),1)
+  s.run(16)
+  assert.ok(heard.response===0&&heard.crowd>=1,JSON.stringify(heard))
   s.run(40)
-  assert.ok(heard.response>=5&&heard.crowd>=3,JSON.stringify(heard))
+  assert.ok(heard.response>=5&&heard.crowd>=5,JSON.stringify(heard))
   assert.ok(s.a.crowd.spectacle.until>3,'nobody looks up')
   assert.ok(s.z.holds(vec(b.x+20,0,b.z+30))&&!s.z.holds(vec(b.x+200,0,b.z)))
+})
+
+test('what comes with fuel lights several rooms at once and never fails',()=>{
+  const causes={
+    'a jet':(s,b)=>s.z.blasted(wall(b,8),11,{obj:b},{kind:'fighter'},null),
+    'a helicopter':(s,b)=>s.z.blasted(wall(b,8),9,{obj:b},{kind:'helicopter'},null),
+    'a tanker':(s,b)=>s.z.blasted(vec(b.x,1,b.z+b.d*.5+9),17.5,null,{kind:'tanker',vehicle:true},null),
+    // As far as the three stations of the city are from the nearest house.
+    'a petrol station':(s,b)=>s.z.event('petrolBlast',vec(b.x,1,b.z+b.d*.5+32),22)
+  }
+  for(const [name,cause] of Object.entries(causes))for(let seed=1;seed<=8;seed++){
+    const b=house(5,5,12),s=stage([b],seed)
+    cause(s,b)
+    s.run(8)
+    assert.ok(bays(s.z.of(b),[BURN]).length>=3,`${name}, seed ${seed}`)
+  }
+  const near=house(5,5,12),far=house(5,5,12,{x:90,index:13}),s=stage([near,far])
+  s.z.event('petrolBlast',vec(near.x,1,near.z+near.d*.5+32),22)
+  assert.ok(s.z.of(near)&&!s.z.of(far))
+})
+
+test('what is left standing burns on at the top',()=>{
+  const b=house(5,5,14),s=stage([b]),fire=s.z.ignite(b,wall(b,7),3)
+  s.run(75)
+  b.front={}
+  b.rows.length=6
+  s.run(6)
+  assert.equal(bays(fire,[SMOULDER,BURN]).filter(o=>o.f>3).length,0,'it burns while the storeys still come down')
+  b.front=null
+  s.run(9)
+  const left=bays(fire,[SMOULDER,BURN])
+  assert.ok(left.filter(o=>o.f>3).length>=2&&left.every(o=>o.f<6),left.map(o=>o.f).join())
+  assert.equal(s.z.alight,fire.count)
+})
+
+test('the player hears once that a tower burns and once that it will fall',()=>{
+  const told=heat=>{
+    const news=[],b=house(5,5,9),s=stage([b])
+    s.a.emit=(kind,p,size,dir,obj)=>{if(kind==='notice')news.push({at:s.a.time,...obj})}
+    s.z.ignite(b,wall(b,2),heat)
+    s.run(400,()=>b.failure)
+    return {news,b,s}
+  }
+  const {news,b,s}=told(1)
+  assert.ok(b.failure)
+  assert.deepEqual(news.map(n=>n.tone),['warn','bad'])
+  assert.ok(news[0].at>10&&news[1].at<s.a.time-8,`${news.map(n=>n.at)} and the end at ${s.a.time}`)
+  assert.match(news[1].text,/about to fall/)
+})
+
+test('water from a burst main puts out the lowest floor beside it only',()=>{
+  const b=house(5,5,10),s=stage([b]),fire=s.z.ignite(b,wall(b,0),3)
+  s.run(70)
+  const high=touched(fire).filter(o=>o.f>2).length
+  for(let i=0;i<60;i++)s.z.douse(vec(b.x+200,.2,b.z),9,.5)
+  assert.equal(bays(fire,[SOAKED]).length,0)
+  for(let i=0;i<120;i++)s.z.douse(vec(b.x,.2,b.z+b.d*.5+2),12,.5)
+  assert.ok(bays(fire,[SOAKED]).length>=2&&bays(fire,[SOAKED]).every(o=>o.f<=1))
+  assert.ok(touched(fire).filter(o=>o.f>2).length>=high)
 })
 
 test('the soot lies under the address of the panels and stays when the glow is gone',()=>{
@@ -311,7 +392,7 @@ test('nothing is left of a fire in the next city',t=>{
   const b=house(3,4,4),s=site(t,b),fx={fires:[]}
   s.a.fx=fx
   s.a.blaze.ignite(b,wall(b,1),1)
-  s.run(5)
+  s.run(25)
   assert.ok(fx.fires.length>0)
   const old=s.a.blaze
   closeSystems(s.a)
