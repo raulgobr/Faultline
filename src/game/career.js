@@ -70,7 +70,9 @@ export class Career{
       this.detached=true
     }
   }
-  tell(){for(const heard of this.watchers)heard(this)}
+  // A page that draws itself again stops watching and starts anew while this runs.
+  // Without the copy the loop would find it again each time and never end.
+  tell(){for(const heard of [...this.watchers])heard(this)}
   // `heard` is called after every change but not for points as they come in.
   // Returns how to stop that.
   watch(heard){

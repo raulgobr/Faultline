@@ -21,48 +21,49 @@ const NEUTRAL={
   cooldown:1    // seconds between two shots of a tank or of an aircraft
 }
 
-// Points for the career per point of damage. Somebody who tears down a building every
-// minute earns 1,000 to 2,000 a minute, a wild player up to 6,000.
+// Points for the career per point of damage. A tower that comes down is worth 180,000 to
+// 220,000 of them with all that it takes along, so one a minute makes 2,000 points here.
 export const SHARE=1/100
 const TICK=1.5,SAVE=30    // seconds between two payments, and between two writes
 
-const metres=(m,digits=1)=>+m.toFixed(digits)+' m'
+// The space keeps a number and its unit on one line.
+const metres=(m,digits=1)=>+m.toFixed(digits)+'\u00a0m'
 const [,,,,GUN,KATANA,SAW,AXE]=TOOLS
 const ROUND=.0335         // heat of one round of the machine gun
 
-// What level 1, 2, 3... costs. All of it together comes to about 1.6 million points, which is
-// ten hours of play or more. The cheapest one is there after about three minutes.
+// What level 1, 2, 3... costs. The cheapest one is there after two or three minutes. All of
+// them come to 1.6 million points, which is about ten hours together with the missions.
 const CHEAP=[3000,8000,20000,45000],FAIR=[5000,13000,32000,70000],DEAR=[8000,20000,50000,110000,200000]
 // `values` are the numbers of level 1, 2, 3... for the perk of that name. `effect` says
 // in a sentence what a value means, with the numbers that the weapon really has.
 export const UPGRADES=[
-  {id:'impulse',prices:DEAR,perk:'blast',name:'Impulse charge',icon:'impulse',values:[1.1,1.2,1.3,1.4],
+  {id:'impulse',group:'Weapons',prices:DEAR,perk:'blast',name:'Impulse charge',icon:'impulse',values:[1.1,1.2,1.3,1.4],
     effect:k=>`Bolts break everything within ${metres(9.65*k)}.`},
-  {id:'cutter',prices:FAIR,perk:'cutter',name:'Arc cutter depth',icon:'cutter',values:[2,3,4],
+  {id:'cutter',group:'Weapons',prices:FAIR,perk:'cutter',name:'Arc cutter depth',icon:'cutter',values:[2,3,4],
     effect:k=>`The beam takes ${k} ${k>1?'bays':'bay'} in a row with every pulse.`},
-  {id:'well',prices:DEAR,perk:'well',name:'Gravity well',icon:'well',values:[1.1,1.2,1.3],
+  {id:'well',group:'Weapons',prices:DEAR,perk:'well',name:'Gravity well',icon:'well',values:[1.1,1.2,1.3],
     effect:k=>`Pulls from ${metres(37*k,0)} around and ends in a blast of ${metres(21*k)}.`},
-  {id:'meteor',prices:DEAR,perk:'meteor',name:'Meteor size',icon:'meteor',values:[1.1,1.2,1.3],
+  {id:'meteor',group:'Weapons',prices:DEAR,perk:'meteor',name:'Meteor size',icon:'meteor',values:[1.1,1.2,1.3],
     effect:k=>`The first rock blasts ${metres(17*k)}, the other five ${metres(13*k)}.`},
-  {id:'barrel',prices:CHEAP,perk:'heat',name:'Barrel cooling',icon:'auto',values:[.85,.7,.6,.5],
+  {id:'barrel',group:'Weapons',prices:CHEAP,perk:'heat',name:'Barrel cooling',icon:'auto',values:[.85,.7,.6,.5],
     effect:k=>`${Math.ceil(1/(ROUND*k))} rounds in one burst, ${(Math.ceil(1/(ROUND*k))*GUN.cooldown).toFixed(1)} seconds, before the gun overheats.`},
-  {id:'shells',prices:FAIR,perk:'pellets',name:'Shotgun shells',icon:'shotgun',values:[11,13,15,18],
+  {id:'shells',group:'Weapons',prices:FAIR,perk:'pellets',name:'Shotgun shells',icon:'shotgun',values:[11,13,15,18],
     effect:n=>`${n} heavy pellets in every shell.`},
-  {id:'blades',prices:CHEAP,perk:'reach',name:'Blade reach',icon:'katana',values:[1.15,1.3,1.5],
+  {id:'blades',group:'Weapons',prices:CHEAP,perk:'reach',name:'Blade reach',icon:'katana',values:[1.15,1.3,1.5],
     effect:k=>`Katana ${metres(KATANA.reach*k,2)}, axe ${metres(AXE.reach*k,2)}, chainsaw ${metres(SAW.reach*k,2)}.`},
-  {id:'armor',prices:DEAR,perk:'armor',name:'Armor plates',icon:'armor',values:[1.2,1.4,1.7,2,2.5],
+  {id:'armor',group:'You',prices:DEAR,perk:'armor',name:'Armor plates',icon:'armor',values:[1.2,1.4,1.7,2,2.5],
     effect:k=>k>1?`Every hit costs ${Math.round(100-100/k)}% less armor.`:'Hits cost their full share of armor.'},
-  {id:'repair',prices:CHEAP,perk:'repair',name:'Self repair',icon:'repair',values:[1.25,1.5,2,2.5],
+  {id:'repair',group:'You',prices:CHEAP,perk:'repair',name:'Self repair',icon:'retry',values:[1.25,1.5,2,2.5],
     effect:k=>`Armor comes back at ${+(12*k).toFixed(1)}% a second.`},
-  {id:'flight',prices:FAIR,perk:'speed',name:'Flight speed',icon:'flight',values:[1.1,1.2,1.3,1.4],
+  {id:'flight',group:'You',prices:FAIR,perk:'speed',name:'Flight speed',icon:'flight',values:[1.1,1.2,1.3,1.4],
     effect:k=>`${metres(22*k)}/s in flight, ${metres(57*k)}/s with Shift.`},
-  {id:'grapple',prices:CHEAP,perk:'grapple',name:'Grapple',icon:'grapple',values:[1.25,1.5,2],
+  {id:'grapple',group:'You',prices:CHEAP,perk:'grapple',name:'Grapple',icon:'grapple',values:[1.25,1.5,2],
     effect:k=>`Holds on to surfaces ${metres(290*k,0)} away and pulls at ${metres(57*k**.5,0)}/s.`},
-  {id:'charges',prices:FAIR,perk:'charges',name:'Demolition charges',icon:'charge',values:[8,10,12,15],
+  {id:'charges',group:'Weapons',prices:FAIR,perk:'charges',name:'Demolition charges',icon:'charges',values:[8,10,12,15],
     effect:n=>`${n} charges can be set at once.`},
-  {id:'hull',prices:FAIR,perk:'hull',name:'Vehicle armor',icon:'tank',values:[1.25,1.5,1.8,2.2],
+  {id:'hull',group:'Vehicles',prices:FAIR,perk:'hull',name:'Vehicle armor',icon:'wheel',values:[1.25,1.5,1.8,2.2],
     effect:k=>`A tank you drive takes ${Math.round(960*k)} points of damage, other vehicles gain as much.`},
-  {id:'loader',prices:FAIR,perk:'cooldown',name:'Quick loader',icon:'loader',values:[.88,.78,.7,.62],
+  {id:'loader',group:'Vehicles',prices:FAIR,perk:'cooldown',name:'Quick loader',icon:'timer',values:[.88,.78,.7,.62],
     effect:k=>`A tank fires every ${(2.8*k).toFixed(1)} s, aircraft weapons take ${k<1?Math.round(100*k)+'% of the usual time':'their usual time'}.`}
 ]
 export const valueAt=(upgrade,level)=>level>0?upgrade.values[Math.min(level,upgrade.values.length)-1]:NEUTRAL[upgrade.perk]
@@ -101,6 +102,7 @@ export function createUpgrades(arena,player){
     },
     dispose(){
       perks.settle()
+      career?.save()
       stop?.()
       career=stop=null
     }
