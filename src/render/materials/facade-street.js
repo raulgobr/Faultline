@@ -130,7 +130,7 @@ void facadeStreet(inout Surface s,Site a){
     float fres=m.f0+(1.-m.f0)*pow(1.-nv,5.),real=openOutside(a);
     if(real>0.){
       float stay=paneMirror(fres),through=glass*real*((1.-c.hole)*(1.-stay)+c.hole);
-      if(ign(gl_FragCoord.xy,frameIndex)<through)discard;
+      if(ign(gl_FragCoord.xy,quality>.5?frameIndex:0.)<through)discard;
       sumLost=through;
       m.f0=mix(m.f0,min(1.,fres/stay),real);
       inside*=1.-real;

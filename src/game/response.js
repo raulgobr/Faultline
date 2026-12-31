@@ -173,7 +173,7 @@ export class Response {
       this.phase(kind==='vanish',p)
       return
     }
-    this.medics.event(kind,p)
+    this.medics.event(kind,p,size)
     if(kind==='blast'&&this.missiles.length)upset(this,p,size)
     if(kind==='blast'||kind==='fire'||kind==='collapse'){
       if(kind!=='blast'||size>=5){

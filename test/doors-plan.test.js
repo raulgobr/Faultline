@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {district} from '../src/game/district.js'
 import {floorPlan,CLEAR} from '../src/game/floor-plan.js'
-import {H} from '../src/game/common.js'
+import {H,vec} from '../src/game/common.js'
 
 const {towers}=district()
 const name=(b,f)=>`tower ${b.index} (${b.nx}x${b.nz}) storey ${f}`
@@ -98,4 +98,25 @@ test('the stairwell stays within one bay and the plan never changes',()=>{
   const again=district().towers
   const flat=b=>JSON.stringify([0,1,2,3].filter(f=>f<b.levels).map(f=>floorPlan(b).rooms(f)))
   for(const n of [0,13,36,67,87,105])assert.ok(flat(towers[n])===flat(again[n]),`tower ${n} is planned differently`)
+})
+
+test('the door of the stairs is at the end where the flights begin',()=>{
+  for(const b of towers){
+    const plan=floorPlan(b),{core}=plan,{along}=core,half=(along.x?core.w:core.d)/2
+    for(const f of [0,1])for(const room of plan.rooms(f))for(const {p,dir,street} of room.doors){
+      const x=p.x+dir.x*.5-core.x,z=p.z+dir.z*.5-core.z
+      if(street||Math.abs(x)>core.w/2||Math.abs(z)>core.d/2)continue
+      assert.ok((p.x-core.x)*along.x+(p.z-core.z)*along.z<-half+.2,`tower ${b.index}, storey ${f}`)
+    }
+  }
+})
+
+test('nothing on a roof reaches down into the rooms',()=>{
+  const axis=vec()
+  for(const b of towers)for(const a of b.crown){
+    if(a.cosmetic||b.landmark)continue
+    let half=0
+    for(const k of ['x','y','z'])half+=Math.abs(axis.set(0,0,0).setComponent('xyz'.indexOf(k),a.s[k]).applyQuaternion(a.q).y)/2
+    assert.ok(a.p.y-half>b.top-.6,`${name(b,b.levels)}: ${a.shape} hangs ${(b.top-a.p.y+half).toFixed(1)} m down`)
+  }
 })

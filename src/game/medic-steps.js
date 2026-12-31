@@ -17,6 +17,10 @@ const spot=vec(),from=vec(),ahead=vec(),inverse=quat()
 export const sq=(x,z)=>x*x+z*z
 export const smooth=t=>t*t*(3-2*t)
 
+// They slow down over the last metre to a goal, so behind one that moves away
+// at `speed` they stay back this far. Whoever keeps up aims ahead by as much.
+const START=.4,CHASE=2.6
+export const lag=speed=>Math.max(0,(speed-START)/CHASE)
 const goal=()=>({p:vec(),pace:0,near:.3,act:0,look:vec(),touch:false})
 export const near=(a,g,more=.12)=>sq(a.p.x-g.p.x,a.p.z-g.p.z)<(g.near+more)**2
 
@@ -71,7 +75,9 @@ export class Team{
       if(wish.lengthSq())this.walkTo(a,p,RUN,false,dt,wish)
       return
     }
-    const g=a===this.lead?this.leadGoal:a===this.mate?this.mateGoal:this.guestGoal
+    const g=a===this.lead?this.leadGoal:a===this.mate?this.mateGoal:a===this.guest?this.guestGoal:null
+    // The first one out waits at the door for the other one.
+    if(!g){wish.set(0,0,0);return}
     const d=Math.sqrt(sq(g.p.x-a.p.x,g.p.z-a.p.z))
     if(d<=g.near){
       wish.set(0,0,0)
@@ -80,7 +86,7 @@ export class Team{
       return
     }
     if(a.act)interrupt(a)
-    this.walkTo(a,g.p,Math.min(g.pace,.4+2.6*d),g.touch,dt,wish)
+    this.walkTo(a,g.p,Math.min(g.pace,START+CHASE*d),g.touch,dt,wish)
   }
   walkTo(a,p,pace,touch,dt,wish){
     const {crowd}=this
