@@ -244,7 +244,8 @@ export function seekAnotherWay(arena,u,target=u.route.target,stuck=true){
 
 // Out of the city over a bridge, with the crew aboard.
 export function homeward(arena,u,stuck=false){
-  if(!arena.bridges?.length)return false
+  // Whatever lies loose in the street drives nowhere any more, see driveUnit().
+  if(u.dislodged||!arena.bridges?.length)return false
   lookAtStreets(arena,survey(arena).list,u)
   const found=wayFrom(arena,u,null,!stuck||shutAhead(u),stuck)
   if(!found)return false

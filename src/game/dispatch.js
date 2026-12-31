@@ -376,6 +376,14 @@ function footRoom(arena,u,r){
   return Math.max(0,Math.min(open,room))
 }
 
+// Whoever is not where the route has it was moved there by something else.
+const ASTRAY=2
+function strayed(u,r){
+  const at=course(r,r.travel,probe)
+  if(r.skid)slide(at,r.skid.offset,r.skid.angle)
+  return Math.hypot(at.x-u.p.x,at.z-u.p.z)>ASTRAY
+}
+
 // Nothing carries the vehicle any more. The solver takes over at its speed.
 function release(arena,u){
   if(!u.body||!arena.activate){stage(u.route,u,arena.time);return}
@@ -407,6 +415,11 @@ export function driveUnit(arena,u,dt) {
     return
   }
   if(u.stopped&&!r.skid&&(!r.staged||arena.time<r.staged))return
+  // The way back would count as speed here as well.
+  if(strayed(u,r)){
+    release(arena,u)
+    return
+  }
   const remaining=r.length-r.travel,underway=r.travel<r.lead
   const near=surroundings(arena,u,r)
   if(r.skid&&u.reversing&&!underway){

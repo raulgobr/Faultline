@@ -638,7 +638,7 @@ export class Response {
           continue
         }
         // With the crew still aboard it drives out of the city again.
-        if(!empty&&!u.dislodged&&!this.arena.crowd?.deployed?.has(u)&&homeward(this.arena,u,lost)){
+        if(!empty&&!this.arena.crowd?.deployed?.has(u)&&homeward(this.arena,u,lost)){
           u.leaving=true
           continue
         }

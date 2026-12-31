@@ -32,7 +32,6 @@ export function berth(arena,site,p,out){
 
 // Out of the city over a bridge, if the road planner knows a way.
 export function goOut(arena,u){
-  if(u.dislodged)return false
   if(roads.homeward?.(arena,u)){
     u.leaving=true
     return true
@@ -45,6 +44,7 @@ export function goOut(arena,u){
 const LEG=150,LEAST=24,MERGE=26
 const CRUISE=14,ACCEL=3.6,BRAKE=7.5
 export function goOn(arena,u){
+  if(u.dislodged)return false
   const {x,y,z,w}=u.q,hx=-2*(x*z+w*y),hz=2*(x*x+y*y)-1
   const f=Math.abs(hx)>Math.abs(hz)?{x:Math.sign(hx),z:0}:{x:0,z:Math.sign(hz)}
   if(hx*f.x+hz*f.z<.97)return false
