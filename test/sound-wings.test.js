@@ -12,7 +12,7 @@ function cockpit(t,options){
 }
 
 test('the helicopter of the hangar starts, slaps on its way up, limps on three blades and is silent without any',t=>{
-  const s=cockpit(t),{heard,level,fly}=s,craft=s.sit(s.find('helicopter',[28,100.6]))
+  const s=cockpit(t),{heard,level,fly}=s,craft=s.sit(s.find('helicopter',[28,93.4]))
   fly(.4)
   const first=level('wing rotor')
   fly(3)

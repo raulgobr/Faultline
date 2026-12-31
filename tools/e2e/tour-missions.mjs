@@ -99,13 +99,21 @@ const facts=()=>{
   return {level:r.level,units:r.units.length,driving:cars.filter(c=>c.speed&&!c.active&&!c.abandoned&&c.body).length,
     people:crowd.people.filter(a=>!a.dead).length,time:arena.time,changed:!!rules.choices.changed}
 }
-// How high a jump goes, in metres.
-async function jump(stage){
-  const {hands}=stage,{eye}=await stage.reachGround(),{time}=await stage.state()
-  let top=eye[1]
-  await hands.press('Space',90)
-  await stage.until(s=>{top=Math.max(top,s.eye[1]);return s.time>time+.5&&s.grounded},8,'')
-  return top-eye[1]
+// How fast a fall gathers speed, in metres per second squared. Space takes off, and
+// whoever flies weighs nothing: only after F does the player drop.
+async function pull(stage){
+  const {hands}=stage
+  const drop=()=>{
+    const {arena,player}=__tour.run()
+    return player.flying||player.grounded?null:{time:arena.time,speed:-player.velocity.y}
+  }
+  await stage.reachGround()
+  await hands.hold(['Space'],900)
+  await hands.press('KeyF')
+  const from=await stage.until(null,2,'F did not end the flight',drop)
+  const to=await stage.until(s=>s.time>from.time+.25,2,'The player landed too early',drop)
+  await stage.reachGround()
+  return (to.speed-from.speed)/(to.time-from.time)
 }
 export async function sandbox(stage){
   const {hands}=stage
@@ -125,15 +133,16 @@ export async function sandbox(stage){
   await turn(stage,'traffic-2')
   const dense=await stage.until(f=>f.driving>usual.driving*1.15,40,'',facts),later=await stage.ask(facts)
   stage.check(dense,'dense traffic: '+later.driving+' cars instead of '+usual.driving,later.driving+' instead of '+usual.driving)
-  const plain=await jump(stage)
+  const plain=await pull(stage)
   await turn(stage,'gravity-0')
-  const moon=await jump(stage)
-  stage.check(moon>plain*2.5,'on the moon a jump goes '+moon.toFixed(1)+' m instead of '+plain.toFixed(1),moon.toFixed(1)+' and '+plain.toFixed(1)+' m')
+  const moon=await pull(stage)
+  stage.check(moon<plain*.3,'on the moon a fall gathers '+moon.toFixed(1)+' m/s in a second instead of '+plain.toFixed(1),
+    moon.toFixed(1)+' and '+plain.toFixed(1)+' m/s')
   await openPage(stage,'KeyU')
   await stage.shoot('page')
   await pick(stage,'normal')
   await closePage(stage,'KeyU')
   const back=await stage.until(f=>!f.changed&&Math.abs(f.driving-usual.driving)<usual.driving*.25,30,'',facts),end=await stage.ask(facts)
   stage.check(back,'back to normal, '+end.driving+' cars',JSON.stringify(end))
-  stage.check(await jump(stage)<plain*1.4,'and with ordinary weight')
+  stage.check(await pull(stage)>plain*.7,'and with ordinary weight')
 }
