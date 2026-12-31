@@ -53,7 +53,6 @@ export function building(arena,name,label){
   const b=pick(arena.city.towers.filter(b=>b.name===name),whole)
   return absent(b)?b:towerTarget(b,label)
 }
-export const towersIn=(arena,area,levels=1)=>arena.city.towers.filter(b=>b.area===area&&height(b)>=levels)
 const gap=(a,b)=>Math.max(Math.abs(a.x-b.x)-(a.w+b.w)*.5,Math.abs(a.z-b.z)-(a.d+b.d)*.5)
 // The buildings that something this far around another one could reach.
 export const around=(arena,b,reach)=>arena.city.towers.filter(o=>o!==b&&o.rows.length>0&&gap(o,b)<reach)
@@ -63,7 +62,6 @@ export function crowded(arena,[low,high],reach,land=null){
   const fits=arena.city.towers.filter(b=>height(b)>=low&&height(b)<=high&&(!land||landAt(b.x,b.z)===land))
   return pick(fits,b=>whole(b)&&around(arena,b,reach).some(whole))
 }
-export {whole as intact}
 
 // --- structures: cranes, chimneys, tanks ------------------------------------------------
 // One is down when half of its weight has lost its hold, see tell() in steelwork-damage.js.
@@ -97,7 +95,16 @@ export function tanks(arena,n){
     left:()=>1-v.state/BLOWN,hurt:()=>v.state>0}))
 }
 
-// What feeds the whole city, see power.js.
+// The Ferris wheel counts as soon as it has left its axle, see areas/pier-wheel.js.
+export function ferrisWheel(arena){
+  const {wheel}=arena.rides??{}
+  if(!wheel)return MISSING
+  const loose=()=>wheel.loose
+  return loose()?GONE:{name:'Ferris wheel',obj:wheel,at:wheel.p,left:()=>loose()?0:1,hurt:loose}
+}
+
+// What feeds the whole city: the halls, see power.js, and the switchyard, see
+// areas/power-plant.js. With one of them all of it goes dark.
 export function station(arena){
   const found=pick((arena.power?.sources??[]).filter(s=>s.kind==='station'),s=>s.alive)
   return absent(found)?found:{name:'Power station',obj:found,at:found.p}
@@ -122,6 +129,7 @@ const middle=b=>{
   const u=b.deck[b.deck.length>>1],turn=-b.k*Math.PI/2,along=-(u.start+u.end)*.5
   return vec(b.road*Math.cos(turn)-along*Math.sin(turn),14,b.road*Math.sin(turn)+along*Math.cos(turn))
 }
+const PARKED=30             // metres to its place, further away somebody has taken it
 const spans={0:'Northbank Bridge',1:'West Harbor Bridge',2:'South Bridge',3:'East Harbor Bridge'}
 export const bridgeTarget=b=>({name:spans[b.k]??'the bridge',obj:b,at:middle(b),left:()=>closed(b)?0:1,hurt:()=>closed(b)})
 // The bridges that still carry a road. `most` says how many may be down already.
@@ -136,11 +144,13 @@ export function openBridge(arena,order=[1,3,0,2]){
   const found=pick(list,b=>b.roadOpen)
   return absent(found)?found:bridgeTarget(found)
 }
-// Something that waits for the player: `kinds` as in arena.garage.
+// Something that waits for the player: `kinds` as in arena.garage. The marker goes to
+// the next one when this one is gone.
 export function parked(arena,kinds,area=null){
   const plan=(arena.city.parked??[]).filter(a=>kinds.includes(a.kind)&&(!area||a.area===area))
-  const near=o=>!area||plan.some(a=>Math.hypot(a.x-o.p.x,a.z-o.p.z)<60)
-  const live=(arena.garage??[]).filter(a=>kinds.includes(a.kind)&&a.obj?.body&&near(a.obj))
-  if(live.length)return {name:live[0].name??'the vehicle',obj:live[0].obj,at:live[0].obj.p}
-  return plan.length&&arena.garage?.length&&arena.hangar?GONE:MISSING
+  if(!plan.length)return MISSING
+  const fits=a=>kinds.includes(a.kind)&&a.obj?.body&&plan.some(b=>Math.hypot(b.x-a.p.x,b.z-a.p.z)<PARKED)
+  const first=()=>(arena.garage??[]).find(fits),now=first()
+  if(!now)return arena.hangar?GONE:MISSING
+  return {name:now.name,obj:now.obj,get at(){return first()?.p??null}}
 }

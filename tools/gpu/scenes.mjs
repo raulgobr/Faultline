@@ -43,6 +43,7 @@ import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,railnight} from './train.mjs'
 import {areaPier,wheelRun} from './area-pier.mjs'
 import {areaPower,areaPowerNear,powerFall,powerArc} from './area-power.mjs'
+import {missions} from './missions.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -151,6 +152,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   for(let i=0;i<512*512;i++){const g=d[i*4+1];if(g){n++;sum+=g;if(g>max){max=g;at=i}}}
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
+  missions,
   charges,chargehand,chargefall,chargeblow,
   areaPier,wheelRun,
   night,nightfight,nightpower,skylight,
