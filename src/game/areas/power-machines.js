@@ -7,7 +7,7 @@ import {SHEET,cladding,pale} from './power-coal.js'
 // voltage: wind and sun on the north shore, gas turbines, tanks, silos, filters.
 const white=0xd8dbd8,steel=0x3f5663,dark=0x2e3a41,concrete=0xa9a498,red=0xa8392c
 export const CELLS=120          // solar cells, see render/materials/plant.js
-const X90=rot(TAU/4),Z90=rot(0,0,TAU/4)
+const Z90=rot(0,0,TAU/4)
 const sheet=(x,y,z,w,h,d,color,q=ID)=>part(x,y,z,w,h,d,color,M.LOUVER,q,'box',SHEET)
 
 // --- wind --------------------------------------------------------------------
@@ -130,4 +130,14 @@ export function pipeBridge(name,x,z,wide,high){
   members.push({id:'pipes',parts,hulls:[hull(0,high+1,0,wide+1.4,1.5,4.6)],mass:9,hp:20,on:['west','east'],needs:2,burst:'steam'})
   return {name,category:'structure',role:'pipes',x,z,yaw:0,members}
 }
-export const lyingDrum=(x,y,z,r,long,color,mat=M.METAL,alongZ=false)=>part(x,y,z,2*r,long,2*r,color,mat,alongZ?X90:Z90,'drum')
+// Cooling water comes out of the ground at the street and runs into the basin.
+export function waterMain(x,z){
+  const parts=[],blue=0x4f7484
+  for(const s of [-1.4,1.4]){
+    parts.push(part(0,1.15,s,1.7,12.4,1.7,blue,M.METAL,Z90,'barrel'),part(-6.1,.65,s,1.9,1.3,1.9,blue,M.METAL,ID,'barrel'),part(-6.1,1.15,s,1.9,1.9,1.9,blue,M.METAL,ID,'orb'))
+    for(const t of [-2,2])parts.push(part(t,1.15,s,2,.22,2,steel,M.METAL,Z90,'barrel'))
+  }
+  for(const t of [-3.6,3.6])parts.push(part(t,.3,0,.9,.7,5,concrete,M.CONCRETE))
+  parts.push(part(0,2.35,-1.4,.9,.9,.9,0xa8392c,M.METAL,ID,'drum'),part(0,2.9,-1.4,1.1,.12,1.1,0xa8392c,M.METAL,ID,'barrel'))
+  return {x,z,members:[{id:'main',parts,hulls:[hull(-.4,1.1,0,12.8,2,4.6)],mass:14,hp:34,on:[],burst:'water'}]}
+}

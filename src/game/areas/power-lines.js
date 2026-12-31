@@ -21,16 +21,17 @@ export const hangers=name=>{
   const at=PYLONS[name],q=rot(0,pylonYaw(at))
   return hooks.map(h=>h.clone().applyQuaternion(q).add(vec(at[0],lifted(at),at[1])))
 }
-// The girder of the switchyard where the line comes in, and the bushings of the
-// three transformers at the turbine hall.
+// The girder of the switchyard where the line comes in, the bushings of the
+// three transformers at the turbine hall, and the rows of the yard.
 export const ENTRY={x:693.4,y:10.6,z:-190},STEPS=[-466.2,-433,-399.8],STEP_X=516.4
 const entry=hooks.slice(0,6).map((_,i)=>vec(ENTRY.x,ENTRY.y+(i%2)*.5,ENTRY.z-4.6+i*1.85))
-const bushing=z=>[-1,0,1].map(i=>vec(STEP_X-.5,6.5,z+i*1.5))
+const bushing=z=>[-1,0,1].map(i=>vec(STEP_X-1.04,6.45,z+i*1.85))
+export const YARD={x:728,rows:[-282,-262,-242],bays:5,bay:17}
 const seal=[0,1,2,3,4,5].map(i=>vec(PYLONS.far[0]-4.2,2.4,PYLONS.far[1]+(i%2?1:-1)*(4.4-(i>>1)*1.35)))
 
-// A span hangs between two holders. A holder is the member of a structure, a
-// wire comes down with either of its two.
-const spans=[],on=(pylon,member='head')=>({pylon,member})
+// A span hangs between two holders, a wire comes down with either of them. A
+// holder is the member of the structure with that `key`.
+const spans=[],on=(key,member='head')=>({key,member})
 function span(a,b,from,to,slack=1){
   const wires=from.map((p,i)=>({a:p,b:to[i],sag:p.distanceTo(to[i])**2/1500*slack,thick:i===6?.035:.055}))
   spans.push({name:'wires'+spans.length,a,b,wires})
@@ -38,12 +39,19 @@ function span(a,b,from,to,slack=1){
 const along=(...names)=>{for(let i=1;i<names.length;i++)span(on(names[i-1]),on(names[i]),hangers(names[i-1]),hangers(names[i]))}
 along('north','mill','slip','pier','bend','near','middle','far')
 along('gate','yard','bend')
-span(on('gate'),{yard:true},hangers('gate').slice(0,6),entry,1.6)
+span(on('gate'),on('entry','beam0'),hangers('gate').slice(0,6),entry,1.6)
 STEPS.forEach((z,i)=>{
   const pylon=['north','mill','mill'][i],top=hangers(pylon)
-  span(on(pylon),{step:i},[1,3,5].map(k=>top[k]),bushing(z),2.2)
+  span(on(pylon),on('steps','bushings#'+i),[1,3,5].map(k=>top[k]),bushing(z),2.2)
 })
-span(on('far'),on('far','caisson'),hangers('far').slice(0,6),seal,3)
+span(on('far'),on('far','caisson'),hangers('far').slice(0,6),seal,.4)
+// Busbars from row to row of the yard, three to a bay.
+YARD.rows.slice(1).forEach((z,r)=>{
+  for(let i=0;i<YARD.bays;i++){
+    const x=YARD.x+(i-(YARD.bays-1)/2)*YARD.bay,end=(at,s)=>[-1,0,1].map(a=>vec(x+a*4.6,9.1,at+s*1.2))
+    span(on('row'+r,'beam'+i),on('row'+(r+1),'beam'+i),end(YARD.rows[r],1),end(z,-1),3)
+  }
+})
 export {spans}
 export const sealingEnds=seal
 

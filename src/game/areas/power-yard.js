@@ -50,25 +50,28 @@ export const fireWall=(x,z,yaw=0)=>({name:'Fire wall',category:'structure',x,z,y
 
 // --- the switchyard ----------------------------------------------------------
 
-export const BAY=17
 // One row of the yard: gantries with a girder over every bay, and the breakers
 // and isolators of the bays beside them, on porcelain. x runs along the row.
-export function yardRow(name,x,z,bays,kind){
-  const members=[],width=bays*BAY,at=i=>i*BAY-width/2
+export function yardRow(name,x,z,{bays,bay=17,kind='breaker',yaw=0,switches=true}){
+  const members=[],width=bays*bay,at=i=>i*bay-width/2
   for(let i=0;i<=bays;i++){
     const parts=[model('yardColumn',galvanised),part(0,.25,0,1.9,.7,1.9,concrete,M.CONCRETE)]
     members.push({id:'column'+i,parts:placed(parts,vec(at(i),0,0)),hulls:[hull(at(i),5.5,0,1.1,11,1.1)],mass:3.4,hp:26,on:[]})
   }
   for(let i=0;i<bays;i++){
-    const x0=at(i)+BAY/2,beam=[{...model('yardBeam',galvanised)}]
+    const x0=at(i)+bay/2,beam=[{...model('yardBeam',galvanised)}]
     beam[0].p.y+=11.1
     for(const a of [-1,0,1])for(const s of [-1,1])beam.push(insulator(a*4.6,10.7,s*.5,1.7,glaze,rot(TAU/2-s*.5),1.1))
-    members.push({id:'beam'+i,parts:placed(beam,vec(x0,0,0)),hulls:[hull(x0,11.1,0,BAY-.7,1,1)],mass:3.1,hp:22,on:['column'+i,'column'+(i+1)],needs:2})
+    // The wires down to the switches hang on the girder as well.
+    if(switches)for(const a of [-1,0,1])for(const [y,dz] of kind==='breaker'?[[4.8,3.56],[4.8,7.24]]:[[4.9,4.3]])
+      beam.push(link(vec(a*4.6,9.1,.75),vec(a*4.6,y,dz),.05,0x33393c,M.METAL))
+    members.push({id:'beam'+i,parts:placed(beam,vec(x0,0,0)),hulls:[hull(x0,11.1,0,bay-.7,1,1)],mass:3.1,hp:22,on:['column'+i,'column'+(i+1)],needs:2})
+    if(!switches)continue
     const row=[]
     for(const a of [-1,0,1])row.push(...(kind==='breaker'?breaker:isolator)(a*4.6))
     members.push({id:'switch'+i,parts:placed(row,vec(x0,0,5.4)),hulls:[-1,0,1].map(a=>hull(x0+a*4.6,2.6,5.4,1.1,5.2,1.3)),mass:4.2,hp:16,on:[],burst:'gas'})
   }
-  return {name,category:'machine',role:'yard',x,z,yaw:0,members}
+  return {name,category:'machine',role:'yard',x,z,yaw,members}
 }
 // One phase each. A dead tank breaker with two horns, and a knife switch.
 const breaker=x=>[

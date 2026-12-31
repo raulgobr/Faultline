@@ -76,10 +76,13 @@ export function pierBelt(x0,x1,z0,z1){
   members.push({...gallery('crossing',over[0],over[1],['shore','yard'],2),hp:40})
   return {name:'Pier conveyor',category:'structure',role:'conveyor',x:0,z:0,yaw:0,members}
 }
-export function boilerBelt(x,zs,low,high){
-  const points=zs.map((z,i)=>vec(x,low+(high-low)*(zs[0]-z)/(zs[0]-zs.at(-1)),z))
+export function boilerBelt(x,zs,low,high,feed){
+  const points=zs.map(z=>vec(x,low+(high-low)*(zs[0]-z)/(zs[0]-zs.at(-1)),z)),middle=feed[0].clone().lerp(feed[1],.5)
+  const {yaw}=heading(...feed)
   return {name:'Boiler conveyor',category:'structure',role:'conveyor',x:0,z:0,yaw:0,
-    members:[junction('crusher',x,zs[0]+2,low+6.4,7.4),...conveyor(points,'crusher',null)]}
+    members:[junction('crusher',x,zs[0]+2,low+6.4,7.4),...conveyor(points,'crusher',null),
+      trestle('feedLegs',middle.clone().setY(0),yaw,middle.y-.25),
+      gallery('feed0',feed[0],middle,['feedLegs'],1),gallery('feed1',middle,feed[1],['feedLegs','crusher'],1)]}
 }
 // The belt that lies on the ground beside the heap, below the stacker.
 export function yardBelt(x,z0,z1,n){
@@ -113,7 +116,9 @@ export function coalHeap(x,z,lengths){
 
 // Straddles the yard belt on two rails and swings its boom over the heap.
 export function stacker(x,z){
-  const yellow=0xc99a35,lift=rot(0,0,.13)
+  const yellow=0xc99a35,tilt=.3,lift=rot(0,0,tilt)
+  // The middle of the boom. It rises over the crest of the heap.
+  const mid=vec(.4+15*Math.cos(tilt),7.7+15*Math.sin(tilt),0)
   const portal=[part(0,5.6,0,7.6,.9,8.4,yellow,M.METAL)],rails=[]
   for(const s of [-1,1]){
     portal.push(part(s*3,.75,0,.9,1,9.6,dark,M.METAL))
@@ -126,10 +131,10 @@ export function stacker(x,z){
   const house=[part(0,6.35,0,4.6,.7,4.6,dark,M.METAL,ID,'drum'),part(-1.6,8.5,0,6.4,3.4,3.8,yellow,M.METAL),part(-1.6,10.35,0,6.8,.25,4.2,pale,M.METAL),
     part(2.2,8.6,2.7,1.9,2.2,1.7,white,M.METAL),part(2.6,9,2.7,1.4,1.1,1.75,glass,M.GLASS),
     link(vec(-.6,10.3,1.4),vec(-1.4,17.5,0),.42,yellow,M.METAL,'box'),link(vec(-.6,10.3,-1.4),vec(-1.4,17.5,0),.42,yellow,M.METAL,'box')]
-  const boom=placed([model('boom',yellow),part(0,-.9,0,29.6,.14,1.3,0x23272a,M.TIRE)],vec(15.4,9.6,0),lift)
-  const ends=[15,28.6].map(l=>vec(l-14.6,0,0).applyQuaternion(lift).add(vec(15.4,10.8,0)))
+  const boom=placed([model('boom',yellow),part(0,-.9,0,29.6,.14,1.3,0x23272a,M.TIRE)],mid,lift)
+  const ends=[.4,14].map(l=>vec(l,1.2,0).applyQuaternion(lift).add(mid))
   for(const p of ends)boom.push(link(vec(-1.4,17.4,0),p,.13,dark,M.METAL,'rod'))
-  const tip=vec(15.6,-.4,0).applyQuaternion(lift).add(vec(15.4,9.6,0)),wheel=[part(tip.x,tip.y,1.7,5.4,.9,5.4,dark,M.METAL,rot(TAU/4),'barrel')]
+  const tip=vec(15.6,-.4,0).applyQuaternion(lift).add(mid),wheel=[part(tip.x,tip.y,1.7,5.4,.9,5.4,dark,M.METAL,rot(TAU/4),'barrel')]
   for(let i=0;i<8;i++){
     const a=i/8*TAU
     wheel.push(part(tip.x+Math.cos(a)*2.8,tip.y+Math.sin(a)*2.8,1.7,.9,.9,1.2,yellow,M.METAL,rot(0,0,a)))
@@ -138,7 +143,7 @@ export function stacker(x,z){
   return {name:'Stacker',category:'crane',role:'stacker',x,z,yaw:0,members:[
     {id:'portal',parts:portal,hulls:[...rails,hull(0,5.6,0,7.6,1,8.4)],mass:46,hp:52,on:[]},
     {id:'house',parts:house,hulls:[hull(-1.2,8.4,0,7.2,4.2,4.6),hull(-1.1,14,0,.9,7,1.2)],mass:38,hp:40,on:['portal']},
-    {id:'boom',parts:boom,hulls:[{p:vec(15.4,9.6,0),s:vec(30,2.4,2.1),q:lift}],mass:19,hp:26,on:['house']},
+    {id:'boom',parts:boom,hulls:[{p:mid,s:vec(30,2.4,2.1),q:lift}],mass:19,hp:26,on:['house']},
     {id:'wheel',parts:wheel,hulls:[hull(tip.x,tip.y,1.7,4.6,4.6,1.2)],mass:9,hp:24,on:['boom']},
     {id:'weight',parts:weight,hulls:[hull(-12.6,9.4,0,3,3.4,4),hull(-7.8,9.5,0,7,1.1,1.1)],mass:42,hp:36,on:['house']}
   ]}

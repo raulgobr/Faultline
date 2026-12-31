@@ -6,7 +6,7 @@ import {SHEET,cladding,pale} from './power-coal.js'
 // floors, stairs and rooms, in a skin of corrugated steel instead of windows.
 export const HALL=200           // a tall strip of glass in every bay, see plant.js
 const steel=0x3f5663,dark=0x2e3a41,concrete=0xa7a196,glass=0x162632,brass=0xb9b49f,red=0x9c3a2a,yellow=0xc99a35
-const half=TAU/4,X90=rot(half)
+const half=TAU/4
 const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 const cosmetic=a=>Object.assign(a,{cosmetic:true})
 const trim=a=>Object.assign(a,{cosmetic:true,detail:true,fadeTrim:1})
@@ -101,5 +101,3 @@ export function join(b,gap,cover){
     t.parts.push({...part(b.x+s*(b.w/2-.5),t.p.y,b.z+b.d/2+gap/2,.24,H,gap,cover.color,cover.mat,ID,'box',SHEET+row.f),skin:true})
   }
 }
-export const vestibule=(x,z,yaw,parts)=>placed(parts,vec(x,0,z),rot(0,yaw))
-export {X90}
