@@ -487,7 +487,10 @@ export class Response {
       const order=reinforcementOrder(this.lastKnown,streetAccess(this.arena,this.lastKnown))
       // Spread the first response across roles. A failed approach lets
       // the next available type attempt a route on the existing retry beat.
-      const rank=k=>(k==='fighter'?-9:order.indexOf(k))+1.85*active[k]
+      // The convoy drives faster than a tank. Called at the same time it goes
+      // first, or it would crawl along behind one.
+      const place=k=>k==='truck'?Math.min(order.indexOf(k),order.indexOf('tank')-.5):order.indexOf(k)
+      const rank=k=>(k==='fighter'?-9:place(k))+1.85*active[k]
         +(this.rejected[k]>t?10+this.rejected[k]-t:0)
       eligible.sort((a,b)=>rank(a)-rank(b))
     }

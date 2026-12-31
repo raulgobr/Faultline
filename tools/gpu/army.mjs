@@ -93,7 +93,8 @@ const war=`(async()=>{
 const wait=(ready,seconds)=>({eval:`run.until(()=>${ready},${seconds})`})
 const from=(call,shot,fov=60)=>[{eval:`run.${call}`},{shot,spot:shot,fov}]
 export const armyAction=[{tick:4},{eval:war},
-  wait("arena.response.units.some(u=>u.kind==='truck'&&u.p.distanceTo(run.player.eye)<95)".replace('arena','run.arena'),30),...from("behindTruck('army-convoy',9)",'army-convoy'),
+  // They drive in over a bridge, which takes most of a minute.
+  wait("run.arena.response.units.some(u=>u.kind==='truck'&&u.p.distanceTo(run.player.eye)<95)",80),...from("behindTruck('army-convoy',9)",'army-convoy'),
   wait('run.men().length>2&&run.men().some(a=>a.airborne)',50),{eval:'lab.tick(12)&&1'},...from("behindTruck('army-jump')",'army-jump'),
   wait('run.men().length>5&&run.men().some(a=>a.airborne)',10),{eval:'lab.tick(16)&&1'},...from("behindTruck('army-jump-2',6)",'army-jump-2'),
   wait('run.men().length>7&&run.men().filter(a=>a.soldier.duty===4&&a.soldier.burst>0).length',20),
@@ -101,3 +102,24 @@ export const armyAction=[{tick:4},{eval:war},
   ...from("beside('army-run',2,4.2,1.4)",'army-run'),...from("beside('army-hide',3,-2.4,2.4)",'army-hide'),
   wait('false',7),...from("beside('army-peek-2',4,3.2,-1.8)",'army-peek-2'),...from("beside('army-hide-2',3,-1.6,-2.6)",'army-hide-2'),
   {shot:'army-front',eye:[3,1.67,100],target:[3,1.4,60],fov:50}]
+
+// He hides in the entrance hall of a house, and they come in after him.
+const hall=`(async()=>{
+  const {arena,player}=run,r=arena.response,{groundFloor}=await import('/src/game/soldier-rooms.js')
+  const c=run.men()[0]?.p??player.eye,near=(p,q)=>Math.hypot(p.x-c.x,p.z-c.z)-Math.hypot(q.x-c.x,q.z-c.z)
+  const b=arena.city.towers.filter(b=>b.rows.length).sort(near)[0],{doors,rooms}=groundFloor(b)
+  const door=doors.filter(d=>d.to===-1).sort((p,q)=>near(p.p,q.p))[0],{p,dir}=door,room=rooms[door.from]
+  const deep=Math.min(8,(dir.x?room.x1-room.x0:room.z1-room.z0)-.8)
+  player.eye.set(p.x-dir.x*deep,b.base+1.64,p.z-dir.z*deep)
+  r.lastKnown.copy(player.eye)
+  const at=(out,aside,y)=>[p.x+dir.x*out-dir.z*aside,b.base+y,p.z+dir.z*out+dir.x*aside]
+  run.spots['army-door']={eye:at(5.2,-3.4,1.7),target:at(.6,.4,1)}
+  run.spots['army-storm']={eye:player.eye.toArray(),target:at(-1,0,1.1)}
+  run.spots['army-storm-behind']={eye:at(1.6,.9,1.75),target:at(-4,-.4,1)}
+  return [b.index,room.use,deep]
+})()`
+export const armyStorm=[{tick:4},{eval:war},
+  wait('run.men().length>6',110),{eval:hall},wait('run.men().filter(a=>a.soldier.duty===10&&a.speed<.3).length>2',40),{shot:'army-door',spot:'army-door',fov:60},
+  wait('run.men().some(a=>a.indoor&&a.soldier.sees)',30),{shot:'army-storm',spot:'army-storm',fov:75},
+  wait('run.men().filter(a=>a.indoor).length>1&&run.men().some(a=>a.indoor&&a.soldier.burst>0)',12),
+  {shot:'army-storm-2',spot:'army-storm',fov:75},{shot:'army-storm-behind',spot:'army-storm-behind',fov:70}]

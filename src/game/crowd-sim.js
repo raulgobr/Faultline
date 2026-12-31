@@ -415,7 +415,7 @@ export class CrowdSim{
     a.cooldown-=dt
     a.wait-=dt
     if(a.panic>0&&!a.act)a.panic=Math.max(0,a.panic-dt)
-    if(a.indoor){
+    if(a.indoor&&!a.soldier){
       this.shelter(a,dt)
       if(a.indoor)return
     }
@@ -441,7 +441,7 @@ export class CrowdSim{
     p.y+=a.v.y*dt
     p.z+=a.v.z*dt
     this.constrain(a)
-    p.y=this.streetLevel(a)
+    p.y=this.support(a)
     if(a.evacuating)this.safeArrival(a)
     a.speed=Math.sqrt(a.v.x*a.v.x+a.v.z*a.v.z)
     if(a.aiming)heading.copy(a.aim).setY(0)
