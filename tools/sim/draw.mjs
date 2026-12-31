@@ -1,7 +1,10 @@
 // CPU cost of preparing a frame, with no browser and no graphics.
-//   node --max-old-space-size=768 tools/sim/draw.mjs [route,route] [--against=dir] [--frames=N] [--json]
+//   node --max-old-space-size=768 tools/sim/draw.mjs [route,route] [--against=dir] [--frames=N] [--areas] [--json]
 // Routes: start street avenue tower (still camera), walk turn fly (moving
 // camera), collapse (a tower coming down, one simulation tick per frame).
+// With --areas the districts on the shores are there too, and more routes:
+// plaza high docks oldtown over (still), shoreturn (on the spot) and cross
+// (from the island over the water into a district).
 // --against prepares every frame a second time with the scene code of another
 // checkout (a folder that holds src/game). Both see the same city in the
 // same process, so the ratio holds on a busy machine.
@@ -12,7 +15,7 @@ import {resolve} from 'node:path'
 const args=process.argv.slice(2)
 const option=(name,fallback)=>args.find(a=>a.startsWith('--'+name+'='))?.split('=')[1]??fallback
 const names=args.filter(a=>!a.startsWith('--')).join(',').split(',').filter(Boolean)
-const json=args.includes('--json'),quality=option('quality','high')
+const json=args.includes('--json'),areas=args.includes('--areas'),quality=option('quality','high')
 const frames=Number(option('frames',360))
 const load=(dir,...files)=>Promise.all(files.map(file=>import(new URL('src/game/'+file,pathToFileURL(resolve(dir)+'/')))))
 const here=fileURLToPath(new URL('../..',import.meta.url))
@@ -36,7 +39,7 @@ function city(){
     fx.emit(kind,p,s,player.eye,dir,obj)
     arena.crowd?.event(kind,p,s,dir,obj)
     arena.response?.event(kind,p,s)
-  })
+  },false,{areas})
   arena.fx=fx
   arena.detail=2
   arena.crowd=new Crowd(arena)
@@ -69,7 +72,17 @@ const routes={
   turn:{at:t=>({eye:[2,1.86,2],target:[2+40*Math.sin(t*12.57),6,2-40*Math.cos(t*12.57)],fov:63})},
   // Fifty metres a second over the roofs with a slow bank.
   fly:{at:t=>{const eye=between([-120,64,210],[70,72,-70],t);return {eye,target:[eye[0]+60*Math.sin(.6+t*2),42,eye[2]-60*Math.cos(.6+t*2)],fov:72}}},
-  collapse:{at:still([3,66,96],[25.5,38,31.4],72),live:true,frames:600}
+  collapse:{at:still([3,66,96],[25.5,38,31.4],72),live:true,frames:600},
+  ...areas&&{
+    plaza:{at:still([28,2,112],[28,6,40],72)},
+    high:{at:still([0,190,260],[0,20,-60],72)},
+    docks:{at:still([-672,3,0],[-560,6,20],72)},
+    oldtown:{at:still([616,3,30],[680,6,-60],72)},
+    over:{at:still([-634,170,520],[-634,0,0],72)},
+    shoreturn:{at:t=>({eye:[-672,3,0],target:[-672+40*Math.sin(t*12.57),6,-40*Math.cos(t*12.57)],fov:72})},
+    // Ninety metres a second.
+    cross:{at:t=>{const eye=between([-150,45,40],[-700,45,-20],t);return {eye,target:[eye[0]-60,40,eye[2]-8],fov:72}}}
+  }
 }
 const sun=vec(.817,.376,-.571).normalize(),light=new OrthographicCamera(-261,261,223,-223,1,860)
 light.position.copy(sun).multiplyScalar(400)

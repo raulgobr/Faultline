@@ -59,7 +59,7 @@ export const mainGrid={left:-4,right:4,top:-4,bottom:4}
 export const AREAS=[
   // West shore, north to south.
   {id:'fort',name:'Fort Calder',land:WEST,left:-14,right:-9,top:-9,bottom:-3,
-    streets:[[0,-14,-9,-3],[0,-9,-9,-3],[1,-9,-14,-9],[1,-6,-14,-9],[0,-12,-9,-3]]},
+    streets:[[0,-14,-9,-3],[0,-9,-9,-3],[1,-9,-14,-9],[1,-6,-14,-9]]},
   {id:'docks',name:'Ironside Docks',land:WEST,left:-14,right:-9,top:-3,bottom:3,
     streets:[[0,-14,-3,3],[0,-9,-3,3],[1,-3,-14,-9],[1,1,-14,-9],[1,3,-14,-9],[0,-12,-3,3]]},
   {id:'refinery',name:'Cinder Point',land:WEST,left:-14,right:-9,top:3,bottom:9,
