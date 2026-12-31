@@ -1,6 +1,7 @@
 /* Vehicles that the player drives, the mask, and the hints about both. */
 #ride-prompt,#also,#tip{background:#07121dc7;padding:.24em .7em;border-left:2px solid var(--amber)}
 #ride-prompt,#also{color:#fff}
+#prompt:not(:empty){background:#07121d99;padding:.12em .6em}
 #tip{color:#ffe0a8}
 #mask-state{display:flex;align-items:center;gap:.5em;margin-left:.75em;padding-left:1.1em;border-left:1px solid #ffffff52;color:#9be8d6}
 #mask-state .icon{width:1.35em;height:1.35em}
@@ -22,6 +23,39 @@
 #craft-load i{background:var(--amber)}
 #craft.low{border-color:#ff654a}
 #craft.low #craft-life i{background:#ff654a}
+.touch-control.on{color:#9be8d6;border-color:currentColor}
+.touch-control[hidden]{display:none}
+.touch-control[data-key=KeyN]{right:calc(var(--right) + var(--dia) * 1.32);bottom:calc(var(--bottom) + var(--dia) * 2.75)}
+.touch-control[data-key=KeyZ]{right:calc(var(--right) + var(--dia) * 2.72);bottom:calc(var(--bottom) + var(--dia) * 1.45)}
 /* The tools rest while the trigger belongs to the vehicle. */
 #loadout.stowed #tools{opacity:.42}
 #loadout.stowed #tool-name,#loadout.stowed #tool-reach{visibility:hidden}
+@media (pointer:coarse){
+  /* The thumbs need the lower corners. */
+  #craft{right:auto;bottom:auto;left:var(--left);top:calc(var(--top) + 6.6rem);width:clamp(146px,21vw,215px);font-size:.74em;gap:.45em}
+  #craft-exit{display:none}
+}
+@media (pointer:coarse) and (orientation:portrait){
+  #craft{top:calc(var(--top) + 7.9rem)}
+  #toast{top:30%}
+}
+@media (pointer:coarse) and (orientation:landscape){
+  #toast{top:21%}
+}
+@media (max-width:720px) and (orientation:portrait){
+  .touch-control[data-key=KeyN]{right:var(--right);bottom:calc(var(--bottom) + var(--dia) * 4.2)}
+  .touch-control[data-key=KeyZ]{right:calc(var(--right) + var(--dia) * 2.87);bottom:calc(var(--bottom) + var(--dia) * .15)}
+}
+@media (max-height:620px) and (orientation:landscape){
+  .touch-control[data-key=KeyN]{right:calc(var(--right) + var(--dia) * 2.52);bottom:calc(var(--bottom) + var(--dia) * 2.62)}
+}
+@media (pointer:coarse) and (max-height:620px) and (orientation:landscape){
+  #player-state{top:var(--top);left:calc(var(--left) + 9.8rem)}
+}
+/* New keys on the start screen, where there is room for them and a keyboard. */
+.fresh{display:none;align-items:center;gap:1.5em;margin:0 auto;padding:.72em 1.15em;font-size:.86rem;font-weight:600;
+  letter-spacing:.03em;text-transform:none;color:#eef4f7;background:#07121dd9;border-left:3px solid var(--amber)}
+.fresh b{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.fresh kbd{margin-right:.35em}
+@media (min-width:1000px) and (min-height:571px){.fresh{display:flex}}
+@media (pointer:coarse){.fresh{display:none}}

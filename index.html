@@ -58,6 +58,7 @@
   </main>
   <footer id="footer">
     <span class="version">Alpha <b>/</b> v0.10.0</span>
+    <span class="fresh"><b>New</b><span><kbd>Z</kbd> Drive tanks, ships and cars</span><span><kbd>N</kbd> See through dust</span><span><kbd>9</kbd> Shotgun</span></span>
     <span class="location"><span data-icon="pin"></span>Breakwater City</span>
   </footer>
 
@@ -217,8 +218,15 @@
         <p id="adjusted"></p>
         <button id="jump" class="choice primary"><span data-icon="jump"></span>Reappear<span data-icon="next"></span></button>
         <div class="map-legend">
-          <span><i class="you"></i>You</span><span><i class="force"></i>Pursuit</span>
-          <span><i class="rescue"></i>Fire crew</span><span><i class="hot"></i>Fire</span>
+          <span><canvas data-mark="you" width="48" height="48"></canvas>You</span>
+          <span><canvas data-mark="ride" width="48" height="48"></canvas>Free to drive</span>
+          <span><canvas data-mark="petrol" width="48" height="48"></canvas>Petrol</span>
+          <span><canvas data-mark="force" width="48" height="48"></canvas>Pursuit</span>
+          <span><canvas data-mark="boat" width="48" height="48"></canvas>Landing craft</span>
+          <span><canvas data-mark="fire" width="48" height="48"></canvas>Fire</span>
+          <span><canvas data-mark="crew" width="48" height="48"></canvas>Fire crew</span>
+          <span><canvas data-mark="ambulance" width="48" height="48"></canvas>Ambulance</span>
+          <span><canvas data-mark="bridge" width="48" height="48"></canvas>Bridge down</span>
         </div>
         <footer><span><kbd>Esc</kbd> Back</span><span id="map-clock">Live</span></footer>
       </div>

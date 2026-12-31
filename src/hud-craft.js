@@ -13,11 +13,12 @@ const SPENT=.7
 const STEPS=50            // of a gauge
 const KMH=3.6,KNOTS=1.944
 const BOATS=/\b(boat|ship|ferry|launch|tug|barge|yacht|landing craft)|boat\b|ship\b/i
+// `also` is the one key that means something else in this kind of vehicle.
 const words={
-  tank:{enter:'Drive tank',state:'Driving',also:'Machine gun'},
+  tank:{enter:'Drive tank',state:'Driving',also:'E  •  Machine gun'},
   apc:{enter:'Drive carrier',state:'Driving'},
-  boat:{enter:'Take the helm',state:'At the helm'},
-  car:{enter:'Get in',state:'Driving'}
+  boat:{enter:'Take the helm',state:'At the helm',also:'Space  •  Horn'},
+  car:{enter:'Get in',state:'Driving',also:'Space  •  Handbrake'}
 }
 export function familyOf({obj,name=''}){
   if(obj?.kind==='tank'||obj?.kind==='apc')return obj.kind
@@ -80,7 +81,7 @@ export function makeCraftHUD(){
     if(text)write(prompt,touch?text:'Z  •  '+text)
     const second=fresh&&!touch?words[family].also:''
     show(also,!!second)
-    if(second)write(also,'E  •  '+second)
+    if(second)write(also,second)
     return craft?words[family].state:''
   }
 }
