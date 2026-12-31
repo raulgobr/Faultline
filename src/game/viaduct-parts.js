@@ -50,10 +50,10 @@ export function girder(portal){
   return turned({parts,hulls:[hull(0,y,0,long,h,.5)]},vec(portal.x,0,portal.z),heading(portal.dx,portal.dz))
 }
 
-// The two shoes on a girder in which the next structure begins.
+// The two shoes on a girder in which the next structure begins. They come off whole.
 export function bearing(portal){
   const parts=[-1,1].map(side=>part(side*.94,BEAM+.03,0,.5,.07,.44,DARK,M.METAL))
-  return turned({parts,hulls:[hull(0,BEAM+.03,0,2.3,.06,.4)]},vec(portal.x,0,portal.z),heading(portal.dx,portal.dz))
+  return {...turned({parts,hulls:[hull(0,BEAM+.03,0,2.3,.06,.4)]},vec(portal.x,0,portal.z),heading(portal.dx,portal.dz)),whole:true}
 }
 
 // Straight pieces that follow the rails. Curves are cut into short chords.
