@@ -1,5 +1,6 @@
 import {vec,quat} from './common.js'
 import {align} from './crowd-rig.js'
+import {KIT} from './crowd-outfit.js'
 
 // People as smooth bodies. The graphics card bends one mesh per person, the
 // processor only tells it where seventeen bones are. The pose code keeps
@@ -54,9 +55,12 @@ export const FLOATS=TEXELS*4
 // What the fourth number of each bone's place says about the person.
 // SHOULDERS, WAIST and LIMBS widen the model, the five colours are 0xRRGGBB,
 // BEFORE is the row of the same person in the last picture, or -1. STRAP is
-// one more than the colour of a bag, below zero when it hangs across.
-export const ABOUT={SIZE:0,SHOULDERS:1,WAIST:2,LIMBS:3,SKIN:4,HAIR:5,COAT:6,LEGS:7,SHOES:8,SEED:9,DUST:10,COVERAGE:11,BEFORE:12,TRACK:13,STRAP:14}
+// one more than the colour of a bag, below zero when it hangs across, VEST one
+// more than the colour of a vest, and KIT the bits of crowd-outfit.js.
+export const ABOUT={SIZE:0,SHOULDERS:1,WAIST:2,LIMBS:3,SKIN:4,HAIR:5,COAT:6,LEGS:7,SHOES:8,SEED:9,DUST:10,COVERAGE:11,BEFORE:12,TRACK:13,STRAP:14,VEST:15,KIT:16}
 const WOUNDS=3
+// The straps that carry a bottle of air.
+const HARNESS=1+0x1d1f21
 export const REST=restJoints()
 // The pose code gives the middle of the skull, in this place at rest.
 const SKULL=REST[HEAD]
@@ -226,8 +230,12 @@ export class BodyPool{
     f.z=p.z
   }
   start(person){
-    const row=this.at=this.row(person)
-    this.model=this.library.models[this.groups[this.used-1].model]
+    const row=this.at=this.row(person),{model,lod}=this.groups[this.used-1]
+    this.model=this.library.models[model]
+    // Whether the body needs gear for the work of this person, and whether
+    // that is drawn as things of its own or only as colours.
+    this.plain=this.model.role==='civilian'
+    this.fine=lod<2
     this.heading=null
     this.posed=false
     this.open=true
@@ -360,9 +368,9 @@ export class BodyPool{
     rows[o+ABOUT.WAIST*8]=look.waist
     rows[o+ABOUT.LIMBS*8]=look.limbs
     rows[o+ABOUT.SKIN*8]=look.complexion
-    rows[o+ABOUT.HAIR*8]=style.hair
-    // The vest of a uniform is a part of the model. A safety vest is a coat.
-    rows[o+ABOUT.COAT*8]=look.civilian&&look.vest||style.coat
+    // A hat too far away for a thing of its own.
+    rows[o+ABOUT.HAIR*8]=this.plain&&!this.fine&&look.hat?look.hatColor:style.hair
+    rows[o+ABOUT.COAT*8]=style.coat
     rows[o+ABOUT.LEGS*8]=look.bareShins&&look.skirt?look.skirt:style.pants
     rows[o+ABOUT.SHOES*8]=style.shoe
     rows[o+ABOUT.SEED*8]=look.seed
@@ -370,7 +378,9 @@ export class BodyPool{
     rows[o+ABOUT.COVERAGE*8]=person.coverage??1
     rows[o+ABOUT.BEFORE*8]=figure&&figure.serial===this.serial-1?figure.row:-1
     rows[o+ABOUT.TRACK*8]=0
-    rows[o+ABOUT.STRAP*8]=style.bag&&look.civilian?look.satchel?-1-style.bag:1+style.bag:0
+    rows[o+ABOUT.STRAP*8]=look.civilian?style.bag?look.satchel?-1-style.bag:1+style.bag:0:this.plain&&look.tank?HARNESS:0
+    rows[o+ABOUT.VEST*8]=this.plain&&look.vest?1+look.vest:0
+    rows[o+ABOUT.KIT*8]=this.plain?look.kit|(look.hat&&this.fine?KIT.HAT:0):0
   }
   // The latest wounds count when there are more than the row can hold.
   hurt(wounds,o){

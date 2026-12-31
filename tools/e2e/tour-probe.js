@@ -20,6 +20,13 @@
   // to answer. This listener comes before the game's, on the same window.
   window.addEventListener('beforeunload',event=>event.stopImmediatePropagation())
 
+  // The game goes on after a bad frame and reports the error as an object, which
+  // says nothing outside the page. Write down the message and where it happened.
+  const {error}=console
+  const told=e=>e instanceof Error?e.message+' @ '+String(e.stack).split('\n').filter(l=>/:\d+:\d+/.test(l)).slice(0,4)
+    .map(l=>l.trim().replace(/^at /,'').replace(/\(?(?:file|https?):.*?:(\d+:\d+)\)?/,' $1')).join(' < '):e
+  console.error=(...list)=>error.apply(console,list.map(told))
+
   // The run on the screen. A discarded one has lost its physics.
   tour.run=()=>{
     for(let i=tour.runs.length-1;i>=0;i--){

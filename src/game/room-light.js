@@ -57,6 +57,13 @@ export function roomLight(b,f,lamps){
     const k=rooms.findIndex((o,n)=>n!==i&&o.doors.some(e=>same(d,e)))
     if(k>=0)doors[i].push({d,k})
   }})
+  // Lamps of each zone. One in a doorway shines on both sides.
+  const lit=new Map(zone.map(z=>[z,[]]))
+  for(const l of lamps)for(let k=0;k<rooms.length;k++){
+    const list=lit.get(zone[k])
+    if(list.at(-1)!==l&&near(rooms[k],l.p.x,l.p.z)<.08)list.push(l)
+  }
+  const flux=new Map([...lit].map(([z,list])=>[z,list.reduce((sum,l)=>sum.map((v,c)=>v+l.color[c]*l.power*Math.PI*[4,1,.62][l.down??1]),[0,0,0])]))
   const direct=rooms.map((_,i)=>day[i]>.004?.1:0)
   const spill=rooms.map((_,i)=>doors[i].reduce((sum,{d,k})=>sum+d.width*2.1*(day[k]+direct[k]),0)*BACK/size.get(zone[i]))
   return rooms.map((r,i)=>{
@@ -70,10 +77,8 @@ export function roomLight(b,f,lamps){
       const d=near(r,w.x,w.z)
       if(d<least){least=d;probe=w}
     }
-    const zoned=lamps.filter(l=>rooms.some((o,k)=>zone[k]===zone[i]&&near(o,l.p.x,l.p.z)<.08))
-    const flux=zoned.reduce((sum,l)=>sum.map((v,c)=>v+l.color[c]*l.power*Math.PI*[4,1,.62][l.down??1]),[0,0,0])
-    return {r,day:day[i]+spill[i],bounce:flux.map(v=>v*BACK/size.get(zone[i])),apertures,probe,
-      lamps:zoned.map(l=>({l,far:near(r,l.p.x,l.p.z)})).filter(a=>a.far<a.l.reach).sort((a,b)=>a.far-b.far).slice(0,LAMPS).map(a=>a.l)}
+    return {r,day:day[i]+spill[i],bounce:flux.get(zone[i]).map(v=>v*BACK/size.get(zone[i])),apertures,probe,
+      lamps:lit.get(zone[i]).map(l=>({l,far:near(r,l.p.x,l.p.z)})).filter(a=>a.far<a.l.reach).sort((a,b)=>a.far-b.far).slice(0,LAMPS).map(a=>a.l)}
   })
 }
 

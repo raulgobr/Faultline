@@ -188,7 +188,7 @@ test('the wall between two windows is torn, the glass itself takes no marks',t=>
     if(!b.residential)continue
     const look=x=>{
       const origin=vec(b.x+x,b.base+4*4+1.9,b.z+b.d*.5+4),hit=arena.physics.ray(origin,ahead,30)
-      return hit?.obj===b&&hit.part?.mat>=MAT.FACADE&&hit.part.mat<MAT.ROOF?{origin,hit,wall:solidWall(hit)}:null
+      return hit?.obj===b&&hit.part?.mat>=MAT.FACADE&&hit.part.mat<MAT.ROOF?{origin,hit,wall:!!solidWall(hit)}:null
     }
     for(let x=-b.w*.4;x<b.w*.4;x+=.17){
       // No pellet may stray over the edge of the window.
@@ -200,11 +200,11 @@ test('the wall between two windows is torn, the glass itself takes no marks',t=>
     if(seen.wall&&seen.glass)break
   }
   assert.ok(seen.wall&&seen.glass)
-  const marks=({hit})=>hit.tile.parts.filter(a=>a.pitting&&a.p.distanceTo(hit.p)<.12).length
+  const marks=({hit},reach)=>hit.tile.parts.filter(a=>a.mat===MAT.WOUND&&a.p.distanceTo(hit.p)<reach).length
   shoot(seen.wall.origin,ahead)
   shoot(seen.glass.origin,ahead)
-  assert.ok(marks(seen.wall)>0)
-  assert.equal(marks(seen.glass),0)
+  assert.equal(marks(seen.wall,.6),1,'one bite')
+  assert.equal(marks(seen.glass,.15),0)
 })
 
 test('a column keeps standing after five blasts',t=>{
@@ -250,6 +250,26 @@ test('a car takes about five close shots, and loses its windows and a tyre on th
   let shots=2
   while(car.fuse===undefined&&shots<9){shoot(line.origin,car.p.clone().sub(line.origin).normalize());shots++}
   assert.ok(shots>=4&&shots<=6,shots+' shots')
+})
+
+test('pellets leave holes in the paint, right on the mesh that is drawn',t=>{
+  const {arena,shoot}=city(t)
+  let car,line
+  for(car of arena.cars)if(car.kind==='car'&&!car.quay&&(line=approach(arena,car,4)))break
+  assert.ok(line)
+  const holes=()=>car.full.filter(a=>a.mat===MAT.WOUND)
+  shoot(line.origin,car.p.clone().add(vec(0,-.2,0)).sub(line.origin).normalize())
+  const first=holes()
+  assert.ok(first.length>=5&&first.length<=PELLETS,first.length+' holes')
+  for(const a of first){
+    assert.ok(Math.abs(a.p.x)<car.s.x*.5+.1&&Math.abs(a.p.y)<car.s.y*.5+.1&&Math.abs(a.p.z)<car.s.z*.5+.1)
+    // The flat side looks at the shooter.
+    const out=vec(0,0,1).applyQuaternion(a.q).applyQuaternion(car.q)
+    assert.ok(out.dot(line.origin.clone().sub(car.p))>0)
+    assert.equal(a.on.mat,MAT.CAB)
+  }
+  shoot(line.origin,car.p.clone().add(vec(0,-.2,0)).sub(line.origin).normalize(),12)
+  assert.ok(holes().length<=54,'the number of holes is limited')
 })
 
 test('light street furniture flies, and far pellets push less',t=>{

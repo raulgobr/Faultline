@@ -78,6 +78,18 @@ test('a heavier fall sounds deeper and louder than a stumble',t=>{
   assert.ok(hard.level>light.level*2&&hard.rate<light.rate)
 })
 
+test('a gun on a deck is deeper than a rifle, and who grows weak groans more softly',t=>{
+  const {audio,run}=stage(t),heard=(kind,size)=>{
+    audio.play(kind,near.clone(),size)
+    const [a]=run(.1)
+    run(4)
+    return {level:a.level,rate:Math.min(...a.parts.map(p=>p.base)),sources:a.parts.length}
+  }
+  const rifle=heard('rifle',1),deck=heard('rifle',3),strong=heard('groan',1),weak=heard('groan',.5)
+  assert.ok(deck.level>rifle.level*1.5&&deck.rate<rifle.rate*.75&&rifle.sources===1)
+  assert.ok(weak.level<strong.level*.6&&weak.rate<strong.rate)
+})
+
 test('the injured are not heard more often than every few seconds',t=>{
   const {audio,run}=stage(t)
   let heard=0

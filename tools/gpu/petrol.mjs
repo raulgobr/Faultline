@@ -33,7 +33,8 @@ const step=code=>({eval:`(()=>{const {arena}=run,s=run.stations[run.k??0];${code
 const report='return {time:+arena.time.toFixed(2),active:arena.active.size,rubble:arena.rubble.size,fires:run.fx.fires.length,sprites:run.fx.sprites.length,alive:s.alive}'
 const film=(name,spot,fov)=>({shot:name+'-'+spot.replace(/\d/,''),spot,fov})
 const eyes=`run.k=K;const s0=run.stations[K],put=(n,e,t)=>run.spots[n]={eye:s0.at(e).toArray(),target:s0.at(t).toArray()};
-  put('near'+K,[-19,3.4,30],[1,4.6,0]);put('high'+K,[-44,38,58],[4,9,-2]);put('far'+K,[-30,1.8,95],[3,14,-2]);put('jet'+K,[-7,1.7,14.6],[-.6,2.6,7]);
+  put('near'+K,[-26,3,40],[3,7.5,0]);put('high'+K,[-28,31,50],[4,7,-2]);put('jet'+K,[-7,1.7,14.6],[-.6,2.6,7]);
+  put('wide'+K,[-26,3,63],[6,17,-2]);put('back'+K,[34,9,-34],[2,6,2]);put('quay'+K,[-125,26,-50],[4,22,0]);run.spots['start'+K]={eye:[3,66,96],target:s0.at([4,12,0]).toArray()};
   s0.at(e=>e);return 1`
 const blow=(K,moments,extra=[])=>[
   {eval:setup},{eval:`(()=>{const {arena}=run;${eyes.replaceAll('K',K).replace('s0.at(e=>e);','')}})()`},{tick:4},
@@ -41,7 +42,15 @@ const blow=(K,moments,extra=[])=>[
   {tick:45},film('t-burn1','jet'+K,58),film('t-burn1','near'+K,60),
   {tick:130},film('t-burn2','jet'+K,58),film('t-burn2','near'+K,60),
   step(`while(s.alive)lab.tick(1);${report}`),
-  ...moments.flatMap(([name,ticks])=>[...ticks?[{tick:ticks}]:[],step(report),film(name,'near'+K,62),film(name,'high'+K,54),film(name,'far'+K,60)]),
+  ...moments.flatMap(([name,ticks])=>[...ticks?[{tick:ticks}]:[],step(report),film(name,'near'+K,66),film(name,'high'+K,56),film(name,'quay'+K,50),film(name,'back'+K,64)]),
   ...extra
 ]
-export const petrolfire=blow(0,[['t00.0',0],['t00.1',6],['t00.3',12],['t00.8',30],['t02.0',72],['t05.0',180],['t15.0',600]])
+export const petrolfire=blow(0,[['t00.0',0],['t00.1',6],['t00.3',12],['t00.8',30],['t02.0',72],['t05.0',180],['t15.0',600]],[
+  {eval:`(()=>{const s=run.stations[0],put=(n,e,t)=>run.spots[n]={eye:s.at(e).toArray(),target:s.at(t).toArray()};
+    put('pit0',[-9,13,20],[8,-1,-2]);put('rim0',[1,2.2,9],[9,-1,-2]);put('house0',[-10,2,8],[4,11,48]);put('house1',[0,3,-16],[45,9,0]);return 1})()`},
+  {tick:1500},shot('pit',0,62),shot('rim',0,70),shot('high',0,56),
+  {tick:1500},{shot:'late-pit',spot:'pit0',fov:62},{shot:'late-house',spot:'house0',fov:70},{shot:'late-side',spot:'house1',fov:70},{shot:'late-high',spot:'high0',fov:56}
+])
+// One look at the forecourt after the fire, from close above.
+export const petrolsoot=[...petrolfire.slice(0,3),{eval:`(()=>{const s=run.stations[0];run.spots.pit0={eye:s.at([-9,13,20]).toArray(),target:s.at([8,-1,-2]).toArray()};run.spots.top0={eye:s.at([-30,38,34]).toArray(),target:s.at([6,0,2]).toArray()}
+  run.arena.activate(s.pieces.filter(o=>o.role==='pump')[1]);s.due=run.arena.time+.2;return 1})()`},{tick:900},shot('pit',0,62),shot('top',0,60)]

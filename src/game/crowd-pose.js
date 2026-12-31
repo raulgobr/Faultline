@@ -3,10 +3,10 @@ import {newFoot,displayWalk} from './crowd-motion.js'
 import {gait,measure,footfall} from './crowd-gait.js'
 import {manner} from './crowd-manner.js'
 import {attitude,glimpse,gesture,cough,chance,RIGHT,SQUAT,TILT,LEAN,TWIST,NOD,GAZE,SHRUG,KNEEL,FLOOR,PHONE,REST} from './crowd-attitude.js'
-import {fright,frighten} from './crowd-fright.js'
+import {fright,frighten,compose} from './crowd-fright.js'
 import {hinge,within,soften,draw} from './crowd-limbs.js'
 import {outfit} from './crowd-outfit.js'
-import {lower} from './soldier-pose.js'
+import {lower as takeCover} from './soldier-pose.js'
 export {hinge,within}
 
 // Where every joint of a standing, walking or running person is. Positions are
@@ -74,7 +74,9 @@ const g={stride:0,run:0,wound:null,hurtSide:1,start:null,weight:0,guard:0,flinch
   jump:0,cycle:0,speed:0,seated:0,brace:0,cower:0,still:0,hip:0,hipYaw:0,hipRoll:0,tilt:0,twist:0,lean:0,shrug:0,
   st:0,ct:1,sl:0,cl:1,sw:0,cw:1,neckX:0,neckY:0,neckZ:0,headX:0,headY:0,headZ:0,gaze:0,nod:0,cant:0,
   far:false,plain:false,reach:.5,beat:0,lag:0,floor:0,rise:0,jolt:0,turn:0,push:0,cough:0,phone:0,hand:-1,bend:0,aside:0,raised:false,now:0,q:null,who:null}
-let mind=null
+// The state of mind of somebody who is only seen from far away.
+const CALM={fear:0,nod:0}
+let mind=CALM
 
 // Everything that has happened to this person: a wound, a landing, fear.
 function condition(a){
@@ -100,7 +102,7 @@ function condition(a){
   g.rise=fright.up
   g.jolt=fright.jolt
   g.bend=g.aside=0
-  if(a.soldier)lower(a,g)
+  if(a.soldier)takeCover(a,g)
 }
 // The body rises over the standing leg and dips in between. In a run it is
 // the other way round. The hip above the lifted foot drops, and the leg that
@@ -246,6 +248,9 @@ function distant(pose,who){
 // Everything else that a pose can be made of is at rest.
 function clear(){
   g.plain=true
+  mind=CALM
+  compose()
+  g.turn=g.cough=0
   g.wound=g.start=null
   g.q=REST
   g.raised=false
@@ -256,6 +261,7 @@ function clear(){
 export function stance(a,pose,look,far=false){
   const {style}=a,who=g.who=manner(style)
   if(far&&ordinary(a)){
+    g.now=a.clock?a.clock.now:clock.time
     measure(pose.speed,who)
     return distant(pose,who)
   }

@@ -101,9 +101,11 @@ const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
 
 // When to breathe, how fast and how loud. `fright` comes from hits.
 export class Breath{
-  constructor(){this.tempo={tempo:1};this.reset()}
+  constructor(){this.tempo={tempo:1};this.worn=0;this.reset()}
+  // A look at the map is no reason to notice the breath anew, so the time for
+  // which the mask has been worn stays.
   reset(){
-    this.worn=this.effort=this.fright=0
+    this.effort=this.fright=0
     this.time=this.due=null
     this.out=false
   }
@@ -118,7 +120,9 @@ export class Breath{
     this.time=t
     this.fright=Math.max(0,this.fright-dt/9)
     if(!player?.mask){
-      if(this.due!==null){this.worn=0;this.due=null;this.out=false}
+      this.worn=0
+      this.due=null
+      this.out=false
       this.effort=ease(this.effort,this.fright,dt,2)
       return false
     }
@@ -133,8 +137,9 @@ export class Breath{
     const {effort}=this,fresh=limit((SETTLED-this.worn)/(SETTLED-NOTICED),0,1)
     this.tempo.tempo=(1+.55*effort)*random(.97,1.03)
     ear.play(this.out?'breathOut':'breathIn',null,(LEFT+(1-LEFT)*fresh)*(1+.8*effort)*random(.9,1.08),this.tempo)
-    // A rest follows each breath out. Someone who runs does not rest.
-    this.due=t+(this.out?1.35+1.45*(1-effort)*random(.8,1.2):1.28)/this.tempo.tempo
+    // A rest follows each breath out. Someone who runs does not rest. In slow
+    // motion a breath takes longer, like every other sound.
+    this.due=t+(this.out?1.35+1.45*(1-effort)*random(.8,1.2):1.28)/this.tempo.tempo/finite(ear.voices?.rate,1)
     this.out=!this.out
     return true
   }

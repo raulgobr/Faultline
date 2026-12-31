@@ -189,8 +189,11 @@ export const folk={
     if(s.size>7)s.take('slam',{level:.16*hard,rate:1.35})
   }},
   // Few and far between. Many people may lie hurt, and a street full of
-  // groans would sound like a farce.
-  groan:{gate:2.6,sources:1,most:2,fade:.5,send:.25,loud:()=>.16,play(s){s.take('groans',{level:.21,rate:random(.96,1.04)})}},
+  // groans would sound like a farce. `size` is the strength that is left.
+  groan:{gate:2.6,sources:1,most:2,fade:.5,send:.25,loud:size=>.16*limit(size,.4,1),play(s){
+    const left=limit(s.size,.4,1)
+    s.take('groans',{level:.21*left,rate:(.88+.12*left)*random(.96,1.04)})
+  }},
   // `size` is how many people take fright. One of them calls out, a crowd is
   // heard as a crowd.
   panic:{gate:1.55,sources:2,fade:.8,send:.5,loud:()=>.2,play(s){

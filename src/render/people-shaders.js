@@ -2,6 +2,7 @@ import {frameBlock,mathGLSL,surfaceGLSL,KIND} from './glsl.js'
 import {finishGLSL} from './materials/finish.js'
 import {powderGLSL} from './materials/ground.js'
 import {bodyGLSL} from './materials/people.js'
+import {gearLiftGLSL,gearGLSL} from './materials/people-gear.js'
 import {REACH,FINISH} from './people-model.js'
 import {ABOUT} from '../game/crowd-bones.js'
 
@@ -56,8 +57,8 @@ flat in float coverage;
 void main(){${fading}}
 `
 const varyings=way=>['vec3 w','vec3 n','vec3 local','vec2 uv','vec4 spin','vec4 then','vec3 share','float bending','vec4 worn'].map(v=>`${way} ${v};`).join('\n')+
-  ['int row','float finish','vec3 tint','float seed','float track','float coverage','float dust','float known','float hurt','float strap','vec3 webbing'].map(v=>`\nflat ${way} ${v};`).join('')
-export const bodyVertex=boneGLSL+`
+  ['int row','float finish','vec3 tint','float seed','float track','float coverage','float dust','float known','float hurt','float strap','vec3 webbing','vec3 armour','int kit'].map(v=>`\nflat ${way} ${v};`).join('')
+export const bodyVertex=boneGLSL+gearLiftGLSL+`
 uniform sampler2D bonesThen;
 uniform float linked; // 1 while bonesThen holds the picture before this one
 ${varyings('out')}
@@ -73,6 +74,26 @@ void main(){
   vec3 rest=position.xyz*${REACH.toFixed(4)};
   local=rest;
   uv=st;
+  // Nobody goes barefoot: a foot that shows through its shoe is painted as one.
+  if(finish==${FINISH.SKIN}.&&(bone.x==13.||bone.x==16.))finish=${FINISH.SHOES}.;
+  tint=vec3(1.);
+  int what=finish==${FINISH.SKIN}.?SKIN:finish==${FINISH.HAIR}.?HAIR:finish==${FINISH.COAT}.?COAT:finish==${FINISH.LEGS}.?LEGS:finish==${FINISH.SHOES}.?SHOES:-1;
+  if(what>=0)tint=pigment(about(what,row));
+  // Gear lies on the trunk alone, not on the arms beside it.
+  kit=int(about(KIT,row));
+  strap=about(STRAP,row);
+  webbing=pigment(max(0.,abs(strap)-1.));
+  float vest=about(VEST,row);
+  armour=vest>0.?pigment(vest-1.):vec3(-1.);
+  worn=vec4(rest-joint[0].xyz,0.);
+  for(int i=0;i<4;i++)if(bone[i]<3.5)worn.w+=weight[i];
+  if(kit!=0||vest>0.)rest+=normal*liftOf(worn.xyz,worn.w,kit,vest>0.);
+  // A hat presses the hair down, and gloves are hands in leather.
+  if((kit&HAT)!=0&&finish==${FINISH.HAIR}.){vec3 up=rest-joint[4].xyz;rest-=up*.2*smoothstep(-.01,.035,up.y);}
+  if((kit&GLOVES)!=0&&finish==${FINISH.SKIN}.&&(bone.x==7.||bone.x==10.)){
+    finish=${FINISH.SHOES}.;
+    tint=(kit&BLUE)!=0?vec3(.2,.42,.62):vec3(.13,.13,.125);
+  }
   w=bent(bonesNow,row,rest,build);
   // One turn for the normal and for patterns that lie on the body.
   vec4 first=texelFetch(bonesNow,ivec2(int(bone.x+.5)*2+1,row),0),q=first*weight.x;
@@ -83,14 +104,6 @@ void main(){
   spin=normalize(q);
   n=spun(spin,normal);
   bending=1.-weight.x;
-  tint=vec3(1.);
-  int what=finish==${FINISH.SKIN}.?SKIN:finish==${FINISH.HAIR}.?HAIR:finish==${FINISH.COAT}.?COAT:finish==${FINISH.LEGS}.?LEGS:finish==${FINISH.SHOES}.?SHOES:-1;
-  if(what>=0)tint=pigment(about(what,row));
-  // The straps of a bag lie on the trunk alone, not on the arms beside it.
-  strap=about(STRAP,row);
-  webbing=pigment(max(0.,abs(strap)-1.));
-  worn=vec4(rest-joint[0].xyz,0.);
-  for(int i=0;i<4;i++)if(bone[i]<3.5)worn.w+=weight[i];
   seed=about(SEED,row);
   dust=about(DUST,row);
   coverage=about(COVERAGE,row);
@@ -118,7 +131,7 @@ void main(){
 export const bodyFragment=frameBlock+mathGLSL+surfaceGLSL+varyings('in')+`
 uniform sampler2D bonesNow,wear,historyMap;
 vec3 N,V;
-`+finishGLSL+powderGLSL+bodyGLSL+`
+`+finishGLSL+powderGLSL+gearGLSL+bodyGLSL+`
 void main(){
   ${fading}
   N=normalize(n);
