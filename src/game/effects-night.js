@@ -75,8 +75,10 @@ function headlamps(fx,arena,view,dark){
   const look=o=>{if(shines(o))keep(o,(o.p.x-x)**2+(o.p.y-y)**2+(o.p.z-z)**2)}
   arena.cars?.forEach(look)
   for(const u of arena.response?.units??[])if(u.wheels?.length&&u.kind!=='helicopter'&&u.kind!=='fighter')look(u)
-  for(const {o,d} of nearest){
+  for(const n of nearest){
+    const {o,d}=n
     if(!o)continue
+    n.o=null      // this list outlives the city
     const {p,q}=displayed(o,view),fade=Math.min(1,3-3*Math.sqrt(d)/NEAR)
     FRONT.set(0,-o.s.y*.1,-o.s.z*.5-.12).applyQuaternion(q).add(p)
     way.copy(DIPPED).applyQuaternion(turn.copy(q))

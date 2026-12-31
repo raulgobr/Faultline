@@ -264,6 +264,7 @@ function releaseRun(){
   capture.cancel()
   targets.releaseRun()
   map.releaseRun()
+  audio.releaseRun()
   if(arena)graphics.releaseRun()
   arena?.dispose()
   run=arena=player=device=fx=null
