@@ -1,11 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
-import {Physics,stepSize as dt} from '../src/game/physics.js'
+import {Physics,stepSize as dt,halfExtent} from '../src/game/physics.js'
 import {createSystems,hearSystems,closeSystems} from '../src/game/systems.js'
 import {Player} from '../src/game/player.js'
 import {Crowd} from '../src/game/crowd.js'
-import {vec} from '../src/game/common.js'
+import {vec,UP} from '../src/game/common.js'
 import {PLATFORM,RAIL,SPANS,ahead,spanAt} from '../src/game/viaduct-route.js'
 import {BOGIE,LONG,MIDDLE,SPACING} from '../src/game/train-model.js'
 import {members} from '../src/game/viaduct.js'
@@ -170,6 +170,22 @@ test('a broken column brings down the girder and both spans on it, and a train f
   run(6)
   const car=line.trains[0].cars[0]
   assert.ok(!car.rail&&car.p.y<RAIL,`it is at ${car.p.y} m`)
+})
+
+test('spans without their girder come down to the street all around the loop',t=>{
+  const {arena,run}=scene(t),steel=i=>block(arena,Math.floor(i/4)).ids
+  const cuts=[2,8,14,20,25,31,37,43]
+  for(const [k,i] of cuts.entries()){
+    const column=steel(i).get((k%2?'l':'r')+i)
+    arena.structures.strike(column,900,column.p.clone(),vec(k%2?1:-1,0,0))
+  }
+  run(5)
+  // Two tight ones once held each other up like an arch.
+  const up=cuts.flatMap(i=>[(i+47)%48,i]).filter(i=>{
+    const w=steel(i).get('s'+i).wreck
+    return w?.body&&w.p.y-halfExtent(w.s,w.q,UP)>1.5
+  })
+  assert.deepEqual(up,[],'still up there')
 })
 
 test('the last span of one structure goes down with the girder of the next',t=>{
