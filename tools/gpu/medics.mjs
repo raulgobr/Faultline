@@ -85,6 +85,7 @@ const casualties=`(async()=>{
     run.hurt.push(a)
     lab.tick(2)
     wound(a,.2,1.4)
+    a.panic=0
     return [a.injury?.severity,a.p.x.toFixed(1),a.p.z.toFixed(1)]
   }
   return [run.hurt[0].injury.severity,crowd.people.length]
@@ -111,6 +112,7 @@ export const rescue=[
   ...beside('rescue-lying',last+'&&c.litter.load','run.seen.litter.p',50,{back:-.7,aside:1.1,up:2.5,low:.5,past:0},56),
   ...beside('rescue-roll',last+'&&c.job===c.roll','run.seen.litter.p',90,{back:3,aside:2.6}),
   {eval:'run.limps()'},
+  ...beside('rescue-wait','run.hurt[1].act&&!run.hurt[1].partner','run.hurt[1].p',70,{back:-2.3,aside:1.3,up:1.35,low:.6,past:0}),
   ...behind('rescue-load',last+'&&c.job===c.load&&c.slide>.12',0,2.6,1.8,8.8),
   ...behind('rescue-loaded',last+'&&c.job===c.load&&c.slide>.9',0,1.2,1.75,6.4,0,1.2,2),
   ...beside('rescue-walk','c.job===c.walk&&c.guest===run.hurt[1]','run.hurt[1].p',60,{back:-3.2,aside:1.4}),

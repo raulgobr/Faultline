@@ -234,7 +234,10 @@ function recover(r,skid,p,near,dt){
 function protectCrew(arena,u,near,planning){
   const crowd=arena.crowd
   if(!crowd)return true
-  if(crowd.disembarking?.has(u))return false
+  // While nobody has got out, as on a bridge where there is no room for it, the
+  // brakes need not wait for them.
+  const job=crowd.disembarking?.get(u)
+  if(job&&(job.i!==0||job.opened!==undefined))return false
   let clear=true
   const radius=planning?53:Math.max(16,1.8*u.speed+u.route.half)
   const guard=a=>{

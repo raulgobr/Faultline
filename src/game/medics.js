@@ -1,5 +1,6 @@
 import {vec,UP,clamp} from './common.js'
 import {onLand} from './world.js'
+import {MOOD,begin} from './crowd-mood.js'
 import {Care,needsHelp,isGrave,REACH} from './medic-duty.js'
 import {newShroud} from './medic-gear.js'
 import {berth} from './medic-way.js'
@@ -23,6 +24,9 @@ const BODIES=14,AGE=8
 // for which whoever is bandaged already waits while one is on its way.
 const HOPE=15
 const SHEETS=12,LOOK=.5
+// Seconds for which somebody who limps goes on waiting once no ambulance is
+// there for them any more. Nobody sits down below this height, on the roadway.
+const RESTS=2.5,CURB=.1
 // Seconds for which somebody lies on a stretcher that was left behind.
 const ABANDONED=120
 // How far away paramedics take notice of these. In metres.
@@ -116,6 +120,7 @@ export class Medics{
         if(!this.reached(a.p)&&(!s.next||!a.dead&&(s.next.dead||isGrave(a))))s.next=a
         if(!a.dead){
           s.hurt++
+          if(a.role==='civilian'&&!isGrave(a))this.rest(a)
           const {injury}=a,until=crowd.time+HOPE
           if(s.helped&&injury?.dies<until)injury.dies=until
           if(s.crews&&injury?.leaves<until)injury.leaves=until
@@ -130,6 +135,23 @@ export class Medics{
     for(let i=sites.length-1;i>=0;i--){
       const s=sites[i]
       if(!s.crews&&(t>s.last+KEEP*(s.hurt?3:1)&&!s.sheets||!this.wanted(s)))sites.splice(i,1)
+    }
+  }
+  // Down on one knee until it is their turn. Whoever is frightened gets up and
+  // runs, see alarm() in the crowd.
+  rest(a){
+    if(a.partner||a.escort||a.panic>0||a.crossing||a.down>0||a.injury?.pause>0||a.act&&a.act!==MOOD.FALLEN)return
+    for(const c of this.crews){
+      if(!c.expects(a))continue
+      if(!a.act){
+        if(a.p.y<CURB)return
+        begin(a,MOOD.FALLEN,RESTS,c.u.p)
+      }
+      a.wait=Math.max(a.wait,RESTS)
+      // Only for a crew on the spot, or one ambulance after the other would come
+      // to somebody whom nobody gets to.
+      if(c.phase===c.working)a.limpUntil=Math.max(a.limpUntil,this.arena.crowd.time+RESTS)
+      return
     }
   }
   // Whoever lies on a stretcher that was left behind needs another crew. If
