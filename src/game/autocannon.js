@@ -35,9 +35,9 @@ export function fireRound(arena,origin,dir){
 
 export const facing=(hit,dir)=>hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
 export const bayAt=hit=>hit.tile?.alive && hit.row ? hit : nearestTile(hit.obj,hit.p)
-// One round into a facade, or a share of one. Returns true once the bay
-// behind it is gone.
-export function bore(arena,hit,dir,amount=1){
+// One round into a facade, or a share of one that leaves its own `mark`.
+// Returns true once the bay behind it is gone.
+export function bore(arena,hit,dir,amount=1,mark=markColumn){
   const {p,obj}=hit
   const picked=bayAt(hit)
   if(!picked)return true
@@ -49,7 +49,7 @@ export function bore(arena,hit,dir,amount=1){
     arena.rebuild()
   }else{
     obj.paint=(obj.paint||0)+1
-    if(markColumn(hit,tile,dir)){
+    if(mark(hit,tile,dir)){
       row.pitted=true
       obj.boreRevision=(obj.boreRevision||0)+1
       arena.changed.add(obj)
@@ -142,7 +142,8 @@ export function advanceRound(arena,shot,dt){
   }
   if(hit){
     markStrike(arena,hit.p,hit.obj)
-    strike(arena,hit,dir)
+    // The shell of a deck gun does the work of two rounds.
+    for(let i=shot.heft??1;i>0;i--)strike(arena,hit,dir)
     return false
   }
   shot.p.addScaledVector(shot.v,dt)

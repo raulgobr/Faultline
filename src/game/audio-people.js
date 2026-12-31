@@ -1,5 +1,5 @@
 import {TAU,limit,random} from './audio-space.js'
-import {MID,rand,white,pole,ring,burst,wander,drive,finish} from './audio-paint.js'
+import {MID,rand,white,pole,ring,burst,hiss,wander,drive,finish} from './audio-paint.js'
 
 // Human voices, breath and bodies. A voice is synthesised the way it is made:
 // the vocal folds open and snap shut, air hisses through the gap, and the
@@ -31,6 +31,44 @@ function along(points,u){
   }
   return last[1]
 }
+// Sound is made in short blocks, each by a few small loops that run over and
+// over. The mouth and the pitch move from block to block.
+const BLOCK=48,air=new Float64Array(BLOCK)
+// The vocal folds. Air speeds up while they part and stops dead when they
+// meet. What leaks through the gap hisses.
+function vibrate(v,n,step,volume,hiss){
+  const {open,soft,rough,folds}=v
+  let {phase,beat,push,bend,tilt}=v
+  for(let i=0;i<n;i++){
+    phase+=step*bend
+    if(phase>=1){
+      phase-=Math.floor(phase)
+      beat^=1
+      bend=1+(.009+.028*rough)*white()
+      push=(1+(.05+.12*rough)*white())*(beat?1-.55*rough:1)
+    }
+    const x=phase/open
+    tilt+=((x<1?x*(2-3*x):0)*push-tilt)*soft
+    air[i]=volume*(tilt*folds*1.6+hiss*white()*(x<1?.62:.3))
+  }
+  v.phase=phase;v.beat=beat;v.push=push;v.bend=bend;v.tilt=tilt
+}
+// One resonance of throat and mouth.
+function resonate(f,n){
+  const {a,b,c}=f
+  let {y,z}=f
+  for(let i=0;i<n;i++){
+    const next=a*air[i]+b*y+c*z
+    z=y
+    air[i]=y=next
+  }
+  f.y=y;f.z=z
+}
+function tune(f,hz,wide,rate){
+  f.c=-Math.exp(-TAU*wide/rate)
+  f.b=2*Math.exp(-Math.PI*wide/rate)*Math.cos(TAU*Math.min(rate*.46,hz)/rate)
+  f.a=1-f.b-f.c
+}
 // Adds one utterance.
 //   pitch   [share, hertz] points        mouth   [share, vowel] points
 //   loud    [share, level] points        breath  [share, level] of hiss
@@ -39,43 +77,20 @@ function along(points,u){
 //   throat  1 for a man, about 1.17 for a woman
 //   folds   0 for breath alone
 export function utter(out,start,rate,{length,pitch,mouth,loud,breath,effort=.4,rough=.1,throat=1,folds=1,level=1}){
-  const n=Math.min(out.length-start,Math.floor(length*rate))
-  const tract=WIDTH.map(()=>({a:0,b:0,c:0,y:0,z:0})).filter((_,k)=>k<3||UPPER[k-3]*throat<rate*.46)
-  const shapes=mouth.map(([at,vowel])=>[at,VOWELS[vowel]])
-  const sway=wander(5.2,rate),drift=wander(2.1,rate),open=.68-.24*effort,soft=pole(1500+6500*effort,rate)
-  let phase=1,hz=100,beat=0,push=1,tilt=0,volume=0,hiss=0,bend=1
-  for(let i=0;i<n;i++){
-    if(i%48===0){
-      const u=i/n
-      volume=along(loud,u)
-      hiss=along(breath,u)
-      hz=along(pitch,u)*(1+.022*sway(48)+.03*drift(48))
-      tract.forEach((f,k)=>{
-        const rise=k<3?along(shapes.map(([at,v])=>[at,v[k]]),u):UPPER[k-3]
-        // A shout tightens the throat, and the upper resonances carry further.
-        const centre=Math.min(rate*.46,rise*throat*(k?1:1+.12*effort)),wide=WIDTH[k]*(1+.5*hiss)*(k>1?1.15-.55*effort:1)
-        f.c=-Math.exp(-TAU*wide/rate)
-        f.b=2*Math.exp(-Math.PI*wide/rate)*Math.cos(TAU*centre/rate)
-        f.a=1-f.b-f.c
-      })
+  const n=Math.min(out.length-start,Math.floor(length*rate)),sway=wander(5.2,rate),drift=wander(2.1,rate)
+  const cords={open:.68-.24*effort,soft:pole(1500+6500*effort,rate),rough,folds,phase:1,beat:0,push:1,bend:1,tilt:0}
+  const tract=WIDTH.map((wide,k)=>({wide,a:0,b:0,c:0,y:0,z:0,hz:k<3?0:UPPER[k-3]*throat,
+    moves:k<3?mouth.map(([at,vowel])=>[at,VOWELS[vowel][k]]):null})).filter(f=>f.hz<rate*.46)
+  for(let at=0;at<n;at+=BLOCK){
+    const u=at/n,size=Math.min(BLOCK,n-at),hiss=along(breath,u),hz=along(pitch,u)*(1+.022*sway(BLOCK)+.03*drift(BLOCK))
+    vibrate(cords,size,hz/rate,along(loud,u),hiss)
+    for(let k=0;k<tract.length;k++){
+      const f=tract[k]
+      // A shout tightens the throat, and the upper resonances carry further.
+      tune(f,f.moves?along(f.moves,u)*throat*(k?1:1+.12*effort):f.hz,f.wide*(1+.5*hiss)*(k>1?1.15-.55*effort:1),rate)
+      resonate(f,size)
     }
-    phase+=hz*bend/rate
-    if(phase>=1){
-      phase-=Math.floor(phase)
-      beat^=1
-      bend=1+(.009+.028*rough)*white()
-      push=(1+(.05+.12*rough)*white())*(beat?1-.55*rough:1)
-    }
-    // Air speeds up while the folds part and stops dead when they meet.
-    const x=phase/open,flow=x<1?x*(2-3*x):0
-    tilt+=(flow*push-tilt)*soft
-    let y=volume*(tilt*folds*1.6+hiss*white()*(x<1?.62:.3))
-    for(const f of tract){
-      const next=f.a*y+f.b*f.y+f.c*f.z
-      f.z=f.y;f.y=next
-      y=next
-    }
-    out[start+i]+=y*level
+    for(let i=0;i<size;i++)out[start+at+i]+=air[i]*level
   }
 }
 // Air through an open mouth, without the folds.
@@ -138,9 +153,9 @@ export const voices={
     finish(out,rate,.95,.05)
   }},
   // Several people at once, some way off. They do not start together.
-  cries:{count:3,seconds:2.1,rate:MID,paint(out,rate){
+  cries:{count:3,seconds:1.8,rate:MID,paint(out,rate){
     const first=Math.floor(rand(0,raised.length))
-    for(let n=0;n<4;n++){
+    for(let n=0;n<3;n++){
       const voice=vary(raised[(first+n*2)%raised.length],rand(.86,1.12))
       utter(out,at(n*.27+rand(.01,.2),rate),rate,{...voice,level:rand(.35,1)})
     }
@@ -159,13 +174,8 @@ export const voices={
     land(0,rand(62,80),1)
     land(rand(.055,.1),rand(105,150),rand(.35,.6))
     land(rand(.13,.24),rand(120,190),rand(.15,.34))
-    const k=pole(2600,rate),low=pole(700,rate),fold=wander(34,rate)
-    let a=0,b=0
-    for(let i=0;i<out.length;i++){
-      const t=i/rate
-      a+=(white()-a)*k;b+=(a-b)*low
-      out[i]+=(a-b)*.24*(.6+.4*fold(1))*(Math.exp(-t/.07)+.5*Math.exp(-(((t-.17)/.05)**2)))
-    }
+    const fold=wander(34,rate)
+    hiss(out,0,out.length,rate,700,2600,.24,u=>(.6+.4*fold(32))*(Math.exp(-u*8.6)+.5*Math.exp(-(((u-.28)/.083)**2))))
     drive(out,1.6)
     finish(out,rate)
   }}
@@ -180,9 +190,11 @@ export const folk={
   }},
   // Few and far between. Many people may lie hurt, and a street full of
   // groans would sound like a farce.
-  groan:{gate:2.1,sources:1,most:2,fade:.5,send:.25,loud:()=>.2,play(s){s.take('groans',{level:.27,rate:random(.96,1.04)})}},
-  call:{gate:1.3,sources:1,most:2,fade:.4,send:.55,loud:()=>.26,play(s){s.take('calls',{level:.3,rate:random(.95,1.05)})}},
-  panic:{gate:1.55,sources:2,fade:.8,send:.45,loud:()=>.2,play(s){
-    s.take('cries',{level:.3,rate:random(.95,1.05)})
+  groan:{gate:2.6,sources:1,most:2,fade:.5,send:.25,loud:()=>.16,play(s){s.take('groans',{level:.21,rate:random(.96,1.04)})}},
+  // `size` is how many people take fright. One of them calls out, a crowd is
+  // heard as a crowd.
+  panic:{gate:1.55,sources:2,fade:.8,send:.5,loud:()=>.2,play(s){
+    if(s.size<4)s.take('calls',{level:.21,rate:random(.95,1.05)})
+    else s.take('cries',{level:.24,rate:random(.95,1.05)})
   }}
 }

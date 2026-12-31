@@ -1,6 +1,7 @@
 import {vec,rot,part,suiteAddress,ID,MAT as M,H} from './common.js'
 import {intactParts} from './district.js'
 import {foundationParts} from './ruin-model.js'
+import {castStorey} from './window-holes.js'
 
 const leftWall=rot(0,-Math.PI*.5),rightWall=rot(0,Math.PI*.5),backWall=rot(0,Math.PI)
 const longest=a=>Math.max(a.s.x,a.s.y,a.s.z)
@@ -72,11 +73,18 @@ export function towerModel(batch,b,level){
 }
 
 // Closed storeys cast one solid shadow. A broken floor gets the actual
-// remaining panels and slab bays so sunlight can pass through its holes.
-export function towerCasters(batch,b){
+// remaining panels and slab bays so sunlight can pass through its holes. One
+// that stands open to the player lets it in through the windows. `open` lists
+// those storeys of all towers.
+export function towerCasters(batch,b,open=[]){
+  const rooms=new Map()
+  for(const s of open)if(s.b===b&&s.made)rooms.set(s.row,s)
   for(let k=0;k<b.rows.length;){
     const row=b.rows[k]
-    if(row.scar){
+    if(rooms.has(row)){
+      castStorey(batch,b,rooms.get(row))
+      k++
+    }else if(row.scar){
       for(const t of row.tiles)if(t.alive){
         batch.add('box',t.slab.p,t.slab.s)
         for(const a of t.parts)if(a.mat>=10&&a.mat<16||a.pillar)batch.add('box',a.p,a.s,a.q)
@@ -84,7 +92,7 @@ export function towerCasters(batch,b){
       k++
     }else{
       const start=k
-      while(k<b.rows.length&&!b.rows[k].scar)k++
+      while(k<b.rows.length&&!b.rows[k].scar&&!rooms.has(b.rows[k]))k++
       batch.add('box',vec(b.x,b.base+(k+start)*H*.5,b.z),vec(b.w,H*(k-start),b.d))
     }
   }

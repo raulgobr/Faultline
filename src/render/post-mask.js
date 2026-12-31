@@ -24,9 +24,17 @@ vec3 glowOf(float t){
   c=mix(c,vec3(1.35,.72,.2),smoothstep(.45,.78,t));
   return mix(c,vec3(1.9,1.5,.92),smoothstep(.76,1.,t));
 }
-// One vehicle: engine, wheels as fast as they roll, and a mild hull.
-float vehicleHeat(vec3 world){
-  vec4 h=vec4(world,1.);
+// Skin is hottest, clothes let less through, hair and gear least. Where a body
+// turns away from the eye it looks cooler, which is what makes it round. The
+// materials in materials/people.js differ in their reflectance.
+float personHeat(Pixel p,float facing){
+  float cover=p.f0.x<.0313?1.:p.f0.x<.0357?.7:.54;
+  return cover*(.46+.54*facing)*(.6+.4*p.ao);
+}
+// Vehicles: an engine behind its grille, wheels as warm as they roll fast, and
+// a hull that is only warm on armour and wrecks.
+float vehicleHeat(Pixel p){
+  vec4 h=vec4(p.world,1.);
   float t=0.;
   for(int i=0;i<bodies;i++){
     int o=i*${ROWS};
@@ -34,20 +42,26 @@ float vehicleHeat(vec3 world){
     vec3 q=vec3(dot(body[o],h),dot(body[o+1],h),dot(body[o+2],h));
     if(any(greaterThan(abs(q),size.xyz+.35)))continue;
     vec4 engine=body[o+4],wheel=body[o+5];
-    vec3 e=vec3(q.x/(size.x*1.15),(q.y-engine.x)/engine.z,(q.z-engine.y)/engine.z);
-    t=max(t,max(size.w,engine.w*exp(-1.5*dot(e,e))));
+    vec3 e=vec3(q.x/(size.x*1.05),(q.y-engine.x)/engine.z,(q.z-engine.y)/engine.z);
+    float grille=max(0.,sign(engine.y)*dot(body[o+2].xyz,p.normal));
+    float spots=.5+.5*sin(q.x*4.7+2.*sin(q.z*2.3))*sin(q.y*5.1+1.7*sin(q.x*1.9+q.z));
+    t=max(t,max(size.w*(.55+.45*spots),engine.w*exp(-1.7*dot(e,e))*(.74+.36*grille)));
     // A belt is as warm as its whole length, a tyre only by itself.
-    float along=wheel.x<0.?max(0.,max(wheel.y-q.z,q.z-wheel.z)):min(abs(q.z-wheel.y),abs(q.z-wheel.z));
-    float out_=length(vec2(max(0.,q.y+size.y-.36),along)),beside=step(abs(wheel.x)-.32,abs(q.x));
-    if(wheel.x!=0.)t=max(t,wheel.w*beside*smoothstep(.52,.26,out_));
+    bool belt=wheel.x<0.;
+    float along=belt?max(0.,max(wheel.y-q.z,q.z-wheel.z)):min(abs(q.z-wheel.y),abs(q.z-wheel.z));
+    float hub=q.y+size.y-(belt?.5:.34),off=length(vec2(belt?max(0.,hub):hub,along));
+    if(wheel.x!=0.)t=max(t,wheel.w*step(abs(wheel.x)-.32,abs(q.x))*(belt?smoothstep(.6,.2,off):smoothstep(.42,.36,off)*(1.12-off)));
   }
-  return t;
+  // Glass is as cold as what it mirrors, and polished metal nearly so.
+  bool pane=p.rough<.2&&abs(p.f0.x-.0453)<.0016;
+  return t*(pane?.12:p.metal>.5?.6:1.)*(.55+.45*p.ao);
 }
-float fireHeat(vec3 world){
+float fireHeat(Pixel p){
   float t=0.;
   for(int i=0;i<flames;i++){
-    vec3 d=(world-flame[i].xyz)/flame[i].w;
-    t=max(t,.86*exp(-1.6*dot(d,d)));
+    vec3 d=(flame[i].xyz-p.world)/flame[i].w;
+    float r2=dot(d,d);
+    if(r2<4.)t=max(t,.84*exp(-1.6*r2)*(.62+.38*max(0.,dot(d,p.normal)*inversesqrt(r2+.01))));
   }
   return t;
 }
@@ -83,12 +97,12 @@ void main(){
     c*=mix(mix(SHADE,SUNLIT,smoothstep(.06,.7,l)),vec3(1.),lamp);
     if(p.kind!=${KIND.DEVICE}){
       vec3 away=eye-p.world;
-      float far=length(away),facing=clamp(dot(p.normal,away/far),0.,1.),heat=fireHeat(p.world);
-      if(p.kind==${KIND.SKIN})heat=max(heat,(p.f0.x<.0313?.97:.74)*(.76+.24*facing));
-      else if(p.kind==${KIND.MOVING})heat=max(heat,vehicleHeat(p.world)*(.8+.2*facing));
-      c=mix(c,glowOf(heat)*(.8+.35*min(l,1.)),smoothstep(.05,.42,heat));
+      float far=length(away),facing=clamp(dot(p.normal,away/far),0.,1.),heat=fireHeat(p);
+      if(p.kind==${KIND.SKIN})heat=max(heat,personHeat(p,facing));
+      else if(p.kind==${KIND.MOVING})heat=max(heat,vehicleHeat(p)*(.82+.18*facing));
+      c=mix(c,glowOf(heat)*(.66+.44*sqrt(min(l,1.))),smoothstep(.06,.4,heat));
       float line=p.kind==${KIND.LEAF}?0.:outline(px,p.depth)*exp(-far*.0035);
-      c+=line*mix(vec3(.13,.2,.27),glowOf(heat+.2)*.5,smoothstep(.1,.5,heat));
+      c+=line*mix(vec3(.13,.2,.27),glowOf(heat+.2)*.34,smoothstep(.1,.5,heat));
     }
   }
   color=vec4(mix(lit.rgb,c/gain,share),lit.a);
@@ -111,7 +125,7 @@ void main(){
   vec3 c=vec3(.012,.014,.016)*(1.+2.*smoothstep(1.03,1.,r))*rubber;
   // The bevel of the glass catches light from above.
   c+=vec3(.5,.62,.7)*exp(-pow((r-.991)/.0028,2.))*(.05+.17*smoothstep(-.6,1.,p.y));
-  float band=smoothstep(.26,.12,abs(uv.y-visorEdge()+.05*p.x*p.x/(wide*wide)));
+  float band=smoothstep(.22,.1,abs(uv.y-visorEdge()+.05*p.x*p.x/(wide*wide)));
   hide=1.-(1.-hide)*(1.-band*.985);
   color=vec4(c*worn*(1.-band)+vec3(.008,.009,.01)*band,hide);
 }

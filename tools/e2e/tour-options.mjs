@@ -2,14 +2,16 @@
 export const tourUsage=groups=>`Usage: node tools/e2e/tour.mjs <game.html> [options]
   --browser=firefox    firefox or chrome
   --only=tank,boat     these chapters alone, one after the other in one browser
+  --strict             a feature that is missing counts as a failure
   --out=dir            pictures and the result, tools/e2e/out/tour-<browser> by default
   --w=1879 --h=922     size of the browser window's content
 Chapters, in the three groups that play at the same time without --only:
 ${groups.map(names=>'  '+names.join(' ')).join('\n')}`
 
 export function readTourOptions(argv,known){
-  const options={browser:'firefox',only:null,out:'',width:1879,height:922,file:'',part:null}
+  const options={browser:'firefox',only:null,out:'',width:1879,height:922,file:'',part:null,strict:false}
   for(const argument of argv){
+    if(argument==='--strict'){options.strict=true;continue}
     if(!argument.startsWith('--')){
       if(options.file)throw Error('Only one game file can be tested at a time')
       options.file=argument

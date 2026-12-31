@@ -7,11 +7,11 @@ import {PAINTED} from './audio-engines.js'
 
 // Speeds in metres a second at which each gear reaches the highest revs.
 const engines={
-  petrol:{texture:'petrol',idle:820,top:5700,ratios:[9.5,16,24,34,46],hz:250,level:.13,road:1},
+  petrol:{texture:'petrol',idle:820,top:5700,ratios:[9.5,16,24,34,46],hz:400,level:.17,road:1},
   van:{texture:'diesel',idle:760,top:3600,ratios:[6,10.5,16.5,24,33],hz:240,level:.13,road:1},
-  lorry:{texture:'diesel',idle:600,top:2250,ratios:[3.4,5.6,8.8,13,19,27],hz:170,level:.2,road:1.3},
-  armour:{texture:'diesel',idle:720,top:2400,ratios:[4.2,7.6,12,20],hz:150,level:.26,road:.6,whine:.02},
-  tank:{texture:'diesel',idle:700,top:2350,ratios:[4,7.8,15.5],hz:135,level:.29,tracks:.3,whine:.03}
+  lorry:{texture:'diesel',idle:600,top:2250,ratios:[3.4,5.6,8.8,13,19,27],hz:180,level:.24,road:1.3},
+  armour:{texture:'diesel',idle:720,top:2400,ratios:[4.2,7.6,12,20],hz:160,level:.23,road:.6,whine:.02},
+  tank:{texture:'diesel',idle:700,top:2350,ratios:[4,7.8,15.5],hz:150,level:.24,tracks:.24,whine:.03}
 }
 const kinds={tank:'tank',apc:'armour',truck:'lorry',engine:'lorry',tanker:'lorry',coach:'lorry',bus:'lorry',ambulance:'van',van:'van'}
 export const engineOf=obj=>engines[kinds[obj?.kind]??'petrol']
@@ -106,8 +106,11 @@ export class Drive{
 // Others on the road and on the water. One of each kind is heard at a time,
 // the nearest, as with the sirens.
 const heavy=u=>u.hp>0&&!u.wrecked&&!!kinds[u.kind]
-const pace=o=>o?.stopped?0:Math.hypot(finite(o?.v?.x),finite(o?.v?.z))
+// On the deck of a landing craft a vehicle moves, but not by itself.
+const pace=o=>o?.stopped||o?.aboard?0:Math.hypot(finite(o?.v?.x),finite(o?.v?.z))
 const HISSES={truck:true,engine:true,apc:true}
+// Seconds after which the recording of the chain has to start again.
+const LINKS=1.3
 
 export class Convoy{
   constructor(){this.box=new Gearbox();this.reset()}
@@ -115,6 +118,7 @@ export class Convoy{
     this.box.reset()
     this.unit=this.vessel=this.time=null
     this.rolled=false
+    this.link=0
     this.ramps=new WeakMap()
   }
   // Where the sounds come from. The caller hides them behind buildings.
@@ -123,7 +127,7 @@ export class Convoy{
     const road=nearest(ear,units,u=>heavy(u)&&u!==own,46)
     const craft=nearest(ear,arena?.landings,c=>c.hp>0&&c!==own,70)
     const boat=nearest(ear,arena?.boats,b=>b.engine!==false&&b.hp>0&&b!==own,48)
-    this.ramp(ear,arena?.landings)
+    this.chain(ear,arena?.landings,t)
     if(road.best!==this.unit){
       this.unit=road.best??null
       this.box.reset()
@@ -148,12 +152,15 @@ export class Convoy{
       ear.play('airBrake',u.p)
     }
   }
-  // The plate of a landing craft meets the shore.
-  ramp(ear,landings){
+  // The ramp of a landing craft hangs on chains that run while it moves.
+  chain(ear,landings,t){
     if(landings)for(const c of landings){
       const now=finite(c.ramp),before=this.ramps.get(c)??now
+      if(now===before&&this.ramps.has(c))continue
       this.ramps.set(c,now)
-      if(before<.97&&now>=.97&&c.hp>0)ear.play('rampLand',c.p)
+      if(now===before||t<this.link)continue
+      this.link=t+LINKS
+      ear.play('rampChain',c.gate?.p??c.p)
     }
   }
   sound(loops,{road,vessel}){

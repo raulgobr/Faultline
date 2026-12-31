@@ -132,7 +132,7 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
   if(scene.shooter)aim(player,scene.shooter,scene.aim||scene.volley[0])
   const updates=[],frames=[],script=(scene.script||[]).slice(),units=actors(),missiles=actors()
   // In a simulated scene the simulation must not see what the scene flies.
-  const heard=scene.sim&&(scene.units||scene.missiles)?Object.create(arena,{response:{value:{}}}):arena
+  const heard=scene.sim&&(scene.units||scene.missiles||scene.state)?Object.create(arena,{response:{value:{}}}):arena
   let accumulator=0,tick=0
   const advance=k=>{
     const t=k*dt,started=performance.now()
@@ -158,7 +158,8 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
         tick++
       }
     }
-    if(heard!==arena)Object.assign(heard.response,{shots:arena.response.shots,
+    scene.state?.(t,{arena:heard,player,eye,dt})
+    if(heard!==arena)Object.assign(heard.response,{player,shots:arena.response.shots,
       units:[...arena.response.units,...units(scene.units?.(t)||[])],missiles:missiles(scene.missiles?.(t)||[])})
     const speed=scene.fly?.(t)??0
     eye.addScaledVector(dir,speed*dt)

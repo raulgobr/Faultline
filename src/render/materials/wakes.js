@@ -1,4 +1,4 @@
-import {courses} from '../../game/boats.js'
+import {vessels} from '../../game/boats.js'
 import {BOILS} from '../../game/fleet-view.js'
 
 // Everything that stirs the harbour water: falling debris, boats and wrecks.
@@ -6,9 +6,9 @@ import {BOILS} from '../../game/fleet-view.js'
 // Vertex stage of a boat: fleet-view.js hands over its place and attitude.
 // The attitude is zero while the processor draws the boat itself.
 export const boatSail=`
-uniform vec4 boats[${courses.length}];     // x, z, heading times speed
-uniform vec4 boatTurns[${courses.length}]; // attitude
-uniform float boatRise[${courses.length}]; // height of the water line on the hull
+uniform vec4 boats[${vessels.length}];     // x, z, heading times speed
+uniform vec4 boatTurns[${vessels.length}]; // attitude
+uniform float boatRise[${vessels.length}]; // height of the water line on the hull
 void sail(){
   int i=int(-pigment.a-999.5);
   vec4 q=boatTurns[i];
@@ -20,10 +20,10 @@ void sail(){
 `
 
 export const wakesGLSL=`
-uniform vec4 boats[${courses.length}];     // x, z, heading times speed
-uniform float wakePower[${courses.length}]; // strength of the wake, 0 for an empty place
+uniform vec4 boats[${vessels.length}];     // x, z, heading times speed
+uniform float wakePower[${vessels.length}]; // strength of the wake, 0 for an empty place
 uniform vec4 boils[${BOILS}];   // foundering hulls: x, z, radius, strength
-const vec2 hulls[${courses.length}]=vec2[${courses.length}](${courses.map(c=>`vec2(${c.half.map(v=>v.toFixed(1))})`)});
+const vec2 hulls[${vessels.length}]=vec2[${vessels.length}](${vessels.map(c=>`vec2(${c.half.map(v=>v.toFixed(1))})`)});
 uniform vec4 ripples[8];     // splashes: x, z, age from 0 to 1, size
 
 // Foam of a given strength, torn by the noise. Without a cause there is none.
@@ -63,7 +63,7 @@ float splashes(vec2 p,inout vec2 slope,inout float air,float froth){
 // The churned lane behind the stern foams first and then lies smooth.
 float wakes(vec2 p,float wide,inout vec2 slope,inout float air,float froth){
   float foam=0.;
-  for(int i=0;i<${courses.length};i++){
+  for(int i=0;i<${vessels.length};i++){
     float push=wakePower[i];
     if(push<=0.)continue;
     vec4 b=boats[i];

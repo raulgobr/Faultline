@@ -96,6 +96,8 @@ async function practise(run,graphics,show){
     // drawing it. Only the last ones get there, to prepare the browser.
     document.body.classList.toggle('unseen',i<warmFrames-shownFrames)
     player.weapon=i<TOOLS.length?i:equipped
+    // One frame through the vision mask, or its first use would stutter.
+    player.visor=Number(i===warmFrames-shownFrames-1)
     if(i<spectacle.length)run.fx.emit(spectacle[i],spot.clone(),5,player.eye,player.dir)
     run.fx.step(stepSize,arena)
     arena.dust.step(stepSize,arena)

@@ -1,6 +1,7 @@
 import {looks,lighting} from './game/looks.js'
 import { TOOLS, cssColor, seeded, clamp, RUN_TIME } from './game/common.js'
 import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
+import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
 import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
 import {makeCraftHUD} from './hud-craft.js'
 
@@ -16,6 +17,7 @@ const icons = {
   katana: '<path d="M7.4 14.6Q16 6.6 21.7 1.5Q20 7.5 9.6 16.8Z" fill="currentColor" stroke-width="1.1"/><path d="M5.2 12.7L11.5 19M2.1 20.7L7.8 15.2M3.3 22L9 16.5M2 20.8L3.2 22" stroke-width="1.65"/>',
   chainsaw: '<path d="M9.6 12.8L17.7 4.7A2.8 2.8 0 0 1 21.7 8.7L13.5 16.8M12.6 13.9L19.6 6.9M12.8 9.5L11.8 8.5M15.9 6.5L14.9 5.5M17 13.5L18 14.5M20.1 10.4L21.1 11.4" stroke-width="1.55"/><path d="M4.6 14H12L14 17V20H5L3 18ZM6 14V10H10L11 14M4 16H1.5V20H5M8 17H10.1" stroke-width="1.8"/>',
   axe: '<path d="M13.7 5L9.2 11.8Q6.3 16.5 2.4 20.1L4.5 22Q9.1 17.4 11.7 12.9L16 6.2Z" fill="currentColor" stroke-width="1"/><path d="M10.5 5.8L13.2 2L17.9 5.3Q20 6.8 22.2 6.7Q22.2 12 17.8 15Q17.3 11 13.5 8.1Z" stroke-width="1.7"/><path d="M19.2 6.7Q19.1 9.7 16.8 12" stroke-width="1.45"/>',
+  shotgun: '<path d="M10.6 11.5L22.2 4.7" stroke-width="1.75"/><path d="M12 13.6L20 8.9" stroke-width="1.5"/><path d="M13.9 12.6L18.3 10" stroke-width="3.7" stroke-linecap="butt"/><path d="M10.6 11.2L12.4 14.2L9.2 16.2L4.1 21.3L1.4 17.1L7.4 13.5Z" fill="currentColor" stroke-width="1"/><path d="M10 15.9Q11.1 17.7 12.7 16.4" stroke-width="1.1"/>',
   camera:'<path d="M3 7H7L9 4H15L17 7H21Q22 7 22 8V19Q22 20 21 20H3Q2 20 2 19V8Q2 7 3 7Z"/><circle cx="12" cy="13" r="4"/>',
   play: '<path fill="currentColor" d="M5 3.4Q5 1.8 6.4 2.6L21 11.2Q22.2 12 21 12.8L6.4 21.4Q5 22.2 5 20.6Z"/>',
   next: '<path d="M5 6L11 12L5 18M13 6L19 12L13 18" stroke-width="2.4"/>',
@@ -189,9 +191,11 @@ function placeMark(el,p,view,atEdge=false){
 }
 function impactHUD(state){
   const {weapon,spread,view,meteor,strikes,simTime}=state
-  const gun=weapon===4&&!state.holding
+  const gun=weapon===4&&!state.holding,pellets=weapon===SHOTGUN&&!state.holding
   const ring=$('dispersion')
-  ring.hidden=!gun||spread<.0004
+  ring.hidden=!pellets&&(!gun||spread<.0004)
+  // Where nine pellets go, whatever the lens of the player.
+  if(pellets)ring.style.width=2*coneRadius(CONE,view.fov,innerHeight)+'px'
   $('reticle').classList.toggle('cannon',gun)
   if(gun){
     const radius=coneRadius(spread,view.fov,innerHeight)

@@ -141,21 +141,6 @@ export function chipWall(fx,a,hit){
   fx.spalls.push({center,q,glass,lines,radius,b:hit.obj,tile:hit.tile,row:hit.row})
 }
 
-// Heavy pellets leave a ragged pit each in a wall that still stands.
-export function peppered(fx,hits){
-  for(const hit of hits){
-    if(!hit.tile?.alive||!hit.row||Math.abs(hit.normal.y)>.83)continue
-    const n=hit.normal.clone().normalize(),q=quat().setFromUnitVectors(FORWARD,n)
-    const radius=rand(.055,.105),center=hit.p.clone().addScaledVector(n,.012),lines=[]
-    for(let i=0;i<3;i++){
-      const angle=rand(0,TAU)
-      lines.push(vec(Math.cos(angle),Math.sin(angle),0).applyQuaternion(q).multiplyScalar(radius*rand(.9,1.7)).add(center))
-    }
-    if(fx.spalls.length>=128)fx.spalls.shift()
-    fx.spalls.push({center,q,glass:false,lines,radius,b:hit.obj,tile:hit.tile,row:hit.row})
-  }
-}
-
 export function collide(fx,a,normal){
   const speed=-a.v.dot(normal)
   if(speed<=0)return
