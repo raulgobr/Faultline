@@ -11,6 +11,7 @@ const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
 const show=(node,on)=>{if(node.hidden===on)node.hidden=!on}
 
 const REMIND=5            // seconds that the way out is shown after getting in
+const BUSY=1.5            // seconds after a shot without an offer to get in
 const LOW=.3
 // A machine gun drops a little between two rounds of a burst. Only a longer
 // wait counts as reloading, and it lasts until the gun is ready again.
@@ -41,7 +42,7 @@ const loaded=craft=>craft.reload??craft.gun?.ready
 export function makeCraftHUD(){
   const hud=$('hud'),panel=$('craft'),prompt=$('ride-prompt'),also=$('also'),gun=$('craft-gun'),tools=$('loadout')
   const life=gauge($('craft-life').firstElementChild),load=gauge($('craft-load').firstElementChild),air=makeAirPanel()
-  let craft=null,family='car',since=0,low=null,lastNear=null,offer='',reloading=false
+  let craft=null,family='car',since=0,low=null,lastNear=null,offer='',shot=-Infinity,reloading=false
   function enter(next,time){
     craft=next
     since=time
@@ -80,8 +81,10 @@ export function makeCraftHUD(){
       lastNear=near
       offer=near?enterText(near):''
     }
+    // The clock starts again with the page.
+    if(state.firing||time<shot)shot=state.firing?time:-Infinity
     const fresh=craft&&time-since<REMIND
-    const text=craft?(fresh?'Get out':''):state.holding||state.hidden?'':offer
+    const text=craft?(fresh?'Get out':''):state.holding||state.hidden||time-shot<BUSY?'':offer
     show(prompt,!!text)
     if(text)write(prompt,touch?text:key('KeyZ')+'  •  '+text)
     const second=fresh&&!touch&&words[family].also

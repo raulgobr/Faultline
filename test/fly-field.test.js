@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import {flightRun} from './helpers/flight.js'
 import {vec} from '../src/game/common.js'
 import {turnBack} from '../src/game/pilot-air-tools.js'
+import {WATER,onLand} from '../src/game/world.js'
+import {arrival} from '../src/map-places.js'
+import {board} from '../src/game/pilot.js'
 
 // What the hangar shows of itself at this moment.
 function shown(run){
@@ -29,15 +32,15 @@ test('the airfield and the army base have their aircraft standing ready',t=>{
   }
 })
 
-test('marks lead to the next aircraft until one of the kind has flown',t=>{
+test('the mark leads from the start to the plaza, and not after a flight',t=>{
   const run=flightRun(t),{player}=run
+  player.dir.set(0,.6,-1).normalize()
   run.step(.6)
   const start=shown(run).marks
   assert.deepEqual(start.map(m=>m.text),['Helicopter'],'the one on the plaza, seen from the start')
   assert.ok(Math.hypot(start[0].x-28,start[0].z-100.6)<1)
-  const u=run.find('helicopter',[28,100.6])
-  run.launch(u,vec(0,60,190),0)
-  run.step(1)
+  run.launch(run.find('helicopter',[28,100.6]),vec(0,60,190),0)
+  run.step(4)
   assert.equal(shown(run).marks.length,0)
   player.dismount(run.arena)
   run.step(1)
@@ -119,6 +122,33 @@ test('close to the end the pilot is told to get out, and what happens then',t=>{
   assert.ok(!run.player.gliding&&run.player.velocity.y>0,'and Space does it')
 })
 
+test('the map sets one down with the aircraft in view, close enough to get in',t=>{
+  const run=flightRun(t,{areas:['airport']}),{arena,player,hangar}=run
+  for(const kind of ['helicopter','jet']){
+    const {entry}=hangar.stands.find(s=>s.kind===kind&&s.z>600),u=entry.obj
+    const at=arrival({arena,x:u.p.x,z:u.p.z,mode:'street',selected:{ride:entry,x:u.p.x,z:u.p.z}})
+    const away=Math.hypot(at.p.x-u.p.x,at.p.z-u.p.z)
+    assert.ok(away>4.5&&away<9.5,`${kind}: ${away} m`)
+    assert.ok(Math.abs(Math.atan2(at.p.x-u.p.x,at.p.z-u.p.z)-at.yaw)<.01,'turned to it')
+    player.eye.copy(at.p)
+    player.flying=false
+    assert.ok(board(arena,player)&&player.craft.obj===u,kind)
+    player.dismount(arena)
+  }
+})
+
+test('with C held above the harbor the helicopter stays dry',t=>{
+  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(-420,20,-200),0)
+  assert.ok(!onLand(u.p.x,u.p.z))
+  run.hold('KeyC')
+  run.step(7)
+  assert.ok(run.player.craft===craft&&craft.hp===craft.maxHp)
+  assert.ok(!craft.flight.down&&u.p.y>WATER+3&&u.p.y<WATER+6,`${u.p.y-WATER} m above the water`)
+  run.hold('Space')
+  run.step(3)
+  assert.ok(u.p.y>WATER+15,`${u.p.y-WATER} m`)
+})
+
 test('nobody leaves the world through one of its corners',()=>{
   // The pilot looks where he likes, the jet turns towards it as fast as it can.
   const speed=230,radius=speed/.8,dt=1/60
@@ -136,4 +166,18 @@ test('nobody leaves the world through one of its corners',()=>{
     }
     assert.ok(most<260,`${most.toFixed(0)} m out from ${x}, ${z} towards ${wish}`)
   }
+})
+
+test('right after the start the blades bounce off what they touch, later they break',t=>{
+  const run=flightRun(t),{arena}=run,u=run.find('helicopter',[28,100.6]),craft=run.sit(u),s=craft.flight
+  run.hold('Space')
+  run.step(4,()=>s.height<1.5)
+  const tower=arena.city.towers.find(b=>Math.abs(b.x-u.p.x)<70&&b.z<u.p.z)
+  // On its way into the next wall.
+  run.face(Math.atan2(u.p.x-tower.x,u.p.z-tower.z))
+  run.hold('KeyW')
+  let least=4
+  run.step(5,()=>{least=Math.min(least,s.blades);return arena.time<s.mercy})
+  assert.equal(least,4)
+  assert.ok(run.player.craft===craft&&craft.hp>craft.maxHp*.5,`${craft.hp} left`)
 })

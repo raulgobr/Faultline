@@ -22,6 +22,9 @@ export function readCareer(saved){
   for(const [id,m] of Object.entries(saved.missions??{})){
     if(safe(id)&&m&&typeof m==='object')out.missions[id]={medal:Math.min(3,count(m.medal)),best:count(m.best),done:count(m.done)}
   }
+  // Which aircraft the player has flown, and how often the way to one was shown.
+  const {led,helicopter,jet}=saved.flights??{}
+  if(led||helicopter||jet)out.flights={led:count(led),helicopter:count(helicopter),jet:count(jet)}
   return out
 }
 
@@ -44,8 +47,8 @@ export class Career{
       const text=this.store.getItem(careerKey)
       if(text)return readCareer(JSON.parse(text))
     }catch{/* damaged or blocked */}
-    const {points,earned,owned,off,missions}=this
-    return readCareer({points:points-this.pending,earned:earned-this.pending,owned,off,missions})
+    const {points,earned,owned,off,missions,flights}=this
+    return readCareer({points:points-this.pending,earned:earned-this.pending,owned,off,missions,flights})
   }
   // Applies `work` to the newest record, together with the points of this tab.
   // It returns false to change nothing else.
