@@ -1,13 +1,14 @@
-import {PITCH,SIDE} from './common.js'
-import {mainGrid,northGrid} from './world.js'
+import {PITCH} from './common.js'
+import {AREAS} from './world.js'
+import {OUTER,stretches} from './street-net.js'
 import {roadCutouts} from './road-course.js'
-import {directions} from './corridor.js'
 import {pushable} from './shove.js'
+export {OUTER,areaOf,gridAt,nextNode,roadAt,shoreAt} from './street-net.js'
 
 // The streets as a net of blocks, for vehicles that come from far away. Every
-// block runs from one junction to the next, once in each direction. The two
-// harbour roads and the causeway of Northbank lead out of the city. A search
-// goes over a few hundred blocks once per call and allocates nothing.
+// block runs from one lattice point to the next, once in each direction, and
+// over a bridge or a dam in one go. Three roads lead out of the city. A search
+// goes over all blocks once per call and allocates nothing.
 //
 // Whoever comes with a siren drives along the middle of the road, where the
 // others make room. These are the other tracks around something in the way.
@@ -17,9 +18,8 @@ const ALL=(1<<TRACKS.length)-1
 // to be pushed aside and for every car.
 const BEND=2.2,DODGE=2.5,PUSH=5,BUSY=.22
 const CELL=7,ROOM=.38
-// How far out a road can be driven: behind the far shore's first houses.
-export const OUTER={side:590,north:-846}
-// The road that leads out of the city: which bridge, and where it starts.
+// The roads that lead out of the city: in line with which bridge, and where
+// each of them starts, in a tunnel at the outer edge.
 export const gates=[
   {k:1,x:-OUTER.side,z:PITCH,dir:1},
   {k:3,x:OUTER.side,z:-PITCH,dir:3},
@@ -27,8 +27,8 @@ export const gates=[
 ]
 
 export const nodes=[],edges=[],blocks=[]
-const across=new Int16Array(4096).fill(-1)
-const key=(axis,i,n)=>axis*2048+(i+16)*64+n+32
+const across=new Int16Array(8192).fill(-1)
+const key=(axis,i,n)=>axis*4096+(i+32)*64+n+32
 const nodeIds=new Map()
 function node(x,z){
   const id=x*8192+z
@@ -41,11 +41,11 @@ function node(x,z){
 }
 let cellCount=0
 // One stretch of road along x (axis 1) or z (axis 0), like the car lanes.
-function block(axis,i,low,high,k=-1){
+for(const {axis,line:i,from,to,low,high,k,area} of stretches){
   const id=blocks.length,line=i*PITCH,size=Math.ceil((high-low)/CELL)
-  blocks.push({axis,line,low,high,k,cell:cellCount,size})
+  blocks.push({axis,line,low,high,k,cell:cellCount,size,area,main:onWayOut(axis,i,from)})
   cellCount+=size
-  for(let n=Math.floor(low/PITCH);n*PITCH<high;n++)across[key(axis,i,n)]=id
+  for(let n=from;n<to;n++)across[key(axis,i,n)]=id
   const a=axis?node(low,line):node(line,low),b=axis?node(high,line):node(line,high)
   const up=axis?1:0,down=axis?3:2,first=edges.length
   edges.push({from:a,to:b,dir:up,block:id,length:high-low,twin:first+1},
@@ -53,19 +53,13 @@ function block(axis,i,low,high,k=-1){
   nodes[a].out[up]=first
   nodes[b].out[down]=first+1
 }
-for(const g of [mainGrid,northGrid]){
-  for(let i=g.top;i<=g.bottom;i++)for(let n=g.left;n<g.right;n++)block(1,i,n*PITCH,(n+1)*PITCH)
-  for(let i=g.left;i<=g.right;i++)for(let n=g.top;n<g.bottom;n++)block(0,i,n*PITCH,(n+1)*PITCH)
-}
-const shore=SIDE*PITCH
-block(0,1,northGrid.bottom*PITCH,-shore,0)
-block(1,1,-OUTER.side,-shore,1)
-block(1,-1,shore,OUTER.side,3)
-block(0,1,OUTER.north,northGrid.top*PITCH,4)
 for(const gate of gates){
   gate.node=node(gate.x,gate.z)
   gate.edge=nodes[gate.node].out[gate.dir]
 }
+// The three roads from the gates to the bridges go through districts. They are
+// there even in a city that is built without these.
+function onWayOut(axis,i,n){return axis?i===(n<0?1:-1):i===1&&n<0}
 
 // The tracks that are free in every cell of a block, and those that are free or
 // can be cleared.
@@ -76,7 +70,7 @@ const heap=new Int16Array(edges.length*4)
 let heaped=0
 
 // The block at this place of a street, or -1 over water and houses.
-export const blockAt=(axis,i,at)=>i<-16||i>15?-1:across[key(axis,i,Math.max(-32,Math.min(31,Math.floor(at/PITCH))))]
+export const blockAt=(axis,i,at)=>i<-32||i>31?-1:across[key(axis,i,Math.max(-32,Math.min(31,Math.floor(at/PITCH))))]
 export function edgeAt(x,z,dir){
   const axis=dir%2,id=axis?blockAt(1,Math.round(z/PITCH),x):blockAt(0,Math.round(x/PITCH),z)
   return id<0?-1:2*id+(dir>1?1:0)
@@ -135,6 +129,19 @@ function deckTracks(b,bridge,width){
   }
 }
 
+// A city may be built without some of its districts. Where they would be lies
+// bare ground, which nobody drives over except on the way out.
+const absent=new Uint8Array(blocks.length)
+function missing(built){
+  blocks.forEach(({area,main,cell,size},i)=>{
+    absent[i]=Number(area>=0&&!main&&!built?.includes(AREAS[area]))
+    if(!absent[i])return
+    free.fill(0,cell,cell+size)
+    firm.fill(0,cell,cell+size)
+  })
+}
+export const blockMissing=id=>absent[id]===1
+
 // Is there a way through these cells? One is shut where no track gets past, or
 // where two of them would have to swap over on the spot.
 function through(tracks,cell,size){
@@ -164,6 +171,7 @@ export function lookAtStreets(arena,list,unit){
     obstruct(1,h.p,h.radius,h.radius,half,width,false)
   }
   for(const b of blocks)if(b.k>=0&&b.k<4)deckTracks(b,arena.bridges?.find(a=>a.k===b.k),width)
+  missing(arena.areas)
   for(let i=0;i<blocks.length;i++){
     const {cell,size}=blocks[i],open=through(free,cell,size)
     let lost=0

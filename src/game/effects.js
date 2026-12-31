@@ -160,7 +160,8 @@ export class Effects{
     this.setting=view.quality==='low'?0:view.quality==='medium'?1:2
     this.quality=Math.min(this.setting,arena.detail??2)
     this.software=!!view.software
-    this.sun.set(...lighting(view.look).sun).normalize()
+    const look=lighting(view.look)
+    this.sun.set(...look.sun).normalize()
     camera.tanY=Math.tan((view.fov||72)*Math.PI/360)
     camera.tanX=camera.tanY*(view.aspect||globalThis.innerWidth/globalThis.innerHeight||16/9)
     camera.sun.copy(this.sun)
@@ -169,7 +170,7 @@ export class Effects{
     camera.right.set(1,0,0).applyQuaternion(view.q)
     this.eye.copy(view.eye)
     this.opaque.reset();this.alpha.reset();this.glow.reset()
-    this.lit.begin(view.eye)
+    this.lit.begin(view.eye,look.night)
     drawClouds(this,view,camera)
     drawSpalls(this,view.eye,camera.forward)
     drawChips(this,view,camera)

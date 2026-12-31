@@ -1,7 +1,7 @@
-import {EDGE,PITCH,SIDE,clamp} from './common.js'
+import {EDGE,PITCH,clamp} from './common.js'
 import {course} from './corridor.js'
-import {laneOffset,outsideLane,streetAt,streetCount,streetsTotal} from './road-course.js'
-import {northGrid} from './world.js'
+import {laneOffset,laneOutside} from './road-course.js'
+import {junctionAt,streetAt,streetsTotal} from './street-net.js'
 
 // Emergency vehicles come through the middle of the road, between the two
 // directions. Everybody on the streets ahead of one keeps to the right for as
@@ -29,8 +29,6 @@ const STRAIGHT=.9,MOVING=3
 
 const probe={x:0,z:0,fx:0,fz:0,scale:1}
 const underWay=u=>!!u.route&&!u.stopped&&u.hp>0&&!u.aboard
-// Beyond these the numbers belong to other streets, see streetAt().
-const isStreet=(axis,i)=>i<=SIDE&&i>=(axis?northGrid.top:-SIDE)
 
 export class SirenLane{
   constructor(){
@@ -101,8 +99,8 @@ export class SirenLane{
   // Nobody drives onto the junction around this point.
   hold(grid,x,z){
     const i=Math.round(x/PITCH),j=Math.round(z/PITCH)
-    if(!isStreet(0,i)||!isStreet(1,j)||Math.abs(x-i*PITCH)>=7||Math.abs(z-j*PITCH)>=7)return
-    const n=streetAt(1,j)*streetCount+streetAt(0,i)
+    if(Math.abs(x-i*PITCH)>=7||Math.abs(z-j*PITCH)>=7)return
+    const n=junctionAt(i,j)
     if(grid.inBox[n]!==undefined)grid.inBox[n]|=3
   }
   // Straight on from where the player is. He may be in any lane, and whoever is
@@ -110,7 +108,7 @@ export class SirenLane{
   clearStreet({p,q,s,velocity},grid){
     const hx=-2*(q.x*q.z+q.w*q.y),hz=2*(q.x*q.x+q.y*q.y)-1,axis=Math.abs(hx)>Math.abs(hz)?1:0,ahead=axis?hx:hz
     const at=axis?p.x:p.z,across=axis?p.z:p.x,i=Math.round(across/PITCH),line=i*PITCH,aside=Math.abs(across-line)
-    if(Math.abs(ahead)<STRAIGHT||aside>KERB||!isStreet(axis,i))return
+    if(Math.abs(ahead)<STRAIGHT||aside>KERB||streetAt(axis,i)<0)return
     const f=Math.sign(ahead),pace=Math.max(0,velocity||0),behind=s.z*.5+3
     this.mark(axis,line,at-f*behind,at+f*(NEAR+SECONDS*pace),s.x*.5+Math.min(1,aside),-behind,Math.max(SLOWEST,pace))
     if(grid&&pace>MOVING)for(let d=s.z*.5;d<HOLD+HOLD_SECONDS*pace;d+=9)this.hold(grid,axis?at+f*d:line,axis?line:at+f*d)
@@ -136,7 +134,7 @@ export class SirenLane{
     const side=car.s.x*.5,outermost=PLINTH-car.s.x*TRACK
     let clear=width+MARGIN+side
     if(car.quay)clear=Math.min(clear,outermost-BESIDE)
-    const now=car.quay?lane:car.span&&car.outside?outsideLane(car.p.z):0
+    const now=car.quay?lane:car.span&&car.outside?laneOutside(car):0
     if(now>OUTER_LANE)return Math.max(now,Math.min(outermost,clear+BESIDE))-lane
     if(now>=clear)return 0
     return clamp(clear-lane,0,KERB-side-laneOffset)

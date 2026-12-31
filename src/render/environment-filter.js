@@ -1,5 +1,6 @@
 import {mathGLSL} from './glsl.js'
 import {environmentGLSL} from './environment-glsl.js'
+import {paintShader} from './environment-night.js'
 
 // Turns a packed sky photograph into the texture that skyRadiance() and
 // envSpecular() read. Runs once per change of look, in well under a frame.
@@ -87,6 +88,7 @@ export class SkyFilter{
     const gl=ctx.gl
     this.ctx=ctx
     this.unpack=ctx.screen(unpackShader,'sky unpack')
+    this.paint=ctx.screen(paintShader,'sky painting')
     this.halve=ctx.screen(halveShader,'sky halve')
     this.blur=ctx.screen(blurShader,'sky blur')
     this.source=ctx.target({colors:['rgba16f'],wrap:'repeat',mips:true,label:'sky source'})
@@ -121,15 +123,21 @@ export class SkyFilter{
     gl.viewport(0,0,width,width/2)
     return [width,width/2]
   }
+  // Gets the shader ready that turns the packed photograph into light.
+  develop(image,info){
+    const e=info.encoding
+    this.unpack.use().tex('packedSky',image?this.picture:this.ctx.black).set('photo',image?1:0)
+      .set('code',[e.knee,e.peak,e.gamma,e.fineGain]).set('low',e.low).set('span',e.span).set('haze',[e.skyRows,...e.hazeFade])
+      .set('sunDir',info.sun).set('ground',info.ground).set('horizon',info.horizon).set('zenith',info.zenith)
+  }
   render(image,info){
-    const {ctx,source}=this,gl=ctx.gl,e=info.encoding
+    const {ctx,source}=this,gl=ctx.gl
     ctx.mark('sky')
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
     if(image)this.upload(image)
     this.into(0)
-    this.unpack.use().tex('packedSky',image?this.picture:ctx.black).set('photo',image?1:0)
-      .set('code',[e.knee,e.peak,e.gamma,e.fineGain]).set('low',e.low).set('span',e.span).set('haze',[e.skyRows,...e.hazeFade])
-      .set('sunDir',info.sun).set('ground',info.ground).set('horizon',info.horizon).set('zenith',info.zenith)
+    if(info.paint===undefined)this.develop(image,info)
+    else this.paint.use().set('weather',info.paint).set('moon',info.sun).set('groundTone',info.ground)
     ctx.quad()
     source.resize(SOURCE_WIDTH,SOURCE_WIDTH/2)
     source.bind()

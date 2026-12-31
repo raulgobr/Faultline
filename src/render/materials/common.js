@@ -11,7 +11,7 @@ uniform sampler2D turbulence,labels,leaves,interiors,stores,glassMap,officeView,
 uniform float device,mover,excavation;
 ${names.map((n,i)=>`const int ${n}=${i};`).join('\n')}
 `
-export const materialCommon=`
+export const noiseGLSL=`
 float noise21(vec2 p){return hash12(p);}
 float noise2(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -26,6 +26,8 @@ float lineAA(float x,float halfWidth,float footprint){
 void bump(inout Surface s,vec2 slope,vec3 tangent,vec3 bitangent){
   s.normal=normalize(s.normal-tangent*slope.x-bitangent*slope.y);
 }
+`
+export const materialCommon=noiseGLSL+`
 vec3 photo(int layer,vec2 st){return texture(pbrColor,vec3(st,float(layer))).rgb;}
 // Photographed variation around the authored colour: the texture is divided
 // by its own mean, so any tint keeps its brightness.
