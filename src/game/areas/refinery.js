@@ -2,8 +2,10 @@ import {vec} from '../common.js'
 import {paint,QUARTER,moved} from './refinery-parts.js'
 import {CELLS,FARM,SPHERES,COLUMNS,FLARE_AT,middle,reachOf} from './refinery-plan.js'
 import {storageTank,sphere,bullets,gasHolder} from './refinery-tanks.js'
-import {column,catCracker,heater,chimney,flare,coolers,pipeRack} from './refinery-process.js'
-import {lorryRack,wagon,jetty,coaster} from './refinery-yard.js'
+import {column,heater,chimney,flare,coolers,pipeRack} from './refinery-process.js'
+import {catCracker} from './refinery-cracker.js'
+import {lorryRack,wagon,waterTower} from './refinery-yard.js'
+import {jetty,coaster} from './refinery-jetty.js'
 import {pavings,bund} from './refinery-ground.js'
 import {furnish} from './refinery-props.js'
 
@@ -27,7 +29,7 @@ export function refinery(kit){
   kit.place('Tank farm',-588,420,'fuel')
   kit.place('Gas works',-728,410,'fuel')
   kit.place('Distillation columns',-613,228,'works')
-  kit.place('Tidefuel jetty',-440,252,'jetty')
+  kit.place('Tidefuel jetty',-430,445,'jetty')
   kit.place('The flare',...FLARE_AT,'landmark')
 }
 
@@ -37,7 +39,7 @@ function tankFarm(kit){
     const cx=middle(CELLS.x[i]),cz=middle(CELLS.z[j])
     bund(kit,CELLS.x[i],CELLS.z[j],tanks.map(([x,z,{d}])=>[cx+x,cz+z,d]))
     const members=tanks.flatMap(([x,z,tank],k)=>moved(storageTank({fuel:reachOf(tank.d),...tank,seed:++seed}),x,z,tanks.length>1?'t'+k:''))
-    add(kit,tanks.length>1?'Tanks '+tanks[0][2].name.slice(-2)+' to '+tanks.at(-1)[2].name.slice(-2):'Tank '+tanks[0][2].name.slice(-2),'structure',cx,cz,members)
+    add(kit,tanks.length>1?'Tanks '+tanks[0][2].name.slice(-2)+' to '+tanks.at(-1)[2].name.slice(-2):'Tank '+tanks[0][2].name.slice(-2),'tankfarm',cx,cz,members)
   }
 }
 
@@ -49,23 +51,26 @@ function processUnits(kit){
   add(kit,'South chimney','structure',-574,196,chimney({h:60,d:5.8}))
   add(kit,'Cooling units','structure',-636,306,coolers({cells:5}))
   // Small tanks for one day's work, beside the cat cracker.
-  add(kit,'Day tanks','structure',-526,296,[0,1,2].flatMap(k=>moved(storageTank({d:9,h:11+k,roof:'cone',fuel:9,seed:40+k,color:k%2?paint.cream:paint.white}),0,(k-1)*14,'d'+k)))
+  add(kit,'Day tanks','tankfarm',-526,296,[0,1,2].flatMap(k=>moved(storageTank({d:9,h:11+k,roof:'cone',fuel:9,seed:40+k,color:k%2?paint.cream:paint.white}),0,(k-1)*14,'d'+k)))
 }
 
 function gasWorks(kit){
-  for(const [i,[x,z,d]] of SPHERES.entries())add(kit,'Gas sphere '+(i+1),'structure',x,z,sphere({d,name:'LIQUID GAS',fuel:Math.round(d*1.25)}),i*.4)
-  add(kit,'Gasholder','structure',-743,423,gasHolder({}))
-  add(kit,'Gas bullets','structure',-700.5,412,bullets({}))
+  for(const [i,[x,z,d]] of SPHERES.entries())add(kit,'Gas sphere '+(i+1),'tankfarm',x,z,sphere({d,name:'LIQUID GAS',fuel:Math.round(d*1.25)}),i*.4)
+  add(kit,'Gasholder','tankfarm',-743,423,gasHolder({}))
+  add(kit,'Gas bullets','tankfarm',-700.5,412,bullets({}))
   // Two sidings under one loading rack.
   const wagons=[[0,-19,-3.2],[1,-6,-3.2],[2,7.2,-3.2],[3,-12.5,3.2],[4,.8,3.2]].map(([i,x,z])=>wagon(i,x,z))
   add(kit,'Rail loading rack','structure',-722,479,[...lorryRack({bays:4,pitch:9}),...wagons])
 }
 
 function quay(kit){
-  add(kit,'Jetty 1','structure',-462,252,jetty({name:'JETTY 1'}))
-  add(kit,'Jetty 2','structure',-462,445,jetty({name:'JETTY 2',arms:2}))
-  add(kit,'Coaster','structure',-417.6,256,coaster())
+  // The launch of the harbour passes east of x -427 as far south as z 300, so the
+  // ship lies at the other jetty.
+  add(kit,'Jetty 1','structure',-462,252,jetty({name:'JETTY 1',out:15,arms:2,stowed:true}))
+  add(kit,'Jetty 2','structure',-462,445,jetty({name:'JETTY 2'}))
+  add(kit,'Coaster','structure',-417.6,447,coaster())
   add(kit,'Flare','structure',...FLARE_AT,flare())
+  add(kit,'Water tower','structure',-692,266,waterTower())
 }
 
 // The racks keep their feet out of the streets and off the lanes of the yard.
@@ -86,13 +91,14 @@ function buildings(kit){
   const tidefuel={name:'TIDEFUEL',color:paint.teal,tint:0x2f5d60}
   kit.tower(-751,196,{nx:6,nz:3,levels:4,style:0,site:{...tidefuel,name:'CINDER POINT',kind:'office'}})
   kit.tower(-706,196,{nx:5,nz:3,levels:2,style:2,site:{name:'WORKS FIRE BRIGADE',kind:'office',color:paint.red,tint:0xa8432f}})
-  kit.tower(-759,236,{nx:4,nz:3,levels:2,style:3})
-  kit.tower(-756.5,309,{nx:5,nz:4,levels:2,style:5})
-  kit.tower(-759,268,{nx:4,nz:3,levels:3,style:2})
-  kit.tower(-543,203,{nx:5,nz:4,levels:5,style:3})
-  kit.tower(-535,234,{nx:5,nz:2,levels:2,style:5})
-  kit.tower(-743,459,{nx:6,nz:3,levels:3,style:5})
-  kit.tower(-481,385,{nx:3,nz:5,levels:2,style:2})
+  const house=(x,z,nx,nz,levels,style,name,color=paint.teal,tint=0x5d6a6c)=>kit.tower(x,z,{nx,nz,levels,style,site:{name,kind:'office',color,tint}})
+  house(-759,236,4,3,2,3,'CONTROL ROOM')
+  house(-756.5,309,5,4,2,5,'WORKSHOP',paint.blue,0x6f3b2c)
+  house(-759,268,4,3,3,2,'LABORATORY')
+  house(-543,203,5,4,5,3,'FURNACE HALL',paint.rust,0x7b6a5c)
+  house(-535,234,5,2,2,5,'COMPRESSORS',paint.blue,0x5b5f5c)
+  house(-743,459,6,3,3,5,'RETORT HOUSE',paint.rust,0x6f3b2c)
+  house(-481,385,3,5,2,2,'PUMP HOUSE')
   kit.tower(-481,300,{nx:3,nz:4,levels:3,style:2,site:{...tidefuel,kind:'office'}})
   lorryPark(kit)
 }

@@ -405,7 +405,7 @@ export function createUI(actions,compatibility=false){
   function values(){
     if(!$('volume-value'))return
     write($('volume-value'),`${Math.round(settings.volume*100)}%`)
-    if($('music-value'))write($('music-value'),`${Math.round(settings.music*100)}%`)
+    write($('music-value'),settings.music?`${Math.round(settings.music*100)}%`:'Off')
     write($('sensitivity-value'),`${settings.sensitivity.toFixed(2)}×`)
     write($('fov-value'),`${settings.fov}°`)
     if($('scale-value')){

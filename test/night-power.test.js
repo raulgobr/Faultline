@@ -84,3 +84,20 @@ test('A power cut lets the light between the buildings be traced again',()=>{
   draw()
   assert.equal(renderer.cityLight.schedule.pending,true)
 })
+test('Floods and warning lights of a crane shine until it comes down, the warning also without mains',()=>{
+  const member=(id,parts)=>({id,parts,standing:true}),flood=part(3,14,0,.5,.1,.8,0xfff0d2,MAT.GLOW),red=part(0,40,0,.36,.36,.36,0xff3a24,MAT.GLOW)
+  const crane={p:vec(200,0,100),q:quat(),members:[member('leg',[flood]),member('top',[red]),member('cab',[part(0,2,0,1,1,1,0xff3a24,MAT.METAL)])]}
+  const field=new LampField(new RenderContext(fakeGL())),bits=new PowerBits(new Uint32Array(POWER.words)),power=grid()
+  const frame={arena:{city:{props:[]},lamps:[lamp(10,10)],structures:{list:[crane]},power},look:{night:1},power:bits}
+  const run=()=>{for(let i=0;i<30;i++){bits.update(power);field.update(frame)}return [3,7,11].map(i=>Math.round(field.list[i]))}
+  assert.deepEqual(run(),[1,1,2])
+  assert.deepEqual([...field.list.subarray(4,7)],[203,14,100])
+  const brightest=Math.max(...field.table.filter((_,i)=>i%4===3))
+  assert.ok(brightest>2&&brightest<3,'a flood high up is stronger, a warning lights nothing')
+  power.cut(200,100)
+  assert.deepEqual(run(),[1,0,2],'the battery keeps the warning on')
+  crane.members[1].standing=false
+  assert.deepEqual(run(),[1,0,0])
+  frame.arena.lamps[0].active=true
+  assert.deepEqual(run(),[0,0,0],'a post on the ground is dark')
+})

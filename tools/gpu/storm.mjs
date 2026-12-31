@@ -20,8 +20,21 @@ export const weather=[
   ...still('rain-down',[2.6,1.8,76],[1.2,0,71.5],62),
   ...still('rain-roof',[3,66,96],[25.5,43.2,31.4],72,{gun:true}),
   ...still('rain-up',[4,1.8,62],[13,34,44],74),
-  ...still('rain-water',[-168,1.9,30],[-230,-3,12],66),
-  ...still('rain-bridge',[53,-1.8,-230],[57,-1.4,-280],70),
+  ...still('rain-water',[-60,2.6,206],[-140,-4,262],66),
+  ...still('rain-bridge',[49,-1.9,-262],[60,-1.2,-330],74),
+  ...still('rain-quay',[-226,2.1,8],[-300,-3,-24],66),
   ...still('rain-shop',[-10.4,1.8,75.5],[-14.6,2.5,82.5],58),
   {eval:'[run.arena.weather.rain,run.arena.weather.gust,run.arena.weather.wind.toArray()]'}
+]
+// A bolt at the highest thing near a place, seen after so many steps.
+const bolt=(x,z,steps)=>[{eval:`(()=>{const w=run.arena.weather;w.strike(${x},${z});lab.tick(${steps});
+  return [w.bolt.to.toArray().map(v=>+v.toFixed(1)),w.bolt.age,w.flash]})()`}]
+const lit=(name,eye,target,fov,x,z,steps=3)=>[at(eye),{tick:200},...bolt(x,z,steps),{shot:name,eye,target,fov,settle:20}]
+export const lightning=[
+  {eval:setup()},{tick:420},
+  ...lit('bolt-avenue',[4.5,1.86,82],[2,26,-40],70,20,-150),
+  ...lit('bolt-roofs',[3,66,96],[40,70,-60],72,60,-90),
+  ...lit('bolt-late',[3,66,96],[40,70,-60],72,60,-90,12),
+  ...lit('bolt-water',[-226,2.1,8],[-330,40,-40],74,-420,-60),
+  ...lit('bolt-shop',[-10.4,1.8,75.5],[-14.6,2.5,82.5],58,-60,150)
 ]

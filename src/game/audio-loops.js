@@ -4,11 +4,14 @@ import {coarse} from './audio-mix.js'
 // Continuous sounds. Each name owns at most one looping source, which starts
 // when it becomes audible and stops after it has faded.
 const SILENT=.0004
+// Most loops at once at the three levels of detail. An ordinary battle has a
+// dozen, so only a scene with everything in it comes to the limit.
+export const BEDS=[16,24,32]
 const EAR={level:1,rate:1,pan:0,distance:0,cut:20000}
 
 export class Loops{
   constructor(ctx,mix,bank){
-    Object.assign(this,{ctx,mix,bank,rate:1})
+    Object.assign(this,{ctx,mix,bank,rate:1,cap:Infinity})
     this.live=new Map()
     this.leaving=new Set()
   }
@@ -18,10 +21,11 @@ export class Loops{
   set(name,spec){
     const from=spec.from||EAR,level=finite((spec.level||0)*from.level)
     let loop=this.live.get(name)
-    if(level<SILENT){if(loop)this.fade(name,loop,spec);return}
+    if(level<SILENT){if(loop)this.fade(loop,spec);return}
     const speed=finite((spec.pitch??1)*(from.rate??1),1)*this.rate
     if(!loop){
       if(!this.bank[spec.texture])return this.want?.(spec.texture)
+      if(!this.admit(level))return
       loop=this.start(spec,speed)
       this.live.set(name,loop)
     }
@@ -90,16 +94,35 @@ export class Loops{
     loop.gain.gain.setTargetAtTime(0,t,smooth)
     loop.node.stop(t+smooth*7)
   }
-  fade(name,loop,{smooth=.12,delay=0}){
-    const t=this.ctx.currentTime
-    if(loop.silent===null){
-      loop.silent=t+delay
-      loop.last.level=0
-      loop.gain.gain.setTargetAtTime(0,t+delay,smooth)
-    }else if(t-loop.silent>Math.max(.7,smooth*7)){
+  fade(loop,{smooth=.12,delay=0}){
+    if(loop.silent!==null)return
+    loop.silent=this.ctx.currentTime+delay
+    loop.rest=Math.max(.7,smooth*7)
+    loop.last.level=0
+    loop.gain.gain.setTargetAtTime(0,loop.silent,smooth)
+  }
+  // Whoever has nothing more to say fades its loops once and forgets them.
+  hush(names,smooth=.3){
+    for(const name of names){
+      const loop=this.live.get(name)
+      if(loop)this.fade(loop,{smooth})
+    }
+  }
+  // Ends what has faded. The mixer asks for it on every tick.
+  tidy(t){
+    for(const [name,loop] of this.live)if(loop.silent!==null&&t-loop.silent>loop.rest){
       loop.node.stop(t+.01)
       this.live.delete(name)
     }
+  }
+  // A crowded scene keeps its loudest loops. One that is refused asks again on
+  // the next tick, so the margin keeps two equals from changing places.
+  admit(level){
+    if(this.live.size<this.cap)return true
+    let quietest=null,low=level/1.5
+    for(const [name,loop] of this.live)if(loop.last.level<low){low=loop.last.level;quietest=name}
+    if(quietest)this.leave(quietest)
+    return !!quietest
   }
   silence(t){
     for(const {gain,node} of [...this.live.values(),...this.leaving]){

@@ -46,8 +46,13 @@ const gone=(s,bay)=>!s.row.tiles[bay]?.alive||floorless(s,bay)
 // Is the sofa still there on which this one sat? A piece of the storey, see
 // indoor-pieces.js, or in a storey without collision only its box.
 export const onSofa=({sofa,storey:s,bay})=>!!sofa&&!sofa.gone&&s.b.rows[s.f]===s.row&&!gone(s,sofa.bay??bay)
-// Nobody sits there before the storey is furnished.
-export const tenantsOf=(crowd,s)=>s.made?s.tenants??=settle(crowd.occupants,s):none
+// Nobody sits there before the storey is furnished, and before the residents of
+// the house are known.
+function moveIn({occupants},s){
+  occupants.house(s.b)
+  return settle(occupants,s)
+}
+export const tenantsOf=(crowd,s)=>s.made?s.tenants??=moveIn(crowd,s):none
 // Is this one still in the room?
 export function present(s,t){
   if(t.counted!==s.version)t.lost=gone(s,t.bay)

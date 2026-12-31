@@ -12,6 +12,7 @@ export const MAX_STEP=1/30,MAX_STEPS=4
 const SOURCES=160,QUADS=3072,FLOATS=16
 const SETTLE=.32,WEIGHT=14,LIFT=7.5,SWIRL=.75
 const WIND=[1.7,-.9]
+const DRIVEN=.62              // share of a storm that moves a thick cloud
 // Dust is opaque while young and turns old within YOUTH seconds, sooner once
 // the collapse is over (HURRY). Then the shares it loses per second when young
 // and when old, and how much faster thick old dust clears. A street that was
@@ -208,7 +209,8 @@ export class Dust{
   // Called once per frame. The feed in src/game/dust-feed.js keeps its own
   // clock on the simulation's ticks, so pauses and slow motion just work.
   update(frame){
-    const feed=frame.arena?.dust,quality=frame.quality
+    const feed=frame.arena?.dust,quality=frame.quality,weather=frame.arena?.weather
+    this.wind=weather?.storm>0?[0,1].map(i=>WIND[i]+(weather.wind[i?'z':'x']*DRIVEN-WIND[i])*weather.storm):WIND
     // A cloud in the air keeps its grid until it has settled.
     if(quality!==this.quality&&!(this.awake&&quality&&this.quality))this.allocate(quality)
     if(!quality||!feed)return
@@ -346,7 +348,7 @@ export class Dust{
     this.into(s.width,s.height,v[2],d[2])
     p.force.use().tex('velocity',v[0]).tex('density',d[0]).tex('carriedVelocity',v[1]).tex('carriedDensity',d[1])
       .tex('curl',this.curl).tex('roofs',this.roofs).set('dt',dt).set('fall',SETTLE).set('weight',WEIGHT).set('lift',LIFT)
-      .set('swirl',SWIRL).set('fading',[(1+(HURRY-1)*this.calm())/YOUTH,...FADING]).set('age',age).set('wind',WIND)
+      .set('swirl',SWIRL).set('fading',[(1+(HURRY-1)*this.calm())/YOUTH,...FADING]).set('age',age).set('wind',this.wind??WIND)
     ctx.quad()
     this.inject(sources)
     this.solve()

@@ -17,7 +17,7 @@ import {placedParts} from './charges-model.js'
 export const SLOT=9
 export const LIMIT=6
 const REACH=4.5                 // metres of an arm and a step
-const SPEED=19,LOFT=2.6         // of a throw, metres a second
+const SPEED=14.5,LOFT=2.2       // of a throw, metres a second. It gets 27 m at best
 const GAP=.35                   // seconds between two of a sequence
 const BEEP=.17                  // seconds that a charge beeps before it goes off
 const PINCH=.19                 // metres beside a charge at which a click still takes it
@@ -57,10 +57,13 @@ export class Charges{
       this.refusedAt=arena.time
       return
     }
-    const c={p:origin.clone(),q:quat(),v:vec(),hold:null,born:arena.time,due:Infinity}
+    const c={p:origin.clone(),q:quat(),v:vec(),hold:null,born:arena.time,due:Infinity,counted:false}
     list.push(c)
     this.stale=true
-    if(hit)return this.set(c,hit,way)
+    if(hit){
+      this.placedAt=arena.time
+      return this.set(c,hit,way)
+    }
     // It leaves the left hand, so that it does not start in the eye.
     c.p.addScaledVector(way,.5).y-=.16
     c.v.copy(way).multiplyScalar(SPEED).y+=LOFT
@@ -68,9 +71,11 @@ export class Charges{
   }
   set(c,hit,way){
     stick(c,hit,way)
-    this.placedAt=this.arena.time
     this.stale=true
-    this.arena.emit('chargeSet',c.p.clone(),1,normalOf(c,vec()),hit.obj)
+    // One that dropped with the rubble and holds again is not a new one: a
+    // mission counts them.
+    if(!c.counted)this.arena.emit('chargeSet',c.p.clone(),1,normalOf(c,vec()),hit.obj)
+    c.counted=true
   }
   // A click on a charge that nothing hides takes it back into the bag.
   takeBack(origin,way,sight){
@@ -87,6 +92,8 @@ export class Charges{
     this.list.splice(this.list.indexOf(best),1)
     this.stale=true
     this.takenAt=this.arena.time
+    // Half the size says that it is back in the bag. Missions count on that, see
+    // `charges` in missions-goals.js.
     this.arena.emit('chargeSet',best.p.clone(),.5,normalOf(best,vec()))
     return true
   }

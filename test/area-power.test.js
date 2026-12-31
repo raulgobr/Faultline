@@ -1,0 +1,183 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {district} from '../src/game/district.js'
+import {AREAS,landAt} from '../src/game/world.js'
+import {lotsOf} from '../src/game/areas/plots.js'
+import {vec,quat} from '../src/game/common.js'
+import {SHELL} from '../src/game/areas/power-shapes.js'
+import {Arena} from '../src/game/arena.js'
+import {Physics} from '../src/game/physics.js'
+import {createSystems,hearSystems} from '../src/game/systems.js'
+
+const area=AREAS.find(a=>a.id==='power')
+const count=(list,of)=>list.reduce((n,a)=>n+of(a),0)
+// Milliseconds of work, whatever else keeps the machine busy.
+const cpu=work=>{
+  const before=process.cpuUsage()
+  work()
+  const {user,system}=process.cpuUsage(before)
+  return (user+system)/1000
+}
+let plan
+function build(){
+  if(plan)return plan
+  const before=district(),city=district({areas:['power']}),mine=key=>city[key].slice(before[key].length)
+  return plan={towers:mine('towers'),props:mine('props'),fixed:mine('fixed'),structures:mine('structures'),parked:mine('parked'),places:mine('places')}
+}
+// The whole city with this one district, its structures and its current. The
+// player is far away, over the water.
+async function station(t){
+  await Physics.ready()
+  const heard=[]
+  const a=new Arena('free',(kind,p,size,dir,obj)=>{
+    heard.push(kind)
+    if(a.listeners)hearSystems(a,kind,p,size,dir,obj)
+  },false,{areas:['power']})
+  createSystems(a,null)
+  t.after(()=>a.dispose())
+  const input={origin:vec(380,40,-330),dir:vec(0,1,0),weapon:0,fire:false}
+  return {a,heard,plant:a.plant,run(seconds){for(let i=0;i<Math.round(seconds*60);i++)a.step(1/60,input)}}
+}
+const legs=(s,list)=>list.map(k=>s.ids.get('leg'+k))
+const plates=s=>s.members.filter(m=>m.id.startsWith('plate'))
+
+test('the station keeps to the budget of a district and names its places',t=>{
+  const {towers,props,fixed,structures,parked,places}=build()
+  assert.ok(towers.length<=16&&count(towers,b=>b.nx*b.nz*b.levels)<=900,'bays '+count(towers,b=>b.nx*b.nz*b.levels))
+  assert.ok(props.length<=350,'props '+props.length)
+  assert.ok(fixed.length<=6000,'ground '+fixed.length)
+  assert.ok(structures.length<=40&&count(structures,s=>s.members.length)<=500,structures.length+' with '+count(structures,s=>s.members.length))
+  assert.ok(parked.length<=12)
+  assert.deepEqual(places.map(p=>p.name).sort(),['Coal pier','Cooling towers','Switchyard','Turbine hall'])
+  // Everything is warm after the first round. The best of three counts.
+  const least=work=>Math.min(...[0,1,2].map(()=>cpu(work)))
+  const extra=least(()=>district({areas:['power']}))-least(()=>district())
+  t.diagnostic('the district adds '+extra.toFixed()+' ms to the building of the city')
+  assert.ok(extra<450,'ms '+extra.toFixed())
+})
+
+test('nothing stands in a street, and only pylons and the barge stand in the water',()=>{
+  const {towers,props,structures}=build(),lots=lotsOf(area)
+  // The kerbs of the lots are the kerbs of the streets.
+  const roads=(x,z,r)=>area.streets.some(([axis,line,from,to])=>{
+    const across=axis?z:x,along=axis?x:z
+    return Math.abs(across-line*56)<7.5+r&&along>from*56-r&&along<to*56+r
+  })
+  assert.ok(lots.length>=3)
+  for(const b of towers)assert.ok(!roads(b.x,b.z,Math.min(b.w,b.d)*.5),b.name)
+  for(const o of props)if(o.kind!=='lamp')assert.ok(!roads(o.p.x,o.p.z,.3),o.kind+' at '+o.p.x.toFixed()+' '+o.p.z.toFixed())
+  for(const s of structures)for(const m of s.members){
+    for(const h of m.hulls??[]){
+      const p=h.p.clone().applyAxisAngle(vec(0,1),s.yaw??0).add(vec(s.x,0,s.z)),low=h.p.y-h.s.y*.5
+      if(low<5.2)assert.ok(!roads(p.x,p.z,0),s.name+' '+m.id+' at '+p.x.toFixed()+' '+p.z.toFixed())
+      if(low<1&&s.role!=='pylon'&&s.role!=='barge')assert.ok(landAt(p.x,p.z),s.name+' stands in the water')
+    }
+  }
+})
+
+test('no loose thing stands inside a machine or a building',()=>{
+  const {towers,props,structures}=build(),up=vec(0,1,0),inside=[]
+  const hulls=structures.flatMap(s=>s.members.flatMap(m=>(m.hulls??[]).filter(h=>h.p.y-h.s.y*.5<2.5).map(h=>({name:s.name+' '+m.id,s:h.s,
+    p:h.p.clone().applyAxisAngle(up,s.yaw??0).add(vec(s.x,0,s.z)),back:quat().setFromAxisAngle(up,s.yaw??0).multiply(h.q??quat()).invert()}))))
+  for(const o of props){
+    const r=Math.min(o.s.x,o.s.z)*.4,name=o.kind+' at '+o.p.x.toFixed()+' '+o.p.z.toFixed()+' in '
+    for(const h of hulls){
+      if(h.p.y-h.s.y*.5>o.p.y+o.s.y*.5)continue
+      const d=vec(o.p.x-h.p.x,Math.max(-h.s.y*.4,Math.min(h.s.y*.4,o.p.y-h.p.y)),o.p.z-h.p.z).applyQuaternion(h.back)
+      if(Math.abs(d.x)<h.s.x*.5+r&&Math.abs(d.z)<h.s.z*.5+r&&Math.abs(d.y)<h.s.y*.5+.2)inside.push(name+h.name)
+    }
+    for(const b of towers)if(Math.abs(o.p.x-b.x)<b.w*.5+r&&Math.abs(o.p.z-b.z)<b.d*.5+r)inside.push(name+b.name)
+  }
+  assert.deepEqual(inside,[])
+})
+
+test('every member is carried by members of its own structure',()=>{
+  for(const s of build().structures){
+    const ids=new Set(s.members.map(m=>m.id))
+    assert.equal(ids.size,s.members.length,s.name)
+    for(const m of s.members)for(const id of m.on)assert.ok(ids.has(id),s.name+': '+m.id+' on '+id)
+  }
+})
+
+test('a cooling tower stands on ten legs of fourteen, and crumbles into itself when more are gone',async t=>{
+  const {a,run,plant}=await station(t),s=plant.find('cooling1'),shell=plant.shells.find(h=>h.s===s)
+  const {structures}=a
+  // Every third leg: the arches between them hold.
+  for(const m of legs(s,[0,3,6,9]))structures.strike(m,1e4,m.p.clone(),vec(-1))
+  run(2)
+  assert.ok(shell.standing)
+  assert.equal(plates(s).filter(m=>m.standing).length,70)
+  for(const m of legs(s,[1,2]))structures.strike(m,1e4,m.p.clone(),vec(-1))
+  run(1.2)
+  assert.ok(!shell.standing,'it buckles')
+  const halfway=plates(s).filter(m=>m.standing).length
+  assert.ok(halfway<70&&halfway>30,'ring after ring, '+halfway)
+  run(9)
+  assert.equal(plates(s).filter(m=>m.standing).length,0)
+  const rim=SHELL.narrow+18
+  const pieces=[...a.rubble,...structures.wrecks].filter(o=>(o.originTower??o.structure)===s)
+  assert.ok(pieces.length>30,'rubble '+pieces.length)
+  const far=pieces.filter(o=>Math.hypot(o.p.x-s.p.x,o.p.z-s.p.z)>rim+14).length
+  assert.ok(far<pieces.length*.12,'it falls into its own basin, '+far+' of '+pieces.length+' lie outside')
+  assert.ok(pieces.every(o=>o.p.y<14),'nothing hangs in the air')
+  assert.equal(a.score.counts.structure,1)
+  assert.ok(plant.find('cooling0').members.every(m=>m.standing),'its neighbour stands')
+})
+
+test('the switchyard reports its loss, and the city goes dark',async t=>{
+  const {a,plant,run,heard}=await station(t),{structures,power}=a,bank=plant.find('bank')
+  assert.ok(plant.live&&power.lit(0,0)&&power.lit(640,0))
+  const lose=i=>{
+    const m=bank.ids.get('tank#'+i)
+    structures.strike(m,1e4,m.p.clone(),vec(-1))
+    run(.1)
+  }
+  lose(0)
+  assert.ok(heard.includes('transformerBlow'))
+  assert.ok(!power.lit(640,0),'its part of the city is dark')
+  assert.ok(power.lit(0,0)&&plant.live)
+  lose(1)
+  lose(2)
+  assert.ok(!plant.live)
+  let dark=0
+  for(let i=0;i<power.cells.length;i++)dark+=!power.cells[i]
+  assert.ok(dark>power.cells.length*.9,'only generators are left')
+})
+
+test('without two of its three halls the station stops',async t=>{
+  const {a,plant,run}=await station(t)
+  plant.halls[0].rows.length=2
+  run(.05)
+  assert.ok(plant.live)
+  plant.halls[2].rows.length=2
+  run(.05)
+  assert.ok(!plant.live&&!a.power.lit(0,0))
+})
+
+test('a falling pylon takes its wires down, and they come to rest',async t=>{
+  const {a,plant,run}=await station(t),pylon=plant.find('slip'),{spans}=plant.lines
+  const own=spans.filter(s=>s.ends.some(m=>m.structure===pylon))
+  assert.equal(own.length,2)
+  assert.equal(plant.lines.moving,0)
+  a.structures.fell(pylon,vec(1))
+  run(.1)
+  assert.equal(plant.lines.moving,2)
+  run(12.5)
+  assert.equal(plant.lines.moving,0)
+  for(const s of own)for(const w of s.wires){
+    const low=Math.min(...w.points.map(p=>p.y))
+    assert.ok(low<1.2,'a wire hangs on the ground, '+low.toFixed(1))
+    assert.ok(w.points.every(p=>Number.isFinite(p.x+p.y+p.z)&&p.y>-3.7))
+  }
+  assert.ok(spans.filter(s=>!own.includes(s)).every(s=>s.state===0),'the other spans still hang')
+})
+
+test('while nothing is broken the station does no work',async t=>{
+  const {a,plant,run}=await station(t)
+  run(.2)
+  const awake=a.active.size,each=cpu(()=>{for(let i=0;i<6000;i++)plant.step(1/60)})/6000
+  t.diagnostic((each*1000).toFixed(1)+' microseconds a step')
+  assert.ok(each<.02,'ms per step '+each.toFixed(4))
+  assert.equal(a.active.size,awake)
+  assert.equal(plant.lines.moving,0)
+})

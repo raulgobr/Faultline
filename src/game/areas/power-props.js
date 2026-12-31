@@ -4,10 +4,10 @@ import {solarTable,SOLAR} from './power-machines.js'
 
 // The loose things in the yards of Dynamo Flats: fences, cable drums, spare
 // parts. A car goes through all of them.
-const dark=0x2e3a41,concrete=0xa9a498,wood=0x8a6a48,yellow=0xc99a35,red=0xa8392c,white=0xdcd9cf
+const dark=0x32393d,concrete=0xa9a498,wood=0x8a6a48,yellow=0xc99a35,red=0xa8392c,white=0xdcd9cf
 const X90=rot(TAU/4),Z90=rot(0,0,TAU/4)
 
-export const FENCE=7.8
+export const FENCE=7.8          // metres of one panel
 // A panel of the fence around the high voltage, with three wires on top.
 function fencePanel(sign){
   const parts=[part(0,1.15,0,FENCE,2.1,.04,0x8d9698,M.LOUVER,ID,'box',FENCE_MESH)]

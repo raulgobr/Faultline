@@ -15,9 +15,11 @@ const CROSS='D-pad '
 // Each key with the button that does the same, see KEYS in gamepad.js. Two numbers
 // are pressed together: the wheel and the cross.
 const buttons={
-  Space:0,KeyC:1,KeyZ:2,Tools:3,KeyE:6,Fire:7,Enter:7,KeyM:8,Escape:9,KeyP:9,ShiftLeft:10,ShiftRight:10,KeyX:11,
+  Space:0,KeyC:1,KeyZ:2,Tools:3,KeyE:6,Fire:7,KeyM:8,KeyP:9,ShiftLeft:10,ShiftRight:10,KeyX:11,
   KeyT:CROSS+'↑',KeyY:CROSS+'↓',KeyN:CROSS+'←',KeyG:CROSS+'→',Move:'Left stick',Look:'Right stick',
-  KeyV:'↑',KeyB:'↓',KeyQ:'←',KeyK:'→'
+  KeyV:'↑',KeyB:'↓',KeyQ:'←',KeyK:'→',
+  // Only an aircraft names this key in a prompt, for its flares, and only menus these.
+  KeyF:4,Enter:0,Escape:1,Arrows:CROSS.trim()
 }
 const together=new Set(['KeyV','KeyB','KeyQ','KeyK'])
 const shown={pad:null}

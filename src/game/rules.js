@@ -81,6 +81,7 @@ export class Rules{
     this.revision=-1
     this.print=''
     this.easier=this.mission=false
+    this.held=-1            // the stars of the switch, also while a mission has its own
     this.streets=new Streets(arena,player)
     this.folk=new Folk(arena)
   }
@@ -104,8 +105,13 @@ export class Rules{
     const {arena,choices:{values,revision}}=this,{stars,disasters,...rest}=values
     this.revision=revision
     Object.assign(this,rest)
-    // A mission has stars of its own, see missions-terms.js.
-    if(!this.mission)Object.assign(this,{stars,disasters})
+    // A mission has stars of its own, see missions-terms.js. Whoever lets go of the
+    // switch is rid of the police that it brought.
+    if(!this.mission){
+      if(this.held>0&&stars<0)arena.response?.fix(0)
+      this.held=stars
+      Object.assign(this,{stars,disasters})
+    }
     if(this.invulnerable&&arena.response)arena.response.hp=100
     const words=names.map(name=>choicesOf[name].find(([v])=>v===values[name])[2]).filter(Boolean),more=words.length-PRINTED
     this.print=words.slice(0,PRINTED).join('  ·  ')+(more>0?'  ·  +'+more:'')
