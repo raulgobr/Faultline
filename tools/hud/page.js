@@ -10,6 +10,9 @@ import {Score} from '../../src/game/score.js'
 import {Physics} from '../../src/game/physics.js'
 import {Arena} from '../../src/game/arena.js'
 import {Player} from '../../src/game/player.js'
+import {Career} from '../../src/game/career.js'
+import {sampleTab} from '../../src/console.js'
+import {missionsTab} from '../../src/console-missions.js'
 
 const nothing=()=>{}
 // The bar has to hold nine tools, also in a checkout that has only eight.
@@ -140,6 +143,19 @@ async function menu(name){
   ui.progress(1)
   if(name==='controls')document.querySelector('[data-command="controls"]').click()
 }
+// The console over the pause screen, or over the title page with `-title` at the
+// end. The state "console" shows the sample of all classes instead of the missions.
+const missions=missionsTab.render
+async function pagesOf(name){
+  await city()
+  const title=name.endsWith('-title')
+  await menu(title?'menu':'pause')
+  missionsTab.render=name.startsWith('console-')?missions:sampleTab.render
+  // Cards of every kind: bought, switched off, complete, and too expensive.
+  const career=Object.assign(new Career(null),{points:12400,earned:30000,owned:{impulse:2,cutter:3,barrel:1,shells:1},off:{barrel:1}})
+  ui.openPage(name.match(/missions|upgrades|sandbox/)?.[0]??'missions',{career,ui,menu:true,close:nothing,play:nothing,
+    arena:title?null:arena,player:title?null:chart.player})
+}
 async function radar(){
   await city()
   hud('plain')
@@ -203,15 +219,17 @@ function cost(){
 }
 window.lab={
   cost,
-  names:[...Object.keys(states),'stats','radar','map','map-broken','map-down','map-central','map-north','map-bridge','menu','controls','pause','end'],
+  names:[...Object.keys(states),'stats','radar','map','map-broken','map-down','map-central','map-north','map-bridge','menu','controls','pause','end',
+    'console','console-missions','console-upgrades','console-sandbox','console-missions-title'],
   async show(name){
     const kind=name.startsWith('map')?'map':['menu','controls','pause','end'].includes(name)?'menu':'hud'
-    if(kind==='map')await map(name)
+    if(name.startsWith('console'))await pagesOf(name)
+    else if(kind==='map')await map(name)
     else if(kind==='menu')await menu(name)
     else if(name==='radar')await radar()
     else hud(name)
     await document.fonts.ready
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
-    return problems(name==='controls'?'':kind)
+    return problems(name==='controls'||name.startsWith('console')?'':kind)
   }
 }

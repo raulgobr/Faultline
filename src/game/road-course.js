@@ -1,7 +1,7 @@
 import {clamp,EDGE,PITCH,SIDE,UP,vec} from './common.js'
 import {northGrid} from './world.js'
 import {end} from './harbor.js'
-import {LiveGrid,SLACK} from './crowd-grid.js'
+import {LiveGrid,SLACK,tileKey} from './crowd-grid.js'
 import {civilNet,crossings,deckAhead,isOpen,junctionAt,lineOf,nextNode,streetAt} from './street-net.js'
 export {streetAt,streetCount,streetsTotal} from './street-net.js'
 
@@ -463,7 +463,7 @@ export function crossingRoom(car,bins,fx,fz,brake,time=0){
   let room=Infinity
   if(!bins.chains){
     for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++)
-      for(const a of bins.get(i*128+j)??empty)room=Math.min(room,walkerRoom(car,a,fx,fz,look,front,turn))
+      for(const a of bins.get(tileKey(i,j))??empty)room=Math.min(room,walkerRoom(car,a,fx,fz,look,front,turn))
     return room
   }
   // The live grid knows roughly where everyone is. On a straight road nobody
@@ -471,7 +471,7 @@ export function crossingRoom(car,bins,fx,fz,brake,time=0){
   const {places,people}=bins,{heads,next,owner}=bins.chains
   const first=turn?-Infinity:-half-1.2-SLACK,last=turn?Infinity:Math.max(look,front)+SLACK
   for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
-    for(let e=heads[LiveGrid.at(i*128+j)];e>0;e=next[e]){
+    for(let e=heads[LiveGrid.at(tileKey(i,j))];e>0;e=next[e]){
       const id=owner[e],about=(places[2*id]-px)*fx+(places[2*id+1]-pz)*fz
       if(about>=first&&about<=last)room=Math.min(room,walkerRoom(car,people[id],fx,fz,look,front,turn))
     }

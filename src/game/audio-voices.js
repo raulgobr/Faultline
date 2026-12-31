@@ -146,7 +146,8 @@ export class Voices{
   // layers skip the air and keep their level over distance.
   take(voice,name,{level=1,rate=1,deep=false,at=0}={}){
     const list=this.bank[name],loud=level*(deep?voice.low:voice.high)
-    if(!list?.length||!(loud>INAUDIBLE)||this.sources>=this.cap)return
+    if(!list?.length)return this.want?.(name)
+    if(!(loud>INAUDIBLE)||this.sources>=this.cap)return
     let pick=Math.floor(Math.random()*list.length)
     if(pick===this.recent[name])pick=(pick+1)%list.length
     this.recent[name]=pick
@@ -164,7 +165,8 @@ export class Voices{
   sweep(voice,source,from,to,peak,length,delay=0,attack=.003,q=.68,hold=0){
     const {ctx}=this,tone=TONES.includes(source),loud=NARROW*peak*voice.high
     const texture=[this.bank[source]].flat()[0]
-    if(!tone&&!texture||!(loud>INAUDIBLE)||this.sources>=this.cap)return
+    if(!tone&&!texture)return this.want?.(source)
+    if(!(loud>INAUDIBLE)||this.sources>=this.cap)return
     const speed=voice.world?this.rate:1,base=random(.92,1.08)
     const t=voice.at+delay/speed,duration=length/speed,end=t+duration
     const node=tone?ctx.createOscillator():ctx.createBufferSource(),gain=voice.lane.take('front')

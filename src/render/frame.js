@@ -1,5 +1,6 @@
 import {Matrix4,PerspectiveCamera} from 'three'
 import {ID,vec} from '../game/common.js'
+import {POWER,PowerBits} from './power-bits.js'
 
 const halton=(i,base)=>{
   let f=1,r=0
@@ -14,8 +15,8 @@ export const jitterAt=i=>pattern[i%pattern.length].map((v,k)=>v-centre[k])
 const ONE=vec(1,1,1),placed=({p,q=ID})=>new Matrix4().compose(p,q,ONE)
 
 const at={viewProj:0,invViewProj:16,cleanViewProj:32,prevViewProj:48,view:64,proj:80,invDevice:96,sunVP:112,
-  eye:160,sun:164,sunColor:168,screen:172,jitter:176,climate:180,right:184,up:188,flags:192}
-export const FRAME_FLOATS=196
+  eye:160,sun:164,sunColor:168,screen:172,jitter:176,climate:180,right:184,up:188,flags:192,hour:196,power:200}
+export const FRAME_FLOATS=at.power+POWER.words
 export const QUALITY={low:0,medium:1,high:2}
 
 // Camera, sun and timing of one frame, laid out like the Frame block in
@@ -23,6 +24,8 @@ export const QUALITY={low:0,medium:1,high:2}
 export class FrameState{
   constructor(){
     this.data=new Float32Array(FRAME_FLOATS)
+    this.power=new PowerBits(new Uint32Array(this.data.buffer,at.power*4,POWER.words))
+    this.lightning=0
     this.camera=new PerspectiveCamera(72,1,.12,2300)
     this.deviceCamera=new PerspectiveCamera(57,1,.01,8)
     this.viewProj=new Matrix4()
@@ -61,6 +64,8 @@ export class FrameState{
     this.time=arena.time
     this.slow=view.slow?1:0
     this.visor=view.mask??0
+    this.power.update(arena.power??null)
+    this.lightning=arena.weather?.flash??0
     this.prevViewProj.copy(this.cleanViewProj)
     this.lastEye.copy(this.eye)
     this.eye.copy(view.eye)
@@ -102,6 +107,7 @@ export class FrameState{
   // The next frame starts without history. The last city can be collected.
   release(){
     this.arena=this.viewState=this.pose=null
+    this.power.release()
     this.index=0
   }
   // Shift the image by the jitter in clip space.
@@ -114,7 +120,8 @@ export class FrameState{
       this.width,this.height,1/this.width,1/this.height, ...this.jitter, c[0],c[1],c[2],c[3]],at.eye)
     const ty=Math.tan(this.camera.fov*Math.PI/360)
     d.set([this.right.x,this.right.y,this.right.z,ty*this.camera.aspect,this.up.x,this.up.y,this.up.z,ty,
-      this.quality,this.slow,this.index%4096,this.cut?1:0],at.right)
+      this.quality,this.slow,this.index%4096,this.cut?1:0,
+      this.look.night??0,this.look.storm??0,this.lightning,this.power.share],at.right)
     return d
   }
 }
