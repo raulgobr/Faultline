@@ -99,7 +99,10 @@ function finish(arena,car,s){
 
 // Something far heavier has come down on a car. Returns whether it is flat now.
 export function crushCar(arena,car){
-  if(!car.body||!flat(car)||car===arena.held||car===arena.physics.driven)return false
+  if(!flat(car)||car===arena.held||car===arena.physics.driven)return false
+  // A car that still follows its lane has a single shape for all of its hulls.
+  if(!car.active)arena.activate(car)
+  if(!car.body)return false
   if(!car.squeeze)yieldTo(arena,car)
   flatten(arena,car,1)
   return true
