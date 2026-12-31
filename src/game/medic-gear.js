@@ -5,7 +5,7 @@ import {TAG} from './tracks.js'
 
 // What paramedics carry about: a wheeled stretcher, their bags, and sheets
 // over the dead. The head end of a stretcher is its front, at -z.
-export const RAISED=.72,LOWERED=.3,LENGTH=1.05
+export const RAISED=.84,LOWERED=.3,LENGTH=1.05
 const STEEL=0xb9bfc2,RUBBER=0x15181c,PAD=0x23425e,LINEN=0xe8ebe9,BLANKET=0xd8b04a,STRAP=0x20262b
 const BAG=0xd9541e,STRIPE=0xeef2d8,SHROUD=0xdfe3e2,LEVELS=6
 
@@ -73,7 +73,7 @@ const folded=[]
 function chassis(height){
   const i=Math.round(clamp((height-LOWERED)/(RAISED-LOWERED),0,1)*LEVELS)
   if(folded[i])return folded[i]
-  const h=LOWERED+(RAISED-LOWERED)*i/LEVELS,reach=Math.sqrt(.62**2-(h-.1)**2)
+  const h=LOWERED+(RAISED-LOWERED)*i/LEVELS,reach=Math.sqrt(.8**2-(h-.1)**2)
   const legs=[-1,1].flatMap(s=>[-1,1].map(k=>link(vec(s*.25,.09,k*.62),vec(s*.25,h-.02,k*(.62-reach)),.03,STEEL,M.METAL)))
   return folded[i]=[...legs,piece('litterWheels',RUBBER,M.TIRE)]
 }

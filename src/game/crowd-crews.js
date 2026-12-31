@@ -153,6 +153,8 @@ export function respond(crowd,a,eye,dt,wish){
     return
   }
   if(unit.care){unit.care.steer(a,dt,wish);return}
+  // Whoever a paramedic sees to holds still, see needsHelp() in medic-duty.js.
+  if(a.partner?.role==='ambulance'){wish.set(0,0,0);a.aiming=false;a.jet=null;return}
   wish.subVectors(a.station,a.p).setY(0)
   const ready=wish.lengthSq()<1.6
   wish.setLength(ready?0:3.34)

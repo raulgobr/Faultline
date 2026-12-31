@@ -5,6 +5,8 @@ import {intact} from './indoor-pieces.js'
 // A building that comes down takes its visitor along. The piece that holds his
 // storey carries him, everything else that falls passes him by, and in the end
 // he climbs out on top of what is left. Nothing of this costs him any armor.
+// Whoever flies is not carried: the floors sink away and he flies out through
+// whatever is falling. A driver has his vehicle around him.
 const STAND=1.68, MIDDLE=.74
 const CLIMB=8            // metres a second, up through the rubble
 const CALM=.5            // seconds without anything falling around him
@@ -39,6 +41,18 @@ export class Ride{
   }
   // True while he cannot walk or fly.
   get holding(){return !!this.block||this.climbing}
+  // He is somewhere else all at once, or sits in a vehicle.
+  reset(){
+    this.release()
+    this.loose=this.climbing=false
+    this.arena.physics.pass(false)
+  }
+  // From here on he moves by himself, through whatever is coming down.
+  release(){
+    this.block=this.place=null
+    this.cargo=none
+    this.calm=0
+  }
   note(b,row,bay,storey){
     const place=this.place??={b,row,bay,tile:null,storey}
     place.b=b;place.row=row;place.bay=bay;place.storey=storey
@@ -46,19 +60,26 @@ export class Ride{
   }
   step(player,dt){
     const {arena,place}=this,{falling}=arena
-    if(this.block)return this.carry(player,dt)
+    if(player.craft){
+      if(this.holding||this.loose)this.reset()
+      return
+    }
+    if(this.block)return player.flying?this.release():this.carry(player,dt)
     if(this.climbing)return this.climb(player,dt)
     if(!falling.length&&!this.loose)return
     if(place&&place.b.rows[place.row.f]!==place.row){
       const s=falling.find(s=>s.tower===place.b&&holds(s,place))
       this.place=s?place:null
-      if(s)return this.board(s,player)
+      if(s&&!player.flying)return this.board(s,player)
     }
     // Something comes down on him, or past him.
     if((place||this.loose)&&falling.some(s=>!s.hanging&&within(s,player.eye))){
       this.pass(true)
       this.calm=0
-    }else if(this.loose&&(this.calm+=dt)>CALM)this.climbing=true
+    }else if(this.loose&&(this.calm+=dt)>CALM){
+      this.climbing=true
+      this.climb(player,dt)
+    }
   }
   board(s,player){
     this.block=s
@@ -105,20 +126,16 @@ export class Ride{
       this.calm=buried||block.hanging?this.calm+dt:0
       if(this.calm<CALM)return
     }
-    // From here on he falls by himself, through whatever is coming down.
-    this.block=null
-    this.cargo=none
-    this.place=null
-    this.calm=0
+    this.release()
   }
   // Up through the rubble until there is room to stand and no debris overhead.
-  climb({eye,velocity},dt){
+  climb({eye,velocity,flying},dt){
     const {physics}=this.arena
     this.pass(false)
     at.set(eye.x,eye.y-MIDDLE,eye.z)
     if(physics.walker.free(at)&&!this.covered(eye)){
       this.loose=this.climbing=false
-      velocity.set(0,0,0)
+      if(!flying)velocity.set(0,0,0)
       return
     }
     eye.y+=CLIMB*dt
