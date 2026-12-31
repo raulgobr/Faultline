@@ -11,6 +11,7 @@ import {focusOn,reachable,showFocus,steer} from './hud-focus.js'
 //   arena, player   null on the title page, where no city is running
 //   career, ui
 //   close()         leaves the console and goes on playing
+//   restart()       leaves this city for a new one
 //   play(then)      the same, but starts a new city first when none is running.
 //                   Then calls then(arena,player)
 //   refresh()       renders the tab again, for example after a purchase. The focus
@@ -19,14 +20,15 @@ import {focusOn,reachable,showFocus,steer} from './hud-focus.js'
 // What a tab is made of. All of it works with mouse, touch, arrow keys and gamepad,
 // as long as whatever can be chosen is a button, an input or a select:
 //   .tab-grid    cards side by side, as many as there is room for
-//   .tab-card    one thing on offer: h4, p, and a .tab-row at its foot. Add `on` for
+//   .tab-card    one thing on offer: h4 or strong, p, and a .tab-row at its foot. Add `on` for
 //                what is running or bought, `done` when finished, `locked` when not to be had
 //   .tab-row     a line: words on the left, the control at the right end
 //   .tab-switch  several choices, of which one holds: <div class="tab-switch" role="group"> with
 //                <button aria-pressed="true|false">. Or on and off: <input type="checkbox" class="tab-switch">
 //   .tab-button  a button that does something. `primary` for the one that matters most
 //   .tab-note    a remark in small print. `warn` when it is bad news
-//   .medal       <span class="medal" data-medal="0|1|2|3">: none, bronze, silver, gold
+//   .medal       <span class="medal" data-medal="none|bronze|silver|gold">Gold</span>. The word is for
+//                screen readers, everybody else sees a letter
 //   .tab-pips    levels: <span class="tab-pips"><i class="on"></i><i></i></span>
 //   h3           a heading between groups
 // `sampleTab` below uses every one of them. To see it, and a tab as it is:
@@ -37,13 +39,13 @@ export const sampleTab={id:'sample',title:'Sample',key:'',
       <h3>Cards</h3>
       <div class="tab-grid">
         <article class="tab-card on"><h4>Harbor lights</h4><p>Sink three boats before the clock runs out.</p>
-          <div class="tab-row"><span class="medal" data-medal="3" title="Gold"></span><span>Best <b>12,400</b></span>
+          <div class="tab-row"><span class="medal" data-medal="gold" title="Gold">Gold</span><span>Best <b>12,400</b></span>
             <button class="tab-button primary" data-id="start">Start</button></div></article>
         <article class="tab-card"><h4>Thicker plates</h4><p>Your armor takes a fifth more.</p>
           <div class="tab-row"><span class="tab-pips" title="Level 2 of 4"><i class="on"></i><i class="on"></i><i></i><i></i></span>
             <button class="tab-button" data-id="buy">4,000 points</button></div></article>
         <article class="tab-card locked"><h4>Night shift</h4><p>Win a silver medal first.</p>
-          <div class="tab-row"><span class="medal" data-medal="0"></span><button class="tab-button" disabled>Locked</button></div></article>
+          <div class="tab-row"><span class="medal" data-medal="none">No medal</span><button class="tab-button" disabled>Locked</button></div></article>
       </div>
       <h3>Switches</h3>
       <div class="tab-row"><span>Stars</span><div class="tab-switch" role="group" aria-label="Stars">

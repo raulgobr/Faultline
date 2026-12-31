@@ -52,8 +52,8 @@ function harbor(t,k=0){
   return {a,b,events,run}
 }
 
-test('all three spans are continuous walkable surfaces from quay to quay with real rails and piers',t=>{
-  for(const k of [0,1,3]){
+test('all four spans are continuous walkable surfaces from quay to quay with real rails and piers',t=>{
+  for(const k of [0,1,2,3]){
     const {a,b}=harbor(t,k)
     assert.ok(b.roadOpen&&b.deck.length===30&&b.stays.length===56)
     const from=(x,y,d)=>vec(b.road+x,y,-d).applyQuaternion(b.q)
@@ -150,7 +150,7 @@ test('punching out the shoulder socket lets the lower cable end fall away from t
 })
 
 test('central blast produces visible sag before a dynamic panel hits water, without double scoring',t=>{
-  for(const k of [0,1,3]){
+  for(const k of [0,1,2,3]){
     const {a,b,run,events}=harbor(t,k)
     const d=b.deck[14]
     const origin=d.p.clone().setY(5)
@@ -268,11 +268,13 @@ test('a live Arena sends a collapsing structure into its exact bridge support an
   const controls={origin:vec(56,46,-375),dir:down}
   for(let i=0;i<30&&s.body;i++)a.step(stepSize,controls)
   assert.ok(!s.body&&!a.falling.includes(s))
-  assert.ok(b.deck.slice(12,18).some(u=>u.condition<.5))
+  // It lands on the seam of two panels. How they share the blow depends on the
+  // order in which the cars below are hit, where the damage lies does not.
+  assert.ok(b.deck.some(u=>u.condition<1)&&b.deck.every((u,i)=>u.condition===1||i>11&&i<18))
   // The leading edge can hit a single shoulder first. Wait for its
   // damaged support to flex and the unsupported lanes to let go.
   for(let i=0;i<100&&b.roadOpen;i++)a.step(stepSize,controls)
-  assert.ok(!b.roadOpen&&a.bridges.filter(o=>o.roadOpen).length===2)
+  assert.ok(!b.roadOpen&&a.bridges.filter(o=>o.roadOpen).length===3)
   assert.ok(a.score.counts.bridge===1&&a.score.counts.tower===0)
   assert.ok(a.rubble.size>0&&a.rubble.size<=195)
   assert.equal(a.physics.targets.size+1,a.physics.scene.colliders.len())

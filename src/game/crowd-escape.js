@@ -1,5 +1,6 @@
 import {vec,H} from './common.js'
 import {cell,curbWalk} from './crowd-grid.js'
+import {pavementBeyond} from './crowd-streets.js'
 import {crewHeight} from './crowd-person.js'
 import {exposedRooms} from './interior.js'
 import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
@@ -11,7 +12,8 @@ import {hearIndoors} from './tenant-hit.js'
 
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,shotgun:27,pierce:24,enemyShot:21,rifle:24,cannon:38,tankShot:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
-  creak:40,crushFront:58,facadeBurst:26,petrolBurn:46,petrolBlast:95}
+  creak:40,crushFront:58,facadeBurst:26,petrolBurn:46,petrolBlast:95,
+  gasBurst:42,transformerBlow:24}
 const empties={blast:true,collapse:true,shatter:true,impact:true,fire:true}
 const sq=(x,z)=>x*x+z*z
 const ahead=vec(),behind=vec()
@@ -72,6 +74,23 @@ function hear(crowd,p,limit,wave=0){
   })
 }
 
+// The side of a building on a shore that is closest to a street.
+const SIDES=[['x',1],['x',-1],['z',1],['z',-1]]
+function streetSide(b){
+  let best=SIDES[0],least=Infinity
+  for(const way of SIDES){
+    const line=pavementBeyond(b,way[0],way[1]),away=line===null?Infinity:Math.abs(line-b[way[0]])
+    if(away<least){least=away;best=way}
+  }
+  return best
+}
+// Where they go first after the door: the sidewalk in front of it, or a few
+// steps into the yard of a large lot, and on to the closest corner from there.
+function doorstep(block,b,p,place,side){
+  if(!block?.shore)return (block?.[place]??b[place])+side*curbWalk
+  return pavementBeyond(b,place,side)??p[place]+side*3
+}
+
 // Send a few residents to the street, at most every 14 seconds per building.
 function emptyLobby(crowd,tower,p,distance){
   if(crowd.time<(crowd.evacuation.get(tower)??0))return
@@ -80,8 +99,9 @@ function emptyLobby(crowd,tower,p,distance){
   const block=crowd.blocks.get(cell(tower.x,tower.z))
   // The narrow addresses along the waterfront share a party wall.
   // Route evacuees to an exterior door on their own side of the block.
-  const place=tower.x!==block?.x?'x':tower.z!==block?.z?'z':crowd.rng()<.5?'x':'z'
-  const side=Math.sign(tower[place]-block?.[place])||Math.sign(tower[place]-p[place])||1
+  let place=tower.x!==block?.x?'x':tower.z!==block?.z?'z':crowd.rng()<.5?'x':'z'
+  let side=Math.sign(tower[place]-block?.[place])||Math.sign(tower[place]-p[place])||1
+  if(block?.shore)[place,side]=streetSide(tower)
   for(let i=0;i<n;i++)crowd.schedule(tower,p,.28+i*.38+crowd.rng()*.31,{place,side})
 }
 
@@ -93,7 +113,7 @@ function openings(tower,block,p){
       if(!t.wall||t.alive||t.p.distanceToSquared(p)>=225)continue
       const axis=t.i===0||t.i===tower.nx-1?'x':'z'
       // A party wall is an exit only above the neighboring roof.
-      if((t.p[axis]-tower[axis])*(tower[axis]-block?.[axis])<0&&
+      if(!block?.shore&&(t.p[axis]-tower[axis])*(tower[axis]-block?.[axis])<0&&
         !block?.towers.some(b=>b!==tower&&b.rows.length&&b.top<t.p.y-H*.5))continue
       holes.push(t)
     }
@@ -119,6 +139,7 @@ export function event(crowd,kind,p,size=1,dir=null,obj=null){
     if(crowd.time<crowd.nextMinor)return
     crowd.nextMinor=crowd.time+.12
   }
+  crowd.sleep.rouse(p,radius+Math.min(18,size))
   crowd.army?.hear(kind,p)
   if(!minor)hearIndoors(crowd,kind,p,size)
   crowd.danger.event(kind,p,size,dir,obj)
@@ -184,7 +205,7 @@ function turnBack(crowd,job,exit,blocked){
   if(!exit&&hole&&job.row===b.rows[job.floor]&&
     b.rows[job.floor-1]?.tiles[hole.i*b.nz+hole.j]?.alive&&
     crowd.indoors<16&&crowd.people.length<crowd.evacuationLimit){
-    crowd.takeCover(b,job.floor,job.room,resident,crowd.occupants.walls.get(b).alarm)
+    crowd.takeCover(b,job.floor,job.room,resident,crowd.occupants.house(b).alarm)
   }
   return false
 }
@@ -209,7 +230,7 @@ export function escape(crowd,job){
   a.exit=p.clone()
   a.exitAxis=place
   const block=crowd.blocks.get(cell(b.x,b.z))
-  a.exit[place]=(block?.[place]??b[place])+side*curbWalk
+  a.exit[place]=doorstep(block,b,p,place,side)
   if(crowd.buried(a.exit))a.exit=null
   // They come out of the door at a run.
   underWay(a,2.4)
@@ -282,7 +303,7 @@ function rankExposed(crowd,b,block,broken,limit){
 // Transfer people on a newly exposed floor to the existing simulation.
 // They share the street crowd's hit grid, evacuation and physics budgets.
 export function uncover(crowd,b,broken){
-  const block=crowd.occupants.walls.get(b)
+  const block=crowd.occupants.house(b)
   if(!block)return
   crowd.occupants.alarm(b,crowd.time)
   const limit=Math.min(5,16-crowd.indoors,crowd.evacuationLimit-crowd.people.length-crowd.queue.length)
