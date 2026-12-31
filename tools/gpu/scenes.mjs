@@ -42,7 +42,7 @@ import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,railnight} from './train.mjs'
 import {areaPier,wheelRun} from './area-pier.mjs'
-import {areaPower,areaPowerNear,powerFall,powerArc} from './area-power.mjs'
+import {areaPower,areaPowerNear,powerFall,powerArc,powerLine} from './area-power.mjs'
 import {boss,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
@@ -166,7 +166,7 @@ export const groups={
   land,horizon,crowdWest,crowdEast,crowdSouth,crowdNight,airport,
   airportFire,
   docks,
-  areaPower,areaPowerNear,powerFall,powerArc,
+  areaPower,areaPowerNear,powerFall,powerArc,powerLine,
   fly,flyjet,
   oldtown,
   fighter,

@@ -1,4 +1,4 @@
-import {vec,part,MAT as M} from '../common.js'
+import {vec,quat,part,MAT as M} from '../common.js'
 import {Batch} from '../batches.js'
 import {onLand,WATER} from '../world.js'
 import {spans,wireParts,wirePoint} from './power-lines.js'
@@ -23,7 +23,9 @@ class Wire{
     this.link=0
     for(let i=0;i<LINKS;i++)this.link+=this.points[i].distanceTo(this.points[i+1])/LINKS
     this.pins=[null,null]
-    this.parts=Array.from({length:LINKS},()=>part(0,0,0,w.thick,1,w.thick,color,M.METAL,undefined,'rod'))
+    // Each link needs a turn of its own: without one a part gets the shared ID,
+    // and shape() writes into it.
+    this.parts=Array.from({length:LINKS},()=>part(0,0,0,w.thick,1,w.thick,color,M.METAL,quat(),'rod'))
   }
   // Verlet: the speed is the way since the last step.
   step(dt){
