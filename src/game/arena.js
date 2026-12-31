@@ -197,7 +197,8 @@ export class Arena {
 
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
-    b.unpaid=!!(this.unpaid||chain?.unpaid)
+    if(chain?.unpaid&&!this.unpaid)return blame(this,true,()=>this.wound(b,tiles,p,source,chain,isolated))
+    b.unpaid=!!this.unpaid
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
     for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)

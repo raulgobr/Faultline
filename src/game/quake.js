@@ -17,7 +17,7 @@ const REACH=210                   // metres around the player in which it is sho
 const FEWEST=3,MOST=7             // buildings that give way
 const KINDS=9                     // kinds of work, one after another
 const DOWN=vec(0,-1,0)
-const LOOSE=new Set(['lamp','sign','bin','newsbox','mailbox','meter','kiosk','vendor','cabinet','rack','shelter','planter','barrier','cafe'])
+const LOOSE=new Set(['lamp','sign','bin','newsbox','mailbox','meter','kiosk','vendor','cabinet','rack','shelter','planter','barrier','cafe','bench','hydrant'])
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 
 // How hard the ground shakes, from 0 to 1.
@@ -297,10 +297,7 @@ export class Quake{
       if(!onLand(way.x,way.z)&&inWorld(way.x,way.z))arena.emit('splash',way,arena.range(1.4,3.4))
     }
     if(!this.echo&&this.power>.6&&this.ready('deck',14))this.dropPanel()
-    if(this.ready('steel',2.2)){
-      arena.utilities?.burst?.(p,150)
-      this.strain()
-    }
+    if(this.power>.45&&this.ready('steel',1.7))this.strain()
   }
   // One lane of a bridge loses a plate or two.
   dropPanel(){
@@ -318,12 +315,13 @@ export class Quake{
       if(cell.alive)bridgeShot(arena,{obj:best,p:cell.at.clone().applyQuaternion(best.q).add(best.p),normal:UP},'cut',DOWN)
     }
   }
+  // Cranes, tanks and gantries lose a member that does not carry everything.
   strain(){
-    const {arena,p}=this,list=arena.structures?.list
-    if(!list?.length)return
-    const s=list[Math.floor(arena.random()*list.length)]
-    if(!s?.p||s.p.distanceToSquared(p)>420**2)return
-    arena.structures.shake?.(s,this.power)
+    const {arena,p}=this,near=arena.structures?.near?.(p,260)
+    if(!near?.length)return
+    const s=near[Math.floor(arena.random()*near.length)],high=s.members.filter(m=>m.standing&&m.on.length)
+    const m=high[Math.floor(arena.random()*high.length)]
+    if(m)arena.structures.strike(m,1e4,m.p.clone(),anyWay(arena))
   }
 }
 const wall=vec(),from=vec()
