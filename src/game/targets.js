@@ -4,10 +4,10 @@ import {COVER} from './spawn-sight.js'
 import {THREAT,URGENT,dangerOf,flownPast,nearness} from './threat.js'
 
 const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',truck:'ARMY TRUCK',
-  fighter:'F-16',missile:'MISSILE'}
+  fighter:'F-16',missile:'MISSILE',boss:'GOLIATH'}
 const FALLING={helicopter:'HELI · FALLING',fighter:'F-16 · FALLING'}
 const RATED={patrol:75,helicopter:125,apc:160,tank:240,fighter:110,truck:130}
-const REACH={officer:111,troop:111,fighter:950,missile:950},NEARBY=315
+const REACH={officer:111,troop:111,fighter:950,missile:950,boss:950},NEARBY=315
 // X stays on its target until that is gone. Only then the next one gets its turn.
 // Seconds for which something may hide it: a column, a lamp post, a passing car.
 const PATIENCE=1.5
@@ -136,7 +136,7 @@ export class Targets{
     const list=this.candidates
     list.length=0
     const response=arena.response
-    if(!response?.level)return
+    if(!response||!response.level&&!arena.boss?.target)return
     const consider=(obj,kind,person)=>{
       if(!obj.p||obj.hp<=0||obj.wrecked)return
       let m=this.cache.get(obj)
@@ -163,6 +163,7 @@ export class Targets{
       m.tint=m.locked?LOCK:person?ORANGE:RED
       list.push(m)
     }
+    if(arena.boss?.target)consider(arena.boss.target,'boss',false)
     for(const unit of response.units){
       if(NAMES[unit.kind]&&unit.hp>0)consider(unit,unit.kind,false)
     }
@@ -205,7 +206,7 @@ export class Targets{
     const hit=arena.physics.ray(eye,axis.copy(m.delta).multiplyScalar(1/m.dist),Math.max(.05,m.dist-.12),null,true)
     m.reach=hit?.dist??m.dist
     // A ray that ends in the air above a vehicle has not found it.
-    m.clear=hit?hit.obj===m.obj:!m.raised||m.person
+    m.clear=hit?hit.obj===m.obj||!!hit.obj.boss&&hit.obj.boss===m.obj.boss:!m.raised||m.person
     return m.clear?null:hit?.obj??m
   }
   shift(m,eye){
@@ -248,6 +249,8 @@ export class Targets{
   first(arena,eye,now,least=0){
     for(const m of this.candidates){
       if(m.danger<least)return null
+      // Pressing again changes over to a missile only, however dangerous another is.
+      if(least===URGENT&&m.kind!=='missile')continue
       if(this.check(arena,eye,m,now,true))return m
     }
     return null
@@ -358,7 +361,7 @@ export class Targets{
 
   draw(arena,view,player){
     this.clear()
-    if(!arena.response?.level||player.cleanView)return
+    if(!arena.response||!arena.response.level&&!arena.boss?.target||player.cleanView)return
     const now=performance.now()
     const {canvas,ctx:c,right,forward,up,visible,arrows,boxes}=this
     const w=canvas.clientWidth||globalThis.innerWidth||canvas.width

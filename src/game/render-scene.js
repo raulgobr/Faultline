@@ -359,7 +359,7 @@ export class SceneBatches{
     for(const mover of others){
       const o=displayed(mover.body,view),{p,q,s,rubble}=o
       const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,dist=dx*dx+dy*dy+dz*dz
-      const radius=rubble?Math.max(s.x,s.y,s.z)*.92+.8:12
+      const radius=rubble?Math.max(s.x,s.y,s.z)*.92+.8:o.wide??12
       if(castShadows&&dist<moverShade[detail]**2)this.castOther(o)
       if(dist<reach&&this.visible(dx,rubble?dy:-eye.y,dz,radius+4))ground.prop(o,dist)
       if(!this.visible(dx,dy,dz,radius)||radius<2.6&&dist>far)continue

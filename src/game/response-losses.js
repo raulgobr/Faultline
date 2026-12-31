@@ -72,6 +72,7 @@ export function surrender(response,u){
 
 export function damage(response,u,p,amount,dir=UP,contactImpulse=null){
   if(u===response.player.craft?.obj)return strikeCraft(response.arena,response.player,u.submerged?Infinity:amount,p,dir)
+  if(u.boss)return u.boss.struck(u,p,amount,dir)
   if(!u.military||!u.body||u.hp<=0||amount<=0)return
   // Whoever brought an aircraft down is credited when it finally crashes.
   if(u.failing&&u.unpaid&&!response.arena.unpaid)return blame(response.arena,true,()=>response.damage(u,p,amount,dir,contactImpulse))
