@@ -5,7 +5,7 @@ import {SHEET,cladding,pale} from './power-coal.js'
 // The buildings of the power block. They are towers like any other, with
 // floors, stairs and rooms, in a skin of corrugated steel instead of windows.
 export const HALL=200           // a tall strip of glass in every bay, see plant.js
-const steel=0x3f5663,dark=0x2e3a41,concrete=0xa7a196,glass=0x162632,brass=0xb9b49f,red=0x9c3a2a,yellow=0xc99a35
+const steel=0x4e595e,dark=0x32393d,concrete=0xa7a196,glass=0x162632,brass=0xb9b49f,red=0x9c3a2a,yellow=0xc99a35
 const half=TAU/4
 const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 const cosmetic=a=>Object.assign(a,{cosmetic:true})

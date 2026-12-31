@@ -8,14 +8,15 @@ import {driedUp} from './blaze-causes.js'
 // map and the sound read. The hoses take strength from those records. Here that
 // puts out the bay behind the window, and the record moves on to the next one.
 const FULL=9        // strength that a record is given back in every step
-const WATER=11      // strength that hoses have to take until a bay is out
+const WATER=17      // strength that hoses have to take until a bay is out
 const OUTSIDE=1     // metres between the wall and the flame that is aimed at
 const FEW=3         // up to so many buildings show two windows each
 const CALL=7,SHOUT=13 // seconds between two calls to the brigade, and two alarms in the house
 const STARE=6       // seconds that people look up after each round
+const NEARBY=62     // metres between an engine and the middle of a building it works on
 
 const post=()=>({p:vec(),obj:null,attached:null,r:2.4,life:FULL,duration:FULL,fuel:1e9,next:0,smoke:0,steam:0,
-  seen:FULL,check:false,support:0,seed:.37,fed:true,bay:-1,water:0})
+  seen:FULL,check:false,support:0,seed:.37,fed:true,blaze:true,bay:-1,deep:0,water:0})
 
 // In front of the window, on the side that a corner room shows.
 export function windowOf(b,tile,out,gap=OUTSIDE){
@@ -26,18 +27,51 @@ export function windowOf(b,tile,out,gap=OUTSIDE){
   return out
 }
 
+// Where the nearest engine stands, if it is close enough to spray.
+function crewAt(arena,b){
+  let best=null,least=NEARBY*NEARBY
+  for(const u of arena.response?.units??[]){
+    if(u.kind!=='engine'||!(u.hp>0))continue
+    const d=(u.p.x-b.x)**2+(u.p.z-b.z)**2
+    if(d<least){least=d;best=u.p}
+  }
+  return best
+}
+// Which walls that crew looks at, as -1, 0 or 1 along x and z.
+const seen={x:0,z:0}
+function wallsBefore(b,p){
+  seen.x=!p?0:p.x>b.x+b.w*.5?1:p.x<b.x-b.w*.5?-1:0
+  seen.z=!p?0:p.z>b.z+b.d*.5?1:p.z<b.z-b.d*.5?-1:0
+  return seen
+}
+// Bays between this one and the nearest of those walls.
+function depthOf(b,tile,{x,z}){
+  const i=x>0?b.nx-1-tile.i:x<0?tile.i:99,j=z>0?b.nz-1-tile.j:z<0?tile.j:99
+  return Math.min(i,j)
+}
+// Water comes in through the window in front of the crew, and goes straight on
+// through the rooms to the one that burns.
+function aim(b,tile,side,out){
+  const i=side.x>0?b.nx-1-tile.i:side.x<0?tile.i:99,j=side.z>0?b.nz-1-tile.j:side.z<0?tile.j:99
+  out.copy(tile.p)
+  if(i<=j)out.x=b.x+side.x*(b.w*.5+OUTSIDE)
+  else out.z=b.z+side.z*(b.d*.5+OUTSIDE)
+  return out
+}
+
 // The lowest window that burns and that is not taken. Crews work their way
 // up, and what burns higher than they reach is left for the eye alone.
-function choose(fire,taken){
+function choose(fire,taken,side){
+  const watched=side.x||side.z
   let best=-1,least=Infinity
   for(let at=0;at<fire.count;at++){
     const n=fire.live[at]
     if(fire.stage[n]!==BURN||taken===n)continue
     const tile=fire.tile(n)
-    if(!tile?.alive||!tile.wall)continue
+    if(!tile?.alive||!tile.wall&&!watched)continue
     // The second window is one on another side of the house.
     const other=taken<0?0:Math.abs(n%fire.N-taken%fire.N)<fire.b.nz?3:0
-    const rank=(n/fire.N|0)+other+(1-fire.glow(n))*2
+    const rank=(n/fire.N|0)+other+(1-fire.glow(n))*2+(watched?depthOf(fire.b,tile,side)*1.3:0)
     if(rank<least){least=rank;best=n}
   }
   return best
@@ -68,7 +102,7 @@ export function hose(blaze,fire){
     if(took<=0)continue
     f.life=FULL
     f.water+=took
-    if(f.water<WATER*(fire.dry?2:1))continue
+    if(f.water<WATER*(fire.dry?2:1)*(1+.3*f.deep))continue
     f.water=0
     douse(blaze,fire,f.bay)
     fire.saved++
@@ -76,10 +110,16 @@ export function hose(blaze,fire){
   }
 }
 function place(blaze,fire,f){
-  const other=fire.posts.find(o=>o!==f)
-  f.bay=choose(fire,other?.bay??-1)
+  const {b}=fire,other=fire.posts.find(o=>o!==f),side=wallsBefore(b,crewAt(blaze.arena,b)),watched=side.x||side.z
+  f.bay=choose(fire,other?.bay??-1,side)
+  f.water=f.deep=0
   if(f.bay<0)return false
-  windowOf(fire.b,fire.tile(f.bay),f.p)
+  const tile=fire.tile(f.bay)
+  if(!watched)windowOf(b,tile,f.p)
+  else{
+    aim(b,tile,side,f.p)
+    f.deep=depthOf(b,tile,side)
+  }
   return true
 }
 
@@ -90,7 +130,8 @@ export function report(blaze,fire,seconds){
     const wanted=fires.length>FEW?1:2
     for(let i=0;i<2;i++){
       let f=fire.posts[i]
-      const burns=f&&fire.stage[f.bay]===BURN&&fire.tile(f.bay)?.alive
+      // Water that is on its way stays with its window.
+      const burns=f&&fire.stage[f.bay]===BURN&&fire.tile(f.bay)?.alive&&(f.water>0||fire.age%5>=1)
       if(i>=wanted||!burns&&!place(blaze,fire,f??=fire.posts[i]=fire.spare[i]??=post())){
         if(f)remove(list,f)
         fire.posts.length=Math.min(fire.posts.length,i)

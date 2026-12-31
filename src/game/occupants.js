@@ -1,6 +1,7 @@
 import {H, MAT, vec, seeded, clamp, TAU} from './common.js'
 import {CrowdRig} from './crowd-model.js'
 import {Sightlines} from './occlusion.js'
+import {localStyles} from './crowd-folk.js'
 
 // Each occupied storey has its own set of people. Only the bays visible to
 // this camera need skeletons. A wall stamp prevents samples from a person
@@ -13,10 +14,17 @@ export function roomStamp(b,f,side){
   return 2+(((b.roomBase??b.index*40)+f)*4+side)
 }
 
+// Is this pane one of the painted windows that people stand behind?
+const painted=({mat})=>mat>=MAT.FACADE&&mat<MAT.ROOF
+// Houses on the shores get their residents when the player comes this much
+// closer than they can be seen from, or when something happens to the house.
+const EARLY=45
+
 export class Occupants{
   constructor(towers,wardrobe,score){
     this.towers=towers
     this.score=score
+    this.wardrobe=wardrobe
     this.sight=new Sightlines()
     this.rig=new CrowdRig()
     this.walls=new WeakMap()
@@ -40,66 +48,95 @@ export class Occupants{
       b.roomBase=levelBase
       levelBase+=b.floorsAtStart??b.rows.length
       if(!Number.isInteger(b.index)||!b.rows.length)continue
-      const entry={b,distance:0,levels:[],alarm:Infinity,attached:b.rows.length}
+      const entry={b,distance:0,levels:[],alarm:Infinity,attached:b.rows.length,rows:null}
       this.addresses.push(entry)
       this.walls.set(b,entry)
-      const rand=seeded(852823+b.index*562031)
-      for(const row of b.rows){
-        const level=[]
-        entry.levels.push(level)
-        for(const tile of row.tiles)if(tile.wall){
-          if(tile.stations)tile.stations.length=0
-          for(const panel of tile.parts){
-            if(panel.mat<MAT.FACADE||panel.mat>=MAT.ROOF)continue
-            front.set(0,0,1).applyQuaternion(panel.q)
-            const side=sideOf(front), key=roomStamp(b,row.f,side)
-            // Both windows of a corner have a view of the same desks.
-            // Preserve the actual side key for escape and hit testing.
-            const corner=panel.suite>=4096
-            panel.room=corner?roomStamp(b,row.f,tile.j===0?2:0):key
-            const bay={p:panel.p,side,key,glass:panel.room,tile,nx:Math.round(front.x),nz:Math.round(front.z),
-              style:b.style,brick:!!b.residential&&row.f>0,lobby:row.f===0,people:[]}
-            const previous=level.at(-1)
-            if(corner&&previous?.tile===tile){
-              bay.adjacent={p:previous.p,nx:previous.nx,nz:previous.nz}
-              previous.adjacent={p:bay.p,nx:bay.nx,nz:bay.nz}
-            }
-            level.push(bay)
-            // Adjacent rooms share a pattern of activity, not a row of people
-            // standing at identical distances on the glass line.
-            const grouped=rand()<(b.residential?.35:row.f===0?.8:.67)
-            const n=grouped?(rand()<.25?3:2):rand()<.16?0:1
-            const pair=grouped&&rand()<.46
-            const middle=(rand()-.5)*(n===1?2.94:n===2?1.27:.59)
-            const spacing=pair?1.12+rand()*.36:1.55+rand()*.24
-            for(let k=0;k<n;k++){
-              const along=middle+(k-(n-1)*.5)*spacing
-              const seated=row.f>0&&!pair&&!b.residential&&rand()<.39
-              const walking=!seated&&!pair&&rand()<.43
-              const facing=pair?(k?-1:1)*1.46:seated?Math.PI*.82*(rand()<.5?1:-1):TAU*rand()
-              const person={along,depth:seated?1.21+rand()*.57:.71+rand()*1.84,
-                seed:rand()*TAU,pace:.84+rand()*.5,
-                style:this.styles[rand()*128|0],facing,seated,walking,
-                talking:pair,phone:!pair&&!seated&&!walking&&rand()<.56,away:false,status:'room'}
-              if(seated){
-                const p=vec(panel.p.x+bay.nz*along-bay.nx*person.depth,panel.p.y-H*.5+.013,
-                  panel.p.z-bay.nx*along-bay.nz*person.depth)
-                const station={p,yaw:side*Math.PI*.5+facing,size:person.style.size}
-                person.station=station
-                bay.furnished=true
-                tile.stations??=[]
-                tile.stations.push(station)
-              }
-              bay.people.push(person)
-              this.count++
-            }
-          }
-        }
+      if(b.area)this.number(entry)
+      else this.furnish(entry,b.rows,this.styles)
+    }
+  }
+  // The number of the room behind every pane. No two storeys of the world share
+  // one, so nobody shows up in two windows. The renderer reads them once, long
+  // before anybody moves in.
+  number(entry){
+    const {b}=entry
+    entry.rows=b.rows.slice()
+    for(const row of b.rows)for(const tile of row.tiles)if(tile.wall)for(const panel of tile.parts)
+      if(painted(panel))this.address(b,row,tile,panel)
+  }
+  // Returns the side of the building that the pane is on.
+  address(b,row,tile,panel){
+    front.set(0,0,1).applyQuaternion(panel.q)
+    const side=sideOf(front)
+    // Both windows of a corner have a view of the same desks.
+    // Preserve the actual side key for escape and hit testing.
+    panel.room=panel.suite>=4096?roomStamp(b,row.f,tile.j===0?2:0):roomStamp(b,row.f,side)
+    return side
+  }
+  // The record of a building, with everybody who lives or works there.
+  house(b){
+    const entry=this.walls.get(b)
+    if(entry?.rows){
+      const {rows}=entry
+      entry.rows=null
+      this.furnish(entry,rows,localStyles(this.wardrobe,b.area)??this.styles)
+    }
+    return entry
+  }
+  furnish(entry,rows,styles){
+    const {b}=entry,rand=seeded(852823+b.index*562031)
+    for(const row of rows){
+      const level=[]
+      entry.levels.push(level)
+      for(const tile of row.tiles)if(tile.wall){
+        if(tile.stations)tile.stations.length=0
+        for(const panel of tile.parts)if(painted(panel))this.moveIn(b,row,tile,panel,level,rand,styles)
       }
     }
   }
+  // The people behind one window.
+  moveIn(b,row,tile,panel,level,rand,styles){
+    const side=this.address(b,row,tile,panel),key=roomStamp(b,row.f,side)
+    const bay={p:panel.p,side,key,glass:panel.room,tile,nx:Math.round(front.x),nz:Math.round(front.z),
+      style:b.style,brick:!!b.residential&&row.f>0,lobby:row.f===0,people:[]}
+    const previous=level.at(-1)
+    if(panel.suite>=4096&&previous?.tile===tile){
+      bay.adjacent={p:previous.p,nx:previous.nx,nz:previous.nz}
+      previous.adjacent={p:bay.p,nx:bay.nx,nz:bay.nz}
+    }
+    level.push(bay)
+    // Adjacent rooms share a pattern of activity, not a row of people
+    // standing at identical distances on the glass line.
+    const grouped=rand()<(b.residential?.35:row.f===0?.8:.67)
+    const n=grouped?(rand()<.25?3:2):rand()<.16?0:1
+    const pair=grouped&&rand()<.46
+    const middle=(rand()-.5)*(n===1?2.94:n===2?1.27:.59)
+    const spacing=pair?1.12+rand()*.36:1.55+rand()*.24
+    for(let k=0;k<n;k++){
+      const along=middle+(k-(n-1)*.5)*spacing
+      const seated=row.f>0&&!pair&&!b.residential&&rand()<.39
+      const walking=!seated&&!pair&&rand()<.43
+      const facing=pair?(k?-1:1)*1.46:seated?Math.PI*.82*(rand()<.5?1:-1):TAU*rand()
+      const person={along,depth:seated?1.21+rand()*.57:.71+rand()*1.84,
+        seed:rand()*TAU,pace:.84+rand()*.5,
+        style:styles[rand()*styles.length|0],facing,seated,walking,
+        talking:pair,phone:!pair&&!seated&&!walking&&rand()<.56,away:false,status:'room'}
+      if(seated)this.desk(bay,person)
+      bay.people.push(person)
+      this.count++
+    }
+  }
+  desk(bay,person){
+    const {p,nx,nz,tile}=bay,{along,depth}=person
+    const at=vec(p.x+nz*along-nx*depth,p.y-H*.5+.013,p.z-nx*along-nz*depth)
+    const station={p:at,yaw:bay.side*Math.PI*.5+person.facing,size:person.style.size}
+    person.station=station
+    bay.furnished=true
+    tile.stations??=[]
+    tile.stations.push(station)
+  }
   alarm(b,time){
-    const block=this.walls.get(b)
+    const block=this.house(b)
     if(block)block.alarm=Math.min(block.alarm,time)
   }
   // Keep the original record when its street actor is recycled. A missing
@@ -145,7 +182,7 @@ export class Occupants{
     }
   }
   detach(b,now){
-    const block=this.walls.get(b)
+    const block=this.house(b)
     if(!block)return
     // Visit each lost storey once, without producing a second crowd.
     while(block.attached>b.rows.length){
@@ -158,7 +195,7 @@ export class Occupants{
   reserve(job,now){
     const {tower:b,place,hole,offset=0}=job
     if(!b.rows.length)return false
-    const block=this.walls.get(b)
+    const block=this.house(b)
     if(!block)return true
     this.alarm(b,now)
     const side=place==='x'?(job.side>0?1:3):(job.side>0?0:2)
@@ -301,6 +338,7 @@ export class Occupants{
       if(!b.rows.length)continue
       const dx=Math.max(0,Math.abs(b.x-eye.x)-b.w*.5),dz=Math.max(0,Math.abs(b.z-eye.z)-b.d*.5)
       const dist=dx*dx+dz*dz+Math.max(0,eye.y-b.top)**2
+      if(item.rows&&dist<(reach+EARLY)**2)this.house(b)
       if(dist>reach*reach)continue
       item.distance=dist
       candidates.push(item)

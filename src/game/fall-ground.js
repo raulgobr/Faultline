@@ -1,6 +1,6 @@
 import {vec,ID,H} from './common.js'
 import {pavement} from './crowd-routing.js'
-import {CENTRAL,NORTH,localGrid,northGrid} from './world.js'
+import {keepAshore} from './crowd-streets.js'
 import {JOINTS,CHEST,SHOULDER,KNEE,HEAD} from './ragdoll.js'
 import {onSofa} from './tenants.js'
 
@@ -364,8 +364,9 @@ let gathering=null,source=null
 const collect=c=>{gathering.keep(c,source);return true}
 
 // The shore stops bodies as it stops everyone else.
+const hips={x:0,z:0}
 export function ashore(body){
-  const {p}=body,x=(p[0]+p[3])*.5,z=(p[2]+p[5])*.5,land=localGrid(z)===northGrid?NORTH:CENTRAL
-  const dx=Math.max(land.left+1-x,Math.min(0,land.right-1-x)),dz=Math.max(land.top+1-z,Math.min(0,land.bottom-1-z))
-  if(dx||dz)body.shift(dx,0,dz)
+  const {p}=body,x=hips.x=(p[0]+p[3])*.5,z=hips.z=(p[2]+p[5])*.5
+  keepAshore(hips,1)
+  if(hips.x!==x||hips.z!==z)body.shift(hips.x-x,0,hips.z-z)
 }

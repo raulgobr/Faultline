@@ -1,6 +1,7 @@
 import {environmentGLSL} from './environment-glsl.js'
-import {BlockMap,MAP} from './block-map.js'
+import {BlockMap,MAP,SEA} from './block-map.js'
 import {GRID,LightSchedule} from './city-light-schedule.js'
+import {WATER} from '../game/world.js'
 import {VOLUME_SIZE} from './city-light-glsl.js'
 import {JOBS,WORK_SIZE,copyFragment,shadeFragment,storeFragment,storeVertex,traceFragment,traceVertex} from './city-light-passes.js'
 
@@ -9,11 +10,30 @@ export {cityLightGLSL} from './city-light-glsl.js'
 const RAYS=32
 // Blocks refreshed per frame while light is out of date: low, medium, high.
 const PACE=[0,3,5]
+// Work for the first picture: every block once, those near the player five times.
+const FIRST=GRID.blocks+512
 // Seconds between two uploads of the block map during a collapse.
 const MAP_DELAY=.09
+// Numbers that one call sends: a megabyte.
+const PARCEL=1<<18
 // Changes of the sun: turn as one minus the cosine, brightness as a share.
 // Below the first pair nobody sees them, above the second it is a new look.
 const DRIFT={turn:1.5e-5,shift:.02},SWITCH={turn:.003,shift:.2}
+
+// The box around the rectangles and the longest shadow that anything in them can
+// throw, as x, z, width and depth in texels. A crown shades twenty metres.
+export function shadeOf(rects,sun,high){
+  const flat=Math.hypot(sun.x,sun.z)||1,reach=(high-WATER)*flat/Math.max(sun.y,.02)
+  const dx=-sun.x/flat*reach,dz=-sun.z/flat*reach
+  let x0=MAP.width,z0=MAP.depth,x1=0,z1=0
+  for(const r of rects){
+    x0=Math.min(x0,r.x0,r.x0+dx);x1=Math.max(x1,r.x1,r.x1+dx)
+    z0=Math.min(z0,r.z0,r.z0+dz);z1=Math.max(z1,r.z1,r.z1+dz)
+  }
+  x0=Math.max(0,Math.floor(x0)-20);z0=Math.max(0,Math.floor(z0)-20)
+  x1=Math.min(MAP.width,Math.ceil(x1)+20);z1=Math.min(MAP.depth,Math.ceil(z1)+20)
+  return [x0,z0,Math.max(0,x1-x0),Math.max(0,z1-z0)]
+}
 
 // Light between the buildings. Keeps the city as a height map on the graphics
 // card and traces a volume of bounced light through it, a few blocks per
@@ -28,8 +48,11 @@ export class CityLight{
     this.height=this.storage(gl.RG16F,MAP.levels)
     this.facade=this.storage(gl.RG32UI,1)
     this.roof=gl.createFramebuffer()
+    this.sheet=gl.createFramebuffer()
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.roof)
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.height,0)
+    this.parcel=new Float32Array(PARCEL)
+    this.parcelWords=new Uint32Array(this.parcel.buffer)
     this.shade=ctx.target({colors:['rg16f'],filter:'nearest',label:'city shade'})
     this.volume=ctx.target({colors:['rgba16f'],label:'city light'})
     this.work=ctx.target({colors:['rgba16f','rgba16f','rgba16f'],filter:'nearest',label:'city light work'})
@@ -40,8 +63,8 @@ export class CityLight{
     this.jobData=new Float32Array(JOBS*4)
     this.shade.resize(MAP.width,MAP.depth)
     this.work.resize(...WORK_SIZE)
-    this.volume.resize(...VOLUME_SIZE)
     this.lastUpload=-1
+    this.shadeHeight=0
   }
   storage(format,levels){
     const gl=this.ctx.gl,texture=gl.createTexture(),smooth=levels>1
@@ -54,20 +77,34 @@ export class CityLight{
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
     return texture
   }
-  resize(width,height,quality){this.quality=quality}
+  // Low quality looks up the open sky in the map and never needs the volume.
+  resize(width,height,quality){
+    this.quality=quality
+    if(!quality||!this.volume.resize(...VOLUME_SIZE))return
+    this.schedule.reset()
+    this.filled=false
+  }
   update(frame){
     const {arena,sun}=frame,gl=this.ctx.gl
     const moved=this.map.city!==arena.city,turned=this.compare(frame)
     let changes=[]
-    if(moved||frame.cut||frame.time-this.lastUpload>MAP_DELAY||frame.time<this.lastUpload){
+    if(moved||frame.cut||this.map.growing||frame.time-this.lastUpload>MAP_DELAY||frame.time<this.lastUpload){
       changes=this.map.update(arena)
-      if(changes.length){this.upload(changes);this.lastUpload=frame.time}
+      if(changes.length){
+        if(moved)this.flood()
+        for(const r of moved?this.map.land:changes)this.upload(r)
+        this.schedule.shores(moved?this.map.land:changes,moved)
+        this.lastUpload=frame.time
+      }
     }
+    // Shops, lamps and windows of these blocks have just gone dark or lit up.
+    const power=frame.power?.changed
+    if(power)this.schedule.disturb([{x0:power.x0-MAP.left,x1:power.x1-MAP.left,z0:power.z0-MAP.top,z1:power.z1-MAP.top}],sun)
     if(!changes.length&&!turned&&!this.schedule.pending)return
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
     if(changes.length||turned){
-      this.castShade()
+      this.castShade(moved||turned?null:changes,sun)
       if(moved||turned>1){this.schedule.reset();this.filled=false}
       else if(turned)this.schedule.fade()
       else this.schedule.disturb(changes,sun)
@@ -95,7 +132,7 @@ export class CityLight{
   // settled light. That takes a few milliseconds. A camera cut may also take
   // a little more than a normal frame.
   refresh(frame){
-    if(!this.filled)for(let i=0;i<GRID.blocks*5;i+=JOBS)this.sweep(JOBS,frame.eye)
+    if(!this.filled)for(let i=0;i<FIRST;i+=JOBS)this.sweep(JOBS,frame.eye)
     else if(frame.cut)for(let i=0;i<4;i++)this.sweep(JOBS,frame.eye)
     else this.sweep(PACE[this.quality],frame.eye)
     this.filled=true
@@ -104,7 +141,10 @@ export class CityLight{
     const jobs=this.schedule.pick(count,eye)
     if(!jobs.length)return
     const {gl,empty}=this.ctx,data=this.jobData
-    jobs.forEach((j,i)=>data.set([j.x,j.z,j.weight,j.sweep],i*4))
+    for(let i=0;i<jobs.length;i++){
+      const {x,z,weight,sweep}=jobs[i]
+      data[i*4]=x;data[i*4+1]=z;data[i*4+2]=weight;data[i*4+3]=sweep
+    }
     gl.bindVertexArray(empty)
     this.work.bind()
     const trace=this.trace.use().set('jobs',data)
@@ -116,25 +156,48 @@ export class CityLight{
     this.store.use().set('jobs',data).tex('red',red).tex('green',green).tex('blue',blue)
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,jobs.length*GRID.layers*3)
   }
-  upload(changes){
+  // Open water everywhere. The card fills that in sooner than it can be sent.
+  flood(){
+    const gl=this.ctx.gl,plain=[SEA,0,0,0],low=[WATER,WATER,0,0]
+    gl.bindFramebuffer(gl.FRAMEBUFFER,this.sheet)
+    const fill=(texture,level)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,level)
+    for(let level=0;level<MAP.levels;level++){
+      fill(this.height,level)
+      gl.clearBufferfv(gl.COLOR,0,low)
+    }
+    fill(this.facade,0)
+    gl.clearBufferuiv(gl.COLOR,0,plain)
+  }
+  upload(rect){
     const gl=this.ctx.gl,{levels,facade}=this.map
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D,this.height)
-    const put=(level,{x0,z0,x1,z1},format,type,data)=>{
-      const width=MAP.width>>level,x=x0>>level,z=z0>>level
-      gl.pixelStorei(gl.UNPACK_ROW_LENGTH,width)
-      gl.texSubImage2D(gl.TEXTURE_2D,level,x,z,(x1-1>>level)+1-x,(z1-1>>level)+1-z,format,type,data,(z*width+x)*2)
-    }
-    for(const r of changes)levels.forEach((data,level)=>put(level,r,gl.RG,gl.FLOAT,data))
+    for(let level=0;level<levels.length;level++)this.send(level,rect,gl.RG,gl.FLOAT,levels[level],this.parcel)
     gl.bindTexture(gl.TEXTURE_2D,this.facade)
-    for(const r of changes)put(0,r,gl.RG_INTEGER,gl.UNSIGNED_INT,facade)
-    gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0)
+    this.send(0,rect,gl.RG_INTEGER,gl.UNSIGNED_INT,facade,this.parcelWords)
+  }
+  // Only the rows of the rectangle itself. Asked to pick them out of the whole
+  // map, a browser may copy everything in between.
+  send(level,{x0,z0,x1,z1},format,type,data,parcel){
+    const gl=this.ctx.gl,row=(MAP.width>>level)*2,x=x0>>level,wide=(x1-1>>level)+1-x,end=(z1-1>>level)+1
+    const most=Math.floor(PARCEL/(wide*2))
+    for(let z=z0>>level;z<end;z+=most){
+      const rows=Math.min(most,end-z)
+      for(let i=0,at=z*row+x*2;i<rows;i++,at+=row)parcel.set(data.subarray(at,at+wide*2),i*wide*2)
+      gl.texSubImage2D(gl.TEXTURE_2D,level,x,z,wide,rows,format,type,parcel.subarray(0,rows*wide*2))
+    }
   }
   // The shade heights share a texture with the roofs, in the second channel.
-  castShade(){
-    const {ctx}=this,gl=ctx.gl
+  // They change where the city did and in the shadow behind it, as long as it
+  // was before a tower fell. Without rectangles all of them are made again.
+  castShade(rects,sun){
+    const {ctx,map}=this,gl=ctx.gl,high=Math.max(map.ceiling,this.shadeHeight)
+    const box=rects?shadeOf(rects,sun,high):[0,0,MAP.width,MAP.depth]
+    this.shadeHeight=map.ceiling
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(...box)
     this.shade.bind()
-    this.shadeProgram.use().tex('cityHeight',this.height).tex('cityFacade',this.facade).set('cityCeiling',this.map.ceiling)
+    this.shadeProgram.use().tex('cityHeight',this.height).tex('cityFacade',this.facade).set('cityCeiling',map.ceiling)
     ctx.quad()
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.roof)
     gl.viewport(0,0,MAP.width,MAP.depth)
@@ -142,10 +205,11 @@ export class CityLight{
     this.copyProgram.use().tex('source',this.shade.texture)
     ctx.quad()
     gl.colorMask(true,true,true,true)
+    gl.disable(gl.SCISSOR_TEST)
   }
   bind(program){
     return program.set('cityCeiling',this.map.ceiling)
-      .tex('cityVolume',this.volume.texture).tex('cityHeight',this.height).tex('cityFacade',this.facade)
+      .tex('cityVolume',this.volume.texture??this.ctx.black).tex('cityHeight',this.height).tex('cityFacade',this.facade)
   }
   release(){
     this.map.city=null

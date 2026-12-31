@@ -28,7 +28,14 @@ export function convoy(arena,bridge,text){
   return {
     text:`${text}  0 / ${all}`,progress:0,keep:false,failed:'',units,
     call(){
-      const u=response.deploy(ORDER[called],target)
+      const kind=ORDER[called]
+      // The rest hears of it when the bridge is gone, and turns round out of town.
+      if(bridge.left()===0){
+        if(kind===CARGO)lost.add(called)
+        called++
+        return
+      }
+      const u=response.deploy(kind,target)
       due=arena.time+(u?SPACING:AGAIN)
       if(!u)return
       // On top of whatever comes with the stars.

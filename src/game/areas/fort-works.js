@@ -1,6 +1,6 @@
 import {ID,MAT as M,link,part,placed,rot,vec} from '../common.js'
 import {BUNKER,shaped,steel,turned} from './fort-shapes.js'
-import {DARK,DEEP,GALV,IVORY,OLIVE,SAND,STONE} from './fort-steel.js'
+import {DARK,DEEP,GALV,IVORY,OLIVE,SAND,STONE,erect} from './fort-steel.js'
 
 // The works of Fort Calder that are cast in concrete: the magazines under
 // their banks of earth, the fuel point, the gate and the old harbour battery.
@@ -11,8 +11,11 @@ const member=(id,mass,hp,parts,on=[],extra={})=>({id,mass,hp,parts,on,...extra})
 const cosmetic=a=>Object.assign(a,{cosmetic:true})
 // Earth does not break. It only stands there, and holds the pressure in.
 const EARTH=1e6
-// How far a store that goes up reaches: the next one lies inside of that.
-export const STORE_BLAST=24
+// How far a store that goes up reaches. At the next one, 20 metres on, the blast
+// must still be worth more than SHELL_CASE, or the row does not follow. Two
+// bolts through the door or the roof are enough for the first.
+export const STORE_BLAST=34
+const SHELL_CASE=96
 
 // ---- ammunition ----
 // Shells in racks and crates in two rows, with a gangway between them.
@@ -30,8 +33,8 @@ function stock(){
 export function bunker(kit,x,z,yaw,n){
   const {half,high,run,front,back}=BUNKER,deep=front-back,mid=(front+back)/2,inner=half-.45
   const slope=(s)=>hull(s*(half+run*.46),high*.46,mid,Math.hypot(run,high),.5,deep+1,rot(0,0,-s*Math.atan2(high,run)))
-  const bank=member('bank',900,EARTH,[shaped('fortBank',0,0,0,TURF,M.GRASS),
-    ...SIDES.map(s=>part(s*(half-.22),high/2,mid,.45,high,deep,STONE,M.CONCRETE)),part(0,high/2,back+.22,2*half,high,.45,STONE,M.CONCRETE)],[],
+  const bank=member('bank',60,EARTH,[shaped('fortBank',0,0,0,TURF,M.GRASS),
+    ...SIDES.map(s=>part(s*(half-.22),high/2-.06,mid,.45,high-.12,deep,STONE,M.CONCRETE)),part(0,high/2-.06,back+.22,2*half,high-.12,.45,STONE,M.CONCRETE)],[],
   {hulls:[...SIDES.map(slope),hull(0,high*.46,back-run*.46,2*half+3,.5,Math.hypot(run,high),rot(-Math.atan2(high,run))),
     ...SIDES.map(s=>hull(s*(half-.22),high/2,mid,.45,high,deep)),hull(0,high/2,back+.22,2*half,high,.45)]})
   const face=front+.2,door=1.5
@@ -47,12 +50,12 @@ export function bunker(kit,x,z,yaw,n){
     part(0,1.38,face+.24,.1,2.4,.08,GALV,M.METAL)],['front'],{hulls:[hull(0,1.38,face+.12,2.94,2.7,.18)]})
   const roof=[0,1].map(k=>{
     const l=deep/2,at=back+l*(k+.5)
-    return member('roof'+k,34,190,[shaped('fortTurf',0,high,at,TURF,M.GRASS,ID,1,1,l),part(0,high-.16,at,2*half,.32,l-.02,STONE,M.CONCRETE),
+    return member('roof'+k,34,190,[shaped('fortTurf',0,high,at,TURF,M.GRASS,ID,1.1,1,l),part(0,high-.22,at,2*half-.1,.32,l-.02,STONE,M.CONCRETE),
       part(k?1.2:-1.1,high+.95,at,.34,.9,.34,GALV,M.METAL,ID,'drum'),part(k?1.2:-1.1,high+1.42,at,.7,.16,.7,GALV,M.METAL,ID,'cone')],['bank'],
     {hulls:[hull(0,high+.02,at,2*half,.7,l-.02)]})
   })
-  const load=member('stock',22,30,stock(),[],{fuel:STORE_BLAST,hulls:SIDES.map(s=>hull(s*1.95,.95,-.4,2,1.9,10.2))})
-  return kit.structure({name:'Magazine '+n,category:'structure',explosive:true,x,z,yaw,members:[bank,wall,leaf,...roof,load]})
+  const load=member('stock',22,SHELL_CASE,stock(),[],{fuel:STORE_BLAST,hulls:SIDES.map(s=>hull(s*1.95,.95,-.4,2,1.9,10.2))})
+  return erect(kit,{name:'Magazine '+n,x,z,yaw,members:[bank,wall,leaf,...roof,load]})
 }
 
 // ---- fuel ----
@@ -80,7 +83,7 @@ export function fuelPoint(kit,x,z,yaw){
     kit.sign('FUEL',0,4.36,9.06,1.5,.32,0x2a2d28)],posts,{needs:2,hulls:[hull(0,4.35,6.4,9.6,.4,5.2)]}))
   for(const s of SIDES)members.push(member('pump'+s,.35,40,[part(s*1.3,.95,6.4,.8,1.7,.6,IVORY,M.METAL,ID,'trim'),part(s*1.3,1.35,6.71,.5,.4,.02,DARK,M.GLASS),part(s*1.3,.12,6.4,1.3,.24,1.4,STONE,M.CONCRETE),
     link(vec(s*1.72,1.3,6.4),vec(s*1.8,.5,6.6),.06,DARK,M.TIRE)],[],{hulls:[hull(s*1.3,.95,6.4,.8,1.7,.6)]}))
-  return kit.structure({name:'Fuel point',category:'tank',explosive:true,x,z,yaw,members})
+  return erect(kit,{name:'Fuel point',category:'tankfarm',x,z,yaw,members})
 }
 
 // ---- the main gate ----
@@ -102,7 +105,7 @@ export function gatehouse(kit,x,z,yaw){
     part(0,2.88,0,1.2,.05,.3,LAMP,M.GLOW)]
   for(const u of SIDES)for(const w of [-1.74,0,1.74])booth.push(part(u*.96,2.3,w,.1,1.2,.1,IVORY,M.METAL))
   members.push(member('booth',13,130,booth,[],{hulls:[hull(0,1.6,0,2.7,3.2,4.5),hull(0,.2,0,2.5,.4,6.4)]}))
-  return kit.structure({name:'Main gate',category:'structure',x,z,yaw,members})
+  return erect(kit,{name:'Main gate',x,z,yaw,members})
 }
 // The badge of the fort in steel: a beacon with two beams over a wave.
 export function badge(x,y,z,r,back=false,color=IVORY){
@@ -128,5 +131,5 @@ export function battery(kit,x,z,yaw){
   members.push(member('gun',21,170,[tube(-1.9,1.4,1.02,DEEP),tube(1.4,4.4,.74,DEEP),tube(4.4,9.2,.5,DEEP),tube(9.1,9.5,.62,DARK),tube(-2.2,-1.9,.8,GALV),
     part(0,2.9,.95,3.3,2.1,.12,OLIVE,M.METAL,rot(-.18)),part(0,2.55,0,2.2,.44,.44,GALV,M.METAL,Z90,'drum')],['mount'],
   {hulls:[{p:along(3.7),s:vec(.7,11.2,.7),q:tilt},hull(0,2.9,.95,3.3,2.1,.16,rot(-.18))]}))
-  return kit.structure({name:'Harbour battery',category:'structure',x,z,yaw,members})
+  return erect(kit,{name:'Harbour battery',x,z,yaw,members})
 }

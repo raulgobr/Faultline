@@ -1,6 +1,6 @@
 import {EDGE,ID,MAT as M,PITCH,part,placed,quat,vec} from './common.js'
 import {roads} from './harbor.js'
-import {CENTRAL,NORTH,WATER} from './world.js'
+import {AREAS,CENTRAL,LINKS,NORTH,WATER} from './world.js'
 import {overlaps,survey} from './corridor.js'
 
 // Streets that end at the water, where a landing craft can put its ramp down.
@@ -22,6 +22,12 @@ function layout(){
   for(const z of [-560,-616,-672]){
     add(NORTH.left,z,1,NORTH,.22,4.5,0)
     add(NORTH.right,z,3,NORTH,.22,4.5,0)
+  }
+  // On the new shores the lanes to the water are bare asphalt, see LINKS.
+  for(const {area,axis,line,low,high,to} of LINKS)if(to==='slip'){
+    const {land}=AREAS.find(a=>a.id===area),west=high===land.right
+    add(west?high:low,line*PITCH,west?3:1,land,.03,0,SILL)
+    Object.assign(out.at(-1),{area,axis})
   }
   return out
 }
@@ -56,12 +62,15 @@ function opening(){
   out.push(part(0,.012,4.7,2*(GAP-1.5)+.14,.02,.14,PAINT,M.MARK))
   return out
 }
+// The same at the end of a lane on one of the new shores, whose quay is open there.
+export const slipParts=({x,z,dx,dz})=>placed(opening(),vec(x,0,z),facing(dx,dz))
+const facing=(dx,dz)=>dz<0?quat().set(0,1,0,0):quat().setFromUnitVectors(vec(0,0,1),vec(dx,0,dz))
 // The parapet runs in pieces of one block, each with a street in its middle.
 // Replace that piece by two shorter ones and the slipway between them.
 export function openSlips(city){
   const {fixed}=city,parts=opening()
-  for(const {x,z,dx,dz,sill} of harborSlips){
-    if(!sill)continue
+  for(const {x,z,dx,dz,sill,area} of harborSlips){
+    if(!sill||area)continue
     const i=fixed.findIndex(a=>a.mat===M.CONCRETE&&a.s.y===.65&&Math.abs(a.p.x-x)<.6&&Math.abs(a.p.z-z)<.6)
     if(i<0)continue
     const wall=fixed[i],axis=dx?'z':'x',length=wall.s[axis]*.5-GAP
@@ -71,9 +80,7 @@ export function openSlips(city){
       a.s[axis]=length
       return a
     })
-    const q=quat().setFromUnitVectors(vec(0,0,1),vec(dx,0,dz))
-    if(dz<0)q.set(0,1,0,0)
-    fixed.splice(i,1,...halves,...placed(parts,vec(x,0,z),q))
+    fixed.splice(i,1,...halves,...placed(parts,vec(x,0,z),facing(dx,dz)))
   }
 }
 
@@ -123,7 +130,8 @@ export const passable=(arena,slip)=>sound(arena,slip)&&!berthed(arena,slip)&&uno
 const BESIDE=90
 const taken=(arena,{x,z},self)=>(arena.landings??[]).some(o=>o!==self&&o.afloat&&!o.away&&
   Math.hypot(o.slip.x-x,o.slip.z-z)<BESIDE)
+const built=({expanded,areas},{land,area})=>area?!!areas?.some(a=>a.id===area):expanded||land===CENTRAL
 // All slips that a craft could use right now.
 export function slips(arena,self=null){
-  return harborSlips.filter(a=>(arena.city.expanded||a.land===CENTRAL)&&!taken(arena,a,self)&&passable(arena,a))
+  return harborSlips.filter(a=>built(arena.city,a)&&!taken(arena,a,self)&&passable(arena,a))
 }

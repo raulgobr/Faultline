@@ -1,0 +1,208 @@
+import {PITCH,vec} from './common.js'
+import {WORLD,onLand} from './world.js'
+import {cell} from './crowd-grid.js'
+import {WALK,keepAshore,shoreCurb,slot,streetTable} from './crowd-streets.js'
+import {Obstacles} from './crowd-solids.js'
+import {register} from './crowd-folk.js'
+
+// Where people walk in the districts on the shores. Every lattice point with a
+// street has up to four corners, one in each quarter around it. Pavements join
+// them along the streets and around the lots, however large these are, and
+// crossings only where three or four streets meet. A path follows the water
+// along each quay, and a small square lies at every place where people gather.
+const QUARTERS=[[-1,-1],[1,-1],[1,1],[-1,1]]
+// The path along the water, and the people who stop there: metres from the edge.
+const WATERSIDE=5.2,RAILING=2.2,DEEP=30
+const SQUARE=[7,11,4.5],NEARBY=90
+const at=(axis,line,n)=>axis?n*64+line:line*64+n
+
+// `over` holds the corners on the far side of a street. The corners of the
+// island know them by their blocks instead.
+const makeNode=({block},x,z,sx,sz)=>({p:vec(x,.22,z),sx,sz,block,links:[],over:[],rest:null})
+// Where people stop: how many of those who come by, a rectangle to stand in, and
+// the way they look. Without one they look at its middle.
+const restAt=(share,x,z,rx,rz,dx=0,dz=0)=>({share,x,z,rx,rz,dx,dz})
+const join=(a,b)=>{
+  if(a.links.includes(b))return
+  a.links.push(b)
+  b.links.push(a)
+}
+
+class Walks{
+  constructor(city,{blocks,nodes}){
+    this.blocks=blocks
+    this.nodes=nodes
+    this.table=streetTable(city.areas)
+    this.solids=new Obstacles(city)
+    this.points=new Map()
+    this.quay=new Map()
+    this.districts=city.areas.map(area=>({area,nodes:[],block:{shore:true,north:false,area:area.id}}))
+    for(const d of this.districts)this.corners(d)
+    for(const d of this.districts){
+      this.pavements(d)
+      this.waterside(d)
+    }
+    for(const place of city.places||[])if(place.kind==='crowd')this.square(place)
+    for(const d of this.districts)this.finish(d)
+    for(const d of this.districts)this.cells(d,city.towers)
+  }
+  street(axis,line,n){return this.table[slot(axis,line,n)]===1}
+  // Streets that leave a lattice point to the west, south, east and north.
+  arms(i,j){return [this.street(1,j,i-1),this.street(0,i,j),this.street(1,j,i),this.street(0,i,j-1)]}
+  free(x,z){return onLand(x,z,1.5)&&!this.solids.blocked(x,z,x,z,.55)}
+  add(d,x,z,sx,sz){
+    if(!this.free(x,z))return null
+    const n=makeNode(d,x,z,sx,sz)
+    d.nodes.push(n)
+    return n
+  }
+  link(a,b,over=false){
+    if(!a||!b||this.solids.blocked(a.p.x,a.p.z,b.p.x,b.p.z,.4))return
+    join(a,b)
+    if(!over)return
+    a.over.push(b)
+    b.over.push(a)
+  }
+  corners(d){
+    const {left,right,top,bottom}=d.area
+    for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
+      const key=at(0,i,j)
+      if(this.points.has(key))continue
+      const arms=this.arms(i,j),count=arms.filter(Boolean).length
+      if(!count)continue
+      // A corner looks at the junction, like those of the island.
+      const four=QUARTERS.map(([x,z])=>this.add(d,i*PITCH+x*WALK,j*PITCH+z*WALK,-x,-z))
+      this.points.set(key,four)
+      const [w,s,e,n]=arms,around=[[0,1,n],[1,2,e],[2,3,s],[3,0,w]]
+      for(const [a,b,street] of around)if(!street||count>2)this.link(four[a],four[b],street)
+    }
+  }
+  // Both sides of every stretch between two lattice points.
+  pavements({area}){
+    for(const [axis,line,from,to] of area.streets)for(let n=from;n<to;n++){
+      const a=this.points.get(at(axis,line,n)),b=this.points.get(at(axis,line,n+1))
+      if(!a||!b)continue
+      const sides=axis?[[1,0],[2,3]]:[[3,0],[2,1]]
+      for(const [u,v] of sides)this.link(a[u],b[v])
+    }
+  }
+  // A path along the edge of a deep quay. It meets the street at every lattice
+  // point and stops at both sides of a road to a bridge.
+  waterside(d){
+    const {area}=d,{land}=area,ends=[]
+    for(const [axis,side,edge,line] of [[0,1,land.right,area.right],[0,-1,land.left,area.left],[1,1,land.bottom,area.bottom],[1,-1,land.top,area.top]]){
+      const outer=edge===(axis?side>0?WORLD.bottom:WORLD.top:side>0?WORLD.right:WORLD.left),deep=Math.abs(edge-line*PITCH)
+      if(outer||deep<DEEP||deep>PITCH)continue
+      const across=edge-side*WATERSIDE,[from,to]=axis?[area.left,area.right]:[area.top,area.bottom]
+      let last=null
+      for(let n=from;n<=to;n++){
+        const four=this.points.get(at(axis,line,n)),pair=[-1,1].map(s=>this.shoreNode(d,axis,side,across,n*PITCH+s*WALK))
+        if(!four)continue
+        if(!this.street(1-axis,n,side>0?line:line-1))this.link(...pair)
+        for(const [k,s] of [[0,-1],[1,1]]){
+          const inner=four[QUARTERS.findIndex(([x,z])=>axis?x===s&&z===side:x===side&&z===s)]
+          this.link(pair[k],inner)
+        }
+        this.link(last,pair[0])
+        last=pair[1]
+      }
+      ends.push([axis,side,across])
+    }
+    this.turns(d,ends)
+  }
+  // Neighbours share the corners at the street between them.
+  shoreNode(d,axis,side,across,along){
+    const [x,z]=axis?[along,across]:[across,along],key=x+':'+z
+    if(this.quay.has(key))return this.quay.get(key)
+    const n=this.add(d,x,z),out=side*(WATERSIDE-RAILING)
+    if(n)n.rest=axis?restAt(.3,x,z+out,12,.2,0,side):restAt(.3,x+out,z,.2,12,side,0)
+    this.quay.set(key,n)
+    return n
+  }
+  // Where two quays meet, the path turns the corner.
+  turns(d,ends){
+    for(const [,sx,x] of ends.filter(e=>!e[0]))for(const [,sz,z] of ends.filter(e=>e[0])){
+      const n=this.add(d,x,z)
+      if(!n)continue
+      for(const onX of [true,false]){
+        let best=null
+        for(const m of d.nodes)if(m!==n&&m.rest&&Math.abs(onX?m.p.x-x:m.p.z-z)<.01)
+          if(!best||m.p.distanceToSquared(n.p)<best.p.distanceToSquared(n.p))best=m
+        this.link(n,best)
+      }
+    }
+  }
+  // Four corners around a place, joined to the closest pavements.
+  square(place){
+    const d=this.districts.find(e=>e.area.id===place.area)
+    if(!d)return
+    const p=keepAshore(vec(place.x,.22,place.z),3)
+    const near=[...d.nodes].filter(n=>n.p.distanceToSquared(p)<NEARBY**2).sort((a,b)=>a.p.distanceToSquared(p)-b.p.distanceToSquared(p))
+    for(const r of SQUARE){
+      const spots=QUARTERS.map(([x,z])=>[p.x+x*r,p.z+z*r]).filter(([x,z])=>this.free(x,z))
+      if(spots.length<2)continue
+      const four=spots.map(([x,z])=>this.add(d,x,z))
+      for(let i=0;i<four.length;i++){
+        four[i].rest=restAt(.62,p.x,p.z,r+1,r+1)
+        this.link(four[i],four[(i+1)%four.length])
+      }
+      if(this.approach(four,near,p))return
+      // Nobody could get there, or away from it.
+      for(const n of four)n.links.length=0
+    }
+  }
+  // Up to three ways lead there, from different sides.
+  approach(four,near,p){
+    const ways=[]
+    for(const n of near){
+      const x=n.p.x-p.x,z=n.p.z-p.z,far=Math.hypot(x,z)||1
+      if(ways.length>2||ways.some(w=>(w.x*x+w.z*z)/far>.5)||overRoad(p,n.p))continue
+      const corner=four.reduce((a,b)=>a.p.distanceToSquared(n.p)<=b.p.distanceToSquared(n.p)?a:b),before=n.links.length
+      this.link(corner,n)
+      if(n.links.length>before)ways.push({x:x/far,z:z/far})
+    }
+    return ways.length>0
+  }
+  // Leave out what nobody can walk to, and note the stretches to stroll along.
+  finish(d){
+    d.nodes=d.nodes.filter(n=>n.links.length)
+    d.runs=[]
+    for(const a of d.nodes)for(const b of a.links){
+      if(a.over.includes(b)||a.p.x>b.p.x||a.p.x===b.p.x&&a.p.z>b.p.z)continue
+      const lively=Math.min(a.rest?.share??0,b.rest?.share??0)
+      d.runs.push({a,b,weight:a.p.distanceTo(b.p)*(1+(lively>.5?6:lively*2))})
+    }
+    this.nodes.push(...d.nodes)
+    register(d)
+  }
+  // One record per square of the lattice, like the blocks of the island. A large
+  // lot has several, and a house stands in each one that it reaches into.
+  cells(d,towers){
+    const {area}=d,{land}=area,own=towers.filter(b=>b.area===area.id)
+    for(let i=Math.floor(land.left/PITCH);i*PITCH<land.right;i++)
+      for(let j=Math.max(area.top-1,Math.floor(land.top/PITCH));j<=area.bottom&&j*PITCH<land.bottom;j++){
+        const x=(i+.5)*PITCH,z=(j+.5)*PITCH,key=cell(x,z)
+        if(!this.blocks.has(key))this.blocks.set(key,{x,z,corners:[],towers:[],north:false,shore:true,area:area.id})
+        const block=this.blocks.get(key),reach=PITCH*.5
+        for(const n of d.nodes)if(Math.abs(n.p.x-x)<=reach&&Math.abs(n.p.z-z)<=reach)block.corners.push(n)
+        for(const b of own)if(Math.abs(b.x-x)<reach+b.w*.5+1&&Math.abs(b.z-z)<reach+b.d*.5+1)block.towers.push(b)
+        if(!block.corners.length)block.corners.push(...closest(d.nodes,x,z))
+      }
+  }
+}
+function overRoad(a,b){
+  const steps=Math.ceil(a.distanceTo(b)/4)
+  for(let i=1;i<steps;i++)if(shoreCurb(a.x+(b.x-a.x)*i/steps,a.z+(b.z-a.z)*i/steps)<.5)return true
+  return false
+}
+// Inside a large lot no corner is close by.
+function closest(nodes,x,z,count=4){
+  const far=n=>(n.p.x-x)**2+(n.p.z-z)**2
+  return [...nodes].sort((a,b)=>far(a)-far(b)).slice(0,count)
+}
+
+// Adds the shores to the graph from sidewalks(). Returns what crowd-folk.js
+// needs to people each district: {area, nodes, runs}.
+export function shoreWalks(city,graph){
+  return city.areas?.length?new Walks(city,graph).districts:[]
+}
