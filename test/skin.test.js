@@ -8,6 +8,8 @@ import {Library,FINISH} from '../src/render/people-model.js'
 import {wardrobe} from '../src/game/wardrobe.js'
 import {outfit} from '../src/game/crowd-outfit.js'
 import {Tracks} from '../src/game/tracks.js'
+import {NEUTRAL} from '../src/game/crowd-manner.js'
+import {crowdShapes} from '../src/game/crowd-mesh.js'
 import {peopleBody} from './helpers/people-body.js'
 
 const {json,data}=peopleBody(),library=new Library(json,data)
@@ -178,6 +180,36 @@ test('What people carry stays made of parts and moves with the body',()=>{
   }
   assert.ok(pool.numbers[0]>1&&pool.numbers[0]===about(pool,0,ABOUT.TRACK))
 })
+test('The straps of a bag are cloth on the body, the bag itself stays behind it or at the hip',()=>{
+  const shapes=crowdShapes(),strap=(bag,satchel)=>{
+    const a=person({face:vec(0,0,1),style:{...wardrobe('civilian',seeded(5)),size:1,bag,manner:NEUTRAL}})
+    outfit(a.style,'civilian').satchel=satchel
+    const {pool,rig}=bones(a),front=({shape,p,q,s})=>{
+      let z=-9
+      for(let i=0;i<shapes[shape].length;i+=8)z=Math.max(z,vec(...shapes[shape].slice(i,i+3)).multiply(s).applyQuaternion(q).z+p.z-a.p.z)
+      return z
+    }
+    return {told:about(pool,0,ABOUT.STRAP),shapes:rig.parts.map(p=>p.shape),deep:rig.parts.map(front)}
+  }
+  assert.ok(strap(0,false).told===0&&strap(0,false).shapes.length===0,'nobody without a bag has straps')
+  const back=strap(0x63554a,false),side=strap(0x63554a,true)
+  assert.ok(back.told===0x63554a+1&&side.told===-0x63554a-1,'colour, and the sign tells one kind from the other')
+  assert.ok(back.shapes.length===1&&back.deep[0]<0,'no piece of the backpack in front of the trunk')
+  assert.ok(side.shapes.length===1)
+})
+
+test('Hair suits the complexion',()=>{
+  const light=c=>(c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11
+  let dark=0
+  for(let i=0;i<400;i++){
+    const {skin,hair}=wardrobe('civilian',seeded(i))
+    if(light(skin)>125)continue
+    dark++
+    assert.ok(light(hair)<70||(hair>>16&255)-(hair&255)<24,'dark or grey, '+hair.toString(16))
+  }
+  assert.ok(dark>100)
+})
+
 test('Everybody keeps one body that suits work, sex and skin, and a file with a hole in it is refused',()=>{
   const works={patrol:'officer',apc:'soldier',truck:'soldier',engine:'firefighter',ambulance:'civilian',civilian:'civilian'}
   for(const [work,role] of Object.entries(works)){

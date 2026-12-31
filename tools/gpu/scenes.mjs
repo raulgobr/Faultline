@@ -7,6 +7,7 @@ import {fighter} from './fighter.mjs'
 import {strike} from './strike.mjs'
 import {boats,craft,twins} from './boats.mjs'
 import {smoke} from './smoke.mjs'
+import {armyAction,soldierPoses,truckShow} from './army.mjs'
 import {roads} from './roads.mjs'
 import {petrol,petrolfire} from './petrol.mjs'
 import {doors} from './doors.mjs'
@@ -127,6 +128,7 @@ export const groups={
   fighter,
   strike,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,
+  truck,truckShow,soldiers,soldierPoses,army,armyAction,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),
