@@ -1,3 +1,5 @@
+import {KIND} from '../glsl.js'
+
 // Stains of blood on flat quads, see game/blood.js. The colour of the part
 // carries numbers: which kind of stain, how wet it is and how much is left of
 // it. Where there is no blood the fragment is thrown away, and a thin edge
@@ -81,5 +83,7 @@ void bloodSurface(inout Surface s){
   s.f0=mix(.0085,.016,dry);
   // It follows the grain of the ground, so it shines without being a mirror.
   s.rough=mix(mix(.46,.24,thick),.72,dry);
+  // Drawn with the things that move, yet it lies still: no heat, and a steady rim.
+  s.kind=${KIND.SOLID};
 }
 `

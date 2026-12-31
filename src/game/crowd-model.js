@@ -20,8 +20,9 @@ const near={thigh:'thigh',shin:'shin',calf:'calf',boot:'boot',left:'handLeft',ri
 const mid={thigh:'midLimb',shin:'midLimb',calf:'midLimb',boot:'midShoe',left:'midHand',right:'midHand',head:'midHead',
   thighCap:.706,shinCap:.706,calfCap:.706}
 
-// Nothing about this person happens too fast for a pose that is a picture old.
-const steady=a=>a.role==='civilian'&&!a.dead&&!a.airborne&&!(a.recover>0)
+// A pose may serve until the joints are half a pixel from where they should
+// be, and that takes longer the further away somebody is.
+const PATIENCE=.0072,REST=.12
 
 export class CrowdRig extends PartPool{
   constructor(){
@@ -185,10 +186,19 @@ export class CrowdRig extends PartPool{
       }
     }
   }
+  // For how many seconds a pose of this person may serve. Nobody waits who is
+  // close, falls, gets up or works, and a body at rest waits anywhere, unless
+  // somebody carries it.
+  lasts(a,lod){
+    if(a.ragdoll)return a.ragdoll.ground||a.ragdoll.sinking?.t<1||a.carried?0:REST
+    if(!lod||a.role!=='civilian'||a.dead||a.airborne||a.recover>0)return 0
+    return PATIENCE*Math.sqrt(Math.sqrt(a.figure?.gap||(lod===1?100:1600)))
+  }
+  waits(a,lod){return this.lasts(a,lod)>0&&this.bodies.serves(a)}
   draw(a,lod,pose=a,sample=null){
-    const {bodies}=this,first=this.count
+    const {bodies}=this,first=this.count,wait=bodies?this.lasts(a,lod):0
     if(bodies){
-      if(lod===2&&steady(a)&&bodies.again(a,pose.p))return this.carry(a,pose.p)
+      if(wait&&bodies.again(a,pose.p))return this.carry(a)
       bodies.start(a)
     }
     if(a.dead||a.ragdoll){
@@ -196,7 +206,7 @@ export class CrowdRig extends PartPool{
       drawFallen(this,a,bodies?Math.min(lod,1):lod)
       if(bodies?.posed)weapon.dropped(this,a,outfit(a.style,a.occupation??a.role),bodies.joints[BONE.handR],lod)
       if(a.coverage<1)this.fade(a.coverage,first)
-      if(bodies)this.close(a,first,0,a.p)
+      if(bodies)this.close(a,first,0,a.p,wait)
       return
     }
     // Crew members keep their uniforms when their role changes on retreat.
@@ -257,7 +267,7 @@ export class CrowdRig extends PartPool{
     if(a.coverage<1)this.fade(a.coverage,first)
     if(bodies){
       bodies.heading=body.q
-      this.close(a,first,LEAN,pose.p)
+      this.close(a,first,LEAN,pose.p,wait)
     }
   }
   // The parts drawn since `first` show only this share of their pixels.
@@ -265,24 +275,22 @@ export class CrowdRig extends PartPool{
     for(let i=first;i<this.count;i++)this.list[i].coverage=share
   }
   // Ends a smooth body. What it carries moves along with its trunk.
-  close(a,first,lean,p){
-    const {bodies}=this,{style,figure}=a,look=outfit(style,a.occupation??a.role)
-    bodies.finish(a,style,look,lean,p)
-    if(this.count===first)return
-    this.mark(a,bodies.trunk,first,bodies.at)
-    if(!figure||!style.bag)return
-    const bag=figure.trunk??={p:vec(),q:quat()}
-    bag.p.copy(bodies.trunk.p).sub(p)
-    bag.q.copy(bodies.trunk.q)
+  close(a,first,lean,p,wait){
+    const {bodies}=this,{style}=a,look=outfit(style,a.occupation??a.role),things=this.count-first
+    bodies.finish(a,style,look,lean)
+    if(things)this.mark(a,bodies.trunk,first,bodies.at)
+    // Only a bag is drawn again without the pose, not a hat or a telephone.
+    if(wait&&a.figure&&bodies.posed&&things===(style.bag&&look.civilian?1:0))bodies.keep(a,p,wait)
   }
   // The bag of somebody whose pose serves once more.
-  carry(a,p){
-    const {style,figure}=a,first=this.count
-    if(!style.bag||!figure.trunk)return
+  carry(a){
+    const {style}=a,{trunk}=this.bodies,first=this.count
+    if(!style.bag)return
     chest.size=style.size
-    chest.copyTurn(figure.trunk.q)
-    chest.p.copy(figure.trunk.p).add(p)
+    chest.copyTurn(trunk.q)
+    chest.p.copy(trunk.p)
     this.luggage(chest,style,outfit(style,a.occupation??a.role))
+    if(this.count>first)this.mark(a,trunk,first,a.figure.row)
     if(a.coverage<1)this.fade(a.coverage,first)
   }
   face(a,g,pose,look,lod,sin,cos,sample){

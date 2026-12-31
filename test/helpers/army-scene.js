@@ -15,7 +15,8 @@ export function armyScene(t,{eye=vec(0,1.67,0),towers=[],cars=[]}={}){
   const physics=new Physics(),events=[]
   t.after(()=>physics.dispose())
   const player={eye:eye.clone(),dir:FORWARD.clone(),velocity:vec(),yaw:0,vanished:false}
-  const city={towers:towers.map(([x,z,w,d,top=30])=>({kind:'tower',x,z,w,d,top,rows:[1]})),props:[],fixed:[]}
+  const city={towers:towers.map(([x,z,w,d,top=30],index)=>({kind:'tower',x,z,w,d,top,rows:[{f:0,tiles:[]}],index,base:.22,
+    nx:Math.round(w/5.2),nz:Math.round(d/5.2),dx:w/Math.round(w/5.2),dz:d/Math.round(d/5.2),levels:7})),props:[],fixed:[]}
   const parked=cars.map(([x,z,along='z'])=>({kind:'van',vehicle:true,p:vec(x,1.1,z),s:vec(2.1,2.2,5),
     q:along==='x'?ID.clone().set(0,Math.SQRT1_2,0,Math.SQRT1_2):ID.clone(),axis:along==='x'?1:0,sign:1,speed:0,velocity:0,active:false}))
   for(const b of city.towers)physics.solid(vec(b.x,b.top*.5,b.z),vec(b.w,b.top,b.d),b)

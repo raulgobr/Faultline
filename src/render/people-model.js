@@ -17,6 +17,15 @@ const OLD=new Set(['retiree','pensioner'])
 // The clothes that crowd-outfit.js has in mind for somebody.
 const wish=({suit},{drape,torso})=>suit?'suit':drape==='skirt'?'dress':drape??(torso==='blouse'?'tee':torso)
 
+// How a broad or slim build widens the bones: the trunk from the hips, which
+// have to go on fitting the legs, up to the chest, and arms and legs.
+const BROAD=[0,.5,1,.3,0,0,0,0,0,0,0,0,0,0,0,0,0]
+const LONG=[0,0,0,0,0,1,1,0,1,1,0,1,1,0,1,1,0]
+const TIP=[1,2,3,4,4,6,7,7,9,10,10,12,13,13,15,16,16]
+// Texels per model in the table of rest poses: the place of every bone and
+// whether it is a long one, then its direction and its share of BROAD.
+export const REST_TEXELS=34
+
 const triples=list=>Array.isArray(list)&&list.length===17&&list.every(p=>p.length===3&&p.every(Number.isFinite))
 // Colours come as '#rrggbb' or as numbers.
 const colour=c=>typeof c==='string'?parseInt(c.replace('#',''),16):c
@@ -43,6 +52,15 @@ export class Library{
   // A uniform keeps the colours that it was painted for.
   uniform({role='civilian',colors:c}){
     return role==='civilian'||!c?.coat?null:{coat:colour(c.coat),legs:colour(c.trousers??c.coat),shoes:colour(c.shoes??c.coat)}
+  }
+  rests(){
+    const out=new Float32Array(this.models.length*REST_TEXELS*4)
+    this.models.forEach(({joints},m)=>joints.forEach((p,i)=>{
+      const way=joints[TIP[i]].map((v,k)=>v-p[k]),n=1/(Math.hypot(...way)||1),o=(m*REST_TEXELS+i)*4
+      out.set([...p,LONG[i]],o)
+      out.set([...way.map(v=>v*n),BROAD[i]],o+17*4)
+    }))
+    return out
   }
   levels({name,lods}){
     const {length}=this.data

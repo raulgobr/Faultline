@@ -4,7 +4,7 @@ import {guest} from './helpers/visitor.js'
 import {fireShell} from '../src/game/shotgun.js'
 import {markInside} from '../src/game/indoor-damage.js'
 import {rubbleImpact} from '../src/game/rubble-impact.js'
-import {clearRooms} from '../src/game/tank-rooms.js'
+import {clearRooms,inWell} from '../src/game/tank-rooms.js'
 import {lampHarm} from '../src/game/room-light.js'
 import {H,ID,vec,part} from '../src/game/common.js'
 
@@ -37,7 +37,8 @@ test('two shells at a partition open it and leave the bay behind it whole',t=>{
   step(2)
   assert.equal(alive(b),before)
   assert.ok(hit.tile.alive&&!hit.tile.boreHits,'the bay has taken no damage')
-  const beyond=arena.physics.ray(eye,dir,30,null,true)
+  // No body moves in this test: the slab that was knocked out still hangs there.
+  const [slab]=arena.rubble,beyond=arena.physics.ray(eye,dir,30,slab,true)
   assert.ok(!beyond||beyond.dist>hit.dist+.1,'the next shot flies through the hole')
   assert.ok(s.wreckage.walls.has(k)&&!s.parts.includes(s.made.parts[k]),'and one sees through it')
 })
@@ -156,7 +157,8 @@ test('a beam that comes down on a desk crushes the desk, not the floor',t=>{
 
 test('a tank and a gun work on the same rooms, and all of it is still broken when he returns',t=>{
   const {arena,b,s,him,seen,step}=visit(t,26,5,'flat')
-  const {hit,dir}=seen(a=>a.wall&&a.solid.s.y>3&&Math.max(a.solid.s.x,a.solid.s.z)>2),k=hit.part.wall
+  // Not one of the stairwell: those are concrete and stop the tank.
+  const {hit,dir}=seen(a=>a.wall&&a.solid.s.y>3&&Math.max(a.solid.s.x,a.solid.s.z)>2&&!inWell(s.plan.core,a.solid.p)),k=hit.part.wall
   arena.indoors.strike(hit,dir,.5)
   assert.ok(s.shell.some(a=>a.solid?.wall===k))
   const out=hit.part.s.x<hit.part.s.z?vec(Math.sign(dir.x)):vec(0,0,Math.sign(dir.z)),long=vec(3.4,2.4,7)

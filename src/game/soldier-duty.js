@@ -3,58 +3,26 @@ import {cell} from './crowd-grid.js'
 import {MOOD,interrupt} from './crowd-mood.js'
 import {walled} from './soldier-boxes.js'
 import {findPost,planWay} from './soldier-cover.js'
+import {doorPost} from './soldier-doors.js'
 import {VOLLEY,refill,reload} from './soldier-fire.js'
+import {afresh,flat,march,stuck,wayTo} from './soldier-march.js'
+import {enter,mayEnter,storm} from './soldier-storm.js'
 
 // What one soldier decides, about four times a second. Nobody runs without a
 // post to run to, and while one team runs the other one shoots. How he moves
 // and aims on every step in between is in soldier-moves.js.
-export const DUTY={JUMP:0,SETTLE:1,RUN:2,HIDE:3,PEEK:4,OPEN:5,TRAVEL:6,AID:7,SEARCH:8,FLEE:9,DOOR:10}
-const {JUMP,SETTLE,RUN,HIDE,PEEK,OPEN,TRAVEL,AID,SEARCH,FLEE,DOOR}=DUTY
+export const DUTY={JUMP:0,SETTLE:1,RUN:2,HIDE:3,PEEK:4,OPEN:5,TRAVEL:6,AID:7,SEARCH:8,FLEE:9,DOOR:10,STORM:11}
+const {JUMP,SETTLE,RUN,HIDE,PEEK,OPEN,TRAVEL,AID,SEARCH,FLEE,DOOR,STORM}=DUTY
 // They want to be this close, bound by bound, and march along the streets when
 // they are further away than FAR.
 const CLOSE=20,FAR=78,BOUND=11,MARCH=2.6
-const AID_WITHIN=15,HELD=6
-export const flat=(a,b)=>Math.sqrt((a.x-b.x)**2+(a.z-b.z)**2)
+const AID_WITHIN=15
 const change=(s,duty,time)=>{
   s.duty=duty
   s.since=time
-  s.stall=s.burst=0
-  s.gap=1e9
+  s.burst=0
+  afresh(s)
   if(duty!==RUN&&duty!==AID)s.steps=0
-}
-
-// Along the streets: straight on, or from corner to corner around the blocks.
-function wayTo(crowd,a,s,target){
-  if(!walled(crowd,a.p,target,.6)){
-    s.node=s.last=null
-    s.goal.copy(target)
-    return
-  }
-  if(!s.node||flat(a.p,s.node.p)<1.6){
-    const here=s.node,options=here?here.open||here.links:crowd.blocks.get(cell(a.p.x,a.p.z))?.corners||crowd.nodes
-    let best=Infinity,next=null
-    for(const n of options){
-      if(!n||n===s.last)continue
-      const cost=flat(a.p,n.p)*(here?.4:1)+flat(n.p,target)
-      if(cost<best&&!walled(crowd,a.p,n.p,.2)){best=cost;next=n}
-    }
-    s.last=here
-    s.node=next||crowd.nearest(a.p)
-  }
-  s.goal.copy(s.node.p)
-}
-function wayLeft(a,s){
-  if(!s.steps)return flat(a.p,s.goal)
-  let d=flat(a.p,s.way[s.step])
-  for(let i=s.step+1;i<s.steps;i++)d+=flat(s.way[i-1],s.way[i])
-  return d
-}
-// No progress for a second and a half: something is in the way.
-function stuck(a,s){
-  const gap=wayLeft(a,s)
-  s.stall=gap>s.gap-.14?s.stall+1:0
-  s.gap=gap
-  return s.stall>HELD
 }
 
 function flee(crowd,a,s,zone,time){
@@ -112,7 +80,8 @@ function search(army,a,s,time){
     const f=leader.face
     s.goal.set(leader.p.x-f.x*1.9+f.z*1.1,a.p.y,leader.p.z-f.z*1.9-f.x*1.1)
     s.behind=flat(a.p,s.goal)>4
-    if(s.behind)wayTo(crowd,a,s,leader.p)
+    if(s.behind)march(crowd,a,s,leader.p)
+    else s.steps=0
     return
   }
   const sweep=squad.sweep[s.pair]
@@ -121,40 +90,45 @@ function search(army,a,s,time){
     sweep.node=corners[s.pair%corners.length]
     sweep.until=0
   }
-  if(flat(a.p,sweep.node.p)<2.2||stuck(a,s)){
+  const there=flat(a.p,sweep.node.p)<2.2
+  if(!there&&march(crowd,a,s,sweep.node.p))return
+  if(there){
+    s.steps=0
     sweep.until||=time+2.2+1.6*a.trait
-    if(time<sweep.until&&s.stall<HELD){s.goal.copy(a.p);return}
-    // On to the next corner, away from the others and not back again.
-    let best=Infinity,next=null
-    for(const n of sweep.node.open||sweep.node.links){
-      const taken=squad.sweep.some(o=>o!==sweep&&(o.node===n||o.last===n))
-      const cost=Math.abs(flat(n.p,threat)-28)+(n===sweep.last?60:0)+(taken?90:0)+crowd.rng()*9
-      if(cost<best){best=cost;next=n}
-    }
-    sweep.last=sweep.node
-    sweep.node=next||sweep.node
-    sweep.until=0
-    s.stall=0
-    s.gap=1e9
-    s.node=null
+    if(time<sweep.until){s.goal.copy(a.p);return}
   }
+  onward(crowd,squad,sweep,threat)
+  afresh(s)
+  s.node=null
   wayTo(crowd,a,s,sweep.node.p)
 }
+// To the next corner, away from the others and not back again.
+function onward(crowd,squad,sweep,threat){
+  let best=Infinity,next=null
+  for(const n of sweep.node.open||sweep.node.links){
+    const taken=squad.sweep.some(o=>o!==sweep&&(o.node===n||o.last===n))
+    const cost=Math.abs(flat(n.p,threat)-28)+(n===sweep.last?60:0)+(taken?90:0)+crowd.rng()*9
+    if(cost<best){best=cost;next=n}
+  }
+  sweep.last=sweep.node
+  sweep.node=next||sweep.node
+  sweep.until=0
+}
 
-// The enemy is inside a building. Two pairs line up on both sides of the way
-// in. DOORS sets army.entrance to b=>floorPlan(b).door, and until then nobody
-// knows where the door is.
+// The enemy is inside a building, see soldier-doors.js and soldier-storm.js.
+const place=vec()
 function lineUp(army,a,s,time){
-  const {crowd}=army,{inside}=crowd.arena,door=inside&&army.entrance?.(inside.tower)
-  if(!door||s.team!==0||flat(a.p,door.p)>46)return false
-  if(s.duty!==DOOR){change(s,DOOR,time);s.post.obj=null;s.node=null}
-  const side=s.pair?1:-1,{p,dir,width}=door,row=.6+.75*(s.index&1)
-  const x=p.x-dir.x*1.05+dir.z*side*(width*.5+row),z=p.z-dir.z*1.05-dir.x*side*(width*.5+row)
-  goal.set(x,a.p.y,z)
-  wayTo(crowd,a,s,goal)
+  if(!doorPost(army,a,place))return false
+  if(s.duty!==DOOR){release(a,s);change(s,DOOR,time);s.post.obj=null;s.node=null;s.until=0}
+  if(s.steps||flat(a.p,place)>.5)march(army.crowd,a,s,place)
+  else if(mayEnter(army,a,s,time)){change(s,STORM,time);enter(a,s,time)}
   return true
 }
-const goal=vec()
+function inHouse(army,a,s,time,hurry){
+  if(!s.sees)reload(a,s,time)
+  storm(army,a,s,time,hurry)
+  if(!s.inside)change(s,SETTLE,time)
+}
 
 function settle(army,a,s,time){
   const {crowd,threat}=army,d=flat(a.p,threat)
@@ -181,6 +155,7 @@ export function think(army,a,s){
   s.pressed=time<s.pressedUntil
   refill(s,time)
   const zone=crowd.danger.strip(a.p.x,a.p.z)
+  if(s.inside){inHouse(army,a,s,time,!!zone);return}
   if(zone){release(a,s);flee(crowd,a,s,zone,time);return}
   if(s.duty===FLEE){
     if(time<s.until)return
@@ -200,10 +175,7 @@ export function think(army,a,s){
     case OPEN:if(time>s.until&&s.burst<=0)change(s,SETTLE,time);break
     case TRAVEL:
       if(d<FAR-6&&(s.sees||time-s.since>MARCH)){s.range=d;change(s,SETTLE,time)}
-      else{
-        if(stuck(a,s)){s.node=null;s.stall=0}
-        wayTo(crowd,a,s,army.threat)
-      }
+      else if(!march(crowd,a,s,army.threat))s.node=null
       break
     default:if(s.duty!==SETTLE)change(s,SETTLE,time)
   }

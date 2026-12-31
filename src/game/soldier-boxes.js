@@ -26,6 +26,12 @@ function vehicle(car,penalty){
   const x=-2*(q.x*q.z+q.w*q.y),z=2*(q.x*q.x+q.y*q.y)-1,l=Math.sqrt(x*x+z*z)
   if(p.y<3&&l>.8)add(p.x,p.z,x/l,z/l,s.z*.5,s.x*.5,p.y+s.y*.5,car,penalty,.76)
 }
+// Something that is no cover but in the way: a wall, a column, a table.
+export const obstacle=(x,z,length,width)=>add(x,z,1,0,length,width,3,null,0,0,false)
+export function upright({p,s,q}){
+  const x=q?-2*(q.x*q.z+q.w*q.y):0,z=q?2*(q.x*q.x+q.y*q.y)-1:-1,l=Math.sqrt(x*x+z*z)
+  if(l>.5)add(p.x,p.z,x/l,z/l,s.z*.5,s.x*.5,p.y+s.y*.5,null,0,0,false)
+}
 function furniture(item){
   const {p,s,q}=item
   if(item.active||s.x<.45&&s.z<.45&&!(item.kind in HIDES))return
@@ -105,6 +111,11 @@ export function through(b,x0,z0,x1,z1,pad){
 export function outside(b,x,z){
   const dx=x-b.x,dz=z-b.z
   return Math.max(Math.abs(dx*b.ax+dz*b.az)-b.length,Math.abs(dz*b.ax-dx*b.az)-b.width)
+}
+// Is there room for somebody to stand here?
+export function roomFor(x,z,margin){
+  for(let i=0;i<surroundings.count;i++)if(outside(near[i],x,z)<margin)return false
+  return true
 }
 // Is there a building on the straight way? Works over any distance.
 export function walled(crowd,from,to,pad=.3){

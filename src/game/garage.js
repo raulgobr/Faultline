@@ -82,8 +82,9 @@ export function tendGarage(arena,player){
   depot.at=arena.time+.5
   const {eye}=player,mine=player.craft?.obj
   for(let i=garage.length-1;i>=0;i--){
-    const {obj:u}=garage[i]
-    if(!u?.military&&!u?.wrecked)continue
+    const {kind,obj:u}=garage[i]
+    // Ships and the like look after themselves.
+    if(!u||!NAMES[kind])continue
     if(!whole(u))garage.splice(i,1)
     else if(u!==mine)u.parts=u.p.distanceToSquared(eye)<FULL*FULL?u.full:u.distant
   }

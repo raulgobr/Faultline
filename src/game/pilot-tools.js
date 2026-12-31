@@ -3,7 +3,7 @@ import {vec,clamp,damp,ID} from './common.js'
 import {canStand,clearAerial} from './navigation.js'
 import {WATER,onLand} from './world.js'
 import {displayed} from './motion.js'
-import {LensRoom,isWall} from './lens-room.js'
+import {LensRoom,glide,isWall,offHull} from './lens-room.js'
 
 // What every handler in pilot.js needs: a camera behind the vehicle, and a free
 // place beside it.
@@ -24,11 +24,52 @@ function free(arena,from,dir,far){
   return hit?hit.time_of_impact:far
 }
 
-const pivot=vec(),goal=vec(),way=vec(),flat=vec()
+const pivot=vec(),goal=vec(),way=vec(),flat=vec(),base=vec(),eye=vec()
 const DROP=1.5            // metres that the camera may sink when the player looks up
 const EASE=3.2            // how fast it moves out again, per second
-const HURRY=7             // and in, away from something that is no wall
+const HURRY=5             // and in, away from what is no wall, or not there yet
+const SOON=.5             // seconds that it looks ahead for walls
 const BOARDING=.45        // seconds from the eyes of the player to the camera
+// Puts `eye` on the line from the pivot to the goal, with both ends lowered. Returns
+// how far along it that is.
+function stand(arena,cam,rise,lower,dt){
+  base.copy(pivot).y-=Math.min(lower,rise)
+  way.subVectors(goal,base).y-=lower
+  const full=cam.full=way.length(),open=Math.min(full,cam.room.far,cam.soon)
+  way.divideScalar(full)
+  // In at once, or it would be inside the wall. Out again without haste.
+  const eased=cam.since?glide(cam.far,open,open<cam.far?HURRY:EASE,dt,full*.8):open
+  const far=Math.min(free(arena,base,way,full),full,eased)
+  eye.copy(base).addScaledVector(way,Math.max(0,far-.02))
+  return far
+}
+// Low down there is only the place behind the hull. If a wall does not leave that, the
+// camera goes up again, no further than it has to, and looks over the roof.
+function clearHull(arena,cam,obj,rise,dt){
+  const {room}=cam
+  let far=stand(arena,cam,rise,room.lower,dt),low=0,high=room.lower
+  if(!high||offHull(obj,eye))return far
+  for(let i=0;i<5;i++){
+    const middle=(low+high)*.5
+    stand(arena,cam,rise,middle,dt)
+    if(offHull(obj,eye))low=middle
+    else high=middle
+  }
+  return stand(arena,cam,rise,room.lower=low,dt)
+}
+// How much a wall will leave of the same line in a moment. By then the camera has moved
+// most of the way and does not have to jump. It holds until that moment has passed.
+function lookAhead(arena,craft,cam,reach){
+  const speed=craft.speed||0
+  if(cam.since>cam.until)cam.soon=Infinity
+  if(Math.abs(speed)<2)return
+  base.add(flat.set(0,0,-speed*SOON).applyQuaternion(craft.obj.q))
+  const far=free(arena,base,way,cam.full)
+  // Any closer, and the vehicle itself is about to meet that wall.
+  if(far<reach||far>=cam.full||far>cam.soon)return
+  cam.soon=far
+  cam.until=cam.since+SOON
+}
 // Behind and above the vehicle, along the way the player looks. The picture turns
 // with the mouse only, so the crosshair never drifts.
 //   height  of the point it looks over, above the middle of the vehicle
@@ -36,7 +77,8 @@ const BOARDING=.45        // seconds from the eyes of the player to the camera
 //   reach   half of the length of the vehicle: the camera stays off its hull
 export function chase(arena,craft,view,{height,back,lift=1,reach=back*.5}){
   const {p}=displayed(craft.obj,view),dt=view.age||0
-  const cam=craft.camera??={y:p.y,far:back,from:craft.eye.clone(),since:0,room:new LensRoom(free)}
+  const cam=craft.camera??={y:p.y,far:back,from:craft.eye.clone(),since:0,full:back,soon:Infinity,until:0,
+    room:new LensRoom(free)}
   // The hull bobs over rubble. The camera only takes the slow part of that.
   cam.y=clamp(damp(cam.y,p.y,7,dt),p.y-1.1,p.y+1.1)
   // From the middle of the hull up to the pivot, in case there is a ceiling.
@@ -52,18 +94,14 @@ export function chase(arena,craft,view,{height,back,lift=1,reach=back*.5}){
   goal.copy(pivot).addScaledVector(flat,-behind)
   goal.y+=up
   if(!onLand(goal.x,goal.z))goal.y=Math.max(goal.y,WATER+1.2)
-  cam.room.settle(arena,craft,pivot,goal,pivot.y-p.y,reach,dt)
-  way.subVectors(goal,pivot)
-  const full=way.length(),open=Math.min(full,cam.room.far)
-  way.divideScalar(full)
-  // In at once, or it would be inside the wall. Out again without haste.
-  const eased=cam.since?damp(cam.far,open,open<cam.far?HURRY:EASE,dt):open
-  cam.far=Math.min(free(arena,pivot,way,full),full,eased)
-  goal.copy(pivot).addScaledVector(way,Math.max(0,cam.far-.02))
+  const above=pivot.y-p.y
+  cam.room.settle(arena,craft,pivot,goal,above,reach,dt)
+  cam.far=clearHull(arena,cam,craft.obj,above,dt)
+  lookAhead(arena,craft,cam,reach)
   cam.since+=dt
   const t=clamp(cam.since/BOARDING,0,1)
-  if(t<1)view.eye.lerpVectors(cam.from,goal,t*t*(3-2*t))
-  else view.eye.copy(goal)
+  if(t<1)view.eye.lerpVectors(cam.from,eye,t*t*(3-2*t))
+  else view.eye.copy(eye)
 }
 
 const spot=vec(),line=vec()

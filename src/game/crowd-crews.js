@@ -41,7 +41,7 @@ export function deploy(crowd){
   if(!units?.length)return
   for(const unit of units){
     if(unit.kind==='truck'&&!unit.squad)muster(crowd,unit)
-    if(!UNIFORMED[unit.kind]||crowd.deployed.has(unit)||unit.hp<=0||unit.aboard||!halted(crowd,unit))continue
+    if(!UNIFORMED[unit.kind]||crowd.deployed.has(unit)||unit.hp<=0||!halted(crowd,unit))continue
     let job=crowd.disembarking.get(unit)
     if(!job)crowd.disembarking.set(unit,job={next:0,i:0,opened:undefined})
     if(unit.kind==='truck'){
@@ -153,6 +153,8 @@ export function respond(crowd,a,eye,dt,wish){
     return
   }
   if(unit.care){unit.care.steer(a,dt,wish);return}
+  // Whoever a paramedic sees to holds still, see needsHelp() in medic-duty.js.
+  if(a.partner?.role==='ambulance'){wish.set(0,0,0);a.aiming=false;a.jet=null;return}
   wish.subVectors(a.station,a.p).setY(0)
   const ready=wish.lengthSq()<1.6
   wish.setLength(ready?0:3.34)
