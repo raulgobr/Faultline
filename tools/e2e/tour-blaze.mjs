@@ -1,6 +1,6 @@
 // Fire that climbs, and what lies under the streets: a hydrant, the gas line, a
 // substation at night.
-import {clarity} from './tour-image.mjs'
+import {share} from './tour-image.mjs'
 import {closePage,openPage,pick} from './tour-page.mjs'
 import {outlook} from './tour-spots.mjs'
 
@@ -132,6 +132,9 @@ async function digGas(stage){
   const leak=await stage.ask(()=>{const l=__tour.run().arena.utilities.leaks[0];return l?[l.p.x,2,l.p.z]:null})
   if(leak){await hands.aim(leak,80);await stage.shoot('gas')}
 }
+// Points in a thousand that shine, in the quarter ahead. The eye gets used to the dark,
+// so the picture as a whole does not tell.
+const lamps=image=>1000*share(image,(r,g,b)=>Math.max(r,g,b)>150,[.2,.2,.55,.9])
 async function cutPower(stage){
   const {hands}=stage
   for(let i=0;i<5&&await stage.ask(()=>__tour.run().arena.look!=='night');i++){
@@ -147,7 +150,7 @@ async function cutPower(stage){
   const view=[at.p[0]+side*120,12,at.p[2]-70]
   await hands.aim(view,120)
   await stage.wait(2)
-  const before=clarity((await stage.shoot('lights')).image,[0,.2,1,.9]),lights=await stage.ask(net),{time}=await stage.state()
+  const before=lamps((await stage.shoot('lights')).image),lights=await stage.ask(net),{time}=await stage.state()
   await hands.equip(1)
   for(let i=0;i<8&&(await stage.ask(net)).dark<=lights.dark+4;i++){
     await hands.aim([at.p[0]+(i%3-1)*3,at.p[1],at.p[2]+(i%2?3:-3)],80)
@@ -159,8 +162,8 @@ async function cutPower(stage){
   stage.check(n.dark>lights.dark+4,'the substation takes '+(n.dark-lights.dark)+' blocks off the net','only '+(n.dark-lights.dark)+' dark, '+(await stage.events(time,'transformerBlow')).length+' transformers blew')
   await hands.aim(view,120)
   await stage.wait(1.5)
-  const after=clarity((await stage.shoot('dark')).image,[0,.2,1,.9])
-  stage.check(after.mean<before.mean*.92,'and it gets dark, '+before.mean.toFixed(0)+' to '+after.mean.toFixed(0),before.mean.toFixed(1)+' to '+after.mean.toFixed(1))
+  const after=lamps((await stage.shoot('dark')).image)
+  stage.check(after<before*.6,'and the windows go dark, '+before.toFixed(1)+' to '+after.toFixed(1)+' in a thousand points shine',before.toFixed(1)+' to '+after.toFixed(1))
   await openPage(stage,'KeyU')
   await pick(stage,'look-0')
   await closePage(stage,'KeyU')
