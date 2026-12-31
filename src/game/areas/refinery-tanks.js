@@ -93,9 +93,9 @@ export function burntTank(d,h,gone=[]){
   for(let i=0;i<n;i++)if(!gone.includes(i)){
     const a=TAU*i/n,high=h*(.3+.32*Math.abs(Math.sin(i*2.1+d)))
     members.push(member('stump'+i,[],[shaped('worksTorn8',0,high*.5,0,d,high,d,i%3?paint.char:paint.scale,a)],
-      {hulls:plateHulls(d,high*.7,high*.35,a,Math.PI/n),mass:3+d*high*.018,hp:110}))
+      {hulls:plateHulls(d,high*.7,high*.35,a,Math.PI/n),mass:12+d*high*.05,hp:520,joint:2}))
   }
-  members.push(member('floor',[],parts,{hulls:roundHull(0,.14,0,d,.28),mass:20,hp:400}))
+  members.push(member('floor',[],parts,{hulls:roundHull(0,.14,0,d,.28),mass:200,hp:5000}))
   return members
 }
 

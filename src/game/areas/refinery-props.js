@@ -1,6 +1,6 @@
 import {vec,rot,MAT as M} from '../common.js'
 import {paint,QUARTER,box,can,lying,pipe} from './refinery-parts.js'
-import {barrels,pipeStack,crate,container,hydrant,monitor,board,floodlight,netting} from './refinery-yard.js'
+import {barrels,pipeStack,crate,heap,container,hydrant,monitor,board,floodlight,netting} from './refinery-yard.js'
 import {FARM,CELLS,middle} from './refinery-plan.js'
 
 // Everything loose at Cinder Point. A car knocks it over, a blast throws it.
@@ -23,11 +23,22 @@ function run(kit,x0,x1,z){
 }
 
 export function furnish(kit){
+  south(kit)
   tankFarm(kit)
   process(kit)
   gate(kit)
   gas(kit)
   quay(kit)
+}
+// The strip behind the last street, at the water.
+function south(kit){
+  for(const [x,d,h] of [[-756,17,6.2],[-738,14,5],[-722,16,5.8],[-707,11,4]])heap(kit,x,526,d,h)
+  for(const [i,x] of [-684,-676.5,-669,-684,-676.5].entries())container(kit,x,i>2?523.4:519.8,kit.rng()*.04,[paint.blue,paint.rust,paint.teal,paint.cream,paint.green][i])
+  for(const [x,z,turn] of [[-650,520,0],[-650,526,.05],[-641,520,0],[-641,526,-.04],[-560,521,0],[-551,521,.03]])pipeStack(kit,x,z,turn)
+  for(const [x,n] of [[-628,9],[-624,9],[-620,6],[-572,9],[-568,9]])barrels(kit,x,520,n)
+  for(const x of [-740,-690,-640,-590,-540])floodlight(kit,x,532,Math.PI,16)
+  for(const [i,x] of [-608,-602,-596].entries())exchanger(kit,x,522+i%2,0)
+  for(const x of [-590,-588,-586.4])crate(kit,x,520+kit.rng()*2,1.2+kit.rng()*.7)
 }
 function tankFarm(kit){
   for(const [i,j,tanks] of FARM){

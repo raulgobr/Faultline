@@ -119,7 +119,7 @@ export function chimney({h=66,d=6.4}={}){
       for(const s of [-1,1])parts.push(thin(can(s*(w*.5+.9),y+each-1.6,0,.5,.6,0xff3a22,M.GLOW,'rod')))
     }else if(i===n-3)parts.push(...deck(0,y+each-1,0,w+2.6,false))
     parts.push(ladder(w*.5+.05,y,0,each,QUARTER,paint.zinc))
-    members.push(member('ring'+i,i?['ring'+(i-1)]:[],parts,{mass:14+w*each*.55,hp:120,burst:'dust',hulls:[hull(0,y+each*.5,0,w*.88,each,w*.88)]}))
+    members.push(member('ring'+i,i?['ring'+(i-1)]:[],parts,{mass:14+w*each*.55,hp:120,burst:'dust',...i===n-1&&{vent:{y:h+.5,r:w*.3}},hulls:[hull(0,y+each*.5,0,w*.88,each,w*.88)]}))
   }
   return members
 }
@@ -135,7 +135,7 @@ export function flare({fuel=12}={}){
     if(i===2||i===n-1)parts.push(...deck(0,y+each-1.5,0,w+1.4))
     if(i===0)for(const [x,z] of [[-1,-1],[1,-1],[1,1],[-1,1]])parts.push(box(x*w*.47,.4,z*w*.47,1.5,.8,1.5,paint.concrete,M.CONCRETE))
     if(i===n-1)parts.push(can(0,FLARE.h+1.2,0,1.5,2.6,paint.soot),can(0,FLARE.h+2.3,0,2.1,.3,paint.rust))
-    members.push(member('mast'+i,i?['mast'+(i-1)]:[],parts,{mass:5-i*.6,hp:60,hulls:[hull(0,y+each*.5,0,w*.8,each,w*.8)]}))
+    members.push(member('mast'+i,i?['mast'+(i-1)]:[],parts,{mass:5-i*.6,hp:60,...i===n-1&&{tip:FLARE.h+2.5},hulls:[hull(0,y+each*.5,0,w*.8,each,w*.8)]}))
   }
   members.push(member('drum',[],[lying(8.6,2.6,0,3,8,paint.white),part(4.6,2.6,0,1.8,3,3,paint.white,M.METAL,ID,'orb'),part(12.6,2.6,0,1.8,3,3,paint.white,M.METAL,ID,'orb'),
     box(6.2,.6,0,1,1.2,2.6,paint.concrete,M.CONCRETE),box(11,.6,0,1,1.2,2.6,paint.concrete,M.CONCRETE),...pipe([[4,2.6,0],[1.2,2.6,0],[.2,2.6,0]],.7,paint.rust)],
@@ -152,7 +152,7 @@ export function coolers({cells=4,w=9.4,h=8.4}={}){
     for(const s of [-1,1])parts.push(fence(x-w*.25,h+1.3,s*(w*.5+.1),w*.5),fence(x+w*.25,h+1.3,s*(w*.5+.1),w*.5),bar([x-w*.5,1,s*(w*.5+.1)],[x+w*.5,h+1,s*(w*.5+.1)],.2,paint.rust))
     if(i===0)parts.push(ladder(x-w*.5-.1,0,0,h+2,-QUARTER))
     parts.push(lamp(x,h+2.6,w*.5+.1),...pipe([[x,2,w*.5+1.6],[x,h*.7,w*.5+1.6],[x,h*.7,w*.5]],.7,paint.green))
-    members.push(member('cell'+i,[],parts,{mass:26,hp:70,burst:'steam',hulls:[hull(x,h*.5+.6,0,w,h+1.2,w),hull(x,h+2.4,0,w*.7,2.8,w*.7)]}))
+    members.push(member('cell'+i,[],parts,{mass:26,hp:70,burst:'steam',vent:{x,y:h+4,r:w*.3,white:true},hulls:[hull(x,h*.5+.6,0,w,h+1.2,w),hull(x,h+2.4,0,w*.7,2.8,w*.7)]}))
   }
   return members
 }
