@@ -791,6 +791,7 @@ kbd + kbd { margin-left: .3em }
   .guide .keys { display: none }
   #panel-body .tip { margin-top: 0; border-top: 0; padding: 0 }
   #panel-body .power-guide + .tip { margin-top: 1.5rem }
+  #panel-body .guide + .tip { margin-top: 1.1rem }
 }
 @media (pointer:coarse) and (orientation:landscape), (pointer:coarse) and (min-width:721px) {
   /* Keep the tap targets between the two independent thumb zones. */

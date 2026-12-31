@@ -6,6 +6,7 @@ import {burnRubber,moveWheels,smoulder} from './car-show.js'
 import {crumple} from './traffic.js'
 import {abandonCar,retireDriver} from './drivers.js'
 import {closeDoor,openDoor} from './car-door.js'
+import {useHorn} from './car-horn.js'
 import {MOOD,begin,trip} from './crowd-mood.js'
 import {blame} from './score.js'
 
@@ -214,6 +215,7 @@ export const wheels={
     const {obj}=craft
     countDents(arena,craft)
     if(player.craft!==craft)return
+    useHorn(arena,craft,controls.second)
     const power=engineOf(arena,craft,dt)
     if(player.craft!==craft)return
     if(!turnOver(obj,!!controls.forward,dt)){

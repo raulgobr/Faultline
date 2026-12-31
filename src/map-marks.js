@@ -110,12 +110,12 @@ export function unit(c,u,k){
 }
 
 // A landing craft in its true size, but never smaller than a mark. Its ramp is
-// at the front, which is +x of the vessel.
+// at the front, which is +x of the vessel. It stands for the vehicles on its deck.
 const LENGTH=26
-export function landing(c,o,k){
+export function landing(c,o,k,atX=o.p.x,atZ=o.p.z){
   if(o.hp<=0||o.gone)return
   const {x,y,z,w}=o.q,scale=Math.max(1,17*k/LENGTH)
-  c.save();c.translate(o.p.x,o.p.z)
+  c.save();c.translate(atX,atZ)
   c.rotate(Math.atan2(2*(x*z-w*y),1-2*(y*y+z*z)))
   c.scale(scale,scale)
   shape(c,[[-14.4,-6],[8.6,-6],[14.4,-4],[14.4,4],[8.6,6],[-14.4,6]],'#15141c')

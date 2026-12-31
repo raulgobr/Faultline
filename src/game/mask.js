@@ -22,7 +22,7 @@ export const maskShare=({visor})=>visor*visor*(3-2*visor)
 // surfaces say that they are people, and whoever is behind a wall or a car
 // window has none in the picture. The list is read off the game for each
 // picture while the mask is worn, and costs nothing otherwise.
-export const BODIES=20,FLAMES=8,FLOATS=24
+export const BODIES=20,FLAMES=8,CREW=16,FLOATS=24
 const REACH=230,BEHIND=9
 // Engines on the road, nose at -z, in metres: height, place along the body from
 // its middle, reach.
@@ -65,14 +65,24 @@ function runningGear({kind,wheels,s:{z}}){
   return running
 }
 const NO_WHEELS=[0,0,0]
-// Armour keeps the warmth of its engine, thin bodywork does not.
-const helpers=new Set(['patrol','engine','ambulance'])
+// Armour keeps the warmth of its engine, thin bodywork and canvas do not.
+const thin=new Set(['patrol','engine','ambulance','truck'])
 
 const none=[],ahead=vec()
 // Whoever is carried over the river does not roll.
 const pace=o=>o.aboard?0:o.v?.length?o.v.length():Math.abs(o.velocity??0)
 const burning=(fires,o)=>{for(const f of fires)if(f.obj===o)return true;return o.fires?.length>0}
 const radius=o=>o.radius??o.s.z*.5
+
+// A squad on the benches of its truck and the crew of a landing craft are part
+// of the model. Their faces give them away. A list of parts is only looked
+// through once: whoever changes a model makes a new one.
+const FACES=new Set([0x8a6a55,0xa87e62]),CHEST=.5,known=new WeakMap(),chest=vec()
+function facesOf(parts){
+  let faces=known.get(parts)
+  if(!faces)known.set(parts,faces=parts.filter(a=>a.shape==='ball'&&FACES.has(a.color)).map(a=>a.p))
+  return faces
+}
 
 // The nearest of many things, in order. The arrays stay the same for good.
 class Nearest{
@@ -96,6 +106,8 @@ export class WarmBodies{
   constructor(){
     this.data=new Float32Array(BODIES*FLOATS)
     this.flames=new Float32Array(FLAMES*4)
+    this.chests=new Float32Array(CREW*4)
+    this.crew=0
     this.bodies=new Nearest(BODIES)
     this.fires=new Nearest(FLAMES)
   }
@@ -123,9 +135,23 @@ export class WarmBodies{
     for(const craft of arena.landings??none)if(craft!==own)this.consider(craft,.7)
     for(const hulk of arena.hulks??none)this.consider(hulk)
     bodies.settle()
-    for(let i=0;i<bodies.count;i++)this.write(i*FLOATS,bodies.items[i],displayed(bodies.items[i],view),fires)
+    this.crew=0
+    for(let i=0;i<bodies.count;i++){
+      const body=bodies.items[i],place=displayed(body,view)
+      this.write(i*FLOATS,body,place,fires)
+      if(body.seated||body.craft==='lander')this.man(body.parts,place)
+    }
     this.light(fires)
     return this
+  }
+  // Where the chests of its people are.
+  man(parts,{p,q}){
+    for(const face of facesOf(parts)){
+      if(this.crew===CREW)return
+      chest.copy(face).applyQuaternion(q).add(p)
+      const o=this.crew++*4
+      this.chests[o]=chest.x;this.chests[o+1]=chest.y-CHEST;this.chests[o+2]=chest.z
+    }
   }
   // Six rows: from the world to the body, half its size and the warmth of its
   // hull, the engine, the wheels. Hulls point along x and stand on the water,
@@ -139,7 +165,7 @@ export class WarmBodies{
     const [height,along,reach]=plan??(floats?engineRoom(s):grille(s)),[radius,first,last]=floats?NO_WHEELS:runningGear(body)
     const wreck=!!body.wrecked,fire=burning(fires,body),half=floats?s.y*1.6:s.y*.5
     data[o+12]=floats?s.z*.5:s.x*.5;data[o+13]=half;data[o+14]=floats?s.x*.5+.6:s.z*.5
-    data[o+15]=fire?1:wreck?.44:body.military&&!helpers.has(body.kind)?.22:0
+    data[o+15]=fire?1:wreck?.44:body.military&&!thin.has(body.kind)?.22:0
     data[o+16]=floats?height:height-half;data[o+17]=along;data[o+18]=reach
     data[o+19]=fire?1:wreck?.6:body.moored?.35:body.occupied||body.hp>0?.8:.5
     data[o+20]=radius;data[o+21]=first;data[o+22]=last
