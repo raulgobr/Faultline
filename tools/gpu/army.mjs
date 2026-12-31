@@ -111,6 +111,8 @@ const hall=`(async()=>{
   const door=doors.filter(d=>d.to===-1).sort((p,q)=>near(p.p,q.p))[0],{p,dir}=door,room=rooms[door.from]
   const deep=Math.min(8,(dir.x?room.x1-room.x0:room.z1-room.z0)-.8)
   player.eye.set(p.x-dir.x*deep,b.base+1.64,p.z-dir.z*deep)
+  // Doors, rooms and drivers look for the player here, as in the game.
+  arena.trafficGrid.player=player
   r.lastKnown.copy(player.eye)
   const at=(out,aside,y)=>[p.x+dir.x*out-dir.z*aside,b.base+y,p.z+dir.z*out+dir.x*aside]
   run.spots['army-door']={eye:at(5.2,-3.4,1.7),target:at(.6,.4,1)}
