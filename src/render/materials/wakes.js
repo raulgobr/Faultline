@@ -1,5 +1,6 @@
 import {courses} from '../../game/boats.js'
 import {BOILS} from '../../game/fleet-view.js'
+import {FLEET,HALF} from '../../game/landing-model.js'
 
 // Everything that stirs the harbour water: falling debris, boats and wrecks.
 
@@ -23,6 +24,9 @@ export const wakesGLSL=`
 uniform vec4 boats[${courses.length}];     // x, z, heading times speed
 uniform float wakePower[${courses.length}]; // strength of the wake, 0 for an empty place
 uniform vec4 boils[${BOILS}];   // foundering hulls: x, z, radius, strength
+uniform vec4 craft[${FLEET}];     // the same two for landing craft, if there are any
+uniform float craftPower[${FLEET}];
+uniform int craftCount;
 const vec2 hulls[${courses.length}]=vec2[${courses.length}](${courses.map(c=>`vec2(${c.half.map(v=>v.toFixed(1))})`)});
 uniform vec4 ripples[8];     // splashes: x, z, age from 0 to 1, size
 
@@ -63,11 +67,12 @@ float splashes(vec2 p,inout vec2 slope,inout float air,float froth){
 // The churned lane behind the stern foams first and then lies smooth.
 float wakes(vec2 p,float wide,inout vec2 slope,inout float air,float froth){
   float foam=0.;
-  for(int i=0;i<${courses.length};i++){
-    float push=wakePower[i];
+  for(int i=-craftCount;i<${courses.length};i++){
+    int k=i<0?-1-i:i;
+    float push=i<0?craftPower[k]:wakePower[k];
     if(push<=0.)continue;
-    vec4 b=boats[i];
-    vec2 hull=hulls[i],q=p-b.xy;
+    vec4 b=i<0?craft[k]:boats[k];
+    vec2 hull=i<0?vec2(${HALF.map(v=>v.toFixed(1))}):hulls[k],q=p-b.xy;
     if(dot(q,q)>9e4)continue;
     float speed=max(length(b.zw),.3);
     vec2 bow=b.zw/speed,left=vec2(-bow.y,bow.x);

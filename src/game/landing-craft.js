@@ -1,9 +1,10 @@
 import {UP,clamp,placed,quat,vec} from './common.js'
 import {WATER} from './world.js'
 import {afloat,carryFires,crafts,labour,settle} from './fleet-motion.js'
-import {GUN,HINGE,RAMP,WELL,landerParts,rampParts} from './landing-model.js'
+import {FLEET,GUN,HINGE,RAMP,WELL,landerParts,rampParts} from './landing-model.js'
 import {along,backing,departure,distantCourse,free,hiddenCourse,idleCourse,inbound,lay,off,unseen} from './landing-course.js'
-import {AXLE,board,carry,fits,forsake,ground,hang,lip,lower,moveBody,raise,roll,spill} from './landing-deck.js'
+import {AXLE,berthOf,board,carry,fits,forsake,ground,hang,lip,lower,moveBody,raise,roll,spill} from './landing-deck.js'
+import {clashes,forecast,giveWay} from './landing-traffic.js'
 import {passable,slips,sound} from './slipway.js'
 import {cover} from './spawn-sight.js'
 import {ashore} from './arrivals.js'
@@ -17,7 +18,7 @@ export {slips}
 //   track  the course it follows      at, speed  metres along it, and per second
 //   ramp   0 raised, 1 on the quay    gate  the ramp itself, a body of its own
 //   cargo  vehicles on deck, the first one at the bow     rolling  on the way off
-export const FLEET=4
+//   most   the speed limit of its stage     away  its slip is free for others
 const CRUISE=14,ASTERN=4.6,HOME=11,TOUCH=.45
 const BRAKE=1.5,THRUST=1.7,FULL_ASTERN=3
 // Seconds for which a craft waits for more cargo, and for which it still takes
@@ -29,6 +30,9 @@ const UNSEEN=9,LAPSED=5
 // Seconds that the road planner gets for one vehicle before another slip is
 // tried, and metres between targets that one craft can serve.
 const PATIENCE=5,NEAR=170
+// Seconds for which a craft stays at the quay until its way out is clear, and
+// for which it waits for a ship that lies across its course.
+const LINGER=14,HELD=6
 const way={x:0,z:0,fx:0,fz:0},heading={fx:0,fz:0},muzzle=vec(),line=vec()
 let serial=0
 
@@ -38,8 +42,6 @@ const bow=o=>{
   heading.fz=-Math.sin(o.yaw)
   return heading
 }
-// The berth is as far out as the ramp needs it, see hang().
-const berthOf=slip=>HINGE+(slip.sill?slip.sill-.35:-.5)+Math.sqrt(RAMP*RAMP-(slip.rise+1)**2)
 
 // --- the call ---------------------------------------------------------------------
 
@@ -59,14 +61,15 @@ function canWait(arena){
 }
 function plan(arena,target){
   const list=slips(arena).map(slip=>({slip,cost:rank(arena,slip,target)})).sort((a,b)=>a.cost-b.cost)
+  const others=forecast(arena),clear=delay=>course=>!clashes(course,others,CRUISE,delay)
   for(let i=0;i<list.length&&i<TRIES;i++){
-    const {slip}=list[i],course=hiddenCourse(arena,slip,berthOf(slip))
+    const {slip}=list[i],course=hiddenCourse(arena,slip,berthOf(slip),clear(WAIT))
     if(!course)continue
     calls.delete(arena)
     return {slip,course,hidden:true}
   }
   if(!list.length||canWait(arena))return null
-  const {slip}=list[0],course=distantCourse(arena,slip,berthOf(slip),eyeOf(arena))
+  const {slip}=list[0],course=distantCourse(slip,berthOf(slip),eyeOf(arena),clear(0))
   return course&&{slip,course,hidden:false}
 }
 // Four craft with figures of their own. Nobody changes these lists: whatever
@@ -78,13 +81,14 @@ function launch(arena,{slip,course,hidden},target){
   const o=Object.assign(afloat({craft:'lander',parts:hull,size:make.size,beat:1.3+n*1.9}),{
     index:11+n,tally:{kind:'landing'},mass:make.mass,hp:make.hp,maxHp:make.hp,radius:17.5,
     pace:CRUISE,engine:true,afloat:true,loose:false,broken:false,gone:false,unpaid:false,scare:0,rush:1,lost,
-    slip,target:target.clone(),track:course,at:0,speed:CRUISE,sense:1,ease:1,yields:0,stage:wait,hidden,
-    born:arena.time,review:arena.time+.5,watch:0,landed:0,ramp:0,falling:0,angle:0,
+    slip,target:vec(target.x,0,target.z),track:course,at:0,speed:CRUISE,most:CRUISE,sense:1,ease:1,yields:0,stage:wait,hidden,
+    turn:serial,away:false,born:arena.time,castsOff:arena.time+(hidden?WAIT:0),review:arena.time+.5,watch:0,landed:0,
+    ramp:0,falling:0,angle:0,heldSince:0,
     cargo:[],rolling:[],room:WELL.to-.2,burst:0,nextFire:arena.time+3
   })
   o.gate={kind:'boat',craft:'lander',ship:o,boat:o,make,parts:ramp,mass:12,marks:0,radius:6,fires:[],under:false,
     hulls:ramp.filter(a=>a.solid).map(({p,q,s})=>({p,q,s})),p:vec(),q:quat(),v:vec(),s:vec(RAMP,.4,7.5)}
-  sail(o,0,0)
+  sail(o,0,CRUISE)
   settle(o,arena.time)
   hang(o)
   arena.physics.attach(o,true)
@@ -98,7 +102,8 @@ function joins(arena,o,u,target){
   const {fx,fz}=bow(o)
   return o.stage===wait&&!o.hidden||unseen(arena,o.p,fx,fz)
 }
-// Put a unit on a craft, on one that is just leaving or on a new one. Returns
+// Put a unit on a craft, on one that is just leaving or on a new one. The
+// target only needs an x and a z, see streetTarget() in corridor.js. Returns
 // false if there is no way in over the water, or for a while if somebody has
 // all of them in sight.
 export function ferryOver(arena,unit,target){
@@ -115,6 +120,7 @@ export function ferryOver(arena,unit,target){
 // Returns the metres that are left.
 function sail(o,dt,most){
   const {track}=o,left=track.length-o.at
+  o.most=most
   const goal=Math.min(most*o.ease,Math.sqrt(TOUCH*TOUCH+2*BRAKE*left))
   // A dead hull runs on for a while.
   if(!o.engine)o.speed*=Math.exp(-dt/o.make.stop)
@@ -134,20 +140,26 @@ function follow(o,stage,track,sense=1){
   o.track=track
   o.at=0
   o.sense=sense
+  o.away=stage===leave
+  o.heldSince=0
 }
 
 // Out of sight, in case another vehicle is called.
 function wait(arena,o){
-  if(arena.time-o.born<WAIT&&o.hidden&&o.room>WELL.from+5)return
+  if(arena.time<o.castsOff&&o.room>WELL.from+5)return
+  o.castsOff=0
   o.stage=come
 }
 function come(arena,o,dt){
   if(arena.time>=o.review){
     o.review=arena.time+.5
-    if(!passable(arena,o.slip)&&divert(arena,o))return
+    const held=o.heldSince&&arena.time-o.heldSince>HELD
+    if((held||!passable(arena,o.slip))&&divert(arena,o))return
   }
   const left=sail(o,dt,CRUISE)
-  if(left>2.7&&!o.ramp||!lower(o,dt))return
+  if(left>2.7&&!o.ramp)return
+  if(!o.ramp)for(const u of o.cargo)arena.emit('exhaust',vec(0,.3,u.s.z*.45).applyQuaternion(u.q).add(u.p),1.1,o.v)
+  if(!lower(o,dt))return
   // Steel on concrete, and the wave that the hull has pushed ahead of it.
   arena.emit('rampDown',lip(o,vec()),3,UP,o)
   arena.emit('splash',o.gate.p.clone().setY(WATER),2.6)
@@ -161,7 +173,9 @@ function unload(arena,o,dt){
   sail(o,dt,CRUISE)
   const {cargo,rolling,slip}=o
   if(!cargo.length){
-    if(!rolling.length)depart(arena,o)
+    if(rolling.length||arena.time<o.review)return
+    o.review=arena.time+.5
+    depart(arena,o)
     return
   }
   if(!rolling.length&&arena.time>=o.review){
@@ -182,7 +196,6 @@ function drive(arena,o,u,ahead,dt){
     room=Math.min(room,edge)
   }
   const goal=Math.min(u.kind==='tank'?4.4:5.8,Math.sqrt(Math.max(0,5*room)))
-  if(!u.speed&&goal>1)arena.emit('exhaust',vec(0,.3,u.s.z*.45).applyQuaternion(u.q).add(u.p),1.1,o.v)
   u.speed+=clamp(goal-u.speed,-6*dt,2.8*dt)
   u.deck+=u.speed*dt
 }
@@ -213,7 +226,9 @@ function shepherd(o){
 // --- and away -----------------------------------------------------------------------
 
 function depart(arena,o){
-  const found=departure(arena,o.slip,berthOf(o.slip))
+  const late=arena.time-o.landed>LINGER,others=forecast(arena,o)
+  const found=departure(arena,o.slip,berthOf(o.slip),course=>!clashes(course,others,ASTERN),late)
+  if(!found&&!late)return
   o.next=found?.ahead??null
   follow(o,back,found?.back??straightOut(o),-1)
 }
@@ -267,12 +282,12 @@ function halt(arena,o,dt){
   follow(o,back,track,-1)
 }
 function retry(arena,o){
-  const {fx,fz}=bow(o)
+  const {fx,fz}=bow(o),others=forecast(arena,o)
   let best=null,least=Infinity
   for(const slip of slips(arena,o)){
     if(slip===o.slip)continue
     const course=inbound(slip,berthOf(slip),o.p,{fx,fz}),cost=course.length+rank(arena,slip,o.target)
-    if(cost>=least||course.length>420||!free(course))continue
+    if(cost>=least||course.length>420||!free(course)||clashes(course,others,CRUISE))continue
     least=cost
     best={slip,course}
   }
@@ -298,39 +313,29 @@ function lost(arena,o){
   spill(arena,o)
 }
 
-// Three stars and more: short bursts from the gun on the wheelhouse.
+// Three stars and more: short bursts from the gun on the wheelhouse. Whoever
+// stands behind it reports what he sees, like every other crew.
+const VISION=125
 function gunner(arena,o){
   const {response}=arena
   if(!response||arena.time<o.nextFire)return
   o.nextFire=arena.time+.4
-  if(response.level<3||o.hp<o.maxHp*.4)return
+  if(response.level<3||response.hidden||o.hp<o.maxHp*.4)return
   muzzle.copy(GUN)
   muzzle.x+=1.5
   muzzle.applyQuaternion(o.q).add(o.p)
+  const range=line.copy(response.player.eye).sub(muzzle).length()
+  if(range<6||range>VISION||cover(arena,muzzle,line.multiplyScalar(1/range),range-.1,o))return
+  if(response.searching)response.acquire()
+  else response.remember()
   if(!response.canEngage('apc',muzzle))return
-  const range=line.copy(response.lastKnown).sub(muzzle).length()
-  line.multiplyScalar(1/range)
-  if(range<6||cover(arena,muzzle,line,range-.1,o))return
   response.launch(o,muzzle,line.clone(),191,.022)
   o.nextFire=arena.time+(++o.burst%5?.13:2.1+.5*(o.index%3))
 }
 
-// Boats keep clear of a craft under way, and wait while one lies at the quay.
-const AHEAD=13,ROOM=34,SIGHT=220
-function giveWay(arena,o){
-  for(const b of arena.boats)if(b.afloat&&meets(o,b)){
-    b.scare=arena.time+1.2
-    b.rush=.1
-  }
-  // Of two landing craft the younger one slows down.
-  for(const b of arena.landings)if(b!==o&&b.afloat&&b.born>o.born&&b.stage===come&&meets(o,b))b.yields=arena.time+.6
-}
-function meets(a,b){
-  const x=b.p.x-a.p.x,z=b.p.z-a.p.z,vx=b.v.x-a.v.x,vz=b.v.z-a.v.z
-  if(x*x+z*z>SIGHT*SIGHT)return false
-  const t=clamp(-(x*vx+z*vz)/(vx*vx+vz*vz+.01),0,AHEAD)
-  return Math.hypot(x+vx*t,z+vz*t)<ROOM
-}
+// Whoever has nothing on board gives way to a craft that comes in, and the
+// younger one to the older.
+const precedence=({stage,turn})=>stage===come||stage===unload?turn:turn+1e6
 
 // --- every step --------------------------------------------------------------------------
 
@@ -339,13 +344,18 @@ export function advanceLandings(arena,dt){
   for(let i=landings.length-1;i>=0;i--){
     const o=landings[i]
     if(!o.afloat){
-      // The hull goes down with the other hulks, see fleet-motion.js.
+      // It runs on for a while and goes down with the other hulks, see
+      // fleet-motion.js.
+      if(!o.broken&&!o.under){
+        sail(o,dt,0)
+        labour(o,dt)
+      }
       if(arena.hulks.some(h=>h.boat===o&&!h.under))continue
       forsake(arena,o)
       landings.splice(i,1)
       continue
     }
-    o.ease=o.yields>arena.time?.3:1
+    o.ease=o.yields>arena.time?.12:1
     o.stage(arena,o,dt)
     if(o.gone){
       dismiss(arena,o,i)
@@ -365,7 +375,7 @@ export function advanceLandings(arena,dt){
     gunner(arena,o)
     if(arena.time<o.watch)continue
     o.watch=arena.time+.3
-    giveWay(arena,o)
+    giveWay(arena,o,precedence)
   }
 }
 // Gone home, with everything that has not found a way ashore.

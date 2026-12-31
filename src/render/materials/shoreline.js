@@ -103,6 +103,9 @@ export class Shoreline{
   bind(program,{arena,viewState}){
     const {places,turns,heights,strength,boils}=this.fleet.update(arena,viewState)
     program.set('boats',places).set('boatTurns',turns).set('boatRise',heights).set('wakePower',strength).set('boils',boils)
+    const {craft,craftPower,craftCount}=this.fleet
+    program.set('craftCount',craftCount)
+    if(craftCount)program.set('craft',craft).set('craftPower',craftPower)
     program.tex('shoreMap',this.ready?this.target.texture:this.ctx.white)
     program.set('shoreArea',0,0,this.ready?SHORE.extent:0,SHORE.range)
   }
