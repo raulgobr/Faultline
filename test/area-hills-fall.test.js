@@ -4,6 +4,8 @@ import {yard,vec} from '../tools/steel-yard.mjs'
 import {timberHouse} from '../src/game/areas/hills-houses.js'
 import {MAST,barn,mast,wires} from '../src/game/areas/hills-works.js'
 import {church} from '../src/game/areas/hills-centre.js'
+import {nameOf,recipes} from '../src/game/audio-recipes.js'
+import {MAT} from '../src/game/common.js'
 
 // How the light structures of Fernhill come down, each on an empty yard.
 const at=(def,x=0,z=0)=>({name:'',category:'structure',x,y:0,z,yaw:0,...def})
@@ -28,6 +30,24 @@ test('one bolt blows a wall of a house into panels and leaves the rest standing'
   assert.ok(left.includes('bl')||left.includes('br'),'the back is still there: '+left.join(' '))
   assert.ok(left.length>=4&&left.length<=h.members.length-4,left.join(' '))
   assert.ok(s.wrecks.size+a.rubble.size>=4,`${s.wrecks.size} panels and ${a.rubble.size} bits`)
+})
+test('a bolt in the living room blows out the front and the back',async t=>{
+  const {a,s,run}=await yard(t,[house()]),[h]=s.list
+  a.blast(vec(0,1.5,0),9.65)
+  run(2)
+  // The end of a wall may still stand, but nothing carries a roof any more.
+  assert.ok(!standing(h).some(id=>/^(fl|fr|bl|br|inside|roof\w*)$/.test(id)),standing(h).join(' '))
+  assert.ok(standing(h).includes('chimney'),'brick holds')
+})
+test('walls of boards break into boards and sound like it, steel does not',async t=>{
+  const {a,s,events}=await yard(t,[house(),at({name:'Mast',members:mast().members},60)]),[h,m]=s.list
+  break_(s,h.ids.get('bl'))
+  const boards=[...a.rubble].filter(o=>o.parts.length===1&&o.parts[0].mat===MAT.WOOD&&o.s.z>o.s.y*8)
+  assert.ok(boards.length>=2,boards.length+' boards')
+  const told=events.find(e=>e.kind==='steelBreak')
+  assert.equal(nameOf(told.kind,told.obj),'timberBreak')
+  assert.ok(recipes.timberBreak,'there is a sound of that name')
+  assert.equal(nameOf('steelBreak',m.members[0]),'steelBreak')
 })
 test('the roof stays on two of its walls and comes down with the next',async t=>{
   const {s,run}=await yard(t,[house()]),[h]=s.list

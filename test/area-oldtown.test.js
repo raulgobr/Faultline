@@ -9,6 +9,8 @@ import {inscriptions} from '../src/game/labels.js'
 import {floorPlan} from '../src/game/floor-plan.js'
 import {exterior} from '../src/game/tower-parts.js'
 import {breakTile} from '../src/game/structure.js'
+import {createStructures} from '../src/game/steelwork.js'
+import {oldtown} from '../src/game/areas/oldtown.js'
 
 await Physics.ready()
 
@@ -25,13 +27,13 @@ function footprint({p,q,s}){
   const w=Math.abs(x.x)+Math.abs(y.x)+Math.abs(z.x),d=Math.abs(x.z)+Math.abs(y.z)+Math.abs(z.z)
   return {x0:p.x-w,x1:p.x+w,z0:p.z-d,z1:p.z+d}
 }
-const structureBox=s=>{
-  const boxes=s.members.flatMap(m=>m.parts.filter(a=>a.p.y-a.s.y/2<3)).map(a=>{
-    const q=rot(0,s.yaw),p=a.p.clone().applyQuaternion(q).add(vec(s.x,0,s.z))
-    return footprint({p,q:q.multiply(a.q),s:a.s})
-  })
-  return {x0:Math.min(...boxes.map(b=>b.x0)),x1:Math.max(...boxes.map(b=>b.x1)),z0:Math.min(...boxes.map(b=>b.z0)),z1:Math.max(...boxes.map(b=>b.z1))}
-}
+const around=boxes=>({x0:Math.min(...boxes.map(b=>b.x0)),x1:Math.max(...boxes.map(b=>b.x1)),z0:Math.min(...boxes.map(b=>b.z0)),z1:Math.max(...boxes.map(b=>b.z1))})
+// What a structure covers below three metres, wall by wall.
+const standing=s=>s.members.flatMap(m=>m.parts.filter(a=>a.p.y-a.s.y/2<3)).map(a=>{
+  const q=rot(0,s.yaw),p=a.p.clone().applyQuaternion(q).add(vec(s.x,0,s.z))
+  return footprint({p,q:q.multiply(a.q),s:a.s})
+})
+const structureBox=s=>around(standing(s))
 const meets=(a,b,m=0)=>a.x0<b.x1-m&&a.x1>b.x0+m&&a.z0<b.z1-m&&a.z1>b.z0+m
 const boxOf=b=>({x0:b.x-b.w/2,x1:b.x+b.w/2,z0:b.z-b.d/2,z1:b.z+b.d/2})
 
@@ -43,21 +45,17 @@ test('the quarter keeps to its budget and is built in a moment',t=>{
   assert.ok(structures.length<=40&&members<=500,`${structures.length} structures, ${members} members`)
   assert.ok(ground<=6000,`${ground} ground parts`)
   assert.ok(city.parked.length<=12)
-  // The quickest of a few, with and without it, so that a busy computer does
-  // not count.
-  const time=areas=>{
-    const from=performance.now()
-    district({areas})
-    return performance.now()-from
-  }
-  let plain=Infinity,whole=Infinity
-  for(let i=0;i<5;i++){
-    plain=Math.min(plain,time(false))
-    whole=Math.min(whole,time(['oldtown']))
-  }
-  const best=whole-plain
+  // Processor time of this builder alone, the quickest of three, so that other
+  // programs on a busy computer and the rest of the city do not count.
+  let best=Infinity
+  for(let i=0;i<3;i++)district({areas:[kit=>{
+    const from=process.cpuUsage()
+    oldtown(kit)
+    const {user,system}=process.cpuUsage(from)
+    best=Math.min(best,(user+system)/1000)
+  }]})
   t.diagnostic(`${best.toFixed(0)} ms, ${bays} bays, ${props.length} props, ${members} members, ${ground} ground parts`)
-  assert.ok(best<400,`${best.toFixed(0)} ms`)
+  assert.ok(best>0&&best<300,`${best.toFixed(0)} ms`)
 })
 
 test('streets and pavements stay clear of buildings, structures and loose things',()=>{
@@ -75,18 +73,20 @@ test('streets and pavements stay clear of buildings, structures and loose things
 })
 
 test('no two things stand in each other',()=>{
-  const solid=[...houses.map(b=>({name:b.name,box:boxOf(b)})),...structures.map(s=>({name:s.name,box:structureBox(s),open:s.name==='OLD MARKET HALL'}))]
-  for(const [i,a] of solid.entries())for(const b of solid.slice(0,i))
-    assert.ok(!meets(a.box,b.box),`${a.name} and ${b.name} at ${a.box.x0.toFixed(1)}, ${a.box.z0.toFixed(1)}`)
+  const solid=[...houses.map(b=>({name:b.name,boxes:[boxOf(b)]})),...structures.map(s=>({name:s.name,boxes:standing(s),open:s.name==='OLD MARKET HALL'}))]
+    .map(a=>({...a,box:around(a.boxes)}))
+  const touch=(a,box)=>meets(a.box,box)&&a.boxes.some(b=>meets(b,box))
+  for(const [i,a] of solid.entries())for(const b of solid.slice(0,i))if(meets(a.box,b.box))for(const box of b.boxes)
+    assert.ok(!touch(a,box),`${a.name} and ${b.name} at ${box.x0.toFixed(1)}, ${box.z0.toFixed(1)}`)
   for(const o of props){
     const at=footprint(o)
-    for(const a of solid)assert.ok(a.open||!meets(at,a.box),`${o.kind} at ${o.p.x.toFixed(1)}, ${o.p.z.toFixed(1)} in ${a.name}`)
+    for(const a of solid)assert.ok(a.open||!touch(a,at),`${o.kind} at ${o.p.x.toFixed(1)}, ${o.p.z.toFixed(1)} in ${a.name}`)
     for(const p of props)if(p!==o)assert.ok(!meets(at,footprint(p)),`${o.kind} and ${p.kind} at ${o.p.x.toFixed(1)}, ${o.p.z.toFixed(1)}`)
   }
 })
 
 test('every house can be entered from the street, and the way in is free',()=>{
-  const blocks=[...houses.map(boxOf),...structures.filter(s=>s.name!=='OLD MARKET HALL').map(structureBox),...props.filter(o=>o.kind!=='tree').map(footprint)]
+  const blocks=[...houses.map(boxOf),...structures.filter(s=>s.name!=='OLD MARKET HALL').flatMap(standing),...props.filter(o=>o.kind!=='tree').map(footprint)]
   for(const b of houses){
     const plan=floorPlan(b)
     assert.ok(plan.doors.length>=1,b.name)
@@ -130,6 +130,21 @@ test('structures obey their contract: known supports, solid feet, finite parts',
     for(let n=0;n<s.members.length;n++)for(const m of s.members)if(m.on.every(id=>down.has(id)))down.add(m.id)
     assert.ok(down.size===s.members.length,s.name)
   }
+})
+
+test('landmarks stand by themselves, and without its foot the church tower falls',t=>{
+  const a=new Arena('free',()=>{},false,{areas:['oldtown']}),still={origin:vec(562,60,20),dir:vec(0,0,-1),weapon:0,fire:false}
+  t.after(()=>a.dispose())
+  const all=createStructures(a),run=seconds=>{for(let i=0;i<60*seconds;i++){a.step(stepSize,still);all.step(stepSize)}}
+  run(1.5)
+  assert.ok(all.list.length===structures.length&&all.wrecks.size===0)
+  assert.ok(all.list.every(s=>s.members.every(m=>m.standing)),'nothing comes down on its own')
+  const s=all.list.find(b=>b.name==='LANTERN CHURCH'),porch=s.ids.get('porch'),spire=s.ids.get('spire')
+  assert.ok(all.strike(porch,1e4,porch.c.clone().applyQuaternion(s.q).add(s.p),vec(0,0,-1)))
+  run(7)
+  assert.ok(['shaft','belfry','spire','vane'].every(id=>!s.ids.get(id).standing),'the whole tower goes')
+  assert.ok(s.ids.get('wall11').standing&&s.ids.get('apse').standing,'the nave stays')
+  assert.ok(spire.wreck?.p.y<14||!spire.wreck,'the spire lies below')
 })
 
 test('from afar every house of a row keeps its own colour',()=>{

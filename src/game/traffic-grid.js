@@ -1,6 +1,9 @@
 import {PITCH,vec} from './common.js'
 import {laneOffset,laneIndex,roadCutouts,axleLost} from './road-course.js'
-import {civilNet,junctionAt,junctionsTotal,lineOf,streetAt,streetsTotal} from './street-net.js'
+import {civilNet,crossings,junctionAt,junctionsTotal,lineOf,streetAt,streetsTotal} from './street-net.js'
+import {Balance} from './traffic-balance.js'
+import {Surroundings} from './traffic-around.js'
+import {hasSignals} from './areas/ground.js'
 
 export const clearance=.18
 // A driver who comes to a stop up to this far beyond the stop line still
@@ -32,8 +35,8 @@ export class TrafficGrid {
   // of the island and of Northbank count.
   constructor(release,city=null){
     this.release=release
-    this.net=city?.areas?.length?civilNet(city):undefined
-    this.bridges=this.net&&[0,1,2,3].map(k=>city.bridges.find(b=>b.k===k))
+    this.net=this.bridges=this.decks=this.unlit=this.balance=this.around=null
+    if(city?.areas?.length)this.cover(city)
     this.tick=0
     this.cars=this.alarm=null
     this.count=0
@@ -47,6 +50,26 @@ export class TrafficGrid {
     this.last=new Float64Array(streetsTotal)
     this.fixedFirst=new Float64Array(streetsTotal).fill(Infinity)
     this.fixedLast=new Float64Array(streetsTotal).fill(-Infinity)
+  }
+  // In a city with districts all four bridges are open to everybody.
+  cover(city){
+    this.net=civilNet(city)
+    this.balance=new Balance()
+    this.around=new Surroundings(city.drivers)
+    this.bridges=crossings.map(({k})=>city.bridges.find(b=>b.k===k)??null)
+    this.decks=new Array(streetsTotal).fill(null)
+    for(const {k,axis,line,dir} of crossings)(this.decks[streetAt(axis,line)]??=[null,null])[Number(dir>0)]=this.bridges[k]
+    // The corners of a suburb where nobody has put up lights.
+    this.unlit=new Uint8Array(junctionsTotal)
+    for(const area of city.areas)for(const [axis,line,from,to] of area.streets)for(let n=from;n<=to;n++){
+      const i=axis?n:line,j=axis?line:n,junction=junctionAt(i,j)
+      if(junction>=0&&!hasSignals(area,i,j))this.unlit[junction]=1
+    }
+  }
+  // The bridge on this half of the street of a car.
+  deckOf(car){
+    const decks=this.decks[car.street]
+    return decks&&decks[Number((car.axis?car.p.x:car.p.z)>0)]
   }
   update(active,held,units,ruins,cars,hitBins,craters) {
     const cuts=roadCutouts(craters)

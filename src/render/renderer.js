@@ -45,6 +45,25 @@ export class DataMap{
       this.width=width;this.height=height
     }
   }
+  // The marks on the land come in banks of a megabyte, see history-map.js. Only
+  // those that have changed are sent.
+  writeBanks({size,across,down,data,versions}){
+    const gl=this.ctx.gl,bytes=size*size*4
+    if(this.width!==size*across||this.height!==size*down){
+      this.write(size*across,size*down,null)
+      this.sent=Array.from(versions,()=>0)
+    }else if(this.run!==versions)this.sent=this.sent.map(n=>n?-1:0)
+    // Another run starts on clean ground: what the last one left has to go.
+    this.run=versions
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D,this.texture)
+    for(let n=0;n<versions.length;n++){
+      if(this.sent[n]===versions[n])continue
+      this.sent[n]=versions[n]
+      gl.texSubImage2D(gl.TEXTURE_2D,0,n%across*size,Math.floor(n/across)*size,size,size,gl.RGBA,gl.UNSIGNED_BYTE,
+        data.subarray(n*bytes,(n+1)*bytes))
+    }
+  }
 }
 
 // Draws one frame. See README.md in this folder for the order of passes.
@@ -193,9 +212,11 @@ export class Renderer{
     this.terrain.nearby(view.eye,view.quality)
     this.scene.update(arena,this.frame.camera,view.lod??view.quality,this.shadows.isDue(arena.time),view)
     this.blazeMap.update(arena.blaze?.soot??null)
+    this.geometry.tremor.update(arena,this.scene,((view.alpha??1)-1)/60)
     const history=fx.history,version=history?.version??-2
     if(this.historyVersion!==version){
-      this.historyMap.write(history?.size??1,history?.height??1,history?.data??new Uint8Array(4))
+      if(history)this.historyMap.writeBanks(history)
+      else this.historyMap.write(1,1,new Uint8Array(4))
       this.historyVersion=version
     }
   }
@@ -232,7 +253,7 @@ export class Renderer{
     this.geometry.openStoreys=this.indoor.open
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
-    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples,soaked:fx.soaked},weapon,this.historyMap.texture,this.cutMap.texture)
     this.people.render(frame,this.historyMap.texture)
     this.particles.geometry?.(frame,fx)
     this.rain.geometry(frame,this.cityLight)

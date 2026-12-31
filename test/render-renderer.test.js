@@ -114,7 +114,8 @@ test('A fresh crater brings a shadow pass with casters of the same frame',()=>{
   arena.craters=pit()
   renderer.render(arena,view)
   assert.deepEqual(calls,[false,true])
-  assert.deepEqual([renderer.cutMap.width,renderer.cutMap.height],[512,1024])
+  // A table of the whole world and the pages of its craters, see crater-map.js.
+  assert.deepEqual([renderer.cutMap.width,renderer.cutMap.height],[1024,1024])
   assert.deepEqual(complaints(gl),[])
 })
 test('Blasts of the running game do not make GPU objects pile up',()=>{

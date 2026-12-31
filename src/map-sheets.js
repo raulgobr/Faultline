@@ -1,6 +1,6 @@
 import {LANDS} from './game/world.js'
 import {damaged,paintWorld,survey} from './map-paint.js'
-import {steelOf,stands} from './map-outlines.js'
+import {settle,sortSteel,stands} from './map-outlines.js'
 
 // The map does not paint the city again for every picture. A sheet is a picture
 // of a piece of the world that is kept. When something in it changes, only the
@@ -110,7 +110,7 @@ export class Watch{
     this.arena=arena
     memory.set(arena.city,{model:survey(arena),towers:arena.city.towers.map(state),piles:new Map(),bowls:new Map(),steel:new Map()})
     this.due=0
-    this.structures=arena.structures?.list?.length
+    this.structures=arena.structures?.list?.length??0
     this.note()
     // What is there already is no change.
     const known=()=>{}
@@ -178,22 +178,32 @@ export class Watch{
   }
   // Steel breaks without telling the arena, and more of it can be put up.
   members(soil){
-    const {structures}=this.arena,{model,steel}=this.seen
-    if(!structures)return
-    if(this.structures!==structures.list?.length){
-      this.structures=structures.list?.length
-      for(const plot of model.plots.values())plot.steel.length=0
-      steelOf(this.arena.city,structures,model.plots)
-    }
-    for(const plot of model.plots.values())for(const {live,def,outlines} of plot.steel){
-      if(!live?.members)continue
-      let up=0
-      for(let n=0;n<live.members.length;n++)if(stands(live,n))up++
-      if(steel.get(live)===up)continue
-      steel.set(live,up)
-      soil(outlines.reduce((all,o)=>joined(all,box(o.x,o.z,o.w,o.d,1)),box(def.x,def.z,2,2)))
+    const list=this.arena.structures?.list,{model,steel}=this.seen
+    if(!list)return
+    if(list.length>this.structures)sortSteel([],list.slice(this.structures),model.plots)
+    this.structures=list.length
+    for(const live of list){
+      const now=live.revision??live.members.reduce((up,_,n)=>up+stands(live,n),0)
+      if(steel.get(live)===now)continue
+      steel.set(live,now)
+      const place=boundsOf(model,live)
+      if(place)soil(place)
     }
   }
+  // Works ahead on what the sheets will need. True when nothing is left to do.
+  ready(ends){
+    for(const plot of this.model.plots.values())if(!settle(plot,ends))return false
+    return true
+  }
+}
+// The rectangle of a structure. One that is still to be worked on is not on any sheet.
+function boundsOf(model,live){
+  const def=live.def??live
+  for(const plot of model.plots.values())for(const a of plot.steel)if(a.def===def){
+    a.bounds??=a.outlines.reduce((all,o)=>joined(all,box(o.x,o.z,o.w,o.d,1)),box(def.x,def.z,2,2))
+    return a.bounds
+  }
+  return null
 }
 function state(t){
   const roof=t.rows.at(-1)

@@ -197,7 +197,8 @@ export class Arena {
 
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
-    b.unpaid=!!(this.unpaid||chain?.unpaid)
+    if(chain?.unpaid&&!this.unpaid)return blame(this,true,()=>this.wound(b,tiles,p,source,chain,isolated))
+    b.unpaid=!!this.unpaid
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
     for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
@@ -280,7 +281,7 @@ export class Arena {
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
-    if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure') return
+    if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure'&&!obj.rubble) return
     if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
     if(this.unpaid)obj.unpaid=true
@@ -288,7 +289,7 @@ export class Arena {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
     }
     // What was wedged in a pile has been knocked loose again.
-    if(this.wedged?.delete(obj)&&obj.rubble)countRubble(this,obj)
+    if(this.wedged?.delete(obj)&&obj.rubble)obj.kind==='structure'?this.structures?.wrecks.add(obj):countRubble(this,obj)
     obj.pile=null
     this.active.add(obj)
     if(obj.station)loosen(this,obj)

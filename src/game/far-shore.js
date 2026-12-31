@@ -45,7 +45,9 @@ const shores=[
 ]
 // Metres behind the edge: the first houses, the middle of a row and of the next
 // one, the quay where there is water, and the end of the houses.
-const FIRST=40,PITCH=66,QUAY=34,DEEP=640,ROOM=22
+const FIRST=40,PITCH=66,QUAY=34,DEEP=640
+// A tunnel runs under the first row of houses. Half of the width that it needs.
+const BORE=14
 const LOW=30,HIGH=74
 
 // Parts of one building, around its own centre.
@@ -204,14 +206,21 @@ function shoreBlocks(put,shore,rng,{road,clear}){
   const {base,from,to,joined,river,cores,mix}=shore
   let z=base+FIRST,pitch=PITCH,wide=78
   for(let row=0;z<base+DEEP;row++){
-    const deep=pitch-15,span=wide-16
+    const deep=pitch-15
     for(let i=Math.ceil((from+wide*.5)/wide);i*wide<=to-wide*.5;i++){
-      const x=i*wide+(row%2)*9,front=inside(x,joined,-wide*.3)
+      let x=i*wide+(row%2)*9,span=wide-16
+      const front=inside(x,joined,-wide*.3)
       // The first row stands only where there is no water in front of it.
       if(row===0&&!front)continue
       if(river&&inside(x,river,wide*.5+8))continue
-      if(road!==null&&row<2&&Math.abs(x-road)<wide*.5+ROOM)continue
       if(clear.some(([a,b,c])=>x>a&&x<b&&row<c))continue
+      if(road!==null&&row===0&&Math.abs(x-road)<span*.5+BORE){
+        // What is left of the block on its own side of the tunnel.
+        const s=x<road?-1:1,outer=x+s*span*.5
+        span=Math.abs(outer-road)-BORE
+        if(span<16)continue
+        x=outer-s*span*.5
+      }
       const target=heightAt(cores,x,z-base),near=row<(front?3:4)&&(front||Math.abs(x)<900)
       put([part(x,-.02,z,span+5,.3,deep+5,0x8f8b84,M.FAR,ID,'box',FAR.GROUND+.5)],z)
       if(near&&target<60&&rng()<.055){

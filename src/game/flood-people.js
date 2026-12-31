@@ -11,6 +11,7 @@ const LIFTS=1.05          // metres of water that take somebody off their feet
 const STROKE=1.5,CLIMB=2.6
 const RUN=15              // seconds before the front that people start to run
 const SPAN=12             // everybody is looked at once in so many steps
+const FALL=9.81*.75       // m/s² that two steps of falling take on average
 const flow=vec(),threat=vec()
 
 export class Swimmers{
@@ -33,10 +34,12 @@ export class Swimmers{
     if(!crowd?.people?.length)return
     this.clock++
     this.look(crowd)
-    for(let i=this.list.length-1;i>=0;i--)if(!this.swim(crowd,this.list[i],dt))this.list.splice(i,1)
+    // Each of them every other step.
+    for(let i=this.list.length-1;i>=0;i--)if((i+this.clock&1)===0&&!this.swim(crowd,this.list[i],dt*2))this.list.splice(i,1)
   }
   look(crowd){
     const {flood,arena}=this,{people}=crowd,eye=arena.viewer??flood.origin,{field,time}=flood
+    let looks=2
     for(let i=people.length-1-this.clock%SPAN;i>=0;i-=SPAN){
       const a=people[i]
       if(!a||a.dead||a.indoor||a.ragdoll||a.carried||a.airborne)continue
@@ -49,7 +52,7 @@ export class Swimmers{
       const x=p.x-eye.x,z=p.z-eye.z
       // Out of sight they have been inside for a while.
       if(x*x+z*z>NEAR*NEAR&&crowd.canRecycle(a)&&a.role==='civilian'){
-        if(x*x+z*z>NEAR*NEAR*4||!inView(arena,p,p.y+1))crowd.remove(i)
+        if(x*x+z*z>NEAR*NEAR*4||looks-->0&&!inView(arena,p,p.y+1))crowd.remove(i)
         continue
       }
       this.enter(a)
@@ -71,10 +74,11 @@ export class Swimmers{
       a.airborne=true
       return false
     }
-    // Set for one step of free fall, see move() in crowd-sim.js.
+    // They fall freely between two strokes, see move() in crowd-sim.js, so the
+    // speeds set here make up for gravity.
     a.airborne=true
     a.due=0
-    flood.flowAt(p.x,p.z,flow)
+    flood.current(p.x,p.z,flow)
     if(!s.tower&&flood.time>s.since+1.2+a.trait*3)this.seek(s)
     if(s.tower)return this.ashore(crowd,s,level,dt)
     this.drift(a,flow.x*.9,flow.z*.9,level,dt)
@@ -85,7 +89,7 @@ export class Swimmers{
     v.x+=(x-v.x)*share
     v.z+=(z-v.z)*share
     const goal=level-HEAD+.07*Math.sin(this.flood.time*2.6+a.id)
-    v.y=clamp((goal-p.y)*4,-2.4,7)+9.81*dt
+    v.y=clamp((goal-p.y)*4,-2.4,7)+FALL*dt
     if(v.x*v.x+v.z*v.z>.2)a.face.set(v.x,0,v.z).normalize()
   }
   // The nearest house that still stands, rather downstream.
@@ -115,7 +119,7 @@ export class Swimmers{
       s.sill=Math.min(b.top??Infinity,b.base+H*Math.max(1,Math.ceil((level+.9-b.base)/H)))-.5
     }
     // Hand over hand up the wall, then in at the window.
-    v.set(x/d*.4,CLIMB+9.81*dt,z/d*.4)
+    v.set(x/d*.4,CLIMB+FALL*dt,z/d*.4)
     a.face.set(x/d,0,z/d)
     if(p.y<s.sill)return true
     if(a.role!=='civilian'||!crowd.canRecycle){s.up=false;s.tower=null;s.since=this.flood.time+20;return true}

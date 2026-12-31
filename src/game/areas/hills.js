@@ -1,8 +1,9 @@
 import {vec,rot,ID,TAU,MAT as M} from '../common.js'
-import {Plot,homestead,PAVEMENT,FLOOR,hedge,boards,pool,trampoline,swings,grill,lounger,dining,hoop,gnome,beds,roundPool} from './hills-plots.js'
+import {Plot,homestead,PAVEMENT,FLOOR,hedge,boards,pool,trampoline,swings,lounger,dining,hoop,gnome,beds,roundPool} from './hills-plots.js'
 import {villa,school} from './hills-villas.js'
 import {church,shops,diner,bleachers} from './hills-centre.js'
 import {mast,waterTower,barn,silo,wires,pavilion} from './hills-works.js'
+import {allotments,ballField,deliveries,driveway,schoolLot} from './hills-lots.js'
 import {surface,seat,churchyard,playground,court,field,running,tent,fireplace,caravan,crops,bale,townSign} from './hills-grounds.js'
 
 // Fernhill, the suburb behind Northbank. The dam comes in from the south at
@@ -16,10 +17,10 @@ const asphalt=0x5f6167,SEAT=[0x2f6f8f,0xb8503a,0x6b7f3a]
 const yards=[
   p=>{trampoline(p.plot,p.free,p.back)},
   p=>{swings(p.plot,p.free,p.back,0)},
-  p=>{beds(p.plot,p.free,p.back-1);gnome(p.plot,p.free+p.toHouse*3.6,p.plot.walk+1.4)},
-  p=>{dining(p.plot,p.free,p.back,0x2f6f8f);if(p.house.hand>0)grill(p.plot,p.free+p.toHouse*3,p.back)},
-  p=>{hoop(p.plot,p.drive,p.house.v-p.house.D/2+1.4,TAU/2);lounger(p.plot,p.free,p.back,.4,0xd9a13b)},
-  p=>{lounger(p.plot,p.free,p.back,.3,0x5b86a5)}
+  p=>{beds(p.plot,p.free,p.back-1);if(p.house.hand>0)gnome(p.plot,p.free+p.toHouse*3.6,p.plot.walk+1.4)},
+  p=>{dining(p.plot,p.free,p.back,0x2f6f8f)},
+  p=>{hoop(p.plot,p.drive,p.house.v-p.house.D/2+1.4,TAU/2)},
+  ()=>{}
 ]
 let turn=0
 // A timber house with its garden: `free` is the middle of the lawn beside it.
@@ -27,6 +28,7 @@ function home(kit,x,z,face,wide,deep,style,{walk=PAVEMENT,tree=true,fence='picke
   const plot=new Plot(kit,x,z,face,wide,deep,walk),k=turn++
   const house=homestead(plot,{...style,fence:fence&&['picket',null,'hedge',null][k%4],...more})
   const side=-house.hand,near=house.u+side*house.W/2,free=(near+side*(wide/2-.4))/2
+  if(k%5===2)driveway(kit,plot,house,k)
   yards[k%yards.length]({plot,house,free,toHouse:-side,drive:house.drive,back:Math.min(deep-3.4,house.v+2.2)})
   // An old tree in the front garden reaches over the street.
   if(tree&&k%5)plot.tree(near+side*Math.min(5.5,wide/2-Math.abs(near)-1.6),walk+1.7,1.12+.34*kit.rng(),['plane','oak','linden'][k%3])
@@ -49,7 +51,7 @@ function shoreHomes(kit){
     const v=villa(plot,{color:colors[i],nx:i%3===1?2:3,nz:2,u:hand*-2.4,garage:hand,fence:i%2?'hedge':'picket',back:10+i%3})
     const back=v.v+v.D/2
     pool(plot,hand*-5,back+7.2,8,4)
-    lounger(plot,hand*4.6,back+7,TAU/2,SEAT[i%3])
+    if(i%3===1)lounger(plot,hand*4.6,back+7,TAU/2,SEAT[i%3])
     hedge(plot,-wide/2+.5,wide/2-.5,{v:41-PAVEMENT-.4,high:1.7})
     plot.tree(-hand*(wide/2-4),PAVEMENT+2,1.3+.2*kit.rng(),i%2?'oak':'plane')
     plot.tree(hand*(wide/2-3),back+9,.9,'pear')
@@ -130,8 +132,8 @@ function avenue(kit,x0,x1,z,gap,skip=()=>false){
 function farm(kit){
   kit.structure({...barn(),x:-128,y:FLOOR,z:-1068,yaw:TAU/4})
   kit.structure({...silo(),x:-128,y:FLOOR,z:-1083,yaw:0})
-  crops(kit,-160,-1086,34,40,0x7f8f3c)
-  crops(kit,-160,-1040,34,32,0x4f7038,1.3)
+  crops(kit,-160,-1086,34,40,0xa3b552)
+  crops(kit,-160,-1040,34,32,0x6f9a4a,1.3)
   // A pond in the pasture, with stones around it.
   kit.box(-82,.25,-1093,19,.05,13,0x7a8a4a,M.GRASS,ID,'drum')
   kit.box(-82,.272,-1093,16,.03,10,0x3f6f73,M.GLASS,ID,'drum')
@@ -164,8 +166,12 @@ function centre(kit){
   field(kit,314,-957,84,46)
   running(kit,314,-957,124,64)
   surface(kit,176,-909.5,34,5,0xc7bfae,M.CONCRETE,.262)
-  surface(kit,206,-945,2.4,40,0xbba88a,M.CONCRETE,.262)
+  surface(kit,206,-952,2.4,26,0xbba88a,M.CONCRETE,.262)
   avenue(kit,140,250,-993,27)
+  ballField(kit,213.5,-953)
+  schoolLot(kit,232,-914.5)
+  deliveries(kit,126,-960,46)
+  kit.tree(143,-941,1.4,'oak')
   avenue(kit,136,246,-906,55)
   kit.structure({...bleachers(),x:314,y:FLOOR,z:-919,yaw:TAU/2})
 }
@@ -193,7 +199,7 @@ function park(kit){
   kit.structure({...pavilion(),x:6,y:FLOOR,z:-984,yaw:0})
   surface(kit,0,-966.5,88,1.8,0xbba88a,M.CONCRETE,.262)
   surface(kit,6,-974,1.8,15,0xbba88a,M.CONCRETE,.262)
-  for(const x of [-34,-18,14])seat(kit,x,-968.4,0)
+  for(const x of [-34,14])seat(kit,x,-968.4,0)
   for(const [x,z,n] of [[-44,-994,'plane'],[-8,-993,'oak'],[20,-992,'linden'],[43,-990,'plane'],[-43,-966,'oak'],[15,-972,'linden']])kit.tree(x,z,1.15+.35*kit.rng(),n)
 }
 function heights(kit){
@@ -214,7 +220,7 @@ function shore(kit){
 function lines(kit){
   // Poles at the back of the pavement, clear of the lamps at the kerb.
   kit.structure({...wires(7,38),x:-262,y:FLOOR,z:-1019,yaw:0})
-  kit.structure({...wires(7,39),x:80,y:FLOOR,z:-1075,yaw:0})
+  kit.structure({...wires(6,39),x:80,y:FLOOR,z:-1075,yaw:0})
 }
 
 export function hills(kit){
@@ -223,6 +229,7 @@ export function hills(kit){
   westRows(kit)
   eastRows(kit)
   close(kit)
+  allotments(kit,31.2,-1020.6)
   farm(kit)
   centre(kit)
   park(kit)

@@ -1,6 +1,6 @@
 import {vec,part,placed,rot,link,ID,TAU,MAT as M} from '../common.js'
 import {STAND,flare,piece} from './pier-shapes.js'
-import {CORAL,SUN,TEAL,CREAM,SKY,WHITE,STEEL,BULB,cosmetic,whole,hull,arch,bench,bin,flagpole,hut} from './pier-kit.js'
+import {CORAL,SUN,TEAL,CREAM,SKY,WHITE,STEEL,BULB,cosmetic,whole,hull,arch,bench,bin,flagpole,hut,parkCars} from './pier-kit.js'
 
 // "Breaker Bowl", the stadium: an oval of twenty-seven stands around a pitch.
 // Every stand is a deck of steps on two concrete frames that it shares with its
@@ -39,7 +39,8 @@ const boxed=(a,b,w,h,color,mat=M.CONCRETE)=>{
 function frame(o,s){
   const at=(back,y)=>edge(o,s,back,y),post=(back,h,w)=>{const p=at(back,h*.5);return part(p.x,p.y,p.z,w,h,w,CONCRETE,M.CONCRETE,rot(0,o.yaw))}
   const parts=[boxed(at(.5,.62),at(12.9,8.95),.5,.85,CONCRETE),post(12.6,8.9,.75),post(6.6,4.4,.6),post(1.1,1.1,.6),boxed(at(1,.32),at(12.7,.32),.55,.5,CONCRETE)]
-  return {parts,mass:9,hulls:parts.map(a=>({p:a.p,s:a.s,q:a.q}))}
+  // Without a joint: its stub would hold both decks together over the gap.
+  return {parts,mass:9,joint:0,hulls:parts.map(a=>({p:a.p,s:a.s,q:a.q}))}
 }
 function deck(kit,o,colors){
   const q=rot(0,o.yaw),at=vec(o.x,0,o.z),corner=o.corner,f=corner?'Corner':'',local=[]
@@ -165,9 +166,9 @@ function carPark(kit){
   kit.box(x,.24,z,x1-x0,.04,z1-z0,0x5d5e61,M.ROAD)
   for(const row of [z0+3,z-3,z+3,z1-3])for(let i=0;i<=22;i++)kit.box(x0+8+i*3,.264,row,.11,.012,5,0xdedad0,M.MARK)
   for(let i=0;i<5;i++)kit.box(x0+8+i*14,.264,z0+13.5,2.2,.012,.3,SUN,M.MARK)
-  // A dozen cars stand between the lines, some of them the wrong way round.
-  const kinds=['car','suv','car','cab'],bays=[[0,1],[0,2],[0,5],[0,14],[1,3],[1,9],[1,10],[2,6],[2,17],[3,2],[3,12],[3,13]]
-  bays.forEach(([row,bay],i)=>kit.vehicle(kinds[i%4],x0+9.5+bay*3,[z0+3,z-3,z+3,z1-3][row],i%5===2?0:Math.PI))
+  // Some cars stand between the lines, one of them the wrong way round.
+  const bays=[[0,1],[0,2],[0,5],[1,9],[1,10],[2,17],[3,12]]
+  parkCars(kit,bays.map(([row,bay],i)=>[x0+9.5+bay*3,.26,[z0+3,z-3,z+3,z1-3][row],i===2?0:Math.PI]))
 }
 
 export function stadium(kit){
