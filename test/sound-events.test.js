@@ -12,7 +12,7 @@ test('every event of the contract makes a sound of its own',t=>{
   const {audio,run}=stage(t),silent=[]
   for(const [kind,size=1,obj=null] of [['shotgun'],['pump'],['shellDrop'],['rifle'],['maskOn'],['maskOff'],['board',1,{kind:'tank'}],
     ['alight',1,{kind:'car'}],['tankShot',5],['horn',1,{kind:'boat',s:vec(40,9,8)}],['rampDown'],['petrolBurn',6],['petrolBlast',22],
-    ['glassDoor'],['bodyFall',7],['groan'],['stretcher']]){
+    ['glassDoor'],['bodyFall',7],['bonnet',14],['groan'],['stretcher']]){
     audio.play(kind,near.clone(),size,obj)
     if(!run(1/30).length)silent.push(kind)
     run(6)
@@ -30,6 +30,51 @@ test('a bullet cracks past the ear before the shot that sent it is heard',t=>{
   audio.play('rifle',muzzle,1,null,vec(1,0,.2))
   audio.play('rifle',vec(1,1.7,-1),1.4,null,vec(0,0,-1))
   assert.ok(!run(1).some(a=>a.kind==='bulletPass'))
+})
+
+// True when what comes out of `node` passes `through` on its way.
+const passes=(node,through,seen=new Set())=>node===through||!seen.has(node)&&!!seen.add(node)&&[...node.outputs].some(n=>passes(n,through,seen))
+test('the world steps back behind the own gun and a round that just misses, and nothing gets louder',t=>{
+  const {audio,run}=stage(t),{world,dry}=audio.mix,far=vec(8,1.5,-60)
+  const lowest=seconds=>{let least=1;for(let i=0;i<seconds*60;i++){run(1/60);least=Math.min(least,world.gain.value)}return least}
+  // Ordinary fire of others leaves everything as it is.
+  audio.play('rifle',far,1,null,vec(1,0,0))
+  const [other]=run(.3)
+  assert.ok(passes(other.parts[0].node,world)&&lowest(.2)===1)
+  audio.play('shotgun')
+  const [own]=run(1/60)
+  assert.ok(own.kind==='shotgun'&&!own.parts.some(p=>passes(p.node,world))&&own.parts.every(p=>passes(p.node,dry)))
+  const behind=lowest(.1)
+  assert.ok(behind>.25&&behind<.6)
+  lowest(1)
+  assert.ok(world.gain.value>.97&&world.gain.value<=1)
+  // One metre beside the ear, then ten metres.
+  audio.play('bulletPass',vec(1,1.7,0),1)
+  const [close]=run(1/60)
+  assert.ok(!passes(close.parts[0].node,world)&&lowest(.1)<.8)
+  lowest(1)
+  audio.play('bulletPass',vec(10,1.7,0),10)
+  const [wide]=run(1/20)
+  assert.ok(passes(wide.parts[0].node,world)&&lowest(.2)>.97)
+})
+test('a burst of the own machine gun holds the world down, and lets it go again',t=>{
+  const {audio,run}=stage(t),{gain}=audio.mix.world
+  let most=0
+  for(let i=0;i<24;i++){
+    audio.play('auto')
+    run(1/8)
+    if(i>2)most=Math.max(most,gain.value)
+  }
+  assert.ok(most<.9)
+  run(1)
+  assert.ok(gain.value>.97)
+})
+test('a round beside the ear is heard under a falling tower',t=>{
+  const {audio,run}=stage(t)
+  audio.voices.floor=audio.falling=2.6
+  audio.wreckage=()=>{}
+  audio.play('bulletPass',vec(2,1.7,0),2)
+  assert.ok(run(.1).some(a=>a.kind==='bulletPass'))
 })
 
 test('bursts of a whole platoon stay within a few voices',t=>{
@@ -81,7 +126,7 @@ test('a heavier fall sounds deeper and louder than a stumble',t=>{
 test('a gun on a deck is deeper than a rifle, and who grows weak groans more softly',t=>{
   const {audio,run}=stage(t),heard=(kind,size)=>{
     audio.play(kind,near.clone(),size)
-    const [a]=run(.1)
+    const a=run(.1).find(a=>a.kind===kind)
     run(4)
     return {level:a.level,rate:Math.min(...a.parts.map(p=>p.base)),sources:a.parts.length}
   }

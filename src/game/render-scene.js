@@ -202,11 +202,13 @@ export class SceneBatches{
       this.recast(storey.b)
     }
     // Before its furniture is there, a storey has version 0 and nothing to draw.
-    for(const storey of indoors.storeys)if((this.storeys.get(storey)??0)!==storey.version){
+    for(const storey of indoors.storeys){
+      const drawn=this.storeys.get(storey)??0
+      if(drawn===storey.version)continue
       this.storeys.set(storey,storey.version)
       this.world.put(storey,draft.reset().parts(storey.parts)??draft)
       this.shadowCity.put(storey,castStorey(draft.reset(),storey.b,storey))
-      this.recast(storey.b)
+      if(!drawn)this.recast(storey.b)
     }
   }
   // The rest of the tower casts a shadow without its open storeys.

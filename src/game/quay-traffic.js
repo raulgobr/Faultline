@@ -1,6 +1,8 @@
-import {EDGE,PITCH,UP,clamp,quat,seeded,vec} from './common.js'
+import {EDGE,PITCH,SIDE,UP,clamp,quat,seeded,vec} from './common.js'
 import {end} from './harbor.js'
-import {axleLost,crossingRoom,follow,laneOffset} from './road-course.js'
+import {axleLost,crossingRoom,follow,laneIndex,laneOffset} from './road-course.js'
+import {lineRoom} from './junctions.js'
+import {light} from './signals.js'
 import {playerRoom} from './player-traffic.js'
 
 // Each ferry road has one continuous passenger loop. Both aprons have
@@ -17,6 +19,7 @@ const laneOf=car=>car.quayLane+(car.sway||0)
 // semicircles. Each approach fans out to the turning radius with a smooth
 // tangent. Mirroring both world axes preserves right-hand traffic.
 function course(loop,s,lane,out){
+  if(loop.loop)return straightOn(loop,s,lane,out)
   if(s>=length)s-=length
   const second=s>=leg,t=second?s-leg:s
   const heading=second?-loop.sign:loop.sign
@@ -83,6 +86,112 @@ function place(car,o){
   return true
 }
 
+// --- in and out of the loop ----------------------------------------------------
+//
+// The city gets its cars from this traffic. A car of the inner lane that comes
+// back from the outer turn drives straight on into the first street, and one
+// from the far shore takes the empty place, see newcomers.js. Both follow the
+// line of the way back, in the same measure as the loop: the outer turn ends at
+// `leg`, whoever still comes from the gate is short of it.
+export const GATE=590
+// Where the street takes over, inside the first junction. The stop line lies
+// in front of both the inner turn and that junction.
+const STREET=EDGE-5,HALT=near+1.2,CROSSING=-SIDE*PITCH
+// Somebody who cannot turn at the outer end, because a siren is coming, drives
+// on into the tunnel instead and is not seen again.
+function straightOn({sign,z,outward},s,lane,out){
+  out.x=sign*(outward?near+s:far+leg-s)
+  out.fx=outward?sign:-sign
+  out.z=z+out.fx*lane
+  out.fz=out.curve=0
+  out.rate=1
+  out.approach=Infinity
+}
+const line=(loop,outward)=>({bridge:loop.bridge,sign:loop.sign,z:loop.z,cars:[],passing:true,loop,outward})
+const straightOf=loop=>loop.straight??=line(loop,false)
+// How long somebody stands there counts from now on, see newcomers.js.
+function changeTo(car,quay){
+  car.quay=quay
+  car.quayIndex=-1
+  car.triedAt=Infinity
+  quay.cars.push(car)
+  quay.loop.passing=true
+}
+const leave=car=>changeTo(car,car.quay.outward??=line(car.quay,true))
+export const inTunnel=car=>Math.abs(car.p.x)>GATE
+export const inLoop=car=>car.quay&&!car.quay.loop&&!car.active&&!!car.body
+// A new car at the gate, on the way to an empty place in the loop.
+export function enter(car,loop,seat){
+  const quay=straightOf(loop)
+  changeTo(car,quay)
+  Object.assign(car,{bridge:loop.bridge,axis:1,street:loop.cars[0].street,
+    course:leg+far-GATE,quayIndex:seat,quayLane:seat%2?4.88:laneOffset})
+  course(quay,car.course,car.quayLane,sample)
+  place(car,sample)
+}
+// The next car of the inner lane that comes up to the inner turn drives straight
+// on. It should get over the junction without a stop, because the whole loop
+// waits behind it. Only when many are missing in the city, that does not matter.
+const DECIDE=34,GREEN=2,CLEARS=2.5
+export function sendAshore(loop,time,grid,urgent){
+  const last=leg+span-taper
+  for(const car of loop.cars){
+    const room=last-car.course
+    if(room<1||room>DECIDE||car.quay!==loop||!inLoop(car)||car.quayLane!==laneOffset||car.velocity<4||full(car,grid))continue
+    const line=CROSSING*car.sign,soon=time+(room+taper)/car.velocity
+    if(!urgent&&(light(soon,1,line,car.p.z)!==GREEN||light(soon+CLEARS,1,line,car.p.z)!==GREEN))continue
+    changeTo(car,straightOf(loop))
+    return true
+  }
+  return false
+}
+// Nobody begins the outer turn in front of someone who comes from the gate.
+const CLOSE=30
+const expects=loop=>!!loop.straight?.cars.some(c=>!c.active&&c.course>leg-CLOSE&&c.course<leg+8)
+// Metres up to a turn that somebody has begun, or to a red light.
+const crossed=9
+function haltRoom(car,time,grid,look,dt){
+  const at=Math.abs(car.p.x),half=car.s.z*.5,{cars}=car.quay.loop,outer=car.quayIndex>=0
+  const left=at-half-(outer?far+radius+1.2:HALT)
+  if(left<-1||left>42)return Infinity
+  const begin=outer?span:leg+span,end=outer?leg:begin+crossed
+  if(cars.some(c=>c.quay===car.quay.loop&&inLoop(c)&&c.course>begin-.4&&c.course<end))return Math.max(0,left)
+  if(outer||!grid)return Infinity
+  const room=full(car,grid)?Math.max(0,left):
+    lineRoom(car,CROSSING,left,car.p.x*car.sign,'x','z',time,braking,grid,look,dt)
+  // The junction rules may offer a turn. This car has none to take.
+  car.turn=null
+  return room
+}
+// The queue in the first block reaches back to the junction.
+function full(car,grid){
+  for(const other of grid.lanes[laneIndex(car.street,car.sign)]){
+    if(other.along<CROSSING-12)continue
+    return other.along-other.s.z*.5-car.s.z<CROSSING+9&&other.velocity<2.5
+  }
+  return false
+}
+// Past the taper of the loop, or in the first street, the car belongs there.
+function settleIn(car,grid){
+  const {loop,cars}=car.quay,seat=car.quayIndex
+  if(seat>=0?car.course<leg+taper:Math.abs(car.p.x)>STREET)return
+  cars.splice(cars.indexOf(car),1)
+  if(seat>=0){
+    car.quay=loop
+    loop.cars[seat]=car
+    return
+  }
+  car.quay=car.turn=car.v=null
+  car.bridge=grid?.cars?.find(c=>c.bridge?.k===0)?.bridge??null
+  car.deck=false
+  car.course=0
+  car.p.y=car.s.y*.5+.035
+  car.planned=CROSSING
+  // The lanes are sorted again before anybody looks at them.
+  if(grid)grid.count=-1
+}
+
+const LAST_LOOK=taper+9
 const approachSpeed=d=>Math.sqrt(turnSpeed**2+2*3.4*d)
 
 export function sideTraffic(city,cars,spawn){
@@ -113,29 +222,51 @@ export function sideTraffic(city,cars,spawn){
 // Keep the initial convoy stagger while the route is clear. Once a lane
 // is obstructed the two tracks can pass each other, invalidating the
 // original ordering. Order the merge by distance to the hairpin instead.
-function leader(car){
-  const loop=car.quay,fleet=loop.cars
-  if(loop.passing){
-    const here=car.course%leg
-    let best=length,lead
-    for(const other of fleet){
-      if(other===car||other.active||!other.body)continue
-      let ahead=other.course-car.course
-      if(ahead<0||ahead===0&&other.quayIndex<car.quayIndex)ahead+=length
-      if(ahead>=best)continue
-      // After a turn keep the shared queue until the tracks separate.
-      // Before a turn reserve braking room upstream of the taper.
-      if(other.quayLane!==car.quayLane&&here>taper&&here<span-taper-24&&
-        here+ahead<span-taper)continue
-      best=ahead
-      lead=other
+// Two cars side by side in front of the merge hide each other from the next
+// one, therefore also look for the nearest car of the own lane.
+const front={lead:null,own:null}
+function lookAhead(car){
+  const {quay}=car,loop=quay.loop??quay,fleet=loop.cars
+  front.lead=front.own=null
+  if(!loop.passing){
+    for(let i=1;i<fleet.length;i++){
+      const other=fleet[(car.quayIndex+i)%fleet.length]
+      if(!other.active&&other.body){front.lead=other;return}
     }
-    return lead
+    return
   }
-  for(let i=1;i<fleet.length;i++){
-    const other=fleet[(car.quayIndex+i)%fleet.length]
-    if(!other.active&&other.body)return other
+  const here=car.course%leg,round=quay===loop
+  let best=length,nearest=length
+  const look=(other,wrap)=>{
+    if(other===car||other.active||!other.body)return
+    let ahead=other.course-car.course
+    if(ahead<0||ahead===0&&other.quayIndex<car.quayIndex){
+      if(!wrap)return
+      ahead+=length
+    }
+    if(other.quayLane===car.quayLane){
+      if(ahead<nearest){nearest=ahead;front.own=other}
+    // After a turn keep the shared queue until the tracks separate.
+    // Before a turn reserve braking room upstream of the taper.
+    }else if((here>taper||!round&&car.course<leg-taper)&&here<span-taper-24&&here+ahead<span-taper)return
+    if(ahead<best){best=ahead;front.lead=other}
   }
+  // Whoever drives straight on only shares one of the ways with the loop.
+  const {straight,outward}=loop,out=quay===outward
+  for(const other of fleet)if(other.quay===loop&&(round||(out?other.course<leg+2:other.course>span)))look(other,round)
+  if(straight&&!out&&(!round||car.course>span))for(const other of straight.cars)look(other,false)
+  if(outward&&(out||round&&car.course<span))for(const other of outward.cars)look(other,false)
+}
+// Speed that keeps the distance, or -1 for a bump that nobody can avoid.
+const between=(car,lead)=>(lead.course-car.course+length)%length-(car.s.z+lead.s.z)*.5
+function keepBack(car,lead,gap,look){
+  const pace=lead.velocity,closing=car.velocity-pace
+  if(closing>.25&&gap<.15+closing*look){
+    car.queueContact=lead
+    return -1
+  }
+  const room=Math.max(0,gap-1.94+pace*pace/(2*braking)),reaction=braking*.54
+  return Math.sqrt(2*braking*room+reaction*reaction)-reaction
 }
 
 function blocked(loop,o,width,hazards){
@@ -190,13 +321,23 @@ function yieldTo(car,sirens,look){
   const edge=sample.approach>0?sirens.edge(car,car.quayLane):0
   if(edge===car.sway)return
   const step=Math.max(.5,across*car.velocity)*look
-  car.sway=clamp(edge,Math.max(0,car.sway-step),car.sway+step)
+  // The outer lane waits with coming back until the inner one has made room.
+  car.sway=clamp(edge,Math.max(0,car.sway-step*(car.quayLane>3?.3:1)),car.sway+step)
 }
-const standby=2.2
+// Whoever has begun to turn finishes it, and so does anybody who is through
+// before the siren comes. In the outer lane, or before the inner one swings
+// out, a driver can still go straight on.
+const standby=2.2,turnTime=Math.PI*radius/turnSpeed+1.4
 function turnRoom(car,sirens){
-  const end=car.quay.sign*(car.course>=leg?near:far)
-  // Whoever has begun to turn finishes it.
-  return sample.approach>.5&&sirens.passes(car,end)?Math.max(0,sample.approach-standby):Infinity
+  const {approach}=sample,outer=car.course<leg,end=car.quay.sign*(outer?far:near)
+  if(approach<=.5)return Infinity
+  const late=!!sirens&&sirens.due(car,end)<turnTime+approach/Math.max(4,car.velocity*.8)
+  if(!late&&!(outer&&expects(car.quay)))return Infinity
+  if(late&&outer&&approach<LAST_LOOK&&(car.quayLane>3||approach>taper)){
+    leave(car)
+    return Infinity
+  }
+  return Math.max(0,approach-standby)
 }
 
 export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
@@ -208,25 +349,24 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   if(car.bridge.revision&&!place(car,sample))return true
   const obstacle=freeRoad(car,hazards)
   if(car.bridge.revision||obstacle<Infinity)car.quay.passing=true
-  const v=car.velocity,ahead=leader(car)
+  const v=car.velocity
+  lookAhead(car)
+  const {lead,own}=front
   let speed=Math.min(car.speed*(time<car.panicUntil?1.27:1),approachSpeed(sample.approach))
-  if(ahead){
-    let gap=(ahead.course-car.course+length)%length-(car.s.z+ahead.s.z)*.5
-    if(car.quay.passing&&ahead.quayLane!==car.quayLane&&sample.approach>taper){
+  if(lead){
+    let gap=between(car,lead)
+    if(car.quay.passing&&lead.quayLane!==car.quayLane&&sample.approach>taper){
       // Cars still abreast can yield at the merge. A negative longitudinal
       // gap there does not mean the two bodies have already collided.
       gap=Math.max(gap,sample.approach-taper-car.s.z*.5)
     }
-    const lead=ahead.velocity,closing=v-lead
-    if(closing>.25&&gap<.15+closing*look){
-      car.queueContact=ahead
-      return true
-    }
-    const room=Math.max(0,gap-1.94+lead*lead/(2*braking)),reaction=braking*.54
-    speed=Math.min(speed,Math.sqrt(2*braking*room+reaction*reaction)-reaction)
+    speed=Math.min(speed,keepBack(car,lead,gap,look))
+    if(own&&own!==lead)speed=Math.min(speed,keepBack(car,own,between(car,own),look))
+    if(speed<0)return true
   }
   if(obstacle<.2+v*look&&v>1.5)return true
-  const space=Math.min(obstacle-1.5,sirens?turnRoom(car,sirens):Infinity,crossingRoom(car,grid?.hitBins,sample.fx,sample.fz,braking,look),
+  const wait=!car.quay.loop?turnRoom(car,sirens):car.quay.outward?Infinity:haltRoom(car,time,grid,look,dt)
+  const space=Math.min(obstacle-1.5,wait,crossingRoom(car,grid?.hitBins,sample.fx,sample.fz,braking,look),
     playerRoom(grid?.player,car,sample.fx,sample.fz))
   speed=Math.min(speed,Math.sqrt(2*braking*Math.max(0,space-v*look*.5)))
   if(time<car.impactStopUntil)speed=0
@@ -239,6 +379,7 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   }else if(car.v)car.v.set(0,0,0)
   car.rate=sample.rate
   follow(car)
+  if(car.quay.loop&&!car.quay.outward)settleIn(car,grid)
   return false
 }
 

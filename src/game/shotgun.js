@@ -10,6 +10,8 @@ import {bite,bites,pit,solidWall} from './wall-bite.js'
 import {burstTyres,crackCabin,pepper} from './car-pellets.js'
 import {dentCar} from './car-dents.js'
 import {addPellet,strikePerson} from './shotgun-people.js'
+import {markInside} from './indoor-damage.js'
+import {breaks} from './indoor-pieces.js'
 import {ShellPool} from './shotgun-shells.js'
 import {MUZZLE,PORT,onScreen} from './shotgun-model.js'
 
@@ -103,10 +105,10 @@ function trace(arena,gun,origin,dir){
   return groups
 }
 // What counts as one thing. Hull and ramp of a landing craft do, and so do
-// the members of a bridge.
+// the members of a bridge. A chair in front of a window is not the window.
 function whole(hit){
   const {obj}=hit
-  return obj.kind==='tower'&&bayAt(hit)?.tile||obj.ship||obj.bridge||obj
+  return hit.fitting||obj.kind==='tower'&&bayAt(hit)?.tile||obj.ship||obj.bridge||obj
 }
 // The pellet closest to the middle of the blow.
 const middle=g=>g.pits.reduce((a,b)=>b.p.distanceToSquared(g.p)<a.p.distanceToSquared(g.p)?b:a)
@@ -150,6 +152,7 @@ function chipsOf({hit,count},share){
 // brings the bay down. Columns only lose their skin for a long time.
 function wall(arena,g,share,normal){
   const {hit}=g,{obj}=hit,bay=bayAt(hit),indoors=arena.inside?.tower===obj
+  if(hit.fitting&&breaks(hit.fitting))return inside(arena,g,share)
   if(!bay||bore(arena,hit,g.way,(indoors?FROM_INSIDE:BITE)*share,()=>holes(arena,g,share,onBay)))return
   const {row,tile}=bay,reach=.25+1.1*share
   let panes=0
@@ -160,8 +163,19 @@ function wall(arena,g,share,normal){
     }
   if(!panes)return
   row.pitted=true
+  obj.boreRevision=(obj.boreRevision||0)+1
+  arena.changed.add(obj)
   // The panes fly on with the pellets when somebody shoots out of a window.
   arena.emit('shatter',g.p.clone(),clamp(.7+panes*.5+share,.8,2.6),indoors?g.way:normal,breakMix([tile],obj))
+}
+// Partitions, furniture and lamps answer for themselves, only stairs belong to
+// the bay. The marks come first: where the partition tears open they go too.
+function inside(arena,g,share){
+  if(g.hit.fitting.wall)for(const hit of g.pits){
+    const face=solidWall(hit),mark=face&&pit(hit,face,arena.random)
+    if(mark)markInside(arena,hit,mark)
+  }
+  arena.indoors.strike(middle(g),g.way,BITE*share)
 }
 // Close pellets take one bite out of the wall, spread ones leave a pit each.
 // Whatever meets a window is gone with the window.

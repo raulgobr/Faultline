@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {decodePng} from './image.mjs'
 import {Hands} from './tour-hands.mjs'
-import {clockIn} from './tour-slack.mjs'
+import {cityClock,clockIn} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
 // The build does not have this feature yet. That is no failure.
@@ -35,9 +35,10 @@ export function leash(driver){
 }
 
 export class Stage{
-  constructor(driver,{name,out}){
+  constructor(driver,{name,out,limit}){
     this.driver=leash(driver)
     this.hands=new Hands(this.driver)
+    this.hands.limit=limit
     Object.assign(this,{name,out,notes:[],failed:[],pictures:[],holds:[]})
   }
   // Runs in the page. It may use window.__tour, and returns plain data.
@@ -104,12 +105,12 @@ export class Stage{
   // `test` gets the state, or whatever `fn` returns from inside the page.
   // Returns null when nothing happened, unless there is a message to fail with.
   async until(test,seconds,message,fn,arg){
-    const from=await this.state(),end=clockIn(seconds*2.5+4)
+    const from=await this.state(),over=cityClock(from.time,seconds)
     for(;;){
       const value=fn?await this.ask(fn,arg):await this.state()
       if(value&&(!test||test(value)))return value
       const {time}=await this.state()
-      if(time-from.time>=seconds||Date.now()>end){
+      if(over(time)){
         if(message)throw Error(message)
         return null
       }
@@ -129,12 +130,18 @@ export class Stage{
     this.holds.push([from,await this.ask(()=>performance.now())])
     return {file,get image(){return decodePng(png)}}
   }
+  // A look at the screen that is not kept.
+  async peek(){
+    const from=await this.ask(()=>performance.now()),png=await this.driver.screenshot()
+    this.holds.push([from,await this.ask(()=>performance.now())])
+    return decodePng(png)
+  }
   // Bolts into a tower until its floors come off. Returns how many did.
   async fell(target,{seconds=9,floors=4,bolts=9}={}){
-    const {hands}=this,end=clockIn(seconds),{counts}=await this.state()
+    const {hands}=this,{counts,time}=await this.state(),over=cityClock(time,seconds)
     const lost=async()=>(await this.state()).counts.floors-counts.floors
     await hands.equip(1)
-    for(let i=0;i<bolts&&Date.now()<end;i++){
+    for(let i=0;i<bolts&&!over((await this.state()).time);i++){
       await hands.aim(target,i?0:150)
       await hands.shots(1)
       if(i&&await lost()>=floors)break

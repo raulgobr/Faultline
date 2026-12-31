@@ -1,7 +1,6 @@
 import {vec,UP,clamp} from './common.js'
 import {onLand} from './world.js'
-import {trip} from './crowd-mood.js'
-import {Care,isGrave,needsHelp} from './medic-duty.js'
+import {Care,needsHelp} from './medic-duty.js'
 import {newShroud} from './medic-gear.js'
 import {berth} from './medic-way.js'
 import {inView} from './spawn-sight.js'
@@ -14,12 +13,14 @@ const FLEET=3,SITES=5
 const AROUND=62
 // Seconds from the first casualty to the call, and between two calls. Then
 // those between two searches for a way, and after several without success.
-const RING=5,GAP=3.5,RETRY=1.2,TRIES=8,PAUSE=9
+const RING=2.5,GAP=3.5,RETRY=1.2,TRIES=8,PAUSE=9
 // Seconds for which an incident stays open with nobody there, and for which
 // nobody comes back to a place where medics were attacked.
 const KEEP=90,SHUNNED=45,LATER=22
 // The dead lie where they are for as long as help is on its way.
-const BODIES=14,AGE=8,LIE=60
+const BODIES=14,AGE=8
+// Seconds for which the badly hurt hold on once a crew is on the spot.
+const HOPE=15
 const SHEETS=12,LOOK=.5
 // How far away paramedics take notice of these. In metres.
 const SCARE={blast:55,collapse:71,impact:38,shoot:23,auto:24,shotgun:26,enemyShot:8,rifle:8,cannon:38,
@@ -37,7 +38,6 @@ export class Medics{
     this.strays=[]
     // Everything that lies or stands in the street, for the renderers.
     this.gear=[]
-    this.laid=new WeakSet()
     this.nextLook=this.nextCall=0
     this.arena.score.onHurt=a=>this.report(a.p)
   }
@@ -60,7 +60,7 @@ export class Medics{
     let site=this.siteOf(p)
     if(!site){
       if(this.sites.length>=SITES)return
-      site={p:vec(p.x,0,p.z),calls:0,since:t,last:t,due:t+RING,hurt:0,dead:0,sheets:0,crews:0,tries:0,served:false}
+      site={p:vec(p.x,0,p.z),calls:0,since:t,last:t,due:t+RING,hurt:0,dead:0,sheets:0,crews:0,tries:0,served:false,helped:false}
       this.sites.push(site)
     }
     const share=1/Math.min(++site.calls,20)
@@ -88,12 +88,18 @@ export class Medics{
       if(crews[i].done)crews.splice(i,1)
     }
   }
-  // Who still needs somebody, twice a second. Until then the badly hurt cannot
-  // get up, and the dead are not cleared away.
+  // Who still needs somebody, twice a second. Until then the dead are not
+  // cleared away.
   look(t){
     const {sites,crews,sheets,arena}=this,{crowd}=arena
-    for(const s of sites)s.hurt=s.dead=s.sheets=s.crews=0
-    for(const c of crews)if(c.phase!==c.leaving)c.site.crews++
+    for(const s of sites){
+      s.hurt=s.dead=s.sheets=s.crews=0
+      s.helped=false
+    }
+    for(const c of crews)if(c.phase!==c.leaving){
+      if(!c.onFoot)c.site.crews++
+      if(c.phase===c.working)c.site.helped=true
+    }
     if(sites.length&&crowd){
       let bodies=0
       for(const a of crowd.people){
@@ -102,7 +108,7 @@ export class Medics{
         if(!s)continue
         if(!a.dead){
           s.hurt++
-          if(isGrave(a)&&!a.injury&&!(a.down>0)&&!this.laid.has(a)&&trip(crowd,a,LIE))this.laid.add(a)
+          if(s.helped&&a.injury?.dies<crowd.time+HOPE)a.injury.dies=crowd.time+HOPE
         }else if(bodies++<BODIES){
           s.dead++
           a.deathAge=Math.min(a.deathAge,AGE)
@@ -131,6 +137,7 @@ export class Medics{
     for(let i=this.strays.length-1;i>=0;i--){
       const {litter}=this.strays[i]
       if(this.siteOf(litter.p)||!unseen(litter))continue
+      litter.clear()
       this.drop(litter.deck,litter.legs)
       this.strays.splice(i,1)
     }

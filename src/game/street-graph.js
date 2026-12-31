@@ -2,6 +2,7 @@ import {PITCH,SIDE} from './common.js'
 import {mainGrid,northGrid} from './world.js'
 import {roadCutouts} from './road-course.js'
 import {directions} from './corridor.js'
+import {pushable} from './shove.js'
 
 // The streets as a net of blocks, for vehicles that come from far away. Every
 // block runs from one junction to the next, once in each direction. The two
@@ -12,8 +13,9 @@ import {directions} from './corridor.js'
 // others make room. These are the other tracks around something in the way.
 export const TRACKS=[0,2.4,-2.4,4.2,-4.2]
 const ALL=(1<<TRACKS.length)-1
-// Seconds lost at a bend, around something in the way and for every car.
-const BEND=2.2,DODGE=2.5,BUSY=.22
+// Seconds lost at a bend, around something in the way, behind a wreck that has
+// to be pushed aside and for every car.
+const BEND=2.2,DODGE=2.5,PUSH=5,BUSY=.22
 const CELL=7,ROOM=.38
 // How far out a road can be driven: behind the far shore's first houses.
 export const OUTER={side:590,north:-846}
@@ -65,7 +67,9 @@ for(const gate of gates){
   gate.edge=nodes[gate.node].out[gate.dir]
 }
 
-const free=new Uint8Array(cellCount),load=new Float32Array(blocks.length)
+// The tracks that are free in every cell of a block, and those that are free or
+// can be cleared.
+const free=new Uint8Array(cellCount),firm=new Uint8Array(cellCount),load=new Float32Array(blocks.length)
 const delay=new Float32Array(blocks.length),shut=new Uint8Array(blocks.length)
 const clock=new Float64Array(edges.length),before=new Int16Array(edges.length),settled=new Uint8Array(edges.length)
 const heap=new Int16Array(edges.length*4)
@@ -78,12 +82,15 @@ export function edgeAt(x,z,dir){
   return id<0?-1:2*id+(dir>1?1:0)
 }
 
-function cover(b,from,to,mask){
+function cover(b,from,to,mask,loose=false){
   const last=Math.min(b.size-1,Math.floor((to-b.low)/CELL))
-  for(let c=Math.max(0,Math.floor((from-b.low)/CELL));c<=last;c++)free[b.cell+c]&=mask
+  for(let c=Math.max(0,Math.floor((from-b.low)/CELL));c<=last;c++){
+    free[b.cell+c]&=mask
+    if(!loose)firm[b.cell+c]&=mask
+  }
 }
 // Something lies or stands on a road: which tracks does it leave open?
-function obstruct(axis,p,rx,rz,half,width,flowing){
+function obstruct(axis,p,rx,rz,half,width,flowing,loose=false){
   const at=axis?p.x:p.z,side=axis?p.z:p.x,long=(axis?rx:rz)+half,wide=(axis?rz:rx)+width+ROOM
   const i=Math.round(side/PITCH),off=side-i*PITCH
   if(Math.abs(off)>=wide+4.2)return
@@ -96,7 +103,7 @@ function obstruct(axis,p,rx,rz,half,width,flowing){
     if(id<0||id===last)continue
     last=id
     if(flowing)load[id]++
-    else if(mask!==ALL)cover(blocks[id],at-long,at+long,mask)
+    else if(mask!==ALL)cover(blocks[id],at-long,at+long,mask,loose)
   }
 }
 
@@ -104,7 +111,7 @@ function obstruct(axis,p,rx,rz,half,width,flowing){
 const spot={x:0,z:0}
 function deckTracks(b,bridge,width){
   if(!bridge?.roadOpen){
-    if(b.k<4)free[b.cell]=0
+    if(b.k<4)free[b.cell]=firm[b.cell]=0
     return
   }
   if(!bridge.revision)return
@@ -116,7 +123,10 @@ function deckTracks(b,bridge,width){
       const side=b.line+TRACKS[t]
       spot.x=b.axis?at:side
       spot.z=b.axis?side:at
-      if(bridge.surfaceAt(spot,width*.9)===null)free[b.cell+c]&=~(1<<t)
+      if(bridge.surfaceAt(spot,width*.9)===null){
+        free[b.cell+c]&=~(1<<t)
+        firm[b.cell+c]&=~(1<<t)
+      }
     }
   }
   for(const panel of bridge.moving)if(panel.failure){
@@ -125,20 +135,29 @@ function deckTracks(b,bridge,width){
   }
 }
 
+// Is there a way through these cells? One is shut where no track gets past, or
+// where two of them would have to swap over on the spot.
+function through(tracks,cell,size){
+  if(!tracks[cell])return false
+  for(let c=cell+1;c<cell+size;c++)if(!(tracks[c]&tracks[c-1]))return false
+  return true
+}
+
 // Look at every block once for a vehicle of this size. Cars that belong to the
-// traffic make room and only cost time. A block is shut where no track gets
-// past, or where two of them would have to swap over on the spot.
+// traffic make room and only cost time, and so does a wreck that it can push.
 export function lookAtStreets(arena,list,unit){
   const half=unit.s.z*.5,width=unit.s.x*.5
   free.fill(ALL)
+  firm.fill(ALL)
   load.fill(0)
   for(const h of list){
     const {a}=h
     if(a===unit||h.bottom>=unit.s.y||a.military&&a.route&&!a.stopped)continue
     const flowing=a.vehicle&&!a.active&&!a.abandoned&&a.speed>0&&!a.wrecked
     if(h.moving&&!flowing)continue
-    obstruct(0,h.p,h.x,h.z,half,width,flowing)
-    obstruct(1,h.p,h.x,h.z,half,width,flowing)
+    const loose=!flowing&&pushable(a,unit)
+    obstruct(0,h.p,h.x,h.z,half,width,flowing,loose)
+    obstruct(1,h.p,h.x,h.z,half,width,flowing,loose)
   }
   for(const h of roadCutouts(arena.craters)){
     obstruct(0,h.p,h.radius,h.radius,half,width,false)
@@ -146,14 +165,11 @@ export function lookAtStreets(arena,list,unit){
   }
   for(const b of blocks)if(b.k>=0&&b.k<4)deckTracks(b,arena.bridges?.find(a=>a.k===b.k),width)
   for(let i=0;i<blocks.length;i++){
-    const {cell,size}=blocks[i]
-    let closed=free[cell]===0,dodges=0
-    for(let c=cell+1;c<cell+size&&!closed;c++){
-      if(!(free[c]&free[c-1]))closed=true
-      else if(!(free[c]&1)&&free[c-1]&1)dodges++
-    }
-    shut[i]=closed?1:0
-    delay[i]=dodges*DODGE+load[i]*BUSY
+    const {cell,size}=blocks[i],open=through(free,cell,size)
+    let lost=0
+    for(let c=cell;c<cell+size;c++)if(!(free[c]&1)&&(c===cell||free[c-1]&1))lost+=open?DODGE:PUSH
+    shut[i]=open||through(firm,cell,size)?0:1
+    delay[i]=lost+load[i]*BUSY
   }
 }
 export const blockShut=id=>shut[id]===1
@@ -224,11 +240,12 @@ export function wayTo(edge){
   return way.reverse()
 }
 // The last street may be blocked further on, behind the place to stop. So look
-// at the ways that lead to its beginning.
+// at the ways that lead to its beginning. With `begun` the search may have
+// started right there.
 let last=-1
-export function entering(edge,pace){
+export function entering(edge,pace,begun=false){
   const {from,dir,twin}=edges[edge],{out}=nodes[from]
-  let best=Infinity
+  let best=begun&&before[edge]<0?clock[edge]:Infinity
   last=-1
   for(let d=0;d<4;d++){
     if(out[d]<0||out[d]===edge)continue
@@ -239,7 +256,7 @@ export function entering(edge,pace){
   }
   return best
 }
-export function wayInto(edge,pace){
-  entering(edge,pace)
-  return last<0?[]:[...wayTo(last),edge]
+export function wayInto(edge,pace,begun=false){
+  const seconds=entering(edge,pace,begun)
+  return last<0?seconds<Infinity?[edge]:[]:[...wayTo(last),edge]
 }

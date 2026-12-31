@@ -81,6 +81,8 @@ export function suffer(crowd,a,dt){
   const {injury}=a,{time}=crowd,f=a.ragdoll
   a.speed=a.panic=a.wait=0
   a.recover=.5
+  // On a stretcher the body goes where that goes, see medic-rider.js.
+  if(a.carried?.deck)return
   // A firefighter ends a treatment by letting `down` run out.
   if(a.down<=.1)rescue(crowd,a)
   a.down=injury.treated?CALM:DOWN

@@ -1,15 +1,18 @@
-import {vec,clamp} from './common.js'
-import {Ragdoll,HIP,SHOULDER,CHEST,HEAD,JOINTS,ANKLE,axes} from './ragdoll.js'
+import {vec} from './common.js'
+import {Ragdoll,HIP,SHOULDER,CHEST,HEAD,ANKLE,axes} from './ragdoll.js'
 import {Ground,ashore} from './fall-ground.js'
-import {Reaction,HANDS,strike,spin} from './fall-reactions.js'
+import {Reaction,PROPPED,RAISED} from './fall-reactions.js'
+import {CAUSES,prone,thrown} from './fall-causes.js'
+import {advance} from './fall-blows.js'
 
 // Everybody who goes down near the player has a body of joints. This module
 // decides how a cause looks, keeps the number of moving bodies within limits
 // and puts them to sleep where they fell.
 export const NEAR=90,MOVING=24
-// Bits of the joints that make a thud when they reach the ground.
+// Bits of the joints on which somebody lies.
 const TRUNK=1<<HIP|1<<HIP+1|1<<SHOULDER|1<<SHOULDER+1|1<<CHEST|1<<HEAD
-const {LIMP,CLUTCH,BRACE,FLAIL}=HANDS
+// Height of the chest below which nobody stands or kneels any more.
+const LOW=.36
 const way=vec(),point=vec()
 
 // Character of one fall. The routes of the crowd draw from streams that have
@@ -29,6 +32,8 @@ export class Fall{
     this.age=0
     this.turn=1
     this.gaze=null
+    // What the current blow has taken so far, and for how long. See fall-blows.js.
+    this.blow=this.blowing=0
   }
 }
 
@@ -109,13 +114,15 @@ export class Falls{
     if(flat<.05){dx=a.face.x;dz=a.face.z;flat=1}
     dx/=flat;dz/=flat
     if(f.struggle)this.relax(f)
+    body.frame()
     if(impact?.point)point.copy(impact.point)
     else point.set(body.p[CHEST*3],body.p[CHEST*3+1],body.p[CHEST*3+2])
     // The side of the body that was hit gives way first.
     const off=(point.x-a.p.x)*axes[0]+(point.z-a.p.z)*axes[2],r=chance(a,1)
     const side=Math.abs(off)>.03?Math.sign(off):r<.5?-1:1
     f.turn=chance(a,2)<.5?-1:1
-    const hit={a,f,body,reaction,dx,dz,side,r,power,impact,ahead:dx*a.face.x+dz*a.face.z}
+    const hit={a,body,reaction,point,way,dx,dz,side,r,q:chance(a,3),power,impact,off,
+      high:(point.y-a.p.y)/body.size,ahead:dx*a.face.x+dz*a.face.z}
     const cause=CAUSES[impact?.weapon??(power===0?'height':null)]??thrown
     // Somebody on the ground can neither stagger nor drop to the knees.
     if(cause.stands&&(body.landed||axes[4]<.45))prone(hit)
@@ -132,31 +139,39 @@ export class Falls{
   }
   step(a,dt){
     if(!this.wake(a))return
-    const f=a.ragdoll,{body,ground}=f,before=body.touched&TRUNK,drop=body.v[CHEST*3+1]
-    const speed=Math.hypot(body.v[CHEST*3],drop,body.v[CHEST*3+2])
+    const f=a.ragdoll,{body,ground}=f,speed=Math.hypot(body.v[CHEST*3],body.v[CHEST*3+1],body.v[CHEST*3+2])
+    ground.hit=null
     ground.look(body,dt,speed)
     const works=f.struggle&&body.drive===f.struggle
-    body.advance(dt,works?7:body.landed?3+body.still*9:1.2)
+    const force=advance(f,dt,works?7:body.landed?3+body.still*9:1.2)
     ashore(body)
-    const down=body.touched&TRUNK
+    // Whoever lies on their own folded legs is down as well.
+    const high=body.p[CHEST*3+1]-body.base[CHEST],down=body.touched&TRUNK||body.touched&&high<LOW*body.size
     if(!works&&(down||body.landed))body.landed+=dt
-    // Rolling down a slope or sliding is not lying still yet.
-    body.still=down&&speed<.75&&body.landed>.3?body.still+dt:Math.max(0,body.still-dt*2)
-    if(down&&!before&&drop< -1.1)this.thud(a,body,-drop)
+    // Rolling down a slope or sliding is not lying still yet, and neither is
+    // sitting there for a moment.
+    const foot=Math.max(body.p[ANKLE*3+1]-body.base[ANKLE],body.p[ANKLE*3+4]-body.base[ANKLE+1])
+    const sits=body.landed<2.6&&high>PROPPED*body.size||body.landed<4.5&&foot>RAISED*body.size
+    body.still=down&&speed<.75&&body.landed>.3&&!sits?body.still+dt:Math.max(0,body.still-dt*2)
+    if(force)this.thud(a,f,force)
     this.root(a,f)
     if(!a.dead){body.still=0;return}
     if(body.landed>1)this.crowd.blood?.pool(a)
     if(body.still>.3&&body.quiet>.12||body.still>1.5||body.landed>7)this.sleep(a)
   }
-  thud(a,body,speed){
-    const c=CHEST*3
-    this.crowd.arena.emit?.('bodyFall',vec(body.p[c],body.p[c+1],body.p[c+2]),speed,null,a)
+  // Every blow is heard for itself, by its force: the knees, then the trunk, or
+  // the bonnet and then the street.
+  thud(a,{body:{p},ground},speed){
+    const c=CHEST*3,car=ground.hit
+    this.crowd.arena.emit?.(car?'bonnet':'bodyFall',vec(p[c],p[c+1],p[c+2]),speed,null,car??a)
   }
   // The place of the person follows the hips. Everything else in the game
   // still asks for that single point.
   root(a,f){
     const {p,v,touched}=f.body,x=(p[0]+p[3])*.5,z=(p[2]+p[5])*.5
     a.p.x=x;a.p.z=z
+    // Out of a window or over a broken edge: from there on it is the street.
+    if(a.indoor)this.crowd.support(a)
     const floor=f.ground.height(x,(p[1]+p[4])*.5,z),low=f.body.lowest
     a.airborne=!touched&&low>floor+.05
     a.p.y=low>floor+.12?low:floor
@@ -184,112 +199,4 @@ export class Falls{
     if(f.struggle){this.struggles.push(f.struggle);f.struggle=null}
     this.bodies.push(f)
   }
-}
-
-const quick=a=>a.speed>2.1
-const CAUSES={auto:bullet,rifle:bullet,shotgun,cutter,impulse:shove,blast,vehicle,masonry,height,
-  katana:blade,axe:blade,chainsaw:blade,limb:giveWay,bleeding:fade}
-for(const cause of [bullet,shotgun,cutter,blade])cause.stands=true
-
-// A round goes through. It hurts and unbalances, it does not carry anybody off.
-function bullet({a,body,reaction,dx,dz,side,r,power,impact,ahead}){
-  const push=clamp(power/3.8,.4,1.3)
-  if(impact.bodyPart==='head'){
-    reaction.begin(body,'drop',dx,dz,side,r)
-    strike(body,point,dx,way.y*.4,dz,.3*push,2.4*push,.03)
-    return
-  }
-  if(quick(a)){
-    reaction.begin(body,'tumble',a.face.x,a.face.z,side,r).reach(r<.6?[BRACE,BRACE]:side>0?[BRACE,CLUTCH]:[CLUTCH,BRACE])
-    strike(body,point,dx,way.y*.3,dz,.2*push,1.2*push)
-    return
-  }
-  const kind=r<.36?'stagger':r<.66?'knees':r<.93?'buckle':'drop'
-  // From behind they are pushed on, from the front back onto their heels.
-  const fx=kind==='knees'?a.face.x*.7+dx*.3:dx,fz=kind==='knees'?a.face.z*.7+dz*.3:dz
-  reaction.begin(body,kind,fx,fz,side,r)
-  reaction.reach(kind==='drop'?[LIMP,LIMP]:ahead>.3&&r>.2?[BRACE,BRACE]:side>0?[r*7%1<.5?CLUTCH:FLAIL,CLUTCH]:[CLUTCH,r*7%1<.5?CLUTCH:FLAIL])
-  if(kind==='stagger')reaction.stagger(body,r<.15?2:1,.34+r*.5)
-  strike(body,point,dx,way.y*.3,dz,.28*push,1.5*push)
-}
-// A leg folds under its owner, or a hit in the arm turns them round and down.
-function giveWay({a,body,reaction,dx,dz,side,r,power,impact}){
-  const leg=impact.bodyPart==='leg'
-  reaction.begin(body,quick(a)?'tumble':leg?'knees':'buckle',leg?a.face.x*.6+dx*.4:dx,leg?a.face.z*.6+dz*.4:dz,side,r)
-  reaction.reach(leg?[BRACE,BRACE]:side>0?[BRACE,CLUTCH]:[CLUTCH,BRACE])
-  strike(body,point,dx,way.y*.3,dz,.22,Math.min(2,power*.4))
-}
-// Consciousness goes, and with it the last hold.
-function fade({a,body,reaction,side,r}){
-  reaction.begin(body,'limp',a.face.x,a.face.z,side,r)
-}
-function prone({body,reaction,dx,dz,side,r,power}){
-  reaction.begin(body,'limp',dx,dz,side,r)
-  strike(body,point,dx,way.y*.4,dz,.1*power/3.8,Math.min(1.8,power*.3))
-}
-// Close up the whole load lands at once and takes somebody off their feet.
-function shotgun(hit){
-  const {body,reaction,dx,dz,side,r,power}=hit
-  if(power<4.5){bullet(hit);return}
-  reaction.begin(body,'thrown',dx,dz,side,r).reach([FLAIL,FLAIL])
-  const k=clamp(power/7,.6,1.5)
-  strike(body,point,dx,.16,dz,1.7*k,2.1*k,.09)
-  for(let i=0;i<JOINTS;i++)body.push(i,0,i<ANKLE+4?.55*k:.95*k,0)
-}
-// The beam cuts without a push. What it hits lets go.
-function cutter({body,reaction,a,dx,dz,side,r}){
-  reaction.begin(body,quick(a)?'tumble':r<.55?'knees':'buckle',a.face.x,a.face.z,side,r).reach([CLUTCH,CLUTCH])
-  strike(body,point,dx,0,dz,.04,.5)
-}
-function shove({body,reaction,dx,dz,side,r,power}){
-  reaction.begin(body,'flail',dx,dz,side,r).reach([FLAIL,FLAIL])
-  strike(body,point,dx,Math.max(.12,way.y*.5),dz,power*.42,power*.2,.12)
-  for(let i=0;i<JOINTS;i++)body.push(i,0,1.7,0)
-  spin(body,dz*(1.1+r)*-1,(r-.5)*3,dx*(1.1+r))
-}
-function blade({a,body,reaction,dx,dz,side,r,power}){
-  reaction.begin(body,quick(a)?'tumble':r<.5?'buckle':'knees',dx,dz,side,r).reach([CLUTCH,CLUTCH])
-  strike(body,point,dx,way.y*.4,dz,.2,.42*power)
-}
-// The wave lifts and turns people, further out it only knocks them over.
-function blast({body,reaction,dx,dz,side,r,power}){
-  const push=power*.42,lift=clamp(power*.36,0,4.6)
-  reaction.begin(body,push>2.4?'flail':'thrown',dx,dz,side,r).reach([FLAIL,FLAIL])
-  const {p}=body,low=Math.min(p[ANKLE*3+1],p[ANKLE*3+4])
-  for(let i=0;i<JOINTS;i++){
-    // It comes along the street and catches the legs and the trunk unequally.
-    const y=p[i*3+1]-low,k=push*(.82+.3*Math.sin(y*2.1+r*6))
-    body.push(i,dx*k,lift*(.85+.3*chance({id:i,phase:r},3)),dz*k)
-  }
-  const turn=(r<.62?-1:1)*(1.2+r*2.4)*clamp(push/4,.3,1.25)
-  spin(body,dz*turn,(chance({id:side+2,phase:r},4)-.5)*3.4,-dx*turn)
-}
-// The bumper takes the legs along, the trunk stays behind and comes down on
-// the bonnet. The metal itself does the rest.
-function vehicle({a,body,reaction,dx,dz,side,r,power,impact}){
-  const speed=power/.58,{p}=body,car=impact.obj
-  reaction.begin(body,'limp',dx,dz,side,r).reach([FLAIL,FLAIL])
-  reaction.rule=IMPACT
-  const edge=a.p.y+(car&&car.s.y>2?1.5:.72)
-  for(let i=0;i<JOINTS;i++){
-    const y=p[i*3+1],k=speed*clamp((edge+.25-y)/.4,.12,.92)
-    body.push(i,dx*k,y<edge?.5+speed*.05:0,dz*k)
-  }
-}
-const IMPACT={give:[0,0],fade:.04,back:[.02,.22],neck:.12,foot:0,arms:.8,sink:0}
-// Something heavy from above drives the body into its knees and to the floor.
-function masonry({body,reaction,dx,dz,side,r,power}){
-  const speed=power/.58,down=way.y< -.45
-  reaction.begin(body,down?'limp':'thrown',dx,dz,side,r)
-  strike(body,point,way.x*.7,way.y,way.z*.7,Math.min(speed*.5,down?5.5:4.2),speed*.12,.12)
-}
-// The end of a long fall. There is nothing left that could hold the body up.
-function height({body,reaction,dx,dz,side,r}){
-  reaction.begin(body,'limp',dx,dz,side,r)
-  strike(body,point,dx,0,dz,.5+r*.7,.4)
-}
-function thrown({a,body,reaction,dx,dz,side,r}){
-  const far=Math.hypot(a.v.x,a.v.y,a.v.z)>2.6,{v}=body
-  for(let j=0;j<JOINTS*3;j+=3){v[j]=a.v.x;v[j+1]=a.v.y;v[j+2]=a.v.z}
-  reaction.begin(body,far?'flail':'buckle',dx,dz,side,r).reach(far?[FLAIL,FLAIL]:[CLUTCH,BRACE])
 }

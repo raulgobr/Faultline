@@ -3,6 +3,7 @@ import {WORLD} from './world.js'
 import {crewHeight} from './crowd-person.js'
 import {TILE} from './crowd-grid.js'
 import {swung} from './held-impact.js'
+import {resolveContact} from './outcomes.js'
 
 // Crowd.hitBins contains live feet positions, padded by the capsule radius
 // at cell boundaries. No Rapier colliders or all-pairs scans for pedestrians.
@@ -117,6 +118,22 @@ function vehicleContact(a,car,r){
   return true
 }
 
+// The player does not brake for anybody. Below the speed that kills, the bumper takes
+// the legs away. The car keeps in mind whom it hit, see bump() in car-road.js.
+const KNOCK=3.5
+function runDown(crowd,a,car){
+  const closing=speed.dot(normal)-a.v.dot(normal)
+  if(speed.dot(normal)<KNOCK||a.injury||a.down>0||a.airborne)return
+  car.tyres.struck=a
+  thump(crowd,a,car)
+  resolveContact(crowd,{person:a,p:vec(a.p.x,a.p.y+.45,a.p.z).addScaledVector(normal,-.12),bodyPart:'leg'},
+    normal,clamp(closing*.58,2.1,3.9),'vehicle')
+}
+const byVehicle=obj=>({weapon:'vehicle',variant:null,bodyPart:null,point:null,obj})
+// The bumper and the edge of the bonnet. What follows on the metal and on the
+// street is up to the body itself, see falls.js.
+const thump=(crowd,a,car)=>crowd.arena.emit?.('bonnet',vec(a.p.x,a.p.y+.7,a.p.z),speed.length(),null,car)
+
 function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
   const {p,s,hulls}=obj
   // Bound spinning tips as well as the centre. Some compound hulls (tail
@@ -151,11 +168,17 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
         for(const h of hulls)if(contact(obj,h,.335*size,dt)){hit=true;break}
       }else hit=contact(obj,null,.335*size,dt)
       if(!hit)continue
-      if(vehicle&&vehicleContact(a,obj,.335*size))continue
+      if(vehicle&&vehicleContact(a,obj,.335*size)){
+        if(obj.tyres)runDown(crowd,a,obj)
+        continue
+      }
       if(!fast&&(!load||!pinned(a)))continue
       const power=clamp(speed.length()*.58,3,19)
       if(obj.route)crowd.arena.score?.excuse?.(a)
-      crowd.kill(a,speed.normalize(),power)
+      if(obj.tyres)obj.tyres.struck=a
+      const by=obj.vehicle||obj.military?byVehicle(obj):null
+      if(by)thump(crowd,a,obj)
+      crowd.kill(a,speed.normalize(),power,by)
       if(vehicle&&!obj.active)obj.impactStopUntil=crowd.arena.time+3
     }
   }
@@ -199,7 +222,7 @@ function advanceDebris(crowd,obj,dt){
   // Masses are tonnes. Light chips need substantially higher speeds
   // (at least 2 kJ), while heavy sections can crush at lower speeds.
   const mass=obj.mass
-  const vehicle=!!(obj.vehicle&&!obj.military&&obj.hulls)
+  const vehicle=!!((obj.vehicle&&!obj.military||obj.tyres)&&obj.hulls)
   const floor=vehicle?7:clamp(7.75-.75*mass,4,7)
   trace(crowd,obj,v,w,dt,Math.max(floor,Math.sqrt(4/mass)),vehicle,obj.rubble&&mass>=.5)
 }

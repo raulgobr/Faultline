@@ -42,7 +42,7 @@ for(const [i,role,key] of [[5,'civilian','civilian'],[6,'patrol','officer'],[7,'
     assert.ok(!person.dead)
     assert.equal(contact().length,0)
     step(i,54)
-    assert.ok(person.dead&&person.impactBody&&!crowd.armed.has(person))
+    assert.ok(person.dead&&person.ragdoll&&!crowd.armed.has(person))
     assert.equal(arena.score.fatalities[key],1)
     assert.deepEqual(incidents,[key])
     assert.equal(contact().length,1)
@@ -52,8 +52,8 @@ for(const [i,role,key] of [[5,'civilian','civilian'],[6,'patrol','officer'],[7,'
     assert.equal(events.filter(e=>e.kind==='contact').length,1)
     assert.equal(arena.projectiles.length,0)
     assert.equal(bladeRay(arena,eye,dir,tool.reach),null)
-    for(let n=0;n<166;n++)crowd.settle(person,dt)
-    assert.ok(person.settled&&!person.airborne&&!crowd.strikes.size)
+    for(let n=0;n<420&&!person.settled;n++)crowd.settle(person,dt)
+    assert.ok(person.settled&&!person.airborne&&!crowd.falls.moving.size)
   })
 }
 

@@ -201,7 +201,7 @@ void pieceWeather(inout Surface s,Piece p,float grain,float shelter){
   // Slabs that lie in the street burn as black as the tarmac around them.
   if(w.y<.5&&p.n.y>.5){
     soot=max(soot,smoothstep(.1,.55,marks.x*(1.2+.45*grain)));
-    burnt*=.6;
+    burnt=vec3(.085,.08,.077);
   }
   s.albedo*=mix(vec3(1.),burnt,soot);
   // Nothing under soot shines, neither old oil nor paint.

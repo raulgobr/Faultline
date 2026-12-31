@@ -1,7 +1,6 @@
 // Drives whatever the player sits in with W, A, S and D, by looking at where it
 // points and where it should go. Works for tracks, wheels and rudders alike.
-import {clockIn,slack} from './tour-slack.mjs'
-import {pause} from './wait.mjs'
+import {cityClock} from './tour-slack.mjs'
 
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 // How far to the right the goal lies, and how far ahead, as shares of one.
@@ -44,7 +43,8 @@ export class Wheel{
     for(const code of wanted)if(!this.down.has(code)){this.down.add(code);await driver.keyDown(code)}
   }
   async craft(){
-    const {craft}=await this.stage.state()
+    const {craft,time}=await this.stage.state()
+    this.time=time
     if(!craft)return null
     if(this.last)this.metres+=flat(this.last,craft.p)
     this.last=craft.p
@@ -53,9 +53,9 @@ export class Wheel{
   }
   // Steer to a point. Ends there, when `stop` says so, after so many seconds, or
   // when nothing moves any more. Says which.
-  async to(goal,{near=6,seconds=14,boost=false,stop,look=true}={}){
-    const end=clockIn(seconds)
-    let since=Date.now(),still=null,before=0
+  async to(goal,{near=6,seconds=14,boost=false,stop,look=true,patience=3.5}={}){
+    let since=(await this.stage.state()).time,still=null,before=0
+    const over=cityClock(since,seconds)
     try{
       for(;;){
         const craft=await this.craft()
@@ -63,10 +63,10 @@ export class Wheel{
         if(stop?.(craft,this))return 'stopped'
         const {side,ahead,left}=bearing(craft,goal)
         if(left<near)return 'there'
-        if(Date.now()>end)return 'late'
+        if(over(this.time))return 'late'
         still??=craft.p
-        if(flat(still,craft.p)>1.2){still=craft.p;since=Date.now()}
-        else if(Date.now()-since>3500*slack())return 'stuck'
+        if(flat(still,craft.p)>1.2){still=craft.p;since=this.time}
+        else if(this.time-since>patience)return 'stuck'
         // The hull keeps turning for a moment after the key is up. Let go early.
         const lead=side+(side-before)*4
         before=side
@@ -78,6 +78,12 @@ export class Wheel{
       }
     }finally{await this.keys()}
   }
+  // Back off from whatever is in the way.
+  async back(seconds=1.4){
+    await this.keys('KeyS')
+    await this.stage.wait(seconds)
+    await this.keys()
+  }
   // Turn the view slowly the way the vehicle goes.
   async watch({forward:[x,z]}){
     const {yaw,pitch}=await this.stage.state()
@@ -85,37 +91,46 @@ export class Wheel{
   }
   // Drive about the city for so many metres, always where there is most room.
   async wander(metres,{seconds=20,boost=false,height=0,half=1.9,reach=90}={}){
-    const end=clockIn(seconds),from=this.metres
-    while(this.metres-from<metres&&Date.now()<end){
+    const from=this.metres,{time}=await this.stage.state(),over=cityClock(time,seconds)
+    this.time=time
+    while(this.metres-from<metres&&!over(this.time)){
       const craft=await this.craft()
       if(!craft)break
       const ways=await this.stage.ask(freeWays,[height,half,reach]),[fx,fz]=craft.forward
       // Going on ahead is worth more than turning round.
       const best=ways.map(([x,z,free])=>({x,z,free,worth:free*(1+.35*(x*fx+z*fz))})).sort((a,b)=>b.worth-a.worth)[0]
       const far=Math.max(8,best.free-7),goal=[craft.p[0]+best.x*far,0,craft.p[2]+best.z*far]
-      const how=await this.to(goal,{near:7,seconds:Math.min(9,(end-Date.now())/1000/slack()),boost,stop:(_,w)=>w.metres-from>=metres})
-      if(how==='stuck'){
-        await this.keys('KeyS')
-        await pause(1300)
-        await this.keys()
-      }
+      const how=await this.to(goal,{near:7,seconds:Math.max(1,Math.min(9,time+seconds-this.time)),boost,stop:(_,w)=>w.metres-from>=metres})
+      if(how==='stuck')await this.back()
     }
     return Math.round(this.metres-from)
   }
 }
 
-// Stand beside a vehicle, look at it and get in with Z. Returns the craft.
+// The place beside a vehicle that is nearer to the player.
+function beside({p,size,forward:[fx,fz]},eye){
+  const out=(size?.[0]??2.5)*.5+1.6
+  return [1,-1].map(s=>[p[0]-fz*s*out,0,p[2]+fx*s*out]).sort((a,b)=>flat(a,eye)-flat(b,eye))[0]
+}
+// Stand beside a vehicle, look at it and get in with Z. It may still be rolling,
+// so go after it. Returns the craft.
 export async function getIn(stage,where,arg){
   const {hands}=stage
-  for(let round=0;round<3;round++){
+  for(let round=0;round<4;round++){
     const thing=await stage.ask(where,arg)
     if(!thing)return null
-    const {p,size,forward:[fx,fz]}=thing,out=(size?.[0]??2.5)*.5+1.6
-    const {eye}=await stage.state()
-    // Whichever side is nearer.
-    const sides=[1,-1].map(s=>[p[0]-fz*s*out,0,p[2]+fx*s*out]).sort((a,b)=>flat(a,eye)-flat(b,eye))
-    if(flat(eye,p)>out+2.6)await hands.walkTo(sides[0],{near:1.1,seconds:7,keys:flat(eye,p)>16?['ShiftLeft','KeyW']:['KeyW']})
-    await hands.aim([p[0],p[1]+.3,p[2]],80).catch(()=>{})
+    const {eye,flying}=await stage.state(),far=flat(eye,thing.p)
+    // The map may have left the player in the air.
+    if(flying)await hands.press('KeyF')
+    if(far>(thing.size?.[0]??2.5)*.5+4.2){
+      const rolls=Math.abs(thing.speed??0)>2
+      await hands.walkTo(async()=>{
+        const now=await stage.ask(where,arg)
+        return now&&beside(now,(await stage.state()).eye)
+      },{near:1.5,seconds:7,keys:far>16||rolls?['ShiftLeft','KeyW']:['KeyW']})
+    }
+    const now=await stage.ask(where,arg)
+    if(now)await hands.aim([now.p[0],now.p[1]+.3,now.p[2]],80).catch(()=>{})
     await hands.press('KeyZ')
     const state=await hands.reach(s=>s.craft,900,'').catch(()=>null)
     if(state)return state.craft

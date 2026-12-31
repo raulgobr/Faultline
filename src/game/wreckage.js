@@ -9,6 +9,8 @@ const sides=[[-1,0],[1,0],[0,-1],[0,1]]
 function scar(tile,part) {
   part.detail=true
   if(part.mat===MAT.METAL && Math.min(part.s.x,part.s.z)>.1)part.structural=true
+  // Nobody gets stuck on a sliver of glass or a bent bar.
+  if(part.mat===MAT.GLASS||part.shape==='rod')part.splinter=true
   tile.parts.push(part)
 }
 

@@ -24,7 +24,9 @@ import {pause,within} from './wait.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
 const openers={firefox:openFirefox,chrome:openChrome}
-const longest=60 // seconds a chapter may take on a free machine, without opening the browser
+// Seconds of the city that a chapter may take. A slow machine only needs more
+// time by the clock. Whoever comes from outside first drives half a kilometre.
+const longest=60,longer={army:110,ambulance:110,hijack:110,bridges:90}
 const together=2 // browsers at a time
 // Each script is a call of its own. Without the semicolon they would be one.
 const probe=()=>['tour-probe.js','probe.js'].map(name=>readFileSync(join(here,name),'utf8')).join(';\n')
@@ -47,14 +49,15 @@ async function play(names,options){
   return {browser:driver?.version,renderer:driver?.renderer,results}
 }
 async function chapter(driver,name,{out,url,strict}){
-  const stage=new Stage(driver,{name,out}),from=Date.now(),busy=[loadavg()[0]],seen=driver.issues.length
-  const limit=Math.round(longest*slack())
+  const limit=longer[name]??longest,stage=new Stage(driver,{name,out,limit}),from=Date.now(),busy=[loadavg()[0]],seen=driver.issues.length
+  // By the clock it only ends when the page hangs.
+  const hang=Math.round((limit*3+60)*slack())
   let verdict='PASS',reason=''
   try{
     await within((async()=>{
       await stage.fresh(url)
       await chapters[name](stage)
-    })(),limit*1000,'The chapter took longer than '+limit+' s')
+    })(),hang*1000,'The page did not get on for '+hang+' s')
   }catch(error){
     verdict=error instanceof Skip&&!strict?'SKIP':'FAIL'
     reason=oneLine(error.message)
@@ -77,15 +80,16 @@ async function trouble(driver,seen){
 async function timing(driver,stage){
   const samples=await within(driver.evaluate(()=>{
     const {frames,long,longTasks}=window.__e2e
-    return {frames,long,longTasks,now:performance.now()}
+    return {frames,long,longTasks,now:performance.now(),city:window.__tour.state()?.time}
   }),6000,'')
   const {all}=phaseStats({...samples,spans:[['all',stage.from??0,samples.now]],holds:stage.holds})
   await driver.evaluate(()=>{window.__e2e.frames.length=window.__e2e.long.length=0})
-  return {fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
+  // Seconds of the city say how long a chapter is on a machine that is free.
+  return {city:Math.round(samples.city??0),fps:all.fps,median:all.median,p95:all.p95,worst:all.worst,script:all.workMedian,scriptP95:all.workP95}
 }
 
 const line=r=>'  '+r.verdict+'  '+r.name.padEnd(10)+String(r.seconds).padStart(3)+' s  '+
-  [r.reason,r.notes.join(', ')].filter(Boolean).join('  |  ')
+  [r.reason,r.notes.join(', '),r.frames?.city?r.frames.city+' s of the city':''].filter(Boolean).join('  |  ')
 
 // --- all groups, two at a time ------------------------------------------------
 
@@ -117,10 +121,10 @@ const partFile=({out,browser},index)=>join(out,'part-'+browser+'-'+index+'.json'
 // --- report -------------------------------------------------------------------
 
 function describe({browser,results},options){
-  const rows=[['chapter','','s','fps','median','p95','worst','script','p95','load']]
+  const rows=[['chapter','','s','city s','fps','median','p95','worst','script','p95','load']]
   for(const r of results){
     const f=r.frames??{}
-    rows.push([r.name,r.verdict,r.seconds,f.fps,f.median,f.p95,f.worst,f.script,f.scriptP95,r.busy.join(' to ')])
+    rows.push([r.name,r.verdict,r.seconds,f.city,f.fps,f.median,f.p95,f.worst,f.script,f.scriptP95,r.busy.join(' to ')])
   }
   const busy=results.flatMap(r=>r.busy),threads=availableParallelism(),count=v=>results.filter(r=>r.verdict===v).length
   return ['',browser+'  |  '+options.file,table(rows,['left','left']),'',
