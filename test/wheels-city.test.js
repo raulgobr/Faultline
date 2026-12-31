@@ -4,7 +4,7 @@ import {Physics} from '../src/game/physics.js'
 import {board,alight,nearest} from '../src/game/pilot.js'
 import {EDGE,rot,vec} from '../src/game/common.js'
 import {heap} from '../src/game/ruins.js'
-import {atTheWheel,flat,stand,town,upright} from './helpers/wheels.js'
+import {atTheWheel,flat,launch,stand,town,upright} from './helpers/wheels.js'
 
 await Physics.ready()
 
@@ -96,6 +96,20 @@ test('whoever gets out leaves an ordinary car that rolls on and then stands in t
   assert.ok(player.craft.speed>8)
 })
 
+// A vehicle of the city whose crew has got out, on a free stretch of road.
+function atTheWheelOf(world,kind,{x=3,z=150}={}){
+  const {arena,player}=world,u=arena.response.deploy(kind,vec(x,1.7,z))
+  assert.ok(u,kind)
+  Object.assign(u.p,{x,y:u.s.y*.5+.03,z})
+  u.q.copy(rot(0,0))
+  u.body.setTranslation(u.p,true)
+  u.body.setRotation(u.q,true)
+  arena.crowd.deployed.add(u)
+  stand(player,u)
+  arena.time+=1
+  assert.ok(board(arena,player)&&player.craft.obj===u,'in the '+kind)
+  return u
+}
 test('a police car is free once its crew has got out, and is lost to the response',t=>{
   const world=town(t,{response:true,crowd:true}),{arena,player}=world,{response,crowd}=arena
   const u=response.deploy('patrol',vec(3,1.7,150))
@@ -192,4 +206,27 @@ test('a car pushes another one out of its way from a standstill',t=>{
   world.run(5,'KeyW')
   assert.ok(other.p.distanceTo(from)>8,`moved it ${other.p.distanceTo(from)} m`)
   assert.ok(car.p.z<192&&craft.hp>craft.maxHp*.8,`${car.p.z}, ${craft.hp}`)
+})
+
+// Somebody who stands in the way and does not look.
+function inTheWay(world,car,metres){
+  const a=world.arena.crowd.add(ahead(car,metres,.3).setY(.02))
+  a.trait=0
+  a.wait=a.recover=9
+  return a
+}
+for(const kind of ['suv','patrol'])test(`a slow ${kind} knocks somebody over, a fast one kills, and it costs the car a little`,t=>{
+  const world=town(t,{crowd:true,response:kind==='patrol'}),{arena,player}=world
+  const car=kind==='suv'?atTheWheel(world,kind,{z:200}):atTheWheelOf(world,kind,{z:200}),{craft}=player
+  const slow=inTheWay(world,car,7)
+  launch(car,5)
+  world.run(1.2,'')
+  assert.ok(!slow.dead&&(slow.injury?.down||slow.down>0),'down, but alive')
+  const hp=craft.hp,fast=inTheWay(world,car,12)
+  launch(car,17)
+  const from=fast.p.clone()
+  world.run(1.4,'')
+  assert.ok(fast.dead&&fast.ragdoll,'with a body of joints')
+  assert.ok(fast.p.distanceTo(from)>5,`carried ${fast.p.distanceTo(from)} m`)
+  assert.ok(craft.hp<hp&&craft.hp>hp*.9,`${craft.hp} of ${hp}`)
 })

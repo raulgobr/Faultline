@@ -5,6 +5,9 @@ export const CENTRAL={left:-EDGE,right:EDGE,top:-EDGE,bottom:EDGE}
 export const NORTH={left:-124,right:236,top:-740,bottom:-462}
 export const WEST_PAD={left:-476,right:-462,top:34,bottom:78}
 export const EAST_PAD={left:462,right:476,top:-78,bottom:-34}
+// Outside of these limits only the roads to the far shore can be driven on.
+export const OUTER_ROADS=[{left:-650,right:WEST_PAD.left,top:34,bottom:78},{left:EAST_PAD.right,right:650,top:-78,bottom:-34},
+  {left:45.5,right:66.5,top:-906,bottom:NORTH.top}]
 export const WORLD={left:WEST_PAD.left,right:EAST_PAD.right,top:NORTH.top,bottom:EDGE}
 // The player and the boats may also go out on the water south of the island, up
 // to the piers of the far shore.

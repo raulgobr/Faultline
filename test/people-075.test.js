@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {vec,ID} from '../src/game/common.js'
 import {Crowd} from '../src/game/crowd.js'
 import {Physics} from '../src/game/physics.js'
+import {MOVING} from '../src/game/falls.js'
 import {Score} from '../src/game/score.js'
 import {personMeshes,partChannel} from '../src/game/geometry.js'
 import {pedestrianHead} from '../src/game/crowd-model.js'
@@ -82,7 +83,7 @@ test('PEO-01 the fine contact test matches the projected gait at four phases',()
     assert.ok(mask.some(Boolean)&&empty===0&&miss===0,'phase '+phase+' empty '+empty+' missed '+miss)
   }
 })
-test('PEO-02 the ranged fall and full melee pool preserve the gait through contact',()=>{
+test('PEO-02 a fall and a full pool of falling bodies preserve the gait through contact',()=>{
   for(const mode of ['stand','run','turn','overflow']){
     const {crowd:c,a}=fixture()
     if(mode!=='stand')run(a)
@@ -91,11 +92,12 @@ test('PEO-02 the ranged fall and full melee pool preserve the gait through conta
     const before=sample()
     const melee={weapon:'katana',variant:'slash'}
     if(mode==='overflow'){
-      for(let i=0;i<8;i++)c.kill(c.add(vec(i,.02,70)),vec(1,0,0),2.4,melee)
-      assert.equal(c.strikes.size,8)
+      for(let i=0;i<MOVING;i++)c.kill(c.add(vec(i%8,.02,70+Math.floor(i/8))),vec(1,0,0),2.4,melee)
+      assert.equal(c.falls.moving.size,MOVING)
     }
     c.kill(a,aim(0,1.05),3.8,mode==='overflow'?melee:{weapon:'auto'})
-    assert.ok(!a.impactBody&&a.fallPose)
+    // Without a free body of joints the script takes over from the same pose.
+    assert.ok(a.fallPose&&!!a.ragdoll===(mode!=='overflow'))
     const after=sample()
     assert.equal(after.length,before.length)
     for(const p of before)assert.ok(after.some(q=>p.distanceTo(q)<.05),mode)
@@ -111,7 +113,7 @@ test('PEO-03 a 12 cm solid stops both the sliding torso and the articulated fall
   for(const weapon of ['auto','axe']){
     const {crowd:c,a}=fixture(physics)
     c.kill(a,aim(0,1.05),3.8,{weapon})
-    for(let i=0;i<145;i++){
+    for(let i=0;i<360&&!a.settled;i++){
       c.settle(a,dt)
       const coat=c.build(view).find(torso)
       assert.ok(a.p.z>=19.41&&coat.p.z>=19.41,weapon+' at step '+i)
@@ -131,7 +133,7 @@ test('PEO-04 fading does not resize either fall rig and the actor is released at
     assert.equal(coat().s.x,width)
     assert.ok(partChannel(coat())>0&&partChannel(coat())<1)
     for(let i=0;i<31;i++)c.step(dt,eye)
-    assert.ok(!c.people.includes(a)&&!c.strikes.size&&!a.cells.length)
+    assert.ok(!c.people.includes(a)&&!c.falls.down.size&&!a.cells.length)
     assert.equal(arena.score.fatalities.civilian,1)
     assert.equal(arena.score.total,0)
   }
