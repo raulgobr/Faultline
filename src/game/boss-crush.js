@@ -1,9 +1,9 @@
 import R from '@dimforge/rapier3d-simd-compat'
-import {vec,clamp,H,UP,ID} from './common.js'
+import {vec,quat,clamp,H,UP,ID} from './common.js'
 import {onLand,WATER} from './world.js'
 import {fracture} from './structure.js'
 import {bridgeBlast} from './bridge-damage.js'
-import {squash} from './tank-ram.js'
+import {crushCar} from './tank-ram.js'
 import {groundAt} from './boss-walk.js'
 
 // What three hundred tonnes do to the city that they walk through: cars go flat under
@@ -17,7 +17,7 @@ const BITE=.36,RIP=2.9,BITES=90
 const FRAMES=.7                    // seconds between two blows at a steel structure
 const SCARED=62                    // metres in which people run from a footstep
 const RAMMED=1.2
-const FIXED={ground:true,ruin:true,tower:true,bridge:true,boat:true,boss:true,falling:true,section:true}
+const FIXED={ground:true,ruin:true,tower:true,bridge:true,boat:true,boss:true,falling:true,section:true,structure:true,train:true}
 
 const at=vec(),point=vec(),away=vec()
 const found=[]
@@ -69,7 +69,12 @@ function meetTraffic(boss,p,landing){
     }
     // It may blow up later. That is not the doing of the player either.
     car.unpaid=true
-    if(!squash(arena,car))arena.damageVehicle(car,point.copy(p).setY(car.p.y+car.s.y*.5),UP,1)
+    if(!car.active)arena.activate(car)
+    if(!crushCar(arena,car))arena.damageVehicle(car,point.copy(p).setY(car.p.y+car.s.y*.5),UP,1)
+    else if(car.body){
+      car.body.setLinvel(away.set(0,0,0),false)
+      car.body.setAngvel(away,false)
+    }
   }
   if(!landing)return
   const {response}=arena
@@ -98,6 +103,7 @@ export function tread(boss,leg){
   arena.emit('bossStep',at.clone(),wet?.6:1,UP,boss)
   if(wet)return
   for(const o of standing(boss,sole,point.copy(p).setY(p.y+1.3),ID))topple(arena,o,p)
+  breakSteel(boss,point.copy(p).setY(p.y+1.6),3.8,8)
   meetTraffic(boss,p,true)
   arena.crowd?.impact?.(p,PAD,9,p)
   arena.crowd?.nearby?.(p,SCARED,a=>{if(a.role==='civilian'&&!a.panic)arena.crowd.alarm?.(a,p,true)})
@@ -115,6 +121,7 @@ export function brush(boss){
   if(leg.ground.y<WATER-1)return
   at.set(0,-7,0).applyQuaternion(leg.shin.q).add(leg.shin.p)
   for(const o of standing(boss,limb,at,leg.shin.q))topple(arena,o,leg.ground)
+  breakSteel(boss,at,3.4,8)
   if(leg.planted)meetTraffic(boss,leg.ground,false)
 }
 const inside=vec()
@@ -176,26 +183,37 @@ export function gnaw(boss){
   }
 }
 // Cranes, tracks and tanks break by their own rules. See steelwork.js.
-function meetSteel(boss){
-  const {arena,model:{hull}}=boss,steel=arena.structures
-  if(!steel?.near?.(hull.p,4).length)return
-  steel.blast?.(at.copy(hull.p),9,1.2,hull)
+function breakSteel(boss,p,radius,strength){
+  const steel=boss.arena.structures
+  if(steel?.near(p,radius).length)steel.blast(p.clone(),radius,strength,boss.model.hull)
+}
+const turn=quat()
+const covers=(car,p,play)=>{
+  inside.subVectors(p,car.p).applyQuaternion(turn.copy(car.q).conjugate())
+  return Math.abs(inside.x)<car.s.x*.5+play&&Math.abs(inside.y)<car.s.y*.5+play&&Math.abs(inside.z)<car.s.z*.5+play
+}
+// The leg that stands in the way of a car, or the hull while it kneels.
+function inTheWay({legs,hull},car){
+  for(const {knee,ankle,shin} of legs){
+    const share=clamp((knee.y-car.p.y)/Math.max(.1,knee.y-ankle.y),0,1)
+    if(covers(car,point.lerpVectors(knee,ankle,share),1.1))return shin
+  }
+  return covers(car,hull.p,2.6)?hull:null
 }
 // A train at full speed does not stop for it either. Both regret it.
 export function meetTrains(boss){
-  const {arena,model}=boss
-  for(const train of arena.train?.trains??[]){
-    for(const car of train.cars??[]){
-      const pace=car.v?.length?.()??Math.abs(train.speed??0)
-      if(pace<6||car.body?.isDynamic?.()||arena.time<(boss.rammedAt??0))continue
-      const o=model.bodies.find(a=>a.zone!=='foot'&&a.p.distanceToSquared(car.p)<(a.zone==='hull'?64:20))
-      if(!o)continue
-      boss.rammedAt=arena.time+RAMMED
-      arena.train.derail?.(train,car)
-      arena.emit('impact',car.p.clone(),6,UP)
-      boss.struck(o,car.p,clamp(pace*pace*4,300,1500),UP,null,true)
-      return
-    }
+  const {arena,model}=boss,line=arena.train
+  if(!line||arena.time<boss.rammedAt)return
+  for(const {v,cars} of line.trains)if(Math.abs(v)>6)for(const car of cars){
+    if(!car.rail||car.p.distanceToSquared(boss.p)>400)continue
+    const o=inTheWay(model,car)
+    if(!o)continue
+    boss.rammedAt=arena.time+RAMMED
+    arena.emit('impact',car.p.clone(),6,UP)
+    boss.struck(o,car.p,clamp(v*v*4,300,1500),UP,null,true)
+    away.subVectors(car.p,o.p).setY(0).setLength(car.mass*5).y=car.mass*2
+    line.push(car,away.clone(),car.p.clone())
+    return
   }
 }
 
@@ -203,7 +221,7 @@ export function crush(boss){
   const {arena}=boss,t=arena.time
   if(t>=boss.surveyAt){boss.surveyAt=t+SURVEY;survey(boss)}
   if(t>=boss.sweepAt){boss.sweepAt=t+SWEEP;brush(boss);meetTrains(boss)}
-  if(t>=boss.steelAt){boss.steelAt=t+FRAMES;meetSteel(boss)}
+  if(t>=boss.steelAt){boss.steelAt=t+FRAMES;breakSteel(boss,boss.model.hull.p,6,5)}
   gnaw(boss)
   pushPlayer(boss)
 }

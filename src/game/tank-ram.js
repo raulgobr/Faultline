@@ -97,22 +97,11 @@ function finish(arena,car,s){
   writeOff(arena,car)
 }
 
-// Something far heavier has come down on a car.
+// Something far heavier has come down on a car. Returns whether it is flat now.
 export function crushCar(arena,car){
-  if(car.squeeze||!car.body||!flat(car)||car===arena.held||car===arena.physics.driven)return
-  yieldTo(arena,car)
-  flatten(arena,car,1)
-}
-// Something far heavier than a tank steps on it, see boss-crush.js. Returns whether
-// it was low and light enough to go flat.
-export function squash(arena,car){
-  if(!flat(car)||car===arena.held)return false
-  if(!car.active)arena.activate(car)
-  if(!car.body)return false
+  if(!car.body||!flat(car)||car===arena.held||car===arena.physics.driven)return false
   if(!car.squeeze)yieldTo(arena,car)
   flatten(arena,car,1)
-  car.body.setLinvel(push.set(0,0,0),false)
-  car.body.setAngvel(push,false)
   return true
 }
 
