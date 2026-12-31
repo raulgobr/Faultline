@@ -17,12 +17,14 @@ export class Hint{
     this.count=0
     this.marks=Array.from({length:MOST},()=>({p:vec(),q:ID,parts:null}))
     this.house=this.aimed=null
+    this.sight=0
   }
   look({eye,dir}){
     const {arena}=this,hit=arena.physics.ray(eye,dir,SIGHT,null,false)
     const house=hit?.obj?.kind==='tower'?hit.obj:arena.inside?.tower
     this.count=0
     this.house=this.aimed=null
+    this.sight=hit?.dist??SIGHT
     if(!house?.rows.length)return
     const f=hit?.obj===house&&hit.row?hit.row.f:clamp(Math.floor((eye.y-house.base)/H),0,house.rows.length-1)
     const row=house.rows[f],at=hit?.p??eye
