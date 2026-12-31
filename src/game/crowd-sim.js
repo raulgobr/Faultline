@@ -215,7 +215,7 @@ export class CrowdSim{
     if(a.injury)this.arena.score?.recovered?.(a)
     if(a.resident?.status==='active')
       this.occupants.status(a.resident,a.resident.detached?'displaced':'sheltered')
-    if(a.indoor)this.indoors--
+    if(a.indoor&&!a.dead)this.indoors--
     forget(this,a)
     this.unindex(a)
     this.armed.delete(a)
@@ -291,6 +291,8 @@ export class CrowdSim{
     }
     a.reactionPose=null
     a.dead=true
+    // Only the living take up a place in a house.
+    if(a.indoor)this.indoors--
     a.due=0
     forget(this,a)
     leave(this,a)

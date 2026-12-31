@@ -43,6 +43,9 @@ export function posture(tenant,eye,time,alarm,dt){
 }
 export const floorless=({b,f},bay)=>f>0&&!b.rows[f-1]?.tiles[bay]?.alive
 const gone=(s,bay)=>!s.row.tiles[bay]?.alive||floorless(s,bay)
+// Is the sofa still there on which this one sat? A piece of the storey, see
+// indoor-pieces.js, or in a storey without collision only its box.
+export const onSofa=({sofa,storey:s,bay})=>!!sofa&&!sofa.gone&&s.b.rows[s.f]===s.row&&!gone(s,sofa.bay??bay)
 // Nobody sits there before the storey is furnished.
 export const tenantsOf=(crowd,s)=>s.made?s.tenants??=settle(crowd.occupants,s):none
 // Is this one still in the room?
