@@ -99,21 +99,22 @@ const facts=()=>{
   return {level:r.level,units:r.units.length,driving:cars.filter(c=>c.speed&&!c.active&&!c.abandoned&&c.body).length,
     people:crowd.people.filter(a=>!a.dead).length,time:arena.time,changed:!!rules.choices.changed}
 }
-// How fast a fall gathers speed, in metres per second squared. Space takes off, and
-// whoever flies weighs nothing: only after F does the player drop.
+// How fast a fall gathers speed, in metres per second squared, from the height it takes:
+// the player falls by the clock on the wall, also when the city is slower than that.
+// Space takes off, and whoever flies weighs nothing: only after F does the player drop.
 async function pull(stage){
   const {hands}=stage
   const drop=()=>{
-    const {arena,player}=__tour.run()
-    return player.flying||player.grounded?null:{time:arena.time,speed:-player.velocity.y}
+    const {player}=__tour.run()
+    return player.flying||player.grounded?null:{y:player.eye.y,speed:-player.velocity.y}
   }
   await stage.reachGround()
   await hands.hold(['Space'],900)
   await hands.press('KeyF')
   const from=await stage.until(null,2,'F did not end the flight',drop)
-  const to=await stage.until(s=>s.time>from.time+.25,2,'The player landed too early',drop)
+  const to=await stage.until(s=>from.y-s.y>2,3,'The player landed too early',drop)
   await stage.reachGround()
-  return (to.speed-from.speed)/(to.time-from.time)
+  return (to.speed**2-from.speed**2)/(2*(from.y-to.y))
 }
 export async function sandbox(stage){
   const {hands}=stage
