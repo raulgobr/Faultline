@@ -95,7 +95,7 @@ Press **M** to go to any of them.
 | Move and boost | WASD and Shift |
 | Aim | Mouse or arrow keys |
 | Fire, strike or throw a held object | Left click or Enter |
-| Equip a weapon or power | 1–9 and 0, or mouse wheel |
+| Equip a weapon or power | 1–0, or mouse wheel |
 | Set off the charges | Y, one after the other. Hold it for all at once |
 | Missions, upgrades, sandbox | O, I, U. The same key or Esc goes back to the game |
 | Grab a vehicle, loose object or building panel, then throw it | Right click or E, then repeat |
@@ -158,6 +158,7 @@ Helicopters wait on the plaza, on the roof of the hospital in Northbank, at the 
 | Get in or out | X |
 | Next tool, hold for the tool wheel | Y |
 | Tool back or forward | LB and RB |
+| Flares in an aircraft | LB or RB |
 | Slow motion, charges, mask, lighting | Cross up, down, left, right |
 | Map and pause | Back and Start |
 
