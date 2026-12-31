@@ -490,7 +490,7 @@ export class Arena {
     this.emit('blast',p.clone(),radius,dir)
     const center = dir ? p.clone().addScaledVector(dir,radius*.32) : p
     this.shock(p,radius*1.72,1,source)
-    bridgeBlast(this,p,radius,hit)
+    bridgeBlast(this,p,radius,hit,false,source)
     boatBlast(this,p,radius,hit,projectile)
     const firstResidentID=this.crowd?.id
     this.openingImpact={p,radius:reach}
