@@ -78,7 +78,6 @@ export const armour={
     if(!rightHull(arena,u,dt,state)){
       craft.ground=rollHull(arena,u,controls,dt,state)
       ram(arena,u,craft.ground,controls.forward,!!controls.side,dt,state)
-      if(state.jolt){craft.jolt=state.jolt;state.jolt=0}
       raise(arena,craft,dt)
     }
     u.v.copy(u.body.linvel())
@@ -90,6 +89,10 @@ export const armour={
     u.viewDistance=craft.eye.distanceTo(u.p)
     workGuns(arena,player,craft,controls,dt)
     player.eye.copy(seats[u.kind]).applyQuaternion(u.q).add(u.p)
+    // What it cost to break a column, last of all: at zero the player is out of it.
+    const {jolt}=state
+    state.jolt=0
+    if(jolt)craft.strike(jolt,u.p.clone())
   },
   view(player,craft,view,arena){
     chase(arena,craft,view,cameras[craft.obj.kind])

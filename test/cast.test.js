@@ -1,0 +1,170 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {existsSync,readFileSync,statSync} from 'node:fs'
+import {stance,arm,shoulder,elbow,wrist} from '../src/game/crowd-pose.js'
+import {NEUTRAL} from '../src/game/crowd-manner.js'
+
+// The people of the game as data: src/assets/people.bin with people.json and
+// two pictures, built by tools/people/build.py.
+const folder=new URL('../src/assets/',import.meta.url)
+const people=JSON.parse(readFileSync(new URL('people.json',folder),'utf8'))
+const file=readFileSync(new URL('people.bin',folder))
+const data=new DataView(file.buffer,file.byteOffset,file.byteLength)
+const FINISH={painted:0,skin:1,hair:2,coat:3,trousers:4,shoes:5,eyes:6,gear:7}
+const ROLES=['civilian','officer','trooper','soldier','firefighter','medic']
+
+// One level of detail, unpacked. Positions in metres.
+function unpack({vertices:[at,count],indices:[from,length]}){
+  const out={count,p:[],finish:[],n:[],uv:[],bones:[],weights:[],index:[]}
+  for(let i=0;i<count;i++){
+    const o=at+i*24
+    out.p.push([0,2,4].map(k=>data.getInt16(o+k,true)/32767*2.2))
+    out.finish.push(data.getInt16(o+6,true))
+    out.n.push([8,9,10].map(k=>data.getInt8(o+k)/127))
+    out.uv.push([12,14].map(k=>data.getUint16(o+k,true)/65535))
+    out.bones.push([16,17,18,19].map(k=>data.getUint8(o+k)))
+    out.weights.push([20,21,22,23].map(k=>data.getUint8(o+k)))
+  }
+  for(let i=0;i<length;i++)out.index.push(data.getUint16(from+i*2,true))
+  return out
+}
+const models=people.models.map(m=>({...m,levels:m.lods.map(unpack)}))
+const every=visit=>{for(const m of models)m.levels.forEach((l,k)=>visit(l,k,m))}
+const range=(l,axis)=>l.p.reduce(([a,b],p)=>[Math.min(a,p[axis]),Math.max(b,p[axis])],[9,-9])
+
+test('the file holds what the list says and nothing else',()=>{
+  assert.equal(people.vertexBytes,24)
+  assert.equal(people.metres,2.2)
+  assert.equal(file.length,people.bytes)
+  let end=0
+  for(const m of people.models)for(const l of m.lods)for(const [key,bytes] of [['vertices',24],['indices',2]]){
+    const [at,count]=l[key]
+    assert.equal(at,end,m.name+' '+key)
+    assert.equal(at%4,0)
+    end=Math.ceil((at+count*bytes)/4)*4
+  }
+  assert.equal(end,file.length)
+})
+test('every model has three levels of about 5000, 1400 and 350 triangles',()=>{
+  every((l,k,m)=>{
+    const triangles=l.index.length/3,wanted=[5000,1400,350][k]
+    assert.ok(triangles>wanted*.6&&triangles<wanted*1.25,`${m.name} level ${k}: ${triangles}`)
+    assert.ok(l.count<triangles*.95,`${m.name} level ${k}: ${l.count} vertices for ${triangles} triangles`)
+  })
+})
+test('weights add up to 255 and name bones that exist',()=>{
+  assert.equal(people.bones.length,17)
+  every((l,k,m)=>{
+    for(let i=0;i<l.count;i++){
+      const sum=l.weights[i].reduce((a,b)=>a+b)
+      if(sum!==255||l.bones[i].some(b=>b>16))assert.fail(`${m.name} level ${k} vertex ${i}: ${l.weights[i]} on ${l.bones[i]}`)
+    }
+  })
+})
+test('indices stay inside, no triangle is degenerate and every vertex is used',()=>{
+  every((l,k,m)=>{
+    const used=new Uint8Array(l.count)
+    for(let i=0;i<l.index.length;i+=3){
+      const t=[0,1,2].map(j=>l.index[i+j])
+      if(t.some(v=>v>=l.count))assert.fail(`${m.name} level ${k}: index out of range`)
+      for(const v of t)used[v]=1
+      const [a,b,c]=t.map(v=>l.p[v]),u=b.map((x,j)=>x-a[j]),w=c.map((x,j)=>x-a[j])
+      const area=Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])/2
+      if(!(area>1e-9))assert.fail(`${m.name} level ${k} triangle ${i/3}: area ${area}`)
+    }
+    assert.ok(!used.includes(0),m.name)
+  })
+})
+test('people stand on the ground, 1.75 m tall, at every level',()=>{
+  every((l,k,m)=>{
+    const [low,high]=range(l,1)
+    assert.ok(Math.abs(low)<.012,`${m.name} level ${k} stands at ${low}`)
+    assert.ok(high>1.735&&high<1.87,`${m.name} level ${k} ends at ${high}`)
+    // Arms hang close to the body.
+    const [left,right]=range(l,0)
+    assert.ok(right<.42&&left>-.42,`${m.name} level ${k}: ${left} to ${right}`)
+  })
+})
+test('all levels of a model have the same outline',()=>{
+  every((l,k,m)=>{
+    for(const axis of [0,1,2]){
+      const a=range(m.levels[0],axis),b=range(l,axis)
+      assert.ok(Math.abs(a[0]-b[0])<.035&&Math.abs(a[1]-b[1])<.035,`${m.name} level ${k} axis ${axis}: ${b} instead of ${a}`)
+    }
+  })
+})
+test('joints are those of a person standing still in crowd-pose.js',()=>{
+  const a={role:'civilian',style:{size:1,manner:NEUTRAL},face:{x:0,z:1},speed:0,phase:0,panic:0}
+  const g=stance(a,a,{seed:0}),near=(p,q,name)=>assert.ok(p.every((x,i)=>Math.abs(x-q[i])<.002),`${name}: ${p} instead of ${q}`)
+  for(const m of people.models){
+    assert.equal(m.joints.length,17)
+    near(m.joints[0],[0,g.hip,0],m.name+' hips')
+    near(m.joints[3],[0,g.neckY,g.neckZ],m.name+' neck')
+    near(m.joints[4],[0,g.headY,g.headZ],m.name+' head')
+    for(const [s,first] of [[1,5],[-1,8]]){
+      arm(s,a,a.face,null,1,m.width);
+      [shoulder,elbow,wrist].forEach((p,i)=>near(m.joints[first+i],[p.x,p.y,p.z],`${m.name} arm ${s} ${i}`))
+    }
+    for(const [s,first] of [[1,11],[-1,14]]){
+      near(m.joints[first],[s*.09,g.hip,0],m.name+' hip')
+      near(m.joints[first+2],[s*.09,.091,0],m.name+' ankle')
+      const [hip,knee,foot]=m.joints.slice(first,first+3)
+      assert.ok(Math.abs(Math.hypot(...hip.map((x,i)=>x-knee[i]))-.437)<.002&&Math.abs(Math.hypot(...foot.map((x,i)=>x-knee[i]))-.437)<.002)
+      assert.ok(knee[2]>.03,'knees bend to the front')
+    }
+  }
+})
+test('left is +X and every limb is moved by its own bones',()=>{
+  every((l,k,m)=>{
+    for(let i=0;i<l.count;i++)for(let j=0;j<4;j++){
+      const bone=l.bones[i][j],x=l.p[i][0]
+      if(l.weights[i][j]<128||bone<5)continue
+      const left=[5,6,7,11,12,13].includes(bone)
+      if(left?x<-.03:x>.03)assert.fail(`${m.name} level ${k}: bone ${bone} at x=${x}`)
+    }
+  })
+})
+test('normals have unit length and point away from the body',()=>{
+  every((l,k,m)=>{
+    let out=0
+    for(let i=0;i<l.count;i++){
+      const n=l.n[i],length=Math.hypot(...n)
+      if(Math.abs(length-1)>.03)assert.fail(`${m.name} level ${k}: normal of length ${length}`)
+      const [a,b,c]=[0,1,2].map(j=>l.p[i][j]-[0,l.p[i][1],.02][j])
+      if(n[0]*a+n[1]*b+n[2]*c>0)out++
+    }
+    assert.ok(out/l.count>.6,`${m.name} level ${k}: ${out} of ${l.count}`)
+  })
+})
+test('near models have a face with eyes, hair or a hat, clothes and shoes',()=>{
+  for(const m of models){
+    const [near]=m.levels,has=f=>near.finish.some((x,i)=>x===f)
+    assert.ok(near.finish.every(f=>f>=0&&f<=7))
+    for(const f of ['skin','eyes','shoes'])assert.ok(has(FINISH[f]),m.name+' has no '+f)
+    assert.ok(has(FINISH.coat)||has(FINISH.painted)||has(FINISH.gear),m.name+' wears nothing')
+    const eyes=near.p.filter((p,i)=>near.finish[i]===FINISH.eyes)
+    for(const s of [1,-1])assert.ok(eyes.some(p=>p[0]*s>.02&&p[1]>1.58&&p[1]<1.7&&p[2]>.08),m.name+' misses an eye')
+  }
+})
+test('pictures exist, are 1024 pixels wide and the whole set stays small',()=>{
+  assert.ok(people.textures.length<=2)
+  let pictures=0
+  for(const name of people.textures){
+    const url=new URL(name,folder)
+    assert.ok(existsSync(url),name)
+    const bytes=readFileSync(url)
+    assert.equal(bytes.toString('latin1',0,4)+bytes.toString('latin1',8,12),'RIFFWEBP')
+    pictures+=statSync(url).size
+  }
+  assert.ok(pictures<700*1024,`pictures ${pictures}`)
+  assert.ok(pictures+file.length<3.15*1024*1024,`all together ${pictures+file.length}`)
+})
+test('the cast covers every role and both sexes, all with their own colours',()=>{
+  for(const m of people.models){
+    assert.ok(ROLES.includes(m.role),m.role)
+    assert.ok(['male','female'].includes(m.sex))
+    for(const key of ['skin','hair','coat','trousers','shoes'])assert.match(m.colors[key],/^#[0-9a-f]{6}$/)
+  }
+  assert.equal(new Set(people.models.map(m=>m.name)).size,people.models.length)
+  for(const sex of ['male','female'])assert.ok(people.models.some(m=>m.sex===sex))
+})

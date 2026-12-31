@@ -4,6 +4,8 @@ import {waterPoint} from './world.js'
 import {blame} from './score.js'
 import {headingOf} from './pilot-tools.js'
 import {armour} from './pilot-tank.js'
+import {wheels} from './pilot-car.js'
+import {helm} from './pilot-boat.js'
 
 // Vehicles that the player drives. This file lets them in and out, reads the
 // controls, knows what the crosshair points at and takes the hits. Everything
@@ -22,8 +24,8 @@ import {armour} from './pilot-tank.js'
 //   v         velocity, for sounds and for whoever leads a shot
 //   armed     the trigger belongs to the vehicle. Without it the tool in hand fires
 //   carry     share of its turning that the view follows: 1 for a car, 0 for a turret
-//   jolt      set by the handler: points of damage of a crash, taken after the step
 // The core keeps in it:
+//   strike    (amount,p,dir): damage that the handler finds by itself, like a crash
 //   eye       the camera of the last picture
 //   aim       {p,dist,obj}: the point under the crosshair and what is there
 // `arena.physics.driven` is the vehicle. Rays of the player start inside it and
@@ -31,9 +33,9 @@ import {armour} from './pilot-tank.js'
 
 export const handlers=[
   armour,
-  // helm (pilot-boat.js): boats and ships
+  helm,
 
-  // wheels (pilot-car.js): cars, trucks and buses
+  wheels
 ]
 
 const RANGE=420
@@ -87,6 +89,7 @@ export function board(arena,player){
   if(!craft)return false
   letGo(arena,player)
   player.craft=Object.assign(craft,{handler,obj,name,eye:player.eye.clone(),
+    strike:(amount,p,dir)=>strikeCraft(arena,player,amount,p,dir),
     aim:{p:player.eye.clone().addScaledVector(player.dir,60),dist:60,obj:null}})
   craft.throttle??=0
   craft.speed??=0
@@ -195,11 +198,6 @@ export function drive(arena,player,input,dt){
     takeAim(arena,player,craft)
     const before=craft.carry?headingOf(craft.obj.q):0
     craft.handler.step(arena,player,craft,controls,dt)
-    if(craft.jolt){
-      const {jolt}=craft
-      craft.jolt=0
-      strikeCraft(arena,player,jolt,craft.obj.p.clone())
-    }
     if(craft.carry&&player.craft===craft){
       const turn=headingOf(craft.obj.q)-before
       player.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*craft.carry

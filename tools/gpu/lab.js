@@ -97,16 +97,18 @@ function pose(eye,target,fov=63){
   camera.orient()
   return fov
 }
-function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,spot}){
+function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,spot,mask=0,parts=false}){
   const {arena,camera,fx,weapon}=run
   // Close-ups follow things that move: an eval step fills run.spots.
   if(spot)({eye,target}=run.spots[spot])
   pose(eye,target,fov)
   const view=camera.view({fov,quality})
   view.look=look
+  view.mask=mask
   view.aspect=canvas.width/canvas.height
   view.resetMotion=reset
   for(const car of arena.cars)updateCar(car,camera.eye,0)
+  view.people=parts?null:renderer.people.library
   arena.crowd.build(view)
   const hand=gun?weapon.update(dt,arena.time,view.aspect,camera,arena):null
   const effects=fx.build(arena,view,camera)
@@ -114,10 +116,14 @@ function draw({eye,target,fov=63,look='day',quality='high',gun=false,reset=true,
   renderer.render(arena,view,effects,hand)
 }
 async function shot(options){
-  const {w=1600,h=900,settle=32}=options
+  const {w=1600,h=900,settle=32,ramp,lead=0}=options
   size(w,h)
   // Temporal passes need several frames of the same view to converge.
-  for(let i=0;i<Math.max(1,settle);i++)draw({...options,reset:i===0})
+  // A ramp puts the mask on after `lead` frames, while the city goes on.
+  for(let i=0;i<Math.max(1,settle);i++){
+    if(ramp)tick(1)
+    draw({...options,reset:i===0,...ramp&&{mask:ramp[Math.max(0,Math.min(i-lead,ramp.length-1))]}})
+  }
   gl.finish()
   const error=gl.getError()
   const blob=await new Promise(done=>canvas.toBlob(done,options.type||'image/png',options.q||.92))
@@ -218,6 +224,8 @@ function inspect(){
 window.lab={
   ready:(async()=>{
     images=await loadArt()
+    // Plain bodies stand in while the models of tools/people are missing.
+    if(!images.people)images.people={...(await import('/test/helpers/people-body.js')).peopleBody(),pictures:[]}
     await Physics.ready()
     renderer=new Renderer(gl,images)
     reset()

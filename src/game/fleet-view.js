@@ -1,5 +1,6 @@
-import {courses} from './boats.js'
+import {vessels} from './boats.js'
 import {churn,eachAfloat} from './fleet-motion.js'
+import {HULLS} from './hull-mesh.js'
 import {displayed} from './motion.js'
 import {TAG} from './tracks.js'
 
@@ -18,7 +19,7 @@ const DOTS=330
 
 export class FleetView{
   constructor(){
-    const n=courses.length
+    const n=vessels.length
     this.places=new Float32Array(n*4)    // x, z, heading times the speed that made the wake
     this.turns=new Float32Array(n*4)     // attitude, zero when the card has nothing to draw
     this.heights=new Float32Array(n)     // of the water line
@@ -27,7 +28,7 @@ export class FleetView{
   }
   update(arena,view=null){
     const {places,turns,heights,strength}=this,boats=arena?.boats??none
-    for(let i=0;i<courses.length;i++){
+    for(let i=0;i<vessels.length;i++){
       const boat=boats[i],k=i*4
       strength[i]=turns[k]=turns[k+1]=turns[k+2]=turns[k+3]=0
       if(!boat||boat.gone)continue
@@ -84,7 +85,7 @@ function shadowModel(scene,{parts}){
   let model=casters.get(parts)
   if(!model){
     const list=parts.filter(a=>Math.min(a.s.x,a.s.y,a.s.z)>.35||a.solid)
-      .map(({p,q,s,shape})=>({p,q,s,shape:shape==='drum'?'drum':'box'}))
+      .map(({p,q,s,shape})=>({p,q,s,shape:shape==='drum'||HULLS[shape]?shape:'box'}))
     casters.set(parts,model=scene.model(list))
   }
   return model
