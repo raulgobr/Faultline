@@ -41,7 +41,7 @@ import {oldtown} from './area-oldtown.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,railnight} from './train.mjs'
-import {areaPier,wheelRun} from './area-pier.mjs'
+import {areaPier,wheelRun,pierBreak} from './area-pier.mjs'
 import {areaPower,areaPowerNear,powerFall,powerArc,powerLine} from './area-power.mjs'
 import {boss,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
@@ -154,7 +154,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
 export const groups={
   charges,chargehand,chargefall,chargeblow,
   night,nightfight,nightpower,nightshore,skylight,
-  areaPier,wheelRun,
+  areaPier,wheelRun,pierBreak,
   weather,
   flood,floodlook,
   lightning,
