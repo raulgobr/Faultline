@@ -4,6 +4,7 @@ import {Arena} from '../src/game/arena.js'
 import {Physics} from '../src/game/physics.js'
 import {floraShapes} from '../src/game/flora.js'
 import {wheels} from '../src/game/pilot-car.js'
+import {chase} from '../src/game/pilot-tools.js'
 import {armour} from '../src/game/pilot-tank.js'
 import {MAT,rot,vec} from '../src/game/common.js'
 
@@ -79,6 +80,37 @@ test('beside every tree of a street the picture is free of leaves, and the camer
     assert.ok(full<=1,`${kind}: ${full} of ${trees.length*2} pictures full of leaves`)
     assert.ok(far>sizes[kind].z*.5+3,`${kind}: ${far} m behind it`)
   }
+})
+
+test('however the head turns beside a wall and under trees, the camera stays out of a long hull',t=>{
+  const arena=city(t),trees=streetTrees(arena).filter((o,i)=>i%5===0)
+  const outside=(eye,{p,q,s})=>{
+    const {x,y,z}=eye.clone().sub(p).applyQuaternion(q.clone().invert())
+    return Math.max(Math.abs(x)-s.x*.5,Math.abs(y)-s.y*.5,Math.abs(z)-s.z*.5)
+  }
+  const hulls={
+    truck:[vec(2.5,3.2,8.1)],engine:[vec(2.6,3.3,9.4)],tank:[vec(3.6,2.5,7.9),{height:2.15,back:11,lift:1.15,reach:5.6}],
+    craft:[vec(6,3.4,26),{height:4.5,back:24,lift:3,reach:15}]
+  }
+  let low=0
+  for(const [kind,[s,frame]] of Object.entries(hulls))for(const tree of trees){
+    const side=Math.sign(tree.p.x),craft=vehicle('car',tree.p.x-side*(s.x*.5+1),tree.p.z-4*side,side>0?0:Math.PI)
+    craft.obj.s=s
+    craft.obj.p.y=s.y*.5+.18
+    // A few pictures the same way, then all at once another way.
+    const view={eye:vec(),q:null,age:dt}
+    for(let i=0;i<220;i++){
+      const turn=Math.floor(i/11)*2.4+i*.01,pitch=[-.1,-.7,.3,-.25][Math.floor(i/11)%4]
+      arena.time+=dt
+      view.q=rot(pitch,turn)
+      if(frame)chase(arena,craft,view,frame)
+      else wheels.view({yaw:turn,pitch},craft,view,arena)
+      if(i<30)continue
+      assert.ok(outside(view.eye,craft.obj)>.2,`${kind} at ${tree.p.z}: ${outside(view.eye,craft.obj)} m from the hull`)
+      if(craft.camera.room.lower>.3)low++
+    }
+  }
+  assert.ok(low>100,'it was low often enough to matter: '+low)
 })
 
 test('along the kerb the camera gives way to the trees smoothly, and in the open it stays where it was',t=>{

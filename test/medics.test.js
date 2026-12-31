@@ -310,3 +310,78 @@ test('MEDICS-22 nobody waits for the stretcher of an ambulance that is gone',()=
   assert.ok(crew.done&&!a.carried&&!a.partner&&!crew.lead.goal)
   assert.ok(s.run(140,()=>s.score.rescued)<Infinity&&!a.dead)
 })
+
+test('MEDICS-23 a bump down the street does not send them into cover, a heavy one does',()=>{
+  const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a),{u}=crew
+  const beside=vec(u.p.x-20,.5,u.p.z+18)
+  s.arena.emit('impact',beside,1.3)
+  s.run(.1)
+  assert.ok(!crew.hiding)
+  s.arena.emit('impact',beside,5)
+  s.run(.1)
+  assert.ok(crew.hiding)
+})
+
+test('MEDICS-24 an ambulance drives to somebody who can still be saved first',()=>{
+  const s=rescueScene()
+  // Five calls from one end of the block, and a single one from the other.
+  const gone=[88,90,92,94,96].map(z=>s.walker(8,z)),a=s.walker(8,36)
+  s.run(.2)
+  for(const b of gone)s.kill(b)
+  s.wound(a,true)
+  const {u}=onScene(s)
+  assert.ok(flat(u.p,a.p)<30,`${flat(u.p,a.p)}`)
+  assert.ok(s.run(120,()=>s.score.rescued)<Infinity&&!a.dead)
+})
+
+test('MEDICS-25 whoever lies on an abandoned stretcher gets help or gets up',()=>{
+  const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a)
+  assert.ok(s.run(60,()=>crew.job===crew.roll&&crew.rider===a)<Infinity)
+  s.kill(crew.mate)
+  s.run(60,()=>crew.done)
+  // Long after the last call the place is still on the list.
+  s.medics.sites.length=0
+  s.run(1)
+  assert.ok(s.medics.sites.some(q=>q.hurt===1&&flat(q.p,a.p)<30))
+  // Nobody can come.
+  s.medics.call=()=>false
+  assert.ok(s.run(150,()=>!a.carried)<Infinity)
+  assert.ok(s.run(12,()=>a.injury?.severity!==3&&a.down<=0)<Infinity&&!a.dead)
+})
+
+test('MEDICS-26 paramedics take over from a passer-by, and the patient waits for them',()=>{
+  const s=rescueScene(),a=s.walker(8,66)
+  s.run(.2)
+  s.wound(a,true)
+  assert.ok(s.run(30,()=>s.ambulances.length)<Infinity)
+  // On its way, but slower than anybody waits who thinks that nobody comes.
+  const [u]=s.ambulances,helper=s.walker(8.7,66.4)
+  u.aboard=true
+  a.partner=helper
+  helper.partner=a
+  helper.spot=a.p
+  s.run(42)
+  assert.ok(a.injury?.severity===3&&a.injury.treated&&a.down>0)
+  a.partner=helper
+  helper.partner=a
+  helper.spot=a.p
+  u.aboard=false
+  assert.ok(s.run(120,()=>s.score.rescued)<Infinity&&!a.dead&&!helper.partner)
+})
+
+test('MEDICS-27 an injured firefighter is bandaged and stays on duty',()=>{
+  const s=rescueScene(),u=s.response.deploy('engine',vec(8,0,66))
+  // Their own engine does not leave in the meantime.
+  const busy=()=>{u.age=0;s.response.alarm=s.arena.time}
+  assert.ok(s.run(40,()=>{busy();return u.crew?.length===2})<Infinity)
+  const [a]=u.crew
+  s.run(1)
+  s.wound(a)
+  let treated=0
+  assert.ok(s.run(60,()=>{
+    busy()
+    if(s.paramedics.some(m=>m.partner===a&&m.act===MOOD.TREATING&&flat(m.p,a.p)<1.4))treated++
+    return treated>200&&!a.partner
+  })<Infinity,`${treated}`)
+  assert.ok(a.role==='engine'&&a.unit===u&&a.limp<.4&&s.crowd.people.includes(a)&&s.score.rescued===0)
+})

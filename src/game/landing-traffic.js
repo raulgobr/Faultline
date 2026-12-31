@@ -1,6 +1,6 @@
 import {clamp} from './common.js'
 import {courseAt} from './boats.js'
-import {along} from './landing-course.js'
+import {THRUST,along,paceAt} from './landing-course.js'
 
 // Landing craft and the other boats keep clear of each other. Nearly every hull
 // follows a line that is known, so nobody has to guess where it will be. A
@@ -27,13 +27,16 @@ function between(a,b,one,two){
   return Math.hypot(dx+b.fx*t-a.fx*s,dz+b.fz*t-a.fz*s)-one.half-two.half
 }
 
-const onCourse=b=>b.course?.rate&&!b.free
-// Where a boat is `ahead` seconds from now, `clock` on its own course.
+// Seconds in which a dead hull loses its way, and where nobody meets it.
+const RUNS_ON=3.5,NOWHERE=1e6
+const onCourse=b=>!b.fall&&b.course?.rate&&!b.free
+// Where a boat is `ahead` seconds from now, `clock` on its own course. A wreck
+// is out of the way once the water has closed over it.
 function boatAt(b,ahead,clock,out){
   if(!onCourse(b)){
-    const still=b.moored?0:ahead
-    out.x=b.p.x+b.v.x*still
-    out.z=b.p.z+b.v.z*still
+    const {fall}=b,run=fall?RUNS_ON*(1-Math.exp(-ahead/RUNS_ON)):b.moored?0:ahead
+    out.x=fall&&b.age+ahead>fall.sinks?NOWHERE:b.p.x+b.v.x*run
+    out.z=b.p.z+b.v.z*run
     out.fx=Math.cos(b.yaw)
     out.fz=-Math.sin(b.yaw)
     return
@@ -44,6 +47,20 @@ function boatAt(b,ahead,clock,out){
   out.z=spot[1]+b.drift.z
   out.fx=spot[2]*k
   out.fz=spot[3]*k
+}
+
+// Follows a course second by second as sail() in landing-craft.js does: with
+// the bow or the stern first, at most `most` metres per second, less in a bend
+// and near the end. It sets out after `delay` seconds.
+function pilot(track,at,speed,most,delay,out){
+  let s=at,v=Math.min(speed,most)
+  return t=>{
+    if(t>delay){
+      v=Math.min(most,v+THRUST,paceAt(track,s))
+      s+=v
+    }
+    along(track,s,out)
+  }
 }
 
 // Everything afloat in the next half minute, second by second.
@@ -58,17 +75,18 @@ export function forecast(arena,self=null){
   }
   for(const o of arena.landings){
     if(o===self||!o.afloat)continue
-    const start=Math.max(0,o.castsOff-arena.time)
-    add(CRAFT,PLANNED,t=>along(o.track,o.at+Math.max(0,t-start)*o.most,there))
+    add(CRAFT,PLANNED,pilot(o.track,o.at,o.speed,o.most,Math.max(0,o.castsOff-arena.time),there))
   }
-  for(const b of arena.boats)if(b.afloat)add(outline(b),b.moored?ALONGSIDE:PLANNED,t=>boatAt(b,t,b.clock+t*b.way,there))
+  const boat=b=>add(outline(b),b.moored?ALONGSIDE:PLANNED,t=>boatAt(b,t,b.clock+t*b.way,there))
+  for(const b of arena.boats)if(b.afloat)boat(b)
+  for(const b of arena.hulks)if(!b.under)boat(b)
   return out
 }
-// Would a craft that casts off in `delay` seconds and runs at this pace meet
-// any of them? It moves along its course with the bow or the stern first.
-export function clashes(course,others,pace,delay=0){
+// Would a craft on this course meet any of them?
+export function clashes(course,others,most,delay=0,speed=most){
+  const move=pilot(course,0,speed,most,delay,here)
   if(others.length)for(let t=0;t<HORIZON;t++){
-    along(course,Math.max(0,t-delay)*pace,here)
+    move(t)
     for(const {poses,hull,room,reach} of others){
       const at=poses[t]
       if((here.x-at.x)**2+(here.z-at.z)**2<reach*reach&&between(here,at,CRAFT,hull)<room)return true
@@ -81,9 +99,9 @@ export function clashes(course,others,pace,delay=0){
 // two rates are those of sail() in fleet-motion.js.
 function blocks(o,b,stops){
   let {clock,way}=b
-  const hull=outline(b)
+  const hull=outline(b),move=pilot(o.track,o.at,o.speed,o.most,0,here)
   for(let t=0;t<AHEAD;t++){
-    along(o.track,o.at+t*o.most,here)
+    move(t)
     boatAt(b,t,clock,there)
     if(between(here,there,CRAFT,hull)<NARROW)return true
     way=stops?Math.max(.1,way-.16):Math.min(1,way+.2)
@@ -92,9 +110,10 @@ function blocks(o,b,stops){
   return false
 }
 function meets(a,b){
+  const one=pilot(a.track,a.at,a.speed,a.most,0,here),two=pilot(b.track,b.at,b.speed,b.most,0,there)
   for(let t=0;t<AHEAD;t++){
-    along(a.track,a.at+t*a.most,here)
-    along(b.track,b.at+t*b.most,there)
+    one(t)
+    two(t)
     if(between(here,there,CRAFT,CRAFT)<NARROW)return true
   }
   return false
@@ -102,13 +121,14 @@ function meets(a,b){
 // Metres within which boats matter at all, and tonnes from which a loose one
 // makes a landing craft wait.
 const SIGHT=260,HEAVY=30
+const near=(o,b)=>(b.p.x-o.p.x)**2+(b.p.z-o.p.z)**2<SIGHT*SIGHT
 // A boat waits if that helps, else the craft slows down. Of two craft it is
 // the one of lower `rank`, so that never both of them wait.
 export function giveWay(arena,o,rank){
   const {time}=arena
   let held=false
   for(const b of arena.boats){
-    if(!b.afloat||b.moored||(b.p.x-o.p.x)**2+(b.p.z-o.p.z)**2>SIGHT*SIGHT||!blocks(o,b,false))continue
+    if(!b.afloat||b.moored||!near(o,b)||!blocks(o,b,false))continue
     if(!onCourse(b)){
       // Somebody's ship is in the way and may stay there.
       if(b.mass>HEAVY)held=true
@@ -118,6 +138,7 @@ export function giveWay(arena,o,rank){
       b.rush=.1
     }
   }
+  for(const b of arena.hulks)if(!b.under&&near(o,b)&&blocks(o,b,false))held=true
   if(held)o.yields=time+.6
   o.heldSince=held?o.heldSince||time:0
   for(const b of arena.landings)if(b.afloat&&rank(o)<rank(b)&&meets(o,b))b.yields=time+.6

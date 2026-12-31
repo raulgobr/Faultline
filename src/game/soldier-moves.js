@@ -1,13 +1,15 @@
 import {clamp} from './common.js'
 import {MOOD,begin} from './crowd-mood.js'
 import {avoidFire} from './fire-avoidance.js'
-import {DUTY,flat,think} from './soldier-duty.js'
+import {DUTY,think} from './soldier-duty.js'
 import {carry,engage} from './soldier-fire.js'
+import {flat} from './soldier-march.js'
+import {within} from './soldier-rooms.js'
 
 // What a soldier does on every step: where he goes, how low he keeps, and where
 // his rifle points. What for is decided in soldier-duty.js.
-const {JUMP,SETTLE,RUN,HIDE,PEEK,OPEN,TRAVEL,AID,SEARCH,FLEE,DOOR}=DUTY
-const PACES={[RUN]:4.7,[HIDE]:2.4,[PEEK]:2.6,[TRAVEL]:4,[AID]:4.6,[SEARCH]:2.3,[FLEE]:5.3,[DOOR]:3.6}
+const {JUMP,SETTLE,RUN,HIDE,PEEK,OPEN,TRAVEL,AID,SEARCH,FLEE,DOOR,STORM}=DUTY
+const PACES={[RUN]:4.7,[HIDE]:2.4,[PEEK]:2.6,[TRAVEL]:4,[AID]:4.6,[SEARCH]:2.3,[FLEE]:5.3,[DOOR]:3.6,[STORM]:2.7}
 const CATCH_UP=4.4,FASTEST=5.4
 const THINK=.26,BESIDE=1.15
 
@@ -38,7 +40,8 @@ function follow(a,s){
   if(!s.steps)return
   if(s.step<s.steps-1&&flat(a.p,s.way[s.step])<.5)s.step++
   s.goal.copy(s.way[s.step])
-  s.onward=s.step<s.steps-1?cornering(a.p,s.goal,s.way[s.step+1]):0
+  // A way around something ends in the middle of a street, and he goes on.
+  s.onward=s.step<s.steps-1?cornering(a.p,s.goal,s.way[s.step+1]):s.duty===TRAVEL||s.duty===SEARCH?CORNER:0
 }
 const steady=(value,wanted,rate)=>value+clamp(wanted-value,-rate,rate)
 function posture(a,dt,crouch,prone=0,lean=0){
@@ -50,10 +53,11 @@ function posture(a,dt,crouch,prone=0,lean=0){
 function hiding(army,a,s,eye,dt,wish){
   const {post}=s,{threat}=army
   s.goal.copy(post.hide)
-  walk(a,s,wish)
+  const there=walk(a,s,wish)<.3
   // Behind a wall he stands, behind anything lower he kneels.
   posture(a,dt,post.tall&&!s.reloadUntil?.12:1)
-  if(s.sees&&!s.reloadUntil)engage(army,a,s,eye,dt)
+  // What he saw a moment ago is no longer in front of the muzzle on the way back.
+  if(there&&s.sees&&!s.reloadUntil)engage(army,a,s,eye,dt)
   else carry(a,s,threat.x-a.p.x,threat.z-a.p.z,dt,s.reloadUntil?null:-.34)
 }
 function peeking(army,a,s,eye,dt,wish){
@@ -110,12 +114,32 @@ function searching(army,a,s,eye,dt,wish){
   const angle=Math.atan2(threat.x-a.p.x,threat.z-a.p.z)+Math.sin(s.now*1.3+a.trait*9)*1.1
   carry(a,s,Math.sin(angle),Math.cos(angle),dt,-.05)
 }
+// From door to door inside a building. The first man of a pair kneels, so that
+// the second one can fire over him.
+function storming(army,a,s,eye,dt,wish){
+  const {threat}=army,still=walk(a,s,wish)<.3
+  if(s.sees&&!s.reloadUntil&&!s.steps){
+    posture(a,dt,s.index&1?.08:1)
+    engage(army,a,s,eye,dt)
+    return
+  }
+  posture(a,dt,s.reloadUntil?1:.12)
+  if(!still)carry(a,s,wish.x,wish.z,dt,-.06)
+  else{
+    const angle=Math.atan2(threat.x-a.p.x,threat.z-a.p.z)+Math.sin(s.now*2.6+a.trait*9)*.8
+    carry(a,s,Math.sin(angle),Math.cos(angle),dt,s.reloadUntil?null:-.06)
+  }
+}
 const acts={[JUMP]:waiting,[SETTLE]:waiting,[HIDE]:hiding,[PEEK]:peeking,[OPEN]:exposed,[AID]:aiding,
-  [RUN]:moving,[TRAVEL]:moving,[FLEE]:moving,[SEARCH]:searching,[DOOR]:searching}
+  [RUN]:moving,[TRAVEL]:moving,[FLEE]:moving,[SEARCH]:searching,[DOOR]:searching,[STORM]:storming}
 
 export function maneuver(army,a,eye,dt,wish){
   const s=a.soldier,{crowd}=army
   s.now=crowd.time
+  if(s.inside&&!a.indoor&&within(s.inside,a.p)){
+    a.indoor=s.inside
+    crowd.indoors++
+  }
   if(s.now>=s.thinkAt){
     s.thinkAt=s.now+THINK*(.8+.4*a.trait)
     think(army,a,s)

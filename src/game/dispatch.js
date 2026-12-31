@@ -426,7 +426,9 @@ export function driveUnit(arena,u,dt) {
   if(push)swingOut(r,near,push)
   if(!push&&bypass(u,r,near,gap,remaining-r.merge))gap=Infinity
   else if(underway)gap+=leadRun(r,gap)
-  const room=Math.min(gap,remaining,r.skid?Infinity:footRoom(arena,u,r),r.decks?.length?deckRoom(r):Infinity)
+  // Nobody drives on while people jump off the bed, see army-arrival.js.
+  const room=arena.time<u.holdUntil?0:
+    Math.min(gap,remaining,r.skid?Infinity:footRoom(arena,u,r),r.decks?.length?deckRoom(r):Infinity)
   let target=Math.min(underway?hurry(r,(u.due??0)+2-arena.time):r.cruise,Math.sqrt(2*r.brake*room))
   if(!underway&&r.travel<r.exit){
     const entry=Math.max(0,r.enter-r.travel)

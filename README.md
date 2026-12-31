@@ -7,12 +7,12 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 ## What is new in 0.10.0
 
 - **Drive what you find.** Stand beside a tank, a car or a ship and press **Z**, and press it again to get out. A tank flattens cars and breaks through walls. A panel shows the condition, the speed and whether the gun is loaded. All of it can be destroyed too, with you inside or not.
-- **Walk into the buildings.** Front doors open by themselves. Stairs lead from floor to floor, past furnished rooms, and out onto the roof.
+- **Walk into the buildings.** Front doors open by themselves, and broken windows and holes in the front are ways in as well. Stairs lead from floor to floor, past furnished rooms, and out onto the roof.
 - **See through the dust.** **N** puts on a mask that finds people, vehicles and fires in dust and smoke.
 - **A pump shotgun** on **9**. The closer the target, the worse the damage.
 - **Petrol stations** burn and blow up when you hit them.
 - **The army comes in trucks** at five stars, with soldiers who carry assault rifles. **Ambulances** bring paramedics who treat the injured and take them along.
-- **Nobody appears out of nowhere.** Police and army drive in over the bridges. When all three bridges are down, landing craft bring them over the water. You can sink those with everything on board.
+- **Nobody appears out of nowhere.** The harbour roads end in tunnels on the far shores. Police, army and the cars that replace lost ones come from there, over the bridges. When all three bridges are down, the army comes over the water in landing craft. You can sink those with everything on board.
 - **People look, move and fall like people.**
 
 ### Where to find it
@@ -22,9 +22,9 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 | Tanks | Two on the plaza below the start, one where Northbank Bridge reaches Northbank | **Z** beside it. A lost one is replaced after a while. |
 | Ships | At the south quay: a container ship, a coast guard cutter and a motor boat | **Z** from the quay takes the helm. |
 | Cars | Any street, parked or moving | **Z** beside it. Whoever sits in it gets out. |
-| Police cars, fire engines, army trucks, ambulances | Where their crew has left them | **Z** beside it. |
+| Police cars, fire engines, army trucks, ambulances | Where their crew has left them | **Z** beside it. **E** switches the siren on, and traffic makes way. An army truck only has a horn. |
 | Petrol stations | One on the south quay, one on the east quay, one on the Northbank promenade | Shoot a pump from a distance. |
-| Rooms and roofs | Any front door | Walk in and follow the stairs up. |
+| Rooms and roofs | Any front door, broken window or hole in a front | Walk in and follow the stairs up. |
 | All of it at a glance | The map | **M**. Vehicles that wait for you are blue squares, petrol stations yellow. |
 
 ## What was new in 0.9.0 and 0.8.0
@@ -86,6 +86,7 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 | Look and aim | Mouse |
 | Fire | Left click. A tank, an armored carrier and the coast guard cutter have a gun of their own. Anywhere else you fire your ranged weapons. Blades stay stowed |
 | Machine gun of a tank | E |
+| Horn of a car. Siren of a police car, fire engine or ambulance, on and off | E |
 | Handbrake of a car, horn of a ship | Space |
 | Get out | Z |
 
@@ -247,16 +248,16 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
 - `src/game/` holds the simulation and the rules. Its files are grouped by name:
   - Loop and player: `clock.js`, `performance.js`, `viewport.js`, `input.js`, `player.js`, `flight.js`, `navigation.js`, `settings.js`, `looks.js`, `next-run.js` (the city that waits behind the menu), `progress.js`, `card.js`.
-  - City: `arena.js`, `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js` (courses and hulls), `boat-damage.js`, `fleet-motion.js`, `fleet-view.js`, `flotsam.js`, `flora.js`, `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `far-*.js`.
+  - City: `arena.js`, `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js` (courses and hulls), `boat-damage.js`, `hull-mesh.js`, `fleet-motion.js`, `fleet-view.js`, `flotsam.js`, `flora.js`, `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `vessels.js` (ships at the quay), `outer-roads.js` (the tunnels), `far-*.js`.
   - Destruction: `structure.js`, `collapse.js`, `front.js`, `crush-front.js`, `block.js`, `snap.js`, `crumple.js`, `footing.js`, `spoil.js`, `debris.js`, `burial.js`, `physics.js`, `solver.js`, `column-impact.js`, `masonry.js`, `tower-parts.js`, `bearings.js`, `crush.js`, `fracture-detail.js`, `section-contact.js`, `pile-contact.js`, `roof-support.js`, `held-impact.js`, `meteor-roof.js`, `craters.js`, `crater-mesh.js`, `ruins.js`, `ruin-model.js`, `wreckage.js`, `rubble-impact.js`.
   - Bridges: `bridge-*.js`.
   - Driving: `pilot.js` (getting in and out, controls, hits), `pilot-tank.js`, `pilot-boat.js`, `pilot-car.js` (one file per family), `pilot-tools.js` (the camera behind a vehicle), `tank-*.js`, `wheel-drive.js`, `car-road.js`, `car-show.js`, `boat-handling.js`, `boat-contact.js`, `boat-crew.js`, `deck-gun.js`, `garage.js` and `army-post.js` (tanks that wait for you).
-  - Inside buildings: `floor-plan.js` (rooms, doors and stairs of a tower), `indoors.js`, `openings.js`, `stairs.js`, `furnish*.js`, `furniture*.js`, `room-*.js`.
+  - Inside buildings: `floor-plan.js` (rooms, doors and stairs of a tower), `indoors.js`, `openings.js`, `stairs.js`, `indoor-*.js` (damage inside), `window-holes.js` (ways in through a broken front), `wall-tear.js`, `ride.js` (falling along with a building), `tenants.js`, `furnish*.js`, `furniture*.js`, `room-*.js`.
   - Petrol stations: `petrol.js`, `petrol-lots.js` (where they stand), `petrol-model.js`.
-  - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `movers.js`, `fleet.js`.
-  - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `blood.js` (how people fall).
-  - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js`, `sighting.js`, `head-mesh.js`, `body-mesh.js`, `shotgun*.js`, `mask.js`.
-  - Pursuit: `response.js` (stars and units), `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medics.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
+  - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `newcomers.js` (cars that replace lost ones), `siren-lane.js`, `street-graph.js`, `route-legs.js`, `transit.js`, `wheel-hull.js`, `movers.js`, `fleet.js`.
+  - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `struggle.js`, `wounded.js`, `blood.js` (how people fall).
+  - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js`, `sighting.js`, `head-mesh.js`, `body-mesh.js`, `weapon-mesh.js`, `shotgun*.js`, `wall-bite.js`, `mask.js`.
+  - Pursuit: `response.js` (stars and units), `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software.js` and `software-materials.js` are the CPU fallback.
   - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes).

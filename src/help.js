@@ -40,6 +40,7 @@ const driving=[
   ['Look and aim',keys('Mouse')],
   ['Fire',keys('Left click')],
   ['Machine gun of a tank',keys('E')],
+  ['Horn or siren of a car',keys('E')],
   ["Handbrake / ship's horn",keys('Space')]
 ]
 const places=touch=>[
@@ -47,7 +48,7 @@ const places=touch=>[
   ['Ships','South quay'],
   ['Cars','Any street'],
   ['Petrol stations','Two quays, Northbank'],
-  ['Way in','Any front door'],
+  ['Way in','Doors, broken windows'],
   ['Way to the roof','Up the stairs'],
   ['Tanks, ships and petrol','On the map'+(touch?'':' '+keys('M'))]
 ]

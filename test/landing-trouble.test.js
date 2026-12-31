@@ -35,6 +35,40 @@ test('landing craft keep clear of each other and of the boats on their courses',
   assert.ok(least>2,`nearest hulls ${least.toFixed(1)} m apart`)
 })
 
+// Hulls that are still going down, as metres from a craft.
+const wrecks=(arena,craft)=>{
+  let least=Infinity
+  return {get least(){return least},watch(){
+    if(craft.afloat)for(const b of arena.hulks)if(!b.under)least=Math.min(least,between(craft,b))
+  }}
+}
+const sink=(arena,craft)=>{for(let i=0;i<5&&craft.afloat;i++)arena.blast(craft.p.clone().setY(0),9.6)}
+
+test('a craft that is called while another one goes down does not set out into the wreck',t=>{
+  const {arena,run,call}=harborRun(t),lost=call('tank'),[first]=arena.landings
+  run(3)
+  sink(arena,first)
+  run(1)
+  const unit=call('tank'),craft=unit.aboard,water=wrecks(arena,craft)
+  assert.ok(lost.hp<=0&&!first.afloat&&craft.afloat)
+  assert.ok(run(40,()=>{water.watch();return !unit.aboard}))
+  assert.ok(water.least>4&&water.least<Infinity,`${water.least.toFixed(1)} m from the wreck`)
+  assert.ok(craft.hp===craft.maxHp&&unit.hp===unit.maxHp)
+})
+
+test('a craft waits for a wreck that goes down ahead of it',t=>{
+  const {arena,run,call}=harborRun(t),ahead=call('tank').aboard
+  run(9)
+  // Both on one course, 60 metres apart.
+  const unit=call('tank'),craft=unit.aboard,{track,slip,stage,yaw,at}=ahead,water=wrecks(arena,craft)
+  Object.assign(craft,{track,slip,stage,yaw,at:at-60})
+  assert.ok(craft!==ahead&&craft.at>0)
+  sink(arena,ahead)
+  assert.ok(run(60,()=>{water.watch();return !unit.aboard}))
+  assert.ok(water.least>2&&water.least<60,`${water.least.toFixed(1)} m from the wreck`)
+  assert.ok(craft.hp===craft.maxHp&&unit.hp===unit.maxHp)
+})
+
 test('a craft whose slip is blocked under way lands its cargo at another one',t=>{
   const {arena,player,run,call}=harborRun(t),unit=call('apc'),[craft]=arena.landings,first=craft.slip
   run(4)

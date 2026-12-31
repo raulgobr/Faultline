@@ -91,7 +91,8 @@ test('a fast boat throws spray, a slow one and a ship at rest do not',t=>{
 test('a landing craft can be rammed, and both pay for it',t=>{
   const {arena,run,board}=harbour(t),ship=board(FREIGHTER),tank=buildUnit('tank')
   moveTo(ship,-360,-300,0)
-  arena.response={player:arena.trafficGrid.player,level:0,units:[],step(){}}
+  // Without a star the craft would turn round with its tank.
+  arena.response={player:arena.trafficGrid.player,level:2,units:[],step(){}}
   assert.ok(ferryOver(arena,Object.assign(tank,{hp:100,p:vec(),q:quat()}),vec(0,0,150)))
   const [craft]=arena.landings
   run(4)
