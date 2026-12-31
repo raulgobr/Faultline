@@ -37,11 +37,11 @@ import {oldtown} from './area-oldtown.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,derail} from './train.mjs'
+import {quake,tornado,waterspout} from './quake.mjs'
 import {areaPier,wheelRun,pierBreak} from './area-pier.mjs'
 import {areaPower,areaPowerNear,powerFall,powerArc,powerLine} from './area-power.mjs'
 import {boss,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs'
 import {missions} from './missions.mjs'
-import {quake,tornado,waterspout} from './quake.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full

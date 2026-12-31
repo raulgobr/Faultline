@@ -5,7 +5,7 @@
 // no pattern swims over a wall. Shadow views sway along, or the walls would
 // fall into their own shadow.
 export const BLOCKS=8
-const LEAN=.0115                   // metres to the side per metre of height, at full strength
+const LEAN=.016                    // metres to the side per metre of height, at full strength
 
 export const tremorGLSL=`
 uniform vec4 quake;       // strength, seconds, first block of the window in x and z
