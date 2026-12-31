@@ -14,6 +14,9 @@ import {recoverContact} from './outcomes.js'
 import {Occupants} from './occupants.js'
 import {Sightlines} from './occlusion.js'
 import {pavement,fillSidewalks,quayLoops,overlaps,playerPath} from './crowd-routing.js'
+import {shoreWalks} from './crowd-shores.js'
+import {quartersOf} from './crowd-folk.js'
+import {Sleep} from './crowd-sleep.js'
 import {captureWalk,propel,turnTo,stepOn,coast,underWay} from './crowd-motion.js'
 import {refreshBins,refreshLoose,avoid,constrain} from './crowd-avoid.js'
 import {RoadView} from './crowd-traffic.js'
@@ -53,6 +56,7 @@ export class CrowdSim{
     this.wardrobe=wardrobe
     this.rng=seeded(572993)
     this.northRoute=seeded(81357)
+    this.shoreRoute=seeded(40961)
     this.time=0
     this.dt=1/60
     this.tick=0
@@ -98,8 +102,11 @@ export class CrowdSim{
     this.blocks=blocks
     this.nodes=nodes
     this.populate(arena.city.expanded)
+    this.districts=shoreWalks(arena.city,{blocks,nodes})
+    this.quarters=quartersOf(nodes,this.districts)
     for(const a of this.people)underWay(a)
     this.smoke=new SmokeSight(this)
+    this.sleep=new Sleep(this)
     this.maxPeople=this.people.length+160
     this.evacuationLimit=this.maxPeople-32
   }
@@ -135,12 +142,12 @@ export class CrowdSim{
     return openNode(choices,p)||block&&openNode(this.nodes,p)||choices[0]
   }
   // A driver brings along the record they had in the car.
-  add(p,role='civilian',unit=null,rng=this.rng,record=null){
+  add(p,role='civilian',unit=null,rng=this.rng,record=null,trade=null){
     const a=record?adopt(record,this.clock):new Person(this.clock)
     a.p=p
     a.role=a.occupation=role
     a.unit=unit
-    a.style=this.wardrobe(role,rng)
+    a.style=this.wardrobe(role,rng,trade)
     a.dest=this.nearest(p)
     a.phase=TAU*rng()
     a.pace=1.13+.56*rng()
@@ -329,6 +336,7 @@ export class CrowdSim{
     let count=0
     // Residents exposed by this very blast are only tested for a direct hit.
     const reach=firstResidentID===null?radius*RING:radius
+    this.sleep.rouse(p,reach)
     this.nearby(p,reach,a=>{
       if(firstResidentID!==null&&(a.id<firstResidentID||!a.resident))return
       // A surface impact exposes the near side of a wall. End the probe
@@ -566,6 +574,7 @@ export class CrowdSim{
     this.hurry(this.arena)
     if(this.queue.length)this.release()
     this.deploy()
+    this.sleep.step(eye)
     this.advance(dt,eye,reach[detail])
   }
   advance(dt,eye,{near,far,drawn}){
