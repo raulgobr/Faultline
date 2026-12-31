@@ -18,6 +18,7 @@ export const airport=Object.assign([
   still('fire',[-112,3,640],[-96,5,592],60),
   still('runway',[-276,3,740],[-120,0,740],62),
   still('taxiway',[-40,2.2,692],[-150,3,680],62),
+  still('final',[-470,42,748],[-120,0,739],58),
   still('south',[90,60,800],[-20,0,620],66),
   still('west',[-300,70,720],[-120,0,590],64),
   still('east',[300,55,700],[150,0,580],64),
@@ -26,6 +27,8 @@ export const airport=Object.assign([
   still('garden',[36,2,512],[0,5,533],64),
   still('welcome',[57.8,1.9,456],[74,3,484],66),
   still('jets',[-236,3,652],[-250,2,618],66),
+  still('pads',[-100,3,664],[-100,2,636],66),
+  still('ramp',[42,1.7,560],[60,9,575],72),
   still('gear',[63,1.7,656],[56,2.4,640],60)
 ],{areas:['airport']})
 
@@ -37,12 +40,16 @@ const film=(name,eye,target,fov=60)=>still(name,eye,target,fov)
 export const airportFire=Object.assign([
   {tick:4},bolt('BREAKWATER AIR','wingR'),{tick:14},
   film('fire0',[92,7,668],[58,3,642]),{tick:40},
-  film('fire1',[92,7,668],[58,3,642]),bolt('BREAKWATER AIR','mid'),{tick:20},
+  film('fire1',[92,7,668],[58,3,642]),{tick:20},
   film('fire2',[92,7,668],[58,3,642]),{tick:70},
   film('fire3',[92,7,668],[58,3,642]),{tick:330},
   film('fire4',[92,7,668],[58,3,642]),film('fire4near',[74,2,654],[58,2,640],64),
   act(`const m=find('Control tower').ids.get('shaft1');structures.strike(m,m.maxHp+80,m.p.clone(),vec(.8,0,.6))`),{tick:70},
-  film('tower1',[4,3,650],[-46,20,596],70),{tick:80},
-  film('tower2',[4,3,650],[-46,14,596],70),{tick:300},
-  film('tower3',[4,3,650],[-40,6,600],70)
+  {tick:120},
+  film('tower1',[-20,3,664],[-48,22,596],72),{tick:100},
+  film('tower2',[-20,3,664],[-44,16,598],72),{tick:240},
+  film('tower3',[-20,3,664],[-34,5,606],72),
+  bolt('IRONSIDE CARGO','wingR'),{tick:45},
+  film('cargo1',[222,5,612],[194,4,642],66),{tick:300},
+  film('cargo2',[222,5,612],[194,3,642],66)
 ],{areas:['airport']})
