@@ -16,6 +16,9 @@ const oldNet=civilNet({expanded:true,bridges:[{k:0}]})
 // The middle of the lane of a car, and the way from there to its right.
 export const laneCentre=car=>lineOf(car.street)*PITCH+(car.axis?1:-1)*car.sign*laneOffset
 
+// Metres that a driver looks ahead at the most. The tiles that crossingRoom() and
+// nearbyCutouts() go through grow with the square of it, and with that of the speed.
+const SIGHT=240
 // Share the circular road cutouts between approach planning and traffic.
 // The street index uses bounds, the last braking probe uses the actual rim.
 const records=new WeakMap(),empty=[]
@@ -40,7 +43,7 @@ export function roadCutouts(field){
 
 export function nearbyCutouts(field,p,reach,into){
   if(!roadCutouts(field).length)return
-  const {bins,max}=records.get(field),r=reach+max
+  const {bins,max}=records.get(field),r=Math.min(SIGHT,reach)+max
   const left=Math.floor((p.x-r)/PITCH),right=Math.floor((p.x+r)/PITCH)
   const top=Math.floor((p.z-r)/PITCH),bottom=Math.floor((p.z+r)/PITCH)
   for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
@@ -463,7 +466,7 @@ export function crossingRoom(car,bins,fx,fz,brake,time=0){
   car.bystander=false
   if(!bins?.size)return Infinity
   const {p,velocity:v}=car,px=p.x,pz=p.z,half=car.s.z*.5
-  const look=v*v/(2*brake)+.6*v+half+4,front=half+1.2+v*time
+  const look=Math.min(SIGHT,v*v/(2*brake)+.6*v+half+4),front=half+1.2+Math.min(SIGHT,v*time)
   const turn=car.turn?.committed?car.turn:null
   const x=px+look*fx,z=pz+look*fz
   const pad=turn?look+3:Math.max(4,half+1.3)

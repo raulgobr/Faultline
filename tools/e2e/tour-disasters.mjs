@@ -75,15 +75,27 @@ async function worst(stage,kind,before){
     await stage.wait(5)
     await stage.shoot('water')
   }
-  if(kind==='tornado'){
-    const held=await stage.ask(()=>{
-      const {disasters}=__tour.run().arena
-      return disasters.run?.catch?.count??null
-    })
-    if(held!==null)stage.note(held+' things in the air')
-  }
+  if(kind==='tornado')await funnel(stage)
   const c=change(before,await stage.ask(()=>__tour.tally()))
   stage.note('at its height: '+told(c)+', '+c.afraid+' more are afraid')
+}
+// The whole of it, from a place in the air where no house stands before it.
+async function funnel(stage){
+  const {hands}=stage,held=await stage.ask(()=>__tour.run().arena.disasters.run?.catch?.count??null)
+  if(held!==null)stage.note(held+' things in the air')
+  const from=await stage.ask(()=>{
+    const p=__tour.run().arena.disasters.active?.p
+    if(!p)return null
+    for(const r of [140,110,180])for(let i=0;i<16;i++){
+      const x=p.x+Math.sin(i*Math.PI/8)*r,z=p.z+Math.cos(i*Math.PI/8)*r
+      if([12,30,60].every(y=>__tour.clear([x,70,z],[p.x,y,p.z],16)))return [x,z]
+    }
+    return null
+  })
+  if(!from)return stage.note('no free view of the funnel')
+  await hands.jumpTo(...from,'air')
+  await face(stage,'tornado')
+  await stage.shoot('funnel')
 }
 async function ending(stage,kind,{before,over,rest,start}){
   const {hands}=stage

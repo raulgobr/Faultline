@@ -25,3 +25,17 @@ const steps=[
   still('brewery',[655,2.2,-103],[640,15,-128],70)
 ]
 export const oldtown=Object.assign(steps,{areas:['oldtown']})
+
+// A closed row under fire: one bolt after the other into the same two houses, then
+// into those behind the next door. The street is south of it.
+const code=text=>({eval:`(()=>{const {arena}=run,row=arena.structures.list.filter(s=>s.name==='OLD TERRACE').sort((a,b)=>Math.hypot(a.p.x-540.5,a.p.z-40.4)-Math.hypot(b.p.x-540.5,b.p.z-40.4))[0];${text}})()`})
+const bolt=(x,y,z)=>code(`arena.blast(vec(${x},${y},${z}),9.65);return 1`)
+const left=code(`return {left:row.members.filter(m=>m.standing).map(m=>m.id).join(' '),hp:row.members.filter(m=>m.standing).map(m=>Math.round(m.hp)).join(' '),pieces:arena.structures.wrecks.size,rubble:arena.rubble.size}`)
+const across=name=>still(name,[556,2.4,68],[540,5,42],66)
+export const oldtownFall=Object.assign([
+  {tick:10},left,across('row-0'),
+  bolt(540.5,2.5,44.1),{tick:12},bolt(540.5,2.5,44.1),{tick:120},left,across('row-1'),
+  bolt(536,5,43),{tick:12},bolt(545,5,43),{tick:150},left,across('row-2'),
+  bolt(540.5,3,38),{tick:12},bolt(540.5,3,36),{tick:200},left,across('row-3'),
+  still('row-air',[556,22,66],[540,3,40],62)
+],{areas:['oldtown']})

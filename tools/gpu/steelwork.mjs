@@ -31,3 +31,17 @@ export const steelfire=Object.assign([
   ...film('fire',[50,240,120,12,20,50,120,300,500],yard),
   still('fire-after',[176,24,574],[212,4,528],58)
 ],{areas:['airport']})
+
+// What escapes from four boilers that are hit at the same moment.
+export const steelburst=Object.assign([
+  {eval:`(async()=>{
+    const {arena,player}=run,{part,rot,MAT}=await import('/src/game/common.js')
+    player.arrival=0
+    run.boilers=['steam','gas','dust','water'].map((burst,i)=>arena.structures.add({name:burst,category:'structure',x:i*13-19.5,z:700,members:[
+      {id:'shell',mass:14,burst,hollow:.12,parts:[part(0,5,0,4,10,4,0x9aa0a4,MAT.METAL,rot(),'barrel')],hulls:[{p:vec(0,5,0),s:vec(4,10,4),round:true}]}]}))
+    arena.physics.sync()
+    return run.boilers.map(b=>b.name)
+  })()`},{tick:4},
+  run(`for(const b of run.boilers)s.strike(b.members[0],900,vec(b.p.x,4.5,702),vec(0,0,-1));return s.wrecks.size`),
+  ...film('burst',[30,60,120],['',[0,6,738],[0,7,700],66])
+],{areas:['airport']})

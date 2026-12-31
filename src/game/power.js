@@ -124,8 +124,9 @@ export class Power{
   }
   fail(cells,p,seconds=cells.length>PATCHABLE?Infinity:PATCHED){
     const {outages,faults}=this,until=this.arena.time+seconds
-    // A storm that cuts the same line again and again is one outage.
-    const known=outages.find(o=>o.cells.length>=cells.length&&cells.every(c=>o.has.has(c)))
+    // A storm that cuts the same line again and again is one outage. A part of a larger
+    // one that stays dark for longer is one of its own, or all of it would wait for that.
+    const known=outages.find(o=>(o.until>=until||o.cells.length===cells.length)&&o.cells.length>=cells.length&&cells.every(c=>o.has.has(c)))
     if(known){
       known.until=Math.max(known.until,until)
       return known

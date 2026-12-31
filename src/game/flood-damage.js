@@ -3,7 +3,7 @@ import {breakTile} from './block.js'
 import {blame} from './score.js'
 
 // What the front breaks: panes and panels of the ground floors that face it, the
-// light steel in its way, and every fire that is low enough. A sound house loses
+// light steel in its way, and flames that lie in the street. A sound house loses
 // nothing that carries it, one that was close to falling may go.
 const SHOWN=210,BROKEN=125   // metres from the viewer for spray and for damage
 const LATE=5              // seconds after which nobody has seen it happen
@@ -78,16 +78,11 @@ export class Breach{
     if(lost.length)this.arena.wound(b,lost,vec(p.x,H*.45,p.z),'cut')
   }
 
-  // Flames below the surface. Burning floors only while somebody is close.
+  // Flames below the surface. Burning houses ask for the level themselves, see
+  // drown() in blaze-crews.js.
   quench(){
     const {arena,flood}=this
     for(const f of arena.fx?.fires??none)if(!f.submerged&&f.p&&flood.levelAt(f.p.x,f.p.z)>f.p.y)f.submerged=true
-    const blaze=arena.blaze
-    if(!blaze?.fires?.length||!blaze.close)return
-    for(let i=blaze.fires.length-1;i>=0;i--){
-      const fire=blaze.fires[i],{b}=fire
-      if(b?.rows.length&&fire.count&&fire.top!==undefined&&fire.top<1&&flood.levelAt(b.x,b.z)>1)blaze.close(fire)
-    }
   }
   // Light steel bends, heavy steel only shows marks.
   steel(){

@@ -59,6 +59,16 @@ test('no offer to get in with something in hand or while invisible, and none on 
   assert.equal(read('ride-prompt'),'')
 })
 
+test('nobody is asked to get in while shooting',t=>{
+  const {play,read}=open(t)
+  play({near:tank(),firing:true,time:30})
+  assert.equal(read('ride-prompt'),'')
+  play({firing:false,time:31})
+  assert.equal(read('ride-prompt'),'','the next shot may follow')
+  play({time:32})
+  assert.equal(read('ride-prompt'),'Z • Drive tank')
+})
+
 test('the way out is shown right after boarding, goes away, and comes back with the next vehicle',t=>{
   const {play,read}=open(t),first=tank()
   play({near:tank(),time:20})

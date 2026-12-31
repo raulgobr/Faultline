@@ -393,6 +393,13 @@ export function driveUnit(arena,u,dt) {
   const r=u.route
   // The deck of a landing craft carries whoever is aboard.
   if(dt<=0||!r||u.aboard)return
+  // What was knocked or swept off its way is a loose body, which the solver puts
+  // back where it lies in every step. The way between there and its route would
+  // count as speed, and the vehicle would look ahead for thousands of kilometres.
+  if(u.dislodged){
+    u.route=null
+    return
+  }
   // Remember this pose, so that the chassis can never pass through the player.
   const walker=arena.trafficGrid?.player
   if(walker&&!walker.vanished)walker.traffic?.watch(u,walker.eye)
