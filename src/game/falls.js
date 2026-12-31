@@ -3,6 +3,7 @@ import {Ragdoll,HIP,SHOULDER,CHEST,HEAD,ANKLE,axes} from './ragdoll.js'
 import {Ground,ashore} from './fall-ground.js'
 import {Reaction,PROPPED,RAISED} from './fall-reactions.js'
 import {CAUSES,prone,thrown} from './fall-causes.js'
+import {remember,sink} from './fall-rest.js'
 
 // Everybody who goes down near the player has a body of joints. This module
 // decides how a cause looks, keeps the number of moving bodies within limits
@@ -31,6 +32,8 @@ export class Fall{
     this.age=0
     this.turn=1
     this.gaze=null
+    // What carries it, and how it sinks down far away, see fall-rest.js.
+    this.rest=this.sinking=null
   }
 }
 
@@ -59,11 +62,25 @@ export class Falls{
     this.equip(a,f)
     return true
   }
+  // Somebody whose fall nobody calculates lies there all the same, see sink().
+  lay(a,sample,limb,side){
+    const f=this.bodies.pop()??new Fall()
+    f.body.begin(sample,a.face,a.style.width,0,0,0)
+    f.gaze=sample.gaze
+    f.rest=null
+    a.ragdoll=f
+    this.down.add(a)
+    sink(this.crowd,a,limb,side)
+    a.airborne=false
+    a.settled=true
+    a.v.set(0,0,0)
+  }
   equip(a,f){
     f.ground=(this.grounds.pop()??new Ground()).attach(this.crowd,a)
     f.reaction??=this.reactions.pop()??new Reaction()
     f.body.world=f.ground
     f.body.drive=f.reaction
+    if(f.sinking)f.sinking.t=1
     this.moving.add(a)
     a.settled=false
     a.due=0
@@ -175,6 +192,7 @@ export class Falls{
   }
   sleep(a){
     const f=a.ragdoll
+    if(f.ground)remember(this.crowd,a)
     f.body.rest()
     f.body.world=f.body.drive=null
     if(f.ground){f.ground.reset();this.grounds.push(f.ground);f.ground=null}

@@ -4,6 +4,7 @@ import {TILE,TileGrid,LiveGrid,tile,cell,sidewalks} from './crowd-grid.js'
 import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {slideBody} from './crowd-impact.js'
 import {Falls,NEAR} from './falls.js'
+import {watch} from './fall-rest.js'
 import {Blood} from './blood.js'
 import {suffer,leave} from './wounded.js'
 import {FallPose} from './crowd-model.js'
@@ -542,6 +543,7 @@ export class CrowdSim{
     bands.far=far**2
     const {people,tick,time}=this,seen=(drawn+8)**2
     let frightened=0,source
+    watch(this.falls,tick)
     for(let i=people.length-1;i>=0;i--){
       const a=people[i]
       if(a.due>tick)continue
