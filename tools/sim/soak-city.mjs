@@ -95,7 +95,7 @@ export class Game{
     this.map.releaseRun()
     this.guide.start(null)
     this.renderer.releaseRun()
-    this.sound.audio.pause()
+    this.sound.audio.releaseRun()
     arena?.dispose()
     this.arena=this.player=this.fx=this.device=null
   }
