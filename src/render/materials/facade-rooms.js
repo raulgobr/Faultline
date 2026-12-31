@@ -12,7 +12,16 @@ struct Room{
 
 // Radiance of a white surface in the shade of the street.
 vec3 streetShade(){
-  return mix(mix(vec3(.5,.62,.8),vec3(.42,.34,.3),climate.x),vec3(.6,.65,.7),climate.y);
+  vec3 day=mix(mix(vec3(.5,.62,.8),vec3(.42,.34,.3),climate.x),vec3(.6,.65,.7),climate.y);
+  return mix(day,vec3(.021,.020,.022),hour.x);
+}
+// How likely a room is lit at night. In an office block the floors of the
+// cleaners and of the late shift are lit from end to end, the others are dark
+// but for a lamp or two. At home everybody decides alone.
+float litAtNight(Site a){
+  float mood=hash12(vec2(a.lot*3.7,8.1)),floor_=hash12(vec2(a.lot*5.3+.7,a.level));
+  if(a.brick)return .30+.36*mood;
+  return floor_<.18+.44*mood?.92:.12+.2*mood;
 }
 Room roomOf(Site a,Layout l){
   Room r;
@@ -31,11 +40,13 @@ Room roomOf(Site a,Layout l){
   r.height=min(l.head+.14,3.62);
   float evening=max(climate.x,.8*climate.y);
   float chance=a.brick?mix(.14,.55,evening):mix(.52,.86,evening);
+  chance=mix(chance,litAtNight(a),nightTime());
   r.lit=step(hash12(r.key+11.7),chance)*(.65+.35*dice);
   if(a.damage>.5||a.released)r.lit=0.;
+  else r.lit*=mains(w.xz-N.xz*3.);
   float tone=hash12(r.key+23.1);
   // Lamps matter more as the street gets darker: people switch on the rest.
-  r.lamp=(1.+1.5*climate.x+.8*climate.y)*(a.brick?mix(vec3(1.25,.82,.42),vec3(1.1,.95,.74),tone*tone):mix(vec3(1.14,.97,.72),vec3(.95,1.,1.05),smoothstep(.2,.6,tone)));
+  r.lamp=(1.+1.5*climate.x+.8*climate.y)*mix(1.,.62,nightTime())*(a.brick?mix(vec3(1.25,.82,.42),vec3(1.1,.95,.74),tone*tone):mix(vec3(1.14,.97,.72),vec3(.95,1.,1.05),smoothstep(.2,.6,tone)));
   return r;
 }
 

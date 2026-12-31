@@ -145,7 +145,7 @@ export class IndoorLight{
   bind(p){p.tex('indoorMap',this.texture)}
   // `storeys` is a set of {b,f,lamps,version}. The rows of a storey are
   // written when it opens or breaks, the header when a lamp flickers.
-  update(storeys,time){
+  update(storeys,time,mains){
     if(!storeys?.size&&!this.entries.size)return
     let n=0,changed=false
     // Panes clear within half a second once the rooms behind them are there.
@@ -175,7 +175,7 @@ export class IndoorLight{
         e.levels=s.b.rows.length
         e.harm=lampHarm(s.b,s.f)
       }
-      const power=lampPower(s.b,s.f,time,e.harm)
+      const power=mains?.lit(s.b.x,s.b.z)===false?0:lampPower(s.b,s.f,time,e.harm)
       if(power!==e.power){e.power=power;changed=true}
       if(s.goods!==null)e.clear=Math.min(1,e.clear+step)
       this.open.set([s.b.index,s.f,e.clear,0],n++*4)
