@@ -1,3 +1,4 @@
+import {Floors} from './floors.js'
 import {vec,clamp} from './common.js'
 import {LANDS,landAt} from './world.js'
 
@@ -229,6 +230,7 @@ export class Craters{
     this.cellCount=0
     this.cellLimit=clamp(Math.floor(cellLimit),0,maxCells)
     this.layers=[]
+    this.floors=new Floors()
     this.land=new Map()
     this.foundations=(arena.city?.towers||[]).map(b=>({
       left:b.x-b.w*.5,right:b.x+b.w*.5,top:b.z-b.d*.5,bottom:b.z+b.d*.5
@@ -249,6 +251,7 @@ export class Craters{
     const surface=layer({left:p.x-w,right:p.x+w,top:p.z-d,bottom:p.z+d},c,p.y,s.y,this.physics)
     surface.outline=outline
     this.layers.push(surface)
+    this.floors.add(a,surface)
     return c
   }
   hit(p,radius,first=true){

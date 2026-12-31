@@ -1,6 +1,7 @@
 // Named cameras and scripted events shared by every capture.
 // Group: one fresh seeded city. Steps run in order.
 import {people} from './people.mjs'
+import {crowdWest,crowdEast,crowdSouth,crowdNight} from './crowd.mjs'
 import {skin} from './skin.mjs'
 import {gait} from './gait.mjs'
 import {fighter} from './fighter.mjs'
@@ -157,7 +158,7 @@ export const groups={
   rail,railnight,
   areaPier,wheelRun,
   wheels,garage,crowns,
-  land,horizon,airport,
+  land,horizon,crowdWest,crowdEast,crowdSouth,crowdNight,airport,
   docks,
   areaPower,areaPowerNear,powerFall,powerArc,
   fly,flyjet,
