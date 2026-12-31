@@ -1,10 +1,11 @@
 import R from '@dimforge/rapier3d-simd-compat'
-import { vec, quat, ID, H, EDGE, MAT, toVec, clamp } from './common.js'
+import { vec, quat, ID, H, EDGE, MAT, SHOT_OUT, toVec, clamp } from './common.js'
 import { Walker } from './walker.js'
 import { roofFeature } from './roof-support.js'
 import { deckCell } from './bridge-model.js'
 import { stepWorld, dropBody } from './solver.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
+import { emptyFrame } from './window-holes.js'
 import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
@@ -18,6 +19,8 @@ export const stepSize=1/60
 export const gravity=9.81
 // Surfaces closer than this after a step have been in contact during it.
 const contactGap=.02
+// Metres a second at which light rubble moves aside for the player.
+const SHOVE=3.5
 // Cars this close to the player keep a body to lean on, stand on or run into.
 const walkReach=6
 let initialized
@@ -214,8 +217,11 @@ export class Physics {
   }
   // Inner walls, stairs or furniture of an open tower: one more mesh, whose
   // members name the bay that carries them.
-  annex(b,items){
-    const c=this.scene.createCollider(shell(items))
+  // Bodies pass through what is `loose`, shots and the grab do not.
+  annex(b,items,loose=false){
+    const desc=shell(items)
+    if(loose)desc.setCollisionGroups(groups(CHIP,WORLD))
+    const c=this.scene.createCollider(desc)
     this.targets.set(c.handle,b)
     this.features.set(c.handle,{mesh:items,storeys:null})
     this.dirty=true
@@ -283,10 +289,13 @@ export class Physics {
     for(const row of b.rows){
       if(!passages||row.f===0)for(const tile of row.tiles)if(tile.alive){
         const gate=row.f===0&&gates.has(tile)
-        for(const part of tile.parts)if(!part.cosmetic){
+        for(const part of tile.parts)if(!part.cosmetic&&!part.splinter){
           if(part.solids)for(const geometry of part.solids)slabs.push({row,tile,part,geometry})
           else if(gate)slabs.push({row,tile,part})
-          else if(!passages)column(row,tile,part)
+          else if(passages)continue
+          // Whoever shoots the glass out of a window can climb through it.
+          else if(part.glassEdge===SHOT_OUT)for(const geometry of emptyFrame(part,b,row.f))facade.push({row,tile,part,geometry})
+          else column(row,tile,part)
         }
       }
       if(!row.scar){
@@ -570,12 +579,26 @@ export class Physics {
     const at=vec(eye.x,eye.y-.74,eye.z)
     // Indoors a walker keeps his feet on the stairs on the way down.
     const standing=this.walker.move(at,delta,this.walking,this.indoors&&this.walking&&delta.y<=0)
+    if(this.walker.touched.length)this.shoulder(at,delta)
     eye.set(at.x,at.y+.74,at.z)
     limitToLand(eye,this.harbor?BOUNDS:CENTRAL,1)
     const solid=!this.harbor||onLand(eye.x,eye.z)
     const ground=solid?this.craters?.heightAt(eye.x,eye.z)??0:WATER
     eye.y=clamp(eye.y,ground+1.67,232)
     return this.walking=standing||solid&&eye.y<=ground+1.68
+  }
+  // Light rubble in the way of the player gives way, such as the panel that
+  // stands in the hole it was broken out of.
+  shoulder({x,y,z},delta){
+    const pace=Math.min(SHOVE,Math.hypot(delta.x,delta.z)/stepSize)
+    for(const {collider,normal} of this.walker.touched){
+      const obj=this.targets.get(collider.handle),body=obj?.rubble&&obj!==this.held&&collider.parent()
+      if(!body||(normal.x*delta.x+normal.z*delta.z)>=0)continue
+      const v=body.linvel(),missing=pace+v.x*normal.x+v.z*normal.z
+      if(missing<=0)continue
+      const push=missing*obj.mass
+      body.applyImpulseAtPoint({x:-normal.x*push,y:0,z:-normal.z*push},{x,y:y+.3,z},true)
+    }
   }
   // World position of a manifold. The solver stops a fast body at the surface
   // and can part the two shapes before the step ends. Such a hit has no

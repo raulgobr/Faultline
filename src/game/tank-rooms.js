@@ -1,5 +1,5 @@
 import {vec,H,ID} from './common.js'
-import {bodyOf} from './indoors.js'
+import {bodyOf} from './indoor-damage.js'
 import {piece} from './debris.js'
 
 // The rooms of an open tower, see indoors.js, in the way of a tank. Partitions are
@@ -42,7 +42,7 @@ function storeyOf(arena,b,u){
   if(arena.indoors)for(const s of arena.indoors.storeys)if(s.b===b&&s.f===f)return s
   return null
 }
-const blocked=(list,plan)=>!!list&&list.some(({solid})=>solid&&meets(solid.p,solid.s,solid.q??ID,NEAR)&&!inWell(plan.core,solid.p))
+const blocked=(list,plan,gone)=>!!list&&list.some(({solid,thing})=>solid&&!(thing&&gone?.has(thing))&&meets(solid.p,solid.s,solid.q??ID,NEAR)&&!inWell(plan.core,solid.p))
 
 // Which partitions give way. A lintel goes with the wall that carried it.
 function brokenWalls(s){
@@ -60,7 +60,7 @@ function throwLoose(arena,s,boxes,dir,speed){
     if(s.gone.has(thing)||!meets(thing.p,thing.s,thing.q,SWEEP)&&!boxes.some(box=>within(thing.p,box,.15,1.3)))continue
     s.gone.add(thing)
     for(let i=thing.first;i<thing.first+thing.count;i++)flown.add(made.parts[i])
-    if(left-->0)arena.addRubble(bodyOf(thing,made.parts),dir.clone().multiplyScalar(speed*.9+1).setY(1.4+arena.random()*1.6))
+    if(left-->0)arena.addRubble(bodyOf(thing,made.parts.slice(thing.first,thing.first+thing.count)),dir.clone().multiplyScalar(speed*.9+1).setY(1.4+arena.random()*1.6))
   }
   return flown
 }
@@ -96,19 +96,20 @@ export function clearRooms(arena,u,b,dir,speed){
   hull.x=u.p.x;hull.z=u.p.z
   hull.ux=dir.x;hull.uz=dir.z
   hull.reach=u.s.z*.5;hull.half=u.s.x*.5
-  if(!blocked(s.shell,s.plan)&&!blocked(s.goods,s.plan))return 0
+  if(!blocked(s.shell,s.plan)&&!blocked(s.goods,s.plan,s.gone))return 0
   const {indoors}=arena
   // Faster than those who furnish the storey: the rest of it at once.
   while(!s.made)indoors.furnish(s)
   s.goods??=indoors.goodsOf(s)
   vacate(arena,s,dir)
   const walls=brokenWalls(s),things=[]
-  for(const {solid} of s.goods)if(solid&&!stays(s.plan,solid.p)&&meets(solid.p,solid.s,solid.q,SWEEP))things.push(solid)
+  for(const {solid,thing} of s.goods)if(solid&&!thing&&!stays(s.plan,solid.p)&&meets(solid.p,solid.s,solid.q,SWEEP))things.push(solid)
   const flown=throwLoose(arena,s,things,dir,speed)
   s.shell=s.shell.filter(a=>!walls.includes(a.solid))
   s.goods=s.goods.filter(a=>a.solid?!things.includes(a.solid):!flown.has(a.drawn)&&!swept(s,a.drawn,walls,things))
   if(walls.length)indoors.mesh(s,0,s.shell)
   indoors.mesh(s,1,s.goods)
+  indoors.mesh(s,2,s.goods)
   indoors.show(s)
   for(const w of walls)if(w.s.y>2)chunks(arena,w,dir,speed)
   const struck=walls[0]??things[0]

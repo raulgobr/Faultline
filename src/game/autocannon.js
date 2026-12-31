@@ -39,6 +39,7 @@ export const bayAt=hit=>hit.tile?.alive && hit.row ? hit : nearestTile(hit.obj,h
 // Returns true once the bay behind it is gone.
 export function bore(arena,hit,dir,amount=1,mark=markColumn){
   const {p,obj}=hit
+  if(hit.fitting&&arena.indoors.strike(hit,dir,amount))return true
   const picked=bayAt(hit)
   if(!picked)return true
   const {row,tile}=picked
