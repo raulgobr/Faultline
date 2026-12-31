@@ -1,6 +1,6 @@
 # Faultline 0.7.5 verification
 
-Open `Faultline-Realism-Results.html` in the project root for the offline comparison. The new report uses the earlier findings in `audit/realism-074/index.json` and pairs them by ID with the 12 files in `results/`. The prior release is preserved in `archive/v0.7.4/`. The compiled game is `Faultline.html`. The shortcut `Faultline-City.html` points to the same file.
+Open `reports/Faultline-Realism-Results.html` for the offline comparison. It was moved there from the project root, `build.py` still writes to the root. The new report uses the earlier findings in `audit/realism-074/index.json` and pairs them by ID with the 12 files in `results/`. The prior release is preserved in `archive/v0.7.4/`. The compiled game is `Faultline.html`. The shortcut `Faultline-City.html` points to the same file.
 
 ## What was measured
 

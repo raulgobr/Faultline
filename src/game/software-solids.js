@@ -4,6 +4,9 @@ import { vec, ID, MAT as M, EDGE, TAU } from './common.js'
 import { paintMap } from './software-materials.js'
 import {NORTH,CENTRAL,landAt,onNorthbank} from './world.js'
 import {crowdShapes} from './crowd-mesh.js'
+import {bounds} from './bake.js'
+import {powerShapes} from './areas/power-lines.js'
+import {refineryShapes} from './areas/refinery-shapes.js'
 
 export const sun=vec(.82,.38,-.57).normalize()
 export const near=.065
@@ -105,7 +108,19 @@ export function drawShard(renderer,s,color,rim){
     renderer.face(facets[i],shade(color,.62+light,renderer.fog))
   }
 }
+// The plates of a round tank or tower are modelled in the box of the whole ring.
+// Here each of them is the box that it fills by itself.
+const ASIDE=.25            // from the middle of the ring, in shares of its width
+let plates=null
+const plate=vec(),width=vec()
+const ringPlates=()=>new Map(Object.entries({...powerShapes(),...refineryShapes()}).map(([name,mesh])=>[name,bounds(mesh)])
+  .filter(([,{p}])=>Math.max(Math.abs(p.x),Math.abs(p.z))>ASIDE))
 export function drawBox(renderer,p,s,q,color,mat=0,param=0,shape='box'){
+  const own=(plates??=ringPlates()).get(shape)
+  if(own){
+    p=plate.copy(own.p).multiply(s).applyQuaternion(q).add(p)
+    s=width.copy(own.s).multiply(s)
+  }
   const rel=renderer.xyz.subVectors(p,renderer.eye)
   const center=renderer.project(rel,renderer.center)
   const radius=(s.x+s.y+s.z)*.5

@@ -73,7 +73,8 @@ function choose(arena,player,craft,{cone,range}){
     if(rank<least){least=rank;best=o}
   }
   if(units)for(let i=0;i<units.length;i++)weigh(units[i])
-  if(arena.boss)weigh(arena.boss)
+  // While it is away or under water nothing of it can be aimed at.
+  if(arena.boss?.target)weigh(arena.boss)
   if(!best||best===arena.boss)return best
   way.subVectors(best.p,eye)
   const d=way.length(),wall=cover(arena,eye,way.divideScalar(d),d,obj)

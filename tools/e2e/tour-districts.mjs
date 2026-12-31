@@ -1,6 +1,8 @@
 // The eight districts around the city, one chapter each and all in one city. The
 // button of the map leads there. Then: who is about, can one walk, and what does
 // the landmark look like from the ground.
+import {PITCH} from '../../src/game/common.js'
+import {AREAS} from '../../src/game/world.js'
 import {heading} from './pilot.mjs'
 import {outlook} from './tour-spots.mjs'
 
@@ -72,7 +74,8 @@ async function visit(stage,id){
 async function seeLandmark(stage,what){
   const {hands}=stage,mark=await stage.ask(landmark,what)
   if(!stage.check(mark,'a landmark','nothing is called '+what[1]))return
-  const spot=await stage.ask(outlook,mark)
+  const {left,right,top,bottom}=AREAS.find(({id})=>id===what[0])
+  const spot=await stage.ask(outlook,{...mark,within:[left,right,top,bottom].map(n=>n*PITCH)})
   if(!stage.check(spot,'a view of '+mark.name,'hidden from every side'))return
   const {eye}=await hands.jumpTo(...spot.at)
   const {yaw,pitch}=heading({x:eye[0],y:eye[1],z:eye[2]},[mark.p[0],mark.p[1]+mark.high*.5,mark.p[2]])
