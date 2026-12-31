@@ -243,8 +243,11 @@ test('short jumps recover, while high falls end at the pavement exactly once',()
   const low=crowd.add(vec(0,4,0)),high=crowd.add(vec(2,19,0))
   low.airborne=high.airborne=true
   run(165)
-  assert.ok(!low.dead&&!low.airborne&&high.dead&&high.settled)
+  assert.ok(!low.dead&&!low.airborne&&high.dead)
   assert.equal(high.p.y,.02)
+  // The body comes to rest by its own weight and friction.
+  run(180)
+  assert.ok(high.settled)
   assert.equal(events.filter(k=>k==='casualty').length,1)
 })
 

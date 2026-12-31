@@ -264,6 +264,7 @@ export class GeometryPass{
     p.tex('pbrColor',t.pbrColor,gl.TEXTURE_2D_ARRAY).tex('pbrDetail',t.pbrDetail,gl.TEXTURE_2D_ARRAY).set('pbrMean',t.pbrMean)
     this.shoreline.bind(p,frame)
     p.set('ripples',fx.ripples??stillWater)
+    if(this.openStoreys)p.set('openStorey',this.openStoreys)
     p.tex('officeView',this.roomTarget.texture).tex('historyMap',history).tex('excavationMap',cut)
     this.draw(scene.world)
     if(terrain.active)p.set('excavation',1)

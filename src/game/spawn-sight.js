@@ -19,10 +19,15 @@ export function inView(arena,p,height=1.4,self=null){
   return !hit||!!hit.obj&&!COVER[hit.obj.kind]
 }
 
-// Hostile sight and projectiles share one idea of cover.
-export function cover(arena,origin,dir,range,self){
+// Hostile sight and projectiles share one idea of cover. The vehicle that the
+// player drives is not cover, it is the target.
+export function obstacle(arena,origin,dir,range,self){
   const ph=arena.physics
   return ph.responseRay?ph.responseRay(origin,dir,range,self):ph.ray(origin,dir,range,self)
+}
+export function cover(arena,origin,dir,range,self){
+  const hit=obstacle(arena,origin,dir,range,self),{driven}=arena.physics
+  return driven&&hit?.obj===driven?null:hit
 }
 
 // Aircraft come in from beyond the picture. Try the preferred bearing around

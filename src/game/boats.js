@@ -1,5 +1,6 @@
 import {part,ID,MAT as M} from './common.js'
 import {FAR} from './far-shore.js'
+import {berths,vesselParts} from './vessels.js'
 
 // Harbour traffic. The place of a boat on its closed course follows from a
 // clock. fleet-motion.js moves the boats, the vertex stage and the wake in the
@@ -23,6 +24,24 @@ export function courseAt(c,clock,out,k=0){
   out[k+3]=c.az*c.rate*c.turns*Math.cos(q)
   return out
 }
+// Everything that floats and has a place of its own: what is under way on a
+// course, then what lies at a berth. The number of a boat is its place here.
+export const vessels=[...courses,...berths]
+// The way of a new vessel along the quay to its berth, like courseAt(). It slows
+// down evenly and slides sideways to the wall at the end. Returns whether it has
+// arrived. out[4] and out[5] are the direction of the bow.
+export function berthAt(b,clock,out,k=0){
+  const s=Math.min(1,clock/b.time),way=1-(1-s)**2,run=b.x-b.from
+  const t=Math.min(1,Math.max(0,(way-.42)/.58)),slide=t*t*(3-2*t),turn=6*t*(1-t)/.58*(b.z-b.lane)
+  const pace=2*(1-s)/b.time
+  out[k]=b.from+run*way
+  out[k+1]=b.lane+(b.z-b.lane)*slide
+  out[k+2]=run*pace
+  out[k+3]=turn*pace
+  out[k+4]=run
+  out[k+5]=turn
+  return s===1
+}
 // The whole fleet while nothing has disturbed it.
 export function boatsAt(time,out=new Float32Array(courses.length*4)){
   for(let i=0;i<courses.length;i++)courseAt(courses[i],time,out,i*4)
@@ -36,7 +55,8 @@ export const BOAT_CODE=1000
 // Middle of the barge that the tug pulls.
 export const BARGE=-37
 export function craftParts(i){
-  const out=[],c=courses[i]
+  const out=[],c=vessels[i]
+  if(!c.rate)return vesselParts(c)
   const add=(x,y,z,w,h,d,color,shape='box',style=FAR.BLANK)=>{
     const a=part(x,y,z,w,h,d,color,M.FAR,ID,shape,style+.5)
     a.solid=Math.min(w,h,d)>.9
@@ -72,7 +92,7 @@ export function craftParts(i){
 // All boats on their moorings for the graphics card, which carries them to
 // their places. The alpha channel names the course.
 export function boatParts(){
-  return courses.flatMap((_,i)=>craftParts(i).map(a=>{
+  return vessels.flatMap((_,i)=>craftParts(i).map(a=>{
     a.p.y+=SEA
     a.canyon=-BOAT_CODE-i
     return a

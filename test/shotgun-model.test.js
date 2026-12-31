@@ -79,6 +79,7 @@ test('the tool bar has an icon and a slot for every tool',async()=>{
   const {readFileSync}=await import('node:fs')
   const ui=readFileSync(new URL('../src/ui.js',import.meta.url),'utf8'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8')
   for(const {icon} of TOOLS)assert.match(ui,new RegExp(`\\b${icon}: *'<`),icon)
-  assert.match(css,new RegExp(`#hud #tools \\{[^}]*repeat\\(${TOOLS.length},`))
-  assert.match(css,new RegExp(`max-width: calc\\(var\\(--box\\) \\* ${TOOLS.length} \\+ var\\(--slot-gap\\) \\* ${TOOLS.length-1}\\)`))
+  // The style sheet names the number of slots once more, as a fallback.
+  const slots=[...css.matchAll(/var\(--slots,(\d+)\)/g)].map(m=>+m[1])
+  assert.ok(slots.length&&slots.every(n=>n===TOOLS.length),slots.join(' '))
 })

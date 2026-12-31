@@ -523,7 +523,7 @@ kbd + kbd { margin-left: .3em }
 #barrel { height: 4px; background: #04111fab; width: min(45%,11rem); margin: 0 auto .6em }
 #barrel div { background: linear-gradient(90deg, #ffc361,#ff511f); width: 100%;height:100%; transform-origin: left center }
 .slot[data-key="Digit5"] .recharge {background:#ff762770}
-#reticle, #prompt, #hints {
+#reticle, #prompts, #hints {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -551,7 +551,17 @@ kbd + kbd { margin-left: .3em }
   padding: .18em .54em;
   letter-spacing: .09em;
 }
-#prompt { top: calc(50% + 33px); font-size: .82em; text-shadow: 0 1px 3px #000,0 0 11px #000 }
+/* The first line keeps its place, so the ones below never jump. */
+#prompts {
+  top: calc(50% + 33px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4em;
+  font-size: .82em;
+  text-shadow: 0 1px 3px #000,0 0 11px #000;
+}
+#prompt { min-height: 1.35em }
 #player-state {
   position: absolute;
   bottom: var(--bottom);
@@ -568,10 +578,10 @@ kbd + kbd { margin-left: .3em }
   left: var(--left);
   right: var(--right);
   margin-inline: auto;
-  max-width: calc(var(--box) * 9 + var(--slot-gap) * 8);
+  max-width: calc(var(--box) * var(--slots,9) + var(--slot-gap) * (var(--slots,9) - 1));
   white-space: nowrap;
 }
-#hud #tools { display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); gap: var(--slot-gap) }
+#hud #tools { display: grid; grid-template-columns: repeat(var(--slots,9),minmax(0,1fr)); gap: var(--slot-gap) }
 #tool-caption {
   display: flex;
   align-items: center;
@@ -875,7 +885,7 @@ kbd + kbd { margin-left: .3em }
 #meteor-mark.left span { right:0;left:auto;transform:none }
 #meteor-mark.right span { left:0;transform:none }
 #capture-hint,#collapse-note { transform:translateX(-50%);left:50%;text-transform:none }
-#capture-hint { top:calc(50% + 59px);color:var(--white) }
+#capture-hint { position:static;transform:none;color:var(--white) }
 #collapse-note { top:max(14vh,calc(var(--top) + 4.7rem));color:#ffcb78;border-left:2px solid currentColor }
 #prompt.blocked { color:#ffb18b;background:#200d05bb;padding:.25em .6em }
 #life { position:relative }
@@ -893,7 +903,6 @@ kbd + kbd { margin-left: .3em }
   #meteor-mark {width:23px}
 }
 @media(max-width:480px) {
-  #capture-hint { top:calc(50% + 51px) }
   #armor-wait {left:100%}
 }
 
