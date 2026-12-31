@@ -108,6 +108,7 @@ function settingsPage(prefs,compatibility){
   return `
     <h3>Sound</h3>
     ${range('volume','Master volume')}
+    ${range('music','Music')}
     ${toggle('muted','Mute audio')}
     <h3>Camera</h3>
     ${range('sensitivity','Look sensitivity')}
@@ -413,6 +414,7 @@ export function createUI(actions,compatibility=false){
   function values(){
     if(!$('volume-value'))return
     write($('volume-value'),`${Math.round(settings.volume*100)}%`)
+    write($('music-value'),settings.music?`${Math.round(settings.music*100)}%`:'Off')
     write($('sensitivity-value'),`${settings.sensitivity.toFixed(2)}×`)
     write($('fov-value'),`${settings.fov}°`)
     if($('scale-value')){
