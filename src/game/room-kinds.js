@@ -15,8 +15,9 @@ export const PAINTS=[0xe9e5dc,0xd8d2c4,0xc9cdca,0xb7c1bb,0x8fa39a,0x5f7772,0xa9b
 export const COVER={PAINT:0,TILES:1,SLATS:2,MARBLE:3,BRICK:4,BOARDS:5,PAPER:6,DADO:7}
 export const wallCode=(paint,cover=0)=>paint+16*cover
 export const wallParam=(front,back)=>finish(ROOM.WALL,front+128*back)
-// A piece of a torn wall, whose edges show its core.
-export const cutWall=param=>param%1048576+1048576
+// A piece of a torn wall, whose edges show its core. It can be narrower than
+// the wall is thick, so it says which way the wall runs.
+export const cutWall=(param,thinX)=>param%1048576+1048576*(thinX?1:2)
 
 // The same part without power. Lamps and screens go dark, the rest stays as
 // it is.

@@ -231,10 +231,11 @@ function shatter(fx,p,r,dir,obj){
   const glaze=obj?.glazing??1,count=clamp(r*8,5,60)
   if(glaze>0)fx.spray('glass',p,count*glaze,r*.56,rand(12,21),dir)
   if(glaze>=.88)return
+  // What breaks in a room is thin: boards, plaster, cushions.
+  if(obj?.colors)return fx.spray('stone',p,count,r*.4,rand(3,8),dir,{colors:obj.colors,scale:.24})
   const first=fx.chips.length
   fx.spray('stone',p,count*(1-glaze),r*.47,rand(5,12),dir)
-  const colors=obj?.colors??(obj?.brick?[0x924e37,0x694839,0xa37e6e]:null)
-  if(colors)for(let i=first;i<fx.chips.length;i++)fx.chips[i].color=pick(colors)
+  if(obj?.brick)for(let i=first;i<fx.chips.length;i++)fx.chips[i].color=pick([0x924e37,0x694839,0xa37e6e])
 }
 function strike(fx,p,r,dir,cutter){
   fx.flash(p,cutter?11:22,.14)
