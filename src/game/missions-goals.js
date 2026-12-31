@@ -73,10 +73,11 @@ export function chain({score},n,text){
     }
   })
 }
-// Something that is told by an event. `share` is how far it has come until then, 0 to 1.
-export function happens(event,text,{share:near=()=>0,marks}={}){
+// Something that is told by an event. `share` is how far it has come until then, 0 to 1,
+// `of` whether the thing that it is told about counts.
+export function happens(event,text,{share:near=()=>0,of=()=>true,marks}={}){
   return goal(text,{
-    hear(kind){if(kind===event)this.progress=1},
+    hear(kind,p,size,dir,obj){if(kind===event&&of(obj))this.progress=1},
     look(){if(this.progress<1)this.progress=clamp(near(),0,NEARLY)},
     marks
   })

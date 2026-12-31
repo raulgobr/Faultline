@@ -126,6 +126,9 @@ function buildLandmarks(kit){
   fountain(kit,584,-24)
   lamplighter(kit,588,-4.6,Math.PI)
   laneGate(kit,513.4,-81.9,quarter)
+  // The lamp that the street has there makes way for the gate.
+  const lamp=kit.city.props.find(o=>o.kind==='lamp'&&Math.hypot(o.p.x-513.4,o.p.z+81.9)<2)
+  if(lamp)lamp.p.z-=5.5
   laneGate(kit,612,-81.9,quarter)
   bandstand(kit,588,112)
 }
@@ -171,7 +174,7 @@ export function oldtown(kit){
   kit.place('Market Square',584,-24,'crowd')
   kit.place('Lantern Lane',562,-82,'crowd')
   kit.place('Lantern Church',588,18,'church')
-  kit.place('Palace Theatre',647.5,-66,'theatre')
+  kit.place('Lantern Palace',647.5,-66,'theatre')
   kit.place('Lantern Quay',476,16,'waterfront')
   kit.place('Lantern Tower',486,-20,'landmark')
   kit.place('Courthouse',728,-40,'courthouse')

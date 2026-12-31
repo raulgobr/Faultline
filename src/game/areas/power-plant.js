@@ -1,4 +1,5 @@
 import {vec,rot,TAU} from '../common.js'
+import {blame} from '../score.js'
 import {Lines} from './power-wires.js'
 import {Shell} from './power-collapse.js'
 import {HUB,rotorParts} from './power-machines.js'
@@ -22,7 +23,10 @@ const REPAIR=80                  // seconds until the others have taken over
 const TURN=1.25                  // rad/s of a rotor
 const SHOCK=[.12,.55],JUMP=19,CATCH=.62   // seconds, metres and odds of an arc to the next switch
 const FAR=1500                   // metres, a rotor is seen over the whole bay
-const spinner=rotorParts()
+const spinner=rotorParts(),NONE=[]
+// A girder or a switch as it was built. What a cut leaves standing of it is a member
+// as well, and carries nothing any more.
+const intact=(m,kind)=>m.standing&&!m.cuts&&m.id.startsWith(kind)
 
 export function createPlant(arena){
   if(!arena.structures?.list||!arena.city.areas?.some(a=>a.id==='power'))return null
@@ -38,7 +42,7 @@ export class Plant{
     this.lines=new Lines(this.find)
     this.shells=own.filter(s=>s.def.role==='cooling').map((s,i)=>new Shell(s,i))
     this.chimneys=own.filter(s=>s.def.role==='chimney')
-    this.rotors=own.filter(s=>s.def.role==='wind').map((s,i)=>({s,m:s.ids.get('rotor'),angle:i*.9,speed:TURN*(1-.07*i)}))
+    this.rotors=own.filter(s=>s.def.role==='wind').map((s,i)=>this.blades({s,m:s.ids.get('rotor'),angle:i*.9,speed:TURN*(1-.07*i)}))
     this.yard=own.filter(s=>s.def.role==='yard'&&s.def.key!=='entry')
     this.bank=keyed.get('bank')
     this.steps=keyed.get('steps')
@@ -82,7 +86,7 @@ export class Plant{
       arena.emit('transformerBlow',p.clone(),4,null,this)
       arena.power?.cut(x,z,r,REPAIR)
     })
-    const girders=this.yard.reduce((n,s)=>n+s.members.reduce((k,m)=>k+(m.standing&&m.id.startsWith('beam')?1:0),0),0)
+    const girders=this.yard.reduce((n,s)=>n+s.members.reduce((k,m)=>k+(intact(m,'beam')?1:0),0),0)
     const fed=[0,1,2].some(i=>up(steps,'tank#'+i))
     if(left>1&&fed&&girders>YARD.bays*YARD.rows.length*.45&&this.halls.filter(whole).length>1&&this.boilers.some(whole))return
     this.fail()
@@ -103,12 +107,11 @@ export class Plant{
   // then the arc goes on to the next switch.
   event(kind,p,size,dir,obj){
     if(kind!=='steelBreak'||!obj?.structure)return
-    const role=obj.structure.def?.role
-    if(role==='wind'&&obj.id==='rotor')this.unhook(obj)
-    if(role!=='yard'||!this.live||!obj.id?.startsWith('switch'))return
+    if(obj.structure.def?.role!=='yard'||!this.live||!obj.id?.startsWith('switch'))return
     const {arena}=this
     arena.emit('transformerBlow',p.clone(),1.8,null,this)
-    if(this.arcs.length<6&&arena.random()<CATCH)this.arcs.push({p:p.clone(),at:arena.time+SHOCK[0]+arena.random()*(SHOCK[1]-SHOCK[0])})
+    if(this.arcs.length<6&&arena.random()<CATCH)
+      this.arcs.push({p:p.clone(),at:arena.time+SHOCK[0]+arena.random()*(SHOCK[1]-SHOCK[0]),unpaid:!!arena.unpaid})
   }
   jump(){
     const {arena,arcs}=this
@@ -118,23 +121,25 @@ export class Plant{
       arcs.splice(i,1)
       let next=null,least=JUMP
       for(const s of this.yard)for(const m of s.members){
-        const d=m.standing&&m.id.startsWith('switch')?m.p.distanceTo(a.p):Infinity
+        const d=intact(m,'switch')?m.p.distanceTo(a.p):Infinity
         if(d<least){least=d;next=m}
       }
-      if(next)arena.structures.strike(next,next.hp+1,next.p.clone(),null)
+      if(next)blame(arena,a.unpaid,()=>arena.structures.strike(next,next.hp+1,next.p.clone(),null))
     }
   }
   spark(p,size){if(this.live)this.arena.emit('transformerBlow',p.clone(),size,null,this)}
 
   // --- wind turbines ---------------------------------------------------------
-  // The rotor is drawn here while it turns. When it breaks off, its member gets
-  // the blades as they stand at that moment.
-  unhook(m){
-    const r=this.rotors.find(r=>r.m===m||r.s===m.structure)
-    if(!r||r.off)return
-    r.off=true
-    const q=rot(0,0,this.angle(r))
-    m.parts=spinner.map(a=>({...a,p:a.p.clone().applyQuaternion(q).add(vec(0,HUB.y,HUB.z)),q:q.clone().multiply(a.q)}))
+  // The rotor is drawn here while it turns. Once it has lost its hold, through a hit on
+  // the tower as well as on itself, its member has the blades as they stood then.
+  blades(r){
+    let parts=null
+    const still=()=>{
+      const q=rot(0,0,this.angle(r))
+      return spinner.map(a=>({...a,p:a.p.clone().applyQuaternion(q).add(vec(0,HUB.y,HUB.z)),q:q.clone().multiply(a.q)}))
+    }
+    Object.defineProperty(r.m,'parts',{enumerable:true,get:()=>r.m.standing?NONE:parts??=still(),set(list){parts=list}})
+    return r
   }
   angle(r){return (r.angle+this.arena.time*r.speed)%TAU}
   draw(scene,view,castShadows){
@@ -142,7 +147,7 @@ export class Plant{
     const {eye,moving,shadowObjects}=scene
     for(let i=0;i<this.rotors.length;i++){
       const r=this.rotors[i]
-      if(r.off||!r.m.standing)continue
+      if(!r.m.standing)continue
       r.p??=vec(0,HUB.y,HUB.z).applyQuaternion(r.s.q).add(r.s.p)
       const dx=r.p.x-eye.x,dy=r.p.y-eye.y,dz=r.p.z-eye.z,d=dx*dx+dy*dy+dz*dz
       if(d>FAR*FAR)continue

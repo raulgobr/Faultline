@@ -23,6 +23,7 @@ const ALIVE=11                      // seconds until the last plate counts as la
 const BEAT=.24                      // seconds between two clouds from the foot
 const CRUSHED=3                     // plates that may break in one step
 const LIE=quat().setFromAxisAngle(vec(1),TAU/4)
+const FREE={unpaid:true}            // whose heap it is after an earthquake, see score.js
 const away=(a,b)=>Math.abs(((a-b)%TAU+TAU*1.5)%TAU-Math.PI)/Math.PI
 const speed=vec(),turn=vec(),inward=vec(),side=vec(),pose=quat()
 
@@ -148,7 +149,7 @@ export class Shell{
     this.volume+=volume
     this.most=Math.max(this.most,fast)
     w.body.setGravityScale(1,true)
-    deposit(arena,w.p.clone().setY(.3),volume*(whole?.45:.9),this.origin,null)
+    deposit(arena,w.p.clone().setY(.3),volume*(whole?.45:.9),this.origin,null,s.unpaid?FREE:null)
     // The heap that has just grown may have taken the plate in, and its body.
     if(!whole&&w.body)shatter(arena,s,w,shape,m.parts[0].color,v)
   }
@@ -179,6 +180,6 @@ function shatter(arena,s,w,shape,color,v){
     p.y=Math.max(p.y,.6)
     arena.addRubble({kind:'rubble',active:true,rubble:true,crushed:true,p,q:q.clone().multiply(LIE),s:size,mass:size.x*size.z*.6,
       parts:[part(0,0,0,size.x,size.y,size.z,color,M.CONCRETE,undefined,k>0?'slabA':'slabB')],
-      originTower:s,breakUntil:arena.time+.4},arena.scatter(1.4).add(speed.set(v.x*.35,clamp(v.y*.2,-4,0),v.z*.35)),false)
+      originTower:s,breakUntil:arena.time+.4,unpaid:w.unpaid},arena.scatter(1.4).add(speed.set(v.x*.35,clamp(v.y*.2,-4,0),v.z*.35)),false)
   }
 }

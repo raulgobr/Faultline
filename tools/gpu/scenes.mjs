@@ -32,8 +32,8 @@ import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
 import {airport,airportFire} from './area-airport.mjs'
 import {hills,hillstank,hillsfall} from './area-hills.mjs'
+import {oldtown,oldtownFall} from './area-oldtown.mjs'
 import {hydrants,mains,gaslines,blackouts} from './utilities.mjs'
-import {oldtown} from './area-oldtown.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,derail} from './train.mjs'
@@ -175,7 +175,7 @@ export const groups={
   fly,flyfield,flyjet,
   docks,
   areaPower,areaPowerNear,powerFall,powerArc,powerLine,
-  oldtown,
+  oldtown,oldtownFall,
   fighter,
   strike,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
