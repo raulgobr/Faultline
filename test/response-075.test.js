@@ -76,7 +76,7 @@ test('RES-01 injured officers hold their slot and resume fire only after recover
   unit.crew.forEach(hit)
   run(3.8)
   assert.ok(unit.crew.every(p=>p.injury?.pause>0&&!p.aiming))
-  assert.ok(r.serial===1&&r.units[0]===unit&&a.score.injured===2)
+  assert.ok(r.units.every(u=>u===unit||u.care)&&r.units[0]===unit&&a.score.injured===2,'nobody replaces them')
   player.vanished=true
   r.event('vanish',player.eye)
   run(.6)
@@ -134,7 +134,7 @@ test('RES-02 an injured crew stops both hoses, keeps the call and resumes suppre
   run(3.8)
   assert.ok(unit.crew.every(p=>p.injury?.pause>0&&!p.jet&&!p.aiming))
   assert.equal(fire.life,life)
-  assert.ok(r.serial===1&&r.units[0]===unit)
+  assert.ok(r.units.every(u=>u===unit||u.care)&&r.units[0]===unit,'nobody replaces them')
   run(.5)
   assert.ok(unit.crew.every(p=>p.jet)&&fire.life<life)
   assert.equal(a.score.fatalities.firefighter,0)

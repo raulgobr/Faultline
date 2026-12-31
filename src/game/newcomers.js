@@ -1,7 +1,7 @@
 import {EDGE,seeded} from './common.js'
 import {end as DECK_END} from './harbor.js'
 import {laneOffset} from './road-course.js'
-import {GATE,enter,inLoop,sendAshore} from './quay-traffic.js'
+import {GATE,enter,inLoop,inTunnel,sendAshore} from './quay-traffic.js'
 import {streetCar} from './traffic.js'
 import {inView} from './spawn-sight.js'
 
@@ -92,7 +92,13 @@ function admit(arena,flow,gate,seat){
 
 // In front of a gap there is nothing to wait for.
 function sendBack(arena,{loop},eye){
-  const cars=loop.straight?.cars
+  const cars=loop.straight?.cars,gone=loop.outward?.cars
+  if(gone)for(let i=gone.length-1;i>=0;i--){
+    const car=gone[i],arrived=inTunnel(car)
+    if(!arrived&&!car.active&&car.body)continue
+    gone.splice(i,1)
+    if(arrived)arena.remove(car)
+  }
   if(cars)for(let i=cars.length-1;i>=0;i--){
     const car=cars[i]
     if(car.active||!car.body){cars.splice(i,1);continue}

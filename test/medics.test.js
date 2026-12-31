@@ -62,8 +62,10 @@ test('MEDICS-04 someone who can walk is treated and goes along to the ambulance'
 test('MEDICS-05 someone who cannot is wheeled through the rear doors by both of them',()=>{
   const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a)
   assert.ok(s.run(60,()=>crew.litter?.load)<Infinity)
-  // Nobody has got up in the meantime, and the person is on the stretcher now.
-  assert.ok(crew.rider===a&&!s.crowd.people.includes(a))
+  // It is the same person, on the deck of the stretcher under the blanket.
+  assert.ok(crew.rider===a&&a.carried===crew.litter&&s.crowd.people.includes(a)&&a.injury.treated)
+  const head=a.ragdoll.body.p.subarray(45),{deck}=crew.litter
+  assert.ok(Math.hypot(head[0]-deck.p.x,head[2]-deck.p.z)<.85&&head[1]>deck.p.y+.2)
   assert.ok(crew.angle>1.8,'the doors are open')
   let carried=0
   assert.ok(s.run(60,()=>{
@@ -72,7 +74,9 @@ test('MEDICS-05 someone who cannot is wheeled through the rear doors by both of 
     return s.score.rescued
   })<Infinity)
   assert.ok(carried>60)
-  assert.ok(flat(crew.litter.p,crew.u.p)<2&&s.events.filter(e=>e==='stretcher').length===3)
+  assert.ok(flat(crew.litter.p,crew.u.p)<2&&flat(a.p,crew.u.p)<2&&s.events.filter(e=>e==='stretcher').length===3)
+  // Once the doors are shut there is nobody left in the street.
+  assert.ok(s.run(20,()=>crew.phase===crew.leaving)<Infinity&&!s.crowd.people.includes(a))
 })
 
 test('MEDICS-06 the dead are covered with a sheet and collected later',()=>{
@@ -178,4 +182,131 @@ test('MEDICS-13 they wait for a leaning building and keep away from flames',()=>
   f.kill(b)
   assert.ok(f.run(40,()=>f.ambulances[0]?.stopped)<Infinity)
   assert.ok(flat(f.ambulances[0].p,fire.p)>9)
+})
+
+test('MEDICS-14 they walk round a car that stands between them and the patient',()=>{
+  const s=rescueScene(),dead=s.walker(8,66)
+  s.run(.2)
+  s.kill(dead)
+  const crew=onScene(s),{u}=crew,z=u.p.z+3.9
+  const car={kind:'car',vehicle:true,p:vec(4.95,.7,z),s:vec(1.9,1.4,4.6),q:u.q.clone(),v:vec(),
+    axis:0,sign:-1,velocity:0,serial:1}
+  s.arena.cars.push(car)
+  s.wound(s.walker(8.1,z),true)
+  let through=0
+  const inside=p=>Math.abs(p.x-car.p.x)<.95&&Math.abs(p.z-car.p.z)<2.3
+  const took=s.run(90,()=>{
+    for(const m of s.paramedics)if(inside(m.p))through++
+    if(crew.litter)for(const k of [-1,0,1])if(inside(crew.litter.at(0,k,vec())))through++
+    return s.score.rescued
+  })
+  assert.ok(took<75&&through===0,`${took} ${through}`)
+})
+
+test('MEDICS-15 a patient who is shot on the stretcher falls off it and gets a sheet',()=>{
+  const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a)
+  assert.ok(s.run(60,()=>crew.job===crew.roll&&crew.rider===a)<Infinity)
+  const {litter}=crew
+  s.crowd.kill(a,vec(1,0,0),2)
+  s.run(1)
+  assert.ok(!crew.rider&&!litter.load&&!litter.rider&&!a.carried)
+  assert.ok(s.run(60,()=>s.medics.sheets.length)<Infinity)
+  assert.ok(s.score.rescued===0&&!s.crowd.people.includes(a))
+})
+
+test('MEDICS-16 a stretcher left behind under fire is fetched by the next crew',()=>{
+  const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a)
+  assert.ok(s.run(60,()=>crew.job===crew.roll&&crew.rider===a)<Infinity)
+  s.kill(crew.mate)
+  s.run(1)
+  const [stray]=s.medics.strays
+  assert.ok(stray&&stray.rider===a&&a.carried===stray.litter&&!a.dead)
+  assert.ok(s.run(140,()=>s.score.rescued)<Infinity)
+  assert.ok(!s.medics.strays.length&&s.score.fatalities.medic===1)
+})
+
+// Close to the player a badly hurt person is a body of joints, and the crowd
+// puts them back on its hips on every step.
+test('MEDICS-17 a patient with joints gets onto the stretcher in front of the player',()=>{
+  const s=rescueScene(vec(2,3,90)),a=s.walker(8,66),crew=onScene(s,a)
+  assert.ok(a.ragdoll&&a.injury.severity===3)
+  assert.ok(s.run(60,()=>crew.job===crew.lift)<Infinity)
+  // Nobody is dragged about, and nobody jumps onto the deck.
+  const hip=()=>a.ragdoll.body.p.slice(0,3)
+  let before=hip(),furthest=0
+  const took=s.run(12,()=>{
+    const now=hip()
+    furthest=Math.max(furthest,Math.hypot(now[0]-before[0],now[1]-before[1],now[2]-before[2]))
+    before=now
+    return crew.job===crew.roll
+  })
+  assert.ok(took<9&&a.carried===crew.litter,`${took}`)
+  assert.ok(furthest<.09,`${furthest}`)
+  assert.ok(s.run(60,()=>s.score.rescued)<Infinity&&!a.dead)
+})
+
+test('MEDICS-18 treatment stops the bleeding, however long the stretcher takes',()=>{
+  const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a)
+  assert.ok(s.run(60,()=>crew.job===crew.fetch)<Infinity)
+  assert.ok(a.injury.treated&&a.injury.bleeding===0)
+  // Longer than somebody waits who was only helped by a passer-by.
+  crew.medics.crews.length=0
+  s.run(45)
+  // They still lie there and wait, and have not got up by themselves.
+  assert.ok(!a.dead&&a.injury.severity===3&&s.crowd.wounded.includes(a))
+})
+
+test('MEDICS-19 a crew climbs out of an overturned ambulance and helps on foot',()=>{
+  const s=rescueScene(),a=s.walker(8,66),b=s.walker(8,60)
+  s.run(.2)
+  s.wound(a,true)
+  s.kill(b)
+  assert.ok(s.run(30,()=>s.ambulances.length)<Infinity)
+  const [u]=s.ambulances
+  assert.ok(s.run(25,()=>flat(u.p,a.p)<32)<Infinity&&!u.stopped)
+  // Rammed: the solver has it now, and it comes to rest on its side.
+  Object.assign(u,{route:null,dislodged:true,stopped:false})
+  u.q.setFromAxisAngle(vec(0,0,1),Math.PI/2)
+  assert.ok(s.run(8,()=>s.paramedics.length===2)<Infinity)
+  const crew=s.medics.crews.find(c=>c.u===u)
+  for(const m of s.paramedics)assert.ok(Math.abs(m.p.x-u.p.x)>1.5)
+  assert.ok(s.run(40,()=>a.injury.treated)<Infinity&&crew.lead.p.distanceTo(a.p)<2)
+  // The next ambulance has the stretcher. The first one does not count any more.
+  assert.ok(s.run(150,()=>s.score.rescued)<Infinity)
+  assert.ok(!a.dead&&!s.response.units.includes(u)&&!s.medics.crews.includes(crew))
+})
+
+test('MEDICS-20 an ambulance that gets nowhere does not keep its place for ever',()=>{
+  const s=rescueScene(),a=s.walker(8,66)
+  s.run(.2)
+  s.kill(a)
+  assert.ok(s.run(30,()=>s.ambulances.length)<Infinity)
+  const [u]=s.ambulances
+  // Nothing moves it any more, as if it were on the deck of a ship.
+  u.aboard=true
+  const took=s.run(90,()=>!s.medics.crews.some(c=>c.u===u&&c.phase===c.coming))
+  assert.ok(took>30&&took<75,`${took}`)
+})
+
+test('MEDICS-21 a patient who gets up and runs does not leave the crew waiting',()=>{
+  const s=rescueScene(),a=s.walker(8,66)
+  s.run(.2)
+  s.wound(a)
+  const crew=onScene(s)
+  assert.ok(s.run(40,()=>crew.job===crew.tend&&a.act&&flat(crew.lead.p,a.p)<1.5)<Infinity)
+  s.crowd.alarm(a,crew.lead.p)
+  assert.ok(!a.act&&a.panic>0)
+  s.run(2)
+  assert.ok(crew.patient!==a&&!crew.lead.partner&&!a.partner)
+  // They look after whoever else there is, and drive off in the end.
+  assert.ok(s.run(60,()=>crew.phase===crew.leaving)<Infinity)
+})
+
+test('MEDICS-22 nobody waits for the stretcher of an ambulance that is gone',()=>{
+  const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a),{u}=crew
+  assert.ok(s.run(60,()=>crew.job===crew.fetch)<Infinity&&a.carried)
+  s.response.units.splice(s.response.units.indexOf(u),1)
+  s.run(.1)
+  assert.ok(crew.done&&!a.carried&&!a.partner&&!crew.lead.goal)
+  assert.ok(s.run(140,()=>s.score.rescued)<Infinity&&!a.dead)
 })

@@ -98,7 +98,7 @@ export function doorway(kit,r,door,style){
   const first=r.rng()<.5?-1:1,s=spare(first)?first:-first,flat=spare(s),open=flat?3.02:1.62
   const hinge=kit.place(s*(width/2-.012),0,-.066)
   kit.at(hinge.x,hinge.z,turn+(s>0?TAU/2+open:-open))
-  kit.model('doorLeaf',0,0,0,style.door,{wide:leaf/.9,variant:style.home?2:3})
+  kit.toss(kit.model('doorLeaf',0,0,0,style.door,{wide:leaf/.9,variant:style.home?2:3}))
   if(!flat)return
   const x0=p.x+s*ax*width/2,z0=p.z+s*az*width/2,x1=x0+s*ax*leaf-dir.x*.24,z1=z0+s*az*leaf-dir.z*.24
   ;(r.leaves??=[]).push([Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)])

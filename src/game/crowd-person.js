@@ -89,6 +89,10 @@ export class Person{
     this.friend=null
     this.escort=null
     this.grip=1
+    // Where paramedics are going, and the stretcher that somebody lies on, or
+    // true while they wait for it.
+    this.goal=null
+    this.carried=null
     this.limp=0
     this.limpSide=1
     this.limpUntil=0

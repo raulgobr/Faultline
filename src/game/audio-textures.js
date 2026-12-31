@@ -367,36 +367,39 @@ export function paint(entry,rate=entry.rate){
 }
 for(const [name,entry] of Object.entries(loops))entry.name=name
 
-function reply(ctx,draw,seconds){
-  const buffer=ctx.createBuffer(2,Math.floor(ctx.sampleRate*seconds),ctx.sampleRate)
-  draw(buffer.getChannelData(0),buffer.getChannelData(1),ctx.sampleRate)
-  return buffer
+function reply(name,draw,seconds,rate){
+  const data=[0,1].map(()=>new Float32Array(Math.floor(rate*seconds)))
+  draw(...data,rate)
+  return {name,rate,data}
 }
-// Fills a bank one buffer at a time. The caller decides how many to paint
-// per frame, so unlocking the sound does not hold up a menu. The loops used
-// by the menus come first and what is only heard later in a run comes last.
-// One-shots become lists of takes.
-export function* painter(ctx,bank,seed=Math.random()*0x7fffffff){
+// All recordings, one at a time. The loops used by the menus come first and
+// what is only heard later in a run comes last. The replies of the city have
+// the rate of the device. `take` marks a one-shot, which comes several times.
+export function* recordings(rate,seed=Math.random()*0x7fffffff){
   reseed(seed)
-  const store=entry=>{
-    const data=paint(entry),buffer=ctx.createBuffer(1,data.length,entry.rate)
-    buffer.getChannelData(0).set(data)
-    return buffer
-  }
-  const fill=function*(late){
+  const some=function*(late){
     for(const [name,entry] of [...Object.entries(loops),...Object.entries(oneShots)]){
       if(!!entry.late!==late)continue
-      if(!entry.count)bank[name]=store(entry)
-      else bank[name]=[]
-      for(let i=0;i<(entry.count||0);i++){
-        bank[name].push(store(entry))
-        yield name
-      }
-      if(!entry.count)yield name
+      for(let i=0;i<(entry.count||1);i++)yield {name,rate:entry.rate,data:[paint(entry)],take:!!entry.count}
     }
   }
-  yield* fill(false)
-  bank.street=reply(ctx,street,REPLY)
-  yield* fill(true)
-  bank.room=reply(ctx,room,ROOM)
+  yield* some(false)
+  yield reply('street',street,REPLY,rate)
+  yield* some(true)
+  yield reply('room',room,ROOM,rate)
+}
+// Puts a recording on its shelf. One-shots become lists of takes.
+export function shelve(ctx,bank,{name,rate,data,take}){
+  const buffer=ctx.createBuffer(data.length,data[0].length,rate)
+  data.forEach((samples,i)=>buffer.getChannelData(i).set(samples))
+  if(take)(bank[name]??=[]).push(buffer)
+  else bank[name]=buffer
+}
+// Fills a bank on this thread. The caller decides how many to paint in one
+// go, so unlocking the sound does not hold up a menu.
+export function* painter(ctx,bank,seed){
+  for(const recording of recordings(ctx.sampleRate,seed)){
+    shelve(ctx,bank,recording)
+    yield recording.name
+  }
 }

@@ -185,9 +185,10 @@ export class CrowdRig extends PartPool{
     }
   }
   // For how many seconds a pose of this person may serve. Nobody waits who is
-  // close, falls, gets up or works, and a body at rest waits anywhere.
+  // close, falls, gets up or works, and a body at rest waits anywhere, unless
+  // somebody carries it.
   lasts(a,lod){
-    if(a.ragdoll)return a.ragdoll.ground?0:REST
+    if(a.ragdoll)return a.ragdoll.ground||a.carried?0:REST
     if(!lod||a.role!=='civilian'||a.dead||a.airborne||a.recover>0)return 0
     return PATIENCE*Math.sqrt(Math.sqrt(a.figure?.gap||(lod===1?100:1600)))
   }

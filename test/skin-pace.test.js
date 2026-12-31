@@ -140,6 +140,7 @@ test('A blow, a fall or a weapon ends the wait at once, and a body at rest waits
   const rest={ground:null}
   Object.defineProperty(a,'ragdoll',{value:rest,configurable:true})
   assert.ok(rig.lasts(a,0)>.05&&rig.lasts(a,2)>.05)
+  assert.equal(rig.lasts({...a,ragdoll:rest,carried:{deck:null}},0),0,'on a stretcher')
   rest.ground={}
   assert.equal(rig.lasts(a,2),0)
   assert.equal(rig.lasts({...walker(1),aiming:true,role:'patrol'},2),0)
