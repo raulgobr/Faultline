@@ -1,7 +1,9 @@
 import {vec} from '../game/common.js'
 import {fallSpeed} from '../game/weather.js'
 import {RainCover} from './rain-cover.js'
-import {DROPS,SPLASHES,dropFragment,dropVertex,splashFragment,splashVertex,veilFragment} from './rain-shaders.js'
+import {Litter} from './rain-litter.js'
+import {Spray} from './rain-spray.js'
+import {DROPS,LATTICES,SPLASHES,dropFragment,dropVertex,splashFragment,splashVertex,veilFragment} from './rain-shaders.js'
 
 // Rain between the camera and the city: drops, the places where they burst, and
 // the veil of all that falls further away. See rain-shaders.js for how it looks
@@ -10,8 +12,10 @@ import {DROPS,SPLASHES,dropFragment,dropVertex,splashFragment,splashVertex,veilF
 const SHARE=[.4,.75,1]        // of the drops at low, medium and high quality
 const BLUR=.05                // seconds that smooth the speed of the camera
 const BULLET=.3               // exposure in slow motion: streaks become beads
+const NEARBY=LATTICES[0][1]**2 // splashes that low quality draws: those at the feet
 
 const way=vec()
+const fill=(list,x,y,z=0,w=0)=>{list[0]=x;list[1]=y;if(list.length>2)list[2]=z;if(list.length>3)list[3]=w}
 
 export class Rain{
   constructor(ctx){
@@ -21,6 +25,8 @@ export class Rain{
     this.veil=ctx.screen(veilFragment,'rain veil')
     this.drops=ctx.program(dropVertex,dropFragment,'rain drops')
     this.splashes=ctx.program(splashVertex,splashFragment,'rain splashes')
+    this.spray=new Spray(ctx)
+    this.litter=new Litter(ctx)
     this.eyeWay=vec()
     this.rainfall=new Float32Array(4)
     this.fallen=new Float32Array(3)
@@ -50,6 +56,8 @@ export class Rain{
     this.cover.resize(this.quality)
     this.cover.update(frame,scene,terrain,weather,draw)
   }
+  // Loose things in the wind, into the geometry buffers that are bound now.
+  geometry(frame,map){this.litter.render(frame.arena.weather,map,this.now??0)}
   // Rings, film and trickles on the surfaces, see rain-wet.js.
   wet(p){
     const {cover,rainfall}=this
@@ -69,6 +77,8 @@ export class Rain{
     this.ctx.mark('rain')
     this.layer.resize(this.width,this.height)
     this.land(frame)
+    this.spray.gather(frame)
+    this.air=frame.arena.weather.air
     this.paint(g,light,this.rainfall[0],this.quality)
   }
   // Drivers finish a shader when it draws for the first time. That happens in
@@ -83,15 +93,15 @@ export class Rain{
     const {air,drifted,rain,gust,storm,flash}=weather,alpha=frame.viewState?.alpha
     const late=alpha==null||frame.viewState.resetMotion?0:(alpha-1)/60,speed=fallSpeed(rain),blur=frame.slow?BULLET:1
     this.now=frame.time+late
-    this.rainfall.set([rain,gust,storm,flash*.8])
-    this.fallen.set([drifted.x+air.x*late,-weather.fallen-speed*late,drifted.z+air.z*late])
-    this.rainWay.set([air.x*blur,-speed*blur,air.z*blur])
-    this.camera.set([this.eyeWay.x*blur,this.eyeWay.y*blur,this.eyeWay.z*blur])
+    fill(this.rainfall,rain,gust,storm,flash)
+    fill(this.fallen,drifted.x+air.x*late,-weather.fallen-speed*late,drifted.z+air.z*late)
+    fill(this.rainWay,air.x*blur,-speed*blur,air.z*blur)
+    fill(this.camera,this.eyeWay.x*blur,this.eyeWay.y*blur,this.eyeWay.z*blur)
   }
   // The street under the camera, along the fall that the cover was drawn with.
   land(frame){
     const down=this.cover.way,run=frame.eye.y/-down.y
-    this.foot.set([frame.eye.x+down.x*run,frame.eye.z+down.z*run])
+    fill(this.foot,frame.eye.x+down.x*run,frame.eye.z+down.z*run)
   }
   paint(g,light,rain,quality){
     const {ctx}=this,gl=ctx.gl,share=SHARE[quality]
@@ -106,7 +116,9 @@ export class Rain{
     if(quality>0||!rain){this.bind(this.veil.use(),g,light);ctx.quad()}
     gl.bindVertexArray(ctx.empty)
     this.bind(this.splashes.use(),g,light).set('foot',this.foot).set('now',this.now??0)
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,rain?Math.ceil(SPLASHES*(quality?1:.5)):1)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,!rain?1:quality?SPLASHES:NEARBY)
+    const {program,count}=this.spray
+    if(count||!rain)this.spray.draw(this.bind(program.use(),g,light),this.now??0,this.air,rain?count:0)
     this.bind(this.drops.use(),g,light).set('rainWay',this.rainWay).set('eyeWay',this.camera)
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,rain?Math.ceil(DROPS*share):1)
     gl.disable(gl.BLEND)

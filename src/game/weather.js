@@ -1,4 +1,4 @@
-import {clamp,vec} from './common.js'
+import {UP,clamp,vec} from './common.js'
 import {lighting} from './looks.js'
 import {Strikes} from './weather-strike.js'
 import {drift} from './weather-drift.js'
@@ -19,6 +19,8 @@ const DRIZZLE=.3
 const HEAD=Math.atan2(-.76,2.7) // the calm wind blows this way, a storm around it
 const STREETS=.42             // share of the wind that finds its way between houses
 const LAP=65536               // the paths start anew before they get coarse
+const ROOFS=90                // metres up to the last thing that can keep the rain off
+const above=vec()
 
 const ease=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const towards=(value,aim,step)=>value+clamp(aim-value,-step,step)
@@ -40,6 +42,10 @@ export function createWeather(arena,player){
     name:'weather',wind:vec(),air:vec(),rain:0,gust:0,storm:0,flash:0,bolt:strikes.bolt,drifted:vec(),fallen:0,
     // The wind at one height, into `out`.
     at(y,out){return out.copy(weather.wind).multiplyScalar(share(y))},
+    // A bolt from the clouds on the highest thing near this place.
+    strike:(x,z)=>strikes.at(x,z),
+    // Whether rain gets to this place: nothing but the sky is above it.
+    reaches(p){return !arena.physics?.ray(above.copy(p).setY(p.y+1.2),UP,ROOFS)},
     step(dt){
       if(look!==arena.look||look===undefined){
         const asked=lighting(look=arena.look??'day')

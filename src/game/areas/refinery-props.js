@@ -1,6 +1,6 @@
 import {vec,rot,MAT as M} from '../common.js'
 import {paint,QUARTER,box,can,lying,pipe} from './refinery-parts.js'
-import {barrels,pipeStack,crate,heap,container,hydrant,monitor,board,floodlight,netting} from './refinery-yard.js'
+import {barrels,pipeStack,crate,heap,container,hydrant,monitor,board,bollard,floodlight,netting} from './refinery-yard.js'
 import {FARM,CELLS,middle} from './refinery-plan.js'
 
 // Everything loose at Cinder Point. A car knocks it over, a blast throws it.
@@ -70,6 +70,7 @@ function process(kit){
   board(kit,-662,257,'HARD HATS',-QUARTER,paint.blue,0xf4f2e6);board(kit,-516,256,'DANGER GAS',QUARTER)
 }
 function gate(kit){
+  for(const x of [-726.5,-699.5])for(const z of [289.6,292.4])bollard(kit,x,z)
   for(const z of [214,275,307])netting(kit,-682.4,z,9.4,QUARTER)
   barrels(kit,-737,318,9);barrels(kit,-733,318,7)
   pipeStack(kit,-722,314,0);pipeStack(kit,-712,314,.08);pipeStack(kit,-722,319,-.04)
@@ -91,6 +92,7 @@ function gas(kit){
   exchanger(kit,-690,397.6,0);pump(kit,-709,397.5,0);pump(kit,-705,397.5,0)
 }
 function quay(kit){
+  for(const z of [246,258,439,451])bollard(kit,-464.8,z)
   for(const [x,z,c] of [[-489,214,paint.blue],[-489,217,paint.rust],[-489,220,paint.teal],[-482,215,paint.cream],[-489,412,paint.rust],[-489,415,paint.blue],[-482,414,paint.green]])container(kit,x,z,kit.rng()*.06,c)
   barrels(kit,-490,270,9);barrels(kit,-487,270,6);barrels(kit,-490,462,8);pipeStack(kit,-484,232,0);pipeStack(kit,-484,428,.05);pipeStack(kit,-484,470,0)
   crate(kit,-478,216);crate(kit,-476.4,217.4,1.1);crate(kit,-478,411);crate(kit,-486,476,1.7)

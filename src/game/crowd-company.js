@@ -1,6 +1,7 @@
 import {clamp,vec} from './common.js'
 import {MOOD,begin,goTo} from './crowd-mood.js'
 import {chance} from './crowd-attitude.js'
+import {shoreCurb} from './crowd-streets.js'
 
 // What people do with one another, and with a parked car when it bangs. All
 // chances follow from who they are and from the clock. Nothing here draws from
@@ -34,6 +35,41 @@ export function meet(crowd,a){
   b.friend=a
   begin(b,MOOD.TALKING,seconds,eyes(a))
   goTo(a,vec(b.p.x+(a.p.x-b.p.x)*k,a.p.y,b.p.z+(a.p.z-b.p.z)*k),MOOD.TALKING,seconds,eyes(b).clone())
+}
+// Two who are out together: whoever comes to a corner first decides, and the
+// other one goes the same way, or stops beside them.
+const LOST=26
+export function together(a){
+  const b=a.mate
+  if(b.dead||b.injury||b.panic>0||sq(a.p.x-b.p.x,a.p.z-b.p.z)>LOST*LOST){
+    a.mate=null
+    if(b.mate===a)b.mate=null
+    return false
+  }
+  if(b.from!==a.from||b.friend||!(a.from.open||a.from.links).includes(b.dest))return false
+  a.dest=b.dest
+  if(b.act!==MOOD.WATCHING&&b.spotAct!==MOOD.WATCHING||!(b.act||b.spot)){
+    a.wait=Math.max(0,b.wait)
+    return true
+  }
+  const {x,z}=b.spot??b.p,look=b.spotLook??b.look,d=Math.sqrt(sq(look.x-x,look.z-z))||1
+  goTo(a,vec(x+(look.z-z)/d*BESIDE_THEM,a.p.y,z-(look.x-x)/d*BESIDE_THEM),MOOD.WATCHING,Math.max(4,b.spot?b.spotFor:b.wait),look.clone())
+  return true
+}
+// Where people gather, and along the water, many stay for a while: they stand
+// somewhere around the corner that they came to and look at what there is.
+const TRIES=3,BESIDE_THEM=.85
+export function rest(crowd,a,place,rng){
+  if(rng()>place.share||!free(a))return false
+  for(let i=0;i<TRIES;i++){
+    const x=place.x+(rng()*2-1)*place.rx,z=place.z+(rng()*2-1)*place.rz
+    at.set(x,a.p.y,z)
+    if(shoreCurb(x,z)<.6||crowd.occupied(at,.5,a))continue
+    const middle=!place.dx&&!place.dz,look=middle?vec(place.x,a.p.y+1.4,place.z):vec(x+place.dx*40,-1,z+place.dz*40)
+    goTo(a,at.clone(),rng()<.16?MOOD.FILMING:MOOD.WATCHING,5+rng()*22,look)
+    return true
+  }
+  return false
 }
 const at=vec()
 const eyes=a=>at.set(a.p.x,a.p.y+1.52*a.style.size,a.p.z)

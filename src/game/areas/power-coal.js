@@ -1,12 +1,14 @@
 import {vec,part,placed,link,rot,ID,TAU,MAT as M} from '../common.js'
+import {WATER} from '../world.js'
 import {HEAP,model} from './power-shapes.js'
 import {hull,galvanised} from './power-yard.js'
 
 // From the ship to the boilers: a grab crane on the quay, conveyor bridges, the
 // heap, and the stacker that spreads and digs it.
 export const SHEET=100          // corrugated steel, see render/materials/plant.js
-export const cladding=0x5f7887,pale=0x9fb0b5,rust=0x8a4a2c
-const steel=0x3f5663,dark=0x2e3a41,red=0xb23a2c,white=0xdcd9cf,concrete=0xa9a498,glass=0x26363c
+export const cladding=0x707c81,pale=0xa9afac,rust=0x8a4a2c
+export const COAL=293           // loose coal, 292 is gravel
+const steel=0x4e595e,dark=0x32393d,red=0xb23a2c,white=0xdcd9cf,concrete=0xa9a498,glass=0x26363c
 const Z90=rot(0,0,TAU/4)
 const sheet=(x,y,z,w,h,d,color,q=ID)=>part(x,y,z,w,h,d,color,M.LOUVER,q,'box',SHEET)
 
@@ -101,7 +103,7 @@ export function yardBelt(x,z0,z1,n){
 export function coalHeap(x,z,lengths){
   const members=[],{long,wide,high}=HEAP,coal=0x1b1c1f
   const lump=(id,name,at,turn)=>{
-    const body=placed([model(name,coal,M.WALL)],vec(0,0,at),rot(0,turn)),end=name==='coalEnd'
+    const body=placed([model(name,coal,M.CONCRETE,COAL)],vec(0,0,at),rot(0,turn)),end=name==='coalEnd'
     const hulls=[.2,.5,.8].map((v,i)=>{
       const narrow=1-v,deep=end?long*.8*narrow:long
       return hull(0,high*v*.55+(i?high*.12*i:0),at+(end?Math.cos(turn)*deep/2:0),wide*narrow*.96,high*(i?.3:.34),deep)
@@ -153,7 +155,7 @@ export function stacker(x,z){
 
 // Its boom reaches out over the water, towards -x.
 export function unloader(x,z){
-  const blue=0x3d6a80,members=[],span=13,high=26
+  const blue=0x5a6d74,members=[],span=13,high=26
   for(const [id,s] of [['west',-1],['east',1]]){
     const px=s*span/2,parts=[part(px,.8,0,1.2,1.1,13,dark,M.METAL),part(px,high-1,0,1.3,1.8,12.4,blue,M.METAL),part(px,12.5,0,1,1.2,11.6,blue,M.METAL)]
     for(const t of [-1,1]){
@@ -168,18 +170,48 @@ export function unloader(x,z){
   const top=vec(-span/2+1,high+15,0)
   const mast=[...[-1,1].map(t=>link(vec(-span/2+.6,high+1.4,t*3.6),top,.8,blue,M.METAL,'box')),link(vec(5,high+1.6,0),top,.55,blue,M.METAL,'box'),
     part(top.x,top.y+.6,0,.6,.9,.6,0xff3f19,M.GLOW,ID,'drum')]
-  const boom=[],root=-span/2-.6,reach=34
-  for(let i=0;i<5;i++)boom.push(part(root-reach*(i+.5)/5,high+.9,0,reach/5,1.5,2.6,i<3?blue:i%2?red:white,M.METAL))
+  const boom=[],root=-span/2-.6,reach=34,lattice=model('boom',blue)
+  // The same lattice as on the stacker, with warning colours at its tip.
+  boom.push({...lattice,p:vec(root-reach/2+3,high+.9,0),s:vec(reach-6,lattice.s.y*1.15,lattice.s.z*1.3)})
+  for(let i=0;i<4;i++)boom.push(part(root-reach+(i+.5)*1.7,high+.9,0,1.7,1.6,2.7,i%2?white:red,M.METAL))
   for(const l of [.45,.95])boom.push(link(top,vec(root-reach*l,high+1.6,0),.16,dark,M.METAL,'rod'))
-  const grab=[part(root-22,high-.6,0,3,1.4,3.4,white,M.METAL),...[-1,1].map(s=>link(vec(root-22+s*.6,high-1.2,0),vec(root-22+s*.5,13.6,0),.07,dark,M.METAL,'rod')),
-    part(root-22,13.2,0,1.6,.8,1.6,rust,M.METAL),...[-1,1].map(s=>part(root-22+s*.8,12.1,0,.4,2.4,3,rust,M.METAL,rot(0,0,s*.5)))]
+  // The grab hangs over the barge, see barge().
+  const over=GRAB-x,grab=[part(over,high-.6,0,3,1.4,3.4,white,M.METAL),...[-1,1].map(s=>link(vec(over+s*.6,high-1.2,0),vec(over+s*.5,8.6,0),.07,dark,M.METAL,'rod')),
+    part(over,8.2,0,1.6,.8,1.6,rust,M.METAL),...[-1,1].map(s=>part(over+s*.8,7.1,0,.4,2.4,3,rust,M.METAL,rot(0,0,s*.5)))]
   const hopper=[sheet(span/2-3.4,7.4,0,5,2.6,6,0x7a8a90),part(span/2-3.4,5.6,0,3.4,1.4,4,dark,M.METAL)]
   for(const s of [-1,1])for(const t of [-1,1])hopper.push(part(span/2-3.4+s*2,3.6,t*2.5,.4,7,.4,steel,M.METAL))
   members.push(
     {id:'deck',parts:deck,hulls:[hull(1,high+.8,0,span+6,1.7,6),hull(6.4,high+3.4,0,7.6,3.6,5.4)],mass:64,hp:50,on:['west','east'],needs:2},
     {id:'mast',parts:mast,hulls:[hull(-span/2+.8,high+8,0,1.2,14,3)],mass:14,hp:28,on:['deck']},
     {id:'boom',parts:boom,hulls:[hull(root-reach/2,high+.9,0,reach,1.6,2.6)],mass:31,hp:30,on:['deck']},
-    {id:'grab',parts:grab,hulls:[hull(root-22,high-.6,0,3,1.6,3.4),hull(root-22,12.4,0,2.4,2.8,3)],mass:12,hp:22,on:['boom']},
+    {id:'grab',parts:grab,hulls:[hull(over,high-.6,0,3,1.6,3.4),hull(over,7.4,0,2.4,2.8,3)],mass:12,hp:22,on:['boom']},
     {id:'hopper',parts:hopper,hulls:[hull(span/2-3.4,6.4,0,5,4.6,6)],mass:18,hp:32,on:[],burst:'dust'})
   return {name:'Coal unloader',category:'crane',role:'unloader',x,z,yaw:0,members}
+}
+
+// A lighter with three holds, moored where the grab reaches it. It lies in the
+// water, so its deck is lower than the quay.
+export const GRAB=453
+export function barge(z){
+  const wide=13.4,long=58,side=0x343a3d,deck=0x6c706d,quay=463-GRAB,parts=[]
+  const at=(x,y,z,w,h,d,color,mat=M.METAL)=>parts.push(part(x,WATER+y,z,w,h,d,color,mat))
+  at(0,.5,0,wide,3.2,long-11,side)
+  at(0,.05,0,wide+.08,.55,long-10.9,0x7c3529)
+  for(const s of [-1,1]){
+    at(0,1.05,s*(long/2-3.4),wide,2.1,6.8,side)
+    at(0,.12,s*(long/2-3.4),wide+.08,.42,6.86,0x7c3529)
+    at(s*(wide/2-1.1),2.75,-3.6,.24,1.5,40,deck)
+    for(const t of [-1,1])at(s*(wide/2-.6),2.35,t*(long/2-3),.42,.6,.42,dark)
+  }
+  at(0,2.13,0,wide,.08,long,deck)
+  for(let i=0;i<4;i++)at(0,2.75,-23.6+i*13.33,wide-2.2,1.5,.24,deck)
+  // The one in the middle is half empty.
+  for(const [i,h] of [[0,2.7],[1,1.4],[2,2.9]])parts.push({...model('coal',0x1b1c1f,M.CONCRETE,COAL),p:vec(0,WATER+2.05+h/2,-16.9+i*13.33),s:vec(wide-2.5,h,13)})
+  for(const s of [-1,1])parts.push(link(vec(wide/2-.6,WATER+2.6,s*(long/2-3)),vec(quay,.62,s*(long/2+4)),.09,0x2b2925,M.METAL,'rod'))
+  const home=[part(0,WATER+3.75,22.2,7.6,3.2,6,white,M.METAL),part(0,WATER+4.3,22.2,7.68,.95,6.08,glass,M.GLASS),part(0,WATER+5.45,22.2,8.2,.22,6.6,0x7c3529,M.METAL),
+    part(2.2,WATER+6.5,23.6,.8,2,.8,dark,M.METAL,ID,'drum'),part(-1.6,WATER+7.3,21.4,.14,3.6,.14,galvanised,M.METAL,ID,'drum'),part(-1.6,WATER+9.2,21.4,.3,.3,.3,0xfff0cf,M.GLOW,ID,'ball')]
+  return {name:'Coal barge',category:'machine',role:'barge',x:GRAB,z,yaw:0,members:[
+    {id:'hull',parts,hulls:[hull(0,WATER+.55,0,wide,3.3,long-4)],mass:520,hp:260,on:[],burst:'dust'},
+    {id:'house',parts:home,hulls:[hull(0,WATER+3.8,22.2,7.6,3.4,6)],mass:12,hp:24,on:['hull']}
+  ]}
 }

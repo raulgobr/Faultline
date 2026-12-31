@@ -19,6 +19,7 @@ import {landAt} from './world.js'
 // target with a name it does not matter why it falls.
 const share=(now,all)=>all>0?clamp(now/all,0,1):1
 const NEARLY=.99
+const MARKED=5             // of a long list, the rest is found without a marker
 const goal=(text,more)=>Object.assign({text,progress:0,keep:false,failed:'',look(){}},more)
 const tally=(text,now,n)=>`${text}  ${Math.min(now,n)} / ${n}`
 
@@ -38,7 +39,10 @@ export function destroy(list,text,n=list.length){
       this.progress=down>=n?1:Math.min(NEARLY,(down+most)/n)
       if(n>1&&down!==last)this.text=tally(text,last=down,n)
     },
-    marks(add){for(const t of list)if(t.left()>0&&t.at)add(t.at,t.name,'warn')}
+    marks(add){
+      let shown=0
+      for(const t of list)if(shown<MARKED&&t.left()>0&&t.at){add(t.at,t.name,'warn');shown++}
+    }
   })
 }
 // `n` more of something that only ever counts up.
@@ -69,13 +73,11 @@ export function chain({score},n,text){
     }
   })
 }
-// Something that is told by an event. `also` asks the city, for whoever comes too
-// late to hear it.
-export function happens(event,text,{n=1,also=null,marks}={}){
-  let heard=0
+// Something that is told by an event. `share` is how far it has come until then, 0 to 1.
+export function happens(event,text,{share:near=()=>0,marks}={}){
   return goal(text,{
-    hear(kind){if(kind===event)this.progress=share(++heard,n)},
-    look(){if(also?.())this.progress=1},
+    hear(kind){if(kind===event)this.progress=1},
+    look(){if(this.progress<1)this.progress=clamp(near(),0,NEARLY)},
     marks
   })
 }
@@ -164,15 +166,16 @@ export function unharmed({score},text='No civilian may die',most=0){
     }
   })
 }
-// No more than `n` of these events, for example charges that are set.
-export function atMost(n,event,text,why){
+// No more than `n` charges, see charges.js. One that is taken back comes with half the size.
+export function charges(n){
   let used=0
-  return rule(`${text}  ${n} left`,{
-    hear(kind){
-      if(kind!==event)return
-      used++
-      this.text=`${text}  ${Math.max(0,n-used)} left`
-      if(used>n)this.failed=why
+  const left=()=>`Charges left: ${Math.max(0,n-used)}`
+  return rule(left(),{
+    hear(kind,p,size){
+      if(kind!=='chargeSet')return
+      used+=size<1?-1:1
+      this.text=left()
+      if(used>n)this.failed=`You set more than ${n} charges`
     }
   })
 }

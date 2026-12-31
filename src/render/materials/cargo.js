@@ -1,7 +1,8 @@
-// Steel sheet of the harbour: two more ways of building for material 5, picked
-// in skyline.js. 13 is one freight container around its own middle, the doors
-// at -X. 14 is a wall or a roof of corrugated sheets with the ribs upright. Both
-// carry the colour of the part, faded and with rust where the paint gave up.
+// Steel of the harbour: three more ways of building for material 5, picked in
+// skyline.js. 13 is one freight container around its own middle, the doors at -X.
+// 14 is a wall or a roof of corrugated sheets with the ribs upright. 15 is what
+// cranes and hulls are welded of. All of them carry the colour of the part, faded
+// and with rust where the paint gave up.
 // Everything is measured in part space: containers tumble. Needs metals.js.
 export const cargoGLSL=`
 // Trapezoid ribs along x: height 0 or 1 in x, slope towards +x in y.
@@ -12,8 +13,10 @@ vec2 ribs(float x,float pitch,float px){
 }
 // Rust blooms at seams and scratches and runs down from there.
 float rustBloom(vec2 at,float lot,float seam,float px){
-  float cloud=grain3(vec3(at*vec2(.8,1.3),lot*57.)).x,run=grain3(vec3(at.x*6.5,at.y*.55,lot*91.)).x;
-  float flake=mix(.5,grain3(vec3(at*31.,lot*13.)).x,resolved(.04,px));
+  float cloud=grain3(vec3(at*vec2(.8,1.3),lot*57.)).x,run=mix(.5,grain3(vec3(at.x*6.5,at.y*.55,lot*91.)).x,resolved(.3,px));
+  // Two grains at an angle, or the flakes stand in rows like tiles.
+  vec2 skew=mat2(.80,.60,-.60,.80)*at;
+  float flake=mix(.5,grain3(vec3(skew*27.,lot*13.)).x,.62*resolved(.04,px))+.38*(grain3(vec3(at.yx*71.,lot*29.)).x-.5)*resolved(.016,px);
   return smoothstep(.62,.80,cloud*.62+run*.30+seam*.16+(flake-.5)*.42+lot*.07);
 }
 void cargoBox(inout Surface s,float lot){
@@ -44,7 +47,7 @@ void cargoBox(inout Surface s,float lot){
     s.albedo*=1.-.35*swage*(1.-rod);
     s.albedo=mix(s.albedo,base*.5+vec3(.10),max(rod,grip)*.75);
     s.albedo*=1.-.85*gap*(1.-frame);
-    seam=max(seam,.6*(1.-smoothstep(.02,.22,bar)));
+    seam=max(seam,.25*(1.-smoothstep(.02,.22,bar)));
   }
   s.albedo*=1.-.16*frame;
   // The eight cast corners by which cranes and lorries hold it.
@@ -56,6 +59,7 @@ void cargoBox(inout Surface s,float lot){
   float rust=rustBloom(at,lot,max(seam,frame*.5),px);
   if(top)rust=max(rust,.5*smoothstep(.55,.8,dirt));
   rustOver(s,clamp(rust,0.,.92),at*.8);
+  s.albedo*=1.-.28*rust;
   // Road dirt on the lower third, washed off by nobody.
   coat(s,vec3(.11,.095,.075),.85,(top?0.:.30*smoothstep(.1,-1.3,at.y)*(.5+dirt)));
 }
@@ -81,5 +85,36 @@ void cargoSheet(inout Surface s,float lot){
   s.albedo*=1.-.6*head*resolved(.05,px);
   float foot=top?0.:smoothstep(.9,.0,at.y+size.y*.5);
   rustOver(s,clamp(rustBloom(at,lot,max(foot*.9,lap*.7),px)*(own>.86?1.:.8),0.,.9),at*.7);
+}
+// Box girders and hull plates: a weld every few metres, a row of bolts beside it,
+// every plate painted on another day. Rust starts at the welds and the edges.
+void cargoSteel(inout Surface s,float lot){
+  float px=pixelSize();
+  bool top=abs(face.y)>.5,end=abs(face.x)>.5;
+  vec2 at=top?local.xz:vec2(end?local.z:local.x,local.y),span=top?size.xz:vec2(end?size.z:size.x,size.y);
+  bool upright=span.y>span.x;
+  vec2 way=upright?at.yx:at,room=upright?span.yx:span,rim=room*.5-abs(way);
+  float t=fract(way.x/3.2),weld=min(t,1.-t)*3.2,plate=floor(way.x/3.2);
+  float own=hash12(vec2(plate,lot*71.+floor(room.y*9.))),cloud=grain3(vec3(way*vec2(.31,.7),lot*43.)).x;
+  float run=mix(.5,grain3(vec3(at.x*5.,at.y*.33,lot*17.)).x,resolved(.4,px));
+  s.albedo=min(base,vec3(.72))*(.80+.16*mix(.5,own,resolved(3.,px)))*(.84+.26*cloud);
+  // Chalk: the sun eats the binder and leaves the pigment.
+  s.albedo=mix(s.albedo,s.albedo*.62+vec3(.105,.098,.090),.42*smoothstep(.42,.78,cloud));
+  s.rough=.50+.20*cloud;
+  s.f0=.045;
+  s.albedo*=1.-.40*lineAA(weld,.011,px);
+  if(room.y>.34){
+    vec2 bolt=vec2(weld-.13,(fract(way.y/.21)-.5)*.21);
+    float head=1.-smoothstep(.024,.024+px,length(bolt)),on=resolved(.11,px);
+    s.albedo*=1.-.34*head*on;
+    // The flange stands a little proud of the web.
+    s.albedo*=1.-.24*lineAA(abs(rim.y-min(.09,room.y*.12)),.008,px);
+  }
+  s.albedo*=1.-.30*smoothstep(.5,.86,run)*(top?.3:1.);
+  float seam=max(1.-smoothstep(0.,.55,weld),.8*(1.-smoothstep(0.,.14,rim.y)));
+  float rust=rustBloom(at,lot,seam,px)*.92;
+  rustOver(s,clamp(rust,0.,.9),at*.7);
+  s.albedo*=1.-.28*rust;
+  bevelled(s,clamp(min(size.x,min(size.y,size.z))*.08,.003,.03),px);
 }
 `

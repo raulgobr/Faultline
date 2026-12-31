@@ -12,10 +12,12 @@ renderer in `src/game/software.js` instead.
 | # | Pass | Module | Output |
 |---|---|---|---|
 | 1 | Sun shadow maps, flash shadow atlas | `shadows.js` | depth textures |
+| 1a | View of all roofs from above, only while it rains, a few times a second | `rain-cover.js` | depth texture that keeps rooms, tunnels and bridges dry |
 | 2 | Room interiors and their occupants | `geometry-pass.js` (`renderRooms`) | `officeView` RGBA8 |
 | 3 | Geometry | `geometry-pass.js`, `materials/*` | `gAlbedo` srgb8a8, `gNormal` rgba16f, `gEmit` r11g11b10f, `gTrack` r8 (number of the moving body), `gDepth` depth24 |
 | 3a | People as smooth bodies, one instanced draw per model and level of detail | `people.js`, `people-shaders.js`, `people-model.js` | same buffers. Their `gEmit` holds how many pixels the body moved since the last picture, for pass 12 |
 | 3b | Glass shards into the geometry buffers | `particles.js`, `particles-shards.js` | same buffers |
+| 3c | Loose paper and leaves, only in a storm | `rain-litter.js` | same buffers |
 | 4 | Ambient occlusion, contact shadows | `occlusion.js` | half-size `rgba16f`: r = ambient occlusion, g = contact shadow, b = distance |
 | 5 | City light volume, city proxy reflection | `city-light.js` | light volume textures, block map |
 | 6 | Screen-space reflections | `reflections.js` | half-size `rgba16f`: rgb = radiance, a = confidence |
@@ -25,6 +27,8 @@ renderer in `src/game/software.js` instead.
 | 10 | Haze, dust volume, light shafts | `volume.js`, `dust.js` | blended into the lit image |
 | 10b | Heat picture of the vision mask, only while it is worn | `post-mask.js` | an image of its own, which passes 11 and 12 use in place of the lit one |
 | 11 | Particles, fire, tracers, glass shards | `particles.js` | blended into the lit image |
+| 11a | Channel of a lightning bolt while it glows | `rain-bolt.js` | blended into the lit image. Its light on city, clouds and haze is part of passes 8 and 10 |
+| 11b | Drops, splashes, spray and far rain, only while it rains | `rain.js`, `rain-shaders.js`, `rain-spray.js` | an `rgba16f` layer that the last step of pass 12 lays over the filtered picture, because the filter would wash the drops out |
 | 12 | Temporal filter, exposure, bloom, tone map, finish | `post.js` and `post-*.js` | canvas |
 
 ## Files
@@ -34,6 +38,7 @@ renderer in `src/game/software.js` instead.
 - People: `src/game/crowd-bones.js` turns the joints of the pose code into seventeen bones per person, one row of a float texture that `people.js` uploads once per picture (the last picture's rows stay in a second one). `people-shaders.js` bends the meshes of `src/assets/people.*`, `materials/people.js` paints skin, hair, cloth and blood. Without those files, and in the canvas renderer, people are drawn from parts.
 - Light: `lighting.js`, `environment*.js` (sky and sun), `city-light*.js` (streets and bounced light), `occlusion.js`, `reflections.js`, `screen-space.js`, `block-map.js`.
 - Ground and air: `ground-pass.js` (light pools on the street), `volume*.js` (haze), `dust*.js` (dust volume), `particles*.js` (fire, smoke, sparks, shards), `turbulence.js`.
+- Weather: `src/game/weather*.js` says how much it rains and blows, `rain*.js` draws it, `rain-wet.js` makes rings, film and trickles on the surfaces. Nothing of it runs in dry weather, apart from one draw of every shader in the first picture.
 - Post: `post.js`, `post-temporal.js`, `post-bloom.js`, `post-exposure.js`, `post-tone.js`, `post-finish.js`.
 - Vision mask: `visor.js` (how far it is on, and what it leaves of dust, smoke and haze; every air pass asks it), `post-mask.js` (heat picture and rim), `src/game/mask.js` (state and the list of warm vehicles). Whatever has kind `SKIN` glows like a person. Skin, cloth and hair are told apart by the `f0` that `materials/people.js` gives them.
 

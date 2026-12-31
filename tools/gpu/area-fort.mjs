@@ -10,7 +10,7 @@ const dress=`(async()=>{
   city.fixed.length=0
   for(const a of left)city.fixed.push(a)
   if(!arena.objects.some(o=>o.kind==='structure'))for(const s of city.structures)
-    for(const m of s.members)out.push(...placed(m.parts,vec(s.x,.22,s.z),rot(0,s.yaw||0)))
+    for(const m of s.members)out.push(...placed(m.parts,vec(s.x,s.y||0,s.z),rot(0,s.yaw||0)))
   for(const v of city.parked)if(!arena.objects.some(o=>Math.hypot(o.p.x-v.x,o.p.z-v.z)<1.5)){
     const u=buildUnit(v.kind)
     out.push(...placed(u.parts,vec(v.x,u.s.y*.5+.26,v.z),rot(0,v.yaw||0)))

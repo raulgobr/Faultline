@@ -14,6 +14,7 @@ import {shedRoof} from './roof-support.js'
 import {tornRoof} from './wreckage.js'
 import {bridgeContact} from './bridge-contact.js'
 import {bridgeBlast,bridgeShot} from './bridge-damage.js'
+import {gravity} from './gravity.js'
 
 // How a building comes down. The failed storey is crushed between the block
 // above and the stump below, the front then eats its way through whichever
@@ -109,7 +110,7 @@ function loadSeam(arena,s,b,joint){
   // Load sheds onto the columns nearest the cut. They have buckled first.
   const share=live.map(t=>t.strength*(1-pull*clamp(((t.p.x-b.x)*dir.x+(t.p.z-b.z)*dir.z)*2/b.w,-1,1)))
   const total=share.reduce((n,v)=>n+v,0)
-  const hold=(clamp(.86-.8*joint.failure,.3,.84)*(1-lean)+hinge*lean)*s.materialMass*9.81
+  const hold=(clamp(.86-.8*joint.failure,.3,.84)*(1-lean)+hinge*lean)*s.materialMass*gravity
   live.forEach((tile,n)=>startCell(arena,b,seam,tile,s,
     hold*share[n]/total*(.85+.3*grain(b,seam.f,tile.i,tile.j,3))))
   drawFront(arena,s)

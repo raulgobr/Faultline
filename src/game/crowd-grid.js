@@ -173,10 +173,10 @@ export function sidewalks(towers,expanded){
   const blocks=new Map(), nodes=[]
   for(const g of expanded?[mainGrid,northGrid]:[mainGrid])
   for(let i=g.left;i<g.right;i++)for(let j=g.top;j<g.bottom;j++){
-    const block={x:(i+.5)*PITCH,z:(j+.5)*PITCH,corners:[],towers:[],north:g===northGrid}
+    const block={x:(i+.5)*PITCH,z:(j+.5)*PITCH,corners:[],towers:[],north:g===northGrid,shore:false}
     for(const sx of ids)for(const sz of ids){
       const p=vec(block.x+sx*walk,.22,block.z+sz*walk)
-      const n={p,sx,sz,block,links:[]}
+      const n={p,sx,sz,block,links:[],over:null,rest:null}
       block.corners.push(n)
       nodes.push(n)
     }
