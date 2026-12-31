@@ -1,4 +1,5 @@
 import {vec,rot,MAT as M,clamp,UP} from './common.js'
+import {isTruck} from './automotive-parts.js'
 
 export function updateCar(car,eye,dt,physics) {
   // Keep the contours on both meshes, switching trim and tessellation
@@ -68,7 +69,7 @@ export function steerWheels(car,dt){
     if(bend?.travel){
       const sign=bend.left?1:-1
       const radius=bend.radius+sign*wheel.x
-      target=sign*Math.atan2(car.kind==='tanker'?6.61:2.85,radius)
+      target=sign*Math.atan2(isTruck(car)?6.61:2.85,radius)
     }
     if(!target&&!wheel.angle)continue
     // A car released from a turn retains its steering lock. Keep applying

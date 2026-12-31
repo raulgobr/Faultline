@@ -228,3 +228,16 @@ test('people stand on the boards of a deck and not in them',()=>{
   assert.equal(pavement(12,20,field),pavement(12,20),'the island stays as it was')
   assert.equal(pavement(9,20,field),.22)
 })
+
+test('people run from steel that gives way, a charge and a train off its rails',()=>{
+  const {crowd}=town(['oldtown']),eye=vec(640,1.7,0)
+  run(crowd,.2,eye)
+  for(const [kind,away] of [['steelGroan',28],['steelBreak',16],['trainDerail',40],['chargeBlow',24],['floorCave',24]]){
+    const a=crowd.people.find(b=>!(b.panic>0||b.heardAt>0)&&b.p.distanceTo(eye)<200)
+    crowd.event(kind,vec(a.p.x+away,3,a.p.z),4)
+    run(crowd,2,eye)
+    assert.ok(a.panic>0,kind)
+    crowd.nextMinor=0
+    for(const b of crowd.people)b.panic=b.heardAt=b.warnUntil=0
+  }
+})

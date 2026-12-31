@@ -12,6 +12,7 @@ export const refinery=group([
   still('ref-gate',[-674,2,262],[-735,8,215],70)
 ])
 export const refineryNear=group([
+  still('ref-rust',[-560,2,330],[-650,18,400],63),
   still('ref-bund',[-606,2,345],[-634,7,368],70),
   still('ref-stairs',[-608.6,2,396],[-634,8,417],66),
   still('ref-cracker',[-583,2,268],[-556,20,290],74),
@@ -28,11 +29,15 @@ const hole={eval:`(()=>{const v=run.arena.refinery.vessels.find(v=>v.s.name==='T
 const air=n=>still('ref-chain-air-'+n,[-652,64,566],[-580,10,420],64),street=n=>still('ref-chain-street-'+n,[-503.5,2.2,330],[-545,12,400],72)
 export const refineryChain=group([
   {aim:[[-503.5,2.2,330],[-545,12,400]]},hole,
-  {tick:128},air(2),street(2),{tick:232},air(6),street(6),{tick:540},air(15),street(15),{tick:1020},air(32),street(32),{tick:1500},air(57)
+  {tick:128},air(2),street(2),{tick:232},air(6),street(6),{tick:540},air(15),street(15),{tick:1020},air(32),street(32)
 ])
+// By night, whatever the other groups of the same run are drawn in.
+const dusk={eval:`(()=>{const {shot}=lab;lab.shot=o=>shot({...o,look:'night'});lab.daylight=()=>{lab.shot=shot};return 'night'})()`},dawn={eval:`(lab.daylight(),'day')`}
 export const refineryNight=group([
+  dusk,
   {tick:150},
   still('ref-night-island',[-226,14,236],[-481,40,500],50),
   still('ref-night-road',[-503,2,300],[-600,22,250],70),
-  still('ref-night-air',[-430,90,560],[-610,6,330],62)
+  still('ref-night-air',[-430,90,560],[-610,6,330],62),
+  dawn
 ])

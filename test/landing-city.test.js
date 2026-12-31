@@ -89,6 +89,8 @@ test('when the bridges fall under a convoy nobody else gets over them, and the w
   assert.ok(run(40,()=>{book.watch();return onDeck().length>1}),'two of them are on a deck')
   assert.ok(book.list.every(a=>!a.craft),'as long as there is a bridge')
   assert.ok(cutBridges(city))
+  // Four bridges take a while. Whoever set off before the last one fell has come by road.
+  book.watch()
   const cut=arena.time
   const outside=book.list.filter(a=>a.u.hp>0&&!within(a.u.p,-4))
   let crossed=0

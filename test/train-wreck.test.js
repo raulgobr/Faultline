@@ -6,8 +6,11 @@ import {createSystems,hearSystems,closeSystems} from '../src/game/systems.js'
 import {Player} from '../src/game/player.js'
 import {Crowd} from '../src/game/crowd.js'
 import {vec} from '../src/game/common.js'
-import {RAIL,SPANS,ahead,spanAt} from '../src/game/viaduct-route.js'
+import {PLATFORM,RAIL,SPANS,ahead,spanAt} from '../src/game/viaduct-route.js'
 import {BOGIE,LONG,MIDDLE,SPACING} from '../src/game/train-model.js'
+import {members} from '../src/game/viaduct.js'
+import {STAIR} from '../src/game/viaduct-parts.js'
+import {needsHelp} from '../src/game/medic-duty.js'
 
 await Physics.ready()
 
@@ -45,7 +48,7 @@ function scene(t,{crowd=false,walk=false}={}){
     arena.structures.strike(m,900,m.p.clone(),vec(0,0,1))
     return i
   }
-  return {arena,player,line,run,reach,cut,events,count:kind=>events.filter(e=>e.kind===kind).length}
+  return {arena,player,keys,line,run,reach,cut,events,count:kind=>events.filter(e=>e.kind===kind).length}
 }
 const speed=car=>{const v=car.body.linvel();return Math.hypot(v.x,v.y,v.z)}
 
@@ -129,10 +132,14 @@ test('people climb out of a wreck and join the crowd',t=>{
   const strangers=new Set(people),lost=cars.reduce((n,car)=>n+car.lost,0)
   assert.ok(lost<aboard*.6,`${lost} of ${aboard} did not survive`)
   assert.ok(arena.score.fatalities.civilian>=lost)
-  run(8)
+  // This is how medics.js hears of them.
+  const calls=[]
+  arena.score.onHurt=a=>calls.push(a)
+  run(10)
   const after=line.wrecks.reduce((n,car)=>n+car.aboard,0),fresh=people.filter(a=>!strangers.has(a))
   assert.ok(after<before,`${before} people, and all of them stay in there`)
   assert.ok(fresh.length>0)
+  assert.ok(calls.some(needsHelp),`${calls.length} of ${before-after} are hurt, and nobody needs an ambulance`)
   assert.ok(line.wrecks.every(car=>car.aboard>=0))
 })
 
@@ -191,4 +198,51 @@ test('a passenger stands on the roof all the way round a corner and into a stati
   assert.ok(Math.hypot(now.x-seat.x,now.z-seat.z)<.4&&Math.abs(now.y-seat.y)<.12,`he is at ${now.toArray().map(a=>a.toFixed(2))} instead of ${seat.toArray()}`)
   assert.ok(airborne<20,`${airborne} steps without ground under his feet`)
   assert.match(line.hud().text,/Next stop/)
+})
+
+test('somebody on foot gets up the stairs of a station and on to its platform',t=>{
+  const {player,keys,run}=scene(t,{walk:true}),{hulls:[landing,slab]}=members().find(m=>m.id==='t0-0')
+  const down=vec(0,0,slab.s.z/2).applyQuaternion(slab.q)
+  if(down.y>0)down.negate()
+  const foot=slab.p.clone().add(down),out=down.clone().setY(0).normalize()
+  const head=slab.p.clone().addScaledVector(out,-(STAIR.run+STAIR.from)/2)
+  const inner=vec(-landing.s.x/2+1.6,0,0).applyQuaternion(landing.q).add(landing.p),waiting=inner.clone().addScaledVector(out,-5)
+  player.eye.copy(foot).addScaledVector(out,1.4)
+  player.eye.y=2
+  player.flying=false
+  keys.held=k=>k==='KeyW'
+  for(const goal of [slab.p,head,inner,waiting])assert.ok(run(5,()=>{
+    const dx=goal.x-player.eye.x,dz=goal.z-player.eye.z
+    player.yaw=Math.atan2(-dx,-dz)
+    return Math.hypot(dx,dz)<.45
+  }),`he is stuck at ${player.eye.toArray().map(a=>a.toFixed(1))} on his way to ${goal.toArray().map(a=>a.toFixed(1))}`)
+  assert.ok(Math.abs(player.eye.y-1.64-PLATFORM)<.12,`his feet are at ${player.eye.y-1.64}`)
+})
+
+for(const [who,unpaid] of [['a disaster',true],['the player',false]])test(`a track that ${who} breaks ${unpaid?'pays nobody':'pays'} for the train that falls there later`,t=>{
+  const {arena,line,run,reach,cut}=scene(t),{score}=arena,rake=reach(150,13)
+  arena.unpaid=unpaid
+  cut(rake.s+BOGIE+8)
+  arena.unpaid=false
+  const {total}=score
+  run(7)
+  // Some of them go over the edge, others are pulled off by the first one.
+  assert.ok(line.derailed>1,`${line.derailed} derailed`)
+  assert.ok(line.wrecks.every(car=>!!car.unpaid===unpaid))
+  if(unpaid)assert.deepEqual([score.total,score.counts.train],[total,0])
+  else assert.ok(score.total>=total+650*line.derailed,`${score.total-total} points`)
+})
+
+test('a wreck hands its blame on to the car that it pulls off the rails',t=>{
+  const {arena,line,run,reach}=scene(t),{cars}=reach(150,8),[first,second]=cars,{score}=arena
+  arena.unpaid=true
+  line.derail(line.trains[0],first)
+  arena.unpaid=false
+  const {total}=score
+  second.torn=first
+  run(.1)
+  assert.ok(!first.rail&&!second.rail&&second.unpaid)
+  assert.equal(score.total,total)
+  line.derail(line.trains[1],line.trains[1].cars[0])
+  assert.ok(score.total>=total+650,'the player is paid for his own train')
 })

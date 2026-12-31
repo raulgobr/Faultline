@@ -2,7 +2,7 @@ import {vec,quat} from './common.js'
 import {STATIONS,SPANS,LENGTH,PLATFORM,along,onLoop,spanAt} from './viaduct-route.js'
 import {carHulls,carSize,carShell,carRiders,SPACING,BOGIE,LONG,WIDE,TALL,MIDDLE} from './train-model.js'
 import {drive,makeRake,seat,sway,haltAt} from './train-run.js'
-import {derail,stepWrecks,push,blastTrain,hitTrain,pullTrain} from './train-wreck.js'
+import {derail,throwOff,stepWrecks,push,blastTrain,hitTrain,pullTrain} from './train-wreck.js'
 import {watchTrack} from './train-track.js'
 import {CHASSIS} from './train-dents.js'
 import {blame} from './score.js'
@@ -33,7 +33,7 @@ function makeCar(train,index){
     roll:0,rail:null,active:false,riders:riders.parts,ridersLit:riders.lit,aboard:riders.count,lost:0,parts:CHASSIS,casters:NONE,mesh:null}
 }
 function makeTrain(start,index){
-  const train={index,name:start.name,livery:start.livery,cars:[],p:null,v:0,derailed:false,horn:0}
+  const train={index,name:start.name,livery:start.livery,cars:[],p:null,v:0,derailed:false,horn:0,get speed(){return this.v}}
   for(let i=0;i<4;i++)train.cars.push(makeCar(train,i))
   train.p=train.cars[0].p
   return train
@@ -43,9 +43,11 @@ export function createTrain(arena,player){
   if(!arena.city.rail)return null
   const trains=STARTS.map(makeTrain),line={
     name:'train',arena,player,trains,rakes:[],wrecks:[],broken:false,derailed:0,held:false,nextHit:0,
-    gone:new Uint8Array(SPANS.length),stations:stops,length:LENGTH,at:along,aboard:null,
+    gone:new Uint8Array(SPANS.length),foreign:new Uint8Array(SPANS.length),stations:stops,length:LENGTH,at:along,aboard:null,
     // What arena.kick() and arena.activate() ask about a car on the rails.
     push:(car,impulse,point)=>push(line,car,impulse,point),
+    // Something in the way of a train that does not give way, see boss-crush.js.
+    derail:(train,car)=>{if(car.rail)throwOff(line,car)},
     step:dt=>step(line,dt),
     event:(kind,p,size,dir,obj)=>hear(line,kind,p,size,dir,obj),
     draw:(scene,view,cast)=>draw(line,scene,view,cast),
@@ -74,7 +76,7 @@ function step(line,dt){
     if(!drive(line,rake,dt))continue
     advance(line,rake,dt)
   }
-  if(line.broken)blame(arena,line.unpaid,()=>overEdge(line))
+  if(line.broken)overEdge(line)
   if(line.wrecks.length)stepWrecks(line,dt)
   // The first cars that are still on the rails speak for their train.
   for(let i=0;i<line.trains.length;i++)line.trains[i].v=0
@@ -147,10 +149,11 @@ function shove(line,car,v,dt){
 
 // A car needs sound track below both bogies.
 function overEdge(line){
+  const {gone,foreign}=line
   for(const rake of line.rakes.slice())for(let k=0;k<rake.cars.length;k++){
-    const s=rake.s-k*SPACING
-    if(!line.gone[spanAt(s+BOGIE+.4).i]&&!line.gone[spanAt(s-BOGIE).i])continue
-    derail(line,rake.cars[k],null)
+    const s=rake.s-k*SPACING,front=spanAt(s+BOGIE+.4).i,back=spanAt(s-BOGIE).i
+    if(!gone[front]&&!gone[back])continue
+    blame(line.arena,foreign[gone[front]?front:back],()=>derail(line,rake.cars[k],null))
     // The rest of this rake is a new one now. It is looked at in the next step.
     break
   }

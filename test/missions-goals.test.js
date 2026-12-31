@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
-import {blackout,board,chain,charges,craftOf,destroy,happens,kills,last,reach,spare,stars,unbroken,unharmed} from '../src/game/missions-goals.js'
+import {blackout,board,chain,charges,craftOf,destroy,happens,hunt,kills,last,reach,spare,stars,unbroken,unharmed} from '../src/game/missions-goals.js'
 import {GONE,MISSING,boat,bridges,building,crowded,openBridge,parked,standing,structures,tanks,towerTarget} from '../src/game/missions-targets.js'
 import {pass,rings} from '../src/game/missions-gates.js'
 import {cityOf,tower} from './helpers/mission-city.js'
@@ -128,6 +128,36 @@ test('no civilian may die, those from before do not count',()=>{
   assert.equal(goal.failed,'A civilian died')
 })
 
+test('where a few may die the card counts them, and one too many loses',()=>{
+  const {arena}=cityOf(),goal=unharmed(arena,2)
+  arena.score.fatalities.civilian=2
+  goal.look()
+  assert.deepEqual([goal.text,goal.failed],['Civilians killed: 2, at most 2',''])
+  arena.score.fatalities.civilian=3
+  goal.look()
+  assert.equal(goal.failed,'3 civilians died')
+})
+
+test('the walker is called at once, and again when it has gone home',()=>{
+  const {arena}=cityOf(),boss={title:'Goliath',state:'away',hp:0,maxHp:100,called:0,summon(){this.called++;Object.assign(this,{state:'rising',hp:100})}}
+  const goal=hunt(arena,boss)
+  goal.look()
+  goal.look()
+  assert.deepEqual([boss.called,goal.progress],[1,0])
+  boss.hp=25
+  goal.look()
+  assert.equal(goal.progress,.75)
+  Object.assign(boss,{state:'away',hp:0})
+  arena.time=60
+  goal.look()
+  assert.equal(boss.called,2)
+  goal.hear('bossFall')
+  boss.state='away'
+  arena.time=120
+  goal.look()
+  assert.deepEqual([boss.called,goal.progress],[2,1],'one that lies there is not called again')
+})
+
 test('a place counts only in the right vehicle',()=>{
   const player={eye:vec(0,20,0),craft:null},flying=craftOf('helicopter')
   const seat=board(player,flying,'Get in'),there=reach(player,{name:'Field',x:0,z:616},'Fly',{radius:90,ride:flying})
@@ -200,6 +230,20 @@ test('finders tell a city without the target from one where it is gone',()=>{
   assert.equal(boat(arena,'freighter'),MISSING)
   arena.boats.push({craft:'freighter',afloat:false,hp:0,maxHp:900})
   assert.equal(boat(arena,'freighter'),GONE)
+})
+
+test('the marker of something parked goes on to the next one when it is gone',()=>{
+  const {arena}=cityOf({hangar:{}}),stand=x=>({kind:'helicopter',name:'Helicopter',p:vec(x,1,0),obj:{body:{}}}),marks=[]
+  arena.city.parked=[{kind:'helicopter',x:0,z:0,area:'fort'},{kind:'helicopter',x:50,z:0,area:'fort'}]
+  arena.garage=[{...stand(400),name:'somewhere else'},stand(0),stand(50)]
+  const target=parked(arena,['helicopter'],'fort'),goal=board({craft:null},craftOf('helicopter'),'Get in',target)
+  goal.marks(p=>marks.push(p.x))
+  arena.garage[1].obj.body=null
+  goal.marks(p=>marks.push(p.x))
+  arena.garage[2].obj.body=null
+  goal.marks(p=>marks.push(p.x))
+  assert.deepEqual(marks,[0,50])
+  assert.equal(parked(arena,['helicopter'],'fort'),GONE)
 })
 
 test('a structure is down with half of its weight, or when the city says so',()=>{

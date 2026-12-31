@@ -19,6 +19,7 @@ const PLATE=170                   // hit points of an armoured vehicle
 const HULL=15                     // times the beam of the cutter, on a ship
 const DECK=2.2                    // times the beam of the cutter, on a bridge
 const STEEL=340                   // strength of the member of a structure, see steelwork-damage.js
+const LEAVE=3.4                   // m/s that throw a railway car off its track, see train-wreck.js
 const normal=vec(),into=vec()
 
 // `later` is when the last charge of the same sequence goes off in this house,
@@ -50,6 +51,7 @@ function strike(arena,{obj,house,row,tile,block},p,n,dir,later,chain){
   if(obj.kind==='falling')return obj.damage?.(p,2.6,dir)
   if(obj.kind==='ruin')return arena.emit('dust',p.clone(),2.4,n)
   if(obj.military)return arena.response?.damage(obj,p,PLATE,dir)
+  if(obj.rail)return obj.rail.push(obj,dir.clone().setY(.25).normalize().multiplyScalar(obj.mass*LEAVE),p)
   if(!obj.body&&!obj.collider)return
   if(obj.kind==='section'&&obj.body){
     obj.unpaid=!!arena.unpaid

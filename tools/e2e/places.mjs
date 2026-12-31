@@ -9,9 +9,10 @@ import {loadavg,tmpdir} from 'node:os'
 import {basename,dirname,join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {openChrome} from './chrome.mjs'
-import {findPage,mainThreadMs} from './cpu.mjs'
+import {findPage} from './cpu.mjs'
 import {openFirefox} from './firefox.mjs'
-import {percentile,table} from './report.mjs'
+import {table} from './report.mjs'
+import {measure} from './steady.mjs'
 import {Stage} from './tour-stage.mjs'
 import {pause,within} from './wait.mjs'
 
@@ -28,6 +29,11 @@ const places={
   dockturn:{eye:[-672,3,0],target:[-560,6,20],turn:.12,shore:true},
   oldtown:{eye:[616,3,30],target:[680,6,-60],shore:true},
   hills:{eye:[56,4,-1000],target:[120,8,-900],shore:true},
+  fort:{eye:[-500,3,-250],target:[-620,6,-340],shore:true},
+  refinery:{eye:[-560,2,330],target:[-650,18,400],shore:true},
+  power:{eye:[430,100,-220],target:[640,20,-360],shore:true},
+  pier:{eye:[490,2,250],target:[560,14,300],shore:true},
+  airfield:{eye:[0,140,430],target:[0,0,680],shore:true},
   over:{eye:[-634,170,520],target:[-634,0,0],shore:true},
   flight:{eye:[-150,45,40],target:[-700,30,-20],fly:[-740,45,-60],shore:true,seconds:10}
 }
@@ -46,60 +52,6 @@ function readOptions(argv){
   return options
 }
 
-// In the page: holds the player at a place and times the simulation apart.
-function hold({eye,target,turn=0,fly=null,seconds}){
-  const {arena,player,fx}=window.__tour.run(),timer=window.__places??={step:0}
-  if(timer.arena!==arena){
-    timer.arena=arena
-    for(const [owner,name] of [[arena,'step'],[arena.crowd,'step'],[fx,'step']]){
-      const inner=owner[name]
-      owner[name]=function(...args){
-        const from=performance.now()
-        try{return inner.apply(this,args)}finally{timer.step+=performance.now()-from}
-      }
-    }
-    // The hook keeps the camera in place, whatever pushes the player.
-    const {look}=player
-    player.look=function(...args){
-      const result=look.apply(this,args)
-      timer.pose?.()
-      return result
-    }
-  }
-  const start=performance.now(),aim=(from,to)=>{
-    const d=to.map((v,i)=>v-from[i]),length=Math.hypot(...d)
-    return [Math.atan2(-d[0],-d[2]),Math.asin(d[1]/length)]
-  }
-  const [yaw,pitch]=aim(eye,target)
-  player.flying=true
-  timer.pose=()=>{
-    const t=(performance.now()-start)/1000,part=fly?Math.min(1,t/seconds):0
-    player.eye.set(...eye.map((v,i)=>v+(fly?(fly[i]-v)*part:0)))
-    player.velocity.set(0,0,0)
-    player.yaw=yaw+2*Math.PI*turn*t
-    player.pitch=pitch
-    player.arrival=9
-    player.orient()
-  }
-  timer.pose()
-}
-const near=eye=>{
-  const {eye:p}=window.__tour.run().player
-  return Math.hypot(p.x-eye[0],p.z-eye[2])<60
-}
-async function measure(driver,page,place,seconds){
-  await driver.evaluate(hold,{...place,seconds:seconds+1})
-  await pause(place.fly?400:1500)
-  if(!place.fly&&!await driver.evaluate(near,place.eye))return null
-  const read=()=>driver.evaluate(()=>({at:performance.now(),step:window.__places.step,frames:window.__e2e.frames.length}))
-  const before=await read(),cpu=mainThreadMs(page)
-  await pause(seconds*1000)
-  const after=await read(),spent=mainThreadMs(page)-cpu
-  const rows=await driver.evaluate(([from,to])=>window.__e2e.frames.slice(from,to),[before.frames,after.frames])
-  const work=rows.map(r=>r[2]).sort((a,b)=>a-b),shown=rows.map(r=>r[1]).sort((a,b)=>a-b),n=rows.length
-  return {fps:Math.round(1000*n/shown.reduce((a,b)=>a+b,0)),script:percentile(work,.5),p95:percentile(work,.95),p99:percentile(work,.99),
-    worst:work.at(-1),step:(after.step-before.step)/n,cpu:spent/n}
-}
 async function play(file,options){
   const scripts=['tour-probe.js','probe.js'].map(name=>readFileSync(join(here,name),'utf8'))
   const downloads=join(tmpdir(),'faultline-places')

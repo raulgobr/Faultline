@@ -5,6 +5,7 @@ import {BOGIE,LONG,GAP,MIDDLE,SPACING} from './train-model.js'
 import {makeRake} from './train-run.js'
 import {dent,strip} from './train-dents.js'
 import {shake,leave} from './train-riders.js'
+import {blame} from './score.js'
 
 // What happens to a car that has left the rails: it is set free as one heavy
 // body, stays coupled to its neighbours until a coupling tears, ploughs on
@@ -62,10 +63,13 @@ export function derail(line,car,push,point=null){
   arena.award(car.p,650,'train')
 }
 
-// A push from a contact, a tool or a blast on a car that runs on the rails.
+// A push from a contact or a tool on a car that runs on the rails. Whatever
+// comes down on it during a disaster is nobody's doing, unless the player has
+// called for that disaster.
 export function push(line,car,impulse,point){
-  const change=impulse.length()/car.mass
-  if(change>LIFTS)derail(line,car,impulse.clone().multiplyScalar(1/car.mass).clampLength(0,16),point)
+  const change=impulse.length()/car.mass,{arena}=line,{disasters}=arena
+  if(change>LIFTS)blame(arena,disasters?.active&&!disasters.paid,()=>
+    derail(line,car,impulse.clone().multiplyScalar(1/car.mass).clampLength(0,16),point))
   else harm(line,car,change*11,point,impulse)
 }
 // Damage that does not move the car. It gives way once there is too much.
@@ -76,6 +80,10 @@ export function harm(line,car,amount,point,dir){
   if(car.hp>0||!car.rail)return
   line.arena.emit('ignite',car.p.clone(),2)
   line.arena.emit('fire',car.p.clone(),2.6,null,car)
+  throwOff(line,car,dir)
+}
+// Over the side, and on with the speed of the train.
+export function throwOff(line,car,dir=null){
   const way=vec(1,0,0).applyQuaternion(car.q)
   if(dir&&way.dot(dir)<0)way.negate()
   derail(line,car,way.multiplyScalar(4.2).addScaledVector(UP,1.6),null)
@@ -157,10 +165,10 @@ function couple(line,front,back,dt){
     return
   }
   if(force<2)return
-  haul(line,front,pull,a1,dt)
-  haul(line,back,pull.negate(),a2,dt)
+  haul(line,front,back,pull,a1,dt)
+  haul(line,back,front,pull.negate(),a2,dt)
 }
-function haul(line,car,force,arm,dt){
+function haul(line,car,by,force,arm,dt){
   if(car.active){
     car.body.applyImpulseAtPoint({x:force.x*dt,y:force.y*dt,z:force.z*dt},{x:car.p.x+arm.x,y:car.p.y+arm.y,z:car.p.z+arm.z},true)
     return
@@ -170,7 +178,7 @@ function haul(line,car,force,arm,dt){
   ahead.set(0,0,-1).applyQuaternion(car.q)
   const along=force.dot(ahead)
   rake.v=clamp(rake.v+along*dt/(rake.cars.length*car.mass),0,16)
-  if(Math.abs(force.y)>car.mass*gravity*.9&&force.y>0||Math.hypot(force.x-ahead.x*along,force.z-ahead.z*along)>330)car.torn=true
+  if(Math.abs(force.y)>car.mass*gravity*.9&&force.y>0||Math.hypot(force.x-ahead.x*along,force.z-ahead.z*along)>330)car.torn=by
 }
 
 export function stepWrecks(line,dt){
@@ -184,11 +192,12 @@ export function stepWrecks(line,dt){
   for(let i=line.wrecks.length-1;i>=0;i--){
     const car=line.wrecks[i]
     if(!car.body)line.wrecks.splice(i,1)
-    else if(!car.resting||car.aboard>0)blow(line,car,dt)
+    else if(!car.resting||car.aboard>0)blame(arena,car.unpaid,()=>blow(line,car))
   }
   for(const rake of line.rakes.slice())for(const car of rake.cars)if(car.torn){
-    car.torn=false
-    derail(line,car,null)
+    const {unpaid}=car.torn
+    car.torn=null
+    blame(arena,unpaid,()=>derail(line,car,null))
     break
   }
   for(const car of line.wrecks)leave(line,car)

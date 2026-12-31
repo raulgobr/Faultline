@@ -12,6 +12,8 @@ const place={},DOWN=vec(0,-1),CRUSHING=1e4
 export function loseSpan(line,i){
   if(line.gone[i])return
   line.gone[i]=1
+  // A train that falls there later is the doing of whoever broke the track.
+  line.foreign[i]=line.arena.unpaid?1:0
   const {arena}=line,{from,length}=SPANS[i],first=!line.broken
   along(from+length/2,place)
   const at=vec(place.x,RAIL,place.z)
@@ -36,9 +38,7 @@ export function watchTrack(line){
       const shoe=s.ids.get('b'+i)
       blame(arena,next.unpaid,()=>structures.strike(shoe,CRUSHING,shoe.p.clone(),DOWN))
     }
-    for(let n=0;n<BLOCK;n++)if(!line.gone[k*BLOCK+n]&&!standing(s,'s'+(k*BLOCK+n))){
-      line.unpaid=!!s.unpaid
-      loseSpan(line,k*BLOCK+n)
-    }
+    for(let n=0;n<BLOCK;n++)if(!line.gone[k*BLOCK+n]&&!standing(s,'s'+(k*BLOCK+n)))
+      blame(arena,s.unpaid,()=>loseSpan(line,k*BLOCK+n))
   }
 }

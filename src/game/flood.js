@@ -103,8 +103,11 @@ export class Flood{
   depthAt(x,z){return this.active?Math.max(0,this.levelAt(x,z)):0}
   // Metres per second at the surface.
   flowAt(x,z,out){
+    return this.active&&this.levelAt(x,z)>0?this.current(x,z,out):out.set(0,0,0)
+  }
+  // The same for whoever knows already that there is water.
+  current(x,z,out){
     const {field,time}=this
-    if(!this.active||this.levelAt(x,z)<=0)return out.set(0,0,0)
     return field.heading(x,z,out).multiplyScalar(currentAt(time-field.arrival(x,z),time,field.along(x,z),this.ebb))
   }
 

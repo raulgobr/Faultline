@@ -2,8 +2,8 @@ import {TAU} from '../common.js'
 import {dressHouses} from './oldtown-houses.js'
 import {dressCourthouse,dressTheatre,roofLetters} from './oldtown-halls.js'
 import {bandstand,chimney,church,fountain,kettles,lamplighter,laneGate,lanternTower,marketHall} from './oldtown-landmarks.js'
-import {cottageRow} from './oldtown-cottages.js'
-import {terraceRow} from './oldtown-terraces.js'
+import {STEP,cottageRow} from './oldtown-cottages.js'
+import {buildTerraces,plotOf} from './oldtown-terraces.js'
 import {greenery,ground} from './oldtown-gardens.js'
 import {furnish,lanterns,market,terrace} from './oldtown-street.js'
 
@@ -111,13 +111,13 @@ const terraces=[
   [725.3,71.6,5,Math.PI],[725.3,152.4,5,0],[686.4,112,4,-quarter],[769.6,112,4,quarter]
 ]
 function buildSmallHouses(kit){
-  for(const [build,list] of [[cottageRow,cottages],[terraceRow,terraces]]){
-    let n=0
-    for(const [x,z,count,yaw] of list){
-      build(kit,x,z,yaw,count,n)
-      n+=count
-    }
+  let n=0
+  for(const [x,z,count,yaw] of cottages){
+    cottageRow(kit,x,z,yaw,count,n)
+    n+=count
   }
+  buildTerraces(kit,terraces,[...cottages.map(([x,z,count,yaw])=>plotOf(x,z,count*STEP,9,yaw)),
+    ...kit.city.towers.filter(b=>b.area===kit.area.id).map(b=>plotOf(b.x,b.z,b.w,b.d,0))])
 }
 function buildLandmarks(kit){
   church(kit,588,20,Math.PI)
@@ -135,6 +135,7 @@ function furnishLanes(kit){
   // Cafés on the quay, before the hotel and round the square.
   terrace(kit,474,-88,5,0,-5.6,0,0x35587a);terrace(kit,479,-90.6,4,0,-5.6,0,0xb23a2c)
   terrace(kit,472,2,7,0,6,0,0xb23a2c);terrace(kit,477,5,6,0,6,0,0xd3a03a)
+  for(let i=0;i<4;i++)furnish.stall(kit,474.8,50+i*8.4,-quarter,i+2)
   terrace(kit,611.2,-9,2,0,3.6,Math.PI,0x2f6d63);terrace(kit,564.4,-1,1,0,3,0,0xb23a2c)
   terrace(kit,618,-108,3,5,0,quarter,0xa82e22);terrace(kit,619,-88,2,5.4,0,quarter,0xa82e22)
   // Lanterns: main street on both sides, the quay, the court and the gardens.
