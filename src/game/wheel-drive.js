@@ -2,6 +2,7 @@ import R from '@dimforge/rapier3d-simd-compat'
 import {vec,quat,clamp,damp,UP} from './common.js'
 import {styleOf} from './automotive-parts.js'
 import {gravity} from './physics.js'
+import {lowerHull,raiseHull} from './wheel-hull.js'
 
 // A road vehicle on springs and tyres. One ray per wheel finds the road, a spring
 // and a damper carry the body, and the tyre holds until its grip is used up. The
@@ -40,8 +41,9 @@ const SLIDE=.8            // share of the grip that is left when the wheel is lo
 const MOST=3.6            // a spring carries this many times its load at rest
 const STOP=.1             // metres of travel before the rubber stops
 const SLICK=.6            // rear grip while the driver asks for a slide
-const HULL=.3             // friction of the body while it is driven
 const PULL=.3             // share of the top speed up to which the engine pulls fully
+const HEAVE=.7            // more drive in first gear while something holds it up
+const CLIMB=.8            // share of a slope that the lowest gears make up for
 const ROLL=.22            // m/s² lost to rolling, COAST more with the foot off
 const COAST=.55
 const RATIO=[.17,.33,.52,.75,1]
@@ -64,27 +66,6 @@ function hubsOf(obj){
   return [...seen.values()]
 }
 
-// The solver parks a vehicle on boxes around its axles. They would drag over every
-// kerb, so they end at the height of the chassis while the springs are at work.
-function liftAxles(arena,obj,on){
-  const floor=-obj.s.y*.5,bottom=h=>h.p.y-h.s.y*.5
-  if(on){
-    // Vehicles of one kind may share their boxes.
-    obj.hulls=obj.hulls.map(h=>({...h,p:h.p.clone(),s:h.s.clone()}))
-    const rails=Math.min(...obj.hulls.filter(h=>bottom(h)>floor+.1).map(bottom))
-    for(const h of obj.hulls)if(bottom(h)<=floor+.1)h.lifted=Math.max(0,Math.min(rails-bottom(h),h.s.y-.08))
-  }
-  for(const h of obj.hulls){
-    if(!h.lifted)continue
-    const by=on?h.lifted:-h.lifted
-    h.p.y+=by*.5
-    h.s.y-=by
-    if(!on)h.lifted=0
-  }
-  arena.physics.reshape(obj)
-  for(const c of obj.colliders)c.setFriction(on?HULL:.64)
-}
-
 // Put a free body on its own springs. The record belongs to this vehicle until
 // takeOff() and says how it stands:
 //   wheels    {x,y,z,r,steers,drives,follows,share,press,ground,sliding}
@@ -93,7 +74,7 @@ function liftAxles(arena,obj,on){
 //   grounded  share of the wheels on the road, sliding  0 to 1, braking
 export function putOn(arena,obj){
   const spec=drives[obj.kind],{body}=obj,wheels=hubsOf(obj)
-  liftAxles(arena,obj,true)
+  raiseHull(arena,obj,wheels[0].r)
   // Loads at rest, so that the vehicle stands level whatever the axles are.
   const middle=body.localCom().z,n=wheels.length
   let sum=0,square=0
@@ -120,7 +101,7 @@ export function putOn(arena,obj){
   obj.resting=false
   obj.v=vec()
   return obj.tyres={spec,wheels,base:pivot-nose,steer:0,gear:1,shifting:0,revs:0,throttle:0,speed:0,
-    grounded:1,sliding:0,braking:false,lying:0,expected:vec().copy(body.linvel())}
+    pace:0,top:0,stuck:0,grounded:1,gripping:1,sliding:0,braking:false,lying:0,struck:null,expected:vec().copy(body.linvel())}
 }
 // An ordinary object again, on its axle boxes.
 export function takeOff(arena,obj){
@@ -129,7 +110,7 @@ export function takeOff(arena,obj){
   obj.tyres=null
   obj.v=obj.military?obj.v:null
   if(!obj.body)return
-  liftAxles(arena,obj,false)
+  lowerHull(arena,obj)
   obj.body.setLinearDamping(.045)
   obj.body.setAngularDamping(.49)
 }
@@ -159,11 +140,13 @@ function pedals(t,{forward,power},dt){
   const {spec,speed}=t
   const back=forward<0&&speed<.8,on=forward>0&&speed>-.8
   wish.drive=wish.brake=0
-  if(on)wish.drive=forward*power*pulling(t,Math.max(0,speed),dt)
+  // Up a slope the low gears pull harder, or no car would get out of a crater.
+  const steep=CLIMB*gravity*Math.max(0,fwd.y*forward)*clamp(1.5-Math.abs(speed)/8,0,1)
+  if(on)wish.drive=forward*power*(pulling(t,Math.max(0,speed),dt)+steep)
   else if(back){
     t.gear=1
     t.revs=damp(t.revs,clamp(-speed/spec.back,.2,1),10,dt)
-    wish.drive=forward*power*spec.launch*.6*clamp((speed+spec.back)/1.5,0,1)
+    wish.drive=forward*power*(spec.launch*.6+steep)*clamp((speed+spec.back)/1.5,0,1)
   }else if(forward)wish.brake=Math.abs(forward)
   else{
     if(speed>0)pulling(t,speed,dt)
@@ -189,13 +172,18 @@ function carry(scene,targets,obj,a,t,dt){
   const {body,mass}=obj,{sag}=t.spec,length=a.r*(1+HIGH)
   start.set(a.x,a.y+a.r*HIGH,a.z).applyQuaternion(q).add(p)
   const hit=scene.castRayAndGetNormal(ray,length+sag,true,undefined,ROAD,undefined,body)
-  // A ray that starts inside a block finds no road. The body rests on it then.
+  const rest=a.share*mass*gravity
+  a.ground=hit?targets.get(hit.collider.handle):null
   if(!hit||hit.timeOfImpact<.02){
     a.press=-sag
-    a.ground=null
-    return 0
+    // Deep in a heap, the wheel digs itself out. Inside anything else it has no
+    // road, and the body rests on what is there.
+    if(a.ground?.kind!=='ruin'){a.ground=null;return 0}
+    normal.copy(UP)
+    arm.subVectors(start,com)
+    slip.crossVectors(w,arm).add(v)
+    return MOST*rest*clamp(1-slip.y*.4,0,1)
   }
-  a.ground=targets.get(hit.collider.handle)
   normal.copy(hit.normal)
   if(normal.y<.4)normal.copy(up)
   // A round tyre climbs a kerb, it does not jump on it.
@@ -204,7 +192,7 @@ function carry(scene,targets,obj,a,t,dt){
   start.addScaledVector(down,hit.timeOfImpact)
   arm.subVectors(start,com)
   slip.crossVectors(w,arm).add(v)
-  const rest=a.share*mass*gravity,closing=-slip.dot(normal)
+  const closing=-slip.dot(normal)
   const stiff=1+a.press/sag+Math.max(0,a.press-STOP)*6/sag
   const soft=2*(closing>0?.34:.52)*a.share*mass*Math.sqrt(gravity/sag)
   return clamp(rest*stiff+soft*closing,0,MOST*rest)
@@ -227,7 +215,7 @@ function rub(obj,a,t,load,grip,locked,dt){
   }
   const angle=Math.atan2(Math.abs(aside),Math.abs(ahead)+.8)
   const stop=Math.min(wish.brake*t.spec.brake*load/gravity,Math.abs(ahead)*still*.6)
-  const wanted=a.pull*wish.drive*obj.mass-Math.sign(ahead)*stop
+  const wanted=a.pull/t.gripping*wish.drive*obj.mass-Math.sign(ahead)*stop
   const pull=clamp(wanted,-most*.95,most*.95)
   const left=Math.sqrt(1-(pull/Math.max(1e-6,most))**2)
   const side=Math.min(most*grab(angle)*Math.max(.3,left),Math.abs(aside)*still*.7)
@@ -246,14 +234,19 @@ export function rollOn(arena,obj,controls,dt){
   down.copy(up).negate()
   t.speed=v.dot(fwd)
   pedals(t,controls,dt)
+  t.stuck=clamp(t.stuck+(wish.drive&&Math.abs(t.speed)<1.5?1.4:-3)*dt,0,1)
+  wish.drive*=1+HEAVE*t.stuck
   steering(t,controls.side,controls.loose||controls.hand,dt)
   push.set(0,0,0);twist.set(0,0,0)
-  let touching=0,sliding=0
+  let touching=0,sliding=0,gripping=0
+  t.top=-Infinity
   for(const a of t.wheels){
     a.sliding=false
+    t.top=Math.max(t.top,p.y+a.x*right.y+a.y*up.y-a.z*fwd.y)
     const load=carry(scene,targets,obj,a,t,dt)
     if(!load)continue
     touching++
+    gripping+=a.pull
     a.at.copy(start)
     force.set(0,0,0)
     const rear=a.z>0
@@ -267,8 +260,10 @@ export function rollOn(arena,obj,controls,dt){
     twist.add(hold.crossVectors(arm,force))
   }
   t.grounded=touching/t.wheels.length
+  // A wheel in the air leaves its drive to the others.
+  t.gripping=Math.max(.34,gripping)
   t.sliding=damp(t.sliding,sliding/t.wheels.length,12,dt)
-  const pace=v.length()
+  const pace=t.pace=v.length()
   if(pace>.01){
     const coast=touching?ROLL+(controls.forward?0:COAST*Math.min(1,pace/3)):0
     push.addScaledVector(v,-mass*Math.min((wind(spec,pace)+coast)/pace,1/dt))

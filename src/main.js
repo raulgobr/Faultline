@@ -35,7 +35,6 @@ const budget=new FrameBudget()
 const meter=new FrameMeter()
 const motion=new CollapseMotion()
 const faults=new Faults()
-// Finds nothing as long as there is no file for vehicles.
 const guide=new Guide(nearest)
 const meterPanel=document.getElementById('frame-meter')
 // Touch screens mostly come with small graphics cards.

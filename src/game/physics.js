@@ -6,7 +6,7 @@ import { deckCell } from './bridge-model.js'
 import { stepWorld, dropBody } from './solver.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
 import { emptyFrame } from './window-holes.js'
-import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand} from './world.js'
+import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
 // 1 m/s. A separate layer keeps tiny chips from locking up large piles.
@@ -152,6 +152,9 @@ export class Physics {
       const c=this.solid(vec((left+right)*.5,-2,(top+bottom)*.5),vec(right-left,4,bottom-top),{kind:'ground'})
       this.landColliders.set(coast,c)
     }
+    // A wreck on the way into the city needs a floor as well.
+    for(const {left,right,top,bottom} of OUTER_ROADS)
+      this.solid(vec((left+right)*.5,-2,(top+bottom)*.5),vec(right-left,4,bottom-top),{kind:'ground'})
   }
   solid(p,s,owner,q=ID){
     const c=this.scene.createCollider(box(s).setTranslation(p.x,p.y,p.z).setRotation(q)
@@ -487,7 +490,7 @@ export class Physics {
     this.dirty=false
     this.scene.timestep=0
     this.steps++
-    stepWorld(this.scene,this.events)
+    stepWorld(this.scene,this.events,this.hooks)
     this.scene.timestep=stepSize
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
@@ -596,7 +599,7 @@ export class Physics {
   }
   step() {
     this.steps++
-    stepWorld(this.scene,this.events)
+    stepWorld(this.scene,this.events,this.hooks)
     this.dirty=false
     const contacts=[]
     const read=(a,b,first,second,patch=null,ongoing=false)=>{

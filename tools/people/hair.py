@@ -1,41 +1,211 @@
-"""Hair as solid shells around the skull."""
+"""Hair: scalps lifted to a style, and long hair as sheets of combed strands."""
 import numpy as np
-from piece import Piece, HAIR as FINISH, triangles
 from anatomy import ramp
-from atlas import HAIR
+from atlas import HAIR, PLAIN
+from loft import bezier, sheet, tube
+from piece import AS_PAINTED, HAIR as FINISH, Piece, Shape, triangles, unit
 
 
-def crop(source, body, ref, thick=.012):
-    """Short hair: the scalp, lifted. The hairline runs from the forehead over
-    the ears to the nape."""
-    faces = triangles(source.faces['body'])
-    p = ref.points
-    faces = faces[(p[faces][:, :, 1] > 1.5).all(1)]
-    x, y, z = p.T
-    front = 1.703 - .020 * ramp(np.abs(x), .03, .065)
-    side = 1.655
-    nape = 1.56
-    line = np.where(z > .06, front + (side - front) * ramp(z, .10, .055), nape + (side - nape) * ramp(z, -.02, .055))
-    ear = np.exp(-(((z - .040) / .022) ** 2 + ((y - 1.625) / .036) ** 2))
-    field = y - line - ear * .05
-    a = np.arctan2(x, z - .05) / (2 * np.pi) % 1
-    chart = np.stack([a, np.clip((1.76 - y) / .25, 0, 1)], 1)
-    g = Piece('hair', body.points, faces, chart, body.weights, cell=HAIR, finish=FINISH, period=1, detail=1.3)
-    g.lift = field
-    full = np.zeros(len(p))
-    g = g.clip(field)
-    return g, thick
+def lumps(a, b, seed, waves=7):
+    """Smooth random numbers over two coordinates, about -1 to 1."""
+    rng = np.random.default_rng(seed)
+    out = 0
+    for _ in range(waves):
+        out = out + np.sin(a * rng.uniform(.6, 1.5) + b * rng.uniform(-1, 1) + rng.uniform(0, 6.3))
+    return out / np.sqrt(waves) * 1.1
 
 
-def cap(source, body, ref, thick=.012):
-    g, thick = crop(source, body, ref, thick)
-    q = g.points
-    y = q[:, 1]
-    g.grow(.003 + thick * ramp(y, 1.60, 1.71))
-    g.smooth(3, .4)
-    for ring in g.loops():
-        if len(ring) > 6:
-            g.hem(ring, depth=.004, inset=.006)
-    g.weights = np.zeros((len(g.points), 17))
-    g.weights[:, 4] = 1
-    return [g]
+class Scalp:
+    """Where hair grows on this head, and a smooth skull below it."""
+
+    def __init__(self, source, body, ref):
+        self.body, self.ref = body, ref
+        faces = triangles(source.faces['body'])
+        p = ref.points
+        head = (p[faces][:, :, 1] > 1.5).all(1)
+        x, y, z = p.T
+        self.turn = np.arctan2(x, z - .045)
+        around = np.arctan2(x, z - .05) / (2 * np.pi) % 1
+        chart = np.stack([around, np.clip((1.77 - y) / .27, 0, 1)], 1)
+        self.head = Piece('hair', body.points, faces[head], chart, body.weights, cell=HAIR, finish=FINISH, period=1, detail=1.3)
+        skull = Piece('skull', body.points, faces[(p[faces][:, :, 1] > 1.56).all(1)], chart, body.weights)
+        skull = skull.compact().smooth(50, .6)
+        self.skull = Shape(skull.points, skull.tris)
+        self.middle = np.array([0, 1.655, body.points[np.unique(faces[head])][:, 2].mean() * .4 + .028])
+
+    def line(self, *, front=1.717, corner=.024, side=1.650, nape=1.560, burn=.030, rough=.0035, seed=1):
+        """Distance to the hairline, positive where hair grows."""
+        x, y, z = self.ref.points.T
+        a = np.abs(self.turn)
+        top = front - corner * ramp(np.abs(x), .025, .062)
+        edge = np.where(z > .06, top + (side - top) * ramp(z, .096, .056), nape + (side - nape) * ramp(z, -.02, .055))
+        ear = np.exp(-(((z - .036) / .024) ** 2 + ((y - 1.618) / .036) ** 2)) * .055
+        sideburn = burn * np.exp(-((z - .064) / .0075) ** 2)
+        return y - edge - ear + sideburn + rough * lumps(self.turn * 34, y * 160, seed)
+
+    def shell(self, field, lift, *, seed=1, strands=.0015, count=60, smooth=2, finish=FINISH, blend=.018, name='hair'):
+        """Lifts the scalp. The hair grows out of the skin within `blend` metres."""
+        g = self.head.copy()
+        g.keep_ref = None
+        k = ramp(field, 0, blend)
+        x, y, z = self.ref.points.T
+        clump = strands * lumps(self.turn * count, y * 30, seed, 9) + strands * 1.4 * lumps(x * 150 + z * 60, z * 45, seed + 1, 8) * ramp(y, 1.68, 1.74)
+        height = .0015 + (lift + clump) * k
+        g.points = g.points + unit(g.points - self.middle) * (height * .55)[:, None] + g.normal() * (height * .45)[:, None]
+        g = g.clip(field)
+        g.smooth(smooth, .4)
+        for ring in g.loops():
+            if len(ring) > 6:
+                g.hem(ring, depth=.004, inset=.005)
+        g.weights = np.zeros((len(g.points), 17))
+        g.weights[:, 4] = 1
+        g.name = name
+        return g
+
+
+def short(s, *, top=.024, sides=.008, part=.030, quiff=.010, seed=1, strands=.0018, **line):
+    """Combed over from a parting, short at the sides."""
+    x, y, z = s.ref.points.T
+    up = ramp(y, 1.665, 1.722)
+    groove = np.exp(-((x - part) / .008) ** 2) * ramp(y, 1.70, 1.73) * ramp(z, -.03, .02)
+    front = ramp(z, .045, .10) * up
+    swept = 1 + .25 * np.sign(part) * np.clip((part - x) / .06, -1, 1)
+    lift = sides + (top - sides) * up * swept - .012 * groove + quiff * front
+    return [s.shell(s.line(seed=seed, **line), lift, seed=seed, strands=strands)]
+
+
+def messy(s, *, seed=2, top=.030, **line):
+    x, y, z = s.ref.points.T
+    up = ramp(y, 1.655, 1.715)
+    lift = .012 + (top - .012) * up + .007 * up * lumps(x * 75, z * 70, seed) + .010 * ramp(z, .06, .10) * up
+    return [s.shell(s.line(front=1.708, nape=1.548, side=1.640, seed=seed, rough=.006, **line), lift, seed=seed, strands=.003, count=40, smooth=1)]
+
+
+def buzz(s, *, seed=3, thick=.005, **line):
+    y = s.ref.points[:, 1]
+    return [s.shell(s.line(seed=seed, rough=.002, **line), thick * (.6 + .8 * ramp(y, 1.64, 1.72)), seed=seed, strands=.0006, blend=.02)]
+
+
+def balding(s, *, seed=4):
+    """A wreath of hair around a bare crown."""
+    x, y, z = s.ref.points.T
+    crown = 1.712 - .020 * ramp(z, -.02, .07) - y
+    behind = (np.abs(s.turn) - 1.12) * .06
+    field = np.minimum(np.minimum(s.line(front=1.66, corner=0, seed=seed), behind), crown + .003 * lumps(s.turn * 25, y * 50, seed))
+    return [s.shell(field, np.full(len(x), .010), seed=seed, strands=.0018, blend=.014)]
+
+
+def curls(s, *, seed=5, size=.034, **line):
+    """Dense curly hair, round all over."""
+    x, y, z = s.ref.points.T
+    lift = size * (.55 + .45 * ramp(y, 1.60, 1.70)) + .0045 * lumps(s.turn * 22, y * 210, seed, 12) + .0045 * lumps(x * 190, z * 190, seed + 1, 12) * ramp(y, 1.66, 1.73)
+    return [s.shell(s.line(front=1.715, side=1.640, nape=1.550, burn=.012, seed=seed, **line), lift, seed=seed, strands=.002, count=90, smooth=1, blend=.022)]
+
+
+def strands(s, tailor, side, *, part=.018, ends=(1.33, 1.27), lift=.017, face=52, curl=0., wave=.004, seed=6, columns=19, rows=17, volume=.0, tuck=False):
+    """Long hair of one side: every column is a lock from the parting over the
+    skull and down. ends: height where the front and the back locks end."""
+    u = np.linspace(0, 1, columns)
+    start = np.stack([np.full(columns, part - .012 * side), np.interp(u, [0, .45, 1], [.80, .98, .80]), np.interp(u, [0, .45, 1], [.60, .10, -.62])], 1)
+    turn = np.radians(np.interp(u, [0, .12, .5, 1], [face, face + 14, 118, 181])) * side
+    low = np.stack([np.sin(turn), np.full(columns, -.12), np.cos(turn)], 1)
+    start, low = unit(start), unit(low)
+    angle = np.arccos(np.clip((start * low).sum(1), -1, 1))[:, None]
+    top = 8
+    rng = np.random.default_rng(seed)
+    ridge = lumps(u * 26, u * 0, seed, 6) * .0028 + rng.normal(0, .0009, columns)
+    path = []
+    for v in np.linspace(0, 1, top):
+        way = (start * np.sin((1 - v) * angle) + low * np.sin(v * angle)) / np.sin(angle)
+        high = lift * (.35 + .65 * ramp(np.array(v), 0, .35)) + volume * ramp(np.array(v), .1, .8) + ridge * v
+        p = s.skull.cast(s.middle + way * .24, -way, 0)
+        path.append(p + way * np.reshape(high, (-1, 1)))
+    hang = path[-1]
+    out = unit(hang * [1, 0, 1] - s.middle * [1, 0, 1])
+    end = np.interp(u, [0, .2, 1], [ends[0], ends[0] * .8 + ends[1] * .2, ends[1]]) + .006 * lumps(u * 30, u, seed + 2, 5)
+    for k in range(1, rows - top + 1):
+        f = k / (rows - top)
+        y = hang[:, 1] + (end - hang[:, 1]) * f
+        bend = wave * np.sin(f * 9 + u * 4) + ridge * .8
+        inward = -curl * f ** 3 - (.012 if tuck else 0) * f
+        p = np.stack([hang[:, 0], y, hang[:, 2]], 1) + out * (bend + inward)[:, None]
+        path.append(tailor.shape.push(p, .017))
+    outer = np.array(path)
+    # Ends and edges are thin, in between the sheet has an inner side.
+    v = np.linspace(0, 1, rows)
+    thick = .011 * ramp(np.minimum(u, 1 - u * 0), 0, .10)[None] * ramp(1 - v, 0, .12)[:, None]
+    toward = unit(outer - np.array([0, 0, s.middle[2]]) * [0, 0, 1] - outer * [0, 1, 0])
+    inner = outer - toward * thick[..., None]
+    grid = np.concatenate([outer, inner[::-1][1:rows - 5]])
+    t = np.concatenate([v, v[::-1][1:rows - 5]])
+    chart = np.stack([np.broadcast_to(u * .5 + (0 if side > 0 else .5), grid.shape[:2]), np.broadcast_to(t[:, None], grid.shape[:2])], -1)
+    y = grid[..., 1].ravel()
+    w = tailor.follow(grid)
+    own = np.zeros_like(w)
+    own[:, 4] = 1
+    k = ramp(y, 1.44, 1.56)[:, None]
+    return sheet('hair' + ('L' if side > 0 else 'R'), grid, own * k + w * (1 - k), flip=side < 0, chart=chart, cell=HAIR, finish=FINISH, detail=1.1)
+
+
+def long(s, tailor, **shape):
+    y = s.ref.points[:, 1]
+    cap = s.shell(s.line(front=1.716, side=1.660, burn=0, rough=.002), np.full(len(y), .004), strands=.0005)
+    return [cap, strands(s, tailor, 1, **shape), strands(s, tailor, -1, **{**shape, 'seed': shape.get('seed', 6) + 5})]
+
+
+def bob(s, tailor, **shape):
+    return long(s, tailor, **{**dict(ends=(1.545, 1.525), curl=.022, lift=.018, wave=.002, volume=.006), **shape})
+
+
+def pulled_back(s, seed, **line):
+    x, y, z = s.ref.points.T
+    comb = .0012 * lumps((y - 1.6) * 260 + np.abs(x) * 60, z * 8, seed, 8)
+    return s.shell(s.line(front=1.717, burn=.018, nape=1.572, seed=seed, rough=.002, **line), .007 + comb + .004 * ramp(y, 1.68, 1.74), seed=seed, strands=.0006)
+
+
+def bun(s, *, seed=7, size=.036, height=1.705):
+    middle = s.skull.cast(np.array([[0, height + .03, -.30]]), unit(np.array([[0, -.10, 1.]])), .020)[0]
+    a = np.linspace(0, np.pi, 9)
+    b = np.arange(16) / 16 * 2 * np.pi
+    twist = 1 + .055 * np.sin(b[None] * 3 + a[:, None] * 5)
+    away = unit(np.array([0, .30, -1.]))
+    up = unit(np.cross(away, [1., 0, 0]))
+    grid = middle + (np.cos(a)[:, None, None] * away * .8 + np.sin(a)[:, None, None] * twist[..., None] * (np.sin(b)[:, None] * np.array([1., 0, 0]) + np.cos(b)[:, None] * up)) * size
+    ball = sheet('bun', grid, _head(), closed=True, cell=HAIR, finish=FINISH, detail=1.)
+    return [pulled_back(s, seed), outward(ball, middle)]
+
+
+def ponytail(s, tailor, *, seed=8, end=1.43, height=1.690):
+    root = s.skull.cast(np.array([[0, height + .02, -.30]]), unit(np.array([[0, -.08, 1.]])), .004)[0]
+    path = bezier([root, root + [0, .012, -.034], root + [0, -.030, -.066], root + [.004, -.12, -.070], [.008, end, root[2] - .040]], 13)
+    path = tailor.shape.push(path, .018)
+    r = np.interp(np.linspace(0, 1, 13), [0, .08, .3, .7, 1], [.012, .016, .027, .022, .005])
+    w = tailor.follow(path)
+    k = ramp(path[:, 1], 1.44, 1.60)[:, None]
+    tail = tube('tail', path, np.stack([r, r * .8], 1), _head() * k + (w * .5 + _head() * .5) * (1 - k), sides=9, up=(0, 0, -1), cell=HAIR, finish=FINISH, detail=1.)
+    band = tube('band', [root + [0, .001, -.004], root + [0, .006, -.017]], .0165, _head(), sides=9, cell=PLAIN['black'], finish=AS_PAINTED, detail=.7)
+    return [pulled_back(s, seed), tail, band]
+
+
+def _head():
+    out = np.zeros(17)
+    out[4] = 1
+    return out
+
+
+def outward(piece, middle):
+    p = piece.points[piece.tris]
+    if (np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]) * (p.mean(1) - middle)).sum() < 0:
+        piece.tris = piece.tris[:, ::-1].copy()
+    return piece
+
+
+ALONE = dict(short=short, messy=messy, buzz=buzz, balding=balding, curls=curls, bun=bun)
+WITH_BODY = dict(long=long, bob=bob, ponytail=ponytail)
+
+
+def grow(source, body, ref, tailor, style, **shape):
+    if style is None:
+        return []
+    s = Scalp(source, body, ref)
+    return ALONE[style](s, **shape) if style in ALONE else WITH_BODY[style](s, tailor, **shape)

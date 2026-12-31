@@ -1,6 +1,6 @@
 import {clamp} from './common.js'
 import {HARBOR} from './world.js'
-import {labour,moveBody,settle} from './fleet-motion.js'
+import {labour} from './fleet-motion.js'
 import {touch} from './boat-contact.js'
 
 // How a boat answers its engine and its rudder once it has left its course. The
@@ -32,8 +32,15 @@ const LIMP=.5             // power that is left when the hull is badly holed
 const TURNBACK=34         // metres before the end of the harbour where a boat is turned
 const EASE=.22            // m/s that it may still go outwards per metre that is left
 const REST=.02            // m/s below which a hull without a crew needs no contacts
+// Places that a boat remembers of its way, and what lies between two of them in
+// metres: at rest, for each m/s, and as a share of its length.
+export const MARKS=32
+const GAP=1.6,STRETCH=.26,LONG=.05
 
-export const createHelm=()=>({power:0,rudder:0,turn:0,run:0,slip:0,chop:0,hits:new WeakMap(),still:0,horn:0,far:0})
+export const createHelm=()=>({power:0,rudder:0,turn:0,run:0,slip:0,chop:0,hits:new WeakMap(),still:0,horn:0,far:0,
+  // The way of its hindmost end: x, z, strength of the wake, time. The latest
+  // place comes first. `heading` is -1 for a boat that goes astern.
+  track:new Float64Array(MARKS*4),marks:0,heading:1})
 export const ordersNone=Object.freeze({side:0,forward:0,rise:0,boost:false})
 
 const share=(rate,dt)=>1-Math.exp(-dt*rate)
@@ -81,21 +88,42 @@ function carriage(boat,h,make,dt){
 // The harbour ends softly: the last metres slow the boat down and bring its bow
 // round, back to where it came from.
 function fence(boat,h,make,dt){
-  const {v,p,s}=boat,cos=Math.cos(boat.yaw),sin=Math.sin(boat.yaw)
+  const {p,s}=boat,cos=Math.cos(boat.yaw),sin=Math.sin(boat.yaw)
   const wide=(Math.abs(cos)*s.x+Math.abs(sin)*s.z)*.5,deep=(Math.abs(sin)*s.x+Math.abs(cos)*s.z)*.5
-  const ends=[HARBOR.right-p.x-wide,p.x-wide-HARBOR.left,HARBOR.bottom-p.z-deep,p.z-deep-HARBOR.top]
-  for(let i=0;i<4;i++){
-    const room=ends[i]
-    if(room>TURNBACK)continue
-    const axis=i<2?'x':'z',out=i%2?-1:1,most=Math.max(room*EASE,-1)
-    if(v[axis]*out>most)v[axis]+=(most*out-v[axis])*share(2.4,dt)
-    if(room<0)p[axis]+=out*room*share(1.5,dt)
-    // Which way round is shorter? Straight at the edge the rudder decides.
-    const bow=i<2?cos*out:-sin*out,cross=i<2?sin*out:cos*out
-    if(bow*Math.sign(h.run||1)<=-.15)continue
-    const way=Math.abs(cross)<.12?-(Math.sign(h.rudder)||1):Math.sign(cross)
-    h.turn+=way*Math.sign(h.run||1)*Math.max(1,Math.abs(h.run))/(make.radius+6)*(1-Math.max(0,room)/TURNBACK)*dt*1.6
+  edge(boat,h,make,dt,'x',1,HARBOR.right-p.x-wide,cos,sin)
+  edge(boat,h,make,dt,'x',-1,p.x-wide-HARBOR.left,cos,sin)
+  edge(boat,h,make,dt,'z',1,HARBOR.bottom-p.z-deep,-sin,cos)
+  edge(boat,h,make,dt,'z',-1,p.z-deep-HARBOR.top,-sin,cos)
+}
+// One of its four sides, `room` metres away in the direction `out` of an axis.
+// `keel` and `beam` are the parts of the bow's and starboard's direction in it.
+function edge(boat,h,make,dt,axis,out,room,keel,beam){
+  if(room>TURNBACK)return
+  const {v,p}=boat,most=Math.max(room*EASE,-1),ahead=Math.sign(h.run||1),cross=beam*out
+  if(v[axis]*out>most)v[axis]+=(most*out-v[axis])*share(2.4,dt)
+  if(room<0)p[axis]+=out*room*share(1.5,dt)
+  if(keel*out*ahead<=-.15)return
+  // Which way round is shorter? Straight at the edge the rudder decides.
+  const way=Math.abs(cross)<.12?-(Math.sign(h.rudder)||1):Math.sign(cross)
+  h.turn+=way*ahead*Math.max(1,Math.abs(h.run))/(make.radius+6)*(1-Math.max(0,room)/TURNBACK)*dt*1.6
+}
+
+// The wake stays where it was made, so it lies on the way that the boat has gone
+// and not behind the heading of the moment. fleet-view.js draws it.
+function leaveTrack(boat,h,now){
+  const {track}=h,{p,v,s}=boat,pace=Math.hypot(v.x,v.z)
+  if(h.run*h.heading<-.4){
+    h.heading=-h.heading
+    h.marks=0
   }
+  const back=s.x*.5*h.heading,x=p.x-Math.cos(boat.yaw)*back,z=p.z+Math.sin(boat.yaw)*back
+  if(h.marks&&Math.hypot(x-track[0],z-track[1])<GAP+s.x*LONG+pace*STRETCH)return
+  track.copyWithin(4,0,(MARKS-1)*4)
+  track[0]=x
+  track[1]=z
+  track[2]=Math.min(1,pace/5)
+  track[3]=now
+  h.marks=Math.min(MARKS,h.marks+1)
 }
 
 // One step of a boat that is not on its course. `orders` are the controls of the
@@ -110,16 +138,11 @@ export function advanceHull(arena,boat,orders,dt){
   p.z+=v.z*dt+drift.z
   drift.set(0,0,0)
   carriage(boat,h,make,dt)
+  leaveTrack(boat,h,arena.time)
   const pace=Math.hypot(v.x,v.z)
   // Somebody who lies still can be left alone until something pushes them.
   h.still=pace+Math.abs(h.turn)*boat.s.x+Math.hypot(push.x,push.z)>REST?0:h.still+dt
-  if(h.still<1)touch(arena,boat,dt)
+  if(h.still<1||arena.landings?.length)touch(arena,boat)
   // The waves behind it were made at the speed of a while ago, see sail().
   boat.pace=pace>boat.pace?Math.min(pace,boat.pace+dt*make.pull*1.2):Math.max(pace,boat.pace-dt*.25)
-}
-// What the handler does at once and the fleet does for everybody else: attitude
-// and body.
-export function place(arena,boat){
-  settle(boat,arena.time)
-  moveBody(boat)
 }

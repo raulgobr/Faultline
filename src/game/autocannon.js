@@ -92,16 +92,19 @@ export function shellStrike(arena,hit,dir){
   }finally{arena.unpaid=false}
 }
 
-function strike(arena,hit,dir){
-  const {p,obj}=hit
+// Rounds of rifle calibre, from the gun beside that of a tank: this share of what
+// a 50 mm round does, and next to nothing against armour.
+const LIGHT=.25,ARMOUR={tank:.02,apc:.07}
+function strike(arena,hit,dir,light=false){
+  const {p,obj}=hit,share=light?LIGHT:1
   const normal=facing(hit,dir)
   arena.emit('pierce',p.clone(),obj.kind==='tower'?2.8:1.8,normal)
   if(obj.kind==='ground'||obj.kind==='ruin')return
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'round',dir)
   if(obj.kind==='boat')return boatShot(arena,hit,'round',dir)
-  if(obj.kind==='tower')bore(arena,hit,dir)
+  if(obj.kind==='tower')bore(arena,hit,dir,share)
   else if(obj.military){
-    arena.response?.damage(obj,p,45,dir)
+    arena.response?.damage(obj,p,45*(light&&ARMOUR[obj.kind]||share),dir)
   }else if(obj.kind==='falling'){
     obj.damage?.(p,3.8,dir,true)
   }else{
@@ -112,8 +115,8 @@ function strike(arena,hit,dir){
     const impulse=dir.clone().multiplyScalar(clamp(1.46,0,m*26))
     obj.body.applyImpulseAtPoint(impulse,p,true)
     if(obj.vehicle&&!obj.wrecked){
-      arena.damageVehicle(obj,p,normal,.315)
-      obj.boreHits=(obj.boreHits||0)+1
+      arena.damageVehicle(obj,p,normal,.315*share)
+      obj.boreHits=(obj.boreHits||0)+share
       if(obj.boreHits>=(obj.kind==='tanker'?2:3))arena.ignite(obj,.12)
     }else if(obj.kind==='section' && !obj.thrown){
       obj.breakAt=Math.min(obj.breakAt,arena.time+.12)
@@ -144,7 +147,7 @@ export function advanceRound(arena,shot,dt){
   if(hit){
     markStrike(arena,hit.p,hit.obj)
     // The shell of a deck gun does the work of two rounds.
-    for(let i=shot.heft??1;i>0;i--)strike(arena,hit,dir)
+    for(let i=shot.heft??1;i>0;i--)strike(arena,hit,dir,shot.light)
     return false
   }
   shot.p.addScaledVector(shot.v,dt)

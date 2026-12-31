@@ -1,5 +1,5 @@
 import {PITCH,UP,clamp,vec} from './common.js'
-import {crossingRoom,follow,laneIndex,laneOffset,placeOnArc} from './road-course.js'
+import {crossingRoom,follow,laneIndex,laneOffset,outsideLane,placeOnArc} from './road-course.js'
 import {playerRoom} from './player-traffic.js'
 
 // Low-speed moves that leave the normal course of a lane: backing off, a
@@ -288,6 +288,17 @@ export function pullOver(car,edge,dt,urgent=false,grid=null){
     return
   }
   const run=car.velocity*dt
+  // The outer lane of the main bridge begins further out than its own row.
+  if(car.span&&car.outside){
+    const own=outsideLane(car.p.z)-laneOffset
+    if(car.sway<=own+.01){
+      car.sway=own
+      if(edge<=own){
+        car.sway=car.lean=0
+        return
+      }
+    }
+  }
   // At a crawl nobody gets anywhere by steering.
   if(urgent&&car.velocity<1.6)return squeeze(car,edge,dt,grid)
   if(run<=0)return

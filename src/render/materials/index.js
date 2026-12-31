@@ -7,6 +7,7 @@ import {peopleGLSL} from './people.js'
 import {deviceGLSL} from './device.js'
 import {metalsGLSL} from './metals.js'
 import {structureGLSL} from './structure.js'
+import {woundsGLSL} from './wounds.js'
 import {facadesGLSL} from './facades.js'
 import {waterGLSL} from './water.js'
 import {foliageGLSL} from './foliage.js'
@@ -15,6 +16,7 @@ import {roomToolsGLSL} from './room-tools.js'
 import {roomFinishesGLSL} from './room-finishes.js'
 import {roomShelvesGLSL} from './room-shelves.js'
 import {roomThingsGLSL} from './room-things.js'
+import {bloodGLSL} from './blood.js'
 
 // All material functions, and the switch that picks one per part.
 export const materialSource=[
@@ -28,13 +30,15 @@ export const materialSource=[
   deviceGLSL,
   metalsGLSL,
   structureGLSL,
+  woundsGLSL,
   facadesGLSL,
   waterGLSL,
   foliageGLSL,
   skylineGLSL,
   roomFinishesGLSL,
   roomShelvesGLSL,
-  roomThingsGLSL
+  roomThingsGLSL,
+  bloodGLSL
 ].join('\n')
 export const materialMain=`
   if(id>=10.&&id<=15.)facadeSurface(s);
@@ -43,8 +47,10 @@ export const materialMain=`
   else if(id==17.&&seed==18.)deckSurface(s);
   else if(id==3.)pavingSurface(s);
   else if(id==18.)markSurface(s);
+  else if(id==47.)bloodSurface(s);
   else if(w.y<.4&&device<.5&&groundPart(s))streetPart=true;
   else if(id==33.)turfSurface(s);
+  else if(id==48.)woundSurface(s);
   else if(id==39.)craterSurface(s);
   else if(id==4.)waterSurface(s);
   else if(id==9.)leafSurface(s);

@@ -4,19 +4,21 @@ import {buildUnit,updateUnit,rememberRotor,strikeRotor} from './fleet.js'
 import {bridgeShot} from './bridge-damage.js'
 import {shellStrike} from './autocannon.js'
 import {waterPoint} from './world.js'
-import {arrive,homeward,driveUnit,deflectUnit,streetAccess,streetTarget} from './dispatch.js'
+import {arrive,homeward,givenUp,driveUnit,deflectUnit,streetAccess,streetTarget} from './dispatch.js'
 import {destination,relocate} from './navigation.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
 import {pedestrianHead} from './crowd-model.js'
 import {cover,obstacle,inView,flyIn} from './spawn-sight.js'
 import {strikeCraft,shotAt} from './pilot.js'
+import {tendGarage} from './garage.js'
 import {enter,flySortie,wound} from './sortie.js'
 import {advanceMissiles,upset} from './missiles.js'
 import {advanceWrecks} from './unit-wrecks.js'
 import {wreckShapes} from './fighter-wreck.js'
 import {blame} from './score.js'
 import {escorted,heldOut,nextOfConvoy,roomForSquad} from './army-arrival.js'
+import {Medics} from './medics.js'
 
 // Each new building is a separate incident. Subsequent shears of the
 // same tower add only newly lost floors. An arcade combo never changes this.
@@ -68,6 +70,8 @@ const HEADSTART=14,AIR={helicopter:true,fighter:true}
 // A star does not fade while the first ones are on their way, for this long.
 const EXPECTED=75,WELCOME=11
 const coming=u=>u.route?.travel<u.route?.lead||!!u.aboard
+// So many times a crew that cannot get out of the city tries another way.
+const ATTEMPTS=3
 const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
 const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0,'YXZ'),attitude=quat()
 const vision={fighter:420,helicopter:207,tank:159,apc:129,truck:140,patrol:76}
@@ -135,6 +139,7 @@ export class Response {
     this.hadObservers=false
     this.since=this.minorDamage=0
     arena.score.onIncident=(kind,n)=>this.report((severity[kind]||0)*n)
+    this.medics=new Medics(this)
   }
 
   get hidden(){return this.player.vanished}
@@ -168,6 +173,7 @@ export class Response {
       this.phase(kind==='vanish',p)
       return
     }
+    this.medics.event(kind,p)
     if(kind==='blast'&&this.missiles.length)upset(this,p,size)
     if(kind==='blast'||kind==='fire'||kind==='collapse'){
       if(kind!=='blast'||size>=5){
@@ -451,10 +457,11 @@ export class Response {
     }
     return true
   }
-  // One search per step at most. Engines and the regular units take turns.
+  // One search per step at most. Ambulances, engines and the regular units
+  // take turns.
   reinforcements(){
     const t=this.arena.time
-    this.searched=!this.searched&&this.callEngine(t)
+    this.searched=!this.searched&&(this.medics.call(t)||this.callEngine(t))
     if(this.searched)return
     const early=!!this.pending&&this.advance-t<HEADSTART&&!!this.arena.bridges?.length
     const level=this.level+(early?1:0)
@@ -839,6 +846,11 @@ export class Response {
   // Back over the bridge. True at its far end, or when nobody can see it.
   driveHome(u,dt,t){
     driveUnit(this.arena,u,dt)
+    if(u.route&&givenUp(u.route)){
+      u.attempts=(u.attempts||0)+1
+      // Then it stays where it is, as an empty vehicle.
+      if(u.attempts>ATTEMPTS||!homeward(this.arena,u,true))u.route=null
+    }
     u.viewDistance=u.p.distanceTo(this.player.eye)
     updateUnit(u,dt,t,FORWARD)
     if(!u.route){
@@ -911,6 +923,7 @@ export class Response {
     this.updateLevel()
     this.recycle(t,dt)
     this.reviewParked(t)
+    tendGarage(this.arena,this.player)
     // Use the same accessible shore as the road planner for retirement.
     // Search, sight and weapons still use the real offshore coordinates.
     const groundTarget=streetTarget(this.lastKnown)
@@ -940,17 +953,18 @@ export class Response {
       const rescue=!!RESCUE[u.kind]
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
       const excess=!waves[this.level].includes(u.kind)
-      const dismiss=rescue ? t>this.alarm+11&&!coming(u)||u.age>33 :
+      const dismiss=u.care ? u.care.over : rescue ? t>this.alarm+11&&!coming(u)||u.age>33 :
         (excess&&u.age>6 || u.age>9&&far&&u.kind!=='helicopter')
-      const empty=crewLost(u)
-      if(empty||dismiss&&(!this.level||this.hidden||u.p.distanceTo(this.player.eye)>67||u.age>45)){
+      // Cut off or boxed in on the way: it turns back, and another one is called.
+      const lost=!u.care&&coming(u)&&givenUp(u.route),empty=crewLost(u)
+      if(empty||lost||dismiss&&(!this.level||this.hidden||u.p.distanceTo(this.player.eye)>67||u.age>45)){
         if(empty&&(u.kind==='patrol'||u.squad))this.reserve[u.kind]=t+period[u.kind]
         if(u.kind==='helicopter'){
           this.depart(u)
           continue
         }
         // With the crew still aboard it drives out of the city again.
-        if(!empty&&!this.arena.crowd?.deployed?.has(u)&&homeward(this.arena,u)){
+        if(!empty&&!this.arena.crowd?.deployed?.has(u)&&homeward(this.arena,u,lost)){
           u.leaving=true
           continue
         }
@@ -984,6 +998,7 @@ export class Response {
       u.body.setNextKinematicTranslation(u.p)
       u.body.setNextKinematicRotation(u.q)
     }
+    this.medics.step(dt)
     this.reinforcements()
     this.advanceShots(dt)
     advanceMissiles(this,dt)

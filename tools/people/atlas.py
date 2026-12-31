@@ -35,14 +35,14 @@ EYE = [Cell(0, 768 + 64 * i, 896, 64, 64, 2) for i in range(4)]
 HAIR = Cell(0, 768, 960, 256, 64, 2)
 
 TOPS = {name: Cell(1, 256 * (i % 4), 256 * (i // 4), 256, 256, 6) for i, name in enumerate(
-    ('suit', 'coat', 'hoodie', 'jacket', 'shirt', 'dress', 'turnout', 'medic'))}
+    ('suit', 'coat', 'hoodie', 'jacket', 'shirt', 'tee', 'work', 'dress'))}
 TOPS['camo'] = Cell(1, 0, 512, 256, 256, 6)
 VEST = Cell(1, 256, 512, 256, 256, 6)
-LEGS = {name: Cell(1, 512 + 128 * i, 512, 128, 256, 4) for i, name in enumerate(('jeans', 'suit', 'camo', 'turnout'))}
-SLEEVES = {name: Cell(1, 128 * i, 768, 128, 128, 4) for i, name in enumerate(('suit', 'knit', 'camo', 'turnout'))}
+LEGS = {name: Cell(1, 512 + 128 * i, 512, 128, 256, 4) for i, name in enumerate(('jeans', 'suit', 'camo', 'work'))}
+SLEEVES = {name: Cell(1, 128 * i, 768, 128, 128, 4) for i, name in enumerate(('suit', 'knit', 'camo', 'work'))}
 SHOE = {name: Cell(1, 512 + 128 * i, 768, 128, 128, 3) for i, name in enumerate(('leather', 'sneaker', 'boot'))}
 PLAIN = {name: Cell(1, 896 + 32 * (i % 4), 768 + 32 * (i // 4), 32, 32, 6) for i, name in enumerate(
-    ('white', 'black', 'metal', 'web', 'green', 'silver', 'yellow', 'rubber', 'glass', 'gold', 'tan', 'red', 'navy', 'camo', 'skin', 'wood'))}
+    ('white', 'black', 'metal', 'web', 'green', 'silver', 'yellow', 'rubber', 'glass', 'gold', 'tan', 'red', 'navy', 'camo', 'cream', 'blue'))}
 TEXT = {name: Cell(1, 256 * i, 960, 256, 64, 2) for i, name in enumerate(('police', 'fire', 'medic'))}
 BELT = Cell(1, 768, 960, 256, 32, 2)
 TIE = Cell(1, 0, 896, 64, 64, 3)

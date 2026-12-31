@@ -1,4 +1,5 @@
 import {PITCH,TAU,clamp} from './game/common.js'
+import {arrow,blaze,bridgeGap,circle,closed,color,gone,landing as lander,legend,lost,rect,road,stateColor,symbol,unit} from './map-marks.js'
 import {destination,blockName,crossings,crossingAt} from './game/navigation.js'
 import {CENTRAL,NORTH,WORLD,WEST_PAD,EAST_PAD,landAt,onLand,mainGrid,northGrid} from './game/world.js'
 
@@ -6,10 +7,8 @@ const $=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
 const meters=v=>Math.round(v)+' m'
 const landing={air:'Air',street:'Street',roof:'Roof'}
-const color={player:'#65ecff',target:'#ffaf32',fire:'#ff872c',enemy:'#ff515c',rescue:'#64e8b3',
-  park:'#8ae2a6',hospital:'#ff9c99',housing:'#afc8ff',market:'#ffd283',civic:'#c6abff'}
-const stateColor={Open:'#67dbc6',Damaged:'#f5ad55',Closed:'#ff695e'}
 const sea='#0d2939'
+const OFFSHORE=90         // metres outside the square from which a ship is still marked
 const views={
   overview:{x:0,z:(WORLD.top+WORLD.bottom)*.5,r:(WORLD.bottom-WORLD.top)*.5+23},
   central:{x:0,z:0,r:CENTRAL.right+21},
@@ -20,25 +19,6 @@ const bridges=arena=>arena.bridges??arena.city.bridges??[]
 const damaged=t=>t.top<t.startHeight-.5||t.rows.some(row=>row.scar>0||row.pitted)
 const inView=(view,x,z,r=0)=>Math.abs(view.x-x)<=view.r+r&&Math.abs(view.z-z)<=view.r+r
 const onMap=(chart,x,z)=>landAt(x,z)===chart.land
-
-function circle(c,x,y,r,fill,line,width=1) {
-  c.beginPath()
-  c.arc(x,y,r,0,TAU)
-  if(fill){c.fillStyle=fill;c.fill()}
-  if(line){c.lineWidth=width;c.strokeStyle=line;c.stroke()}
-}
-function rect(c,x,z,w,d,fill) {
-  c.fillStyle=fill
-  c.fillRect(x-w*.5,z-d*.5,w,d)
-}
-function road(c,x,y,dx,dy,w,stroke){
-  c.strokeStyle=stroke
-  c.beginPath()
-  c.moveTo(x,y)
-  c.lineTo(x+dx,y+dy)
-  c.lineWidth=w
-  c.stroke()
-}
 
 function rubble(c,heap){
   const {p,s,steps}=heap
@@ -234,32 +214,9 @@ function traffic(c,arena,view,k,clock){
     rect(c,0,0,Math.abs(Math.sin(fall.angle))*fall.s.y+Math.abs(Math.cos(fall.angle))*fall.s.x,fall.s.z,'#c5975fbd')
     c.restore()
   }
-  for(const site of arena.fx?.fires||[]) {
-    const r=(2.8+Math.sin(clock*4)*.43)*k
-    circle(c,site.p.x,site.p.z,r*2.8,'#ff630d3d')
-    circle(c,site.p.x,site.p.z,r,color.fire)
-  }
-  for(const u of arena.response?.units||[]){
-    if(u.hp<=0)continue
-    const {x,z}=u.p
-    const tint=u.kind==='engine'?color.rescue:color.enemy
-    circle(c,x,z,k*6.6,null,tint+'67',k*.77)
-    c.save();c.translate(x,z);c.scale(k,k)
-    if(u.kind==='helicopter'){
-      road(c,-5,0,10,0,1.68,tint)
-      road(c,0,-5,0,10,1.68,tint)
-      circle(c,0,0,2.7,'#20141d',tint,1.4)
-    }else if(u.kind==='fighter'){
-      c.rotate(Math.atan2(u.v.x,-u.v.z))
-      c.beginPath();c.moveTo(0,-8);c.lineTo(6,6);c.lineTo(0,3);c.lineTo(-6,6);c.closePath()
-      c.fillStyle=tint;c.fill()
-    }else{
-      c.rotate(Math.PI/4)
-      rect(c,0,0,6.6,6.6,'#15141c')
-      rect(c,0,0,5.3,5.3,tint)
-    }
-    c.restore()
-  }
+  for(const site of arena.fx?.fires||[])blaze(c,site.p.x,site.p.z,(2.8+Math.sin(clock*4)*.43)*k)
+  for(const o of arena.landings||[])if(inView(view,o.p.x,o.p.z,20))lander(c,o,k)
+  for(const u of arena.response?.units||[])unit(c,u,k)
   for(const {p} of arena.response?.missiles||[])circle(c,p.x,p.z,k*2.6,'#fff2c2',color.enemy,k*1.2)
 }
 
@@ -269,8 +226,7 @@ function locator(c,player,k){
   const wedge=c.createRadialGradient(0,0,2*k,0,0,34*k)
   wedge.addColorStop(0,'#91eaff65');wedge.addColorStop(1,'#7ae8ff00')
   c.fillStyle=wedge;c.beginPath();c.moveTo(0,0);c.arc(0,0,34*k,-2.36,-.78);c.fill()
-  c.beginPath();c.moveTo(0,-7*k);c.lineTo(5*k,5*k);c.lineTo(0,3*k);c.lineTo(-5*k,5*k);c.closePath()
-  c.fillStyle=color.player;c.strokeStyle='#03171f';c.lineWidth=1.42*k;c.stroke();c.fill()
+  arrow(c,k)
   c.restore()
 }
 
@@ -305,7 +261,17 @@ function sight(c,target,k,t){
   }
 }
 
-const categories={hospital:'Hospital',market:'Supermarket',housing:'Housing',civic:'Civic',park:'Park'}
+const categories={hospital:'Hospital',market:'Supermarket',housing:'Housing',civic:'Civic',park:'Park',petrol:'Petrol station'}
+// A vehicle that waits for the player. Its mark follows it, and goes when it is
+// wrecked or when the player sits in it.
+const usable=({obj})=>!obj||!obj.wrecked&&!obj.submerged&&!(obj.hp<=0)
+const marks=new WeakMap()
+function vehicle(a){
+  if(!marks.has(a))marks.set(a,{kind:'ride',name:a.name,ride:a,get x(){return a.p.x},get z(){return a.p.z}})
+  return marks.get(a)
+}
+const vehicles=arena=>(arena.garage??[]).filter(a=>a.p&&usable(a)).map(vehicle)
+const stations=arena=>(arena.petrol??[]).map(s=>({kind:'petrol',name:s.name,x:s.p.x,z:s.p.z,station:s}))
 function landmarks(city){
   const list=[...(city.landmarks||[]),{x:28,z:84,name:'Fountain Plaza',kind:'civic',approach:9}]
   for(const p of city.parks||[])if(landAt(p.x,p.z)===CENTRAL){
@@ -315,12 +281,23 @@ function landmarks(city){
   return list
 }
 
+// Next to a vehicle and turned to it, close enough to get in. A ship at the quay
+// is boarded from there, one out on the water from the air above its deck.
+function beside({arena,x,z,selected}){
+  const ashore=landAt(x,z),target=ashore?destination(arena,x,z,'street'):destination(arena,x,z,'air',4)
+  if(!target)return null
+  if(!ashore)target.reason='Above the deck'
+  target.yaw=Math.atan2(target.p.x-selected.x,target.p.z-selected.z)
+  return target
+}
+
 // Northbank's storefronts and medical entrances face south in the third
 // bay. Pick the sidewalk outside that bay and turn the arriving player to
 // face the doors. The live collision query can still reroute around debris.
 function arrival(chart){
   const {arena,x,z,selected,mode,height}=chart
   const b=selected?.tower
+  if(selected?.ride&&mode==='street')return beside(chart)
   if(!selected||mode!=='street')return destination(arena,b?.x??x,b?.z??z,mode,height)
   let tx=x,tz=z+(selected.approach||0),faceZ=z
   if(b?.rows.length){
@@ -334,35 +311,6 @@ function arrival(chart){
     target.yaw=dx*dx+dz*dz>1?Math.atan2(dx,dz):0
   }
   return target
-}
-
-// All labels use CSS pixels. Their hit areas use the same positions, even
-// on a high-DPI phone or when the player opens a tighter view of a bridge.
-function symbol(c,place,x,y,r){
-  const lost=place.tower&&!place.tower.rows.length
-  const ink='#071928',tint=lost?'#aab0b1':color[place.kind]||'#fff'
-  circle(c,x,y,r,tint,ink,1.6)
-  if(r<4.2)return
-  c.save();c.translate(x,y);c.scale(r/8,r/8)
-  if(lost){
-    for(const s of [-1,1])road(c,-3,s*3,6,-6*s,2,ink)
-  }else if(place.kind==='hospital'){
-    rect(c,0,0,3.2,9.5,ink);rect(c,0,0,9.5,3.2,ink)
-  }else if(place.kind==='park'){
-    circle(c,0,-1.1,3.9,ink)
-    rect(c,0,3,1.7,3.5,ink)
-  }else if(place.kind==='market'){
-    rect(c,0,1.5,8,5.6,ink)
-    circle(c,0,-1.6,2.4,null,ink,1.4)
-  }else if(place.kind==='housing'){
-    rect(c,0,1.5,6.6,5.5,ink)
-    road(c,-4,-.3,4,-3.9,2,ink);road(c,0,-4.2,4,3.9,2,ink)
-    rect(c,0,3,2,3,tint)
-  }else{
-    rect(c,0,-3.7,9,1.5,ink);rect(c,0,3.7,9,1.5,ink)
-    for(const dx of [-3,0,3])rect(c,dx,0,1.5,5,ink)
-  }
-  c.restore()
 }
 
 function annotations(c,chart,view,size,full){
@@ -405,15 +353,22 @@ function annotations(c,chart,view,size,full){
     chip(name,x,y,w,h,stateColor[state])
     markers.push({bridge:b.k,x,y,w,h})
   }
-  const visible=[]
+  const visible=[],driven=chart.player?.craft?.obj
   for(const place of chart.places){
-    if(!inView(view,place.x,place.z))continue
-    const x=sx(place.x),y=sy(place.z)
+    if(place.ride&&(!usable(place.ride)||driven&&place.ride.obj===driven))continue
+    // Ships lie just outside the square. Their marks stay on its edge.
+    const pinned=full&&overview&&place.ride,reach=radius+4
+    if(!inView(view,place.x,place.z,pinned?OFFSHORE:0))continue
+    const x=pinned?clamp(sx(place.x),reach,size-reach):sx(place.x),y=pinned?clamp(sy(place.z),reach,size-reach):sy(place.z)
     symbol(c,place,x,y,radius)
     if(!full)continue
     const marker={x,y,w:2*radius+6,h:2*radius+6,place}
     markers.push(marker)
     if(!overview&&view.k==null)visible.push(marker)
+  }
+  if(full&&overview)for(const b of bridges(chart.arena)){
+    const gap=bridgeGap(b)
+    if(gap)closed(c,sx(gap.x),sy(gap.z),radius+1)
   }
   // Prefer horizontal labels, then shoulder labels when two uses face
   // each other across a street. Never cover another landmark or landing.
@@ -428,7 +383,7 @@ function annotations(c,chart,view,size,full){
         const x=m.x+dx*(w*.5+gap),y=m.y+dy*(h*.5+gap)
         if(x<w*.5+4||x>size-w*.5-4||y<h*.5+4||y>size-h*.5-4)continue
         if(occupied.some(o=>Math.abs(o.x-x)<(o.w+w)*.5+1&&Math.abs(o.y-y)<(o.h+h)*.5+1))continue
-        chip(name,x,y,w,h,color[m.place.kind]||'#fff')
+        chip(name,x,y,w,h,gone(m.place)?lost:color[m.place.kind]||'#fff')
         occupied.push({x,y,w,h})
         markers.push({x,y,w,h,place:m.place})
         break
@@ -464,6 +419,7 @@ export class CityMap {
     this.next=0
     this.visible=false
     $('adjusted').setAttribute('role','status')
+    for(const el of document.querySelectorAll('[data-mark]'))legend(el.getContext('2d'),el.dataset.mark)
     // The first click can zoom to a landmark or bridge. Reusing the
     // first pick keeps the second click in the original coordinate frame.
     $('island').onclick=e=>{
@@ -510,23 +466,32 @@ export class CityMap {
       e.preventDefault();e.stopImmediatePropagation()
     },true)
   }
+  // Vehicles come and go during a run, everything else stays where it is.
   prepare(arena){
-    if(this.savedArena===arena)return
-    this.places=landmarks(arena.city)
+    const {garage,petrol}=arena,same=this.savedArena===arena&&this.pumps===petrol
+    if(same&&this.waiting===garage?.length&&this.latest===garage?.at(-1))return
+    this.waiting=garage?.length;this.latest=garage?.at(-1);this.pumps=petrol
+    if(!same)this.fixed=[...landmarks(arena.city),...stations(arena)]
+    this.places=[...this.fixed,...vehicles(arena)]
     const menu=$('map-place')
     menu.replaceChildren(menu.options[0])
-    for(const region of [NORTH,CENTRAL]){
+    for(const [label,fits,text] of [
+      ['Vehicles to drive',p=>p.ride,p=>p.name+' · '+blockName(p.x,p.z).zone],
+      ['Northbank',p=>!p.ride&&landAt(p.x,p.z)===NORTH,p=>p.name+' · '+categories[p.kind]],
+      ['Breakwater',p=>!p.ride&&landAt(p.x,p.z)===CENTRAL,p=>p.name+' · '+categories[p.kind]]
+    ]){
       const group=document.createElement('optgroup')
-      group.label=region===NORTH?'Northbank':'Breakwater'
+      group.label=label
       for(const [i,p] of this.places.entries()){
-        if(landAt(p.x,p.z)!==region)continue
+        if(!fits(p))continue
         const option=document.createElement('option')
         option.value=String(i)
-        option.textContent=p.name+' · '+categories[p.kind]
+        option.textContent=text(p)
         group.append(option)
       }
       if(group.children.length)menu.append(group)
     }
+    if(this.selected)menu.value=String(this.places.indexOf(this.selected))
   }
   show(arena,player){
     this.visible=true
@@ -551,8 +516,9 @@ export class CityMap {
   }
   releaseRun(){
     this.hide()
-    this.savedArena=null
-    this.places.length=0
+    this.savedArena=this.latest=this.pumps=null
+    this.places=[]
+    this.fixed=[]
   }
   moveTo(x,z,place=null){
     this.x=clamp(x,WORLD.left+1.6,WORLD.right-1.6)
@@ -626,7 +592,8 @@ export class CityMap {
     const p=this.target?.p||{x:this.x,z:this.z,y:0}
     const {block,zone}=blockName(p.x,p.z)
     const landmark=this.selected
-    const condition=landmark?.tower?(!landmark.tower.rows.length?' · Lost':damaged(landmark.tower)?' · Damaged':''):''
+    const condition=landmark?.tower?(gone(landmark)?' · Lost':damaged(landmark.tower)?' · Damaged':''):
+      landmark&&gone(landmark)?' · Destroyed':''
     text($('map-zone'),landmark?landmark.name+condition:block+'   /   '+zone)
     const distance=Math.hypot(p.x-this.player.eye.x,p.z-this.player.eye.z)
     const depth=this.target?.craterDepth

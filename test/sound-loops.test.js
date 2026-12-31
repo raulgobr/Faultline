@@ -24,6 +24,22 @@ test('an engine runs only while somebody drives, and climbs through its gears',t
   s.run(2)
   assert.ok(!s.audio.loops.live.has('own engine')&&!s.audio.loops.live.has('own road'))
 })
+test('the car at the wheel is no passing traffic, also when it has just been one',t=>{
+  const s=stage(t),drives=(x,z)=>({kind:'car',p:vec(x,1,z),velocity:14,axis:0,sign:1}),own=drives(1,-4)
+  s.arena.cars=[own]
+  s.arena.physics={driven:null}
+  s.run(1)
+  assert.ok(s.loop('motor')&&s.loop('tyres'))
+  // The city is searched for the nearest car a few times a second only.
+  s.arena.physics.driven=own
+  s.run(.1)
+  assert.ok(!s.loop('motor')&&!s.loop('tyres'))
+  s.run(2)
+  assert.ok(!s.loop('motor')&&!s.loop('tyres'))
+  s.arena.cars.push(drives(12,-9))
+  s.run(1)
+  assert.ok(s.loop('motor')&&s.loop('tyres'))
+})
 test('a gear box shifts up under load and never runs beyond its limit',()=>{
   const box=new Gearbox(),spec=engineOf({kind:'car'}),shifts=[]
   for(let v=0,gear=0;v<40;v+=.06){
@@ -73,6 +89,18 @@ test('an ambulance has a siren of its own that bends as it passes and rests on a
   s.run(2)
   assert.ok(!s.audio.loops.live.has('ambulance'))
 })
+test('sirens are off on the way home and on the deck of a landing craft',t=>{
+  const s=stage(t),loops={ambulance:'ambulance',patrol:'siren',engine:'siren'}
+  for(const [kind,loop] of Object.entries(loops))for(const off of [{leaving:true},{aboard:{}}]){
+    const unit={kind,hp:90,p:vec(9,1,-30),v:vec(0,0,8)}
+    s.arena.response.units=[unit]
+    s.run(.6)
+    assert.ok(s.loop(loop),kind)
+    Object.assign(unit,off)
+    s.run(2)
+    assert.ok(!s.audio.loops.live.has(loop),`${kind} ${Object.keys(off)}`)
+  }
+})
 test('chains run while a landing craft moves its ramp, and a truck lets its brakes go once it stands',t=>{
   const s=stage(t),craft={kind:'boat',craft:'lander',s:vec(30,6,9),p:vec(0,0,-30),v:vec(0,0,4),hp:100,ramp:0},truck={kind:'truck',hp:90,p:vec(4,1,-20),v:vec(0,0,6)}
   const chains=list=>list.filter(a=>a.kind==='rampChain').length
@@ -89,6 +117,15 @@ test('chains run while a landing craft moves its ramp, and a truck lets its brak
   assert.ok(!s.run(1).some(a=>a.kind==='airBrake')&&s.loop('heavy engine'))
   truck.v.z=0
   assert.equal(s.run(3).filter(a=>a.kind==='airBrake').length,1)
+})
+test('a boat that passes is heard, a moored one is not',t=>{
+  const s=stage(t),boat={kind:'boat',craft:'tug',s:vec(20,5,7),engine:true,hp:60,p:vec(0,0,-24),v:vec(4,0,0)}
+  s.arena.boats=[boat]
+  s.run(1)
+  assert.ok(s.loop('vessel engine')&&s.loop('vessel wash'))
+  boat.v.x=0
+  s.run(3)
+  assert.ok(!s.audio.loops.live.has('vessel engine'))
 })
 test('a tank on the deck of a landing craft idles, although it moves',t=>{
   const s=stage(t),tank={kind:'tank',hp:90,p:vec(4,1,-20),v:vec(0,0,8),aboard:{}}
@@ -126,6 +163,9 @@ test('a mask breathes, faster on the run, and is hardly heard after a while',t=>
   s.run(12)
   const later=breaths(s.run(8))
   assert.ok(Math.max(...later.map(a=>a.size))<Math.min(...rest.map(a=>a.size))*.45)
+  // A look at the map does not start it all over.
+  audio.pause()
+  assert.ok(Math.max(...breaths(s.run(5)).map(a=>a.size))<Math.min(...rest.map(a=>a.size))*.45)
   player.velocity.x=15
   s.run(4)
   assert.ok(breaths(s.run(8)).length>=later.length*1.6)

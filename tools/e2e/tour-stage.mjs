@@ -129,6 +129,12 @@ export class Stage{
     this.holds.push([from,await this.ask(()=>performance.now())])
     return {file,get image(){return decodePng(png)}}
   }
+  // A look at the screen that is not kept.
+  async peek(){
+    const from=await this.ask(()=>performance.now()),png=await this.driver.screenshot()
+    this.holds.push([from,await this.ask(()=>performance.now())])
+    return decodePng(png)
+  }
   // Bolts into a tower until its floors come off. Returns how many did.
   async fell(target,{seconds=9,floors=4,bolts=9}={}){
     const {hands}=this,end=clockIn(seconds),{counts}=await this.state()

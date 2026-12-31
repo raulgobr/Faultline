@@ -56,22 +56,7 @@ export class Ground{
     this.dug=crowd.arena.craters?.revision
     return this
   }
-  // Height of the street, the rubble or the storey below a point. A floor only
-  // carries what is above it, so a body can fall past the edge of a slab.
-  height(x,y,z){
-    const {crowd,person}=this,b=person.indoor
-    if(b&&b.rows.length){
-      const i=Math.floor((x-b.x+b.w*.5)/b.dx),j=Math.floor((z-b.z+b.d*.5)/b.dz)
-      if(i>=0&&j>=0&&i<b.nx&&j<b.nz){
-        for(let f=Math.min(b.rows.length,Math.floor((y+.3-b.base)/H));f>0;f--)
-          if(b.rows[f-1].tiles[i*b.nz+j].alive)return b.base+f*H
-        return b.base
-      }
-    }
-    if(!crowd.pileBounds.length)return pavement(x,z,crowd.arena.craters)
-    probe.p.x=x;probe.p.z=z
-    return crowd.streetLevel(probe)
-  }
+  height(x,y,z){return floorAt(this.crowd,this.person.indoor,x,y,z)}
   level(body){
     const {p,o,v,base,radius,slope}=body,field=this.crowd.arena.craters,open=!!field?.list?.length
     body.sloped=false
@@ -240,6 +225,9 @@ export class Ground{
     if(units)for(const u of units)if(u.kind!=='helicopter')near(u)
     const parked=arena.response?.parked
     if(parked)for(const u of parked)near(u)
+    // Cars of the player are on the road view, what he took from the city is on no list.
+    const driven=arena.physics?.driven
+    if(driven?.military)near(driven)
   }
   solids(body,last){
     const {count,wall,vehicles}=this
@@ -333,6 +321,22 @@ export class Ground{
       }
     }
   }
+}
+// Height of the street, the rubble or the storey of building `b` below a
+// point. A floor only carries what is above it, so a body can fall past the
+// edge of a slab.
+export function floorAt(crowd,b,x,y,z){
+  if(b?.rows.length){
+    const i=Math.floor((x-b.x+b.w*.5)/b.dx),j=Math.floor((z-b.z+b.d*.5)/b.dz)
+    if(i>=0&&j>=0&&i<b.nx&&j<b.nz){
+      for(let f=Math.min(b.rows.length,Math.floor((y+.3-b.base)/H));f>0;f--)
+        if(b.rows[f-1].tiles[i*b.nz+j].alive)return b.base+f*H
+      return b.base
+    }
+  }
+  if(!crowd.pileBounds?.length)return pavement(x,z,crowd.arena.craters)
+  probe.p.x=x;probe.p.z=z
+  return crowd.streetLevel(probe)
 }
 // One callback for the query, instead of a new one for each.
 let gathering=null,source=null

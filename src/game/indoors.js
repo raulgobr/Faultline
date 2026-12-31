@@ -72,7 +72,8 @@ export class Indoors{
     const {arena}=this,player=arena.trafficGrid?.player,eye=player?.eye
     if(!eye)return
     this.ride.step(player,dt)
-    if(this.count++%LOOK===0)this.look(eye)
+    // The bow of a tank is at the wall long before its driver.
+    if(this.count++%LOOK===0)this.look(player.craft?.bow??eye)
     this.locate(eye)
     if(!this.open.length)return
     let busy=false

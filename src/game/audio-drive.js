@@ -117,6 +117,7 @@ export class Convoy{
   reset(){
     this.box.reset()
     this.unit=this.vessel=this.time=null
+    this.hull=marine(null)
     this.rolled=false
     this.link=0
     this.ramps=new WeakMap()
@@ -173,9 +174,12 @@ export class Convoy{
     if(vessel.best!==this.vessel){
       loops.leave('vessel engine')
       this.vessel=vessel.best
+      this.hull=marine(vessel.best)
     }
-    const hull=marine(vessel.best),way=limit(pace(vessel.best)/hull.fast,0,1),landing=vessel.best?.kind==='landing'||vessel.best?.ramp!==undefined
-    loops.set('vessel engine',{texture:hull.texture,hz:hull.hz,q:.16,level:hull.level*(landing?1.5:.62)*(.5+.5*way),
+    // A landing craft holds itself against the quay with its engine. Others
+    // are moored and switch theirs off.
+    const {hull}=this,way=limit(pace(vessel.best)/hull.fast,0,1),landing=vessel.best?.ramp!==undefined
+    loops.set('vessel engine',{texture:hull.texture,hz:hull.hz,q:.16,level:hull.level*(landing?.75+.75*way:.7*way**.5),
       pitch:turning(hull,hull.idle+(hull.top-hull.idle)*(.2+.8*way)),smooth:.2,from:vessel,send:.15})
     loops.set('vessel wash',{texture:'wash',hz:900,q:.3,level:hull.wash*(landing?1.4:1)*way,smooth:.25,from:vessel})
   }

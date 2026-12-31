@@ -105,6 +105,13 @@ class StreetCar {
   }
 }
 
+// A compact car that belongs to nobody's street yet, see newcomers.js.
+export function streetCar(serial,speed,random){
+  const kind=serial%4===0?'cab':serial%3===0?'suv':commuter(serial)
+  const model=new StreetCar(kind==='cab'?0xffba24:seededChoice(random,PAINT),kind,serial,true)
+  return Object.assign(model,{p:vec(),q:rot(0,0),axis:1,sign:1,serial,speed,velocity:speed,vehicle:true,peers:[]})
+}
+
 // Cars start midway between intersections. The second lane also has parked
 // vehicles, so a clear target remains even when traffic is moving.
 export function traffic(city) {
@@ -293,7 +300,7 @@ export function crumple(car,where,normal,amount) {
 export function detachPanels(car) {
   const parts=car.full.filter(a=>a.loose)
   const detailed=car.parts===car.full
-  car.full=car.full.filter(a=>!a.loose)
+  car.full=car.full.filter(a=>!a.loose&&!a.on?.loose)
   // The distant meshes are drawn with every panel closed. Keep the close
   // model of a torn body, so nothing grows back as the player walks away.
   car.bodyParts=[...car.bodyParts.filter(a=>!a.loose),...car.full.filter(a=>a.frame&&!car.bodyParts.includes(a))]

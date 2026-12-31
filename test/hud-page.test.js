@@ -5,6 +5,13 @@ import {openPage} from './helpers/page.js'
 import {createUI} from '../src/ui.js'
 import {TOOLS} from '../src/game/common.js'
 import {Score,DESTRUCTION,FATALITIES} from '../src/game/score.js'
+import {Arena} from '../src/game/arena.js'
+import {Player} from '../src/game/player.js'
+import {Physics} from '../src/game/physics.js'
+import {Response} from '../src/game/response.js'
+import {nearest,drive} from '../src/game/pilot.js'
+import {Guide} from '../src/guide.js'
+import {vec} from '../src/game/common.js'
 
 // The real page with the real HUD code. `play` shows one frame of a run.
 function open(t,options){
@@ -93,6 +100,64 @@ test('a gun that reloads has a gauge, a vehicle without one has none',t=>{
   assert.ok(!$('craft-gun').shown)
 })
 
+test('a burst does not make the gauge say reloading, the pause after it does until it is over',t=>{
+  const {play,read}=open(t),craft=tank({armed:true,gun:{ready:1}})
+  play({craft})
+  const says=ready=>{craft.gun.ready=ready;play({});return read('craft-ready')}
+  assert.deepEqual([.85,1,.85,0,.5,.9,1,.85].map(says),
+    ['Gun ready','Gun ready','Gun ready','Reloading','Reloading','Reloading','Gun ready','Gun ready'])
+})
+
+test('the tools rest while the trigger belongs to the vehicle, and its other weapon is named',t=>{
+  const {$,play,read}=open(t),stowed=()=>$('loadout').classList.contains('stowed')
+  play({craft:tank({armed:true})})
+  assert.ok(stowed())
+  assert.equal(read('also'),'E • Machine gun')
+  play({time:40})
+  assert.equal(read('also'),'')
+  play({craft:taxi()})
+  assert.ok(!stowed())
+  assert.equal(read('also'),'Space • Handbrake')
+  play({craft:ferry()})
+  assert.equal(read('also'),'Space • Horn')
+  play({craft:null})
+  assert.ok(!stowed())
+})
+
+test('a real tank: the offer, the panel and the way out follow pilot.js',async t=>{
+  await Physics.ready()
+  const {$,play,read}=open(t),arena=new Arena('free'),player=new Player(),guide=new Guide(nearest)
+  t.after(()=>arena.dispose())
+  arena.response=Object.assign(new Response(arena,player),{level:6,points:1800,rng:()=>.37,reinforcements(){},hurt(){}})
+  const idle={held:()=>false,consumeFire:()=>false,stickX:0,stickY:0}
+  const show=time=>{
+    guide.look(arena,player,time)
+    play({craft:player.craft,near:guide.near,time})
+  }
+  const u=arena.response.deploy('tank',vec(0,1.7,0))
+  player.eye.set(0,30,40)
+  show(1)
+  assert.equal(read('ride-prompt'),'')
+  arena.time+=1
+  player.eye.copy(u.p).add(vec(3.4,.4,0))
+  show(2)
+  assert.equal(read('ride-prompt'),'Z • Drive tank')
+  player.action('KeyZ',arena,{notify(){}})
+  assert.ok(player.craft&&player.craft.obj===u)
+  arena.step(1/60,drive(arena,player,idle,1/60))
+  show(3)
+  assert.equal(read('ride-prompt'),'Z • Get out')
+  assert.match(read('craft-name'),/tank/i)
+  assert.match(read('craft-speed'),/^\d+ km\/h$/)
+  assert.ok($('craft-gun').shown&&read('altitude')==='Driving')
+  const shown=Number($('craft-life').firstElementChild.style.transform.match(/[\d.]+/)[0])
+  assert.ok(Math.abs(shown-player.craft.hp/player.craft.maxHp)<=.011)
+  player.action('KeyZ',arena,{notify(){}})
+  show(4)
+  assert.ok(!player.craft&&!$('craft').shown)
+  assert.match(read('altitude'),/m$/)
+})
+
 test('the mask is named beside the flight state, and the hint gives its key',t=>{
   const {play,read}=open(t)
   assert.equal(read('mask-state'),'')
@@ -142,6 +207,8 @@ test('nine tools have nine slots, and the page tells the new keys and its versio
   page.querySelectorAll('[data-command="controls"]')[0].click()
   const help=$('panel-body').textContent
   for(const text of [/Vehicle in \/ out\s*Z/,/Mask on \/ off\s*N/])assert.match(help,text)
+  const news=page.querySelector('.fresh').textContent.replace(/\s+/g,' ')
+  for(const text of ['Z Drive','N ','9 Shotgun'])assert.ok(news.includes(text),text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
   assert.equal(version,'0.10.0')
