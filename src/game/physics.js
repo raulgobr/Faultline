@@ -4,6 +4,7 @@ import { Walker } from './walker.js'
 import { roofFeature } from './roof-support.js'
 import { deckCell } from './bridge-model.js'
 import { stepWorld, dropBody } from './solver.js'
+import { LateColliders } from './late-colliders.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
 import { emptyFrame } from './window-holes.js'
 import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
@@ -86,6 +87,12 @@ function corners(count){
   }
   return boxes.subarray(0,count*36)
 }
+// How far a mesh reaches from its own origin.
+function extent(vertices){
+  let most=0
+  for(let i=0;i<vertices.length;i+=3)most=Math.max(most,vertices[i]**2+vertices[i+1]**2+vertices[i+2]**2)
+  return Math.sqrt(most)
+}
 function shell(parts){
   const vertices=new Float32Array(parts.length*24)
   for(let i=0,at=0;i<parts.length;i++){
@@ -158,7 +165,8 @@ export class Physics {
     this.wallPairs=new Map()
     this.freshSteps=[]
     this.opened=[]
-    this.dirty=false
+    this.dirty=false      // something that the queries know has moved
+    this.late=new LateColliders()
     this.steps=0
     this.driven=null      // the vehicle that the player sits in, see pilot.js
     // Keep an untouched district as one cuboid. On its first impact
@@ -185,14 +193,14 @@ export class Physics {
     const c=this.scene.createCollider(box(s).setTranslation(p.x,p.y,p.z).setRotation(q)
       .setFriction(.79).setCollisionGroups(groups(WORLD)))
     this.targets.set(c.handle,owner)
-    this.dirty=true
+    this.late.add([c],p.x,p.y,p.z,s.length()*.5)
     return c
   }
   groundMesh(vertices,indices,owner){
     const shape=R.ColliderDesc.trimesh(vertices,indices).setFriction(.79).setCollisionGroups(groups(WORLD))
     const c=this.scene.createCollider(shape)
     this.targets.set(c.handle,owner)
-    this.dirty=true
+    this.late.addMesh(c,vertices)
     return c
   }
   mountBridge(u){
@@ -224,7 +232,7 @@ export class Physics {
     const c=this.scene.createCollider(desc)
     this.targets.set(c.handle,b)
     this.features.set(c.handle,{mesh:items,storeys:null})
-    this.dirty=true
+    this.late.addMesh(c,desc.shape.vertices)
     return c
   }
   // Falling blocks and debris go through a player who rides down with them.
@@ -235,7 +243,7 @@ export class Physics {
     this.targets.delete(c.handle)
     this.features.delete(c.handle)
     this.scene.removeCollider(c,true)
-    this.dirty=true
+    this.late.drop(c)
   }
   // Keep the tower hollow. Consecutive panes and uprights share a collider
   // until one is broken. Retain the original tile for each floor, so aiming
@@ -249,12 +257,7 @@ export class Physics {
     const mesh=(key,parts)=>{
       if(!parts.length)return
       let c=old.get(key)
-      if(!c){
-        c=this.scene.createCollider(shell(parts))
-        this.targets.set(c.handle,b)
-        this.features.set(c.handle,{mesh:parts,storeys:null})
-        this.dirty=true
-      }
+      if(!c)c=this.annex(b,parts)
       old.delete(key)
       cache.set(key,c)
     }
@@ -367,7 +370,7 @@ export class Physics {
     const desc=shell(obj.hulls.map(part=>({part}))).setTranslation(x,y,z).setRotation(obj.q)
     obj.collider=this.scene.createCollider(desc)
     this.targets.set(obj.collider.handle,obj)
-    this.dirty=true
+    this.late.add([obj.collider],x,y,z,extent(desc.shape.vertices))
   }
   attach(obj,kinematic=false){
     const {p,q,s}=obj
@@ -388,7 +391,7 @@ export class Physics {
       obj.collider=this.scene.createCollider(skin,body)
       obj.colliders=[obj.collider]
       this.targets.set(obj.collider.handle,obj)
-      this.dirty=true
+      this.late.add(obj.colliders,p.x,p.y,p.z,extent(skin.shape.vertices))
       return body
     }
     const hulls=obj.hulls || [{p:vec(),q:ID,s}]
@@ -403,7 +406,7 @@ export class Physics {
       return c
     })
     obj.collider=obj.colliders[0]
-    if(!passing(obj))this.dirty=true
+    if(!passing(obj))this.late.add(obj.colliders,p.x,p.y,p.z,Math.max(...hulls.map(a=>a.p.length()+a.s.length()*.5)))
     return body
   }
   reshape(obj){
@@ -500,34 +503,40 @@ export class Physics {
       for(const c of obj.colliders){
         this.targets.delete(c.handle)
         this.wallPairs.delete(c.handle)
+        this.late.drop(c)
       }
       dropBody(this.scene,obj.body)
-      if(!passing(obj))this.dirty=true
     }else for(const c of obj.colliders||[obj.collider])this.release(c)
     obj.collider=obj.colliders=obj.body=null
   }
   // Queries share the solver's broad phase, which only a step refreshes. A
   // step of zero length inserts new colliders without moving any body. Keep
-  // the contacts it opens for the next real step to report.
+  // the contacts it opens for the next real step to report. Rays do without:
+  // this is for those who look for shapes, see late-colliders.js.
   sync(){
-    if(!this.dirty)return
+    if(!this.dirty&&!this.late.count)return
     this.dirty=false
+    this.late.clear()
     this.scene.timestep=0
     this.steps++
     stepWorld(this.scene,this.events,this.hooks)
     this.scene.timestep=stepSize
     this.events.drainCollisionEvents((a,b,started)=>this.opened.push([a,b,started]))
   }
+  first(origin,dir,max,mask,skip,filter,rough=false){
+    if(!rough&&(this.dirty||this.late.crowded))this.sync()
+    const ray=new R.Ray(origin,dir)
+    const hit=this.scene.castRayAndGetNormal(ray,max,true,undefined,mask,skip?.collider,skip?.body,filter)
+    return rough||!this.late.count?hit:this.late.nearer(ray,hit,max,mask,skip,filter)
+  }
   // `rough` accepts a wall that was meshed again a moment ago being missed.
   // Rays start inside the vehicle that the player drives, and never end at it.
   ray(origin,dir,max=400,skip=null,includeDebris=false,rough=false) {
-    if(!rough)this.sync()
     const {driven}=this
     if(driven)skip??=driven
     if(driven&&skip!==driven)this.others??=c=>this.targets.get(c.handle)!==this.driven
-    const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
-      undefined,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|LIGHT|CHIP:0)),skip?.collider,skip?.body,
-      driven&&skip!==driven?this.others:undefined)
+    const hit=this.first(origin,dir,max,groups(WORLD,WORLD|SOLID|FALLING|(includeDebris?RUBBLE|LIGHT|CHIP:0)),skip,
+      driven&&skip!==driven?this.others:undefined,rough)
     const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
     if(car)return car
     if(!hit)return null
@@ -538,15 +547,13 @@ export class Physics {
   // Hostile sight and projectiles share the same cover. A held vehicle or
   // loose slab can screen the player. A shower of chips cannot blind a crew.
   responseRay(origin,dir,max,skip=null){
-    this.sync()
     this.coverFilter??=collider=>{
       const a=this.targets.get(collider.handle)
       if(!a?.rubble)return true
       const s=a.s
       return a.mass>=.1&&Math.max(s.x*s.y,s.x*s.z,s.y*s.z)>=.64
     }
-    const hit=this.scene.castRayAndGetNormal(new R.Ray(origin,dir),max,true,
-      undefined,groups(WORLD,WORLD|SOLID|FALLING|RUBBLE|LIGHT|HELD),skip?.collider,skip?.body,this.coverFilter)
+    const hit=this.first(origin,dir,max,groups(WORLD,WORLD|SOLID|FALLING|RUBBLE|LIGHT|HELD),skip,this.coverFilter)
     const car=this.guides?.cast(origin,dir,hit?.timeOfImpact??max,skip)
     if(car)return car
     if(!hit)return null
@@ -564,8 +571,10 @@ export class Physics {
     return false
   }
   move(eye,delta){
-    this.guides?.near(eye,walkReach+delta.length())
-    this.sync()
+    const reach=walkReach+delta.length()
+    this.guides?.near(eye,reach)
+    // A new wall across the city is nothing to walk into.
+    if(this.dirty||this.late.near(eye,reach))this.sync()
     // A terrace can form under a stationary player between movement ticks.
     // Lift just the feet that it displaced, leaving ordinary ascent to
     // Rapier's autostep and a flying player completely unaffected.
@@ -625,6 +634,7 @@ export class Physics {
     this.steps++
     stepWorld(this.scene,this.events,this.hooks)
     this.dirty=false
+    this.late.clear()
     const contacts=[]
     const read=(a,b,first,second,patch=null,ongoing=false)=>{
       // Read the contact patch before mutating the scene. The reported normal
@@ -681,6 +691,7 @@ export class Physics {
     this.features.clear()
     this.wallPairs.clear()
     this.freshSteps.length=this.opened.length=0
+    this.late.clear()
     this.landColliders.clear()
     this.craters=this.guides=this.driven=null
     this.scene=this.events=this.walker=this.probe=null

@@ -6,6 +6,8 @@ import {markInside} from '../src/game/indoor-damage.js'
 import {rubbleImpact} from '../src/game/rubble-impact.js'
 import {clearRooms,inWell} from '../src/game/tank-rooms.js'
 import {lampHarm} from '../src/game/room-light.js'
+import {TornWall} from '../src/game/wall-tear.js'
+import {Effects} from '../src/game/effects.js'
 import {H,ID,vec,part} from '../src/game/common.js'
 
 const alive=b=>b.rows.reduce((n,row)=>n+row.tiles.filter(t=>t.alive).length,0)
@@ -29,6 +31,18 @@ function visit(t,index,f,use){
   return {...v,s,seen,shoot,step:n=>{for(let i=0;i<n;i++){arena.indoors.step(1/60);arena.physics.sync()}}}
 }
 
+test('strips beside a hole know which way their wall runs, and what flies out of a room is small',()=>{
+  for(const thinX of [true,false]){
+    const wall=new TornWall({...part(0,1.8,0,thinX?.14:3,3.6,thinX?3:.14),param:4000})
+    wall.sheet.open(1.5,1.4,.35,.4,()=>.5)
+    const pieces=wall.pieces()
+    assert.ok(pieces.length>2&&pieces.every(a=>Math.floor(a.param/1048576)===(thinX?1:2)&&a.param%1048576===4000))
+  }
+  const fx=new Effects()
+  fx.emit('shatter',vec(0,2,0),2,vec(0,0,1),{glazing:0,colors:[0xffffff]})
+  assert.ok(fx.chips.length>2&&fx.chips.every(a=>a.color===0xffffff&&Math.max(a.s.x,a.s.y,a.s.z)<.22))
+})
+
 test('two shells at a partition open it and leave the bay behind it whole',t=>{
   const {arena,b,s,seen,shoot,step}=visit(t,26,5,'flat'),before=alive(b)
   const at=seen(a=>a.wall),{hit,eye,dir}=at,k=hit.fitting.solid.wall
@@ -37,7 +51,8 @@ test('two shells at a partition open it and leave the bay behind it whole',t=>{
   step(2)
   assert.equal(alive(b),before)
   assert.ok(hit.tile.alive&&!hit.tile.boreHits,'the bay has taken no damage')
-  const beyond=arena.physics.ray(eye,dir,30,null,true)
+  // No body moves in this test: the slab that was knocked out still hangs there.
+  const [slab]=arena.rubble,beyond=arena.physics.ray(eye,dir,30,slab,true)
   assert.ok(!beyond||beyond.dist>hit.dist+.1,'the next shot flies through the hole')
   assert.ok(s.wreckage.walls.has(k)&&!s.parts.includes(s.made.parts[k]),'and one sees through it')
 })
@@ -47,7 +62,7 @@ test('a desk breaks, what stood on it flies, and nothing of it is drawn or solid
   const at=seen(isDesk,-.55),{hit,eye,dir}=at,n=hit.part.piece,own=made.parts.filter(a=>a.piece===n)
   const on=made.loose.filter(a=>a.on===n),bodies=arena.rubble.size
   assert.ok(own.length&&own.every(a=>s.parts.includes(a)))
-  for(let i=0;i<6&&(s.wreckage?.pieces.has(n)??true);i++)shoot(at)
+  for(let i=0;i<3&&(s.wreckage?.pieces.has(n)??true);i++)shoot(at)
   step(2)
   assert.ok(!s.wreckage.pieces.has(n)&&!own.some(a=>s.parts.includes(a)),'none of its parts is drawn')
   assert.ok(on.every(a=>s.gone.has(a)||a.on===0),'what stood on it has left')

@@ -114,7 +114,7 @@ export class TornWall{
     for(const [u0,u1,v0,v1] of sheet.rects(even)){
       const hangs=v1>=sheet.height
       if(head&&!hangs)continue
-      list.push(this.box(u0,u1,v0,v1,thick,ROOM.WALL,a.color,cutWall(a.param)))
+      list.push(this.box(u0,u1,v0,v1,thick,ROOM.WALL,a.color,cutWall(a.param,thinX)))
     }
     return list
   }

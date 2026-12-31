@@ -198,6 +198,12 @@ const car=reach=>{
   }
   return best
 }
+// The nearest empty case on the ground.
+const shellCase=()=>{
+  const {arena,player:{eye}}=__tour.run(),{p}=(arena.shotgun?.shells?.list??[]).filter(s=>s.resting&&arena.time-s.bornAt<20)
+    .sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye))[0]??{}
+  return p?[p.x,p.y,p.z]:null
+}
 export async function shotgun(stage){
   const {hands}=stage
   stage.need(await stage.ask(()=>__tour.run().arena.cooldowns.length>8),'no ninth tool')
@@ -227,7 +233,7 @@ export async function shotgun(stage){
   await stage.wait(.7)
   stage.check((await stage.events(before.time,'shellDrop')).length,'cases dropped')
   const {yaw}=await stage.state()
-  await hands.face(yaw-.5,-1.1,150)
+  if(!await hands.follow(shellCase,null,150))await hands.face(yaw-.5,-1.1,150)
   await stage.shoot('cases')
   // Holding the trigger fires as fast as the pump allows.
   await hands.face(yaw,.1,150)

@@ -51,6 +51,8 @@ class Piece:
         self.period = period
         # How much a millimetre of error counts here, 1 for plain cloth.
         self.detail = np.broadcast_to(np.asarray(detail, float), (len(self.points),)).copy()
+        # 1 on the rows of a hem that are folded to the inside.
+        self.fold = np.zeros(len(self.points))
         self.levels = levels
         self.normals = normals
         self.sharp = sharp
@@ -61,13 +63,15 @@ class Piece:
         out = Piece(self.name, self.points.copy(), self.tris.copy(), self.chart.copy(), self.weights.copy(), cell=self.cell,
                     finish=self.finish, period=self.period, detail=self.detail.copy(), levels=self.levels,
                     normals=None if self.normals is None else self.normals.copy(), sharp=self.sharp, hide=self.hide)
+        out.fold = self.fold.copy()
         for key, value in change.items():
             setattr(out, key, value)
         return out
 
     def _with(self, ids, tris):
         out = self.copy()
-        out.points, out.chart, out.weights, out.detail = self.points[ids], self.chart[ids], self.weights[ids], self.detail[ids]
+        out.points, out.chart, out.weights = self.points[ids], self.chart[ids], self.weights[ids]
+        out.detail, out.fold = self.detail[ids], self.fold[ids]
         out.normals = None if self.normals is None else self.normals[ids]
         out.tris = tris
         return out
@@ -99,7 +103,7 @@ class Piece:
         tris = np.concatenate([np.stack(t, 1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))])
         middle = lambda x: np.concatenate([x, (x[pairs[:, 0]] + x[pairs[:, 1]]) / 2])
         out = self.copy()
-        out.points, out.weights, out.detail = middle(self.points), middle(self.weights), middle(self.detail)
+        out.points, out.weights, out.detail, out.fold = (middle(x) for x in (self.points, self.weights, self.detail, self.fold))
         chart = self.chart
         half = chart[pairs].copy()
         if self.period:
@@ -151,7 +155,7 @@ class Piece:
                 chart_b[:, 0] -= np.round((chart_b[:, 0] - self.chart[a][:, 0]) / self.period) * self.period
             out.chart = np.concatenate([self.chart, self.chart[a] * (1 - k) + chart_b * k])
             out.points, out.weights = mix(self.points), mix(self.weights)
-            out.detail = mix(self.detail[:, None])[:, 0]
+            out.detail, out.fold = mix(self.detail[:, None])[:, 0], mix(self.fold[:, None])[:, 0]
             if self.normals is not None:
                 out.normals = unit(mix(self.normals))
             parts.append(np.array(extra))
@@ -193,7 +197,7 @@ class Piece:
             above = below
         self.points, self.chart = np.concatenate(points), np.concatenate(charts)
         self.weights = np.concatenate([self.weights] + [self.weights[ring]] * rows)
-        self.detail = np.concatenate([self.detail] + [self.detail[ring]] * rows)
+        self.detail, self.fold = (np.concatenate([x] + [x[ring]] * rows) for x in (self.detail, self.fold))
         self.tris = np.concatenate(tris)
         self.normals = None
         return self
@@ -229,8 +233,18 @@ class Piece:
         self.normals = None
         return self
 
+    def even(self, ring, rounds=4, share=1.):
+        """Takes the small steps out of a cut edge. share: how much, per point."""
+        p = self.points[ring]
+        if len(ring) > 6:
+            for _ in range(rounds):
+                p = p + ((np.roll(p, 1, 0) + np.roll(p, -1, 0)) / 2 - p) * np.reshape(share, (-1, 1)) * .5
+            self.points[ring] = p
+            self.normals = None
+
     def hem(self, ring, depth=.02, inset=.004, inward=None):
         """Folds a border to the inside, so that cloth has an edge and no see-through."""
+        self.even(ring)
         n = len(self.points)
         normal = self.normal()
         p = self.points[ring]
@@ -244,6 +258,7 @@ class Piece:
         self.chart = np.concatenate([self.chart, chart, chart])
         self.weights = np.concatenate([self.weights, self.weights[ring], self.weights[ring]])
         self.detail = np.concatenate([self.detail, self.detail[ring], self.detail[ring] * .3])
+        self.fold = np.concatenate([self.fold, np.ones(2 * count)])
         i = np.arange(count)
         j = (i + 1) % count
         a, b = ring[i], ring[j]

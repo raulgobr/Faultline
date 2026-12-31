@@ -306,3 +306,18 @@ test('FIGHT-14 they go in after the enemy, door by door and through no wall, and
   assert.equal(s.army.men.filter(a=>a.indoor||a.soldier.inside).length,0)
   assert.equal(c.indoors,0)
 })
+
+test('FIGHT-15 a squad that has not met the enemy yet goes on until it sees him',t=>{
+  // He stands round the corner of a house, and a helicopter reports where.
+  const s=armyScene(t,{eye:vec(40,1.67,1),towers:[[28,28,30,30],[-28,28,30,30],[28,-28,30,30],[-28,-28,30,30]],
+    cars:[[-6.4,30],[6.4,20],[-6.4,14],[6.4,33],[14,-6.4,'x'],[24,6.4,'x'],[-14,6.4,'x']]}),{r,run}=s
+  r.sighted=()=>true
+  s.truck(1.9,34)
+  let off=null,met=null
+  run(24,time=>{
+    if(off===null&&s.army?.men.length)off=time
+    if(met===null&&s.army?.men.some(a=>a.soldier?.sees))met=time
+  })
+  // Bound by bound, as under fire, this took more than 17 seconds.
+  assert.ok(met!==null&&met-off<15,met===null?'never':(met-off).toFixed(1))
+})
