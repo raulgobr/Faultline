@@ -14,6 +14,7 @@ import {roads} from './roads.mjs'
 import {petrol,petrolfire} from './petrol.mjs'
 import {doors} from './doors.mjs'
 import {rooms,storeys,residents} from './rooms.mjs'
+import {roomRocket,roomShells,roomFronts,roomProbe} from './rooms-hit.mjs'
 import {shotgun} from './shotgun.mjs'
 import {berths,wheel,gunner,losses,spray,track} from './helm.mjs'
 import {mask} from './mask.mjs'
@@ -130,7 +131,7 @@ export const groups={
   wheels,garage,
   fighter,
   strike,
-  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,roomRocket,roomShells,roomFronts,roomProbe,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),
