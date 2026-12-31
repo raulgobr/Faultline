@@ -16,7 +16,7 @@ import {roads} from './roads.mjs'
 import {streets} from './streets.mjs'
 import {petrol,petrolfire,petrolsoot} from './petrol.mjs'
 import {doors} from './doors.mjs'
-import {blaze,blazefall,blazequick} from './blaze.mjs'
+import {blaze} from './blaze.mjs'
 import {rooms,storeys,residents} from './rooms.mjs'
 import {roomRocket,roomShells,roomFronts,roomProbe} from './rooms-hit.mjs'
 import {shotgun} from './shotgun.mjs'
@@ -175,7 +175,7 @@ export const groups={
   oldtown,
   fighter,
   strike,
-  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,blazefall,blazequick,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   refinery,refineryNear,refineryChain,refineryNight,
   steelstack,steelcrane,steelfire,
   hydrants,mains,gaslines,blackouts,
