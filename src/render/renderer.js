@@ -11,6 +11,7 @@ import {Lighting} from './lighting.js'
 import {IndoorLight} from './indoor-light.js'
 import {LampField} from './lamp-field.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
+import {BlazeMap} from './blaze-map.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
 import {buildModels} from '../game/geometry.js'
@@ -71,6 +72,7 @@ export class Renderer{
     this.terrain=new CraterMesh()
     this.historyMap=new DataMap(ctx,true)
     this.cutMap=new DataMap(ctx,false)
+    this.blazeMap=this.geometry.blaze=new BlazeMap(ctx)
     this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
     this.castPeople=(matrix,coarser)=>this.people.cast(matrix,coarser)
     if(!whole)return
@@ -181,6 +183,7 @@ export class Renderer{
     }
     this.terrain.nearby(view.eye,view.quality)
     this.scene.update(arena,this.frame.camera,view.lod??view.quality,this.shadows.isDue(arena.time),view)
+    this.blazeMap.update(arena.blaze?.soot??null)
     const history=fx.history,version=history?.version??-2
     if(this.historyVersion!==version){
       this.historyMap.write(history?.size??1,history?.height??1,history?.data??new Uint8Array(4))

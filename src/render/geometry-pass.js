@@ -121,6 +121,7 @@ void main(){
   Surface s=Surface(base,.8,0.,.04,N,vec3(0.),1.,mover>.5?4:0);
   ${materialMain}
   weather(s);
+  charParts(s);
   // Curvature inside a pixel becomes roughness, so highlights never sparkle.
   vec3 dx=dFdx(s.normal),dy=dFdy(s.normal);
   float a=s.rough*s.rough;
@@ -266,6 +267,7 @@ export class GeometryPass{
     this.shoreline.bind(p,frame)
     p.set('ripples',fx.ripples??stillWater)
     if(this.openStoreys)p.set('openStorey',this.openStoreys)
+    this.blaze?.set(p)
     const {dents}=scene
     p.set('dentCount',dents?.count??0)
     if(dents?.count)p.set('dentAt',dents.at).set('dentWay',dents.way)

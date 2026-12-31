@@ -108,6 +108,7 @@ function drawShot(fx,shot){
 // One tall flame body per fire. The fragment shader gives it moving
 // tongues, so a fire needs no crowd of overlapping sprites.
 function drawFire(fx,f){
+  if(f.blaze)return // see effects-blaze.js
   const r=f.r*Math.min(1,f.life*.84),time=fx.time
   const beat=Math.sin(time*7.3+f.seed*40)*.5+Math.sin(time*17+f.seed*90)*.3+Math.sin(time*29+f.p.z)*.2
   const height=r*(2.5+beat*.22),wide=r*2.1
