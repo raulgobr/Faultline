@@ -5,6 +5,7 @@ import {clarity} from './tour-image.mjs'
 // The avenue beside the first tower north of the plaza, and a point inside it.
 const avenue=[3,62],tower=[25.5,12,31.4]
 const THICK=.4 // from here on the display recommends the mask
+const HIDDEN=.55 // share of the detail in clear air that is left in thick dust
 
 export async function mask(stage){
   const {hands}=stage
@@ -17,10 +18,11 @@ export async function mask(stage){
   stage.must(floors>0,'a tower came down',floors+' floors')
   const dust=await stage.until(d=>d>THICK,12,'',()=>__tour.dust())
   if(!stage.check(dust,'dust reached the player'))stage.note('strongest '+(await stage.ask(()=>__tour.dust())).toFixed(2))
-  await stage.wait(1.5)
+  // Its first wisps hide nothing yet. Wait for the thick of it.
+  await hands.face(0,.03)
+  for(let looks=0;looks<8&&clarity(await stage.peek()).detail>clear.detail*HIDDEN;looks++)await stage.wait(.7)
   // The cloud nearly stands still in slow motion, so the pictures compare.
   await hands.press('KeyT')
-  await hands.face(0,.03)
   const before=clarity((await stage.shoot('dust')).image)
   await hands.press('KeyN')
   const on=await hands.reach(s=>s.mask&&(s.visor===null||s.visor>.99),1800,'').catch(()=>null)

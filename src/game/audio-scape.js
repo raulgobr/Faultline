@@ -10,15 +10,17 @@ const SCAN=.32,BLOCKS=190
 
 // The city holds many hundreds of cars. Look through all of them a few times
 // a second and follow the chosen one in between. The share that still drives
-// also sets the hum of the city, so streets full of wrecks fall silent.
-function traffic(state,ear,cars,t){
+// also sets the hum of the city, so streets full of wrecks fall silent. The
+// player's own car has an engine of its own, see audio-drive.js.
+function traffic(state,ear,{cars,physics},t){
+  const own=physics?.driven
   if(t>=state.nextScan){
     state.nextScan=t+SCAN
     state.car=null
     let moving=0,count=0,near=Infinity
     const {x,z}=ear.eye
     for(const car of cars||[]){
-      if(!car?.p)continue
+      if(!car?.p||car===own)continue
       const dx=car.p.x-x,dz=car.p.z-z,d=dx*dx+dz*dz
       if(d>BLOCKS*BLOCKS)continue
       count++
@@ -28,6 +30,8 @@ function traffic(state,ear,cars,t){
     }
     state.busy=count?moving/count:0
   }
+  // It may have been the nearest of all until a moment ago.
+  if(state.car===own)state.car=null
   return nearest(ear,state.car&&driving(state.car)?[state.car]:[],any,24)
 }
 
@@ -91,7 +95,7 @@ export function tools(loops,{t,beam,held,melee}){
 }
 
 export function soundscape(ear,loops,state,arena,fx,now){
-  const units=arena?.response?.units,cars=arena?.cars
+  const units=arena?.response?.units
   // Thousands of chips may be loose. Stone and glass take turns.
   state.turn=(state.turn+1)%4
   if(state.turn===0)state.stone=scrape(ear,fx?.chips,false)
@@ -100,7 +104,7 @@ export function soundscape(ear,loops,state,arena,fx,now){
     rotor:nearest(ear,units,flying,86),
     alarm:siren(ear,units,now.t),
     medic:ambulance(ear,units),
-    car:traffic(state,ear,cars,now.t),
+    car:traffic(state,ear,arena??{},now.t),
     meteor:nearest(ear,arena?.projectiles,o=>o.kind==='meteor',77),
     shell:nearest(ear,arena?.response?.shots,any,19),
     blaze:nearest(ear,fx?.fires,any,26),

@@ -28,9 +28,9 @@ const DROPS=.62
 
 // A hard hit in a limb brings some people down for good. The rule may not ask
 // how far away the player is, or whether a body of joints is free.
-export function severity(crowd,a,down){
+export function severity(crowd,a,down,surely=false){
   if(!down)return 1
-  const worst=a.role==='civilian'&&a.trait>=TOUGH&&!a.indoor&&!a.airborne&&crowd.wounded?.length<MOST
+  const worst=a.role==='civilian'&&(surely||a.trait>=TOUGH)&&!a.indoor&&!a.airborne&&crowd.wounded?.length<MOST
   return worst?3:2
 }
 
@@ -81,6 +81,8 @@ export function suffer(crowd,a,dt){
   const {injury}=a,{time}=crowd,f=a.ragdoll
   a.speed=a.panic=a.wait=0
   a.recover=.5
+  // On a stretcher the body goes where that goes, see medic-rider.js.
+  if(a.carried?.deck)return
   // A firefighter ends a treatment by letting `down` run out.
   if(a.down<=.1)rescue(crowd,a)
   a.down=injury.treated?CALM:DOWN

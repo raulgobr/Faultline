@@ -126,7 +126,7 @@ export class Blood{
       if(d2>reach*reach)continue
       const age=time-m.born,spread=m.grow?.3+.7*(1-Math.exp(-age*2.6/m.grow)):1
       // Position in the queue: the next one to be written over is the oldest.
-      const rank=count<LIMIT?count:(i-this.next+LIMIT)%LIMIT
+      const rank=count<LIMIT?LIMIT:(i-this.next+LIMIT)%LIMIT
       const wet=clamp(1-(age-(m.kind===POOL?30:9))/(m.kind===POOL?80:30),0,1),alpha=clamp((rank+1)/FADING,.05,1)
       size.set(m.w*spread,m.l*spread,1)
       batch.add('billboard',m.p,size,m.q,m.kind*32+16<<16|Math.round(wet*255)<<8|Math.round(alpha*255),BLOOD,m.seed*97,1)

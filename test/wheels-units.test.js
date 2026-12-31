@@ -135,7 +135,7 @@ test('an ambulance can be taken while its crew treats somebody',t=>{
   assert.ok(inReach(arena,player,u)&&board(arena,player),'and it can be taken again')
 })
 test('a stretcher half way through the doors stays behind on the street',t=>{
-  const {arena,run,medics,u,care,until,take}=rescue(t)
+  const {run,medics,u,care,until,take}=rescue(t)
   until(60,()=>care.job===care.load&&care.slide>.5,'they push it in')
   const {litter,rider}=care
   assert.ok(!litter.legs.shown&&care.angle>1.8,'its legs are folded, the doors open')
@@ -147,9 +147,9 @@ test('a stretcher half way through the doors stays behind on the street',t=>{
   const at=litter.p.clone()
   run(3,'KeyW')
   assert.ok(litter.p.distanceTo(at)<.05&&u.p.distanceTo(at)>10)
+  assert.ok(!rider.dead&&Math.hypot(rider.p.x-at.x,rider.p.z-at.z)<.6,'and whoever lies on it stays there')
   assert.ok(u.rear.every(door=>Math.abs(door.rotation.y)<.05),'the doors have fallen shut')
   assert.ok(medics.gear.length===2,'only the stretcher is left in the street')
-  assert.ok(!arena.crowd.people.includes(rider))
 })
 test('somebody who is led to the ambulance is let go when it drives off',t=>{
   const {crowd,a,care,until,take}=rescue(t,1.4)
