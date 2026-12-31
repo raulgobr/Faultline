@@ -3,7 +3,8 @@ import {paint,QUARTER,moved} from './refinery-parts.js'
 import {CELLS,FARM,SPHERES,COLUMNS,FLARE_AT,middle,reachOf} from './refinery-plan.js'
 import {storageTank,sphere,bullets,gasHolder} from './refinery-tanks.js'
 import {column,catCracker,heater,chimney,flare,coolers,pipeRack} from './refinery-process.js'
-import {lorryRack,wagon,jetty,coaster} from './refinery-yard.js'
+import {lorryRack,wagon,waterTower} from './refinery-yard.js'
+import {jetty,coaster} from './refinery-jetty.js'
 import {pavings,bund} from './refinery-ground.js'
 import {furnish} from './refinery-props.js'
 
@@ -66,6 +67,7 @@ function quay(kit){
   add(kit,'Jetty 2','structure',-462,445,jetty({name:'JETTY 2',arms:2}))
   add(kit,'Coaster','structure',-417.6,256,coaster())
   add(kit,'Flare','structure',...FLARE_AT,flare())
+  add(kit,'Water tower','structure',-692,266,waterTower())
 }
 
 // The racks keep their feet out of the streets and off the lanes of the yard.
@@ -86,13 +88,14 @@ function buildings(kit){
   const tidefuel={name:'TIDEFUEL',color:paint.teal,tint:0x2f5d60}
   kit.tower(-751,196,{nx:6,nz:3,levels:4,style:0,site:{...tidefuel,name:'CINDER POINT',kind:'office'}})
   kit.tower(-706,196,{nx:5,nz:3,levels:2,style:2,site:{name:'WORKS FIRE BRIGADE',kind:'office',color:paint.red,tint:0xa8432f}})
-  kit.tower(-759,236,{nx:4,nz:3,levels:2,style:3})
-  kit.tower(-756.5,309,{nx:5,nz:4,levels:2,style:5})
-  kit.tower(-759,268,{nx:4,nz:3,levels:3,style:2})
-  kit.tower(-543,203,{nx:5,nz:4,levels:5,style:3})
-  kit.tower(-535,234,{nx:5,nz:2,levels:2,style:5})
-  kit.tower(-743,459,{nx:6,nz:3,levels:3,style:5})
-  kit.tower(-481,385,{nx:3,nz:5,levels:2,style:2})
+  const house=(x,z,nx,nz,levels,style,name,color=paint.teal,tint=0x5d6a6c)=>kit.tower(x,z,{nx,nz,levels,style,site:{name,kind:'office',color,tint}})
+  house(-759,236,4,3,2,3,'CONTROL ROOM')
+  house(-756.5,309,5,4,2,5,'WORKSHOP',paint.blue,0x6f3b2c)
+  house(-759,268,4,3,3,2,'LABORATORY')
+  house(-543,203,5,4,5,3,'FURNACE HALL',paint.rust,0x7b6a5c)
+  house(-535,234,5,2,2,5,'COMPRESSORS',paint.blue,0x5b5f5c)
+  house(-743,459,6,3,3,5,'RETORT HOUSE',paint.rust,0x6f3b2c)
+  house(-481,385,3,5,2,2,'PUMP HOUSE')
   kit.tower(-481,300,{nx:3,nz:4,levels:3,style:2,site:{...tidefuel,kind:'office'}})
   lorryPark(kit)
 }

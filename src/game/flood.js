@@ -1,7 +1,7 @@
 import {vec,clamp} from './common.js'
 import {onLand} from './world.js'
 import {FloodField,COURSES} from './flood-field.js'
-import {APPEARS,CREST,DRAIN,EBB,FAR,NEAR,STAND,arrivalAlong,currentAt,drained,fallenBack,smooth,surfaceAt} from './flood-wave.js'
+import {APPEARS,CREST,DRAIN,EBB,FAR,NEAR,RISE,STAND,arrivalAlong,currentAt,drained,fallenBack,smooth,surfaceAt} from './flood-wave.js'
 
 // The flood wave: sirens, the sea draws back, a wall of water runs over the
 // land, the streets stand under water for a while and run dry again. Started
@@ -88,7 +88,8 @@ export class Flood{
   levelAt(x,z){
     const {field,time}=this
     if(!field)return -Infinity
-    return surfaceAt(time-field.arrival(x,z),field.strength(x,z),time,field.along(x,z),this.ebb)
+    const tau=time-field.arrival(x,z)
+    return surfaceAt(tau,field.strength(x,z),time,field.along(x,z),this.ebb,tau<RISE?field.ashore(x,z):1)
   }
   depthAt(x,z){return this.active?Math.max(0,this.levelAt(x,z)):0}
   // Metres per second at the surface.
