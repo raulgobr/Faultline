@@ -51,9 +51,12 @@ function pose(u,rise,bank){
 // --- What is in the way -----------------------------------------------------
 // The pilot gets out in time, see strikeCraft(). hangar.js does the rest with the jet.
 function crash(craft,p,dir,wall,sea=null){
-  craft.flight.wall=wall
-  craft.flight.sea=sea
+  const {flight:s}=craft
+  s.wall=wall
+  s.sea=sea
   craft.strike(Infinity,p.clone(),dir.clone())
+  // Nothing happens to whoever cannot be hurt, and later it may be another wall.
+  if(craft.hp>0)s.wall=s.sea=null
 }
 function meet(arena,craft,hit,speed,head){
   const {flight:s,obj:u}=craft,o=hit.obj
@@ -201,7 +204,8 @@ function turn(craft,controls,speed,grip,dt){
   const wanted=clamp(Math.atan2(across,gravity+Math.max(climb,-.4*gravity)),-steep,steep)
   const rolling=controls.side?controls.side*SPIN:clamp(wrap(wanted-s.bank)*5.5,-ROLL,ROLL)
   s.bank=wrap(s.bank+rolling*dt)
-  const share=Math.abs(across)<.5?1:clamp(Math.sin(s.bank)/Math.sin(wanted),0,1)
+  // Low over a car or a wall it has to keep its wings level, and slips round the bend.
+  const share=Math.abs(across)<.5||!wanted?1:clamp(Math.sin(s.bank)/Math.sin(wanted),0,1)
   u.v.addScaledVector(right,across*share*dt).addScaledVector(above,climb*dt).setLength(speed)
   if(grip<1)u.v.y-=gravity*(1-grip)*1.4*dt
   u.load=1+Math.hypot(across*share,climb)/gravity

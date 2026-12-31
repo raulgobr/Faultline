@@ -8,6 +8,7 @@ import {advanceGuns,createGuns,poseGuns} from './boss-guns.js'
 import {advanceSlug,slam} from './boss-shots.js'
 import {mend,struck,ventAt,KNEE,STORE,TOUGH} from './boss-armor.js'
 import {advanceFall,fallDirection,flicker} from './boss-fall.js'
+import {inView} from './spawn-sight.js'
 
 // Goliath, the seventh star: a walking gun platform that the city keeps on the floor of
 // its harbour for a day like this. Not a unit like the others, but a system of its own.
@@ -24,6 +25,7 @@ const PLAN=1.2                    // seconds between two looks at the map
 const STAND=62,FOLLOW=84,UNDER=24,CLEAR=48 // metres to the player: stop, go on, step back
 const LOST=14                     // seconds without a seventh star until it goes home
 const PROVOKED=30
+const FAR=260                     // metres from which nobody misses one that cannot walk home
 const STAMPS=[8,13],STAMPING=33   // seconds between two stamps, and how close
 const DETAIL=[135,150]            // metres
 const LEFT=4                      // stars that are left afterwards
@@ -51,6 +53,8 @@ class Goliath{
     const {response,rules}=this.arena
     return rules?.stars===LEVEL||response?.level>=LEVEL
   }
+  // Called by hand, without seven stars, it stays as well, unless its prey hides.
+  get stays(){return this.wanted||this.called&&!this.arena.response?.hidden}
   summon(){
     if(this.state!=='away')return false
     const {arena,player}=this,t=arena.time
@@ -61,7 +65,8 @@ class Goliath{
     this.model=buildGoliath(this)
     Object.assign(this,{state:'rising',bornAt:t,maxHp:TOUGH,hp:TOUGH,store:STORE,broken:0,blast:{at:-1,p:vec(),size:9.6,done:0},
       tipAt:0,hitAt:-Infinity,ventedAt:-Infinity,provokedUntil:0,calmSince:t,planAt:0,stamping:-1,stampAt:t+14,retreat:false,
-      prints:[],strides:0,bites:0,biteAt:0,gnawed:0,turn:0,surveyAt:0,sweepAt:0,steelAt:0,rammedAt:0,near:null,fall:null,goal:player.eye.clone()})
+      prints:[],strides:0,bites:0,biteAt:0,gnawed:0,turn:0,surveyAt:0,sweepAt:0,steelAt:0,rammedAt:0,near:null,fall:null,goal:player.eye.clone(),
+      goneAt:0,called:!this.wanted})
     for(const leg of this.model.legs)leg.hp=KNEE
     const next=this.route.next[from.node],to=next<0?player.eye:this.route.place(next,vec())
     standAt(this,from.x,from.z,Math.atan2(from.x-to.x,from.z-to.z))
@@ -132,7 +137,7 @@ class Goliath{
   // Where it goes: up to the player, a little back if they are under its bow.
   march(dt,t){
     const {walk:w,guns:g,arena,player}=this
-    if(this.state==='leaving'?!this.wanted&&t>this.provokedUntil&&this.home(t):this.calm(t))return
+    if(this.state==='leaving'?this.leave(t):this.calm(t))return
     const dx=g.known.x-w.at.x,dz=g.known.z-w.at.z,d=Math.hypot(dx,dz)
     if(this.state==='hunt'&&t>=this.planAt){
       this.planAt=t+PLAN
@@ -150,7 +155,7 @@ class Goliath{
     advanceWalk(this,dt,halt||!next?w.yaw:Math.atan2(w.at.x-next.x,w.at.z-next.z),pace)
   }
   calm(t){
-    if(this.wanted||t<this.provokedUntil)this.calmSince=t
+    if(this.stays||t<this.provokedUntil)this.calmSince=t
     if(t-this.calmSince<LOST)return false
     this.state='leaving'
     const {at}=this.walk,home=this.route.landing(at,true)
@@ -158,6 +163,17 @@ class Goliath{
     this.route.plan(this.goal)
     this.route.enter(at)
     return false
+  }
+  // It turns round when it is needed again, but nothing stops it once it sinks.
+  // On its knees it cannot walk there. Then it is gone when nobody is around.
+  leave(t){
+    if(this.goneAt)return this.home(t)
+    if(this.stays){this.state='hunt';this.planAt=0;return false}
+    if(!this.walk.kneeling)return this.home(t)
+    const {p,arena,player}=this
+    if(p.distanceToSquared(player.eye)<FAR*FAR||inView(arena,p,p.y,this.model.hull))return false
+    this.withdraw(REGROUP)
+    return true
   }
   // Back in deep water it sinks, and nothing is left of it for a while.
   home(t){
@@ -306,7 +322,7 @@ class Goliath{
     if(!this.alive&&this.state!=='falling')return null
     const {guns:g}=this
     const text=this.state==='falling'?'Going down':this.state==='rising'?'Rising from the harbor':
-      this.state==='leaving'?'Withdrawing to the harbor':g?.charge?'Charging. The cooling vents are open':
+      this.state==='leaving'&&!this.walk.kneeling?'Withdrawing to the harbor':g?.charge?'Charging. The cooling vents are open':
       g?.vents>.45?'The cooling vents are open':this.broken>1?'On its knees':this.broken?'One knee broken':'Aim for the knees'
     return {id:'boss',title:this.title,text,bar:Math.max(0,this.hp/this.maxHp),tone:'bad'}
   }

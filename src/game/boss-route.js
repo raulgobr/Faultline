@@ -177,7 +177,9 @@ function deep(x,z){
   return !onLand(x,z)
 }
 function relax(far,next,from,to,cost){
-  const d=far[from]+cost
+  // The table holds short floats. Compared with the long sum, a way that is just as
+  // good would look better than itself, for ever and over the whole harbour.
+  const d=Math.fround(far[from]+cost)
   if(d>=far[to])return
   far[to]=d
   next[to]=from
