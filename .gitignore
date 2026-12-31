@@ -3,6 +3,7 @@ dist/
 output/
 .playwright-cli/
 .claude/
+CLAUDE.local.md
 *.log
 .DS_Store
 # Keep the playable build and shortcut in a fresh clone. Older builds and

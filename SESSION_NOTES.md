@@ -1,6 +1,10 @@
-# Faultline restart handoff
+# Faultline project handoff
 
 Saved 31 December 2026 in `~/Desktop/Destroyer`. **Faultline 0.12.0** adds pursuit difficulty, missile priority on X, a military flight line at Fort Calder and fixes for vehicle impacts, rendering and memory use.
+
+**Current state.** The [repository](https://github.com/raulgobr/Faultline) is public. Continue on `main`. The shipped game is tagged [v0.12.0](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) at `fec8961`. The media, documentation and handoff updates since that tag left the game and its source unchanged. The public download was verified without a GitHub login. The owner will handle Reddit. There is no outstanding feature request.
+
+**Claude Code.** Start with [CLAUDE.md](CLAUDE.md) and [the shared project instructions](AGENTS.md). At handoff the five focused test files in that guide passed on Node 22.24.0, the game matched the tagged file byte for byte and the shortcut still pointed to it. The [full release measurements](#results-of-0120) come from the release checks.
 
 **Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.12.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
 
@@ -29,15 +33,13 @@ In Settings choose Easy, Medium or Hard. Choose **Play sandbox**, press **M**, s
 
 ## Restart
 
-From a terminal, start a fresh session in this folder.
+Start Claude Code in the project folder.
 
 ```sh
-cd ~/Desktop/Destroyer && ./codex-10
+cd ~/Desktop/Destroyer && claude
 ```
 
-The local executable passes `agents.max_concurrent_threads_per_session=10` to Codex. The launcher does not start agents automatically. Check the new session's capacity and instructions before delegating. Plain `codex` does not use this override.
-
-Restarting Codex needs no game reload. Reloading the game resets the current city.
+The existing `./codex-10` launcher is specific to Codex. Its concurrency setting applies only to that tool. Check the current session's capacity before delegating. Switching coding tools leaves the running game alone. Reloading the game resets the city.
 
 ## Files to open
 
@@ -289,6 +291,10 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 
 ## Known weak spots
 
+**At the 0.12.0 handoff.** The Firefox street collapse dropped from 50 to 39 FPS in one comparison. Other phases varied. Repeat comparable runs before drawing a conclusion. The isolated restart check retained zero of 25 watched objects. The [release results](#results-of-0120) distinguish that test from real browser memory and sustained destruction.
+
+The lists below are historical observations for future investigation. Reproduce them on the current build before treating them as bugs. Offscreen car interpolation, cleanup of vehicle references, rain rendering and helicopter takeoff all changed in [0.12.0](#what-changed-since-0111).
+
 ### Known limitations carried over from 0.11.0
 
 - **Traffic recovery.** Flood towing protects wrecks and player vehicles. When the city reaches its general vehicle limit, the separate `forget()` routine in `newcomers.js` can still remove a distant stationary vehicle. Persistent debris or a closed bridge can keep individual lanes blocked.
@@ -310,14 +316,12 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 - **Low quality.** The beams of headlights pass through houses.
 - **Graphics cards** that cannot hold a texture of 6144 pixels have no fallback for the light map of the whole world.
 
-### Ideas for the next version
+### Earlier engineering ideas
 
-- Speed: skip cars outside the picture before blending, draw the far shores in fewer calls (0.11.0 makes about 150 more than 0.10.1, 96 of them for the shores), and give the tornado fewer loose bodies and a route along the streets.
-- The helicopter takes much damage when its body touches a wall in the first seconds.
+- Possible experiments include drawing the far shores in fewer calls and reducing the number of loose bodies in a tornado. The old 0.11.0 measurement attributed 96 extra draw calls to the shores.
 - `protectCrew()` in `dispatch.js` searches in a circle that grows with the speed of the vehicle, without a limit. The freeze of the flood came from a loop of this kind.
-- `dispatch.js` and `shove.js` hold a few cars of the last city after a restart.
 - `watch()` in `refinery-fire.js` may pay the player for a tank that sank into a crater of the soldiers.
-- The branch `idea/rain-spray` makes the search for spraying cars in the rain cheaper, and `idea/quicker-loading` leaves out colliders during the hidden first steps of loading. Both are written and pass their tests, but nobody has measured the gain.
+- `idea/quicker-loading` omits colliders during the first hidden loading steps. Its performance benefit is unmeasured. The older `idea/rain-spray` approach can miss cars starting to move. Keep these experiments separate from `main`.
 - `press()` in `tank-ram.js` is a third near-copy of `crushCar()`.
 - `texSubImage2D` took 1.5 s of the first loading in one Firefox run and 0.13 s in another. The cause is unknown.
 
