@@ -156,9 +156,14 @@ const boatAt=index=>{
   const b=__tour.run().arena.boats[index]
   return b&&b.hp>0&&b.afloat!==false?[b.p.x,b.p.y+1.2,b.p.z]:null
 }
-const craftAt=()=>{
+// Up to four landing craft are on their way. This one, until it goes down.
+export const craftAt=turn=>{
+  const o=(__tour.run().arena.landings??[]).find(o=>o.turn===turn)
+  return o&&o.hp>0&&o.afloat?[o.p.x+o.v.x*.15,o.p.y+1.4,o.p.z+o.v.z*.15]:null
+}
+export const nearestCraft=()=>{
   const {arena,player:{eye}}=__tour.run(),o=(arena.landings??[]).filter(o=>o.hp>0&&o.afloat).sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye))[0]
-  return o?[o.p.x+o.v.x*.15,o.p.y+1.4,o.p.z+o.v.z*.15]:null
+  return o?{turn:o.turn,p:[o.p.x,o.p.y,o.p.z]}:null
 }
 export async function destroy(stage){
   const {hands}=stage,parked=await stage.ask(parkedTank)
@@ -198,12 +203,12 @@ export async function destroy(stage){
   })
   const {time}=await stage.state()
   await stage.stars(4)
-  const craft=await stage.until(p=>p,18,'',craftAt)
+  const craft=await stage.until(o=>o,18,'',nearestCraft)
   if(!stage.check(craft,'a landing craft came'))return
-  await hands.jumpTo(shore(craft[0]),shore(craft[2]),'air')
-  const cargo=await stage.ask(()=>__tour.run().arena.landings[0]?.cargo.map(u=>u.order)??[])
+  await hands.jumpTo(shore(craft.p[0]),shore(craft.p[2]),'air')
+  const cargo=await stage.ask(turn=>__tour.run().arena.landings.find(o=>o.turn===turn)?.cargo.map(u=>u.order)??[],craft.turn)
   before=(await stage.state()).counts
-  const down=await wreck(stage,craftAt,null,1,14)
+  const down=await wreck(stage,craftAt,craft.turn,1,14)
   await stage.shoot('landing')
   now=(await stage.state()).counts
   stage.check(down&&now.landing>(before.landing??0),'sank a landing craft',down?'not counted':'still afloat')
