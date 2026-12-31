@@ -10,8 +10,8 @@ import {YARD} from './power-lines.js'
 // the station are in power.js, this is the system `arena.plant`.
 //
 //   .live                    the station feeds the city
-//   .source                  its place in the power grid, see ../power.js. The
-//                            grid makes it from the halls, and may end it too
+//   .source                  its place in the power grid, see ../power.js. It is
+//                            over with the first cut of the whole city, by whomever
 //   .shells .lines .rotors   the moving parts
 //
 // Each of the four transformers in the switchyard feeds a part of the city.
@@ -49,7 +49,8 @@ export class Plant{
     this.arcs=[]
     this.seen=-1
     this.live=true
-    this.source=arena.power?.sources?.find(s=>s.kind==='station')??null
+    // The only station of the grid. The missions find it there as well.
+    this.source=arena.power?.feed('station',vec(YARD.x,6,YARD.rows[1]),[],this)??null
   }
 
   step(dt){
@@ -87,14 +88,13 @@ export class Plant{
     this.fail()
   }
   // The city loses its light. The blocks with a generator of their own keep it.
-  // The grid may have found out first, from the halls or because somebody has
-  // cut the whole city: then the bang and the outage are its own.
+  // If somebody else has cut the whole city, the bang and the outage are his.
   fail(){
     const {arena,source}=this,p=vec(YARD.x,6,YARD.rows[1])
     this.live=false
     if(source?.alive){
       arena.emit('transformerBlow',p,6,null,this)
-      arena.power.lose(source,Infinity,true)
+      arena.power.cut(p.x,p.z,Infinity)
     }
     arena.emit('notice',p.clone(),1,null,{text:'City blackout',sub:'Dynamo Flats is off the grid',tone:'bad'})
   }

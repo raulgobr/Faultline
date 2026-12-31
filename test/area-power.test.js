@@ -156,10 +156,13 @@ test('the switchyard reports its loss, and the city goes dark',async t=>{
   const {a,plant,run,heard}=await station(t),{structures,power}=a,bank=plant.find('bank')
   assert.ok(plant.live&&power.lit(0,0)&&power.lit(640,0))
   assert.equal(power.sources.filter(o=>o.kind==='station').length,1)
+  // A broken tank stands on until its oil catches, see FUSE in steelwork-fire.js.
   const lose=i=>{
     const m=bank.ids.get('tank#'+i)
     structures.strike(m,1e4,m.p.clone(),vec(-1))
-    run(.1)
+    for(let k=0;k<40&&m.standing;k++)run(1/60)
+    assert.ok(!m.standing,'the transformer is gone within .7 s')
+    run(1/60)
   }
   lose(0)
   assert.ok(heard.includes('transformerBlow'))
@@ -181,7 +184,7 @@ test('without two of its three halls the station stops',async t=>{
   plant.halls[2].rows.length=2
   run(.6)
   assert.ok(!plant.live&&!a.power.lit(0,0))
-  // The grid watches the halls too. The city goes dark once, with one bang.
+  // The city goes dark once, with one bang.
   assert.equal(a.power.outages.length,1)
   assert.equal(heard.filter(kind=>kind==='transformerBlow').length,1)
   assert.equal(heard.filter(kind=>kind==='notice').length,1)
