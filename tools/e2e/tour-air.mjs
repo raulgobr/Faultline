@@ -79,7 +79,7 @@ async function cross(stage,start){
   }
   await hands.face(await way(),-.08,200)
   let shot=false
-  await hands.hold(['KeyW','ShiftLeft'],0,()=>stage.until(async f=>f,0,'',flight).then(async()=>{
+  await hands.hold(['KeyW','ShiftLeft'],0,async()=>{
     for(let i=0;i<60;i++){
       const f=await stage.ask(flight)
       if(!f||Math.hypot(f.p[0]-goal[0],f.p[2]-goal[2])<75)return
@@ -88,7 +88,7 @@ async function cross(stage,start){
       if(!shot&&f.p[2]>300){shot=true;await stage.shoot('flight')}
       await stage.wait(.4)
     }
-  }))
+  })
   const f=await stage.ask(flight)
   if(!stage.check(f,'arrived in one piece','it was lost on the way'))return
   stage.check(stage.distance(f.p,start.p)>300,'flew '+Math.round(stage.distance(f.p,start.p))+' m')

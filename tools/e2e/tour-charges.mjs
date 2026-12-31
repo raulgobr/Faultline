@@ -11,8 +11,8 @@ const houses=()=>{
     .map(({index,x,z,w,d,nx,nz,base,top,levels,floorsAtStart,residential,use,name})=>({index,x,z,w,d,nx,nz,base,top,levels,floorsAtStart,residential,use,name}))
 }
 const charges=()=>{
-  const {charges:c,time}=__tour.run().arena,{list,plan}=c
-  return {count:list.length,held:list.filter(a=>a.hold).length,running:!!c.run,time,falls:plan?.joint!=null&&plan?.joint!==false&&!!plan?.joint,share:Number(plan?.share??0)}
+  const {list,plan}=__tour.run().arena.charges
+  return {count:list.length,held:list.filter(a=>a.hold).length,share:Number(plan?.share??0),falls:!!plan?.joint}
 }
 async function enter(stage,house){
   const {hands}=stage,plan=await openPlan(house)

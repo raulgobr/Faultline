@@ -11,7 +11,7 @@
     cards:[...document.querySelectorAll('#cards .card')].filter(shown).map(({children:[title,clock,text]})=>
       ({title:words(title),clock:shown(clock)?words(clock):'',text:words(text)})),
     banner:shown(document.getElementById('banner'))?words(document.getElementById('banner')):'',
-    place:words(document.getElementById('place')),
+    place:shown(document.getElementById('place'))?words(document.getElementById('place')):'',
     page:document.getElementById('console')?.open?words(document.querySelector('#console-tabs [aria-selected="true"] span')):''
   })
   // The buttons and switches of the open page, by the name that the page gives them.
