@@ -1,0 +1,152 @@
+import {vec,rot,TAU} from '../common.js'
+import {Lines} from './power-wires.js'
+import {Shell} from './power-collapse.js'
+import {HUB,rotorParts} from './power-machines.js'
+import {BLADE} from './power-shapes.js'
+import {YARD} from './power-lines.js'
+
+// Dynamo Flats while it runs, and what the city loses with it: turning rotors,
+// hanging wires, the fall of the cooling towers, and the current. Builders of
+// the station are in power.js, this is the system `arena.plant`.
+//
+//   .live                    the station feeds the city
+//   .source                  its place in the power grid, see ../power.js
+//   .shells .lines .rotors   the moving parts
+//
+// Each of the four transformers in the switchyard feeds a part of the city.
+// Without one of them its part is dark for a while. Without three of them, or
+// without the halls, the boilers or the step-up transformers, all of it is.
+const REGIONS=[[640,0,190],[640,336,170],[90,0,150],[56,-600,170]]
+const REPAIR=80                  // seconds until the others have taken over
+const TURN=1.25                  // rad/s of a rotor
+const SHOCK=[.12,.55],JUMP=19,CATCH=.62   // seconds, metres and odds of an arc to the next switch
+const FAR=1500                   // metres, a rotor is seen over the whole bay
+const spinner=rotorParts()
+
+export function createPlant(arena){
+  if(!arena.structures?.list||!arena.city.areas?.some(a=>a.id==='power'))return null
+  return new Plant(arena)
+}
+
+export class Plant{
+  constructor(arena){
+    this.name='plant'
+    this.arena=arena
+    const own=arena.structures.list.filter(s=>s.area==='power'),keyed=new Map(own.map(s=>[s.def.key,s]))
+    this.find=key=>keyed.get(key)
+    this.lines=new Lines(this.find)
+    this.shells=own.filter(s=>s.def.role==='cooling').map((s,i)=>new Shell(s,i))
+    this.chimneys=own.filter(s=>s.def.role==='chimney')
+    this.rotors=own.filter(s=>s.def.role==='wind').map((s,i)=>({s,m:s.ids.get('rotor'),angle:i*.9,speed:TURN*(1-.07*i)}))
+    this.yard=own.filter(s=>s.def.role==='yard'&&s.def.key!=='entry')
+    this.bank=keyed.get('bank')
+    this.steps=keyed.get('steps')
+    this.halls=arena.city.towers.filter(b=>b.name==='TURBINE HALL'&&b.area==='power')
+    this.boilers=arena.city.towers.filter(b=>b.name==='BOILER HOUSE'&&b.area==='power')
+    this.full=new Map([...this.halls,...this.boilers].map(b=>[b,b.rows.length]))
+    this.lost=REGIONS.map(()=>false)
+    this.arcs=[]
+    this.seen=-1
+    this.live=true
+    this.source=arena.power?.feed('station',vec(YARD.x,6,YARD.rows[1]),[],this)??null
+  }
+
+  step(dt){
+    for(let i=0;i<this.shells.length;i++)this.shells[i].step(this,dt)
+    this.lines.step(this,dt)
+    if(this.arcs.length)this.jump()
+    const now=this.pulse()
+    if(now===this.seen)return
+    this.seen=now
+    if(this.live)this.audit()
+  }
+  // One number that changes whenever something of the station is lost.
+  pulse(){
+    let sum=this.bank.revision+this.steps.revision
+    for(let i=0;i<this.yard.length;i++)sum+=this.yard[i].revision
+    for(let i=0;i<this.halls.length;i++)sum-=this.halls[i].rows.length
+    for(let i=0;i<this.boilers.length;i++)sum-=this.boilers[i].rows.length
+    return sum
+  }
+  audit(){
+    const {arena,bank,steps}=this,up=(s,id)=>!!s.ids.get(id)?.standing,whole=b=>b.rows.length>this.full.get(b)*.6
+    let left=0
+    REGIONS.forEach(([x,z,r],i)=>{
+      if(up(bank,'tank#'+i)){left++;return}
+      if(this.lost[i])return
+      this.lost[i]=true
+      const p=bank.ids.get('tank#'+i).p
+      arena.emit('transformerBlow',p.clone(),4,null,this)
+      arena.power?.cut(x,z,r,REPAIR)
+    })
+    const girders=this.yard.reduce((n,s)=>n+s.members.reduce((k,m)=>k+(m.standing&&m.id.startsWith('beam')?1:0),0),0)
+    const fed=[0,1,2].some(i=>up(steps,'tank#'+i))
+    if(left>1&&fed&&girders>YARD.bays*YARD.rows.length*.45&&this.halls.filter(whole).length>1&&this.boilers.some(whole))return
+    this.fail()
+  }
+  // The city loses its light. The blocks with a generator of their own keep it.
+  fail(){
+    const {arena}=this,p=vec(YARD.x,6,YARD.rows[1])
+    this.live=false
+    arena.emit('transformerBlow',p,6,null,this)
+    if(this.source)this.source.alive=false
+    arena.power?.cut(p.x,p.z,Infinity)
+    arena.emit('notice',p.clone(),1,null,{text:'City blackout',sub:'Dynamo Flats is off the grid',tone:'bad'})
+  }
+
+  // What breaks in the yard while there is current short-circuits, and now and
+  // then the arc goes on to the next switch.
+  event(kind,p,size,dir,obj){
+    if(kind!=='steelBreak'||!obj?.structure)return
+    const role=obj.structure.def?.role
+    if(role==='wind'&&obj.id==='rotor')this.unhook(obj)
+    if(role!=='yard'||!this.live||!obj.id?.startsWith('switch'))return
+    const {arena}=this
+    arena.emit('transformerBlow',p.clone(),1.8,null,this)
+    if(this.arcs.length<6&&arena.random()<CATCH)this.arcs.push({p:p.clone(),at:arena.time+SHOCK[0]+arena.random()*(SHOCK[1]-SHOCK[0])})
+  }
+  jump(){
+    const {arena,arcs}=this
+    for(let i=arcs.length;i--;){
+      const a=arcs[i]
+      if(arena.time<a.at)continue
+      arcs.splice(i,1)
+      let next=null,least=JUMP
+      for(const s of this.yard)for(const m of s.members){
+        const d=m.standing&&m.id.startsWith('switch')?m.p.distanceTo(a.p):Infinity
+        if(d<least){least=d;next=m}
+      }
+      if(next)arena.structures.strike(next,next.hp+1,next.p.clone(),null)
+    }
+  }
+  spark(p,size){if(this.live)this.arena.emit('transformerBlow',p.clone(),size,null,this)}
+
+  // --- wind turbines ---------------------------------------------------------
+  // The rotor is drawn here while it turns. When it breaks off, its member gets
+  // the blades as they stand at that moment.
+  unhook(m){
+    const r=this.rotors.find(r=>r.m===m||r.s===m.structure)
+    if(!r||r.off)return
+    r.off=true
+    const q=rot(0,0,this.angle(r))
+    m.parts=spinner.map(a=>({...a,p:a.p.clone().applyQuaternion(q).add(vec(0,HUB.y,HUB.z)),q:q.clone().multiply(a.q)}))
+  }
+  angle(r){return (r.angle+this.arena.time*r.speed)%TAU}
+  draw(scene,view,castShadows){
+    this.lines.draw(scene)
+    const {eye,moving,shadowObjects}=scene
+    for(let i=0;i<this.rotors.length;i++){
+      const r=this.rotors[i]
+      if(r.off||!r.m.standing)continue
+      r.p??=vec(0,HUB.y,HUB.z).applyQuaternion(r.s.q).add(r.s.p)
+      const dx=r.p.x-eye.x,dy=r.p.y-eye.y,dz=r.p.z-eye.z,d=dx*dx+dy*dy+dz*dz
+      if(d>FAR*FAR)continue
+      r.q=(r.q??r.s.q.clone()).copy(r.s.q).multiply(turnZ.setFromAxisAngle(Z,this.angle(r)))
+      const model=scene.model(spinner)
+      if(castShadows&&d<200*200)shadowObjects.place(model,r.p,r.q)
+      if(scene.visible(dx,dy,dz,BLADE+2))moving.place(model,r.p,r.q)
+    }
+  }
+  dispose(){this.arena=null}
+}
+const Z=vec(0,0,1),turnZ=rot(0,0,0)

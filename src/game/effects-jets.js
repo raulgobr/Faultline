@@ -6,6 +6,7 @@ import {SMOKE,GLOW,CORE} from './effects-kinds.js'
 import {fighterPieces} from './fighter-mesh.js'
 import {STREAM} from './effects-streamers.js'
 import {hue} from './effects-lights.js'
+import {eachJet,trails} from './effects-flight.js'
 
 // Everything one sees of the jets and their missiles besides the machines
 // themselves: flames, light, vapour in tight turns, smoke lines.
@@ -19,6 +20,7 @@ export function followJets(fx,arena){
   streamers.begin()
   for(const u of r.units)if(u.kind==='fighter')followJet(streamers,u,time)
   for(const m of r.missiles||[])streamers.feed(m,0,m.burning?STREAM.ROCKET:STREAM.GLIDE,EXHAUST,1,time)
+  trails(streamers,arena,time,followJet)
   streamers.end()
 }
 function followJet(streamers,u,time){
@@ -49,6 +51,7 @@ export function drawJets(fx,arena,view){
   if(fx.software)drawLines(fx,time)
   for(const u of r.units)if(u.kind==='fighter'&&u.hp>0)drawJet(fx,u,view,time)
   for(const m of r.missiles||[])drawMissile(fx,m,view,time)
+  eachJet(arena,view,u=>drawJet(fx,u,view,time))
 }
 function drawJet(fx,u,view,time){
   const {p,q}=displayed(u,view),{glow}=fx,burner=clamp(u.burner||0,0,1)

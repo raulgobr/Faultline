@@ -1,10 +1,11 @@
 import {PITCH,vec} from './common.js'
 import {tile} from './crowd-grid.js'
-import {approachCrossing,escapeTurn,overlaps,refuge,yieldToPlayer} from './crowd-routing.js'
+import {approachCrossing,crosses,escapeTurn,overlaps,refuge,yieldToPlayer} from './crowd-routing.js'
+import {onShores,shoreCurb} from './crowd-streets.js'
 import {avoidFire} from './fire-avoidance.js'
 import {burden,arrive,interrupt} from './crowd-mood.js'
 import {manner} from './crowd-manner.js'
-import {meet,accompany} from './crowd-company.js'
+import {meet,accompany,rest,together} from './crowd-company.js'
 
 const sq=(x,z)=>x*x+z*z
 const link=vec(),away=vec()
@@ -23,20 +24,22 @@ export function route(crowd,a){
     a.dest=escapeTurn(a.from,a.threat,previous,a.strip,crowd.smoke,a.fled?BEEN:BACK)||crowd.nearest(a.p)
     return
   }
+  if(a.mate&&together(a))return
   const {danger,smoke}=crowd,sites=danger.zones.length+danger.heaps.length,smoky=smoke.plumes.length>0
   if(sites&&danger.linger(a,a.from))return
   let best=-Infinity, target
-  const rng=a.from.block.north?crowd.northRoute:crowd.rng
+  const {block}=a.from,rng=block.north?crowd.northRoute:block.shore?crowd.shoreRoute:crowd.rng
   for(const next of a.from.open||a.from.links){
     const forward=link.subVectors(next.p,a.from.p).normalize()
     let score=rng()*.83
-    if(next.block!==a.from.block)score-=.23
+    if(crosses(a.from,next))score-=.23
     if(forward.dot(a.face)<-.87)score-=1.25
     if(sites)score-=danger.toll(a,a.from,next)
     if(smoky)score-=smoke.toll(a.from,next)
     if(score>best){best=score;target=next}
   }
   a.dest=target||crowd.nearest(a.p)
+  if(a.from.rest&&rest(crowd,a,a.from.rest,rng))return
   if(rng()<.079)a.wait=.65+rng()*2.2
   else if(!sites&&!smoky)meet(crowd,a)
 }
@@ -105,7 +108,7 @@ export function evacuate(crowd,a,dt,wish){
   if(a.signalWait)a.signalWait=false
   let speed=pace*(panic?3.63:1)
   if(!a.exit&&!a.spot&&a.from){
-    if(a.dest.block!==a.from.block)speed=approachCrossing(a,crowd.time,wish,speed,crowd.arena.response?.units)
+    if(crosses(a.from,a.dest))speed=approachCrossing(a,crowd.time,wish,speed,crowd.arena.response?.units)
     else{
       const x=a.dest.p.x-a.from.p.x,z=a.dest.p.z-a.from.p.z,shift=a.lane/(Math.sqrt(x*x+z*z)||1)
       wish.x+=z*shift
@@ -130,7 +133,8 @@ export function safeArrival(crowd,a){
   const {p,evacuating:b}=a
   // The pavement also extends underneath the buildings. Only credit
   // arrivals in the public sidewalk band, clear of the doorway and road.
-  const curb=Math.min(Math.abs(p.x-PITCH*Math.round(p.x/PITCH)),Math.abs(p.z-PITCH*Math.round(p.z/PITCH)))
+  const curb=onShores(p.x,p.z)?shoreCurb(p.x,p.z)+7.1:
+    Math.min(Math.abs(p.x-PITCH*Math.round(p.x/PITCH)),Math.abs(p.z-PITCH*Math.round(p.z/PITCH)))
   if(curb<7.65||curb>12.1||crowd.buried(p)||
     Math.max(Math.abs(p.x-b.x)-b.w*.5,Math.abs(p.z-b.z)-b.d*.5)<1)return
   if(a.detour){

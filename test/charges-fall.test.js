@@ -33,9 +33,9 @@ function demolish(index,cells,seconds=11){
     mass+=m
   }
   pile.divideScalar(Math.max(mass,.01))
-  const lost=levels-b.rows.length
+  const lost=levels-b.rows.length,towers=arena.score.counts.tower
   arena.dispose()
-  return {said,far,pile,lost,levels}
+  return {said,far,pile,lost,levels,towers}
 }
 
 test('two inner columns of the west side drop fifteen storeys to the west',()=>{
@@ -54,11 +54,12 @@ test('the same two charges on the south side drop it to the south',()=>{
 })
 
 test('six around the core bring it down where it stood',()=>{
-  const {said,pile,far,lost,levels}=demolish(0,b=>[[1,1],[b.nx-2,b.nz-2],[1,b.nz-2],[b.nx-2,1],[2,2],[b.nx-3,b.nz-3]])
+  const {said,pile,far,lost,levels,towers}=demolish(0,b=>[[1,1],[b.nx-2,b.nz-2],[1,b.nz-2],[b.nx-2,1],[2,2],[b.nx-3,b.nz-3]])
   assert.equal(said,'straight down')
   assert.ok(lost>=levels-2)
-  assert.ok(Math.hypot(pile.x,pile.z)<13,`rubble at ${pile.x.toFixed(0)},${pile.z.toFixed(0)}`)
-  assert.ok(Math.hypot(far.x,far.z)<27,`the block went ${Math.hypot(far.x,far.z).toFixed(0)} m`)
+  assert.ok(Math.hypot(pile.x,pile.z)<8,`rubble at ${pile.x.toFixed(1)},${pile.z.toFixed(1)}`)
+  assert.ok(Math.hypot(far.x,far.z)<24,`the block went ${Math.hypot(far.x,far.z).toFixed(0)} m`)
+  assert.equal(towers,1,'no other house comes down with it')
 })
 
 test('three charges on the glass front leave it standing',()=>{
@@ -84,6 +85,24 @@ test('the forecast says what the building then does, and touches nothing',()=>{
     if(real){falls++;assert.ok(real.dir.dot(joint.dir)>.999)}else stands++
   }
   assert.ok(falls>20&&stands>40,`${falls} fall, ${stands} stand`)
+})
+
+test('one more charge never helps the house, and planning beats luck',()=>{
+  const rng=seeded(23),b=makeTower(0,0,6,6,15,0,seeded(3),7),row=b.rows[0]
+  const holds=cells=>cells.map(n=>({row,tile:row.tiles[n]}))
+  let lucky=0
+  for(let k=0;k<200;k++){
+    const cells=new Set()
+    while(cells.size<4)cells.add(Math.floor(rng()*36))
+    const list=[...cells],all=forecast(b,holds(list)),fewer=forecast(b,holds(list.slice(1)))
+    assert.ok(all.share>=fewer.share-.12&&!(fewer.joint&&!all.joint),`${list}: ${fewer.share.toFixed(2)} and ${all.share.toFixed(2)}`)
+    if(fewer.joint)lucky++
+  }
+  assert.ok(lucky<20,`${lucky} of 200 sets of three`)
+  // Laid on the glass first, then on the columns, or the other way round.
+  const n=(i,j)=>i*6+j
+  for(const cells of [[n(1,1),n(1,4)],[n(0,1),n(0,2),n(1,1),n(1,4)],[n(1,4),n(1,1),n(0,2),n(0,1)]])
+    assert.equal(heading(forecast(b,holds(cells))),'west')
 })
 
 test('charges and their city leave nothing in memory after a restart',async()=>{

@@ -6,6 +6,7 @@ import {headingOf} from './pilot-tools.js'
 import {armour} from './pilot-tank.js'
 import {wheels} from './pilot-car.js'
 import {helm} from './pilot-boat.js'
+import {wings} from './pilot-air.js'
 
 // Vehicles that the player drives. This file lets them in and out, reads the
 // controls, knows what the crosshair points at and takes the hits. Everything
@@ -37,7 +38,7 @@ import {helm} from './pilot-boat.js'
 export const handlers=[
   armour,
   helm,
-
+  wings,
   wheels
 ]
 
@@ -133,6 +134,8 @@ function eject(arena,player){
   if(spot)player.eye.copy(spot)
   player.velocity.copy(player.dir).setY(0).multiplyScalar(-9).setY(11)
   player.flying=true
+  // Out of an aircraft one sinks slowly until a key is pressed, see Player.move().
+  player.gliding=!!craft.wings
   player.arrival=Math.max(player.arrival,SHIELD)
   arena.emit('alight',player.eye.clone(),2,null,obj)
   return craft
@@ -143,7 +146,7 @@ const lost=({obj})=>!obj.body||!!obj.wrecked||!!obj.submerged||obj.hp<=0
 // player is out of it by then.
 export function strikeCraft(arena,player,amount,p,dir=UP){
   const {craft}=player
-  if(!craft||!(amount>0))return
+  if(!craft||!(amount>0)||arena.rules?.invulnerable)return
   amount/=arena.perks?.hull??1
   craft.hp=Math.max(0,craft.hp-amount)
   craft.handler.hurt?.(arena,player,craft,amount,p,dir)
@@ -182,9 +185,10 @@ function takeAim(arena,player,craft){
   const {dir}=player,{aim,eye}=craft
   const clear=Math.max(0,start.subVectors(player.eye,eye).dot(dir))
   start.copy(eye).addScaledVector(dir,clear)
-  const hit=arena.physics.ray(start,dir,RANGE,craft.obj,true)
-  const sea=waterPoint(start,dir,hit?.dist??RANGE)
-  aim.dist=sea?sea.distanceTo(start):hit?.dist??RANGE
+  // `range` is for those who look down from high up.
+  const range=craft.range??RANGE,hit=arena.physics.ray(start,dir,range,craft.obj,true)
+  const sea=waterPoint(start,dir,hit?.dist??range)
+  aim.dist=sea?sea.distanceTo(start):hit?.dist??range
   aim.obj=sea?null:hit?.obj??null
   // X leads a target that moves, so the crosshair is beside it. The gun has to point
   // there at the distance of the target, not at the wall or the sky behind it. As long
