@@ -5,6 +5,7 @@ import {abandonCar,takeSeat} from './drivers.js'
 import {closeDoor,openDoor} from './car-door.js'
 import {inView} from './spawn-sight.js'
 import {SirenLane} from './siren-lane.js'
+import {calling} from './car-horn.js'
 
 // What makes a driver look up: how far it is noticed, how wide an area
 // nobody drives into any more, and for how long. Both radii grow with the
@@ -24,6 +25,9 @@ const sources={
 const spread=11,most=10
 // Only this close to the danger does anyone give up a car, and only so many.
 const onFoot=78,deserted=14
+// An empty car shuts its lane. A fire engine weaves past one, but not between
+// two that stand side by side, or past one beside a crew at work.
+const weave=24
 // Moves that a driver makes before giving up for a while.
 const attempts=4,rest=100
 const flash=0xffa426,dim=0x4a170a
@@ -160,7 +164,7 @@ export class DriverAlarm{
   }
   step(dt){
     const {time}=this.arena,{zones,nervous}=this
-    this.sirens.update(this.arena.response?.units,this.arena.trafficGrid)
+    this.sirens.update(this.arena.response?.units,this.arena.trafficGrid,calling(this.arena))
     for(let i=zones.length-1;i>=0;i--){
       const zone=zones[i]
       zone.r=Math.min(zone.full,zone.r+spread*dt)
@@ -408,7 +412,7 @@ export class DriverAlarm{
     const {arena,rng}=this
     nerve.leaveAt=arena.time+.8+rng()*1.6
     // An empty car on a junction would block four streets for minutes.
-    if(this.gone>=deserted||onJunction(car)||Math.hypot(nerve.x-car.p.x,nerve.z-car.p.z)>=onFoot)return false
+    if(this.gone>=deserted||onJunction(car)||this.narrow(car)||Math.hypot(nerve.x-car.p.x,nerve.z-car.p.z)>=onFoot)return false
     const side=abandonCar(arena,car,this.threat(nerve,car))
     if(!side)return false
     this.gone++
@@ -417,6 +421,13 @@ export class DriverAlarm{
     nerve.fetchAt=arena.time+140+rng()*120
     openDoor(car,side)
     return true
+  }
+  // Is this the only way past something that stays where it is?
+  narrow({axis,street,sign,p}){
+    const {trafficGrid,response}=this.arena,along=axis?'x':'z',across=axis?'z':'x'
+    const near=a=>Math.abs(a.p[along]-p[along])<weave
+    return !!trafficGrid?.lanes[laneIndex(street,-sign)]?.some(a=>a.abandoned&&near(a))||
+      !!response?.units?.some(u=>u.stopped&&near(u)&&Math.abs(u.p[across]-p[across])<7)
   }
   unseen(car,{p}=car){
     const {arena}=this,{viewer}=arena

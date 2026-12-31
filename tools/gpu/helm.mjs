@@ -89,3 +89,25 @@ export const spray=[{tick:20},
   ...from('fast-a-side',4,.2,9,-2),...from('fast-b-back',-13,1.6,3,3),
   {eval:steer(3,['KeyW','ShiftLeft','KeyD'])},...from('turn-a-air',-24,34,20,-14),...from('turn-b-side',2,.4,-10,-2)
 ]
+// A container ship goes through the east bridge, from behind the wheel and from
+// the water. Then a cutter is lost under the player, as they see it themselves.
+const put=(x,z,yaw,speed)=>`(()=>{
+  const b=run.player.craft.obj
+  Object.assign(b.p,{x:${x},z:${z}});b.yaw=${yaw}
+  b.v.set(Math.cos(b.yaw)*${speed},0,-Math.sin(b.yaw)*${speed})
+})()`
+const beside=(name,eye,target,fov=60)=>[{eval:`run.spots={seat:{eye:${JSON.stringify(eye)},target:${JSON.stringify(target)}}},1`},still(name,'seat',fov)]
+const lose=`(()=>{const c=run.player.craft,p=c.obj.p.clone();p.y=1;c.strike(1e9,p);return !run.player.craft})()`
+const adrift=`(()=>{
+  const {player}=run,eye=player.eye
+  run.spots={seat:{eye:eye.toArray(),target:eye.clone().add(player.dir.clone().multiplyScalar(20)).toArray()}}
+  return eye.toArray().map(v=>+v.toFixed(1))
+})()`
+const overboard=(name,seconds)=>[{eval:steer(seconds,[])},{eval:adrift},still(name,'seat',72)]
+export const ram=[{tick:20},{eval:take(4)},{eval:put(350,22,Math.PI/2,8)},
+  ...[[2.2,'a-before'],[2.6,'b-blow'],[1.6,'c-through'],[4,'d-after']].flatMap(([seconds,name])=>[
+    ...drive('ram-'+name+'-wheel',seconds,['KeyW','ShiftLeft']),...beside('ram-'+name+'-water',[262,9,6],[350,3,-52])]),
+  {eval:take(5)},{eval:put(-60,290,0,6)},{eval:steer(3,['KeyW'])},...drive('lost-a-aboard',.5,['KeyW']),
+  {eval:lose},...overboard('lost-b-blast',.35),...overboard('lost-c-2s',1.6),...overboard('lost-d-8s',6),
+  ...beside('lost-e-side',[-40,8,330],[-45,-2,290])
+]

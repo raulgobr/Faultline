@@ -60,7 +60,7 @@ function desk(k,style,rng,name){
   k.put('box',0,.66,.5635,1.3,.17,.008,0xe9dcc0,M.SIGN,name)
   k.solid(0,.55,.28,2.9,1.1,.62)
   for(const s of [-1,1]){
-    k.model('workset',s*.62,.758,.05,0,{variant:Math.floor(rng()*8)+8,turn:TAU/2})
+    k.toss(k.model('workset',s*.62,.758,.05,0,{variant:Math.floor(rng()*8)+8,turn:TAU/2}))
     const {ox,oz,turn}=k
     k.at(...frontOf(k,s*.62,-.55),turn+(rng()-.5)*.8)
     k.free(.6,1.1,.6,()=>k.model('officeChair',0,0,0,style.chair))
@@ -78,8 +78,10 @@ function seating(room,style,x,z,color){
   const wide=room.area>30
   return room.island(x,z,wide?2.7:2.2,wide?2.7:1,turn,k=>{
     if(wide)rug(k,2.7,2.5,pick(rng,[0x6d6a62,0x8b7c66,0x44525a]),Math.floor(rng()*64))
-    k.model('sofa',0,0,wide?-.85:0,color,{variant:Math.floor(rng()*8)})
-    k.solid(0,.32,wide?-.88:-.03,2.1,.64,.86)
+    k.whole(()=>{
+      k.model('sofa',0,0,wide?-.85:0,color,{variant:Math.floor(rng()*8)})
+      k.solid(0,.32,wide?-.88:-.03,2.1,.64,.86)
+    })
     if(rng()<.55)k.person(rng()<.5?-.5:.5,wide?-.76:.09,.42,false)
     if(!wide)return
     k.soft(ROOM.STONE,0,.33,.18,.95,.06,.6,style.deskStone,2)

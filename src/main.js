@@ -1,6 +1,7 @@
 import './style.css'
 import './map.css'
 import {createUI} from './ui.js'
+import {texts} from './hud-room.js'
 import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
@@ -20,15 +21,18 @@ import {Faults} from './faults.js'
 import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
-import {TOOLS} from './game/common.js'
+import Workshop from './game/audio-workshop.js?worker&inline'
+import {TOOLS,vec} from './game/common.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
 import {drive,look,nearest} from './game/pilot.js'
 
-const audio=new AudioFX()
+const audio=new AudioFX(()=>new Workshop())
 const targetCanvas=document.getElementById('targets')
-const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft']
-  .map(id=>document.getElementById(id)))
+const targets=new Targets(targetCanvas,texts.map(id=>document.getElementById(id)))
+// Prompts and messages come and go. Labels of enemies make room at once.
+const moved=new ResizeObserver(()=>{targets.measureAt=0})
+targets.panels.forEach(panel=>moved.observe(panel))
 const stats=new Scoreboard()
 const clock=new StepClock(stepSize)
 const budget=new FrameBudget()
@@ -133,7 +137,7 @@ function vanish(on){
     player.flying=true
     player.velocity.set(0,0,0)
     input.release('Fire');input.release('Enter');input.tap=false
-  }else player.arrival=1.5
+  }else player.arrival=Math.max(player.arrival,1.5)
   arena.emit(on?'vanish':'arrival',player.eye.clone(),3)
 }
 function openMap(){
@@ -479,6 +483,7 @@ function measure(view,age){
   meterPanel.dataset.key=key
   meterPanel.textContent=key+'\n'+(sample||'Measuring frame times…')
 }
+const toward=vec()
 function overlay({arena,player,fx},view){
   targetCanvas.hidden=!ui.settings.targets||player.cleanView||!arena.response.level
   if(!targetCanvas.hidden)targets.draw(arena,view,player)
@@ -487,13 +492,15 @@ function overlay({arena,player,fx},view){
   const target=solid?.obj
   const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished&&!player.craft?
     bladeRay(arena,player.eye,player.dir,tool.reach,solid):solid
+  // From the seat of a car a meteor goes to what is under the crosshair, see command() in pilot.js.
+  const sight=player.craft?toward.subVectors(player.craft.aim.p,player.eye).normalize():player.dir
   const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
   const news=guide.look(arena,player,elapsed)
   if(news)ui.notify(news,4200)
   ui.update({
     view,simTime:arena.time,strikes:arena.strikes,spread:dispersion(arena),
     throwState:arena.held&&!player.cleanView?throwState(arena,player.eye,player.dir):null,
-    meteor:player.weapon===3&&!arena.held&&!player.cleanView&&!player.vanished?meteorSight(arena,player.eye,player.dir):null,
+    meteor:player.weapon===3&&!arena.held&&!player.craft?.armed&&!player.cleanView&&!player.vanished?meteorSight(arena,player.eye,sight):null,
     edgeAim:input.edgeAim,
     fps:ui.settings.fps?budget.fps:null,score:arena.score,weapon:player.weapon,cooldowns:arena.cooldowns,heat:arena.heat,overheat:arena.overheat,
     flying:player.flying,slow:player.slow,holding:!!arena.held,tether:!!player.tether,

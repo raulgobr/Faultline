@@ -1,10 +1,11 @@
 import R from '@dimforge/rapier3d-simd-compat'
-import { vec, quat, ID, H, EDGE, MAT, toVec, clamp } from './common.js'
+import { vec, quat, ID, H, EDGE, MAT, SHOT_OUT, toVec, clamp } from './common.js'
 import { Walker } from './walker.js'
 import { roofFeature } from './roof-support.js'
 import { deckCell } from './bridge-model.js'
 import { stepWorld, dropBody } from './solver.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
+import { emptyFrame } from './window-holes.js'
 import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
@@ -18,6 +19,8 @@ export const stepSize=1/60
 export const gravity=9.81
 // Surfaces closer than this after a step have been in contact during it.
 const contactGap=.02
+// Metres a second at which light rubble moves aside for the player.
+const SHOVE=3.5
 // Cars this close to the player keep a body to lean on, stand on or run into.
 const walkReach=6
 let initialized
@@ -74,19 +77,44 @@ export function halfExtent(s,q,axis) {
 // consecutive triangles so ray features still identify the exact struck part.
 const triangles=[0,4,6,0,6,2, 1,3,7,1,7,5, 0,1,5,0,5,4,
   2,6,7,2,7,3, 0,2,3,0,3,1, 4,5,7,4,7,6]
+// Every shell numbers its corners alike, so all of them read one long list.
+let boxes=new Uint32Array(0)
+function corners(count){
+  if(boxes.length<count*36){
+    boxes=new Uint32Array(Math.max(256,count*2)*36)
+    for(let i=0;i<boxes.length;i++)boxes[i]=triangles[i%36]+Math.floor(i/36)*8
+  }
+  return boxes.subarray(0,count*36)
+}
 function shell(parts){
   const vertices=new Float32Array(parts.length*24)
-  const indices=new Uint32Array(parts.length*36)
-  const corner=vec()
-  for(let i=0;i<parts.length;i++){
-    const {p,q,s}=parts[i].geometry || parts[i].part
-    for(let n=0;n<8;n++){
-      corner.set((n&1?.5:-.5)*s.x,(n&2?.5:-.5)*s.y,(n&4?.5:-.5)*s.z)
-      corner.applyQuaternion(q).add(p).toArray(vertices,(i*8+n)*3)
+  for(let i=0,at=0;i<parts.length;i++){
+    const {p,q,s}=parts[i].geometry || parts[i].part,{x:a,y:b,z:c,w}=q
+    for(let n=0;n<8;n++,at+=3){
+      const x=(n&1?.5:-.5)*s.x,y=(n&2?.5:-.5)*s.y,z=(n&4?.5:-.5)*s.z
+      const u=2*(b*z-c*y),v=2*(c*x-a*z),t=2*(a*y-b*x)
+      vertices[at]=x+w*u+b*t-c*v+p.x
+      vertices[at+1]=y+w*v+c*u-a*t+p.y
+      vertices[at+2]=z+w*t+a*v-b*u+p.z
     }
-    for(let n=0;n<36;n++)indices[i*36+n]=triangles[n]+i*8
   }
-  return R.ColliderDesc.trimesh(vertices,indices).setFriction(.79).setCollisionGroups(groups(WORLD))
+  return R.ColliderDesc.trimesh(vertices,corners(parts.length)).setFriction(.79).setCollisionGroups(groups(WORLD))
+}
+
+// Uprights with the same footprint form one column of a tower. A footprint
+// never changes, so its number is looked up once and stays with the part.
+// Copies of a part inherit the record, which then belongs to somebody else.
+function upright(b,row,tile,part){
+  const own=part.upright
+  if(own&&own.part===part&&own.tile===tile&&own.row===row)return own
+  const {p,s,q}=part,columns=b.columns??=new Map()
+  let column=-1
+  if(s.y===H&&!q.x&&!q.z){
+    const key=[p.x,p.z,s.x,s.z,q.y,q.w].join('/')
+    column=columns.get(key)??columns.size
+    columns.set(key,column)
+  }
+  return part.upright={row,tile,part,column}
 }
 
 // Find the member under a point on a tower's mesh. Rays report no usable
@@ -189,8 +217,11 @@ export class Physics {
   }
   // Inner walls, stairs or furniture of an open tower: one more mesh, whose
   // members name the bay that carries them.
-  annex(b,items){
-    const c=this.scene.createCollider(shell(items))
+  // Bodies pass through what is `loose`, shots and the grab do not.
+  annex(b,items,loose=false){
+    const desc=shell(items)
+    if(loose)desc.setCollisionGroups(groups(CHIP,WORLD))
+    const c=this.scene.createCollider(desc)
     this.targets.set(c.handle,b)
     this.features.set(c.handle,{mesh:items,storeys:null})
     this.dirty=true
@@ -229,7 +260,7 @@ export class Physics {
     }
     // The bays of the street doors share a mesh with the floors. A tower that
     // opens needs new floors anyway, and the big mesh of its front can stay.
-    const uprights=new Map(), facade=[], slabs=[], gates=b.rows.length?gatesOf(b):null
+    const uprights=[], order=[], facade=[], slabs=[], gates=b.rows.length?gatesOf(b):null
     const level=(row,geometry)=>{
       const pieces=pierced(b,row)&&slabPieces(geometry,b.well)
       if(pieces)for(const piece of pieces)slabs.push({row,geometry:piece})
@@ -237,32 +268,34 @@ export class Physics {
     }
 
     const column=(row,tile,part)=>{
-      const {p,s,q}=part
-      const data={row,tile,part}
-      if(s.y!==H || q.x || q.z || Math.abs(p.y-tile.p.y)>.001) {
+      const data=upright(b,row,tile,part),at=data.column
+      if(at<0||Math.abs(part.p.y-tile.p.y)>.001){
         facade.push(data)
         return
       }
-      const key=[p.x,p.z,s.x,s.z,q.y,q.w].join('/')
-      let run=uprights.get(key)
+      let run=uprights[at]
       if(!run||run.at(-1).row.f+1!==row.f){
-        if(run)finish(key,run)
-        uprights.set(key,run=[])
+        if(run)finish(run)
+        else order.push(at)
+        uprights[at]=run=[]
       }
       run.push(data)
     }
-    const finish=(key,run)=>{
-      const {row,part}=run[0],{p,s,q}=part
+    const finish=run=>{
+      const {part}=run[0],{p,s,q}=part
       facade.push({run,geometry:{p:vec(p.x,p.y+H*(run.length-1)*.5,p.z),
         s:vec(s.x,H*run.length,s.z),q}})
     }
     for(const row of b.rows){
       if(!passages||row.f===0)for(const tile of row.tiles)if(tile.alive){
         const gate=row.f===0&&gates.has(tile)
-        for(const part of tile.parts)if(!part.cosmetic){
+        for(const part of tile.parts)if(!part.cosmetic&&!part.splinter){
           if(part.solids)for(const geometry of part.solids)slabs.push({row,tile,part,geometry})
           else if(gate)slabs.push({row,tile,part})
-          else if(!passages)column(row,tile,part)
+          else if(passages)continue
+          // Whoever shoots the glass out of a window can climb through it.
+          else if(part.glassEdge===SHOT_OUT)for(const geometry of emptyFrame(part,b,row.f))facade.push({row,tile,part,geometry})
+          else column(row,tile,part)
         }
       }
       if(!row.scar){
@@ -280,7 +313,7 @@ export class Physics {
         level(row,{p,s:vec(b.dx,.27,b.dz*(j-begin)),q:ID})
       }
     }
-    for(const [key,run] of uprights)finish(key,run)
+    for(const at of order)finish(uprights[at])
     // Keep floor runs in their own mesh. A breached tower still contributes
     // at most three broad-phase entries, while feature() resolves each tile.
     const damage=b.rows.map(r=>r.scar).join(',')
@@ -546,12 +579,26 @@ export class Physics {
     const at=vec(eye.x,eye.y-.74,eye.z)
     // Indoors a walker keeps his feet on the stairs on the way down.
     const standing=this.walker.move(at,delta,this.walking,this.indoors&&this.walking&&delta.y<=0)
+    if(this.walker.touched.length)this.shoulder(at,delta)
     eye.set(at.x,at.y+.74,at.z)
     limitToLand(eye,this.harbor?BOUNDS:CENTRAL,1)
     const solid=!this.harbor||onLand(eye.x,eye.z)
     const ground=solid?this.craters?.heightAt(eye.x,eye.z)??0:WATER
     eye.y=clamp(eye.y,ground+1.67,232)
     return this.walking=standing||solid&&eye.y<=ground+1.68
+  }
+  // Light rubble in the way of the player gives way, such as the panel that
+  // stands in the hole it was broken out of.
+  shoulder({x,y,z},delta){
+    const pace=Math.min(SHOVE,Math.hypot(delta.x,delta.z)/stepSize)
+    for(const {collider,normal} of this.walker.touched){
+      const obj=this.targets.get(collider.handle),body=obj?.rubble&&obj!==this.held&&collider.parent()
+      if(!body||(normal.x*delta.x+normal.z*delta.z)>=0)continue
+      const v=body.linvel(),missing=pace+v.x*normal.x+v.z*normal.z
+      if(missing<=0)continue
+      const push=missing*obj.mass
+      body.applyImpulseAtPoint({x:-normal.x*push,y:0,z:-normal.z*push},{x,y:y+.3,z},true)
+    }
   }
   // World position of a manifold. The solver stops a fast body at the surface
   // and can part the two shapes before the step ends. Such a hit has no

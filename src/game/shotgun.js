@@ -100,10 +100,10 @@ function trace(arena,gun,origin,dir){
   return groups
 }
 // What counts as one thing. Hull and ramp of a landing craft do, and so do
-// the members of a bridge.
+// the members of a bridge. A chair in front of a window is not the window.
 function whole(hit){
   const {obj}=hit
-  return obj.kind==='tower'&&bayAt(hit)?.tile||obj.ship||obj.bridge||obj
+  return hit.fitting||obj.kind==='tower'&&bayAt(hit)?.tile||obj.ship||obj.bridge||obj
 }
 // The pellet closest to the middle of the blow.
 const middle=g=>g.pits.reduce((a,b)=>b.p.distanceToSquared(g.p)<a.p.distanceToSquared(g.p)?b:a)
@@ -150,6 +150,8 @@ function wall(arena,g,share,normal){
     }
   if(!panes)return
   row.pitted=true
+  obj.boreRevision=(obj.boreRevision||0)+1
+  arena.changed.add(obj)
   // The panes fly on with the pellets when somebody shoots out of a window.
   arena.emit('shatter',g.p.clone(),clamp(.7+panes*.5+share,.8,2.6),indoors?g.way:normal,breakMix([tile],obj))
 }

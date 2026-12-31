@@ -322,7 +322,8 @@ function yieldTo(car,sirens,look){
   const edge=sample.approach>0?sirens.edge(car,car.quayLane):0
   if(edge===car.sway)return
   const step=Math.max(.5,across*car.velocity)*look
-  car.sway=clamp(edge,Math.max(0,car.sway-step),car.sway+step)
+  // The outer lane waits with coming back until the inner one has made room.
+  car.sway=clamp(edge,Math.max(0,car.sway-step*(car.quayLane>3?.3:1)),car.sway+step)
 }
 // Whoever has begun to turn finishes it, and so does anybody who is through
 // before the siren comes. In the outer lane, or before the inner one swings

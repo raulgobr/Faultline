@@ -55,6 +55,20 @@ class Bend{
     return n
   }
 }
+// An even turn from one direction to another. A straight blend would race
+// through the middle of a wide turn, like that of an arm on its way up over
+// the head. Close to opposite directions it has to do.
+function between(out,u,v,share){
+  const cos=Math.max(-.98,u.x*v.x+u.y*v.y+u.z*v.z)
+  let a=1-share,b=share
+  if(cos<.8){
+    const angle=Math.acos(cos)
+    a=Math.sin(a*angle)
+    b=Math.sin(b*angle)
+  }
+  out.set(u.x*a+v.x*b,u.y*a+v.y*b,u.z*a+v.z*b)
+  return out.multiplyScalar(1/Math.max(1e-6,out.length()))
+}
 const now=new Bend(),then=new Bend(),mid=vec(),line=vec(),side=vec()
 // Draws a hand towards a place by a weight. Joints turn, they do not travel in
 // straight lines: a blend of places would snap the elbow from behind the back
@@ -70,10 +84,8 @@ export function draw(shoulder,elbow,wrist,place,weight,length,most,px,py,pz){
   }
   now.read(shoulder,elbow,wrist)
   then.read(shoulder,mid,place)
-  line.lerpVectors(now.u,then.u,weight)
-  line.multiplyScalar(1/Math.max(1e-6,line.length()))
-  side.lerpVectors(now.carry(line),then.carry(line),weight)
-  side.multiplyScalar(1/Math.max(1e-6,side.length()))
+  between(line,now.u,then.u,weight)
+  between(side,now.carry(line),then.carry(line),weight)
   const angle=now.angle+(then.angle-now.angle)*weight,upper=now.upper+(then.upper-now.upper)*weight
   const fore=now.fore+(then.fore-now.fore)*weight,c=fore*Math.cos(angle),s=fore*Math.sin(angle)
   elbow.set(shoulder.x+line.x*upper,shoulder.y+line.y*upper,shoulder.z+line.z*upper)

@@ -1,6 +1,7 @@
 // Runs inside the page of tools/hud/run.mjs: the real HUD, map and menus with
 // made-up states of play, in front of a still picture. No simulation and no 3D.
 import {createUI} from '../../src/ui.js'
+import {texts} from '../../src/hud-room.js'
 import {CityMap} from '../../src/map.js'
 import {Scoreboard} from '../../src/stats.js'
 import {Targets} from '../../src/game/targets.js'
@@ -20,7 +21,7 @@ const score=new Score('free')
 const tank=o=>({obj:{kind:'tank'},name:'Tank',speed:9.4,hp:171,maxHp:240,armed:true,reload:.4,...o})
 const boat=o=>({obj:{kind:'boat'},name:'Harbor ferry',speed:8.8,hp:100,maxHp:100,...o})
 const car=o=>({obj:{kind:'cab',vehicle:true},name:'Taxi',speed:16,hp:22,maxHp:100,...o})
-const unit=kind=>({contact:{kind,hp:52,maxHp:130,until:99}})
+const unit=kind=>({contact:{kind,hp:52,maxHp:130,p:vec(0,58,-40),until:99}})
 const wanted={level:5,label:'Army deployed',hp:64,lastHurt:9.4,pending:1,advance:31}
 const fresh=()=>({view:{fov:72,eye:vec(0,60,0),q:rot(),aspect:innerWidth/innerHeight},simTime:10,strikes:[],spread:0,throwState:null,
   meteor:null,edgeAim:false,fps:60,score,weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,flying:true,slow:false,holding:false,
@@ -41,7 +42,26 @@ const states={
   busy:[{craft:tank({hp:40}),mask:true,flying:false},{time:60,...wanted,...unit('truck'),slow:true,note:true,
     toast:'All bridges down: the army lands by boat'}],
   hit:[{...wanted,...unit('ambulance'),near:boat(),tip:true,edgeAim:true,locked:false,slow:true,tether:true}],
-  blade:[{weapon:6,targetDistance:1,near:car()}]
+  blade:[{weapon:6,targetDistance:1,near:car()}],
+  // The worst places for texts that move: right on the lines below the crosshair.
+  meteor:[{weapon:3,near:tank(),target:'vehicle',tip:true,flying:false,meteor:{p:vec(0,56.6,-20),distance:20,early:true,live:false}}],
+  enemies:[{...wanted,near:tank(),target:'vehicle',tip:true,locked:false,flying:false}]
+}
+// Labels of enemies are drawn by the game on a canvas. This remembers where.
+const targets=new Targets(document.getElementById('targets'),texts.map(id=>document.getElementById(id))),labels=[]
+const fillRect=targets.ctx.fillRect.bind(targets.ctx)
+targets.ctx.fillRect=(x,y,w,h)=>{
+  if(targets.ctx.fillStyle.startsWith('rgba(11, 19, 31'))labels.push({left:x,top:y,right:x+w,bottom:y+h,width:w,height:h})
+  fillRect(x,y,w,h)
+}
+const hunters=[['tank',0,-1.6,-60],['truck',7,-5,-70],['patrol',-7,-6,-62],['apc',1,-9,-66],['helicopter',2,5,-90],['patrol',14,-2,-80]]
+  .map(([kind,x,y,z])=>({kind,p:vec(x,60+y,z),q:rot(),s:vec(3,2.4,6),v:vec(),hp:80,maxHp:100}))
+function hunt(state,on){
+  labels.length=0
+  targets.clear()
+  targets.measureAt=0
+  document.getElementById('targets').hidden=!on
+  if(on)targets.draw({time:10,detail:1,response:{level:5,units:hunters},crowd:{armed:[]},physics:{ray:()=>null}},state.view,{cleanView:false})
 }
 function closeMap(){
   document.body.classList.remove('mapping')
@@ -70,6 +90,8 @@ function hud(name){
     ui.update(state)
     if(toast)ui.notify(toast,Infinity)
   }
+  // Several times, since only four lines of sight are tested in one picture.
+  for(let i=0;i<3;i++)hunt(state,name==='enemies')
 }
 
 // A real city, since the map draws nothing else. Stand-ins for what other files
@@ -88,7 +110,7 @@ async function city(){
     {name:'Redshank Tidewalk',p:vec(-94,0,-484.7),alive:true}]
   arena.garage??=[{kind:'tank',name:'Tank',p:vec(66,0,96)},{kind:'boat',name:'Freighter',p:vec(-112,0,245)},
     {kind:'car',name:'Fire engine',p:vec(-112,0,-60)},{kind:'tank',name:'Tank',p:vec(140,0,-588)}]
-  arena.landings??=[{p:vec(-262,-3,120),v:vec(4,0,0),q:rot(0,-1.57),hp:100,ramp:0,cargo:[{}]}]
+  if(!arena.landings?.length)arena.landings=[{p:vec(-262,-3,120),v:vec(4,0,0),q:rot(0,-1.57),hp:100,ramp:0,cargo:[{}]}]
   chart=new CityMap({close:nothing,jump:nothing})
   chart.player=Object.assign(new Player(),{eye})
 }
@@ -101,12 +123,11 @@ async function map(name){
   hud('plain')
   document.body.classList.add('mapping')
   const bridges=arena.bridges
-  if(name!=='map'&&!bridges[0].broken){
-    bridges[0].broken=true
+  if(name!=='map'&&bridges[0].roadOpen){
     breakBridge(bridges[0],7,11)
     bridges[1].deck[9].cells[2].alive=false
-    if(name==='map-down')for(const b of bridges)breakBridge(b,6,9)
   }
+  if(name==='map-down')for(const b of bridges)breakBridge(b,6,9)
   chart.show(arena,chart.player)
   const region={'map-central':'central','map-north':'north','map-bridge':'bridge'+bridges[0].k}[name]
   if(region)chart.frame(region)
@@ -129,8 +150,7 @@ async function radar(){
 }
 
 const panels={
-  hud:['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft','prompts','hints','toast','collapse-note',
-    'timer','frame-meter','reticle','tally'],
+  hud:[...texts,'reticle'],
   menu:['menu','footer','utilities','news']
 }
 // Pairs of panels that cover each other, and what reaches over the edge.
@@ -150,6 +170,11 @@ function problems(kind){
     const b=button.getBoundingClientRect()
     if(b.width>1)list.push({id:button.dataset.key,b})
   }
+  if(kind==='hud'){
+    const text=document.querySelector('#meteor-mark span'),b=text.getBoundingClientRect()
+    if(b.width>1&&getComputedStyle(text).visibility!=='hidden')list.push({id:'meteor text',b})
+    labels.forEach((b,i)=>list.push({id:'label '+(i+1),b}))
+  }
   for(const {id,b} of list)
     if(b.left<-.5||b.top<-.5||b.right>innerWidth+.5||b.bottom>innerHeight+.5)found.push(id+' leaves the screen')
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
@@ -160,8 +185,8 @@ function problems(kind){
   }
   return found
 }
-// Microseconds that one update of the HUD takes on foot, and in a vehicle whose
-// speed and gun change all the time.
+// Microseconds that one update of the HUD takes on foot, with the marker of the
+// meteor moving, and in a vehicle whose speed and gun change all the time.
 function cost(){
   const n=4000,state={...fresh(),response:{level:0,label:'',hp:100,lastHurt:-99,pending:0,advance:0,hit:0,contact:null,arena:{time:10}}}
   const run=change=>{
@@ -169,9 +194,12 @@ function cost(){
     for(let i=0;i<n;i++){change(i);ui.update(state)}
     return Math.round((performance.now()-from)/n*1e4)/10
   }
-  const foot=run(()=>{state.time=60}),craft=tank()
+  const foot=run(()=>{state.time=60}),craft=tank(),p=vec(0,60,-20)
+  state.meteor={p,distance:20,early:false,live:false}
+  const meteor=run(i=>{p.x=Math.sin(i/40)*3;state.meteor.distance=20+i%9})
+  state.meteor=null
   state.craft=craft
-  return {foot,driving:run(i=>{craft.speed=8+Math.sin(i/30)*4;craft.reload=i%168/168})}
+  return {foot,meteor,driving:run(i=>{craft.speed=8+Math.sin(i/30)*4;craft.reload=i%168/168})}
 }
 window.lab={
   cost,
@@ -187,4 +215,3 @@ window.lab={
     return problems(name==='controls'?'':kind)
   }
 }
-void Targets

@@ -21,9 +21,19 @@ export function openStations(arena){
   arena.petrol=arena.city.petrol??[]
   arena.leaks=new Set()
   for(const station of arena.petrol){
-    Object.assign(station,{alive:true,jets:[],puddles:0,spill:Infinity,due:Infinity,since:0,stage:0,unpaid:null})
+    Object.assign(station,{alive:true,jets:[],puddles:0,spill:Infinity,due:Infinity,since:0,stage:0,unpaid:null,pushed:new Set()})
     arena.objects.push(...station.pieces)
+    for(const customer of station.customers??[])park(arena,station,customer.p)
   }
+}
+// The pump that a customer uses, and which way the car would have to be shoved
+// to lean on it.
+function park(arena,station,p){
+  const car=arena.cars.find(c=>!c.speed&&Math.hypot(c.p.x-p.x,c.p.z-p.z)<.1)
+  const pump=station.pieces.find(o=>o.role==='pump'&&Math.hypot(o.p.x-p.x,o.p.z-p.z)<3.2)
+  if(!car||!pump)return
+  car.station=station
+  car.refuel=car.axis?{pump,x:p.x,z:p.z,nx:0,nz:Math.sign(pump.p.z-p.z)}:{pump,x:p.x,z:p.z,nx:Math.sign(pump.p.x-p.x),nz:0}
 }
 
 // The drivers stand beside their cars until something scares them.
@@ -36,9 +46,16 @@ export function refuelling(crowd){
   }
 }
 
-// Arena.activate calls this for each piece that comes loose.
+// Arena.activate calls this for each piece that comes loose, and for the cars
+// of the customers.
 export function loosen(arena,obj){
   const {station}=obj
+  if(obj.vehicle){
+    if(!station.alive||obj.refuel.pump.active)return
+    station.pushed.add(obj)
+    arena.leaks.add(station)
+    return
+  }
   // Close fittings were only drawn from nearby. Now they fly along.
   if(obj.streetDetail){
     obj.parts=obj.parts.concat(obj.streetDetail)
@@ -89,6 +106,23 @@ function shear(arena,station,pump){
   arena.emit('fire',foot.clone(),1.7)
 }
 
+// Whoever rams a customer shoves the car at its pump. The kerb of the island
+// catches the wheels a hand's breadth away, but not the doors and mirrors. One
+// that is driven off, lifted or pushed along the island misses the pump.
+const LEAN=.85,PASSED=1.5
+function press(arena,station){
+  for(const car of station.pushed){
+    const {pump,x,z,nx,nz}=car.refuel,dx=car.p.x-x,dz=car.p.z-z
+    const over=!car.body||pump.active||!pump.collider||Math.abs(dx*nz)+Math.abs(dz*nx)>PASSED||car.p.y>pump.p.y+PASSED
+    if(!over&&dx*nx+dz*nz<LEAN)continue
+    station.pushed.delete(car)
+    if(over)continue
+    blame(arena,car.unpaid,()=>arena.activate(pump))
+    arena.kick(pump,vec(nx,.35,nz).multiplyScalar(pump.mass*3.4),pump.p.clone().addScaledVector(UP,.5))
+  }
+  if(!station.pushed.size&&station.due===Infinity)arena.leaks.delete(station)
+}
+
 // The tanks go up within a moment.
 export function rupture(arena,station,delay=.05){
   if(!station.alive)return
@@ -110,9 +144,10 @@ function near(station,p){
   return best
 }
 
-// Runs only while something burns, see Arena.step.
+// Runs only while something burns or a customer's car was moved, see Arena.step.
 export function advanceStations(arena){
   for(const station of arena.leaks){
+    if(station.pushed.size)press(arena,station)
     if(arena.time<station.due){
       if(arena.time>=station.spill&&station.puddles<PUDDLES)spill(arena,station)
       continue
@@ -144,6 +179,7 @@ const STAGES=[[burst,FRAME],[dig,FRAME],[shove,2*FRAME],[batter,FRAME],[batter,2
 
 function burst(arena,station,p){
   station.alive=false
+  station.pushed.clear()
   for(const jet of station.jets)jet.out=true
   if(!arena.unpaid)arena.score.destroy(station)
   arena.award(station.p,3500,'structure')
