@@ -11,11 +11,13 @@ const MARGIN=.46,NEAR=75,SECONDS=4
 // A junction is kept free for this long. After that others may go again, since
 // a unit that is stuck must not stop the whole city.
 const HOLD=30,HOLD_SECONDS=3.3,PATIENCE=2.5,SLOWEST=6
-// No bumper goes further right than this: the parked row begins there, and on a
-// bridge there have to be some inches left to the pylons. Its outer lane moves
-// over as well, so that whoever makes room in the inner one does not touch the
-// car beside him.
-const KERB=4.42,PYLON=6.5,OUTER_LANE=4.5,BESIDE=2.2
+// No bumper goes further right than this: the parked row begins there.
+const KERB=4.42
+// On a bridge the outer lane moves over as well, so that whoever makes room in
+// the inner one does not touch the car beside him. But next to a pylon the deck
+// ends for a wheel at PLINTH (see `height` in bridge-model.js), and a car that
+// goes further is lost. What is left has to do for both lanes.
+const PLINTH=6.05,TRACK=.419,OUTER_LANE=4.5,BESIDE=2.16
 // The corners of a long vehicle swing out in a bend. Around one, metres before
 // and after it, everybody leaves this much more room.
 const AROUND=17,SWING=.45
@@ -97,9 +99,11 @@ export class SirenLane{
     let width=0
     for(const s of list)if(at+half>s.low&&at-half<s.high)width=Math.max(width,s.width)
     if(!width)return 0
-    const side=car.s.x*.5,clear=width+MARGIN+side
+    const side=car.s.x*.5,outermost=PLINTH-car.s.x*TRACK
+    let clear=width+MARGIN+side
+    if(car.quay)clear=Math.min(clear,outermost-BESIDE)
     const now=car.quay?lane:car.span&&car.outside?outsideLane(car.p.z):0
-    if(now>OUTER_LANE)return Math.max(now,Math.min(PYLON-side,clear+BESIDE))-lane
+    if(now>OUTER_LANE)return Math.max(now,Math.min(outermost,clear+BESIDE))-lane
     if(now>=clear)return 0
     return clamp(clear-lane,0,KERB-side-laneOffset)
   }
