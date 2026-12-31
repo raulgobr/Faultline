@@ -72,6 +72,8 @@ class Squad{
     this.turn=0
     this.turnAt=0
     this.lost=this.spent=false
+    // When one of them last saw the enemy.
+    this.seenAt=-Infinity
     this.idle=0
     this.sweep=[0,1,2,3].map(()=>({node:null,last:null,until:0}))
     // The street door that they cover while the enemy is in this building.
@@ -156,7 +158,7 @@ export class Army{
       left--
       this.rays--
       s.sees=clearView(crowd,a.p.x,a.p.y+eyeLevel(a),a.p.z,eye)
-      if(s.sees)s.seenAt=time
+      if(s.sees)s.seenAt=s.squad.seenAt=time
     }
   }
   review(response,time){
