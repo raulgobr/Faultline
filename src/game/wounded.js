@@ -28,9 +28,9 @@ const DROPS=.62
 
 // A hard hit in a limb brings some people down for good. The rule may not ask
 // how far away the player is, or whether a body of joints is free.
-export function severity(crowd,a,down){
+export function severity(crowd,a,down,surely=false){
   if(!down)return 1
-  const worst=a.role==='civilian'&&a.trait>=TOUGH&&!a.indoor&&!a.airborne&&crowd.wounded?.length<MOST
+  const worst=a.role==='civilian'&&(surely||a.trait>=TOUGH)&&!a.indoor&&!a.airborne&&crowd.wounded?.length<MOST
   return worst?3:2
 }
 
