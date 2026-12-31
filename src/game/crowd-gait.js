@@ -31,14 +31,14 @@ export function measure(speed,m){
   gait.speed=speed
   gait.who=m
   const u=speed*m.brisk,pace=paced(u),share=Math.min(clamp(.6-(u-1.5)*.118,.3,.6),1/pace),length=pace*m.reach
-  const run=u>1.9?u<4.2?(u-1.9)*.4348:1:0,walk=u<1.26?u*.7937:1
+  const run=u>1.9?u<4.2?(u-1.9)*.4348:1:0,walk=u<1.26?smooth(u*.7937):1
   gait.share=share
   gait.swing=TAU*(1-share)
   gait.length=length
   gait.travel=length*share
   gait.run=run
   gait.walk=walk
-  gait.front=Math.min(.375,gait.travel*(.42-.06*run))
+  gait.front=Math.min(.375,gait.travel*(.42-.07*run))
   gait.land=-(.1+.27*walk)*(1-.6*run)*m.heel
   gait.leave=(.5+.55*walk+.12*run)*(.4+.6*m.heel)
   gait.rise=.52-.2*run
@@ -56,7 +56,8 @@ export function measure(speed,m){
 export function swingFoot(out,t,effort,step=effort){
   const u=1-t,{run,land,leave}=gait,high=u*u
   out.planted=-1
-  out.lift=step*t*u*gait.lift*((1-run)*(.088+high*u*(.49*u+1.4*t))+run*(.5+high*(1.1+1.7*t)))
+  out.t=t
+  out.lift=step*t*u*gait.lift*((1-run)*(.088+high*u*(.49*u+1.4*t))+run*(.5+high*(1.1+1.7*t))*t/(t+.03))
   out.pitch=(effort+(step-effort)*4*t*u)*((leave+land)*.5+(leave-land)*.541*Math.cos(3.927*(t-.1))+run*3.3*t*high)
 }
 // The same for the foot on the ground: over the heel, flat, over the ball.
