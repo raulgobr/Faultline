@@ -115,7 +115,7 @@ Checked on 31 December 2026 on the same PC and browsers as 0.10.0.
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 1639 of 1639 pass. |
+| `npm test` | 1648 of 1648 pass. |
 | `npm run replay`, `check:collapse`, `check:walkers`, `stress` | All pass, with the same baseline of `replay`. |
 | `tools/e2e/play.mjs` | 34 of 34 checks in both browsers, no error from the page or from WebGL. |
 | `tools/e2e/tour.mjs` | 14 of 14 chapters in Firefox. In Chrome the mask chapter failed one contrast check once (43.6 against 44.7) and passed three repeats, the other 13 pass. The chapters tank, ship and boat ran again in both on the final build. |
@@ -162,7 +162,7 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 - **Army.** Soldiers sometimes take a detour of about 25 m to their cover. They have no grenades.
 - **People.** From afar heads are coarse, and the edges of hoods are ragged. Bodies that lie close together pass through each other. Nobody freezes or kneels beside a body. At most 24 falls are calculated at a time, the rest play a scripted fall.
 - **Vehicles on their way in.** The last ones of a column can queue in the last street, and a fire engine can stop short of its fire behind army vehicles. The road from the north tunnel into Northbank is solid ground and cannot be cut.
-- **Driving.** Turning the head quickly towards a wall pulls the camera in at once. All windows of a car break together.
+- **Driving.** Turning the head quickly towards a wall pulls the camera in at once. All windows of a car break together. `craft.carry` in `drive()` (`pilot.js`) adds nothing for cars, because their heading only changes in `arena.step()`. The view follows by the slower easing in `pilot-car.js`.
 - **Map.** A landing craft at the edge of the map can hide under the mark of a moored ship.
 - **X.** When a jet flies almost straight over the player, the crosshair trails it by up to 9 m for less than half a second. `KEEPS_UP` in `player.js` limits the turn, so that the view does not whip round.
 - A collapse is the heaviest moment. The processor, not the graphics card, sets the frame rate then.

@@ -337,7 +337,7 @@ test('the crosshair stays on the target while the car under it turns',t=>{
   }
   assert.ok(turned>1,'the car turned by '+turned.toFixed(2))
   is(targets.held?.obj,d.foe)
-  assert.ok(worst<1,'the crosshair is '+worst.toFixed(2)+' m off')
+  assert.ok(worst<.5,'the crosshair is '+worst.toFixed(2)+' m off')
 })
 test('while the turret swings over to the next target, the gun does not aim short',t=>{
   const d=duel(t,0,60),{arena,player,targets,craft}=d
@@ -487,7 +487,7 @@ test('what passes right overhead does not whirl the view round',()=>{
     most=Math.max(most,Math.abs(wrapped(player.yaw-last)))
     last=player.yaw
   }
-  assert.ok(most<.8,'turned '+most.toFixed(2)+' in one picture')
+  assert.ok(most<.6,'turned '+most.toFixed(2)+' in one picture')
   assert.ok(jet.clone().sub(player.eye).normalize().dot(player.dir)>.99)
 })
 
@@ -495,4 +495,99 @@ test('on foot nothing has changed: the crosshair starts at the eyes',()=>{
   const player=new Player(),goal=player.eye.clone().add(vec(-20,-9,31))
   player.focus(goal)
   assert.ok(goal.sub(player.eye).normalize().dot(player.dir)>.999999)
+})
+
+test('who is still too far away to hit the player keeps the lock as well',()=>{
+  const f=field(),car=f.unit('patrol',0,-100)
+  is(f.press(),car)
+  f.unit('tank',10,-60)
+  is(f.hold(1),car)
+})
+
+test('X goes on with the same target for five seconds after it was let go, not longer',()=>{
+  const f=field(),heli=f.unit('helicopter',10,-50)
+  is(f.press(),heli)
+  const tank=f.unit('tank',-6,-40)
+  is(f.press(4.5),heli)
+  is(f.press(5.5),tank)
+})
+
+test('after thirty metres of flight a lamp post still does not cost the lock',()=>{
+  const f=field(),tank=f.unit('tank',0,-100)
+  f.unit('helicopter',30,-90)
+  is(f.press(),tank)
+  for(let i=0;i<60;i++){
+    f.player.eye.z-=.5
+    f.hold(1/60)
+  }
+  f.hidden.add(tank)
+  is(f.hold(.5),tank)
+})
+
+test('a soldier behind a parked car is locked, with the aim on what shows above it',()=>{
+  const f=field(),soldier=f.person('truck',0,-30)
+  // The roof of the car is at 1.2 m, the middle of the soldier just below.
+  f.arena.physics.ray=(eye,dir,range)=>eye.y+dir.y*range<1.2?{dist:range*.9,obj:{kind:'car'}}:null
+  is(f.press(),soldier)
+  const {y}=f.targets.focus(f.arena,f.player)
+  assert.ok(y>1.3&&y<1.75,'aims at '+y.toFixed(2)+' m')
+})
+
+test('in a tank X leaves the drop to the gun, whatever tool is in hand',()=>{
+  const f=field(),tank=f.unit('tank',0,-250)
+  f.player.craft={armed:true,muzzleSpeed:430}
+  f.player.weapon=4
+  const {y}=f.targets.focus(f.arena,f.player,true)
+  assert.ok(Math.abs(y-tank.p.y)<.01,'aims '+(y-tank.p.y).toFixed(2)+' m too high')
+})
+
+test('the crosshair stays on the target while the player climbs past it',()=>{
+  const f=field(),player=new Player(),dt=1/60,tank=f.unit('tank',0,-40)
+  player.eye.set(0,2,0)
+  player.weapon=1
+  player.focus(f.targets.focus(f.arena,player,true))
+  let worst=0
+  for(let i=0;i<90;i++){
+    f.arena.time+=dt
+    player.eye.y+=22*dt
+    player.focus(f.targets.focus(f.arena,player),dt,f.targets.steady)
+    const to=tank.p.clone().sub(player.eye)
+    worst=Math.max(worst,to.addScaledVector(player.dir,-to.dot(player.dir)).length())
+  }
+  assert.ok(worst<.15,'trails by '+worst.toFixed(2)+' m')
+})
+
+test('once X is let go the view follows the car again',t=>{
+  const d=duel(t,0,45,'patrol'),{arena,player,targets}=d
+  player.focus(targets.focus(arena,player,true))
+  d.step(.1)
+  d.keys.add('KeyW').add('KeyA')
+  const before=player.yaw
+  d.step(2.5)
+  const turned=Math.abs(wrapped(player.yaw-before))
+  assert.ok(turned>1,'the view turned by '+turned.toFixed(2))
+})
+
+test('from the seat of a car X leads for the tool in hand',()=>{
+  const f=field(),player={eye:vec(0,30,0),dir:vec(0,0,-1),weapon:4,craft:{armed:false}}
+  const foe=f.unit('helicopter',30,-110,{v:vec(17,0,0)})
+  foe.p.y=48
+  const by=passes({f,player,foe,speed:371,drop:9.81,move:straight})
+  assert.ok(by<.35,'passes at '+by.toFixed(2)+' m')
+})
+
+test('the crosshair stays on a target that the player flies past at full speed',()=>{
+  const f=field(),player=new Player(),dt=1/60,tank=f.unit('tank',0,-30)
+  player.eye.set(-40,2,0)
+  player.weapon=1
+  player.focus(f.targets.focus(f.arena,player,true))
+  let worst=0
+  for(let i=0;i<80;i++){
+    f.arena.time+=dt
+    player.eye.x+=57*dt
+    player.focus(f.targets.focus(f.arena,player),dt,f.targets.steady)
+    const to=tank.p.clone().sub(player.eye)
+    worst=Math.max(worst,to.addScaledVector(player.dir,-to.dot(player.dir)).length())
+  }
+  assert.ok(worst<.15,'trails by '+worst.toFixed(2)+' m')
 })
