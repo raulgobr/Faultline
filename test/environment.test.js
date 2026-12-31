@@ -4,6 +4,7 @@ import {existsSync,readFileSync,statSync} from 'node:fs'
 import {Environment,environmentGLSL,skyIrradianceAt} from '../src/render/environment.js'
 import {SKY_LEVELS,SKY_WIDTH,roughnessAt} from '../src/render/environment-filter.js'
 import {skies} from '../src/render/environment-data.js'
+import {paintedSkies} from '../src/render/environment-night.js'
 import {artFiles,loadArt,skyFiles} from '../src/render/art.js'
 import {looks} from '../src/game/looks.js'
 
@@ -13,7 +14,8 @@ const luma=c=>c[0]*.2126+c[1]*.7152+c[2]*.0722
 const each=check=>{for(const [id,sky] of Object.entries(skies))check(sky,id)}
 
 test('every look has its own sky, and the bundle carries the published numbers',()=>{
-  assert.deepEqual(Object.keys(skies),looks.map(l=>l.id))
+  // Night and storm have no photograph, see test/night-sky.test.js.
+  assert.deepEqual([...Object.keys(skies),...Object.keys(paintedSkies)],looks.map(l=>l.id))
   assert.deepEqual(skies,manifest)
 })
 
