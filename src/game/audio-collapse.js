@@ -54,7 +54,9 @@ export class Collapse{
     const cloud=limit(Math.max(crush*.85,roar*.45,this.dusty),0,1)
     this.dusty*=Math.exp(-dt/.9)
     this.settle=ease(this.settle,cloud,dt,cloud>this.settle?.22:2.3)
-    if(moving.focus&&roar>.02)this.follow(moving.focus,limit(dt*2.5,0,1))
+    // A small piece may be gone before it is loud. Its roar still dies away
+    // somewhere, so the first piece gives the place.
+    if(moving.focus&&(roar>.02||!this.at))this.follow(moving.focus,limit(dt*2.5,0,1))
     if(this.contact<1)this.contact=0
     if(this.settle<.002)this.settle=0
     return {roar,crush,grit:this.settle,at:this.at,falling:moving.focus,strain:this.strain(arena,ear,t)}
@@ -78,15 +80,15 @@ export class Collapse{
   // Hand the layers to the loops. Every change is scheduled for the moment it
   // reaches the listener. Returns how loud the whole bed is.
   play(ear,loops,layers,rate){
-    const {roar,crush,grit,at,falling}=layers
-    if(roar+crush+grit<.001)this.spots=null
+    const {roar,crush,grit,at,falling}=layers,field=at||falling
+    if(!field||roar+crush+grit<.001)this.spots=null
     else if(!(this.time<this.spots?.until)){
       const from=p=>{
         const spot=place(ear,p,ear.towers,{exposed:true,radius:9})
         // A field of debris is wide. It never sits in one ear.
         return {level:1,pan:spot.pan*.72,distance:spot.distance,cut:Math.max(spot.cut,300)}
       }
-      const ground=from(at||falling)
+      const ground=from(field)
       this.spots={until:this.time+.13,ground,top:falling?from(falling):ground}
     }
     const {top,ground}=this.spots||SILENCE
