@@ -124,7 +124,7 @@ export class Music{
     const response=arena?.response,wait=this.end===null?0:this.tape.when(this.end)-t
     let level=finite(response?.level)
     if(response?.pending>0&&response.advance-finite(arena.time)<wait*(this.slow?.25:1))level++
-    if(arena?.boss?.hp>0)level=Math.max(level,7)
+    if(arena?.boss?.alive)level=Math.max(level,7)
     const over=!level&&this.stars>0&&!this.downed
     this.stars=level
     this.downed=false
@@ -139,7 +139,8 @@ export class Music{
   hear(kind,p,size,obj,ear){
     if(!this.on||!this.worker)return
     if(warnings[kind])return this.duck(this.ctx.currentTime,warnings[kind],.45)
-    const word=news[kind]
+    // A giant falls once. What it reports later are its magazines.
+    const word=kind==='bossFall'&&size>1?1:news[kind]
     if(!word)return
     if(kind==='disabled')this.downed=true
     if(typeof word==='string')return this.cue(word)
