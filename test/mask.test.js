@@ -6,10 +6,12 @@ import {Response} from '../src/game/response.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {StepClock} from '../src/game/clock.js'
 import {buildUnit} from '../src/game/fleet.js'
+import {standUp} from '../src/game/army-truck.js'
+import {landerParts} from '../src/game/landing-model.js'
 import {Batch} from '../src/game/geometry.js'
 import {board,drive,look,alight} from '../src/game/pilot.js'
 import {SoftwareRenderer} from '../src/game/software.js'
-import {WarmBodies,BODIES,FLAMES,FLOATS,WEAR} from '../src/game/mask.js'
+import {WarmBodies,BODIES,FLAMES,CREW,FLOATS,WEAR} from '../src/game/mask.js'
 import {quat,rot,vec} from '../src/game/common.js'
 
 await Physics.ready()
@@ -149,6 +151,29 @@ test('Wheels glow where the model has them, and only what drives has any',()=>{
   for(const wheels of [[],[{}],[{radius:.5}],null])assert.ok(gear(at('tank',{kind:'walker',wheels})).every(Number.isFinite))
   const {data}=list({response:{units:[at('tank',{aboard:{}})]}}),{data:rolling}=list({response:{units:[at('tank')]}})
   assert.ok(data[WHEELS]<rolling[WHEELS],'the belts of a tank on a ferry are cold')
+})
+test('A squad on its truck and the crew of a landing craft are warm as long as they are there to be seen',()=>{
+  const turn=rot(0,.7,0),at=o=>Object.assign(o,{p:vec(6,1.5,-30),q:turn,v:vec(),hp:100,military:true})
+  const truck=at(buildUnit('truck')),craft=at({kind:'boat',craft:'lander',s:vec(30,6,9),radius:17.5,parts:landerParts()})
+  const seen=o=>{const warm=list({response:{units:[o]}});return Array.from({length:warm.crew},(_,i)=>vec().fromArray(warm.chests,i*4))}
+  const squad=seen(truck)
+  assert.equal(squad.length,8)
+  // Each one glows around the chest, below the head and inside of the canvas.
+  for(const {p} of truck.seated.map(seat=>seat[1])){
+    const head=p.clone().applyQuaternion(turn).add(truck.p)
+    assert.ok(squad.some(a=>Math.hypot(a.x-head.x,a.z-head.z)<1e-4&&head.y-a.y>.3&&head.y-a.y<.7))
+  }
+  standUp(truck)
+  assert.equal(seen(truck).length,7)
+  // Far away the truck is drawn without them.
+  assert.equal(seen(Object.assign(truck,{parts:truck.distant})).length,0)
+  assert.equal(seen(craft).length,2)
+  assert.equal(seen(at(buildUnit('tank'))).length,0)
+  const convoy=Array.from({length:5},()=>at(buildUnit('truck'))),warm=list({response:{units:convoy}})
+  assert.ok(warm.crew===CREW&&warm.chests.length===CREW*4)
+  // Canvas and thin sheet metal are cold, armour is not.
+  const hull=kind=>list({response:{units:[at(buildUnit(kind))]}}).data[WARMTH]
+  assert.ok(['truck','ambulance','patrol','engine'].every(kind=>hull(kind)===0)&&hull('apc')>.1&&hull('tank')>.1)
 })
 test('Rolling heats the wheels, fire heats everything, and the nearest flames count',()=>{
   const slow=car(0,-20,{occupied:true}),quick=car(0,-20,{occupied:true,velocity:9})

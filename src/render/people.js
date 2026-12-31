@@ -19,6 +19,7 @@ export class People{
     this.surface=ctx.program(bodyVertex,bodyFragment,'people')
     this.depth=ctx.program(bodyDepthVertex,bodyDepthFragment,'people depth')
     this.library=null
+    this.refused=false
     this.bodies=null
     this.rows=[]
     this.index=0
@@ -28,8 +29,9 @@ export class People{
   // `people` holds the two files of src/assets and their pictures. Without it
   // the crowd is drawn from parts.
   furnish(people){
-    if(!people||this.library)return
-    const {gl}=this.ctx,library=new Library(people.json,people.data)
+    const library=this.library||this.refused||!people?null:this.open(people)
+    if(!library)return
+    const {gl}=this.ctx
     // Corners and indices lie in one file. WebGL wants a buffer for each.
     const corners=gl.createBuffer(),indices=gl.createBuffer()
     gl.bindVertexArray(null)
@@ -51,6 +53,16 @@ export class People{
     this.rows=[0,1].map(()=>({texture:gl.createTexture(),height:0}))
     for(const t of this.rows)this.grow(t,STEP)
     this.library=library
+  }
+  // A damaged file must not cost the city its picture: the crowd is then
+  // drawn from parts, and this says so once.
+  open({json,data}){
+    try{return new Library(json,data)}
+    catch(error){
+      this.refused=true
+      console.warn('People are drawn from parts',error)
+      return null
+    }
   }
   mesh(corners,indices,at){
     const {gl}=this.ctx,vao=gl.createVertexArray()

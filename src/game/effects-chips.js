@@ -121,7 +121,7 @@ function shedPane(fx,p,v,a,glass){
 // Non-rigid chips leave surface pitting and radial cracks on the exact
 // surviving panel. Large, load-bearing fragments are handled in Arena.
 export function chipWall(fx,a,hit){
-  if(a.spark||a.scuffed||!hit.tile?.alive||!hit.row||hit.obj?.kind!=='tower')return
+  if(a.spark||a.scuffed||hit.fitting||!hit.tile?.alive||!hit.row||hit.obj?.kind!=='tower')return
   const speed=-hit.normal.dot(a.v)
   if(speed<4.2||a.s.x*speed<1.46||Math.abs(hit.normal.y)>.83)return
   const n=hit.normal.clone().normalize(),m=hit.part?.mat

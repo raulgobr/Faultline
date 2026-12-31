@@ -1,9 +1,11 @@
 import {looks,lighting} from './game/looks.js'
-import { TOOLS, cssColor, seeded, clamp, RUN_TIME } from './game/common.js'
+import { TOOLS, cssColor, seeded, clamp } from './game/common.js'
 import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
 import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
 import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
 import {makeCraftHUD} from './hud-craft.js'
+import {controlsPage} from './help.js'
+import {makeRoom} from './hud-room.js'
 
 const icons = {
   report:'<path d="M4 20V12H8V20ZM10 20V4H14V20ZM16 20V8H20V20Z"/>',
@@ -93,64 +95,6 @@ function menus() {
   }
 }
 
-function controlsPage(touch){
-  const pair=(keys,name)=>`<li><span>${name}</span><span>${keys.map(k=>`<kbd>${k}</kbd>`).join('')}</span></li>`
-  return `
-    <div class="guide">
-      <section>
-        <h3>Movement</h3>
-        <ul>
-          ${pair(['W','A','S','D'],'Move')}
-          ${pair(['Mouse','Arrows'],'Look around')}
-          ${pair(['Shift'],'Boost')}
-          ${pair(['Space'],'Launch / rise')}
-          ${pair(['C'],'Descend')}
-          ${pair(['F'],'Toggle flight')}
-          ${pair(['Z'],'Vehicle in / out')}
-          ${pair(['R'],'Return to spawn')}
-          ${pair(['M'],'Teleport map')}
-          ${pair(['B'],'Run stats')}
-          ${pair(['L'],'Restore mouse aim')}
-          ${pair(['V'],'Vanish / reappear')}
-        </ul>
-      </section>
-      <section>
-        <h3>Actions</h3>
-        <ul>
-          ${pair(['Left click','Enter'],'Fire / strike')}
-          ${pair(['1–'+TOOLS.length,'Wheel'],'Select weapon or power')}
-          ${pair(['Right click','E'],'Grab / throw')}
-          ${pair(['Hold Q'],'Grapple')}
-          ${pair(['N'],'Mask on / off')}
-          ${pair(['X'],'Focus strongest enemy')}
-          ${pair(['T'],'Slow motion')}
-          ${pair(['G'],'Cycle lighting')}
-          ${pair(['J'],'Frame times')}
-          ${pair(['H'],'Hide HUD and weapon')}
-          ${pair(['K'],'Save screenshot')}
-          ${pair(['Esc','P'],'Pause / resume')}
-        </ul>
-      </section>
-    </div>
-    ${touch?`
-      <p class="tip">Drag on the left side to move and on the right to aim. Tap a slot to equip it. Use the large button to fire or strike.</p>
-      <ul class="touch-guide">${touchControls.map(([,image,label])=>`<li>${icon(image)}${label}</li>`).join('')}</ul>
-    `:''}
-    <h3>Weapons and powers</h3>
-    <ul class="power-guide">
-      ${TOOLS.map((tool,i)=>`<li><i style="color:${cssColor(tool.color)}">${icon(tool.icon)}</i><span><b>${touch?'':'<kbd>'+(i+1)+'</kbd> '}${tool.name}${tool.reach?` <small>${tool.reach} m</small>`:''}</b>${tool.detail}</span></li>`).join('')}
-    </ul>
-    <p class="tip"><b>Vehicles</b> • Stand beside a tank, a car or a boat and ${touch?'tap the wheel button':'press Z'}. The map shows the ones that wait for you. ${touch?'The left side drives and steers':'W and S drive, A and D steer'}. A tank fires where you look${touch?'':', and E works its machine gun'}. When it is shot to pieces you are thrown clear.</p>
-    <p class="tip"><b>Mask</b> • ${touch?'Tap the mask button':'Press N'} to see through dust and smoke.</p>
-    <p class="tip">With a melee weapon equipped, the brackets close when your target is in reach. A flash confirms contact.</p>
-    <p class="tip"><b>Chain collapses</b> • From the starting view, aim about one floor lower and fire two Impulse shots. Watch the tower on the left. A falling section can lodge against it, shear off floors or shower its windows with debris. Press B to check the damage.</p>
-    <p class="tip">Hold the cutter on a broken opening to reach the next support. The meteor marker shows the first obstruction. A wide machine gun sight means the barrel needs to cool.</p>
-    <p class="tip">Tap X to face the strongest enemy in clear sight. Hold X to keep tracking. Within a class, the healthiest unit takes priority. Vanishing preserves stars. Gunfire reveals your position.</p>
-    <p class="tip">Different buildings count separately. More severe damage brings reinforcements sooner. The timer under the stars shows when the next response is due.</p>
-    <p class="tip">Open the map to disappear and choose a new location. Time keeps moving. The camera button saves a screenshot during play.</p>
-    <p class="tip"><b>Time attack</b> • You have ${RUN_TIME} seconds. Chain hits to multiply your score by up to 8×.</p>`
-}
-
 function settingsPage(prefs,compatibility){
   const range=(key,title) => `<label class="setting">${title}
     <input type="range" min="${ranges[key][0]}" max="${ranges[key][1]}" step="${ranges[key][2]}" name="${key}" value="${prefs[key]}">
@@ -189,7 +133,9 @@ function placeMark(el,p,view,atEdge=false){
   }
   return spot
 }
-function impactHUD(state){
+// The marker of the meteor is a ring of 27 pixels, and its text stands 13 above.
+const RING=13.5,ABOVE=26.5
+function impactHUD(state,room){
   const {weapon,spread,view,meteor,strikes,simTime}=state
   const gun=weapon===4&&!state.holding,pellets=weapon===SHOTGUN&&!state.holding
   const ring=$('dispersion')
@@ -213,10 +159,34 @@ function impactHUD(state){
   const spot=placeMark(guide,meteor?.p,view,true)
   if(spot){
     guide.classList.toggle('early',meteor.early)
-    guide.classList.toggle('left',spot.x>65)
-    guide.classList.toggle('right',spot.x<35)
+    const side=spot.x>65?-1:spot.x<35?1:0
+    guide.classList.toggle('left',side<0)
+    guide.classList.toggle('right',side>0)
     const title=meteor.early?'Intercept':meteor.live?'Inbound':'Impact'
-    write(guide.firstElementChild, title+'  '+Math.round(meteor.distance)+' m')
+    const label=guide.firstElementChild
+    write(label, title+'  '+Math.round(meteor.distance)+' m')
+    const free=room(label,spot.x*innerWidth/100-side*RING,spot.y*innerHeight/100-ABOVE,side,state.time)
+    if(label.style.visibility!==(free?'':'hidden'))label.style.visibility=free?'':'hidden'
+  }
+}
+
+// The condition of what was hit. Rubble falls on things all over the city, so it
+// takes a place in the picture, or a shot of the player that landed there just now.
+const SIGHT=350,SPLASH=12
+const inPicture=(p,view)=>p.distanceTo(view.eye)<SIGHT&&!!projectSight(p,view)
+function makeContactText(){
+  let latest=null,shown=null,own=false
+  return ({response:r,view,strikes})=>{
+    const contact=r?.contact
+    if(contact!==latest){
+      latest=contact
+      const shot=!!contact&&strikes.some(s=>s.p.distanceTo(contact.p)<SPLASH)
+      // A hit that nobody sees leaves the one that is being shown alone.
+      if(!contact||shot||inPicture(contact.p,view)){shown=contact;own=shot}
+    }
+    if(!shown||shown.until<=r.arena.time||!own&&!inPicture(shown.p,view))return ''
+    const {kind,hp,maxHp,failing}=shown
+    return unitName(kind)+(hp<=0?'  /  Destroyed':failing?'  /  Losing control':'  /  '+Math.ceil(100*hp/maxHp)+'%')
   }
 }
 
@@ -264,7 +234,7 @@ function makeHUD(){
   const slots=[...$('tools').children]
   const trigger=$('touch').firstElementChild
   const [maskButton,rideButton]=[...$('touch').children].slice(-2)
-  const vehicle=makeCraftHUD()
+  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom()
   let lastWeapon=-1, lastTouch, lastHint, lastStars=-1, lastTrigger, lastMask=false
   return (state,touch)=>{
     const {view,score,weapon,cooldowns,holding,slow,flying,tether,hit,height,firing,time,target,locked,craft,mask} = state
@@ -313,7 +283,7 @@ function makeHUD(){
     const tool=TOOLS[weapon]
     if(!tool.reach||holding)$('hit').style.opacity=weapon===1||weapon===2?hit||0:0
     const bladeContact=bladeHUD(state,tool)
-    impactHUD(state)
+    impactHUD(state,room)
     const chain=score.chainTime>0&&score.chain
     $('collapse-note').hidden=!chain
     if(chain)write($('collapse-note'),'Chain collapse   /   '+chain.buildings+' buildings  ·  '+chain.floors+' floors')
@@ -362,9 +332,7 @@ function makeHUD(){
     const seat=!!(craft||state.near)
     if(rideButton.hidden===seat)rideButton.hidden=!seat
     const grab=target&&!craft?(touch?'Grab ':'E  •  Grab ')+target:''
-    const contact=r?.contact
-    const fresh=contact&&contact.until>r.arena.time
-    const damaged=fresh?unitName(contact.kind)+(contact.hp<=0?'  /  Destroyed':contact.failing?'  /  Losing control':'  /  '+Math.ceil(100*contact.hp/contact.maxHp)+'%'):''
+    const damaged=contactText(state)
     const aim=state.throwState
     const release=aim==='blocked'?'Throw blocked':aim==='pulling'?'Pulling in':touch?'Tap grab to throw':'E  •  Throw clear'
     $('prompt').classList.toggle('blocked',aim==='blocked')
@@ -497,7 +465,7 @@ export function createUI(actions,compatibility=false){
 
   function command(name){
     switch(name){
-      case 'controls': showPanel('Controls',controlsPage(touch.matches));break
+      case 'controls': showPanel('Controls',controlsPage(touch.matches,icon,touchControls));break
       case 'settings': showPanel('Settings',settingsPage(settings,compatibility));values();break
       case 'free':case 'rush':actions.start(name);break
       case 'pause':actions.pause();break

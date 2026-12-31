@@ -65,13 +65,13 @@ export class Loops{
       chain.push(pan)
     }
     const nodes=chain.slice()
-    chain.push(solid?mix.dry:mix.bed)
+    chain.push(solid?from?mix.world:mix.dry:mix.bed)
     chain.reduce((a,b)=>{a.connect(b);return b})
     if(send){
       const share=ctx.createGain()
       share.gain.value=send
       gain.connect(share)
-      share.connect(mix.wet)
+      share.connect(from?mix.echo:mix.wet)
       nodes.push(share)
     }
     // Impossible previous values make the first tick set every parameter.

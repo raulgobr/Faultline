@@ -59,8 +59,10 @@ export class Room{
     const along=this.slot(side,w,d,want,off)
     if(along===null)return false
     this.set(side,along,w,d,{off,front})
-    draw(this.kit)
-    if(solid)this.kit.solid(0,h/2,d/2,w,h,d)
+    this.kit.whole(k=>{
+      draw(k)
+      if(solid)k.solid(0,h/2,d/2,w,h,d)
+    })
     return true
   }
   set(side,along,w,d,{off=0,front=0}={}){
@@ -78,9 +80,10 @@ export class Room{
     const quarter=Math.round(turn/(TAU/4))%2,a=(quarter?d:w)/2,c=(quarter?w:d)/2,box=[x-a,x+a,z-c,z+c]
     if(!this.isFree(box,gap))return false
     this.taken.push(box)
-    this.kit.at(x,z,turn)
-    draw(this.kit)
-    if(solid)this.kit.solid(0,h/2,0,w,h,d)
+    this.kit.at(x,z,turn).whole(k=>{
+      draw(k)
+      if(solid)k.solid(0,h/2,0,w,h,d)
+    })
     return true
   }
   // Corners away from the doors, for plants and lamps.
@@ -91,9 +94,10 @@ export class Room{
       const [x,z]=list[(first+i)%4],box=[x-size/2,x+size/2,z-size/2,z+size/2]
       if(!this.isFree(box))continue
       this.taken.push(box)
-      this.kit.at(x,z,Math.atan2(this.x-x,this.z-z))
-      draw(this.kit)
-      if(solid)this.kit.solid(0,h/2,0,size,h,size)
+      this.kit.at(x,z,Math.atan2(this.x-x,this.z-z)).whole(k=>{
+        draw(k)
+        if(solid)k.solid(0,h/2,0,size,h,size)
+      })
       return true
     }
     return false

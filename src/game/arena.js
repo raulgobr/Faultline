@@ -39,6 +39,8 @@ import { releaseDispatch } from './dispatch.js'
 import { settleRuins, releaseRuins } from './ruins.js'
 import { openStations, loosen, shaken, advanceStations } from './petrol.js'
 import { Indoors } from './indoors.js'
+import { breaks } from './indoor-pieces.js'
+import { crushInside } from './indoor-damage.js'
 
 const IMPULSE_RADIUS = 9.65
 const maxReach = 420
@@ -178,7 +180,9 @@ export class Arena {
     const hit = this.physics.ray(origin,dir,175,null,true)
     if (!hit) return false
     let obj = hit.obj
-    if (obj.kind==='tower') {
+    const fitting = hit.fitting && this.indoors.take(hit,dir)
+    if (fitting) obj=fitting
+    else if (obj.kind==='tower') {
       const picked = hit.tile?.alive ? hit : nearestTile(obj,hit.p)
       if (!picked) return false
       const {row,tile} = picked
@@ -398,6 +402,7 @@ export class Arena {
       this.response?.damage(obj,p,30,dir)
       return
     }
+    if (hit.fitting && this.indoors.strike(hit,dir,1.6)) return
     if (obj.kind==='tower') {
       const tiles=hit.tile?.alive?[]:fracture(obj,p,4.6,dir)
       this.exactHit(hit,tiles)
@@ -426,6 +431,7 @@ export class Arena {
   // A beam may clip a projecting column or roof mast without intersecting
   // any tile centre. Route that contact to its exact owner when available.
   exactHit(hit,tiles) {
+    if(breaks(hit.fitting))return
     if(hit.tile?.alive){
       if(breakTile(hit.row,hit.tile))tiles.push(hit.tile)
     } else if(!tiles.length) {
@@ -501,6 +507,7 @@ export class Arena {
       if(roof)ejectRoof(this,b,roof,projectile.first)
     }
     this.openingImpact=null
+    this.indoors?.blast(center,radius)
     if(hit?.obj.kind==='section' && hit.obj.body){
       hit.obj.unpaid=!!this.unpaid
       this.split(hit.obj,p,hit.normal)
@@ -863,10 +870,11 @@ export class Arena {
       // Dozens of pieces of one building land at once. One of them speaks.
       if(a.crushed)this.clatterUntil=this.time+.045
     }
+    const spared=target?.fitting&&crushInside(this,a,target,p,normal,a.beforeV??this.pointSpeed(a,p),energy)
     if (b.kind==='tower' && !a.originTower && energy>300 && speed>12 && !(a.breakUntil>this.time)){
       a.breakUntil=this.time+.16
       const tiles=fracture(b,p,clamp(Math.sqrt(energy)*.13,2.4,8.4))
-      if(target?.tile?.alive && breakTile(target.row,target.tile))tiles.push(target.tile)
+      if(!spared && target?.tile?.alive && breakTile(target.row,target.tile))tiles.push(target.tile)
       if(tiles.length)this.wound(b,tiles,p,'impact')
     }
   }

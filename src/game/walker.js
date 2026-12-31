@@ -7,6 +7,8 @@ import {vec,ID} from './common.js'
 const half=.54, radius=.36
 const skin=.03, stride=.16, passes=5
 const climb=.38, floorSlope=.62
+// Rubble up to this many tonnes moves aside for him.
+const HEFT=1.3
 // Indoors: metres up or down per metre walked, a little more than a flight of
 // stairs takes, and how much of each step is left on such a slope. What is
 // lost adds up in the player's speed, to about two thirds of a level walk.
@@ -24,6 +26,8 @@ export class Walker{
     // Terrain height is known exactly, so the ground slabs are left out.
     this.ignored=ignored
     this.near=[]
+    this.touched=[]   // light loose things beside him, for a push
+    this.spares=[0,1,2,3].map(()=>({collider:null,normal:{x:0,z:0}}))
     this.sloped=false
     this.steady=c=>!this.ignored(c)&&!(c.parent()?.isDynamic()&&c.parent().mass()<.2)
     this.solid=c=>!this.ignored(c)
@@ -48,14 +52,31 @@ export class Walker{
         const hit=c.contactShape(body,at,ID,skin)
         if(!hit||hit.distance>=skin-1e-4)continue
         const n=hit.normal1
+        // What gives way pushes him aside, but never down through a doorway
+        // or below the sill he is about to cross.
+        let loose=false
         if(n.y>floorSlope)standing=true
+        else loose=this.touch(c,n)
         const depth=Math.min(skin-hit.distance,radius)
-        at.x+=n.x*depth;at.y+=n.y*depth;at.z+=n.z*depth
+        at.x+=n.x*depth;at.z+=n.z*depth
+        if(!loose||n.y>0)at.y+=n.y*depth
         moved=true
       }
       if(!moved)break
     }
     return standing
+  }
+  // Notes a loose thing beside him. Returns whether it is light enough to move.
+  touch(collider,n){
+    const {touched}=this,thing=collider.parent()
+    if(!thing?.isDynamic()||thing.mass()>HEFT)return false
+    if(touched.length>=this.spares.length||touched.some(a=>a.collider===collider))return true
+    const entry=this.spares[touched.length]
+    entry.collider=collider
+    entry.normal.x=n.x
+    entry.normal.z=n.z
+    touched.push(entry)
+    return true
   }
   // Raise the body over a kerb or a slab, advance and set it down again. The
   // round foot meets the edge of a tread first, so judge the tread itself one
@@ -95,6 +116,7 @@ export class Walker{
     return ((at.x-start.x)*delta.x+(at.z-start.z)*delta.z)/length
   }
   move(at,delta,canClimb,indoors=false){
+    this.touched.length=0
     const length=indoors?Math.hypot(delta.x,delta.z):0
     if(length<1e-4)return this.advance(at,delta,canClimb)
     const along=this.glide(at,delta)

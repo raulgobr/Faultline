@@ -175,8 +175,9 @@ export const armory={
 // Real bullets are several times as fast as the streaks on the screen. The
 // crack belongs to the real one: it must come before the shot that made it.
 const BULLET=830,CONE=Math.sqrt(1-(SOUND/BULLET)**2)
-// Metres from the ear beyond which a passing bullet no longer cracks.
-const PASS=16
+// Metres from the ear beyond which a passing bullet no longer cracks, and
+// within which it is meant for the listener.
+const PASS=16,CLOSE=4
 // Where and when the shock wave of a bullet reaches the ear. It leaves the
 // path at a right angle to the cone, a little ahead of the closest point.
 // Without a direction the shot is taken as aimed at the listener.
@@ -198,7 +199,7 @@ const own={at:'ear',sources:4,fade:.25,weight:1.6,send:.5,duck:true}
 // A station holds more than a tank lorry. 10 is one pump, 25 the whole tank.
 const might=size=>limit((size/16)**.45,.78,1.25)
 export const arms={
-  shotgun:{...own,gate:.2,loud:()=>1.1,play(s){
+  shotgun:{...own,gate:.2,favour:{depth:.4,hold:.11},loud:()=>1.1,play(s){
     s.take('shotgun',{level:.98,rate:random(.97,1.03)})
     s.take('thump',{level:.6,rate:1.34})
     // Walls send it back. In the open there is little more than the shot.
@@ -215,12 +216,14 @@ export const arms={
     s.take('rifle',{level:.66*large**.5,rate:random(.95,1.08)*large**-.4})
     if(large>1.6)s.take('round',{level:.22*large,rate:1.35-.14*large})
   }},
-  // `size` is how far the bullet misses the ear, in metres.
-  bulletPass:{gate:.06,sources:1,most:3,fade:.035,send:.08,loud:miss=>.4*limit(miss,.7,PASS)**-.6,play(s){
+  // `size` is how far the bullet misses the ear, in metres. One that nearly
+  // hits comes through any battle.
+  bulletPass:{gate:.06,sources:1,most:3,fade:.035,weight:1.6,send:.08,near:miss=>miss<CLOSE,favour:{depth:.6,hold:.045},
+    loud:miss=>.4*limit(miss,.7,PASS)**-.6,play(s){
     s.take('whip',{level:.5*limit(s.size,.7,PASS)**-.6,rate:random(.93,1.12)})
   }},
   // The main gun fires three metres from the head of the one who drives.
-  tankShot:{...own,gate:.3,sources:6,fade:.7,weight:2.2,send:.7,loud:()=>1.5,play(s){
+  tankShot:{...own,gate:.3,sources:6,fade:.7,weight:2.2,send:.7,favour:{depth:.35,hold:.22},loud:()=>1.5,play(s){
     s.take('crack',{level:1.3,rate:.74})
     s.take('shotgun',{level:1.15,rate:.52})
     s.take('thump',{level:1.35,rate:.76})
