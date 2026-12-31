@@ -1,7 +1,8 @@
-import {EDGE} from './common.js'
+import {EDGE,PITCH} from './common.js'
 import {end as DECK_END} from './harbor.js'
 import {carOf} from './traffic.js'
 import {join} from './newcomers.js'
+import {laneCentre} from './road-course.js'
 
 // On the shores around the island only those people drive who are near the
 // player. Of everybody else there is a line in a list: what he drives, where and
@@ -18,7 +19,13 @@ const WIDE=.35
 // lines may find their place taken. A new car costs about
 // half a millisecond, so they come one by one, and quicker after a leap over the
 // map. Those close to its end are there at once.
-const LINES=48,TRIES=5,CARS=6,LEAP=60,AT_ONCE=300,QUICK=4,RUSH=150
+const LINES=48,TRIES=5,CARS=6,LEAP=60,AT_ONCE=300,QUICK=4,RUSH=150,STEPS=60
+// Whoever drives out there by himself comes back through the same street, so many
+// seconds later at the least, as if he had turned round. Otherwise the streets around
+// a player who stays in one place would run empty, and the lines would pile up in the
+// list where these streets end. He stays for a while, until he is well inside again.
+// When the player drives or flies away from him he only sleeps where he is.
+const BACK=10,SPREAD=30,STAYS=20,ON_FOOT=4
 // Metres that a new car needs in front and behind.
 const ROOM={ahead:12,behind:7}
 
@@ -45,7 +52,16 @@ function onWholeRoad(grid,{axis,street,x,z}){
   return !deck||deck.roadOpen&&!deck.revision
 }
 
-const listOf=({kind,paint,serial,axis,sign,street,speed,p:{x,z}})=>({kind,paint,serial,axis,sign,street,speed,x,z})
+const listOf=({kind,paint,serial,axis,sign,street,speed,extra,p:{x,z}})=>({kind,paint,serial,axis,sign,street,speed,extra,x,z})
+function returning(line,eye,time){
+  const back={...line,back:time+BACK+line.serial%SPREAD},{axis}=line,along=axis?'x':'z'
+  // Not into the crossing traffic of a junction.
+  back[along]=(Math.floor(line[along]/PITCH)+.5)*PITCH
+  if((axis?line.x-eye.x:line.z-eye.z)*line.sign<=0)return back
+  back.sign=-line.sign
+  back[axis?'z':'x']=laneCentre(back)
+  return back
+}
 // Whoever drives along in peace may go. Of those at a kerb only the ones that
 // came from the list, the others belong to the city.
 function idle(car){
@@ -58,16 +74,21 @@ export class Surroundings{
     this.waiting=waiting
     this.line=this.car=this.rush=0
     this.x=this.z=Infinity
+    this.pace=0            // of the player, in metres per second
   }
+  // After a switch of the sandbox everybody comes at once, like after a leap.
+  hasten(){this.rush=RUSH}
   step(arena,eye){
-    const dir=arena.trafficGrid.player?.dir??null,{waiting}=this
-    if(Math.abs(eye.x-this.x)+Math.abs(eye.z-this.z)>LEAP){
-      this.rush=RUSH
+    const dir=arena.trafficGrid.player?.dir??null,{waiting}=this,moved=Math.abs(eye.x-this.x)+Math.abs(eye.z-this.z)
+    this.pace+=(Math.min(moved,LEAP)*STEPS-this.pace)*.03
+    if(moved>LEAP){
+      this.hasten()
       for(let i=waiting.length-1;i>=0;i--)if(away(waiting[i],eye)<AT_ONCE)this.enter(arena,i)
     }
     this.x=eye.x
     this.z=eye.z
-    this.fetch(arena,eye,dir,this.rush>0?QUICK:1)
+    // Nobody drives into a flooded city.
+    if(!arena.flood?.active)this.fetch(arena,eye,dir,this.rush>0?QUICK:1)
     if(this.rush>0)this.rush--
     this.dismiss(arena,eye,dir)
   }
@@ -76,8 +97,10 @@ export class Surroundings{
     let tries=TRIES
     for(let n=Math.min(LINES,waiting.length);n>0&&most>0&&tries>0&&waiting.length;n--){
       if(++this.line>=waiting.length)this.line=0
-      const plan=waiting[this.line],d=away(plan,eye)
-      if(d>=BEHIND&&(d>=AHEAD||!inPicture(plan,eye,dir)))continue
+      const plan=waiting[this.line],d=away(plan,eye),seen=inPicture(plan,eye,dir)
+      if(d>=(seen?AHEAD:BEHIND)&&!(plan.back<=arena.time&&d<EVER+GONE-AHEAD))continue
+      // Whoever found his place taken before does not appear in front of the player.
+      if(seen&&d<AT_ONCE&&!(this.rush>0))continue
       if(this.enter(arena,this.line))most--
       else tries--
     }
@@ -89,7 +112,7 @@ export class Surroundings{
     if(!onWholeRoad(grid,plan)||!hasRoom(arena,plan))return false
     waiting[i]=waiting[waiting.length-1]
     waiting.pop()
-    join(arena,carOf(plan,grid))
+    join(arena,Object.assign(carOf(plan,grid),{extra:plan.extra,stays:plan.back?arena.time+STAYS:0}))
     return true
   }
   dismiss(arena,eye,dir){
@@ -97,8 +120,9 @@ export class Surroundings{
     for(let n=0;n<CARS&&cars.length;n++){
       if(++this.car>=cars.length)this.car=0
       const car=cars[this.car],d=away(car.p,eye)
-      if(d<GONE||!idle(car)||d<EVER&&inPicture(car.p,eye,dir))continue
-      this.waiting.push(listOf(car))
+      if(d<GONE||car.stays>arena.time||!idle(car)||d<EVER&&inPicture(car.p,eye,dir))continue
+      const line=listOf(car)
+      this.waiting.push(car.speed&&this.pace<=Math.max(ON_FOOT,car.velocity)?returning(line,eye,arena.time):line)
       arena.remove(car)
       arena.trafficGrid.count=-1
       return

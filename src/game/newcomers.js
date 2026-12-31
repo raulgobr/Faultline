@@ -123,6 +123,8 @@ function comeIn(arena,flow){
   Object.assign(car,{axis,sign,street,errand:shoreOf(axis?at+sign*20:mouth.x,axis?mouth.z:at+sign*20)===errand?-1:errand})
   car.q.setFromAxisAngle(UP,yawOf(car))
   car.p.set(axis?at-sign*DEEP:laneCentre(car),car.s.y*.5+.035,axis?laneCentre(car):at-sign*DEEP)
+  // Dense traffic is a switch of the sandbox, see rules-town.js.
+  car.extra=(arena.rules?.traffic??1)>1
   join(arena,car)
   balance.now[errand]++
   gate.last=car
