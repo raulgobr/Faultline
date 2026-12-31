@@ -4,10 +4,10 @@ export const TOP=.22                       // paving of the lots and the quay
 export const EDGE=-462                     // face of the quay wall
 export const quay={left:-496.5,right:EDGE,top:-168,bottom:168}
 // The rails of the big cranes, and where the cranes stand on them. `up` lifts
-// the boom so that ships can pass below.
+// the boom so that ships can pass below. The first two unload the ship at the quay.
 export const RAILS={sea:-466.5,land:-492.5}
 export const cranes=[
-  {name:'CRANE 1',z:-84},{name:'CRANE 2',z:-39,out:15},{name:'CRANE 3',z:14,up:true},{name:'CRANE 4',z:97,up:true}
+  {name:'CRANE 1',z:-80.7},{name:'CRANE 2',z:-39,out:12.9},{name:'CRANE 3',z:14,up:true},{name:'CRANE 4',z:97,up:true}
 ]
 // Runs of crane rail along z. The road to the bridge stays free.
 export const railRuns=[[-108,36],[77,113]]
@@ -25,5 +25,7 @@ export const sheds={
   north:{z:83.4,x:[-647.4,-615.8,-584.2]},south:{z:141,x:[-647.4,-615.8,-584.2]},
   market:{x:-483.6,z:131},depot:{x:-703,z:85}
 }
+// Middle of the ship at the quay, bow to the north.
+export const berth={x:-453.6,z:-58.6}
 export const slip={x:-481,z:-138,long:52,beam:11.4,high:9.6}
 export const light={x:-471,z:159}

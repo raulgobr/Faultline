@@ -1,5 +1,5 @@
 import {vec,rot,part,ID,MAT as M} from '../common.js'
-import {paint,QUARTER,box,can,tube,bar,pipe,lying,shaped,fine,thin,lamp,fence,ladder,words,hull,member} from './refinery-parts.js'
+import {paint,QUARTER,box,can,tube,bar,pipe,lying,shaped,fine,thin,lamp,fence,ladder,words,hazard,hull,member} from './refinery-parts.js'
 
 // The yards: racks for lorries and rail wagons, the water tower, and the small
 // things that lie around in any works, as loose props.
@@ -11,7 +11,7 @@ export function lorryRack({bays=3,pitch=8,fuel=0}={}){
   for(let i=0;i<=bays;i++){
     const x=(i-bays*.5)*pitch
     posts.push('post'+i)
-    members.push(member('post'+i,[],[box(x,3.3,0,.4,6.6,.4,paint.teal),box(x,.5,0,1,1,1,paint.concrete,M.CONCRETE),box(x,6.5,0,.3,.4,11,paint.teal),
+    members.push(member('post'+i,[],[hazard(x,1.75,0,.5,1.5,.5),box(x,3.3,0,.4,6.6,.4,paint.teal),box(x,.5,0,1,1,1,paint.concrete,M.CONCRETE),box(x,6.5,0,.3,.4,11,paint.teal),
       bar([x,4.6,0],[x,6.3,4],.16,paint.teal),bar([x,4.6,0],[x,6.3,-4],.16,paint.teal)],{mass:1.4,hp:50,hulls:[hull(x,3.3,0,.5,6.6,.5),hull(x,6.5,0,.4,.5,11)]}))
   }
   for(let i=0;i<bays;i++){
@@ -117,4 +117,8 @@ export function netting(kit,x,z,length,turn){
   const parts=[box(0,1.05,0,length,1.9,.03,0x7f888a,M.LOUVER),box(0,2.04,0,length,.05,.05,paint.zinc)]
   for(const s of [-1,0,1])parts.push(box(s*length*.495,1.1,0,.07,2.2,.07,paint.zinc))
   kit.prop('fence',x,z,vec(length,2.1,.1),parts,rot(0,turn)).mass=.12
+}
+// Bollards guard whatever stands beside a lane.
+export function bollard(kit,x,z){
+  kit.prop('bollard',x,z,vec(.36,1.1,.36),[box(0,.5,0,.3,1,.3,paint.yellow),hazard(0,.62,0,.32,.62,.32),can(0,1.03,0,.34,.1,paint.dark,M.METAL,'drum')]).mass=.16
 }

@@ -14,6 +14,8 @@ import {createBoss} from './boss.js'
 import {createMissions} from './missions.js'
 import {createRefinery} from './areas/refinery-fire.js'
 import {createRides} from './areas/pier-rides.js'
+import {createBerths} from './areas/docks-ship.js'
+import {createPlant} from './areas/power-plant.js'
 import {createFlights} from './areas/airport-flights.js'
 
 // Everything that goes on in the city beside its forces and its crowd. A
@@ -28,7 +30,8 @@ import {createFlights} from './areas/airport-flights.js'
 //   dispose()
 // A maker may return null while there is nothing to do in this city.
 const makers=[createRules,createUpgrades,createStructures,createPower,createUtilities,createBlaze,createCharges,
-  createTrain,createWeather,createFlood,createDisasters,createHangar,createBoss,createMissions,createRefinery,createRides,createFlights]
+  createTrain,createWeather,createFlood,createDisasters,createHangar,createBoss,createMissions,
+  createRefinery,createRides,createBerths,createPlant,createFlights]
 
 export function createSystems(arena,player){
   const list=arena.systems=[]

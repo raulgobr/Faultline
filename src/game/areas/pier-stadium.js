@@ -1,6 +1,6 @@
 import {vec,part,placed,rot,link,ID,TAU,MAT as M} from '../common.js'
 import {STAND,flare,piece} from './pier-shapes.js'
-import {CORAL,SUN,TEAL,CREAM,SKY,WHITE,STEEL,BULB,cosmetic,hull,arch,bench,bin,flagpole,hut} from './pier-kit.js'
+import {CORAL,SUN,TEAL,CREAM,SKY,WHITE,STEEL,BULB,cosmetic,whole,hull,arch,bench,bin,flagpole,hut} from './pier-kit.js'
 
 // "Breaker Bowl", the stadium: an oval of twenty-seven stands around a pitch.
 // Every stand is a deck of steps on two concrete frames that it shares with its
@@ -34,7 +34,7 @@ const edge=(o,s,back,y)=>vec(s*(o.corner?flare(-back):BAY/2),y,-back).applyQuate
 
 const boxed=(a,b,w,h,color,mat=M.CONCRETE)=>{
   const long=a.distanceTo(b),yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z)),pitch=Math.asin((b.y-a.y)/long),m=a.clone().add(b).multiplyScalar(.5)
-  return part(m.x,m.y,m.z,w,h,long,color,mat,rot(pitch,yaw))
+  return whole(part(m.x,m.y,m.z,w,h,long,color,mat,rot(pitch,yaw)))
 }
 function frame(o,s){
   const at=(back,y)=>edge(o,s,back,y),post=(back,h,w)=>{const p=at(back,h*.5);return part(p.x,p.y,p.z,w,h,w,CONCRETE,M.CONCRETE,rot(0,o.yaw))}
@@ -91,19 +91,32 @@ function stands(kit){
   }
 }
 
+// The bend of the running track in strips along x that end at the arc.
+function corner(lay,s,t,w,h){
+  const {hx,hz}=BOWL,n=16,top=hz-R,deep=R/n
+  for(let i=0;i<n;i++){
+    const z=top+(i+.5)*deep,far=hx-R+Math.sqrt(R*R-((i+.5)*deep)**2),from=z>h?hx-R:w
+    if(far>from)lay(s*(from+far)/2,t*z,far-from,deep+.01,0,CLAY,M.CONCRETE)
+  }
+}
 function pitch(kit){
   const {x,z,hx,hz}=BOWL,lay=(px,pz,w,d,y,color,mat,shape)=>kit.box(x+px,GROUND+y,z+pz,w,.03,d,color,mat,ID,shape)
-  for(const [w,d] of [[hx*2,(hz-R)*2],[(hx-R)*2,hz*2]])lay(0,0,w,d,0,CLAY,M.CONCRETE)
-  for(const s of [-1,1])for(const t of [-1,1])lay(s*(hx-R),t*(hz-R),R*2,R*2,-.004,CLAY,M.CONCRETE,'barrel')
   const W=92,H=60
-  for(let i=0;i<8;i++)lay((i-3.5)*W/8,0,W/8,H,.022,TURF[i%2],M.GRASS)
-  const line=(px,pz,w,d)=>kit.box(x+px,GROUND+.046,z+pz,w,.012,d,0xe9e6dc,M.MARK)
+  // Clay around the turf and never under it: two large faces a few centimetres
+  // apart shimmer when seen from afar.
+  for(const s of [-1,1]){
+    lay(0,s*(H/2+hz)/2,(hx-R)*2,hz-H/2,0,CLAY,M.CONCRETE)
+    lay(s*(W/2+hx)/2,0,hx-W/2,(hz-R)*2,0,CLAY,M.CONCRETE)
+    for(const t of [-1,1])corner(lay,s,t,W/2,H/2)
+  }
+  for(let i=0;i<8;i++)lay((i-3.5)*W/8,0,W/8,H,.004,TURF[i%2],M.GRASS)
+  const line=(px,pz,w,d)=>kit.box(x+px,GROUND+.032,z+pz,w,.012,d,0xe9e6dc,M.MARK)
   for(const s of [-1,1]){
     line(0,s*27,82,.14);line(s*41,0,.14,54)
     for(const [d,w] of [[13.5,30],[4.6,14]]){line(s*(41-d),0,.14,w);for(const t of [-1,1])line(s*(41-d/2),t*w/2,d,.14)}
   }
   line(0,0,.14,54)
-  for(let i=0;i<28;i++){const a=i/28*TAU;kit.box(x+Math.sin(a)*8,GROUND+.046,z+Math.cos(a)*8,.14,.012,1.82,0xe9e6dc,M.MARK,rot(0,a+Math.PI/2))}
+  for(let i=0;i<28;i++){const a=i/28*TAU;kit.box(x+Math.sin(a)*8,GROUND+.032,z+Math.cos(a)*8,.14,.012,1.82,0xe9e6dc,M.MARK,rot(0,a+Math.PI/2))}
   for(const s of [-1,1]){
     const parts=[-1,1].map(t=>part(0,1.15,t*3.5,.12,2.3,.12,WHITE,M.METAL,ID,'rod'))
     parts.push(part(0,2.3,0,.12,.12,7.1,WHITE,M.METAL))
@@ -138,7 +151,7 @@ function entrance(kit){
   }
   for(const s of [-1,1]){
     hut(kit,x-4,z+s*9.5,-Math.PI/2,TEAL,{text:'TICKETS'})
-    for(let i=0;i<3;i++)flagpole(kit,x+1.5,z+s*(15+i*5.5),[CORAL,SUN,SKY][i],{h:8.5})
+    for(let i=0;i<2;i++)flagpole(kit,x+1.5,z+s*(15+i*7),[CORAL,SUN,SKY][i],{h:8.5})
     bench(kit,x-5,z+s*14,-Math.PI/2,TEAL)
     bin(kit,x-5,z+s*16.4,CORAL)
   }
@@ -152,6 +165,9 @@ function carPark(kit){
   kit.box(x,.24,z,x1-x0,.04,z1-z0,0x5d5e61,M.ROAD)
   for(const row of [z0+3,z-3,z+3,z1-3])for(let i=0;i<=22;i++)kit.box(x0+8+i*3,.264,row,.11,.012,5,0xdedad0,M.MARK)
   for(let i=0;i<5;i++)kit.box(x0+8+i*14,.264,z0+13.5,2.2,.012,.3,SUN,M.MARK)
+  // A dozen cars stand between the lines, some of them the wrong way round.
+  const kinds=['car','suv','car','cab'],bays=[[0,1],[0,2],[0,5],[0,14],[1,3],[1,9],[1,10],[2,6],[2,17],[3,2],[3,12],[3,13]]
+  bays.forEach(([row,bay],i)=>kit.vehicle(kinds[i%4],x0+9.5+bay*3,[z0+3,z-3,z+3,z1-3][row],i%5===2?0:Math.PI))
 }
 
 export function stadium(kit){

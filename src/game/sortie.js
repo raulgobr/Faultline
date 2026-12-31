@@ -216,7 +216,7 @@ export function wound(response,u,p,amount,dir){
   u.spin=(u.stick.roll<0?-1:1)*(1.5+response.rng()*1.4)
   arena.emit('blast',u.p.clone(),4.5,dir)
 }
-function plunge(response,u,dt){
+export function plunge(response,u,dt){
   const {arena}=response,t=arena.time,age=t-u.failureAt
   f.copy(u.v).normalize()
   u.top.applyAxisAngle(f,u.spin*Math.min(1,age*1.5)*dt)
@@ -251,7 +251,7 @@ function breakUp(arena,u,dir,speed,out){
 // Whoever brought it down answers for the damage where it lands. A healthy jet
 // that flies into something has only itself to blame, unless the player holds
 // or has thrown what it hit.
-function crash(response,u,wall,sea){
+export function crash(response,u,wall,sea){
   const {arena}=response,dir=f.copy(u.v).normalize().clone(),p=(wall?.p??sea??u.p).clone()
   const speed=u.v.length(),out=wall?.normal?.lengthSq()>.1?wall.normal:UP
   const obstacle=wall?.obj,struck=obstacle&&(obstacle===arena.held||obstacle.thrown>0)

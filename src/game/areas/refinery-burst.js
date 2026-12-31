@@ -17,7 +17,10 @@ export function tearOpen(arena,v){
   else if(v.kind==='gas')openSphere(arena,structures,v)
   else if(v.kind==='bell')openBell(structures,v)
   else if(v.kind==='ship')sink(arena,v)
-  else throwOff(arena,v.m,push(arena,v))
+  else{
+    throwOff(arena,v.m,push(arena,v))
+    char(arena,v.m,v.kind==='column'||v.kind==='reactor'?.4:1)   // tall ones burn at the foot
+  }
   tell(structures,v.s)
 }
 // A member comes loose in one piece, without the splinters of a hit, and gets a
@@ -28,6 +31,15 @@ function throwOff(arena,m,speed,turn=null){
   if(!body||speed.lengthSq()<1)return
   body.setLinvel(speed,true)
   if(turn)body.setAngvel(turn,true)
+}
+// What flew out of the fire is black, and its lamps are out. A falling piece has
+// copies of its parts, so nothing that still stands changes with it.
+const sooty=(color,k)=>[16,8,0].reduce((sum,bit)=>sum|Math.round((color>>bit&255)*(1-k)+26*k)<<bit,0)
+function char(arena,m,k=1){
+  for(const a of m.wreck?.parts??[]){
+    a.color=sooty(a.color,arena.range(.62,.9)*k)
+    if(a.mat===M.GLOW)a.mat=M.METAL
+  }
 }
 // Bullets and wagons fly, a column only gives way at its foot.
 function push(arena,v){
@@ -50,15 +62,18 @@ function openTank(arena,structures,v){
     if(k===0||k===Math.ceil(walls.length/2))gone.push(i)
   })
   for(const m of v.skin)if(m.standing&&!flying.includes(m)&&m!==roof)structures.dismount(m)
-  for(const m of flying){
-    dir.copy(m.p).sub(v.p).setY(0).normalize()
-    throwOff(arena,m,dir.clone().multiplyScalar(arena.range(9,14)).setY(arena.range(4,8)),spin.crossVectors(UP,dir).multiplyScalar(arena.range(.9,1.8)).clone())
-  }
-  if(roof?.standing){
+  // The roof first: with the next plate that leaves it would just drop.
+  if(roof&&(roof.standing||roof.wreck)){
     // It rolls over in the air and comes down beside its tank, leaning on the rim
     // or flat on its back.
     const a=arena.range(0,TAU),high=Math.max(14,25-v.r*.45),far=(v.r*arena.range(1.15,1.9)+4)/(high*.2)
     throwOff(arena,roof,vec(Math.cos(a)*far,high,Math.sin(a)*far),vec(Math.sin(a),.12,-Math.cos(a)).multiplyScalar(-arena.range(.75,1.7)))
+    char(arena,roof)
+  }
+  for(const m of flying){
+    dir.copy(m.p).sub(v.p).setY(0).normalize()
+    throwOff(arena,m,dir.clone().multiplyScalar(arena.range(9,14)).setY(arena.range(4,8)),spin.crossVectors(UP,dir).multiplyScalar(arena.range(.9,1.8)).clone())
+    char(arena,m)
   }
   v.gaps=v.r>8?gone:gone.slice(0,1)
 }

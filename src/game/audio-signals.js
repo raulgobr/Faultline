@@ -1,7 +1,8 @@
 
 // Messages to the player: a job begins, is done or has failed, something was
 // bought, a banner appears. Short and dry, so that they read as the player's own
-// equipment and not as part of the city. The music has files of its own.
+// equipment and not as part of the city. The band has a piece of its own for the
+// end of a job. While it plays (`s.band`), only a thud marks the moment.
 
 const message={family:'message',at:'ui',sources:5,most:2,fade:.4,weight:3,loud:()=>.4}
 // They share a family: the banner of a mission is silent beside its jingle.
@@ -20,12 +21,14 @@ export const signals={
   }},
   missionWon:{...message,gate:.5,sources:9,play(s){
     low(s,0,.15)
+    if(s.band)return
     tone(s,523.3,0,.07)
     tone(s,659.3,.13,.07)
     tone(s,784,.26,.07)
     tone(s,1046.5,.39,.34,.095)
   }},
   missionLost:{...message,gate:.5,sources:7,play(s){
+    if(s.band)return low(s,0,.18)
     tone(s,392,0,.13)
     tone(s,311.1,.22,.13)
     tone(s,233.1,.44,.42,.1)
@@ -35,8 +38,8 @@ export const signals={
   upgrade:{...message,gate:.12,sources:7,play(s){
     s.take('hatch',{level:.2,rate:1.8})
     s.take('pump',{level:.18,rate:1.25,at:.05})
-    tone(s,880,.2,.05,.1)
-    tone(s,1318.5,.29,.16,.11)
+    tone(s,880,.2,.05,.065)
+    tone(s,1318.5,.29,.16,.075)
   }},
   // `obj.tone` says what kind of news it is.
   notice:{...message,gate:.6,sources:4,weight:1.6,loud:()=>.25,play(s){

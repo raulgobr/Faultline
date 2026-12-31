@@ -134,3 +134,30 @@ test('each petrol station that burns down is news once, and a city without any i
   assert.deepEqual(watch(guide,run,2,3).news,['Petrol station destroyed'])
   assert.deepEqual(watch(new Guide(()=>null),scene(),1).news,[])
 })
+
+// A city with a career. `more` goes into the career.
+function town(more,{mode='free',run=null}={}){
+  const made=scene()
+  Object.assign(made.arena,{career:{points:0,owned:{},missions:{},...more},missions:{run},score:{mode}})
+  return made
+}
+const upgrades=/upgrade: press I/,missions=/Missions are waiting: press O/
+
+test('enough points for the first upgrade are news once, not for somebody who has bought one',()=>{
+  const guide=new Guide(()=>null),poor=town({points:2999})
+  assert.deepEqual(watch(guide,poor,2).news,[])
+  poor.arena.career.points=3000
+  const {news}=watch(guide,poor,5,2)
+  assert.ok(news.length===1&&upgrades.test(news[0]))
+  assert.deepEqual(watch(new Guide(()=>null),town({points:9000,owned:{armor:1}}),5).news,[])
+})
+
+test('missions are mentioned after a while, unless one runs, was done, or the clock ticks',()=>{
+  const lines=made=>watch(new Guide(()=>null),made,90).news
+  const [line,...others]=lines(town({}))
+  assert.ok(missions.test(line)&&!others.length)
+  assert.deepEqual(watch(new Guide(()=>null),town({}),60).news,[])
+  assert.deepEqual(lines(town({},{run:{}})),[])
+  assert.deepEqual(lines(town({missions:{convoy:{medal:1}}})),[])
+  assert.deepEqual(lines(town({points:9000},{mode:'rush'})),[])
+})

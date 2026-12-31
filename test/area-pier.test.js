@@ -8,6 +8,7 @@ import {TrafficGrid,traffic} from '../src/game/traffic.js'
 import {district} from '../src/game/district.js'
 import {AREAS} from '../src/game/world.js'
 import {ID,PITCH,rot,seeded,vec} from '../src/game/common.js'
+import {createSystems,hearSystems} from '../src/game/systems.js'
 import {createRides} from '../src/game/areas/pier-rides.js'
 import {PRICE,HUB} from '../src/game/areas/pier-wheel.js'
 import {Roll} from '../src/game/areas/pier-roll.js'
@@ -207,4 +208,47 @@ test('where a span is missing the train flies off, once',t=>{
   assert.ok(cars.length===4&&cars.every(o=>o.body.linvel().x**2+o.body.linvel().z**2>9),'they stand still')
   run(5)
   assert.equal(count('trainDerail'),1)
+})
+
+test('when the post of the carousel goes, its horses come loose once',t=>{
+  const plan=city.rides.spinners.find(o=>o.kind==='carousel')
+  const {a,system,run,cut,count}=scene(t,{rides:{spinners:[plan],defs:[plan.def]}}),[ride]=system.spinners
+  run(3)
+  assert.ok(!ride.gone&&ride.speed>0&&a.rubble.size===0)
+  cut.add('column')
+  run(1)
+  const horses=[...a.rubble].filter(o=>o.ride)
+  assert.ok(ride.gone&&horses.length===7,`${horses.length} horses`)
+  run(3)
+  assert.ok(count('steelBreak')===1&&horses.every(o=>o.p.y>0&&o.p.distanceTo(ride.p)<25))
+})
+
+// The finished district with everything that belongs to it.
+test('in the real city a broken leg drops the wheel on its side, and it rolls over what is in its way',t=>{
+  let a=null
+  const events=[],player={craft:null,eye:vec(600,1.7,352),dir:vec(0,0,1)}
+  a=new Arena('free',(kind,p,size,dir,obj)=>{events.push(kind);if(a?.listeners)hearSystems(a,kind,p,size,dir,obj)},false,{areas:['pier']})
+  t.after(()=>a.dispose())
+  createSystems(a,player)
+  const {wheel}=a.rides,input={origin:player.eye,dir:player.dir},step=a.rides.step.bind(a.rides)
+  let spent=0,steps=0
+  a.rides.step=x=>{const from=performance.now();step(x);spent+=performance.now()-from;steps++}
+  const run=(seconds,until=()=>false)=>{for(let i=0;i<Math.round(seconds/dt)&&!until();i++)a.step(dt,input)}
+  const cost=()=>{const ms=spent/steps;spent=steps=0;return ms}
+  run(2)
+  const quiet=cost()
+  assert.ok(!wheel.loose,'it falls without a reason')
+  const frame=a.structures.list.find(s=>s.name==='Wheel frames'),leg=frame.ids.get('legB1')
+  a.structures.strike(leg,1000,leg.p.clone(),vec(0,0,1))
+  run(1.2)
+  assert.ok(wheel.loose&&wheel.roll.lean>0,'it does not lean to the broken frame')
+  // Something heavy in its way, to see that nothing real stops it or throws.
+  const stand=a.objects.filter(o=>!o.active&&o.p.x>554&&o.p.x<566&&o.p.z<370&&o.p.z>300).length
+  cost()
+  run(9)
+  const rolling=cost()
+  t.diagnostic(`rides: ${quiet.toFixed(3)} ms a step while it turns, ${rolling.toFixed(3)} ms while it rolls; ${stand} things in its way`)
+  assert.ok(wheel.p.z<340,`only at ${wheel.p.z.toFixed(0)}`)
+  assert.ok(wheel.tubs.some(o=>!o.on)&&events.includes('notice'))
+  assert.ok(quiet<.5&&rolling<4)
 })

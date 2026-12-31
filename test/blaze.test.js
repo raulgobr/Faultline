@@ -10,7 +10,7 @@ import {blast} from '../src/game/arena-blast.js'
 import {closeSystems,createSystems,hearSystems} from '../src/game/systems.js'
 import {H,seeded,suiteAddress,vec} from '../src/game/common.js'
 import {createBlaze} from '../src/game/blaze.js'
-import {BURN,OUT,SOAKED,MOST} from '../src/game/blaze-fire.js'
+import {BURN,OUT,SMOULDER,SOAKED,MOST} from '../src/game/blaze-fire.js'
 import {HEIGHT,WIDTH,lotOf} from '../src/game/blaze-soot.js'
 
 await Physics.ready()
@@ -98,9 +98,14 @@ test('burnt bays carry less, and the storey with them',()=>{
 
 test('the frame groans, then single floors drop, then a storey gives way',()=>{
   const b=house(6,6,20),s=stage([b])
+  const marks=()=>{const list=[];s.z.marks((p,text)=>list.push(text));return list.length}
   s.z.ignite(b,wall(b,2),1)
-  s.run(600,()=>b.failure)
+  s.run(60)
+  assert.equal(marks(),0)
+  let marked=Infinity
+  s.run(600,()=>{if(marks()&&marked===Infinity)marked=s.a.time;return b.failure})
   assert.ok(b.failure,'it stands for ever')
+  assert.ok(marked<s.a.time-8,'nobody was told to run')
   assert.ok(s.first('steelGroan')+30<s.first('floorCave'),'no warning')
   assert.ok(s.first('floorCave')+20<s.first('steelBreak'),'no floor dropped before the end')
   assert.ok(s.count('steelGroan')>=5)
@@ -179,6 +184,20 @@ test('a burst hydrant nearby leaves the crew with half the water',()=>{
   }
   const full=saved(false),half=saved(true)
   assert.ok(half>0&&half<=full*.7,`${half} and ${full} bays`)
+})
+
+test('the flood wave puts out what it covers and nothing above',()=>{
+  const b=house(5,5,10),s=stage([b]),fire=s.z.ignite(b,wall(b,1),1)
+  s.run(80)
+  const above=touched(fire).filter(o=>o.f>1).length
+  assert.ok(above>0&&touched(fire).some(o=>o.f===1))
+  s.a.flood={active:true,levelAt:()=>9}
+  s.run(2)
+  assert.equal(bays(fire,[BURN,SMOULDER]).filter(o=>o.f<2).length,0)
+  assert.ok(bays(fire,[SOAKED]).every(o=>o.f<2)&&touched(fire).filter(o=>o.f>1).length>=above)
+  s.a.flood.active=false
+  s.run(60)
+  assert.equal(bays(fire,[BURN,SMOULDER]).filter(o=>o.f<2).length,0,'wet rooms burn')
 })
 
 test('fire engines and the crowd hear of it while it burns',()=>{

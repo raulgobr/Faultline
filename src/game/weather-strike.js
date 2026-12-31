@@ -33,7 +33,8 @@ export class Strikes{
     this.player=player
     this.rng=seeded(4177)
     this.wait=5
-    this.age=Infinity
+    this.since=Infinity       // seconds from the last flash
+    this.age=Infinity         // the same while something of it can be seen
     // What the renderer draws: the channel from the cloud to the place that was
     // hit. `struck` is false for a flash inside the clouds, which has no foot.
     this.bolt={from:vec(),to:vec(),power:0,seed:0,age:Infinity,struck:false,count:0}
@@ -42,6 +43,7 @@ export class Strikes{
   }
   step(dt,weather){
     this.wait-=dt
+    this.since+=dt
     if(this.wait<=0){
       // The first flash waits until the clouds of the storm have come.
       this.wait=weather.storm<.8?4:this.next()
@@ -66,8 +68,18 @@ export class Strikes{
       this.arena.emit('thunder',e.p.clone(),e.size)
     }
   }
-  discharge(){
-    const {rng,arena}=this,within=rng()<.36,target=within?null:this.target()
+  // Lightning at the highest thing near a place that somebody has chosen, or
+  // nothing while the last flash is too fresh.
+  at(x,z){
+    if(this.since<GAP)return false
+    const target=highest(this.arena,x,z,()=>1)
+    if(!target)return false
+    this.wait=Math.max(this.wait,GAP)
+    this.discharge(target)
+    return true
+  }
+  discharge(chosen=null){
+    const {rng,arena}=this,within=!chosen&&rng()<.36,target=chosen??(within?null:this.target())
     const {bolt}=this
     if(target)this.channel(target.p)
     else this.sheet()
@@ -76,7 +88,7 @@ export class Strikes{
     bolt.seed=1+Math.floor(rng()*9973)
     bolt.count++
     bolt.power=target?clamp(1.12-far/900,.42,1):clamp(.6-far/3200,.24,.5)
-    this.age=bolt.age=0
+    this.age=this.since=bolt.age=0
     this.echo(at.lerpVectors(bolt.to,bolt.from,target?.2:.5),far,target?1:.6)
     if(!target)return
     arena.emit('lightning',bolt.to.clone(),bolt.power,null,bolt)

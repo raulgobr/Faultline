@@ -116,6 +116,7 @@ function controls(page,width,height){
   return {
     async open(url){await page.goto(url,{waitUntil:'commit'});await measure()},
     evaluate:(fn,arg)=>page.evaluate(fn,arg),
+    resize:(width,height)=>page.setViewportSize({width,height}),
     keyDown:code=>page.keyboard.down(code),
     keyUp:code=>page.keyboard.up(code),
     async moveTo(x,y){await page.mouse.move(x,y);base={x,y}},
