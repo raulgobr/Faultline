@@ -12,7 +12,7 @@ import {recoverContact} from './outcomes.js'
 import {Occupants} from './occupants.js'
 import {Sightlines} from './occlusion.js'
 import {pavement,fillSidewalks,quayLoops,overlaps,playerPath} from './crowd-routing.js'
-import {captureWalk,propel,turnTo,stepOn,underWay} from './crowd-motion.js'
+import {captureWalk,propel,turnTo,stepOn,coast,underWay} from './crowd-motion.js'
 import {refreshBins,refreshLoose,avoid,constrain} from './crowd-avoid.js'
 import {RoadView} from './crowd-traffic.js'
 import {updatePiles,buried,skirtPile,streetLevel} from './crowd-piles.js'
@@ -433,6 +433,7 @@ export class CrowdSim{
       a.v.y-=9.81*dt
       p.addScaledVector(a.v,dt)
       this.land(a)
+      coast(a,dt)
       return
     }
     if(a.down>0)rise(this,a,dt)

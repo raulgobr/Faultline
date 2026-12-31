@@ -6,7 +6,8 @@ import {manner} from '../src/game/crowd-manner.js'
 import {displayWalk} from '../src/game/crowd-motion.js'
 import {outfit} from '../src/game/crowd-outfit.js'
 import {MOOD} from '../src/game/crowd-mood.js'
-import {dt,person,tick,joints,angles,contact,edge,NAMES} from './helpers/gait.js'
+import {fright} from '../src/game/crowd-fright.js'
+import {dt,person,tick,fly,joints,angles,contact,edge,NAMES} from './helpers/gait.js'
 
 const north=(v,x=0)=>vec(x,0,v)
 const still=vec()
@@ -182,6 +183,7 @@ function jerk(a,frames,each){
     const now=joints(a),rel=now.list.map(p=>p.clone().sub(a.p))
     if(a1&&a2)rel.forEach((p,k)=>{
       const d=p.clone().sub(a1[k]).sub(a1[k]).add(a2[k]).length()
+      assert.ok(d>=0,`${NAMES[k]} is somewhere in frame ${i}`)
       if(d>most){most=d;which=`${NAMES[k]} in frame ${i}`}
     })
     a2=a1;a1=rel
@@ -240,17 +242,40 @@ test('GAIT-12 whoever trips lands on the hands, comes up on all fours and stands
 })
 test('GAIT-13 somebody far away is drawn from their own state, also as the very first person',async()=>{
   // A copy of the module in which nobody has been drawn yet.
-  const {stance,headTurn}=await import('../src/game/crowd-pose.js?first')
+  const pose=await import('../src/game/crowd-pose.js?first'),{stance,headTurn,leg,arm}=pose
   const latest={alpha:1},draw=(a,far)=>{
-    const look=outfit(a.style,a.role)
-    stance(a,displayWalk(a,latest,dt),look,far)
-    const {gaze,nod}=headTurn(a,look)
-    return {gaze,nod}
+    const look=outfit(a.style,a.role),shown=displayWalk(a,latest,dt,far?2:0),g=stance(a,shown,look,far),list=[]
+    const {gaze,nod,cant}=headTurn(a,look)
+    for(const s of [-1,1]){
+      leg(s,shown,1)
+      arm(s,a,shown.face,a.p,1,a.style.width)
+      for(const name of ['hipJoint','knee','ankle','shoulder','elbow','wrist'])list.push(...pose[name].toArray())
+      list.push(pose.sole.pitch,pose.sole.turn)
+    }
+    return [g,[gaze,nod,cant,g.hip,g.shift,g.headX,g.headY,g.headZ,...list]]
   }
-  const walker=person(),fallen=person({seed:9,down:2.4,panic:20,nod:.8,jolt:9.8,joltX:1,joltZ:0,turn:1})
+  const walker=person({speed:1.4,phase:1.1}),fallen=person({seed:9,down:2.4,panic:20,nod:.8,jolt:9.8,joltX:1,joltZ:0,turn:1,speed:3,phase:2.9})
   fallen.fell=fallen.clock.now-.3
-  const first=draw(walker,true)
-  assert.ok(Number.isFinite(first.gaze)&&Number.isFinite(first.nod))
-  draw(fallen,false)
-  assert.deepEqual(draw(walker,true),first,'nothing is left of the one who was drawn before')
+  const [,first]=draw(walker,true)
+  assert.ok(first.every(Number.isFinite))
+  // Whatever the last one has left behind would show in every sum.
+  const [g]=draw(fallen,false),calm={...fright}
+  for(const o of [g,fright])for(const k in o)if(typeof o[k]==='number')o[k]=NaN
+  const [,again]=draw(walker,true)
+  Object.assign(fright,calm)
+  assert.deepEqual(again,first,'nothing is left of the one who was drawn before')
+})
+test('GAIT-14 a run ends in the air and starts again on the ground, without a jump of the body or the feet',()=>{
+  for(const [seed,speed] of [[2,1.4],[5,4.8],[9,4.8],[14,1.4]])for(const start of [140,150,160,170]){
+    const a=person({seed})
+    let flights=0
+    const {most,which}=jerk(a,260,i=>{
+      if(i===start)Object.assign(a,{airborne:true,v:vec(0,3.2,2)})
+      a.recover=Math.max(0,a.recover-dt)
+      if(a.airborne){flights++;fly(a)}else tick(a,north(speed))
+    })
+    assert.ok(flights>30&&!a.airborne)
+    // Whoever is blown off the feet in a sprint throws up the arms.
+    assert.ok(most<(which.startsWith('wrist')?.13:.1),`${(most*1000).toFixed(0)} mm: ${which}, person ${seed}`)
+  }
 })
