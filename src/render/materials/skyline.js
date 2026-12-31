@@ -111,7 +111,7 @@ void farCabin(inout Surface s){
   s.albedo=mix(s.albedo,vec3(.025,.03,.033),glass);
   s.rough=mix(s.rough,.08,glass);
   s.f0=mix(.04,.06,glass);
-  s.emit+=vec3(1.,.70,.40)*(glass*on*(.05+.55*clamp(climate.x*.9+climate.y*.6,0.,1.)));
+  s.emit+=vec3(1.,.70,.40)*(glass*on*(.05+.55*lampLevel()*clamp(climate.x*.9+climate.y*.6,0.,1.)));
 }
 // What a fire leaves of a boat: soot in clouds, rust where the paint fell off.
 void farBurnt(inout Surface s,float lot){
@@ -266,12 +266,16 @@ void skylineSurface(inout Surface s){
   // Lamps. Offices light whole runs of a floor, flats single rooms.
   float dusk=clamp(climate.x*.95+climate.y*.62,0.,1.);
   float share=mix(.05,style==3.||style==4.?.34:.46,dusk)*(.55+.9*own.z);
+  // Far away single windows melt into one grey. At night a few larger patches
+  // keep their own share, so a tower still glitters.
+  float still=nightTime(),patch_=hash12(floor(cell/vec2(5.,3.))+key+1.7);
+  share=mix(share,share*mix(.62,.18+1.5*patch_*patch_*patch_,1.-suiteDetail),still);
   float roll=style==3.||style==4.?pane:.62*suite+.38*worked;
   float on=mix(share,smoothstep(-.03,.03,share-roll*mix(1.,.86,dusk)),style==3.||style==4.?detail:suiteDetail);
   vec3 lamp=mix(vec3(1.,.63,.30),vec3(.92,.94,.90),(style==3.||style==4.?.15:.75)*own.w);
   float glow=(.35+.65*pane)*(1.-.55*drawn)*mix(.10,mix(.66,.62,climate.y),dusk);
-  s.emit+=lamp*(on*glow*glass);
+  s.emit+=lamp*(on*glow*glass*mix(1.,.55,still)*mains(w.xz));
   // Some towers floodlight their crowns at dusk.
-  if(style==2.&&own.y>.45&&crowned)s.emit+=vec3(1.,.72,.42)*base*(climate.x*.55*(1.-glass)*exp(-under*.09));
+  if(style==2.&&own.y>.45&&crowned)s.emit+=vec3(1.,.72,.42)*base*(climate.x*.55*lampLevel()*mains(w.xz)*(1.-glass)*exp(-under*.09));
 }
 `
