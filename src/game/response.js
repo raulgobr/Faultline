@@ -485,8 +485,9 @@ export class Response {
   // One search per step at most. Ambulances, engines and the regular units
   // take turns.
   reinforcements(){
-    const t=this.arena.time
-    this.searched=!this.searched&&(this.medics.call(t)||this.callEngine(t))
+    // Nobody drives into a flooded city. Helicopters keep coming.
+    const t=this.arena.time,flooded=!!this.arena.flood?.active
+    this.searched=!this.searched&&!flooded&&(this.medics.call(t)||this.callEngine(t))
     if(this.searched)return
     const early=!!this.pending&&this.advance-t<headstart(this.arena)&&!!this.arena.bridges?.length
     const level=this.level+(early?1:0)
@@ -504,8 +505,7 @@ export class Response {
     if(total>=waves[level].length)return
     for(const [kind,count] of complements[level]){
       if(early&&AIR[kind]||kind==='truck'&&!roomForSquad(this.arena.crowd))continue
-      // Nobody drives into a flooded city. Helicopters keep coming.
-      if(this.arena.flood?.active&&!AIR[kind])continue
+      if(flooded&&!AIR[kind])continue
       const lead=this.arena.bridges?.length&&!AIR[kind]?headstart(this.arena):0
       if(active[kind]<count&&!(t<this.reserve[kind]-lead))eligible.push(kind)
     }
