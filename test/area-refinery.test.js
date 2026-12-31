@@ -4,13 +4,15 @@ import {Physics} from '../src/game/physics.js'
 import {Arena} from '../src/game/arena.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
 import {district} from '../src/game/district.js'
-import {netOf} from '../src/game/areas/plots.js'
 import {AREAS} from '../src/game/world.js'
-import {rot,seeded,vec} from '../src/game/common.js'
+import {TAU,rot,seeded,vec} from '../src/game/common.js'
+import {courseAt,courses,outerCourses} from '../src/game/boats.js'
 import {buildStructure} from '../src/game/steelwork-model.js'
 import {COLD,GONE,MOST,PAUSE,createRefinery} from '../src/game/areas/refinery-fire.js'
 import {FARM} from '../src/game/areas/refinery-plan.js'
 import {refinery} from '../src/game/areas/refinery.js'
+import {RUNS} from '../src/game/areas/refinery-shapes.js'
+import {MAT} from '../src/game/common.js'
 
 const area=AREAS.find(a=>a.id==='refinery'),origin=vec(-440,40,560),dir=vec(-.6,-.1,-.7).normalize()
 // Milliseconds of this thread. Those of the process would count the collector and
@@ -48,6 +50,13 @@ function city(){
   return {arena,blasts,run,vessel,pierce}
 }
 
+// Where the hulls of a structure are: middle, half widths and lower edge.
+const footprints=s=>s.members.flatMap(m=>(m.hulls??[]).map(h=>{
+  const q=rot(0,s.yaw??0),p=h.p.clone().applyQuaternion(q),turned=q.multiply(h.q??rot(0,0))
+  const reach=n=>[vec(h.s.x),vec(0,h.s.y),vec(0,0,h.s.z)].reduce((sum,a)=>sum+Math.abs(a.applyQuaternion(turned)[n]),0)*.5
+  return {id:s.name+'/'+m.id,x:s.x+p.x,z:s.z+p.z,rx:reach('x'),rz:reach('z'),low:p.y-reach('y')}
+}))
+
 test('Cinder Point stays within the budget of a district and is built quickly',t=>{
   works()
   // The builder alone, on the ground that the city offers to tests.
@@ -65,21 +74,30 @@ test('Cinder Point stays within the budget of a district and is built quickly',t
 })
 
 test('nothing of the refinery stands on a street or hangs low over one',()=>{
-  const net=netOf(area.land),low=5.4,bad=[]
+  const low=5.4,bad=[]
   // Metres that a box reaches into the roadway of any street of the district.
   const onStreet=(x,z,rx,rz)=>area.streets.some(([axis,line,from,to])=>{
     const across=axis?z:x,along=axis?x:z,r=axis?rz:rx,long=axis?rx:rz
     return Math.abs(across-line*56)<7.4+r&&along+long>from*56-7.4&&along-long<to*56+7.4
   })
-  for(const s of works().structures)for(const m of s.members)for(const h of m.hulls??[]){
-    const q=rot(0,s.yaw??0),p=h.p.clone().applyQuaternion(q),turned=q.multiply(h.q??rot(0,0))
-    const reach=n=>[vec(h.s.x),vec(0,h.s.y),vec(0,0,h.s.z)].reduce((sum,a)=>sum+Math.abs(a.applyQuaternion(turned)[n]),0)*.5
-    if(p.y-reach('y')<low&&onStreet(s.x+p.x,s.z+p.z,reach('x'),reach('z')))bad.push(s.name+'/'+m.id)
-  }
+  for(const b of works().structures.flatMap(footprints))if(b.low<low&&onStreet(b.x,b.z,b.rx,b.rz))bad.push(b.id)
   for(const b of works().towers)if(b.area==='refinery'&&onStreet(b.x,b.z,b.w*.5,b.d*.5))bad.push('tower '+b.x+' '+b.z)
   for(const o of works().props)if(o.p.x<-440&&o.kind!=='lamp'&&onStreet(o.p.x,o.p.z,.2,.2))bad.push(o.kind+' '+o.p.x.toFixed(0)+' '+o.p.z.toFixed(0))
-  assert.ok(net)
   assert.deepEqual(bad,[])
+})
+
+test('no boat of the harbour touches the jetties or the ship that loads there',()=>{
+  const piers=works().structures.filter(s=>/Jetty|Coaster/.test(s.name)).flatMap(footprints),at=[0,0,0,0],bad=new Set()
+  assert.ok(piers.length>10)
+  for(const c of [...courses,...outerCourses])for(let i=0;i<240;i++){
+    courseAt(c,TAU/c.rate*i/240,at)
+    const speed=Math.hypot(at[2],at[3])
+    for(let along=-c.half[0];along<=c.half[0];along+=c.half[0]/3){
+      const x=at[0]+at[2]/speed*along,z=at[1]+at[3]/speed*along,room=c.half[1]+2
+      for(const b of piers)if(Math.abs(b.x-x)<b.rx+room&&Math.abs(b.z-z)<b.rz+room)bad.add(c.kind+' '+b.id)
+    }
+  }
+  assert.deepEqual([...bad],[])
 })
 
 test('towers, tanks and columns do not stand in each other',()=>{
@@ -93,6 +111,19 @@ test('towers, tanks and columns do not stand in each other',()=>{
     const [a,ax,az,aw,ad]=boxes[i],[b,bx,bz,bw,bd]=boxes[j]
     assert.ok(Math.abs(ax-bx)>aw+bw||Math.abs(az-bz)>ad+bd,`${a} and ${b}`)
   }
+})
+
+test('only the walls of the tanks ask the metal for runs of rust, each for its own',()=>{
+  const {structures,towers,props,fixed}=works(),rusty=a=>a.mat===MAT.METAL&&a.param>=RUNS,walls=[]
+  for(const s of structures)for(const m of s.members)for(const a of m.parts)if(rusty(a)){
+    assert.ok(/^(t\d|d\d)?wall\d$/.test(m.id),s.name+'/'+m.id)
+    walls.push(a.param)
+  }
+  assert.ok(walls.length>80)
+  assert.ok(walls.every(n=>n%1>.2&&n%1<.96),'the fraction is the amount of rust')
+  assert.ok(new Set(walls.map(Math.floor)).size>walls.length*.9,'no two walls look the same')
+  assert.ok(!fixed.some(rusty)&&!props.some(o=>o.parts.some(rusty)))
+  assert.ok(!towers.some(b=>b.rows.some(r=>r.tiles.some(t=>t.parts.some(rusty)))))
 })
 
 test('the places of the refinery have names for the map and the missions',()=>{
@@ -137,6 +168,8 @@ test('a broken tank burns first, then goes up and leaves torn plates in its bund
   assert.ok(tank.skin.every(m=>!m.standing),'nothing of the whole tank is left standing')
   const ruin=arena.structures.list.find(s=>s.name==='Burnt tank')
   assert.ok(ruin&&ruin.members.filter(m=>m.standing).length>=4,'its plates stand around the floor')
+  const top=a=>a.p.y+a.s.y*.5,ring=works().fixed.filter(a=>Math.hypot(a.p.x-tank.p.x,a.p.z-tank.p.z)<1).map(top)
+  assert.ok(ring.length&&top(ruin.members.find(m=>m.id==='floor').parts[0])>Math.max(...ring)+.02,'soot covers the ring of concrete')
   const bright=p=>Math.max(p.color>>16,p.color>>8&255,p.color&255),roof=tank.skin.find(m=>m.id.endsWith('roof'))
   assert.ok(roof.wreck?.body.linvel().y>8,'the roof flies')
   assert.ok(Math.max(...roof.wreck.parts.map(bright))<130,'and it is black')
