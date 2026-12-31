@@ -1,5 +1,6 @@
 import {frameBlock,lightBlock,mathGLSL} from './glsl.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL} from './modules.js'
+import {beamGLSL} from './light-beams.js'
 import {lampFieldGLSL} from './lamp-field.js'
 import {coverGLSL} from './rain-cover.js'
 
@@ -18,7 +19,7 @@ export const SPLASHES=LATTICES.reduce((sum,[,n])=>sum+n*n,0)
 
 const f=v=>Number.isInteger(v)?v+'.':String(v)
 // Everything that a vertex needs to know how bright a drop at some place is.
-export const rainLightGLSL=frameBlock+lightBlock+mathGLSL+environmentGLSL+cityLightGLSL+lampFieldGLSL+coverGLSL+`
+export const rainLightGLSL=frameBlock+lightBlock+mathGLSL+environmentGLSL+cityLightGLSL+lampFieldGLSL+beamGLSL+coverGLSL+`
 uniform vec4 rainfall;        // rain, gust, storm, light of a flash in the air
 // What a drop shows: the light of everything around it, and above all of what
 // stands behind it as seen from here. That is why rain shines around a lamp.
@@ -29,7 +30,10 @@ vec3 dropLight(vec3 p){
     vec3 d=lightPlace[i].xyz-p;
     float d2=dot(d,d),r=lightPlace[i].w;
     if(d2>r*r)continue;
-    c+=lightPower[i].rgb*(sq(1.-sq(d2/(r*r)))/(d2+.6)*throughDrop(dot(way,d)*inversesqrt(max(d2,1e-4))));
+    vec3 L=d*inversesqrt(max(d2,1e-4));
+    // Head lamps and searchlights show the drops in their cone and no others.
+    float seen=i<lightCount.z?1.:lightCone(i,L);
+    if(seen>0.)c+=lightPower[i].rgb*(seen*sq(1.-sq(d2/(r*r)))/(d2+.6)*throughDrop(dot(way,L)));
   }
   if(hour.x>0.)for(int i=0;i<LAMPS_PER_CELL;i++){
     vec3 lamp,power;
