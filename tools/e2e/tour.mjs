@@ -26,7 +26,7 @@ const here=dirname(fileURLToPath(import.meta.url))
 const openers={firefox:openFirefox,chrome:openChrome}
 // Seconds of the city that a chapter may take. A slow machine only needs more
 // time by the clock. Whoever comes from outside first drives half a kilometre.
-const longest=60,longer={army:110,ambulance:110,hijack:110,bridges:90}
+const longest=60,longer={army:110,ambulance:160,hijack:110,bridges:90,people:90}
 const together=2 // browsers at a time
 // Each script is a call of its own. Without the semicolon they would be one.
 const probe=()=>['tour-probe.js','probe.js'].map(name=>readFileSync(join(here,name),'utf8')).join(';\n')

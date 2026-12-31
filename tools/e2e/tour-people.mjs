@@ -33,6 +33,7 @@ export const target=id=>{
 const bodies=ids=>__tour.run().arena.crowd.people.filter(a=>a.dead&&ids.includes(a.id))
   .map(a=>({...__tour.person(a),coat:a.style?.coat}))
 const alive=id=>!!__tour.run().arena.crowd.people.find(a=>a.id===id&&!a.dead)
+const hurt=id=>!!__tour.run().arena.crowd.people.find(a=>a.id===id&&!a.dead&&a.injury)
 // The busiest pavement of the middle island.
 export const crowdSpot=()=>{
   const {people}=__tour.run().arena.crowd,open=people.filter(a=>!a.dead&&!a.indoor&&a.role==='civilian'&&a.p.y<1)
@@ -56,22 +57,19 @@ async function attack(stage,slot){
   await hands.equip(slot)
   let [who]=await stage.ask(around,40),tries=0
   if(!who)return {why:'nobody within 40 m'}
-  const {time}=await stage.state(),end=time+(blade?11:9)
-  const after=(near,seconds,pitch=0)=>hands.walkTo(()=>stage.ask(chest,who.id),{near,seconds,pitch,keys:['ShiftLeft','KeyW']})
-  if(blade)await after(1.45,6)
-  else if(who.d>20)await after(16,4)
+  const {time}=await stage.state(),end=time+(blade?13:9)
   const turnTo=async reach=>{
     const [next]=await stage.ask(around,reach)
     if(next)who=next
   }
+  if(!blade&&who.d>20)await after(stage,who.id,16,4)
   while((await stage.ask(alive,who.id))&&(await stage.state()).time<end){
     if(blade){
-      // They leap aside or run. Whoever is nearest now is next.
-      await turnTo(5)
-      if(!await hands.follow(chest,who.id))break
+      // They leap aside or run. Whoever is nearest now is next, unless this one
+      // is wounded already.
+      if(tries&&!await stage.ask(hurt,who.id))await turnTo(5)
       tries++
-      // An axe needs half a second to come down. Stay on their heels with it.
-      await hands.fire(slot===7?700:300,()=>after(.9,slot===7?1.2:.9,-.2))
+      await strike(stage,who.id,slot===7?1.2:.6)
       await stage.wait(.3)
       continue
     }
@@ -90,13 +88,49 @@ async function attack(stage,slot){
   }
   return await stage.ask(alive,who.id)?{why:tries+' tries'}:who
 }
+// Whoever sprints up to somebody ends up behind them, so the last metres are run.
+async function after(stage,id,near,seconds){
+  const goal=()=>stage.ask(chest,id),{hands}=stage
+  await hands.walkTo(goal,{near:Math.max(near,4),seconds,pitch:-.2,keys:['ShiftLeft','KeyW']})
+  await hands.walkTo(goal,{near,seconds,pitch:-.2})
+}
+// One blow, once somebody is within reach. An axe needs half a second to come
+// down. Until then stay on their heels and turn with them, or it comes down beside
+// whoever leaps away. The wounded are struck where they lie.
+async function strike(stage,id,seconds){
+  const {hands}=stage,near=await stage.ask(hurt,id)?.8:1.2
+  const turn=async()=>await hands.follow(target,id)??await hands.follow(chest,id)
+  await after(stage,id,near,4)
+  if(await turn())await hands.fire(0,async()=>{
+    const {time}=await stage.state()
+    while((await stage.state()).time<time+seconds&&await turn())await after(stage,id,near,.2)
+  })
+}
 async function trail(stage,id){
   await stage.wait(.05)
   for(let i=0;i<4;i++)await stage.hands.follow(target,id)
 }
 
+// Blood on the ground between the place of the blow and the body: how many
+// stains, and where most of it lies in plain sight. The pool is under the body at
+// first, so what lies beside that counts more.
+export const stains=([a,b])=>{
+  const {arena,player:{eye}}=__tour.run(),x=b[0]-a[0],z=b[2]-a[2],l=x*x+z*z||1
+  const near=(arena.crowd.blood?.marks??[]).filter(({w,p})=>{
+    const k=Math.min(1,Math.max(0,((p.x-a[0])*x+(p.z-a[2])*z)/l))
+    return w>0&&Math.hypot(p.x-a[0]-x*k,p.z-a[2]-z*k)<2.5
+  })
+  const area=m=>near.reduce((sum,n)=>sum+(n.p.distanceTo(m.p)<.8?n.w*n.l:0),0)
+  const open=near.filter(({p})=>__tour.clear([eye.x,eye.y,eye.z],[p.x,p.y+.05,p.z])).sort((m,n)=>area(n)-area(m))
+  const most=open.find(({p})=>Math.hypot(p.x-b[0],p.z-b[2])>.6)??open[0]
+  return {count:near.length,most:most?[most.p.x,most.p.y,most.p.z]:null}
+}
+// How much of the middle of a picture is blood, in percent.
+const redness=image=>share(image,bloody,[.33,.3,.34,.36])*100
+
 export async function people(stage){
-  const {hands}=stage,{spot,most}=await stage.ask(crowdSpot),killed=[]
+  const {hands}=stage,{spot,most}=await stage.ask(crowdSpot),red=[]
+  const shoot=async label=>red.push(redness((await stage.shoot(label)).image))
   let first=null
   await hands.jumpTo(...spot)
   await stage.wait(1.2)
@@ -105,32 +139,27 @@ export async function people(stage){
   const slots=(await stage.ask(()=>__tour.run().arena.cooldowns.length))>8?[6,8,9,5]:[6,8,5]
   for(const slot of slots){
     let hit=await attack(stage,slot)
-    if(hit.why&&!(await stage.ask(around,40)).length){
-      // The street is empty by now. Go where the others are.
+    if(hit.why){
+      // They got away. Go where the others are.
       await hands.jumpTo(...(await stage.ask(crowdSpot)).spot)
       hit=await attack(stage,slot)
     }
-    if(!stage.check(!hit.why,'killed with the '+tools[slot],hit.why))continue
-    killed.push(hit.id)
-    if(killed.length===1){
-      first={time:(await stage.state()).time,eye:(await stage.state()).eye}
-      await stage.shoot('hit')
-      await lying(stage,hit)
-    }
+    if(!stage.check(!hit.why,'killed with the '+tools[slot],hit.why)||first)continue
+    const {time,eye}=await stage.state()
+    first={...hit,time,eye}
+    await stage.shoot('hit')
+    await lying(stage,first,shoot)
   }
   stage.must(first,'somebody was hit')
-  // Bodies used to vanish after twelve seconds. Far from the player they may.
-  await stage.until(s=>s.time>first.time+LASTING,LASTING,'')
-  if(stage.distance((await stage.state()).eye,first.eye)>40)return stage.note('too far away to see whether the first body stayed')
-  const [body]=await stage.ask(bodies,killed.slice(0,1))
-  if(!stage.check(body,'the first body is still there after '+LASTING+' s','gone'))return
-  await hands.equip(1)
-  await hands.walkTo(body.p,{near:4,seconds:6})
-  await hands.aim([body.p[0],body.p[1]+.12,body.p[2]],150)
-  await stage.shoot('later')
+  const body=await staying(stage,first,shoot)
+  if(!body)return
+  if(body.coat===RED)return stage.note('red clothes, blood not measured')
+  // The drops show at once, the pool only once it is larger than the body on it.
+  const {count}=await stage.ask(stains,[first.p,body.p]),best=Math.max(...red)
+  stage.check(best>.1,count+' stains of blood, up to '+best.toFixed(2)+' % of a picture',red.map(v=>v.toFixed(2)).join(' '))
 }
-// Stand over the body, look for blood, and see that it stays where it fell.
-async function lying(stage,{id,p}){
+// Stand over the body, and see that it stays where it fell.
+async function lying(stage,{id,p},shoot){
   const {hands}=stage
   await stage.wait(2.2)
   const [body]=await stage.ask(bodies,[id]),slot=(await stage.state()).weapon+1
@@ -141,39 +170,35 @@ async function lying(stage,{id,p}){
   if(stage.distance(eye,body.p)>3.4)await hands.walkTo(body.p,{near:2.4,seconds:5})
   await hands.aim([body.p[0],body.p[1]+.12,body.p[2]],150)
   await stage.wait(.5)
-  const {image}=await stage.shoot('body')
-  if(body.coat===RED)stage.note('red clothes, blood not measured')
-  else await blood(stage,[p,body.p],image)
+  await shoot('body')
   await stage.wait(5)
   const [later]=await stage.ask(bodies,[id])
   stage.check(later&&!later.airborne&&stage.distance(later.p,body.p)<1,'still there 7 s later',later?'moved '+stage.distance(later.p,body.p)+' m':'gone')
+  // Whoever is thrown, or staggers on, leaves some of the blood behind.
+  const {most}=await stage.ask(stains,[p,body.p])
+  if(most){
+    await hands.walkTo(most,{near:2,seconds:3})
+    await hands.aim(most,150)
+    await stage.wait(.4)
+    await shoot('blood')
+  }
   await hands.equip(slot)
 }
-
-// Blood on the ground between the place of the blow and the body: how many
-// stains, and where most of it lies in plain sight.
-export const stains=([a,b])=>{
-  const {arena,player:{eye}}=__tour.run(),x=b[0]-a[0],z=b[2]-a[2],l=x*x+z*z||1
-  const near=(arena.crowd.blood?.marks??[]).filter(({w,p})=>{
-    const k=Math.min(1,Math.max(0,((p.x-a[0])*x+(p.z-a[2])*z)/l))
-    return w>0&&Math.hypot(p.x-a[0]-x*k,p.z-a[2]-z*k)<2.5
-  })
-  const area=m=>near.reduce((sum,n)=>sum+(n.p.distanceTo(m.p)<.8?n.w*n.l:0),0)
-  const [most]=near.filter(({p})=>__tour.clear([eye.x,eye.y,eye.z],[p.x,p.y+.05,p.z])).sort((m,n)=>area(n)-area(m))
-  return {count:near.length,most:most?[most.p.x,most.p.y,most.p.z]:null}
-}
-// Whoever is thrown, or staggers on, leaves most of the blood behind. So look at
-// the body first, and then at the place with most of it.
-async function blood(stage,way,image){
-  const red=image=>share(image,bloody,[.33,.3,.34,.36])*100
-  const {count,most}=await stage.ask(stains,way)
-  let seen=red(image)
-  if(seen<=.1&&most){
-    await stage.hands.aim(most,150)
-    await stage.wait(.4)
-    seen=red((await stage.shoot('blood')).image)
+// Bodies used to vanish after twelve seconds. Far from the player they may.
+async function staying(stage,{id,time,eye},shoot){
+  const {hands}=stage
+  await stage.until(s=>s.time>time+LASTING,LASTING,'')
+  const [body]=await stage.ask(bodies,[id])
+  if(stage.distance((await stage.state()).eye,eye)>40){
+    stage.note('too far away to see whether the first body stayed')
+    return body
   }
-  stage.check(seen>.1||!most&&count>2,count+' stains of blood, '+seen.toFixed(2)+' % of the picture red',most?'':'none in sight')
+  if(!stage.check(body,'the first body is still there after '+LASTING+' s','gone'))return null
+  await hands.equip(1)
+  await hands.walkTo(body.p,{near:3,seconds:6})
+  await hands.aim([body.p[0],body.p[1]+.12,body.p[2]],150)
+  await shoot('later')
+  return body
 }
 
 // --- shotgun ------------------------------------------------------------------

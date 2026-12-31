@@ -214,9 +214,11 @@ export async function ambulance(stage){
   if(!stage.check(sent,'an ambulance is on its way at zero stars'))return
   const [first]=(await stage.ask(()=>__tour.firsts)).filter(u=>u.kind==='ambulance')
   stage.check(Math.abs(first.p[0])>236||Math.abs(first.p[2])>236,'it comes in from outside the city','first seen at '+first.p.map(Math.round))
-  const there=await step('there',45,u=>u.stopped)
-  if(!stage.check(there,'it stopped '+(there?Math.round(flat(there.p,spot)):0)+' m from them',
-    'now at '+(await stage.ask(ambulanceNow))?.p.map(Math.round)))return stage.note(times.join(', '))
+  // The free road takes 18 seconds, a way round something that blocks it up to a
+  // minute.
+  const there=await step('there',75,u=>u.stopped),now=await stage.ask(ambulanceNow)
+  if(!stage.check(there,'it stopped '+(there?Math.round(flat(there.p,spot)):'a few')+' m from them',
+    now?'still at '+now.p.map(Math.round)+', '+Math.round(now.speed??0)+' m/s':'it is gone'))return stage.note(times.join(', '))
   stage.check(await step('crew out',8,u=>u.medics===2),'two paramedics got out')
   await step('with a patient',14,u=>u.treated||u.bed)
   await look()

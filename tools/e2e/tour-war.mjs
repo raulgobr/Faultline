@@ -11,6 +11,12 @@ const soldiers=()=>{
     seen:__tour.clear([eye.x,eye.y,eye.z],[a.p.x,a.p.y+1.2,a.p.z],.4)})).sort((a,b)=>(b.seen-a.seen)*200+a.d-b.d)
 }
 const trucks=()=>[...__tour.run().arena.response.units,...__tour.run().arena.response.parked].filter(u=>u.kind==='truck').map(__tour.unit)
+// Where a truck stands, or where somebody got off one that was held up in a queue.
+const landed=()=>{
+  const {arena:{crowd,response:{units,parked}}}=__tour.run()
+  return [...units,...parked].filter(u=>u.kind==='truck'&&u.stopped).concat(crowd.people.filter(a=>!a.dead&&a.role==='truck'))
+    .map(({p})=>[p.x,p.y,p.z])
+}
 export async function army(stage){
   const {hands}=stage
   // Close to where the road from the western bridge comes in.
@@ -19,12 +25,9 @@ export async function army(stage){
   const {time,armor}=await stage.state()
   const truck=await stage.until(list=>list.length,30,'',trucks)
   stage.must(truck,'an army truck came')
-  const rode=await stage.until(list=>list.some(u=>u.stopped),45,'',trucks)
-  if(rode){
-    const {p}=rode.find(u=>u.stopped)
-    // Go and meet them, no closer than a street's width.
-    if(flat((await stage.state()).eye,p)>70)await hands.jumpTo(p[0]+24,p[2]+4)
-  }
+  const [p]=await stage.until(list=>list.length,50,'',landed)??[]
+  // Go and meet them, no closer than a street's width.
+  if(p&&flat((await stage.state()).eye,p)>70)await hands.jumpTo(p[0]+24,p[2]+4)
   const out=await stage.until(list=>list.length>=6,22,'',soldiers)
   stage.check(out,'soldiers got out of it',(await stage.ask(soldiers)).length+' came')
   const fought=await stage.until(list=>list.length>=6,16,'',time=>__tour.since(time,'rifle'),time)
