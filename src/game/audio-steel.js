@@ -143,6 +143,16 @@ export const steelwork={
     if(big>.95)s.take('roll',{level:.22*big,rate:1,deep:true,at:.05})
     if(s.distance<90)s.take('groan',{level:.24*big,rate:1.05/big,at:random(.05,.3)})
   }},
+  // Boards and beams: a dry crack, splinters, no ring of metal.
+  timberBreak:{...world,gate:.05,sources:5,most:5,fade:.5,weight:1.2,loud:size=>.75*span(size),play(s){
+    const big=span(s.size)
+    s.take('knock',{level:.6*big,rate:random(.8,1)/big})
+    s.sweep('crackle',3900,900,.6*big,.2)
+    s.sweep('triangle',223,66,.3*big,.12)
+    s.sweep('air',1560,395,.35*big,.16)
+    s.take('debris',{level:.34*big,rate:1.35,at:random(.03,.1)})
+    s.take('thump',{level:.3*big,rate:1.5/big,deep:true,at:.02})
+  }},
   // Rails are thinner and longer than girders. They twang.
   trackBreak:{...world,gate:.12,sources:6,most:3,fade:.8,weight:1.6,loud:()=>1,play(s){
     s.take('girder',{level:1,rate:random(1,1.1)})
