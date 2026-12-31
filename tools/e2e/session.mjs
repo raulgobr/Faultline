@@ -162,12 +162,14 @@ export class Session{
   async drop(){
     const {pilot}=this
     await pilot.press('KeyF')
-    await pilot.until(h=>h.ground&&h.height<=3,6000,'The player did not land')
+    // The elevated railway runs below the start. Its track is a landing as well.
+    const {height}=await pilot.until(h=>h.ground,6000,'The player did not land')
     await pilot.face(0,.02,200)
     // Leave the traffic lane for the pavement beside the plaza, past the row of
     // solid objects along the kerb. Slow frames cover less ground per press.
     let {hud}=await pilot.travel(['KeyD'],950)
     for(let i=0;i<9&&hud.pose.x<10.3;i++)hud=(await pilot.travel(['KeyD'],120)).hud
+    if(height>3)await pilot.until(h=>h.ground&&h.height<=3,4000,'The player did not get down from the track')
     return 'standing at '+Math.round(hud.pose.x)+', '+Math.round(hud.pose.z)
   }
   async idle(){
