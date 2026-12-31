@@ -169,10 +169,15 @@ const plays={
     const legs=g.arena.structures.list.find(s=>s.name==='Wheel frames').members.filter(m=>m.id.startsWith('leg'))
     g.play((t,n)=>{const m=legs.find(m=>m.standing);if(m&&g.every(n,1))g.blast({x:m.p.x,y:3,z:m.p.z},9)})
   },lose:outOfTime},
-  walker:{win:g=>g.play((t,n)=>{
+  // One knee after the other, then the hull.
+  walker:{win:g=>{
     const {boss}=g.arena
-    if(boss?.p&&g.every(n,.4))g.blast({x:boss.p.x,y:boss.p.y,z:boss.p.z},10)
-  }),lose:outOfTime},
+    g.note=()=>`${boss.state}, ${boss.hp.toFixed(0)} of ${boss.maxHp}, ${boss.broken??0} knees`
+    g.play((t,n)=>{
+      if(!boss.alive||boss.state==='rising'||!g.every(n,.4))return
+      g.blast(boss.model.legs.find(leg=>!leg.broken)?.knee??boss.p,9.6)
+    })
+  },lose:outOfTime},
   cooling:{win:g=>rupture(g,[g.found.target]),lose:outOfTime},
   island:{win:g=>{
     const list=g.arena.bridges
@@ -192,22 +197,35 @@ const plays={
     if(!board(g.arena,g.player))return g.play(null,1)
     travel(g,course(g,1),18)
   },lose:outOfTime},
-  domino:{win:g=>{const b=g.found.target.obj??g.found.target;g.play((t,n)=>{
-    if(n%240!==30)return
-    const next=g.arena.city.towers.filter(o=>o!==b&&o.rows.length>5&&!o.front).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0]
-    const from=n<240?b:next,to=n<240?next:b
-    if(Math.abs(to.x-from.x)>Math.abs(to.z-from.z))g.cut(from,Math.sign(to.x-from.x))
-    else g.cut(from,0,Math.sign(to.z-from.z))
-  })},lose:outOfTime},
+  // Six charges in a row on the side of the nearest building.
+  domino:{win:g=>{
+    const {arena}=g,b=g.found.target,{charges}=arena
+    const next=arena.city.towers.filter(o=>o!==b&&o.rows.length>3).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0]
+    const onX=Math.abs(next.x-b.x)>Math.abs(next.z-b.z),out=onX?next.x-b.x:next.z-b.z,edge=out>0?(onX?b.nx:b.nz)-1:0,wide=(onX?b.nz:b.nx)-1
+    const bays=[0,1,2,3,4,5].map(i=>Math.round(i*wide/5)).map(k=>onX?[edge,k]:[k,edge])
+    g.note=()=>`${b.rows.length} and ${next.rows.length} storeys`
+    g.player.weapon=9
+    // A car that passes can be in the way of a click.
+    const put=bay=>{try{lay({charges,click:(eye,at)=>g.click(eye,at)},b,[bay]);return true}catch{return false}}
+    for(let left=bays,i=0;left.length&&i<4;i++)left=left.filter(bay=>!put(bay))
+    charges.fire()
+    g.play()
+  },lose:outOfTime},
   blades:{
+    // Goes to the nearest car and gives it the last blow, one in three seconds.
     win:g=>{
-      const {response,score}=g.arena,from=score.fatalities.civilian
-      g.note=()=>`${score.fatalities.civilian-from} civilians`
+      const {response,score}=g.arena,{eye}=g.player,from=score.fatalities.civilian
+      const cars=()=>response.units.filter(u=>u.kind==='patrol'&&u.hp>0&&Math.max(Math.abs(u.p.x),Math.abs(u.p.z))<190)
+      g.note=()=>`${cars().length} cars in the city, ${score.fatalities.civilian-from} civilians died`
       g.play((t,n)=>{
-        if(g.every(n,1))for(const u of response.units)if(u.kind==='patrol'&&u.hp>0&&near(u.p,g.player.eye,40))response.damage(u,u.p.clone(),400,vec(1))
+        if(!g.every(n,3))return
+        const [u]=cars().sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye))
+        if(!u)return
+        eye.set(u.p.x+2.6,u.p.y+1.2,u.p.z)
+        response.damage(u,u.p.clone(),400,vec(-1))
       })
     },
-    lose:g=>g.play((t,n)=>{if(n===30)g.arena.score.fatalities.civilian+=9})
+    lose:g=>g.play((t,n)=>{if(n%30===0)g.arena.emit('bladeHit',g.player.eye.clone(),2,null,{kind:'axe',person:{role:'civilian'}})})
   },
   fame:{win:g=>g.play((t,n)=>{if(g.every(n,1))g.arena.response.report(120)}),lose:outOfTime}
 }
