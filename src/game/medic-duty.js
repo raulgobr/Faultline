@@ -15,6 +15,11 @@ const {TREATING,SHELTERING}=MOOD
 const THINK=.45,COVER=2.2,SEATS=2,TURNS=[0,1,-1]
 // Metres from the ambulance: as far as it may have to stop from the scene.
 export const REACH=62
+// The same for somebody who can still walk. Further off they get away without
+// help, and with a stretcher inside there is only time for those close by.
+const STROLL=44,BRIEF=24
+// Seconds for the walk to the doors, and how far from them it may end then.
+const ARM_IN_ARM=32,ALMOST=4
 // Seconds: the longest stay, a look around before they give up, how long it
 // has to be quiet, and how long they put up with the noise.
 const STAY=140,LINGER=6,QUIET=4.5,NOISE=35,DUCK=.55
@@ -22,9 +27,10 @@ const STAY=140,LINGER=6,QUIET=4.5,NOISE=35,DUCK=.55
 // and those without any way out of this street.
 const BOARD=16,STUCK=12
 // Seconds on the way without getting a metre further: then they climb out of
-// an ambulance that lies on its side, and give up in one that is held up. And
+// an ambulance that lies on its side, walk the rest if it is less than NEARLY
+// metres to whoever needs them most, and give up in one that is held up. And
 // the longest that any way may take.
-const OVERTURNED=2.5,HELD_UP=50,LONGEST=150
+const OVERTURNED=2.5,WALK=8,NEARLY=56,HELD_UP=34,LONGEST=150
 // Any more damage than this and they are gone.
 const BUMP=6
 const CAB=[-1.9,1.9],CAB_Z=-1.75,STEP=HALF+.5
@@ -61,7 +67,16 @@ export class Care extends StretcherTeam{
     // `over`: the drive home has failed, the vehicle can be left standing.
     this.over=this.done=false
     this.fits=b=>needsHelp(b)&&(this.onFoot?!b.injury?.treated:isGrave(b)?!this.full:this.seated<SEATS)&&
-      sq(b.p.x-u.p.x,b.p.z-u.p.z)<REACH*REACH&&this.sees(b.p)
+      this.within(b)&&this.sees(b.p)
+    this.worst=b=>isGrave(b)&&this.fits(b)
+  }
+  within(b,p=this.u.p){return sq(b.p.x-p.x,b.p.z-p.z)<(isGrave(b)?REACH:this.full?BRIEF:STROLL)**2}
+  // Whether it is worth while for somebody who limps to wait for these two. On
+  // the way it is the place that counts at which they are going to stop.
+  expects(b){
+    const {phase,u}=this
+    if(phase===this.coming)return this.within(b,u.route?.goal??u.p)
+    return phase===this.working&&!this.hiding&&!this.onFoot&&this.seated<SEATS&&this.within(b)
   }
   get seated(){return this.aboard.length-(this.full&&this.rider?1:0)}
   // Nobody sits in it: both are in the street, or do not come back.
@@ -102,7 +117,20 @@ export class Care extends StretcherTeam{
     }
     if(u.stopped&&crowd.deployed.has(u))return this.start(t,crowd.people.filter(a=>a.unit===u&&!a.dead))
     if(u.dislodged&&!u.stopped&&t>this.began+OVERTURNED)this.climbOut(t)
+    else if(u.route&&!u.stopped&&!u.aboard&&t>this.began+WALK&&t>=this.next)this.walkTheRest(t)
     else if(t>this.began+HELD_UP||t>this.called+LONGEST)this.finish()
+  }
+  // An abandoned car in the last lane, and no way past it.
+  walkTheRest(t){
+    const {u,site:{next}}=this
+    this.next=t+THINK
+    if(!next||sq(next.p.x-u.p.x,next.p.z-u.p.z)>NEARLY**2)return
+    u.stopped=true
+    u.reversing=false
+    u.speed=0
+    u.v.set(0,0,0)
+    // The planner goes on looking for a way until they are out.
+    u.route.staged=t+THINK
   }
   climbOut(t){
     const {u,crowd}=this,places=t<this.next?null:exits(crowd,u)
@@ -208,14 +236,15 @@ export class Care extends StretcherTeam{
 
   // ---- What the two do
 
-  // The nearest one first. With somebody aboard they do not wait for anything
-  // else. Otherwise they see to the dead, and collect who was covered before.
+  // The badly hurt first, then the nearest one. With somebody aboard they do
+  // not wait for anything else. Otherwise they see to the dead, and collect
+  // who was covered before.
   seek(dt,t){
     if(t<this.next)return
     this.next=t+THINK
     const {medics,lead,u,crowd}=this
     if(t<this.until){
-      const b=nearestPatient(crowd,lead.p,REACH,this.fits)
+      const b=!this.full&&nearestPatient(crowd,lead.p,REACH,this.worst)||nearestPatient(crowd,lead.p,REACH,this.fits)
       if(b){
         interrupt(lead)
         lookAfter(lead,b)
@@ -298,12 +327,18 @@ export class Care extends StretcherTeam{
     }
     this.go(this.mateGoal,this.at(1.5,BEHIND),3.7,.35)
     if(near(mate,this.mateGoal)||t>this.began+9)this.open=true
-    this.go(this.guestGoal,this.at(0,STEP),1.45,.35)
+    this.go(this.guestGoal,this.at(0,STEP),1.8,.35)
     // The helper is on the right, where the arms of the two poses meet.
     const {x,z}=b.face,on=lag(b.speed)
     this.go(this.leadGoal,spot.set(b.p.x-z*.5+x*on,0,b.p.z+x*.5+z*on),2.6,.05)
-    const late=t>this.began+45
+    const late=t>this.began+ARM_IN_ARM
     if(!late&&(!near(b,this.guestGoal)||this.angle<WIDE-.2))return
+    // Nobody gets in from the other end of the street.
+    if(late&&sq(b.p.x-this.guestGoal.p.x,b.p.z-this.guestGoal.p.z)>ALMOST**2){
+      this.sendAway()
+      b.panic=0
+      return this.enter(this.seek,t)
+    }
     if(!this.climbIn(b,dt))return
     b.escort=lead.escort=this.guest=null
     this.aboard.push(b)

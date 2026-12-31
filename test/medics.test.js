@@ -550,3 +550,135 @@ test('MEDICS-38 somebody who walks along with them, or a body, that is no longer
   s.crowd.remove(s.crowd.people.indexOf(dead))
   assert.ok(s.run(1,()=>crew.job!==crew.veil)<Infinity&&!s.medics.sheets.length,'nobody kneels before an empty place')
 })
+
+// Somebody on their feet, `x` and `z` metres from the ambulance, who can hardly walk.
+function limping(s,u,x,z){
+  const a=s.walker(u.p.x+x,u.p.z+z)
+  s.run(.05)
+  s.crowd.limp(a,.8,75)
+  return a
+}
+const settled=(s,crew,seconds)=>s.run(seconds,()=>crew.phase===crew.leaving)
+
+test('MEDICS-39 nobody runs after somebody who has limped far away, the dead are seen to at once',()=>{
+  const s=rescueScene(),dead=s.walker(8,66)
+  s.run(.2)
+  s.kill(dead)
+  const crew=onScene(s),{u}=crew
+  const far=limping(s,u,6,-52)
+  let chased=0
+  const took=s.run(90,()=>{
+    if(crew.patient===far||crew.guest===far)chased++
+    return crew.phase===crew.leaving
+  })
+  assert.equal(chased,0)
+  assert.ok(!s.crowd.people.includes(dead)&&took<60,`left after ${took.toFixed(0)} s`)
+})
+
+test('MEDICS-40 with somebody badly hurt inside, only those close by come along',()=>{
+  for(const [z,along] of [[-34,false],[-7,true]]){
+    const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a),{u}=crew
+    assert.ok(s.run(90,()=>crew.job===crew.roll)<Infinity)
+    const b=limping(s,u,4,z)
+    let walked=0
+    assert.ok(s.run(60,()=>{
+      if(crew.guest===b)walked++
+      return crew.phase===crew.leaving
+    })<Infinity)
+    assert.equal(walked>0,along,`${z} m`)
+    assert.equal(s.score.rescued,along?2:1)
+  }
+})
+
+test('MEDICS-41 whoever can hardly walk sits down and waits for the ambulance that stops close by',()=>{
+  const s=rescueScene(),a=s.walker(8,66),crew=onScene(s,a),{u}=crew
+  // The two are busy with somebody else for a good while.
+  const b=limping(s,u,7,12),inTheRoad=limping(s,u,3,20)
+  s.run(1)
+  assert.ok(!inTheRoad.act,'nobody sits down among the cars')
+  s.run(.5)
+  const {x,z}=b.p,from={x,z}
+  assert.ok(b.act===MOOD.FALLEN&&b.speed<.2&&!b.partner)
+  s.run(12)
+  assert.ok(flat(b.p,from)<.3&&b.limp>.6)
+  // They do not wait for one that is gone, unless another is on its way.
+  s.medics.nextCall=Infinity
+  u.hp=0
+  s.run(6)
+  assert.ok(!b.act&&flat(b.p,from)>1)
+})
+
+test('MEDICS-42 the badly hurt come first, whoever can walk waits for their turn',()=>{
+  const s=rescueScene(),dead=s.walker(8,66)
+  s.run(.2)
+  s.kill(dead)
+  const crew=onScene(s),{u}=crew
+  crew.next=s.arena.time+1
+  const near=limping(s,u,7,3),grave=s.walker(u.p.x+7,u.p.z-20)
+  s.run(.05)
+  s.wound(grave,true)
+  assert.equal(grave.injury.severity,3)
+  s.run(2)
+  assert.ok(crew.patient===grave)
+  assert.ok(settled(s,crew,140)<Infinity)
+  assert.ok(s.score.rescued===2&&!s.crowd.people.includes(near)&&!s.crowd.people.includes(grave))
+})
+
+test('MEDICS-43 somebody who does not get to the ambulance walks on, and does not fade away in the street',()=>{
+  const s=rescueScene(),dead=s.walker(8,66)
+  s.run(.2)
+  s.kill(dead)
+  const crew=onScene(s),{u}=crew,b=limping(s,u,7,12)
+  assert.ok(s.run(60,()=>crew.guest===b)<Infinity)
+  // Something holds them up, all the way.
+  const at=b.p.clone()
+  s.run(50,()=>{
+    if(crew.guest!==b)return true
+    b.p.x=at.x
+    b.p.z=at.z
+  })
+  assert.ok(crew.guest!==b&&s.crowd.people.includes(b)&&b.coverage===1&&b.role==='civilian')
+  assert.equal(s.score.rescued,0)
+  assert.ok(settled(s,crew,90)<Infinity)
+})
+
+test('MEDICS-44 with the lane closed close by they get out and walk, from further off they do not',()=>{
+  for(const [back,walks] of [[26,true],[75,false]]){
+    const s=rescueScene(),a=s.walker(8,66)
+    s.run(.2)
+    s.wound(a,true)
+    a.injury.dies=Infinity
+    assert.ok(s.run(30,()=>s.ambulances.length)<Infinity)
+    const [u]=s.ambulances,crew=u.care
+    assert.ok(s.run(20,()=>flat(u.p,a.p)<back+2)<Infinity)
+    // An empty car in the way: the planner waits for it to go away.
+    const {travel}=u.route
+    const took=s.run(80,()=>{
+      if(crew.phase===crew.coming&&!u.stopped){u.route.travel=travel;u.speed=0}
+      return crew.phase!==crew.coming
+    })
+    assert.equal(crew.phase===crew.working,walks,`${back} m`)
+    assert.ok(walks?took<14:took<40,`${took}`)
+    if(walks)assert.ok(s.run(100,()=>s.score.rescued)<Infinity)
+  }
+})
+
+test('MEDICS-45 where nobody can get out, as on a bridge, it drives on as soon as the road is clear',()=>{
+  const s=rescueScene(),a=s.walker(8,66)
+  s.run(.2)
+  s.wound(a,true)
+  a.injury.dies=Infinity
+  assert.ok(s.run(30,()=>s.ambulances.length)<Infinity)
+  const [u]=s.ambulances
+  assert.ok(s.run(20,()=>flat(u.p,a.p)<62)<Infinity)
+  s.crowd.exitBlocked=()=>true
+  // This is how the planner stops behind a queue, so that the crew can walk.
+  u.stopped=true
+  u.speed=0
+  u.v.set(0,0,0)
+  u.route.staged=s.arena.time+.72
+  const {x,z}=u.p,took=s.run(20,()=>flat(u.p,{x,z})>10)
+  assert.ok(took<6,`stood for ${took} s`)
+  delete s.crowd.exitBlocked
+  assert.ok(s.run(30,()=>u.care.phase===u.care.working)<Infinity&&flat(u.p,a.p)<30)
+})

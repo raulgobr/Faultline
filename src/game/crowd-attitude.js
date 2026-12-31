@@ -65,6 +65,8 @@ const SLEEVE=add(2.6,[1,-.1,-.08,.145,.8,.25,.9,0,0,0,0,-.3,-1,1],null,{tilt:.16
 const WINDED=add(1.5,[1,.13,.53,.24,.7,.1,-.7,...KNEE],[1,.13,.53,.24,.7,.1,-.7,...KNEE],{squat:.3,tilt:.95,nod:-.45,floor:1})
 const HELP=add(2.2,[1,.06,.62,.5,.6,-.6,-.5,...OPEN],[1,.1,.56,.48,.6,-.6,-.5,...OPEN],{squat:.35,tilt:.55,floor:1})
 const TREAT=add(1.8,[1,.09,.36,.5,.6,-.3,-.6,...DOWN],[1,.1,.33,.47,.6,-.3,-.6,...DOWN],{squat:1,kneel:1,tilt:.33,floor:1})
+// Down on one knee, with both hands on the leg that hurts, until help comes.
+const REST_LEG=add(1.6,[1,-.06,.56,.33,.6,.1,-.7,...KNEE],[1,.13,.5,.37,.6,.1,-.7,...KNEE],{squat:1,kneel:1,tilt:.3,nod:-.1,floor:1})
 const SEARCH=add(1.8,[1,.15,.24,.56,.6,-.2,-.6,...DOWN],[1,.17,.2,.52,.6,-.2,-.6,...DOWN],{squat:1,kneel:1,tilt:.42,floor:1})
 const BELT=add(1.6,[1,.135,.06,.115,.8,-.1,-.8,...LOW],[1,.135,.06,.115,.8,-.1,-.8,...LOW],{tilt:-.03})
 const HALT=add(2.4,[1,.2,.47,.46,.5,-1,-.1,...AWAY],[1,.135,.06,.115,.8,-.1,-.8,...LOW])
@@ -110,6 +112,7 @@ function busy(a,who,now){
     case MOOD.HELPING:return HELP
     case MOOD.TREATING:return TREAT
     case MOOD.SEARCHING:return SEARCH
+    case MOOD.FALLEN:return REST_LEG
     case MOOD.WATCHING:return from(AUDIENCE,slot(who,now))
     case MOOD.GUARDING:return slot(who,now,1.7)<.3?HALT:BELT
     case MOOD.SHELTERING:return who.beat>1?CROUCH:HUDDLE
