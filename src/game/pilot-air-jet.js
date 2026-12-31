@@ -21,7 +21,7 @@ const ROLL=4.4,SPIN=3.7     // rad/s into a turn, and with A or D
 const STEEP=1.42            // radians of bank at most
 const SPAN=4.9              // from its middle to the tip of a wing, which must not touch the ground
 const HALF=2.44,NOSE=7.6    // from its middle to the wheels and to the tip of the nose
-const FEEL=90               // how far down it looks for the ground
+export const FEEL=90        // how far down it looks for the ground
 const GEAR_BELOW=70,GEAR_SLOW=104
 const SINKS=9.5             // m/s that the landing gear takes
 const SCRAPE=.35,EDGE=.45   // seconds between two scrapes, and metres of a step it rolls over

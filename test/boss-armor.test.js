@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bossRun,vec,dt} from './helpers/boss.js'
 import {ventAt,KNEE,TOUGH} from '../src/game/boss-armor.js'
+import {DustFeed} from '../src/game/dust-feed.js'
 import {meetTrains} from '../src/game/boss-crush.js'
 import {createTrain} from '../src/game/train.js'
 import {RAIL} from '../src/game/viaduct-route.js'
@@ -120,4 +121,12 @@ test('a train that runs into its leg hurts it badly and leaves the rails',t=>{
   assert.ok(!car.rail,'it is still on the rails')
   // The player did not derail it.
   assert.equal(arena.score.counts.train??0,before)
+})
+
+test('a shot at its steel raises smoke, not the dust of a house',t=>{
+  const run=ready(t),{boss,arena}=run,feed=new DustFeed(),{knee}=boss.model.legs[0]
+  const raised=p=>{const before=feed.total;feed.event('blast',p,9.7);feed.step(1,arena);return feed.total-before}
+  feed.step(1/60,arena)
+  const steel=raised(knee.clone()),stone=raised(boss.p.clone().add(vec(60,0,0)))
+  assert.ok(steel>0&&steel<stone*.3,`${steel} against ${stone} m² at a wall`)
 })

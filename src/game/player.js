@@ -2,7 +2,7 @@ import {vec,rot,clamp,FORWARD,TOOLS} from './common.js'
 import {clearAerial} from './navigation.js'
 import {weight} from './gravity.js'
 import {attachGrapple,followGrapple} from './grapple.js'
-import {onLand} from './world.js'
+import {HARBOR,limitToLand,onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
 import {board,alight,bearing} from './pilot.js'
 import {toggleMask,easeMask,maskShare} from './mask.js'
@@ -208,6 +208,9 @@ export class Player {
     v.x+=(desired.x-v.x)*mix
     v.z+=(desired.z-v.z)*mix
     v.y=this.flying ? v.y+(desired.y-v.y)*mix : Math.max(-55,v.y-26*weight*dt)
+    // Aircraft fly on over the open water for a while. Whoever leaves one there is put
+    // back to the edge of the world first: that jump must not count as speed below.
+    limitToLand(this.eye,HARBOR,1)
     const previous=this.eye.clone(),requestedY=v.y
     this.grounded=arena.physics.move(this.eye,v.clone().multiplyScalar(dt))
     // Let a broken deck drop away first. Recover below road level, then

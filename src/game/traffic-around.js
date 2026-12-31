@@ -25,7 +25,7 @@ const LINES=48,TRIES=5,CARS=6,LEAP=60,AT_ONCE=300,QUICK=4,RUSH=150,STEPS=60
 // a player who stays in one place would run empty, and the lines would pile up in the
 // list where these streets end. He stays for a while, until he is well inside again.
 // When the player drives or flies away from him he only sleeps where he is.
-const BACK=10,SPREAD=30,STAYS=20,ON_FOOT=4
+const BACK=10,SPREAD=30,STAYS=20,ON_FOOT=4,SLOW=4
 // Metres that a new car needs in front and behind.
 const ROOM={ahead:12,behind:7}
 
@@ -112,7 +112,11 @@ export class Surroundings{
     if(!onWholeRoad(grid,plan)||!hasRoom(arena,plan))return false
     waiting[i]=waiting[waiting.length-1]
     waiting.pop()
-    join(arena,Object.assign(carOf(plan,grid),{extra:plan.extra,stays:plan.back?arena.time+STAYS:0}))
+    const car=Object.assign(carOf(plan,grid),{extra:plan.extra,stays:plan.back?arena.time+STAYS:0})
+    // Many come back at the same place. Slowly, or a lorry would not stop in time
+    // behind somebody who waits at the light.
+    if(plan.back)car.velocity=Math.min(car.velocity,SLOW)
+    join(arena,car)
     return true
   }
   dismiss(arena,eye,dir){
