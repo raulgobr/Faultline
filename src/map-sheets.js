@@ -1,0 +1,203 @@
+import {LANDS} from './game/world.js'
+import {damaged,paintWorld,survey} from './map-paint.js'
+import {steelOf,stands} from './map-outlines.js'
+
+// The map does not paint the city again for every picture. A sheet is a picture
+// of a piece of the world that is kept. When something in it changes, only the
+// rectangle around the change is painted again, clipped to that rectangle.
+//   plates   one for each land, for the radar, made when the player comes near
+//   overview all of the world, for the opened map
+//   close    whatever the opened map looks at, as sharp as the screen
+const TILE=130            // metres, the pieces in which a new sheet is painted
+const PAD=10              // metres of water around a plate
+const CROWD=14            // more changes than this are painted as one
+
+const joined=(a,b)=>({left:Math.min(a.left,b.left),top:Math.min(a.top,b.top),right:Math.max(a.right,b.right),bottom:Math.max(a.bottom,b.bottom)})
+const apart=(a,b)=>a.left>b.right||a.right<b.left||a.top>b.bottom||a.bottom<b.top
+
+export class Sheet{
+  constructor(land=null){
+    this.land=land
+    this.src=document.createElement('canvas')
+    this.ctx=this.src.getContext('2d')
+    this.soiled=[]
+    this.scale=0
+  }
+  // The piece of the world on it, in metres, and how many pixels each of them gets.
+  cover(left,top,w,h,scale){
+    const wide=Math.ceil(w*scale),high=Math.ceil(h*scale)
+    if(this.src.width!==wide)this.src.width=wide
+    if(this.src.height!==high)this.src.height=high
+    Object.assign(this,{left,top,w,h,scale,right:left+w,bottom:top+h})
+    this.renew()
+  }
+  // All of it has to be painted, tile by tile.
+  renew(){
+    const {soiled,left,top,right,bottom}=this
+    soiled.length=0
+    for(let x=left;x<right;x+=TILE)for(let z=top;z<bottom;z+=TILE)
+      soiled.push({left:x,top:z,right:Math.min(right,x+TILE),bottom:Math.min(bottom,z+TILE)})
+    this.fresh=true
+  }
+  soil(box){
+    if(apart(this,box))return
+    const {soiled}=this
+    // The tiles of a new sheet stay as small as they are.
+    if(this.fresh){
+      soiled.push(box)
+      return
+    }
+    let one=box
+    for(let i=soiled.length-1;i>=0;i--)if(!apart(soiled[i],one))one=joined(one,soiled.splice(i,1)[0])
+    soiled.push(one)
+    if(soiled.length>CROWD)soiled.splice(0,soiled.length,soiled.reduce(joined))
+  }
+  // Paints what is soiled: everything inside `view` and then, until `ends` on
+  // the clock, some of the rest.
+  paint(model,view=null,ends=Infinity){
+    const {soiled}=this
+    if(!soiled.length)return
+    // Without a hurry all of it is one picture.
+    if(ends===Infinity&&!view){
+      this.wipe(model,soiled.reduce(joined))
+      soiled.length=0
+    }else for(let i=soiled.length-1;i>=0;i--){
+      const box=soiled[i]
+      if((!view||apart(view,box))&&performance.now()>=ends)continue
+      this.wipe(model,box)
+      soiled.splice(i,1)
+    }
+    if(!soiled.length)this.fresh=false
+  }
+  wipe(model,box){
+    const {ctx:c,scale,left,top,land}=this,whole=box.left<=left&&box.top<=top&&box.right>=this.right&&box.bottom>=this.bottom
+    c.setTransform(scale,0,0,scale,-left*scale,-top*scale)
+    // Whole pixels, so that no seam shows between two pieces.
+    const snap=(v,from,round)=>round((v-from)*scale)/scale+from
+    const b={left:snap(box.left,left,Math.floor),right:snap(box.right,left,Math.ceil),top:snap(box.top,top,Math.floor),bottom:snap(box.bottom,top,Math.ceil)}
+    c.save()
+    if(!whole){
+      c.beginPath()
+      c.rect(b.left,b.top,b.right-b.left,b.bottom-b.top)
+      c.clip()
+    }
+    if(land)c.clearRect(b.left,b.top,b.right-b.left,b.bottom-b.top)
+    paintWorld(c,model,b,scale,land)
+    c.restore()
+  }
+  draw(c){c.drawImage(this.src,this.left,this.top,this.w,this.h)}
+}
+
+const PLATE=2             // pixels a metre
+export function plateOf(land){
+  const sheet=new Sheet(land)
+  sheet.cover(land.left-PAD,land.top-PAD,land.right-land.left+2*PAD,land.bottom-land.top+2*PAD,PLATE)
+  return sheet
+}
+// Lands within `reach` metres of a point.
+export const landsNear=(x,z,reach)=>LANDS.filter(l=>x>l.left-reach&&x<l.right+reach&&z>l.top-reach&&z<l.bottom+reach)
+
+// Finds out where the city looks different from above than a moment ago. It
+// compares what it has seen last with what is there, and only when the arena
+// says that something has changed.
+const HASTE=.5            // seconds between two looks at falling buildings
+const box=(x,z,w,d,more=0)=>({left:x-w*.5-more,right:x+w*.5+more,top:z-d*.5-more,bottom:z+d*.5+more})
+// What the map remembers about a city hangs on that city. A run that is over
+// lets go of its city while the map is still there, and all of this goes with it.
+const memory=new WeakMap()
+export class Watch{
+  constructor(arena){
+    this.arena=arena
+    memory.set(arena.city,{model:survey(arena),towers:arena.city.towers.map(state),piles:new Map(),bowls:new Map(),steel:new Map()})
+    this.due=0
+    this.structures=arena.structures?.list?.length
+    this.note()
+    // What is there already is no change.
+    const known=()=>{}
+    this.heaps(known)
+    this.basins(known)
+    this.members(known)
+  }
+  get seen(){return memory.get(this.arena.city)}
+  get model(){return this.seen.model}
+  note(){
+    const {arena}=this
+    this.revision=arena.revision
+    this.ruins=arena.ruinRevision
+    this.count=arena.ruins?.length
+    this.craters=arena.craters?.revision
+  }
+  // Craters are shown at once: a landing depends on them.
+  get dug(){return this.craters!==this.arena.craters?.revision}
+  // Calls `soil` with a box for each change.
+  look(soil,now){
+    const {arena}=this,dug=this.dug
+    const changed=dug||this.revision!==arena.revision||this.ruins!==arena.ruinRevision||this.count!==arena.ruins?.length
+    if(!dug&&now<this.due)return
+    if(changed){
+      this.note()
+      this.buildings(soil)
+      this.heaps(soil)
+      if(dug)this.basins(soil)
+    }
+    this.members(soil)
+    this.due=now+HASTE
+  }
+  buildings(soil){
+    const {arena}=this,{towers}=this.seen
+    for(const [i,t] of arena.city.towers.entries()){
+      const now=state(t)
+      if(towers[i]===now)continue
+      towers[i]=now
+      soil(box(t.x,t.z,t.w,t.d,3))
+    }
+  }
+  heaps(soil){
+    const {piles}=this.seen,here=new Set()
+    for(const r of this.arena.ruins??[]){
+      here.add(r)
+      const old=piles.get(r)
+      if(old&&old.revision===r.revision&&old.w===r.s.x&&old.d===r.s.z)continue
+      const place=Object.assign(box(r.p.x,r.p.z,r.s.x,r.s.z,1),{revision:r.revision,w:r.s.x,d:r.s.z})
+      soil(old?joined(old,place):place)
+      piles.set(r,place)
+    }
+    if(piles.size>here.size)for(const [r,old] of piles)if(!here.has(r)){
+      soil(old)
+      piles.delete(r)
+    }
+  }
+  basins(soil){
+    const {bowls}=this.seen
+    for(const b of this.arena.craters?.list??[]){
+      const seen=bowls.get(b)
+      if(seen&&seen.radius===b.radius&&seen.depth===b.depth)continue
+      bowls.set(b,{radius:b.radius,depth:b.depth})
+      soil(box(b.x,b.z,2*b.radius,2*b.radius,2))
+    }
+  }
+  // Steel breaks without telling the arena, and more of it can be put up.
+  members(soil){
+    const {structures}=this.arena,{model,steel}=this.seen
+    if(!structures)return
+    if(this.structures!==structures.list?.length){
+      this.structures=structures.list?.length
+      for(const plot of model.plots.values())plot.steel.length=0
+      steelOf(this.arena.city,structures,model.plots)
+    }
+    for(const plot of model.plots.values())for(const {live,def,outlines} of plot.steel){
+      if(!live?.members)continue
+      let up=0
+      for(let n=0;n<live.members.length;n++)if(stands(live,n))up++
+      if(steel.get(live)===up)continue
+      steel.set(live,up)
+      soil(outlines.reduce((all,o)=>joined(all,box(o.x,o.z,o.w,o.d,1)),box(def.x,def.z,2,2)))
+    }
+  }
+}
+function state(t){
+  const roof=t.rows.at(-1)
+  let open=0
+  for(const a of roof?.tiles??[])if(!a.alive)open++
+  return (t.rows.length*2+(roof&&damaged(t)?1:0))*64+open
+}

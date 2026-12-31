@@ -6,6 +6,7 @@ import {blockMissing,blockShut,edgeAt,edges,entering,gates,lookAtStreets,nodes,r
   startFrom,wayInto,wayTo} from './street-graph.js'
 import {crossings,shoreAt} from './street-net.js'
 import {ferryOver} from './landing-craft.js'
+import {swiftness} from './transit.js'
 
 // Land vehicles come into the city where a road leads into it: over one of the
 // harbour bridges or the causeway in the north. They begin inside a tunnel on
@@ -26,6 +27,12 @@ const RADIUS=10.6,RIGHT=9,INTO_LANE=7.6
 const TURN=9,ABOUT=5
 // Metres for a change from one line to another.
 const EASE=26
+
+// Land vehicles come from outside the city. They set off this many seconds
+// before their star is due, and before a lost one would have been replaced. Out
+// at the end of the world the last way in metres tells that it takes longer.
+const HEADSTART=16,USUAL=1000,PACE=30,EARLIEST=40
+export const headstart=({lastWay=0})=>Math.min(EARLIEST,HEADSTART+Math.max(0,lastWay-USUAL)/PACE)
 
 const dirOf=(fx,fz)=>Math.abs(fx)>.5?fx>0?1:3:fz>0?0:2
 const haste=u=>HASTE[u.kind]??24
@@ -164,9 +171,11 @@ export function arrive(arena,u,target,sequence,fire=null,patient=false){
     const at=starts.get(list[0]),way=new Way(at.x,at.z,at.fx,at.fz)
     if(pave(way,steps(list),tail)){
       setOff(arena,u,{way,tail},target)
+      arena.lastWay=way.length
       u.p=vec(at.x,u.s.y*.5+.077,at.z)
       u.q=quat().setFromAxisAngle(UP,Math.atan2(-at.fx,-at.fz))
-      u.speed=pace*.8
+      // Far from the player it has gathered speed in the dark.
+      u.speed=pace*(.8+1.2*(swiftness(arena,u)-1))
       u.v=vec(at.fx*u.speed,0,at.fz*u.speed)
       return true
     }

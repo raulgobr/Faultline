@@ -9,6 +9,7 @@ uniform sampler2DArray pbrColor,pbrDetail;
 uniform vec4 pbrMean[16];   // average linear colour and roughness of each layer
 uniform sampler2D turbulence,labels,leaves,interiors,stores,glassMap,officeView,historyMap,excavationMap;
 uniform float device,mover,excavation;
+uniform float silt;          // 1 where powder on the ground is the mud of a flood
 ${names.map((n,i)=>`const int ${n}=${i};`).join('\n')}
 `
 export const noiseGLSL=`

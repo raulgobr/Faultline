@@ -1,12 +1,12 @@
 import {MAT as M,ID,TAU,part,rot,vec} from '../common.js'
 import {archHulls} from './airport-terminal.js'
-import {AMBER,BLACK,CHALK,DARK,FLOOR,GALV,NAVY,RED_LIGHT,SAFETY,SIDES,SILVER,STEEL,STONE,TEAL,WHITE,WHITE_LIGHT,YELLOW,
-  hull,lamp,member,piece,quarter,rod,trim} from './airport-parts.js'
+import {AMBER,CHALK,FLOOR,GALV,NAVY,RED_LIGHT,SAFETY,SIDES,SILVER,STEEL,STONE,TEAL,WHITE,WHITE_LIGHT,YELLOW,hull,
+  lamp,member,piece,quarter,rod,trim} from './airport-parts.js'
 
 // The buildings of the airfield that are no ordinary houses: the control tower,
 // hangars, sheds, tanks and masts. Each stands in its own frame with its front
 // towards +Z, and falls apart along its members.
-const CLEAR=0x7fb1b6,FRAME=0x2d373c
+const CLEAR=0x7fb1b6,FRAME=0x2d373c,BRICK=0x6d3b2d
 
 // ---- the control tower, 45 m high ----
 export function controlTower(kit,x,z,yaw=0){
@@ -112,12 +112,12 @@ export function fireStation(kit,x,z){
   const bays=4,wide=6.4,deep=15,high=6.2,RED=0xb8321f,members=[]
   for(let i=0;i<=bays;i++){
     const u=(i-bays/2)*wide
-    members.push(member('p'+i,3,140,[part(u,high/2,deep/2,.9,high,.9,0xa3492f,M.BRICK),part(u,high/2,0,.5,high,.5,STONE,M.CONCRETE)],[],
+    members.push(member('p'+i,3,140,[part(u,high/2,deep/2,.9,high,.9,BRICK,M.BRICK),part(u,high/2,0,.5,high,.5,STONE,M.CONCRETE)],[],
       {brittle:true,hulls:[hull(u,high/2,deep/2,.9,high,.9),hull(u,high/2,0,.5,high,.5)]}))
   }
   for(const s of SIDES){
-    members.push(member('w'+s,9,170,[part(s*bays*wide/2,high/2,-.4,.4,high,deep-1.4,0xa3492f,M.BRICK)],[],{brittle:true,hulls:[hull(s*bays*wide/2,high/2,-.4,.4,high,deep-1.4)]}),
-      member('b'+s,8,170,[part(s*wide,high/2,-deep/2,wide*2-.02,high,.4,0xa3492f,M.BRICK),
+    members.push(member('w'+s,9,170,[part(s*bays*wide/2,high/2,-.4,.4,high,deep-1.4,BRICK,M.BRICK)],[],{brittle:true,hulls:[hull(s*bays*wide/2,high/2,-.4,.4,high,deep-1.4)]}),
+      member('b'+s,8,170,[part(s*wide,high/2,-deep/2,wide*2-.02,high,.4,BRICK,M.BRICK),
         ...[-.5,.5].map(k=>trim(part(s*wide+k*wide,3.7,-deep/2-.21,2.8,1.4,.06,0x0d1418,M.GLASS)))],[],{brittle:true,hulls:[hull(s*wide,high/2,-deep/2,wide*2-.04,high,.4)]}),
       member('t'+s,24,190,[part(s*wide,high+.25,0,wide*2-.02,.5,deep+1.2,STONE,M.CONCRETE),part(s*wide,high+.86,deep/2+.5,wide*2-.02,.9,.2,RED,M.METAL),
         ...[-.5,.5].map(k=>lamp(s*wide+k*wide,high-.08,2,2.6,.08,.4,WHITE_LIGHT))],s<0?['p0','p1','p2','b-1']:['p2','p3','p4','b1'],
@@ -127,9 +127,9 @@ export function fireStation(kit,x,z){
   members.push(member('gates',1.6,60,[0,3].flatMap(i=>[part((i-1.5)*wide,2.7,deep/2,wide-1,5.2,.16,RED,M.LOUVER),
     trim(part((i-1.5)*wide,3.6,deep/2+.09,wide-2,.7,.04,0x0d1418,M.GLASS))]),[],{hulls:[0,3].map(i=>hull((i-1.5)*wide,2.7,deep/2,wide-1,5.2,.2))}),
   member('sign',.4,50,[trim(kit.sign('AIRFIELD FIRE RESCUE',0,high+.88,deep/2+.62,13,.72,CHALK))],['t-1','t1'],{needs:2,hulls:[hull(0,high+.88,deep/2+.6,13,.8,.1)]}),
-  member('hose0',26,200,[part(-bays*wide/2-2.6,5,-3.4,4,10,4,0xa3492f,M.BRICK),part(-bays*wide/2-2.6,1.2,-1.36,1.1,2.4,.1,STEEL,M.METAL)],[],
+  member('hose0',26,200,[part(-bays*wide/2-2.6,5,-3.4,4,10,4,BRICK,M.BRICK),part(-bays*wide/2-2.6,1.2,-1.36,1.1,2.4,.1,STEEL,M.METAL)],[],
     {brittle:true,hulls:[hull(-bays*wide/2-2.6,5,-3.4,4,10,4)]}),
-  member('hose1',14,170,[part(-bays*wide/2-2.6,12.4,-3.4,4,4.8,4,0xa3492f,M.BRICK),part(-bays*wide/2-2.6,14.9,-3.4,4.5,.3,4.5,STONE,M.CONCRETE),
+  member('hose1',14,170,[part(-bays*wide/2-2.6,12.4,-3.4,4,4.8,4,BRICK,M.BRICK),part(-bays*wide/2-2.6,14.9,-3.4,4.5,.3,4.5,STONE,M.CONCRETE),
     ...[0,1,2,3].map(i=>trim(part(-bays*wide/2-2.6+Math.sin(i*quarter)*2.02,12.8,-3.4+Math.cos(i*quarter)*2.02,2.2,2,.06,0x0d1418,M.LOUVER,rot(0,i*quarter)))),
     lamp(-bays*wide/2-2.6,15.2,-3.4,.4,.4,.4,RED_LIGHT,'ball')],['hose0'],{brittle:true,hulls:[hull(-bays*wide/2-2.6,12.5,-3.4,4,5,4)]}))
   return kit.structure({name:'Airfield Fire Rescue',category:'structure',x,y:FLOOR,z,yaw:0,members})
@@ -154,7 +154,7 @@ export function fuelTank(kit,n,x,z,r=5.2,high=9){
   ]})
 }
 // Pipes on trestles lead from the tanks to the filling place for the trucks.
-export function pipeRack(kit,x,z,long){
+export function pipeRack(kit,x,z,long,tanks){
   const members=[],n=3,step=long/n
   for(let i=0;i<=n;i++){
     const u=-long/2+i*step
@@ -163,7 +163,10 @@ export function pipeRack(kit,x,z,long){
   }
   for(let i=0;i<n;i++){
     const u=-long/2+(i+.5)*step,pipe=(v,r,c,y=3.72)=>part(u,y,v,r,step,r,c,M.METAL,rot(0,0,quarter),'rod')
-    members.push(member('p'+i,1.6,70,[pipe(-.9,.36,SILVER),pipe(-.35,.28,YELLOW),pipe(.2,.36,SILVER),pipe(.8,.22,0xb8321f)],['s'+i,'s'+(i+1)],{needs:2,fuel:3,burst:'gas',hulls:[hull(u,3.7,0,step,.45,2.2)]}))
+    // Every tank has its own line that climbs up to the rack.
+    const lines=tanks.filter(t=>Math.abs(t-u)<=step/2).flatMap(t=>[rod([t,.9,-8.6],[t,.9,-1.9],.3,SILVER),rod([t,.75,-1.9],[t,3.8,-1.9],.3,SILVER),
+      rod([t,3.72,-2],[t,3.72,-.8],.3,SILVER),part(t,.9,-5.4,.5,.5,.5,0xb8321f,M.METAL,ID,'drum'),part(t,1.35,-5.4,.5,.06,.5,YELLOW,M.METAL,ID,'ring')])
+    members.push(member('p'+i,1.6,70,[...lines,pipe(-.9,.36,SILVER),pipe(-.35,.28,YELLOW),pipe(.2,.36,SILVER),pipe(.8,.22,0xb8321f)],['s'+i,'s'+(i+1)],{needs:2,fuel:3,burst:'gas',hulls:[hull(u,3.7,0,step,.45,2.2)]}))
   }
   const u=long/2+5
   members.push(member('bay',5,130,[...SIDES.flatMap(s=>[-3,3].map(v=>part(u+s*3.6,2.6,v,.3,5.2,.3,STEEL,M.METAL))),part(u,5.3,0,8.6,.34,7.4,WHITE,M.PLAIN),part(u,5.3,0,8.8,.2,7.6,SAFETY,M.METAL),

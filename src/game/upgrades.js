@@ -22,7 +22,7 @@ const NEUTRAL={
 }
 
 // Points for the career per point of damage. A tower that comes down is worth 180,000 to
-// 220,000 of them with all that it takes along, so one a minute makes 2,000 points here.
+// 220,000 of them with all that it takes along, which makes 2,000 points here.
 export const SHARE=1/100
 const TICK=1.5,SAVE=30    // seconds between two payments, and between two writes
 
@@ -31,13 +31,16 @@ const metres=(m,digits=1)=>+m.toFixed(digits)+'\u00a0m'
 const [,,,,,KATANA,SAW,AXE]=TOOLS
 const ROUND=.0335         // heat of one round of the machine gun
 
-// What level 1, 2, 3... costs. The cheapest one is there after two or three minutes. All of
-// them come to 1.6 million points, which is about ten hours together with the missions.
-const CHEAP=[3000,8000,20000,45000],FAIR=[5000,13000,32000,70000],DEAR=[8000,20000,50000,110000,200000]
+// What level 1, 2, 3... costs. Three towers pay for the first one. All of them come to 1.8
+// million points: ten hours at one and a half towers a minute, or with missions between them.
+// Somebody who does nothing but shoot is several times as fast.
+const CHEAP=[6000,12000,25000,50000],FAIR=[8000,18000,38000,75000],DEAR=[10000,25000,55000,110000,200000]
 // `values` are the numbers of level 1, 2, 3... for the perk of that name. `effect` says
 // in a sentence what a value means, with the numbers that the weapon really has.
+// Bolts stop at 1.3: with 1.4 twice as many towers came down in the same salvo, and a step
+// took 40 percent longer than without the upgrade. With 1.3 it was 5 percent.
 export const UPGRADES=[
-  {id:'impulse',group:'Weapons',prices:DEAR,perk:'blast',name:'Impulse charge',icon:'impulse',values:[1.1,1.2,1.3,1.4],
+  {id:'impulse',group:'Weapons',prices:DEAR,perk:'blast',name:'Impulse charge',icon:'impulse',values:[1.08,1.15,1.22,1.3],
     effect:k=>`Bolts break everything within ${metres(9.65*k)}.`},
   {id:'cutter',group:'Weapons',prices:FAIR,perk:'cutter',name:'Arc cutter depth',icon:'cutter',values:[2,3,4],
     effect:k=>`The beam takes ${k} ${k>1?'bays':'bay'} in a row with every pulse.`},

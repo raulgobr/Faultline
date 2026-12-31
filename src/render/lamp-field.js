@@ -7,7 +7,8 @@ import {MAT,vec} from '../game/common.js'
 // fell or a block lost its power.
 export const FIELD={cell:28,left:-840,top:-1176,width:60,depth:72,slots:12,reach:27}
 // Glows drawn at the lamp heads take their places from a second, plain list.
-export const LIST=2048
+// The whole city with its districts has about two thousand.
+export const LIST=4096,ROW=2048
 // Radiance that a lamp gives a white surface one metre away. Straight below,
 // eight metres deep, that is .4: a pavement then looks like one in deep shade.
 const POWER=25
@@ -25,7 +26,7 @@ export class LampField{
     this.table=new Float32Array(FIELD.width*FIELD.slots*FIELD.depth*4)
     this.list=new Float32Array(LIST*4)
     this.field=this.storage(FIELD.width*FIELD.slots,FIELD.depth)
-    this.places=this.storage(LIST,1)
+    this.places=this.storage(ROW,LIST/ROW)
     this.release()
   }
   storage(width,height){
@@ -140,7 +141,7 @@ export class LampField{
     gl.bindTexture(gl.TEXTURE_2D,this.field)
     gl.texSubImage2D(gl.TEXTURE_2D,0,0,first,width,last-first,gl.RGBA,gl.FLOAT,this.table,first*width*4)
     gl.bindTexture(gl.TEXTURE_2D,this.places)
-    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,LIST,1,gl.RGBA,gl.FLOAT,this.list)
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,ROW,LIST/ROW,gl.RGBA,gl.FLOAT,this.list)
   }
   bind(program){return program.tex('lampField',this.field)}
 }

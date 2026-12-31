@@ -2,7 +2,7 @@ import {seeded,vec} from './common.js'
 import {Fire,BURN,SMOULDER,FEEBLE,OUT,COLD,BAYS,LEVELS,MOST} from './blaze-fire.js'
 import {burnBay,burnTime,rekindle} from './blaze-spread.js'
 import {inspect} from './blaze-steel.js'
-import {drown,hose,report,splash,withdraw,windowOf} from './blaze-crews.js'
+import {drown,hose,report,withdraw,windowOf} from './blaze-crews.js'
 import {blameless,blasted,firstBay,hear,nextBay} from './blaze-causes.js'
 import {tell} from './blaze-news.js'
 import {Soot} from './blaze-soot.js'
@@ -173,8 +173,6 @@ export class Blaze{
 
   event(kind,p,size,dir,obj){hear(this,kind,p,size,dir,obj)}
   blasted(p,radius,hit,source,shot){blasted(this,p,radius,hit,source,shot)}
-  // Water from elsewhere: burst mains and pools in the street.
-  douse(p,reach,amount){for(const fire of this.fires)splash(this,fire,p,reach,amount)}
   // Fire engines stay as long as there is something to put out near them.
   holds(p){
     for(const fire of this.fires)for(const f of fire.posts)

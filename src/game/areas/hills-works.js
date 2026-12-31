@@ -11,12 +11,12 @@ const beam=(a,b,width)=>{
 }
 
 // ---- television mast ----
-// Nine lattice sections of ten metres. Three guys hold every third of them. A
-// section that carries guys needs all of them, so one cut wire is enough to
-// bring down everything above the last sound set.
-export const MAST={high:90,section:10,levels:[2,5,8],reach:39}
+// Nine lattice sections of ten metres. Guys in three directions hang from the
+// top of three of them, and what stands above needs them all: one cut wire
+// brings it down. A section that falls lets go of its wires.
+export const MAST={high:90,section:10,guys:{1:24,4:36,6:48}}     // section: metres to its anchors
 export function mast(){
-  const {section:S,levels,reach}=MAST,members=[],w=.72
+  const {section:S,guys}=MAST,members=[],w=.72
   const leg=k=>vec(Math.sin(k*TAU/3)*w,0,Math.cos(k*TAU/3)*w)
   for(let n=0;n<9;n++){
     const y=n*S,color=n%2?WHITE:RED,parts=[]
@@ -35,16 +35,18 @@ export function mast(){
       parts.push(part(Math.sin(a)*1.1,y+4+k*1.5,Math.cos(a)*1.1,1.5,1.5,.4,0xd9d7cf,M.PLAIN,quat().multiplyQuaternions(rot(0,a),rot(TAU/4)),'drum'))
     }
     if(n===8)parts.push(link(vec(0,y+S,0),vec(0,y+S+5.5,0),.16,WHITE,M.METAL),...[1,2,3,4].map(i=>part(0,y+S+i,0,1.4,.05,.05,WHITE,M.METAL,rot(0,i))))
-    const guys=levels.includes(n)?[0,1,2].map(k=>`guy${n}${k}`):[]
-    members.push(member('mast'+n,parts,1.25-.06*n,[box(0,y+S/2,0,1.5,S,1.5)],n?['mast'+(n-1),...guys]:[],{needs:n?1+guys.length:1,hp:n?120:150}))
-    for(const [k,id] of guys.entries()){
-      const a=k*TAU/3+TAU/6,out=vec(Math.sin(a),0,Math.cos(a)),from=out.clone().multiplyScalar(w*.8).setY(y+S-.4)
-      const to=out.clone().multiplyScalar(reach-(8-n)*1.6).setY(.35)
-      members.push(member(id,[link(from,to,.05,0x8f979b,M.METAL),part(to.x,.2,to.z,.9,.7,.9,STONE,M.CONCRETE),
-        part(to.x,1,to.z,.3,1.3,.3,0xd9b13b)],.55,[beam(from,to,.22),box(to.x,.3,to.z,.9,.8,.9)],[],{hp:40,wire:true}))
-    }
+    const held=guys[n-1]?[0,1,2].map(k=>`guy${n-1}${k}`):[]
+    members.push(member('mast'+n,parts,1.25-.06*n,[box(0,y+S/2,0,1.5,S,1.5)],n?['mast'+(n-1),...held]:[],{needs:n?1+held.length:1,hp:n?120:150}))
+    if(guys[n])for(let k=0;k<3;k++)members.push(guy(n,k,w,y+S,guys[n]))
   }
   return {name:'Television mast',category:'structure',members}
+}
+// A wire with its anchor. So light that it goes limp when it lets go.
+function guy(n,k,w,top,reach){
+  const a=k*TAU/3+TAU/6,out=vec(Math.sin(a),0,Math.cos(a))
+  const from=out.clone().multiplyScalar(w*.8).setY(top-.4),to=out.clone().multiplyScalar(reach).setY(.35)
+  return member(`guy${n}${k}`,[link(from,to,.05,0x8f979b,M.METAL),part(to.x,.2,to.z,.9,.7,.9,STONE,M.CONCRETE),part(to.x,1,to.z,.3,1.3,.3,0xd9b13b)],
+    .3,[beam(from,to,.22),box(to.x,.3,to.z,.9,.8,.9)],['mast'+n],{hp:40,joint:0,wire:true})
 }
 
 // ---- water tower ----
@@ -127,7 +129,7 @@ export function silo(){
   }
   members.push(member('dome',[part(0,part3*3,0,r*2.06,3.4,r*2.06,0xa9afae,M.METAL,ID,'orb'),part(0,part3*3+1.75,0,.6,.5,.6,0x8f979b,M.METAL,ID,'drum')],.8,
     [{p:vec(0,part3*3+.5,0),s:vec(r*2,1.6,r*2),q:ID,round:true}],['ring2'],{hp:45}))
-  return {name:'Silo',category:'tank',members}
+  return {name:'Silo',category:'structure',members}
 }
 
 // ---- wires along a street ----
@@ -148,7 +150,7 @@ export function wires(count,gap,shifts=[]){
       for(const [s,e] of [[0,.27],[.27,.73],[.73,1]])parts.push(link(third(s),third(e),.035,0x1c2022,M.METAL))
       if(z===arm)hulls.push(box(mid.x,y-sag*.6,0,b-a-.6,.1,.5))
     }
-    members.push(member('span'+i,parts,.05,hulls,['pole'+i,'pole'+(i+1)],{needs:2,hp:16,wire:true}))
+    members.push(member('span'+i,parts,.05,hulls,['pole'+i,'pole'+(i+1)],{needs:2,hp:16,joint:0,wire:true}))
   }
   return {name:'Telegraph line',category:'structure',members}
 }

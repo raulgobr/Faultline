@@ -2,8 +2,9 @@ import R from '@dimforge/rapier3d-simd-compat'
 import {clamp,vec,ID,EDGE,PITCH} from './common.js'
 import {AREAS,CENTRAL,NORTH,WORLD,inWorld,landAt,mainGrid,northGrid} from './world.js'
 import {roads,end,deck} from './harbor.js'
-import {avenues,northAvenues,northStreets,shoreStreets,streets} from './labels.js'
-import {lotsOf} from './areas/kit.js'
+import {avenues,northAvenues,northStreets,streets} from './labels.js'
+import {streetNames} from './areas/names.js'
+import {lotsOf} from './areas/plots.js'
 
 const down=vec(0,-1,0)
 const margin=1.6
@@ -76,8 +77,7 @@ export function blockName(x,z){
 function lineName({land,grid},axis,n){
   if(land===CENTRAL)return axis?streets[n-grid.top]:avenues[n-grid.left]
   if(land===NORTH)return axis?northStreets[grid.bottom-n]:northAvenues[n-grid.left]
-  const list=shoreStreets[land.id]?.[axis]
-  return list?.names[n-list.first]
+  return streetNames[land.id]?.[axis][n]
 }
 const HALF_ROAD=7.5
 // Is there a street? Neighbours on a shore share the one between them, whoever

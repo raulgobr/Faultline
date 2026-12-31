@@ -28,7 +28,7 @@ const touchControls = [
   ['Space','up','Rise'],['KeyC','down','Descend'],['KeyT','clock','Slow motion'],['KeyV','vanish','Vanish / reappear'],
   ['KeyN','mask','Mask on / off'],['KeyZ','wheel','Get in / out of a vehicle']
 ]
-const unitNames={helicopter:'Helicopter',apc:'Armored carrier',patrol:'Patrol',tank:'Tank',engine:'Fire engine',fighter:'F-16',
+const unitNames={helicopter:'Helicopter',apc:'Armored carrier',patrol:'Patrol',tank:'Tank',engine:'Fire engine',fighter:'F-16',boss:'Goliath',
   truck:'Army truck',ambulance:'Ambulance',landing:'Landing craft',boat:'Boat',petrol:'Petrol station'}
 const unitName=kind=>unitNames[kind]??kind[0].toUpperCase()+kind.slice(1)
 const load = key => {

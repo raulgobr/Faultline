@@ -1,6 +1,8 @@
 // Shared by everything that lies on the ground: photographs without visible
 // repeats, standing water, the cut-out above craters, and the soot and powder
 // that past collapses left behind. Needs materialCommon.
+import {PAGES} from '../../game/crater-map.js'
+import {ACROSS,BANKS,DOWN} from '../../game/history-map.js'
 const layingGLSL=`
 const vec3 EAST=vec3(1.,0.,0.),SOUTH=vec3(0.,0.,1.);
 vec3 hash32(vec2 p){
@@ -67,6 +69,26 @@ Grain grain(int layer,vec2 p,float metres,float cells,vec4 d){
 // ground nearby in centimetres, soak how wet the pores are, porous how much
 // a soaked surface darkens. Lighting then finds the reflections by itself.
 float pooled=0.;
+// Streets that a broken hydrant wets, see effects-utilities.js. Two rows each:
+// x, z, radius, strength of the spot, then where the water runs along the kerb.
+uniform vec4 soaked[16];
+float drenched(vec2 p){
+  float wet=0.;
+  if(soaked[0].w<=0.)return wet;
+  for(int i=0;i<8;i++){
+    vec4 spot=soaked[2*i],run=soaked[2*i+1];
+    if(spot.w<=0.)break;
+    vec2 q=p-spot.xy;
+    float reach=spot.z*(1.+.22*sin(atan(q.y,q.x)*3.+spot.x)+.13*sin(atan(q.y,q.x)*7.+spot.y));
+    wet=max(wet,spot.w*(1.-smoothstep(reach*.55,reach,length(q))));
+    float l=length(run.zw);
+    if(l<.1)continue;
+    q=p-run.xy;
+    float along=clamp(dot(q,run.zw)/l,0.,l),wide=.55+.5*sin(along*.9+spot.x)*sin(along*.37)+.5*(1.-along/l);
+    wet=max(wet,spot.w*(1.-smoothstep(wide*.6,wide+.35,length(q-run.zw/l*along)))*(1.-smoothstep(l-3.,l,along)));
+  }
+  return wet;
+}
 void flood(inout Surface s,float depth,float soak,float porous,float film){
   float pool=smoothstep(0.,.2,depth);
   soak=max(soak,pool);
@@ -81,12 +103,17 @@ void flood(inout Surface s,float depth,float soak,float porous,float film){
   s.normal=normalize(mix(mix(s.normal,N,soak*.42),calm,pool));
 }
 
-// Crater field. Red and green mark the two triangles of a square metre that
-// were dug up, blue holds the depth of the damage at its corners.
+// Crater field, see crater-map.js. Red and green mark the two triangles of a
+// square metre that were dug up, blue holds the depth of the damage at its
+// corners. Where nothing was dug one look at the table is enough.
 float excavated(vec2 p){
-  vec2 a=p+vec2(256.,768.);
-  if(min(a.x,a.y)<0.||a.x>=511.||a.y>=1023.)return 0.;
+  vec2 a=p+vec2(${PAGES.left*16}.,${PAGES.top*16}.);
+  if(min(a.x,a.y)<0.||max(a.x,a.y)>=${PAGES.table*16}.)return 0.;
   ivec2 i=ivec2(a);
+  vec2 entry=texelFetch(excavationMap,i>>4,0).rg;
+  int page=int(entry.x*255.+entry.y*65280.+.5)-1;
+  if(page<0)return 0.;
+  i=(i&15)+ivec2(page%${PAGES.across},page/${PAGES.across})*${PAGES.page}+ivec2(0,${PAGES.table});
   vec2 f=fract(a);
   vec3 o=texelFetch(excavationMap,i,0).rgb;
   float s=f.x+f.y;
@@ -139,22 +166,29 @@ bool dugOut(){
   return m>.085&&slabGone(nearestSlab(w.xz));
 }
 `
+const banks=BANKS.map(({x,z,left,right,top,bottom},n)=>
+  `  if(p.x>=${left}.&&p.x<${right}.&&p.y>=${top}.&&p.y<${bottom}.)return vec3((p-vec2(${x},${z}))/512.+.5,${n});`).join('\n')
 // Needs a world position called w and the uniform historyMap.
 export const powderGLSL=`
 // Soot in red and settled powder in green, one metre per texel. Blue and
 // alpha hold sixteen slices of what the walls above caught, with its wind.
-vec2 pastAt(vec2 p){return (p+vec2(0.,p.y< -349.?600.:0.))/512.+.5;}
-vec2 pastBank(vec2 at){return vec2(at.x,(at.y+(w.z< -349.?1.:0.))*.5);}
-vec2 powderSlice(vec2 at,float layer){
+// Every part of the land has a bank of its own, see history-map.js. x and y are
+// the place in it from 0 to 1, z is its number. Far from land x and y are 9.
+vec3 pastAt(vec2 p){
+${banks}
+  return vec3(9.,9.,0.);
+}
+vec2 pastTexel(vec3 at){return (vec2(mod(at.z,${ACROSS}.),floor(at.z/${ACROSS}.))+at.xy)/vec2(${ACROSS}.,${DOWN}.);}
+vec2 powderSlice(vec3 at,float layer){
   vec2 slice=vec2(mod(layer,4.),floor(layer*.25));
-  return textureLod(historyMap,pastBank((slice+clamp(at,.004,.996))*.25),0.).ba;
+  return textureLod(historyMap,pastTexel(vec3((slice+clamp(at.xy,.004,.996))*.25,at.z)),0.).ba;
 }
 float powderOn(vec3 up){
-  vec2 at=pastAt(w.xz);
+  vec3 at=pastAt(w.xz);
   if(max(abs(at.x-.5),abs(at.y-.5))>.48)return 0.;
-  if(w.y<3.1&&up.y>.45)return textureLod(historyMap,pastBank(at),0.).g*up.y;
+  if(w.y<3.1&&up.y>.45)return textureLod(historyMap,pastTexel(at),0.).g*up.y;
   float l=clamp((w.y-2.)*.125,0.,15.);
-  vec2 high=at+up.xz*.002;
+  vec3 high=at+vec3(up.xz*.002,0.);
   vec2 field=mix(powderSlice(high,floor(l)),powderSlice(high,ceil(l)),fract(l));
   if(field.x<.006)return 0.;
   float a=(field.y-.5)*6.2831853;
@@ -172,10 +206,10 @@ void weather(inout Surface s){
   if(device>.5||id==4.||id==5.||id==7.||id==9.||id==37.||id==47.||dist>420.)return;
   if(!streetPart&&(id<=1.||id>=10.&&id<=17.||id==28.||id==32.||id==48.))return;
   vec3 up=normalize(n);
-  vec2 at=pastAt(w.xz);
+  vec3 at=pastAt(w.xz);
   vec4 fleck=texture(turbulence,plane*.21),drift=texture(turbulence,plane*.047);
   if(w.y<.5&&up.y>.5&&max(abs(at.x-.5),abs(at.y-.5))<.49){
-    float burn=textureLod(historyMap,pastBank(at),0.).r;
+    float burn=textureLod(historyMap,pastTexel(at),0.).r;
     if(burn>.01){
       float soot=smoothstep(.12,.62,burn*1.25+.5*(fleck.r-.5)*burn+.42*(drift.g-.5)*burn);
       // White lines burn off, or they would shine on the black street.
@@ -193,7 +227,7 @@ void weather(inout Surface s){
   float cover=1.-exp(-4.6*dust*max(.15,1.+1.5*(fleck.g-.5)+1.3*(drift.r-.5)+1.2*hollow));
   cover*=(mover>.5?.72:.96)*(1.-.62*cleared)*(1.-.9*pooled);
   float mud=climate.z*step(.5,up.y);
-  vec3 powder=vec3(.43,.405,.365)*(.86+.28*fleck.b)*mix(1.,.45,mud);
+  vec3 powder=mix(vec3(.43,.405,.365),vec3(.255,.185,.115),silt)*(.86+.28*fleck.b)*mix(1.,.45,mud);
   s.albedo=mix(s.albedo,powder,cover);
   s.rough=mix(s.rough,mix(.97,.5,mud),cover);
   s.f0=mix(s.f0,.035,cover*(1.-s.metal));
