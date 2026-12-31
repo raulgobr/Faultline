@@ -1,6 +1,7 @@
 // Runs inside the page of tools/hud/run.mjs: the real HUD, map and menus with
 // made-up states of play, in front of a still picture. No simulation and no 3D.
-import {createUI,texts} from '../../src/ui.js'
+import {createUI} from '../../src/ui.js'
+import {texts} from '../../src/hud-room.js'
 import {CityMap} from '../../src/map.js'
 import {Scoreboard} from '../../src/stats.js'
 import {Targets} from '../../src/game/targets.js'
@@ -20,7 +21,7 @@ const score=new Score('free')
 const tank=o=>({obj:{kind:'tank'},name:'Tank',speed:9.4,hp:171,maxHp:240,armed:true,reload:.4,...o})
 const boat=o=>({obj:{kind:'boat'},name:'Harbor ferry',speed:8.8,hp:100,maxHp:100,...o})
 const car=o=>({obj:{kind:'cab',vehicle:true},name:'Taxi',speed:16,hp:22,maxHp:100,...o})
-const unit=kind=>({contact:{kind,hp:52,maxHp:130,until:99}})
+const unit=kind=>({contact:{kind,hp:52,maxHp:130,p:vec(0,58,-40),until:99}})
 const wanted={level:5,label:'Army deployed',hp:64,lastHurt:9.4,pending:1,advance:31}
 const fresh=()=>({view:{fov:72,eye:vec(0,60,0),q:rot(),aspect:innerWidth/innerHeight},simTime:10,strikes:[],spread:0,throwState:null,
   meteor:null,edgeAim:false,fps:60,score,weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,flying:true,slow:false,holding:false,
@@ -109,7 +110,7 @@ async function city(){
     {name:'Redshank Tidewalk',p:vec(-94,0,-484.7),alive:true}]
   arena.garage??=[{kind:'tank',name:'Tank',p:vec(66,0,96)},{kind:'boat',name:'Freighter',p:vec(-112,0,245)},
     {kind:'car',name:'Fire engine',p:vec(-112,0,-60)},{kind:'tank',name:'Tank',p:vec(140,0,-588)}]
-  arena.landings??=[{p:vec(-262,-3,120),v:vec(4,0,0),q:rot(0,-1.57),hp:100,ramp:0,cargo:[{}]}]
+  if(!arena.landings?.length)arena.landings=[{p:vec(-262,-3,120),v:vec(4,0,0),q:rot(0,-1.57),hp:100,ramp:0,cargo:[{}]}]
   chart=new CityMap({close:nothing,jump:nothing})
   chart.player=Object.assign(new Player(),{eye})
 }
@@ -122,12 +123,11 @@ async function map(name){
   hud('plain')
   document.body.classList.add('mapping')
   const bridges=arena.bridges
-  if(name!=='map'&&!bridges[0].broken){
-    bridges[0].broken=true
+  if(name!=='map'&&bridges[0].roadOpen){
     breakBridge(bridges[0],7,11)
     bridges[1].deck[9].cells[2].alive=false
-    if(name==='map-down')for(const b of bridges)breakBridge(b,6,9)
   }
+  if(name==='map-down')for(const b of bridges)breakBridge(b,6,9)
   chart.show(arena,chart.player)
   const region={'map-central':'central','map-north':'north','map-bridge':'bridge'+bridges[0].k}[name]
   if(region)chart.frame(region)

@@ -8,7 +8,7 @@ const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
 const meters=v=>Math.round(v)+' m'
 const landing={air:'Air',street:'Street',roof:'Roof'}
 const sea='#0d2939'
-const OFFSHORE=90         // metres outside the square from which a ship is still marked
+const OFFSHORE=120        // metres outside the square from which a ship is still marked
 const views={
   overview:{x:0,z:(WORLD.top+WORLD.bottom)*.5,r:(WORLD.bottom-WORLD.top)*.5+23},
   central:{x:0,z:0,r:CENTRAL.right+21},
@@ -215,8 +215,15 @@ function traffic(c,arena,view,k,clock){
     c.restore()
   }
   for(const site of arena.fx?.fires||[])blaze(c,site.p.x,site.p.z,(2.8+Math.sin(clock*4)*.43)*k)
-  for(const o of arena.landings||[])if(inView(view,o.p.x,o.p.z,20))lander(c,o,k)
-  for(const u of arena.response?.units||[])unit(c,u,k)
+  // On their way to the south quay they are outside the square, like the ships there.
+  const wide=view===views.overview,rim=view.r-10*k
+  for(const o of arena.landings||[]){
+    const {x,z}=o.p
+    if(!inView(view,x,z,wide?OFFSHORE:20))continue
+    if(wide)lander(c,o,k,clamp(x,view.x-rim,view.x+rim),clamp(z,view.z-rim,view.z+rim))
+    else lander(c,o,k)
+  }
+  for(const u of arena.response?.units||[])if(!u.aboard)unit(c,u,k)
   for(const {p} of arena.response?.missiles||[])circle(c,p.x,p.z,k*2.6,'#fff2c2',color.enemy,k*1.2)
 }
 
