@@ -265,6 +265,7 @@ function releaseRun(){
   capture.cancel()
   targets.releaseRun()
   map.releaseRun()
+  guide.start(null)
   audio.releaseRun()
   if(arena)graphics.releaseRun()
   arena?.dispose()

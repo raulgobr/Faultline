@@ -87,7 +87,8 @@ async function cross(stage,start){
   await hands.hold(['KeyW','ShiftLeft'],0,async()=>{
     for(let i=0;i<60;i++){
       const f=await stage.ask(flight)
-      if(!f||Math.hypot(f.p[0]-goal[0],f.p[2]-goal[2])<75)return
+      // It rolls on for a good while after W is let go.
+      if(!f||Math.hypot(f.p[0]-goal[0],f.p[2]-goal[2])<f.speed**2/15+15)return
       const state=await stage.state()
       await hands.lean(await way()-state.yaw,-.08-state.pitch)
       if(!shot&&f.p[2]>300){shot=true;await stage.shoot('flight')}
@@ -159,16 +160,39 @@ async function climb(stage){
   const f=await stage.ask(flight)
   stage.check(f&&f.p[1]>80,'flies at '+Math.round(f?.speed??0)+' m/s, '+Math.round(f?.p[1]??0)+' m up','it crashed')
 }
+// A burst from far off, then up and away before the house is there, and bombs from
+// level flight over whatever lies below.
+async function hunt(stage){
+  for(let i=0;i<6;i++){
+    const target=await stage.ask(prey,[480,1500])
+    if(target?.ahead>.85)return target
+    // Round to the middle of the city.
+    const {eye}=await stage.state()
+    await stage.hands.face(Math.atan2(eye[0],eye[2]),0,60)
+    await stage.wait(2)
+  }
+  return null
+}
 async function attack(stage){
-  const {hands}=stage
-  const target=await stage.ask(prey,[260,1000])
+  const {hands}=stage,target=await hunt(stage)
   if(!stage.check(target,'a house ahead'))return
-  await hands.aim(target.p,150)
-  await shots(stage,'cannon',()=>hands.fire(0,()=>stage.wait(1.4)),target.p,45)
+  await hands.aim(target.p,60)
+  await stage.shoot('attack')
+  await shots(stage,'cannon',async()=>{
+    await hands.fire(0,()=>stage.wait(.7))
+    await hands.face((await stage.state()).yaw,.42,60)
+  },target.p,60)
+  await stage.until(f=>!f||f.p[1]>190,6,'',flight)
+  await hands.face((await stage.state()).yaw,0,60)
+  const land=()=>{
+    const {eye}=__tour.run().player
+    return !__tour.overWater(eye.x,eye.z)
+  }
+  await stage.until(()=>true,6,'',land)
   const {time}=await stage.state()
   await hands.hold(['KeyE'],0,()=>stage.wait(.9))
   const bombs=await stage.events(time,'bombDrop')
-  stage.check(bombs.length,bombs.length+' bombs fall')
-  const blast=await stage.until(list=>list.length,10,'',time=>__tour.since(time,'blast').filter(e=>e.size>=9),time)
+  if(!stage.check(bombs.length,bombs.length+' bombs fall','no bomb fell, '+JSON.stringify((await stage.ask(flight))?.weapons??'out of the jet')))return
+  const blast=await stage.until(list=>list.length,14,'',time=>__tour.since(time,'blast').filter(e=>e.size>=9),time)
   stage.check(blast,'and go off')
 }

@@ -20,7 +20,7 @@ const PUSH=1.5              // and how much more that is worth than it should be
 const TURN=1.9              // rad/s
 const HALF=1.85             // metres from its middle down to the wheels
 const HUB=2.33,DISC=7.15    // the rotor, from the middle of the body
-const FEEL=70               // how far down it looks for the ground
+export const FEEL=70        // how far down it looks for the ground
 const SPRAY=2.4             // metres above the water at which it stops sinking
 const SOFT=4.6,HARD=2.7     // a bump up to this speed is free, and what more costs
 const LIMP=-6.4,WHIRL=2.9   // with a broken rotor it sinks and spins this fast

@@ -4,6 +4,10 @@ import {Arena} from '../src/game/arena.js'
 import {Physics} from '../src/game/physics.js'
 import {district} from '../src/game/district.js'
 import {entrances} from '../src/game/floor-plan.js'
+import {createFlights} from '../src/game/areas/airport-flights.js'
+import {giveWay} from '../src/game/steelwork-fall.js'
+import {createSystems} from '../src/game/systems.js'
+import {tearOpen} from '../src/game/areas/refinery-burst.js'
 import {MAT,quat,rot,vec} from '../src/game/common.js'
 
 // Faults that a review of the western and southern districts has found.
@@ -68,4 +72,33 @@ test('the luggage carts stand beside the belt loaders of the airport',()=>{
   const loose=propBoxes(district({areas:['airport']})),of=kind=>loose.filter(b=>b.what===kind)
   assert.ok(of('loader').length>=3)
   assert.deepEqual(clashes(of('loader'),of('cart'),.05),[])
+})
+
+test('a tank wagon that lay on its side before it went up is drawn black',t=>{
+  const arena=new Arena('free',()=>{},false,{areas:['refinery']})
+  t.after(()=>arena.dispose())
+  createSystems(arena,{eye:vec(-500,30,400),dir:vec(0,0,-1)})
+  const v=arena.refinery.vessels.find(a=>a.kind==='wagon'),{m}=v
+  giveWay(arena.structures,v.s,{p:m.p.clone(),dir:vec(1)},m)
+  const {wreck}=m,drawn=wreck.parts,light=list=>list.reduce((sum,a)=>sum+(a.color>>16)+(a.color>>8&255)+(a.color&255),0)
+  const before=light(drawn)
+  tearOpen(arena,v)
+  assert.ok(m.wreck===wreck&&light(wreck.parts)<before*.7,'it keeps its paint')
+  assert.ok(wreck.parts!==drawn,'the renderer goes on with the shape that it has')
+})
+
+test('nobody lands at the airport while it is under water',t=>{
+  const arena=new Arena('free',()=>{},false,{areas:['airport']})
+  t.after(()=>arena.dispose())
+  const flights=createFlights(arena),{x,z}=arena.city.flights
+  arena.viewer=vec(x,60,z-90)
+  arena.flood={active:true}
+  let low=Infinity
+  for(let i=0;i<60*60;i++){
+    flights.step(1/60)
+    const {plane}=flights
+    if(plane&&Math.abs(plane.p.x-x)<240)low=Math.min(low,plane.p.y)
+  }
+  arena.flood=null
+  assert.ok(low>12&&low<Infinity,'it comes down to '+low.toFixed(1)+' m')
 })

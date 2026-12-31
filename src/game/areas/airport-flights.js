@@ -48,8 +48,9 @@ export function createFlights(arena){
   let plane=null,lost=false,wait=FIRST,count=0
   let u=0,dir=1,over=0,last=0,pitch=0,age=0,decided=false,blocked=false
 
-  // Somebody or something on the strip, or a hole in it.
+  // Somebody or something on the strip, a hole in it, or the sea.
   function occupied(){
+    if(arena.flood?.active)return true
     const eye=arena.viewer,long=LEAVE-TOUCH+130
     if(eye&&Math.abs(eye.z-plan.z)<16&&Math.abs(eye.x-plan.x)<300&&eye.y<14)return true
     for(const y of [.8,2.5])if(arena.physics.ray(from.set(plan.x+dir*(TOUCH-40),y,plan.z),way.set(dir,0,0),long,plane,true))return true

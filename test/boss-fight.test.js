@@ -39,7 +39,8 @@ test('whoever stays in the line is hurt badly but not killed at once',t=>{
   boss.guns.mainAt=0
   assert.ok(run.until(()=>run.heard('bossFire').length,16))
   run.step(.4)
-  assert.ok(response.hp<88&&response.hp>55,'armour at '+response.hp)
+  // Hard to kill: whoever stands still survives at least five of them.
+  assert.ok(response.hp<88&&response.hp>80,'armour at '+response.hp)
   assert.ok(run.player.velocity.length()>5,'no push')
 })
 

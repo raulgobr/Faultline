@@ -156,7 +156,8 @@ export class Music{
     this.lastFall=t
     return true
   }
-  cue(name){this.worker?.postMessage({ticket:this.ticket,cue:name})}
+  // While the device sleeps they would pile up, and all sound at once when it wakes.
+  cue(name){if(this.ctx?.state==='running')this.worker?.postMessage({ticket:this.ticket,cue:name})}
 
   // --- the tape ---
   receive({ticket,cue,seconds,length,data}){

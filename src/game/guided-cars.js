@@ -11,6 +11,9 @@ const columns=Math.ceil((WORLD.right-left)/CELL)+1,rows=Math.ceil((WORLD.bottom-
 const hold=30
 // Covers one tick of both movements and the solver's contact prediction.
 const margin=3
+// What lies still is looked at every two to five ticks. By then the fastest car
+// has come this much closer, 24 m/s in a panic.
+const LOOKS=2,SPREAD=3,approach=2
 // The index is built at most once per tick, before or after the cars move.
 const drift=.4
 const column=x=>Math.max(0,Math.min(columns-1,Math.floor((x-left)/CELL)))
@@ -62,6 +65,7 @@ export class GuidedCars{
     this.floor=Infinity
     this.ceiling=-Infinity
     this.scan=0
+    this.turn=0
     for(const car of cars){
       car.bound=boundOf(car)
       this.park(car)
@@ -152,11 +156,23 @@ export class GuidedCars{
     const r=(obj.bound??=boundOf(obj))+margin+(v?2*dt*Math.hypot(v.x,v.y,v.z):0)
     this.reach(p.x,p.y,p.z,r,r,r)
   }
+  // Only the cars move past something that lies still. The turns differ, or
+  // hundreds of pieces of one collapse would all come up in the same tick.
+  pass(obj){
+    if(this.tick<obj.passedAt)return
+    obj.passedAt=this.tick+LOOKS+(this.turn=(this.turn+1)&SPREAD)
+    const {p}=obj,r=(obj.bound??=boundOf(obj))+margin+approach
+    this.reach(p.x,p.y,p.z,r,r,r)
+  }
   // Decide before the cars move which of them can be touched this tick.
   update(arena,dt){
     this.tick++
     this.stale=true
-    for(const obj of arena.active)if(obj.body)this.sweep(obj,dt)
+    for(const obj of arena.active){
+      if(!obj.body)continue
+      if(obj.resting&&!obj.beforeV)this.pass(obj)
+      else this.sweep(obj,dt)
+    }
     for(const s of arena.falling){
       if(!s.body)continue
       const reach=.5*Math.hypot(s.s.x,s.s.y,s.s.z)+margin

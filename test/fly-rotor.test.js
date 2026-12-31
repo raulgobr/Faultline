@@ -157,3 +157,13 @@ test('getting out in mid-air: the player glides down, the helicopter falls and b
   assert.ok(u.wrecked||!u.body,'nobody caught it')
   assert.ok(run.player.eye.y>1)
 })
+
+test('the card tells the height far above the ground as well',t=>{
+  const run=flightRun(t,{parked:[{kind:'jet',x:-60,z:190,yaw:0}]})
+  for(const [kind,place,x,speed] of [['helicopter',[28,93.4],0,0],['jet',[-60,190],-500,170]]){
+    const craft=run.launch(run.find(kind,place),vec(x,240,-300),0,speed)
+    run.step(.2)
+    near(craft.height,craft.obj.p.y,4,kind)
+    run.player.dismount(run.arena)
+  }
+})
