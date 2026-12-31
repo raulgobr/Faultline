@@ -5,6 +5,7 @@ import {blame} from './score.js'
 import {headingOf} from './pilot-tools.js'
 import {armour} from './pilot-tank.js'
 import {wheels} from './pilot-car.js'
+import {helm} from './pilot-boat.js'
 
 // Vehicles that the player drives. This file lets them in and out, reads the
 // controls, knows what the crosshair points at and takes the hits. Everything
@@ -32,7 +33,7 @@ import {wheels} from './pilot-car.js'
 
 export const handlers=[
   armour,
-  // helm (pilot-boat.js): boats and ships
+  helm,
 
   wheels
 ]

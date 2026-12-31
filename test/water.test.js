@@ -4,7 +4,7 @@ import {KIND} from '../src/render/glsl.js'
 import {boatSail,wakesGLSL} from '../src/render/materials/wakes.js'
 import {waterGLSL} from '../src/render/materials/water.js'
 import {waterLightGLSL} from '../src/render/water-light.js'
-import {boatsAt,courses} from '../src/game/boats.js'
+import {boatsAt,courses,vessels} from '../src/game/boats.js'
 import {Effects} from '../src/game/effects.js'
 import {readFileSync} from 'node:fs'
 
@@ -27,6 +27,6 @@ test('clean water keeps its full mirror through the eight bits of the target',()
 
 test('shader arrays hold every boat and every splash',()=>{
   assert.equal(boatsAt(3).length,courses.length*4)
-  for(const text of [boatSail,wakesGLSL])assert.ok(text.includes(`uniform vec4 boats[${courses.length}]`))
+  for(const text of [boatSail,wakesGLSL])assert.ok(text.includes(`uniform vec4 boats[${vessels.length}]`))
   assert.ok(wakesGLSL.includes(`uniform vec4 ripples[${new Effects().ripples.length/4}]`))
 })

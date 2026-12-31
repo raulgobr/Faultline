@@ -74,6 +74,13 @@ const harness=s=>(u,v)=>[s*(.138-.056*sin(min(1,v*1.7)*PI/2))+(u-.5)*.034,.14+.3
 export function bodyShapes(){
   const quarter={turn:.25}
   const limb=(field,rows,box)=>new Sculpt().wrap(field,rows,twelve,{reach:.2,turn:.25}).finish(box,[-.2185,.2185])
+  // Bags without their straps, which smooth bodies wear as a part of the coat.
+  const rucksackBox=[0,.27,-.18,.29,.4,.17],pouchBox=[.21,-.03,-.02,.1,.22,.28]
+  const rucksack=new Sculpt().wrap(pack,[[.27,-74,0,-.19],[.16,-34,0,-.19],[.13,0,0,-.19],[.2,0,0,-.19],[.28,0,0,-.19],[.36,0,0,-.19],[.42,16,0,-.18],[.42,48,0,-.18],[.42,78,0,-.18]],
+    [0,24,50,72,90,112,140,160,180,200,220,248,270,288,310,336],{reach:.24,top:'flat',bottom:'flat'})
+  const pouch=new Sculpt().wrap(satchel,[[-.06,-70,.21,-.02],[-.09,-30,.21,-.02],[-.06,0,.21,-.02],[0,0,.21,-.02],[.03,28,.21,-.02],[.03,72,.21,-.02]],
+    [0,20,60,90,120,160,180,200,240,270,300,340],{reach:.2,top:'flat',bottom:'flat'})
+  const packBare=rucksack.finish(rucksackBox),satchelBare=pouch.finish(pouchBox)
   return {
     tee:torso(tee,-.082,quarter),blouse:torso(blouse,-.08,quarter),hoodie:torso(hooded,-.09),jacket:torso(tailored,-.175),
     thigh:limb(thigh,caps,[0,0,0,.17,.557,.17]),
@@ -84,12 +91,9 @@ export function bodyShapes(){
       [0,28,50,75,105,140,180,220,255,285,310,332],{along:'z',reach:.16,top:'flat',bottom:'flat'}).finish([0,-.028,.054,.1,.12,.27]),
     handRight:hand(1),handLeft:hand(-1),
     drape:new Sculpt().wrap(drape,[[-.46],[-.35],[-.22],[-.1],[.02],[.1]],18,{bottom:'flat',top:'flat'}).finish([0,-.2,0,.42,.6,.32]),
-    pack:new Sculpt().wrap(pack,[[.27,-74,0,-.19],[.16,-34,0,-.19],[.13,0,0,-.19],[.2,0,0,-.19],[.28,0,0,-.19],[.36,0,0,-.19],[.42,16,0,-.18],[.42,48,0,-.18],[.42,78,0,-.18]],
-      [0,24,50,72,90,112,140,160,180,200,220,248,270,288,310,336],{reach:.24,top:'flat',bottom:'flat'})
-      .sheet(tailored,harness(1),2,12,.012).sheet(tailored,harness(-1),2,12,.012).finish([0,.27,-.18,.29,.4,.17]),
-    satchel:new Sculpt().wrap(satchel,[[-.06,-70,.21,-.02],[-.09,-30,.21,-.02],[-.06,0,.21,-.02],[0,0,.21,-.02],[.03,28,.21,-.02],[.03,72,.21,-.02]],
-      [0,20,60,90,120,160,180,200,240,270,300,340],{reach:.2,top:'flat',bottom:'flat'})
-      .sheet(tailored,strap(.16,.02,-.1,.49,.034),1,12,.009).sheet(tailored,strap(.16,.02,-.1,.49,.034),1,12,.009,{back:true}).finish([.21,-.03,-.02,.1,.22,.28]),
+    packBare,satchelBare,
+    pack:rucksack.sheet(tailored,harness(1),2,12,.012).sheet(tailored,harness(-1),2,12,.012).finish(rucksackBox),
+    satchel:pouch.sheet(tailored,strap(.16,.02,-.1,.49,.034),1,12,.009).sheet(tailored,strap(.16,.02,-.1,.49,.034),1,12,.009,{back:true}).finish(pouchBox),
     // The shirt and tie show in the opening of a jacket.
     shirt:new Sculpt().sheet(tailored,(u,v)=>[(u-.5)*(.008+.088*v),.29+.225*v],4,8,.009).finish([0,.41,.1,.1,.22,.05]),
     tie:new Sculpt().sheet(tailored,(u,v)=>[(u-.5)*(.034-.014*v),.31+.2*v],2,8,.0135).finish([0,.41,.1,.036,.2,.05])

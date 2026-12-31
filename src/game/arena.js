@@ -111,6 +111,7 @@ export class Arena {
     this.waitForRelease = false
     this.craters=new Craters(this)
     this.inside=null
+    this.storeys=[]
     this.indoors=new Indoors(this)
     launchFleet(this)
     this.landings=[]
@@ -540,6 +541,8 @@ export class Arena {
           horns++
         }
         obj.panicUntil=this.time+this.range(3.6,6.2)
+        // What a driver runs into in his fright is on whoever frightened him.
+        obj.unpaid=!!this.unpaid
       }
       if(d2>(reach+Math.max(obj.s.x,obj.s.y,obj.s.z)*.5)**2)continue
       const distance=Math.sqrt(d2)
@@ -593,7 +596,7 @@ export class Arena {
     if (!tiles.length) return
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
-    for (const furniture of exposeOffices(b,tiles)) this.addRubble(furniture,vec(),false)
+    for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
     const fittings=pruneRoof(b,b.rows.at(-1))
     const outward = vec(p.x-b.x,.6,p.z-b.z).normalize()
     const size = Math.min(7,Math.sqrt(tiles.length)*1.2)
@@ -881,7 +884,7 @@ export class Arena {
     this.advanceFalls(dt)
     advanceBridges(this,dt)
     advanceFleet(this,dt)
-    if(this.landings.length)advanceLandings(this,dt)
+    if(this.landings?.length)advanceLandings(this,dt)
     floodFleet(this,dt)
     if(this.leaks?.size)advanceStations(this)
     settleRuins(this)

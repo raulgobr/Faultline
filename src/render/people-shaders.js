@@ -12,8 +12,8 @@ const boneGLSL=frameBlock+`
 uniform mat4 pass;
 uniform sampler2D bonesNow;
 uniform int firstRow;
-uniform vec4 joint[17]; // rest place of a bone. w: 1 trunk, 2 arm or leg, 0 keeps its width
-uniform vec4 axis[17];  // which way it points at rest
+uniform vec4 joint[17]; // rest place of a bone, and 1 for the long ones of arms and legs
+uniform vec4 axis[17];  // which way it points at rest, and its share in a broad chest
 layout(location=0) in vec4 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 st;
@@ -26,9 +26,8 @@ vec3 spun(vec4 q,vec3 p){return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);}
 // the bone, so that no joint moves.
 vec3 grown(int b,vec3 rest,vec4 build){
   vec3 o=rest-joint[b].xyz;
-  if(joint[b].w>1.5)o=mix(axis[b].xyz*dot(o,axis[b].xyz),o,build.w);
-  else if(joint[b].w>.5)o*=vec3(build.y,1.,build.z);
-  return o*build.x;
+  if(joint[b].w>.5)o=mix(axis[b].xyz*dot(o,axis[b].xyz),o,build.w);
+  return o*mix(vec3(1.),vec3(build.y,1.,build.z),axis[b].w)*build.x;
 }
 vec4 buildOf(int person){return vec4(about(SIZE,person),about(SHOULDERS,person),about(WAIST,person),about(LIMBS,person));}
 vec3 bent(sampler2D rows,int person,vec3 rest,vec4 build){
@@ -56,15 +55,15 @@ export const bodyDepthFragment=frameBlock+mathGLSL+`
 flat in float coverage;
 void main(){${fading}}
 `
-const varyings=way=>['vec3 w','vec3 n','vec3 local','vec2 uv','vec4 spin','vec4 then','vec3 share','float bending'].map(v=>`${way} ${v};`).join('\n')+
-  ['int row','float finish','vec3 tint','float seed','float track','float coverage','float dust','float known','float hurt'].map(v=>`\nflat ${way} ${v};`).join('')
+const varyings=way=>['vec3 w','vec3 n','vec3 local','vec2 uv','vec4 spin','vec4 then','vec3 share','float bending','vec4 worn'].map(v=>`${way} ${v};`).join('\n')+
+  ['int row','float finish','vec3 tint','float seed','float track','float coverage','float dust','float known','float hurt','float strap','vec3 webbing'].map(v=>`\nflat ${way} ${v};`).join('')
 export const bodyVertex=boneGLSL+`
 uniform sampler2D bonesThen;
 uniform float linked; // 1 while bonesThen holds the picture before this one
 ${varyings('out')}
 const int PARENT[17]=int[17](${PARENT.join()});
 vec3 pigment(float packed_){
-  uint c=uint(packed_+.5);
+  uint c=uint(packed_);
   return vec3(float(c>>16u&255u),float(c>>8u&255u),float(c&255u))/255.;
 }
 void main(){
@@ -87,6 +86,11 @@ void main(){
   tint=vec3(1.);
   int what=finish==${FINISH.SKIN}.?SKIN:finish==${FINISH.HAIR}.?HAIR:finish==${FINISH.COAT}.?COAT:finish==${FINISH.LEGS}.?LEGS:finish==${FINISH.SHOES}.?SHOES:-1;
   if(what>=0)tint=pigment(about(what,row));
+  // The straps of a bag lie on the trunk alone, not on the arms beside it.
+  strap=about(STRAP,row);
+  webbing=pigment(max(0.,abs(strap)-1.));
+  worn=vec4(rest-joint[0].xyz,0.);
+  for(int i=0;i<4;i++)if(bone[i]<3.5)worn.w+=weight[i];
   seed=about(SEED,row);
   dust=about(DUST,row);
   coverage=about(COVERAGE,row);

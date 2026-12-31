@@ -27,12 +27,22 @@ export function finishes(use,style,rng,ground){
     wall:use==='meeting'?accent:wall,ceiling:'panels',lamps:'panel'}
 }
 
+// Pieces of one wall overlap a little, so no seam lets the light through.
+const SKIN=.006
 export function partitions(kit,plan,f,rooms){
   for(const a of plan.walls(f)){
     const w=a.x1-a.x0,d=a.z1-a.z0,x=(a.x0+a.x1)/2,z=(a.z0+a.z1)/2,thinX=w<d
     const front=thinX?roomAt(rooms,x+.2,z):roomAt(rooms,x,z+.2),back=thinX?roomAt(rooms,x-.2,z):roomAt(rooms,x,z-.2)
-    const wall=kit.at(x,z).put('box',0,(a.y0+a.y1)/2,0,w,a.y1-a.y0,d,0xffffff,M.ROOM,wallParam(front?.look.wall??0,back?.look.wall??0))
+    const wall=kit.at(x,z).put('box',0,(a.y0+a.y1)/2,0,w+SKIN,a.y1-a.y0+SKIN,d+SKIN,0xffffff,M.ROOM,wallParam(front?.look.wall??0,back?.look.wall??0))
     wall.bay=[a.i,a.j]
+  }
+}
+// The columns get the finish of the room they stand in. Bare concrete stays
+// where the ceiling is bare as well.
+export function columns(kit,plan,rooms){
+  for(const {x,z,w} of plan.pillars??[]){
+    const look=roomAt(rooms,x,z)?.look
+    if(look?.ceiling&&look.ceiling!=='deck')kit.at(x,z).put('box',0,CLEAR/2,0,w+.03,CLEAR,w+.03,0xffffff,M.ROOM,wallParam(look.wall,look.wall))
   }
 }
 // Pieces of a room, cut where the bays of the tower meet, so that a floor
@@ -132,23 +142,14 @@ export function ceilingLamps(kit,r,style){
     })
   }else{
     // Linear fittings on wires, a bare work light in a storey under repair.
-    grid(r,long?3.4:9,long?9:3.4,(x,z,i)=>{
+    const [along,rows]=[3.4,kind==='work'?9:4.4]
+    grid(r,long?along:rows,long?rows:along,(x,z,i)=>{
       if(kind==='work'&&i%2)return
       kit.at(x,z,long?0:TAU/4)
       const h=r.look.ceiling?y-.03:y-.45
       kit.box(ROOM.STEEL,0,h+.03,0,1.5,.05,.09,0xc9cbc9)
       kit.box(ROOM.LAMP,0,h,0,1.46,.02,.075,0xfdf6ea,0)
-      kit.lamp(0,h-.05,0,style.light,kind==='work'?1.1:1.75,{reach:7.5})
+      kit.lamp(0,h-.05,0,style.light,kind==='work'?1.1:2,{reach:7.5})
     })
-  }
-}
-// One lamp on the wall of each flight. The stairs themselves come from
-// stairs.js.
-export function stairLight(kit,core){
-  const {x,z,w,d,along}=core,turn=Math.atan2(along.x,along.z),long=Math.abs(along.x)>.5?w:d,wide=Math.abs(along.x)>.5?d:w
-  for(const s of [-1,1]){
-    kit.at(x+along.x*long*.12,z+along.z*long*.12,turn+s*TAU/4)
-    kit.box(ROOM.LAMP,0,2.55,-wide/2+.05,.5,.12,.07,0xffe9c8,1)
-    kit.lamp(0,2.5,-wide/2+.2,SOFT,.5,{reach:6,down:0})
   }
 }

@@ -91,7 +91,7 @@
     const {arena,player}=run,{response:r,score}=arena,{inside}=arena
     return {time:arena.time,frames:tour.frames,eye:at(player.eye),yaw:player.yaw,pitch:player.pitch,weapon:player.weapon,
       flying:player.flying,grounded:player.grounded,arrival:player.arrival,vanished:player.vanished,slow:player.slow,
-      velocity:at(player.velocity),mask:player.mask??null,craft:craftOf(player.craft)??null,
+      velocity:at(player.velocity),mask:player.mask??null,visor:player.visor??null,craft:craftOf(player.craft)??null,
       inside:inside?{floor:inside.floor,x:inside.tower?.x,z:inside.tower?.z}:null,
       level:r.level,points:r.points,armor:r.hp,searching:r.searching,hidden:r.hidden,
       score:score.total,counts:{...score.counts},dead:{...score.fatalities},injured:score.injured,
@@ -107,6 +107,17 @@
   tour.clear=(from,to,slack=.6)=>{
     const hit=tour.look(from,to)
     return !hit||hit.left<slack
+  }
+  // How thick the dust of a collapse is at the eye, from 0 to 1, by the same rule
+  // as the hint on the display, see src/guide.js.
+  tour.dust=()=>{
+    const {arena,player:{eye}}=tour.run()
+    let most=0
+    for(const p of arena.crowd.smoke?.plumes??[]){
+      if(p.kind!=='dust'||eye.y>p.top||!(p.r>0))continue
+      most=Math.max(most,Math.max(0,Math.min(1,(1-Math.hypot(p.x-eye.x,p.z-eye.z)/p.r)*4))*p.reach/p.far)
+    }
+    return most
   }
   tour.person=a=>({id:a.id,p:at(a.p),role:a.role,occupation:a.occupation,dead:a.dead,settled:a.settled,airborne:a.airborne,
     injury:!!a.injury,indoor:!!a.indoor,speed:a.speed,unit:a.unit?.kind??null,size:a.style?.size??1})

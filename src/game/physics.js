@@ -5,7 +5,7 @@ import { roofFeature } from './roof-support.js'
 import { deckCell } from './bridge-model.js'
 import { stepWorld, dropBody } from './solver.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
-import {WORLD as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand} from './world.js'
+import {HARBOR as BOUNDS,NORTH,CENTRAL,WEST_PAD,EAST_PAD,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
 // 1 m/s. A separate layer keeps tiny chips from locking up large piles.
@@ -202,9 +202,12 @@ export class Physics {
   // Keep the tower hollow. Consecutive panes and uprights share a collider
   // until one is broken. Retain the original tile for each floor, so aiming
   // at a protruding rib removes its support, even outside the floor footprint.
-  rebuild(b) {
+  // With `passages` only floors, entrances and roof are made again: a tower
+  // that opens to a visitor keeps the big mesh of its front.
+  rebuild(b,passages=false) {
     const old=b.shapeCache || new Map()
     const cache=b.shapeCache=new Map()
+    if(passages)for(const [key,c] of old)if(key.startsWith('facade:')){old.delete(key);cache.set(key,c)}
     const mesh=(key,parts)=>{
       if(!parts.length)return
       let c=old.get(key)
@@ -217,9 +220,9 @@ export class Physics {
       old.delete(key)
       cache.set(key,c)
     }
-    // Entrances have a small collider of their own. Opening one leaves the
-    // big mesh of the front alone.
-    const uprights=new Map(), facade=[], slabs=[], doors=[], gates=b.rows.length?gatesOf(b):null
+    // The bays of the street doors share a mesh with the floors. A tower that
+    // opens needs new floors anyway, and the big mesh of its front can stay.
+    const uprights=new Map(), facade=[], slabs=[], gates=b.rows.length?gatesOf(b):null
     const level=(row,geometry)=>{
       const pieces=pierced(b,row)&&slabPieces(geometry,b.well)
       if(pieces)for(const piece of pieces)slabs.push({row,geometry:piece})
@@ -247,12 +250,12 @@ export class Physics {
         s:vec(s.x,H*run.length,s.z),q}})
     }
     for(const row of b.rows){
-      for(const tile of row.tiles)if(tile.alive){
+      if(!passages||row.f===0)for(const tile of row.tiles)if(tile.alive){
         const gate=row.f===0&&gates.has(tile)
         for(const part of tile.parts)if(!part.cosmetic){
-          if(part.solids)for(const geometry of part.solids)doors.push({row,tile,part,geometry})
-          else if(gate)doors.push({row,tile,part})
-          else column(row,tile,part)
+          if(part.solids)for(const geometry of part.solids)slabs.push({row,tile,part,geometry})
+          else if(gate)slabs.push({row,tile,part})
+          else if(!passages)column(row,tile,part)
         }
       }
       if(!row.scar){
@@ -274,9 +277,8 @@ export class Physics {
     // Keep floor runs in their own mesh. A breached tower still contributes
     // at most three broad-phase entries, while feature() resolves each tile.
     const damage=b.rows.map(r=>r.scar).join(',')
-    mesh('facade:'+damage+':'+facade.length+':'+(b.boreRevision||0),facade)
-    mesh('slabs:'+damage+(b.well?':open':''),slabs)
-    mesh('doors:'+(b.gateRevision||0)+':'+b.rows[0]?.scar+':'+(b.boreRevision||0),doors)
+    if(!passages)mesh('facade:'+damage+':'+facade.length+':'+(b.boreRevision||0),facade)
+    mesh('slabs:'+damage+':'+slabs.length+':'+(b.gateRevision||0)+':'+(b.rows[0]?.pitted?b.boreRevision||0:0),slabs)
     // The spire beacon and metal collars extend past their supporting
     // shafts. Include their exposed lips when aiming at the skyline.
     const roof=b.crown.filter(part=>!part.cosmetic||b.landmark&&part.mat===MAT.GLOW&&

@@ -30,7 +30,10 @@ export function shop(room,style,trade){
   // Shelves on every wall without a window, bay by bay.
   for(const side of room.walls())for(let n=0,gap=0;n<7&&gap<2;n++){
     const cold=t.cold&&n%3===1
-    if(!room.against(side,1.24,.4,k=>shelf(k,1.22,2.35,.38,t.wood,cold?STOCK.CHILLED:t.wall,(pattern+n*5)%16),
+    if(!room.against(side,1.24,.4,k=>{
+      shelf(k,1.22,2.35,.38,t.wood,cold?STOCK.CHILLED:t.wall,(pattern+n*5)%16)
+      if(rng()<.14)visitor(k,rng)
+    },
       {h:2.35,front:.8,want:((n+1>>1)*(n%2?1:-1))*1.25}))gap++
   }
   if(t.rack!==null)racks(room,t)
@@ -42,6 +45,13 @@ export function shop(room,style,trade){
   kit.at(room.x,room.z)
   if(room.area>30&&!t.fresh)rug(kit,2.6,1.7,pick(rng,[0x8d3f34,0x7c5a44,0x4c5a66]),Math.floor(rng()*64))
 }
+// Somebody in front of the shelves.
+function visitor(k,rng){
+  const {ox,oz,turn}=k
+  k.at(...frontOf(k,(rng()-.5)*.5,.84),turn+TAU/2+(rng()-.5)*.5)
+  k.person(0,0,0,false)
+  k.at(ox,oz,turn)
+}
 function counter(room,style,t){
   const {rng}=room,w=t.bar?3.2:1.9
   for(const wide of [w,w*.7])if(room.somewhere(wide,1.75,k=>{
@@ -49,6 +59,7 @@ function counter(room,style,t){
     k.box(t.bar?ROOM.VENEER:ROOM.CABINET,0,h/2,z,wide,h,.62,t.wood,t.bar?1:33)
     k.box(ROOM.STONE,0,h+.02,z,wide+.06,.04,.7,style.worktop,2)
     k.solid(0,h/2,z,wide,h,.66)
+    k.person(-wide*.12,z-.58,0)
     k.model('till',-wide*.3,h+.04,z,0,{turn:TAU/2,variant:8})
     if(t.bar){
       k.model('espresso',wide*.24,h+.04,z-.06,0)

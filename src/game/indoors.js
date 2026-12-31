@@ -2,16 +2,20 @@
 // into the floors, and the storey he is on gets walls, stairs and furniture,
 // with the ones above and below it. All of it is built in small portions, one
 // a step, and taken away again when he has gone. Nothing happens elsewhere.
-import {H,MAT as M,part,clamp} from './common.js'
+import {H,MAT as M,part,vec,clamp} from './common.js'
 import {floorPlan} from './floor-plan.js'
-import {flights,lastLanding} from './stairs.js'
+import {furnishing} from './furnish.js'
+import {flights,lastLanding,stairLamps,stairLights,openLeaf} from './stairs.js'
 import {openTower,closeTower,gatesOf,drawLeaves,lastFlight} from './openings.js'
 
 const DOORSTEP=12, BRUSH=3, LEAVE=40  // metres: to a door, to a wall, and away
 const TOWERS=2                       // open at the same time
 const FEET=1.64, SLIDE=7, PACE=1.9   // leaves move when he is this near a door
 const LOOK=6                         // steps between two looks around
-const plaster=0xd9d5cb, screed=0x9a948a
+const ROOMS=5                        // furnished in one step
+const plaster=0xd9d5cb
+const THROWN=9                       // pieces of furniture that one hit sets loose
+const CUT=0, MESH=1, READY=2, LEAVING=3   // what is done next with an open tower
 const none=[]
 
 // How badly the player wants this tower open: metres to its next way in, 0
@@ -31,35 +35,41 @@ function pull(b,eye){
 const away=(b,eye)=>Math.max(Math.abs(eye.x-b.x)-b.w/2,Math.abs(eye.z-b.z)-b.d/2,eye.y-FEET-b.top)
 
 // Walls and stairs of one storey: what is drawn, what is solid, and the bay
-// that carries each piece.
+// that carries each piece. The furnishing draws the walls.
 function shellOf(b,f,plan){
   const y=b.base+f*H,{core}=plan,pieces=[],home=core.i*b.nz+core.j
-  const put=(bay,drawn,solid=drawn)=>pieces.push({bay,drawn,solid})
   for(const w of plan.walls(f)){
-    const wall=part((w.x0+w.x1)/2,y+(w.y0+w.y1)/2,(w.z0+w.z1)/2,w.x1-w.x0,w.y1-w.y0,w.z1-w.z0,plaster,M.PLAIN)
-    put(w.i*b.nz+w.j,wall)
+    const wall=part((w.x0+w.x1)/2,y+(w.y0+w.y1)/2,(w.z0+w.z1)/2,w.x1-w.x0,w.y1-w.y0,w.z1-w.z0,plaster,M.WALL)
+    pieces.push({bay:w.i*b.nz+w.j,drawn:null,solid:wall})
   }
-  // The pavement runs through below the house. Indoors it is covered.
-  if(!f)put(-1,part(b.x,y-.12,b.z,b.w-.72,.27,b.d-.72,screed,M.CONCRETE),null)
   const {stairs}=b.well,last=lastFlight(b)
   const add=({parts,solids})=>{
-    for(const a of parts)put(home,a,null)
-    for(const a of solids)put(home,null,a)
+    for(const a of parts)pieces.push({bay:home,drawn:a,solid:null})
+    for(const a of solids)pieces.push({bay:home,drawn:null,solid:a})
   }
+  add({parts:stairLights(stairs,y,f<=last,f===last),solids:none})
   if(f<=last)add(flights(stairs,y,!f))
   if(f===last)add(lastLanding(stairs,y+H))
+  if(f===last&&b.head)add({parts:[openLeaf(stairs,y+H)],solids:none})
   return pieces
+}
+const bayAt=(b,p)=>clamp(Math.floor((p.x-b.x+b.w/2)/b.dx),0,b.nx-1)*b.nz+clamp(Math.floor((p.z-b.z+b.d/2)/b.dz),0,b.nz-1)
+
+// A chair, a plant or a printer as a body of its own, from the parts that are
+// drawn for it in the world.
+function bodyOf({first,count,p,s,q},parts){
+  const back=q.clone().invert()
+  return {kind:'rubble',p:p.clone(),s:s.clone(),q:q.clone(),rubble:true,active:true,
+    parts:parts.slice(first,first+count).map(a=>({...a,p:a.p.clone().sub(p).applyQuaternion(back),q:back.clone().multiply(a.q)}))}
 }
 
 export class Indoors{
   constructor(arena){
     this.arena=arena
-    this.open=[]              // {b,plan,cut,cache,storeys:Map}
-    this.storeys=new Set()    // for the renderer: {parts,version,distance}
-    this.lamps=[]             // of the storeys that are furnished
+    this.open=[]              // {b,plan,phase,cache,storeys:Map}
+    this.storeys=new Set()    // {b,f,plan,parts,lamps,loose,version,distance}
     this.where={tower:null,floor:0}
     this.count=0
-    this.furnish=null
   }
   step(dt){
     const {arena}=this,eye=arena.trafficGrid?.player?.eye
@@ -68,9 +78,10 @@ export class Indoors{
     this.locate(eye)
     if(!this.open.length)return
     let busy=false
-    for(const o of this.open){
+    for(let i=this.open.length-1;i>=0;i--){
+      const o=this.open[i]
       this.slide(o,eye,dt)
-      if(!busy)busy=this.advance(o,eye)
+      if(!busy)busy=o.phase===LEAVING?this.leave(o,i):this.advance(o,eye)
     }
   }
   // Opens the nearest towers and closes those he has left.
@@ -78,23 +89,23 @@ export class Indoors{
     let best=null,least=Infinity
     for(const b of this.arena.city.towers){
       const d=pull(b,eye)
-      if(d<least&&!this.open.some(o=>o.b===b)){least=d;best=b}
+      if(d<least&&!this.open.some(o=>o.b===b&&o.phase!==LEAVING)){least=d;best=b}
     }
-    for(let i=this.open.length-1;i>=0;i--){
-      const {b}=this.open[i]
-      if(!b.rows.length||away(b,eye)>LEAVE)this.close(i)
-    }
+    for(const o of this.open)if(!o.b.rows.length||away(o.b,eye)>LEAVE)o.phase=LEAVING
     if(!best)return
-    if(this.open.length>=TOWERS){
-      let worst=-1,far=least
-      this.open.forEach(({b},i)=>{
-        const d=pull(b,eye)
-        if(d>far){far=d;worst=i}
-      })
-      if(worst<0)return
-      this.close(worst)
+    const again=this.open.find(o=>o.b===best)
+    if(again){again.phase=again.b.well?READY:CUT;return}
+    if(this.open.length<TOWERS){
+      this.open.push({b:best,plan:floorPlan(best),phase:CUT,cache:null,storeys:new Map()})
+      return
     }
-    this.open.push({b:best,plan:floorPlan(best),cut:false,cache:null,storeys:new Map()})
+    // Make room for it when he has no more business in one of the others.
+    let worst=null,far=least
+    for(const o of this.open){
+      const d=pull(o.b,eye)
+      if(d>far){far=d;worst=o}
+    }
+    if(worst)worst.phase=LEAVING
   }
   // Which storey of which open tower holds the player.
   locate(eye){
@@ -113,7 +124,7 @@ export class Indoors{
     }
   }
   slide(o,eye,dt){
-    if(!o.cut)return
+    if(o.phase===CUT)return
     for(const gate of gatesOf(o.b).values()){
       const {p}=gate.door,wide=Number(Math.abs(eye.y-p.y)<5&&Math.hypot(eye.x-p.x,eye.z-p.z)<SLIDE)
       if(gate.gap===wide||!gate.tile.alive)continue
@@ -127,12 +138,8 @@ export class Indoors{
   // One portion of work, the most urgent first. True when there was some.
   advance(o,eye){
     const {b,storeys}=o,{physics}=this.arena
-    if(!o.cut){
-      openTower(b)
-      o.cut=true
-      physics.rebuild(b)
-      return true
-    }
+    if(o.phase===CUT){openTower(b);o.phase=MESH;return true}
+    if(o.phase===MESH){physics.rebuild(b,true);o.phase=READY;return true}
     const top=b.rows.length-1
     // Bays have broken, or whole storeys have gone.
     if(o.cache!==b.shapeCache){
@@ -148,34 +155,46 @@ export class Indoors{
       if(f<0||f>top)continue
       let s=storeys.get(f)
       if(!s){
-        s={b,f,row:b.rows[f],shell:shellOf(b,f,o.plan),goods:null,parts:none,lamps:none,colliders:[null,null],
-          stale:false,version:0,distance:0}
+        s={b,f,plan:o.plan,row:b.rows[f],shell:shellOf(b,f,o.plan),goods:null,made:null,parts:none,lamps:none,
+          colliders:[null,null],stale:false,version:0,distance:0}
         storeys.set(f,s)
         this.storeys.add(s)
         this.mesh(s,0,s.shell)
         return true
       }
+      if(!s.made){this.furnish(s);return true}
       if(!s.goods){
-        s.goods=this.goodsOf(b,f,o.plan,s)
+        s.goods=this.goodsOf(s)
         this.mesh(s,1,s.goods)
+        this.show(s)
         return true
       }
       if(s.stale){
         s.stale=false
+        this.shed(s)
         this.mesh(s,0,s.shell)
         this.mesh(s,1,s.goods)
+        this.show(s)
         return true
       }
     }
     return false
   }
-  goodsOf(b,f,plan,storey){
-    const set=this.furnish?.(b,f,plan)
-    if(!set)return none
-    const bay=p=>clamp(Math.floor((p.x-b.x+b.w/2)/b.dx),0,b.nx-1)*b.nz+clamp(Math.floor((p.z-b.z+b.d/2)/b.dz),0,b.nz-1)
-    storey.lights=set.lamps.map(lamp=>({...lamp,bay:bay(lamp.p),floor:f}))
-    return [...set.parts.map(a=>({bay:bay(a.p),drawn:a,solid:null})),
-      ...set.solids.map(a=>({bay:bay(a.p),drawn:null,solid:a}))]
+  // A few rooms a step.
+  furnish(s){
+    s.work??=furnishing(s.b,s.f,s.plan)
+    for(let n=0;n<ROOMS;n++){
+      const {done,value}=s.work.next()
+      if(!done)continue
+      s.made={...value,lamps:value.lamps.concat(stairLamps(s.b.well.stairs,s.b.base+s.f*H,s.f<=lastFlight(s.b),s.f===lastFlight(s.b)))}
+      s.work=null
+      return
+    }
+  }
+  goodsOf({b,made}){
+    const goods=made.parts.map(a=>({bay:a.bay?a.bay[0]*b.nz+a.bay[1]:bayAt(b,a.p),drawn:a,solid:null}))
+    for(const a of made.solids)goods.push({bay:bayAt(b,a.p),drawn:null,solid:a})
+    return goods
   }
   // What hangs in a broken bay, or stood on a floor that has gone, is gone.
   holds({b,f,row},bay){
@@ -191,38 +210,51 @@ export class Indoors{
     }
     if(s.colliders[layer])physics.release(s.colliders[layer])
     s.colliders[layer]=items.length?physics.annex(s.b,items):null
+  }
+  // What the renderer draws and which lamps burn.
+  show(s){
     s.parts=[]
-    for(const list of [s.shell,s.goods??none])for(const {bay,drawn} of list)if(drawn&&this.holds(s,bay))s.parts.push(drawn)
-    s.lamps=(s.lights??none).filter(lamp=>this.holds(s,lamp.bay))
+    for(const list of [s.shell,s.goods])for(const {bay,drawn} of list)if(drawn&&this.holds(s,bay))s.parts.push(drawn)
+    s.lamps=s.made.lamps.filter(lamp=>this.holds(s,bayAt(s.b,lamp.p)))
     s.version++
-    this.lamps=[...this.storeys].flatMap(a=>a.lamps)
+    this.arena.storeys=[...this.storeys]
+  }
+  // Light furniture of a bay that has just broken tumbles out of it.
+  shed(s){
+    const {made,b}=s
+    let left=THROWN
+    s.gone??=new Set()
+    for(const thing of made.loose)if(!s.gone.has(thing)&&!this.holds(s,bayAt(b,thing.p))){
+      s.gone.add(thing)
+      if(left-->0)this.arena.addRubble(bodyOf(thing,made.parts),vec(),false)
+    }
   }
   drop(o,f){
     const s=o.storeys.get(f)
     for(const c of s.colliders)if(c)this.arena.physics.release(c)
     o.storeys.delete(f)
     this.storeys.delete(s)
-    if(s.lamps.length)this.lamps=this.lamps.filter(lamp=>!s.lamps.includes(lamp))
+    this.arena.storeys=[...this.storeys]
   }
-  close(i){
-    const [o]=this.open.splice(i,1)
-    for(const f of [...o.storeys.keys()])this.drop(o,f)
-    if(o.cut){
-      closeTower(o.b)
-      this.arena.physics.rebuild(o.b)
-    }
-    if(this.arena.inside?.tower===o.b)this.arena.inside=null
+  // Takes a tower back to its closed shell, one storey a step.
+  leave(o,i){
+    for(const f of o.storeys.keys()){this.drop(o,f);return true}
+    this.open.splice(i,1)
+    if(!o.b.well)return true
+    closeTower(o.b)
+    this.arena.physics.rebuild(o.b,true)
+    return true
   }
   // The moving leaves of all doors, for a batch in world space.
   draw(batch){
-    for(const {b,cut} of this.open)if(cut&&b.rows.length)for(const gate of gatesOf(b).values()){
+    for(const {b} of this.open)if(b.well&&b.rows.length)for(const gate of gatesOf(b).values()){
       if(gate.tile.alive&&b.rows[0].tiles.includes(gate.tile))drawLeaves(gate,(parts,p,q)=>batch.parts(parts,p,q))
     }
   }
   dispose(){
     this.open.length=0
     this.storeys.clear()
-    this.lamps=[]
+    this.arena.storeys=none
     this.arena=null
   }
 }

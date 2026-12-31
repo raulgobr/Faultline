@@ -1,0 +1,138 @@
+import {EDGE,quat,vec} from './common.js'
+import {NORTH} from './world.js'
+import {end as DECK_END} from './harbor.js'
+import {course,distance,flows,streetTarget} from './corridor.js'
+import {legAt,paceLimit} from './route-legs.js'
+import {TRACKS} from './street-graph.js'
+import {seekAnotherWay} from './arrivals.js'
+
+// What a unit does on the long part of its way that it does not do in its last
+// street: hurry, cross a bridge, stop before a gap and look for another way.
+const PIER=.042
+const point={x:0,z:0,fx:0,fz:0,scale:1}
+const X=vec(1),tilt=quat()
+
+function bridgeAt(arena,x,z){
+  const side=Math.abs(x)>EDGE,k=side?x<0?1:3:0
+  if(side?Math.abs(x)>DECK_END:z>-EDGE||z<-DECK_END)return null
+  return arena.bridges?.find(b=>b.k===k)??null
+}
+const inland=(x,z,margin)=>Math.abs(x)<=EDGE-margin&&z>=margin-EDGE||z<=NORTH.bottom-margin&&z>=NORTH.top+margin
+function heightAt(arena,x,z){
+  if(inland(x,z,0))return 0
+  const bridge=bridgeAt(arena,x,z)
+  return bridge?bridge.surfaceAt(point.x===x&&point.z===z?point:{x,z}):PIER
+}
+const breaking=(bridge,at,reach)=>{
+  if(bridge?.moving.size)for(const panel of bridge.moving){
+    if(panel.failure&&at+reach>=panel.start&&at-reach<=panel.end)return true
+  }
+  return false
+}
+
+// Follow the road over a deck and up a ramp. False when the ground under one
+// of the axles is gone: then the vehicle has to fall.
+export function ride(arena,u,r){
+  const {x,z}=u.p,{ramp}=r
+  if(ramp){
+    const t=r.travel/ramp.length
+    if(t>=1)r.ramp=null
+    const at=u.s.y*.5+.035,k=Math.min(1,t)
+    u.p.y=ramp.from+(at-ramp.from)*k*k*(3-2*k)
+    tilt.setFromAxisAngle(X,Math.atan2((at-ramp.from)*6*k*(1-k),ramp.length))
+    u.q.multiply(tilt)
+    return true
+  }
+  if(inland(x,z,u.s.z*.5)){
+    if(r.lifted){
+      u.p.y=u.s.y*.5+.035
+      r.lifted=false
+    }
+    return true
+  }
+  r.lifted=true
+  const fx=-2*u.q.y*u.q.w,fz=2*u.q.y*u.q.y-1,axle=u.s.z*.31
+  const bridge=bridgeAt(arena,x,z)
+  if(breaking(bridge,Math.max(Math.abs(x),bridge?.k===0?Math.abs(z):0),u.s.z*.5+.1))return false
+  const front=heightAt(arena,x+fx*axle,z+fz*axle),rear=heightAt(arena,x-fx*axle,z-fz*axle)
+  if(front===null||rear===null||Math.abs(front-rear)>.8)return false
+  u.p.y=u.s.y*.5+.035+(front+rear)*.5
+  if(front!==rear)u.q.multiply(tilt.setFromAxisAngle(X,Math.atan2(front-rear,2*axle)))
+  return true
+}
+
+// Where the deck ahead ends, measured along the route.
+function gapOn(r,{bridge,from,to},side=0){
+  const width=r.width*.9
+  for(let d=Math.max(from,r.travel-r.half);d<=to;d+=2){
+    const p=course(r,d,point),{fx,fz}=p
+    p.x-=fz*side
+    p.z+=fx*side
+    if(bridge.surfaceAt(p,width)===null||breaking(bridge,Math.abs(bridge.k===0?p.z:p.x),3))return d
+  }
+  return Infinity
+}
+// A hole that covers only some of the lanes leaves room to drive around it.
+const SWING=14
+function aroundHole(r,deck){
+  if(r.bypass||deck.gap-r.travel<r.half+SWING+3)return
+  let end=deck.gap
+  while(end<deck.to&&gapOn({...r,travel:end+r.half},{...deck,from:end,to:end+.5})<Infinity)end+=2
+  for(const offset of TRACKS){
+    if(!offset||gapOn({...r,travel:deck.gap-6},{...deck,from:deck.gap-6,to:Math.min(deck.to,end+6)},offset)<Infinity)continue
+    r.bypass={from:deck.gap-r.half-SWING-2,to:end+r.half+SWING+2,offset,ramp:SWING}
+    deck.gap=gapOn(r,deck)
+    return
+  }
+}
+// Metres of road that are left. A deck is looked at again when it changes.
+export function deckRoom(r){
+  let room=Infinity
+  for(const deck of r.decks){
+    const {revision}=deck.bridge
+    if(!revision||r.travel>deck.to+r.half)continue
+    if(deck.seen!==revision){
+      deck.seen=revision
+      deck.gap=gapOn(r,deck)
+      if(deck.gap<Infinity)aroundHole(r,deck)
+    }
+    room=Math.min(room,deck.gap-r.travel-r.half-2.5)
+  }
+  return Math.max(0,room)
+}
+
+// Speed for the road ahead: bends, and the calmer pace of the last street.
+// Whoever was called before the star fell due does not get there before it.
+const NO_SLOWER=8
+export function hurry(r,due=0){
+  if(r.travel>=r.lead)return r.cruise
+  const calm=Math.sqrt(r.cruise**2+1.3*r.brake*(r.lead-r.travel))
+  let top=paceLimit(r,Math.min(r.haste,calm),r.brake*.8,r.grip)
+  if(due>0)top=Math.min(top,Math.max(NO_SLOWER,(r.length-r.travel)/due))
+  if(r.bypass)top=Math.min(top,Math.max(9,r.bypass.ramp*Math.sqrt(r.grip/(6*Math.abs(r.bypass.offset)))))
+  return top
+}
+export const reversing=r=>legAt(r,r.travel).way<0
+
+// Give up on a street after some seconds, later when only the traffic is in the
+// way. A road that has been cut is no reason to wait at all. Everybody looks
+// at most this often.
+const PATIENCE=3.5,QUEUED=11,BEAT=.8,MOVED=48
+const RESCUE={engine:true,ambulance:true}
+function goal(arena,u){
+  if(RESCUE[u.kind])return u.route.target
+  const {response}=arena
+  return response&&!response.hidden&&response.lastKnown||u.route.target
+}
+export function reconsider(arena,u){
+  const r=u.route,{time}=arena
+  if(time<r.nextLook||r.out)return false
+  r.nextLook=time+BEAT+(u.order??0)%5*.07
+  if(arena.planned===time)return false
+  const cut=r.decks.some(d=>d.gap<Infinity&&d.gap>r.travel-r.half&&!r.bypass)
+  const stuck=r.waiting>(r.block&&flows(r.block)?QUEUED:PATIENCE)||cut&&u.speed<.5
+  const target=goal(arena,u),moved=distance(streetTarget(target),r.target)>MOVED&&r.travel<r.lead-20
+  if(!stuck&&!moved)return false
+  arena.planned=time
+  return seekAnotherWay(arena,u,target,stuck)
+}

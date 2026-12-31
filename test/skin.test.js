@@ -2,11 +2,14 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {vec,quat,seeded} from '../src/game/common.js'
 import {CrowdRig} from '../src/game/crowd-model.js'
+import {Frame} from '../src/game/crowd-rig.js'
 import {BodyPool,restTurns,restJoints,ABOUT,BONE,FLOATS,LEAN,REST} from '../src/game/crowd-bones.js'
 import {Library,FINISH} from '../src/render/people-model.js'
 import {wardrobe} from '../src/game/wardrobe.js'
 import {outfit} from '../src/game/crowd-outfit.js'
 import {Tracks} from '../src/game/tracks.js'
+import {NEUTRAL} from '../src/game/crowd-manner.js'
+import {crowdShapes} from '../src/game/crowd-mesh.js'
 import {peopleBody} from './helpers/people-body.js'
 
 const {json,data}=peopleBody(),library=new Library(json,data)
@@ -40,18 +43,29 @@ function shown(pool,row,bone,[x,y,z]){
 const near=(a,b,limit,what)=>assert.ok(a.distanceTo(b)<limit,`${what} is ${(a.distanceTo(b)*1000).toFixed(1)} mm off`)
 
 test('Somebody whose joints are where the rest pose has them shows the model exactly as it was made',()=>{
-  for(const width of [.36,.4,.44]){
-    const joints=restJoints(width)
+  const upright=new Frame(),trunk=new Frame(),pool=new BodyPool()
+  for(const [n,{joints}] of library.models.entries()){
     for(const [i,q] of restTurns(joints).entries())assert.ok(Math.abs(q.length()-1)<1e-9,'bone '+i)
-    // Standing still, the pose code gives the same joints but for the calves.
-    const a=person({face:vec(0,0,1),p:vec()})
-    Object.assign(a.style,{size:1,width:.4})
-    const {pool}=bones(a)
-    for(const bone of ['pelvis','abdomen','chest','neck','head','upperArmL','foreArmL','upperArmR','foreArmR']){
-      const i=BONE[bone],{rows}=pool
-      near(vec(...rows.slice(i*8,i*8+3)),vec(...REST[i]),.03,bone)
-      // Heads are never quite still.
-      assert.ok(rows[i*8+7]>(i===BONE.head||i===BONE.neck?.98:.999),`${bone} is turned by ${2*Math.acos(rows[i*8+7])}`)
+    const a=person(),at=i=>vec(...joints[i]),lean=Math.atan2(joints[2][2]-joints[0][2],joints[2][1]-joints[0][1])
+    a.style.size=1
+    pool.begin(library,1)
+    pool.group(n,0)
+    pool.start(a)
+    trunk.heading(0,1,0,lean).p.copy(at(BONE.pelvis))
+    pool.trunkAt(trunk)
+    pool.skullAt({p:vec(...REST[BONE.head]),q:quat()})
+    for(const s of [1,-1]){
+      const leg=s>0?BONE.thighL:BONE.thighR,arm=s>0?BONE.upperArmL:BONE.upperArmR,foot=pool.foot(s)
+      pool.leg(upright,at(leg),at(leg+1),at(leg+2),s)
+      pool.arm(upright,at(arm),at(arm+1),at(arm+2),s)
+      foot.p.copy(at(leg+2)).add(vec(0,-.028,.054))
+      foot.q.identity()
+    }
+    pool.heading=upright.q
+    pool.finish(a,a.style,outfit(a.style,'civilian'),LEAN,a.p)
+    for(let i=0;i<17;i++){
+      near(vec(...pool.rows.slice(i*8,i*8+3)),at(i),.001,`model ${n}, bone ${i}`)
+      assert.ok(Math.abs(pool.rows[i*8+7])>.99999,`bone ${i} is turned by ${2*Math.acos(Math.abs(pool.rows[i*8+7]))}`)
     }
   }
 })
@@ -153,7 +167,7 @@ test('The latest three wounds reach the card with place, size, age and bone',()=
 })
 test('What people carry stays made of parts and moves with the body',()=>{
   const a=person({...poses.shooting}),rig=new CrowdRig(),{pool}=bones(a,{rig:Object.assign(rig,{marking:true})})
-  assert.ok(rig.count>2,'a weapon')
+  assert.ok(rig.count>0&&rig.parts.every(p=>/^(pistol|shotgun)/.test(p.shape)),'a weapon')
   assert.ok(!rig.parts.some(p=>/boot|face|hand|thigh|shin/.test(p.shape)),'no limbs')
   assert.equal(rig.marked,1)
   assert.ok(rig.marks[0].key===a&&rig.marks[0].row===0&&rig.marks[0].to===rig.count)
@@ -166,6 +180,36 @@ test('What people carry stays made of parts and moves with the body',()=>{
   }
   assert.ok(pool.numbers[0]>1&&pool.numbers[0]===about(pool,0,ABOUT.TRACK))
 })
+test('The straps of a bag are cloth on the body, the bag itself stays behind it or at the hip',()=>{
+  const shapes=crowdShapes(),strap=(bag,satchel)=>{
+    const a=person({face:vec(0,0,1),style:{...wardrobe('civilian',seeded(5)),size:1,bag,manner:NEUTRAL}})
+    outfit(a.style,'civilian').satchel=satchel
+    const {pool,rig}=bones(a),front=({shape,p,q,s})=>{
+      let z=-9
+      for(let i=0;i<shapes[shape].length;i+=8)z=Math.max(z,vec(...shapes[shape].slice(i,i+3)).multiply(s).applyQuaternion(q).z+p.z-a.p.z)
+      return z
+    }
+    return {told:about(pool,0,ABOUT.STRAP),shapes:rig.parts.map(p=>p.shape),deep:rig.parts.map(front)}
+  }
+  assert.ok(strap(0,false).told===0&&strap(0,false).shapes.length===0,'nobody without a bag has straps')
+  const back=strap(0x63554a,false),side=strap(0x63554a,true)
+  assert.ok(back.told===0x63554a+1&&side.told===-0x63554a-1,'colour, and the sign tells one kind from the other')
+  assert.ok(back.shapes.length===1&&back.deep[0]<0,'no piece of the backpack in front of the trunk')
+  assert.ok(side.shapes.length===1)
+})
+
+test('Hair suits the complexion',()=>{
+  const light=c=>(c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11
+  let dark=0
+  for(let i=0;i<400;i++){
+    const {skin,hair}=wardrobe('civilian',seeded(i))
+    if(light(skin)>125)continue
+    dark++
+    assert.ok(light(hair)<70||(hair>>16&255)-(hair&255)<24,'dark or grey, '+hair.toString(16))
+  }
+  assert.ok(dark>100)
+})
+
 test('Everybody keeps one body that suits work, sex and skin, and a file with a hole in it is refused',()=>{
   const works={patrol:'officer',apc:'soldier',truck:'soldier',engine:'firefighter',ambulance:'civilian',civilian:'civilian'}
   for(const [work,role] of Object.entries(works)){

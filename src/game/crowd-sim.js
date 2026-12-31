@@ -90,7 +90,7 @@ export class CrowdSim{
     this.blocks=blocks
     this.nodes=nodes
     this.populate(arena.city.expanded)
-    this.people.forEach(underWay)
+    for(const a of this.people)underWay(a)
     this.smoke=new SmokeSight(this)
     this.maxPeople=this.people.length+160
     this.evacuationLimit=this.maxPeople-32
@@ -451,7 +451,7 @@ export class CrowdSim{
     if(a.evacuating)this.safeArrival(a)
     a.speed=Math.sqrt(a.v.x*a.v.x+a.v.z*a.v.z)
     if(a.aiming)heading.copy(a.aim).setY(0)
-    else if(a.act&&a.act!==MOOD.SHELTERING)heading.subVectors(a.look,p).setY(0)
+    else if(a.act&&(a.act!==MOOD.SHELTERING||a.spotLook))heading.subVectors(a.look,p).setY(0)
     else heading.copy(a.v)
     turnTo(a,heading,dt)
     stepOn(a,dt)

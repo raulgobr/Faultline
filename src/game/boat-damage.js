@@ -2,8 +2,9 @@ import {ID,MAT as M,TAU,UP,clamp,distanceToBox,link,part,quat,rot,seeded,vec} fr
 import {WATER} from './world.js'
 import {FAR} from './far-shore.js'
 import {BARGE} from './boats.js'
-import {PLACED,afloat,crafts,founder,hullBoxes,settle} from './fleet-motion.js'
-import {launchRafts} from './flotsam.js'
+import {PLACED,afloat,crafts,delist,founder,hullBoxes,settle} from './fleet-motion.js'
+import {HULLS,plate,railHeight} from './hull-mesh.js'
+import {launchRafts,spill} from './flotsam.js'
 
 // What weapons, blasts and falling things do to a boat. Holes and torn
 // deckhouses come first, then fire, then the engine stops, and in the end the
@@ -12,10 +13,14 @@ const charge={round:4,cut:1.6}
 // Shares of its strength at which a boat burns, and at which its engine stops
 // and the water starts to win.
 const BURNS=.72,DEAD=.46
+// With the player at the wheel it goes on for longer, on half its power.
+const DRIVEN=.18
 // Metres within which a boat hears a blast, and seconds until it is calm.
 const HEARD=150,CALM=11
 // Parts that holes and wreckage may add to a boat, and metres between windows.
 const MARKS=110,PANE=1.7
+// Height of a container.
+const TIER=2.6
 const zAxis=vec(0,0,1),turn=quat(),near=vec(),point=vec()
 const steel=0x5d6163,rust=0x5a3a28,black=0x15120f,soot=0x2c2723
 
@@ -32,9 +37,10 @@ const randoms=o=>o.rng??=seeded(4711+811*(o.index??o.boat.index))
 // Bring a point of the boxes to the plating and find the normal there.
 function plating(o,at,normal){
   if(normal.y>.6)return normal
-  const hull=o.parts.find(a=>a.hull&&a.solid&&a.shape==='drum'&&at.y<a.p.y+a.s.y*.5+.02&&
+  const hull=o.parts.find(a=>a.hull&&a.solid&&(a.shape==='drum'||HULLS[a.shape])&&at.y<a.p.y+a.s.y*.5+.02&&
     Math.abs(at.x-a.p.x)<=a.s.x*.5+.3)
   if(!hull)return normal
+  if(HULLS[hull.shape])return plate(hull,at,normal)
   const a=hull.s.x*.5,b=hull.s.z*.5,side=TAU/12
   const angle=Math.atan2((at.z-hull.p.z)/b,(at.x-hull.p.x)/a),middle=(Math.floor(angle/side)+.5)*side
   const r=Math.cos(side*.5)/Math.cos(angle-middle)
@@ -70,7 +76,7 @@ function hole(o,at,normal,radius,burnt){
 // Deckhouses come apart in bays. The windows of a wall are 1.7 m apart, and a
 // cut between two of them leaves the others where they were.
 function bays(a){
-  if(a.hull||a.mark)return [a]
+  if(fixed(a)||a.crate||a.box)return [a]
   const cut=(a,axis,most)=>{
     const panes=Math.max(1,Math.floor(a.s[axis]/PANE+.5)),n=Math.round(panes/most)
     if(n<2)return [a]
@@ -84,13 +90,24 @@ function bays(a){
   }
   return cut(a,'x',3).flatMap(b=>cut(b,'z',3))
 }
-const over=(a,b,m)=>Math.abs(a.p.x-b.p.x)<(a.s.x+b.s.x)*.5-m&&Math.abs(a.p.z-b.p.z)<(a.s.z+b.s.z)*.5-m
+// What belongs to the hull, or was put there by a hit.
+const fixed=a=>a.hull||a.shell||a.mark
+// Leaning struts know the box around them, everything else is one.
+const room=a=>a.box??a.s
+const over=(a,b,m)=>Math.abs(a.p.x-b.p.x)<(room(a).x+room(b).x)*.5-m&&Math.abs(a.p.z-b.p.z)<(room(a).z+room(b).z)*.5-m
 function stands(a,parts){
-  const foot=a.p.y-a.s.y*.5
+  const foot=a.p.y-room(a).y*.5
   return parts.some(b=>{
-    const top=b.p.y+b.s.y*.5
+    const top=b.p.y+room(b).y*.5
     return b!==a&&!b.mark&&top>foot-.45&&top<foot+.7&&b.p.y<a.p.y&&over(a,b,.02)
   })
+}
+// A column of containers loses the upper ones. They go overboard whole.
+function shed(a,at,reach,lost){
+  const foot=a.p.y-a.s.y*.5,keep=clamp(Math.round((at.y-reach*.5-foot)/TIER),0,a.crate-1)
+  const level=(from,n)=>({...a,crate:n,p:a.p.clone().setY(foot+(from+n*.5)*TIER),s:a.s.clone().setY(n*TIER-.04)})
+  for(let i=keep;i<a.crate;i++)lost.push(level(i,1))
+  return keep?[level(0,keep)]:[]
 }
 const mix=(a,b,t)=>[16,8,0].reduce((sum,bit)=>sum|Math.round((a>>bit&255)*(1-t)+(b>>bit&255)*t)<<bit,0)
 const scorched=(a,t)=>t>.04?{...a,color:mix(a.color,black,t)}:a
@@ -146,31 +163,33 @@ function tear(arena,o,at,reach){
     o.divided=true
     o.parts=o.parts.flatMap(bays)
   }
-  const lost=[]
-  let kept=o.parts.filter(a=>{
-    if(a.hull||a.mark||distanceToBox(at,a.p,a.s)>reach)return true
+  const lost=[],crates=[]
+  let kept=o.parts.flatMap(a=>{
+    if(fixed(a)||distanceToBox(at,a.p,room(a))>reach)return [a]
+    if(a.crate)return shed(a,at,reach,crates)
     lost.push(a)
-    return false
+    return []
   })
-  if(!lost.length){
-    o.parts=kept.map(a=>a.hull||a.mark?a:scorched(a,.8*(1-distanceToBox(at,a.p,a.s)/(reach*3))))
+  if(!lost.length&&!crates.length){
+    o.parts=kept.map(a=>fixed(a)?a:scorched(a,.8*(1-distanceToBox(at,a.p,room(a))/(reach*3))))
     return
   }
   // What stood on top comes down as well.
   for(let n=-1;n!==lost.length;){
     n=lost.length
-    kept=kept.filter(a=>a.hull||a.mark||stands(a,kept)||!lost.push(a))
+    kept=kept.filter(a=>fixed(a)||a.crate||stands(a,kept)||!lost.push(a))
   }
   const debris=ruins(o,lost,kept)
   // Struts and soot go with the wall or the deck that carried them.
   const held=a=>!(a.s.y>.2&&lost.some(b=>distanceToBox(a.p,b.p,b.s)<.4))&&
     kept.some(b=>!b.mark&&distanceToBox(a.p,b.p,b.s)<(b.hull?1.6:.5))
   o.parts=kept.filter(a=>!a.mark||held(a))
-    .map(a=>a.hull||a.mark?a:scorched(a,.85*(1-distanceToBox(at,a.p,a.s)/(reach*3))))
+    .map(a=>fixed(a)?a:scorched(a,.85*(1-distanceToBox(at,a.p,room(a))/(reach*3))))
   o.marks=o.parts.filter(a=>a.mark).length
   add(o,...debris)
   for(const f of o.fires)perch(o,f.at)
   scatterBays(arena,o,lost,at)
+  spill(arena,o,crates,at)
   o.hulls=hullBoxes(o.parts)
   arena.physics.remove(o)
   arena.physics.attach(o,true)
@@ -200,6 +219,8 @@ function sink(arena,boat,at,broken){
   boat.afloat=boat.engine=false
   boat.loose=true
   boat.lost?.(arena,boat)
+  delist(arena,boat)
+  boat.stow?.()
   answer(arena,boat,()=>{
     if(!boat.unpaid)arena.score.destroy(boat.tally??boat)
     arena.award(p.clone().setY(WATER+make.deck),make.points,'vehicle')
@@ -220,6 +241,8 @@ function sink(arena,boat,at,broken){
 
 // Cut the drum of a hull at x. The bow keeps its curve, the cut stays blunt.
 function half(a,x,side){
+  if(HULLS[a.shape]||a.shape==='shipDeck')return halfShip(a,x,side)
+  if(a.box)return (a.p.x-x)*side>0?[a]:[]
   if(a.shape!=='drum'||a.s.x<8){
     const lo=Math.max(a.p.x-a.s.x*.5,side>0?x:-1e3),hi=Math.min(a.p.x+a.s.x*.5,side>0?1e3:x)
     return hi-lo<.05?[]:[{...a,p:a.p.clone().setX((lo+hi)*.5),s:a.s.clone().setX(hi-lo)}]
@@ -229,6 +252,18 @@ function half(a,x,side){
     {...a,p:a.p.clone().setX(middle),s:a.s.clone().setX(length)},
     {...a,shape:'box',p:a.p.clone().setX(x+side*length*.23),s:a.s.clone().set(length*.46,a.s.y*.985,a.s.z*.93)}
   ]
+}
+// The forward half of a ship keeps its shape, only shorter. The other one is as
+// good as a box, closed at the height of the rail.
+function halfShip(a,x,side){
+  const lo=side>0?x:a.p.x-a.s.x*.5,hi=side>0?a.p.x+a.s.x*.5:x,p=a.p.clone().setX((lo+hi)*.5),s=a.s.clone().setX(hi-lo)
+  if(side>0)return [{...a,p,s}]
+  if(a.shape==='shipDeck')return []
+  const top=a.shape==='shipSide'?railHeight(-.1):.5
+  p.y+=(top-.5)*.5*s.y
+  s.y*=top+.5
+  s.z*=.97
+  return [{...a,shape:'box',p,s}]
 }
 // The inside of a broken hull: decks and frames in front of the dark.
 function section(x,side,{s,make}){
@@ -278,10 +313,13 @@ function breakUp(arena,boat,at,broken){
   boat.parts=[]
 }
 
-// `skin` is what shows the hole: the hull, or the ramp of a landing craft.
-function hurt(arena,boat,world,normal,loss,radius,broken=false,skin=boat){
+// A blow of any kind, in points of the boat. A radius means that it burst: it
+// burns, and tears the deckhouse open. `broken` breaks the hull if this sinks
+// it. `skin` is what shows the hole: the hull, or the ramp of a landing craft.
+export function strikeBoat(arena,boat,world,normal,loss,radius,broken=false,skin=boat){
+  if(!boat.afloat)return
   boat.loose=true
-  boat.unpaid=!!arena.unpaid
+  boat.unpaid=!!arena.unpaid||arena.physics.driven===boat
   const at=intoHull(boat,world),mark=skin===boat?at:intoHull(skin,world)
   const n=normal.clone().applyQuaternion(turn.copy(skin.q).invert())
   hole(skin,mark,plating(skin,mark,n),radius?clamp(radius*.15,.5,2.4):loss>2?.42:.3,radius>0)
@@ -292,14 +330,23 @@ function hurt(arena,boat,world,normal,loss,radius,broken=false,skin=boat){
   boat.spin.z+=share*.06*Math.sign(at.x)
   boat.push.addScaledVector(point.copy(normal).setY(0),-share*90/(30+boat.mass*.6))
   boat.hp-=loss
-  const left=boat.hp/boat.maxHp
+  suffer(arena,boat,at,world,normal,broken)
+}
+// What the strength that is left means for the boat.
+export function suffer(arena,boat,at,world,normal,broken=false){
+  const left=boat.hp/boat.maxHp,driven=arena.physics.driven===boat
   if(left<BURNS)burn(arena,boat,at)
-  if(left<DEAD&&boat.engine){
+  if(left<(driven?DRIVEN:DEAD)&&boat.engine){
     boat.engine=false
     boat.wound=at.clone()
     arena.emit('creak',world.clone(),6,normal,boat)
   }
   if(left<=0)sink(arena,boat,at,broken)
+}
+export const holeIn=(arena,boat,world,normal)=>{
+  const at=intoHull(boat,world),n=normal.clone().applyQuaternion(turn.copy(boat.q).invert())
+  hole(boat,at,plating(boat,at,n),.42,false)
+  return at
 }
 // Holes below the water line. The hull settles towards them until it gives up.
 export function floodFleet(arena,dt){
@@ -323,7 +370,7 @@ export function boatShot(arena,hit,type,dir,share=1){
   const boat=o.ship??o
   if(o.under)return
   if(boat.afloat){
-    hurt(arena,boat,p,normal,charge[type]*share,0,false,o)
+    strikeBoat(arena,boat,p,normal,charge[type]*share,0,false,o)
     arena.award(p,42)
     return
   }
@@ -331,7 +378,7 @@ export function boatShot(arena,hit,type,dir,share=1){
   hole(o,at,plating(o,at,normal.clone().applyQuaternion(turn.copy(o.q).invert())),.4,false)
 }
 // Nearest point of the boxes of a hull to a point in its own space.
-function nearest(o,at,out){
+export function nearest(o,at,out){
   let least=Infinity
   for(const {p,s} of o.hulls){
     near.set(clamp(at.x,p.x-s.x*.5,p.x+s.x*.5),clamp(at.y,p.y-s.y*.5,p.y+s.y*.5),clamp(at.z,p.z-s.z*.5,p.z+s.z*.5))
@@ -373,8 +420,8 @@ function expose(arena,boat,p,radius,direct,hit,shot){
   const normal=direct&&hit.normal?.lengthSq()>.1?hit.normal:p.clone().sub(world)
   if(normal.lengthSq()<.01)normal.set(0,1,0)
   // Pressure alone dents the plating. Only a blast close by tears it open.
-  hurt(arena,boat,world,normal.clone().normalize(),loss,dist<radius*.45?radius:0,meteor)
-  arena.award(world,Math.min(600,loss*9))
+  strikeBoat(arena,boat,world,normal.clone().normalize(),loss,dist<radius*.45?radius:0,meteor)
+  if(arena.physics.driven!==boat)arena.award(world,Math.min(600,loss*9))
 }
 export function boatImpact(arena,o,other,p,n,speed){
   if(!o.afloat||speed<3||!other.mass||other.wreckOf===o||other.kind==='boat')return
@@ -384,7 +431,7 @@ export function boatImpact(arena,o,other,p,n,speed){
   hits.set(other,arena.time+.23)
   const loss=Math.min(o.maxHp*1.5,Math.sqrt(.5*other.mass*speed*speed)*.36)
   if(loss<1)return
-  hurt(arena,o,p,n,loss,loss>9?clamp(loss*.3,4,14):0,loss>o.maxHp)
+  strikeBoat(arena,o,p,n,loss,loss>9?clamp(loss*.3,4,14):0,loss>o.maxHp)
   arena.emit('crumple',p.clone(),clamp(loss*.16,1,7),n)
 }
-export {crafts}
+export {crafts,intoHull}

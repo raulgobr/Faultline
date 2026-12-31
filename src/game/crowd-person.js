@@ -4,10 +4,11 @@ import {MOOD} from './crowd-mood.js'
 export const UNIFORMED={engine:true,patrol:true,apc:true,truck:true,ambulance:true}
 // Roles that carry a gun and use it.
 export const ARMED={patrol:true,apc:true,truck:true}
-export const crewHeight=a=>(a.style?.size||1)*1.02-Math.min(.28,a.recover||0)
+export const crewHeight=a=>(a.style?.size||1)*(1.02-.36*(a.crouch||0)*(1-(a.prone||0))-.78*(a.prone||0))-Math.min(.28,a.recover||0)
+// Soldiers fight on after their truck has gone.
 export function hostileCrew(a,response){
-  return !a.dead&&ARMED[a.role]&&response?.level>0&&a.unit?.hp>0&&
-    response.units.includes(a.unit)
+  return !a.dead&&ARMED[a.role]&&response?.level>0&&(!!a.soldier||a.unit?.hp>0&&
+    response.units.includes(a.unit))
 }
 
 const UNSET=1<<29
@@ -34,7 +35,9 @@ export class Person{
     this.speed=0
     this.phase=0
     // How fast they turn, what is left of the turn, what the legs push with and
-    // how far the steps to a standstill still go, see crowd-motion.js.
+    // how far the steps to a standstill still go, see crowd-motion.js. Whoever
+    // is in the way of something fast jumps.
+    this.dodge=false
     this.spin=0
     this.turn=0
     this.push=0
@@ -76,13 +79,16 @@ export class Person{
     this.turned=0
     this.tripAt=0
     this.down=0
-    // When they last started at a bang, and when they went down.
-    this.jolt=0
+    // When they last started at a bang, from where and how much, and when they
+    // went down.
+    this.jolt=this.joltX=this.joltZ=0
     this.fell=0
     this.partner=null
-    // Somebody they talk to, and somebody they walk along with arm in arm.
+    // Somebody they talk to, and somebody they walk along with arm in arm, on
+    // their left (1) or right (-1).
     this.friend=null
     this.escort=null
+    this.grip=1
     this.limp=0
     this.limpSide=1
     this.limpUntil=0
@@ -128,6 +134,12 @@ export class Person{
     this.think=0
     this.patience=0
     this.searched=0
+    // Soldiers: orders and post (see soldiers.js), and from 0 to 1 how far they
+    // are down on one knee or on the belly. Leaning goes from -1 to 1.
+    this.soldier=null
+    this.crouch=0
+    this.prone=0
+    this.lean=0
     // A fall.
     this.fallPose=null
     this.impactBody=null
