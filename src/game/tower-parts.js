@@ -1,6 +1,7 @@
 import {vec,rot,part,suiteAddress,ID,MAT as M,H} from './common.js'
 import {intactParts} from './district.js'
 import {foundationParts} from './ruin-model.js'
+import {PLAIN} from './window-holes.js'
 
 const leftWall=rot(0,-Math.PI*.5),rightWall=rot(0,Math.PI*.5),backWall=rot(0,Math.PI)
 const longest=a=>Math.max(a.s.x,a.s.y,a.s.z)
@@ -37,7 +38,7 @@ export function exterior(b,far){
     const {tints}=b,alongX=b.nx>=b.nz
     const panel=(x,z,width,q,i,j,bay)=>parts.push(skin?part(x,y,z,width,h,.36,skin.color,skin.mat,q,'box',skin.kind+start):{...part(x,y,z,width,h,.36,
       tints?tints[bay]:b.residential?row.tiles[0].parts[0]?.color??b.shade:b.shade,M.FACADE+b.style,q,'box',
-      start+(street?1:0)+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
+      start+(street?PLAIN:0)+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
     for(const [from,to] of runs(alongX&&tints,b.nx)){
       const x=b.x+((from+to)*.5-b.nx*.5)*b.dx,width=(to-from)*b.dx
       panel(x,b.z-b.d*.5+.18,width,backWall,to-1,0,alongX?from:0)
