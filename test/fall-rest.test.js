@@ -128,3 +128,18 @@ test('Who was helped, got up and dies later bleeds once more',()=>{
   scene.run(7)
   assert.ok(pools()>before)
 })
+
+test('Whoever lies still at once bleeds into a pool as well',()=>{
+  const {crowd,step}=street()
+  for(let n=0;n<12;n++){
+    const a=crowd.add(vec(20,.02,20)),yaw=n*2.399
+    a.trait=.1
+    a.phase=n
+    a.face.set(Math.sin(yaw),0,Math.cos(yaw))
+    resolveContact(crowd,{person:a,p:a.p.clone().setY(1.25),bodyPart:'torso'},vec(Math.cos(n),0,Math.sin(n)),4.1,'axe')
+    assert.ok(a.dead)
+    for(let i=0;i<12&&!a.settled;i++)step(.5)
+    assert.ok(a.settled&&a.pooled,`fall ${n}, at rest ${a.ragdoll.body.landed.toFixed(2)} s after landing`)
+    crowd.remove(crowd.people.indexOf(a))
+  }
+})

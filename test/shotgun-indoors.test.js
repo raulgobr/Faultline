@@ -41,9 +41,48 @@ function room(t){
   return {arena,b,player,events,run,find,out,shoot:paidShots(arena),eye:player.eye,row:b.rows[FLOOR]}
 }
 
+test('blasts at a partition open it and leave the bay, its floor and its windows alone',t=>{
+  const {b,row,run,find,out,shoot,eye}=room(t),{dir,hit}=find(hit=>hit.fitting?.wall),{storey}=hit
+  for(let n=0;n<4;n++){
+    shoot(eye,dir)
+    run(3)
+  }
+  assert.ok(storey.wreckage?.walls.size>0,'the partition is torn')
+  assert.ok(hit.tile.alive&&!hit.tile.boreHits)
+  assert.ok(row.tiles.every(tile=>tile.alive&&!out(tile)),'every window of the storey is whole')
+  assert.ok(b.rows.length>FLOOR)
+})
+
+test('a far pellet marks a partition without opening it',t=>{
+  const {arena,find,shoot,eye}=room(t),{dir,hit}=find(hit=>hit.fitting?.wall),{storey}=hit,{ray}=arena.physics
+  const marks=()=>storey.parts.filter(a=>a.mat===MAT.WOUND).length,torn=storey.wreckage?.walls.size??0
+  arena.physics.ray=function(...a){const hit=ray.apply(this,a);return hit&&{...hit,dist:hit.dist+62}}
+  shoot(eye,dir)
+  arena.physics.ray=ray
+  arena.step(stepSize,{origin:eye,dir,weapon:0,fire:false})
+  assert.ok(marks()>=3,marks()+' marks')
+  assert.equal(storey.wreckage?.walls.size??0,torn)
+})
+
+test('blasts at furniture stay a matter of the furniture',t=>{
+  const {arena,row,run,out,shoot,eye}=room(t)
+  let dir=null
+  // Tables and cupboards are lower than the eye.
+  for(let k=0;k<64&&!dir;k++){
+    const way=vec(Math.cos(k*Math.PI/32),-.4,Math.sin(k*Math.PI/32)).normalize()
+    if(arena.physics.ray(eye,way,9,null,true)?.fitting?.goods)dir=way
+  }
+  assert.ok(dir,'nothing stands in the room')
+  for(let n=0;n<3;n++){
+    shoot(eye,dir)
+    run(3)
+  }
+  assert.ok(row.tiles.every(tile=>tile.alive&&!out(tile)))
+})
+
 test('out of a room a blast takes the window and carves the plaster, and the floor stays',t=>{
   const {arena,row,find,out,shoot,eye,events}=room(t)
-  const {dir,hit}=find(hit=>!hit.inner&&isFront(hit.part)),{tile}=hit
+  const {dir,hit}=find(hit=>!hit.fitting&&isFront(hit.part)),{tile}=hit
   shoot(eye,dir)
   assert.ok(out(tile)>0&&row.tiles.filter(a=>out(a)).length<=2)
   const glass=events.find(e=>e.kind==='shatter')
