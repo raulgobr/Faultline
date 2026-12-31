@@ -22,7 +22,7 @@ function foe(run,kind,p,hp=100){
 const towards=(run,p)=>{const {yaw,pitch}=bearing(run.player,p);run.face(yaw,pitch)}
 
 test('rockets leave in pairs, follow the crosshair and run out for a while',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(0,60,190),0)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(0,60,190),0)
   const [rockets]=craft.weapons
   assert.equal(rockets.left,8)
   run.face(0,-.35)
@@ -42,7 +42,7 @@ test('rockets leave in pairs, follow the crosshair and run out for a while',t=>{
 })
 
 test('a rocket hits a tank that X points at, though the helicopter looks elsewhere at first',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),tank=foe(run,'tank',vec(0,1.36,60),240)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),tank=foe(run,'tank',vec(0,1.36,60),240)
   const craft=run.launch(u,vec(0,45,190),0)
   run.step(1.2,()=>{towards(run,tank.p);craft.mark=tank.p.clone()})
   assert.ok(craft.lock?.obj===tank&&craft.lock.ready>=1,'locked')
@@ -55,7 +55,7 @@ test('a rocket hits a tank that X points at, though the helicopter looks elsewhe
 })
 
 test('the gun under the nose follows the crosshair on the second trigger and gets hot',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),target=foe(run,'patrol',vec(4,.9,120),75)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),target=foe(run,'patrol',vec(4,.9,120),75)
   const craft=run.launch(u,vec(0,40,190),0)
   run.step(1,()=>towards(run,target.p))
   run.hold('KeyE')
@@ -121,7 +121,7 @@ test('flares fool a missile now and then, never the same one twice',t=>{
 
 test('parked ones burn and blow up like anything else, and a new one comes when nobody looks',t=>{
   const run=flightRun(t,{parked:[spot]}),{arena,hangar,player,response}=run
-  const u=run.find('helicopter',[28,100.6]),jet=run.find('jet')
+  const u=run.find('helicopter',[28,93.4]),jet=run.find('jet')
   response.damage(u,u.p.clone(),20,vec(0,0,-1))
   response.damage(jet,jet.p.clone(),20,vec(0,0,-1))
   assert.ok(u.hp>0&&!u.failing&&jet.hp>0&&!jet.failing,'a scratch does not make them take off')
@@ -136,12 +136,12 @@ test('parked ones burn and blow up like anything else, and a new one comes when 
   player.face?.(0)
   hangar.stands.forEach(s=>{if(s.lost!==undefined)s.lost-=60})
   run.step(1.2)
-  assert.ok(run.find('helicopter',[28,100.6])&&run.find('jet'),'replaced')
+  assert.ok(run.find('helicopter',[28,93.4])&&run.find('jet'),'replaced')
   assert.ok(run.find('jet')!==jet)
 })
 
 test('a camera that never sits in a wall and never leans',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),b=run.arena.city.towers.filter(b=>b.top>60&&Math.abs(b.x)<150)[0]
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),b=run.arena.city.towers.filter(b=>b.top>60&&Math.abs(b.x)<150)[0]
   const craft=run.launch(u,vec(b.x+b.w*.5+9.5,40,b.z),-Math.PI/2)
   run.step(1.5)
   const {eye,q}=run.view(1/60)
@@ -152,7 +152,7 @@ test('a camera that never sits in a wall and never leans',t=>{
 
 test('their helicopters hurry after a player who flies away',t=>{
   const run=flightRun(t),{response,player}=run,u=foe(run,'helicopter',vec(0,150,-420),125)
-  run.launch(run.find('helicopter',[28,100.6]),vec(0,120,200),0)
+  run.launch(run.find('helicopter',[28,93.4]),vec(0,120,200),0)
   response.lastKnown.copy(player.eye)
   const chase=()=>{
     u.p.set(0,150,-420)

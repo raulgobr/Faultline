@@ -38,8 +38,8 @@ test('the mark leads from the start to the plaza, and not after a flight',t=>{
   run.step(.6)
   const start=shown(run).marks
   assert.deepEqual(start.map(m=>m.text),['Helicopter'],'the one on the plaza, seen from the start')
-  assert.ok(Math.hypot(start[0].x-28,start[0].z-100.6)<1)
-  run.launch(run.find('helicopter',[28,100.6]),vec(0,60,190),0)
+  assert.ok(Math.hypot(start[0].x-28,start[0].z-93.4)<1)
+  run.launch(run.find('helicopter',[28,93.4]),vec(0,60,190),0)
   run.step(4)
   assert.equal(shown(run).marks.length,0)
   player.dismount(run.arena)
@@ -48,7 +48,7 @@ test('the mark leads from the start to the plaza, and not after a flight',t=>{
 })
 
 test('the card of the helicopter: spin up, lift off, fly, get out',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6])
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4])
   assert.ok(run.hangar.hud()===null,'nothing on foot')
   run.sit(u)
   run.step(.5)
@@ -107,7 +107,7 @@ test('a jet takes off from its place at the airfield, comes round and lands on t
 })
 
 test('close to the end the pilot is told to get out, and what happens then',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(0,120,190),0)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(0,120,190),0)
   craft.hp=craft.maxHp*.2
   run.step(.1)
   assert.equal(craft.warning,'On fire. Z to bail out')
@@ -138,7 +138,7 @@ test('the map sets one down with the aircraft in view, close enough to get in',t
 })
 
 test('with C held above the harbor the helicopter stays dry',t=>{
-  const run=flightRun(t),u=run.find('helicopter',[28,100.6]),craft=run.launch(u,vec(-420,20,-200),0)
+  const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(-420,20,-200),0)
   assert.ok(!onLand(u.p.x,u.p.z))
   run.hold('KeyC')
   run.step(7)
@@ -169,7 +169,7 @@ test('nobody leaves the world through one of its corners',()=>{
 })
 
 test('right after the start the blades bounce off what they touch, later they break',t=>{
-  const run=flightRun(t),{arena}=run,u=run.find('helicopter',[28,100.6]),craft=run.sit(u),s=craft.flight
+  const run=flightRun(t),{arena}=run,u=run.find('helicopter',[28,93.4]),craft=run.sit(u),s=craft.flight
   run.hold('Space')
   run.step(4,()=>s.height<1.5)
   const tower=arena.city.towers.find(b=>Math.abs(b.x-u.p.x)<70&&b.z<u.p.z)

@@ -14,7 +14,9 @@ import {makeLessons} from './pilot-air-help.js'
 // the player fires from one, and whatever falls out of the sky without a pilot, is moved
 // here too. The flying itself is in pilot-air.js.
 const KINDS={helicopter:{name:'Helicopter',hp:125,half:1.85,span:3.2},jet:{name:'Fighter jet',hp:110,half:2.44,span:4.6}}
-const PLAZA={kind:'helicopter',x:28,z:100.6,yaw:Math.PI*.5,paint:'captured'}
+// Between the fountain and the bench. Nearer to the street the rotor would turn in a
+// column of the railway, see viaduct-parts.js.
+const PLAZA={kind:'helicopter',x:28,z:93.4,yaw:Math.PI*.5,paint:'captured'}
 const AWAY=80,PAUSE=50      // metres to the player and seconds until a lost one is replaced
 const MOVED=20              // further from its place than this it is gone
 const FULL=65               // metres up to which one shows all its parts
