@@ -12,7 +12,6 @@ export const REACH=36            // metres of air that heat crosses
 //   shell the members that must not break, `skin` those that go with it
 //   near  its neighbours with the air between them and the heat per second
 const POINTS={oil:1400,gas:3200,bell:4200,bullet:1500,column:2200,reactor:3600,heater:1500,wagon:1100,drum:900,arm:800,ship:5200}
-const flying=new Set(['bell'])
 
 export function vesselsOf(list){
   const vessels=[]
@@ -33,7 +32,7 @@ function vesselOf(s,m,def){
   const prefix=def.id.slice(0,-3),own=kind==='oil'?s.members.filter(o=>o.id.startsWith(prefix)&&/^(wall\d+|oil|roof|stairs)$/.test(o.id.slice(prefix.length))):[m]
   m.fuel=0
   return {kind,m,s,q,p,r,top:h,fire:p.clone().setY(y+h*(kind==='oil'?.95:.5)),fuel:def.fuel,ball:ballOf(kind,r,def.fuel),points:POINTS[kind]+Math.round(r*60),
-    shell:kind==='oil'?own.filter(o=>!o.id.endsWith('stairs')):own,skin:own,state:0,heat:0,since:0,due:0,unpaid:false,near:null,pool:null,flying:flying.has(kind)}
+    shell:kind==='oil'?own.filter(o=>!o.id.endsWith('stairs')):own,skin:own,state:0,heat:0,since:0,due:0,unpaid:false,near:null,pool:null}
 }
 // Gas burns in a larger cloud than oil, which mostly burns on the ground.
 const ballOf=(kind,r,fuel)=>kind==='oil'?Math.min(24,9+r*.8):kind==='gas'||kind==='bell'?Math.min(30,fuel*1.15):Math.max(8,fuel*.85)
