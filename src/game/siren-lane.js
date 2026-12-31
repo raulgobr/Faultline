@@ -1,4 +1,4 @@
-import {PITCH,SIDE,clamp} from './common.js'
+import {EDGE,PITCH,SIDE,clamp} from './common.js'
 import {course} from './corridor.js'
 import {laneOffset,outsideLane,streetAt,streetCount,streetsTotal} from './road-course.js'
 import {northGrid} from './world.js'
@@ -68,10 +68,14 @@ export class SirenLane{
     const r=u.route,reach=r.travel+NEAR+SECONDS*u.speed,pace=Math.max(SLOWEST,u.speed)
     // Nobody has to wait for one that cannot get on itself.
     const near=r.waiting>PATIENCE?Infinity:-r.travel
-    if(r.legs&&!r.out)for(const leg of r.legs){
+    if(r.legs)for(const leg of r.legs){
       const from=Math.max(leg.from,r.travel-r.half-3),to=Math.min(leg.from+leg.length,reach)
       if(leg.from>reach)break
       if(to<=from)continue
+      if(r.out){
+        this.letPass(leg,from,to,near,pace)
+        continue
+      }
       if(leg.radius){
         this.around(leg,r.width+SWING,near+leg.from,pace)
         continue
@@ -86,6 +90,13 @@ export class SirenLane{
       const p=course(r,d,probe)
       this.hold(grid,p.x,p.z)
     }
+  }
+  // On its way home a unit keeps to its lane without a siren, and nobody makes
+  // room. But where the harbour roads turn round, drivers would cross its bow.
+  letPass(leg,from,to,near,pace){
+    if(leg.radius||Math.abs(leg.fx)<.5)return
+    const a=leg.x+leg.fx*(from-leg.from),b=leg.x+leg.fx*(to-leg.from)
+    if(Math.max(Math.abs(a),Math.abs(b))>EDGE)this.mark(1,leg.z,a,b,0,near+from,pace)
   }
   // Nobody drives onto the junction around this point.
   hold(grid,x,z){

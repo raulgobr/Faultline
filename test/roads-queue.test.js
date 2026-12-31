@@ -69,3 +69,29 @@ test('ahead of a column with sirens both lanes of a bridge make room and nobody 
   }
   assert.ok(moved>500&&standing<4,`${standing} cars stand in the way out`)
 })
+
+test('where the bridge road turns round, drivers let a unit on its way home pass and keep their lane',()=>{
+  const cars=loop(1),{quay}=cars[0],sirens=new SirenLane(),grid={alarm:{sirens}}
+  quay.passing=true
+  // An ambulance drives in the lane, from the street over the bridge to the tunnel.
+  const way=new Way(-224,54.18,-1,0)
+  way.ahead(366)
+  const unit={speed:12,hp:1,stopped:false,p:{},route:{legs:way.legs,length:366,travel:0,half:3.3,width:1.1,waiting:0,out:true}}
+  let crossed=0
+  for(let i=0;i<34/dt;i++){
+    const r=unit.route
+    r.travel=Math.max(0,(i*dt-4)*unit.speed)
+    sirens.update(r.travel>0&&r.travel<366?[unit]:[],null)
+    const x=-224-r.travel
+    for(const car of cars.filter(c=>c.body)){
+      drive(car,dt,1+i*dt,[],grid)
+      assert.equal(car.sway,0)
+      // In a turn, and so across the lane, while the ambulance comes by.
+      if(r.travel>20&&r.travel<366&&car.turn&&Math.abs(car.p.x-x)<6&&Math.abs(car.p.z-54.18)<2.4)crossed++
+      if(!inTunnel(car))continue
+      car.body=null
+      quay.outward.cars.splice(quay.outward.cars.indexOf(car),1)
+    }
+  }
+  assert.ok(crossed<3,`a car crossed the bow of the ambulance for ${crossed} steps`)
+})

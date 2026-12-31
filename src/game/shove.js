@@ -3,8 +3,9 @@ import {vec} from './common.js'
 // A wreck or an abandoned car right across the way does not stop a siren for
 // good. Whoever has waited behind one and finds no room beside it puts the
 // bumper against it and pushes it on at walking pace, until it slides away to
-// one side. Somebody still at the wheel, a tanker or the rubble of a house is
-// left alone.
+// one side. A tanker or the rubble of a house is left alone, and so is somebody
+// still at the wheel, unless he has held the siren up for too long: two drivers
+// who turned round nose to nose never get out of each other's way.
 //
 // Seconds until a driver tries that, its speed, how much faster than the car he
 // may be, and how deep the bumper may press into the coachwork. With the car
@@ -14,12 +15,15 @@ const PATIENCE=1.4,SLOW=3,STRONG=3.8,EASE=1.1,PAST=2.6,BITE=.06
 // A patrol car moves any car. Beyond that a share of the own weight.
 const LIGHT=2.1,SHARE=.35,HEAVY=9
 const REACH=2.5,CLOSE=.3
+// Seconds after which a driver counts as helpless. On a bridge nobody is pushed.
+const HELPLESS=7
+const helpless=(a,u)=>u.route?.waiting>HELPLESS&&a.speed>0&&!(a.velocity>.1)&&!a.quay&&!a.span
 const axis=[{x:0,z:0},{x:0,z:0},{x:0,z:0},{x:0,z:0}]
 const long=vec(),wide=vec(),tall=vec()
 const push={speed:0,room:Infinity,car:null,others:[]}
 
 // Can this unit move that? The search for a way counts it as lost time only.
-export const pushable=(a,u)=>a.vehicle&&a.kind!=='tanker'&&!!a.body&&(a.active||a.abandoned)&&a.fuse==null&&!a.tyres&&
+export const pushable=(a,u)=>a.vehicle&&a.kind!=='tanker'&&!!a.body&&(a.active||a.abandoned||helpless(a,u))&&a.fuse==null&&!a.tyres&&
   a.mass<=Math.max(LIGHT,u.mass*SHARE)
 
 function frame(q){
@@ -84,6 +88,9 @@ export function shove(arena,u,r,list,p,dt){
     const a=r.block?.a
     if(!(r.waiting>PATIENCE||r.pressing)||!a||!pushable(a,u))return null
     r.shove=r.travel+2*r.half+REACH+2*r.block.x+2*r.block.z
+    // From here on he is no longer driving, or he would count as one again as
+    // soon as the unit moves.
+    if(!a.active&&!a.abandoned)arena.activate(a)
   }
   r.pressing=false
   push.speed=u.mass>HEAVY?STRONG:SLOW
