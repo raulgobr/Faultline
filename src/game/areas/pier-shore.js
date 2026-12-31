@@ -1,6 +1,7 @@
 import {vec,part,rot,link,ID,TAU,MAT as M,placed} from '../common.js'
 import {WATER} from '../world.js'
-import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,WOOD,BULB,PAINTS,cosmetic,hull,strings,stall,hut,bench,bin,fence,parasol,deckchair,arch} from './pier-kit.js'
+import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,WOOD,BULB,PAINTS,cosmetic,whole,hull,strings,hut,bench,bin,fence,parasol,deckchair,arch} from './pier-kit.js'
+import {stall} from './pier-stalls.js'
 import {house,roofSign} from './pier-park.js'
 
 // The side to the water: a beach and a wooden pier in the north, a promenade
@@ -24,10 +25,10 @@ function beach(kit){
   // It goes on into the water: steep enough to end before the boats, and so
   // thick that nobody sees under it at its ends.
   const run=13,drop=.3-WATER+.6,slope=Math.hypot(run,drop),lean=Math.atan2(drop,run),thick=5
-  kit.solid(kit.box(LEFT-run/2+Math.sin(lean)*thick/2,.32-drop/2-Math.cos(lean)*thick/2,z,slope,thick,long,SAND,M.CONCRETE,rot(0,0,lean)))
-  // Wet sand and a line of foam where the waves end.
-  const wet=LEFT-run*(.32-WATER-.35)/drop
-  kit.box(wet+.9,WATER+.34,z,3.4,.05,long,0xa58d66,M.CONCRETE,rot(0,0,lean))
+  const along=(t,y,w,h,color)=>whole(kit.box(LEFT-run*t+Math.sin(lean)*(thick/2-y),.32-drop*t-Math.cos(lean)*(thick/2-y),z,w,h,long,color,M.CONCRETE,rot(0,0,lean)))
+  // Dry, damp and wet sand in strips side by side, down to the waves.
+  const wet=(.32-WATER-.5)/drop,strips=[[0,wet*.45,SAND],[wet*.45,wet*.75,0xcdb585],[wet*.75,wet,0xb0986c],[wet,1,0x94805c]]
+  for(const [a,b,color] of strips)kit.solid(along((a+b)/2,0,slope*(b-a),thick,color))
   for(let i=0;i<26;i++){
     const t=(i+.5)/26,r=.5+kit.rng()*.9,x=LEFT-run*(.28+.6*kit.rng())
     if(i%3)continue
@@ -37,7 +38,7 @@ function beach(kit){
     const row=i%2,px=467.5+row*6+kit.rng()*2,pz=184+i*5.1+kit.rng()*1.5,color=PAINTS[i%6]
     parasol(kit,px,pz,color)
     deckchair(kit,px-1.3,pz-1.1,-Math.PI/2+.2,color)
-    if(i%3)deckchair(kit,px-1.2,pz+1.1,-Math.PI/2-.15,PAINTS[(i+2)%6])
+    if(i%3===1)deckchair(kit,px-1.2,pz+1.1,-Math.PI/2-.15,PAINTS[(i+2)%6])
   }
   for(let i=0;i<9;i++)hut(kit,481.4,292+i*3.5,-Math.PI/2,PAINTS[i%6],{floor:.32})
   for(const at of [214,302])lifeguard(kit,470,at)
@@ -70,7 +71,7 @@ function boardwalk(kit){
     strings(kit,every.map(i=>[486.2,z0+6+i*28.6]),{h:5.4,floor:DECK,mix:true,colors:[CORAL,SUN]})
     for(const i of every){
       bench(kit,487.6,z0+13+i*25,-Math.PI/2,[TEAL,CORAL,SUN][i%3])
-      if(i%2)bin(kit,487.4,z0+15.6+i*25,CORAL)
+      if(i%3===1)bin(kit,487.4,z0+15.6+i*25,CORAL)
     }
   }
   const stalls=[['HOT CORN',SUN,192],['LEMON ICE',MINT,214],['CANDY CLOUD',ROSE,286],['FRIED DOUGH',TEAL,318],['LEMON ICE',SKY,366],['HOT CORN',CORAL,434]]

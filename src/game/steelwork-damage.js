@@ -32,10 +32,10 @@ function mark(m,p,n,size){
 // --- losing a member ---------------------------------------------------------------
 function lose(sys,m,p,dir){
   const {arena}=sys,s=m.structure
-  if(!m.standing)return
-  arena.award(p,Math.round(30+6*Math.sqrt(m.mass)),'structure')
+  if(!m.cuts)arena.award(p,Math.round(30+6*Math.sqrt(m.mass)),'structure')
   arena.emit('steelBreak',p.clone(),clamp(Math.sqrt(m.mass)*.6,1,9),dir??UP,m)
-  if(m.fuel)rupture(sys,m,p)
+  // What holds fuel is still there for a moment, and then goes up as a whole.
+  if(m.fuel)return rupture(sys,m,p)
   const top=cutUp(sys,m,p)
   chips(arena,m,p,dir)
   giveWay(sys,s,{p,dir},top)
@@ -73,6 +73,7 @@ export function strike(sys,m,amount,p=m.p,dir=null,n=null){
     if(m.body||m.wreck?.body)wear(sys,m.body?m:m.wreck,amount,p)
     return false
   }
+  if(m.doomed)return false
   m.structure.unpaid=!!sys.arena.unpaid
   m.hp-=amount
   if(m.hp>0){
@@ -111,7 +112,7 @@ export function blade(sys,hit,energy,dir){
 }
 
 // The point of a member that is nearest to `p`.
-function gapTo(m,p,at){
+export function gapTo(m,p,at){
   const s=m.structure
   let least=Infinity
   local.copy(p).sub(s.p).applyQuaternion(turn.copy(s.q).invert())
@@ -140,6 +141,8 @@ export function blast(sys,p,radius,strength=1,source=null,hit=null){
   const full=100*radius/BOLT*strength*mild
   if(hit?.obj?.kind==='structure'&&!hit.obj.standing&&hit.obj.body)wear(sys,hit.obj,full,p)
   reached(sys,p,radius,m=>{
+    // Fuel takes the heat of a burst tank, not its pressure: see steelwork-fire.js.
+    if(m.fuel&&source?.kind==='structure')return
     const d=hit?.obj===m?0:gapTo(m,p,at)
     if(d>=radius)return
     const power=full*(1-d/radius)**1.4
@@ -165,7 +168,11 @@ export function pull(sys,p,radius){
 // `energy` in kJ. A lorry leaves a dent, a house or a tank takes the leg away.
 export function struck(sys,m,other,p,normal,speed,energy){
   const {arena}=sys
-  if(m.rubble)return landed(sys,m,other,p,speed,energy)
+  if(m.rubble){
+    // What stands gives way first. Then it is clear how much speed the piece has left.
+    if(other.standing)struck(sys,other,m,p,normal.clone().negate(),speed,energy)
+    return m.body&&landed(sys,m,other,p,speed,energy)
+  }
   if(!m.standing||energy<40||speed<2.5)return
   // What has just come out of its frame leaves the rest of it alone.
   if((other.structure??other.originTower)===m.structure&&(other.armAt??other.breakUntil)>arena.time)return
@@ -173,5 +180,13 @@ export function struck(sys,m,other,p,normal,speed,energy){
   m.struckBy=other
   m.struckUntil=arena.time+.2
   const amount=Math.sqrt(energy)*2.3
-  blame(arena,other.unpaid&&!(other.thrown>0),()=>strike(sys,m,amount,p,normal.clone().negate(),normal))
+  if(blame(arena,other.unpaid&&!(other.thrown>0),()=>strike(sys,m,amount,p,normal.clone().negate(),normal)))carryOn(other,m)
+}
+// For the solver a standing member is as heavy as the earth. Once it has given way, what
+// ran into it keeps the speed that a blow against its real mass leaves.
+function carryOn(o,m){
+  if(!o.body?.isDynamic()||!o.beforeV)return
+  const k=o.mass/(o.mass+m.mass*1.5)
+  o.body.setLinvel(near.copy(o.body.linvel()).lerp(o.beforeV,k),true)
+  o.body.setAngvel(near.copy(o.body.angvel()).lerp(o.beforeW,k),true)
 }

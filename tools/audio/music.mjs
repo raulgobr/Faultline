@@ -1,4 +1,4 @@
-// Usage: node tools/audio/music.mjs [take[,take]] [--out=dir] [--seed=7] [--rate=48000] [--bars=24] [--no-pictures] [--list]
+// Usage: node tools/audio/music.mjs [take[,take]] [--out=dir] [--seed=7] [--rate=30000] [--bars=24] [--no-pictures] [--list]
 // Plays the score of the game into WAV files, without a browser and without the
 // game: the same composer and the same band, bar after bar as the conductor in
 // src/game/audio-music.js would lay them. Prints for each take the integrated
@@ -11,14 +11,14 @@ import {join,resolve,dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Score} from '../../src/game/audio-music-score.js'
 import {Band} from '../../src/game/audio-music-band.js'
-import {BAR} from '../../src/game/audio-music-theme.js'
+import {BAR,RATE} from '../../src/game/audio-music-theme.js'
 import {loudness,spectra,bands} from './analysis.js'
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..')
 const args=Object.fromEntries(process.argv.slice(2).filter(a=>a.startsWith('--')).map(a=>{
   const [k,v]=a.slice(2).split('=');return [k,v??true]}))
 const wanted=process.argv.slice(2).find(a=>!a.startsWith('--'))
-const out=resolve(root,String(args.out||'output/audio/music')),rate=Number(args.rate||48000),seed=Number(args.seed||7),bars=Number(args.bars||24)
+const out=resolve(root,String(args.out||'output/audio/music')),rate=Number(args.rate||RATE),seed=Number(args.seed||7),bars=Number(args.bars||24)
 
 const still=(mood,n=bars)=>Array.from({length:n},()=>mood)
 const takes={
@@ -41,7 +41,8 @@ function perform(plan){
     const bar=typeof mood==='string'?score.cue(mood):score.next(mood),began=process.cpuUsage().user,data=band.play(bar)
     times.push((process.cpuUsage().user-began)/1000)
     written.push(bar)
-    data.forEach((from,c)=>{const to=pcm[c];for(let i=0;i<from.length&&k*frames+i<to.length;i++)to[k*frames+i]+=from[i]})
+    data.forEach((from,c)=>{const to=pcm[c];for(let i=0;i<band.size&&k*frames+i<to.length;i++)to[k*frames+i]+=from[i]})
+    band.keep(data)
     seams.push(k*frames)
   })
   return {pcm,times,seams,written}

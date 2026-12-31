@@ -7,6 +7,7 @@ import {houseRoofs} from './oldtown-roofs.js'
 // eye: every house has its own bays, colour, windows, shop and roof. All that
 // is mounted here belongs to a tile, so it goes where the tile goes.
 const iron=0x2f3437,amber=0xffd08a
+export const PAPER=7             // the param of a lantern of paper, see beds.js in the renderer
 export const trimming=a=>Object.assign(a,{cosmetic:true,detail:true,fadeTrim:1})
 const quarter=TAU/4
 // Light colours are plaster, dark ones are bare brick. The facade shader draws
@@ -29,8 +30,8 @@ export function lanternString(high,reach,kind='bulbs',sag=.9){
   for(let i=0;i<n;i++){
     const p=from.clone().lerp(to,(i+.7)/n)
     if(kind==='paper'){
-      const hue=[0xff3a1c,0xff5a22,0xff3a1c][i]
-      out.push(trimming(part(0,p.y-.42,p.z,.56,.5,.56,hue,M.GLOW,ID,'ball')),
+      const hue=[0xc42410,0xd04812,0xc42410][i]
+      out.push(trimming(part(0,p.y-.42,p.z,.56,.52,.56,hue,M.GLOW,ID,'ball',PAPER)),
         trimming(part(0,p.y-.14,p.z,.24,.07,.24,0x3a1a12,M.PLAIN,ID,'drum')),
         trimming(part(0,p.y-.71,p.z,.24,.07,.24,0x3a1a12,M.PLAIN,ID,'drum')))
     }else out.push(trimming(part(0,p.y-.12,p.z,.17,.2,.17,[0xffc877,0xffb45a][i&1],M.GLOW,ID,'ball')))
@@ -91,7 +92,7 @@ function shopFront(kit,out,house,{entry,at}){
   }
   if(shop.lanterns)for(const s of [-1,1])out.push(
     trimming(part(s*2.28,3.02,.62,.05,.05,.7,iron,M.METAL)),
-    trimming(part(s*2.28,2.62,.82,.44,.52,.44,0xff3a1c,M.GLOW,ID,'ball')),
+    trimming(part(s*2.28,2.62,.82,.44,.52,.44,0xc42410,M.GLOW,ID,'ball',PAPER)),
     trimming(part(s*2.28,2.9,.82,.2,.07,.2,0x3a1a12,M.PLAIN,ID,'drum')))
 }
 // The glass keeps the number by which people, light and doors find it.
@@ -114,11 +115,11 @@ function mural(out,{rows,paint},f,levels,column){
 
 // Keeps panes and what carries, repainted and slimmer. Everything else that
 // the towers of the island have at street level goes.
-function strip(b,tile,f,house,party){
+function strip(b,tile,f,house,party,brick=true){
   const kept=[]
   for(const a of tile.parts){
     if(isPane(a)){
-      a.param+=64
+      if(brick)a.param+=64
       a.color=house(a).color
       kept.push(a)
     }else if(a.pillar&&a.s.x<.2){
@@ -141,14 +142,15 @@ function strip(b,tile,f,house,party){
 }
 
 // The same for a single building of its own: repaints it and lists its panes
-// with their storey, side, place along the wall and foot.
-export function bare(b,{name,use,color,trim,fronts,party=[]}){
+// with their storey, side, place along the wall and foot. `brick:false` keeps
+// the front of its style, of dressed stone for example.
+export function bare(b,{name,use,color,trim,fronts,party=[],brick=true}){
   const list=[],paint={color,trim}
-  Object.assign(b,{use,name,residential:true,startHeight:b.top,floorsAtStart:b.levels,fronts,
+  Object.assign(b,{use,name,residential:brick,startHeight:b.top,floorsAtStart:b.levels,fronts,
     neighborhood:'Lantern Quarter',shade:color,crown:[],pitched:true})
   for(const {f,tiles} of b.rows)for(const tile of tiles){
     if(!tile.wall)continue
-    tile.parts=strip(b,tile,f,()=>paint,party)
+    tile.parts=strip(b,tile,f,()=>paint,party,brick)
     for(const pane of tile.parts.filter(isPane)){
       const side=sideOf(pane.q),across=side%2?b.nz:b.nx
       list.push({tile,pane,f,side,i:side%2?tile.j:tile.i,across,mount:parts=>tile.parts.push(...placed(parts,vec(pane.p.x,b.base+f*H,pane.p.z),pane.q))})

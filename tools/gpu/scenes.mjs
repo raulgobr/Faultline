@@ -1,7 +1,7 @@
 // Named cameras and scripted events shared by every capture.
 // Group: one fresh seeded city. Steps run in order.
 import {people} from './people.mjs'
-import {crowdWest,crowdEast,crowdSouth,crowdNight} from './crowd.mjs'
+import {crowdTour,crowdNight} from './crowd.mjs'
 import {skin} from './skin.mjs'
 import {gait} from './gait.mjs'
 import {fighter} from './fighter.mjs'
@@ -13,6 +13,7 @@ import {fall} from './fall.mjs'
 import {tenantHit} from './tenant-hit.mjs'
 import {ambulance,rescue} from './medics.mjs'
 import {roads} from './roads.mjs'
+import {streets} from './streets.mjs'
 import {petrol,petrolfire,petrolsoot} from './petrol.mjs'
 import {doors} from './doors.mjs'
 import {blaze,blazefall,blazequick} from './blaze.mjs'
@@ -27,12 +28,12 @@ import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
 import {fly,flyjet} from './fly.mjs'
 import {landing,sinking} from './landing.mjs'
-import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
+import {flood,floodlook,floodforce} from './flood.mjs'
 import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
+import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
 import {steelstack,steelcrane,steelfire} from './steelwork.mjs'
 import {night,nightfight,nightpower,skylight,nightshore} from './night.mjs'
 import {weather,lightning} from './storm.mjs'
-import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
 import {airport,airportFire} from './area-airport.mjs'
 import {hydrants,mains,gaslines,blackouts} from './utilities.mjs'
@@ -41,9 +42,10 @@ import {oldtown} from './area-oldtown.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,railnight} from './train.mjs'
-import {areaPier,wheelRun} from './area-pier.mjs'
+import {areaPier,wheelRun,pierBreak} from './area-pier.mjs'
 import {areaPower,areaPowerNear,powerFall,powerArc,powerLine} from './area-power.mjs'
 import {boss,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs'
+import {missions} from './missions.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -152,19 +154,21 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   for(let i=0;i<512*512;i++){const g=d[i*4+1];if(g){n++;sum+=g;if(g>max){max=g;at=i}}}
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
+  streets,
+  flood,floodlook,floodforce,
+  missions,
   charges,chargehand,chargefall,chargeblow,
   night,nightfight,nightpower,nightshore,skylight,
-  areaPier,wheelRun,
+  areaPier,wheelRun,pierBreak,
   weather,
-  flood,floodlook,
   lightning,
-  floodforce,
   areaFort,areaFortNear,
   rail,railnight,
   boss,bossStreet,bossWater,bossFight,bossFall,
   wheels,garage,crowns,
-  land,horizon,crowdWest,crowdEast,crowdSouth,crowdNight,airport,
+  land,horizon,crowdNight,airport,
   airportFire,
+  crowdTour,
   docks,
   areaPower,areaPowerNear,powerFall,powerArc,powerLine,
   fly,flyjet,

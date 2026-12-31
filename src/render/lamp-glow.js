@@ -1,5 +1,5 @@
 import {frameBlock,mathGLSL} from './glsl.js'
-import {LIST,lampHueGLSL} from './lamp-field.js'
+import {LIST,ROW,lampHueGLSL} from './lamp-field.js'
 import {hazeGLSL} from './volume-haze.js'
 import {environmentGLSL,dustShadeGLSL} from './modules.js'
 
@@ -14,7 +14,7 @@ out vec2 at;
 flat out vec4 shine; // colour, strength of the halo
 flat out vec2 core;  // width of the hot point in metres, its strength
 void main(){
-  vec4 lamp=texelFetch(lampPlaces,ivec2(gl_InstanceID,0),0);
+  vec4 lamp=texelFetch(lampPlaces,ivec2(gl_InstanceID%${ROW},gl_InstanceID/${ROW}),0);
   vec3 to=lamp.xyz-eye;
   float far=length(to),pixel=2.*tanY*screen.w*far;
   gl_Position=vec4(2.,2.,2.,1.);

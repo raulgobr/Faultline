@@ -27,7 +27,10 @@ export class Afloat{
   }
   begin(){this.clock=0}
   end(){
-    for(const boat of this.arena.boats??none)if(!boat.aground)boat.raise=0
+    for(const boat of this.arena.boats??none){
+      boat.unpaid=false
+      if(!boat.aground)boat.raise=0
+    }
   }
   dispose(){
     this.walls=null
@@ -71,6 +74,8 @@ export class Afloat{
     if(boat.aground)return void(boat.list+=(boat.leans-boat.list)*Math.min(1,dt*1.4))
     if(!boat.free||!boat.helm)return
     flood.flowAt(p.x,p.z,flow)
+    // What it runs into on its own way is nobody's doing.
+    boat.unpaid=this.arena.physics.driven!==boat
     boat.drift.x+=flow.x*.85*dt
     boat.drift.z+=flow.z*.85*dt
     boat.helm.still=0
@@ -109,9 +114,8 @@ export class Afloat{
   knock(boat){
     const {arena}=this,{p,s,v}=boat,reach=s.x*.5+.5
     for(const o of arena.objects){
-      if(o.active||!UPROOTS.has(o.kind))continue
       const x=o.p.x-p.x,z=o.p.z-p.z
-      if(x>reach||x< -reach||z>reach||z< -reach)continue
+      if(x>reach||x< -reach||z>reach||z< -reach||o.active||!UPROOTS.has(o.kind))continue
       const cos=Math.cos(boat.yaw),sin=Math.sin(boat.yaw)
       if(Math.abs(x*cos-z*sin)>s.x*.5+.3||Math.abs(x*sin+z*cos)>s.z*.5+.4)continue
       arena.activate(o)

@@ -5,7 +5,7 @@ export const tourUsage=groups=>`Usage: node tools/e2e/tour.mjs <game.html> [opti
   --strict             a feature that is missing counts as a failure
   --out=dir            pictures and the result, tools/e2e/out/tour-<browser> by default
   --w=1879 --h=922     size of the browser window's content
-Chapters, in the three groups that play at the same time without --only:
+Chapters. Those of one line share a browser:
 ${groups.map(names=>'  '+names.join(' ')).join('\n')}`
 
 export function readTourOptions(argv,known){
@@ -20,7 +20,7 @@ export function readTourOptions(argv,known){
     const [,name,value]=argument.match(/^--(\w+)=(.+)$/)??[]
     if(name==='browser'&&['firefox','chrome'].includes(value))options.browser=value
     else if(name==='out')options.out=value
-    else if(name==='part')options.part=whole(value,0,9)
+    else if(name==='part')options.part=whole(value,0,99)
     else if(name==='w')options.width=whole(value,640,4096)
     else if(name==='h')options.height=whole(value,360,2400)
     else if(name==='only')options.only=pickChapters(value,known)
