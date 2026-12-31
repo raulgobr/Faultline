@@ -193,7 +193,7 @@ void weather(inout Surface s){
   float cover=1.-exp(-4.6*dust*max(.15,1.+1.5*(fleck.g-.5)+1.3*(drift.r-.5)+1.2*hollow));
   cover*=(mover>.5?.72:.96)*(1.-.62*cleared)*(1.-.9*pooled);
   float mud=climate.z*step(.5,up.y);
-  vec3 powder=vec3(.43,.405,.365)*(.86+.28*fleck.b)*mix(1.,.45,mud);
+  vec3 powder=mix(vec3(.43,.405,.365),vec3(.255,.185,.115),silt)*(.86+.28*fleck.b)*mix(1.,.45,mud);
   s.albedo=mix(s.albedo,powder,cover);
   s.rough=mix(s.rough,mix(.97,.5,mud),cover);
   s.f0=mix(s.f0,.035,cover*(1.-s.metal));

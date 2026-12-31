@@ -109,7 +109,7 @@ function sendBack(arena,cars,eye,out){
 
 export function replaceLost(arena){
   const {trafficGrid:grid,cars,bridges,time}=arena
-  if(!grid||!bridges?.length)return
+  if(!grid||!bridges?.length||arena.flood?.active)return
   const flow=grid.inflow??=begin(arena)
   if(time<flow.next||!flow.gates.length)return
   flow.next=time+BEAT

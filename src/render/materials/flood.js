@@ -72,11 +72,11 @@ void main(){
   float tau=state.x;
   if(tau>0.&&tau<3.){
     // The crest runs ahead of its foot and curls over, more here, less there.
-    vec2 way=vec2(tau-a.x,tau-b.x);
-    way/=max(length(way),1e-4);
-    float over=smoothstep(.30,.66,tau)*(1.-smoothstep(.72,2.1,tau)),share=.55+.75*soft(p*.13+7.);
+    // The torn edge must not turn it round, so the course has the last word.
+    vec2 way=normalize(floodCourse.xy*.09+clamp(vec2(tau-a.x,tau-b.x)/e,-.08,.08));
+    float over=smoothstep(.36,.68,tau)*(1.-smoothstep(.74,2.1,tau)),share=.55+.75*soft(p*.13+7.);
     float lift=clamp(state.y*floodState.y,0.,1.2)*floodState.z;
-    w.xz+=way*(5.6*over*share*lift);
+    w.xz+=way*(3.7*over*share*lift);
     w.y-=.9*lift*smoothstep(.46,.64,tau)*(1.-smoothstep(.64,.90,tau))*share;
     state.w=over*lift;
   }else state.w=0.;
@@ -118,21 +118,30 @@ void breaking(inout Surface s,float much,float foam,float age,vec2 way){
   // In the frame of the front, which carries it all along. Water climbs its
   // face and falls over the lip.
   float wide=length(dFdx(w))+length(dFdy(w)),t=floodCourse.w;
-  vec2 q=vec2(dot(p,side),w.y*.9+age*7.-t*3.6);
+  // On the face it runs down in streaks, behind the lip it lies in heaps that
+  // stay where they fell.
+  float face=1.-smoothstep(.52,.88,age);
+  vec2 q=vec2(dot(p,side)*1.7,w.y*.42+age*3.4-t*1.7),r=vec2(dot(p,side),dot(p,way))+t*vec2(.21,.34);
   const float e=.12;
-  float h=lumps(q,wide),hx=lumps(q+vec2(e,0.),wide),hy=lumps(q+vec2(0.,e),wide);
-  vec2 lean=vec2(h-hx,h-hy)/e*(.62/(1.+wide*1.5));
+  float h=0.,hx=0.,hy=0.;
+  if(face>.01){
+    h=face*lumps(q,wide);hx=face*lumps(q+vec2(e,0.),wide);hy=face*lumps(q+vec2(0.,e),wide);
+  }
+  if(face<.99){
+    h+=(1.-face)*lumps(r,wide);hx+=(1.-face)*lumps(r+vec2(e,0.),wide);hy+=(1.-face)*lumps(r+vec2(0.,e),wide);
+  }
+  vec2 lean=vec2(h-hx,h-hy)/e*(.46/(1.+wide*1.8));
   vec3 up=normalize(cross(vec3(side.x,0.,side.y),s.normal));
   vec3 bumped=normalize(s.normal+vec3(side.x,0.,side.y)*lean.x+up*lean.y);
-  float white=smoothstep(1.02-foam*.95,1.30-foam*.72,h+.12*(noise2(p*.45+t)-.5));
-  vec3 color=mix(mix(vec3(.046,.032,.020),vec3(.125,.088,.054),h),vec3(.55,.51,.44),white);
-  color*=.55+.45*smoothstep(.05,.6,h);
+  float white=smoothstep(1.02-foam*.95,1.30-foam*.72,h+(.12+.22*(1.-face))*(noise2(p*.45+t)-.5));
+  vec3 color=mix(mix(vec3(.036,.025,.015),vec3(.100,.069,.041),h),vec3(.36,.32,.255),white);
+  color*=.50+.50*smoothstep(.05,.6,h);
   float on=smoothstep(.0,.32,much-.30*(1.-h));
   s.albedo=mix(s.albedo,color,on);
   s.normal=normalize(mix(s.normal,bumped,on));
-  s.rough=mix(s.rough,mix(.34,.86,white),on);
+  s.rough=mix(s.rough,mix(.24,.82,white),on);
   s.f0=mix(s.f0,.02,on);
-  s.ao*=mix(1.,.40+.60*h,on);
+  s.ao*=mix(1.,.55+.45*h,on);
   if(on>.5)s.kind=0;
 }
 void main(){
@@ -157,8 +166,8 @@ void main(){
     if(age>-.01&&age<9.){
       float much=over*max(max(state.w,1.-smoothstep(.62,1.0,age)),exp(-max(0.,age-.9)/2.1))*mix(.45,1.,state.z)*floodState.z;
       // White where it tumbles: at the foot, on the lip and right behind it.
-      float foot=(1.-smoothstep(.16,.34,age))*.80,back=exp(-max(0.,age-.8)*.95)*smoothstep(.55,.75,age)*.72;
-      if(much>.02)breaking(s,much,max(max(foot,back),max(state.w*.95,.36)*mix(.7,1.,state.z)),age,way);
+      float foot=(1.-smoothstep(.14,.30,age))*.74,back=exp(-max(0.,age-.8)*1.05)*smoothstep(.55,.75,age)*.62;
+      if(much>.02)breaking(s,much,max(max(foot,back),max(state.w*.80,.24)*mix(.7,1.,state.z)),age,way);
     }
     if(!gl_FrontFacing)s.normal=-s.normal;
   }
