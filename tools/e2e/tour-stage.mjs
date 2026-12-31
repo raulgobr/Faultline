@@ -38,8 +38,7 @@ export class Stage{
   constructor(driver,{name,out,limit}){
     this.driver=leash(driver)
     this.hands=new Hands(this.driver)
-    this.hands.limit=limit
-    Object.assign(this,{name,out,notes:[],failed:[],pictures:[],holds:[]})
+    Object.assign(this,{name,out,limit,notes:[],failed:[],pictures:[],holds:[]})
   }
   // Runs in the page. It may use window.__tour, and returns plain data.
   ask(fn,arg){return this.driver.evaluate(fn,arg)}
@@ -73,8 +72,10 @@ export class Stage{
       return window.__e2e.playAt&&window.__tour.state()?.time>0
     }),40,'No city to play in')
     await hands.capture(-.28)
-    // Loading is not part of the frame times.
+    // Loading is not part of the frame times. The limit is for this city, not for
+    // the one before it.
     this.from=await this.ask(()=>performance.now())
+    hands.limit=this.limit
   }
   async again(){
     const {hands}=this,hud=await hands.hud()

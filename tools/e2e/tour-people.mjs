@@ -91,7 +91,11 @@ export async function people(stage){
   // Bodies used to vanish after twelve seconds. Far from the player they may.
   await stage.until(s=>s.time>first.time+LASTING,LASTING,'')
   if(stage.distance((await stage.state()).eye,first.eye)>40)return stage.note('too far away to see whether the first body stayed')
-  stage.check((await stage.ask(bodies,killed.slice(0,1))).length,'the first body is still there after '+LASTING+' s','gone')
+  const [body]=await stage.ask(bodies,killed.slice(0,1))
+  if(!stage.check(body,'the first body is still there after '+LASTING+' s','gone'))return
+  await hands.equip(1)
+  await hands.walkTo(body.p,{near:4,seconds:6})
+  await hands.aim([body.p[0],body.p[1]+.12,body.p[2]],150)
   await stage.shoot('later')
 }
 // Stand over the body, look for blood, and see that it stays where it fell.
