@@ -278,7 +278,7 @@ void exitSurface(inout Surface s,RoomFace f,float key){
 }
 void foilSurface(inout Surface s,RoomFace f){
   // Milky plastic sheet that lets the window through.
-  if(ign(gl_FragCoord.xy,frameIndex)>.62)discard;
+  if(ign(gl_FragCoord.xy,quality>.5?frameIndex:0.)>.62)discard;
   float a=noise2(f.m*vec2(7.,1.6)+f.key*9.),b=noise2(f.m*vec2(19.,6.));
   s.albedo=vec3(.62,.64,.65);
   s.rough=.45;
