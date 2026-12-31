@@ -226,6 +226,7 @@ export function relocate(arena,player,target){
     }
   }
   player.dismount?.(arena)
+  arena.indoors?.ride.reset()
   player.eye.copy(target.p)
   player.velocity.set(0,0,0)
   player.tether=null

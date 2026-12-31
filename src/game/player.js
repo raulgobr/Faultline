@@ -26,6 +26,7 @@ export class Player {
     const plaza=vec(3,66,96)
     const safe=arena?clearAerial(arena,plaza):plaza
     if(!safe)return false
+    arena?.indoors?.ride.reset()
     this.eye=safe
     this.velocity=vec()
     this.liftSample=null
