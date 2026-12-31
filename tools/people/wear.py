@@ -79,6 +79,7 @@ class Tailor:
         _, arm = self.arm(self.hull.points, self.hull.weights)
         self.girth = Girth(self.hull.points[arm < .35])
         self.layers = []
+        self.tucked = None
         self._wear(body.points, self.skin, body.weights)
         self.bare = self.shape
         self.neck = Neck(self.bare)
@@ -107,6 +108,19 @@ class Tailor:
     def under(self, g):
         """The shape below a garment as it is now."""
         return Parted(self.shape, self.armless, g.weights[:, 5:11].sum(1) > .5)
+
+    def girdle(self, y, count):
+        """How far the clothes on the trunk reach out at a height, in `count`
+        directions, for a belt that lies close on them. A shirt that is tucked in
+        does not count: it hangs over the belt and would widen it to a hoop."""
+        p = np.concatenate([q[~arm] for k, (q, _, arm) in enumerate(self.layers) if k and k != self.tucked])
+        p = p[np.abs(p[:, 1] - y) < .010]
+        turn, r = np.arctan2(p[:, 0], p[:, 2]), np.hypot(p[:, 0], p[:, 2])
+        step = 2 * np.pi / count
+        off = np.abs((turn[:, None] - np.arange(count) * step + np.pi) % (2 * np.pi) - np.pi)
+        far = np.where(off < step * .8, r[:, None], 0).max(0)
+        level = gaussian_filter1d(far, 1.5, mode='wrap')
+        return np.clip(level, far - .001, far + .002)
 
     def lay(self, piece):
         """What collars rest on: bare skin and one smooth layer, without its hems."""
@@ -253,6 +267,8 @@ class Tailor:
         t, share = self.arm(g.points, g.weights)
         whole = g.keep((share[g.tris] < .55).all(1))
         self.solid = Shape(whole.points, whole.tris)
+        if tuck:
+            self.tucked = len(self.layers)
         self.lay(whole)
         if front is not None:
             g = g.clip(np.where((g.points[:, 2] > .0) & (share < .5), front(g.points), 1))
@@ -298,10 +314,11 @@ class Tailor:
         g.points = g.points + flat * ((goal - r) * k)[:, None]
 
     def _tuck(self, g):
-        """The lower end of a shirt goes inside the trousers."""
+        """The lower end of a shirt goes inside the trousers, and comes out again
+        right above the belt."""
         a, r = self.girth.polar(g.points)
-        goal = self.girth.look(self.girth.radius, a, g.points[:, 1]) + .002
-        k = ramp(g.points[:, 1], 1.040, 1.022) * (g.weights[:, 5:11].sum(1) < .5)
+        goal = self.girth.look(self.girth.radius, a, g.points[:, 1]) - .004
+        k = ramp(g.points[:, 1], 1.036, 1.020) * (g.weights[:, 5:11].sum(1) < .5)
         g.points = g.points + unit(g.points * [1, 0, 1]) * (np.minimum(goal - r, 0) * k)[:, None]
 
     def _cuffs(self, g, arm, radius):

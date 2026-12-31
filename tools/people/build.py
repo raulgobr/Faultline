@@ -106,7 +106,7 @@ def main(argv):
         tint=dict(neutral=128, space='display', note='finish 1 to 5: albedo = tint * texel * 2 in display values, 0, 6 and 7 as painted; colors holds the tints a model was made for'),
         finishes=['as painted', 'skin', 'hair', 'coat with its sleeves', 'trousers or skirt', 'shoes', 'eyes', 'gear'],
         bones=list(rig.BONES), parents=rig.PARENTS, textures=list(TEXTURES)))
-    pictures = paint.paint(source, ground, cast.PEOPLE, dark).save(out, TEXTURES, (86, 84))
+    pictures = paint.paint(ground, cast.PEOPLE, dark).save(out, TEXTURES, (86, 84))
     print('people.bin', size, 'pictures', pictures)
 
 
