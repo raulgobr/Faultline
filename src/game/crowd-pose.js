@@ -5,6 +5,7 @@ import {manner} from './crowd-manner.js'
 import {attitude,glimpse,gesture,cough,chance,RIGHT,SQUAT,TILT,LEAN,TWIST,NOD,GAZE,SHRUG,KNEEL,FLOOR,PHONE,REST} from './crowd-attitude.js'
 import {fright,frighten} from './crowd-fright.js'
 import {outfit} from './crowd-outfit.js'
+import {lower} from './soldier-pose.js'
 
 // Where every joint of a standing, walking or running person is. Positions are
 // in the frame of the hips' heading, in metres for a person of size 1. Drawing,
@@ -65,10 +66,11 @@ export class FallPose{
 //   twist, tilt, lean   the chest: turn to the left, bend forward, bend left
 //   gaze, nod, cant     the head, against the heading of the hips
 //   phone, hand         1 while a phone is held, and the side of that hand
+//   bend, aside         how a soldier holds his back, and leans around a corner
 const g={stride:0,run:0,wound:null,hurtSide:1,start:null,weight:0,guard:0,flinch:0,kneel:0,knee:1,limp:0,limpSide:1,squat:0,shift:0,
   jump:0,cycle:0,speed:0,seated:0,brace:0,cower:0,still:0,hip:0,hipYaw:0,hipRoll:0,tilt:0,twist:0,lean:0,shrug:0,
   st:0,ct:1,sl:0,cl:1,sw:0,cw:1,neckX:0,neckY:0,neckZ:0,headX:0,headY:0,headZ:0,gaze:0,nod:0,cant:0,
-  far:false,plain:false,beat:0,lag:0,floor:0,rise:0,jolt:0,turn:0,push:0,cough:0,phone:0,hand:-1,raised:false,now:0,q:null,who:null}
+  far:false,plain:false,beat:0,lag:0,floor:0,rise:0,jolt:0,turn:0,push:0,cough:0,phone:0,hand:-1,bend:0,aside:0,raised:false,now:0,q:null,who:null}
 let mind=null
 
 // Everything that has happened to this person: a wound, a landing, fear.
@@ -94,6 +96,8 @@ function condition(a){
   g.floor=fright.down
   g.rise=fright.up
   g.jolt=fright.jolt
+  g.bend=g.aside=0
+  if(a.soldier)lower(a,g)
 }
 // The body rises over the standing leg and dips in between. In a run it is
 // the other way round. The hip above the lifted foot drops, and the leg that
@@ -108,7 +112,7 @@ function pelvis(){
   g.beat=cosine(cycle)
   g.lag=cosine(cycle-.55)
   const spare=limp?limp*(1+limpSide*sine(cycle)):0
-  g.shift=(wound?-hurtSide*(.068*kneel+.054*flinch):0)-.02*swing*roll+.034*side-.012*limp*limpSide
+  g.shift=(wound?-hurtSide*(.068*kneel+.054*flinch):0)-.02*swing*roll+.034*side-.012*limp*limpSide+.12*g.aside
   g.hipYaw=stride*(.075+.05*run)*who.sway*cosine(cycle-gait.swing)
   g.hipRoll=-.062*swing*cosine(over+.3)+.08*side*who.sway-.05*limp*limpSide
   let hip=.945+.012*calm-.047*run+stride*(2*roll*roll-1)*(.0165*who.bob*(1-run)-.041*run)-
@@ -123,11 +127,11 @@ function spine(roll,swing,side,spare){
   const {q,who,stride,run,squat,cower,guard,flinch,jolt,floor,turn,limp,limpSide}=g,{wind,fear}=mind
   const breath=g.far?0:who.idle*sine(g.now*1.7*who.beat+who.seed)*.3*(1-wind)+(wind?sine(g.now*5.3*who.beat)*wind:0)
   const tilt=.05+.018*stride+(.17+.06*fear)*run+.36*squat+.12*g.seated+.11*guard-.12*flinch+.34*cower-.1*g.jump+
-    q[TILT]+.8*who.stoop+clamp(g.push*.03,-.14,.17)+(.2-.16*fright.ahead)*jolt+.34*fright.stumble+.02*breath+.09*g.cough
-  const lean=q[LEAN]+clamp(g.speed*turn*.09,-.2,.2)-.018*swing*roll+.055*side-.2*jolt*fright.side+.045*limpSide*spare
+    q[TILT]+.8*who.stoop+clamp(g.push*.03,-.14,.17)+(.2-.16*fright.ahead)*jolt+.34*fright.stumble+.02*breath+.09*g.cough+g.bend
+  const lean=q[LEAN]+clamp(g.speed*turn*.09,-.2,.2)-.018*swing*roll+.055*side-.2*jolt*fright.side+.045*limpSide*spare+.26*g.aside
   const twist=(.085*who.swing+.045*run)*stride*g.beat*(1-.5*limp)+clamp(turn*.32,-.42,.42)+q[TWIST]+
     .3*fright.back-.2*jolt*fright.side
-  g.tilt=tilt+(1.46-.26*g.rise-tilt)*floor
+  g.tilt=tilt+(1.46-.26*g.rise+g.bend-tilt)*floor
   g.lean=lean*(1-floor)
   g.twist=twist*(1-floor)
   g.shrug=q[SHRUG]+.008*breath+.045*jolt+.018*fear+.03*g.brace
@@ -189,7 +193,7 @@ function ankles(pose){
 
 // Hundreds of people are only a few pixels high. Of somebody who just walks or
 // runs over there, the stride and the lean are all that can be made out.
-const ordinary=a=>!(a.injury||a.act||a.airborne||a.seated||a.escort||a.aiming||a.dead||a.down>0||a.recover>0||a.limp>0||a.jolt>0||a.figure?.brace>0)
+const ordinary=a=>!(a.injury||a.act||a.airborne||a.seated||a.escort||a.aiming||a.dead||a.down>0||a.recover>0||a.limp>0||a.jolt>0||a.crouch>.2||a.prone>0||a.figure?.brace>0)
 function distant(pose,who){
   const {run,walk:stride}=gait,cycle=pose.phase,roll=cosine(cycle+Math.PI*gait.share),{feet}=pose
   g.beat=cosine(cycle)
@@ -224,7 +228,7 @@ function clear(){
   g.q=REST
   g.raised=false
   g.weight=g.guard=g.flinch=g.kneel=g.limp=g.squat=g.shift=g.jump=g.seated=g.brace=g.cower=g.still=
-    g.hipYaw=g.hipRoll=g.lean=g.shrug=g.floor=g.rise=g.jolt=g.phone=0
+    g.hipYaw=g.hipRoll=g.lean=g.shrug=g.floor=g.rise=g.jolt=g.phone=g.bend=g.aside=0
 }
 
 export function stance(a,pose,look,far=false){

@@ -18,7 +18,7 @@ const COAX={every:.085,speed:371,spread:.0026,at:[.42,-.02]}
 const ALIGNED=.0045       // radians between the barrel and the aim
 const PATIENCE=3.2        // a click waits this long for the turret to come round
 const RADIUS=9,CRATER=5.6 // metres of a shell's blast, and of its hole in a street
-const DIRECT=150          // damage of a direct hit on another vehicle, besides the blast
+const DIRECT=70           // damage of a direct hit, besides the blast: one for a carrier, two for a tank
 
 const aim=vec(),local=vec(),barrel=vec(),wanted=vec(),trunnion=vec(),muzzle=vec(),inverse=quat(),way=vec()
 

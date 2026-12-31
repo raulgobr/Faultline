@@ -319,6 +319,11 @@ function gunner(arena,o){
 const AHEAD=13,ROOM=34,SIGHT=220
 function giveWay(arena,o){
   for(const b of arena.boats)if(b.afloat&&meets(o,b)){
+    // A ship that the player steers does not wait.
+    if(b.free){
+      o.yields=arena.time+.6
+      continue
+    }
     b.scare=arena.time+1.2
     b.rush=.1
   }

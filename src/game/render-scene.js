@@ -45,6 +45,7 @@ import {displayed} from './motion.js'
 import {Tracks,TAG} from './tracks.js'
 import {ruinParts} from './ruin-model.js'
 import {placeFleet} from './fleet-view.js'
+import {placeGear} from './medic-gear.js'
 export {exterior} from './tower-parts.js'
 
 const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
@@ -135,15 +136,17 @@ export class SceneBatches{
     this.arranged=true
     if(castShadows)this.castStill(casterReach[detail],detail)
     this.moving.reset()
-    arena.indoors?.draw(this.moving)
+    arena.indoors?.draw(this.moving,view)
     this.tracks.begin(castShadows)
     this.ground.begin(detail,arena)
     this.lightGround(eye)
+    if(arena.skids)this.ground.skids(arena.skids,eye)
     this.placeRooms(arena.crowd?.occupants)
     this.placeSpans(eye,castShadows)
     this.placeCars(this.props.cars,view,detail,castShadows)
     this.placeOthers(this.props.others,view,detail,castShadows)
     if(arena.response?.missiles)this.placeMissiles(arena.response.missiles,view)
+    placeGear(this,arena,view,castShadows)
     placeFleet(this,arena,view,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)
@@ -193,7 +196,8 @@ export class SceneBatches{
       this.world.put(storey)
       this.recast(storey.b)
     }
-    for(const storey of indoors.storeys)if(this.storeys.get(storey)!==storey.version){
+    // Before its furniture is there, a storey has version 0 and nothing to draw.
+    for(const storey of indoors.storeys)if((this.storeys.get(storey)??0)!==storey.version){
       this.storeys.set(storey,storey.version)
       this.world.put(storey,draft.reset().parts(storey.parts)??draft)
       this.recast(storey.b)
@@ -417,6 +421,7 @@ export class SceneBatches{
   placePeople(crowd,eye,castShadows){
     for(const a of crowd.people||[])this.ground.foot(a,a.p.distanceToSquared(eye))
     this.packPeople(crowd)
+    crowd.blood?.draw(this.moving,eye)
     if(!castShadows)return
     const boxes=this.shadowObjects.list('box')
     for(const a of crowd.parts)if(a.s.y>.24)boxes.push(a.p,a.s,a.q,0xffffff,0,0,a.coverage??1)

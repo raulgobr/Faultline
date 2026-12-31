@@ -142,13 +142,14 @@ export function ceilingLamps(kit,r,style){
     })
   }else{
     // Linear fittings on wires, a bare work light in a storey under repair.
-    grid(r,long?3.4:9,long?9:3.4,(x,z,i)=>{
+    const [along,rows]=[3.4,kind==='work'?9:4.4]
+    grid(r,long?along:rows,long?rows:along,(x,z,i)=>{
       if(kind==='work'&&i%2)return
       kit.at(x,z,long?0:TAU/4)
       const h=r.look.ceiling?y-.03:y-.45
       kit.box(ROOM.STEEL,0,h+.03,0,1.5,.05,.09,0xc9cbc9)
       kit.box(ROOM.LAMP,0,h,0,1.46,.02,.075,0xfdf6ea,0)
-      kit.lamp(0,h-.05,0,style.light,kind==='work'?1.1:1.75,{reach:7.5})
+      kit.lamp(0,h-.05,0,style.light,kind==='work'?1.1:2,{reach:7.5})
     })
   }
 }
