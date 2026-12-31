@@ -9,8 +9,8 @@ import {HEIGHT,RIM,SNAKE} from '../game/tornado-wind.js'
 // cloud image before the smoke sprites, with the scene in front of it. The
 // shape is the one in src/game/tornado-wind.js, so cars fly where the dust is.
 const f=v=>Number(v).toFixed(4)
-const DISC=235                     // radius of the turning cloud
-const CEILING=HEIGHT+62            // its upper side, metres above the foot
+const DISC=230                     // radius of the turning cloud
+const CEILING=HEIGHT+95            // its upper side, metres above the foot
 
 const varyings=way=>`flat ${way} vec3 skyFoot,skyTop,skyUnder;flat ${way} float veil;`
 const vertex=frameBlock+mathGLSL+environmentGLSL+cityLightGLSL+dustShadeGLSL+`
@@ -92,11 +92,11 @@ Air air(vec3 q,float ring,float R,float lod){
   if(y>${f(HEIGHT-56)}&&ring<${f(DISC)}){
     vec3 s=turned(q,t*.26-ring*.021);
     vec4 n=textureLod(noise,vec3(s.x,s.y*1.3,s.z)*.0068+.63,lod),m=textureLod(noise,s*.021+n.a*.2,lod);
-    float lump=n.r*.66+m.r*.34,under=${f(HEIGHT-8)}-40.*exp(-ring*ring/3400.)+(1.-lump)*36.+ring*.06;
-    float d=smoothstep(under-3.,under+16.,y)*smoothstep(${f(CEILING)},${f(CEILING-34)},y+(1.-lump)*38.+ring*.09);
+    float lump=n.r*.66+m.r*.34,under=${f(HEIGHT-9)}-40.*exp(-ring*ring/3400.)+(1.-lump)*40.+ring*.03;
+    float d=smoothstep(under-3.,under+16.,y)*smoothstep(${f(CEILING)},${f(CEILING-45)},y+(1.-lump)*50.+ring*.1);
     d*=smoothstep(${f(DISC)},${f(DISC*.2)},ring+(1.-lump)*110.);
     if(d>.02)a.n=mix(a.n,vec4(lump,m.gba),smoothstep(0.,.35,d));
-    a.dense+=d*.04*smoothstep(0.,.3,form.w);
+    a.dense+=d*.09*smoothstep(0.,.3,form.w);
     a.solid=max(a.solid,d);
   }
   return a;

@@ -166,7 +166,13 @@ test('Prompts name the buttons of the pad in hand, and keys that no button has',
   assert.deepEqual(names('Xbox Wireless Controller'),['Ⓐ','Ⓧ','RT','LT','LS','D-pad ←','Left stick','Ⓨ + ↑','R'])
   assert.deepEqual(names('054c-0ce6-DualSense Wireless Controller'),['✕','□','R2','L2','L3','D-pad ←','Left stick','△ + ↑','R'])
   assert.deepEqual(names('Pro Controller (Vendor: 057e Product: 2009)').slice(0,4),['Ⓑ','Ⓨ','ZR','ZL'])
+  // The foot of the console tells how to steer it.
+  const foot=()=>['Escape','Arrows','Enter'].map(inputLabel)
+  assert.deepEqual(foot(),['Ⓐ','D-pad','Ⓑ'])
+  showDevice('xbox')
+  assert.deepEqual(foot(),['Ⓑ','D-pad','Ⓐ'])
   showDevice(null)
+  assert.deepEqual(foot(),['Esc','Arrows','Enter'])
   assert.deepEqual(['Fire','Move','Look','Tools','Escape','ShiftLeft','Digit1','KeyM'].map(inputLabel),['Click','WASD','Mouse','1–0','Esc','Shift','1','M'])
 })
 
@@ -188,6 +194,17 @@ test('Y takes the next tool, and held it opens a wheel with four more keys',t=>{
   assert.deepEqual([seen.presses,seen.cycles,seen.wheel],[['KeyV','Digit0'],[1],['open','close']])
   press(UP)
   assert.equal(seen.presses.at(-1),'KeyT')
+})
+
+test('The shoulder buttons change the tool, and throw flares in an aircraft, where the tools rest',t=>{
+  const {press,play,seen,world}=page(t)
+  press(LB);press(RB)
+  assert.deepEqual([seen.cycles,seen.presses],[[-1,1],[]])
+  world.seated=world.winged=true
+  press(LB);press(RB)
+  assert.deepEqual([seen.cycles,seen.presses],[[-1,1],['KeyF','KeyF']])
+  play()
+  assert.equal(inputLabel('KeyF'),'LB')
 })
 
 test('One press of the left stick runs until it is let go, in a vehicle until the next press',t=>{

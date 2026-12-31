@@ -26,27 +26,28 @@ import {shotdents,shotwalls} from './shotgun-walls.mjs'
 import {mask,heat} from './mask.mjs'
 import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
-import {fly,flyjet} from './fly.mjs'
+import {fly,flyfield,flyjet} from './fly.mjs'
 import {landing,sinking} from './landing.mjs'
-import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
-import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
-import {steelstack,steelcrane,steelfire} from './steelwork.mjs'
-import {night,nightfight,nightpower,skylight,nightshore} from './night.mjs'
-import {weather,lightning} from './storm.mjs'
 import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
 import {airport,airportFire} from './area-airport.mjs'
-import {hydrants,mains,gaslines,blackouts} from './utilities.mjs'
 import {hills,hillstank,hillsfall} from './area-hills.mjs'
 import {oldtown,oldtownFall} from './area-oldtown.mjs'
+import {hydrants,mains,gaslines,blackouts} from './utilities.mjs'
+import {oldtown} from './area-oldtown.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,derail} from './train.mjs'
+import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
+import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
+import {steelstack,steelcrane,steelfire,steelburst} from './steelwork.mjs'
+import {night,nightfight,nightpower,skylight,nightshore} from './night.mjs'
+import {weather,lightning} from './storm.mjs'
+import {quake,tornado,waterspout} from './quake.mjs'
 import {areaPier,wheelRun,pierBreak} from './area-pier.mjs'
 import {areaPower,areaPowerNear,powerFall,powerArc,powerLine} from './area-power.mjs'
 import {boss,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs'
 import {missions} from './missions.mjs'
-import {quake,tornado,waterspout} from './quake.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -155,31 +156,32 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   for(let i=0;i<512*512;i++){const g=d[i*4+1];if(g){n++;sum+=g;if(g>max){max=g;at=i}}}
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
+  charges,chargehand,chargefall,chargeblow,
+  night,nightfight,nightpower,nightshore,skylight,
+  weather,lightning,
+  refinery,refineryNear,refineryChain,refineryNight,
+  steelstack,steelcrane,steelfire,steelburst,
   streets,
   flood,floodlook,floodforce,
   missions,
-  charges,chargehand,chargefall,chargeblow,
-  night,nightfight,nightpower,nightshore,skylight,
   areaPier,wheelRun,pierBreak,
-  weather,
-  lightning,
   quake,tornado,waterspout,
   areaFort,areaFortNear,
   rail,derail,
   boss,bossStreet,bossWater,bossFight,bossFall,
   wheels,garage,crowns,
-  land,horizon,crowdNight,airport,
-  airportFire,
+  land,horizon,airport,airportFire,
+  crowdNight,
   crowdTour,
+  fly,flyfield,flyjet,
   docks,
   areaPower,areaPowerNear,powerFall,powerArc,powerLine,
   fly,flyjet,
   oldtown,oldtownFall,
+  oldtown,
   fighter,
   strike,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
-  refinery,refineryNear,refineryChain,refineryNight,
-  steelstack,steelcrane,steelfire,
   hydrants,mains,gaslines,blackouts,
   hills,hillstank,hillsfall,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),

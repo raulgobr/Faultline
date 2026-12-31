@@ -1,5 +1,6 @@
 import {clamp,vec,quat} from './common.js'
 import {WATER,onLand} from './world.js'
+import {gravity} from './gravity.js'
 import {displayed} from './motion.js'
 import {TAG} from './tracks.js'
 import {carrierOf,follow,normalOf,poseOn,stick} from './charges-hold.js'
@@ -18,7 +19,6 @@ export const SLOT=9
 export const LIMIT=6
 const REACH=4.5                 // metres of an arm and a step
 const SPEED=14.5,LOFT=2.2       // of a throw, metres a second. It gets 27 m at best
-const GRAVITY=9.81
 const GAP=.35                   // seconds between two of a sequence
 const BEEP=.17                  // seconds that a charge beeps before it goes off
 const PINCH=.19                 // metres beside a charge at which a click still takes it
@@ -159,7 +159,7 @@ export class Charges{
   }
   fly(c,i){
     const {arena}=this,dt=1/60
-    c.v.y-=GRAVITY*dt
+    c.v.y-=gravity*dt
     const reach=c.v.length()*dt
     dir.copy(c.v).normalize()
     const hit=arena.physics.ray(c.p,dir,reach+.04,null,true)
@@ -245,9 +245,11 @@ export class Charges{
     const falls=heading(plan),what=!falls?'The building will stand':falls==='straight down'?'Comes straight down':`Falls ${falls}`
     return {...card,text:`${what}. ${card.text}`,bar:clamp(plan.share,0,1),tone:falls?'good':'warn'}
   }
+  // The place in the sequence. It stays the same while they go off.
+  numberOf(i){return i+1+(this.run?.shot??0)}
   marks(add){
     if(!this.inHand&&!this.run)return
-    for(let i=0;i<this.list.length;i++)add(this.list[i].p,String(i+1),'warn')
+    for(let i=0;i<this.list.length;i++)add(this.list[i].p,String(this.numberOf(i)),'warn')
   }
 
   draw(scene,view,castShadows){
@@ -260,7 +262,7 @@ export class Charges{
       if(carrier?.rail)trail(carrier,view,spot)
       const dx=spot.x-eye.x,dy=spot.y-eye.y,dz=spot.z-eye.z
       if(dx*dx+dy*dy+dz*dz>FAR*FAR||!scene.visible(dx,dy,dz,.3))continue
-      const model=scene.model(placedParts(i+1,this.lit(c,i)))
+      const model=scene.model(placedParts(this.numberOf(i),this.lit(c,i)))
       moving.place(model,spot,lean,tracks.follow(c,spot,lean)*TAG)
       if(castShadows)shadowObjects.place(model,spot,lean)
     }

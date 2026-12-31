@@ -7,6 +7,7 @@ import {gravity} from './physics.js'
 import {advanceFlight,shapeOf} from './pilot-air-shots.js'
 import {dropFlares} from './pilot-air-arms.js'
 import {crash,plunge} from './sortie.js'
+import {makeLessons} from './pilot-air-help.js'
 
 // Helicopters and jets that wait for the player. They are ordinary vehicles without a
 // crew: anybody can shoot them to pieces, and they burn and blow up like the rest. What
@@ -52,7 +53,7 @@ const flightless=u=>!!u.rotorShed||u.blades?.length>0&&u.blades.length<4
 
 export function createHangar(arena,player){
   if(!player)return null
-  const stands=standsOf(arena.city),shots=[],flares=[],falling=[]
+  const stands=standsOf(arena.city),shots=[],flares=[],falling=[],lessons=makeLessons(arena,player)
   let next=0
   arena.garage??=[]
   function fill(stand){
@@ -151,19 +152,23 @@ export function createHangar(arena,player){
     step(dt){
       if(shots.length||flares.length)advanceFlight(arena,this,dt)
       if(falling.length)advanceFalls(dt)
+      lessons.step(dt)
       if(arena.time<next)return
       next=arena.time+LOOK
       tend()
+      lessons.look(stands,LOOK)
     },
     // The player jumped out in mid-air.
     abandon({obj:u}){
       letGo(u)
       fall(u,.5)
+      lessons.out(KINDS[u.kind==='helicopter'?'helicopter':'jet'].name,false)
     },
     // Shot down, or flown into something: see crash() in pilot-air-jet.js.
     doom(u,p,dir){
       const s=u.craft?.flight
       letGo(u)
+      if(player.gliding)lessons.out(KINDS[u.kind==='helicopter'?'helicopter':'jet'].name,true)
       if(u.kind==='helicopter')return wreckAt(u,p,dir)
       u.hp=Math.max(1,u.hp)
       if(s?.ground!==false&&!s?.wall)return wreckAt(u,p,dir)
@@ -184,9 +189,11 @@ export function createHangar(arena,player){
         if(scene.visible(spot.x-eye.x,spot.y-eye.y,spot.z-eye.z,2))moving.parts(shapeOf(shot),spot,shot.q,tracks.follow(shot,spot,shot.q)*TAG)
       }
     },
+    hud:()=>lessons.card(),
     marks(add){
       const lock=player.craft?.lock
       if(lock?.ready>=1&&lock.obj.p)add(lock.obj.p,'Locked','warn')
+      lessons.marks(add)
     },
     dispose(){shots.length=flares.length=falling.length=0}
   }

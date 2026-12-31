@@ -1,5 +1,5 @@
-// Structures that carry themselves, as they come down: a chimney and the tanks of the
-// refinery, and a crane on the quay. See src/game/steelwork.js.
+// Structures that carry themselves, as they come down: a chimney of the refinery, a
+// crane on the quay and the fuel tanks of the airport. See src/game/steelwork.js.
 const still=(shot,eye,target,fov=60)=>({shot,eye,target,fov})
 const run=code=>({eval:`(()=>{const {arena,player}=run,s=arena.structures,named=n=>s.list.find(b=>b.name===n);player.arrival=0;${code}})()`})
 // What lies or falls around: members, place and mass of the pieces.
@@ -22,10 +22,26 @@ export const steelcrane=Object.assign([
   ...film('crane',[60,80,50,40,40,60],water),...film('crane-down',[240],water,['-quay',[-476,5,-128],[-478,8,-70],70])
 ],{areas:['docks']})
 
-const yard=['',[-498,13,326],[-526,7,294],62]
+// The fuel farm of the airport. One tank is hit, the others are left to the fire.
+const yard=['',[178,11,566],[212,6,530],62]
 export const steelfire=Object.assign([
   {tick:4},still('fire-before',...yard.slice(1)),
-  run(`const b=named('Day tanks'),m=b.members.find(m=>m.fuel);s.strike(m,m.maxHp*.5,m.p.clone().add(vec(3.4,-1,3.2)),vec(-.7,0,-.7));return [m.id,m.hp,m.fuel,b.members.filter(m=>m.fuel).length]`),
-  ...film('fire',[50,260,170,12,24,50,120,300],yard),
-  still('fire-after',[-470,30,340],[-528,4,294],58)
-],{areas:['refinery']})
+  run(`const b=s.list.filter(b=>b.name.startsWith('Fuel tank'))[1],m=b.members.find(m=>m.fuel);
+    s.strike(m,m.maxHp*.5,m.p.clone().add(vec(-3.4,0,3.9)),vec(.66,0,-.75));return [b.name,m.p.x,m.p.z,m.hp,m.fuel]`),
+  ...film('fire',[50,240,120,12,20,50,120,300,500],yard),
+  still('fire-after',[176,24,574],[212,4,528],58)
+],{areas:['airport']})
+
+// What escapes from four boilers that are hit at the same moment.
+export const steelburst=Object.assign([
+  {eval:`(async()=>{
+    const {arena,player}=run,{part,rot,MAT}=await import('/src/game/common.js')
+    player.arrival=0
+    run.boilers=['steam','gas','dust','water'].map((burst,i)=>arena.structures.add({name:burst,category:'structure',x:i*13-19.5,z:700,members:[
+      {id:'shell',mass:14,burst,hollow:.12,parts:[part(0,5,0,4,10,4,0x9aa0a4,MAT.METAL,rot(),'barrel')],hulls:[{p:vec(0,5,0),s:vec(4,10,4),round:true}]}]}))
+    arena.physics.sync()
+    return run.boilers.map(b=>b.name)
+  })()`},{tick:4},
+  run(`for(const b of run.boilers)s.strike(b.members[0],900,vec(b.p.x,4.5,702),vec(0,0,-1));return s.wrecks.size`),
+  ...film('burst',[30,60,120],['',[0,6,738],[0,7,700],66])
+],{areas:['airport']})

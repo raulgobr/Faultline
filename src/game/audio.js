@@ -349,4 +349,11 @@ export class AudioFX {
     }
     this.slow=false
   }
+  // The mixer outlives every city. Fires and machines go on after a pause, so
+  // pause() keeps where they are. Here the last city is let go.
+  releaseRun(){
+    this.pause()
+    this.torches=new Torches()
+    this.world=new World()
+  }
 }

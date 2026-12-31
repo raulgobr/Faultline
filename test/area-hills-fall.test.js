@@ -6,6 +6,7 @@ import {MAST,barn,mast,wires} from '../src/game/areas/hills-works.js'
 import {church} from '../src/game/areas/hills-centre.js'
 import {nameOf,recipes} from '../src/game/audio-recipes.js'
 import {MAT} from '../src/game/common.js'
+import {Tornado} from '../src/game/tornado.js'
 
 // How the light structures of Fernhill come down, each on an empty yard.
 const at=(def,x=0,z=0)=>({name:'',category:'structure',x,y:0,z,yaw:0,...def})
@@ -104,4 +105,22 @@ test('a barn loses a side and keeps its other half',async t=>{
   break_(s,b.ids.get('east1'))
   run(.2)
   assert.ok(!b.ids.get('roofeast1').standing&&b.ids.get('roofeast0').standing&&b.ids.get('roofwest1').standing,standing(b).join(' '))
+})
+test('a tornado takes a house apart from the roof down and carries the panels away',async t=>{
+  const {a,run}=await yard(t,[house(),{...house('ranch'),x:120}]),[h,far]=a.structures.list
+  const storm=new Tornado(a,{eye:vec(0,1.7,150)},{at:vec(-30,0,0),wide:30})
+  const order=[],high=new Set()
+  // It stands over the house, at full strength.
+  storm.age=20
+  storm.walk=()=>storm.p.set(2,0,1)
+  for(let i=0;i<60*6;i++){
+    storm.step(1/60)
+    run(1/60)
+    for(const m of h.members)if(!m.standing&&!order.includes(m.id))order.push(m.id)
+    for(const w of a.structures.wrecks)if(w.p.y>9)high.add(w)
+  }
+  assert.ok(/^roof/.test(order[0]),order.join(' '))
+  assert.ok(h.members.filter(m=>m.standing).length<=3,standing(h).join(' '))
+  assert.ok(high.size>=3,high.size+' panels in the air')
+  assert.ok(far.members.every(m=>m.standing),'the house down the road is whole')
 })

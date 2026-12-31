@@ -33,6 +33,7 @@ export function rawPad(index=0){
 
 export function page(t,options={}){
   const win=listener(),doc=listener(),canvas=listener(),nodes={}
+  win.performance=performance // the physics library takes the clock from the window
   let focused=true
   Object.assign(doc,{body:{classList:classes()},getElementById:id=>nodes[id]??=listener(),querySelectorAll:()=>[],
     hasFocus:()=>focused,exitPointerLock(){doc.pointerLockElement=null}})
@@ -63,6 +64,7 @@ export function page(t,options={}){
     wheel:{open(){seen.wheel.push('open');world.tool=2},point(x,y){if(Math.hypot(x,y)>.45)world.tool=x>0?3:9},
       close(){seen.wheel.push('close');return world.tool}},
     seated:()=>world.seated,
+    winged:()=>world.winged,
     marked:()=>world.marked
   },()=>pads)
   input.enable()

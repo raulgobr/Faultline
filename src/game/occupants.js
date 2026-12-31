@@ -41,6 +41,8 @@ export class Occupants{
     for(let i=0;i<128;i++)this.styles.push(wardrobe('civilian',rng))
     this.addresses=[]
     this.count=0
+    // Nobody is at home, a switch of the sandbox, see rules-town.js.
+    this.vacant=false
     // The RGB555 buffer holds 14 address bits. Pack the original storeys
     // consecutively, keeping 15000 and above free for vehicle cabins.
     let levelBase=0
@@ -353,7 +355,7 @@ export class Occupants{
       open[2]=z>b.d*.5-1
       open[3]=x>b.w*.5-1
       for(let f=0;f<b.rows.length;f++){
-        const empty=time-alarm>f*.14+5.25
+        const empty=this.vacant||time-alarm>f*.14+5.25
         const dy=eye.y-b.base-f*H-1
         if(Math.abs(dy)>reach)continue
         // The whole storey first. Most of a tall building is out of view.

@@ -3,6 +3,7 @@ import {WATER,inWorld,onLand} from './world.js'
 import {breakWindows,dropCornice,dropTank,giveWay,sideTowards,soundness,stripRoof,tearFacade,tumbling} from './disaster-harm.js'
 import {Catch} from './tornado-catch.js'
 import {axisAt,gale,radiusAt} from './tornado-wind.js'
+import {unroof} from './timber.js'
 
 // A tornado. It forms far out, if possible over the water, walks towards the
 // player at 10 to 16 metres a second, passes beside them after half a minute
@@ -48,7 +49,7 @@ export class Tornado{
     this.speed=13
     this.fallen=0
     this.lifted=0
-    this.due={wall:0,units:0,crowd:0,cars:0,spray:0,near:0}
+    this.due={roofs:0,wall:0,units:0,crowd:0,cars:0,spray:0,near:0}
     this.near=[]
     this.touched=new Map()
     this.phase=arena.range(0,6)
@@ -133,6 +134,7 @@ export class Tornado{
     else if(turn===1)this.forces()
     else if(turn===2)this.alarm()
     else if(turn===3)this.water()
+    else if(this.power>.35&&this.ready('roofs',.35))unroof(this.arena,this.p,this.r+4,this.power)
     return true
   }
   walk(dt){
