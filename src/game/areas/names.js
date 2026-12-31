@@ -22,6 +22,6 @@ export const areaNames={
   oldtown:['LANTERN QUARTER'],
   pier:['BRIGHTWATER PIER'],
   airport:['BREAKWATER FIELD'],
-  hills:['FERNHILL'],
+  hills:['FERNHILL','FERN','HILL','WELCOME TO','FERNHILL SCHOOL','SCHOOL','DINER','GROCER','BAKERY','HARDWARE','BOOKS','FLOWERS','LAUNDRY'],
   streets:Object.values(streetNames).flatMap(axes=>axes.flatMap(names=>Object.values(names)))
 }
