@@ -24,7 +24,8 @@ async function ride(stage){
   await hands.jumpTo(x>80?x-14:x+14,z,'air')
   const there=await hands.flyTo(()=>stage.ask(roof,[k,1]),{near:.9,seconds:22})
   if(!stage.check(there.arrived,'reached the roof of a car',Math.round(there.left??-1)+' m short'))return
-  await hands.press('KeyF')
+  // Whoever comes down onto something stops flying by himself.
+  if((await stage.state()).flying)await hands.press('KeyF')
   const stands=await stage.until(s=>s.grounded&&!s.flying,4,'')
   if(!stage.check(stands&&stands.eye[1]>RAIL+2,'stands on it, '+stands?.eye[1].toFixed(1)+' m up','eye at '+(await stage.state()).eye.map(v=>v.toFixed(1))))return
   await stage.until(list=>list[k]?.v>5,25,'',trains)
@@ -57,9 +58,17 @@ async function derail(stage){
     await stage.until(()=>true,8,'',()=>__tour.run().arena.cooldowns[3]<=0)
     const now=(await stage.ask(trains))[fast.k]
     if(!now||now.v<7)continue
-    await hands.follow(ahead,[fast.k,now.v*1.7+24])
+    const spot=await stage.ask(ahead,[fast.k,now.v*1.7+24])
+    await hands.aim(spot,60)
     await hands.fire(70)
-    hit=await stage.until(list=>list.length,4,'',time=>__tour.since(time,'trackBreak'),time)
+    // Bolts at the same place until the rocks are there and a little longer.
+    await hands.equip(1)
+    for(let i=0;i<6&&!hit;i++){
+      await hands.aim(spot,30)
+      await hands.fire(70)
+      hit=await stage.until(list=>list.length,.55,'',time=>__tour.since(time,'trackBreak'),time)
+    }
+    if(!hit)await hands.equip(4)
   }
   if(!stage.check(hit,'the track is broken in front of a moving train','no span came down'))return
   const off=await stage.until(list=>list.length,45,'',time=>__tour.since(time,'trainDerail'),time)
