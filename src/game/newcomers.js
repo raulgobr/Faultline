@@ -110,7 +110,7 @@ function sendBack(arena,cars,eye,out){
 export function replaceLost(arena){
   const {trafficGrid:grid,cars,bridges,time}=arena
   const share=arena.rules?.traffic??1 // a switch of the sandbox, see rules-town.js
-  if(!grid||!bridges?.length||!share&&grid.inflow)return
+  if(!grid||!bridges?.length||!share&&grid.inflow||arena.flood?.active)return
   const flow=grid.inflow??=begin(arena)
   if(time<flow.next||!flow.gates.length)return
   flow.next=time+BEAT

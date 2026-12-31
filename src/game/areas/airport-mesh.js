@@ -57,11 +57,15 @@ const skin=(a,z,lift=0)=>{
   const {r,y}=hullAt(z)
   return vec(cos(a)*(r+lift),y+sin(a)*(r+lift)*1.03,z)
 }
-const around=steps(0,TAU,24)
-function hull(from,to,rows,ease=1){
-  const out=[],zs=steps(0,1,rows).map(t=>from+(to-from)*t**ease)
+// The rows and columns of the hull. Paint lies on the same ones, a little proud
+// of it: on any others its flat facets would cut through those of the skin.
+const COLUMNS=24,around=steps(0,TAU,COLUMNS),column=i=>i*TAU/COLUMNS
+const rows=(from,to,n,ease=1)=>steps(0,1,n).map(t=>from+(to-from)*t**ease)
+const NOSE=rows(CUT[0],CUT[1],9,1.7),TUBE=[CUT[1],CUT[2]],TAIL=rows(CUT[4],CUT[5],7)
+function hull(zs){
+  const out=[]
   sheet(out,around,zs,(a,z)=>skin(a,z))
-  for(const [z,n] of [[from,-1],[to,1]])lid(out,around.slice(0,-1).map(a=>skin(a,z)),vec(0,0,n))
+  for(const [z,n] of [[zs[0],-1],[zs[zs.length-1],1]])lid(out,around.slice(0,-1).map(a=>skin(a,z)),vec(0,0,n))
   return out
 }
 // A pane that follows the skin, with cut corners.
@@ -114,45 +118,49 @@ function cockpit(){
   }
   return out
 }
-// A band of paint on the hull, a little proud of it. Below the middle it closes
-// around the belly, beside it there is one on each side.
-function band(from,to,rows,a0,a1,both=false,lift=.014){
-  const out=[],zs=steps(from,to,rows),turn=steps(a0,a1,both?2:9)
-  sheet(out,turn,zs,(a,z)=>skin(a,z,lift))
-  if(both)sheet(out,steps(PI-a1,PI-a0,2),zs,(a,z)=>skin(a,z,lift))
+const PROUD=.016
+function belly(zs){
+  const out=[]
+  sheet(out,Array.from({length:9},(_,i)=>column(14+i)),zs,(a,z)=>skin(a,z,PROUD))
   return out
 }
-const BELLY=[PI*1.13,PI*1.87],STRIPE=[-.02,.09]
+// A narrow line below the windows, on both sides.
+function stripe(zs){
+  const out=[]
+  for(const turn of [[-.02,.035,.09],[PI-.09,PI-.035,PI+.02]])sheet(out,turn,zs,(a,z)=>skin(a,z,PROUD))
+  return out
+}
 
 // ---- wings, fins and engines ----
 // Stations along the span: [x, front edge, chord, height of the middle, thickness].
-function aerofoil(stations,{upright=false,mirror=false}={}){
+function aerofoil(stations,upright=false){
   const out=[],n=stations.length-1
   const at=(a,v)=>{
     const i=min(n-1,max(0,Math.floor(v))),k=v-i,s=stations[i],t=stations[i+1]
     const [x,front,chord,y,thick]=s.map((c,j)=>c+(t[j]-c)*k)
-    // Blunt in front, sharp behind, fuller above than below.
-    const along=(1-cos(a))*.5,side=sin(a),bulge=sqrt(along)*(1-along)*2.6
-    const up=side*bulge*thick*(side>0?.58:.42)+y
+    // Blunt in front, sharp behind, and as thick below as above, so that one
+    // panel turned upside down serves the other side.
+    const along=(1-cos(a))*.5,bulge=sqrt(along)*(1-along)*1.3
+    const up=sin(a)*bulge*thick+y
     const p=vec(x,up,front+chord*along)
     if(upright)p.set(up,x,p.z)
-    if(mirror)p.x=-p.x
     return p
   }
-  const ring=steps(0,TAU,14),turned=mirror!==upright
-  sheet(out,ring,steps(0,n,n),(a,v)=>at(a,v),turned)
+  const ring=steps(0,TAU,14)
+  sheet(out,ring,steps(0,n,n),(a,v)=>at(a,v),upright)
   for(const [v,sign] of [[0,-1],[n,1]]){
-    const axis=upright?vec(0,sign,0):vec(sign*(mirror?-1:1),0,0)
+    const axis=upright?vec(0,sign,0):vec(sign)
     lid(out,ring.slice(0,-1).map(a=>at(a,v)),axis)
   }
   return out
 }
-// A swept wing with a kink and an upturned tip.
-export const SPAN=17.4
-const swept=[[1.2,-4.1,7.2,2.55,.92],[5.6,-1.75,4.6,2.82,.52],[16.2,3.5,1.75,3.62,.2],[16.95,4.05,1.45,3.9,.16],[SPAN,5.1,.95,5.35,.09]]
+// A swept wing in two lengths. Each comes loose by itself.
+export const JOINT=9.4,SPAN=17
+const kink=[JOINT,.13,3.58,0,.41]
+const root=[[1.2,-4.1,7.2,0,.92],[5.6,-1.75,4.6,0,.52],kink],tip=[kink,[SPAN,3.9,1.55,0,.18]]
 const finned=[[0,-3.1,5.9,0,.46],[1.1,-1.75,4.55,0,.4],[6.3,2.35,2.2,0,.22]]
-// A straight wing for slow aircraft, from the middle to one tip.
-const straight=[[0,-1.6,3.4,0,.46],[5,-1.52,3.25,.06,.42],[19,-.78,1.75,.34,.2]]
+// Ten metres of a straight wing for slow aircraft.
+const straight=[[0,-1.6,3.4,0,.46],[10,-1.15,2.45,0,.33]]
 
 // Rings of a turned body along the Z axis: [z, radius]. Going back towards the
 // front makes the inside of a lip.
@@ -274,25 +282,15 @@ function sock(from,to){
 }
 
 const recipes={
-  linerNose:()=>hull(CUT[0],CUT[1],9,1.7),
-  linerTube:()=>hull(CUT[1],CUT[2],1),
-  linerTail:()=>hull(CUT[4],CUT[5],7),
-  linerBelly:()=>band(CUT[1],CUT[2],1,...BELLY),
-  linerBellyNose:()=>band(-17.6,CUT[1],8,...BELLY),
-  linerBellyTail:()=>band(CUT[4],17.7,6,...BELLY),
-  linerStripe:()=>band(CUT[1],CUT[2],1,...STRIPE,true),
-  linerStripeNose:()=>band(-17.3,CUT[1],8,...STRIPE,true),
-  linerStripeTail:()=>band(CUT[4],17.4,6,...STRIPE,true),
+  linerNose:()=>hull(NOSE),linerTube:()=>hull(TUBE),linerTail:()=>hull(TAIL),
+  linerBelly:()=>belly(TUBE),linerBellyNose:()=>belly(NOSE.slice(1)),linerBellyTail:()=>belly(TAIL.slice(0,-1)),
+  linerStripe:()=>stripe(TUBE),linerStripeNose:()=>stripe(NOSE.slice(2)),linerStripeTail:()=>stripe(TAIL.slice(0,-1)),
   linerCockpit:cockpit,
   linerPanes:()=>windows(CUT[1],CUT[2],[-10.9]),
   linerPanesMid:()=>windows(CUT[2],CUT[3],[]),
   linerPanesRear:()=>windows(CUT[3],CUT[4],[9.9]),
-  linerWing:()=>aerofoil(swept),
-  linerWingL:()=>aerofoil(swept,{mirror:true}),
-  linerFin:()=>aerofoil(finned,{upright:true}),
-  linerPod:pod,linerPlug:plug,linerFan:fan,
-  plankWing:()=>aerofoil(straight),
-  plankWingL:()=>aerofoil(straight,{mirror:true}),
+  linerRoot:()=>aerofoil(root),linerTip:()=>aerofoil(tip),linerFin:()=>aerofoil(finned,true),
+  linerPod:pod,linerPlug:plug,linerFan:fan,plankWing:()=>aerofoil(straight),
   kiteBody,kiteGlass,
   fieldVault:()=>vault(),fieldBarrel:()=>vault(.07),fieldLunette:lunette,fieldLookout:lookout,fieldDish:dish,
   sockA:()=>sock(0,SOCK.length*.2),sockB:()=>sock(SOCK.length*.2,SOCK.length*.4),sockC:()=>sock(SOCK.length*.4,SOCK.length*.6),

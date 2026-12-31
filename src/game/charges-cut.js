@@ -4,8 +4,8 @@ import {design} from './crush-front.js'
 import {bridgeShot} from './bridge-damage.js'
 import {boatShot} from './boat-damage.js'
 import {shaken} from './petrol.js'
-import {cutRow} from './charges-plan.js'
-import {normalOf} from './charges-hold.js'
+import {cutRow,isLevel} from './charges-plan.js'
+import {normalOf,pieceOf} from './charges-hold.js'
 
 // What a charge does when it goes off. It cuts what it sits on. The blast
 // around it is small: panes, people and cars close by feel it, and the city
@@ -18,6 +18,8 @@ const DENT=.95                    // damage to the car it sits on
 const PLATE=170                   // hit points of an armoured vehicle
 const HULL=15                     // times the beam of the cutter, on a ship
 const DECK=2.2                    // times the beam of the cutter, on a bridge
+const STEEL=340                   // strength of the member of a structure, see steelwork-damage.js
+const LEAVE=3.4                   // m/s that throw a railway car off its track, see train-wreck.js
 const normal=vec(),into=vec()
 
 // `later` is when the last charge of the same sequence goes off in this house,
@@ -45,10 +47,11 @@ function strike(arena,{obj,house,row,tile,block},p,n,dir,later,chain){
   if(obj.kind==='ground')return scorch(arena,p,n)
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'cut',dir,DECK)
   if(obj.kind==='boat')return boatShot(arena,hit,'cut',dir,HULL)
-  if(obj.kind==='structure')return arena.structures?.strike?.(hit,dir,HULL)
+  if(obj.kind==='structure')return arena.structures?.shot?.({...hit,obj:pieceOf(obj)??obj},STEEL,dir)
   if(obj.kind==='falling')return obj.damage?.(p,2.6,dir)
   if(obj.kind==='ruin')return arena.emit('dust',p.clone(),2.4,n)
   if(obj.military)return arena.response?.damage(obj,p,PLATE,dir)
+  if(obj.rail)return obj.rail.push(obj,dir.clone().setY(.25).normalize().multiplyScalar(obj.mass*LEAVE),p)
   if(!obj.body&&!obj.collider)return
   if(obj.kind==='section'&&obj.body){
     obj.unpaid=!!arena.unpaid
@@ -73,7 +76,16 @@ function cutHouse(arena,b,row,tile,p,later,chain){
   design(b)
   cutRow(b,row,tile)
   arena.wound(b,[tile],p,'cut',chain)
-  if(b.failure&&later>b.failure.at)b.failure.at=later
+  if(!b.failure)return
+  if(later>b.failure.at)b.failure.at=later
+  straighten(b,b.failure.joint)
+}
+// A house that falls by chance always leans a little, see collapse.js. One whose
+// columns were cut evenly does not, and lands closer to where it stood. The next
+// charge may still change that.
+function straighten(b,joint){
+  if(b.leaning&&!b.leaning.planned)return
+  b.leaning=isLevel(b,joint)?{dir:joint.dir.clone(),amount:0,planned:true}:null
 }
 
 function scorch(arena,p,n){

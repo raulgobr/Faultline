@@ -100,3 +100,4 @@ export const tankRubble=[
   go(2.4,'KeyW',0,-.1),chase('heap-1'),near('heap-1-side','side',60),
   go(2.4,'KeyW',.5,-.15),chase('heap-2')
 ]
+export {setup,take,go,chase,near}

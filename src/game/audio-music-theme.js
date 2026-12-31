@@ -2,8 +2,10 @@
 // the lonely notes of a quiet city to the brass of the seventh star. Pitches
 // are semitones above the tonic, places and lengths are sixteenths of a bar.
 
-// A bar has a whole number of samples at 44.1 and at 48 kHz.
-export const TEMPO=112.5,STEPS=16
+// The band plays at a rate of its own. Nothing in this score reaches beyond 15
+// kHz, and a bar has a whole number of samples.
+const TEMPO=112.5
+export const STEPS=16,RATE=30000
 export const BAR=240/TEMPO,BEAT=BAR/4,STEP=BAR/STEPS
 // D2, 73 Hz. The bass goes no lower than the C below it. What lies deeper
 // belongs to the explosions.

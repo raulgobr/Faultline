@@ -4,6 +4,7 @@ import {TOOLS,quat,vec} from '../src/game/common.js'
 import {Player} from '../src/game/player.js'
 import {LIMIT,SLOT} from '../src/game/charges.js'
 import {normalOf} from '../src/game/charges-hold.js'
+import {breakTile} from '../src/game/structure.js'
 import {demolition,dt,inner,lay} from './helpers/charges.js'
 
 const flat=(c,n)=>normalOf(c,vec()).dot(n)>.999
@@ -67,6 +68,7 @@ test('out of reach it is thrown, sticks within 25 metres, and is lost in the riv
   assert.ok(c.hold)
   const far=Math.hypot(c.p.x,c.p.z-33)
   assert.ok(far>9&&far<26,`${far.toFixed(1)} m`)
+  assert.ok(charges.placedAt<charges.thrownAt,'the hand presses nothing on when it lands')
   // From the edge of the quay out over the water.
   player.eye.set(0,1.67,292)
   while(arena.physics.ray(player.eye,vec(0,-1,0),3))player.eye.z+=1
@@ -80,13 +82,14 @@ test('out of reach it is thrown, sticks within 25 metres, and is lost in the riv
 })
 
 test('a click on a charge takes it back and the others move up',()=>{
-  const run=demolition(),{charges,click}=run
+  const run=demolition(),{charges,click,heard}=run
   const eye=vec(0,1.67,33),spots=[vec(-1.6,0,31),vec(0,0,31),vec(1.6,0,31)]
   const [a,b,c]=spots.map(at=>click(eye,at))
   assert.equal(charges.list.length,3)
   click(eye,b.p)
   assert.ok(charges.list.length===2&&charges.list[0]===a&&charges.list[1]===c)
   assert.match(charges.hud().title,/2\/6/)
+  assert.deepEqual(heard.filter(a=>a.kind==='chargeSet').map(a=>a.size),[1,1,1,.5],'missions tell by the size that one is back')
   run.arena.dispose()
 })
 
@@ -165,6 +168,21 @@ test('a charge blows up the car it sits on',()=>{
   charges.fire()
   live(60)
   assert.ok(car.wrecked)
+  run.arena.dispose()
+})
+
+test('one that drops with its bay and holds again counts as one charge',()=>{
+  const run=demolition(),{arena,live,heard}=run,b=arena.city.towers[0],row=b.rows[2]
+  const wall=row.tiles.find(t=>t.wall&&t.strength===1),x=wall.p.x-b.x,z=wall.p.z-b.z
+  const out=Math.abs(x)/b.w>Math.abs(z)/b.d?vec(Math.sign(x)):vec(0,0,Math.sign(z))
+  const hit=arena.physics.ray(wall.p.clone().addScaledVector(out,6),out.clone().negate(),12)
+  const c=run.click(hit.p.clone().addScaledVector(out,3),hit.p),y=c.p.y
+  assert.ok(c.hold?.tile&&c.hold.row===row)
+  breakTile(row,c.hold.tile)
+  arena.wound(b,[c.hold.tile],c.p.clone(),'cut')
+  live(150)
+  assert.ok(c.hold&&c.p.y<y-3,`it lies at ${c.p.y.toFixed(1)} m`)
+  assert.equal(heard.filter(a=>a.kind==='chargeSet').length,1)
   run.arena.dispose()
 })
 

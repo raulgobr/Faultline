@@ -12,6 +12,8 @@ const UPSTREAM=330,DOWNSTREAM=70
 const SIZE=[384,768,1024]     // low, medium, high
 const EVERY=[.5,.3,.22]       // seconds
 const STRAY=5                 // metres
+// Seconds between two views at least, however much falls or however fast one flies.
+const PAUSE=.08
 // Between houses the air swirls. A tower keeps the street behind it dry for a
 // few metres and not for as far as the slant of the drops would have it.
 const SLANT=.1
@@ -47,21 +49,26 @@ export class RainCover{
     this.way=vec(0,-1,0)
     this.packed=new Float32Array(4)
     this.at=vec(Infinity,0,0)
-    this.due=-1
+    this.last=-Infinity
   }
   resize(quality){
     if(this.quality===quality)return
     this.quality=quality
     this.map.resize(SIZE[quality],SIZE[quality])
-    this.due=-1
+    this.last=-Infinity
   }
-  release(){this.due=-1}
+  release(){this.last=-Infinity}
+  isFresh({eye,time,arena}){
+    const age=time-this.last
+    if(age<0||age>=EVERY[this.quality])return false
+    return age<PAUSE||this.revision===arena.revision&&this.at.distanceToSquared(eye)<STRAY*STRAY
+  }
   // `draw(batch,matrix)` renders depth only.
   update(frame,scene,terrain,weather,draw){
-    const {eye,time,arena}=frame
-    if(time<this.due&&time>this.due-1&&this.revision===arena.revision&&this.at.distanceToSquared(eye)<STRAY*STRAY)return
-    this.due=time+EVERY[this.quality]
-    this.revision=arena.revision
+    if(this.isFresh(frame))return
+    const {eye}=frame
+    this.last=frame.time
+    this.revision=frame.arena.revision
     this.at.copy(eye)
     this.aim(eye,weather)
     const gl=this.ctx.gl,{matrix}=this
@@ -73,6 +80,8 @@ export class RainCover{
     draw(scene.shadowCity,matrix)
     draw(scene.shadowObjects,matrix)
     draw(scene.mounted,matrix)
+    // Tunnels and the shores further out are kept apart from the city.
+    for(const {batch,center,radius} of scene.far)if(Math.hypot(center.x-eye.x,center.z-eye.z)<radius+HALF)draw(batch,matrix)
   }
   aim(eye,{air,rain}){
     const {way,matrix,map}=this

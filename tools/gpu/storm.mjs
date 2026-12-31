@@ -14,14 +14,53 @@ const setup=(look='storm')=>`(async()=>{
 })()`
 const at=(eye,step=1)=>({aim:[eye,[eye[0],eye[1],eye[2]-20]]})
 const still=(name,eye,target,fov=66,extra={})=>[at(eye),{tick:2},{shot:name,eye,target,fov,settle:20,...extra}]
+// Somebody stands in the road and sees a car come with its head lamps on.
+const oncoming=`(()=>{
+  const near=run.arena.cars.filter(c=>c.velocity>5&&!c.active&&Math.abs(c.p.y)<3).sort((a,b)=>Math.hypot(a.p.x,a.p.z-40)-Math.hypot(b.p.x,b.p.z-40))
+  const {p,q}=near[0],x=-2*(q.x*q.z+q.w*q.y),z=2*(q.x*q.x+q.y*q.y)-1
+  run.spots.lamps={eye:[p.x+x*11-z*1.4,1.7,p.z+z*11+x*1.4],target:[p.x,1.1,p.z]}
+  return near.length
+})()`
+// Milliseconds of the processor for one step and for the share of one picture.
+const cost=`(async()=>{
+  const w=run.arena.weather,{rain,lightning}=renderer,spent={step:0,picture:0},undo=[]
+  const time=(o,name,key)=>{
+    const old=o[name]
+    o[name]=function(...a){const t=performance.now(),r=old.apply(this,a);spent[key]+=performance.now()-t;return r}
+    undo.push(()=>{o[name]=old})
+  }
+  time(w,'step','step')
+  for(const name of ['shelter','geometry','render'])time(rain,name,'picture')
+  for(const name of ['update','render'])time(lightning,name,'picture')
+  const n=90
+  for(let i=0;i<n;i++){lab.tick(1);await lab.shot({eye:[4.5,1.86,82],target:[-.8,3.8,40],look:run.arena.look,settle:1,w:640,h:360})}
+  lab.tick(600)
+  undo.forEach(f=>f())
+  return {step:spent.step/(n+600),picture:spent.picture/n}
+})()`
 export const weather=[
   {eval:setup()},{tick:420},
   ...still('rain-street',[4.5,1.86,82],[-.8,3.8,40]),
   ...still('rain-down',[2.6,1.8,76],[1.2,0,71.5],62),
   ...still('rain-roof',[3,66,96],[25.5,43.2,31.4],72,{gun:true}),
   ...still('rain-up',[4,1.8,62],[13,34,44],74),
-  ...still('rain-water',[-168,1.9,30],[-230,-3,12],66),
-  ...still('rain-bridge',[53,-1.8,-230],[57,-1.4,-280],70),
+  ...still('rain-water',[-60,2.6,206],[-140,-4,262],66),
+  ...still('rain-bridge',[49,-1.9,-262],[60,-1.2,-330],74),
+  ...still('rain-quay',[-226,2.1,8],[-300,-3,-24],66),
   ...still('rain-shop',[-10.4,1.8,75.5],[-14.6,2.5,82.5],58),
-  {eval:'[run.arena.weather.rain,run.arena.weather.gust,run.arena.weather.wind.toArray()]'}
+  {eval:oncoming},{shot:'rain-lamps',spot:'lamps',fov:58,settle:20},
+  {eval:'[run.arena.weather.rain,run.arena.weather.gust,run.arena.weather.wind.toArray()]'},
+  {eval:cost}
+]
+// A bolt at the highest thing near a place, seen after so many steps.
+const bolt=(x,z,steps)=>[{eval:`(()=>{const w=run.arena.weather;w.strike(${x},${z});lab.tick(${steps});
+  return [w.bolt.to.toArray().map(v=>+v.toFixed(1)),w.bolt.age,w.flash]})()`}]
+const lit=(name,eye,target,fov,x,z,steps=3)=>[at(eye),{tick:200},...bolt(x,z,steps),{shot:name,eye,target,fov,settle:20}]
+export const lightning=[
+  {eval:setup()},{tick:420},
+  ...lit('bolt-avenue',[4.5,1.86,82],[2,26,-40],70,20,-150),
+  ...lit('bolt-roofs',[3,66,96],[40,70,-60],72,60,-90),
+  ...lit('bolt-late',[3,66,96],[40,70,-60],72,60,-90,12),
+  ...lit('bolt-water',[-226,2.1,8],[-330,40,-40],74,-420,-60),
+  ...lit('bolt-shop',[-10.4,1.8,75.5],[-14.6,2.5,82.5],58,-60,150)
 ]
