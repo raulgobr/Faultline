@@ -66,7 +66,7 @@ export class CrowdRig extends PartPool{
     return coat
   }
   luggage(frame,style,look){
-    if(!style.bag||!look.civilian)return
+    if(!style.bag||look.carries||!look.civilian)return
     // A smooth body wears the straps as a part of its clothes, and its back
     // lies further in front.
     const width=style.width/.4,bare=this.bodies
@@ -283,7 +283,7 @@ export class CrowdRig extends PartPool{
     if(things)this.mark(a,bodies.trunk,first,bodies.at)
     // Only a bag and an umbrella are drawn again without the pose, not a hat or
     // a telephone.
-    if(wait&&a.figure&&bodies.posed&&things===(style.bag&&look.civilian?1:0)+(sheltered(a)?UMBRELLA_PARTS:0))bodies.keep(a,p,wait)
+    if(wait&&a.figure&&bodies.posed&&things===(style.bag&&!look.carries&&look.civilian?1:0)+(sheltered(a)?UMBRELLA_PARTS:0))bodies.keep(a,p,wait)
   }
   // Bag and umbrella of somebody whose pose serves once more.
   carry(a){

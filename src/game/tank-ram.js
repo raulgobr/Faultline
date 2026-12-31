@@ -82,10 +82,17 @@ function flatten(arena,car,share){
   if(car.vehicle)car.damage=Math.min(1,Math.max(car.damage,.5)+.001)
   if(share>.35&&!s.dead)finish(arena,car,s)
 }
+const SHATTERED=2.95,FOLDS=[-.12,.2,.17,-.14]
 // Nobody gets out of this one, and nothing in it is left to burn.
 function finish(arena,car,s){
   s.dead=true
-  for(const a of car.full)if(a.mat===MAT.GLASS||a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x20232b}
+  for(const a of car.full){
+    // Panes crack from edge to edge, see glassSurface() in vehicles.js.
+    if(a.mat===MAT.GLASS)Object.assign(a,{param:SHATTERED,cabin:undefined})
+    if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x20232b}
+    // The sheet folds towards both ends, see bendCorners() in traffic.js.
+    if(a.coachwork&&!a.loose){a.bends=[...FOLDS];a.param=FOLDS.reduce((n,x,i)=>n|Math.round(x*32)+32<<6*i,0)}
+  }
   arena.emit('crumple',car.p.clone(),6.4,UP,car)
   if(!car.vehicle||car.wrecked)return
   car.cabinDamage=1
@@ -272,6 +279,8 @@ function trample(arena,u,step){
     squeeze(o.parts,axis,sign,0,by)
     squeeze(o.streetDetail,axis,sign,0,by)
     squeeze(o.hulls,axis,sign,0,by)
+    // Their close-ups are lists of their own and would stay upright.
+    for(const list of [o.parts,o.streetDetail])if(list?.closeUp)list.closeUp=null
     o.s[axis]*=by
     o.p.y-=(height-o.s[axis])*.5
     if(o.hulls)arena.physics.reshape(o)

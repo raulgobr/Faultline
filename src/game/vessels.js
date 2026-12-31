@@ -1,5 +1,7 @@
 import {ID,MAT as M,link,part,rot,vec} from './common.js'
 import {FAR} from './far-shore.js'
+import {fitOut} from './ship-look.js'
+import {PIECES} from './landing-pieces.js'
 import {WEST} from './world.js'
 
 // The civilian boats wait at the south quay. The armed cutter lies alongside
@@ -41,10 +43,10 @@ function builder(){
     return made
   }
   // Three shells of one hull: under water, plating, deck.
-  const hull=(length,beam,low,line,top,colors)=>{
-    for(const [shape,a,b,color] of [['shipKeel',low,line,colors[0]],['shipSide',line,top,colors[1]],['shipDeck',line,top,colors[2]]]){
+  const hull=(length,beam,low,line,top,colors,kind='ship')=>{
+    for(const [shape,a,b,color] of [[kind+'Keel',low,line,colors[0]],[kind+'Side',line,top,colors[1]],[kind+'Deck',line,top,colors[2]]]){
       const h=add(0,(a+b)*.5,0,length,b-a,beam,color,shape)
-      h.hull=h.solid=shape!=='shipDeck'
+      h.hull=h.solid=shape!==kind+'Deck'
       h.shell=true
     }
   }
@@ -55,78 +57,90 @@ function builder(){
   return {out,add,strut,hull,moor}
 }
 
+// Parts that share a `look` are drawn as one baked piece, see ship-look.js.
 function freighter(side){
   const {out,add,strut,hull,moor}=builder(),blue=0x24425a,buff=0xc79a3c
+  const dress=(look,make)=>{
+    const from=out.length
+    make()
+    for(let i=from;i<out.length;i++)out[i].look??=look
+  }
   hull(85,14,-3,.6,5.2,[0x7a2f24,blue,0x6d4038])
-  add(-5.1,4.15,0,42.4,1.8,12.7,0x59625f);add(22.2,4.15,0,12.4,1.8,10.2,0x59625f)
+  for(const a of out)a.look=a.shape==='shipDeck'?'freighterDeck':'freighterHull'
+  add(-5.1,4.15,0,42.4,1.8,12.7,0x59625f).look='freighterHatchA';add(22.2,4.15,0,12.4,1.8,10.2,0x59625f).look='freighterHatchB'
   for(const [n,[x,rows]] of bays.entries())for(const [i,high] of rows.entries()){
     const a=add(x,5.05+high*TIER*.5,(i-(rows.length-1)*.5)*2.5,12.15,high*TIER-.04,2.44,PAINT[(n*3+i*2)%7],'box',FAR.CRATE)
     a.crate=high
     a.param=FAR.CRATE+.07+((n*5+i)*.618%1)*.86
   }
   // Deckhouse, bridge and funnel at the stern.
-  for(const [y,l,w] of [[4.85,10.6,12.4],[7.55,10.6,12.4],[10.25,9.8,11.6],[12.95,9,10.8]]){
+  for(const [n,[y,l,w]] of [[4.85,10.6,12.4],[7.55,10.6,12.4],[10.25,9.8,11.6],[12.95,9,10.8]].entries())dress('freighterHouse'+(n+1),()=>{
     add(-33.4,y,0,l,2.62,w,WHITE,'box',FAR.CABIN)
     if(y>7)add(-33.4,y+1.35,0,l+.7,.16,w+.7,GREY)
-  }
-  add(-31.8,15.75,0,6,2.6,9.2,WHITE,'box',FAR.CABIN);add(-31.8,17.15,0,6.8,.2,10,GREY)
-  add(-31,15.05,0,2.6,1.15,14.6,WHITE)
-  add(-37,16.4,0,3.2,5.6,3.4,blue,'drum');add(-37,17.4,0,3.3,1.1,3.5,buff,'drum');add(-37,19.35,0,2.6,.5,2.8,DARK,'drum')
-  add(-33,20,0,.3,5.6,.3,WHITE);add(-32.9,21.2,0,.3,.22,3.4,WHITE)
-  for(const s of [-1,1])add(-34.6,10.1,s*6.75,5.4,1.7,1.7,0xd97a35,'drum')
+  })
+  dress('freighterBridge',()=>{
+    add(-31.8,15.75,0,6,2.6,9.2,WHITE,'box',FAR.CABIN);add(-31.8,17.15,0,6.8,.2,10,GREY)
+    add(-31,15.05,0,2.6,1.15,14.6,WHITE)
+    add(-33,20,0,.3,5.6,.3,WHITE);add(-32.9,21.2,0,.3,.22,3.4,WHITE)
+  })
+  dress('freighterFunnel',()=>{
+    add(-37,16.4,0,3.2,5.6,3.4,blue,'drum');add(-37,17.4,0,3.3,1.1,3.5,buff,'drum');add(-37,19.35,0,2.6,.5,2.8,DARK,'drum')
+  })
+  for(const s of [-1,1])add(-34.6,10.1,s*6.75,5.4,1.7,1.7,0xd97a35,'drum').look=s>0?'freighterBoat':'freighterBoatPort'
   // The crane between the holds, its jib at rest over the forward stacks.
-  add(1.25,9.3,0,2.4,9.2,2.4,buff,'drum');add(.8,15.1,0,4.2,2.6,3.2,buff,'box',FAR.CABIN)
-  strut(vec(2.6,15.4,0),vec(29,14.1,0),.85,buff);strut(vec(0,16.3,0),vec(-.4,20.6,0),.55,buff)
-  strut(vec(-.4,20.5,0),vec(28.4,14.7,0),.09,DARK,'rod');add(28.2,13.1,0,.7,1.4,.7,DARK)
-  add(33.2,4.6,0,2.4,1.3,5.2,GREY);add(36,8.4,0,.34,8.6,.34,WHITE);add(-40.4,4.5,0,1.4,1.5,8.2,GREY)
+  dress('freighterCrane',()=>{
+    add(1.25,9.3,0,2.4,9.2,2.4,buff,'drum');add(.8,15.1,0,4.2,2.6,3.2,buff,'box',FAR.CABIN)
+    strut(vec(2.6,15.4,0),vec(29,14.1,0),.85,buff);strut(vec(0,16.3,0),vec(-.4,20.6,0),.55,buff)
+    strut(vec(-.4,20.5,0),vec(28.4,14.7,0),.09,DARK,'rod');add(28.2,13.1,0,.7,1.4,.7,DARK)
+  })
+  dress('freighterBowGear',()=>{add(33.2,4.6,0,2.4,1.3,5.2,GREY);add(36,8.4,0,.34,8.6,.34,WHITE)})
+  add(-40.4,4.5,0,1.4,1.5,8.2,GREY).look='freighterSternGear'
+  fitOut(out)
   moor(side,4.6,[[37,4.4,47],[-41,5.4,-51],[19,6.9,9],[-27,6.9,-14]],10.1)
   return out
 }
 
+// Every part of the cutter is a baked model, see tools/models/boats.mjs: walls,
+// windows and fittings in one mesh. A part tears off whole, so it is its own box.
 function cutter(side){
-  const {out,add,strut,hull,moor}=builder(),teal=0x1f6f70,pale=0xd6d9d3
-  hull(28,6.6,-1.5,.5,3.4,[0x6e2a22,pale,0x5a625f])
-  add(-2.4,3.35,0,12.6,2.2,4.9,WHITE,'box',FAR.CABIN);add(-2.4,4.52,0,13.2,.16,5.4,GREY)
-  add(1.2,5.6,0,5.4,2.1,4.3,WHITE,'box',FAR.CABIN);add(1.2,6.75,0,6.1,.2,5,teal)
-  add(-5.2,5.4,0,2.2,1.8,2,teal,'drum');add(-5.2,6.5,0,1.8,.4,1.6,DARK,'drum')
-  add(-.8,9,0,.24,4.4,.24,WHITE);add(-.8,8.6,0,.2,.2,3,WHITE);add(-.5,7.6,0,.3,.24,2.4,DARK)
-  add(-.8,10.6,0,.7,.6,.7,WHITE,'ball')
-  add(-10.2,2.95,0,5.2,1,2,0x3c4244,'drum');add(-10.2,3.35,0,3.6,.3,1.2,0xd2581f)
-  strut(vec(-7.6,2.4,2),vec(-7.6,5.2,1.4),.22,GREY);strut(vec(-7.6,5.2,1.4),vec(-10.4,5.7,.4),.18,GREY)
-  for(const s of [-1,1]){
-    add(-10,3.35,s*3.05,7,.08,.08,WHITE)
-    for(let i=0;i<3;i++)add(-6.8-3.1*i,3,s*3.05,.07,.8,.07,WHITE)
-    add(-1.4,3.1,s*2.75,1.5,.7,.5,0xd97a35,'drum')
-  }
-  add(8.2,2.7,0,1.9,1,1.9,GREY,'drum')
-  add(12.3,3.1,0,.9,.6,1.4,GREY)
+  const {out,add,hull}=builder(),blue=0x2b5592,pale=0xd6d9d3
+  const model=(shape,x,y,z,w,h,d,color)=>{const a=add(x,y,z,w,h,d,color,shape);a.box=a.s;return a}
+  hull(28,6.6,-1.5,.5,3.4,[0x6e2a22,pale,0x5a625f],'cutter')
+  model('cutterAft',-5.55,3.35,0,6.3,2.2,4.9,WHITE);model('cutterFore',.75,3.35,0,6.3,2.2,4.9,WHITE)
+  model('cutterBridge',1.2,5.6,0,5.4,2.1,4.3,WHITE);model('cutterFunnel',-5.2,5.4,0,2.2,1.8,2,blue)
+  model('cutterMast',-.8,9,0,.24,4.4,.24,WHITE);model('cutterTender',-10.2,2.95,0,5.2,1,2,GREY)
+  model('cutterDavit',-7.6,3.9,2,.4,3,.4,GREY);model('cutterMount',8.2,2.7,0,1.9,1,1.9,GREY)
   out.push(...turret())
-  moor(side,2.9,[[12,1.4,17],[-13,2.6,-19],[3,3.2,-3]],6.4)
+  // The lines to the bollards, made for a quay to starboard: the only berth of
+  // the cutter has it there. `thin`: the plain renderer has no shape for them.
+  if(side>0)for(const [name,x,z,w,d] of [['Bow',14.5,3.9,5.1,5.1],['Stern',-16,4.5,6.1,3.9],['Spring',0,4.8,6.1,3.3]])
+    Object.assign(model('cutterLine'+name,x,3.7,z,w,1.5,d,ROPE),{rope:true,solid:false,thin:true})
   return out
 }
 // The deck gun of the cutter. It turns about GUN once somebody mans it.
 export const GUN=vec(8.2,3.72,0),MUZZLE=5.1
 function turret(){
-  const {out,add,strut}=builder()
-  add(8,3.75,0,2.5,1.25,1.9,GREY,'cabin');add(9.1,3.72,0,.9,.7,.8,0x5d6568)
-  strut(vec(9.2,3.75,0),vec(13.1,3.75,0),.19,0x3b4144,'rod');strut(vec(12.7,3.75,0),vec(13.3,3.75,0),.29,DARK,'rod')
+  const {out,add}=builder()
+  add(8,3.75,0,2.5,1.25,1.9,GREY,'cutterGun')
+  // deck-gun.js knows the barrel by its box.
+  const tube=add(11.2,3.75,0,4.2,.3,.3,DARK,'cutterBarrel')
+  tube.box=tube.s
   for(const a of out){a.gun=true;a.solid=false}
   return out
 }
 
 function motorboat(side){
-  const {out,add,strut,hull}=builder(),cream=0xd9cdb4
-  hull(8.2,2.6,-.5,.14,1.12,[0x1d2f3d,WHITE,0x93693f])
-  add(-1.2,.84,0,3.6,.1,1.9,0x2b3033)
-  for(const s of [-1,1])add(-.75,1.08,s*.48,.62,.42,.62,cream),add(-1.02,1.38,s*.48,.14,.46,.62,cream)
-  add(-2.75,1.08,0,.7,.42,1.9,cream);add(-3.05,1.36,0,.16,.42,1.9,cream)
-  add(.42,1.12,0,.8,.52,1.9,WHITE);add(2.1,1.02,0,2.7,.34,1.6,WHITE,'cabin');add(1.9,1.2,0,.9,.05,.8,0x20303a)
-  add(.93,1.56,0,.07,.62,1.86,0x1c2c36,'box',FAR.BLANK,rot(0,0,.55))
-  for(const s of [-1,1]){
-    add(-4.3,1.02,s*.46,.62,.62,.44,DARK,'cabin');add(-4.42,.4,s*.46,.3,.9,.2,0x3a4043)
-    strut(vec(-2.3,1,s*1.05),vec(-2.05,2.15,s*.95),.07,GREY,'rod');strut(vec(1.5,1.25,s*.95),vec(3.5,1.42,s*.42),.04,GREY,'rod')
+  const {out,add,strut,hull}=builder()
+  hull(8.2,2.6,-.5,.14,1.12,[0x1d2f3d,WHITE,0x93693f],'motorboat')
+  // Everything above the hull is a baked piece, see landing-pieces.js.
+  const piece=(name,z=0,color=WHITE)=>{
+    const [x,y,at,w,h,d]=PIECES[name],made=add(x,y,at+z,w,h,d,color,name,FAR.BLANK)
+    made.box=made.s
+    return made
   }
-  strut(vec(-2.05,2.15,-.95),vec(-2.05,2.15,.95),.07,GREY,'rod')
+  piece('motorboatForedeck');piece('motorboatHelm');piece('motorboatBench',0,0xd9cdb4);piece('motorboatArch',0,GREY).thin=true
+  add(.93,1.56,0,.07,.62,1.86,0x1c2c36,'motorboatScreen',FAR.BLANK,rot(0,0,.55))
+  for(const s of [-1,1]){piece('motorboatSeat',s*.48,0xd9cdb4);piece('motorboatCowl',s*.46,DARK);piece('motorboatLeg',s*.46,0x3a4043)}
   // Short lines to the cleats of the pontoon.
   for(const [x,z,to] of [[3.2,.5,3.8],[-3.7,1.1,-3.4]])strut(vec(x,1.05,side*z),vec(to,.78,side*1.75),.05,ROPE,'rod').rope=true
   return out

@@ -29,9 +29,12 @@ void castRound(inout Surface s,float code){
     angle+=(n-16.*ring+.5*mod(ring,2.))*${step};
   }
   float facing=dot(face,radial);
-  if(abs(facing)<.72){
-    // The edge of a broken plate, or the rim.
-    vec4 rough=grain3(local*7.3),fine=grain3(local*31.);
+  // The underside of the lowest ring and the rim come out of the same forms as
+  // the wall. Their photo lies along the radius.
+  bool lying=shell&&abs(face.y)>.72&&(height<${SHELL.rings[0]+1}.||height>top-1.);
+  if(abs(facing)<.72&&!lying){
+    // The edge of a broken plate. Noise that is not askew would draw squares on it.
+    vec4 rough=speck(local*7.3),fine=speck(local*31.);
     s.albedo=vec3(.40,.37,.33)*(.62+.5*rough.x+.3*fine.x*resolved(.04,px));
     s.rough=.93;
     relief(s,(rough.yzw*.22+fine.yzw*.12*resolved(.04,px)));
@@ -40,7 +43,9 @@ void castRound(inout Surface s,float code){
   float turns=angle/6.2831853,girth=6.2831853*wide,photos=max(1.,floor(girth/3.+.5));
   // Its own slopes, or the photo would show a seam where the angle jumps.
   float along=photos/(6.2831853*r);
-  vec2 m=vec2(turns*photos,height/3.),dx=vec2(dot(round,dFdx(local))*along,dFdx(local.y)/3.),dy=vec2(dot(round,dFdy(local))*along,dFdy(local.y)/3.);
+  vec3 rise=lying?radial:vec3(0.,1.,0.);
+  vec2 m=vec2(turns*photos,(lying?r:height)/3.);
+  vec2 dx=vec2(dot(round,dFdx(local))*along,dot(rise,dFdx(local))/3.),dy=vec2(dot(round,dFdy(local))*along,dot(rise,dFdy(local))/3.);
   vec3 c=textureGrad(pbrColor,vec3(m,float(CONCRETE)),dx,dy).rgb/max(pbrMean[CONCRETE].rgb,vec3(.01));
   vec4 d=textureGrad(pbrDetail,vec3(m,float(CONCRETE)),dx,dy);
   vec2 axis=vec2(sin(angle),cos(angle))*wide;
@@ -73,7 +78,7 @@ void castRound(inout Surface s,float code){
   }
   s.f0=.04;
   vec2 tilt=-(d.rg*2.-1.)*.55*resolved(.3,px);
-  relief(s,round*tilt.x+vec3(0.,tilt.y,0.));
+  relief(s,round*tilt.x+rise*tilt.y);
 }
 
 // Stones laid over the yard, and the dust that the belts have lost. Its edge

@@ -1,6 +1,7 @@
 import {vec,part,rot,link,ID,TAU,MAT as M,placed} from '../common.js'
 import {WATER} from '../world.js'
 import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,WOOD,BULB,PAINTS,cosmetic,whole,hull,strings,hut,bench,bin,fence,parasol,deckchair,arch} from './pier-kit.js'
+import {model,propCloseUp} from './pier-models.js'
 import {stall} from './pier-stalls.js'
 import {house,roofSign} from './pier-park.js'
 
@@ -83,7 +84,8 @@ function rail(kit,x,z,long,yaw){
   const parts=[part(0,1.02,0,long,.1,.14,WHITE,M.WOOD),part(0,.58,0,long,.07,.07,WHITE,M.WOOD)],detail=[]
   for(let i=0;i<=5;i++)parts.push(part((i/5-.5)*(long-.1),.52,0,.12,1.04,.12,WHITE,M.WOOD))
   for(let i=0;i<5;i++)for(const s of [-1,1])detail.push(link(vec((i/5-.5)*long+.1,s>0?.12:.96,0),vec(((i+1)/5-.5)*long-.1,s>0?.96:.12,0),.05,WHITE,M.WOOD))
-  kit.prop('fence',x,z,vec(long,1.07,.14),parts,rot(0,yaw),detail,DECK).mass=.12
+  const near=Array.from({length:5},(_,i)=>model('boardRail',WHITE,M.PLAIN,{at:vec((i-2)*long/5,0,0),sx:long/12.1}))
+  propCloseUp(kit.prop('fence',x,z,vec(long,1.07,.14),parts,rot(0,yaw),detail,DECK),near).mass=.12
 }
 
 // The pier: bents of three piles in the sea, decks from one to the next, and a

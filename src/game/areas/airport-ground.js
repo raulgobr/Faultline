@@ -155,7 +155,7 @@ function lights(kit){
   const beacons=kit.city.beacons??=[],shine=(x,y,z,color)=>beacons.push({p:vec(x,y,z),tone:TONES.get(color)})
   const light=(x,z,color,size=.3)=>{
     shine(x,PAINT+.2+size*.3,z,color)
-    kit.box(x,PAINT+.07,z,size*.8,.16,size*.8,0x9a7b1c,M.PLAIN,ID,'drum')
+    kit.box(x,PAINT+.07,z,size*.9,.16,size*.9,0xc08f14,M.PLAIN,ID,'fieldLamp')
     kit.box(x,PAINT+.15+size*.3,z,size,size,size,color,M.GLOW,ID,'ball')
   }
   const {z,half,x0,x1}=RUNWAY

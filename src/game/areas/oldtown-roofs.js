@@ -1,16 +1,16 @@
 import {ID,MAT as M,TAU,link,part,placed,rot,vec} from '../common.js'
+import {model} from './east-models.js'
 import {plastered,trimming,wallOf} from './oldtown-houses.js'
 
 // Roofs of the old houses. Each house of a row brings its own. The parts are
 // laid out with the row along x and its fronts along z, and every slope is cut
 // at the bays, because a roof part hangs on the one tile below its middle.
 export const CLAY=1,SLATE=2          // coverings of roof.js, by the param of a ROOF part
-const BAY=5.2,pot=0xa4553a,iron=0x2f3437,glass=0x24343d
+const BAY=5.2,iron=0x2f3437
 const covering=color=>(color>>16)>(color&255)+40?CLAY:SLATE
 
 function chimney(out,x,z,high,brick=0x7d4433){
-  out.push(part(x,high*.5,z,.82,high,1.3,brick,M.BRICK),trimming(part(x,high+.06,z,.98,.14,1.46,0x55504a,M.CONCRETE)))
-  for(const s of [-1,1])out.push(trimming(part(x,high+.36,z+s*.33,.27,.5,.27,pot,M.PLAIN,ID,'drum')))
+  out.push(part(x,high*.5,z,.82,high,1.3,brick,M.BRICK),trimming(model('stackTop',brick,M.BRICK,{at:vec(x,high,z)})))
 }
 
 // The gable looks at the street: steps of brick with a coping on each.
@@ -19,34 +19,32 @@ function gable(out,house,x0,width,depth,bays){
   const lean=Math.atan2(high,width/2),slope=Math.hypot(width/2,high),steps=width>8?5:4
   for(let k=0;k<bays;k++)for(const s of [-1,1])
     out.push(part(x+s*width/4,high/2+.05,(k+.5-bays/2)*BAY,slope,.2,BAY+.02,tile,M.ROOF,rot(0,0,-s*lean),'box',covering(tile)))
-  out.push(trimming(part(x,high+.12,0,.34,.16,depth,tile,M.PLAIN)))
+  out.push(trimming(model('ridgeTiles',tile,M.PLAIN,{at:vec(x,high+.14,0),sz:depth/10.4})))
   for(const s of [-1,1]){
     const z=s*(depth/2-.17)
     for(let k=0;k<steps;k++){
       const y=k*high/steps,w=width*(1-k/steps)-.04,h=high/steps
-      out.push(part(x,y+h/2+.16,z,w,h+.32,.36,color,wall),trimming(part(x,y+h+.36,z,w+.14,.11,.52,trim)))
+      out.push(part(x,y+h/2+.16,z,w,h+.32,.36,color,wall,ID,'gableStep'))
     }
-    out.push(trimming(part(x,high*.36,z+s*.2,1.5,2,.05,trim)),trimming(part(x,high*.36,z+s*.235,1.14,1.64,.03,glass,M.GLASS)),
-      trimming(part(x,high*.36,z+s*.25,.08,1.64,.03,trim)))
     // The beam over the attic window once pulled up sacks and furniture.
-    if(!plastered(color))out.push(trimming(part(x,high*.36+1.35,z+s*.75,.16,.2,1.4,0x3d2b20,M.WOOD)))
+    out.push(trimming(model(plastered(color)?'atticWindow':'atticHoist',trim,M.PLAIN,{at:vec(x,high*.36,z+s*.18),q:s>0?ID:rot(0,Math.PI)})))
   }
   chimney(out,x+width*.25,depth*.12,high+.9)
 }
 
 // The ridge runs with the street, with dormers in the slope.
 function eaves(out,house,x0,width,depth,first,last){
-  const {color,trim,tile}=house,high=depth*.36,lean=Math.atan2(high,depth/2),slope=Math.hypot(depth/2,high)+.25
+  const {color,tile}=house,high=depth*.36,lean=Math.atan2(high,depth/2),slope=Math.hypot(depth/2,high)+.25
   const bays=Math.round(width/BAY)
   for(let i=0;i<bays;i++)for(const s of [-1,1]){
     const x=x0+(i+.5)*BAY
     out.push(part(x,high/2+.02,s*(depth/4+.05),BAY+.02,.2,slope,tile,M.ROOF,rot(s*lean),'box',covering(tile)))
     if((i+(s>0?0:1))%2&&bays>1)continue
     const z=s*depth*.3,y=high*.4
-    out.push(part(x,y+.72,z,1.62,1.7,2.1,color,wallOf(color)),part(x,y+1.64,z+s*.08,1.96,.16,2.5,0x43474a,M.METAL),
-      trimming(part(x,y+.82,z+s*1.07,1.24,1.2,.04,trim)),trimming(part(x,y+.82,z+s*1.1,1.02,.98,.03,glass,M.GLASS)))
+    const q=s>0?ID:rot(0,Math.PI)
+    out.push(model('dormer',color,wallOf(color),{at:vec(x,y+.72,z),q}),model('dormerRoof',0x565b5e,M.METAL,{at:vec(x,y+1.64,z+s*.08),q}))
   }
-  out.push(trimming(part(x0+width/2,high+.1,0,width,.16,.34,tile,M.PLAIN)))
+  out.push(trimming(model('ridgeTiles',tile,M.PLAIN,{at:vec(x0+width/2,high+.14,0),q:rot(0,TAU/4),sz:width/10.4})))
   // Bare triangles at the ends of a row, as far as they show.
   for(const [show,x] of [[first,x0+.17],[last,x0+width-.17]])if(show)for(let k=0;k<5;k++)
     out.push(part(x,(k+.5)*high/5,0,.32,high/5+.01,depth*(1-(k+.72)/5),color,wallOf(color)))
@@ -87,15 +85,8 @@ function flat(out,house,x0,width,depth,first,last,seed){
   out.push(...laundry(x,-depth*.18,Math.min(width-2,6),seed))
 }
 export function laundry(x,z,length,seed=0,y=0){
-  const out=[],hues=[0xe9e4d6,0x9fb7c4,0xd9826b,0xe9e4d6,0xd8b04a,0x6f8f7d]
-  for(const s of [-1,1])out.push(trimming(part(x+s*length/2,y+1,z,.08,2,.08,0x5c4636,M.WOOD)))
-  out.push(trimming(link(vec(x-length/2,y+1.92,z),vec(x+length/2,y+1.92,z),.02,0xd8d2c4)))
-  const n=Math.floor(length/1.05)
-  for(let i=0;i<n;i++){
-    const tall=.6+((i*7+seed*3)%4)*.16
-    out.push(trimming(part(x+(i+.5-n/2)*1.02,y+1.9-tall/2,z,.78,tall,.025,hues[(i+seed)%hues.length],M.PLAIN,rot(.06*((i%3)-1)))))
-  }
-  return out
+  const hues=[0x9fb7c4,0xd9826b,0xd8b04a,0x6f8f7d]
+  return [trimming(model('washLines',hues[seed%4],M.PLAIN,{at:vec(x,y,z),sx:length/6}))]
 }
 
 // The tank keeps the marks by which its legs carry it, see roof-support.js.

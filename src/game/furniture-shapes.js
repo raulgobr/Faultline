@@ -246,7 +246,9 @@ function potted(){
   return m.out
 }
 
-const builders={officeChair,chair,stool,sofa:()=>lounge(2.1,3),armchair:()=>lounge(.86,1),bedding,desk,workset,roundTable,
+// The baked models of a set of things on a desk come in three kinds, see
+// tools/models/furniture-office.mjs. Without them all look like the first.
+const builders={officeChair,chair,stool,sofa:()=>lounge(2.1,3),armchair:()=>lounge(.86,1),bedding,desk,workset,worksetTwin:workset,worksetLight:workset,roundTable,
   toilet,basin,bathtub,sink,doorLeaf,doorFrame,pendant,globe,floorLamp,tableLamp,extinguisher,clothesRail,crate,till,espresso,ladder,potted}
 let baked
 function bake(){

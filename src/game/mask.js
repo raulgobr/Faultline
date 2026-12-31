@@ -79,9 +79,12 @@ const radius=o=>o.radius??o.s.z*.5
 // of the model. Their faces give them away. A list of parts is only looked
 // through once: whoever changes a model makes a new one.
 const FACES=new Set([0x8a6a55,0xa87e62]),CHEST=.5,known=new WeakMap(),chest=vec()
+// The two on a landing craft are one model each, with the face at its top.
+const sailors=new Set(['landerGunner','landerHand'])
+const faceOf=({shape,p,s})=>sailors.has(shape)?vec(p.x,p.y+s.y*.5-.2,p.z):p
 function facesOf(parts){
   let faces=known.get(parts)
-  if(!faces)known.set(parts,faces=parts.filter(a=>a.shape==='ball'&&FACES.has(a.color)).map(a=>a.p))
+  if(!faces)known.set(parts,faces=parts.filter(a=>FACES.has(a.color)&&(a.shape==='ball'||sailors.has(a.shape))).map(faceOf))
   return faces
 }
 

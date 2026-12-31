@@ -62,7 +62,11 @@ export function loosen(arena,obj){
     obj.streetDetail=null
   }
   obj.wrecked=true                    // walkers go around it like any wreck
-  if(obj.role==='canopy')for(const a of obj.parts)if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x77736a}
+  // Without current the lamps are grey. The letters keep the colour they have.
+  if(obj.role==='canopy')for(const a of obj.parts)if(a.mat===MAT.GLOW){
+    a.mat=MAT.PLAIN
+    if(a.shape==='box')a.color=0x77736a
+  }
   if(obj.role==='pump')shear(arena,station,obj)
   else if(obj.role==='column')unload(arena,station,obj)
   else if(obj.role==='wall'||obj.role==='glazing')unroof(arena,station,obj)

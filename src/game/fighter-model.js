@@ -1,11 +1,10 @@
 import {MAT as M,ID,vec,part,rot,clamp} from './common.js'
 import {fighterPieces,marks,along} from './fighter-mesh.js'
+import {TOP,SIDE,BELOW,RADOME,CAP,STEEL,SOOT,SEAM,TINT,DART,BAND,skinned} from './fighter-paint.js'
 
 // The jet of the city's air wing and its missiles, put together from the
 // meshes in fighter-mesh.js. fleet.js calls fighter() like the builders of the
 // other units, and poseFighter() on every step.
-const TOP=0x5b6165,SIDE=0x82888b,BELOW=0x989da0,RADOME=0x6f7579,CAP=0x17617a
-const STEEL=0x57524d,SOOT=0x0c0e10,SEAM=0x4a5359,TINT=0x2b353b,DART=0xd9dbd6,BAND=0xb98a1e
 const RED=0xff2a20,GREEN=0x2dff86,CLEAR=0xfff1da
 const HALF_HEIGHT=2.44,X=vec(1,0,0),NONE=vec(),ALONG=rot(Math.PI*.5)
 const sides=[1,-1]
@@ -30,7 +29,7 @@ const show=(a,on)=>a.s.copy(on?a.size:NONE)
 const dart=(make,x,y,z)=>{
   const at=(name,c,m)=>{
     const {p,s}=fighterPieces()[name].box
-    return sized(make(x+p[0],y+p[1],z+p[2],...s,c,m,ID,name))
+    return skinned(sized(make(x+p[0],y+p[1],z+p[2],...s,c,m,ID,name)))
   }
   const bands=at('dartBands',BAND,M.PLAIN)
   bands.near=true
@@ -40,7 +39,7 @@ const dart=(make,x,y,z)=>{
 export function fighter({u,box,hull,joint,muzzle,flash}){
   const piece=(name,c,m=M.PLAIN)=>{
     const {p,s}=fighterPieces()[name].box
-    return box(...p,...s,c,m,ID,name)
+    return skinned(box(...p,...s,c,m,ID,name))
   }
   const fine=(...a)=>{const made=piece(...a);made.near=true;return made}
   body(hull)
@@ -52,8 +51,8 @@ export function fighter({u,box,hull,joint,muzzle,flash}){
   piece('jetPods',SIDE)
   piece('jetMouth',BELOW)
   piece('jetDark',SOOT)
-  piece('jetPetals',STEEL,M.METAL)
-  cockpit(box,piece)
+  piece('jetPetals',STEEL)
+  cockpit(piece,fine)
   piece('jetMarks',CAP)
   fine('jetBow',TOP)
   fine('jetSeams',SEAM)
@@ -61,6 +60,8 @@ export function fighter({u,box,hull,joint,muzzle,flash}){
   surfaces({u,joint,piece})
   u.casters=casters.map(name=>u.parts.find(a=>a.shape===name))
   u.plain=plainFighter()
+  // Seen against the sky, mostly from a distance: its close-up reaches 40 metres.
+  u.closer=1.67
   u.darts=RAILS.map(r=>{
     const stick=sized(part(r.x,r.y,r.z,.24,2.9,.24,DART,M.PLAIN,ALONG,'drum'))
     u.plain.push(stick)
@@ -68,22 +69,17 @@ export function fighter({u,box,hull,joint,muzzle,flash}){
   })
   // Hot metal around the flame, seen only from behind.
   u.ember=sized(box(0,marks.nozzle[1],marks.nozzle[2]-.35,.86,.04,.86,0xffa050,M.GLOW,ALONG,'barrel'))
-  for(const {p,color} of LIGHTS)box(p.x,p.y+HALF_HEIGHT,p.z,.09,.08,.2,color,M.GLOW)
+  for(const {p,color} of LIGHTS)box(p.x,p.y+HALF_HEIGHT,p.z,.1,.09,.24,color,M.GLOW,ID,'ball')
   flash(0,4.93,along(14.4),.05,.07,.22,RED,2)
   flash(0,1.5,along(7.4),.12,.05,.2,RED,3)
   muzzle(-.8,2.36,along(4.9))
 }
 // Close by, effects-jets.js draws the canopy as clear glass over the pilot.
 // Farther away the same shape is a plain dark pane.
-function cockpit(box,piece){
+function cockpit(piece,fine){
   piece('jetCanopy',TINT,M.GLASS).far=true
-  const inside=(y,s,sx,sy,sz,c,shape='ball',m=M.PLAIN,q=ID)=>{box(0,y,along(s),sx,sy,sz,c,m,q,shape).near=true}
-  inside(3.02,4.72,.27,.29,.31,0xb9beb9)
-  inside(3,4.62,.225,.13,.17,0x15191c,'ball',M.GLASS)
-  inside(2.68,4.8,.46,.44,.27,0x59614c,'trim',M.PLAIN,rot(.22))
-  inside(2.84,5.06,.34,.62,.14,0x22262a,'trim',M.PLAIN,rot(.32))
-  inside(2.6,3.98,.5,.2,.42,0x1b1f22,'trim',M.PLAIN,rot(.2))
-  inside(2.83,4.02,.17,.24,.012,0x3c6a5c,'box',M.GLASS,rot(.5))
+  fine('jetSeat',0x22262a)
+  fine('jetPilot',0xb9beb9)
 }
 // What other bodies hit. The fuselage, then wings, tail, fin and tanks.
 function body(hull){

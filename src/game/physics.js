@@ -377,7 +377,7 @@ export class Physics {
     if(obj.kind==='lamp'){
       // Include crossbars, lamp heads, housings and poles. The signal lenses
       // sit flush with the housings, so they need no overlapping volumes.
-      obj.hulls=obj.parts.filter(a=>a.s.y>.11||a.s.x>1||a.s.z>1)
+      obj.hulls=obj.parts.filter(a=>!a.whole&&(a.s.y>.11||a.s.x>1||a.s.z>1))
     }
     if(!obj.hulls){
       obj.collider=this.solid(obj.p,obj.s,obj,obj.q)

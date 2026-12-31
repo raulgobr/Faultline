@@ -7,6 +7,7 @@ import {office,meeting,pantry} from './furniture-office.js'
 import {flat,kitchen,bath} from './furniture-home.js'
 import {lobby,corridor,store} from './furniture-lobby.js'
 import {shop,tradeOf} from './furniture-shop.js'
+import {dressWindows,sockets} from './room-windows.js'
 
 // Everything inside one storey, in world coordinates and always the same for
 // one address:
@@ -62,7 +63,7 @@ export function* furnishing(b,f,plan){
   // The plan stays as it is. What belongs to the furnishing sits on copies.
   const rooms=plan.rooms(f).map((r,index)=>({...r,index,rng:seeded(b.index*4391+f*733+index*57+3)}))
   for(const r of rooms)r.look=finishes(r.use,style,r.rng,!f)
-  partitions(kit,plan,f,rooms)
+  const walls=partitions(kit,plan,f,rooms)
   columns(kit,plan,rooms)
   yield
   for(const r of rooms){
@@ -76,6 +77,8 @@ export function* furnishing(b,f,plan){
     room.style=style
     if(style.state==='renovation'&&f&&r.use!=='corridor')repairs(room)
     else contents(room,style,b,f,ways.get(r))
+    dressWindows(room,style,b,f)
+    sockets(room,walls)
     yield
   }
   const {parts,solids,lamps,loose,seats}=kit

@@ -1,12 +1,12 @@
-# Faultline · Alpha v0.12.0
+# Faultline · Alpha v0.13.0
 
-**[Download Faultline.html · 28.8 MB](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline.html)** · [30-second trailer](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
+**[Download Faultline.html · TODO-RESULTS MB](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/Faultline.html)** · [30-second trailer of 0.12.0](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
 
 Faultline is a first-person destruction sandbox set in Breakwater City. Fly between towers, cut through their supports and follow the falling floors into the next building. Take out all four bridges and watch the army bring its vehicles in by boat.
 
 ## How to play
 
-1. **Download [Faultline.html](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline.html)** or choose it under **Assets** on the [release page](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0). This one file contains the entire game and works offline.
+1. **Download [Faultline.html](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/Faultline.html)** or choose it under **Assets** on the [release page](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0). This one file contains the entire game and works offline.
 2. **Open the downloaded file** in a recent desktop version of Chrome or Firefox. Double-click it in Downloads or drag it into a browser window. A keyboard, mouse and hardware acceleration give the best experience.
 3. **Choose Play sandbox** for a city with no time limit. You start hovering above the plaza with **1 · Impulse** equipped. Aim one floor lower on the tower ahead, hold the left mouse button for two shots, then release. Turn slightly left and press **T** to watch the collapse in slow motion. Press **T** again to return to full speed.
 
@@ -27,15 +27,41 @@ For a challenge, choose **Missions** or try to beat your best score in a two-min
 
 [More things to try](#first-flight) · [Vehicles](#vehicle-controls) · [Aircraft](#aircraft-controls) · [Districts and bridges](#districts-bridges-and-terrain) · [Pursuit and scoring](#pursuit-and-scoring)
 
-## What is new in 0.12.0
+## What is new in 0.13.0
+
+Things near you are drawn in far more detail. Rules, weapons and controls are those of 0.12.0.
+
+| What | Where | New from close by |
+| --- | --- | --- |
+| Cars | Any street | Gaps between the panels, seals, window frames, mirrors, handles and roof rails. Lamps with bowls and lenses, grilles, plates, wipers and exhausts. Dashboards, seats, belts, and drivers with their hands on a wheel that turns. Tires with tread, six kinds of rims, and brakes. |
+| Trucks and taxis | Any street | Cabs with doors, steps, mirrors and grilles. They carry a container, a parcel body, or boards and pipes under straps. The fuel tanker has hatches, a walkway, a ladder and a cabinet with couplings and a hose reel. Taxis have a roof sign and lettering. |
+| Fire engines, ambulances, police cars | At a fire, beside the injured, on patrol | Fire engine with pump panel, roller shutters, hose bed and an aerial ladder in three sections. Ambulance with lockers, side door, steps and lamps. A furnished room behind its rear doors, a folding stretcher and the bag of the medics. Light bar and markings of the police car. |
+| Tanks, armored carriers, army trucks | Fort Calder | Tank tracks of single links, road wheels, hatches, sights, and tools and crates strapped to the hull. Carrier with hatches, smoke throwers, exhaust and stowed gear. Army truck with a riveted cab, a laced canvas and a squad on its benches. |
+| Helicopters | Fort Calder | Cabin with its crew, instruments, door guns, landing gear and the head of the rotor. |
+| Jets | Fort Calder, and six stars | Two sprayed tones, panel lines, rivets, soot and heat tints. Cockpit with seat and pilot, landing gear, engine nozzle and weapons. |
+| Aircraft and hangars | Breakwater Field | Airliners with doors, framed windows, engines, wheels and flaps. Small planes with cabins, a cargo plane with an open hold, and hangars with trusses, workbenches and shelves. The hall, the gallery and the tower of the terminal. |
+| Ships and boats | South quay, Fort Calder and the harbor | Container ship with ribbed containers, deck houses, lifeboats and winches. Ferries with plating, rails, ladders and doors. The cutter with plates, weld seams, anchor and deck gear. Landing craft with ribbed walls, winches and a wheelhouse. Sightseeing boat with a saloon and a sun deck. Tug with fenders, towing winch and a stone barge on its line. Motorboat. |
+| Elevated railway | The loop over 6 Av, 28 St, 2 Av and Pine St | Riveted girders, laced columns, sleepers and a walkway. Cars with framed walls and doors. Seats inside the cars, wheels and brakes below. Stations with canopies on iron columns, benches, stairs and a ticket booth. |
+| Goliath | Seven stars, or press **U** | Rungs, hoses, bolts and lamps on every part. |
+| People | Any pavement | Faces, hair, hands, clothes and shoes, and the gear of police, soldiers, firefighters and medics. Rifles, shotguns, pistols and fire hoses in the hands of the crews. Photographed skin, eyes with lashes, strands of hair, buttons, pockets and bags. |
+| Trees and gardens | Linden Gardens, Fernhill | Trees that branch down to twigs with single leaves. Blades of grass that move in the wind. Hedges, shrubs, flower beds and vegetables with single leaves, and fallen leaves. |
+| Fronts of buildings | Any street | Brick, limestone and decorated fronts with windows set back in the wall, sills and mouldings. Glass towers with frames, vents and shades. Sills, ledges, stains and blinds, also from further away. Old brick, sandstone, granite and stucco from photographs. Fire escapes, balconies, air conditioners, rain pipes and flags. |
+| Shops and entrances | Street level | Shop fronts with goods in the window and a room behind. Doors with handles, canopies and lobbies. |
+| Roofs | Press **M** and choose **Roof** | Water tanks made of staves and hoops, and cornices. Parapets, plant rooms, ducts and skylights. |
+| Rooms | Any front door | Doors, stairs, lifts, lamps, curtains, blinds, radiators and sprinklers. Desks with keyboards and screens, chairs, sofas and beds. |
+| Districts | Press **M** | Fort Calder: halls with trusses and sliding doors, watchtowers, barracks, tents and camouflage nets. Ironside Docks: cranes with cabs, stairs and cable reels, containers with ribs and locking gear, sheds, trailers and forklifts. Cinder Point: pipe racks, tanks with stairs, gas spheres. Dynamo Flats: transformers, breakers, insulators, pylons and ladders. Lantern Quarter: market hall, church, bandstand and fountain, stalls, lanterns and casks. Brightwater Pier: gondolas, stalls and rides. Fernhill: timber houses with siding, windows, porches and shingles, brick villas, the church, and gardens with sheds, swings and fences. Northbank: hospitals with wards and canopies, market halls with stalls. Petrol stations: pumps with hoses and nozzles, a price board and a shop with shelves and coolers. |
+
+To see it, choose **Play sandbox**, hold **C** to come down, press **F** to walk and go close. The detailed models appear within 24 m with **Quality** on High, 16 m on Medium and 10 m on Low. On High, fronts of towers have theirs within 45 m, things in your room within 12 m and people within 9 m. They need WebGL 2. The simple CPU renderer keeps the plain shapes.
+
+<details>
+<summary>Earlier releases and district guide</summary>
+
+## What was new in 0.12.0
 
 - **Press X to pick the most dangerous target again.** Incoming missiles take priority, including ones behind you. Hold **X** to keep tracking a target. If a missile appears while you are tracking another enemy, release and press **X** again.
 - **Choose a difficulty** in Settings on the title or pause menu. Easy keeps the previous pursuit balance. Medium and Hard send backup faster and allow more [active pursuers](#pursuit-and-scoring). Your setting is saved in this browser.
 - **Start a flight at Fort Calder.** Press **M**, select a **Helicopter** under **Vehicles to drive**, choose **Street** and click **Reappear**. Press **Z** to board and hold **Space** to lift off. The six helipads have room for the rotors. The fort also has the fighter jets, tanks, armored carriers, army trucks and armed cutter.
 - **Rendering and restarts.** Cars outside the view need less work between physics steps. Rain behind solid surfaces takes fewer shader calculations. Restarting clears more references to vehicles, buildings, lighting and debris from the previous city.
-
-<details>
-<summary>Earlier releases and district guide</summary>
 
 ## What was new in 0.11.1
 
@@ -112,7 +138,7 @@ Press **M** to go to any of them.
 
 </details>
 
-**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.12.0** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) includes the 0.11.1 game and an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
+**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.13.0** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has the 0.12.0 game, and the [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
 
 ## First flight
 
@@ -305,11 +331,11 @@ Hits use the detailed pose. A glancing hit can cause a stagger, an interrupted s
 
 - **Lighting.** There are five looks. Clear daylight is the default for new players and existing settings. Choose another look under **Settings → Lighting** or press **G** during play. The game remembers your choice when browser storage is available. WebGL 2 enables the full lighting effects.
 - **Frame times.** Press **J** to see the lighting look, rendering resolution and quality in use. Every two seconds the panel shows FPS, the longest frame, how many frames took more than 100 ms, and how long simulation and drawing took.
-- **Slow frames.** A desktop browser with WebGL 2 and hardware acceleration gives the full lighting, reflections, shadows and smoke. Keep **Quality** on **Auto**, which lowers the resolution first and the effects second. You can also choose **Medium** or **Low**. **Render scale** sets the resolution and **Sharpen image** turns the final sharpening on or off. **Settings** also controls field of view, look sensitivity, enemy markers, audio and the FPS display.
+- **Slow frames.** A desktop browser with WebGL 2 and hardware acceleration gives the full lighting, reflections, shadows and smoke. Keep **Quality** on **Auto**, which lowers the resolution first and the effects second. You can also choose **Medium** or **Low**. Both also draw the detailed models only from closer by. **Render scale** sets the resolution and **Sharpen image** turns the final sharpening on or off. **Settings** also controls field of view, look sensitivity, enemy markers, audio and the FPS display.
 - **Compatibility graphics.** If WebGL 2 is unavailable, the game starts with simpler CPU graphics at Low detail and muted audio. Use the speaker button to enable sound. Press **G** to change the sky and colors in this mode. If the graphics context fails during play, the game tries to switch renderers while keeping the run alive.
 - **Lost mouse aim.** Press **L** after a screenshot or focus change to request capture without firing. Ordinary cursor movement and the arrow keys still work without capture.
 - **Stuck or falling.** Use **Space** to launch, **R** to return to the plaza, or **M** to select a clear arrival. Falling through a broken span engages flight over the water. Release **C** before descending again.
-- **Run interrupted.** If a message appears, record the displayed version and error. Close it and start a fresh run. If the portable file is missing or damaged, download [a fresh copy](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline.html).
+- **Run interrupted.** If a message appears, record the displayed version and error. Close it and start a fresh run. If the portable file is missing or damaged, download [a fresh copy](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/Faultline.html).
 - **Saved records.** Restarting, reloading or returning to the main menu ends the current city. All-time totals, settings and the Time attack best use local browser storage when permitted. A different browser, profile or file location can show different records. Private browsing and clearing site data can remove saved records.
 
 ## How the simulation works
@@ -322,7 +348,7 @@ The pieces that land leave solid rubble you can climb, grapple onto or use for c
 
 Move sideways past a window to see the desks shift against the back wall. Nearby rooms have floors, ceilings, walls and distinct lighting. A breach can release furniture and residents. Evacuees check doors and landing space, with timed travel through the stairs. The game limits how many residents enter active play at once. Closed-room figures and drivers visible through windshields have no separate collision bodies. Active people can be struck by weapons, moving rubble, vehicles and falling floors.
 
-The renderer skips geometry hidden behind intact walls and opens those sightlines as walls break. Close traffic uses curved bodywork, individual wheel arches, drivers and tinted windscreens. The room renderer draws up to 390 visible indoor figures on High, 263 on Medium, 148 on Low and 106 in compatibility mode. Simulation and drawing costs are measured separately so a physics spike need not reduce resolution.
+The renderer skips geometry hidden behind intact walls and opens those sightlines as walls break. Things near you are drawn with [detailed models made in advance](src/render/README.md#baked-models). They change only the picture: what you can hit and break is the same as from afar. The room renderer draws up to 390 visible indoor figures on High, 263 on Medium, 148 on Low and 106 in compatibility mode. Simulation and drawing costs are measured separately so a physics spike need not reduce resolution.
 
 ## Development
 
@@ -357,13 +383,15 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `node --max-old-space-size=512 --expose-gc tools/sim/restart.mjs` | Loads Dynamo Flats, draws one frame and closes the city while keeping the renderer alive. Reports heap use and any tracked objects still held after four collections. Pass a checkout directory to compare an older build in a separate process. |
 | `npm run audit` | Validates the findings and rebuilds `reports/Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
-See the [0.12.0 test results](SESSION_NOTES.md#results-of-0120) and [recorded measurements](reports/Faultline-0.12.0.json) for the frame rates, memory use and gameplay checks. The [0.7.5 realism results](reports/Faultline-Realism-Results.md) describe the earlier [audit evidence](audit/realism-075/README.md). For the interactive report or to run `npm run audit` in a fresh clone, extract [Faultline-reports.zip](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-reports.zip) into the project folder first. It contains the saved images and video used by the audit.
+See the [0.13.0 test results](SESSION_NOTES.md#results-of-0130) for the frame rates and gameplay checks, and the [0.12.0 results](SESSION_NOTES.md#results-of-0120) with their [recorded measurements](reports/Faultline-0.12.0.json) to compare. The [0.7.5 realism results](reports/Faultline-Realism-Results.md) describe the earlier [audit evidence](audit/realism-075/README.md). For the interactive report or to run `npm run audit` in a fresh clone, extract [Faultline-reports.zip](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-reports.zip) into the project folder first. It contains the saved images and video used by the audit.
 
 ### Folders
 
-The [0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) includes the offline game, its [SHA-256 checksum](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/SHA256SUMS.txt), the trailer and a [media pack with ten screenshots](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip). Extract the media pack into `reports/` to restore the promotional files.
+The [0.13.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) has the offline game and its [SHA-256 checksum](https://github.com/raulgobr/Faultline/releases/download/v0.13.0/SHA256SUMS.txt).
 
-The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has the previous game and three optional ZIP files. To restore the historical files in a fresh clone, save that previous game as `archive/v0.11.1/Faultline.html` and extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests.
+The [0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has the previous game, the trailer and a [media pack with ten screenshots](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip). Extract the media pack into `reports/` to restore the promotional files.
+
+The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has that game and three optional ZIP files. To restore the older files in a fresh clone, save the two games as `archive/v0.12.0/Faultline.html` and `archive/v0.11.1/Faultline.html` and extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests.
 
 | Name | What is in it |
 | --- | --- |
@@ -371,6 +399,8 @@ The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1)
 | `archive/` | Every older version, playable. `older-builds/` holds the two files from before the version numbers, `test-screenshots/` the pictures of early checks. |
 | `reports/` | Audits, comparisons and results, with pictures and the video in `media/`. |
 | `src/`, `public/`, `index.html` | The game's code, pictures, sounds and fonts. |
+| `src/assets/models/` | The detailed models for close views, one file per subject. A script writes them, nobody edits them by hand. |
+| `tools/models/` | The code those models are made from. It is not part of the game. |
 | `test/`, `tools/`, `scripts/` | Tests, measuring tools and the build. |
 | `audit/` | Measurements behind the reports. |
 | `dist/`, `node_modules/` | Made by `npm`. Nothing in there is edited by hand. |
@@ -380,6 +410,8 @@ The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1)
 Each tool lives in `tools/`. Browser tools start a headless browser on the graphics card; run one at a time.
 
 - `tools/gpu`: GPU captures of scenes and render pass timings in headless Chrome. `node tools/gpu/run.mjs city --out=tools/gpu/out/city --look=day --quality=high`. Scene groups: showroom, damage, units, city, tower, dust, blast, ground, crater, settled, meteor, finish, parks, cars. Add `--bench` or `--passes` for timings.
+- `tools/gpu/model.mjs`: shows one baked model by itself from five sides. `SHAPE=turfA node tools/gpu/run.mjs model --only=model-front,model-near --out=<folder>`. `MAT`, `COLOR` and `PARAM` set the material number, the colour and the parameter of the part. `FAR=2` steps back, `AT=.8` looks higher. Several names with commas stand in a row. `tools/gpu/studio.mjs` does the same for a freshly baked file and stays open between pictures. Its head explains the options.
+- `tools/models`: the detailed models. `node tools/models/bake.mjs <set>` runs `tools/models/<set>.mjs`, prints the triangles of each model and writes `src/assets/models/<set>.bin`. `--dry` only prints. `kit.mjs` has small pieces for all of them, such as bolts, hinges, lamps, hoses and grilles, and lists them at its head. See [Baked models](src/render/README.md#baked-models).
 - `tools/sim`: CPU cost of the simulation and of drawing, with no browser. `node --max-old-space-size=512 tools/sim/bench.mjs idle,tower,barrage`. Also `tools/sim/draw.mjs` (`--against=<folder>` compares another checkout) and `tools/sim/crowd-build.mjs` (`--root=<folder>`).
 - `tools/sky`: measures the photographed sky module on the graphics card. `node tools/sky/run.mjs --browser=chrome --look=day,gold,rain --shots`.
 - `tools/audio`: renders the sound mixer offline and writes a WAV, a spectrogram and numbers for each scene. `node tools/audio/run.mjs mayhem,siren-street --out=<folder>`. Use `--list` to see every scene.
@@ -397,23 +429,25 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `src/faults.js` skips a frame that throws an error, and ends the run only when errors keep coming.
 - `src/capture.js` saves screenshots as PNG files, with or without the HUD.
 - `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` and `src/hud-air.js` have the prompts and the panel for vehicles, `src/hud-cards.js` the cards on the right, `src/hud-news.js` the news and the names of the districts, `src/hud-marks.js` the marks on places, `src/hud-keys.js` the names of the keys, `src/hud-room.js` knows where the words of the HUD are, `src/console.js` is the frame of the pages Missions, Upgrades and Sandbox, `src/help.js` has the page with all controls, `src/guide.js` decides when a hint is due, and `src/map-marks.js` draws the marks of the map and its legend.
-- `src/assets/people.bin` and `people.json` hold the models of the people.
+- `src/assets/people.bin` and `people.json` hold the models of the people, `src/assets/models/*.bin` the detailed models of everything else.
 - `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
 - `src/game/` holds the simulation and the rules. Its files are grouped by name:
   - Loop and player: `clock.js`, `performance.js`, `viewport.js`, `input.js`, `player.js`, `flight.js`, `navigation.js`, `settings.js`, `looks.js`, `next-run.js` (the city that waits behind the menu), `progress.js`, `card.js`.
-  - City: `arena.js` with `arena-tools.js` (the tools of the player) and `arena-blast.js` (blasts and cuts), `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js` (courses and hulls), `boat-damage.js`, `hull-mesh.js`, `fleet-motion.js`, `fleet-view.js`, `flotsam.js`, `flora.js`, `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `vessels.js` (ships at the quay), `outer-roads.js` (the tunnels), `far-*.js`.
+  - City: `arena.js` with `arena-tools.js` (the tools of the player) and `arena-blast.js` (blasts and cuts), `district.js`, `boroughs.js`, `northbank*.js`, `harbor.js`, `boats.js` (courses and hulls), `boat-damage.js`, `hull-mesh.js`, `fleet-motion.js`, `fleet-view.js`, `flotsam.js`, `flora*.js` (how trees grow and what is drawn of them), `street-props.js`, `street-plan.js`, `street-furniture.js`, `sculptures.js`, `road-course.js`, `signals.js`, `world.js`, `interior.js`, `vessels.js` (ships at the quay), `ship-*.js` (how a large ship is drawn), `ferry-model.js`, `launch-model.js`, `tug-model.js` and `barge-model.js` (boats on the rivers), `station-*.js` (stations of the elevated railway), `roof-looks.js` and `roof-things.js` (what is drawn on a roof), `outer-roads.js` (the tunnels), `far-*.js`.
+  - Districts: `areas/` has a family of files for each of the outer districts. `areas/*-models.js` say where the baked models of a district belong.
   - Destruction: `structure.js`, `collapse.js`, `front.js`, `crush-front.js`, `block.js`, `snap.js`, `crumple.js`, `footing.js`, `spoil.js`, `debris.js`, `burial.js`, `physics.js`, `solver.js`, `column-impact.js`, `masonry.js`, `tower-parts.js`, `bearings.js`, `crush.js`, `fracture-detail.js`, `section-contact.js`, `pile-contact.js`, `roof-support.js`, `held-impact.js`, `meteor-roof.js`, `craters.js`, `crater-mesh.js`, `ruins.js`, `ruin-model.js`, `wreckage.js`, `rubble-impact.js`.
   - Bridges: `bridge-*.js`.
   - Driving: `pilot.js` (getting in and out, controls, hits), `pilot-tank.js`, `pilot-boat.js`, `pilot-car.js` (one file per family), `pilot-tools.js` and `lens-room.js` (the camera behind a vehicle), `tank-*.js`, `wheel-drive.js`, `car-road.js`, `car-show.js`, `boat-handling.js`, `boat-contact.js`, `boat-crew.js`, `deck-gun.js`, `garage.js` and `army-post.js` (tanks that wait for you).
   - Inside buildings: `floor-plan.js` (rooms, doors and stairs of a tower), `indoors.js`, `openings.js`, `stairs.js`, `indoor-*.js` (damage inside), `window-holes.js` (ways in through a broken front), `wall-tear.js`, `ride.js` (falling along with a building), `tenants.js` and `tenant-hit.js` (who sits in the rooms), `furnish*.js`, `furniture*.js`, `room-*.js`.
   - Petrol stations: `petrol.js`, `petrol-lots.js` (where they stand), `petrol-model.js`.
-  - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `newcomers.js` (cars that replace lost ones), `siren-lane.js`, `shove.js`, `street-graph.js`, `route-legs.js`, `transit.js`, `wheel-hull.js`, `movers.js`, `fleet.js`.
+  - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `newcomers.js` (cars that replace lost ones), `siren-lane.js`, `shove.js`, `street-graph.js`, `route-legs.js`, `transit.js`, `wheel-hull.js`, `movers.js`, `fleet*.js`, `helicopter-*.js`, `rail-shapes.js` (the baked pieces of the railway), `truck-*.js` (what the tanker and the trucks share), `cabin-*.js` (the inside of cars and who drives them).
   - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `struggle.js`, `wounded.js`, `blood.js` (how people fall).
   - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js` (rings and the lock of X), `threat.js` (who is how dangerous), `sighting.js`, `head-mesh.js`, `body-mesh.js`, `weapon-mesh.js`, `shotgun*.js`, `wall-bite.js`, `mask.js`.
   - Pursuit: `difficulty.js` (dispatch intervals and unit limits), `response.js` (stars and units), `response-fire.js`, `response-losses.js`, `response-withdraw.js`, `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `pile-queue.js` spreads the models of growing rubble piles over several pictures. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software*.js` are the CPU fallback: `software.js` rasterizes, `software-solids.js`, `software-city.js` and `software-sprites.js` draw shapes, towers and effects, `software-materials.js` bakes the textures.
-  - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes).
+  - Close views: `close-ups.js` (which shapes have a detailed twin), `finishes.js` (the numbers of the surfaces a baked model can name), `model-file.js` (the file format), `close-bays.js` and `close-facades.js` (detailed windows and walls on the towers near the player), `close-towers.js` and `masonry-bays.js` (which models the glass and the brick towers use), `front-fittings.js` (fire escapes, balconies, air conditioners), `portal.js` (street doors), `shop-bays.js` (shops with goods and a room behind), `room-close.js` (furniture near the player), `greens.js` and `meadow.js` (grass, hedges and flower beds).
+  - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes made at the start).
 
 The [0.12.0 trailer](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) uses in-engine footage with the HUD hidden, staged camera angles and a separate mix of the game's music and sound effects. The earlier preview, made before 0.8.0, is in `reports/media/` after extracting the reports archive.
 

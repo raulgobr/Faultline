@@ -1,4 +1,4 @@
-import {RUNS,SEAM} from '../../game/areas/refinery-shapes.js'
+import {RUNS} from '../../game/areas/refinery-shapes.js'
 
 // The wall of an oil tank: painted steel like any other, and the rust that rain
 // has drawn out of it. A run starts under the rim, at a seam or at a bolt below
@@ -30,11 +30,17 @@ void tankSurface(inout Surface s){
   float along=(atan(local.x,local.z)*size.x*.5/arc+.5)*cells,column=clamp(floor(along),0.,cells-1.);
   vec2 at=vec2((along-column-.5)*pitch,local.y+size.y*.5);
   // The longest come from the rim, or from the lower edge of a painted band.
-  float rim=size.y-(banded?2.26:.24),rust=0.;
+  float rim=size.y-(banded?2.3:.24),rust=0.,course=size.y/6.;
+  // The sheets of a course are joined between those of the next. No two of them came
+  // from the same melt, and dirt stays on the welds.
+  float tier=floor(at.y/course),turns=atan(local.x,local.z)*size.x*.5/arc*2.+.5*mod(tier,2.),sheet=hash12(vec2(floor(turns)+code*3.7,tier*5.+code));
+  float weld=max(lineAA(abs(fract(at.y/course+.5)-.5)*course,.022,px),lineAA(abs(fract(turns+.5)-.5)*arc*.5,.018,px));
+  s.albedo*=(.90+.17*sheet)*(1.-.30*weld)*(1.-.16*smoothstep(.45,0.,fract(at.y/course)*course)*step(.5,tier));
+  s.rough=clamp(s.rough+.14*(sheet-.5),.2,1.);
   vec3 dice=runDice(vec3(column,code,1.));
   if(dice.x<much)rust=(.55+.45*fract(dice.x*61.))*rustRun(at,rim,mix(1.2,size.y*.75,pow(fract(dice.y*29.),2.)),dice,pitch,px);
   for(int i=0;i<2;i++){
-    float row=ceil(at.y/${SEAM})+float(i),from=row*${SEAM};
+    float row=ceil(at.y/course)+float(i),from=row*course;
     if(from>rim)break;
     dice=runDice(vec3(column,code+7.,row));
     if(dice.x>much*.55)continue;

@@ -48,6 +48,16 @@ export class Kit{
   box(kind,x,y,z,w,h,d,color,variant=0,q=null){return this.put('box',x,y,z,w,h,d,color,M.ROOM,finish(kind,variant),q)}
   soft(kind,x,y,z,w,h,d,color,variant=0,q=null){return this.put('trim',x,y,z,w,h,d,color,M.ROOM,finish(kind,variant),q)}
   drum(kind,x,y,z,w,h,d,color,variant=0,q=null){return this.put('drum',x,y,z,w,h,d,color,M.ROOM,finish(kind,variant),q)}
+  // The part `a` has a close-up of its own, or is contained in one and left out
+  // when that is drawn. See room-close.js.
+  near(name,a){
+    if(name)a.rich=name
+    return a
+  }
+  inside(name,a){
+    a.within=name
+    return a
+  }
   // A baked model that stands at x, y, z, with an extra turn of its own.
   model(name,x,y,z,color,{variant=0,turn=0,wide=1,high=1,deep=1}={}){
     const {p,s}=roomBox(name),c=Math.cos(turn),k=Math.sin(turn),px=p.x*wide,pz=p.z*deep

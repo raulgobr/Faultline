@@ -1,5 +1,6 @@
 import {vec,part,placed,link,rot,ID,TAU,MAT as M} from '../common.js'
 import {BLADE,model} from './power-shapes.js'
+import {piece} from './power-models.js'
 import {hull,galvanised} from './power-yard.js'
 import {SHEET,cladding,pale} from './power-coal.js'
 
@@ -55,16 +56,11 @@ export function solarTable(){
 // --- gas turbines, tanks, silos ----------------------------------------------
 
 export function gasTurbine(name,x,z,yaw){
-  const body=[part(0,.35,0,16.5,.7,5.6,concrete,M.CONCRETE),sheet(.6,2.75,0,13,4,4.2,0x8b999c),part(.6,4.85,0,13.2,.2,4.4,steel,M.METAL)]
-  for(let i=-2;i<=2;i++)body.push(part(.6+i*2.5,2.7,0,.18,4.2,4.36,steel,M.METAL))
-  for(const s of [-1,1])body.push(part(-2.6,2.2,s*2.14,1.2,2.3,.08,dark,M.METAL),part(3.6,3.3,s*2.13,2,1.1,.1,0x39454b,M.LOUVER))
-  body.push(part(1.2,5.3,0,3,.7,1.4,0x9aa3a4,M.METAL,ID,'trim'),part(7.9,1.6,1.6,1,1.9,1,0xc9b04a,M.METAL))
-  const intake=[sheet(-6.4,8.2,0,5,6,6.4,pale),part(-9.05,8.2,0,.4,5.6,6,0x4a565b,M.LOUVER),part(-6.4,11.35,0,5.4,.3,6.8,steel,M.METAL)]
-  for(const s of [-1,1])for(const t of [-1,1])intake.push(part(-6.4+s*2.1,2.9,t*2.8,.35,5.2,.35,steel,M.METAL))
-  const stack=[part(9.4,7.2,0,3.2,14,3.2,0xa9b0ae,M.METAL,ID,'barrel'),part(9.4,14.3,0,3.5,.4,3.5,dark,M.METAL,ID,'barrel'),
-    part(9.4,10.5,0,3.36,.3,3.36,steel,M.METAL,ID,'barrel'),part(9.4,14.54,0,2.8,.06,2.8,0x120f0e,M.PLAIN,ID,'barrel'),part(9.4,.4,0,4.4,.8,4.4,concrete,M.CONCRETE)]
+  const body=[part(0,.35,0,16.5,.7,5.6,concrete,M.CONCRETE),piece('pwGas',0x8b999c),part(1.2,5.3,0,3,.7,1.4,0x9aa3a4,M.METAL,ID,'trim'),part(7.9,1.6,1.6,1,1.9,1,0xc9b04a,M.METAL)]
+  const intake=[piece('pwIntake',pale)]
+  const stack=[piece('pwStack',0xa9b0ae),piece('pwCage',steel,{at:vec(11.31,.9),q:rot(0,TAU/4),k:[1,1.3,1]})]
   return {name,category:'machine',role:'gas',x,z,yaw,members:[
-    {id:'turbine',parts:body,hulls:[hull(.6,2.6,0,13,4.6,4.3)],mass:86,hp:56,on:[],fuel:11,burst:'gas'},
+    {id:'turbine',parts:body,hulls:[hull(.6,2.6,0,13,4.6,4.3)],mass:86,hp:56,brittle:true,on:[],fuel:11,burst:'gas'},
     {id:'intake',parts:intake,hulls:[hull(-6.4,8.2,0,5,6,6.4),...[-1,1].flatMap(s=>[-1,1].map(t=>hull(-6.4+s*2.1,2.6,t*2.8,.5,5.2,.5)))],mass:16,hp:24,on:[]},
     {id:'stack',parts:stack,hulls:[hull(9.4,7.2,0,2.8,14.4,2.8)],mass:17,hp:32,on:[]}
   ]}
@@ -119,26 +115,14 @@ export function dustFilter(name,x,z,reach){
 }
 // Steam from the boilers to the turbines, on a rack over the service road.
 export function pipeBridge(name,x,z,wide,high){
-  const parts=[],members=[]
-  for(const s of [-1,1]){
-    const legs=[]
-    for(const t of [-1,1])legs.push(part(s*(wide/2-.6),high/2,t*2.2,.4,high,.4,steel,M.METAL),part(s*(wide/2-.6),.2,t*2.2,1.1,.6,1.1,concrete,M.CONCRETE))
-    legs.push(part(s*(wide/2-.6),high+.1,0,.45,.4,5.4,steel,M.METAL),link(vec(s*(wide/2-.6),.5,-2.2),vec(s*(wide/2-.6),high-.2,2.2),.18,steel,M.METAL,'box'))
-    members.push({id:s<0?'west':'east',parts:legs,hulls:[-1,1].map(t=>hull(s*(wide/2-.6),high/2,t*2.2,.5,high,.5)),mass:4,hp:26,on:[]})
-  }
-  for(const [t,r,c] of [[-1.5,1.05,0xc2c6c4],[0,1.3,0xb6bcba],[1.6,.8,0xa8392c]])parts.push(part(0,high+.4+r/2,t,r,wide+1.6,r,c,M.METAL,Z90,'drum'))
-  for(const s of [-.7,0,.7])parts.push(part(s*wide*.45,high+.35,0,.2,.25,5,steel,M.METAL))
+  const members=[],parts=[piece('pwSteam',steel,{k:[(wide+1.6)/13.2,1,1]})]
+  for(const s of [-1,1])members.push({id:s<0?'west':'east',parts:[piece('pwRack',steel,{at:vec(s*(wide/2-.6))})],
+    hulls:[-1,1].map(t=>hull(s*(wide/2-.6),high/2,t*2.2,.5,high,.5)),mass:4,hp:26,brittle:true,on:[]})
   members.push({id:'pipes',parts,hulls:[hull(0,high+1,0,wide+1.4,1.5,4.6)],mass:9,hp:20,on:['west','east'],needs:2,burst:'steam'})
   return {name,category:'structure',role:'pipes',x,z,yaw:0,members}
 }
 // Cooling water comes out of the ground at the street and runs into the basin.
 export function waterMain(x,z){
-  const parts=[],blue=0x4f7484
-  for(const s of [-1.4,1.4]){
-    parts.push(part(0,1.15,s,1.7,12.4,1.7,blue,M.METAL,Z90,'barrel'),part(-6.1,.65,s,1.9,1.3,1.9,blue,M.METAL,ID,'barrel'),part(-6.1,1.15,s,1.9,1.9,1.9,blue,M.METAL,ID,'orb'))
-    for(const t of [-2,2])parts.push(part(t,1.15,s,2,.22,2,steel,M.METAL,Z90,'barrel'))
-  }
-  for(const t of [-3.6,3.6])parts.push(part(t,.3,0,.9,.7,5,concrete,M.CONCRETE))
-  parts.push(part(0,2.35,-1.4,.9,.9,.9,0xa8392c,M.METAL,ID,'drum'),part(0,2.9,-1.4,1.1,.12,1.1,0xa8392c,M.METAL,ID,'barrel'))
+  const parts=[piece('pwMain',0x4f7484)]
   return {x,z,members:[{id:'main',parts,hulls:[hull(-.4,1.1,0,12.8,2,4.6)],mass:14,hp:34,on:[],burst:'water'}]}
 }

@@ -126,46 +126,26 @@ void personSurface(inout Surface s){
 
 // The smooth bodies of people-shaders.js. `local` is the place on the body in
 // its rest pose, in metres. Their pictures carry the drawing around a middle
-// grey, the wardrobe gives the colour.
-export const bodyGLSL=`
-const vec3 SKULL=vec3(0.,1.67,.03);
+// grey, the wardrobe gives the colour. Skin, hair and cloth have modules of
+// their own beside this one.
+export const dyeGLSL=`
 vec3 dyed(vec3 paint){return toLinear(min(tint*paint*2.,1.));}
-void fleshSurface(inout Surface s,vec3 paint,float px){
-  // The authored tones are display colours. Real skin reflects between 4
-  // and 55 percent, and dark skin keeps more red than its colour value says.
-  vec3 c=vec3(.03,.022,.018)+dyed(paint)*vec3(.62,.6,.6);
-  float blush=grain3(local*vec3(17.,13.,17.)+seed*9.).x;
-  c*=mix(vec3(1.025,.975,.965),vec3(.99,1.005,1.01),smoothstep(.25,.7,blush));
-  s.albedo=min(c,vec3(.58));
-  s.rough=.5+.08*(blush-.5);
-  // Nothing else may mirror this little: the light at the edge of a shadow
-  // and the thermal mask know skin by it, see lighting.js and post-mask.js.
-  s.f0=.028;
-  relief(s,grain3(local*900.).yzw*.035*resolved(.0015,px));
+`
+export const bodyGLSL=`
+// Rain darkens what soaks it up and makes it shine, on the rest it stands in beads.
+void soak(inout Surface s,float much,float px){
+  float wet=climate.z;
+  if(wet<=0.)return;
+  float open_=clamp(.35+.75*s.normal.y,0.,1.),in_=wet*mix(.55,1.,open_);
+  s.albedo*=1.-.46*in_*much;
+  s.rough*=1.-.34*in_*much;
+  if(much>.5)return;
+  vec4 bead=grain3(local*vec3(260.,210.,260.)+seed);
+  float drop=smoothstep(.64,.8,bead.x)*in_*resolved(.005,px);
+  relief(s,bead.yzw*.2*drop);
+  s.rough=mix(s.rough,.12,drop);
 }
-void locksSurface(inout Surface s,vec3 paint,float px){
-  // Strands fall from the crown, every lock a little lighter or darker.
-  vec3 o=local-SKULL;
-  float a=atan(o.x,o.z),fine=resolved(.004,px);
-  vec4 lock=grain3(vec3(a*13.,o.y*9.,seed)),wisp=grain3(vec3(a*36.,o.y*12.,2.+seed)),strand=grain3(vec3(a*84.,o.y*13.,5.+seed));
-  float mid=resolved(.011,px);
-  s.albedo=max(dyed(paint),vec3(.008))*(.66+.44*lock.x+(wisp.x-.5)*.5*mid+(strand.x-.5)*.4*fine);
-  s.ao*=1.-.4*smoothstep(.5,.25,wisp.x)*mid;
-  vec3 across=vec3(cos(a),0.,-sin(a));
-  relief(s,across*(lock.y*.16+wisp.y*.16*mid+strand.y*.1*fine));
-  // A strand mirrors along its whole length. Turning the normal towards the
-  // sunlit direction across the strand stretches the highlight sideways.
-  vec3 down=turned(normalize(vec3(o.x*.25,-1.,o.z*.25))),h=normalize(V+sun);
-  vec3 best=h-down*dot(h,down);
-  s.normal=normalize(mix(s.normal,normalize(best+s.normal*.001),.3*step(0.,dot(best,s.normal))));
-  // Only some strands shine, the gaps between them do not: black hair gets a
-  // narrow streaky light and no grey cap. The thermal mask takes anything that
-  // mirrors less than .0357 for cloth or skin, see post-mask.js.
-  float shine=smoothstep(.42,.78,strand.x*.5*fine+wisp.x*(1.-.5*fine))*mid;
-  s.rough=mix(.88,.47,shine);
-  s.f0=.037;
-}
-void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
+void clothSurface(inout Surface s,vec3 paint,vec3 bump,float px,bool legs){
   vec3 who=vec3(seed*7.,seed*3.,seed*11.),c=max(dyed(paint),vec3(.01)),dye=toLinear(tint);
   // The picture of a model has its seams and large folds. These are the small
   // ones: they pull across a bent elbow or knee, and hang down elsewhere.
@@ -175,33 +155,41 @@ void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
   vec4 drape=grain3(vec3(local.x*21.+local.y*4.,local.y*5.5,local.z*21.)-who);
   relief(s,crease.yzw*vec3(.08,.24,.08)*(.18+bent)+drape.yzw*vec3(.09,.03,.09));
   s.ao*=1.-.26*(.18+bent)*smoothstep(.5,.2,crease.x)-.1*smoothstep(.45,.15,drape.x);
-  float thread=resolved(.0028,px);
-  if(legs&&dye.b>dye.r*1.75&&dye.b<.3&&dye.b>.03){
-    // Denim: a diagonal twill, worn pale where it stretches.
-    float twill=fract((local.y+atan(local.x-sign(local.x)*.09,local.z)*.07)*430.)-.5;
-    c*=1.+twill*.5*thread;
-    s.rough=.84;
-  }else{
-    // Wool and cotton scatter in fibres: slightly mottled, no highlight.
-    vec4 yarn=grain3(local*vec3(330.,480.,330.));
-    c*=1.+(yarn.x-.5)*.24*thread+(grain3(local*vec3(23.,17.,23.)-who).x-.5)*.08;
-    relief(s,yarn.yzw*.05*thread);
-    s.rough=.9;
-  }
+  s.f0=.035;
+  Stuff of=weave(s,c,who,legs&&dye.b>dye.r*1.75&&dye.b<.3&&dye.b>.03,px);
   // Loose fibres catch light along the outline.
   float nv=clamp(dot(s.normal,V),0.,1.);
-  s.albedo=min(c*(.93+.55*pow(1.-nv,3.)),vec3(.88));
-  s.f0=.035;
+  s.albedo=min(c*(1.-.07*of.fuzz+of.fuzz*pow(1.-nv,3.)),vec3(.88));
+  s.rough=clamp(of.rough+(bump.b-.502)*.9,.2,1.);
+  soak(s,of.wet,px);
 }
 // Shoes, and whatever has their colour further up: straps, vests and helmets
 // of nylon and hard plastic.
-void leatherSurface(inout Surface s,vec3 paint,float px){
-  float sole=1.-smoothstep(.018,.026,local.y),gear=smoothstep(.36,.5,local.y);
+void leatherSurface(inout Surface s,vec3 paint,vec3 bump,float px){
   bool sport=toLinear(tint).g>.25;
+  float sole=stuff==0?1.-smoothstep(.018,.026,local.y):0.,gear=smoothstep(.36,.5,local.y);
   s.albedo=mix(max(dyed(paint),vec3(.013)),sport?vec3(.6):vec3(.02),sole);
-  relief(s,grain3(local*vec3(90.,60.,90.)).yzw*.05*resolved(.011,px));
-  s.rough=mix(mix(sport?.7:.5,.85,sole),.8,gear);
   s.f0=.04;
+  if(stuff==OF_POLISHED){
+    // Dress shoes: leather under a thin layer of wax, not metal like a buckle.
+    relief(s,hide(local*vec3(480.,420.,480.)).yzw*.025*resolved(.005,px)+grain3(local*vec3(60.,40.,60.)).yzw*.05);
+    s.rough=clamp(.3+(bump.b-.502)*.9,.2,1.);
+    soak(s,.1,px);
+    return;
+  }
+  if(stuff!=0){
+    vec3 c=s.albedo;
+    if(stuff==OF_LEATHER||stuff==OF_SUEDE||stuff==OF_CANVAS||stuff==OF_KNIT||stuff==OF_COTTON||stuff==OF_NYLON){
+      s.rough=weave(s,c,vec3(seed),false,px).rough+(bump.b-.502)*.9;
+      s.albedo=c;
+    }else hardSurface(s,bump,px);
+    soak(s,.2,px);
+    return;
+  }
+  vec4 grain=hide(local*vec3(480.,420.,480.));
+  relief(s,grain.yzw*.05*resolved(.004,px)*(1.-gear)+grain3(local*vec3(90.,60.,90.)).yzw*.05*resolved(.011,px));
+  s.rough=clamp(mix(mix(sport?.7:.42,.85,sole),.8,gear)+(bump.b-.502)*.9,.12,1.);
+  soak(s,.2,px);
 }
 // Up to three wounds. A stain soaks through the cloth from the middle, runs
 // down a little, shines while it is wet and turns brown in a minute or two.
@@ -225,29 +213,33 @@ void bleed(inout Surface s){
     s.f0=mix(s.f0,.045,soaked);
   }
 }
-void bodySurface(inout Surface s){
+void bodySurface(inout Surface s,vec3 bump){
   float px=pixelSize();
   vec3 paint=texture(wear,uv).rgb;
-  if(finish==1.)fleshSurface(s,paint,px);
-  else if(finish==2.)locksSurface(s,paint,px);
-  else if(finish==3.||finish==4.)clothSurface(s,paint,px,finish==4.);
-  else if(finish==5.)leatherSurface(s,paint,px);
+  // Cards of hair keep the blue of the relief for their holes.
+  if(stuff!=OF_CARDS&&finish!=6.)s.normal=raised(s.normal,slopeOf(bump));
+  if(finish==1.)fleshSurface(s,paint,bump,px);
+  else if(finish==2.)locksSurface(s,paint,bump,px);
+  else if(finish==3.||finish==4.)clothSurface(s,paint,bump,px,finish==4.);
+  else if(finish==5.)leatherSurface(s,paint,bump,px);
+  else if(finish==6.)eyeSurface(s,paint,bump);
   else{
     s.albedo=clamp(toLinear(paint),vec3(.012),vec3(.85));
     s.f0=.04;
-    // A wet eye mirrors the sky in one small spot.
-    s.rough=finish==6.?.09:finish==7.?.62:.75;
-    if(finish!=6.)relief(s,grain3(local*vec3(150.,130.,150.)).yzw*.04*resolved(.007,px));
+    s.rough=clamp((finish==7.?.62:.75)+(bump.b-.502)*.9,.1,1.);
+    if(stuff==0)relief(s,grain3(local*vec3(150.,130.,150.)).yzw*.04*resolved(.007,px));
+    else if(stuff==OF_COTTON||stuff==OF_KNIT||stuff==OF_WOOL||stuff==OF_DENIM||stuff==OF_SATIN||stuff==OF_FLEECE||stuff==OF_SUEDE||stuff==OF_FUR){
+      vec3 c=s.albedo;
+      s.rough=weave(s,c,vec3(seed),false,px).rough;
+      s.albedo=c;
+    }else hardSurface(s,bump,px);
+    soak(s,finish==7.?.2:.8,px);
   }
   gearSurface(s,px);
   bleed(s);
   if(finish==6.)return;
-  // Rain darkens cloth. Powder settles on shoulders and in folds, and what a
-  // cloud has left on somebody stays there.
-  if(finish!=1.){
-    s.albedo*=1.-.3*climate.z;
-    s.rough*=1.-.22*climate.z;
-  }
+  // Powder settles on shoulders and in folds, and what a cloud has left on
+  // somebody stays there.
   vec4 patch_=grain3(local*vec3(9.,7.,9.)+seed*5.);
   float laid=dust*(.42+.34*s.normal.y+.5*(patch_.x-.35))*(finish==1.?.72:1.);
   coat(s,vec3(.44,.4,.345),.95,clamp(max(powderOn(s.normal)*1.2,laid),0.,.9));

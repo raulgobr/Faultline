@@ -1,5 +1,6 @@
 import {ID,MAT as M,UP,clamp,vec} from './common.js'
 import {pointVelocity} from './section-contact.js'
+import {isTank} from './roof-looks.js'
 
 // Coordinates here are in the original building frame. A tilted roof keeps
 // the same attachments, including the endpoints of overhead tension stays.
@@ -70,7 +71,7 @@ export function pruneRoof(b,row,hitPart){
   const kept=[],loose=[]
   const live=p=>roofTile(b,row,p).alive
   const feet=b.crown.filter(a=>a.pillar&&a.shape==='rod'&&a.s.y<3)
-  const tank=feet.length&&b.crown.find(a=>a.shape==='barrel'&&a.mat===M.WOOD)
+  const tank=feet.length&&b.crown.find(isTank)
   const supported=tank&&!hitPart?.tankAssembly&&feet.filter(a=>live(a.p)).length>=3
   for(const a of b.crown){
     const {q,s,p}=a
@@ -91,11 +92,12 @@ export function pruneRoof(b,row,hitPart){
         attached=live(p.clone().addScaledVector(axis,-s.y*.5))&&
                  live(p.clone().addScaledVector(axis,s.y*.5))
       }
-    }else if(a.shape==='box'&&Math.abs(q.w)>.9999&&(s.x>b.dx||s.z>b.dz)){
+    // The words on a poster stay with its board, which is one piece.
+    }else if(a.shape==='box'&&a.mat!==M.SIGN&&Math.abs(q.w)>.9999&&(s.x>b.dx||s.z>b.dz)){
       crop(b,row,a,false,kept,loose)
       continue
     }
-    if(tank&&(a.shape==='barrel'||a.shape==='cone')&&p.x===tank.p.x&&p.z===tank.p.z)attached=supported
+    if(tank&&a.shape!=='rod'&&p.x===tank.p.x&&p.z===tank.p.z)attached=supported
     ;(attached?kept:loose).push(a)
   }
   if(loose.length){
@@ -110,9 +112,9 @@ export function pruneRoof(b,row,hitPart){
 export function shedRoof(arena,b,parts,span,chain){
   if(!parts?.length)return
   const eligible=parts.filter(a=>!a.cosmetic&&!span?.caughtRoof?.has(a)&&
-    (a.shape==='rod'||a.shape==='barrel'||a.mat===M.LOUVER||a.s.y>.35)&&
+    (a.shape==='rod'||isTank(a)||a.shape==='barrel'||a.mat===M.LOUVER||a.s.y>.35)&&
     Math.min(a.s.x,a.s.z)<4.5)
-  const priority=a=>a.shape==='rod'&&a.s.x>.16&&a.s.y>6?3:a.mat===M.LOUVER||a.shape==='barrel'?2:a.shape==='rod'?1:0
+  const priority=a=>a.shape==='rod'&&a.s.x>.16&&a.s.y>6?3:a.mat===M.LOUVER||a.shape==='barrel'||isTank(a)?2:a.shape==='rod'?1:0
   eligible.sort((a,b)=>priority(b)-priority(a))
   let count=0
   for(const a of eligible){

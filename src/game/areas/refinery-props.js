@@ -1,24 +1,23 @@
 import {vec,rot,MAT as M} from '../common.js'
-import {paint,QUARTER,box,can,lying,pipe} from './refinery-parts.js'
+import {works} from './works-models.js'
+import {paint,QUARTER,box,lying} from './refinery-parts.js'
 import {barrels,pipeStack,crate,heap,container,hydrant,monitor,board,bollard,floodlight,netting} from './refinery-yard.js'
 import {FARM,CELLS,middle} from './refinery-plan.js'
 
 // Everything loose at Cinder Point. A car knocks it over, a blast throws it.
 // A pump on its foundation, with its motor.
 function pump(kit,x,z,turn,color=paint.blue){
-  kit.prop('pump',x,z,vec(2.4,1.3,.9),[box(0,.12,0,2.4,.24,.9,paint.concrete,M.CONCRETE),lying(-.55,.72,0,.7,1,color,'x',M.METAL,'drum'),can(.5,.74,0,.84,.8,paint.dull,M.METAL,'drum'),
-    ...pipe([[.5,.74,0],[.5,1.5,0]],.3,paint.silver),box(0,.72,0,.5,.3,.3,paint.yellow)],rot(0,turn)).mass=.9
+  kit.prop('pump',x,z,vec(2.4,1.3,.9),[works('worksPump',color)],rot(0,turn)).mass=.9
 }
 // A heat exchanger: a drum on two saddles.
 function exchanger(kit,x,z,turn){
-  kit.prop('exchanger',x,z,vec(5.6,2.4,1.5),[lying(0,1.5,0,1.3,4.6,paint.silver),lying(2.5,1.5,0,1.55,.5,paint.rust),lying(-2.5,1.5,0,1.55,.5,paint.dull),
-    box(-1.5,.5,0,.5,1,1.1,paint.concrete,M.CONCRETE),box(1.5,.5,0,.5,1,1.1,paint.concrete,M.CONCRETE),can(1.4,2.4,0,.4,.6,paint.zinc,M.METAL,'drum')],rot(0,turn)).mass=4
+  kit.prop('exchanger',x,z,vec(5.6,2.4,1.5),[works('exchanger',paint.silver)],rot(0,turn)).mass=4
 }
 // Low pipes from a tank through the bund to the rack.
 function run(kit,x0,x1,z){
   const long=x1-x0,parts=[lying(0,.5,-.4,.5,long,paint.silver,'x',M.METAL,'drum'),lying(0,.42,.3,.32,long,paint.rust,'x',M.METAL,'drum')]
   for(let x=-long*.5+1;x<long*.5;x+=4)parts.push(box(x,.12,0,.3,.24,1.6,paint.concrete,M.CONCRETE))
-  parts.push(can(long*.28,.95,-.4,.5,.12,paint.red,M.METAL,'drum'),can(long*.28,.75,-.4,.1,.4,paint.iron,M.METAL,'rod'))
+  parts.push(works('worksValve',paint.zinc,{at:vec(long*.28,.5,-.4),k:1.2}))
   kit.prop('pipes',(x0+x1)*.5,z,vec(long,.8,1.4),parts).mass=1.6
 }
 

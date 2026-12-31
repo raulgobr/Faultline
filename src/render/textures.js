@@ -32,8 +32,8 @@ function picture(ctx,image,{clamp=false,mask=false}={}){
   finish(ctx,gl.TEXTURE_2D,clamp?gl.CLAMP_TO_EDGE:gl.REPEAT)
   return t
 }
-// Sixteen photographed surfaces share two array textures: linear-light
-// colour, and normal xy + roughness.
+// All photographed surfaces share two array textures: linear-light colour,
+// and normal xy + roughness.
 function* layers(ctx,pbr,offset,internal,plain){
   const gl=ctx.gl,t=gl.createTexture(),side=pbr?pbr[0].width:1
   gl.activeTexture(gl.TEXTURE0)
@@ -55,7 +55,7 @@ function* layers(ctx,pbr,offset,internal,plain){
 }
 // Mean linear colour of each photograph, measured on a small copy.
 function means(pbr){
-  const out=new Float32Array(64).fill(.214)
+  const out=new Float32Array(4*PBR_LAYERS.length).fill(.214)
   if(!pbr)return out
   const canvas=document.createElement('canvas'),side=canvas.width=canvas.height=32
   const g=canvas.getContext('2d',{willReadFrequently:true})
@@ -79,7 +79,8 @@ export function* textureSteps(ctx,images){
     leaves:()=>picture(ctx,images.leaves||foliage(),{clamp:true}),
     interiors:()=>picture(ctx,images.interiors||images.glassMap),
     stores:()=>picture(ctx,images.stores||images.glassMap),
-    glassMap:()=>picture(ctx,images.glassMap)
+    glassMap:()=>picture(ctx,images.glassMap),
+    drivers:()=>picture(ctx,images.drivers||images.glassMap,{clamp:true})
   }
   for(const [name,make] of Object.entries(plain)){out[name]=make();yield}
   out.pbrColor=yield* layers(ctx,images.pbr,0,gl.SRGB8_ALPHA8,new Uint8Array([127,127,127,255]))
@@ -87,7 +88,7 @@ export function* textureSteps(ctx,images){
   out.pbrMean=means(images.pbr)
   return out
 }
-export const textureStepCount=6+2*PBR_LAYERS.length
+export const textureStepCount=7+2*PBR_LAYERS.length
 export function createTextures(ctx,images){
   const steps=textureSteps(ctx,images)
   for(;;){

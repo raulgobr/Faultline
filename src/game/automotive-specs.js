@@ -241,7 +241,7 @@ const van={
     [[.66,1.03],[2,1.03]]
   ],
   tailLines:[[[.8,1.3],[.8,.54]],[[0,1.3],[0,.54]]],
-  flap:[-.94,.62,.07],
+  flap:[1.02,.86,.07],
   handles:[[-.83,-.68,1.0],[-.42,-.27,1.0]],
   mirror:[1.06,1.42,-1.46],mirrorSize:[.17,.3,.13],bars:4,sill:false,
   length:5.3,rim:.43,tyre:.22,track:.86,plates:[.58,.705],exhaust:false,wheel:{face:'steel',colour:0xa8abad},

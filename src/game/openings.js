@@ -2,10 +2,12 @@
 // well of the stairs in every floor, and the house over the stairs on the roof.
 // A closed tower keeps the shell it was built with. Opening changes a few
 // parts of four ground floor bays and the floor slabs, and nothing else.
-import {H,ID,MAT as M,part,placed,vec} from './common.js'
+import {H,ID,MAT as M,part,placed,rot,vec} from './common.js'
 import {entrances,floorPlan} from './floor-plan.js'
 import {Well,carveBox,stairHead} from './stairs.js'
 import {isPane} from './window-holes.js'
+import {closeLeaves} from './portal.js'
+import {NORMALS,looks} from './roof-looks.js'
 
 const frame=0x2c3438, pane=0x9db4bb, metal=0x636c6d
 const quarter=a=>Math.abs(a.q.x)+Math.abs(a.q.z)<1e-6
@@ -45,20 +47,22 @@ function cutGate(gate){
     else if(gate.front(a)){
       const shift=(door.side%2?door.p.z-a.p.z:door.p.x-a.p.x)*(door.side===0||door.side===3?1:-1)
       add(a,{...a,shape:Math.abs(shift)<.05?'gate':shift>0?'gateA':'gateB',solids:pieces})
-    }else if(!a.cosmetic&&!a.detail)add(a,...pieces)
+    }else if(!a.cosmetic&&!a.detail)add(a,...pieces.map(c=>({...c,entry:'frame'})))
   }
   if(!glazing)return parts
   // Posts, transom and side lights stay. The leaves move behind the lights.
   const {s,p,q}=glazing,w=s.x,half=door.width/2,high=door.height
+  // `entry` marks what the close-up of portal.js brings along.
+  const post=(...a)=>({...part(...a,frame,M.METAL),entry:'frame'})
   const local=[
-    part(-w/2+.04,s.y/2,0,.08,s.y,.13,frame,M.METAL),part(w/2-.04,s.y/2,0,.08,s.y,.13,frame,M.METAL),
-    part(0,s.y-.04,0,w,.08,.13,frame,M.METAL),part(0,high+.05,0,w,.1,.17,frame,M.METAL),
-    part(-half-.03,high/2,.03,.05,high,.07,frame,M.METAL),part(half+.03,high/2,.03,.05,high,.07,frame,M.METAL)
+    post(-w/2+.04,s.y/2,0,.08,s.y,.13),post(w/2-.04,s.y/2,0,.08,s.y,.13),
+    post(0,s.y-.04,0,w,.08,.13),post(0,high+.05,0,w,.1,.17),
+    post(-half-.03,high/2,.03,.05,high,.07),post(half+.03,high/2,.03,.05,high,.07)
   ]
   const light=w/2-half-.1
   if(light>.2)for(const s of [-1,1])local.push(part(s*(half+.05+light/2),high/2,.03,light,high,.03,pane,M.GLASS))
   // The light in front of a door is found by this number, see ground-light.js.
-  if(s.y-high>.3)local.push(part(0,(s.y+high)/2,0,w-.1,s.y-high-.1,.03,pane,M.GLASS,ID,'box',3))
+  if(s.y-high>.3)local.push({...part(0,(s.y+high)/2,0,w-.1,s.y-high-.1,.03,pane,M.GLASS,ID,'box',3),entry:'frame'})
   gate.foot=vec(p.x,p.y-s.y/2,p.z)
   gate.q=q
   add(glazing,...placed(local,gate.foot,q))
@@ -86,8 +90,10 @@ const leafParts=(width,high)=>[
 const leaf=leafParts(.9,2.58)
 const shift=vec()
 // Both leaves of a gate where they are now. `put(parts,p,q)` draws one.
-export function drawLeaves(gate,put){
+const spot=vec(),turned=rot(0)
+export function drawLeaves(b,gate,put){
   if(!gate.foot)return
+  if(closeLeaves(b,gate.gap,(parts,p,q)=>put(parts,spot.copy(p).applyQuaternion(gate.q).add(gate.foot),turned.multiplyQuaternions(gate.q,q))))return
   const half=gate.door.width/2,slide=gate.gap*(half-.06)
   for(const side of [-1,1]){
     shift.set(side*(half/2+slide),.01,-.045).applyQuaternion(gate.q).add(gate.foot)
@@ -139,6 +145,10 @@ export function fitRoof(b){
     kept.push(...list)
   }
   head.leaf.leaf=true
+  const {dir}=head.door,turn=NORMALS.findIndex(([x,z])=>Math.round(dir.x)===x&&Math.round(dir.z)===z)
+  // The model of the lid has the door at its left end, that of the leaf in front.
+  looks(head.parts.find(a=>a.mat===M.METAL),'stairTop',(turn+1)%4)
+  looks(head.leaf,'roofDoor',turn)
   b.crown=[...kept,...head.parts,head.leaf]
   b.head=head
 }

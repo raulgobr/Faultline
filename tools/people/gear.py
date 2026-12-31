@@ -1,7 +1,7 @@
 """Equipment of the uniforms: vests, belts, pouches, helmets, caps, a tank."""
 import numpy as np
 from anatomy import ramp
-from atlas import PLAIN, TEXT, VEST
+from atlas import PLAIN, VEST
 from hair import outward
 from loft import block, ribbon, sheet, tube
 from piece import AS_PAINTED, GEAR, SHOES, unit
@@ -158,7 +158,7 @@ def hip_belt(tailor, *, y=.975, pouches=(), holster=None, cell=None, finish=GEAR
         across = np.array([np.cos(a), 0, -np.sin(a)])
         return p, np.stack([across, [0, 1, 0], way])
     p, axes = at(0, 0, .013)
-    out.append(block('beltbuckle', p, axes, [.026, .026, .005], w, edge=.003, cell=PLAIN['black'], finish=GEAR, detail=.7, levels=(0, 1)))
+    out.append(block('beltbuckle', p, axes, [.026, .026, .005], w, edge=.003, cell=PLAIN['black'], finish=GEAR, detail=.7, levels=(0, 1, 2)))
     for k, (turn, half, drop) in enumerate(pouches):
         p, axes = at(turn, drop, .006 + half[2])
         out.append(block(f'pouch{k}', p, axes, half, w, edge=.007, cell=cell or PLAIN['black'], finish=finish, detail=.7))
@@ -166,7 +166,7 @@ def hip_belt(tailor, *, y=.975, pouches=(), holster=None, cell=None, finish=GEAR
         p, axes = at(holster, .070, .024)
         thigh = np.eye(17)[14 if holster < 0 else 11]
         out.append(block('holster', p, axes, [.024, .085, .020], w * .55 + thigh * .45, edge=.010, cell=PLAIN['black'], finish=GEAR, detail=.7))
-        out.append(block('grip', p + axes[1] * .098 - axes[0] * .010, axes, [.013, .036, .012], w * .55 + thigh * .45, edge=.006, cell=PLAIN['rubber'], finish=GEAR, detail=.6, levels=(0, 1)))
+        out.append(block('grip', p + axes[1] * .098 - axes[0] * .010, axes, [.013, .036, .012], w * .55 + thigh * .45, edge=.006, cell=PLAIN['rubber'], finish=GEAR, detail=.6, levels=(0, 1, 2)))
     return out
 
 
@@ -235,15 +235,49 @@ def heights(front, temple, ear, behind, back):
     return lambda a: np.interp(np.abs((a + np.pi) % (2 * np.pi) - np.pi), [0, .8, 1.35, 1.95, 2.6, np.pi], [front, temple, ear, behind, back, back])
 
 
+def helmet(tailor, *, finish=SHOES, goggles=False, visor=False, cups=False, cell=None):
+    """The helmet of all levels: a plain one far away, the real one close up."""
+    import gear_head
+    from gear_parts import far, materials
+    looks = materials()
+    if goggles or visor:
+        looks['cover'] = looks['polymer']
+    kit = gear_head.combat(tailor, looks, visor=visor, cups=cups)
+    if goggles and not visor:
+        gear_head.goggles(kit, Head(tailor))
+    return far(combat_helmet(tailor, cell=cell, finish=finish, goggles=goggles)) + kit.pieces()
+
+
+def fire_hat(tailor):
+    import gear_head
+    from gear_parts import far, look, materials
+    looks = materials(helmet=look(PLAIN['yellow'], kind='painted'), curtain=look(PLAIN['tan'], AS_PAINTED, 'canvas'))
+    return far(fire_helmet(tailor)) + gear_head.fire(tailor, looks).pieces()
+
+
+def service_cap(tailor):
+    import gear_head
+    from gear_parts import far, look, materials
+    looks = materials(cap=look(PLAIN['navy'], AS_PAINTED, 'wool'), capband=look(PLAIN['black'], AS_PAINTED, 'canvas'))
+    return far(peaked_cap(tailor)) + gear_head.service_cap(tailor, looks).pieces()
+
+
+def field_cap(tailor, *, cups=False):
+    """The soft cap of a sergeant."""
+    import gear_head
+    from gear_parts import far, materials
+    return far(peaked_cap(tailor, cell=PLAIN['camo'])) + gear_head.field_cap(tailor, materials()).pieces()
+
+
 def combat_helmet(tailor, *, cell=None, finish=SHOES, goggles=False):
     head = Head(tailor)
     out = [head.dome('helmet', heights(1.692, 1.688, 1.655, 1.622, 1.606), cell=cell or PLAIN['camo'], finish=finish, flare=.05)]
     z = head.middle + head.long + .026
-    out.append(block('mount', [0, 1.722, z - .004], np.array([[1, 0, 0], [0, .94, .34], [0, -.34, .94]]), [.018, .018, .007], HEAD, edge=.003, cell=PLAIN['black'], finish=GEAR, detail=.6, levels=(0, 1)))
+    out.append(block('mount', [0, 1.722, z - .004], np.array([[1, 0, 0], [0, .94, .34], [0, -.34, .94]]), [.018, .018, .007], HEAD, edge=.003, cell=PLAIN['black'], finish=GEAR, detail=.6, levels=(0, 1, 2)))
     for sign, side in ((1, 'L'), (-1, 'R')):
         x = sign * (head.half + .031)
         axes = np.array([[0, 0, sign], [0, 1, 0], [sign, 0, 0]], float)
-        out.append(block('rail' + side, [x, 1.688, head.middle - .004], axes, [.046, .009, .005], HEAD, edge=.002, cell=PLAIN['black'], finish=GEAR, detail=.6, levels=(0, 1)))
+        out.append(block('rail' + side, [x, 1.688, head.middle - .004], axes, [.046, .009, .005], HEAD, edge=.002, cell=PLAIN['black'], finish=GEAR, detail=.6, levels=(0, 1, 2)))
         out.append(head.strap('chinstrap' + side, [[sign * .080, 1.655, .052], [sign * .074, 1.620, .054], [sign * .060, 1.580, .062], [sign * .036, 1.548, .084], [sign * .001, 1.532, .096]]))
     if goggles:
         a = np.linspace(-1.05, 1.05, 11)
@@ -254,7 +288,7 @@ def combat_helmet(tailor, *, cell=None, finish=SHOES, goggles=False):
         out.append(sheet('goggles', np.array(rows), HEAD, cell=PLAIN['glass'], finish=EYES_LIKE, detail=.9))
         b = np.linspace(.95, 2 * np.pi - .95, 19)
         path = np.stack([np.sin(b) * rx * 1.0, 1.727 - .012 * np.sin((b - .95) / (2 * np.pi - 1.9) * np.pi), head.middle + np.cos(b) * rz], 1)
-        out.append(ribbon('gogglestrap', path, np.stack([np.sin(b), 0 * b, np.cos(b)], 1), .026, .004, HEAD, cell=PLAIN['black'], finish=GEAR, detail=.6, levels=(0, 1)))
+        out.append(ribbon('gogglestrap', path, np.stack([np.sin(b), 0 * b, np.cos(b)], 1), .026, .004, HEAD, cell=PLAIN['black'], finish=GEAR, detail=.6, levels=(0, 1, 2)))
     return out
 
 
@@ -278,8 +312,8 @@ def fire_helmet(tailor, *, cell=None):
     out.append(sheet('brim', np.array(rows), HEAD, closed=True, cell=cell, finish=GEAR, detail=1.))
     z = head.middle + head.long + .036
     axes = np.array([[1, 0, 0], [0, .93, -.37], [0, .37, .93]])
-    out.append(block('shield', [0, 1.752, z + .004], axes, [.040, .044, .004], HEAD, edge=.003, cell=PLAIN['black'], finish=GEAR, detail=.8, levels=(0, 1)))
-    out.append(block('shieldtop', [0, 1.752, z + .009], axes, [.027, .030, .002], HEAD, edge=.002, cell=PLAIN['gold'], finish=GEAR, detail=.7, levels=(0, 1)))
+    out.append(block('shield', [0, 1.752, z + .004], axes, [.040, .044, .004], HEAD, edge=.003, cell=PLAIN['black'], finish=GEAR, detail=.8, levels=(0, 1, 2)))
+    out.append(block('shieldtop', [0, 1.752, z + .009], axes, [.027, .030, .002], HEAD, edge=.002, cell=PLAIN['gold'], finish=GEAR, detail=.7, levels=(0, 1, 2)))
     for sign, side in ((1, 'L'), (-1, 'R')):
         out.append(head.strap('chinstrap' + side, [[sign * .080, 1.690, .046], [sign * .078, 1.635, .052], [sign * .062, 1.580, .060], [sign * .036, 1.548, .084], [sign * .001, 1.532, .096]]))
     return out
@@ -306,7 +340,7 @@ def peaked_cap(tailor, *, cell=None):
     for f, y in ((.5, 1.686), (1, 1.668), (1, 1.664), (.5, 1.681), (0, 1.687)):
         rows.append(edge + np.stack([w[:, 0] * reach * f * .35, np.full(13, y), w[:, 2] * reach * f * 1.0 + reach * f * .1], 1))
     out.append(sheet('visor', np.array(rows), HEAD, cell=PLAIN['black'], finish=SHOES, detail=1.))
-    out.append(block('badge', [0, 1.738, head.middle + head.long + .030], np.array([[1, 0, 0], [0, .9, .43], [0, -.43, .9]]), [.014, .017, .003], HEAD, edge=.003, cell=PLAIN['gold'], finish=GEAR, detail=.6, levels=(0, 1)))
+    out.append(block('badge', [0, 1.738, head.middle + head.long + .030], np.array([[1, 0, 0], [0, .9, .43], [0, -.43, .9]]), [.014, .017, .003], HEAD, edge=.003, cell=PLAIN['gold'], finish=GEAR, detail=.6, levels=(0, 1, 2)))
     return out
 
 
@@ -319,7 +353,7 @@ def tank(tailor, back_z=None):
     path = np.array([middle + lean * d for d in (-.235, -.222, -.195, .165, .200, .222, .232, .262)])
     r = np.array([.030, .052, .070, .070, .056, .030, .016, .015])
     out = [tube('bottle', path, r, w, sides=14, up=(1, 0, 0), cell=PLAIN['yellow'], finish=GEAR, detail=.8),
-           block('frame', [0, 1.21, z - .012], np.eye(3), [.095, .185, .012], w, edge=.008, cell=PLAIN['black'], finish=GEAR, detail=.7, levels=(0, 1))]
+           block('frame', [0, 1.21, z - .012], np.eye(3), [.095, .185, .012], w, edge=.008, cell=PLAIN['black'], finish=GEAR, detail=.7, levels=(0, 1, 2))]
     for sign, side in ((1, 'L'), (-1, 'R')):
         a = np.linspace(-.65, np.pi - .30, 15)
         way = np.stack([0 * a, np.sin(a), np.cos(a)], 1)
@@ -329,7 +363,7 @@ def tank(tailor, back_z=None):
     hose = [np.array([-.045, 1.40, z - .03]), [-.10, 1.435, -.02], [-.095, 1.36, .115], [-.06, 1.24, .150], [-.055, 1.16, .150]]
     hose = tailor.solid.push(np.array(hose), .022)
     from loft import bezier
-    out.append(tube('hose', bezier(hose, 14), .009, tailor.follow(bezier(hose, 14)), sides=6, cell=PLAIN['rubber'], finish=GEAR, detail=.6, levels=(0, 1)))
+    out.append(tube('hose', bezier(hose, 14), .009, tailor.follow(bezier(hose, 14)), sides=6, cell=PLAIN['rubber'], finish=GEAR, detail=.6, levels=(0, 1, 2)))
     return out
 
 
@@ -339,11 +373,17 @@ def backpack(tailor, *, cell=None, finish=SHOES):
     cell = cell or VEST
     return [block('pack', [0, 1.235, z - .060], np.eye(3), [.125, .165, .058], w, edge=.026, cell=cell, finish=finish, detail=.9),
             block('packpocket', [0, 1.170, z - .124], np.eye(3), [.095, .080, .018], w, edge=.012, cell=cell, finish=finish, detail=.7),
-            block('packlid', [0, 1.385, z - .055], np.eye(3), [.108, .022, .050], w, edge=.016, cell=cell, finish=finish, detail=.7, levels=(0, 1))]
+            block('packlid', [0, 1.385, z - .055], np.eye(3), [.108, .022, .050], w, edge=.016, cell=cell, finish=finish, detail=.7, levels=(0, 1, 2))]
 
 
 def radio(tailor, *, x=.092, y=1.335):
     """A handset on the chest with its curly lead."""
     p = tailor.solid.cast(np.array([[x, y, .4]]), [0, 0, -1.], .014)[0]
     w = tailor.rigid(p)
-    return [block('handset', p, np.eye(3), [.017, .026, .012], w, edge=.005, cell=PLAIN['black'], finish=GEAR, detail=.6, levels=(0, 1))]
+    return [block('handset', p, np.eye(3), [.017, .026, .012], w, edge=.005, cell=PLAIN['black'], finish=GEAR, detail=.6, levels=(0, 1, 2))]
+
+
+def pictures(canvas, dark):
+    """The cells of CREWS: uniforms, vests, helmets, lettering, belts, packs."""
+    import gear_art
+    gear_art.pictures(canvas, dark)

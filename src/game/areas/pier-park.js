@@ -3,6 +3,7 @@ import {inscriptions} from '../labels.js'
 import {coaster} from './pier-coaster.js'
 import {helterSkelter,teacups} from './pier-attractions.js'
 import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,BULB,cosmetic,hull,strings,hut,bench,bin,fence,arch,flagpole} from './pier-kit.js'
+import {model,withCloseUp} from './pier-models.js'
 import {stall} from './pier-stalls.js'
 
 // The park behind the avenue: the wooden coaster, the small rides along a midway
@@ -22,6 +23,9 @@ function carousel(kit,x,z){
     for(const t of [-1,0,1])roof.push(cosmetic(part(...rim(a+t*TAU/36,6.6,4.36),.16,.16,.16,BULB,M.GLOW,ID,'ball')))
   }
   roof.push(part(0,7.55,0,2.4,1.1,2.4,TEAL,M.PLAIN,ID,'barrel'),part(0,8.7,0,2.8,1.4,2.8,SUN,M.PLAIN,ID,'cone'),part(0,9.8,0,.07,1.4,.07,WHITE,M.METAL,ID,'rod'),part(.4,10.2,0,.8,.45,.03,CORAL,M.PLAIN))
+  withCloseUp(base,[model('carouselBase',CORAL)])
+  withCloseUp(column,[model('carouselColumn',TEAL)])
+  withCloseUp(roof,[model('carouselRoof',CORAL)])
   const def=kit.structure({name:'Carousel',category:'structure',x,z,yaw:0,members:[
     {id:'base',parts:base,mass:12,on:[],hulls:[hull(0,.28,0,12.4,.56,7),hull(0,.28,0,7,.56,12.4)]},
     {id:'column',parts:column,mass:3,on:['base'],hulls:[hull(0,2.6,0,2.2,4.3,2.2)]},

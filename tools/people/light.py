@@ -34,6 +34,30 @@ def samples(points, tris, step):
     return face, a[face] * (1 - u - v) + b[face] * u + c[face] * v
 
 
+def fronts(at, own, depth):
+    """For every sample how far its own surface reaches to the front in the same
+    cell of the picture, and how far the foremost of all other surfaces does.
+    One sort instead of one picture per surface: a soldier has a hundred."""
+    order = np.argsort(at * (int(own.max()) + 1) + own, kind='stable')
+    cell, surface, far = at[order], own[order], depth[order]
+    new = np.r_[True, (cell[1:] != cell[:-1]) | (surface[1:] != surface[:-1])]
+    starts = np.nonzero(new)[0]
+    group = np.cumsum(new) - 1
+    reach = np.maximum.reduceat(far, starts)
+    # Runs of groups in one cell: the foremost, and the foremost without it.
+    place = cell[starts]
+    fresh = np.r_[True, place[1:] != place[:-1]]
+    first, run = np.nonzero(fresh)[0], np.cumsum(fresh) - 1
+    best = np.maximum.reduceat(reach, first)
+    leads = reach == best[run]
+    alone = np.add.reduceat(leads.astype(int), first)[run] == 1
+    second = np.maximum.reduceat(np.where(leads, np.float32(-1e9), reach), first)
+    other = np.where(leads & alone, second[run], best[run])
+    back = np.empty(len(at), int)
+    back[order] = group
+    return reach[back], other[back]
+
+
 def exposure(points, tris, layer=None, *, count=36, cell=.006, bias=.0025):
     """For every face the share of the sky it sees, and whether anything sees it.
 
@@ -42,7 +66,6 @@ def exposure(points, tris, layer=None, *, count=36, cell=.006, bias=.0025):
     under cloth for example, a gap of a millimetre is enough to be covered.
     """
     layer = np.zeros(len(tris), int) if layer is None else layer
-    layers = np.unique(layer)
     normal = np.cross(points[tris[:, 1]] - points[tris[:, 0]], points[tris[:, 2]] - points[tris[:, 0]])
     normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
     face, p = samples(points, tris, cell * .8)
@@ -63,11 +86,8 @@ def exposure(points, tris, layer=None, *, count=36, cell=.006, bias=.0025):
         facing = normal @ d
         slack = bias + cell * .6 * np.sqrt(1 / np.maximum(facing[face], .15) ** 2 - 1).clip(0, 3)
         open_ = facing[face] > .08
-        for k in layers:
-            mine = own == k
-            front = np.full(width * width, -1e9, np.float32)
-            np.maximum.at(front, at[mine], depth[mine])
-            open_ &= depth > front[at] - np.where(mine, slack, .0008)
+        same, others = fronts(at, own, depth)
+        open_ &= (depth > same - slack) & (depth > others - .0008)
         share = np.bincount(face, weights=open_, minlength=len(tris)) / np.maximum(np.bincount(face, minlength=len(tris)), 1)
         # Light comes from above rather than from the ground.
         weight = np.maximum(facing, 0) * (.62 + .38 * d[1])

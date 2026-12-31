@@ -32,7 +32,7 @@ function contents(stock,rng,n){
   return Array.from({length:n},()=>round?bit(.075,.075,.24,ROOM.PLASTIC,pick(rng,PACKS),1):bit(.1+.12*rng(),.06+.05*rng(),.16+.1*rng(),ROOM.PAINT,pick(rng,PACKS),1))
 }
 
-// The baked models of furniture-shapes.js that are too big to fly in one piece.
+// The baked models that are too big to fly in one piece.
 const MODELS={
   desk:(a,rng)=>[bit(.78,.03,.78,ROOM.VENEER,a.color),bit(.72,.03,.6,ROOM.VENEER,a.color,1),bit(.71,.05,.06,ROOM.PLASTIC,DARK),bit(.72,.03,.06,ROOM.PLASTIC,DARK),
     bit(1.1,.07,.14,ROOM.PLASTIC,DARK),...splinters(rng,4,a.color)],
@@ -47,6 +47,10 @@ const MODELS={
   tableLamp:()=>[bit(.2,.16,.2,ROOM.FABRIC,0xcdbb95,0,'drum')],
   globe:(a,rng)=>lumps(rng,4,.1,ROOM.PLASTIC,PORCELAIN,1),
   pendant:a=>[bit(.36,.18,.36,ROOM.STEEL,a.color,0,'drum')],
+  // What hangs on walls and at windows, see room-fittings.js.
+  curtains:a=>[bit(Math.min(.9,a.s.x),.05,.5,ROOM.FABRIC,a.color,0,'trim'),bit(a.s.x,.025,.025,ROOM.STEEL,CHROME)],
+  blind:a=>Array.from({length:4},(_,i)=>bit(a.s.x*(.5+.15*i),.012,.05,ROOM.PAINT,a.color,1)),
+  radiator:a=>[bit(a.s.x,.13,.5,ROOM.PAINT,a.color,1)],
   clothesRail:(a,rng)=>[bit(1.5,.03,.03,ROOM.STEEL,CHROME),...Array.from({length:5},()=>bit(.5,.05,.7,ROOM.FABRIC,pick(rng,PACKS),0,'trim'))],
   leaf:(a,rng)=>[bit(.3,.2,.3,ROOM.FABRIC,pick(rng,LEAVES),0,'rock')],
   rod:a=>[bit(a.s.y*.8,.03,.03,ROOM.VENEER,0x6b563f)]

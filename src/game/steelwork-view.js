@@ -1,4 +1,4 @@
-import {MAT,vec} from './common.js'
+import {MAT,quat,vec} from './common.js'
 import {Batch} from './batches.js'
 import {flat} from './steelwork-model.js'
 
@@ -8,16 +8,36 @@ import {flat} from './steelwork-model.js'
 const FINE=150,MARGIN=12   // metres
 const CLOSE=FINE*FINE,AWAY=(FINE+MARGIN)*(FINE+MARGIN)
 const draft=new Batch()
+// Metres between the distance at which a close-up comes and the one at which it goes.
+const PLAY=2
 const casts=a=>!flat(a)&&a.mat!==MAT.GLASS&&a.mat!==MAT.GLOW
 const coarse=a=>!a.fine&&!a.cosmetic
 
-function pack(s,keep){
+function pack(s,keep,closest){
   const batch=draft.reset()
   for(const m of s.members)if(m.standing){
-    batch.parts(keep?m.parts.filter(keep):m.parts,s.p,s.q)
+    const into=m.close&&closest?batch.close:batch
+    into.parts(keep?m.parts.filter(keep):m.parts,s.p,s.q)
     if(!keep&&m.marks)batch.parts(m.marks,s.p,s.q)
   }
   return batch
+}
+// Marks the members that stand near enough for their close-ups. True if one of them
+// has come near or gone away.
+const spot=vec(),off=vec(),turn=quat()
+function approach(s,eye,reach){
+  spot.copy(eye).sub(s.p).applyQuaternion(turn.copy(s.q).conjugate())
+  let changed=false
+  for(let i=0;i<s.members.length;i++){
+    const m=s.members[i],{p,s:size,q}=m.box
+    off.copy(spot).sub(p).applyQuaternion(turn.copy(q).conjugate())
+    const far=Math.hypot(Math.max(0,Math.abs(off.x)-size.x*.5),Math.max(0,Math.abs(off.y)-size.y*.5),Math.max(0,Math.abs(off.z)-size.z*.5))
+    const close=far<reach+(m.close?PLAY:0)
+    if(close===!!m.close)continue
+    m.close=close
+    changed=true
+  }
+  return changed
 }
 export class SteelView{
   constructor(list){
@@ -37,11 +57,14 @@ export class SteelView{
       const s=this.list[i],entry=s.view??=this.fresh(),{p}=s,dx=p.x-eye.x,dz=p.z-eye.z
       const d=Math.max(0,Math.sqrt(dx*dx+dz*dz)-s.radius),up=Math.max(0,eye.y-p.y-s.height)
       entry.distance=d*d+up*up
-      const near=entry.distance<(entry.near?AWAY:CLOSE)
-      if(entry.drawn===s.revision&&entry.near===near)continue
+      const near=entry.distance<(entry.near?AWAY:CLOSE),reach=scene.close??0
+      // Whoever has just left it takes its close-ups along.
+      const beside=entry.distance<(reach+PLAY)**2,moved=(beside||entry.beside)&&approach(s,eye,reach)
+      entry.beside=beside
+      if(entry.drawn===s.revision&&entry.near===near&&!moved)continue
       entry.near=near
       entry.drawn=s.revision
-      world.put(entry,pack(s,near?null:coarse))
+      world.put(entry,pack(s,near?null:coarse,true))
     }
   }
   // Called while the scene puts the casters that stand still in its shadow lists.

@@ -35,6 +35,14 @@ export const boss=[
     at('hull',14,17,-17,0,13,-2)+at('leg',25,4,-2,7,7,-8)+at('top',13,34,20,0,14,0)),
   film('front'),film('side'),film('rear'),film('hull',46),film('leg',46),film('top',46)
 ]
+// What somebody sees who walks between its feet.
+export const bossClose=[
+  make(0,56,0,still+'player.eye.set(4,1.7,-20);'),
+  see(at('foot',12.5,1.75,-14.5,7.6,.9,-8.4)+at('knee',15,2.4,-16,7.5,9.5,-7.5)+at('belly',3.4,1.7,-8.5,.4,11,1.5)+
+    at('bow',4.5,1.75,-19,.3,13,-6)+at('flank',17,1.75,3,2,13.4,1)+at('neck',7,12.5,-17,.6,13.4,-9)),
+  film('foot',50),film('knee',42),film('belly',72),film('bow',46),film('flank',44),film('neck',46),
+  film('bow',46,{look:'night',shot:'bow-night'}),film('foot',50,{look:'storm',shot:'foot-storm'})
+]
 const until=(done,most=600)=>`for(let i=0;i<${most}&&!(${done});i++)lab.tick(1);`
 // As somebody on the pavement sees it, on its way through a street.
 export const bossStreet=[

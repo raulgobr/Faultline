@@ -2,10 +2,11 @@ import {MAT as M} from '../common.js'
 import {ASPHALT,RUNWAY,ground,layers,pad} from './airport-ground.js'
 import {airliner,freighter,gateGuard,kite} from './airport-planes.js'
 import {hall,jetBridge,wings} from './airport-terminal.js'
-import {approachBar,blastFence,cargoShed,controlTower,fireStation,fuelTank,hangar,pipeRack,radarTower,windsock} from './airport-field.js'
+import {approachBar,blastFence,cargoShed,controlTower,fireStation,fuelTank,pipeRack,radarTower,windsock} from './airport-field.js'
+import {dock,hangar,spareEngine} from './airport-hangars.js'
 import {beltLoader,checkIn,cone,crashTender,floodMast,freight,fuelTruck,luggageTrain,powerCart,pusher,
   runwayBoard,seats,stairs,trolleys} from './airport-props.js'
-import {SIDES,quarter} from './airport-parts.js'
+import {SIDES,TEAL,quarter} from './airport-parts.js'
 import {carPark,forecourt,fences,garden,lodgings,welcome} from './airport-streets.js'
 
 // Breakwater Field, the airport across the south bridge. From north to south:
@@ -53,6 +54,10 @@ function field(kit){
   controlTower(kit,-52,593)
   hangar(kit,APRON_BAYS[0][0],588,{name:'HANGAR 1'})
   hangar(kit,APRON_BAYS[1][0],588,{name:'HANGAR 2'})
+  dock(kit,APRON_BAYS[0][0]+3,580,0)
+  spareEngine(kit,APRON_BAYS[0][0]-9,589,.35,0xd9552a)
+  spareEngine(kit,APRON_BAYS[1][0]+8,584,-.5,TEAL)
+  dock(kit,APRON_BAYS[1][0]-5,581,.12)
   hangar(kit,-157,590,{name:'FLYING CLUB',wide:27,bays:3,spring:5.6,rise:4,skin:0xb7c1b4,band:0xa3492f})
   fireStation(kit,-100,594)
   cargoShed(kit,196,592)

@@ -1,5 +1,5 @@
 import {vec,part,ID,MAT as M} from '../common.js'
-import {STONE,WHITE,PINE,GLASS,turned,wall,gable,slope,turnSlope} from './hills-carpentry.js'
+import {QUARTER,STONE,WHITE,PINE,turned,wall,gable,slope,turnSlope} from './hills-carpentry.js'
 import {FLOOR,letterBox,picket,hedge} from './hills-plots.js'
 
 // The solid houses: storeys, stairs and rooms come from the building system, so
@@ -13,7 +13,7 @@ export const bricks={
 }
 // A roof over nx by nz bays with its ridge along x.
 export function pitched(b,[clad,roof],rise=3.1){
-  const {w,d,nx}=b,look={clad,trim:WHITE,roof,ridge:roof,siding:M.BRICK},out=.55,parts=[],pitch=rise/(d/2)
+  const {w,d,nx}=b,look={clad,trim:WHITE,roof,ridge:roof,siding:M.BRICK,shingles:true,gable:'hillGableBrick'},out=.55,parts=[],pitch=rise/(d/2)
   for(let i=0;i<nx;i++){
     const x0=-w/2+i*BAY-(i?0:out),x1=-w/2+(i+1)*BAY+(i===nx-1?out:0)
     for(const back of [0,1]){
@@ -22,12 +22,12 @@ export function pitched(b,[clad,roof],rise=3.1){
       parts.push(...(back?turnSlope(sheet,2):sheet).parts)
     }
   }
-  for(const s of [-1,1])parts.push(...turned(gable(d,rise,look,0),s>0?1:3,s*(w/2-.1)),
-    part(s*(w/2+.03),rise*.42,0,.1,1.05,1.05,WHITE),part(s*(w/2+.07),rise*.42,0,.06,.85,.85,GLASS,M.GLASS))
+  // The gable has its round window with the ring of stone in the model.
+  for(const s of [-1,1])parts.push(...turned(gable(d,rise,look,0),s>0?1:3,s*(w/2-.1)))
   const at=vec(b.x,b.top,b.z)
   for(const a of parts)if(a.fine)a.cosmetic=true
   // A stack at the end of the ridge.
-  parts.push(part(-w*.24,rise+.35,-d*.12,1.0,2.6,.8,clad,M.BRICK),part(-w*.24,rise+1.72,-d*.12,1.2,.16,1.0,STONE,M.CONCRETE))
+  parts.push(part(-w*.24,rise-.1,-d*.12,.85,1.7,1.15,clad,M.BRICK),part(-w*.24,rise+1.35,-d*.12,.85,1.2,1.15,clad,M.BRICK,ID,'hillStack'))
   b.crown=parts.map(a=>({...a,p:a.p.clone().add(at)}))
   b.pitched=true
 }
@@ -42,7 +42,9 @@ export function villa(plot,{color='red',nx=3,nz=2,levels=2,u=0,back=9,garage=1,f
   for(const t of b.rows[0].tiles)for(const a of t.parts)if(a.mat>=M.FACADE&&a.mat<M.ROOF)a.param+=levels
   pitched(b,paint)
   const doorAt=(Math.min(2,nx-1)-(nx-1)/2)*BAY*(face?-1:1),gate=u+doorAt,edge=wide/2
-  porch(plot,gate,back,b)
+  attach(plot,b,gate,back-1.1,back+BAY/2,portico())
+  // Behind the house, at the end away from the drive.
+  attach(plot,b,u-garage*(nx-1)/2*BAY,back+d+1.2,back+d-BAY/2,sunroom(paint[0]),2)
   plot.ground(u,v,w+.7,d+.7,.3,STONE,M.PLAIN,.08)
   // The drive ends at a carport of timber beside the house.
   const drive=u+garage*(w/2+2.6)
@@ -51,17 +53,19 @@ export function villa(plot,{color='red',nx=3,nz=2,levels=2,u=0,back=9,garage=1,f
   letterBox(plot,drive-garage*2.2)
   const line=plot.walk+.35,gaps=[[gate-1,gate+1],[drive-1.9,drive+1.9]].sort((a,c)=>a[0]-c[0]),run=fence==='picket'?picket:hedge
   let start=-edge+.3
-  if(fence)for(const [a,c] of [...gaps,[edge-.3,edge]]){run(plot,start,a,{v:line});start=c}
+  if(fence)for(const [a,c] of [...gaps,[edge-.3,edge]]){run(plot,start,a,{v:line,gate:gate+1});start=c}
   return {b,x,z,u,v,W:w,D:d,drive,hand:garage,edge,gate}
 }
-// A porch belongs to the bay behind it and goes when the wall goes.
-function porch(plot,u,back,b){
-  const [x,z]=plot.at(u,back-1.1),parts=[part(0,.13,0,3.7,.26,2.2,STONE,M.CONCRETE),part(0,2.95,0,4.1,.18,2.6,WHITE),part(0,3.08,0,3.7,.12,2.3,b.shade)]
-  for(const s of [-1,1])parts.push(part(s*1.62,1.55,.85,.24,2.7,.24,WHITE,M.PLAIN,ID,'drum'))
-  const [bx,bz]=plot.at(u,back+BAY/2)
+// A portico with its balcony, or a glass room at the back, belongs to the bay
+// behind it and goes when that wall goes. `v` is the middle of the piece, `bay`
+// that of the bay, `k` turns it by quarters.
+function attach(plot,b,u,v,bay,parts,k=0){
+  const [x,z]=plot.at(u,v),[bx,bz]=plot.at(u,bay),q=plot.q.clone().multiply(QUARTER[k])
   const t=b.rows[0].tiles.find(a=>Math.abs(a.p.x-bx)<.1&&Math.abs(a.p.z-bz)<.1)
-  t.parts.push(...parts.map(a=>({...a,p:a.p.clone().applyQuaternion(plot.q).add(vec(x,FLOOR,z)),q:plot.q})))
+  t?.parts.push(...parts.map(a=>({...a,p:a.p.clone().applyQuaternion(q).add(vec(x,FLOOR,z)),q})))
 }
+const portico=()=>[part(0,1.55,0,3.7,3.1,2.2,WHITE,M.PLAIN,ID,'hillPortico')]
+const sunroom=clad=>[part(0,1.3,0,3.6,2.6,2.4,clad,M.BRICK,ID,'hillSunroom')]
 
 // The school: two buildings of the same brick with a covered way between them.
 export function school(kit,x,z){

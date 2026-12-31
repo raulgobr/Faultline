@@ -8,6 +8,12 @@ from scipy.sparse import coo_matrix, csr_matrix
 from scipy.spatial import cKDTree
 
 AS_PAINTED, SKIN, HAIR, COAT, TROUSERS, SHOES, EYES, GEAR = range(8)
+# Which colour a surface has is its finish, what it is made of is its kind. The
+# shader knows both. 0 is what the finish has been so far.
+KIND = dict(default=0, cotton=1, knit=2, denim=3, wool=4, nylon=5, leather=6, suede=7, rubber=8, plastic=9, metal=10, glass=11, satin=12, fleece=13,
+            canvas=14, tape=15, wet=16, lips=17, nail=18, stubble=19, cards=20, mesh=21, foam=22, screen=23, polished=24, painted=25, fur=26)
+# Levels of detail: 0 is the close-up, 1 to 3 are the three further away.
+ALL, CLOSE, FAR = (0, 1, 2, 3), (0,), (1, 2, 3)
 
 
 def triangles(quads):
@@ -39,8 +45,8 @@ def edges_of(tris):
 
 
 class Piece:
-    def __init__(self, name, points, tris, chart, weights, *, cell=None, finish=AS_PAINTED, period=0, detail=1., levels=(0, 1, 2),
-                 cut=None, normals=None, sharp=False, hide=True):
+    def __init__(self, name, points, tris, chart, weights, *, cell=None, finish=AS_PAINTED, period=0, detail=1., levels=ALL,
+                 cut=None, normals=None, sharp=False, hide=True, kind=0, exact=False, cutout=False):
         self.name = name
         self.points = np.asarray(points, float)
         self.tris = np.asarray(tris, int)
@@ -58,11 +64,20 @@ class Piece:
         self.sharp = sharp
         # False for parts that may never be removed because they are covered.
         self.hide = hide
+        # A number or a name of KIND.
+        self.kind = KIND[kind] if isinstance(kind, str) else kind
+        # Exact pieces are drawn as they were made: no point is taken
+        # away or moved, and `normals`, where given, stay. For cards and small
+        # parts that already have as few triangles as they can.
+        self.exact = exact or cutout
+        # Cards with holes (finish HAIR only). They shade nothing around them.
+        self.cutout = cutout
 
     def copy(self, **change):
         out = Piece(self.name, self.points.copy(), self.tris.copy(), self.chart.copy(), self.weights.copy(), cell=self.cell,
                     finish=self.finish, period=self.period, detail=self.detail.copy(), levels=self.levels,
-                    normals=None if self.normals is None else self.normals.copy(), sharp=self.sharp, hide=self.hide)
+                    normals=None if self.normals is None else self.normals.copy(), sharp=self.sharp, hide=self.hide,
+                    kind=self.kind, exact=self.exact, cutout=self.cutout)
         out.fold = self.fold.copy()
         for key, value in change.items():
             setattr(out, key, value)

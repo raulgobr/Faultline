@@ -1,4 +1,5 @@
 """Cloth: weave, seams, pockets and buttons, painted in the place of the chart.
+Every painter also makes a height in metres, from which the relief comes.
 
 s runs around, t runs along. On trunks s is 0 behind and .5 in front, t is 0 at
 1.50 m and 1 at the hem. On legs s is 0 inside, .25 in front, .5 outside. All
@@ -6,6 +7,7 @@ values are factors around 1 on neutral grey.
 """
 import numpy as np
 from PIL import Image, ImageDraw
+import atlas
 
 
 def smooth(x, a, b):
@@ -22,6 +24,7 @@ class Cloth:
         self.rng = np.random.default_rng(seed)
         self.value = np.ones(self.s.shape + (3,))
         self.shape = self.s.shape
+        self.height, self.rough = np.zeros(self.shape), np.zeros(self.shape)
 
     def times(self, factor):
         self.value *= factor if np.ndim(factor) == 3 else np.asarray(factor)[..., None]
@@ -55,19 +58,35 @@ class Cloth:
     def seam(self, points, *, closed=False, wide=1., width=.004, dark=.32, light=.12, stitch=0.):
         """A seam: a dark line, a light ridge beside it, perhaps a stitch."""
         d = self.distance(points, closed, wide)
-        self.times(1 - dark * np.exp(-(d / width) ** 2) + light * np.exp(-((d - width * 2.2) / width) ** 2))
+        self.times(1 - .62 * dark * np.exp(-(d / width) ** 2) + .5 * light * np.exp(-((d - width * 2.2) / width) ** 2))
+        self.height += .0042 * light * np.exp(-((d - width * 2.0) / (width * 1.3)) ** 2) - .0034 * dark * np.exp(-(d / width) ** 2)
+        # The thread pulls the cloth together in small steps.
+        along = np.sin((self.s * wide * .8 + self.t) * 230 + 2 * np.sin(self.t * 31))
+        self.height += .0011 * dark * along * np.exp(-((d - width * 2.4) / (width * 1.7)) ** 2)
         if stitch:
             dash = .5 + .5 * np.sign(np.sin((self.s * wide + self.t) * 420))
-            self.times(1 + stitch * np.exp(-((d - width * 2.6) / (width * .7)) ** 2) * dash)
+            ridge = np.exp(-((d - width * 2.6) / (width * .7)) ** 2) * dash
+            self.times(1 + stitch * ridge)
+            self.height += .0022 * stitch * ridge
         return self
+
+    def creased(self, folds, places, scale=.5, shade=22., narrow=.85):
+        """Folds of the close-up model again, finer, see folds.py. places: turn
+        and height of a pixel from s and t. Valleys get a little shade."""
+        s, t = self.s[::self.fine, ::self.fine], self.t[::self.fine, ::self.fine]
+        turn, y = places(s, t)
+        high = folds.at(turn, y, scale, narrow)
+        self.height += larger(high, self.fine)
+        return self.times(1 + np.clip(larger(high, self.fine) * shade, -.12, .05))
 
     def patch(self, points, *, wide=1., tone=.96, width=.004, dark=.34, lift=.10, stitch=0.):
         """A pocket: a field with a seam around it and shade below its edge."""
         inside = self.inside(points)
         self.times(np.where(inside, tone, 1))
         self.seam(points, closed=True, wide=wide, width=width, dark=dark, light=lift, stitch=stitch)
-        below = np.roll(inside, max(1, int(.012 * self.shape[0])), 0) & ~inside
-        return self.times(np.where(below, .82, 1))
+        self.height += np.where(inside, .0011, 0)
+        below = np.roll(inside, max(1, int(.008 * self.shape[0])), 0) & ~inside
+        return self.times(np.where(below, .88, 1))
 
     def inside(self, points):
         picture = Image.new('L', self.shape[::-1])
@@ -81,16 +100,25 @@ class Cloth:
         self.times(1 - .35 * smooth(d, size * 1.7, size * .9) * (self.t > t - size * .3))
         inside = smooth(d, size, size * .75)[..., None]
         self.value = self.value * (1 - inside) + tone * (1 + .25 * np.sin(np.arctan2(self.t - t, self.s - s)))[..., None] * inside
+        self.height += .0018 * inside[..., 0] * smooth(d, size * .25, size * .6)
         return self
 
     def rib(self, t0, t1, *, count=90, amount=.12):
         """Knitted edges: fine ribs along the cloth."""
         k = smooth(self.t, t0 - .004, t0 + .004) * smooth(self.t, t1 + .004, t1 - .004)
-        self.times(1 - amount * k * (.5 + .5 * np.sin(self.s * count * 2 * np.pi)))
-        return self.times(1 - .22 * np.exp(-((self.t - t0) / .006) ** 2))
+        wave = .5 + .5 * np.sin(self.s * count * 2 * np.pi)
+        self.times(1 - amount * .7 * k * wave)
+        self.height -= .0013 * k * wave + .0020 * np.exp(-((self.t - t0) / .006) ** 2)
+        return self.times(1 - .16 * np.exp(-((self.t - t0) / .006) ** 2))
 
     def result(self):
-        return self.value * .5
+        """Colour around .5, height in metres, roughness."""
+        return self.value * .5, self.height, self.rough
+
+
+def larger(picture, k):
+    from scipy.ndimage import zoom
+    return picture if k == 1 else zoom(picture, k, order=1, mode='nearest', grid_mode=True)
 
 
 def height(hem, top=1.50):
@@ -339,12 +367,12 @@ def webbing(cell):
     c.times(np.where(row < .55, 1.12, .84)).times(1 - .30 * np.exp(-((row - .55) / .06) ** 2) + .10 * np.exp(-(row / .08) ** 2))
     c.times(1 - .22 * np.exp(-((((c.s * 9) % 1) - .5) / .07) ** 2) * (row < .55))
     edge = np.minimum(np.minimum(t, 1 - t) * 1.1, np.minimum(c.s, 1 - c.s))
-    return c.times(1 - .38 * np.exp(-(edge / .025) ** 2)).result()
+    return c.times(1 - .38 * np.exp(-(edge / .025) ** 2)).result()[0]
 
 
 def belt(cell):
     c = Cloth(cell, seed=62).noise((4, 60), .05)
-    return c.result() * .32
+    return c.result()[0] * .32
 
 
 def stripes(cell):
@@ -394,8 +422,14 @@ def lettering(cell, word, ink, ground, scale=4):
     return (np.array(ground) * (1 - mask) + np.array(ink) * mask) * noise
 
 
-TOPS = dict(suit=suit, coat=coat, hoodie=hoodie, jacket=jacket, shirt=shirt, tee=plain, work=work, dress=printed, camo=camo_top)
-LEGS = dict(jeans=jeans, suit=suit_legs, camo=camo_legs, work=work_legs)
-SLEEVES = dict(suit=sleeve, knit=knit_sleeve, camo=camo_sleeve, work=work_sleeve)
-SHOE = dict(leather=leather, sneaker=sneaker, boot=boot)
+TOPS = dict(suit=suit, coat=coat, hoodie=hoodie, jacket=jacket, shirt=shirt, tee=plain, dress=printed, knit=hoodie, puffer=jacket, denim=jacket)
+LEGS = dict(jeans=jeans, suit=suit_legs, chino=suit_legs, knit=suit_legs)
+SLEEVES = dict(suit=sleeve, knit=knit_sleeve, plain=sleeve, puffer=sleeve)
+SHOE = dict(leather=leather, sneaker=sneaker, boot=boot, heel=leather)
 WORDS = dict(police=('POLICE', (.88, .88, .86), (.07, .075, .09)), fire=('FIRE', (.90, .86, .20), (.10, .09, .08)), medic=('MEDIC', (.92, .92, .92), (.10, .16, .30)))
+
+
+def pictures(canvas, dark):
+    """The cells of CLOTHES are painted in textile.py."""
+    import textile
+    textile.pictures(canvas, dark)

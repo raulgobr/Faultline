@@ -9,6 +9,7 @@ struct Site{
   bool brick;      // apartment house, also on its shop floor
   float level;     // storey, 0 at the street
   bool plain;      // street storey with the windows of the storeys above
+  bool hall;       // wall behind a street door: shows a hall until the house opens
   float lot;       // building number
   float bay;       // room address: 36 per building
   vec4 luck;       // four random numbers of the building
@@ -20,6 +21,7 @@ struct Site{
   vec2 h;          // half a pixel, in bays and storeys
   float damage;    // 0, or the edge that took the shock: left, right, bottom, top
   bool released;   // part of a falling section, without power
+  bool close;      // has real relief instead of a drawn one, see facade-close.js
 };
 struct Layout{
   float count;     // openings across a bay
@@ -70,6 +72,19 @@ Site facadeSite(){
   a.metres=a.released||mover>.5?local.xy+vec2(a.bay,a.level)*vec2(5.2,4.):vec2(dot(w,a.along),w.y);
   a.h=max(.5*vec2(length(vec2(dFdx(uv.x),dFdy(uv.x))),length(vec2(dFdx(uv.y),dFdy(uv.y)))),vec2(1e-4));
   a.damage=floor(mod(part,1024.)/128.);
+  // Marks of a close-up, see CLOSE_UP in close-bays.js. Glass and metal towers
+  // and the shops paint theirs like the flat panels.
+  a.close=a.damage>5.5&&(a.level>.5||a.plain)&&(a.family==BRICKWORK||a.family==STONE||a.family==DECO);
+  // At the street RIGHT_HALF is the wall behind a door, see doorway() in portal.js.
+  a.hall=a.damage>6.5&&a.level<.5&&!a.plain;
+  if(a.damage>5.5)a.damage=0.;
+  if(a.close&&face.z>-.8){
+    // The surfaces of a relief turn every way, the facade does not.
+    vec3 front=cross(a.along,vec3(0.,1.,0.));
+    a.up=vec3(0.,1.,0.);
+    a.ray=vec3(-dot(V,a.along),-V.y,max(dot(V,front),.02));
+    a.light=vec3(dot(sun,a.along),sun.y,dot(sun,front));
+  }
   return a;
 }
 
@@ -77,14 +92,22 @@ Site facadeSite(){
 vec3 glassTint(float strength){
   return mix(vec3(1.),base/max(max(base.r,base.g),max(base.b,.01)),strength);
 }
-Layout facadeLayout(Site a){
+// Homes, stone and deco have openings of one size, which the models in
+// tools/models/masonry.mjs share.
+Layout drawnLayout(Site a){
   vec4 r=a.luck;
-  if(a.family==BRICKWORK)return Layout(2.,.56+.12*r.x,.69,3.46,.2,false,.07,r.y<.55?1.:2.,.022,2.02,.075,.007,vec3(.66,.69,.67));
+  if(a.family==BRICKWORK)return Layout(2.,.62,.69,3.46,.2,false,.07,r.y<.55?1.:2.,.022,2.02,.075,.007,vec3(.66,.69,.67));
   if(a.family==GRID)return Layout(2.,.24+.1*r.x,.68+.42*r.y,3.3,.4+.12*r.z,false,.05,2.,.03,0.,.1,.005,vec3(.4,.42,.41));
-  if(a.family==STONE)return Layout(2.,.45+.17*r.x,.8,3.02+.2*r.y,.24+.09*r.z,false,.055,2.,.03,2.46,.085,.006,vec3(.58,.61,.6));
+  if(a.family==STONE)return Layout(2.,.53,.8,3.12,.28,false,.055,2.,.03,2.46,.085,.006,vec3(.58,.61,.6));
   if(a.family==PIERS)return Layout(r.x<.55?2.:4.,r.x<.55?.3:.17,.74,3.1,.3,true,.045,r.x<.55?2.:1.,.028,0.,.11+.05*r.z,.006,vec3(.34,.33,.31));
-  if(a.family==DECO)return Layout(2.,.4+.08*r.x,.92,3.2,.3,true,.05,2.,.055,2.55,.08,.006,vec3(.58,.6,.57));
+  if(a.family==DECO)return Layout(2.,.44,.92,3.2,.3,true,.05,2.,.055,2.55,.08,.006,vec3(.58,.6,.57));
   if(a.family==STEEL)return Layout(4.,.055,.42,3.04,.17,true,.04,1.,.02,0.,.1+.05*r.z,.007,vec3(.36,.36,.36)*glassTint(.3));
   return Layout(r.x<.5?3.:4.,.032,r.y<.55?.05:.78,3.14,.075,true,.032,1.,.02,0.,.14+.11*r.z,.0085,vec3(.46,.49,.5)*glassTint(.35));
+}
+// A close-up has its glass at the real depth and its frames as geometry.
+Layout facadeLayout(Site a){
+  Layout l=drawnLayout(a);
+  if(a.close&&face.z>-.8){l.recess=.001;l.frame=.001;l.bar=0.;l.rail=0.;}
+  return l;
 }
 `

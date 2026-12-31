@@ -1,8 +1,11 @@
-import {vec,rot,part,ID,MAT as M,link} from './common.js'
+import {vec,rot,part,ID,MAT as M} from './common.js'
 import {coach} from './automotive-coach.js'
-import {wheelParts} from './automotive-wheels.js'
+import {rimsOf,wheelParts} from './automotive-wheels.js'
 import {tankerStyle} from './automotive-truck.js'
+import {taxiKit} from './automotive-taxi.js'
 import {armyStyle,lorryStyle} from './automotive-lorry.js'
+
+export {cabin} from './cabin-parts.js'
 
 // Part lists for the road vehicles. A car is about thirty instances of large
 // shared meshes: painted shell, black trim, cage, glass, lamps and wheels.
@@ -10,48 +13,9 @@ export const PAINT=[0xebe4da,0xbfbfc1,0x444955,0x41586e,0x873230,0xcacccd,0x1b25
 export const RUBBER=0x15181e,STEEL=0x9c9d9a,DARK=0x272f39
 export const reverse=rot(0,Math.PI)
 // Painted and numbered panels are filled in for each car.
-export const paintSlot=-1,loadSlot=-2,plateSlot=36,taxiSlot=34
+export const paintSlot=-1,loadSlot=-2,plateSlot=36
 const LOADS=[0x9a5a34,0x36506b,0x744036,0x3a6865,0x80837e,0x9b9785,0x5f4335,0x43594a,0x87683a,0x4f5e6e]
 const TRIM=0x14171b
-
-// Close views of a moving car see the cabin at its physical depth behind
-// the tinted glass. Reuse the same offscreen pass as occupied windows.
-export function cabin(serial,style,driver){
-  const {base,seat:{head,x:side,z:shift,dash,width}}=style
-  const inside=[]
-  const item=(x,y,z,w,h,d,c,shape='box',q=ID)=>inside.push(part(x,y-base,z+shift,w,h,d,c,0,q,shape))
-  for(const x of [-side,side]){
-    item(x,head-.267,.211,.471,.503,.133,0x2a2b31,'trim',rot(.107))
-    item(x,head,.239,.278,.212,.118,0x343338,'trim')
-    if(!style.cargo)item(x,head-.062,1.091,.258,.172,.12,0x303136,'trim')
-  }
-  item(0,head+.09,-.42,.251,.071,.043,0x171b23,'trim')
-  item(0,dash,-.87,width,.134,.42,0x26282a)
-  item(-side,dash+.004,-.51,.364,.36,.25,0x1b1b1d,'ring',rot(-.39))
-  if(driver){
-    const {skin,coat}=driver,start=inside.length
-    item(-side,head-.49,-.082,.4,.6,.25,coat,'tee',reverse)
-    for(const [shape,color] of [['face',skin],['hairCrop',0x302725],['features',0x2b211f]])
-      item(-side,head,-.132,.168,.262,.21,color,shape,reverse)
-    const limb=(from,to,w,c,shape,cap)=>{
-      const a=link(to,from,w,c,0,shape)
-      a.s.y+=cap*w
-      inside.push(a)
-      return a
-    }
-    for(const s of [-1,1]){
-      const shoulder=vec(-side+s*.185,head-.25-base,shift-.086)
-      const elbow=vec(-side+s*.235,head-.43-base,shift-.29)
-      const hand=vec(-side+s*.156,dash+.087-base,shift-.5)
-      limb(shoulder,elbow,.112,coat,'thigh',.706)
-      const lower=limb(elbow,hand,.08,coat,'shin',.833)
-      inside.push(part(hand.x,hand.y,hand.z-.05,.07,.18,.1,skin,0,lower.q.clone(),s<0?'handRight':'handLeft'))
-    }
-    for(let i=start;i<inside.length;i++)inside[i].rider=true
-  }
-  for(const a of inside){a.cabin=15000+serial;a.param=1}
-  return inside
-}
 
 // Collects the panels of one style. The tables hold indices into the same
 // ordered set, so every level of detail follows the actual damage.
@@ -78,12 +42,13 @@ export class StyleSheet{
     this.trim.push(Object.assign(a,flags))
     return a
   }
-  wheel(x,y,z,r,width,{steered=z<0,...look}={}){
+  wheel(x,y,z,r,width,{steered=z<0,rims,...look}={}){
     const {tyre,barrel,disc,mount}=wheelParts(x,y,z,r,width,look)
-    this.piece(tyre,{far:'tyreFar',low:'rod',road:true,rolling:true,mount})
+    this.piece(tyre,{far:'tyreFar',low:'rod',road:true,rolling:true,turning:true,mount})
     this.piece(barrel,{far:'rimFar',rolling:true,mount})
     this.detail(disc,{rolling:true,spoke:true,thin:true})
-    this.spokes.push({spoke:disc,angle:x*2+z})
+    if(rims)disc.rims=rims.map(([shape,color])=>[shape+(x>0?'R':'L'),color])
+    this.spokes.push({spoke:disc,tyre,angle:x*2+z})
     if(steered)this.steering.push({x,z,parts:[tyre,barrel,disc]})
     this.roll=r
   }
@@ -95,7 +60,7 @@ export class StyleSheet{
       outline:this.outline.map(index),road:this.road.map(index),lights:this.lights.map(index),
       steering:this.steering.map(({x,z,parts})=>({x,z,indices:parts.map(index),
         core:parts.filter(a=>this.pieces.includes(a)).map(index)})),
-      spokes:this.spokes.map(({spoke,angle})=>({i:index(spoke),angle})),
+      spokes:this.spokes.map(({spoke,tyre,angle})=>({i:index(spoke),tyre:index(tyre),angle})),
       upgrades:this.upgrades.map(({item,near,far})=>({i:index(item),near,far}))}
   }
 }
@@ -123,7 +88,7 @@ function carStyle(kind,model){
     sheet.piece(a,{low:'lamp',road:true})
     if(piece==='Stop')sheet.lights.push(a)
   }
-  for(const h of spec.hubs)for(const side of [-1,1])sheet.wheel(side*spec.track,h.y,h.z,h.r,spec.tyre,{rim:spec.rim/2/h.r,...spec.wheel})
+  for(const h of spec.hubs)for(const side of [-1,1])sheet.wheel(side*spec.track,h.y,h.z,h.r,spec.tyre,{rim:spec.rim/2/h.r,rims:rimsOf[kind],...spec.wheel})
   sheet.detail(mesh('Seals',TRIM,M.PLAIN),{thin:true,frame:true})
   // Polished trim wears the paint material, because only that one can bend.
   sheet.detail(mesh('Bright',0xc9ccce,M.CAB),{coachwork:true,thin:true})
@@ -137,21 +102,10 @@ function carStyle(kind,model){
     sheet.detail(part(0,y,z,.33,.155,.014,0xf0c478,0,ID,'trim'))
     sign(0,y-.004,z+dir*.0085,.29,.074,plateSlot,0x1d2631,dir===1?ID:reverse)
   }
-  if(taxi)taxiKit(sheet,spec,body,sign)
+  if(taxi)taxiKit(sheet)
   const {s,hulls,mass}=spec.physics
-  return sheet.finish(s[1]/2,s,hulls.map(h=>hull(...h)),{mass,seat:spec.seat,cargo:spec.cargo,
+  return sheet.finish(s[1]/2,s,hulls.map(h=>hull(...h)),{mass,seat:spec.seat,cargo:spec.cargo,inside:name,kit:taxi?'cabKit':undefined,
     caster:Object.assign(mesh('Cast',0,M.CAB),{coachwork:true})})
-}
-
-function taxiKit(sheet,spec,body,sign){
-  const z=.16,top=body.roof([body.house.find(['z',z])][0],0)[1]
-  sheet.piece(part(0,top+.035,z,.78,.05,.24,0x202326,0,ID,'trim'))
-  sheet.piece(part(0,top+.135,z,.74,.15,.2,0xffc34a,M.GLOW,ID,'trim'),{outline:true})
-  for(const dir of [-1,1]){
-    sign(0,top+.134,z+dir*.103,.52,.12,taxiSlot,0x161b1f,dir>0?ID:reverse)
-    sheet.detail(part(dir*.902,.75,.12,.02,.085,1.9,0x1b1916,M.STRIPE))
-    sign(dir*.914,.6,-.27,.56,.13,taxiSlot,0x161b1f,rot(0,dir*Math.PI/2))
-  }
 }
 
 export const models={car:'saloon',cab:'saloon',suv:'suv',hatch:'hatch',van:'van'}
@@ -170,6 +124,10 @@ export function panel(a,paint,serial){
   const piece={...a,p:a.p.clone(),s:a.s.clone()}
   if(a.color===paintSlot)piece.color=paint
   else if(a.color===loadSlot)piece.color=LOADS[serial%LOADS.length]
+  // Neighbouring numbers are cars of another kind, so mix them first.
+  else if(a.rims)[piece.shape,piece.color]=a.rims[(serial*7>>2)%a.rims.length]
+  // Lorries of one kind carry different loads.
+  if(a.variants)piece.shape=a.variants[serial%a.variants.length]
   if(a.cabin)piece.cabin=15000+serial
   if(a.mat===M.SIGN&&a.param===plateSlot)piece.param+=serial%12
   return piece

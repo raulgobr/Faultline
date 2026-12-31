@@ -146,24 +146,9 @@ void craterSurface(inout Surface s){
 `
 
 const lawn=`
-// Blades within reach are found by walking the view ray down through them.
-// Farther away the photograph takes over, then only its colours.
-float blades(vec2 p,vec2 walk,out float tip,out vec2 lean,out float tint_){
-  const int STEPS=11;
-  tip=0.;lean=vec2(0.);tint_=.5;
-  for(int i=0;i<STEPS;i++){
-    float h=1.-(float(i)+.5)/float(STEPS);
-    vec2 q=(p+walk*h)/.0115,cell=floor(q);
-    vec4 r=hash42(cell);
-    vec2 bend=(r.xy-.5)*1.5,at=q-cell-.5-(r.zw-.5)*.35-bend*h*h*.6;
-    float tall=.42+.58*r.w;
-    if(h<tall&&length(at)<.42*(1.-.75*h/tall)){
-      tip=h/tall;lean=bend;tint_=r.z;
-      return h;
-    }
-  }
-  return 0.;
-}
+// The ground of a lawn. The blades near the eye are real, see greens.js: under
+// them lies a dark felt of old grass. Farther away the photograph takes over,
+// then only its colours.
 void turfSurface(inout Surface s){
   vec2 p=w.xz;
   vec4 d=spread(p);
@@ -174,11 +159,9 @@ void turfSurface(inout Surface s){
     return;
   }
   float px=max(length(d.xy),length(d.zw));
-  vec4 broad=texture(turbulence,mat2(.031,.012,-.012,.031)*p),mid=texture(turbulence,mat2(.17,-.09,.09,.17)*p),fine=texture(turbulence,p*1.1);
+  vec4 broad=texture(turbulence,BROAD*p),mid=texture(turbulence,MID*p),fine=texture(turbulence,p*1.1);
   Grain g=grain(GRASS,p,1.4,1.7,d);
-  vec3 lush=vec3(.052,.092,.021),dry=vec3(.115,.112,.042);
-  float thirst=smoothstep(.42,.72,broad.r*.55+mid.g*.45);
-  vec3 tone=mix(lush,dry,thirst*.75)*(1.+.5*(broad.g-.5)+.4*(mid.r-.5));
+  vec3 tone=turfTone(p,broad,mid).rgb;
   s.albedo=tone*mix(vec3(1.),g.tone,.9);
   s.rough=.86;
   s.ao=clamp(.45+.6*luma(g.tone),.4,1.);
@@ -186,21 +169,11 @@ void turfSurface(inout Surface s){
 
   // Trodden edges and bare patches
   vec2 e=.5*size.xz-abs(local.xz);
-  float bare=smoothstep(.62,.72,broad.b*.5+mid.b*.4+fine.g*.1+.3*(1.-smoothstep(0.,.35,min(e.x,e.y))));
+  float bare=turfBare(broad,mid,fine.g+1.1*(1.-smoothstep(0.,.18,min(e.x,e.y))));
   Grain earth=still(SOIL,p,1.3,d);
-  float close=(1.-smoothstep(.0025,.0075,px))*(quality>.5?1.:0.);
-  if(close>0.){
-    float tip,shade;
-    vec2 lean;
-    vec2 walk=V.xz/max(V.y,.16)*.062;
-    float h=blades(p,walk,tip,lean,shade);
-    vec3 blade=tone*mix(vec3(.75,.8,.6),vec3(1.55,1.5,1.2),shade)*mix(.3,1.6,tip);
-    blade=mix(blade,vec3(.21,.185,.085),step(.9,shade)*.7);
-    if(h<=0.)blade=vec3(.03,.026,.016);
-    s.albedo=mix(s.albedo,blade,close);
-    s.ao=mix(s.ao,mix(.3,1.,h),close);
-    slope=mix(slope,lean*.8,close*step(.001,h));
-  }
+  float under=1.-smoothstep(3.,quality>1.5?17.:quality>.5?12.:8.,dist);
+  s.albedo*=mix(vec3(1.),vec3(.62,.60,.66),under);
+  s.ao*=mix(1.,.72,under);
   s.albedo=mix(s.albedo,vec3(.105,.08,.053)*earth.tone,bare);
   slope=mix(slope,earth.slope,bare);
   vec4 leaf=litter(p,.1*smoothstep(.45,.65,mid.a),px);

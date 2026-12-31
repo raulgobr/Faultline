@@ -60,6 +60,15 @@ const setup=`(async()=>{
 const take=(x,z,yaw)=>({eval:`(run.take(${x},${z},${yaw}),1)`})
 const go=(seconds,keys='',yaw=null,pitch=null)=>({eval:`run.drive(${seconds},${JSON.stringify(keys.split(' ').filter(Boolean))},${yaw},${pitch})`})
 const {PI}=Math
+// The colours of a wreck, as damage() in response-losses.js sets them, without
+// the fire and smoke that would hide them.
+const burnt={eval:`(()=>{
+  for(const a of run.tank.full){
+    a.color=((a.color&0xfcfcfc)>>>2)+0x110d09
+    if(a.mat===7)a.mat=0
+  }
+  return 'burnt'
+})()`}
 export const tank=[
   {eval:setup},{tick:60},
   still('post-street',[27,1.9,60],[28,1.3,78],62),
@@ -72,7 +81,8 @@ export const tank=[
   go(1.2,'KeyW',.9,.02),chase('open-3-glance'),
   go(1.4,'',.2,-.42),chase('open-4-down'),
   go(1.2,'',.2,.4),chase('open-5-up'),
-  go(1.6,'',0,.05),go(.05,'Fire'),chase('open-6-fire'),go(.35),chase('open-7-hit')
+  go(1.6,'',0,.05),go(.05,'Fire'),chase('open-6-fire'),go(.35),chase('open-7-hit'),
+  burnt,near('open-8-burnt','front')
 ]
 // Close to a front, through a shop, and right through the rooms of a tower.
 export const tankNarrow=[

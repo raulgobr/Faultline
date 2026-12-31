@@ -227,7 +227,7 @@ test('every tool has its slot, and the page tells the new keys and its version',
   for(const text of ['O Missions','I Upgrades','U Disasters','0 Demolition charges','Z Fly'])assert.ok(news.includes(text),text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
-  assert.equal(version,'0.12.0')
+  assert.equal(version,'0.13.0')
   assert.ok(lock.version===version&&lock.packages[''].version===version)
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
 })

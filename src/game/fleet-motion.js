@@ -3,6 +3,7 @@ import {TAU,UP,clamp,quat,vec} from './common.js'
 import {WATER} from './world.js'
 import {berthAt,courseAt,craftParts,vessels} from './boats.js'
 import {HULLS,hullBlocks} from './hull-mesh.js'
+import {ferryTip} from './ferry-model.js'
 import {advanceFlotsam} from './flotsam.js'
 import {inView} from './spawn-sight.js'
 
@@ -14,8 +15,10 @@ import {inView} from './spawn-sight.js'
 //   sinks  seconds from giving up to the last mast
 //   deck   height above the water, tall  height of the mast
 //   heel, dive  final list and final angle of the keel, in radians
+//   closer  how much farther off than others it is drawn as a close-up: whoever
+//           steers a ferry looks at it from fifty metres behind
 export const crafts={
-  ferry:{name:'Harbor ferry',hp:100,points:3000,mass:640,size:[42.4,6,10.8],deck:2.6,tall:15,sinks:21,heel:.2,dive:.3,stop:6,roll:1.4},
+  ferry:{name:'Harbor ferry',hp:100,points:3000,mass:640,size:[42.4,6,10.8],deck:2.6,tall:15,sinks:21,heel:.2,dive:.3,stop:6,roll:1.4,closer:1.5},
   launch:{name:'Harbor launch',hp:34,points:900,mass:38,size:[18.2,3,4.9],deck:1.4,tall:7.2,sinks:11,heel:.42,dive:.75,stop:3,roll:2.4},
   tug:{name:'Tugboat',hp:62,points:1600,mass:260,size:[20.3,5,7.4],deck:2.3,tall:11.4,sinks:14,heel:.34,dive:.5,stop:5,roll:1.7},
   barge:{name:'Stone barge',hp:70,points:700,mass:520,size:[38,3.6,10.4],deck:2.3,tall:4,sinks:18,heel:.2,dive:.22,stop:9,roll:1.2},
@@ -41,10 +44,11 @@ export const ramp=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const plan=[[.4,.94],[.7,.75],[.9,.47]]
 export function hullBoxes(parts){
   const out=[]
-  for(const {p,s,q,solid,shape,hull} of parts){
+  for(const {p,s,q,solid,shape,hull,oval} of parts){
     if(!solid)continue
     if(hull&&HULLS[shape])out.push(...hullBlocks({p,q,s,shape}))
-    else if(shape!=='drum'||!hull)out.push({p,q,s})
+    else if(shape==='ferryEnd')out.push(...ferryTip({p,q,s}))
+    else if(!oval&&(shape!=='drum'||!hull))out.push({p,q,s})
     else for(const [l,b] of plan)out.push({p,q,s:vec(s.x*l,s.y,s.z*b)})
   }
   return out

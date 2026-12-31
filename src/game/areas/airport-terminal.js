@@ -2,6 +2,7 @@ import {MAT as M,ID,part,rot,vec} from '../common.js'
 import {ARCH,archAt} from './airport-mesh.js'
 import {AMBER,BLACK,CHALK,FLOOR,GALV,SAFETY,SIDES,SILVER,STEEL,STONE,TEAL,WHITE,YELLOW,
   hull,lamp,member,piece,quarter,rod,trim,tyre} from './airport-parts.js'
+import {rich} from './airport-rich.js'
 
 // The passenger building: a glass hall under five vaults, between two wings of
 // shops and waiting rooms. The hall is a structure. Each length of vault rests
@@ -26,20 +27,20 @@ export function archHulls(x,z,wide,spring,rise,long,edge=ARCH,thick=.5,n=5){
 function vault(i,k){
   const x=middle(i),z=LENGTHS[k]
   return member('r'+i+k,13,170,[
-    piece('fieldVault',WHITE,M.PLAIN,{x,y:SPRING,z,kx:W-.06,ky:RISE,kz:LONG-.04}),
-    trim(piece('fieldVault',TIMBER,M.WOOD,{x,y:SPRING-.07,z,kx:W-.5,ky:RISE,kz:LONG-.3})),
+    piece('hallRoof',WHITE,M.PLAIN,{x,y:SPRING,z,kx:W-.06,ky:RISE,kz:LONG-.04}),
+    trim(piece('hallCeiling',TIMBER,M.WOOD,{x,y:SPRING-.07,z,kx:W-.5,ky:RISE,kz:LONG-.3})),
     // Two lines of light run along the ceiling.
     ...SIDES.map(s=>lamp(x+s*2.6,crownOf(.21)-.13,z,.22,.08,LONG-1.6,AMBER))
   ],['c'+i+k,'c'+(i+1)+k],{needs:2,joint:'weld',hulls:archHulls(x,z,W,SPRING,RISE,LONG-.05)})
 }
 function column(i,k){
   const x=valley(i),z=LENGTHS[k],fork=5.1
-  return member('c'+i+k,2.6,120,[
+  return member('c'+i+k,2.6,120,rich('hallColumn',[
     part(x,.32,z,1.05,.64,1.05,STONE,M.CONCRETE,ID,'drum'),part(x,fork*.5,z,.46,fork,.46,WHITE,M.PLAIN,ID,'drum'),
     ...SIDES.map(s=>rod([x,fork-.1,z],[x,SPRING+.05,z+s*4.3],.3,WHITE,M.PLAIN)),
     // The gutter between two vaults is a beam, with the rain pipe beside the column.
     part(x,SPRING+.12,z,.62,.5,LONG-.04,FRAME,M.METAL),part(x+.31,SPRING*.5,z+.1,.12,SPRING,.12,GALV,M.METAL,ID,'rod')
-  ],[],{hulls:[hull(x,SPRING*.5,z,.55,SPRING,.55),hull(x,SPRING+.1,z,.62,.5,LONG-.05)]})
+  ],{x,z}),[],{hulls:[hull(x,SPRING*.5,z,.55,SPRING,.55),hull(x,SPRING+.1,z,.62,.5,LONG-.05)]})
 }
 // A wall of glass in one bay, up to the arch. `door` leaves a way through.
 function glazing(id,i,z,door,out){
@@ -62,15 +63,15 @@ function glazing(id,i,z,door,out){
   }
   for(const y of [.14,2.95,5.45,SPRING])for(const [a,b] of y<head&&door?[[-half+.3,-gap],[gap,half-.3]]:[[-half+.3,half-.3]])
     parts.push(part(x+(a+b)*.5,y,z,b-a,.1,.2,FRAME,M.METAL))
-  return member(id+i,1.9,55,parts,[],{hulls,brittle:true})
+  return member(id+i,1.9,55,rich(door?'hallDoor':'hallFront',parts,{x,z,q:rot(0,out>0?Math.PI:0)}),[],{hulls,brittle:true})
 }
 // The upper floor along the back wall leads to the gates.
 function gallery(i){
   const x=middle(i),z=12.6,y=3.72,deep=5.4
-  return member('g'+i,5.5,130,[part(x,y,z,W-.02,.34,deep,STONE,M.CONCRETE),trim(part(x,y+.19,z,W-.04,.05,deep-.1,0x8d5a36,M.WOOD)),
+  return member('g'+i,5.5,130,rich('hallGallery',[part(x,y,z,W-.02,.34,deep,STONE,M.CONCRETE),trim(part(x,y+.19,z,W-.04,.05,deep-.1,0x8d5a36,M.WOOD)),
     part(x,y+.62,z-deep*.5+.08,W-.04,.92,.05,CLEAR,M.GLASS),part(x,y+1.1,z-deep*.5+.08,W-.02,.07,.09,SILVER,M.METAL),
     ...SIDES.flatMap(s=>[part(x+s*4.1,y*.5-.1,z-1.7,.34,y-.1,.34,WHITE,M.PLAIN,ID,'drum')]),
-    lamp(x,y-.2,z-.6,5.6,.05,.2,AMBER)],[],
+    lamp(x,y-.2,z-.6,5.6,.05,.2,AMBER)],{x,z}),[],
   {hulls:[hull(x,y,z,W-.02,.4,deep),hull(x,y+.66,z-deep*.5+.08,W-.02,.92,.12),...SIDES.map(s=>hull(x+s*4.1,y*.5-.1,z-1.7,.34,y-.1,.34))]})
 }
 // Letters that stand free on the edge of the roof.
@@ -79,19 +80,19 @@ function gallery(i){
 const CORAL=0xff7043
 function name(kit){
   const y=12.7,z=-18.3,wide=22
-  return member('title',1.1,60,[trim(kit.sign('BREAKWATER FIELD',0,y+1.14,z-.13,wide-.9,2.12,CORAL,rot(0,Math.PI))),
+  return member('title',1.1,60,rich('hallTitle',[trim(kit.sign('BREAKWATER FIELD',0,y+1.14,z-.13,wide-.9,2.12,CORAL,rot(0,Math.PI))),
     part(0,y,z,wide,.2,.24,FRAME,M.METAL),part(0,y+2.28,z,wide,.1,.12,FRAME,M.METAL),
     ...[-10.8,-6.24,0,6.24,10.8].flatMap(x=>{
       const foot=crownOf(((x/W+.5)%1+1)%1-.5)+.6
       return [part(x,(foot+y+2.3)*.5,z+.1,.14,y+2.3-foot,.14,FRAME,M.METAL),rod([x,y+1.6,z+.2],[x,foot+.1,z+1.9],.09,FRAME)]
-    })],['r10','r20','r30'],{needs:2,hulls:[hull(0,y+1.1,z,wide,2.5,.3)]})
+    })],{keep:a=>a.shape==='rod'||a.s.x===.14}),['r10','r20','r30'],{needs:2,hulls:[hull(0,y+1.1,z,wide,2.5,.3)]})
 }
 function board(kit){
   const y=5.9,z=-1.5,line=(text,row,x,color=0xffc24a)=>trim(kit.sign(text,x,y+.85-row*.52,z-.17,text.length*.27,.34,color,rot(0,Math.PI)))
-  return member('board',.7,50,[part(0,y,z,9.6,2.6,.3,BLACK,M.PLAIN),part(0,y+1.36,z,9.8,.14,.4,FRAME,M.METAL),
+  return member('board',.7,50,rich('hallBoard',[part(0,y,z,9.6,2.6,.3,BLACK,M.PLAIN),part(0,y+1.36,z,9.8,.14,.4,FRAME,M.METAL),
     ...SIDES.map(s=>rod([s*3.2,y+1.3,z],[s*3.2,crownOf(.25)+.1,z],.08,STEEL)),
     line('DEPARTURES',0,2.6,CHALK),line('SEALARK',1,3,0x7fd6d0),line('GATE 1',1,-2.4),line('BREAKWATER AIR',2,2.1,0xf0a070),line('GATE 2',2,-2.4),
-    line('SEALARK',3,3,0x7fd6d0),line('GATE 3',3,-2.4)],['r21'],{hulls:[hull(0,y,z,9.6,2.7,.32)]})
+    line('SEALARK',3,3,0x7fd6d0),line('GATE 3',3,-2.4)]),['r21'],{hulls:[hull(0,y,z,9.6,2.7,.32)]})
 }
 export function hall(kit){
   const members=[]
@@ -136,33 +137,33 @@ export function jetBridge(kit,n,from,to){
   const tunnel=(id,a,b,w,h,on,color)=>{
     const mid=(a+b)/2,y=floor(mid)+h*.5-.12,len=(b-a)/Math.cos(pitch)
     const along=(x,dy,wide,tall,l,c,mat=M.PLAIN)=>part(x,y+dy*Math.cos(pitch),mid+dy*Math.sin(pitch),wide,tall,l,c,mat,q)
-    return member(id,3.6,110,[along(0,0,w,h,len,color),along(0,-h*.5,w+.16,.24,len,STEEL,M.METAL),along(0,h*.5+.03,w+.12,.12,len,GALV,M.METAL),
+    return member(id,3.6,110,rich(id==='a'?'bridgeInner':'bridgeOuter',[along(0,0,w,h,len,color),along(0,-h*.5,w+.16,.24,len,STEEL,M.METAL),along(0,h*.5+.03,w+.12,.12,len,GALV,M.METAL),
       ...SIDES.flatMap(s=>[trim(along(s*(w*.5+.012),.32,.03,.95,len-.9,0x0b1013,M.CAB)),trim(along(s*(w*.5+.014),-.72,.03,.3,len-.2,TEAL,M.CAB))]),
-      ...[-.5,0,.5].map(t=>part(0,y-t*len*Math.sin(pitch),mid+t*len*Math.cos(pitch),w+.22,h+.2,.16,GALV,M.METAL,q))],on,{hulls:[hull(0,y,mid,w,h,len,q)]})
+      ...[-.5,0,.5].map(t=>part(0,y-t*len*Math.sin(pitch),mid+t*len*Math.cos(pitch),w+.22,h+.2,.16,GALV,M.METAL,q))],{y,z:mid,q,color,keep:a=>a.color===TEAL}),on,{hulls:[hull(0,y,mid,w,h,len,q)]})
   }
   const legs=long*.68,under=floor(legs)-.2,spin=quarter-yaw,cab=long+.2,face=rot(0,spin)
   const near=(x,y,z)=>vec(x,0,z).applyQuaternion(face).add(vec(0,y,cab))
   const local=(x,y,z,w,h,d,c,mat=M.PLAIN,shape='box')=>{const p=near(x,y,z);return part(p.x,p.y,p.z,w,h,d,c,mat,face,shape)}
   const c=near(0,low+1.38,.2)
   const members=[
-    member('post',6,160,[part(0,high*.5,0,1.25,high,1.25,STONE,M.CONCRETE,ID,'drum'),part(0,high+1.35,0,3.7,2.95,3.7,WHITE,M.PLAIN,ID,'drum'),
+    member('post',6,160,rich('bridgePost',[part(0,high*.5,0,1.25,high,1.25,STONE,M.CONCRETE,ID,'drum'),part(0,high+1.35,0,3.7,2.95,3.7,WHITE,M.PLAIN,ID,'drum'),
       part(0,high-.2,0,3.9,.3,3.9,STEEL,M.METAL,ID,'drum'),part(0,high+2.9,0,3.95,.18,3.95,GALV,M.METAL,ID,'drum'),
-      trim(part(0,high+1.6,0,3.76,.9,3.76,0x0b1013,M.CAB,ID,'drum'))],[],
+      trim(part(0,high+1.6,0,3.76,.9,3.76,0x0b1013,M.CAB,ID,'drum'))]),[],
     {hulls:[hull(0,high*.5,0,1.2,high,1.2),hull(0,high+1.35,0,3.3,3,3.3)]}),
     tunnel('a',1.5,long*.56,2.5,2.6,['post'],WHITE),
     tunnel('b',long*.5,long-.8,2.85,2.85,['legs'],0xdfe4e4),
-    member('legs',3,120,[...SIDES.flatMap(s=>[part(s*1.7,under*.5+.4,legs,.32,under-.4,.4,SILVER,M.METAL),tyre(s*1.15,.52,legs,.52,.42)]),
-      part(0,under+.05,legs,3.9,.34,.6,STEEL,M.METAL),part(0,.72,legs,3.7,.4,.7,YELLOW,M.METAL),part(0,1.5,legs+.1,.9,1,.6,YELLOW,M.METAL)],[],
+    member('legs',3,120,rich('bridgeLegs',[...SIDES.flatMap(s=>[part(s*1.7,under*.5+.4,legs,.32,under-.4,.4,SILVER,M.METAL),tyre(s*1.15,.52,legs,.52,.42)]),
+      part(0,under+.05,legs,3.9,.34,.6,STEEL,M.METAL),part(0,.72,legs,3.7,.4,.7,YELLOW,M.METAL),part(0,1.5,legs+.1,.9,1,.6,YELLOW,M.METAL)]),[],
     {hulls:[hull(0,under*.5,legs,3.8,under,.7)]}),
-    member('cab',1.9,90,[local(0,low+1.38,0,3.5,3,2.5,WHITE),local(0,low-.16,0,3.6,.3,2.7,STEEL,M.METAL),local(0,low+2.95,0,3.6,.16,2.7,GALV,M.METAL),
+    member('cab',1.9,90,rich('bridgeCab',[local(0,low+1.38,0,3.5,3,2.5,WHITE),local(0,low-.16,0,3.6,.3,2.7,STEEL,M.METAL),local(0,low+2.95,0,3.6,.16,2.7,GALV,M.METAL),
       ...[0,1,2].map(i=>local(0,low+1.4,1.35+i*.17,3.1-i*.06,2.9-i*.06,.12,i%2?0x25292b:BLACK)),
-      trim(local(0,low+1.7,-1.27,2.6,1,.04,0x0b1013,M.CAB)),lamp(c.x,low+3.15,c.z,.22,.22,.22,0xffab2e,'ball')],['b'],{hulls:[hull(c.x,c.y,c.z,3.4,3,3,face)]})
+      trim(local(0,low+1.7,-1.27,2.6,1,.04,0x0b1013,M.CAB)),lamp(c.x,low+3.15,c.z,.22,.22,.22,0xffab2e,'ball')],{z:cab,q:face}),['b'],{hulls:[hull(c.x,c.y,c.z,3.4,3,3,face)]})
   ]
   // A short fixed passage leads north to the wall of the building.
   const north=rot(0,-yaw),away=vec(0,0,-from.wall*.5-.8).applyQuaternion(north)
-  members.push(member('passage',1.6,80,[part(away.x,high+1.3,away.z,2.5,2.7,from.wall,WHITE,M.PLAIN,north),
+  members.push(member('passage',1.6,80,rich('bridgePassage',[part(away.x,high+1.3,away.z,2.5,2.7,from.wall,WHITE,M.PLAIN,north),
     part(away.x,high-.1,away.z,2.7,.24,from.wall,STEEL,M.METAL,north),
-    trim(part(away.x,high+1.65,away.z,2.54,.95,from.wall-.6,0x0b1013,M.CAB,north))],['post'],
+    trim(part(away.x,high+1.65,away.z,2.54,.95,from.wall-.6,0x0b1013,M.CAB,north))],{x:away.x,y:high+1.3,z:away.z,q:north,long:from.wall/3}),['post'],
   {hulls:[hull(away.x,high+1.3,away.z,2.5,2.8,from.wall,north)]}))
   return kit.structure({name:'Jet bridge '+n,category:'structure',x:from.x,y:FLOOR,z:from.z,yaw,members})
 }

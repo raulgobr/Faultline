@@ -1,10 +1,14 @@
 """Hair: scalps lifted to a style, and long hair as sheets of combed strands."""
+import inspect
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from anatomy import ramp
 from atlas import HAIR, PLAIN
+import hair_art
+import hair_styles
+import headwear
 from loft import bezier, sheet, tube
-from piece import AS_PAINTED, HAIR as FINISH, Piece, Shape, triangles, unit
+from piece import AS_PAINTED, FAR, HAIR as FINISH, Piece, Shape, triangles, unit
 
 
 def lumps(a, b, seed, waves=7):
@@ -20,7 +24,8 @@ class Scalp:
     """Where hair grows on this head, and a smooth skull below it."""
 
     def __init__(self, source, body, ref):
-        self.body, self.ref, self.field = body, ref, None
+        # below: how far under the edge of a hat, where one is worn.
+        self.body, self.ref, self.field, self.below = body, ref, None, None
         faces = triangles(source.faces['body'])
         p = ref.points
         head = (p[faces][:, :, 1] > 1.5).all(1)
@@ -34,6 +39,30 @@ class Scalp:
         self.skull = Shape(skull.points, skull.tris)
         self.skin = Shape(body.points, ref.head[(p[ref.head][:, :, 1] > 1.60).all(1)])
         self.middle = np.array([0, 1.655, body.points[np.unique(faces[head])][:, 2].mean() * .4 + .028])
+        self.crown = self._crown(faces[(p[faces][:, :, 1] > 1.54).all(1)])
+
+    def _crown(self, faces):
+        """The head as hair lies on it: true to size but without the ears."""
+        used, ref = np.unique(faces), self.ref.points
+        g = Piece('crown', self.body.points, faces, ref[:, :2], self.body.weights).compact()
+        first, (x, y, z) = g.points.copy(), ref[used].T
+        ear = np.exp(-(((z - .030) / .034) ** 2 + ((y - 1.615) / .046) ** 2) ** 2 * .7)
+        g.smooth(40, .6)
+        normal, near = g.normal(), g.neighbours()
+        weight, even = 1.001 - ear, ((first - g.points) * normal).sum(1)
+        for _ in range(12):
+            even = (near @ (even * weight) + even * weight) / (near @ weight + weight)
+        # Only the ears are replaced: evening out also pulls points sideways,
+        # and the bare head would show through its hair at the top.
+        g.points = first + (g.points + normal * even[:, None] - first) * ear[:, None]
+        g.points = g.points + g.normal() * .0006
+        self.over = self.body.points.copy()
+        self.over[used] = g.points
+        return Shape(g.points, g.tris)
+
+    def back(self, height, lift=.004):
+        """Where a tail or a knot sits: the middle of the back of the head."""
+        return self.crown.cast(np.array([[0, height + .02, -.30]]), unit(np.array([[0, -.08, 1.]])), lift)[0]
 
     def under(self, way):
         """What locks lie on in these directions from the middle of the head:
@@ -57,6 +86,8 @@ class Scalp:
         if self.field is None:
             self.field = field
         k = ramp(field, 0, blend)
+        if self.below is not None:
+            field = np.minimum(field, self.below)
         x, y, z = self.ref.points.T
         clump = strands * lumps(self.turn * count, y * 30, seed, 9) + strands * 1.4 * lumps(x * 150 + z * 60, z * 45, seed + 1, 8) * ramp(y, 1.68, 1.74)
         height = .0015 + (lift + clump) * k
@@ -111,11 +142,12 @@ def curls(s, *, seed=5, size=.034, **line):
     return [s.shell(s.line(front=1.715, side=1.640, nape=1.550, burn=.012, seed=seed, **line), lift, seed=seed, strands=.002, count=90, smooth=1, blend=.022)]
 
 
-def before(shape, p, out, margin, rounds=5):
-    """Moves points outwards only along `out`, so that locks keep hanging straight."""
+def before(shape, p, out, margin, rounds=14):
+    """Moves points outwards only along `out`, so that locks keep hanging straight.
+    No step is longer than the way to the surface: below a stiff collar a lock
+    would otherwise jump far out in front of the chest."""
     for _ in range(rounds):
-        d, normal = shape.distance(p)
-        p = p + out * (np.maximum(0, margin - d) / np.clip((normal * out).sum(1), .45, 1))[:, None]
+        p = p + out * np.maximum(0, margin - shape.distance(p)[0])[:, None]
     return p
 
 
@@ -227,14 +259,63 @@ def outward(piece, middle):
     return piece
 
 
-ALONE = dict(short=short, messy=messy, buzz=buzz, balding=balding, curls=curls, bun=bun)
-WITH_BODY = dict(long=long, bob=bob, ponytail=ponytail)
+def swept(s, *, seed=12, top=.020, sides=.010, **line):
+    """Combed straight back, down to the collar."""
+    return short(s, top=top, sides=sides, part=9, quiff=.004, seed=seed, **{**dict(front=1.719, nape=1.545, corner=.020), **line})
 
 
-def grow(source, body, ref, tailor, style, **shape):
-    """The pieces, and for every point of the body how far inside the hairline it is."""
+def wavy(s, tailor, **shape):
+    return long(s, tailor, **{**dict(wave=.011, volume=.007, ends=(1.40, 1.34), part=-.018), **shape})
+
+
+# Name: the shell for the far levels, its options, and those of the hairline.
+SHELLS = dict(
+    short=(short, dict(top=.019, sides=.009, quiff=.008)), crop=(messy, dict(top=.022)), messy=(messy, dict(top=.030)),
+    fade=(short, dict(top=.015, sides=.003, part=9, quiff=.002)), buzz=(buzz, {}), balding=(balding, {}),
+    receding=(short, dict(top=.012, sides=.007, part=9, quiff=0, front=1.741, corner=.056)), back=(swept, {}), curly=(curls, dict(size=.025)),
+    pixie=(short, dict(top=.021, sides=.011, part=-.026, quiff=.010)), curls=(curls, dict(size=.040)), afro=(curls, dict(size=.060)),
+    bun=(bun, {}), long=(long, {}), wavy=(wavy, {}), bob=(bob, {}), ponytail=(ponytail, {}), tied=(ponytail, dict(height=1.680, end=1.575)),
+    braids=(long, dict(ends=(1.40, 1.36), lift=.014)))
+
+
+def taken(function, options):
+    """Those options that a function knows, also what its **line and **shape pass on."""
+    known = set(inspect.signature(function).parameters)
+    for rest, further in (('line', Scalp.line), ('shape', strands), ('more', hair_styles.long)):
+        if rest in known:
+            known |= set(inspect.signature(further).parameters)
+    return {key: value for key, value in options.items() if key in known}
+
+
+def grow(source, body, ref, tailor, style, worn=None, **options):
+    """The pieces, and for every point of the body how far inside the hairline it is.
+    options: of the close-up in hair_styles.py, of the shell or of the hairline.
+    worn: soft headwear from headwear.py, the hair then only shows below its edge."""
     if style is None:
         return [], None
     s = Scalp(source, body, ref)
-    pieces = ALONE[style](s, **shape) if style in ALONE else WITH_BODY[style](s, tailor, **shape)
-    return pieces, s.field
+    soft = headwear.WORN[worn](s) if worn else []
+    shell, own = SHELLS[style]
+    near = hair_styles.STYLES[style]
+    # Heights and lengths of the two levels are measured in other ways.
+    shared = {key: value for key, value in options.items() if key not in ('top', 'side', 'end', 'size', 'quiff', 'height')}
+    pieces = shell(s, *([tailor] if 'tailor' in inspect.signature(shell).parameters else []), **{**own, **taken(shell, shared)})
+    for piece in pieces:
+        if piece.finish == FINISH:
+            # From afar the outline of the hair says more than folds in the cloth.
+            piece.levels, piece.detail = FAR, piece.detail * 1.4
+    return pieces + soft + hair_styles.close(s, tailor, style, **taken(near, options)), s.field
+
+
+def pictures(canvas, dark):
+    """The cells of HAIR: combed hair for shells, and cards of loose strands."""
+    import atlas
+    import paint
+    if canvas.wants(atlas.HAIR):
+        image = paint.locks(atlas.HAIR)
+        # As dark as the cards, with dark roots and light tips, or hair would
+        # change its colour on the way from the close-up to the shell.
+        canvas.put(atlas.HAIR, image * np.linspace(.66, .99, len(image))[:, None, None])
+    if canvas.wants(atlas.CARDS):
+        tone, cover = hair_art.picture()
+        canvas.put(atlas.CARDS, tone, cover=cover)

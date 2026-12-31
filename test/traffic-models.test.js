@@ -49,13 +49,13 @@ test('Road traffic retains its own glazing, paint and working lamps without fitt
     if(kind!=='tanker'){
       const windows=c.parts.find(a=>a.cabin)
       assert.ok(c.cabin.every(a=>a.cabin===windows.cabin))
-      assert.ok(c.cabin.some(a=>a.shape==='face'))
+      assert.ok(c.cabin.some(a=>a.rider))
       assert.ok(c.parts.some(a=>a.mat===MAT.SIGN&&a.param===36+c.serial%12))
     }
   }
   const parked=take('suv',false)
   view(parked,8)
-  assert.ok(!parked.cabin.some(a=>a.shape==='face'))
+  assert.ok(!parked.cabin.some(a=>a.rider))
 })
 
 test('Fine trim releases beyond the second band and fits a moving axle at its current steering lock',()=>{
@@ -69,8 +69,9 @@ test('Fine trim releases beyond the second band and fits a moving axle at its cu
     view(c,16)
     const spoke=wheel.parts.find(a=>a.spoke)
     assert.ok(c.spokes.length===4&&c.parts.includes(spoke))
-    assert.ok(tyre.q.angleTo(expected)<1e-6)
+    // The tread turns with the road, so only its axle keeps the lock.
     const axle=UP.clone().applyQuaternion(tyre.q)
+    assert.ok(UP.clone().applyQuaternion(expected).dot(axle)>1-1e-9)
     assert.ok(Math.abs(vec(1).applyQuaternion(spoke.q).dot(axle))>.9999)
     const trim=c.full,inside=c.cabin
     view(c,73)
@@ -105,4 +106,11 @@ test('A remote first impact and panel detachment remain unique after a return fr
   assert.ok(/Torn$/.test(hood.shape)&&shapes[hood.shape].length===2*shapes[neighbor.shape].length)
   view(c,9)
   assert.ok(c.spokes[0].q!==other.spokes[0].q)
+})
+
+test('the front plate leaves with the bumper, the rear one stays on the boot',()=>{
+  const c=take('car'),plates=()=>c.full.filter(a=>a.mat===MAT.SIGN).map(a=>Math.sign(a.p.z))
+  assert.deepEqual(plates().sort(),[-1,1])
+  detachPanels(c)
+  assert.deepEqual(plates(),[1])
 })

@@ -1,6 +1,6 @@
 // Make a browser-ready file that can run from disk without a network or server.
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs'
-import { artFiles, pbrFiles, peopleFiles } from '../src/render/art.js'
+import { artFiles, pbrFiles, peopleFiles, modelSets, modelFile } from '../src/render/art.js'
 
 const text = path => readFileSync(path,'utf8')
 function dataUrl(path) {
@@ -15,10 +15,12 @@ const pictures=[...Object.values(artFiles),...pbrFiles].filter(name=>existsSync(
 const images=pictures.map(name=>'<script type="text/plain" id="art:'+name+'">'+
   readFileSync('dist/art/'+name+'.webp').toString('base64')+'</script>').join('\n')
 // The people come as a list of models, one file with all of them, and pictures.
-const crowd=existsSync('src/assets/'+peopleFiles.json)?
-  [peopleFiles.json,peopleFiles.data,...JSON.parse(text('src/assets/'+peopleFiles.json)).textures]:[]
+const cast=existsSync('src/assets/'+peopleFiles.json)&&JSON.parse(text('src/assets/'+peopleFiles.json))
+const crowd=cast?[peopleFiles.json,peopleFiles.data,...cast.textures,...cast.relief??[]]:[]
 const people=crowd.map(name=>'<script type="text/plain" id="art:'+name+'">'+
   readFileSync('src/assets/'+name).toString('base64')+'</script>').join('\n')
+const models=modelSets.map(modelFile).filter(file=>existsSync('src/assets/'+file)).map(file=>'<script type="text/plain" id="art:'+file+'">'+
+  readFileSync('src/assets/'+file).toString('base64')+'</script>').join('\n')
 const licenses=[
   ['Three.js','node_modules/three/LICENSE'],
   ['Rapier','node_modules/@dimforge/rapier3d-simd-compat/LICENSE'],
@@ -38,7 +40,7 @@ const html=text('dist/index.html')
     code=text('dist/'+js).replaceAll('</script','<\\/script')
     return ''
   })
-  .replace('</body>',()=>'<script type="module" async>'+code+'</script>\n'+images+'\n'+people+'\n'
+  .replace('</body>',()=>'<script type="module" async>'+code+'</script>\n'+images+'\n'+people+'\n'+models+'\n'
     +'<script id="third-party-notices" type="text/plain">'+licenses+'</script>\n</body>')
 if(html.includes('crossorigin src=')||html.includes('rel="stylesheet"')||!code||!html.includes('id="art:'))throw Error('Incomplete standalone build')
 // A local player may reopen the game during a build.

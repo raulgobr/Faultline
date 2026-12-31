@@ -258,7 +258,7 @@ test('R047 rear damage preserves the driver through surviving glazing until a lo
   const c=vehicle()
   c.q.identity()
   const windshield=c.full.find(a=>a.cabin)
-  const head=c.cabin.find(a=>a.shape==='face')
+  const head=c.cabin.find(a=>a.rider)
   const start=head.p.clone()
   for(let i=0;i<2;i++)crumple(c,c.p.clone().add(vec(.62,-.3,2.24)),vec(0,0,-1),.21)
   assert.ok(c.damage>.38&&!c.cabinObscured&&windshield.mat===MAT.GLASS)

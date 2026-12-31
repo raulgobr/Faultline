@@ -20,7 +20,10 @@ void plainSurface(inout Surface s,Piece p){
 }
 // Boards. Grain follows the longest side. A narrow part is a single board.
 void woodSurface(inout Surface s,Piece p){
-  vec3 along=size.x>=max(size.y,size.z)?vec3(1.,0.,0.):size.y>=size.z?vec3(0.,1.,0.):vec3(0.,0.,1.);
+  // A slope of shingles is no plank. Its rows run level however narrow it is,
+  // and the halves of one roof share one tone.
+  bool roof=p.leaning&&min(size.x,size.y)>2.;
+  vec3 along=roof||size.x>=max(size.y,size.z)?vec3(1.,0.,0.):size.y>=size.z?vec3(0.,1.,0.):vec3(0.,0.,1.);
   bool alongT=p.form!=ROUND&&abs(dot(p.t,along))>.7,end=p.form!=ROUND&&abs(dot(p.o,along))>.7;
   // The photograph has upright boards, four to a metre.
   float angle=alongT?PI*.5:0.;
@@ -34,7 +37,7 @@ void woodSurface(inout Surface s,Piece p){
   Photo a=photoAt(p,PLANKS,q.m,angle,1.);
   vec4 blot=cloud(p,p.m+p.rnd.xy*9.,.13);
   vec3 grey=vec3(luma(base))*vec3(1.05,1.,.93);
-  s.albedo=mix(base,grey,.28+.3*blot.g)*a.tone*(.86+.28*p.rnd.z);
+  s.albedo=mix(base,grey,.28+.3*blot.g)*a.tone*(roof?1.:.86+.28*p.rnd.z);
   s.rough=clamp(a.rough,.45,.95);
   if(end)s.albedo*=.72;
   else pieceTilt(s,p,a.tilt);

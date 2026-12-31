@@ -1,42 +1,61 @@
 // Named cameras and scripted events shared by every capture.
 // Group: one fresh seeded city. Steps run in order.
+import {damageCars,damageUnits,damageStreet,damageFront,damageFell,damageWall,damageCrush,damageBeside,damageScreen} from './damage.mjs'
+import {hillsnear} from './hills-near.mjs'
+import {model} from './model.mjs'
+import {heli} from './heli.mjs'
 import {people} from './people.mjs'
+import {green,greenHills,greenTown} from './green.mjs'
 import {crowdTour,crowdNight} from './crowd.mjs'
 import {skin} from './skin.mjs'
 import {gait} from './gait.mjs'
 import {fighter} from './fighter.mjs'
 import {strike} from './strike.mjs'
 import {boats,craft,twins} from './boats.mjs'
+import {ferry} from './ferry.mjs'
 import {smoke} from './smoke.mjs'
 import {armyAction,armyStorm,soldierPoses,truckShow} from './army.mjs'
 import {fall} from './fall.mjs'
 import {tenantHit} from './tenant-hit.mjs'
 import {ambulance,rescue} from './medics.mjs'
+import {engine} from './engine.mjs'
 import {roads} from './roads.mjs'
 import {streets} from './streets.mjs'
-import {petrol,petrolfire,petrolsoot} from './petrol.mjs'
+import {petrol,petrolnear,petrolfire,petrolsoot} from './petrol.mjs'
 import {doors} from './doors.mjs'
+import {lobby,lobbyShut} from './lobby.mjs'
 import {blaze} from './blaze.mjs'
 import {rooms,storeys,residents} from './rooms.mjs'
+import {furniture} from './furniture.mjs'
 import {roomRocket,roomShells,roomFronts,roomProbe} from './rooms-hit.mjs'
 import {shotgun} from './shotgun.mjs'
 import {shotpeople} from './shotgun-people.mjs'
+import {cutter,tug,tugbreak,tugwreck} from './cutter.mjs'
 import {berths,wheel,gunner,losses,spray,track,ram} from './helm.mjs'
+import {ships} from './ships.mjs'
 import {shotdents,shotwalls} from './shotgun-walls.mjs'
 import {mask,heat} from './mask.mjs'
 import {wheels,garage,crowns} from './wheels.mjs'
+import {trees} from './trees.mjs'
+import {rimViews} from './rims.mjs'
+import {cabin} from './cabin.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
 import {fly,flyfield,flyjet} from './fly.mjs'
+import {jet,jetpark} from './jet.mjs'
 import {landing,sinking} from './landing.mjs'
 import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
 import {airport,airportFire} from './area-airport.mjs'
+import {airfield} from './airfield.mjs'
 import {hills,hillstank,hillsfall} from './area-hills.mjs'
 import {oldtown,oldtownFall} from './area-oldtown.mjs'
 import {hydrants,mains,gaslines,blackouts} from './utilities.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
+import {west} from './west.mjs'
 import {rail,derail} from './train.mjs'
+import {platforms} from './platforms.mjs'
+import {coachwork} from './coachwork.mjs'
 import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
 import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
 import {steelstack,steelcrane,steelfire,steelburst} from './steelwork.mjs'
@@ -45,8 +64,18 @@ import {weather,lightning} from './storm.mjs'
 import {quake,tornado,waterspout} from './quake.mjs'
 import {areaPier,wheelRun,pierBreak} from './area-pier.mjs'
 import {areaPower,areaPowerNear,powerFall,powerArc,powerLine} from './area-power.mjs'
-import {boss,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs'
+import {boss,bossClose,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs'
+import {powerClose} from './power.mjs'
 import {missions} from './missions.mjs'
+import {masonry} from './masonry.mjs'
+import {lorries} from './trucks.mjs'
+import {curtain} from './curtain.mjs'
+import {swatch} from './swatch.mjs'
+import {hospital} from './hospital.mjs'
+import {faces} from './face.mjs'
+import {escapes} from './escapes.mjs'
+import {shops,shopsinside,shopsdoor} from './shops.mjs'
+import {roofs} from './roofs.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -155,6 +184,14 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   for(let i=0;i<512*512;i++){const g=d[i*4+1];if(g){n++;sum+=g;if(g>max){max=g;at=i}}}
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
+  damageCars,damageUnits,damageStreet,damageFront,damageFell,damageWall,damageCrush,damageBeside,damageScreen,
+  masonry,
+  shops,shopsinside,shopsdoor,
+  ferry,
+  hillsnear,
+  lorries,
+  roofs,
+  green,greenHills,greenTown,
   charges,chargehand,chargefall,chargeblow,
   night,nightfight,nightpower,nightshore,skylight,
   weather,lightning,
@@ -163,27 +200,48 @@ export const groups={
   streets,
   flood,floodlook,floodforce,
   missions,
+  furniture,
+  swatch,
   areaPier,wheelRun,pierBreak,
   quake,tornado,waterspout,
+  areaFort,areaFortNear,west,
   areaFort,areaFortNear,
+  rail,derail,platforms,
   rail,derail,
-  boss,bossStreet,bossWater,bossFight,bossFall,
+  boss,bossClose,bossStreet,bossWater,bossFight,bossFall,
+  coachwork,
+  coachwork,engine,
   wheels,garage,crowns,
+  land,horizon,airport,airportFire,airfield,
+  trees,
+  boss,bossStreet,bossWater,bossFight,bossFall,
+  wheels,garage,crowns,cabin,
   land,horizon,airport,airportFire,
   crowdNight,
   crowdTour,
-  fly,flyfield,flyjet,
+  fly,flyfield,flyjet,jet,jetpark,
   docks,
-  areaPower,areaPowerNear,powerFall,powerArc,powerLine,
+  areaPower,areaPowerNear,powerFall,powerArc,powerLine,powerClose,
   oldtown,oldtownFall,
   fighter,
   strike,
+  people,boats,craft,twins,smoke,roads,petrol,petrolnear,petrolfire,blaze,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
+  hydrants,mains,gaslines,blackouts,curtain,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,rooms,storeys,residents,shotgun,ships,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,rooms,storeys,residents,shotgun,berths,cutter,tug,tugwreck,tugbreak,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   hydrants,mains,gaslines,blackouts,
   hills,hillstank,hillsfall,
+  model,
+  heli,
+  hospital,
+  faces:faces(show),
+  lobby,lobbyShut,
+  escapes,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),
+  rims:[{tick:1},...['car','cab','suv','hatch','van','patrol','tanker','engine','apc'].flatMap(name=>[{eval:show(name)},...rimViews(name)])],
   city:[
     still('shops',[-10.4,1.8,75.5],[-14.6,2.5,82.5],58),
     still('bakery',[-10.2,1.8,97],[-15.6,2.3,86],58),

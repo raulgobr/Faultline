@@ -5,6 +5,7 @@ import {gravity} from './gravity.js'
 import {fracture} from './structure.js'
 import {survey} from './boss-crush.js'
 import {glowing} from './boss-model.js'
+import {BURNT,WORN} from './boss-mesh.js'
 import {REACH as LONGEST,follow,poseLegs} from './boss-walk.js'
 import {poseGuns} from './boss-guns.js'
 
@@ -65,6 +66,9 @@ function burn(o){
   for(const a of new Set([...o.full,...o.distant])){
     if(a.mat===MAT.GLOW||a.mat===MAT.DEVICE){a.mat=MAT.PLAIN;a.param=0;a.color=0x141210;continue}
     a.color=((a.color&0xfcfcfc)>>>2)+0x120e0a
+    // The finishes in its meshes do not follow that colour. They get their soot in the
+    // shader, and the hull comes by here twice.
+    if(a.param<=WORN.BODY&&a.param>WORN.BODY-BURNT)a.param-=BURNT
   }
 }
 function release(boss,o,pivot){

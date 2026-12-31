@@ -1,5 +1,6 @@
 import {vec,rot,part,link,placed,ID,MAT as M} from '../common.js'
 import {inscriptions} from '../labels.js'
+import {works} from './works-models.js'
 
 // Small vocabulary for the works at Cinder Point: shapes with their usual
 // materials, solid boxes, and members that carry each other. Everything is in
@@ -36,17 +37,17 @@ export function pipe(points,d,color=paint.silver){
 }
 // At night they are all that is seen of the works from the island.
 export const lamp=(x,y,z,size=.34)=>part(x,y,z,size,size*.55,size,0xffdca2,M.GLOW)
-export const railing=(x,y,z,d)=>fine(thin(shaped('worksRailing',x,y+.55,z,d,1.1,d,paint.yellow)))
-export const fence=(x,y,z,length,turn=0)=>fine(thin(shaped('worksFence',x,y+.55,z,length,1.1,1,paint.yellow,turn)))
-export const ladder=(x,y,z,h,turn=0,color=paint.yellow)=>fine(thin(shaped('worksLadder',x,y+h*.5,z,1,h,1,color,turn)))
+export const railing=(x,y,z,d)=>fine(thin(works(d>11?'worksRim':'worksRound',paint.yellow,{at:vec(x,y,z),k:d>11?[d/16,1,d/16]:[d/7,1,d/7]})))
+export const fence=(x,y,z,length,turn=0)=>fine(thin(works('worksRail',paint.yellow,{at:vec(x,y,z),q:rot(0,turn),k:[length/3,1,1]})))
+export const ladder=(x,y,z,h,turn=0,color=paint.yellow)=>fine(thin(works('worksCage',color,{at:vec(x,y,z),q:rot(0,turn),k:[1,h/9,1]})))
 export const words=(text,x,y,z,w,h,color,q=ID)=>{
   const at=inscriptions.indexOf(text)
   if(at<0)throw Error('Not in areas/names.js: '+text)
   return thin(part(x,y,z,w,h,.018,color,M.SIGN,q,'box',at))
 }
-// A round platform with grating, railing and a lamp.
+// A round platform with grating, brackets, railing and a lamp.
 export function deck(x,y,z,d,lit=true){
-  const list=[can(x,y-.06,z,d,.12,paint.iron,M.METAL,'barrel'),railing(x,y,z,d)]
+  const list=[works('worksDeck',paint.teal,{at:vec(x,y,z),k:[d/7,1,d/7]}),railing(x,y,z,d)]
   if(lit)list.push(lamp(x+d*.46,y+1.25,z),lamp(x-d*.34,y+1.25,z-d*.34))
   return list
 }

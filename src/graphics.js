@@ -5,6 +5,7 @@ import {roomShapes} from './game/furniture-shapes.js'
 import {CardClock,drained} from './game/card.js'
 import {renderSize} from './game/viewport.js'
 import {mark} from './game/progress.js'
+import {clearCloseUps} from './game/close-ups.js'
 
 const options={alpha:false,depth:false,antialias:false,powerPreference:'high-performance'}
 const patience=6000        // milliseconds for the browser to give the context back
@@ -102,6 +103,7 @@ export class Graphics{
     const old=this.gl
     this.gl=null
     this.renderer=this.next=null
+    clearCloseUps()       // the simple renderer has no baked models
     this.reason=reason
     this.exchange()
     try{

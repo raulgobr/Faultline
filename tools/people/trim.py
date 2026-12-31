@@ -1,10 +1,12 @@
 """What is sewn on: collars, lapels, ties, hoods, belts. Everything is placed on
 the garment that the tailor has finished last."""
 import numpy as np
+import collar
 from anatomy import ramp
 from atlas import PLAIN, TIE
 from loft import bezier, block, ribbon, sheet, tube
-from piece import AS_PAINTED, COAT, GEAR, Piece, Shape, unit
+from piece import AS_PAINTED, COAT, GEAR, TROUSERS, Piece, Shape, unit
+import waist
 
 
 def spot(piece, left=.04, top=.42, wide=.12, high=.20):
@@ -43,12 +45,9 @@ def folded(tailor, name, turn, *, stand, leaf, out, foot=None, spread=.016, over
     return spot(sheet(name, grid, tailor.follow(grid), finish=finish, cell=cell, detail=detail))
 
 
-def shirt_collar(tailor, *, gap=.10, name='collar', cell=None, finish=COAT, out=.006, leaf=1., spread=.016):
+def shirt_collar(tailor, *, gap=.10, name='collar', cell=None, finish=COAT, out=.0065, leaf=1., spread=.012):
     """gap: half of the opening in front, as a turn. Wide when no tie is worn."""
-    turn, front = _turns(gap, 41)
-    stand = .034 - .008 * np.sin(np.pi * front) - .004 * front
-    long = (.040 + .032 * ramp(front, .62, 1)) * leaf
-    return folded(tailor, name, turn, stand=stand, leaf=long, out=out, spread=spread, tips=np.sign(np.pi - turn) * .30 * ramp(front, .72, 1.), cell=cell or PLAIN['white'], finish=finish)
+    return collar.shirt(tailor, gap=gap, name=name, cell=cell, finish=finish, out=out, leaf=leaf, wide=spread)
 
 
 def stand_collar(tailor, *, gap=.12, height=.045, out=.012, lean=.004, name='collar', cell=None, finish=COAT, thick=.006):
@@ -74,13 +73,7 @@ def lapels(tailor, bottom, *, half=.062, width=.074, notch=.80, top=1.462, cell,
         rows = [lay(edge - .004, -.002), lay(edge, .009), lay(edge + wide * .5, .009, wide * .06), lay(edge + wide * .97, .006, wide * .14), lay(edge + wide, -.001, wide * .15)]
         grid = np.stack(rows)
         out.append(spot(sheet(f'{name}{side}.{side}', grid, tailor.follow(grid), flip=sign < 0, cell=cell, finish=finish, detail=1.7)))
-    turn, front = _turns(np.arctan2(half, .066), 33)
-    collar = folded(tailor, name + 'collar', turn, stand=.030 - .004 * np.sin(np.pi * front), leaf=.043 + .008 * ramp(front, .5, .8), out=.020, foot=.028, spread=.017, over=.007, cell=cell, finish=finish,
-                    detail=2., tips=np.sign(np.pi - turn) * .22 * ramp(front, .60, .74))
-    # Its ends lie on the shirt, which must not come through them.
-    k = np.resize(ramp(front, .50, .66), len(collar.points))[:, None]
-    collar.points = collar.points + (tailor.shape.push(collar.points, .004) - collar.points) * k
-    return out + [collar]
+    return out + [collar.jacket(tailor, half=half, name=name + 'collar', cell=cell, finish=finish)]
 
 
 def shirt_front(tailor, bottom, *, half=.078, cell=None, finish=AS_PAINTED, ease=.004, wide=.074):
@@ -150,7 +143,7 @@ def strings(tailor, *, cell=None, length=.15):
         y = np.linspace(1.418, 1.418 - length, 7)
         p = np.stack([sign * (.034 + .010 * np.linspace(0, 1, 7)), y, np.full(7, .3)], -1)
         path = tailor.solid.cast(p, [0, 0, -1], .004)
-        out.append(tube('string' + side, path, .0032, tailor.follow(path), sides=5, cell=cell or PLAIN['white'], finish=AS_PAINTED, detail=.8, levels=(0, 1)))
+        out.append(tube('string' + side, path, .0032, tailor.follow(path), sides=5, cell=cell or PLAIN['white'], finish=AS_PAINTED, detail=.8, levels=(0, 1, 2)))
     return out
 
 
@@ -167,8 +160,15 @@ def belt(tailor, *, y=1.0, high=.036, thick=.0035, cell=None, finish=GEAR, name=
     out = [spot(sheet(name, grid, w, closed=True, cell=cell or PLAIN['black'], finish=finish, detail=1.8))]
     if buckle:
         front = grid[1:3, 0].mean(0)
-        out.append(block('buckle', front + [0, 0, .001], np.eye(3), [.020, high * .56, .004], w[0], edge=.002, cell=PLAIN[buckle], finish=GEAR, levels=(0, 1)))
+        out.append(block('buckle', front + [0, 0, .001], np.eye(3), [.020, high * .56, .004], w[0], edge=.002, cell=PLAIN[buckle], finish=GEAR, levels=(0, 1, 2)))
     return out
+
+
+def leather_belt(tailor, *, legs, y=1.000, high=.034, cell=None, metal='metal', loop=None, loop_finish=TROUSERS):
+    """A belt through its loops on a pair of trousers."""
+    band, face = waist.ring(tailor, 'belt', legs, y, high, cell=cell or PLAIN['black'], finish=GEAR, detail=1.6)
+    out = [band] + waist.buckle(face, high, metal=metal, strap=cell or PLAIN['black'])
+    return out + waist.loops(face, high, [.42, 1.35, 2.55, np.pi, 3.73, 4.93, 5.86], cell=loop or legs[0].cell, finish=loop_finish)
 
 
 def scarf(tailor, *, cell=None, seed=1):
@@ -217,10 +217,10 @@ def glasses(tailor, eyes, *, cell=None):
         front = middle + [sign * .001, -.003, .0255]
         flat = np.stack([np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .8 * .0235, np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .8 * .0175, -np.abs(np.cos(a)) * .002], 1)
         rows = [front + flat * k + [0, 0, z] for k, z in ((.94, 0), (.94, .003), (1.06, .003), (1.06, 0), (.94, 0))]
-        out.append(sheet('rim' + side, np.array(rows)[::-1], w, closed=True, cell=cell, finish=GEAR, detail=2.4, levels=(0, 1)))
+        out.append(sheet('rim' + side, np.array(rows)[::-1], w, closed=True, cell=cell, finish=GEAR, detail=2.4, levels=(0, 1, 2)))
         hinge = front + [sign * .0245, .005, -.001]
         ear = tailor.bare.onto(np.array([[sign * .078, middle[1] + .006, .040]]), .002)[0]
-        out.append(tube('temple' + side, np.array([hinge, hinge * .5 + ear * .5 + [sign * .003, 0, 0], ear]), .0019, w, sides=4, cell=cell, finish=GEAR, detail=.5, levels=(0, 1)))
+        out.append(tube('temple' + side, np.array([hinge, hinge * .5 + ear * .5 + [sign * .003, 0, 0], ear]), .0019, w, sides=4, cell=cell, finish=GEAR, detail=.5, levels=(0, 1, 2)))
     a, b = (e + [0, .003, .027] for e in eyes)
-    out.append(tube('bridge', np.array([a - [.022, 0, 0], (a + b) / 2 + [0, .003, .001], b + [.022, 0, 0]]), .0018, w, sides=4, cell=cell, finish=GEAR, detail=.5, levels=(0, 1)))
+    out.append(tube('bridge', np.array([a - [.022, 0, 0], (a + b) / 2 + [0, .003, .001], b + [.022, 0, 0]]), .0018, w, sides=4, cell=cell, finish=GEAR, detail=.5, levels=(0, 1, 2)))
     return out

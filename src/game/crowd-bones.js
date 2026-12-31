@@ -181,7 +181,8 @@ const loose=()=>({p:vec(),q:quat(),s:vec(1,1,1),was:vec()})
 // belongs to the smooth bodies: the square of the distance as it looks, the row
 // in the last picture and the number of that picture. Then the last pose: when
 // it was taken, how long it may serve, the pose itself and how fast it changes.
-export const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,raise:0,dust:0,gap:0,row:-1,serial:-1,posed:-9,hold:0,at:null,pace:null})
+// `near` is how far the close-up has come in place of the first level.
+export const memory=()=>({lod:-1,mesh:-1,shown:0,brace:0,look:0,yaw:0,lift:0,raise:0,dust:0,gap:0,near:0,row:-1,serial:-1,posed:-9,hold:0,at:null,pace:null})
 // A pose is kept like a row, but counted from where the person is shown. Eight
 // more numbers tell about the trunk that a bag hangs on.
 const TURNS=17*8
@@ -198,6 +199,8 @@ export class BodyPool{
     this.serial=0
     this.open=false
     this.people=[]
+    // The row whose copy a row is, or -1.
+    this.echoes=[]
     this.numbers=[]
     this.trunks=[]
     this.luck=1
@@ -217,10 +220,11 @@ export class BodyPool{
     this.serial++
     this.open=false
   }
-  group(model,lod){
-    const g=this.groups[this.used++]??={model:0,lod:0,from:0,count:0}
+  group(model,lod,close=false){
+    const g=this.groups[this.used++]??={model:0,lod:0,close:false,from:0,count:0}
     g.model=model
     g.lod=lod
+    g.close=close
     g.from=this.count
     g.count=0
   }
@@ -234,7 +238,21 @@ export class BodyPool{
     }
     this.groups[this.used-1].count++
     this.people[row]=person
+    this.echoes[row]=-1
     return row
+  }
+  // Somebody who was just drawn, once more in the group at hand: while one mesh
+  // takes the place of another both are there, and every pixel shows one of
+  // them. Below zero, a coverage takes the pixels that the other one leaves.
+  echo(person,shown,rest){
+    const first=person.figure.row,row=this.row(person),{rows}=this
+    rows.copyWithin(row*FLOATS,first*FLOATS,(first+1)*FLOATS)
+    rows[first*FLOATS+ABOUT.COVERAGE*8+3]=shown
+    rows[row*FLOATS+ABOUT.COVERAGE*8+3]=rest
+    this.echoes[row]=first
+    const kept=this.trunks[row]??={p:vec(),q:quat()}
+    kept.p.copy(this.trunks[first].p)
+    kept.q.copy(this.trunks[first].q)
   }
   // Further away a pose serves for a few pictures. In between every joint goes
   // on at its last speed around p, where the person is shown now. That costs a
@@ -439,7 +457,7 @@ export class BodyPool{
     rows[o+ABOUT.COVERAGE*8]=person.coverage??1
     rows[o+ABOUT.BEFORE*8]=figure&&figure.serial===this.serial-1?figure.row:-1
     rows[o+ABOUT.TRACK*8]=0
-    rows[o+ABOUT.STRAP*8]=look.civilian?style.bag?look.satchel?-1-style.bag:1+style.bag:0:this.plain&&look.tank?HARNESS:0
+    rows[o+ABOUT.STRAP*8]=look.civilian?style.bag&&!look.carries?look.satchel?-1-style.bag:1+style.bag:0:this.plain&&look.tank?HARNESS:0
     rows[o+ABOUT.VEST*8]=this.plain&&look.vest?1+look.vest:0
     // Above the bits of the gear lies the number of the model.
     rows[o+ABOUT.KIT*8]=(this.plain?look.kit|(look.hat&&this.fine?KIT.HAT:0):0)+this.kind*256
@@ -467,11 +485,11 @@ export class BodyPool{
   // Each body is one entry in the list of moving things. Its bags and tools
   // carry the same number. The list is short, so far people stay out of it.
   follow(tracks){
-    const {rows,numbers,people,trunks}=this
+    const {rows,numbers,people,trunks,echoes}=this
     for(let g=0;g<this.used;g++){
       const {from,count,lod}=this.groups[g]
       for(let i=from;i<from+count;i++)
-        rows[i*FLOATS+ABOUT.TRACK*8+3]=numbers[i]=lod<2?tracks.follow(people[i],trunks[i].p,trunks[i].q):0
+        rows[i*FLOATS+ABOUT.TRACK*8+3]=numbers[i]=echoes[i]>=0?numbers[echoes[i]]:lod<2?tracks.follow(people[i],trunks[i].p,trunks[i].q):0
     }
   }
 }

@@ -33,7 +33,17 @@ const views=[
   {shot:'close',eye:[50,10,104],target:[58,9,112],fov:60},
   {shot:'door',eye:[52.9,9.7,107.2],target:[52.6,9.5,112],fov:62},
   {shot:'stairs',eye:[14,1.7,121],target:[28,5,118],fov:66},
-  {shot:'avenue',eye:[-7,1.7,-38],target:[0,8,-100],fov:66}
+  {shot:'avenue',eye:[-7,1.7,-38],target:[0,8,-100],fov:66},
+  // The first car from near by: its front, a window, a bogie, the gap to the next one,
+  // and what the street sees of all that.
+  {shot:'nose',eye:[91,9.3,108.4],target:[84.4,8.7,112],fov:50},
+  {shot:'side',eye:[75.4,9.6,106.6],target:[75.4,9,112],fov:62},
+  {shot:'window',eye:[73.6,9.6,109.2],target:[74.6,9.4,112],fov:62},
+  {shot:'bogie',eye:[70.6,8.0,108.4],target:[72.6,7.6,112],fov:56},
+  {shot:'gap',eye:[67.2,9.4,107.4],target:[70.4,8.6,112],fov:56},
+  {shot:'street',eye:[66,1.7,104],target:[74.5,7.4,112],fov:62},
+  {shot:'column',eye:[37.5,1.7,100.8],target:[43.6,3.4,104.6],fov:58},
+  {shot:'below',eye:[70,1.7,112.6],target:[76,7,111.8],fov:70}
 ]
 const station={eval:'run.rail.reach(322)'}
 export const rail=group(station,{tick:20},...views)

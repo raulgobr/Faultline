@@ -1,5 +1,7 @@
-import {part,ID,MAT as M} from './common.js'
-import {FAR} from './far-shore.js'
+import {ferryParts} from './ferry-model.js'
+import {launchParts} from './launch-model.js'
+import {dressed} from './ship-look.js'
+import {tugParts} from './tug-model.js'
 import {berths,vesselParts} from './vessels.js'
 
 // Harbour traffic. The place of a boat on its closed course follows from a
@@ -63,53 +65,18 @@ export function boatsAt(time,out=new Float32Array(courses.length*4)){
   return out
 }
 
-// Bow along +X, water line at y 0. `solid` parts stop shots. What is not part
-// of the hull can be torn off, see boat-damage.js.
-const SEA=-3.6,WHITE=0xe4e0d4
+const SEA=-3.6
 export const BOAT_CODE=1000
-// Middle of the barge that the tug pulls.
-export const BARGE=-37
+// Bow along +X, water line at y 0. Each kind has a file of its own.
 export function craftParts(i){
-  const out=[],c=vessels[i]
+  const c=vessels[i]
   if(!c.rate)return vesselParts(c)
-  const add=(x,y,z,w,h,d,color,shape='box',style=FAR.BLANK)=>{
-    const a=part(x,y,z,w,h,d,color,M.FAR,ID,shape,style+.5)
-    a.solid=Math.min(w,h,d)>.9
-    out.push(a)
-    return a
-  }
-  const keel=(...a)=>{add(...a).hull=true}
-  if(c.kind==='ferry'){
-    const hull=i?0x7c3a26:0x1e3f3c
-    keel(0,.9,0,42,3.4,10.4,hull,'drum');keel(0,2.5,0,42.4,.4,10.8,WHITE,'drum')
-    add(0,4.0,0,31,2.8,9.2,WHITE,'box',FAR.CABIN);add(0,5.5,0,33,.25,9.8,0x9aa3a3)
-    add(0,6.8,0,24,2.5,7.6,WHITE,'box',FAR.CABIN);add(0,8.15,0,26,.22,8.4,0x9aa3a3)
-    for(const s of [-1,1]){
-      add(s*9.5,9.35,0,3.6,2.3,4.6,WHITE,'box',FAR.CABIN)
-      add(s*15.6,6.1,0,.12,1.0,8.6,0xc9cbc6);add(s*4,8.7,3.2,3.4,.8,1.1,0xd97a35)
-      add(0,6.05,s*4.75,32,.9,.1,0xc9cbc6)
-    }
-    add(0,10,0,2.4,3.6,2,hull,'drum');add(0,11.95,0,2.5,.5,2.1,0x23282a,'drum')
-    add(9.5,12.6,0,.14,4.4,.14,WHITE)
-  }else if(c.kind==='launch'){
-    keel(0,.35,0,18,1.8,4.7,0x2c5f77,'drum');keel(0,1.3,0,18.2,.25,4.9,WHITE,'drum')
-    add(-1,2.3,0,10.4,1.9,3.9,WHITE,'box',FAR.CABIN);add(-1,3.35,0,11.2,.18,4.3,0x2c5f77)
-    add(2.2,4.2,0,2.6,1.6,2.5,WHITE,'box',FAR.CABIN);add(2.2,6.0,0,.1,2.2,.1,WHITE)
-  }else{
-    keel(0,.8,0,20,2.9,7.1,0x23282b,'drum');keel(0,2.1,0,20.3,.5,7.4,0x3a3633,'drum')
-    add(2.4,3.6,0,8.6,2.5,4.6,0xb9512c,'box',FAR.CABIN);add(3.4,6.0,0,3.9,2.3,3.7,WHITE,'box',FAR.CABIN)
-    add(-1.2,5.9,0,1.5,3.2,1.5,0x23282b,'drum');add(3.2,9.2,0,.16,4.2,.16,WHITE);add(-6,3,0,1.6,1.4,2.2,0x5b5f5e)
-    // A stone barge on a short line.
-    keel(BARGE,.9,0,38,2.8,10.4,0x4a3a31);keel(BARGE,2.9,0,33,1.8,8.2,0x81776a,'cabin');add(-14.6,2.3,0,9,.09,.09,0x22262a)
-  }
-  return out
+  // The first of them is green, the others are red.
+  if(c.kind==='ferry')return ferryParts(i?0x7c3a26:0x1e3f3c,Math.min(2,i>>1))
+  return c.kind==='launch'?launchParts():tugParts()
 }
 // All boats on their moorings for the graphics card, which carries them to
 // their places. The alpha channel names the course.
 export function boatParts(){
-  return vessels.flatMap((_,i)=>craftParts(i).map(a=>{
-    a.p.y+=SEA
-    a.canyon=-BOAT_CODE-i
-    return a
-  }))
+  return vessels.flatMap((_,i)=>dressed(craftParts(i)).flatMap(piece=>piece.parts).map(a=>({...a,p:a.p.clone().setY(a.p.y+SEA),canyon:-BOAT_CODE-i})))
 }

@@ -128,6 +128,8 @@ const api={
   vertexAttribPointer(i,size,type,normalized,stride,offset){
     Object.assign(this.array.attributes[i]??={},{size,stride,offset,buffer:this.buffers.ARRAY_BUFFER,divisor:this.array.attributes[i]?.divisor??0})
   },
+  vertexAttrib1f(i,x){(this.constants??={})[i]=[x]},
+  vertexAttrib2f(i,x,y){(this.constants??={})[i]=[x,y]},
   vertexAttribDivisor(i,divisor){(this.array.attributes[i]??={}).divisor=divisor},
 
   // Textures

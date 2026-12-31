@@ -6,6 +6,7 @@ import {deflectUnit} from './dispatch.js'
 import {strikeCraft} from './pilot.js'
 import {wound} from './sortie.js'
 import {blame} from './score.js'
+import {CHARRED} from './finishes.js'
 import {RESCUE} from './response-fire.js'
 import {gravity} from './gravity.js'
 
@@ -119,8 +120,13 @@ export function damage(response,u,p,amount,dir=UP,contactImpulse=null){
     u.failing=false
     u.lostLift=t
   }
-  for(const a of u.full){
+  // The simple renderer draws a list of its own, which shares the blades.
+  for(const a of new Set([...u.full,...u.plain??[]])){
     a.color=((a.color&0xfcfcfc)>>>2)+0x110d09
+    a.coverage=CHARRED
+    if(a.mat===MAT.GLASS)a.cabin=undefined
+    // Stripes, letters and floor plates burn like the sheet they are on.
+    if(a.mat===MAT.PLAIN&&!a.param)a.mat=MAT.METAL
     if(a.mat===MAT.GLOW)a.mat=MAT.PLAIN
   }
   u.parts=u.full

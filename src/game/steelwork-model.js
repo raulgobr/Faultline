@@ -147,12 +147,15 @@ function clip(a,n,from,to){
   if(hi-lo<.06)return null
   const s=a.s.clone(),k=NAMES[along]
   s[k]*=(hi-lo)/(2*reach)
-  return {...a,s,p:a.p.clone().addScaledVector(n,(lo+hi)*.5-middle)}
+  return {...a,...a.raw&&{shape:a.raw},s,p:a.p.clone().addScaledVector(n,(lo+hi)*.5-middle)}
 }
 const between=(list,n,from,to)=>list.map(a=>clip(a,n,from,to)).filter(Boolean)
+// A close-up model shows a member in one piece. What is left of a broken one is drawn
+// from its plain parts again, see areas/airport-rich.js.
+const plain=parts=>parts.some(a=>a.whole)?parts.filter(a=>!a.whole).map(a=>a.far?{...a,shape:a.far}:a):parts
 // A piece of a member as a definition of its own, measured from its held end.
-export function sliceOf(m,from,to){
-  const start=m.c.dot(m.axis)-m.long*.5
+export function sliceOf(member,from,to){
+  const m={...member,parts:plain(member.parts)},start=m.c.dot(m.axis)-m.long*.5
   const hulls=between(m.shapes,m.axis,start+from,start+to)
   if(!hulls.length)return null
   const parts=between(m.parts.concat(m.marks??[]),m.axis,start+from,start+to),share=clamp((to-from)/m.long,.05,1)

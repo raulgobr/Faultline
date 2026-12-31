@@ -1,5 +1,6 @@
 import {vec,part,link,rot,TAU,MAT as M} from '../common.js'
 import {SHELL,shellRadius,model} from './power-shapes.js'
+import {piece} from './power-models.js'
 
 // The towers of Dynamo Flats: thin concrete shells on slanted legs, and two
 // chimneys in red and white bands.
@@ -18,10 +19,10 @@ export const plateAngle=(ring,k)=>(k+(ring%2)/2)*step
 
 function leg(k){
   const at=k*step,foot=shellRadius(rings[0])+2.1,parts=[]
-  const stand=part(0,.5,0,2.3,1.4,1.7,legs,M.CONCRETE,rot(0,at))
+  const stand=part(0,.5,0,2.3,1.4,1.7,legs,M.CONCRETE,rot(0,at),'pwShoe')
   stand.p.copy(out(at,foot,.5))
   parts.push(stand)
-  for(const s of [-1,1])parts.push(link(out(at+s*.012,foot,.9),out(at+s*step*.37,shellRadius(rings[0])-.12,rings[0]-.12),1.02,legs,M.CONCRETE,'drum'))
+  for(const s of [-1,1])parts.push(link(out(at+s*.012,foot,.9),out(at+s*step*.37,shellRadius(rings[0])-.12,rings[0]-.12),1.02,legs,M.CONCRETE,'pwLeg'))
   return {id:legId(k),parts,hulls:parts.map(({p,s,q})=>({p,s,q})),mass:26,hp:90,on:[],joint:0}
 }
 // Plates hold each other up but do not hang together (`joint`): one that has
@@ -39,9 +40,8 @@ function plate(ring,k){
   // A caged ladder runs up over one plate of every ring.
   if(k===3){
     const a=(3.25)*step,from=out(a,shellRadius(lo)+.5,lo),to=out(a,shellRadius(hi)+.5,hi)
-    const cage=link(from,to,.72,steel,M.LOUVER,'box')
-    cage.q.multiply(rot(0,a))
-    parts.push(cage)
+    const {p,s,q:lean}=link(from,to,.7,steel)
+    parts.push({...piece('pwCage',steel),p,s:s.setZ(.62),q:lean.multiply(rot(0,a))})
   }
   if(ring===rings.length-2&&k%4===1)parts.push(part(...out(at,shellRadius(hi)+.2,hi+.5).toArray(),.55,.8,.55,0xff3f19,M.GLOW,q,'drum'))
   // Two flat slabs that follow the curve, a little smaller than the plate, so
@@ -79,18 +79,16 @@ export function chimney(name,x,z){
     const color=painted?(n-i)%2?red:white:0xb3ab9b
     const parts=[part(0,y,0,2*r,tall,2*r,color,M.CONCRETE,undefined,'barrel',painted?PAINTED:STACK)]
     // Iron hoops, and galleries for whoever changes the lamps.
-    parts.push(part(0,y+tall/2-.2,0,2*r+.24,.36,2*r+.24,0x5d5f5e,M.METAL,undefined,'barrel'))
+    const ring=(name,color,up,wide,drawn)=>piece(name,color,{at:vec(0,up),k:[wide/drawn,1,wide/drawn]})
+    parts.push(ring('pwHoop',0x5d5f5e,y+tall/2-.2,2*r+.24,8))
     if(i===n-1||i===n-4){
       const deck=y+tall*.36,wide=2*r+3
-      parts.push(part(0,deck,0,wide,.18,wide,steel,M.METAL,undefined,'barrel'),
-        part(0,deck+1.1,0,wide,.9,wide,steel,M.METAL,undefined,'ring'))
-      parts.at(-1).q=rot(TAU/4)
-      parts.at(-1).s.set(wide,wide,1)
+      parts.push(ring('pwDeck',steel,deck,wide,10))
       for(let k=0;k<3;k++)parts.push(part(...out(k*TAU/3+.4,wide/2,deck+.6).toArray(),.5,.7,.5,0xff3f19,M.GLOW,undefined,'drum'))
     }
-    parts.push(part(...out(.9,r+.42,y).toArray(),.7,tall,.62,steel,M.LOUVER,rot(0,.9)))
-    if(i===n-1)parts.push(part(0,high+.03,0,2*r*.8,.12,2*r*.8,0x161412,M.PLAIN,undefined,'barrel'))
-    members.push({id:'part'+i,parts,hulls:[{p:vec(0,y,0),s:vec(1.8*r,tall,1.8*r)}],mass:Math.round(118-6*i),hp:i?130:190,on:i?['part'+(i-1)]:[],burst:'dust'})
+    parts.push(piece('pwCage',steel,{at:out(.9,r+.42,y-tall/2),q:rot(0,.9)}))
+    if(i===n-1)parts.push(part(0,high+.03,0,2*r*.8,.12,2*r*.8,0x161412,M.PLAIN,undefined,'barrel'),ring('pwRods',steel,high,2*r+.1,8))
+    members.push({id:'part'+i,parts,hulls:[{p:vec(0,y,0),s:vec(1.8*r,tall,1.8*r)}],mass:Math.round(118-6*i),hp:i?130:190,brittle:true,on:i?['part'+(i-1)]:[],burst:'dust'})
   }
   return {name,category:'structure',role:'chimney',x,z,yaw:0,members}
 }

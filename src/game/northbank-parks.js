@@ -2,6 +2,7 @@ import {vec,part,placed,rot,link,seeded,ID,PITCH,TAU,MAT as M} from './common.js
 import {NORTH,northGrid} from './world.js'
 import {lettering} from './northbank-buildings.js'
 import {sail,corten} from './sculptures.js'
+import {FAR_PLANT} from './greens.js'
 
 const steel=0x303d42, wood=0x8c5b3c, sand=0xc9b998, chalk=0xe6e1d3
 const half=TAU/4, back=rot(0,Math.PI)
@@ -69,14 +70,10 @@ function cycleRack(prop,x,z,color){
   prop('rack',x,z,vec(3.04,1.06,.53),rack,ID,trim).mass=.105
 }
 
-function hedge(city,x,y,z,width,count){
-  const spacing=width/count
-  for(let i=0;i<count;i++){
-    const seed=.5+Math.abs(Math.sin(x+i*1.35))*2.29
-    const color=i%3===0?0x808340:0x51673e
-    city.fixed.push(part(x+spacing*(i+.5-count*.5),y+.08,z,spacing*1.36,.74+seed*.12,
-      .88/(spacing*1.36),color,M.TREE,rot(-1.39,i%2?Math.PI:0,(seed-1.6)*.14),'leaf',seed))
-  }
+// A clipped hedge along x that stands at the height y.
+function hedge(city,x,y,z,width,high,deep){
+  const count=Math.round(width/.98),s=width/count
+  for(let i=0;i<count;i++)city.fixed.push(part(x+s*(i+.5-count*.5),y+high*.5,z,s,high,deep,0x51673e,M.GRASS,i%2?back:ID,'hedgerow',FAR_PLANT))
 }
 
 // Broad planted seats break up the paved aprons of the school and library.
@@ -96,7 +93,7 @@ export function forecourt(city,x,z,{kind,nz},prop){
       part(px,.641,pz-.26,4.08,.099,.694,0x5b4b37,M.BARK),
       part(px,.669,pz+.468,4.29,.115,.643,wood,M.WOOD)
     )
-    hedge(city,px,.671,pz-.261,3.93,5)
+    hedge(city,px,.68,pz-.261,3.93,.46,.62)
   }
 }
 
@@ -127,7 +124,7 @@ export function gardens(city,x,z,prop,plant){
       bench(prop,px,z+t*5.04,t>0?back:ID)
       lantern(prop,x+2.17*s,z+t*4.86)
       // Planting beds edge the lawns without occupying the walking path.
-      hedge(city,x+s*8.98,.259,z+t*15.5,12.31,7)
+      hedge(city,x+s*8.98,.24,z+t*15.5,12.31,.62,.74)
     }
   }
   sign(prop,x-6.49,z+18.96,'LINDEN GARDENS')

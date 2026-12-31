@@ -1,9 +1,10 @@
 import {ID,MAT as M,TAU,UP,clamp,distanceToBox,link,part,quat,rot,seeded,vec} from './common.js'
 import {WATER} from './world.js'
 import {FAR} from './far-shore.js'
-import {BARGE} from './boats.js'
+import {BARGE,tugHalf,tugPlate} from './tug-model.js'
 import {PLACED,afloat,crafts,delist,founder,hullBoxes,settle} from './fleet-motion.js'
 import {HULLS,plate,railHeight} from './hull-mesh.js'
+import {ferryHalf,ferryPlate} from './ferry-model.js'
 import {launchRafts,spill} from './flotsam.js'
 
 // What weapons, blasts and falling things do to a boat. Holes and torn
@@ -39,25 +40,46 @@ const randoms=o=>o.rng??=seeded(4711+811*(o.index??o.boat.index))
 // Bring a point of the boxes to the plating and find the normal there.
 function plating(o,at,normal){
   if(normal.y>.6)return normal
-  const hull=o.parts.find(a=>a.hull&&a.solid&&(a.shape==='drum'||HULLS[a.shape])&&at.y<a.p.y+a.s.y*.5+.02&&
+  const hull=o.parts.find(a=>a.hull&&a.solid&&(a.shape==='drum'||a.whole||a.oval||a.amid!==undefined||HULLS[a.shape])&&at.y<a.p.y+a.s.y*.5+.02&&
     Math.abs(at.x-a.p.x)<=a.s.x*.5+.3)
   if(!hull)return normal
+  if(hull.oval)return ferryPlate(at,normal)
+  if(hull.amid!==undefined)return tugPlate(hull,at,normal)
   if(HULLS[hull.shape])return plate(hull,at,normal)
-  const a=hull.s.x*.5,b=hull.s.z*.5,side=TAU/12
-  const angle=Math.atan2((at.z-hull.p.z)/b,(at.x-hull.p.x)/a),middle=(Math.floor(angle/side)+.5)*side
+  const {x:long,z:wide}=hull.whole??hull.s,heart=hull.p.x+(hull.aside??0),a=long*.5,b=wide*.5,side=TAU/12
+  const angle=Math.atan2((at.z-hull.p.z)/b,(at.x-heart)/a),middle=(Math.floor(angle/side)+.5)*side
   const r=Math.cos(side*.5)/Math.cos(angle-middle)
-  at.x=hull.p.x+a*r*Math.cos(angle)
+  at.x=heart+a*r*Math.cos(angle)
   at.z=hull.p.z+b*r*Math.sin(angle)
-  return normal.set(Math.cos(middle)/a,0,Math.sin(middle)/b).normalize()
+  normal.set(Math.cos(middle)/a,0,Math.sin(middle)/b).normalize()
+  // Holes lie on the planking around the drum, not under it.
+  at.addScaledVector(normal,hull.clad??0)
+  return normal
 }
 function add(o,...parts){
   for(const a of parts)a.mark=true
   o.marks+=parts.length
   o.parts=o.parts.concat(parts)
 }
+// The side of the stone barge is low. A mark there stands upright under the deck,
+// also after a blast at the rail, and one on the side of the load lies on the stones.
+function settleMark(o,at,normal,reach){
+  const barge=o.parts.find(a=>a.shape==='bargeHull')
+  if(!barge||Math.abs(at.x-barge.p.x)>barge.s.x*.5+.1)return
+  const deck=barge.p.y+barge.s.y*.5
+  if(at.y<deck+.1&&normal.y<.9){
+    normal.setY(0).normalize()
+    at.y=Math.min(at.y,Math.max(.3,deck-reach))
+  }else if(normal.y<.6){
+    normal.set(0,1,0)
+    at.y=Math.min(at.y,deck+.8)
+    at.z*=.8
+  }
+}
 // A hole with bent plates around it, on a field of soot when it burned.
 function hole(o,at,normal,radius,burnt){
   if(o.marks>MARKS)return
+  settleMark(o,at,normal,radius*(burnt?2:.85))
   const rng=randoms(o),q=quat().setFromUnitVectors(zAxis,normal),out=[]
   const spot=(r,lift,color)=>charred(at.x+normal.x*lift,at.y+normal.y*lift,at.z+normal.z*lift,
     r*1.9,r*1.5,.05,color,q.clone().multiply(rot(0,0,rng()*TAU)),'rock')
@@ -143,7 +165,7 @@ function ruins(o,lost,kept){
 }
 // Bays fly off as plates. They belong to nobody once they are in the air.
 function scatterBays(arena,o,lost,at){
-  const rng=randoms(o),big=lost.filter(a=>a.s.x*a.s.y*a.s.z>.3||a.s.lengthSq()>9)
+  const rng=randoms(o),big=lost.filter(a=>!a.rope&&(a.s.x*a.s.y*a.s.z>.3||a.s.lengthSq()>9))
   for(let i=0;i<Math.min(7,big.length*2);i++){
     const a=big[i%big.length],s=vec(.9+rng()*1.7,.12,.8+rng()*1.3)
     const local=a.p.clone().add(vec((rng()-.5)*a.s.x*.7,a.s.y*.5+.3+rng(),(rng()-.5)*a.s.z*.7))
@@ -169,6 +191,8 @@ function tear(arena,o,at,reach){
   let kept=o.parts.flatMap(a=>{
     if(fixed(a)||distanceToBox(at,a.p,room(a))>reach)return [a]
     if(a.crate)return shed(a,at,reach,crates)
+    // A steel house takes one blast, scorched, and tears off with the next.
+    if(a.tough)return [{...a,tough:a.tough-1}]
     lost.push(a)
     return []
   })
@@ -243,18 +267,41 @@ function sink(arena,boat,at,broken){
 
 // Cut the drum of a hull at x. The bow keeps its curve, the cut stays blunt.
 function half(a,x,side){
-  if(HULLS[a.shape]||a.shape==='shipDeck')return halfShip(a,x,side)
-  if(a.box)return (a.p.x-x)*side>0?[a]:[]
+  if(a.shape?.startsWith('ferry'))return ferryHalf(a,x,side)
+  if(HULLS[a.shape]||DECKS.has(a.shape))return halfShip(HULLS[a.shape]?{...a,shape:HULLS[a.shape]}:{...a,shape:'shipDeck'},x,side)
+  if(a.amid!==undefined)return tugHalf(a,side)
+  // `end` names the half that carries a part, if that is not the one below it.
+  if(a.box)return (a.end??a.p.x-x)*side>0?[a]:[]
   if(a.shape!=='drum'||a.s.x<8){
     const lo=Math.max(a.p.x-a.s.x*.5,side>0?x:-1e3),hi=Math.min(a.p.x+a.s.x*.5,side>0?1e3:x)
     return hi-lo<.05?[]:[{...a,p:a.p.clone().setX((lo+hi)*.5),s:a.s.clone().setX(hi-lo)}]
   }
+  if(a.clad)return steppedHalf(a,x,side)
   const tip=a.p.x+side*a.s.x*.5,length=Math.abs(tip-x),middle=(tip+x)*.5
   return [
     {...a,p:a.p.clone().setX(middle),s:a.s.clone().setX(length)},
     {...a,shape:'box',p:a.p.clone().setX(x+side*length*.23),s:a.s.clone().set(length*.46,a.s.y*.985,a.s.z*.93)}
   ]
 }
+// A squeezed drum would stick out of planking of its own, which keeps the lines of
+// the whole hull (`clad` says how far outside it lies). So what stops shots there
+// goes on as boxes that stay behind it, and remembers the drum for later holes.
+const STEPS=4
+export function steppedHalf(a,x,side){
+  const long=a.s.x*.5,wide=a.s.z*.5,tip=a.p.x+side*long,out=[]
+  // Half the beam of the twelve sides at a share u of the length.
+  const beam=u=>{
+    const k=Math.min(2,Math.floor(Math.acos(Math.min(1,u))/(TAU/12))),[p,q]=[k,k+1].map(i=>i*TAU/12)
+    return wide*(Math.sin(p)+(Math.cos(p)-u)/(Math.cos(p)-Math.cos(q))*(Math.sin(q)-Math.sin(p)))
+  }
+  for(let i=0;i<STEPS;i++){
+    const from=x+(tip-x)*i/STEPS,to=x+(tip-x)*(i+1)/STEPS,p=a.p.clone().setX((from+to)*.5)
+    const least=Math.min(...[from,to].map(at=>beam(Math.abs(at-a.p.x)/long)))
+    out.push({...a,shape:'box',p,s:a.s.clone().set(Math.abs(to-from),a.s.y,Math.max(.3,least*1.94)),whole:a.whole??a.s,aside:(a.aside??0)+a.p.x-p.x})
+  }
+  return out
+}
+const DECKS=new Set(['shipDeck','cutterDeck','motorboatDeck'])
 // The forward half of a ship keeps its shape, only shorter. The other one is as
 // good as a box, closed at the height of the rail.
 function halfShip(a,x,side){
@@ -302,9 +349,12 @@ function breakUp(arena,boat,at,broken){
   if(barge.length)hulk(arena,boat,barge,BARGE,{side:-side,end:at.x<-14?Math.sign(at.x-BARGE)||1:1,sinks:make.sinks*1.3,dive:.22,tall:4})
   if(!broken||at.x<-14&&barge.length)hulk(arena,boat,hull,0,{side,end:-1,sinks:make.sinks})
   else{
-    const x=clamp(at.x,-s.x*.16,s.x*.16)
+    // Planking and the plating of the tug come in two halves and part between them.
+    const x=hull.some(a=>a.clad||a.amid!==undefined)?0:clamp(at.x,-s.x*.16,s.x*.16)
     for(const end of [-1,1]){
-      const parts=hull.flatMap(a=>a.mark?((a.p.x-x)*end>0?[a]:[]):half(a,x,end))
+      // What a hit left on the house of the tug goes with it, to the bow.
+      const spot=a=>boat.craft==='tug'&&a.p.y>4?1:a.p.x-x
+      const parts=hull.flatMap(a=>a.mark?(spot(a)*end>0?[a]:[]):half(a,x,end))
       parts.push(...section(x,end,boat))
       // The torn end floods first, so the bow or the stern points up.
       hulk(arena,boat,parts,x+end*s.x*.25,{side:side*end,end:-end,sinks:make.sinks*(end>0?.62:.74),dive:make.dive+.55})

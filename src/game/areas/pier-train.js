@@ -4,6 +4,7 @@ import {displayed} from '../motion.js'
 import {gravity} from '../gravity.js'
 import {blame} from '../score.js'
 import {TAG} from '../tracks.js'
+import {placeMoving,withCloseUp} from './pier-models.js'
 import {CAR,piece} from './pier-shapes.js'
 
 // The train of the wooden coaster: beads on a line, driven by their weight. It
@@ -25,7 +26,8 @@ function model(color,first){
   const parts=[piece('coasterCar',color,M.METAL),piece('coasterSeats',0x3a2f2b,M.PLAIN),
     part(0,.42,1.5,.18,.1,.5,0x3b3d40,M.METAL)]
   if(first)parts.push(part(0,.62,-1.36,.34,.2,.1,0xffe2a0,M.GLOW))
-  return parts
+  // From close by the shell brings its own lamps and coupling.
+  return withCloseUp(parts,parts.slice(0,2))
 }
 
 export class Train{
@@ -167,7 +169,7 @@ export class Train{
       const x=c.p.x-eye.x,y=c.p.y-eye.y,z=c.p.z-eye.z,far=x*x+y*y+z*z
       if(far>420*420)continue
       const {p,q}=displayed(c,view)
-      if(scene.visible(x,y,z,2.4))scene.moving.place(scene.model(c.parts),p,q,scene.tracks.follow(c,p,q)*TAG)
+      if(scene.visible(x,y,z,2.4))placeMoving(scene,c.parts,p,q,scene.tracks.follow(c,p,q)*TAG,scene.closeTo(far,1.5))
       if(cast&&far<140*140)scene.shadowObjects.place(scene.model(c.parts),p,q)
     }
   }

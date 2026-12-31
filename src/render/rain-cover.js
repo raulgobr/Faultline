@@ -75,13 +75,13 @@ export class RainCover{
     this.map.bind()
     gl.clear(gl.DEPTH_BUFFER_BIT)
     // The street first: it hides nothing, but it stops the drops.
-    draw(scene.terrain,matrix)
+    draw(scene.terrain,matrix,true)
     if(terrain.active)draw(terrain.surface,matrix)
-    draw(scene.shadowCity,matrix)
-    draw(scene.shadowObjects,matrix)
-    draw(scene.mounted,matrix)
+    draw(scene.shadowCity,matrix,true)
+    draw(scene.shadowObjects,matrix,true)
+    draw(scene.mounted,matrix,true)
     // Tunnels and the shores further out are kept apart from the city.
-    for(const {batch,center,radius} of scene.far)if(Math.hypot(center.x-eye.x,center.z-eye.z)<radius+HALF)draw(batch,matrix)
+    for(const {batch,center,radius} of scene.far)if(Math.hypot(center.x-eye.x,center.z-eye.z)<radius+HALF)draw(batch,matrix,true)
   }
   aim(eye,{air,rain}){
     const {way,matrix,map}=this

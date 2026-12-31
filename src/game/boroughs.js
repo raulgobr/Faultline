@@ -1,5 +1,7 @@
 import {businesses} from './labels.js'
 import {vec,part,placed,rot,link,ID,TAU,seeded,seededChoice,PITCH,SIDE,MAT as M} from './common.js'
+import {fitFronts,ironOf} from './front-fittings.js'
+import {furnishRoof} from './roof-things.js'
 
 const iron=0x32383c, bronze=0x6a5945, stone=0xd1c2a4, asphalt=0x595852, lit=0xffdb94
 const Y90=rot(0,Math.PI/2),X90=rot(Math.PI/2),Z90=rot(0,0,Math.PI/2),half=Math.PI/2
@@ -53,60 +55,27 @@ export function waterfront(city,makeTower) {
     }else add(x,z,rand()>.42?6:5,6,7+Math.floor(rand()*14),rand()>.55?3:1)
   }
   for(const b of city.towers)address(b)
+  fitFronts(city.towers)
 }
 
-// Dress the existing rooftop plant in place. The trim travels with its roof
-// bay without adding a separate rigid body or enlarging the collider.
+// Colour the existing rooftop plant and fasten its mast. Doors, louvres and fans
+// are in the models, see roof-looks.js.
 function roofPlant(b){
   const {crown,top}=b
   const rand=seeded(5721+b.index*701)
   const frame=seededChoice(rand,zinc), paint=seededChoice(rand,casing)
-  const add=(...args)=>crown.push(cosmetic(part(...args)))
-  const [base,upper]=crown.filter(a=>a.mat===M.LOUVER&&a.s.x>3)
+  const add=(...args)=>crown.push(Object.assign(cosmetic(part(...args)),{mount:true}))
+  const [base,upper]=crown.filter(a=>a.look==='plant')
   if(!base||!upper)return
   const {x,z}=base.p
   const deck=upper.p.y+upper.s.y*.5
   const mast=crown.find(a=>a.shape==='rod'&&a.s.y>6&&a.q.w>.999)
   const guys=crown.filter(a=>a.shape==='rod'&&a.s.x<.05)
-  const fans=crown.filter(a=>a.mat===M.VENT)
-
-  // Folded metal corners and mullions break the intake into service bays.
-  for(const a of [base,upper]){
-    const {p,s}=a
-    a.color=a===base?paint:frame
-    for(const side of [-1,1]){
-      for(const end of [-1,1]){
-        add(p.x+side*(s.x*.5-.035),p.y,p.z+end*(s.z*.5-.035),.18,s.y,.18,frame,M.METAL)
-      }
-      if(s.z>6)add(p.x+side*s.x*.5,p.y,p.z,.12,s.y,.14,frame,M.METAL)
-    }
-  }
-  // A low enclosure gets an inspection panel, a tall one a full service door.
-  const h=Math.min(2.16,base.s.y-.15),front=z+base.s.z*.5
-  const door=x+base.s.x*(rand()>.5?.19:-.19)
-  add(door,top+h*.5,front+.04,1.35,h,.12,iron,M.METAL)
-  add(door,top+h*.5-.012,front+.104,1.19,h-.13,.055,frame,M.METAL)
-  add(door+.44,top+h*.48,front+.17,.18,.054,.096,iron,M.METAL)
-  add(door,top+h*.74,front+.143,.29,.15,.025,0xd4ac62,M.MARK)
-  add(door,top+.036,front+.61,1.72,.07,1.14,0x464848,M.MARK)
-
-  for(const fan of fans){
-    const {x:fx,y:fy,z:fz}=fan.p
-    fan.color=0x383e42
-    // Compressor plinth, short branch into the nearest pipe and a pair
-    // of guard straps just above the existing circular fan grille.
-    add(fx,top+.055,fz,2.25,.11,2.69,iron,M.CONCRETE)
-    const feed=b.x+b.w*.2+.3, inlet=fx-1.18
-    if(inlet>feed)add((inlet+feed)*.5,top+.34,fz,inlet-feed,.135,.135,frame,M.METAL)
-    if(!b.residential)for(const sign of [-1,1]){
-      add(fx,fy+.068,fz,1.94,.045,.059,frame,M.METAL,rot(0,sign*TAU/8))
-    }
-  }
+  base.color=paint
+  upper.color=frame
   if(!mast)return
   add(x,deck+.08,z,.91,.16,.91,iron,M.METAL)
-  crown.at(-1).mount=true
   add(x,deck+.26,z,.43,.42,.43,frame,M.METAL,ID,'drum')
-  crown.at(-1).mount=true
   // Anchor each stay where it actually meets the upper or lower roof.
   for(const stay of guys){
     const slope=vec(0,1,0).applyQuaternion(stay.q)
@@ -122,32 +91,41 @@ function roofPlant(b){
       width+=overhang
     }
     add(foot.x,foot.y+.115,foot.z,width,.23,.39,iron,M.METAL)
-    crown.at(-1).mount=true
   }
 }
 
 function waterTank(b) {
   const x=b.x-b.w*.27,z=b.z-b.d*.254,y=b.top
-  const tank=[], cylinder=(dy,d,h,c,m=M.METAL)=>part(x,y+dy,z,d,h,d,c,m,ID,'barrel')
+  const lid=casing[b.index%casing.length],tank=[]
   for(let i=0;i<4;i++){
     const q=rot(0,i*half)
     const p0=vec(-1.22,0,-1.22).applyQuaternion(q).add(vec(x,y,z))
     const p1=vec(-1.22,2.38,-1.22).applyQuaternion(q).add(vec(x,y,z))
-    const p2=vec(1.22,2.38,-1.22).applyQuaternion(q).add(vec(x,y,z))
-    tank.push({...link(p0,p1,.16,iron,M.METAL),pillar:true},cosmetic(link(p0,p2,.084,iron,M.METAL)))
+    tank.push({...link(p0,p1,.16,iron,M.METAL),pillar:true})
   }
-  const wood=cedar[b.index%cedar.length]
-  tank.push(cylinder(2.42,4.35,.24,iron),cylinder(4.79,4.14,4.58,wood,M.WOOD))
-  // Hoops are closer near the foot of the tank where water pressure is higher.
-  for(let i=0;i<8;i++)tank.push(cosmetic(cylinder(2.67+i*(.398+i*.03),4.2,.073,iron)))
-  tank.push(part(x,y+7.61,z,4.8,1.15,4.8,casing[b.index%casing.length],M.METAL,ID,'cone'))
-  tank.push(cosmetic(part(x+.74,y+1.17,z-.48,.21,2.34,.21,0x635444,M.METAL,ID,'rod')))
-  for(const dy of [.13,2.21])tank.push(cosmetic(part(x+.74,y+dy,z-.48,.34,.145,.34,iron,M.METAL,ID,'drum')))
-  for(let i=0;i<2;i++)tank.push(cosmetic(part(x-.28+.56*i,y+3.69,z+2.18,.075,7.44,.075,iron)))
-  for(let i=0;i<15;i++)tank.push(cosmetic(part(x,y+.27+i*.47,z+2.18,.6,.046,.066,iron)))
-  // The barrel, cone, valve, ladder and hoops all leave with the tank.
+  // Staves, hoops, ladder and pipes belong to the barrel, braces to the stand.
+  tank.push(part(x,y+2.42,z,4.35,.24,4.35,iron,M.METAL,ID,'barrel'),
+    part(x,y+4.79,z,4.14,4.58,4.14,cedar[b.index%cedar.length],M.WOOD,ID,'roofBarrel'),
+    part(x,y+7.61,z,4.8,1.15,4.8,lid,M.METAL,ID,'roofLid'),
+    Object.assign(cosmetic(part(x,y+1.15,z,3,2.3,3,0x4a5256,M.METAL,ID,'roofStand')),{fadeTrim:2}))
+  // Everything leaves with the tank.
   for(const a of tank)a.tankAssembly=true
   b.crown.push(...tank)
+}
+
+// The rim of a house continues its walls in the same brick.
+function brickRim(b,color){
+  for(const a of b.crown)if(a.look?.startsWith('rim'))Object.assign(a,{look:'rimStone',color,mat:M.BRICK})
+    else if(a.shape.startsWith('corner'))Object.assign(a,{shape:'cornerStone',color,mat:M.BRICK,s:vec(.56,.95,.56),p:a.p.clone().setY(b.top+.41)})
+}
+// The cornices of two fronts meet in a mitre.
+function corniceCorners(b){
+  const row=b.rows.at(-1)
+  for(const [i,j,turn] of [[b.nx-1,b.nz-1,0],[b.nx-1,0,1],[0,0,2],[0,b.nz-1,3]]){
+    const q=rot(0,turn*half),out=vec(1,0,1).applyQuaternion(q)
+    row.tiles[i*b.nz+j].parts.push(Object.assign(cosmetic(part(b.x+Math.sign(out.x)*(b.w/2+.16),b.top,b.z+Math.sign(out.z)*(b.d/2+.16),
+      .68,.33,.68,0x453e38,M.METAL,q,'corniceCorner')),{fadeTrim:1}))
+  }
 }
 
 // Setback crowns deliberately belong to the roof, so their mass of visual
@@ -192,24 +170,30 @@ function spire(b,steps,mast){
   b.landmark=true
 }
 
-export function fireEscape(f){
+// One storey of it. Near the player the models of front-fittings.js stand in
+// for these parts. `last` has no flight, for nothing is above it.
+export function fireEscape(f,color=iron,last=false){
   const items=[]
-  const rail=(a,b,w=.048)=>items.push(cosmetic(link(a,b,w,iron,M.METAL)))
-  items.push(part(0,-1.36,.98,4.48,.105,1.6,iron,M.LOUVER))
+  const rail=(a,b,w=.048)=>items.push(cosmetic(link(a,b,w,color,M.METAL)))
+  items.push(part(0,-1.36,.98,4.48,.105,1.6,color,M.LOUVER))
   for(let i=-4;i<=4;i++)rail(vec(i*.53,-1.32,1.76),vec(i*.53,-.34,1.76))
   for(const y of [-.89,-.34])rail(vec(-2.2,y,1.76),vec(2.2,y,1.76),.08)
-  const s=f%2?1:-1
-  for(const z of [.54,1.15])rail(vec(-s*2,-1.3,z),vec(s*2,2.7,z),.091)
-  rail(vec(-s*2,-.34,1.22),vec(s*2,3.66,1.22),.066)
-  rail(vec(0,.7,1.22),vec(0,1.66,1.22))
-  for(let i=0;i<11;i++){
-    const rise=(i+.5)*4/11
-    items.push(cosmetic(part((rise-2)*s,rise-1.3,.84,.376,.06,.67,0x464849,M.METAL)))
+  // Flights change lanes, so that each comes up beside the next one.
+  const s=f%2?1:-1,lane=s>0?1.37:.79
+  if(!last){
+    for(const z of [-.29,.29])rail(vec(-s*1.46,-1.3,lane+z),vec(s*1.46,2.7,lane+z),.091)
+    rail(vec(-s*1.46,-.36,lane+.29),vec(s*1.46,3.6,lane+.29),.066)
+    rail(vec(0,.7,lane+.29),vec(0,1.66,lane+.29))
+    for(let i=0;i<11;i++){
+      const t=(i+.5)/11
+      items.push(cosmetic(part((t-.5)*2.92*s,t*4-1.3,lane,.27,.06,.56,0x464849,M.METAL)))
+    }
   }
   for(const i of [-1,1]){
     rail(vec(i*2,-1.38,1.74),vec(i*2,-2.16,.22),.07)
     rail(vec(i*2,-.34,1.74),vec(i*2,-.34,.22),.07)
   }
+  for(const a of items)a.hang='escape'
   return items
 }
 
@@ -238,10 +222,10 @@ export function address(b,residential){
           if(f>0){
             dec.push(cosmetic(part(0,-1.39,.245,4.4,.155,.39,c,M.CONCRETE)))
             dec.push(cosmetic(part(0,1.55,.231,4.46,.18,.39,c,M.CONCRETE)))
-            if(front&&idx===Math.floor(b.nx/2))dec.push(...fireEscape(f))
-            else if(rand()<.21)dec.push(cosmetic(part(1.18,-.984,.398,.83,.44,.55,0xd1c5b3,M.LOUVER)))
+            if(front&&idx===Math.floor(b.nx/2))dec.push(...fireEscape(f,ironOf(b),f===b.levels-1))
+            else if(rand()<.21)dec.push({...cosmetic(part(1.3,-1.075,.31,.7,.42,.5,0xd1c5b3,M.LOUVER)),hang:'cooler'})
           }
-          if(f===b.levels-1)dec.push(part(0,2,.34,5.25,.33,.68,0x453e38,M.METAL))
+          if(f===b.levels-1)dec.push(part(0,2,.34,5.25,.33,.68,0x453e38,M.METAL,ID,'roofRim'))
         }else if(tall && f>1 && idx%2===0){
           const spine=part(-2.29,0,.285,.28,4,.6,0xc0b29c,M.CONCRETE)
           spine.pillar=true
@@ -267,11 +251,13 @@ export function address(b,residential){
   else{
     roofPlant(b)
     if(brick||residential===undefined&&b.index%5===3)waterTank(b)
+    if(brick){brickRim(b,color);corniceCorners(b)}
+    b.crown.push(...furnishRoof(b,brick,color))
   }
   // Keep the silhouette, the feet of each tank, and every mast shoe.
   // Thin hardware recedes before the skyline batch replaces the roof.
   for(const a of b.crown){
-    if(a.mount||a.pillar||a.mat===M.GLOW||Math.max(a.s.x,a.s.y,a.s.z)>2.25)continue
+    if(a.mount||a.pillar||a.look||a.afar||a.mat===M.GLOW||!a.cosmetic&&Math.max(a.s.x,a.s.y,a.s.z)>2.25)continue
     a.fadeTrim=2
   }
 }

@@ -1,5 +1,6 @@
 // The city in the canvas fallback: intact runs and breached floors of a
 // tower, the span that falls from it and the earth of a crater.
+import {simple} from './roof-looks.js'
 import { vec, quat, ID, MAT as M, H } from './common.js'
 import { foundationParts } from './ruin-model.js'
 import { sun, shade } from './software-solids.js'
@@ -138,7 +139,7 @@ export function drawTower(renderer,b){
   }
   run(b.rows.length)
   for(const a of b.crown){
-    if(!close&&a.fadeTrim)continue
-    renderer.part(a)
+    const piece=!close&&a.fadeTrim?null:simple(a)
+    if(piece)renderer.part(piece)
   }
 }

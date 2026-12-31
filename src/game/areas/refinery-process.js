@@ -1,4 +1,5 @@
-import {rot,part,ID,MAT as M} from '../common.js'
+import {rot,vec,part,ID,MAT as M} from '../common.js'
+import {works} from './works-models.js'
 import {paint,QUARTER,box,can,bar,pipe,lying,shaped,fine,thin,lamp,fence,ladder,deck,hazard,hull,member} from './refinery-parts.js'
 
 // The tall things of Cinder Point: distillation columns, furnaces, chimneys and
@@ -9,13 +10,12 @@ import {paint,QUARTER,box,can,bar,pipe,lying,shaped,fine,thin,lamp,fence,ladder,
 // A distillation column in lengths of about nine metres. The upper lengths can
 // be slimmer. Its vapour leaves at the top and runs down the side in one pipe.
 export function column({d=4,h=42,slim=.78,color=paint.silver,fuel=11,turn=0}){
-  const n=Math.max(3,Math.round(h/9)),each=h/n,members=[],away=[Math.cos(turn),Math.sin(turn)]
+  const n=Math.max(3,Math.round(h/9)),each=h/n,members=[],away=[Math.cos(turn),Math.sin(turn)],q=rot(0,-turn)
   for(let i=0;i<n;i++){
-    const y=i*each,narrow=i>=n*.55,w=narrow?d*slim:d,next=i+1>=n*.55?d*slim:d,parts=[]
-    parts.push(can(0,y+each*.5,0,w,each,color))
-    if(i===0)parts.push(can(0,1.1,0,d+.5,2.2,paint.concrete,M.CONCRETE),can(0,2.4,0,d+.3,.4,paint.rust))
-    // Bands of the cladding, one per sheet.
-    for(let k=1;k<4;k++)parts.push(fine(can(0,y+each*k/4,0,w+.05,.07,paint.dull)))
+    const y=i*each,narrow=i>=n*.55,w=narrow?d*slim:d,next=i+1>=n*.55?d*slim:d,foot=i?0:3.2,parts=[can(0,y+each*.5,0,w,each,color)]
+    if(i===0)parts.push(works('columnSkirt',paint.scale,{q,k:[d/4,1,d/4]}))
+    // Its cladding, a manhole, stubs, gauges and small pipes.
+    parts.push(works('columnTrim',color,{at:vec(0,y+foot),q,k:[w/4,(each-foot)/9,w/4]}))
     if(next!==w)parts.push(can(0,y+each-.5,0,w+.02,.4,paint.zinc))
     const wide=w+2.5
     if(i<n-1)parts.push(...deck(0,y+each-1.2,0,wide,i%2===0))
@@ -23,7 +23,7 @@ export function column({d=4,h=42,slim=.78,color=paint.silver,fuel=11,turn=0}){
     parts.push(ladder(-away[1]*(w*.5+.12),y+(i?-.9:.4),away[0]*(w*.5+.12),each,Math.atan2(-away[1],away[0])))
     // The big pipe at the side, and a thinner one behind it.
     const x=away[0]*(d*.5+.75),z=away[1]*(d*.5+.75),big=Math.min(1.1,d*.21)
-    if(i<n-1)parts.push(can(x,y+each*.5,z,big,each,paint.zinc,M.METAL,'drum'),can(-x*.98,y+each*.5,-z*.98,.3,each,i%2?paint.rust:paint.dull,M.METAL,'drum'))
+    if(i<n-1)parts.push(works('columnRiser',paint.zinc,{at:vec(x,y,z),q,k:[big,each/9,big]}),works('columnRiser',i%2?paint.rust:paint.dull,{at:vec(-x*.98,y,-z*.98),q:rot(0,Math.PI-turn),k:[.3,each/9,.3]}))
     else parts.push(...pipe([[0,y+each,0],[0,y+each+w*.5+.9,0],[x,y+each+w*.5+.9,z],[x,y,z]],big,paint.zinc),thin(can(0,y+each+w*.5+1.5,0,.3,.8,0xff3a22,M.GLOW,'rod')))
     if(i>0&&i%2)parts.push(...pipe([[x,y+each*.4,z],[x*1.9,y+each*.4,z*1.9],[x*1.9,y-each*.3,z*1.9]],.34,paint.rust))
     members.push(member('length'+i,i?['length'+(i-1)]:[],parts,{mass:2.5+d*each*.16,hp:75,hulls:[hull(0,y+each*.5,0,w*.9,each,w*.9)],
@@ -35,15 +35,11 @@ export function column({d=4,h=42,slim=.78,color=paint.silver,fuel=11,turn=0}){
 // Crude oil is heated in tall steel boxes that stand on short legs over their
 // burners, each with a stack of its own.
 export function heater({w=11,d=7,h=11,stack=17,fuel=10}={}){
-  const parts=[box(0,2.4+h*.5,0,w,h,d,paint.dull),box(0,2.4+h+1.2,0,w*.72,2.6,d*.62,paint.rust),box(0,2.2,0,w+.5,.4,d+.5,paint.iron)]
-  for(let i=-2;i<=2;i++)for(const s of [-1,1]){
-    parts.push(box(i*w*.235,2.4+h*.5,s*(d*.5+.12),.28,h,.3,paint.iron),box(i*w*.235,1.1,s*d*.42,.45,2.2,.45,paint.concrete,M.CONCRETE))
-    // The burners under the floor light up the ground at night.
-    if(i<2)parts.push(thin(part((i+.5)*w*.235,1.98,s*d*.25,.5,.22,.5,0xff8a30,M.GLOW)))
-  }
-  for(const s of [-1,1])parts.push(box(0,2.4+h*.6,s*(d*.5+.7),w+.4,.12,1.3,paint.iron),fence(-w*.27,2.46+h*.6,s*(d*.5+1.3),w*.5),fence(w*.27,2.46+h*.6,s*(d*.5+1.3),w*.5),
-    lamp(w*.4,2.4+h*.6+1.4,s*(d*.5+1.2)))
-  parts.push(...pipe([[-w*.5,2.4+h*.8,0],[-w*.5-1.4,2.4+h*.8,0],[-w*.5-1.4,.6,0]],.5,paint.silver),ladder(w*.5+.1,.4,0,h+2,QUARTER))
+  const parts=[works('worksHeater',0x9a9c98,{k:[w/11,1,d/7]})]
+  // The burners under the floor light up the ground at night.
+  for(let i=-2;i<2;i++)for(const s of [-1,1])parts.push(thin(part((i+.5)*w*.235,2.1,s*d*.25,.5,.1,.5,0xff8a30,M.GLOW)))
+  for(const s of [-1,1])parts.push(lamp(w*.4,2.4+h*.6+1.4,s*(d*.5+1.2)))
+  parts.push(...pipe([[-w*.5,2.4+h*.8,0],[-w*.5-1.4,2.4+h*.8,0],[-w*.5-1.4,.6,0]],.5,paint.silver),ladder(w*.5+.3,.4,-.9,h+2,QUARTER))
   const top=2.4+h+2.5
   return [member('firebox',[],parts,{mass:62,hp:100,fuel,vessel:{kind:'heater',d:(w+d)*.5,h},hulls:[hull(0,2.4+h*.5,0,w,h,d),hull(0,1.2,0,w,2.4,d*.8)]}),
     member('stack',['firebox'],[can(0,top+stack*.5,0,1.9,stack,paint.zinc),can(0,top+stack-.8,0,2,1.6,paint.soot),can(0,top+.8,0,2.6,1.6,paint.rust),...deck(0,top+stack*.6,0,4)],
@@ -74,11 +70,13 @@ export const FLARE={h:58}
 export function flare({fuel=12}={}){
   const members=[],n=5,each=FLARE.h/n
   for(let i=0;i<n;i++){
-    const y=i*each,w=6.4-i*.95,parts=[shaped('worksLattice',0,y+each*.5,0,w,each,w,i%2?0xd8d2c4:0xb8412f),can(0,y+each*.5,0,.95,each,paint.rust,M.METAL,'drum')]
+    const y=i*each,w=6.4-i*.95,parts=[works('steelMast',i%2?0xd8d2c4:0xb8412f,{at:vec(0,y+each*.5),k:[w,each,w]}),can(0,y+each*.5,0,.95,each,paint.rust,M.METAL,'drum')]
     parts.push(ladder(.7,y,0,each,QUARTER))
     if(i===2||i===n-1)parts.push(...deck(0,y+each-1.5,0,w+1.4))
     if(i===0)for(const [x,z] of [[-1,-1],[1,-1],[1,1],[-1,1]])parts.push(box(x*w*.47,.4,z*w*.47,1.5,.8,1.5,paint.concrete,M.CONCRETE))
-    if(i===n-1)parts.push(can(0,FLARE.h+1.2,0,1.5,2.6,paint.soot),can(0,FLARE.h+2.3,0,2.1,.3,paint.rust))
+    if(i===n-1)parts.push(works('flareTip',paint.rust,{at:vec(0,FLARE.h)}))
+    // Three guy wires with their anchors, clear of the street and of the water.
+    if(i===n-2)for(const [x,z] of [[-12,-3],[12,-4.5],[0,-13]])parts.push(fine(bar([x*.1,y+each*.9,z*.1],[x,.7,z],.045,paint.zinc)),fine(bar([x*.985,1.3,z*.985],[x,.5,z],.12,paint.iron)),fine(box(x,.3,z,1.2,.6,1.2,paint.concrete,M.CONCRETE)))
     members.push(member('mast'+i,i?['mast'+(i-1)]:[],parts,{mass:5-i*.6,hp:60,...i===n-1&&{tip:FLARE.h+2.5},hulls:[hull(0,y+each*.5,0,w*.8,each,w*.8)]}))
   }
   members.push(member('drum',[],[lying(8.6,2.6,0,3,8,paint.white),part(4.6,2.6,0,1.8,3,3,paint.white,M.METAL,ID,'orb'),part(12.6,2.6,0,1.8,3,3,paint.white,M.METAL,ID,'orb'),
@@ -101,9 +99,10 @@ export function coolers({cells=4,w=9.4,h=8.4}={}){
   return members
 }
 
-// A rack: portal frames, and between them bundles of pipes on two levels. It
-// runs along x. `wide` names the gaps that span a street, `y` the lower level.
-const RUNS=[[-2.3,.66,paint.silver],[-1.35,.42,paint.zinc],[-.6,.42,paint.rust],[.25,.6,paint.white],[1.1,.34,paint.green],[1.75,.34,paint.zinc],[2.45,.5,paint.silver]]
+// A rack: portal frames, and between them bundles of pipes on two levels. It runs
+// along x. `wide` names the gaps that span a street, `y` the lower level. The models
+// are ten metres long and are stretched a little where a bay is not.
+const VALVES=[[-1.35,1.25,-2.4,paint.zinc],[1.1,1,-.6,paint.green],null,[1.75,1,2.2,paint.blue]]
 export function pipeRack({from,to,bent=9,skip=[],y=6.4,high=true,lit=true}){
   const feet=[from]
   // Feet stand every `bent` metres, but never on what `skip` names.
@@ -115,29 +114,25 @@ export function pipeRack({from,to,bent=9,skip=[],y=6.4,high=true,lit=true}){
   }
   const members=[],top=high?y+3:y+.2
   feet.forEach((x,i)=>{
-    const parts=[]
-    const kerb=skip.some(([a,b])=>Math.abs(x-a)<.5||Math.abs(x-b)<.5)
-    for(const s of [-1,1]){
-      parts.push(box(x,top*.5,s*3.2,.42,top,.42,paint.teal),box(x,.3,s*3.2,.9,.6,.9,paint.concrete,M.CONCRETE))
-      if(kerb)parts.push(hazard(x,1.3,s*3.2,.5,1.4,.5),hazard(x,y-.3,s*2,.42,.52,2))
-    }
-    parts.push(box(x,y-.3,0,.36,.5,6.8,paint.teal))
-    if(high)parts.push(box(x,y+2.7,0,.36,.5,6.8,paint.teal))
-    for(const s of [-1,1])parts.push(fine(bar([x,y-2,s*3.2],[x,y-.4,s*1.6],.16,paint.teal)))
+    const parts=[works('rackBent',paint.teal,{at:vec(x)})]
+    if(high)parts.push(works('rackHead',paint.teal,{at:vec(x,y+.2)}))
+    if(skip.some(([a,b])=>Math.abs(x-a)<.5||Math.abs(x-b)<.5))for(const s of [-1,1])
+      parts.push(hazard(x,1.3,s*3.2,.5,1.4,.5),hazard(x,y-.3,s*2,.42,.52,2))
     if(lit&&i%2===0)parts.push(lamp(x,y-.7,2.2,.36))
     members.push(member('bent'+i,[],parts,{mass:2.4,hp:45,hulls:[hull(x,top*.5,-3.2,.5,top,.5),hull(x,top*.5,3.2,.5,top,.5),hull(x,y-.3,0,.5,.6,6.8),...high?[hull(x,y+2.7,0,.5,.6,6.8)]:[]]}))
   })
   for(let i=1;i<feet.length;i++){
-    const a=feet[i-1],b=feet[i],length=b-a,x=(a+b)*.5,parts=[],hulls=[hull(x,y+.25,0,length,.7,5.4)]
-    for(const [z,d,color] of RUNS)parts.push(lying(x,y+d*.5-.04,z,d,length+.02,color,'x',M.METAL,'drum'))
-    if(high){
-      for(const [z,d,color] of RUNS)if(d<.6||z>0)parts.push(lying(x,y+2.96+d*.5,-z,d,length+.02,color===paint.silver?paint.dull:color,'x',M.METAL,'drum'))
-      hulls.push(hull(x,y+3.2,0,length,.6,5.4))
+    const a=feet[i-1],b=feet[i],length=b-a,x=(a+b)*.5,parts=[],hulls=[hull(x,y+.25,0,length,.7,5.4)],wide=length>bent+1
+    // Across a street the bundle hangs in a truss, in two halves.
+    for(const at of wide?[a+length*.25,a+length*.75]:[x]){
+      const long=wide?length*.5:length
+      parts.push(works('rackPipes',paint.teal,{at:vec(at,y),k:[long/10,1,1]}))
+      if(high)parts.push(works('rackTop',paint.teal,{at:vec(at,y+3),k:[long/10,1,1]}))
+      if(wide)for(const s of [-1,1])parts.push(works('rackTruss',paint.teal,{at:vec(at,y-.42,s*3.2),k:[long/8.4,1,1]}))
     }
-    // Across a street the bundle hangs in a truss.
-    if(length>bent+1)for(const s of [-1,1]){
-      parts.push(shaped('worksLattice',a+length*.25,y+1.3,s*3.2,length*.5,2.7,.5,paint.teal),shaped('worksLattice',a+length*.75,y+1.3,s*3.2,length*.5,2.7,.5,paint.teal))
-    }else for(const s of [-1,1])parts.push(box(x,y-.32,s*3.2,length,.34,.24,paint.teal))
+    if(high)hulls.push(hull(x,y+3.2,0,length,.6,5.4))
+    const v=VALVES[i%4]
+    if(v&&length>8&&!wide)parts.push(fine(works('worksValve',v[3],{at:vec(x+v[2],y+.17*v[1]-.04,v[0]),k:v[1]})))
     members.push(member('pipes'+i,['bent'+(i-1),'bent'+i],parts,{needs:2,mass:1.2+length*.55,hp:40,hulls,burst:i%3===1?'steam':'gas'}))
   }
   return members

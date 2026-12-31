@@ -1,3 +1,4 @@
+import {BEAM} from './helicopter-shapes.js'
 import {vec,quat,clamp} from './common.js'
 import {displayed} from './motion.js'
 import {hue} from './effects-lights.js'
@@ -8,7 +9,7 @@ import {CORE,GLOW} from './effects-kinds.js'
 // around the place where somebody was last seen, runs to the player as soon as
 // the crew knows where that is, and stays there. It is a light like any other:
 // it shows walls, people and smoke, and the air shows its cone.
-const NOSE=vec(0,-.76,-3.72)      // of the lamp under the chin, from the middle of the airframe
+const NOSE=vec(...BEAM)      // of the lamp under the chin, from the middle of the airframe
 const COSINE=Math.cos(.078),REACH=250,POWER=5600,GLARE=.0021
 // Metres a second at which the spot runs over the ground, and how soon it gets
 // where it wants to be.

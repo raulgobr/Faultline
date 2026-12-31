@@ -1,5 +1,6 @@
 import {vec,rot,part,link,ID,TAU,MAT as M} from './common.js'
 import {tube,bounds,boxed,panel,loft} from './bake.js'
+import {FAR_IRON,POTTED} from './greens.js'
 
 // Models of kerbside objects. Each stands on the pavement at its own origin, with
 // the road toward -x, the building toward +x and the kerb along z. `parts` are drawn
@@ -53,6 +54,18 @@ function blossom(){
   }
   return out
 }
+// The same head from across the street: every floret is one square as large as
+// its petals, a fifth of the triangles. From 30 m on it is two pixels wide.
+function farBlossom(){
+  const out=[],n=11
+  for(let i=0;i<n;i++){
+    const y=1-.86*(i+.5)/n,a=i*2.39996,flat=Math.sqrt(1-y*y)
+    const axis=vec(Math.sin(a)*flat,y,Math.cos(a)*flat),middle=axis.clone().multiply(vec(.32,.24,.32)).addScaledVector(axis,.03)
+    const across=vec(1,0,0).cross(axis).normalize(),around=axis.clone().cross(across)
+    panel(out,[0,1,2,3].map(k=>middle.clone().addScaledVector(across,Math.cos(k*TAU/4+i)*.188).addScaledVector(around,Math.sin(k*TAU/4+i)*.188)),true)
+  }
+  return out
+}
 function grate(){
   // Cast-iron tree grate, 1.5 m square: a frame, three rings of slots and four webs.
   const out=[],top=.05
@@ -94,7 +107,7 @@ let baked
 export function furnitureShapes(){
   if(baked)return baked.shapes
   baked={shapes:{},boxes:{}}
-  for(const [name,mesh] of Object.entries({parasol:parasol(),bag:bag(),grate:grate(),blossom:blossom(),bikeWheels:bikeWheels(),bikeFrame:bikeFrame()})){
+  for(const [name,mesh] of Object.entries({parasol:parasol(),bag:bag(),grate:grate(),blossom:blossom(),farBlossom:farBlossom(),bikeWheels:bikeWheels(),bikeFrame:bikeFrame()})){
     baked.boxes[name]=bounds(mesh)
     baked.shapes[name]=boxed(mesh,baked.boxes[name])
   }
@@ -107,7 +120,7 @@ function shaped(name,x,y,z,color,mat,scale=1,q=ID){
   return part(x+at.x,y+at.y,z+at.z,s.x*scale,s.y*scale,s.z*scale,color,mat,q,name)
 }
 export const treeGrate=(x,y,z)=>[
-  part(x,y+.012,z,1.42,.02,1.42,0x3a2f26,M.BARK),shaped('grate',x,y,z,0x3c4144,M.METAL)]
+  part(x,y+.012,z,1.42,.02,1.42,0x3a2f26,M.BARK),{...shaped('grate',x,y,z,0x3c4144,M.GRASS),param:FAR_IRON}]
 
 // ---- models ----
 const papers=[0xa93028,0x27528c,0xd69a24,0x2c6d47,0xd9d7cf,0x232a30]
@@ -177,13 +190,24 @@ export function bollard(){
 }
 const shade=(color,k)=>[16,8,0].reduce((sum,bits)=>sum|Math.round((color>>bits&255)*k)<<bits,0)
 const blooms=[0xc23b52,0xe0a92e,0xd9d3e0,0xc7602b]
+// What grows together in a box, from one end to the other.
+const mixtures=[['geranium','buxus'],['hydrangea','geranium'],['oat','lavender'],['lavender','geranium','buxus'],['geranium','oat','geranium','hydrangea']]
+const PLANT_SIZE={buxus:[.56,.52],hydrangea:[.62,.58],oat:[.8,.8],lavender:[.6,.5],geranium:[.56,.44],trailing:[.3,.5]}
+// A plant with its foot at x, y, z
+export function shrub(name,x,y,z,color,turn=0,k=1,q=null){
+  const [wide,high]=PLANT_SIZE[name]
+  return part(x,y+high*k/2,z,wide*k,high*k,wide*k,color,M.GRASS,q??rot(0,turn),name,POTTED)
+}
 export function planter(rng,length=1.7){
   const stone=rng()<.5,c=stone?0xa8a093:0x474f4f,parts=[
     part(0,.29,0,.62,.58,length,c,stone?M.CONCRETE:M.METAL),part(0,.55,0,.69,.08,length+.08,stone?0xb8b0a2:0x565f5f,stone?M.CONCRETE:M.METAL)]
-  const detail=[part(0,.592,0,.56,.02,length-.06,0x33271d)],n=Math.round(length/.42),bloom=pick(rng,blooms)
+  const detail=[part(0,.592,0,.56,.02,length-.06,0x33271d),part(0,.614,0,.57,.04,length-.05,0x33271d,M.GRASS,ID,'potsoil',POTTED)],n=Math.round(length/.42),bloom=pick(rng,blooms),mixture=mixtures[Math.floor(length*37)%mixtures.length]
   for(let i=0;i<n;i++){
     const z=((i+.5)/n-.5)*length*.86,seed=.5+rng()*1.4
-    parts.push(part(0,.80+rng()*.07,z,.74,.58+rng()*.2,1.05,pick(rng,[0x657766,0x72806a,0x5c6e61]),M.TREE,rot(-.45,i*2.4+rng(),0),'leaf',seed))
+    const [off,high]=[rng(),rng()]
+    pick(rng,blooms)
+    parts.push(shrub(mixture[i%mixture.length],(off-.5)*.06,.595,z*1.13,mixture[i%mixture.length]==='lavender'?0x7a63b8:bloom,i*2.4+rng(),.98+.2*high+.06*(seed-1.2)))
+    for(const s of [-1,1])if((i+(s>0))%2===0)parts.push(shrub('trailing',s*.29,.60,z+(off-.5)*.12,bloom,s>0?0:Math.PI,.9))
     // Three draws for two flower heads, so that everything placed after this
     // planter stays where it was.
     for(let k=0;k<4;k++){

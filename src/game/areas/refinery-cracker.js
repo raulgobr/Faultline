@@ -1,4 +1,5 @@
-import {rot,part,ID,MAT as M} from '../common.js'
+import {rot,vec,part,ID,MAT as M} from '../common.js'
+import {works} from './works-models.js'
 import {paint,QUARTER,box,can,tube,bar,pipe,shaped,fine,lamp,fence,ladder,deck,hull,member} from './refinery-parts.js'
 
 // The cat cracker: a concrete table on six legs carries the regenerator, a steel
@@ -27,7 +28,7 @@ function table(){
 function regenerator(){
   const regen=[shaped('worksFunnel',-4.6,10.6,0,8.4,7,8.4,paint.silver),can(-4.6,20,0,8.4,11.8,paint.silver),part(-4.6,25.9,0,8.4,5,8.4,paint.silver,M.METAL,ID,'orb'),
     ...deck(-4.6,21,0,11.2),...deck(-4.6,26.2,0,10.4),ladder(-4.6,15.2,4.3,11.5)]
-  for(const y of [16.6,18.8,23.4])regen.push(fine(can(-4.6,y,0,8.48,.09,paint.dull)))
+  regen.push(works('columnTrim',paint.silver,{at:vec(-4.6,15.3),k:[2.1,1.17,2.1]}))
   return member('regenerator',['table'],regen,{mass:85,hp:130,burst:'dust',hulls:[hull(-4.6,20,0,7.4,12,7.4),hull(-4.6,11,0,4,6,4)]})
 }
 function frame(){
@@ -49,7 +50,7 @@ function frame(){
 function reactor(fuel){
   const vessel=[shaped('worksFunnel',5.5,28.6,0,6.2,6,6.2,paint.zinc),can(5.5,36.2,0,6.2,9,paint.silver),part(5.5,40.7,0,6.2,4,6.2,paint.silver,M.METAL,ID,'orb'),
     ...deck(5.5,40.6,0,8.2),ladder(5.5,32.1,3.2,9),...pipe([[5.5,42.4,0],[5.5,45.2,0],[12.4,45.2,0],[12.4,15.4,0]],1.5,paint.silver)]
-  for(const y of [33.6,36.4,39])vessel.push(fine(can(5.5,y,0,6.28,.09,paint.dull)))
+  vessel.push(works('columnTrim',paint.silver,{at:vec(5.5,32.1),k:[1.55,.94,1.55]}))
   const members=[member('reactor',['floor'],vessel,{mass:58,hp:120,fuel,burst:'gas',vessel:{kind:'reactor',d:11,h:40,x:5.5},hulls:[hull(5.5,36.4,0,5.4,11,5.4),hull(12.4,30.4,0,1.4,29.6,1.4)]})]
   // Standpipes, lined with brick and therefore thick.
   members.push(member('riser',['regenerator','reactor'],[tube([-1.6,18,1.4],[5.5,30.6,1.4],1.7,paint.zinc),tube([-1.4,24.4,-1.6],[4.4,34,-1.6],1.4,paint.rust),
@@ -63,10 +64,10 @@ function flue(){
 }
 function stairs(){
   // A stair tower at the back.
-  const tower=[shaped('worksLattice',-3,8,-10,4.4,16,4.4,paint.iron),shaped('worksLattice',-3,24,-10,4.4,16,4.4,paint.iron)]
+  const tower=[4,12,20,28].map(y=>works('steelMast',paint.iron,{at:vec(-3,y,-10),k:[4.4,8,4.4]}))
   for(let i=0;i<8;i++){
     const y=2+i*4,s=i%2?1:-1
-    tower.push(box(-3,y,-10,4.3,.12,4.3,paint.iron),fine(bar([-3+s*1.8,y-2,-9],[-3-s*1.8,y+2,-9],.9,paint.zinc)),fence(-3,y,-12.1,4.2))
+    tower.push(box(-3,y,-10,4.3,.12,4.3,paint.iron),fine(works('worksFlight',paint.yellow,{at:vec(-3,y,-9),q:rot(0,s>0?Math.PI:0)})),fence(-3,y,-12.1,4.2))
     if(i%2)tower.push(lamp(-.9,y+2.4,-12))
   }
   return member('stairs',[],tower,{mass:14,hp:90,hulls:[hull(-3,16,-10,4,32,4)]})

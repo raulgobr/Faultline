@@ -14,12 +14,12 @@ export const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 export function windowRow(b,f){
   if(!f&&!b.plain)return {count:1,pier:.5,sill:.2,head:3.18}
   const x=hash12(b.index??0,3.7),y=hash12(b.index??0,19.1)
-  const [count,pier,sill,head]=b.residential?[2,.56+.12*x,.69,3.46]:[
+  const [count,pier,sill,head]=b.residential?[2,.62,.69,3.46]:[
     [x<.5?3:4,.032,y<.55?.05:.78,3.14],
     [2,.24+.1*x,.68+.42*y,3.3],
-    [2,.45+.17*x,.8,3.02+.2*y],
+    [2,.53,.8,3.12],
     [x<.55?2:4,x<.55?.3:.17,.74,3.1],
-    [2,.4+.08*x,.92,3.2],
+    [2,.44,.92,3.2],
     [4,.055,.42,3.04]
   ][b.style]??[2,.4,.8,3.1]
   return {count,pier,sill,head}
@@ -53,6 +53,8 @@ export function emptyFrame(a,b,f){
   walling(a,f,windowRow(b,f),(p,s,q)=>left.push({p:p.clone(),s:s.clone(),q}))
   return left
 }
+// The same pieces of one pane, each handed to `put`.
+export const wallAround=(a,b,f,put)=>walling(a,f,windowRow(b,f),put)
 // Everything in a storey that stands open to the player and keeps out the sun,
 // as far as it is still there. See indoor-pieces.js for the two lists.
 export function castStorey(batch,b,{f,row,shell,goods}){

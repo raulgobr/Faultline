@@ -2,6 +2,7 @@ import {blame} from '../score.js'
 import {Wheel} from './pier-wheel.js'
 import {Train} from './pier-train.js'
 import {Spinner} from './pier-spinners.js'
+import {drawPlanks} from './pier-planks.js'
 
 // Everything of the amusement park that moves by itself. The builder of the
 // district leaves a plan at `city.rides`; without one there is nothing to do.
@@ -59,6 +60,7 @@ export function createRides(arena,player){
       wheel?.draw(scene,view,cast,lit(wheel.home))
       train?.draw(scene,view,cast)
       for(const s of spinners)s.draw(scene,view,cast)
+      drawPlanks(scene)
     },
     marks(add){
       if(wheel?.loose&&!wheel.gone)add(wheel.p,'THE WHEEL','warn')

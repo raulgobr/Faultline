@@ -1,10 +1,13 @@
 import {facadeLayoutGLSL} from './facade-layout.js'
 import {facadeRoomsGLSL} from './facade-rooms.js'
+import {facadeWeatherGLSL} from './facade-weather.js'
+import {facadeTrimGLSL} from './facade-trim.js'
 import {facadeWallsGLSL} from './facade-walls.js'
 import {facadeDamageGLSL} from './facade-damage.js'
 import {facadeStreetGLSL} from './facade-street.js'
 import {facadeOpenGLSL} from './facade-open.js'
 import {facadeFireGLSL} from './facade-fire.js'
+import {facadeCloseGLSL,facadePiecesGLSL} from './facade-close.js'
 
 // Building facades, material ids 10 to 15. One flat panel is resolved into
 // layers along the line of sight: the wall, the sides of the window recess,
@@ -62,12 +65,27 @@ void finish(inout Surface s,Site a,float nv){
 }
 `
 const storey=`
+// Paint or bronze of the window frames, one kind per building.
+vec3 frameColour(Site a){
+  float dice=a.luck.w,other=a.luck.z;
+  if(a.family==BRICKWORK)return dice<.42?vec3(.60,.58,.52):dice<.62?vec3(.045,.05,.05):dice<.82?vec3(.05,.085,.065):vec3(.16,.05,.035);
+  if(a.family==CURTAIN)return dice>.5?vec3(.33):vec3(.045,.05,.055);
+  if(a.family==STONE||a.family==DECO)return other<.35?vec3(.075,.058,.042):other<.62?vec3(.17,.20,.18):vec3(.44,.41,.34);
+  return vec3(.06,.055,.05)+.12*step(.6,other);
+}
 void facadeStorey(inout Surface s,Site a){
   Layout l=facadeLayout(a);
+  // Clearer panes than daylight behind them needs, and none quite plumb, so
+  // that blinds and mirror images tell the windows apart from the street.
+  l.pass*=a.family==CURTAIN?1.1:1.24;
+  l.tilt*=1.3;
   vec2 span=vec2(a.width/l.count,4.),cell=vec2(uv.x*l.count,uv.y),spot=fract(cell)*span;
   vec2 h=a.h*vec2(l.count,1.),hm=h*span;
   vec2 size=vec2(span.x-2.*l.pier,l.head-l.sill),mid=vec2(.5*span.x,.5*(l.head+l.sill));
-  vec2 p=spot-mid,slope=a.ray.xy/a.ray.z,shift=slope*l.recess,rear=p+shift;
+  // A close-up has real reveals. Its panes lie where they are, and nothing is
+  // drawn into the depth once more.
+  float recess=closeUp()?0.:l.recess;
+  vec2 p=spot-mid,slope=a.ray.xy/a.ray.z,shift=slope*recess,rear=p+shift;
   // Turned normals next to a pane make the pane look rough in the pixels
   // around it, so the sides of a recess are flat once they are that thin.
   float pixel=2.*max(h.x,h.y),near=1.-smoothstep(.12,.45,pixel),turned=1.-smoothstep(.03,.1,pixel);
@@ -99,10 +117,12 @@ void facadeStorey(inout Surface s,Site a){
   float panel=l.strip?back*(1.-windows):0.,trim=max(back-glass-panel,0.),side=max(mouth-back,0.),wall=1.-mouth;
 
   // Where the sun reaches inside the recess.
-  vec2 slant=a.light.xy/max(a.light.z,.05),beam=rear+slant*l.recess;
+  // The caps of a glass wall stand out from it and shade the panes as well.
+  vec2 slant=a.light.xy/max(a.light.z,.05),beam=rear+slant*(recess+(l.strip&&recess>0.?.07:0.));
   float sunny=over(.5*size.x-abs(beam.x),hm.x)*(l.strip?1.:over(.5*size.y-abs(beam.y),hm.y));
   vec2 gap=.5*size-abs(rear);
   float cavity=mix(.5,1.,smoothstep(0.,1.5*l.recess,l.strip?gap.x:min(gap.x,gap.y)));
+  if(recess==0.)cavity=1.;
   cavity=mix(.85,cavity,near);
 
   begin();
@@ -110,19 +130,20 @@ void facadeStorey(inout Surface s,Site a){
   Surface m=s;
   if(wall+side>.002){
     facadeWall(m,a,l,spot,span,hm);
-    if(!l.strip)m.albedo*=1.-.55*sillStain(a,l,p,size,spot.y,hm);
     put(wall,m,0.,nv);
     if(side>.002){
       // The ray met the side of the recess before it reached the glass.
       vec2 to=(.5*size-sign(slope)*p)/max(abs(slope),1e-4);
       bool jamb=l.strip||to.x<to.y;
-      float deep=clamp(jamb?to.x:to.y,0.,l.recess);
+      float deep=clamp(jamb?to.x:to.y,0.,recess);
       vec2 q=p+slope*deep+slant*deep;
       float lit=over(.5*size.x+.002-abs(q.x),hm.x)*(l.strip?1.:over(.5*size.y+.002-abs(q.y),hm.y));
       vec3 inward=jamb?-sign(slope.x)*a.along:-sign(slope.y)*a.up;
       m.normal=normalize(mix(N,inward,turned*.96)+(m.normal-N)*.5);
       m.ao=mix(.9,.5,deep/l.recess);
       m.albedo*=mix(.62,1.,turned);
+      // The sill is a slab of its own, wet and grey where it meets the frame.
+      if(!jamb&&slope.y<0.)m.albedo=mix(m.albedo,a.brick?vec3(.56,.47,.34):m.albedo*1.25,turned)*(1.-.35*deep/l.recess);
       put(side,m,1.-lit,nv);
     }
   }
@@ -140,12 +161,23 @@ void facadeStorey(inout Surface s,Site a){
   }
   if(trim>.002){
     m=s;
-    m.albedo=a.family==BRICKWORK?mix(mix(vec3(.5,.48,.43),vec3(.05,.07,.06),step(.5,a.luck.w)),vec3(.16,.05,.035),step(.82,a.luck.w)):
-      a.family==CURTAIN?(a.luck.w>.5?vec3(.33):vec3(.045,.05,.055)):vec3(.06,.055,.05)+.12*step(.6,a.luck.z);
+    m.albedo=frameColour(a);
     m.rough=.45;
     m.f0=.05;
     m.ao=cavity*.9;
+    // Rounded edges, and the shadow line where the sash lies in its frame.
+    vec2 e=.5*size-abs(rear);
+    float in_=min(e.x,e.y)/l.frame;
+    if(in_<1.1)m.normal=normalize(N+(a.along*sign(rear.x)*step(e.x,e.y)+a.up*sign(rear.y)*step(e.y,e.x))*(.5-in_)*.8*turned);
+    m.albedo*=1.-.45*band((in_-.55)*l.frame,.006,max(hm.x,hm.y));
     put(trim,m,1.-sunny,nv);
+  }
+  if(glass>.002&&plantStorey(a)){
+    m=s;
+    louvres(m,a,l,spot.y+shift.y,hm);
+    m.ao=cavity;
+    put(glass,m,1.-sunny,nv);
+    glass=0.;
   }
   if(glass>.002){
     m=s;
@@ -162,21 +194,29 @@ void facadeStorey(inout Surface s,Site a){
     }
     inside=mix(usual,inside,resolve);
     Cover c=windowCover(a,l,r,at+slope*.09,rear/(.5*size),own,hm);
-    float wildness=hash12(own+6.1);
-    c.amount=mix(a.brick?.3:.26,c.amount,resolve);
-    c.albedo=mix(vec3(.5,.49,.46),c.albedo,resolve);
+    float wildness=hash12(own+6.1),light_=hash12(own+vec2(pane*.37,9.));
+    c.amount=mix(a.brick?.42:.32,c.amount,resolve);
+    c.albedo=mix(vec3(.56,.54,.50),c.albedo,resolve);
+    // The bars stand in front of the pane and shade what hangs behind it. Half
+    // a sash lies deeper than the other half.
+    float putty=min(edge.x-abs(rear.x),edge.y-abs(rear.y));
+    c.albedo*=mix(1.,mix(.5,1.,smoothstep(-.01,.10,putty)),turned);
+    if(l.rail>0.)c.albedo*=1.-.45*strip(rear.y+mid.y,l.rail-.13,l.rail-.03,hm.y);
     // Each pane sits at its own angle, and the air between its two sheets bends
     // it a little. All panes of a building bend the same way.
-    vec2 turn=((hash22(own+vec2(pane*.37,3.))-.5)*2.+rear/size*mix(1.2,2.6,wildness)*(a.luck.y<.6?1.:-1.))*l.tilt;
+    vec2 turn=((hash22(own+vec2(pane*.37,3.))-.5)*2.+rear/size*mix(1.2,3.4,wildness)*(a.luck.y<.6?1.:-1.))*l.tilt;
+    // Rollers in the oven leave faint waves in some of them.
+    turn.y+=sin(at.y*7.+wildness*6.)*l.tilt*.13*step(.4,light_)*resolved(.9,2.*hm.y);
     m.normal=normalize(N+(a.along*turn.x+a.up*turn.y)*near);
     // Panes too small to see still scatter the reflection by their angles.
     m.rough=sqrt(sqrt(sq(.0016)+1.4*sq(l.tilt)*(1.-near)));
-    m.f0=l.f0;
-    m.albedo=.012+c.albedo*c.amount*l.pass*l.pass*.92;
+    m.f0=l.f0*(.80+.40*light_);
+    m.albedo=.010+.012*soil.fine+c.albedo*c.amount*l.pass*l.pass*.92;
     m.ao=cavity;
     Crack k=Crack(0.,0.,vec2(0.));
     // Some people have pushed their lower sash up.
-    if(a.brick&&wildness>.86)k.hole=over(l.sill+l.frame+1.6*(wildness-.8)-at.y,hm.y)*resolve;
+    if(a.close)k.hole=float(facadePiece==OPENING);
+    else if(a.brick&&wildness>.86)k.hole=over(l.sill+l.frame+1.6*(wildness-.8)-at.y,hm.y)*resolve;
     if(a.damage>.5||a.released){
       vec2 light_=vec2(2.*edge.x/l.panes,2.*edge.y),g=vec2(rear.x+edge.x-(pane+.5)*light_.x,rear.y);
       float gap=breachDistance(a,vec2(fract(uv.x)*a.width,spot.y));
@@ -195,7 +235,7 @@ void facadeStorey(inout Surface s,Site a){
       glass-=through;
     }
     put(glass*(1.-k.hole),m,(1.-sunny)*c.amount,nv);
-    emit+=glass*(1.-k.hole)*(1.-fres)*l.pass*(inside*(1.-c.amount)+c.albedo*c.amount*r.lamp*r.lit*.03);
+    emit+=glass*(1.-k.hole)*(1.-fres)*l.pass*(inside*(1.-c.amount)+c.albedo*c.amount*r.lamp*r.lit*.03+c.glow*resolve);
     if(k.hole>0.){
       // Nothing left in the frame: the dark room, and a torn blind in it.
       c.amount*=.35;
@@ -233,18 +273,22 @@ void facadeInside(inout Surface s,Site a){
   pbr(s,PLASTER,a.metres*.5,a.along,a.up,1.-glass);
   s.rough=mix(s.rough,.06,glass);
   s.f0=mix(.04,l.f0,glass);
-  s.emit=glass*streetShade()*l.pass*.8;
+  s.emit=glass*acrossStreet(a,hm)*l.pass*.8;
   if(a.damage>.5)tearEdge(s,s.emit,a,vec2(fract(uv.x)*a.width,fract(uv.y)*4.),hm);
 }
 `
 const entry=`
 void facadeSurface(inout Surface s){
+  Site a=facadeSite();
+  // The real hall takes over within half a second, seen from either side.
+  if(a.hall&&ign(gl_FragCoord.xy,quality>.5?frameIndex:0.)<openness(a))discard;
+  if(a.close){facadeClose(s,a);return;}
   if(abs(face.z)<.8){
     s.albedo=vec3(.24,.225,.205);
     pbr(s,CONCRETE_ROUGH,plane*1.25,basisAround(N)[0],basisAround(N)[1],1.);
     return;
   }
-  Site a=facadeSite();
+  readSoil(a);
   if(face.z<-.8){facadeInside(s,a);return;}
   if(a.level<.5&&!a.plain)facadeStreet(s,a);
   else facadeStorey(s,a);
@@ -253,4 +297,4 @@ void facadeSurface(inout Surface s){
   settleDust(s,s.emit,a);
 }
 `
-export const facadesGLSL=facadeLayoutGLSL+facadeRoomsGLSL+facadeWallsGLSL+facadeDamageGLSL+facadeOpenGLSL+facadeFireGLSL+compose+facadeStreetGLSL+storey+inside+entry
+export const facadesGLSL=facadePiecesGLSL+facadeLayoutGLSL+facadeRoomsGLSL+facadeWeatherGLSL+facadeTrimGLSL+facadeWallsGLSL+facadeDamageGLSL+facadeOpenGLSL+facadeFireGLSL+compose+facadeStreetGLSL+storey+inside+facadeCloseGLSL+entry

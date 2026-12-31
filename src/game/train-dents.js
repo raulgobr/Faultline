@@ -5,10 +5,12 @@ import {carShell,FLOOR,MIDDLE,WIDE,LONG} from './train-model.js'
 // hit. Until then all cars of a livery share one.
 const PIECE=2.5            // metres, longer panels are cut before they can fold
 const AXES=['x','y','z']
+const longest=a=>Math.max(a.s.x,a.s.y,a.s.z)
 
 function* lengths(a){
-  const long=Math.max(a.s.x,a.s.y,a.s.z)
-  if(long<=PIECE*1.3||a.mat===M.SIGN){yield a;return}
+  const long=longest(a)
+  // Baked pieces stay whole: half of one would be a small one, not a part of it.
+  if(long<=PIECE*1.3||a.mat===M.SIGN||a.shape!=='box'){yield a;return}
   const axis=AXES.find(k=>a.s[k]===long),n=Math.ceil(long/PIECE)
   for(let i=0;i<n;i++){
     const p=vec(),s=a.s.clone()
@@ -55,7 +57,8 @@ export function dent(car,at,out,deep){
     // Panels turn about the line where they still hold.
     axis.crossVectors(out,spare.copy(a.p).sub(at)).normalize()
     if(axis.lengthSq()<.5)axis.set(0,1,0)
-    const bend=clamp(share*deep*.85,0,.5)*(((a.p.x*7+a.p.y*13+a.p.z*3)%1)>.35?1:-.6)
+    // The longer one is, the less it can turn without leaving the car.
+    const bend=clamp(share*deep*.85,0,.5)*(((a.p.x*7+a.p.y*13+a.p.z*3)%1)>.35?1:-.6)*Math.min(1,PIECE/longest(a))
     next.push({...a,p:a.p.clone().addScaledVector(out,-deep*share),q:quat().setFromAxisAngle(axis,bend).multiply(a.q)})
   }
   car.seated=null

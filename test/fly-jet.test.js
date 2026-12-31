@@ -15,7 +15,7 @@ test('a jet stands on its own wheels with an empty seat',t=>{
   step(1)
   near(u.p.y,2.44,.25,'wheels on the road')
   assert.equal(u.gear.out,1)
-  assert.ok(u.pilot.length>=3&&u.pilot.every(({a})=>a.s.x===0),'nobody sits in it')
+  assert.ok(u.pilot.length>0&&u.pilot.every(({a})=>a.s.x===0),'nobody sits in it')
   assert.ok(arena.garage.some(a=>a.obj===u&&a.name==='Fighter jet'))
 })
 

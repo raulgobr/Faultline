@@ -24,6 +24,7 @@ import urllib.request
 import zipfile
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -40,7 +41,7 @@ MIN_NORMAL_Z = 0.2  # keeps the slope finite where a scan is vertical
 MAX_SLOPE = 2.5  # 68 degrees; steeper texels would sparkle, and lossy coding could push XY past length 1
 FEATURES = 5, 10, 20  # texels; sizes of the spots that catch the eye in a repeating tile
 STREAK = 2, 128  # texels across and along a line that is too long to repeat unseen
-Image.MAX_IMAGE_PIXELS = 30_000_000
+Image.MAX_IMAGE_PIXELS = 40_000_000
 Spot = tuple[int, int, int]
 
 
@@ -55,12 +56,17 @@ class Material:
     quality: tuple[int, int]  # WebP quality for colour and detail
     radius: int = 48  # blur radius in texels above which variation is drift
     reach: float = 0.3  # furthest a spot's log brightness may stray from the mean
-    cavity: float = 0.0  # exponent for scanned occlusion folded into the colour
+    cavity: float = 0.0  # exponent for occlusion folded into the colour, scanned or worked out from the slopes
+    relief: float = 1.0  # makes the slopes of a flat scan steeper
     tint: float = 1.0  # how much of the scanned hue variation to keep
     aligned: bool = False  # courses or boards follow the tile axes, keep long lines
     mirrored: bool = False  # the published normal map has X reversed
     spots: tuple[Spot, ...] = ()  # (x, y, radius) of landmarks picked by eye
     mends: int = 0  # how many more landmarks to find and clone over
+    scan: str = '2k'  # size of the download; scans twice as long as wide need '4k'
+    stacked: bool = False  # lay such a scan down twice instead of cutting a square out of it
+    repeat: int = 1  # copies of a small, even scan along each edge of the tile
+    courses: int = 0  # lay the scanned grain out as so many rows of laminated roof shingles
 
 
 ACG = 'ambientCG'
@@ -97,6 +103,29 @@ MATERIALS = (
              (.215, .085, .036), (.80, .08), (78, 72), radius=36, reach=.2, mends=14),
     Material('plasterInterior', 'polyhaven:white_stucco', 'Amal Kumar', 2., (.62, .61, .585), (.80, .04), (85, 73),
              radius=64),
+    Material('brickOld', 'polyhaven:medieval_red_brick', 'Rob Tuytel', 2., (.165, .082, .058), (.90, .05), (70, 46),
+             radius=64, reach=.24, cavity=.7, relief=1.3, aligned=True, mends=4),
+    Material('stucco', 'ambientcg:PaintedPlaster017', ACG, 2., (.52, .49, .43), (.92, .04), (70, 40),
+             radius=32, cavity=.2, relief=1.2, scan='4k', stacked=True, mends=8),
+    Material('sandstone', 'polyhaven:sandstone_blocks_05', 'Rob Tuytel', 3., (.40, .31, .21), (.88, .05), (66, 46),
+             radius=150, reach=.16, aligned=True),
+    Material('granite', 'ambientcg:Granite002B', ACG, 1., (.30, .29, .28), (.50, .06), (66, 60), radius=40, mends=6),
+    Material('corrugated', 'polyhaven:corrugated_iron_03', 'Charlotte Baglioni', 2.6, (.36, .37, .37), (.45, .08),
+             (88, 86), radius=64, reach=.25, cavity=.5, tint=.7, aligned=True),
+    Material('shingles', 'polyhaven:gravel_floor_03', 'Charlotte Baglioni', 2., (.085, .080, .074), (.93, .03),
+             (56, 32), radius=24, reach=.4, cavity=.2, relief=.6, tint=.5, repeat=2, courses=14),
+    Material('clayTiles', 'polyhaven:clay_roof_tiles_02', 'Amal Kumar', 2.5, (.30, .115, .055), (.85, .06), (76, 62),
+             radius=64, reach=.25, cavity=.5, aligned=True),
+    Material('gravel', 'ambientcg:Gravel041', ACG, 1., (.27, .25, .21), (.93, .04), (46, 28),
+             radius=36, cavity=.5, mends=6),
+    Material('fabric', 'polyhaven:rough_linen', 'colormass, Rico Cilliers', .27, (.35, .35, .35), (.93, .03), (50, 38),
+             radius=48, cavity=.8, relief=1.4, tint=.1, mends=2),
+    Material('leather', 'ambientcg:Leather037', ACG, .24, (.20, .20, .20), (.50, .08), (66, 46),
+             radius=48, cavity=.35, relief=1.4, tint=.1, repeat=2),
+    Material('barkPlane', 'polyhaven:japanese_sycamore', 'Charlotte Baglioni', 1.1, (.30, .28, .21), (.85, .05),
+             (84, 76), radius=150, reach=.7, scan='4k', spots=((82, 432, 70), (150, 425, 70)), mends=2),
+    Material('litter', 'polyhaven:leaves_forest_ground', 'Dimitrios Savva, Dario Barresi', 1.26, (.16, .095, .045),
+             (.80, .07), (46, 26), radius=60, reach=.5, cavity=.4, tint=.75, mends=6),
 )
 # fmt: on
 
@@ -104,10 +133,10 @@ MATERIALS = (
 # --- sources ---------------------------------------------------------------------------------
 
 MAP_NAMES = {
-    'color': r'_Color\.jpg$|_diff_2k\.jpg$',
-    'normal': r'_NormalGL\.jpg$|_nor_gl_2k\.png$',
-    'roughness': r'_Roughness\.jpg$|_rough_2k\.png$',
-    'occlusion': r'_AmbientOcclusion\.jpg$|_ao_2k\.png$',
+    'color': r'_Color\.jpg$|_diff_[24]k\.jpg$',
+    'normal': r'_NormalGL\.jpg$|_nor_gl_[24]k\.(png|jpg)$',
+    'roughness': r'_Roughness\.jpg$|_rough_[24]k\.(png|jpg)$',
+    'occlusion': r'_AmbientOcclusion\.jpg$|_ao_[24]k\.(png|jpg)$',
 }
 
 
@@ -119,15 +148,16 @@ def request(url: str) -> bytes:
         return reply.read()
 
 
-def source_urls(asset: str) -> dict[str, str]:
-    """Map file names to download URLs for one asset at 2K."""
+def source_urls(asset: str, scan: str = '2k') -> dict[str, str]:
+    """Map file names to download URLs for one asset at 2K or 4K."""
     site, name = asset.split(':')
     if site == 'ambientcg':
-        archive = f'{name}_2K-JPG.zip'
+        archive = f'{name}_{scan.upper()}-JPG.zip'
         return {archive: f'https://ambientcg.com/get?file={archive}'}
     files = json.loads(request(f'https://api.polyhaven.com/files/{name}'))
-    kinds = {'Diffuse': 'jpg', 'nor_gl': 'png', 'Rough': 'png', 'AO': 'png'}
-    urls = [files[kind]['2k'][suffix]['url'] for kind, suffix in kinds.items() if kind in files]
+    data = 'jpg' if scan == '4k' else 'png'  # a 4K normal map as PNG weighs 160 MB, and it is halved anyway
+    kinds = {'Diffuse': 'jpg', 'nor_gl': data, 'Rough': data, 'AO': data}
+    urls = [files[kind][scan][suffix]['url'] for kind, suffix in kinds.items() if kind in files]
     if any(not url.startswith('https://dl.polyhaven.org/') for url in urls):
         raise ValueError(f'{asset}: unexpected download host')
     return {url.rsplit('/', 1)[1]: url for url in urls}
@@ -138,12 +168,12 @@ def source_folder(downloads: Path, asset: str) -> Path:
     return downloads / f'{ {"ambientcg": "acg", "polyhaven": "ph"}[site] }_{name}'
 
 
-def fetch(downloads: Path, asset: str) -> None:
+def fetch(downloads: Path, asset: str, scan: str = '2k') -> None:
     """Download one asset into its own new folder."""
     folder = source_folder(downloads, asset)
     if folder.exists():
         return
-    data = {name: request(url) for name, url in source_urls(asset).items()}
+    data = {name: request(url) for name, url in source_urls(asset, scan).items()}
     folder.mkdir(parents=True)
     for name, body in data.items():
         (folder / Path(name).name).write_bytes(body)
@@ -181,6 +211,72 @@ def load_maps(folder: Path) -> dict[str, np.ndarray]:
     return maps
 
 
+def nearly_square(image: np.ndarray, side: int) -> np.ndarray:
+    """Take out the few rows by which some scans of cloth miss a square."""
+    planes = image.reshape(*image.shape[:2], -1)
+    fitted = [Image.fromarray(planes[..., n]).resize((side, side), Image.LANCZOS) for n in range(planes.shape[2])]
+    return np.clip(np.dstack([np.asarray(plane) for plane in fitted]), 0, 1).reshape(side, side, *image.shape[2:])
+
+
+def cheapest_seam(cost: np.ndarray) -> np.ndarray:
+    """Row of the path of least cost from the left edge to the right one, ending where it began."""
+    rows, columns = cost.shape
+    wide = np.concatenate([cost, cost, cost], 1)  # the middle copy no longer knows about the ends
+    total, back = wide[:, 0], np.zeros(wide.shape, np.int8)
+    for x in range(1, wide.shape[1]):
+        above = np.concatenate([[np.inf], total[:-1]])
+        below = np.concatenate([total[1:], [np.inf]])
+        ways = np.array([above, total, below])
+        back[:, x] = ways.argmin(0) - 1
+        total = ways.min(0) + wide[:, x]
+    row = int(total.argmin())
+    path = np.zeros(wide.shape[1], int)
+    for x in range(wide.shape[1] - 1, -1, -1):
+        path[x] = row
+        row = int(np.clip(row + back[row, x], 0, rows - 1))
+    return path[columns : 2 * columns]
+
+
+def squared(maps: dict[str, np.ndarray], stacked: bool) -> dict[str, np.ndarray]:
+    """Cut a square tile out of a scan that is twice as long as wide.
+
+    Squeezing it would stretch the grain. The scan repeats, so a piece of half its length can be
+    closed again: its first rows are replaced by those that follow its end, up to the line along
+    which the two differ least.
+    """
+    height, width = maps['color'].shape[:2]
+    side = min(height, width)
+    if max(height, width) < side * 1.02:
+        return maps if height == width else {kind: nearly_square(image, side) for kind, image in maps.items()}
+    if max(height, width) != side * 2:
+        raise ValueError(f'cannot cut a square out of {width} x {height}')
+    if stacked:
+        return {kind: np.concatenate([image, image], int(height > width)) for kind, image in maps.items()}
+    upright = {kind: image if height > width else image.swapaxes(0, 1) for kind, image in maps.items()}
+    band, step = side // 4, side // 16
+    look = np.dstack([upright['color'], upright['normal'][..., :2]])
+    look = look / look.std((0, 1))
+    best = None
+    for start in range(0, side * 2, step):
+        rows = (start + np.arange(band)) % (side * 2)
+        cost = ((look[rows] - look[(rows + side) % (side * 2)]) ** 2).sum(2)
+        seam = cheapest_seam(cost)
+        price = cost[seam, np.arange(side)].mean()
+        if best is None or price < best[0]:
+            best = price, start, seam
+    _, start, seam = best
+    softness = max(side // 256, 2)
+    kept = np.clip((np.arange(band)[:, None] - seam) / softness + 0.5, 0, 1).astype(np.float32)
+    done = {}
+    for kind, image in upright.items():
+        tile = np.roll(image, -start, 0)
+        share = kept if image.ndim == 2 else kept[..., None]
+        square = tile[:side].copy()
+        square[:band] = tile[side : side + band] * (1 - share) + square[:band] * share
+        done[kind] = square if height > width else square.swapaxes(0, 1)
+    return done
+
+
 # --- processing ------------------------------------------------------------------------------
 
 
@@ -192,8 +288,9 @@ def to_srgb(linear: np.ndarray) -> np.ndarray:
     return np.where(linear <= 0.0031308, linear * 12.92, 1.055 * np.maximum(linear, 0) ** (1 / 2.4) - 0.055)
 
 
-def shrink(plane: np.ndarray) -> np.ndarray:
+def shrink(plane: np.ndarray, repeat: int = 1) -> np.ndarray:
     """Resize one channel to SIZE. Wrapping the borders first keeps the tile seamless."""
+    plane = np.tile(plane, (repeat, repeat))
     step = plane.shape[0] // SIZE
     if plane.shape != (SIZE * step, SIZE * step):
         raise ValueError(f'expected a square multiple of {SIZE}, got {plane.shape}')
@@ -239,10 +336,27 @@ def level(image: np.ndarray, material: Material) -> np.ndarray:
     return detail * np.sqrt(energy.mean() / np.maximum(broad(energy, material.radius * 2), 1e-9))
 
 
-def log_colour(maps: dict[str, np.ndarray], material: Material) -> np.ndarray:
-    colour = np.log(np.maximum(per_channel(shrink, to_linear(maps['color'])), 1e-3))
+def hollows(slope: np.ndarray) -> np.ndarray:
+    """Occlusion for scans that come without it: 1 on a level surface and above it, dark in its pits.
+
+    The slopes are integrated to a height. What lies below its surroundings gets less light.
+    """
+    down, across = 2 * np.pi * fftfreq(SIZE)[:, None], 2 * np.pi * rfftfreq(SIZE)
+    squared = down**2 + across**2
+    squared[0, 0] = 1
+    # A slope is the fall of the height towards the right and, as +Y points up, towards the top.
+    rise = -1j * across * rfft2(-slope[..., 0]) - 1j * down * rfft2(slope[..., 1])
+    height = irfft2(rise / squared, (SIZE, SIZE))[..., None]
+    height = (height - broad(height, 12))[..., 0]
+    return 1 / (1 + np.exp(-1.5 - 1.5 * height / height.std())) / 0.82
+
+
+def log_colour(maps: dict[str, np.ndarray], slope: np.ndarray, material: Material) -> np.ndarray:
+    fit = partial(shrink, repeat=material.repeat)
+    colour = np.log(np.maximum(per_channel(fit, to_linear(maps['color'])), 1e-3))
     if material.cavity:
-        colour = colour + material.cavity * np.log(np.clip(shrink(maps['occlusion']), 0.05, 1))[..., None]
+        occlusion = fit(maps['occlusion']) if 'occlusion' in maps else hollows(slope)
+        colour = colour + material.cavity * np.log(np.clip(occlusion, 0.05, 1))[..., None]
     grey = colour.mean(2, keepdims=True)
     return grey + (colour - grey) * material.tint
 
@@ -262,7 +376,8 @@ def slopes(maps: dict[str, np.ndarray], material: Material) -> np.ndarray:
     """Average slopes rather than unit vectors, which keeps the relief when texels are merged."""
     normal = (maps['normal'] * 2 - 1) * np.array([-1 if material.mirrored else 1, 1, 1], np.float32)
     normal = normal / np.maximum(np.linalg.norm(normal, axis=2, keepdims=True), 1e-4)
-    slope = per_channel(shrink, normal[..., :2] / np.maximum(normal[..., 2:], MIN_NORMAL_Z))
+    fit = partial(shrink, repeat=material.repeat)
+    slope = per_channel(fit, normal[..., :2] / np.maximum(normal[..., 2:], MIN_NORMAL_Z))
     if handedness(slope) < 0:
         raise ValueError(f'{material.name}: one axis of the normal map is reversed, check Material.mirrored')
     return slope
@@ -342,10 +457,56 @@ def tame(image: np.ndarray, reach: float) -> np.ndarray:
     return image - base + reach * np.tanh(base / reach)
 
 
+def lay_shingles(stack: np.ndarray, material: Material) -> np.ndarray:
+    """Turn an even field of mineral granules into a roof of laminated asphalt shingles.
+
+    Nobody offers a free scan of one. Each course is a dark strip with lighter tabs of random width
+    glued on top, 3 mm thick each, and overlaps the course below.
+    """
+    texel = material.metres / SIZE
+    random = np.random.default_rng(143)
+    rows = (np.arange(SIZE) + 0.5) * material.courses / SIZE
+    course, down = np.floor(rows).astype(int), (rows % 1)[:, None]  # 0 under the course above, 1 at the free edge
+    across = np.arange(SIZE) + 0.5
+    height, tone, hue = (np.zeros((SIZE, SIZE), np.float32) for _ in range(3))
+    for number in range(material.courses):
+        lines = course == number
+        tabs = max(int(round(material.metres / 0.34)), 3)
+        parts = random.uniform(0.55, 1.45, tabs * 2) * np.tile([1.25, 0.75], tabs)  # tab, gap, tab, gap ...
+        ends = np.cumsum(parts / parts.sum()) * SIZE
+        shift = random.uniform(0, SIZE)
+        tone[lines], hue[lines] = random.normal(-0.3, 0.05), random.normal(0, 0.02)
+        for tab in range(tabs):
+            left, right = (ends[2 * tab - 1] if tab else 0.0), ends[2 * tab]
+            slant = random.uniform(-3.5, 3.5, 2) * (down[lines] - 0.5)
+            place = (across[None, :] - shift) % SIZE
+            inside = np.clip(np.minimum(place - left - slant[:, :1], right + slant[:, 1:] - place) + 0.5, 0, 1)
+            mix = random.normal(0.06, 0.15), random.normal(0, 0.03)
+            for plane, value in ((height, 1.0), (tone, mix[0]), (hue, mix[1])):
+                plane[lines] += (value - plane[lines]) * inside
+    layer = 0.003 / texel
+    height = layer * (height + down * 1.0)
+    # The free edge of each course lies on the next one: its shadow, and the dirt that stays there.
+    drop = np.exp(-(down * SIZE / material.courses) / 3.2)
+    smooth = broad(height[..., None], 0.7)[..., 0]
+    around = broad(height[..., None], 5)[..., 0]
+    shade = -0.75 * drop - 0.22 * np.clip(around - smooth, 0, None) / layer
+    slope = np.dstack([np.roll(smooth, 1, 1) - np.roll(smooth, -1, 1), np.roll(smooth, -1, 0) - np.roll(smooth, 1, 0)]) / 2
+    laid = stack.copy()
+    laid[..., :3] += (tone + shade)[..., None] + hue[..., None] * np.array([1.0, 0.1, -1.1])
+    laid[..., 3:5] += slope
+    return laid
+
+
 def surface(maps: dict[str, np.ndarray], material: Material) -> tuple[np.ndarray, np.ndarray]:
     """Turn a scan into an even tile: linear base colour, and normal XY plus roughness as 0..1."""
-    parts = log_colour(maps, material), slopes(maps, material), shrink(maps['roughness'])[..., None]
+    maps = squared(maps, material.stacked)
+    slope = slopes(maps, material)
+    rough = shrink(maps['roughness'], material.repeat)[..., None]
+    parts = log_colour(maps, slope, material), slope * material.relief, rough
     stack = mend(np.dstack([level(part, material) for part in parts]), material)
+    if material.courses:
+        stack = lay_shingles(stack, material)
 
     colour = np.exp(tame(stack[..., :3], material.reach))
     colour = colour * (np.array(material.albedo) / colour.mean((0, 1)))
@@ -517,7 +678,7 @@ def main() -> None:
         if options.only and material.name not in options.only:
             continue
         if options.fetch:
-            fetch(downloads, material.asset)
+            fetch(downloads, material.asset, material.scan)
         build(downloads, material, OUTPUT)
     entries = [manifest_entry(OUTPUT, layer, material) for layer, material in enumerate(MATERIALS)]
     (OUTPUT / 'manifest.json').write_text(json.dumps(entries, indent=2) + '\n')

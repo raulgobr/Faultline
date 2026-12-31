@@ -2,22 +2,18 @@ import {TAU} from './common.js'
 import {Mesh,merge,sheet,sweep,strip,bar,round,lathe,pod,cut,box2,rounded,dense,steps,mix,vertex} from './automotive-mesh.js'
 import {deck,recess} from './automotive-skin.js'
 
-// Upright truck bodies: the tanker's cab, the fire engine's crew cab and the
-// equipment body behind it. A shell is wrapped around a rounded plan and its
-// openings are cut out in (distance along the outline from the front centre,
-// height above the road).
+// Upright truck bodies: the cabs of the tanker and of the army truck. A shell is
+// wrapped around a rounded plan and its openings are cut out in (distance along
+// the outline from the front centre, height above the road). The fire engine is
+// built of the same coachwork, see tools/models/rescue-engine-cab.mjs.
 const bodies={
   truck:{w:2.34,front:-4.66,back:-2.16,low:.7,high:2.98,corner:.36,rake:.17,
     screen:{to:1.16,y:[1.76,2.78]},windows:[[1.52,2.5,1.72,2.7]],doors:[[1.42,2.62]],sill:1.18,
     grille:[.62,1.06,1.52],lamp:[.72,1.12,1.06,1.22],arch:{z:[-3.37],y:.52,r:.6}},
-  crew:{w:2.44,front:-5.02,back:-1.87,low:.62,high:2.98,corner:.3,rake:.1,
-    screen:{to:1.2,y:[1.78,2.68]},windows:[[1.52,2.44,1.78,2.62],[2.76,3.66,1.78,2.62]],doors:[[1.42,2.56],[2.66,3.78]],
-    sill:1.24,split:1.68,arch:{z:[-3.58],y:.545,r:.62}},
   // The army truck: flat, upright and high above the front axle.
   army:{w:2.42,front:-3.86,back:-1.94,low:.98,high:2.74,corner:.15,rake:.13,lean:.03,
     screen:{to:1.0,y:[1.86,2.56]},windows:[[1.44,2.3,1.84,2.5]],doors:[[1.36,2.46]],sill:1.3,
-    grille:[.56,1.06,1.64],lamp:[.68,1,1.12,1.34],arch:{z:[-2.78],y:.56,r:.66}},
-  gear:{w:2.43,front:-1.85,back:5.08,low:.72,high:2.64,corner:.07,rake:0,lean:0,arch:{z:[2.61,4.017],y:.545,r:.62}}
+    grille:[.56,1.06,1.64],lamp:[.68,1,1.12,1.34],arch:{z:[-2.78],y:.56,r:.66}}
 }
 const BACK=.14
 
@@ -66,8 +62,11 @@ class Shell{
   }
 }
 
+// The outline alone, for what is built into a cab (tools/models/cabin-cabs.mjs).
+export const cabShell=(name,spec=bodies[name])=>new Shell(spec)
+
 // Holds the paint while openings are cut out of it, and what fills them.
-class Coachwork{
+export class Coachwork{
   constructor(spec){
     this.spec=spec
     this.shell=new Shell(spec)

@@ -1,39 +1,18 @@
-"""Paints the two pictures. Values are display colours from 0 to 1.
+"""Paints the pictures. Values are display colours from 0 to 1.
 
 Skin, hair, coats, trousers and shoes are painted around .5 and tinted by the
-shader (tint * texel * 2). Everything else has its final colour.
+shader (tint * texel * 2). Everything else has its final colour. Which module
+paints which cells is said in atlas.py; every one of them has a function
+pictures(canvas, dark) that puts its cells on the canvas.
 """
-import os
 import numpy as np
-from PIL import Image
 from scipy.ndimage import zoom
 import atlas
-import fabric
-import face
 from anatomy import ramp
-from atlas import SIZE, SHEETS, EYE, HAIR, FACES, HAND, LIMB
+from atlas import EYE, HAIR, FACES, HAND, LIMB
 from bake import raster
-
-
-class Canvas:
-    def __init__(self):
-        self.sheets = [np.full((SIZE, SIZE, 3), .5) for _ in range(SHEETS)]
-
-    def put(self, cell, image):
-        """image: any whole multiple of the cell's size, averaged down."""
-        k = image.shape[0] // cell.h
-        if image.ndim == 2:
-            image = np.repeat(image[..., None], 3, 2)
-        small = image.reshape(cell.h, k, cell.w, k, image.shape[2]).mean((1, 3))
-        self.sheets[cell.sheet][cell.y:cell.y + cell.h, cell.x:cell.x + cell.w] = small
-
-    def save(self, folder, names, quality):
-        total = 0
-        for sheet, name, q in zip(self.sheets, names, quality):
-            path = os.path.join(folder, name)
-            Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype(np.uint8)).save(path, quality=q, method=6)
-            total += os.path.getsize(path)
-        return total
+from canvas import Canvas
+from face import warm
 
 
 def noise(shape, cells, seed):
@@ -50,8 +29,8 @@ def noise(shape, cells, seed):
     return at(0, 0) * (1 - fy) * (1 - fx) + at(1, 0) * fy * (1 - fx) + at(0, 1) * (1 - fy) * fx + at(1, 1) * fy * fx
 
 
-def eyes(canvas):
-    for cell, tone in zip(EYE, face.IRIS):
+def eyes(canvas, tones):
+    for cell, tone in zip(EYE, tones):
         canvas.put(cell, iris(tone, cell.w * 4))
 
 
@@ -77,8 +56,11 @@ def iris(tone, size):
 
 def cells():
     """All cells that get baked shade, by name."""
-    groups = dict(TOPS=atlas.TOPS, LEGS=atlas.LEGS, SLEEVES=atlas.SLEEVES, FACES=dict(enumerate(atlas.FACES)), SKIN=dict(hand=atlas.HAND))
-    return {f'{group}.{name}': cell for group, table in groups.items() for name, cell in table.items()}
+    out = {}
+    for name, cell in atlas.named().items():
+        if name.split('.')[0] in ('TOPS', 'LEGS', 'SLEEVES', 'FACES', 'SHOE', 'VEST', 'HELMET', 'BAG', 'KITBAG'):
+            out[name] = cell
+    return {**out, 'SKIN.hand': atlas.HAND}
 
 
 def roots(ref, number, field):
@@ -98,42 +80,56 @@ def finer(picture, scale):
     return zoom(picture, scale, order=1, mode='nearest', grid_mode=True)
 
 
-def clothes(canvas, dark):
-    for group, table in (('TOPS', fabric.TOPS), ('LEGS', fabric.LEGS), ('SLEEVES', fabric.SLEEVES)):
-        for name, cell in getattr(atlas, group).items():
-            image = table[name](cell)
-            key = f'{group}.{name}'
-            if key in dark:
-                image = image * finer(dark[key], image.shape[0] // cell.h)[..., None]
-            canvas.put(cell, image)
-    for name, cell in atlas.SHOE.items():
-        canvas.put(cell, fabric.SHOE[name](cell))
-    canvas.put(atlas.VEST, fabric.webbing(atlas.VEST))
-    canvas.put(atlas.BELT, fabric.belt(atlas.BELT))
-    canvas.put(atlas.TIE, fabric.stripes(atlas.TIE))
-    for k, (name, cell) in enumerate(atlas.PLAIN.items()):
-        canvas.put(cell, fabric.swatch(cell, name, 70 + k))
-    for name, cell in atlas.TEXT.items():
-        canvas.put(cell, fabric.lettering(cell, *fabric.WORDS[name]))
+def table(canvas, dark, group, painters, shaded=True):
+    """Paints cells of one group of the atlas. painters: name -> function of the
+    cell that returns a colour, or colour, height and roughness."""
+    for name, painter in painters.items():
+        cell = getattr(atlas, group)[name]
+        if not canvas.wants(cell):
+            continue
+        image = painter(cell)
+        image, *relief = image if isinstance(image, tuple) else (image,)
+        key = f'{group}.{name}'
+        if shaded and key in dark:
+            image = image * finer(dark[key], image.shape[0] // cell.h)[..., None]
+        canvas.put(cell, image, *relief)
 
 
-def paint(ground, people, dark):
-    canvas = Canvas()
-    clothes(canvas, dark)
-    eyes(canvas)
-    for number, person in enumerate(people):
-        canvas.put(FACES[number], face.paint(ground, person, number, dark.get(f'FACES.{number}'), dark.get(f'ROOTS.{number}')))
-    canvas.put(LIMB, limb(LIMB))
-    canvas.put(HAND, hand(HAND, dark.get('SKIN.hand')))
-    canvas.put(HAIR, locks(HAIR))
+def skin(canvas, dark):
+    if canvas.wants(LIMB):
+        canvas.put(LIMB, *limb(LIMB))
+
+
+def paint(tasks, canvas, jobs, in_parallel):
+    """Runs painters side by side, each on an empty canvas of its own."""
+    def work(task):
+        part = Canvas(None)
+        part.wanted = canvas.wanted
+        task(part)
+        return part.parts
+    for parts in in_parallel(work, tasks, jobs):
+        canvas.parts += parts
     return canvas
 
 
-def limb(cell):
-    return .5 * (1 + .05 * (noise((cell.h, cell.w), (24, 24), 5) - .5))[..., None] * np.ones(3)
+def limb(cell, fine=2):
+    """Arms, legs and trunk, seen from the front: never one even tone, red and dry
+    at elbows and knees, with the sun of last summer on the forearms."""
+    s, t = cell.grid(fine)
+    x, y = np.abs(s - .5), (1 - t) * 1.75
+    k = np.ones(s.shape + (3,))
+    mottled = noise(s.shape, (34, 26), 5) - .5 + .6 * (noise(s.shape, (90, 60), 8) - .5)
+    k *= (1 + .07 * mottled)[..., None]
+    k[..., 1:] *= (1 - .06 * np.clip(noise(s.shape, (22, 18), 9) - .45, 0, 1))[..., None]
+    rough = lambda at, wide: np.exp(-((y - at) / wide) ** 2)
+    joints = rough(1.13, .035) * ramp(x, .17, .21) + rough(.50, .040) * ramp(x, .19, .15)
+    k *= 1 - joints[..., None] * [.02, .10, .11]
+    sun = ramp(y, 1.16, 1.02) * ramp(x, .17, .21)
+    k *= 1 - sun[..., None] * [.025, .055, .070]
+    return .5 * k, None, .06 * joints + .03 * mottled
 
 
-def hand(cell, shade, fine=3):
+def hand(cell, shade, fine=2):
     """Back of the hand and palm share one picture: gaps between the fingers,
     folds over the joints, red knuckles, light nails."""
     s, t = cell.grid(fine)
@@ -145,7 +141,7 @@ def hand(cell, shade, fine=3):
         fold = np.exp(-((t - middle - .006 * np.sin(s * 40)) / .0065) ** 2)
         k *= 1 - fold[..., None] * [.19, .27, .27]
     if shade is not None:
-        k *= face.warm(finer(np.clip(shade * 1.42 - .37, .12, 1.05), fine))
+        k *= warm(finer(np.clip(shade * 1.42 - .37, .12, 1.05), fine))
     return .5 * k
 
 

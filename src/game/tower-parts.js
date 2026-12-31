@@ -2,6 +2,8 @@ import {vec,rot,part,suiteAddress,ID,MAT as M,H} from './common.js'
 import {intactParts} from './district.js'
 import {foundationParts} from './ruin-model.js'
 import {PLAIN} from './window-holes.js'
+import {castFronts} from './close-facades.js'
+import {castRoof,distant,dressed} from './roof-looks.js'
 
 const leftWall=rot(0,-Math.PI*.5),rightWall=rot(0,Math.PI*.5),backWall=rot(0,Math.PI)
 const longest=a=>Math.max(a.s.x,a.s.y,a.s.z)
@@ -22,7 +24,7 @@ export function exterior(b,far){
     const row=b.rows[f]
     if(row.scar||row.pitted||f<2&&!far) {
       for(const tile of row.tiles)if(tile.alive){
-        for(const a of tile.parts)if(!a.cosmetic||a.mat===M.SIGN)parts.push(a)
+        for(const a of tile.parts)if(!a.cosmetic||a.mat===M.SIGN||a.kept)parts.push(a)
         if(row.scar)parts.push(tile.slab)
       }
       if(!row.scar)parts.push(row.slab)
@@ -75,29 +77,33 @@ export function exterior(b,far){
     parts.push(b.rows[f-1].slab)
     if(start>0 && start!==f-1)parts.push(b.rows[start].slab)
   }
-  for(const a of b.crown)if(!far||!a.fadeTrim){
+  for(const a of b.crown)if(a.afar!=='gone'&&(!far||!a.fadeTrim)){
     // At skyline scale the 36-sided steel hoops on each water tank
     // project to a few pixels. Preserve their elevation and diameter.
-    parts.push(far&&a.shape==='barrel'?{...a,shape:'drum'}:a)
+    parts.push(far&&a.shape==='barrel'?{...a,shape:'drum'}:distant(a,far))
   }
   return parts
 }
 
 // The functions below add to a batch and return it.
 // All visible geometry of a tower: every part, panels with the mounted
-// steel, or a silhouette for the skyline.
-export function towerModel(batch,b,level){
-  batch.parts(!b.rows.length?foundationParts(b,level):level?exterior(b,level===2):intactParts(b))
+// steel, or a silhouette for the skyline. Up close the storeys of `zone` have
+// a batch of their own, see close-facades.js.
+export function towerModel(batch,b,level,zone=null){
+  batch.parts(!b.rows.length?foundationParts(b,level):level?exterior(b,level===2):dressed(intactParts(b,0,zone)))
   return batch
 }
 
 // Closed storeys cast one solid shadow. A broken floor gets the actual
 // remaining panels and slab bays so sunlight can pass through its holes. One
 // that stands open to the player is left out: it has windows to let light in,
-// see castStorey. `open` lists those storeys of all towers.
-export function towerCasters(batch,b,open=[]){
+// see castStorey. `open` lists those storeys of all towers. Where the windows
+// of the zone have real depth, on the given sides, light gets as far as the glass.
+export function towerCasters(batch,b,open=[],zone=null,sides=null){
   const apart=new Set()
   for(const s of open)if(s.b===b&&s.made)apart.add(s.row)
+  // 0 a closed box, 1 windows with depth, 2 the same behind the shops.
+  const depth=k=>!zone||k<zone.from||k>=zone.to?0:k||b.plain?1:2
   for(let k=0;k<b.rows.length;){
     const row=b.rows[k]
     if(apart.has(row))k++
@@ -108,12 +114,13 @@ export function towerCasters(batch,b,open=[]){
       }
       k++
     }else{
-      const start=k
-      while(k<b.rows.length&&!b.rows[k].scar&&!apart.has(b.rows[k]))k++
+      const start=k,kind=depth(k)
+      while(k<b.rows.length&&!b.rows[k].scar&&!apart.has(b.rows[k])&&depth(k)===kind)k++
+      if(kind&&castFronts(batch,b,b.rows.slice(start,k),sides))continue
       batch.add('box',vec(b.x,b.base+(k+start)*H*.5,b.z),vec(b.w,H*(k-start),b.d))
     }
   }
-  for(const a of b.crown)if(longest(a)>1.3)batch.add('box',a.p,a.s,a.q)
+  castRoof(batch,b.crown.filter(a=>longest(a)>1.3))
   return batch
 }
 
@@ -125,9 +132,11 @@ export function mountedCasters(batch,b){
     if(!t.wall||!t.alive)continue
     for(const a of t.parts){
       if(a.mat>=M.FACADE&&a.mat<M.ROOF||a.mat===M.GLOW||a.mat===M.SIGN||longest(a)<.31)continue
-      if(a.mat===M.METAL||a.pillar||a.cosmetic||a.s.z>1)batch.add('box',a.p,a.s,a.q)
+      // Light falls through the arches of a market hall.
+      if(a.baked&&!a.kept)continue
+      if(a.mat===M.METAL||a.pillar||a.cosmetic||a.s.z>1)batch.add(a.baked?a.shape:'box',a.p,a.s,a.q)
     }
   }
-  for(const a of b.crown)if(longest(a)<=1.3)batch.add('box',a.p,a.s,a.q)
+  castRoof(batch,b.crown.filter(a=>longest(a)<=1.3))
   return batch
 }

@@ -32,10 +32,10 @@ function living(room,style){
       k.at(...frontOf(k,0,1.55),turn)
       rug(k,2.3,1.7,pick(rng,RUGS),Math.floor(rng()*64))
       k.whole(()=>{
-        k.soft(ROOM.VENEER,0,.36,0,1.05,.045,.55,style.wood)
-        for(const s of [-1,1])k.box(ROOM.STEEL,s*.44,.17,0,.03,.34,.46,0x26292b)
+        k.near('coffeeTable',k.soft(ROOM.VENEER,0,.36,0,1.05,.045,.55,style.wood))
+        for(const s of [-1,1])k.inside('coffeeTable',k.box(ROOM.STEEL,s*.44,.17,0,.03,.34,.46,0x26292b))
         k.solid(0,.2,0,1.05,.4,.55)
-        if(rng()<.7)k.box(ROOM.SHELF,.28,.4,.05,.24,.045,.18,0xe5ddca,STOCK.BOOKS+16*Math.floor(rng()*16))
+        if(rng()<.7)k.inside('coffeeTable',k.box(ROOM.SHELF,.28,.4,.05,.24,.045,.18,0xe5ddca,STOCK.BOOKS+16*Math.floor(rng()*16)))
         if(rng()<.6)mug(k,rng,-.25,.383,.1)
       })
       k.at(ox,oz,turn)
@@ -45,8 +45,8 @@ function living(room,style){
     const across=(side+2)%4
     if(!room.openTo(across))room.against(across,1.8,.42,k=>{
       cupboard(k,1.7,.46,.4,style.furniture,3)
-      k.box(ROOM.SCREEN,0,.92,.16,1.25,.72,.04,0x141618,rng()<.5?40+Math.floor(rng()*8):0)
-      k.box(ROOM.PLASTIC,0,.52,.2,.5,.1,.16,0x17191a)
+      k.near('television',k.box(ROOM.SCREEN,0,.92,.16,1.25,.72,.04,0x141618,rng()<.5?40+Math.floor(rng()*8):0))
+      k.inside('television',k.box(ROOM.PLASTIC,0,.52,.2,.5,.1,.16,0x17191a))
     },{h:1.2,front:.5})
     break
   }
@@ -104,13 +104,13 @@ export function bath(room,style){
   const towels=pick(rng,COVERS)
   room.walls({windows:true}).some(side=>room.against(side,1.75,.8,k=>{
     k.model('bathtub',0,0,.4,0xffffff)
-    k.box(ROOM.CURTAIN,.35,1.1,.78,1.0,1.78,.05,towels,Math.floor(rng()*8))
+    k.near('showerCurtain',k.box(ROOM.CURTAIN,.35,1.1,.78,1.0,1.78,.05,towels,Math.floor(rng()*8)))
   },{h:.6,front:.6}))
   basinPlace(room,style)
   room.walls({windows:true}).some(side=>room.against(side,.55,.72,k=>k.model('toilet',0,0,.36,0xffffff),{h:.42,front:.5}))
   room.somewhere(.7,.06,k=>{
     k.box(ROOM.STEEL,0,1.32,.05,.62,.02,.02,0xc9ccce)
-    k.box(ROOM.CURTAIN,-.05,1.0,.055,.44,.66,.03,towels,3)
+    k.near('towel',k.box(ROOM.CURTAIN,-.05,1.0,.055,.44,.66,.03,towels,3))
   },{solid:false,front:0})
   const {kit}=room
   kit.at(room.x,room.z)

@@ -1,4 +1,4 @@
-"""Puts pieces together to one figure and reduces it to three levels."""
+"""Puts pieces together to one figure and reduces it to four levels."""
 import numpy as np
 from anatomy import ramp
 from bake import raster, shade, unwrapped
@@ -10,8 +10,11 @@ import light
 from fit import fit
 from reduce import reduce
 
-LEVELS = (5000, 1400, 350)
+# The close-up, then the three levels for further away.
+LEVELS = (20000, 5000, 1400, 350)
 WAIST = .955
+# Clothes always cover this height, shorts and skirts as well as dresses.
+HIPS = (.69, 1.06)
 
 
 def bent(points, weights, joints):
@@ -109,12 +112,52 @@ def near_only(pieces, lower, inner):
     """What only shows when a coat falls open is left out of the far level."""
     for piece, faces in zip(lower, inner):
         if faces.all():
-            piece.levels = (0, 1)
+            piece.levels = (0, 1, 2)
         elif faces.any():
             part = piece.keep(faces)
-            part.name, part.levels = piece.name + '.inner', (0, 1)
+            part.name, part.levels = piece.name + '.inner', (0, 1, 2)
             pieces.append(part)
             become(piece, piece.keep(~faces))
+
+
+def clear_hips(piece):
+    """Everybody is dressed there. What is left of the skin in a crease would
+    come through as soon as somebody runs or sits down."""
+    low, high = HIPS
+    y = piece.points[:, 1]
+    there = (y > low) & (y < high) & (on_arm(piece.weights) < .5)
+    gone = there[piece.tris].any(1)
+    if gone.any() and not gone.all():
+        become(piece, piece.keep(~gone))
+
+
+FOOTWEAR = ('shoe', 'sole', 'cap', 'flap', 'tongue', 'lace', 'bow')
+
+
+def tuck_boots(pieces, legs):
+    """The shaft of a boot stays inside the trouser leg, unless the trousers
+    are tucked into the boot."""
+    if not legs:
+        return
+    cover = Cover(legs)
+    for side in (-1, 1):
+        worn = [p for p in pieces if p.name.startswith(FOOTWEAR) and 'button' not in p.name and np.sign(p.points[:, 0].mean()) == side and p.points[:, 1].max() < .35]
+        if not worn:
+            continue
+        points = np.concatenate([p.points for p in worn])
+        arm = np.zeros(len(points))
+        below = cover.over(points, arm)
+        if below.any() and (cover.look(points, arm)[0][below] < 0).mean() > .5:
+            sink(worn, legs, drop=9., deep=.011)
+
+
+def clear_back(piece):
+    """Every top is closed at the back, so nobody sees the trousers above its
+    hem there. Folds of the cloth would let them through."""
+    hidden = (piece.points[:, 1] > WAIST + .01) & (piece.points[:, 2] < -.02)
+    gone = hidden[piece.tris].all(1)
+    if gone.any() and not gone.all():
+        become(piece, piece.keep(~gone))
 
 
 def layers(pieces):
@@ -126,13 +169,18 @@ def layers(pieces):
     if top and min(p.points[:, 1].min() for p in top) < .955:
         sink(part('under', 'shirtfront'), top, drop=.06, deep=.014)
         legs = part('legs')
-        near_only(pieces, legs, sink(legs, top, drop=.06, deep=.012, stay=WAIST))
+        near_only(pieces, legs, sink(legs, top, drop=.06, deep=.017, stay=WAIST))
+        for piece in legs:
+            clear_back(piece)
     elif top:
         sink(top, part('legs'), drop=.03, deep=.010)
+    tuck_boots(pieces, part('legs'))
     skin = [p for p in pieces if p.name.startswith('skin')]
     # Lips and nostrils turn inwards, so nothing of them stays under a mask.
     sink([p for p in skin if p.name == 'skin.head'], part('mask'), drop=.012, deep=.004)
     sink(skin, [p for p in pieces if family(p).rstrip('LR') in CLOTH and family(p) != 'mask'])
+    for piece in skin:
+        clear_hips(piece)
 
 
 class Mesh:
@@ -193,7 +241,7 @@ def finish_mesh(mesh, points, tris, label, normals):
     own = mesh.own(piece, corner)
     s, t = np.zeros(len(corner)), np.zeros(len(corner))
     uv = np.zeros((len(corner), 2))
-    finish = np.zeros(len(corner), int)
+    finish, kind = np.zeros(len(corner), int), np.zeros(len(corner), int)
     normal = normals[corner].copy()
     face_normal = unit(np.cross(points[tris[:, 1]] - points[tris[:, 0]], points[tris[:, 2]] - points[tris[:, 0]]))
     for k, p in enumerate(mesh.pieces):
@@ -208,16 +256,27 @@ def finish_mesh(mesh, points, tris, label, normals):
         # A large face on the seam of a ring must not reach into the next cell.
         chart = np.clip(chart.reshape(-1, 2), -.012, 1.012)
         uv[at] = p.cell.uv(chart[:, 0], chart[:, 1])
-        finish[at] = p.finish
+        finish[at], kind[at] = p.finish, p.kind
         if p.sharp:
             normal[at] = np.repeat(face_normal[at[::3] // 3], 3, 0)
-    key = np.column_stack([corner, np.round(uv * 65535).astype(np.int64), finish, np.round(normal * 127).astype(np.int64)])
+    key = np.column_stack([corner, np.round(uv * 65535).astype(np.int64), finish, kind, np.round(normal * 127).astype(np.int64)])
     _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
     order = np.argsort(np.argsort(first))
     first = np.sort(first)
     index = order[back.reshape(-1)].reshape(-1, 3)
     c = corner[first]
-    return export.pack(points[c], normal[first], uv[first], finish[first], mesh.weights[c]), index
+    return export.pack(points[c], normal[first], uv[first], finish[first], kind[first], mesh.weights[c]), index
+
+
+def seen_at_any_level(mesh, layer, solid):
+    """What covers something near by may be missing further away: without its
+    hood a head would be open from behind. So every level is looked at alone."""
+    shown = {tuple(level in p.levels for p in mesh.pieces) for level in range(4)}
+    seen = np.zeros(len(mesh.tris))
+    for pieces in shown:
+        own = solid & np.array(pieces)[mesh.label]
+        seen[own] = np.maximum(seen[own], light.exposure(mesh.points, mesh.tris[own], layer[own], count=20)[1])
+    return seen
 
 
 def open_faces(mesh):
@@ -226,7 +285,11 @@ def open_faces(mesh):
     keep = np.array([not p.hide for p in mesh.pieces])[mesh.label]
     family = {}
     layer = np.array([family.setdefault(p.name.split('.')[0], len(family)) for p in mesh.pieces])[mesh.label]
-    sky, seen = light.exposure(mesh.points, mesh.tris, layer)
+    # Cards with holes hide nothing and shade nothing.
+    solid = ~np.array([p.cutout for p in mesh.pieces])[mesh.label]
+    sky, seen = np.ones(len(mesh.tris)), np.ones(len(mesh.tris))
+    sky[solid], seen[solid] = light.exposure(mesh.points, mesh.tris[solid], layer[solid])
+    seen = np.maximum(seen, seen_at_any_level(mesh, layer, solid))
     # Trousers stay whole under a coat, somebody may sit or lie in it.
     legs = np.array([p.name.startswith('legs') for p in mesh.pieces])[mesh.label]
     keep |= legs & (mesh.points[mesh.tris][:, :, 1].min(1) < WAIST)
@@ -255,23 +318,36 @@ def shades(mesh, sky, wanted):
     return out
 
 
-def whole(pieces):
+def whole(pieces, level=0):
     """The figure before anything is reduced or removed."""
-    layers(pieces)
-    mesh = Mesh([p for p in pieces if 0 in p.levels])
+    if level == 0:
+        layers(pieces)
+    mesh = Mesh([p for p in pieces if level in p.levels])
     return finish_mesh(mesh, mesh.points, mesh.tris, mesh.label, mesh.normals)
+
+
+def exact_points(mesh):
+    own = np.array([p.exact for p in mesh.pieces])[mesh.owner]
+    out = np.zeros(len(own), bool)
+    out[mesh.group[own]] = True
+    return out | own
 
 
 def corners(mesh):
     """How dear every point is to the reduction. Points below zero never move:
-    the outermost ones, elbows, tips of the feet and the crown, hold the outline."""
-    detail, used = mesh.detail.copy(), np.unique(mesh.tris)
+    the outermost ones, elbows, tips of the feet, the crown and the back of a
+    bag, hold the outline. They belong to pieces that are still there far away."""
+    lasting = np.array([{1, 2, 3} <= set(p.levels) for p in mesh.pieces])[mesh.label]
+    detail, used = mesh.detail.copy(), np.unique(mesh.tris[lasting])
+    exact = exact_points(mesh)
+    detail[exact] = -np.maximum(np.abs(detail[exact]), .1)
+    used = used[~exact[used]]
     p = mesh.points[used]
     detail[used[np.argmax(p[:, 1])]] *= -1
     for part in (p[:, 0] > 0, p[:, 0] < 0):
         ids, q = used[part], p[part]
         foot = q[:, 1] < .12
-        for way, own in (([1, 0, 0], q[:, 1] > .9), ([1, 0, 0], foot), ([0, 0, 1], foot), ([0, 0, -1], foot), ([0, -1, 0], foot)):
+        for way, own in (([1, 0, 0], q[:, 1] > .9), ([0, 0, -1], q[:, 1] > .9), ([1, 0, 0], foot), ([0, 0, 1], foot), ([0, 0, -1], foot), ([0, -1, 0], foot)):
             way = np.multiply(way, [np.sign(q[0, 0]), 1, 1])
             best = ids[own][np.argmax(q[own] @ way)]
             detail[best] = -abs(detail[best])
@@ -288,7 +364,7 @@ def stand(points, tris):
 
 
 def levels(pieces, joints, targets=LEVELS, report=None, wanted=None):
-    """The three levels, and pictures of the shade on the cells in `wanted`."""
+    """The four levels, and pictures of the shade on the cells in `wanted`."""
     layers(pieces)
     mesh = Mesh(pieces)
     keep, sky = open_faces(mesh)
@@ -297,10 +373,13 @@ def levels(pieces, joints, targets=LEVELS, report=None, wanted=None):
     one, two = bent(mesh.points, mesh.weights, joints)
     x = np.concatenate([mesh.points, one * .55, two * .55, mesh.normals * .012], 1)
     shows = np.array([[level in p.levels for p in pieces] for level in range(len(targets))])
+    exact = exact_points(mesh)
     out = []
     for level, (tris, label, normals) in enumerate(reduce(x, mesh.tris, mesh.label, corners(mesh), targets, shows)):
         own = shows[level][mesh.label]
-        points = fit((mesh.points, mesh.tris[own], mesh.label[own]), mesh.points, tris, label, step=(.009, .011, .013)[level], stiff=(.05, .04, .03)[level], far=(.004, .009, .016)[level])
+        points = fit((mesh.points, mesh.tris[own], mesh.label[own]), mesh.points, tris, label, step=(.0065, .009, .011, .013)[level], stiff=(.06, .05, .04, .03)[level],
+                     far=(.002, .004, .009, .016)[level])
+        points[exact], normals[exact] = mesh.points[exact], mesh.normals[exact]
         out.append(finish_mesh(mesh, stand(points, tris), tris, label, normals))
         if report is not None:
             report.append({pieces[k].name: int((label == k).sum()) for k in np.unique(label)})

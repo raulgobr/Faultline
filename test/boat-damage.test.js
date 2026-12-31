@@ -5,6 +5,7 @@ import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {quat,vec} from '../src/game/common.js'
 import {WATER,onLand} from '../src/game/world.js'
 import {boatParts,vessels} from '../src/game/boats.js'
+import {dressed} from '../src/game/ship-look.js'
 import {FleetView} from '../src/game/fleet-view.js'
 import {boatShot} from '../src/game/boat-damage.js'
 import {ram} from '../src/game/held-impact.js'
@@ -166,11 +167,13 @@ test('the switch from the card to the processor moves nothing',t=>{
     // What the vertex stage does, see boatSail in wakes.js.
     q.fromArray(view.turns,i*4)
     assert.ok(Math.abs(q.length()-1)<1e-5)
+    // Both draw the list in its baked pieces, see ship-look.js.
+    const drawn=dressed(boat.parts).flatMap(piece=>piece.parts)
     for(const [n,a] of parts.filter(a=>-1000-a.canyon===i).entries()){
       p.copy(a.p).setY(a.p.y-WATER).applyQuaternion(q)
       p.x+=view.places[i*4];p.y+=view.heights[i];p.z+=view.places[i*4+1]
-      at.copy(boat.parts[n].p).applyQuaternion(boat.q).add(boat.p)
-      assert.ok(p.distanceTo(at)<2e-3,'boat '+i+' part '+n)
+      at.copy(drawn[n].p).applyQuaternion(boat.q).add(boat.p)
+      assert.ok(a.shape===drawn[n].shape&&p.distanceTo(at)<2e-3,'boat '+i+' part '+n)
     }
   }
   const boat=arena.boats[FERRY],before=boat.p.clone(),turn=boat.q.clone()

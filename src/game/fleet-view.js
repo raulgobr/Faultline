@@ -3,13 +3,18 @@ import {churn,eachAfloat} from './fleet-motion.js'
 import {HULLS,sideAt} from './hull-mesh.js'
 import {MARKS} from './boat-handling.js'
 import {FLEET,detailed} from './landing-model.js'
+import {ferryShade} from './ferry-model.js'
+import {quat,vec} from './common.js'
 import {displayed} from './motion.js'
+import {dressed} from './ship-look.js'
 import {TAG} from './tracks.js'
+import {solidParts} from './close-ups.js'
 
 // How the boats reach the picture. The graphics card carries every boat that
 // nothing has happened to, see boatSail in wakes.js. A boat that was hit has
-// parts of its own and is placed like a car. Both take the pose from here, so
-// the change from one to the other cannot be seen.
+// parts of its own and is placed like a car, and so is one right in front of the
+// camera, because close-ups are chosen by the processor. Both take the pose from
+// here, so the change from one to the other cannot be seen.
 export const BOILS=8
 // Points of the way of the boat that the player steers: both ends of its hull
 // and the places it remembers.
@@ -60,7 +65,7 @@ export class FleetView{
       // The pieces drift apart, and the wake stays where the hull broke.
       const left=boat.broken?Math.max(0,1-(arena.time-boat.brokeAt)/FOAM):1
       strength[i]=speed<.01?0:Math.min(1,speed)*left
-      if(!boat.loose)q.toArray(turns,k)
+      if(!boat.loose&&!boat.near)q.toArray(turns,k)
       if(boat===this.steered)strength[i]=0
     }
     this.ferries(arena?.landings??none,view,arena?.time)
@@ -146,24 +151,53 @@ export class FleetView{
 export function placeFleet(scene,arena,view,castShadows){
   eachAfloat(arena,place,scene,view,castShadows)
 }
+const inside=vec(),turn=quat()
+// Containers have to be this many times nearer, squared, than other pieces.
+const MANY=2.6
+// Squared distance from a point to a box.
+const beyond=(at,p,s)=>Math.max(0,Math.abs(at.x-p.x)-s.x*.5)**2+Math.max(0,Math.abs(at.y-p.y)-s.y*.5)**2+Math.max(0,Math.abs(at.z-p.z)-s.z*.5)**2
 function place(o,scene,view,cast){
   const {eye,moving,shadowObjects,tracks}=scene,{p,q}=displayed(o,view)
   const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,r=o.radius
-  const d2=dx*dx+dy*dy+dz*dz
+  const d2=dx*dx+dy*dy+dz*dz,near=scene.closeTo(d2,r,o.make?.closer)
+  // The card knows only the plain models. Beside a boat the processor draws the
+  // close-up instead, and update() above leaves the place of the other one empty.
+  o.near=false
   if(d2>(r*DOTS)**2)return
-  if(cast&&r>1&&d2<(SHADE+r)**2)shadowObjects.place(shadowModel(scene,o),p,q)
-  if(o.course&&!o.loose||!scene.visible(dx,dy,dz,r))return
-  const parts=o.craft==='lander'?detailed(o.parts,d2):o.parts
-  moving.place(scene.model(parts),p,q,tracks.follow(o,p,q)*TAG)
+  const parts=o.craft==='lander'?detailed(o.parts,d2):o.parts,pieces=dressed(parts)
+  // A long ship is close only where the camera stands: every piece of it decides
+  // for itself. The card goes on drawing a ship that has none.
+  if(near)inside.set(-dx,-dy,-dz).applyQuaternion(turn.copy(q).invert())
+  const isClose=a=>near&&(a.p?scene.closeTo(beyond(inside,a.p,a.s)*(a.many?MANY:1)):pieces.length<2)
+  if(cast&&r>1&&d2<(SHADE+r)**2){
+    if(near)for(const a of pieces)(isClose(a)?shadowObjects.close:shadowObjects).place(scene.model(casting(a.parts)),p,q)
+    else shadowObjects.place(shadowModel(scene,o),p,q)
+  }
+  if(!scene.visible(dx,dy,dz,r))return
+  o.near=near&&pieces.some(isClose)
+  if(o.course&&!o.loose&&!o.near)return
+  const tag=tracks.follow(o,p,q)*TAG
+  for(const a of pieces)(isClose(a)?moving.close:moving).place(scene.model(a.parts),p,q,tag)
 }
-// The far shore throws no shadows, and boats are built of the same material.
-// Give their larger parts a plain one.
+// The far shore throws no shadows, and boats are built of the same material: the
+// depth pass drops it. So whatever casts a shadow is handed over without one.
+// Beside the camera every part casts its own shape, or the close-up would stand
+// in the shade of the plain hull around it.
+const castings=new WeakMap()
+function casting(parts){
+  let list=castings.get(parts)
+  if(!list)castings.set(parts,list=solidParts(parts).filter(a=>!a.rope).map(({p,q,s,shape})=>({p,q,s,shape})))
+  return list
+}
+// Further away the larger parts are enough, as boxes. A deck keeps its shape: as a
+// box it would stick out of the bow and shade it. So does a heap of stone.
+const OWN_SHADOW=new Set(['drum','shipDeck','bargeStone'])
 const casters=new WeakMap()
 function shadowModel(scene,{parts}){
   let model=casters.get(parts)
   if(!model){
-    const list=parts.filter(a=>Math.min(a.s.x,a.s.y,a.s.z)>.35||a.solid)
-      .map(({p,q,s,shape})=>({p,q,s,shape:shape==='drum'||HULLS[shape]?shape:'box'}))
+    const list=parts.filter(a=>!a.rope&&!a.thin&&(Math.min(a.s.x,a.s.y,a.s.z)>.35||a.solid))
+      .flatMap(a=>ferryShade(a)??[{p:a.p,q:a.q,s:a.s,shape:OWN_SHADOW.has(a.shape)?a.shape:HULLS[a.shape]??'box'}])
     casters.set(parts,model=scene.model(list))
   }
   return model

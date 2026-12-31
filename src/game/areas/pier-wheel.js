@@ -4,6 +4,7 @@ import {onLand,WATER} from '../world.js'
 import {displayed} from '../motion.js'
 import {TAG} from '../tracks.js'
 import {WHEEL,ARC,BULBS,TUB,piece,rimPoint} from './pier-shapes.js'
+import {model,placeMoving,withCloseUp} from './pier-models.js'
 import {Roll} from './pier-roll.js'
 import {crush,resting,slam} from './pier-crush.js'
 
@@ -78,7 +79,8 @@ export class Wheel{
     this.told=0
     this.paid=this.unpaid=false
     this.pieces=[]
-    this.frame=[piece('wheelFrame',WHITE,M.METAL)]
+    this.frame=withCloseUp([piece('wheelFrame',WHITE,M.METAL)],[model('wheelNave',WHITE,M.METAL),
+      ...Array.from({length:WHEEL.arcs},(_,i)=>model('wheelBay',WHITE,M.METAL,{q:rot(i*ARC)}))])
     this.bulbs=LIGHTS.map((color,i)=>[piece('wheelBulbs',color,M.GLOW,{q:rot(i*TAU/BULBS/3)})])
     this.stars=LIGHTS.map(color=>[piece('wheelStar',color,M.GLOW)])
     this.tubs=Array.from({length:WHEEL.count},(_,i)=>({at:i/WHEEL.count*TAU,parts:null,color:FADED[i%FADED.length],
@@ -321,11 +323,12 @@ export class Wheel{
     }
     const {p,q}=displayed(this,view),tag=scene.tracks.follow(this,p,q)*TAG
     if(shown){
-      scene.moving.place(scene.model(this.frame),p,q,tag)
+      const near=scene.closeTo(far,RIM)
+      placeMoving(scene,this.frame,p,q,tag,near)
       if(lit&&!this.loose){
         // The colours run round the rim, and the star changes now and then.
         const phase=Math.floor(this.arena.time*3)
-        for(let i=0;i<3;i++)scene.moving.place(scene.model(this.bulbs[(i+phase)%3]),p,spare.copy(q).multiply(turned.setFromAxisAngle(X,(i-(i+phase)%3)*TAU/BULBS/3)),0)
+        for(let i=0;i<3;i++)placeMoving(scene,this.bulbs[(i+phase)%3],p,spare.copy(q).multiply(turned.setFromAxisAngle(X,(i-(i+phase)%3)*TAU/BULBS/3)),0,near)
         scene.moving.place(scene.model(this.stars[Math.floor(this.arena.time/4)%3]),p,q,tag)
       }
     }
@@ -333,7 +336,7 @@ export class Wheel{
     for(let i=0;i<this.tubs.length;i++){
       const tub=this.tubs[i]
       if(!tub.on)continue
-      if(shown)scene.moving.place(scene.model(tub.parts),tub.p,tub.q,scene.tracks.follow(tub,tub.p,tub.q)*TAG)
+      if(shown)placeMoving(scene,tub.parts,tub.p,tub.q,scene.tracks.follow(tub,tub.p,tub.q)*TAG,scene.closeTo(tub.p.distanceToSquared(eye),2.5))
       if(cast&&far<150*150)scene.shadowObjects.place(scene.model(tub.parts),tub.p,tub.q)
     }
   }

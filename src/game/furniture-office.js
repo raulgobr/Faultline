@@ -9,8 +9,10 @@ export function workplace(k,rng,style,x,z,turn,{tidy=.5}={}){
   const {ox,oz,turn:base}=k,at=k.place(x,0,z),person=rng()<.45
   k.at(at.x,at.z,base+turn)
   k.model('desk',0,0,0,style.desk,{variant:style.deskKind})
-  if(rng()<.93)k.toss(k.model('workset',(rng()-.5)*.3,.742,.02,0,{variant:Math.floor(rng()*8)+(rng()<.72?8:0),turn:(rng()-.5)*.24}))
-  if(rng()<.55)k.box(ROOM.CABINET,rng()<.5?-.5:.5,.31,-.02,.4,.56,.52,style.metal,33)
+  // One screen, two on an arm, or a portable computer, by the place.
+  const set=['workset','worksetTwin','workset','worksetLight'][Math.floor(Math.abs(at.x*5.7+at.z*9.1))%4]
+  if(rng()<.93)k.toss(k.model(set,(rng()-.5)*.3,.742,.02,0,{variant:Math.floor(rng()*8)+(rng()<.72?8:0),turn:(rng()-.5)*.24}))
+  if(rng()<.55)k.near('pedestal',k.box(ROOM.CABINET,rng()<.5?-.5:.5,.31,-.02,.4,.56,.52,style.metal,33))
   if(rng()>tidy*.7)papers(k,rng,.48,.742,.05,2+Math.floor(rng()*3))
   if(rng()<.5)mug(k,rng,-.5+rng()*.12,.742,.1)
   if(rng()<.16)k.model('tableLamp',-.62,.742,-.22,style.accentColor,{variant:1})
@@ -30,7 +32,7 @@ function bench(room,x,z,pairs,turn,style,tidy){
     for(let i=0;i<pairs;i++)k.whole(()=>{
       const at=((i+.5)/pairs-.5)*w
       for(const s of [0,1])workplace(k,rng,style,at,s?-.41:.41,s?TAU/2:0,{tidy})
-      k.box(ROOM.FABRIC,at,.98,0,w/pairs-.03,.42,.03,style.screenCloth,0)
+      k.near('divider',k.box(ROOM.FABRIC,at,.98,0,w/pairs-.03,.42,.03,style.screenCloth,0))
       k.solid(at,.38,0,w/pairs,.76,1.62)
     })
   },{gap:.02,solid:false})

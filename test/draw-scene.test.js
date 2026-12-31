@@ -78,12 +78,15 @@ test('the trees of a block change their crown with distance and each is drawn on
   const at=distance=>{
     props.place(world,vec(28,0,56+distance),2)
     props.cast(shadows,260,2)
-    return [world,shadows].map(b=>[...b.shapes].map(([name])=>name+':'+drawn({shapes:new Map([[name,b.shapes.get(name)]])}))
+    // Which individual of its species a tree is stands behind a tilde and does not matter here.
+    return [world,shadows].map(b=>[...b.shapes].map(([name])=>name.replace(/~\d/,'')+':'+drawn({shapes:new Map([[name,b.shapes.get(name)]])}))
       .filter(text=>!text.endsWith(':0')).sort().join(' '))
   }
   assert.deepEqual(at(10),['box:1 oakCrown0:2 oakWood:2','box:1 oakCrown1:2 rod:2'])
   assert.deepEqual(at(120),['box:1 oakCrown1:2 rod:2','box:1 oakCrown2:2 rod:2'])
   assert.deepEqual(at(300),['box:1 oakCrown2:2 rod:2',''])
+  // Eight metres from the tree at 20, 30: it alone gets its close-up, and the shade of real twigs.
+  assert.deepEqual(at(-24),['box:1 oakCrown0+:1 oakCrown0:1 oakWood+:1 oakWood:1','box:1 oakCrown0:1 oakCrown1:1 oakWood:1 rod:1'])
 })
 
 test('a packed car follows brakes, dents, lost panels and its wheels',()=>{

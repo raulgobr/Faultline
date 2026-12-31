@@ -88,7 +88,7 @@ test('TRA-01 low-speed bumper contact displaces a person without a fatality',t=>
 test('TRA-02 trapped drivers wait for a clear door, keep their identity and reach a sidewalk',t=>{
   const {a,sedan,crowd,step}=scene(t)
   const car=sedan(),driver=car.driver
-  assert.ok(car.cabin.some(part=>part.shape==='face'))
+  assert.ok(car.cabin.some(part=>part.rider))
   const walls=[-1,1].map(s=>a.physics.solid(vec(car.p.x+1.53*s,1,0),vec(.18,2,4),{kind:'ground'}))
   a.damageVehicle(car,car.p.clone().add(vec(0,-.2,2.2)),vec(0,0,-1),.29)
   step(90)

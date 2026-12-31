@@ -36,10 +36,12 @@ test('The models are built and uploaded one by one, and drawn like those built a
   assert.deepEqual(Object.keys(renderer.geometry.shapes),[])
   await renderer.model(async kind=>{steps[kind]++})
   const whole=new Renderer(fakeGL(),images()).geometry.shapes,sizes=shapes=>Object.entries(shapes).map(([name,{vertices}])=>name+' '+vertices)
+  // Trees and baked models come in one buffer for each set, not one for each shape.
+  const plain=shapes=>Object.fromEntries(Object.entries(shapes).filter(([,s])=>!s.baked)),single=Object.values(plain(whole))
   assert.equal(steps.model,modelCount)
-  assert.equal(steps.shape,Object.keys(whole).length)
+  assert.equal(steps.shape,single.length)
   assert.equal(gl.calls.bufferData-uploads,2*steps.shape)
-  assert.deepEqual(sizes(renderer.geometry.shapes),sizes(whole))
+  assert.deepEqual(sizes(plain(renderer.geometry.shapes)),sizes(plain(whole)))
 })
 test('The first frames compile nothing and ask nothing',async()=>{
   const gl=fakeGL({width:320,height:180}),renderer=await loaded(gl,2)

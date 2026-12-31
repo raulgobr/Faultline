@@ -2,6 +2,7 @@ import {vec,ID,UP,MAT,clamp,toVec} from './common.js'
 import {detachPanels} from './traffic.js'
 import {driverImpact} from './drivers.js'
 import {blame} from './score.js'
+import {CHARRED} from './finishes.js'
 
 // Whoever hit or moved a vehicle last is credited with its loss, unless that
 // was one of the city's own missiles. Whoever drives into the water or gets under
@@ -33,7 +34,9 @@ function explode(arena,obj){
   arena.physics.shedMass(obj,panelMass*panels.length)
   for (const part of obj.full) {
     part.color = part.mat===MAT.GLASS ? 0x13181e : part.mat===MAT.METAL?0x55514d:0x393631
-    if (part.mat===MAT.GLOW||part.cabin) part.mat=MAT.PLAIN
+    part.coverage=CHARRED
+    if (part.mat===MAT.GLASS) part.cabin=undefined
+    else if (part.mat===MAT.GLOW||part.cabin) part.mat=MAT.PLAIN
   }
   // The ground reflects pressure back into a low vehicle. A car already in
   // flight retains its trajectory instead of jumping upwards a second time.
@@ -56,7 +59,7 @@ function explode(arena,obj){
     const q=obj.q.clone().multiply(panel.q), size=panel.s.clone()
     size.y=Math.max(.08,size.y)
     const fragment={p:centre,q,s:size,kind:'panel',active:true,rubble:true,
-      mass:panelMass,parts:[{...panel,p:vec(),q:ID,color:0x62584d,mat:MAT.METAL}]}
+      mass:panelMass,parts:[{...panel,p:vec(),q:ID,color:0x62584d,mat:MAT.METAL,coverage:CHARRED}]}
     const v=vec().crossVectors(omega,arm).add(velocity).add(ejection)
     arena.addRubble(fragment,v)
     arena.kick(obj,v.clone().sub(velocity).multiplyScalar(-fragment.mass),centre)

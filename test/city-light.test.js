@@ -167,8 +167,12 @@ test('R062 rocking within the transition zone keeps tyre and glass silhouettes o
     const unit=buildUnit(kind)
     unit.hp=1;unit.viewDistance=67
     updateUnit(unit,1/60,.1)
-    const profile=unit.full.filter(p=>p.mat===MAT.GLASS||p.mat===MAT.TIRE)
-    assert.ok(profile.length>0)
-    assert.ok(profile.every(p=>unit.parts.includes(p)),kind)
+    // Far away a unit has models of its own, with tyres and with its panes.
+    const count=mat=>[unit.full,unit.parts].map(list=>list.filter(p=>p.mat===mat).length)
+    for(const mat of [MAT.GLASS,MAT.TIRE]){
+      const [near,far]=count(mat)
+      assert.equal(far,near,kind)
+    }
+    assert.ok(count(MAT.TIRE)[1]>0,kind)
   }
 })

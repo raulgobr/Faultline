@@ -1,4 +1,5 @@
 import {ID,MAT as M,TAU,link,part,placed,rot,vec} from '../common.js'
+import {model} from './east-models.js'
 import {SLATE} from './oldtown-roofs.js'
 import {PAPER} from './oldtown-houses.js'
 
@@ -16,26 +17,21 @@ const corners=(x,y,h,w,color,mat=M.CONCRETE)=>[-1,1].flatMap(a=>[-1,1].map(b=>pa
 // The front with its tower looks along +z, the nave runs back to -z.
 export function church(kit,x,z,yaw){
   const T=11.2,members=[],W=5.6,D=6.6
-  const lancet=(y,h,w=1.1)=>[part(0,y,3.16,w+.5,h+.5,.12,stone,M.CONCRETE),part(0,y,3.23,w,h,.06,0x2b3f55,M.GLASS),
-    part(0,y+h*.5,3.2,w*.98,w*.98,.1,stone,M.CONCRETE,rot(0,0,TAU/8))]
+  const onWall=(name,y,z,more)=>model(name,stone,M.CONCRETE,{at:vec(0,y,z),...more})
   const at=(parts,dz=T)=>placed(parts,vec(0,0,dz))
-  members.push(member('porch',at([part(0,3.6,0,6.3,7.2,6.3,brick,M.BRICK),part(0,1.5,3.2,3.2,3,.3,stone,M.CONCRETE),
-    part(0,3,3.2,2.26,2.26,.3,stone,M.CONCRETE,rot(0,0,TAU/8)),part(0,1.45,3.38,2.1,2.7,.1,0x4a2c1c,M.WOOD),part(0,2.8,3.38,1.48,1.48,.1,0x4a2c1c,M.WOOD,rot(0,0,TAU/8)),
-    part(0,1.85,3.45,.08,3.6,.04,dark),part(0,6.1,3.2,1.84,.12,1.84,stone,M.CONCRETE,rot(quarter),'drum'),part(0,6.1,3.23,1.44,.14,1.44,0xffb45a,M.GLOW,rot(quarter),'drum'),
-    ...[0,1,2].map(k=>part(0,6.1,3.31,.09,1.5,.05,stone,M.CONCRETE,rot(0,0,k*TAU/6))),
-    part(0,7.25,0,6.8,.3,6.8,stone,M.CONCRETE),...corners(3.25,3.4,6.8,.9,0x84523f,M.BRICK)]),[],{mass:60,hp:420}))
-  members.push(member('shaft',at([part(0,10.8,0,5.8,6.8,5.8,brick,M.BRICK),...around(lancet(10.9,3.4)).map(a=>({...a,p:a.p.clone().multiply(vec(.93,1,.93))})),
-    part(0,14.2,0,6.4,.3,6.4,stone,M.CONCRETE),...corners(2.8,10.6,6.6,.7,0x84523f,M.BRICK)]),['porch'],{mass:42,hp:320}))
-  const louvres=[0,1,2,3,4].map(i=>part(0,15.6+i*.62,2.45,2.3,.09,.5,dark,M.PLAIN,rot(.5)))
-  members.push(member('belfry',at([...corners(2.35,16.6,4.6,1.05,brick,M.BRICK),...around([part(0,18.5,2.5,5,.9,.5,brick,M.BRICK),...louvres]),
-    part(0,16.7,0,1.7,1.9,1.7,0x9a7434,M.METAL,ID,'cone'),part(0,19.1,0,6.3,.36,6.3,stone,M.CONCRETE),
+  members.push(member('porch',at([part(0,3.6,0,6.3,7.2,6.3,brick,M.BRICK),onWall('archDoor',0,3.15,{sx:1.12,sy:1.08}),
+    part(0,6.1,3.2,1.84,.12,1.84,stone,M.CONCRETE,rot(quarter),'drum'),part(0,6.1,3.23,1.44,.14,1.44,0xffb45a,M.GLOW,rot(quarter),'drum'),onWall('roseWindow',6.1,3.27),
+    part(0,7.25,0,6.8,.3,6.8,stone,M.CONCRETE),...corners(3.25,3.4,6.8,.9,0x84523f,M.BRICK)]),[],{mass:60,hp:420,hulls:[hull(0,3.7,T,7.4,7.4,7.4)]}))
+  members.push(member('shaft',at([part(0,10.8,0,5.8,6.8,5.8,brick,M.BRICK),...around([onWall('lancet',10.7,2.9)]),
+    part(0,14.2,0,6.4,.3,6.4,stone,M.CONCRETE),...corners(2.8,10.6,6.6,.7,0x84523f,M.BRICK)]),['porch'],{mass:42,hp:320,hulls:[hull(0,10.82,T,6.4,7.05,6.4)]}))
+  members.push(member('belfry',at([...corners(2.35,16.6,4.6,1.05,brick,M.BRICK),...around([part(0,18.5,2.5,5,.9,.5,brick,M.BRICK),onWall('louvres',16.5,2.4,{sx:1.55})]),
+    model('churchBell',0x9a7434,M.METAL,{at:vec(0,16.5,0)}),part(0,19.1,0,6.3,.36,6.3,stone,M.CONCRETE),
     ...[-1,1].flatMap(a=>[-1,1].map(b=>part(a*2.7,20.4,b*2.7,.95,2.4,.95,slate,M.PLAIN,ID,'cone')))]),['shaft'],
   {mass:26,hp:260,hulls:[...[-1,1].flatMap(a=>[-1,1].map(b=>hull(a*2.35,16.6,T+b*2.35,1.05,4.6,1.05))),hull(0,18.8,T,6,1,6)]}))
   members.push(member('spire',at([part(0,27.4,0,5.5,16.4,5.5,slate,M.PLAIN,ID,'cone'),part(0,24.2,0,3.75,.2,3.75,0x3f4850,M.PLAIN,ID,'drum'),
     part(0,29,0,2.2,.16,2.2,0x3f4850,M.PLAIN,ID,'drum')]),['belfry'],{mass:9,hp:150,
     hulls:[hull(0,21.4,T,4.2,4.4,4.2),hull(0,25.8,T,2.8,4.4,2.8),hull(0,31.4,T,1.2,7,1.2)]}))
-  members.push(member('vane',at([part(0,36,0,.1,2,.1,iron,M.METAL,ID,'rod'),part(0,35.6,0,.62,.62,.62,gold,M.METAL,ID,'ball'),
-    part(.2,36.8,0,1.2,.5,.05,gold,M.METAL)]),['spire'],{mass:.2,hp:20}))
+  members.push(member('vane',at([model('weatherCock',gold,M.METAL,{at:vec(0,36.1,0)})]),['spire'],{mass:.2,hp:20,hulls:[hull(.2,36.02,T,1.2,2.05,.62)]}))
   const high=8.4,rise=5.2,lean=Math.atan2(rise,W),slope=Math.hypot(rise,W)+.35
   for(let i=0;i<3;i++){
     const zc=D*(1-i)+1.4
@@ -58,17 +54,13 @@ export function church(kit,x,z,yaw){
 
 // ---- the lantern tower: a clock below, the lamp of the quarter on top ----
 export function lanternTower(kit,x,z,yaw=0){
-  const face=[part(0,17.3,2.62,3.5,.14,3.5,0x3b4146,M.METAL,rot(quarter),'drum'),part(0,17.3,2.68,3.1,.14,3.1,0xffe6b8,M.GLOW,rot(quarter),'drum'),
-    ...[0,1,2,3].map(k=>part(Math.sin(k*quarter)*1.28,17.3+Math.cos(k*quarter)*1.28,2.77,.14,.3,.03,dark,M.PLAIN,rot(0,0,-k*quarter))),
-    part(.3,17.62,2.78,.12,.92,.03,dark,M.PLAIN,rot(0,0,-.75)),part(-.12,17.95,2.78,.09,1.35,.03,dark,M.PLAIN,rot(0,0,.1)),
-    part(0,17.3,2.79,.22,.05,.22,dark,M.PLAIN,rot(quarter),'drum')]
-  const arch=[part(0,2.1,2.66,2.9,4.2,.12,stone,M.CONCRETE),part(0,1.95,2.72,2.1,3.7,.1,0x33231a,M.WOOD),part(0,3.85,2.72,1.5,1.5,.1,0x33231a,M.WOOD,rot(0,0,TAU/8))]
-  const slit=y=>[part(0,y,2.42,.8,2.2,.12,stone,M.CONCRETE),part(0,y,2.5,.44,1.8,.06,0x24343d,M.GLASS)]
+  const onWall=(name,y,z)=>model(name,stone,M.CONCRETE,{at:vec(0,y,z)})
+  const face=[part(0,17.3,2.6,3.1,.1,3.1,0xffe6b8,M.GLOW,rot(quarter),'drum'),onWall('clockFace',17.3,2.58)]
   const members=[
-    member('base',[part(0,3,0,5.3,6,5.3,stone,M.CONCRETE),...around(arch),part(0,6.1,0,5.9,.34,5.9,0xb7aa92,M.CONCRETE)],[],{mass:70,hp:460,brittle:true}),
-    member('shaft',[part(0,8.6,0,4.7,4.8,4.7,0xd9c39a),...around(slit(8.8)),part(0,11.05,0,5.1,.24,5.1,stone,M.CONCRETE),...corners(2.3,8.6,4.8,.5,stone)],['base'],{mass:34,hp:300,brittle:true}),
-    member('upper',[part(0,13.1,0,4.7,4,4.7,0xd9c39a),...around(slit(13.1)),...corners(2.3,13.1,4,.5,stone)],['shaft'],{mass:30,hp:280,brittle:true}),
-    member('clock',[part(0,17.2,0,5.1,4.2,5.1,0xd9c39a),...around(face),part(0,15.1,0,5.6,.28,5.6,stone,M.CONCRETE),part(0,19.45,0,5.9,.4,5.9,stone,M.CONCRETE)],['upper'],{mass:30,hp:260,brittle:true}),
+    member('base',[part(0,3,0,5.3,6,5.3,stone,M.CONCRETE),...around([onWall('archDoor',0,2.65)]),part(0,6.1,0,5.9,.34,5.9,0xb7aa92,M.CONCRETE)],[],{mass:70,hp:460,brittle:true,hulls:[hull(0,3.13,0,5.9,6.27,5.9)]}),
+    member('shaft',[part(0,8.6,0,4.7,4.8,4.7,0xd9c39a),...around([onWall('slitWindow',8.8,2.35)]),part(0,11.05,0,5.1,.24,5.1,stone,M.CONCRETE),...corners(2.3,8.6,4.8,.5,stone)],['base'],{mass:34,hp:300,brittle:true}),
+    member('upper',[part(0,13.1,0,4.7,4,4.7,0xd9c39a),...around([onWall('slitWindow',13.1,2.35)]),...corners(2.3,13.1,4,.5,stone)],['shaft'],{mass:30,hp:280,brittle:true}),
+    member('clock',[part(0,17.2,0,5.1,4.2,5.1,0xd9c39a),...around(face),part(0,15.1,0,5.6,.28,5.6,stone,M.CONCRETE),part(0,19.45,0,5.9,.4,5.9,stone,M.CONCRETE)],['upper'],{mass:30,hp:260,brittle:true,hulls:[hull(0,17.3,0,5.9,4.69,5.9)]}),
     member('lantern',[...corners(1.55,21.6,4,.34,0x35564a,M.METAL),part(0,21.6,0,2.5,3.3,2.5,0xffb654,M.GLOW),part(0,19.95,0,4.4,.5,4.4,0x35564a,M.METAL),
       ...around([part(0,21.6,1.3,.12,3.4,.1,0x35564a,M.METAL),part(0,21.6,1.3,2.6,.1,.1,0x35564a,M.METAL),part(0,20.55,2.1,4.3,.08,.08,iron,M.METAL)])],['clock'],{mass:6,hp:140}),
     member('cap',[part(0,24.7,0,5,2.4,5,0x35564a,M.METAL,ID,'cone'),part(0,23.55,0,4.5,.26,4.5,0x2c463d,M.METAL),part(0,26.3,0,.5,.5,.5,gold,M.METAL,ID,'ball'),
@@ -81,15 +73,16 @@ export function lanternTower(kit,x,z,yaw=0){
 export function marketHall(kit,x,z,yaw=0){
   const members=[],green=0x2f5548,W=6.4,B=5.4,n=4,rise=2.6,lean=Math.atan2(rise,W),slope=Math.hypot(rise,W)+.5
   const row=i=>(i-n/2)*B
-  for(let i=0;i<=n;i++)for(const s of [-1,1])members.push(member('post'+s+i,[part(s*W,2.5,row(i),.34,5,.34,green,M.METAL,ID,'drum'),
-    part(s*W,.4,row(i),.6,.8,.6,0x25443a,M.METAL,ID,'drum'),part(s*W,4.95,row(i),.62,.3,.62,0x25443a,M.METAL),
-    link(vec(s*W,3.7,row(i)),vec(s*(W-1.5),5.2,row(i)),.1,green,M.METAL),part(s*W,3.1,row(i)+.45,.3,.42,.3,0xffc46b,M.GLOW)],[],{mass:.7,hp:70}))
+  for(let i=0;i<=n;i++)for(const s of [-1,1])members.push(member('post'+s+i,[
+    model('marketPost',green,M.METAL,{at:vec(s*W,0,row(i))}),model('marketBracket',green,M.METAL,{at:vec(s*W,0,row(i)),q:s>0?ID:rot(0,Math.PI)}),
+    model('lampHead',0x25443a,M.METAL,{at:vec(s*W,2.8,row(i)+.45)}),model('lampGlow',0xffc46b,M.GLOW,{at:vec(s*W,2.8,row(i)+.45)})],[],
+  {mass:.7,hp:70,hulls:[hull(s*5.79,2.62,row(i)+.145,1.85,5.24,.91)]}))
   for(let i=0;i<n;i++)for(const s of [-1,1]){
     const zc=row(i+.5),mid=(s*W)/2
-    members.push(member('roof'+s+i,[part(mid,5.35+rise/2,zc,slope,.14,B-.04,0x5d7a78,M.METAL,rot(0,0,-s*lean)),
+    members.push(member('roof'+s+i,[model('marketRoof',0x5d7a78,M.METAL,{at:vec(mid,5.35+rise/2,zc),q:rot(0,0,-s*lean)}),
       part(s*W,5.2,zc,.24,.36,B,green,M.METAL),part(s*.35,5.5+rise,zc,.5,.7,B-.1,0x6f8f95,M.GLASS),part(s*.3,5.95+rise,zc,.9,.1,B,green,M.METAL,rot(0,0,-s*.3)),
-      part(mid,5.3+rise/2,row(i),slope-.3,.24,.14,green,M.METAL,rot(0,0,-s*lean)),part(s*W/2,5.15,row(i),W,.14,.14,green,M.METAL),
-      part(s*(W+.12),4.9,zc,.05,.5,B-.3,0xe7dcc2)],['post'+s+i,'post'+s+(i+1)],{mass:2.4,hp:90,needs:1}))
+      model('marketTruss',green,M.METAL,{at:vec(0,5.24,row(i)),q:s<0?ID:rot(0,Math.PI)}),
+      part(s*(W+.12),4.9,zc,.05,.5,B-.3,0xe7dcc2)],['post'+s+i,'post'+s+(i+1)],{mass:2.4,hp:90,needs:1,hulls:[hull(s*3.2,6.69,zc-.04,6.92,4.08,5.47)]}))
   }
   for(const s of [-1,1])members.push(member('front'+s,[part(0,5.75,s*(B*n/2+.12),9.4,.95,.16,green,M.METAL),
     kit.sign('OLD MARKET',0,5.76,s*(B*n/2+.215),5.4,.66,0xf3e1b4,s>0?ID:rot(0,Math.PI)),part(0,6.85,s*(B*n/2+.1),5,1.2,.12,0x6f8f95,M.GLASS)],
@@ -111,37 +104,29 @@ export function chimney(kit,x,z){
 }
 
 export function fountain(kit,x,z){
-  const water=0x7fb4bd,ring=(y,d,h,c=stone,m=M.CONCRETE)=>part(0,y,0,d,h,d,c,m,ID,'barrel')
-  const jets=[0,1,2,3,4,5].map(k=>{
-    const a=k*TAU/6,s=vec(Math.sin(a),0,Math.cos(a))
-    return link(s.clone().multiplyScalar(1.05).setY(2.5),s.clone().multiplyScalar(2.1).setY(.95),.07,0xd4ecf0,M.GLASS)
-  })
+  const water=0x7fb4bd
+  // Four fish round the foot of the bowl, each with its jet into the basin.
+  const fish=[0,1,2,3].flatMap(k=>placed([model('spoutFish',0x5f7f70,M.METAL,{at:vec(0,.86,1.05)}),
+    link(vec(0,1.1,1.78),vec(0,1.36,2.2),.05,0xd4ecf0,M.GLASS),link(vec(0,1.36,2.2),vec(0,.95,2.75),.07,0xd4ecf0,M.GLASS)],vec(),rot(0,(k+.5)*quarter)))
   return kit.structure({name:'MARKET FOUNTAIN',category:'structure',x,z,yaw:0,members:[
-    member('basin',[ring(.48,7.4,.76),ring(.88,7.8,.16,0xb7aa92),part(0,.93,0,6.7,.08,6.7,water,M.GLASS,ID,'barrel')],[],{mass:16,hp:200,burst:'water',hulls:[hull(0,.45,0,6.6,.9,6.6)]}),
-    member('bowl',[part(0,1.7,0,.9,1.7,.9,stone,M.CONCRETE,ID,'drum'),ring(2.5,2.5,.3),part(0,2.66,0,2.2,.05,2.2,water,M.GLASS,ID,'drum'),...jets],['basin'],{mass:3,hp:90,burst:'water'}),
-    member('crown',[part(0,3.1,0,.36,.9,.36,stone,M.CONCRETE,ID,'drum'),ring(3.55,1.1,.2),part(0,3.9,0,.5,.5,.5,0x5f7f70,M.METAL,ID,'ball')],['bowl'],{mass:.6,hp:40})]})
+    member('basin',[model('fountainBasin',stone,M.CONCRETE),part(0,.8,0,6.86,.08,6.86,water,M.GLASS,ID,'barrel')],[],{mass:16,hp:200,burst:'water',hulls:[hull(0,.45,0,6.6,.9,6.6)]}),
+    member('bowl',[model('fountainBowl',stone,M.CONCRETE),part(0,2.6,0,2.2,.05,2.2,water,M.GLASS,ID,'drum'),...fish],['basin'],{mass:3,hp:90,burst:'water',hulls:[hull(0,1.77,0,3.72,1.83,4.26)]}),
+    member('crown',[model('fountainCrown',stone,M.CONCRETE)],['bowl'],{mass:.6,hp:40,hulls:[hull(0,3.4,0,1.1,1.5,1.1)]})]})
 }
 // The first lamplighter of the quarter, in bronze, with a lamp that burns.
 export function lamplighter(kit,x,z,yaw){
-  const bronze=0x5d6b55,b=(px,py,pz,w,h,d,shape='box',q=ID)=>part(px,py,pz,w,h,d,bronze,M.METAL,q,shape)
+  const bronze=0x5d6b55
   return kit.structure({name:'LAMPLIGHTER',category:'structure',x,z,yaw,members:[
-    member('plinth',[part(0,.5,0,2.9,1,2.9,stone,M.CONCRETE),part(0,1.7,0,2,1.6,2,0xb7aa92,M.CONCRETE),part(0,2.6,0,2.3,.26,2.3,stone,M.CONCRETE),
-      part(0,1.75,1.02,1.4,.8,.04,0x6b5a35,M.METAL)],[],{mass:14,hp:200}),
-    member('figure',[b(-.24,3.25,0,.3,1.1,.34),b(.24,3.25,.12,.3,1.1,.34),b(0,4.25,0,.98,1.5,.6,'trim'),b(0,3.75,-.06,1.12,1,.72,'drum'),b(0,5.25,.02,.42,.5,.44,'ball'),
-      b(0,5.56,.02,.72,.07,.72,'drum'),b(0,5.8,.02,.44,.5,.44,'drum'),link(vec(.45,4.75,0),vec(.95,5.35,.35),.2,bronze,M.METAL),
-      link(vec(-.45,4.7,0),vec(-.62,4,.25),.2,bronze,M.METAL),link(vec(.95,3.1,.35),vec(.95,7.3,.35),.08,bronze,M.METAL),
-      part(.95,7.5,.35,.42,.56,.42,0xffb654,M.GLOW),part(.95,7.9,.35,.62,.3,.62,bronze,M.METAL,ID,'cone')],['plinth'],{mass:1.6,hp:90})]})
+    member('plinth',[model('plinth',stone,M.CONCRETE)],[],{mass:14,hp:200,hulls:[hull(0,1.36,0,2.9,2.73,2.9)]}),
+    member('figure',[model('lamplighter',bronze,M.METAL,{at:vec(0,2.73,0)}),part(.88,7.2,.38,.36,.44,.36,0xffb654,M.GLOW)],['plinth'],{mass:1.6,hp:90,hulls:[hull(.26,5.38,.12,2.01,5.35,1.08)]})]})
 }
 
 // The red gate at either end of the lantern lane, across x.
 export function laneGate(kit,x,z,yaw,wide=6.6){
-  const red=0xa82e22,members=[-1,1].map(s=>member('post'+s,[part(s*wide/2,2.6,0,.46,5.2,.46,red,M.PLAIN,ID,'drum'),part(s*wide/2,.45,0,.8,.9,.8,stone,M.CONCRETE),
-    link(vec(s*wide/2,3.4,0),vec(s*(wide/2-1.1),4.6,0),.16,red)],[],{mass:1.1,hp:80}))
-  const tiles=[]
-  for(const s of [-1,1])tiles.push(part(0,6.4,s*.62,wide+2.4,.16,1.5,0x394a44,M.ROOF,rot(s*.5),'box',SLATE),part(s*(wide/2+1.25),6.22,0,.5,.12,2.4,0x394a44,M.PLAIN,rot(0,0,s*.45)))
-  members.push(member('beam',[part(0,4.9,0,wide+1.6,.4,.42,red),part(0,5.75,0,wide+1,.3,.42,red),part(0,5.33,.06,4.6,.62,.2,0x2a1712),part(0,6.75,0,wide+2.4,.18,.3,0x2e3d38),
-    ...[-1,1].map(s=>kit.sign('LANTERN LANE',0,5.33,.06+s*.115,4,.42,0xffd37a,s>0?ID:rot(0,Math.PI))),...tiles,
-    ...[-1,1].flatMap(s=>[part(s*2.3,4.22,0,.66,.66,.66,0xc42410,M.GLOW,ID,'ball',PAPER),part(s*2.3,4.58,0,.28,.1,.28,0x3a1a12,M.PLAIN,ID,'drum')])],['post-1','post1'],{mass:2.2,hp:90,needs:2}))
+  const red=0xa82e22,members=[-1,1].map(s=>member('post'+s,[model('gatePost',red,M.PLAIN,{at:vec(s*wide/2,0,0),q:s>0?ID:rot(0,Math.PI)})],[],{mass:1.1,hp:80,hulls:[hull(s*2.92*wide/6.6,2.6,0,1.56,5.2,.8)]}))
+  members.push(member('beam',[model('gateBeam',red,M.PLAIN,{sx:wide/6.6}),model('gateRoof',0x394a44,M.PLAIN,{sx:wide/6.6}),
+    ...[-1,1].map(s=>kit.sign('LANTERN LANE',0,5.33,s*.088,4,.42,0xffd37a,s>0?ID:rot(0,Math.PI))),
+    ...[-1,1].flatMap(s=>[part(s*2.3,4.22,0,.66,.66,.66,0xc42410,M.GLOW,ID,'ball',PAPER),part(s*2.3,4.58,0,.28,.1,.28,0x3a1a12,M.PLAIN,ID,'drum')])],['post-1','post1'],{mass:2.2,hp:90,needs:2,hulls:[hull(0,5.37,0,wide+3,2.95,2.63)]}))
   return kit.structure({name:'LANTERN GATE',category:'structure',x,z,yaw,members})
 }
 
@@ -160,9 +145,11 @@ export function kettles(kit,x,z){
 export function bandstand(kit,x,z){
   const posts=[0,1,2,3,4,5].map(k=>{
     const a=k*TAU/6,px=Math.sin(a)*3.4,pz=Math.cos(a)*3.4
-    return member('post'+k,[part(px,1.95,pz,.18,3.9,.18,0xe6dcc6,M.PLAIN,ID,'drum'),part(px,.95,pz,.3,.3,.3,0xe6dcc6)],[],{mass:.2,hp:40})
+    // A rail from post to post, open towards the way in.
+    const rail=k?[model('bandRail',0xe6dcc6,M.PLAIN,{at:vec(Math.sin(a+TAU/12)*2.94,.02,Math.cos(a+TAU/12)*2.94),q:rot(0,a+TAU/12)})]:[]
+    return member('post'+k,[model('bandPost',0xe6dcc6,M.PLAIN,{at:vec(px,0,pz),q:rot(0,a)}),...rail],[],{mass:.2,hp:40,hulls:[hull(px,1.95,pz,.3,3.9,.3)]})
   })
   return kit.structure({name:'BANDSTAND',category:'structure',x,z,yaw:0,members:[...posts,
-    member('roof',[part(0,4.75,0,8.6,1.9,8.6,0x35564a,M.METAL,ID,'cone'),part(0,3.86,0,7.6,.24,7.6,0xe6dcc6,M.PLAIN,ID,'barrel'),part(0,5.9,0,.5,.5,.5,gold,M.METAL,ID,'ball'),
-      ...posts.map((_,k)=>part(Math.sin((k+.5)*TAU/6)*3.3,3.55,Math.cos((k+.5)*TAU/6)*3.3,.24,.3,.24,0xffc877,M.GLOW,ID,'ball'))],posts.map(p=>p.id),{mass:2.4,hp:90,needs:4})]})
+    member('roof',[model('bandRoof',0x35564a,M.METAL),
+      ...posts.map((_,k)=>part(Math.sin((k+.5)*TAU/6)*3.3,3.55,Math.cos((k+.5)*TAU/6)*3.3,.24,.3,.24,0xffc877,M.GLOW,ID,'ball'))],posts.map(p=>p.id),{mass:2.4,hp:90,needs:4,hulls:[hull(0,4.78,0,8.6,2.75,8.6)]})]})
 }

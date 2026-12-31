@@ -49,7 +49,7 @@ export const MAT = {
   PLAIN:0, CONCRETE:1, ROAD:2, PAVING:3, WATER:4, FAR:5, METAL:6, GLOW:7, GLASS:8, TREE:9,
   FACADE:10, ROOF:16, WALL:17, MARK:18, LOUVER:19, CAB:20, TIRE:21, VENT:22,
   DEVICE:23, WIRE:24, PANEL:25, STRIPE:26, BARK:27, BRICK:28, SIGN:29, DECO:30, WOOD:32, GRASS:33,
-  PERSON:37, ROOM:40, WOUND:48
+  PERSON:37, ROOM:40, WOUND:48, SHOP:52
 }
 export function part(x,y,z,w,h,d,color,mat=0,q=ID,shape='box',param=0) {
   return {p:vec(x,y,z), s:vec(w,h,d), q, color, mat, shape, param}

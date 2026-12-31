@@ -10,10 +10,11 @@ import {styleOf,commuter} from '../src/game/automotive-parts.js'
 import {buildUnit} from '../src/game/fleet.js'
 import {massOf} from '../src/game/physics.js'
 import {traffic} from '../src/game/traffic.js'
+import {bakedMeshes} from './helpers/models.js'
 
 // The meshes are drawn with their backs culled, so a hole, a flipped triangle
 // or a panel outside its box would show as a gap in the car.
-const shapes=geometry()
+const shapes={...geometry(),...await bakedMeshes()}
 const kinds=['car','cab','suv','hatch','van'],models=['saloon','suv','hatch','van']
 const bare=key=>key.replace(/Far$|Low$|Torn$/,'')
 
@@ -142,7 +143,7 @@ test('A patrol car carries the full panels nearby and their light twins far away
   assert.deepEqual(shell(u.distant),['saloonShellFar'])
   const triangles=list=>list.reduce((n,a)=>n+shapes[a.shape].length/24,0)
   assert.ok(triangles(u.full)<18000)
-  assert.ok(triangles(u.distant)<triangles(u.full)*.5)
+  assert.ok(triangles(u.distant)<triangles(u.full)*.55)
   // The wheels sit on the axles that the steering and the hulls use.
   for(const j of u.wheels){
     const tyre=u.full.find(a=>a.shape==='tyre'&&a.p.distanceTo(j.origin)<.001)

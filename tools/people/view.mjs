@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Pictures of the people from the final files, posed by the game's own code.
 // Usage: node tools/people/view.mjs [--dir=src/assets] [--out=people.jpg] [--names=a,b] [--shot=body|face|hands|poses|levels|far|line]
-//        [--poses=rest,walk,sit] [--level=0] [--yaw=0,40,180] [--w=360] [--h=640] [--plain=1] [--shade=1] [--gap=.85]
+//        [--poses=rest,walk,sit] [--level=0 (0 is the close-up, 1 to 3 the levels further away)] [--yaw=0,40,180] [--w=360] [--h=640] [--plain=1] [--shade=1] [--gap=.85]
 //        [--at=1.4 (height to look at)] [--far=1 (distance)] [--fov=30]
 // Several sheets in one run: --plan=sheets.json, a list of such options, for example [{"out":"a.jpg","shot":"face"}].
 import {spawn} from 'node:child_process'
@@ -40,8 +40,8 @@ function shots(names,args){
     return out
   }
   for(const name of chosen){
-    if(kind==='levels')for(const l of [0,1,2])for(const yaw of yaws)add([{name,pose:poses[0],yaw,level:l}],body)
-    else if(kind==='far')for(const [l,d] of [[0,2],[0,5],[1,12],[2,30]])add([{name,pose:poses[0],yaw:yaws[0],level:l}],{eye:[0,1.65,d],look:[0,d<3?1.25:.95,0],fov:d<3?60:Math.min(30,110/d)})
+    if(kind==='levels')for(const l of [0,1,2,3])for(const yaw of yaws)add([{name,pose:poses[0],yaw,level:l}],body)
+    else if(kind==='far')for(const [l,d] of [[0,2],[0,5],[1,9],[2,18],[3,40]])add([{name,pose:poses[0],yaw:yaws[0],level:l}],{eye:[0,1.65,d],look:[0,d<3?1.25:.95,0],fov:d<3?60:Math.min(30,110/d)})
     else for(const pose of poses)for(const yaw of yaws){
       const one=[{name,pose,yaw,level}]
       if(args.at){

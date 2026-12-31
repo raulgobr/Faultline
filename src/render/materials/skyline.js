@@ -10,6 +10,7 @@ import {KIND} from '../glsl.js'
 //   6 blank wall or steel     7 copper roof        8 ground     9 containers
 //  10 deckhouse of a boat   11 burnt steel     12 containers on a deck
 //  13 one container         14 corrugated sheet       15 welded steel, all in cargo.js
+//  26 to 29 plating, paint and containers of the large ships, in ships.js
 export const skylineGLSL=`
 // Share of the pixel inside the opening lo..hi of a grid with period one.
 vec2 openShare(vec2 x,vec2 px,vec2 lo,vec2 hi){
@@ -123,6 +124,7 @@ void farBurnt(inout Surface s,float lot){
 void farPlain(inout Surface s,float style,float lot){
   bool boat=tint.a<-900.;
   if(boat)s.kind=${KIND.MOVING};
+  if(style>=26.){shipSurface(s,style,lot);return;}
   if(style==10.){farCabin(s);return;}
   if(style==11.){farBurnt(s,lot);return;}
   if(style==12.){farCrate(s,lot);return;}
@@ -149,6 +151,49 @@ void farPlain(inout Surface s,float style,float lot){
   s.rough=mix(s.rough,.35,max(tide*.7,climate.z*.5));
 }
 
+// What the body of a far building is made of beyond its windows. All of it is
+// some metres wide, so it still reads from across the water.
+struct Mass{
+  float court;  // share of a recessed light court, open from the first floors up
+  float shade;  // how dark the court is here, the sun comes in from one side
+  float belt;   // projecting courses that go round the building
+  float under;  // the shadow below such a course
+  float foot;   // the lowest storeys, dressed in another stone
+  float head;   // the last storeys under the cornice, with piers and arches
+  float core;   // a stair and lift shaft without windows
+  float brace;  // diagonals over many storeys
+};
+Mass massOf(float style,float lot,float along,float wide,float storey,float under_,float sunSide){
+  vec4 dice=vec4(hash12(vec2(lot*617.,11.)),hash12(vec2(lot*523.,13.)),hash12(vec2(lot*741.,17.)),hash12(vec2(lot*389.,19.)));
+  Mass m=Mass(0.,1.,0.,0.,0.,0.,0.,0.);
+  float px=max(fwidth(along),.02),py=max(fwidth(w.y),.02),mid=along-.5*wide;
+  bool old=style==2.||style==3.||style==4.;
+  if(old&&wide>17.&&size.y>20.&&dice.x>.3){
+    // One court in the middle, or two on a very wide front.
+    float half_=wide*(.05+.045*dice.y),q=wide>34.&&dice.z>.5?abs(mid)-wide*.22:mid;
+    m.court=(1.-smoothstep(half_-px,half_+px,abs(q)))*smoothstep(9.,9.+py,w.y);
+    float across=clamp(.5+.5*mid/half_*sign(sunSide),0.,1.);
+    m.shade=mix(.30,.62,smoothstep(.2,.9,1.-across));
+  }
+  if(style==2.||style==3.){
+    float every=storey*(5.+floor(dice.y*6.)),y=w.y-.3,period=every;
+    m.belt=bandShare(y/period,py/period,0.,.55/period);
+    m.under=bandShare(y/period,py/period,1.-.8/period,1.);
+    float low=storey*(2.+floor(dice.z*3.));
+    m.foot=size.y>18.?1.-smoothstep(low-py,low+py,y):0.;
+    float high=storey*(1.+floor(dice.w*3.));
+    m.head=size.y>24.?1.-smoothstep(high-py,high+py,under_):0.;
+  }
+  if(style==1.||style==4.||style==0.&&dice.x>.6){
+    float at=wide*(dice.w<.5?.13:.5),half_=1.7+1.6*dice.y;
+    m.core=wide>14.?1.-smoothstep(half_-px,half_+px,abs(along-at)):0.;
+  }
+  if(style==5.&&dice.z>.45&&wide>14.&&size.y>50.){
+    float v=abs(fract((w.y-.3)/(wide*1.25))*2.-1.)*wide,d=min(abs(along-v),abs(wide-along-v));
+    m.brace=1.-smoothstep(.75-px,.75+px,d*.79);
+  }
+  return m;
+}
 void skylineSurface(inout Surface s){
   float style=floor(seed),lot=fract(seed);
   if(style>=6.){farPlain(s,style,lot);return;}
@@ -214,6 +259,27 @@ void skylineSurface(inout Surface s){
     wall*=1.+.7*fin;
   }
 
+  vec3 way=normalize(cross(vec3(0.,1.,0.),N)+1e-6);
+  Mass body=massOf(style,lot,along,wide,storey,under,dot(sun,way)*(dot(way,side?vec3(0.,0.,1.):vec3(1.,0.,0.))<0.?-1.:1.));
+  // Another stone at the foot and round the head of the older houses.
+  vec3 dressed=style==3.?mix(vec3(.44,.40,.33),vec3(.50,.47,.42),own.y):min(wall*1.16+.02,vec3(.66));
+  wall=mix(wall,dressed*(1.-.22*bandShare((w.y-.3)/.9,max(fwidth(w.y)/.9,.01),0.,.12)),body.foot*(own.x>.3?.9:.25));
+  if(style==2.||style==3.){
+    // Under the cornice piers run through, and the spandrels are carved.
+    float pier=1.-bandShare(grid.x,px.x,lo.x-.05,hi.x+.05);
+    wall=mix(wall,mix(wall*.72,dressed,pier),body.head*.85);
+    wall=mix(wall,dressed,body.belt*.85)*(1.-.46*body.under*(1.-body.head));
+  }
+  wall=mix(wall,wall*.86,body.core)*(1.-.10*body.core*bandShare(w.y/storey,px.y,0.,.05));
+  glass*=1.-body.core*(style==0.?.55:.92);
+  wall=mix(wall,base*.30+.05,body.brace*.9);
+  glass*=1.-body.brace;
+  wall*=mix(1.,body.shade,body.court);
+  // Nothing far away is one clean colour: storeys, bays and weather differ.
+  float storeyTone=hash12(vec2(floor(grid.y),lot*37.)),bayTone=hash12(vec2(floor(grid.x),lot*59.));
+  wall*=1.+(.16*(storeyTone-.5)*rowDetail+.12*(bayTone-.5)*bayDetail);
+  wall*=mix(.80,1.06,smoothstep(0.,34.,w.y));
+
   // Plant floors, cornices, parapets and the solid pier at each corner.
   float period=13.+floor(own.x*11.),plant=style==3.||style==4.?0.:bandShare(grid.y/period+own.y,px.y/period,.0,.075);
   bool crowned=size.y>9.;
@@ -248,7 +314,7 @@ void skylineSurface(inout Surface s){
   // Panes: dark rooms, drawn blinds, coated or clear glass
   float drawn=smoothstep(.50,.54,pane)*step(1.-fract(grid.y),mix(.95,.25+.75*suite,detail));
   drawn=mix(.32,drawn,detail);
-  vec3 room=mix(vec3(.018,.021,.024),base*.10,style==0.?.6:.1);
+  vec3 room=mix(vec3(.018,.021,.024),base*.10,style==0.?.6:.1)*(.55+.9*pane);
   room=mix(room,vec3(.24,.23,.205),drawn*(style==0.||style==5.?.14:.55));
   room*=1.-.45*detail*smoothstep(hi.y-.16,hi.y,fract(grid.y));
   // Sash bars and mullions
@@ -256,11 +322,11 @@ void skylineSurface(inout Surface s){
     style==1.?bandShare(grid.x*2.,px.x*2.,.47,.53):0.;
   room=mix(room,wall*.8+.04,bars*.8);
 
-  float f0=style==0.?.13+.12*own.w:style==5.?.09+.05*own.w:style==1.?.08:.055;
+  float f0=(style==0.?.13+.12*own.w:style==5.?.09+.05*own.w:style==1.?.08:.055)*(1.+.5*(pane-.5)*detail)*(1.-.5*body.court);
   s.albedo=mix(wall,room,glass);
   s.f0=mix(.04,f0,glass);
   s.rough=mix(rough,mix(.09,.05,own.z),pow(glass,.6));
-  s.ao*=mix(1.,.86,glass*(1.-smoothstep(1.,5.,style)))*skyShare();
+  s.ao*=mix(1.,.86,glass*(1.-smoothstep(1.,5.,style)))*skyShare()*mix(1.,.62,body.court);
   // No two panes hang quite plumb: each one mirrors its own piece of sky.
   vec2 lean=(vec2(hash12(cell+key+3.1),hash12(cell+key+5.9))-.5)*(style==0.||style==5.?.030:.016)*detail*glass;
   vec3 east=side?vec3(0.,0.,1.):vec3(1.,0.,0.);

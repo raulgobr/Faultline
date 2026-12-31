@@ -4,6 +4,7 @@
 // through their front edges, so walking up or down never shakes the picture.
 import {H,MAT as M,ID,part,rot,vec} from './common.js'
 import {ROOM,finish} from './room-kinds.js'
+import {FITTINGS} from './room-fittings.js'
 
 export const RISERS=12, RISE=H/(2*RISERS), GOING=.29, FLIGHT=1.26
 export const HEAD=2.5          // clear height of the house over the stairs
@@ -45,6 +46,18 @@ export class Well{
     return part(p.x,p.y,p.z,Math.abs(v1-v0),thick,length,color,M.ROOM,
       rot(-angle,this.yaw+(run<0?Math.PI:0)),'box',finish(kind))
   }
+  // The whole flight between two heights as one baked model, which stands in
+  // for `count` plain parts when the eye is near. Its gap is at one side.
+  model(v0,v1,y,back,count){
+    const {across,along}=this.core,right=Math.sign(across.x*along.z-across.z*along.x)
+    const p=this.point(this.length/2,(v0+v1)/2,y+H/4)
+    return {count,part:part(p.x,p.y,p.z,v1-v0,H/2,this.run,tread,M.ROOM,rot(0,this.yaw+(back?Math.PI:0)),right>0?'flightA':'flightB',finish(ROOM.RAW))}
+  }
+  // A thing on the wall at the far side of the landing, facing the first flight.
+  hung(name,u,y,color,param=finish(ROOM.MODEL)){
+    const [,cy,cz,w,h,d]=FITTINGS[name],p=this.point(u,this.width-cz,y+cy),{across}=this.core
+    return part(p.x,p.y,p.z,w,h,d,color,M.ROOM,rot(0,Math.atan2(-across.x,-across.z)),name,param)
+  }
   // The part of every floor slab that is left out for the flights.
   opening(){
     const a=this.point(this.landing,0,0),b=this.point(this.length,this.width,0)
@@ -56,35 +69,40 @@ export class Well{
 // the corner below the second flight, where nothing leads further down.
 export function flights(well,y,closed=false){
   const {length:L,width:W,landing:A,going}=well,B=A+well.run,mid=y+H/2,W2=W-FLIGHT
-  const parts=[],solids=[]
+  const parts=[],solids=[],plain=[[],[]]
   for(let n=1;n<RISERS;n++){
     const u=A+(n-1)*going,back=B-(n-1)*going
-    parts.push(well.lined(ROOM.RAW,tread,u-.02,u+going,0,FLIGHT,y+n*RISE-RISE-.03,y+n*RISE),
-      well.lined(ROOM.RAW,tread,back+.02,back-going,W2,W,mid+n*RISE-RISE-.03,mid+n*RISE))
+    plain[0].push(well.lined(ROOM.RAW,tread,u-.02,u+going,0,FLIGHT,y+n*RISE-RISE-.03,y+n*RISE))
+    plain[1].push(well.lined(ROOM.RAW,tread,back+.02,back-going,W2,W,mid+n*RISE-RISE-.03,mid+n*RISE))
   }
   // The edges of the floor above are cased, all around the opening.
   const under=y+H-.29,over=y+H-.004
   parts.push(well.lined(ROOM.PAINT,trim,A,L,-.01,.012,under,over),well.lined(ROOM.PAINT,trim,A,L,W-.012,W+.01,under,over),
     well.lined(ROOM.PAINT,trim,L-.012,L+.01,0,W,under,over),well.lined(ROOM.PAINT,trim,A-.01,A+.012,0,W,under,over),
-    well.lined(ROOM.RAW,tread,B,L,0,W,mid-SLAB,mid),
-    well.slope(A,y,B,mid-RISE,0,FLIGHT,.12,.03,soffit),
-    well.slope(B,mid,A,y+H-RISE,W2,W,.12,.03,soffit))
+    well.lined(ROOM.RAW,tread,B,L,0,W,mid-SLAB,mid))
+  plain[0].push(well.slope(A,y,B,mid-RISE,0,FLIGHT,.12,.03,soffit))
+  plain[1].push(well.slope(B,mid,A,y+H-RISE,W2,W,.12,.03,soffit))
   solids.push(well.slope(A-going,y,B,mid,0,FLIGHT,SLAB),well.slope(B+going,mid,A,y+H,W2,W,SLAB),
     well.box(B,L,0,W,mid-SLAB,mid))
   // Both railings stand in the gap between the flights.
-  for(const [v,u0,y0,u1,y1] of [[FLIGHT+.03,A-.06,y+RISE-.035,B,mid],[W2-.03,B+.06,mid+RISE-.035,A,y+H]]){
+  for(const [i,[v,u0,y0,u1,y1]] of [[FLIGHT+.03,A-.06,y+RISE-.035,B,mid],[W2-.03,B+.06,mid+RISE-.035,A,y+H]].entries()){
     // Upright boxes end where the flight ends. A slanted plate would reach
     // out over the landing with its lower corner.
     for(let k=0;k<4;k++){
       const a=k/4,b=(k+1)/4,rise=y1-y0
       solids.push(well.box(u0+(u1-u0)*a,u0+(u1-u0)*b,v-.02,v+.02,y0+rise*a,y0+rise*b+RAIL))
     }
-    parts.push(well.slope(u0,y0+RAIL,u1,y1+RAIL,v-.03,v+.03,.045,0,grip,ROOM.VENEER))
-    for(const h of [.2,.44,.68])parts.push(well.slope(u0,y0+h,u1,y1+h,v-.009,v+.009,.018,0,steel))
+    plain[i].push(well.slope(u0,y0+RAIL,u1,y1+RAIL,v-.03,v+.03,.045,0,grip,ROOM.VENEER))
+    for(const h of [.2,.44,.68])plain[i].push(well.slope(u0,y0+h,u1,y1+h,v-.009,v+.009,.018,0,steel))
     for(let k=0;k<4;k++){
       const t=.02+k*.32,u=u0+(u1-u0)*t,foot=y0+(y1-y0)*t
-      parts.push(well.lined(ROOM.PAINT,steel,u-.02,u+.02,v-.02,v+.02,foot-.06,foot+RAIL-.04))
+      plain[i].push(well.lined(ROOM.PAINT,steel,u-.02,u+.02,v-.02,v+.02,foot-.06,foot+RAIL-.04))
     }
+  }
+  for(const [i,list] of plain.entries()){
+    const whole=well.model(i?W2:0,i?W:FLIGHT,i?mid:y,i>0,list.length)
+    for(const a of list)a.whole=whole
+    parts.push(...list)
   }
   if(closed){
     const wall=well.lined(ROOM.PAINT,trim,A+.02,A+.12,W2-.09,W,y,y+H-.4)
@@ -102,6 +120,12 @@ export function lastLanding(well,y){
   return {parts,solids:[well.box(A-.03,A+.01,0,FLIGHT,y,y+RAIL)]}
 }
 
+// On the landing hang the number of the storey and a hose in its cabinet.
+export function landing(well,y,f){
+  const u=well.landing/2,p=well.point(u,well.width-.008,y+2.02),{across}=well.core
+  return {parts:[well.hung('hoseCabinet',u,y+1.12,0xb3231c),
+    part(p.x,p.y,p.z,.36,.24,.012,0xeae6da,M.ROOM,rot(0,Math.atan2(-across.x,-across.z)),'box',finish(ROOM.BOARD,64+f%10))],solids:[]}
+}
 // Where the lights of one storey hang: over the door, on the wall of the half
 // landing, and in the house on the roof.
 function fittings(well,y,rises,last){

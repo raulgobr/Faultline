@@ -77,11 +77,11 @@ function drawJet(fx,u,view,time){
   if(u.failing)burning(fx,q,time)
   if(fx.quality)lamps(glow,p,q,far)
 }
-const PANE=37
+const PANE=37,GOLD=0x776a4c   // a trace of metal in the glass keeps radar out
 function canopy(alpha,u,p,q){
   const glass=fighterPieces().jetCanopy.box
   place.set(glass.p[0],glass.p[1]-u.s.y*.5,glass.p[2]).applyQuaternion(q).add(p)
-  alpha.add('jetCanopy',place,size.set(...glass.s),q,0x5b6a70,PANE,0,.85)
+  alpha.add('jetCanopy',place,size.set(...glass.s),q,GOLD,PANE,0,.85)
 }
 // Standing shock waves show as a row of bright beads in the core.
 const bead=vec()

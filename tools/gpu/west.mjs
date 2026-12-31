@@ -1,0 +1,30 @@
+// Fort Calder from a few steps away: what a person on foot sees of its gate,
+// halls, houses, magazines and stores.
+const still=(name,eye,target,fov=62)=>({shot:name,eye,target,fov})
+export const west=[{tick:4},
+  still('west-gate',[-505,1.8,-245.5],[-517,2.6,-251]),
+  still('west-booth',[-512.5,1.8,-249.6],[-518,2,-252],66),
+  still('west-fence',[-513.4,1.7,-196],[-517,2.1,-190.5],60),
+  still('west-tower',[-512,2.4,-178],[-519.4,6.4,-183.4],62),
+  still('west-house',[-581,1.8,-255],[-588,5,-266],70),
+  still('west-porch',[-584,1.7,-261.2],[-590,2,-266],66),
+  still('west-roof',[-584,15,-254],[-589,12.4,-268],58),
+  still('west-hall',[-603,1.8,-446],[-596,4.4,-456],70),
+  still('west-hall-inside',[-590,1.8,-459],[-602,5,-473],74),
+  still('west-store',[-753,1.7,-429.5],[-757,2.1,-436.5],66),
+  still('west-door',[-755.4,1.7,-433.4],[-757,1.6,-436.6],62),
+  still('west-net',[-544,1.7,-381],[-552,1.8,-388],66),
+  still('west-boxes',[-538,1.7,-385],[-533.5,1.8,-391],66),
+  still('west-tent',[-724.5,1.7,-375.5],[-728,1.5,-381],62),
+  still('west-fuel',[-589,1.7,-368],[-594,1.9,-376],66),
+  still('west-power',[-735.5,1.7,-261],[-741,1,-256.5],60),
+  still('west-gun',[-690.5,1.8,-236],[-697.6,1.4,-231],58),
+  still('west-battery',[-471,2.6,-206],[-481,2,-214],66),
+  still('west-course',[-689,1.8,-202.6],[-671,1,-207.4],62),
+  still('west-control',[-621,1.8,-408],[-629,5,-396],70),
+  still('west-radar',[-740,2,-365],[-752,14,-377],70),
+  still('west-water',[-733,2,-288],[-748,14,-301],70),
+  still('west-ball',[-733,1.8,-254],[-748,4.6,-262],68),
+  still('west-mast',[-737,1.8,-203],[-745,7,-212],70)
+]
+west.areas=['fort']

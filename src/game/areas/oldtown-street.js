@@ -1,12 +1,20 @@
 import {ID,MAT as M,TAU,link,part,placed,rot,vec} from '../common.js'
 import {bikeRack,bollard,cafe,planter} from '../street-furniture.js'
+import {model} from './east-models.js'
 import {laundry} from './oldtown-roofs.js'
 
 // Loose things in the lanes and on the square. Each model stands on its own
 // origin and looks along +z.
 const iron=0x2b3236,wood=0x7a5236,cream=0xefe6d2,quarter=TAU/4
 const canvas=[0xb23a2c,0x2f6d63,0xd3a03a,0x35587a,0x8a3a52]
-const goods=[[0xc2402a,0xe0a63a],[0x6d8b3a,0x9bb04f],[0xd9772e,0xe8c35c],[0xc9b48a,0xa7763f],[0x7d3f6d,0xc7506f],[0x7f98a6,0xaebcc2]]
+// What the crates of a stall hold: apples and lemons, greens, oranges, cut
+// flowers, roots, tomatoes with leeks.
+const R='crateRound',L='crateLong',G='crateLeaf',B='flowerBucket'
+const goods=[
+  [[R,0xc2402a],[R,0xe0a63a],[R,0x8fae3c],[R,0xc2402a]],[[G,0x6d8b3a],[L,0x4f7a35],[G,0x9bb04f],[R,0x7c9a3f]],
+  [[R,0xd9772e],[R,0xe8c35c],[L,0xe6c04a],[R,0xd9772e]],[[B,0xc7506f],[B,0xe0a63a],[B,0xf0e6da],[B,0x8a5c9a]],
+  [[L,0xd9722a],[R,0x7d2f4a],[G,0x5f8038],[L,0xc9a878]],[[R,0xc23a22],[L,0xd8dcb0],[R,0xb08a55],[G,0x7a5a72]]
+]
 
 function stand(kit,m,x,z,turn=0,floor=.22){
   const o=kit.prop(m.kind,x,z,m.s,m.parts,rot(0,turn),m.detail?.length?m.detail:null,floor)
@@ -19,51 +27,35 @@ const put=(kind,w,h,d,mass,parts,detail,hulls)=>({kind,s:vec(w,h,d),mass,parts,d
 
 // A market stall: counter with crates under a striped roof on four poles.
 export function stall(n){
-  const color=canvas[n%canvas.length],ware=goods[n%goods.length],parts=[],detail=[],lean=.32
-  for(const x of [-1.45,1.45])for(const z of [-.85,.85])parts.push(part(x,1.15,z,.07,2.3,.07,wood,M.WOOD))
-  parts.push(part(0,.86,.35,2.9,.08,1.1,wood,M.WOOD),part(0,.44,.86,2.86,.78,.04,color))
-  for(const s of [-1,1]){
-    parts.push(part(0,2.42,s*.55,3.2,.05,1.22,color,M.PLAIN,rot(s*lean)),part(0,2.14,s*1.13,3.2,.24,.03,color))
-    for(let i=-2;i<=2;i+=2)detail.push(part(i*.64,2.45,s*.55,.64,.02,1.22,cream,M.PLAIN,rot(s*lean)),part(i*.64,2.14,s*1.146,.64,.23,.012,cream))
-  }
-  for(let i=0;i<4;i++){
+  const parts=[model('marketStall',canvas[n%canvas.length])],detail=[model('marketBulbs',0xffd9a0,M.GLOW)]
+  goods[n%goods.length].forEach(([shape,color],i)=>{
     const x=(i-1.5)*.7
-    parts.push(part(x,1.02,.42,.62,.24,.82,0xa77a4c,M.WOOD,rot(.18)))
-    for(let k=0;k<6;k++)detail.push(part(x+(k%3-1)*.185,1.17-(k>2?.035:0),.42+(k>2?.17:-.17)+(k%3-1)*.03,.2,.19,.21,ware[(i+(k===4))&1],M.PLAIN,ID,'ball'))
-  }
-  detail.push(part(0,2.2,0,2.6,.05,.06,0xffd08a,M.GLOW),part(.9,.24,-.45,.62,.44,.5,0x9a7047,M.WOOD),part(-.7,.2,-.5,.5,.36,.5,0x8a6440,M.WOOD))
+    if(shape!==B)parts.push(model(shape,color,M.PLAIN,{at:vec(x,.975,.4),q:rot(.18)}))
+    else for(const [dx,z] of [[-.16,.12],[.17,.6]])parts.push(model(shape,color,M.PLAIN,{at:vec(x+dx,.9,z),q:rot(0,i+z*4)}))
+  })
   return put('stall',3.2,2.7,2.3,.19,parts,detail,[part(0,.6,.42,2.9,1.2,1.1),part(0,2.42,0,3.2,.5,2.3),
     ...[-1.45,1.45].flatMap(x=>[-.85,.85].map(z=>part(x,1.15,z,.1,2.3,.1)))])
 }
 // Cast-iron post with a glazed lantern. It gives the quarter its name.
 export function lanternPost(double=false){
-  const parts=[part(0,.3,0,.3,.6,.3,iron,M.METAL,ID,'drum'),part(0,1.95,0,.11,2.9,.11,iron,M.METAL,ID,'drum')],detail=[part(0,.66,0,.22,.1,.22,iron,M.METAL,ID,'drum')]
-  const head=(x,y)=>{
-    parts.push(part(x,y+.27,0,.3,.42,.3,0xffc46b,M.GLOW),part(x,y+.58,0,.52,.24,.52,iron,M.METAL,ID,'cone'))
-    detail.push(part(x,y+.04,0,.36,.06,.36,iron,M.METAL),part(x,y+.74,0,.07,.12,.07,iron,M.METAL,ID,'ball'))
-    for(const s of [-1,1])for(const e of [-1,1])detail.push(part(x+s*.16,y+.27,e*.16,.03,.44,.03,iron,M.METAL))
-  }
+  const parts=[model('lampPost',iron,M.METAL)]
+  const head=(x,y)=>parts.push(model('lampGlow',0xffc46b,M.GLOW,{at:vec(x,y,0)}),model('lampHead',iron,M.METAL,{at:vec(x,y,0)}))
   if(double){
-    parts.push(part(0,3.2,0,1.3,.07,.07,iron,M.METAL))
+    parts.push(model('lampArms',iron,M.METAL))
     head(-.6,3.24);head(.6,3.24)
   }else head(0,3.38)
   // A lamp of the city like any other: it lights the ground below its head,
   // needs the mains and goes out when it is knocked over.
-  return {...put('lamp',.32,4.2,.32,.16,parts,detail),reach:0}
+  return {...put('lamp',.32,4.2,.32,.16,parts,null),reach:0}
 }
 export function bench(){
-  const parts=[],detail=[]
-  for(let i=0;i<3;i++)parts.push(part(0,.46,-.16+i*.16,1.9,.05,.13,wood,M.WOOD))
-  parts.push(part(0,.74,-.27,1.9,.1,.04,wood,M.WOOD),part(0,.9,-.3,1.9,.1,.04,wood,M.WOOD))
-  for(const s of [-1,1])parts.push(part(s*.8,.23,0,.06,.46,.46,iron,M.METAL),part(s*.8,.7,-.28,.05,.52,.05,iron,M.METAL))
-  return put('bench',1.9,.98,.62,.07,parts,detail)
+  return put('bench',1.9,.98,.62,.07,[model('oldBench',wood,M.WOOD)],null)
 }
 // Casks and crates from the brewery and the cellars.
 export function casks(n){
   const parts=[],spots=n%2?[[0,0],[.74,.1],[.36,.66]]:[[0,0],[-.72,.16]]
-  for(const [x,z] of spots)parts.push(part(x,.45,z,.66,.9,.66,0x7d5433,M.WOOD,ID,'barrel'),
-    part(x,.24,z,.69,.05,.69,iron,M.METAL,ID,'barrel'),part(x,.67,z,.69,.05,.69,iron,M.METAL,ID,'barrel'))
-  if(n%2)parts.push(part(.36,1.24,.3,.9,.6,.6,0x7d5433,M.WOOD,rot(0,0,quarter),'barrel'))
+  for(const [i,[x,z]] of spots.entries())parts.push(model('cask',0x7d5433,M.WOOD,{at:vec(x,0,z),q:rot(0,i*1.7)}))
+  if(n%2)parts.push(model('cask',0x7d5433,M.WOOD,{at:vec(.81,1.22,.3),q:rot(0,0,quarter),sy:.95}))
   return put('casks',1.5,n%2?1.5:.92,1.4,.2,parts,null,[part(n%2?.36:-.36,.46,.25,1.4,.92,1.3)])
 }
 export function washing(n){

@@ -1,9 +1,12 @@
 import {frameBlock,mathGLSL,surfaceGLSL,KIND} from './glsl.js'
 import {finishGLSL} from './materials/finish.js'
 import {powderGLSL} from './materials/ground.js'
-import {bodyGLSL} from './materials/people.js'
+import {bodyGLSL,dyeGLSL} from './materials/people.js'
 import {gearLiftGLSL,gearGLSL} from './materials/people-gear.js'
-import {REACH,FINISH} from './people-model.js'
+import {fleshGLSL} from './materials/people-skin.js'
+import {locksGLSL} from './materials/people-hair.js'
+import {stuffGLSL} from './materials/people-cloth.js'
+import {REACH,FINISH,STUFF} from './people-model.js'
 import {ABOUT} from '../game/crowd-bones.js'
 
 // Bends one mesh per person. The rows of the bone texture are described in
@@ -15,7 +18,7 @@ uniform sampler2D bonesNow;
 uniform int firstRow;
 uniform sampler2D restPose; // a row per model, see REST_TEXELS in people-model.js
 layout(location=0) in vec4 position;
-layout(location=1) in vec3 normal;
+layout(location=1) in vec4 normal; // and what the surface is made of
 layout(location=2) in vec2 st;
 layout(location=3) in vec4 bone;
 layout(location=4) in vec4 weight;
@@ -55,14 +58,15 @@ void main(){
   gl_Position=pass*vec4(bent(bonesNow,person,position.xyz*${REACH.toFixed(4)},buildOf(person)),1.);
 }
 `
-// Fixed in screen space like the holes in everything else that fades.
-const fading='if(coverage<1.&&ign(gl_FragCoord.xy,0.)>coverage)discard;'
+// Fixed in screen space like the holes in everything else that fades. Below
+// zero the pixels are taken that the other mesh of the same person leaves.
+const fading='if(coverage<0.?ign(gl_FragCoord.xy,0.)<=-coverage:coverage<1.&&ign(gl_FragCoord.xy,0.)>coverage)discard;'
 export const bodyDepthFragment=frameBlock+mathGLSL+`
 flat in float coverage;
 void main(){${fading}}
 `
 const varyings=way=>['vec3 w','vec3 n','vec3 local','vec2 uv','vec4 spin','vec4 then','vec3 share','float bending','vec4 worn'].map(v=>`${way} ${v};`).join('\n')+
-  ['int row','float finish','vec3 tint','float seed','float track','float coverage','float dust','float known','float hurt','float strap','vec3 webbing','vec3 armour','int kit'].map(v=>`\nflat ${way} ${v};`).join('')
+  ['int row','float finish','int stuff','vec3 tint','float seed','float track','float coverage','float dust','float known','float hurt','float strap','vec3 webbing','vec3 armour','int kit'].map(v=>`\nflat ${way} ${v};`).join('')
 export const bodyVertex=boneGLSL+gearLiftGLSL+`
 uniform sampler2D bonesThen;
 uniform float linked; // 1 while bonesThen holds the picture before this one
@@ -78,6 +82,7 @@ void main(){
   model=kit>>8;
   kit&=255;
   finish=floor(position.w*32767.+.5);
+  stuff=int(normal.w*127.+.5);
   vec4 build=buildOf(row);
   vec3 rest=position.xyz*${REACH.toFixed(4)};
   local=rest;
@@ -94,7 +99,7 @@ void main(){
   armour=vest>0.?pigment(vest-1.):vec3(-1.);
   worn=vec4(rest-joint(0).xyz,0.);
   for(int i=0;i<4;i++)if(bone[i]<3.5)worn.w+=weight[i];
-  if(kit!=0||vest>0.)rest+=normal*liftOf(worn.xyz,worn.w,kit,vest>0.);
+  if(kit!=0||vest>0.)rest+=normal.xyz*liftOf(worn.xyz,worn.w,kit,vest>0.);
   // A hat presses the hair down, and gloves are hands in leather.
   if((kit&HAT)!=0&&finish==${FINISH.HAIR}.){vec3 up=rest-joint(4).xyz;rest-=up*.2*smoothstep(-.01,.035,up.y);}
   if((kit&GLOVES)!=0&&finish==${FINISH.SKIN}.&&(bone.x==7.||bone.x==10.)){
@@ -109,7 +114,7 @@ void main(){
     q+=next*(dot(next,first)<0.?-weight[i]:weight[i]);
   }
   spin=normalize(q);
-  n=spun(spin,normal);
+  n=spun(spin,normal.xyz);
   bending=1.-weight.x;
   seed=about(SEED,row);
   dust=about(DUST,row);
@@ -136,16 +141,22 @@ void main(){
 }
 `
 export const bodyFragment=frameBlock+mathGLSL+surfaceGLSL+varyings('in')+`
-uniform sampler2D bonesNow,wear,historyMap;
+uniform sampler2D bonesNow,wear,bumps,historyMap;
 vec3 N,V;
-`+finishGLSL+powderGLSL+gearGLSL+bodyGLSL+`
+${Object.entries(STUFF).map(([name,i])=>`const int OF_${name}=${i};`).join('')}
+`+finishGLSL+powderGLSL+dyeGLSL+gearGLSL+fleshGLSL+locksGLSL+stuffGLSL+bodyGLSL+`
 void main(){
   ${fading}
+  vec3 bump=texture(bumps,uv).rgb;
+  bool cards=stuff==OF_CARDS;
+  if(cards&&missing(bump.b))discard;
   N=normalize(n);
-  if(!gl_FrontFacing)N=-N;
+  // Cards carry the direction of the whole head of hair on both sides.
+  if(!gl_FrontFacing&&!cards)N=-N;
   V=normalize(eye-w);
+  if(clearGlass())discard;
   Surface s=Surface(vec3(.5),.8,0.,.04,N,vec3(0.),1.,${KIND.SKIN});
-  bodySurface(s);
+  bodySurface(s,bump);
   // Curvature inside a pixel becomes roughness, so highlights never sparkle.
   vec3 dx=dFdx(s.normal),dy=dFdy(s.normal);
   float a=s.rough*s.rough;

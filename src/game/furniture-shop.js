@@ -3,6 +3,7 @@ import {ROOM,STOCK} from './room-kinds.js'
 import {inscriptions} from './labels.js'
 import {loosePlant,plant,shelf,rug,picture,papers} from './furniture-basics.js'
 import {tableFor,frontOf} from './furniture-office.js'
+import {shelfModel} from './furniture-rich.js'
 
 const label=text=>inscriptions.indexOf(text)
 // What a shop sells: wall stock, stock of the racks in the middle, wood tone.
@@ -56,7 +57,7 @@ function counter(room,style,t){
   const {rng}=room,w=t.bar?3.2:1.9
   for(const wide of [w,w*.7])if(room.somewhere(wide,1.75,k=>{
     const z=1.35,h=t.bar&&t.stools?1.08:.95
-    k.box(t.bar?ROOM.VENEER:ROOM.CABINET,0,h/2,z,wide,h,.62,t.wood,t.bar?1:33)
+    k.near(t.bar?'counterBar':'counterShop',k.box(t.bar?ROOM.VENEER:ROOM.CABINET,0,h/2,z,wide,h,.62,t.wood,t.bar?1:33))
     k.box(ROOM.STONE,0,h+.02,z,wide+.06,.04,.7,style.worktop,2)
     k.solid(0,h/2,z,wide,h,.66)
     k.person(-wide*.12,z-.58,0)
@@ -73,7 +74,7 @@ function counter(room,style,t){
       k.put('box',0,1.75,.03,1.2,.22,.02,0xe9dcc0,M.SIGN,label(t.sign))
       papers(k,rng,.3,h+.04,z,2)
     }
-    if(t.sign==='BAKERY')k.box(ROOM.SHELF,wide*-.02,h+.2,z+.1,.9,.34,.42,0xd9dcd8,STOCK.BREAD)
+    if(t.sign==='BAKERY')k.near('shelfBread1',k.box(ROOM.SHELF,wide*-.02,h+.2,z+.1,.9,.34,.42,0xd9dcd8,STOCK.BREAD))
     if(!t.stools)return
     const {ox,oz,turn}=k
     for(let i=0;i<Math.floor(wide/.65);i++){
@@ -93,7 +94,9 @@ function racks(room,t){
       for(const s of [0,1]){
         const {turn}=k
         k.at(x,z,turn+s*TAU/2)
-        k.box(ROOM.SHELF,0,h/2+.012,.195,w,h,.375,t.wood,t.rack+16*((i*3+s*7+(part>0?2:0))%16))
+        // Bays of about 1.2 metres stand side by side.
+        const bays=Math.max(1,Math.round(w/1.2))
+        for(let n=0;n<bays;n++)k.near(shelfModel(t.rack,h),k.box(ROOM.SHELF,((n+.5)/bays-.5)*w,h/2+.012,.195,w/bays,h,.375,t.wood,t.rack+16*((i*3+s*7+n*5+(part>0?2:0))%16)))
         k.at(x,z,turn)
       }
     },{h,gap:.94})
@@ -105,7 +108,7 @@ function rails(room,style,t){
     k=>k.free(1.6,1.5,.6,()=>k.model('clothesRail',0,0,0,pick(rng,[0xd8d0c0,0x39424c,0x8c4a3a,0x59685c]),{variant:Math.floor(rng()*16)})),{gap:.95,solid:false})
   room.island(room.x,room.z,1.5,.8,0,k=>{
     k.box(ROOM.STONE,0,.42,0,1.5,.84,.8,style.stone,2)
-    for(let i=0;i<4;i++)k.soft(ROOM.FABRIC,(i-1.5)*.34,.9,(i%2-.5)*.24,.28,.12,.32,pick(rng,[0xd9d2c3,0x3f4a55,0x9b5a45,0x7c8a76]))
+    for(let i=0;i<4;i++)k.near('clothesPile',k.soft(ROOM.FABRIC,(i-1.5)*.34,.9,(i%2-.5)*.24,.28,.12,.32,pick(rng,[0xd9d2c3,0x3f4a55,0x9b5a45,0x7c8a76])))
   },{h:.85,gap:.9})
 }
 function tables(room,style){
@@ -116,7 +119,7 @@ function tables(room,style){
 function crates(room){
   const {rng}=room
   for(const side of room.walls({windows:true}).reverse())for(const want of [-1.2,0,1.2])room.against(side,1.2,.95,k=>{
-    k.box(ROOM.VENEER,0,.36,.47,1.18,.7,.9,0x9b744a,1)
+    k.near('stand',k.box(ROOM.VENEER,0,.36,.47,1.18,.7,.9,0x9b744a,1))
     for(let i=0;i<4;i++)k.model('crate',(i%2-.5)*.59,.73+(i<2?.12:0),i<2?.24:.68,pick(rng,[0xb8281c,0xe39a1f,0x5f8a2a,0xd9c23a,0x7b3a55,0xd9641c]),{variant:1})
   },{h:.75,front:.7,want})
 }

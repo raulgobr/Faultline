@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector4} from 'three'
 import {quat,vec} from '../src/game/common.js'
+import {RainCover} from '../src/render/rain-cover.js'
 import {smallArena,smallEffects,smallRenderer,smallView} from './helpers/scene.js'
 
 const storm=(more={})=>({name:'weather',wind:vec(11,0,-3),air:vec(4.6,0,-1.2),rain:.9,gust:.5,storm:1,flash:0,drifted:vec(12,0,-3),fallen:90,
@@ -139,4 +140,16 @@ test('Wheel spray follows sudden starts and teleports without waiting for the ne
   spray.gather({arena,eye,cut:true})
   assert.equal(spray.count,1)
   assert.equal(spray.cars[0],405)
+})
+// A list that is drawn without this mark for the first time never learns where it lies,
+// and is then drawn in every picture, even behind the player.
+test('What the rain falls on is measured on the way, the ground and the far shores too',()=>{
+  const map={width:1024,resize(){},bind(){}},seen=[]
+  const cover=new RainCover({target:()=>map,gl:{clear(){}}})
+  cover.resize('high')
+  const scene={terrain:'ground',shadowCity:'city',shadowObjects:'objects',mounted:'mounted',
+    far:[{batch:'near shore',center:vec(20,0,0),radius:30},{batch:'far shore',center:vec(900,0,0),radius:30}]}
+  cover.update({eye:vec(0,2,0),time:0,arena:{revision:1}},scene,{active:false},{air:vec(4.6,0,-1.2),rain:.9},
+    (batch,matrix,sorted)=>seen.push([batch,sorted]))
+  assert.deepEqual(seen,['ground','city','objects','mounted','near shore'].map(name=>[name,true]))
 })

@@ -1,14 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,statSync} from 'node:fs'
+import {people,packed,folder,data as file} from './helpers/people-file.js'
 import {stance,arm,shoulder,elbow,wrist} from '../src/game/crowd-pose.js'
 import {NEUTRAL} from '../src/game/crowd-manner.js'
 
 // The people of the game as data: src/assets/people.bin with people.json and
-// two pictures, built by tools/people/build.py.
-const folder=new URL('../src/assets/',import.meta.url)
-const people=JSON.parse(readFileSync(new URL('people.json',folder),'utf8'))
-const file=readFileSync(new URL('people.bin',folder))
+// six pictures, built by tools/people/build.py.
 const data=new DataView(file.buffer,file.byteOffset,file.byteLength)
 const FINISH={painted:0,skin:1,hair:2,coat:3,trousers:4,shoes:5,eyes:6,gear:7}
 const ROLES=['civilian','officer','trooper','soldier','firefighter','medic']
@@ -30,20 +28,31 @@ function unpack({vertices:[at,count],indices:[from,length]}){
 }
 const models=people.models.map(m=>({...m,levels:m.lods.map(unpack)}))
 const every=visit=>{for(const m of models)m.levels.forEach((l,k)=>visit(l,k,m))}
+// How much of a corner follows an arm, 255 is all of it.
+const onArm=(l,i)=>l.bones[i].reduce((sum,b,j)=>sum+(b>4&&b<11?l.weights[i][j]:0),0)
 const range=(l,axis)=>l.p.reduce(([a,b],p)=>[Math.min(a,p[axis]),Math.max(b,p[axis])],[9,-9])
 
 test('the file holds what the list says and nothing else',()=>{
   assert.equal(people.vertexBytes,24)
   assert.equal(people.metres,2.2)
   assert.equal(file.length,people.bytes)
+  // All corners first, then all triangles, both without a gap.
   let end=0
-  for(const m of people.models)for(const l of m.lods)for(const [key,bytes] of [['vertices',24],['indices',2]]){
-    const [at,count]=l[key]
-    assert.equal(at,end,m.name+' '+key)
-    assert.equal(at%4,0)
-    end=Math.ceil((at+count*bytes)/4)*4
+  for(const [key,bytes] of [['vertices',24],['indices',2]]){
+    for(const m of people.models)for(const l of [m.close,...m.lods]){
+      const [at,count]=l[key]
+      assert.equal(at,end,m.name+' '+key)
+      end+=count*bytes
+    }
+    if(key==='vertices')assert.equal(end,people.split)
   }
   assert.equal(end,file.length)
+})
+test('for a look from near by everybody has a mesh of 16,000 to 20,000 triangles',()=>{
+  for(const m of people.models){
+    const triangles=m.close.indices[1]/3
+    assert.ok(triangles>=16000&&triangles<=20000,`${m.name}: ${triangles}`)
+  }
 })
 test('every model has three levels of about 5000, 1400 and 350 triangles',()=>{
   every((l,k,m)=>{
@@ -158,7 +167,8 @@ test('no trousers show through a jacket, and no skin through trousers',()=>{
   const TOP=new Set([FINISH.coat,FINISH.painted,FINISH.gear,FINISH.hair,FINISH.shoes])
   for(const m of models){
     const [near]=m.levels,own=near.p.map((p,i)=>i).filter(i=>near.finish[i]===FINISH.trousers&&near.p[i][1]>.93&&near.p[i][1]<.985)
-    const hem=near.p.reduce((low,p,i)=>near.finish[i]===FINISH.coat?Math.min(low,p[1]):low,9)
+    // Sleeves hang lower than any hem, also on a shirt that is tucked in.
+    const hem=near.p.reduce((low,p,i)=>near.finish[i]===FINISH.coat&&onArm(near,i)<128?Math.min(low,p[1]):low,9)
     if(hem>.93)continue
     let poking=0
     for(const i of own){
@@ -175,7 +185,7 @@ test('no trousers show through a jacket, and no skin through trousers',()=>{
   }
 })
 // Bare skin of the trunk: arms and hands hang beside the hips.
-const bare=(l,i)=>l.finish[i]===FINISH.skin&&l.bones[i].reduce((sum,b,j)=>sum+(b>4&&b<11?l.weights[i][j]:0),0)<128
+const bare=(l,i)=>l.finish[i]===FINISH.skin&&onArm(l,i)<128
 test('no skin is left below the clothes at the hips, where it came through while running and sitting',()=>{
   for(const m of models)m.levels.forEach((l,k)=>{
     const left=l.p.filter((p,i)=>bare(l,i)&&p[1]>.80&&p[1]<1.05).length
@@ -206,18 +216,19 @@ test('the neck reaches down into every collar, so that no dark gap shows between
     })
   }
 })
-test('pictures exist, are 1024 pixels wide and the whole set stays small',()=>{
-  assert.ok(people.textures.length<=2)
+test('pictures exist, each sheet has its relief, and the whole set stays small',()=>{
+  assert.equal(people.textures.length,3)
+  assert.equal(people.relief.length,3)
   let pictures=0
-  for(const name of people.textures){
+  for(const name of [...people.textures,...people.relief]){
     const url=new URL(name,folder)
     assert.ok(existsSync(url),name)
     const bytes=readFileSync(url)
     assert.equal(bytes.toString('latin1',0,4)+bytes.toString('latin1',8,12),'RIFFWEBP')
     pictures+=statSync(url).size
   }
-  assert.ok(pictures<700*1024,`pictures ${pictures}`)
-  assert.ok(pictures+file.length<3.15*1024*1024,`all together ${pictures+file.length}`)
+  assert.ok(pictures<3*1024*1024,`pictures ${pictures}`)
+  assert.ok(packed.length<8*1024*1024,`people.bin ${packed.length}`)
 })
 test('at least fourteen adults cover every role and both sexes, all with their own colours',()=>{
   assert.ok(people.models.length>=14,`only ${people.models.length} people`)
@@ -235,12 +246,17 @@ test('a belt lies close on the trousers all around and does not stand off like a
   const SECTORS=16,CLOSE=.018
   for(const name of ['pensioner','engineer']){
     const {levels:[near]}=models.find(m=>m.name===name),belt=new Array(SECTORS).fill(0),worn=new Array(SECTORS).fill(0)
-    near.p.forEach(([x,y,z],i)=>{
-      if(near.bones[i][0]>2&&near.bones[i][0]<11)return // hands
-      const s=Math.round((Math.atan2(x,z)/(2*Math.PI)+1)*SECTORS)%SECTORS,r=Math.hypot(x,z)
-      if(near.finish[i]===FINISH.gear&&y>.98&&y<1.03)belt[s]=Math.max(belt[s],r)
-      if(near.finish[i]===FINISH.trousers&&y>.94&&y<1.03)worn[s]=Math.max(worn[s],r)
-    })
+    // A flat stretch of belt has corners only at its ends, so points all over
+    // the faces are looked at.
+    for(let i=0;i<near.index.length;i+=3){
+      const t=near.index.slice(i,i+3),[a,b,c]=t.map(j=>near.p[j])
+      if(near.bones[t[0]][0]>2&&near.bones[t[0]][0]<11)continue // hands
+      for(let u=0;u<=8;u++)for(let v=0;v<=8-u;v++){
+        const [x,y,z]=a.map((p,k)=>(p*(8-u-v)+b[k]*u+c[k]*v)/8),s=Math.round((Math.atan2(x,z)/(2*Math.PI)+1)*SECTORS)%SECTORS,r=Math.hypot(x,z)
+        if(near.finish[t[0]]===FINISH.gear&&y>.98&&y<1.03)belt[s]=Math.max(belt[s],r)
+        if(near.finish[t[0]]===FINISH.trousers&&y>.94&&y<1.03)worn[s]=Math.max(worn[s],r)
+      }
+    }
     belt.forEach((r,s)=>assert.ok(r&&r<worn[s]+CLOSE,`${name}: the belt reaches ${r.toFixed(3)} m in direction ${s}, the trousers ${worn[s].toFixed(3)} m`))
   }
 })

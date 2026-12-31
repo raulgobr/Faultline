@@ -4,6 +4,7 @@
 import {ID,MAT as M,TAU,link,part,rot,vec} from '../common.js'
 import {TOP,gate,light,slip} from './docks-plan.js'
 import {beam,box,hull,member,trim} from './docks-cranes.js'
+import {gear} from './docks-models.js'
 
 const LEAD=0x8c4330,PLATE=0x6f7577,WOOD=0x7a5c3c,STEEL=0x8b8f8d,DARK=0x3a4246,CREAM=0xcfc8b6,LAMP=0xffb35c
 
@@ -46,10 +47,7 @@ function vessel(kit){
   }
   // Staging along both sides.
   for(const s of [-1,1])for(const d of [-14,2,17]){
-    const X=s*(slip.beam*.5+1.6),parts=[]
-    for(const a of [-.6,.6])for(const c of [-4,0,4])parts.push(box(X+a,4.6,d+c,.09,9.2,.09,STEEL,M.METAL,ID,'rod'))
-    for(const y of [2.6,5,7.4])parts.push(box(X,y,d,1.35,.08,8.6,WOOD,M.WOOD),...trim([box(X+s*.6,y+1,d,.05,.05,8.4,STEEL)]))
-    parts.push(link(vec(X+s*.6,.2,d-4),vec(X+s*.6,7.4,d+4),.07,STEEL,M.METAL))
+    const X=s*(slip.beam*.5+1.6),parts=[gear('steelStaging',X,0,d,STEEL,M.METAL,s>0?ID:rot(0,Math.PI))]
     members.push(member('staging'+s+d,[],2.4,110,parts,[hull(X,4.4,d,1.3,6.4,8.6)]))
   }
   kit.structure({name:'HULL 114',category:'structure',x,y:TOP,z,yaw:0,members})
@@ -78,11 +76,11 @@ function lighthouse(kit){
 
 function truckGate(kit){
   const {x,z}=gate,posts=[-14,-7,0,7,14],members=posts.map((d,i)=>
-    member('post'+i,[],2.2,260,[box(d,2.9,0,.46,5.8,.46,STEEL),box(d,.45,0,1,.9,5,0xb0ab9f,M.CONCRETE),...trim([box(d,.5,2.52,.9,.6,.04,0xb98a2f,M.STRIPE),box(d,.5,-2.52,.9,.6,.04,0xb98a2f,M.STRIPE)])],
+    member('post'+i,[],2.2,260,[gear('gateIsland',d,0,0,STEEL)],
       [hull(d,.45,0,1,.9,5),hull(d,3.3,0,.5,5,.5)]))
   const roof=[box(0,6.1,0,32,.5,9.4,0x5f6b6c,M.METAL),box(0,6.95,4.6,32,1.5,.3,0x2f454c,M.METAL),box(0,6.95,-4.6,32,1.5,.3,0x2f454c,M.METAL),
     kit.sign('IRONSIDE DOCKS',0,6.98,4.77,13.4,1.05,0xe6dcc4),kit.sign('IRONSIDE DOCKS',0,6.98,-4.77,13.4,1.05,0xe6dcc4,rot(0,Math.PI))]
-  for(const d of [-10.5,-3.5,3.5,10.5])roof.push(box(d,5.8,0,.4,.09,5.4,LAMP,M.GLOW),
+  for(const d of [-10.5,-3.5,3.5,10.5])roof.push(gear('gateCeiling',d,5.85,0,0x5f6b6c),box(d,5.46,0,.4,.05,5.4,LAMP,M.GLOW),
     kit.sign('TRUCKS ONLY',d,5.35,4.7,2.6,.4,0xf0d69a),box(d,6.1,-4.9,.5,.5,.2,d<0?0x53d06a:0xd8432c,M.GLOW,ID,'drum'))
   members.push(member('roof',posts.map((_,i)=>'post'+i),26,700,roof,[hull(0,6.3,0,32,.9,9.4)],{needs:3}))
   kit.structure({name:'TRUCK GATE',category:'structure',x,y:TOP,z,yaw:0,members})

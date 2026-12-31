@@ -54,6 +54,7 @@ export function updateCar(car,eye,dt,physics) {
   for(const spoke of car.spokes){
     const t=(car.angle+spoke.angle)*.5
     spoke.q.set(Math.sin(t),0,0,Math.cos(t))
+    spoke.tread.multiplyQuaternions(spoke.q,spoke.mount)
   }
   steerWheels(car,dt)
 }
@@ -86,8 +87,10 @@ export function steerWheels(car,dt){
         a.p.x=wheel.x+offset*cos
         a.p.z=wheel.z-offset*sin
       }
-      if(a.spoke){
+      // Close by, updateCar() has just turned the face and the tread.
+      if(a.spoke||a.turning){
         if(car.detailed)a.q.premultiply(steer)
+        else if(a.turning)a.q.multiplyQuaternions(steer,a.mount)
       }
       else a.q.multiplyQuaternions(steer,a.mount)
     }

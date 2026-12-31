@@ -3,24 +3,23 @@
 // the water, 58 m high: they are what one sees of the harbour from the island.
 // Every crane is drawn with its boom towards +X, y=0 is the ground.
 import {ID,MAT as M,TAU,link,part,placed,rot,vec} from '../common.js'
-import {FAR} from '../far-shore.js'
+import {gear,steel,wear,worn} from './docks-models.js'
 import {BOX,container} from './docks-stacks.js'
 import {RAILS,TOP,cranes,portals,yard} from './docks-plan.js'
 
 const RED=0x84402f,PALE=0xaeaa9d,OCHRE=0xa57f35,DARK=0x3a4246,STEEL=0x8b8f8d,LAMP=0xffb35c
-const axle=rot(0,0,TAU/4)
+const axle=rot(0,0,TAU/4),about=rot(0,Math.PI)
 const box=(x,y,z,w,h,d,color,mat=M.METAL,q=ID,shape='box')=>part(x,y,z,w,h,d,color,mat,q,shape)
 const beam=(a,b,width,color=RED)=>link(vec(...a),vec(...b),width,color,M.METAL,'box')
 const rope=(a,b,width=.07,color=DARK)=>link(vec(...a),vec(...b),width,color,M.METAL,'rod')
 const trim=(...parts)=>parts.flat().map(a=>Object.assign(a,{cosmetic:true}))
 const hull=(x,y,z,w,h,d,q=ID)=>({p:vec(x,y,z),s:vec(w,h,d),q})
 // What is welded of plates and painted looks its age, see cargoSteel in cargo.js.
-let lot=0
 const painted=a=>a.mat===M.METAL&&a.shape==='box'&&Math.max(a.s.x,a.s.y,a.s.z)>1.2&&Math.max(a.color>>16&255,a.color>>8&255)-(a.color&255)>24
 const weather=parts=>{
   for(const a of parts)if(painted(a)){
     a.mat=M.FAR
-    a.param=FAR.STEEL+.02+(lot=(lot+.618)%1)*.95
+    a.param=worn()
   }
   return parts
 }
@@ -30,37 +29,28 @@ const member=(id,on,mass,hp,parts,hulls,more)=>({id,on,mass,hp,parts:weather(par
 const back=26,deck=36,half=8.6           // gauge, height of the girder, half the width between the legs
 const reach=43                           // of the boom beyond the sea leg
 
-// Eight wheels under two beams at the foot of a leg.
-function bogies(x,z){
-  const out=[box(x,2.35,z,1.15,.8,4.4,RED)]
-  for(const s of [-1,1]){
-    out.push(box(x,1.35,z+s*1.75,.9,.75,2.6,DARK))
-    for(const w of [-1,1])out.push(box(x,.62,z+s*1.75+w*.72,.9,.34,.9,0x77756e,M.METAL,axle,'drum'))
-  }
-  return out
-}
 function leg(id,x,s){
-  const main=beam([x,2.6,s*half],[x,deck+1,s*(half-1.6)],1.5),foot=bogies(x,s*half)
-  const lamps=[box(x+(x?1.1:-1.1),13,s*(half-.4),.5,.1,.8,LAMP,M.GLOW)]
+  // Eight wheels under two beams at the foot, a ladder and the cables up the leg.
+  const main=wear(beam([x,2.6,s*half],[x,deck+1,s*(half-1.6)],1.5),'craneLeg'),foot=steel('craneFoot',x,0,s*half,RED)
+  const at=x+(x?1.1:-1.1),lamps=[box(at,13,s*(half-.4),.5,.1,.8,LAMP,M.GLOW),gear('craneLamp',at,13.04,s*(half-.4),DARK)]
   // Hazard stripes at bumper height, for the lorries.
-  const skirt=box(x,3.9,s*(half-.05),1.62,1.7,1.62,OCHRE)
+  const skirt=steel('craneSkirt',x,3.9,s*(half-.05),OCHRE)
   // Half of the beam to the next leg on the same rail. The lanes cross no beam.
-  const sill=box(x,3.3,s*half*.5,1,1,half,RED)
-  return member(id,[],46,1500,[main,...foot,skirt,sill,...trim(lamps)],[main,hull(x,1.4,s*half,1.2,2.8,6),sill])
+  const sill=steel('craneSill',x,3.3,s*half*.5,RED)
+  // On the land side the cable of the crane winds itself up over its duct.
+  const reel=x&&s<0?[gear('craneReel',x+.95,4.3,s*half*.5,RED)]:[]
+  return member(id,[],46,1500,[main,foot,skirt,sill,...reel,...trim(lamps)],[main,hull(x,1.4,s*half,1.2,2.8,6),sill])
 }
 function side(id,s,legs){
-  const z=s*(half-.75),low=box(-back*.5,15,z,back+2.4,1.35,1.35,RED)
+  const z=s*(half-.75),low=steel('craneBeam',-back*.5,15,z,RED)
   const brace=beam([-back,16,z],[-1,deck-1,s*(half-1.5)],.8)
-  return member(id,legs,34,900,[low,brace,
-    box(-back*.5,16,z+s*.75,back-2,.08,1,STEEL,M.VENT),
-    ...trim([box(-back*.5,17,z+s*1.2,back-2,.07,.07,OCHRE),box(-back*.5,16.5,z+s*1.2,back-2,.05,.05,OCHRE)])],[low,brace],{needs:2})
+  return member(id,legs,34,900,[low,brace,gear('craneWalk',-back*.5,16,z+s*.75,STEEL,M.VENT,s>0?ID:about)],[low,brace],{needs:2})
 }
 function girder(kit,n){
   const parts=[],hulls=[],from=-44,to=1.4,long=to-from,mid=(from+to)*.5
   for(const s of [-1,1]){
     const main=box(mid,deck+.4,s*3.3,long,2.5,1.15,RED)
-    parts.push(main,box(mid,deck-1.02,s*2.5,long,.34,.5,STEEL),box(mid,deck+.6,s*4.5,long,.08,1.1,STEEL,M.VENT))
-    parts.push(...trim([box(mid,deck+1.7,s*5,long,.07,.07,OCHRE),box(mid,deck+1.2,s*5,long,.05,.05,OCHRE)]))
+    parts.push(main,box(mid,deck-1.02,s*2.5,long,.34,.5,STEEL),gear('craneDeck',mid,deck+.6,s*4.5,STEEL,M.VENT,s>0?ID:about))
     hulls.push(main)
   }
   for(const x of [0,-back]){
@@ -113,40 +103,28 @@ function stays(up){
   return member('stays',['apex'],9,380,bars,bars.slice(0,2))
 }
 function house(){
-  const x=-31,parts=[box(x,deck+4.7,0,12.4,5.2,7.6,PALE,M.FAR),box(x,deck+7.45,0,12.9,.3,8.1,DARK),
+  const x=-31,parts=[gear('craneHouse',x,deck+4.7,0,PALE,M.FAR,ID,14.4),box(x,deck+7.45,0,12.9,.3,8.1,DARK),
     box(x,deck+1.85,0,13,.5,9.4,STEEL,M.VENT),box(x-3.6,deck+8.3,0,2.4,1.5,3.2,STEEL,M.LOUVER),box(x+3,deck+8.1,1.6,1.8,1.1,1.8,DARK,M.VENT,ID,'drum')]
-  parts[0].param=14.4
-  parts.push(...trim([box(x+2,deck+4.2,3.84,1.2,2.3,.08,DARK),box(x-2.8,deck+4.9,3.84,3.4,1.3,.08,STEEL,M.LOUVER),
-    box(x+2,deck+4.2,-3.84,1.2,2.3,.08,DARK),box(x+6.24,deck+4.9,0,.08,1.3,3.4,STEEL,M.LOUVER)]))
   return member('house',['girder'],72,1100,parts,[hull(x,deck+4.7,0,12.6,5.6,8)],{burst:'dust'})
 }
 // The trolley with the glass cab of the driver, and what hangs from it.
 function trolley(at,on){
-  const y=deck-2.2,parts=[box(at,deck-1.35,0,6.4,.7,6.2,DARK),box(at,deck-.7,0,3.6,1.1,3,STEEL),
-    box(at-2.2,y-1.5,2.4,2.5,2.5,2.4,PALE),box(at-.93,y-1.55,2.4,.08,1.7,2.1,0x16242c,M.GLASS),
-    box(at-2.2,y-1.5,3.64,2.1,1.6,.08,0x16242c,M.GLASS),box(at-2.2,y-2.8,2.4,2.1,.1,2,0x16242c,M.GLASS),
+  const y=deck-2.2,parts=[gear('craneTrolley',at,deck-1.35,0,STEEL),gear('craneCab',at-2.2,y-1.5,2.4,PALE),
     ...trim([box(at+1.6,deck-1.75,0,1.4,.09,.7,LAMP,M.GLOW)])]
   return member('trolley',[on],24,420,parts,[hull(at,deck-1.1,0,6.4,1.4,6.2),hull(at-2.2,y-1.5,2.4,2.5,2.5,2.4)])
 }
 function load(kit,at,low,full){
   const parts=[],h=full?BOX.high:0
   // The spreader holds forty-foot boxes along the quay.
-  parts.push(box(at,low+h+.45,0,1.1,.5,11.6,OCHRE),box(at,low+h+1.2,0,1.7,1,3.4,DARK),
-    box(at,low+h+.3,5.95,2.4,.36,.36,OCHRE),box(at,low+h+.3,-5.95,2.4,.36,.36,OCHRE))
+  parts.push(steel('portSpreader',at,low+h,0,OCHRE))
   if(full)parts.push(...placed(container(kit).parts,vec(at,low+h*.5,0),rot(0,TAU/4)))
-  for(const x of [-.75,.75])for(const z of [-1.4,1.4])parts.push(rope([at+x,low+h+1.7,z],[at+x*2.4,deck-1.7,z*1.3]))
+  for(const x of [-.75,.75])for(const z of [-1.4,1.4])parts.push(rope([at+x*.67,low+h+1.5,z*.79],[at+x*2.4,deck-1.7,z*1.3]))
   const hulls=[hull(at,low+h*.5+.35,0,2.44,h+.7,12.2)]
   return member('load',['trolley'],full?22:9,260,parts,hulls)
 }
 // Zigzag stairs up the leg on the land side.
 function stairs(){
-  const x=-back-1.9,z=half-.2,parts=[],flights=9,rise=(deck-1)/flights
-  for(let i=0;i<flights;i++){
-    const s=i%2?1:-1,y=1+i*rise
-    parts.push(link(vec(x,y,z-s*1.7),vec(x,y+rise,z+s*1.7),.8,STEEL,M.VENT,'box'),box(x,y+rise,z+s*2.1,1,.08,1,STEEL,M.VENT))
-    parts[parts.length-2].s.z=.12
-  }
-  for(const [a,b] of [[-.55,-2.6],[-.55,2.6]])parts.push(beam([x+a,.4,z+b],[x+a,deck,z+b],.14,OCHRE))
+  const x=-back-1.9,z=half-.2,parts=[gear('craneStairs',x,0,z,STEEL,M.VENT)]
   return member('stairs',['landS'],7,160,parts,[hull(x,deck*.5,z,1.1,deck-1,5.2)])
 }
 
@@ -166,9 +144,8 @@ function portal(kit,{x,z},n){
   const span=yard.rows*yard.row+yard.lane+2.8,top=19.4,w=span*.5
   const frame=(id,s)=>{
     const a=beam([s*w,2,-3.6],[s*w,top,-3],.85,OCHRE),b=beam([s*w,2,3.6],[s*w,top,3],.85,OCHRE)
-    const sill=box(s*w,2,0,1,1.1,11.4,OCHRE),wheels=[]
-    for(const at of [-4.6,-3,3,4.6])wheels.push(box(s*w,.78,at,1.56,.62,1.56,0x17181a,M.TIRE,axle,'drum'))
-    return member(id,[],19,620,[a,b,sill,...wheels,box(s*(w+.2),3.6,s*2.2,1.5,2,2.6,DARK,M.LOUVER),
+    const sill=steel('craneTrack',s*w,0,0,OCHRE,s>0?ID:about)
+    return member(id,[],19,620,[a,b,sill,
       ...trim([kit.sign(String(n+1),s*(w+.52),2.05,0,1.2,.8,0x2a2c2e,rot(0,s*TAU/4))])],[a,b,hull(s*w,1.3,0,1.2,2.6,11.4)],s<0?{fuel:4}:{})
   }
   const main=[-3,3].map(d=>box(0,top+.7,d,span+1.6,1.7,.9,OCHRE)),at=(n%3-1)*yard.row*1.5
@@ -177,15 +154,15 @@ function portal(kit,{x,z},n){
   const cab=member('trolley',['beam'],13,320,[box(at,top+1.9,0,3.6,1,7,DARK),box(at+1.2,top-1.7,-2.2,1.8,2.1,1.9,PALE),
     box(at+1.2,top-1.8,-1.2,1.5,1.4,.08,0x16242c,M.GLASS),box(at+2.13,top-1.8,-2.2,.06,1.4,1.6,0x16242c,M.GLASS)],
     [hull(at,top+1.9,0,3.6,1,7),hull(at+1.2,top-1.7,-2.2,1.8,2.1,1.9)])
-  const low=14.4,hang=member('load',['trolley'],7,200,[box(at,low+.3,0,1,.45,11.6,DARK),box(at,low+.25,5.9,2.4,.34,.34,DARK),box(at,low+.25,-5.9,2.4,.34,.34,DARK),
-    ...[[-.7,-1.5],[.7,-1.5],[-.7,1.5],[.7,1.5]].map(([a,b])=>rope([at+a,low+.5,b],[at+a,top+1.4,b*1.4]))],[hull(at,low+.3,0,2.4,.6,12)])
+  const low=14.4,hang=member('load',['trolley'],7,200,[steel('portSpreader',at,low,0,DARK),
+    ...[[-.7,-1.5],[.7,-1.5],[-.7,1.5],[.7,1.5]].map(([a,b])=>rope([at+a*.7,low+1.5,b*.74],[at+a,top+1.4,b*1.4]))],[hull(at,low+.3,0,2.4,.6,12)])
   return kit.structure({name:'PORTAL '+(n+1),category:'crane',x:x+yard.lane*.5+.1,y:TOP,z,yaw:0,members:[frame('west',-1),frame('east',1),roof,cab,hang]})
 }
 
 // Floodlights on tubes of thirty metres, their amber lamps in a ring.
 function mast(kit,x,z){
-  const high=30,pole=[box(0,5,0,.72,10,.72,STEEL,M.METAL,ID,'drum'),box(0,15,0,.54,10,.54,STEEL,M.METAL,ID,'drum'),
-    box(0,24.6,0,.38,9.4,.38,STEEL,M.METAL,ID,'drum'),box(0,.5,0,1.5,1,1.5,0x9b968b,M.CONCRETE)]
+  const high=30,pole=[gear('quayMast',0,0,0,STEEL),box(0,7.8,0,.68,4.4,.68,STEEL,M.METAL,ID,'drum'),box(0,15,0,.54,10,.54,STEEL,M.METAL,ID,'drum'),
+    box(0,24.6,0,.38,9.4,.38,STEEL,M.METAL,ID,'drum')]
   const head=[box(0,high-.4,0,2.7,.16,2.7,DARK,M.METAL,ID,'drum')]
   for(let i=0;i<6;i++){
     const a=i/6*TAU,q=rot(0,a)

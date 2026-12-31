@@ -49,6 +49,7 @@ test('no boat runs into a pier, a bridge or a wall',()=>{
 
 test('every part of a boat names its course',()=>{
   const parts=boatParts()
-  assert.ok(parts.length>40&&parts.length<215)
+  // The three ferries are built of some thirty bays and pieces each.
+  assert.ok(parts.length>40&&parts.length<280)
   assert.deepEqual(new Set(parts.map(a=>-BOAT_CODE-a.canyon)),new Set(vessels.keys()))
 })

@@ -1,3 +1,4 @@
+import {BEAM} from './helicopter-shapes.js'
 import {vec,quat} from './common.js'
 import {lighting} from './looks.js'
 import {displayed} from './motion.js'
@@ -14,7 +15,7 @@ const FRONT=vec(),DIPPED=vec(0,-.085,-1).normalize()
 const p0=vec(),way=vec(),place=vec(),turn=quat()
 const nearest=Array.from({length:HEADLAMPS},()=>({o:null,d:0}))
 // Red on the left, green on the right, a white flash at the tail.
-const POSITIONS=[[vec(-3.17,-.5,-.42),0xff2a1c],[vec(3.17,-.5,-.42),0x35ff8a]],TAIL=vec(0,2.62,8.9)
+const POSITIONS=[[vec(-3.17,-.5,-.42),0xff2a1c],[vec(3.17,-.5,-.42),0x35ff8a]],TAIL=vec(0,2.82,8.94)
 export const darkness=look=>{const {night,storm}=lighting(look);return Math.max(night,storm*.6)}
 
 function step(fx,dt,arena){
@@ -40,7 +41,7 @@ function drawPositions(fx,u,view,time){
 }
 
 // The craft of the player shines where he looks. A car has its head lamps.
-const CRAFT={helicopter:{nose:vec(0,-.76,-3.72),power:4200,cosine:Math.cos(.105),reach:210,glare:.0013},
+const CRAFT={helicopter:{nose:vec(...BEAM),power:4200,cosine:Math.cos(.105),reach:210,glare:.0013},
   jet:{nose:vec(0,-.7,-6),power:5200,cosine:Math.cos(.09),reach:240,glare:.0008},
   boat:{nose:null,power:2300,cosine:Math.cos(.13),reach:150,glare:.0014}}
 const SHAPES={fighter:'jet',plane:'jet',helicopter:'helicopter',boat:'boat',lander:'boat'}

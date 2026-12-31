@@ -3,6 +3,9 @@ import {MAT as M,ID,vec,quat,clamp,part,rot,UP} from './common.js'
 import {gravity} from './physics.js'
 import {WATER,onLand,waterPoint} from './world.js'
 import {buildMissile} from './fighter-model.js'
+import {fighterPieces} from './fighter-mesh.js'
+import {skinned} from './fighter-paint.js'
+import {closeUps} from './close-ups.js'
 import {intercept} from './missiles.js'
 import {markStrike} from './sighting.js'
 
@@ -20,8 +23,15 @@ const rocketParts=[part(0,0,0,.17,1.5,.17,0xd9dbd6,M.PLAIN,ALONG,'drum'),part(0,
   part(0,0,.62,.52,.02,.3,STEEL,M.METAL),part(0,0,.62,.02,.52,.3,STEEL,M.METAL)]
 const bombParts=[part(0,0,0,.42,1.5,.42,OLIVE,M.PLAIN,ALONG,'drum'),part(0,0,-.75,.42,.9,.42,OLIVE,M.PLAIN,ID,'ball'),
   part(0,0,-.35,.435,.07,.435,BAND,M.PLAIN,ALONG,'drum'),part(0,0,.8,.8,.03,.5,STEEL,M.METAL,rot(0,0,.78)),part(0,0,.8,.03,.8,.5,STEEL,M.METAL,rot(0,0,.78))]
-let missileParts=null
-export const shapeOf=shot=>shot.kind==='bomb'?bombParts:shot.kind==='rocket'?rocketParts:missileParts??=buildMissile().distant
+// With the baked models each of them is one shape in several finishes.
+const whole=(name,color)=>{const {p,s}=fighterPieces()[name].box;return [skinned(part(...p,...s,color,M.PLAIN,ID,name))]}
+let missileParts=null,rich=null
+export function shapeOf({kind}){
+  if(kind==='missile')return missileParts??=buildMissile().parts.filter(a=>a.shape!=='plume')
+  if(!closeUps.has('jetBomb'))return kind==='bomb'?bombParts:rocketParts
+  rich??={bomb:whole('jetBomb',OLIVE),rocket:whole('jetRocket',0xd9dbd6)}
+  return rich[kind]
+}
 
 const dir=vec(),aim=vec(),axis=vec(),side=vec(),up=vec(),basis=new Matrix4()
 function face(shot){

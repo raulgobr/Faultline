@@ -1,16 +1,27 @@
 // Helpers for all material files. Needs frameBlock, mathGLSL and surfaceGLSL.
-export const PBR_LAYERS=['asphalt','asphaltPatched','concrete','concreteRough','sidewalk','brick','limestone','metalPanel',
-  'roofing','grass','soil','rubble','bark','woodPlanks','rust','plasterInterior']
-const names=['ASPHALT','ASPHALT_PATCHED','CONCRETE','CONCRETE_ROUGH','SIDEWALK','BRICK','LIMESTONE','METAL_PANEL',
-  'ROOFING','GRASS','SOIL','RUBBLE','BARK','PLANKS','RUST','PLASTER']
+// Name in GLSL and width in metres of each photographed layer, by the name of its files and in the order of
+// public/art/pbr/manifest.json.
+const layers={
+  asphalt:['ASPHALT',1.85],asphaltPatched:['ASPHALT_PATCHED',1.85],concrete:['CONCRETE',3],concreteRough:['CONCRETE_ROUGH',.8],
+  sidewalk:['SIDEWALK',2.4],brick:['BRICK',2],limestone:['LIMESTONE',2],metalPanel:['METAL_PANEL',2],
+  roofing:['ROOFING',1.9],grass:['GRASS',1.4],soil:['SOIL',1.3],rubble:['RUBBLE',2],
+  bark:['BARK',2.15],woodPlanks:['PLANKS',1],rust:['RUST',2.2],plasterInterior:['PLASTER',2],
+  brickOld:['BRICK_OLD',2],stucco:['STUCCO',2],sandstone:['SANDSTONE',3],granite:['GRANITE',1],
+  corrugated:['CORRUGATED',2.6],shingles:['SHINGLES',2],clayTiles:['CLAY_TILES',2.5],gravel:['GRAVEL',1],
+  fabric:['FABRIC',.27],leather:['LEATHER',.24],barkPlane:['BARK_PLANE',1.1],litter:['LITTER',1.26]
+}
+export const PBR_LAYERS=Object.keys(layers)
+export const TILE_METRES=Object.fromEntries(PBR_LAYERS.map(name=>[name,layers[name][1]]))
+const number=x=>Number.isInteger(x)?x+'.':String(x)
 
 export const materialUniforms=`
 uniform sampler2DArray pbrColor,pbrDetail;
-uniform vec4 pbrMean[16];   // average linear colour and roughness of each layer
-uniform sampler2D turbulence,labels,leaves,interiors,stores,glassMap,officeView,historyMap,excavationMap;
+uniform vec4 pbrMean[${PBR_LAYERS.length}];   // average linear colour and roughness of each layer
+uniform sampler2D turbulence,labels,leaves,interiors,stores,glassMap,officeView,cabinFine,historyMap,excavationMap;
 uniform float device,mover,excavation;
 uniform float silt;          // 1 where powder on the ground is the mud of a flood
-${names.map((n,i)=>`const int ${n}=${i};`).join('\n')}
+${PBR_LAYERS.map((name,i)=>`const int ${layers[name][0]}=${i};`).join('\n')}
+const float pieceTile[${PBR_LAYERS.length}]=float[${PBR_LAYERS.length}](${PBR_LAYERS.map(name=>number(TILE_METRES[name])).join(',')}); // width of a layer in metres
 `
 export const noiseGLSL=`
 float noise21(vec2 p){return hash12(p);}
@@ -31,10 +42,12 @@ void bump(inout Surface s,vec2 slope,vec3 tangent,vec3 bitangent){
 export const materialCommon=noiseGLSL+`
 vec3 photo(int layer,vec2 st){return texture(pbrColor,vec3(st,float(layer))).rgb;}
 // Photographed variation around the authored colour: the texture is divided
-// by its own mean, so any tint keeps its brightness.
+// by its own mean, so any tint keeps its brightness. st.y grows towards the
+// top of the picture, along the bitangent. The rows are stored from the top.
 void pbr(inout Surface s,int layer,vec2 st,vec3 tangent,vec3 bitangent,float strength){
-  vec3 c=texture(pbrColor,vec3(st,float(layer))).rgb;
-  vec4 d=texture(pbrDetail,vec3(st,float(layer)));
+  vec3 at=vec3(st.x,-st.y,float(layer));
+  vec3 c=texture(pbrColor,at).rgb;
+  vec4 d=texture(pbrDetail,at);
   vec4 mean=pbrMean[layer];
   s.albedo*=mix(vec3(1.),clamp(c/max(mean.rgb,.01),0.,3.),strength);
   s.rough=clamp(d.b,.04,1.);

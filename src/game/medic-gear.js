@@ -182,6 +182,7 @@ export function placeGear(scene,arena,view,cast){
     const {p,q}=displayed(o,view),dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,d2=dx*dx+dy*dy+dz*dz
     if(d2>NEAR*NEAR)return
     if(cast&&d2<SHADE*SHADE)shadowObjects.place(scene.model(o.parts),p,q)
-    if(scene.visible(dx,dy,dz,o.reach))moving.place(scene.model(o.parts),p,q,tracks.follow(o,p,q)*TAG)
+    const into=scene.closeTo(d2,o.reach)?moving.close:moving
+    if(scene.visible(dx,dy,dz,o.reach))into.place(scene.model(o.parts),p,q,tracks.follow(o,p,q)*TAG)
   })
 }

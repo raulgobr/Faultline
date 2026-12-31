@@ -1,14 +1,7 @@
 // Shared by concrete, broken walls, brick, roofs, wood and building
 // interiors: which part a fragment belongs to, how photographs are glued to
 // it, and what soot, powder and rain did to it afterwards.
-import {PBR_LAYERS} from './common.js'
-
-// Width of each photographed layer in metres, as in public/art/pbr/manifest.json.
-export const TILE_METRES={asphalt:1.85,asphaltPatched:1.85,concrete:3,concreteRough:.8,sidewalk:2.4,brick:2,limestone:2,
-  metalPanel:2,roofing:1.9,grass:1.4,soil:1.3,rubble:2,bark:2.15,woodPlanks:1,rust:2.2,plasterInterior:2}
-
-const number=x=>Number.isInteger(x)?x+'.':String(x)
-const tiles=`const float pieceTile[16]=float[16](${PBR_LAYERS.map(name=>number(TILE_METRES[name])).join(',')});`
+export {TILE_METRES} from './common.js'
 
 // Normals of the two solids that stand in for lumps. Both are mirror
 // symmetric, so one octant and its three nearest neighbours are enough.
@@ -20,7 +13,7 @@ const vec3 lumpSides[16]=vec3[16](
   vec3(-.57735,.57735,.57735),vec3(.57735,-.57735,.57735),vec3(.57735,.57735,-.57735),
   vec3(0.,.934172,-.356822),vec3(-.356822,0.,.934172),vec3(.934172,-.356822,0.));
 `
-export const structureCommon=tiles+lumps+`
+export const structureCommon=lumps+`
 // What the outline of a part tells about its history.
 const int BOX=0,SLAB_FACE=1,SLAB_RIM=2,ROCK=3,ROUND=4;
 struct Piece{

@@ -1,8 +1,9 @@
 import {seededChoice as pick,rot,MAT as M,TAU} from './common.js'
-import {ROOM,STOCK} from './room-kinds.js'
+import {ROOM,STOCK,finish} from './room-kinds.js'
 import {inscriptions} from './labels.js'
-import {loosePlant,plant,shelf,cupboard,picture,rug,onWall,wallSign,bin,papers} from './furniture-basics.js'
+import {loosePlant,plant,shelf,cupboard,picture,rug,bin,papers} from './furniture-basics.js'
 import {frontOf} from './furniture-office.js'
+import {fit} from './room-fittings.js'
 
 // The sign over the street door names the house, inside as well.
 const nameOf=(b,door)=>{
@@ -14,12 +15,26 @@ const nameOf=(b,door)=>{
   return sign??Math.max(0,inscriptions.indexOf(b.name),inscriptions.indexOf('LEVEL')*(inscriptions.includes(b.name)?0:1))
 }
 const LOUNGE=[0x6e5140,0x47525e,0x8f8674,0x394640]
+// Models of tools/models/lobby-hall.mjs: middle and size of their boxes. The
+// colour and the finish count for the pieces of stone, steel or paint in them.
+const PIECES={
+  receptionDesk:[0,.565,.14,2.96,1.13,.9],letterWall:[0,1.4,.09,1.25,1.06,.18],nameBoard:[0,1.55,.03,.95,1.2,.06],
+  chandelier:[0,-.5,0,1.5,1,1.5],wallField:[0,1.35,.0125,1.3,2.7,.025],floorRose:[0,.006,0,3,.012,3],
+  ribbedMat:[0,.012,0,1.98,.024,1.58],ropePosts:[0,.5,0,1.5,1,.34]
+}
+const piece=(k,name,x,y,z,color,kind,variant=0,q=null)=>{
+  const [px,py,pz,w,h,d]=PIECES[name]
+  return k.put(name,x+px,y+py,z+pz,w,h,d,color,M.ROOM,finish(kind,variant),q)
+}
+const FIELD=1.3                       // width of one field of the panelled walls
+const INWARD=[TAU/2,-TAU/4,0,TAU/4]
 
 // The entrance hall: a desk that looks at the street door, seats, and on the
 // solid walls the letter boxes, the directory and the lifts.
 export function lobby(room,style,b){
   const {rng,kit}=room,street=room.r.doors.find(d=>d.street),name=nameOf(b,street)
   mat(room,street)
+  if(!style.home)panels(room,style)
   if(room.area>34)reception(room,style,street,name)
   const lounge=pick(rng,LOUNGE)
   for(const [dx,dz] of [[.3,.28],[-.3,.28],[.3,-.28],[-.3,-.28]])if(seating(room,style,room.x+dx*room.w,room.z+dz*room.d,lounge))break
@@ -30,6 +45,7 @@ export function lobby(room,style,b){
     room.against(side,1.1,.06,k=>directory(k,name,rng),{solid:false,front:.4,want:-room.length(side)*.3})
   }
   for(let i=0;i<3;i++)room.corner(.62,k=>loosePlant(k,rng,1.7+rng()*.6))
+  if(Math.min(room.w,room.d)>4)middle(room,style)
   if(solid[0]!==undefined)room.against(solid[0],1.6,.04,k=>picture(k,1.75,1.5,1.05,Math.floor(rng()*64)),{solid:false,front:0})
   kit.at(room.x,room.z)
 }
@@ -38,7 +54,27 @@ function mat(room,door){
   if(!door)return
   const {p,dir}=door
   room.kit.at(p.x-dir.x*1.45,p.z-dir.z*1.45,Math.atan2(dir.x,dir.z))
-  room.kit.box(ROOM.CARPET,0,.017,0,1.9,.012,1.5,0x2c2e30,3)
+  piece(room.kit,'ribbedMat',0,0,0,0x2c2e30,ROOM.CARPET,3)
+}
+// A compass rose in the floor under a chandelier.
+function middle(room,style){
+  const {kit,r}=room
+  kit.at(room.x,room.z)
+  piece(kit,'floorRose',0,.001,0,style.deskStone,ROOM.STONE,2)
+  if(r.high>2.9)piece(kit,'chandelier',0,r.high,0,0xffe2b4,ROOM.LAMP)
+}
+// Marble in brass over a wooden dado, on the walls without doors or windows.
+function panels(room,style){
+  const {kit,r}=room
+  for(const side of room.walls()){
+    if(room.doorOn(side))continue
+    const L=room.length(side),n=Math.floor((L-.1)/FIELD),wide=(L-.1)/FIELD/n
+    for(let i=0;i<n;i++){
+      const a=(side%2?room.z:room.x)+(i-(n-1)/2)*FIELD*wide
+      kit.at(side===1?r.x1:side===3?r.x0:a,side===0?r.z1:side===2?r.z0:a,INWARD[side])
+      piece(kit,'wallField',0,0,0,style.deskStone,ROOM.STONE,2).s.x*=wide
+    }
+  }
 }
 function reception(room,style,street,name){
   const {rng}=room,dir=street?.dir,turn=dir?Math.atan2(dir.x,dir.z):room.long()?TAU/4:0
@@ -51,12 +87,9 @@ function reception(room,style,street,name){
 }
 function desk(k,style,rng,name){
   // Visitors stand at +z, two people work behind.
-  k.box(ROOM.STONE,0,.55,.5,2.8,1.06,.12,style.deskStone,2)
-  k.box(ROOM.STONE,0,1.1,.44,2.9,.045,.36,style.deskStone,2)
-  for(const s of [-1,1])k.box(ROOM.STONE,s*1.35,.55,.06,.1,1.06,.8,style.deskStone,2)
-  k.box(ROOM.LAMP,0,.035,.565,2.7,.02,.012,0xffcf8e,0)
+  piece(k,'receptionDesk',0,0,0,style.deskStone,ROOM.STONE,2)
+  k.box(ROOM.LAMP,0,.035,.51,2.5,.02,.012,0xffcf8e,0)
   k.lamp(0,.08,.72,[1,.72,.42],.12,{reach:2.4,down:0})
-  k.box(ROOM.VENEER,0,.74,.04,2.6,.035,.72,style.wood)
   k.put('box',0,.66,.5635,1.3,.17,.008,0xe9dcc0,M.SIGN,name)
   k.solid(0,.55,.28,2.9,1.1,.62)
   for(const s of [-1,1]){
@@ -97,19 +130,19 @@ function seating(room,style,x,z,color){
   },{gap:.1,solid:false})
 }
 function letterBoxes(k,style){
-  onWall(k,ROOM.LETTERS,1.25,1.4,1.05,.16,style.home?0x9c8a63:0xa9adad,0)
+  piece(k,'letterWall',0,0,.002,style.home?0x9c8a63:0xa9adad,ROOM.LETTERS)
 }
 function directory(k,name,rng){
-  k.box(ROOM.BOARD,0,1.55,.02,.95,1.2,.035,0x1d2225,32+Math.floor(rng()*16))
-  k.put('box',0,2.02,.042,.72,.13,.006,0xe7dfcc,M.SIGN,name)
+  piece(k,'nameBoard',0,0,.003,0x1d2225,ROOM.BOARD,32+Math.floor(rng()*16))
+  k.put('box',0,2.02,.062,.72,.13,.006,0xe7dfcc,M.SIGN,name)
 }
 function lifts(k,style){
   for(const s of [-1,1]){
-    k.box(ROOM.STEEL,s*.72,1.13,.02,1.16,2.26,.05,style.liftTrim,1)
-    k.box(ROOM.STEEL,s*.72,1.09,.04,1.0,2.14,.03,0xb9bdbd,3)
+    // The panelling of the wall is 25 mm deep, the leaves stand before it.
+    fit(k,'liftDoor',s*.72,0,.012,0xb9bdbd,{param:finish(ROOM.STEEL,3)})
     k.box(ROOM.SCREEN,s*.72,2.4,.03,.26,.12,.03,0x14171a,48)
   }
-  k.box(ROOM.STEEL,0,1.12,.02,.1,.26,.02,0xc9cccb,1)
+  fit(k,'liftPanel',0,1.12,.01,0xc9cccb)
   for(const y of [1.07,1.16])k.drum(ROOM.LAMP,0,y,.034,.032,.008,.032,0xffd9a0,1,rot(TAU/4))
 }
 

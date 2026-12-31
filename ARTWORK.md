@@ -1,6 +1,6 @@
 # Faultline artwork
 
-I used the built-in imagegen tool to make the images below, except `canopy.webp`, which is composed from CC0 leaf scans. The game stores the results as WebP files. The buildings, launcher, vehicles and motion come from the game code.
+I used the built-in imagegen tool to make the images below, except `canopy.webp`, which is composed from CC0 leaf scans. The game stores the results as WebP files. The buildings, launcher, vehicles and motion come from the game code. Since 0.13.0 that includes [baked models](#models-in-v013).
 
 Since 0.8.0 the WebGL 2 renderer no longer uses the generated pictures for roads, brickwork, concrete or the sky. It uses the photographs described below instead. The simple CPU renderer, used when WebGL 2 is missing, still uses the generated pictures.
 
@@ -61,7 +61,7 @@ A perfectly square, high resolution seamless photographic texture of a single we
 
 ### `public/art/canopy.webp`
 
-Atlas of 24 twig sprites, 1024 x 1536 pixels, four columns by six rows. Each row holds one tree species: plane, honey locust, pin oak, ginkgo, ornamental pear and linden. `tools/art/canopy.py` composes it, and `src/game/flora.js` reads it.
+Atlas of 24 twig sprites, 2048 x 3072 pixels, four columns by six rows. Each row holds one tree species: plane, honey locust, pin oak, ginkgo, ornamental pear and linden. `tools/art/canopy.py` composes it, and `src/game/flora-mesh.js` reads it.
 
 Source: leaf scans LeafSet002, LeafSet010, LeafSet014, LeafSet024, LeafSet027 and LeafSet030 from [ambientCG](https://ambientcg.com), 2K-JPG. Licence: Creative Commons CC0 1.0 (public domain). The script draws the ginkgo leaves itself.
 
@@ -95,7 +95,7 @@ python3 tools/art/build-sky.py <folder for the originals>
 
 ## PBR materials
 
-`public/art/pbr/` holds sixteen surface materials for the deferred renderer. They come from [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com), not from the image generator. The licence recorded in `manifest.json` for every one is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), which asks for no credit. The table gives the sources anyway. The repository does not record when the licence pages were last checked.
+`public/art/pbr/` holds twenty-eight surface materials for the deferred renderer. They come from [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com), not from the image generator. The licence recorded in `manifest.json` for every one is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), which asks for no credit. The table gives the sources anyway. The repository does not record when the licence pages were last checked.
 
 Each material is a pair of seamless 1024-pixel WebP files:
 
@@ -125,6 +125,27 @@ Each material is a pair of seamless 1024-pixel WebP files:
 
 Each tile edge is the `metres` value in `manifest.json`. The manifest does not say which materials came from photographs and which were generated, so the table does not say either.
 
+### Surfaces added in v0.13
+
+The layers from 16 on came with 0.13.0. The linked pages name their authors.
+
+| Layer | Name | Source | Licence | Tile edge |
+| ---: | --- | --- | --- | ---: |
+| 16 | `brickOld` | [Poly Haven medieval_red_brick](https://polyhaven.com/a/medieval_red_brick) | CC0-1.0 | 2 m |
+| 17 | `stucco` | [ambientCG PaintedPlaster017](https://ambientcg.com/a/PaintedPlaster017) | CC0-1.0 | 2 m |
+| 18 | `sandstone` | [Poly Haven sandstone_blocks_05](https://polyhaven.com/a/sandstone_blocks_05) | CC0-1.0 | 3 m |
+| 19 | `granite` | [ambientCG Granite002B](https://ambientcg.com/a/Granite002B) | CC0-1.0 | 1 m |
+| 20 | `corrugated` | [Poly Haven corrugated_iron_03](https://polyhaven.com/a/corrugated_iron_03) | CC0-1.0 | 2.6 m |
+| 21 | `shingles` | [Poly Haven gravel_floor_03](https://polyhaven.com/a/gravel_floor_03) | CC0-1.0 | 2 m |
+| 22 | `clayTiles` | [Poly Haven clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02) | CC0-1.0 | 2.5 m |
+| 23 | `gravel` | [ambientCG Gravel041](https://ambientcg.com/a/Gravel041) | CC0-1.0 | 1 m |
+| 24 | `fabric` | [Poly Haven rough_linen](https://polyhaven.com/a/rough_linen) | CC0-1.0 | 0.27 m |
+| 25 | `leather` | [ambientCG Leather037](https://ambientcg.com/a/Leather037) | CC0-1.0 | 0.24 m |
+| 26 | `barkPlane` | [Poly Haven japanese_sycamore](https://polyhaven.com/a/japanese_sycamore) | CC0-1.0 | 1.1 m |
+| 27 | `litter` | [Poly Haven leaves_forest_ground](https://polyhaven.com/a/leaves_forest_ground) | CC0-1.0 | 1.26 m |
+
+The scan for `shingles` shows only the mineral granules, and `tools/art/build-pbr.py` lays them out as asphalt shingles. The scans for `stucco` and `barkPlane` are not square. Of `barkPlane` the tool cuts a square and closes it along the line of least difference. `stucco` is laid down twice side by side. The sites give no size for `stucco`, `granite`, `gravel` and `leather`, so their tile edges are estimates. `corrugated` is wider than published, so that its waves measure the usual 7 cm.
+
 `tools/art/build-pbr.py` downloads the scans to a folder outside the repository and rebuilds every file:
 
 ```sh
@@ -135,7 +156,7 @@ The tool evens out brightness, clones over landmarks that would show up as a gri
 
 ## People in v0.10
 
-`src/assets/people.bin`, `people.json`, `people-skin.webp` and `people-wear.webp` hold the bodies, faces and clothes of fifteen adults: ten civilians, and one each of police officer, trooper, soldier, firefighter and medic. None of them is a portrait of a real person.
+`src/assets/people.bin`, `people.json` and the pictures `people-skin.webp`, `people-wear.webp` and `people-hair.webp`, each with its relief in `*-relief.webp`, hold the bodies, faces and clothes of 28 adults: 20 civilians, four soldiers, and one each of police officer, trooper, firefighter and medic. None of them is a portrait of a real person.
 
 The bodies start from [MakeHuman](https://github.com/makehumancommunity/makehuman), commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` of 26 June 2024. The program is AGPL and none of its code is used. The graphical data bundled with it is [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) according to section C of its `LICENSE.md`, to its `LICENSE.ASSETS.md` and to the headers of the files. It may be used and changed without a credit. The credit is given here anyway: Data Collection AB, Joel Palmius, Jonas Hauquier.
 
@@ -144,13 +165,16 @@ The bodies start from [MakeHuman](https://github.com/makehumancommunity/makehuma
 | `3dobjs/base.obj` | body, eyes, and the smooth hull from which the clothes are cut |
 | `targets/` | age, sex, weight, muscles, proportions and the shape of each face |
 | `rigs/default_weights.mhw` | how the skin follows the bones, reduced to the 17 bones of the game |
+| `skins/`, `eyebrows/`, `eyes/` | photographed skin, brows and irises, since 0.13.0 |
+
+The last row comes from a separate download, the [MakeHuman system assets](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/) (`makehuman_system_assets_cc0.zip`). Its files say that they were released as CC0 in September 2020, by the same three holders.
 
 Everything else is made by the scripts in `tools/people/`:
 
 - The bodies are turned from the pose of MakeHuman into the rest pose of the game, 1.75 m tall with hanging arms.
-- Jackets, coats, trousers, skirts, hoods, collars, shoes, hair, helmets, vests, pouches and all other gear are cut, draped or built by the scripts. No clothes or hair of MakeHuman are used, and nothing from its separate asset repositories.
-- Skin, eyes, brows, lips, lids, beards, hair, cloth and camouflage are painted by the scripts. The shade in folds and under collars is baked in.
-- Skin below clothes is taken out, and each person is reduced to about 5000, 1400 and 350 triangles.
+- Jackets, coats, trousers, skirts, hoods, collars, shoes, hair, helmets, vests, pouches and all other gear are cut, draped or built by the scripts. No clothes or hair of MakeHuman are used.
+- The photographs of skin, brows and irises are laid onto charts of our own, mixed and recolored. Lips, lids, beards, strands of hair, cloth and camouflage are painted by the scripts. The shade in folds and under collars is baked in.
+- Skin below clothes is taken out, and each person is reduced to about 5000, 1400 and 350 triangles. Since 0.13.0 there is a close-up with 20,000 as well.
 
 There are no real insignia. The only words in the pictures are POLICE, FIRE and MEDIC.
 
@@ -159,7 +183,20 @@ To build them again (needs numpy, scipy, Pillow, Node and `cwebp`):
 ```sh
 git clone https://github.com/makehumancommunity/makehuman ~/scratch/makehuman
 git -C ~/scratch/makehuman checkout a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+# unpack makehuman_system_assets_cc0.zip into ~/scratch/makehuman/makehuman/data
 python3 -I tools/people/build.py ~/scratch/makehuman
 ```
 
 `node tools/people/view.mjs` draws the result in several poses and levels.
+
+## Models in v0.13
+
+The files in `src/assets/models/` are baked by the scripts in `tools/models/`, which build every shape from measures and formulas. No outside models, scans or photographs go into them. A few scripts read data that the project already had:
+
+| What | Script | Source |
+| --- | --- | --- |
+| Raised names above the shops | `shops-outside.mjs` | Outlines of Ubuntu Sans in `shops-glyphs.json`. The font is in `public/fonts/` with its licence, the Ubuntu Font Licence 1.0. |
+| Lettering of Ironside Docks | `docks-parts.mjs` | `helvetiker_bold`, a font that comes with the npm package `three`. Copyright 2004 MAGENTA Ltd. Its licence is in `node_modules/three/examples/fonts/LICENSE` and allows free use and distribution. |
+| Drivers behind the windows of cars | `cabin-people.mjs` | The people above |
+
+`public/art/drivers.webp` is a smaller copy of the pictures of the people, for the drivers. All other lettering is drawn from strokes in the scripts. Names of ships, shops and companies are invented, and there are no real insignia.

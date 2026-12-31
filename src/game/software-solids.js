@@ -8,6 +8,9 @@ import {bounds} from './bake.js'
 import {powerShapes} from './areas/power-lines.js'
 import {refineryShapes} from './areas/refinery-shapes.js'
 import {pierShapes} from './areas/pier-shapes.js'
+import {airy} from './areas/docks-models.js'
+import {airy as openwork} from './areas/works-models.js'
+import {isWhole,standFor} from './areas/airport-rich.js'
 
 export const sun=vec(.82,.38,-.57).normalize()
 export const near=.065
@@ -24,7 +27,7 @@ const sides=[
 ]
 const basis=[vec(1,0,0),vec(0,1,0),vec(0,0,1)]
 // Every part of a person reads better as a rounded stamp than as a box.
-const rounded=new Set(['tyre','tyreFar','rim','rimFar','barrel','drum','rod','cone',...Object.keys(crowdShapes())])
+const rounded=new Set(['tyre','tyreFar','tyreTruck','tyreLug','rim','rimFar','rimTruck','barrel','drum','ferryWaist','rod','cone',...Object.keys(crowdShapes())])
 const barrelSide=[0,1,2,3], capA=[0,1,4,0], capB=[2,3,5,2]
 const ring=Array.from({length:16},(_,i)=>vec(Math.cos(TAU*i/16),0,Math.sin(TAU*i/16)))
 
@@ -114,8 +117,13 @@ export function drawShard(renderer,s,color,rim){
 const ASIDE=.25            // from the middle of the ring, in shares of its width
 let plates=null
 const plate=vec(),width=vec()
-const ringPlates=()=>new Map(Object.entries({...powerShapes(),...refineryShapes()}).map(([name,mesh])=>[name,bounds(mesh)])
-  .filter(([,{p}])=>Math.max(Math.abs(p.x),Math.abs(p.z))>ASIDE))
+const ringPlates=()=>{
+  const list=new Map(Object.entries({...powerShapes(),...refineryShapes()}).map(([name,mesh])=>[name,bounds(mesh)])
+    .filter(([,{p}])=>Math.max(Math.abs(p.x),Math.abs(p.z))>ASIDE))
+  // The baked walls of the oil tanks fill the same places as the plain plates.
+  for(const n of [4,8])list.set('tankWall'+n,list.get('worksPlate'+n))
+  return list
+}
 // A big wheel is mostly air, and the box around it would be a wall. It is drawn
 // by its own triangles. `axes` are half as long as the box.
 let hollow=null
@@ -136,7 +144,12 @@ function drawMesh(renderer,mesh,color){
     renderer.face(triangle,color)
   }
 }
+// As a box, what hangs at a window would shut it.
+const drapes=new Set(['curtains','blind'])
 export function drawBox(renderer,p,s,q,color,mat=0,param=0,shape='box'){
+  // A thing at the airport is drawn from its boxes here, not from the close-up of the whole.
+  if(drapes.has(shape)||airy(shape)||openwork(shape)||isWhole(shape))return
+  shape=standFor[shape]??shape
   const own=(plates??=ringPlates()).get(shape)
   if(own){
     p=plate.copy(own.p).multiply(s).applyQuaternion(q).add(p)

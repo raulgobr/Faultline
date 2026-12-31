@@ -1,6 +1,7 @@
 import {vec,part,placed,rot,ID,TAU,MAT as M,H} from './common.js'
 import {inscriptions} from './labels.js'
 import {address} from './boroughs.js'
+import {hall,hallRoof,wards} from './northbank-fronts.js'
 
 const metal=0x323d43, ivory=0xede6d7, gold=0xe6b456, amber=0xffdb9c
 const red=0xb52623, blue=0x166880
@@ -48,8 +49,8 @@ function helipad(b){
   for(const s of [-1,1]){
     roof.push(paint(part(s*3,.054,0,1.37,.019,8.48,ivory,M.MARK)))
     for(const z of [-1,1]){
-      roof.push(part(s*12.69,.67,z*12.71,3.08,1.34,3.18,0x919894,M.LOUVER),
-        detail(part(s*12.69,1.39,z*12.71,2.73,.12,2.73,metal,M.VENT,ID,'drum')))
+      roof.push(Object.assign(part(s*12.69,.67,z*12.71,3.08,1.34,3.18,0x919894,M.LOUVER),{plain:true,holds:'chiller'}),
+        Object.assign(detail(part(s*12.69,1.39,z*12.71,2.73,.12,2.73,metal,M.VENT,ID,'drum')),{plain:true}))
     }
   }
   for(let i=0;i<32;i++){
@@ -63,19 +64,21 @@ function helipad(b){
 
 // The glass and threshold stay on the same third bay used by evacuation
 // and shop lighting. The doors on party walls open into narrow passages.
-function doors(parts,style){
-  const z=style===5?.78:style>=2?.55:.28
+function doors(parts,style,modelled){
+  const z=style===5?.78:style>=2?.55:.28,from=parts.length
   parts.push(part(0,1.49,z,3.23,2.98,.14,0x162632,M.GLASS,ID,'box',3),
     part(0,1.5,z+.091,.105,3,.086,metal,M.METAL))
   for(const s of [-1,1]){
     parts.push(detail(part(s*1.6,1.48,z+.08,.111,2.96,.14,metal,M.METAL)),
       detail(part(s*.17,1.25,z+.19,.064,.63,.1,ivory,M.METAL)))
   }
+  if(modelled)for(const a of parts.slice(from))Object.assign(a,{plain:true,holds:'door'})
 }
 
 // A fruit display projects just past the glass. Its timber rack is part
 // of the bay mesh, with a shallower, cosmetic top surface for the produce.
 function produce(parts,index){
+  const from=parts.length
   parts.push(part(.12,.405,1.11,3.47,.81,.94,0x593b2a,M.WOOD))
   const crops=[0xb23b21,0xc3ac52,0x658237,0xcb752c], lit=[0xd14f29,0xe6c85c,0x82a142,0xef9243]
   for(let i=0;i<3;i++)parts.push(detail(part(.12,.19+i*.206,1.59,3.48,.168,.049,0xae774b,M.WOOD)))
@@ -91,6 +94,7 @@ function produce(parts,index){
         n%3===k%3?lit[k]:crops[k],M.PLAIN,rot(n*.48,k),'glass')))
     }
   }
+  for(const a of parts.slice(from))Object.assign(a,{plain:true,holds:'stall'})
 }
 
 function frontage(b,tile,pane,site){
@@ -103,7 +107,7 @@ function frontage(b,tile,pane,site){
   const housing=kind==='housing', medical=kind==='hospital'
   const grocery=kind==='market', civic=kind==='civic'
   const skin=[]
-  if(entry)doors(skin,b.style)
+  if(entry)doors(skin,b.style,grocery)
   const attach=()=>tile.parts.push(...placed(skin,vec(pane.p.x,b.base,pane.p.z),pane.q))
   // A home has no shop front.
   if(kind==='home'||side&&party===Math.round(normal.x))return attach()
@@ -120,16 +124,16 @@ function frontage(b,tile,pane,site){
   if(!entry&&(!main||end&&!grocery&&!housing))return
   if(striped){
     const pitch=rot(.29)
-    skin.push(part(0,3.43,.95,5.13,.13,1.7,color,M.PLAIN,pitch))
-    for(let i=-2;i<=2;i++)skin.push(detail(part(i*.99,3.51,.95,.15,.037,1.7,ivory,M.PLAIN,pitch)))
+    skin.push(part(0,3.43,.95,5.13,.13,1.7,color,M.PLAIN,pitch,grocery?'marketAwning':'box'))
+    if(!grocery)for(let i=-2;i<=2;i++)skin.push(detail(part(i*.99,3.51,.95,.15,.037,1.7,ivory,M.PLAIN,pitch)))
   }else{
     skin.push(part(0,3.28,project*.5,5.15,.22,project,wide?ivory:metal,M.METAL))
   }
-  skin.push(part(0,3.5,project,5.16,.85,.176,colorBand,M.METAL),
-    detail(part(0,3.091,project,5.18,.047,.212,striped?ivory:metal,M.METAL)),
-    detail(part(0,3.127,project-.32,3.91,.067,.11,amber,M.GLOW)))
-  if(striped&&grocery)for(let i=-2;i<=2;i++)skin.push(detail(part(i*.99,3.231,project+.102,.15,.212,.025,ivory)))
-  if(entry&&main)skin.push(lettering(fasciaText,0,3.505,project+.11,Math.min(4.51,.43*fasciaText.length),.608))
+  // A market hall shows its awnings, only its name stands on a board.
+  if(!striped||housing)skin.push(Object.assign(part(0,3.5,project,5.16,.85,.176,colorBand,M.METAL),medical&&main&&{holds:'canopy'}),
+    detail(part(0,3.091,project,5.18,.047,.212,striped?ivory:metal,M.METAL)))
+  skin.push(detail(part(0,striped&&!housing?2.86:3.127,project-.32,3.91,.067,.11,amber,M.GLOW)))
+  if(entry&&main)skin.push(Object.assign(lettering(fasciaText,0,3.505,project+.11,Math.min(4.51,.43*fasciaText.length),.608),{holds:'name'}))
   if(!main)return attach()
   if(medical&&!entry){
     skin.push(detail(part(0,3.52,project+.1,3.14,.073,.041,ivory,M.GLOW)))
@@ -139,7 +143,7 @@ function frontage(b,tile,pane,site){
       detail(part(.11,.18,2.51,.62,.36,.62,metal,M.METAL)))
   }
   if(grocery&&!entry&&front&&!end)produce(skin,idx)
-  if(grocery&&idx===0)skin.push(lettering('FRESH',0,3.5,project+.11,1.91,.54,gold))
+  if(grocery&&idx===0)skin.push(lettering('FRESH',0,2.86,1.93,.74,.17,gold))
   if(entry&&housing){
     const bracket=part(-1.81,2.52,1.16,.11,1.08,1.26,color,M.METAL)
     skin.push(bracket)
@@ -170,6 +174,8 @@ export function dressBuilding(b,site){
   b.name=name
   address(b,kind==='housing')
   if(site.tint)b.shade=site.tint
+  // Fronts and roofs of their own up close, see northbank-fronts.js.
+  if(kind==='market'||kind==='hospital')Object.assign(b,{closeKind:kind,trim:color,bays:b.rows.map(()=>kind)})
   for(const row of b.rows)for(const t of row.tiles)if(t.wall){
     const panels=t.parts.filter(a=>a.mat>=M.FACADE&&a.mat<M.ROOF)
     for(const a of panels){
@@ -177,7 +183,10 @@ export function dressBuilding(b,site){
       if(row.f===0)frontage(b,t,a,site)
       else if(kind==='hospital'&&panels.length===2)medicalCorner(b,row,t,a,color)
     }
+    if(kind==='market')hall(t,row,b)
+    if(kind==='hospital')wards(t,row,b)
   }
+  if(kind==='market')hallRoof(b)
   if(site.helipad)helipad(b)
   if(kind==='hospital'){
     fascia(b,0,name.split(' '),blue,true)

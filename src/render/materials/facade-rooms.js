@@ -15,6 +15,21 @@ vec3 streetShade(){
   vec3 day=mix(mix(vec3(.5,.62,.8),vec3(.42,.34,.3),climate.x),vec3(.6,.65,.7),climate.y);
   return mix(day,vec3(.021,.020,.022),hour.x);
 }
+// What a pane shows from inside while its storey is not open: the fronts across
+// the street with their windows, the road below them and the sky over the roofs.
+// hm is half a pixel of the wall in metres.
+const float ACROSS=24.;
+vec3 acrossStreet(Site a,vec2 hm){
+  vec2 at=vec2(dot(w,a.along),w.y)+a.ray.xy/max(a.ray.z,.1)*ACROSS,r=hm*(1.+ACROSS/max(dist,1.));
+  float lot=floor(at.x/21.),pick=hash12(vec2(lot,a.lot)),roof=15.+26.*fract(pick*7.3);
+  vec2 cell=vec2(2.7+pick,3.7),c=abs(fract(at/cell)-.5)*cell;
+  float window=over(.24*cell.x-c.x,r.x)*over(1.05-c.y,r.y)*over(at.y-4.2,r.y);
+  vec3 front=mix(vec3(.45,.30,.21),vec3(.50,.45,.38),fract(pick*3.1))*mix(.7,1.,fract(pick*11.7));
+  front=mix(front,vec3(.10,.11,.12),window*.85);
+  front*=mix(.55,1.,over(at.y-3.6,r.y));
+  vec3 seen=mix(front,vec3(.26,.255,.25),over(-at.y-.1,r.y));
+  return streetShade()*mix(seen,vec3(1.),over(at.y-roof,r.y));
+}
 // How likely a room is lit at night. In an office block the floors of the
 // cleaners and of the late shift are lit from end to end, the others are dark
 // but for a lamp or two. At home everybody decides alone.
@@ -103,7 +118,7 @@ vec3 roomView(Site a,Layout l,Room r,vec2 at){
       float lamp=kind<.45?share(q.x/2.4-.5,.25,blur/2.4)*share(q.y/2.2-.4,.55,blur/2.2):
         kind<.75?share(q.y/2.4-.35,.06,blur/2.4)*share(q.x/5.2,.94,blur/5.2):
         share(q.x/1.5-.5,.11,blur/1.5)*share(q.y/1.5-.5,.11,blur/1.5);
-      if(kind>1.)lamp=0.;
+      if(kind>1.)lamp=over(.24-length(q-vec2(.5*r.width,1.9)),blur);
       float power=kind<.45?.85:kind<.75?2.:2.6;
       float seam=1.-share(q.x/1.2-.5,.985,blur/1.2)*share(q.y/.6-.5,.97,blur/.6);
       c=.72*contact*(1.-.35*seam)*(lamps*.8+day*fall*.45);
@@ -159,36 +174,83 @@ vec4 occupantHere(){
   return vec4(toLinear(vec3(data.rgb>>3u)/31.),weight);
 }
 
-// Cloth or slats behind the glass: the share of the view they cover.
-struct Cover{float amount;vec3 albedo;};
+// Cloth, slats and whatever stands on the window sill: the share of the view
+// they cover, and what a lamp among them gives off.
+struct Cover{float amount;vec3 albedo;vec3 glow;};
 
-Cover windowCover(Site a,Layout l,Room r,vec2 at,vec2 inside,vec2 own,vec2 h){
-  // at: metres in the bay and above the floor. inside: -1 to 1 across the opening.
-  float tenant=hash12(r.key+71.3),height=l.head-l.sill;
-  Cover c;
-  float wild=hash12(own+8.8),drop;
-  if(a.brick){
-    float open=.45+.5*hash12(own+3.3);
-    float drape=over((abs(inside.x)-open)*.5*(a.width/l.count-2.*l.pier),h.x);
-    float fold=.75+.25*sin(inside.x*46.+7.*wild)*(1.-smoothstep(.01,.05,h.x));
-    drop=tenant<.35?0.:.12+.5*wild;
-    float shade=over(at.y-(l.head-drop*height),h.y);
-    vec3 cloth=mix(mix(vec3(.62,.57,.48),vec3(.5,.36,.24),step(.62,wild)),vec3(.34,.38,.4),step(.86,wild));
-    c.amount=max(drape*step(.28,tenant),shade);
-    c.albedo=mix(cloth*fold,vec3(.68,.64,.55),shade);
-    return c;
+// Laid over what is there already.
+void hang(inout Cover c,float part,vec3 colour){
+  float all=part+c.amount*(1.-part);
+  c.albedo=mix(c.albedo,colour,part/max(all,1e-3));
+  c.amount=all;
+}
+// A pot with a plant. q: metres from the middle of its foot.
+void potted(inout Cover c,vec2 q,float wild,vec2 h){
+  float px=max(h.x,h.y),r=length((q-vec2(0.,.33))/vec2(1.15,1.)),turn=atan(q.x,q.y-.2);
+  float leaves=over(.20+.05*wild+.055*sin(turn*7.+wild*20.)-r,px);
+  hang(c,leaves,mix(vec3(.05,.10,.028),vec3(.13,.20,.05),.5+.5*sin(turn*7.+wild*20.+1.4)));
+  hang(c,over(.10-abs(q.x)-.15*(.16-q.y),h.x)*over(.17-q.y,h.y),wild<.5?vec3(.42,.17,.09):vec3(.55,.54,.50));
+}
+// at: metres in the bay and above the floor. inside: -1 to 1 across the
+// opening. half_: metres from its middle to its frame.
+Cover homeCover(Layout l,Room r,vec2 at,float inside,float half_,vec2 own,vec2 h){
+  float tenant=hash12(r.key+71.3),wild=hash12(own+8.8),part=hash12(own+3.3),height=l.head-l.sill,x=inside*half_;
+  Cover c=Cover(0.,vec3(.5),vec3(0.));
+  float base_=l.sill+l.frame,thing=hash12(own+27.4);
+  if(thing<.24)potted(c,vec2(x-(part-.5)*half_,at.y-base_),wild,h);
+  else if(thing<.36){
+    // A lamp with a paper shade. It burns while the room is lit.
+    vec2 q=vec2(x-(part-.5)*half_,at.y-base_);
+    float shade=over(.15-.25*(q.y-.28)-abs(q.x),h.x)*over(.11-abs(q.y-.32),h.y);
+    hang(c,shade,vec3(.66,.58,.42));
+    c.glow=vec3(1.,.62,.26)*shade*r.lit*.5;
   }
-  // Everyone in a room pulls the blinds to about the same height, a few do not.
-  drop=tenant<.36?0.:.1+.62*hash12(r.key+83.)+.09*(wild-.5);
-  if(wild>.93)drop=.97;
-  if(wild<.06)drop=.45;
-  c.amount=over(at.y-(l.head-drop*height),h.y);
-  vec3 fabric=mix(vec3(.62,.61,.57),vec3(.46,.47,.47),a.luck.w);
-  float slats=a.luck.w>.45?1.:0.;
-  float detail=1.-smoothstep(.003,.009,h.y);
-  float slat=fract(at.y/.05);
-  c.albedo=fabric*(1.-slats*detail*.45*smoothstep(.55,1.,slat));
-  c.amount*=1.-.14*slats;
+  // A net curtain, a roller blind or slats. A flat has one kind, and pulls it
+  // to another height in every window.
+  float kind=fract(tenant*9.7),drop=kind<.26?0.:.08+.86*wild*wild;
+  if(kind<.26&&tenant<.7)hang(c,.52+.10*sin(x*37.)*resolved(.17,2.*h.x),vec3(.78,.78,.75));
+  float edge=at.y-(l.head-drop*height),shade=over(edge,h.y);
+  vec3 blind=kind<.55?vec3(.78,.75,.66):kind<.68?vec3(.40,.42,.31):vec3(.72,.72,.70);
+  if(kind>.68)blind*=1.-.5*resolved(.05,2.*h.y)*smoothstep(.45,1.,fract(at.y/.05));
+  hang(c,shade,blind*(1.-.4*band(edge-.03,.022,h.y)));
+  // Curtains to the left and the right, drawn or not.
+  float open=tenant<.24?1.3:.38+.62*part;
+  vec3 cloth=tenant<.40?vec3(.74,.70,.62):tenant<.52?vec3(.60,.47,.27):tenant<.63?vec3(.42,.17,.11):
+    tenant<.74?vec3(.20,.27,.36):tenant<.84?vec3(.33,.39,.27):vec3(.68,.63,.54);
+  hang(c,over((abs(inside)-open)*half_,h.x),cloth*(.80+.24*sin(x*50.+7.*wild)*resolved(.126,2.*h.x)));
   return c;
+}
+Cover officeCover(Site a,Layout l,Room r,vec2 at,float x,float half_,vec2 own,vec2 h){
+  // Everyone in a room pulls the blinds to about the same height, a few do not.
+  float tenant=hash12(r.key+71.3),wild=hash12(own+8.8),height=l.head-l.sill,thing=hash12(own+27.4);
+  Cover c=Cover(0.,vec3(.5),vec3(0.));
+  float foot=at.y-l.sill-l.frame,place=(fract(wild*7.)-.5)*half_;
+  if(thing<.10)potted(c,vec2(x-place,foot),wild,h);
+  else if(thing<.28){
+    // Files, boxes and papers against the glass.
+    float pile=.10+.26*hash12(vec2(floor(x/.17),own.x+own.y*3.));
+    hang(c,over(pile-foot,h.y)*over(.34-abs(x-place),h.x),mix(vec3(.50,.40,.26),vec3(.66),step(.5,fract(pile*31.))));
+  }
+  float drop=tenant<.30?0.:.08+.66*hash12(r.key+83.)+.12*(wild-.5);
+  if(wild>.92)drop=.97;
+  if(wild<.07)drop=.45;
+  float edge=at.y-(l.head-drop*height),shade=over(edge,h.y);
+  vec3 fabric=mix(vec3(.74,.73,.69),vec3(.52,.53,.54),a.luck.w)*(.82+.30*hash12(r.key+19.));
+  float cover=1.;
+  if(a.luck.w>.42){
+    // Slats. Turned half open they let half of the room through.
+    float turned_=fract(tenant*5.3)<.45?.5:.06,slat=fract(at.y/.05);
+    fabric*=1.-.42*resolved(.05,2.*h.y)*smoothstep(.5,1.,slat);
+    cover=mix(1.-turned_,step(turned_,slat),resolved(.05,2.*h.y));
+  }else if(a.luck.w<.14){
+    fabric*=1.-.30*resolved(.13,2.*h.x)*smoothstep(.55,1.,fract(x/.13));
+  }else cover=.88;
+  hang(c,shade*cover,fabric*(1.-.45*band(edge-.025,.02,h.y)));
+  return c;
+}
+Cover windowCover(Site a,Layout l,Room r,vec2 at,vec2 inside,vec2 own,vec2 h){
+  float half_=.5*a.width/l.count-l.pier;
+  if(a.brick)return homeCover(l,r,at,inside.x,half_,own,h);
+  return officeCover(a,l,r,at,inside.x*half_,half_,own,h);
 }
 `

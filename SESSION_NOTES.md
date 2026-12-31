@@ -1,34 +1,37 @@
 # Faultline project handoff
 
-Saved 31 December 2026 in `~/Desktop/Destroyer`. **Faultline 0.12.0** adds pursuit difficulty, missile priority on X, a military flight line at Fort Calder and fixes for vehicle impacts, rendering and memory use.
+<!-- TODO-RESULTS marks what has to be filled in after the final build: grep -rn TODO-RESULTS README.md SESSION_NOTES.md -->
 
-**Current state.** The [repository](https://github.com/raulgobr/Faultline) is public. Continue on `main`. The shipped game is tagged [v0.12.0](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) at `fec8961`. The media, documentation and handoff updates since that tag left the game and its source unchanged. The public download was verified without a GitHub login. The owner will handle Reddit. There is no outstanding feature request.
+Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.13.0** draws what is near the player in far more detail: vehicles, people, plants, buildings and rooms. Rules, weapons, controls and pursuit are those of 0.12.0.
 
-**Claude Code.** Start with [CLAUDE.md](CLAUDE.md) and [the shared project instructions](AGENTS.md). At handoff the five focused test files in that guide passed on Node 22.24.0, the game matched the tagged file byte for byte and the shortcut still pointed to it. The [full release measurements](#results-of-0120) come from the release checks.
+**Current state.** TODO-RESULTS (merged to `main`, tagged, published or not, open points). The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner. The release before is [v0.12.0](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) at `fec8961`. The owner posts the Reddit draft of 0.12.0.
 
-**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.12.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
+**Claude Code.** Start with [CLAUDE.md](CLAUDE.md) and [the shared project instructions](AGENTS.md).
 
-In Settings choose Easy, Medium or Hard. Choose **Play sandbox**, press **M**, select a helicopter under **Vehicles to drive**, choose **Street**, then **Reappear**. Press **Z** and hold **Space**. Use **U** to set six stars. Tap **X** when you see a missile warning. Hold **X** to keep tracking. **G** cycles the five looks, **J** shows frame times and **K** saves a picture. The default look is Clear daylight.
+**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.13.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
+
+To see the new detail, choose **Play sandbox**, hold **C** to come down and press **F** to walk. Go up to a parked car, a front door, a tree or a person. With **Settings → Quality** on High the detailed models appear from the furthest away. **G** cycles the five looks, **J** shows frame times and **K** saves a picture.
 
 ## Release and backup
 
-- The 0.12.0 portable game has SHA-256 `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c`. See [the results](#results-of-0120).
-- `archive/v0.11.1/Faultline.html` retains the last 0.11.1 file. Its SHA-256 is `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e`. See [the results](#results-of-0111).
-- `archive/v0.11.0/Faultline.html` retains the last 0.11.0 file, SHA-256 `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
-- The [GitHub repository](https://github.com/raulgobr/Faultline) opens with [instructions for players](README.md#how-to-play). The [v0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) includes the portable game, checksum, trailer and media pack. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) keeps the previous game and three ZIP files. See [Folders](README.md#folders) for how to restore the older builds and evidence.
-- The [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt) goes with the 29.9-second 1080p trailer, cover and ten 1440p screenshots in `reports/Reddit-v0.12.0/`. To restore the media, extract [Faultline-v0.12.0-Reddit.zip](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip) into `reports/`. The owner plans to post it.
-- Build changes with `npm run build`. The current portable file and shortcut are tracked on `main` from 0.11.1 onward. Use an isolated checkout or extract a Git archive in a temporary directory to test earlier branches without replacing either file.
+- The 0.13.0 portable game has SHA-256 `TODO-RESULTS`. See [the results](#results-of-0130).
+- `archive/v0.12.0/Faultline.html` retains the last 0.12.0 file, SHA-256 `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c`. See [the results](#results-of-0120). <!-- TODO-RESULTS: this folder did not exist at 22:20. Copy the old file there before the build. -->
+- `archive/v0.11.1/Faultline.html` has SHA-256 `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e`, `archive/v0.11.0/Faultline.html` has `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
+- The [v0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has the previous game, its checksum, the trailer and the media pack. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has that game and three ZIP files with older builds and evidence. See [Folders](README.md#folders).
+- The [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt), the trailer and the screenshots show 0.12.0. To restore the media, extract [Faultline-v0.12.0-Reddit.zip](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip) into `reports/`.
+- Build changes with `npm run build`. The portable file and the shortcut are tracked on `main` from 0.11.1 onward. Test other branches in a checkout of their own, so that neither file is replaced.
 
 **Open with the owner**
 
-- How violent the game may be. It now has blood, wounds and heavy falls, but no severed limbs. The owner was asked and has not answered.
+- How violent the game may be. It has blood, wounds and heavy falls, but no severed limbs. The owner was asked and has not answered.
 - What nobody has judged yet: the sound and the music by ear, the prices of the upgrades, the times for the medals, a real gamepad. Ask for impressions after they have played.
 - Number 8 of the list of ideas, a replay of a collapse, was left out by the owner on purpose.
 
 **Learned about working here**
 
 - Use all available agents for independent tasks, per the owner. Reserve two physical cores on this PC. Use `nice -n 19 taskset -c 0-3,6-9` for the heavy work. Run the browser checks one at a time when the player is away.
-- `timeout` starts a process group of its own. Check the actual test processes and the result JSON if a parent shell exits. In the 0.11.1 tour the shell exited early and Firefox finished both chapters under the original timeout.
+- For 0.13.0 about fifty agents worked at the same time. What made that possible: one written brief, a file format and a kit of small pieces before anything else, a git worktree and files of its own for each agent, a queue for every script and browser, and one lead who merged every few minutes.
+- `timeout` starts a process group of its own. Check the actual test processes and the result JSON if a parent shell exits.
 - The current rain pass checks live wheel speeds and skips occluded rain. The older idea on `idea/rain-spray` could miss cars starting to move. The separate `idea/quicker-loading` branch remains experimental.
 
 ## Restart
@@ -45,24 +48,79 @@ The existing `./codex-10` launcher is specific to Codex. Its concurrency setting
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.12.0**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.13.0**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
-| [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, the human bodies and their clothes, with sources and licences. |
-| [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
+| [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, models and people, with sources and licences. |
+| [src/render/README.md](src/render/README.md) | Renderer passes, baked models, module shape, shader and material rules. |
 | [reports/Faultline-Report-0.8.0.html](reports/Faultline-Report-0.8.0.html) | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
 | [reports/Faultline-Realism-Results.html](reports/Faultline-Realism-Results.html) | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
 | [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+Older builds are in `archive/` (0.12.0, 0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+
+## What changed since 0.12.0
+
+The owner's words: "make way more detailed all vehicles and individuals, trees and buildings".
+
+- **Close-ups** (`close-ups.js`, `model-file.js`, `tools/models/`, `src/assets/models/`). Within 10, 16 or 24 m (Low, Medium, High) a shape gives way to its richer twin, whose name ends in `+`. Scripts model the twins and pack them into one file per subject, which the game loads with its pictures. Close-ups do not touch part lists, hulls, masses or damage. See [Baked models](src/render/README.md#baked-models).
+- **Finishes** (`finishes.js`, `src/render/materials/finishes.js`). Every corner of a baked model names its surface, so one mesh holds paint, rubber, chrome and glass. The processor is the limit of the game, so detail goes into richer meshes and not into more parts per picture.
+- **Towers** (`close-bays.js`, `close-facades.js`). As the player moves, the storeys around them are packed again and their bays can be drawn as close-ups.
+- **Draw calls** (`enclose()`, `boatsIn()` and `beside()` in `src/render/geometry-pass.js`). Firefox pays for every call. A list whose rows all lie beside the picture or a shadow map is skipped, and so are the shapes of boats out of view. The two shadow maps are drawn in different pictures (`shadows.js`). A list keeps up to sixteen spare rows when the last thing of its kind goes away. Its box is empty then, and it is skipped too. Before that, every place the player had visited cost calls for the rest of the run. Leaving out far specks as well saved only 2 % of the calls and was dropped.
+- **Lawns** (`meadow.js`, `greens.js`, `src/render/materials/greens.js`). Blades of grass within 10, 16 or 23 m.
+- **Jets** (`fighter-paint.js`, `src/render/materials/airframe.js`). Two sprayed tones with panels, rivets, doors, soot and heat tints.
+
+| Subject | Code (in `src/game/` if no folder is named) | Worth knowing |
+| --- | --- | --- |
+| Cars | `automotive-parts.js`, `automotive-wheels.js`, `cabin-*.js` | Six kinds of rims follow from the number of the car. The inside is drawn in four parts. `cabin-plain.js` is for the canvas renderer, which has no baked models. |
+| Trucks, tanker, taxis | `automotive-truck.js`, `automotive-lorry.js`, `automotive-tanker.js`, `automotive-taxi.js`, `truck-*.js` | The number of a truck decides its load. Burnt parts carry the coverage `CHARRED`, and the shader draws soot in place of their finishes. |
+| Fire engine | `fleet-engine.js`, `automotive-cab.js` | Its builder moved out of `fleet.js`. |
+| Ambulance, police kit | `ambulance.js`, `medic-gear.js`, `automotive-patrol.js` | Close-ups are built on the measures of the plain shapes. The patrol car wears the coachwork of the saloon, stretched onto its own chassis. |
+| Tank | `fleet-tank.js`, `tank-belt.js`, `tank-boxes.js` | A belt is eight rigid pieces that each travel less than one link. A test holds the tank to 50 parts. |
+| Armored carrier | `fleet-apc.js` | One hull, one turret and one gun take the place of its boxes. Collision hulls, muzzle and turret axis are unchanged. |
+| Army truck | `army-truck.js`, `automotive-army.js` | The truck of the squad and the one in traffic share their models. Both are in `apc.bin`. |
+| Goliath | `boss-*.js`, `src/render/materials/goliath.js` | A version for the distance and one for within 60 m. |
+| Helicopter | `fleet-helicopter.js`, `helicopter-*.js` | Its builder moved out of `fleet.js`. Hulls, joints, muzzle and seats stay where they were. |
+| Jet | `fighter-*.js`, `src/render/materials/airframe.js` | Bombs and rockets in flight are models of their own, see `pilot-air-shots.js`. |
+| Aircraft, hangars | `areas/airport-mesh.js`, `areas/airport-planes.js`, `areas/airport-hangars.js` | Hangars are baked bay by bay. Engine, legs and flap rails are one model each, so an airliner needs fewer instances than before. |
+| Large ships | `ship-plan.js`, `ship-look.js`, `src/render/materials/ships.js` | The part list stays what damage, collision and boarding use. A part names the piece it is drawn as and is drawn as itself again once a piece is missing. |
+| Ferry | `ferry-model.js` | Every bay of the car deck and the saloon is a part of its own. A blast takes out whole bays, the others keep their windows, doors and rails. |
+| Cutter | `hull-mesh.js`, `boat-damage.js`, `fleet-view.js` | The processor places a boat at its berth while the player is beside it. Only then can it show its close-up. |
+| Sightseeing boat, tug, stone barge | `launch-model.js`, `tug-model.js`, `barge-model.js`, `plain-craft.js` | The plain hull stays inside the plating. It floats, stops shots, takes the holes and breaks in two. |
+| Landing craft | `landing-model.js`, `landing-pieces.js` | The boxes of the pieces are in `landing-pieces.js`, which the baking tool reads as well. |
+| Elevated line | `viaduct-parts.js`, `rail-shapes.js`, `src/render/materials/old-steel.js` | Members, hulls and ids are unchanged. Old paint rusts where the baked shade says that water stays. |
+| Stations | `station-parts.js`, `station-shapes.js` | Collision hulls stay as they were. Only the ticket booth adds one. |
+| Glass, concrete and steel towers | `close-towers.js`, `src/render/materials/facade-curtain.js` | A bay carries its place as texture coordinate, so the shader paints rooms, blinds and colours of the building on real geometry. |
+| Brick and stone towers | `masonry-bays.js` | Corners of a bay say whether they are wall, frame, glass or an open window. A tower is only split when a maker has parts for it. |
+| Fronts from further away | `src/render/materials/facade-*.js`, `skyline.js` | Sills, courses, stains, curtains and lamps per flat. The far shore got light courts, belts and braces. |
+| Shops | `shop-bays.js`, `src/render/materials/shops.js` | The same dice as in the far view choose picture and paint. Bays that were hit or stand open keep their usual parts. |
+| Roofs | `roof-looks.js`, `roof-things.js`, `roof-support.js` | Boxes still carry the physics. A part with a `look` is drawn by models that are chosen whenever the roof is packed, so a cut parapet keeps whole stones. |
+| People | `crowd-figure.js`, `src/render/people*.js`, `src/render/materials/people*.js`, `tools/people/` | Within 4, 6 or 9 m (Low, Medium, High), and for at most 14 people, a close-up with 20,000 triangles fades in over the old levels. There are 28 people, before it was 15. `people.bin` is packed now, and every picture has a relief beside it. |
+| Fire escapes, balconies | `front-fittings.js`, `boroughs.js` | The parts of a tile name what hangs there. Near the player its bay carries the richer model instead. |
+| Entrances | `portal.js`, `openings.js` | What one can hit and walk through stays as it was. |
+| Weapons of the crews | `crowd-weapons.js` | They stand in the boxes of the plain parts. Whoever shows the close-up of the body holds that of the weapon. |
+| Doors, stairs, lifts, curtains | `room-fittings.js`, `room-windows.js`, `stairs.js` | From nearby a flight of stairs is one model. Fittings belong to their wall or ceiling and break with it. |
+| Petrol stations | `petrol*.js` | Fire, hulls, sizes and masses stay as they were. The ice box is a new loose piece in front of the shop. |
+| Furniture | `room-close.js` | A storey is packed again when the eye has moved 1.5 m. `rich`, `within`, `pieces` and `fine` on a part say what is drawn close by. |
+| Things in the street | `street-props.js`, `steelwork-view.js` | Props and members of structures near the eye use their close-ups. Each member goes by the distance to its own box. |
+| Trees | `flora-grow.js`, `flora-mesh.js`, `flora.js` | Grown when the game starts, not baked. All distances come from the same growth, and every species has two individuals. |
+| Hedges, beds, vegetables | `greens.js`, `meadow.js`, `src/render/materials/beds.js` | Packed per cell of four meters when the eye comes near. |
+| Fort Calder | `areas/fort*.js` | Hulls and masses stay as they were. |
+| Ironside Docks | `areas/docks-*.js` | A tower can name kinds of bays of its own (`bays`, see `close-bays.js`), which the sheds do. |
+| Dynamo Flats | `areas/power-*.js` | Storeys clad in sheets have a front near by as well. `close-bays.js` asks their skin for it. |
+| Cinder Point | `areas/refinery-*.js`, `areas/works-models.js` | One model takes the place of up to forty single parts. |
+| Northbank | `northbank-buildings.js`, `northbank-fronts.js` | Hospitals have wards behind their windows, the markets are arcades of brick. |
+| Fernhill | `areas/hills-carpentry.js` | One part holds the boards, foot and plaster of a wall, another a window with its frame. |
+| Lantern Quarter | `areas/east-models.js`, `areas/oldtown-street.js` | Every model has a box in `east-models.js`. The baking tool reads the same list. |
+| Surfaces | `public/art/pbr/`, `src/render/materials/common.js` | Twelve more layers. The width of a layer is in `TILE_METRES`. `pbr()` used to show its pictures upside down. |
 
 ## What changed since 0.11.1
 
-- **Lock.** A new press of **X** recalculates the order immediately, even while the previous enemy remains in sight. A hold stays with that enemy. Incoming missiles in clear sight take priority from any direction, including beyond the old 380 m threshold. The closing speed relative to the player gives the order of arrival. A diverted rocket counts only if it can still hit. A returning jet is ignored and a spent one is a fallback. The HUD keeps showing the last missile even after the wanted stars clear.
-- **Difficulty.** `src/game/difficulty.js` contains the waves, dispatch intervals and caps. Under **Settings → Pursuit**, Easy, Medium and Hard allow respectively 2/3/2, 3/4/3 and 4/5/4 active F-16s, tanks and police cars at six stars. First patrol and severity timing are unchanged. Lowering difficulty recalls extra units. Inbound ground vehicles on a ferry count against the limit and can clear the ramp before going home.
-- **The base.** Fort Calder has seven parked tanks, three armored carriers, eight army trucks, six helicopters, two fighters and the armed cutter. Aircraft replacements use the same stands. The cutter at the east quay goes south along the wall and pushes east on departure. Police posts and civilian boats stay in their districts. Breakwater Field keeps its landing runway. Striking a rotor now charges for the blade impact once and still permits actual hull damage.
-- **Map edge.** The concrete wall west of Rampart Road in Ironside Docks marks the outer limit of the city. The buildings beyond it are scenery. The wall in the player's 31 December screenshot remains intact by design.
-- **Memory and drawing.** Clear traffic probes, power callbacks, shadow owners, light map generators and dust references when a run ends. Tank and tenant work buffers belong to their simulation. The renderer avoids blending offscreen car poses beyond lighting and shadow range and avoids allocating display poses until needed. A low-quality restart tolerates a dust grid that was never allocated.
+- **Lock.** Every new press of **X** ranks the enemies again, also while the last one is still in sight. Holding **X** stays with one enemy. Incoming missiles in clear sight come first, from any direction and distance, ordered by the time to impact. A returning jet is ignored and a spent one is a fallback.
+- **Difficulty** (`src/game/difficulty.js`). At six stars Easy, Medium and Hard allow 2/3/2, 3/4/3 and 4/5/4 active F-16s, tanks and police cars. The caps include vehicles on their way, also those on a landing craft. Lowering the difficulty recalls the surplus. The first patrol and the timing of the stars are the same on all levels.
+- **The base.** Fort Calder has seven parked tanks, three armored carriers, eight army trucks, six helicopters, two fighters and the armed cutter. A rotor that strikes something charges for the blade once and still permits damage to the hull.
+- **Map edge.** The concrete wall west of Rampart Road in Ironside Docks is the outer limit of the city by design. The buildings beyond it are scenery.
+- **Memory and drawing.** The end of a run clears traffic probes, power callbacks, shadow owners, light map generators and dust references. The renderer allocates poses for display only when it needs them.
 
 ## What changed since 0.11.0
 
@@ -165,7 +223,7 @@ The owner asked for four things: "people should panic when they see the smoke", 
 
 ## How the frame is drawn
 
-1. Shadow maps are drawn for the sun and for each flash, then the room interiors.
+1. Shadow maps are drawn for the sun and for each flash, then the room interiors. The near map and the wide one take turns, each about every 30 ms.
 2. The geometry pass fills albedo, normal, emission and depth, using the photographed surfaces. People are bent in the vertex shader from a texture with their bones, for this picture and the one before.
 3. Occlusion, city light, reflections and per-pixel sunlight are computed from those buffers.
 4. Lighting adds sun, sky, bounced light and the lamps of open storeys to one HDR image. Ground light, haze, dust and particles are blended into it. With the mask on, `post-mask.js` replaces this by heat.
@@ -178,17 +236,35 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.12.0.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.13.0.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
 6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=difficulty,missile,helicopter,jet,tank,ship`. An unknown name prints the list.
-7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.11.1/Faultline.html Faultline.html --browser=firefox`.
+7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.12.0/Faultline.html Faultline.html --browser=firefox`.
 8. CPU cost without a browser: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
 9. What the big events cost in the browser: `node tools/e2e/strain.mjs Faultline.html --only=quake,tornado,flood,boss`.
 10. Random play without a browser, which finds crashes and freezes: `node tools/sim/soak.mjs`. Its head explains the options.
 
+Frame times fall for about fifteen seconds after the start, until the browser has compiled the busy code: from 17 to 5 ms of script per picture in Chrome, in 0.12.0 as well as in 0.13.0. Standing still in a street, both versions cost the same after that. The first phases of the play test and of the rate tool lie inside this time, and the phases of the play test last only two to four seconds. So compare two builds with the same tool in the same minutes, and look at the later phases of the rate tool first.
+
+## Results of 0.13.0
+
+TODO-RESULTS: date, browsers, size of the window, look and quality. Nothing below is measured yet.
+
+| Check | Result |
+| --- | --- |
+| Game tests, `npm test` | TODO-RESULTS |
+| Collapse replay, `check:collapse`, `check:walkers`, `stress` | TODO-RESULTS |
+| Play test in Firefox | TODO-RESULTS |
+| Play test in Chrome | TODO-RESULTS |
+| Frame rate against 0.12.0 in Firefox, in turns | TODO-RESULTS (street, collapse, aftermath, meteor, street collapse) |
+| Graphics card per picture and triangles in a street view | TODO-RESULTS |
+| Loading: menu, first playable picture | TODO-RESULTS (0.12.0: first playable picture after 2.9 s in Firefox and 2.5 s in Chrome) |
+| Size of `Faultline.html` | TODO-RESULTS (0.12.0: 28.8 MB) |
+| Memory at the start, before and after a restart | TODO-RESULTS |
+
 ## Results of 0.12.0
 
-The [recorded measurements](reports/Faultline-0.12.0.json) cover the portable game on the Ryzen 5 7600 and Radeon RX 7800 XT, with four physical cores available to the tests. Both browsers passed 34 of 34 checks at 1879 × 922 in Clear daylight with Auto quality. Neither reported a page, console or WebGL error. Firefox reported 13 distinct warnings, mostly texture initialization and filtering. Chrome logged an audio autoplay warning.
+The [recorded measurements](reports/Faultline-0.12.0.json) cover the portable game on the Ryzen 5 7600 and Radeon RX 7800 XT, with four physical cores for the tests, at 1879 × 922 in Clear daylight with Auto quality. Both browsers passed 34 of 34 checks without a page, console or WebGL error.
 
 | Browser and build | Idle FPS | Tower collapse | Aftermath | Meteor | Street collapse | Heap at start / before restart / after restart |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -197,15 +273,13 @@ The [recorded measurements](reports/Faultline-0.12.0.json) cover the portable ga
 | Chrome 159, 0.11.1 | 60 | 52 | 57 | 54 | 47 | 182 / 204 / 233 MB |
 | Chrome 159, 0.12.0 | 60 | 56 | 60 | 56 | 50 | 180 / 207 / 234 MB |
 
-These are individual play sessions. Damage varied even on the same route. Firefox lost 29 floors in the first collapse on 0.11.1 and 13 on 0.12.0. Its later street collapse took 25 floors in both runs and slowed from 50 to 39 FPS. The game reached the first playable frame in 2.9 s in Firefox and 2.5 s in Chrome.
+These are single runs, and the damage differed between them. The first playable picture came after 2.9 s in Firefox and 2.5 s in Chrome.
 
-- **Memory.** The one-frame test in `tools/sim/restart.mjs` closes Dynamo Flats while part of the shore is still loading. After four collections the Node heap was 177 MiB on 0.11.1 and 49 MiB on 0.12.0. Seven of the 25 watched objects survived on 0.11.1 and none survived on 0.12.0. This test isolates retained references. In Chrome, four successive restarts without combat left about 189 MiB of JavaScript heap and 786–788 MiB of resident renderer memory in both versions.
-- **Cars.** With 420 car models in a seeded test scene, 160 measured frames and shadows on alternate frames, interpolated poses allocated fell from 420 to 174. Median CPU time for that part of drawing dropped from 0.375 to 0.224 ms with identical sampled rendering buffers.
-- **Firefox tour.** All six targeted chapters passed. Settings changed on both menus and survived a restart. Holding X tracked a helicopter through 44 frames of incoming fire. A new press selected the first missile due to arrive, 598 m away behind the camera. The helicopter took off undamaged, fired both weapons, flew 981 m and landed at full health. The jet took off after 105 m, hit with the cannon and dropped three bombs. The tank drove 60 m and hit a building. The cutter cast off and fired seven shells.
-- **Automated checks.** The three groups covered 2,647 tests in 346 files. Three tests needed updated setups for a closing missile, flood drainage and a hull collision. All 27 checks in those files passed on rerun. The other 61 browser-tool and helper checks passed separately.
-- **City simulation.** All 24 collapse trials passed. All 1,040 walkers travelled at least 10 m in a minute. All 702 vehicles with drivers moved during the test.
-- **Collapse replay.** Changing just the cutter berth back to the south quay reproduced the 0.11.0 baseline exactly. At Fort Calder the same two shots led to 53 impacts on seven neighboring buildings, including 11 breaks by slabs and three by smaller fragments. Both versions lost 33 floors. The highest rise was 2.32 m and the peak upward speed was 5.11 m/s, within the 4 m and 8 m/s limits. The new baseline uses the Fort Calder berth.
-- **Five-minute stress test.** Six stars, all four bridges closed and scored once, 54 craters, 120 ruins and at most 195 live pieces of rubble. The simulation process ended at 784 MiB resident memory compared with 717 MiB on 0.11.1. The damage sequences differed. This measures a city under sustained attack, separately from the cleanup check above.
+- **Tests.** 2,647 game tests in 346 files and 61 checks of the browser tools passed. Three tests needed a new setup first.
+- **Firefox tour.** All six chapters about the new features passed: difficulty, missile, helicopter, jet, tank, ship.
+- **Simulation.** All 24 collapse trials passed, all 1,040 walkers went at least 10 m in a minute and all 702 vehicles with drivers drove. The five-minute stress test closed and scored all four bridges once and ended at 784 MiB of memory.
+- **Collapse replay.** The new berth of the cutter at Fort Calder changed the replay, so its baseline was recorded again: 53 impacts on seven buildings and 33 lost floors.
+- **Memory.** `tools/sim/restart.mjs` found none of 25 watched objects after a restart, against seven in 0.11.1.
 
 ## Results of 0.11.1
 
@@ -291,7 +365,20 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 
 ## Known weak spots
 
-**At the 0.12.0 handoff.** The Firefox street collapse dropped from 50 to 39 FPS in one comparison. Other phases varied. Repeat comparable runs before drawing a conclusion. The isolated restart check retained zero of 25 watched objects. The [release results](#results-of-0120) distinguish that test from real browser memory and sustained destruction.
+**At the 0.13.0 handoff.**
+
+- **Switch between far and near models.** Vehicles and other things that move have one fixed distance for it, with no margin (`closeTo()` in `render-scene.js`). Whoever stands right at that distance can see a model flicker between the two. Street furniture and members of steel structures have a margin of 2 m.
+- **Collapse replay.** Its baseline was recorded again. The sightseeing boat, the tug, its barge and three street carts got finer collision boxes, and all other boxes of the island are the same as in 0.12.0. More boxes change the order in which the physics works, and a collapse magnifies that. The replay is one sample of a chaotic event, so compare averages when it differs. With one to eight spare boxes far outside the city, five runs of each version gave 57.0 and 57.4 impacts and 33.6 and 33.4 lost floors for 0.12.0 and 0.13.0.
+- **Old graphics cards.** The picture atlas of the people is 5120 pixels wide. Very old cards stop at 4096 and refuse it.
+- **Landing craft.** Its close-ups are the dearest of all, 228,000 triangles for one craft.
+- **Do not bake `cabin` or `docks` again** before their generators are repaired. `cabin-people.mjs` reads `people.bin` as if it were not packed, which garbles the faces of the drivers. A new `docks.bin` loses the numbers on the containers.
+- **Tests.** The budget checks in `test/apc-model.test.js` can never fail. They add up a field that the list of models does not have, so the sum is always 0.
+- **Memory.** Firefox keeps more memory with every restart, as in 0.12.0: 146 MB at the start and 417 MB after six. Chrome stays at about 180 MB.
+- **Boats.** The lettering on the wheelhouse of the cutter has a dirty rim. A tyre chain covers part of the name on the bow of the tug. The side windows of the wheelhouse of the sightseeing boat stay dark at night, and tiny bright specks show under the edge of its sun deck from about 5 m. The yellow edge of the stone barge looks dashed from about 90 m.
+- **Damage.** Broken concrete on one column beside a shop looked dark green. Dented paint shows lines like those of a jigsaw (`vehicles.js`), and the roof and doors of a crushed car stay smooth.
+- **Shops.** The windows beside a street door change at 12 m.
+
+**From 0.12.0.** The street collapse in Firefox ran at 39 FPS instead of 50 in one comparison. Repeat comparable runs before drawing a conclusion.
 
 The lists below are historical observations for future investigation. Reproduce them on the current build before treating them as bugs. Offscreen car interpolation, cleanup of vehicle references, rain rendering and helicopter takeoff all changed in [0.12.0](#what-changed-since-0111).
 

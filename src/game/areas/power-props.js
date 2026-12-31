@@ -1,5 +1,6 @@
 import {vec,part,placed,rot,ID,TAU,MAT as M} from '../common.js'
 import {galvanised} from './power-yard.js'
+import {piece} from './power-models.js'
 import {solarTable,SOLAR} from './power-machines.js'
 
 // The loose things in the yards of Dynamo Flats: fences, cable drums, spare
@@ -11,9 +12,7 @@ export const FENCE=7.8          // metres of one panel
 // A panel of the fence around the high voltage, with three wires on top.
 function fencePanel(sign){
   const parts=[part(0,1.15,0,FENCE,2.1,.04,0x8d9698,M.LOUVER,ID,'box',FENCE_MESH)]
-  for(const x of [-FENCE/2+.05,0,FENCE/2-.05])parts.push(part(x,1.3,0,.09,2.6,.09,galvanised,M.METAL))
-  for(const y of [.12,2.22])parts.push(part(0,y,0,FENCE,.06,.06,galvanised,M.METAL))
-  for(const y of [2.36,2.5,2.62])parts.push({...part(0,y,0,FENCE,.02,.02,0x767e80,M.METAL),cosmetic:true})
+  parts.push(piece('pwFence',galvanised))
   if(sign)parts.push(...placed(sign,vec(-FENCE/4,1.45,.06)))
   return parts
 }

@@ -1,14 +1,15 @@
 import {vec,rot,part,placed,link,quat,ID,TAU,MAT as M} from '../common.js'
 import {basket} from '../northbank-parks.js'
 import {timberHouse} from './hills-houses.js'
-import {QUARTER,WHITE,STONE,IRON,fine,box,member,slope,turnSlope} from './hills-carpentry.js'
+import {QUARTER,WHITE,STONE,box,member} from './hills-carpentry.js'
 import {PICKET} from './hills-shapes.js'
+import {FAR_PLANT} from '../greens.js'
 
 // A plot of Fernhill: the house, its drive and path, and the garden around it.
 // Its own frame starts at the kerb: u runs along the street, v away from it.
 export const PAVEMENT=4.6         // from the kerb to the front gardens, see ground.js
 export const FLOOR=.22            // height of the pavement
-const SLAB=0xb7b1a5,DECK=0x9b7c58,SOIL=0x54402e
+const SLAB=0xb7b1a5,DECK=0x9b7c58
 const LEAVES=[0x51673e,0x5d7343,0x6b7a44,0x48603d]
 
 export class Plot{
@@ -48,77 +49,58 @@ function run(plot,from,to,unit,make,side=null,v=0){
     make(side===null?t:side,side===null?v:t,long/n,side===null?0:TAU/4)
   }
 }
-export function picket(plot,from,to,{v,side=null}){
+// The gate to the path hangs on the fence that begins behind it, wide open.
+const GATE={w:1.6,h:1,d:.1},OPEN=1.79
+const gateAt=(x,z=.03)=>part(x+Math.cos(OPEN)*GATE.w/2,GATE.h/2,z-Math.sin(OPEN)*GATE.w/2,GATE.w,GATE.h,GATE.d,WHITE,M.PLAIN,rot(0,OPEN),'hillGate')
+export function picket(plot,from,to,{v,side=null,gate=null}){
   run(plot,from,to,12,(u,w,long,turn)=>{
     const n=Math.max(1,Math.round(long/PICKET.w)),s=long/n
     const parts=Array.from({length:n},(_,i)=>part((i+.5)*s-long/2,PICKET.h/2,0,s,PICKET.h,PICKET.d,WHITE,M.PLAIN,ID,'pickets'))
+    if(gate!==null&&Math.abs(u-long/2-gate)<.05)parts.push(gateAt(-long/2))
     plot.prop('fence',u,w,vec(long-.05,PICKET.h,.1),parts,.011*long,{turn})
   },side,v)
 }
 export function boards(plot,from,to,{v,side=null,color=0x8d7355}){
-  run(plot,from,to,9,(u,w,long,turn)=>{
-    const parts=[part(0,.93,0,long-.04,1.62,.035,color,M.WOOD),part(0,.42,-.05,long,.09,.05,color,M.WOOD),part(0,1.45,-.05,long,.09,.05,color,M.WOOD)]
-    for(const s of [-1,0,1])parts.push(part(s*(long/2-.06),.92,-.06,.1,1.84,.1,color,M.WOOD))
-    plot.prop('fence',u,w,vec(long-.05,1.8,.14),parts,.022*long,{turn})
-  },side,v)
+  run(plot,from,to,9,(u,w,long,turn)=>plot.prop('fence',u,w,vec(long-.05,1.8,.14),[part(0,.92,0,long,1.84,.15,color,M.WOOD,ID,'hillPlanks')],.022*long,{turn}),side,v)
 }
-export function hedge(plot,from,to,{v,side=null,high=1.1}){
+const TURNED=rot(0,Math.PI)
+export function hedge(plot,from,to,{v,side=null,high=1.1,gate=null}){
   run(plot,from,to,15,(u,w,long,turn)=>{
     const n=Math.max(3,Math.round(long/.95)),s=long/n
-    const parts=[part(0,high*.36,0,long*.96,high*.6,.5,0x3c4a2c,M.BARK)]
-    for(let i=0;i<n;i++){
-      const seed=.5+Math.abs(Math.sin(plot.x+u*3.1+i*1.35+w))*2.2
-      parts.push(part((i+.5-n/2)*s,high*.55,0,s*1.5,high*1.12,.95/(s*1.5),LEAVES[(i+Math.floor(seed*2))%4],M.TREE,rot(-1.36,i%2?Math.PI:0,(seed-1.6)*.14),'leaf',seed))
-    }
+    const parts=[part(0,high*.42,0,long*.96,high*.5,.34,0x3c4a2c,M.BARK)]
+    if(gate!==null&&Math.abs(u-long/2-gate)<.05)parts.push(gateAt(-long/2),part(-long/2,.55,.03,.11,1.1,.11,WHITE))
+    for(let i=0;i<n;i++)parts.push(part((i+.5-n/2)*s,high*.5,0,s,high,.72,LEAVES[(i*3+Math.floor(Math.abs(u+w)))%4],M.GRASS,i%2?TURNED:ID,'hedgerow',FAR_PLANT))
     plot.prop('hedge',u,w,vec(long-.1,high,.7),parts,.03*long,{turn})
   },side,v)
 }
 
 // ---- what stands in a garden ----
 export function letterBox(plot,u,color=0x33424d){
-  plot.prop('mailbox',u,Math.min(1.05,plot.walk-.5),vec(.24,1.2,.5),[
-    part(0,.5,0,.1,1,.1,WHITE,M.WOOD),part(0,1.07,0,.21,.2,.48,color,M.METAL),
-    part(0,1.17,0,.21,.21,.48,color,M.METAL,rot(TAU/4),'drum')
-  ],.018,{detail:[part(.125,1.2,.1,.02,.2,.05,0xb93a2a),part(0,1.1,-.245,.17,.17,.01,0xd8d3c6)]})
+  plot.prop('mailbox',u,Math.min(1.05,plot.walk-.5),vec(.24,1.2,.5),[part(0,.6,0,.24,1.2,.5,color,M.METAL,ID,'hillMail')],.018)
 }
 // A frame for swings: two leaning pairs of legs, a bar, two seats on chains.
 export function swings(plot,u,v,turn=0,color=0xb9472f){
-  const parts=[link(vec(-1.7,2.2,0),vec(1.7,2.2,0),.08,color,M.METAL)],detail=[]
-  for(const s of [-1,1])for(const t of [-1,1])parts.push(link(vec(s*1.65,2.2,0),vec(s*1.85,0,t*.95),.07,color,M.METAL))
-  for(const s of [-1,1]){
-    parts.push(part(s*.75,.5,0,.46,.05,.2,0x2c3336))
-    for(const t of [-1,1])detail.push(link(vec(s*.75+t*.2,.5,0),vec(s*.75+t*.2,2.18,0),.018,0x8f979b,M.METAL))
-  }
-  plot.prop('swing',u,v,vec(3.7,2.24,1.9),parts,.07,{turn,detail,hulls:[box(-1.72,1.1,0,.2,2.2,1.5),box(1.72,1.1,0,.2,2.2,1.5),box(0,2.2,0,3.4,.1,.1)]})
+  plot.prop('swing',u,v,vec(3.7,2.24,1.9),[part(0,1.12,0,3.7,2.24,1.9,color,M.METAL,ID,'hillSwings')],.07,
+    {turn,hulls:[box(-1.72,1.1,0,.2,2.2,1.5),box(1.72,1.1,0,.2,2.2,1.5),box(0,2.2,0,3.4,.1,.1)]})
 }
 export function trampoline(plot,u,v){
-  const parts=[part(0,.86,0,3.5,.08,3.5,0x20262a,M.PLAIN,ID,'drum'),part(0,.88,0,3.85,.07,3.85,0x2f6fa8,M.PLAIN,ID,'barrel')],detail=[]
-  parts.push(part(0,.925,0,3.1,.03,3.1,0x15191c,M.PLAIN,ID,'drum'))
-  for(let i=0;i<6;i++){
-    const a=i/6*TAU,x=Math.sin(a)*1.78,z=Math.cos(a)*1.78,b=a+TAU/6,X=Math.sin(b)*1.78,Z=Math.cos(b)*1.78
-    parts.push(link(vec(x,0,z),vec(x,2.55,z),.06,0x59646a,M.METAL))
-    detail.push(link(vec(x,2.5,z),vec(X,2.5,Z),.03,0x2f6fa8,M.METAL),link(vec(x,1.7,z),vec(X,1.7,Z),.015,0x33383b),link(vec(x,1.25,z),vec(X,1.25,Z),.015,0x33383b))
-  }
-  plot.prop('trampoline',u,v,vec(3.7,2.55,3.7),parts,.085,{detail,hulls:[box(0,.86,0,3.4,.16,3.4),box(-1.7,1.2,0,.1,2.4,.1),box(1.7,1.2,0,.1,2.4,.1),box(0,1.2,-1.7,.1,2.4,.1),box(0,1.2,1.7,.1,2.4,.1)]})
+  plot.prop('trampoline',u,v,vec(3.7,2.55,3.7),[part(0,1.275,0,3.7,2.55,3.7,0x2f6fa8,M.PLAIN,ID,'hillTramp')],.085,
+    {hulls:[box(0,.86,0,3.4,.16,3.4),box(-1.7,1.2,0,.1,2.4,.1),box(1.7,1.2,0,.1,2.4,.1),box(0,1.2,-1.7,.1,2.4,.1),box(0,1.2,1.7,.1,2.4,.1)]})
 }
 export function lounger(plot,u,v,turn,color){
-  plot.prop('lounger',u,v,vec(.7,.72,1.9),[part(0,.3,.25,.64,.07,1.3,color),part(0,.5,-.62,.64,.07,.75,color,M.PLAIN,rot(-.75)),
-    part(0,.14,.25,.5,.28,1.1,WHITE,M.PLAIN)],.012,{turn})
+  plot.prop('lounger',u,v,vec(.7,.72,1.9),[part(0,.36,0,.7,.72,1.9,color,M.PLAIN,ID,'hillLounger')],.012,{turn})
 }
 // A table with benches and a parasol over it.
 export function dining(plot,u,v,color){
-  const parts=[part(0,.74,0,1.5,.06,.9,DECK,M.WOOD),part(0,.37,0,.09,.74,.6,DECK,M.WOOD),part(0,1.4,0,.05,2.7,.05,WHITE,M.METAL,ID,'rod'),
-    part(0,2.55,0,2.9,.5,2.9,color,M.PLAIN,ID,'spire')]
-  for(const s of [-1,1])parts.push(part(0,.44,s*.78,1.5,.05,.3,DECK,M.WOOD),part(0,.22,s*.78,1.1,.44,.07,DECK,M.WOOD))
-  plot.prop('picnic',u,v,vec(1.6,2.8,1.9),parts,.075,{hulls:[box(0,.4,0,1.5,.8,1.8),box(0,2.5,0,1.8,.4,1.8),box(0,1.6,0,.1,1.6,.1)]})
+  plot.prop('picnic',u,v,vec(1.6,2.8,1.9),[part(0,1.4,0,1.6,2.8,1.9,color,M.PLAIN,ID,'hillPicnic')],.075,
+    {hulls:[box(0,.4,0,1.5,.8,1.8),box(0,2.5,0,1.8,.4,1.8),box(0,1.6,0,.1,1.6,.1)]})
 }
 export function hoop(plot,u,v,turn){
   const [x,z]=plot.at(u,v)
   basket((kind,px,pz,size,parts,q,detail)=>plot.kit.prop(kind,px,pz,size,parts,q,detail),x,z,quat().multiplyQuaternions(plot.q,rot(0,turn)))
 }
 export function gnome(plot,u,v){
-  plot.prop('gnome',u,v,vec(.2,.5,.2),[part(0,.16,0,.2,.32,.2,0x2f5f9a,M.PLAIN,ID,'drum'),part(0,.32,.02,.17,.17,.17,0xd9a98a,M.PLAIN,ID,'ball'),
-    part(0,.46,0,.18,.24,.18,0xb4322a,M.PLAIN,ID,'cone')],.009)
+  plot.prop('gnome',u,v,vec(.2,.5,.2),[part(0,.25,0,.2,.5,.2,0x2f5f9a,M.PLAIN,ID,'hillGnome')],.009)
 }
 
 // Water between four strips of stone. The material makes the ripples.
@@ -132,28 +114,18 @@ export function pool(plot,u,v,w=7,d=3.6){
   }
   plot.lay([part(w/2-.5,.5,-d/2-.1,.05,.9,.05,0xd5d8d9,M.METAL,ID,'rod'),part(w/2-1.05,.5,-d/2-.1,.05,.9,.05,0xd5d8d9,M.METAL,ID,'rod'),
     link(vec(w/2-.5,.93,-d/2-.1),vec(w/2-1.05,.93,-d/2-.1),.04,0xd5d8d9,M.METAL)],u,v)
-plot.lay([part(-w/2-.3,.3,0,1.7,.07,.44,0xe9e6dc),part(-w/2-.8,.14,0,.4,.26,.4,0x9fb2ba,M.METAL)],u,v)
+  plot.lay([part(-w/2-.3,.3,0,1.7,.07,.44,0xe9e6dc),part(-w/2-.8,.14,0,.4,.26,.4,0x9fb2ba,M.METAL)],u,v)
 }
 // Beds of vegetables between boards.
 export function beds(plot,u,v,n=1){
-  for(let i=0;i<n;i++){
-    const parts=[part(0,.13,0,1.2,.26,3.2,DECK,M.WOOD),part(0,.25,0,1.06,.05,3.06,SOIL,M.BARK)]
-    for(let k=0;k<5;k++)parts.push(part(0,.42,(k-2)*.6,.9,.36,.62,LEAVES[(k+i)%4],M.TREE,rot(-1.3,k,0),'leaf',.7+k*.3))
-    plot.prop('planter',u+(i-(n-1)/2)*1.75,v,vec(1.2,.5,3.2),parts,.5)
-  }
+  for(let i=0;i<n;i++)plot.prop('planter',u+(i-(n-1)/2)*1.75,v,vec(1.2,.5,3.2),[part(0,.25,0,1.2,.5,3.2,DECK,M.WOOD,ID,'hillBed')],.5)
 }
 
 // ---- parts of a plot that belong to the structure of its house ----
 // A shed in the frame of the house. It stands and falls on its own.
 export function shed(x,z,k=0,color=0x7b8f86){
-  const w=2.6,d=2.1,h=1.95,rise=.7,look={roof:0x54504b,trim:WHITE,ridge:0x54504b}
-  const parts=[part(0,h/2,0,w,h,d,color,M.LOUVER)],hulls=[box(0,h/2,0,w,h,d)]
-  for(const s of [-1,1])parts.push(part(s*(w/2-.03),h+rise/2,0,.06,rise,d,color,M.LOUVER,QUARTER[1],'gable'))
-  parts[1].s.set(d,rise,.06);parts[2].s.set(d,rise,.06)
-  parts.push(part(-.3,.92,d/2+.02,.95,1.75,.05,WHITE,M.WOOD),part(.75,1.2,d/2+.02,.55,.5,.05,0x6f8791,M.GLASS),fine(part(.05,.95,d/2+.06,.05,.14,.05,IRON,M.METAL)))
-  for(const t of [0,2])parts.push(...turnSlope(slope({x0:-w/2-.2,x1:w/2+.2,eaveY:h-.2,eaveZ:d/2+.28,ridgeY:h+rise,look,cap:!t,rafters:false,gutter:false,thick:.06}),t).parts)
-  hulls.push(box(0,h+rise*.4,0,w,rise*.8,d*.6))
-  const q=QUARTER[k&3],to=vec(x,0,z)
+  const w=2.6,d=2.1,h=1.95,rise=.7,q=QUARTER[k&3],to=vec(x,0,z)
+  const parts=[part(0,h/2,0,w,h,d,color,M.LOUVER,ID,'hillShed')],hulls=[box(0,h/2,0,w,h,d),box(0,h+rise*.4,0,w,rise*.8,d*.6)]
   return member('shed',placed(parts,to,q),.34,hulls.map(a=>({p:a.p.applyQuaternion(q).add(to),s:a.s,q})),[],{hp:38})
 }
 // A round pool of sheet steel that stands on the lawn. Holed, it floods it.
@@ -191,7 +163,7 @@ export function homestead(plot,{form,color,mirror=0,u=0,back=8.4,shed:shedAt=0,f
   const front=fence==='picket'?picket:fence==='hedge'?hedge:null
   if(front){
     let start=-edge+.3
-    for(const [a,b] of [...gaps,[edge-.3,edge]]){front(plot,start,a,{v:line});start=b}
+    for(const [a,b] of [...gaps,[edge-.3,edge]]){front(plot,start,a,{v:line,gate:gate+.9});start=b}
   }
   return {x,z,u,v,W,D,drive,hand,edge,gate}
 }

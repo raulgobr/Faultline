@@ -128,6 +128,7 @@ test('One draw after the other needs nothing but its first row and its mesh',()=
   const {gl,renderer,crowd,picture}=street({people:mixed()})
   for(let i=0;i<40;i++)crowd.add(vec(i%15*.8-5,.02,14-(i/15|0)*2))
   picture()
+  renderer.nextShadow=-1 // both maps in one picture
   const before={...gl.calls},draws=picture()
   assert.ok(new Set(crowd.bodies.groups.slice(0,crowd.bodies.used).map(g=>g.model)).size>2,'several models')
   assert.ok(draws.every(d=>d.reads.some(([u])=>u.name==='restPose')))

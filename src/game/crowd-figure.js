@@ -11,10 +11,16 @@ import {umbrellaFor} from './weather-people.js'
 // Everything the street crowd shows: which people are in view, at which level
 // of detail and in which pose. The simulation in crowd.js never reads this.
 const bands=[
-  {full:6.5,medium:19,far:80},
-  {full:9,medium:30,far:113},
-  {full:12,medium:40,far:158}
+  {close:4,full:6.5,medium:19,far:80},
+  {close:6,full:9,medium:30,far:113},
+  {close:9,full:12,medium:40,far:158}
 ]
+// The close-up is for the nearest people only, and takes this many seconds to
+// come and go.
+const CLOSE_UPS=14,TURNOVER=.22
+// Beyond `medium` a simple pose will do, but the farthest mesh has a pointed
+// head. It waits until a head is only a few pixels wide.
+const PLAIN=1.6
 const forward=vec(),right=vec(),up=vec(),shift=vec()
 const still={alpha:1}
 // A separate pool leaves the last displayed frame untouched.
@@ -71,25 +77,91 @@ function level(figure,d2,full,medium,zoom=1){
   return figure.lod=d2<near*near?0:d2<mid*mid?1:2
 }
 
-// People as smooth bodies, one run per model and level of detail. `queue`
-// holds the people of each run while the crowd is looked through.
-const queue=[]
-function queued(library,person,lod){
-  const {style}=person,role=person.occupation??person.role
-  const i=library.choose(outfit(style,role),role,style)*3+lod
-  ;(queue[i]??=[]).push(person)
+// Everybody in this picture with their level, one after the other.
+const seen=[]
+function visible(person,lod){
+  seen.push(person,lod)
+  if(!lod&&person.figure)nearest.push(person)
+}
+// The nearest people show their close-up. Whoever comes near or goes away is
+// for a moment drawn as both, so that nobody sees one mesh replace the other.
+const nearest=[]
+const byGap=(a,b)=>a.figure.gap-b.figure.gap
+function approach(crowd,limit,dt){
+  nearest.sort(byGap)
+  const {serial}=crowd.bodies,step=dt/TURNOVER
+  let left=CLOSE_UPS
+  for(const {figure:f} of nearest){
+    const reach=f.near>0?limit*1.1:limit,want=f.gap<reach*reach&&left-->0?1:0
+    // Whoever was not in the last picture appears at once as they should be.
+    f.near=f.serial!==serial?want:want?Math.min(1,f.near+step):Math.max(0,f.near-step)
+  }
+  nearest.length=0
+}
+// Two people with one face catch the eye when they stand together. Whoever
+// comes into view for the first time takes a body that nobody near by has, and
+// so does a double who was out of sight for so many seconds that no one
+// remembers the face.
+const APART=16,DOUBLE=2.6,FORGOTTEN=12
+const worn=new Map()
+const isStranger=(a,time)=>a.role==='civilian'&&time-(a.figure?.shown??time)>FORGOTTEN&&
+  !a.dead&&!a.ragdoll&&!a.injury&&!a.carried&&!a.escort&&!(a.down>0)
+function around(library,person){
+  worn.clear()
+  for(let i=0;i<seen.length;i+=2){
+    const {p,style}=seen[i],look=style?.outfit
+    if(seen[i]===person||look?.library!==library)continue
+    const gap=p.distanceTo(person.p)
+    if(gap<APART)worn.set(look.body,Math.min(6,(worn.get(look.body)??0)+DOUBLE*(1-.6*gap/APART)))
+  }
+  return worn
+}
+function bodyOf(library,person,time){
+  const {style,figure}=person,role=person.occupation??person.role,look=outfit(style,role)
+  const isNew=look.library!==library
+  if(isNew||isStranger(person,time)){
+    const others=around(library,person)
+    if(!isNew&&others.has(look.body))look.library=null
+    library.choose(look,role,style,others)
+  }
+  if(figure)figure.shown=time
+  return look.body
+}
+// People as smooth bodies, one run per model and level of detail: the
+// close-up, then the three levels. `queue` holds the people of each run while
+// the crowd is looked through.
+const queue=[],RUNS=4
+function queued(library,person,lod,plain,time){
+  const i=bodyOf(library,person,time),{figure:f}=person,near=lod?0:f?.near??0
+  if(near&&library.models[i].close){
+    (queue[i*RUNS]??=[]).push(person)
+    if(near===1)return
+  }
+  let mesh=lod
+  if(f){
+    const reach=f.mesh===1?plain*1.1:plain
+    f.lod=lod
+    f.mesh=mesh=lod===2&&f.gap<reach*reach?1:lod
+  }
+  ;(queue[i*RUNS+1+mesh]??=[]).push(person)
 }
 function drawBodies(crowd,view,field){
-  const {rig,bodies}=crowd
-  // After a cut nobody goes on with the pose of the last picture.
-  if(view.resetMotion)bodies.serial++
+  const {rig,bodies}=crowd,{models}=view.people
   bodies.begin(view.people,crowd.time)
   rig.bodies=bodies
   for(let i=0;i<queue.length;i++){
-    const list=queue[i],lod=i%3
+    const list=queue[i],run=i%RUNS,lod=Math.max(0,run-1),model=(i-run)/RUNS
     if(!list?.length)continue
-    bodies.group((i-lod)/3,lod)
-    for(const person of list)rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field,rig.waits(person,lod)))
+    bodies.group(model,lod,!run)
+    for(const person of list){
+      const f=person.figure
+      // The second mesh of somebody who changes between the two.
+      if(run===1&&f?.near>0&&models[model].close&&f.serial===bodies.serial)bodies.echo(person,(person.coverage??1)*f.near,-f.near)
+      else{
+        const pose=run>1?f?.lod??lod:lod
+        rig.draw(person,pose,displayWalk(person,view,crowd.dt,pose,field,rig.waits(person,pose)))
+      }
+    }
     list.length=0
   }
   rig.bodies=null
@@ -107,6 +179,8 @@ export function drawCrowd(crowd,view){
   const horizontal=vertical*(view.aspect||globalThis.innerWidth/globalThis.innerHeight||16/9)
   // A narrow lens brings people closer, so detail follows their size on screen.
   const zoom=Math.min(3,.7265/vertical),full=bands[detail].full*zoom,medium=bands[detail].medium*zoom
+  // After a cut nobody goes on with the pose of the last picture.
+  if(library&&view.resetMotion)crowd.bodies.serial++
   clock.time=crowd.time
   const dt=Math.min(.1,Math.max(0,crowd.time-(crowd.drawnAt??crowd.time)))||crowd.dt||0
   crowd.drawnAt=crowd.time
@@ -124,7 +198,7 @@ export function drawCrowd(crowd,view){
     if(d>144&&!person.jet&&occupants.sight.hidden(shift.x,shift.y+.87,shift.z,1.3,1.48,1.3))continue
     const lod=level(react(crowd,person,dt),d,full,medium,zoom)
     if(person.carried?.deck)ride(person.carried,view)
-    if(library)queued(library,person,lod)
+    if(library)visible(person,lod)
     else rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field))
     if(person.jet){
       rig.hose(person)
@@ -133,9 +207,15 @@ export function drawCrowd(crowd,view){
   }
   // The residents of open storeys bring a pose of their own.
   for(const {pose,lod} of tenantsInView(crowd,view,dt,forward)){
-    if(library)queued(library,pose,lod)
+    pose.figure.gap=pose.p.distanceToSquared(view.eye)/(zoom*zoom)
+    if(library)visible(pose,lod)
     else rig.draw(pose,lod)
   }
-  if(library)drawBodies(crowd,view,field)
+  if(library){
+    approach(crowd,bands[detail].close,dt)
+    for(let i=0;i<seen.length;i+=2)queued(library,seen[i],seen[i+1],medium*PLAIN,crowd.time)
+    seen.length=0
+    drawBodies(crowd,view,field)
+  }
   return rig.parts
 }

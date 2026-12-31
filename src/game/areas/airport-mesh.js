@@ -1,5 +1,6 @@
 import {vec,part,ID,TAU,MAT as M} from '../common.js'
 import {bounds,boxed,panel} from '../bake.js'
+import {richShapes} from './airport-rich.js'
 
 // The curved outlines of the airfield, modelled in metres once and drawn as
 // instances. Aircraft point to -Z with the ground at y=0. The hull of the
@@ -131,17 +132,28 @@ function stripe(zs){
   return out
 }
 
-// ---- wings, fins and engines ----
+// ---- wings and fins ----
+// Half of the thickness of a wing along its chord: round in front, sharp behind,
+// and as thick below as above, so that one panel turned over serves the other side.
+const bulge=c=>max(0,5*(.2969*sqrt(max(0,c))-.126*c-.3516*c*c+.2843*c**3-.1036*c**4))
 // Stations along the span: [x, front edge, chord, height of the middle, thickness].
+const stationAt=(stations,v)=>{
+  const i=min(stations.length-2,max(0,Math.floor(v))),k=v-i,t=stations[i+1]
+  return stations[i].map((c,j)=>c+(t[j]-c)*k)
+}
+// A point [along the span, up, along the flight] of a wing: metres from its root, share
+// of the chord, and which side.
+export function sweptAt(stations,x,c,side){
+  let i=0
+  while(i<stations.length-2&&x>stations[i+1][0])i++
+  const [,front,chord,y,thick]=stationAt(stations,i+(x-stations[i][0])/(stations[i+1][0]-stations[i][0]))
+  return [x,y+side*bulge(c)*thick,front+chord*c]
+}
 function aerofoil(stations,upright=false){
   const out=[],n=stations.length-1
   const at=(a,v)=>{
-    const i=min(n-1,max(0,Math.floor(v))),k=v-i,s=stations[i],t=stations[i+1]
-    const [x,front,chord,y,thick]=s.map((c,j)=>c+(t[j]-c)*k)
-    // Blunt in front, sharp behind, and as thick below as above, so that one
-    // panel turned upside down serves the other side.
-    const along=(1-cos(a))*.5,bulge=sqrt(along)*(1-along)*1.3
-    const up=sin(a)*bulge*thick+y
+    const [x,front,chord,y,thick]=stationAt(stations,v),along=(1-cos(a))*.5
+    const up=Math.sign(sin(a))*bulge(along)*thick+y
     const p=vec(x,up,front+chord*along)
     if(upright)p.set(up,x,p.z)
     return p
@@ -157,34 +169,10 @@ function aerofoil(stations,upright=false){
 // A swept wing in two lengths. Each comes loose by itself.
 export const JOINT=9.4,SPAN=17
 const kink=[JOINT,.13,3.58,0,.41]
-const root=[[1.2,-4.1,7.2,0,.92],[5.6,-1.75,4.6,0,.52],kink],tip=[kink,[SPAN,3.9,1.55,0,.18]]
-const finned=[[0,-3.1,5.9,0,.46],[1.1,-1.75,4.55,0,.4],[6.3,2.35,2.2,0,.22]]
+export const rootWing=[[1.2,-4.1,7.2,0,.92],[5.6,-1.75,4.6,0,.52],kink],tipWing=[kink,[SPAN,3.9,1.55,0,.18]]
+export const finned=[[0,-3.1,5.9,0,.46],[1.1,-1.75,4.55,0,.4],[6.3,2.35,2.2,0,.22]]
 // Ten metres of a straight wing for slow aircraft.
-const straight=[[0,-1.6,3.4,0,.46],[10,-1.15,2.45,0,.33]]
-
-// Rings of a turned body along the Z axis: [z, radius]. Going back towards the
-// front makes the inside of a lip.
-function turned(profile,sides=18,middle=null){
-  const out=[],at=(a,v)=>{
-    const i=min(profile.length-2,max(0,Math.floor(v))),k=v-i,[z0,r0]=profile[i],[z1,r1]=profile[i+1]
-    const r=r0+(r1-r0)*k,z=z0+(z1-z0)*k,y=middle?middle(z):0
-    return vec(cos(a)*r,y+sin(a)*r,z)
-  }
-  sheet(out,steps(0,TAU,sides),steps(0,profile.length-1,profile.length-1),at)
-  return out
-}
-const pod=()=>turned([[.62,.8],[.12,.83],[0,.92],[.12,1.01],[.8,1.09],[1.9,1.05],[3.1,.84],[3.12,.74],[2.7,.7]])
-// Twisted blades inside the lip of an engine, seen from the front.
-function fan(){
-  const out=[],n=20
-  for(let i=0;i<n;i++){
-    const at=(r,t,z)=>vec(cos(t)*r,sin(t)*r,z),t=i/n*TAU,w=.2
-    const c=[at(.2,t-.1,.1),at(.2,t+.14,-.04),at(.8,t+w,-.06),at(.8,t-w*.55,.12)]
-    panel(out,c,true)
-  }
-  return out
-}
-const plug=()=>turned([[0,.02],[.18,.3],[.55,.52],[1.1,.56],[1.7,.36],[2.2,.03]],14)
+export const straightWing=[[0,-1.6,3.4,0,.46],[10,-1.15,2.45,0,.33]]
 
 // ---- the small aircraft ----
 export const KITE={length:7.6}
@@ -289,18 +277,33 @@ const recipes={
   linerPanes:()=>windows(CUT[1],CUT[2],[-10.9]),
   linerPanesMid:()=>windows(CUT[2],CUT[3],[]),
   linerPanesRear:()=>windows(CUT[3],CUT[4],[9.9]),
-  linerRoot:()=>aerofoil(root),linerTip:()=>aerofoil(tip),linerFin:()=>aerofoil(finned,true),
-  linerPod:pod,linerPlug:plug,linerFan:fan,plankWing:()=>aerofoil(straight),
+  linerRoot:()=>aerofoil(rootWing),linerTip:()=>aerofoil(tipWing),linerFin:()=>aerofoil(finned,true),
+  plankWing:()=>aerofoil(straightWing),
   kiteBody,kiteGlass,
+  // The hall has a vault of its own, whose close-ups are in tools/models/terminal-hall.mjs.
+  hallRoof:()=>vault(),hallCeiling:()=>vault(),
   fieldVault:()=>vault(),fieldBarrel:()=>vault(.07),fieldLunette:lunette,fieldLookout:lookout,fieldDish:dish,
   sockA:()=>sock(0,SOCK.length*.2),sockB:()=>sock(SOCK.length*.2,SOCK.length*.4),sockC:()=>sock(SOCK.length*.4,SOCK.length*.6),
   sockD:()=>sock(SOCK.length*.6,SOCK.length*.8),sockE:()=>sock(SOCK.length*.8,SOCK.length)
+}
+// Models that come baked, see tools/models/airport.mjs, with the box that their parts
+// fill in metres: [middle, size]. Everything is where it stands on its own ground.
+export const BAKED={
+  linerTrack:[0,0,.1,.26,.42,2.5],linerKeel:[0,2.02,-.2,3.9,1.36,9.6],linerEngine:[0,.05,2.6,2.2,2.6,5.4],
+  linerGear:[-.1,1.25,0,1.5,2.5,1.2],linerNoseGear:[0,.98,-.1,.8,1.96,.9],
+  kiteStripe:[0,1.3,.45,1.2,.7,7.3],kiteGear:[0,.55,-1.05,2.5,1.1,3.9],kiteProp:[0,0,-.07,.3,1.96,.32],kiteStrut:[1.6,1.65,-.18,2.3,1.25,.25],
+  kiteWing:[2.7,0,.02,5.5,.2,1.6],kiteTies:[0,1.1,1.5,7.6,2.2,6.4],
+  hangarWall:[0,4.2,0,1,8.4,8],hangarRoof:[0,3,0,40.5,6,8],hangarRoofEnd:[0,3,0,40.5,6,8],hangarBack:[0,4.2,0,13.33,8.4,.8],hangarFront:[0,.5,0,39,2.6,.8],hangarDoor:[0,4,0,5,8,.6],
+  hangarBench:[.5,1.25,.9,5.8,2.5,1.2],hangarShelves:[.6,1.6,.9,6.2,3.2,1.2],hangarStores:[0,1.1,.9,7.8,2.2,1.6],hangarDock:[0,2,1.3,5,4.1,5.6],hangarStand:[0,1.5,-.2,2.4,2.9,6.2],
+  cargoEngine:[0,0,0,4,4,6],cargoFront:[0,3.2,-8.6,5,5,7.6],cargoRear:[0,3.2,8.1,5,5,6.6],cargoTube:[0,3.62,-8.25,3.9,4.02,7.5],cargoTail:[0,3.9,14.5,3.9,4.6,7],
+  cargoGear:[0,1,0,1.2,2,2.9],cargoHold:[0,2.18,10.25,3.1,2.7,7.8],cargoRamp:[0,.4,0,3.3,1,4.4],
+  shedDock:[0,4,0,11,8,.5],shedFront:[0,4,0,11,8,.6],shedRoof:[0,1.05,0,11.4,2.3,25.6],shedSide:[0,4,0,.5,8,23.6],stationGate:[0,2.75,0,5.7,5.5,.3],fieldLamp:[0,0,0,1,1,1]
 }
 let made
 // Every mesh with the box that it fills in metres.
 export function airportPieces(){
   if(made)return made
-  made={}
+  made=Object.fromEntries(Object.entries(BAKED).map(([name,[x,y,z,w,h,d]])=>[name,{box:{p:vec(x,y,z),s:vec(w,h,d)},mesh:null}]))
   for(const [name,recipe] of Object.entries(recipes)){
     const mesh=recipe(),box=bounds(mesh)
     // A sheet without depth still needs a size to be scaled by.
@@ -309,7 +312,9 @@ export function airportPieces(){
   }
   return made
 }
-export const airportShapes=()=>Object.fromEntries(Object.entries(airportPieces()).map(([name,{mesh}])=>[name,mesh]))
+export const airportShapes=()=>({
+  ...Object.fromEntries(Object.entries(airportPieces()).filter(([,a])=>a.mesh).map(([name,{mesh}])=>[name,mesh])),...richShapes()
+})
 
 // A baked shape at its own place, moved by (x,y,z) and scaled by k around the origin.
 export function piece(name,color,mat=M.CAB,{x=0,y=0,z=0,k=1,kx=k,ky=k,kz=k,q=ID}={}){

@@ -1,6 +1,5 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {vec,seeded} from '../src/game/common.js'
 import {CrowdRig} from '../src/game/crowd-model.js'
 import {BodyPool,ABOUT,FLOATS,memory} from '../src/game/crowd-bones.js'
@@ -8,11 +7,14 @@ import {Library} from '../src/render/people-model.js'
 import {wardrobe} from '../src/game/wardrobe.js'
 import {outfit} from '../src/game/crowd-outfit.js'
 import {bodyGLSL} from '../src/render/materials/people.js'
+import {fleshGLSL} from '../src/render/materials/people-skin.js'
+import {locksGLSL} from '../src/render/materials/people-hair.js'
+import {stuffGLSL} from '../src/render/materials/people-cloth.js'
+import {people as json,data} from './helpers/people-file.js'
 
 // The real people of the game, not the stand-in of the other skin tests.
-const asset=name=>readFileSync(new URL('../src/assets/'+name,import.meta.url))
-const json=JSON.parse(asset('people.json')),library=new Library(json,asset('people.bin'))
-const GREY=0x867c6f,OLDER=['retiree','pensioner'],SUITS=['consultant','manager']
+const library=new Library(json,data)
+const GREY=0x867c6f,OLDER=library.models.filter(m=>m.old).map(m=>m.name),SUITS=['consultant','manager','tailor']
 const colour=c=>parseInt(c.slice(1),16)
 const light=c=>(c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11
 // Seeds side by side begin alike, so these lie far apart.
@@ -78,11 +80,11 @@ test('A uniform keeps the colours that it was painted for, clothes of civilians 
 })
 
 test('Only skin mirrors as little as skin, because light and thermal mask tell it by that',()=>{
-  const parts=bodyGLSL.split(/^void /m).slice(1),found={}
+  const parts=(fleshGLSL+locksGLSL+stuffGLSL+bodyGLSL).split(/^void /m).slice(1),found={}
   for(const text of parts)for(const [,value] of text.matchAll(/s\.f0=(?:mix\()?([^;]+);/g))
     for(const n of value.match(/(?<![\w.])\.\d+/g)??[])(found[text.match(/^\w+/)[0]]??=[]).push(+n)
   assert.ok(found.fleshSurface.every(v=>v<.0313),'skin '+found.fleshSurface)
-  for(const name of ['locksSurface','clothSurface','leatherSurface','bodySurface'])
+  for(const name of ['locksSurface','clothSurface','leatherSurface','hardSurface','eyeSurface','bodySurface'])
     assert.ok(found[name].every(v=>v>.0315),name+' '+found[name])
   assert.ok(found.clothSurface.every(v=>v<.0357)&&found.leatherSurface.every(v=>v>.0357),'gear mirrors more than cloth')
 })

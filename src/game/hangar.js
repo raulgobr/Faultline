@@ -182,7 +182,8 @@ export function createHangar(arena,player){
       const {eye,moving,tracks}=scene,behind=view.resetMotion?0:(clamp(view.alpha??1,0,1)-1)/60
       for(const shot of shots){
         spot.copy(shot.p).addScaledVector(shot.v,behind)
-        if(scene.visible(spot.x-eye.x,spot.y-eye.y,spot.z-eye.z,2))moving.parts(shapeOf(shot),spot,shot.q,tracks.follow(shot,spot,shot.q)*TAG)
+        const near=scene.closeTo(spot.distanceToSquared(eye),2)?moving.close:moving
+        if(scene.visible(spot.x-eye.x,spot.y-eye.y,spot.z-eye.z,2))near.parts(shapeOf(shot),spot,shot.q,tracks.follow(shot,spot,shot.q)*TAG)
       }
     },
     event:kind=>lessons.heard(kind),

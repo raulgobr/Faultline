@@ -24,6 +24,7 @@ export class GroundPass{
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
     this.program.use().set('pass',frame.viewProj.elements).set('device',0).set('spill',0)
       .tex('gAlbedoMap',g.albedo).tex('gNormalMap',g.normal).tex('gDepthMap',g.depth)
+      .tex('turbulence',this.geometry.textures.turbulence)   // the grass of the shared vertex shader sways
     shadows.bind(this.program)
     this.geometry.draw(ground.shade)
     this.program.set('spill',1)

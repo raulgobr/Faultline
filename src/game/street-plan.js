@@ -122,8 +122,9 @@ function covers(city,side,rng){
     for(const s of [-1,1])flat.push(part(-16.02,.232,z+s*.47,1.1,.03,.9,0x666c6d,M.METAL),part(-15.62,.25,z+s*.12,.14,.02,.03,0x2a2f31,M.METAL))
     flat.push(part(-16.02,.228,z,1.2,.022,1.98,0x2f3436,M.METAL))
   }
-  if(rng()<.6)flat.push(part(-23.9-rng()*1.4,.012,(rng()*2-1)*14,.72,.026,.72,0x3a3e41,M.VENT,ID,'drum'))
-  if(rng()<.5)flat.push(part(-22.2,.011,(rng()*2-1)*14,.26,.024,.26,0x44494b,M.METAL,ID,'drum'))
+  // The ones in the road lie all but level with it, or tyres would hit them.
+  if(rng()<.6)flat.push(part(-23.9-rng()*1.4,.003,(rng()*2-1)*14,.72,.02,.72,0x3a3e41,M.VENT,ID,'drum'))
+  if(rng()<.5)flat.push(part(-22.2,.003,(rng()*2-1)*14,.26,.018,.26,0x44494b,M.METAL,ID,'drum'))
   city.fixed.push(...placed(flat,side.origin,side.q))
 }
 

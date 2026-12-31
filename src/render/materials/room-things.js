@@ -64,6 +64,8 @@ void screenSurface(inout Surface s,vec2 p,float kind,vec2 metres,float px){
 }
 void pictureSurface(inout Surface s,RoomFace f,float key){
   s.rough=.4;
+  // The corners of the sheet lie under its frame, see goodsSurface.
+  s.ao=max(cavity,.85)/max(cavity,.02);
   if(face.z<.5)return;
   vec2 e=f.half_-abs(f.m);
   float edge_=min(e.x,e.y);
@@ -340,13 +342,26 @@ void modelSurface(inout Surface s,RoomFace f,float key){
     float r=floor(uv.y*17.);
     vec3 tone=mix(base,stockHue(hash12(vec2(r,key)))*.35+.03,step(.45,hash12(vec2(r+3.,key))));
     weave(s,f,tone,r);
+  }else if(bit==B_COLOUR){
+    // Spines, packets and crockery: 32 colours, others in every room.
+    float r=floor(uv.y*32.),h=hash12(vec2(r,key+3.)),g=hash12(vec2(r+7.,key));
+    s.albedo=mix(stockHue(h)*.42+.03,vec3(.66,.63,.55)*(.12+.88*h),step(.68,g));
+    s.rough=.35+.35*g;
+  }else if(bit==B_PAPER){
+    // Lines of print with gaps between the words.
+    vec2 q=f.m/vec2(.0085,.0095);
+    float line=step(.5,fract(q.y))*step(.28,hash12(floor(q)+key));
+    s.albedo=vec3(.74,.73,.69)*(1.-.5*line*resolved(.0095,f.px));
+    s.rough=.85;
   }else{s.albedo=vec3(.02);if(powered)s.emit=vec3(1.,.5,.2)*.8;}
 }
+void goodsSurface(inout Surface s,RoomFace f,float kind,float variant);   // room-goods.js
 void roomSurface(inout Surface s){
   RoomFace f=roomFace();
   float kind=mod(seed,64.),variant=floor(seed/64.);
-  if(kind==R_WALL)roomWall(s,f);
-  else if(kind==R_MODEL)modelSurface(s,f,variant);
+  if(uv.x>=64.)goodsSurface(s,f,kind,variant);
+  else if(kind==R_WALL)roomWall(s,f);
+  else if(kind==R_MODEL||uv.x>=2.)modelSurface(s,f,kind==R_MODEL?variant:0.);
   else if(kind==R_SHELF)shelfSurface(s,f);
   else if(kind==R_CARPET)carpetSurface(s,f,variant);
   else if(kind==R_WOOD)plankSurface(s,f);

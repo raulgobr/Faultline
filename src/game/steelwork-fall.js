@@ -27,7 +27,9 @@ const spare=vec(),world=vec(),turn=quat()
 const toWorld=(s,p)=>p.clone().applyQuaternion(s.q).add(s.p)
 export const toFrame=(s,p)=>p.clone().sub(s.p).applyQuaternion(turn.copy(s.q).invert())
 const volume=s=>s.x*s.y*s.z
-const shades=a=>!flat(a)&&a.mat!==MAT.GLASS&&a.mat!==MAT.GLOW
+// The model of a whole thing is empty from afar and throws the shadow close by,
+// where the plain pieces behind it are not drawn.
+const shades=a=>a.whole||!flat(a)&&a.mat!==MAT.GLASS&&a.mat!==MAT.GLOW
 
 // Members that have no way to the ground any more. Two that only hold each other
 // up are not held.

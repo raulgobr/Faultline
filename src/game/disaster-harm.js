@@ -2,6 +2,7 @@ import {H,ID,MAT as M,SHOT_OUT,UP,clamp,vec} from './common.js'
 import {breakTile,weakestJoint} from './structure.js'
 import {breakMix} from './debris.js'
 import {shedRoof} from './roof-support.js'
+import {isTank} from './roof-looks.js'
 import {massOf} from './physics.js'
 
 // What an earthquake and a storm do to a building or to something in the
@@ -133,7 +134,7 @@ export function dropCornice(arena,b,way,push=2.4){
 }
 // A water tank tips over the edge that is nearest to it.
 export function dropTank(arena,b,push=5){
-  const tank=b.crown.find(a=>a.shape==='barrel'&&a.mat===M.WOOD)
+  const tank=b.crown.find(isTank)
   if(!tank)return null
   const gone=b.crown.filter(a=>a.tankAssembly||a===tank||a.shape==='cone'&&a.p.x===tank.p.x&&a.p.z===tank.p.z)
   b.crown=b.crown.filter(a=>!gone.includes(a))

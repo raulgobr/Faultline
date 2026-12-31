@@ -1,4 +1,5 @@
 import {ID,MAT as M,TAU,part,placed,rot,vec} from '../common.js'
+import {model} from './east-models.js'
 import {bare,cornice,doors,trimming,windows} from './oldtown-houses.js'
 
 // The two halls of the quarter that people come for: the theatre with its
@@ -59,11 +60,11 @@ export function dressCourthouse(kit,b){
     if(porch&&f<2){
       // Two columns per bay. A column is part of the bay behind it.
       for(const s of [-1,1]){
-        const shaft=part(s*1.3,2,3.6,.82-f*.06,4,.82-f*.06,trim,M.CONCRETE,ID,'drum')
+        const shaft=part(s*1.3,2,3.6,.82-f*.06,4,.82-f*.06,trim,M.CONCRETE,ID,'flutedShaft')
         shaft.pillar=true
         out.push(shaft)
-        if(!f)out.push(part(s*1.3,.24,3.6,1.12,.48,1.12,stone,M.CONCRETE))
-        else out.push(trimming(part(s*1.3,3.5,3.6,1.16,.3,1.16,stone,M.CONCRETE)))
+        if(!f)out.push(model('columnFoot',stone,M.CONCRETE,{at:vec(s*1.3,0,3.6)}))
+        else out.push(trimming(model('columnHead',stone,M.CONCRETE,{at:vec(s*1.3,3.5,3.6)})))
       }
       if(f===1)out.push(part(0,3.86,2.1,5.22,.5,4.3,stone,M.CONCRETE))
     }

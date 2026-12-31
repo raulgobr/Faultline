@@ -96,6 +96,7 @@ void burnFacade(inout Surface s,Site a){
   soot=clamp(max(soot,max(above,edge*own.y)*(.8+.5*grain)),0.,.985);
   vec3 room=s.emit;
   blacken(s,a.metres,soot);
+  if(a.close&&facadePiece!=PANE&&facadePiece!=OPENING)return;
   // Windows, one after another.
   float glass=share(p.x/span.x,(size.x-2.*l.frame)/span.x,hm.x/span.x)*share(p.y/span.y,(size.y-2.*l.frame)/span.y,a.h.y);
   vec2 key=vec2(a.bay*4.+floor(pane.x)+dot(a.along.xz,vec2(.31,.57)),a.level+11.);

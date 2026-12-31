@@ -1,5 +1,5 @@
 import {quat,vec} from './common.js'
-import {BARGE} from './boats.js'
+import {BARGE} from './tug-model.js'
 import {HULLS} from './hull-mesh.js'
 import {afloat,crafts,delist,enlist,hullBoxes} from './fleet-motion.js'
 import {advanceHull,createHelm,ordersNone} from './boat-handling.js'

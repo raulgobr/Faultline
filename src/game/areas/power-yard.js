@@ -1,5 +1,6 @@
 import {vec,part,placed,link,rot,ID,TAU,MAT as M} from '../common.js'
 import {PYLON,model} from './power-shapes.js'
+import {piece} from './power-models.js'
 
 // High voltage: transformers, the switchyard with its gantries, and pylons.
 export const galvanised=0x98a1a3
@@ -19,28 +20,16 @@ export function insulator(x,y,z,high,color=porcelain,q=ID,fat=1){
 
 // Oil behind steel, 5 m long. When the tank breaks, it burns and blows up.
 export function transformer(name,x,z,yaw=0){
-  const tank=[
-    part(0,.3,0,7.4,.6,4.6,concrete,M.CONCRETE),
-    part(0,2.2,0,4.6,3.2,2.3,grey,M.METAL,ID,'trim'),part(0,3.86,0,4.8,.16,2.5,dark,M.METAL),
-    part(-.5,5.1,-.75,3.3,.95,.95,grey,M.METAL,Z90,'drum'),
-    part(-1.6,4.35,-.75,.14,.9,.14,dark,M.METAL),part(.7,4.35,-.75,.14,.9,.14,dark,M.METAL),
-    part(2.62,1.7,1.4,.8,1.7,.55,0xc9b04a,M.METAL)
-  ]
-  tank[3].s.set(.95,3.3,.95)
-  for(const s of [-1,1]){
-    tank.push(part(s*2.95,2.05,0,.95,2.6,2.7,0x7d8985,M.LOUVER),part(s*2.95,3.45,0,1.05,.12,2.8,dark,M.METAL))
-    for(const d of [-.8,.8])tank.push(part(s*3.47,2.05,d,.95,.1,.95,0x3a4246,M.VENT,Z90,'drum'))
-  }
-  for(let i=-2;i<=2;i++)for(const s of [-1,1])tank.push(part(i*.92,2.2,s*1.19,.1,2.9,.12,dark,M.METAL))
+  const tank=[part(0,.3,0,7.4,.6,4.6,concrete,M.CONCRETE),piece('pwTrafo',grey)]
   const tops=[]
   for(let i=-1;i<=1;i++){
     const lean=rot(.2,0,-i*.2),foot=vec(i*1.35,3.9,.55),tip=vec(0,2.5,0).applyQuaternion(lean).add(foot)
-    tops.push(part(foot.x,4.05,foot.z,.5,.36,.5,dark,M.METAL,lean,'drum'),insulator(foot.x,foot.y+.1,foot.z,2.3,porcelain,lean,1.5),
-      part(tip.x,tip.y,tip.z,.3,.24,.3,alloy,M.METAL,lean,'drum'))
+    tops.push(piece('pwTurret',grey,{at:vec(foot.x,4.05,foot.z),q:lean}),insulator(foot.x,foot.y+.1,foot.z,2.3,porcelain,lean,1.5),
+      piece('pwCap',alloy,{at:tip,q:lean}))
     tops.push(insulator(i*.8,3.9,-.05-.3,.9,porcelain,ID,1.1))
   }
   return {name,category:'machine',role:'transformer',x,z,yaw,members:[
-    {id:'tank',parts:tank,hulls:[hull(0,2.1,0,6.9,3.9,2.7),hull(-.5,5.1,-.75,3.3,.95,.95)],mass:72,hp:46,on:[],fuel:9.5,burst:'gas'},
+    {id:'tank',parts:tank,hulls:[hull(0,2.1,0,6.9,3.9,2.7),hull(-.5,5.1,-.75,3.3,.95,.95)],mass:72,hp:46,on:[],fuel:9.5,burst:'gas',brittle:true},
     {id:'bushings',parts:tops,hulls:[hull(0,5.2,.5,4.2,2.6,.9)],mass:2.4,hp:12,on:['tank']}
   ]}
 }
@@ -75,14 +64,12 @@ export function yardRow(name,x,z,{bays,bay=17,kind='breaker',yaw=0,switches=true
 }
 // One phase each. A dead tank breaker with two horns, and a knife switch.
 const breaker=x=>[
-  part(x,.9,0,.5,1.8,1.3,galvanised,M.METAL),part(x,2.1,0,.95,2.6,.95,grey,M.METAL,rot(TAU/4),'drum'),
-  insulator(x,2.3,-.8,2.5,porcelain,rot(-.42),1.5),insulator(x,2.3,.8,2.5,porcelain,rot(.42),1.5),
-  part(x,4.75,-1.84,.2,.2,.5,alloy,M.METAL),part(x,4.75,1.84,.2,.2,.5,alloy,M.METAL),part(x+.52,1.5,.2,.5,.9,.6,0xb9bcb4,M.METAL)
+  piece('pwBreaker',grey,{at:vec(x)}),
+  insulator(x,2.3,-.8,2.5,porcelain,rot(-.42),1.5),insulator(x,2.3,.8,2.5,porcelain,rot(.42),1.5)
 ]
 const isolator=x=>[
-  part(x-.0,1.35,-1.1,.26,2.7,.26,galvanised,M.METAL),part(x,1.35,1.1,.26,2.7,.26,galvanised,M.METAL),part(x,2.75,0,.34,.2,2.9,galvanised,M.METAL),
-  insulator(x,2.85,-1.1,1.9,porcelain,ID,1.4),insulator(x,2.85,1.1,1.9,porcelain,ID,1.4),
-  part(x,4.85,0,.11,.11,2.6,alloy,M.METAL),part(x,4.85,-1.1,.34,.16,.34,alloy,M.METAL),part(x,4.85,1.1,.34,.16,.34,alloy,M.METAL)
+  piece('pwIsolator',galvanised,{at:vec(x)}),
+  insulator(x,2.85,-1.1,1.9,porcelain,ID,1.4),insulator(x,2.85,1.1,1.9,porcelain,ID,1.4)
 ]
 
 // --- pylons ------------------------------------------------------------------

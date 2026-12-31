@@ -6,7 +6,7 @@ import {H,MAT as M,part,vec,clamp} from './common.js'
 import {floorPlan} from './floor-plan.js'
 import {furnishing} from './furnish.js'
 import {Ride} from './ride.js'
-import {flights,lastLanding,stairLamps,stairLights,openLeaf} from './stairs.js'
+import {flights,landing,lastLanding,stairLamps,stairLights,openLeaf} from './stairs.js'
 import {openTower,closeTower,gatesOf,drawLeaves,lastFlight} from './openings.js'
 import {bayAt,breaks,intact,mark,WALLS,GOODS,LOOSE,ALL} from './indoor-pieces.js'
 import {loosen,strikeInside,takeInside,blastInside} from './indoor-damage.js'
@@ -62,6 +62,7 @@ function shellOf(b,f,plan){
   }
   add({parts:stairLights(stairs,y,f<=last,f===last),solids:none})
   if(f<=last)add(flights(stairs,y,!f))
+  add(landing(stairs,y,f))
   if(f===last)add(lastLanding(stairs,y+H))
   if(f===last&&b.head)add({parts:[openLeaf(stairs,y+H)],solids:none})
   return pieces
@@ -293,7 +294,7 @@ export class Indoors{
   draw(batch,view){
     this.ride.draw(batch,view)
     for(const {b} of this.open)if(b.well&&b.rows.length)for(const gate of gatesOf(b).values()){
-      if(gate.tile.alive&&b.rows[0].tiles.includes(gate.tile))drawLeaves(gate,(parts,p,q)=>batch.parts(parts,p,q))
+      if(gate.tile.alive&&b.rows[0].tiles.includes(gate.tile))drawLeaves(b,gate,(parts,p,q)=>batch.parts(parts,p,q))
     }
   }
   dispose(){

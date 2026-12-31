@@ -94,6 +94,7 @@ export class Shadows{
     this.offset=new Matrix4()
     this.lastEye=vec(1e9,0,0)
     this.due=-1
+    this.rest=false                // the wide map is still to come
     this.limit=limits(gl).size
   }
   sampler(filter,mode){
@@ -138,7 +139,10 @@ export class Shadows{
     this.flashViews.valid=false
     this.due=-1
   }
+  // All maps in this picture.
   invalidate(){this.due=-1}
+  // Something in the city has changed: the near map now, the wide one next.
+  hurry(){if(this.due>0)this.due=0}
   release(){this.shoreBatch=null}
   // Follow the player in block pairs, so small moves never shift a texel.
   follow(frame){
@@ -152,8 +156,11 @@ export class Shadows{
     frame.sunVP[2].copy(this.shoreVP)
     if(frame.cut||this.lastEye.distanceToSquared(frame.eye)>64)this.due=-1
   }
-  isDue(time){return time>=this.due}
-  // `draw(batch, matrix)` renders depth only, `people(matrix, coarser)` the
+  // Whether this picture needs fresh casters. The wide map uses those that were
+  // collected for the near one.
+  isDue(time){return this.due<0||!this.rest&&time>=this.due}
+  // `draw(batch, matrix, sorted)` renders depth only. When sorted, it leaves out
+  // the shapes of which none lies in the map. `people(matrix, coarser)` the
   // smooth bodies, that many levels of detail below those on screen.
   render(frame,scene,terrain,draw,people=null){
     const gl=this.ctx.gl
@@ -165,29 +172,42 @@ export class Shadows{
       gl.polygonOffset(1.33,2)
       draw(this.shoreBatch,this.shoreVP)
     }
+    // The two maps take turns, so that no picture has to bear both.
     if(this.isDue(frame.time)){
-      this.city.bind()
-      gl.clear(gl.DEPTH_BUFFER_BIT)
-      gl.polygonOffset(1.4,2)
-      const city=frame.sunVP[1],near=frame.sunVP[0]
-      draw(scene.shadowCity,city)
-      if(terrain.active)draw(terrain.surface,city)
-      draw(scene.shadowObjects,city)
-      people?.(city,2)
-      this.lastEye.copy(frame.eye)
-      closeSun(near,city,frame.eye,frame.forward,NEAR_HALF,this.near.width)
-      this.near.bind()
-      gl.clear(gl.DEPTH_BUFFER_BIT)
-      gl.polygonOffset(1.2,1)
-      nearCasters(scene.nearCity,scene.shadowCity,near)
-      draw(scene.nearCity,near)
-      if(terrain.active)draw(terrain.surface,near)
-      draw(scene.shadowObjects,near)
-      draw(scene.mounted,near)
-      people?.(near,1)
+      const all=this.due<0
+      if(all)this.castWide(frame,scene,terrain,draw,people)
+      this.castNear(frame,scene,terrain,draw,people)
+      this.rest=!all
       this.due=frame.time+(frame.quality===0?.1:.03)
+    }else if(this.rest){
+      this.rest=false
+      this.castWide(frame,scene,terrain,draw,people)
     }
     gl.disable(gl.POLYGON_OFFSET_FILL)
+  }
+  castWide(frame,scene,terrain,draw,people){
+    const gl=this.ctx.gl,city=frame.sunVP[1]
+    this.city.bind()
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    gl.polygonOffset(1.4,2)
+    draw(scene.shadowCity,city,true)
+    if(terrain.active)draw(terrain.surface,city)
+    draw(scene.shadowObjects,city,true)
+    people?.(city,2)
+  }
+  castNear(frame,scene,terrain,draw,people){
+    const gl=this.ctx.gl,near=frame.sunVP[0]
+    this.lastEye.copy(frame.eye)
+    closeSun(near,frame.sunVP[1],frame.eye,frame.forward,NEAR_HALF,this.near.width)
+    this.near.bind()
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    gl.polygonOffset(1.2,1)
+    nearCasters(scene.nearCity,scene.shadowCity,near)
+    draw(scene.nearCity,near,true)
+    if(terrain.active)draw(terrain.surface,near)
+    draw(scene.shadowObjects,near,true)
+    draw(scene.mounted,near,true)
+    people?.(near,1)
   }
   // Depth views around light 0. `flash` is [x,y,z,power].
   renderFlash(flash,arena,scene,draw){

@@ -1,5 +1,5 @@
 import {sail,vermilion} from './sculptures.js'
-import { vec, rot, part, link, placed, seeded, seededChoice, suiteAddress, H, ID, PITCH, SIDE, EDGE, MAT as M } from './common.js'
+import { vec, rot, part, link, placed, seeded, seededChoice, suiteAddress, H, ID, PITCH, SIDE, EDGE, TAU, MAT as M } from './common.js'
 import { businesses, inscriptions } from './labels.js'
 import { waterfront, park, furniture } from './boroughs.js'
 import { northbank } from './northbank.js'
@@ -8,6 +8,7 @@ import {openSlips} from './slipway.js'
 import {outerRoads} from './outer-roads.js'
 import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
+import {FAR_PLANT} from './greens.js'
 import {farShore} from './far-shore.js'
 import {boatParts} from './boats.js'
 import {quayParts} from './vessels.js'
@@ -18,6 +19,7 @@ import {dressBuilding} from './northbank-buildings.js'
 import {buildAreas} from './areas/index.js'
 import {substations} from './utilities-yards.js'
 import {viaduct} from './viaduct.js'
+import {looks} from './roof-looks.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 // Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
@@ -42,19 +44,25 @@ const buildingHeights = [
 
 function roofParts(b,rng) {
   const {w,d,top:y,style}=b, parts=[]
-  const box=(x,dy,z,sx,sy,sz,c,m=M.CONCRETE,q,shape)=>parts.push(part(x,y+dy,z,sx,sy,sz,c,m,q,shape))
-  const trim=style===2||style===4 ? 0xb4ada4 : STEEL
+  const box=(x,dy,z,sx,sy,sz,c,m=M.CONCRETE,q,shape)=>{
+    const a=part(x,y+dy,z,sx,sy,sz,c,m,q,shape)
+    parts.push(a)
+    return a
+  }
+  // How each of these boxes is drawn is in roof-looks.js.
+  const stone=style===2||style===4,trim=stone ? 0xb4ada4 : STEEL,rim=stone?'rimStone':'rimMetal'
   for(const s of [-1,1]) {
-    box(0,.31,s*(d/2-.16),w,.75,.32,trim)
-    box(s*(w/2-.16),.31,0,.32,.75,d,trim)
-    box(0,.71,s*(d/2-.16),w+.08,.08,.42,0x858688,M.METAL)
-    box(s*(w/2-.16),.71,0,.42,.08,d,0x858688,M.METAL)
+    looks(box(0,.31,s*(d/2-.16),w,.75,.32,trim),rim,s>0?0:2)
+    looks(box(s*(w/2-.16),.31,0,.32,.75,d,trim),rim,s>0?1:3)
+    looks(box(0,.71,s*(d/2-.16),w+.08,.08,.42,0x858688,M.METAL),'hidden')
+    looks(box(s*(w/2-.16),.71,0,.42,.08,d,0x858688,M.METAL),'hidden')
+    for(const e of [-1,1])box(s*(w/2-.16),stone?.41:.31,e*(d/2-.16),...(stone?[.56,.95,.56]:[.5,.75,.5]),trim,M.CONCRETE,ID,stone?'cornerStone':'cornerMetal').cosmetic=true
   }
   const mainH=1.5+rng()*2.2+(style===4?5:style===3?2.85:0)
   const span=style===4?.65:style===0?.33:.47
-  box(-w*.1,mainH*.5,.1*d,w*span,mainH,d*.37,0x898789,M.LOUVER)
-  box(-w*.1,mainH+.1,.1*d,w*(span+.01),.2,d*.38,0xc0bcb2)
-  box(-w*.1,mainH+1,.1*d,w*.25,1.9,d*.24,ROOF,M.LOUVER)
+  looks(box(-w*.1,mainH*.5,.1*d,w*span,mainH,d*.37,0x898789,M.LOUVER),'plant').door=true
+  box(-w*.1,mainH+.1,.1*d,w*(span+.01),.2,d*.38,0xc0bcb2,M.ROOF)
+  looks(box(-w*.1,mainH+1,.1*d,w*.25,1.9,d*.24,ROOF,M.LOUVER),'plant')
   if(style===3||style===5) {
     for(let i=0;i<5;i++){
       box((i-2)*w*.149,mainH*.37,d*.382,w*.14,mainH*.68,.48,0x718189,M.GLASS)
@@ -66,6 +74,7 @@ function roofParts(b,rng) {
     box(-w*.1,t+mastHeight/2,.1*d,.24,mastHeight,.24,0x9b9996,M.METAL,ID,'rod')
     for(let i=0;i<4;i++) box(-w*.1,t+mastHeight*.64+i*.56,.1*d,.28,.26,.28,0xca4932,M.PLAIN,ID,'rod')
     box(-w*.1,t+mastHeight+.1,.1*d,.23,.27,.23,0xff3f19,M.GLOW,ID,'ball')
+    box(-w*.1,t+mastHeight-1.4,.1*d,1.6,2.2,1.6,0xdfe0dc,M.METAL,ID,'mastHead').cosmetic=true
     for(let i=0;i<3;i++){
       const a=i*Math.PI*2/3
       parts.push(link(vec(-w*.1,y+t+mastHeight*.56,.1*d),vec(-w*.1+Math.cos(a)*4,y+t-1.6,.1*d+Math.sin(a)*3),.045,STEEL))
@@ -75,19 +84,18 @@ function roofParts(b,rng) {
     for(let i=-1;i<=1;i++) {
       const x=w*.31, z=i*3.4
       if (s<0) {
-        box(x,.8,z,2.4,1.48,2.86,0xb5b7b2,M.LOUVER)
-        box(x,1.57,z,2.24,.1,2.7,0xa7a6a1)
-        box(x,1.64,z,1.85,.1,1.85,0x353942,M.VENT,ID,'drum')
-        box(x,1.69,z,.39,.2,.39,0xa2a4a1,M.METAL,ID,'drum')
+        box(x,.8,z,2.4,1.48,2.86,0xb5b7b2,M.LOUVER,ID,'condenser')
+        box(x,1.64,z,1.85,.1,1.85,0x353942,M.VENT,ID,'condenserFan')
       } else {
-        box(i*2.7,.45,-d*.34,2.48,.9,1.55,0x949491,M.LOUVER)
+        box(i*2.7,.45,-d*.34,2.48,.9,1.55,0xa9aaa4,M.LOUVER,ID,'airHandler')
       }
     }
-    box(w*.2+s*.3,.34,0,.24,.24,d*.69,0xbdb6a9,M.METAL)
+    looks(box(w*.2+s*.3,.34,0,.24,.24,d*.69,0xbdb6a9,M.METAL),s<0?'pipes':'hidden')
   }
   return parts
 }
 
+const entry=(name,a)=>Object.assign(a,{entry:name})
 // Each tile owns its slab and the perimeter panes at its edges. A storey is
 // the unit of load transfer. Corners carry more of the weight above them.
 export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false) {
@@ -123,18 +131,19 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
         }
         if(!customFrontage&&f===0&&seed===Math.min(3,count)) {
           const here=vec(x+sx,y,z+sz)
+          // `entry` tells portal.js what its close-up stands in for.
           tile.parts.push(...placed([
-            part(0,3.55,1.22,size,.28,2.77,0x212730,M.METAL),
-            part(0,3.391,2.31,size-.12,.06,.065,0xffd697,M.GLOW),
-            part(0,1.72,.24,3.35,3.44,.15,0x13181b,M.GLASS,ID,'box',3),
-            part(0,1.71,.35,.078,3.44,.064,0x636c6d,M.METAL),
-            part(-.13,1.46,.42,.056,.71,.085,0xc6bb9d,M.METAL),
-            part(.13,1.46,.42,.056,.71,.085,0xc6bb9d,M.METAL)
+            entry('canopy',part(0,3.55,1.22,size,.28,2.77,0x212730,M.METAL)),
+            entry('strip',part(0,3.391,2.31,size-.12,.06,.065,0xffd697,M.GLOW)),
+            entry('front',part(0,1.72,.24,3.35,3.44,.15,0x13181b,M.GLASS,ID,'box',3)),
+            entry('front',part(0,1.71,.35,.078,3.44,.064,0x636c6d,M.METAL)),
+            entry('front',part(-.13,1.46,.42,.056,.71,.085,0xc6bb9d,M.METAL)),
+            entry('front',part(.13,1.46,.42,.056,.71,.085,0xc6bb9d,M.METAL))
           ],here,q))
           tile.parts.push(...placed([
             part(0,3.99,0,4.92,1.03,1.19,0x232e37,M.METAL),
-            {...part(0,3.737,2.52,5.08,.643,.18,0x1d282e,M.METAL),cosmetic:true},
-            {...part(0,4.052,2.54,5.12,.038,.219,0xa79172,M.METAL),cosmetic:true},
+            entry('canopy',{...part(0,3.737,2.52,5.08,.643,.18,0x1d282e,M.METAL),cosmetic:true}),
+            entry('canopy',{...part(0,4.052,2.54,5.12,.038,.219,0xa79172,M.METAL),cosmetic:true}),
             part(0,3.739,2.626,3.067,.485,.017,0xffdb9e,M.SIGN,ID,'box',index%businesses.length)
           ],here,q))
         }
@@ -186,17 +195,20 @@ function floor(result,b,row,slab){
   else result.push(slab)
 }
 
-export function intactParts(b, from=0) {
-  const result=[]
-  for(let f=from; f<b.rows.length;f++){
-    const row=b.rows[f]
-    for(const t of row.tiles) if(t.alive){
-      result.push(...t.parts)
-      if(row.scar)floor(result,b,row,t.slab)
-    }
-    if(!row.scar)floor(result,b,row,row.slab)
+// One storey: what `partsOf` gives for each bay, and its floors.
+export function rowParts(result,b,row,partsOf=tile=>tile.parts){
+  for(const t of row.tiles) if(t.alive){
+    result.push(...partsOf(t))
+    if(row.scar)floor(result,b,row,t.slab)
   }
-  result.push(...b.crown)
+  if(!row.scar)floor(result,b,row,row.slab)
+}
+
+// `zone` names storeys that are drawn elsewhere, see close-facades.js.
+export function intactParts(b, from=0, zone=null) {
+  const result=[]
+  for(let f=from; f<b.rows.length;f++)if(!zone||f<zone.from||f>=zone.to)rowParts(result,b,b.rows[f])
+  if(!zone||zone.to<b.rows.length)result.push(...b.crown)
   return result
 }
 
@@ -360,9 +372,12 @@ function streets(city,rng) {
   for(const s of [-1,1]) {
     const plaza=[
       part(11*s,.56,0,2.74,.81,25,0x958b7c,M.CONCRETE),
-      part(11*s,1.08,0,2.36,.37,24.6,0x546434,M.BARK),
+      part(11*s,1.0,0,2.36,.21,24.6,0x3a2f26,M.BARK),
       part(0,.42,s*12,12,.46,1.5,0xd4c4a6,M.CONCRETE)
     ]
+    // Ground cover, clipped level: leaves on top of the bed and over its edge.
+    for(let i=0;i<21;i++)for(const t of [-1,1])
+      plaza.push(part(11*s+t*.59,1.1,(i-10)*1.17,1.18,.40,1.17,0x546434,M.GRASS,rot(0,(i+t&2)*TAU/4),'cover',FAR_PLANT))
     fixed.push(...placed(plaza,center))
     for(let a=-1;a<=1;a++)props.push({
       kind:'tree',p:center.clone().add(vec(11*s,3.8,8*a)),s:vec(.54,5.5,.54),q:ID,

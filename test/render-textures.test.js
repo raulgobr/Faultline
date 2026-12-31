@@ -15,14 +15,14 @@ test('Every texture has storage, all mip levels and the filter that uses them',(
   for(const [name,t] of Object.entries(all)){
     assert.ok(t.width&&t.mipmapped,name)
     assert.equal(t.parameters.TEXTURE_MIN_FILTER,'LINEAR_MIPMAP_LINEAR',name)
-    assert.equal(t.parameters.TEXTURE_WRAP_S,['leaves','smoke'].includes(name)?'CLAMP_TO_EDGE':'REPEAT',name)
+    assert.equal(t.parameters.TEXTURE_WRAP_S,['leaves','smoke','drivers'].includes(name)?'CLAMP_TO_EDGE':'REPEAT',name)
     assert.equal(t.parameters.TEXTURE_MAX_ANISOTROPY_EXT,8,name)
   }
   assert.equal(all.labels.format,'R8','lettering needs one channel only')
   for(const t of [all.pbrColor,all.pbrDetail])assert.deepEqual([t.kindOf,t.depth],['2D_ARRAY',PBR_LAYERS.length])
   assert.deepEqual([all.pbrColor.format,all.pbrDetail.format],['SRGB8_ALPHA8','RGBA8'])
   // Without photographs the layers are plain grey, and so is their mean.
-  assert.ok(pbrMean.length===64&&pbrMean.every(v=>Math.abs(v-((127/255+.055)/1.055)**2.4)<.002))
+  assert.ok(pbrMean.length===4*PBR_LAYERS.length&&pbrMean.every(v=>Math.abs(v-((127/255+.055)/1.055)**2.4)<.002))
 })
 test('Pictures still load on a card without anisotropic filtering, and leaves are drawn when the atlas is missing',()=>{
   const gl=fakeGL({missing:['EXT_texture_filter_anisotropic']}),ctx=new RenderContext(gl)

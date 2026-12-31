@@ -1,5 +1,6 @@
 import {vec,part,placed,rot,TAU,ID,MAT as M} from '../common.js'
 import {CORAL,SUN,TEAL,SKY,MINT,ROSE,CREAM,WHITE,WOOD,BULB,cosmetic,hull} from './pier-kit.js'
+import {model,withCloseUp} from './pier-models.js'
 
 // A helter skelter, a floor of tea cups and the sails of the food court.
 const around=(a,r,y)=>[Math.sin(a)*r,y,Math.cos(a)*r]
@@ -32,6 +33,7 @@ export function teacups(kit,x,z){
     part(0,.72,0,1.7,.5,1.7,WHITE,M.PLAIN,ID,'barrel'),part(0,2.85,0,1.3,.5,1.3,WHITE,M.PLAIN,ID,'cone'),part(0,3.2,0,.34,.34,.34,CORAL,M.PLAIN,ID,'orb'),part(-1.35,1.75,0,1.5,1.5,1.5,CORAL,M.PLAIN,ID,'ring'),
     part(1.45,1.95,0,.42,1.5,.42,CORAL,M.PLAIN,rot(0,0,-.75),'barrel')]
   for(let i=0;i<10;i++)pot.push(bulb(...around(i/10*TAU,1.27,1.7)))
+  withCloseUp(pot,[model('teaPot',MINT)])
   const def=kit.structure({name:'Tea Cups',category:'structure',x,z,yaw:.5,members:[{id:'floor',parts:floor,mass:14,on:[],hulls:[hull(0,.2,0,12,.4,7),hull(0,.2,0,7,.4,12)]},
     {id:'pot',parts:pot,mass:1.8,on:['floor'],hulls:[hull(0,1.8,0,2.2,2.6,2.2)]}]})
   return {kind:'cups',x,z,def,member:'pot',seed:3}

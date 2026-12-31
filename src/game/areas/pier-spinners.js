@@ -2,6 +2,7 @@ import {vec,quat,part,placed,rot,ID,TAU,UP,MAT as M} from '../common.js'
 import {displayed} from '../motion.js'
 import {blame} from '../score.js'
 import {TAG} from '../tracks.js'
+import {model,placeMoving,withCloseUp} from './pier-models.js'
 import {piece} from './pier-shapes.js'
 
 // The small rides: what turns, swings or falls on a structure that stands still.
@@ -22,9 +23,10 @@ function carousel(){
   for(const [n,r,k] of [[8,5.05,0],[6,3.45,1]])for(let i=0;i<n;i++)items.push({r,a:(i+.5*k)/n*TAU,dip:DIPS[(i*2+k)%6],mass:.12,size:vec(.5,1.5,1.7),
     parts:[piece('mare',HIDES[(i+k)%4],M.PLAIN,{at:vec(0,-.75,0)}),piece('tack',SADDLES[(i+k*2)%4],M.PLAIN,{at:vec(0,-.75,0)}),
       part(0,.55,.0,.055,3.7,.055,BRASS,M.METAL,ID,'rod')]})
+  for(const o of items)withCloseUp(o.parts,[model('twistPole',BRASS,M.METAL,{at:vec(0,.55,0)}),...o.parts.slice(0,2)])
   const crown=[part(0,.04,0,12.3,.1,12.3,0xb98d55,M.WOOD,ID,'barrel'),part(0,-.08,0,12.5,.18,12.5,0xb5493c,M.PLAIN,ID,'barrel')]
   for(let i=0;i<12;i++){const a=i/12*TAU;crown.push(part(Math.sin(a)*6.13,.02,Math.cos(a)*6.13,.13,.13,.13,BULB,M.GLOW,ID,'ball'))}
-  return {items,crown,height:.72,pace:.42}
+  return {items,crown:withCloseUp(crown,[model('turntable',0xb5493c,M.PLAIN,{at:vec(0,.09,0)})]),height:.72,pace:.42}
 }
 function swings(){
   const items=[]
@@ -34,7 +36,8 @@ function swings(){
   const crown=[part(0,.5,0,12.6,.5,12.6,0x3f8f97,M.PLAIN,ID,'barrel'),part(0,1.5,0,11.4,1.7,11.4,CREAM,M.PLAIN,ID,'cone'),
     part(0,.16,0,11.6,.2,11.6,0xe2a93b,M.PLAIN,ID,'barrel')]
   for(let i=0;i<20;i++){const a=i/20*TAU;crown.push(part(Math.sin(a)*6.32,.5,Math.cos(a)*6.32,.2,.2,.2,BULB,M.GLOW,ID,'ball'))}
-  return {items,crown,height:12.2,pace:.95}
+  for(const [i,o] of items.entries())withCloseUp(o.parts,[model('swingChair',SEATS[i%4])])
+  return {items,crown:withCloseUp(crown,[model('swingCrown',0x3f8f97)]),height:12.2,pace:.95}
 }
 function drop(){
   const crown=[part(0,0,0,4.6,.35,4.6,0x3a4a5c,M.METAL,ID,'barrel'),part(0,2.1,0,4.5,.2,4.5,0xd5604a,M.PLAIN,ID,'barrel')]
@@ -43,7 +46,7 @@ function drop(){
     crown.push(part(...at(2.72,.32),.6,.12,.56,SEATS[i%4],M.PLAIN,q),part(...at(2.42,.98),.6,1.3,.14,SEATS[i%4],M.PLAIN,q),
       part(...at(2.78,1.05),.44,.5,.07,0x24282b,M.PLAIN,q),part(...at(2.26,2.24),.16,.16,.16,BULB,M.GLOW,ID,'ball'))
   }
-  return {items:[],crown,height:1.1,pace:0,mass:2.6}
+  return {items:[],crown:withCloseUp(crown,[model('dropSeats',0xd5604a)]),height:1.1,pace:0,mass:2.6}
 }
 // Cups that turn about themselves while the floor carries them around.
 function cups(){
@@ -54,7 +57,8 @@ function cups(){
       part(0,.46,0,2,.07,2,CREAM,M.PLAIN,ID,'barrel'),part(0,.5,0,1.62,.02,1.62,0x3b2f2a,M.PLAIN,ID,'barrel'),part(1.12,.04,0,.62,.62,.9,color,M.PLAIN,ID,'ring'),part(0,.62,0,.5,.06,.5,BRASS,M.METAL,ID,'barrel'),part(0,.55,0,.07,.3,.07,BRASS,M.METAL,ID,'rod')]})
   }
   for(let i=0;i<16;i++){const a=i/16*TAU;crown.push(part(Math.sin(a)*5.8,.08,Math.cos(a)*5.8,.12,.12,.12,BULB,M.GLOW,ID,'ball'))}
-  return {items,crown,height:.45,pace:.5}
+  for(const [i,o] of items.entries())withCloseUp(o.parts,[model('teaCup',SEATS[i%4])])
+  return {items,crown:withCloseUp(crown,[model('teaFloor',0x46958f,M.PLAIN,{at:vec(0,.04,0)})]),height:.45,pace:.5}
 }
 const KINDS={carousel,swings,drop,cups}
 // The drop ride: seconds to load, to be pulled up, to wait and to fall.
@@ -150,12 +154,12 @@ export class Spinner{
     const {eye}=scene,x=this.p.x-eye.x,y=this.p.y-eye.y,z=this.p.z-eye.z,far=x*x+y*y+z*z
     if(far>FAR*FAR||!scene.visible(x,y,z,9)&&!(cast&&far<SHADOW*SHADOW))return
     const shadow=cast&&far<SHADOW*SHADOW,near=far<190*190
-    const place=(o,parts)=>{
+    const place=(o,parts,radius)=>{
       const {p,q}=displayed(o,view)
-      scene.moving.place(scene.model(parts),p,q,scene.tracks.follow(o,p,q)*TAG)
+      placeMoving(scene,parts,p,q,scene.tracks.follow(o,p,q)*TAG,scene.closeTo(p.distanceToSquared(eye),radius))
       if(shadow)scene.shadowObjects.place(scene.model(parts),p,q)
     }
-    place(this,this.crown)
-    if(near)for(const o of this.items)place(o,o.parts)
+    place(this,this.crown,6.5)
+    if(near)for(const o of this.items)place(o,o.parts,o.hang??1.2)
   }
 }

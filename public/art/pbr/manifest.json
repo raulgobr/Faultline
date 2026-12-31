@@ -238,5 +238,185 @@
     "author": "Amal Kumar",
     "url": "https://polyhaven.com/a/white_stucco",
     "license": "CC0-1.0"
+  },
+  {
+    "name": "brickOld",
+    "layer": 16,
+    "metres": 2.0,
+    "averageColor": [
+      0.1648,
+      0.0822,
+      0.0571
+    ],
+    "averageRoughness": 0.8978,
+    "source": "Poly Haven medieval_red_brick",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/medieval_red_brick",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "stucco",
+    "layer": 17,
+    "metres": 2.0,
+    "averageColor": [
+      0.5202,
+      0.4902,
+      0.4295
+    ],
+    "averageRoughness": 0.9152,
+    "source": "ambientCG PaintedPlaster017",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/PaintedPlaster017",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "sandstone",
+    "layer": 18,
+    "metres": 3.0,
+    "averageColor": [
+      0.3993,
+      0.3107,
+      0.2102
+    ],
+    "averageRoughness": 0.8757,
+    "source": "Poly Haven sandstone_blocks_05",
+    "author": "Rob Tuytel",
+    "url": "https://polyhaven.com/a/sandstone_blocks_05",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "granite",
+    "layer": 19,
+    "metres": 1.0,
+    "averageColor": [
+      0.2988,
+      0.2911,
+      0.2799
+    ],
+    "averageRoughness": 0.4997,
+    "source": "ambientCG Granite002B",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Granite002B",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "corrugated",
+    "layer": 20,
+    "metres": 2.6,
+    "averageColor": [
+      0.3601,
+      0.3702,
+      0.3701
+    ],
+    "averageRoughness": 0.4494,
+    "source": "Poly Haven corrugated_iron_03",
+    "author": "Charlotte Baglioni",
+    "url": "https://polyhaven.com/a/corrugated_iron_03",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "shingles",
+    "layer": 21,
+    "metres": 2.0,
+    "averageColor": [
+      0.0846,
+      0.0802,
+      0.0737
+    ],
+    "averageRoughness": 0.9236,
+    "source": "Poly Haven gravel_floor_03",
+    "author": "Charlotte Baglioni",
+    "url": "https://polyhaven.com/a/gravel_floor_03",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "clayTiles",
+    "layer": 22,
+    "metres": 2.5,
+    "averageColor": [
+      0.2992,
+      0.1154,
+      0.0551
+    ],
+    "averageRoughness": 0.8488,
+    "source": "Poly Haven clay_roof_tiles_02",
+    "author": "Amal Kumar",
+    "url": "https://polyhaven.com/a/clay_roof_tiles_02",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "gravel",
+    "layer": 23,
+    "metres": 1.0,
+    "averageColor": [
+      0.2691,
+      0.2509,
+      0.2089
+    ],
+    "averageRoughness": 0.9213,
+    "source": "ambientCG Gravel041",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Gravel041",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "fabric",
+    "layer": 24,
+    "metres": 0.27,
+    "averageColor": [
+      0.3508,
+      0.3506,
+      0.3508
+    ],
+    "averageRoughness": 0.9275,
+    "source": "Poly Haven rough_linen",
+    "author": "colormass, Rico Cilliers",
+    "url": "https://polyhaven.com/a/rough_linen",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "leather",
+    "layer": 25,
+    "metres": 0.24,
+    "averageColor": [
+      0.2004,
+      0.2004,
+      0.2004
+    ],
+    "averageRoughness": 0.4996,
+    "source": "ambientCG Leather037",
+    "author": "ambientCG",
+    "url": "https://ambientcg.com/a/Leather037",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "barkPlane",
+    "layer": 26,
+    "metres": 1.1,
+    "averageColor": [
+      0.3003,
+      0.281,
+      0.2097
+    ],
+    "averageRoughness": 0.8495,
+    "source": "Poly Haven japanese_sycamore",
+    "author": "Charlotte Baglioni",
+    "url": "https://polyhaven.com/a/japanese_sycamore",
+    "license": "CC0-1.0"
+  },
+  {
+    "name": "litter",
+    "layer": 27,
+    "metres": 1.26,
+    "averageColor": [
+      0.1578,
+      0.0955,
+      0.0461
+    ],
+    "averageRoughness": 0.7987,
+    "source": "Poly Haven leaves_forest_ground",
+    "author": "Dimitrios Savva, Dario Barresi",
+    "url": "https://polyhaven.com/a/leaves_forest_ground",
+    "license": "CC0-1.0"
   }
 ]

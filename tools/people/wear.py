@@ -4,8 +4,10 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 from anatomy import ramp
 from cloth import drape
+import folds
 from neck import Neck
 from piece import Piece, Shape, COAT, TROUSERS, triangles, unit
+from refine import refine
 
 
 class Girth:
@@ -80,6 +82,8 @@ class Tailor:
         self.girth = Girth(self.hull.points[arm < .35])
         self.layers = []
         self.tucked = None
+        # Belt and waistband: only what is not tucked in goes over them.
+        self.waistband = []
         self._wear(body.points, self.skin, body.weights)
         self.bare = self.shape
         self.neck = Neck(self.bare)
@@ -216,12 +220,18 @@ class Tailor:
         g.points = g.points + d / np.maximum(r, 1e-6)[:, None] * ((want - r) * k)[:, None] + grow
 
     def top(self, *, name='top', cell, sleeve_cell=None, finish=COAT, sleeve_finish=None, hem=.90, sleeve=2.0, neck=None, front=None, ease=.009, hang=.22,
-            arm=(.064, .056, .047), arm_ease=.004, flare=.0, long=.03, sleeve_long=.07, cuff=None, wave=None, pull=0., tuck=False, margin=.005, crumple=.0025, detail=1.):
+            arm=(.064, .056, .047), arm_ease=.004, flare=.0, long=.03, sleeve_long=.07, cuff=None, wave=None, pull=0., tuck=False, margin=.005, crumple=.0025, detail=1.,
+            creases=None, fold=1., after=None):
         """A garment for the trunk with sleeves. hem: height of its lower edge.
         arm: least radius of the sleeve at shoulder, elbow and wrist.
         neck: how far its edge stays away from the neck and how much lower it
-        hangs in front. front: function of the points, negative where it is open."""
+        hangs in front. front: function of the points, negative where it is open.
+        creases: kinds of folds for the trunk and the sleeves, see folds.py. after:
+        a last change to the closed garment, chambers of a down jacket for example."""
         arm = tuple(np.array(arm) * self.build)
+        if not tuck and self.waistband:
+            self.cover(self.waistband)
+            self.waistband = []
         g = self.hull.copy()
         t, share = self.arm(g.points, g.weights)
         g = g.clip(np.where(share > .5, 1, g.points[:, 1] - max(hem, .955)))
@@ -262,6 +272,11 @@ class Tailor:
             self._cuffs(g, arm, cuff)
         g.smooth(1, .35)
         g.points = self.under(g).push(g.points, margin * .8)
+        self._calm(g, hem)
+        if creases:
+            g = self._creased(g, creases, fold, margin, hem, cuff)
+        if after:
+            g = after(self, g)
         if tuck:
             self._tuck(g)
         t, share = self.arm(g.points, g.weights)
@@ -280,6 +295,51 @@ class Tailor:
             g.hem(ring, depth=.018, inset=.004)
         g.detail[:] = detail
         return self._split(g, name, cell, sleeve_cell or cell, finish, sleeve_finish or finish, hem)
+
+    def _calm(self, g, hem):
+        """Where the hull of the body ends and the cloth hangs on alone, the
+        solver leaves a row of small dents. And a hem runs level around."""
+        if hem >= .955:
+            return
+        y = g.points[:, 1]
+        trunk = 1 - ramp(g.weights[:, 5:11].sum(1), .3, .6)
+        g.smooth(9, .5, mask=trunk * ramp(y, .905, .925) * ramp(y, 1.005, .985))
+        for ring in g.loops():
+            p = g.points[ring]
+            if p[:, 1].mean() > hem + .05 or trunk[ring].mean() < .5:
+                continue
+            a = np.arctan2(p[:, 0], p[:, 2]) % (2 * np.pi)
+            order = np.argsort(a)
+            off = np.interp(np.arctan2(g.points[:, 0], g.points[:, 2]) % (2 * np.pi), a[order], p[order, 1] - hem, period=2 * np.pi)
+            g.points[:, 1] -= off * .85 * ramp(g.points[:, 1], hem + .11, hem + .01) * trunk
+        g.normals = None
+
+    def _creased(self, g, kinds, strength, margin, hem, cuff):
+        """Folds that cloth keeps from being worn, see folds.py."""
+        body, arms = (make(kind) if kind else None for make, kind in zip((folds.trunk, folds.sleeve), kinds))
+
+        def stand(g):
+            t, share = self.arm(g.points, g.weights)
+            out = np.zeros(len(t))
+            if body:
+                low = ramp(g.points[:, 1], hem + .004, hem + .030)
+                out += body.at(self.around_trunk(g.points), g.points[:, 1], strength) * (1 - ramp(share, .25, .60)) * low
+            if arms:
+                # A cuff is stiff, the seam at the shoulder holds the cloth.
+                calm = ramp(t, 1.97, 1.86) if cuff is None else ramp(t, 1.90, 1.80)
+                out += arms.at(self.around_arm(g.points), t * folds.UPPER_ARM, strength) * ramp(share, .40, .75) * calm
+            return out
+        for _ in range(2):
+            much = np.abs(stand(g)) > .0007
+            g = refine(g, much)
+        g.smooth(2, .4)
+        move = stand(g)
+        g.points = g.points + g.normal() * move[:, None]
+        g.normals = None
+        gap, normal = self.under(g).distance(g.points)
+        g.points = g.points + normal * np.maximum(0, margin * .55 - gap)[:, None]
+        g.detail = g.detail * (1 + .9 * np.clip(np.abs(move) / .003, 0, 1))
+        return g
 
     def _cuff(self, g, ring, sleeve):
         p = g.points[ring]
@@ -370,8 +430,9 @@ class Tailor:
         return g.points.copy()
 
     def trousers(self, *, name='legs', cell, finish=TROUSERS, waist=1.02, hem=.052, ease=.007, tube=(.080, .072, .070), long=.08, tilt=.035, crumple=.003, margin=.005,
-                 bend=.2, blouse=None, detail=1.):
+                 bend=.2, blouse=None, detail=1., creases=None, fold=1., after=None):
         """tube: least radius of a leg at the thigh, the knee and the hem.
+        creases: a kind of folds, see folds.py.
         blouse: radius of the boots that the legs are tucked into."""
         g = self.hull.copy()
         _, share = self.arm(g.points, g.weights)
@@ -403,6 +464,22 @@ class Tailor:
         g.smooth(1, .35)
         g.points = self.under(g).push(g.points, margin * .8)
         self._own_side(g, start)
+        if creases:
+            g = self._creased_legs(g, creases, fold, margin, hem)
+        if hem < .2 and not blouse:
+            # The last hand's breadth hangs over the shoe without being torn by it.
+            y = g.points[:, 1]
+            g.smooth(8, .5, mask=ramp(y, hem + .085, hem + .035))
+            for ring in g.loops():
+                if g.points[ring, 1].mean() < .3:
+                    g.even(ring, 14)
+            for _ in range(3):
+                g.points = self.under(g).push(g.points, margin)
+                g.smooth(1, .4, mask=ramp(y, hem + .085, hem + .035), border=True)
+            g.points = self.under(g).push(g.points, margin)
+        self._waistband(g, waist)
+        if after:
+            g = after(self, g)
         for ring in g.loops():
             g.hem(ring, depth=.018, inset=.004)
         g.detail[:] = detail
@@ -420,6 +497,52 @@ class Tailor:
         bare = tree.data[:, 1] < hem - .02
         self.near_legs = cKDTree(np.concatenate([g.points, tree.data[bare]])), np.concatenate([g.weights, weights[bare]])
         return out
+
+
+    def around_leg(self, p):
+        """0 inside, .25 in front, .5 outside."""
+        sign = np.where(p[:, 0] > 0, 1, -1)
+        d = p - self.leg_axis(p)
+        return np.arctan2(d[:, 2], -d[:, 0] * sign) / (2 * np.pi) % 1
+
+    def _creased_legs(self, g, kind, strength, margin, hem):
+        made = folds.legs(kind)
+
+        def stand(g):
+            y = g.points[:, 1]
+            # Neither at the waistband nor where both legs meet.
+            calm = ramp(y, .985, .955) * ramp(y, hem - .004, hem + .014) * (1 - ramp(y, .80, .86) * ramp(np.abs(g.points[:, 0]), .035, .012))
+            return made.at(self.around_leg(g.points), y, strength) * calm
+        for _ in range(2):
+            g = refine(g, np.abs(stand(g)) > .0007)
+        g.smooth(2, .4)
+        move = stand(g)
+        g.points = g.points + g.normal() * move[:, None]
+        g.normals = None
+        gap, normal = self.under(g).distance(g.points)
+        g.points = g.points + normal * np.maximum(0, margin * .55 - gap)[:, None]
+        g.points[:, 1] = np.maximum(g.points[:, 1], .012)
+        g.detail = g.detail * (1 + .9 * np.clip(np.abs(move) / .003, 0, 1))
+        self._own_side(g)
+        return g
+
+    def _waistband(self, g, waist):
+        """A band under tension bridges every dent: the convex hull of the waist."""
+        from waist import taut
+        p = g.points
+        near = p[:, 1] > waist - .085
+        a, r = np.arctan2(p[:, 0], p[:, 2]) % (2 * np.pi), np.hypot(p[:, 0], p[:, 2])
+        levels = np.linspace(waist - .080, waist - .002, 5)
+        hulls = np.stack([taut([g], y) for y in levels])
+        n = hulls.shape[1]
+        at = np.stack([np.interp(a[near], np.arange(n + 1) / n * 2 * np.pi, np.append(row, row[0])) for row in hulls])
+        k = np.clip((p[near, 1] - levels[0]) / (levels[1] - levels[0]), 0, len(levels) - 1.001)
+        i = k.astype(int)
+        f = k - i
+        want = at[i, np.arange(len(i))] * (1 - f) + at[i + 1, np.arange(len(i))] * f
+        grow = np.maximum(want - r[near], 0) * ramp(p[near, 1], waist - .080, waist - .045)
+        p[near] = p[near] + unit(p[near] * [1, 0, 1]) * grow[:, None]
+        g.normals = None
 
 
 def share_of(tailor, g, ring):

@@ -1,5 +1,6 @@
 import {vec,part,rot,ID,TAU,MAT as M} from '../common.js'
 import {piece} from './pier-shapes.js'
+import {model,propCloseUp} from './pier-models.js'
 
 // Furniture of the amusement park: stalls, strings of bulbs, benches, fences.
 // Each is one loose prop with its real weight, so that a car, a blast or the big
@@ -34,11 +35,11 @@ export function bench(kit,x,z,yaw=0,color=TEAL){
   }
   for(let i=0;i<3;i++)parts.push(part(0,.47,(i-1)*.17,2.1,.05,.14,color,M.WOOD))
   for(let i=0;i<2;i++)parts.push(part(0,.68+i*.2,-.26-i*.03,2.1,.14,.05,color,M.WOOD,rot(-.16)))
-  kit.prop('bench',x,z,vec(2.1,.94,.66),parts,rot(0,yaw),detail).mass=.05
+  propCloseUp(kit.prop('bench',x,z,vec(2.1,.94,.66),parts,rot(0,yaw),detail),[model('fairBench',color,M.WOOD)]).mass=.05
 }
 export function bin(kit,x,z,color=TEAL){
-  kit.prop('bin',x,z,vec(.56,1.02,.56),[part(0,.45,0,.54,.9,.54,color,M.METAL,ID,'drum'),part(0,.93,0,.6,.1,.6,STEEL,M.METAL,ID,'drum'),
-    part(0,.99,0,.34,.05,.34,0x15191b,M.PLAIN,ID,'drum')]).mass=.04
+  propCloseUp(kit.prop('bin',x,z,vec(.56,1.02,.56),[part(0,.45,0,.54,.9,.54,color,M.METAL,ID,'drum'),part(0,.93,0,.6,.1,.6,STEEL,M.METAL,ID,'drum'),
+    part(0,.99,0,.34,.05,.34,0x15191b,M.PLAIN,ID,'drum')]),[model('fairBin',color)]).mass=.04
 }
 
 // Two posts with a sagging string between them. Bulbs, pennants or both.
@@ -58,6 +59,8 @@ export function garland(kit,x0,z0,x1,z1,{h=4.6,flags=false,colors=[CORAL,SUN],fl
   const o=kit.prop('lantern',(x0+x1)/2,(z0+z1)/2,vec(long,h,.3),parts,rot(0,yaw),detail,floor)
   o.mass=.16
   o.hulls=[-1,1].map(s=>part(s*long*.5,0,0,.16,h,.16,0))
+  const lines=[parts.at(-1),...detail]
+  propCloseUp(o,[...[-1,1].map(s=>model('fairPost',colors[s>0?1:0]??TEAL,M.PLAIN,{at:vec(s*long*.5,0,0),sy:h/5})),...lines])
   return o
 }
 // Strings along a path from post to post.
@@ -75,6 +78,7 @@ export function hut(kit,x,z,yaw,color,{text=null,w=2.1,h=2.35,d=2,floor=.22}={})
   const detail=text?bulbRow(w*.8,h*.72+.32,d*.5+.1,.3,.09):[part(w*.13,h*.42,d*.5+.07,.05,.05,.05,SUN,M.METAL,ID,'ball')]
   const o=kit.prop('hut',x,z,vec(w,h+.7,d),parts,facing(yaw),detail,floor)
   o.mass=.55
+  if(w===2.1||text)propCloseUp(o,[model(text?'ticketHut':'beachHut',color,M.PLAIN,{sx:w/2.1}),...parts.filter(a=>a.mat===M.SIGN)])
   return o
 }
 // White pickets in lengths of up to twelve metres.
@@ -84,7 +88,8 @@ export function fence(kit,x0,z0,x1,z1,{h=1.05,color=WHITE,most=12}={}){
     const t=(i+.5)/n,parts=[part(0,h*.32,0,w,.08,.05,color,M.WOOD),part(0,h*.78,0,w,.08,.05,color,M.WOOD)],detail=[]
     for(let k=0,m=Math.round(w/3);k<=m;k++)parts.push(part((k/m-.5)*w,h*.52,0,.11,h*1.04,.11,color,M.WOOD))
     for(let k=0,m=Math.round(w/.32);k<m;k++)detail.push(part(((k+.5)/m-.5)*w,h*.5,.04,.09,h*.94,.03,color,M.WOOD))
-    kit.prop('fence',x0+(x1-x0)*t,z0+(z1-z0)*t,vec(w,h*1.04,.12),parts,rot(0,yaw),detail).mass=.09
+    const lengths=Math.max(1,Math.round(w)),near=Array.from({length:lengths},(_,k)=>model('fairPickets',color,M.PLAIN,{at:vec(((k+.5)/lengths-.5)*w,0,0),sx:w/lengths,sy:h/1.05}))
+    propCloseUp(kit.prop('fence',x0+(x1-x0)*t,z0+(z1-z0)*t,vec(w,h*1.04,.12),parts,rot(0,yaw),detail),near).mass=.09
   }
 }
 export function flagpole(kit,x,z,color,{h=9,floor=.22}={}){
@@ -99,12 +104,12 @@ export function parasol(kit,x,z,color,{floor=.3,r=1.35}={}){
     const a=(i+.5)/8*TAU
     parts.push(part(Math.sin(a)*r*.5,2.18,Math.cos(a)*r*.5,r*.78,.05,r*1.04,i%2?color:WHITE,M.PLAIN,rot(.32,a)))
   }
-  kit.prop('parasol',x,z,vec(.3,2.4,.3),parts,rot(.06*((x*7|0)%3-1),x),null,floor).mass=.012
+  propCloseUp(kit.prop('parasol',x,z,vec(.3,2.4,.3),parts,rot(.06*((x*7|0)%3-1),x),null,floor),[model('fairParasol',color)]).mass=.012
 }
 export function deckchair(kit,x,z,yaw,color,floor=.3){
   const parts=[part(0,.36,.12,.58,.04,.72,color,M.PLAIN,rot(.16)),part(0,.68,-.46,.58,.04,.86,color,M.PLAIN,rot(.92))]
   for(const s of [-1,1])parts.push(part(s*.31,.4,-.1,.04,.05,1.25,WOOD,M.WOOD,rot(.55)),part(s*.31,.26,.06,.04,.05,1.02,WOOD,M.WOOD,rot(-.5)))
-  kit.prop('deckchair',x,z,vec(.66,.95,1.1),parts,rot(0,yaw),null,floor).mass=.008
+  propCloseUp(kit.prop('deckchair',x,z,vec(.66,.95,1.1),parts,rot(0,yaw),null,floor),[model('fairChair',color)]).mass=.008
 }
 // A gate of two towers and a beam with a name on both sides.
 export function arch(kit,x,z,yaw,text,{w=13,h=8.4,color=CORAL,second=SUN,name=text,size=null}={}){

@@ -6,6 +6,7 @@ import {district} from '../src/game/district.js'
 import {geometry} from '../src/game/geometry.js'
 import {WALK} from '../src/game/street-plan.js'
 import {PITCH,SIDE,MAT as M,vec} from '../src/game/common.js'
+import {bakedShapes} from './helpers/models.js'
 
 await Physics.ready()
 const KINDS=['newsbox','mailbox','meter','sign','bollard','planter','bags','cafe','vendor','barrier','cone','stack','cabinet','kiosk','rack','shed']
@@ -22,11 +23,11 @@ function place(o){
 
 test('the streets carry every kind of kerbside object, each standing on the pavement',()=>{
   for(const kind of KINDS)assert.ok(dressed.filter(o=>o.kind===kind).length>=8,kind)
-  const shapes=geometry()
+  const shapes=new Set([...Object.keys(geometry()),...bakedShapes().keys()])
   for(const o of dressed){
     assert.ok(Math.abs(o.p.y-o.s.y*.5-.22)<1e-6&&o.mass>0&&o.mass<3,o.kind)
     for(const a of [...o.parts,...(o.streetDetail||[]),...(o.hulls||[])]){
-      assert.ok(shapes[a.shape],a.shape)
+      assert.ok(shapes.has(a.shape),a.shape)
       assert.ok([a.p.x,a.p.y,a.p.z,a.s.x,a.s.y,a.s.z].every(Number.isFinite)&&Math.min(a.s.x,a.s.y,a.s.z)>0,o.kind)
     }
   }

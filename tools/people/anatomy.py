@@ -2,9 +2,11 @@
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-from piece import AS_PAINTED, EYES, GEAR, Piece, SKIN, triangles, unit
+from piece import AS_PAINTED, EYES, GEAR, Piece, SKIN, triangles, unit, vertex_normals
 from atlas import EYE, HAND, LIMB, PLAIN
 import body as rig
+import complexion
+import eyes
 import light
 
 
@@ -19,6 +21,8 @@ class Reference:
 
     def __init__(self, source):
         from source import morph
+        self.source = source
+        complexion.data_folder(source)
         mix = {'caucasian': 1 / 3, 'african': 1 / 3, 'asian': 1 / 3}
         a = morph(source, woman=False, age=.55, muscle=.5, weight=.5, race=mix)
         b = morph(source, woman=True, age=.55, muscle=.5, weight=.5, race=mix)
@@ -50,8 +54,9 @@ class Reference:
         # The slit between the lips is closed with faces from one corner of the mouth.
         lips = max((ring for ring in loops if self.points[ring, 1].mean() > 1.5), key=len)
         lips = np.roll(lips, -np.argmax(self.points[lips, 0]))
-        slit = np.stack([np.full(len(lips) - 2, lips[0]), lips[2:], lips[1:-1]], 1)
-        self.head = np.concatenate([head[near[head].any(1) & ~np.isin(head, lips).any(1) | np.isin(head @ [1, 20000, 400000000], outer @ [1, 20000, 400000000])], slit])
+        self.lips = lips
+        self.slit = np.stack([np.full(len(lips) - 2, lips[0]), lips[2:], lips[1:-1]], 1)
+        self.head = head[near[head].any(1) & ~np.isin(head, lips).any(1) | np.isin(head @ [1, 20000, 400000000], outer @ [1, 20000, 400000000])]
         middles = eye_middles(source, self)
         self.lid_rings = [min((ring for ring in loops if len(ring) > 12), key=lambda ring: np.linalg.norm(self.points[ring].mean(0) - m)) for m in middles]
         self.lids = [self.points[ring] for ring in self.lid_rings]
@@ -69,16 +74,13 @@ class Reference:
         return np.concatenate(tris), points, self._chart(points)
 
     def _chart(self, p):
-        """A cylinder around the leaning axis of neck and skull. The face gets
-        two thirds of the width, the back of the head is squeezed."""
+        """A cylinder around the leaning axis of neck and skull. Eyes, nose and
+        mouth get most of it, the ears less and the back of the head is squeezed."""
         x, y, z = p.T
-        axis = .046 + (y - 1.62) * .24
-        angle = np.arctan2(x, z - axis) / np.pi
-        a = np.abs(angle)
-        s = np.where(a < .46, a * .76, .3496 + (a - .46) * (.1504 / .54))
-        s = .5 + np.sign(angle) * s
-        # From the collar to the crown. Eyes, nose and mouth get more rows.
-        rows = np.interp(y, [1.36, 1.47, 1.515, 1.70, 1.752], [1, .86, .76, .15, 0])
+        angle = np.arctan2(x, z - (.046 + (y - 1.62) * .24)) / np.pi
+        s = .5 + np.sign(angle) * np.interp(np.abs(angle), [0, .26, .36, .58, 1], [0, .270, .345, .430, .5])
+        # From the collar to the crown.
+        rows = np.interp(y, [1.36, 1.47, 1.515, 1.540, 1.675, 1.700, 1.752], [1, .895, .825, .765, .205, .125, 0])
         return np.stack([s, rows], 1)
 
 
@@ -94,14 +96,20 @@ def skin_pieces(source, body, ref, cell):
     head = head_faces(source, body, ref)
     code = lambda f: np.sort(f, 1) @ np.array([1, 20000, 400000000], dtype=np.int64)
     is_head = np.isin(code(faces), code(head))
-    head = ref.head
+    points = body.points + muscles(body, ref)
+    # Without a closed line between them, lips are parted and something lies behind.
+    open_mouth = parted(body)
+    head = ref.head if open_mouth else np.concatenate([ref.head, ref.slit])
     hand = body.weights[:, [7, 10]].sum(1)
     is_hand = (hand[faces] > .5).all(1) & ~is_head
     w = body.weights
     y = ref.points[:, 1]
     face = ramp(y, 1.50, 1.54) * ramp(ref.points[:, 2], .02, .08)
-    out = [Piece('skin.head', body.points, head, ref.chart, w, cell=cell, finish=SKIN, period=1, detail=1.6 + 2.6 * face).compact()]
+    ear = ramp(np.abs(ref.points[:, 0]), .066, .074) * ramp(np.abs(y - 1.62), .045, .035)
+    out = [Piece('skin.head', points, head, ref.chart, w, cell=cell, finish=SKIN, period=1, detail=1.8 + 4.2 * np.maximum(face, ear)).compact()]
     out[0].source = np.unique(head)
+    if open_mouth:
+        out += [eyes.cavity(body, ref.lips), eyes.teeth(body, ref.lips)]
     for side, bone, sign in (('L', 7, 1), ('R', 10, -1)):
         f = faces[is_hand & (w[faces][:, :, bone] > .4).all(1)]
         joints = body.joints
@@ -114,13 +122,57 @@ def skin_pieces(source, body, ref, cell):
     # Feet are never seen: everybody wears shoes.
     rest = faces[~is_head & ~is_hand & (body.points[faces][:, :, 1] > .085).all(1)]
     chart = np.stack([np.clip(.5 + body.points[:, 0], 0, 1), np.clip(1 - body.points[:, 1] / 1.75, 0, 1)], 1)
-    out.append(Piece('skin.limb', body.points, rest, chart, w, cell=LIMB, finish=SKIN).compact())
+    out.append(Piece('skin.limb', points, rest, chart, w, cell=LIMB, finish=SKIN).compact())
     return out
 
 
+def look_of(body):
+    """The entry of heads.py for this body, if somebody has set it."""
+    return getattr(body, 'person', {}).get('face', {})
+
+
+def parted(body):
+    return sum(k for name, k in look_of(body).get('detail', {}).items() if name.endswith('mouth-parling')) > .12
+
+
+def muscles(body, ref):
+    """Tendons, throat and collar bones, which the base mesh hardly has.
+    Drawn on the reference by height and by the angle around the neck."""
+    x, y, z = ref.points.T
+    look, person = look_of(body), getattr(body, 'person', {})
+    turn = np.arctan2(np.abs(x), z - (.005 + (y - 1.45) * .24))
+    out = np.zeros(len(x))
+
+    def ridge(a, b, wide, high):
+        """From one (angle, height) to another, `wide` across, in metres."""
+        nonlocal out
+        a, b = np.array([a[0] * .055, a[1]]), np.array([b[0] * .055, b[1]])
+        d = b - a
+        px, py = turn * .055 - a[0], y - a[1]
+        t = np.clip((px * d[0] + py * d[1]) / (d @ d), 0, 1)
+        away = np.hypot(px - t * d[0], py - t * d[1])
+        out += high * np.exp(-(away / wide) ** 2) * np.sin(np.pi * np.clip(.12 + .80 * t, 0, 1))
+    slim = 1.25 - .7 * look.get('weight', .5) + .5 * ramp(look.get('years', 40), 50, 72)
+    ridge((1.70, 1.568), (.20, 1.440), .0075, .0032 * slim)
+    ridge((.95, 1.470), (.30, 1.436), .0060, .0016 * slim)
+    if person.get('sex') == 'male':
+        out += .0036 * np.exp(-(turn * .055 / .0075) ** 2 - ((y - 1.492) / .0095) ** 2)
+    out -= .0040 * slim * np.exp(-(turn * .055 / .0095) ** 2 - ((y - 1.434) / .0085) ** 2)
+    # Collar bones with the hollow above them.
+    along = np.clip((np.abs(x) - .014) / .10, 0, 1)
+    line = 1.421 + .028 * along
+    front = ramp(z, .0, .04) * ramp(np.abs(x), .010, .022) * ramp(np.abs(x), .125, .105)
+    out += slim * front * (.0036 * np.exp(-((y - line) / .0065) ** 2) - .0034 * np.exp(-((y - line - .0175) / .0090) ** 2))
+    normal = vertex_normals(body.points, triangles(body.source.faces['body']))
+    return normal * (out * ramp(y, 1.585, 1.560))[:, None]
+
+
 def eye_pieces(source, body, colour):
-    """The front half of both eyeballs."""
-    out = []
+    """For the close-up eyeballs with lashes, further away the plain old ones."""
+    look = look_of(body)
+    rng = np.random.default_rng(look.get('seed', 1))
+    woman = getattr(body, 'person', {}).get('sex') == 'female'
+    out = eyes.pieces(source, body, colour, gaze=look.get('gaze', (rng.uniform(-2, 2), rng.uniform(-1.5, 2.5))), long=(1.0 if woman else .72) + .15 * look.get('liner', 0.))
     for side in 'lr':
         faces = triangles(source.faces[f'helper-{side}-eye'])
         ids = np.unique(faces)
@@ -129,8 +181,9 @@ def eye_pieces(source, body, colour):
         radius = np.linalg.norm(p[ids] - middle, axis=1).mean()
         d = (p - middle) / radius
         front = faces[(d[faces][:, :, 2] > -.05).all(1)]
-        chart = np.clip(.5 + np.stack([d[:, 0], -d[:, 1]], 1) * .5, 0, 1)
-        out.append(Piece('eye.' + side, p, front, chart, body.weights, cell=EYE[colour], finish=EYES, detail=6, levels=(0,), hide=False).compact())
+        # Pictures of eyes begin at the nose.
+        chart = np.clip(.5 + np.stack([d[:, 0] * (1 if side == 'l' else -1), -d[:, 1]], 1) * .485, 0, 1)
+        out.append(Piece('eye.far.' + side, p, front, chart, body.weights, cell=EYE[colour], finish=EYES, detail=6, levels=(1,), hide=False).compact())
     return out
 
 
@@ -147,7 +200,7 @@ def closed_eyes(body, ref, cell):
             tris = tris[:, ::-1]
         w = np.zeros((n + 1, 17))
         w[:, 4] = 1
-        out.append(Piece('skin.eye.' + side, points, tris, chart, w, cell=cell, finish=SKIN, detail=1.5, levels=(1, 2), hide=False))
+        out.append(Piece('skin.eye.' + side, points, tris, chart, w, cell=cell, finish=SKIN, detail=1.5, levels=(2, 3), hide=False))
     return out
 
 

@@ -9,12 +9,13 @@ const vary=way=>`${way} vec3 w,n;${way} vec2 uv;flat ${way} vec4 tint;flat ${way
 const vertex=frameBlock+dustShadeGLSL+`
 layout(location=0) in vec3 position;layout(location=1) in vec3 normal;layout(location=2) in vec2 st;
 layout(location=3) in vec4 center;layout(location=4) in vec4 dimensions;layout(location=5) in vec4 rotation;layout(location=6) in vec4 pigment;
+layout(location=8) in float range;   // of a baked model, see geometry-pass.js
 ${vary('out')}
 vec3 turn(vec3 p){return p+2.*cross(rotation.xyz,cross(rotation.xyz,p)+rotation.w*p);}
 void main(){
   uv=st;tint=pigment;id=dimensions.w;state=rotation;param=center.w;size=dimensions.x;
   seen=throughDust(eye,center.xyz);   // share left by the collapse dust
-  vec3 l=position*dimensions.xyz;
+  vec3 l=position*range*dimensions.xyz;
   if(id>=40.){
     float c=cos(param),s=sin(param);
     vec2 d=mat2(c,s,-s,c)*l.xy;

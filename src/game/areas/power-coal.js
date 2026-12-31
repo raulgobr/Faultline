@@ -1,6 +1,7 @@
 import {vec,part,placed,link,rot,ID,TAU,MAT as M} from '../common.js'
 import {WATER} from '../world.js'
 import {HEAP,model} from './power-shapes.js'
+import {piece} from './power-models.js'
 import {hull,galvanised} from './power-yard.js'
 
 // From the ship to the boilers: a grab crane on the quay, conveyor bridges, the
@@ -90,9 +91,7 @@ export function boilerBelt(x,zs,low,high,feed){
 export function yardBelt(x,z0,z1,n){
   const members=[],long=(z1-z0)/n
   for(let i=0;i<n;i++){
-    const z=z0+(i+.5)*long,parts=[part(x,1.05,z,1.5,.16,long-.1,0x23272a,M.TIRE),part(x,.93,z,1.7,.12,long-.1,steel,M.METAL)]
-    for(const s of [-1,1])parts.push(part(x+s*.8,.95,z,.12,.24,long-.1,steel,M.METAL))
-    for(let k=0;k<4;k++)parts.push(part(x,.5,z+(k-1.5)*long/4,1.6,.8,.16,steel,M.METAL))
+    const z=z0+(i+.5)*long,parts=[piece('pwBelt',steel,{at:vec(x,0,z),k:[1,1,(long-.1)/20.7]})]
     members.push({id:'belt'+i,parts,hulls:[hull(x,.6,z,1.7,1.1,long-.3)],mass:4,hp:18,on:[]})
   }
   return members
@@ -123,11 +122,8 @@ export function stacker(x,z){
   const mid=vec(.4+15*Math.cos(tilt),7.7+15*Math.sin(tilt),0)
   const portal=[part(0,5.6,0,7.6,.9,8.4,yellow,M.METAL)],rails=[]
   for(const s of [-1,1]){
-    portal.push(part(s*3,.75,0,.9,1,9.6,dark,M.METAL))
-    for(const t of [-1,1]){
-      portal.push(link(vec(s*3,1,t*3.9),vec(s*2.7,5.4,t*3.2),.7,yellow,M.METAL,'box'))
-      for(const k of [-.7,.7])portal.push(part(s*3,.45,t*3.7+k,.34,.8,.8,dark,M.METAL,Z90,'drum'))
-    }
+    portal.push(piece('pwSill',dark,{at:vec(s*3),q:rot(0,s<0?Math.PI:0)}))
+    for(const t of [-1,1])portal.push(link(vec(s*3,1,t*3.9),vec(s*2.7,5.4,t*3.2),.7,yellow,M.METAL,'box'))
     rails.push(hull(s*3,2.9,0,1,5.4,8.6))
   }
   const house=[part(0,6.35,0,4.6,.7,4.6,dark,M.METAL,ID,'drum'),part(-1.6,8.5,0,6.4,3.4,3.8,yellow,M.METAL),part(-1.6,10.35,0,6.8,.25,4.2,pale,M.METAL),
@@ -157,11 +153,8 @@ export function stacker(x,z){
 export function unloader(x,z){
   const blue=0x5a6d74,members=[],span=13,high=26
   for(const [id,s] of [['west',-1],['east',1]]){
-    const px=s*span/2,parts=[part(px,.8,0,1.2,1.1,13,dark,M.METAL),part(px,high-1,0,1.3,1.8,12.4,blue,M.METAL),part(px,12.5,0,1,1.2,11.6,blue,M.METAL)]
-    for(const t of [-1,1]){
-      parts.push(link(vec(px,1.2,t*5.6),vec(px,high-1.6,t*5),1.15,blue,M.METAL,'box'))
-      for(const k of [-1.1,0,1.1])parts.push(part(px,.42,t*5+k,.4,.84,.84,dark,M.METAL,Z90,'drum'))
-    }
+    const px=s*span/2,parts=[piece('pwSill',dark,{at:vec(px),q:rot(0,s<0?Math.PI:0),k:[1.2,1.05,13/9.6]}),part(px,high-1,0,1.3,1.8,12.4,blue,M.METAL),part(px,12.5,0,1,1.2,11.6,blue,M.METAL)]
+    for(const t of [-1,1])parts.push(link(vec(px,1.2,t*5.6),vec(px,high-1.6,t*5),1.15,blue,M.METAL,'box'))
     parts.push(link(vec(px,1.6,-5.4),vec(px,12,5.1),.45,blue,M.METAL,'box'))
     members.push({id,parts,hulls:[-1,1].map(t=>hull(px,high/2,t*5.3,1.3,high,1.3)).concat(hull(px,high-1,0,1.3,1.8,12)),mass:42,hp:58,on:[]})
   }

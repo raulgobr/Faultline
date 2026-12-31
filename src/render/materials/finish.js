@@ -17,6 +17,9 @@ vec4 grain3(vec3 p){
   return vec4(a+x*u.x+y*u.y+z*u.z+xy*u.x*u.y+yz*u.y*u.z+zx*u.z*u.x+xyz*u.x*u.y*u.z,
     d*(vec3(x,y,z)+vec3(xy*u.y+zx*u.z,xy*u.x+yz*u.z,yz*u.y+zx*u.x)+xyz*u.yzx*u.zxy));
 }
+// The same on a tilted grid, so that no pattern shows the axes of a part.
+const mat3 ASKEW=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
+vec4 speck(vec3 p){vec4 g=grain3(ASKEW*p);return vec4(g.x,g.yzw*ASKEW);}
 // Metres of the part under one pixel.
 float pixelSize(){return max(length(dFdx(local)),length(dFdy(local)));}
 // 1 while a pattern of this period is several pixels wide, 0 before it aliases.

@@ -100,10 +100,11 @@ export class Renderer{
     this.historyMap=new DataMap(ctx,true)
     this.cutMap=new DataMap(ctx,false)
     this.blazeMap=this.geometry.blaze=new BlazeMap(ctx)
-    this.depthDraw=(batch,matrix)=>this.geometry.drawDepth(batch,matrix)
+    this.depthDraw=(batch,matrix,sorted)=>this.geometry.drawDepth(batch,matrix,sorted)
     this.castPeople=(matrix,coarser)=>this.people.cast(matrix,coarser)
     if(!whole)return
     for(const _ of this.geometry.fill());
+    this.geometry.furnish(ctx.images.models)
     this.people.furnish(ctx.images.people)
   }
   // Loading in pieces. First all passes and their shaders, without a single
@@ -129,6 +130,8 @@ export class Renderer{
     let step
     while(!(step=steps.next()).done)await pause('texture')
     Object.assign(this.textures,step.value)
+    this.geometry.furnish(images.models)
+    images.models=null      // on the card now, and loaded anew after a lost context
     this.people.furnish(images.people)
     this.ctx.images=images
   }
@@ -204,7 +207,7 @@ export class Renderer{
   }
   prepare(arena,view,fx){
     this.shadows.follow(this.frame)
-    if(this.cityVersion!==arena.revision){this.cityVersion=arena.revision;this.shadows.invalidate()}
+    if(this.cityVersion!==arena.revision){this.cityVersion=arena.revision;this.shadows.hurry()}
     // Craters first: they may call for a shadow pass, and the scene collects
     // fresh casters only when one is due.
     if(this.terrain.update(arena.craters)){

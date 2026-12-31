@@ -66,8 +66,8 @@ void openInside(inout Surface s,Site a,Opening o,vec2 spot,vec2 span,vec2 hm,flo
     s.normal=N;
     s.rough=.03;
     s.f0=mix(f0,min(1.,fres/max(keep,.01)),real);
-    // The sky outside where the pane is not open.
-    s.emit=streetShade()*glassColour*.8*(1.-real);
+    // The street outside where the pane is not open.
+    s.emit=acrossStreet(a,hm)*glassColour*.8*(1.-real);
     return;
   }
   // A board under the opening, where people put things.

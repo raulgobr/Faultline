@@ -144,7 +144,7 @@ test('rotor, turret and ladder joints remain local and recoil follows the barrel
     }
     u.viewDistance=100
     updateUnit(u,dt,1,aim)
-    assert.ok(u.parts.length<u.full.length)
+    assert.ok(u.parts===u.distant&&u.parts!==u.full)
     assert.ok(u.full.every(a=>Number.isFinite(a.p.length()+a.q.length()+a.s.length())))
     assert.ok(ID.equals(rot()),'a mounted part modified the shared identity transform')
   }
@@ -163,10 +163,12 @@ test('steering, differential tread travel and detail bands follow the chassis tu
     }
     assert.ok(Math.abs(unit.turnAngle-Math.PI/2)<.00001)
     if(kind==='tank'){
-      const left=unit.tracks.find(track=>track.a.p.x<0)
-      const right=unit.tracks.find(track=>track.a.p.x>0&&track.phase===left.phase)
+      // Links are alike: a belt is posed within one of them, see tank-belt.js.
+      const left=unit.belts.find(belt=>belt.a.p.x<0)
+      const right=unit.belts.find(belt=>belt.a.p.x>0&&belt.stretch===left.stretch)
       assert.ok(left&&right)
-      assert.ok(Math.abs(left.a.p.z-right.a.p.z)+Math.abs(left.a.p.y-right.a.p.y)>.2)
+      const apart=Math.abs(left.a.p.z-right.a.p.z)+Math.abs(left.a.p.y-right.a.p.y)+left.a.q.angleTo(right.a.q)
+      assert.ok(apart>.001,'both belts moved alike: '+apart)
     }else{
       const steered=unit.wheels.filter(w=>w.wheelbase)
       assert.equal(steered.length,kind==='apc'?4:2)

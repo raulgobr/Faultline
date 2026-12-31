@@ -1,4 +1,5 @@
 import {ID,MAT} from './common.js'
+import {closeUps,nearParts} from './close-ups.js'
 
 // Per-instance layout, the same for every render pass. Sixteen floats:
 //   0 position xyz, material parameter    4 size xyz, material id
@@ -97,6 +98,9 @@ export class Batch{
     }
     return list
   }
+  // The same lists for things right in front of the camera: a shape that has
+  // a close-up model goes to the list of that one.
+  get close(){return this.nearby??=new CloseBatch(this)}
   add(shape,p,s,q=ID,color=0xffffff,mat=0,param=0,alpha=1){
     this.list(shape).push(p,s,q,color,mat,param,alpha)
   }
@@ -170,5 +174,19 @@ export class Batch{
   hold(){for(const list of this.lists)list.fixed=list.count}
   release(){
     for(const list of this.lists){list.fixed=0;list.reset()}
+  }
+}
+class CloseBatch extends Batch{
+  constructor(batch){
+    super()
+    this.whole=batch
+    this.shapes=batch.shapes
+    this.lists=batch.lists
+  }
+  list(shape){return this.whole.list(closeUps.get(shape)??shape)}
+  parts(parts,offset,q,tag,from,to){
+    const near=nearParts(parts)
+    if(near===parts)super.parts(parts,offset,q,tag,from,to)
+    else super.parts(near,offset,q,tag)
   }
 }

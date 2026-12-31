@@ -1,5 +1,6 @@
 import {vec,part,rot,ID,MAT as M} from '../common.js'
 import {CORAL,SUN,TEAL,CREAM,SKY,ROSE,MINT,WHITE,STEEL,WOOD,BULB,PAINTS,bulbRow,cosmetic,facing,stripes} from './pier-kit.js'
+import {model,propCloseUp} from './pier-models.js'
 
 // The stalls of the fair: a counter under a striped awning, walls of painted
 // boards, and what is sold in each. One loose prop each, about 0.85 tonnes.
@@ -23,6 +24,7 @@ const GOODS={
   'RING TOSS':(c,s)=>[...Array.from({length:9},(_,i)=>part((i%3-1)*.34-.4,1.32,c-.45+Math.floor(i/3)*.24,.09,.42,.09,[TEAL,0x3f6d4c,SKY][i%3],M.PLAIN,ID,'drum')),
     ...[0,1,2].map(i=>part(.7+i*.2,1.15+i*.02,c,.34,.34,.34,[CORAL,SUN,WHITE][i],M.PLAIN,rot(Math.PI/2),'ring')),...[0,1,2,3].map(i=>part((i-1.5)*.55,2.14,s,.34,.4,.3,PAINTS[(i+2)%6],M.PLAIN,ID,'ball'))]
 }
+const MODEL={'HOT CORN':'fairCorn','LEMON ICE':'fairIces','CANDY CLOUD':'fairCandy','TIN CAN ALLEY':'fairCans','FRIED DOUGH':'fairDough','RING TOSS':'fairRings'}
 // A wall of upright boards in two colours. `along` is the axis that it runs on.
 function boards(along,at,long,h,a,b){
   const n=Math.max(3,Math.round(long/.6)),w=long/n
@@ -37,6 +39,7 @@ export function stall(kit,x,z,yaw,text,color,{w=3.4,d=2.5,floor=.22,second=CREAM
   const detail=[...bulbRow(w*.94,h+.92,front+.02,.36),...bulbRow(w*.94,h+.1,front+.05,.36),part(0,1.9,-front+.25,w*.86,.05,.28,WOOD,M.WOOD),...(GOODS[text]??GOODS['HOT CORN'])(front-.1,-front+.25)]
   const o=kit.prop('stall',x,z,vec(w,3.6,d),parts,facing(yaw),detail.map(a=>a.mat===M.GLOW?a:cosmetic(a)),floor)
   o.mass=.85
+  if(w===3.4&&d===2.5)propCloseUp(o,[model('fairStall',color),model(MODEL[text]??'fairCorn',color===CREAM?CORAL:color),...parts.filter(a=>a.mat===M.SIGN)])
   o.hulls=[part(0,-1.27,front-.1,w,1.06,.3,0),part(0,-.44,-front+.05,w,2.72,.12,0),part(0,.98,0,w,.14,d,0),...[-1,1].map(s=>part(s*(w*.5-.05),-.44,0,.12,2.72,d,0))]
   return o
 }

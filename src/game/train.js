@@ -179,12 +179,12 @@ function draw(line,scene,view,cast){
     const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,d2=dx*dx+dy*dy+dz*dz
     if(cast&&d2<CAST*CAST)shadowObjects.place(scene.model(shell.plain),p,q)
     if(!scene.visible(dx,dy,dz,LONG*.55))continue
-    const tag=tracks.follow(car,p,q)*TAG,put=parts=>moving.place(scene.model(parts),p,q,tag)
+    const tag=tracks.follow(car,p,q)*TAG,into=scene.closeTo?.(d2,LONG*.5)?moving.close:moving,put=parts=>into.place(scene.model(parts),p,q,tag)
     if(d2>NEAR*NEAR)put(shell.plain)
     else{
       put(shell.shell)
       put(glow?car.ridersLit:car.riders)
-      leaves(scene,shell,rake.doors,p,q,tag)
+      leaves(scene,into,shell,rake.doors,p,q,tag)
     }
     if(k===0&&car.index===0)put(shell.front)
     if(k===rake.cars.length-1)put(shell.rear)
@@ -197,15 +197,15 @@ function drawWrecks(line,scene,view,cast){
   for(const car of line.wrecks){
     const {p,q}=displayed(car,view),dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,d2=dx*dx+dy*dy+dz*dz
     if(cast&&d2<CAST*CAST)shadowObjects.place(scene.model(car.shade),p,q)
-    if(scene.visible(dx,dy,dz,LONG*.6))moving.place(scene.model(car.mesh),p,q,tracks.follow(car,p,q)*TAG)
+    const into=scene.closeTo?.(d2,LONG*.5)?moving.close:moving
+    if(scene.visible(dx,dy,dz,LONG*.6))into.place(scene.model(car.mesh),p,q,tracks.follow(car,p,q)*TAG)
   }
 }
 const aside=vec()
-function leaves(scene,shell,open,p,q,tag){
-  const {moving}=scene
+function leaves(scene,into,shell,open,p,q,tag){
   for(let i=0;i<2;i++){
     aside.set(0,0,(i?1:-1)*open*.62).applyQuaternion(q).add(p)
-    moving.place(scene.model(shell.leaves[i]),aside,q,open>0&&open<1?0:tag)
+    into.place(scene.model(shell.leaves[i]),aside,q,open>0&&open<1?0:tag)
   }
 }
 

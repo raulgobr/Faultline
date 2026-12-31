@@ -11,11 +11,10 @@ import {meleeShapes} from './melee-models.js'
 import {brokenSlab} from './crush.js'
 import {debrisShapes} from './effects-shapes.js'
 import {hullShapes} from './hull-mesh.js'
-import {floraShapes,growForest,speciesNames,twigUV} from './flora.js'
+import {floraShapes,growForest,speciesNames,twigUV,TWINS} from './flora.js'
 import {furnitureShapes} from './street-furniture.js'
 import {sculptureShapes} from './sculptures.js'
 import {fighterShapes} from './fighter-mesh.js'
-import {bossShapes} from './boss-mesh.js'
 import {wreckShapes} from './fighter-wreck.js'
 import {truckShapes} from './army-truck.js'
 import {fortShapes} from './areas/fort-shapes.js'
@@ -84,18 +83,18 @@ export function personMeshes(){
 // The models that take longest, one by one, so that a page can paint in
 // between. Each of them is built once and kept for geometry().
 const styles=Object.keys(specs)
-export const modelCount=speciesNames.length+styles.length+6
+export const modelCount=speciesNames.length*TWINS*2+styles.length+5
 export function* buildModels(){
   while(growForest())yield
   cabShapes();yield
   for(const name of styles){coach(name);yield}
   personMeshes();yield
   fighterShapes();yield
-  bossShapes();yield
   wreckShapes();yield
   roomShapes();yield
 }
-export function geometry(){
+// The renderer takes its trees from floraSet() and asks for all others.
+export function geometry({flora=true}={}){
   const shapes={
     cabin:cabin(),
     barrel:new CylinderGeometry(.5,.5,1,36),orb:new SphereGeometry(.5,36,24),ring:new TorusGeometry(.47,.03,8,36),
@@ -104,8 +103,8 @@ export function geometry(){
     rock:new DodecahedronGeometry(.57,0), glass:new IcosahedronGeometry(.58,0)
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
-    leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...powerShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...refineryShapes(),...fortShapes(),...hillShapes(),...pierShapes().shapes,...airportShapes(),...bossShapes()}
+    leaf:hedgeSpray(),...flora&&floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...powerShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...refineryShapes(),...fortShapes(),...hillShapes(),...pierShapes().shapes,...airportShapes(),}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'

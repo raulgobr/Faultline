@@ -4,16 +4,24 @@ import {materialSource,materialMain} from './materials/index.js'
 import {powerGLSL} from './power-bits.js'
 import {Tremor,tremorGLSL} from './tremor.js'
 import {leafSway} from './materials/foliage.js'
+import {greenSway} from './materials/greens.js'
 import {boatSail} from './materials/wakes.js'
 import {wetGLSL} from './rain-wet.js'
 import {Shoreline} from './materials/shoreline.js'
 import {FloodPass} from './flood-pass.js'
 import {indexed} from './indexed.js'
+import {roomFragment} from './cabin-glsl.js'
 import {geometry} from '../game/geometry.js'
+import {floraSet} from '../game/flora.js'
+import {CORNER} from '../game/model-file.js'
+import {FINISH} from '../game/finishes.js'
+import {clearCloseUps,offerCloseUps,triangles} from '../game/close-ups.js'
 import {TAG} from '../game/tracks.js'
+import {BOAT_CODE} from '../game/boats.js'
 
 const varyings=way=>['vec3 w','vec3 n','vec3 local','vec3 face','vec2 uv'].map(v=>`${way} ${v};`).join('\n')+
-  ['vec4 tint','float id','float seed','float track','vec3 paneAxis','vec3 size','vec4 spin'].map(v=>`\nflat ${way} ${v};`).join('')
+  ['vec4 tint','float id','float seed','float track','vec3 paneAxis','vec3 size','vec4 spin','float finishId'].map(v=>`\nflat ${way} ${v};`).join('')+
+  `\n${way} float cavity;`
 
 // One vertex stage for colour and depth. `pass` is the matrix of the view
 // being drawn; the camera pass, every shadow view and the device differ
@@ -22,17 +30,24 @@ export const instanceVertex=frameBlock+`
 uniform mat4 pass;
 uniform float device;
 uniform float flooded;   // the flood brings its own sea, see flood-pass.js
-layout(location=0) in vec3 position;
+layout(location=0) in vec3 mould;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 st;
 layout(location=3) in vec4 center;
 layout(location=4) in vec4 dimensions;
 layout(location=5) in vec4 rotation;
 layout(location=6) in vec4 pigment;
+// Only baked models bring these, see bakedCorners(). Others are OWN and open.
+layout(location=7) in vec2 made;
+layout(location=8) in float range;
+vec3 position;
 ${varyings('out')}
 vec3 turn(vec3 p){return p+2.*cross(rotation.xyz,cross(rotation.xyz,p)+rotation.w*p);}
-${leafSway}${boatSail}${tremorGLSL}
+${leafSway}${greenSway}${boatSail}${tremorGLSL}
 void main(){
+  position=mould*range;
+  finishId=made.x;
+  cavity=made.y/255.;
   track=floor(dimensions.w/${TAG}.);
   id=dimensions.w-track*${TAG}.;
   seed=center.w;
@@ -82,8 +97,12 @@ void main(){
   if(id>=10.&&id<=15.){
     uv*=max(vec2(1.),floor(dimensions.xy/vec2(5.2,4.)+.5));
     paneAxis=turn(vec3(1.,0.,0.));
+    // The right window of a close-up bay, see RIGHT_HALF in close-bays.js.
+    if(mod(floor(seed/128.),8.)==7.)uv.x+=.5;
   }
-  if(id==9.)swayLeaf();
+  if(id==9.)swayLeaf(false);
+  else if(id==27.&&dimensions.x>1.2&&dimensions.y>3.5)swayLeaf(true);
+  if(id==33.&&seed>2.5)swayGreen();
   if(id==5.&&pigment.a<-999.)sail();
   gl_Position=pass*vec4(quake.x>0.?swayed(w,center.xyz):w,1.);
   if(device>.5)gl_Position.z=mix(-gl_Position.w,gl_Position.z,.032);
@@ -124,7 +143,14 @@ void main(){
   plane=abs(face.y)>.5?at.xz:abs(face.z)>.5?at.xy:at.zy;
   if(torn)plane+=vec2(dot(tint.rgb,vec3(19.,11.,7.)),dot(tint.rgb,vec3(5.,3.,41.)));
   Surface s=Surface(base,.8,0.,.04,N,vec3(0.),1.,mover>.5?4:0);
-  ${materialMain}
+  // A corner of a baked model may name a finish of its own.
+  if(finishId>.5&&finishId<${FINISH.PANE-.5})finishSurface(s,int(finishId+.5));
+  else{${materialMain}}
+  if(armoured())fieldDirt(s);
+  s.ao*=cavity;
+  if(id==52.)shopLight(s);
+  if(onGoliath())goliathWear(s);
+  if(armyPart())scorch(s);
   weather(s);
   charParts(s);
   rainOn(s);
@@ -140,22 +166,7 @@ void main(){
   gTrack=track/255.;
 }
 `
-// Room occupants behind the facades. RGB555 leaves 17 bits for a unique room
-// number and its fade. The facade shader reads this image inside its rooms.
-const roomFragment=frameBlock+varyings('in')+`
-out vec4 color;
-void main(){
-  vec3 normal=normalize(n),toEye=normalize(eye-w);
-  float l=.56+.47*max(dot(normal,normalize(vec3(.32,.85,.37))),0.);
-  float rim=pow(1.-abs(dot(normal,toEye)),3.);
-  vec3 c=tint.rgb*(l*vec3(1.,.945,.902))+.106*rim*vec3(1.,.823,.653);
-  c*=.81+.19*smoothstep(0.,.52,mod(w.y-.219,4.));
-  uint room=uint(tint.a+.5);
-  uvec3 low=uvec3((room>>8u)&7u,(room>>11u)&7u,uint(seed*7.+.5));
-  uvec3 rgb=uvec3(clamp(c,0.,1.)*31.+.5)*8u+low;
-  color=vec4(vec3(rgb),float(room&255u))/255.;
-}
-`
+const roomSource=roomFragment(frameBlock,mathGLSL,varyings('in'))
 
 const stillWater=new Float32Array(32)
 const dryStreets=new Float32Array(64)
@@ -165,35 +176,131 @@ function attribute(gl,index,size,stride,offset,divisor){
   gl.vertexAttribDivisor(index,divisor)
 }
 
+// The corners of a baked model: see model-file.js for the layout.
+function bakedCorners(gl,at){
+  for(const [i,size,type,whole,offset] of [[0,3,gl.SHORT,true,0],[1,4,gl.INT_2_10_10_10_REV,true,8],
+    [2,2,gl.HALF_FLOAT,false,12],[7,2,gl.UNSIGNED_BYTE,false,6]]){
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i,size,type,whole,CORNER,at*CORNER+offset)
+  }
+}
+
+// Many shapes stand in one place only: a petrol station, a ferry landing, the
+// roof of one hall. A list whose rows all lie beside the picture needs no call.
+// A short list is measured anew with every change, the box of a longer one only
+// grows until all of it is sent. So a list that the player has left behind, with
+// nothing but spare rows, has an empty box and costs nothing.
+// Null stands for everywhere: long lists, boats that sail in the vertex stage and
+// the triangles of the ground, whose rows hold two edges in place of a size.
+const SPREAD=4000,SHORT=256,MARGIN=4 // rows, rows, and metres for sway and tremors
+function enclose(box,rows,from,to,reach){
+  for(let i=from*16;i<to*16;i+=16){
+    // The depth of a tree crown is relative to its width.
+    const w=rows[i+4],h=rows[i+5],d=rows[i+6]
+    if(!w&&!h&&!d)continue         // a spare row
+    const id=rows[i+7]%TAG
+    if(id===39||id===5&&rows[i+15]<-999)return null
+    const r=reach*Math.hypot(w,h,Math.max(Math.abs(d),Math.abs(d*w)))+MARGIN
+    for(let k=0;k<3;k++){
+      const v=rows[i+k]
+      if(!(v-r>=box[k]))box[k]=v-r
+      if(!(v+r<=box[k+3]))box[k+3]=v+r
+    }
+  }
+  return box
+}
+// The boats that a list belongs to, one bit for each, see boatParts(). Their rows
+// do not say where they are. None for a list that holds anything else as well.
+function boatsOf({array,count}){
+  let boats=0
+  for(let i=0;i<count*16;i+=16){
+    if(array[i+7]%TAG!==5||array[i+15]>-BOAT_CODE)return 0
+    boats|=1<<-BOAT_CODE-array[i+15]
+  }
+  return boats
+}
+// The boats that the card carries and the picture shows. `fleet` knows where they
+// are, and has no attitude for one that the processor places itself.
+export function boatsIn(view,{places,turns,heights},boats=[]){
+  let seen=0
+  for(let i=0,k=0;i<heights.length;i++,k+=4){
+    if(!turns[k]&&!turns[k+1]&&!turns[k+2]&&!turns[k+3])continue
+    const r=(boats[i]?.radius??Infinity)+MARGIN,x=places[k],y=heights[i],z=places[k+1]
+    if(!beside(view,[x-r,y-r,z-r,x+r,y+r,z+r]))seen|=1<<i
+  }
+  return seen
+}
+// True when the box is empty or lies beyond one of the four sides of a projection.
+export function beside(m,b){
+  if(b[0]>b[3])return true
+  for(let k=0;k<2;k++)for(let sign=-1;sign<2;sign+=2){
+    const x=m[3]+sign*m[k],y=m[7]+sign*m[4+k],z=m[11]+sign*m[8+k],w=m[15]+sign*m[12+k]
+    if(x*b[x>0?3:0]+y*b[y>0?4:1]+z*b[z>0?5:2]+w<0)return true
+  }
+  return false
+}
+
 export class GeometryPass{
   constructor(ctx,textures){
     this.ctx=ctx
     this.textures=textures
     this.surface=ctx.program(instanceVertex,surfaceFragment,'surface')
     this.depth=ctx.program(instanceVertex,depthFragment,'depth')
-    this.rooms=ctx.program(instanceVertex,roomFragment,'rooms')
+    this.rooms=ctx.program(instanceVertex,roomSource,'rooms')
     this.tremor=new Tremor()
     this.shoreline=new Shoreline(ctx)
     this.flood=new FloodPass(ctx,textures,this.shoreline)
     this.lists=new Map()
     this.shapes={}
+    this.range=1
+    this.marked=false
+    ctx.gl.vertexAttrib2f(7,0,255)
+    ctx.gl.vertexAttrib1f(8,1)
     this.target=ctx.target({colors:['srgb8a8','rgba16f','r11g11b10f','r8'],depth:'depth24',filter:'nearest',label:'geometry'})
-    this.roomTarget=ctx.target({colors:['rgba8'],depth:'depth24',filter:'nearest',label:'rooms'})
+    this.roomTarget=ctx.target({colors:['rgba8','rgba8'],depth:'depth24',filter:'nearest',label:'rooms'})
   }
   // Uploads the shape library, one mesh per step.
   *fill(){
     const {gl}=this.ctx
-    for(const [name,array] of Object.entries(geometry())){
+    for(const [name,array] of Object.entries(geometry({flora:false}))){
       const {index,corners}=indexed(array),buffer=gl.createBuffer(),elements=gl.createBuffer()
+      let reach=0
+      for(let i=0;i<corners.length;i+=8)reach=Math.max(reach,Math.abs(corners[i]),Math.abs(corners[i+1]),Math.abs(corners[i+2]))
       // The index buffer binding belongs to the bound vertex array.
       gl.bindVertexArray(null)
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
       gl.bufferData(gl.ARRAY_BUFFER,corners,gl.STATIC_DRAW)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW)
-      this.shapes[name]={buffer,elements,vertices:index.length}
+      this.shapes[name]={buffer,elements,vertices:index.length,reach}
+      triangles.set(name,index.length/3)
       yield
     }
+  }
+  // Baked models, one set per file. They replace plain shapes of the same name.
+  furnish(sets){
+    if(this.baked?.length){
+      this.release()       // the lists point into the buffers that go
+      for(const buffer of this.baked)this.ctx.gl.deleteBuffer(buffer)
+    }
+    this.baked=[]
+    clearCloseUps()
+    // The trees come in the same form, but they are grown and not read.
+    for(const set of [...sets??[],floraSet()])if(set)this.baked.push(...this.addModels(set))
+  }
+  addModels({shapes,corners,indices}){
+    const {gl}=this.ctx,buffer=gl.createBuffer(),elements=gl.createBuffer()
+    gl.bindVertexArray(null)
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    gl.bufferData(gl.ARRAY_BUFFER,corners,gl.STATIC_DRAW)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+    for(const {name,at,first,length,range,open} of shapes){
+      this.shapes[name]={buffer,elements,at,first,vertices:length,range,open:!!open,baked:true,short:indices.BYTES_PER_ELEMENT===2}
+      triangles.set(name,length/3)
+    }
+    offerCloseUps(shapes.map(s=>s.name))
+    return [buffer,elements]
   }
   resize(width,height){
     this.target.resize(width,height)
@@ -211,7 +318,7 @@ export class GeometryPass{
     this.flood.release()
   }
   // Instance lists may name the changed range. Without one, all is sent.
-  upload(list,d){
+  upload(list,d,still=false){
     const gl=this.ctx.gl,size=list.count*16,from=list.dirtyFrom,partial=from>=0
     gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
     if(partial&&d.size>=size){
@@ -224,46 +331,62 @@ export class GeometryPass{
       d.size=partial?list.array.length:size
       gl.bufferData(gl.ARRAY_BUFFER,list.array,gl.DYNAMIC_DRAW,0,d.size)
     }
+    if(!still||list.count>SPREAD)d.box=null
+    else if(partial&&d.box&&list.count>SHORT)d.box=enclose(d.box,list.array,from,Math.min(list.dirtyTo,list.count),d.reach)
+    else d.box=enclose([1/0,1/0,1/0,-1/0,-1/0,-1/0],list.array,0,list.count,d.reach)
+    d.boats=still&&!d.box?boatsOf(list):0
     list.dirty=false
     if(from!==undefined)list.dirtyFrom=list.dirtyTo=-1
   }
-  draw(batch){
+  // With the projection of the pass, lists that lie beside it are left out. That
+  // is for batches that change seldom: the boxes of moving things would cost more.
+  // `afloat` has a bit for each boat in the picture.
+  draw(batch,view=null,afloat=-1){
     if(!batch)return
     const gl=this.ctx.gl
     for(const [name,list] of batch.shapes){
       if(!list.count)continue
-      const shape=this.shapes[name]
+      const shape=this.shapes[name]??this.shapes.box
+      if(!shape.vertices)continue
       let d=this.lists.get(list)
       if(!d){
-        d={vao:gl.createVertexArray(),buffer:gl.createBuffer(),size:0}
+        d={vao:gl.createVertexArray(),buffer:gl.createBuffer(),size:0,box:null,boats:0,reach:shape.range??shape.reach}
         this.lists.set(list,d)
         list.dirty=true
         gl.bindVertexArray(d.vao)
         gl.bindBuffer(gl.ARRAY_BUFFER,shape.buffer)
-        attribute(gl,0,3,8,0,0);attribute(gl,1,3,8,3,0);attribute(gl,2,2,8,6,0)
+        if(shape.baked)bakedCorners(gl,shape.at)
+        else{attribute(gl,0,3,8,0,0);attribute(gl,1,3,8,3,0);attribute(gl,2,2,8,6,0)}
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shape.elements)
         gl.bindBuffer(gl.ARRAY_BUFFER,d.buffer)
         for(let i=0;i<4;i++)attribute(gl,3+i,4,16,i*4,1)
         list.dirtyFrom!==undefined&&(list.dirtyFrom=list.dirtyTo=-1)
-      }else gl.bindVertexArray(d.vao)
-      if(list.dirty)this.upload(list,d)
-      const open=name==='leaf'
+      }
+      if(list.dirty)this.upload(list,d,!!view)
+      if(view&&(d.box?beside(view,d.box):d.boats&&!(d.boats&afloat)))continue
+      gl.bindVertexArray(d.vao)
+      const open=name==='leaf'||shape.open,range=shape.range??1
+      // Without an array of its own an attribute keeps the last value.
+      if(range!==this.range)gl.vertexAttrib1f(8,this.range=range)
+      if(!shape.baked&&this.marked)gl.vertexAttrib2f(7,0,255)
+      this.marked=!!shape.baked
       if(open)gl.disable(gl.CULL_FACE)
-      gl.drawElementsInstanced(gl.TRIANGLES,shape.vertices,gl.UNSIGNED_SHORT,0,list.count)
+      if(shape.baked&&!shape.short)gl.drawElementsInstanced(gl.TRIANGLES,shape.vertices,gl.UNSIGNED_INT,shape.first*4,list.count)
+      else gl.drawElementsInstanced(gl.TRIANGLES,shape.vertices,gl.UNSIGNED_SHORT,(shape.first??0)*2,list.count)
       if(open)gl.enable(gl.CULL_FACE)
     }
   }
-  drawDepth(batch,matrix){
-    this.depth.use().set('pass',matrix.elements).set('device',0).tex('leaves',this.textures.leaves)
+  drawDepth(batch,matrix,sorted=false){
+    this.depth.use().set('pass',matrix.elements).set('device',0).tex('leaves',this.textures.leaves).tex('turbulence',this.textures.turbulence)
     this.tremor.set(this.depth,batch!==this.tremor.loose)
-    this.draw(batch)
+    this.draw(batch,sorted?matrix.elements:null)
   }
   renderRooms(frame,rooms){
     const gl=this.ctx.gl
     this.roomTarget.bind()
     gl.clearColor(0,0,0,0)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    this.rooms.use().set('pass',frame.viewProj.elements).set('device',0)
+    this.rooms.use().set('pass',frame.viewProj.elements).set('device',0).tex('drivers',this.textures.drivers).tex('turbulence',this.textures.turbulence)
     this.tremor.set(this.rooms,true)
     this.draw(rooms)
   }
@@ -288,17 +411,19 @@ export class GeometryPass{
     const {dents}=scene
     p.set('dentCount',dents?.count??0)
     if(dents?.count)p.set('dentAt',dents.at).set('dentWay',dents.way)
-    p.tex('officeView',this.roomTarget.texture).tex('historyMap',history).tex('excavationMap',cut)
+    p.tex('officeView',this.roomTarget.texture).tex('cabinFine',this.roomTarget.textures[1]).tex('historyMap',history).tex('excavationMap',cut)
     this.tremor.set(p,true)
-    this.draw(scene.world)
+    const view=frame.viewProj.elements
+    this.draw(scene.world,view)
     if(terrain.active)p.set('excavation',1)
-    this.draw(scene.terrain)
+    this.draw(scene.terrain,view)
     if(terrain.active){
       p.set('excavation',0)
       this.draw(terrain.surface)
       this.draw(terrain.stones)
     }
-    for(const sector of scene.far)if(sector.visible)this.draw(sector.batch)
+    const afloat=boatsIn(view,this.shoreline.fleet,frame.arena.boats)
+    for(const sector of scene.far)if(sector.visible)this.draw(sector.batch,view,afloat)
     p.set('mover',1)
     this.tremor.set(p,false)
     this.draw(scene.moving)

@@ -3,8 +3,9 @@
 // through Arena.activate: there the column falls apart into its containers. The
 // one that was hit goes, those above lose their hold and come down, and those
 // below stand on until it is their turn.
-import {ID,MAT as M,clamp,part,placed,rot,vec} from '../common.js'
+import {ID,MAT as M,clamp,placed,rot,vec} from '../common.js'
 import {FAR} from '../far-shore.js'
+import {gear} from './docks-models.js'
 
 // Forty feet, in metres.
 export const BOX={long:12.19,high:2.59,wide:2.44}
@@ -34,8 +35,9 @@ function faded(color,rng){
 }
 // One container around its own middle, the doors at -X. `wanted` asks for a line.
 export function container(kit,{rng=kit.rng,line=null,mass=0}={}){
-  const a=lines[line??shares[Math.floor(rng()*shares.length)]]
-  const parts=[part(0,0,0,BOX.long,BOX.high-.02,BOX.wide,faded(a.color,rng),M.FAR,ID,'box',FAR.BOX+.02+rng()*.95)]
+  const n=line??shares[Math.floor(rng()*shares.length)],a=lines[n]
+  const color=faded(a.color,rng),lot=rng()
+  const parts=[gear('portBox',0,0,0,color,M.FAR,ID,FAR.BOX+.02+lot*.95)]
   if(a.name){
     const w=Math.min(8.4,a.name.length*.94),x=rng()<.5?0:1.3
     for(const s of [-1,1])parts.push(kit.sign(a.name,x*s,.22,s*(BOX.wide*.5+.012),w,1.12,a.ink,s<0?back:ID))

@@ -2,12 +2,14 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {RenderContext} from '../src/render/gl.js'
 import {FrameState} from '../src/render/frame.js'
-import {GeometryPass} from '../src/render/geometry-pass.js'
+import {GeometryPass,boatsIn} from '../src/render/geometry-pass.js'
 import {GroundPass} from '../src/render/ground-pass.js'
 import {Shadows} from '../src/render/shadows.js'
 import {createTextures} from '../src/render/textures.js'
 import {Batch} from '../src/game/geometry.js'
+import {ResidentBatch} from '../src/game/resident-batch.js'
 import {GroundLight} from '../src/game/ground-light.js'
+import {CORNER} from '../src/game/model-file.js'
 import {lighting} from '../src/game/looks.js'
 import {ID,MAT,vec} from '../src/game/common.js'
 import {fakeGL,floats,alive} from './helpers/webgl.js'
@@ -183,4 +185,97 @@ test('Contact shade and light pools blend over the lit image, read scene depth a
   }
   assert.deepEqual([...gl.enabled].sort(),['CULL_FACE','DEPTH_TEST'])
   assert.deepEqual(gl.errors,[])
+})
+test('Baked shapes are drawn with two or with four bytes per index',()=>{
+  for(const List of [Uint16Array,Uint32Array]){
+    const {gl,pass,draw}=setup(),b=new Batch()
+    // Seven corners and one to spare, as this card takes every attribute for floats.
+    pass.addModels({corners:new Uint8Array(8*CORNER),indices:List.from([0,1,2, 0,1,2,2,1,3]),
+      shapes:[{name:'first',at:0,count:3,first:0,length:3,range:1},{name:'second',at:3,count:4,first:3,length:6,range:1}]})
+    for(const name of ['second','first'])b.add(name,vec(),vec(1,1,1))
+    draw(b)
+    assert.deepEqual(gl.errors,[])
+    if(List===Uint32Array)continue
+    pass.shapes.second.short=false
+    draw(b)
+    assert.ok(gl.errors.length,'the wrong width would be noticed')
+  }
+})
+test('A list whose rows all lie beside the picture is not drawn, and comes back with them',()=>{
+  const {gl,pass,frame}=setup(),view=frame.viewProj.elements,b=new Batch()
+  const calls=()=>{const before=gl.draws.length;pass.depth.use();pass.draw(b,view);return gl.draws.length-before}
+  // The camera stands at the origin and looks along -z.
+  b.add('box',vec(0,2,-20),vec(1,1,1));b.add('drum',vec(0,2,60),vec(1,1,1));b.add('rod',vec(200,2,-20),vec(1,1,1))
+  assert.equal(calls(),1,'what stands behind or beside is left out')
+  const rod=b.shapes.get('rod')
+  assert.ok(!rod.dirty,'but it is on the card')
+  rod.array[0]=5
+  rod.dirty=true
+  assert.equal(calls(),2)
+  // Long things reach into the picture, spare rows do not stand anywhere.
+  b.shapes.get('drum').array.set([300],6)
+  b.shapes.get('drum').dirty=true
+  assert.equal(calls(),3)
+  b.add('ball',vec(0,2,-20),vec(0,0,0));b.add('ball',vec(0,2,60),vec(1,1,1))
+  assert.equal(calls(),3)
+  // Boats sail in the vertex stage: their row is not where they are.
+  b.add('cone',vec(0,0,500),vec(1,1,1),ID,0xffffff,5,0,-1200)
+  assert.equal(calls(),4)
+  const before=gl.draws.length
+  pass.draw(b)
+  assert.equal(gl.draws.length-before,5,'without a view everything is drawn')
+})
+test('A list of boats is drawn while one of them is in the picture',()=>{
+  const {gl,pass,frame}=setup(),view=frame.viewProj.elements,b=new Batch()
+  let afloat
+  const calls=()=>{const before=gl.draws.length;pass.depth.use();pass.draw(b,view,afloat);return gl.draws.length-before}
+  const boat=(shape,i)=>b.add(shape,vec(0,0,0),vec(1,1,1),ID,0xffffff,5,0,-1000-i)
+  boat('box',0);boat('box',1);boat('drum',2)
+  assert.equal(calls(),2,'nobody has said yet where they are')
+  // Number 1 lies ahead, 2 behind the camera, and 0 is left to the processor.
+  const fleet={places:Float32Array.of(0,-60,0,0, 5,-60,0,0, 0,90,0,0),turns:Float32Array.of(0,0,0,0, 0,0,0,1, 0,0,0,1),heights:new Float32Array(3)}
+  const boats=[{radius:20},{radius:20},{radius:20}]
+  afloat=boatsIn(view,fleet,boats)
+  assert.equal(afloat,2)
+  assert.equal(calls(),1,'only the shape of number 1')
+  fleet.places[9]=-90
+  afloat=boatsIn(view,fleet,boats)
+  assert.equal(calls(),2)
+  boats[2].radius=20
+  fleet.places[8]=400
+  afloat=boatsIn(view,fleet,boats)
+  assert.equal(calls(),1)
+  boats[2].radius=600
+  afloat=boatsIn(view,fleet,boats)
+  assert.equal(calls(),2,'a long tow reaches into the picture')
+})
+test('A shadow map leaves out what stands beside it',()=>{
+  const {gl,pass,frame}=setup(),b=new Batch(),map=frame.viewProj
+  const calls=(batch,still)=>{const before=gl.draws.length;pass.drawDepth(batch,map,still);return gl.draws.length-before}
+  b.add('box',vec(0,2,90),vec(1,1,1))
+  assert.equal(calls(b,true),0,'behind the camera that stands in for the light')
+  assert.equal(calls(b),1,'nobody said that it stands still')
+  b.add('box',vec(0,2,-30),vec(1,1,1))
+  b.shapes.get('box').dirty=true
+  assert.equal(calls(b,true),1)
+})
+test('A list that the player left behind holds spare rows only and costs no call',()=>{
+  const {gl,pass,frame}=setup(),view=frame.viewProj.elements,city=new ResidentBatch(),here={},there={}
+  const calls=()=>{const before=gl.draws.length;pass.depth.use();pass.draw(city,view);return gl.draws.length-before}
+  const parts=(n,z)=>{const b=new Batch();for(let i=0;i<n;i++)b.add('box',vec(i%9-4,2,z),vec(1,1,1));return b}
+  city.put(here,parts(3,-20))
+  assert.equal(calls(),1)
+  city.put(here)
+  assert.ok(city.shapes.get('box').count>0,'the spare rows stay in the list')
+  assert.equal(calls(),0)
+  city.put(there,parts(2,-40))
+  assert.equal(calls(),1)
+  // The place of a short list follows its rows, it does not add up.
+  city.put(there,parts(2,60))
+  assert.equal(calls(),0,'behind the camera')
+  // A long one may only grow, so that a change stays cheap.
+  city.put(here,parts(400,-20))
+  assert.equal(calls(),1)
+  city.put(here,parts(400,60))
+  assert.equal(calls(),1)
 })

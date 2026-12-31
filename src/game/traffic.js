@@ -81,10 +81,10 @@ class StreetCar {
     if(this.trimParts)return this.trimParts
     const style=styleOf(this.kind)
     const full=this.bodyParts.concat(style.trim.map(a=>panel(a,this.paint,this.modelId)))
-    for(const {i,angle} of style.spokes){
-      // Only spokes animate their own quaternion in place.
-      const q=full[i].q=full[i].q.clone()
-      this.spokes.push({q,angle})
+    for(const {i,tyre,angle} of style.spokes){
+      // Spokes and tread animate their own quaternion in place.
+      const q=full[i].q=full[i].q.clone(),{mount}=full[tyre],tread=full[tyre].q=mount.clone()
+      this.spokes.push({q,angle,tread,mount})
     }
     for(let i=0;i<this.steering.length;i++){
       const wheel=this.steering[i]
@@ -324,10 +324,14 @@ export function crumple(car,where,normal,amount) {
 
 // The hood, roof panel and bumpers become their own rigid bodies. Return
 // local parts so Arena can give each its precise velocity at detachment.
+// Small things on a panel, such as the number plate on a bumper, go with it.
+const SMALL=.4,GAP=.05
+const rides=(a,panel)=>Math.max(a.s.x,a.s.y,a.s.z)<SMALL&&
+  ['x','y','z'].every(k=>Math.abs(a.p[k]-panel.p[k])<panel.s[k]*.5+GAP)
 export function detachPanels(car) {
   const parts=car.full.filter(a=>a.loose)
   const detailed=car.parts===car.full
-  car.full=car.full.filter(a=>!a.loose&&!a.on?.loose)
+  car.full=car.full.filter(a=>!a.loose&&!a.on?.loose&&!parts.some(panel=>rides(a,panel)))
   // The distant meshes are drawn with every panel closed. Keep the close
   // model of a torn body, so nothing grows back as the player walks away.
   car.bodyParts=[...car.bodyParts.filter(a=>!a.loose),...car.full.filter(a=>a.frame&&!car.bodyParts.includes(a))]

@@ -75,6 +75,7 @@ test('a tree is two instances, is repeatable and always takes 26 numbers from th
   assert.equal(seen.size,speciesNames.length)
 })
 
+// 0.13 draws single leaves at arm's length, so the atlas has four times the pixels.
 test('the twig atlas stays small enough for the single offline file',()=>{
-  assert.ok(statSync(new URL('../public/art/canopy.webp',import.meta.url)).size<350000)
+  assert.ok(statSync(new URL('../public/art/canopy.webp',import.meta.url)).size<1200000)
 })

@@ -34,13 +34,102 @@ renderer in `src/game/software.js` instead.
 ## Files
 
 - Core: `renderer.js` (the `Renderer` class), `frame.js` (per-frame uniform block), `gl.js` (`RenderContext`, `Program`, `Target`), `glsl.js` (shared shader chunks), `modules.js` (the one list of implementations), `textures.js` (GPU copies of the pictures and PBR arrays), `art.js` (loads the pictures), `lights.js` (up to 32 point lights).
-- Geometry and shadows: `geometry-pass.js`, `materials/` (one file per family of surfaces), `shadows.js`, `shade.js`.
-- People: `src/game/crowd-bones.js` turns the joints of the pose code into seventeen bones per person, one row of a float texture that `people.js` uploads once per picture (the last picture's rows stay in a second one). `people-shaders.js` bends the meshes of `src/assets/people.*`, `materials/people.js` paints skin, hair, cloth and blood. Without those files, and in the canvas renderer, people are drawn from parts.
+- Geometry and shadows: `geometry-pass.js`, `materials/` (one file per family of surfaces), `shadows.js`, `shade.js`. `furnish()` in the geometry pass uploads the [baked models](#baked-models).
+- People: `src/game/crowd-bones.js` turns the joints of the pose code into seventeen bones per person, one row of a float texture that `people.js` uploads once per picture (the last picture's rows stay in a second one). `people-file.js` unpacks the meshes of `src/assets/people.*`, `people-shaders.js` bends them. `materials/people.js` puts cloth, gear and blood together, `people-skin.js` has skin and eyes, `people-hair.js` hair and its cards, `people-cloth.js` what cloth and gear are made of. `src/game/crowd-figure.js` gives the nearest people, at most 14 within 4, 6 or 9 m (Low, Medium, High), a close-up of 20,000 triangles in the geometry pass, shadows take the three old levels. While one mesh takes over from the other both are drawn, and the noise of `ign` gives every pixel to one of them. Without those files, and in the canvas renderer, people are drawn from parts.
 - Light: `lighting.js`, `environment*.js` (sky and sun), `city-light*.js` (streets and bounced light), `occlusion.js`, `reflections.js`, `screen-space.js`, `block-map.js`.
 - Ground and air: `ground-pass.js` (light pools on the street), `volume*.js` (haze), `dust*.js` (dust volume), `particles*.js` (fire, smoke, sparks, shards), `turbulence.js`.
 - Weather: `src/game/weather*.js` says how much it rains and blows, `rain*.js` draws it, `rain-wet.js` makes rings, film and trickles on the surfaces. Nothing of it runs in dry weather, apart from one draw of every shader in the first picture.
 - Post: `post.js`, `post-temporal.js`, `post-bloom.js`, `post-exposure.js`, `post-tone.js`, `post-finish.js`.
 - Vision mask: `visor.js` (how far it is on, and what it leaves of dust, smoke and haze; every air pass asks it), `post-mask.js` (heat picture and rim), `src/game/mask.js` (state and the list of warm vehicles). Whatever has kind `SKIN` glows like a person. Skin, cloth and hair are told apart by the `f0` that `materials/people.js` gives them.
+
+## Baked models
+
+Things near the player have a second, richer model. The code that makes these models is in `tools/models/` and is not
+part of the game. The game loads the result, `src/assets/models/<set>.bin`.
+
+**Choice.** An object is a list of parts `{p,s,q,shape,mat,color,param}`, and `shape` names a mesh in a unit box. A shape
+can have a twin whose name ends in `+`. `src/game/close-ups.js` holds the pairs. `scene.closeTo(d2,radius)` in
+`render-scene.js` says whether a thing is within 10, 16 or 24 m of its hull (Low, Medium, High). If so,
+`batch.close.parts(...)` and `batch.close.place(...)` draw the twins, and a shape without one stays as it is. The twin
+may reach beyond the box of its part (`range`), or be empty when another twin already contains that piece.
+
+**What stays the same.** Part lists, hulls, masses and damage do not know about close-ups. Dents bend a corner by its
+place in the box of the part, so a twin has to keep that box.
+
+**Shadows.** A thing with close-ups also casts the shadow of its close-ups. The plain hull around it would shade the parts
+that lie further in. `solidParts()` in `close-ups.js` leaves out glass, lamps and small parts.
+
+**Loading.** `art.js` loads all files of `modelSets`. Three workers unpack them beside the page. Without workers the page does it. A set without a file is skipped, and its things keep their plain
+shapes. A damaged file is skipped as well, with a warning in the console. A baked shape without `+` replaces the plain shape of that name. A name that nobody knows is drawn as a box. The
+canvas renderer loads no baked models.
+
+**Corners.** One corner is 16 bytes: position (three 16-bit numbers), finish, occlusion, normal (10-10-10-2) and texture
+coordinate (two half floats). Indices have 32 bits. `src/game/model-file.js` describes the file and unpacks it.
+
+**Finishes.** Every corner names a finish, so one mesh can hold paint, rubber, chrome and glass. The numbers are in
+`src/game/finishes.js`, their look is in `materials/finishes.js`. `OWN` (0) runs the material of the part. The numbers are
+written into the files: add new ones at the end and never renumber. Lamps that switch stay separate parts with `MAT.GLOW`,
+lettering stays a part with `MAT.SIGN`. A part with the coverage `CHARRED` is drawn as soot, whatever finishes its mesh names.
+
+**Occlusion.** `tools/models/occlusion.mjs` measures with rays how much of its surroundings each corner sees.
+
+**A new model.** `tools/models/<set>.mjs` exports a generator:
+
+```js
+import {FINISH as F} from '../../src/game/finishes.js'
+import {block} from '../../src/game/automotive-mesh.js'
+import * as kit from './kit.mjs'                 // bolts, handles, lamps, hoses, grilles
+export default function*(){
+  yield {name:'crate+',                          // '+' = the twin of a shape that exists
+    box:{p:[0,.5,0],s:[1,1,1]},                  // the box of the part in metres. A twin needs the box of the plain shape
+    parts:[[F.WOOD,block([0,.5,0],[1,1,1],.02)], // [finish, mesh in metres], any number
+      ...kit.bolt({at:[.4,.9,.5],r:.012})],
+    shade:{reach:.6,strength:1},                 // how far the occlusion looks, in metres. false = none
+    edge:.25,                                    // optional: split longer edges first
+    open:false}                                  // true = seen from both sides, for leaves
+}
+```
+
+`node tools/models/bake.mjs <set>` writes the file and prints the triangles of each model. A new set also needs its name in
+`modelSets`. A new shape that a part list uses needs a version without `+` as well.
+All sets share one list of names. `test/models-file.test.js` refuses a name that two sets use, and a baked shape that replaces a
+plain one unless it is listed there.
+`SHAPE=crate+ node tools/gpu/run.mjs model --only=model-front,model-near` shows one model by itself.
+The processor sets the frame rate, not the graphics card. Put detail into one richer mesh, not into more parts per picture.
+
+**Sets.** The names in `modelSets`:
+
+| Subject | Sets |
+|---|---|
+| Cars | `cars` (bodies), `face` (lamps, grilles), `cabin` (inside), `wheels` |
+| Lorries | `trucks`, `tanker` |
+| Rescue | `rescue` (fire engine), `ambulance` |
+| Army | `tank`, `apc`, `heli`, `jet`, `weapons`, `boss` (Goliath) |
+| Ships and boats | `ships`, `ferry`, `boats`, `landing` |
+| Elevated railway | `rail`, `stations` |
+| Plants | `trees`, `green` |
+| Towers | `masonry`, `curtain`, `shops`, `lobby`, `escapes`, `roofs` |
+| Rooms | `rooms`, `furniture` |
+| Districts | `west` (Fort Calder), `docks`, `industry` (Cinder Point), `power` (Dynamo Flats), `east` (Lantern Quarter), `pier`, `airport`, `terminal`, `hills` (Fernhill), `hospital` (Northbank), `petrol` |
+
+Trees have no file: `src/game/flora-grow.js` grows them when the game starts, and `flora-mesh.js` packs them in the same format.
+
+**Fronts of towers.** `src/game/close-facades.js` splits a tower within 18, 30 or 45 m (Low, Medium, High) in two. The
+storeys around the eye are packed again as the player moves, at most one tower per picture. In them each bay of 5.2 x 4 m
+that is near and faces the player gets a close-up from the maker of its kind of front, registered with `closeBay()` in
+`close-bays.js`. `closeMount()` adds or changes pieces on such a bay, `closeCrown()` those on a roof. What can be hit and
+broken stays the tile of the storey. The shader knows such a bay by a mark, and leaves out the trims that it draws on flat fronts.
+
+**Steel structures.** Cranes, tanks, tracks and wheels are made of members. `src/game/steelwork-view.js` picks the close-ups for
+each member by the distance to its own box. A piece that is cut goes back to a plain box (`raw` in `steelwork-model.js`).
+
+**Rooms.** `src/game/room-close.js` packs an open storey again when the eye has moved 1.5 m. Close-ups show within 5, 8 or 12 m in
+the room where the player stands, and within 5.5 m through doors and stairwells. Besides the twin
+of its shape, a part can name a richer model for its place (`rich`), the model that already contains it (`within`) and the pieces
+it consists of (`pieces`), or say that it is too small to be seen from further away (`fine`).
+
+**Lawns and beds.** `src/game/meadow.js` lays blades of grass on every lawn within 10, 16 or 23 m, in cells of 4 m and three sizes of
+tiles. Hedges, shrubs, flower beds and vegetables are packed in the same cells. `src/game/greens.js` holds what the models, the lawns and `materials/greens.js` have to agree on.
 
 ## Module shape
 
@@ -124,13 +213,18 @@ lighting pass. Available in every material function:
 | `torn` | true for broken concrete, whose `plane` sticks to the part |
 | `plane` | planar coordinates in metres along the dominant axis |
 | `dist` | distance to the eye |
+| `finishId` | finish of this corner of a baked model, 0 = the material of the part |
+| `cavity` | baked occlusion of the corner, 1 = open. `s.ao` is multiplied by it after the material |
 | Frame block | `eye time sun climate quality ...` |
 
 Helpers in `materials/common.js`: `noise2(p)`, `noise21(p)`, `lineAA(x, half, aa)`, `bump(s, slope, tangent, bitangent)`,
 `pbr(s, LAYER, metresUV, tangent, bitangent, strength)` which multiplies the photographed colour variation into `s.albedo`,
 sets `s.rough` and bends `s.normal`, and `photo(LAYER, uv)` for the raw linear colour. Layers come from `PBR_LAYERS` in
 the same file, in the order of `public/art/pbr/manifest.json`: `ASPHALT ASPHALT_PATCHED CONCRETE CONCRETE_ROUGH SIDEWALK BRICK
-LIMESTONE METAL_PANEL ROOFING GRASS SOIL RUBBLE BARK PLANKS RUST PLASTER`.
+LIMESTONE METAL_PANEL ROOFING GRASS SOIL RUBBLE BARK PLANKS RUST PLASTER BRICK_OLD STUCCO SANDSTONE GRANITE CORRUGATED SHINGLES
+CLAY_TILES GRAVEL FABRIC LEATHER BARK_PLANE LITTER`. `pieceTile[LAYER]` is the width of a layer in metres, so `metres/pieceTile[LAYER]`
+is a `uv` at true size. In `pbr` the top of a picture is +v: corrugation, roof tiles and bark run along v, courses along u.
+`photo` and the bare samplers hold the rows from the top, so there +v is down.
 
 Old pictures stay available as samplers: `turbulence` (four octave-shifted noise fields), `labels`, `leaves`
 (the tree atlas), `interiors`, `stores`, `glassMap`, `officeView`, `historyMap`, `excavationMap`.

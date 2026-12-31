@@ -1,7 +1,8 @@
 import {vec,quat,part,rot,ID,MAT as M} from '../common.js'
 import {Line} from './pier-track.js'
 import {TIER,TRACK,piece} from './pier-shapes.js'
-import {CORAL,CREAM,SUN,WOOD,BULB,cosmetic,hull,stripes} from './pier-kit.js'
+import {CORAL,CREAM,SUN,TEAL,WOOD,BULB,cosmetic,hull,stripes} from './pier-kit.js'
+import {model,withCloseUp} from './pier-models.js'
 
 // "Wild Heron", the wooden coaster: a closed line of six hundred metres on
 // trestles. Each trestle stands on its own, each span of track lies on two of
@@ -88,6 +89,9 @@ function station(kit){
     roof.push(part(0,6.55,s*.42,15,1.5,.14,SUN,M.PLAIN),kit.sign('WILD HERON',0,6.55,s*.5,12.4,1.05,0x7c2f25,rot(0,s>0?0:Math.PI)))
   }
   for(let i=0;i<5;i++)deck.push(part(-13.1-i*.32,1.2-i*.26,2.7,.34,.26,2.6,WOOD,M.WOOD))
+  withCloseUp(deck,[model('coasterPlatform',TEAL)])
+  withCloseUp(posts,[model('coasterPosts',CORAL)])
+  withCloseUp(roof,[model('coasterCanopy',CORAL),...roof.filter(a=>a.mat===M.SIGN)])
   kit.structure({name:'Coaster station',category:'structure',x:668,z:274,yaw:0,members:[
     {id:'deck',parts:deck,mass:9,on:[],hulls:[-1,1].map(s=>hull(0,.76,s*2.7,25,1.52,3.3))},
     {id:'posts',parts:posts,mass:1.4,on:['deck'],hulls:[-1,1].flatMap(s=>[-2,-1,0,1,2].map(i=>hull(i*5.7,3.1,s*3.9,.22,3.3,.22)))},

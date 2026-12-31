@@ -77,7 +77,10 @@ class Source:
             rows = np.array(rows).reshape(-1, 4)
             ids, move = rows[:, 0].astype(int), rows[:, 1:]
             if store:
-                np.savez(store, ids=ids, move=move.astype(np.float32))
+                # Several processes fill the folder: a file appears whole or not at all.
+                part = f'{store}.{os.getpid()}.npz'
+                np.savez(part, ids=ids, move=move.astype(np.float32))
+                os.replace(part, store)
         self.targets[name] = (ids, move)
         return self.targets[name]
 

@@ -7,6 +7,8 @@ import {displayed} from './motion.js'
 import {eachAfloat} from './fleet-motion.js'
 import {NORTH} from './world.js'
 import {CraterMesh} from './crater-mesh.js'
+import {styleOf} from './automotive-parts.js'
+import {plainCabin} from './cabin-plain.js'
 import { near, drawRound, paintCoat, drawShard, drawBox } from './software-solids.js'
 import { spanModel, drawFloor, drawEarth, drawTower } from './software-city.js'
 import { drawSystems, drawFlood } from './software-stage.js'
@@ -216,7 +218,7 @@ export class SoftwareRenderer {
     for(const b of city.towers)for(const row of b.rows){
       const parts=[]
       for(const tile of row.tiles)if(tile.wall)for(const a of tile.parts){
-        if(a.mat<M.FACADE||a.mat>=M.ROOF)parts.push(a)
+        if((a.mat<M.FACADE||a.mat>=M.ROOF)&&!a.baked)parts.push(a)
       }
       this.trim.set(row,parts)
     }
@@ -281,7 +283,7 @@ export class SoftwareRenderer {
       this.box(temp,shadowSize,turn,0,-1)
     }
     let leaves=false
-    const cabin=distance<20&&!o.cabinObscured&&!o.wrecked&&o.cabin
+    const cabin=distance<20&&!o.cabinObscured&&!o.wrecked&&o.cabin&&plainCabin(o,styleOf(o.kind))
     this.masking=cabin
     for(const a of o.plain||o.parts){
       this.windshield=cabin&&a.mat===M.GLASS?a.cabin||0:0
@@ -310,8 +312,8 @@ export class SoftwareRenderer {
     this.masking=false
     if(cabin){
       this.driverAlpha=Math.min(1,(20-distance)*.125)
-      this.driverWindow=o.cabin[0]?.cabin
-      if(this.driverWindow)for(const a of o.cabin){
+      this.driverWindow=cabin[0]?.cabin
+      if(this.driverWindow)for(const a of cabin){
         turn.multiplyQuaternions(o.q,a.q)
         temp.copy(a.p).applyQuaternion(o.q).add(o.p)
         this.box(temp,a.s,turn,a.color,a.mat,0,a.shape)

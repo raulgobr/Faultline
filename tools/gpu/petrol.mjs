@@ -7,7 +7,11 @@ const setup=`(()=>{
   const views={
     whole:[[-3,5.5,31],[0,2.2,0]],above:[[-20,24,34],[0,0,-1]],street:[[14,1.7,24],[-1,2.6,2]],
     pump:[[1.9,1.65,13.4],[-1.4,1.25,8]],under:[[10.2,1.7,11.5],[-3,3.1,1]],shop:[[1.8,1.7,.6],[-3.4,1.6,-9]],
-    board:[[-7.5,1.7,17.5],[-14.2,3.4,13.4]],inside:[[-2.4,1.75,-8.2],[-5.4,1.2,-13]],fill:[[15.4,2.1,3.4],[11,.6,-4.6]],back:[[15,6,-23],[0,2,-4]]
+    board:[[-7.5,1.7,17.5],[-14.2,3.4,13.4]],inside:[[-2.4,1.75,-8.2],[-5.4,1.2,-13]],
+    // Close by: 2 to 4 metres from the thing.
+    face:[[-.1,1.62,10.9],[-1.05,1.2,8.4]],nozzle:[[-1.75,1.5,9.75],[-1.1,1.12,8.4]],island:[[-5.7,1.7,11],[-1.4,1,8.2]],column:[[-4.6,1.65,10.6],[-2.9,1.25,8.4]],
+    ceiling:[[-5.4,1.7,9.6],[2.2,4.6,4.6]],door:[[-1.4,1.7,-3.6],[-2.7,1.5,-7.6]],window:[[1.9,1.65,-4.6],[-.2,1.2,-7.6]],porch:[[-7.4,1.6,-4.4],[-5.3,.7,-7]],
+    cage:[[4.2,1.6,-5.6],[5,.8,-8.6]],air:[[-12.6,1.6,.3],[-13.9,.8,-2.2]],digits:[[-10.6,1.7,15.2],[-14.2,3.1,13.6]],lids:[[10.2,1.75,-.6],[12.3,0,-3.6]],aisle:[[-2.6,1.7,-8.4],[-4.6,1.1,-12.6]],till:[[-.4,1.7,-8.6],[1.2,1,-10.4]],fill:[[15.4,2.1,3.4],[11,.6,-4.6]],back:[[15,6,-23],[0,2,-4]]
   }
   arena.petrol.forEach((s,k)=>{
     const lot=s.pieces.find(o=>o.role==='board'),q=lot.q
@@ -26,6 +30,12 @@ export const petrol=[
   shot('whole',0),shot('above',0,50),shot('street',0),shot('under',0,66),shot('pump',0,52),shot('shop',0,60),shot('board',0,56),
   shot('inside',0,70),shot('fill',0,60),shot('back',0,58),
   shot('whole',1),shot('above',1,50),shot('street',1),shot('above',2,50),shot('whole',2),shot('street',2)
+]
+
+export const petrolnear=[{eval:setup},{tick:4},
+  shot('face',0,50),shot('nozzle',0,46),shot('island',0,58),shot('column',0,52),shot('ceiling',0,66),shot('door',0,60),shot('window',0,58),shot('porch',0,54),
+  shot('cage',0,54),shot('air',0,52),shot('digits',0,52),shot('lids',0,54),shot('aisle',0,64),shot('till',0,62),
+  shot('face',1,50),shot('island',1,58),shot('island',2,58),shot('digits',1,52)
 ]
 
 // One pump is torn off, burns, and takes the tanks along. `k` picks the station.

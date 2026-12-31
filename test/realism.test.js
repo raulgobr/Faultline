@@ -115,7 +115,7 @@ test('traffic lamps, plates and lightweight cabin meshes retain their level-of-d
   updateCar(car,car.p,.02)
   assert.ok(car.parts.some(a=>a.shape==='saloonBonnet'))
   assert.ok(car.parts.some(a=>a.shape==='tyre'))
-  assert.ok(car.cabin.some(a=>a.shape==='face'))
+  assert.ok(car.cabin.some(a=>a.rider))
   const glass=car.parts.find(a=>a.shape==='saloonGlass')
   assert.ok(car.cabin.every(a=>a.cabin===glass.cabin))
   const pools=new GroundLight()

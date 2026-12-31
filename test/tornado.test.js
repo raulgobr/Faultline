@@ -130,12 +130,13 @@ test('a light house is taken apart, a tower loses glass and front and stands as 
   run(1.5)
   assert.ok(heard('collapse').length>0,'the house falls')
   const before=bays(tower)
-  const sound=work(tower,6)
+  // Long enough for three or four blows to its front, whatever the dice say.
+  const sound=work(tower,9)
   run(.5)
   assert.ok(bays(tower)<before-3,'its front is torn')
   assert.ok(tower.boreRevision>0,'its glass is gone')
   // The storm wears it down. In some runs a storey has lost a fifth of its
-  // strength before the six seconds are over, and only then may it give way.
+  // strength before the nine seconds are over, and only then may it give way.
   assert.ok(tower.rows.length>12||sound<.8,`it fell with ${sound} of its strength`)
 })
 

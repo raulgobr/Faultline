@@ -22,7 +22,8 @@ export function members(){
   const blockOf=i=>Math.floor(i/BLOCK)
   const ends=a=>['g'+a.i,(blockOf(a.next)===blockOf(a.i)?'g':'b')+a.next]
   PORTALS.forEach((p,i)=>{
-    for(const side of [-1,1])add(blockOf(i),(side<0?'l':'r')+i,'column',column(p,side),MASS.column,[],0,0)
+    // Columns break like the concrete they stand in, although most of what one sees is steel.
+    for(const side of [-1,1])add(blockOf(i),(side<0?'l':'r')+i,'column',{...column(p,side),brittle:true},MASS.column,[],0,0)
     add(blockOf(i),'g'+i,'girder',girder(p),MASS.girder,['l'+i,'r'+i],2,0)
     if(i%BLOCK===0)add((blockOf(i)+blocks-1)%blocks,'b'+i,'bearing',bearing(p),MASS.bearing,[],0,0)
   })

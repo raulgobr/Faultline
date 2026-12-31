@@ -5,6 +5,7 @@ import {H,ID,MAT as M,TAU,part,placed,rot,vec} from '../common.js'
 import {address} from '../boroughs.js'
 import {FAR} from '../far-shore.js'
 import {entrances} from '../floor-plan.js'
+import {gear} from './docks-models.js'
 import {customs,sheds} from './docks-plan.js'
 
 const BRICK=0x77503f,CREAM=0xcfc5ac,DARK=0x2f3538,STEEL=0x8b8f8d,AMBER=0xffb35c,IVORY=0xe4dcc8
@@ -12,6 +13,13 @@ const SHEET=FAR.SHEET+.35
 const paint=a=>Object.assign(a,{cosmetic:true}),fine=a=>Object.assign(a,{cosmetic:true,detail:true,fadeTrim:1})
 const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 const sheet=(x,y,z,w,h,d,color,q=ID)=>part(x,y,z,w,h,d,color,M.FAR,q,'box',SHEET)
+const FACE=.18,back=rot(0,Math.PI)      // from the middle of a wall panel to its outside
+// Up close a whole panel of sheet steel has real ribs. It stays a box for whatever
+// breaks it. Panels at a corner are narrower.
+const ribbed=pane=>{
+  const {x,y}=pane.s
+  pane.near={shape:x>5?'shedSheet':'shedSheetEnd',x,y}
+}
 
 // The houses of a hall stand wall to wall, so there only the two ends have a door.
 const frontsOf=(first,last)=>[0,2,...first?[3]:[],...last?[1]:[]]
@@ -37,7 +45,7 @@ function strip(b,color,mat){
   b.crown=b.crown.filter(a=>!a.cosmetic&&a.s.y<1.3&&Math.max(a.s.x,a.s.z)>b.dx*2)
   for(const row of b.rows)for(const tile of row.tiles){
     tile.parts=tile.parts.filter(a=>isPane(a)||a.pillar||a.structural)
-    if(tile.wall)for(const a of tile.parts)if(a.mat===M.CONCRETE&&a.pillar){a.color=color;a.mat=mat}
+    if(tile.wall)for(const a of tile.parts)if(a.pillar&&(a.mat===M.CONCRETE||mat===M.BRICK)){a.color=color;a.mat=mat}
   }
 }
 function house(kit,x,z,plan,{name,shade,brick}){
@@ -54,15 +62,13 @@ function house(kit,x,z,plan,{name,shade,brick}){
 
 // Roller door with rubber buffers, a number above it and a lamp.
 function loadingDoor(kit,add,number,color){
-  add([part(0,1.95,.23,3.9,3.5,.16,color,M.LOUVER),part(0,3.78,.26,4.3,.24,.26,DARK,M.METAL),
-    ...[-1,1].map(s=>part(s*2.06,1.85,.27,.2,3.7,.24,DARK,M.METAL)),
-    ...[-1,1].map(s=>fine(part(s*1.5,.5,.36,.32,.7,.16,0x17181a,M.TIRE))),
+  add([gear('shedCurtain',0,1.95,.23,color,M.LOUVER),gear('shedFrame',0,0,0,DARK),
     fine(part(1.9,3.35,.42,.42,.08,.26,AMBER,M.GLOW)),
     paint(kit.sign(number,-2.05,2.75,.42,.32,.46,0xf0d69a))])
 }
 function porch(add,dark=DARK){
   add([part(0,1.5,.24,3.1,3,.14,0x1a2830,M.GLASS,ID,'box',3),part(0,1.5,.33,.1,3,.08,dark,M.METAL),
-    ...[-1,1].map(s=>part(s*1.6,1.5,.28,.16,3.05,.2,dark,M.METAL)),part(0,3.12,.6,3.7,.2,1.2,dark,M.METAL),
+    gear('shedPorch',0,0,0,dark),
     fine(part(0,2.98,.6,2.1,.06,.2,AMBER,M.GLOW))])
 }
 
@@ -78,7 +84,8 @@ function gable(b,{rise,color,mat=null,sky=2}){
         const y=b.top+.12+rise*(1-half),z=s*deep*half
         out.push(mat===null?sheet(x,y,z,b.dx+.02,.14,long*.5+.02,color,q):part(x,y,z,b.dx+.02,.14,long*.5+.02,color,mat,q))
       }
-      if(i%sky===0)out.push(fine(part(x,b.top+.22+rise*.45,s*deep*.55,2.2,.1,2.6,0x3d5257,M.GLASS,q)))
+      if(i%sky===0)out.push(fine(gear('shedSkylight',x,b.top+.2+rise*.45,s*deep*.55,0x8f9796,M.METAL,q)))
+      out.push(fine(gear('shedGutter',x,b.top+.08,s*deep,0x6d7470,M.METAL,s>0?ID:back)))
     }
   }
   out.push(part(0,b.top+rise+.2,0,b.w,.16,.7,DARK,M.METAL),paint(part(0,b.top+.03,0,.3,.02,b.d-3,DARK,M.MARK)))
@@ -94,7 +101,8 @@ function gableWall(b,side,{rise,color,stepped}){
       const wide=(deep+.2-i*deep/steps)*2,y=b.top+up*(i+.5)
       out.push(part(x,y,0,.46,up,wide,color,M.BRICK),part(x,y+up*.5+.06,0,.62,.14,wide+.12,CREAM,M.CONCRETE))
     }
-    out.push(paint(part(x+side*.25,b.top+rise*.42,0,.06,1.7,1.7,0x22303a,M.GLASS,rot(0,0,TAU/4),'barrel')))
+    out.push(paint(part(x+side*.25,b.top+rise*.42,0,.06,1.7,1.7,0x22303a,M.GLASS,rot(0,0,TAU/4),'barrel')),
+      fine(gear('shedRing',x+side*.23,b.top+rise*.42,0,CREAM,M.CONCRETE,side>0?ID:back)))
     return out
   }
   const strips=9,wide=b.d/strips
@@ -106,19 +114,23 @@ function gableWall(b,side,{rise,color,stepped}){
 }
 
 const DOORS=[0x3f5f5a,0x6b3b2c,0x2f4a5e]
+// Rain from the long eaves runs down between the bays, every third of them.
+const pipe=(add,f,n,color)=>{if(n%3===1)add([fine(gear(f?'shedPipeTop':'shedPipe',-2.6,0,FACE,color))])}
 function brickHall(kit,x,z,{name,first,last,start}){
   const tone=[0x7a5544,0x6c4a3d,0x82604d][start%3]
   const b=house(kit,x,z,{nx:6,nz:5,levels:2,fronts:frontsOf(first,last)},{name,shade:tone,brick:true})
   b.residential=true
+  b.bays=['hall']
   walls(b,({f,side,n,pane,door,add})=>{
     pane.color=tone
+    if(side%2===0)pipe(add,f,n,0x4b5052)
     if(f)return add([fine(part(0,.62,.245,4.4,.155,.39,CREAM,M.CONCRETE)),part(0,3.86,.3,5.21,.3,.66,CREAM,M.CONCRETE)])
     pane.mat=M.BRICK
     pane.param=0
     if(door)return porch(add)
     if(side%2)return
     loadingDoor(kit,add,String((start*4+n)%4+1),DOORS[start%3])
-    if(side===2)add([part(0,3.98,1.35,5.21,.12,2.6,0x4b5052,M.METAL,rot(.07)),...[-2.4,2.4].map(s=>fine(part(s,4.3,1.2,.05,.05,2.4,DARK,M.METAL,rot(.3))))])
+    if(side===2)add([gear('shedCanopy',0,3.98,FACE,0x4b5052)])
   })
   const roof=[...gable(b,{rise:4,color:0x55585a}),...gableWall(b,-1,{rise:4,color:tone,stepped:true})]
   if(last)roof.push(...gableWall(b,1,{rise:4,color:tone,stepped:true}))
@@ -131,20 +143,24 @@ function brickHall(kit,x,z,{name,first,last,start}){
 
 function steelShed(kit,x,z,{name,color,first=true,last=true,front=0,nx=6,nz=5}){
   const b=house(kit,x,z,{nx,nz,levels:2,style:5,fronts:frontsOf(first,last)},{name,shade:color})
+  b.bays=['shed','shed']
   walls(b,({f,side,n,pane,door,add})=>{
+    if(side%2===0)pipe(add,f,n,0x8b8f8d)
     // A ribbon of windows under the eaves, sheet steel below.
-    if(f===1&&n%3!==0){pane.color=0x3a474d;return add([sheet(0,.75,.12,5.21,1.5,.3,color),part(0,1.56,.2,5.21,.12,.34,DARK,M.METAL)])}
+    if(f===1&&n%3!==0){pane.color=0x3a474d;return add([sheet(0,.75,.12,5.21,1.5,.3,color),gear('shedRow',0,0,0,DARK)])}
     pane.mat=M.FAR
     pane.param=SHEET+(n%5)*.09
     pane.color=color
+    ribbed(pane)
     if(f)return
+    add([gear('shedPlinth',0,0,0,DARK)])
     if(door)return porch(add)
     if(side===front||side===(front+2)%4)loadingDoor(kit,add,String(n%4+1),DOORS[(n+1)%3])
-    else if(n%2)add([fine(part(.6,2.2,.3,1.6,1.2,.2,STEEL,M.LOUVER))])
+    else if(n%2)add([fine(gear('shedVent',.6,2.2,FACE,STEEL))])
   })
   const roof=[...gable(b,{rise:2.7,color:0x7f8583,sky:1}),...gableWall(b,-1,{rise:2.7,color})]
   if(last)roof.push(...gableWall(b,1,{rise:2.7,color}))
-  for(let i=1;i<b.nx;i+=2)roof.push(part((i+.5-b.nx*.5)*b.dx,b.top+3.2,0,1.5,1.1,1.5,STEEL,M.VENT,ID,'drum'))
+  for(let i=1;i<b.nx;i+=2)roof.push(gear('shedTurbine',(i+.5-b.nx*.5)*b.dx,b.top+2.8,0,STEEL))
   b.crown.push(...placed(roof,vec(b.x,0,b.z)))
   return b
 }
@@ -177,6 +193,7 @@ function customsHouse(kit){
   const {x,z}=customs,b=house(kit,x,z,{nx:6,nz:4,levels:3,fronts:frontsOf(true,true)},{name:'CUSTOMS HOUSE',shade:BRICK,brick:true})
   b.use='civic'
   b.residential=true
+  b.bays=['hall']
   walls(b,({f,pane,door,add})=>{
     pane.color=BRICK
     const band=part(0,3.86,.3,5.21,.28,.7,CREAM,M.CONCRETE)

@@ -207,15 +207,19 @@ class Body:
                 a, b = point(f, k), point(f, k + 1)
                 axis = np.cross(palm, b - a)
                 if f == 1:
-                    angle = (.16, .24, .30)[k - 1]
+                    angle = (.10, .20, .26)[k - 1]
                     axis = np.cross(palm * .55 + across / np.linalg.norm(across) * -.8, b - a)
                 else:
                     # The little finger curls most, the index finger least.
-                    angle = (.30, .42, .30)[k - 1] * (.72 + .13 * (f - 2))
+                    angle = (.30, .44, .32)[k - 1] * (.66 + .16 * (f - 2))
                 turn = rotation(axis, angle * curl)
+                if k == 1 and f == 1:
+                    # A thumb at rest lies beside the index finger, it does not point ahead.
+                    rest = reach / np.linalg.norm(reach) * .80 + across / np.linalg.norm(across) * .46 - palm * .34
+                    turn = between(b - a, rest, .80) @ turn
                 if k == 1 and f > 1:
                     flat = lambda v: v - palm * (v @ palm)
-                    turn = turn @ between(flat(b - a), flat(b - a) * .35 + flat(middle) * .65)
+                    turn = turn @ between(flat(b - a), flat(b - a) * .55 + flat(middle) * .45)
                 before = Affine(before.m @ turn, a, before(a[None])[0])
                 moves[f'finger{f}-{k}.{S}'] = hand.after(before)
 

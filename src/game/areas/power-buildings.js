@@ -1,6 +1,8 @@
 import {vec,part,placed,rot,ID,H,TAU,MAT as M} from '../common.js'
 import {entrances} from '../floor-plan.js'
 import {SHEET,cladding,pale} from './power-coal.js'
+import {isSheet} from '../close-bays.js'
+import {piece} from './power-models.js'
 
 // The buildings of the power block. They are towers like any other, with
 // floors, stairs and rooms, in a skin of corrugated steel instead of windows.
@@ -11,8 +13,25 @@ const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 const cosmetic=a=>Object.assign(a,{cosmetic:true})
 const trim=a=>Object.assign(a,{cosmetic:true,detail:true,fadeTrim:1})
 
+// A bay within a few dozen metres, see close-bays.js: real sheets on their rails, bars
+// around every pane, and what hangs on the wall of a works. `at` counts the bays from
+// the left, so that pipes and ladders run on from storey to storey.
+function closeUp(site){
+  const {pane,usual,f,at,n}=site,glazed=pane.param>=HALL,kind=usual.find(a=>a.foot)?.foot
+  const wall={...pane,p:site.p,s:vec(5.2,H,.36),shape:!glazed?'pwSheet':site.dice(1)<.3?'pwGlazedOpen':'pwGlazed'}
+  const steelwork=(name,color=steel,x=0)=>piece(name,color,{at:vec(x)}),list=[]
+  if(kind==='roller')list.push(steelwork('pwRoller',usual.find(a=>a.foot&&a.mat===M.LOUVER)?.color??steel))
+  else if(kind==='door')list.push(steelwork('pwDoor'))
+  else if(kind)list.push(steelwork('pwPlinth'))
+  const ladder=!glazed&&n>3&&at===1&&f>0
+  if(at%3===2&&(f||kind==='plinth'))list.push(steelwork('pwDownpipe',steel,2.33))
+  if(ladder)list.push(steelwork('pwWallLadder'))
+  else if(!glazed&&f>1&&site.dice(2)<.16)list.push(steelwork('pwGrille',0x7f8b90))
+  if(!glazed&&f===1&&n>3)list.push(steelwork('pwTrays'))
+  return [wall,...usual.filter(a=>!isSheet(a)&&(!a.foot||a.foot==='door')),...site.place(list)]
+}
 // One storey of the wall. `kind` picks the material, `color` its paint.
-export const skin=(color,kind=SHEET)=>({color,kind,mat:M.LOUVER})
+export const skin=(color,kind=SHEET)=>({color,kind,mat:M.LOUVER,close:{make:closeUp}})
 
 // Takes the shop fronts and windows off a building and puts a skin on. `rows`
 // gives one skin a storey; storeys that share the same object are drawn as one
@@ -41,6 +60,7 @@ function foot(b,tile,pane,doors){
   const n=vec(0,0,1).applyQuaternion(pane.q),side=Math.abs(n.x)>.5?n.x>0?1:3:n.z>0?0:2
   const door=doors.some(d=>d.side===side&&d.i===tile.i&&d.j===tile.j),index=side%2?tile.j:tile.i,count=side%2?b.nz:b.nx
   const list=[]
+  let kind='door'
   if(door)list.push(
     part(0,1.49,.28,3.23,2.98,.14,glass,M.GLASS,ID,'box',3),
     part(0,1.5,.371,.105,3,.086,steel,M.METAL),
@@ -48,12 +68,13 @@ function foot(b,tile,pane,doors){
     trim(part(.17,1.25,.47,.064,.63,.1,brass,M.METAL)),
     part(0,3.3,.9,4.2,.2,1.5,yellow,M.METAL),cosmetic(part(0,3.17,.9,2.6,.06,.12,0xffdb9c,M.GLOW)))
   else{
-    if(index%2===1&&index<count-1)list.push(
+    kind=index%2===1&&index<count-1?'roller':'plinth'
+    if(kind==='roller')list.push(
       cosmetic(part(0,1.85,.25,4.1,3.5,.16,side===3?red:0x7b8a8f,M.LOUVER)),
       cosmetic(part(0,3.75,.3,4.5,.3,.3,steel,M.METAL)),cosmetic(part(-2.15,1.85,.28,.2,3.7,.24,yellow,M.METAL)),cosmetic(part(2.15,1.85,.28,.2,3.7,.24,yellow,M.METAL)))
     else list.push(cosmetic(part(0,.55,.23,pane.s.x,1.1,.18,concrete,M.CONCRETE)))
   }
-  return placed(list,vec(pane.p.x,b.base,pane.p.z),pane.q)
+  return placed(list,vec(pane.p.x,b.base,pane.p.z),pane.q).map(a=>Object.assign(a,{foot:kind}))
 }
 
 function parapet(b,parts,color){
@@ -98,6 +119,6 @@ export function plainRoof(b,color=steel){
 export function join(b,gap,cover){
   for(const row of b.rows)if(row.f)for(const t of row.tiles)if(t.j===b.nz-1&&(t.i===0||t.i===b.nx-1)){
     const s=t.i?1:-1
-    t.parts.push({...part(b.x+s*(b.w/2-.5),t.p.y,b.z+b.d/2+gap/2,.24,H,gap,cover.color,cover.mat,ID,'box',SHEET+row.f),skin:true})
+    t.parts.push({...part(b.x+s*(b.w/2-.5),t.p.y,b.z+b.d/2+gap/2,.24,H,gap,cover.color,cover.mat,ID,'box',SHEET+row.f),skin:true,joint:true})
   }
 }

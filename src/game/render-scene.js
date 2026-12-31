@@ -38,7 +38,10 @@ import {ResidentBatch} from './resident-batch.js'
 import {StreetProps,treeView,treeLevel,fittings} from './street-props.js'
 import {farSectors} from './far-sectors.js'
 import {towerModel,towerCasters,mountedCasters} from './tower-parts.js'
+import {dressed} from './roof-looks.js'
+import {CloseFacades} from './close-facades.js'
 import {castStorey} from './window-holes.js'
+import {NearRooms} from './room-close.js'
 import {PANELS,ROAD,OUTLINE,HULLS} from './movers.js'
 import {GroundLight} from './ground-light.js'
 import {Sightlines} from './occlusion.js'
@@ -47,8 +50,11 @@ import {Tracks,TAG} from './tracks.js'
 import {ruinParts} from './ruin-model.js'
 import {PileQueue} from './pile-queue.js'
 import {placeFleet} from './fleet-view.js'
+import {solidParts} from './close-ups.js'
 import {DentList} from './car-dents.js'
+import {furnish} from './cabin-parts.js'
 import {placeGear} from './medic-gear.js'
+import {Meadow} from './meadow.js'
 export {exterior} from './tower-parts.js'
 
 const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
@@ -59,6 +65,9 @@ const mountedReach=[77,94,130]
 const bodyReach=[52,80,120], roadReach=[102,166,250]
 // Casters that stand still cost nothing per frame, so they reach further.
 const casterReach=[91,177,260], moverShade=[91,134,177], debrisReach=[115,200,320]
+// Close-up models (close-ups.js) stand in for plain shapes this near, in metres
+// from the hull of a thing.
+export const closeReach=[10,16,24]
 // Cars carry their fine trim only inside this distance (see updateCar).
 const TRIM=48,CAR_RADIUS=12
 // Seconds between two pictures, after which every pile is brought up to date.
@@ -78,6 +87,7 @@ export class SceneBatches{
     this.moving=new Batch()
     this.dents=new DentList()
     this.rooms=new Batch()
+    this.nearRooms=new NearRooms()
     this.ground=new GroundLight()
     this.shadowCity=this.nearCity=new ResidentBatch()
     this.mounted=new ResidentBatch()
@@ -91,6 +101,7 @@ export class SceneBatches{
     this.models=new WeakMap()
     this.sections=new WeakMap()
     this.towers=[]
+    this.fronts=new CloseFacades()
     this.far=[]
     this.ruins=[]
     this.piles=new PileQueue(entry=>this.showRuin(entry))
@@ -103,9 +114,12 @@ export class SceneBatches{
     this.terrain.parts(arena.city.fixed.filter(a=>a.sector===undefined))
     this.far=farSectors(arena.city)
     for(const batch of [this.world,this.shadowCity,this.mounted,this.shadowObjects])batch.empty()
-    this.towers=arena.city.towers.map(b=>({b,lod:-1,cache:null,distance:0,mounted:false}))
+    // `near` is the owner of the storeys that are drawn as close-ups.
+    this.towers=arena.city.towers.map(b=>({b,lod:-1,cache:null,distance:0,mounted:false,zone:null,near:{distance:0}}))
+    this.fronts.reset()
     this.bridges=(arena.bridges||[]).map(bridge=>({bridge,revision:bridge.revision,still:SETTLED,resident:false,casts:false,distance:1e9}))
     this.props=new StreetProps(arena)
+    this.meadow=new Meadow(arena.city)
     this.ruins=[]
     this.pilesAt=NaN
     this.storeys.clear()
@@ -129,11 +143,16 @@ export class SceneBatches{
     return Math.abs(x*right.x+y*right.y+z*right.z)<d*this.sx+r*this.rx&&
       Math.abs(x*up.x+y*up.y+z*up.z)<d*this.sy+r*this.ry
   }
+  // Whether something at the squared distance d2, with a hull of this radius,
+  // deserves its close-up: (scene.closeTo(d2,r)?moving.close:moving).parts(…).
+  // `farther` is for what is large and stands free against the sky.
+  closeTo(d2,radius=0,farther=1){return d2<sq(this.close*farther+radius)}
   update(arena,cam,quality,castShadows,view){
     this.camera(cam)
     const eye=cam.position,detail=quality==='high'?2:quality==='medium'?1:0
+    this.close=closeReach[detail]
     for(const g of this.far)g.visible=this.visible(g.center.x-eye.x,g.center.y-eye.y,g.center.z-eye.z,g.radius)
-    this.placeStoreys(arena.indoors)
+    this.placeStoreys(arena.indoors,eye,detail)
     this.placeTowers(arena,eye,detail)
     this.placeRuins(arena,eye,detail)
     this.placeBridges()
@@ -141,7 +160,8 @@ export class SceneBatches{
     this.steel?.place(this)
     // What was set loose leaves the resident lists in the frame it moves.
     this.props.track(arena)
-    this.props.place(this.world,eye,detail)
+    this.props.place(this.world,eye,detail,this.close)
+    this.meadow.place(this.world,eye,detail,draft,this.props.still)
     this.world.arrange(nearFirst,!this.arranged)
     this.arranged=true
     if(castShadows)this.castStill(casterReach[detail],detail)
@@ -167,31 +187,33 @@ export class SceneBatches{
   }
   // A damaged tower gets new visible and shadow geometry. Otherwise a tower
   // changes only when the camera crosses a detail band. The margins keep a
-  // moving camera from switching back and forth.
+  // moving camera from switching back and forth. The storeys beside him are
+  // close-ups and are packed again as he walks, see close-facades.js.
   placeTowers(arena,eye,detail){
     const edited=this.version!==arena.revision
     this.version=arena.revision
+    this.fronts.begin(eye,detail)
     for(const entry of this.towers){
       const b=entry.b
-      if(entry.gates!==b.gateRevision){entry.gates=b.gateRevision;entry.stale=true}
+      if(entry.gates!==b.gateRevision){entry.gates=b.gateRevision;entry.stale=true;entry.fronts=null}
       if(edited&&(entry.cache!==b.shapeCache||entry.paint!==b.paint)){
         entry.cache=b.shapeCache
         entry.paint=b.paint
         entry.stale=true
         entry.mounted=null
         entry.recast=true
+        entry.fronts=null
       }
-      if(entry.recast){
-        entry.recast=false
-        this.shadowCity.put(entry,towerCasters(draft.reset(),b,this.storeys.keys()))
-      }
-      const d=entry.distance=beside(b.x-eye.x,b.w*.5)+beside(b.z-eye.z,b.d*.5)+sq(Math.max(0,eye.y-b.top))
+      const d=entry.near.distance=entry.distance=beside(b.x-eye.x,b.w*.5)+beside(b.z-eye.z,b.d*.5)+sq(Math.max(0,eye.y-b.top))
       const near=b.rows.length?towerBands:rubbleNear,mid=b.rows.length?skylineBands:rubbleMid
       const lod=d<sq(near[detail]+(entry.lod===0?6:0))?0:d<sq(mid[detail]+(entry.lod===1?9:0))?1:2
-      if(entry.stale||lod!==entry.lod){
-        entry.stale=false
-        entry.lod=lod
-        this.world.put(entry,towerModel(draft.reset(),b,lod))
+      const shift=lod!==entry.lod
+      entry.lod=lod
+      const turn=this.fronts.turn(entry,eye)
+      if(entry.stale||shift||turn)this.showTower(entry,eye,entry.stale||shift)
+      if(entry.recast){
+        entry.recast=false
+        this.shadowCity.put(entry,towerCasters(draft.reset(),b,this.storeys.keys(),entry.zone,entry.sides))
       }
       const mounted=d<sq(mountedReach[detail]+(entry.mounted?9:0))
       if(mounted!==entry.mounted){
@@ -200,8 +222,21 @@ export class SceneBatches{
       }
     }
   }
+  // The storeys in the zone and the rest of the tower are packed apart. Both in
+  // the same picture when a storey goes from one to the other.
+  showTower(entry,eye,whole){
+    const {b,zone}=entry
+    if(whole||zone?.from!==entry.next?.from||zone?.to!==entry.next?.to){
+      entry.stale=false
+      entry.zone=entry.next
+      this.world.put(entry,towerModel(draft.reset(),b,entry.lod,entry.zone))
+    }
+    if(!entry.zone&&!zone)return
+    this.world.put(entry.near,entry.zone?this.fronts.pack(draft.reset(),entry,eye):null)
+    entry.recast=true
+  }
   // Walls, stairs and furniture of the storeys that are open to the player.
-  placeStoreys(indoors){
+  placeStoreys(indoors,eye,detail){
     if(!indoors||!indoors.storeys.size&&!this.storeys.size)return
     for(const storey of this.storeys.keys())if(!indoors.storeys.has(storey)){
       this.storeys.delete(storey)
@@ -212,9 +247,10 @@ export class SceneBatches{
     // Before its furniture is there, a storey has version 0 and nothing to draw.
     for(const storey of indoors.storeys){
       const drawn=this.storeys.get(storey)??0
+      if(drawn===storey.version&&!this.nearRooms.stale(storey,eye,detail))continue
+      this.world.put(storey,this.nearRooms.fill(draft.reset(),storey,eye,detail))
       if(drawn===storey.version)continue
       this.storeys.set(storey,storey.version)
-      this.world.put(storey,draft.reset().parts(storey.parts)??draft)
       this.shadowCity.put(storey,castStorey(draft.reset(),storey.b,storey))
       if(!drawn)this.recast(storey.b)
     }
@@ -350,7 +386,7 @@ export class SceneBatches{
       const shown=blend?displayed(o,view):o,{p,q}=shown
       const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,dist=dx*dx+dy*dy+dz*dz
       if(dist<cast){
-        if(dist<panels||o.caster)shadowObjects.place(mover.car(HULLS,frame),p,q)
+        if(dist<panels||o.caster)(this.closeTo(dist,o.s.z*.5)?shadowObjects.close:shadowObjects).place(mover.car(HULLS,frame),p,q)
         else boxes.push(p,o.s,q,0xffffff,0,0,1)
       }
       // Headlight pools reach well ahead of the car.
@@ -359,11 +395,12 @@ export class SceneBatches{
       if(o.dents&&dist<TRIM*TRIM)this.dents.add(o.dents,p,q,dist)
       // Turning wheels and fine trim are written part by part, close by.
       const tag=tracks.follow(o,p,q)*TAG
-      if(dist<TRIM*TRIM&&o.parts!==o.bodyParts)moving.parts(o.parts,p,q,tag)
-      else moving.place(mover.car(dist<panels?PANELS:dist<road?ROAD:OUTLINE,frame),p,q,tag)
+      const into=this.closeTo(dist,o.s.z*.5)?moving.close:moving
+      if(dist<TRIM*TRIM&&o.parts!==o.bodyParts)into.parts(o.parts,p,q,tag)
+      else into.place(mover.car(dist<panels?PANELS:dist<road?ROAD:OUTLINE,frame),p,q,tag)
       // Keep the driver until the nearest windshield pixel is beyond
       // the shader fade distance, even on the lowest detail preset.
-      if(dist<TRIM*TRIM&&dist<sq(20+o.s.z*.5)&&!o.wrecked&&!o.cabinObscured&&o.cabin)this.rooms.parts(o.cabin,p,q)
+      if(dist<TRIM*TRIM&&dist<sq(20+o.s.z*.5)&&!o.cabinObscured&&o.cabin)furnish(this.rooms,o.cabin,o,p,q)
     }
   }
   placeOthers(others,view,detail,castShadows){
@@ -372,18 +409,19 @@ export class SceneBatches{
       const o=displayed(mover.body,view),{p,q,s,rubble}=o
       const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,dist=dx*dx+dy*dy+dz*dz
       const radius=rubble?Math.max(s.x,s.y,s.z)*.92+.8:o.wide??12
-      if(castShadows&&dist<moverShade[detail]**2)this.castOther(o)
+      if(castShadows&&dist<moverShade[detail]**2)this.castOther(o,this.closeTo(dist,Math.max(s.x,s.z)*.5))
       if(dist<reach&&this.visible(dx,rubble?dy:-eye.y,dz,radius+4))ground.prop(o,dist)
       if(!this.visible(dx,dy,dz,radius)||radius<2.6&&dist>far)continue
-      const tag=tracks.follow(mover.body,p,q)*TAG
+      const tag=tracks.follow(mover.body,p,q)*TAG,into=this.closeTo(dist,Math.max(s.x,s.z)*.5,o.closer)?moving.close:moving
       if(rubble){
-        moving.place(mover.model(),p,q,tag)
+        into.place(mover.model(),p,q,tag)
         if(o.fractureParts&&dist<far)moving.place(this.model(o.fractureParts),p,q,tag)
         continue
       }
       if(o.kind==='tree')treeView(moving,o,treeLevel(dist,detail))
-      else moving.parts(o.parts,p,q,tag)
-      if(o.streetDetail&&dist<fittings[detail]**2)moving.parts(o.streetDetail,p,q,tag)
+      else into.parts(o.parts,p,q,tag)
+      if(o.inside&&dist<sq(20+s.z*.5))furnish(this.rooms,o.inside,o,p,q)
+      if(o.streetDetail&&dist<fittings[detail]**2)into.parts(o.streetDetail,p,q,tag)
     }
   }
   // Thin and fast. Beyond a few hundred metres only flame and trail are seen.
@@ -392,12 +430,17 @@ export class SceneBatches{
     for(const m of missiles){
       const {p,q}=displayed(m,view),dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z
       if(!this.visible(dx,dy,dz,3))continue
-      moving.parts(dx*dx+dy*dy+dz*dz<sq(65)?m.full:m.distant,p,q,tracks.follow(m,p,q)*TAG)
+      const d2=dx*dx+dy*dy+dz*dz,into=this.closeTo(d2,1.5)?moving.close:moving
+      into.parts(d2<sq(65)?m.full:m.distant,p,q,tracks.follow(m,p,q)*TAG)
     }
   }
-  castOther(o){
-    const shadow=this.shadowObjects
-    if(o.kind==='tree')treeView(shadow,o,1)
+  // A thing right in front of the camera casts the shadow of its real parts,
+  // or the plain hulls around it would shade its close-up model. Goliath has sheets of
+  // its own for that, its close-up would be too much for every shadow map.
+  castOther(o,near=false){
+    const shadow=near?this.shadowObjects.close:this.shadowObjects
+    if(o.kind==='tree')treeView(this.shadowObjects,o,1)
+    else if(near&&o.military&&o.parts&&o.kind!=='boss')shadow.parts(solidParts(o.parts),o.p,o.q)
     else if(o.kind==='structure')shadow.place(this.model(o.casters),o.p,o.q)
     else if(o.casters)shadow.parts(o.casters,o.p,o.q)
     else if(o.kind==='lamp'||o.kind==='sculpture')shadow.parts(o.parts,o.p,o.q)
@@ -422,7 +465,7 @@ export class SceneBatches{
       if(!a.cosmetic||a.mount||a.mat===M.GLOW||a.pillar)coarse.push(a)
       if(a.p.y>o.s.y*.5&&a.s.lengthSq()>3&&!a.cosmetic)crown.push(a)
     }
-    c={radius:radius+1.25,near:bodyModel(o.parts),coarse:bodyModel(coarse),crown:bodyModel(crown)}
+    c={radius:radius+1.25,near:bodyModel(dressed(o.parts)),coarse:bodyModel(coarse),crown:bodyModel(crown)}
     this.sections.set(o.parts,c)
     return c
   }

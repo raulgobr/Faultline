@@ -4,18 +4,14 @@ import {T,QUARTER,STONE,WHITE,PINE,IRON,GLASS,SIDING,fine,box,member,turned,wall
 
 // The church, the row of shops and the diner. All three are light structures
 // like the houses: panels that carry each other and come down one by one.
-const DOWN=rot(TAU/4),STEEL=0xc3c8ca,RED=0xb4332a
+const STEEL=0xc3c8ca,RED=0xb4332a
 
 // ---- church ----
-const chapel={clad:0xe9e6dd,trim:0xf4f2ea,roof:0x474b50,ridge:0x3d4145,lining:0xd9cfba,foot:STONE}
-// A tall window with a round head, in panes of coloured glass.
-function lancet(x,y,wide,high,out,color){
-  const z=out+.02
-  return [part(x,y,z,wide+.24,high+.1,.08,chapel.trim),part(x,y+high/2,z,wide+.24,.08,wide+.24,chapel.trim,M.PLAIN,DOWN,'drum'),
-    part(x,y-high*.25,z+.04,wide,high/2,.03,color,M.GLASS),part(x,y+high*.25,z+.04,wide,high/2,.03,0x9b7d3c,M.GLASS),
-    part(x,y+high/2,z+.05,wide,.05,wide,color,M.GLASS,DOWN,'drum'),
-    fine(part(x,y,z+.06,.05,high+wide*.4,.02,chapel.trim)),fine(part(x,y,z+.06,wide,.05,.02,chapel.trim))]
-}
+const chapel={clad:0xe9e6dd,trim:0xf4f2ea,roof:0x474b50,ridge:0x3d4145,lining:0xd9cfba,foot:STONE,skin:'hillColonialWall',gable:'hillGableLap',shingles:true,sheet:4.7}
+// A pointed window in stone, with coloured glass between lead. What the church is
+// made of are models, see tools/models/hills-church.mjs.
+const lancet=(x,y,wide,high,out,color)=>[part(x,y,out+.06,wide,high,.12,color,M.GLASS,ID,'hillLancet')]
+const buttress=x=>fine(part(x,1.75,T/2+.4,.52,3.5,.8,STONE,M.CONCRETE,ID,'hillButtress'))
 export function church(){
   const W=9.4,L=18,h=4.7,rise=4.7,half=L/2,members=[],bell=12.4,z=half+1.5,s4=4.1
   for(const [id,k,at] of [['front',0,half-T/2],['back',2,T/2-half]]){
@@ -27,6 +23,7 @@ export function church(){
   for(const [side,s] of [['east',1],['west',-1]])for(const n of [0,1]){
     const at=(n-.5)*half,parts=wall(half-.1,h,chapel,[],{corners:[0,0]})
     for(const x of [-2.6,.0,2.6])parts.push(...lancet(x,2.6,.95,2.3,T/2,n?0x5b6fa0:0x7d4a63))
+    parts.push(...[-3.95,-1.3,1.3,3.95].map(buttress))
     members.push(member(side+n,turned(parts,s>0?1:3,s*(W/2-T/2),at),1.15,[box(s*(W/2-T/2),h/2,at,.25,h,half-.1)],[],{hp:56}))
     const [a,b]=s>0?[-n*half,half-n*half]:[(n-1)*half,n*half],o=.4
     const ends=s>0?[n===1,n===0]:[n===0,n===1]
@@ -39,19 +36,14 @@ export function church(){
   for(let i=0;i<7;i++)for(const s of [-1,1])pews.push(fine(part(s*2.4,.45,-4.6+i*1.75,3.2,.08,.42,0x7c5a3c,M.WOOD)),fine(part(s*2.4,.68,-4.38+i*1.75,3.2,.9,.06,0x7c5a3c,M.WOOD)))
   members.push(member('pews',pews,1.2,[box(0,h-.1,-half/2,W-.4,.24,.24),box(0,h-.1,half/2,W-.4,.24,.24),box(-2.4,.5,.6,3.2,1,12),box(2.4,.5,.6,3.2,1,12)],[],{hp:70}))
   // The tower stands before the front on its own feet.
-  const look={...chapel},high=bell-3.1,trunk=[part(0,high/2,z,s4,high,s4,look.clad,SIDING),part(0,.3,z,s4+.1,.6,s4+.1,STONE,M.CONCRETE)]
-  for(const a of [-1,1])for(const b of [-1,1])trunk.push(part(a*(s4/2-.06),high/2,z+b*(s4/2-.06),.22,high,.22,look.trim))
-  trunk.push(part(0,high+.05,z,s4+.5,.24,s4+.5,look.trim),part(0,1.45,z+s4/2+.02,2.2,2.9,.1,look.trim),part(-.5,1.35,z+s4/2+.07,.96,2.6,.06,0x7a2f28,M.WOOD),
-    part(.5,1.35,z+s4/2+.07,.96,2.6,.06,0x7a2f28,M.WOOD),part(0,.16,z+s4/2+.75,3.0,.32,1.5,STONE,M.CONCRETE),part(0,.08,z+s4/2+1.7,3.6,.16,.9,STONE,M.CONCRETE),
-    ...lancet(0,5.8,1.1,2.2,0,0x5b6fa0).map(a=>({...a,p:a.p.clone().add(vec(0,0,z+s4/2))})))
+  const high=bell-3.1,look=chapel,trunk=[part(0,high/2,z,s4,high,s4,look.clad,SIDING,ID,'hillTower'),
+    part(0,1.65,z+s4/2+.2,2.6,3.3,.4,0x7a2f28,M.WOOD,ID,'hillPortal'),...lancet(0,5.8,1.1,2.2,0,0x5b6fa0).map(a=>({...a,p:a.p.clone().add(vec(0,0,z+s4/2))}))]
   // A clock on three sides.
-  for(const k of [0,1,3])trunk.push(...turned([part(0,8.35,s4/2+.05,1.25,.07,1.25,0xf3efe2,M.PLAIN,DOWN,'drum'),part(0,8.35,s4/2+.02,1.45,.07,1.45,0x2b3034,M.PLAIN,DOWN,'drum'),
-    fine(part(.1,8.5,s4/2+.1,.06,.4,.02,IRON,M.PLAIN,rot(0,0,-.6))),fine(part(-.12,8.28,s4/2+.1,.05,.55,.02,IRON,M.PLAIN,rot(0,0,1.2)))],k,0,z))
+  for(const k of [0,1,3])trunk.push(...turned([part(0,8.35,s4/2+.06,1.45,1.45,.12,0xf3efe2,M.PLAIN,ID,'hillClock')],k,0,z))
   members.push(member('tower',trunk,4.2,[box(0,high/2,z,s4,high,s4)],[],{hp:125}))
-  const w=3.5,loft=[part(0,high+1.6,z,w-.7,3.1,w-.7,0x2f3336,M.LOUVER),part(0,bell+.02,z,w+.6,.26,w+.6,look.trim),part(0,high+.35,z,w,.5,w,look.clad,SIDING)]
-  for(const a of [-1,1])for(const b of [-1,1])loft.push(part(a*(w/2-.17),high+1.6,z+b*(w/2-.17),.42,3.1,.42,look.clad))
+  const w=3.5,loft=[part(0,high+1.55,z,w,3.1,w,look.clad,M.PLAIN,ID,'hillBelfry')]
   members.push(member('belfry',loft,1.5,[box(0,high+1.6,z,w,3.1,w)],['tower'],{hp:70}))
-  members.push(member('spire',[part(0,bell+5,z,3.9,9.8,3.9,0x53656b,M.WOOD,ID,'spire'),part(0,bell+10.3,z,.12,1.6,.12,0xd2ae55,M.METAL),part(0,bell+10.6,z,.72,.12,.12,0xd2ae55,M.METAL),
+  members.push(member('spire',[part(0,bell+5,z,3.9,9.8,3.9,0x53656b,M.WOOD,ID,'hillSpire'),part(0,bell+10.3,z,.12,1.6,.12,0xd2ae55,M.METAL),part(0,bell+10.6,z,.72,.12,.12,0xd2ae55,M.METAL),
     part(0,bell+9.75,z,.34,.34,.34,0xd2ae55,M.METAL,ID,'ball')],1.3,[box(0,bell+1.6,z,2.9,3.2,2.9),box(0,bell+5,z,1.7,3.8,1.7),box(0,bell+8.6,z,.6,3.4,.6)],['belfry'],{hp:56}))
   return {name:'Fernhill church',category:'structure',members}
 }

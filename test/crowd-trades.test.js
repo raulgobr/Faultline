@@ -1,6 +1,5 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {Crowd} from '../src/game/crowd.js'
 import {Effects} from '../src/game/effects.js'
 import {Score} from '../src/game/score.js'
@@ -12,6 +11,7 @@ import {AREAS} from '../src/game/world.js'
 import {PITCH,seeded,vec} from '../src/game/common.js'
 import {Library} from '../src/render/people-model.js'
 import {GATHERING,shoreCity} from './helpers/shore-city.js'
+import {people as json,data} from './helpers/people-file.js'
 
 const dt=1/60
 function town(ids,extra){
@@ -63,8 +63,7 @@ test('what the clothes ask for reaches the shader, and no worker gets the body o
   assert.ok(outfit(worker,'civilian').kit&KIT.WAISTCOAT)
   assert.ok(soldier.some(s=>outfit(s,'civilian').kit&KIT.CAMO))
   assert.equal(outfit(wardrobe('civilian',rng),'civilian').kit&(KIT.CAMO|KIT.BELT),0)
-  const root=new URL('../src/assets/',import.meta.url)
-  const people=new Library(JSON.parse(readFileSync(new URL('people.json',root))),readFileSync(new URL('people.bin',root)))
+  const people=new Library(json,data)
   const wears=new Set()
   for(let i=0;i<300;i++){
     const style=wardrobe('civilian',rng,'worker')

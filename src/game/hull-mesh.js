@@ -5,7 +5,9 @@
 //   shipSide  plating with a flare at the bow, the sheer of the rail and the
 //             inside of the bulwark
 //   shipDeck  the deck between the bulwarks
-export const HULLS={shipKeel:true,shipSide:true}
+// The cutter and the motor boat have the same lines and a model of their own,
+// see tools/models/boats.mjs. The value is the plain shape behind it.
+export const HULLS={shipKeel:'shipKeel',shipSide:'shipSide',cutterKeel:'shipKeel',cutterSide:'shipSide',motorboatKeel:'shipKeel',motorboatSide:'shipSide'}
 const {abs,max,sqrt,sign}=Math
 const STATIONS=[-.5,-.42,-.3,-.12,.06,.16,.24,.31,.37,.42,.455,.48,.495,.5]
 // Height of the bulwark and of the rail at the bow over the rail amidships.
@@ -102,14 +104,14 @@ export function hullShapes(){return made??={shipSide:side(),shipKeel:keel(),ship
 const plan=[[-.5,.13,1],[.13,.31,.86],[.31,.43,.56],[.43,.49,.24]]
 export function hullBlocks({p,q,s,shape}){
   return plan.map(([from,to,share])=>{
-    const top=shape==='shipKeel'?.5:railHeight((from+to)*.5)-BULWARK*.97
+    const top=HULLS[shape]==='shipKeel'?.5:railHeight((from+to)*.5)-BULWARK*.97
     return {q,p:p.clone().add({x:(from+to)*.5*s.x,y:(top-.5)*.5*s.y,z:0}),s:s.clone().set((to-from)*s.x,(top+.5)*s.y,s.z*share)}
   })
 }
 // Bring a point at the side of those boxes to the plating of part `a`, and find
 // the normal there. Both are in the space of the boat.
 export function plate(a,at,normal){
-  const u=Math.min(.5,max(-.5,(at.x-a.p.x)/a.s.x)),keeled=a.shape==='shipKeel'
+  const u=Math.min(.5,max(-.5,(at.x-a.p.x)/a.s.x)),keeled=HULLS[a.shape]==='shipKeel'
   if(u<=-.498){at.x=a.p.x-a.s.x*.5;return normal.set(-1,0,0)}
   const v=keeled?0:Math.min(1,max(0,((at.y-a.p.y)/a.s.y+.5)/(railHeight(u)+.5)))
   const half=w=>beamAt(w,v)*a.s.z,s=sign(at.z-a.p.z)||1,h=.01

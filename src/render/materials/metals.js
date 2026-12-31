@@ -2,6 +2,27 @@
 // lamps and the carved crowns of the oldest towers. Needs finish.js and
 // vehicles.js.
 export const metalsGLSL=`
+// How sharply the surface turns outwards, in 1/m. Real edges are round, and the
+// tighter the radius the sooner paint wears off it and dirt is wiped away.
+float turnsOut(){
+  vec3 a=dFdx(local),b=dFdy(local);
+  return (dot(dFdx(face),a)+dot(dFdy(face),b))/max(dot(a,a)+dot(b,b),1e-10);
+}
+// Satin paint has a faint skin of orange peel. It is rubbed to the primer along
+// its edges and chipped where things knock against it. Steel shows below.
+void wornPaint(inout Surface s,float edge,float much,vec3 under,float px){
+  relief(s,speck(local*150.).yzw*.007*resolved(.007,px));
+  float near=resolved(.02,px);
+  if(near<=0.)return;
+  vec4 flake=speck(local*vec3(67.,49.,67.)+5.);
+  float worn=.62*flake.x+.38*speck(local*181.).x,limit=mix(.84-much,.46,edge);
+  float primed=smoothstep(limit-.07,limit-.02,worn)*near,bare=smoothstep(limit,limit+.05,worn)*near;
+  relief(s,-flake.yzw*.12*primed*(1.-bare));
+  coat(s,under,.62,primed*.85);
+  s.albedo=mix(s.albedo,vec3(.43,.42,.4),bare);
+  s.rough=mix(s.rough,.36,bare);
+  if(bare>.55)s.metal=1.;
+}
 // Bends the normal over the sharp edges of a box, as a rolled or welded
 // profile does. Without it every rail looks cut from paper.
 void bevelled(inout Surface s,float radius,float px){
@@ -53,10 +74,77 @@ void ventSurface(inout Surface s,float px){
   s.rough=mix(.6,.42,max(wire,hood));
   if(hood>0.&&hood<1.)relief(s,vec3(local.x,0.,local.z)/max(r,.01)*.5);
 }
+// Zinc freezes in flowers of a centimetre or two, each with a sheen of its own,
+// and weathers to a pale bloom.
+void zinc(inout Surface s,vec3 p,float cloud,float px){
+  vec4 warp=speck(p*61.);
+  float flower=hash13(floor(ASKEW*p*79.+warp.yzw*.8+warp.x)),seen=resolved(.013,px);
+  s.albedo*=.86+.18*cloud+(flower-.5)*.14*seen;
+  s.rough=.41+.1*(cloud-.5)+(flower-.5)*.17*seen;
+  relief(s,(vec3(flower,fract(flower*7.3),fract(flower*17.9))-.5)*.05*seen);
+  coat(s,vec3(.5,.51,.5),.8,.45*smoothstep(.62,.8,warp.x*.35+cloud*.65));
+}
+// How near a corner of a box is, from 0 to 1, with a frayed border. Shapes that
+// are no box have rounds instead, and turnsOut() finds those.
+float cornered(float reach,float fray,float px){
+  vec3 a=abs(face);
+  if(max(a.x,max(a.y,a.z))<.999)return smoothstep(35.,150.,turnsOut())*resolved(.022,px);
+  vec3 d=size*.5-abs(local)+a*9.;
+  return smoothstep(reach,reach*.25,min(d.x,min(d.y,d.z))+(fray-.5)*reach)*resolved(reach*1.6,px);
+}
+// Camouflage: flat paint that bleaches in patches, holds the dust of the road
+// and is worn to the primer wherever a crew climbs, opens or loads.
+void armyPaint(inout Surface s,vec4 cloud,float px){
+  vec4 blot=speck(local*19.+3.);
+  s.albedo*=(.78+.4*cloud.x)*(.9+.2*blot.x);
+  s.rough=.64+.12*(blot.x-.5);
+  s.f0=.034;
+  relief(s,speck(local*260.).yzw*.03*resolved(.006,px)+cloud.yzw*.004);
+  // Rain takes the dust along. A few thin runs start at the upper edge of a plate
+  // and fade on their way down.
+  float upright=1.-abs(N.y),h=w.y+(cloud.x-.5)*.5,along=abs(face.x)>abs(face.z)?local.z:local.x;
+  float dice=hash13(vec3(floor(along/.13),size.x*7.,size.z*3.)),other=fract(dice*53.7),down=size.y*.5-local.y;
+  float off=abs(fract(along/.13)-.5-(other-.5)*.6)*.13+(blot.x-.5)*.012;
+  float run=step(.62,dice)*smoothstep(.007+.016*other,.0,off)*exp(-down/(.1+.45*other))*upright*resolved(.03,px);
+  s.albedo*=1.-.4*run;
+  float dry=1.-.7*climate.z,film=.1+.4*smoothstep(.45,.95,N.y)*(.4+cloud.x)+.75*smoothstep(1.35,.25,h)*(.55+.9*(blot.x-.2));
+  film*=1.-.6*run;
+  float edge=cornered(.022,blot.x,px);
+  wornPaint(s,edge*.62,.015,vec3(.155,.12,.085),px);
+  // On sand colours dust hardly shows, so there it is the mud that does.
+  vec3 dust=mix(vec3(.33,.275,.2),vec3(.17,.135,.095),smoothstep(.25,.45,luma(base)));
+  s.albedo=mix(s.albedo,dust,clamp(film*dry*.62,0.,.7)*(1.-.6*edge));
+  s.rough=mix(s.rough,.86,clamp(film,0.,1.)*.6);
+  coat(s,vec3(.03,.026,.021),.8,.7*smoothstep(.75,.3,cavity+(blot.x-.5)*.35));
+}
+void armyBody(inout Surface s,float px){
+  s.albedo=base;
+  armyPaint(s,grain3(local*vec3(3.1,2.3,3.1)+size*7.),px);
+  bevelled(s,clamp(min(size.x,min(size.y,size.z))*.08,.0025,.012),px);
+}
+// Big plates are welded edge to edge over frames. They sag a little in between,
+// and rust weeps from the seams.
+void plated(inout Surface s,vec4 cloud,float px){
+  bool along=size.z>=size.x;
+  float x=along?local.z:local.x,y=local.y;
+  vec3 way=along?vec3(0.,0.,1.):vec3(1.,0.,0.);
+  float upright=1.-smoothstep(.3,.8,abs(face.y));
+  relief(s,way*sin(x*8.976)*.02*upright*resolved(.7,px)*(.4+cloud.x));
+  float row=floor(y/2.1),shift=x+mod(row,2.)*2.9;
+  float seam=min(abs(fract(shift/5.8)-.5)*-5.8+2.9,abs(fract(y/2.1)-.5)*-2.1+1.05);
+  float line=lineAA(seam,.007,px)*resolved(.06,px);
+  s.albedo*=1.-.22*line*upright;
+  relief(s,vec3(0.,1.,0.)*.12*line*upright);
+  float drop=fract(y/2.1),column=floor(x/.31),dice=hash13(vec3(column,row,size.x));
+  float weep=step(.8,dice)*smoothstep(.045,.0,abs(fract(x/.31)-.5-.2*(fract(dice*77.)-.5)-.03*sin(y*3.))-.01)*drop*drop*step(fract(dice*31.),.4+drop);
+  coat(s,vec3(.2,.095,.045),.85,weep*.55*upright*resolved(.09,px)*(1.-smoothstep(.5,.8,s.metal)));
+}
 // Colour decides what a part is made of: grey without a colour cast is bare metal,
 // brown is rust, everything else carries paint.
 void metalSurface(inout Surface s){
   float px=pixelSize();
+  if(isCharred()){charred(s);return;}
+  if(id!=19.&&id!=22.&&isArmy()){armyBody(s,px);return;}
   if(id==19.){louverSurface(s,px);return;}
   if(id==22.){ventSurface(s,px);return;}
   float top=max(base.r,max(base.g,base.b)),low=min(base.r,min(base.g,base.b));
@@ -85,11 +173,8 @@ void metalSurface(inout Surface s){
       s.rough=mix(.34,.1,smoothstep(.53,.64,low))+.12*grime;
       relief(s,grain3(local*vec3(23.,19.,23.)).yzw*.01);
     }else{
-      // Galvanised sheet: crystals a few centimetres across.
-      vec4 crystal=grain3(cell*41.);
-      float flake=hash13(floor(cell*37.+crystal.xyz*.9)),near=resolved(.027,px);
-      s.rough=.40+.13*cloud.x+(flake-.5)*.13*near;
-      s.albedo*=.84+.12*cloud.x+(flake-.5)*.12*near;
+      zinc(s,cell,cloud.x,px);
+      coat(s,vec3(.035,.03,.025),.8,.6*smoothstep(.7,.3,cavity));
       bevelled(s,clamp(slim*.09,.003,.012),px);
     }
   }else{
@@ -98,6 +183,12 @@ void metalSurface(inout Surface s){
     s.albedo=min(base,vec3(.78))*(.88+.2*cloud.x);
     s.rough=(dark?.40:.46)+.13*(cloud.x-.4);
     s.f0=.05;
+    if(mover>.5&&device<.5&&!onCar){
+      // Vehicles and boats wear gloss, dulled by salt and dust.
+      s.rough=mix(.2,.36,smoothstep(.35,.75,cloud.x));
+      wornPaint(s,cornered(.014,cloud.x,px),-.02,vec3(.23,.215,.195),px);
+      if(longest>9.)plated(s,cloud,px);
+    }
     if(slim>.2&&longest>2.&&mover<.5){
       vec3 t=abs(face.x)>.5?vec3(0.,0.,1.):vec3(1.,0.,0.),b=abs(face.y)>.5?vec3(0.,0.,1.):vec3(0.,1.,0.);
       float rough=s.rough;

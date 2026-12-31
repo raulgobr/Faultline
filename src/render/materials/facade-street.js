@@ -17,7 +17,32 @@ vec3 shopPaint(float dice){
   return dice<.24?vec3(.022,.05,.038):dice<.44?vec3(.018,.026,.05):dice<.64?vec3(.025,.025,.027):
     dice<.8?vec3(.12,.028,.022):vec3(.36,.33,.27);
 }
+// What a street door shows while its house is closed: a hall with plain walls,
+// boards and a lamp, much like the real one that takes its place.
+void streetHall(inout Surface s,Site a){
+  vec3 size=vec3(a.width,3.6,4.6),p=vec3(fract(uv.x)*size.x,min(fract(uv.y)*4.,3.59),0.),d=a.ray,reach=max(abs(d),1e-4);
+  vec3 t=vec3(d.x>0.?size.x-p.x:p.x,d.y>0.?size.y-p.y:p.y,size.z)/reach;
+  float far=min(t.x,min(t.y,t.z)),px=(dist+far)*tanY*screen.w;
+  bool rear=far==t.z,side=!rear&&far==t.x;
+  p+=d*far;
+  vec3 n=rear?vec3(0.,0.,-1.):side?vec3(-sign(d.x),0.,0.):vec3(0.,-sign(d.y),0.),paint=vec3(.66,.6,.5);
+  if(rear||side){
+    paint=mix(paint,vec3(.74,.72,.66),1.-over(p.y-.14,px));
+    if(rear)paint=mix(paint,vec3(.24,.13,.065),band(p.x-size.x*.68,.47,px)*(1.-over(p.y-2.1,px)));
+  }else if(d.y<0.)paint=mix(vec3(.27,.16,.08),vec3(.38,.24,.13),hash12(vec2(floor(p.x*7.),a.lot)));
+  vec3 to=vec3(size.x*.5,3.1,1.9)-p;
+  float r=dot(to,to),lit=.42+1.5*max(dot(n,to)/sqrt(r),0.)/(1.+.45*r);
+  float power=a.released?.05:mix(.008,1.,mains(w.xz-N.xz*3.))*mix(1.,.6,nightTime());
+  s.albedo=vec3(.012);
+  s.rough=.9;
+  s.f0=.02;
+  s.normal=N;
+  // Only where the front has glass: the joints of the stone beside it are open.
+  float glazed=step(abs(fract(uv.x)-.5)*size.x,1.7)*step(fract(uv.y)*4.,3.42);
+  s.emit=glazed*paint*(lit*vec3(0.68,0.54,0.39)*power+streetShade()*.06*exp(-p.z*.6));
+}
 void facadeStreet(inout Surface s,Site a){
+  if(a.hall){streetHall(s,a);return;}
   float W=a.width,post=.5-2.02/W,u=uv.x-post,next=floor(u)-floor(uv.x),nv=clamp(dot(N,V),.02,1.);
   float number=a.bay+next*floor(dot(a.along.xz,vec2(6.,1.))+.5);
   vec2 dice=hash22(vec2(number*1.7,a.lot+.5)),hm=a.h*vec2(W,4.);

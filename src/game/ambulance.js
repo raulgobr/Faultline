@@ -5,9 +5,10 @@ import {Mesh,merge,block,cut,box2,disc2,steps,vertex} from './automotive-mesh.js
 // The ambulance of Breakwater City: the cab of the delivery van, cut off
 // behind its front doors, and a box body with a room to work in. Metres, with
 // the road at y=0, the front at -z and the rear doors at +z.
-const K=[1.02,1.05,1.06],SHIFT=-.491,BULKHEAD=-1.085
-const HALF=1.1,LOW=.42,TOP=2.7,FRONT=-1.12,BACK=3.22
-const HUB=.362,AXLES=[-2.293,1.46]
+// The close-up models are built on the same measures, see tools/models.
+export const K=[1.02,1.05,1.06],SHIFT=-.491,BULKHEAD=-1.085
+export const HALF=1.1,LOW=.42,TOP=2.7,FRONT=-1.12,BACK=3.22
+export const HUB=.362,AXLES=[-2.293,1.46]
 export const DOOR={x:1,low:.78,high:2.5,z:3.195}
 // Where a stretcher stands on the floor of the room, and how high that is.
 export const FLOOR=.8,BAY=1.55
@@ -15,7 +16,7 @@ const WHITE=0xf0f0ea,YELLOW=0xf4c21c,ORANGE=0xea6a1c,TRIM=0x14171b,LETTER=0x9f2f
 const RED=0xff241d,BLUE=0x176eff,LAMP=0xffefcb,HEAD=0xfff3d9,STOP=0xe4271b,AMBER=0xffa426
 const SIDES=[-1,1]
 // The chequer runs along the cab, the box and the rear doors at one height.
-const BAND={y:.81,h:.21,cell:.42}
+export const BAND={y:.81,h:.21,cell:.42}
 
 // ---- The cab
 
@@ -70,7 +71,7 @@ function doorSkin(v){
   return chequer(flat(mesh,2),from,to,.005)
 }
 // The part of a mesh on one side of a plane across the vehicle.
-function split(mesh,z,side=-1){
+export function split(mesh,z,side=-1){
   const out=new Mesh()
   for(let i=0;i<mesh.v.length;i+=3){
     const poly=[]
@@ -167,7 +168,7 @@ function chequer(mesh,from,to,lift=.004){
   return colours
 }
 // Dark half cylinder over the wheel and the flat wall behind it.
-function well(side){
+export function well(side){
   const x0=side*.66,x1=side*HALF,at=t=>[HUB+.47*Math.sin(t),AXLES[1]+.47*Math.cos(t)]
   const round=steps(-.1,TAU/2+.1,12).map(t=>[x0,x1].map(x=>vertex([x,...at(t)],[0,-Math.sin(t),-Math.cos(t)])))
   const mesh=new Mesh()
@@ -180,13 +181,13 @@ function well(side){
 // reader's left is the front only on the left side.
 function flank(face,sign,door){
   const along=z=>-sign*z,area=(z0,z1,y0,y1)=>[...[along(z0),along(z1)].sort((a,b)=>a-b),y0,y1]
-  const lockers=[area(2.02,3.06,.6,1.42),door?area(-1,-.22,.6,2.44):area(-1,.3,.6,1.42)]
+  const lockers=[area(2.02,3.06,.62,1.27),door?area(-1,-.22,.6,2.44):area(-1,-.2,.62,1.27),area(door?-.1:-.12,.88,.62,1.27)]
   const panes=[area(.24,1.1,1.66,2.2),...(door?[area(-.86,-.36,1.66,2.2)]:[])]
   const handle=([u,,,top])=>face.plate([u+.05,u+.17,Math.min(top,2.1)-.2,Math.min(top,2.1)-.14],.012)
   return {
     trim:merge(...lockers.flatMap(a=>[face.seam(a),handle(a)]),...panes.map(a=>face.seam(a,.018))),
     glass:merge(...panes.map(a=>face.plate(a,.008))),
-    text:merge(face.text('AMBULANCE',along(1.9),1.44,.24),face.text('BREAKWATER CITY EMS',along(1.9),2.36,.09),pulse(face,along(2.12),1.93,.2))
+    text:merge(face.text('AMBULANCE',along(1.9),1.487,.21),face.text('BREAKWATER CITY EMS',along(1.92),2.37,.088),pulse(face,along(2.12),1.95,.19))
   }
 }
 // The mark of the service: a heartbeat in a ring.
@@ -256,7 +257,12 @@ export function ambulanceShapes(){
     Skirt:merge(...sides.map(side=>cut(side,box2(FRONT+.07,BACK-.07,LOW,.56))[0].raised(.004))),
     Yellow:merge(...bands.map(b=>b[0])),Orange:merge(...bands.map(b=>b[1])),
     Trim:merge(near.trim,far.trim,...SIDES.map(well)),Panes:merge(near.glass,far.glass),
-    Text:merge(near.text,far.text,rear.text('AMBULANCE',0,2.6,.11)),
+    Text:merge(near.text,far.text,rear.text('AMBULANCE',0,2.605,.1)),
+    // Bumper with a step, and the vent on the roof.
+    Step:merge(block([0,.47,BACK+.05],[1.96,.1,.2],.02),block([0,.36,BACK+.02],[1.2,.12,.1],.01)),
+    // The case of the lamps over the cab.
+    Bar:block([0,2.565,FRONT-.05],[2,.2,.12],.02),
+    RoofUnit:merge(block([0,TOP+.05,1.7],[.86,.1,.66],.02),block([0,TOP+.105,1.7],[.62,.012,.44],.004)),
     ...room()
   }
   for(const s of SIDES)for(const [name,mesh] of Object.entries(rearDoor(s)))meshes[name+(s>0?'R':'L')]=mesh
@@ -272,7 +278,10 @@ export function ambulanceShapes(){
     box.s=box.s.map(x=>Math.max(x,.002))
     made[name]={mesh:mesh.pack(box),box}
   }
-  return shapes=Object.fromEntries(Object.entries(made).map(([name,shape])=>['ambulance'+name,shape]))
+  shapes=Object.fromEntries(Object.entries(made).map(([name,shape])=>['ambulance'+name,shape]))
+  // Lamps of any emergency vehicle: a field of diodes, and ribbed glass.
+  const unit={p:[0,0,0],s:[1,1,1]},plain={box:unit,mesh:block([0,0,0],[1,1,1],.03).pack(unit)}
+  return Object.assign(shapes,{ledModule:plain,lampLens:plain})
 }
 
 // ---- The model for buildUnit(). `wheel` is the one all units share.
@@ -298,13 +307,8 @@ export function ambulance(m,wheel){
   box(0,.6,1.05,1.32,.4,4.2,TRIM)
   box(0,.36,-.7,.9,.2,3.6,TRIM)
   interior(piece,box)
-  lamps(m)
-  // Bumper with a step, vent and aerials on the roof.
-  box(0,.47,3.27,1.96,.1,.2,0x8d9497,M.METAL,ID,'trim')
-  box(0,.36,3.24,1.2,.12,.1,TRIM,M.PLAIN,ID,'trim')
-  box(0,TOP+.05,1.7,.86,.1,.66,0xd9dbd6,M.PLAIN,ID,'trim')
-  box(0,TOP+.105,1.7,.62,.012,.44,TRIM,M.LOUVER)
-  for(const s of SIDES)line([s*.7,TOP,.2],[s*.7,TOP+.1,.24],.02,TRIM)
+  lamps(m,piece)
+  piece('Step',0x8d9497,M.METAL);piece('RoofUnit',0xd9dbd6,M.PLAIN)
   for(const s of SIDES){
     wheel(m,s,.872,AXLES[0],HUB,.24,0xa8abad,{face:'steel',rim:.62})
     wheel(m,s,.9,AXLES[1],HUB,.3,0xa8abad,{face:'steel',rim:.62})
@@ -322,29 +326,40 @@ export function ambulance(m,wheel){
   })
   muzzle(0,2.9,FRONT)
 }
+// Nobody sees the room behind closed doors, so it is only drawn with an open
+// one. Shots may have added parts of their own to the list meanwhile.
+export function showRoom(u){
+  const open=u.rear.some(({rotation})=>Math.abs(rotation.y)>.004)
+  if(open===u.open)return
+  u.open=open
+  u.room??=u.full.filter(a=>a.inside)
+  u.full=u.full.filter(a=>!a.inside)
+  if(open)u.full.push(...u.room)
+}
 function interior(piece,box){
-  const near={near:true,thin:true}
+  const near={near:true,thin:true,inside:true}
   // The walls glow a little themselves: the lamps on the ceiling are pictures
   // of lamps and light nothing.
   piece('Room',0xa3aca8,M.GLOW,near);piece('Floor',0x59626a,M.PLAIN,near)
-  piece('Jamb',TRIM,M.PLAIN,near);piece('Fit',0xd3d9d6,M.PLAIN,near)
+  piece('Jamb',TRIM,M.PLAIN,{near:true,thin:true});piece('Fit',0xd3d9d6,M.PLAIN,near)
   piece('FitDark',0x39434a,M.PLAIN,near);piece('Seat',0x2d6b62,M.PLAIN,near)
   piece('Oxygen',0x3f8f55,M.METAL,near)
   for(const s of SIDES)for(const z of [0,1.1,2.2])Object.assign(box(s*.42,2.575,z,.16,.03,.92,0xf4f8ff,M.GLOW),near)
 }
 // Head and tail lamps, a bar over the cab and flashers around the box. Red on
 // the left, blue on the right, as the two groups take turns.
-function lamps({box,flash}){
+function lamps({box,flash},piece){
   const {p,s,yaw}=coach('van').lamp.Head
-  box(0,2.565,FRONT-.05,2,.2,.12,0x1a1f24,M.PLAIN,ID,'trim')
+  const led=(x,y,z,w,h,d,c,g,turn=0)=>flash(x,y,z,w,h,d,c,g,turn?rot(0,turn):ID,'ledModule')
+  piece('Bar',0x1a1f24,M.PLAIN)
   for(const side of SIDES){
     const colour=side<0?RED:BLUE,other=side<0?BLUE:RED,group=+(side>0)
     box(side*p[0]*K[0],p[1]*K[1],p[2]*K[2]+SHIFT,s[0]*K[0],s[1]*K[1],s[2],HEAD,M.GLOW,rot(0,side*yaw),'vanHead'+(side>0?'R':'L'))
-    for(const [x,c,g] of [[.2,LAMP,3],[.5,colour,group],[.81,colour,group]])flash(side*x,2.565,FRONT-.115,.27,.13,.05,c,g)
-    flash(side*.33,.84,-3.3,.16,.07,.04,colour,group)
-    for(const [z,c,g] of [[-.93,colour,group],[1.05,other,1-group],[3.03,colour,group]])flash(side*(HALF+.012),2.58,z,.04,.1,.24,c,g)
-    flash(side*.9,2.6,BACK+.02,.27,.13,.05,colour,group)
-    box(side*1.045,.7,BACK+.012,.075,.2,.03,STOP,M.GLOW,ID,'trim')
-    box(side*1.045,.54,BACK+.012,.075,.1,.03,AMBER,M.GLOW,ID,'trim')
+    for(const [x,c,g] of [[.2,LAMP,3],[.5,colour,group],[.81,colour,group]])led(side*x,2.565,FRONT-.115,.27,.13,.05,c,g)
+    led(side*.33,.84,-3.3,.16,.07,.04,colour,group)
+    for(const [z,c,g] of [[-.93,colour,group],[1.05,other,1-group],[3.03,colour,group]])led(side*(HALF+.012),2.58,z,.24,.1,.04,c,g,TAU/4)
+    led(side*.9,2.588,BACK+.02,.27,.13,.05,colour,group)
+    box(side*1.045,.7,BACK+.014,.075,.17,.03,STOP,M.GLOW,ID,'lampLens')
+    box(side*1.045,.545,BACK+.014,.075,.12,.03,AMBER,M.GLOW,ID,'lampLens')
   }
 }

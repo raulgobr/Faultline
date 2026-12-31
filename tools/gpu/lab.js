@@ -218,6 +218,22 @@ async function play({frames=240,fire=0,weapon=0,...options}){
   return {frames,frame:{median:at(s,.5),p95:at(s,.95),p99:at(s,.99),worst:at(s,1)},
     sim:{median:at(m,.5),p95:at(m,.95),p99:at(m,.99),worst:at(m,1)},over16:s.filter(t=>t>16.7).length}
 }
+// The loop of the game without a wait for the card: what the processor does for
+// a picture, split into the step of the city and the drawing.
+async function steady({frames=240,sim=true,...options}){
+  const {w=1879,h=922}=options,steps=[],draws=[]
+  size(w,h)
+  for(let i=0;i<frames;i++){
+    const from=performance.now()
+    if(sim)tick(1)
+    const half=performance.now()
+    draw({...options,reset:i===0})
+    draws.push(performance.now()-half)
+    steps.push(half-from)
+    await nextFrame()
+  }
+  return {step:+middle(steps).toFixed(3),draw:+middle(draws).toFixed(3),calls,triangles:Math.round(triangles)}
+}
 function inspect(){
   const {arena,fx,counts}=run
   return {step:run.step,falling:arena.falling.length,rubble:arena.rubble.size,active:arena.active.size,
@@ -234,6 +250,6 @@ window.lab={
     reset()
     return {renderer:gl.getParameter(debugInfo?debugInfo.UNMASKED_RENDERER_WEBGL:gl.RENDERER),timer:!!timer}
   })(),
-  reset,aim,tick,shot,bench,passes,play,inspect,nativeRandom,
+  reset,aim,tick,shot,bench,passes,play,steady,inspect,nativeRandom,
   eval:code=>new Function('run','renderer','gl','vec','THREE','return ('+code+')')(run,renderer,gl,vec)
 }
