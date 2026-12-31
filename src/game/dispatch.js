@@ -1,5 +1,4 @@
 import { UP, clamp } from './common.js'
-import { localGrid } from './world.js'
 import { nearbyCutouts, axleLost, crossingRoom } from './road-course.js'
 import { playerRoom } from './player-traffic.js'
 import { LANE, SHOULDER, GLANCE, survey, course, overlaps, distance, flows, onStreet, releaseSurvey } from './corridor.js'
@@ -276,7 +275,7 @@ function reopen(u,r,near,remaining){
   if(r.exit&&r.travel>r.enter&&from<r.exit)return false
   const trial={...r,travel:from,cooldown:0}
   const start=course(trial,from)
-  if(!onStreet(start,localGrid(r.target.z)))return false
+  if(!onStreet(start))return false
   if(clearance(trial,near,r.travel-from)!==Infinity)return false
   const space=clearance(trial,near,25)
   if(!bypass(u,trial,near,space,trial.length-from-trial.merge))return false

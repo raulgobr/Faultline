@@ -240,7 +240,7 @@ bool vehicleLamp(inout Surface s){
     shape=mix(1.,led,resolved(cell,px)*step(size.y,.09))*mix(.12,1.,front);
   }
   vec3 glow=red?vec3(1.,.022,.008):blue?vec3(.02,.13,1.):amber?vec3(1.,.24,.012):cool?vec3(.84,.93,1.):vec3(1.,.93,.79);
-  s.emit=glow*power*shape;
+  s.emit=glow*power*shape*mix(1.,.6,nightTime());
   s.albedo=glow*.12;
   s.rough=.07;
   s.f0=.05;

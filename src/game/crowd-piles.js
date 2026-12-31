@@ -1,5 +1,5 @@
 import {clamp} from './common.js'
-import {TILE,tile} from './crowd-grid.js'
+import {TILE,tile,tileKey} from './crowd-grid.js'
 import {pavement,skirtCrater} from './crowd-routing.js'
 
 const sq=(x,z)=>x*x+z*z
@@ -24,7 +24,7 @@ function linkClear(piles,a,b){
   const x0=Math.floor((x-rx)/TILE),x1=Math.floor((x+rx)/TILE)
   const z0=Math.floor((z-rz)/TILE),z1=Math.floor((z+rz)/TILE)
   for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
-    const bin=piles.get(i*128+j)
+    const bin=piles.get(tileKey(i,j))
     if(bin)for(const h of bin)if(cutsPath(h,x,z,rx,rz))return false
   }
   return true
@@ -34,7 +34,7 @@ function insertPile(piles,b){
   const {rx,rz}=b
   const x0=Math.floor((b.x-rx-4)/TILE),x1=Math.floor((b.x+rx+4)/TILE)
   const z0=Math.floor((b.z-rz-4)/TILE),z1=Math.floor((b.z+rz+4)/TILE)
-  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)piles.add(x*128+z,b)
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)piles.add(tileKey(x,z),b)
 }
 const same=(b,heap)=>b.heap===heap&&b.x===heap.p.x&&b.z===heap.p.z&&
   b.rx===heap.s.x*.5+.4&&b.rz===heap.s.z*.5+.4

@@ -98,14 +98,15 @@ function frontage(b,tile,pane,site){
   const normal=vec(0,0,1).applyQuaternion(pane.q)
   const side=Math.abs(normal.x)>.5, front=normal.z>.5
   const idx=side?tile.j:tile.i, count=side?b.nz:b.nx
-  const entry=idx===2, end=idx===0||idx===count-1
+  const entry=idx===Math.min(2,count-1), end=idx===0||idx===count-1
   const main=front||side&&Math.round(normal.x)===(party?-party:b.x<56?1:-1)
   const housing=kind==='housing', medical=kind==='hospital'
   const grocery=kind==='market', civic=kind==='civic'
   const skin=[]
   if(entry)doors(skin,b.style)
   const attach=()=>tile.parts.push(...placed(skin,vec(pane.p.x,b.base,pane.p.z),pane.q))
-  if(side&&party===Math.round(normal.x))return attach()
+  // A home has no shop front.
+  if(kind==='home'||side&&party===Math.round(normal.x))return attach()
   if(!main&&!entry){
     if(!end&&idx===1&&grocery)skin.push(part(0,1.58,.39,4.22,3.13,.34,0x626568,M.LOUVER))
     return attach()

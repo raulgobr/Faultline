@@ -1,5 +1,5 @@
 // CPU cost of the simulation, split by system, with no browser and no drawing.
-//   node --max-old-space-size=512 tools/sim/bench.mjs [scene,scene] [--json]
+//   node --max-old-space-size=512 tools/sim/bench.mjs [scene,scene] [--areas] [--json]
 // Scenes are deterministic for one build of the solver on one machine.
 import {performance} from 'node:perf_hooks'
 import {Arena} from '../../src/game/arena.js'
@@ -12,7 +12,7 @@ import {vec,seeded} from '../../src/game/common.js'
 
 const dt=1/60
 const names=process.argv.slice(2).filter(a=>!a.startsWith('--')).join(',').split(',').filter(Boolean)
-const json=process.argv.includes('--json')
+const json=process.argv.includes('--json'),areas=process.argv.includes('--areas')
 
 // Exclusive time per wrapped method: a nested timer is paid by the inner one.
 const spent=new Map(),stack=[]
@@ -53,7 +53,7 @@ function start(){
     fx.emit(kind,p,s,player.eye,dir,obj)
     arena.crowd?.event(kind,p,s,dir,obj)
     arena.response?.event(kind,p,s)
-  })
+  },false,{areas})
   arena.fx=fx
   arena.detail=2
   arena.crowd=new Crowd(arena)
