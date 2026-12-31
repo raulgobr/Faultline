@@ -484,6 +484,8 @@ export class Response {
     if(total>=waves[level].length)return
     for(const [kind,count] of complements[level]){
       if(early&&AIR[kind]||kind==='truck'&&!roomForSquad(this.arena.crowd))continue
+      // Nobody drives into a flooded city. Helicopters keep coming.
+      if(this.arena.flood?.active&&!AIR[kind])continue
       const lead=this.arena.bridges?.length&&!AIR[kind]?headstart(this.arena):0
       if(active[kind]<count&&!(t<this.reserve[kind]-lead))eligible.push(kind)
     }
