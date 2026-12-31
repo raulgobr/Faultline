@@ -76,7 +76,8 @@ export const havoc={
       strike(out,at,rate,[base,base*1.9,base*3.1],.03,level)
       burst(out,at,rate,900,.02,level)
     }
-    drive(out,1.5)
+    finish(out,rate,1.7)
+    drive(out,1)
     finish(out,rate)
   }}
 }
@@ -84,6 +85,8 @@ export const havoc={
 const everywhere={gate:.6,fade:2.6,weight:2.2,deep:true,exposed:true,send:.3,radius:()=>700}
 // `size` of an earthquake is its strength, 1 for the main one.
 const force=size=>limit(finite(size,1),.25,1.6)
+// Half the width of the front of a house, in metres.
+const wide=size=>limit(Math.sqrt(size/12),.45,1.35)
 function quake(s,share){
   const big=force(s.size)*share
   s.take('thump',{level:1.1*big,rate:.44,deep:true})
@@ -115,27 +118,42 @@ export const calamity={
     s.take('scrap',{level:.22,rate:1.1,at:2.6})
   }},
   floodWarning:{...everywhere,gate:4,sources:2,most:2,weight:3,send:.8,loud:()=>.7,play(s){
-    s.take('warden',{level:.62})
-    s.take('warden',{level:.24,rate:.955,at:.7})
+    s.take('warden',{level:.36})
+    s.take('warden',{level:.15,rate:.955,at:.7})
   }},
   floodWave:{...everywhere,gate:1.5,sources:4,most:2,radius:()=>160,loud:()=>1.3,play(s){
     s.take('surge',{level:1.4,rate:random(.95,1.03)})
     s.take('thump',{level:.8,rate:.5,deep:true,at:2.4})
     s.take('roll',{level:.9,rate:.6,deep:true,at:2.2})
     s.sweep('air',420,1700,.6,4,.3,2,.5)
+  }},
+  // The front meets a house: a slap as from a hand of concrete, spray up to the
+  // roofs, and then all of it comes down again. One house after the other.
+  floodHit:{...everywhere,gate:.24,sources:4,most:4,fade:1.6,weight:1.2,radius:size=>8+limit(size,2,24),loud:size=>.75*wide(size),play(s){
+    const share=wide(s.size)
+    s.take('thump',{level:1.1*share,rate:random(.7,.84),deep:true})
+    s.sweep('air',1500,340,.9*share,1.2,0,.012,.35)
+    s.sweep('gush',760,420,.7*share,2.4,.1,.16,.3)
+    s.sweep('air',4300,1500,.34*share,2.2,.3,.4,.5)
+  }},
+  // The tornado lets go of whoever stood in its heart.
+  thrown:{at:'ear',gate:2,sources:3,fade:1.2,weight:1.6,loud:()=>.8,play(s){
+    s.sweep('air',260,1500,.62,2.8,0,.45,.5)
+    s.sweep('bass',74,48,.6,1.6,0,.04,.5)
+    s.take('thump',{level:.5,rate:.66,deep:true})
   }}
 }
 
 const FUNNEL=26                   // metres from the middle of a tornado to its wall
 const WET=.12                     // metres of water that begin to rush
+const WALL=45                     // metres of it that are as near as its middle
 const PROBES=[[0,0,1],[16,0,.7],[-16,0,.7],[0,16,.7],[0,-16,.7],[42,0,.35],[-42,0,.35],[0,42,.35],[0,-42,.35]]
-const NAMES={quake:['quake','quake rattle'],tornado:['tornado','tornado wall','tornado spray'],flood:['flood','flood rush']}
+const NAMES={quake:['quake','quake rattle'],tornado:['tornado','tornado wall','tornado spray'],flood:['flood','flood rush'],front:['flood front','flood crest']}
 const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
 const spot=()=>({level:1,high:1,pan:0,rate:1,distance:0,cut:20000})
-const hush=(loops,names,smooth)=>{for(const name of names)if(loops.live.has(name))loops.set(name,{level:0,smooth})}
 
 export class Havoc{
-  constructor(){this.funnel=spot();this.water=spot();this.reset()}
+  constructor(){this.funnel=spot();this.water=spot();this.wall=spot();this.reset()}
   reset(){this.shake=this.deep=0;this.look=0;this.time=null}
   step(ear,loops,arena,player,t){
     const dt=limit(t-(this.time??t),0,.25)
@@ -147,29 +165,34 @@ export class Havoc{
   quake(ear,loops,arena,player,dt){
     const now=arena?.disasters?.active,shaking=now?.kind==='quake'
     // It comes up within a second and dies away over its last three.
-    const goal=shaking?limit(finite(now.strength,finite(now.power,1)),.2,1.4)*limit(finite(now.left,9)/3,.15,1):0
-    if(!goal&&this.shake<.003)return
+    const goal=shaking?limit(finite(now.power,1),.12,1.4)*limit(finite(now.left,9)/3,.15,1):0
     this.shake=ease(this.shake,goal,dt,goal>this.shake?.7:1.3)
-    if(this.shake<.003)return hush(loops,NAMES.quake,.3)
+    if(this.shake<.003){this.shake=0;return loops.hush(NAMES.quake)}
     // Nobody feels it in the air. In a room everything on the shelves joins in.
     const ground=1/(1+(Math.max(0,ear.eye.y-(ear.home?ear.eye.y:3))/16)**2),inside=ear.home?1:player?.craft?.45:.35+.3*finite(ear.built)
-    loops.set('quake',{texture:'tremor',hz:80,q:.12,level:1.15*this.shake*(.3+.7*ground),smooth:.2,solid:true})
+    loops.set('quake',{texture:'tremor',hz:80,q:.12,level:.9*this.shake*(.3+.7*ground),smooth:.2,solid:true})
     loops.set('quake rattle',{texture:'rattle',hz:1600,q:.15,level:.5*this.shake*ground*inside,smooth:.12,send:.2,cut:ear.home?20000:3400})
   }
   // It is heard long before it is seen, and from one side. The hiss of what it
   // carries only close by.
   tornado(ear,loops,arena){
-    const {disasters}=arena??{},storm=disasters?.tornado??(disasters?.active?.kind==='tornado'?disasters.active:null),p=storm?.p??storm?.at
-    if(!p||!Number.isFinite(p.x+p.z))return hush(loops,NAMES.tornado,.6)
-    const {funnel}=this,strength=limit(finite(storm.strength,1),0,1.4)
+    const now=arena?.disasters?.active,storm=now?.kind==='tornado'?now:null,p=storm?.p,run=arena?.disasters?.run
+    if(!p||!Number.isFinite(p.x+p.z))return loops.hush(NAMES.tornado,.6)
+    const {funnel}=this,strength=limit(finite(storm.power,1),0,1.3)
     this.at??={x:0,y:0,z:0}
     // The nearest part of a column that reaches from the street into the clouds.
-    Object.assign(this.at,{x:p.x,y:Math.min(200,Math.max(4,ear.eye.y)),z:p.z,v:storm.v})
-    afar(ear,this.at,finite(storm.radius,FUNNEL),funnel)
+    Object.assign(this.at,{x:p.x,y:Math.min(200,Math.max(4,ear.eye.y)),z:p.z})
+    afar(ear,this.at,finite(run?.r,FUNNEL),funnel)
     const {high}=funnel
     loops.set('tornado',{texture:'twister',hz:120,q:.12,level:1.25*strength,smooth:.2,pitch:.86,from:funnel,solid:true,send:.1})
     loops.set('tornado wall',{texture:'twister',hz:900,q:.14,level:1.1*strength*high,smooth:.2,pitch:1.17,from:funnel,solid:true})
     loops.set('tornado spray',{texture:'grit',hz:2600,q:.3,level:.6*strength*high**2,smooth:.2,pitch:.8,from:funnel,solid:true})
+  }
+  // Fast water is loud, a flooded square only laps.
+  current(ear,flood){
+    if(!flood?.flowAt||!ear.eye.clone)return .7
+    const v=flood.flowAt(ear.eye.x,ear.eye.z,this.flow??=ear.eye.clone())
+    return limit(Math.hypot(finite(v?.x),finite(v?.z))/7,.35,1.3)
   }
   // The depth around the listener decides, and the side where most of it is.
   probe(ear,flood){
@@ -182,10 +205,22 @@ export class Havoc{
     this.rush=limit(sum/4.2,0,1)
     water.pan=sum>WET?limit((z*ear.dir.x-x*ear.dir.z)/(sum*22),-.7,.7):0
   }
+  // The wall of water roars for half a minute before it is here, from the side
+  // that it comes from. It is hundreds of metres wide, so it carries far.
+  front(ear,loops,flood){
+    const {field,front}=flood??{}
+    if(!flood?.active||!field||!Number.isFinite(front)||front<-120||flood.phase==='draining')return loops.hush(NAMES.front,.8)
+    this.at??={x:0,y:0,z:0}
+    Object.assign(this.at,{x:ear.eye.x-finite(field.dx)*front,y:3,z:ear.eye.z-finite(field.dz)*front})
+    afar(ear,this.at,WALL,this.wall)
+    const {high}=this.wall,past=front<0?1+front/120:1
+    loops.set('flood front',{texture:'roar',hz:105,q:.12,level:1.25*past,pitch:.72,smooth:.3,from:this.wall,solid:true,send:.12})
+    loops.set('flood crest',{texture:'gush',hz:900,q:.12,level:.9*high*past,pitch:.7,smooth:.3,from:this.wall,solid:true})
+  }
   flood(ear,loops,arena,player,t,dt){
     const {flood}=arena??{}
+    this.front(ear,loops,flood)
     if(!flood?.active||!flood.depthAt){
-      if(!this.deep)return
       this.rush=0
     }else if(t>=this.look){
       this.look=t+.24
@@ -193,11 +228,11 @@ export class Havoc{
     }
     const {rush=0,water}=this,away=Math.max(0,ear.eye.y-6)
     this.deep=ease(this.deep,rush,dt,rush>this.deep?.8:2.2)
-    if(this.deep<.004)this.deep=0
+    if(this.deep<.004){this.deep=0;return loops.hush(NAMES.flood)}
     water.distance=away
     water.level=1/(1+away/30)*(ear.home?.5:1)
     water.cut=ear.home?700:20000
-    const speed=limit(finite(flood?.speed,5)/8,.4,1.3)
+    const speed=this.current(ear,flood)
     loops.set('flood',{texture:'wash',hz:700,q:.12,level:.5*this.deep**.6*speed,smooth:.3,pitch:.72+.2*speed,from:water,solid:true})
     loops.set('flood rush',{texture:'gush',hz:260,q:.14,level:.55*this.deep*speed,smooth:.35,pitch:.55,from:water,solid:true})
   }

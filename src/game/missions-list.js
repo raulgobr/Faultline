@@ -1,6 +1,6 @@
 import {CENTRAL} from './world.js'
-import {MISSING,absent,all,around,boat,bridges,building,crowded,openBridge,parked,structure,structures,towerTarget} from './missions-targets.js'
-import {atMost,blackout,board,chain,craftOf,destroy,happens,kills,last,more,reach,spare,stars,unbroken,unharmed} from './missions-goals.js'
+import {GONE,MISSING,absent,all,around,boat,bridges,building,crowded,openBridge,parked,station,structure,tanks,towerTarget} from './missions-targets.js'
+import {blackout,board,chain,charges,craftOf,destroy,happens,kills,last,more,reach,spare,stars,unbroken,unharmed} from './missions-goals.js'
 import {convoy} from './missions-convoy.js'
 import {pass,rings} from './missions-gates.js'
 
@@ -15,6 +15,7 @@ import {pass,rings} from './missions-gates.js'
 //   medals            {silver,gold}: seconds at most, or with `by` at least so many
 //   reward            points for a bronze medal, half as much more for each better one
 const CHARGE=9,BLADES=[5,6,7]
+const TANKS=8
 const CLOSE=30            // metres to the buildings that a falling one could reach
 const flying=craftOf('helicopter'),sailing=craftOf('motorboat','launch','tug','cutter','ferry','freighter')
 const facing=(target,dx,dz,y=26)=>({x:target.at.x+dx,y,z:target.at.z+dz,look:{x:target.at.x,y:target.at.y*.5,z:target.at.z}})
@@ -24,10 +25,12 @@ const list=found=>absent(found)?found:{list:found}
 const one=found=>absent(found)?found:{target:found}
 const ring=(x,y,z,r)=>({x,y,z,r})
 
-const FLIGHT=[ring(0,30,140),ring(0,26,28),ring(28,30,-56),ring(56,34,-140),ring(56,15,-292,6.4),ring(56,15,-406,6.4),
-  ring(56,30,-532),ring(-28,42,-560),ring(-90,40,-430),ring(-190,34,-300),ring(-292,30,-120),ring(-349,15,56,6.4),
-  ring(-292,15,56,6.4),ring(-140,30,56),ring(-28,30,84)]
-const SLALOM=[ring(-60,-1,268),ring(-150,-1,300),ring(-230,-1,268),ring(-300,-1,320),ring(-340,-1,240),ring(-290,-1,160),
+// North through the city and over the bridge, between hotel and hospital, across the water and back over the
+// other bridge. A test keeps it clear of whatever is built there.
+export const FLIGHT=[ring(0,30,140),ring(0,26,28),ring(0,30,-112),ring(56,30,-112),ring(56,15,-292,6.4),ring(56,15,-406,6.4),
+  ring(56,28,-560),ring(196,22,-560),ring(244,28,-560),ring(340,40,-420),ring(430,44,-250),ring(530,38,-124),ring(504,22,-56),
+  ring(406,15,-56,6.4),ring(292,15,-56,6.4),ring(168,28,-56),ring(0,28,-56),ring(0,26,56)]
+export const SLALOM=[ring(-60,-1,268),ring(-150,-1,300),ring(-230,-1,268),ring(-300,-1,320),ring(-340,-1,240),ring(-290,-1,160),
   ring(-350,-1,110),ring(-400,-1,200),ring(-350,-1,330),ring(-230,-1,340),ring(-90,-1,290)].map(p=>({...p,r:9}))
 
 export const MISSIONS=[
@@ -51,18 +54,18 @@ export const MISSIONS=[
     goals:(_,a,player)=>[last(player,300,'Stay alive'),unbroken()],
     stars:6,medals:{by:'enemies',silver:8,gold:16},reward:5000},
   {id:'clean',title:'Clean cut',place:'Crown Heights',
-    text:'Demolition by the book: bring down the marked tower with eight charges at most. No other building may lose a floor.',
+    text:'Demolition by the book: bring down the marked tower with six charges at most. None of the buildings around it may lose a floor.',
     find:a=>needs(a.charges,()=>one(crowded(a,[9,16],CLOSE,CENTRAL))),
     scene:({target:b})=>({x:b.x+b.w*.5+9,z:b.z+b.d*.5+9,mode:'street',look:{x:b.x,y:6,z:b.z}}),
     goals:({target:b},a)=>[destroy([towerTarget(b,'The tower')],'Bring down the tower'),
       spare(around(a,b,CLOSE).map(o=>towerTarget(o)),'No other building may lose a floor','Another building was hit'),
-      atMost(8,'chargeSet','Charges:','You set more than eight charges')],
+      charges(6)],
     stars:0,tools:[CHARGE],onFoot:true,time:300,medals:{silver:120,gold:60},reward:2500},
   {id:'tanks',title:'Tank farm',place:'Cinder Point',
     text:'Set the storage tanks of the refinery on fire and let them take each other along.',
-    find:a=>list(structures(a,{area:'refinery',category:'tank'},'Storage tank')),
+    find:a=>list(tanks(a,TANKS)),
     scene:({list:[t]})=>facing(t,-70,58,30),
-    goals:({list:tanks})=>[destroy(tanks,'Blow up the tanks',Math.min(4,tanks.length))],
+    goals:({list})=>[destroy(list,'Blow up the tanks',TANKS)],
     time:240,medals:{silver:90,gold:40},reward:2000},
   {id:'freighter',title:'Heavy cargo',place:'South Quay',
     text:'The container ship at the south quay must not sail again. Send it to the bottom.',
@@ -70,29 +73,20 @@ export const MISSIONS=[
     scene:({target})=>facing(target,40,74,22),
     goals:({target})=>[destroy([target],'Sink the container ship')],
     time:240,medals:{silver:100,gold:50},reward:2000},
-  {id:'train',title:'End of the line',place:'Elevated line',
+  {id:'train',title:'End of the line',place:'Loop Line',
     text:'Make a train of the elevated line leave its track. How is up to you.',
-    find:a=>needs(a.train?.trains?.length,()=>({})),
-    scene:(_,a)=>{
-      const {p}=a.train.trains[0].cars?.[0]??a.train.trains[0]
-      return {x:p.x+30,y:26,z:p.z+30,look:p}
-    },
+    find:a=>needs(a.train?.trains?.length,()=>one(a.train.trains.find(t=>!t.derailed)??GONE)),
+    scene:({target:{p}})=>({x:p.x+30,y:26,z:p.z+30,look:p}),
     goals:(_,a)=>[happens('trainDerail','Derail a train',{marks:add=>{
-      for(const t of a.train?.trains??[]){
-        const p=t.cars?.[0]?.p??t.p
-        if(p)add(p,'Train','warn')
-      }
+      for(const t of a.train.trains)if(!t.derailed)add(t.p,t.name,'warn')
     }})],
     time:240,medals:{silver:90,gold:40},reward:2000},
   {id:'dark',title:'Lights out',place:'Dynamo Flats',
-    text:'Turn off the whole city. The power station feeds every block, the substations a quarter each.',
-    find:a=>needs(a.power?.cells&&a.power.sources?.some(s=>s.alive&&s.kind!=='cabinet'),()=>({})),
-    scene:(_,a)=>{
-      const {p}=a.power.sources.find(s=>s.alive&&s.kind==='station')??a.power.sources.find(s=>s.alive)
-      return {x:p.x-70,y:34,z:p.z+50,look:{x:p.x,y:8,z:p.z}}
-    },
+    text:'Turn off the whole city. The turbine halls of the power station feed every block, a substation only its quarter.',
+    find:a=>one(station(a)),
+    scene:({target})=>facing(target,-90,74,34),
     goals:(_,a)=>[blackout(a.power,'Blocks without power')],
-    time:360,medals:{silver:150,gold:70},reward:3000},
+    time:300,medals:{silver:120,gold:60},reward:3000},
   {id:'fort',title:'Out of the fort',place:'Fort Calder',
     text:'Take a helicopter from the army base and fly it to Breakwater Field. Everybody there will object.',
     find:a=>one(parked(a,['helicopter'],'fort')),
@@ -112,11 +106,16 @@ export const MISSIONS=[
     scene:({target})=>facing(target,-52,40,20),
     goals:({target})=>[destroy([target],'Break the Ferris wheel loose')],
     time:240,medals:{silver:90,gold:40},reward:2000},
+  // It has a card and a marker of its own, see boss.js.
   {id:'walker',title:'The seventh star',place:'Anywhere',
-    text:'They have built something for people like you. It walks, it is as tall as a house and it knows where you are. Bring it down.',
-    find:a=>needs(a.boss||a.systems?.some(s=>/boss/.test(s.name)),()=>({})),
+    text:'They have built something for people like you. It walks, it is taller than a house and it knows where you are. Bring it down.',
+    find:a=>needs(a.boss,()=>({})),
     scene:()=>({x:3,y:66,z:96,look:{x:0,y:20,z:-60}}),
-    goals:(_,a)=>[happens('bossFall','Bring down the walker',{marks:add=>{if(a.boss?.p)add(a.boss.p,a.boss.title??'Walker','bad')}})],
+    goals(_,a){
+      const {boss}=a
+      boss.summon?.()
+      return [happens('bossFall',`Bring down ${boss.title??'the walker'}`,{share:()=>boss.maxHp&&boss.hp>0?1-boss.hp/boss.maxHp:0})]
+    },
     stars:7,time:900,medals:{silver:420,gold:240},reward:8000},
   {id:'cooling',title:'Cooling off',place:'Dynamo Flats',
     text:'Bring down one of the cooling towers of the power station.',
@@ -132,11 +131,11 @@ export const MISSIONS=[
       kills(a,'landing',1,'Sink a landing craft')],
     stars:4,time:720,medals:{silver:330,gold:200},reward:5000},
   {id:'rings',title:'Ring run',place:'Breakwater and Northbank',
-    text:'Fly through every ring, over the streets and between the pylons of two bridges. The police take the day off.',
+    text:'Fly through every ring: down the streets, along two bridges and between hotel and hospital. The police take the day off.',
     find:()=>({}),
     scene:()=>({x:0,y:32,z:196,look:{x:0,y:30,z:0}}),
     goals:(_,a,player)=>[pass(player,rings(FLIGHT,8),'Rings')],
-    stars:0,time:150,medals:{silver:75,gold:52},reward:1500},
+    stars:0,time:180,medals:{silver:90,gold:65},reward:1500},
   {id:'slalom',title:'Harbor slalom',place:'South Quay',
     text:'Take the motor boat at the south quay and steer it through every gate.',
     find:a=>one(boat(a,'motorboat','Motor boat')),

@@ -13,8 +13,8 @@ export function bridgeContact(s,bridges){
   if(p.y+frame.low.y>55)return null
   let cable,solid
   for(const b of bridges){
-    const along=b.k===0?'z':'x',across=b.k===0?'x':'z'
-    const middle=b.origin[along]+(b.k===3 ? .5 : -.5)*span
+    const along=b.k%2?'x':'z',across=b.k%2?'z':'x'
+    const middle=b.origin[along]+(b.k>1 ? .5 : -.5)*span
     if(Math.abs(p[across]-b.origin[across])>frame[across]+15||
        Math.abs(p[along]-middle)>frame[along]+span*.5+3)continue
     for(const u of b.units){

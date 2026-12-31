@@ -112,12 +112,15 @@ export class Blaze{
     this.jump(fire)
     inspect(this,fire,seconds)
   }
-  // The highest flame, where everybody looks.
+  // The highest window that burns, where everybody looks.
   watch(fire){
     let top=-1
-    for(let i=0;i<fire.count;i++)if(fire.live[i]>top&&fire.stage[fire.live[i]]===BURN)top=fire.live[i]
-    const tile=top>=0?fire.tile(top):null
-    if(tile?.alive)fire.eye.copy(tile.p)
+    for(let i=0;i<fire.count;i++){
+      const n=fire.live[i]
+      if(n>top&&fire.stage[n]===BURN&&fire.tile(n)?.wall)top=n
+    }
+    fire.top=top
+    if(top>=0)fire.eye.copy(fire.tile(top).p)
   }
   // Across a narrow gap the heat sets the next house on fire.
   jump(fire){

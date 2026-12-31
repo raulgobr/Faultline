@@ -31,6 +31,10 @@ function depot(kit){
         Array.from({length:i===2?4:6},()=>container(kit,{line,mass:4})),1)
   })
 }
+// Boxes that the customs have put aside, in single rows with room around them.
+function apart(kit){
+  for(let i=0;i<8;i++)stack(kit,-729+i*6,10+(i%3)*.5,Array.from({length:1+(i*5+1)%3},()=>container(kit)),1)
+}
 // Two trains: flat wagons, most of them with a box on top.
 function trains(kit){
   const {rng}=kit
@@ -43,5 +47,6 @@ function trains(kit){
 export function layYard(kit){
   blocks(kit)
   depot(kit)
+  apart(kit)
   trains(kit)
 }

@@ -7,6 +7,7 @@ import {raiseCranes} from './docks-cranes.js'
 import {buildSheds} from './docks-sheds.js'
 import {buildWorks} from './docks-works.js'
 import {fillDocks} from './docks-life.js'
+import {layShip} from './docks-ship.js'
 import {yard} from './docks-plan.js'
 
 export function docks(kit){
@@ -16,6 +17,7 @@ export function docks(kit){
   buildWorks(kit)
   layYard(kit)
   fillDocks(kit)
+  layShip(kit)
   kit.place('IRONSIDE DOCKS',-566,-38,'district')
   kit.place('CONTAINER YARD',(yard.blocks[0]+yard.blocks.at(-1))*.5,-80,'yard')
 }

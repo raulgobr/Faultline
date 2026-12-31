@@ -1,5 +1,5 @@
 import {vec,clamp} from './common.js'
-import {landAt} from './world.js'
+import {LANDS,landAt} from './world.js'
 
 const span=16, stride=span+1, count=stride*stride
 const maxRadius=23, maxDepth=12, maxSites=2048, maxCells=65536
@@ -11,6 +11,23 @@ const inside=(a,x,z)=>x>=a.left&&x<=a.right&&z>=a.top&&z<=a.bottom
 const distance=(a,x,z)=>Math.max(a.left-x,x-a.right,a.top-z,z-a.bottom)
 const id=a=>[a.left,a.top,a.right,a.bottom].join(',')
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+// A dam goes on where its shore ends. These are the lands that share an edge.
+const joined=new Map(LANDS.map(a=>[a,LANDS.filter(b=>a!==b&&intersects(a,b))]))
+// Metres from a point of a land to the water. An edge with more land behind it
+// is no shore, except at the ends of the seam.
+function coast(land,x,z){
+  let [w,e,n,s]=[x-land.left,land.right-x,z-land.top,land.bottom-z]
+  if(Math.min(w,e,n,s)<0)return 0
+  for(const b of joined.get(land)){
+    const along=b.left===land.right||b.right===land.left?Math.min(z-b.top,b.bottom-z):Math.min(x-b.left,b.right-x)
+    if(along<0)continue
+    if(b.left===land.right)e=Math.hypot(e,along)
+    else if(b.right===land.left)w=Math.hypot(w,along)
+    else if(b.top===land.bottom)s=Math.hypot(s,along)
+    else n=Math.hypot(n,along)
+  }
+  return Math.min(w,e,n,s)
+}
 const noise=(x,z)=>{
   let n=Math.imul(x,91648253)^Math.imul(z,59368961)
   n=Math.imul(n^(n>>>16),0x7feb352d)
@@ -121,7 +138,7 @@ function rebuildFlat(ph,surface,step,cut){
 function makePatch(x,z,land,layers,foundations){
   const area={left:Math.max(x,land.left),right:Math.min(x+span,land.right),
     top:Math.max(z,land.top),bottom:Math.min(z+span,land.bottom)}
-  const p={x,z,area,high:-Infinity,vertices:new Float32Array(count*3),mask:new Float32Array(count),
+  const p={x,z,land,area,twin:null,high:-Infinity,vertices:new Float32Array(count*3),mask:new Float32Array(count),
     base:new Float32Array(count),strength:new Float32Array(count),cells:new Uint8Array(span*span)}
   const pavement=layers.filter(a=>intersects(a,area))
   const padding={left:x-4,right:x+span+4,top:z-4,bottom:z+span+4}
@@ -135,7 +152,7 @@ function makePatch(x,z,land,layers,foundations){
     p.vertices[k*3+2]=v
     // Reserve a full neutral cell at foundations so no sloping triangle
     // extends underneath a supported wall or breaks into the channel.
-    let edge=Math.min(u-land.left,land.right-u,v-land.top,land.bottom-v)
+    let edge=coast(land,u,v)
     for(const b of walls)edge=Math.min(edge,distance(b,u,v))
     p.strength[k]=smooth((edge-1)/2.45)
   }
@@ -177,7 +194,8 @@ function carve(p,bowl){
 function triangulate(p,ph,owner){
   const indices=[],{area,x,z,mask,cells}=p
   let added=0
-  for(let j=area.top-z;j<area.bottom-z;j++)for(let i=area.left-x;i<area.right-x;i++){
+  // The sides of a dam lie half a metre off the lattice. Nothing is cut there.
+  for(let j=Math.ceil(area.top-z);j<area.bottom-z;j++)for(let i=Math.ceil(area.left-x);i<area.right-x;i++){
     const k=j*stride+i
     if(!(mask[k]||mask[k+1]||mask[k+stride]||mask[k+stride+1]))continue
     if(!cells[j*span+i]){cells[j*span+i]=1;added++}
@@ -235,15 +253,9 @@ export class Craters{
   }
   hit(p,radius,first=true){
     if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(radius)||radius<=0)return null
-    const ph=this.physics,land=landAt(p.x,p.z,1.25)
-    if(!land)return null
+    const land=landAt(p.x,p.z,1.25)
+    if(!land||!this.groundOf(land))return null
     if(p.y>3||p.y< -maxDepth-.1||this.foundations.some(b=>inside(b,p.x,p.z)))return null
-    let ground=this.land.get(land)
-    if(!ground){
-      const c=ph.landColliders.get(land)
-      if(!c)return null
-      this.land.set(land,ground=layer(land,c,-2,4,ph))
-    }
     let target=-1,nearest=Infinity
     for(const [i,b] of this.list.entries()){
       const d=(b.x-p.x)**2+(b.z-p.z)**2
@@ -280,18 +292,62 @@ export class Craters{
       const r=Math.min(room,reach)
       bowl={x:p.x,z:p.z,radius:r,depth:Math.min(depth,r*.5)}
     }
-    const edge=bowl.radius+1, changed=[]
+    const changed=[]
+    let edited=this.dig(land,bowl,changed)
+    for(const other of joined.get(land))edited=this.dig(other,bowl,changed)||edited
+    if(!edited)return null
+    if(changed.length){
+      const cut=(i,j)=>{
+        for(let p=this.patches.get(key(i,j));p;p=p.twin)if(p.cells[(j-p.z)*span+(i-p.x)])return 1
+        return 0
+      }
+      for(const surface of this.layers)if(changed.some(a=>intersects(a,surface)))rebuildFlat(this.physics,surface,1,cut)
+    }
+    if(old)this.list[target]=bowl
+    else this.list.push(bowl)
+    this.revision++
+    return bowl
+  }
+  // The slab of a land, from its first crater on.
+  groundOf(land){
+    let ground=this.land.get(land)
+    if(!ground){
+      const c=this.physics.landColliders.get(land)
+      if(!c)return null
+      this.land.set(land,ground=layer(land,c,-2,4,this.physics))
+    }
+    return ground
+  }
+  // The part of a square of the lattice that belongs to one land. Where a dam
+  // meets its shore a square has two of them, and the second hangs on the first.
+  patchOf(k,land){
+    let p=this.patches.get(k)
+    while(p&&p.land!==land)p=p.twin
+    return p
+  }
+  addPatch(k,patch){
+    const first=this.patches.get(k)
+    if(first)first.twin=patch
+    this.patches.set(first?k+.5:k,patch)
+  }
+  // Takes the bowl out of the ground of one land. The outlines of what has
+  // been cut for the first time go into `changed`.
+  dig(land,bowl,changed){
+    const ph=this.physics,edge=bowl.radius+1
+    if(bowl.x+edge<=land.left||bowl.x-edge>=land.right||bowl.z+edge<=land.top||bowl.z-edge>=land.bottom)return false
+    const ground=this.groundOf(land)
+    if(!ground)return false
     let opened=false,edited=false
     for(let x=Math.floor((bowl.x-edge)/span)*span;x<=bowl.x+edge;x+=span){
       for(let z=Math.floor((bowl.z-edge)/span)*span;z<=bowl.z+edge;z+=span){
         if(x>=land.right||z>=land.bottom||x+span<=land.left||z+span<=land.top)continue
-        const k=key(x,z),existing=this.patches.get(k)
+        const k=key(x,z),existing=this.patchOf(k,land)
         const patch=existing||makePatch(x,z,land,this.layers,this.foundations)
         if(!carve(patch,bowl))continue
         edited=true
         if(!existing){
           opened=true
-          this.patches.set(k,patch)
+          this.addPatch(k,patch)
         }
         const added=triangulate(patch,ph,ground.owner)
         patch.version=this.revision+1
@@ -301,26 +357,16 @@ export class Craters{
         }
       }
     }
-    if(!edited)return null
     if(opened){
-      rebuildFlat(ph,ground,span,(i,j)=>this.patches.has(i*256+j))
+      rebuildFlat(ph,ground,span,(i,j)=>!!this.patchOf(i*256+j,land))
       ph.landColliders.delete(land)
     }
-    if(changed.length){
-      const cut=(i,j)=>{
-        const p=this.patches.get(key(i,j))
-        return p&&p.cells[(j-p.z)*span+(i-p.x)]
-      }
-      for(const surface of this.layers)if(changed.some(a=>intersects(a,surface)))rebuildFlat(ph,surface,1,cut)
-    }
-    if(old)this.list[target]=bowl
-    else this.list.push(bowl)
-    this.revision++
-    return bowl
+    return edited
   }
   sample(x,z,height){
-    const p=this.patches.get(key(x,z))
-    if(!p||x<p.x||x>=p.x+span||z<p.z||z>=p.z+span)return height?null:0
+    let p=this.patches.get(key(x,z))
+    while(p&&!inside(p.area,x,z))p=p.twin
+    if(!p)return height?null:0
     const i=Math.floor(x),j=Math.floor(z),k=(j-p.z)*stride+(i-p.x)
     const mask=interpolate(p.mask,k,1,x-i,z-j)
     if(!height)return mask
@@ -345,28 +391,29 @@ export class Craters{
       const back=Math.ceil(cz-d),front=Math.floor(cz+d)
       for(let u=Math.floor(left/span)*span;u<=right;u+=span){
         for(let v=Math.floor(back/span)*span;v<=front;v+=span){
-          const a=this.patches.get(key(u,v))
-          if(!a||a.high<low)continue
-          const endX=Math.min(right,u+span-1),endZ=Math.min(front,v+span-1)
-          for(let z=Math.max(back,v);z<=endZ;z++){
-            let k=(z-v)*stride+Math.max(left,u)-u
-            nodes:for(let x=Math.max(left,u);x<=endX;x++,k++){
-              if(--budget<0)return best
-              if(!a.mask[k])continue
-              const y=a.vertices[3*k+1]
-              if(y<low+Math.max(0,best))continue
-              // Find the vertical translation that clears this vertex
-              // through whichever downward face it intersects first.
-              let lift=Infinity
-              for(let i=0;i<3;i++){
-                const n=basis[i],extent=i===0?h.half.x:i===1?h.half.y:h.half.z
-                const local=(x-cx)*n.x+(y-cy)*n.y+(z-cz)*n.z
-                if(Math.abs(local)>extent)continue nodes
-                if(Math.abs(n.y)>1e-7)lift=Math.min(lift,(extent+Math.sign(n.y)*local)/Math.abs(n.y))
-              }
-              if(lift>best){
-                best=lift
-                at.set(x,y,z)
+          for(let a=this.patches.get(key(u,v));a;a=a.twin){
+            if(a.high<low)continue
+            const endX=Math.min(right,u+span-1),endZ=Math.min(front,v+span-1)
+            for(let z=Math.max(back,v);z<=endZ;z++){
+              let k=(z-v)*stride+Math.max(left,u)-u
+              nodes:for(let x=Math.max(left,u);x<=endX;x++,k++){
+                if(--budget<0)return best
+                if(!a.mask[k])continue
+                const y=a.vertices[3*k+1]
+                if(y<low+Math.max(0,best))continue
+                // Find the vertical translation that clears this vertex
+                // through whichever downward face it intersects first.
+                let lift=Infinity
+                for(let i=0;i<3;i++){
+                  const n=basis[i],extent=i===0?h.half.x:i===1?h.half.y:h.half.z
+                  const local=(x-cx)*n.x+(y-cy)*n.y+(z-cz)*n.z
+                  if(Math.abs(local)>extent)continue nodes
+                  if(Math.abs(n.y)>1e-7)lift=Math.min(lift,(extent+Math.sign(n.y)*local)/Math.abs(n.y))
+                }
+                if(lift>best){
+                  best=lift
+                  at.set(x,y,z)
+                }
               }
             }
           }
