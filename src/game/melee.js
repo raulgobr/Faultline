@@ -1,7 +1,7 @@
 import {vec,UP,clamp,TOOLS,MAT} from './common.js'
 import {resolveContact} from './outcomes.js'
 
-const noBreak=new Set(['tower','ground','ruin','bridge','boat','falling','section'])
+const noBreak=new Set(['tower','ground','ruin','bridge','boat','falling','section','structure'])
 const timber=new Set(['tree','bench','picnic','desk'])
 const steel=new Set(['lamp','lantern','bin','rack','fence','shelter','basket','sign','bridge','boat','chair'])
 const swingAxis=vec(),lateral=vec(),vertical=vec()
@@ -48,6 +48,8 @@ function touch(arena,m,hit,dir){
     if(obj.kind!=='tank'&&obj.kind!=='apc')arena.response?.damage?.(obj,p,saw?1.1:heavy?6:1,force)
   }else if(hit.fitting){
     arena.indoors.strike(hit,force,saw?.12:heavy?.6:.2)
+  }else if(obj.kind==='structure'){
+    arena.structures?.blade(hit,energy,force)
   }else if(!noBreak.has(obj.kind)){
     if(obj.vehicle){
       if(heavy&&!obj.wrecked)arena.damageVehicle(obj,p,hit.normal,.064)

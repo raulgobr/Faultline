@@ -134,6 +134,7 @@ function strike(arena,g){
   // Both count in rounds of the 50 mm gun.
   if(obj.kind==='bridge')return bridgeShot(arena,middle(g),'round',way,.36*share)
   if(obj.kind==='boat')return boatShot(arena,middle(g),'round',way,.5*share)
+  if(obj.kind==='structure')return arena.structures?.shot(middle(g),'shell',way,share)
   if(tower)wall(arena,g,share,normal)
   else if(obj.military)armour(arena,obj,g,share)
   else if(obj.kind==='falling')obj.damage?.(g.p,1+2.4*share,way,true)

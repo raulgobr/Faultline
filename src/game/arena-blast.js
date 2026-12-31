@@ -18,6 +18,7 @@ export function cut(arena,hit,dir){
   arena.emit('spark',p.clone(),1.1,hit.normal)
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'cut',dir)
   if(obj.kind==='boat')return boatShot(arena,hit,'cut',dir)
+  if(obj.kind==='structure')return arena.structures?.shot(hit,'cut',dir)
   if (obj.military) {
     arena.response?.damage(obj,p,30,dir)
     return
@@ -76,6 +77,7 @@ export function advanceWells(arena,dt){
       arena.emit('wellPulse',p.clone(),well.nextPulse>=well.life?2:1)
       const r = 9 + 12*well.age/well.life
       bridgeBlast(arena,p,r,null,true)
+      arena.structures?.pull(p,r)
       for (const b of arena.city.towers) {
         const removed = fracture(b,p,r)
         if (removed.length) arena.wound(b,removed,p,'pull')
@@ -112,6 +114,7 @@ export function blast(arena,p,radius,dir=null,hit=null,source=null,projectile=nu
   arena.shock(p,radius*1.72,1,source)
   bridgeBlast(arena,p,radius,hit,false,source)
   boatBlast(arena,p,radius,hit,projectile)
+  arena.structures?.blast(p,radius,1,source,hit)
   const firstResidentID=arena.crowd?.id
   arena.openingImpact={p,radius:reach}
   for (const b of arena.city.towers) {

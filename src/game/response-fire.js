@@ -181,6 +181,7 @@ export function advanceShots(response,dt){
       if(s.heavy&&response.arena.time>=response.nextBreach&&shellStrike(response.arena,block,dir))
         response.nextBreach=response.arena.time+BREACH_INTERVAL
       if(block.obj?.kind==='bridge')bridgeShot(response.arena,block,s.heavy?'heavy':'light',dir)
+      else if(block.obj?.kind==='structure')response.arena.structures?.shot(block,s.heavy?'heavy':'light',dir)
     }else{
       s.p.addScaledVector(s.v,dt)
       s.life-=dt

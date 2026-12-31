@@ -103,6 +103,7 @@ function strike(arena,hit,dir,light=false){
   if(obj.kind==='ground'||obj.kind==='ruin')return
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'round',dir)
   if(obj.kind==='boat')return boatShot(arena,hit,'round',dir)
+  if(obj.kind==='structure')return arena.structures?.shot(hit,'round',dir,share)
   if(obj.kind==='tower')bore(arena,hit,dir,share)
   else if(obj.military){
     arena.response?.damage(obj,p,45*(light&&ARMOUR[obj.kind]||share),dir)

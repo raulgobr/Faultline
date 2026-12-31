@@ -62,7 +62,7 @@ export function grab(arena,origin,dir){
     const out=hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
     const p=plate.p.clone().addScaledVector(out,Math.min(1.75,origin.distanceTo(hit.p)*.55))
     obj = arena.piece({...plate,p},vec(),true)
-  } else if (obj.military || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section' || obj.kind==='boat') {
+  } else if (obj.military || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section' || obj.kind==='boat' || obj.kind==='structure') {
     return false
   } else {
     arena.activate(obj)
@@ -214,6 +214,7 @@ export function advanceShots(arena,dt){
       arena.shock(surface,r*.85,.45)
       bridgeBlast(arena,surface,r*.82)
       boatBlast(arena,surface,r*.82)
+      arena.structures?.blast(surface,r*.82)
     } else if (hit) {
       if(shot.kind==='impulse'||shot.first)markStrike(arena,hit.p,hit.obj)
       const radius = shot.kind==='impulse' ? IMPULSE_RADIUS : shot.first ? 17 : 13
