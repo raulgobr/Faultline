@@ -1,6 +1,6 @@
 import {vec} from './common.js'
 import {resolveContact} from './outcomes.js'
-import {embody,tenantBlast} from './tenant-hit.js'
+import {embody,tenantBlast,spill} from './tenant-hit.js'
 
 // How far a blast still reaches people, as a multiple of its lethal radius.
 export const RING=1.85
@@ -17,11 +17,23 @@ export function insideBlast(crowd,p,radius,strength,source){
       if(crowd.kill(a,away,strength*(1-.64*dist/radius),{weapon:'blast',variant:null,bodyPart:null,point:null}))count++
       return
     }
-    const bodyPart=a.id%3?'arm':'leg'
-    wound.copy(a.p).y+=bodyPart==='leg'?.5:.95
-    resolveContact(crowd,{person:a,p:wound,bodyPart},away,3.4,'blast')
+    maim(crowd,a)
   })
   return count
+}
+// Hurt in an arm or a leg by what flies about.
+function maim(crowd,a){
+  const bodyPart=a.id%3?'arm':'leg'
+  wound.copy(a.p).y+=bodyPart==='leg'?.5:.95
+  resolveContact(crowd,{person:a,p:wound,bodyPart},away,3.4,'blast')
+}
+// Bays of an open storey have broken away, see Indoors.show().
+export function breakAway(crowd,s){
+  spill(crowd,s,(a,falls)=>{
+    away.set(a.p.x-s.b.x,0,a.p.z-s.b.z).normalize()
+    if(falls)crowd.kill(a,away,1.2,{weapon:'blast',variant:null,bodyPart:null,point:null})
+    else maim(crowd,a)
+  })
 }
 
 // A near miss. `share` runs from 0 at the edge of the lethal zone to 1 at the

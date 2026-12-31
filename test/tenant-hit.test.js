@@ -7,6 +7,8 @@ import {floorPlan} from '../src/game/floor-plan.js'
 import {furnishStorey} from '../src/game/furnish.js'
 import {resolveContact} from '../src/game/outcomes.js'
 import {fireShell} from '../src/game/shotgun.js'
+import {bladeRay,advanceMelee} from '../src/game/melee.js'
+import {breakAway} from '../src/game/crowd-blast.js'
 import {H,seeded,vec,quat} from '../src/game/common.js'
 import {smallArena,smallView} from './helpers/scene.js'
 import {guest} from './helpers/visitor.js'
@@ -178,4 +180,66 @@ test('whoever is hit on a sofa slides off it or stays on the cushion, but never 
     assert.ok(deepest<.12,'sank '+deepest.toFixed(2)+' m into the sofa')
   }
   assert.ok(hits>1,'hit on a sofa: '+hits)
+})
+test('a sword finds somebody at a desk, whatever the stroke brushes on its way',t=>{
+  const {arena,crowd,s,floor}=visit(t,21,3,r=>r.use==='office')
+  let strokes=0,brushed=0
+  for(const who of [...s.tenants]){
+    const aim=who.seat.p.clone().setY(floor+1),yaw=who.seat.yaw+(strokes%2?1.6:-1.6)
+    const eye=who.seat.p.clone().add(vec(Math.sin(yaw)*1.4,1.62,Math.cos(yaw)*1.4)),dir=aim.sub(eye).normalize()
+    if(bladeRay(arena,eye,dir,2.25)?.person!==who.pose)continue
+    strokes++
+    s.alarm=Infinity
+    // The edges of the stroke are where it meets a screen or a wall first.
+    const side=vec(-dir.z,0,dir.x).normalize()
+    if([-.79,-.6,.6,.79].some(k=>{const hit=bladeRay(arena,eye,dir.clone().addScaledVector(side,k).normalize(),2);return hit&&!hit.person}))brushed++
+    arena.melee=null
+    arena.cooldowns[5]=0
+    for(let i=0;i<40;i++)advanceMelee(arena,eye,dir,5,!i,1/60)
+    assert.ok(crowd.people.some(a=>a.resident===who.resident),'the stroke ended before it reached them')
+  }
+  assert.ok(strokes>2&&brushed>0,strokes+' strokes, '+brushed+' of them past something')
+})
+test('whoever sits in a bay that breaks away falls with it, the others stay',()=>{
+  const {arena,crowd,tower,storey,floor,run,sitting}=office(),[t]=sitting,rest=storey.tenants.filter(a=>a.bay!==t.bay)
+  arena.crowd=crowd
+  const together=storey.tenants.filter(a=>a.bay===t.bay)
+  tower.rows[storey.f-1].tiles[t.bay].alive=false
+  storey.version++
+  breakAway(crowd,storey)
+  assert.ok(together.every(t=>t.person?.dead&&t.resident.status==='dead'))
+  assert.ok(rest.length>0&&rest.every(t=>storey.tenants.includes(t)&&!t.person))
+  run(3)
+  assert.ok(Math.max(...heights(t.person.ragdoll.body,floor))<-1.5,'still up there')
+  // The walls of another bay go, its floor stays.
+  const other=rest.find(t=>t.seat.on)
+  storey.row.tiles[other.bay].alive=false
+  storey.version++
+  breakAway(crowd,storey)
+  assert.ok(other.person&&!other.person.dead&&other.person.injury.severity===3)
+  breakAway(crowd,storey)
+  assert.ok(crowd.people.length===new Set(crowd.people.map(a=>a.resident)).size)
+})
+test('a blast also takes those whom nobody has looked at yet, and their bodies are real',()=>{
+  const {arena,crowd,tower,storey,run}=office()
+  // The storey above has just been furnished, and was never drawn.
+  const f=storey.f+1,plan=floorPlan(tower,f),above={b:tower,f,plan,row:tower.rows[f],made:furnishStorey(tower,f,plan),version:1}
+  arena.storeys=[storey,above]
+  const {p}=above.made.seats[0]
+  assert.ok(crowd.impact(p.clone().add(vec(.5,.8,.5)),9,8,null)>2)
+  run(1)
+  const bodies=crowd.people.filter(a=>a.ragdoll)
+  assert.ok(bodies.length>2&&bodies.every(a=>a.ragdoll.body.p.every(Number.isFinite)&&Number.isFinite(a.p.x+a.p.y+a.p.z)))
+})
+test('a chest wound of somebody on a chair is on the chest, and so is that of somebody behind it',()=>{
+  const {crowd,storey,eye,run,sitting:[t]}=office(),chest=t=>.98*t.pose.style.size
+  const a=shoot(crowd,t,chest(t))
+  assert.ok(a.wounds.at(-1).bone===2||a.wounds.at(-1).bone===1,'bone '+a.wounds.at(-1).bone)
+  for(let i=0;i<6;i++){
+    run(.2)
+    seat(crowd,eye)
+  }
+  const other=storey.tenants.find(t=>t.seat.on&&t.pose.figure.brace===1),{size}=other.pose.style
+  resolveContact(crowd,{tenant:other,p:other.pose.p.clone().add(vec(0,.8*size,0)),bodyPart:'torso',dist:1},vec(0,0,1),3.8,'auto')
+  assert.ok(other.person.wounds.at(-1).bone===2)
 })

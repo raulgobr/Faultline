@@ -41,7 +41,8 @@ export function posture(tenant,eye,time,alarm,dt){
   pose.nod=met?0:seat.busy&&seat.on?.13:.03
   return pose
 }
-const gone=({row,b,f},bay)=>!row.tiles[bay]?.alive||f>0&&!b.rows[f-1]?.tiles[bay]?.alive
+export const floorless=({b,f},bay)=>f>0&&!b.rows[f-1]?.tiles[bay]?.alive
+const gone=(s,bay)=>!s.row.tiles[bay]?.alive||floorless(s,bay)
 // Nobody sits there before the storey is furnished.
 export const tenantsOf=(crowd,s)=>s.made?s.tenants??=settle(crowd.occupants,s):none
 // Is this one still in the room?
