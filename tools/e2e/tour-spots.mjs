@@ -1,13 +1,15 @@
 // Places to stand and ways to walk, found inside the page with rays. Each of these
 // functions is sent to the page as it is, so it may use only its argument and __tour.
 
-// A place on the ground from which most of something tall can be seen.
-export const outlook=({p:[x,y,z],high,wide})=>{
+// A place on the ground from which most of something tall can be seen, if `within` is
+// given between these edges: left, right, top, bottom.
+export const outlook=({p:[x,y,z],high,wide,within})=>{
+  const inside=(u,v)=>!within||u>within[0]&&u<within[1]&&v>within[2]&&v<within[3]
   const far=Math.max(40,Math.min(150,high*1.4+wide))
   let best=null
   for(const r of [far,far*.7,far*1.35])for(let i=0;i<24;i++){
     const a=i*Math.PI/12,u=x+Math.sin(a)*r,v=z+Math.cos(a)*r
-    if(__tour.overWater(u,v)||__tour.look([u,45,v],[u,1.3,v]))continue
+    if(!inside(u,v)||__tour.overWater(u,v)||__tour.look([u,45,v],[u,1.3,v]))continue
     const free=[.2,.45,.7,.95].filter(h=>__tour.clear([u,1.9,v],[x,y+high*h,z],wide+7)).length
     if(free&&(!best||free>best.free))best={free,at:[u,v],r}
   }
