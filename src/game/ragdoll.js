@@ -18,7 +18,14 @@ const SINEW=.00013
 // Joules that muscles can add in one step, and limp flesh.
 const EFFORT=.7,LIMP=.012
 // Metres per second with which a whole body can leave the ground again.
-const BOUNCE=.7
+const BOUNCE=.45
+// Flesh does not bounce, it gives. Of every metre per second that the ground
+// stops, so much of the motion of the limbs and of the spin is gone, and lying
+// flesh resists being rolled over, in radians per second squared.
+const SHOCK=1.5,TWIST=2.6,ROLLING=5
+// Joints that make somebody more than a pair of feet on the ground, and those
+// that make them lie there.
+const FLESH=0xff0f,UPPER=0xc300
 // Kilograms. The thigh and the calf hang on the joints at their ends.
 const MASS=[9,9,6,6,3,3,1.1,1.1,7,7,2.7,2.7,1.7,1.7,13,5.2]
 export const W=Float64Array.from(MASS,m=>1/m)
@@ -36,7 +43,7 @@ const gaps=[[KNEE,KNEE+1,.15],[ANKLE,ANKLE+1,.12],[KNEE,ANKLE+1,.13],[KNEE+1,ANK
 const bones=[]
 for(const k of [0,1]){
   const arm=ELBOW+k,hand=WRIST+k,knee=KNEE+k,foot=ANKLE+k
-  gaps.push([HIP+k,foot,.24],[SHOULDER+k,hand,.17],[SHOULDER+k,knee,.27],[CHEST,knee,.24],[CHEST,arm,.2],[CHEST,hand,.2],
+  gaps.push([HIP+k,foot,.24],[SHOULDER+k,hand,.17],[SHOULDER+k,knee,.19],[CHEST,knee,.2],[CHEST,arm,.16],[CHEST,hand,.15],
     [HIP+k,hand,.13],[HIP+1-k,hand,.13],[HEAD,hand,.17],[HEAD,arm,.17],[HEAD,knee,.21],[knee,TOE+k,.425])
   bones.push([HIP+k,knee,THIGH],[knee,foot,THIGH],[foot,TOE+k,FOOT],[SHOULDER+k,arm,ARM],[arm,hand,ARM])
 }
@@ -52,9 +59,9 @@ const GIVE=[[1,1],[.97,1],[.9,1.012],[.9,1.012],[.93,1],[.93,1]]
 const HIPS=[.088,.05,.112],SHOULDERS=[.062,.09,.112],BELLY=[.17,.1,.118]
 const ROUND=Float64Array.from([.1,.1,.062,.062,.052,.052,.04,.04,.1,.1,.046,.046,.038,.038,.12,.105])
 // Rubber soles hold better than cloth, as long as somebody stands on them. The
-// legs of a limp body slide out.
+// legs of a limp body slide out, and its arms prop up nothing.
 const STAND=Float64Array.from([.62,.62,.6,.6,.8,.8,.85,.85,.6,.6,.5,.5,.55,.55,.62,.5])
-const GRIP=STAND.map((g,i)=>i>=KNEE&&i<SHOULDER?.3:g)
+const GRIP=STAND.map((g,i)=>i>=KNEE&&i<SHOULDER?.3:i>=ELBOW&&i<CHEST?.22:g)
 
 // Axes of the trunk and of the pelvis, shared by everything below:
 // 0 to 2 across to the person's left, 3 to 5 up the spine, 6 to 8 to the front,
@@ -81,6 +88,8 @@ export class Ragdoll{
     this.pending=0
     this.quiet=0
     this.touched=0
+    // Metres per second that the ground has stopped since the last tick.
+    this.shock=0
     // Seconds spent lying almost still, and how firmly the limits still turn
     // a joint back. They let go in the end, or shoes would twitch for ever.
     this.still=0
@@ -207,23 +216,29 @@ export class Ragdoll{
     const {p}=this,s=SHOULDER*3,c=CHEST*3
     for(let i=0;i<3;i++){
       const d=.235*(p[i]+p[3+i])+.265*(p[s+i]+p[s+3+i])-p[c+i]
-      p[c+i]+=d*.7
-      const back=d*.3
+      // By their weights, so that nothing is gained together.
+      p[c+i]+=d*.711
+      const back=d*.289
       p[i]-=back;p[3+i]-=back;p[s+i]-=back;p[s+3+i]-=back
     }
   }
   // Turn a joint back into its limits. That is a repair and not a blow: it
   // moves the joint without giving it speed, or a folded knee would kick the
-  // whole body into the air. Only speed that leads further out is lost.
-  repair(j,x,y,z){
+  // whole body into the air. Only speed that leads further out is lost, and
+  // the joint `q` that the limb hangs on takes over what it loses. Otherwise a
+  // limb at its limit would carry the falling body like a parachute.
+  repair(j,q,x,y,z){
     const {p,o,owed}=this,m=MASS[j/3]/TOTAL
     owed[0]-=x*m;owed[1]-=y*m;owed[2]-=z*m
     p[j]+=x;p[j+1]+=y;p[j+2]+=z
     o[j]+=x;o[j+1]+=y;o[j+2]+=z
     const n=x*x+y*y+z*z
     if(n<1e-12)return
-    const d=((p[j]-o[j])*x+(p[j+1]-o[j+1])*y+(p[j+2]-o[j+2])*z)/n
-    if(d<0){o[j]+=x*d;o[j+1]+=y*d;o[j+2]+=z*d}
+    const d=((p[j]-o[j]-p[q]+o[q])*x+(p[j+1]-o[j+1]-p[q+1]+o[q+1])*y+(p[j+2]-o[j+2]-p[q+2]+o[q+2])*z)/n
+    if(d>=0)return
+    const s=d*W[j/3]/(W[j/3]+W[q/3]),t=d-s
+    o[j]+=x*s;o[j+1]+=y*s;o[j+2]+=z*s
+    o[q]-=x*t;o[q+1]-=y*t;o[q+2]-=z*t
   }
   // Knees only bend forwards and elbows only backwards, however the limb lies.
   // The natural direction turns with the limb by the shortest way from hanging
@@ -264,7 +279,7 @@ export class Ragdoll{
     f-=ahead;s-=out
     const far=Math.sqrt(f*f+s*s),by1=far*this.firm>this.ease?this.ease/far:this.firm
     f*=by1;s*=by1
-    this.repair(b,f*nx+s*sx,f*ny+s*sy,f*nz+s*sz)
+    this.repair(b,a,f*nx+s*sx,f*ny+s*sy,f*nz+s*sz)
   }
   // The foot points where the knee points. It falls outwards on a leg at rest.
   shoe(i,nx,ny,nz,sx,sy,sz){
@@ -281,8 +296,8 @@ export class Ragdoll{
     by=Math.max(-this.ease,Math.min(this.ease,by*this.firm))
     const n=(x*ax+y*ay+z*az)/(x*x+y*y+z*z||1)
     x=(ax-x*n)*by;y=(ay-y*n)*by;z=(az-z*n)*by
-    this.repair(j,x,y,z)
-    if(more)for(let k=j+6;k<=j+more;k+=6)this.repair(k,x,y,z)
+    this.repair(j,j-6,x,y,z)
+    if(more)for(let k=j+6;k<=j+more;k+=6)this.repair(k,j-6,x,y,z)
   }
   // Thighs and upper arms swing within the sockets of the hips and shoulders.
   socket(i,j,side,front,length,back,wide,cross){
@@ -362,6 +377,9 @@ export class Ragdoll{
     this.touched=0
     this.frame()
     drive?.force(this)
+    // What the last step left stretched or squeezed is put right before this one
+    // begins. Afterwards it would turn into speed, and the body would bounce.
+    this.lengths()
     let given=0,fell=0,rose=0
     for(let i=0,n=0;i<N;i+=3,n++){
       fell+=MASS[n]*v[i+1]
@@ -390,6 +408,7 @@ export class Ragdoll{
       rose+=MASS[i]*v[j+1]
       taken+=MASS[i]*(v[j]*v[j]+v[j+1]*v[j+1]+v[j+2]*v[j+2]+LIFT*p[j+1])
     }
+    if(touched&FLESH)this.shock+=Math.max(0,(rose-fell)/TOTAL)
     // Bones, joints and the ground only ever take energy out of a body, speed
     // and height together. A folded limb that is squeezed from two sides must
     // not throw it around.
@@ -419,7 +438,7 @@ export class Ragdoll{
   }
   // Flesh and joints soak up the motion of the limbs against each other. What
   // the body does as a whole, its flight and its spin, stays as it is.
-  soak(share){
+  soak(share,twist){
     const {p,v}=this
     let cx=0,cy=0,cz=0,mx=0,my=0,mz=0
     for(let i=0,j=0;i<JOINTS;i++,j+=3){
@@ -441,16 +460,19 @@ export class Ragdoll{
     if(Math.abs(det)<1e-9)return
     const D=xx*zz-xz*xz,E=xy*xz-xx*yz,F=xx*yy-xy*xy
     const wx=(A*lx+B*ly+C*lz)/det,wy=(B*lx+D*ly+E*lz)/det,wz=(C*lx+E*ly+F*lz)/det
+    const less=twist>0?Math.min(1,twist/(Math.sqrt(wx*wx+wy*wy+wz*wz)+1e-6)):0
     for(let j=0;j<N;j+=3){
-      const x=p[j]-cx,y=p[j+1]-cy,z=p[j+2]-cz
-      v[j]+=share*(mx+wy*z-wz*y-v[j])
-      v[j+1]+=share*(my+wz*x-wx*z-v[j+1])
-      v[j+2]+=share*(mz+wx*y-wy*x-v[j+2])
+      const x=p[j]-cx,y=p[j+1]-cy,z=p[j+2]-cz,a=wy*z-wz*y,b=wz*x-wx*z,c=wx*y-wy*x
+      v[j]+=share*(mx+a-v[j])-a*less
+      v[j+1]+=share*(my+b-v[j+1])-b*less
+      v[j+2]+=share*(mz+c-v[j+2])-c*less
     }
   }
   // Advance by the time that has passed, in steps of fixed length.
   advance(dt,damping){
     this.pending=Math.min(this.pending+dt,.067)
+    // The axes are shared, and until now they belonged to somebody else.
+    this.frame()
     this.thickness()
     this.firm=SOFT*Math.max(0,1-this.still*.9)
     this.ease=EASE*Math.max(.035,1-this.landed*1.6)
@@ -459,7 +481,8 @@ export class Ragdoll{
       this.step()
       this.pending-=h
     }
-    this.soak(1-Math.exp(-dt*damping))
+    this.soak(1-Math.exp(-dt*damping-this.shock*SHOCK),this.shock*TWIST+(this.touched&UPPER?dt*ROLLING:0))
+    this.shock=0
     const {v,still}=this,ease=still>.4?Math.exp(-dt*(still-.4)*14):1
     for(let j=0;j<N;j+=3){
       v[j]*=ease;v[j+1]*=ease;v[j+2]*=ease
@@ -483,7 +506,7 @@ export class Ragdoll{
   }
   // Begin to fall again from the pose at rest.
   stir(){
-    this.time=this.still=this.quiet=this.landed=0
+    this.time=this.still=this.quiet=this.landed=this.shock=0
     this.ease=EASE
   }
   get lowest(){

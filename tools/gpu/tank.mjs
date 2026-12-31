@@ -65,15 +65,20 @@ export const tank=[
   go(1.2,'',.2,.4),chase('open-5-up'),
   go(1.6,'',0,.05),go(.05,'Fire'),chase('open-6-fire'),go(.35),chase('open-7-hit')
 ]
-// Between two fronts, against a wall, and what the hull does to it.
+// Close to a front, through a shop, and right through the rooms of a tower.
 export const tankNarrow=[
   {eval:setup},{tick:30},
-  take(-15.5,84,PI/2),go(1,'',PI/2,-.05),chase('narrow-0-wall-behind'),
-  go(.8,'',0,-.05),chase('narrow-1-along'),
-  go(.8,'',-PI/2,-.05),chase('narrow-2-wall-ahead'),
-  take(-28,64,PI),go(1.5,'KeyW',PI,-.05),chase('wall-0-breach'),near('wall-0-side','side'),
-  go(1.6,'KeyW',PI,-.05),chase('wall-1-inside'),
-  go(.6,'',PI,-.05),still('wall-2-street',[-16,2.2,56],[-28,2.4,72],60)
+  take(-28,66.6,PI/2),go(1,'',PI/2,-.05),chase('narrow-0-along'),
+  go(.8,'',0,-.05),chase('narrow-1-wall-behind'),
+  go(.8,'',PI,-.05),chase('narrow-2-wall-ahead'),
+  take(-28,58,PI),go(2.3,'KeyW',PI,-.05),chase('wall-0-breach'),near('wall-0-side','side'),
+  go(1.4,'KeyW',PI,-.05),chase('wall-1-inside'),
+  go(.6,'',PI,-.05),still('wall-2-street',[-16,2.2,56],[-28,2.4,72],60),
+  take(81.57,-58,0),go(2.9,'KeyW',0,-.05),chase('rooms-0-in'),
+  go(.7,'KeyW',0,-.05),chase('rooms-1'),near('rooms-1-front','front',70),
+  go(.8,'KeyW',0,-.05),chase('rooms-2'),
+  go(1.6,'KeyW',0,-.05),chase('rooms-3-out'),near('rooms-3-rear','rear'),
+  go(.4,'',0,-.05),still('rooms-4-trail',[81.6,1.9,-103],[81.6,1.6,-80],62)
 ]
 // Over the cars of a street and over the heap of a tower.
 export const tankRubble=[
