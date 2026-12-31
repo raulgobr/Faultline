@@ -1,5 +1,5 @@
 import {vec,rand,clamp,pick,TAU,UP} from './common.js'
-import {SMOKE,FIRE,GLOW,CORE,ASH,DOWN,signed,fireLimit} from './effects-kinds.js'
+import {SMOKE,FIRE,GLOW,CORE,ASH,SOOT,DOWN,signed,fireLimit} from './effects-kinds.js'
 import {spawn} from './effects-sprites.js'
 import {spray} from './effects-chips.js'
 import {dust,shockRing} from './effects-dust.js'
@@ -40,6 +40,7 @@ export function lobe(fx,p,v,size,life,burn,heat,rise,color,delay=0){
 function fireball(fx,p,r,out){
   const quality=fx.quality,floor=onLand(p.x,p.z)?fx.street(p):-1e3,low=p.y-floor<r*.6
   const count=Math.round(clamp(8+r*.75,10,21)*(.5+quality*.25)),phase=rand(0,TAU),burn=Math.min(.5,.22+.03*r)
+  const smoke=fx.time<fx.sooty?SOOT:ASH
   // Even directions from a golden spiral, so the ball has no bald side.
   for(let i=0;i<count;i++){
     const y=1-2*(i+.5)/count,a=phase+i*2.39996,q=Math.sqrt(1-y*y)
@@ -48,7 +49,7 @@ function fireball(fx,p,r,out){
     at.copy(p).addScaledVector(flow,r*rand(.05,.24))
     at.y=Math.max(floor+r*.12,at.y)
     flow.multiplyScalar(r*rand(1.7,2.9))
-    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn*rand(.55,1.25),rand(.92,1.24),r*rand(.38,.66),pick(ASH))
+    lobe(fx,at,flow,r*rand(.6,.98),rand(3,5.4)+r*.09,burn*rand(.55,1.25),rand(.92,1.24),r*rand(.38,.66),pick(smoke))
   }
   // Small fast jets break up the round outline.
   const jets=Math.round(count*.7)
@@ -58,7 +59,7 @@ function fireball(fx,p,r,out){
     if(out)flow.addScaledVector(out,.7)
     at.copy(p).addScaledVector(flow,r*rand(.1,.3))
     at.y=Math.max(floor+.3,at.y)
-    lobe(fx,at,flow.multiplyScalar(r*rand(2.6,3.9)),r*rand(.3,.55),rand(1.4,2.9),burn*rand(.55,1.1),rand(.95,1.2),r*.3,pick(ASH),rand(0,.05))
+    lobe(fx,at,flow.multiplyScalar(r*rand(2.6,3.9)),r*rand(.3,.55),rand(1.4,2.9),burn*rand(.55,1.1),rand(.95,1.2),r*.3,pick(smoke),rand(0,.05))
   }
 }
 export function explosion(fx,p,r,dir){
@@ -78,7 +79,8 @@ export function explosion(fx,p,r,dir){
   }
   if(r>7){
     const fuel=dir?at.copy(p).addScaledVector(dir,r*.36):p
-    ignite(fx,fuel,clamp(r*.24,1.7,4.1),null,true)
+    const fire=ignite(fx,fuel,clamp(r*.24,1.7,4.1),null,true)
+    if(fire)fire.oil=fx.time<fx.sooty
   }
 }
 

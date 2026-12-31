@@ -22,6 +22,7 @@ import {Danger} from './crowd-danger.js'
 import {SmokeSight} from './smoke-sight.js'
 import {RING,nearMiss} from './crowd-blast.js'
 import {inView} from './spawn-sight.js'
+import {refuelling} from './petrol.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -110,6 +111,7 @@ export class CrowdSim{
       this.refreshBins()
       fillSidewalks(this,north)
     }
+    refuelling(this)
   }
   nearest(p){
     const block=this.blocks.get(cell(p.x,p.z))
