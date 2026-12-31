@@ -4,14 +4,17 @@ import {gait,measure,footfall} from './crowd-gait.js'
 import {manner} from './crowd-manner.js'
 import {attitude,glimpse,gesture,cough,chance,RIGHT,SQUAT,TILT,LEAN,TWIST,NOD,GAZE,SHRUG,KNEEL,FLOOR,PHONE,REST} from './crowd-attitude.js'
 import {fright,frighten} from './crowd-fright.js'
+import {hinge,within,soften,draw} from './crowd-limbs.js'
 import {outfit} from './crowd-outfit.js'
+export {hinge,within}
 
 // Where every joint of a standing, walking or running person is. Positions are
 // in the frame of the hips' heading, in metres for a person of size 1. Drawing,
 // hit tests and the line of sight of officers all read the same numbers.
 // Every length here is one of the models in crowd-bones.js too.
 const THIGH=.437,UPPER_ARM=.303,ANKLE=.091,HIP=.09
-// The longest reach of a leg keeps a trace of a bend in the knee.
+// The longest reach of a leg keeps a trace of a bend in the knee. Runners
+// never stretch theirs that far.
 const LEG=.8725,FOREARM=UPPER_ARM*.985,ARM=.604
 export const clock={time:0}
 const offset=vec(),localC=vec()
@@ -68,7 +71,7 @@ export class FallPose{
 const g={stride:0,run:0,wound:null,hurtSide:1,start:null,weight:0,guard:0,flinch:0,kneel:0,knee:1,limp:0,limpSide:1,squat:0,shift:0,
   jump:0,cycle:0,speed:0,seated:0,brace:0,cower:0,still:0,hip:0,hipYaw:0,hipRoll:0,tilt:0,twist:0,lean:0,shrug:0,
   st:0,ct:1,sl:0,cl:1,sw:0,cw:1,neckX:0,neckY:0,neckZ:0,headX:0,headY:0,headZ:0,gaze:0,nod:0,cant:0,
-  far:false,plain:false,beat:0,lag:0,floor:0,rise:0,jolt:0,turn:0,push:0,cough:0,phone:0,hand:-1,raised:false,now:0,q:null,who:null}
+  far:false,plain:false,reach:.5,beat:0,lag:0,floor:0,rise:0,jolt:0,turn:0,push:0,cough:0,phone:0,hand:-1,raised:false,now:0,q:null,who:null}
 let mind=null
 
 // Everything that has happened to this person: a wound, a landing, fear.
@@ -111,7 +114,7 @@ function pelvis(){
   g.shift=(wound?-hurtSide*(.068*kneel+.054*flinch):0)-.02*swing*roll+.034*side-.012*limp*limpSide
   g.hipYaw=stride*(.075+.05*run)*who.sway*cosine(cycle-gait.swing)
   g.hipRoll=-.062*swing*cosine(over+.3)+.08*side*who.sway-.05*limp*limpSide
-  let hip=.945+.012*calm-.047*run+stride*(2*roll*roll-1)*(.0165*who.bob*(1-run)-.041*run)-
+  let hip=.945+.012*calm-.06*run+stride*(2*roll*roll-1)*(.0165*who.bob*(1-run)-.037*run)-
     .37*squat-.12*jump-.385*seated-.082*kneel-.01*who.old-.026*spare-.13*g.jolt-.06*fright.stumble-.025*g.brace*stride
   if(start)hip+=weight*((start.points[0].y+start.points[6].y)*.5-hip)
   g.hip=hip+(.17+.32*g.rise-hip)*g.floor
@@ -146,13 +149,18 @@ function inChest(out,x,y,z){
 
 export const hipJoint=vec(),knee=vec(),ankle=vec(),shoulder=vec(),elbow=vec(),wrist=vec()
 export const sole={pitch:0,turn:0}
-const step=newFoot(),legs=[0,1].map(()=>({x:.5,y:.5,z:.5,pitch:.5,turn:.5}))
+const step=newFoot(),legs=[0,1].map(()=>({x:.5,y:.5,z:.5,pitch:.5,turn:.5,free:.5}))
+// The lower one of two heights, rounded off where they meet.
+const lower=(a,b,soft)=>.5*(a+b-Math.sqrt((a-b)*(a-b)+soft))
 // Both ankles, and with them how high the pelvis can be. A leg that stands far
 // ahead or behind, or down in the road beside the curb, pulls it down.
 function ankles(pose){
-  const {seated,squat,kneel,limp,limpSide,jump,floor,rise,who}=g,{feet}=pose,effort=Math.min(1,g.speed*1.6)
-  let {hip}=g
-  const lowest=hip-.17
+  const {seated,squat,kneel,limp,limpSide,jump,floor,rise,who,stride}=g,{feet}=pose,effort=Math.min(1,g.speed*1.6)
+  let {hip}=g,held=hip
+  // Rubble and curbs: the hips sink further while a foot still stands lower.
+  let lowest=hip-.17
+  if(feet)lowest+=Math.min(0,feet[0].height,feet[1].height)
+  const full=g.reach=LEG+.0013*stride-.0115*g.run,reach=full*full,soft=.00005*stride+.0002*g.run
   for(let i=0;i<2;i++){
     const s=i?1:-1,l=legs[i],foot=feet?feet[i]:footfall(g.cycle+i*Math.PI,effort,step),rear=s===g.knee?kneel:0
     let x=(feet?foot.side:s*gait.width)+s*squat*.03,z=foot.along,pitch=foot.pitch,{lift}=foot
@@ -171,8 +179,8 @@ function ankles(pose){
     const p2=pitch*pitch,sin=pitch*(1-p2*(.1666-p2*.0083)),cos=1-p2*(.5-p2*.0417),pivot=pitch>0?.125:-.055
     const roll=(.088*sin+pivot*(1-cos))*(1-rear)
     y+=(.088*(cos-1)+pivot*sin)*(1-rear)+lift
-    x+=roll*turn
-    z+=roll*(1-turn*turn*.5)
+    x+=roll*turn*(1-.1605*turn*turn)
+    z+=roll*(1-turn*turn*(.5-.0405*turn*turn))
     if(floor){
       x+=(s*(.12-.02*rise)-x)*floor
       y+=(.085-y)*floor
@@ -181,10 +189,22 @@ function ankles(pose){
       turn*=1-floor
     }
     l.x=x-=g.shift;l.y=y;l.z=z;l.pitch=pitch;l.turn=turn
-    const dx=x-HIP*s,dz=z+HIP*s*g.hipYaw,top=y+Math.sqrt(Math.max(.1,LEG*LEG-dx*dx-dz*dz))-HIP*s*g.hipRoll
-    if(top<hip)hip=top
+    // Only a leg that carries holds the pelvis down. A knee near its full
+    // stretch bends by ten degrees for a hair's breadth, so weight comes on
+    // and goes off smoothly, and the limit is a soft one.
+    const {t}=foot,load=foot.planted>=0?1:t<.25?smooth(1-4*t):t>.6?smooth(3*t-1.8):0
+    const dx=x-HIP*s,dz=z+HIP*s*g.hipYaw,top=y+Math.sqrt(Math.max(.1,reach-dx*dx-dz*dz))-HIP*s*g.hipRoll+.2*(1-load)
+    l.free=1-load
+    hip=lower(hip,top,soft)
+    if(foot.planted>=0)held=lower(held,top,soft)
   }
+  // A foot that is still in the air draws the pelvis down in good time, but
+  // only so fast.
+  if(hip<mind.least)hip=held<mind.least?held:mind.least
+  // Nobody shoots up the moment that a foot leaves the ground.
+  if(hip>mind.most)hip=mind.most
   g.hip=hip>lowest?hip:lowest
+  if(mind.m)mind.m.hip=g.hip
 }
 
 // Hundreds of people are only a few pixels high. Of somebody who just walks or
@@ -194,7 +214,7 @@ function distant(pose,who){
   const {run,walk:stride}=gait,cycle=pose.phase,roll=cosine(cycle+Math.PI*gait.share),{feet}=pose
   g.beat=cosine(cycle)
   g.lag=cosine(cycle-.55)
-  const hip=g.hip=.957-.012*stride-.047*run-.01*who.old+stride*(2*roll*roll-1)*(.0165-.0575*run)
+  const hip=g.hip=.957-.012*stride-.06*run-.01*who.old+stride*(2*roll*roll-1)*(.0165-.0535*run)
   const tilt=g.tilt=.05+.018*stride+.2*run+.8*who.stoop,twist=g.twist=(.085+.045*run)*stride*g.beat
   g.st=tilt*(1-tilt*tilt*.1667);g.ct=1-tilt*tilt*.5
   g.sw=twist;g.cw=1
@@ -206,6 +226,7 @@ function distant(pose,who){
     l.z=foot.along
     l.pitch=foot.pitch
     l.turn=feet?foot.turn:(i?1:-1)*who.splay
+    l.free=0
   }
   g.neckX=g.headX=0
   g.neckY=hip+.53*g.ct
@@ -213,6 +234,7 @@ function distant(pose,who){
   g.headY=g.neckY+.172
   g.headZ=g.neckZ+.045+.1*tilt
   if(!g.plain)clear()
+  g.reach=LEG
   g.run=run
   g.stride=stride
   return g
@@ -303,31 +325,15 @@ export function pedestrianHead(a,target,field=null){
   return target
 }
 
-// Two links of equal length. The middle joint leaves the straight line
-// towards the pole, so knees and elbows only ever bend the natural way.
-export function hinge(out,a,b,length,px,py,pz){
-  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,d2=Math.max(.0004,x*x+y*y+z*z)
-  const along=(px*x+py*y+pz*z)/d2
-  px-=along*x;py-=along*y;pz-=along*z
-  const k=Math.sqrt(Math.max(0,length*length-d2*.25)/Math.max(1e-6,px*px+py*py+pz*pz))
-  out.x=(a.x+b.x)*.5+px*k
-  out.y=(a.y+b.y)*.5+py*k
-  out.z=(a.z+b.z)*.5+pz*k
-  return out
-}
-// What is out of reach stays out of reach. Bones do not stretch.
-export function within(p,from,most){
-  const x=p.x-from.x,y=p.y-from.y,z=p.z-from.z,d2=x*x+y*y+z*z
-  if(d2<=most*most)return
-  const k=most/Math.sqrt(d2)
-  p.set(from.x+x*k,from.y+y*k,from.z+z*k)
-}
-
+// A leg that swings slows down before it is stretched out.
+const EASY=.8,GIVE=.066
 // Far away a leg is drawn as one straight piece and needs no knee.
 export function leg(s,pose,size,bent=true){
   const l=legs[s===1?1:0],{floor,rise}=g
   hipJoint.set(HIP*s,g.hip+HIP*s*g.hipRoll,-HIP*s*g.hipYaw)
-  within(ankle.set(l.x,l.y,l.z),hipJoint,LEG+.0012)
+  ankle.set(l.x,l.y,l.z)
+  if(l.free)soften(ankle,hipJoint,EASY,GIVE,l.free)
+  within(ankle,hipJoint,g.reach)
   sole.pitch=l.pitch
   sole.turn=l.turn
   if(!bent)return
@@ -341,14 +347,7 @@ export function leg(s,pose,size,bent=true){
   hinge(knee,hipJoint,ankle,THIGH,px,py,pz)
 }
 
-// Where the elbow points, eased along with the place of the hand.
-const pole=vec()
-function reachFor(p,weight,px,py,pz){
-  wrist.lerp(p,weight)
-  pole.x+=(px-pole.x)*weight
-  pole.y+=(py-pole.y)*weight
-  pole.z+=(pz-pole.z)*weight
-}
+const reachFor=(p,weight,px,py,pz)=>draw(shoulder,elbow,wrist,p,weight,UPPER_ARM,ARM,px,py,pz)
 // Arms swing against the legs from the shoulder, and the elbow follows a
 // little later. Hands that hold, shield or lean on something are drawn away
 // from that swing by a weight, one reason after the other.
@@ -372,7 +371,6 @@ export function arm(s,a,face,origin,size,width){
   wrist.set(elbow.x-s*UPPER_ARM*fold,elbow.y-FOREARM*cosine(flex),elbow.z+FOREARM*sine(flex))
   const base=s===1?0:RIGHT,busy=q[base]
   if(!busy&&!g.jolt&&!g.brace&&!g.guard&&!g.floor&&!g.seated&&!g.jump)return
-  pole.set(elbow.x-(shoulder.x+wrist.x)*.5,elbow.y-(shoulder.y+wrist.y)*.5,elbow.z-(shoulder.z+wrist.z)*.5).normalize()
   if(g.seated)reachFor(offset.set(s*.165,g.neckY-.566+.294*g.seated,g.neckZ*.843+.4*g.seated),g.seated,s*.45,-.8,-.55)
   if(busy){
     const x=s*q[base+1],y=q[base+2],z=q[base+3],down=q[FLOOR]
@@ -382,17 +380,15 @@ export function arm(s,a,face,origin,size,width){
     reachFor(offset,busy,s*q[base+4],q[base+5],q[base+6])
   }
   react(s,a)
-  within(wrist,shoulder,ARM)
-  hinge(elbow,shoulder,wrist,UPPER_ARM,pole.x,pole.y,pole.z)
 }
 function react(s,a){
-  const {jump,jolt,brace,guard,floor,hurtSide}=g
+  const {jump,brace,guard,floor,hurtSide}=g,{hands}=fright
   if(jump)reachFor(offset.set(s*.442,g.headY+.13,g.headZ+.08),jump,s*.45,.1,-.9)
-  if(jolt){
+  if(hands){
     // The arm on the side of the bang comes up higher than the other one.
     const near=.5+.5*s*fright.side
     offset.set(g.headX+s*(.15-.05*near),g.headY-.13+.14*near,g.headZ+.17)
-    reachFor(offset,Math.min(1,jolt*(.55+.35*near)),s*.8,-.75,.35)
+    reachFor(offset,Math.min(1,hands*(.55+.35*near)),s*.8,-.75,.35)
   }
   if(brace){
     // Both hands come over the head, elbows out in front of the face.
