@@ -4,18 +4,20 @@ import {underWay} from './crowd-motion.js'
 // Who lives and works in the districts on the shores: how many people walk
 // there, what they do (see crowd-trades.js) and where they start. The rest of
 // them are dressed like anybody on the island. `pairs` is the share of those who
-// are out with somebody else.
+// are out with somebody else. Closer than 120 m to the plaza of the island there
+// are about 180 people, 150 in the middle of the pier, 80 in the old town and at
+// the docks, and 40 at the fort.
 const FOLK={
-  fort:{people:60,trades:{soldier:.8,worker:.1},pairs:.2},
-  docks:{people:95,trades:{worker:.78},pairs:.1},
-  refinery:{people:60,trades:{worker:.88},pairs:.1},
-  power:{people:60,trades:{worker:.84},pairs:.1},
-  oldtown:{people:150,trades:{visitor:.3},pairs:.25},
-  pier:{people:130,trades:{visitor:.78},pairs:.5},
-  airport:{people:110,trades:{traveller:.8,worker:.1},pairs:.35},
-  hills:{people:80,trades:{},pairs:.35}
+  fort:{people:230,trades:{soldier:.8,worker:.1},pairs:.2},
+  docks:{people:290,trades:{worker:.78},pairs:.1},
+  refinery:{people:240,trades:{worker:.88},pairs:.1},
+  power:{people:300,trades:{worker:.84},pairs:.1},
+  oldtown:{people:560,trades:{visitor:.3},pairs:.25},
+  pier:{people:380,trades:{visitor:.78},pairs:.5},
+  airport:{people:300,trades:{traveller:.8,worker:.1},pairs:.35},
+  hills:{people:380,trades:{},pairs:.35}
 }
-const OTHERS={people:80,trades:{},pairs:.2}
+const OTHERS={people:250,trades:{},pairs:.2}
 const TRIES=10,BESIDE=.78
 function tradeOf({trades},at){
   for(const trade in trades)if((at-=trades[trade])<0)return trade
