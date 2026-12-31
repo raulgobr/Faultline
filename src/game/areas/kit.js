@@ -1,4 +1,5 @@
 import {ID,MAT as M,PITCH,part,placed,rot,seeded,vec} from '../common.js'
+import {inscriptions} from '../labels.js'
 
 // What the builder of a district gets to work with. All places are in world
 // coordinates, metres, y=0 is the street. Everything solid and breakable has to
@@ -68,6 +69,13 @@ export function makeKit(city,area,{makeTower,dressBuilding,tree,streetLamp,stree
     lamp(x,z,turn=0){
       const detail=[],parts=streetLamp(city.props.length%2===0,detail)
       return kit.prop('lamp',x,z,vec(.46,8,.46),parts,rot(0,turn*quarter),detail)
+    },
+    // A panel with words from names.js, readable from +Z before it is turned by
+    // `q`. The part goes into a tower, a prop, a structure or the ground.
+    sign(text,x,y,z,w,h,color=0xede6d7,q=ID){
+      const at=inscriptions.indexOf(text)
+      if(at<0)throw Error('Not in areas/names.js: '+text)
+      return Object.assign(part(x,y,z,w,h,.018,color,M.SIGN,q,'box',at),{cosmetic:true})
     },
     // See steelwork.js for what a definition holds.
     structure(def){

@@ -1,3 +1,5 @@
+import {areaNames} from './areas/names.js'
+
 // Small block lettering for the instrument casing and district signs. Build a
 // single monochrome mask so lettering stays attached to individual wall panels.
 const alphabet={
@@ -31,8 +33,10 @@ const northSigns=[
 // Petrol stations: invented brands, what they sell and for how much.
 const petrolSigns=['TIDEFUEL','KITTIWAKE','REDSHANK','FUEL','REGULAR','SUPER','DIESEL','AIR WATER','SHOP','COFFEE','ICE','OPEN',
   '3-59','4-19','3-95','0-00','46-20','1','2','3','4']
-export const inscriptions=[...businesses,'FL-04','////','K-04','CAUTION',...streets,...avenues,'TAXI','ONE WAY',...plates,
+const known=[...businesses,'FL-04','////','K-04','CAUTION',...streets,...avenues,'TAXI','ONE WAY',...plates,
   ...northStreets,...northAvenues,...northSigns,...petrolSigns]
+// One line of the mask each. No graphics card has to take more than 512.
+export const inscriptions=[...known,...new Set(Object.values(areaNames).flat().filter(a=>!known.includes(a)))]
 export function lettering(){
   const width=384, height=inscriptions.length*32
   if(typeof document!=='undefined'){
