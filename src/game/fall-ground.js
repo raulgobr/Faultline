@@ -225,6 +225,9 @@ export class Ground{
     if(units)for(const u of units)if(u.kind!=='helicopter')near(u)
     const parked=arena.response?.parked
     if(parked)for(const u of parked)near(u)
+    // Cars of the player are on the road view, what he took from the city is on no list.
+    const driven=arena.physics?.driven
+    if(driven?.military)near(driven)
   }
   solids(body,last){
     const {count,wall,vehicles}=this
