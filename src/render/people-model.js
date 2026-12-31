@@ -1,5 +1,6 @@
 import {REST,restTurns} from '../game/crowd-bones.js'
 import {GREY} from '../game/crowd-manner.js'
+import {unfit} from '../game/crowd-trades.js'
 
 // The bodies in src/assets/people.bin and people.json. One vertex is 24 bytes:
 //   0  position, 3 x int16 over 2.2 m, then the finish of its surface (FINISH)
@@ -97,7 +98,7 @@ export class Library{
   // of taste and chance, so that a street shows every body.
   unlike(m,look,style){
     const {clothes}=m,wanted=wish(style,look)
-    return (clothes&&(clothes==='suit')!==(wanted==='suit')?9:clothes===wanted?0:.45)+
+    return (clothes&&(clothes==='suit')!==(wanted==='suit')||unfit(style,clothes)?9:clothes===wanted?0:.45)+
       (m.old===(style.hair===GREY)?0:.8)+(m.skin===undefined?0:apart(m.skin,style.skin)/300)+1.1*chance(look.seed+look.turn,m.index)
   }
 }

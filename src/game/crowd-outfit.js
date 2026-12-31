@@ -1,3 +1,5 @@
+import {trades} from './crowd-trades.js'
+
 // What a person wears and how they are built, beyond the colours drawn by the
 // simulation. Everything here follows from the numbers already in the style,
 // so the same person looks the same behind a window, in a car and on foot.
@@ -54,7 +56,7 @@ function civilian(style,look,roll){
 // What a smooth body wears over its clothes, as bits for the shader. See
 // src/render/materials/people-gear.js.
 export const KIT={BELT:1,TAPE:2,GLOVES:4,BLUE:8,CAMO:16,WAISTCOAT:32,HAT:64}
-const kitOf=({civilian,vest,belt,stripes,gloves,camo})=>civilian?vest?KIT.WAISTCOAT:0:
+const kitOf=({civilian,vest,belt,stripes,gloves,camo})=>(civilian&&vest?KIT.WAISTCOAT:0)|
   (belt?KIT.BELT:0)|(stripes?KIT.TAPE:0)|(gloves?KIT.GLOVES:0)|(gloves==='blue'?KIT.BLUE:0)|(camo?KIT.CAMO:0)
 // `tool` is what they hold, see crowd-weapons.js, and `grip` its colour.
 const uniforms={
@@ -75,8 +77,10 @@ function choose(style,role){
     // tone of skin that goes with that face.
     library:null,body:0,complexion:style.skin}
   const roll=dice(style)
-  if(look.civilian)civilian(style,look,roll)
-  else Object.assign(look,uniforms[role])
+  if(look.civilian){
+    civilian(style,look,roll)
+    trades[style.trade]?.(style,look,roll)
+  }else Object.assign(look,uniforms[role])
   look.kit=kitOf(look)
   look.farHair=look.hair?look.hair==='hairLong'||look.hair==='hairBob'?'midHairLong':'midHair':null
   look.turn=(roll(200)-100)/100

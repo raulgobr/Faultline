@@ -2,7 +2,7 @@ import {clamp} from './common.js'
 import {TILE,tile,tileKey} from './crowd-grid.js'
 import {pavement,skirtCrater} from './crowd-routing.js'
 
-const sq=(x,z)=>x*x+z*z
+const sq=(x,z)=>x*x+z*z,NONE=[]
 export function cutsPath(b,x,z,rx=0,rz=0){
   const dx=Math.abs(x-b.x)-rx,dz=Math.abs(z-b.z)-rz
   if(b.crater)return sq(Math.max(0,dx),Math.max(0,dz))<b.rx*b.rx
@@ -98,9 +98,13 @@ export function updatePiles(crowd){
     const r=radius+.44
     insertPile(crowd.piles,{x,z,rx:r,rz:r,crater:true})
   }
-  // All sidewalk links are axis-aligned, so their extents are exact.
-  for(const n of crowd.nodes){
-    n.open=crowd.pileCount?n.links.filter(({p})=>linkClear(crowd.piles,n.p,p)):null
+  // All sidewalk links are axis-aligned, so their extents are exact. A district
+  // without a ruin or a crater keeps all of its links.
+  const list=cuts?craters.list:NONE
+  for(const {nodes,left,right,top,bottom} of crowd.quarters){
+    const near=b=>b.x>left&&b.x<right&&b.z>top&&b.z<bottom
+    const touched=bounds.some(near)||list.some(near)
+    for(const n of nodes)n.open=!crowd.pileCount?null:touched?n.links.filter(({p})=>linkClear(crowd.piles,n.p,p)):n.links
   }
   if(crowd.pileCount)for(const a of crowd.people)reroute(crowd,a,changed&&cuts)
 }
