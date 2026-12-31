@@ -45,7 +45,7 @@ function strike(arena,{obj,house,row,tile,block},p,n,dir,later,chain){
   if(obj.kind==='ground')return scorch(arena,p,n)
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'cut',dir,DECK)
   if(obj.kind==='boat')return boatShot(arena,hit,'cut',dir,HULL)
-  if(obj.kind==='structure')return arena.structures?.strike?.(hit,dir,HULL)
+  if(obj.kind==='structure')return arena.structures?.shot(hit,'cut',dir,HULL)
   if(obj.kind==='falling')return obj.damage?.(p,2.6,dir)
   if(obj.kind==='ruin')return arena.emit('dust',p.clone(),2.4,n)
   if(obj.military)return arena.response?.damage(obj,p,PLATE,dir)

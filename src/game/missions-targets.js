@@ -66,7 +66,7 @@ export {whole as intact}
 
 // --- structures: cranes, tanks, towers of steel -------------------------------------
 const membersOf=s=>s.members??[]
-const stands=m=>!(m.broken||m.fallen||m.loose||m.gone||m.alive===false||m.hp<=0)
+const stands=m=>!(m.standing===false||m.broken||m.fallen||m.loose||m.gone||m.alive===false||m.hp<=0)
 export const standing=s=>{
   const list=membersOf(s)
   if(s.fallen||s.gone||s.alive===false)return 0

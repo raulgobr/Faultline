@@ -424,6 +424,7 @@ export class SoftwareRenderer {
       this.room=null
     }
     this.windowId.fill(0)
+    if(arena.structures)for(const s of arena.structures.list)this.object(arena.structures.view.sketch(s))
     for(const o of arena.objects)this.object(displayed(o,view))
     if(arena.response?.missiles)for(const o of arena.response.missiles)this.object(displayed(o,view))
     for(const o of arena.falling)this.object(displayed(o,view))
