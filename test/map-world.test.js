@@ -164,6 +164,7 @@ test('damage soils its own surroundings and nothing else',t=>{
   assert.ok(!more.length&&box.left>28-20&&box.right<28+20&&box.top<28&&box.bottom>28)
   assert.equal(look(3).length,0)
   // The boom falls: yaw turns it from the south of the crane to the east.
+  assert.ok(watch.ready(Infinity))
   live.members[1].standing=false
   const [arm]=look(4)
   assert.ok(arm.right>-474&&arm.left> -506&&arm.top>-26&&arm.bottom<-14)
@@ -204,8 +205,8 @@ test('places of the districts are listed under their names, with a picture for t
   const city={places:[{name:'Tank farm',x:-588,z:420,kind:'fuel',area:'refinery'},{name:'Radio mast',x:-745,z:-212,kind:'mast',area:'fort'},
     {name:'IRONSIDE DOCKS',x:-566,z:-38,kind:'district',area:'docks'},{name:'FISH MARKET',x:-600,z:0,kind:'market',area:'docks'},
     {name:'Control tower',x:20,z:560,kind:'tower',area:'airport'},{name:'Lantern Lane',x:562,z:-82,kind:'crowd',area:'oldtown'}]}
-  const {page,arena,player,map,text}=open(t,{city,garage:[{kind:'jet',name:'Fighter',p:vec(-40,2,640)}],
-    train:{stations:[{name:'UNION HALT',x:-28,z:20}],trains:[]}})
+  const {page,arena,player,map,text}=open(t,{city,garage:[{kind:'jet',name:'Fighter',p:vec(-40,2,640)},{kind:'boat',name:'Container ship',p:vec(-441,0,-60)}],
+    train:{stations:[{name:'UNION HALT',s:140,first:3}],trains:[],at:s=>vec(-28,9,s-120)}})
   map.show(arena,player)
   const groups=page.getElementById('map-place').querySelectorAll('optgroup')
   const under=label=>groups.find(g=>g.label===label)?.textContent??''
@@ -215,7 +216,7 @@ test('places of the districts are listed under their names, with a picture for t
   assert.equal(under('Ironside Docks').trim(),'Fish Market · Supermarket')
   assert.equal(under('Lantern Quarter').trim(),'Lantern Lane')
   assert.match(under('Breakwater'),/Union Halt · Train station/)
-  assert.match(under('Vehicles to drive'),/Fighter · Breakwater Field/)
+  assert.match(under('Vehicles to drive'),/Fighter · Breakwater Field\s*Container ship · Ironside Docks/)
   // The overview leaves them out, the district names them, and one click gets there.
   assert.ok(!map.markers.some(m=>m.place?.area))
   map.frame('airport')
@@ -228,7 +229,8 @@ test('places of the districts are listed under their names, with a picture for t
     lighthouse:'spire',runway:'plane',school:'civic',nonsense:'flag'}))assert.equal(pictureOf(kind),picture,kind)
   for(const [name,kind,picture] of [['Water tower','landmark','spire'],['The flare','landmark','works'],['Television mast','landmark','mast'],
     ['Turbine hall','place','bolt'],['Coal pier','place','anchor'],['Market Square','crowd','market'],['Parade ground','place','star'],
-    ['Harbour battery','battery','star'],['Slipway','yard','anchor']])assert.equal(pictureOf(kind,name),picture,name)
+    ['Harbour battery','battery','star'],['Slipway','yard','anchor'],['Breakwater Field Terminal','landmark','plane'],
+    ['Airfield Fire Rescue','station','hospital'],['Brightwater Light','place','spire'],['Wild Heron','crowd','wheel']])assert.equal(pictureOf(kind,name),picture,name)
   assert.deepEqual(menuGroups([]),[])
 })
 
@@ -240,7 +242,8 @@ test('what a mission points at is marked, and stays on the rim of the radar',t=>
   map.draw(arena,player,true)
   const spot=drawn.find(a=>a.tint===TINT.bad)
   // 180 pixels wide, the target is to the west and north, far outside.
-  assert.ok(spot.x>4&&spot.x<16&&spot.z>4&&spot.z<16)
+  // The frame hides nine pixels at the top.
+  assert.ok(spot.x>4&&spot.x<16&&spot.z>14&&spot.z<24)
   assert.ok(drawn.some(a=>a.tint===TINT.good))
   map.show(arena,player)
   const mark=map.markers.find(m=>m.goal?.x===-640&&m.w<40)
@@ -329,7 +332,12 @@ test('the walker of the seventh star stays on the rim until it is near',t=>{
   const drawn=ink(map.mini)
   map.draw(arena,player,true)
   const red=()=>drawn.filter(a=>a.tint===color.enemy)
-  assert.ok(red().length&&red().every(a=>a.z<player.eye.z+67&&a.z>player.eye.z+40))
+  assert.ok(red().length&&red().every(a=>a.z<player.eye.z+55&&a.z>player.eye.z+40))
+  // To the south-west it stays above the name of the key.
+  boss.p.set(-600,0,640)
+  drawn.length=0
+  map.draw(arena,player,true)
+  assert.ok(red().length&&red().every(a=>a.x<player.eye.x-45&&a.z<player.eye.z+34))
   map.show(arena,player)
   assert.equal(page.querySelector('[data-when="walker"]').hidden,false)
   map.hide()
@@ -337,6 +345,30 @@ test('the walker of the seventh star stays on the rim until it is near',t=>{
   boss.hp=0
   map.draw(arena,player,true)
   assert.equal(red().length,0)
+  // Back under water it has its strength, but nobody can see it.
+  Object.assign(boss,{hp:900,alive:false})
+  map.draw(arena,player,true)
+  assert.equal(red().length,0)
+})
+
+test('names on the overview never cover each other, and every district can be clicked in any window',t=>{
+  const {arena,player,map,page}=open(t),canvas=page.getElementById('island')
+  for(const size of [286,350,454,599,600,668,740,868]){
+    canvas.clientWidth=size
+    map.show(arena,player)
+    const names=map.markers.filter(m=>m.region||m.bridge!=null)
+    assert.equal(names.length,quarters.length+4,size+' px')
+    for(const [i,a] of names.entries()){
+      assert.ok(a.x-a.w*.5>=0&&a.x+a.w*.5<=size&&a.y>0&&a.y<size,size+' px')
+      for(const b of names.slice(i+1))
+        assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)*.5-1||Math.abs(a.y-b.y)>=(a.h+b.h)*.5-1,
+          size+' px: '+(a.region??a.bridge)+' and '+(b.region??b.bridge))
+    }
+    const pier=names.find(m=>m.region==='pier')
+    map.pick(pier.x/size,pier.y/size)
+    assert.equal(map.region,'pier')
+    map.hide()
+  }
 })
 
 test('the overview is painted ahead, so that opening the map only copies it',t=>{

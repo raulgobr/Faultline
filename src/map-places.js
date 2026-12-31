@@ -29,8 +29,11 @@ const petrol=arena=>(arena.petrol??[]).map(s=>({kind:'petrol',name:s.name,x:s.p.
 // its own button.
 const spoken=name=>/[a-z]/.test(name)?name:name.toLowerCase().replace(/(^|[\s-])[a-z]/g,c=>c.toUpperCase())
 const registered=city=>(city.places??[]).filter(p=>p.kind!=='district').map(p=>({...p,name:spoken(p.name)}))
-const stops=arena=>(arena.train?.stations??[]).filter(s=>s.p??s.x!=null)
-  .map(s=>({kind:'stop',name:spoken(s.name??'Station'),x:s.p?.x??s.x,z:s.p?.z??s.z,stop:s}))
+// The railway knows its stations by their way along the loop.
+const stops=({train})=>(train?.stations??[]).map(s=>{
+  const p=s.p??(s.x==null?train.at?.(s.s)?.p??train.at?.(s.s):s)
+  return p&&{kind:'stop',name:spoken(s.name??'Station'),x:p.x,z:p.z}
+}).filter(Boolean)
 export const fixedPlaces=arena=>[...landmarks(arena.city),...petrol(arena),...registered(arena.city),...stops(arena)]
 
 // Everything that waits for a driver moves about, so its place does too.
@@ -42,6 +45,23 @@ function vehicle(a){
 }
 export const vehicles=arena=>(arena.garage??[]).filter(a=>a.p&&usable(a)).map(vehicle)
 
+// Where one stands on the quay in front of a ship that is moored there.
+const MOORED=14,ROADSTEAD=45,CURB=1.6
+function quayside(x,z,reach=MOORED){
+  if(landAt(x,z))return {x,z}
+  let best=null,least=reach
+  for(const l of LANDS){
+    const u=clamp(x,l.left+CURB,l.right-CURB),v=clamp(z,l.top+CURB,l.bottom-CURB),d=Math.hypot(u-x,v-z)
+    if(d<least){least=d;best={x:u,z:v}}
+  }
+  return best
+}
+// A ship at a quay lies in the district of that quay.
+const zoneOf=({x,z})=>{
+  const at=quayside(x,z,ROADSTEAD)??{x,z}
+  return blockName(at.x,at.z).zone
+}
+
 const withKind=p=>{
   const kind=category(p)
   return p.name+(kind&&kind!==p.name?' · '+kind:'')
@@ -49,7 +69,7 @@ const withKind=p=>{
 const order=['north','central']
 // The list of the menu: vehicles first, then place by place.
 export function menuGroups(places){
-  const groups=[{label:'Vehicles to drive',fits:p=>!!p.ride,text:p=>p.name+' · '+blockName(p.x,p.z).zone}]
+  const groups=[{label:'Vehicles to drive',fits:p=>!!p.ride,text:p=>p.name+' · '+zoneOf(p)}]
   const rank=q=>order.includes(q.id)?order.indexOf(q.id):order.length
   for(const q of [...quarters].sort((a,b)=>rank(a)-rank(b)))
     groups.push({label:q.name,fits:p=>!p.ride&&quarterAt(p.x,p.z)===q,text:withKind})
@@ -75,17 +95,6 @@ export function doorstep(id){
   return best
 }
 
-// Where one stands on the quay in front of a ship that is moored there.
-const MOORED=14,CURB=1.6
-function quayside(x,z){
-  if(landAt(x,z))return {x,z}
-  let best=null,least=MOORED
-  for(const l of LANDS){
-    const u=clamp(x,l.left+CURB,l.right-CURB),v=clamp(z,l.top+CURB,l.bottom-CURB),d=Math.hypot(u-x,v-z)
-    if(d<least){least=d;best={x:u,z:v}}
-  }
-  return best
-}
 // Next to a vehicle and turned to it, close enough to get in. A ship at the quay
 // is boarded from there, one out on the water from the air above its deck.
 function beside({arena,x,z,selected}){
