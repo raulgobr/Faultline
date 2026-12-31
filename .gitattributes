@@ -1,0 +1,2 @@
+# Preserve the exact bytes of the offline build and omit its embedded data from diffs.
+/Faultline.html -text -diff linguist-generated=true
