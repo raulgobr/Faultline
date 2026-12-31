@@ -69,7 +69,7 @@ const capture=new Capture({
 })
 
 const ui=createUI({
-  start, pause, resume, menu, restart:()=>start(mode),
+  start, pause, resume, menu, page:openPage, restart:()=>start(mode),
   change(settings){
     audio.configure(settings)
     budget.cut()
@@ -208,8 +208,15 @@ function changeScreen(next) {
 }
 
 function openPage(id){
+  const menu=screen!=='playing'
   pause()
-  ui.openPage?.(id,{arena,player,career,ui,close:resume})
+  ui.openPage(id,{arena,player,career,ui,menu,close:resume,play,restart:()=>start(mode)})
+}
+// Goes on with this city, or with a new one from the title page.
+async function play(then){
+  if(screen==='pause')resume()
+  else await start('free')
+  if(screen==='playing')then?.(arena,player)
 }
 function pause() {
   if(screen==='playing')changeScreen('pause')

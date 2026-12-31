@@ -119,8 +119,9 @@ export const reversing=r=>legAt(r,r.travel).way<0
 const PATIENCE=3.5,QUEUED=11,BEAT=.8,MOVED=48,PINNED=1.8
 const RESCUE={engine:true,ambulance:true}
 function goal(arena,u){
-  // `bound` is where it is wanted, if a landing craft found no way there.
-  if(RESCUE[u.kind])return u.bound??u.route.target
+  // `bound` is where it is wanted, if a landing craft found no way there. Whoever has an
+  // errand drives to its own place, see missions-convoy.js.
+  if(RESCUE[u.kind]||u.errand)return u.bound??u.route.target
   const {response}=arena
   return response&&!response.hidden&&response.lastKnown||u.route.target
 }

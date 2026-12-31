@@ -71,6 +71,11 @@ void main(){
   // Lamps matter once the day fades. Red tail lamps barely reach the road.
   float dusk=.05+1.25*climate.x+.8*climate.y;
   float red=step(tint.g*3.,tint.r);
+  // At night the lamps are real lights, see lamp-field.js. What is left here
+  // are the beams of the cars, brighter against the dark street than at dusk.
+  if(id==35.)dusk*=mix(1.-hour.x,1.,red);
+  else if(id==38.)dusk*=mix(1.,.45,hour.x)*mix(1.,mains(w.xz),step(.001,hour.x));
+  dusk*=mix(1.,.6,nightTime());
   float light=tint.a*pool()*dusk*mix(1.7,.55,red)*held;
   if(light<.0008)discard;
   color=vec4(texelFetch(gAlbedoMap,at,0).rgb*toLinear(tint.rgb)*light,0.);
