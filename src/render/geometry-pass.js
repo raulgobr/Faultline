@@ -1,6 +1,7 @@
 import {frameBlock,mathGLSL,surfaceGLSL} from './glsl.js'
 import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
+import {powerGLSL} from './power-bits.js'
 import {leafSway} from './materials/foliage.js'
 import {boatSail} from './materials/wakes.js'
 import {Shoreline} from './materials/shoreline.js'
@@ -97,7 +98,7 @@ void main(){
   if(id==4.||id==5.||id==18.||id==7.||id==47.||id==48.)discard;
 }
 `
-const surfaceFragment=frameBlock+mathGLSL+surfaceGLSL+varyings('in')+materialUniforms+`
+const surfaceFragment=frameBlock+mathGLSL+powerGLSL+surfaceGLSL+varyings('in')+materialUniforms+`
 vec3 N,V,base;
 vec2 plane;
 float dist;

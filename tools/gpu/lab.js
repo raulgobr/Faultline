@@ -39,7 +39,7 @@ function size(w,h){
   if(canvas.width!==w)canvas.width=w
   if(canvas.height!==h)canvas.height=h
 }
-function reset({seed=10987}={}){
+function reset({seed=10987,areas=false}={}){
   run?.arena.dispose()
   renderer.releaseRun()
   Math.random=seeded(seed)
@@ -53,7 +53,7 @@ function reset({seed=10987}={}){
     arena.dust?.event(kind,p,s,dir,obj)
     arena.crowd?.event(kind,p,s,dir,obj)
     arena.response?.event(kind,p,s)
-  })
+  },false,{areas})
   arena.fx=fx
   arena.dust=new DustFeed()
   arena.detail=2

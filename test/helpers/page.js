@@ -71,8 +71,8 @@ class Node{
   click(){this.onclick?.({target:this,button:0});this.send('click')}
   getContext(){return this.context??=canvasOf(this)}
   getBoundingClientRect(){return {left:0,top:0,right:0,bottom:0,width:0,height:0}}
-  focus(){}
-  blur(){}
+  focus(){if(globalThis.document)globalThis.document.activeElement=this}
+  blur(){if(globalThis.document?.activeElement===this)globalThis.document.activeElement=null}
   showModal(){this.open=true}
   close(){this.open=false}
 }

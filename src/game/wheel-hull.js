@@ -17,11 +17,14 @@ const {COMPUTE_IMPULSE:SOLID}=R.SolverFlags
 // before a wheel is at the first. So a slow vehicle leaves the heap to its wheels.
 // The solver only asks about the boxes of vehicles on their own springs. It is in the
 // middle of a step then, so nothing here may ask it anything.
-function heapFilter(targets){
+// Pieces of a structure that come out of what still stands ask as well, see
+// steelwork-parting.js.
+export function contactFilter(targets){
   return {
     filterIntersectionPair:()=>true,
     filterContactPair(a,b){
       const one=targets.get(a),two=targets.get(b),turned=two?.kind==='ruin'
+      if(one?.parting?.has(two)||two?.parting?.has(one))return null
       const heap=turned?two:one,tyres=(turned?one:two)?.tyres
       if(heap?.kind!=='ruin'||!tyres||tyres.pace>SLOW)return SOLID
       const handle=turned?b:a,{colliders,steps}=heap
@@ -48,7 +51,7 @@ export function raiseHull(arena,obj,radius){
     h.s.y-=h.lifted
   }
   physics.reshape(obj)
-  physics.hooks??=heapFilter(physics.targets)
+  physics.hooks??=contactFilter(physics.targets)
   for(const c of obj.colliders){
     c.setFriction(DRIVEN)
     c.setActiveHooks(R.ActiveHooks.FILTER_CONTACT_PAIRS)

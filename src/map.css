@@ -1,4 +1,5 @@
 @import './vehicles.css';
+@import './console.css';
 /* Live in-world instruments */
 #response{
   position:absolute; top:calc(var(--top) + max(47px,3.3rem)); right:var(--right);

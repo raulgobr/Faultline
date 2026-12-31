@@ -18,14 +18,17 @@ export function cut(arena,hit,dir){
   arena.emit('spark',p.clone(),1.1,hit.normal)
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'cut',dir)
   if(obj.kind==='boat')return boatShot(arena,hit,'cut',dir)
+  if(obj.kind==='structure')return arena.structures?.shot(hit,'cut',dir)
   if (obj.military) {
-    arena.response?.damage(obj,p,30,dir)
+    arena.response?.damage(obj,p,30*(arena.perks?.cutter??1)**.5,dir)
     return
   }
   if (hit.fitting && arena.indoors.strike(hit,dir,1.6)) return
   if (obj.kind==='tower') {
     const tiles=hit.tile?.alive?[]:fracture(obj,p,4.6,dir)
     arena.exactHit(hit,tiles)
+    // An upgraded beam goes on into the bays behind it.
+    for(let i=arena.perks?.cutter??1;i>1&&tiles.length;i--)tiles.push(...fracture(obj,p,4.6,dir))
     arena.wound(obj,tiles,p,'cut')
   } else if (obj.kind==='falling') {
     obj.damage?.(p,2.6,dir)
@@ -61,12 +64,13 @@ export function exactHit(arena,hit,tiles){
 }
 
 export function advanceWells(arena,dt){
+  const strong=arena.perks?.well??1,near=(32*strong)**2,far=(37*strong)**2
   for (let i=arena.wells.length-1;i>=0;i--) {
     const well = arena.wells[i]
     const p=well.p
     well.age+=dt
     if (well.age>=well.life) {
-      arena.blast(p,21)
+      arena.blast(p,21*strong)
       arena.wells.splice(i,1)
       continue
     }
@@ -74,26 +78,27 @@ export function advanceWells(arena,dt){
       well.pulseAt=well.age
       well.nextPulse+=.44
       arena.emit('wellPulse',p.clone(),well.nextPulse>=well.life?2:1)
-      const r = 9 + 12*well.age/well.life
+      const r = (9 + 12*well.age/well.life)*strong
       bridgeBlast(arena,p,r,null,true)
+      arena.structures?.pull(p,r)
       for (const b of arena.city.towers) {
         const removed = fracture(b,p,r)
         if (removed.length) arena.wound(b,removed,p,'pull')
       }
       for (const a of arena.objects) {
-        if (a.military || a===arena.held || a.active || a.p.distanceToSquared(p)>32*32) continue
+        if (a.military || a===arena.held || a.active || a.p.distanceToSquared(p)>near) continue
         arena.activate(a)
         a.body.setAngvel(arena.scatter(2.4),true)
       }
     }
     const tightening = clamp((well.life-well.age)*2.2,0,1)
     for (const a of arena.active) {
-      if (a.military || a===arena.held || a.p.distanceToSquared(p)>37*37) continue
+      if (a.military || a===arena.held || a.p.distanceToSquared(p)>far) continue
       const offset = p.clone().sub(a.p)
       const distance = offset.length()
       offset.normalize()
       const tangent = vec(-offset.z,.035,offset.x).normalize()
-      const target = offset.multiplyScalar(clamp((distance-4.1*tightening)*4,-16,38))
+      const target = offset.multiplyScalar(clamp((distance-4.1*tightening)*4,-16,38*strong))
       target.addScaledVector(tangent,14*tightening)
       target.y += 3
       const velocity = toVec(a.body.linvel()).lerp(target,1-Math.exp(-7*dt))
@@ -112,6 +117,7 @@ export function blast(arena,p,radius,dir=null,hit=null,source=null,projectile=nu
   arena.shock(p,radius*1.72,1,source)
   bridgeBlast(arena,p,radius,hit,false,source)
   boatBlast(arena,p,radius,hit,projectile)
+  arena.structures?.blast(p,radius,1,source,hit)
   const firstResidentID=arena.crowd?.id
   arena.openingImpact={p,radius:reach}
   for (const b of arena.city.towers) {

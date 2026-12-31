@@ -120,9 +120,11 @@ export class Arena {
     const ground = {kind:'ground'}
     for (const a of this.city.fixed) {
       // Raised walkways and the low plinth in the open plaza.
-      if (a.mat===MAT.PAVING || (a.mat===MAT.CONCRETE && a.s.x>=1 && a.p.y>.25 && a.p.y<1 && a.s.z>1)) {
+      // Low ones give way to craters. What the shores mark as `solid` and is
+      // taller is a wall at the edge of the land.
+      if (a.mat===MAT.PAVING || a.solid&&a.s.y<.8 || (a.mat===MAT.CONCRETE && a.s.x>=1 && a.p.y>.25 && a.p.y<1 && a.s.z>1)) {
         this.craters.mount(a,ground)
-      }
+      }else if(a.solid)ph.solid(a.p,a.s,ground,a.q)
     }
     for (const b of this.city.towers) {
       b.kind = 'tower'
@@ -274,7 +276,7 @@ export class Arena {
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
-    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat') return
+    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure') return
     this.physics.awaken(obj)
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
@@ -284,6 +286,8 @@ export class Arena {
     obj.pile=null
     this.active.add(obj)
     if(obj.station)loosen(this,obj)
+    // A hydrant or a street cabinet comes off its pipe or its cable.
+    obj.uprooted?.(obj)
   }
 
   remove(obj) {
@@ -418,6 +422,7 @@ export class Arena {
   land(obj,point,surface,up){land(this,obj,point,surface,up)}
 
   collision(a,b,p,normal,speed,energy,target) {
+    if(a.kind==='structure')return this.structures?.struck(a,b,p,normal,speed,energy)
     if(a.military||a.kind==='bridge'||a.kind==='boat'||a.kind==='tower'||a.kind==='ground'||a.kind==='ruin'||a.kind==='falling')return
     if (!a.active) {
       // Mounted props and guided traffic begin with infinite solver mass.
@@ -487,7 +492,7 @@ export class Arena {
     this.rebuild()
     this.indoors?.step(dt)
     if (this.held) this.hold(origin,dir,dt,1/rate)
-    updateSignals(this.lamps,this.time)
+    updateSignals(this.lamps,this.time,this.power)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null

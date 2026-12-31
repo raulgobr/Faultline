@@ -137,6 +137,8 @@ export class SceneBatches{
     this.placeTowers(arena,eye,detail)
     this.placeRuins(arena,eye,detail)
     this.placeBridges()
+    this.steel=arena.structures
+    this.steel?.place(this)
     // What was set loose leaves the resident lists in the frame it moves.
     this.props.track(arena)
     this.props.place(this.world,eye,detail)
@@ -303,6 +305,7 @@ export class SceneBatches{
       if(batch)for(const u of entry.bridge.units)if(u.visible)this.castSpan(batch,u)
       shadows.put(entry,batch)
     }
+    this.steel?.cast(shadows,reach)
     shadows.arrange(nearFirst)
     shadows.reset()
   }

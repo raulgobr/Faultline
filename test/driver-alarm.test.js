@@ -10,6 +10,7 @@ import {styleOf} from '../src/game/automotive-parts.js'
 import {openDoor} from '../src/game/car-door.js'
 import {advanceDrill,backOff,canTurnBack,pullOver,roomToBack,turnBack} from '../src/game/car-drills.js'
 import {DriverAlarm} from '../src/game/driver-alarm.js'
+import {tileKey} from '../src/game/crowd-grid.js'
 
 const dt=1/60,up=vec(0,1,0)
 function sedan(z,sign=1,extra={}){
@@ -74,7 +75,7 @@ test('A driver turns only with both lanes clear and waits in the turn for a pede
   const grid=streetWith(car),drill=turnBack(car)
   const walker={p:vec(2.2,.2,33),v:vec(),cells:[]}
   grid.hitBins=new Map()
-  for(let x=-1;x<=1;x++)for(let z=1;z<=3;z++)grid.hitBins.set(x*128+z,new Set([walker]))
+  for(let x=-1;x<=1;x++)for(let z=1;z<=3;z++)grid.hitBins.set(tileKey(x,z),new Set([walker]))
   for(let i=0;i<300;i++)advanceDrill(car,drill,dt,grid)
   assert.ok(drill.step===0&&Math.abs(car.velocity)<.01,'the walker stands in the way')
   walker.p.set(9,.2,33)
