@@ -17,6 +17,7 @@ import {fitRoof,pierced,slabPieces} from './openings.js'
 import {dressBuilding} from './northbank-buildings.js'
 import {buildAreas} from './areas/index.js'
 import {substations} from './utilities-yards.js'
+import {viaduct} from './viaduct.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 // Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
@@ -429,6 +430,7 @@ export function district({expanded=true,areas=false}={}) {
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
   petrolStations(city)
   openSlips(city)
+  if(expanded&&(areas===true||areas?.includes?.('rail')))viaduct(city)
   if(expanded&&areas){
     substations(city)
     buildAreas(city,areas,{makeTower,dressBuilding,tree,streetLamp,streetSign})

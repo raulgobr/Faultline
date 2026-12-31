@@ -13,6 +13,7 @@ import {Device} from '/src/game/device.js'
 import {CollapseMotion} from '/src/game/motion.js'
 import {vec,seeded} from '/src/game/common.js'
 import {updateCar} from '/src/game/traffic.js'
+import {createSystems,hearSystems} from '/src/game/systems.js'
 
 const dt=1/60
 const canvas=document.getElementById('game')
@@ -53,12 +54,14 @@ function reset({seed=10987,areas=false}={}){
     arena.dust?.event(kind,p,s,dir,obj)
     arena.crowd?.event(kind,p,s,dir,obj)
     arena.response?.event(kind,p,s)
+    if(arena.listeners)hearSystems(arena,kind,p,s,dir,obj)
   },false,{areas})
   arena.fx=fx
   arena.dust=new DustFeed()
   arena.detail=2
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,player)
+  createSystems(arena,player)
   run={arena,player,fx,camera,weapon,counts,motion:new CollapseMotion(),step:0}
 }
 const toVec=a=>vec(a[0],a[1],a[2])

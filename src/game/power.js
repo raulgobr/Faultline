@@ -62,7 +62,7 @@ export class Power{
     this.signals=new Uint8Array(ALL).fill(1)
     for(const o of arena.objects??[])if(o.kind==='cabinet')this.cabinet(o)
     for(const yard of arena.city?.substations??[])this.substation(yard)
-    this.stations(arena.city)
+    this.station(arena.city)
     if(arena.trafficGrid)arena.trafficGrid.power=this
   }
   lit(x,z){return this.cells[cellAt(x,z)]!==0}
@@ -106,10 +106,16 @@ export class Power{
       this.lose(source)
     }
   }
-  // Whatever the builder of a district has marked with `feeds:'city'`.
-  stations(city){
-    this.plants=[...city?.towers??[],...city?.structures??[]].filter(b=>b.feeds==='city')
-      .map(b=>({b,storeys:b.rows?.length??0,p:vec(b.x??b.p?.x,8,b.z??b.p?.z)}))
+  // The power station: the turbine halls of Dynamo Flats, or whatever building
+  // has the mark `feeds:'city'`. There is one such source, with kind 'station'.
+  station(city){
+    const halls=(city?.towers??[]).filter(b=>b.feeds==='city'||b.area==='power'&&b.place==='Turbine hall')
+    this.plant=null
+    if(!halls.length)return
+    const middle=halls.reduce((p,b)=>p.add(vec(b.x,0,b.z)),vec()).divideScalar(halls.length).setY(10)
+    const cells=[]
+    for(let c=0;c<ALL;c++)if(!generator(c))cells.push(c)
+    this.plant={halls,storeys:halls.reduce((n,b)=>n+b.rows.length,0),source:this.feed('station',middle,cells,halls[0])}
   }
   // The source is gone. `quiet` is for whoever makes the bang himself.
   lose(source,seconds,quiet=false){
@@ -123,7 +129,9 @@ export class Power{
   // Infinity the whole city. Without `seconds` the size of the cut decides.
   cut(x,z,radius=0,seconds){
     const cells=cellsAround(x,z,radius)
-    return this.fail(cells.length===ALL?cells.filter(c=>!generator(c)):cells,vec(x,0,z),seconds)
+    if(cells.length<ALL)return this.fail(cells,vec(x,0,z),seconds)
+    for(const s of this.sources)if(s.kind==='station')s.alive=false
+    return this.fail(cells.filter(c=>!generator(c)),vec(x,0,z),seconds)
   }
   fail(cells,p,seconds=cells.length>PATCHABLE?Infinity:PATCHED){
     const {outages,faults}=this,until=this.arena.time+seconds
@@ -180,19 +188,15 @@ export class Power{
       if((this.arena.craters.heightAt(x,z)??0)<SHALLOW)this.lose(source)
     }
   }
-  // A power station that has lost half of its height, or that has fallen.
+  // A power station that has lost half of its storeys gives no current.
   inspect(){
-    for(const plant of this.plants){
-      const {b,storeys}=plant
-      if(storeys?b.rows.length>=storeys*.5:!(b.fallen||b.felled||b.broken||b.down))continue
-      this.plants=[]
-      this.arena.emit('transformerBlow',plant.p.clone(),6,null,b)
-      return this.cut(plant.p.x,plant.p.z,Infinity)
-    }
+    const {halls,storeys,source}=this.plant
+    if(!source.alive)this.plant=null
+    else if(halls.reduce((n,b)=>n+b.rows.length,0)<storeys*.5)this.lose(source)
   }
 
   step(){
-    if(this.plants.length&&this.arena.time>=this.look){
+    if(this.plant&&this.arena.time>=this.look){
       this.look=this.arena.time+.5
       this.inspect()
     }

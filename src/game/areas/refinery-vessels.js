@@ -43,7 +43,24 @@ function neighbours(v,all){
   for(const to of all){
     if(to===v)continue
     const gap=Math.max(0,Math.hypot(to.p.x-v.p.x,to.p.z-v.p.z)-to.r-v.r)
-    if(gap<REACH)list.push({to,gap,rate:.3*(1-gap/REACH)**1.5*Math.min(1.2,.55+v.r/22)})
+    if(gap<REACH)list.push({to,gap,rate:.38*(1-gap/REACH)**1.5*Math.min(1.2,.55+v.r/22)})
   }
   return list.sort((a,b)=>a.gap-b.gap)
+}
+
+// The flare burns while its mast stands and gas reaches it. Steam and smoke come
+// out of whatever a builder has marked with `vent:{y,r,white}`.
+export function fittings(list){
+  const vents=[]
+  let flare={tip:vec(),burning:false}
+  for(const s of list){
+    if(s.area!=='refinery')continue
+    const q=rot(0,s.def.yaw??0),place=(x,y,z)=>vec(x,y,z).applyQuaternion(q).add(vec(s.def.x,0,s.def.z))
+    for(const def of s.def.members){
+      const m=s.members.find(o=>o.id===def.id)
+      if(def.vent)vents.push({m,p:place(def.vent.x??0,def.vent.y,def.vent.z??0),r:def.vent.r,white:!!def.vent.white})
+      if(def.tip)flare={tip:place(0,def.tip,0),mast:m,drum:s.members.find(o=>o.id==='drum'),get burning(){return this.mast.standing&&this.drum.standing}}
+    }
+  }
+  return {vents,flare}
 }

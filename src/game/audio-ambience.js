@@ -22,7 +22,7 @@ const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
 // `when` how much of it there is, from the state in Ambience.look().
 const BEDS=[
   {name:'crickets',area:'hills',texture:'crickets',hz:4300,q:.25,level:.17,when:s=>s.night*s.quiet*s.dry},
-  {name:'market',area:'oldtown',texture:'babble',hz:800,q:.12,level:.34,when:s=>s.people*s.quiet*(1-.55*s.night)},
+  {name:'market',area:'oldtown',texture:'babble',hz:800,q:.12,level:.2,when:s=>s.people*s.quiet*(1-.55*s.night)},
   {name:'hoists',area:'docks',texture:'motor',hz:240,q:.3,level:.16,pitch:.74,mains:true,spot:/crane|gantry/i,radius:14,when:s=>.55+.45*Math.sin(s.t*.31)*Math.sin(s.t*.083)},
   {name:'generator',area:'fort',texture:'diesel',hz:170,q:.2,level:.05,pitch:1.1,mains:true,when:()=>1},
   {name:'works',area:'refinery',texture:'grid',hz:260,q:.2,level:.12,pitch:.5,mains:true,when:()=>1},
