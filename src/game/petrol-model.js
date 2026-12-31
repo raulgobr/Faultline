@@ -6,7 +6,7 @@ import {inscriptions} from './labels.js'
 // from its foot and tumbles about its own centre. Nothing here has any effect
 // on the game: petrol.js puts the pieces into the city and sets them on fire.
 const white=0xe4e5df,pale=0xc9ccc8,steel=0x8d9496,iron=0x3a4246,dark=0x1d2326,rubber=0x15181a
-const flat=rot(-Math.PI/2),about=rot(0,Math.PI)
+const about=rot(0,Math.PI)
 const box=(x,y,z,w,h,d,color,mat=M.PLAIN,q=ID,shape='box',param=0)=>part(x,y,z,w,h,d,color,mat,q,shape,param)
 const words=(name,x,y,z,w,h,color,q=ID)=>part(x,y,z,w,h,.012,color,M.SIGN,q,'box',inscriptions.indexOf(name))
 const tube=(points,width,color,mat=M.PLAIN)=>points.slice(1).map((b,i)=>link(vec(...points[i]),vec(...b),width,color,mat))
@@ -210,7 +210,9 @@ function crates(x,z,rng){
 }
 
 // Ground: tarmac, a slab that petrol cannot soak into, islands and paint. The
-// islands are mounted as ground and leave with it when a crater opens.
+// islands are mounted as ground and leave with it when a crater opens. The
+// arena takes only what is deeper than a metre for ground.
+export const ISLAND={z:3.5,d:1.04}
 function ground(plan,rng){
   const {canopy,shop,tanks,lot}=plan,[cx,cz]=canopy,[sx,sz]=shop,[tx,tz]=tanks,list=[]
   const paint=(x,z,w,d,color=0xdedbd0,turn=0)=>list.push(part(x,.052,z,w,.014,d,color,M.MARK,rot(0,turn)))
@@ -220,18 +222,18 @@ function ground(plan,rng){
   for(let i=-1;i<=1;i++)list.push(box(cx+i*4.4,.045,cz,.03,.004,14.6,0x5d5b56))
   for(let i=-1;i<=1;i++)list.push(box(cx,.045,cz+i*3.6,17.6,.004,.03,0x5d5b56))
   for(const j of [-1,1]){
-    const z=cz+j*3.5
+    const z=cz+j*ISLAND.z
     // High enough above the pavement to be a kerb that stops feet and wheels.
-    list.push(part(cx,.09,z,10.6,.18,1.24,0xc4c0b5,M.CONCRETE))
-    for(const s of [-1,1])list.push(box(cx,.1,z+s*.625,10.6,.14,.03,0xd2a227))
+    list.push(part(cx,.09,z,10.6,.18,ISLAND.d,0xc4c0b5,M.CONCRETE))
+    for(const s of [-1,1])list.push(box(cx,.1,z+s*(ISLAND.d*.5+.005),10.6,.14,.03,0xd2a227))
     for(const s of [-1,1])for(const t of [-1,1]){
-      const bx=cx+t*2.7,bz=z+s*1.95
-      paint(bx,bz+s*1.2,4.9,.1);paint(bx-2.45,bz,.1,2.3);paint(bx+2.45,bz,.1,2.3)
+      const bx=cx+t*2.7,bz=z+s*2.1
+      paint(bx,bz+s*1.28,4.9,.1);paint(bx-2.45,bz,.1,2.5);paint(bx+2.45,bz,.1,2.5)
     }
   }
   // Drips under the engines, worst where most cars stop.
   for(let i=0;i<30;i++){
-    const at=i%3,x=cx+(rng()<.5?-1:1)*(1.1+rng()*3.4),z=at<2?cz+(at?1:-1)*(3.5+(rng()<.5?-1:1)*(1.6+rng()*.9)):cz+(rng()-.5)*12,r=.1+rng()*rng()*.62
+    const at=i%3,x=cx+(rng()<.5?-1:1)*(1.1+rng()*3.4),z=at<2?cz+(at?1:-1)*(ISLAND.z+(rng()<.5?-1:1)*(1.6+rng()*.9)):cz+(rng()-.5)*12,r=.1+rng()*rng()*.62
     const lay=(k,size,color)=>list.push(part(x+(rng()-.5)*r*.5,.0465+k*.0004+i*.00001,z+(rng()-.5)*r*.5,size*(1+rng()*.8),.003,size,color,M.PLAIN,rot(0,rng()*TAU),'drum'))
     lay(0,r*1.7,0x918e86);lay(1,r*1.2,0x827f78);lay(2,r*.8,0x75726c)
     if(i%2)lay(3,r*.36,0x4c4a47)
@@ -242,7 +244,7 @@ function ground(plan,rng){
     const z=tz-2.55+i*1.7
     list.push(part(tx,.058,z,1.12,.012,1.12,[0x3b8450,0x24292c,0xd4a526,0xb5402c][i],M.PLAIN,ID,'drum'),part(tx,.064,z,.84,.02,.84,0x32353a,M.VENT,ID,'drum'))
   }
-  for(let i=0;i<=(plan.bays??0);i++)paint(plan.park[0]+i*2.7,plan.park[1],.11,4.8)
+  if(plan.bays)for(let i=0;i<=plan.bays;i++)paint(plan.park[0]+i*2.7,plan.park[1],.11,4.8)
   return list
 }
 
@@ -269,8 +271,8 @@ export function buildStation({look:which,layout,seed=1}){
   for(let j=0;j<2;j++)for(let i=0;i<2;i++)posts.push(column(i,j,look))
   at(roof,cx,cz);at(posts,cx,cz)
   for(let j=0;j<2;j++)for(let i=0;i<2;i++)at([pump((i-.5)*4.4,(j-.5)*7,String(i+2*j+1),look)],cx,cz)
-  for(const j of [-1,1])for(const i of [-1,1])at([guard(i*5.1,j*3.5)],cx,cz)
-  at([bin(0,-3.5,look),bin(0,3.5,look)],cx,cz)
+  for(const j of [-1,1])for(const i of [-1,1])at([guard(i*5.1,j*ISLAND.z)],cx,cz)
+  at([bin(0,-ISLAND.z,look),bin(0,ISLAND.z,look)],cx,cz)
   at([...shopWalls(look,rng),...[0,1,2].map(i=>shopRoof(i,look)),shelf(-2.9,.35,rng),shelf(.2,.35,rng),counter(3.6,.4,look),
     crates(-3.2,SHOP.d*.5+.95,rng)],sx,sz)
   pieces.push(priceBoard(...plan.board,look),airPost(...plan.air,look),vents(...plan.vents),gasCage(...plan.cage))

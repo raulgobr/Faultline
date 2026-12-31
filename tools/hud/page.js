@@ -11,6 +11,8 @@ import {Arena} from '../../src/game/arena.js'
 import {Player} from '../../src/game/player.js'
 
 const nothing=()=>{}
+// The bar has to hold nine tools, also in a checkout that has only eight.
+while(TOOLS.length<9)TOOLS.push({...TOOLS[0],name:'Pump shotgun'})
 const ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,menu:nothing,change:nothing,sound:nothing,
   size:()=>({width:innerWidth,height:innerHeight})})
 const board=new Scoreboard()
@@ -48,7 +50,7 @@ function closeMap(){
 function hud(name){
   closeMap()
   score.chainTime=score.chain=0
-  score.total=48250
+  score.total=name==='start'?0:48250
   score.multiplier=name==='busy'?6:1
   score.comboTime=2
   board.bind(score)
@@ -81,9 +83,10 @@ async function city(){
   const eye=vec(3,66,96)
   arena.response={level:5,missiles:[],units:[['patrol',-56,60],['tank',56,30],['truck',112,-30],['helicopter',20,-90],['engine',-84,56],
     ['ambulance',-60,112],['fighter',-180,-300]].map(([kind,x,z])=>({kind,hp:90,p:vec(x,0,z),v:vec(1,0,-1)}))}
-  arena.petrol??=[{name:'Quay Fuel',p:vec(-140,0,84),alive:true},{name:'Harbor Gas',p:vec(196,0,-140),alive:false},
-    {name:'Northbank Fuel',p:vec(-28,0,-644),alive:true}]
-  arena.garage??=[{kind:'tank',name:'Tank',p:vec(66,0,96)},{kind:'boat',name:'Harbor ferry',p:vec(-60,-3,262)},
+  arena.city.parks=arena.city.parks.filter(p=>p.x!==-84||p.z!==196)
+  arena.petrol??=[{name:'Tidefuel South Quay',p:vec(-84,0,196),alive:true},{name:'Kittiwake Quay Gardens',p:vec(196,0,28),alive:false},
+    {name:'Redshank Tidewalk',p:vec(-94,0,-484.7),alive:true}]
+  arena.garage??=[{kind:'tank',name:'Tank',p:vec(66,0,96)},{kind:'boat',name:'Freighter',p:vec(-112,0,245)},
     {kind:'car',name:'Fire engine',p:vec(-112,0,-60)},{kind:'tank',name:'Tank',p:vec(140,0,-588)}]
   arena.landings??=[{p:vec(-262,-3,120),v:vec(4,0,0),q:rot(0,-1.57),hp:100,ramp:0,cargo:[{}]}]
   chart=new CityMap({close:nothing,jump:nothing})
@@ -157,7 +160,21 @@ function problems(kind){
   }
   return found
 }
+// Microseconds that one update of the HUD takes on foot, and in a vehicle whose
+// speed and gun change all the time.
+function cost(){
+  const n=4000,state={...fresh(),response:{level:0,label:'',hp:100,lastHurt:-99,pending:0,advance:0,hit:0,contact:null,arena:{time:10}}}
+  const run=change=>{
+    const from=performance.now()
+    for(let i=0;i<n;i++){change(i);ui.update(state)}
+    return Math.round((performance.now()-from)/n*1e4)/10
+  }
+  const foot=run(()=>{state.time=60}),craft=tank()
+  state.craft=craft
+  return {foot,driving:run(i=>{craft.speed=8+Math.sin(i/30)*4;craft.reload=i%168/168})}
+}
 window.lab={
+  cost,
   names:[...Object.keys(states),'stats','radar','map','map-broken','map-down','map-central','map-north','map-bridge','menu','controls','pause','end'],
   async show(name){
     const kind=name.startsWith('map')?'map':['menu','controls','pause','end'].includes(name)?'menu':'hud'

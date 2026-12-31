@@ -38,6 +38,7 @@ export class Effects{
     this.spalls=[]
     this.fires=[]
     this.torches=[]
+    this.sooty=-1                // until then an explosion burns petrol
     this.kindled=new WeakSet()
     this.history=new SurfaceHistory()
     this.lit=new LightList()
@@ -304,6 +305,15 @@ const cues={
   dust(fx,p,r,dir){if(fx.time!==fx.breakTime||fx.breakPoint.distanceToSquared(p)>.01)dust(fx,p,r,dir)},
   fire:(fx,p,r,dir,obj)=>ignite(fx,p,r,obj,!obj&&p.y>4.5),
   cannon:(fx,p,r,dir)=>gunshot(fx,p,dir,true),
+  tankShot(fx,p,r,dir){
+    gunshot(fx,p,dir,true)
+    dust(fx,p,2.6,null,.7)
+  },
+  // Low, grey-brown and soon gone, so that it never hides the street behind.
+  trackDust(fx,p,r,v){
+    flow.set(v.x*.22+signed()*.5,.5+r*.35,v.z*.22+signed()*.5)
+    fx.puff(p,flow,(1.1+r*.5)*rand(.8,1.2),rand(.8,1.3)+r*.2,r>1.5?0xa89a86:0x9a948a,SMOKE,.2+r*.12)
+  },
   enemyShot:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
   rifle:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
   arrival:teleport,vanish:teleport,

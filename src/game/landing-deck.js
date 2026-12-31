@@ -24,6 +24,9 @@ export function moveBody(o){
 
 // --- the ramp -------------------------------------------------------------------
 
+// Metres from the quay to the middle of a craft whose ramp just reaches it.
+export const berthOf=slip=>HINGE+(slip.sill?slip.sill-.35:-.5)+Math.sqrt(RAMP*RAMP-(slip.rise+1)**2)
+
 // Lowered, it lies on the quay whatever the swell does with the hull.
 export function hang(o){
   const {gate,slip}=o

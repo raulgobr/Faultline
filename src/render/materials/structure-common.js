@@ -196,7 +196,17 @@ vec2 pieceMarks(vec3 n){
 // shelter: 1 where rain never falls.
 void pieceWeather(inout Surface s,Piece p,float grain,float shelter){
   vec2 marks=pieceMarks(p.n);
-  s.albedo*=mix(vec3(1.),vec3(.2,.17,.15),clamp(marks.x*(.9+.6*grain),0.,1.));
+  float soot=clamp(marks.x*(.9+.6*grain),0.,1.);
+  vec3 burnt=vec3(.2,.17,.15);
+  // Slabs that lie in the street burn as black as the tarmac around them.
+  if(w.y<.5&&p.n.y>.5){
+    soot=max(soot,smoothstep(.1,.55,marks.x*(1.2+.45*grain)));
+    burnt*=.6;
+  }
+  s.albedo*=mix(vec3(1.),burnt,soot);
+  // Nothing under soot shines, neither old oil nor paint.
+  s.rough=mix(s.rough,.95,soot*.85);
+  s.f0*=1.-.5*soot;
   float powder=clamp(marks.y*(.75+.7*grain),0.,.9);
   s.albedo=mix(s.albedo,vec3(.4,.365,.31),powder);
   s.normal=normalize(mix(s.normal,p.n,powder*.5));
