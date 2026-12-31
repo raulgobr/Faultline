@@ -61,6 +61,20 @@
         water:tour.overWater(u.p.x,u.p.z)})
     }
   }
+  // A frame that took long, with the time of the city and what happened in it.
+  const SLOW=250 // ms
+  let shown=0,since=0
+  tour.slow=[]
+  function linger({arena,player},now){
+    const ms=now-shown
+    if(shown&&ms>SLOW&&tour.slow.length<400){
+      const kinds={}
+      for(let i=tour.events.length-1;i>=0&&tour.events[i].t>=since;i--)kinds[tour.events[i].kind]=(kinds[tour.events[i].kind]??0)+1
+      tour.slow.push({from:shown,ms:Math.round(ms),t:Math.round(arena.time*10)/10,p:[player.eye.x,player.eye.y,player.eye.z].map(Math.round),kinds})
+    }
+    shown=now
+    since=arena.time
+  }
   // A measurement of frame times wants nothing that runs in every frame.
   const tick=()=>{
     tour.frames++
@@ -68,7 +82,8 @@
     if(run){
       if(!heard.has(run.arena))listen(run)
       meet(run)
-    }
+      linger(run,performance.now())
+    }else shown=0
     tour.raf(tick)
   }
   if(!window.__quiet)tour.raf(tick)
