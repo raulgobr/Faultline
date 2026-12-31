@@ -1,5 +1,5 @@
 import {vec,PITCH} from './common.js'
-import {TILE,cell} from './crowd-grid.js'
+import {TILE,tileKey,cell} from './crowd-grid.js'
 import {cover} from './spawn-sight.js'
 
 // What stands around a soldier, as upright boxes: corners of buildings, cars,
@@ -42,7 +42,7 @@ function furniture(item){
 // Things lie in every tile that they reach into. Only the one with their
 // middle counts, so nothing is taken twice.
 function loose(crowd,i,j){
-  const bin=crowd.bins.get(i*128+j)
+  const bin=crowd.bins.get(tileKey(i,j))
   if(!bin)return
   for(let k=0;k<bin.length;k++){
     const item=bin[k]
@@ -61,7 +61,7 @@ function onBlock(crowd,i,j,x0,x1,z0,z1){
   if(block)for(const b of block.towers)
     if(b.rows.length&&b.x-b.w*.5<x1&&b.x+b.w*.5>x0&&b.z-b.d*.5<z1&&b.z+b.d*.5>z0)
       add(b.x,b.z,1,0,b.w*.5,b.d*.5,b.top,b,-1.5,.68)
-  const {road}=crowd,slots=road.cells.get(i*128+j)
+  const {road}=crowd,slots=road.cells.get(tileKey(i,j))
   if(slots)for(const k of slots){
     const car=road.cars[k]
     if(!car||car.active||Math.abs(car.velocity||0)>.2)continue

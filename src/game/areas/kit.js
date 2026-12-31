@@ -36,9 +36,14 @@ export function makeKit(city,area,{makeTower,dressBuilding,tree,streetLamp,stree
     },
     // A building of nx by nz bays of 5.2 m and `levels` storeys of 4 m, with
     // floors, stairs and rooms, which breaks and collapses. `site` is a record
-    // for dressBuilding() in northbank-buildings.js: name, kind, colour.
-    tower(x,z,{nx=5,nz=5,levels=3,style=2,site=null}={}){
+    // for dressBuilding() in northbank-buildings.js: name, kind, colour. At
+    // least two bays each way. `fronts` lists the sides with a street door, 0
+    // +z, 1 +x, 2 -z, 3 -x; without it every side has one except those that
+    // look towards the middle of the lattice block.
+    tower(x,z,{nx=5,nz=5,levels=3,style=2,site=null,fronts=null}={}){
+      if(!(nx>1&&nz>1&&levels>0))throw Error(`A building of ${nx} by ${nz} bays has no room for stairs`)
       const b=makeTower(x,z,nx,nz,levels,style,rng,city.towers.length,!!site)
+      if(fronts)b.fronts=fronts
       if(site)dressBuilding(b,{nx,nz,h:levels,style,...site})
       b.area=area.id
       city.towers.push(b)

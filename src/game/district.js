@@ -98,10 +98,10 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
     for(let i=0;i<nx;i++) for(let j=0;j<nz;j++) {
       const X=dx*(i+.5)-w*.5, Z=dz*(j+.5)-d*.5
       const outerX=i===0||i===nx-1,outerZ=j===0||j===nz-1
-      const col=(i===1||i===nx-2)&&(j===1||j===nz-2)
+      const col=!outerX&&!outerZ&&(i===1||i===nx-2)&&(j===1||j===nz-2)
       const strength=outerX&&outerZ?2.4:col?2:outerX||outerZ?1:.35
       const tile={i,j,p:vec(x+X,y+H/2,z+Z),strength,alive:true,parts:[],wall:outerX||outerZ}
-      const panel=(sx,sz,size,q,seed)=>{
+      const panel=(sx,sz,size,q,seed,count)=>{
         const corner=outerX&&outerZ
         const inset=corner?.18:0
         const ax=sz===Z?sx:sx-Math.sign(sx)*inset
@@ -119,7 +119,7 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
           const cornice=style===4?0xb9ae9d:style===1?0xc0bdb4:0x49525b
           tile.parts.push(part(x+sx,y+3.89,z+sz,size,.235,style===4?1.4:.88,cornice,M.METAL,q))
         }
-        if(!customFrontage&&f===0&&seed===3) {
+        if(!customFrontage&&f===0&&seed===Math.min(3,count)) {
           const here=vec(x+sx,y,z+sz)
           tile.parts.push(...placed([
             part(0,3.55,1.22,size,.28,2.77,0x212730,M.METAL),
@@ -145,8 +145,8 @@ export function makeTower(x,z,nx,nz,levels,style,rng,index,customFrontage=false)
           ],vec(x+sx,y,z+sz),q))
         }
       }
-      if(outerX) panel(Math.sign(X)*(w*.5-.18),Z,dz,rot(0,Math.sign(X)*HALF_PI),j+1)
-      if(outerZ) panel(X,Math.sign(Z)*(d*.5-.18),dx,Z<0?rot(0,Math.PI):ID,i+1)
+      if(outerX) panel(Math.sign(X)*(w*.5-.18),Z,dz,rot(0,Math.sign(X)*HALF_PI),j+1,nz)
+      if(outerZ) panel(X,Math.sign(Z)*(d*.5-.18),dx,Z<0?rot(0,Math.PI):ID,i+1,nx)
       if(outerX&&outerZ)tile.parts.push({...part(x+Math.sign(X)*(w*.5-.16),y+H*.5,z+Math.sign(Z)*(d*.5-.16),
         .435,H,.435,style===4||style===2?shade:0x3e4955,M.METAL),pillar:true})
       if(col) tile.parts.push({...part(x+X,y+H*.5,z+Z,.67,H,.67,0x7d7772,M.CONCRETE),pillar:true})
