@@ -2,7 +2,7 @@
 
 Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.13.0** draws what is near the player in far more detail: vehicles, people, plants, buildings and rooms. Rules, weapons, controls and pursuit are those of 0.12.0.
 
-**Current state.** Committed on `main` on the owner's PC and in place as `Faultline.html`. Not pushed, tagged or published yet: that waits for the owner's yes. The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner. The release before is [v0.12.0](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) at `fec8961`. The owner posts the Reddit draft of 0.12.0.
+**Current state.** [v0.13.0](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) is released on GitHub since 1 January 2027 and in place as `Faultline.html`. The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner. The release before is [v0.12.0](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) at `fec8961`. The owner posts the Reddit draft of 0.12.0.
 
 **Where to start.** Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md). Both lead to this file. Read [Next steps](#next-steps), [What changed since 0.12.0](#what-changed-since-0120) and [Known weak spots](#known-weak-spots) before the first change.
 
@@ -12,9 +12,9 @@ To see the new detail, choose **Play sandbox**, hold **C** to come down and pres
 
 ## Next steps
 
-No feature is queued. Ask the owner what comes next.
+The owner's order of 1 January 2027 for the next version: a large and busy airport with planes that take off and land, more land with other buildings, mountains and forests, forests that catch fire, birds and other animals, and a nuclear plant whose explosion takes its block and the surroundings with it. After that a full HTML report on how the parts of the game could connect better and what should go.
 
-1. **Publish 0.13.0, only after a yes from the owner.** Push `main`, tag `v0.13.0` and create the release with `Faultline.html` and `SHA256SUMS.txt`. README.md already links to that release, so do all three in one go. The latest version on GitHub is 0.12.0 until then.
+1. **Publish only after a yes from the owner.** A release is a push of `main`, a tag and a GitHub release with `Faultline.html` and `SHA256SUMS.txt`. README.md links to the release of its own version, so do all of it in one go.
 2. **Watch the size.** GitHub warns about files above 50 MB and refuses them above 100 MB. The game has 70.8 MB, nearly all of it models and pictures.
 3. **Speed in Firefox, if the owner asks for more.** The seconds after a collapse and a meteor are the two moments that got slower, see [the results](#results-of-0130). Two thirds of the script time there belong to the simulation, in 0.12.0 as well. A profile in Chrome, six seconds after a tower fell, gave 12.7 of 19 ms per picture: physics engine 3.0, traffic 2.7, falling pieces 1.6, people 1.4, pursuers and their routes about 1.5. So start with traffic far from the player. Drawing comes second. The shadow maps draw 107 shapes in place of 33. Not tried yet: small inner parts of shops and petrol stations need no shadow (`castStill()` in `src/game/render-scene.js`, `solidParts()` in `src/game/close-ups.js`), and the shapes `wires0` and up, which hold one span each (`src/game/areas/power-lines.js`), could share one mesh.
 4. **After a change of a model** in `tools/models/` or `tools/people/`, bake it as described in [Baked models](src/render/README.md#baked-models), and leave `cabin` and `docks` alone until their generators are repaired.
