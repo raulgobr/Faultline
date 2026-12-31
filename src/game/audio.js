@@ -195,13 +195,15 @@ export class AudioFX {
   }
   strike({recipe,size,obj,place:where,level,after=0},t){
     const {voices}=this,delay=where?(where.distance/SOUND+after)/voices.rate:0,at=t+delay
-    const kind=recipe.family
+    const kind=recipe.family,near=recipe.at==='ear'||recipe.near?.(size)
     if(this.covered(recipe,level,at)||!voices.admit({kind,level,sources:recipe.sources,most:recipe.most},t))return false
-    const voice=voices.open({kind,level,fade:recipe.fade,place:where,delay,send:recipe.send,ui:recipe.at==='ui'})
+    const voice=voices.open({kind,level,fade:recipe.fade,place:where,delay,send:recipe.send,
+      pool:recipe.at==='ui'?'ui':near?'near':'world'})
     recipe.play({size,obj,distance:where?.distance??0,built:this.built,
       take:(name,options)=>voices.take(voice,name,options),sweep:(...a)=>voices.sweep(voice,...a)})
     if(!voice.parts.size){voices.discard(voice);return false}
     this.last[kind]={at,level}
+    if(near&&recipe.favour)this.mix.favour(at,recipe.favour,voices.rate)
     if((where||recipe.duck)&&level>.2)this.mix.duck(at,level)
     return true
   }

@@ -97,6 +97,13 @@ const machinery=[['board',1,0,{kind:'tank'}],['alight',1,0,{kind:'tank'}],['boar
   ['airBrake',1,15],['rampChain',1,25],['rampDown',3,25],['glassDoor',1,4],['glassDoor',.7,4]]
 const reference=[['enemyShot',1,40],['rifle',1,40],['auto'],['shoot'],['throw'],['pierce',2.8,20],['cannon',4,60],['blast',9.65,12],['blast',9.65,40],['blast',17,40],['blast',20,40],['crumple',6,15],['panic',1,20],['horn',1,25]]
 
+// How far a sound stands out from what was there just before it, in dB.
+const rise=(m,t,long,range)=>round(range?m.band(t,t+long,range)-m.band(t-.3,t-.02,range):m.loud(t,t+long)-m.loud(t-.33,t-.01))
+const over=(m,count)=>Array.from({length:count},(_,i)=>rise(m,2.003+i*1.15,.09))
+// Rounds that miss the head of the player by a metre and a half, from 80 m.
+const cracks=Array.from({length:8},(_,i)=>2.62+i*1.61)
+const close=cracks.map(t=>once(t,g=>g.play('rifle',[70,1.5,30],1,null,[-70,.3,39.5])))
+
 // Everything at once, with the player in the middle of it.
 const jet={out:false}
 const station=[14,1.4,66]
@@ -116,8 +123,8 @@ const battle={sim:true,shooter:plaza,aim:[25.5,37.5,31.4],fire:36,seconds:18,eye
     once(6,g=>g.play('petrolBurn',station,6,jet)),
     ...[3,8.3,14].map(t=>once(t,g=>g.play('cannon',[-6,2,40],4))),
     once(11,g=>{jet.out=true;g.play('petrolBlast',station,22);g.play('blast',station,13)}),
-    ...[4,7.4,10.2,12.8].map(t=>once(t,g=>g.play('groan',[4,1,68],1)))].sort((a,b)=>a.at-b.at),
-  probe:m=>({all:m.momentary(1,17.5),guns:m.momentary(2,5),shots:Array.from({length:6},(_,i)=>round(m.peak(2+i*1.15,2.25+i*1.15)-m.peak(1.75+i*1.15,2+i*1.15))),
+    ...close,...[4,7.4,10.2,12.8].map(t=>once(t,g=>g.play('groan',[4,1,68],1)))].sort((a,b)=>a.at-b.at),
+  probe:m=>({all:m.momentary(1,17.5),whole:m.loud(2,16),guns:m.momentary(2,5),shots:over(m,12),cracks:cracks.slice(0,8).map(t=>rise(m,t,.03,[2200,9000])),
     fuel:m.momentary(11,14),peak:m.peak(0,18)})}
 
 export const arsenal={
