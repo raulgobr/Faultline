@@ -7,6 +7,7 @@ import { stepWorld, dropBody } from './solver.js'
 import { LateColliders } from './late-colliders.js'
 import { gatesOf, pierced, slabPieces } from './openings.js'
 import { emptyFrame } from './window-holes.js'
+import {gravity} from './gravity.js'
 import {HARBOR as BOUNDS,CENTRAL,LANDS,OUTER_ROADS,WATER,onLand,limitToLand} from './world.js'
 
 // Metres, seconds and metric tonnes. An impulse of 1 moves a 1 t body by
@@ -17,7 +18,7 @@ const groups=(type,mask=0xffff)=>(type<<16)|mask
 const light=.3
 const box = s => R.ColliderDesc.cuboid(s.x*.5,s.y*.5,s.z*.5)
 export const stepSize=1/60
-export const gravity=9.81
+export {gravity}
 // Surfaces closer than this after a step have been in contact during it.
 const contactGap=.02
 // Metres a second at which light rubble moves aside for the player.
@@ -334,6 +335,8 @@ export class Physics {
   }
   feature(handle,p,face=null) {
     const owner=this.targets.get(handle)
+    // Which container of a column it was, see areas/docks-stacks.js.
+    if(owner?.tiers)owner.touch=p.y
     if(owner?.kind==='bridge'&&owner.role==='deck'&&owner.standing){
       const point=p.clone().sub(owner.p).applyQuaternion(owner.q.clone().invert())
       return {tile:deckCell(owner,point)}
@@ -572,7 +575,8 @@ export class Physics {
     return false
   }
   move(eye,delta){
-    const reach=walkReach+delta.length()
+    // Whoever jumps out of an aircraft may be higher up than anybody can fly.
+    const reach=walkReach+delta.length(),highest=Math.max(232,eye.y)
     this.guides?.near(eye,reach)
     // A new wall across the city is nothing to walk into.
     if(this.dirty||this.late.near(eye,reach))this.sync()
@@ -594,7 +598,7 @@ export class Physics {
     limitToLand(eye,this.harbor?BOUNDS:CENTRAL,1)
     const solid=!this.harbor||onLand(eye.x,eye.z)
     const ground=solid?this.craters?.heightAt(eye.x,eye.z)??0:WATER
-    eye.y=clamp(eye.y,ground+1.67,232)
+    eye.y=clamp(eye.y,ground+1.67,highest)
     return this.walking=standing||solid&&eye.y<=ground+1.68
   }
   // Light rubble in the way of the player gives way, such as the panel that

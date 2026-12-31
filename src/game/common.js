@@ -54,7 +54,8 @@ export const MAT = {
 export function part(x,y,z,w,h,d,color,mat=0,q=ID,shape='box',param=0) {
   return {p:vec(x,y,z), s:vec(w,h,d), q, color, mat, shape, param}
 }
-// The two panes of a corner room share one six-by-six floor address.
+// The two panes of a corner room share one six-by-six floor address. Longer
+// buildings begin again after six bays.
 // The top two bits orient the second view of a corner.
 // Up to 113 buildings fit in 4096 addresses, keeping the packed material
 // integers exact in float32. Beyond that number two buildings share theirs: the
@@ -63,7 +64,7 @@ const ADDRESSES=113
 export function suiteAddress(b,i,j,side=false){
   const corner=(i===0||i===b.nx-1)&&(j===0||j===b.nz-1)
   const turn=!corner?0:!side?1:(i===0)===(j===0)?2:3
-  return 1+(b.index||0)%ADDRESSES*36+i*6+j+4096*turn
+  return 1+(b.index||0)%ADDRESSES*36+i%6*6+j%6+4096*turn
 }
 export function link(a,b,width,color,mat=0,shape='rod') {
   const offset=b.clone().sub(a),center=a.clone().lerp(b,.5)

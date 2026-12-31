@@ -1,4 +1,5 @@
 import {clamp} from './common.js'
+import {gravity} from './gravity.js'
 
 // Sixteen joints held together by lengths. Whoever goes down near the player
 // gets this body: it starts from the pose of the last picture, the muscles
@@ -9,7 +10,7 @@ const N=JOINTS*3
 // Short steps with few passes keep the bones stiff without feeding energy
 // into the knees. Four of them make up one tick of the simulation.
 export const h=1/240
-const PASSES=3,G=9.81*h,LIFT=2*9.81
+const PASSES=3
 // Sinews stop a joint softly. One pass takes back this share of the way that it
 // went too far, and never more than so many metres.
 const EASE=.008,SOFT=.35
@@ -469,6 +470,7 @@ export class Ragdoll{
     // begins. Afterwards it would turn into speed, and the body would bounce.
     this.lengths()
     let given=0,fell=0,rose=0,east=0,south=0
+    const G=gravity*h,LIFT=2*gravity
     for(let i=0,n=0;i<N;i+=3,n++){
       fell+=MASS[n]*v[i+1];east+=MASS[n]*v[i];south+=MASS[n]*v[i+2]
       given+=MASS[n]*(v[i]*v[i]+v[i+1]*v[i+1]+v[i+2]*v[i+2]+LIFT*p[i+1])

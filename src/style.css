@@ -580,10 +580,10 @@ kbd + kbd { margin-left: .3em }
   left: var(--left);
   right: var(--right);
   margin-inline: auto;
-  max-width: calc(var(--box) * var(--slots,9) + var(--slot-gap) * (var(--slots,9) - 1));
+  max-width: calc(var(--box) * var(--slots,10) + var(--slot-gap) * (var(--slots,10) - 1));
   white-space: nowrap;
 }
-#hud #tools { display: grid; grid-template-columns: repeat(var(--slots,9),minmax(0,1fr)); gap: var(--slot-gap) }
+#hud #tools { display: grid; grid-template-columns: repeat(var(--slots,10),minmax(0,1fr)); gap: var(--slot-gap) }
 #tool-caption {
   display: flex;
   align-items: center;
@@ -756,8 +756,8 @@ kbd + kbd { margin-left: .3em }
     --gutter: 5.2vw;
     --edge: 4.65vh;
     --choice-w: max(204px,53vh);
-    --choice-h: max(34px,10.6vh);
-    --choice-gap: max(5px,1.8vh);
+    --choice-h: max(30px,8.7vh);
+    --choice-gap: max(4px,1.4vh);
   }
   .menu { top: 47.5% }
   .brand { width: min(48vw, 79vh); margin-bottom: 5.3vh }

@@ -11,7 +11,11 @@ const float HAZE_REACH=${HAZE_REACH}.;
 // Extinction per metre at the street and scale height, for a low and a high layer.
 vec4 hazeLayers(){
   vec4 day=vec4(.00005,55.,.00016,950.),gold=vec4(.0017,42.,.0003,620.),rain=vec4(.0031,24.,.00095,380.);
-  return mix(mix(day,gold,climate.x),rain,climate.y);
+  vec4 h=mix(mix(day,gold,climate.x),rain,climate.y);
+  if(hour.x<=0.)return h;
+  // Mist hangs low over the streets at night. A storm drives it everywhere.
+  vec4 night=vec4(.0012,24.,.0002,480.),storm=vec4(.0013,48.,.00058,420.);
+  return mix(night,storm,hour.y);
 }
 float hazeAt(float y){
   vec4 h=hazeLayers();
@@ -28,10 +32,22 @@ float hazeDepth(vec3 from,vec3 to){
 }
 float forwardPeak(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(k*sqrt(k))*.25;}
 // Light the haze sends towards the eye: the sky around it, and the sun.
-vec3 hazeSky(vec3 dir){return envSpecular(normalize(vec3(dir.x,max(dir.y*.6,.05),dir.z)),.8);}
+vec3 hazeSky(vec3 dir){return envSpecular(normalize(vec3(dir.x,max(dir.y*.6,.05),dir.z)),.8)*(1.-.4*hour.x*(1.-hour.y))*(1.+4.5*hour.z);}
 vec3 hazeSun(vec3 dir){
   float c=dot(dir,sun);
   return sunColor*sunOn*(.72*forwardPeak(c,.76)+.28*forwardPeak(c,.2))*mix(.8,1.35,climate.x);
+}
+// The lamps of the city light the air above it. Whoever looks at the island from
+// the water or from high up sees a dome of light: a soft cloud of glow whose sum
+// along a straight path has a closed form.
+float errorCurve(float x){return sign(x)*sqrt(1.-exp(-x*x*1.2732));}
+vec3 cityGlow(vec3 from,vec3 to){
+  if(hour.x<=0.)return vec3(0.);
+  const vec3 middle=vec3(0.,20.,-190.),wide=1./vec3(430.,120.,620.);
+  vec3 a=(from-middle)*wide,b=(to-from)*wide;
+  float len=distance(from,to),bb=max(dot(b,b),1e-8),k=sqrt(bb),near=dot(a,b)/k;
+  float sum=exp(near*near-dot(a,a))*.8862*(errorCurve(k+near)-errorCurve(near))/k*len;
+  return vec3(3.2e-5,2.1e-5,1.25e-5)*(sum*hour.x*(1.-.8*hour.y)*hour.w);
 }
 // Radiance after travelling through the air. The volume pass draws the first
 // HAZE_REACH metres in front of the camera itself, with shafts of light, so

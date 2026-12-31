@@ -21,14 +21,28 @@ export function light(time,axis,x,z) {
   return shown(signalPhase(time,axis,x,z))
 }
 
-export function updateSignals(lamps,time) {
+// Where the power is out, a crossing is a four-way stop: everybody halts at the
+// line first. The two streets then still go in turns, in the rhythm of the dead
+// lights, which is what people on foot count on. `gap` is the way to the line.
+const STANDING=.35,AT_LINE=2.3,LOOKS=.7
+export function halting(car,crossing,gap,time){
+  if(car.halted===crossing)return time<car.haltedUntil
+  if(gap<AT_LINE&&car.velocity<STANDING){
+    car.halted=crossing
+    car.haltedUntil=time+LOOKS
+  }
+  return true
+}
+
+// `power` knows which crossings have electricity, null means all of them.
+export function updateSignals(lamps,time,power=null) {
   for(const lamp of lamps) {
     // A standing lamp never moves or turns, so its place in the cycle is fixed.
     if(lamp.beat===undefined){
       const axis=Math.abs(1-2*lamp.q.y*lamp.q.y)>.5 ? 1:0
       lamp.beat=junctionOffset(lamp.p.x,lamp.p.z)+axis*11
     }
-    const state=lamp.active||lamp.pile?-1:shown(wrap(time+lamp.beat))
+    const state=lamp.active||lamp.pile||power&&!power.signalled(lamp.p.x,lamp.p.z)?-1:shown(wrap(time+lamp.beat))
     if(lamp.state===state)continue
     lamp.state=state
     for(const disc of lamp.parts)if(disc.signal||disc.shape==='rod'&&disc.s.x===.26) {
