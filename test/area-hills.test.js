@@ -11,13 +11,7 @@ import {hills} from '../src/game/areas/hills.js'
 // Fernhill, the suburb: what it costs, that everything has its place, and that
 // houses, mast and tower are made of members that carry each other.
 const area=AREAS.find(a=>a.id==='hills')
-const times=[]
-const build=kit=>{
-  const start=performance.now()
-  hills(kit)
-  times.push(performance.now()-start)
-}
-const city=district({areas:[build]})
+const city=district({areas:[hills]})
 // The same shore with nothing but its streets, lamps and lawns.
 const bare=district({areas:[()=>{}]})
 const towers=city.towers.filter(b=>b.area==='hills')
@@ -42,17 +36,15 @@ function plotOf(s,m){
 const plots=[...city.structures.flatMap(s=>s.members.filter(m=>!m.wire).map(m=>plotOf(s,m))),
   ...towers.map(b=>({owner:b,name:b.name,x0:b.x-b.w/2,x1:b.x+b.w/2,z0:b.z-b.d/2,z1:b.z+b.d/2}))]
 
-test('Fernhill keeps to the budget of a district and is built in a moment',t=>{
-  // The first time all models are made, later they are there. Other work on the
-  // machine only ever adds to the time, so the quickest of three counts.
-  district({areas:[build]})
-  district({areas:[build]})
-  const [first,...later]=times
-  t.diagnostic(`first ${first.toFixed(0)} ms, then ${Math.min(...later).toFixed(0)} ms`)
-  assert.ok(Math.min(...later)<120&&first<1500,`the suburb takes ${times.map(v=>v.toFixed(0)).join(', ')} ms`)
-  assert.ok(city.props.length-bare.props.length<=350,`${city.props.length-bare.props.length} props`)
-  assert.ok(city.fixed.length-bare.fixed.length<2000,`${city.fixed.length-bare.fixed.length} parts of the ground`)
-  assert.ok(city.structures.length<=60&&members.length<=650,`${city.structures.length} structures, ${members.length} members`)
+// What the builder makes is what loading costs. Milliseconds would only tell how busy
+// the machine is.
+test('Fernhill keeps to the budget of a district',t=>{
+  const count=lists=>[...new Set(lists)].reduce((sum,list)=>sum+list.length,0),own=city.props.slice(bare.props.length)
+  const made={props:own.length,ground:city.fixed.length-bare.fixed.length,panels:count(members.map(m=>m.parts)),
+    solids:count(members.map(m=>m.hulls)),trimmings:count(own.map(o=>o.parts)),structures:city.structures.length,members:members.length}
+  t.diagnostic(Object.entries(made).map(([name,n])=>`${n} ${name}`).join(', '))
+  for(const [name,most] of [['props',350],['ground',900],['panels',5600],['solids',700],['trimmings',2400],['structures',60],['members',650]])
+    assert.ok(made[name]<=most,`${made[name]} ${name}, at most ${most}`)
   assert.ok(towers.length<=16&&towers.reduce((sum,b)=>sum+b.nx*b.nz*b.levels,0)<=900)
   assert.ok(named('House').length+towers.filter(b=>b.name==='House').length>=40,'about forty houses')
 })
@@ -122,4 +114,17 @@ test('the signs of Fernhill can be read and its places have names',()=>{
   const places=city.places.filter(p=>p.area==='hills')
   assert.ok(['Fernhill church','Fernhill shops','Fernhill school','Water tower','Television mast'].every(name=>places.some(p=>p.name===name)))
   assert.ok(places.filter(p=>p.kind==='crowd').length>=3)
+})
+test('no parked car stands in a house, a tree or on a street',()=>{
+  const cars=city.yards.flatMap(y=>y.customers).map(({p,turn,kind})=>{
+    const along=Math.abs(Math.sin(turn))>.5,w=along?2.3:.95,d=along?.95:2.3
+    return {name:`${kind} at ${p.x.toFixed(0)},${p.z.toFixed(0)}`,x0:p.x-w,x1:p.x+w,z0:p.z-d,z1:p.z+d}
+  })
+  const solid=[...city.structures.flatMap(s=>s.members.filter(m=>!m.wire&&!/roof/i.test(m.id)).map(m=>plotOf(s,m))),
+    ...towers.map(b=>({name:b.name,x0:b.x-b.w/2,x1:b.x+b.w/2,z0:b.z-b.d/2,z1:b.z+b.d/2})),
+    ...city.props.map(o=>({name:o.kind,x0:o.p.x-.3,x1:o.p.x+.3,z0:o.p.z-.3,z1:o.p.z+.3})),...roads.map(r=>({name:'street',...r}))]
+  const hits=cars.flatMap(c=>solid.filter(b=>touches(c,b)).map(b=>`${c.name}: ${b.name}`))
+  assert.equal(hits.length,0,hits.slice(0,6).join(' | '))
+  assert.ok(cars.length>=20&&cars.length<=30,cars.length+' cars')
+  for(let i=0;i<cars.length;i++)for(let j=0;j<i;j++)assert.ok(!touches(cars[i],cars[j]),`${cars[i].name} and ${cars[j].name}`)
 })

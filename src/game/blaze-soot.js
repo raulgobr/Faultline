@@ -12,6 +12,8 @@ export const PLACE=LEVELS-1,REACH=2048
 const STEP=5 // smaller changes than this wait
 export const PLACES=16 // buildings whose pillars and floors are black as well
 
+// Walls of more than six bays begin again, as their addresses do.
+const bayOf=({i,j})=>i%6*6+j%6
 export const lotOf=b=>Math.floor((suiteAddress(b,0,0)%4096-1)/BAYS)
 
 export class Soot{
@@ -54,17 +56,21 @@ export class Soot{
   }
   at(lot,f,bay){return ((Math.floor(lot/ROW)*LEVELS+f)*WIDTH+lot%ROW*BAYS+bay)*2}
   mark(b,f,tile,heat,soot){
-    const lot=lotOf(b),n=this.at(lot,f,tile.i*6+tile.j),{data}=this
+    const lot=lotOf(b),n=this.at(lot,f,bayOf(tile)),{data}=this
     const h=Math.round(heat*255),s=Math.max(data[n+1],Math.round(soot*255))
     if(Math.abs(h-data[n])<STEP&&h&&s-data[n+1]<STEP&&s<255)return
     if(h===data[n]&&s===data[n+1])return
     data[n]=h
     data[n+1]=s
+    // The wall ends here, and with it the soot, not one bay before.
+    const {i,j}=tile
+    if(i===b.nx-1&&i<5)data[n+13]=s
+    if(j===b.nz-1&&j<5)data[n+3]=s
     this.touch(lot)
   }
   burnt(b,f,tile){
     const lot=lotOf(b)
-    return this.owner[lot]===b?this.data[this.at(lot,f,tile.i*6+tile.j)+1]/255:0
+    return this.owner[lot]===b?this.data[this.at(lot,f,bayOf(tile))+1]/255:0
   }
   // No bay of this building glows any more.
   cool(b){

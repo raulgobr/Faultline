@@ -57,7 +57,8 @@ const CLAPBOARD=.19               // tonnes a metre of wall one storey high
 const wallMass=(w,h)=>CLAPBOARD*w*h/2.75*.55
 const roofMass=(w,l)=>.024*w*l
 // A light panel gives way to one good hit.
-const weak=mass=>22+30*Math.sqrt(mass)
+// A bolt in the living room takes the walls on both sides of it.
+const weak=mass=>30+10*Math.sqrt(mass)
 // Nailed boards: they come apart at the first landing and break where they hit.
 const timber=(id,parts,mass,hulls,on,more)=>member(id,parts,mass,hulls,on,{hp:weak(mass),joint:.3,brittle:true,...more})
 

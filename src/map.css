@@ -74,6 +74,7 @@
   .map-regions button:hover,.map-bridges button:hover,.map-zoom button:hover,.destination-type button:hover{background:#233e51;color:white}
   #map-place:hover,#map-close:hover{border-color:var(--amber)}
 }
+@media (min-width:1121px) and (max-width:1560px){.map-bridges em{display:none}}
 /* Wide windows: the districts and the bridges stand beside the map. */
 @media (min-width:1121px) and (min-height:560px){
   .map-frame{--side:min(52vw,calc(100dvh - 3.4rem));--list:clamp(8.6rem,11vw,12.4rem);
@@ -84,7 +85,7 @@
   .map-regions button{flex:0 1 2.9em;min-height:0;justify-content:flex-start;padding:0 .95em}
   .map-regions button:is(:nth-child(1),:nth-child(4),:nth-child(7),:nth-child(10)){margin-bottom:.45em}
   .map-bridges{grid-template-columns:minmax(0,1fr);gap:.3em}
-  .map-bridges button{flex-direction:row;justify-content:space-between;padding:0 .95em;height:2.5em;min-height:0;font-size:.88em}
+  .map-bridges button{flex-direction:row;justify-content:space-between;padding:0 .95em;height:2.5em;min-height:0;font-size:.88em;white-space:nowrap}
 }
 #island-grid{position:relative;width:100%;min-width:0;aspect-ratio:1;border:1px solid #a2d0e858;box-shadow:0 10px 40px #0308114f}
 #island{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none}

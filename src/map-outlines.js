@@ -67,61 +67,73 @@ const surfaces={[M.ROAD]:'#20303d',[M.PAVING]:'#3a5061',[M.CONCRETE]:'#425868',[
   [M.WATER]:'#123a50'}
 const tintOf=(a,share)=>surfaces[a.mat]??tone(a.color,a.mat===M.MARK?.62:share)
 
+// What the map needs of the parts of a city takes a while to work out, so it is
+// done land by land and bit by bit, see settle().
 const onNewShore=p=>Math.abs(p.x)>CENTRAL.right+60||p.z>CENTRAL.bottom+60||p.z<NORTH.top
-const upwards=(a,b)=>a.top-b.top
-export function groundOf(city,plots){
+export function sortParts(city,plots){
   for(const a of city.fixed??[]){
     if(a.sector!==undefined||a.mat===M.FAR||a.mat===M.WATER||a.s.x*a.s.z<SMALL&&a.s.y*Math.max(a.s.x,a.s.z)<SMALL||!onNewShore(a.p))continue
-    const plot=plots.get(landAt(a.p.x,a.p.z))
-    if(!plot)continue
-    const o=outline(a)
-    if(o.top<LOW||o.w*o.d<SMALL||o.size<THIN)continue
-    o.tint=tintOf(a,.5)
-    plot.ground.push(o)
+    plots.get(landAt(a.p.x,a.p.z))?.raw.push(a)
   }
-  for(const plot of plots.values())plot.ground.sort(upwards)
+  // Containers, boats on trestles, sheds: loose things as large as a car.
+  for(const a of city.props??[])
+    if(a.kind!=='tree'&&a.s.x*a.s.z>=LARGE&&onNewShore(a.p))plots.get(landAt(a.p.x,a.p.z))?.raw.push(a)
 }
-
-// Containers, boats on trestles, sheds: loose things as large as a car.
-const LARGE=5
-export function propsOf(city,plots){
-  for(const a of city.props??[]){
-    if(a.kind==='tree'||a.s.x*a.s.z<LARGE||!onNewShore(a.p))continue
-    const plot=plots.get(landAt(a.p.x,a.p.z))
-    if(!plot)continue
-    let largest=a.parts?.[0]
-    for(const b of a.parts??[])if(b.s.x*b.s.y*b.s.z>largest.s.x*largest.s.y*largest.s.z)largest=b
-    const o=outline(a)
-    o.tint=tone(largest?.color??0x8899a0,.6)
-    plot.goods.push(o)
-  }
-}
-
-// Cranes, tanks, chimneys, tracks. Their members lie in the frame of the
-// structure. A member that has fallen leaves the map.
-export function steelOf(city,structures,plots){
+// Cranes, tanks, chimneys, tracks: `list` are the live ones, `defs` as built.
+export function sortSteel(defs,list,plots){
   const live=new Map()
-  for(const s of structures?.list??[])live.set(s.def??s,s)
-  for(const def of new Set([...city.structures??[],...live.keys()])){
-    const plot=plots.get(landAt(def.x,def.z))
-    if(!plot||!def.members)continue
-    const {x,z,yaw=0}=def,cos=Math.cos(yaw),sin=Math.sin(yaw),outlines=[]
-    for(const [n,m] of def.members.entries()){
-      const own=[]
-      for(const a of m.parts??[]){
-        const o=outline(a)
-        if(o.size<THIN||o.w*o.d<.8)continue
-        o.member=n
-        o.tint=tone(a.color,.72)
-        own.push(o)
-      }
-      own.sort((a,b)=>b.w*b.d-a.w*a.d)
-      outlines.push(...own.slice(0,MEMBER))
+  for(const s of list)live.set(s.def??s,s)
+  for(const def of new Set([...defs,...live.keys()]))
+    if(def.members)plots.get(landAt(def.x,def.z))?.raw.push({def,live:live.get(def)})
+}
+
+const LARGE=5
+const upwards=(a,b)=>a.top-b.top
+function ground(plot,a){
+  const o=outline(a)
+  if(o.top<LOW||o.w*o.d<SMALL||o.size<THIN)return
+  o.tint=tintOf(a,.5)
+  plot.ground.push(o)
+}
+function goods(plot,a){
+  let largest=a.parts?.[0]
+  for(const b of a.parts??[])if(b.s.x*b.s.y*b.s.z>largest.s.x*largest.s.y*largest.s.z)largest=b
+  const o=outline(a)
+  o.tint=tone(largest?.color??0x8899a0,.6)
+  plot.goods.push(o)
+}
+// The members lie in the frame of the structure. One that has fallen leaves the map.
+function steel(plot,{def,live}){
+  const {x,z,yaw=0}=def,cos=Math.cos(yaw),sin=Math.sin(yaw),outlines=[]
+  for(const [n,m] of def.members.entries()){
+    const own=[]
+    for(const a of m.parts??[]){
+      // Struts are too thin to be seen, however they lie.
+      const {x:w,y:h,z:d}=a.s,most=Math.max(w,h,d),least=Math.min(w,h,d),middle=w+h+d-most-least
+      if(middle<THIN||most*middle<1)continue
+      const o=outline(a)
+      if(o.size<THIN||o.w*o.d<.8)continue
+      o.member=n
+      o.tint=tone(a.color,.72)
+      own.push(o)
     }
-    const s=live.get(def)
-    for(const o of outlines)turn(o,x,z,cos,sin)
-    plot.steel.push({def,live:s,outlines:outlines.sort(upwards),standing:n=>stands(s,n)})
+    own.sort((a,b)=>b.w*b.d-a.w*a.d)
+    outlines.push(...own.slice(0,MEMBER))
   }
+  for(const o of outlines)turn(o,x,z,cos,sin)
+  plot.steel.push({def,live,outlines:outlines.sort(upwards)})
+}
+// Works on the parts of a land until `ends` on the clock. True when all is done.
+export function settle(plot,ends=Infinity){
+  const {raw}=plot
+  if(!raw.length)return true
+  for(let n=1;raw.length;n++){
+    const a=raw.pop()
+    a.def?steel(plot,a):a.kind?goods(plot,a):ground(plot,a)
+    if((a.def||n%24===0)&&performance.now()>=ends&&raw.length)return false
+  }
+  plot.ground.sort(upwards)
+  return true
 }
 export const stands=(s,n)=>{
   const m=s?.members?.[n]
