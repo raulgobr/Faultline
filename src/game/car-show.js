@@ -46,7 +46,10 @@ const STOP=0xff4924
 // The tyre, the rim and the spokes of each wheel.
 function partsOf(obj,wheels){
   const rolling=obj.full.filter(a=>a.rolling)
-  for(const a of wheels)a.parts=rolling.filter(b=>b.p.x*a.x>0&&Math.abs(b.p.z-a.z)<.3)
+  for(const a of wheels){
+    a.parts=rolling.filter(b=>b.p.x*a.x>0&&Math.abs(b.p.z-a.z)<.3)
+    a.tyre=a.parts.find(b=>b.mat===M.TIRE)
+  }
 }
 function lampsOf(u){
   return u.full.filter(a=>a.mat===M.GLOW&&a.p.z>u.s.z*.42&&!u.strobes.some(s=>s.a===a)&&(a.color>>16&255)>2*(a.color>>8&255))
@@ -59,7 +62,9 @@ export function moveWheels(arena,obj,dt,rest=false){
   if(!obj.vehicle)return moveUnit(arena,obj,dt,rest)
   if(!tyres.wheels[0].parts)partsOf(obj,tyres.wheels)
   for(const a of tyres.wheels){
-    const by=(rest?0:clamp(a.press,-TRAVEL,TRAVEL))-a.shown
+    // Shot through, see car-pellets.js. That corner sinks, and its wheel does not.
+    if(a.tyre?.burst&&!a.flat)a.flat=a.r-a.tyre.s.x*.5
+    const by=(rest?0:clamp(a.press,-TRAVEL,TRAVEL)+a.flat)-a.shown
     if(Math.abs(by)<.002&&!rest)continue
     a.shown+=by
     for(const b of a.parts)b.p.y+=by

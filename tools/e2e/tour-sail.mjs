@@ -70,7 +70,7 @@ export async function ship(stage){
   stage.need(big&&grey,'no ships at a quay')
   // 4200 tonnes gather way slowly.
   const helm=await board(stage,big),wheel=new Wheel(stage)
-  await wheel.to([helm.p[0]+helm.forward[0]*150,0,helm.p[2]+26],{near:20,seconds:16,boost:true,patience:9000})
+  await wheel.to([helm.p[0]+helm.forward[0]*150,0,helm.p[2]+26],{near:20,seconds:16,boost:true,patience:9})
   stage.check(wheel.metres>=8,'sailed '+Math.round(wheel.metres)+' m, '+(wheel.fastest*3.6).toFixed(0)+' km/h after 16 s')
   await stage.shoot('freighter')
   await goAshore(stage)

@@ -10,8 +10,12 @@ await Physics.ready()
 
 const HP={tank:240,apc:160,patrol:75}
 
-// Puts the hull down somewhere else, at rest.
-export function place({arena,player,tank},x,z,yaw){
+const clear=(arena,x,z,r)=>{for(const car of [...arena.cars])if(Math.hypot(car.p.x-x,car.p.z-z)<r)arena.remove(car)}
+
+// Puts the hull down somewhere else, at rest. In a run without traffic nobody
+// stands there: which car would be in the way changes with every new street.
+export function place({arena,player,tank,traffic},x,z,yaw){
+  if(!traffic)clear(arena,x,z,60)
   tank.p.set(x,tank.s.y*.5+.35,z)
   tank.q.copy(rot(0,yaw))
   tank.body.setTranslation(tank.p,true)
@@ -29,7 +33,7 @@ export function tankRun(t,{x=0,z=0,yaw=0,kind='tank',traffic=false}={}){
   const events=[],arena=new Arena('free',(name,p,size,dir,obj)=>{events.push({name,p,size,obj})}),player=new Player()
   t.after(()=>arena.dispose())
   const response=arena.response=new Response(arena,player)
-  if(!traffic)for(const car of [...arena.cars])if(Math.hypot(car.p.x-x,car.p.z-z)<120)arena.remove(car)
+  if(!traffic)clear(arena,x,z,120)
   const keys=new Set(),input={held:k=>keys.has(k),stickX:0,stickY:0,consumeFire:()=>keys.has('Fire')}
   const put=(kind,x,z,yaw,more)=>{
     const u=buildUnit(kind),hp=HP[kind]
@@ -43,7 +47,7 @@ export function tankRun(t,{x=0,z=0,yaw=0,kind='tank',traffic=false}={}){
   arena.activate(tank)
   arena.garage=[{kind,name:'Battle tank',p:tank.p,obj:tank}]
   const run={
-    arena,player,response,tank,keys,input,events,put,
+    arena,player,response,tank,keys,input,events,put,traffic,
     // On foot at `out` metres from the side of the hull.
     beside(out=1.2,side=1){
       player.eye.set(side*(tank.s.x*.5+out),.4,0).applyQuaternion(tank.q).add(tank.p)
