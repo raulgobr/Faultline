@@ -61,6 +61,17 @@ test('words of marks stay off the crosshair, off the panels and off each other',
   assert.ok(plates.every((a,i)=>plates.every((b,j)=>i===j||!hits(a,b))))
 })
 
+test('a mark moves above the crosshair instead of covering it',()=>{
+  const {draw,rings}=stage()
+  // Straight under it, a little below, and well beside it.
+  for(const [x,y,moved] of [[0,10,true],[.2,9.4,true],[2,10,false]]){
+    assert.deepEqual(draw(collectMarks(systems([vec(x,y,-20),'1']))),['1'])
+    const [{x:cx,y:cy,r}]=rings
+    assert.ok(cy+r<H/2-18||Math.abs(cx-W/2)-r>18,'the ring at '+[cx,cy])
+    assert.equal(Math.abs(cx-W/2)<40,moved)
+  }
+})
+
 test('the number of a charge stands on its spot only, and ten marks are enough',()=>{
   const {draw,rings}=stage()
   assert.deepEqual(draw(collectMarks(systems([vec(3,10,-20),'1'],[vec(4,10,20),'2']))),['1'])

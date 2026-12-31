@@ -138,12 +138,12 @@ When a vehicle is shot to pieces, you are thrown clear.
 | --- | --- | --- |
 | Move | W and S forward and back, A and D sideways | W more speed, S less speed and brake, A and D roll |
 | Steer | Mouse turns the nose | Mouse |
-| Up and down | Space and C | Space lifts off once you are fast enough |
+| Up and down | Space and C | Space takes off from 225 km/h |
 | Faster | Shift | Shift |
-| Left click | Rockets | Cannon, and a missile once a target is locked |
+| Left click | Rockets | Cannon, and a missile once the enemy in the crosshair is locked |
 | E | Nose gun | Bombs |
-| Flares against missiles | F | C |
-| Lock a target | Hold X | Hold X |
+| Flares against missiles | F | F |
+| Aim at the most dangerous enemy | Hold X | Hold X |
 | Get out, also in the air | Z | Z |
 
 | Gamepad | |
