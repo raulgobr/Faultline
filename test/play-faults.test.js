@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-simd-compat'
 import {Arena} from '../src/game/arena.js'
-import {vec} from '../src/game/common.js'
+import {ID,UP,vec} from '../src/game/common.js'
+import {swallow} from '../src/game/burial.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {Player} from '../src/game/player.js'
 import {closeSystems,createSystems} from '../src/game/systems.js'
@@ -56,4 +57,58 @@ test('a bearing goes down with its girder as a whole, whatever has hit it before
   assert.ok(!find('g4').standing,'the girder still stands without its column')
   assert.equal(left(4),0,'a piece of it hangs in the air')
   assert.ok(find('g12').standing&&left(12)===1,'one that nobody has touched came down')
+})
+
+// Seen on 31 Dec 2026: after a tornado the drivers that ran into what it had left
+// in the streets went up in flames, and the player got points and police for it.
+test('a driver who runs into what a storm has left there is not the doing of the player',async t=>{
+  await Physics.ready()
+  const arena=new Arena('free',()=>{})
+  t.after(()=>arena.dispose())
+  // Not one that an explosion further up has touched.
+  const fresh=()=>arena.cars.find(c=>!c.active&&!c.damage&&c.unpaid===undefined&&c.kind==='car')
+  const wreck=unpaid=>{
+    const car=fresh()
+    arena.activate(car)
+    return Object.assign(car,{unpaid,beforeV:vec(),beforeW:vec()})
+  }
+  const heap=unpaid=>({kind:'ruin',p:vec(),q:ID,s:vec(8,2,8),latest:{chain:{unpaid}}})
+  // Who pays for a car that runs into `other`: still in its lane, or already
+  // released to the solver because its driver has seen it too late?
+  const paid=(other,released,mark)=>{
+    const car=fresh(),way=vec(0,0,-1).applyQuaternion(car.q),v=way.clone().multiplyScalar(17)
+    car.velocity=17
+    if(mark!==undefined)car.unpaid=mark
+    if(released){
+      arena.activate(car)
+      Object.assign(car,{beforeV:v,beforeW:vec()})
+    }
+    arena.resolve(car,other,{point:car.p.clone().addScaledVector(way,2.2),normal:way.clone().negate(),impulse:0})
+    assert.ok(car.damage>.1,'a real crash')
+    const before=arena.score.counts.traffic
+    arena.wreck(car)
+    return arena.score.counts.traffic>before
+  }
+  for(const released of [false,true]){
+    const how=released?'released':'in his lane'
+    assert.equal(paid(heap(true),released),false,how+', rubble of the storm')
+    assert.equal(paid(wreck(true),released),false,how+', a car that the storm dropped')
+    assert.equal(paid(heap(false),released),true,how+', rubble of the player')
+    assert.equal(paid(wreck(false),released),true,how+', a car that the player threw')
+    assert.equal(paid(wreck(undefined),released),true,how+', a car that nobody touched')
+  }
+  assert.equal(paid(wreck(true),true,false),true,'what the player has set going stays his')
+  // While it rages, drivers who flee from it also hit what always stood there.
+  arena.disasters={upsets:true}
+  assert.equal(paid(wreck(undefined),true),false,'in the storm')
+  assert.equal(paid(wreck(true),true,false),true,'in the storm, but the player shot it')
+  const lost=fresh(),{counts}=arena.score,before=counts.traffic
+  arena.activate(lost)
+  swallow(arena,lost)
+  assert.equal(counts.traffic,before,'under the rubble')
+  const shot=fresh()
+  arena.activate(shot)
+  arena.damageVehicle(shot,shot.p.clone(),UP,.5)
+  arena.wreck(shot)
+  assert.equal(counts.traffic,before+1,'shot in the middle of it')
 })
