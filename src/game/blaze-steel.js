@@ -1,5 +1,5 @@
 import {breakTile} from './structure.js'
-import {vec} from './common.js'
+import {MAT,vec} from './common.js'
 import {blame} from './score.js'
 import {OUT,BURN} from './blaze-fire.js'
 
@@ -46,12 +46,28 @@ export function weakestStorey(b){
 const GROANS=.34,CAVES=.2
 const at=vec()
 
+// In place the shader blackens what stands in a burnt bay, see charParts() in
+// facade-fire.js. Pieces that fall take the colour along instead.
+const darker=(c,k)=>(((c>>16&255)*k)<<16)+(((c>>8&255)*k)<<8)+((c&255)*k|0)
+function blacken(tile,soot){
+  if(tile.charred||soot<.3)return
+  tile.charred=true
+  const k=1-.85*soot
+  for(const part of tile.parts)if(part.mat<MAT.FACADE||part.mat>=MAT.ROOF)part.color=darker(part.color,k)
+  tile.slab.color=darker(tile.slab.color,k)
+}
+function blackenAll(blaze,b){
+  for(const row of b.rows)for(const tile of row.tiles)if(tile.alive)blacken(tile,blaze.soot.burnt(b,row.f,tile))
+}
+
 // About once a second for every building.
 export function inspect(blaze,fire,seconds){
   const {arena}=blaze,{b}=fire
+  fire.doomed=false
   if(b.failure||b.front)return
   const {f,margin}=weakestStorey(b)
   if(f<0||margin<-GROANS)return
+  fire.doomed=margin>-CAVES&&margin<0
   if(margin>=0){
     giveWay(blaze,fire,f)
     return
@@ -89,7 +105,9 @@ function cave(blaze,fire,f,count){
   const {arena}=blaze,{b}=fire,row=b.rows[f],tiles=[]
   for(let i=0;i<count;i++){
     const tile=tired(fire,f)
-    if(tile&&breakTile(row,tile))tiles.push(tile)
+    if(!tile)break
+    blacken(tile,blaze.soot.burnt(b,row.f,tile))
+    if(breakTile(row,tile))tiles.push(tile)
   }
   if(!tiles.length)return false
   const p=tiles[0].p.clone()
@@ -102,6 +120,7 @@ function cave(blaze,fire,f,count){
 // Bays break until the frame takes note. That is nearly always the first time.
 function giveWay(blaze,fire,f){
   const {arena}=blaze,{b}=fire
+  blackenAll(blaze,b)
   arena.emit('steelBreak',at.set(b.x,b.base+(f+.5)*4,b.z).clone(),8,null,b)
   for(let i=0;i<4&&!b.failure;i++)if(!cave(blaze,fire,f,2))return
 }

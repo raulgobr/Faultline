@@ -1,4 +1,4 @@
-import {TONIC,STEPS,deep,theme,memories,chords,starts,blows} from './audio-music-theme.js'
+import {TONIC,STEPS,deep,theme,murmur,dresses,chords,starts,blows} from './audio-music-theme.js'
 
 // What each player of the score does in one bar. A part reads the plan of the
 // section and writes notes into the bar:
@@ -30,31 +30,33 @@ export function vary(b,groove,wild=1){
   return out
 }
 
-// Two or three held notes far below everything. The upper ones follow the
-// chord, and the tonic never moves.
+// Held notes far below everything. The middle one follows the chord, and the
+// tonic never moves.
 export function drone(b){
-  const {chord}=b,near=chord.tones.map(n=>within(n,4)).filter(n=>n<11).sort((x,y)=>Math.abs(x-7)-Math.abs(y-7))[0]??7
+  const {chord}=b,ground=deep(b.s.shift),near=chord.tones.map(n=>within(n-b.s.shift,4)).filter(n=>n<11).sort((x,y)=>Math.abs(x-7)-Math.abs(y-7))[0]??7
   // It comes and goes like a distant plant over the water.
   const tide=.62+.38*Math.sin(b.index*.53+1.1*Math.sin(b.index*.19))
-  put(b,'drone','drone',0,STEPS,TONIC,.9*tide,{hold:true})
-  put(b,'drone','drone',0,STEPS,TONIC+near,.5*tide,{hold:true})
-  put(b,'drone','drone',0,STEPS,TONIC+12,.4*(1.24-tide),{hold:true})
+  put(b,'drone','drone',0,STEPS,ground,.9*tide,{hold:true})
+  put(b,'drone','drone',0,STEPS,ground+near,.5*tide,{hold:true})
+  put(b,'drone','drone',0,STEPS,ground+12,.4*(1.24-tide),{hold:true})
 }
-// The theme, half forgotten. Bars without a note belong to it.
+// A single voice. The bars without a note belong to it as well.
 export function bells(b){
-  const {s,i,chord,chance}=b
+  const {s,i,chord,chance,told}=b
   if(!s.speaks[i%s.speaks.length])return
-  let best=null,score=-1
-  for(let n=0;n<4;n++){
-    const line=chance.pick(memories),fits=line.filter(([,p])=>has(chord,p)).length/line.length+chance()*.4
-    if(line!==s.said&&fits>score){score=fits;best=line}
+  let line,key
+  for(let tries=0;tries<9;tries++){
+    line=murmur(chance,chord)
+    key=line.join()
+    if(!told.includes(key))break
   }
-  s.said=best
-  const up=chance.odds(.3)?36:24,shift=chance.pick([0,0,1,2,4])
-  best.forEach(([at,n],k)=>{
+  told.push(key)
+  if(told.length>24)told.shift()
+  const up=chance.odds(.3)?36:24,late=chance.pick([0,0,1,2])
+  line.forEach(([at,n],k)=>{
     const p=TONIC+up+n
-    put(b,'bells','bell',at+shift+loose(b,.12),6,p,(k?.62:.85)*touch(b),{pan:chance.span(-.5,.5)})
-    if(chance.odds(.18))put(b,'bells','bell',at+shift+2,5,p+12,.25,{pan:chance.span(-.8,.8)})
+    put(b,'bells','bell',at+late+loose(b,.12),6,p,(k?.62:.85)*touch(b),{pan:chance.span(-.5,.5)})
+    if(chance.odds(.18))put(b,'bells','bell',at+late+2,5,p+12,.25,{pan:chance.span(-.8,.8)})
   })
 }
 // Something large and metal moves at the other end of the harbour.
@@ -193,8 +195,7 @@ export function melody(b){
     if(s.wide)put(b,'lead','horn',at+.05,length*.96,p-12,level*.8,{pan:.15,open:.5})
   }
   if(s.tune){
-    const bar=theme[i%8]
-    for(const [at,length,n] of bar.line)say(at,length,TONIC+12+n,at?.85:1)
+    for(const [at,length,n] of dresses[s.dress](theme[i%8].line))say(at,length,TONIC+12+s.shift+n,at?.85:1)
     return
   }
   if(!s.answers||i%4!==s.answers||chance.odds(.3))return
@@ -205,7 +206,7 @@ export function melody(b){
 export function choir(b){
   const {s,i}=b
   if(s.tune&&s.sings){
-    for(const [at,length,n] of theme[i%8].line)put(b,'choir','choir',at,length+.4,TONIC+24+n,.95,{pan:0})
+    for(const [at,length,n] of theme[i%8].line)put(b,'choir','choir',at,length+.4,TONIC+24+s.shift+n,.95,{pan:0})
     put(b,'choir','choir',0,STEPS,within(b.chord.tones[2]+TONIC,TONIC+17),.6,{hold:true,pan:.4})
     return
   }
@@ -237,8 +238,8 @@ export function joints(b){
   if(level>=2&&b.last&&s.rises)put(b,s.rises==='swell'?'low':'metal',s.rises,s.rises==='swell'?6:0,s.rises==='swell'?10:16,TONIC+24,.6,{pan:0})
   if(i!==0)return
   if(b.arrives){
-    b.notes.push({sound:'crash',at:0,length:8,pitch:.4,level:.5+.07*level,pan:0},{sound:'boom',at:0,length:4,pitch:.1,level:1,pan:0})
-    for(const n of [0,7,12])b.notes.push({sound:'brass',at:0,length:9,pitch:TONIC+n,level:.45+.05*level,open:.5,pan:0})
+    b.notes.push({sound:'crash',at:0,length:8,pitch:.4,level:.3+.1*level,pan:0},{sound:'boom',at:0,length:4,pitch:.1,level:.5+.08*level,pan:0})
+    for(const n of [0,7,12])b.notes.push({sound:'brass',at:0,length:9,pitch:deep(b.chord.root)+n,level:.25+.08*level,open:.5,pan:0})
   }else if(level>2&&chance.odds(.65))put(b,'low','crash',0,8,chance(),.55,{pan:.1})
 }
 // While a tower comes down the drums roll and the horns lean in.
@@ -257,27 +258,35 @@ const chordAt=(notes,at,length,name,level,major=false)=>{
     notes.push({sound:'brass',at,length,pitch:p,level:level*share,open:.62,pan:(p%5-2)*.14})
 }
 // Short pieces for a single moment. They come on the next beat, over whatever
-// is being played.
+// is being played, and return their length.
+export const LONGEST=24
 export const cues={
   won(notes,chance){
     chordAt(notes,0,3,'VI',.8)
     chordAt(notes,4,3,'VII',.85)
-    chordAt(notes,8,19,'i',1,true)
-    for(const [at,p] of [[0,22],[4,24],[8,26]])notes.push({sound:'horn',at,length:at<8?3.4:18,pitch:TONIC+p,level:.8,open:.7,pan:-.1})
+    chordAt(notes,8,15,'i',1,true)
+    for(const [at,p] of [[0,20],[4,22],[8,24]])notes.push({sound:'horn',at,length:at<8?3.4:14,pitch:TONIC+p,level:.8,open:.7,pan:-.1})
     for(let k=0;k<8;k++)notes.push({sound:'drum',at:k,length:2,pitch:.7-.06*k,level:.3+.06*k,pan:.4-.1*k})
     for(const [at,level] of [[0,.6],[4,.7],[8,1]])notes.push({sound:'boom',at,length:3,pitch:.4,level,pan:0})
     notes.push({sound:'crash',at:8,length:10,pitch:.7,level:.8,pan:0})
     for(const [k,n] of [0,4,7,12,16].entries())notes.push({sound:'bell',at:9+k*chance.pick([1,1.5]),length:8,pitch:TONIC+36+n,level:.4,pan:-.6+.3*k})
-    return 28
+    return LONGEST
   },
   lost(notes){
     chordAt(notes,0,4.5,'i',.85)
     chordAt(notes,5,4.5,'vi',.8)
-    chordAt(notes,10,18,'V-',.9)
-    notes.push({sound:'brass',at:10,length:19,pitch:TONIC,level:1,open:.4,pan:0},{sound:'thin',at:4,length:22,pitch:TONIC+37,level:.6,pan:.3})
+    chordAt(notes,10,13,'V-',.9)
+    notes.push({sound:'brass',at:10,length:14,pitch:TONIC,level:1,open:.4,pan:0},{sound:'thin',at:4,length:19,pitch:TONIC+37,level:.6,pan:.3})
     for(const [at,level] of [[0,.8],[5,.7],[10,1]])notes.push({sound:'boom',at,length:3,pitch:.1,level,pan:0},{sound:'drum',at,length:3,pitch:.1,level:level*.8,pan:.2})
-    for(const [at,n] of [[12,6],[15,5],[18,3],[22,1]])notes.push({sound:'bell',at,length:8,pitch:TONIC+24+n,level:.5,pan:.3})
-    return 28
+    for(const [at,n] of [[12,6],[14,5],[17,3],[21,1]])notes.push({sound:'bell',at,length:8,pitch:TONIC+24+n,level:.5,pan:.3})
+    return LONGEST
+  },
+  // The armor of the player gives way, and he is out of it for a moment.
+  down(notes){
+    for(const [n,level] of [[0,1],[1,.6],[12,.5]])notes.push({sound:'brass',at:0,length:9,pitch:TONIC+n,level,open:.3,slow:true,growl:.8,pan:0})
+    notes.push({sound:'crash',at:0,length:8,pitch:0,level:.8,pan:0},{sound:'boom',at:0,length:4,pitch:.1,level:1,pan:0})
+    for(const [at,level] of [[8,.9],[11,.6]])notes.push({sound:'beat',at,length:2,pitch:.5,level,pan:0})
+    return STEPS
   },
   // A tower goes down in full view.
   fall(notes,chance){

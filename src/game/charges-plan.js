@@ -10,7 +10,9 @@ import {breakTile,weakestJoint} from './structure.js'
 const BITE=1.4,MOST=.8
 
 export function cutRow(b,row,tile){
-  const {strength}=tile
+  // What counts is how strong the member was built. If a charge next door has
+  // weakened it before, one more charge must not do less than without that one.
+  const built=tile.sound??tile.strength
   if(!breakTile(row,tile))return
   let sum=0
   for(let i=tile.i-1;i<=tile.i+1;i++)for(let j=tile.j-1;j<=tile.j+1;j++){
@@ -18,10 +20,11 @@ export function cutRow(b,row,tile){
     if(n)sum+=n.strength
   }
   if(!sum)return
-  const part=Math.min(MOST,BITE*strength*strength/sum)
+  const part=Math.min(MOST,BITE*built*built/sum)
   for(let i=tile.i-1;i<=tile.i+1;i++)for(let j=tile.j-1;j<=tile.j+1;j++){
     const n=bay(b,row,i,j)
     if(!n)continue
+    n.sound??=n.strength
     row.load-=n.strength*part
     n.strength*=1-part
     // What it can carry was worked out if something has fallen on it before.
@@ -76,8 +79,9 @@ const NAMES=['east','south-east','south','south-west','west','north-west','north
 // North is -z. With less than this share of its lean, see collapse.js, a house
 // comes straight down.
 const LEVEL=.25
+export const isLevel=(house,joint)=>joint.eccentricity*8/house.w<LEVEL
 export function heading({house,joint}){
   if(!joint)return null
-  if(joint.eccentricity*8/house.w<LEVEL)return 'straight down'
+  if(isLevel(house,joint))return 'straight down'
   return NAMES[Math.round(Math.atan2(joint.dir.z,joint.dir.x)/(Math.PI/4)+8)%8]
 }

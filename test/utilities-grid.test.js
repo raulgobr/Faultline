@@ -42,15 +42,17 @@ test('a substation that loses one of its transformers darkens a quarter for good
   assert.ok(!power.lit(-28,-28),'the quarter came back on its own')
 })
 
-test('the whole city goes dark when its power station comes down',()=>{
-  const station={feeds:'city',x:616,z:-300,rows:Array(6).fill(0)},{arena,power,count}=scene({towers:[station]})
-  const run=()=>{arena.time+=1;power.step()}
+test('the whole city goes dark when the halls of its power station come down',()=>{
+  const hall=z=>({area:'power',place:'Turbine hall',x:534,z,rows:Array(5).fill(0)}),halls=[hall(-470),hall(-436),hall(-400)]
+  const {arena,power,count}=scene({towers:halls}),run=()=>{arena.time+=1;power.step()}
+  const [station]=power.sources
+  assert.ok(power.sources.length===1&&station.kind==='station'&&station.alive&&Math.abs(station.p.x-534)<1)
   run()
-  station.rows.length=4;run()
-  assert.ok(power.lit(28,28),'a hole in the roof is enough')
-  station.rows.length=2;run()
+  halls[0].rows.length=0;run()
+  assert.ok(power.lit(28,28)&&station.alive,'one of three halls is enough')
+  halls[1].rows.length=1;run()
   const dark=power.cells.reduce((n,c)=>n+!c,0)
-  assert.ok(dark>64*64*.9&&dark<64*64,'no generator has started')
+  assert.ok(!station.alive&&dark>64*64*.9&&dark<64*64,'no generator has started')
   run();run()
   assert.equal(count('powerDown'),1)
   assert.equal(count('transformerBlow'),1)

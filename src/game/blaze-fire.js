@@ -23,15 +23,18 @@ export class Fire{
     this.near=[]                        // buildings that it can jump to
     this.b=null
     this.count=0
+    this.top=-1                         // the highest window that burns
   }
   begin(b,unpaid,chain,rng){
     const {floors}=design(b),cells=Math.min(b.rows.length,LEVELS)*b.nx*b.nz
     this.b=b
     this.N=b.nx*b.nz
     this.count=0
+    this.top=-1
     this.age=this.idle=0
     this.saved=0                        // bays that the hoses have put out
     this.dry=false                      // there is no water nearby
+    this.doomed=false                   // it will not stand much longer
     this.unpaid=unpaid
     this.chain=chain
     // Old houses have timber floors. They burn through in half the time.

@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Score,SECTION} from '../src/game/audio-music-score.js'
 import {BAR,STEPS,TONIC,theme,deep} from '../src/game/audio-music-theme.js'
+import {LONGEST} from '../src/game/audio-music-parts.js'
 import {sounds} from '../src/game/audio-music-tones.js'
 
 const DRUMS=['boom','drum','snare','brush','crash'],HELD=['drone','long','thin','choir']
@@ -67,15 +68,28 @@ test('nothing comes back within two minutes',()=>{
     // The theme may come back in other clothes, the other chords may not.
     const rows=list.filter(b=>b.i===0).map(b=>list.slice(b.index,b.index+SECTION).map(a=>a.chord).join(' ')).filter(r=>r!==theme.map(a=>a.chord).join(' '))
     assert.equal(new Set(rows).size,rows.length,rows.join(' / '))
+    // Nor does the lonely voice of a quiet city tell anything twice.
+    const said=list.map(b=>b.notes.filter(n=>n.sound==='bell').map(n=>n.pitch).join()).filter(a=>a.includes(','))
+    assert.ok(said.length-new Set(said).size<=1,'star '+level+': '+said.length)
   }
 })
 test('the seventh star has a theme, complete and in its own order',()=>{
-  const bars=write({level:7},SECTION*3),sung=bars.filter(b=>b.chord===theme[b.i].chord&&b.notes.some(n=>n.sound==='horn'))
-  assert.ok(sung.length>=SECTION)
-  for(const bar of sung){
-    const high=bar.notes.filter(n=>n.sound==='horn'&&n.pitch>=TONIC+12).sort((a,b)=>a.at-b.at)
-    assert.deepEqual(high.slice(0,theme[bar.i].line.length).map(n=>n.pitch-TONIC-12),theme[bar.i].line.map(([,,n])=>n))
+  const bars=write({level:7},SECTION*9),row=theme.map(a=>a.chord).join()
+  const starts=bars.filter(b=>b.i===0&&bars.slice(b.index,b.index+SECTION).map(a=>a.chord).join()===row).map(b=>b.index)
+  assert.ok(starts.length>=5&&starts[0]===0)
+  const keys=[]
+  for(const start of starts){
+    const part=bars.slice(start,start+SECTION),base=TONIC+12+part[0].shift
+    keys.push(part[0].shift+':'+part.map(b=>b.notes.filter(n=>n.sound==='horn').length))
+    for(const bar of part){
+      // Whatever ornaments there are, the notes of the theme come in turn.
+      const {line}=theme[bar.i]
+      let k=0
+      for(const n of bar.notes)if(n.sound==='horn'&&k<line.length&&n.pitch-base===line[k][2])k++
+      assert.equal(k,line.length,'bar '+bar.i)
+    }
   }
+  for(let i=1;i<keys.length;i++)assert.notEqual(keys[i],keys[i-1])
 })
 test('the bass never leaves its octave, and leaves the deepest notes to the blasts',()=>{
   for(let n=-12;n<24;n++)assert.ok(deep(n)>=TONIC-2&&deep(n)<TONIC+10)
@@ -105,9 +119,9 @@ test('a collapse stirs the band, wounds show as a heart and the night is thinner
 })
 test('cues are short, and an unknown one is nothing',()=>{
   const s=new Score(4)
-  for(const kind of ['won','lost','fall']){
+  for(const kind of ['won','lost','fall','down']){
     const {notes,steps}=s.cue(kind)
-    assert.ok(notes.length>8&&steps<=32&&notes.every(n=>n.at<steps&&sounds[n.sound]))
+    assert.ok(notes.length>5&&steps<=LONGEST&&notes.every(n=>n.at<steps&&sounds[n.sound]))
   }
   assert.equal(s.cue('nonsense'),null)
 })

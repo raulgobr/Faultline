@@ -118,8 +118,8 @@ function brickHall(kit,x,z,{name,first,last,start}){
   const roof=[...gable(b,{rise:4,color:0x55585a}),...gableWall(b,-1,{rise:4,color:tone,stepped:true})]
   if(last)roof.push(...gableWall(b,1,{rise:4,color:tone,stepped:true}))
   // The name of the firm, painted on a board above the eaves.
-  roof.push(part(0,b.top+1.1,-b.d*.5+.1,17,1.9,.24,0x27343b,M.METAL),kit.sign(name,0,b.top+1.1,-b.d*.5-.03,Math.min(15.6,name.length*1.35),1.35,IVORY,rot(0,Math.PI)),
-    ...[-7.5,0,7.5].map(d=>part(d,b.top+.7,-b.d*.5+.7,.12,1.6,.12,DARK,M.METAL,rot(-.6))))
+  roof.push(part(0,b.top+1.75,-b.d*.5+.1,17,1.9,.24,0x27343b,M.METAL),kit.sign(name,0,b.top+1.78,-b.d*.5-.03,Math.min(15.6,name.length*1.35),1.35,IVORY,rot(0,Math.PI)),
+    ...[-7.5,0,7.5].map(d=>part(d,b.top+1,-b.d*.5+.7,.12,2.1,.12,DARK,M.METAL,rot(-.5))))
   b.crown.push(...placed(roof,vec(b.x,0,b.z)))
   return b
 }
@@ -186,7 +186,7 @@ function customsHouse(kit){
   // A hipped roof around the tower, and the name in stone on two sides.
   const roof=[...clockTower(kit,b)]
   for(const s of [-1,1]){
-    const board=(q,reach)=>placed([part(0,b.top+.95,reach-.2,16.4,1.9,.44,CREAM,M.CONCRETE),kit.sign('CUSTOMS HOUSE',0,b.top+.98,reach+.03,14.2,1.15,0x3a2b20)],vec(),q)
+    const board=(q,reach)=>placed([part(0,b.top+1.3,reach-.2,16.4,2.6,.44,CREAM,M.CONCRETE),kit.sign('CUSTOMS HOUSE',0,b.top+1.72,reach+.03,14.2,1.15,0x3a2b20)],vec(),q)
     roof.push(...board(rot(0,s>0?0:Math.PI),b.d*.5))
     if(s>0)roof.push(...board(rot(0,TAU/4),b.w*.5))
     for(const d of [-1,1])roof.push(part(s*(b.w*.5-3.2),b.top+1.7,d*(b.d*.5-3.4),1.1,3.4,1.9,BRICK,M.BRICK),part(s*(b.w*.5-3.2),b.top+3.5,d*(b.d*.5-3.4),1.3,.2,2.1,CREAM,M.CONCRETE))
