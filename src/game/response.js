@@ -22,7 +22,7 @@ import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response
 // same tower add only newly lost floors. An arcade combo never changes this.
 const severity={
   tower:125,floors:3,bridge:160,traffic:14,tanker:42,patrol:38,apc:65,engine:35,tank:93,helicopter:80,fighter:120,boat:55,
-  truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:90,aircraft:95,
+  truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:45,aircraft:95,
   civilian:9,officer:17,trooper:17,firefighter:13,medic:13
 }
 const ratings=[0,1,205,430,745,1130,1650]
