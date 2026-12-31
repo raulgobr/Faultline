@@ -212,8 +212,9 @@ export async function ambulance(stage){
   },null,200)
   const sent=await step('called',14,()=>true)
   if(!stage.check(sent,'an ambulance is on its way at zero stars'))return
-  const [first]=(await stage.ask(()=>__tour.firsts)).filter(u=>u.kind==='ambulance')
-  stage.check(Math.abs(first.p[0])>236||Math.abs(first.p[2])>236,'it comes in from outside the city','first seen at '+first.p.map(Math.round))
+  // The probe writes that down with the next picture.
+  const first=await stage.until(Boolean,3,'',()=>__tour.firsts.find(u=>u.kind==='ambulance')??null)
+  stage.check(first&&(Math.abs(first.p[0])>236||Math.abs(first.p[2])>236),'it comes in from outside the city','first seen at '+(first?.p.map(Math.round)??'no place'))
   // The free road takes 18 seconds, a way round something that blocks it up to a
   // minute.
   const there=await step('there',75,u=>u.stopped),now=await stage.ask(ambulanceNow)
