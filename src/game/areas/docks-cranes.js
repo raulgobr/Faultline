@@ -6,7 +6,7 @@ import {ID,MAT as M,TAU,link,part,placed,rot,vec} from '../common.js'
 import {BOX,container} from './docks-stacks.js'
 import {RAILS,TOP,cranes,portals,yard} from './docks-plan.js'
 
-const RED=0xa94a30,PALE=0xb7b2a4,OCHRE=0xb98a2f,DARK=0x3a4246,STEEL=0x8b8f8d,LAMP=0xffb35c
+const RED=0x8a4434,PALE=0xaeaa9d,OCHRE=0xa57f35,DARK=0x3a4246,STEEL=0x8b8f8d,LAMP=0xffb35c
 const onSide=rot(TAU/4),axle=rot(0,0,TAU/4)
 const box=(x,y,z,w,h,d,color,mat=M.METAL,q=ID,shape='box')=>part(x,y,z,w,h,d,color,mat,q,shape)
 const beam=(a,b,width,color=RED)=>link(vec(...a),vec(...b),width,color,M.METAL,'box')
@@ -57,8 +57,10 @@ function girder(kit,n){
   }
   for(const x of [-43,-34,-17,-9])parts.push(box(x,deck+.9,0,.8,.8,5.6,RED))
   // The name of the port, in letters that are read from the bridge.
-  const sign=[kit.sign('IRONSIDE',-14,deck+.42,3.9,15.4,1.9,0xd8d2c2),kit.sign('IRONSIDE',-14,deck+.42,-3.9,15.4,1.9,0xd8d2c2,rot(0,Math.PI)),
-    kit.sign(String(n+1),-44.1,deck+.5,0,2,2.2,0xd8d2c2,rot(0,-TAU/4))]
+  const sign=[]
+  for(const s of [-1,1])sign.push(box(-14,deck+1.3,s*5.16,17,2.3,.12,0x2b3b42),
+    kit.sign('IRONSIDE',-14,deck+1.32,s*5.24,14.6,1.75,0xd8d2c2,s<0?rot(0,Math.PI):ID))
+  sign.push(kit.sign(String(n+1),-44.1,deck+.5,0,2,2.2,0xd8d2c2,rot(0,-TAU/4)))
   return member('girder',['seaN','seaS','landN','landS'],150,2600,[...parts,...sign],hulls,{needs:3})
 }
 // Two trussed beams on a hinge above the edge of the quay.

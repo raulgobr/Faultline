@@ -14,7 +14,7 @@ vec2 ribs(float x,float pitch,float px){
 float rustBloom(vec2 at,float lot,float seam,float px){
   float cloud=grain3(vec3(at*vec2(.8,1.3),lot*57.)).x,run=grain3(vec3(at.x*6.5,at.y*.55,lot*91.)).x;
   float flake=mix(.5,grain3(vec3(at*31.,lot*13.)).x,resolved(.04,px));
-  return smoothstep(.62,.80,cloud*.62+run*.30+seam*.16+(flake-.5)*.30+lot*.07);
+  return smoothstep(.62,.80,cloud*.62+run*.30+seam*.16+(flake-.5)*.42+lot*.07);
 }
 void cargoBox(inout Surface s,float lot){
   float px=pixelSize();
@@ -38,11 +38,11 @@ void cargoBox(inout Surface s,float lot){
     // Two leaves on hinges, each with two locking bars and their handles.
     float gap=1.-smoothstep(.010,.010+px,abs(at.x)),bar=9.;
     for(int i=0;i<2;i++)bar=min(bar,abs(abs(at.x)-(i==0?.30:.86)));
-    float rod=(1.-smoothstep(.022,.022+px,bar))*step(rim.y,span.y)*(1.-frame);
-    float grip=(1.-smoothstep(.03,.03+px,abs(at.y+.32)))*step(abs(abs(at.x)-.58),.30);
+    float rod=(1.-smoothstep(.017,.017+px,bar))*(1.-frame);
+    float grip=(1.-smoothstep(.016,.016+px,abs(at.y+.34)))*step(abs(abs(at.x)-.47),.17);
     float swage=1.-smoothstep(.02,.02+px,abs(abs(at.y)-.52));
     s.albedo*=1.-.35*swage*(1.-rod);
-    s.albedo=mix(s.albedo,vec3(.36,.36,.34),max(rod,grip)*.8);
+    s.albedo=mix(s.albedo,base*.5+vec3(.10),max(rod,grip)*.75);
     s.albedo*=1.-.85*gap*(1.-frame);
     seam=max(seam,.6*(1.-smoothstep(.02,.22,bar)));
   }
