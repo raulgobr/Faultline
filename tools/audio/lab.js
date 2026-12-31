@@ -87,6 +87,7 @@ async function render(name,{volume=1,seed=10987,detail=2,without=[]}={}){
 
   // Finish the synthesis that the game spreads over the frames of its menu.
   audio.paint?.()
+  audio.later?.complete(audio.ctx,audio.bank)
   for(const texture of without)delete audio.bank[texture]
 
   let cost=0,busy=0
