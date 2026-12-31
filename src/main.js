@@ -209,7 +209,7 @@ function changeScreen(next) {
 
 function openPage(id){
   pause()
-  ui.openPage?.(id,{arena,player,career,ui,close:resume})
+  ui.openPage?.(id,{arena,player,career,ui,close:resume,restart:()=>start(mode)})
 }
 function pause() {
   if(screen==='playing')changeScreen('pause')
