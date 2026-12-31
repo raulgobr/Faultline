@@ -26,7 +26,7 @@ import {shotdents,shotwalls} from './shotgun-walls.mjs'
 import {mask,heat} from './mask.mjs'
 import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
-import {fly,flyjet} from './fly.mjs'
+import {fly,flyfield,flyjet} from './fly.mjs'
 import {landing,sinking} from './landing.mjs'
 import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
@@ -162,9 +162,9 @@ export const groups={
   land,horizon,airport,airportFire,
   crowdNight,
   crowdTour,
+  fly,flyfield,flyjet,
   docks,
   areaPower,areaPowerNear,powerFall,powerArc,powerLine,
-  fly,flyjet,
   oldtown,
   fighter,
   strike,
