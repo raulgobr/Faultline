@@ -218,7 +218,7 @@ function changeScreen(next) {
 function openPage(id){
   const menu=screen!=='playing'
   pause()
-  ui.openPage(id,{arena,player,career,ui,menu,close:resume,play})
+  ui.openPage(id,{arena,player,career,ui,menu,close:resume,play,restart:()=>start(mode)})
 }
 // Goes on with this city, or with a new one from the title page.
 async function play(then){

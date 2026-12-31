@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {district} from '../src/game/district.js'
+import {district,makeTower} from '../src/game/district.js'
 import {floorPlan} from '../src/game/floor-plan.js'
-import {H,MAT as M,vec} from '../src/game/common.js'
+import {H,MAT as M,PITCH,seeded,vec} from '../src/game/common.js'
 import {ROOM} from '../src/game/room-kinds.js'
 import {furnishStorey,styleOf} from '../src/game/furnish.js'
 import {APERTURES,LAMPS,roomLight,lampPower,glazing} from '../src/game/room-light.js'
@@ -95,9 +95,15 @@ function reach(b,f,solids){
   }
   return p=>grid[at(p.x,p.z)]===2
 }
+// Houses of two bays and long halls, as the new districts have them.
+const others=[[2,2],[2,3],[3,3],[4,4],[2,5],[4,5],[3,9],[5,8]].flatMap(([m,n],k)=>[undefined,'housing'].map((use,i)=>{
+  const b=makeTower(.5*PITCH,.5*PITCH,i?n:m,i?m:n,3,k%6,seeded(k*2+i+3),k*2+i)
+  b.use=use
+  return b
+}))
 test('nine tenths of a metre stay free at every door, and every room can be reached from the stairs',()=>{
   let doors=0
-  for(const {b,f} of storeys(10)){
+  for(const {b,f} of [...storeys(10),...others.flatMap(b=>[0,1,2].map(f=>({b,f})))]){
     const {solids,rooms}=furnish(b,f),reached=reach(b,f,solids),boxes=solids.map(boxOf)
     for(const r of rooms)for(const {p,dir,width,open,street} of r.doors){
       const name=`tower ${b.index} storey ${f}: door of ${r.use} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`,half=Math.min(.9,width)/2
