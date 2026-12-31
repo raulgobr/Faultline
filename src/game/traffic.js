@@ -283,7 +283,7 @@ export function crumple(car,where,normal,amount) {
 export function detachPanels(car) {
   const parts=car.full.filter(a=>a.loose)
   const detailed=car.parts===car.full
-  car.full=car.full.filter(a=>!a.loose)
+  car.full=car.full.filter(a=>!a.loose&&!a.on?.loose)
   // The distant meshes are drawn with every panel closed. Keep the close
   // model of a torn body, so nothing grows back as the player walks away.
   car.bodyParts=[...car.bodyParts.filter(a=>!a.loose),...car.full.filter(a=>a.frame&&!car.bodyParts.includes(a))]
