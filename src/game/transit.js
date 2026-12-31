@@ -1,23 +1,26 @@
 import {EDGE,quat,vec} from './common.js'
-import {NORTH} from './world.js'
+import {landAt} from './world.js'
 import {end as DECK_END} from './harbor.js'
 import {course,distance,flows,streetTarget} from './corridor.js'
 import {legAt,paceLimit} from './route-legs.js'
 import {TRACKS} from './street-graph.js'
 import {seekAnotherWay} from './arrivals.js'
+import {crossings} from './street-net.js'
 
 // What a unit does on the long part of its way that it does not do in its last
 // street: hurry, cross a bridge, stop before a gap and look for another way.
+// The land is flat, and so are the dams. The roads to the tunnels lie a little
+// higher.
 const PIER=.042
 const point={x:0,z:0,fx:0,fz:0,scale:1}
 const X=vec(1),tilt=quat()
 
+const outward=(x,z)=>Math.max(Math.abs(x),Math.abs(z))
 function bridgeAt(arena,x,z){
-  const side=Math.abs(x)>EDGE,k=side?x<0?1:3:0
-  if(side?Math.abs(x)>DECK_END:z>-EDGE||z<-DECK_END)return null
-  return arena.bridges?.find(b=>b.k===k)??null
+  const d=outward(x,z),k=Math.abs(x)>Math.abs(z)?x<0?1:3:z<0?0:2
+  return d<EDGE||d>DECK_END?null:arena.bridges?.find(b=>b.k===k)??null
 }
-const inland=(x,z,margin)=>Math.abs(x)<=EDGE-margin&&z>=margin-EDGE||z<=NORTH.bottom-margin&&z>=NORTH.top+margin
+const inland=(x,z,margin)=>!!landAt(x,z,margin)
 function heightAt(arena,x,z){
   if(inland(x,z,0))return 0
   const bridge=bridgeAt(arena,x,z)
@@ -46,7 +49,7 @@ export function ride(arena,u,r){
   r.lifted=true
   const fx=-2*u.q.y*u.q.w,fz=2*u.q.y*u.q.y-1,axle=u.s.z*.31
   const bridge=bridgeAt(arena,x,z)
-  if(breaking(bridge,Math.max(Math.abs(x),bridge?.k===0?Math.abs(z):0),u.s.z*.5+.1))return false
+  if(breaking(bridge,outward(x,z),u.s.z*.5+.1))return false
   const front=heightAt(arena,x+fx*axle,z+fz*axle),rear=heightAt(arena,x-fx*axle,z-fz*axle)
   if(front===null||rear===null||Math.abs(front-rear)>.8)return false
   u.p.y=u.s.y*.5+.035+(front+rear)*.5
@@ -61,7 +64,7 @@ function gapOn(r,{bridge,from,to},side=0){
     const p=course(r,d,point),{fx,fz}=p
     p.x-=fz*side
     p.z+=fx*side
-    if(bridge.surfaceAt(p,width)===null||breaking(bridge,Math.abs(bridge.k===0?p.z:p.x),3))return d
+    if(bridge.surfaceAt(p,width)===null||breaking(bridge,Math.abs(crossings[bridge.k].axis?p.x:p.z),3))return d
   }
   return Infinity
 }
@@ -140,7 +143,7 @@ export function reconsider(arena,u){
   // where it stands.
   const pinned=!!r.skid&&r.waiting>PINNED
   const stuck=!pinned&&(r.waiting>(r.block&&flows(r.block)?QUEUED:PATIENCE)||cut&&u.speed<.5)
-  const target=goal(arena,u),moved=pinned||distance(streetTarget(target),r.target)>MOVED&&r.travel<r.lead-20
+  const target=goal(arena,u),moved=pinned||distance(streetTarget(target,arena.areas),r.target)>MOVED&&r.travel<r.lead-20
   if(!stuck&&!moved)return false
   arena.planned=time
   if(!seekAnotherWay(arena,u,target,stuck))return false

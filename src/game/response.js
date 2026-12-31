@@ -557,7 +557,7 @@ export class Response {
     tendGarage(this.arena,this.player)
     // Use the same accessible shore as the road planner for retirement.
     // Search, sight and weapons still use the real offshore coordinates.
-    const groundTarget=streetTarget(this.lastKnown)
+    const groundTarget=streetTarget(this.lastKnown,this.arena.areas)
     for(let i=this.units.length-1;i>=0;i--){
       const u=this.units[i]
       if(u.hp<=0||!u.body){this.units.splice(i,1);continue}
