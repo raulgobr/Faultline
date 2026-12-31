@@ -128,3 +128,18 @@ test('a fault inside a disaster does not leave the city without a score',()=>{
   assert.equal(arena.unpaid,false)
   assert.deepEqual(DISASTERS,['quake','tornado','flood'])
 })
+
+test('people still flee for a while after a disaster, and what breaks then is its doing too',()=>{
+  for(const paid of [false,true]){
+    const {disasters,run}=emptyCity()
+    assert.equal(disasters.upsets,false)
+    disasters.start('tornado',{paid})
+    run(1)
+    assert.equal(disasters.upsets,!paid,'while it rages')
+    disasters.stop()
+    run(10)
+    assert.equal(disasters.upsets,!paid,'ten seconds later')
+    run(20)
+    assert.equal(disasters.upsets,false,'half a minute later')
+  }
+})

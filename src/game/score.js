@@ -16,6 +16,15 @@ export function blame(arena,unpaid,work){
   arena.unpaid=!!(before||unpaid)
   try{return work()}finally{arena.unpaid=before}
 }
+// Whether nobody is to blame that `fast` runs into `slow`. As long as nobody has
+// touched a thing, its `unpaid` is undefined. A driver who sees the other thing
+// too late is the doing of whoever left that there, and rubble belongs to the
+// last house that fell on the heap. While a disaster rages the rest is its doing.
+export function nobodys(arena,fast,slow){
+  if(fast.unpaid)return true
+  if(fast.active&&fast.unpaid===false||fast===arena.physics.driven)return false
+  return !!(slow.unpaid??slow.latest?.chain?.unpaid??arena.disasters?.upsets)
+}
 const personnel={patrol:'officer',apc:'trooper',engine:'firefighter',truck:'trooper',ambulance:'medic',civilian:'civilian'}
 
 export class Score {

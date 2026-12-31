@@ -5,7 +5,7 @@ import {Craters} from './craters.js'
 import {Mounting,isGround,LOOSE} from './mounting.js'
 import { district } from './district.js'
 import { Physics, gravity, halfExtent, massOf } from './physics.js'
-import { Score, blame } from './score.js'
+import { Score, blame, nobodys } from './score.js'
 import { GuidedCars } from './guided-cars.js'
 import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, TrafficGrid, crashSeverity } from './traffic.js'
@@ -356,10 +356,8 @@ export class Arena {
     if(a===this.held || b===this.held)return ram(this,a,b,hit)
     // What a responder's shell broke loose is not the player's doing either,
     // unless the player sends something into it.
-    // A driver who runs into something is nobody's doing but that of whoever
-    // left it there.
     const [fast,slow]=pace(a)>=pace(b)?[a,b]:[b,a]
-    if((fast.unpaid||!fast.active&&slow.unpaid||this.flood?.carries(fast))&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+    if((nobodys(this,fast,slow)||this.flood?.carries(fast))&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
       return blame(this,true,()=>this.resolve(a,b,hit))
     }
     if(a.active&&!a.body||b.active&&!b.body)return

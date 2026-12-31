@@ -13,6 +13,7 @@ import {Tornado} from './tornado.js'
 //                        how hard it blows or shakes from 0 to 1, and where
 //   stop()               ends it at once, and the aftershocks with it
 const FIRST=[45,80],PAUSE=[150,260]     // seconds until the city is struck again
+const FLIGHT=25                         // seconds after it in which people still flee
 const makers={
   quake:(arena,player,o)=>new Quake(arena,player,o),
   tornado:(arena,player,o)=>new Tornado(arena,player,o),
@@ -43,7 +44,7 @@ class Wave{
 
 export class Disasters{
   constructor(arena,player){
-    Object.assign(this,{name:'disasters',arena,player,active:null,run:null,paid:false,due:Infinity,last:null,shocks:null})
+    Object.assign(this,{name:'disasters',arena,player,active:null,run:null,paid:false,due:Infinity,last:null,shocks:null,calmAt:0})
   }
   start(kind,options={}){
     const {arena,player}=this
@@ -91,9 +92,13 @@ export class Disasters{
     if(run.shocks)this.shocks={times:run.shocks,paid:this.paid}
   }
   finish(){
+    if(!this.paid)this.calmAt=this.arena.time+FLIGHT
     this.run=this.active=null
     this.due=Infinity
   }
+  // Whether something that nobody has touched, and that breaks now, is the doing
+  // of a disaster without points. See nobodys() in score.js.
+  get upsets(){return this.run?!this.paid:this.arena.time<this.calmAt}
   // Between two disasters: the earth settles after a quake, and in a city
   // that is meant to suffer the next one follows after a few minutes.
   wait(){
