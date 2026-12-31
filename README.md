@@ -33,7 +33,7 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 - Photographed skies and surfaces with soft shadows and reflections. Press **G** to change the lighting.
 - Emergency crews with a job to do, and sound that depends on distance and weight.
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.10.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.10.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
 
 ## First flight
 
@@ -43,7 +43,7 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 4. **Compare two meteor strikes.** Press **Space** to rise, then **4**. Aim at the metal crown of a building and follow the lead meteor's marker. After cooldown, aim at a clear stretch of road. The roof sheds damaged parts while the street develops a crater you can enter. Hold **Space** to fly out.
 5. **Take a tank.** Two stand on the plaza right below the start. Or press **M**, click a blue square and reappear beside it. Press **Z** to get in. **W** and **S** drive, **A** and **D** steer, and the gun fires where you look. **E** works the machine gun. **Z** lets you out.
 6. **Ram a bridge with a ship.** The container ship lies at the south quay and is on the map as well. Press **Z** to take the helm, sail round the west corner of the island and head for West Harbor Bridge at full speed. The deck is only two metres above the water, so nothing fits under it and something has to give. Ships need time to turn, so line up early. **Space** sounds the horn.
-7. **Walk up a building.** Go up to a front door and it slides open. Take the stairs, look around the rooms and step out onto the roof. The building can still come down with you in it.
+7. **Walk up a building.** Go up to a front door and it slides open. Take the stairs, look around the rooms and step out onto the roof. When the building comes down with you in it, it carries you along and lets you out on the rubble.
 8. **Blow up a petrol station.** The yellow marks on the map show them. Shoot a pump from a distance. The cars at the pumps go up as well.
 9. **Put on the mask.** Bring a tower down, stay in the dust and press **N**.
 10. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
@@ -242,7 +242,7 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `src/graphics.js` owns the canvas and the WebGL context, loads the pictures, and switches to the CPU renderer when WebGL is missing or lost.
 - `src/faults.js` skips a frame that throws an error, and ends the run only when errors keep coming.
 - `src/capture.js` saves screenshots as PNG files, with or without the HUD.
-- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` has the prompts and the panel for vehicles, `src/help.js` the page with all controls, `src/guide.js` decides when a hint is due, and `src/map-marks.js` draws the marks of the map and its legend.
+- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` has the prompts and the panel for vehicles, `src/hud-room.js` knows where the words of the HUD are, `src/help.js` has the page with all controls, `src/guide.js` decides when a hint is due, and `src/map-marks.js` draws the marks of the map and its legend.
 - `src/assets/people.bin` and `people.json` hold the models of the people.
 - `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
 - `src/game/` holds the simulation and the rules. Its files are grouped by name:

@@ -1,6 +1,7 @@
 import './style.css'
 import './map.css'
-import {createUI,texts} from './ui.js'
+import {createUI} from './ui.js'
+import {texts} from './hud-room.js'
 import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
