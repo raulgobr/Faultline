@@ -7,7 +7,8 @@ import {ROOM,finish} from './room-kinds.js'
 
 export const RISERS=12, RISE=H/(2*RISERS), GOING=.29, FLIGHT=1.26
 export const HEAD=2.5          // clear height of the house over the stairs
-const RUN=(RISERS-1)*GOING, RAIL=.95, SLAB=.2, SHELL=.16
+const RAIL=.95, SLAB=.2, SHELL=.16
+const SHORT=5, TIGHT=1         // a well shorter than this gets landings of one metre
 const tread=0xa8a49b, soffit=0xe2ded4, steel=0x2c3234, grip=0x7a5234, plaster=0xb9b4a9, trim=0xd6d2c8
 const LIGHT=[1,.86,.68]
 
@@ -19,7 +20,10 @@ export class Well{
     const {along}=core
     this.length=along.x?core.w:core.d
     this.width=along.x?core.d:core.w
-    this.landing=(this.length-RUN)/2
+    // In the end bay of a small house the treads are a little shorter.
+    this.going=this.length<SHORT?(this.length-2*TIGHT)/(RISERS-1):GOING
+    this.run=(RISERS-1)*this.going
+    this.landing=(this.length-this.run)/2
     this.yaw=Math.atan2(along.x,along.z)
   }
   point(u,v,y){
@@ -51,12 +55,12 @@ export class Well{
 // The flights between the floor at height y and the next one. `closed` fills
 // the corner below the second flight, where nothing leads further down.
 export function flights(well,y,closed=false){
-  const {length:L,width:W,landing:A}=well,B=A+RUN,mid=y+H/2,W2=W-FLIGHT
+  const {length:L,width:W,landing:A,going}=well,B=A+well.run,mid=y+H/2,W2=W-FLIGHT
   const parts=[],solids=[]
   for(let n=1;n<RISERS;n++){
-    const u=A+(n-1)*GOING,back=B-(n-1)*GOING
-    parts.push(well.lined(ROOM.RAW,tread,u-.02,u+GOING,0,FLIGHT,y+n*RISE-RISE-.03,y+n*RISE),
-      well.lined(ROOM.RAW,tread,back+.02,back-GOING,W2,W,mid+n*RISE-RISE-.03,mid+n*RISE))
+    const u=A+(n-1)*going,back=B-(n-1)*going
+    parts.push(well.lined(ROOM.RAW,tread,u-.02,u+going,0,FLIGHT,y+n*RISE-RISE-.03,y+n*RISE),
+      well.lined(ROOM.RAW,tread,back+.02,back-going,W2,W,mid+n*RISE-RISE-.03,mid+n*RISE))
   }
   // The edges of the floor above are cased, all around the opening.
   const under=y+H-.29,over=y+H-.004
@@ -65,7 +69,7 @@ export function flights(well,y,closed=false){
     well.lined(ROOM.RAW,tread,B,L,0,W,mid-SLAB,mid),
     well.slope(A,y,B,mid-RISE,0,FLIGHT,.12,.03,soffit),
     well.slope(B,mid,A,y+H-RISE,W2,W,.12,.03,soffit))
-  solids.push(well.slope(A-GOING,y,B,mid,0,FLIGHT,SLAB),well.slope(B+GOING,mid,A,y+H,W2,W,SLAB),
+  solids.push(well.slope(A-going,y,B,mid,0,FLIGHT,SLAB),well.slope(B+going,mid,A,y+H,W2,W,SLAB),
     well.box(B,L,0,W,mid-SLAB,mid))
   // Both railings stand in the gap between the flights.
   for(const [v,u0,y0,u1,y1] of [[FLIGHT+.03,A-.06,y+RISE-.035,B,mid],[W2-.03,B+.06,mid+RISE-.035,A,y+H]]){

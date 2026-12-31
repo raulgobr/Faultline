@@ -112,7 +112,7 @@ void facadeStreet(inout Surface s,Site a){
       vec4 own=SHOP_BARS[int(cell)];
       st=vec2(withoutBar(withoutBar(st.x,own.xy),own.zw),withoutBar(mix(.065,.97,st.y),vec2(.826,.874)));
     }
-    float power=a.damage>.5||a.released?.05:1.;
+    float power=a.damage>.5||a.released?.05:mix(.008,1.,mains(w.xz-N.xz*3.))*mix(1.,.6,nightTime());
     vec3 inside=(shop?atlas(stores,cell,st,level)*1.05:atlas(interiors,cell,st,level)*1.35)*power;
     inside+=streetShade()*.035*exp(-deep*.8);
     vec2 pane=vec2(floor(q*4.)+number*4.,a.level),bow=(hash22(pane+.7)-.5)*.007;

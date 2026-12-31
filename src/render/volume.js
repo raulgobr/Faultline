@@ -38,7 +38,7 @@ export class Volume{
   }
   // The strongest lights near the camera or the cloud shine inside the dust.
   lamps(frame){
-    const {place,power,count=0}=this.renderer.lights,best=[],e=frame.eye
+    const {place,power,info}=this.renderer.lights,count=info?.[2]??0,best=[],e=frame.eye
     for(let i=0;i<count;i++){
       const o=i*4,d=(place[o]-e.x)**2+(place[o+1]-e.y)**2+(place[o+2]-e.z)**2
       best.push([(power[o]+power[o+1]+power[o+2])*place[o+3]/(d+900),o])

@@ -4,11 +4,16 @@
 // list. Light 0 is the strongest and matches flashes[0], whose shadow atlas
 // it owns. `fx.flashes` keeps the four signed powers of the game rules.
 const MAX=32,FLOATS=8
+// Beams have a list of their own, twelve floats each: x, y, z, reach, r, g, b,
+// how far the air shows the cone, the way it points and the cosine of its half
+// angle. The strongest come first.
+export const BEAM=12,BEAMS=12
 export const OWNS_SHADOW=1
 // Linear colours by temperature, a little less saturated than a pure
 // radiator because soot and hot gas are never at one temperature.
 const FLAME=[1,.42,.115],HOTTER=[1,.62,.3],VIOLET=[.42,.26,1],BLUE=[.35,.8,1],SPARK=[1,.55,.2],RED=[1,.16,.03]
-export const hue={FLAME,HOTTER,VIOLET,BLUE,SPARK,RED}
+const WHITE=[.88,.95,1],LAMP=[1,.9,.72]
+export const hue={FLAME,HOTTER,VIOLET,BLUE,SPARK,RED,WHITE,LAMP}
 
 export class LightList{
   constructor(){
@@ -16,11 +21,24 @@ export class LightList{
     this.flashes=new Float32Array(16)
     this.pool=Array.from({length:96},()=>({x:0,y:0,z:0,reach:0,r:0,g:0,b:0,power:0,weight:0}))
     this.order=[]
+    this.beams=new Float32Array(BEAMS*BEAM)
+    this.beamCount=0
+    this.night=0
   }
-  begin(eye){
+  // `night` is 1 where the smallest light still counts, 0 in daylight.
+  begin(eye,night=0){
     this.eye=eye
-    this.count=0
+    this.night=night
+    this.count=this.beamCount=0
     this.order.length=0
+  }
+  // A lamp at p that shines along `way` (unit length) within an angle.
+  beam(p,way,strength,color,cosine,reach,glare=0){
+    if(this.beamCount>=BEAMS||!(reach>0))return
+    const {beams}=this,o=this.beamCount++*BEAM
+    beams[o]=p.x;beams[o+1]=p.y;beams[o+2]=p.z;beams[o+3]=reach
+    beams[o+4]=strength*color[0];beams[o+5]=strength*color[1];beams[o+6]=strength*color[2];beams[o+7]=glare
+    beams[o+8]=way.x;beams[o+9]=way.y;beams[o+10]=way.z;beams[o+11]=cosine
   }
   // `power` is the old signed scale of the game rules (violet when below
   // zero). `strength` is the radiance one metre away.
@@ -28,11 +46,12 @@ export class LightList{
     if(this.count>=this.pool.length||!(strength>.02))return
     const dx=p.x-this.eye.x,dy=p.y-this.eye.y,dz=p.z-this.eye.z
     const weight=strength/(dx*dx+dy*dy+dz*dz+48)
-    if(weight<2e-4)return
+    if(weight<2e-4*(1-.8*this.night))return
     const l=this.pool[this.count++]
     l.x=p.x;l.y=p.y;l.z=p.z
-    // Past this distance a light adds less than two percent of daylight.
-    l.reach=Math.min(150,Math.sqrt(strength/.035))
+    // Past this distance a light adds less than two percent of daylight. The
+    // night has no daylight, there it goes on until the lamps outshine it.
+    l.reach=Math.min(150+70*this.night,Math.sqrt(strength/(.035-.0318*this.night)))
     l.r=strength*color[0];l.g=strength*color[1];l.b=strength*color[2]
     l.power=power
     l.weight=power?weight*4:weight

@@ -63,6 +63,9 @@ export class CityLight{
       changes=this.map.update(arena)
       if(changes.length){this.upload(changes);this.lastUpload=frame.time}
     }
+    // Shops, lamps and windows of these blocks have just gone dark or lit up.
+    const power=frame.power?.changed
+    if(power)this.schedule.disturb([{x0:power.x0-MAP.left,x1:power.x1-MAP.left,z0:power.z0-MAP.top,z1:power.z1-MAP.top}],sun)
     if(!changes.length&&!turned&&!this.schedule.pending)return
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)

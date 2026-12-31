@@ -19,7 +19,10 @@ import {wreckShapes} from './fighter-wreck.js'
 import {truckShapes} from './army-truck.js'
 import {fortShapes} from './areas/fort-shapes.js'
 import {gateShapes} from './openings.js'
+import {refineryShapes} from './areas/refinery-shapes.js'
+import {hillShapes} from './areas/hills-shapes.js'
 import {roomShapes} from './furniture-shapes.js'
+import {powerShapes} from './areas/power-lines.js'
 
 function flattened(g) {
   const geo=g.index?g.toNonIndexed():g
@@ -98,7 +101,7 @@ export function geometry(){
   }
   return {...Object.fromEntries(Object.entries(shapes).map(([k,v])=>[k,flattened(v)])),
     leaf:hedgeSpray(),...floraShapes(),...furnitureShapes(),...sculptureShapes(),earth:new Float32Array([0,0,0, 0,1,0, 0,0, 1,0,0, 0,1,0, 1,0, 0,0,1, 0,1,0, 0,1]),
-    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...fortShapes()}
+    slabA:brokenSlab(8377),slabB:brokenSlab(5579),...debrisShapes(),...powerShapes(),...gateShapes(),...hullShapes(),...personMeshes(),...vehicleShapes(),...meleeShapes(),...fighterShapes(),...wreckShapes(),...truckShapes(),...roomShapes(),...refineryShapes(),...fortShapes(),...hillShapes()}
 }
 
 export {Batch,facadeParam,partChannel} from './batches.js'

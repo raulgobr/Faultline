@@ -141,7 +141,8 @@ void signSurface(inout Surface s){
     s.rough=mix(s.rough,.07,pane);
     s.f0=mix(.04,.08,pane);
     float lit=step(.62,hash12(floor(cell)+floor(w.xz*.03)));
-    s.emit=vec3(1.,.66,.33)*lit*pane*(.08+2.2*climate.x);
+    lit*=mix(1.,step(.45,hash12(floor(cell/vec2(3.,1.))+4.4)),nightTime())*mains(w.xz);
+    s.emit=vec3(1.,.66,.33)*lit*pane*(.08+2.2*climate.x*lampLevel()*mix(1.,.6,nightTime())*mix(1.,.45,hour.y));
     return;
   }
   // Letters are cut from a coverage mask. The camera shifts by a fraction of
@@ -168,7 +169,7 @@ void signSurface(inout Surface s){
     // Acrylic channel letters, lit from inside once the light fades.
     float dusk=max(climate.x,climate.y*.45),tube=.8+.35*smoothstep(.0,.5,min(uv.y,1.-uv.y));
     s.albedo=min(base,vec3(.8));
-    s.emit=base/max(max(base.r,base.g),.01)*tube*mix(.9,7.5,dusk);
+    s.emit=base/max(max(base.r,base.g),.01)*tube*mix(.9,7.5,dusk)*lampLevel()*mix(.02,1.,mains(w.xz));
     s.rough=.3;
   }else if(bright>.5){
     // Reflective film of street signs.
@@ -189,7 +190,7 @@ void glowSurface(inout Surface s){
     vec2 q=abs(fract(local.xz/.0125)-.5);
     float diode=mix(.5,1.-smoothstep(.22,.42,length(q)),resolved(.0125,px));
     s.albedo=base*.08;
-    s.emit=base*mix(5.,9.,diode)*(1.-.85*smoothstep(.84,1.,r))*mix(1.,1.35,1.-r);
+    s.emit=base*mix(5.,9.,diode)*(1.-.85*smoothstep(.84,1.,r))*mix(1.,1.35,1.-r)*mix(1.,.55,nightTime())*mains(w.xz);
     s.rough=.12;
     return;
   }
@@ -214,6 +215,8 @@ void glowSurface(inout Surface s){
     bead=mix(1.,.35+1.9*(1.-smoothstep(.12,.34,length(q))),resolved(.06,px));
   }
   s.albedo=mix(base,vec3(.7),.35)*.8;
-  s.emit=base*power*middle*bead*face1;
+  s.emit=base*power*middle*bead*face1*lampLevel();
+  // Whatever hangs on a wall or stands in the pavement needs the mains.
+  if(mover<.5)s.emit*=mix(.01,1.,mains(w.xz));
 }
 `

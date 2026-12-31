@@ -70,7 +70,9 @@ test('the fort stays inside its budget and is built quickly',t=>{
 })
 
 test('streets, the pavement beside them and the lanes of the gates stay free',()=>{
-  const boxes=[...towerBoxes(),...steelBoxes(),...propBoxes(),...vehicleBoxes()]
+  // The lamps of the streets and the trees behind them are part of the ground.
+  const mine=propBoxes().filter(b=>!(b.of.kind==='lamp'&&b.of.streetDetail))
+  const boxes=[...towerBoxes(),...steelBoxes(),...mine,...vehicleBoxes()]
   const corner=b=>[-1,1].flatMap(i=>[-1,1].flatMap(j=>[-1,1].map(k=>b.axes[0].clone().multiplyScalar(i*b.h[0])
     .addScaledVector(b.axes[1],j*b.h[1]).addScaledVector(b.axes[2],k*b.h[2]).add(b.p))))
   const inWay=[]
@@ -173,4 +175,23 @@ test('one magazine that goes up takes all six along',()=>{
     burning.push(b)
   }
   assert.equal(left.size,0,[...left].map(s=>s.name).join(', ')+' stay whole')
+})
+
+test('two bolts at the door of one magazine blow up the whole row, and the earth stays',async t=>{
+  const {yard}=await import('../tools/steel-yard.mjs')
+  const {a,s,run,of}=await yard(t,fort().structures.filter(s=>s.name.startsWith('Magazine')))
+  const door=s.list[0].ids.get('door').p.clone()
+  a.blast(door,9.65)
+  run(1)
+  assert.equal(of('tankRupture').length,0)
+  a.blast(door,9.65)
+  run(8)
+  assert.equal(of('tankRupture').length,6)
+  for(const store of s.list){
+    const standing=id=>store.ids.get(id).standing
+    assert.ok(standing('bank'),store.name+' has lost its earth')
+    for(const id of ['front','door','roof0','roof1','stock'])assert.ok(!standing(id),store.name+' '+id)
+  }
+  const gaps=of('tankRupture').map((e,i,all)=>i?e.at-all[i-1].at:0)
+  assert.ok(gaps.some(x=>x>.04),'one after the other')
 })

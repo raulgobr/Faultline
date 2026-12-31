@@ -10,7 +10,11 @@ import {frameBlock,mathGLSL} from './glsl.js'
 export const METERS={
   day:{level:-1.35,darker:1.6,brighter:.75,exposure:.42,open:.15,hold:.04},
   gold:{level:-2.6,darker:1.9,brighter:1.3,exposure:.8,open:.22,hold:.05},
-  rain:{level:-1.9,darker:1.1,brighter:.7,exposure:.5,open:.17,hold:.05}
+  rain:{level:-1.9,darker:1.1,brighter:.7,exposure:.5,open:.17,hold:.05},
+  // Fires and blasts are the brightest lights of the night. The eye closes for
+  // them by up to two stops, and never opens so far that the night turns grey.
+  night:{level:-5.3,darker:1.2,brighter:3.2,exposure:2,open:.13,hold:.07},
+  storm:{level:-3.5,darker:1,brighter:1.6,exposure:1.25,open:.15,hold:.06}
 }
 export const meterFor=look=>METERS[look?.id]??METERS.day
 // Seconds until nine tenths of a change in brightness are absorbed.
