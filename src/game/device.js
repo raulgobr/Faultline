@@ -4,6 +4,8 @@ import {RotaryGun} from './gun.js'
 import {MeleeModels} from './melee-models.js'
 import {ShotgunModel} from './shotgun-model.js'
 import {SLOT as SHOTGUN} from './shotgun.js'
+import {ChargesModel} from './charges-model.js'
+import {SLOT as CHARGES} from './charges.js'
 
 const Z=rot(Math.PI/2)
 const rubber=0x161b1f, iron=0x41494e,carbon=0x272e33, steel=0x848d90, silver=0xacaea6, paint=0xad692d
@@ -179,6 +181,10 @@ export class Device {
     if(tool===SHOTGUN){
       this.shotgun??=new ShotgunModel()
       return this.shotgun.draw(batch,origin,q,dt*(player.rate??1),arena,aspect)
+    }
+    if(tool===CHARGES&&!held){
+      this.charges??=new ChargesModel()
+      return this.charges.draw(batch,origin,q,arena,aspect)
     }
     const draw=(items,shift=0,count=items.length)=>{
       const pos=vec(0,0,shift).applyQuaternion(q).add(origin)

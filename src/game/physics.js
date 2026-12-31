@@ -334,6 +334,8 @@ export class Physics {
   }
   feature(handle,p,face=null) {
     const owner=this.targets.get(handle)
+    // Which container of a column it was, see areas/docks-stacks.js.
+    if(owner?.tiers)owner.touch=p.y
     if(owner?.kind==='bridge'&&owner.role==='deck'&&owner.standing){
       const point=p.clone().sub(owner.p).applyQuaternion(owner.q.clone().invert())
       return {tile:deckCell(owner,point)}

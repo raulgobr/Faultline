@@ -114,6 +114,23 @@ export function place(ear,p,towers,{exposed=false,radius=0}={}){
     high:spread(gap)*screen.gain,low:carry(gap)*Math.sqrt(screen.gain)}
 }
 
+// The place of something so large or so loud that it carries across the city,
+// as Loops.set() expects it. `level` is that of its lows and `high` the share
+// that its highs lose on top. Fills `out`, because it is asked on every tick.
+export function afar(ear,p,radius,out){
+  const x=p.x-ear.eye.x,y=p.y-ear.eye.y,z=p.z-ear.eye.z,distance=finite(Math.sqrt(x*x+y*y+z*z),1e6),gap=Math.max(0,distance-radius)
+  const shut=shutOut(ear.home,p)
+  out.distance=gap
+  out.pan=bearing(ear,p,3+radius)
+  out.level=carry(gap)*(shut?.6:1)
+  out.high=spread(gap)/carry(gap)*(shut?FACADE.gain:1)
+  out.cut=Math.min(absorption(gap),shut?FACADE.cut:20000)*(1-.3*behind(ear,p))
+  // Doppler of a source that moves with `v`, for a listener who may move too.
+  const v=p.v,away=((finite(v?.x)-finite(ear.dx))*x+(finite(v?.y)-finite(ear.dy))*y+(finite(v?.z)-finite(ear.dz))*z)/Math.max(1,distance)
+  out.rate=limit(SOUND/(SOUND+limit(away,-149,225)),.66,1.58)
+  return out
+}
+
 // Select the nearest source for a continuous sound. Pitch follows relative
 // radial velocity, so an object passing across the view only shifts down
 // as it recedes.
