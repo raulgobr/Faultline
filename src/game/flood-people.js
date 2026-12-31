@@ -5,7 +5,8 @@ import {inView} from './spawn-sight.js'
 
 // People and the wave. They run when it comes, the water lifts whoever it
 // catches, they swim to the nearest wall and climb in at the first storey that
-// is dry. It is an action film: nobody drowns.
+// is dry, and come out again when the street is. It is an action film: nobody
+// drowns.
 const NEAR=100            // metres from the viewer within which somebody is seen to swim
 const HEAD=1.36           // how far the feet of somebody who swims hang below the surface
 const LIFTS=1.05          // metres of water that take somebody off their feet
@@ -53,7 +54,7 @@ export class Swimmers{
       const x=p.x-eye.x,z=p.z-eye.z
       // Out of sight they have been inside for a while.
       if(x*x+z*z>NEAR*NEAR&&crowd.canRecycle(a)&&a.role==='civilian'){
-        if(x*x+z*z>NEAR*NEAR*4||looks-->0&&!inView(arena,p,p.y+1))crowd.remove(i)
+        if(x*x+z*z>NEAR*NEAR*4||looks-->0&&!inView(arena,p,p.y+1))crowd.sleep.shelter(i)
         continue
       }
       this.enter(a)
@@ -124,7 +125,7 @@ export class Swimmers{
     a.face.set(x/d,0,z/d)
     if(p.y<s.sill)return true
     if(a.role!=='civilian'||!crowd.canRecycle){s.up=false;s.tower=null;s.since=this.flood.time+20;return true}
-    crowd.remove(crowd.people.indexOf(a))
+    crowd.sleep.shelter(crowd.people.indexOf(a))
     return false
   }
 }

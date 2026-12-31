@@ -1,5 +1,7 @@
 import {vec} from './common.js'
 import {settle} from './crowd-folk.js'
+import {forget} from './crowd-mood.js'
+import {underWay} from './crowd-motion.js'
 import {UNSET} from './crowd-person.js'
 import {lighting} from './looks.js'
 import {inView} from './spawn-sight.js'
@@ -28,10 +30,16 @@ const SPARE=24
 const FIELDS=3
 // After a jump the closest people wake up first.
 const RINGS=[OUT,250,WAKE]
+// Whoever sleeps within OUT metres is asked in every such look, one after the
+// other, and nobody comes back to a street with more water in it than this.
+const TURNS=16,WET=.3
 
 const calm=(a,time)=>a.role==='civilian'&&!(a.panic>0||a.heardAt>0||a.crossing||a.exit||a.evacuating||a.resident||
   a.indoor||a.airborne||a.dead||a.injury||a.down>0||a.limp>0||a.friend||a.partner||a.escort||a.show||a.strip||
   a.carried||a.goal||a.unit||a.tenant||a.recover>0||a.dusted>time||a.transient!==undefined)
+// Who may come back later. The others were in the street for a while only, or have
+// lost their home.
+const stays=a=>a.role==='civilian'&&!(a.dead||a.injury||a.indoor||a.resident||a.tenant||a.evacuating||a.unit||a.carried||a.transient!==undefined)
 // Who goes home early. Two who are out together go together.
 const early=a=>a.mate?Math.min(a.trait,a.mate.trait):a.trait
 
@@ -44,6 +52,7 @@ export class Sleep{
     this.places=new Float32Array(1024*FIELDS)
     this.eye=vec(NEVER,0,0)
     this.next=0
+    this.turn=0
     this.cursor=0
     this.home=0
     this.reach=WAKE
@@ -55,7 +64,7 @@ export class Sleep{
   step(eye){
     const {crowd}=this
     // Without any districts everybody is close enough to stay awake.
-    if(!crowd.districts.length)return
+    if(!crowd.districts.length&&!this.list.length)return
     // Without anybody in the streets, a switch of the sandbox, they sleep on, and new
     // districts wait for their people. Afterwards all is as if the player landed here.
     const {share}=this
@@ -144,25 +153,49 @@ export class Sleep{
     this.places[o+2]=early(a)
     list.push(a)
   }
+  // Somebody climbs out of the water into a house, see flood-people.js, and waits
+  // there. Later they come back to the pavement of the same block, over what
+  // has happened to them.
+  shelter(index){
+    const {crowd}=this,a=crowd.people[index]
+    if(!stays(a)){
+      crowd.remove(index)
+      return
+    }
+    forget(crowd,a)
+    crowd.falls.release(a)
+    a.airborne=a.crossing=a.signalWait=a.detour=a.indirect=a.sight=false
+    a.landing=a.exit=a.exitAxis=null
+    a.panic=a.heardAt=a.down=a.recover=0
+    const from=crowd.nearest(a.p),dest=from.links[a.id%Math.min(2,from.links.length)]??from
+    a.from=from
+    a.dest=dest
+    a.p.lerpVectors(from.p,dest.p,.04+.92*a.trait)
+    if(dest!==from)a.face.subVectors(dest.p,from.p).setY(0).normalize()
+    underWay(a)
+    this.put(index)
+  }
   // The player is close: everybody around gets up, as long as there is room.
   around({x,y,z},reach,jump){
-    const {list,crowd,home}=this,r2=reach*reach-y*y
-    let looks=1
+    const {list,crowd,home}=this,{flood}=crowd.arena,r2=reach*reach-y*y
+    this.turn=(this.turn+1)%TURNS
     for(let i=list.length-1;i>=0;i--){
-      const {places}=this,dx=places[i*FIELDS]-x,dz=places[i*FIELDS+1]-z,d2=dx*dx+dz*dz
+      const {places}=this,px=places[i*FIELDS],pz=places[i*FIELDS+1],d2=(px-x)**2+(pz-z)**2
       if(d2>=r2||places[i*FIELDS+2]<home)continue
       if(crowd.people.length>=this.most)return
-      if(jump||d2>OUT*OUT||--looks>=0&&this.unseen(list[i].p,d2))this.wake(i)
+      if(!jump&&d2<=OUT*OUT&&(i%TURNS!==this.turn||!this.unseen(list[i].p,d2)))continue
+      if(!(flood?.depthAt(px,pz)>WET))this.wake(i)
     }
   }
   // Something loud or dangerous happens over there. Whoever is at home does not
-  // stand in the street.
+  // stand in the street, nor does anybody who is inside right around the player.
   rouse({x,z},reach){
-    const {list,places,crowd,home}=this
+    const {list,places,crowd,home,eye}=this,{flood}=crowd.arena
     if(!this.share)return
     for(let i=list.length-1;i>=0;i--){
-      const dx=places[i*FIELDS]-x,dz=places[i*FIELDS+1]-z
-      if(dx*dx+dz*dz<reach*reach&&places[i*FIELDS+2]>=home&&crowd.people.length<crowd.maxPeople)this.wake(i)
+      const px=places[i*FIELDS],pz=places[i*FIELDS+1]
+      if((px-x)**2+(pz-z)**2>=reach*reach||places[i*FIELDS+2]<home||crowd.people.length>=crowd.maxPeople)continue
+      if((px-eye.x)**2+(pz-eye.z)**2>OUT*OUT&&!(flood?.depthAt(px,pz)>WET))this.wake(i)
     }
   }
   wake(i){
