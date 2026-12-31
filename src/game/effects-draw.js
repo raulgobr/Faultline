@@ -2,8 +2,9 @@ import {vec,quat,clamp,UP,AMBER,CYAN,VIOLET,TOOLS} from './common.js'
 import {wellEnvelope} from './sighting.js'
 import {GLOW,CORE,FLARE,WELL,WAVE,FIRE} from './effects-kinds.js'
 import {hue} from './effects-lights.js'
-import {SLOT as SHOTGUN,MUZZLE} from './shotgun.js'
-import {drawShells} from './shotgun-shells.js'
+import {SLOT as SHOTGUN} from './shotgun.js'
+import {MUZZLE,onScreen} from './shotgun-model.js'
+import {drawShells} from './effects-shotgun.js'
 
 const dimensions=vec(),state=quat(),axis=vec(),mid=vec(),temp=vec(),muzzle=vec(),turn=quat()
 
@@ -122,7 +123,8 @@ export function drawWeapons(fx,arena,view,player,camera){
   // A tool fired from a vehicle flashes at the seat, not beside the camera.
   if(player.craft)muzzle.copy(player.eye).addScaledVector(player.dir,1.2)
   else{
-    if(player.weapon===SHOTGUN)muzzle.copy(MUZZLE);else muzzle.set(.30,-.254,-1.08)
+    if(player.weapon!==SHOTGUN)muzzle.set(.30,-.254,-1.08)
+    else onScreen(MUZZLE,arena.time-(arena.shotgun?.firedAt??-9),view.aspect||16/9,view.fov||72,muzzle)
     muzzle.applyQuaternion(view.q).add(view.eye)
   }
   drawTools(fx,arena,view,player,camera.right)
@@ -131,7 +133,7 @@ export function drawWeapons(fx,arena,view,player,camera){
     if(shot.kind==='auto'||shot.kind==='shell')tracer(fx,shot,view,shot.mounted||shot.heavy?null:muzzle)
     else drawShot(fx,shot)
   }
-  for(const shot of arena.response?.shots||[])tracer(fx,shot,view)
+  for(const shot of arena.response?.shots||[])if(!shot.dark)tracer(fx,shot,view)
   for(const field of arena.wells)drawWell(fx,field)
   for(const f of fx.fires)drawFire(fx,f)
   for(const l of fx.bursts){

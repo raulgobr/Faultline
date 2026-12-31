@@ -8,14 +8,14 @@ const POTS=[0xe4e0d6,0x3b3e40,0xb0714d,0x8f9a94]
 
 export function plant(k,rng,high=1.5){
   k.model('potted',0,0,0,pick(rng,POTS),{wide:.8+high*.2,high:.8+high*.14,deep:.8+high*.2,variant:1})
-  const base=.32+high*.04,n=high>1?4:2
-  if(high>1)for(let i=0;i<3;i++){
+  const base=.32+high*.04,tall=high>1,n=tall?7:3,size=tall?.62:high*.62
+  if(tall)for(let i=0;i<3;i++){
     const a=i*2.2+rng()*2
     k.put('rod',Math.sin(a)*.05,base+high*.24,Math.cos(a)*.05,.02,high*.5,.02,0x6b563f,M.PLAIN,0,rot(Math.cos(a)*.13,0,-Math.sin(a)*.13))
   }
   for(let i=0;i<n;i++){
-    const a=i/n*TAU+rng(),r=high*.12,size=high*(.52+rng()*.18)
-    k.put('leaf',Math.sin(a)*r,base+high*(.3+.5*(i%2)*.7+rng()*.12),Math.cos(a)*r,size,size*.85,size,pick(rng,LEAVES),M.TREE,.5+rng()*1.4,rot(-.3+rng()*.5,a*1.7,0))
+    const a=i*2.4+rng(),r=tall?.17:high*.1,up=tall?high*(.30+.55*i/n):high*(.32+.12*i)
+    k.put('leaf',Math.sin(a)*r,base+up,Math.cos(a)*r,size*(.85+rng()*.3),size*.8,size*(.85+rng()*.3),pick(rng,LEAVES),M.TREE,.5+rng()*1.4,rot(-.5+rng()*.6,a*1.7,0))
   }
 }
 export const loosePlant=(k,rng,high)=>k.free(.4,high,.4,()=>plant(k,rng,high))
@@ -40,6 +40,12 @@ export function bin(k,x,z,color=0x3a3d3f){k.drum(ROOM.PLASTIC,x,.15,z,.24,.3,.24
 // Worktop, sink, hob and cupboards in one line, w metres long.
 export function kitchenRow(k,rng,w,style,{fridge=true}={}){
   const cool=fridge?.64:0,x0=-w/2+cool,run=w-cool,x=x0+run/2,doors=Math.max(1,Math.round(run/.6))
+  if(rng()<.35){
+    const {ox,oz,turn}=k,at=k.place(x+(rng()-.5)*run*.5,0,.94)
+    k.at(at.x,at.z,turn+TAU/2)
+    k.person(0,0,0)
+    k.at(ox,oz,turn)
+  }
   if(fridge)k.box(ROOM.STEEL,-w/2+.31,.93,.34,.6,1.84,.64,style.fridge,2)
   k.box(ROOM.CABINET,x,.5,.3,run,.78,.58,style.fronts,doors)
   k.box(ROOM.PAINT,x,.055,.28,run,.1,.5,0x2a2b2c)

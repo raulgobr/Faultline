@@ -4,7 +4,7 @@ import {buildUnit,updateUnit,rememberRotor,strikeRotor} from './fleet.js'
 import {bridgeShot} from './bridge-damage.js'
 import {shellStrike} from './autocannon.js'
 import {waterPoint} from './world.js'
-import {approach,driveUnit,deflectUnit,streetAccess,streetTarget} from './dispatch.js'
+import {arrive,homeward,driveUnit,deflectUnit,streetAccess,streetTarget} from './dispatch.js'
 import {destination,relocate} from './navigation.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
@@ -16,6 +16,7 @@ import {advanceMissiles,upset} from './missiles.js'
 import {advanceWrecks} from './unit-wrecks.js'
 import {wreckShapes} from './fighter-wreck.js'
 import {blame} from './score.js'
+import {escorted,heldOut,nextOfConvoy,roomForSquad} from './army-arrival.js'
 
 // Each new building is a separate incident. Subsequent shears of the
 // same tower add only newly lost floors. An arcade combo never changes this.
@@ -61,6 +62,12 @@ const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9}
 // They help and never fight. They come on their own calls, not with a star.
 const RESCUE={engine:true,ambulance:true}
+// Land vehicles come from outside the city. They set off this many seconds
+// before their star is due, and before a lost one would have been replaced.
+const HEADSTART=14,AIR={helicopter:true,fighter:true}
+// A star does not fade while the first ones are on their way, for this long.
+const EXPECTED=75,WELCOME=11
+const coming=u=>u.route?.travel<u.route?.lead||!!u.aboard
 const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
 const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0,'YXZ'),attitude=quat()
 const vision={fighter:420,helicopter:207,tank:159,apc:129,truck:140,patrol:76}
@@ -74,6 +81,7 @@ const PATIENCE=15,LAPSED=6
 // Both seats must have unloaded. An officer waiting for the second door
 // to clear is still aboard. Armored units retain a separate turret crew.
 function crewLost(u){
+  if(u.squad)return u.squad.spent
   return u.crew?.length===2&&!u.crew.some(a=>a.unit===u&&!a.dead)
 }
 
@@ -109,6 +117,7 @@ export class Response {
     this.nextBreach=0
     this.wrecks=[]
     this.reserve={}
+    this.convoy=null
     this.rejected={}
     this.spare={}
     this.tried=new Set()
@@ -151,7 +160,7 @@ export class Response {
     for(const kind of Object.keys(health))this.spare[kind]=buildUnit(kind)
     wreckShapes()
     if(!this.arena.objects?.length)return
-    for(let i=0;i<3;i++)approach(this.arena,buildUnit('engine'),vec(28-i*56,0,28),i)
+    for(let i=0;i<3;i++)arrive(this.arena,buildUnit('engine'),vec(28-i*56,0,28),i)
   }
   event(kind,p,size){
     const t=this.arena.time
@@ -264,13 +273,20 @@ export class Response {
       if(u.hp<=0||!vision[u.kind]||u.failing||u.leaving||u.dislodged&&!u.stopped||!u.p)continue
       // Dismounted officers have individual sight lines below.
       if(u.kind==='patrol'&&u.crew?.length===2)continue
-      // Jets are far away most of the time and do not count as a witness there.
-      if(u.kind==='fighter'&&u.p.distanceTo(player.eye)>vision.fighter)continue
+      // Jets are far away most of the time and do not count as a witness there,
+      // and neither does anybody who is still on the way into the city.
+      if((u.kind==='fighter'||coming(u))&&u.p.distanceTo(player.eye)>vision[u.kind])continue
       this.hadObservers=true
       if(visible(u.p,u.kind==='helicopter'?-.65:(u.s?.y??2)*.5+.32,vision[u.kind],u))return true
     }
     // A dismounted officer can see around a corner while the car cannot.
     for(const a of arena.crowd?.armed||[]){
+      if(a.soldier){
+        // Soldiers look round all the time, see soldiers.js. Ask them.
+        this.hadObservers=true
+        if(a.soldier.sees&&!a.dead)return true
+        continue
+      }
       if(a.dead||!(a.unit?.hp>0)||!this.units.includes(a.unit))continue
       this.hadObservers=true
       // Follow the same kneel and recovery as the model. A conscious
@@ -296,7 +312,10 @@ export class Response {
     if(!this.searching){
       // Do not lose an incident before a responding unit has even arrived.
       // Freeze the last confirmed coordinates on the first obscured sample.
-      if(!this.hadObservers)return
+      if(!this.hadObservers){
+        if(t-this.since<EXPECTED&&this.units.some(coming))this.coolAt=Math.max(this.coolAt||0,t+WELCOME)
+        return
+      }
       this.lostAt??=t
       if(t-this.lostAt<2.4)return
       this.searching=true
@@ -392,7 +411,7 @@ export class Response {
         (x,z)=>Math.max(target.y+17+u.band,this.clearance(x,z)+3),u.p)
       u.inbound=true
       u.q.copy(rot(0,Math.atan2(u.p.x-target.x,u.p.z-target.z)))
-    }else if(approach(this.arena,u,target,n,fire,this.canWait(kind))===false){
+    }else if(arrive(this.arena,u,target,this.convoy?.calling?this.convoy.sequence:n,fire,this.canWait(kind))===false){
       // No way through. The next attempt can use the same vehicle.
       this.spare[kind]=u
       return null
@@ -437,19 +456,24 @@ export class Response {
     const t=this.arena.time
     this.searched=!this.searched&&this.callEngine(t)
     if(this.searched)return
-    if(this.hidden||!this.level||t<this.dispatch)return
+    const early=!!this.pending&&this.advance-t<HEADSTART&&!!this.arena.bridges?.length
+    const level=this.level+(early?1:0)
+    if(this.hidden||!level||t<this.dispatch)return
     const active=this.strength,eligible=this.eligible
     active.apc=active.patrol=active.helicopter=active.tank=active.fighter=active.truck=eligible.length=0
+    active.truck=heldOut(this.arena.crowd)
     let total=0
-    for(const u of this.units)if(u.hp>0&&!RESCUE[u.kind]&&!u.leaving){
+    for(const u of this.units)if(u.hp>0&&!RESCUE[u.kind]&&!u.leaving&&!u.escort){
       active[u.kind]++
       total++
     }
     // A previous tier can still have units withdrawing. Never refill a
     // type at the expense of the current tier's total strength limit.
-    if(total>=waves[this.level].length)return
-    for(const [kind,count] of complements[this.level]){
-      if(active[kind]<count&&!(t<this.reserve[kind]))eligible.push(kind)
+    if(total>=waves[level].length)return
+    for(const [kind,count] of complements[level]){
+      if(early&&AIR[kind]||kind==='truck'&&!roomForSquad(this.arena.crowd))continue
+      const lead=this.arena.bridges?.length&&!AIR[kind]?HEADSTART:0
+      if(active[kind]<count&&!(t<this.reserve[kind]-lead))eligible.push(kind)
     }
     if(!eligible.length)return
     if(eligible.length>1){
@@ -460,8 +484,10 @@ export class Response {
         +(this.rejected[k]>t?10+this.rejected[k]-t:0)
       eligible.sort((a,b)=>rank(a)-rank(b))
     }
-    const kind=eligible[0]
+    const kind=nextOfConvoy(this,eligible)??eligible[0]
     const u=this.deploy(kind,this.lastKnown)
+    if(u)u.due=early?this.advance:0
+    if(this.convoy)escorted(this,kind,u)
     this.rejected[kind]=u?0:t+1.75
     this.dispatch=t+(u?1.04:.46)
   }
@@ -505,7 +531,8 @@ export class Response {
     u.q.slerp(attitude.setFromEuler(bank),1-Math.exp(-4.2*dt))
   }
 
-  launch(unit,p,dir,speed,spread,heavy=false,shooter=unit){
+  // `round` is the number of a rifle round. Every third one can be seen.
+  launch(unit,p,dir,speed,spread,heavy=false,shooter=unit,round=0){
     if(this.hidden||this.searching||this.player.arrival>0||!this.level||this.shots.length>=64)return
     const range=p.distanceTo(this.player.eye)
     // Project the miss cone onto a disc perpendicular to the shot. At
@@ -519,9 +546,9 @@ export class Response {
     const angle=this.rng()*TAU,radius=spread*Math.sqrt(this.rng())
     const v=dir.clone().addScaledVector(tangent,radius*Math.cos(angle))
       .addScaledVector(normal,radius*Math.sin(angle)).setLength(speed)
-    this.shots.push({p:p.clone(),v,life:2.6,heavy,unit})
+    this.shots.push({p:p.clone(),v,life:2.6,heavy,unit,rifle:round>0,dark:round%3>0})
     shooter.lastShot=this.arena.time
-    this.arena.emit(heavy?'cannon':'enemyShot',p.clone(),heavy?4:1,dir)
+    this.arena.emit(heavy?'cannon':round?'rifle':'enemyShot',p.clone(),heavy?4:1,dir)
     return true
   }
 
@@ -608,7 +635,7 @@ export class Response {
     }
     const t=this.arena.time
     if(this.hidden||this.player.arrival>0||t-this.lastHurt<.22)return
-    const power=shot.power??(shot.heavy?1.5:.33)
+    const power=shot.power??(shot.heavy?1.5:shot.rifle?.5:.33)
     // A very strong shield limits incoming damage even at six stars. Only a
     // missile gets through it at once, and there are never many of those.
     const cap=shot.power??Math.min(power,Math.max(0,2.1*(t-this.lastHurt)))
@@ -809,6 +836,20 @@ export class Response {
     u.reviewAt=t+.5
     return u.viewDistance>HORIZON||u.viewDistance>60&&!inView(this.arena,u.p,u.p.y,u)
   }
+  // Back over the bridge. True at its far end, or when nobody can see it.
+  driveHome(u,dt,t){
+    driveUnit(this.arena,u,dt)
+    u.viewDistance=u.p.distanceTo(this.player.eye)
+    updateUnit(u,dt,t,FORWARD)
+    if(!u.route){
+      this.standDown(u,t)
+      this.units.splice(this.units.indexOf(u),1)
+      return false
+    }
+    u.body.setNextKinematicTranslation(u.p)
+    u.body.setNextKinematicRotation(u.q)
+    return u.route.travel>=u.route.lead
+  }
   // The one that nobody would miss: out of the picture, then far away.
   idlest(eye){
     let best=0,rank=-1
@@ -876,7 +917,10 @@ export class Response {
     for(let i=this.units.length-1;i>=0;i--){
       const u=this.units[i]
       if(u.hp<=0||!u.body){this.units.splice(i,1);continue}
-      u.age+=dt
+      // Its landing craft moves it, see landing-deck.js.
+      if(u.aboard){this.aim(u,dt);continue}
+      // The time that a unit has had begins in the street of the incident.
+      if(!coming(u))u.age+=dt
       if(u.kind==='fighter'){
         if(!flySortie(this,u,dt))continue
         this.arena.remove(u)
@@ -888,7 +932,7 @@ export class Response {
         continue
       }
       if(u.leaving){
-        if(!this.flyHome(u,dt,t))continue
+        if(!(AIR[u.kind]?this.flyHome(u,dt,t):this.driveHome(u,dt,t)))continue
         this.arena.remove(u)
         this.units.splice(i,1)
         continue
@@ -896,13 +940,18 @@ export class Response {
       const rescue=!!RESCUE[u.kind]
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
       const excess=!waves[this.level].includes(u.kind)
-      const dismiss=rescue ? t>this.alarm+11||u.age>33 :
+      const dismiss=rescue ? t>this.alarm+11&&!coming(u)||u.age>33 :
         (excess&&u.age>6 || u.age>9&&far&&u.kind!=='helicopter')
       const empty=crewLost(u)
       if(empty||dismiss&&(!this.level||this.hidden||u.p.distanceTo(this.player.eye)>67||u.age>45)){
-        if(empty&&u.kind==='patrol')this.reserve.patrol=t+period.patrol
+        if(empty&&(u.kind==='patrol'||u.squad))this.reserve[u.kind]=t+period[u.kind]
         if(u.kind==='helicopter'){
           this.depart(u)
+          continue
+        }
+        // With the crew still aboard it drives out of the city again.
+        if(!empty&&!this.arena.crowd?.deployed?.has(u)&&homeward(this.arena,u)){
+          u.leaving=true
           continue
         }
         this.standDown(u,t)

@@ -1,5 +1,6 @@
 // Drives whatever the player sits in with W, A, S and D, by looking at where it
 // points and where it should go. Works for tracks, wheels and rudders alike.
+import {clockIn,slack} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
@@ -53,7 +54,7 @@ export class Wheel{
   // Steer to a point. Ends there, when `stop` says so, after so many seconds, or
   // when nothing moves any more. Says which.
   async to(goal,{near=6,seconds=14,boost=false,stop,look=true}={}){
-    const end=Date.now()+seconds*1000
+    const end=clockIn(seconds)
     let since=Date.now(),still=null,before=0
     try{
       for(;;){
@@ -65,7 +66,7 @@ export class Wheel{
         if(Date.now()>end)return 'late'
         still??=craft.p
         if(flat(still,craft.p)>1.2){still=craft.p;since=Date.now()}
-        else if(Date.now()-since>3500)return 'stuck'
+        else if(Date.now()-since>3500*slack())return 'stuck'
         // The hull keeps turning for a moment after the key is up. Let go early.
         const lead=side+(side-before)*4
         before=side
@@ -73,7 +74,7 @@ export class Wheel{
         const gas=ahead<-.3&&Math.abs(craft.speed)>4?[]:['KeyW']
         await this.keys(...gas,...(turn?[turn]:[]),...(boost?['ShiftLeft']:[]))
         if(look)await this.watch(craft)
-        await pause(45)
+        else await this.hands.frame(1)
       }
     }finally{await this.keys()}
   }
@@ -84,7 +85,7 @@ export class Wheel{
   }
   // Drive about the city for so many metres, always where there is most room.
   async wander(metres,{seconds=20,boost=false,height=0,half=1.9,reach=90}={}){
-    const end=Date.now()+seconds*1000,from=this.metres
+    const end=clockIn(seconds),from=this.metres
     while(this.metres-from<metres&&Date.now()<end){
       const craft=await this.craft()
       if(!craft)break
@@ -92,7 +93,7 @@ export class Wheel{
       // Going on ahead is worth more than turning round.
       const best=ways.map(([x,z,free])=>({x,z,free,worth:free*(1+.35*(x*fx+z*fz))})).sort((a,b)=>b.worth-a.worth)[0]
       const far=Math.max(8,best.free-7),goal=[craft.p[0]+best.x*far,0,craft.p[2]+best.z*far]
-      const how=await this.to(goal,{near:7,seconds:Math.min(9,(end-Date.now())/1000),boost,stop:(_,w)=>w.metres-from>=metres})
+      const how=await this.to(goal,{near:7,seconds:Math.min(9,(end-Date.now())/1000/slack()),boost,stop:(_,w)=>w.metres-from>=metres})
       if(how==='stuck'){
         await this.keys('KeyS')
         await pause(1300)

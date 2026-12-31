@@ -1,14 +1,22 @@
 // Named cameras and scripted events shared by every capture.
 // Group: one fresh seeded city. Steps run in order.
 import {people} from './people.mjs'
+import {skin} from './skin.mjs'
+import {gait} from './gait.mjs'
 import {fighter} from './fighter.mjs'
 import {strike} from './strike.mjs'
 import {boats,craft,twins} from './boats.mjs'
 import {smoke} from './smoke.mjs'
-import {doors} from './doors.mjs'
+import {armyAction,soldierPoses,truckShow} from './army.mjs'
 import {roads} from './roads.mjs'
 import {petrol,petrolfire} from './petrol.mjs'
-import {rooms,storeys} from './rooms.mjs'
+import {doors} from './doors.mjs'
+import {rooms,storeys,residents} from './rooms.mjs'
+import {shotgun} from './shotgun.mjs'
+import {berths,wheel} from './helm.mjs'
+import {ambulance} from './medics.mjs'
+import {mask} from './mask.mjs'
+import {fall} from './fall.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -119,7 +127,8 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
 export const groups={
   fighter,
   strike,
-  people,boats,craft,twins,smoke,doors,rooms,storeys,roads,petrol,petrolfire,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,
+  truck,truckShow,soldiers,soldierPoses,army,armyAction,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),

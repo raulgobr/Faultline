@@ -166,9 +166,7 @@ export class Indoors{
       let s=storeys.get(f)
       if(!s){
         s={b,f,plan:o.plan,row:b.rows[f],shell:shellOf(b,f,o.plan),goods:null,made:null,parts:none,lamps:none,
-          colliders:[null,null],stale:false,version:0,distance:0,bare:!b.rows[f].furnished}
-        // It has furniture of its own. A hole in it must not bring any other.
-        s.row.furnished=true
+          colliders:[null,null],stale:false,version:0,distance:0}
         storeys.set(f,s)
         this.storeys.add(s)
         this.mesh(s,0,s.shell)
@@ -243,7 +241,6 @@ export class Indoors{
   }
   drop(o,f){
     const s=o.storeys.get(f)
-    if(s.bare)s.row.furnished=false
     for(const c of s.colliders)if(c)this.arena.physics.release(c)
     o.storeys.delete(f)
     this.storeys.delete(s)

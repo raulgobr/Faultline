@@ -1,4 +1,4 @@
-import {vec,quat,UP,MAT} from './common.js'
+import {vec,quat,UP} from './common.js'
 import {WATER,onLand} from './world.js'
 
 const ROOM=24            // cases that lie around at the same time
@@ -79,15 +79,4 @@ export class ShellPool{
 export const presence=(shell,time)=>{
   const age=time-shell.bornAt
   return age<0||age>STAY?0:Math.min(1,(STAY-age)/FADE)
-}
-
-const at=vec(),size=vec(),NEAR=34
-export function drawShells(batch,pool,time,eye){
-  for(const shell of pool.list){
-    const k=presence(shell,time)
-    if(!k||shell.p.distanceToSquared(eye)>NEAR*NEAR)continue
-    axis.set(0,1,0).applyQuaternion(shell.q)
-    batch.add('drum',at.copy(shell.p).addScaledVector(axis,.0065*k),size.set(WIDTH,LENGTH*.83,WIDTH).multiplyScalar(k),shell.q,0xa8231d,MAT.PLAIN)
-    batch.add('drum',at.copy(shell.p).addScaledVector(axis,-.0315*k),size.set(WIDTH*1.09,LENGTH*.2,WIDTH*1.09).multiplyScalar(k),shell.q,0xc39a4c,MAT.METAL)
-  }
 }

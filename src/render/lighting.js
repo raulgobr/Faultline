@@ -1,11 +1,12 @@
 import {frameBlock,lightBlock,mathGLSL,brdfGLSL,readGLSL} from './glsl.js'
 import {shadeGLSL} from './shade.js'
 import {waterLightGLSL} from './water-light.js'
+import {indoorGLSL} from './indoor-light.js'
 import {environmentGLSL,cityLightGLSL,hazeGLSL,occlusionGLSL,reflectionGLSL,dustShadeGLSL} from './modules.js'
 
 // Turns the geometry buffers into light: sun, sky, bounced light, point
 // lights and reflections. Everything is linear, nothing is tone mapped.
-const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadeGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+waterLightGLSL+dustShadeGLSL+`
+const fragment=frameBlock+lightBlock+mathGLSL+brdfGLSL+readGLSL+shadeGLSL+environmentGLSL+cityLightGLSL+indoorGLSL+hazeGLSL+occlusionGLSL+reflectionGLSL+waterLightGLSL+dustShadeGLSL+`
 in vec2 uv;
 out vec4 color;
 
@@ -25,7 +26,7 @@ vec3 diffuseSun(Pixel p,float nl,vec3 V){
   if(p.kind==2){
     // Light creeps around the edge of a shadow inside skin, red the furthest.
     // Skin mirrors less than cloth, which is how the two are told apart.
-    vec3 wrap=p.f0.g<.0315?vec3(.36,.17,.1):vec3(.2,.13,.1);
+    vec3 wrap=p.f0.g<.0315?vec3(.25,.13,.09):vec3(.13);
     return p.albedo*max((vec3(nl)+wrap)/((1.+wrap)*(1.+wrap)),0.);
   }
   return p.albedo*max(nl,0.);
@@ -78,33 +79,45 @@ void main(){
   float clean=p.f0.g*50.; // water: the part without foam
   if(nl>0.)c+=(water?vec3(waterSun(p.world,V,p.normal,l.alpha)*clean):specular(Lobe(V,nv,clamp(l.alpha+.0045,0.,1.)),p.normal,sun,p.f0,nl))*light;
 
-  // Sky and light bounced between buildings
-  vec3 around=cityIrradiance(p.world,p.normal);
-  if(p.kind==1)around=mix(around,cityIrradiance(p.world,-p.normal),.35);
+  // Sky and light bounced between buildings. Rooms have light of their own.
+  RoomPlace room=roomPlace(p.world+p.normal*.035);
+  vec3 around=vec3(0.);
+  if(room.share<1.){
+    around=cityIrradiance(p.world,p.normal);
+    if(p.kind==1)around=mix(around,cityIrradiance(p.world,-p.normal),.35);
+  }
+  if(room.share>0.)around=mix(around,roomIrradiance(room,p.world,p.normal),room.share);
   around*=mix(.3,1.,cloud.y);
   c+=p.albedo*around*multiBounce(open,p.albedo);
 
   // Reflections: what is on screen, then the city's block model, then sky
   vec3 R=reflect(-V,p.normal);
   R=water?waterRay(V,p.normal,l.alpha):normalize(mix(R,p.normal,l.alpha*.6));
+  vec3 from=p.world;
+  vec4 indoors=vec4(0.,0.,0.,1.);
+  if(room.share>0.)indoors=roomMirror(room,p.world,R,p.rough,from);
   vec3 mirror=envSpecular(R,p.rough);
   // One ray stands for a narrow lobe only. On skin or satin paint it would
   // draw the sharp outline of a building, so those take the average below.
   if(!hand&&p.rough<.55){
-    vec4 city=cityReflection(p.world,R,p.rough);
-    mirror=mix(mirror,city.rgb,city.a*(1.-smoothstep(.3,.55,p.rough)));
+    if(indoors.a>0.){
+      vec4 city=cityReflection(from,R,p.rough);
+      mirror=mix(mirror,city.rgb,city.a*(1.-smoothstep(.3,.55,p.rough)));
+    }
+    mirror=mix(mirror,mix(indoors.rgb,mirror,indoors.a),room.share);
     vec4 seen=reflectionAt(uv,depth,p.normal);
     mirror=mix(mirror,seen.rgb,seen.a);
-  }
-  if(p.rough>.3&&!water){
+  }else mirror=mix(mirror,mix(indoors.rgb,around,.5+.5*indoors.a),room.share);
+  if(p.rough>.3&&!water&&room.share<1.){
     // Rough surfaces see the same darkened street as their diffuse light.
     vec3 local=cityIrradiance(p.world,R),freeSky=skyIrradiance(R);
-    mirror*=mix(vec3(1.),clamp(local/max(freeSky,vec3(.01)),0.,1.6),smoothstep(.3,.6,p.rough));
+    mirror*=mix(vec3(1.),clamp(local/max(freeSky,vec3(.01)),0.,1.6),smoothstep(.3,.6,p.rough)*(1.-room.share));
   }
   c+=mirror*(water?vec3(waterMirror(nv,l.alpha)*clean):envBRDF(p.f0,p.rough,nv))*specularOcclusion(nv,open,p.rough);
 
   c+=pointLights(p,l,shade.y)*mix(open,1.,.5);
-  c+=p.emit;
+  // Lamps, screens and signs of a storey fail together.
+  c+=p.emit*mix(1.,room.power,hand?0.:room.share);
   if(!hand)c=throughAir(c,eye,p.world);
   color=vec4(min(c,vec3(6e4)),1.);
 }

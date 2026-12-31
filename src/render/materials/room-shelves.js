@@ -2,9 +2,11 @@
 // past the front edge: boards, things of different height and the back of the
 // case lie at their own depth and move against each other.
 export const roomShelvesGLSL=`
+// Printed colours: mostly reds, ochres and blues, seldom a pure tone.
 vec3 stockHue(float h){
   vec3 c=.5+.5*cos(6.2831*(h+vec3(0.,.33,.67)));
-  return c*c;
+  c=mix(vec3(luma(c)),c,.35+.4*fract(h*7.3));
+  return c*c*vec3(1.05,.86,.72);
 }
 // The outline and colour of one thing. at.x runs from -1 to 1 across it, at.y
 // from 0 to 1 up to its full height. Alpha is 1 inside.

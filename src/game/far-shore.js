@@ -8,7 +8,7 @@ import {craneParts,powerStation,suspensionBridge,towerCrane,vessel} from './far-
 //
 // The integer part of a far part's param picks how the facade is built (see
 // materials/skyline.js), the fraction gives each lot its own bays and lamps.
-export const FAR={GLASS:0,RIBBON:1,STONE:2,BRICK:3,FLATS:4,BRONZE:5,BLANK:6,COPPER:7,GROUND:8,CARGO:9,CABIN:10,BURNT:11}
+export const FAR={GLASS:0,RIBBON:1,STONE:2,BRICK:3,FLATS:4,BRONZE:5,BLANK:6,COPPER:7,GROUND:8,CARGO:9,CABIN:10,BURNT:11,CRATE:12}
 const finishes=[
   [0x476879,0x354f60,0x49616c,0x41586b,0x5d8089,0x6d7f8a,0x2d4350,0x537f86],
   [0x9a9891,0xb9b4a8,0x727d84,0x89857d,0xc9c4b6,0x5f6468,0xa58f78],

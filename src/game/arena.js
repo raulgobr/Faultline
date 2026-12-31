@@ -24,6 +24,7 @@ import { bridgeShot,bridgeBlast,bridgeImpact } from './bridge-damage.js'
 import { advanceBridges,settleBridges } from './bridge-collapse.js'
 import { boatShot,boatBlast,boatImpact,floodFleet } from './boat-damage.js'
 import { launchFleet,mountFleet,advanceFleet } from './fleet-motion.js'
+import { advanceLandings } from './landing-craft.js'
 import {advanceDriver,driverImpact,retireDriver} from './drivers.js'
 import { explodeCar, writeOff } from './car-wreck.js'
 import { exposeOffices } from './interior.js'
@@ -113,6 +114,7 @@ export class Arena {
     this.storeys=[]
     this.indoors=new Indoors(this)
     launchFleet(this)
+    this.landings=[]
     if(!deferred)this.setupColliders()
   }
 
@@ -594,7 +596,7 @@ export class Arena {
     if (!tiles.length) return
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
-    for (const furniture of exposeOffices(b,tiles)) this.addRubble(furniture,vec(),false)
+    for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
     const fittings=pruneRoof(b,b.rows.at(-1))
     const outward = vec(p.x-b.x,.6,p.z-b.z).normalize()
     const size = Math.min(7,Math.sqrt(tiles.length)*1.2)
@@ -882,6 +884,7 @@ export class Arena {
     this.advanceFalls(dt)
     advanceBridges(this,dt)
     advanceFleet(this,dt)
+    if(this.landings?.length)advanceLandings(this,dt)
     floodFleet(this,dt)
     if(this.leaks?.size)advanceStations(this)
     settleRuins(this)
@@ -979,7 +982,7 @@ export class Arena {
     this.physics=this.city=this.trafficGrid=this.emit=null
     this.inside=this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,
-      this.projectiles,this.wells,this.meteors,this.boats??[],this.hulks??[],this.flotsam??[],this.petrol??[]])items.length=0
+      this.projectiles,this.wells,this.meteors,this.boats??[],this.landings??[],this.hulks??[],this.flotsam??[],this.petrol??[]])items.length=0
     for(const items of [this.active,this.rubble,this.ruinOwners,this.settling,this.changed])items.clear()
     this.leaks?.clear()
     this.unmeshed?.clear()
