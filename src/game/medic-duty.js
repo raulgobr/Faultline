@@ -1,87 +1,73 @@
-import {vec,quat,UP,clamp} from './common.js'
-import {MOOD,begin,interrupt} from './crowd-mood.js'
-import {pavement} from './crowd-routing.js'
-import {FLOOR,BAY} from './ambulance.js'
-import {Litter,newBag,RAISED,LOWERED,LENGTH} from './medic-gear.js'
-import {nearestPatient,lookAfter,treat,release,relieve,TREATED,LOST} from './crew-duty.js'
-import {goOut,goOn} from './medic-way.js'
+import {vec,quat} from './common.js'
+import {MOOD,interrupt} from './crowd-mood.js'
+import {newBag} from './medic-gear.js'
+import {nearestPatient,lookAfter,release,relieve,TREATED,LOST} from './crew-duty.js'
+import {StretcherTeam} from './medic-stretcher.js'
+import {ride} from './medic-rider.js'
+import {HALF,BEHIND,WIDE,near,sq} from './medic-steps.js'
+import {goOut,goOn,exits} from './medic-way.js'
+import {rescue} from './wounded.js'
 
 // One ambulance and its two paramedics, from the first patient to the drive
 // home. `phase` and `job` are methods: what the vehicle is about, and what the
 // two do while it stands there. They work on one patient at a time, together.
 const {TREATING,SHELTERING}=MOOD
-const THINK=.45,REACH=44,CARE=5.5,RUN=3.9,COVER=2.2,SEATS=2
+const THINK=.45,REACH=44,COVER=2.2,SEATS=2
 // Seconds: the longest stay, a look around before they give up, how long it
 // has to be quiet, and how long they put up with the noise.
 const STAY=140,LINGER=6,QUIET=4.5,NOISE=35,DUCK=.55
+// Seconds until whoever has not got to their door gets in from where they are,
+// and those without any way out of this street.
+const BOARD=16,STUCK=12
+// Seconds on the way without getting a metre further: then they climb out of
+// an ambulance that lies on its side, and give up in one that is held up. And
+// the longest that any way may take.
+const OVERTURNED=2.5,HELD_UP=50,LONGEST=150
 // Any more damage than this and they are gone.
 const BUMP=6
-// Metres in the frame of the ambulance: x to its right, z to the rear.
-const HALF=3.3,STEP=HALF+.5,BEHIND=HALF+1.15,OUT=HALF+LENGTH+.5,CAB=[-1.9,1.9],CAB_Z=-1.75
-const WIDE=1.92,SWING=2.6
-const GRIP=.3 // from the end of the stretcher to whoever pulls it
-const RIGHT=vec(1,0,0)
-const WALL={tower:true,ruin:true,ground:true}
-const spot=vec(),aside=vec(),from=vec(),ahead=vec(),inverse=quat()
-const sq=(x,z)=>x*x+z*z
-const smooth=t=>t*t*(3-2*t)
+const CAB=[-1.9,1.9],CAB_Z=-1.75,STEP=HALF+.5
+const upright=({q})=>q.x*q.x+q.z*q.z<.12
+const spot=vec(),aside=vec(),inverse=quat()
 
-// Somebody who cannot walk. Until they are looked after they stay down.
-export const isGrave=b=>b.injury?!!(b.injury.down||b.injury.severity>=.5):b.limp>=.7
-export const needsHelp=b=>b.role==='civilian'&&!b.indoor&&!b.airborne&&b.p.y<3&&
-  (b.limp>.4||b.down>1||!!b.injury&&(b.injury.down||b.injury.severity>0||b.injury.bleeding>0))
-const stayDown=b=>{
-  b.wait=1
-  if(b.injury){
-    b.injury.pause=Math.max(b.injury.pause,1)
-    b.injury.remaining=Math.max(b.injury.remaining,2)
-  }else b.down=Math.max(b.down,2)
-}
+// Grades of an injury are in wounded.js. A graze stops bleeding by itself, and
+// somebody who only limps can walk to the ambulance.
+export const isGrave=b=>b.injury?.severity>=3
+export const needsHelp=b=>b.role==='civilian'&&!b.indoor&&!b.airborne&&!b.carried&&b.p.y<3&&
+  (isGrave(b)||(b.injury&&!b.injury.treated?b.injury.severity>1||b.injury.bleeding>.1:b.limp>.4))
 
-const goal=()=>({p:vec(),pace:0,near:.3,act:0,look:vec(),touch:false})
-const near=(a,g,more=.12)=>sq(a.p.x-g.p.x,a.p.z-g.p.z)<(g.near+more)**2
-
-export class Care{
+export class Care extends StretcherTeam{
   constructor(medics,u,site){
-    this.medics=medics
-    this.arena=medics.arena
-    this.u=u
+    super(medics,u)
     this.site=site
     this.hp=u.hp
     this.phase=this.coming
     this.job=this.seek
-    this.began=this.next=this.until=this.idle=0
-    this.lead=this.mate=null
-    this.leadGoal=goal()
-    this.mateGoal=goal()
-    this.guestGoal=goal()
-    // The person or the sheet they work on, somebody who walks along, and who
-    // lies on the stretcher.
-    this.patient=this.guest=this.rider=null
-    this.result=0
+    this.called=this.began=this.arena.time
+    this.next=this.until=this.idle=0
+    this.mark=u.p.clone()
+    // The person or the sheet they work on, and somebody who walks along.
+    this.patient=this.guest=null
     this.aboard=[]
-    this.litter=null
-    this.stowed=this.full=false
-    this.slide=0
-    this.park=vec()
     this.tasks=[{body:null,left:0},{body:null,left:0}]
-    this.bags=[]
-    this.open=this.hiding=this.fled=false
-    this.angle=this.alarm=this.scared=0
+    this.hiding=this.fled=false
+    // Without their vehicle they can help, but take nobody along.
+    this.onFoot=false
+    this.alarm=this.scared=0
     this.fear=vec()
     // `over`: the drive home has failed, the vehicle can be left standing.
     this.over=this.done=false
-    this.fits=b=>needsHelp(b)&&(isGrave(b)?!this.full:this.seated<SEATS)&&
+    this.fits=b=>needsHelp(b)&&(this.onFoot?!b.injury?.treated:isGrave(b)?!this.full:this.seated<SEATS)&&
       sq(b.p.x-u.p.x,b.p.z-u.p.z)<REACH*REACH&&this.sees(b.p)
   }
   get seated(){return this.aboard.length-(this.full&&this.rider?1:0)}
-  get crowd(){return this.arena.crowd}
 
   step(dt,t){
     const {u}=this
     if(!(u.hp>0)||!this.medics.response.units.includes(u))return this.lost()
+    this.face()
     this.phase(dt,t)
     this.swing(dt)
+    if(this.litter?.rider)ride(this.litter)
     if(this.bags.length)this.carryBags(dt)
   }
   enter(job,t){
@@ -93,14 +79,33 @@ export class Care{
   // ---- What the vehicle is about
 
   coming(dt,t){
-    const {u,crowd}=this
-    if(!u.stopped||!crowd.deployed.has(u))return
-    u.crew=crowd.people.filter(a=>a.unit===u&&!a.dead)
-    this.lead=u.crew[0]
-    this.mate=u.crew[1]??null
+    const {u,crowd,mark}=this
+    if(sq(u.p.x-mark.x,u.p.z-mark.z)>1){
+      mark.copy(u.p)
+      this.began=t
+    }
+    if(u.stopped&&crowd.deployed.has(u))return this.start(t,crowd.people.filter(a=>a.unit===u&&!a.dead))
+    if(u.dislodged&&!u.stopped&&t>this.began+OVERTURNED)this.climbOut(t)
+    else if(t>this.began+HELD_UP||t>this.called+LONGEST)this.finish()
+  }
+  climbOut(t){
+    const {u,crowd}=this,places=t<this.next?null:exits(crowd,u)
+    this.next=t+THINK
+    if(!places)return
+    this.onFoot=true
+    crowd.deployed.add(u)
+    crowd.disembarking.delete(u)
+    this.start(t,places.map(p=>crowd.add(p,'ambulance',u)))
+  }
+  start(t,crew){
+    const {u}=this
+    u.crew=crew
+    this.lead=crew[0]
+    this.mate=crew[1]??null
+    this.hp=u.hp
     // From now on it stays where it is, even if the street ahead clears.
     if(u.route)u.route.staged=0
-    for(const a of u.crew){
+    if(!this.onFoot)for(const a of crew){
       const bag=newBag()
       this.bags.push({a,bag,put:0})
       this.medics.gear.push(bag)
@@ -111,7 +116,7 @@ export class Care{
   }
   struck(){
     const {u}=this
-    if(u.hp<this.hp-BUMP||u.crew.length<2)return true
+    if(u.hp<this.hp-BUMP||u.crew.length<2||!this.onFoot&&!upright(u))return true
     for(const a of u.crew)if(a.dead||a.injury)return true
     return false
   }
@@ -126,6 +131,19 @@ export class Care{
   goHome(t){
     this.phase=this.boarding
     this.began=t
+    if(!this.onFoot&&upright(this.u))return
+    const {u,crowd,fear}=this
+    for(const a of u.crew)if(!a.dead&&a.unit===u){
+      a.goal=null
+      crowd.retreat(a,fear)
+      if(!this.fled)a.panic=0
+    }
+    this.finish()
+  }
+  // Nothing more to do for this ambulance. Response clears it away.
+  finish(){
+    this.over=true
+    this.phase=this.leaving
   }
   boarding(dt,t){
     const {u}=this
@@ -137,10 +155,10 @@ export class Care{
       left++
       const g=a===this.lead?this.leadGoal:this.mateGoal
       this.go(g,this.at(CAB[i],CAB_Z),this.fled?4:2.7,.4)
-      if(near(a,g)||t>this.began+16)this.leaveStreet(a)
+      if(near(a,g)||t>this.began+BOARD)this.climbIn(a,dt)
     }
     if(left||this.angle>.02)return
-    if(!u.crew.some(a=>!a.dead)){this.over=true;return}
+    if(!u.crew.some(a=>!a.dead))return this.finish()
     this.packUp()
     this.phase=this.leaving
     this.began=t
@@ -150,17 +168,23 @@ export class Care{
     const {u}=this
     if(u.leaving||this.over)return
     if(u.speed>.3)this.began=t
-    this.over=t>this.began+12||u.stopped&&!goOn(this.arena,u)
+    this.over=t>this.began+STUCK||u.stopped&&!goOn(this.arena,u)
   }
   // Shot to pieces, or left behind.
   lost(){
-    const {u,arena}=this
+    const {u,arena,crowd}=this
     if(!(u.hp>0))for(const b of this.aboard)if(!b.dead){
-      b.dead=true
-      arena.score?.casualty?.(b)
+      if(b.cells.length)crowd.kill(b,null,2)
+      else{
+        b.dead=true
+        arena.score?.casualty?.(b)
+      }
     }
-    if(this.lead?.partner)release(this.lead)
+    this.lostRider()
+    this.leaveAlone()
+    this.sendAway()
     this.packUp()
+    for(const a of [this.lead,this.mate])if(a)a.goal=null
     this.done=true
   }
 
@@ -181,14 +205,14 @@ export class Care{
         return this.workOn(b,this.tend,t)
       }
       if(!this.full&&!this.aboard.length){
-        const stray=medics.takeStray(u.p,REACH)
+        const stray=!this.onFoot&&medics.takeStray(u.p,REACH)
         if(stray){
           this.litter=stray.litter
           this.rider=stray.rider
           return this.enter(this.gather,t)
         }
         if(this.nextBody(0)){this.nextBody(1);return this.enter(this.veil,t)}
-        const sheet=medics.nearestSheet(u.p,REACH)
+        const sheet=!this.onFoot&&medics.nearestSheet(u.p,REACH)
         if(sheet)return this.workOn(sheet,this.fetch,t)
       }
     }
@@ -206,8 +230,9 @@ export class Care{
   }
   // The first one kneels down beside them, see steer(), the other one opposite.
   tend(dt,t){
-    const {lead,patient:b}=this
-    if(this.result===LOST||b.dead){
+    const {lead,patient:b,crowd}=this
+    // Whoever is frightened gets up and runs, and the crowd parts the two.
+    if(this.result===LOST||b.dead||!this.result&&lead.partner!==b){
       this.patient=null
       if(lead.partner)release(lead)
       return this.enter(this.seek,t)
@@ -216,19 +241,27 @@ export class Care{
     if(aside.lengthSq()<.01)aside.set(1,0,0)
     this.go(this.mateGoal,aside.setLength(.85).add(b.p),3.7,.3,TREATING,b.p)
     if(this.result!==TREATED)return
-    if(isGrave(b)){
-      stayDown(b)
+    rescue(crowd,b)
+    if(isGrave(b)&&!this.onFoot){
+      // Nobody gets up while the stretcher is on its way.
+      b.carried=true
       return this.enter(this.fetch,t)
     }
     relieve(b)
     release(lead)
     this.patient=null
-    // They come along, so for a while they walk like one of the crew.
-    Object.assign(b,{role:'ambulance',unit:this.u,panic:0,exit:null,spot:null,crossing:false,signalWait:false})
-    b.escort=lead
-    lead.escort=b
-    this.guest=b
+    if(this.onFoot)return this.enter(this.seek,t)
+    this.invite(b)
     this.enter(this.walk,t)
+  }
+  // They come along, so for a while they walk like one of the crew.
+  invite(b){
+    const {lead}=this
+    Object.assign(b,{role:'ambulance',unit:this.u,panic:0,exit:null,spot:null,crossing:false,signalWait:false,
+      escort:lead,grip:-1})
+    lead.escort=b
+    lead.grip=1
+    this.guest=b
   }
   walk(dt,t){
     const {guest:b,lead,mate,u}=this
@@ -243,137 +276,10 @@ export class Care{
     this.go(this.leadGoal,spot.set(b.p.x-b.face.z*.5,0,b.p.z+b.face.x*.5),2.6,.05)
     const late=t>this.began+45
     if(!late&&(!near(b,this.guestGoal)||this.angle<WIDE-.2))return
+    if(!this.climbIn(b,dt))return
     b.escort=lead.escort=this.guest=null
-    this.leaveStreet(b)
     this.aboard.push(b)
     this.arena.score?.rescue?.(b)
-    this.enter(this.seek,t)
-  }
-
-  // Open the doors and roll the stretcher out, feet first.
-  fetch(dt,t){
-    const {mate,patient:b}=this
-    if(this.given(b))return this.giveUp(t)
-    this.attend(b)
-    if(!this.litter){
-      this.go(this.mateGoal,this.at(0,BEHIND),3.9,.35)
-      if(!near(mate,this.mateGoal)&&t<this.began+20)return
-      this.open=true
-      if(this.angle<WIDE-.1)return
-      this.litter=new Litter()
-      this.slide=1
-      this.medics.gear.push(this.litter.deck,this.litter.legs)
-      this.clatter()
-    }
-    this.slide=Math.max(0,this.slide-dt/1.4)
-    this.place(this.slide)
-    this.go(this.mateGoal,this.at(0,Math.max(BEHIND,OUT+(BAY-OUT)*smooth(this.slide)+LENGTH+GRIP)),2,.1,0,null,true)
-    if(this.slide)return
-    this.aim(b)
-    this.enter(this.bring,t)
-  }
-  // Where the stretcher will stand: beside them, its head to the ambulance.
-  aim(b){
-    const {lead,litter}=this
-    ahead.set(b.p.x-litter.p.x,0,b.p.z-litter.p.z).normalize()
-    const side=(lead.p.x-b.p.x)*-ahead.z+(lead.p.z-b.p.z)*ahead.x>0?-1:1
-    this.park.set(b.p.x-ahead.z*side*.95,0,b.p.z+ahead.x*side*.95).addScaledVector(ahead,LENGTH+GRIP)
-  }
-  bring(dt,t){
-    const {mate,patient:b}=this
-    if(this.given(b))return this.giveUp(t)
-    this.attend(b)
-    this.go(this.mateGoal,this.park,3.1,.3,0,null,t>this.began+22)
-    this.tow(mate,-1,dt)
-    if(near(mate,this.mateGoal)||t>this.began+35)this.enter(this.lift,t)
-  }
-  // Down with it, over they go, and up again.
-  lift(dt,t){
-    const {litter,patient:b,mate}=this
-    if(!litter.load){
-      if(this.given(b))return this.giveUp(t)
-      this.attend(b)
-      const x=b.p.x-litter.p.x,z=b.p.z-litter.p.z,l=Math.hypot(x,z)||1
-      this.go(this.mateGoal,spot.set(litter.p.x-x/l*.75,0,litter.p.z-z/l*.75),2.4,.3,TREATING,litter.p)
-      const low=litter.level(LOWERED,dt)
-      litter.settle(this.floor)
-      if(!low||!near(mate,this.mateGoal)&&t<this.began+4)return
-      if(l>.06){
-        const k=Math.min(1,dt*1.9/l)
-        b.p.x-=x*k
-        b.p.z-=z*k
-        return
-      }
-      this.takeUp(b)
-    }
-    const up=litter.level(RAISED,dt)
-    litter.settle(this.floor)
-    if(up)this.enter(this.gather,t)
-  }
-  takeUp(b){
-    const {litter,lead}=this
-    this.patient=null
-    this.rider=b
-    if(b.shroud)this.medics.removeSheet(b)
-    else{
-      if(lead.partner)release(lead)
-      this.leaveStreet(b)
-    }
-    litter.carry(b)
-    this.clatter()
-  }
-  // One to the head and one to the feet.
-  gather(dt,t){
-    const {litter,lead,mate}=this
-    this.go(this.leadGoal,litter.at(0,LENGTH+GRIP,spot),3,.3)
-    this.go(this.mateGoal,litter.at(0,-LENGTH-GRIP,spot),3,.3)
-    const late=t>this.began+12
-    if(!near(mate,this.mateGoal)&&!late)return
-    // They were on their way to somebody with it.
-    if(!litter.load&&this.patient&&!this.given(this.patient)){
-      this.aim(this.patient)
-      return this.enter(this.bring,t)
-    }
-    if(near(lead,this.leadGoal)||late)this.enter(this.roll,t)
-  }
-  roll(dt,t){
-    const {litter,lead}=this
-    this.open=true
-    this.go(this.leadGoal,this.at(0,HALF+.65),litter.load?2.2:2.8,.3,0,null,t>this.began+30)
-    this.tow(lead,1,dt)
-    this.go(this.mateGoal,litter.at(0,-LENGTH-GRIP,spot),3,.06,0,null,true)
-    if(!near(lead,this.leadGoal)&&t<this.began+45||this.angle<WIDE-.1)return
-    this.slide=0
-    this.enter(this.load,t)
-  }
-  // In through the doors, head first. Nothing interrupts these two seconds.
-  load(dt,t){
-    const {litter}=this
-    this.go(this.leadGoal,this.at(1.65,HALF+.8),2.4,.3)
-    if(this.slide===0&&t<this.began+.9){
-      const k=Math.min(1,dt/Math.max(dt,this.began+.9-t))
-      litter.p.lerp(this.at(0,OUT),k)
-      litter.dir.lerp(ahead.set(0,0,-1).applyQuaternion(this.u.q),k).setY(0).normalize()
-      this.settle(dt)
-    }else{
-      this.slide=Math.min(1,this.slide+dt/1.7)
-      this.place(this.slide)
-    }
-    const rear=this.slide?OUT+(BAY-OUT)*smooth(this.slide):OUT
-    this.go(this.mateGoal,this.at(0,Math.max(BEHIND,rear+LENGTH+GRIP)),2.6,.1,0,null,true)
-    if(this.slide<1)return
-    this.clatter()
-    const b=this.rider
-    if(b){
-      this.full=this.stowed=true
-      if(!b.shroud){
-        this.aboard.push(b)
-        this.arena.score?.rescue?.(b)
-      }
-    }else{
-      this.medics.drop(litter.deck,litter.legs)
-      this.litter=null
-    }
     this.enter(this.seek,t)
   }
 
@@ -416,19 +322,15 @@ export class Care{
   // Duck at first, then run for it: behind the ambulance, or away if whatever
   // happens is too close to that.
   hide(t){
-    const {fear,u,crowd,patient}=this
+    const {fear,u,crowd}=this
     if(!this.hiding){
       this.hiding=true
       this.scared=t
-      if(this.job===this.tend&&this.lead.partner){
-        release(this.lead)
-        this.patient=null
-      }
+      if(this.job===this.tend)this.leaveAlone()
       this.sendAway()
     }
     if(t>this.scared+NOISE)return this.flee(t)
-    if(patient&&!patient.shroud&&this.patient)stayDown(patient)
-    const local=spot.subVectors(fear,u.p).applyQuaternion(inverse.copy(u.q).invert())
+    const local=spot.subVectors(fear,u.p).applyQuaternion(inverse.copy(this.frame).invert())
     const side=local.x>0?-1:1,open=local.lengthSq()<15**2||!!crowd.danger?.strip(u.p.x,u.p.z)
     for(let i=0;i<2;i++){
       const a=i?this.mate:this.lead,g=i?this.mateGoal:this.leadGoal
@@ -455,8 +357,7 @@ export class Care{
   flee(t){
     this.fled=true
     this.hiding=false
-    if(this.lead?.partner)release(this.lead)
-    this.patient=null
+    this.leaveAlone()
     this.sendAway()
     if(this.litter&&!this.stowed)this.strand()
     this.medics.shun(this.u.p,t)
@@ -466,28 +367,28 @@ export class Care{
   sendAway(){
     const {guest:b,crowd}=this
     if(!b)return
-    b.escort=this.lead.escort=this.guest=null
+    b.escort=b.goal=this.lead.escort=this.guest=null
     if(!b.dead&&b.cells.length)crowd.retreat(b,this.fear)
   }
-  strand(){
-    if(this.litter)this.medics.strays.push({litter:this.litter,rider:this.rider})
-    this.litter=this.rider=null
-  }
 
-  // ---- The parts that these jobs are made of
+  // ---- Small things that several jobs need
 
   // Rescued by somebody else, dead, or gone.
   given(b){return b.shroud?!this.medics.sheets.includes(b):b.dead||!b.cells.length}
-  giveUp(t){
-    if(this.lead.partner)release(this.lead)
+  leaveAlone(){
+    const {lead,patient:b}=this
+    if(lead?.partner)release(lead)
+    if(b?.carried===true)b.carried=null
     this.patient=null
+  }
+  giveUp(t){
+    this.leaveAlone()
     this.enter(this.litter&&!this.stowed?this.gather:this.seek,t)
   }
   // The first one stays with a patient, and walks ahead to one of the dead.
   attend(b){
     const {lead,leadGoal}=this
     if(!b.shroud){
-      stayDown(b)
       this.go(leadGoal,lead.p,0,9,TREATING,b.p)
       return
     }
@@ -495,143 +396,16 @@ export class Care{
     if(aside.lengthSq()<.01)aside.set(1,0,0)
     this.go(leadGoal,aside.setLength(.9).add(b.p),2.8,.3,this.job===this.lift?TREATING:0,b.p)
   }
-  at(x,z,out=spot){return out.set(x,0,z).applyQuaternion(this.u.q).add(this.u.p)}
-  go(g,p,pace,close,act=0,look=null,touch=false){
-    g.p.set(p.x,0,p.z)
-    g.pace=pace
-    g.near=close
-    g.act=act
-    g.touch=touch
-    if(look)g.look.set(look.x,.3,look.z)
-  }
-  stand(a,g){this.go(g,a.p,0,9)}
-  // A wall in between means a long way round the corner.
-  sees(p){
-    from.copy(this.lead.p).y+=1.1
-    ahead.set(p.x-from.x,p.y+.5-from.y,p.z-from.z)
-    const d=ahead.length()
-    if(d<1.5)return true
-    const hit=this.arena.physics?.ray?.(from,ahead.multiplyScalar(1/d),d-.7,this.u,true)
-    return !hit||!WALL[hit.obj?.kind]
-  }
-  // Called for each of them from the crowd, on every step.
-  steer(a,dt,wish){
-    const {crowd}=this
-    if(a===this.lead&&a.partner&&this.job===this.tend&&!this.hiding){
-      this.result||=treat(crowd,a,dt,wish,CARE,RUN)
-      if(wish.lengthSq())crowd.avoid(a,wish,false)
-    }else{
-      const g=a===this.lead?this.leadGoal:a===this.mate?this.mateGoal:this.guestGoal
-      const d=Math.sqrt(sq(g.p.x-a.p.x,g.p.z-a.p.z))
-      if(d<=g.near){
-        wish.set(0,0,0)
-        if(g.act&&a.act!==g.act)begin(a,g.act,1,g.look)
-        return
-      }
-      if(a.act)interrupt(a)
-      this.around(a.p,g.p,wish).setLength(Math.min(g.pace,.4+2.6*d))
-      // Beside their own vehicle that way is all they need. The distance that
-      // everybody keeps from cars would hold them off its doors.
-      if(!g.touch&&(Math.abs(from.x)>3||Math.abs(from.z)>HALF+1.6))crowd.avoid(a,wish,false)
-      if(a.escort)undoPush(wish,a.p,a.escort.p)
-    }
-    wish.clampLength(0,4)
-  }
-  // The straight way, or first to a corner of the ambulance if that is where
-  // the straight way leads through.
-  around(p,to,wish){
-    const {u}=this
-    inverse.copy(u.q).invert()
-    from.set(p.x-u.p.x,0,p.z-u.p.z).applyQuaternion(inverse)
-    ahead.set(to.x-u.p.x,0,to.z-u.p.z).applyQuaternion(inverse)
-    if(crosses(from,ahead)){
-      const side=Math.abs(from.x-1.95)+Math.abs(ahead.x-1.95)<Math.abs(from.x+1.95)+Math.abs(ahead.x+1.95)?1.95:-1.95
-      const end=Math.abs(from.x)<1.6?from.z:ahead.z
-      ahead.set(side,0,Math.sign(end||1)*(HALF+.7))
-    }
-    return wish.subVectors(ahead,from).applyQuaternion(u.q).setY(0)
-  }
-  // Out of the crowd: into the vehicle, or onto the stretcher.
-  leaveStreet(a){
-    const i=this.crowd.people.indexOf(a)
-    if(i>=0)this.crowd.remove(i)
-    const bag=this.bags.findIndex(b=>b.a===a)
-    if(bag>=0)this.medics.drop(this.bags.splice(bag,1)[0].bag)
-  }
-  clatter(){this.arena.emit?.('stretcher',this.litter.p.clone(),1)}
-  // The stretcher behind whoever holds this end of it.
-  tow(a,end,dt){
-    const {litter}=this,x=litter.p.x+litter.dir.x*LENGTH*end-a.p.x,z=litter.p.z+litter.dir.z*LENGTH*end-a.p.z
-    const l=Math.hypot(x,z)
-    if(l>GRIP)litter.pull(a.p.x+x/l*GRIP,a.p.z+z/l*GRIP,end)
-    this.settle(dt)
-  }
-  settle(dt){
-    const {litter}=this,ground=pavement(litter.p.x,litter.p.z,this.arena.craters)
-    // Small wheels take a kerb with a bump, not with a jump.
-    this.floor=this.floor===undefined?ground:this.floor+clamp(ground-this.floor,-1.2*dt,1.2*dt)
-    litter.settle(this.floor)
-  }
-  // From the street (0) to the floor of the vehicle (1).
-  place(k){
-    const {litter,u}=this,s=smooth(k),lift=clamp((s-.12)/.3,0,1)
-    this.at(0,OUT+(BAY-OUT)*s,litter.p)
-    litter.dir.set(0,0,-1).applyQuaternion(u.q)
-    this.floor=pavement(litter.p.x,litter.p.z,this.arena.craters)
-    litter.height=RAISED
-    litter.settle(this.floor)
-    litter.deck.p.y+=(u.p.y-u.s.y*.5+FLOOR+.16-litter.deck.p.y)*lift
-    litter.legs.shown=lift<.7
-  }
-  swing(dt){
-    const want=this.open?WIDE:0
-    if(this.angle===want||!this.u.rear)return
-    this.angle+=clamp(want-this.angle,-SWING*dt,SWING*dt)
-    for(const door of this.u.rear)door.rotation.setFromAxisAngle(UP,door.side*this.angle)
-  }
-  // On the back while they walk, beside them on the ground while they kneel.
-  carryBags(dt){
-    for(const item of this.bags){
-      const {a,bag}=item,{face:f,p}=a,size=a.style.size
-      item.put=clamp(item.put+(a.act===TREATING&&a.speed<.5?4:-4)*dt,0,1)
-      const s=smooth(item.put)
-      // Its base lies against the back, and stands on the ground later on.
-      bag.p.set(p.x-f.x*.13*size,p.y+1.2*size,p.z-f.z*.13*size)
-      if(s)bag.p.lerp(spot.set(p.x-f.z*.52+f.x*.2,p.y,p.z+f.x*.52+f.z*.2),s)
-      bag.q.setFromAxisAngle(UP,Math.atan2(f.x,f.z)).multiply(inverse.setFromAxisAngle(RIGHT,(s-1)*Math.PI/2))
-    }
-  }
+  // The doors are shut on whoever lies inside.
   packUp(){
     if(this.litter){
-      if(this.stowed)this.medics.drop(this.litter.deck,this.litter.legs)
-      else this.strand()
+      if(this.stowed){
+        if(this.litter.rider)this.leaveStreet(this.litter.rider)
+        this.medics.drop(this.litter.deck,this.litter.legs)
+      }else this.strand()
     }
     for(const {bag} of this.bags)this.medics.drop(bag)
     this.bags.length=0
-    this.litter=null
+    this.litter=this.rider=null
   }
-}
-
-// Does the straight line between two places run through the vehicle?
-function crosses(a,b){
-  const w=1.45,l=HALF+.35
-  let t0=0,t1=1
-  const dx=b.x-a.x,dz=b.z-a.z
-  for(const [p,d,m] of [[a.x,dx,w],[a.z,dz,l]]){
-    if(Math.abs(d)<1e-6){if(Math.abs(p)>=m)return false;continue}
-    const u=(-m-p)/d,v=(m-p)/d
-    t0=Math.max(t0,Math.min(u,v))
-    t1=Math.min(t1,Math.max(u,v))
-  }
-  return t0<t1
-}
-// Two who walk arm in arm do not step aside for one another. Take back what
-// avoid() in crowd-avoid.js has just added for that.
-const ELBOW=.79
-function undoPush(wish,p,q){
-  const dx=p.x-q.x,dz=p.z-q.z,d=Math.sqrt(sq(dx,dz))
-  if(d>ELBOW||d<.001)return
-  const weight=(ELBOW-d)*7/d
-  wish.x-=dx*weight
-  wish.z-=dz*weight
 }
