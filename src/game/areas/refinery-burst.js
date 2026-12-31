@@ -16,6 +16,7 @@ export function tearOpen(arena,v){
   if(v.kind==='oil')openTank(arena,structures,v)
   else if(v.kind==='gas')openSphere(arena,structures,v)
   else if(v.kind==='bell')openBell(structures,v)
+  else if(v.kind==='ship')sink(arena,v)
   else throwOff(arena,v.m,push(arena,v))
   tell(structures,v.s)
 }
@@ -82,6 +83,16 @@ function openSphere(arena,structures,v){
     dir.copy(o.p).sub(v.p).setY(0).normalize()
     throwOff(arena,o,dir.clone().multiplyScalar(arena.range(5,9)).setY(3),spin.crossVectors(UP,dir).multiplyScalar(1.6).clone())
   })
+}
+// She goes down slowly, with a list, and burns until the water closes over her.
+function sink(arena,{m,q}){
+  const side=arena.random()<.5?-1:1
+  throwOff(arena,m,vec(side*.3,1.1,0).applyQuaternion(q),vec(.012*side,0,.05*side).applyQuaternion(q))
+  const body=m.wreck?.body
+  if(!body)return
+  body.setGravityScale(.02,true)
+  body.setLinearDamping(.32)
+  body.setAngularDamping(.25)
 }
 // The bell is gone. Its frame stays, as far as the blast leaves it.
 function openBell(structures,{m}){

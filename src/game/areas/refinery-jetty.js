@@ -5,8 +5,9 @@ import {paint,QUARTER,box,can,tube,bar,lying,fine,lamp,fence,words,hull,member} 
 const spin=a=>rot(0,a)
 
 // A jetty that runs out along +X from the quay at x=0 to a platform with arms.
-export const JETTY={out:26,head:42}
-export function jetty({arms=3,name='JETTY 1'}={}){
+// `out` is the way to the platform. Without a ship the arms are stowed.
+const HEAD=42
+export function jetty({arms=3,name='JETTY 1',out=26,stowed=false}={}){
   const members=[],slab=(id,x,z,w,d,extra=[])=>{
     const parts=[box(x,-.3,z,w,.7,d,paint.concrete,M.CONCRETE)],hulls=[hull(x,-.3,z,w,.7,d)]
     for(const s of [-1,1])for(const t of [-1,1]){
@@ -16,7 +17,7 @@ export function jetty({arms=3,name='JETTY 1'}={}){
     }
     members.push(member(id,[],parts.concat(extra),{mass:w*d*.8,hp:130,hulls}))
   }
-  const {out,head}=JETTY,step=out/3
+  const head=HEAD,step=out/3
   for(let i=0;i<3;i++){
     const x=step*(i+.5),more=[]
     for(const s of [-1,1])more.push(fence(x-step*.25,.05,s*3.3,step*.5),fence(x+step*.25,.05,s*3.3,step*.5))
@@ -34,10 +35,10 @@ export function jetty({arms=3,name='JETTY 1'}={}){
   }
   // The arms: a riser, a boom up and back over the ship, and its counterweight.
   for(let i=0;i<arms;i++){
-    const x=out+8.4,z=(i-(arms-1)*.5)*5.2,color=[paint.red,paint.teal,paint.amber][i%3]
-    members.push(member('arm'+i,['head1'],[can(x,3.4,z,.7,6.8,paint.white,M.METAL,'drum'),can(x,.4,z,1.5,.8,paint.iron,M.METAL,'drum'),tube([x-2.2,5.4,z],[x+4.6,13.4,z],.44,color),
-      tube([x+4.6,13.4,z],[x+9.4,5.2,z],.38,color),part(x+4.6,13.4,z,1.1,1.1,1.1,paint.iron,M.METAL,ID,'ball'),box(x-2.6,4.9,z,1.6,1.3,1,paint.dull),part(x,6.8,z,1.1,1.1,1.1,paint.iron,M.METAL,ID,'ball')],
-    {mass:4.5,hp:45,fuel:i===1?10:0,burst:'gas',vessel:{kind:'arm',d:3,h:9,x,z},hulls:[hull(x,3.4,z,.9,6.8,.9),hull(x+1.2,9.2,z,.6,11.4,.6,rot(0,0,-.7)),hull(x+7,9.2,z,.5,9.4,.5,rot(0,0,.53))]}))
+    const x=out+8.4,z=(i-(arms-1)*.5)*5.2,color=[paint.red,paint.teal,paint.amber][i%3],far=stowed?1.2:4.6,end=stowed?2.4:9.4,low=stowed?6:5.2
+    members.push(member('arm'+i,['head1'],[can(x,3.4,z,.7,6.8,paint.white,M.METAL,'drum'),can(x,.4,z,1.5,.8,paint.iron,M.METAL,'drum'),tube([x-2.2,5.4,z],[x+far,13.4,z],.44,color),
+      tube([x+far,13.4,z],[x+end,low,z],.38,color),part(x+far,13.4,z,1.1,1.1,1.1,paint.iron,M.METAL,ID,'ball'),box(x-2.6,4.9,z,1.6,1.3,1,paint.dull),part(x,6.8,z,1.1,1.1,1.1,paint.iron,M.METAL,ID,'ball')],
+    {mass:4.5,hp:45,fuel:i===1?10:0,burst:'gas',vessel:{kind:'arm',d:3,h:9,x,z},hulls:[hull(x,3.4,z,.9,6.8,.9),hull(x+(far-2.2)*.5,9.4,z,far+2.2,8,.6),hull(x+(far+end)*.5,9.3,z,end-far+.4,8,.5)]}))
   }
   members[1].parts.push(box(step*1.5,3.4,-3.2,3.6,.8,.1,paint.teal),words(name,step*1.5,3.4,-3.13,3.2,.5,0xf4f2e6),words(name,step*1.5,3.4,-3.27,3.2,.5,0xf4f2e6,spin(Math.PI)))
   return members

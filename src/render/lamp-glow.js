@@ -19,12 +19,19 @@ void main(){
   float far=length(to),pixel=2.*tanY*screen.w*far;
   gl_Position=vec4(2.,2.,2.,1.);
   if(lamp.w<=0.||far>1500.)return;
-  float clear=exp(-hazeDepth(eye,lamp.xyz)*.8)*throughDust(eye,lamp.xyz)*lamp.w;
+  float clear=exp(-hazeDepth(eye,lamp.xyz)*.8)*throughDust(eye,lamp.xyz);
+  bool warning=lamp.w>1.5;
   // Seen from above, the head hides its lens and the pavement shines instead.
   float below=smoothstep(-.35,.25,-to.y/far);
   float wide=max(.17,pixel*1.05);
   core=vec2(wide,mix(1.6,5.,below)*min(1.,.06/(wide*wide)+.05));
   shine=vec4(lampHue(lamp.xz)*clear*hour.x,(.030+.020*hour.y)*mix(.55,1.,below));
+  if(warning){
+    // Swells and fades like the ones on the towers, see metals.js.
+    float beat=pow(.5+.5*sin(time*2.1+lamp.x),6.);
+    shine=vec4(vec3(1.,.10,.035)*clear*hour.x*mix(.12,1.,beat),.045);
+    core.y=mix(6.,9.,below)*min(1.,.06/(wide*wide)+.09);
+  }
   float size=max(${HALO},wide*3.);
   vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
   at=corner*size;

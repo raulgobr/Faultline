@@ -135,15 +135,18 @@ export class Missions{
     const {arena,player}=this,{mission}=run,{career}=arena
     const seconds=(run.reached??arena.time)-run.begun
     const value=mission.medals.by?losses(arena.score)-run.losses:seconds
-    const medal=medalOf(mission,value),known=career?.missions?.[mission.id]?.medal??0
+    // A switch of the sandbox made it easier, see rules.js.
+    const eased=!!arena.rules?.easier
+    const medal=eased?0:medalOf(mission,value),known=career?.missions?.[mission.id]?.medal??0
     const points=Math.round(mission.reward*SHARE[medal]*(medal>known?1:AGAIN)/50)*50
     this.close(run)
     career?.credit(points)
-    career?.finish(mission.id,medal,record(mission,value))
-    this.result={mission,medal,seconds,points,why:''}
+    if(!eased)career?.finish(mission.id,medal,record(mission,value))
+    this.result={mission,medal,seconds,points,why:eased?'done, without a medal because of the sandbox rules':''}
     arena.emit('missionWon',player.eye.clone(),medal,null,mission)
     arena.emit('notice',player.eye.clone(),medal,null,{text:'Mission complete',
-      sub:`${mission.title}  ·  ${MEDALS[medal]} medal  ·  +${points.toLocaleString('en-US')} points`,tone:'good'})
+      sub:eased?`${mission.title}  ·  No medal with these sandbox rules`:
+        `${mission.title}  ·  ${MEDALS[medal]} medal  ·  +${points.toLocaleString('en-US')} points`,tone:'good'})
   }
   lose(run,why){
     const {arena,player}=this,{mission}=run

@@ -5,6 +5,14 @@ import {foundationParts} from './ruin-model.js'
 const leftWall=rot(0,-Math.PI*.5),rightWall=rot(0,Math.PI*.5),backWall=rot(0,Math.PI)
 const longest=a=>Math.max(a.s.x,a.s.y,a.s.z)
 
+// The four sides as [from,to] bays per panel. Houses side by side in one tower
+// keep their own: `tints` has a colour for every bay along the row.
+function runs(tints,n){
+  if(!tints)return [[0,n]]
+  const out=[]
+  for(let i=1,from=0;i<=n;i++)if(i===n||tints[i]!==tints[i-1]){out.push([from,i]);from=i}
+  return out
+}
 // Keep breached floors exact at every distance. The four sides of a run of
 // intact floors use continuous panels with the same window and floor pitch.
 export function exterior(b,far){
@@ -22,16 +30,25 @@ export function exterior(b,far){
     }
     // Storeys of a works are clad in sheets instead of windows, see
     // areas/power-buildings.js. Where the sheets change, a new run begins.
-    const start=f,{skin}=row
-    while(f<b.rows.length&&!b.rows[f].scar&&!b.rows[f].pitted&&b.rows[f].skin===skin)f++
+    // A `plain` house has the windows of the first floor also at the street.
+    const start=f,{skin}=row,street=b.plain&&!f
+    while(f<b.rows.length&&!b.rows[f].scar&&!b.rows[f].pitted&&b.rows[f].skin===skin&&!(street&&f))f++
     const h=(f-start)*H,y=b.base+start*H+h*.5
-    const panel=(x,z,width,q,i,j)=>parts.push(skin?part(x,y,z,width,h,.36,skin.color,skin.mat,q,'box',skin.kind+start):{...part(x,y,z,width,h,.36,
-      b.residential?row.tiles[0].parts[0]?.color??b.shade:b.shade,M.FACADE+b.style,q,'box',
-      start+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
-    panel(b.x,b.z-b.d*.5+.18,b.w,backWall,b.nx-1,0)
-    panel(b.x,b.z+b.d*.5-.18,b.w,ID,0,b.nz-1)
-    panel(b.x-b.w*.5+.18,b.z,b.d-.72,leftWall,0,0)
-    panel(b.x+b.w*.5-.18,b.z,b.d-.72,rightWall,b.nx-1,b.nz-1)
+    const {tints}=b,alongX=b.nx>=b.nz
+    const panel=(x,z,width,q,i,j,bay)=>parts.push(skin?part(x,y,z,width,h,.36,skin.color,skin.mat,q,'box',skin.kind+start):{...part(x,y,z,width,h,.36,
+      tints?tints[bay]:b.residential?row.tiles[0].parts[0]?.color??b.shade:b.shade,M.FACADE+b.style,q,'box',
+      start+(street?1:0)+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
+    for(const [from,to] of runs(alongX&&tints,b.nx)){
+      const x=b.x+((from+to)*.5-b.nx*.5)*b.dx,width=(to-from)*b.dx
+      panel(x,b.z-b.d*.5+.18,width,backWall,to-1,0,alongX?from:0)
+      panel(x,b.z+b.d*.5-.18,width,ID,from,b.nz-1,alongX?from:b.nz-1)
+    }
+    for(const [from,to] of runs(!alongX&&tints,b.nz)){
+      const near=from?0:.36,far_=to<b.nz?0:.36,z=b.z+((from+to)*.5-b.nz*.5)*b.dz+(near-far_)*.5
+      const width=(to-from)*b.dz-near-far_
+      panel(b.x-b.w*.5+.18,z,width,leftWall,0,from,alongX?0:from)
+      panel(b.x+b.w*.5-.18,z,width,rightWall,b.nx-1,to-1,alongX?b.nx-1:from)
+    }
     // Sample a typical storey so two-storey entrance columns can never
     // turn into full-height ribs when the lobby is batched at distance.
     const face=b.rows[Math.min(f-1,Math.max(start,2))]

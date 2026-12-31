@@ -112,7 +112,7 @@ export class Drive{
   }
   stop(loops){
     if(this.craft)this.reset()
-    for(const name of OWN)if(loops.live.has(name))loops.set(name,{level:0,smooth:.16})
+    loops.hush(OWN,.16)
   }
 }
 

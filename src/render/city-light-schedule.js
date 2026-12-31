@@ -10,18 +10,29 @@ export const LAYERS={a:1.9,b:.1}
 export const layerHeight=k=>LAYERS.a*(k+.5)+LAYERS.b*(k+.5)**2
 export const layerAt=y=>(Math.sqrt(LAYERS.a**2+4*LAYERS.b*Math.max(0,y))-LAYERS.a)/(2*LAYERS.b)-.5
 
-// Sweeps over one block until its light has settled.
+// Sweeps over one block until its light has settled: on land, on the water
+// beside it, and on open water, where the sky is found at once.
 export const SETTLED=40
+const BESIDE=16,OPEN=2
 // The first sweeps of a new city replace the light completely: every one
 // adds a bounce. After damage the old light fades out over a few sweeps.
 const FRESH=2,FADE=9,FADE_WEIGHT=.24
 const AFTER_FADE=5
+const SIDE=GRID.block*GRID.cell
+// Metres around the player that settle together. What is farther waits.
+const NEAR=600,LATER=8
+const MOST=16
 
 export class LightSchedule{
   constructor(){
     this.age=new Int16Array(GRID.blocks)
+    this.goal=new Uint8Array(GRID.blocks).fill(SETTLED)
     this.sweeps=new Uint16Array(GRID.blocks)
     this.jobs=[]
+    // The places of a picture are used over and over.
+    this.pool=Array.from({length:MOST},()=>({x:0,z:0,weight:0,sweep:0}))
+    this.best=new Int32Array(MOST)
+    this.rank=new Float64Array(MOST)
     this.reset()
   }
   reset(){
@@ -29,19 +40,28 @@ export class LightSchedule{
     this.sweeps.fill(0)
     this.pending=true
   }
+  // Calls `use` for every block that meets the rectangle, given in texels.
+  across(x0,z0,x1,z1,use){
+    const left=Math.max(0,Math.floor(x0/SIDE)),right=Math.min(GRID.across,Math.ceil(x1/SIDE))
+    const top=Math.max(0,Math.floor(z0/SIDE)),bottom=Math.min(GRID.down,Math.ceil(z1/SIDE))
+    for(let z=top;z<bottom;z++)for(let x=left;x<right;x++)use(z*GRID.across+x)
+  }
+  // Where the land is. Without it every block counts as land.
+  shores(rects,fresh=false){
+    const {goal}=this
+    if(fresh)goal.fill(OPEN)
+    for(const r of rects){
+      this.across(r.x0-SIDE,r.z0-SIDE,r.x1+SIDE,r.z1+SIDE,i=>{if(goal[i]<BESIDE)goal[i]=BESIDE})
+      this.across(r.x0,r.z0,r.x1,r.z1,i=>{goal[i]=SETTLED})
+    }
+    this.pending=true
+  }
   // Light changes around the damage and along the shadow it used to cast.
   disturb(rects,sun){
-    const size=GRID.block*GRID.cell,flat=Math.hypot(sun.x,sun.z)
+    const flat=Math.hypot(sun.x,sun.z)
     const reach=Math.min(180,flat*110/Math.max(.12,sun.y)),dx=flat?-sun.x/flat*reach:0,dz=flat?-sun.z/flat*reach:0
-    for(const r of rects){
-      const x0=Math.min(r.x0,r.x0+dx)-52,x1=Math.max(r.x1,r.x1+dx)+52
-      const z0=Math.min(r.z0,r.z0+dz)-52,z1=Math.max(r.z1,r.z1+dz)+52
-      for(let z=0;z<GRID.down;z++)for(let x=0;x<GRID.across;x++){
-        if((x+1)*size<=x0||x*size>=x1||(z+1)*size<=z0||z*size>=z1)continue
-        const i=z*GRID.across+x
-        if(this.age[i]>=FRESH)this.age[i]=-FADE
-      }
-    }
+    for(const r of rects)this.across(Math.min(r.x0,r.x0+dx)-52,Math.min(r.z0,r.z0+dz)-52,
+      Math.max(r.x1,r.x1+dx)+52,Math.max(r.z1,r.z1+dz)+52,i=>{if(this.age[i]>=FRESH)this.age[i]=-FADE})
     this.pending=true
   }
   // The sun has moved a little: blend every settled block to the new light.
@@ -51,25 +71,33 @@ export class LightSchedule{
   }
   weight(age){return age<0?FADE_WEIGHT:age<FRESH?1:1/(age-FRESH+2)}
   // The most urgent blocks: unlit or outdated before settled, near before far.
+  // The list belongs to the schedule and holds until the next call.
   pick(count,eye){
-    const {jobs}=this
+    const {jobs,best,rank}=this
     jobs.length=0
     if(!this.pending)return jobs
-    const ranked=[]
+    let found=0
     for(let i=0;i<GRID.blocks;i++){
       const age=this.age[i]
-      if(age>=SETTLED)continue
-      const x=i%GRID.across,z=Math.floor(i/GRID.across),size=GRID.block*GRID.cell
-      const away=Math.hypot((x+.5)*size+MAP.left-eye.x,(z+.5)*size+MAP.top-eye.z)
+      if(age>=this.goal[i])continue
+      const x=i%GRID.across,z=(i-x)/GRID.across,dx=(x+.5)*SIDE+MAP.left-eye.x,dz=(z+.5)*SIDE+MAP.top-eye.z
+      const away=Math.sqrt(dx*dx+dz*dz),far=Math.min(away,NEAR)+Math.max(0,away-NEAR)*LATER
       // Blocks without any light come first. Outdated ones take turns, so a
       // collapse refreshes evenly.
-      const rank=age===0?away-1e4:age<0?(age+FADE)*140+Math.min(away,600)-900:age*140+Math.min(away,600)
-      ranked.push({i,x,z,age,rank})
+      const own=age===0?away-1e4:age<0?(age+FADE)*140+far-900:age*140+far
+      if(found===count&&own>=rank[found-1])continue
+      let at=found<count?found++:found-1
+      for(;at>0&&rank[at-1]>own;at--){rank[at]=rank[at-1];best[at]=best[at-1]}
+      rank[at]=own
+      best[at]=i
     }
-    if(!ranked.length){this.pending=false;return jobs}
-    ranked.sort((a,b)=>a.rank-b.rank)
-    for(const {i,x,z,age} of ranked.slice(0,count)){
-      jobs.push({x,z,weight:this.weight(age),sweep:this.sweeps[i]})
+    if(!found)this.pending=false
+    for(let n=0;n<found;n++){
+      const i=best[n],age=this.age[i],job=jobs[n]=this.pool[n]
+      job.x=i%GRID.across
+      job.z=Math.floor(i/GRID.across)
+      job.weight=this.weight(age)
+      job.sweep=this.sweeps[i]
       this.sweeps[i]=(this.sweeps[i]+1)%4096
       this.age[i]=age===-1?AFTER_FADE:age+1
     }
