@@ -188,11 +188,11 @@ class Walks{
   }
   // A corner in the middle of the pavement that runs through this place.
   joint(x,z){
-    for(const d of this.districts)for(const a of d.nodes)for(const b of a.links){
-      if(a.over.includes(b))continue
+    const inLine=a=>Math.abs(a.p.z-z)<.01||Math.abs(a.p.x-x)<.01
+    for(const d of this.districts)for(const a of d.nodes)if(inLine(a))for(const b of a.links){
       const onX=Math.abs(a.p.z-z)<.01&&Math.abs(b.p.z-z)<.01&&(a.p.x-x)*(b.p.x-x)<=0
       const onZ=Math.abs(a.p.x-x)<.01&&Math.abs(b.p.x-x)<.01&&(a.p.z-z)*(b.p.z-z)<=0
-      if(!onX&&!onZ)continue
+      if(!onX&&!onZ||a.over.includes(b))continue
       for(const end of [a,b])if(end.p.distanceToSquared(vec(x,end.p.y,z))<9)return end
       const n=this.add(d,x,z)
       if(!n)return null

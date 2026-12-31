@@ -109,6 +109,18 @@ function scene(t,{towers=[],cars=[],props=[],rides=null,people=null}={}){
   return {a,events,cut,run,system,wheel:system.wheel,count:kind=>events.filter(e=>e.kind===kind).length}
 }
 
+test('ramp and stairs rise towards the wheel, for the eye and for the feet',()=>{
+  const {z}=city.rides.wheel,tilted=a=>a.q&&Math.abs(a.q.x)>.05
+  const ways=mine.props.filter(o=>o.kind==='deck'&&o.hulls.some(tilted))
+  assert.equal(ways.length,2)
+  for(const o of ways){
+    const inward=Math.sign(z-o.p.z),rise=a=>{const v=vec(0,0,1).applyQuaternion(a.q);return v.y/v.z*inward}
+    const treads=o.parts.filter(a=>a.s.x>4&&a.s.y<.2&&a.s.z>.3).sort((a,b)=>(a.p.z-b.p.z)*inward)
+    assert.ok(rise(o.hulls[0])>.1,'the solid slope falls towards the wheel')
+    assert.ok(treads.length===1?rise(treads[0])>.1:treads.every((a,i)=>!i||a.p.y>treads[i-1].p.y),'what one sees falls towards the wheel')
+  }
+})
+
 test('the wheel turns slowly on its frames and nothing else moves it',t=>{
   const {wheel,run}=scene(t),from=wheel.angle
   run(6)

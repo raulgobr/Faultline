@@ -12,6 +12,7 @@
       ({title:words(title),clock:shown(clock)?words(clock):'',text:words(text)})),
     banner:shown(document.getElementById('banner'))?words(document.getElementById('banner')):'',
     place:shown(document.getElementById('place'))?words(document.getElementById('place')):'',
+    ride:shown(document.getElementById('ride-prompt'))?words(document.getElementById('ride-prompt')):'',
     page:document.getElementById('console')?.open?words(document.querySelector('#console-tabs [aria-selected="true"] span')):''
   })
   // The buttons and switches of the open page, by the name that the page gives them.

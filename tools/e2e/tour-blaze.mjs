@@ -50,20 +50,28 @@ export async function blaze(stage){
   const now=async()=>(await stage.ask(fires)).find(f=>f.index===first.index)
   await look()
   await stage.shoot('begin')
-  const story=[]
-  let last=await now()??first
-  for(let i=0;i<9;i++){
+  await burn(stage,first,now,look)
+}
+// Follows a fire for up to three minutes, or until half of the house is down.
+async function burn(stage,first,now,look){
+  const story=[],{time}=await stage.state()
+  let last=await now()??first,top=last.top
+  for(let i=0;i<15&&last.floors>first.floors*.5;i++){
     story.push(Math.round(last.age)+' s: '+last.count+' bays, storeys '+(last.low+1)+' to '+(last.top+1))
     await stage.wait(12)
-    if(i===3){await look();await stage.shoot('middle')}
+    if(i===3||i===8){await look();await stage.shoot(i===3?'middle':'high')}
     const next=await now()
     if(!next){story.push('out');break}
     last=next
+    top=Math.max(top,last.top)
   }
+  const left=await stage.ask(index=>__tour.floors(index),first.index)
   await look()
   await stage.shoot('late')
-  stage.note(first.name+' with '+first.floors+' storeys, '+story.filter((_,i)=>i%2===0).join('; '))
-  stage.check(last.top>first.top+1||last.floors<first.floors,'the fire climbs from storey '+(first.top+1)+' to '+(last.top+1),'still at storey '+(last.top+1))
+  stage.note((first.name||'a house')+' with '+first.floors+' storeys, '+story.filter((_,i)=>i%3===0).join('; ')+', '+left+' storeys left')
+  const said=(await stage.events(time-20,'notice')).map(e=>e.text).filter(t=>/fire|fall/i.test(t??''))
+  stage.check(said.length,'the display says "'+said.join('", "')+'"','no word about it on the display')
+  stage.check(top>first.top+1||left<first.floors,'the fire climbs from storey '+(first.top+1)+' to '+(top+1),'still at storey '+(top+1))
 }
 
 // --- under the street -----------------------------------------------------------------

@@ -35,7 +35,7 @@ test('people far from the player leave every list and every bin, and come back w
   const known=new Set(crowd.people),places=new Map(crowd.people.map(a=>[a,a.p.clone()]))
   run(crowd,2,EAST)
   assert.ok(crowd.sleep.list.filter(a=>known.has(a)).length>before*.7)
-  assert.ok(near(crowd.sleep.list,EAST,325).length===0)
+  assert.equal(near(crowd.sleep.list,EAST,200).length,0,'nobody close by is asleep')
   assert.ok(near(crowd.people,EAST,150).length>30,'the Lantern Quarter is inhabited')
   for(const a of crowd.sleep.list){
     assert.ok(a.cells.length===0&&!crowd.people.includes(a))
@@ -45,8 +45,8 @@ test('people far from the player leave every list and every bin, and come back w
   run(crowd,4,EAST)
   assert.ok(asleep.p.equals(there),'nobody walks in their sleep')
   run(crowd,2,ISLE)
-  // The corners of the island are a little further away than anybody wakes.
-  assert.ok([...known].every(a=>crowd.people.includes(a)||a.p.distanceTo(ISLE)>325),'they are all back')
+  // Those furthest out wait until whoever was busy in the other place sleeps.
+  assert.ok([...known].every(a=>crowd.people.includes(a)||a.p.distanceTo(ISLE)>245),'they are back, the closest first')
   assert.ok([...places].every(([a,p])=>a.p.distanceTo(p)<40))
   assert.ok(crowd.hitBins.get(tile(asleep.p.x,asleep.p.z)).includes(asleep))
 })
@@ -140,4 +140,16 @@ test('a ruin that has closed the way in the meantime sends a sleeper round it',(
   crowd.sleep.step(EAST)
   assert.ok(crowd.people.includes(a))
   assert.ok(a.dest!==shut&&!crowd.buried(a.dest.p))
+})
+
+test('where many people live close together, the closest are awake',()=>{
+  const {crowd}=town(['oldtown','pier','power']),{sleep}=crowd,middle=vec(610,1.7,40)
+  crowd.step(dt,middle)
+  for(const [seconds,eye] of [[0,middle],[5,middle],[2,vec(610,1.7,-20)],[0,vec(520,1.7,180)],[4,vec(520,1.7,180)]]){
+    crowd.step(dt,eye)
+    run(crowd,seconds,eye)
+    assert.ok(crowd.people.length<=sleep.most,crowd.people.length+' awake')
+    assert.equal(near(sleep.list,eye,170).length,0)
+    assert.ok(near(crowd.people,eye,170).length>100)
+  }
 })

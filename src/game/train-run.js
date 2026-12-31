@@ -57,7 +57,10 @@ export function trackAhead(line,rake,reach){
 // Another rake on the same line that has to be left some room.
 function roomAhead(line,rake){
   let room=Infinity
-  for(const other of line.rakes)if(other!==rake)room=Math.min(room,ahead(rake.s+LONG/2,tailOf(other)))
+  for(let i=0;i<line.rakes.length;i++){
+    const other=line.rakes[i]
+    if(other!==rake)room=Math.min(room,ahead(rake.s+LONG/2,tailOf(other)))
+  }
   return room
 }
 // The speed that the driver wants at this moment.

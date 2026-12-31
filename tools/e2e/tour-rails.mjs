@@ -62,7 +62,7 @@ async function derail(stage){
     hit=await stage.until(list=>list.length,4,'',time=>__tour.since(time,'trackBreak'),time)
   }
   if(!stage.check(hit,'the track is broken in front of a moving train','no span came down'))return
-    const off=await stage.until(list=>list.length,45,'',time=>__tour.since(time,'trainDerail'),time)
+  const off=await stage.until(list=>list.length,45,'',time=>__tour.since(time,'trainDerail'),time)
   if(off)await hands.aim(off[0].p,100)
   await stage.shoot('derail')
   const brakes=(await stage.events(time,'trainBrake')).length,{derailed}=await stage.ask(()=>({derailed:__tour.run().arena.train.derailed}))

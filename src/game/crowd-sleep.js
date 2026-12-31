@@ -11,7 +11,9 @@ import {inView} from './spawn-sight.js'
 // is happening to them, and noise wakes everybody it reaches, so the numbers of
 // the injured, rescued and evacuated are the same as if all had stayed awake.
 // All of this is far beyond the last person who is drawn, which is at 158 m.
-const WAKE=330,DOZE=360
+// Whoever sleeps wakes up at WAKE metres and dozes off EDGE metres further out.
+// Where many people live close together, both move in, down to LEAST.
+const WAKE=330,LEAST=210,EDGE=30
 // From here on a district that nobody has been to yet gets its people.
 const SETTLE=420,BATCH=4
 // Ticks between two looks at the sleepers, and until everybody awake has been
@@ -24,6 +26,8 @@ const HOME=.56,OUT=175,CLOSE=60
 // to them.
 const SPARE=24
 const FIELDS=3
+// After a jump the closest people wake up first.
+const RINGS=[OUT,250,WAKE]
 
 const calm=(a,time)=>a.role==='civilian'&&!(a.panic>0||a.heardAt>0||a.crossing||a.exit||a.evacuating||a.resident||
   a.indoor||a.airborne||a.dead||a.injury||a.down>0||a.limp>0||a.friend||a.partner||a.escort||a.show||a.strip||
@@ -42,6 +46,7 @@ export class Sleep{
     this.next=0
     this.cursor=0
     this.home=0
+    this.reach=WAKE
     // About as many people as the island alone has are awake at a time.
     this.most=crowd.people.length+SPARE
   }
@@ -54,33 +59,53 @@ export class Sleep{
       this.next=crowd.tick+LOOK
       this.eye.copy(eye)
       this.home=HOME*(lighting(crowd.arena.look).night??0)
+      this.fit()
     }
-    // Whoever is left behind makes room for the people of the next place.
-    if(jump)this.goodnight(eye,true)
-    this.arrive(eye,jump)
-    if(due)this.around(eye,jump)
-    this.goodnight(eye,jump)
+    this.arrive(eye)
+    if(!jump){
+      if(due)this.around(eye,this.reach,false)
+      this.goodnight(eye,this.reach+EDGE,false)
+      return
+    }
+    // Whoever is left behind makes room for the people of the next place, and
+    // where not everybody fits, the closest ones stay up.
+    this.reach=WAKE
+    this.goodnight(eye,WAKE+EDGE,true)
+    if(crowd.people.length+this.within(eye,WAKE)>this.most)this.goodnight(eye,OUT,true)
+    for(const reach of RINGS)this.around(eye,reach,true)
+  }
+  // How many sleep closer than this?
+  within({x,z},reach){
+    const {places}=this
+    let n=0
+    for(let i=this.list.length*FIELDS-FIELDS;i>=0;i-=FIELDS)if((places[i]-x)**2+(places[i+1]-z)**2<reach*reach)n++
+    return n
+  }
+  fit(){
+    const {length}=this.crowd.people,{most}=this
+    if(length>most-SPARE*.5)this.reach=Math.max(LEAST,this.reach-12)
+    else if(length<most-SPARE*2)this.reach=Math.min(WAKE,this.reach+6)
   }
   // The first visit to a district. Its people are placed a few at a time, long
   // before anybody could see them.
-  arrive(eye,jump){
+  arrive(eye){
     for(const d of this.crowd.districts){
       if(d.settled)continue
       const x=Math.max(d.left-eye.x,0,eye.x-d.right),z=Math.max(d.top-eye.z,0,eye.z-d.bottom),far=Math.hypot(x,z)
-      if(far<SETTLE)settle(this.crowd,d,jump||far<WAKE?Infinity:BATCH)
+      if(far<SETTLE)settle(this.crowd,d,far<WAKE?Infinity:BATCH)
     }
   }
   // Is the player unable to see that somebody comes or goes here? `d2` is the
   // square of the distance.
   unseen(p,d2){return d2>OUT*OUT||d2>CLOSE*CLOSE&&!inView(this.crowd.arena,p,p.y+1)}
-  goodnight(eye,jump){
+  goodnight(eye,edge,jump){
     const {crowd,home}=this,{people,time}=crowd
     let looks=1
     for(let n=jump?people.length:Math.ceil(people.length/ROUND);n>0;n--){
       if(this.cursor<=0||this.cursor>people.length)this.cursor=people.length
       if(!this.cursor)return
       const a=people[--this.cursor],d2=a.p.distanceToSquared(eye)
-      if(d2<=DOZE*DOZE){
+      if(d2<=edge*edge){
         if(early(a)>=home||!calm(a,time))continue
         if(!jump&&(d2<OUT*OUT&&--looks<0||!this.unseen(a.p,d2)))continue
       }else if(!calm(a,time))continue
@@ -103,8 +128,8 @@ export class Sleep{
     list.push(a)
   }
   // The player is close: everybody around gets up, as long as there is room.
-  around({x,y,z},jump){
-    const {list,crowd,home}=this,r2=WAKE*WAKE-y*y
+  around({x,y,z},reach,jump){
+    const {list,crowd,home}=this,r2=reach*reach-y*y
     let looks=1
     for(let i=list.length-1;i>=0;i--){
       const {places}=this,dx=places[i*FIELDS]-x,dz=places[i*FIELDS+1]-z,d2=dx*dx+dz*dz
