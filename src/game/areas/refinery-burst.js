@@ -33,13 +33,12 @@ function throwOff(arena,m,speed,turn=null){
   if(turn)body.setAngvel(turn,true)
 }
 // What flew out of the fire is black, and its lamps are out. A falling piece has
-// copies of its parts, so nothing that still stands changes with it.
+// copies of its parts, so nothing that still stands changes with it. What fell before
+// has been drawn already, and only a new list is a new shape there, see movers.js.
 export const sooty=(color,k)=>[16,8,0].reduce((sum,bit)=>sum|Math.round((color>>bit&255)*(1-k)+26*k)<<bit,0)
 function char(arena,m,k=1){
-  for(const a of m.wreck?.parts??[]){
-    a.color=sooty(a.color,arena.range(.62,.9)*k)
-    if(a.mat===M.GLOW)a.mat=M.METAL
-  }
+  const {wreck}=m
+  if(wreck)wreck.parts=wreck.parts.map(a=>({...a,color:sooty(a.color,arena.range(.62,.9)*k),mat:a.mat===M.GLOW?M.METAL:a.mat}))
 }
 // Bullets and wagons fly, a column only gives way at its foot.
 function push(arena,v){
