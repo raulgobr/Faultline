@@ -2,6 +2,9 @@
 // fire, round and straight railings, caged ladders, winding stairs, lattice,
 // pipe bends. One instance each instead of dozens of boxes. All of them fill a
 // unit cube around the origin and are stretched to their size like any shape.
+// Shared with render/materials/tanks.js: a metal part with this number or more is the
+// wall of a tank, and its courses of plates are SEAM metres high.
+export const RUNS=200,SEAM=2.35
 const TURN=Math.PI*2
 const at=(a,r,y)=>[Math.sin(a)*r,y,Math.cos(a)*r]
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]

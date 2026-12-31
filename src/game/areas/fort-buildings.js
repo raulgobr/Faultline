@@ -3,12 +3,14 @@ import {ID,MAT as M,part,placed,rot,vec} from '../common.js'
 import {shaped,steel,turned} from './fort-shapes.js'
 import {DEEP,GALV,IVORY,OLIVE,SAND,STONE} from './fort-steel.js'
 import {badge} from './fort-works.js'
+import {PLAIN,isPane} from '../window-holes.js'
 
 // The buildings of Fort Calder: brick barracks with a porch and a green roof
 // of sheet steel, the mess hall and the headquarters.
 const BRICK=[0x8b4d3a,0x7d4636,0x945a42],GREEN=0x465343,SIDES=[-1,1]
 const cosmetic=a=>Object.assign(a,{cosmetic:true})
-const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
+// They stand free, so every front has a street door that opens.
+const ALL=[0,1,2,3]
 
 // Brick walls with sash windows on every storey, as on the old houses in town,
 // but without shops: `plain` keeps the ground floor like the ones above it.
@@ -19,7 +21,7 @@ function bricks(b,color){
     if(a.pillar&&t.wall)brickPier(a,pier)
     else if(a.structural)Object.assign(a,{color:STONE,mat:M.CONCRETE})
     if(!isPane(a))continue
-    a.param+=row.f?64:65
+    a.param+=row.f?64:64+PLAIN
     a.color=color
     t.parts.push(...placed([-1.3,1.3].map(u=>cosmetic(part(u,-1.36,.24,1.75,.12,.2,IVORY,M.CONCRETE))),a.p,a.q))
   }
@@ -60,14 +62,14 @@ function porch(b,s=1){
 
 // Six bays long, three deep, two or three storeys.
 export function barracks(kit,x,z,name,levels,n){
-  const b=kit.tower(x,z,{nx:6,nz:3,levels,style:2,site:{kind:'barracks',name,color:OLIVE,tint:BRICK[n%3]}})
+  const b=kit.tower(x,z,{nx:6,nz:3,levels,style:2,fronts:ALL,site:{kind:'barracks',name,color:OLIVE,tint:BRICK[n%3]}})
   bricks(b,BRICK[n%3])
   porch(b)
   pitchedRoof(b,GREEN)
   return b
 }
 export function messHall(kit,x,z){
-  const b=kit.tower(x,z,{nx:6,nz:5,levels:2,style:2,site:{kind:'barracks',name:'MESS HALL',color:OLIVE,tint:BRICK[1]}})
+  const b=kit.tower(x,z,{nx:6,nz:5,levels:2,style:2,fronts:ALL,site:{kind:'barracks',name:'MESS HALL',color:OLIVE,tint:BRICK[1]}})
   bricks(b,BRICK[1])
   porch(b)
   pitchedRoof(b,GREEN,4.2)
@@ -79,11 +81,11 @@ export function messHall(kit,x,z){
 // Offices from the ground up: no shops here either.
 function lobby(b){
   b.plain=true
-  for(const t of b.rows[0].tiles)for(const a of t.parts)if(isPane(a))a.param+=1
+  for(const t of b.rows[0].tiles)for(const a of t.parts)if(isPane(a))a.param+=PLAIN
 }
 // The headquarters looks east over the parade ground, towards the gate.
 export function headquarters(kit,x,z){
-  const b=kit.tower(x,z,{nx:5,nz:6,levels:4,style:4,site:{kind:'civic',name:'HEADQUARTERS',color:DEEP,tint:0xcdbf9d}})
+  const b=kit.tower(x,z,{nx:5,nz:6,levels:4,style:4,fronts:ALL,site:{kind:'civic',name:'HEADQUARTERS',color:DEEP,tint:0xcdbf9d}})
   const front=[],at=b.w/2
   lobby(b)
   // Panels of one bay each, so that they fall with the wall that carries them.

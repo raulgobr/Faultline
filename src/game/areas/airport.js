@@ -1,12 +1,12 @@
 import {MAT as M} from '../common.js'
-import {ground,pad} from './airport-ground.js'
-import {airliner,freighter,kite} from './airport-planes.js'
+import {ASPHALT,RUNWAY,ground,layers,pad} from './airport-ground.js'
+import {airliner,freighter,gateGuard,kite} from './airport-planes.js'
 import {hall,jetBridge,wings} from './airport-terminal.js'
 import {approachBar,blastFence,cargoShed,controlTower,fireStation,fuelTank,hangar,pipeRack,radarTower,windsock} from './airport-field.js'
 import {beltLoader,checkIn,cone,crashTender,floodMast,freight,fuelTruck,luggageTrain,powerCart,pusher,
   runwayBoard,seats,stairs,trolleys} from './airport-props.js'
 import {SIDES,quarter} from './airport-parts.js'
-import {carPark,forecourt,lodgings} from './airport-streets.js'
+import {carPark,forecourt,fences,garden,lodgings,welcome} from './airport-streets.js'
 
 // Breakwater Field, the airport across the south bridge. From north to south:
 // the ring road, car parks and houses, the terminal road, the buildings with
@@ -69,7 +69,10 @@ function field(kit){
 function fuelFarm(kit){
   for(const [n,x] of [190,205,220].entries())fuelTank(kit,n+1,x,526)
   fuelTank(kit,4,235,526,4.2,7)
-  pipeRack(kit,212,539.5,54)
+  pipeRack(kit,212,539.5,54,[-22,-7,8,23])
+  // Trucks fill up under the roof at the end of the pipes.
+  layers(kit).pave(234,254,533,552.3,ASPHALT,.258)
+  kit.box(212,.242,526,64,.02,17,0x86827a,M.CONCRETE)
   // A low wall keeps what leaks from the tanks.
   for(const [x,z,w,d] of [[212,517.6,64,.4],[212,534.4,64,.4],[180,526,.4,17],[244,526,.4,17]])kit.box(x,.52,z,w,.6,d,0xa8a39a,M.CONCRETE)
 }
@@ -85,8 +88,11 @@ function places(kit){
 export function airport(kit){
   ground(kit,{gates:GATES,stands:STANDS,road})
   forecourt(kit)
-  carPark(kit,-43.9,43.9)
+  welcome(kit)
+  garden(kit)
+  gateGuard(kit,0,532,2.4)
   carPark(kit,68.1,155.9)
+  fences(kit)
   lodgings(kit)
   terminal(kit)
   stands(kit)
@@ -96,4 +102,5 @@ export function airport(kit){
   for(const [x,wide] of [[-262,10],[-86,9],[88,9],[262,10]])for(const s of SIDES)runwayBoard(kit,x+s*(wide+3),708,0)
   player(kit)
   places(kit)
+  kit.city.flights={x:0,z:RUNWAY.z}
 }

@@ -16,7 +16,8 @@ export function pavement(x,z,field){
     const y=field.heightAt(x,z)
     if(y!=null)return y
   }
-  return curbDistance(x,z)>0?.22:.02
+  if(curbDistance(x,z)<=0)return .02
+  return Math.max(.22,field?.floors&&onShores(x,z)?field.floors.at(x,z):0)
 }
 
 // Does the way from one corner to the next lead across a street? On the island

@@ -38,3 +38,12 @@ const arc={eval:`(()=>{const {structures,plant}=run.arena,m=plant.find('row1').i
   return plant.arcs.length})()`}
 const yard=n=>still('power-arc-'+n,[692,2.2,-224],[728,5,-262],70)
 export const powerArc=group([{aim:[[692,2.2,-224],[728,5,-262]]},{tick:60},arc,{tick:3},yard('a'),{tick:24},yard('b'),{tick:60},yard('c')])
+// A pylon on the quay goes over with its wires, and a wind turbine is cut at its
+// foot. Both after 2 and after 9 seconds.
+const fell={eval:`(()=>{const {structures,plant}=run.arena
+  structures.fell(plant.find('slip'),vec(-1,0,.3).normalize())
+  const m=plant.find('wind1').ids.get('tube0')
+  structures.strike(m,1e4,m.p.clone(),vec(1,0,0))
+  return [plant.lines.moving,structures.wrecks.size]})()`}
+const down=n=>[still('power-line-'+n,[505,2,-318],[486,16,-352],74),still('power-rotor-'+n,[600,3,-512],[650,24,-527],74)]
+export const powerLine=group([{aim:[[505,2,-318],[486,16,-352]]},{tick:60},fell,{tick:120},...down(2),{tick:420},...down(9)])

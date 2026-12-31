@@ -90,15 +90,18 @@ function reconsider(car,turn,crossing,pos,side,grid){
   return best
 }
 
+const HASTE=2.75
 // Distance to a line this driver has to respect, or Infinity. Claims the
 // junction for a turn as soon as the way through is clear.
 export function lineRoom(car,crossing,gap,pos,key,side,time,braking,grid,look,dt){
   const line=crossing*car.sign,v=car.velocity
-  const state=car.axis?light(time,1,line,car.p.z):light(time,0,car.p.x,line)
+  // Without lights everybody halts, and then the streets go in quick turns.
+  const unlit=grid?.unlit?.[grid.junction(car,Math.round(crossing/PITCH))]===1,beat=unlit?time*HASTE:time
+  const state=car.axis?light(beat,1,line,car.p.z):light(beat,0,car.p.x,line)
   let {turn}=car
   let stop=state===0||state===1&&gap>=v*v/(2*braking)
   if(turn?.committed)return Infinity
-  if(grid?.power&&!grid.power.signalled(car.axis?line:car.p.x,car.axis?car.p.z:line)&&halting(car,crossing,gap,time))stop=true
+  if((unlit||grid?.power&&!grid.power.signalled(car.axis?line:car.p.x,car.axis?car.p.z:line))&&halting(car,crossing,gap,time))stop=true
   if(turn){
     if(gap<29){
       // The last chance for a left turn is the end of the green light, when

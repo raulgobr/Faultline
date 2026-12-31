@@ -212,6 +212,7 @@ export function constrain(crowd,a){
   if(crowd.pileBounds.length&&!a.dead)climbFace(crowd,a,p)
   const block=crowd.blocks.get(cell(p.x,p.z))
   if(!block)return
+  if(block.solids&&!a.dead)block.solids.keepOut(a,crowd.arena.structures)
   for(const b of block.towers){
     const dx=p.x-b.x,dz=p.z-b.z,rx=b.w*.5+.53,rz=b.d*.5+.53
     if(dx>=rx||dx<=-rx||dz>=rz||dz<=-rz)continue

@@ -101,6 +101,15 @@ export function landAt(x,z,margin=0){
   return land&&landAt(x-margin,z)&&landAt(x+margin,z)&&landAt(x,z-margin)&&landAt(x,z+margin)?land:null
 }
 export const onLand=(x,z,margin=0)=>!!landAt(x,z,margin)
+// The land nearest to a point on the water, or null if none is within reach.
+export function landNear(x,z,reach){
+  let best=null,least=reach*reach
+  for(const land of LANDS){
+    const dx=x-clamp(x,land.left,land.right),dz=z-clamp(z,land.top,land.bottom),d=dx*dx+dz*dz
+    if(d<=least){least=d;best=land}
+  }
+  return best
+}
 export function limitToLand(p,land,margin=0){
   p.x=clamp(p.x,land.left+margin,land.right-margin)
   p.z=clamp(p.z,land.top+margin,land.bottom-margin)

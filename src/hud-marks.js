@@ -8,6 +8,7 @@ export const TINT={info:'#8fe5fa',warn:'#ffb545',good:'#67dbc6',bad:'#ff6b57'}
 const PLATE='#0b131fed',INK='#130d16df'
 const MOST=10,EDGE=4      // marks in the picture, and at its edge
 const BADGE=2             // letters up to which a mark is a number on its spot
+const CROSS=26             // half the width that a mark must not come into, see clear()
 const TURN=TAU/40,TURNS=5 // steps along the edge to get off a panel
 
 const pool=[],found=[]
@@ -27,14 +28,27 @@ export function collectMarks(arena){
   return found
 }
 
+// Asking for the width of a text is slow in Firefox, and most of them come again in
+// the next picture. All go once the letters have another size.
+const widths=new Map(),KEPT=300
+let letters=0
+function widthOf(c,text,k){
+  if(k!==letters||widths.size>KEPT){
+    widths.clear()
+    letters=k
+  }
+  let width=widths.get(text)
+  if(width===undefined)widths.set(text,width=c.measureText(text).width)
+  return width
+}
 const near=(a,b)=>a.dist-b.dist
 const free=(box,boxes)=>!boxes.some(b=>box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top)
 export const rangeText=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'
 
 // The words with their middle at x and their foot at y, unless something is there.
 function plate(c,m,x,y,k,boxes,limits){
-  const range=rangeText(m.dist),name=c.measureText(m.text).width,gap=m.text?9*k:0
-  const width=Math.ceil(name+gap+c.measureText(range).width+13*k),height=20*k
+  const range=rangeText(m.dist),name=widthOf(c,m.text,k),gap=m.text?9*k:0
+  const width=Math.ceil(name+gap+widthOf(c,range,k)+13*k),height=20*k
   const left=Math.round(x-width*.5),top=Math.round(y-height)
   const box={left:left-3,top:top-3,right:left+width+3,bottom:top+height+3}
   if(box.left<limits.left||box.right>limits.right||box.top<limits.top||box.bottom>limits.bottom||!free(box,boxes))return false
@@ -74,7 +88,7 @@ function badge(c,m,k){
   c.strokeStyle=TINT[m.tone]
   c.stroke()
   c.fillStyle='#fff'
-  c.fillText(m.text,m.x-c.measureText(m.text).width*.5,y+k)
+  c.fillText(m.text,m.x-widthOf(c,m.text,k)*.5,y+k)
 }
 function pointer(c,m,x,y,angle,k){
   const dx=Math.cos(angle),dy=Math.sin(angle)
@@ -99,6 +113,12 @@ function aside(c,m,angle,w,h,k,boxes,limits){
   return false
 }
 
+// The crosshair stays free: right after the click a charge is exactly under it, and
+// whoever aims at the goal of a mission has to see where. The mark moves above it.
+function clear(m,w,h,k){
+  if(Math.abs(m.x-w*.5)<CROSS*k&&m.y>h*.5-CROSS*k*.5&&m.y<h*.5+CROSS*k*1.5)m.y=h*.5-CROSS*k*.5
+}
+
 // `t` is the Targets with the axes of the camera and the boxes that are taken. `f`
 // is the length of the lens in pixels, `k` the size of the HUD.
 export function drawMarks(t,marks,eye,w,h,f,k){
@@ -111,6 +131,7 @@ export function drawMarks(t,marks,eye,w,h,f,k){
     m.y=h*.5+dy*f/z
     if(z>.14&&m.x>6*k&&m.x<w-6*k&&m.y>30*k&&m.y<h-6*k){
       if(shown++>=MOST)continue
+      clear(m,w,h,k)
       if(small)badge(c,m,k)
       else{
         pin(c,m,k)

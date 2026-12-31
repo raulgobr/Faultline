@@ -4,6 +4,7 @@ import {TOOLS,quat,vec} from '../src/game/common.js'
 import {Player} from '../src/game/player.js'
 import {LIMIT,SLOT} from '../src/game/charges.js'
 import {normalOf} from '../src/game/charges-hold.js'
+import {breakTile} from '../src/game/structure.js'
 import {demolition,dt,inner,lay} from './helpers/charges.js'
 
 const flat=(c,n)=>normalOf(c,vec()).dot(n)>.999
@@ -177,6 +178,7 @@ test('one that drops with its bay and holds again counts as one charge',()=>{
   const hit=arena.physics.ray(wall.p.clone().addScaledVector(out,6),out.clone().negate(),12)
   const c=run.click(hit.p.clone().addScaledVector(out,3),hit.p),y=c.p.y
   assert.ok(c.hold?.tile&&c.hold.row===row)
+  breakTile(row,c.hold.tile)
   arena.wound(b,[c.hold.tile],c.p.clone(),'cut')
   live(150)
   assert.ok(c.hold&&c.p.y<y-3,`it lies at ${c.p.y.toFixed(1)} m`)

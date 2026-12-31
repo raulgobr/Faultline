@@ -66,7 +66,9 @@ test('Only a flying helicopter shines, only after dark, and along the way to its
     return fx
   }
   assert.equal(draw('day',helicopter()).lit.beamCount,0)
-  assert.equal(draw('day',helicopter()).glow.count??0,0)
+  const painted=fx=>fx.glow.lists.reduce((sum,l)=>sum+l.count,0)
+  assert.equal(painted(draw('day',helicopter())),0)
+  assert.ok(painted(draw('night',helicopter()))>=3,'the lamp and two position lights')
   assert.equal(draw('night',helicopter({hp:0})).lit.beamCount,0)
   assert.equal(draw('night',helicopter({failing:true})).lit.beamCount,0)
   const {lit}=draw('night',helicopter()),b=lit.beams
@@ -74,10 +76,10 @@ test('Only a flying helicopter shines, only after dark, and along the way to its
   assert.ok(Math.abs(Math.hypot(b[8],b[9],b[10])-1)<1e-6&&b[9]<-.5,'down to the street')
   assert.equal(draw('storm',helicopter()).lit.beamCount,1)
 })
-test('The five nearest cars light the road ahead, wrecks and parked ones do not',()=>{
+test('The five nearest cars light the road ahead, wrecks and empty ones do not',()=>{
   const car=(z,more={})=>({kind:'sedan',vehicle:true,p:vec(4,.7,z),q:quat(),s:vec(1.9,1.4,4.6),...more})
   const arena=world(response()),fx=effects('night')
-  arena.cars=[car(-50),car(-9),car(-12,{wrecked:true}),car(-15),car(-18,{damage:.9}),car(-21),car(-24,{parked:true}),car(-27),car(-30),car(-33),car(-500)]
+  arena.cars=[car(-50),car(-9),car(-12,{wrecked:true}),car(-15),car(-18,{damage:.9}),car(-21),car(-24,{occupied:false}),car(-25,{abandoned:true}),car(-27),car(-30),car(-33),car(-500)]
   nightEffects.draw(fx,arena,view())
   const fronts=Array.from({length:fx.lit.beamCount},(_,i)=>Math.round(fx.lit.beams[i*BEAM+2]+2.42))
   assert.deepEqual(fronts,[-9,-15,-21,-27,-30])

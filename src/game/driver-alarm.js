@@ -1,4 +1,5 @@
 import {MAT as M,PITCH,clamp,seeded} from './common.js'
+import {isTruck} from './automotive-parts.js'
 import {laneIndex} from './road-course.js'
 import {advanceDrill,backOff,canRetreat,canTurnBack,goHome,homeTaken,pullOver,retreat,roomToBack,turnBack} from './car-drills.js'
 import {abandonCar,takeSeat} from './drivers.js'
@@ -399,7 +400,7 @@ export class DriverAlarm{
     }
     // The last car of a queue makes its own room.
     const metres=Math.min(3.2,roomToBack(car,grid))
-    if(metres>2.4&&car.kind!=='tanker'&&!car.quay&&!car.span&&!car.turn?.committed){
+    if(metres>2.4&&!isTruck(car)&&!car.quay&&!car.span&&!car.turn?.committed){
       this.count(car)
       nerve.drill=backOff(car,metres)
     }

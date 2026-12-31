@@ -1,7 +1,7 @@
 // What the keys and buttons are called on the device that the player used last.
 
 const keyboard={
-  Fire:'Click',Look:'Mouse',Move:'WASD',Tools:'1–9',Escape:'Esc',ShiftLeft:'Shift',ShiftRight:'Shift',
+  Fire:'Click',Look:'Mouse',Move:'WASD',Tools:'1–0',Escape:'Esc',ShiftLeft:'Shift',ShiftRight:'Shift',
   ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'
 }
 // The numbers are those of the standard layout. A letter in a ring is a button of

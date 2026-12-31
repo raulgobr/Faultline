@@ -255,7 +255,8 @@ function duel(t,x,z,kind='tank'){
   const run=tankRun(t,{x:0,z:100,kind}),{arena,player,response,put}=run
   const craft=run.start(),foe=put('tank',x,z,Math.PI/2)
   arena.physics.sync()
-  response.units.push(foe)
+  // The theft of the tank has called a patrol car, which is on its way by now.
+  response.units.splice(0,Infinity,foe)
   response.level=5
   response.step=()=>{}
   run.step(.6)

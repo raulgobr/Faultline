@@ -51,6 +51,7 @@ const whole=u=>!!u.body&&u.hp>0&&!u.wrecked&&!u.submerged&&!u.failing
 const flightless=u=>!!u.rotorShed||u.blades?.length>0&&u.blades.length<4
 
 export function createHangar(arena,player){
+  if(!player)return null
   const stands=standsOf(arena.city),shots=[],flares=[],falling=[]
   let next=0
   arena.garage??=[]

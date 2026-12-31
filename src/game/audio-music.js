@@ -1,15 +1,18 @@
 import {limit,finite} from './audio-space.js'
 import {coarse} from './audio-mix.js'
 import {lighting} from './looks.js'
-import {BAR,BEAT} from './audio-music-theme.js'
+import {BAR,BEAT,RATE} from './audio-music-theme.js'
 
 // The conductor. It tells the composer how the game stands, and lays one bar
 // of music behind the other. Writing and playing happen in another thread, see
 // audio-music-workshop.js. Here there is one source per bar and a handful of
 // knobs, all of them turned by the mixer tick and never by the simulation.
-const AHEAD=1.1               // seconds left in a bar when the next is ordered
+// Seconds left in a bar when the next one is ordered. The band gets twice the
+// time that it needed lately, so a busy computer does not make it late, and an
+// idle one lets it react sooner.
+const AHEAD=[.55,2],PATIENCE=2,PACE=.45
 const SOON=.04                // seconds that a browser needs to start a source
-const LOUD=2.4                // what the band leaves free for its loudest beats
+const LOUD=2                  // what the band leaves free for its loudest beats
 const SLOW=2/3,BEND=.4        // slow motion lowers the tape by a fifth
 const OPEN=19000,ROOM=850,DAZED=1700,SUNK=2300
 const COOL=9                  // seconds in which a collapse cools down
@@ -41,12 +44,12 @@ export class Tape{
 // is a short piece of its own.
 const news={collapse:.5,floorCave:.25,steelBreak:.15,trackBreak:.3,quakeStart:1,tornadoStart:.8,floodWave:1,bossArrive:.6,
   missionWon:'won',bossFall:'won',missionLost:'lost',disabled:'down'}
-const warnings={missileWarning:1,floodWarning:1,dispatchWarning:1,alert:1}
+const warnings={missileWarning:.75,floodWarning:.75,dispatchWarning:.5,alert:.35}
 
 export class Music{
   // `band` starts a thread that runs audio-music-workshop.js.
   constructor(band=null){
-    Object.assign(this,{band,volume:0,muted:false,worker:null,ctx:null,mix:null,slow:false,ticket:0,faults:0})
+    Object.assign(this,{band,volume:0,muted:false,worker:null,ctx:null,mix:null,slow:false,ticket:0,faults:0,pace:PACE})
     this.rest()
   }
   get on(){return this.volume>0&&!this.muted&&!!this.band&&!!this.ctx}
@@ -86,12 +89,9 @@ export class Music{
   hire(){
     try{
       this.worker=this.band()
-      const {sampleRate}=this.ctx
-      // Nobody hears what a device can do beyond 48 kHz.
-      this.rate=sampleRate/Math.ceil(sampleRate/50000)
       this.worker.onmessage=({data})=>this.receive(data)
       this.worker.onerror=()=>this.fail()
-      this.worker.postMessage({rate:this.rate,seed:Math.floor(Math.random()*0x7fffffff)})
+      this.worker.postMessage({seed:1+Math.floor(Math.random()*0x7fffffff)})
       if(!this.bed)this.build()
     }catch{this.fail()}
   }
@@ -116,7 +116,7 @@ export class Music{
     this.heat=Math.max(this.heat*Math.exp(-since/COOL),.9*limit(finite(ear.falling),0,1),arena?.disasters?.active?PLAGUE:0)
     this.weak=limit((45-finite(response?.hp,100))/35,0,1)
     this.colour(ear,player,t)
-    if(!this.ordered&&(this.end===null||this.tape.when(this.end)-t<AHEAD))this.order(arena,player,t)
+    if(!this.ordered&&(this.end===null||this.tape.when(this.end)-t<limit(AHEAD[0]+PATIENCE*this.pace,...AHEAD)))this.order(arena,player,t)
   }
   // The state of the game at the moment when the next bar begins. The next star
   // is known a little ahead, so the music gets there together with it.
@@ -124,7 +124,7 @@ export class Music{
     const response=arena?.response,wait=this.end===null?0:this.tape.when(this.end)-t
     let level=finite(response?.level)
     if(response?.pending>0&&response.advance-finite(arena.time)<wait*(this.slow?.25:1))level++
-    if(arena?.boss?.hp>0)level=Math.max(level,7)
+    if(arena?.boss?.alive)level=Math.max(level,7)
     const over=!level&&this.stars>0&&!this.downed
     this.stars=level
     this.downed=false
@@ -132,13 +132,15 @@ export class Music{
   }
   order(arena,player,t){
     this.ordered=true
+    this.asked=t
     this.worker.postMessage({ticket:this.ticket,mood:this.mood(arena,player,t)})
   }
   // An event of the city. What is loud on its own comes through duck().
   hear(kind,p,size,obj,ear){
     if(!this.on||!this.worker)return
-    if(warnings[kind])return this.duck(this.ctx.currentTime,.75,.45)
-    const word=news[kind]
+    if(warnings[kind])return this.duck(this.ctx.currentTime,warnings[kind],.45)
+    // A giant falls once. What it reports later are its magazines.
+    const word=kind==='bossFall'&&size>1?1:news[kind]
     if(!word)return
     if(kind==='disabled')this.downed=true
     if(typeof word==='string')return this.cue(word)
@@ -157,10 +159,11 @@ export class Music{
   cue(name){this.worker?.postMessage({ticket:this.ticket,cue:name})}
 
   // --- the tape ---
-  receive({ticket,cue,seconds,data}){
+  receive({ticket,cue,seconds,length,data}){
     if(ticket!==this.ticket||!this.on)return
-    const {ctx,tape}=this,t=ctx.currentTime,buffer=ctx.createBuffer(2,data[0].length,this.rate)
-    data.forEach((samples,i)=>buffer.getChannelData(i).set(samples))
+    const {ctx,tape}=this,t=ctx.currentTime,buffer=ctx.createBuffer(2,length,RATE)
+    data.forEach((samples,i)=>buffer.getChannelData(i).set(samples.subarray(0,length)))
+    this.worker.postMessage({sheets:data},data.map(samples=>samples.buffer))
     if(cue){
       const spot=Math.ceil(tape.place(t+SOON)/BEAT)*BEAT
       this.lay({buffer,spot,cue},t)
@@ -169,6 +172,7 @@ export class Music{
     }
     // A bar that comes late moves everything behind it, and nobody counts.
     const spot=Math.max(this.end??0,tape.place(t+SOON))
+    this.pace=Math.max(t-this.asked,.8*this.pace)
     this.ordered=false
     this.end=spot+BAR
     this.lay({buffer,spot},t)

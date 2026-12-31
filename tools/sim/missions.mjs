@@ -1,6 +1,7 @@
 // Plays every mission twice in the real city, once so that it is won and once so that it is lost. What the player
-// would do with tools is done here with blasts at the right places. A run of its own for each, one after the other.
-//   node --max-old-space-size=1200 tools/sim/missions.mjs [id,id] [--win|--lose] [--state] [--trace] [--areas=docks,fort]
+// would do with tools is done here with blasts at the right places. Each mission gets a city with no more districts than
+// it needs. Where losing means that the time runs out, the same city then has to do for winning.
+//   node --max-old-space-size=700 tools/sim/missions.mjs [id,id] [--win|--lose] [--state] [--trace] [--areas=docks,fort]
 import {performance} from 'node:perf_hooks'
 import {Arena} from '../../src/game/arena.js'
 import {Physics} from '../../src/game/physics.js'
@@ -19,10 +20,11 @@ import {lay} from '../../test/helpers/charges.js'
 const dt=1/60,flags=process.argv.slice(2).filter(a=>a.startsWith('--'))
 const ids=process.argv.slice(2).filter(a=>!a.startsWith('--')).join(',').split(',').filter(Boolean)
 const flag=name=>flags.find(a=>a==='--'+name||a.startsWith('--'+name+'='))
-const areas=flag('areas')?.split('=')[1].split(',').filter(Boolean)??true
+const areas=flag('areas')?.split('=')[1].split(',').filter(Boolean)
+const NEEDS={tanks:['refinery'],train:['rail'],dark:['power'],cooling:['power'],fort:['fort','airport'],wheel:['pier']}
 
 class Game{
-  constructor(){
+  constructor(id){
     Math.random=seeded(4711)
     const player=this.player=new Player()
     this.heard=[]
@@ -31,7 +33,7 @@ class Game{
       arena.crowd?.event(kind,p,s,dir,obj)
       arena.response?.event(kind,p,s)
       if(arena.listeners)hearSystems(arena,kind,p,s,dir,obj)
-    },false,{areas})
+    },false,{areas:areas??NEEDS[id]??false})
     arena.crowd=new Crowd(arena)
     arena.response=new Response(arena,player)
     stockGarage(arena)
@@ -45,6 +47,8 @@ class Game{
   step(fire=false){
     const {arena,player}=this
     if(this.immortal)arena.response.hp=100
+    // Nobody shoots at somebody who has only just arrived, see Player.update().
+    player.arrival=Math.max(0,(player.arrival??0)-dt)
     arena.step(dt,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire,rate:1})
     arena.crowd.step(dt,player.eye,player)
   }
@@ -113,10 +117,11 @@ const plays={
     lose:g=>{noteTrucks(g,aims(g)[0]);g.play()}
   },
   siege:{
-    win:g=>g.play(),
+    // Half a minute of it is enough to see.
+    win:g=>g.play((t,n)=>{if(n===900)aims(g)[0].look(270)}),
     lose:g=>{g.immortal=false;g.play((t,n)=>{
       // Somebody who stands still in the street and lets them.
-      if(t>8&&g.every(n,.25))hurt(g.arena.response,{p:g.player.eye.clone(),power:30,heavy:true,dir:vec(1)})
+      if(t>8&&g.every(n,.25))hurt(g.arena.response,{p:g.player.eye.clone(),v:vec(1),power:30,heavy:true})
     })}
   },
   clean:{
@@ -141,10 +146,12 @@ const plays={
     const train=g.arena.train.trains[0],car=train.cars?.[0]??train
     if(g.every(n,.7))g.blast({x:car.p.x,y:car.p.y-2,z:car.p.z},9)
   }),lose:outOfTime},
-  dark:{win:g=>g.play((t,n)=>{
-    const {sources}=g.arena.power,s=sources.find(s=>s.alive&&s.kind==='station')??sources.find(s=>s.alive&&s.kind!=='cabinet')
-    if(s&&g.every(n,.5))g.blast({x:s.p.x+6*Math.sin(n),y:3,z:s.p.z+6*Math.cos(n)},10)
-  }),lose:outOfTime},
+  // Three of the four transformers in the switchyard.
+  dark:{win:g=>{
+    const tanks=[0,1,2,3].map(i=>g.arena.plant.bank.ids.get('tank#'+i))
+    g.note=()=>`${tanks.filter(m=>m.standing).length} transformers`
+    g.play((t,n)=>{const m=tanks.find(m=>m.standing);if(m&&g.every(n,1))g.blast(m.p,9)})
+  },lose:outOfTime},
   fort:{
     win:g=>{
       const {obj}=g.found.target
@@ -158,7 +165,10 @@ const plays={
   aces:{win:g=>g.play((t,n)=>{
     if(g.every(n,1))for(const u of g.arena.response.units)if(u.kind==='fighter'&&u.hp>0)g.arena.response.damage(u,u.p.clone(),400,vec(1))
   }),lose:outOfTime},
-  wheel:{win:g=>rupture(g,[g.found.target]),lose:outOfTime},
+  wheel:{win:g=>{
+    const legs=g.arena.structures.list.find(s=>s.name==='Wheel frames').members.filter(m=>m.id.startsWith('leg'))
+    g.play((t,n)=>{const m=legs.find(m=>m.standing);if(m&&g.every(n,1))g.blast({x:m.p.x,y:3,z:m.p.z},9)})
+  },lose:outOfTime},
   walker:{win:g=>g.play((t,n)=>{
     const {boss}=g.arena
     if(boss?.p&&g.every(n,.4))g.blast({x:boss.p.x,y:boss.p.y,z:boss.p.z},10)
@@ -190,10 +200,14 @@ const plays={
     else g.cut(from,0,Math.sign(to.z-from.z))
   })},lose:outOfTime},
   blades:{
-    win:g=>g.play((t,n)=>{
-      if(g.every(n,1))for(const u of g.arena.response.units)if(u.kind==='patrol'&&u.hp>0&&u.stopped)g.arena.response.damage(u,u.p.clone(),400,vec(1))
-    }),
-    lose:g=>g.play((t,n)=>{if(n===30)g.arena.score.fatalities.civilian++})
+    win:g=>{
+      const {response,score}=g.arena,from=score.fatalities.civilian
+      g.note=()=>`${score.fatalities.civilian-from} civilians`
+      g.play((t,n)=>{
+        if(g.every(n,1))for(const u of response.units)if(u.kind==='patrol'&&u.hp>0&&near(u.p,g.player.eye,40))response.damage(u,u.p.clone(),400,vec(1))
+      })
+    },
+    lose:g=>g.play((t,n)=>{if(n===30)g.arena.score.fatalities.civilian+=9})
   },
   fame:{win:g=>g.play((t,n)=>{if(g.every(n,1))g.arena.response.report(120)}),lose:outOfTime}
 }
@@ -212,33 +226,42 @@ function rupture(g,targets){
   })
 }
 
-function one(mission,way){
-  const g=new Game(),{missions,arena}=g
-  try{
-    // The city comes to rest first, as it does behind the menu.
-    for(let i=0;i<20;i++)g.step()
-    const state=missions.stateOf(mission)
-    if(state!=='ready'||flag('state'))return {line:state}
-    g.found=mission.find(arena)
-    if(!missions.start(mission.id))return {line:'did not start',bad:true}
-    const from=performance.now(),begun=arena.time
-    plays[mission.id][way](g)
-    const {result}=missions,seconds=arena.time-begun
-    if(g.run)return {line:`still running after ${seconds.toFixed(0)} s: ${missions.hud().text.replace(/\n/g,' | ')}`,bad:true}
-    const won=result.medal>0,line=won?`${MEDALS[result.medal]}, ${result.seconds.toFixed(1)} s, ${result.points} points`:result.why
-    return {line:`${line}  (${((performance.now()-from)/1000).toFixed(1)} s to compute)`,bad:won!==(way==='win')}
-  }finally{arena.dispose()}
+function one(g,mission,way){
+  const {missions,arena}=g,state=missions.stateOf(mission)
+  if(state!=='ready'||flag('state'))return {line:state}
+  g.found=mission.find(arena)
+  g.note=null
+  if(!missions.start(mission.id))return {line:'did not start',bad:true}
+  const from=performance.now(),begun=arena.time
+  plays[mission.id][way](g)
+  const {result}=missions,seconds=arena.time-begun
+  if(g.run)return {line:`still running after ${seconds.toFixed(0)} s: ${missions.hud().text.replace(/\n/g,' | ')}`,bad:true}
+  const won=result.medal>0,line=won?`${MEDALS[result.medal]}, ${result.seconds.toFixed(1)} s, ${result.points} points`:result.why
+  return {line:`${line}  (${((performance.now()-from)/1000).toFixed(1)} s to compute)`,bad:won!==(way==='win')}
 }
 
 await Physics.ready()
-const ways=flag('win')?['win']:flag('lose')?['lose']:['win','lose']
+const ways=flag('win')?['win']:flag('lose')?['lose']:['lose','win']
 let bad=0
-for(const mission of MISSIONS.filter(m=>!ids.length||ids.includes(m.id)))for(const way of ways){
-  let out
-  try{out=one(mission,way)}catch(error){out={line:String(error.stack??error).split('\n').slice(0,4).join(' '),bad:true}}
-  if(out.bad)bad++
-  console.log(`${out.bad?'!!':'  '} ${mission.id.padEnd(10)} ${way.padEnd(5)} ${out.line}`)
-  globalThis.gc?.()
+for(const mission of MISSIONS.filter(m=>!ids.length||ids.includes(m.id))){
+  let g=null
+  for(const way of ways){
+    let out
+    try{
+      if(!g){
+        g=new Game(mission.id)
+        // The city comes to rest first, as it does behind the menu.
+        for(let i=0;i<20;i++)g.step()
+      }
+      out=one(g,mission,way)
+    }catch(error){out={line:String(error.stack??error).split('\n').slice(0,4).join(' '),bad:true}}
+    if(out.bad)bad++
+    console.log(`${out.bad?'!!':'  '} ${mission.id.padEnd(10)} ${way.padEnd(5)} ${out.line}`)
+    if(plays[mission.id].lose===outOfTime&&way!==ways.at(-1))continue
+    g?.arena.dispose()
+    g=null
+    globalThis.gc?.()
+  }
 }
 console.log(bad?`${bad} went wrong`:'all as they should')
 process.exitCode=bad?1:0
