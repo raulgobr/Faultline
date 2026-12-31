@@ -11,7 +11,7 @@ import {Room} from './audio-music-room.js'
 // which it begins, tail and echo included, so two bars only have to overlap and
 // no seam can click. Held notes keep their phase from bar to bar and cross over
 // in the first moments of the next one.
-const TAIL=1.7,RING=3         // seconds that go on behind a bar, and behind bells
+const TAIL=1.7,RING=2.5       // seconds that go on behind a bar, and behind bells
 // The groups of the mix, with the share of each that goes to the room. Those
 // that give way to the kick have a desk of their own, and this is how far.
 const SHARE={drums:.1,low:.03,body:.26,air:.75},GIVES={low:.42,body:.3}
@@ -27,18 +27,28 @@ export class Band{
     this.kit=drums(rate)
     this.room=new Room(rate)
     this.seed=seed
-    // Everything is laid out once and used for every bar, so the thread leaves
-    // nothing behind but the bars themselves. A cue is the longest piece.
+    // Everything is laid out once and used for every bar, so neither this thread
+    // nor the one that listens has to clear up. A cue is the longest piece.
+    this.sheet=this.frames+Math.round(RING*rate)
+    this.sheets=[]
     const most=Math.round((LONGEST*STEP+RING)*rate),grains=Math.ceil(most/GRAIN)+3,pair=()=>[new Float32Array(most),new Float32Array(most)]
     this.desk=pair()
     this.send=pair()
     this.own={low:pair(),body:pair()}
     ;[this.env,this.cut,this.bend]=[0,1,2].map(()=>new Float32Array(grains))
   }
-  // A bar or a cue, as two channels.
+  // Two empty channels. Those of a bar come back once they have been copied.
+  blank(length){
+    if(length>this.sheet)return [new Float32Array(length),new Float32Array(length)]
+    const pair=this.sheets.pop()??[new Float32Array(this.sheet),new Float32Array(this.sheet)]
+    for(const x of pair)x.fill(0)
+    return pair
+  }
+  keep(pair){if(pair[0].length===this.sheet&&this.sheets.length<2)this.sheets.push(pair)}
+  // A bar or a cue, as two channels. Their first `size` samples count.
   play(bar){
     const {rate,send,own}=this,tail=bar.notes.some(n=>n.sound==='bell')?RING:TAIL
-    const length=this.size=Math.round((bar.steps*STEP+tail)*rate),out=this.out=[new Float32Array(length),new Float32Array(length)]
+    const length=this.size=Math.round((bar.steps*STEP+tail)*rate),out=this.out=this.blank(length)
     this.time=bar.index*this.frames/rate
     this.kicks=[]
     for(const pair of [send,own.low,own.body])for(const x of pair)x.fill(0,0,length)
@@ -49,8 +59,8 @@ export class Band{
       add(x,out[c],0,length,1)
       add(x,send[c],0,length,SHARE[name])
     })
-    this.room.reply(send,out)
-    for(const x of out)this.finish(x)
+    this.room.reply(send,out,length)
+    for(const x of out)this.finish(x,length)
     return out
   }
   // The strings and the bass step back for each kick, or both turn to mud.
@@ -62,8 +72,8 @@ export class Band{
     }
   }
   // Nothing below the bass, never more than full scale, and an open end.
-  finish(x){
-    const k=pole(38,this.rate),close=Math.round(.5*this.rate),n=x.length
+  finish(x,n){
+    const k=pole(38,this.rate),close=Math.round(.5*this.rate)
     let a=0,b=0
     for(let i=0;i<n;i++){
       a+=(x[i]-a)*k

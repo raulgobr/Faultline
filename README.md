@@ -138,12 +138,12 @@ When a vehicle is shot to pieces, you are thrown clear.
 | --- | --- | --- |
 | Move | W and S forward and back, A and D sideways | W more speed, S less speed and brake, A and D roll |
 | Steer | Mouse turns the nose | Mouse |
-| Up and down | Space and C | Space lifts off once you are fast enough |
+| Up and down | Space and C | Space takes off from 225 km/h |
 | Faster | Shift | Shift |
-| Left click | Rockets | Cannon, and a missile once a target is locked |
+| Left click | Rockets | Cannon, and a missile once the enemy in the crosshair is locked |
 | E | Nose gun | Bombs |
-| Flares against missiles | F | C |
-| Lock a target | Hold X | Hold X |
+| Flares against missiles | F | F |
+| Aim at the most dangerous enemy | Hold X | Hold X |
 | Get out, also in the air | Z | Z |
 
 | Gamepad | |
@@ -309,7 +309,7 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `tools/hud`: draws the HUD, the map and the menus in many states and window sizes, and lists panels that cover each other. `node tools/hud/run.mjs --out=<folder> --size=1366x768,1879x922`. Add a **t** to a size for a touchscreen.
 - `tools/people`: builds the models of the people in `src/assets/`.
 - `tools/shell`: opens the portable file the way a player does and reports time to menu, time to first frame and long frames. `node tools/shell/run.mjs Faultline.html --browser=firefox --wait`. Needs `playwright-core`.
-- `tools/e2e`: acceptance test that plays the portable file with real keys and mouse in Firefox and Chrome. `node tools/e2e/play.mjs Faultline.html --browser=both --seconds=45`. Compare two saved results with `node tools/e2e/compare.mjs old.json new.json`. `node tools/e2e/tour.mjs Faultline.html --browser=firefox` plays every feature of 0.10.0 in fourteen chapters, `--only=tank,ship` picks some. `node tools/e2e/rate.mjs old.html new.html --browser=firefox` compares the frame rate of two builds in turns.
+- `tools/e2e`: acceptance test that plays the portable file with real keys and mouse in Firefox and Chrome. `node tools/e2e/play.mjs Faultline.html --browser=both --seconds=45`. Compare two saved results with `node tools/e2e/compare.mjs old.json new.json`. `node tools/e2e/tour.mjs Faultline.html --browser=firefox` plays every feature of 0.10.0 in fourteen chapters, `--only=tank,ship` picks some. `node tools/e2e/rate.mjs old.html new.html --browser=firefox` compares the frame rate of two builds in turns. `node tools/e2e/places.mjs game.html` measures one picture at fixed places of all districts, `node tools/e2e/strain.mjs game.html --only=quake,boss` during the big events.
 - `tools/art`: rebuilds the pictures. `python3 tools/art/build-sky.py <folder>` for the skies, `python3 -I tools/art/build-pbr.py <folder> --fetch` for the surfaces, `python3 -I tools/art/canopy.py <folder> public/art/canopy.webp` for the trees. See [ARTWORK.md](ARTWORK.md).
 
 ### Source guide

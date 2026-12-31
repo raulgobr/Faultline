@@ -1,5 +1,5 @@
 import {clamp,vec} from './common.js'
-import {CENTRAL,WATER,limitToLand} from './world.js'
+import {WATER,landNear,limitToLand} from './world.js'
 import {canStand,clearAerial} from './navigation.js'
 import {crafts,settle} from './fleet-motion.js'
 import {advanceHull,helms} from './boat-handling.js'
@@ -65,7 +65,9 @@ function goAshore(arena,player,boat){
   const seat=boats[boat.craft].seat
   for(const x of [seat.x,0,boat.s.x*.35,-boat.s.x*.35]){
     outOf(boat,spot.set(x,0,0),spot)
-    limitToLand(side.copy(spot),CENTRAL,1.5)
+    const quay=landNear(spot.x,spot.z,boat.s.z*.5+5)
+    if(!quay)continue
+    limitToLand(side.copy(spot),quay,1.5)
     if(Math.hypot(side.x-spot.x,side.z-spot.z)>boat.s.z*.5+5)continue
     const ground=arena.physics.ray(near.set(side.x,3,side.z),{x:0,y:-1,z:0},5,boat,false)
     side.y=(ground?.p.y??0)+1.735

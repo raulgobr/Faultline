@@ -6,12 +6,14 @@ import {Score} from '../src/game/score.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {TrafficGrid,traffic} from '../src/game/traffic.js'
 import {createPower} from '../src/game/power.js'
-import {createUtilities} from '../src/game/utilities.js'
+import {ODDS,createUtilities} from '../src/game/utilities.js'
 import {PipeNet,SHAFT} from '../src/game/utilities-net.js'
 import {JETS} from '../src/game/utilities-water.js'
 import {COVERS,FLAMES} from '../src/game/utilities-gas.js'
 import {AREAS} from '../src/game/world.js'
-import {MAT,PITCH,part,rot,vec} from '../src/game/common.js'
+import {H,MAT,PITCH,part,rot,seeded,vec} from '../src/game/common.js'
+import {createBlaze} from '../src/game/blaze.js'
+import {makeTower} from '../src/game/district.js'
 
 await Physics.ready()
 
@@ -146,6 +148,21 @@ test('a jet puts out the fires around it and no others',t=>{
   assert.equal(far.life,7)
 })
 
+test('the rain of a jet gets into the burning rooms next to it, as high as it is thrown',t=>{
+  const s=scene(t),b=makeTower(28,28,4,4,12,1,seeded(10),12),quiet=()=>{}
+  b.floorsAtStart=12
+  const blaze=createBlaze({time:0,city:{towers:[b]},score:new Score(),emit:quiet,wound:quiet})
+  const bay=f=>vec(b.x+b.dx*.5,b.base+(f+.5)*H,b.z+b.d*.5),fire=blaze.ignite(b,bay(0),1)
+  blaze.ignite(b,bay(9),1)
+  const storeys=()=>Array.from(fire.live.subarray(0,fire.count),n=>n/fire.N|0).sort()
+  assert.deepEqual(storeys(),[0,9])
+  s.a.blaze=blaze
+  s.u.water.burst(vec(b.x,0,b.z+b.d*.5+4))
+  s.flow(5)
+  s.a.blaze=null
+  assert.deepEqual(storeys(),[9])
+})
+
 test('no more than twelve hydrants run at once, with less pressure each',t=>{
   const s=scene(t)
   s.u.water.burst(vec(8,0,20))
@@ -184,6 +201,9 @@ test('gas hisses until a spark lights it, and burns for about a minute',t=>{
   assert.ok(!leak.lit&&s.u.flames===0)
   s.flow(1)
   assert.ok(leak.lit&&s.u.flames===1&&s.count('gasBurst')===1)
+  // The loudspeakers hear the same jet again, as high as its flame.
+  const flame=s.events.filter(e=>e.kind==='gasJet')[1]
+  assert.ok(flame.obj===leak&&flame.size>=5&&flame.size<=8.2,`a flame of ${flame.size.toFixed(1)} m`)
   s.flow(40)
   assert.ok(leak.lit&&!leak.out,'burnt out too early')
   s.flow(40)
@@ -193,6 +213,7 @@ test('gas hisses until a spark lights it, and burns for about a minute',t=>{
 test('a fire close by lights a leak, one far away does not',t=>{
   const s=scene(t),leak=s.u.gas.open(s.u.net.near('gas',0,20,5),{spark:Infinity})
   s.a.emit('fire',vec(60,0,20),2)
+  s.a.emit('pierce',vec(8,0,20),1)
   s.flow(1)
   assert.ok(!leak.lit)
   s.a.emit('fire',vec(5,0,22),2)
@@ -226,13 +247,39 @@ test('the fire runs along the line and lifts one cover every half second',t=>{
   assert.equal(s.count('blast'),0)
 })
 
+test('five minutes of rampage break the gas line two or three times, at any pace',t=>{
+  const s=scene(t),pipe=s.u.net.near('gas',0,20,5),blows=every=>{
+    const from=s.a.time
+    let leaks=0,next=0
+    while(s.a.time-from<300){
+      s.a.time+=.1
+      s.u.gas.leaks.length=0
+      if((next-=.1)>0)continue
+      next=every
+      if(s.u.rupture(pipe,ODDS.crater,0))leaks++
+    }
+    return leaks
+  }
+  // The mean of some runs: a single one is up to the dice.
+  for(const every of [1,4]){
+    let sum=0
+    for(let i=0;i<8;i++)sum+=blows(every)
+    assert.ok(sum/8>=1.7&&sum/8<=3.8,`${sum/8} leaks with a blow every ${every} s`)
+  }
+})
+
 test('an earthquake breaks a few lines, one after the other',t=>{
   const s=scene(t)
   s.a.emit('quakeStart',vec(0,0,0),1)
+  const leaks=()=>s.events.filter(e=>e.kind==='gasJet'&&e.size===1).length
   s.flow(1)
-  assert.equal(s.count('gasJet'),0,'all of it at the first moment')
+  assert.equal(leaks(),0,'all of it at the first moment')
   s.flow(34)
-  assert.ok(s.count('gasJet')>=1&&s.count('gasJet')<=7,`${s.count('gasJet')} leaks`)
+  assert.ok(leaks()>=1&&leaks()<=7,`${leaks()} leaks`)
+  // An aftershock tries fewer places.
+  s.u.shaken.length=0
+  s.a.emit('quakeStart',vec(0,0,0),1,null,{echo:true})
+  assert.ok(s.u.shaken.length<=3)
 })
 
 test('a street cabinet takes its block with it, and so does a crater over its cable',t=>{

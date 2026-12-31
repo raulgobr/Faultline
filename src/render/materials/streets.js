@@ -291,7 +291,7 @@ void layStreet(inout Surface s,Street r,vec2 p,Lane l,float level){
   s.f0=r.f0;
   s.normal=normalize(N+(EAST*r.slope.x+SOUTH*r.slope.y)*level);
   cleared=r.tyre*l.straight*step(l.edge,3.4)*.9;
-  float wet=climate.z*level;
+  float wet=max(climate.z,drenched(p))*level;
   if(wet<=0.)return;
   float grade=textureLod(turbulence,vec2(l.at.y*.021,l.block.x*.37+l.block.y*.11+sign(l.at.x)*.2),0.).r;
   float gutter=wet*1.1+3.4*(grade-.42)-2.3*max(0.,7.06-l.edge)-(1.-l.straight)*2.;

@@ -9,6 +9,7 @@ import {TOOLS,vec,rot} from '../../src/game/common.js'
 import {Score} from '../../src/game/score.js'
 import {Physics} from '../../src/game/physics.js'
 import {Arena} from '../../src/game/arena.js'
+import {createSystems} from '../../src/game/systems.js'
 import {Player} from '../../src/game/player.js'
 import {Career} from '../../src/game/career.js'
 import {sampleTab} from '../../src/console.js'
@@ -137,7 +138,7 @@ let arena,chart
 async function city(){
   if(arena)return
   await Physics.ready()
-  arena=new Arena('free',nothing,true,{areas:true})
+  arena=new Arena('free',nothing,false,{areas:true})
   arena.fx={fires:[{p:vec(-84,20,28)},{p:vec(140,12,-84)}]}
   const eye=vec(3,66,96)
   arena.response={level:5,missiles:[],units:[['patrol',-56,60],['tank',56,30],['truck',112,-30],['helicopter',20,-90],['engine',-84,56],
@@ -150,6 +151,8 @@ async function city(){
   if(!arena.landings?.length)arena.landings=[{p:vec(-262,-3,120),v:vec(4,0,0),q:rot(0,-1.57),hp:100,ramp:0,cargo:[{}]}]
   chart=new CityMap({close:nothing,jump:nothing})
   chart.player=Object.assign(new Player(),{eye})
+  if(!arena.systems)createSystems(arena,chart.player)
+  quiet=Object.fromEntries(['power','flood','boss','disasters','train','systems'].map(k=>[k,arena[k]]))
 }
 function breakBridge(b,from,to){
   b.roadOpen=false
@@ -177,13 +180,13 @@ async function map(name){
 const opened=[]
 // Everything at once that systems can put on the map.
 const goal=vec(-672,0,-300)
+let quiet
 function trouble(on){
   const cells=new Uint8Array(4096).fill(1)
   for(let i=-3;i<2;i++)for(let j=0;j<4;j++)cells[(i+32)*64+j+32]=0
-  Object.assign(arena,!on?{power:null,flood:null,boss:null,disasters:null,train:null,systems:null}:{
+  Object.assign(arena,!on?quiet:{
     power:{cells,revision:1},flood:{active:true,depthAt:(x,z)=>x>462?Math.max(0,(z+80)/90):0},
     boss:{name:'Goliath',p:vec(112,0,-600),hp:700,maxHp:900,state:'walk'},disasters:{active:{kind:'tornado',left:40,p:vec(-60,0,660)}},
-    train:{trains:[{cars:[0,1,2,3].map(i=>({p:vec(-28,9,150-i*17)}))}],stations:[]},
     systems:[{marks(add){add(goal,'Magazines','warn');add(vec(300,0,504),'Convoy','bad')}}]})
 }
 async function menu(name){

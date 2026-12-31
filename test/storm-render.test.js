@@ -48,17 +48,26 @@ test('Rain falls in every quality, and less of it where the card is slow',()=>{
   assert.ok(seen.every(s=>s.splashes>1000&&s.litter>10&&s.cover>0))
   assert.equal(seen[0].veil,0)
 })
-test('The view of all roofs is drawn a few times a second, and at once after a change',()=>{
+test('The view of all roofs is drawn a few times a second, and soon after a change',()=>{
   const small=smallRenderer(),arena=smallArena({weather:storm()}),view=smallView({look:'storm'})
   let drawn=0
   for(let i=0;i<60;i++){arena.time+=1/60;if(picture(small,arena,view).cover)drawn++}
   assert.ok(drawn>=3&&drawn<=6,drawn+' times in a second')
-  arena.time+=1/60
-  picture(small,arena,view)
-  arena.revision++
-  assert.ok(picture(small,arena,view).cover>0,'a roof fell')
-  view.eye.x+=9
-  assert.ok(picture(small,arena,view).cover>0,'the player went on')
+  const soon=change=>{
+    arena.time+=1
+    picture(small,arena,view)
+    arena.time+=.1
+    assert.equal(picture(small,arena,view).cover,0)
+    change()
+    assert.ok(picture(small,arena,view).cover>0)
+  }
+  soon(()=>arena.revision++)
+  soon(()=>view.eye.x+=9)
+  // While a tower comes down something changes with every step.
+  arena.time+=1
+  drawn=0
+  for(let i=0;i<60;i++){arena.time+=1/60;arena.revision++;view.eye.x+=3;if(picture(small,arena,view).cover)drawn++}
+  assert.ok(drawn>=9&&drawn<=13,drawn+' times in a second of collapse')
 })
 test('Along the fall of the drops a place under a roof lies behind the roof',()=>{
   const small=smallRenderer(),arena=smallArena({weather:storm()})

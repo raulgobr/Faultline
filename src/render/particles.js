@@ -3,6 +3,7 @@ import {Clouds} from './particles-cloud.js'
 import {Lamps} from './particles-light.js'
 import {ShardPass} from './particles-shards.js'
 import {StreamerPass} from './particles-streamers.js'
+import {Twister} from './twister.js'
 
 // Smoke, fire, sparks, glass and light, blended into the lit image after
 // everything solid. `fx` is {alpha, glow, source}: the instance lists that
@@ -18,6 +19,7 @@ export class Particles{
     const light=[renderer?.shadows,renderer?.environment,renderer?.cityLight,renderer?.volume,renderer?.dust]
     this.noise=new NoiseVolume(ctx)
     this.clouds=new Clouds(ctx,this.noise,light)
+    this.twister=new Twister(ctx,this.noise,light)
     this.lamps=new Lamps(ctx,this.noise,light)
     this.shards=new ShardPass(ctx,light)
     this.streamers=new StreamerPass(ctx,this.noise,light)
@@ -49,7 +51,8 @@ export class Particles{
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
     gl.disable(gl.CULL_FACE)
-    const cloudy=this.clouds.render(g,fx.alpha,this.pass)
+    const funnel=this.twister.ready(source?.funnel)?source.funnel:null
+    const cloudy=this.clouds.render(g,fx.alpha,this.pass,funnel&&((far,w,h)=>this.twister.render(frame,funnel,far,w,h)))
     this.attach(target)
     gl.enable(gl.BLEND)
     gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
