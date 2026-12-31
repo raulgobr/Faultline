@@ -1,4 +1,4 @@
-import {MAT as M,ID,TAU,rot} from '../common.js'
+import {MAT as M,ID,TAU,rot,vec} from '../common.js'
 import {BLUE_LIGHT,CHALK,GREEN_LIGHT,RED_LIGHT,SIDES,WHITE_LIGHT,YELLOW} from './airport-parts.js'
 
 // The paved ground of the airfield with everything painted on it, and the
@@ -148,13 +148,18 @@ export function yards(kit){
 }
 
 // ---- lights in the ground ----
+const THRESHOLD=0xffc45a
+// Their colours in the list of the lamps, see render/lamp-field.js.
+const TONES=new Map([[WHITE_LIGHT,3],[THRESHOLD,4],[GREEN_LIGHT,5],[BLUE_LIGHT,6],[RED_LIGHT,7]])
 function lights(kit){
+  const beacons=kit.city.beacons??=[],shine=(x,y,z,color)=>beacons.push({p:vec(x,y,z),tone:TONES.get(color)})
   const light=(x,z,color,size=.3)=>{
+    shine(x,PAINT+.2+size*.3,z,color)
     kit.box(x,PAINT+.07,z,size*.8,.16,size*.8,0x9a7b1c,M.PLAIN,ID,'drum')
     kit.box(x,PAINT+.15+size*.3,z,size,size,size,color,M.GLOW,ID,'ball')
   }
   const {z,half,x0,x1}=RUNWAY
-  for(const s of SIDES)for(let i=0;i<=20;i++)light(x0+(x1-x0)*i/20,z+s*(half+1.2),i<3||i>17?0xffc45a:WHITE_LIGHT,.22)
+  for(const s of SIDES)for(let i=0;i<=20;i++)light(x0+(x1-x0)*i/20,z+s*(half+1.2),i<3||i>17?THRESHOLD:WHITE_LIGHT,.22)
   // Green where a landing begins, red where the runway ends.
   for(const dir of SIDES)for(let i=0;i<10;i++){
     const at=z-half+2+i*4
@@ -169,6 +174,7 @@ function lights(kit){
     const x=dir>0?x1-134:x0+134,at=z+dir*(half+9+i*3.4)
     kit.box(x,.62,at,1.1,.5,1.5,0xd9822b,M.METAL)
     kit.box(x+dir*.57,.66,at,.04,.26,1.2,i<2?WHITE_LIGHT:RED_LIGHT,M.GLOW)
+    shine(x+dir*.7,.72,at,i<2?WHITE_LIGHT:RED_LIGHT)
     for(const s of SIDES)kit.box(x,.3,at+s*.5,.1,.3,.1,0x4d5254,M.METAL)
   }
   // Rows of white bars lead to the threshold over the last metres of land.

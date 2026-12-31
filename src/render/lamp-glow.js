@@ -20,7 +20,7 @@ void main(){
   gl_Position=vec4(2.,2.,2.,1.);
   if(lamp.w<=0.||far>1500.)return;
   float clear=exp(-hazeDepth(eye,lamp.xyz)*.8)*throughDust(eye,lamp.xyz);
-  bool warning=lamp.w>1.5;
+  bool warning=lamp.w>1.5&&lamp.w<2.5;
   // Seen from above, the head hides its lens and the pavement shines instead.
   float below=smoothstep(-.35,.25,-to.y/far);
   float wide=max(.17,pixel*1.05);
@@ -31,6 +31,12 @@ void main(){
     float beat=pow(.5+.5*sin(time*2.1+lamp.x),6.);
     shine=vec4(vec3(1.,.10,.035)*clear*hour.x*mix(.12,1.,beat),.045);
     core.y=mix(6.,9.,below)*min(1.,.06/(wide*wide)+.09);
+  }
+  if(lamp.w>2.5){
+    // Lights of a runway: they shine upwards, in their own colour, without a halo.
+    vec3 tone=lamp.w<3.5?vec3(1.,.88,.68):lamp.w<4.5?vec3(1.,.55,.12):lamp.w<5.5?vec3(.08,1.,.30):lamp.w<6.5?vec3(.10,.28,1.):vec3(1.,.07,.03);
+    shine=vec4(tone*clear*hour.x,.004);
+    core.y=5.*min(1.,.06/(wide*wide)+.14);
   }
   float size=max(${HALO},wide*3.);
   vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
