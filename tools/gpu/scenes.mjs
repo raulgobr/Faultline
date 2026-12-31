@@ -34,7 +34,7 @@ import {night,nightfight,nightpower,skylight} from './night.mjs'
 import {weather,lightning} from './storm.mjs'
 import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
-import {airport} from './area-airport.mjs'
+import {airport,airportFire} from './area-airport.mjs'
 import {hills,hillstank,hillsfall} from './area-hills.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
@@ -160,6 +160,7 @@ export const groups={
   rail,railnight,
   wheels,garage,crowns,
   land,horizon,crowdWest,crowdEast,crowdSouth,crowdNight,airport,
+  airportFire,
   docks,
   areaPower,areaPowerNear,powerFall,powerArc,
   fly,flyjet,
