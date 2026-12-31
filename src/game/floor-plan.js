@@ -226,7 +226,8 @@ function doorPlace(sheet,edge,width,at){
 }
 
 // The street doors stand in the third bay of each front. A front that faces
-// the other half of a pair of houses has only a gap before it.
+// the other half of a pair of houses has only a gap before it. In a closed row
+// `b.fronts` lists the sides that have one.
 export function entrances(b){
   const list=[],toward=x=>{
     const off=x-(Math.floor(x/PITCH)+.5)*PITCH
@@ -237,7 +238,7 @@ export function entrances(b){
   const x=b.x+(i+.5)*BAY-b.w/2,z=b.z+(j+.5)*BAY-b.d/2
   for(let side=0;side<4;side++){
     const alongX=side%2===0,sign=side<2?1:-1
-    if((alongX?pz:px)===sign)continue
+    if(b.fronts?!b.fronts.includes(side):(alongX?pz:px)===sign)continue
     list.push({side,i:alongX?i:sign>0?b.nx-1:0,j:alongX?sign>0?b.nz-1:0:j,
       p:alongX?vec(x,b.base,b.z+sign*b.d/2):vec(b.x+sign*b.w/2,b.base,z),
       dir:alongX?vec(0,0,sign):vec(sign,0,0),width:1.8,height:2.6})

@@ -47,8 +47,8 @@ export const AREAS=[
   {id:'power',name:'Dynamo Flats',land:EAST,left:9,right:14,top:-9,bottom:-3,
     streets:[[0,9,-9,-3],[0,14,-9,-3],[1,-9,9,14],[1,-6,9,14],[0,12,-9,-3]]},
   {id:'oldtown',name:'Lantern Quarter',land:EAST,left:9,right:14,top:-3,bottom:3,
-    streets:[[0,9,-3,3],[0,10,-3,3],[0,11,-3,3],[0,12,-3,3],[0,13,-3,3],[0,14,-3,3],
-      [1,-3,9,14],[1,-2,9,14],[1,-1,9,14],[1,0,9,14],[1,1,9,14],[1,2,9,14],[1,3,9,14]]},
+    // The lanes inside are cobbled and closed to cars.
+    streets:[[0,9,-3,3],[0,12,-3,3],[0,14,-3,3],[1,-3,9,14],[1,-1,9,14],[1,1,9,14],[1,3,9,14]]},
   {id:'pier',name:'Brightwater Pier',land:EAST,left:9,right:14,top:3,bottom:9,
     streets:[[0,9,3,9],[0,14,3,9],[1,6,9,14],[1,9,9,14],[0,12,3,9]]},
   // Across the new south bridge.
