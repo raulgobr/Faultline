@@ -68,17 +68,18 @@ export const AREAS=[
   {id:'power',name:'Dynamo Flats',land:EAST,left:9,right:14,top:-9,bottom:-3,
     streets:[[0,9,-9,-3],[0,14,-9,-3],[1,-9,9,14],[1,-6,9,12],[0,12,-9,-3]]},
   {id:'oldtown',name:'Lantern Quarter',land:EAST,left:9,right:14,top:-3,bottom:3,
-    streets:[[0,9,-3,3],[0,10,-3,3],[0,11,-3,3],[0,12,-3,3],[0,13,-3,3],[0,14,-3,3],
-      [1,-3,9,14],[1,-2,9,14],[1,-1,9,14],[1,0,9,14],[1,1,9,14],[1,2,9,14],[1,3,9,14]]},
+    // The lanes inside are cobbled and closed to cars.
+    streets:[[0,9,-3,3],[0,12,-3,3],[0,14,-3,3],[1,-3,9,14],[1,-1,9,14],[1,1,9,14],[1,3,9,14]]},
   {id:'pier',name:'Brightwater Pier',land:EAST,left:9,right:14,top:3,bottom:9,
-    streets:[[0,9,3,9],[0,14,3,9],[1,6,9,14],[1,9,9,14],[0,12,3,9]]},
+    streets:[[0,9,3,9],[0,14,3,9],[1,6,9,14],[1,9,9,14],[0,10,3,6]]},
   // Across the new south bridge.
+  // Everything south of the terminal road belongs to the aircraft.
   {id:'airport',name:'Breakwater Field',land:SOUTH,left:-5,right:5,top:9,bottom:14,
-    streets:[[1,9,-5,5],[0,-5,9,11],[0,1,9,11],[0,5,9,11],[1,11,-5,5]]},
+    streets:[[1,9,-5,5],[0,-5,9,10],[0,-1,9,10],[0,1,9,10],[0,3,9,10],[0,5,9,10],[1,10,-5,5]]},
   // Behind Northbank, across the dam.
   {id:'hills',name:'Fernhill',land:HILLS,left:-5,right:7,top:-20,bottom:-16,
-    streets:[[1,-16,-5,7],[1,-17,-5,7],[1,-18,-5,7],[1,-19,-5,7],[1,-20,-5,7],
-      [0,-5,-20,-16],[0,-3,-20,-16],[0,-1,-20,-16],[0,1,-20,-16],[0,3,-20,-16],[0,5,-20,-16],[0,7,-20,-16]]}
+    streets:[[1,-16,-5,7],[1,-18,-5,7],[1,-20,-5,7],[1,-17,-5,1],[1,-19,1,7],
+      [0,-5,-20,-16],[0,1,-20,-16],[0,7,-20,-16],[0,-1,-18,-16],[0,3,-20,-18]]}
 ]
 export const areaAt=(x,z)=>{
   for(const a of AREAS){

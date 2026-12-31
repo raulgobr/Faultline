@@ -63,9 +63,9 @@ export const utility={
     s.sweep('gush',900,700,.8,2.2,.02,.05,.3)
   }},
   // A main under the road: it lifts the asphalt before anything burns.
-  gasBurst:{family:'blast',gate:.12,sources:7,most:2,fade:1.4,weight:2,deep:true,exposed:true,send:.55,radius:size=>limit(size*.6,2,14),
-    loud:size=>1.4*limit((size/10)**.4,.8,1.3),play(s){
-      const big=limit((s.size/10)**.4,.8,1.3)
+  gasBurst:{family:'blast',gate:.12,sources:7,most:2,fade:1.4,weight:2,deep:true,exposed:true,send:.55,radius:()=>4,
+    loud:size=>1.4*limit((size/3)**.4,.8,1.3),play(s){
+      const big=limit((s.size/3)**.4,.8,1.3)
       s.take('thump',{level:1.35*big,rate:.7,deep:true})
       s.take('crack',{level:1.1*big,rate:.8})
       s.take('inferno',{level:1*big,rate:1.2,at:.04})
@@ -75,11 +75,14 @@ export const utility={
       // A manhole cover comes back down.
       if(s.distance<120)s.take('slab',{level:.4,rate:1.5,at:random(1.5,2.2)})
     }},
-  gasJet:{gate:.5,sources:3,most:2,fade:.6,send:.3,deep:true,loud:size=>.45*limit(size/6,.6,1.5),play(s){
-    const big=limit(s.size/6,.6,1.5)
-    s.sweep('air',5200,3000,.25*big,.5,0,.02,.8)
-    s.take('fireball',{level:.55*big,rate:.95,at:.18})
-    s.sweep('air',900,240,.3*big,1.1,.2,.12)
+  // The pipe cracks and the gas whistles out. Mains goes on with the hiss, and
+  // the bang comes when it meets a spark.
+  gasJet:{gate:.5,sources:4,most:2,fade:.6,send:.3,loud:size=>.45*limit(size,.6,1.5),play(s){
+    const big=limit(s.size,.6,1.5)
+    s.take('knock',{level:.4*big,rate:.7})
+    s.sweep('grit',1500,900,.5*big,.4,.01,.01)
+    s.sweep('air',5600,3300,.3*big,1.5,0,.02,.8,.3)
+    s.sweep('air',760,420,.2*big,.7,0,.03)
   }},
   // `size` is 1 for a cabinet at the kerb, 3 for a substation and 6 for the
   // power station.
@@ -126,7 +129,7 @@ export class Mains{
       if(this.arena)this.springs.length=0
       this.arena=arena
     }
-    const known=arena?.utilities?.jets??arena?.utilities?.springs
+    const known=arena?.utilities?.jets
     if(Array.isArray(known))return known
     const {springs}=this
     for(let i=springs.length-1;i>=0;i--){
@@ -135,12 +138,23 @@ export class Mains{
     }
     return springs
   }
+  // A broken gas line whistles until something lights it, then it roars.
+  gas(ear,loops,leaks,t){
+    if(!leaks?.length)return loops.hush(GAS)
+    const leak=nearest(ear,leaks,open,30),lit=!!leak.best?.lit,force=limit(finite(leak.best?.r,1),.6,1.5)
+    if(leak.best)ear.screenSounds?.(t,[leak])
+    loops.set('leak',{texture:'air',hz:lit?700:4600,q:lit?.4:1.1,level:(lit?.22:.13)*force,smooth:.12,from:leak})
+    loops.set('leak flame',{texture:'roar',hz:210,q:.2,level:lit?.62*force:0,pitch:1.2+.1*Math.sin(t*7),smooth:.16,from:leak,solid:true})
+  }
   step(ear,loops,arena,t){
+    this.gas(ear,loops,arena?.utilities?.leaks,t)
     const list=this.running(arena,t)
     if(!list.length&&!loops.live.has('spring'))return
-    const spring=nearest(ear,list,wet,34),force=limit(finite(spring.best?.power,finite(spring.best?.force,1)),.2,1.3)
-    if(spring.best&&ear.hides)ear.hides(spring,t)
+    const spring=nearest(ear,list,wet,34),force=limit(finite(spring.best?.force,1),.2,1.3)
+    ear.screenSounds?.(t,[spring])
     loops.set('spring',{texture:'gush',hz:900,q:.12,level:.42*force,smooth:.18,from:spring,send:.12})
   }
 }
-const wet=o=>!o.gas&&o.kind!=='gas'&&!o.out
+const wet=o=>!o.out
+const open=o=>!o.out
+const GAS=['leak','leak flame']

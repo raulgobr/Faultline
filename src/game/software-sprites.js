@@ -16,6 +16,18 @@ export function drawSprites(renderer,ctx,fx,view){
   renderer.instances(fx.glow,sprite)
   ctx.restore()
 }
+// The two dark looks. A veil over the finished picture of the city takes the
+// place of the light that this renderer does not calculate. Flames, tracers
+// and lamps are painted on top and shine all the more.
+const DARK={night:{veil:'#070b1cb8',sky:'#04071aeb',weapon:'#070b1c70'},storm:{veil:'#0d141c7a',sky:'#1b242ddb',weapon:'#0d141c4d'}}
+export const darkFor=view=>DARK[view?.look]??null
+// Colours only what has been painted into this canvas so far.
+export function veil(c,color,w,h){
+  c.globalCompositeOperation='source-atop'
+  c.fillStyle=color
+  c.fillRect(0,0,w,h)
+  c.globalCompositeOperation='source-over'
+}
 export function drawSky(renderer,c){
   const sky=renderer.images.sky,d=renderer.forward
   const turn=Math.atan2(d.x,-d.z)/TAU+.466
@@ -30,6 +42,8 @@ export function drawSky(renderer,c){
   const horizon=y+height*.543
   c.fillStyle='#607f946e'
   c.fillRect(0,Math.max(0,horizon),renderer.w,renderer.h)
+  const dark=darkFor(renderer.view)
+  if(dark)veil(c,dark.sky,renderer.w,renderer.h)
 }
 export function drawImageAt(renderer,c,p,s,q,color,mat,spin,alpha,name){
   if(alpha<=.005)return

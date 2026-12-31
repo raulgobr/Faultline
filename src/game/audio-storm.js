@@ -26,7 +26,8 @@ export const storm={
     }
     const arrivals=Array.from({length:7},(_,i)=>({at:lead+i*rand(.22,.42),rise:rand(.02,.09),fall:rand(.25,.6),level:rand(.4,1)*Math.exp(-i*.24)}))
     rolling(out,rate,arrivals,t=>85+430*Math.exp(-t/.6),.6)
-    drive(out,2)
+    finish(out,rate,2.4)
+    drive(out,1)
     finish(out,rate)
   }},
   // The rest of the channel, and the clouds that send it back. It rolls for as
@@ -34,10 +35,12 @@ export const storm={
   thunder:{count:3,seconds:9.5,rate:LOW,paint(out,rate){
     const arrivals=[{at:rand(0,.08),rise:rand(.1,.28),fall:rand(.5,.9),level:.85}]
     for(let at=rand(.4,.8);at<6.8;at+=rand(.24,.85)){
-      arrivals.push({at,rise:rand(.05,.28),fall:rand(.28,1.05),level:rand(.2,1.15)*(at<1.8?1:Math.exp(-(at-1.8)/2.2))})
+      arrivals.push({at,rise:rand(.05,.28),fall:rand(.22,.8),level:rand(.3,1.1)**1.6*(at<1.8?1:Math.exp(-(at-1.8)/2.2))})
     }
     rolling(out,rate,arrivals,t=>60+100*Math.exp(-t/2.4))
-    drive(out,1.2)
+    // Each swell has to stay a swell, so only the highest of them saturate.
+    finish(out,rate,1.5,.2)
+    drive(out,1)
     finish(out,rate,.95,.2)
   }},
   // Heavy rain on asphalt: far too many drops to tell apart, a few beside the
@@ -83,15 +86,15 @@ export const weathering={
   // The channel reaches from the ground into the clouds, so it is near for
   // everybody around it. Beyond that the crack goes first, then all but the roll.
   // The storm sends it when it has arrived.
-  thunder:{prompt:true,gate:.5,sources:5,most:3,fade:3,weight:2.6,deep:true,exposed:true,send:.35,radius:()=>320,loud:size=>1.7*power(size),play(s){
-    const big=power(s.size),far=limit((s.distance-300)/1500,0,1)
+  thunder:{prompt:true,gate:.5,sources:5,most:3,fade:3,weight:2.6,deep:true,exposed:true,send:.35,radius:()=>500,loud:size=>1.4*power(size),play(s){
+    const big=power(s.size),far=limit((s.distance-200)/900,0,1)
     if(far<.75){
-      s.take('clap',{level:1.7*big*(1-far),rate:1.04-.22*far})
+      s.take('clap',{level:1.35*big*(1-far),rate:1.04-.22*far})
       s.take('crack',{level:1.1*big*(1-far)**2,rate:.8,at:.1})
     }
-    s.take('thunder',{level:1.7*big,rate:1.08-.2*far,deep:true,at:.1*(1-far)})
-    s.take('roll',{level:.9*big,rate:.7,deep:true,at:.12})
-    if(s.distance<900)s.take('thump',{level:1.2*big,rate:.62,deep:true,at:.1})
+    s.take('thunder',{level:1.45*big,rate:1.08-.2*far,deep:true,at:.1*(1-far)})
+    s.take('roll',{level:.7*big,rate:.7,deep:true,at:.12})
+    if(s.distance<900)s.take('thump',{level:.9*big,rate:.62,deep:true,at:.1})
   }}
 }
 const power=size=>limit(finite(size,1)**.4,.7,1.4)
@@ -129,11 +132,11 @@ export class Weather{
   step(ear,loops,arena,player,t){
     const look=lighting(arena?.look),wind=arena?.weather?.wind,rain=limit(finite(arena?.weather?.rain),0,1)
     const blow=wind?Math.hypot(finite(wind.x),finite(wind.z)):0
-    this.gale=limit(Math.max(.75*finite(look?.storm),blow/24),0,1.2)
+    this.gale=limit(Math.max(.5*finite(arena?.weather?.storm,finite(look?.storm)),(blow-CALM)/16),0,1.2)
     const dt=limit(t-(this.time??t),0,.25)
     this.time=t
     if(rain>.01||this.gale>.05)this.sound(ear,loops,arena,player,t,dt,rain)
-    else for(const name of NAMES)if(loops.live.has(name))loops.set(name,{level:0,smooth:.4})
+    else loops.hush(NAMES,.4)
   }
   sound(ear,loops,arena,player,t,dt,rain){
     if(t>=this.look){
@@ -143,14 +146,16 @@ export class Weather{
     }
     this.shelter(arena,player,ear.eye,dt)
     const {open,roof,gale}=this,wet=rain**.7,near=.35+.65/(1+(this.height/40)**2)
-    loops.set('rain',{texture:'rain',hz:3600,q:.1,level:.26*wet*open*near,smooth:.2,cut:open<.9?1500+9000*open:20000})
-    loops.set('rain roof',{texture:'drum',hz:900,q:.12,level:.34*wet*roof,smooth:.15,pitch:this.pitch,cut:roof<.2?700:9000})
+    loops.set('rain',{texture:'rain',hz:3600,q:.1,level:.21*wet*open*near,smooth:.2,cut:open<.9?1500+9000*open:20000})
+    loops.set('rain roof',{texture:'drum',hz:900,q:.12,level:.24*wet*roof,smooth:.15,pitch:this.pitch,cut:roof<.2?700:9000})
     // Water that has run together and falls from gutters and ledges.
     loops.set('gutter',{texture:'wash',hz:1500,q:.3,level:.05*wet*open*near*(this.height<30?1:0),smooth:.4,pitch:1.25})
     // Streets sing, open water does not. A room keeps the deep part of it.
     const walls=arena.inside?.tower?.45:player?.craft?.4:1
-    loops.set('gale',{texture:'gale',hz:480,q:.2,level:.3*gale**1.4*walls*(.55+.45*finite(ear.built)),smooth:.5,cut:walls<1?620:20000,pitch:.85+.3*gale})
+    loops.set('gale',{texture:'gale',hz:480,q:.2,level:.24*gale**1.4*walls*(.55+.45*finite(ear.built)),smooth:.5,cut:walls<1?620:20000,pitch:.85+.3*gale})
     loops.set('storm',{texture:'bass',hz:88,q:.4,level:.42*gale**1.6*(walls<1?.6:1),smooth:.6})
   }
 }
+// Metres a second of the wind on an ordinary day, which audio-scape.js plays.
+const CALM=5
 const NAMES=['rain','rain roof','gutter','gale','storm']

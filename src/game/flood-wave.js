@@ -11,9 +11,10 @@ import {WATER} from './world.js'
 export const CREST=7,SPEED=14,FAST=48
 export const NEAR=260,PAST=220,APPEARS=3,FAR=NEAR+FAST*12
 const AT_NEAR=APPEARS+(FAR-NEAR)/FAST,AT_PAST=AT_NEAR+(NEAR+PAST)/SPEED
-// The sea falls this far before it comes. The front rises within RISE seconds,
-// its back keeps the height for HOLD and has mostly run off after BACK more.
-export const RETREAT=3,RISE=.6,HOLD=1.1,BACK=4.2
+// The sea falls this far before it comes. A low tongue of foam, TOE high, runs
+// ahead of the front over dry land, the wall behind it stands after RISE
+// seconds, keeps its height until HOLD and has mostly run off after BACK more.
+export const RETREAT=3,TOE=.9,STEEP=.24,RISE=.76,HOLD=1.2,BACK=4.2
 // How long the streets stand under water, how long they take to run dry, and
 // how much longer until the harbour is back at its old level.
 export const STAND=70,DRAIN=22,EBB=11
@@ -47,12 +48,14 @@ export const crestLeft=tau=>{
   return Math.exp(-x*Math.sqrt(x+.25))
 }
 // The height of the surface above the street, `tau` seconds after the front
-// got there. Dry land lies above it, so there is no other case for land.
-export function surfaceAt(tau,gain,t,s,ebb){
+// got there. Before that it is the level of the sea, which lies below all dry
+// land. `land` is 1 there and 0 out at sea.
+export function surfaceAt(tau,gain,t,s,ebb,land=1){
   const sea=seaLevel(t,ebb)
   if(tau<=0)return sea
-  const deep=standing(gain,t,s),top=deep+(CREST*gain-deep)*crestLeft(tau)
-  const wet=sea+(top*swell(t)-sea)*smooth(0,RISE,tau)
+  const deep=standing(gain,t,s),top=(deep+(CREST*gain-deep)*crestLeft(tau))*swell(t)
+  const base=sea-sea*land*smooth(0,.05,tau)+TOE*land*smooth(0,.16,tau)
+  const wet=base+(top-base)*smooth(STEEP*land,RISE,tau)
   return wet*(1-drained(t,ebb))+WATER*fallenBack(t,ebb)
 }
 // Metres per second along the course: with the front, then a slow current that

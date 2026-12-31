@@ -11,7 +11,7 @@ const flight=`
 layout(location=0) in vec4 launch;  // position, time
 layout(location=1) in vec4 motion;  // velocity, life
 layout(location=2) in vec4 shape;   // size, seconds to landing, kind + random, width
-layout(location=3) in vec4 pigment;
+layout(location=3) in vec4 pigment; // colour, extra gravity
 uniform float now;
 // gravity, drag, bounce, sideways speed kept in a bounce
 const vec4 laws[${laws.length}]=vec4[${laws.length}](${laws.map(l=>`vec4(${l.map(number).join()})`).join()});
@@ -19,7 +19,7 @@ struct Flight{vec3 p,v;float age,rolled,rest;};
 Flight fly(){
   int kind=int(shape.z);
   vec4 law=laws[kind];
-  float g=law.x,k=law.y,t=max(0.,now-launch.w),land=shape.y,s=min(t,land),e=exp(-k*s),fall=-g/k;
+  float g=law.x*(1.+pigment.w),k=law.y,t=max(0.,now-launch.w),land=shape.y,s=min(t,land),e=exp(-k*s),fall=-g/k;
   Flight f;
   f.age=t;f.rest=0.;f.rolled=s;
   f.p=launch.xyz+motion.xyz*(1.-e)/k;
@@ -145,7 +145,7 @@ void main(){
     float a=f.age*(1.6+seed*.05)+seed;
     vec3 swirl=vec3(sin(a*1.7)+.5*sin(a*3.1),.4*sin(a*2.3),cos(a*1.3)+.5*cos(a*3.7))*(.35+.3*f.age);
     p+=swirl*min(f.age,1.);
-    p.x+=1.7*f.age;
+    p.xz+=vec2(1.7,0.)*f.age+vec2(5.2,-1.5)*(hour.y*f.age);
   }
   // The streak is the way flown while a shutter is open.
   vec3 tail=p-v*min(f.age,kind==6.?.022:.03);

@@ -580,10 +580,10 @@ kbd + kbd { margin-left: .3em }
   left: var(--left);
   right: var(--right);
   margin-inline: auto;
-  max-width: calc(var(--box) * var(--slots,9) + var(--slot-gap) * (var(--slots,9) - 1));
+  max-width: calc(var(--box) * var(--slots,10) + var(--slot-gap) * (var(--slots,10) - 1));
   white-space: nowrap;
 }
-#hud #tools { display: grid; grid-template-columns: repeat(var(--slots,9),minmax(0,1fr)); gap: var(--slot-gap) }
+#hud #tools { display: grid; grid-template-columns: repeat(var(--slots,10),minmax(0,1fr)); gap: var(--slot-gap) }
 #tool-caption {
   display: flex;
   align-items: center;

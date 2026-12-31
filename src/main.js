@@ -3,6 +3,7 @@ import './map.css'
 import './pad.css'
 import {createUI} from './ui.js'
 import {texts} from './hud-room.js'
+import {collectMarks} from './hud-marks.js'
 import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
@@ -28,6 +29,7 @@ import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
 import Workshop from './game/audio-workshop.js?worker&inline'
+import Band from './game/audio-music-workshop.js?worker&inline'
 import {TOOLS,vec} from './game/common.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
@@ -35,7 +37,7 @@ import {drive,look,nearest} from './game/pilot.js'
 import {hearSystems,pressSystems} from './game/systems.js'
 import {Career} from './game/career.js'
 
-const audio=new AudioFX(()=>new Workshop())
+const audio=new AudioFX(()=>new Workshop(),()=>new Band())
 const targetCanvas=document.getElementById('targets')
 const targets=new Targets(targetCanvas,texts.map(id=>document.getElementById(id)))
 // Prompts and messages come and go. Labels of enemies make room at once.
@@ -274,7 +276,7 @@ function menu() {
 function emit(run,kind,p,size=1,dir=null,obj=null){
   const {arena,player,fx,device,live}=run
   if(kind==='notice'){
-    if(live)ui.banner?.(obj)
+    if(live){ui.banner?.(obj);audio.play('notice',null,1,obj)}
     return
   }
   if(kind==='excavate')fx.craters=arena.craters
@@ -548,8 +550,9 @@ function measure(view,age){
 }
 const toward=vec()
 function overlay({arena,player,fx},view){
-  targetCanvas.hidden=!ui.settings.targets||player.cleanView||!arena.response.level
-  if(!targetCanvas.hidden)targets.draw(arena,view,player)
+  const marks=collectMarks(arena),enemies=ui.settings.targets
+  targetCanvas.hidden=player.cleanView||!marks.length&&!(enemies&&arena.response.level)
+  if(!targetCanvas.hidden)targets.draw(arena,view,player,marks,enemies)
   const tool=TOOLS[player.weapon]
   const solid=arena.held||player.cleanView?null:player.craft?player.craft.aim:arena.physics.ray(player.eye,player.dir,175,null,true)
   const target=solid?.obj

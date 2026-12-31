@@ -1,8 +1,8 @@
 import {MAT as M,TAU,rot} from '../common.js'
-import {floodlight,hangar,radar,radioMast,radome,waterTower,watchtower} from './fort-steel.js'
+import {flightControl,floodlight,hangar,radar,radioMast,radome,waterTower,watchtower} from './fort-steel.js'
 import {battery,bunker,fuelPoint,gatehouse} from './fort-works.js'
 import {barracks,headquarters,messHall} from './fort-buildings.js'
-import {block,camouflage,cans,container,crates,dropArm,drums,fence,flagpole,notice,obstacles,put,sandbags,stand,tent,windsock,yardLamp} from './fort-yard.js'
+import {block,camouflage,cans,container,crates,dropArm,drums,fence,fieldGun,flagpole,hedge,notice,obstacles,put,sandbags,stand,tent,windsock,yardLamp} from './fort-yard.js'
 
 // Fort Calder, the army base in the north west. Calder Road runs through the
 // middle of it, z=-336. South of the road lives the garrison: the main gate on
@@ -38,17 +38,26 @@ function track(kit,{x0,x1,z0,z1}){
   for(const [x,s] of [[x0,1],[x1,-1]])for(const [z,t] of [[z0,1],[z1,-1]])
     kit.box(x+s*mid(o,c),ROAD-.033,z+t*mid(o,c),w,.04,l+1.4,GRAVEL,M.MARK,rot(0,-s*t*TAU/8))
 }
+// The paving in front of headquarters, and the paths that lead away from it.
+function forecourt(kit){
+  slab(kit,-704,AXIS-17,-690.9,AXIS+17,PALE,M.CONCRETE,ROAD-.012)
+  for(let i=-3;i<=3;i++)kit.box(-697.5,ROAD-.004,AXIS+i*4.8,13,.02,.07,0x55534c,M.MARK)
+  const path=(x0,z0,x1,z1,k)=>slab(kit,x0,z0,x1,z1,GRAVEL,M.MARK,ROAD-.015-k*.002)
+  path(-766,-233.2,-692,-231,0);path(-741.6,-300,-739.4,-231,1);path(-766,-282,-732,-279.8,2);path(-743,-231,-740.8,-214,3)
+  path(-700,-315,-697.8,AXIS-17,4);path(-700,AXIS+17,-697.8,-189,5)
+}
 function groundwork(kit){
   for(const a of [SOUTH,NORTH]){
     slab(kit,a.x0,a.z0,a.x1,a.z1,TURF,M.GRASS,GRASS)
     track(kit,a)
   }
   // Roads: the avenue, the cross road with both its gates.
-  slab(kit,-696,AXIS-4.5,-511.5,AXIS+4.5,TAR,M.MARK,ROAD)
+  slab(kit,-691,AXIS-4.5,-511.5,AXIS+4.5,TAR,M.MARK,ROAD)
+  forecourt(kit)
   slab(kit,-530,AXIS-6.5,-511.5,AXIS+6.5,TAR,M.MARK,ROAD+.003)
   slab(kit,CROSS-3.5,-328.5,CROSS+3.5,-189,TAR,M.MARK,ROAD+.004)
   slab(kit,CROSS-4,-404,CROSS+4,-343.5,TAR,M.MARK,ROAD)
-  for(let x=-692;x<-532;x+=6)line(kit,x+1.5,AXIS,3,.13,YELLOW)
+  for(let x=-610;x<-532;x+=6)line(kit,x+1.5,AXIS,3,.13,YELLOW)
   for(let z=-321;z<-192;z+=6)if(Math.abs(z-AXIS)>8)line(kit,CROSS,z+1.5,.13,3,YELLOW)
   for(let z=-400;z<-350;z+=6)line(kit,CROSS,z+1.5,.13,3,YELLOW)
   for(const s of SIDES)line(kit,-512.6,AXIS+s*3.8,.45,4.6)
@@ -72,8 +81,8 @@ function perimeter(kit){
   for(const [z,s] of [[z0,1],[n.z1,-1]]){
     // The two gates on Calder Road have arms and blocks, but no house.
     put(kit,dropArm(),CROSS-way+.6,z+s*1.2,0)
-    for(const u of SIDES)put(kit,block(2.4),CROSS+u*(way+1.4),z-s*2.6,0)
-    put(kit,sandbags(2.2,2.6),CROSS+way+3.2,z+s*4.4,s>0?Math.PI:0)
+    for(const u of SIDES)put(kit,block(2.4),CROSS+u*(way+1.4),z+s*2.8,0)
+    put(kit,sandbags(2.2,2.6),CROSS+way+4.8,z+s*4.4,s>0?Math.PI:0)
   }
   const c=2.4
   for(const [x,z,yaw] of [[n.x0+c,n.z0+c,Math.PI],[n.x1-c,n.z0+c,Math.PI],[n.x1-c,n.z1-c,0],[n.x0+c,n.z1-c,0],[x0+c,z1-c,Math.PI],[x1-c,z1-c,Math.PI]])
@@ -82,10 +91,11 @@ function perimeter(kit){
 
 // ---- south: the garrison ----
 function gate(kit){
-  gatehouse(kit,SOUTH.x1,AXIS,TURN)
+  const x=SOUTH.x1-1
+  gatehouse(kit,x,AXIS,TURN)
   // An arm on each lane, in and out, and blocks that make a driver slow down.
   for(const s of SIDES){
-    put(kit,dropArm(),SOUTH.x1-3.4*s,AXIS+s*1.5,-s*TURN)
+    put(kit,dropArm(),x-2.3*s,AXIS+s*1.5,-s*TURN)
     for(let i=0;i<2;i++)put(kit,block(2.6),SOUTH.x1-11-i*7,AXIS+s*(i?2.2:5.4),TURN)
     put(kit,sandbags(2.6,2.8),SOUTH.x1-5,AXIS+s*12.2,TURN)
     put(kit,notice(kit,'ALL VEHICLES STOP'),SOUTH.x1+2.2,AXIS+s*10.6,TURN)
@@ -105,6 +115,10 @@ function parade(kit){
   for(const s of SIDES){mark(s*4.9,5,6.6,1.1,-s*.32);mark(s*4.9,3,6,.9)}
   for(let i=-3;i<=3;i++)mark(i*2.5,-6.6+(i%2?.4:-.4),2.9,1,i%2?.3:-.3)
   for(let i=0;i<5;i++)put(kit,flagpole(i===2?14:12,[0x7d2f26,0x2f4a63,0x33472f,0xb08a3c,0x4a4f55][i],i===3?0x2b2f2a:0xece6d2),-696,AXIS+(i-2)*6,TURN)
+  for(const s of SIDES){
+    put(kit,fieldGun(),-698,AXIS+s*21,TURN)
+    for(const [u,l] of [[24.5,5],[30.5,5]])hedge(kit,-693.4,AXIS+s*u,l,false)
+  }
   put(kit,stand(),x,-216.6,Math.PI)
   headquarters(kit,-716.5,AXIS)
   messHall(kit,x,-301)
@@ -120,6 +134,7 @@ function quarters(kit){
     n++
     // A path of concrete flags to the door in the third bay, and a lawn beside it.
     slab(kit,x-3.9,z+9.9,x-1.3,z+12.6,PALE,M.CONCRETE,ROAD-.012)
+    hedge(kit,x+5.6,z+10.6,12,true);hedge(kit,x-10.4,z+10.6,8,true)
   }
   for(const z of [-289.5,-217.5])slab(kit,-609.5,z-1.1,-527,z+1.1,PALE,M.CONCRETE,ROAD-.016)
   for(const s of SIDES)for(const x of [-602,-589,-576,-561,-548,-535])kit.tree(x,AXIS+s*8.4,.8+.25*kit.rng())
@@ -186,6 +201,11 @@ function helipads(kit){
   put(kit,windsock(),-640,-398);put(kit,cans(),-641,-374,.5);put(kit,crates(2,1),-640.5,-458,1.2)
   put(kit,sandbags(2.4,2.8),-641,-436,TURN)
   for(const [z,yaw] of [[-397,2.4],[-435,.7]])floodlight(kit,-676,z,TURN+(yaw-1.57)*.4)
+  flightControl(kit,-629,-394,TURN*2)
+  slab(kit,-630.6,-411.5,-627.4,-397.4,PALE,M.CONCRETE,ROAD-.017)
+  slab(kit,-640,-402,-618,-398,PALE,M.CONCRETE,ROAD-.0175)
+  put(kit,drums(6),-621,-392,.4);put(kit,crates(3,1),-637,-390,TURN)
+  for(const [u,w] of [[-637,-378],[-622,-374],[-624,-452],[-634,-466],[-676,-470],[-650,-476]])kit.tree(u,w,.9+.4*kit.rng())
   kit.place('Calder helipads',x,-416,'helipads')
 }
 function magazines(kit){
@@ -194,12 +214,12 @@ function magazines(kit){
   slab(kit,-693.5,road-3.5,-686.5,-353,TAR,M.MARK,ROAD-.001)
   slab(kit,-693.5,-357,CROSS,-350.6,TAR,M.MARK,ROAD-.002)
   ;[-757,-737,-717].forEach((x,i)=>{
-    bunker(kit,x,-446,0,i+1);bunker(kit,x,-416,Math.PI,i+4)
-    slab(kit,x-2.4,-438,x+2.4,road-3.5,PALE,M.CONCRETE,ROAD-.012);slab(kit,x-2.4,road+3.5,x+2.4,-424,PALE,M.CONCRETE,ROAD-.012)
+    bunker(kit,x,-444,0,i+1);bunker(kit,x,-418,Math.PI,i+4)
+    slab(kit,x-2.4,-436.4,x+2.4,road-3.5,PALE,M.CONCRETE,ROAD-.012);slab(kit,x-2.4,road+3.5,x+2.4,-425.6,PALE,M.CONCRETE,ROAD-.012)
   })
   put(kit,notice(kit,'RESTRICTED AREA',4,0x7a2a20),-699,road-5.4,TURN);put(kit,dropArm(),-700,road+3.9,TURN)
   for(const z of [road-7.4,road+7.4])put(kit,sandbags(2.4,2.8),-702,z,TURN)
-  put(kit,crates(2,1),-747,road+4.6,.2);put(kit,crates(2,1),-727,road-4.9,-.2)
+  put(kit,crates(2,1),-747,road+4.8,.2);put(kit,crates(2,1),-727,road-4.8,-.2)
   radar(kit,-752,-377,2.2)
   for(const x of [-728,-719,-710])for(const z of [-385,-371])put(kit,tent(),x,z,0)
   put(kit,crates(3,2),-735,-376,TURN);put(kit,drums(6),-703.5,-378,.6);put(kit,camouflage(),-738.5,-364)
