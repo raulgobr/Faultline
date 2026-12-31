@@ -1,5 +1,6 @@
 import {PITCH,clamp,quat,vec} from './common.js'
 import {gravity} from './physics.js'
+import {soak,windowOf} from './blaze-crews.js'
 
 // Water that leaves the pipes: the columns over broken hydrants and the mains
 // that fill a crater. All of it costs nothing while every pipe is whole.
@@ -109,7 +110,7 @@ export class Water{
         if(under(o,p)&&(!jet.hold||o.p.y<jet.hold.p.y))jet.hold=o
       }else if(o.mass<LIGHT)this.toss(jet,o)
     }
-    douse(arena,p,DOUSE,.5)
+    douse(arena,p,DOUSE,.5,jet.height+2)
     arena.crowd?.nearby(p,1.7,a=>this.drench(jet,a))
   }
   // Up with the water and out to the side it lies on.
@@ -192,5 +193,20 @@ export function douse(arena,p,reach,amount,high=Infinity){
     const f=fires[i]
     if(f.p.y<p.y+high&&(f.p.x-p.x)**2+(f.p.z-p.z)**2<reach*reach)f.life-=amount
   }
-  arena.blaze?.douse?.(p,reach,amount)
+  const houses=arena.blaze?.fires
+  if(houses)for(let i=0;i<houses.length;i++)if(rain(arena.blaze,houses[i],p,reach,high))return
+}
+// It gets in through the windows as well, into one burning room at a time.
+function rain(blaze,fire,p,reach,high){
+  const {b}=fire
+  if(Math.abs(b.x-p.x)>b.w*.5+reach||Math.abs(b.z-p.z)>b.d*.5+reach)return false
+  for(let i=fire.count-1;i>=0;i--){
+    const tile=fire.tile(fire.live[i])
+    if(!tile)continue
+    windowOf(b,tile,local)
+    if(local.y>p.y+high||(local.x-p.x)**2+(local.z-p.z)**2>reach*reach)continue
+    soak(blaze,fire,i)
+    return true
+  }
+  return false
 }
