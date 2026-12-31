@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {vec,ID} from '../src/game/common.js'
 import {Crowd} from '../src/game/crowd.js'
+import {FADES} from '../src/game/remains.js'
 import {Physics} from '../src/game/physics.js'
 import {MOVING} from '../src/game/falls.js'
 import {Score} from '../src/game/score.js'
@@ -121,7 +122,7 @@ test('PEO-03 a 12 cm solid stops both the sliding torso and the articulated fall
     assert.ok(a.settled)
   }
 })
-test('PEO-04 fading does not resize either fall rig and the actor is released at 12 seconds',()=>{
+test('PEO-04 fading does not resize either fall rig and the actor is released at its end',()=>{
   for(const weapon of ['auto','axe']){
     const {crowd:c,a,arena}=fixture()
     c.kill(a,aim(0,1.05),3.8,{weapon})
@@ -129,7 +130,11 @@ test('PEO-04 fading does not resize either fall rig and the actor is released at
     const coat=()=>c.build(view).find(torso)
     const width=coat().s.x
     assert.equal(partChannel(coat()),1)
-    for(let i=0;i<90;i++)c.step(dt,eye)
+    // Bodies stay until their place is needed, see remains.js.
+    for(let i=0;i<120;i++)c.step(dt,eye)
+    assert.equal(partChannel(coat()),1)
+    a.deathAge=FADES
+    for(let i=0;i<15;i++)c.step(dt,eye)
     assert.equal(coat().s.x,width)
     assert.ok(partChannel(coat())>0&&partChannel(coat())<1)
     for(let i=0;i<31;i++)c.step(dt,eye)
