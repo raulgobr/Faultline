@@ -143,7 +143,7 @@ export class AudioFX {
     if(!this.ready)return
     this.music.hear(kind,position,size,obj,this)
     const recipe=recipes[kind]
-    if(kind==='armor')this.breath.startle(size,this.ctx.currentTime)
+    if(kind==='armor'||kind==='thrown')this.breath.startle(size,this.ctx.currentTime)
     if(position&&this.eye){
       this.notice(kind,position,size,obj,dir)
       this.world.notice(this,kind,position,size,obj,recipe?loudness(recipe,size,obj):0,this.ctx.currentTime)
@@ -217,7 +217,7 @@ export class AudioFX {
     if(this.covered(recipe,level,at)||!voices.admit({kind,level,sources:recipe.sources,most:recipe.most},t))return false
     const voice=voices.open({kind,level,fade:recipe.fade,place:where,delay,send:recipe.send,
       pool:recipe.at==='ui'?'ui':near?'near':'world'})
-    recipe.play({size,obj,distance:where?.distance??0,built:this.built,
+    recipe.play({size,obj,distance:where?.distance??0,built:this.built,band:this.music.on,
       take:(name,options)=>voices.take(voice,name,options),sweep:(...a)=>voices.sweep(voice,...a)})
     if(!voice.parts.size){voices.discard(voice);return false}
     this.last[kind]={at,level}

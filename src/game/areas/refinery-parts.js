@@ -23,6 +23,8 @@ export const shaped=(shape,x,y,z,w,h,d,color,turn=0,mat=M.METAL)=>part(x,y,z,w,h
 // What nobody sees from beyond 150 m, and what is too thin to be hit.
 export const fine=a=>Object.assign(a,{fine:true})
 export const thin=a=>Object.assign(a,{cosmetic:true})
+// Black and yellow, on whatever a lorry could run into.
+export const hazard=(x,y,z,w,h,d,q=ID)=>part(x,y,z,w,h,d,paint.yellow,M.STRIPE,q)
 // Pipe work turns its corners in a ball of the same width.
 export function pipe(points,d,color=paint.silver){
   const list=[]

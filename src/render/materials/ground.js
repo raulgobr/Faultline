@@ -1,6 +1,7 @@
 // Shared by everything that lies on the ground: photographs without visible
 // repeats, standing water, the cut-out above craters, and the soot and powder
 // that past collapses left behind. Needs materialCommon.
+import {PAGES} from '../../game/crater-map.js'
 const layingGLSL=`
 const vec3 EAST=vec3(1.,0.,0.),SOUTH=vec3(0.,0.,1.);
 vec3 hash32(vec2 p){
@@ -81,12 +82,17 @@ void flood(inout Surface s,float depth,float soak,float porous,float film){
   s.normal=normalize(mix(mix(s.normal,N,soak*.42),calm,pool));
 }
 
-// Crater field. Red and green mark the two triangles of a square metre that
-// were dug up, blue holds the depth of the damage at its corners.
+// Crater field, see crater-map.js. Red and green mark the two triangles of a
+// square metre that were dug up, blue holds the depth of the damage at its
+// corners. Where nothing was dug one look at the table is enough.
 float excavated(vec2 p){
-  vec2 a=p+vec2(256.,768.);
-  if(min(a.x,a.y)<0.||a.x>=511.||a.y>=1023.)return 0.;
+  vec2 a=p+vec2(${PAGES.left*16}.,${PAGES.top*16}.);
+  if(min(a.x,a.y)<0.||max(a.x,a.y)>=${PAGES.table*16}.)return 0.;
   ivec2 i=ivec2(a);
+  vec2 entry=texelFetch(excavationMap,i>>4,0).rg;
+  int page=int(entry.x*255.+entry.y*65280.+.5)-1;
+  if(page<0)return 0.;
+  i=(i&15)+ivec2(page%${PAGES.across},page/${PAGES.across})*${PAGES.page}+ivec2(0,${PAGES.table});
   vec2 f=fract(a);
   vec3 o=texelFetch(excavationMap,i,0).rgb;
   float s=f.x+f.y;

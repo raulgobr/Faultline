@@ -85,6 +85,8 @@ export const havoc={
 const everywhere={gate:.6,fade:2.6,weight:2.2,deep:true,exposed:true,send:.3,radius:()=>700}
 // `size` of an earthquake is its strength, 1 for the main one.
 const force=size=>limit(finite(size,1),.25,1.6)
+// Half the width of the front of a house, in metres.
+const wide=size=>limit(Math.sqrt(size/12),.45,1.35)
 function quake(s,share){
   const big=force(s.size)*share
   s.take('thump',{level:1.1*big,rate:.44,deep:true})
@@ -124,6 +126,21 @@ export const calamity={
     s.take('thump',{level:.8,rate:.5,deep:true,at:2.4})
     s.take('roll',{level:.9,rate:.6,deep:true,at:2.2})
     s.sweep('air',420,1700,.6,4,.3,2,.5)
+  }},
+  // The front meets a house: a slap as from a hand of concrete, spray up to the
+  // roofs, and then all of it comes down again. One house after the other.
+  floodHit:{...everywhere,gate:.24,sources:4,most:4,fade:1.6,weight:1.2,radius:size=>8+limit(size,2,24),loud:size=>.75*wide(size),play(s){
+    const share=wide(s.size)
+    s.take('thump',{level:1.1*share,rate:random(.7,.84),deep:true})
+    s.sweep('air',1500,340,.9*share,1.2,0,.012,.35)
+    s.sweep('gush',760,420,.7*share,2.4,.1,.16,.3)
+    s.sweep('air',4300,1500,.34*share,2.2,.3,.4,.5)
+  }},
+  // The tornado lets go of whoever stood in its heart.
+  thrown:{at:'ear',gate:2,sources:3,fade:1.2,weight:1.6,loud:()=>.8,play(s){
+    s.sweep('air',260,1500,.62,2.8,0,.45,.5)
+    s.sweep('bass',74,48,.6,1.6,0,.04,.5)
+    s.take('thump',{level:.5,rate:.66,deep:true})
   }}
 }
 

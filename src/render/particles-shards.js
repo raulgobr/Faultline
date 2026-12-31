@@ -145,7 +145,7 @@ void main(){
     float a=f.age*(1.6+seed*.05)+seed;
     vec3 swirl=vec3(sin(a*1.7)+.5*sin(a*3.1),.4*sin(a*2.3),cos(a*1.3)+.5*cos(a*3.7))*(.35+.3*f.age);
     p+=swirl*min(f.age,1.);
-    p.x+=1.7*f.age;
+    p.xz+=vec2(1.7,0.)*f.age+vec2(5.2,-1.5)*(hour.y*f.age);
   }
   // The streak is the way flown while a shutter is open.
   vec3 tail=p-v*min(f.age,kind==6.?.022:.03);

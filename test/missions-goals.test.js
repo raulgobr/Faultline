@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
-import {atMost,blackout,board,chain,craftOf,destroy,happens,kills,last,reach,spare,stars,unbroken,unharmed} from '../src/game/missions-goals.js'
-import {GONE,MISSING,boat,bridges,building,crowded,openBridge,parked,standing,structures,towerTarget} from '../src/game/missions-targets.js'
+import {blackout,board,chain,charges,craftOf,destroy,happens,kills,last,reach,spare,stars,unbroken,unharmed} from '../src/game/missions-goals.js'
+import {GONE,MISSING,boat,bridges,building,crowded,openBridge,parked,standing,structures,tanks,towerTarget} from '../src/game/missions-targets.js'
 import {pass,rings} from '../src/game/missions-gates.js'
 import {cityOf,tower} from './helpers/mission-city.js'
 
@@ -104,15 +104,17 @@ test('stars have to be held without a break',()=>{
   assert.equal(goal.progress,1)
 })
 
-test('charges are counted, one too many loses the mission',()=>{
-  const goal=atMost(2,'chargeSet','Charges:','Too many')
-  goal.hear('chargeSet')
-  goal.hear('blast')
-  goal.hear('chargeSet')
-  assert.equal(goal.text,'Charges:  0 left')
+test('charges are counted, one that is taken back is free again, one too many loses',()=>{
+  const goal=charges(2),p=vec()
+  goal.hear('chargeSet',p,1)
+  goal.hear('blast',p,8)
+  goal.hear('chargeSet',p,1)
+  assert.equal(goal.text,'Charges left: 0')
+  goal.hear('chargeSet',p,.5)
+  goal.hear('chargeSet',p,1)
   assert.equal(goal.failed,'')
-  goal.hear('chargeSet')
-  assert.equal(goal.failed,'Too many')
+  goal.hear('chargeSet',p,1)
+  assert.equal(goal.failed,'You set more than 2 charges')
 })
 
 test('no civilian may die, those from before do not count',()=>{
@@ -138,19 +140,19 @@ test('a place counts only in the right vehicle',()=>{
   assert.ok(seat.progress===1&&there.progress===1)
 })
 
-test('an event is enough, and so is what the city says about itself',()=>{
-  const goal=happens('trainDerail','Derail it')
-  goal.hear('trainHorn')
-  assert.equal(goal.progress,0)
-  goal.hear('trainDerail')
+test('an event is enough, until then the goal shows how far it has come',()=>{
+  let hp=100
+  const goal=happens('bossFall','Fell it',{share:()=>1-hp/100})
+  goal.hear('bossStep')
+  hp=40
+  goal.look()
+  assert.ok(Math.abs(goal.progress-.6)<1e-9)
+  hp=0
+  goal.look()
+  assert.ok(goal.progress<1,'only the event counts')
+  goal.hear('bossFall')
+  goal.look()
   assert.equal(goal.progress,1)
-  let fallen=false
-  const other=happens('bossFall','Fell it',{also:()=>fallen})
-  other.look()
-  assert.equal(other.progress,0)
-  fallen=true
-  other.look()
-  assert.equal(other.progress,1)
 })
 
 test('the blackout counts blocks on land and looks only when the grid has changed',()=>{
@@ -200,18 +202,35 @@ test('finders tell a city without the target from one where it is gone',()=>{
   assert.equal(boat(arena,'freighter'),GONE)
 })
 
-test('a structure falls with half of its members',()=>{
-  const members=Array.from({length:8},()=>({hp:1})),s={name:'crane',category:'crane',area:'docks',x:0,z:0,members}
-  const {arena}=cityOf({structures:{list:[s]}}),[target]=structures(arena,{area:'docks'},'Crane'),goal=destroy([target],'Down')
+test('a structure is down with half of its weight, or when the city says so',()=>{
+  const members=Array.from({length:8},()=>({standing:true,mass:5})),s={name:'Crane 1',category:'crane',area:'docks',p:vec(),height:30,mass:40,down:false,members}
+  const {arena}=cityOf({structures:{list:[s]}}),[target]=structures(arena,{area:'docks',name:/crane/i}),goal=destroy([target],'Down')
   assert.equal(standing(s),1)
-  members[0].broken=members[1].broken=true
+  assert.equal(target.name,'Crane 1')
+  for(const m of members.slice(0,3))m.standing=false
   goal.look()
-  assert.equal(goal.progress,.5)
-  members[2].broken=members[3].broken=true
+  assert.ok(Math.abs(goal.progress-.75)<1e-9)
+  assert.equal(structures(arena,{area:'docks'}),GONE,'a damaged one is no target for a new mission')
+  s.down=true
   goal.look()
   assert.equal(goal.progress,1)
-  arena.structures.list=[]
-  assert.equal(target.left(),0,'one that has left the list is gone')
+})
+
+test('tanks of the refinery count once they have gone up, the largest are marked',()=>{
+  const vessels=[4,12,9,7,16,5,3].map(r=>({r,top:12,state:0,p:vec(r,0,0)})),{arena}=cityOf({refinery:{vessels}})
+  assert.equal(tanks(cityOf().arena,3),MISSING)
+  const list=tanks(arena,3),goal=destroy(list,'Tanks',3),marks=[]
+  assert.ok(list[0].obj===vessels[4])
+  goal.marks(p=>marks.push(p))
+  assert.equal(marks.length,5)
+  vessels[0].state=vessels[1].state=3
+  vessels[2].state=1
+  goal.look()
+  assert.ok(goal.progress>2/3&&goal.progress<1)
+  vessels[2].state=3
+  goal.look()
+  assert.equal(goal.progress,1)
+  assert.equal(tanks(arena,5),GONE)
 })
 
 test('bridges count as down as soon as no road leads over them',()=>{

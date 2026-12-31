@@ -1,5 +1,5 @@
 import {rot,part,ID,MAT as M} from '../common.js'
-import {paint,QUARTER,box,can,bar,pipe,lying,shaped,fine,thin,lamp,fence,ladder,deck,hull,member} from './refinery-parts.js'
+import {paint,QUARTER,box,can,bar,pipe,lying,shaped,fine,thin,lamp,fence,ladder,deck,hazard,hull,member} from './refinery-parts.js'
 
 // The tall things of Cinder Point: distillation columns, furnaces, chimneys and
 // the flare, and the coolers and racks between them. Every builder returns the
@@ -116,7 +116,11 @@ export function pipeRack({from,to,bent=9,skip=[],y=6.4,high=true,lit=true}){
   const members=[],top=high?y+3:y+.2
   feet.forEach((x,i)=>{
     const parts=[]
-    for(const s of [-1,1])parts.push(box(x,top*.5,s*3.2,.42,top,.42,paint.teal),box(x,.3,s*3.2,.9,.6,.9,paint.concrete,M.CONCRETE))
+    const kerb=skip.some(([a,b])=>Math.abs(x-a)<.5||Math.abs(x-b)<.5)
+    for(const s of [-1,1]){
+      parts.push(box(x,top*.5,s*3.2,.42,top,.42,paint.teal),box(x,.3,s*3.2,.9,.6,.9,paint.concrete,M.CONCRETE))
+      if(kerb)parts.push(hazard(x,1.3,s*3.2,.5,1.4,.5),hazard(x,y-.3,s*2,.42,.52,2))
+    }
     parts.push(box(x,y-.3,0,.36,.5,6.8,paint.teal))
     if(high)parts.push(box(x,y+2.7,0,.36,.5,6.8,paint.teal))
     for(const s of [-1,1])parts.push(fine(bar([x,y-2,s*3.2],[x,y-.4,s*1.6],.16,paint.teal)))
