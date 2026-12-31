@@ -20,7 +20,9 @@ export const areaNames={
   refinery:['CINDER POINT'],
   power:['DYNAMO FLATS'],
   oldtown:['LANTERN QUARTER'],
-  pier:['BRIGHTWATER PIER'],
+  pier:['BRIGHTWATER PIER','THE LONG PIER','WILD HERON','PLUMMET','TICKETS','HOTEL SEAGLASS','HOTEL SEAFOAM','STARLIGHT ARCADE','THE GRIN HOUSE',
+    'PEARL BALLROOM','TIDE THEATER','SALTWATER GRILL','BUMPER HALL','HOT CORN','LEMON ICE','CANDY CLOUD','TIN CAN ALLEY','FRIED DOUGH','RING TOSS',
+    'BREAKER BOWL','HOME 2','GUESTS 1','74 MIN'],
   airport:['BREAKWATER FIELD'],
   hills:['FERNHILL'],
   streets:Object.values(streetNames).flatMap(axes=>axes.flatMap(names=>Object.values(names)))
