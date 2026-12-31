@@ -68,11 +68,15 @@ export class Shoreline{
     if(city===this.city&&piers===this.piers)return
     this.city=city
     this.piers=piers
+    this.paint(this.target,shoreSolids(city))
+    this.ready=true
+  }
+  // Rectangles as [x,z,half width,half depth,cos,sin of the yaw].
+  paint(target,solids){
     const {gl}=this.ctx,{extent,size,range}=SHORE
-    const solids=shoreSolids(city)
     const vao=gl.createVertexArray(),buffer=gl.createBuffer()
-    this.target.resize(size,size)
-    this.target.bind()
+    target.resize(size,size)
+    target.bind()
     gl.clearColor(1,1,1,1)
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.clearColor(0,0,0,0)
@@ -98,7 +102,6 @@ export class Shoreline{
     gl.bindVertexArray(null)
     gl.deleteBuffer(buffer)
     gl.deleteVertexArray(vao)
-    this.ready=true
   }
   bind(program,{arena,viewState}){
     const {places,turns,heights,strength,boils,trail,trailArea,trailHull}=this.fleet.update(arena,viewState)
