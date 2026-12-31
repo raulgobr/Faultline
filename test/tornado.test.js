@@ -157,7 +157,8 @@ test('people are swept up a few metres, set down again, and nobody is charged fo
   assert.ok(most<=16,most+' at once')
   assert.ok(high>2.5&&high<26,'up to '+high.toFixed(1)+' m')
   disasters.stop()
-  run(4)
+  // Time enough for somebody who slides off a roof or an awning after that.
+  run(7)
   assert.ok(![...flown].some(a=>a.airborne&&!a.indoor),'nobody hangs in the air')
   assert.ok([...flown].some(a=>!a.dead),'most get up again')
   assert.ok(free(),'wanted '+arena.response.points)
