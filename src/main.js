@@ -1,5 +1,6 @@
 import './style.css'
 import './map.css'
+import './pad.css'
 import {createUI} from './ui.js'
 import {texts} from './hud-room.js'
 import {Scoreboard} from './stats.js'
@@ -11,6 +12,11 @@ import {Progress,mark,turn} from './game/progress.js'
 import {NextRun} from './game/next-run.js'
 import {Targets} from './game/targets.js'
 import {Input} from './game/input.js'
+import {Pad,inputLabel} from './game/gamepad.js'
+import {Rumble} from './game/pad-rumble.js'
+import {toolWheel} from './pad-wheel.js'
+import {mapControls} from './pad-map.js'
+import {steer} from './hud-focus.js'
 import {FrameMeter,renderSize} from './game/viewport.js'
 import {lighting} from './game/looks.js'
 import {StepClock} from './game/clock.js'
@@ -105,7 +111,10 @@ input=new Input(graphics.canvas,{
     if(key==='KeyX'){
       // Handle a tap even if both key events fall between rendered frames.
       const target=targets.focus(arena,player,true)
-      if(!target)return ui.notify('No exposed enemy in range')
+      if(!target){
+        ui.notify('No exposed enemy in range')
+        return false
+      }
       input.lookX=input.lookY=0
       return player.focus(target)
     }
@@ -129,6 +138,19 @@ const map=new CityMap({
     else map.refresh()
   }
 })
+const pad=new Pad(input,{
+  where:()=>map.visible?'map':screen==='playing'?'play':screen==='loading'?'':'menu',
+  navigate:ui.navigate,
+  start:()=>screen==='pause'?resume():ui.navigate('press'),
+  scroll(dy){
+    for(const id of ['console-body','panel-body'])document.getElementById(id).scrollTop+=dy
+  },
+  map:mapControls(map,steer),
+  wheel:toolWheel(()=>player.weapon),
+  seated:()=>!!player.craft,
+  marked:()=>!!targets.lock
+})
+const rumble=new Rumble(pad,()=>ui.settings.vibration)
 
 function vanish(on){
   if(on===player.vanished)return
@@ -263,7 +285,9 @@ function emit(run,kind,p,size=1,dir=null,obj=null){
   arena?.response?.event(kind,p,size)
   if(arena?.listeners)hearSystems(arena,kind,p,size,dir,obj)
   if(kind==='shoot'||kind==='throw'||kind==='meteor'||kind==='well'||kind==='auto')device.fire(kind)
-  if(live)audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
+  if(!live)return
+  rumble.feel(kind,p,size,obj,player)
+  audio.play(kind==='bladeHit'?obj.material+'Cut':kind,p,size,obj,dir)
 }
 
 // The next city is generated, settled and drawn behind the menu or the
@@ -537,13 +561,18 @@ function overlay({arena,player,fx},view){
     target:label,cleanView:player.cleanView,hidden:player.vanished,arrival:player.arrival,response:arena.response,
     hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
     locked:input.locked,firing:input.held('Fire')||input.held('Enter'),
-    craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip
+    craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip,
+    rules:arena.rules?.print??'',label:inputLabel
   })
 }
 function loop(now) {
   if(screen!=='playing')return
-  try{frame(now)}
-  catch(error){
+  try{
+    // First the gamepad: this picture shows what it asks for, and it may pause.
+    pad.poll(now)
+    if(screen!=='playing')return
+    frame(now)
+  }catch(error){
     if(!faults.tolerate(error,now))return failed(error)
   }
   if(screen==='playing')frameId=requestAnimationFrame(loop)
