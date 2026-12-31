@@ -1,5 +1,5 @@
 import {limit,finite,nearest,place,spread,carry,surroundings,outlines,SOUND} from './audio-space.js'
-import {painter} from './audio-textures.js'
+import {painter,shelve} from './audio-textures.js'
 import {Mix} from './audio-mix.js'
 import {Voices,CAP} from './audio-voices.js'
 import {Loops} from './audio-loops.js'
@@ -25,7 +25,9 @@ const PAINT=6                     // milliseconds of synthesis per slice
 const clock=()=>globalThis.performance?.now?.()??Date.now()
 
 export class AudioFX {
-  constructor(){
+  // `workshop` starts a thread that runs audio-workshop.js.
+  constructor(workshop=null){
+    this.workshop=workshop
     this.volume=.6
     this.muted=false
     this.slow=false
@@ -59,9 +61,9 @@ export class AudioFX {
     try{
       if(!this.ctx){
         const ctx=new Context(),bank={},mix=new Mix(ctx)
-        Object.assign(this,{ctx,bank,mix,voices:new Voices(ctx,mix,bank),loops:new Loops(ctx,mix,bank),painting:painter(ctx,bank)})
+        Object.assign(this,{ctx,bank,mix,voices:new Voices(ctx,mix,bank),loops:new Loops(ctx,mix,bank)})
         mix.level(this.volume*VOLUME,.004)
-        this.paint(PAINT)
+        this.order()
       }
       if(this.ctx.state!=='running')this.ctx.resume()?.catch?.(()=>{})
     }catch{
@@ -69,19 +71,43 @@ export class AudioFX {
       this.disabled=true
     }
   }
-  // Synthesise the recordings in short slices. A sound whose recording is not
-  // ready yet is skipped, which only affects the first moments in a menu.
+  // The recordings take half a second or more to synthesise, some of them as
+  // long as several frames. So another thread does it. A sound whose recording
+  // is not ready yet is skipped, which only affects the first moments in a menu.
+  order(){
+    const {ctx,bank}=this,here=()=>{
+      for(const name in bank)delete bank[name]
+      this.painting=painter(ctx,bank)
+      this.paint(PAINT)
+    }
+    let worker=null
+    const close=()=>worker.terminate()
+    try{
+      worker=this.workshop?.()
+      if(!worker)return here()
+      worker.onmessage=({data})=>{
+        if(data)return shelve(ctx,bank,data)
+        close()
+        this.complete()
+      }
+      worker.onerror=()=>{close();here()}
+      worker.postMessage({rate:ctx.sampleRate})
+    }catch{here()}
+  }
+  complete(){
+    this.painting=null
+    this.mix.reply('street',this.bank.street)
+    this.mix.reply('room',this.bank.room)
+  }
+  // Where no other thread can be had, they are made here in short slices.
   paint(budget=Infinity){
     if(!this.painting||this.disabled)return
     try{
       const end=clock()+budget
       let done=false
       while(!done&&clock()<end)done=this.painting.next().done
-      if(done){
-        this.painting=null
-        this.mix.reply('street',this.bank.street)
-        this.mix.reply('room',this.bank.room)
-      }else setTimeout(()=>this.paint(PAINT))
+      if(done)this.complete()
+      else setTimeout(()=>this.paint(PAINT))
     }catch{this.disabled=true}
   }
   // Every slab that lands feeds the grinding of the collapse. Several can hit

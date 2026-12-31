@@ -20,12 +20,13 @@ import {Faults} from './faults.js'
 import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
 import {AudioFX} from './game/audio.js'
+import Workshop from './game/audio-workshop.js?worker&inline'
 import {TOOLS} from './game/common.js'
 import {relocate} from './game/navigation.js'
 import {dispersion,meteorSight,throwState} from './game/sighting.js'
 import {drive,look,nearest} from './game/pilot.js'
 
-const audio=new AudioFX()
+const audio=new AudioFX(()=>new Workshop())
 const targetCanvas=document.getElementById('targets')
 const targets=new Targets(targetCanvas,['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft']
   .map(id=>document.getElementById(id)))
