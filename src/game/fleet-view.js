@@ -2,6 +2,7 @@ import {vessels} from './boats.js'
 import {churn,eachAfloat} from './fleet-motion.js'
 import {HULLS,sideAt} from './hull-mesh.js'
 import {MARKS} from './boat-handling.js'
+import {FLEET,detailed} from './landing-model.js'
 import {displayed} from './motion.js'
 import {TAG} from './tracks.js'
 
@@ -38,6 +39,9 @@ export class FleetView{
     this.trailArea=new Float32Array(4)   // circle around it: x, z, radius, number of points
     this.trailHull=new Float32Array(4)   // half length, half beam, fullness of the stern, speed
     this.steered=null
+    this.craft=new Float32Array(FLEET*4) // like `places` and `strength`, for landing craft
+    this.craftPower=new Float32Array(FLEET)
+    this.craftCount=0
   }
   update(arena,view=null){
     const {places,turns,heights,strength}=this,boats=arena?.boats??none
@@ -59,6 +63,7 @@ export class FleetView{
       if(!boat.loose)q.toArray(turns,k)
       if(boat===this.steered)strength[i]=0
     }
+    this.ferries(arena?.landings??none,view,arena?.time)
     this.boil(arena?.hulks??none)
     return this
   }
@@ -106,6 +111,19 @@ export class FleetView{
     trail[k+2]=strength
     trail[k+3]=i?trail[k-1]+Math.hypot(x-trail[k-4],z-trail[k-3]):0
   }
+  // A landing craft goes astern as well, and its wake with it.
+  ferries(landings,view,time){
+    const {craft,craftPower}=this,n=this.craftCount=Math.min(FLEET,landings.length)
+    for(let i=0;i<n;i++){
+      const o=landings[i],k=i*4,{p}=displayed(o,view),pace=Math.max(.3,o.pace)*o.sense
+      craft[k]=p.x
+      craft[k+1]=p.z
+      craft[k+2]=Math.cos(o.yaw)*pace
+      craft[k+3]=-Math.sin(o.yaw)*pace
+      const speed=o.v.length()/5,left=o.broken?Math.max(0,1-(time-o.brokeAt)/FOAM):1
+      craftPower[i]=speed<.01?0:Math.min(1,speed)*left
+    }
+  }
   // Two or three round patches along each hull that is going down.
   boil(hulks){
     const {boils}=this
@@ -135,7 +153,8 @@ function place(o,scene,view,cast){
   if(d2>(r*DOTS)**2)return
   if(cast&&r>1&&d2<(SHADE+r)**2)shadowObjects.place(shadowModel(scene,o),p,q)
   if(o.course&&!o.loose||!scene.visible(dx,dy,dz,r))return
-  moving.place(scene.model(o.parts),p,q,tracks.follow(o,p,q)*TAG)
+  const parts=o.craft==='lander'?detailed(o.parts,d2):o.parts
+  moving.place(scene.model(parts),p,q,tracks.follow(o,p,q)*TAG)
 }
 // The far shore throws no shadows, and boats are built of the same material.
 // Give their larger parts a plain one.

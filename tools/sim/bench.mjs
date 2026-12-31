@@ -78,6 +78,8 @@ const scenes={
     [450,[-3,90,-20],[-31,24,-85],3,4],
     [600,[3,90,-20],[31,30,-85],0,36],
   ]},
+  // One pump of the station on the south quay. The tanks follow by themselves.
+  petrol:{ticks:900,shots:[[10,[-70,2,166],[-83,1.3,187.6],0,3]]},
 }
 await Physics.ready()
 const report=[]

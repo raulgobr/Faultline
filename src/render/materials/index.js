@@ -7,6 +7,7 @@ import {peopleGLSL} from './people.js'
 import {deviceGLSL} from './device.js'
 import {metalsGLSL} from './metals.js'
 import {structureGLSL} from './structure.js'
+import {woundsGLSL} from './wounds.js'
 import {facadesGLSL} from './facades.js'
 import {waterGLSL} from './water.js'
 import {foliageGLSL} from './foliage.js'
@@ -29,6 +30,7 @@ export const materialSource=[
   deviceGLSL,
   metalsGLSL,
   structureGLSL,
+  woundsGLSL,
   facadesGLSL,
   waterGLSL,
   foliageGLSL,
@@ -48,6 +50,7 @@ export const materialMain=`
   else if(id==47.)bloodSurface(s);
   else if(w.y<.4&&device<.5&&groundPart(s))streetPart=true;
   else if(id==33.)turfSurface(s);
+  else if(id==48.)woundSurface(s);
   else if(id==39.)craterSurface(s);
   else if(id==4.)waterSurface(s);
   else if(id==9.)leafSurface(s);

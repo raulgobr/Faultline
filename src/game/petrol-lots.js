@@ -1,5 +1,5 @@
 import {vec,quat,rot,part,placed,ID,MAT as M} from './common.js'
-import {buildStation} from './petrol-model.js'
+import {buildStation,ISLAND} from './petrol-model.js'
 
 // Where the stations stand. Two take a quay park that had no building, the
 // third one a broad lawn of the Northbank promenade. All towers keep their
@@ -67,15 +67,18 @@ function greens(site){
 }
 
 // Who is there when the city opens. Cars stand beside an island with the
-// filler on its side, the driver between the two.
+// filler on its side. The driver waits between the two, as far from the car as
+// walkers like to keep, or the crowd would push them there.
+const ASIDE=1.76
 function customers(site,plan){
   const [cx,cz]=plan.canopy,[tx,tz]=plan.tanks,cars=[],people=[]
-  const fill=(x,z,kind,heading,side)=>{
-    cars.push({x,z,turn:heading,kind})
-    people.push({x:x-Math.sin(heading)*-.9+.25,z:z+side*-1.24,face:Math.atan2(Math.sin(heading),Math.cos(heading))})
+  const fill=(x,island,kind,heading)=>{
+    const lane=cz+island*ISLAND.z+ISLAND.d*.5+.2
+    cars.push({x,z:lane+ASIDE,turn:heading,kind})
+    people.push({x:x+Math.sin(heading)*.9+.25,z:lane,face:Math.sin(heading)*.5})
   }
-  fill(cx-2.5,cz+5.55,site.seed%2?'suv':'car',-Math.PI/2,1)
-  if(site.seed!==3)fill(cx+2.2,cz-1.5,site.seed%2?'car':'cab',Math.PI/2,1)
+  fill(cx-2.5,1,site.seed%2?'suv':'car',-Math.PI/2)
+  if(site.seed!==3)fill(cx+2.2,-1,site.seed%2?'car':'cab',Math.PI/2)
   if(site.tanker){
     cars.push({x:tx-3,z:tz+1.2,turn:Math.PI,kind:'tanker'})
     people.push({x:tx-.9,z:tz+3.1,face:Math.PI*.5})

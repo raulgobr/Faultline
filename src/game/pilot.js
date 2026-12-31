@@ -24,7 +24,6 @@ import {helm} from './pilot-boat.js'
 //   v         velocity, for sounds and for whoever leads a shot
 //   armed     the trigger belongs to the vehicle. Without it the tool in hand fires
 //   carry     share of its turning that the view follows: 1 for a car, 0 for a turret
-//   jolt      set by the handler: points of damage of a crash, taken after the step
 // The core keeps in it:
 //   strike    (amount,p,dir): damage that the handler finds by itself, like a crash
 //   eye       the camera of the last picture
@@ -199,11 +198,6 @@ export function drive(arena,player,input,dt){
     takeAim(arena,player,craft)
     const before=craft.carry?headingOf(craft.obj.q):0
     craft.handler.step(arena,player,craft,controls,dt)
-    if(craft.jolt){
-      const {jolt}=craft
-      craft.jolt=0
-      strikeCraft(arena,player,jolt,craft.obj.p.clone())
-    }
     if(craft.carry&&player.craft===craft){
       const turn=headingOf(craft.obj.q)-before
       player.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*craft.carry

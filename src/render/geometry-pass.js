@@ -94,7 +94,7 @@ uniform sampler2D leaves;
 void main(){
   ${coverage}
   if(id==9.&&texture(leaves,uv).a<.45)discard;
-  if(id==4.||id==5.||id==18.||id==7.||id==47.)discard;
+  if(id==4.||id==5.||id==18.||id==7.||id==47.||id==48.)discard;
 }
 `
 const surfaceFragment=frameBlock+mathGLSL+surfaceGLSL+varyings('in')+materialUniforms+`

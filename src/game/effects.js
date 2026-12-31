@@ -38,6 +38,7 @@ export class Effects{
     this.spalls=[]
     this.fires=[]
     this.torches=[]
+    this.sooty=-1                // until then an explosion burns petrol
     this.kindled=new WeakSet()
     this.history=new SurfaceHistory()
     this.lit=new LightList()

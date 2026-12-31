@@ -11,19 +11,34 @@ const PACES={[RUN]:4.7,[HIDE]:2.4,[PEEK]:2.6,[TRAVEL]:4,[AID]:4.6,[SEARCH]:2.3,[
 const CATCH_UP=4.4,FASTEST=5.4
 const THINK=.26,BESIDE=1.15
 
-function walk(a,s,wish){
+// Legs can only brake so hard, see propel() in crowd-motion.js. Whoever runs up
+// to his cover slows down in time, or he would slide into it. BRAKE is a little
+// less than what the legs can do, and SOFT takes the jolt out of the last step.
+const BRAKE=4.4,SOFT=.9,CORNER=1.9
+const slowing=(d,onward)=>Math.sqrt(2*BRAKE*d+(onward+SOFT)**2)-SOFT
+// Goes toward the goal and stops `short` of it. Returns the distance.
+function walk(a,s,wish,short=0){
   const {goal,duty}=s,pace=(duty===SEARCH&&s.behind?CATCH_UP:PACES[duty])*(.94+.12*a.trait)
   wish.set(goal.x-a.p.x,0,goal.z-a.p.z)
   const d=wish.length()
-  if(d<.06)wish.set(0,0,0)
-  else wish.multiplyScalar(Math.min(pace,d*5)/d)
+  if(d<short+.06)wish.set(0,0,0)
+  else wish.multiplyScalar(Math.min(pace,slowing(d-short,s.onward))/d)
   return d
 }
-// The points of a planned way, one after another.
+// The pace for a turn from one leg of the way into the next.
+function cornering(p,q,next){
+  const x=q.x-p.x,z=q.z-p.z,u=next.x-q.x,w=next.z-q.z
+  const cos=(x*u+z*w)/Math.sqrt(Math.max(1e-6,(x*x+z*z)*(u*u+w*w)))
+  return CORNER+(cos>0?(FASTEST-CORNER)*cos*cos:0)
+}
+// The points of a planned way, one after another. Along the streets there is
+// room at every corner.
 function follow(a,s){
+  s.onward=s.node?FASTEST:0
   if(!s.steps)return
   if(s.step<s.steps-1&&flat(a.p,s.way[s.step])<.5)s.step++
   s.goal.copy(s.way[s.step])
+  s.onward=s.step<s.steps-1?cornering(a.p,s.goal,s.way[s.step+1]):0
 }
 const steady=(value,wanted,rate)=>value+clamp(wanted-value,-rate,rate)
 function posture(a,dt,crouch,prone=0,lean=0){
@@ -58,7 +73,7 @@ function exposed(army,a,s,eye,dt){
 // Someone who is looked after gets over the shock sooner.
 function aiding(army,a,s,eye,dt,wish){
   const b=s.friend
-  walk(a,s,wish)
+  walk(a,s,wish,s.step<s.steps-1?0:BESIDE-.2)
   if(flat(a.p,b.p)>=BESIDE){
     posture(a,dt,.3)
     carry(a,s,wish.x,wish.z,dt)

@@ -1,5 +1,5 @@
-import {vec,rand,clamp,pick,TAU,MAT} from './common.js'
-import {FIRE,CORE,SMOKE,signed} from './effects-kinds.js'
+import {vec,rand,clamp,pick,TAU} from './common.js'
+import {FIRE,CORE,SMOKE,SOOT,signed} from './effects-kinds.js'
 import {spray} from './effects-chips.js'
 import {shockRing} from './effects-dust.js'
 import {ignite,lobe} from './effects-fire.js'
@@ -9,13 +9,14 @@ import {onLand} from './world.js'
 // Burning petrol: the jet over a sheared pump, the ball of fire when the tanks
 // go up, and the black column that stands over the place for a minute. It is
 // slower, deeper in colour and far sootier than the charge of a shell.
-const SOOT=[0x1b1918,0x24211f,0x2d2927],SMOKY=[0x2a2624,0x35302c,0x3d3733]
+const SMOKY=[0x2a2624,0x35302c,0x3d3733]
 const COLUMN=62                         // seconds of thick smoke
 const at=vec(),flow=vec(),still=vec()
 
 // `jet` is the record of the simulation. It says when the jet is over.
 export function petrolBurn(fx,p,r,dir,jet){
   if(!jet)return
+  if(onLand(p.x,p.z))fx.history.scorch(p,4.4,.9,fx.time)
   fx.torches.push({jet,p:p.clone(),r,age:0,next:0,smoke:.2,roof:coverOf(jet),seed:Math.random()})
   if(fx.torches.length>16)fx.torches.shift()
   fx.flash(at.copy(p).setY(p.y+1.6),260,.42)
@@ -82,10 +83,10 @@ function column(fx,t,dt){
   const fade=clamp((COLUMN-t.age)/16,.25,1),{p,r}=t
   if((t.next-=dt)<=0){
     const distance=Math.sqrt(p.distanceToSquared(fx.eye))
-    t.next=rand(.2,.3)*(2-fx.quality*.5)*(1+Math.max(0,distance-90)/160)
+    t.next=rand(.17,.25)*(2-fx.quality*.5)*(1+Math.max(0,distance-120)/200)
     const a=rand(0,TAU),d=Math.sqrt(Math.random())*r*.2
-    at.set(p.x+Math.cos(a)*d,fx.street(p)+rand(2,4.5),p.z+Math.sin(a)*d)
-    lobe(fx,at,flow.set(signed()*1.6,rand(8,12),signed()*1.6),r*rand(.36,.52)*fade,rand(11,15),.42,rand(.55,.95),rand(15,20)*fade,pick(SOOT)).swell=1.5
+    at.set(p.x+Math.cos(a)*d,fx.street(p)+rand(3.5,6),p.z+Math.sin(a)*d)
+    lobe(fx,at,flow.set(signed()*1.6,rand(8,11),signed()*1.6),r*rand(.36,.52)*fade,rand(11,15),.5,rand(.3,.5),rand(15,20)*fade,pick(SOOT)).swell=1.5
   }
   return true
 }
@@ -104,6 +105,8 @@ export function petrolBlast(fx,p,r){
   const quality=.4+fx.quality*.3,ground=fx.street(p),low=Math.max(p.y,ground+.6)
   const many=n=>Math.max(4,Math.round(n*quality))
   const burst=(count,make)=>{for(let i=0,n=many(count);i<n;i++)make(i,n,TAU*(i+rand(0,.7))/n)}
+  // The charges that go off in the same moment burn the same petrol.
+  fx.sooty=fx.time+.05
   fx.flash(at.set(p.x,low+r*.3,p.z),r*r*3.1,1.15)
   fx.puff(at,still,r*1.5,.12,0xfff0d0,CORE,.95)
   // The ball.
@@ -111,20 +114,20 @@ export function petrolBlast(fx,p,r){
     const y=.04+.96*(i+.5)/n,a=i*2.39996,q=Math.sqrt(1-y*y)
     flow.set(q*Math.cos(a)+signed()*.2,y*.95+.12,q*Math.sin(a)+signed()*.2)
     at.set(p.x,low,p.z).addScaledVector(flow,r*rand(.03,.2))
-    lobe(fx,at,flow.multiplyScalar(r*rand(.95,1.75)),r*rand(.38,.58),rand(5,8),rand(.85,1.6),rand(1.05,1.3),r*rand(.42,.62),pick(SOOT),rand(0,.06))
+    lobe(fx,at,flow.multiplyScalar(r*rand(.95,1.7)),r*rand(.42,.64),rand(6,9),rand(.85,1.7),rand(1.05,1.3),r*rand(.56,.78),pick(SOOT),rand(0,.06))
   })
   // The rolling cap: a ring that turns over itself while it climbs.
-  burst(24,(i,n,a)=>{
-    const c=Math.cos(a),s=Math.sin(a),delay=rand(.05,.5)
-    at.set(p.x+c*r*rand(.08,.24),low+r*rand(.18,.4),p.z+s*r*rand(.08,.24))
-    const l=lobe(fx,at,flow.set(c*r*rand(.22,.5),r*rand(.62,1),s*r*rand(.22,.5)),r*rand(.36,.55),rand(8,12),rand(1.25,2.3),rand(1,1.25),r*rand(.68,.9),pick(SOOT),delay)
-    l.drag=1.8;l.swell=3.2
+  burst(28,(i,n,a)=>{
+    const c=Math.cos(a),s=Math.sin(a),delay=rand(.05,.55),out=i%3?rand(.2,.44):rand(0,.14)
+    at.set(p.x+c*r*rand(.05,.2),low+r*rand(.18,.42),p.z+s*r*rand(.05,.2))
+    const l=lobe(fx,at,flow.set(c*r*out,r*rand(.66,.95),s*r*out),r*rand(.5,.72),rand(9,13),rand(1.1,2.1),rand(.95,1.2),r*rand(.74,.86),pick(SOOT),delay)
+    l.drag=1.6;l.swell=2.4
   })
   // The stem.
-  burst(26,(i,n,a)=>{
-    at.set(p.x+Math.cos(a)*r*rand(0,.17),ground+rand(.6,2.5),p.z+Math.sin(a)*r*rand(0,.17))
-    const l=lobe(fx,at,flow.set(signed()*1.8,r*rand(.45,.7),signed()*1.8),r*rand(.24,.4),rand(6,9.5),rand(.7,1.35),rand(.95,1.2),r*rand(.5,.66),pick(SOOT),.3+3.4*i/n*rand(.7,1.1))
-    l.drag=1.5
+  burst(34,(i,n,a)=>{
+    at.set(p.x+Math.cos(a)*r*rand(0,.12),ground+rand(.6,2.5),p.z+Math.sin(a)*r*rand(0,.12))
+    const l=lobe(fx,at,flow.set(signed()*1.4,r*rand(.5,.7),signed()*1.4),r*rand(.36,.54),rand(7,10),rand(.45,.9),rand(.72,1.02),r*rand(.6,.74),pick(SOOT),.25+3*i/n*rand(.8,1.1))
+    l.drag=1.5;l.swell=2.2
   })
   // Petrol that burns as it is thrown along the ground.
   burst(22,(i,n,a)=>{
@@ -132,18 +135,32 @@ export function petrolBlast(fx,p,r){
     at.set(p.x+c*r*.14,ground+rand(.5,1.2),p.z+s*r*.14)
     lobe(fx,at,flow.set(c*r*rand(1.5,2.7),rand(.4,2.6),s*r*rand(1.5,2.7)),r*rand(.15,.27),rand(1.5,2.8),rand(.4,.85),rand(1,1.2),rand(2,4.5),pick(SMOKY),rand(0,.07))
   })
-  // Burning drops on high arcs, and glowing scraps of the tanks.
+  // Burning drops on high arcs, and glowing scraps of the tanks. The drops are
+  // gone when they have burnt out: their smoke would draw dotted lines.
   for(let i=0,n=many(9);i<n;i++){
     const a=TAU*(i+rand(0,.8))/n,up=rand(.7,1.5),v=rand(13,22)
-    for(let k=0;k<5;k++)lobe(fx,at.set(p.x,low+1,p.z),flow.set(Math.cos(a)*v*(1-k*.09),v*up*(1-k*.05),Math.sin(a)*v*(1-k*.09)),
-      r*(.12-.012*k),rand(1.1,1.9),rand(.5,.9),1.2,1.4,pick(SMOKY),k*.028).drag=.35
+    for(let k=0;k<5;k++){
+      const burn=rand(.6,1.05)
+      lobe(fx,at.set(p.x,low+1,p.z),flow.set(Math.cos(a)*v*(1-k*.09),v*up*(1-k*.05),Math.sin(a)*v*(1-k*.09)),
+        r*(.12-.012*k),burn*1.12,burn,1.25,1.4,pick(SMOKY),k*.028).drag=.35
+    }
   }
   spray(fx,'slag',at.set(p.x,low+1,p.z),26,r*.16,34)
   spray(fx,'spark',at,64,r*.2,44)
   spray(fx,'stone',at,42,r*.25,30)
   shockRing(fx,at.set(p.x,ground+.8,p.z),r*.9)
-  if(onLand(p.x,p.z))fx.history.scorch(p,r*.86,1,fx.time)
+  if(onLand(p.x,p.z))blacken(fx,p,r)
   afterburn(fx,p,r,ground)
+}
+// What the crater leaves of the forecourt is black, with tongues where the
+// petrol ran on over the street before it burnt.
+function blacken(fx,p,r){
+  const phase=rand(0,TAU),tongues=11
+  fx.history.scorch(p,r*1.2,1,fx.time)
+  for(let i=0;i<tongues;i++){
+    const a=phase+TAU*(i+rand(0,.7))/tongues,d=r*rand(.7,1.3)
+    fx.history.scorch(at.set(p.x+Math.cos(a)*d,p.y,p.z+Math.sin(a)*d),r*rand(.22,.48),rand(.75,1),fx.time)
+  }
 }
 // The crater burns for a minute, the puddles around it for half of that.
 function afterburn(fx,p,r,ground){

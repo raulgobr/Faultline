@@ -24,36 +24,53 @@ export const maskShare=({visor})=>visor*visor*(3-2*visor)
 // picture while the mask is worn, and costs nothing otherwise.
 export const BODIES=20,FLAMES=8,FLOATS=24
 const REACH=230,BEHIND=9
-// From the middle of the vehicle on the road, nose at -z, in metres. Engine:
-// height, place along the body, reach. Wheels: track, first and last axle. A
-// negative track stands for a belt or a row of wheels between the two.
-const layouts={
-  tanker:[1.15,-3.7,1.3,-1,-3.4,3.7],
-  engine:[1.2,-4.2,1.4,-1.05,-3.58,4.02],
-  apc:[1.6,-2.5,1.3,-1.27,-2.4,2.39],
-  truck:[1.4,-2.7,1.3,-1.27,-2.4,2.39],
-  tank:[1.55,2.9,1.5,-1.35,-2.9,2.9],
-  helicopter:[3.15,1.4,1.5,0,0,0],
-  fighter:[2.4,6.4,1.8,0,0,0]
+// Engines on the road, nose at -z, in metres: height, place along the body from
+// its middle, reach.
+const engines={
+  tanker:[1.15,-3.7,1.3],
+  engine:[1.2,-4.2,1.4],
+  apc:[1.6,-2.5,1.3],
+  truck:[1.4,-2.7,1.3],
+  tank:[1.55,2.9,1.5],
+  helicopter:[3.15,1.4,1.5],
+  fighter:[2.4,6.4,1.8]
 }
-const other=[0,0,0,0,0,0]
-// Cars come in many lengths, so theirs follows from the size.
-function carLayout({x,y,z}){
-  other[0]=y*.45;other[1]=.7-z*.5;other[2]=clamp(z*.17,.92,1.35)
-  other[3]=x*.42;other[4]=-z*.31;other[5]=z*.31
-  return other
+const engine=[0,0,0],running=[0,0,0]
+// All other vehicles have theirs behind the grille, wherever that is.
+function grille({y,z}){
+  engine[0]=y*.45;engine[1]=.7-z*.5;engine[2]=clamp(z*.17,.92,1.35)
+  return engine
 }
 // Everything that floats has its engine near the stern, at the water line. On
 // a motor boat it hangs over the stern.
-function hullLayout({x,z}){
+function engineRoom({x,z}){
   const small=x<12
-  other[0]=small?.8:1.2;other[1]=x*(small?.55:.27);other[2]=small?.9:clamp(z*.5,1.8,7)
-  other[3]=other[4]=other[5]=0
-  return other
+  engine[0]=small?.8:1.2;engine[1]=x*(small?.55:.27);engine[2]=small?.9:clamp(z*.5,1.8,7)
+  return engine
 }
+const placeOf=wheel=>wheel.origin?.z??0
+// Radius of the wheels, first and last axle. Whatever serves the city knows its
+// own wheels, those of cars follow from the size. More than two axles are one
+// long row, like a belt, and get a negative radius.
+function runningGear({kind,wheels,s:{z}}){
+  let radius=.34,first=-z*.31,last=z*.31
+  if(kind==='tanker'){radius=-.5;first=-3.4;last=3.7}
+  else if(wheels){
+    first=last=0
+    for(const w of wheels){first=Math.min(first,placeOf(w));last=Math.max(last,placeOf(w))}
+    radius=wheels[0]?.radius??0
+    for(const w of wheels)if(placeOf(w)>first+.3&&placeOf(w)<last-.3)radius=-Math.abs(radius)
+  }
+  running[0]=radius;running[1]=first;running[2]=last
+  return running
+}
+const NO_WHEELS=[0,0,0]
+// Armour keeps the warmth of its engine, thin bodywork does not.
+const helpers=new Set(['patrol','engine','ambulance'])
 
 const none=[],ahead=vec()
-const pace=o=>o.v?.length?o.v.length():Math.abs(o.velocity??0)
+// Whoever is carried over the river does not roll.
+const pace=o=>o.aboard?0:o.v?.length?o.v.length():Math.abs(o.velocity??0)
 const burning=(fires,o)=>{for(const f of fires)if(f.obj===o)return true;return o.fires?.length>0}
 const radius=o=>o.radius??o.s.z*.5
 
@@ -104,6 +121,7 @@ export class WarmBodies{
     for(const {u} of response?.wrecks??none)this.consider(u,.7)
     for(const boat of arena.boats??none)if(boat!==own)this.consider(boat)
     for(const craft of arena.landings??none)if(craft!==own)this.consider(craft,.7)
+    for(const hulk of arena.hulks??none)this.consider(hulk)
     bodies.settle()
     for(let i=0;i<bodies.count;i++)this.write(i*FLOATS,bodies.items[i],displayed(bodies.items[i],view),fires)
     this.light(fires)
@@ -113,18 +131,18 @@ export class WarmBodies{
   // hull, the engine, the wheels. Hulls point along x and stand on the water,
   // vehicles along -z and are measured from their middle.
   write(o,body,{p,q},fires){
-    const {data}=this,{x,y,z,w}=q,{s}=body,plan=layouts[body.kind],floats=!plan&&s.x>s.z
+    const {data}=this,{x,y,z,w}=q,{s}=body,plan=engines[body.kind],floats=!plan&&(body.kind==='boat'||s.x>s.z)
     const ax=1-2*(y*y+z*z),ay=2*(x*y+z*w),az=2*(x*z-y*w),cx=2*(x*z+y*w),cy=2*(y*z-x*w),cz=1-2*(x*x+y*y)
     if(floats){this.row(o,cx,cy,cz,p);this.row(o+8,-ax,-ay,-az,p)}
     else{this.row(o,ax,ay,az,p);this.row(o+8,cx,cy,cz,p)}
     this.row(o+4,2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),p)
-    const [height,along,reach,track,first,last]=plan??(floats?hullLayout(s):carLayout(s))
+    const [height,along,reach]=plan??(floats?engineRoom(s):grille(s)),[radius,first,last]=floats?NO_WHEELS:runningGear(body)
     const wreck=!!body.wrecked,fire=burning(fires,body),half=floats?s.y*1.6:s.y*.5
     data[o+12]=floats?s.z*.5:s.x*.5;data[o+13]=half;data[o+14]=floats?s.x*.5+.6:s.z*.5
-    data[o+15]=fire?1:wreck?.44:body.military?.22:0
+    data[o+15]=fire?1:wreck?.44:body.military&&!helpers.has(body.kind)?.22:0
     data[o+16]=floats?height:height-half;data[o+17]=along;data[o+18]=reach
     data[o+19]=fire?1:wreck?.6:body.moored?.35:body.occupied||body.hp>0?.8:.5
-    data[o+20]=track;data[o+21]=first;data[o+22]=last
+    data[o+20]=radius;data[o+21]=first;data[o+22]=last
     data[o+23]=wreck?.4:.2+.34*Math.min(1,pace(body)/9)
   }
   row(o,x,y,z,p){
