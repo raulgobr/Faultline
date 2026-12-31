@@ -1,4 +1,4 @@
-import {MAP,SURFACE} from './block-map.js'
+import {HOME,MAP,SURFACE} from './block-map.js'
 import {wallGLSL} from './block-walls.js'
 import {GRID,LAYERS} from './city-light-schedule.js'
 
@@ -159,7 +159,7 @@ vec4 cityReflection(vec3 p,vec3 d,float rough){
   if(s.kind<${SURFACE.TOWER}||r.side==3)return vec4((s.kind<${SURFACE.TOWER}?s.paint:vec3(.24))*light,solid);
 
   CityWall wall=cityWall(s.kind,s.paint);
-  vec2 corner=vec2(float(s.corner&16383u)/32.,float(s.corner>>14u&16383u)/16.);
+  vec2 corner=vec2(float(s.corner&65535u)/32.,float(s.corner>>16u)/16.);
   vec2 at=vec2(r.side==1?s.p.z-corner.y:s.p.x-corner.x,s.p.y-.22)/wall.bay,h=wide/wall.bay;
   float open=cityShare(at.x-.5,1.-2.*wall.pier/wall.bay.x,h.x);
   float window=cityShare(at.y-.125*(wall.sill+wall.head),.25*(wall.head-wall.sill),h.y);
@@ -169,7 +169,8 @@ vec4 cityReflection(vec3 p,vec3 d,float rough){
   float mirror=wall.glass+(1.-wall.glass)*pow(1.-abs(dot(d,s.n)),5.);
   vec3 sky=envSpecular(normalize(vec3(back.x,abs(back.y)+.06,back.z)),.1);
   vec3 pane=mix(around,sky,smoothstep(-.12,.3,back.y+(s.p.y-40.)*.004))*mirror+light*.03;
-  float lamp=step(hash12(floor(at/vec2(2.,1.))+corner*.37),.75);
+  // Which rooms are lit is drawn from the corner of the island.
+  float lamp=step(hash12(floor(at/vec2(2.,1.))+(corner-vec2(${f(HOME.x0)},${f(HOME.z0)}))*.37),.75);
   pane+=at.y<1.?CITY_SHOPS*1.7:vec3(.012,.011,.01)*mix(lamp,.75,clamp(h.y*2.,0.,1.));
   vec3 front=mix(wall.paint,mix(wall.panel,pane/max(light,vec3(1e-3)),window),open)*light;
   return vec4(front,solid);
