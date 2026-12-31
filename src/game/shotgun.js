@@ -9,7 +9,7 @@ import {intercept} from './missiles.js'
 import {markStrike} from './sighting.js'
 import {markColumn} from './column-impact.js'
 import {bite,pit,solidWall} from './wall-bite.js'
-import {burstTyres,crackCabin} from './car-pellets.js'
+import {burstTyres,crackCabin,pepper} from './car-pellets.js'
 import {ShellPool} from './shotgun-shells.js'
 import {MUZZLE,PORT,onScreen} from './shotgun-model.js'
 
@@ -158,8 +158,12 @@ function scar(arena,g,share,tile,dir){
   if(hit.part?.pillar)return markColumn(hit,tile,dir)
   const {random}=arena,wide=Math.max(...pits.map(a=>a.p.distanceTo(g.p)))
   const at=pits.reduce((a,b)=>b.p.distanceToSquared(g.p)<a.p.distanceToSquared(g.p)?b:a)
-  if(wide<TIGHT&&g.count>3&&at.tile&&solidWall(at))bite(at,share,random)
-  else for(const a of pits)if(a.tile&&solidWall(a))pit(a,random)
+  const middle=wide<TIGHT&&g.count>3&&at.tile&&solidWall(at)
+  if(middle)bite(at,middle,share,random)
+  else for(const a of pits){
+    const solid=a.tile&&solidWall(a)
+    if(solid)pit(a,solid,random)
+  }
   return false
 }
 // Panels face along x or z, so their half width follows from the larger side.
@@ -178,6 +182,7 @@ function armour(arena,unit,g,share){
     if(unit.peppered>ROTOR_LUCK)arena.response?.damage(unit,g.p,30*share,g.way)
     return
   }
+  if(unit.full)pepper(arena,unit,g.pits,g.way)
   arena.response?.damage(unit,g.p,(toll[unit.kind]??12)*share,g.way)
 }
 function loose(arena,obj,g,share,normal){
@@ -188,6 +193,7 @@ function loose(arena,obj,g,share,normal){
   obj.body.applyImpulseAtPoint(g.way.clone().multiplyScalar(Math.min(KNOCK*share,m*16)),g.p,true)
   if(obj.vehicle&&!obj.wrecked){
     for(const pit of g.pits)burstTyres(arena,obj,pit.p)
+    pepper(arena,obj,g.pits,g.way)
     crackCabin(arena,obj,g.p,normal,share)
     arena.damageVehicle(obj,g.p,normal,DENT*share)
   }else if(obj.kind==='section'&&!obj.thrown&&share>.5)obj.breakAt=Math.min(obj.breakAt,arena.time+.12)
