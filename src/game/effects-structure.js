@@ -37,30 +37,31 @@ function groans(fx,p,size,dir){
   if(size>3)dust(fx,p,clamp(size*.35,.8,2.6),dir,.4)
 }
 
+// `size` of a puff is what it grows to, `swell` only says how fast it gets there.
 const puffs={
   steam(fx,v,fade){
     flow.copy(v.dir).multiplyScalar(rand(9,15)*fade)
     flow.x+=signed()*1.6;flow.z+=signed()*1.6
-    const s=fx.puff(at,flow,v.size*rand(.7,1.1),rand(1.6,3),0xe6eaec,SMOKE,.42*fade,.5)
+    const s=fx.puff(at,flow,v.size*rand(3,5.2),rand(2.2,3.8),0xeef1f2,SMOKE,.78*fade,.5)
     if(s)s.swell=2.6
   },
   gas(fx,v,fade){
     flow.copy(v.dir).multiplyScalar(rand(11,16)*fade)
     flow.x+=signed();flow.z+=signed()
-    fx.puff(at,flow,v.size*rand(.6,1),rand(.4,.7),0xffa04a,FIRE,.9,rand(1.6,1.9),rand(1.4,2.2))
+    fx.puff(at,flow,v.size*rand(1.7,2.8),rand(.4,.75),0xffa04a,FIRE,.9,rand(1.6,1.9),rand(1.4,2.2))
     if(Math.random()<.16){
-      const s=fx.puff(at.addScaledVector(v.dir,4),flow.multiplyScalar(.4),v.size*1.6,rand(2.4,4),0x35302c,SMOKE,.5,.6)
+      const s=fx.puff(at.addScaledVector(v.dir,4),flow.multiplyScalar(.4),v.size*rand(3,4.4),rand(2.4,4),0x35302c,SMOKE,.7,.6)
       if(s)s.swell=1.4
     }
   },
   dust(fx,v,fade){
     flow.set(signed()*4,rand(-1,2.5),signed()*4).addScaledVector(v.dir,3)
-    fx.puff(at,flow,v.size*rand(1.6,2.6),rand(3,5.5),0x4a443e,SMOKE,.55*fade,.4)
+    fx.puff(at,flow,v.size*rand(3.6,6),rand(3,5.5),0x4a443e,SMOKE,.78*fade,.4)
   },
   water(fx,v,fade){
     flow.copy(v.dir).multiplyScalar(rand(3,6))
-    fx.spray('water',at,9*fade,.5*v.size,6,v.dir)
-    fx.puff(at,flow,v.size*rand(.8,1.3),rand(.7,1.2),0xc7d6dc,SMOKE,.34*fade,-1)
+    fx.spray('water',at,14*fade,.6*v.size,7,v.dir)
+    fx.puff(at,flow,v.size*rand(2,3.2),rand(.8,1.4),0xc7d6dc,SMOKE,.5*fade,-1)
   }
 }
 function step(fx,dt){
