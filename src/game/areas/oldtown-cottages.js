@@ -6,7 +6,8 @@ import {plastered,wallOf} from './oldtown-houses.js'
 // Four walls carry the loft, the loft carries roof and chimney: with two walls
 // left a house still stands, with one it falls. What is `fine` is not drawn
 // from far away.
-const FACADE=M.FACADE+2,quarter=TAU/4,glass=0x24343d,timber=0x4a3426,socle=0x8b8274,STEP=8.4,WIDE=8.3,STEPS=8
+const FACADE=M.FACADE+2,quarter=TAU/4,glass=0x24343d,timber=0x4a3426,socle=0x8b8274,WIDE=8.3,STEPS=8
+export const STEP=8.4
 export const paints=[
   {color:0xe3c58e,trim:0xf0e6d2,tile:0xa5523a,door:0x2f5d50},{color:0x8f4a37,trim:0xd8c9ac,tile:0x4d5661,door:0x23404f},
   {color:0xd99a80,trim:0xf0e6d2,tile:0x8f4632,door:0x5a2f22},{color:0xc4cfc0,trim:0xf2ecdc,tile:0x4d5661,door:0x8a3428},
