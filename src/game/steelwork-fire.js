@@ -59,7 +59,7 @@ const charred=a=>({...a,parts:a.parts.map(b=>b.mat===MAT.GLOW||b.mat===MAT.GLASS
 
 function explode(sys,{m,p}){
   const {arena}=sys,s=m.structure,{fuel}=m,stood=m.standing,fallen=!stood&&m.wreck?.body?m.wreck:null
-  const at=fallen?p:m.p.clone(),ground=arena.streetHeight(at)
+  const at=(stood?m.p:p).clone(),ground=arena.streetHeight(at)
   if(stood)at.y=Math.max(ground+1,at.y-m.s.y*.2)
   m.fuel=0
   arena.emit('tankRupture',at.clone(),fuel,UP,m)

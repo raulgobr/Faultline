@@ -15,6 +15,8 @@ const DENSITY={[MAT.METAL]:.62,[MAT.CONCRETE]:2.3,[MAT.WALL]:1.8,[MAT.BRICK]:1.8
 const LIGHTEST=.05
 // What a member takes. An explosive bolt does 100 to what it hits.
 const strengthOf=mass=>40+20*Math.sqrt(mass)
+// What holds fuel is a shell, and one looks into it where it was torn.
+const PLATE=.12,shell=a=>a.shape==='barrel'&&!a.cosmetic
 const masonry=a=>a.mat===MAT.CONCRETE||a.mat===MAT.WALL||a.mat===MAT.BRICK
 
 export const flat=a=>a.fine||a.cosmetic||a.detail
@@ -69,9 +71,9 @@ export function makeMember(structure,def){
   const hulls=hullsOf(def),box=boxAround(hulls.length?hulls:[{p:vec(),s:vec(.1,.1,.1)}],hulls.length===1?hulls[0].q:ID)
   const drawn=weigh(def.parts),mass=def.mass??Math.max(LIGHTEST,drawn),hp=def.hp??strengthOf(mass)
   const m={kind:'structure',structure,id:def.id,parts:def.parts,shapes:hulls,box,c:box.p,s:box.s,mass,hp,maxHp:hp,
-    names:def.on??[],on:[],holds:[],needs:def.needs??1,fuel:def.fuel??0,burst:def.burst??null,joint:def.joint??1,spin:def.spin??null,
+    names:def.on??[],on:[],holds:[],needs:def.needs??1,fuel:def.fuel??0,burst:def.burst??null,joint:def.joint==='weld'?2:def.joint??1,spin:def.spin??null,
     // Concrete and brick break in pieces, steel stays in one.
-    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??0,standing:true,footed:true,cuts:0,wreck:null,marks:null,
+    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??(def.fuel&&def.parts.some(shell)?PLATE:0),standing:true,footed:true,cuts:0,wreck:null,marks:null,
     p:vec(),q:quat(),collider:null,colliders:null,body:null}
   m.hulls=hulls
   place(structure,m)
