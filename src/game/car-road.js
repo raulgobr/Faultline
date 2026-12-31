@@ -60,6 +60,17 @@ function scratch(arena,{obj,strike,maxHp},o,speed){
   crumple(obj,other.applyQuaternion(turn).add(obj.p),centre.copy(v).normalize().negate(),amount)
   arena.physics.reshape(obj)
 }
+// Somebody was hit since the last step, see runDown() in hazards.js.
+const body={p:null,mass:.08}
+export function bump(arena,craft){
+  const {obj}=craft,{tyres}=obj
+  body.p=tyres.struck.p
+  tyres.struck=null
+  v.copy(obj.body.linvel())
+  turn.copy(obj.q)
+  obj.body.applyImpulse(other.copy(v).multiplyScalar(-body.mass*.8),true)
+  scratch(arena,craft,body,v.length())
+}
 // Street furniture and guided cars weigh infinitely much for the solver until the
 // first blow has been counted. That stops nobody on foot, but a car at speed would
 // stand still at a litter bin. Whatever it is about to reach comes loose first.
