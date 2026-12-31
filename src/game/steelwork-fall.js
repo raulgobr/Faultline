@@ -64,9 +64,10 @@ function groups(loose){
 
 // A member that was cut through at `p`. The end that is held stays as a stump, the
 // other end falls with what it carried. Broad members come off as they are, and what
-// is left of one that was cut before.
+// is left of one that was cut before, and those that lie on something else: their
+// stump would hang in the air.
 export function cutUp(sys,m,p){
-  if(!slender(m)||m.cuts>1)return divide(sys,m,0,0)
+  if(m.whole||!slender(m)||m.cuts>1)return divide(sys,m,0,0)
   const start=m.c.dot(m.axis)-m.long*.5,at=clamp(toFrame(m.structure,p).dot(m.axis)-start,0,m.long)
   const gap=clamp(.2+.04*m.long,.3,1.3)*.5
   return divide(sys,m,at-gap,at+gap)

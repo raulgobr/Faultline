@@ -22,6 +22,15 @@ test('three vessels lie at the south quay and wait',t=>{
   }
 })
 
+test('a cutter that casts off gets clear of the quay and the south bridge',t=>{
+  const {arena,player,run,board}=harbour(t),boat=board(CUTTER),from=boat.p.clone(),{maxHp}=player.craft
+  assert.ok(arena.bridges.some(b=>b.k===2),'without the south bridge this says nothing')
+  run(12,'W ShiftLeft A')
+  assert.ok(boat.p.distanceTo(from)>45,`only ${boat.p.distanceTo(from).toFixed()} m`)
+  // The stern may scrape along the wall as it swings out.
+  assert.ok(player.craft.hp>maxHp*.95,`${player.craft.hp.toFixed()} of ${maxHp} left`)
+})
+
 test('nobody at the wheel, nothing changes',t=>{
   const {arena,run}=harbour(t)
   run(8)

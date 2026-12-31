@@ -73,7 +73,7 @@ export function makeMember(structure,def){
   const m={kind:'structure',structure,id:def.id,parts:def.parts,shapes:hulls,box,c:box.p,s:box.s,mass,hp,maxHp:hp,
     names:def.on??[],on:[],holds:[],needs:def.needs??1,fuel:def.fuel??0,burst:def.burst??null,joint:def.joint==='weld'?2:def.joint??1,spin:def.spin??null,
     // Concrete and brick break in pieces, steel stays in one.
-    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??(def.fuel&&def.parts.some(shell)?PLATE:0),standing:true,footed:true,cuts:0,wreck:null,marks:null,
+    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??(def.fuel&&def.parts.some(shell)?PLATE:0),whole:!!def.whole,standing:true,footed:true,cuts:0,wreck:null,marks:null,
     p:vec(),q:quat(),collider:null,colliders:null,body:null}
   m.hulls=hulls
   place(structure,m)

@@ -40,16 +40,16 @@ test('the tug lets its barge go',t=>{
   assert.ok(barge.hp<barge.maxHp)
 })
 
-test('a new ship comes in along the quay for a lost one',t=>{
-  const {arena,run,player}=harbour(t),lost=arena.boats[MOTORBOAT],berth=vessels[MOTORBOAT]
+for(const [name,i] of [['motor boat',MOTORBOAT],['cutter',CUTTER]])test(`a new ${name} comes in along the quay for a lost one`,t=>{
+  const {arena,run,player}=harbour(t),lost=arena.boats[i],berth=vessels[i]
   player.eye.set(-150,140,-150)
-  strikeBoat(arena,lost,lost.p.clone(),vec(0,1,0),99,0)
+  strikeBoat(arena,lost,lost.p.clone(),vec(0,1,0),lost.maxHp,0)
   run(18)
   assert.ok(lost.gone)
   assert.ok(!arena.garage.some(a=>a.obj===lost))
   lost.sunkAt=-1e3
   run(dt*2)
-  const next=arena.boats[MOTORBOAT]
+  const next=arena.boats[i]
   assert.ok(next!==lost&&!next.moored&&Math.abs(next.p.x-berth.from)<4)
   let dry=0
   run(berth.time+2,'',()=>{if(outline(next).some(([x,z])=>onLand(x,z,-1.6)))dry++})

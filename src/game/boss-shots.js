@@ -12,7 +12,7 @@ const SLUG=520                    // m/s
 const WALLS=5,HOLE=6.6,DEEP=4.4   // bays in its way, and the tunnel through them
 const LAST=8.6                    // the blast where it stops
 const DIRECT=2.6,NEAR=8           // metres from its path
-const HIT=22,GRAZED=6,IN_CRAFT=8  // armour, of 100
+const HIT=15,GRAZED=5,IN_CRAFT=8  // armour, of 100. The player is meant to be hard to kill.
 const FAR=760
 const RANDOM=[0,14,22,11,26]      // metres by which the rockets of a salvo miss on purpose
 const ROUND=238,SPREAD=.02
