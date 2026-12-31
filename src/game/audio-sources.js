@@ -1,4 +1,4 @@
-import {limit,finite,nearest,detour,muffle,carry} from './audio-space.js'
+import {limit,finite,nearest,detour,muffle,indoors,shutOut,carry} from './audio-space.js'
 
 // Pick what the continuous sounds follow. Every function reads the state of
 // the simulation and never changes it. `ear` holds the listener's position,
@@ -26,6 +26,11 @@ export function siren(ear,units,t){
   ear.alarm={...alarm,time:t}
   return alarm
 }
+
+// Paramedics switch the horn off once they are there. Whoever is hurt has
+// enough noise around already. Nobody has to make way on a landing craft.
+const hurrying=o=>o.kind==='ambulance'&&o.hp>0&&!o.stopped&&!o.aboard
+export const ambulance=(ear,units)=>nearest(ear,units,hurrying,SIREN)
 
 const SLIDE=45
 export function scrape(ear,chips,glass){
@@ -102,8 +107,8 @@ export function screen(ear,time,sources){
   for(const s of sources){
     if(!s.best||s.level<.023)continue
     const extra=hidden(ear,s.best,time)
-    if(!extra)continue
-    const wall=muffle(extra)
+    if(!extra&&!shutOut(ear.home,s.best.p))continue
+    const wall=indoors(ear.home,s.best.p,muffle(extra))
     s.level*=Math.min(.68,wall.gain)
     s.cut=wall.cut
     s.covered=true

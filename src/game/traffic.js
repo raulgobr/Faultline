@@ -52,6 +52,7 @@ class StreetCar {
     this.obstacle=Infinity
     this.abandoned=false
     this.leaf=null
+    this.tyres=null
     this.turn=this.planned=this.queueContact=null
     this.span=this.deck=this.active=this.sliced=false
     this.outside=this.bystander=this.detailed=this.braking=undefined
@@ -190,10 +191,12 @@ export function traffic(city) {
 
 // In a collision with a light object most energy goes into that object.
 // A direct hit against the tank is more serious than a crumpled fender.
+// A car takes more in the hands of the player, who is hard to stop.
+const DRIVEN=.55
 export function crashSeverity(car,p,speed,energy){
   const tanker=car.kind==='tanker'
   const share=Math.min(1,2*energy/(car.mass*speed*speed))
-  const severity=energy*share/(car.mass*(tanker?99:139))
+  const severity=energy*share/(car.mass*(tanker?99:139))*(car.tyres?DRIVEN:1)
   if(severity<.045)return severity
   const at=p.clone().sub(car.p).applyQuaternion(car.q.clone().invert())
   const fuel=tanker
@@ -290,7 +293,7 @@ export function crumple(car,where,normal,amount) {
 export function detachPanels(car) {
   const parts=car.full.filter(a=>a.loose)
   const detailed=car.parts===car.full
-  car.full=car.full.filter(a=>!a.loose)
+  car.full=car.full.filter(a=>!a.loose&&!a.on?.loose)
   // The distant meshes are drawn with every panel closed. Keep the close
   // model of a torn body, so nothing grows back as the player walks away.
   car.bodyParts=[...car.bodyParts.filter(a=>!a.loose),...car.full.filter(a=>a.frame&&!car.bodyParts.includes(a))]

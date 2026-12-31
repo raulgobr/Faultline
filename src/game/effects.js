@@ -9,12 +9,14 @@ import {puff,trimSprites,moveSprites,shadeClouds,drawClouds} from './effects-spr
 import {spray,trimChips,breakSurface,chipWall,collide,moveChip,moveChips,drawSpalls,drawChips} from './effects-chips.js'
 import {billow,dust,collapseDust,shedDust,guideDust,downwash} from './effects-dust.js'
 import {pressure,explosion,ignite,kindleRuins,advanceFires,trajectory} from './effects-fire.js'
-import {mist,splash,advanceFoam,drawJet} from './effects-water.js'
+import {mist,splash,advanceFoam,bowSpray,drawJet} from './effects-water.js'
 import {LightList} from './effects-lights.js'
 import {beam,billboard,writer,drawWeapons} from './effects-draw.js'
 import {Streamers} from './effects-streamers.js'
 import {followJets,drawJets,launched} from './effects-jets.js'
 import {petrolBurn,petrolBlast,burnTorches,lightTorches} from './effects-petrol.js'
+import {muzzleBlast,openBreech} from './effects-shotgun.js'
+import {bloodSpray} from './effects-blood.js'
 
 const temp=vec(),flow=vec(),still=vec()
 const camera={forward:vec(),right:vec(),up:vec(),sun:vec(),tanX:1,tanY:1}
@@ -47,6 +49,9 @@ export class Effects{
     this.trails=new WeakMap()
     this.streamers=new Streamers()
     this.silt=seeded(72631)
+    // How long fires last. The work of the crews depends on it, so it may not
+    // differ from run to run.
+    this.rng=seeded(51907)
     this.shedding=0
     this.shedPhase=0
     this.descending=0
@@ -115,6 +120,7 @@ export class Effects{
   step(dt,arena){
     this.craters=arena.craters?.list?.length?arena.craters:null
     advanceFoam(this,dt)
+    if(arena.physics?.driven?.kind==='boat')bowSpray(this,arena.physics.driven,dt)
     this.time+=dt
     this.quality=Math.min(this.setting,arena.detail??2)
     this.burst=Math.max(0,this.burst-dt)
@@ -278,7 +284,7 @@ const cues={
     if(dir)flow.addScaledVector(dir,.12)
     fx.puff(p,flow,rand(2.9,4.7)*r,rand(2.4,3.6),pick(ASH),SMOKE,.84,.68)
   },
-  shoot:attack(.106),throw:attack(.106),auto:attack(.066),
+  shoot:attack(.106),throw:attack(.106),auto:attack(.066),shotgun:muzzleBlast,pump:openBreech,
   blast:(fx,p,r,dir)=>explosion(fx,p,r,dir),
   well:(fx,p)=>fx.flash(p,-445,.74),
   spark:(fx,p,r,dir)=>strike(fx,p,r,dir,true),
@@ -299,8 +305,19 @@ const cues={
   dust(fx,p,r,dir){if(fx.time!==fx.breakTime||fx.breakPoint.distanceToSquared(p)>.01)dust(fx,p,r,dir)},
   fire:(fx,p,r,dir,obj)=>ignite(fx,p,r,obj,!obj&&p.y>4.5),
   cannon:(fx,p,r,dir)=>gunshot(fx,p,dir,true),
+  tankShot(fx,p,r,dir){
+    gunshot(fx,p,dir,true)
+    dust(fx,p,2.6,null,.7)
+  },
+  // Low, grey-brown and soon gone, so that it never hides the street behind.
+  trackDust(fx,p,r,v){
+    flow.set(v.x*.22+signed()*.5,.5+r*.35,v.z*.22+signed()*.5)
+    fx.puff(p,flow,(1.1+r*.5)*rand(.8,1.2),rand(.8,1.3)+r*.2,r>1.5?0xa89a86:0x9a948a,SMOKE,.2+r*.12)
+  },
   enemyShot:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
+  rifle:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
   arrival:teleport,vanish:teleport,
   missileLaunch:(fx,p,r,dir)=>launched(fx,p,dir),
-  petrolBurn,petrolBlast
+  petrolBurn,petrolBlast,
+  blood:bloodSpray
 }

@@ -52,6 +52,9 @@ export function refreshLoose(crowd){
   bins.markMovers()
   for(const unit of arena.response?.units||[])if(unit.p.y<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
   for(const unit of arena.response?.parked||[])if(unit.p.y<=4.5)insert(bins,unit.p,UNIT_REACH,UNIT_REACH,unit)
+  // What the player took from the army or the police is in neither list.
+  const driven=arena.physics?.driven
+  if(driven?.military&&driven.p.y<=4.5)insert(bins,driven.p,UNIT_REACH,UNIT_REACH,driven)
 }
 export function refreshBins(crowd){
   refreshLoose(crowd)
@@ -109,11 +112,12 @@ function roundTheEnd(wish,goal,item,fx,fz,along,half,cross){
   return false
 }
 
+// Returns true for somebody who has to jump out of the way.
 function avoidVehicle(item,p,wish,canStop,goal){
   // It lies among the loose obstacles, with its true outline.
   if(item.active&&item.vehicle&&item.resting)return
   const dx=p.x-item.p.x,dz=p.z-item.p.z
-  const free=item.turn?.travel||item.military&&item.v&&item.q
+  const free=item.turn?.travel||(item.military||item.tyres)&&item.v&&item.q
   const lateral=(item.s?.x||2)*.5+.45
   let speed,fx,fz
   if(free){
@@ -143,6 +147,7 @@ function avoidVehicle(item,p,wish,canStop,goal){
   const push=(Math.sign(cross)||1)*(reach-aside)*7.5
   wish.x+=fz*push
   wish.z-=fx*push
+  return approaching
 }
 
 // Step around one another, and pick up a warning from anyone who has just
@@ -152,7 +157,7 @@ function avoidPeople(crowd,a,p,wish,bin){
   const listening=!a.panic&&a.role==='civilian'&&(!a.heardAt||a.heardAt>time+.25)
   for(let i=0;i<bin.length;i++){
     const other=bin[i]
-    if(other===a)continue
+    if(other===a||other===a.escort)continue
     const q=other.p,dx=p.x-q.x,dz=p.z-q.z
     const close=dx<PERSON_WIDTH&&dx>-PERSON_WIDTH&&dz<PERSON_WIDTH&&dz>-PERSON_WIDTH
     if(!close&&!(listening&&other.warnUntil>time))continue
@@ -165,12 +170,14 @@ function avoidPeople(crowd,a,p,wish,bin){
 }
 
 export function avoid(crowd,a,wish,canStop){
-  const p=a.p,key=tile(p.x,p.z),goal=a.role==='civilian'?a.exit||a.spot||a.dest?.p:null
+  a.dodge=false
+  const p=a.p,key=tile(p.x,p.z)
+  const goal=a.soldier?a.soldier.goal:a.role==='civilian'?a.exit||a.spot||a.dest?.p:null
   const folk=crowd.hitBins.get(key)
   if(folk)avoidPeople(crowd,a,p,wish,folk)
   const {road}=crowd,traffic=road.around(p)
   if(traffic)for(let i=0;i<traffic.length;i++)
-    if(road.noticed(traffic[i],p))avoidVehicle(road.cars[traffic[i]],p,wish,canStop,goal)
+    if(road.noticed(traffic[i],p)&&avoidVehicle(road.cars[traffic[i]],p,wish,canStop,goal))a.dodge=true
   const bin=crowd.bins.get(key)
   if(!bin)return
   const {spots,fixed,movers}=bin,{x,z}=p
@@ -181,7 +188,7 @@ export function avoid(crowd,a,wish,canStop){
   // Between two wrecks the distance that people like to keep from both can
   // close a gap that is wide enough. Whoever is held there squeezes through.
   if(a.squeeze<=crowd.time)for(let i=fixed;i<movers;i++)if(blocksWalker(bin[i],p,crowd.arena))avoidFallen(bin[i],p,wish)
-  for(let i=movers;i<bin.length;i++)avoidVehicle(bin[i],p,wish,canStop,goal)
+  for(let i=movers;i<bin.length;i++)if(avoidVehicle(bin[i],p,wish,canStop,goal))a.dodge=true
 }
 
 // Deeper than this inside the margin of a wreck, there is no room for a body.

@@ -1,0 +1,61 @@
+/* Vehicles that the player drives, the mask, and the hints about both. */
+#ride-prompt,#also,#tip{background:#07121dc7;padding:.24em .7em;border-left:2px solid var(--amber)}
+#ride-prompt,#also{color:#fff}
+#prompt:not(:empty){background:#07121d99;padding:.12em .6em}
+#tip{color:#ffe0a8}
+#mask-state{display:flex;align-items:center;gap:.5em;margin-left:.75em;padding-left:1.1em;border-left:1px solid #ffffff52;color:#9be8d6}
+#mask-state .icon{width:1.35em;height:1.35em}
+#mask-state span{display:block}
+#craft{
+  position:absolute;right:var(--right);bottom:var(--bottom);width:clamp(186px,15.8vw,300px);
+  display:grid;gap:.55em;padding:.72em .95em .8em;font-size:.88em;letter-spacing:.055em;text-shadow:none;
+  background:#081521db;border-left:3px solid #8fe5fa;box-shadow:0 4px 24px #01081154
+}
+.craft-row{display:flex;align-items:center;justify-content:space-between;gap:1em;white-space:nowrap}
+#craft-name{overflow:hidden;text-overflow:ellipsis;font-weight:800;letter-spacing:.09em}
+#craft-exit{font-size:.8em;font-weight:600;color:#c4d4e0}
+#craft-exit kbd{margin-right:.3em}
+#craft-life{display:block;height:.52em;background:#33454f}
+#craft-life i,#craft-load i{display:block;height:100%;transform-origin:left center;background:#82d8ef}
+#craft-speed{font:700 1.06em var(--mono);letter-spacing:.01em;text-transform:none}
+#craft-gun{display:flex;align-items:center;gap:.6em;font-size:.8em;color:#ffd28a}
+#craft-load{display:block;width:3.4em;height:.42em;background:#4c412d}
+#craft-load i{background:var(--amber)}
+#craft.low{border-color:#ff654a}
+#craft.low #craft-life i{background:#ff654a}
+.touch-control.on{color:#9be8d6;border-color:currentColor}
+.touch-control[hidden]{display:none}
+.touch-control[data-key=KeyN]{right:calc(var(--right) + var(--dia) * 1.32);bottom:calc(var(--bottom) + var(--dia) * 2.75)}
+.touch-control[data-key=KeyZ]{right:calc(var(--right) + var(--dia) * 2.72);bottom:calc(var(--bottom) + var(--dia) * 1.45)}
+/* The tools rest while the trigger belongs to the vehicle. */
+#loadout.stowed #tools{opacity:.42}
+#loadout.stowed #tool-name,#loadout.stowed #tool-reach{visibility:hidden}
+@media (pointer:coarse){
+  /* The thumbs need the lower corners. */
+  #craft{right:auto;bottom:auto;left:var(--left);top:calc(var(--top) + 6.6rem);width:clamp(146px,21vw,215px);font-size:.74em;gap:.45em}
+  #craft-exit{display:none}
+}
+@media (pointer:coarse) and (orientation:portrait){
+  #craft{top:calc(var(--top) + 7.9rem)}
+  #toast{top:30%}
+}
+@media (pointer:coarse) and (orientation:landscape){
+  #toast{top:21%}
+}
+@media (max-width:720px) and (orientation:portrait){
+  .touch-control[data-key=KeyN]{right:var(--right);bottom:calc(var(--bottom) + var(--dia) * 4.2)}
+  .touch-control[data-key=KeyZ]{right:calc(var(--right) + var(--dia) * 2.87);bottom:calc(var(--bottom) + var(--dia) * .15)}
+}
+@media (max-height:620px) and (orientation:landscape){
+  .touch-control[data-key=KeyN]{right:calc(var(--right) + var(--dia) * 2.52);bottom:calc(var(--bottom) + var(--dia) * 2.62)}
+}
+@media (pointer:coarse) and (max-height:620px) and (orientation:landscape){
+  #player-state{top:var(--top);left:calc(var(--left) + 9.8rem)}
+}
+/* New keys on the start screen, where there is room for them and a keyboard. */
+.fresh{display:none;align-items:center;gap:1.5em;margin:0 auto;padding:.72em 1.15em;font-size:.86rem;font-weight:600;
+  letter-spacing:.03em;text-transform:none;color:#eef4f7;background:#07121dd9;border-left:3px solid var(--amber)}
+.fresh b{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.fresh kbd{margin-right:.35em}
+@media (min-width:1000px) and (min-height:571px){.fresh{display:flex}}
+@media (pointer:coarse){.fresh{display:none}}

@@ -14,7 +14,8 @@ export function updateCar(car,eye,dt,physics) {
   car.parts=close?car.full:car.bodyParts
   if(car.trimParts&&distance>95*95&&!car.damage&&!car.active&&!car.wrecked)car.releaseTrim()
   if(car.wrecked || !car.body || car.resting)return
-  if(car.active) {
+  // The tyres of a car that the player drives are in wheel-drive.js.
+  if(car.active&&!car.tyres) {
     // A car that was picked up or hit keeps its spinning wheels. Tire scrub
     // bleeds sideways motion only while upright and in contact with the road.
     const v=car.body.linvel()
@@ -34,8 +35,8 @@ export function updateCar(car,eye,dt,physics) {
       }
     }else car.velocity*=Math.exp(-dt*.75)
   }
-  if(car.speed) {
-    const braking=car.active || car.accel<-.3 || car.velocity<.28
+  if(car.speed||car.tyres) {
+    const braking=car.tyres?car.tyres.braking:car.active || car.accel<-.3 || car.velocity<.28
     if(braking!==car.braking){
       for(const light of car.lights)if(light.mat===M.GLOW)light.color=braking?0xff4924:0xcb2812
       car.braking=braking

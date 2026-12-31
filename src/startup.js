@@ -8,6 +8,7 @@ import {Effects} from './game/effects.js'
 import {drained} from './game/card.js'
 import {mark,turn} from './game/progress.js'
 import {DustFeed} from './game/dust-feed.js'
+import {stockGarage} from './game/garage.js'
 import {TOOLS} from './game/common.js'
 import {modelCount} from './game/geometry.js'
 import {pictureCount} from './render/art.js'
@@ -20,7 +21,7 @@ const patience=900         // milliseconds to wait for four of these
 // list prepares a city, the second one everything.
 export const cityWork={city:[1,420],colliders:[260,3],crowd:[1,80],step:[warmSteps,4],frame:[uploadFrames,30]}
 export const loadWork={sound:[1,90],picture:[pictureCount,9],physics:[1,120],model:[modelCount,45],
-  texture:[textureStepCount,5],shader:[53,30],...cityWork,frame:[warmFrames,22]}
+  texture:[textureStepCount,5],shader:[55,30],...cityWork,frame:[warmFrames,22]}
 
 // One city with its player. Nobody hears or sees it until `live` is set.
 export async function createRun(emit,progress){
@@ -43,6 +44,7 @@ export async function createRun(emit,progress){
   arena.dust=new DustFeed()
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,run.player)
+  stockGarage(arena)
   arena.response.rehearse()
   await pause('crowd')
   mark('people')
@@ -96,6 +98,8 @@ async function practise(run,graphics,show){
     // drawing it. Only the last ones get there, to prepare the browser.
     document.body.classList.toggle('unseen',i<warmFrames-shownFrames)
     player.weapon=i<TOOLS.length?i:equipped
+    // One frame through the vision mask, or its first use would stutter.
+    player.visor=Number(i===warmFrames-shownFrames-1)
     if(i<spectacle.length)run.fx.emit(spectacle[i],spot.clone(),5,player.eye,player.dir)
     run.fx.step(stepSize,arena)
     arena.dust.step(stepSize,arena)

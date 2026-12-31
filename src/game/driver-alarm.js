@@ -4,6 +4,7 @@ import {advanceDrill,backOff,canRetreat,canTurnBack,goHome,homeTaken,pullOver,re
 import {abandonCar,takeSeat} from './drivers.js'
 import {closeDoor,openDoor} from './car-door.js'
 import {inView} from './spawn-sight.js'
+import {SirenLane} from './siren-lane.js'
 
 // What makes a driver look up: how far it is noticed, how wide an area
 // nobody drives into any more, and for how long. Both radii grow with the
@@ -59,6 +60,7 @@ export class DriverAlarm{
     this.gone=0
     this.scan=0
     this.nextBrief=this.nextHorn=0
+    this.sirens=new SirenLane()
   }
   hear(kind,p,size=1){
     const source=sources[kind],{time,cars}=this.arena
@@ -157,6 +159,7 @@ export class DriverAlarm{
   }
   step(dt){
     const {time}=this.arena,{zones,nervous}=this
+    this.sirens.update(this.arena.response?.units,this.arena.trafficGrid)
     for(let i=zones.length-1;i>=0;i--){
       const zone=zones[i]
       zone.r=Math.min(zone.full,zone.r+spread*dt)
@@ -444,7 +447,8 @@ export class DriverAlarm{
   }
   // Called after a decision has moved the car along its lane.
   steer(car,dt){
-    const {nerve}=car
-    pullOver(car,nerve&&(nerve.mode==='brake'||nerve.mode==='wait')?nerve.edge:0,dt)
+    const {nerve}=car,siren=this.sirens.edge(car)
+    const edge=nerve&&(nerve.mode==='brake'||nerve.mode==='wait')?nerve.edge:0
+    pullOver(car,Math.max(edge,siren),dt,siren>0,this.arena.trafficGrid)
   }
 }

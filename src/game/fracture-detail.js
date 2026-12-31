@@ -1,4 +1,4 @@
-import { H, MAT as M, vec, rot, part, link, seeded } from './common.js'
+import { H, MAT as M, SHOT_OUT, vec, rot, part, link, seeded } from './common.js'
 
 const aggregate=[0xb7ac9a,0x948b80,0x786f65,0xa39a8b,0x887f73]
 const iron=0x5c4234, frame=0x71777a, soot=0x413b36
@@ -28,7 +28,7 @@ function crackPanes(parts,b,center,live){
     if(a.mat<M.FACADE||a.mat>=M.ROOF)continue
     const x=a.p.x+center.x,z=a.p.z+center.z
     const {dx,dz}=releasePane(a,x,z)
-    if(a.glassEdge)continue
+    if(a.glassEdge&&a.glassEdge<SHOT_OUT)continue
     const i=Math.floor((x-b.x+b.w*.5)/b.dx)
     const j=Math.floor((z-b.z+b.d*.5)/b.dz)
     const f=Math.floor((a.p.y+center.y-b.base)/H)

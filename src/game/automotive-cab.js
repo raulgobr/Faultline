@@ -13,6 +13,10 @@ const bodies={
   crew:{w:2.44,front:-5.02,back:-1.87,low:.62,high:2.98,corner:.3,rake:.1,
     screen:{to:1.2,y:[1.78,2.68]},windows:[[1.52,2.44,1.78,2.62],[2.76,3.66,1.78,2.62]],doors:[[1.42,2.56],[2.66,3.78]],
     sill:1.24,split:1.68,arch:{z:[-3.58],y:.545,r:.62}},
+  // The army truck: flat, upright and high above the front axle.
+  army:{w:2.42,front:-3.86,back:-1.94,low:.98,high:2.74,corner:.15,rake:.13,lean:.03,
+    screen:{to:1.0,y:[1.86,2.56]},windows:[[1.44,2.3,1.84,2.5]],doors:[[1.36,2.46]],sill:1.3,
+    grille:[.56,1.06,1.64],lamp:[.68,1,1.12,1.34],arch:{z:[-2.78],y:.56,r:.66}},
   gear:{w:2.43,front:-1.85,back:5.08,low:.72,high:2.64,corner:.07,rake:0,lean:0,arch:{z:[2.61,4.017],y:.545,r:.62}}
 }
 const BACK=.14

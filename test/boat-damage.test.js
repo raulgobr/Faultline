@@ -4,7 +4,7 @@ import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {quat,vec} from '../src/game/common.js'
 import {WATER,onLand} from '../src/game/world.js'
-import {boatParts,courses} from '../src/game/boats.js'
+import {boatParts,vessels} from '../src/game/boats.js'
 import {FleetView} from '../src/game/fleet-view.js'
 import {boatShot} from '../src/game/boat-damage.js'
 import {ram} from '../src/game/held-impact.js'
@@ -36,7 +36,7 @@ const broken=boat=>boat.maxHp-boat.hp
 
 test('rays from the shore meet every boat where it is drawn',t=>{
   const {arena,run}=harbour(t)
-  assert.equal(arena.boats.length,courses.length)
+  assert.equal(arena.boats.length,vessels.length)
   run(3)
   const boat=arena.boats[FERRY],{origin,dir}=shore(boat)
   for(const hit of [arena.physics.ray(origin,dir,400,null,true),arena.physics.responseRay(origin,dir,400)]){

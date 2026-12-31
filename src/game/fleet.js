@@ -3,6 +3,8 @@ import {wheelParts} from './automotive-wheels.js'
 import {patrolBody} from './automotive-patrol.js'
 import {cabShapes} from './automotive-cab.js'
 import {fighter,poseFighter} from './fighter-model.js'
+import {armyTruck,poseTruck,TRUCK_SIZE} from './army-truck.js'
+import {ambulance} from './ambulance.js'
 
 const STEEL=0x9ea5a8, CHROME=0xced0c9, RUBBER=0x15181c, BLACK=0x101419, DARK=0x2a3136
 const GLASS=0x193043, WHITE=0xf0f0ea, IVORY=0xe6e1ca, BLUE=0x104483, RED=0xb51d21
@@ -27,9 +29,8 @@ const models={
   tank:[3.52,2.72,7.6,57.6,tank],
   helicopter:[2.85,3.7,10.8,7.95,helicopter],
   fighter:[9.96,4.88,15.06,11.8,fighter],
-  // Stand-ins until these two have models of their own.
-  truck:[2.88,2.95,7.15,11.5,carrier],
-  ambulance:[2.03,1.66,4.92,3.9,patrol]
+  truck:[...TRUCK_SIZE,11.5,armyTruck],
+  ambulance:[2.2,2.8,6.6,4.6,m=>ambulance(m,wheel)]
 }
 
 // Large turned and domed parts get the fine cylinder and sphere.
@@ -75,7 +76,7 @@ export function buildUnit(kind) {
     const a=box(x,y,z,sx,sy,sz,c,M.GLOW,q)
     u.strobes.push({a,c,group})
   }
-  model({u,box,line,hull,joint,muzzle,flash})
+  model({u,box,line,hull,joint,muzzle,flash,wheel})
   if(u.wheels.length&&!u.tracks){
     // The midpoint of a tandem rear axle acts as its steering pivot.
     let rear=0,count=0
@@ -150,7 +151,7 @@ export function updateUnit(u,dt,time,dir) {
   u.travel+=(u.reversing?-1:1)*dt*speed
   if(alive&&u.wheels.length)runningGear(u,dt,dt*speed)
   if(u.turret && alive){
-    const [pan,tilt,low,high]=(mounts[u.kind]??mounts.apc)
+    const [pan,tilt,low,high]=u.mount??mounts[u.kind]??mounts.apc
     const chin=u.kind==='helicopter'
     const traverse=chin?clamp(yaw,-1.91,1.91):yaw
     // The stabilizer takes up slack before the firing solution settles.
@@ -191,6 +192,7 @@ export function updateUnit(u,dt,time,dir) {
     }
   }
   if(u.surfaces)poseFighter(u,dt)
+  if(u.gate&&alive)poseTruck(u,dt)
   const beat=Math.floor(time*15)%10
   for(const {a,c,group} of u.strobes) {
     const on=alive && !u.offDuty && (group===2?beat===0:group===3?beat===2||beat===7:

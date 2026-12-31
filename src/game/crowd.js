@@ -13,6 +13,8 @@ export class Crowd extends CrowdSim{
     this.rig=new CrowdRig()
     this.rig.marking=true
     this.parts=this.rig.parts
+    // Smooth bodies, while the renderer has models for them.
+    this.bodies=null
     this.jets=[]
   }
   captureReaction(a){

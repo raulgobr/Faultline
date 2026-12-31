@@ -1,0 +1,237 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {openPage} from './helpers/page.js'
+import {createUI} from '../src/ui.js'
+import {TOOLS} from '../src/game/common.js'
+import {Score,DESTRUCTION,FATALITIES} from '../src/game/score.js'
+import {Arena} from '../src/game/arena.js'
+import {Player} from '../src/game/player.js'
+import {Physics} from '../src/game/physics.js'
+import {Response} from '../src/game/response.js'
+import {nearest,drive} from '../src/game/pilot.js'
+import {Guide} from '../src/guide.js'
+import {vec} from '../src/game/common.js'
+
+// The real page with the real HUD code. `play` shows one frame of a run.
+function open(t,options){
+  const page=openPage(t,options),$=id=>page.getElementById(id)
+  const nothing=()=>{},ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,menu:nothing,change:nothing,sound:nothing,
+    size:()=>({width:1879,height:922})})
+  const response={level:0,hp:100,label:'',pending:0,hit:0,contact:null,lastHurt:-Infinity,arena:{time:10}}
+  const state={view:{fov:72},simTime:10,strikes:[],spread:0,throwState:null,meteor:null,edgeAim:false,fps:60,score:new Score('free'),
+    weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,flying:true,slow:false,holding:false,tether:false,melee:null,
+    targetDistance:Infinity,target:'',cleanView:false,hidden:false,arrival:0,response,hit:0,yaw:0,height:66,speed:0,time:20,
+    locked:true,firing:false,craft:null,near:null,mask:false,tip:false}
+  ui.show('playing',state.score)
+  const play=change=>ui.update(Object.assign(state,change))
+  const read=id=>$(id).shown?$(id).textContent.replace(/\s+/g,' ').trim():''
+  play({})
+  return {page,$,ui,state,play,read}
+}
+const tank=o=>({obj:{kind:'tank'},name:'Tank',throttle:1,speed:10,hp:60,maxHp:100,...o})
+const ferry=o=>({obj:{kind:'boat'},name:'Harbor ferry',throttle:1,speed:9,hp:100,maxHp:100,...o})
+const taxi=o=>({obj:{kind:'cab',vehicle:true},name:'Taxi',throttle:0,speed:0,hp:80,maxHp:80,...o})
+
+test('the prompt names the key and what it does for each kind of vehicle',t=>{
+  const {play,read}=open(t)
+  assert.equal(read('ride-prompt'),'')
+  for(const [near,text] of [[tank(),'Z • Drive tank'],[ferry(),'Z • Take the helm'],[taxi(),'Z • Get in'],
+    [{name:'Armored carrier',obj:{kind:'apc'}},'Z • Drive carrier'],[{name:'Fuel tanker',obj:{kind:'tanker',vehicle:true}},'Z • Get in'],[{name:'Container ship',obj:{}},'Z • Take the helm']]){
+    play({near})
+    assert.equal(read('ride-prompt'),text)
+  }
+  play({near:null})
+  assert.equal(read('ride-prompt'),'')
+})
+
+test('no offer to get in with something in hand or while invisible, and none on top of the grab hint',t=>{
+  const {play,read}=open(t)
+  play({near:tank(),target:'vehicle'})
+  assert.equal(read('prompt'),'E • Grab vehicle')
+  assert.equal(read('ride-prompt'),'Z • Drive tank')
+  play({holding:true})
+  assert.equal(read('ride-prompt'),'')
+  play({holding:false,hidden:true})
+  assert.equal(read('ride-prompt'),'')
+})
+
+test('the way out is shown right after boarding, goes away, and comes back with the next vehicle',t=>{
+  const {play,read}=open(t),first=tank()
+  play({near:tank(),time:20})
+  play({craft:first,near:null,target:'vehicle',time:20.1})
+  assert.equal(read('ride-prompt'),'Z • Get out')
+  assert.equal(read('prompt'),'')
+  play({time:22})
+  assert.equal(read('ride-prompt'),'Z • Get out')
+  play({time:40})
+  assert.equal(read('ride-prompt'),'')
+  play({craft:null,time:41})
+  play({craft:taxi(),time:42})
+  assert.equal(read('ride-prompt'),'Z • Get out')
+})
+
+test('the panel shows name, condition and speed, in knots at sea, and leaves with the vehicle',t=>{
+  const {$,play,read}=open(t)
+  assert.ok(!$('craft').shown&&$('armor').shown)
+  play({craft:tank()})
+  assert.equal(read('craft-name'),'Tank')
+  assert.equal(read('craft-speed'),'36 km/h')
+  assert.equal($('craft-life').firstElementChild.style.transform,'scaleX(0.6)')
+  assert.ok($('armor').shown&&!$('craft-gun').shown)
+  play({craft:ferry()})
+  assert.equal(read('craft-name'),'Harbor ferry')
+  assert.equal(read('craft-speed'),'17 knots')
+  play({craft:taxi({speed:-5,hp:16})})
+  assert.equal(read('craft-speed'),'18 km/h')
+  assert.ok($('craft').classList.contains('low'))
+  play({craft:null})
+  assert.ok(!$('craft').shown)
+})
+
+test('a gun that reloads has a gauge, a vehicle without one has none',t=>{
+  const {$,play,read}=open(t)
+  play({craft:tank({armed:true,reload:.25})})
+  assert.ok($('craft-gun').shown)
+  assert.match(read('craft-gun'),/Reloading/)
+  play({craft:tank({armed:true,reload:1})})
+  assert.match(read('craft-gun'),/Gun ready/)
+  play({craft:taxi()})
+  assert.ok(!$('craft-gun').shown)
+})
+
+test('a burst does not make the gauge say reloading, the pause after it does until it is over',t=>{
+  const {play,read}=open(t),craft=tank({armed:true,gun:{ready:1}})
+  play({craft})
+  const says=ready=>{craft.gun.ready=ready;play({});return read('craft-ready')}
+  assert.deepEqual([.85,1,.85,0,.5,.9,1,.85].map(says),
+    ['Gun ready','Gun ready','Gun ready','Reloading','Reloading','Reloading','Gun ready','Gun ready'])
+})
+
+test('the tools rest while the trigger belongs to the vehicle, and its other weapon is named',t=>{
+  const {$,play,read}=open(t),stowed=()=>$('loadout').classList.contains('stowed')
+  play({craft:tank({armed:true})})
+  assert.ok(stowed())
+  assert.equal(read('also'),'E • Machine gun')
+  play({time:40})
+  assert.equal(read('also'),'')
+  play({craft:taxi()})
+  assert.ok(!stowed())
+  assert.equal(read('also'),'Space • Handbrake')
+  play({craft:ferry()})
+  assert.equal(read('also'),'Space • Horn')
+  play({craft:null})
+  assert.ok(!stowed())
+})
+
+test('a real tank: the offer, the panel and the way out follow pilot.js',async t=>{
+  await Physics.ready()
+  const {$,play,read}=open(t),arena=new Arena('free'),player=new Player(),guide=new Guide(nearest)
+  t.after(()=>arena.dispose())
+  arena.response=Object.assign(new Response(arena,player),{level:6,points:1800,rng:()=>.37,reinforcements(){},hurt(){}})
+  const idle={held:()=>false,consumeFire:()=>false,stickX:0,stickY:0}
+  const show=time=>{
+    guide.look(arena,player,time)
+    play({craft:player.craft,near:guide.near,time})
+  }
+  const u=arena.response.deploy('tank',vec(0,1.7,0))
+  player.eye.set(0,30,40)
+  show(1)
+  assert.equal(read('ride-prompt'),'')
+  arena.time+=1
+  player.eye.copy(u.p).add(vec(3.4,.4,0))
+  show(2)
+  assert.equal(read('ride-prompt'),'Z • Drive tank')
+  player.action('KeyZ',arena,{notify(){}})
+  assert.ok(player.craft&&player.craft.obj===u)
+  arena.step(1/60,drive(arena,player,idle,1/60))
+  show(3)
+  assert.equal(read('ride-prompt'),'Z • Get out')
+  assert.match(read('craft-name'),/tank/i)
+  assert.match(read('craft-speed'),/^\d+ km\/h$/)
+  assert.ok($('craft-gun').shown&&read('altitude')==='Driving')
+  const shown=Number($('craft-life').firstElementChild.style.transform.match(/[\d.]+/)[0])
+  assert.ok(Math.abs(shown-player.craft.hp/player.craft.maxHp)<=.011)
+  player.action('KeyZ',arena,{notify(){}})
+  show(4)
+  assert.ok(!player.craft&&!$('craft').shown)
+  assert.match(read('altitude'),/m$/)
+})
+
+test('the mask is named beside the flight state, and the hint gives its key',t=>{
+  const {play,read}=open(t)
+  assert.equal(read('mask-state'),'')
+  play({tip:true})
+  assert.equal(read('tip'),'N • Put on the mask')
+  play({mask:true})
+  assert.equal(read('tip'),'')
+  assert.equal(read('mask-state'),'Mask on')
+  play({mask:false,tip:false})
+  assert.equal(read('mask-state'),'')
+})
+
+test('an unchanged picture writes nothing to the vehicle panel, the prompts and the mask',t=>{
+  const {$,play}=open(t),nodes=['craft','ride-prompt','tip','mask-state'].map($)
+  play({craft:tank({reload:.5}),mask:true,time:50})
+  const before=nodes.map(n=>n.total)
+  for(let i=1;i<=60;i++)play({time:50+i/60})
+  // The way out disappears once, that is all.
+  play({craft:tank({reload:.5}),time:51})
+  const after=nodes.map(n=>n.total)
+  assert.deepEqual(after.filter((_,i)=>i!==1),before.filter((_,i)=>i!==1))
+  assert.ok(after[1]-before[1]<=2)
+})
+
+test('every kind of unit has a name when it is hit, also one the table does not know',t=>{
+  const {play,read,state}=open(t)
+  const hit=(kind,hp=50)=>{
+    state.response.contact={kind,hp,maxHp:100,until:20}
+    play({})
+    return read('prompt')
+  }
+  for(const [kind,text] of Object.entries({truck:'Army truck / 50%',ambulance:'Ambulance / 50%',landing:'Landing craft / 50%',
+    boat:'Boat / 50%',petrol:'Petrol station / 50%',tank:'Tank / 50%',engine:'Fire engine / 50%'}))assert.equal(hit(kind),text)
+  assert.equal(hit('landing',0),'Landing craft / Destroyed')
+  assert.equal(hit('barge'),'Barge / 50%')
+})
+
+test('nine tools have nine slots, and the page tells the new keys and its version',t=>{
+  const {$,page,play}=open(t)
+  const slots=$('tools').children
+  assert.equal(slots.length,TOOLS.length)
+  play({time:1})
+  const hints=$('hints').textContent
+  assert.match(hints,/N Mask/)
+  assert.match(hints,/Z Drive/)
+  assert.ok(hints.includes('1–'+TOOLS.length))
+  page.querySelectorAll('[data-command="controls"]')[0].click()
+  const help=$('panel-body').textContent
+  for(const text of [/Vehicle in \/ out\s*Z/,/Mask on \/ off\s*N/])assert.match(help,text)
+  const news=page.querySelector('.fresh').textContent.replace(/\s+/g,' ')
+  for(const text of ['Z Drive','N ','9 Shotgun'])assert.ok(news.includes(text),text)
+  const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
+  const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
+  assert.equal(version,'0.10.0')
+  assert.ok(lock.version===version&&lock.packages[''].version===version)
+  assert.ok(page.querySelector('.version').textContent.includes('v'+version))
+})
+
+test('a touch screen has a button for the mask and one for the vehicle when there is one',t=>{
+  const {page,play,read,$}=open(t,{coarse:true,width:844,height:390})
+  const button=key=>page.querySelector('.touch-control[data-key="'+key+'"]')
+  assert.ok(button('KeyN').shown&&!button('KeyZ').shown)
+  play({near:tank()})
+  assert.ok(button('KeyZ').shown)
+  assert.equal(read('ride-prompt'),'Drive tank')
+  play({near:null,craft:tank(),mask:true,time:30})
+  assert.ok(button('KeyZ').shown&&button('KeyN').classList.contains('on'))
+  play({craft:null})
+  assert.ok(!button('KeyZ').shown)
+  play({mask:false,tip:true})
+  assert.equal($('tip').textContent,'Put on the mask')
+})
+
+test('the stats list everything that can be destroyed and everybody who can die',t=>{
+  const labels=Object.values({...DESTRUCTION,...FATALITIES}).join()
+  for(const name of ['Army trucks','Ambulances','Landing craft','Petrol stations','Soldiers','Paramedics'])assert.ok(labels.includes(name),name)
+})

@@ -1,7 +1,9 @@
 import {looks,lighting} from './game/looks.js'
 import { TOOLS, cssColor, seeded, clamp, RUN_TIME } from './game/common.js'
 import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
+import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
 import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
+import {makeCraftHUD} from './hud-craft.js'
 
 const icons = {
   report:'<path d="M4 20V12H8V20ZM10 20V4H14V20ZM16 20V8H20V20Z"/>',
@@ -9,10 +11,13 @@ const icons = {
   armor:'<path d="M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z" fill="currentColor"/><path d="M12 5V18" stroke="#132638" opacity=".6"/>',
   star:'<path d="M12 1L15.1 8L22.5 9L17 14.3L18.6 22L12 18.1L5.4 22L7 14.3L1.5 9L9 8Z" stroke-width="1.5"/>',
   vanish:'<path d="M3 3L21 21M10 5Q17 4 22 12L19 16M14 19Q7 20 2 12L5 8"/><path d="M10 10Q8 14 14 14M13 9L15 11"/>',
+  mask:'<path d="M4 5Q12 1.5 20 5V11Q20 15 16.5 16.2L15 20.5H9L7.5 16.2Q4 15 4 11Z"/><path d="M7 7.5Q12 5.8 17 7.5V10.2Q14.6 11.6 12 9.8Q9.4 11.6 7 10.2Z" fill="currentColor" stroke-width="1"/><path d="M10.4 14.5H13.6M10.4 17.3H13.6"/>',
+  wheel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M3.3 10.2Q8 8.6 9.8 11M20.7 10.2Q16 8.6 14.2 11M12 14.4V21"/>',
   auto: '<path d="M3 19V9L5 5L7 9V19ZM10 19V7L12 3L14 7V19ZM17 19V9L19 5L21 9V19ZM3 15H7M10 15H14M17 15H21M2 21H22"/>',
   katana: '<path d="M7.4 14.6Q16 6.6 21.7 1.5Q20 7.5 9.6 16.8Z" fill="currentColor" stroke-width="1.1"/><path d="M5.2 12.7L11.5 19M2.1 20.7L7.8 15.2M3.3 22L9 16.5M2 20.8L3.2 22" stroke-width="1.65"/>',
   chainsaw: '<path d="M9.6 12.8L17.7 4.7A2.8 2.8 0 0 1 21.7 8.7L13.5 16.8M12.6 13.9L19.6 6.9M12.8 9.5L11.8 8.5M15.9 6.5L14.9 5.5M17 13.5L18 14.5M20.1 10.4L21.1 11.4" stroke-width="1.55"/><path d="M4.6 14H12L14 17V20H5L3 18ZM6 14V10H10L11 14M4 16H1.5V20H5M8 17H10.1" stroke-width="1.8"/>',
   axe: '<path d="M13.7 5L9.2 11.8Q6.3 16.5 2.4 20.1L4.5 22Q9.1 17.4 11.7 12.9L16 6.2Z" fill="currentColor" stroke-width="1"/><path d="M10.5 5.8L13.2 2L17.9 5.3Q20 6.8 22.2 6.7Q22.2 12 17.8 15Q17.3 11 13.5 8.1Z" stroke-width="1.7"/><path d="M19.2 6.7Q19.1 9.7 16.8 12" stroke-width="1.45"/>',
+  shotgun: '<path d="M10.6 11.5L22.2 4.7" stroke-width="1.75"/><path d="M12 13.6L20 8.9" stroke-width="1.5"/><path d="M13.9 12.6L18.3 10" stroke-width="3.7" stroke-linecap="butt"/><path d="M10.6 11.2L12.4 14.2L9.2 16.2L4.1 21.3L1.4 17.1L7.4 13.5Z" fill="currentColor" stroke-width="1"/><path d="M10 15.9Q11.1 17.7 12.7 16.4" stroke-width="1.1"/>',
   camera:'<path d="M3 7H7L9 4H15L17 7H21Q22 7 22 8V19Q22 20 21 20H3Q2 20 2 19V8Q2 7 3 7Z"/><circle cx="12" cy="13" r="4"/>',
   play: '<path fill="currentColor" d="M5 3.4Q5 1.8 6.4 2.6L21 11.2Q22.2 12 21 12.8L6.4 21.4Q5 22.2 5 20.6Z"/>',
   next: '<path d="M5 6L11 12L5 18M13 6L19 12L13 18" stroke-width="2.4"/>',
@@ -54,8 +59,12 @@ function timeLeft(seconds) {
 const bestKey = 'faultline.rush.v1'
 const touchControls = [
   ['Fire','fire','Fire / strike'],['KeyE','grab','Grab / throw'],['KeyQ','grapple','Hold to grapple'],
-  ['Space','up','Rise'],['KeyC','down','Descend'],['KeyT','clock','Slow motion'],['KeyV','vanish','Vanish / reappear']
+  ['Space','up','Rise'],['KeyC','down','Descend'],['KeyT','clock','Slow motion'],['KeyV','vanish','Vanish / reappear'],
+  ['KeyN','mask','Mask on / off'],['KeyZ','wheel','Get in / out of a vehicle']
 ]
+const unitNames={helicopter:'Helicopter',apc:'Armored carrier',patrol:'Patrol',tank:'Tank',engine:'Fire engine',fighter:'F-16',
+  truck:'Army truck',ambulance:'Ambulance',landing:'Landing craft',boat:'Boat',petrol:'Petrol station'}
+const unitName=kind=>unitNames[kind]??kind[0].toUpperCase()+kind.slice(1)
 const load = key => {
   try { return JSON.parse(localStorage.getItem(key)) } catch { return null }
 }
@@ -97,6 +106,7 @@ function controlsPage(touch){
           ${pair(['Space'],'Launch / rise')}
           ${pair(['C'],'Descend')}
           ${pair(['F'],'Toggle flight')}
+          ${pair(['Z'],'Vehicle in / out')}
           ${pair(['R'],'Return to spawn')}
           ${pair(['M'],'Teleport map')}
           ${pair(['B'],'Run stats')}
@@ -111,6 +121,7 @@ function controlsPage(touch){
           ${pair(['1–'+TOOLS.length,'Wheel'],'Select weapon or power')}
           ${pair(['Right click','E'],'Grab / throw')}
           ${pair(['Hold Q'],'Grapple')}
+          ${pair(['N'],'Mask on / off')}
           ${pair(['X'],'Focus strongest enemy')}
           ${pair(['T'],'Slow motion')}
           ${pair(['G'],'Cycle lighting')}
@@ -129,6 +140,8 @@ function controlsPage(touch){
     <ul class="power-guide">
       ${TOOLS.map((tool,i)=>`<li><i style="color:${cssColor(tool.color)}">${icon(tool.icon)}</i><span><b>${touch?'':'<kbd>'+(i+1)+'</kbd> '}${tool.name}${tool.reach?` <small>${tool.reach} m</small>`:''}</b>${tool.detail}</span></li>`).join('')}
     </ul>
+    <p class="tip"><b>Vehicles</b> • Stand beside a tank, a car or a boat and ${touch?'tap the wheel button':'press Z'}. The map shows the ones that wait for you. ${touch?'The left side drives and steers':'W and S drive, A and D steer'}. A tank fires where you look${touch?'':', and E works its machine gun'}. When it is shot to pieces you are thrown clear.</p>
+    <p class="tip"><b>Mask</b> • ${touch?'Tap the mask button':'Press N'} to see through dust and smoke.</p>
     <p class="tip">With a melee weapon equipped, the brackets close when your target is in reach. A flash confirms contact.</p>
     <p class="tip"><b>Chain collapses</b> • From the starting view, aim about one floor lower and fire two Impulse shots. Watch the tower on the left. A falling section can lodge against it, shear off floors or shower its windows with debris. Press B to check the damage.</p>
     <p class="tip">Hold the cutter on a broken opening to reach the next support. The meteor marker shows the first obstruction. A wide machine gun sight means the barrel needs to cool.</p>
@@ -178,9 +191,11 @@ function placeMark(el,p,view,atEdge=false){
 }
 function impactHUD(state){
   const {weapon,spread,view,meteor,strikes,simTime}=state
-  const gun=weapon===4&&!state.holding
+  const gun=weapon===4&&!state.holding,pellets=weapon===SHOTGUN&&!state.holding
   const ring=$('dispersion')
-  ring.hidden=!gun||spread<.0004
+  ring.hidden=!pellets&&(!gun||spread<.0004)
+  // Where nine pellets go, whatever the lens of the player.
+  if(pellets)ring.style.width=2*coneRadius(CONE,view.fov,innerHeight)+'px'
   $('reticle').classList.toggle('cannon',gun)
   if(gun){
     const radius=coneRadius(spread,view.fov,innerHeight)
@@ -210,7 +225,7 @@ function impactHUD(state){
 const surfaces={person:'Hit',metal:'Metal hit',wood:'Wood hit',glass:'Glass hit',concrete:'Concrete hit'}
 function bladeHUD(state,tool){
   const sight=$('reticle'),label=$('tool-reach')
-  const armed=!!tool.reach&&!state.holding
+  const armed=!!tool.reach&&!state.holding&&!state.craft
   sight.classList.toggle('blade',armed)
   label.hidden=!armed
   if(!armed)return ''
@@ -245,11 +260,14 @@ function makeHUD(){
     `<button class="slot" data-key="Digit${i+1}" aria-label="${tool.name}" aria-keyshortcuts="${i+1}" title="${i+1} · ${tool.name}" style="--power:${cssColor(tool.color)}">
       <span class="recharge"></span><span class="key">${i+1}</span>${icon(tool.icon)}<span class="cool"></span>
     </button>`).join('')
+  $('loadout').style.setProperty('--slots',TOOLS.length)
   const slots=[...$('tools').children]
   const trigger=$('touch').firstElementChild
-  let lastWeapon=-1, lastTouch, lastHint, lastStars=-1, lastTrigger
+  const [maskButton,rideButton]=[...$('touch').children].slice(-2)
+  const vehicle=makeCraftHUD()
+  let lastWeapon=-1, lastTouch, lastHint, lastStars=-1, lastTrigger, lastMask=false
   return (state,touch)=>{
-    const {view,score,weapon,cooldowns,holding,slow,flying,tether,hit,height,firing,time,target,locked} = state
+    const {view,score,weapon,cooldowns,holding,slow,flying,tether,hit,height,firing,time,target,locked,craft,mask} = state
     const rush = score.mode==='rush'
     const r=state.response, level=r?.level||0
     if(level!==lastStars){
@@ -326,17 +344,27 @@ function makeHUD(){
     write($('motion'),[slow?'Slow motion':'',tether?'Grappling':'',weapon===4&&state.overheat>0?'Cooling':''].filter(Boolean).join(' • '))
     $('barrel').hidden=weapon!==4
     if(weapon===4)$('barrel').firstElementChild.style.transform=`scaleX(${state.heat||0})`
-    const symbol = flying?'flight':'ground'
+    const driving=vehicle(state,touch)
+    const symbol = driving?'wheel':flying?'flight':'ground'
     if($('flight').dataset.icon!==symbol){
       $('flight').dataset.icon=symbol
       $('flight').innerHTML=icon(symbol)
     }
-    write($('altitude'),`${flying?'Flight':'Ground'}  /  ${Math.round(height)} m`)
-    const grab=target?(touch?'Grab ':'E  •  Grab ')+target:''
+    write($('altitude'),driving||`${flying?'Flight':'Ground'}  /  ${Math.round(height)} m`)
+    if(!!mask!==lastMask){
+      lastMask=!!mask
+      $('mask-state').hidden=!mask
+      maskButton.classList.toggle('on',lastMask)
+    }
+    const tip=state.tip&&!mask
+    if($('tip').hidden===!!tip)$('tip').hidden=!tip
+    if(tip)write($('tip'),touch?'Put on the mask':'N  •  Put on the mask')
+    const seat=!!(craft||state.near)
+    if(rideButton.hidden===seat)rideButton.hidden=!seat
+    const grab=target&&!craft?(touch?'Grab ':'E  •  Grab ')+target:''
     const contact=r?.contact
     const fresh=contact&&contact.until>r.arena.time
-    const unitNames={helicopter:'Helicopter',apc:'Armored carrier',patrol:'Patrol',tank:'Tank',engine:'Engine',fighter:'F-16',truck:'Army truck',ambulance:'Ambulance'}
-    const damaged=fresh?unitNames[contact.kind]+(contact.hp<=0?'  /  Destroyed':contact.failing?'  /  Losing control':'  /  '+Math.ceil(100*contact.hp/contact.maxHp)+'%'):''
+    const damaged=fresh?unitName(contact.kind)+(contact.hp<=0?'  /  Destroyed':contact.failing?'  /  Losing control':'  /  '+Math.ceil(100*contact.hp/contact.maxHp)+'%'):''
     const aim=state.throwState
     const release=aim==='blocked'?'Throw blocked':aim==='pulling'?'Pulling in':touch?'Tap grab to throw':'E  •  Throw clear'
     $('prompt').classList.toggle('blocked',aim==='blocked')
@@ -349,7 +377,7 @@ function makeHUD(){
       $('hints').hidden=!showHint
       if(showHint)$('hints').innerHTML=touch
         ? 'Left side to move · Right side to aim'
-        : `<span><kbd>WASD</kbd> Move</span><span><kbd>${locked?'Mouse':'Drag'}</kbd> Aim</span><span><kbd>Click</kbd> Attack</span><span><kbd>1–${TOOLS.length}</kbd> Equip</span><span><kbd>E</kbd> Grab</span><span><kbd>M</kbd> Map</span><span><kbd>V</kbd> Vanish</span>`
+        : `<span><kbd>WASD</kbd> Move</span><span><kbd>${locked?'Mouse':'Drag'}</kbd> Aim</span><span><kbd>Click</kbd> Attack</span><span><kbd>1–${TOOLS.length}</kbd> Equip</span><span><kbd>E</kbd> Grab</span><span><kbd>Z</kbd> Drive</span><span><kbd>N</kbd> Mask</span><span><kbd>M</kbd> Map</span><span><kbd>V</kbd> Vanish</span>`
       lastHint=showHint
       lastTouch=hint
     }

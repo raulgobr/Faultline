@@ -1,3 +1,8 @@
+import {clamp} from './common.js'
+import {wound} from './blood.js'
+import {severity,collapse,drip} from './wounded.js'
+export {rescue} from './wounded.js'
+
 // Contact geometry comes from the registered pose. These are game responses
 // on the simulation clock, shared by close and distant actors. Effects, LOD
 // and the articulated fall pool never decide whether someone survives.
@@ -6,6 +11,7 @@ export function resolveContact(crowd,hit,direction,power,weapon,variant){
   if(!a||a.dead)return false
   const limb=bodyPart==='arm'||bodyPart==='leg'
   const previous=a.injury
+  bleed(crowd,a,hit,direction,power,weapon)
   if(!limb||weapon==='impulse'||previous?.down){
     return crowd.kill(a,direction,power,{weapon,variant,bodyPart,point:p.clone()})
   }
@@ -17,7 +23,9 @@ export function resolveContact(crowd,hit,direction,power,weapon,variant){
   if(!previous)crowd.arena.score?.hurt?.(a)
   const side=Math.sign((p.x-a.p.x)*a.face.z-(p.z-a.p.z)*a.face.x)||(a.id%2?1:-1)
   crowd.captureReaction?.(a)
-  a.injury={down,bodyPart,side,duration,remaining:duration,pause}
+  const grade=severity(crowd,a,down)
+  a.injury={down,bodyPart,side,duration,remaining:duration,pause,
+    severity:grade,bleeding:[0,.35,.65,1][grade],dies:Infinity,treated:false}
   a.due=0
   a.recover=Math.max(a.recover,pause)
   a.aiming=false
@@ -26,11 +34,19 @@ export function resolveContact(crowd,hit,direction,power,weapon,variant){
   a.v.x=a.v.x*.24+direction.x*Math.min(1.45,power*.43)
   a.v.z=a.v.z*.24+direction.z*Math.min(1.45,power*.43)
   if(a.role==='civilian')crowd.alarm(a,p)
+  if(grade===3)collapse(crowd,a,direction,power,hit,weapon)
   return true
+}
+// The beam burns shut what it cuts, and a push leaves no wound.
+function bleed(crowd,a,{p,bodyPart},direction,power,weapon){
+  if(!crowd.blood||weapon==='impulse')return
+  wound(crowd,a,p,bodyPart,weapon==='cutter'?.035:clamp(.045+power*.006,.045,.09))
+  if(weapon!=='cutter')crowd.blood.hit(a,p,direction,power,weapon)
 }
 
 export function recoverContact(crowd,a,dt){
   const injury=a.injury
+  drip(crowd,a,dt)
   injury.pause-=dt
   injury.remaining-=dt
   if(injury.remaining<=0){

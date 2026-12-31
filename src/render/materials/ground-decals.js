@@ -25,6 +25,11 @@ float underCar(vec2 p){
 float shade(){
   vec2 p=(uv-.5)*size.xy;
   if(id==34.)return underCar(p)*1.18;
+  // Rubber on the road: two darker edges, worn at both ends.
+  if(id==31.){
+    float x=abs(uv.x*2.-1.);
+    return (.62+.38*smoothstep(.2,.7,x))*(1.-smoothstep(.72,1.,x))*(1.-smoothstep(.48,1.,abs(uv.y*2.-1.)));
+  }
   // Something small that touches the ground: dark at the contact, then the
   // slow falloff of a post seen from the side.
   float r=length(uv*2.-1.),x=max(1.-r,0.);
@@ -57,8 +62,9 @@ void main(){
   if(spill<.5){
     float a=clamp(tint.a*shade(),0.,.93)*held;
     if(a<.004)discard;
-    // The sun is far stronger than the sky, and mirrors ignore both.
-    a*=mix(1.,.42,sunlightFast(w+vec3(0.,.05,0.))*clamp(climate.w,0.,1.));
+    // The sun is far stronger than the sky, and mirrors ignore both. A mark
+    // on the road is just as dark in the sun.
+    if(id!=31.)a*=mix(1.,.42,sunlightFast(w+vec3(0.,.05,0.))*clamp(climate.w,0.,1.));
     color=vec4(0.,0.,0.,a*(1.-.6*smooth_));
     return;
   }
