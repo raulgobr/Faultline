@@ -1,7 +1,7 @@
 import {frameBlock,mathGLSL,readGLSL,KIND} from './glsl.js'
 import {exposureGLSL} from './post-exposure.js'
 import {visorGLSL} from './visor.js'
-import {WarmBodies,BODIES,FLAMES,FLOATS} from '../game/mask.js'
+import {WarmBodies,BODIES,FLAMES,CREW,FLOATS} from '../game/mask.js'
 
 // The picture of the vision mask: a heat camera laid over what the eye sees.
 // Walls and streets stay as they are, cooler and with drawn outlines, under a
@@ -14,8 +14,8 @@ const fragment=frameBlock+mathGLSL+readGLSL+exposureGLSL+visorGLSL+`
 in vec2 uv;
 out vec4 color;
 uniform sampler2D litMap;
-uniform vec4 body[${BODIES*ROWS}],flame[${FLAMES}]; // see WarmBodies in src/game/mask.js
-uniform int bodies,flames;
+uniform vec4 body[${BODIES*ROWS}],flame[${FLAMES}],chest[${CREW}]; // see WarmBodies in src/game/mask.js
+uniform int bodies,flames,crew;
 const vec3 SHADE=vec3(.70,.96,1.28),SUNLIT=vec3(.95,1.,1.04);
 
 // Heat from 0 to 1, as bright as it is to look on the screen.
@@ -62,6 +62,19 @@ float vehicleHeat(Pixel p){
   bool pane=p.rough<.2&&abs(p.f0.x-.0453)<.0016;
   return t*(pane?.12:p.metal>.5?.6:1.)*(.55+.45*p.ao);
 }
+// People who are part of a model. Around the line from lap to face, whatever
+// looks away from it is a person, and what looks at it is the bench or the
+// canvas behind them. Rifles are nearly black, and cold.
+float crewHeat(Pixel p,float facing){
+  if(luma(p.albedo)<.03)return 0.;
+  for(int i=0;i<crew;i++){
+    vec3 d=p.world-chest[i].xyz;
+    if(abs(d.y)>.8||dot(d.xz,d.xz)>.13)continue;
+    d.y-=clamp(d.y,-.2,.42);
+    if(dot(d,p.normal)>-.01)return .72*(.46+.54*facing)*(.6+.4*p.ao);
+  }
+  return 0.;
+}
 float fireHeat(Pixel p){
   float t=0.;
   for(int i=0;i<flames;i++){
@@ -105,7 +118,7 @@ void main(){
       vec3 away=eye-p.world;
       float far=length(away),facing=clamp(dot(p.normal,away/far),0.,1.),heat=fireHeat(p);
       if(p.kind==${KIND.SKIN})heat=max(heat,personHeat(p,facing));
-      else if(p.kind==${KIND.MOVING})heat=max(heat,vehicleHeat(p)*(.82+.18*facing));
+      else if(p.kind==${KIND.MOVING})heat=max(heat,max(vehicleHeat(p)*(.82+.18*facing),crewHeat(p,facing)));
       c=mix(c,glowOf(heat)*(.66+.44*sqrt(min(l,1.))),smoothstep(.06,.4,heat));
       float line=p.kind==${KIND.LEAF}?0.:outline(px,p.depth)*exp(-far*.0035);
       c+=line*mix(vec3(.13,.2,.27),glowOf(heat+.2)*.34,smoothstep(.1,.5,heat));
@@ -156,6 +169,7 @@ export class Mask{
     this.sensor.use().tex('litMap',lit.texture).tex('gAlbedoMap',g.albedo).tex('gNormalMap',g.normal).tex('gEmitMap',g.emit)
       .tex('gDepthMap',g.depth).tex('exposureMap',exposure)
       .set('body',warm.data).set('bodies',warm.count).set('flame',warm.flames).set('flames',warm.burning)
+      .set('chest',warm.chests).set('crew',warm.crew)
     ctx.quad()
     gl.depthMask(true)
     gl.enable(gl.DEPTH_TEST)

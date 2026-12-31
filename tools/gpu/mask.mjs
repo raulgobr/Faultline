@@ -82,13 +82,14 @@ const alongside=`(()=>{
   const [o]=run.arena.landings
   if(!o)return 'no landing craft'
   const at=(x,y,z)=>vec(x,y,z).applyQuaternion(o.q).add(o.p).toArray()
-  run.spots={astern:{eye:at(-34,15,17),target:at(0,2,0)},ahead:{eye:at(33,9,-15),target:at(0,2,0)}}
+  run.spots={astern:{eye:at(-34,15,17),target:at(0,2,0)},crew:{eye:at(3,10,9),target:at(-9,6.4,-1)},ahead:{eye:at(33,9,-15),target:at(0,2,0)}}
   return run.spots
 })()`
 export const heat=[
   {tick:16},{eval:line},
   ...pair('line-front',[219,3.4,7],[225,1.2,27],60),
   ...pair('line-back',[229,5.2,48],[224,1,24],60),
+  ...pair('squad',[227.2,2.3,35.4],[226.3,1.7,27],50),
   {tick:200},{eval:alongside},
-  ...['astern','ahead'].flatMap(spot=>[{shot:'landing-'+spot+'-bare',spot},{shot:'landing-'+spot+'-mask',spot,mask:1}])
+  ...['astern','ahead','crew'].flatMap(spot=>[{shot:'landing-'+spot+'-bare',spot},{shot:'landing-'+spot+'-mask',spot,mask:1}])
 ]
