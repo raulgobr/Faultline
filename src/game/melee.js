@@ -44,6 +44,8 @@ function touch(arena,m,hit,dir){
     if(resolveContact(arena.crowd,hit,force,energy,m.kind,m.variant))arena.emit('contact',p.clone(),1)
   }else if(obj.military){
     if(obj.kind!=='tank'&&obj.kind!=='apc')arena.response?.damage?.(obj,p,saw?1.1:heavy?6:1,force)
+  }else if(hit.fitting){
+    arena.indoors.strike(hit,force,saw?.12:heavy?.6:.2)
   }else if(!noBreak.has(obj.kind)){
     if(obj.vehicle){
       if(heavy&&!obj.wrecked)arena.damageVehicle(obj,p,hit.normal,.064)

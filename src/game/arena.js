@@ -178,7 +178,9 @@ export class Arena {
     const hit = this.physics.ray(origin,dir,175,null,true)
     if (!hit) return false
     let obj = hit.obj
-    if (obj.kind==='tower') {
+    const fitting = hit.fitting && this.indoors.take(hit,dir)
+    if (fitting) obj=fitting
+    else if (obj.kind==='tower') {
       const picked = hit.tile?.alive ? hit : nearestTile(obj,hit.p)
       if (!picked) return false
       const {row,tile} = picked
@@ -398,6 +400,7 @@ export class Arena {
       this.response?.damage(obj,p,30,dir)
       return
     }
+    if (hit.fitting && this.indoors.strike(hit,dir,1.6)) return
     if (obj.kind==='tower') {
       const tiles=hit.tile?.alive?[]:fracture(obj,p,4.6,dir)
       this.exactHit(hit,tiles)
@@ -501,6 +504,7 @@ export class Arena {
       if(roof)ejectRoof(this,b,roof,projectile.first)
     }
     this.openingImpact=null
+    this.indoors?.blast(p,reach,strength)
     if(hit?.obj.kind==='section' && hit.obj.body){
       hit.obj.unpaid=!!this.unpaid
       this.split(hit.obj,p,hit.normal)

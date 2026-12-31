@@ -148,6 +148,8 @@ function wall(arena,g,share,normal){
     }
   if(!panes)return
   row.pitted=true
+  obj.boreRevision=(obj.boreRevision||0)+1
+  arena.changed.add(obj)
   arena.emit('shatter',g.p.clone(),clamp(.7+panes*.5+share,.8,2.6),normal,breakMix([tile],obj))
 }
 // Close pellets take one bite out of the wall, spread ones leave a pit each.

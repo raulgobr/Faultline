@@ -29,18 +29,28 @@ function piers(width,b,f){
   return Array.from({length:n+1},(_,i)=>[Math.max(-width/2,i*span-width/2-pier),Math.min(width/2,i*span-width/2+pier)])
 }
 const at=vec(),size=vec()
-// Shadow of one pane: wall below, above and between its windows.
-export function castPane(batch,a,b,f){
+// The wall of one pane below, above and between its windows, box by box. The
+// two vectors serve again for the next box.
+function walling(a,b,f,put){
   const {sill,head}=windowRow(b,f)
   const box=(x0,x1,y0,y1)=>{
     if(y1-y0<.03||x1-x0<.03)return
     at.set((x0+x1)/2,(y0+y1)/2-H/2,0).applyQuaternion(a.q).add(a.p)
-    batch.add('box',at,size.set(x1-x0,y1-y0,a.s.z),a.q)
+    put(at,size.set(x1-x0,y1-y0,a.s.z),a.q)
   }
   const half=a.s.x/2
   box(-half,half,0,sill)
   box(-half,half,head,H)
   for(const [x0,x1] of piers(a.s.x,b,f))box(x0,x1,sill,head)
+}
+// Shadow of one pane.
+export function castPane(batch,a,b,f){walling(a,b,f,(p,s,q)=>batch.add('box',p,s,q))}
+// What is still solid of a pane that has lost its glass. One can climb
+// through the rest.
+export function emptyFrame(a,b,f){
+  const left=[]
+  walling(a,b,f,(p,s,q)=>left.push({p:p.clone(),s:s.clone(),q}))
+  return left
 }
 // Everything in a storey that stands open to the player and keeps out the sun.
 export function castStorey(batch,b,{f,row,plan,made}){
