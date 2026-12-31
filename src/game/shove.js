@@ -1,3 +1,4 @@
+import R from '@dimforge/rapier3d-simd-compat'
 import {vec} from './common.js'
 import {isTruck} from './automotive-parts.js'
 
@@ -12,7 +13,10 @@ import {isTruck} from './automotive-parts.js'
 // may be, and how deep the bumper may press into the coachwork. With the car
 // jammed against something it gets no deeper than that, and he has to stop: a
 // guided vehicle would squeeze it through any wall.
-const PATIENCE=1.4,SLOW=3,STRONG=3.8,EASE=1.1,PAST=2.6,BITE=.06
+const PATIENCE=1.4,SLOW=3,STRONG=3.8,EASE=1.1,PAST=2.6,BITE=.035
+// Squeezed between a bumper and another wreck a car would jump out like a stone
+// from under a wheel. It gets no faster than this.
+const LOOSE=4.4
 // A patrol car moves any car. Beyond that a share of the own weight.
 const LIGHT=2.1,SHARE=.35,HEAVY=9
 const REACH=2.5,CLOSE=.3
@@ -80,6 +84,21 @@ function pressed(physics,u,a,p){
   return deep
 }
 
+// Nothing holds a car to the bumper that pushes it. Otherwise it wedges itself
+// between that and a railing, and no force gets it out again. Knocked loose, a unit
+// gets new colliders, so this never makes it slide.
+function polish(u){
+  for(const c of u.colliders??[]){
+    c.setFriction(0)
+    c.setFrictionCombineRule(R.CoefficientCombineRule.Min)
+  }
+}
+
+function calm(body,{x,y,z}){
+  const fast=Math.hypot(x,z)
+  if(fast>LOOSE)body.setLinvel(tall.set(x*LOOSE/fast,Math.min(y,1),z*LOOSE/fast),true)
+}
+
 // Takes the cars that are pushed out of `near`, the list of obstacles. Returns
 // the speed and the room for this step, the car against the bumper and the others
 // that could be pushed, or null when nothing is.
@@ -89,6 +108,7 @@ export function shove(arena,u,r,list,p,dt){
     const a=r.block?.a
     if(!(r.waiting>PATIENCE||r.pressing)||!a||!pushable(a,u))return null
     r.shove=r.travel+2*r.half+REACH+2*r.block.x+2*r.block.z
+    polish(u)
     // From here on he is no longer driving, or he would count as one again as
     // soon as the unit moves.
     if(!a.active&&!a.abandoned)arena.activate(a)
@@ -111,9 +131,10 @@ export function shove(arena,u,r,list,p,dt){
     if(room>REACH||(a.p.x-u.p.x)*p.fx+(a.p.z-u.p.z)*p.fz<0)continue
     if(room<CLOSE&&!a.active)arena.activate(a)
     const v=a.active?a.body.linvel():null,pace=v?Math.max(0,v.x*p.fx+v.z*p.fz):0
+    if(v)calm(a.body,v)
     const deep=room>CLOSE?0:pressed(arena.physics,u,a,p)
     push.speed=Math.min(push.speed,pace+(room<-CLOSE&&!deep?PAST:EASE))
-    push.room=Math.min(push.room,pace*dt+(room>CLOSE?room:Math.max(0,BITE-deep)))
+    push.room=Math.min(push.room,Math.max(0,pace*dt+(room>CLOSE?room:BITE-deep)))
   }
   list.length=kept
   return push
