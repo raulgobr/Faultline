@@ -213,15 +213,22 @@ const wall=()=>{
   }
   return best
 }
+// The nearest sound car, one that stands before any that drives. Pellets need a
+// steady hand, and whoever drives on is gone before the sight is on it.
 const car=reach=>{
   const {arena,player}=__tour.run(),{eye}=player
   let best=null
   for(const c of arena.cars){
-    const d=c.p.distanceTo(eye)
-    if(c.wrecked||d>reach||best&&d>best.d||!__tour.clear([eye.x,eye.y,eye.z],[c.p.x,c.p.y,c.p.z],3))continue
-    best={...__tour.thing(c),d,index:arena.cars.indexOf(c),v:Number(c.velocity)||0}
+    const d=c.p.distanceTo(eye),v=Math.abs(Number(c.velocity)||0),worth=d+(v>1?100:0)
+    if(c.wrecked||d>reach||best&&worth>best.worth||!__tour.clear([eye.x,eye.y,eye.z],[c.p.x,c.p.y,c.p.z],3))continue
+    best={...__tour.thing(c),d,worth,index:arena.cars.indexOf(c),v}
   }
   return best
+}
+// Where it will be once the shot is out.
+const carSoon=i=>{
+  const c=__tour.run().arena.cars[i],[x,z]=c?__tour.forward(c):[],lead=(Number(c?.velocity)||0)*.12
+  return c?[c.p.x+x*lead,c.p.y+.2,c.p.z+z*lead]:null
 }
 // The nearest empty case on the ground.
 const shellCase=()=>{
@@ -267,12 +274,12 @@ export async function shotgun(stage){
   const rate=(await stage.events(held.time,'shotgun')).length
   stage.check(rate>=3&&rate<=5,rate+' shots in 2.7 s')
   // A car, from as close as it gets.
-  const found=await stage.until(c=>c,8,'',car,30)
+  const found=await stage.until(c=>c&&c.v<=1,12,'',car,24)??await stage.ask(car,30)
   if(!stage.check(found,'a car near by'))return
   const damage=()=>stage.ask(i=>__tour.run().arena.cars[i]?.damage??1,found.index)
   const was=await damage()
   for(let i=0;i<4;i++){
-    await hands.follow(i=>{const c=__tour.run().arena.cars[i];return c?[c.p.x-(c.v?.x??0)*.05,c.p.y+.2,c.p.z]:null},found.index)
+    await hands.follow(carSoon,found.index)
     await hands.fire(60)
     await stage.wait(.9)
     if(!i)await stage.shoot('car')
