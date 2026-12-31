@@ -32,6 +32,7 @@ import {RING,nearMiss,insideBlast} from './crowd-blast.js'
 import {tenantRay} from './tenant-hit.js'
 import {inView} from './spawn-sight.js'
 import {refuelling} from './petrol.js'
+import {gravity} from './gravity.js'
 
 const sq=(x,z)=>x*x+z*z
 const wish=vec(),heading=vec(),above=vec(),down=vec(0,-1,0)
@@ -441,7 +442,7 @@ export class CrowdSim{
       if(a.indoor)return
     }
     if(a.airborne){
-      a.v.y-=9.81*dt
+      a.v.y-=gravity*dt
       p.addScaledVector(a.v,dt)
       this.land(a)
       coast(a,dt)
@@ -489,7 +490,7 @@ export class CrowdSim{
     }
     const {p,v}=a
     if(a.airborne){
-      v.y-=9.81*dt
+      v.y-=gravity*dt
       v.multiplyScalar(Math.exp(-.13*dt))
     }else{
       // Sliding friction dissipates horizontal momentum without reversal.
