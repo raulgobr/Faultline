@@ -19,7 +19,7 @@ class Scalp:
     """Where hair grows on this head, and a smooth skull below it."""
 
     def __init__(self, source, body, ref):
-        self.body, self.ref = body, ref
+        self.body, self.ref, self.field = body, ref, None
         faces = triangles(source.faces['body'])
         p = ref.points
         head = (p[faces][:, :, 1] > 1.5).all(1)
@@ -46,7 +46,8 @@ class Scalp:
     def shell(self, field, lift, *, seed=1, strands=.0015, count=60, smooth=2, finish=FINISH, blend=.018, name='hair'):
         """Lifts the scalp. The hair grows out of the skin within `blend` metres."""
         g = self.head.copy()
-        g.keep_ref = None
+        if self.field is None:
+            self.field = field
         k = ramp(field, 0, blend)
         x, y, z = self.ref.points.T
         clump = strands * lumps(self.turn * count, y * 30, seed, 9) + strands * 1.4 * lumps(x * 150 + z * 60, z * 45, seed + 1, 8) * ramp(y, 1.68, 1.74)
@@ -102,7 +103,15 @@ def curls(s, *, seed=5, size=.034, **line):
     return [s.shell(s.line(front=1.715, side=1.640, nape=1.550, burn=.012, seed=seed, **line), lift, seed=seed, strands=.002, count=90, smooth=1, blend=.022)]
 
 
-def strands(s, tailor, side, *, part=.018, ends=(1.33, 1.27), lift=.017, face=52, curl=0., wave=.004, seed=6, columns=19, rows=17, volume=.0, tuck=False):
+def before(shape, p, out, margin, rounds=5):
+    """Moves points outwards only along `out`, so that locks keep hanging straight."""
+    for _ in range(rounds):
+        d, normal = shape.distance(p)
+        p = p + out * (np.maximum(0, margin - d) / np.clip((normal * out).sum(1), .45, 1))[:, None]
+    return p
+
+
+def strands(s, tailor, side, *, part=.018, ends=(1.36, 1.27), lift=.017, face=52, curl=0., wave=.004, seed=6, columns=19, rows=17, volume=.0, tuck=False):
     """Long hair of one side: every column is a lock from the parting over the
     skull and down. ends: height where the front and the back locks end."""
     u = np.linspace(0, 1, columns)
@@ -117,7 +126,7 @@ def strands(s, tailor, side, *, part=.018, ends=(1.33, 1.27), lift=.017, face=52
     path = []
     for v in np.linspace(0, 1, top):
         way = (start * np.sin((1 - v) * angle) + low * np.sin(v * angle)) / np.sin(angle)
-        high = lift * (.35 + .65 * ramp(np.array(v), 0, .35)) + volume * ramp(np.array(v), .1, .8) + ridge * v
+        high = .003 + (lift - .003) * ramp(np.array(v), 0, .35) + volume * ramp(np.array(v), .1, .8) + ridge * v
         p = s.skull.cast(s.middle + way * .24, -way, 0)
         path.append(p + way * np.reshape(high, (-1, 1)))
     hang = path[-1]
@@ -129,8 +138,19 @@ def strands(s, tailor, side, *, part=.018, ends=(1.33, 1.27), lift=.017, face=52
         bend = wave * np.sin(f * 9 + u * 4) + ridge * .8
         inward = -curl * f ** 3 - (.012 if tuck else 0) * f
         p = np.stack([hang[:, 0], y, hang[:, 2]], 1) + out * (bend + inward)[:, None]
-        path.append(tailor.shape.push(p, .017))
+        # Locks gather to a few points at the ends.
+        lock = np.round(u * 4) / 4
+        centre = np.stack([np.interp(lock, u, p[:, k]) for k in range(3)], 1)
+        p = p + (centre - p) * [1, 0, 1] * (.75 * ramp(np.array(f), .55, 1.))
+        # At the shoulders they part: some lie in front, the rest on the back.
+        low = ramp(p[:, 1], 1.545, 1.485)[:, None]
+        p[:, 0] = np.sign(p[:, 0]) * np.minimum(np.abs(p[:, 0]), .10 - .012 * low[:, 0])
+        way = unit(out * (1 - low) + np.stack([0 * u, 0 * u, np.where(np.abs(turn) < 1.62, 1., -1.)], 1) * low)
+        path.append(before(tailor.shape, p, way, .016))
     outer = np.array(path)
+    for _ in range(3):
+        outer[top + 1:-1] = outer[top + 1:-1] * .5 + (outer[top:-2] + outer[top + 2:]) * .25
+        outer[-1] = outer[-2] * 2 - outer[-3]
     # Ends and edges are thin, in between the sheet has an inner side.
     v = np.linspace(0, 1, rows)
     thick = .011 * ramp(np.minimum(u, 1 - u * 0), 0, .10)[None] * ramp(1 - v, 0, .12)[:, None]
@@ -149,12 +169,12 @@ def strands(s, tailor, side, *, part=.018, ends=(1.33, 1.27), lift=.017, face=52
 
 def long(s, tailor, **shape):
     y = s.ref.points[:, 1]
-    cap = s.shell(s.line(front=1.716, side=1.660, burn=0, rough=.002), np.full(len(y), .004), strands=.0005)
+    cap = s.shell(s.line(front=1.714, side=1.640, corner=0, burn=0, rough=.0015), np.full(len(y), .005), strands=.0005)
     return [cap, strands(s, tailor, 1, **shape), strands(s, tailor, -1, **{**shape, 'seed': shape.get('seed', 6) + 5})]
 
 
 def bob(s, tailor, **shape):
-    return long(s, tailor, **{**dict(ends=(1.545, 1.525), curl=.022, lift=.018, wave=.002, volume=.006), **shape})
+    return long(s, tailor, **{**dict(ends=(1.558, 1.535), curl=.022, lift=.018, wave=.002, volume=.006), **shape})
 
 
 def pulled_back(s, seed, **line):
@@ -205,7 +225,9 @@ WITH_BODY = dict(long=long, bob=bob, ponytail=ponytail)
 
 
 def grow(source, body, ref, tailor, style, **shape):
+    """The pieces, and for every point of the body how far inside the hairline it is."""
     if style is None:
-        return []
+        return [], None
     s = Scalp(source, body, ref)
-    return ALONE[style](s, **shape) if style in ALONE else WITH_BODY[style](s, tailor, **shape)
+    pieces = ALONE[style](s, **shape) if style in ALONE else WITH_BODY[style](s, tailor, **shape)
+    return pieces, s.field
