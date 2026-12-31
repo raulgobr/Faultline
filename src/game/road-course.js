@@ -454,8 +454,9 @@ function walkerRoom(car,a,fx,fz,look,front,turn){
   return Math.max(0,gap-1.52)
 }
 
-// Metres per second. Nobody on the road is faster than this.
-const FASTEST=60
+// Metres that a driver looks ahead at the most. The tiles that crossingRoom()
+// goes through grow with the square of it, and with that of the speed.
+const SIGHT=240
 // Crowd.hitBins is already padded for actors straddling a cell edge.
 // Check both current occupation and a walker's projected path toward
 // our lane. No all-pairs traffic-versus-pedestrian pass is needed.
@@ -464,10 +465,8 @@ export function crossingRoom(car,bins,fx,fz,brake,time=0){
   // contact test between cars and people skips every car without company.
   car.bystander=false
   if(!bins?.size)return Infinity
-  // A vehicle that was thrown about reports any speed for a moment. The square
-  // of it once made this search so wide that the game stood still.
-  const {p}=car,v=Math.min(car.velocity,FASTEST),px=p.x,pz=p.z,half=car.s.z*.5
-  const look=v*v/(2*brake)+.6*v+half+4,front=half+1.2+v*time
+  const {p,velocity:v}=car,px=p.x,pz=p.z,half=car.s.z*.5
+  const look=Math.min(SIGHT,v*v/(2*brake)+.6*v+half+4),front=half+1.2+Math.min(SIGHT,v*time)
   const turn=car.turn?.committed?car.turn:null
   const x=px+look*fx,z=pz+look*fz
   const pad=turn?look+3:Math.max(4,half+1.3)
