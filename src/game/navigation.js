@@ -302,11 +302,18 @@ export function relocate(arena,player,target){
     }
   }
   player.dismount?.(arena)
+  // What is in the hand stays behind. The grip would drag it through every wall on the way.
+  if(arena.held){
+    arena.physics.hold(arena.held,false)
+    arena.held.body.enableCcd(false)
+    arena.held=null
+  }
   arena.indoors?.ride.reset()
   player.eye.copy(target.p)
   player.velocity.set(0,0,0)
   player.tether=null
   player.flying=target.mode==='air'
+  player.gliding=false
   player.grounded=!player.flying
   player.vanished=false
   player.arrival=1.5

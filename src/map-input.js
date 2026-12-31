@@ -40,6 +40,8 @@ export function listen(chart,canvas,$){
   }
   canvas.onpointermove=e=>{
     if(!fingers.has(e.pointerId)||!grab)return
+    // M closed the map in the middle of a drag, and the button came up over the city.
+    if(e.buttons===0)return canvas.onpointerup(e)
     const at=spot(e)
     fingers.set(e.pointerId,at)
     if(fingers.size===2){
