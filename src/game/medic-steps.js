@@ -1,0 +1,169 @@
+import {vec,quat,UP,clamp} from './common.js'
+import {MOOD,begin,interrupt} from './crowd-mood.js'
+import {treat} from './crew-duty.js'
+
+// How the two paramedics of an ambulance get about: the places around their
+// vehicle, the way from one to the next, its rear doors, and their bags.
+const {TREATING}=MOOD
+// Metres in the frame of the ambulance: x to its right, z to the rear.
+export const HALF=3.3,BEHIND=HALF+1.15
+export const WIDE=1.92 // how far a door opens
+const SWING=2.6,CARE=5.5,RUN=3.9
+// Whoever has got nowhere for so many seconds squeezes through for a while.
+const HELD=1.7,SQUEEZE=1.5
+const RIGHT=vec(1,0,0)
+const WALL={tower:true,ruin:true,ground:true}
+const spot=vec(),from=vec(),ahead=vec(),inverse=quat()
+export const sq=(x,z)=>x*x+z*z
+export const smooth=t=>t*t*(3-2*t)
+
+const goal=()=>({p:vec(),pace:0,near:.3,act:0,look:vec(),touch:false})
+export const near=(a,g,more=.12)=>sq(a.p.x-g.p.x,a.p.z-g.p.z)<(g.near+more)**2
+
+export class Team{
+  constructor(medics,u){
+    this.medics=medics
+    this.arena=medics.arena
+    this.u=u
+    this.lead=this.mate=null
+    this.leadGoal=goal()
+    this.mateGoal=goal()
+    this.guestGoal=goal()
+    this.result=0
+    this.bags=[]
+    this.open=false
+    this.angle=0
+    // Which way the vehicle points, level even if that is not.
+    this.frame=quat()
+  }
+  get crowd(){return this.arena.crowd}
+
+  face(){
+    const {x,y,z,w}=this.u.q
+    this.frame.setFromAxisAngle(UP,Math.atan2(2*(x*z+w*y),1-2*(x*x+y*y)))
+  }
+  at(x,z,out=spot){return out.set(x,0,z).applyQuaternion(this.frame).add(this.u.p)}
+  // `touch`: right up to it, without the distance that people keep from things.
+  go(g,p,pace,close,act=0,look=null,touch=false){
+    g.p.set(p.x,0,p.z)
+    g.pace=pace
+    g.near=close
+    g.act=act
+    g.touch=touch
+    if(look)g.look.set(look.x,.3,look.z)
+  }
+  stand(a,g){this.go(g,a.p,0,9)}
+  // A wall in between means a long way round the corner.
+  sees(p){
+    from.copy(this.lead.p).y+=1.1
+    ahead.set(p.x-from.x,p.y+.5-from.y,p.z-from.z)
+    const d=ahead.length()
+    if(d<1.5)return true
+    const hit=this.arena.physics?.ray?.(from,ahead.multiplyScalar(1/d),d-.7,this.u,true)
+    return !hit||!WALL[hit.obj?.kind]
+  }
+
+  // Called for each of them from the crowd, on every step.
+  steer(a,dt,wish){
+    if(a===this.lead&&a.partner&&this.job===this.tend&&!this.hiding){
+      const {p}=a.partner
+      this.result||=treat(this.crowd,a,dt,wish,CARE,RUN)
+      if(wish.lengthSq())this.walkTo(a,p,RUN,false,dt,wish)
+      return
+    }
+    const g=a===this.lead?this.leadGoal:a===this.mate?this.mateGoal:this.guestGoal
+    const d=Math.sqrt(sq(g.p.x-a.p.x,g.p.z-a.p.z))
+    if(d<=g.near){
+      wish.set(0,0,0)
+      a.stall=0
+      if(g.act&&a.act!==g.act)begin(a,g.act,1,g.look)
+      return
+    }
+    if(a.act)interrupt(a)
+    this.walkTo(a,g.p,Math.min(g.pace,.4+2.6*d),g.touch,dt,wish)
+  }
+  walkTo(a,p,pace,touch,dt,wish){
+    const {crowd}=this
+    this.around(a.p,p,wish).setLength(pace)
+    // With a goal they also find the way round cars, see crowd-avoid.js.
+    a.goal=p
+    if(sq(a.p.x-a.heldX,a.p.z-a.heldZ)>.36){
+      a.stall=0
+      a.heldX=a.p.x
+      a.heldZ=a.p.z
+    }else if((a.stall+=dt)>HELD){
+      a.stall=0
+      a.squeeze=crowd.time+SQUEEZE
+    }
+    if(!touch&&a.squeeze<=crowd.time)crowd.avoid(a,wish,false)
+    wish.clampLength(0,4)
+  }
+  // The straight way, or first to a corner of the ambulance if that is where
+  // the straight way leads through.
+  around(p,to,wish){
+    const {u,frame}=this
+    inverse.copy(frame).invert()
+    from.set(p.x-u.p.x,0,p.z-u.p.z).applyQuaternion(inverse)
+    ahead.set(to.x-u.p.x,0,to.z-u.p.z).applyQuaternion(inverse)
+    if(crosses(from,ahead)){
+      const side=Math.abs(from.x-1.95)+Math.abs(ahead.x-1.95)<Math.abs(from.x+1.95)+Math.abs(ahead.x+1.95)?1.95:-1.95
+      const end=Math.abs(from.x)<1.6?from.z:ahead.z
+      ahead.set(side,0,Math.sign(end||1)*(HALF+.7))
+    }
+    return wish.subVectors(ahead,from).applyQuaternion(frame).setY(0)
+  }
+  // In at a door, which takes a moment. True once they are inside.
+  climbIn(a,dt){
+    a.coverage=Math.max(0,a.coverage-dt*3.2)
+    if(a.coverage)return false
+    this.leaveStreet(a)
+    return true
+  }
+  // Out of the crowd and into the vehicle.
+  leaveStreet(a){
+    a.goal=null
+    const i=this.crowd.people.indexOf(a)
+    if(i>=0)this.crowd.remove(i)
+    const bag=this.bags.findIndex(b=>b.a===a)
+    if(bag>=0)this.medics.drop(this.bags.splice(bag,1)[0].bag)
+  }
+
+  swing(dt){
+    const want=this.open?WIDE:0
+    if(this.angle===want||!this.u.rear)return
+    this.angle+=clamp(want-this.angle,-SWING*dt,SWING*dt)
+    for(const door of this.u.rear)door.rotation.setFromAxisAngle(UP,door.side*this.angle)
+  }
+  // On the back while they walk, beside them on the ground while they kneel.
+  carryBags(dt){
+    for(const item of this.bags){
+      const {a,bag}=item,{face:f,p}=a,size=a.style.size
+      item.put=clamp(item.put+(a.act===TREATING&&a.speed<.5?4:-4)*dt,0,1)
+      const s=smooth(item.put)
+      // Its base lies against the back, and stands on the ground later on.
+      bag.p.set(p.x-f.x*.13*size,p.y+1.2*size,p.z-f.z*.13*size)
+      if(s)bag.p.lerp(spot.set(p.x-f.z*.52+f.x*.2,p.y,p.z+f.x*.52+f.z*.2),s)
+      bag.q.setFromAxisAngle(UP,Math.atan2(f.x,f.z)).multiply(inverse.setFromAxisAngle(RIGHT,(s-1)*Math.PI/2))
+    }
+  }
+}
+
+// Does the straight line between two places run through the vehicle? Every
+// pair of parallel sides leaves the stretch of it from `enters` to `exits`.
+let enters=0,exits=1
+function between(p,d,m){
+  if(Math.abs(d)<1e-6){
+    if(Math.abs(p)>=m)exits=-1
+    return
+  }
+  const u=(-m-p)/d,v=(m-p)/d
+  enters=Math.max(enters,Math.min(u,v))
+  exits=Math.min(exits,Math.max(u,v))
+}
+function crosses(a,b){
+  enters=0
+  exits=1
+  between(a.x,b.x-a.x,1.45)
+  between(a.z,b.z-a.z,HALF+.35)
+  return enters<exits
+}

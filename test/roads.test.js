@@ -94,21 +94,24 @@ test('the first patrol crosses a bridge and is there 20 seconds after its star a
   }
 })
 
-test('a unit before the gap in a bridge stops, turns round and comes over another one',t=>{
+test('a unit before the gap in a bridge turns back to its tunnel, and the next one takes another bridge',t=>{
   const {arena,player,r,step,cut}=city(t,-180,40)
   const u=r.deploy('patrol',r.lastKnown)
   assert.ok(u.p.x<-500)
   while(u.p.x<-540)step()
   const bridge=cut(1,330)
-  let turned=false,lowest=1
-  for(let i=0;i<75*60&&!u.stopped;i++){
+  let turned=false,last=u.p.clone()
+  for(let i=0;i<60*60&&r.units.includes(u);i++){
+    last.copy(u.p)
     step()
     turned||=u.reversing
-    lowest=Math.min(lowest,u.p.y)
-    assert.ok(!u.dislodged&&(u.p.z<30||u.p.x<-345||u.p.x>-EDGE-1))
+    assert.ok(!u.dislodged&&u.p.y>.5&&u.p.x<-345)
   }
-  assert.ok(!bridge.roadOpen&&turned&&lowest>.5)
-  assert.ok(u.stopped&&u.hp>0&&away(u.p,player.eye)<75)
+  assert.ok(!bridge.roadOpen&&turned&&inTunnel(last))
+  const next=r.deploy('patrol',r.lastKnown)
+  assert.ok(next?.route&&!(next.p.x<0))
+  for(let i=0;i<75*60&&!next.stopped;i++)step()
+  assert.ok(next.stopped&&next.hp>0&&away(next.p,player.eye)<75)
 })
 
 test('a unit on the panel that breaks goes down with it',t=>{
@@ -188,4 +191,35 @@ test('with both harbour roads cut the city lives with the cars it has',t=>{
     replaceLost(arena)
   }
   assert.equal(arena.cars.length,length)
+})
+
+test('units that a cut bridge stops give their place in the wave to one that comes over the water',t=>{
+  const {arena,r,step,cut}=city(t,6,96),units=[r.deploy('patrol',r.lastKnown)]
+  for(let i=0;i<45;i++)step()
+  units.push(r.deploy('truck',r.lastKnown))
+  while(units[0].p.x<-420&&Math.abs(units[0].p.x)>420)step()
+  for(const k of [1,3,0])cut(k,349)
+  const counts=()=>units.filter(u=>r.units.includes(u)&&!u.leaving&&u.hp>0&&Math.abs(u.p.x)>EDGE)
+  for(let i=0;i<30*60&&counts().length;i++)step()
+  assert.equal(counts().length,0)
+  const next=r.deploy('patrol',r.lastKnown)
+  assert.ok(next?.aboard)
+})
+
+test('a unit whose way home is cut parks and no longer counts',t=>{
+  const {arena,r,step,cut}=city(t,6,96),u=r.deploy('ambulance',r.lastKnown)
+  while(!u.stopped)step()
+  assert.ok(homeward(arena,u))
+  u.leaving=true
+  const {k}=u.route.decks.at(-1).bridge
+  while(Math.abs(k?u.p.x:u.p.z)<EDGE+20)step()
+  const place=u.p.clone()
+  for(const b of [k,0,1,3].filter((b,i,all)=>all.indexOf(b)===i))cut(b,349)
+  let last=u.p.clone()
+  for(let i=0;i<60*60&&r.units.includes(u);i++){
+    step()
+    assert.ok(!arena.objects.includes(u)||u.p.distanceTo(last)<2)
+    last=u.p.clone()
+  }
+  assert.ok(!r.units.includes(u)&&u.p.distanceTo(place)<120)
 })

@@ -4,7 +4,7 @@ import {buildUnit,updateUnit,rememberRotor,strikeRotor} from './fleet.js'
 import {bridgeShot} from './bridge-damage.js'
 import {shellStrike} from './autocannon.js'
 import {waterPoint} from './world.js'
-import {arrive,homeward,driveUnit,deflectUnit,streetAccess,streetTarget} from './dispatch.js'
+import {arrive,homeward,givenUp,driveUnit,deflectUnit,streetAccess,streetTarget} from './dispatch.js'
 import {destination,relocate} from './navigation.js'
 import {flightEnvelope,adjustOrbit,separationFloor} from './flight.js'
 import {fireReachable} from './fire-access.js'
@@ -70,8 +70,8 @@ const HEADSTART=14,AIR={helicopter:true,fighter:true}
 // A star does not fade while the first ones are on their way, for this long.
 const EXPECTED=75,WELCOME=11
 const coming=u=>u.route?.travel<u.route?.lead||!!u.aboard
-// Boxed in or cut off for so many seconds, a crew gives up and turns back.
-const GIVE_UP=20
+// So many times a crew that cannot get out of the city tries another way.
+const ATTEMPTS=3
 const spare=vec(),sight=vec(),observer=vec(),flightDir=vec(),closest=vec()
 const toward=vec(),turned=vec(),wanted=vec(),inverse=quat(),bank=new Euler(0,0,0,'YXZ'),attitude=quat()
 const vision={fighter:420,helicopter:207,tank:159,apc:129,truck:140,patrol:76}
@@ -763,6 +763,11 @@ export class Response {
     }
     const j=this.parked.indexOf(u)
     if(j>=0)this.parked.splice(j,1)
+    // Its wheels may still be on the ramp of the craft that brought it.
+    for(const {rolling} of this.arena.landings??[]){
+      const k=rolling.indexOf(u)
+      if(k>=0)rolling.splice(k,1)
+    }
   }
   damage(u,p,amount,dir=UP,contactImpulse=null){
     if(u===this.player.craft?.obj)return strikeCraft(this.arena,this.player,u.submerged?Infinity:amount,p,dir)
@@ -846,7 +851,11 @@ export class Response {
   // Back over the bridge. True at its far end, or when nobody can see it.
   driveHome(u,dt,t){
     driveUnit(this.arena,u,dt)
-    if(u.route?.waiting>GIVE_UP&&!homeward(this.arena,u,true))u.route=null
+    if(u.route&&givenUp(u.route)){
+      u.attempts=(u.attempts||0)+1
+      // Then it stays where it is, as an empty vehicle.
+      if(u.attempts>ATTEMPTS||!homeward(this.arena,u,true))u.route=null
+    }
     u.viewDistance=u.p.distanceTo(this.player.eye)
     updateUnit(u,dt,t,FORWARD)
     if(!u.route){
@@ -949,10 +958,10 @@ export class Response {
       const rescue=!!RESCUE[u.kind]
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
       const excess=!waves[this.level].includes(u.kind)
-      const lost=coming(u)&&u.route?.waiting>GIVE_UP
       const dismiss=u.care ? u.care.over : rescue ? t>this.alarm+11&&!coming(u)||u.age>33 :
         (excess&&u.age>6 || u.age>9&&far&&u.kind!=='helicopter')
-      const empty=crewLost(u)
+      // Cut off or boxed in on the way: it turns back, and another one is called.
+      const lost=!u.care&&coming(u)&&givenUp(u.route),empty=crewLost(u)
       if(empty||lost||dismiss&&(!this.level||this.hidden||u.p.distanceTo(this.player.eye)>67||u.age>45)){
         if(empty&&(u.kind==='patrol'||u.squad))this.reserve[u.kind]=t+period[u.kind]
         if(u.kind==='helicopter'){

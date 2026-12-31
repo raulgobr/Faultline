@@ -32,9 +32,15 @@ function outside(o,eye){
   gap.set(Math.max(0,Math.abs(gap.x)-o.s.x*.5),Math.max(0,Math.abs(gap.y)-o.s.y*.5-1.7),Math.max(0,Math.abs(gap.z)-o.s.z*.5))
   return gap.length()
 }
-const deserted=(arena,u)=>!!u.offDuty||u.crew?.length===2||!!arena.crowd?.deployed?.has(u)
+// Everybody who sat in it has got out. Paramedics come back to their ambulance, and
+// from then on it is theirs again.
+function deserted(arena,u){
+  if(u.care&&!u.care.done)return u.care.empty
+  return !!u.offDuty||u.crew?.length===2||!!arena.crowd?.deployed?.has(u)
+}
+// Not on the deck of a landing craft, which would go on moving it.
 function usable(arena,o){
-  if(!drives[o.kind]||!o.body||o.wrecked||o.submerged||o.fuse!=null||o===arena.held)return false
+  if(!drives[o.kind]||!o.body||o.aboard||o.wrecked||o.submerged||o.fuse!=null||o===arena.held)return false
   if(!o.vehicle)return o.hp>0&&deserted(arena,o)
   return o.damage<BROKEN
 }
@@ -75,9 +81,13 @@ function takeCar(arena,player,car){
   return {maxHp,hp:maxHp*Math.max(.05,1-car.damage/BROKEN),dents:car.damage,shut:side?arena.time+DOOR:0}
 }
 function takeUnit(arena,u){
+  if(!u.offDuty)arena.response?.report?.(0)
   arena.response?.surrender?.(u)
-  Object.assign(u,{military:true,offDuty:false,dislodged:true,stopped:false,reversing:false,route:null,crew:null,
-    fired:0,settle:0,settleAt:0})
+  // Its lights go on flashing. What has none is off duty, and a squad that fights on
+  // without its truck still counts, see soldiers.js.
+  Object.assign(u,{military:true,offDuty:!u.strobes?.length,dislodged:true,stopped:false,reversing:false,leaving:false,
+    route:null,crew:null,fired:0,settle:0,settleAt:0})
+  if(u.gate)u.gate.wanted=0
   u.v??=vec()
   arena.activate(u)
   const maxHp=HEALTH[u.kind]

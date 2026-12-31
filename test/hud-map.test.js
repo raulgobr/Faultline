@@ -23,12 +23,12 @@ function chart(t,more={}){
   const group=label=>[...page.getElementById('map-place').querySelectorAll('optgroup')].find(g=>g.label===label)
   return {page,arena,player,map,jumps,group,text:id=>page.getElementById(id).textContent}
 }
-// Keeps the colours and places of everything that is filled.
+// Keeps the colours, places and outlines of everything that is filled.
 function recorder(){
   const list=[],at=[0,0],saved=[]
   const c={fillStyle:'',save(){saved.push([...at])},restore(){[at[0],at[1]]=saved.pop()},
-    translate(x,y){at[0]+=x;at[1]+=y},fill(){list.push({tint:c.fillStyle,x:at[0],y:at[1]})},
-    fillRect(){list.push({tint:c.fillStyle,x:at[0],y:at[1]})}}
+    translate(x,y){at[0]+=x;at[1]+=y},fill(){list.push({tint:c.fillStyle,x:at[0],y:at[1],by:'path'})},
+    fillRect(){list.push({tint:c.fillStyle,x:at[0],y:at[1],by:'box'})}}
   for(const name of ['beginPath','moveTo','lineTo','closePath','arc','stroke','rotate','scale','quadraticCurveTo'])c[name]=()=>{}
   return {c,list,tints:()=>new Set(list.map(a=>a.tint))}
 }
@@ -122,6 +122,16 @@ test('an ambulance and a landing craft look different from everything that hunts
   assert.equal(draw(c=>landing(c,{...craft,gone:true},1)).list.length,0)
 })
 
+test('police and army can be told apart',()=>{
+  const outline=kind=>{
+    const r=recorder()
+    unit(r.c,{kind,hp:90,p:vec(),v:vec(1,0,0)},1)
+    return r.list.filter(a=>a.tint===color.enemy).map(a=>a.by).join()
+  }
+  assert.equal(outline('patrol'),'box')
+  for(const kind of ['tank','apc','truck'])assert.equal(outline(kind),'path',kind)
+})
+
 test('the cross of a broken bridge lies on its gap, an intact one has none',t=>{
   const {arena}=chart(t)
   for(const b of arena.bridges){
@@ -137,11 +147,11 @@ test('the cross of a broken bridge lies on its gap, an intact one has none',t=>{
 
 test('the legend draws every kind of mark with the code of the map',t=>{
   const {page}=chart(t),names=page.querySelectorAll('[data-mark]').map(el=>el.dataset.mark)
-  assert.deepEqual([...names].sort(),['ambulance','boat','bridge','crew','fire','force','petrol','ride','you'])
+  assert.deepEqual([...names].sort(),['ambulance','army','boat','bridge','crew','fire','petrol','police','ride','you'])
   for(const name of names){
     const r=recorder()
     legend(r.c,name)
     assert.ok(r.list.length>0,name)
   }
-  assert.ok(page.querySelector('.map-legend').textContent.replace(/\s+/g,' ').length<130)
+  assert.ok(page.querySelector('.map-legend').textContent.replace(/\s+/g,' ').length<140)
 })

@@ -1,4 +1,4 @@
-import {vec,clamp,MAT as M} from './common.js'
+import {vec,clamp,ID,MAT as M} from './common.js'
 import {updateUnit} from './fleet.js'
 import {SMOKE} from './effects-kinds.js'
 
@@ -73,6 +73,8 @@ function moveUnit(arena,u,dt,rest){
   u.speed=rest?0:Math.abs(tyres.speed)
   u.reversing=tyres.speed<0
   u.viewDistance=0
+  // The crew has left the rear doors open. They fall shut as it drives off.
+  if(u.rear)for(const {rotation} of u.rear)if(Math.abs(rotation.y)>.004)rotation.slerp(ID,1-Math.exp(-dt*5))
   updateUnit(u,dt,arena.time,null)
   tyres.lamps??=lampsOf(u)
   for(const {a,color} of tyres.lamps)a.color=tyres.braking&&!rest?STOP:color

@@ -16,8 +16,9 @@ import {ferryOver} from './landing-craft.js'
 // fast each kind takes a bend.
 const CALM=13,HASTE={patrol:31,ambulance:29,engine:25,truck:25,apc:26,tank:21}
 const GRIP={patrol:6.6,ambulance:5.6,tank:5}
-// Metres between two vehicles that wait in the tunnel, and places for them.
-const QUEUE=13,PLACES=5
+// Metres between two vehicles that wait in the tunnel, and places for them. No
+// car may be next to one.
+const QUEUE=13,PLACES=5,ALONGSIDE=8.5
 // Bends begin behind the stop lines, past the bumpers of whoever waits there.
 // To the right that leaves less room, even less into a lane.
 const RADIUS=10.6,RIGHT=9,INTO_LANE=7.6
@@ -34,8 +35,9 @@ function queueAt(arena,gate,u){
   const {x:fx,z:fz}=directions[gate.dir]
   for(let back=0;back<PLACES;back++){
     const x=gate.x-fx*back*QUEUE,z=gate.z-fz*back*QUEUE
-    const taken=arena.response?.units.some(a=>a!==u&&!a.aboard&&Math.hypot(a.p.x-x,a.p.z-z)<QUEUE-1)
-    if(!taken)return {x,z,fx,fz}
+    const close=(a,reach)=>Math.hypot(a.p.x-x,a.p.z-z)<reach
+    if(!arena.response?.units.some(a=>a!==u&&!a.aboard&&close(a,QUEUE-1))&&
+      !arena.cars.some(c=>close(c,ALONGSIDE)))return {x,z,fx,fz}
   }
   return null
 }
@@ -174,7 +176,8 @@ export function arrive(arena,u,target,sequence,fire=null,patient=false){
 
 // A way for a unit that is in the streets already, on along its own street or
 // back after a turn in three moves. Without a target it leads out of the city.
-function wayFrom(arena,u,target,onward){
+// `stuck` says that something right in front of it is in the way.
+function wayFrom(arena,u,target,onward,stuck){
   const {x:qx,y:qy,z:qz,w:qw}=u.q,fx=-2*(qx*qz+qw*qy),fz=2*(qx*qx+qy*qy)-1
   const {x,z}=u.p,dir=dirOf(fx,fz),f=directions[dir],ahead=edgeAt(x,z,dir)
   if(ahead<0||fx*f.x+fz*f.z<.97)return null
@@ -202,7 +205,7 @@ function wayFrom(arena,u,target,onward){
   }
   const way=new Way(x,z,f.x,f.z)
   if(!list.length)return null
-  if(edges[list[0]].dir!==dir)way.turnRound(way.asideOf(nodes[to].x,nodes[to].z)<0?-1:1,ABOUT)
+  if(edges[list[0]].dir!==dir)way.turnRound(way.asideOf(nodes[to].x,nodes[to].z)<0?-1:1,ABOUT,stuck)
   return pave(way,steps(list),tail)?{way,tail}:null
 }
 
@@ -221,7 +224,7 @@ export function seekAnotherWay(arena,u,target=u.route.target,stuck=true){
   const r=u.route
   target=streetTarget(target)
   lookAtStreets(arena,survey(arena).list,u)
-  const found=wayFrom(arena,u,target,!stuck||shutAhead(u))
+  const found=wayFrom(arena,u,target,!stuck||shutAhead(u),stuck)
   if(!found)return false
   const {travel}=r
   setOff(arena,u,found,target)
@@ -234,7 +237,7 @@ export function seekAnotherWay(arena,u,target=u.route.target,stuck=true){
 export function homeward(arena,u,stuck=false){
   if(!arena.bridges?.length)return false
   lookAtStreets(arena,survey(arena).list,u)
-  const found=wayFrom(arena,u,null,!stuck||shutAhead(u))
+  const found=wayFrom(arena,u,null,!stuck||shutAhead(u),stuck)
   if(!found)return false
   setOff(arena,u,found,u.p)
   return true
