@@ -4,6 +4,7 @@ import {TILE,tile,cell} from './crowd-grid.js'
 import {SIDE_CLEARANCE} from './crowd-traffic.js'
 import {insertFallen,avoidFallen,blocksWalker,clearFallen,fallenDepth} from './crowd-routing.js'
 import {climbFace,pushOutside} from './crowd-piles.js'
+import {holdInside} from './soldier-rooms.js'
 
 const sq=(x,z)=>x*x+z*z
 // Nothing fixed on a pavement reaches a walker from further away than this.
@@ -212,7 +213,9 @@ export function constrain(crowd,a){
   for(const b of block.towers){
     const dx=p.x-b.x,dz=p.z-b.z,rx=b.w*.5+.53,rz=b.d*.5+.53
     if(dx>=rx||dx<=-rx||dz>=rz||dz<=-rz)continue
-    if(!b.rows.length || p.y>b.top || b===a.indoor)continue
+    if(!b.rows.length || p.y>b.top)continue
+    if(b===a.soldier?.inside){holdInside(a,b);continue}
+    if(b===a.indoor)continue
     pushOutside(a,b.x,b.z,rx,rz)
     // Nobody fits between the wall and a wreck. They stop, and turn back.
     if(wreck&&fallenDepth(wreck,p)>PINCHED)a.v.set(0,0,0)

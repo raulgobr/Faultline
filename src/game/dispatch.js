@@ -422,8 +422,9 @@ export function driveUnit(arena,u,dt) {
     u.reversing=underway&&reversing(r)
   }
   r.waiting=u.speed<.1?r.waiting+dt:0
-  // Past a car that cannot give more room a driver takes it by centimetres.
-  if(underway&&r.waiting>.5&&r.block&&flows(r.block))r.tight=r.travel+2*r.half+8
+  // Past a car or a wreck that cannot give more room a driver takes it by
+  // centimetres.
+  if(underway&&r.waiting>.5&&r.block&&(flows(r.block)||r.block.a.vehicle&&!r.block.moving))r.tight=r.travel+2*r.half+8
   if(r.skid){
     // A wreck against the chassis can keep it from ever straightening out.
     // The crew then gets out where it stands.

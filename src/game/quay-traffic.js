@@ -112,30 +112,58 @@ export function sideTraffic(city,cars,spawn){
 
 // Keep the initial convoy stagger while the route is clear. Once a lane
 // is obstructed the two tracks can pass each other, invalidating the
-// original ordering. Order the merge by distance to the hairpin instead.
-function leader(car){
+// original ordering. Then a driver minds two cars: the next one on his own
+// track, and the next one of the other lane where the tracks are one. The
+// car beside him must not hide the one right ahead of him.
+const ahead={own:null,other:null}
+const metresTo=(car,other)=>{
+  const d=other.course-car.course
+  return d<0||d===0&&other.quayIndex<car.quayIndex?d+length:d
+}
+function lookAhead(car){
   const loop=car.quay,fleet=loop.cars
-  if(loop.passing){
-    const here=car.course%leg
-    let best=length,lead
-    for(const other of fleet){
-      if(other===car||other.active||!other.body)continue
-      let ahead=other.course-car.course
-      if(ahead<0||ahead===0&&other.quayIndex<car.quayIndex)ahead+=length
-      if(ahead>=best)continue
-      // After a turn keep the shared queue until the tracks separate.
-      // Before a turn reserve braking room upstream of the taper.
-      if(other.quayLane!==car.quayLane&&here>taper&&here<span-taper-24&&
-        here+ahead<span-taper)continue
-      best=ahead
-      lead=other
+  ahead.own=ahead.other=null
+  if(!loop.passing){
+    for(let i=1;i<fleet.length&&!ahead.own;i++){
+      const other=fleet[(car.quayIndex+i)%fleet.length]
+      if(!other.active&&other.body)ahead.own=other
     }
-    return lead
+    return
   }
-  for(let i=1;i<fleet.length;i++){
-    const other=fleet[(car.quayIndex+i)%fleet.length]
-    if(!other.active&&other.body)return other
+  const here=car.course%leg
+  let own=length,beside=length
+  for(const other of fleet){
+    if(other===car||other.active||!other.body)continue
+    const d=metresTo(car,other)
+    if(other.quayLane===car.quayLane){
+      if(d<own){
+        own=d
+        ahead.own=other
+      }
+      continue
+    }
+    // After a turn keep the shared queue until the tracks separate.
+    // Before a turn reserve braking room upstream of the taper.
+    if(d>=beside||here<span-taper-24&&here+d-other.s.z*.5>taper&&here+d<span-taper)continue
+    beside=d
+    ahead.other=other
   }
+}
+// How fast may this car go behind that one? Notes it when they touch.
+function behind(car,other,look){
+  const v=car.velocity,lead=other.velocity,closing=v-lead,half=car.s.z*.5
+  let gap=(other.course-car.course+length)%length-half-other.s.z*.5
+  if(car.quay.passing&&other.quayLane!==car.quayLane&&sample.approach>taper&&car.course%leg>taper){
+    // Cars still abreast can yield at the merge. A negative longitudinal
+    // gap there does not mean the two bodies have already collided.
+    gap=Math.max(gap,sample.approach-taper-half)
+  }
+  if(closing>.25&&gap<.15+closing*look){
+    car.queueContact=other
+    return 0
+  }
+  const room=Math.max(0,gap-1.94+lead*lead/(2*braking)),reaction=braking*.54
+  return Math.sqrt(2*braking*room+reaction*reaction)-reaction
 }
 
 function blocked(loop,o,width,hazards){
@@ -208,23 +236,14 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   if(car.bridge.revision&&!place(car,sample))return true
   const obstacle=freeRoad(car,hazards)
   if(car.bridge.revision||obstacle<Infinity)car.quay.passing=true
-  const v=car.velocity,ahead=leader(car)
+  const v=car.velocity
   let speed=Math.min(car.speed*(time<car.panicUntil?1.27:1),approachSpeed(sample.approach))
-  if(ahead){
-    let gap=(ahead.course-car.course+length)%length-(car.s.z+ahead.s.z)*.5
-    if(car.quay.passing&&ahead.quayLane!==car.quayLane&&sample.approach>taper){
-      // Cars still abreast can yield at the merge. A negative longitudinal
-      // gap there does not mean the two bodies have already collided.
-      gap=Math.max(gap,sample.approach-taper-car.s.z*.5)
-    }
-    const lead=ahead.velocity,closing=v-lead
-    if(closing>.25&&gap<.15+closing*look){
-      car.queueContact=ahead
-      return true
-    }
-    const room=Math.max(0,gap-1.94+lead*lead/(2*braking)),reaction=braking*.54
-    speed=Math.min(speed,Math.sqrt(2*braking*room+reaction*reaction)-reaction)
-  }
+  lookAhead(car)
+  const {own,other}=ahead
+  ahead.own=ahead.other=null
+  if(own)speed=Math.min(speed,behind(car,own,look))
+  if(other)speed=Math.min(speed,behind(car,other,look))
+  if(car.queueContact)return true
   if(obstacle<.2+v*look&&v>1.5)return true
   const space=Math.min(obstacle-1.5,sirens?turnRoom(car,sirens):Infinity,crossingRoom(car,grid?.hitBins,sample.fx,sample.fz,braking,look),
     playerRoom(grid?.player,car,sample.fx,sample.fz))

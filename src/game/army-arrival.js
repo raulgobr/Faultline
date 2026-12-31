@@ -1,5 +1,6 @@
 import {vec} from './common.js'
 import {pavement} from './crowd-routing.js'
+import {onLand} from './world.js'
 import {Army,MOST,SQUAD} from './soldiers.js'
 import {LEDGE,gateOpen,openGate,standUp} from './army-truck.js'
 
@@ -41,13 +42,15 @@ function jump(crowd,unit,squad){
   return null
 }
 
-// Traffic, wrecks or the truck in front may keep it from its place.
+// Can the crew of this unit get out here? Traffic, wrecks or the truck in front
+// may keep a squad from its place, and then it walks. Nobody gets off on the
+// deck of a landing craft, and a bridge has no pavement for people.
 export function halted(crowd,unit){
-  const {squad}=unit,{lastKnown}=crowd.arena.response
-  if(unit.stopped)return true
-  if(!squad)return false
-  if(!(unit.speed<.3)||Math.hypot(unit.p.x-lastKnown.x,unit.p.z-lastKnown.z)>WALK)squad.rolling=crowd.time
-  return crowd.time-squad.rolling>PATIENCE
+  const {squad,p}=unit,{lastKnown}=crowd.arena.response
+  const ashore=!unit.aboard&&(!squad||onLand(p.x,p.z,3))
+  if(squad&&(!ashore||!(unit.speed<.3)||Math.hypot(p.x-lastKnown.x,p.z-lastKnown.z)>WALK))squad.rolling=crowd.time
+  if(!ashore)return false
+  return unit.stopped||!!squad&&crowd.time-squad.rolling>PATIENCE
 }
 
 // Returns true once the bed is empty. The tailgate comes down first.

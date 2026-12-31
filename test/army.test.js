@@ -122,3 +122,22 @@ test('ARMY-09 below five stars the soldiers withdraw and put nobody in their pla
   assert.ok(men.every(a=>!a.soldier&&!a.crouch&&!a.prone&&!a.lean))
   assert.ok(!c.army.squads.length)
 })
+
+test('ARMY-10 a squad stays in its truck on the deck of a landing craft and on a bridge',t=>{
+  const s=armyScene(t),{r,run}=s,u=s.truck(1.9,-70)
+  u.aboard={}
+  run(8)
+  assert.equal(s.army.men.length,0)
+  // Ashore it stands still for a moment before it drives on. That is no jam.
+  u.aboard=null
+  u.stopped=false
+  u.route=null
+  run(3)
+  assert.equal(s.army.men.length,0)
+  run(3)
+  assert.ok(s.army.men.length>0)
+  const b=s.truck(400,-56)
+  r.lastKnown.set(380,1.67,-56)
+  run(6)
+  assert.equal(b.squad.aboard,8)
+})
