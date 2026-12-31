@@ -28,7 +28,7 @@ def lie(ground, p, least, most):
     return p - normal * np.maximum(0, gap - np.maximum(most, least))[:, None]
 
 
-def folded(tailor, name, turn, *, stand, leaf, out, foot=None, spread=.016, over=.006, tips=0., finish=COAT, cell=None, detail=1.4):
+def folded(tailor, name, turn, *, stand, leaf, out, foot=None, spread=.016, over=.006, tips=0., finish=COAT, cell=None, detail=2.2):
     """A collar that folds over: a band around the neck and a leaf outside of it.
     stand: height of the fold, leaf: length of the outer part, out and foot:
     distance from the neck at the fold and where the band is sewn on, tips: how
@@ -75,9 +75,12 @@ def lapels(tailor, bottom, *, half=.062, width=.074, notch=.80, top=1.462, cell,
         grid = np.stack(rows)
         out.append(spot(sheet(f'{name}{side}.{side}', grid, tailor.follow(grid), flip=sign < 0, cell=cell, finish=finish, detail=1.7)))
     turn, front = _turns(np.arctan2(half, .066), 33)
-    out.append(folded(tailor, name + 'collar', turn, stand=.030 - .004 * np.sin(np.pi * front), leaf=.043 + .008 * ramp(front, .5, .8), out=.020, foot=.028, spread=.017, over=.007, cell=cell, finish=finish, detail=1.6,
-                      tips=np.sign(np.pi - turn) * .22 * ramp(front, .60, .74)))
-    return out
+    collar = folded(tailor, name + 'collar', turn, stand=.030 - .004 * np.sin(np.pi * front), leaf=.043 + .008 * ramp(front, .5, .8), out=.020, foot=.028, spread=.017, over=.007, cell=cell, finish=finish,
+                    detail=2., tips=np.sign(np.pi - turn) * .22 * ramp(front, .60, .74))
+    # Its ends lie on the shirt, which must not come through them.
+    k = np.resize(ramp(front, .50, .66), len(collar.points))[:, None]
+    collar.points = collar.points + (tailor.shape.push(collar.points, .004) - collar.points) * k
+    return out + [collar]
 
 
 def shirt_front(tailor, bottom, *, half=.078, cell=None, finish=AS_PAINTED, ease=.004, wide=.074):
@@ -151,22 +154,17 @@ def strings(tailor, *, cell=None, length=.15):
     return out
 
 
-def belt(tailor, *, y=1.0, high=.036, thick=.006, cell=None, finish=GEAR, name='belt', buckle='metal', tilt=0.):
-    """A ring around the waist, stiff enough to bridge the hollows."""
+def belt(tailor, *, y=1.0, high=.036, thick=.0035, cell=None, finish=GEAR, name='belt', buckle='metal'):
+    """A ring around the waist, close on the clothes."""
     a = np.arange(48) / 48 * 2 * np.pi
     way = np.stack([np.sin(a), 0 * a, np.cos(a)], -1)
     rows = []
     for dy, lift in ((high / 2, -.002), (high / 2, thick), (-high / 2, thick), (-high / 2, -.002)):
-        q = np.stack([0 * a, np.full(len(a), y + dy) + tilt * way[:, 2], 0 * a], -1)
-        rows.append(tailor.solid.cast(q + way * .30, -way, 0) + way * lift)
+        r = tailor.girdle(y + dy * .6, len(a))
+        rows.append(way * (r + lift)[:, None] + [0, y + dy, 0])
     grid = np.stack(rows)
-    r = np.linalg.norm(grid[..., [0, 2]], axis=-1)
-    near = np.median([np.roll(r, k, 1) for k in range(-4, 5)], axis=0)
-    hull = np.clip(np.maximum(r, (np.roll(r, 3, 1) + np.roll(r, -3, 1)) / 2), near - .01, near + .01)
-    grid[..., 0] *= hull / r
-    grid[..., 2] *= hull / r
     w = np.tile(_one(0) * .75 + _one(1) * .25, (grid.shape[0] * grid.shape[1], 1))
-    out = [spot(sheet(name, grid, w, closed=True, cell=cell or PLAIN['black'], finish=finish, detail=1.))]
+    out = [spot(sheet(name, grid, w, closed=True, cell=cell or PLAIN['black'], finish=finish, detail=1.8))]
     if buckle:
         front = grid[1:3, 0].mean(0)
         out.append(block('buckle', front + [0, 0, .001], np.eye(3), [.020, high * .56, .004], w[0], edge=.002, cell=PLAIN[buckle], finish=GEAR, levels=(0, 1)))

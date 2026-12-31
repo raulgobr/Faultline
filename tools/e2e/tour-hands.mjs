@@ -1,7 +1,7 @@
 // The tour plays with the same keys and mouse as the pilot of the play test. It
 // knows exactly where the player stands and looks, so it can hit a person at
 // ten metres, follow a staircase and keep a tank on the road.
-import {Pilot,heading} from './pilot.mjs'
+import {Pilot,heading,upright} from './pilot.mjs'
 import {cityClock,clockIn} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
@@ -26,11 +26,14 @@ export class Hands extends Pilot{
     }),count)
   }
 
+  // The game stops the view just short of straight down. There the heading
+  // hardly matters any more, and one step to the side turns it right round.
   async face(yaw,pitch,ms=120){
+    const slope=Math.max(-upright,Math.min(upright,pitch))
     for(let round=0;round<9;round++){
       const now=await this.state()
-      const errors=[wrap(yaw-now.yaw),pitch-now.pitch]
-      if(Math.max(...errors.map(Math.abs))<aligned)return now
+      const errors=[wrap(yaw-now.yaw),slope-now.pitch]
+      if(Math.abs(errors[0])*Math.cos(now.pitch)<aligned&&Math.abs(errors[1])<aligned)return now
       await this.turn(...errors,round?0:ms)
       await this.frame()
     }
@@ -79,7 +82,9 @@ export class Hands extends Pilot{
     let best=Infinity,state=await this.state(),arrived=false,at=await ask(),movedAt=state.time
     const over=cityClock(state.time,seconds)
     const way=()=>heading({x:state.eye[0],y:0,z:state.eye[2]},[at[0],0,at[2]]).yaw
-    if(at&&flat(state.eye,at)>near)await this.face(way(),pitch,90)
+    // Even two frames of a sprint are half a metre too far.
+    if(at&&flat(state.eye,at)<=near)return {state,arrived:true,left:flat(state.eye,at)}
+    if(at)await this.face(way(),pitch,90)
     for(const code of keys)await this.driver.keyDown(code)
     try{
       while(at&&!over(state.time)){

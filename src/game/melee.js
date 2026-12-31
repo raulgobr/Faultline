@@ -24,7 +24,8 @@ export function bladeRay(arena,eye,dir,range,solid=undefined){
   if(solid===undefined)solid=arena.physics.ray(eye,dir,range,null,true)
   const blocked=solid&&solid.dist<=range
   const person=arena.crowd?.personRay?.(eye,dir,blocked?solid.dist:range)
-  if(person&&person.dist<=(blocked?solid.dist:range))return person
+  // Somebody on a chair is not safe behind its back.
+  if(person&&person.dist<=(blocked&&!person.tenant?solid.dist:range))return person
   return blocked?solid:null
 }
 
@@ -81,6 +82,9 @@ function cast(arena,m,eye,dir,range,yaw,pitch){
     return true
   }
   if(!hit)return false
+  // In a room there is always a wall or a screen at the edge of a stroke. What
+  // the blade only brushes does not save somebody straight ahead.
+  if(!hit.person&&bladeRay(arena,eye,dir,range)?.person)return false
   if(m.kind==='katana'&&(hit.bodyPart==='arm'||hit.bodyPart==='leg')){
     m.graze??={hit,dir:swingAxis.clone()}
     return false

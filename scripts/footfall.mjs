@@ -28,7 +28,8 @@ a.detail=2
 a.fx=fx
 const crowd=a.crowd=new Crowd(a)
 a.response=new Response(a,p)
-const people=crowd.people.map(person=>({person,start:person.p.clone(),last:person.p.clone(),travel:0,max:0}))
+// Those who serve or wait at the petrol stations stay where they are.
+const people=crowd.people.filter(person=>person.from).map(person=>({person,start:person.p.clone(),last:person.p.clone(),travel:0,max:0}))
 const v=p.view({quality:'high',fov:72})
 v.aspect=16/9
 const central=people.filter(o=>!o.person.from.block.north).length
@@ -132,9 +133,9 @@ try{
   assert.equal(report.central,160*5,'exactly five times the original central street population')
   assert.equal(report.northbank,240,'additional pedestrians in Northbank')
   assert.equal(report.promenade,24,'both quays have pedestrians')
-  assert.equal(traffic.total,882)
+  assert.equal(traffic.total,888,'six of them stand at the pumps')
   assert.equal(traffic.capable,702)
-  assert.equal(traffic.parked,180)
+  assert.equal(traffic.parked,186)
   assert.equal(traffic.rollingAny,traffic.capable,'every original driver entered motion')
   assert.ok(Number.isFinite(traffic.averageDistanceM)&&traffic.averageDistanceM>0)
   for(const sample of traffic.samples){

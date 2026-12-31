@@ -10,7 +10,7 @@ from anatomy import ramp
 from bake import raster
 
 FINE = 3
-IRIS = ((.19, .11, .06), (.21, .29, .39), (.21, .25, .16), (.28, .31, .33))
+IRIS = ((.135, .080, .048), (.140, .175, .215), (.140, .152, .105), (.160, .175, .185))
 # Right half of the mouth: height of the line between the lips, of the upper
 # edge of the upper lip and of the lower edge of the lower one.
 MOUTH_X = (0, .005, .010, .016, .021, .0245)
@@ -118,8 +118,8 @@ class Face:
         fine /= fine.std()
         self.k *= (1 + .018 * mottled * [.5, 1.2, 1.1][0] + .016 * fine)[..., None]
         self.k[..., 1:] *= (1 - .016 * np.clip(mottled, -1, 2) * p)[..., None]
-        self.times(self.spot(.041, 1.606, .019, .016) * p, (1.05, .86, .85))
-        self.times(self.spot(0, 1.601, .015, .012, .12) * p, (1.05, .84, .83))
+        self.times(self.spot(.041, 1.606, .019, .016) * p, (1.03, .91, .90))
+        self.times(self.spot(0, 1.601, .015, .012, .12) * p, (1.03, .90, .89))
         self.times(self.spot(0, 1.538, .016, .011) * p, (1.02, .92, .91))
         ear = ramp(g.turn, 1.35, 1.5) * ramp(g.turn, 2.1, 1.9) * ramp(np.abs(g.y - 1.62), .045, .03)
         self.times(ear * p, (1.05, .84, .82))
@@ -148,7 +148,7 @@ class Face:
         """For the far levels, whose faces have no eyes of their own."""
         g, person = self.g, self.person
         r = np.hypot(g.a - .0312, g.y - 1.6368)
-        white = np.array([.74, .71, .68]) * (1 - .45 * ramp(g.lid * g.over, .004, 0) * g.over)[..., None]
+        white = np.array([.68, .645, .615]) * (1 - .45 * ramp(g.lid * g.over, .004, 0) * g.over)[..., None]
         ball = np.where((r < .0061)[..., None], np.array(IRIS[person['eyes']]) * .85, white)
         ball = np.where((r < .0028)[..., None], .03, ball)
         inside = ramp(g.eye, .3, .7)[..., None]

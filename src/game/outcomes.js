@@ -1,12 +1,14 @@
 import {clamp} from './common.js'
 import {wound} from './blood.js'
 import {severity,collapse,drip} from './wounded.js'
+import {embody} from './tenant-hit.js'
 export {rescue} from './wounded.js'
 
 // Contact geometry comes from the registered pose. These are game responses
 // on the simulation clock, shared by close and distant actors. Effects, LOD
 // and the articulated fall pool never decide whether someone survives.
 export function resolveContact(crowd,hit,direction,power,weapon,variant){
+  if(hit.tenant)hit.person=embody(crowd,hit.tenant)
   const {person:a,p,bodyPart}=hit
   if(!a||a.dead)return false
   // A shell can leave a hit in the body that is survived (`spared`), one that

@@ -25,7 +25,8 @@ import {deploy,nozzle,firefight,respond} from './crowd-crews.js'
 import {MOOD,traitOf,readMood,hesitate,trip,rise,limp,forget} from './crowd-mood.js'
 import {Danger} from './crowd-danger.js'
 import {SmokeSight} from './smoke-sight.js'
-import {RING,nearMiss} from './crowd-blast.js'
+import {RING,nearMiss,insideBlast} from './crowd-blast.js'
+import {tenantRay} from './tenant-hit.js'
 import {inView} from './spawn-sight.js'
 import {refuelling} from './petrol.js'
 
@@ -244,7 +245,10 @@ export class CrowdSim{
       if(tx<tz){enter=tx;tx+=dx;x+=sx}
       else{enter=tz;tz+=dz;z+=sz}
     }
-    return person?{person,bodyPart,p:origin.clone().addScaledVector(dir,limit),dist:limit}:null
+    // Residents of open storeys only become people when something hits them.
+    const other=tenantRay(this,origin,dir,person?limit-.5:limit)
+    if(other){person=other.tenant.pose;limit=other.dist;bodyPart=other.bodyPart}
+    return person?{person,tenant:other?.tenant??null,bodyPart,p:origin.clone().addScaledVector(dir,limit),dist:limit}:null
   }
   // A visitor may take the person it was given out of the grid. Walk each
   // bin backwards, since the last entry fills the gap that this leaves.
@@ -335,6 +339,7 @@ export class CrowdSim{
       if(dist>=radius)nearMiss(this,a,p,towardBlast.negate(),(dist-radius)/(reach-radius))
       else if(this.kill(a,towardBlast.negate(),strength*(1-.64*dist/radius),{weapon:'blast',variant:null,bodyPart:null,point:null}))count++
     })
+    if(firstResidentID===null)count+=insideBlast(this,p,radius,strength,source)
     return count
   }
 

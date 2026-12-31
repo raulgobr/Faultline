@@ -21,7 +21,7 @@ export const cutWall=(param,thinX)=>param%1048576+1048576*(thinX?1:2)
 
 // The same part without power. Lamps and screens go dark, the rest stays as
 // it is.
-const POWERED=new Set(['globe','pendant','tableLamp','floorLamp','workset'])
+const POWERED=new Set(['globe','pendant','tableLamp','floorLamp','workset','espresso'])
 export function dead({mat,shape,param}){
   const kind=param%64,variant=Math.floor(param/64)
   if(mat!==MAT.ROOM)return param

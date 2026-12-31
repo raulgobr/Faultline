@@ -15,7 +15,9 @@ const LOOKS=4
 const SEEN=70
 const WALL=3.4
 const lift=.008
-const across=vec(),along=vec(),at=vec(),behind=vec(),flat=vec(),size=vec(1,1,1)
+// Looks with which a splash finds the edge of its wall, in each direction.
+const EDGE=4
+const across=vec(),along=vec(),at=vec(),behind=vec(),flat=vec(),size=vec(1,1,1),beside=vec(),spot=vec()
 const AHEAD=vec(0,0,1)
 const chance=(a,b)=>{const x=Math.sin(a*12.9898+b*78.233)*43758.5453;return x-Math.floor(x)}
 
@@ -83,12 +85,32 @@ export class Blood{
     const hit=arena.physics?.ray?.(at.copy(p).addScaledVector(behind,.3),behind,WALL,null,false,true)
     if(hit?.normal&&Math.abs(hit.normal.y)<.6&&!hit.obj?.vehicle){
       const near=1-hit.dist/WALL,d=(.42+.75*near*much)*(.8+.4*r)
-      this.add(SPLASH,hit.p,hit.normal,UP,d,d*1.25,0,hit.tile??null)
+      this.splash(hit,d)
       return
     }
     // Drops fly on and come down one or two metres further on.
     const reach=.7+much*(.5+r*.7),d=.45+.35*much
     this.ground(SPOTS,a,p.x+behind.x*reach,p.y,p.z+behind.z*reach,behind.x,behind.z,d*.8,d*(1.15+.5*much))
+  }
+  // On a pillar, beside a door or on a low wall a stain ends with the wall.
+  splash({p,normal,tile},d){
+    beside.crossVectors(UP,normal).normalize()
+    const right=this.wall(p,normal,beside,d*.5),left=this.wall(p,normal,beside.negate(),d*.5),top=this.wall(p,normal,UP,d*.625)
+    const w=Math.max(.14,left+right),l=Math.min(d*.625+top,w*2)
+    // `beside` points to the left now.
+    spot.copy(p).addScaledVector(beside,(left-right)*.5).addScaledVector(UP,Math.min(0,top-l*.5))
+    this.add(SPLASH,spot,normal,UP,w,l,0,tile??null)
+  }
+  // How far the wall goes on from a point, up to `far` metres.
+  wall(p,normal,way,far){
+    const {physics}=this.crowd.arena
+    let reach=0
+    for(let k=1;k<=EDGE;k++){
+      at.copy(p).addScaledVector(way,far*k/EDGE).addScaledVector(normal,.12)
+      if(!physics.ray(at,behind.copy(normal).negate(),.3,null,false,true))break
+      reach=far*k/EDGE
+    }
+    return reach
   }
   // A body that lies still bleeds into a pool under its wound.
   pool(a,share=1){
@@ -156,6 +178,9 @@ export function wound(crowd,a,p,part,r=.05){
   const {size}=a.style,list=a.wounds??=[]
   inverse.setFromUnitVectors(AHEAD,flat.copy(a.face).setY(0).normalize()).conjugate()
   local.subVectors(p,a.p).applyQuaternion(inverse).multiplyScalar(1/size)
+  // Somebody on a chair, or down behind it, is not as high as a standing one.
+  const low=a.tenant&&!a.ragdoll&&part!=='leg'?a.tenant.pose:null
+  if(low)local.y+=.4*low.seated+.43*low.figure.brace
   const side=local.x>0,y=local.y
   let bone
   if(part==='head')bone=y>1.52?4:3

@@ -10,6 +10,7 @@ import {flights,lastLanding,stairLamps,stairLights,openLeaf} from './stairs.js'
 import {openTower,closeTower,gatesOf,drawLeaves,lastFlight} from './openings.js'
 import {bayAt,breaks,intact,mark,WALLS,GOODS,LOOSE,ALL} from './indoor-pieces.js'
 import {loosen,strikeInside,takeInside,blastInside} from './indoor-damage.js'
+import {breakAway} from './crowd-blast.js'
 
 const DOORSTEP=12, BRUSH=3, LEAVE=40  // metres: to a door, to a wall, and away
 const SEEN=150, KEPT=5                // a hole shows the rooms behind it from afar: metres, storeys
@@ -249,6 +250,7 @@ export class Indoors{
     s.lamps=s.made.lamps.filter(lamp=>this.holds(s,bayAt(s.b,lamp.p)))
     s.version++
     this.arena.storeys=[...this.storeys]
+    if(s.tenants)breakAway(this.arena.crowd,s)
   }
   // Light furniture of a bay that has just broken tumbles out of it.
   shed(s){
