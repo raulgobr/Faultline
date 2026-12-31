@@ -7,6 +7,7 @@ import { bridgeShot } from './bridge-damage.js'
 import { boatShot } from './boat-damage.js'
 import { dispersion, markStrike } from './sighting.js'
 import { intercept } from './missiles.js'
+import { gravity } from './gravity.js'
 
 const slot=4
 const flightSpeed=371
@@ -26,7 +27,7 @@ export function fireRound(arena,origin,dir){
   const spread=dispersion(arena)
   const v=dir.clone().add(arena.scatter(spread)).normalize().multiplyScalar(flightSpeed)
   arena.projectiles.push({kind:'auto',p:origin.clone(),v,life:1.26})
-  arena.heat=Math.min(1,arena.heat+.0335)
+  arena.heat=Math.min(1,arena.heat+.0335*(arena.perks?.heat??1))
   arena.lastRound=arena.time
   if(arena.heat===1)arena.overheat=2.12
   arena.cooldowns[slot]=arena.overheat||TOOLS[slot].cooldown
@@ -103,6 +104,7 @@ function strike(arena,hit,dir,light=false){
   if(obj.kind==='ground'||obj.kind==='ruin')return
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'round',dir)
   if(obj.kind==='boat')return boatShot(arena,hit,'round',dir)
+  if(obj.kind==='structure')return arena.structures?.shot(hit,'round',dir,share)
   if(obj.kind==='tower')bore(arena,hit,dir,share)
   else if(obj.military){
     arena.response?.damage(obj,p,45*(light&&ARMOUR[obj.kind]||share),dir)
@@ -127,7 +129,7 @@ function strike(arena,hit,dir,light=false){
 }
 
 export function advanceRound(arena,shot,dt){
-  shot.v.y-=9.81*dt
+  shot.v.y-=gravity*dt
   const dir=shot.v.clone().normalize()
   // Swept segment catches thin columns between two consecutive solver steps.
   const reach=shot.v.length()*dt+.005

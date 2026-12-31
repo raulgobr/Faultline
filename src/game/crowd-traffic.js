@@ -1,5 +1,5 @@
 import {PITCH} from './common.js'
-import {TileGrid} from './crowd-grid.js'
+import {TileGrid,tileKey} from './crowd-grid.js'
 import {UNIFORMED} from './crowd-person.js'
 
 // A walker reacts to traffic up to a second ahead of its bumper, but only
@@ -62,15 +62,15 @@ export class RoadView{
   }
   assign(i,x0,x1,z0,z1){
     const {spans,cells}=this,k=i*4
-    for(let x=spans[k];x<=spans[k+1];x++)for(let z=spans[k+2];z<=spans[k+3];z++)cells.delete(x*128+z,i)
-    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)cells.add(x*128+z,i)
+    for(let x=spans[k];x<=spans[k+1];x++)for(let z=spans[k+2];z<=spans[k+3];z++)cells.delete(tileKey(x,z),i)
+    for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)cells.add(tileKey(x,z),i)
     spans[k]=x0
     spans[k+1]=x1
     spans[k+2]=z0
     spans[k+3]=z1
   }
   // Slots of the vehicles on this block, for use with noticed().
-  around(p){return this.cells.get(cellOf(p.x)*128+cellOf(p.z))}
+  around(p){return this.cells.get(tileKey(cellOf(p.x),cellOf(p.z)))}
   noticed(i,p){
     const {boxes}=this,k=i*4
     const dx=p.x-boxes[k],rx=boxes[k+2]

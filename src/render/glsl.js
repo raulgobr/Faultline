@@ -26,14 +26,17 @@ layout(std140) uniform Frame{
   vec3 rightDir; float tanX;    // camera axes and tangents of the half angles
   vec3 upDir; float tanY;
   float quality, slow, frameIndex, cameraCut; // quality 0 low, 1 medium, 2 high
+  vec4 hour;                    // night, thunderstorm, lightning right now, share of the city with power
+  uvec4 powerBits[32];          // blocks with power, see power-bits.js
 };
 `
 
 export const lightBlock=`
 layout(std140) uniform Lights{
   vec4 lightPlace[32]; // position, radius of influence in metres
-  vec4 lightPower[32]; // colour times intensity: radiance on a white wall 1 m away
-  ivec4 lightCount;    // x = number of lights, y = 1 when light 0 has a shadow map
+  vec4 lightPower[32]; // colour times intensity: radiance on a white wall 1 m away. a = how far the air shows it
+  ivec4 lightCount;    // number of lights, 1 when light 0 has a shadow map, the first beam, number of beams
+  vec4 lightBeam[32];  // way of a beam and the cosine of its half angle, below -1 for a bulb
 };
 `
 

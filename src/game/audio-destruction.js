@@ -16,6 +16,7 @@ import {limit,random} from './audio-space.js'
 //   feed     kilojoules that feed it in any case
 //   favour   how far and how long the world steps back for it, see audio-mix.js
 //   near     says at which size it counts as a sound beside the ear
+//   prompt   whoever sends it has waited until its sound has arrived
 
 // A meteor's crater radius is twice that of a rocket. The pressure pulse of
 // a larger charge lasts longer, so it sounds deeper and not only louder.

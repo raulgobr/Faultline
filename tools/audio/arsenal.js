@@ -10,7 +10,7 @@ const facing=angle=>({x:0,y:Math.sin(angle/2),z:0,w:Math.cos(angle/2)})
 
 // One event after the other from the same place, each in a slot of its own.
 // An entry is [name, size, metres away, object], 0 metres means at the ear.
-function parade(list,gap=3,extra={}){
+export function parade(list,gap=3,extra={}){
   return {seconds:list.length*gap+1,eye:corner,look:north,event:1,
     script:list.map(([kind,size=1,away=0,obj=null],i)=>once(1+i*gap,g=>g.play(kind,[away*.25,1.8,corner[2]-away],size,obj))),
     probe:m=>Object.fromEntries(list.map(([kind,size=1,away=0],i)=>{

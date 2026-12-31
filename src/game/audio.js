@@ -2,17 +2,20 @@ import {limit,finite,nearest,place,spread,carry,surroundings,outlines,SOUND} fro
 import {painter,shelve} from './audio-textures.js'
 import {Mix} from './audio-mix.js'
 import {Voices,CAP} from './audio-voices.js'
-import {Loops} from './audio-loops.js'
+import {Loops,BEDS} from './audio-loops.js'
 import {Collapse} from './audio-collapse.js'
 import {Flight} from './audio-flight.js'
 import {Drive,Convoy} from './audio-drive.js'
 import {Torches,passing} from './audio-arms.js'
 import {Breath} from './audio-mask.js'
 import {Steps,hardness} from './audio-indoors.js'
+import {World} from './audio-world.js'
+import {Later} from './audio-later.js'
 import {recipes,loudness,nameOf} from './audio-recipes.js'
 import {siren,scrape,rumble,screen} from './audio-sources.js'
 import {inTunnel} from './outer-roads.js'
 import {soundscape,tools,quiet} from './audio-scape.js'
+import {Music} from './audio-music.js'
 
 // The game's sound. Everything is synthesised in the browser after the first
 // user gesture. World events are collected during a frame, and the next
@@ -29,9 +32,11 @@ const TUBE={left:{delay:.039,gain:.86},right:{delay:.047,gain:.86},gain:.2}
 const clock=()=>globalThis.performance?.now?.()??Date.now()
 
 export class AudioFX {
-  // `workshop` starts a thread that runs audio-workshop.js.
-  constructor(workshop=null){
+  // `workshop` starts a thread that runs audio-workshop.js, `band` one that
+  // plays the music.
+  constructor(workshop=null,band=null){
     this.workshop=workshop
+    this.music=new Music(band)
     this.volume=.6
     this.muted=false
     this.slow=false
@@ -48,14 +53,17 @@ export class AudioFX {
     this.torches=new Torches()
     this.breath=new Breath()
     this.steps=new Steps()
+    this.world=new World()
+    this.later=new Later(workshop)
     this.scape=quiet()
     this.towers=null
     this.built=0
   }
   get ready(){return !!this.ctx&&!this.disabled&&!this.muted&&this.volume>0}
-  configure({volume=.6,muted=false}){
+  configure({volume=.6,muted=false,music}){
     this.volume=limit(finite(volume,.6),0,1)
     this.muted=muted
+    this.music.configure({music,muted})
     this.mix?.level(muted?0:this.volume*VOLUME)
     if(muted||!this.volume)this.pause()
   }
@@ -66,7 +74,9 @@ export class AudioFX {
       if(!this.ctx){
         const ctx=new Context(),bank={},mix=new Mix(ctx)
         Object.assign(this,{ctx,bank,mix,voices:new Voices(ctx,mix,bank),loops:new Loops(ctx,mix,bank)})
+        this.voices.want=this.loops.want=name=>this.later.want(name)
         mix.level(this.volume*VOLUME,.004)
+        this.music.open(ctx,mix)
         this.order()
       }
       if(this.ctx.state!=='running')this.ctx.resume()?.catch?.(()=>{})
@@ -131,10 +141,12 @@ export class AudioFX {
     size=finite(size,1)
     if(!this.ctx&&['click','start'].includes(kind))this.unlock()
     if(!this.ready)return
+    this.music.hear(kind,position,size,obj,this)
     const recipe=recipes[kind]
     if(kind==='armor')this.breath.startle(size,this.ctx.currentTime)
     if(position&&this.eye){
       this.notice(kind,position,size,obj,dir)
+      this.world.notice(this,kind,position,size,obj,recipe?loudness(recipe,size,obj):0,this.ctx.currentTime)
       if(kind==='dust')this.collapse.dust(position,size,this.range(position))
       else if(recipe?.feed)this.collapse.hit(position,recipe.feed(obj),this.range(position))
     }
@@ -183,7 +195,7 @@ export class AudioFX {
       if(!(e.rough>AUDIBLE))break
       // Buildings only make a sound weaker, so most losers are known before
       // the search for a way around them.
-      if(started<most&&!this.covered(e.recipe,e.rough,t+(e.distance/SOUND+e.after)/this.voices.rate)){
+      if(started<most&&!this.covered(e.recipe,e.rough,t+(this.way(e.recipe,e.distance)+e.after)/this.voices.rate)){
         e.place=place(this,e.p,this.towers,{exposed:e.recipe.exposed,radius:e.radius})
         e.level=loudness(e.recipe,e.size,e.obj,e.place)*e.recipe.weight
         if(this.strike(e,t)){started++;continue}
@@ -197,8 +209,10 @@ export class AudioFX {
     const last=this.last[recipe.family]
     return !!last&&Math.abs(at-last.at)<recipe.gate&&level<last.level*LOUDER||this.voices.masks(level,at)
   }
+  // Seconds that a sound is on its way. The storm holds its thunder back itself.
+  way(recipe,distance){return recipe.prompt?0:distance/SOUND}
   strike({recipe,size,obj,place:where,level,after=0},t){
-    const {voices}=this,delay=where?(where.distance/SOUND+after)/voices.rate:0,at=t+delay
+    const {voices}=this,delay=where?(this.way(recipe,where.distance)+after)/voices.rate:0,at=t+delay
     const kind=recipe.family,near=recipe.at==='ear'||recipe.near?.(size)
     if(this.covered(recipe,level,at)||!voices.admit({kind,level,sources:recipe.sources,most:recipe.most},t))return false
     const voice=voices.open({kind,level,fade:recipe.fade,place:where,delay,send:recipe.send,
@@ -208,7 +222,10 @@ export class AudioFX {
     if(!voice.parts.size){voices.discard(voice);return false}
     this.last[kind]={at,level}
     if(near&&recipe.favour)this.mix.favour(at,recipe.favour,voices.rate)
-    if((where||recipe.duck)&&level>.2)this.mix.duck(at,level)
+    if((where||recipe.duck)&&level>.2){
+      this.mix.duck(at,level)
+      this.music.duck(at,level)
+    }
     return true
   }
   nearby(list,match,range){return nearest(this,list,match,range)}
@@ -231,6 +248,7 @@ export class AudioFX {
     this.voices.slow(slow,t)
     this.loops.rate=this.voices.rate
     this.mix.slow(slow,t)
+    this.music.bend(slow,t)
   }
   // A context that the browser has not started keeps its clock at rest. Drop
   // events then, or they would all sound at once when it wakes.
@@ -256,8 +274,11 @@ export class AudioFX {
     this.physics=arena?.physics
     this.queries=this.detail===0?1:3
     this.voices.cap=CAP[this.detail]
+    this.loops.cap=BEDS[this.detail]
     this.nextUpdate=t+TICKS[this.detail]
     this.track(eye,t)
+    this.later.step(this.ctx,this.bank,t)
+    this.loops.tidy(t)
     if(t>=(this.nextReflection||0)){
       this.nextReflection=t+.26
       this.towers=outlines(arena?.city?.towers)
@@ -276,14 +297,21 @@ export class AudioFX {
     // frame pays for both. Tools in hand and whatever flies past at half the
     // speed of sound respond on every tick.
     this.turn=!this.turn
-    if(this.turn)this.wreckage(arena,t)
-    else soundscape(this,this.loops,this.scape,arena,fx,{t,drive:limit(speed/55,0,1),built:this.built,inside:this.room?.inside})
+    if(this.turn){
+      this.wreckage(arena,t)
+      this.world.sky(this,this.loops,arena,player,t)
+    }else{
+      soundscape(this,this.loops,this.scape,arena,fx,{t,drive:limit(speed/55,0,1),built:this.built,inside:this.room?.inside})
+      this.world.ground(this,this.loops,arena,player,t)
+    }
     this.flight.step(this,this.loops,arena?.response,t,this.voices.rate)
     this.voices.floor=Math.max(this.falling,this.flight.loud)
     this.drive.step(this.loops,player,t)
+    this.world.hands(this,this.loops,player,t)
     this.steps.step(this,arena,player,t)
     this.mix.hood(this.breath.step(this,player,t),t)
     tools(this.loops,{t,beam,held,melee:arena?.melee})
+    this.music.step(this,arena,player,t)
   }
   wreckage(arena,t){
     const layers=this.collapse.step(this,arena,t)
@@ -291,6 +319,7 @@ export class AudioFX {
     this.falling=this.collapse.play(this,this.loops,layers,this.voices.rate)
   }
   pause(){
+    this.music.pause()
     this.contact=null
     this.towers=this.room=null
     this.alarm=null
@@ -305,6 +334,7 @@ export class AudioFX {
     this.convoy.reset()
     this.breath.reset()
     this.steps.reset()
+    this.world.reset()
     this.home=null
     this.falling=0
     this.scape=quiet()

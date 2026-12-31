@@ -1,0 +1,53 @@
+// All small pictures of the menus and the HUD: strokes on a square of 24 units.
+const icons = {
+  report:'<path d="M4 20V12H8V20ZM10 20V4H14V20ZM16 20V8H20V20Z"/>',
+  jump:'<path d="M3 19L10 12M4 13L3 19L9 18M21 5L14 12M20 11L21 5L15 6"/><path d="M3 10V4H10M21 14V20H14"/>',
+  armor:'<path d="M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z" fill="currentColor"/><path d="M12 5V18" stroke="#132638" opacity=".6"/>',
+  star:'<path d="M12 1L15.1 8L22.5 9L17 14.3L18.6 22L12 18.1L5.4 22L7 14.3L1.5 9L9 8Z" stroke-width="1.5"/>',
+  vanish:'<path d="M3 3L21 21M10 5Q17 4 22 12L19 16M14 19Q7 20 2 12L5 8"/><path d="M10 10Q8 14 14 14M13 9L15 11"/>',
+  mask:'<path d="M4 5Q12 1.5 20 5V11Q20 15 16.5 16.2L15 20.5H9L7.5 16.2Q4 15 4 11Z"/><path d="M7 7.5Q12 5.8 17 7.5V10.2Q14.6 11.6 12 9.8Q9.4 11.6 7 10.2Z" fill="currentColor" stroke-width="1"/><path d="M10.4 14.5H13.6M10.4 17.3H13.6"/>',
+  wheel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M3.3 10.2Q8 8.6 9.8 11M20.7 10.2Q16 8.6 14.2 11M12 14.4V21"/>',
+  auto: '<path d="M3 19V9L5 5L7 9V19ZM10 19V7L12 3L14 7V19ZM17 19V9L19 5L21 9V19ZM3 15H7M10 15H14M17 15H21M2 21H22"/>',
+  katana: '<path d="M7.4 14.6Q16 6.6 21.7 1.5Q20 7.5 9.6 16.8Z" fill="currentColor" stroke-width="1.1"/><path d="M5.2 12.7L11.5 19M2.1 20.7L7.8 15.2M3.3 22L9 16.5M2 20.8L3.2 22" stroke-width="1.65"/>',
+  chainsaw: '<path d="M9.6 12.8L17.7 4.7A2.8 2.8 0 0 1 21.7 8.7L13.5 16.8M12.6 13.9L19.6 6.9M12.8 9.5L11.8 8.5M15.9 6.5L14.9 5.5M17 13.5L18 14.5M20.1 10.4L21.1 11.4" stroke-width="1.55"/><path d="M4.6 14H12L14 17V20H5L3 18ZM6 14V10H10L11 14M4 16H1.5V20H5M8 17H10.1" stroke-width="1.8"/>',
+  axe: '<path d="M13.7 5L9.2 11.8Q6.3 16.5 2.4 20.1L4.5 22Q9.1 17.4 11.7 12.9L16 6.2Z" fill="currentColor" stroke-width="1"/><path d="M10.5 5.8L13.2 2L17.9 5.3Q20 6.8 22.2 6.7Q22.2 12 17.8 15Q17.3 11 13.5 8.1Z" stroke-width="1.7"/><path d="M19.2 6.7Q19.1 9.7 16.8 12" stroke-width="1.45"/>',
+  shotgun: '<path d="M10.6 11.5L22.2 4.7" stroke-width="1.75"/><path d="M12 13.6L20 8.9" stroke-width="1.5"/><path d="M13.9 12.6L18.3 10" stroke-width="3.7" stroke-linecap="butt"/><path d="M10.6 11.2L12.4 14.2L9.2 16.2L4.1 21.3L1.4 17.1L7.4 13.5Z" fill="currentColor" stroke-width="1"/><path d="M10 15.9Q11.1 17.7 12.7 16.4" stroke-width="1.1"/>',
+  camera:'<path d="M3 7H7L9 4H15L17 7H21Q22 7 22 8V19Q22 20 21 20H3Q2 20 2 19V8Q2 7 3 7Z"/><circle cx="12" cy="13" r="4"/>',
+  play: '<path fill="currentColor" d="M5 3.4Q5 1.8 6.4 2.6L21 11.2Q22.2 12 21 12.8L6.4 21.4Q5 22.2 5 20.6Z"/>',
+  next: '<path d="M5 6L11 12L5 18M13 6L19 12L13 18" stroke-width="2.4"/>',
+  timer: '<circle cx="12" cy="14" r="8.2"/><path d="M9 2H15M12 2V5M18 7L20 5M12 14L15.5 10"/>',
+  controls: '<path d="M8 5H16C19 5 20 7 20.8 10.1L22.5 17Q22.7 21.2 19.3 19.2L15.9 16H8.1L4.7 19.2Q1.3 21.2 1.5 17L3.2 10.1C4 7 5 5 8 5Z"/><path d="M5.5 10.7H10M7.75 8.45V13M15 12H15.2M17.5 9.5H17.7" stroke-width="2"/>',
+  settings: '<path d="M10 2H14L14.7 4.4L16.9 5.7L19.2 5.1L21.3 8.7L19.6 10.5V13.5L21.3 15.3L19.2 18.9L16.9 18.3L14.7 19.6L14 22H10L9.3 19.6L7.1 18.3L4.8 18.9L2.7 15.3L4.4 13.5V10.5L2.7 8.7L4.8 5.1L7.1 5.7L9.3 4.4Z"/><circle cx="12" cy="12" r="3.3"/>',
+  pause: '<path d="M8.5 5V19M15.5 5V19" stroke-width="4" stroke-linecap="butt"/>',
+  mute: '<path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M16 15L22 9"/>',
+  sound: '<path d="M2 9H6L11 5V19L6 15H2ZM15 8Q18 12 15 16M18 5Q24 12 18 19"/>',
+  fullscreen: '<path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/>',
+  window: '<path d="M3 9H9V3M21 9H15V3M3 15H9V21M21 15H15V21"/>',
+  pin: '<path d="M12 22S4.5 15 4.5 9.5A7.5 7.5 0 0 1 19.5 9.5C19.5 15 12 22 12 22Z"/><circle cx="12" cy="9.5" r="2.6"/>',
+  retry: '<path d="M3 3V10H10M3.3 9.5A9 9 0 1 1 4.5 17"/>',
+  exit: '<path d="M12 3H4V21H12M10 12H22M17 7L22 12L17 17"/>',
+  close: '<path d="M5 5L19 19M19 5L5 19"/>',
+  impulse: '<path d="M13.5 1L4 13H11L9.5 23L20 10.5H13Z" fill="currentColor" stroke-width="1"/><path d="M6 4L2 9M18 20L22 15"/>',
+  cutter: '<path d="M3 21L15 9M2 16L10 8M8 22L16 14M17.5 2V5M22 6.5H19M17.5 10V11.5M14 6.5H12.5M19.5 4.5L21 3"/>',
+  well: '<circle cx="12" cy="12" r="4.3" fill="currentColor"/><path d="M3 14Q6 21 14 19T21 7M21 10Q18 3 10 5T3 17"/>',
+  meteor: '<path d="M20 3L11 12M14 3L5.1 11.8C-.8 17.6 6.4 25.1 12.7 19L21 10.5M19 1L16 4M23 6L17 12"/><circle cx="8.5" cy="15.7" r="2" fill="currentColor"/>',
+  flight: '<path d="M3 18L12 4L21 18L12 14Z"/>',
+  ground: '<path d="M4 20H20M12 3V15M7 10L12 15L17 10"/>',
+  fire: '<circle cx="12" cy="12" r="7"/><path d="M1 12H7M12 1V7M23 12H17M12 23V17"/><circle cx="12" cy="12" r=".7"/>',
+  grab: '<path d="M6 14V6A1.5 1.5 0 1 1 9 6V12V4A1.5 1.5 0 1 1 12 4V12V5A1.5 1.5 0 1 1 15 5V12V7A1.5 1.5 0 1 1 18 7V14Q18 22 12 22Q7.5 22 5 17L2 12Q2 9 6 14Z"/>',
+  grapple: '<path d="M3 21L16 8M11 5L20 4L19 13M14 11Q16 21 10 21L7 19"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6V12L17 15"/>',
+  up: '<path d="M4 15L12 7L20 15M12 7V21M4 3H20"/>',
+  down: '<path d="M4 9L12 17L20 9M12 17V3M4 21H20"/>',
+  // The tenth tool, the pages of the console and what flies.
+  charges: '<path d="M5 12.5H19V21H5Z"/><path d="M5 16.8H9.2M14.8 16.8H19M12 12.5V9"/><circle cx="12" cy="16.8" r="1.75" fill="currentColor"/><path d="M8.8 6.9Q12 4.1 15.2 6.9M6 3.8Q12 -.9 18 3.8"/>',
+  missions: '<path d="M5.5 22V2.8"/><path d="M5.5 3.9Q9 2 12.3 3.9T19.5 3.9V13.6Q15.8 15.5 12.3 13.6T5.5 13.6Z" fill="currentColor" fill-opacity=".28"/>',
+  upgrades: '<path d="M4.5 12L12 4.5L19.5 12M4.5 19.5L12 12L19.5 19.5" stroke-width="2.7"/>',
+  sandbox: '<path d="M5 2.5V9.2M5 15.8V21.5M12 2.5V4.7M12 11.3V21.5M19 2.5V12.2M19 18.8V21.5"/><circle cx="5" cy="12.5" r="2.9"/><circle cx="12" cy="8" r="2.9"/><circle cx="19" cy="15.5" r="2.9"/>',
+  helicopter: '<path d="M4.5 3.6H21.5M13 3.6V7.2"/><path d="M9.8 7.2H14.6Q20.4 7.8 21 13.2Q21 15.8 18 15.8H11.6Q8.6 15.6 7.6 11.6L1.8 9.4V6.4L4 8.6L9.8 7.2Z" fill="currentColor" stroke-width="1.2"/><path d="M11.6 15.8V19.3M17.4 15.8V19.3M8.6 19.3H20.6"/>',
+  jet: '<path d="M12 1.2L13.7 7.4V10.4L22 16.6V18.8L13.7 16.4V19.4L16.6 21.8V22.8H7.4V21.8L10.3 19.4V16.4L2 18.8V16.6L10.3 10.4V7.4Z" fill="currentColor" stroke-width=".9"/>'
+}
+// Another name for the same thing must never leave a hole on the screen.
+const other={charge:'charges',demolition:'charges',mission:'missions',upgrade:'upgrades',fighter:'jet'}
+
+export const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]??icons[other[name]]??icons.fire}</svg>`

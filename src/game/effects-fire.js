@@ -175,6 +175,7 @@ export function burn(fx,f,dt,physics){
     f.p.y+=Math.min(.83,(f.obj.s?.y??1)*.32)
     if(onLand(f.p.x,f.p.z))f.p.y=Math.max(fx.street(f.p)+.31,f.p.y)
   }else if(f.check&&(f.support-=dt)<=0&&!support(fx,f,physics))return false
+  if(f.blaze)return hosed(fx,f,dt) // effects-blaze.js draws the rest
   const r=f.r*Math.min(1,f.life*.84),distance=Math.sqrt(f.p.distanceToSquared(fx.eye))
   if(distance>170+fx.quality*110)return true
   const interval=(1.61-fx.quality*.305)*(1+Math.max(0,distance-55)/95)
@@ -192,7 +193,10 @@ export function burn(fx,f,dt,physics){
     // Many fires share the budget: their columns get fewer, longer steps.
     f.smoke=rand(.19,.29)*interval*(1+fx.fires.length/14)
   }
-  // Water on hot fuel turns to steam.
+  return hosed(fx,f,dt,r)
+}
+// Water on hot fuel turns to steam.
+function hosed(fx,f,dt,r=f.r){
   if(f.life<f.seen-dt*2&&(f.steam-=dt)<=0){
     f.steam=.13
     fx.puff(at.copy(f.p),flow.set(signed()*1.6,rand(2.4,4.6),signed()*1.6),r*rand(1.1,1.9),rand(1.2,2.3),0xdfe5e6,SMOKE,.5)

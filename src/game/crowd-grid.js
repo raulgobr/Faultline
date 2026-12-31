@@ -1,14 +1,23 @@
 import {vec,PITCH} from './common.js'
-import {mainGrid,northGrid} from './world.js'
+import {OUTER_ROADS,WORLD,mainGrid,northGrid} from './world.js'
 
 export const TILE=12
-export const tile=(x,z)=>Math.floor(x/TILE)*128+Math.floor(z/TILE)
+const reachOf=(side,sign)=>Math.max(...[WORLD,...OUTER_ROADS].map(r=>sign*r[side]))/TILE
+// Columns run north to south. Both numbers are rounded up to whole blocks of
+// 16 tiles, with room for somebody who is thrown a little beyond the shore.
+const room=tiles=>Math.ceil((tiles+4)/16)*16
+const WEST=room(reachOf('left',-1)),NORTH=room(reachOf('top',-1))
+const ROWS=WEST+room(reachOf('right',1)),COLUMNS=NORTH+room(reachOf('bottom',1))
+// The number of a tile, from its row and column. Every table and every map of
+// tiles uses this one, also for the blocks of the road view.
+export const tileKey=(i,j)=>i*COLUMNS+j
+export const tile=(x,z)=>tileKey(Math.floor(x/TILE),Math.floor(z/TILE))
 export const cell=(x,z)=>Math.floor(x/PITCH)*64+Math.floor(z/PITCH)
 
-// Both islands fit within 64 tiles of the origin on either axis. A flat table
-// answers the thousands of lookups per tick without hashing. A stray body far
-// out over the bay falls back to a map, under the same integer key.
-const HALF=64,SPAN=128*128,ORIGIN=HALF*128+HALF
+// A flat table over all the land answers the thousands of lookups per tick
+// without hashing. A stray body far out over the bay falls back to a map, under
+// the same integer key.
+const SPAN=ROWS*COLUMNS,ORIGIN=tileKey(WEST,NORTH)
 export class TileGrid{
   constructor(){
     this.table=new Array(SPAN).fill(undefined)
@@ -164,10 +173,10 @@ export function sidewalks(towers,expanded){
   const blocks=new Map(), nodes=[]
   for(const g of expanded?[mainGrid,northGrid]:[mainGrid])
   for(let i=g.left;i<g.right;i++)for(let j=g.top;j<g.bottom;j++){
-    const block={x:(i+.5)*PITCH,z:(j+.5)*PITCH,corners:[],towers:[],north:g===northGrid}
+    const block={x:(i+.5)*PITCH,z:(j+.5)*PITCH,corners:[],towers:[],north:g===northGrid,shore:false}
     for(const sx of ids)for(const sz of ids){
       const p=vec(block.x+sx*walk,.22,block.z+sz*walk)
-      const n={p,sx,sz,block,links:[]}
+      const n={p,sx,sz,block,links:[],over:null,rest:null}
       block.corners.push(n)
       nodes.push(n)
     }

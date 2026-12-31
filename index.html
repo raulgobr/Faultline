@@ -88,13 +88,13 @@
       <span id="chain"></span>
       <div id="readings">
         <span id="fps" aria-label="Frames per second">– FPS</span>
-        <button id="tally-btn" data-key="KeyB" title="Run stats (B)" aria-label="Toggle run stats" aria-pressed="false"><kbd>B</kbd><span id="tally-last">Stats</span></button>
+        <button id="tally-btn" data-key="KeyB" title="Run stats (B)" aria-label="Toggle run stats" aria-pressed="false"><kbd data-code="KeyB">B</kbd><span id="tally-last">Stats</span></button>
       </div>
     </div>
     <div id="frame-meter" hidden></div>
     <div id="timer" hidden><span data-icon="timer"></span><span id="remaining"></span></div>
     <div id="hud-mode" class="corner">
-      <span id="mode-label"></span>
+      <div id="mode"><span id="mode-label"></span><span id="rules" hidden></span></div>
       <button id="capture-btn" data-key="KeyK" class="square" data-icon="camera" aria-label="Save screenshot" title="Save screenshot (K)"></button>
       <button id="pause-btn" class="square" data-icon="pause" aria-label="Pause"></button>
     </div>
@@ -102,17 +102,20 @@
       <div id="stars"></div>
       <span id="dispatch"></span>
       <span id="response-eta" hidden></span>
+      <div id="cards"></div>
     </div>
     <div id="incoming" hidden></div>
     <div id="armor"><span data-icon="armor"></span><strong id="armor-value">100%</strong><span id="life"><i></i><b id="repair-line" hidden></b></span><span id="armor-wait" hidden></span></div>
     <button id="mini" data-key="KeyM" aria-label="Open teleport map" title="Teleport map (M)">
       <canvas id="radar" width="360" height="360"></canvas>
-      <span><kbd>M</kbd> Map</span>
+      <span><kbd data-code="KeyM">M</kbd> Map</span>
     </button>
     <div id="phase" hidden></div>
     <div id="impacts" aria-hidden="true"><i hidden></i><i hidden></i><i hidden></i></div>
     <div id="meteor-mark" hidden><span></span></div>
     <div id="collapse-note" hidden></div>
+    <div id="banner" role="status" hidden><strong></strong><span></span></div>
+    <div id="place" hidden><span data-icon="pin"></span><span></span></div>
     <div id="reticle" aria-hidden="true">
       <i id="dispersion" hidden></i>
       <svg viewBox="0 0 50 50">
@@ -155,12 +158,15 @@
       </div>
     </div>
     <div id="craft" aria-label="Vehicle" hidden>
-      <div class="craft-row"><strong id="craft-name"></strong><span id="craft-exit"><kbd>Z</kbd> Get out</span></div>
+      <div class="craft-row"><strong id="craft-name"></strong><span id="craft-exit"><kbd data-code="KeyZ">Z</kbd> Get out</span></div>
       <span id="craft-life"><i></i></span>
       <div class="craft-row">
         <span id="craft-speed"></span>
         <span id="craft-gun" hidden><span id="craft-ready"></span><span id="craft-load"><i></i></span></span>
+        <span id="craft-height" hidden></span>
       </div>
+      <div id="craft-weapons" hidden></div>
+      <div id="craft-warning" hidden></div>
     </div>
     <div id="loadout">
       <div id="barrel" hidden><div></div></div>
@@ -241,6 +247,15 @@
       <button id="close" class="square" data-icon="close" aria-label="Close"></button>
     </header>
     <div id="panel-body"></div>
+  </dialog>
+  <dialog id="console" aria-label="Missions, upgrades and sandbox">
+    <header>
+      <div id="console-tabs" role="tablist" aria-label="Pages"></div>
+      <span id="console-points"></span>
+      <button id="console-close" class="square" data-icon="close" aria-label="Close"></button>
+    </header>
+    <div id="console-body" role="tabpanel"></div>
+    <footer><span><kbd data-code="Escape">Esc</kbd><span id="console-back"></span></span><span><kbd>Arrows</kbd>Choose</span><span><kbd>Enter</kbd>Select</span></footer>
   </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>

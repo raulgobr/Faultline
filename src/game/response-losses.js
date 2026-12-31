@@ -7,6 +7,7 @@ import {strikeCraft} from './pilot.js'
 import {wound} from './sortie.js'
 import {blame} from './score.js'
 import {RESCUE} from './response-fire.js'
+import {gravity} from './gravity.js'
 
 // Seconds before a lost unit of a kind is replaced.
 export const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9}
@@ -43,7 +44,7 @@ export function descend(response,u,dt,t){
     response.damage(u,u.p,u.hp)
     return
   }
-  const lift=UP.clone().applyQuaternion(u.q).multiplyScalar(9.81*u.mass*dt*u.rotorPower**2)
+  const lift=UP.clone().applyQuaternion(u.q).multiplyScalar(gravity*u.mass*dt*u.rotorPower**2)
   u.body.applyImpulse(lift,true)
   if(t>=u.smokeAt){
     // Keep adjacent plumes connected as the airframe accelerates.
