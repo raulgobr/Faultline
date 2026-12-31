@@ -111,6 +111,25 @@ function write(rows,i,p,q,t){
   rows[i+6]=q.z*t.w-q.w*t.z-q.x*t.y+q.y*t.x
   rows[i+7]=q.w*t.w+q.x*t.x+q.y*t.y+q.z*t.z
 }
+// Notes a new place and turn, and how far they have come since the last ones
+// in 1/k seconds. The same turn may be written with either sign.
+function learn(at,pace,i,k,x,y,z,qx,qy,qz,qw){
+  const s=qx*at[i+4]+qy*at[i+5]+qz*at[i+6]+qw*at[i+7]<0?-k:k
+  pace[i]=(x-at[i])*k
+  pace[i+1]=(y-at[i+1])*k
+  pace[i+2]=(z-at[i+2])*k
+  pace[i+4]=qx*k-at[i+4]*s
+  pace[i+5]=qy*k-at[i+5]*s
+  pace[i+6]=qz*k-at[i+6]*s
+  pace[i+7]=qw*k-at[i+7]*s
+  at[i]=x
+  at[i+1]=y
+  at[i+2]=z
+  at[i+4]=qx
+  at[i+5]=qy
+  at[i+6]=qz
+  at[i+7]=qw
+}
 // The same for a bone whose turn is already counted from the rest pose.
 function lay(rows,i,p,q){
   rows[i]=p.x;rows[i+1]=p.y;rows[i+2]=p.z
@@ -147,16 +166,19 @@ const loose=()=>({p:vec(),q:quat(),s:vec(1,1,1),was:vec()})
 // the head, where the eyes are drawn to and how far a weapon is raised.
 // Everything eases, nothing pops.
 // From dust on, which is the powder that a cloud has left on the clothes, it
-// belongs to the smooth bodies: the row in the last picture, the number of
-// that picture, and when and where the pose was taken.
-export const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,raise:0,dust:0,row:-1,serial:-1,posed:-9,hold:0,x:0,y:0,z:0,trunk:null})
+// belongs to the smooth bodies: the square of the distance as it looks, the row
+// in the last picture and the number of that picture. Then the last pose: when
+// it was taken, how long it may serve, the pose itself and how fast it changes.
+export const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,raise:0,dust:0,gap:0,row:-1,serial:-1,posed:-9,hold:0,at:null,pace:null})
+// A pose is kept like a row, but counted from where the person is shown. Eight
+// more numbers tell about the trunk that a bag hangs on.
+const TURNS=17*8
 
 export class BodyPool{
   constructor(){
     this.library=null
     this.time=0
     this.rows=new Float32Array(FLOATS*32)
-    this.past=new Float32Array(FLOATS*32)
     this.count=0
     // Rows with the same model and level of detail follow each other.
     this.groups=[]
@@ -166,6 +188,7 @@ export class BodyPool{
     this.people=[]
     this.numbers=[]
     this.trunks=[]
+    this.luck=1
     this.trunk={p:vec(),q:quat()}
     this.skull={p:vec(),q:quat()}
     this.heading=null
@@ -176,9 +199,6 @@ export class BodyPool{
     this.shins=[0,1].map(k=>({p:this.joints[LEG[k]+1],q:this.turns[LEG[k]+1]}))
   }
   begin(library,time){
-    const {rows}=this
-    this.rows=this.past
-    this.past=rows
     this.library=library
     this.time=time
     this.count=this.used=0
@@ -204,30 +224,53 @@ export class BodyPool{
     this.people[row]=person
     return row
   }
-  // Far away a pose serves for a few pictures. The body is only carried along
-  // to its new place p, which costs a tenth. `figure` is the memory of
-  // crowd-figure.js.
+  // Further away a pose serves for a few pictures. In between every joint goes
+  // on at its last speed around p, where the person is shown now. That costs a
+  // tenth of a new pose. `figure` is the memory of crowd-figure.js.
+  serves({figure:f}){return !!f&&f.serial===this.serial-1&&this.time-f.posed<f.hold}
   again(person,p){
-    const f=person.figure
-    if(f?.serial!==this.serial-1||!(this.time-f.posed<f.hold))return false
-    const from=f.row*FLOATS,row=this.row(person),o=row*FLOATS,{rows,past}=this,x=p.x-f.x,y=p.y-f.y,z=p.z-f.z
-    for(let i=0;i<FLOATS;i++)rows[o+i]=past[from+i]
-    for(let i=o,end=o+17*8;i<end;i+=8){
-      rows[i]+=x
-      rows[i+1]+=y
-      rows[i+2]+=z
+    if(!this.serves(person))return false
+    const f=person.figure,t=this.time-f.posed,row=this.row(person),o=row*FLOATS,{rows,trunk}=this,{at,pace}=f
+    for(let i=0;i<TURNS;i+=8){
+      const k=o+i
+      rows[k]=p.x+at[i]+pace[i]*t
+      rows[k+1]=p.y+at[i+1]+pace[i+1]*t
+      rows[k+2]=p.z+at[i+2]+pace[i+2]*t
+      rows[k+3]=at[i+3]
+      rows[k+4]=at[i+4]+pace[i+4]*t
+      rows[k+5]=at[i+5]+pace[i+5]*t
+      rows[k+6]=at[i+6]+pace[i+6]*t
+      rows[k+7]=at[i+7]+pace[i+7]*t
     }
+    for(let i=TURNS;i<FLOATS;i++)rows[o+i]=at[i]
+    const i=FLOATS
+    trunk.p.set(p.x+at[i]+pace[i]*t,p.y+at[i+1]+pace[i+1]*t,p.z+at[i+2]+pace[i+2]*t)
+    trunk.q.set(at[i+4]+pace[i+4]*t,at[i+5]+pace[i+5]*t,at[i+6]+pace[i+6]*t,at[i+7]+pace[i+7]*t).normalize()
+    this.settle(row)
+    rows[o+ABOUT.COVERAGE*8+3]=person.coverage??1
     rows[o+ABOUT.BEFORE*8+3]=f.row
     rows[o+ABOUT.TRACK*8+3]=0
-    this.remember(f,row,p)
-    return true
-  }
-  remember(f,row,p){
     f.serial=this.serial
     f.row=row
-    f.x=p.x
-    f.y=p.y
-    f.z=p.z
+    return true
+  }
+  // Lets the pose that was just finished serve for about so many seconds.
+  keep(person,p,wait){
+    const f=person.figure,{rows,trunk,time}=this,o=this.at*FLOATS,since=time-f.posed
+    const {at,pace}=f.at?f:Object.assign(f,{at:new Float32Array(FLOATS+8),pace:new Float32Array(FLOATS+8)})
+    // Without a pose shortly before there is no speed to go on with.
+    const k=since>0&&since<.2?1/since:0
+    for(let i=0;i<TURNS;i+=8){
+      learn(at,pace,i,k,rows[o+i]-p.x,rows[o+i+1]-p.y,rows[o+i+2]-p.z,rows[o+i+4],rows[o+i+5],rows[o+i+6],rows[o+i+7])
+      at[i+3]=rows[o+i+3]
+    }
+    for(let i=TURNS;i<FLOATS;i++)at[i]=rows[o+i]
+    const {p:m,q}=trunk
+    learn(at,pace,FLOATS,k,m.x-p.x,m.y-p.y,m.z-p.z,q.x,q.y,q.z,q.w)
+    f.posed=time
+    // Not all at once: everybody waits a little longer or shorter each time.
+    this.luck=this.luck*16807%2147483647
+    f.hold=k?wait*(.7+.6*this.luck/2147483647):0
   }
   start(person){
     const row=this.at=this.row(person),{model,lod}=this.groups[this.used-1]
@@ -293,12 +336,18 @@ export class BodyPool{
     foot.p.set(end.x+r[0],end.y+r[1],end.z+r[2])
     return this.shins[k]
   }
+  // Where the trunk of this row is, for everything that moves along with it.
+  settle(row){
+    const kept=this.trunks[row]??={p:vec(),q:quat()}
+    kept.p.copy(this.trunk.p)
+    kept.q.copy(this.trunk.q)
+  }
   // Writes the finished person. `lean` is LEAN for people on their feet and
-  // 0 for everybody else. `p` is where the person is shown.
-  finish(person,style,look,lean,p){
+  // 0 for everybody else.
+  finish(person,style,look,lean){
     if(!this.posed)return this.drop()
     this.open=false
-    const {rows,joints,turns,trunk,model}=this,{size}=style,rest=model.turns,o=this.at*FLOATS,{figure}=person
+    const {rows,joints,turns,model}=this,{size}=style,rest=model.turns,o=this.at*FLOATS,{figure}=person
     this.spine(model.joints,rest,size,lean)
     lay(rows,o,joints[PELVIS],pelvis)
     lay(rows,o+ABDOMEN*8,joints[ABDOMEN],abdomen)
@@ -318,14 +367,11 @@ export class BodyPool{
     }
     this.describe(person,style,look,o+3)
     this.hurt(person.wounds,o+34*4)
-    const kept=this.trunks[this.at]??={p:vec(),q:quat()}
-    kept.p.copy(trunk.p)
-    kept.q.copy(trunk.q)
+    this.settle(this.at)
     if(!figure)return
-    this.remember(figure,this.at,p)
-    // Not all at once: everybody holds a pose for a time of their own.
-    figure.posed=this.time
-    figure.hold=.028+look.seed*.0035
+    figure.serial=this.serial
+    figure.row=this.at
+    figure.hold=0
   }
   // The hips lie across the line between the two hip joints. They follow the
   // trunk, except for the share `up` in which they stay upright.

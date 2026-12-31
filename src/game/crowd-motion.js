@@ -224,11 +224,17 @@ function aim(foot,face,toe){
 }
 
 const lift=t=>smooth(clamp(t,0,1))
-export function displayWalk(a,view,dt,lod,field){
+// `placed` asks for the place alone, for a body whose last pose serves again.
+// Feet take up their stride with the next pose.
+export function displayWalk(a,view,dt,lod,field,placed=false){
   const m=a.motion
   if(!m||a.dead||a.airborne)return a
   const t=m.span&&!view.resetMotion?clamp((a.pending+(view.alpha??1)*dt)/m.span,0,1):1
   pose.p.lerpVectors(m.p,a.p,t)
+  // Rubble and floors carry the feet at the height of the body.
+  const {x,z}=pose.p,flat=!!a.indoor||!!a.onRubble
+  if(lod<2&&!flat)pose.p.y=field?.heightAt(x,z)??(.02+.2*lift(.5+curbDistance(x,z)/.96))
+  if(placed)return pose
   pose.face.lerpVectors(m.face,a.face,t).normalize()
   if(pose.face.lengthSq()<.5)pose.face.copy(a.face)
   pose.phase=m.phase+(a.phase-m.phase)*t
@@ -238,10 +244,7 @@ export function displayWalk(a,view,dt,lod,field){
   pose.feet=null
   if(view.resetMotion)m.at=-1
   if(lod===2)return pose
-  // Rubble and floors carry the feet at the height of the body.
-  const {x,z}=pose.p,flat=!!a.indoor||!!a.onRubble,{size}=a.style,who=manner(a.style)
-  if(!flat)pose.p.y=field?.heightAt(x,z)??(.02+.2*lift(.5+curbDistance(x,z)/.96))
-  const feet=pose.feet=m.feet??=[newFoot(),newFoot()]
+  const {size}=a.style,who=manner(a.style),feet=pose.feet=m.feet??=[newFoot(),newFoot()]
   if(view.resetMotion)feet[0].cycle=feet[1].cycle=-9
   measure(pose.speed,who)
   const splay=who.splay*(1-.6*gait.run)
