@@ -52,7 +52,7 @@ export class Wheel{
   }
   // Steer to a point. Ends there, when `stop` says so, after so many seconds, or
   // when nothing moves any more. Says which.
-  async to(goal,{near=6,seconds=14,boost=false,stop,look=true}={}){
+  async to(goal,{near=6,seconds=14,boost=false,stop,look=true,patience=3500}={}){
     const end=clockIn(seconds)
     let since=Date.now(),still=null,before=0
     try{
@@ -65,7 +65,7 @@ export class Wheel{
         if(Date.now()>end)return 'late'
         still??=craft.p
         if(flat(still,craft.p)>1.2){still=craft.p;since=Date.now()}
-        else if(Date.now()-since>3500*slack())return 'stuck'
+        else if(Date.now()-since>patience*slack())return 'stuck'
         // The hull keeps turning for a moment after the key is up. Let go early.
         const lead=side+(side-before)*4
         before=side

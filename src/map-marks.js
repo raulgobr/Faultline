@@ -82,7 +82,8 @@ export function symbol(c,place,x,y,r){
   c.restore()
 }
 
-// Units of the response. `k` metres are one pixel.
+// Units of the response. `k` metres are one pixel. Triangles are the army.
+const army=new Set(['tank','apc','truck'])
 export function unit(c,u,k){
   if(u.hp<=0)return
   const {x,z}=u.p,tint=u.kind==='engine'||u.kind==='ambulance'?color.rescue:color.enemy
@@ -97,6 +98,9 @@ export function unit(c,u,k){
     shape(c,[[0,-8],[6,6],[0,3],[-6,6]],tint)
   }else if(u.kind==='ambulance'){
     for(const [w,fill] of [[4.2,'#15141c'],[2.9,tint]]){rect(c,0,0,w,w+6,fill);rect(c,0,0,w+6,w,fill)}
+  }else if(army.has(u.kind)){
+    shape(c,[[0,-6.9],[6.6,4.7],[-6.6,4.7]],'#15141c')
+    shape(c,[[0,-5],[4.9,3.7],[-4.9,3.7]],tint)
   }else{
     c.rotate(Math.PI/4)
     rect(c,0,0,6.6,6.6,'#15141c')
@@ -146,7 +150,8 @@ export function blaze(c,x,z,r){
 const here={x:0,y:0,z:0},level={x:0,y:0,z:0,w:1}
 const samples={
   you:c=>arrow(c,1),
-  force:c=>unit(c,{kind:'patrol',p:here},1),
+  police:c=>unit(c,{kind:'patrol',p:here},1),
+  army:c=>unit(c,{kind:'tank',p:here},1),
   crew:c=>unit(c,{kind:'engine',p:here},1),
   ambulance:c=>unit(c,{kind:'ambulance',p:here},1),
   fire:c=>blaze(c,0,0,2.9),

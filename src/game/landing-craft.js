@@ -171,19 +171,26 @@ function come(arena,o,dt){
 // The first in line drives, the others follow at a distance.
 function unload(arena,o,dt){
   sail(o,dt,CRUISE)
-  const {cargo,rolling,slip}=o
+  const {cargo,rolling,slip}=o,guest=visitor(arena,o)
   if(!cargo.length){
-    if(rolling.length||arena.time<o.review)return
+    if(rolling.length||guest||arena.time<o.review)return
     o.review=arena.time+.5
     depart(arena,o)
     return
   }
-  if(!rolling.length&&arena.time>=o.review){
+  if(!rolling.length&&!guest&&arena.time>=o.review){
     o.review=arena.time+.5
     if((arena.time-o.landed>PATIENCE||!sound(arena,slip))&&divert(arena,o))return
   }
   // Backwards, since the first one may have left the list at the end.
-  for(let i=cargo.length-1;i>=0;i--)drive(arena,o,cargo[i],i?cargo[i-1]:rolling.at(-1),dt)
+  for(let i=cargo.length-1;i>=0;i--)drive(arena,o,cargo[i],i?cargo[i-1]:rolling.at(-1)??guest,dt)
+}
+// The vehicle of the player while it is on deck or on the ramp, maybe one of the cargo.
+// Everybody waits for that one: a ramp that rises would throw it over.
+function visitor({physics:{driven:u}},o){
+  if(!u||u===o)return null
+  const {fx,fz}=bow(o),x=u.p.x-o.p.x,z=u.p.z-o.p.z,ahead=x*fx+z*fz
+  return Math.abs(x*fz-z*fx)<5&&ahead>WELL.from&&ahead<HINGE+RAMP+u.s.z*.5?u:null
 }
 function drive(arena,o,u,ahead,dt){
   const {slip}=o
