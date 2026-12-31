@@ -126,6 +126,8 @@ export class Flood{
     for(let i=0;i<this.parts.length;i++)this.parts[i].step(dt)
     if(this.time>this.ebb+DRAIN+EBB)this.stop()
   }
+  // Cars that wait to be towed.
+  get lost(){return this.floats.tow.lost.length}
   // Mud dries, boats lie on land, lost cars are towed away, see flood-tow.js.
   after(dt){
     if(this.boats.ashore.length)this.boats.hold()

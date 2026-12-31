@@ -156,7 +156,8 @@ export function replaceLost(arena){
   if(time<flow.next||!flow.gates.length&&!flow.tunnels?.length)return
   flow.next=time+BEAT
   const viewer=arena.response?.player??grid.player,eye=viewer&&!viewer.vanished?viewer.eye:null
-  const full=cars.length+(grid.around?.waiting.length??0)>=flow.most
+  // Whoever has lost a car in a flood is on the list already, see flood-tow.js.
+  const full=cars.length+(grid.around?.waiting.length??0)-(arena.flood?.lost??0)>=flow.most
   if(flow.tunnels?.length){
     const {balance}=grid
     balance.count(cars,working,grid.around.waiting)

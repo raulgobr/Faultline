@@ -1,6 +1,7 @@
 import {EDGE,PITCH} from './common.js'
 import {end as DECK_END} from './harbor.js'
 import {carOf} from './traffic.js'
+import {styleOf} from './automotive-parts.js'
 import {join} from './newcomers.js'
 import {laneCentre} from './road-course.js'
 
@@ -26,22 +27,32 @@ const LINES=48,TRIES=5,CARS=6,LEAP=60,AT_ONCE=300,QUICK=4,RUSH=150,STEPS=60
 // list where these streets end. He stays for a while, until he is well inside again.
 // When the player drives or flies away from him he only sleeps where he is.
 const BACK=10,SPREAD=30,STAYS=20,ON_FOOT=4,SLOW=4
-// Metres that a new car needs in front and behind.
-const ROOM={ahead:12,behind:7}
+// Metres that a new car needs in front and behind, and from the middle of its lane to
+// the side. A parked one only needs its own length. Beside a player who has been there
+// for a while nobody appears at all.
+const ROOM={ahead:12,behind:7},ASIDE=1.1,BESIDE=45
+
+const FAR_OFF=24           // no car reaches as far as this
 
 const away=(p,eye)=>Math.hypot(p.x-eye.x,p.z-eye.z)
+const early=(plan,time)=>plan.from>time
 function inPicture(p,eye,dir){
   if(!dir)return false
   const dx=p.x-eye.x,dz=p.z-eye.z,along=dx*dir.x-eye.y*dir.y+dz*dir.z
   return along>0&&along*along>WIDE*WIDE*(dx*dx+eye.y*eye.y+dz*dz)
 }
 
-// Is the lane free there, and does nothing lie on it?
-function hasRoom(arena,{axis,sign,street,x,z}){
-  for(const {street:s,sign:to,p,s:size} of arena.cars){
-    if(s!==street||to!==sign)continue
-    const along=(axis?p.x-x:p.z-z)*sign,aside=axis?p.z-z:p.x-x
-    if(Math.abs(aside)<2&&along<size.z*.5+ROOM.ahead&&along> -size.z*.5-ROOM.behind)return false
+// Is the lane free there, and does nothing lie on it? A car of another street, or one
+// that the water has left across the lane, counts with whatever part of it is in there.
+function hasRoom(arena,{kind,speed,axis,sign,street,x,z}){
+  const own=speed?0:styleOf(kind).s.z*.5+.3,ahead=own||ROOM.ahead,behind=own||ROOM.behind
+  for(const {p,q,s} of arena.cars){
+    const dx=p.x-x,dz=p.z-z
+    if(Math.abs(dx)>FAR_OFF||Math.abs(dz)>FAR_OFF)continue
+    const fx=Math.abs(2*(q.x*q.z+q.w*q.y)),fz=Math.abs(1-2*(q.x*q.x+q.y*q.y))
+    const wide=(fx*s.z+fz*s.x)*.5,deep=(fz*s.z+fx*s.x)*.5
+    const along=(axis?dx:dz)*sign,half=axis?wide:deep
+    if(Math.abs(axis?dz:dx)<ASIDE+(axis?deep:wide)&&along<half+ahead&&along> -half-behind)return false
   }
   for(const {p,rx,rz} of arena.trafficGrid.streets[street])if(Math.abs(p.x-x)<rx+6&&Math.abs(p.z-z)<rz+6)return false
   return true
@@ -83,7 +94,7 @@ export class Surroundings{
     this.pace+=(Math.min(moved,LEAP)*STEPS-this.pace)*.03
     if(moved>LEAP){
       this.hasten()
-      for(let i=waiting.length-1;i>=0;i--)if(away(waiting[i],eye)<AT_ONCE)this.enter(arena,i)
+      for(let i=waiting.length-1;i>=0;i--)if(!early(waiting[i],arena.time)&&away(waiting[i],eye)<AT_ONCE)this.enter(arena,i)
     }
     this.x=eye.x
     this.z=eye.z
@@ -98,9 +109,9 @@ export class Surroundings{
     for(let n=Math.min(LINES,waiting.length);n>0&&most>0&&tries>0&&waiting.length;n--){
       if(++this.line>=waiting.length)this.line=0
       const plan=waiting[this.line],d=away(plan,eye),seen=inPicture(plan,eye,dir)
-      if(plan.from>arena.time||d>=(seen?AHEAD:BEHIND)&&!(plan.back<=arena.time&&d<EVER+GONE-AHEAD))continue
+      if(early(plan,arena.time)||d>=(seen?AHEAD:BEHIND)&&!(plan.back<=arena.time&&d<EVER+GONE-AHEAD))continue
       // Whoever found his place taken before does not appear in front of the player.
-      if(seen&&d<AT_ONCE&&!(this.rush>0))continue
+      if((d<BESIDE||seen&&d<AT_ONCE)&&!(this.rush>0))continue
       if(this.enter(arena,this.line))most--
       else tries--
     }

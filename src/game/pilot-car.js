@@ -77,6 +77,7 @@ function takeCar(arena,player,car){
   if(side&&car.damage<.3)openDoor(car,side)
   car.nerve=null
   car.sway=car.lean=0
+  car.driven=true
   const maxHp=HEALTH[car.kind]
   return {maxHp,hp:maxHp*Math.max(.05,1-car.damage/BROKEN),dents:car.damage,shut:side?arena.time+DOOR:0}
 }

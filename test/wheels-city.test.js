@@ -87,6 +87,7 @@ test('whoever gets out leaves an ordinary car that rolls on and then stands in t
   world.run(16)
   assert.ok(car.p.distanceTo(from)>rolled+2&&flat(car)<.1&&upright(car)>.99)
   assert.ok(car.tyres===null&&arena.rolling.length===0&&arena.physics.driven===null)
+  assert.ok(car.driven,'it stays the car of the player, see flood-tow.js')
   assert.ok(car.active&&car.body&&!car.occupied&&!car.wrecked&&!car.braking,'an abandoned car, a hazard for the others')
   stand(player,car)
   arena.time+=1

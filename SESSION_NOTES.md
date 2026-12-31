@@ -35,7 +35,9 @@ Older builds are in `archive/` (0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7
 
 Version 0.11.1 followed on the same evening with one repair. After a flood the traffic did not come back: 124 cars stood across the lanes around the player for the rest of the run, and five minutes later 22 of 186 cars drove there, 78 of 190 before the water came. The tour had counted this ("1 of 148 cars drive") and still said PASS.
 
-- **`flood-tow.js`.** For every car that the water takes, `keep()` remembers the lane or the kerb where it was. When the water has gone, a line for each of them goes into the list of sleeping drivers (`trafficGrid.around.waiting`) with an earliest time `from`, spread over the 150 seconds in which the mud dries. The lost cars are towed in 45 % of that time, and only where nobody looks. Wrecks near the player stay, as traces of the flood.
+- **`flood-tow.js`.** For every car that the water takes, `keep()` remembers the lane or the kerb where it was. When the water has gone, a line for each of them goes into the list of sleeping drivers (`trafficGrid.around.waiting`) with an earliest time `from`, spread over the 150 seconds in which the mud dries. The lost cars are towed in 45 % of that time, and only where nobody looks. Wrecks stay, and so does every car that the player has driven (`car.driven`), holds or hangs on.
+- **Nobody appears within 45 m of the player** any more, nor on top of a car that lies across the lane from another street (`hasRoom()` in `traffic-around.js` now measures every car as it lies). Both were rare before and are now certain for all sleeping drivers, not only after a flood.
+- A lost car whose driver is on the list already counts once (`flood.lost` in `newcomers.js`). Counted twice, the city seemed full, and `forget()` cleared away old wrecks to make room.
 - Measured without a browser: after 160 seconds 358 cars drive in the whole city, 417 did before, and 200 without the repair. The number of cars never grows beyond the usual one.
 - `carOf()` takes a height `y` and a heading `q`, for parked cars and customers of a petrol station that come back to exactly their place.
 

@@ -9,7 +9,7 @@ import {driveUnit} from '../src/game/dispatch.js'
 import {abandonCar} from '../src/game/drivers.js'
 import {Choices,createRules} from '../src/game/rules.js'
 import {streetAt} from '../src/game/street-net.js'
-import {Surroundings} from '../src/game/traffic-around.js'
+import {MAIN,line,street} from './helpers/one-street.js'
 
 await Physics.ready()
 const away=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -20,18 +20,6 @@ test('whatever throws a unit off its way, it does not go on along its route',()=
   driveUnit({craters:null,trafficGrid:null},u,1/60)
   assert.ok(u.route===null&&u.dislodged&&u.speed===0)
 })
-
-// One street on the island, and nobody but the cars of the list.
-function street(waiting,dir=vec(0,0,-1)){
-  const cars=[],eye=vec(0,2,0),grid={player:{dir},streets:Array.from({length:99},()=>[]),decks:[],deckOf:()=>null,count:0}
-  const arena={cars,objects:[],time:0,trafficGrid:grid,physics:{attach(car){car.body={}}},remove(car){cars.splice(cars.indexOf(car),1)}}
-  const around=new Surroundings(waiting)
-  return {arena,cars,eye,around,run(seconds){
-    for(let i=0;i<seconds*60;i++){arena.time+=1/60;around.step(arena,eye)}
-  }}
-}
-const MAIN=streetAt(0,0)
-const line=(z,sign,more)=>({kind:'suv',paint:0x445566,serial:7,axis:0,sign,street:MAIN,speed:10,x:-1.75*sign,z,...more})
 
 test('whoever drives out of sight around a player who stays comes back',()=>{
   const {cars,around,run}=street([line(200,1)])

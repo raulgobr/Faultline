@@ -4,6 +4,7 @@ import {PITCH,rot,vec} from '../src/game/common.js'
 import {Towing} from '../src/game/flood-tow.js'
 import {laneCentre} from '../src/game/road-course.js'
 import {carOf} from '../src/game/traffic.js'
+import {line as lineAt,street} from './helpers/one-street.js'
 
 const grid=()=>({deckOf:()=>null,inflow:{serial:900},around:{waiting:[]},player:{eye:vec(0,1.7,0),dir:vec(0,0,-1)}})
 const line={kind:'suv',paint:0x445566,serial:7,axis:0,sign:1,street:5,speed:9}
@@ -18,12 +19,13 @@ function yard(){
   return {arena,cars,put,tow:new Towing(arena),waiting:trafficGrid.around.waiting}
 }
 
-test('whole cars are towed where nobody looks, wrecks only far away, and never the car of the player',()=>{
+test('whole cars are towed where nobody looks, but no wreck and nothing that belongs to the player',()=>{
   const {arena,cars,put,tow}=yard()
-  const gone={behind:put(0,60),far:put(0,170,{wrecked:true})}
-  const stays={ahead:put(0,-60),close:put(0,30),wreck:put(0,60,{wrecked:true}),driven:put(0,80,{tyres:{}}),held:put(0,90),
-    burning:put(0,70,{fuse:2})}
+  const gone={behind:put(0,60),far:put(0,170)}
+  const stays={ahead:put(0,-60),close:put(0,30),wreck:put(0,65,{wrecked:true}),old:put(0,300,{wrecked:true}),driven:put(0,80,{driven:true}),held:put(0,90),
+    burning:put(0,70,{fuse:2}),roped:put(0,100)}
   arena.held=stays.held
+  arena.trafficGrid.player.anchor={obj:stays.roped}
   tow.begin([...cars],10)
   for(let i=0;i<600;i++)tow.step(1/60)
   for(const [name,car] of Object.entries(gone))assert.ok(!cars.includes(car),name+' is gone')
@@ -37,7 +39,7 @@ test('whole cars are towed where nobody looks, wrecks only far away, and never t
 test('whoever lost a car comes back once, in the old street and clear of the junctions',()=>{
   const {arena,put,tow,waiting}=yard(),centre=laneCentre(line)
   // One in the middle of a turn, one parked, one at a petrol pump, one that had been left before.
-  const turning=put(centre+3,PITCH*2+4),parked=put(centre+3.6,-70,{speed:0}),pump=put(31,17,{speed:0,q:rot(0,.6)})
+  const turning=put(centre+3,PITCH*2+4),parked=put(centre+3.6,-70,{speed:0}),pump=put(31,17,{speed:0,q:rot(0,.6),listed:false})
   const lost=[turning,parked,pump,put(centre,20,{abandoned:true}),put(centre,-20,{quay:{}})]
   parked.p.y+=.12
   for(const car of lost){tow.keep(car);tow.keep(car);car.abandoned=true}
@@ -51,9 +53,43 @@ test('whoever lost a car comes back once, in the old street and clear of the jun
   const again=carOf(stands,arena.trafficGrid),customer=carOf(fills,arena.trafficGrid)
   assert.ok(again.p.distanceTo(parked.p)<1e-6&&again.q.angleTo(parked.q)<1e-6&&!again.speed)
   assert.ok(customer.p.distanceTo(pump.p)<1e-6&&customer.q.angleTo(pump.q)<1e-6)
+  assert.ok(again.listed&&!customer.listed,'who came from the list may go back into it, the others belong to the city')
   // The next flood finds the lost cars, but their drivers are back already.
   for(const car of lost)tow.keep(car)
   tow.begin(lost,150)
   assert.equal(waiting.length,3)
   assert.equal(tow.lost.length,5,'and no car is on the list twice')
+})
+
+test('the switch of the sandbox counts for those who come back',()=>{
+  for(const [traffic,count] of [[1,1],[1.4,2]]){
+    const {arena,put,tow,waiting}=yard(),lost=[put(0,20),put(0,-20,{extra:true})]
+    arena.rules={traffic}
+    for(const car of lost)tow.keep(car)
+    tow.begin(lost,150)
+    assert.equal(waiting.length,count,`${count} at ${traffic}`)
+  }
+})
+
+test('nobody is back before his time, close to the player or on top of a car that lies across the lane',()=>{
+  const soon=lineAt(150,1,{from:20}),{arena,cars,eye,around,run}=street([soon])
+  run(5)
+  assert.equal(cars.length,0)
+  // Not even when the player lands there.
+  eye.z=130
+  run(1)
+  assert.equal(cars.length,0)
+  run(16)
+  assert.equal(cars.length,0,'20 m behind the player')
+  eye.z=60
+  run(4)
+  assert.ok(cars.length===1&&!around.waiting.length)
+  // A car from another street that the water has left there.
+  for(const [x,yaw,free] of [[-1,1.4,false],[-4.2,1.5,false],[-5.4,0,true],[1.8,0,true]]){
+    const next=street([lineAt(200,1)]),lost=Object.assign(carOf({...lineAt(204,1),axis:1,street:3,x},next.arena.trafficGrid),{q:rot(0,yaw),speed:0,body:{}})
+    next.cars.push(lost)
+    next.run(4)
+    assert.equal(next.cars.length,free?2:1,`${x} m, turned by ${yaw}`)
+  }
+  assert.ok(arena.time>20)
 })
