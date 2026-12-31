@@ -38,6 +38,8 @@ export function villa(plot,{color='red',nx=3,nz=2,levels=2,u=0,back=9,garage=1,f
   const b=kit.tower(x,z,{nx,nz,levels,style,site:{kind:'home',name:'FERNHILL',color:paint[1],tint:paint[0]}})
   b.neighborhood='Fernhill'
   b.name='House'
+  // The pattern of the ground floor is a shop window. People live here.
+  for(const t of b.rows[0].tiles)for(const a of t.parts)if(a.mat>=M.FACADE&&a.mat<M.ROOF)a.param+=levels
   pitched(b,paint)
   const doorAt=(Math.min(2,nx-1)-(nx-1)/2)*BAY*(face?-1:1),gate=u+doorAt,edge=wide/2
   porch(plot,gate,back,b)
