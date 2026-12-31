@@ -115,8 +115,9 @@ async function ending(stage,kind,{before,over,rest,start}){
   await hands.face(-.335,-.35,150)
   await stage.shoot('after')
   const life=await lifeAround(stage)
-  stage.check(life.driving&&life.walking,'the city goes on, '+life.driving+' of '+life.cars+' cars drive, '+life.walking+' of '+life.people+' people walk',
-    life.driving+' of '+life.cars+' cars, '+life.walking+' of '+life.people+' people')
+  // Walkers return as soon as the street dries. The first cars may still be waiting.
+  const active=life.walking&&(kind==='flood'||life.driving)
+  stage.check(active,'the city goes on, '+life.driving+' of '+life.cars+' cars drive, '+life.walking+' of '+life.people+' people walk')
   if(kind!=='flood')return
   // The water takes every car around the player. They are towed, and the drivers come
   // back within two and a half minutes, see flood-tow.js.

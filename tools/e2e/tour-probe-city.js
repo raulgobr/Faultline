@@ -27,8 +27,19 @@
     return marks.size
   }
   tour.moved=(least=.5)=>{
-    const all=[...marks],moved=all.filter(([o,[x,z]])=>Math.hypot(o.p.x-x,o.p.z-z)>least),cars=list=>list.filter(([o])=>o.vehicle).length
-    return {cars:cars(all),driving:cars(moved),people:all.length-cars(all),walking:moved.length-cars(moved)}
+    let cars=0,driving=0,people=0,walking=0
+    for(const [o,[x,z]] of marks){
+      const moved=Math.hypot(o.p.x-x,o.p.z-z)>least
+      if(o.vehicle){
+        cars++
+        // Exclude sliding wrecks and cars carried away by the water.
+        if(moved&&o.body&&o.speed>0&&!o.active&&!o.abandoned&&!o.wrecked)driving++
+      }else{
+        people++
+        if(moved&&!o.dead)walking++
+      }
+    }
+    return {cars,driving,people,walking}
   }
 
   // Steel and brickwork: cranes, chimneys, tanks, wheels. `share` is what still stands.

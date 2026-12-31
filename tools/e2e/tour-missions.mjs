@@ -111,6 +111,8 @@ async function pull(stage){
   await stage.reachGround()
   // High enough that a slow machine still sees two metres of the fall.
   await hands.hold(['Space'],1800)
+  // F keeps the upward speed. On the moon that climb alone can take five seconds.
+  await hands.reach(s=>s.flying&&!s.grounded&&Math.abs(s.velocity[1])<.5,3000,'The player did not hover')
   await hands.press('KeyF')
   const from=await stage.until(null,2,'F did not end the flight',drop)
   const to=await stage.until(s=>from.y-s.y>2,3,'The player landed too early',drop)

@@ -38,6 +38,16 @@ test('the probe knows the islands and the wanted levels of the game',()=>{
   const levels=readFileSync(new URL('../../src/game/response.js',import.meta.url),'utf8').match(/const ratings=(\[.*?\])/)[1]
   assert.deepEqual(probed('ratings'),JSON.parse(levels))
 })
+test('only cars still driving count as moving traffic after a flood',()=>{
+  const car=more=>({vehicle:true,body:{},speed:9,p:vec(),...more})
+  const cars=[car(),car(),car({active:true}),car({abandoned:true}),car({wrecked:true}),car({speed:0}),car({body:null})]
+  const walker={p:vec()},arena={cars,crowd:{people:[walker]}},tour={run:()=>({arena,player:{eye:vec()}})}
+  const probe=readFileSync(new URL('tour-probe-city.js',import.meta.url),'utf8')
+  new Function('window','navigator',probe)({__tour:tour},{})
+  tour.mark(160)
+  for(const o of [...cars.slice(1),walker])o.p.x+=3
+  assert.deepEqual(tour.moved(),{cars:7,driving:1,people:1,walking:1})
+})
 test('some map shows every place on land, the closest one that does',()=>{
   for(const {left,right,top,bottom} of LANDS)for(const u of [.1,.5,.9])for(const v of [.1,.5,.9])
     assert.ok(mapOf(left+(right-left)*u,top+(bottom-top)*v),'no map for '+[left,top,u,v])
