@@ -101,7 +101,8 @@ export class Shoreline{
     this.ready=true
   }
   bind(program,{arena,viewState}){
-    const {places,turns,heights,strength,boils}=this.fleet.update(arena,viewState)
+    const {places,turns,heights,strength,boils,trail,trailArea,trailHull}=this.fleet.update(arena,viewState)
+    program.set('trail',trail).set('trailArea',trailArea).set('trailHull',trailHull)
     program.set('boats',places).set('boatTurns',turns).set('boatRise',heights).set('wakePower',strength).set('boils',boils)
     program.tex('shoreMap',this.ready?this.target.texture:this.ctx.white)
     program.set('shoreArea',0,0,this.ready?SHORE.extent:0,SHORE.range)

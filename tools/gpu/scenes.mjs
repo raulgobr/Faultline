@@ -10,7 +10,7 @@ import {roads} from './roads.mjs'
 import {petrol,petrolfire} from './petrol.mjs'
 import {rooms,storeys} from './rooms.mjs'
 import {shotgun} from './shotgun.mjs'
-import {berths,wheel} from './helm.mjs'
+import {berths,gunner,losses,spray,track,wheel} from './helm.mjs'
 import {ambulance} from './medics.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
@@ -122,7 +122,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
 export const groups={
   fighter,
   strike,
-  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,shotgun,berths,wheel,ambulance,skin,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,shotgun,berths,wheel,track,losses,gunner,spray,ambulance,skin,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),

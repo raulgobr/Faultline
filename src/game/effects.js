@@ -9,7 +9,7 @@ import {puff,trimSprites,moveSprites,shadeClouds,drawClouds} from './effects-spr
 import {spray,trimChips,breakSurface,chipWall,collide,moveChip,moveChips,drawSpalls,drawChips} from './effects-chips.js'
 import {billow,dust,collapseDust,shedDust,guideDust,downwash} from './effects-dust.js'
 import {pressure,explosion,ignite,kindleRuins,advanceFires,trajectory} from './effects-fire.js'
-import {mist,splash,advanceFoam,drawJet} from './effects-water.js'
+import {mist,splash,advanceFoam,bowSpray,drawJet} from './effects-water.js'
 import {LightList} from './effects-lights.js'
 import {beam,billboard,writer,drawWeapons} from './effects-draw.js'
 import {Streamers} from './effects-streamers.js'
@@ -118,6 +118,7 @@ export class Effects{
   step(dt,arena){
     this.craters=arena.craters?.list?.length?arena.craters:null
     advanceFoam(this,dt)
+    if(arena.physics?.driven?.kind==='boat')bowSpray(this,arena.physics.driven,dt)
     this.time+=dt
     this.quality=Math.min(this.setting,arena.detail??2)
     this.burst=Math.max(0,this.burst-dt)
