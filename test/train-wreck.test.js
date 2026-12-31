@@ -8,7 +8,6 @@ import {Crowd} from '../src/game/crowd.js'
 import {vec} from '../src/game/common.js'
 import {RAIL,SPANS,ahead,spanAt} from '../src/game/viaduct-route.js'
 import {BOGIE,LONG,MIDDLE,SPACING} from '../src/game/train-model.js'
-import {loseSpan} from '../src/game/train-track.js'
 
 await Physics.ready()
 
@@ -28,7 +27,6 @@ function scene(t,{crowd=false}={}){
     for(let i=0;i<seconds/dt;i++){
       arena.step(dt,input)
       arena.crowd?.step(dt,player.eye,player)
-      for(const system of arena.systems)system.step?.(dt)
       if(until())return true
     }
     return false
@@ -40,21 +38,28 @@ function scene(t,{crowd=false}={}){
     if(v!==undefined)rake.v=v
     return rake
   }
-  return {arena,player,line,run,reach,events,count:kind=>events.filter(e=>e.kind===kind).length}
+  // Takes the column at the far end of the span at `s`, and with it the track.
+  const cut=s=>{
+    const {next:i}=spanAt(s),steel=arena.structures.list.find(a=>a.name==='viaduct'&&a.def.block===Math.floor(i/4)),m=steel.ids.get('l'+i)
+    arena.structures.strike(m,900,m.p.clone(),vec(0,0,1))
+    return i
+  }
+  return {arena,player,line,run,reach,cut,events,count:kind=>events.filter(e=>e.kind===kind).length}
 }
 const speed=car=>{const v=car.body.linvel();return Math.hypot(v.x,v.y,v.z)}
 
 test('cars go over the edge when the track breaks right ahead, and come to rest as wrecks',t=>{
-  const {arena,line,run,reach,count}=scene(t),rake=reach(150,13),[first,second,third,last]=rake.cars
+  const {arena,line,run,reach,cut,count}=scene(t),rake=reach(150,13),[first,second,third,last]=rake.cars
   assert.ok(first.body.isKinematic()&&!arena.objects.includes(first))
   const aboard=line.trains[0].cars.reduce((n,car)=>n+car.aboard,0)
-  loseSpan(line,spanAt(rake.s+BOGIE+8).i)
+  cut(rake.s+BOGIE+8)
   assert.ok(run(3,()=>line.derailed>0),'nothing left the rails')
   assert.ok(!first.rail&&first.body.isDynamic()&&arena.active.has(first)&&arena.objects.includes(first))
   assert.ok(speed(first)>7,`${speed(first)} m/s`)
   assert.ok(line.trains[0].derailed&&!line.trains[1].derailed)
   assert.equal(count('trainDerail'),line.derailed)
-  assert.ok(run(5,()=>first.p.y<4.5),'it hangs in the air')
+  // It tips over the edge. The coupling may hold it there, nose down.
+  assert.ok(run(5,()=>first.p.y<RAIL+MIDDLE-1.5),`it is still up at ${first.p.y} m`)
   run(16)
   for(const car of [first,second,third,last]){
     assert.ok(Number.isFinite(car.p.x+car.p.y+car.p.z),'it left the world')
@@ -64,13 +69,15 @@ test('cars go over the edge when the track breaks right ahead, and come to rest 
   }
   assert.equal(arena.score.counts.train,line.derailed)
   const left=line.trains[0].cars.reduce((n,car)=>n+car.aboard,0)
-  assert.ok(left<aboard,'nobody has left the train')
-  assert.ok(arena.score.fatalities.civilian>0&&arena.score.fatalities.civilian<aboard*.6,`${arena.score.fatalities.civilian} of ${aboard}`)
+  // Nobody disappears: whoever is not in a car any more has been counted.
+  const lost=line.trains[0].cars.reduce((n,car)=>n+car.lost,0)
+  assert.equal(left+lost,aboard)
+  assert.ok(arena.score.fatalities.civilian>=lost)
 })
 
 test('a coupling holds two cars together until it tears',t=>{
-  const {line,run,reach}=scene(t),rake=reach(140,9),[first,second]=rake.cars
-  loseSpan(line,spanAt(rake.s+BOGIE+3).i)
+  const {line,run,reach,cut}=scene(t),rake=reach(140,11),[first,second]=rake.cars
+  cut(rake.s+BOGIE+3)
   assert.ok(run(3,()=>!first.rail))
   const gap=()=>vec(0,.62-MIDDLE,LONG/2+.36).applyQuaternion(first.q).add(first.p)
     .distanceTo(vec(0,.62-MIDDLE,-LONG/2-.36).applyQuaternion(second.q).add(second.p))
@@ -111,11 +118,16 @@ test('rounds wear a car out until it gives way',t=>{
 })
 
 test('people climb out of a wreck and join the crowd',t=>{
-  const {arena,line,run,reach}=scene(t,{crowd:true}),rake=reach(150,7)
-  loseSpan(line,spanAt(rake.s+BOGIE+2).i)
+  const {arena,line,run,reach}=scene(t,{crowd:true}),{cars}=reach(150,6)
+  const aboard=cars.reduce((n,car)=>n+car.aboard,0)
+  // All of them are thrown down into the street.
+  for(const car of cars.slice())arena.kick(car,vec(170,0,0).applyQuaternion(car.q),car.p.clone())
+  assert.equal(line.derailed,4)
   run(9,()=>line.wrecks.length&&line.wrecks.every(car=>speed(car)<.5))
   const before=line.wrecks.reduce((n,car)=>n+car.aboard,0),{people}=arena.crowd
-  const strangers=new Set(people)
+  const strangers=new Set(people),lost=cars.reduce((n,car)=>n+car.lost,0)
+  assert.ok(lost>0&&lost<aboard*.6,`${lost} of ${aboard} did not survive a fall of seven metres`)
+  assert.ok(arena.score.fatalities.civilian>=lost)
   run(8)
   const after=line.wrecks.reduce((n,car)=>n+car.aboard,0),fresh=people.filter(a=>!strangers.has(a))
   assert.ok(after<before,`${before} people, and all of them stay in there`)
@@ -131,4 +143,34 @@ test('a push from a lorry does not move a train, a falling house does',t=>{
   assert.ok(!arena.grab(car.p.clone().add(vec(0,8,0)),vec(0,-1,0)),'it could be picked up from the rails')
   arena.kick(car,vec(160,0,0),car.p.clone())
   assert.ok(!car.rail&&car.body.isDynamic())
+})
+
+const lying=(s,id)=>!s.ids.get(id).standing
+const block=(arena,k)=>arena.structures.list.find(s=>s.name==='viaduct'&&s.def.block===k)
+test('a broken column brings down the girder and both spans on it, and a train follows them',t=>{
+  const {arena,line,run,reach,count}=scene(t),rake=reach(150,13)
+  // The portal about twenty metres ahead of the first wheels.
+  const i=spanAt(rake.s+30).i,s=block(arena,Math.floor(i/4)),column=s.ids.get('l'+i)
+  assert.ok(column.standing&&!line.broken)
+  arena.structures.strike(column,500,column.p.clone(),vec(0,0,1))
+  assert.ok(lying(s,'l'+i)&&lying(s,'g'+i))
+  run(.2)
+  assert.ok(line.broken&&line.gone[i]&&line.gone[(i+47)%48],'both spans are still in place')
+  assert.equal(line.gone.reduce((n,a)=>n+a,0),2,'more of the line has come down than hung on that column')
+  assert.ok(run(8,()=>line.derailed>0),'the train could stop')
+  assert.ok(count('steelBreak')>=3)
+  run(6)
+  const car=line.trains[0].cars[0]
+  assert.ok(!car.rail&&car.p.y<RAIL,`it is at ${car.p.y} m`)
+})
+
+test('the last span of one structure goes down with the girder of the next',t=>{
+  const {arena,line,run}=scene(t)
+  const a=block(arena,2),b=block(arena,3)
+  assert.ok(a.ids.get('s11').standing&&b.ids.get('g12').standing)
+  arena.structures.strike(b.ids.get('g12'),900,b.ids.get('g12').p.clone(),vec(0,-1,0))
+  run(.2)
+  assert.ok(lying(a,'s11')&&lying(b,'s12'))
+  assert.ok(a.ids.get('s10').standing&&b.ids.get('s13').standing)
+  assert.ok(line.gone[11]&&line.gone[12]&&!line.gone[10]&&!line.gone[13])
 })

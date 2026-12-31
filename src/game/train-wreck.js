@@ -10,8 +10,9 @@ import {shake,leave} from './train-riders.js'
 // body, stays coupled to its neighbours until a coupling tears, ploughs on
 // over the street and lies there. The pull goes both ways, so a car that hangs
 // over the edge drags the ones behind it, and they hold it.
-const STIFF=2400,DAMP=84      // kN a metre, kN per m/s
-const TEARS=900,BENDS=.55     // kN, and the cosine between two cars
+const STIFF=2000,DAMP=84      // kN a metre, kN per m/s
+const TEARS=1100,LONGEST=.6   // kN and metres
+const BENDS=.55               // the cosine between two cars
 // Metres a second sideways or upward that lift a car off the rails.
 const LIFTS=2.6
 // A blow of this many metres a second is felt, and one that breaks a wall.
@@ -42,6 +43,8 @@ export function derail(line,car,push,point=null){
     car.body.setAngvel(w,true)
   }
   car.lastV=v.clone()
+  // The jolt of leaving the rails is not a collision.
+  car.freeAt=arena.time+.1
   car.unpaid=!!arena.unpaid
   line.wrecks.push(car)
   line.derailed++
@@ -135,12 +138,15 @@ function couple(line,front,back,dt){
   if(front.uncoupled||!front.body||!back.body)return
   hook(front,1,a1);hook(back,-1,a2)
   pull.copy(back.p).add(a2).sub(front.p).sub(a1)
-  const stretch=pull.length()
   speedAt(front,a1,v1);speedAt(back,a2,v2)
+  // Cars on the rails have made their next step already, loose ones have not.
+  if(front.active)pull.addScaledVector(v1,-dt)
+  if(back.active)pull.addScaledVector(v2,dt)
+  const stretch=pull.length()
   pull.multiplyScalar(STIFF).addScaledVector(v2.sub(v1),DAMP)
   const force=pull.length()
   ahead.set(0,0,-1).applyQuaternion(front.q);other.set(0,0,-1).applyQuaternion(back.q)
-  if(force>TEARS||stretch>.55||ahead.dot(other)<BENDS){
+  if(force>TEARS||stretch>LONGEST||ahead.dot(other)<BENDS){
     front.uncoupled=true
     line.arena.emit('snap',a1.add(front.p).clone(),2,UP)
     return
@@ -196,7 +202,7 @@ function blow(line,car){
   change.set(v.x-lastV.x,v.y-lastV.y+gravity/60,v.z-lastV.z)
   lastV.set(v.x,v.y,v.z)
   const hard=change.length(),{arena}=line
-  if(hard<FELT||arena.time<(car.nextBlow??0)||arena.time<(car.freeAt??=arena.time+.1))return
+  if(hard<FELT||arena.time<(car.nextBlow??0)||arena.time<car.freeAt)return
   car.nextBlow=arena.time+.16
   change.divideScalar(-hard)
   // The corner of the box that is furthest that way.

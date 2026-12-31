@@ -1,5 +1,6 @@
 import {limit,finite,nearest} from './audio-space.js'
 import {PAINTED} from './audio-engines.js'
+import {aircraft} from './audio-wings.js'
 
 // What a motor does: the vehicle that the player drives, the heaviest one
 // nearby, and whatever sails past. The recordings are in audio-engines.js.
@@ -72,7 +73,8 @@ export class Drive{
   step(loops,player,t,dt=limit(t-(this.time??t),0,.25)){
     this.time=t
     const craft=player?.craft
-    if(!craft?.obj||!(finite(craft.hp,1)>0))return this.stop(loops)
+    // What flies has an engine of its own kind, see audio-wings.js.
+    if(!craft?.obj||!(finite(craft.hp,1)>0)||aircraft(craft.obj))return this.stop(loops)
     if(craft!==this.craft){
       // Another engine, so none of the old recordings goes on.
       for(const name of OWN)loops.leave(name)

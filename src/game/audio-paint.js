@@ -82,6 +82,58 @@ export function wander(hz,rate){
     return from+(to-from)*(phase*phase*(3-2*phase))
   }
 }
+// Noise that rolls. Every arrival {at,rise,fall,level} swells and dies away
+// under a cutoff that moves with the time, in hertz.
+export function rolling(out,rate,arrivals,cut,level=1){
+  let a=0,b=0,c=0,k=0,amp=0
+  for(let i=0;i<out.length;i++){
+    if(i%32===0){
+      const t=i/rate
+      k=pole(cut(t),rate)
+      amp=0
+      for(const p of arrivals)if(t>=p.at)amp+=p.level*Math.min(1,(t-p.at)/p.rise)*Math.exp(-(t-p.at)/p.fall)
+      amp*=level*1.9/Math.sqrt(k/(2-k))
+    }
+    a+=(white()-a)*k;b+=(a-b)*k;c+=(b-c)*k
+    out[i]+=(b+c)*amp
+  }
+}
+// Noise that whistles: one resonance whose pitch and level follow two shapes,
+// both given for a number of samples since the last call. `wide` is its share
+// of the pitch.
+export function howl(out,rate,hz,level,wide=.07){
+  let y=0,z=0,b=0,c=0,amp=0
+  for(let i=0;i<out.length;i++){
+    if(i%32===0){
+      const f=Math.min(hz(32),rate*.45),w=f*wide
+      c=-Math.exp(-TAU*w/rate)
+      b=2*Math.exp(-Math.PI*w/rate)*Math.cos(TAU*f/rate)
+      amp=level(32)*Math.sqrt(w/rate)*f/rate*18
+    }
+    const x=white()*amp+b*y+c*z
+    z=y;y=x
+    out[i]+=x
+  }
+}
+// A row of partials that start together, such as a piece of steel that is hit.
+export function strike(out,at,rate,partials,decay,level){
+  partials.forEach((hz,i)=>ring(out,at,rate,hz*rand(.97,1.03),decay/(1+i*.4),level*rand(.55,1)/(1+i*.35)))
+}
+// A pitch that falls while it dies away. The turbulence of the gas shakes it,
+// or it would ring like a drum.
+export function slide(out,at,rate,from,to,glide,decay,level){
+  const end=Math.min(out.length,at+Math.ceil(decay*rate*6.5)),fall=Math.exp(-1/(decay*rate)),near=Math.exp(-1/(glide*rate))
+  const rough=wander(to*.8,rate),heave=wander(to*.45,rate)
+  let phase=0,bend=from-to,amp=level
+  for(let i=at;i<end;i++){
+    phase+=TAU*(to*(1+.42*rough(1))+bend)/rate
+    out[i]+=amp*(1+.45*heave(1))*Math.sin(phase)
+    bend*=near
+    amp*=fall
+  }
+}
+// Samples until a moment in seconds.
+export const step=(t,rate)=>Math.floor(t*rate)
 // A chunk of masonry. A pebble ticks, a boulder thuds.
 export function stone(out,at,rate,size,level){
   const hz=rand(1,1.55)*(2050-1790*Math.sqrt(size)),decay=.0035+.026*size

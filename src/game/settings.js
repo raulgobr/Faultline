@@ -5,7 +5,7 @@ import {clamp} from './common.js'
 export const prefsKey='faultline.prefs.v1'
 export const qualities=[['auto','Auto'],['high','High'],['medium','Medium'],['low','Low']]
 export const defaults={look:lighting().id,volume:.6,sensitivity:1,quality:'auto',scale:1,sharpen:true,
-  fov:72,muted:false,fps:true,targets:true}
+  fov:72,muted:false,fps:true,targets:true,vibration:true}
 export const ranges={volume:[0,1,.05],sensitivity:[.25,2.5,.05],fov:[55,95,1],scale:[.5,1.5,.05]}
 
 // Accept only known names with sensible values. A damaged or older record

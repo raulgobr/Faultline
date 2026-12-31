@@ -25,7 +25,7 @@ const NEAR=78,CAST=140,NONE=[]
 function makeCar(train,index){
   const riders=carRiders(train.index*17+index*5+3)
   return {kind:'train',train,index,p:vec(),q:quat(),s:carSize(),hulls:carHulls(),mass:MASS,hp:HEALTH,
-    roll:0,rail:null,active:false,riders:riders.parts,aboard:riders.count,lost:0,parts:CHASSIS,casters:NONE,mesh:null}
+    roll:0,rail:null,active:false,riders:riders.parts,ridersLit:riders.lit,aboard:riders.count,lost:0,parts:CHASSIS,casters:NONE,mesh:null}
 }
 function makeTrain(start,index){
   const train={index,name:start.name,livery:start.livery,cars:[],p:null,v:0,derailed:false,horn:0}
@@ -71,10 +71,12 @@ function step(line,dt){
   }
   if(line.broken)blame(arena,line.unpaid,()=>overEdge(line))
   if(line.wrecks.length)stepWrecks(line,dt)
-  for(const train of line.trains){
-    const rake=rakes.find(a=>a.cars[0].train===train)
-    train.v=rake?.v??0
-    if(rake)train.p=rake.cars[0].p
+  // The first cars that are still on the rails speak for their train.
+  for(let i=0;i<line.trains.length;i++)line.trains[i].v=0
+  for(let i=rakes.length-1;i>=0;i--){
+    const {v,cars:[first]}=rakes[i]
+    first.train.v=v
+    first.train.p=first.p
   }
 }
 const powered=line=>{
@@ -155,7 +157,7 @@ function draw(line,scene,view,cast){
     if(d2>NEAR*NEAR)put(shell.plain)
     else{
       put(shell.shell)
-      put(car.riders)
+      put(glow?car.ridersLit:car.riders)
       leaves(scene,shell,rake.doors,p,q,tag)
     }
     if(k===0&&car.index===0)put(shell.front)
@@ -185,8 +187,9 @@ function card(line){
   const {player,rakes}=line
   if(!player)return null
   for(const rake of rakes)for(const car of rake.cars)if(onRoof(car,player)){
-    const stop=STATIONS[rake.whole?rake.next:0].name.toLowerCase().replace(/\b./g,c=>c.toUpperCase())
-    return {id:'train',title:'Loop Line',text:line.held||!rake.whole?'Service suspended':rake.wait>0?'Next stop '+stop:'Next stop '+stop,tone:'info'}
+    if(line.held||!rake.whole)return {id:'train',title:'Loop Line',text:'Service suspended',tone:'warn'}
+    const stop=STATIONS[rake.next].name.toLowerCase().replace(/\b./g,c=>c.toUpperCase())
+    return {id:'train',title:'Loop Line',text:'Next stop: '+stop,tone:'info'}
   }
   return null
 }

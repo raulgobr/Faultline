@@ -1,6 +1,7 @@
 import {PITCH,UP,clamp,vec} from './common.js'
 import {crossingRoom,follow,laneIndex,laneOffset,outsideLane,placeOnArc} from './road-course.js'
 import {playerRoom} from './player-traffic.js'
+import {tileKey} from './crowd-grid.js'
 
 // Low-speed moves that leave the normal course of a lane: backing off, a
 // three-point turn into the opposite lane and pulling toward the kerb.
@@ -137,7 +138,7 @@ export function homeTaken(car,{p,sign},grid){
   const {player,hitBins}=grid
   if(player&&!player.vanished&&within(player.eye,1,1)&&Math.abs(player.eye.y-p.y)<4)return true
   const x=Math.floor((p.x-4)/12),z=Math.floor((p.z-4)/12)
-  for(let i=x;i<=x+1;i++)for(let j=z;j<=z+1;j++)for(const a of hitBins?.get(i*128+j)??[]){
+  for(let i=x;i<=x+1;i++)for(let j=z;j<=z+1;j++)for(const a of hitBins?.get(tileKey(i,j))??[]){
     if(!a.dead&&!a.indoor&&within(a.p,.6,.6))return true
   }
   return false

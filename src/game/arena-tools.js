@@ -11,6 +11,7 @@ import { bridgeBlast } from './bridge-damage.js'
 import { boatBlast } from './boat-damage.js'
 import { fireRound, advanceRound, coolBarrel } from './autocannon.js'
 import { SLOT as SHOTGUN, fireShell, advanceShotgun } from './shotgun.js'
+import { SLOT as CHARGES } from './charges.js'
 import { intercept } from './missiles.js'
 import { advanceShell } from './tank-gun.js'
 import { launchVector, leadPath, markStrike } from './sighting.js'
@@ -62,7 +63,7 @@ export function grab(arena,origin,dir){
     const out=hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
     const p=plate.p.clone().addScaledVector(out,Math.min(1.75,origin.distanceTo(hit.p)*.55))
     obj = arena.piece({...plate,p},vec(),true)
-  } else if (obj.military || obj.rail || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section' || obj.kind==='boat') {
+  } else if (obj.military || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section' || obj.kind==='boat' || obj.kind==='structure' || obj.rail) {
     return false
   } else {
     arena.activate(obj)
@@ -127,6 +128,11 @@ export function trigger(arena,origin,dir,weapon,fire,dt=stepSize){
   }
   if (weapon===SHOTGUN) return fireShell(arena,origin,dir)
   arena.cooldowns[weapon] = TOOLS[weapon].cooldown
+  if (weapon===CHARGES) {
+    arena.charges?.use(origin,dir)
+    arena.waitForRelease = true
+    return
+  }
   if (weapon===0) {
     arena.projectiles.push({kind:'impulse', p:origin.clone(), v:dir.clone().multiplyScalar(156), life:2.7})
     arena.emit('shoot',origin.clone(),1,dir)
@@ -201,22 +207,25 @@ export function advanceShots(arena,dt){
     const surface=waterPoint(shot.p,dir,hit?.dist??reach)
     const contact=shot.kind==='impulse'&&arena.crowd?.personRay?.(shot.p,dir,hit?.dist??reach)
     const missile=shot.kind==='impulse'&&intercept(arena,shot.p,dir,hit?.dist??reach,dt)
+    // Upgrades make a bolt or a rock larger, see upgrades.js.
+    const grown=(shot.kind==='impulse'?arena.perks?.blast:arena.perks?.meteor)??1
     shot.life -= dt
-    if (missile) arena.blast(missile,IMPULSE_RADIUS,dir)
+    if (missile) arena.blast(missile,IMPULSE_RADIUS*grown,dir)
     else if (contact) {
       markStrike(arena,contact.p,{person:true})
       resolveContact(arena.crowd,contact,dir,9.5,'impulse')
       arena.emit('contact',contact.p)
-      arena.blast(contact.p,IMPULSE_RADIUS,dir)
+      arena.blast(contact.p,IMPULSE_RADIUS*grown,dir)
     } else if (surface) {
-      const r=shot.kind==='impulse'?5.4:shot.first?12:9
+      const r=(shot.kind==='impulse'?5.4:shot.first?12:9)*grown
       arena.emit('splash',surface,r)
       arena.shock(surface,r*.85,.45)
       bridgeBlast(arena,surface,r*.82)
       boatBlast(arena,surface,r*.82)
+      arena.structures?.blast(surface,r*.82)
     } else if (hit) {
       if(shot.kind==='impulse'||shot.first)markStrike(arena,hit.p,hit.obj)
-      const radius = shot.kind==='impulse' ? IMPULSE_RADIUS : shot.first ? 17 : 13
+      const radius = (shot.kind==='impulse' ? IMPULSE_RADIUS : shot.first ? 17 : 13)*grown
       arena.blast(hit.p,radius,dir,hit,null,shot)
       if(shot.kind==='meteor'&&arena.craters&&hit.obj?.kind!=='bridge'&&onLand(hit.p.x,hit.p.z)){
         // A parked car or a loose fragment can be the first object
