@@ -140,7 +140,7 @@ function controlsPage(touch){
     <ul class="power-guide">
       ${TOOLS.map((tool,i)=>`<li><i style="color:${cssColor(tool.color)}">${icon(tool.icon)}</i><span><b>${touch?'':'<kbd>'+(i+1)+'</kbd> '}${tool.name}${tool.reach?` <small>${tool.reach} m</small>`:''}</b>${tool.detail}</span></li>`).join('')}
     </ul>
-    <p class="tip"><b>Vehicles</b> • Stand beside a tank, a car or a boat and ${touch?'tap the wheel button':'press Z'}. The map shows the ones that wait for you. ${touch?'The left side drives and steers':'W and S drive, A and D steer'}. A tank fires where you look. When it is shot to pieces you are thrown clear.</p>
+    <p class="tip"><b>Vehicles</b> • Stand beside a tank, a car or a boat and ${touch?'tap the wheel button':'press Z'}. The map shows the ones that wait for you. ${touch?'The left side drives and steers':'W and S drive, A and D steer'}. A tank fires where you look${touch?'':', and E works its machine gun'}. When it is shot to pieces you are thrown clear.</p>
     <p class="tip"><b>Mask</b> • ${touch?'Tap the mask button':'Press N'} to see through dust and smoke.</p>
     <p class="tip">With a melee weapon equipped, the brackets close when your target is in reach. A flash confirms contact.</p>
     <p class="tip"><b>Chain collapses</b> • From the starting view, aim about one floor lower and fire two Impulse shots. Watch the tower on the left. A falling section can lodge against it, shear off floors or shower its windows with debris. Press B to check the damage.</p>
