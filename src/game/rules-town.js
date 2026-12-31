@@ -1,6 +1,7 @@
 import {PITCH,seeded,vec} from './common.js'
 import {streetCar} from './traffic.js'
 import {underWay} from './crowd-motion.js'
+import {join} from './newcomers.js'
 
 // How many cars drive and how many people walk, as a share of the ordinary number
 // in this city. The game stands still behind the console while a switch is turned,
@@ -8,7 +9,8 @@ import {underWay} from './crowd-motion.js'
 // appear a few at a time: a car costs the solver about a third of a millisecond.
 const CARS=6,PEOPLE=16    // in one step
 const LOOK=4,TRIES=7      // places to try for each of them, in this step and in all
-const SWEEP=30            // steps between two looks at streets that are to stay empty
+const SWEEP=30            // steps between two looks at streets that are to stay empty, or crowded
+const FEW=8               // so many too few do not count
 const STOP=11.1           // metres from the middle of a junction to the line
 const GAP=4,CLOSE=1       // metres between two bumpers: of somebody new, and in the queue that was there
 const HALF=2.4            // metres from the middle of a car to its bumper
@@ -17,7 +19,9 @@ const LEVEL=.3            // metres that the road may differ from where the last
 const RESERVE=32          // places that the crowd keeps for crews, see crowd-sim.js
 const down=vec(0,-1,0),spot=vec(),at=vec()
 
-// Takes away or adds until as many are there as the share asks for.
+// Takes away or adds until as many are there as the share asks for. Whoever is on
+// top of the ordinary number is marked as `extra`: in a world where most of them sleep,
+// in traffic-around.js and crowd-sleep.js, only that tells who has to go again.
 class Share{
   constructor(arena,most){
     Object.assign(this,{arena,most})
@@ -29,21 +33,29 @@ class Share{
   }
   step(share){
     if(share!==this.share)this.change(share)
-    if(this.owed>0)this.fill()
-    else if(!share&&++this.clock%SWEEP===0)this.empty()
+    if(this.owed>0){
+      // Nobody is put into the water.
+      if(!this.arena.flood?.active)this.fill()
+    }else if(share!==1&&++this.clock%SWEEP===0)share?this.follow(share):this.empty()
   }
   change(share){
+    if(this.share>1)this.shed()
     const there=this.present()
-    if(this.share===1)this.usual=there.length
+    if(this.share>=1)this.usual=there.length
     this.share=share
-    this.owed=Math.round(this.usual*share)-there.length
-    this.tries=this.owed*TRIES
+    this.owe(Math.round(this.usual*share)-there.length,false)
     if(!share){
       this.places=there.map(a=>this.placeOf(a)).filter(Boolean)
       this.empty()
     }else if(this.owed<0)this.thin(there,-this.owed)
     this.limit(share)
   }
+  owe(owed,quiet){
+    this.owed=owed
+    this.tries=owed*TRIES
+    this.quiet=quiet         // nobody is to see where they come from
+  }
+  follow(){}
   // Every so-manieth goes, so that all streets keep their share.
   thin(there,n){
     there.forEach((a,i)=>{if(i*n%there.length<n)this.leave(a)})
@@ -72,6 +84,15 @@ export class Streets extends Share{
     if(cars)for(let i=cars.length-1;i>=0;i--)if(this.drives(cars[i]))this.arena.remove(cars[i])
   }
   leave(car){this.arena.remove(car)}
+  shed(){
+    const {cars,trafficGrid}=this.arena,waiting=trafficGrid?.around?.waiting
+    if(cars)for(let i=cars.length-1;i>=0;i--)if(cars[i].extra&&this.drives(cars[i]))this.arena.remove(cars[i])
+    if(waiting)for(let i=waiting.length-1;i>=0;i--)if(waiting[i].extra)waiting.splice(i,1)
+  }
+  change(share){
+    super.change(share)
+    this.arena.trafficGrid?.around?.hasten()
+  }
   limit(share){
     const flow=this.arena.trafficGrid?.inflow
     if(!flow)return
@@ -104,11 +125,9 @@ export class Streets extends Share{
     const flow=arena.trafficGrid?.inflow,serial=flow?flow.serial++:arena.cars.length+2000
     const car=streetCar(serial,place.speed,this.random)
     car.p.set(x,floor+car.s.y*.5,z)
-    Object.assign(car,{axis,sign,street,bridge:place.bridge,q:place.q.clone(),along,velocity:Math.min(place.speed,4)})
-    arena.cars.push(car)
-    arena.objects.push(car)
-    arena.physics.attach(car,true)
-    arena.physics.guides?.adopt(car)
+    Object.assign(car,{axis,sign,street,bridge:place.bridge,q:place.q.clone(),along,velocity:Math.min(place.speed,4),
+      extra:this.share>1&&gap===GAP})
+    join(arena,car)
     return true
   }
   taken(street,sign,along,reach){
@@ -138,6 +157,11 @@ const strolls=a=>a.role==='civilian'&&a.occupation==='civilian'&&!a.dead&&!a.inj
 export class Folk extends Share{
   constructor(arena){super(arena,PEOPLE)}
   step(share){if(this.arena.crowd)super.step(share)}
+  // The extra people go where the player goes, but he does not see them appear.
+  follow(share){
+    const there=this.present(),extra=there.filter(a=>a.extra).length,owed=Math.round((there.length-extra)*(share-1))-extra
+    if(this.arena.crowd.districts.length&&owed>=FEW)this.owe(owed,true)
+  }
   // Whoever ran out of a building is not one of those who walk here every day.
   present(){return this.arena.crowd.people.filter(a=>strolls(a)&&!a.transient)}
   empty(){
@@ -147,6 +171,16 @@ export class Folk extends Share{
   leave(a){
     const {crowd}=this.arena,i=crowd.people.indexOf(a)
     if(i>=0)crowd.remove(i)
+  }
+  shed(){
+    const {crowd}=this.arena
+    for(let i=crowd.people.length-1;i>=0;i--)if(crowd.people[i].extra&&strolls(crowd.people[i]))crowd.remove(i)
+  }
+  owe(owed,quiet){
+    super.owe(owed,quiet)
+    // Only the pavements around the player: most people of the whole world sleep.
+    const {crowd,viewer}=this.arena,{nodes,sleep}=crowd,eye=viewer??crowd.eye
+    this.nodes=crowd.districts.length?nodes.filter(n=>n.p.distanceToSquared(eye)<sleep.reach**2):nodes
   }
   // In an empty city nobody comes out of the buildings or cars either, and nobody
   // stands at the windows.
@@ -159,16 +193,17 @@ export class Folk extends Share{
   }
   placeOf({p,from,dest}){return from&&dest?{p:p.clone(),from,dest}:null}
   enter(){
-    const {crowd}=this.arena
-    let place=this.places.pop()
+    const {crowd,viewer}=this.arena,known=this.places.pop()
+    let place=known
     if(!place){
-      const from=this.any(crowd.nodes),dest=from.links[Math.floor(this.random()*Math.min(2,from.links.length))]
+      const from=this.any(this.nodes),dest=from?.links[Math.floor(this.random()*Math.min(2,from.links.length))]
       if(!dest)return false
       place={p:from.p.clone().lerp(dest.p,.06+this.random()*.88),from,dest}
     }
     const {p,from,dest}=place
-    if(crowd.exitBlocked(p,1))return false
+    if(this.quiet&&!crowd.sleep.unseen(p,p.distanceToSquared(viewer??crowd.eye))||crowd.exitBlocked(p,1))return false
     const a=crowd.add(p,'civilian')
+    a.extra=!known&&this.share>1
     a.from=from
     a.dest=dest
     a.face.subVectors(dest.p,p).setY(0).normalize()

@@ -47,13 +47,23 @@ export class Sleep{
     this.cursor=0
     this.home=0
     this.reach=WAKE
-    // About as many people as the island alone has are awake at a time.
-    this.most=crowd.people.length+SPARE
+    // About as many people as the island alone has are awake at a time, and more
+    // where the switch of the sandbox asks for it.
+    this.usual=crowd.people.length
+    this.most=this.usual+SPARE
   }
   step(eye){
     const {crowd}=this
     // Without any districts everybody is close enough to stay awake.
     if(!crowd.districts.length)return
+    // Without anybody in the streets, a switch of the sandbox, they sleep on, and new
+    // districts wait for their people. Afterwards all is as if the player landed here.
+    const {share}=this
+    if(!share){
+      this.eye.set(NEVER,0,0)
+      return
+    }
+    this.most=Math.round(this.usual*Math.max(1,share))+SPARE
     const moved=eye.distanceTo(this.eye),jump=moved>JUMP,due=moved>STRIDE||crowd.tick>=this.next
     if(due){
       this.next=crowd.tick+LOOK
@@ -74,6 +84,8 @@ export class Sleep{
     if(crowd.people.length+this.within(eye,WAKE)>this.most)this.goodnight(eye,OUT,true)
     for(const reach of RINGS)this.around(eye,reach,true)
   }
+  // Share of the ordinary number, see rules-town.js.
+  get share(){return this.crowd.arena.rules?.people??1}
   // How many sleep closer than this?
   within({x,z},reach){
     const {places}=this
@@ -114,6 +126,11 @@ export class Sleep{
   }
   put(index){
     const {crowd,list}=this,a=crowd.people[index],o=list.length*FIELDS
+    // Those on top of the ordinary number come and go with the player, see rules-town.js.
+    if(a.extra){
+      crowd.remove(index)
+      return
+    }
     crowd.people.splice(index,1)
     crowd.unindex(a)
     a.lo=a.hi=UNSET
@@ -142,6 +159,7 @@ export class Sleep{
   // stand in the street.
   rouse({x,z},reach){
     const {list,places,crowd,home}=this
+    if(!this.share)return
     for(let i=list.length-1;i>=0;i--){
       const dx=places[i*FIELDS]-x,dz=places[i*FIELDS+1]-z
       if(dx*dx+dz*dz<reach*reach&&places[i*FIELDS+2]>=home&&crowd.people.length<crowd.maxPeople)this.wake(i)

@@ -393,7 +393,8 @@ export function driveUnit(arena,u,dt) {
   // What was knocked or swept off its way is a loose body, which the solver puts
   // back where it lies in every step. The way between there and its route would
   // count as speed, and the vehicle would look ahead for thousands of kilometres.
-  if(u.dislodged){
+  if(u.dislodged||u.active){
+    u.dislodged=true
     u.route=null
     return
   }
