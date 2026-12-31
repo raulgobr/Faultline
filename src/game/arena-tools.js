@@ -62,7 +62,7 @@ export function grab(arena,origin,dir){
     const out=hit.normal.lengthSq()>.1?hit.normal:dir.clone().negate()
     const p=plate.p.clone().addScaledVector(out,Math.min(1.75,origin.distanceTo(hit.p)*.55))
     obj = arena.piece({...plate,p},vec(),true)
-  } else if (obj.military || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section' || obj.kind==='boat') {
+  } else if (obj.military || obj.rail || obj.kind==='bridge' || obj.kind==='ground' || obj.kind==='ruin' || obj.kind==='falling' || obj.kind==='section' || obj.kind==='boat') {
     return false
   } else {
     arena.activate(obj)

@@ -9,5 +9,6 @@ export const areaNames={
   oldtown:['LANTERN QUARTER'],
   pier:['BRIGHTWATER PIER'],
   airport:['BREAKWATER FIELD'],
-  hills:['FERNHILL']
+  hills:['FERNHILL'],
+  rail:['PARK STREET','FOUNTAIN PLAZA','EAST GARDENS','PINE STREET','TRAINS','LOOP LINE']
 }

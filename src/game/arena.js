@@ -178,6 +178,8 @@ export class Arena {
 
   // Whoever pushed a body last answers for what it hits.
   kick(obj,impulse,point) {
+    // The rails hold a train until a push is strong enough, see train-wreck.js.
+    if(obj.rail)return obj.rail.push(obj,impulse,point)
     obj.unpaid=!!this.unpaid
     obj.body.applyImpulseAtPoint(impulse,point,true)
     // Thin sheets have very little inertia about one axis. Limit rotation
@@ -274,7 +276,7 @@ export class Arena {
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
-    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat') return
+    if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat') return
     this.physics.awaken(obj)
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
