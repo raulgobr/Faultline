@@ -16,7 +16,7 @@ const pips=(level,most)=>`<span class="tab-pips" role="img" aria-label="Level ${
 function buyButton(u,level,price,points){
   if(price===null)return '<button class="tab-button" disabled>Full level</button>'
   const short=price-points
-  return short>0?`<button class="tab-button" data-id="buy-${u.id}" disabled>${fmt.format(short)} missing</button>`:
+  return short>0?`<button class="tab-button" data-id="buy-${u.id}" disabled>${fmt.format(short)}&nbsp;missing</button>`:
     `<button class="tab-button primary" data-id="buy-${u.id}" aria-label="Buy ${u.name}, level ${level+1}, for ${fmt.format(price)} points">Buy</button>`
 }
 function card(u,career){
@@ -28,7 +28,7 @@ function card(u,career){
     <p>${u.effect(valueAt(u,off?0:level))}</p>
     ${price===null?'':`<p class="tab-note">Level ${level+1} for <b>${fmt.format(price)}</b> points: ${u.effect(valueAt(u,level+1))}</p>`}
     <div class="tab-row">${level?`<input type="checkbox" class="tab-switch" id="use-${u.id}" data-id="use-${u.id}"${off?'':' checked'}>
-      <label for="use-${u.id}">${off?'Switched off':'In use'}</label>`:'<span>Not bought yet</span>'}
+      <label for="use-${u.id}">${off?'Off':'On'}</label>`:'<span>Not bought yet</span>'}
       ${buyButton(u,level,price,career.points)}</div>
   </article>`
 }
