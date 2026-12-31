@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-simd-compat'
 import {vec,quat,part,placed,UP,MAT as M} from '../common.js'
 import {displayed} from '../motion.js'
+import {gravity} from '../gravity.js'
 import {blame} from '../score.js'
 import {TAG} from '../tracks.js'
 import {CAR,piece} from './pier-shapes.js'
@@ -9,7 +10,6 @@ import {CAR,piece} from './pier-shapes.js'
 // waits at the platform, is pulled up the first hill by a chain and rolls home.
 // Where a span of the track is gone it flies off as it was going, and every car
 // is then an ordinary loose body.
-const G=9.81
 const GAP=3.25                    // metres from one car to the next
 const CHAIN=4.4,BRAKES=3.1        // m/s on the lift hill and into the station
 const FRICTION=.21,AIR=.0011,CRAWL=4.2
@@ -105,7 +105,7 @@ export class Train{
     let slope=0
     for(let i=0;i<this.cars.length;i++)slope+=line.slope(s-i*GAP)
     slope/=this.cars.length
-    this.v-=(G*slope+FRICTION+AIR*this.v*this.v)*dt
+    this.v-=(gravity*slope+FRICTION+AIR*this.v*this.v)*dt
     if(s<lift)this.v+=(CHAIN-this.v)*Math.min(1,2.5*dt)
     else if(s>brakes)this.v+=(BRAKES-this.v)*Math.min(1,1.9*dt)
     else this.v=Math.max(CRAWL,this.v)

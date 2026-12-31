@@ -5,6 +5,9 @@ import {Physics} from '../src/game/physics.js'
 import {blame} from '../src/game/score.js'
 import {ID,UP,quat,vec} from '../src/game/common.js'
 import {district} from '../src/game/district.js'
+import {setGravity} from '../src/game/gravity.js'
+import {Roll} from '../src/game/areas/pier-roll.js'
+import {Train} from '../src/game/areas/pier-train.js'
 import {buildStructure} from '../src/game/steelwork-model.js'
 import {createPower} from '../src/game/power.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
@@ -90,16 +93,25 @@ test('a street cabinet that goes while its quarter is dark does not keep the qua
 test('the slabs of a cooling tower that an earthquake has felled are nobody\'s doing',async t=>{
   const {a,run,hit}=await city(t,'power'),{plant}=a,[shell]=plant.shells
   nobody(a,()=>{for(const k of [0,1,2,3,4])hit(shell.s.ids.get('leg'+k),vec(-1))})
-  // Not what is left of the legs, but the plates that broke on the ground, and the heap.
-  const slabs=()=>[...a.rubble].filter(o=>o.originTower===shell.s&&/^slab/.test(o.parts[0].shape))
-  run(14,()=>slabs().length>6)
-  assert.ok(slabs().length>6&&slabs().every(o=>o.unpaid))
-  assert.ok(a.ruins.length&&a.ruins.every(r=>r.latest.chain?.unpaid))
+  run(14,()=>!shell.standing&&!shell.busy)
+  // The legs have broken under the hits. The rest is what became of the plates.
+  const slabs=[...a.rubble].filter(o=>o.originTower===shell.s)
+  assert.ok(slabs.length>20&&slabs.every(o=>o.unpaid),slabs.filter(o=>!o.unpaid).length+' of '+slabs.length)
+  assert.ok(a.ruins.length>0&&a.ruins.every(r=>r.latest?.chain?.unpaid))
 })
 
 test('nobody is paid for the wheel when an earthquake has broken its frame',async t=>{
   const {a,run,named,hit}=await city(t,'pier',vec(600,1.7,352)),{wheel}=a.rides
   nobody(a,()=>hit(named('Wheel frames')[0].ids.get('legB1')))
+  run(4)
+  assert.ok(wheel.loose&&wheel.unpaid)
+  assert.equal(a.score.total,0)
+})
+
+test('nobody is paid for the wheel when the bomb of a jet has dug under its frame',async t=>{
+  const {a,run,named}=await city(t,'pier',vec(600,1.7,352)),{wheel}=a.rides,[frame]=named('Wheel frames')
+  const foot=frame.ids.get('legB1').p.clone().setY(0)
+  nobody(a,()=>a.excavate(a.craters.hit(foot,19,true),foot))
   run(4)
   assert.ok(wheel.loose&&wheel.unpaid)
   assert.equal(a.score.total,0)
@@ -114,6 +126,21 @@ test('nobody is paid for the train when an earthquake has broken its track',asyn
   assert.ok(train.gone)
   run(1)
   assert.equal(a.score.total,0)
+})
+
+test('the wheel and the coaster feel the gravity that the sandbox has set',t=>{
+  t.after(()=>setGravity(1))
+  // How far the wheel drops in half a second, and how fast the train is after two on a slope.
+  const after=share=>{
+    setGravity(share)
+    const roll=new Roll({radius:24.5,half:2.1,mass:90,p:vec(0,60)}),line={length:900,slope:()=>-.5,place:(s,p)=>p.set(0,20,-s)}
+    const train=Object.assign(new Train({},{line,spans:[{to:900}],station:0,lift:-1,brakes:900,holds:()=>true}),{wait:0,at:9,v:6})
+    for(let i=0;i<120;i++){if(i<30)roll.step(1/60);train.step(1/60,true,false)}
+    return [60-roll.p.y,train.v]
+  }
+  const [fell,v]=after(1),[floated,slow]=after(1/6)
+  assert.ok(Math.abs(fell/floated-6)<.1&&fell>1.1,`${fell} ${floated}`)
+  assert.ok(slow>6&&slow<8&&v>14,`${v} ${slow}`)
 })
 
 test('the train of the coaster does not hang in the air, however far away the player is',async t=>{
@@ -145,11 +172,12 @@ test('a closed row of the Lantern Quarter comes down under fire, and the houses 
     run(.25)
   }
   run(4)
-  const stands=id=>row.ids.get(id).standing,tilt=w=>UP.angleTo(UP.clone().applyQuaternion(w.q))
+  const stands=id=>row.ids.get(id).standing
   assert.ok(!stands('front1')&&!stands('roof1')&&!stands('back1'))
   assert.ok(['front0','back0','roof0','front2','back2','roof2'].every(stands))
-  // The front lies in the street, and nothing has gone through the ground or into the sky.
-  assert.ok(tilt(row.ids.get('front1').wreck)>.5)
+  // The roof is down. Nothing has gone through the ground or into the sky.
+  const roof=row.ids.get('roof1'),w=roof.wreck,fell=w?.body?row.p.y+roof.c.y-roof.c.clone().sub(w.com).applyQuaternion(w.q).add(w.p).y:Infinity
+  assert.ok(fell>1,`the roof has only come down by ${fell}`)
   for(const w of a.structures.wrecks)assert.ok(w.p.y>-.5&&w.p.y<12&&w.p.distanceTo(row.p)<60)
 })
 

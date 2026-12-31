@@ -71,6 +71,7 @@ export function undermine(sys,p,radius){
       lost=true
     }
     if(!lost)continue
+    s.unpaid=!!arena.unpaid
     giveWay(sys,s,{p:p.clone()})
     tell(sys,s)
   }
