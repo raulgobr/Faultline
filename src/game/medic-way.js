@@ -15,10 +15,10 @@ function keepOff(out,p,r){
   out.x=p.x+dx/d*r
   out.z=p.z+dz/d*r
 }
-// The place to drive to for these casualties, or null while it is too early.
-export function berth(arena,site,out){
+// The place to drive to for whoever lies at `p`, or null while it is too early.
+export function berth(arena,site,p,out){
   const t=arena.time,zones=arena.crowd?.danger?.zones??[],fires=arena.fx?.fires??[]
-  out.copy(site.p)
+  out.copy(p)
   for(let round=0;round<3;round++){
     for(const zone of zones){
       if(zone.leanUntil<=t||!zone.contains(out.x,out.z)&&zone.away(out)>zone.half+FALL)continue
