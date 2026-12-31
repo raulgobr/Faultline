@@ -59,3 +59,14 @@ export const garage=[
     {eval:`(()=>{const c=run.parked('${kind}');run.place(c,${3-i*112},120,0);return run.take(c)})()`},
     {eval:"run.go(120,'KeyW')"},chase('garage-'+kind),{eval:'run.off()'},{eval:'run.go(30)'}])
 ]
+// Parked at the kerb beside street trees: the camera must not sit in the leaves.
+const beside=(kind,z,side,name,look=0,pitch=-.1)=>[
+  {eval:`(()=>{const c=run.parked('${kind}');run.place(c,${side*5.5},${z},${side>0?0:'Math.PI'});const ok=run.take(c);run.player.yaw=c.q.y*Math.PI+${look};run.player.pitch=${pitch};return ok})()`},
+  {eval:'run.go(50)'},chase(name),{eval:'run.off()'},{eval:'run.go(10)'}
+]
+export const crowns=[
+  {tick:30},{eval:setup},
+  ...beside('car',-99.7,1,'crowns-car'),...beside('car',-96.2,1,'crowns-car-look',.7,0),
+  ...beside('hatch',-123.7,-1,'crowns-hatch'),...beside('van',32,-1,'crowns-van'),
+  ...beside('tanker',67.8,1,'crowns-tanker'),...beside('tanker',90.4,-1,'crowns-tanker-2',0,-.25)
+]
