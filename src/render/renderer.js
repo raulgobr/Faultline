@@ -9,7 +9,9 @@ import {Shade} from './shade.js'
 import {Lights} from './lights.js'
 import {Lighting} from './lighting.js'
 import {IndoorLight} from './indoor-light.js'
+import {Rain} from './rain.js'
 import {LampField} from './lamp-field.js'
+import {LampGlow} from './lamp-glow.js'
 import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} from './modules.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
@@ -65,7 +67,9 @@ export class Renderer{
     this.reflections=new Reflections(ctx)
     this.dust=new Dust(ctx)
     this.volume=new Volume(ctx,this)
+    this.glow=new LampGlow(ctx)
     this.particles=new Particles(ctx,this.geometry,this)
+    this.rain=this.geometry.rain=new Rain(ctx)
     this.post=new Post(ctx)
     this.scene=new SceneBatches()
     this.terrain=new CraterMesh()
@@ -139,7 +143,7 @@ export class Renderer{
     this.geometry.resize(w,h)
     this.shade.resize(w,h)
     this.lighting.resize(w,h)
-    for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.post])m.resize(w,h,quality)
+    for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.rain,this.post])m.resize(w,h,quality)
     this.width=w;this.height=h
   }
   // Lets go of everything that belongs to one city. The dust keeps its grid.
@@ -153,7 +157,7 @@ export class Renderer{
     this.arena=null
     this.historyVersion=undefined
     this.dust.clear()
-    for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.post])m.release?.()
+    for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.rain,this.post])m.release?.()
     this.frame.release()
   }
   enter(arena){
@@ -210,6 +214,7 @@ export class Renderer{
     ctx.mark('shadows')
     this.shadows.render(frame,scene,this.terrain,this.depthDraw,this.castPeople)
     const shadowed=this.shadows.renderFlash(fx.flashes,arena,scene,this.depthDraw)
+    this.rain.shelter(frame,scene,this.terrain,this.depthDraw)
     this.lights.gather(fx,arena,shadowed)
     // The near sun view may have moved during the shadow pass.
     ctx.upload(ctx.frameBuffer,frame.pack())
@@ -240,11 +245,13 @@ export class Renderer{
     ctx.mark('volume')
     this.dust.update(frame)
     this.volume.render(frame,g,this.lighting.target)
+    this.glow.render(frame,g,this.lighting.target,this.lamps,[this.environment,this.dust])
     const seen=this.post.seen(frame,g,this.lighting.target)
     ctx.mark('particles')
     this.particles.render(frame,g,seen,{alpha:fx.alpha??none,glow:fx.glow??none,source:fx})
+    this.rain.render(frame,g,[this.environment,this.cityLight,this.lamps])
     ctx.mark('post')
-    this.post.render(frame,g,seen.texture)
+    this.post.render(frame,g,seen.texture,this.rain.texture)
     this.defaults()
     gl.bindVertexArray(null)
   }

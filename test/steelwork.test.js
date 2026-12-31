@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {yard,stack,waterTower,vec} from './steelwork-scene.js'
+import {yard,stack,waterTower,vec} from '../tools/steel-yard.mjs'
 
 const member=(s,id)=>s.list[0].ids.get(id)
 const lowest=w=>w.hulls.reduce((y,h)=>Math.min(y,h.p.clone().applyQuaternion(w.q).add(w.p).y),Infinity)

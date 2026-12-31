@@ -198,7 +198,7 @@ test('every kind of unit has a name when it is hit, also one the table does not 
   assert.equal(hit('barge'),'Barge / 50%')
 })
 
-test('nine tools have nine slots, and the page tells the new keys and its version',t=>{
+test('every tool has its slot, and the page tells the new keys and its version',t=>{
   const {$,page,play}=open(t)
   const slots=$('tools').children
   assert.equal(slots.length,TOOLS.length)
@@ -206,7 +206,8 @@ test('nine tools have nine slots, and the page tells the new keys and its versio
   const hints=$('hints').textContent
   assert.match(hints,/N Mask/)
   assert.match(hints,/Z Drive/)
-  assert.ok(hints.includes('1–'+TOOLS.length))
+  assert.match(hints,/1–0 Equip/)
+  assert.match(hints,/O Missions/)
   page.querySelectorAll('[data-command="controls"]')[0].click()
   const help=$('panel-body').textContent
   for(const text of [/Mask on \/ off\s*N/,/Get in \/ out\s*Z/,/Full speed\s*Shift/,/Handbrake \/ ship's horn\s*Space/,

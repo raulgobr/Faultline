@@ -3,7 +3,7 @@
 // game: the same composer and the same band, bar after bar as the conductor in
 // src/game/audio-music.js would lay them. Prints for each take the integrated
 // loudness, the loudest moment, the peak, the share of the power by band, the
-// largest step between two samples at a seam and the time a bar takes to play.
+// largest kink between two samples at a seam and the processor time of a bar.
 // ffmpeg, where there is one, draws a spectrogram beside each file.
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
@@ -38,8 +38,8 @@ function perform(plan){
   const score=new Score(seed),band=new Band(rate,seed),frames=band.frames
   const pcm=[0,1].map(()=>new Float32Array((plan.length+2.4)*frames)),times=[],seams=[],written=[]
   plan.forEach((mood,k)=>{
-    const bar=typeof mood==='string'?score.cue(mood):score.next(mood),began=performance.now(),data=band.play(bar)
-    times.push(performance.now()-began)
+    const bar=typeof mood==='string'?score.cue(mood):score.next(mood),began=process.cpuUsage().user,data=band.play(bar)
+    times.push((process.cpuUsage().user-began)/1000)
     written.push(bar)
     data.forEach((from,c)=>{const to=pcm[c];for(let i=0;i<from.length&&k*frames+i<to.length;i++)to[k*frames+i]+=from[i]})
     seams.push(k*frames)
@@ -79,6 +79,6 @@ for(const name of wanted?String(wanted).split(','):Object.keys(takes)){
   console.log(name.padEnd(9),JSON.stringify(row))
   const file=join(out,name+'.wav')
   writeFileSync(file,wav(pcm))
-  if(!args['no-pictures'])spawnSync('ffmpeg',['-y','-v','error','-i',file,'-lavfi','showspectrumpic=s=1100x420:mode=combined:color=inferno:scale=log:fscale=log:drange=90:start=30:stop=16000:legend=1',join(out,name+'.png')])
+  if(!args['no-pictures'])spawnSync('ffmpeg',['-y','-v','error','-i',file,'-lavfi','showspectrumpic=s=1100x420:mode=combined:color=fiery:scale=log:fscale=log:drange=90:start=30:stop=16000:legend=1',join(out,name+'.png')])
 }
 console.log('one bar is '+BAR.toFixed(4)+' s')

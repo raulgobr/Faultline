@@ -35,7 +35,7 @@ export function pass(player,list,text,ride=null){
   const before=player.eye.clone()
   let next=0
   return {
-    text:`${text}  0 / ${list.length}`,progress:0,keep:false,failed:'',
+    text:`${text}  0 / ${list.length}`,progress:0,keep:false,failed:'',course:list,
     look(){
       const {eye}=player,ring=list[next]
       if(!ring)return

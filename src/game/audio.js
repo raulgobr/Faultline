@@ -15,6 +15,7 @@ import {recipes,loudness,nameOf} from './audio-recipes.js'
 import {siren,scrape,rumble,screen} from './audio-sources.js'
 import {inTunnel} from './outer-roads.js'
 import {soundscape,tools,quiet} from './audio-scape.js'
+import {Music} from './audio-music.js'
 
 // The game's sound. Everything is synthesised in the browser after the first
 // user gesture. World events are collected during a frame, and the next
@@ -33,9 +34,11 @@ const FLAMES={petrolBurn:true,gasJet:true}
 const clock=()=>globalThis.performance?.now?.()??Date.now()
 
 export class AudioFX {
-  // `workshop` starts a thread that runs audio-workshop.js.
-  constructor(workshop=null){
+  // `workshop` starts a thread that runs audio-workshop.js, `band` one that
+  // plays the music.
+  constructor(workshop=null,band=null){
     this.workshop=workshop
+    this.music=new Music(band)
     this.volume=.6
     this.muted=false
     this.slow=false
@@ -59,9 +62,10 @@ export class AudioFX {
     this.built=0
   }
   get ready(){return !!this.ctx&&!this.disabled&&!this.muted&&this.volume>0}
-  configure({volume=.6,muted=false}){
+  configure({volume=.6,muted=false,music}){
     this.volume=limit(finite(volume,.6),0,1)
     this.muted=muted
+    this.music.configure({music,muted})
     this.mix?.level(muted?0:this.volume*VOLUME)
     if(muted||!this.volume)this.pause()
   }
@@ -74,6 +78,7 @@ export class AudioFX {
         Object.assign(this,{ctx,bank,mix,voices:new Voices(ctx,mix,bank),loops:new Loops(ctx,mix,bank)})
         this.voices.want=this.loops.want=name=>this.later.want(name)
         mix.level(this.volume*VOLUME,.004)
+        this.music.open(ctx,mix)
         this.order()
       }
       if(this.ctx.state!=='running')this.ctx.resume()?.catch?.(()=>{})
@@ -138,6 +143,7 @@ export class AudioFX {
     size=finite(size,1)
     if(!this.ctx&&['click','start'].includes(kind))this.unlock()
     if(!this.ready)return
+    this.music.hear(kind,position,size,obj,this)
     const recipe=recipes[kind]
     if(kind==='armor')this.breath.startle(size,this.ctx.currentTime)
     if(position&&this.eye){
@@ -218,7 +224,10 @@ export class AudioFX {
     if(!voice.parts.size){voices.discard(voice);return false}
     this.last[kind]={at,level}
     if(near&&recipe.favour)this.mix.favour(at,recipe.favour,voices.rate)
-    if((where||recipe.duck)&&level>.2)this.mix.duck(at,level)
+    if((where||recipe.duck)&&level>.2){
+      this.mix.duck(at,level)
+      this.music.duck(at,level)
+    }
     return true
   }
   nearby(list,match,range){return nearest(this,list,match,range)}
@@ -241,6 +250,7 @@ export class AudioFX {
     this.voices.slow(slow,t)
     this.loops.rate=this.voices.rate
     this.mix.slow(slow,t)
+    this.music.bend(slow,t)
   }
   // A context that the browser has not started keeps its clock at rest. Drop
   // events then, or they would all sound at once when it wakes.
@@ -301,6 +311,7 @@ export class AudioFX {
     this.steps.step(this,arena,player,t)
     this.mix.hood(this.breath.step(this,player,t),t)
     tools(this.loops,{t,beam,held,melee:arena?.melee})
+    this.music.step(this,arena,player,t)
   }
   wreckage(arena,t){
     const layers=this.collapse.step(this,arena,t)
@@ -308,6 +319,7 @@ export class AudioFX {
     this.falling=this.collapse.play(this,this.loops,layers,this.voices.rate)
   }
   pause(){
+    this.music.pause()
     this.contact=null
     this.towers=this.room=null
     this.alarm=null
