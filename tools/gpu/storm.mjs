@@ -18,25 +18,38 @@ const still=(name,eye,target,fov=66,extra={})=>[at(eye),{tick:2},{shot:name,eye,
 const oncoming=`(()=>{
   const near=run.arena.cars.filter(c=>c.velocity>5&&!c.active&&Math.abs(c.p.y)<3).sort((a,b)=>Math.hypot(a.p.x,a.p.z-40)-Math.hypot(b.p.x,b.p.z-40))
   const {p,q}=near[0],x=-2*(q.x*q.z+q.w*q.y),z=2*(q.x*q.x+q.y*q.y)-1
+  run.spots??={}
   run.spots.lamps={eye:[p.x+x*11-z*1.4,1.7,p.z+z*11+x*1.4],target:[p.x,1.1,p.z]}
   return near.length
 })()`
-// Milliseconds of the processor for one step and for the share of one picture.
+// People on the pavement, those with an umbrella first.
+const walkers=`(()=>{
+  const people=run.arena.crowd.people.filter(a=>a.figure?.brolly>.9&&a.speed>.6)
+    .sort((a,b)=>a.p.distanceToSquared(run.player.eye)-b.p.distanceToSquared(run.player.eye))
+  const a=people[0]
+  if(!a)return 'nobody'
+  run.spots??={}
+  run.spots.people={eye:[a.p.x+a.face.x*3.6+a.face.z*1.2,a.p.y+1.75,a.p.z+a.face.z*3.6-a.face.x*1.2],target:[a.p.x,a.p.y+1.35,a.p.z]}
+  return people.length
+})()`
+// Milliseconds of the processor for one step and for the parts of one picture.
 const cost=`(async()=>{
-  const w=run.arena.weather,{rain,lightning}=renderer,spent={step:0,picture:0},undo=[]
-  const time=(o,name,key)=>{
+  const w=run.arena.weather,{rain,lightning}=renderer,spent={},undo=[],n=90
+  const time=(o,name,key,times)=>{
     const old=o[name]
-    o[name]=function(...a){const t=performance.now(),r=old.apply(this,a);spent[key]+=performance.now()-t;return r}
+    spent[key]=0
+    o[name]=function(...a){const t=performance.now(),r=old.apply(this,a);spent[key]+=(performance.now()-t)/times;return r}
     undo.push(()=>{o[name]=old})
   }
-  time(w,'step','step')
-  for(const name of ['shelter','geometry','render'])time(rain,name,'picture')
-  for(const name of ['update','render'])time(lightning,name,'picture')
-  const n=90
+  time(w,'step','step',n+600)
+  for(const name of ['shelter','geometry','wet','render'])time(rain,name,name,n)
+  time(rain.spray,'gather','cars',n)
+  time(lightning,'render','bolt',n)
   for(let i=0;i<n;i++){lab.tick(1);await lab.shot({eye:[4.5,1.86,82],target:[-.8,3.8,40],look:run.arena.look,settle:1,w:640,h:360})}
   lab.tick(600)
   undo.forEach(f=>f())
-  return {step:spent.step/(n+600),picture:spent.picture/n}
+  for(const k in spent)spent[k]=+spent[k].toFixed(4)
+  return spent
 })()`
 export const weather=[
   {eval:setup()},{tick:420},
@@ -48,6 +61,7 @@ export const weather=[
   ...still('rain-bridge',[49,-1.9,-262],[60,-1.2,-330],74),
   ...still('rain-quay',[-226,2.1,8],[-300,-3,-24],66),
   ...still('rain-shop',[-10.4,1.8,75.5],[-14.6,2.5,82.5],58),
+  {eval:walkers},{shot:'rain-people',spot:'people',fov:66,settle:20},
   {eval:oncoming},{shot:'rain-lamps',spot:'lamps',fov:58,settle:20},
   {eval:'[run.arena.weather.rain,run.arena.weather.gust,run.arena.weather.wind.toArray()]'},
   {eval:cost}
