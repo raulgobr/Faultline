@@ -1,7 +1,6 @@
 // Fills the districts on the shores to their budget, whatever is built there:
-//   node --import ./tools/sim/stand-in.mjs tools/sim/bench.mjs --areas
-// Also a plugin for Vite: node tools/sim/stand-in.mjs builds the game that way
-// into a file of its own, for the measurements in a browser.
+//   node --import ./tools/sim/stand-in.mjs tools/sim/draw.mjs --areas
+// `standIn` does the same for Vite, see build.mjs and tools/gpu/run.mjs.
 import {registerHooks} from 'node:module'
 import {fileURLToPath} from 'node:url'
 
