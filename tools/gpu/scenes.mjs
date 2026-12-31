@@ -35,6 +35,7 @@ import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,railnight} from './train.mjs'
 import {areaPier,wheelRun} from './area-pier.mjs'
+import {areaPower,areaPowerNear,powerFall,powerArc} from './area-power.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -152,6 +153,7 @@ export const groups={
   wheels,garage,crowns,
   land,horizon,airport,
   docks,
+  areaPower,areaPowerNear,powerFall,powerArc,
   fighter,
   strike,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,refineryChain,refineryNight,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
