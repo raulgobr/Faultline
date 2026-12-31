@@ -28,10 +28,9 @@ export function siren(ear,units,t){
 }
 
 // Paramedics switch the horn off once they are there. Whoever is hurt has
-// enough noise around already.
-export function ambulance(ear,units){
-  return nearest(ear,units,o=>o.kind==='ambulance'&&o.hp>0&&!o.stopped,SIREN)
-}
+// enough noise around already. Nobody has to make way on a landing craft.
+const hurrying=o=>o.kind==='ambulance'&&o.hp>0&&!o.stopped&&!o.aboard
+export const ambulance=(ear,units)=>nearest(ear,units,hurrying,SIREN)
 
 const SLIDE=45
 export function scrape(ear,chips,glass){
