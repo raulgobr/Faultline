@@ -64,7 +64,8 @@ vec4 night(vec3 d){
   vec2 q=overhead(d,.16)*1.15+vec2(5.3,2.1);
   float bend=billow(q*.55,4),lumps=billow(q*1.25+bend*2.1,7);
   float bank=smoothstep(.30,.62,billow(q*.33+vec2(9.1,3.3),3));
-  float thick=smoothstep(.44,.74,lumps*mix(.72,1.18,bank));
+  // Towards the horizon the plane of the clouds would run out in streaks.
+  float thick=smoothstep(.44,.74,lumps*mix(.72,1.18,bank))*smoothstep(.015,.13,up);
   // Seen from below: a warm base, darker where the cloud is deep, and a rim of
   // moonlight where it is thin.
   float deep=billow(q*2.3+bend*1.7,5),rim=thick*(1.-thick)*4.;

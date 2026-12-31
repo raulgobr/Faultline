@@ -405,7 +405,7 @@ export function createUI(actions,compatibility=false){
   function values(){
     if(!$('volume-value'))return
     write($('volume-value'),`${Math.round(settings.volume*100)}%`)
-    if($('music-value'))write($('music-value'),`${Math.round(settings.music*100)}%`)
+    write($('music-value'),settings.music?`${Math.round(settings.music*100)}%`:'Off')
     write($('sensitivity-value'),`${settings.sensitivity.toFixed(2)}×`)
     write($('fov-value'),`${settings.fov}°`)
     if($('scale-value')){
@@ -579,14 +579,16 @@ export function createUI(actions,compatibility=false){
   renderSound()
   renderFullscreen()
   show('menu')
+  // Simple graphics only know daylight and a darker palette for night and storm.
+  const choices=()=>compatibility?looks.filter(l=>l.id==='day'||l.night):looks
   function setLook(id){
-    if(compatibility)return notify('Lighting options require WebGL 2')
-    const {name}=lighting(settings.look=lighting(id).id)
+    const {name}=lighting(settings.look=(choices().find(l=>l.id===id)??lighting('day')).id)
     change()
     notify(name)
   }
   function cycleLighting(){
-    setLook(looks[(looks.indexOf(lighting(settings.look))+1)%looks.length].id)
+    const list=choices()
+    setLook(list[(list.indexOf(lighting(settings.look))+1)%list.length].id)
   }
   return {settings, show, update, notify, progress, practise, error, cycleLighting, setLook, navigate, banner:news.add,
     openPage:(id,context)=>board.show(id,context),

@@ -77,7 +77,7 @@ export class Arena {
     this.areas=this.city.areas
     this.bridges=this.city.bridges
     this.cars = traffic(this.city)
-    this.trafficGrid = new TrafficGrid(car=>this.activate(car))
+    this.trafficGrid = new TrafficGrid(car=>this.activate(car),this.city)
     this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
     openStations(this)

@@ -7,7 +7,7 @@ const steel=0x303d42, wood=0x8c5b3c, sand=0xc9b998, chalk=0xe6e1d3
 const half=TAU/4, back=rot(0,Math.PI)
 const amber=0xffd692
 
-function bench(prop,x,z,q=ID){
+export function bench(prop,x,z,q=ID){
   const pieces=[],detail=[]
   for(const s of [-1,1]){
     pieces.push(part(s*.96,.24,0,.115,.48,.64,steel,M.METAL),
@@ -33,7 +33,7 @@ function sign(prop,x,z,text,color=0x24584f,large=false){
   prop('sign',x,z,vec(width,h,.47),pieces).mass=large?2.26:.58
 }
 
-function lantern(prop,x,z){
+export function lantern(prop,x,z){
   prop('lantern',x,z,vec(.29,4.12,.29),[
     part(0,.3,0,.35,.6,.35,steel,M.METAL,ID,'drum'),
     part(0,1.98,0,.138,3.8,.138,steel,M.METAL,ID,'rod'),
@@ -134,7 +134,7 @@ export function gardens(city,x,z,prop,plant){
   cycleRack(prop,x+9.21,z+18.91,0xa44b25)
 }
 
-function basket(prop,x,z,q){
+export function basket(prop,x,z,q){
   const rim=0xc64e23, base=[
     part(0,1.8,0,.178,3.6,.178,steel,M.METAL),
     part(0,3.56,1.39,.14,.14,2.84,steel,M.METAL),
