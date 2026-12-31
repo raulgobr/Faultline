@@ -11,6 +11,7 @@ import {fireReachable} from './fire-access.js'
 import {pedestrianHead} from './crowd-model.js'
 import {cover,obstacle,inView,flyIn} from './spawn-sight.js'
 import {strikeCraft,shotAt} from './pilot.js'
+import {tendGarage} from './garage.js'
 import {enter,flySortie,wound} from './sortie.js'
 import {advanceMissiles,upset} from './missiles.js'
 import {advanceWrecks} from './unit-wrecks.js'
@@ -870,6 +871,7 @@ export class Response {
     this.updateLevel()
     this.recycle(t,dt)
     this.reviewParked(t)
+    tendGarage(this.arena,this.player)
     // Use the same accessible shore as the road planner for retirement.
     // Search, sight and weapons still use the real offshore coordinates.
     const groundTarget=streetTarget(this.lastKnown)

@@ -8,6 +8,7 @@ import {Effects} from './game/effects.js'
 import {drained} from './game/card.js'
 import {mark,turn} from './game/progress.js'
 import {DustFeed} from './game/dust-feed.js'
+import {stockGarage} from './game/garage.js'
 import {TOOLS} from './game/common.js'
 import {modelCount} from './game/geometry.js'
 import {pictureCount} from './render/art.js'
@@ -43,6 +44,7 @@ export async function createRun(emit,progress){
   arena.dust=new DustFeed()
   arena.crowd=new Crowd(arena)
   arena.response=new Response(arena,run.player)
+  stockGarage(arena)
   arena.response.rehearse()
   await pause('crowd')
   mark('people')
