@@ -1,7 +1,7 @@
 import {vec} from './common.js'
 import {Ragdoll,HIP,SHOULDER,CHEST,HEAD,ANKLE,axes} from './ragdoll.js'
 import {Ground,ashore} from './fall-ground.js'
-import {Reaction,PROPPED} from './fall-reactions.js'
+import {Reaction,PROPPED,RAISED} from './fall-reactions.js'
 import {CAUSES,prone,thrown} from './fall-causes.js'
 
 // Everybody who goes down near the player has a body of joints. This module
@@ -10,6 +10,8 @@ import {CAUSES,prone,thrown} from './fall-causes.js'
 export const NEAR=90,MOVING=24
 // Bits of the joints that make a thud when they reach the ground.
 const TRUNK=1<<HIP|1<<HIP+1|1<<SHOULDER|1<<SHOULDER+1|1<<CHEST|1<<HEAD
+// Height of the chest below which nobody stands or kneels any more.
+const LOW=.36
 const way=vec(),point=vec()
 
 // Character of one fall. The routes of the crowd draw from streams that have
@@ -140,11 +142,13 @@ export class Falls{
     const works=f.struggle&&body.drive===f.struggle
     body.advance(dt,works?7:body.landed?3+body.still*9:1.2)
     ashore(body)
-    const down=body.touched&TRUNK
+    // Whoever lies on their own folded legs is down as well.
+    const high=body.p[CHEST*3+1]-body.base[CHEST],down=body.touched&TRUNK||body.touched&&high<LOW*body.size
     if(!works&&(down||body.landed))body.landed+=dt
     // Rolling down a slope or sliding is not lying still yet, and neither is
     // sitting there for a moment.
-    const sits=body.landed<2.4&&body.p[CHEST*3+1]-body.base[CHEST]>PROPPED*body.size
+    const foot=Math.max(body.p[ANKLE*3+1]-body.base[ANKLE],body.p[ANKLE*3+4]-body.base[ANKLE+1])
+    const sits=body.landed<2.6&&high>PROPPED*body.size||body.landed<4.5&&foot>RAISED*body.size
     body.still=down&&speed<.75&&body.landed>.3&&!sits?body.still+dt:Math.max(0,body.still-dt*2)
     if(down&&!before&&drop< -1.1)this.thud(a,body,-drop)
     this.root(a,f)
