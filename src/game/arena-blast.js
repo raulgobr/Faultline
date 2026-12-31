@@ -143,6 +143,8 @@ export function blast(arena,p,radius,dir=null,hit=null,source=null,projectile=nu
   // Test only newly exposed residents, once. Intact walls, surviving
   // floors and solid debris still screen them after the opening forms.
   if(arena.crowd?.id>firstResidentID)arena.crowd.impact?.(p,reach,strength,source,firstResidentID)
+  // The hole is open now, and what lies in it may burn.
+  arena.blaze?.blasted(p,radius,hit,source,projectile)
 }
 
 export function shock(arena,p,reach,strength,source=null){
