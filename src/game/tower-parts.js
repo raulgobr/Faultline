@@ -30,13 +30,14 @@ export function exterior(b,far){
     }
     // Storeys of a works are clad in sheets instead of windows, see
     // areas/power-buildings.js. Where the sheets change, a new run begins.
-    const start=f,{skin}=row
-    while(f<b.rows.length&&!b.rows[f].scar&&!b.rows[f].pitted&&b.rows[f].skin===skin)f++
+    // A `plain` house has the windows of the first floor also at the street.
+    const start=f,{skin}=row,street=b.plain&&!f
+    while(f<b.rows.length&&!b.rows[f].scar&&!b.rows[f].pitted&&b.rows[f].skin===skin&&!(street&&f))f++
     const h=(f-start)*H,y=b.base+start*H+h*.5
     const {tints}=b,alongX=b.nx>=b.nz
     const panel=(x,z,width,q,i,j,bay)=>parts.push(skin?part(x,y,z,width,h,.36,skin.color,skin.mat,q,'box',skin.kind+start):{...part(x,y,z,width,h,.36,
       tints?tints[bay]:b.residential?row.tiles[0].parts[0]?.color??b.shade:b.shade,M.FACADE+b.style,q,'box',
-      start+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
+      start+(street?1:0)+(b.residential?64:0)),suite:suiteAddress(b,i,j)%4096})
     for(const [from,to] of runs(alongX&&tints,b.nx)){
       const x=b.x+((from+to)*.5-b.nx*.5)*b.dx,width=(to-from)*b.dx
       panel(x,b.z-b.d*.5+.18,width,backWall,to-1,0,alongX?from:0)

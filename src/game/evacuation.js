@@ -1,5 +1,6 @@
 import {vec,UP,H,clamp} from './common.js'
 import {pavement} from './crowd-routing.js'
+import {gravity} from './gravity.js'
 
 const down=vec(0,-1,0)
 
@@ -31,9 +32,9 @@ function landing(crowd,start,velocity){
   let floor=pavement(start.x,start.z,field),roof
   let at,seconds
   for(let n=0;n<3;n++){
-    const disc=velocity.y**2+19.62*(start.y-floor)
+    const disc=velocity.y**2+2*gravity*(start.y-floor)
     if(disc<=0)return
-    seconds=(velocity.y+Math.sqrt(disc))/9.81
+    seconds=(velocity.y+Math.sqrt(disc))/gravity
     at=start.clone().addScaledVector(velocity,seconds)
     const local=pavement(at.x,at.z,field)
     const surface=physics?.ray?.(at.clone().setY(start.y+.84),down,start.y+1.5-Math.min(0,local),null,true)
@@ -49,7 +50,7 @@ function landing(crowd,start,velocity){
     if(Math.abs(last-floor)<.03)break
     if(n===2)return
   }
-  if(start.y-floor<.27||velocity.y**2+19.62*(start.y-floor)>13.25**2)return
+  if(start.y-floor<.27||velocity.y**2+2*gravity*(start.y-floor)>13.25**2)return
   at.y=floor
   if(roof){
     if(crowd.indoors>=16||Math.abs(at.x-roof.x)>roof.w*.5-.4||Math.abs(at.z-roof.z)>roof.d*.5-.4)return
@@ -64,7 +65,7 @@ function landing(crowd,start,velocity){
     for(let i=1;i<=3;i++){
       const t=seconds*i/3
       at.copy(start).addScaledVector(velocity,t)
-      at.y+=1.04-4.905*t*t
+      at.y+=1.04-.5*gravity*t*t
       const distance=dir.subVectors(at,last).length()
       if(physics.ray(last,dir.normalize(),distance,null,true))return
       last.copy(at)

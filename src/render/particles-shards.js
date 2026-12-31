@@ -11,7 +11,7 @@ const flight=`
 layout(location=0) in vec4 launch;  // position, time
 layout(location=1) in vec4 motion;  // velocity, life
 layout(location=2) in vec4 shape;   // size, seconds to landing, kind + random, width
-layout(location=3) in vec4 pigment;
+layout(location=3) in vec4 pigment; // colour, extra gravity
 uniform float now;
 // gravity, drag, bounce, sideways speed kept in a bounce
 const vec4 laws[${laws.length}]=vec4[${laws.length}](${laws.map(l=>`vec4(${l.map(number).join()})`).join()});
@@ -19,7 +19,7 @@ struct Flight{vec3 p,v;float age,rolled,rest;};
 Flight fly(){
   int kind=int(shape.z);
   vec4 law=laws[kind];
-  float g=law.x,k=law.y,t=max(0.,now-launch.w),land=shape.y,s=min(t,land),e=exp(-k*s),fall=-g/k;
+  float g=law.x*(1.+pigment.w),k=law.y,t=max(0.,now-launch.w),land=shape.y,s=min(t,land),e=exp(-k*s),fall=-g/k;
   Flight f;
   f.age=t;f.rest=0.;f.rolled=s;
   f.p=launch.xyz+motion.xyz*(1.-e)/k;

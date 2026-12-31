@@ -24,11 +24,11 @@ export class Room{
     this.spread=SPREAD.map(row=>row.map(s=>new Float32Array(Math.round(s*rate))))
   }
   // Halves the rate in place, leaves out the bass and smears what is left.
-  diffuse(x,side){
+  diffuse(x,side,length){
     const floor=pole(FLOOR,this.rate),[a,b]=this.spread[side]
     let low=0,i=0,j=0
     a.fill(0);b.fill(0)
-    for(let n=0;n<x.length>>1;n++){
+    for(let n=0;n<length;n++){
       const y=.5*(x[2*n]+x[2*n+1])
       low+=(y-low)*floor
       const p=a[i],u=y-low-.62*p
@@ -43,8 +43,8 @@ export class Room{
   }
   // Adds the reply to `send` to the two channels of `out`, and uses up `send`.
   reply(send,out){
-    const feeds=send.map((x,side)=>this.diffuse(x,side)),{lines,keep,back,sum,block}=this,k=pole(DAMP,this.rate)
-    const at=lines.map(()=>0),dull=lines.map(()=>0),length=out[0].length>>1,ears=[0,1].map(()=>new Float32Array(length+1))
+    const length=out[0].length>>1,feeds=send.map((x,side)=>this.diffuse(x,side,length)),{lines,keep,back,sum,block}=this
+    const k=pole(DAMP,this.rate),at=lines.map(()=>0),dull=lines.map(()=>0),ears=[0,1].map(()=>new Float32Array(length+1))
     for(const line of lines)line.fill(0)
     for(let from=0;from<length;from+=block){
       const n=Math.min(block,length-from)

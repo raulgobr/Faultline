@@ -9,12 +9,14 @@ import {BAR,BEAT} from './audio-music-theme.js'
 // knobs, all of them turned by the mixer tick and never by the simulation.
 const AHEAD=1.1               // seconds left in a bar when the next is ordered
 const SOON=.04                // seconds that a browser needs to start a source
-const LOUD=1.56               // what the band leaves free for its loudest beats
+const LOUD=2.4                // what the band leaves free for its loudest beats
 const SLOW=2/3,BEND=.4        // slow motion lowers the tape by a fifth
 const OPEN=19000,ROOM=850,DAZED=1700,SUNK=2300
 const COOL=9                  // seconds in which a collapse cools down
+const PLAGUE=.55              // how much an earthquake stirs while it lasts
 const FALLS=24                // seconds between two towers that get a chord
 const MASSIVE=900             // tonnes
+const FAULTS=3                // a band that fails so often is sent home
 
 // Where the tape is. Its speed changes in a straight line, so the way it has
 // come is known exactly, and the next bar starts where the last one ends.
@@ -38,13 +40,13 @@ export class Tape{
 // What the city tells the band. A number is how much of it comes down, a word
 // is a short piece of its own.
 const news={collapse:.5,floorCave:.25,steelBreak:.15,trackBreak:.3,quakeStart:1,tornadoStart:.8,floodWave:1,bossArrive:.6,
-  missionWon:'won',bossFall:'won',missionLost:'lost'}
+  missionWon:'won',bossFall:'won',missionLost:'lost',disabled:'down'}
 const warnings={missileWarning:1,floodWarning:1,dispatchWarning:1,alert:1}
 
 export class Music{
   // `band` starts a thread that runs audio-music-workshop.js.
   constructor(band=null){
-    Object.assign(this,{band,volume:0,muted:false,worker:null,ctx:null,mix:null,slow:false,ticket:0})
+    Object.assign(this,{band,volume:0,muted:false,worker:null,ctx:null,mix:null,slow:false,ticket:0,faults:0})
     this.rest()
   }
   get on(){return this.volume>0&&!this.muted&&!!this.band&&!!this.ctx}
@@ -55,6 +57,7 @@ export class Music{
     this.end=null             // the spot on the tape where the last bar ends
     this.ordered=false
     this.heat=this.stars=this.lastFall=0
+    this.downed=false         // the player lost his armor. Nobody gave up.
     this.given={until:-1,depth:1}
     this.level=this.cut=-1
   }
@@ -64,9 +67,10 @@ export class Music{
     if(!this.on)this.dismiss()
   }
   open(ctx,mix){Object.assign(this,{ctx,mix})}
-  // Bars run through `bed` and cues beside it. All of it joins behind the
-  // street, so neither echo nor slow motion of the world gets hold of it, but
-  // in front of the limiter: whatever is louder pushes it down.
+  // Bars run through `bed`, which steps back for cues, and `way`, which steps
+  // back for the city. All of it joins behind the street, so neither echo nor
+  // slow motion of the world gets hold of it, but in front of the limiter:
+  // whatever is louder pushes it down.
   build(){
     const {ctx}=this,gain=value=>{const node=ctx.createGain();node.gain.value=value;return node}
     this.bed=gain(1)
@@ -77,14 +81,14 @@ export class Music{
     coarse(this.tone.frequency)
     this.way=gain(1)
     this.master=gain(0)
-    ;[this.bed,this.tone,this.way,this.master,this.mix.ui].reduce((a,b)=>{a.connect(b);return b})
+    ;[this.bed,this.way,this.tone,this.master,this.mix.ui].reduce((a,b)=>{a.connect(b);return b})
   }
   hire(){
     try{
       this.worker=this.band()
       const {sampleRate}=this.ctx
       // Nobody hears what a device can do beyond 48 kHz.
-      this.rate=sampleRate>50000?sampleRate/2:sampleRate
+      this.rate=sampleRate/Math.ceil(sampleRate/50000)
       this.worker.onmessage=({data})=>this.receive(data)
       this.worker.onerror=()=>this.fail()
       this.worker.postMessage({rate:this.rate,seed:Math.floor(Math.random()*0x7fffffff)})
@@ -93,7 +97,7 @@ export class Music{
   }
   // A game without music is still a game.
   fail(){
-    this.band=null
+    if(++this.faults>=FAULTS)this.band=null
     this.dismiss()
   }
   dismiss(){
@@ -109,7 +113,7 @@ export class Music{
     if(!this.worker){this.hire();if(!this.worker)return}
     const response=arena?.response,since=Math.min(.5,Math.max(0,t-(this.last??t)))
     this.last=t
-    this.heat=Math.max(this.heat*Math.exp(-since/COOL),.9*limit(finite(ear.falling),0,1))
+    this.heat=Math.max(this.heat*Math.exp(-since/COOL),.9*limit(finite(ear.falling),0,1),arena?.disasters?.active?PLAGUE:0)
     this.weak=limit((45-finite(response?.hp,100))/35,0,1)
     this.colour(ear,player,t)
     if(!this.ordered&&(this.end===null||this.tape.when(this.end)-t<AHEAD))this.order(arena,player,t)
@@ -121,8 +125,9 @@ export class Music{
     let level=finite(response?.level)
     if(response?.pending>0&&response.advance-finite(arena.time)<wait*(this.slow?.25:1))level++
     if(arena?.boss?.hp>0)level=Math.max(level,7)
-    const over=!level&&this.stars>0
+    const over=!level&&this.stars>0&&!this.downed
     this.stars=level
+    this.downed=false
     return {level,over,hunted:!!(player?.vanished||response?.searching),heat:this.heat,weak:this.weak,night:finite(lighting(arena?.look).night)}
   }
   order(arena,player,t){
@@ -135,6 +140,7 @@ export class Music{
     if(warnings[kind])return this.duck(this.ctx.currentTime,.75,.45)
     const word=news[kind]
     if(!word)return
+    if(kind==='disabled')this.downed=true
     if(typeof word==='string')return this.cue(word)
     this.heat=Math.min(1,this.heat+word)
     if(kind==='collapse'&&this.witnessed(p,size,obj,ear))this.cue('fall')
@@ -168,12 +174,13 @@ export class Music{
     this.lay({buffer,spot},t)
   }
   lay(take,t){
-    const {tape}=this,at=tape.when(take.spot),node=this.ctx.createBufferSource()
+    const {tape}=this,at=Math.max(t,tape.when(take.spot)),node=this.ctx.createBufferSource()
     node.buffer=take.buffer
-    this.glide(node.playbackRate,Math.max(t,at))
+    node.playbackRate.value=tape.speed(at)
+    this.glide(node.playbackRate,at)
     node.connect(take.cue?this.tone:this.bed)
     node.onended=()=>{node.disconnect();if(take.node===node)this.takes.delete(take)}
-    node.start(Math.max(t,at))
+    node.start(at)
     Object.assign(take,{node,at})
     this.takes.add(take)
   }
