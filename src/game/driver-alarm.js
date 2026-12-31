@@ -5,6 +5,7 @@ import {abandonCar,takeSeat} from './drivers.js'
 import {closeDoor,openDoor} from './car-door.js'
 import {inView} from './spawn-sight.js'
 import {SirenLane} from './siren-lane.js'
+import {calling} from './car-horn.js'
 
 // What makes a driver look up: how far it is noticed, how wide an area
 // nobody drives into any more, and for how long. Both radii grow with the
@@ -160,7 +161,7 @@ export class DriverAlarm{
   }
   step(dt){
     const {time}=this.arena,{zones,nervous}=this
-    this.sirens.update(this.arena.response?.units,this.arena.trafficGrid)
+    this.sirens.update(this.arena.response?.units,this.arena.trafficGrid,calling(this.arena))
     for(let i=zones.length-1;i>=0;i--){
       const zone=zones[i]
       zone.r=Math.min(zone.full,zone.r+spread*dt)

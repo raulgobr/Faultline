@@ -40,6 +40,29 @@ test('the car at the wheel is no passing traffic, also when it has just been one
   s.run(1)
   assert.ok(s.loop('motor')&&s.loop('tyres'))
 })
+test('the siren of the player goes with the key, calms down and ends when he gets out',t=>{
+  const s=stage(t),{player}=s,level=()=>s.loop('own siren')?.gain.gain.value??0
+  for(const [kind,texture] of [['patrol','siren'],['engine','siren'],['ambulance','hilo']]){
+    const craft=player.craft=car(kind)
+    s.run(1)
+    assert.ok(!s.loop('own siren'),kind)
+    craft.siren=true
+    s.run(1)
+    const first=level()
+    assert.ok(first>.05&&s.texture(s.loop('own siren'))===texture,kind)
+    s.run(15)
+    assert.ok(level()<first*.75&&level()>first*.3)
+    craft.siren=false
+    s.run(2)
+    assert.ok(!s.audio.loops.live.has('own siren'))
+    craft.siren=true
+    s.run(1)
+    assert.ok(level()>first*.8)
+    player.craft=null
+    s.run(2)
+    assert.ok(!s.audio.loops.live.has('own siren'))
+  }
+})
 test('a gear box shifts up under load and never runs beyond its limit',()=>{
   const box=new Gearbox(),spec=engineOf({kind:'car'}),shifts=[]
   for(let v=0,gear=0;v<40;v+=.06){
