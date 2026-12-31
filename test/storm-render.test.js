@@ -105,20 +105,22 @@ test('Only cars that drive fast nearby throw up water',()=>{
   assert.deepEqual([...spray.cars.subarray(0,4)].map(v=>+v.toFixed(2)),[5,.05,0,12])
   assert.deepEqual([...spray.ways.subarray(0,2)].map(v=>Math.round(v)+0),[0,-1],'the front of a car is at -z')
 })
-test('The spray goes through all cars of the city four times a second, not in every picture',()=>{
-  let looks=0
+test('The spray asks parked and distant cars four times a second, not in every picture',()=>{
+  let looks=0,asked=0
   const car=x=>({vehicle:true,q:quat(),s:vec(2,1.5,4.6),velocity:12,p:vec(x,.8,0)})
-  const far={...car(0),get p(){looks++;return vec(400,.8,0)}},cars=[far,car(5)]
+  const far={...car(0),get p(){looks++;return vec(400,.8,0)}}
+  const parked={...car(7),get velocity(){asked++;return 0}},cars=[far,parked,car(5)]
   const small=smallRenderer(),arena=smallArena({weather:storm(),cars}),{spray}=small.renderer.rain,eye=vec(0,2,0)
   arena.time=10
   for(let i=0;i<12;i++){spray.gather({arena,eye});arena.time+=1/60}
-  const once=looks
+  const once=looks,first=asked
   assert.equal(spray.count,1)
   cars.push(car(9))
   arena.time+=.25
   spray.gather({arena,eye})
   assert.equal(spray.count,2,'a car that came along is found')
   assert.ok(looks>once&&once<=3,'looks at the far car: '+once)
+  assert.ok(asked>first&&first<=3,'the parked car was asked '+first+' times')
   // Another game with a shorter list, before the next look is due.
   spray.gather({arena:{...arena,cars:[]},eye})
   assert.equal(spray.count,0)
