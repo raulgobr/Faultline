@@ -1,10 +1,41 @@
-# Faultline 0.10.1
+# Faultline 0.11.0
 
 **[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, pictures, sounds, fonts and notices. You can copy that single file to another computer.
 
 Faultline is an original first-person destruction sandbox set in Breakwater City, a fictional waterfront city inspired by New York. Fly between towers, tear out a floor, follow the falling section and see where the damage spreads. **Sandbox** has no time limit. **Time attack** gives you two minutes to build a score.
 
-## What is new in 0.10.1
+## What is new in 0.11.0
+
+- **Missions.** Press **O**, choose one, and it takes you to the right place. A card on the right shows what to do. Medals pay points.
+- **Upgrades.** Whatever you destroy earns points. Press **I** to spend them. You keep what you buy.
+- **Demolition charges** on **0**. Click a column, then another one. Step back and press **Y**. Hold **Y** to set them all off at once.
+- **Fly a helicopter or a jet.** Stand beside one and press **Z**.
+- **Eight new districts** around the old city: an army base, a container port, a refinery, a power station, an old town, a fairground, an airport and a suburb.
+- **Night and thunderstorm.** Press **G** to change the light.
+- **Fire climbs** from floor to floor until a burnt-out tower falls.
+- **Disasters.** Press **U** for an earthquake, a tornado or a flood wave.
+- **The sandbox page** on **U** also sets the stars, the traffic and the gravity.
+- **Streets react.** Hydrants burst, gas lines blow up and whole blocks go dark.
+- **An elevated train** that derails when its track breaks.
+- **A seventh star.** Something very big comes for you.
+- **Music** that rises with the stars, and **gamepads**.
+
+### Where to find the new places
+
+| District | Where | What is there |
+| --- | --- | --- |
+| Fort Calder | Northwest | Army base with tanks and helicopters |
+| Ironside Docks | West | Container port with cranes |
+| Cinder Point | Southwest | Refinery. Its tanks burn and blow up |
+| Breakwater Field | South | Airport with jets and helicopters |
+| Brightwater Pier | Southeast | Fairground with a big wheel |
+| Lantern Quarter | East | Old town |
+| Dynamo Flats | Northeast | Power station. Without it the city goes dark |
+| Fernhill | North, behind Northbank | Houses and gardens |
+
+Press **M** to go to any of them.
+
+## What was new in 0.10.1
 
 - **X stays on its target.** Hold **X** and it locks the most dangerous enemy in clear sight. It stays there until that enemy is gone, then takes the next most dangerous one. A lamp post or a passing car no longer costs you the lock.
 - **X leads properly.** The crosshair keeps up with whatever crosses the view, and it allows for the turn of a jet, so F-16s can be shot down.
@@ -40,7 +71,7 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 - Photographed skies and surfaces with soft shadows and reflections. Press **G** to change the lighting.
 - Emergency crews with a job to do, and sound that depends on distance and weight.
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.10.1** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.11.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.10.1](archive/v0.10.1/Faultline.html), [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
 
 ## First flight
 
@@ -53,7 +84,9 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 7. **Walk up a building.** Go up to a front door and it slides open. Take the stairs, look around the rooms and step out onto the roof. When the building comes down with you in it, it carries you along and lets you out on the rubble.
 8. **Blow up a petrol station.** The yellow marks on the map show them. Shoot a pump from a distance. The cars at the pumps go up as well.
 9. **Put on the mask.** Bring a tower down, stay in the dust and press **N**.
-10. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
+10. **Take a tower down with charges.** Press **0** and click a few columns on one side of the ground floor. The card on the right says which way it will fall. Step back and press **Y**.
+11. **Play a mission.** Press **O**, pick one and start it. The card shows what is left to do and the time.
+12. **Get back to the plaza.** Press **R** to return to the opening viewpoint with the damage still in place. To restore the city, pause and choose **Restart**.
 
 ## Controls
 
@@ -62,7 +95,9 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 | Move and boost | WASD and Shift |
 | Aim | Mouse or arrow keys |
 | Fire, strike or throw a held object | Left click or Enter |
-| Equip a weapon or power | 1–9 or mouse wheel |
+| Equip a weapon or power | 1–9 and 0, or mouse wheel |
+| Set off the charges | Y, one after the other. Hold it for all at once |
+| Missions, upgrades, sandbox | O, I, U. The same key or Esc goes back to the game |
 | Grab a vehicle, loose object or building panel, then throw it | Right click or E, then repeat |
 | Pull yourself toward a surface | Hold Q |
 | Launch or rise | Space |
@@ -78,7 +113,7 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 | Lock the most dangerous enemy | Hold X to stay on it until it is gone, or tap X to face it |
 | Toggle quarter-speed simulation | T |
 | Show or hide run stats | B |
-| Cycle Clear daylight, Golden hour and After rain with WebGL 2 | G |
+| Change the light: daylight, golden hour, after rain, night, thunderstorm | G |
 | Show or hide the frame-time panel | J |
 | Save a PNG without the HUD during play | K or the camera button |
 | Save a PNG without the HUD or weapon | Shift + K |
@@ -99,6 +134,33 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 
 When a vehicle is shot to pieces, you are thrown clear.
 
+| In the air | Helicopter | Jet |
+| --- | --- | --- |
+| Move | W and S forward and back, A and D sideways | W more speed, S less speed and brake, A and D roll |
+| Steer | Mouse turns the nose | Mouse |
+| Up and down | Space and C | Space takes off from 225 km/h |
+| Faster | Shift | Shift |
+| Left click | Rockets | Cannon, and a missile once the enemy in the crosshair is locked |
+| E | Nose gun | Bombs |
+| Flares against missiles | F | F |
+| Aim at the most dangerous enemy | Hold X | Hold X |
+| Get out, also in the air | Z | Z |
+
+| Gamepad | |
+| --- | --- |
+| Move, push for full speed | Left stick |
+| Look, push to lock on | Right stick |
+| Fire | RT |
+| Grab, or second gun of a vehicle | LT |
+| Up and down | A and B |
+| Get in or out | X |
+| Next tool, hold for the tool wheel | Y |
+| Tool back or forward | LB and RB |
+| Slow motion, charges, mask, lighting | Cross up, down, left, right |
+| Map and pause | Back and Start |
+
+Press any button once and the game finds the gamepad. The prompts then name its buttons.
+
 On touchscreens, drag on the left to move and the right to aim. Tap a slot to equip it. The large button fires, swings, saws or throws according to what you're holding. Tap the map, stats or pause button for those views. The mask has its own button, and a steering wheel appears when a vehicle is in reach. Landscape gives the widest view.
 
 Use **C** to descend. Browsers can reserve **Ctrl + W** for closing the tab. Faultline requests protection for W during fullscreen play and a close warning during a run. Browser and system settings determine whether those protections work.
@@ -116,6 +178,7 @@ Use **C** to descend. Browsers can reserve **Ctrl + W** for closing the tab. Fau
 | 7 | Chainsaw | Tap for one cut or hold to keep sawing within 1.8 m. Keep contact to cut through a tree. |
 | 8 | Axe | Swing down from overhead within 2 m. Repeated blows can fell a tree or dent a car. |
 | 9 | Pump shotgun | Nine heavy pellets per shell. Get close: within 7 m they hit with full strength, and past 70 m they do nothing. |
+| 0 | Demolition charges | Click a column to stick a charge on it. The card on the right says which way the building will fall. **Y** sets them off. |
 
 **The boats in the harbour** can be hit with everything that reaches them. A ferry takes two or three Impulse bolts or about 25 machine-gun rounds, the small launch about 9 rounds. First come holes and torn deckhouses, then fire, then the engine stops, and in the end the hull lists and goes under. A meteor breaks a ferry in two. Survivors swim to life rafts. The boat counts as destroyed when it starts to sink. Some minutes later another one takes over its route.
 
@@ -153,6 +216,7 @@ The first patrol takes 15 seconds of simulation time after a report. Separate co
 | 4 | 18–45 seconds | Tanks |
 | 5 | 20.4–51 seconds | Army trucks with soldiers, and more air support |
 | 6 | 24–60 seconds | Two F-16s with guided missiles, on top of everything else |
+| 7 | After a lot more damage | One huge walking machine |
 
 **Tear down a lot of the city and the stars come much faster.** From the third fallen building on every wait gets shorter. From the sixth on, the first patrol leaves after 5 seconds and each further star follows after about 4.
 
@@ -179,7 +243,7 @@ Hits use the detailed pose. A glancing hit can cause a stagger, an interrupted s
 
 ## Graphics, saves and recovery
 
-- **Lighting.** Clear daylight is the default for new players and existing settings. Choose another look under **Settings → Lighting** or press **G** during play. The game remembers your choice when browser storage is available. Lighting looks require WebGL 2.
+- **Lighting.** There are five looks. Clear daylight is the default for new players and existing settings. Choose another look under **Settings → Lighting** or press **G** during play. The game remembers your choice when browser storage is available. Lighting looks require WebGL 2.
 - **Frame times.** Press **J** to see the lighting look, rendering resolution and quality in use. Every two seconds the panel shows FPS, the longest frame, how many frames took more than 100 ms, and how long simulation and drawing took.
 - **Slow frames.** A desktop browser with WebGL 2 and hardware acceleration gives the full lighting, reflections, shadows and smoke. Keep **Quality** on **Auto**, which lowers the resolution first and the effects second. You can also choose **Medium** or **Low**. **Render scale** sets the resolution and **Sharpen image** turns the final sharpening on or off. **Settings** also controls field of view, look sensitivity, enemy markers, audio and the FPS display.
 - **Compatibility graphics.** If WebGL 2 is unavailable, the game starts with simpler CPU graphics at Low detail and muted audio. Use the speaker button to enable sound. The simple renderer draws its own sky and has no lighting looks. If the graphics context fails during play, the game tries to switch renderers while keeping the run alive.
@@ -255,7 +319,7 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `src/graphics.js` owns the canvas and the WebGL context, loads the pictures, and switches to the CPU renderer when WebGL is missing or lost.
 - `src/faults.js` skips a frame that throws an error, and ends the run only when errors keep coming.
 - `src/capture.js` saves screenshots as PNG files, with or without the HUD.
-- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` has the prompts and the panel for vehicles, `src/hud-room.js` knows where the words of the HUD are, `src/help.js` has the page with all controls, `src/guide.js` decides when a hint is due, and `src/map-marks.js` draws the marks of the map and its legend.
+- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` and `src/hud-air.js` have the prompts and the panel for vehicles, `src/hud-cards.js` the cards on the right, `src/hud-news.js` the news and the names of the districts, `src/hud-marks.js` the marks on places, `src/hud-keys.js` the names of the keys, `src/hud-room.js` knows where the words of the HUD are, `src/console.js` is the frame of the pages Missions, Upgrades and Sandbox, `src/help.js` has the page with all controls, `src/guide.js` decides when a hint is due, and `src/map-marks.js` draws the marks of the map and its legend.
 - `src/assets/people.bin` and `people.json` hold the models of the people.
 - `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
 - `src/game/` holds the simulation and the rules. Its files are grouped by name:

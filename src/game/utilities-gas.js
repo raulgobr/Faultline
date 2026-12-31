@@ -8,12 +8,14 @@ export const FLAMES=6
 const LEAKS=8
 const HISS=38,BURNS=[48,72]       // seconds without a spark, and in flames
 const SPARK=[1.4,6.5]
-const FINDS=9                     // a fire this close lights a leak
 // --- the row of covers ---
 export const COVERS=6,BEAT=.5
 const HEAVE=5.2                   // metres in which cars are lifted
 const IRON=0x3a3d40,ROAD=0x4a4c51
-const HOT=new Set(['blast','fire','petrolBurn','petrolBlast','gasBurst','ignite','chargeBlow'])
+// What lights a leak, and from how far away: flames, then sparks.
+const HOT={blast:9,fire:9,petrolBurn:9,petrolBlast:14,gasBurst:9,ignite:9,chargeBlow:9,transformerBlow:9,lightning:14,
+  spark:2,snap:2,pierce:2,crumple:3}
+const FLAME=6.5                   // metres
 
 const push=vec()
 
@@ -52,6 +54,9 @@ export class Gas{
     leak.r=.85+.4*this.random()
     blame(this.arena,leak.unpaid,()=>{
       this.arena.emit('gasBurst',leak.p.clone(),2.4,leak.dir,leak)
+      // The same jet again, now as a flame of so many metres.
+      leak.high=FLAME*leak.r
+      this.arena.emit('gasJet',leak.p.clone(),leak.high,leak.dir,leak)
       this.heave(leak.p,.6)
     })
     if(leak.runs&&!this.chain)this.run(leak)
@@ -72,8 +77,9 @@ export class Gas{
   }
   // Something burns or blows up at p.
   hear(kind,p,size){
-    if(!HOT.has(kind))return
-    for(const a of this.leaks)if(!a.lit&&a.p.distanceToSquared(p)<(FINDS+size)**2)a.spark=Math.min(a.spark,a.age+.12)
+    const reach=HOT[kind]
+    if(!reach)return
+    for(const a of this.leaks)if(!a.lit&&a.p.distanceToSquared(p)<(reach+Math.min(size,reach))**2)a.spark=Math.min(a.spark,a.age+.12)
   }
 
   // --- the fire in the line -------------------------------------------------

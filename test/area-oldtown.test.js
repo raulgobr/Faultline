@@ -9,6 +9,8 @@ import {inscriptions} from '../src/game/labels.js'
 import {floorPlan} from '../src/game/floor-plan.js'
 import {exterior} from '../src/game/tower-parts.js'
 import {breakTile} from '../src/game/structure.js'
+import {createStructures} from '../src/game/steelwork.js'
+import {oldtown} from '../src/game/areas/oldtown.js'
 
 await Physics.ready()
 
@@ -43,21 +45,17 @@ test('the quarter keeps to its budget and is built in a moment',t=>{
   assert.ok(structures.length<=40&&members<=500,`${structures.length} structures, ${members} members`)
   assert.ok(ground<=6000,`${ground} ground parts`)
   assert.ok(city.parked.length<=12)
-  // The quickest of a few, with and without it, so that a busy computer does
-  // not count.
-  const time=areas=>{
-    const from=performance.now()
-    district({areas})
-    return performance.now()-from
-  }
-  let plain=Infinity,whole=Infinity
-  for(let i=0;i<5;i++){
-    plain=Math.min(plain,time(false))
-    whole=Math.min(whole,time(['oldtown']))
-  }
-  const best=whole-plain
+  // Processor time of this builder alone, the quickest of three, so that other
+  // programs on a busy computer and the rest of the city do not count.
+  let best=Infinity
+  for(let i=0;i<3;i++)district({areas:[kit=>{
+    const from=process.cpuUsage()
+    oldtown(kit)
+    const {user,system}=process.cpuUsage(from)
+    best=Math.min(best,(user+system)/1000)
+  }]})
   t.diagnostic(`${best.toFixed(0)} ms, ${bays} bays, ${props.length} props, ${members} members, ${ground} ground parts`)
-  assert.ok(best<400,`${best.toFixed(0)} ms`)
+  assert.ok(best>0&&best<300,`${best.toFixed(0)} ms`)
 })
 
 test('streets and pavements stay clear of buildings, structures and loose things',()=>{
@@ -130,6 +128,21 @@ test('structures obey their contract: known supports, solid feet, finite parts',
     for(let n=0;n<s.members.length;n++)for(const m of s.members)if(m.on.every(id=>down.has(id)))down.add(m.id)
     assert.ok(down.size===s.members.length,s.name)
   }
+})
+
+test('landmarks stand by themselves, and without its foot the church tower falls',t=>{
+  const a=new Arena('free',()=>{},false,{areas:['oldtown']}),still={origin:vec(562,60,20),dir:vec(0,0,-1),weapon:0,fire:false}
+  t.after(()=>a.dispose())
+  const all=createStructures(a),run=seconds=>{for(let i=0;i<60*seconds;i++){a.step(stepSize,still);all.step(stepSize)}}
+  run(1.5)
+  assert.ok(all.list.length===structures.length&&all.wrecks.size===0)
+  assert.ok(all.list.every(s=>s.members.every(m=>m.standing)),'nothing comes down on its own')
+  const s=all.list.find(b=>b.name==='LANTERN CHURCH'),porch=s.ids.get('porch'),spire=s.ids.get('spire')
+  assert.ok(all.strike(porch,1e4,porch.c.clone().applyQuaternion(s.q).add(s.p),vec(0,0,-1)))
+  run(7)
+  assert.ok(['shaft','belfry','spire','vane'].every(id=>!s.ids.get(id).standing),'the whole tower goes')
+  assert.ok(s.ids.get('wall11').standing&&s.ids.get('apse').standing,'the nave stays')
+  assert.ok(spire.wreck?.p.y<14||!spire.wreck,'the spire lies below')
 })
 
 test('from afar every house of a row keeps its own colour',()=>{
