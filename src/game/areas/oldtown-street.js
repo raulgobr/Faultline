@@ -11,6 +11,7 @@ const goods=[[0xc2402a,0xe0a63a],[0x6d8b3a,0x9bb04f],[0xd9772e,0xe8c35c],[0xc9b4
 function stand(kit,m,x,z,turn=0,floor=.22){
   const o=kit.prop(m.kind,x,z,m.s,m.parts,rot(0,turn),m.detail?.length?m.detail:null,floor)
   o.mass=m.mass
+  if(m.reach!==undefined)o.reach=m.reach
   if(m.hulls)o.hulls=placed(m.hulls,vec(0,-m.s.y*.5,0))
   return o
 }
@@ -28,7 +29,7 @@ export function stall(n){
   for(let i=0;i<4;i++){
     const x=(i-1.5)*.7
     parts.push(part(x,1.02,.42,.62,.24,.82,0xa77a4c,M.WOOD,rot(.18)))
-    detail.push(part(x,1.15,.42,.54,.18,.74,ware[i&1],M.PLAIN,rot(.18),'rock'))
+    for(let k=0;k<6;k++)detail.push(part(x+(k%3-1)*.185,1.17-(k>2?.035:0),.42+(k>2?.17:-.17)+(k%3-1)*.03,.2,.19,.21,ware[(i+(k===4))&1],M.PLAIN,ID,'ball'))
   }
   detail.push(part(0,2.2,0,2.6,.05,.06,0xffd08a,M.GLOW),part(.9,.24,-.45,.62,.44,.5,0x9a7047,M.WOOD),part(-.7,.2,-.5,.5,.36,.5,0x8a6440,M.WOOD))
   return put('stall',3.2,2.7,2.3,.19,parts,detail,[part(0,.6,.42,2.9,1.2,1.1),part(0,2.42,0,3.2,.5,2.3),
@@ -46,7 +47,9 @@ export function lanternPost(double=false){
     parts.push(part(0,3.2,0,1.3,.07,.07,iron,M.METAL))
     head(-.6,3.24);head(.6,3.24)
   }else head(0,3.38)
-  return put('lantern',.32,4.2,.32,.16,parts,detail)
+  // A lamp of the city like any other: it lights the ground below its head,
+  // needs the mains and goes out when it is knocked over.
+  return {...put('lamp',.32,4.2,.32,.16,parts,detail),reach:0}
 }
 export function bench(){
   const parts=[],detail=[]
@@ -70,7 +73,10 @@ export function washing(n){
 export function noticeBoard(kit){
   return put('board',1.7,2.3,.3,.09,[part(-.75,1.1,0,.1,2.2,.1,wood,M.WOOD),part(.75,1.1,0,.1,2.2,.1,wood,M.WOOD),
     part(0,1.45,0,1.5,1.1,.08,0x31483f),part(0,2.2,0,1.8,.1,.4,wood,M.WOOD)],
-    [kit.sign('LANTERN QUARTER',0,1.8,.05,1.3,.2),part(-.35,1.35,.05,.4,.5,.01,cream),part(.25,1.3,.05,.5,.6,.01,0xd9b36a)])
+    // Two bills, and a plan of the quarter with its lanes, squares and gardens.
+    [kit.sign('LANTERN QUARTER',0,1.8,.05,1.3,.2),part(-.5,1.36,.05,.3,.42,.01,cream),part(-.5,1.4,.057,.2,.16,.004,0xb23a2c),part(.2,1.32,.05,.86,.66,.01,0xe8dcc0),
+      ...[[.02,1.5,.3,.12,0xc4543a],[.4,1.5,.32,.12,0xc4543a],[.02,1.3,.3,.14,0xd9b36a],[.42,1.28,.26,.1,0xc4543a],[.02,1.1,.3,.12,0x6d8b3a],[.4,1.1,.32,.12,0x6d8b3a]]
+        .map(([x,y,w,h,c])=>part(x,y,.058,w,h,.004,c)),part(-.2,1.32,.058,.07,.6,.004,0x5f8fa3)])
 }
 
 // ---- where they stand ----
@@ -97,8 +103,9 @@ export function terrace(kit,x,z,count,dx,dz,turn,color){
 }
 export function lanterns(kit,x0,z0,x1,z1,count){
   for(let i=0;i<count;i++){
-    const t=count>1?i/(count-1):.5
-    stand(kit,lanternPost(),x0+(x1-x0)*t,z0+(z1-z0)*t)
+    const t=count>1?i/(count-1):.5,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t
+    // The lamps and signals of the street come first.
+    if(!kit.city.props.some(o=>Math.hypot(o.p.x-x,o.p.z-z)<3))stand(kit,lanternPost(),x,z)
   }
 }
 export const furnish={

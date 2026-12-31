@@ -6,6 +6,16 @@ const keys=(...names)=>names.map(k=>`<kbd>${k}</kbd>`).join('')
 const table=(title,rows,kind='')=>`<section class="${kind}"><h3>${title}</h3><ul>${rows
   .map(([name,text])=>`<li><span>${name}</span><span>${text}</span></li>`).join('')}</ul></section>`
 
+// What this version has brought comes first. Nobody looks for it among the rest.
+const fresh=[
+  ['Missions',keys('O')],
+  ['Upgrades',keys('I')],
+  ['Sandbox and disasters',keys('U')],
+  ['Demolition charges',keys('0')],
+  ['Set them off',keys('Y')],
+  ['Fly a helicopter or a jet',keys('Z')],
+  ['Night and thunderstorm',keys('G')]
+]
 const movement=[
   ['Move',keys('W','A','S','D')],
   ['Look around',keys('Mouse','Arrows')],
@@ -22,7 +32,6 @@ const movement=[
 const actions=[
   ['Fire / strike',keys('Left click','Enter')],
   ['Select weapon or power',keys('1–0','Wheel')],
-  ['Set off charges',keys('Y')],
   ['Grab / throw',keys('Right click','E')],
   ['Grapple',keys('Hold Q')],
   ['Mask on / off',keys('N')],
@@ -32,7 +41,6 @@ const actions=[
   ['Frame times',keys('J')],
   ['Hide HUD and weapon',keys('H')],
   ['Save screenshot',keys('K')],
-  ['Missions, upgrades, sandbox',keys('O','I','U')],
   ['Pause / resume',keys('Esc','P')]
 ]
 const driving=[
@@ -47,20 +55,21 @@ const driving=[
 ]
 const helicopter=[
   ['Fly',keys('W','A','S','D')],
-  ['Turn the nose',keys('Mouse')],
+  ['Turn',keys('Mouse')],
   ['Rise / sink',keys('Space','C')],
   ['Rockets',keys('Left click')],
   ['Nose gun',keys('E')],
   ['Flares against missiles',keys('F')]
 ]
 const jet=[
-  ['Throttle / brake',keys('W','S')],
-  ['Lift off',keys('Space')],
-  ['Steer, roll',keys('Mouse','A','D')],
+  ['Faster / slower',keys('W','S')],
+  ['Take off from 225 km/h',keys('Space')],
+  ['Steer',keys('Mouse')],
+  ['Roll',keys('A','D')],
   ['Afterburner',keys('Shift')],
-  ['Cannon and missiles',keys('Left click')],
+  ['Cannon, missile when locked',keys('Left click')],
   ['Bombs',keys('E')],
-  ['Flares against missiles',keys('C')]
+  ['Flares against missiles',keys('F')]
 ]
 const gamepad=[
   ['Move, push for full speed','Left stick'],
@@ -71,7 +80,7 @@ const gamepad=[
   ['Get in / out',keys('X')],
   ['Next tool, hold for all',keys('Y')],
   ['Tool back / forward',keys('LB','RB')],
-  ['Slow motion / charges','Cross up / down'],
+  ['Slow motion / set off charges','Cross up / down'],
   ['Mask / lighting','Cross left / right'],
   ['Map / pause',keys('Back','Start')]
 ]
@@ -104,10 +113,10 @@ export function controlsPage(touch,icon,buttons){
   const power=(tool,i)=>`<li><i style="color:${cssColor(tool.color)}">${icon(tool.icon)}</i><span><b>${
     touch?'':keys((i+1)%10)+' '}${tool.name}${tool.reach?` <small>${tool.reach} m</small>`:''}</b>${tool.detail}</span></li>`
   return `
-    <div class="guide">${table('Movement',movement,'keys')}${table('Actions',actions,'keys')}
-      <div>${table('In a vehicle',driving,'keys')}${table('Where to find it',places(touch))}</div>
-      <div>${table('Helicopter',helicopter,'keys')}${table('Jet',jet,'keys')}</div>${table('Gamepad',gamepad,'keys')}
-      ${table('Districts',districts)}</div>
+    <div class="guide">
+      <div>${table('New',fresh,'keys')}${table('Movement',movement,'keys')}${table('Gamepad',gamepad,'keys')}</div>
+      <div>${table('Actions',actions,'keys')}${table('Where to find it',places(touch))}${table('Districts',districts)}</div>
+      <div>${table('In a vehicle',driving,'keys')}${table('Helicopter',helicopter,'keys')}${table('Jet',jet,'keys')}</div></div>
     ${touch?tip('','Drag on the left side to move and on the right to aim. Tap a slot to equip it. Use the large button to fire or strike.')+
       `<ul class="touch-guide">${buttons.map(([,image,label])=>`<li>${icon(image)}${label}</li>`).join('')}</ul>`:''}
     <h3>Weapons and powers</h3>
@@ -117,6 +126,7 @@ export function controlsPage(touch,icon,buttons){
       ['Upgrades',`Whatever you destroy earns points. ${touch?'Spend them under Upgrades in the pause menu':'Press I to spend them'}. You keep what you buy.`],
       ['Charges',`Take ${touch?'the last tool, tap':'tool 0, click'} a column and do the same on more columns.${touch?'':' Step back and press Y. They go off one after the other. Hold Y for all at once.'}`],
       ['Sandbox',`${touch?'Sandbox in the pause menu':'Press U. The page'} sets stars, traffic and gravity, and starts an earthquake, a tornado or a flood wave.`],
+      ['Aircraft',`Stand beside one and ${touch?'tap the wheel button':'press Z. For the jet hold W, then Space'}. Keep an enemy in the crosshair until it is locked, then fire. You can get out in the air.`],
       ['Vehicles',`Stand beside one and ${touch?'tap the wheel button. The left side drives and steers':'press Z'}. Any car will do, whoever sits in it. Police cars and fire engines are free once their crew has left. When yours is shot to pieces, you are thrown clear.`],
       ['Buildings','Front doors slide open as you come close. The stairs lead from floor to floor and out onto the roof.'],
       ['Mask',`${touch?'Tap the mask button':'Press N'} to see through dust and smoke.`],

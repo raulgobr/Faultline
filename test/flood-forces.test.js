@@ -16,8 +16,11 @@ test('a car floats up, drifts with the current and comes to rest on the ground',
   assert.ok(car.floated>=0,'the water has taken the car')
   assert.ok(high>rest+1.2,`it floats, highest ${high.toFixed(1)} m`)
   assert.ok(flat(car.p,from)>8,`it drifts, ${flat(car.p,from).toFixed(1)} m`)
-  const level=flood.levelAt(car.p.x,car.p.z),low=car.p.y-car.s.y*.5
-  assert.ok(level-low>.1&&level-low<1.4,`it lies in the water and not under it, ${(level-low).toFixed(2)} m deep`)
+  // Some come to lie on others, but most swim.
+  const depths=arena.cars.filter(c=>c.active&&c.floated>=0&&flat(c.p,player.eye)<70)
+    .map(c=>flood.levelAt(c.p.x,c.p.z)-c.p.y+c.s.y*.5).sort((a,b)=>a-b)
+  const deep=depths[depths.length>>1]
+  assert.ok(depths.length>4&&deep>.2&&deep<1.4,`they lie in the water and not under it, ${deep?.toFixed(2)} m deep`)
   drain()
   assert.ok(!flood.active)
   if(car.body){
@@ -25,7 +28,7 @@ test('a car floats up, drifts with the current and comes to rest on the ground',
     assert.ok(Math.hypot(v.x,v.y,v.z)<.3,'it stands still')
     assert.ok(car.p.y<rest+3.2,`it is on the ground or on another car, ${car.p.y.toFixed(1)} m`)
   }
-  assert.ok(!car.unpaid||arena.score.points===0||arena.score.points<1,'nobody is paid for it')
+  assert.ok(car.unpaid&&arena.score.total===0,'nobody is paid for it')
 })
 
 test('a tank holds where a car is swept away',t=>{
@@ -35,13 +38,13 @@ test('a tank holds where a car is swept away',t=>{
     const v={x:0,y:0,z:0}
     const o={kind,mass,s,vehicle:kind==='car',military:kind==='tank',serial:1,p:{x:STREET,y:s.y*.5,z:30},q:{x:0,y:0,z:0,w:1},
       body:{linvel:()=>v,setLinvel:a=>Object.assign(v,{x:a.x,y:a.y,z:a.z}),angvel:()=>({x:0,y:0,z:0}),setAngvel(){},isSleeping:()=>false}}
-    flood.floats.push(o,.1)
+    flood.floats.push(o,.1,flood.origin)
     return -v.z
   }
   const car=pushed('car',1.48,{x:2,y:1.62,z:4.56}),tank=pushed('tank',57.6,{x:3.52,y:2.72,z:7.6})
   assert.ok(car>4*tank,`car ${car.toFixed(2)} m/s, tank ${tank.toFixed(2)} m/s after a tenth of a second`)
   assert.ok(draftOf({kind:'tank',military:true,mass:57.6,s:{x:3.52,y:2.72,z:7.6}})>7,'a tank never swims')
-  assert.ok(!arena.score.points)
+  assert.ok(arena.score.total===0)
 })
 
 test('the front opens ground floors and leaves sound houses standing',t=>{
@@ -54,7 +57,7 @@ test('the front opens ground floors and leaves sound houses standing',t=>{
   assert.ok(opened.length>=2,`${opened.length} houses have lost panels`)
   assert.ok(opened.every(b=>!b.failure&&b.rows[0].load>=b.rows[0].capacity*.8),'none is about to fall')
   assert.ok(cues.some(c=>c.kind==='floodHit'))
-  assert.ok(!arena.score.points,'no points')
+  assert.ok(arena.score.total===0,'no points')
   assert.ok(!arena.score.stars&&!arena.response?.level,'no stars')
   assert.ok(flood.active)
 })

@@ -19,7 +19,7 @@ const has=(chord,n)=>chord.tones.includes(((n%12)+12)%12)
 
 // A groove is never played the same way twice: weak strokes drop out, move or
 // turn up in new places. The strong ones hold the bar together.
-export function vary(b,groove,wild=1){
+function vary(b,groove,wild=1){
   const {chance}=b,out=[]
   for(const [at,level] of groove??[]){
     if(level<1&&chance.odds(.16*wild))continue

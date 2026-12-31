@@ -21,4 +21,19 @@ const views=[
   still('ship',[-420,5,-128],[-462,9,-62],62),
   still('rail',[-744,3,40],[-764,3,-60],64)
 ]
-export const docks=Object.assign([{eval:counts},{tick:3},...views],{areas:['docks']})
+// A blast beside a block of the yard, then the two legs of a crane on the side of
+// the water while its load hangs over the ship.
+const blast=`(()=>{
+  run.arena.blast(vec(-635.6,2.6,-53),8)
+  return [run.arena.city.stacks.length,run.arena.active.size]
+})()`
+const cutLegs=`(()=>{
+  const s=run.arena.structures,crane=s.list.find(a=>a.name==='CRANE 2')
+  for(const id of ['seaN','seaS']){const m=crane.ids.get(id);s.strike(m,1e4,m.p.clone().setY(5),vec(1,0,0))}
+  return s.wrecks.size
+})()`
+const action=[
+  {eval:blast},{tick:40},still('tumble',[-617,8,-32],[-642,4,-57],66),{tick:240},still('tumbled',[-617,8,-32],[-642,2,-57],66),
+  {eval:cutLegs},{tick:110},still('topple',[-428,12,8],[-464,20,-44],70),{tick:420},still('toppled',[-428,12,8],[-460,8,-44],70)
+]
+export const docks=Object.assign([{eval:counts},{tick:3},...views,...action],{areas:['docks']})

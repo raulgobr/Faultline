@@ -14,7 +14,7 @@ import {hearIndoors} from './tenant-hit.js'
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,shotgun:27,pierce:24,enemyShot:21,rifle:24,cannon:38,tankShot:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
   creak:40,crushFront:58,facadeBurst:26,petrolBurn:46,petrolBlast:95,
-  gasBurst:42,transformerBlow:24}
+  gasBurst:42,transformerBlow:24,steelGroan:34,steelBreak:20,trainDerail:46,chargeBlow:30,floorCave:30}
 const empties={blast:true,collapse:true,shatter:true,impact:true,fire:true}
 const sq=(x,z)=>x*x+z*z
 const ahead=vec(),behind=vec()
@@ -136,8 +136,9 @@ function leapOut(crowd,tower,p){
 
 export function event(crowd,kind,p,size=1,dir=null,obj=null){
   if(kind==='collapse'&&p)crowd.spectacle={p:p.clone(),until:crowd.time+5}
-  const minor=kind==='impact'&&size<5
-  const radius=minor?14:danger[kind]
+  // Where a crane comes down, dozens of members break in the same moment.
+  const light=kind==='impact'&&size<5,minor=light||kind==='steelBreak'
+  const radius=light?14:danger[kind]
   if(!radius||!p)return
   if(minor){
     if(crowd.time<crowd.nextMinor)return

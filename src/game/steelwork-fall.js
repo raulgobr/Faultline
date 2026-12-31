@@ -20,8 +20,8 @@ const SOFT=5            // m/s of a landing that breaks nothing
 const STURDY=26         // kJ that every joint withstands
 const STUB=.9           // metres, shorter ends of a cut member are lost
 const CRUMB=.4          // tonnes, lighter pieces are ordinary rubble
-const FLATTENS=3        // m/s and times its weight, from which a car goes flat under a piece
 const LIMP=14           // metres, a wire longer than that comes down in lengths
+const FLATTENS=3        // m/s and times its weight, from which a car goes flat under a piece
 const spare=vec(),world=vec(),turn=quat()
 
 const toWorld=(s,p)=>p.clone().applyQuaternion(s.q).add(s.p)

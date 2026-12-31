@@ -1,4 +1,5 @@
-import {rot,part,seeded,TAU,ID,MAT as M} from '../common.js'
+import {rot,part,TAU,ID,MAT as M} from '../common.js'
+import {RUNS,SEAM} from './refinery-shapes.js'
 import {paint,box,can,bar,pipe,lying,shaped,fine,thin,lamp,railing,ladder,words,hull,roundHull,member} from './refinery-parts.js'
 
 // What is stored at Cinder Point: oil in round tanks, liquid gas in spheres and
@@ -15,32 +16,21 @@ function plateHulls(d,h,y,a,half){
   }
   return list
 }
-// Rust that has run down from the rim and from the seams: long tongues that
-// end in a point.
-const TONGUES=[paint.rust,paint.scale,0x8a5c3c,0xa88a68]
-function stains(rng,d,h,a,half,much){
-  const list=[],r=d*.5+.006
-  for(let i=0;i<much;i++){
-    const b=a+(rng()-.5)*half*1.9,seam=Math.floor(rng()*(h/2.35-1))*2.35+2.35,from=rng()<.62?h-.25:Math.min(seam,h-.25)
-    const long=Math.min(from-.3,.7+rng()*rng()*h*.55),color=TONGUES[Math.floor(rng()*4)]
-    for(let k=0;k<2;k++){
-      const c=b+(rng()-.5)*.9/d,down=long*(k?.35+.5*rng():1)
-      list.push(thin(part(Math.sin(c)*r,from-down*.5,Math.cos(c)*r,.12+rng()*.34,down,.03,color,M.METAL,rot(0,c,Math.PI),'cone')))
-    }
-  }
-  return list
-}
+// Rust runs down from the rim and the seams. The metal itself draws it, see
+// render/materials/tanks.js. The whole number of a wall tells it apart from the
+// others, says whether it is one of four and has a painted band, the fraction how far
+// the rust has come.
+const weathered=(shell,wall,n,band,rust)=>Object.assign(shell,{param:RUNS+wall%256+(n===4?256:0)+(band?512:0)+Math.min(.95,rust/16)})
 
 // A tank with a floating roof, or under a shallow cone. The wall consists of
 // four or eight plates. Whoever breaks through it reaches the oil.
 export function storageTank({d,h,roof='float',color=paint.white,band=null,fuel=20,level=.72,stairs=0,name=null,rust=4,seed=1}){
-  const rng=seeded(seed*977+13),n=d>17?8:4,shape='worksPlate'+n,half=Math.PI/n,members=[]
+  const n=d>17?8:4,shape='worksPlate'+n,half=Math.PI/n,members=[]
   for(let i=0;i<n;i++){
     const a=TAU*i/n,wall=(y,w,high,tint)=>shaped(shape,0,y,0,d+w,high,d+w,tint,a)
-    const parts=[wall(h*.5,0,h,color),wall(h-.1,.34,.26,paint.dull),wall(.16,.3,.32,paint.stone)]
+    const parts=[weathered(wall(h*.5,0,h,color),seed*8+i,n,band,rust),wall(h-.1,.34,.26,paint.dull),wall(.16,.3,.32,paint.stone)]
     if(band)parts.push(wall(h-1.5,.05,1.5,band))
-    for(let y=2.35;y<h-1;y+=2.35)parts.push(fine(thin(wall(y,.028,.05,0xb9b2a0))))
-    parts.push(...stains(rng,d,h,a,half,rust))
+    for(let y=SEAM;y<h-1;y+=SEAM)parts.push(fine(thin(wall(y,.028,.05,0xb9b2a0))))
     if(i%2===0)parts.push(lamp(Math.sin(a)*(d*.5+.3),h+.5,Math.cos(a)*(d*.5+.3)))
     members.push(member('wall'+i,[],parts,{hulls:plateHulls(d,h,h*.5,a,half),mass:4+d*h*.018,hp:90}))
   }
@@ -89,13 +79,13 @@ function coneRoof(d,h,n){
 
 // What stands in the bund after the fire: torn plates around a black floor.
 export function burntTank(d,h,gone=[]){
-  const n=8,parts=[can(0,.14,0,d,.28,paint.soot,M.PLAIN)],members=[]
+  const n=8,parts=[can(0,.22,0,d,.44,paint.soot,M.PLAIN)],members=[]
   for(let i=0;i<n;i++)if(!gone.includes(i)){
     const a=TAU*i/n,high=h*(.3+.32*Math.abs(Math.sin(i*2.1+d)))
     members.push(member('stump'+i,[],[shaped('worksTorn8',0,high*.5,0,d,high,d,i%3?paint.char:paint.scale,a)],
       {hulls:plateHulls(d,high*.7,high*.35,a,Math.PI/n),mass:12+d*high*.05,hp:520,joint:2}))
   }
-  members.push(member('floor',[],parts,{hulls:roundHull(0,.14,0,d,.28),mass:200,hp:5000}))
+  members.push(member('floor',[],parts,{hulls:roundHull(0,.22,0,d,.44),mass:200,hp:5000}))
   return members
 }
 
