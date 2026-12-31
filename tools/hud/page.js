@@ -103,7 +103,7 @@ let arena,chart
 async function city(){
   if(arena)return
   await Physics.ready()
-  arena=new Arena('free',nothing,true)
+  arena=new Arena('free',nothing,true,{areas:true})
   arena.fx={fires:[{p:vec(-84,20,28)},{p:vec(140,12,-84)}]}
   const eye=vec(3,66,96)
   arena.response={level:5,missiles:[],units:[['patrol',-56,60],['tank',56,30],['truck',112,-30],['helicopter',20,-90],['engine',-84,56],
@@ -131,10 +131,26 @@ async function map(name){
     bridges[1].deck[9].cells[2].alive=false
   }
   if(name==='map-down')for(const b of bridges)breakBridge(b,6,9)
+  trouble(name==='map-trouble')
+  const from=performance.now()
   chart.show(arena,chart.player)
-  const region={'map-central':'central','map-north':'north','map-bridge':'bridge'+bridges[0].k}[name]
-  if(region)chart.frame(region)
+  opened.push(Math.round((performance.now()-from)*10)/10)
+  const region=name==='map-bridge'?'bridge'+bridges[0].k:name.slice(4)
+  if(document.querySelector(`[data-map-region="${region}"],[data-map-bridge="${region.slice(6)}"]`))chart.frame(region)
   chart.draw(arena,chart.player,true)
+}
+// Milliseconds that the map took to open, each time.
+const opened=[]
+// Everything at once that systems can put on the map.
+const goal=vec(-672,0,-300)
+function trouble(on){
+  const cells=new Uint8Array(4096).fill(1)
+  for(let i=-3;i<2;i++)for(let j=0;j<4;j++)cells[(i+32)*64+j+32]=0
+  Object.assign(arena,!on?{power:null,flood:null,boss:null,disasters:null,train:null,systems:null}:{
+    power:{cells,revision:1},flood:{active:true,depthAt:(x,z)=>x>462?Math.max(0,(z+80)/90):0},
+    boss:{name:'Goliath',p:vec(112,0,-600),hp:700,maxHp:900,state:'walk'},disasters:{active:{kind:'tornado',left:40,p:vec(-60,0,660)}},
+    train:{trains:[{cars:[0,1,2,3].map(i=>({p:vec(-28,9,150-i*17)}))}],stations:[]},
+    systems:[{marks(add){add(goal,'Magazines','warn');add(vec(300,0,504),'Convoy','bad')}}]})
 }
 async function menu(name){
   closeMap()
@@ -155,13 +171,53 @@ async function pagesOf(name){
   ui.openPage(name.match(/missions|upgrades|sandbox/)?.[0]??'missions',{career,ui,menu:true,close:nothing,play:nothing,
     arena:title?null:arena,player:title?null:chart.player})
 }
-async function radar(){
+async function radar(name){
   await city()
   hud('plain')
   chart.visible=false
   const player=Object.assign(new Player(),{eye:vec(40,2,84)})
   arena.petrol[0].p.set(28,0,56)
-  chart.draw(arena,player,true)
+  trouble(name==='radar-far')
+  // Over the harbor to the west at the speed of a jet.
+  if(name==='radar-far')player.eye.set(-430,60,20),player.velocity.set(-60,0,0)
+  for(let i=0;i<60;i++)chart.draw(arena,player,true)
+}
+// Milliseconds: one picture of the radar and of the open map, and a building
+// that loses a storey while the map is open.
+async function mapCost(){
+  await city()
+  const player=Object.assign(new Player(),{eye:vec(40,2,84)}),out={}
+  const run=(n,step)=>{
+    const from=performance.now()
+    for(let i=0;i<n;i++)step(i)
+    // Reads a pixel back, or the browser would only have written a list.
+    chart.mini.getImageData(0,0,1,1);chart.full.getImageData(0,0,1,1)
+    return Math.round((performance.now()-from)/n*100)/100
+  }
+  trouble(false)
+  chart.releaseRun()
+  out.firstRadar=run(1,()=>chart.draw(arena,player,true))
+  out.warm=run(300,()=>chart.draw(arena,player,true))
+  out.radar=run(300,()=>chart.draw(arena,player,true))
+  out.radarWalking=run(300,i=>{player.eye.x=40-i*.6;chart.draw(arena,player,true)})
+  out.opening=run(1,()=>chart.show(arena,player))
+  out.overview=run(60,()=>chart.draw(arena,player,true))
+  out.district=run(1,()=>{chart.frame('oldtown');chart.draw(arena,player,true)})
+  out.districtNext=run(60,()=>chart.draw(arena,player,true))
+  out.hills=run(1,()=>{chart.frame('hills');chart.draw(arena,player,true)})
+  chart.frame('central');chart.draw(arena,player,true)
+  out.zoom=run(30,i=>{chart.closer(i%2?1.1:.9);chart.draw(arena,player,true)})
+  const {towers}=arena.city
+  out.damage=run(10,i=>{
+    towers[i].rows.pop();arena.revision++
+    if(chart.watch)chart.watch.due=0
+    chart.nextBase=0
+    chart.draw(arena,player,true)
+  })
+  chart.releaseRun()
+  out.coldOpening=run(1,()=>chart.show(arena,player))
+  chart.hide()
+  return out
 }
 
 const panels={
@@ -218,14 +274,16 @@ function cost(){
 }
 window.lab={
   cost,
-  names:[...Object.keys(states),'stats','radar','map','map-broken','map-down','map-central','map-north','map-bridge','menu','controls','pause','end',
+  mapCost,
+  opened,
+  names:[...Object.keys(states),'stats','radar','radar-far','map','map-broken','map-down','map-trouble','map-central','map-north','map-bridge','menu','controls','pause','end',
     'console','console-missions','console-upgrades','console-sandbox','console-missions-title'],
   async show(name){
     const kind=name.startsWith('map')?'map':['menu','controls','pause','end'].includes(name)?'menu':'hud'
     if(name.startsWith('console'))await pagesOf(name)
     else if(kind==='map')await map(name)
     else if(kind==='menu')await menu(name)
-    else if(name==='radar')await radar()
+    else if(name.startsWith('radar'))await radar(name)
     else hud(name)
     await document.fonts.ready
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))

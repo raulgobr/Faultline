@@ -187,15 +187,25 @@
           <button data-map-region="overview" aria-pressed="true">Overview</button>
           <button data-map-region="central" aria-pressed="false">Breakwater</button>
           <button data-map-region="north" aria-pressed="false">Northbank</button>
+          <button data-map-region="hills" aria-pressed="false">Fernhill</button>
+          <button data-map-region="fort" aria-pressed="false">Fort Calder</button>
+          <button data-map-region="docks" aria-pressed="false">Ironside Docks</button>
+          <button data-map-region="refinery" aria-pressed="false">Cinder Point</button>
+          <button data-map-region="power" aria-pressed="false">Dynamo Flats</button>
+          <button data-map-region="oldtown" aria-pressed="false">Lantern Quarter</button>
+          <button data-map-region="pier" aria-pressed="false">Brightwater Pier</button>
+          <button data-map-region="airport" aria-pressed="false">Breakwater Field</button>
         </div>
         <div id="island-grid">
-          <canvas id="island" width="1200" height="1200" tabindex="0" aria-label="Breakwater City and Northbank. Click to preview, double-click to reappear. Move the marker with arrow keys, hold Shift for ten metres, or press Enter to reappear."></canvas>
+          <canvas id="island" width="1200" height="1200" tabindex="0" aria-label="Breakwater City, Northbank and the eight outer districts. Click to preview, double-click to reappear. Wheel or plus and minus to zoom, drag to look around, arrow keys to move the marker."></canvas>
           <span class="map-north">N <i></i></span>
+          <span class="map-zoom"><button data-map-zoom=".62" aria-label="Zoom in">+</button><button data-map-zoom="1.6" aria-label="Zoom out">&minus;</button></span>
         </div>
         <div class="map-bridges" role="group" aria-label="Inspect bridges">
           <button data-map-bridge="1"><span>West <em>Harbor</em></span><b>Open</b></button>
           <button data-map-bridge="0"><span>Northbank</span><b>Open</b></button>
           <button data-map-bridge="3"><span>East <em>Harbor</em></span><b>Open</b></button>
+          <button data-map-bridge="2"><span>South <em>Harbor</em></span><b>Open</b></button>
         </div>
       </div>
       <div class="map-details">
@@ -228,6 +238,11 @@
           <span><canvas data-mark="crew" width="48" height="48"></canvas>Fire crew</span>
           <span><canvas data-mark="ambulance" width="48" height="48"></canvas>Ambulance</span>
           <span><canvas data-mark="bridge" width="48" height="48"></canvas>Bridge down</span>
+          <span data-when="goal" hidden><canvas data-mark="goal" width="48" height="48"></canvas>Goal</span>
+          <span data-when="walker" hidden><canvas data-mark="walker" width="48" height="48"></canvas>Walker</span>
+          <span data-when="tornado" hidden><canvas data-mark="tornado" width="48" height="48"></canvas>Tornado</span>
+          <span data-when="flood" hidden><canvas data-mark="flood" width="48" height="48"></canvas>Flood</span>
+          <span data-when="dark" hidden><canvas data-mark="dark" width="48" height="48"></canvas>No power</span>
         </div>
         <footer><span><kbd>Esc</kbd> Back</span><span id="map-clock">Live</span></footer>
       </div>

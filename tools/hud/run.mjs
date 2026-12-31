@@ -1,6 +1,7 @@
 // Pictures of the HUD, the map and the menus in headless Chrome, without the
 // game behind them, and a list of panels that cover each other.
-//   node tools/hud/run.mjs --out=<folder> [--state=tank,busy] [--size=1366x768,1879x922] [--back=picture.png]
+//   node tools/hud/run.mjs --out=<folder> [--state=tank,busy] [--size=1366x768,1879x922] [--back=picture.png] [--cost]
+// With --cost it also prints how many milliseconds the map and the radar take.
 // Sizes ending in t are touch screens. Ends with code 1 if anything overlaps.
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
@@ -50,6 +51,8 @@ try{
       console.log((name+' '+size).padEnd(28)+(found.join(', ')||'ok'))
     }
   }
+  if('cost' in options)console.log('map ms',JSON.stringify(await driver.evaluate(()=>window.lab.mapCost())),
+    'opened',JSON.stringify(await driver.evaluate(()=>window.lab.opened)))
   for(const issue of driver.issues)console.log(issue.kind+': '+issue.text.slice(0,300))
 }finally{await driver.close()}
 process.exit(bad||driver.issues.some(i=>i.kind==='page')?1:0)
