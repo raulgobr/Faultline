@@ -193,7 +193,8 @@ export const arms={
   // A gun on a vehicle or a deck says how much larger it is, up to 3.
   // The street answers softly, or the bursts of a platoon would run together.
   rifle:{gate:.045,sources:2,most:5,fade:.06,weight:1.3,send:.2,loud:size=>.52*limit(size,1,3)**.5,play(s){
-    const large=limit(s.size,1,3)
+    // The cannon of a jet is heavier than the gun of a helicopter.
+    const large=limit(s.size*(s.obj?.kind==='fighter'?1.5:1),1,3)
     s.take('rifle',{level:.66*large**.5,rate:random(.95,1.08)*large**-.4})
     if(large>1.6)s.take('round',{level:.22*large,rate:1.35-.14*large})
   }},

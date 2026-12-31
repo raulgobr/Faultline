@@ -80,6 +80,8 @@ const CARRY=add(1.8,[1,-.1,.49,.22,.5,-1,-.2,...BODY],[1,.5,.14,-.13,.3,-.6,-1,.
 const HELD=add(1.8,[1,.42,.47,.05,.3,-.7,-1,0,-.8,.6,-.3,-.5,-.8,0],[1,.04,.12,.16,.7,-.6,-.4,...BODY],{lean:.1,tilt:.08,nod:.12})
 // Both hands on the bars of a stretcher in front, and one on a bar behind.
 const PUSH=add(2.4,[1,.25,0,.28,.5,-.4,-1,...BAR],[1,.25,0,.28,.5,-.4,-1,...BAR],{tilt:.15})
+// A fist before the chest around the stick of an umbrella.
+const UMBRELLA=add(3,[1,.1,.26,.2,.6,-1,-.2,-.1,.5,.25,-1,0,-.1,0],null,{tilt:.05,nod:.06})
 const PULL=add(2.4,[1,.25,-.22,-.28,.4,-.2,-1,...BAR],null,{tilt:.05})
 const LEFT=rows.map(mirror)
 export const REST=rows[NONE]
@@ -130,6 +132,7 @@ function habit(who,style){
 function choose(a,pose,who,now,wind){
   if(a.seated||a.airborne||a.injury||a.down>0)return NONE
   if(a.escort)return a.limp>0?HELD:CARRY
+  if(a.figure?.brolly>.4)return UMBRELLA
   if(a.act)return busy(a,who,now)
   if(a.tow)return a.tow>0?PUSH:PULL
   const {speed}=pose

@@ -20,7 +20,7 @@ const smooth=34            // milliseconds of work for a frame that brings nothi
 const patience=900         // milliseconds to wait for four of these
 // Pieces of work and their typical milliseconds, see Progress. The first
 // list prepares a city, the second one everything.
-export const cityWork={city:[1,420],colliders:[260,3],crowd:[1,80],step:[warmSteps,4],frame:[uploadFrames,30]}
+export const cityWork={city:[1,420],colliders:[180,3],crowd:[1,80],step:[warmSteps,4],frame:[uploadFrames,30]}
 export const loadWork={sound:[1,90],picture:[pictureCount,9],physics:[1,120],model:[modelCount,45],
   texture:[textureStepCount,5],shader:[55,30],...cityWork,frame:[warmFrames,22]}
 

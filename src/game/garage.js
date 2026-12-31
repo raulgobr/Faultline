@@ -6,34 +6,37 @@ import {inView} from './spawn-sight.js'
 import {survey} from './corridor.js'
 import {edges,gates,lookAtStreets,nodes,reachedAt,resetSearch,spread,startFrom} from './street-graph.js'
 
-// Tanks that stand empty at two small army posts, for the player to take. They
-// are ordinary parked vehicles: they never shoot, and anybody can destroy them.
+// Vehicles that stand empty for the player to take: tanks at two small army posts, and
+// the tanks, carriers, trucks and police cars that the builders of the districts have
+// parked (`city.parked`, see kit.vehicle). Aircraft are in hangar.js. They are ordinary
+// parked vehicles: they never shoot, and anybody can destroy them.
 // `arena.garage` lists what can be entered now, {kind,name,p,obj} each, for the
 // map and for the prompt. Other handlers may add their own entries to it.
-export const NAMES={tank:'Battle tank',apc:'Armored carrier'}
-const HEALTH={tank:240,apc:160}
+export const NAMES={tank:'Battle tank',apc:'Armored carrier',truck:'Army truck',patrol:'Police car'}
+const HEALTH={tank:240,apc:160,truck:130,patrol:75}
 const AWAY=70             // metres to the player before anything is replaced
 const PAUSE=45            // seconds until a lost tank is replaced
 const ASK=5               // seconds between two looks at the roads that lead there
 const MOVED=24            // a tank further than this from its place is gone
 const LEFT=3              // vehicles that the player left standing around
 const FULL=65             // metres up to which one shows all its parts
+const ABOVE=7             // height from which the ground is looked for, less under a net
 
 const from=vec(),down=vec(0,-1),spots=[[0,0],[-1.5,-3],[1.5,-3],[-1.5,3],[1.5,3]]
 // Where the ground is, or null while something lies in the way.
-function floorAt(arena,{x,z,yaw}){
+function floorAt(arena,{x,z,yaw,under=ABOVE}){
   let height=null
   for(const [side,along] of spots){
     from.set(side,0,along).applyQuaternion(rot(0,yaw))
-    from.set(from.x+x,7,from.z+z)
+    from.set(from.x+x,under,from.z+z)
     const hit=arena.physics.ray(from,down,9,null,true)
     if(hit?.obj.kind!=='ground'||height!==null&&Math.abs(hit.p.y-height)>.12)return null
     height=hit.p.y
   }
   return height
 }
-function fill(arena,stand){
-  const {kind,x,z,yaw}=stand,floor=floorAt(arena,stand)
+function fill(arena,stand,floor=floorAt(arena,stand)){
+  const {kind,x,z,yaw}=stand
   if(floor===null)return
   const u=buildUnit(kind),hp=HEALTH[kind]
   Object.assign(u,{military:true,offDuty:true,dislodged:true,stopped:true,hp,maxHp:hp,order:stand.order,
@@ -47,6 +50,7 @@ function fill(arena,stand){
   stand.entry={kind,name:NAMES[kind],p:u.p,obj:u}
   arena.garage.push(stand.entry)
 }
+const parked=city=>(city?.parked??[]).filter(a=>NAMES[a.kind])
 // Once, before the first picture of a run.
 export function stockGarage(arena){
   for(const o of armyPosts()){
@@ -54,8 +58,11 @@ export function stockGarage(arena){
     arena.physics.mount(o)
   }
   arena.garage??=[]
-  arena.depot={at:0,stands:stands.map((s,i)=>({...s,order:-1-i,asked:0,p:vec(s.x,0,s.z)}))}
-  for(const stand of arena.depot.stands)fill(arena,stand)
+  arena.depot={at:0,stands:[...stands,...parked(arena.city)].map((s,i)=>({...s,order:-1-i,asked:0,p:vec(s.x,0,s.z)}))}
+  // First every look at the ground, then the vehicles: a ray after each new one would
+  // make the physics sort the whole world again every time.
+  const list=arena.depot.stands,floors=list.map(s=>floorAt(arena,s))
+  list.forEach((s,i)=>fill(arena,s,floors[i]))
 }
 const whole=u=>!!u.body&&u.hp>0&&!u.wrecked&&!u.submerged
 const strike=(arena,entry)=>{
@@ -65,13 +72,15 @@ const strike=(arena,entry)=>{
 // The new one comes from outside, like everything else in this city, only that nobody
 // watches it. So a post that no road reaches any more stays empty.
 const convoy={s:vec(3.7,2.7,7.7)}
-function onRoad(arena,p){
+function onRoad(arena,{p,area}){
   if(!arena.bridges?.length)return true
   lookAtStreets(arena,survey(arena).list,convoy)
   resetSearch()
   for(const {edge} of gates)startFrom(edge,0)
   spread(1)
-  return edges.some(({to},i)=>reachedAt(i)<Infinity&&Math.abs(nodes[to].x-p.x)<=PITCH&&Math.abs(nodes[to].z-p.z)<=PITCH)
+  // The yards of the districts are larger than a block of the city.
+  const reach=area?PITCH*2:PITCH
+  return edges.some(({to},i)=>reachedAt(i)<Infinity&&Math.abs(nodes[to].x-p.x)<=reach&&Math.abs(nodes[to].z-p.z)<=reach)
 }
 const unseen=(arena,eye,p,u=null)=>p.distanceToSquared(eye)>AWAY*AWAY&&!inView(arena,p,p.y+1.5,u)
 
@@ -94,7 +103,7 @@ export function tendGarage(arena,player){
     stand.lost??=arena.time
     if(arena.time-stand.lost<PAUSE||arena.time<stand.asked||!unseen(arena,eye,stand.p))continue
     if(ok&&!unseen(arena,eye,u.p,u))continue
-    if(!onRoad(arena,stand.p)){
+    if(!onRoad(arena,stand)){
       stand.asked=arena.time+ASK
       continue
     }

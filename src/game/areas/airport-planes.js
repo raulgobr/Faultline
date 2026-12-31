@@ -37,7 +37,7 @@ function wing(l,s){
   const fairing=x=>trim(part(s*x,heightAt(x)-.2,2.2+(x-4)*.27,.22,.26,2.1,skin,M.CAB,rot(.06,-s*.1),'orb'))
   const seam=(x,z,long,turn)=>trim(part(s*x,heightAt(x)+.1,z,long,.02,.05,DARK,M.PLAIN,rot(0,-s*turn,s*RISE)))
   return [member('wing'+id,4,85,[piece('linerRoot',skin,M.CAB,o),fairing(4.4),fairing(8.2),seam(5.6,2.05,6.4,.13)],['mid'],
-    {fuel:8,hulls:[hull(s*5.2,heightAt(5.2),-.5,7.7,.6,5,rot(0,-s*.16))]}),
+    {fuel:9.5,hulls:[hull(s*5.2,heightAt(5.2),-.5,7.7,.6,5,rot(0,-s*.16))]}),
   member('tip'+id,1.4,45,[piece('linerTip',skin,M.CAB,o),fairing(12.6),seam(12.6,3.62,5.6,.27),
     piece('linerFin',l.tail,M.CAB,{x:s*(SPAN-.06),y:heightAt(SPAN)-.02,z:4.75,kx:.3,ky:.27,kz:.26,q:rot(0,0,-s*.28)}),
     lamp(s*(SPAN+.05),heightAt(SPAN)+.06,4.2,.16,.16,.3,s>0?GREEN_LIGHT:RED_LIGHT,'ball')],['wing'+id],
@@ -52,9 +52,14 @@ function engine(l,s){
     part(x,y+1.02,z+2.6,.24,.8,3.2,0xd4d7d7,M.CAB,rot(.12))
   ],[s>0?'wingR':'wingL'],{fuel:3,hulls:[hull(x,y,z+1.6,2,2,3.2)]})
 }
+// How an aircraft goes: the tank in a wing takes the middle of the hull and the
+// leg below it along. The middle has a tank as well, and `joint:0`, so nose, tail
+// and wings part from it instead of coming down as one long tube on its wheels.
+// A blast goes through the members in the order of the list. So engines, wings and
+// hull come before what carries them: a tank that has already dropped off is lost.
 function legs(id,x,z,top,r,wide,mass,axles=[0]){
   const wheels=axles.flatMap(d=>SIDES.map(s=>tyre(x+s*wide,r,z+d,r,r*.72)))
-  return member(id,mass,70,[...wheels,...axles.flatMap(d=>SIDES.map(s=>trim(part(x+s*wide,r,z+d,r*.9,r*.76,r*.9,GALV,M.METAL,rot(0,0,quarter),'drum')))),
+  return member(id,mass,40,[...wheels,...axles.flatMap(d=>SIDES.map(s=>trim(part(x+s*wide,r,z+d,r*.9,r*.76,r*.9,GALV,M.METAL,rot(0,0,quarter),'drum')))),
     rod([x-wide,r,z],[x+wide,r,z],.14,SILVER),rod([x,r,z],[x,top,z],.24,SILVER),rod([x,r+.35,z],[x,top-.1,z-1.1],.12,SILVER)],
   [],{hulls:[hull(x,top*.5,z,wide*2+r*.6,top,r*2)]})
 }
@@ -63,10 +68,11 @@ function legs(id,x,z,top,r,wide,mass,axles=[0]){
 export function airliner(kit,x,z,yaw,livery){
   const l=LIVERIES[livery],sign=(z,side)=>title(kit,l.name,R,AXIS,z,Math.min(6.4,l.name.length*.62),.86,l.letters,side)
   const members=[
-    legs('gearN',0,-13.2,1.9,.38,.26,.4),legs('gearL',-2.75,1.35,2.35,.58,.4,1.3),legs('gearR',2.75,1.35,2.35,.58,.4,1.3),
-    member('mid',9,110,tube(CUT[2],CUT[3],l,'linerPanesMid',[
+    ...SIDES.map(s=>engine(l,s)),...SIDES.flatMap(s=>wing(l,s)),
+    member('mid',9,48,tube(CUT[2],CUT[3],l,'linerPanesMid',[
       part(0,1.98,-.2,3.5,1.1,8.2,l.belly,M.CAB,ID,'orb'),lamp(0,5.68,0,.26,.22,.4,RED_LIGHT,'ball')]),['gearL','gearR'],
-    {needs:2,fuel:6,hulls:[hull(0,AXIS-.1,0,3.3,3.6,9)]}),
+    {needs:2,fuel:7.5,joint:0,hulls:[hull(0,AXIS-.1,0,3.3,3.6,9)]}),
+    legs('gearN',0,-13.2,1.9,.38,.26,.4),legs('gearL',-2.75,1.35,2.35,.58,.4,1.3),legs('gearR',2.75,1.35,2.35,.58,.4,1.3),
     member('front',5.5,85,tube(CUT[1],CUT[2],l,'linerPanes',SIDES.map(s=>sign(-6.9,s))),['mid','gearN'],
       {needs:2,hulls:[hull(0,AXIS,-8.25,3.3,3.4,7.5)]}),
     member('nose',3.4,75,[piece('linerNose',l.hull),piece('linerBellyNose',l.belly),piece('linerStripeNose',l.stripe),
@@ -80,8 +86,7 @@ export function airliner(kit,x,z,yaw,livery){
     {hulls:[hull(0,AXIS+.4,14,2.3,2.5,6),hull(0,4.8,16,10.6,.34,3.2)]}),
     member('fin',1.6,60,[piece('linerFin',l.tail,M.CAB,{y:5.05,z:14.1}),...emblem(8.35,15.75,.92,l.mark,.2),
       lamp(0,11.36,17.3,.14,.14,.14,RED_LIGHT,'ball')],['tail'],
-    {hulls:[hull(0,8,14.8,.42,6.4,3.4,rot(.42))]}),
-    ...SIDES.flatMap(s=>wing(l,s)),...SIDES.map(s=>engine(l,s))
+    {hulls:[hull(0,8,14.8,.42,6.4,3.4,rot(.42))]})
   ]
   return kit.structure({name:l.name,category:'aircraft',x,y:FLOOR,z,yaw,members,craft:'airliner'})
 }
@@ -104,7 +109,7 @@ export function freighter(kit,x,z,yaw){
   const high=axis+r-.05,plank=s=>{
     const id=s>0?'R':'L',o={y:high,z:-.6,ky:1.4,q:lean(s,.02)},grey=0xbfc3c1
     return [member('wing'+id,4.4,95,[piece('plankWing',grey,M.CAB,{...o,kx:1.06}),trim(part(s*7.8,high+.2,1.05,4.6,.03,.05,DARK,M.PLAIN,rot(0,-s*.05)))],['mid'],
-      {fuel:9,hulls:[hull(s*5.3,high+.1,-.55,10.4,.62,3.1)]}),
+      {fuel:10.5,hulls:[hull(s*5.3,high+.1,-.55,10.4,.62,3.1)]}),
     member('tip'+id,1.6,50,[piece('plankWing',grey,M.CAB,{...o,x:s*10.6,y:high+.21,kx:.9,kz:.72}),lamp(s*19.5,high+.42,-.6,.16,.16,.3,s>0?GREEN_LIGHT:RED_LIGHT,'ball')],['wing'+id],
       {fuel:3,hulls:[hull(s*15.1,high+.3,-.6,8.8,.44,2.1)]})]
   }
@@ -113,10 +118,11 @@ export function freighter(kit,x,z,yaw){
     part(0,2.2,11.6,3.1,2.7,5.2,BLACK,M.PLAIN),part(0,3.6,11.8,3.5,.2,5.4,l.hull,M.METAL,rot(-.1)),
     ...SIDES.map(s=>part(s*1.62,1.95,11.3,.16,2.3,4.2,l.belly,M.CAB,rot(-.08)))]
   const members=[
-    legs('gearN',0,-11.8,1.6,.46,.3,.6),legs('gearL',-2.5,1.2,1.9,.62,.34,1.8,[-.8,.8]),legs('gearR',2.5,1.2,1.9,.62,.34,1.8,[-.8,.8]),
-    member('mid',11,130,section(CUT[2],CUT[3],[part(0,axis+r-.1,-.4,3.4,1.1,6.4,l.hull,M.CAB,ID,'orb'),
+    prop('eng1',-10.6,'wingL'),prop('eng2',-5.4,'wingL'),prop('eng3',5.4,'wingR'),prop('eng4',10.6,'wingR'),...plank(-1),...plank(1),
+    member('mid',11,60,section(CUT[2],CUT[3],[part(0,axis+r-.1,-.4,3.4,1.1,6.4,l.hull,M.CAB,ID,'orb'),
       ...SIDES.map(s=>part(s*2.5,1.5,1.2,1.3,1.5,6.4,l.belly,M.CAB,ID,'orb'))]),['gearL','gearR'],
-    {needs:2,fuel:6,hulls:[hull(0,axis,0,4.2,4.4,9.4)]}),
+    {needs:2,fuel:7.5,joint:0,hulls:[hull(0,axis,0,4.2,4.4,9.4)]}),
+    legs('gearN',0,-11.8,1.6,.46,.3,.6),legs('gearL',-2.5,1.2,1.9,.62,.34,1.8,[-.8,.8]),legs('gearR',2.5,1.2,1.9,.62,.34,1.8,[-.8,.8]),
     member('front',7,100,section(CUT[1],CUT[2],SIDES.map(s=>title(kit,l.name,r,axis,-8.4,7.2,1.1,l.letters,s,.34))),['mid','gearN'],
       {needs:2,hulls:[hull(0,axis,-8.6,4.2,4.3,7.8)]}),
     member('nose',4,85,[big('linerNose',l.hull),big('linerBellyNose',l.belly),big('linerStripeNose',l.stripe),trim(big('linerCockpit',WINDOW,M.GLASS))],['front'],
@@ -126,7 +132,6 @@ export function freighter(kit,x,z,yaw){
     member('fin',2.4,75,[big('linerFin',l.tail,M.CAB,{kx:1.3,ky:1.2,kz:1.15,y:axis+1.45,z:15.2}),
       ...SIDES.map(s=>piece('linerFin',l.hull,M.CAB,{x:s*.1,y:axis+8.7,z:18.2,k:.88,q:rot(0,0,-s*quarter)})),...emblem(axis+5.1,17.2,1.05,l.mark,.27)],['tail'],
     {hulls:[hull(0,axis+5,16,.5,7.4,4,rot(.42)),hull(0,axis+8.7,19,11.4,.34,3)]}),
-    ...plank(-1),...plank(1),prop('eng1',-10.6,'wingL'),prop('eng2',-5.4,'wingL'),prop('eng3',5.4,'wingR'),prop('eng4',10.6,'wingR'),
     member('ramp',1,70,[part(0,.52,16.1,3,.16,4.2,GALV,M.METAL,rot(.21)),...SIDES.map(s=>part(s*1.52,.6,16.1,.08,.26,4.2,SAFETY,M.METAL,rot(.21)))],['tail'],
       {hulls:[hull(0,.52,16.1,3,.2,4.2,rot(.21))]})
   ]

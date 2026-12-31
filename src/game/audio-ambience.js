@@ -26,7 +26,7 @@ const BEDS=[
   {name:'hoists',area:'docks',texture:'motor',hz:240,q:.3,level:.16,pitch:.74,mains:true,spot:/crane|gantry/i,radius:14,when:s=>.55+.45*Math.sin(s.t*.31)*Math.sin(s.t*.083)},
   {name:'generator',area:'fort',texture:'diesel',hz:170,q:.2,level:.05,pitch:1.1,mains:true,when:()=>1},
   {name:'works',area:'refinery',texture:'grid',hz:260,q:.2,level:.06,pitch:.5,mains:true,when:()=>1},
-  {name:'flare',area:'refinery',texture:'roar',hz:240,q:.14,level:.75,pitch:1.25,spot:/flare/i,radius:6,when:s=>.8+.2*Math.sin(s.t*2.1+Math.sin(s.t*.7))},
+  {name:'flare',area:'refinery',texture:'roar',hz:240,q:.14,level:.75,pitch:1.25,spot:/flare/i,radius:6,when:s=>s.flare*(.8+.2*Math.sin(s.t*2.1+Math.sin(s.t*.7)))},
   {name:'cooling',area:'power',texture:'gush',hz:1500,q:.12,level:.42,pitch:1.2,spot:/cooling/i,radius:22,when:()=>1},
   {name:'turbines',area:'power',texture:'grid',hz:200,q:.2,level:.07,pitch:1,mains:true,when:()=>1},
   {name:'visitors',area:'pier',texture:'babble',hz:900,q:.12,level:.17,pitch:1.05,when:s=>s.people*s.quiet},
@@ -52,7 +52,7 @@ export class Ambience{
   constructor(){
     this.beds=BEDS.map(bed=>({...bed,from:spot(),share:0,power:1,at:null,obj:null}))
     this.calls=CALLS.map(call=>({...call,due:0}))
-    this.state={t:0,night:0,dry:1,quiet:1,people:0}
+    this.state={t:0,night:0,dry:1,quiet:1,people:0,flare:1}
     this.near=new Map(AREAS.map(a=>[a.id,0]))
     this.centres=new Map(AREAS.map(a=>[a.id,middle(a)]))
     this.waves=spot()
@@ -94,6 +94,8 @@ export class Ambience{
     }
     state.night=finite(look.night)
     state.dry=1-limit(2.4*finite(arena.weather?.rain),0,1)
+    // It goes out with its mast, or when no more gas reaches it.
+    state.flare=arena.refinery?.flare?.burning===false?0:1
     this.sea=eye.y<16&&!arena.flood?.active&&!landAt(eye.x,eye.z,SHORE)?1:0
     if(t<this.counted)return
     this.counted=t+COUNT
