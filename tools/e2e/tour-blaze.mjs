@@ -132,9 +132,9 @@ async function digGas(stage){
   const leak=await stage.ask(()=>{const l=__tour.run().arena.utilities.leaks[0];return l?[l.p.x,2,l.p.z]:null})
   if(leak){await hands.aim(leak,80);await stage.shoot('gas')}
 }
-// Points in a thousand that shine, in the quarter ahead. The eye gets used to the dark,
-// so the picture as a whole does not tell.
-const lamps=image=>1000*share(image,(r,g,b)=>Math.max(r,g,b)>150,[.2,.2,.55,.9])
+// Points in a thousand that shine yellow, left of the tool in hand. The eye gets
+// used to the dark, so the picture as a whole does not tell.
+const lamps=image=>1000*share(image,(r,g,b)=>r>150&&r-b>50,[.2,.2,.33,.5])
 async function cutPower(stage){
   const {hands}=stage
   for(let i=0;i<5&&await stage.ask(()=>__tour.run().arena.look!=='night');i++){

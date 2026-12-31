@@ -29,7 +29,7 @@ async function earn(stage,wanted,seconds){
     await hands.fire(70)
     await hands.equip(1)
     await hands.aim(target.p)
-    await hands.shots(3)
+    await hands.fire(0,()=>stage.wait(1.4))
   }
   return stage.ask(career)
 }
