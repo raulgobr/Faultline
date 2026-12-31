@@ -16,6 +16,7 @@ import {Streamers} from './effects-streamers.js'
 import {followJets,drawJets,launched} from './effects-jets.js'
 import {petrolBurn,petrolBlast,burnTorches,lightTorches} from './effects-petrol.js'
 import {muzzleBlast,openBreech} from './effects-shotgun.js'
+import {bloodSpray} from './effects-blood.js'
 
 const temp=vec(),flow=vec(),still=vec()
 const camera={forward:vec(),right:vec(),up:vec(),sun:vec(),tanX:1,tanY:1}
@@ -305,5 +306,6 @@ const cues={
   enemyShot:(fx,p,r,dir)=>gunshot(fx,p,dir,false),
   arrival:teleport,vanish:teleport,
   missileLaunch:(fx,p,r,dir)=>launched(fx,p,dir),
-  petrolBurn,petrolBlast
+  petrolBurn,petrolBlast,
+  blood:bloodSpray
 }

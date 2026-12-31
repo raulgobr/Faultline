@@ -409,6 +409,7 @@ export class SceneBatches{
   placePeople(crowd,eye,castShadows){
     for(const a of crowd.people||[])this.ground.foot(a,a.p.distanceToSquared(eye))
     this.packPeople(crowd)
+    crowd.blood?.draw(this.moving,eye)
     if(!castShadows)return
     const boxes=this.shadowObjects.list('box')
     for(const a of crowd.parts)if(a.s.y>.24)boxes.push(a.p,a.s,a.q,0xffffff,0,0,a.coverage??1)
