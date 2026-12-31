@@ -1,5 +1,6 @@
 import {vec,quat,clamp} from './common.js'
 import {eachAfloat} from './fleet-motion.js'
+import {eachThing} from './medic-gear.js'
 
 // Farthest an object may travel in one step and still be the same motion.
 // Beyond that it was moved to another place and must not sweep across town.
@@ -41,6 +42,7 @@ export class CollapseMotion{
     for(const o of arena.objects||arena.rubble)this.save(o)
     if(arena.response?.missiles)for(const o of arena.response.missiles)this.save(o)
     eachAfloat(arena,keep,this)
+    eachThing(arena,keep,this)
   }
   frame(view,alpha){
     view.alpha=clamp(alpha,0,1)

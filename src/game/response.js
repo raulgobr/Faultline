@@ -18,6 +18,7 @@ import {advanceWrecks} from './unit-wrecks.js'
 import {wreckShapes} from './fighter-wreck.js'
 import {blame} from './score.js'
 import {escorted,heldOut,nextOfConvoy,roomForSquad} from './army-arrival.js'
+import {Medics} from './medics.js'
 
 // Each new building is a separate incident. Subsequent shears of the
 // same tower add only newly lost floors. An arcade combo never changes this.
@@ -136,6 +137,7 @@ export class Response {
     this.hadObservers=false
     this.since=this.minorDamage=0
     arena.score.onIncident=(kind,n)=>this.report((severity[kind]||0)*n)
+    this.medics=new Medics(this)
   }
 
   get hidden(){return this.player.vanished}
@@ -169,6 +171,7 @@ export class Response {
       this.phase(kind==='vanish',p)
       return
     }
+    this.medics.event(kind,p)
     if(kind==='blast'&&this.missiles.length)upset(this,p,size)
     if(kind==='blast'||kind==='fire'||kind==='collapse'){
       if(kind!=='blast'||size>=5){
@@ -452,10 +455,11 @@ export class Response {
     }
     return true
   }
-  // One search per step at most. Engines and the regular units take turns.
+  // One search per step at most. Ambulances, engines and the regular units
+  // take turns.
   reinforcements(){
     const t=this.arena.time
-    this.searched=!this.searched&&this.callEngine(t)
+    this.searched=!this.searched&&(this.medics.call(t)||this.callEngine(t))
     if(this.searched)return
     const early=!!this.pending&&this.advance-t<HEADSTART&&!!this.arena.bridges?.length
     const level=this.level+(early?1:0)
@@ -942,7 +946,7 @@ export class Response {
       const rescue=!!RESCUE[u.kind]
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
       const excess=!waves[this.level].includes(u.kind)
-      const dismiss=rescue ? t>this.alarm+11&&!coming(u)||u.age>33 :
+      const dismiss=u.care ? u.care.over : rescue ? t>this.alarm+11&&!coming(u)||u.age>33 :
         (excess&&u.age>6 || u.age>9&&far&&u.kind!=='helicopter')
       const empty=crewLost(u)
       if(empty||dismiss&&(!this.level||this.hidden||u.p.distanceTo(this.player.eye)>67||u.age>45)){
@@ -986,6 +990,7 @@ export class Response {
       u.body.setNextKinematicTranslation(u.p)
       u.body.setNextKinematicRotation(u.q)
     }
+    this.medics.step(dt)
     this.reinforcements()
     this.advanceShots(dt)
     advanceMissiles(this,dt)

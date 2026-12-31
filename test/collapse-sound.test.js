@@ -57,6 +57,25 @@ test('steel groans while a block rests on floors that yield, and not in free fal
   assert.ok(strain({loaded:true}))
   assert.equal(strain({}),null)
 })
+// A piece of a bridge that sinks at once is gone before it has become loud.
+test('the roar of a piece that is gone at once dies away where it fell',()=>{
+  for(const mass of [60,200,600,2400,9000])for(const life of [1,4,12]){
+    const bed=new Collapse(),piece=chunk({materialMass:mass,p:vec(30,20,-60)}),arena={falling:[piece],rubble:new Set()}
+    const heard=[],loops={set:(name,spec)=>{if(name==='roar'&&spec.level*spec.from.level>0)heard.push(spec)}}
+    for(let i=0;i<80;i++){
+      if(i===life)arena.falling.length=0
+      const layers=bed.step(ear,arena,i*.066)
+      assert.ok(layers.at||layers.falling||!layers.roar)
+      bed.play({...ear,right:vec(1,0,0)},loops,layers,1)
+    }
+    assert.ok(heard.every(spec=>spec.from.pan>.1&&spec.from.distance>50))
+  }
+})
+test('a contact without a valid place is silent and does not stop the frame',()=>{
+  const bed=new Collapse(),loops={set:(name,spec)=>assert.equal(spec.level*spec.from.level,0)}
+  bed.hit(vec(NaN,0,0),4000,20)
+  bed.play(ear,loops,bed.step(ear,{falling:[]},0),1)
+})
 test('a distant fall reaches the ear as late as its crash',t=>{
   const {ctx,restore}=installAudio(new FakeAudioContext())
   t.after(restore)

@@ -5,10 +5,12 @@
 import {H,MAT as M,part,vec,clamp} from './common.js'
 import {floorPlan} from './floor-plan.js'
 import {furnishing} from './furnish.js'
+import {Ride} from './ride.js'
 import {flights,lastLanding,stairLamps,stairLights,openLeaf} from './stairs.js'
 import {openTower,closeTower,gatesOf,drawLeaves,lastFlight} from './openings.js'
 
 const DOORSTEP=12, BRUSH=3, LEAVE=40  // metres: to a door, to a wall, and away
+const SEEN=150, KEPT=5                // a hole shows the rooms behind it from afar: metres, storeys
 const TOWERS=2                       // open at the same time
 const FEET=1.64, SLIDE=7, PACE=1.9   // leaves move when he is this near a door
 const LOOK=6                         // steps between two looks around
@@ -32,6 +34,7 @@ function pull(b,eye){
   if(b.head&&b.rows.length===floorPlan(b).storeys)best=Math.min(best,eye.distanceTo(b.head.door.p))
   return best<DOORSTEP?best:Infinity
 }
+const torn=({storeys})=>{for(const s of storeys.values())if(s.row.scar)return true;return false}
 const away=(b,eye)=>Math.max(Math.abs(eye.x-b.x)-b.w/2,Math.abs(eye.z-b.z)-b.d/2,eye.y-FEET-b.top)
 
 // Walls and stairs of one storey: what is drawn, what is solid, and the bay
@@ -69,11 +72,13 @@ export class Indoors{
     this.open=[]              // {b,plan,phase,cache,storeys:Map}
     this.storeys=new Set()    // {b,f,plan,parts,lamps,loose,version,distance}
     this.where={tower:null,floor:0}
+    this.ride=new Ride(arena)
     this.count=0
   }
   step(dt){
-    const {arena}=this,eye=arena.trafficGrid?.player?.eye
+    const {arena}=this,player=arena.trafficGrid?.player,eye=player?.eye
     if(!eye)return
+    this.ride.step(player,dt)
     if(this.count++%LOOK===0)this.look(eye)
     this.locate(eye)
     if(!this.open.length)return
@@ -91,7 +96,7 @@ export class Indoors{
       const d=pull(b,eye)
       if(d<least&&!this.open.some(o=>o.b===b&&o.phase!==LEAVING)){least=d;best=b}
     }
-    for(const o of this.open)if(!o.b.rows.length||away(o.b,eye)>LEAVE)o.phase=LEAVING
+    for(const o of this.open)if(!o.b.rows.length||away(o.b,eye)>(torn(o)?SEEN:LEAVE))o.phase=LEAVING
     if(!best)return
     const again=this.open.find(o=>o.b===best)
     if(again){again.phase=again.b.well?READY:CUT;return}
@@ -112,7 +117,9 @@ export class Indoors{
     const {where,arena}=this
     arena.inside=null
     arena.physics.indoors=false
-    for(const {b} of this.open){
+    if(this.ride.block)return
+    let place=false
+    for(const {b,storeys} of this.open){
       if(Math.abs(eye.x-b.x)>b.w/2||Math.abs(eye.z-b.z)>b.d/2)continue
       const floor=Math.floor((eye.y-FEET+.3-b.base)/H)
       if(floor<0||floor>b.rows.length)continue
@@ -121,7 +128,10 @@ export class Indoors{
       where.tower=b
       where.floor=floor
       arena.inside=where
+      this.ride.note(b,b.rows[floor],bayAt(b,eye),storeys.get(floor))
+      place=true
     }
+    if(!place)this.ride.place=null
   }
   slide(o,eye,dt){
     if(o.phase===CUT)return
@@ -149,14 +159,16 @@ export class Indoors{
     }
     if(top<0)return false
     const at=clamp(Math.floor((eye.y-FEET+.3-b.base)/H),0,top)
-    for(const f of storeys.keys())if(Math.abs(f-at)>2){this.drop(o,f);return true}
+    for(const [f,s] of storeys)if(Math.abs(f-at)>2&&!(s.row.scar&&storeys.size<=KEPT)){this.drop(o,f);return true}
     for(let k=0;k<3;k++){
       const f=at+(k?3-2*k:0)
       if(f<0||f>top)continue
       let s=storeys.get(f)
       if(!s){
         s={b,f,plan:o.plan,row:b.rows[f],shell:shellOf(b,f,o.plan),goods:null,made:null,parts:none,lamps:none,
-          colliders:[null,null],stale:false,version:0,distance:0}
+          colliders:[null,null],stale:false,version:0,distance:0,bare:!b.rows[f].furnished}
+        // It has furniture of its own. A hole in it must not bring any other.
+        s.row.furnished=true
         storeys.set(f,s)
         this.storeys.add(s)
         this.mesh(s,0,s.shell)
@@ -231,6 +243,7 @@ export class Indoors{
   }
   drop(o,f){
     const s=o.storeys.get(f)
+    if(s.bare)s.row.furnished=false
     for(const c of s.colliders)if(c)this.arena.physics.release(c)
     o.storeys.delete(f)
     this.storeys.delete(s)
@@ -246,7 +259,8 @@ export class Indoors{
     return true
   }
   // The moving leaves of all doors, for a batch in world space.
-  draw(batch){
+  draw(batch,view){
+    this.ride.draw(batch,view)
     for(const {b} of this.open)if(b.well&&b.rows.length)for(const gate of gatesOf(b).values()){
       if(gate.tile.alive&&b.rows[0].tiles.includes(gate.tile))drawLeaves(gate,(parts,p,q)=>batch.parts(parts,p,q))
     }

@@ -1,5 +1,6 @@
 import {vec,quat,rot,clamp,PITCH,MAT} from './common.js'
 import {Batch} from './batches.js'
+import {MARK} from './car-show.js'
 
 const point=vec(),dims=vec(),yaw=quat(),flat=rot(-Math.PI*.5),q=quat()
 const s=[-1,1]
@@ -69,6 +70,20 @@ export class GroundLight{
   stamp(batch,kind,p,w,d,opacity,color=0x070b12,rotation=flat){
     if(opacity<.003)return
     batch.add('billboard',p,dims.set(w,d,1),rotation,color,kind,0,opacity)
+  }
+  // Marks of the tyres, see SkidMarks in car-show.js.
+  skids({data,count},eye){
+    const far=this.reach*this.reach
+    for(let i=0;i<count*MARK;i+=MARK){
+      const dx=data[i]-eye.x,dz=data[i+2]-eye.z,d=dx*dx+dz*dz
+      if(d>far)continue
+      const half=data[i+3]*.5
+      yaw.set(0,Math.sin(half),0,Math.cos(half))
+      point.set(data[i],data[i+1],data[i+2])
+      // The road is drawn a little above the one that the wheels stand on.
+      point.y+=raised(point)?.012:.044
+      this.stamp(this.shade,31,point,data[i+5],data[i+4],data[i+6]*Math.min(1,4-4*d/far),0x060607,q.multiplyQuaternions(yaw,flat))
+    }
   }
   // Both the glazing and its canopy belong to the same ground-floor bay.
   // Search a ground floor once, and again when one of its bays was rebuilt.

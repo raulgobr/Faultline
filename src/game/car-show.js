@@ -6,6 +6,41 @@ import {SMOKE} from './effects-kinds.js'
 // the road, brake lamps, smoke of tyres and of a dying engine, marks on the road.
 
 const p=vec(),drift=vec(),TRAVEL=.1
+
+// Rubber on the road, as a ring of short strips: x, y, z, direction, length, width,
+// strength. The newest replaces the oldest. GroundLight draws them.
+export const MARK=7
+const MARKS=320,EACH=.5
+export class SkidMarks{
+  constructor(){
+    this.data=new Float32Array(MARKS*MARK)
+    this.count=this.next=0
+  }
+  add(from,to,width,strength){
+    const dx=to.x-from.x,dz=to.z-from.z,i=this.next*MARK,{data}=this
+    data[i]=(from.x+to.x)*.5
+    data[i+1]=(from.y+to.y)*.5
+    data[i+2]=(from.z+to.z)*.5
+    data[i+3]=Math.atan2(dx,dz)
+    data[i+4]=Math.hypot(dx,dz)*1.35
+    data[i+5]=width
+    data[i+6]=strength
+    this.next=(this.next+1)%MARKS
+    this.count=Math.min(MARKS,this.count+1)
+  }
+}
+// From where the wheel began to slide to where it is now.
+function leaveMarks(arena,obj){
+  const {tyres}=obj,width=obj.mass>6?.34:.24
+  for(const a of tyres.wheels){
+    if(!a.sliding||a.ground?.kind!=='ground'){a.from=null;continue}
+    if(!a.from){a.from=a.at.clone();continue}
+    const d2=a.from.distanceToSquared(a.at)
+    if(d2<EACH*EACH)continue
+    if(d2<9&&Math.abs(a.from.y-a.at.y)<.12)(arena.skids??=new SkidMarks()).add(a.from,a.at,width,.62)
+    a.from.copy(a.at)
+  }
+}
 const STOP=0xff4924
 
 // The tyre, the rim and the spokes of each wheel.
@@ -47,6 +82,7 @@ const LOOSE={ruin:true,section:true,falling:true}
 // White smoke from a tyre that slides, dust from one that runs over rubble.
 export function burnRubber(arena,craft,dt){
   const {fx}=arena,{tyres}=craft.obj
+  leaveMarks(arena,craft.obj)
   craft.rub-=dt
   if(!fx?.puff||craft.rub>0)return
   craft.rub=.05
