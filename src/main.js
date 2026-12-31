@@ -453,6 +453,7 @@ function pace(age,now){
 }
 function simulate(steps,dt){
   arena.look=ui.settings.look
+  if(arena.charges)arena.charges.held=input.held('KeyY')
   player.look(dt,input,ui.settings)
   // Mouse look and flight remain responsive during time dilation. The rigid
   // body solver and every weapon share a fixed 60 Hz simulation clock.
