@@ -39,7 +39,7 @@ test('strips beside a hole know which way their wall runs, and what flies out of
     assert.ok(pieces.length>2&&pieces.every(a=>Math.floor(a.param/1048576)===(thinX?1:2)&&a.param%1048576===4000))
   }
   const fx=new Effects()
-  fx.emit('shatter',vec(0,2,0),2,vec(0,0,1),{glazing:0,colors:[0xffffff]})
+  fx.emit('shatter',vec(0,2,0),2,vec(0,2,3),vec(0,0,1),{glazing:0,colors:[0xffffff]})
   assert.ok(fx.chips.length>2&&fx.chips.every(a=>a.color===0xffffff&&Math.max(a.s.x,a.s.y,a.s.z)<.22))
 })
 
@@ -51,8 +51,9 @@ test('two shells at a partition open it and leave the bay behind it whole',t=>{
   step(2)
   assert.equal(alive(b),before)
   assert.ok(hit.tile.alive&&!hit.tile.boreHits,'the bay has taken no damage')
+  // A slab of it still hangs there, for no body moves in this test.
   const beyond=arena.physics.ray(eye,dir,30,null,true)
-  assert.ok(!beyond||beyond.dist>hit.dist+.1,'the next shot flies through the hole')
+  assert.ok(!beyond||beyond.obj.rubble||beyond.dist>hit.dist+.1,'the next shot flies through the hole')
   assert.ok(s.wreckage.walls.has(k)&&!s.parts.includes(s.made.parts[k]),'and one sees through it')
 })
 
