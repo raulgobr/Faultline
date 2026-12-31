@@ -56,7 +56,8 @@ export const FLOATS=TEXELS*4
 // SHOULDERS, WAIST and LIMBS widen the model, the five colours are 0xRRGGBB,
 // BEFORE is the row of the same person in the last picture, or -1. STRAP is
 // one more than the colour of a bag, below zero when it hangs across, VEST one
-// more than the colour of a vest, and KIT the bits of crowd-outfit.js.
+// more than the colour of a vest, and KIT the bits of crowd-outfit.js with the
+// number of the model above them.
 export const ABOUT={SIZE:0,SHOULDERS:1,WAIST:2,LIMBS:3,SKIN:4,HAIR:5,COAT:6,LEGS:7,SHOES:8,SEED:9,DUST:10,COVERAGE:11,BEFORE:12,TRACK:13,STRAP:14,VEST:15,KIT:16}
 const WOUNDS=3
 // The straps that carry a bottle of air.
@@ -275,6 +276,7 @@ export class BodyPool{
   start(person){
     const row=this.at=this.row(person),{model,lod}=this.groups[this.used-1]
     this.model=this.library.models[model]
+    this.kind=model
     // Whether the body needs gear for the work of this person, and whether
     // that is drawn as things of its own or only as colours.
     this.plain=this.model.role==='civilian'
@@ -426,7 +428,8 @@ export class BodyPool{
     rows[o+ABOUT.TRACK*8]=0
     rows[o+ABOUT.STRAP*8]=look.civilian?style.bag?look.satchel?-1-style.bag:1+style.bag:0:this.plain&&look.tank?HARNESS:0
     rows[o+ABOUT.VEST*8]=this.plain&&look.vest?1+look.vest:0
-    rows[o+ABOUT.KIT*8]=this.plain?look.kit|(look.hat&&this.fine?KIT.HAT:0):0
+    // Above the bits of the gear lies the number of the model.
+    rows[o+ABOUT.KIT*8]=(this.plain?look.kit|(look.hat&&this.fine?KIT.HAT:0):0)+this.kind*256
   }
   // The latest wounds count when there are more than the row can hold.
   hurt(wounds,o){
