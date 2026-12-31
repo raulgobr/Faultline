@@ -306,7 +306,7 @@ h2 {
   overflow: hidden;
   box-shadow: 0 1.5em 6em #0009;
 }
-#panel:has(.guide) { width: min(92vw, 70em) }
+#panel:has(.guide) { width: min(92vw, 96em) }
 #panel::backdrop { background: #02080dc7; backdrop-filter: blur(7px) }
 #panel[open] { display: flex; flex-direction: column }
 #panel header {
@@ -382,17 +382,22 @@ h2 {
   font-size: .87em;
 }
 .link:hover { color: var(--amber); border-color: currentColor }
-.guide, .power-guide { display: grid; grid-template-columns: repeat(3,1fr); gap: 2em }
-.guide > div > section + section { margin-top: 1.1em }
+/* The tables flow into as many columns as there is room for. On a large screen
+   every key can be seen without scrolling. */
+.guide { columns: 17em 4; column-gap: 2em }
+.guide section { break-inside: avoid; padding-bottom: 1.05em }
+.guide ul { margin: 0 }
+#panel .guide h3 { margin: 0 0 .3rem }
+.power-guide { display: grid; grid-template-columns: repeat(auto-fit,minmax(17em,1fr)); gap: 2em }
 .guide li span + span { text-align: right }
 ul { padding: 0; list-style: none }
 .guide li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: .44em 0;
+  padding: .15em 0;
   font-size: .95em;
-  min-height: 2.5em;
+  min-height: 1.9em;
 }
 .guide li + li { border-top: 1px solid #cad7e01a }
 .touch-guide {
@@ -431,6 +436,8 @@ kbd + kbd { margin-left: .3em }
   line-height: 1.5;
 }
 .tip b { color: var(--white) }
+.tips { columns: 26em 2; column-gap: 2em; margin-top: 1.5em; padding-top: 1.35em; border-top: 1px solid var(--line) }
+.tips .tip { break-inside: avoid; margin: 0 0 .85em; padding: 0; border: 0 }
 #issue { line-height: 1.5; user-select: text }
 #toast {
   position: absolute;
@@ -709,17 +716,10 @@ kbd + kbd { margin-left: .3em }
   .tagline { font-size: .79em; margin-top: .87rem }
   .square .icon { width: 1.5rem; height: 1.5rem }
 }
-@media (max-width: 999px) {
-  #panel:has(.guide) { width: min(91vw, 46em) }
-  .guide, .power-guide { grid-template-columns: repeat(2,1fr) }
-  .guide > div { display: grid; grid-column: 1/-1; grid-template-columns: inherit; gap: inherit }
-  .guide > div > section + section { margin-top: 0 }
-}
 @media (max-width: 675px) {
   :root { --panel-w: 91vw }
   #panel header { padding: .85rem 1rem .85rem 1.4rem }
   #panel-body { padding: 1.3rem 1.4rem 1.6rem; font-size: 1.09em }
-  .guide, .power-guide { grid-template-columns: 1fr; gap: 1.45em }
   .setting { gap: .56em }
   .setting input[type=range] { width: 34% }
   #mode-label { display: none }
@@ -789,9 +789,7 @@ kbd + kbd { margin-left: .3em }
   .slot .key { display: none }
   .slot .icon { width: 54% }
   .guide .keys { display: none }
-  #panel-body .tip { margin-top: 0; border-top: 0; padding: 0 }
-  #panel-body .power-guide + .tip { margin-top: 1.5rem }
-  #panel-body .guide + .tip { margin-top: 1.1rem }
+  #panel-body .guide + .tip { margin-top: .6rem; border-top: 0; padding: 0 }
 }
 @media (pointer:coarse) and (orientation:landscape), (pointer:coarse) and (min-width:721px) {
   /* Keep the tap targets between the two independent thumb zones. */

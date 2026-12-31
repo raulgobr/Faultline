@@ -2,8 +2,8 @@ import {vec,H} from './common.js'
 import {floorPlan,shelterPath} from './evacuation.js'
 import {pavement} from './crowd-routing.js'
 import {propel,turnTo,stepOn} from './crowd-motion.js'
-import {blame} from './score.js'
 import {gravity} from './gravity.js'
+import {blame} from './score.js'
 
 const wish=vec()
 const sq=(x,z)=>x*x+z*z

@@ -46,7 +46,8 @@
     arena.emit=(kind,p,size,dir,obj)=>{
       tour.counts[kind]=(tour.counts[kind]||0)+1
       if(tour.events.length>=remembered)tour.events.splice(0,remembered>>1)
-      tour.events.push({kind,t:arena.time,p:p?[p.x,p.y,p.z]:null,size:Number(size)||0,of:obj?.kind??null})
+      tour.events.push({kind,t:arena.time,p:p?[p.x,p.y,p.z]:null,size:Number(size)||0,of:obj?.kind??null,
+        text:typeof obj?.text==='string'?obj.text:null})
       return emit(kind,p,size,dir,obj)
     }
   }
@@ -74,8 +75,10 @@
 
   // --- what the chapters ask -------------------------------------------------
 
-  // The islands of world.js, in the same numbers. Bridges count as water.
-  const lands=[[-236,236,-236,236],[-124,236,-740,-462],[-476,-462,34,78],[462,476,-78,-34]]
+  // The islands and dams of world.js, in the same numbers: left, right, top and
+  // bottom. Bridges count as water.
+  const lands=[[-236,236,-236,236],[-124,236,-740,-462],[-806,-462,-540,540],[462,806,-540,540],[-300,300,462,806],
+    [-300,412,-1140,-852],[45.5,66.5,-852,-740],[-462,-300,493.5,514.5],[300,462,493.5,514.5]]
   tour.overWater=(x,z)=>!lands.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d)
   const at=p=>p?[p.x,p.y,p.z]:null
   // Where an object points on the map, as x and z. Vehicles drive towards their
@@ -132,7 +135,7 @@
     water:tour.overWater(u.p.x,u.p.z),crew:u.crew?.filter(a=>!a.dead).length??null})
   // Sets the wanted level as if the city had been damaged that much, and keeps
   // it. Waiting for real stars would take longer than the whole chapter.
-  const ratings=[0,1,205,430,745,1130,1650]
+  const ratings=[0,1,205,430,745,1130,1650,2600]
   tour.stars=n=>{
     const {response:r,time}=tour.run().arena
     r.points=ratings[n]

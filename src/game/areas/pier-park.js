@@ -1,7 +1,9 @@
 import {vec,part,rot,link,ID,TAU,MAT as M,placed} from '../common.js'
 import {inscriptions} from '../labels.js'
 import {coaster} from './pier-coaster.js'
-import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,BULB,cosmetic,hull,strings,stall,hut,bench,bin,fence,arch,flagpole} from './pier-kit.js'
+import {helterSkelter,teacups} from './pier-attractions.js'
+import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,BULB,cosmetic,hull,strings,hut,bench,bin,fence,arch,flagpole} from './pier-kit.js'
+import {stall} from './pier-stalls.js'
 
 // The park behind the avenue: the wooden coaster, the small rides along a midway
 // and the houses at its south side.
@@ -33,7 +35,7 @@ function swings(kit,x,z){
   for(let i=0;i<18;i++){const a=i*.9;mast.push(cosmetic(part(...rim(a,.8-i*.012,.9+i*.6),.17,.17,.17,BULB,M.GLOW,ID,'ball')))}
   const def=kit.structure({name:'Swan Swings',category:'structure',x,z,yaw:0,members:[
     {id:'mast',parts:mast,mass:7,on:[],hulls:[hull(0,6,0,1.4,12,1.4)]},{id:'top',parts:top,mass:.8,on:['mast'],hulls:[hull(0,14.4,0,1,1.2,1)]}]})
-  for(let i=0;i<6;i++){const a=(i+.5)/6*TAU;fence(kit,x+Math.sin(a-.5)*12.4,z+Math.cos(a-.5)*12.4,x+Math.sin(a+.4)*12.4,z+Math.cos(a+.4)*12.4,{color:SKY})}
+  for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;fence(kit,x+Math.sin(a-.5)*12.4,z+Math.cos(a-.5)*12.4,x+Math.sin(a+.4)*12.4,z+Math.cos(a+.4)*12.4,{color:SKY})}
   return {kind:'swings',x,z,def,member:'mast',seed:2}
 }
 function dropTower(kit,x,z){
@@ -83,8 +85,17 @@ function houses(kit){
 
 // ---- The midway
 
+export function lawn(kit,x,z,w,d){
+  kit.box(x,.262,z,w,.03,d,LAWN,M.GRASS)
+  for(const s of [-1,1]){
+    kit.box(x,.29,z+s*(d/2+.1),w+.4,.14,.2,CREAM,M.CONCRETE)
+    kit.box(x+s*(w/2+.1),.29,z,.2,.14,d,CREAM,M.CONCRETE)
+  }
+}
 function midway(kit){
   kit.box(604,.236,252,69,.03,150,PATH,M.CONCRETE)
+  // Lawns between the paths, each with a stone edge.
+  for(const [x,z,w,d] of [[577,187,11,17],[633,212,10,42],[577.5,309,9,30],[632,297,14,11],[590,284.5,24,8]])lawn(kit,x,z,w,d)
   kit.box(706,.236,289,134,.03,9,PATH,M.CONCRETE)
   kit.box(706,.234,231,136,.03,101,LAWN,M.GRASS)
   arch(kit,572.5,252,-Math.PI/2,'BRIGHTWATER PIER',{w:14,h:8.8,name:'Park gate'})
@@ -97,22 +108,23 @@ function midway(kit){
   for(const z of [245,259])strings(kit,[[582,z],[594,z],[606,z],[618,z]],{h:5,mix:true,colors:[CORAL,SUN]})
   strings(kit,[[575,284],[588,284],[601,284]],{h:5,colors:[TEAL,SUN],flags:true})
   strings(kit,[[656,285.2],[670,285.2],[684,285.2],[698,285.2],[712,285.2],[726,285.2],[740,285.2]],{h:4.8,mix:true,colors:[SKY,SUN]})
-  for(let i=0;i<9;i++)bench(kit,590+(i%3)*14,248+Math.floor(i/3)*4-(i%3===1?0:.6),i%2?Math.PI:0,[TEAL,CORAL,SUN][i%3])
-  for(const [x,z] of [[585,247],[603,257],[619,247],[634,284],[690,286.4],[730,286.4]])bin(kit,x,z,CORAL)
-  for(const [x,z,s] of [[572,182,1],[572,198,.9],[572,216,1],[636,182,1],[634,204,.9],[636,222,.8],[573,322,.9],[640,322,.9],[642,300,.8],[658,318,.8]])kit.tree(x,z,s)
-  for(const [x,z] of [[690,214],[704,222],[722,212],[676,222],[735,222],[668,208],[716,247.5],[690,247.5]])kit.tree(x,z,.65+.25*kit.rng())
+  for(let i=0;i<4;i++)bench(kit,590+(i%2)*28,248.4+Math.floor(i/2)*6,i>1?Math.PI:0,[TEAL,SUN][i%2])
+  for(const [x,z] of [[585,247],[619,247],[634,284],[690,286.4]])bin(kit,x,z,CORAL)
+  for(const [x,z,s] of [[572,182,1],[572,216,1],[636,182,1],[634,204,.9],[573,322,.9],[640,322,.9],[642,300,.8],[658,318,.8]])kit.tree(x,z,s)
+  for(const [x,z] of [[690,214],[704,222],[722,212],[676,222],[668,208],[716,247.5]])kit.tree(x,z,.65+.25*kit.rng())
   for(let i=0;i<4;i++)flagpole(kit,570.5,[236,241,263,268][i],[SUN,CORAL,TEAL,SKY][i],{h:9.5})
-  fence(kit,641,181.5,770,181.5,{color:WHITE,most:13})
-  fence(kit,770.5,184,770.5,284,{color:WHITE,most:12.5})
-  fence(kit,641,184,641,262,{color:WHITE,most:13})
+  fence(kit,641,181.5,770,181.5,{color:WHITE,most:16.5})
+  fence(kit,770.5,184,770.5,284,{color:WHITE,most:17})
+  fence(kit,641,184,641,262,{color:WHITE,most:16})
 }
 
 export function park(kit){
   midway(kit)
   houses(kit)
-  const spinners=[carousel(kit,596,208),swings(kit,616,232),dropTower(kit,590,300)],track=coaster(kit)
+  const spinners=[carousel(kit,592,204),swings(kit,616,228),dropTower(kit,590,300),teacups(kit,602,271)],track=coaster(kit)
+  helterSkelter(kit,622,195)
   kit.place('Wild Heron',662,284,'crowd')
-  kit.place('Carousel',596,218,'crowd')
+  kit.place('Carousel',592,214,'crowd')
   kit.place('The Plummet',590,308)
   return {spinners,coaster:track}
 }

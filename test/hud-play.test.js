@@ -6,6 +6,7 @@ import {districts} from '../src/help.js'
 import {TOOLS,vec,rot} from '../src/game/common.js'
 import {Score} from '../src/game/score.js'
 import {looks} from '../src/game/looks.js'
+import {loadArms} from '../src/game/pilot-air-arms.js'
 import {AREAS} from '../src/game/world.js'
 
 // The HUD of 0.11 on the real page: aircraft, seven stars, ten tools, the names of
@@ -46,11 +47,22 @@ test('the panel of a helicopter shows speed, height, both weapons and the flares
   assert.ok(!$('craft-gun').shown&&!$('craft-warning').shown)
 })
 
+test('what the real aircraft carry fills the panel',t=>{
+  const {$,play}=open(t)
+  for(const [make,names] of [[helicopter,['Rockets','Nose gun','Flares']],[jet,['Cannon','Bombs','Missiles','Flares']]]){
+    const craft=make()
+    loadArms(craft)
+    play({craft})
+    assert.deepEqual(rows($).map(row=>row.split('|')[1]),names)
+    assert.ok(craft.weapons.every((w,i)=>rows($)[i].endsWith('|'+(w.left??''))))
+  }
+})
+
 test('a jet has three weapons, an empty one looks empty, and the lock is named',t=>{
   const {$,play}=open(t),craft=jet(),row=i=>$('craft-weapons').children[i]
   play({near:{obj:{kind:'fighter'},name:'F-16'}})
   play({near:null,craft})
-  assert.deepEqual(rows($),['Click|Cannon|','E|Bombs|0','Click|Missiles aiming|2','C|Flares|'])
+  assert.deepEqual(rows($),['Click|Cannon|','E|Bombs|0','Click|Missiles aiming|2','F|Flares|'])
   assert.ok(row(1).classList.contains('empty')&&row(1).lastElementChild.firstElementChild.style.transform==='scaleX(0)')
   assert.ok(!row(2).classList.contains('locked'))
   craft.lock.ready=1
@@ -67,7 +79,7 @@ test('a missile on its way comes before any other warning in the air, and a tank
   assert.equal(read('craft-warning'),'Stall')
   response.incoming=319.6
   play({})
-  assert.equal(read('craft-warning'),'Missile 320 m • C flares')
+  assert.equal(read('craft-warning'),'Missile 320 m • F flares')
   response.incoming=Infinity
   play({craft:helicopter()})
   assert.equal(read('craft-warning'),'')
@@ -119,6 +131,9 @@ test('prompts, panel and page name the buttons of a gamepad while it is in use, 
   assert.equal(map(),'Back')
   play({craft:helicopter(),near:null,target:'',tip:false})
   assert.equal(rows($)[0],'RT|Rockets|6')
+  assert.equal(rows($)[2],'F|Flares|')
+  play({craft:jet()})
+  assert.equal(rows($)[3],'B|Flares|')
   play({craft:null,near:helicopter(),target:'vehicle',label:undefined})
   assert.equal(read('prompt'),'E • Grab vehicle')
   assert.equal(map(),'M')
@@ -181,7 +196,13 @@ test('the help names all eight districts, the new keys and the gamepad',t=>{
   ui.show('menu')
   page.querySelectorAll('[data-command="controls"]')[0].click()
   const text=page.getElementById('panel-body').textContent
-  assert.deepEqual(districts.map(([name])=>name).sort(),Object.values(AREAS).map(area=>area.name).sort())
-  for(const part of [/Set off charges\s*Y/,/Missions, upgrades, sandbox\s*OIU/,/Select weapon or power\s*1–0/,/Nose gun\s*E/,/Bombs\s*E/,/Fire\s*RT/,
+  const side=({left,right,top,bottom})=>{
+    const x=left+right,z=top+bottom,far=Math.max(Math.abs(x),Math.abs(z))/3
+    return (z<-far?'north':z>far?'south':'')+(x<-far?'west':x>far?'east':'')
+  }
+  const real=Object.values(AREAS).map(area=>area.name+' '+side(area)).sort()
+  assert.deepEqual(districts.map(([,name,at])=>name+' '+at).sort(),real)
+  assert.match(text,/Airport\s*Breakwater Field, south/)
+  for(const part of [/Missions\s*O/,/Upgrades\s*I/,/Sandbox and disasters\s*U/,/Demolition charges\s*0/,/Set them off\s*Y/,/Fly a helicopter or a jet\s*Z/,/Select weapon or power\s*1–0/,/Nose gun\s*E/,/Bombs\s*E/,/Fire\s*RT/,
     /0 Demolition charges/,/Helicopters\s*Army base/])assert.match(text,part)
 })

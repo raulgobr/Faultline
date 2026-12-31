@@ -50,8 +50,8 @@ vec4 water(vec2 p,out float level){
     float top=deep+(${f(CREST)}*map.g-deep)*left;
     // Behind the front the water is still boiling, later it only rocks.
     float rough=.10+.55*left*smoothstep(.3,1.6,tau),lip=left*smoothstep(.3,.6,tau);
-    top+=rough*(sin(dot(p,vec2(.52,.31))-t*2.1)+sin(dot(p,vec2(-.37,.66))-t*2.4+1.7)*.8+(soft(p*.42-t*.9)-.5)*1.9);
-    top+=lip*((soft(p*.75+t*1.3)-.5)*1.5+(soft(p*1.9-t*2.)-.5)*.7);
+    top+=rough*(sin(dot(p,vec2(.52,.31))-t*2.1)+sin(dot(p,vec2(-.37,.66))-t*2.4+1.7)*.8+(soft(p*.42-t*.9)-.5)*1.5);
+    top+=lip*((soft(p*.40+t*.9)-.5)*1.5+(soft(p*1.1-t*1.6)-.5)*.45);
     float base=level*(1.-map.b*smoothstep(0.,.05,tau))+${f(TOE)}*(.5+1.1*soft(p*.8-t*1.5))*map.b*smoothstep(0.,.16,tau);
     level=base+(top*floodState.y-base)*smoothstep(${f(STEEP)}*map.b,${f(RISE)},tau);
   }
@@ -134,12 +134,12 @@ void breaking(inout Surface s,float much,float foam,float age,vec2 way){
   vec3 up=normalize(cross(vec3(side.x,0.,side.y),s.normal));
   vec3 bumped=normalize(s.normal+vec3(side.x,0.,side.y)*lean.x+up*lean.y);
   float white=smoothstep(1.02-foam*.95,1.30-foam*.72,h+(.12+.22*(1.-face))*(noise2(p*.45+t)-.5));
-  vec3 color=mix(mix(vec3(.036,.025,.015),vec3(.100,.069,.041),h),vec3(.36,.32,.255),white);
+  vec3 color=mix(mix(vec3(.036,.025,.015),vec3(.100,.069,.041),h),vec3(.34,.31,.255),white);
   color*=.50+.50*smoothstep(.05,.6,h);
   float on=smoothstep(.0,.32,much-.30*(1.-h));
   s.albedo=mix(s.albedo,color,on);
   s.normal=normalize(mix(s.normal,bumped,on));
-  s.rough=mix(s.rough,mix(.24,.82,white),on);
+  s.rough=mix(s.rough,mix(.15,.80,white),on);
   s.f0=mix(s.f0,.02,on);
   s.ao*=mix(1.,.55+.45*h,on);
   if(on>.5)s.kind=0;
@@ -166,8 +166,8 @@ void main(){
     if(age>-.01&&age<9.){
       float much=over*max(max(state.w,1.-smoothstep(.62,1.0,age)),exp(-max(0.,age-.9)/2.1))*mix(.45,1.,state.z)*floodState.z;
       // White where it tumbles: at the foot, on the lip and right behind it.
-      float foot=(1.-smoothstep(.14,.30,age))*.74,back=exp(-max(0.,age-.8)*1.05)*smoothstep(.55,.75,age)*.62;
-      if(much>.02)breaking(s,much,max(max(foot,back),max(state.w*.80,.24)*mix(.7,1.,state.z)),age,way);
+      float foot=(1.-smoothstep(.14,.30,age))*.74,back=exp(-max(0.,age-.8)*.8)*smoothstep(.55,.75,age)*.42;
+      if(much>.02)breaking(s,much,max(max(foot,back),max(state.w*state.w*.80,.22)*mix(.7,1.,state.z)),age,way);
     }
     if(!gl_FrontFacing)s.normal=-s.normal;
   }

@@ -17,7 +17,7 @@ const CRUSH=.36           // strength lost per root of a kilojoule, like boatImp
 const ABSORB=9000         // most energy that one blow takes out of a ship
 const PAUSE=.24           // seconds between two blows on the same thing
 const lands=LANDS
-const solidKinds={bridge:true,boat:true}
+const solidKinds={bridge:true,boat:true,structure:true}
 
 const at=vec(),n=vec(),lever=vec(),middle=vec(),turned=quat(),half=vec(),struck=vec(),found=[]
 const cube=new R.Cuboid(1,1,1)
@@ -187,7 +187,7 @@ function candidates(arena,boat){
   found.length=0
   physics.scene.collidersWithAabbIntersectingAabb(middle,half,c=>{
     const owner=physics.targets.get(c.handle)
-    if(owner&&owner!==boat&&(solidKinds[owner.kind]||owner.military&&owner.body)&&!owner.under)found.push(c)
+    if(owner&&owner!==boat&&(solidKinds[owner.kind]&&!owner.rubble||owner.military&&owner.body)&&!owner.under)found.push(c)
     return true
   })
   return found
@@ -222,7 +222,7 @@ function contact(arena,boat,owner,collider,depth){
     n.normalize()
     depth=Math.min(depth,.3)
   }
-  if(owner.kind==='bridge')return againstBridge(arena,boat,owner,collider,depth)
+  if(owner.kind==='bridge'||owner.kind==='structure')return againstBridge(arena,boat,owner,collider,depth)
   // The ramp of a landing craft is a body of its own, and shows its own holes.
   const skin=owner
   if(owner.ship)owner=owner.ship
@@ -260,7 +260,8 @@ function againstBridge(arena,boat,u,collider,depth){
   }
   const ram=helm.ram??={kind:'boat',active:true,mass:0},pace=Math.max(3.6,speed),blow=at.clone(),out=n.clone()
   ram.mass=2*energy/(pace*pace)
-  bridgeImpact(arena,u,ram,blow,out,pace)
+  if(u.kind==='structure')arena.structures?.ram(u,ram,blow,out,pace)
+  else bridgeImpact(arena,u,ram,blow,out,pace)
   at.copy(blow)
   n.copy(out)
   const broke=!arena.physics.targets.has(collider.handle)||!u.standing

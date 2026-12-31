@@ -1,5 +1,5 @@
 import {MAT as M,ID,TAU,rot} from '../common.js'
-import {BLUE_LIGHT,CHALK,GREEN_LIGHT,RED_LIGHT,SIDES,WHITE_LIGHT,YELLOW,quarter} from './airport-parts.js'
+import {BLUE_LIGHT,CHALK,GREEN_LIGHT,RED_LIGHT,SIDES,WHITE_LIGHT,YELLOW} from './airport-parts.js'
 
 // The paved ground of the airfield with everything painted on it, and the
 // lights that are set into it. Thin layers above the lawn: the solid ground
@@ -9,7 +9,7 @@ export const TAXIWAY={z:690,half:9,x0:-286,x1:286}
 export const APRON={x0:-290,x1:290,z0:609,z1:676}
 // Links between the apron, the taxiway and the runway: [x, half width, from apron].
 export const LINKS=[[-262,10,true],[-86,9,true],[88,9,true],[262,10,true]]
-const LAWN=.238,BASE=.252,TOP=.262,PAINT=.27
+const BASE=.252,TOP=.262,PAINT=.27
 // The variants of the road surface for the open field, see airfield.js in the materials.
 const GROOVED=41,ASPHALT=42,SLABS=43
 const TAR=0x55585c,GREY=0x6b6d6e,CONCRETE=0x9c9a93,OCHRE=0xe7ab1e,STOP_RED=0xc23a2a
@@ -41,6 +41,7 @@ function bend(line,from,corner,to,wide,color){
 
 // ---- the runway ----
 // Digits as strokes in a field 3 wide and 9 high, `v` counts from the foot.
+const TALL=1.4
 const strokes={
   0:[[-1.5,-.7,0,9],[.7,1.5,0,9],[-.7,.7,0,1.2],[-.7,.7,7.8,9]],
   9:[[.7,1.5,0,9],[-1.5,-.7,4,9],[-.7,.7,7.8,9],[-.7,.7,4,5.1],[-1.5,.7,0,1.2]],
@@ -50,8 +51,8 @@ const strokes={
 function number(paint,text,x,dir){
   // The pilot flies towards `dir`: up on the page is ahead, right is on his right.
   for(const [n,c] of [...text].entries())for(const [u0,u1,v0,v1] of strokes[c]){
-    const across=(n-.5)*5.2
-    paint(x+dir*v0,x+dir*v1,RUNWAY.z+dir*(across+u0),RUNWAY.z+dir*(across+u1))
+    const across=(n-.5)*5
+    paint(x+dir*v0*TALL,x+dir*v1*TALL,RUNWAY.z+dir*(across+u0)*TALL,RUNWAY.z+dir*(across+u1)*TALL)
   }
 }
 function runway(kit,{pave,paint}){
@@ -133,27 +134,36 @@ export function pad(kit,x,z,r=9.5){
   kit.box(x,PAINT+.002,z,3.2,.012,1.05,CHALK,M.MARK)
   for(let i=0;i<12;i++){
     const a=TAU*i/12
-    kit.box(x+Math.sin(a)*(r+1),PAINT+.05,z+Math.cos(a)*(r+1),.24,.12,.24,GREEN_LIGHT,M.GLOW,ID,'drum')
+    kit.box(x+Math.sin(a)*(r+1),PAINT+.03,z+Math.cos(a)*(r+1),.16,.08,.16,GREEN_LIGHT,M.GLOW,ID,'drum')
   }
+}
+
+// Concrete in and around the halls, level with the apron: [x0, x1, z0, z1].
+const YARDS=[[-287,-190,570,609],[-173,-141,575,609],[-121,-82,584,609],[-62,-42,584,609],[164,228,572.2,609],[-134,-124,567.6,609]]
+export function yards(kit){
+  const {pave,paint}=layers(kit)
+  for(const [x0,x1,z0,z1] of YARDS)pave(x0,x1,z0,z1,SLABS,TOP-.002)
+  // Bays for the trucks that bring the freight.
+  for(let x=170;x<=226;x+=11)paint(x-.1,x+.1,572.6,579.4,CHALK)
 }
 
 // ---- lights in the ground ----
 function lights(kit){
   const light=(x,z,color,size=.3)=>{
-    kit.box(x,PAINT+.09,z,size*.7,.18,size*.7,0x9a7b1c,M.PLAIN,ID,'drum')
-    kit.box(x,PAINT+.2+size*.3,z,size,size,size,color,M.GLOW,ID,'ball')
+    kit.box(x,PAINT+.07,z,size*.8,.16,size*.8,0x9a7b1c,M.PLAIN,ID,'drum')
+    kit.box(x,PAINT+.15+size*.3,z,size,size,size,color,M.GLOW,ID,'ball')
   }
   const {z,half,x0,x1}=RUNWAY
-  for(const s of SIDES)for(let i=0;i<=20;i++)light(x0+(x1-x0)*i/20,z+s*(half+1.2),i<3||i>17?0xffc45a:WHITE_LIGHT,.34)
+  for(const s of SIDES)for(let i=0;i<=20;i++)light(x0+(x1-x0)*i/20,z+s*(half+1.2),i<3||i>17?0xffc45a:WHITE_LIGHT,.22)
   // Green where a landing begins, red where the runway ends.
   for(const dir of SIDES)for(let i=0;i<10;i++){
     const at=z-half+2+i*4
-    light(dir>0?x1+3:x0-3,at,i%2?RED_LIGHT:GREEN_LIGHT,.36)
+    light(dir>0?x1+3:x0-3,at,i%2?RED_LIGHT:GREEN_LIGHT,.24)
   }
   const free=x=>!LINKS.some(([at,wide])=>Math.abs(at-x)<wide+2)
   for(const s of SIDES)for(let x=TAXIWAY.x0+8;x<TAXIWAY.x1;x+=30)
-    if(free(x))light(x,TAXIWAY.z+s*(TAXIWAY.half+1.6),BLUE_LIGHT,.28)
-  for(const [x,wide] of LINKS)for(const s of SIDES)for(const at of [702,711])light(x+s*(wide+1.4),at,BLUE_LIGHT,.28)
+    if(free(x))light(x,TAXIWAY.z+s*(TAXIWAY.half+1.6),BLUE_LIGHT,.19)
+  for(const [x,wide] of LINKS)for(const s of SIDES)for(const at of [702,711])light(x+s*(wide+1.4),at,BLUE_LIGHT,.19)
   // Four boxes show the pilot whether he is too high: white, or too low: red.
   for(const dir of SIDES)for(let i=0;i<4;i++){
     const x=dir>0?x1-134:x0+134,at=z+dir*(half+9+i*3.4)
@@ -163,7 +173,7 @@ function lights(kit){
   }
   // Rows of white bars lead to the threshold over the last metres of land.
   for(const dir of SIDES)for(const [d,n] of [[8,5],[15,3]])for(let i=-n;i<=n;i++)
-    light((dir>0?x1:x0)+dir*d,z+i*1.9,WHITE_LIGHT,.3)
+    light((dir>0?x1:x0)+dir*d,z+i*1.9,WHITE_LIGHT,.22)
 }
 
 export function ground(kit,plan){
@@ -171,7 +181,7 @@ export function ground(kit,plan){
   runway(kit,lay)
   taxiways(kit,lay)
   apron(kit,lay,plan)
+  yards(kit)
   lights(kit)
 }
-export {layers,LAWN,TOP,PAINT,SLABS,ASPHALT}
-export const facing=quarter
+export {layers,SLABS,ASPHALT}

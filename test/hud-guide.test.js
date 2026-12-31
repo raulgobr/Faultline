@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {UPGRADES} from '../src/game/upgrades.js'
 import {vec} from '../src/game/common.js'
 import {Guide,dustAt} from '../src/guide.js'
 
@@ -141,15 +142,16 @@ function town(more,{mode='free',run=null}={}){
   Object.assign(made.arena,{career:{points:0,owned:{},missions:{},...more},missions:{run},score:{mode}})
   return made
 }
+const cheapest=Math.min(...UPGRADES.map(upgrade=>upgrade.prices[0]))
 const upgrades=/upgrade: press I/,missions=/Missions are waiting: press O/
 
 test('enough points for the first upgrade are news once, not for somebody who has bought one',()=>{
-  const guide=new Guide(()=>null),poor=town({points:2999})
+  const guide=new Guide(()=>null),poor=town({points:cheapest-1})
   assert.deepEqual(watch(guide,poor,2).news,[])
-  poor.arena.career.points=3000
+  poor.arena.career.points=cheapest
   const {news}=watch(guide,poor,5,2)
   assert.ok(news.length===1&&upgrades.test(news[0]))
-  assert.deepEqual(watch(new Guide(()=>null),town({points:9000,owned:{armor:1}}),5).news,[])
+  assert.deepEqual(watch(new Guide(()=>null),town({points:cheapest*3,owned:{armor:1}}),5).news,[])
 })
 
 test('missions are mentioned after a while, unless one runs, was done, or the clock ticks',()=>{
@@ -159,5 +161,5 @@ test('missions are mentioned after a while, unless one runs, was done, or the cl
   assert.deepEqual(watch(new Guide(()=>null),town({}),60).news,[])
   assert.deepEqual(lines(town({},{run:{}})),[])
   assert.deepEqual(lines(town({missions:{convoy:{medal:1}}})),[])
-  assert.deepEqual(lines(town({points:9000},{mode:'rush'})),[])
+  assert.deepEqual(lines(town({points:cheapest*3},{mode:'rush'})),[])
 })

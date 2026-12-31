@@ -1,7 +1,8 @@
-import {TAU,clamp,pick,rand,vec} from '../common.js'
+import {TAU,clamp,pick,quat,rand,vec} from '../common.js'
 import {FIRE,GLOW,SMOKE,SOOT,signed} from '../effects-kinds.js'
 import {lobe} from '../effects-fire.js'
 import {hue} from '../effects-lights.js'
+import {GONE} from './refinery-fire.js'
 
 // What burns and steams at Cinder Point: the flare, the cooling units and
 // chimneys, and the tanks that are on fire. Ten burning tanks cost no more than
@@ -10,7 +11,8 @@ const FAR=1100,NEAR=420             // metres, for the flare, and for steam
 const FLAMES=[10,30,56],CLOUDS=[1.8,4.2,7],STEAM=[2,5,8]   // a second, by quality
 const FADE=16                       // seconds in which a pool dies down
 const COLUMNS=2                     // columns of petrolBlast that may stand here at a time
-const at=vec(),flow=vec(),still=vec()
+const STAND=[9,20,36],SIGHT=900     // flames that stand in one picture, by quality, and how far away
+const at=vec(),flow=vec(),still=vec(),size=vec(),state=quat()
 const PALE=[0xdfe3e4,0xcfd5d8,0xe9ebeb],GREY=[0x8f8d8a,0xa19f9b]
 
 export const refineryEffects={
@@ -30,6 +32,7 @@ export const refineryEffects={
       const beat=1+.13*Math.sin(arena.time*17)+.08*Math.sin(arena.time*41)
       fx.lit.add(at.copy(works.flare.tip).setY(works.flare.tip.y+5),420*beat,hue.FLAME,0)
     }
+    if(works.pools.length)standing(fx,works,arena.time)
     for(const pool of works.pools){
       const beat=1+.16*Math.sin(arena.time*13+pool.r*7)+.09*Math.sin(arena.time*37+pool.p.x)
       fx.lit.add(at.copy(pool.p).setY(pool.p.y+3+pool.r*.35),pool.r*26*strengthOf(pool,arena.time)*beat,hue.FLAME,0)
@@ -72,23 +75,48 @@ function steam(fx,dt,works){
   if(s)s.swell=1.8
 }
 
+// Flames that stand on burning oil. They are drawn once per picture and need no
+// sprite, so a ruin burns on while the next explosion takes all of those. The fires
+// that began last come first.
+function standing(fx,works,now){
+  let left=STAND[fx.quality]
+  for(let i=works.pools.length-1;i>=0&&left>0;i--){
+    const pool=works.pools[i],{p,r}=pool,k=Math.min(1,strengthOf(pool,now))
+    if(k<.06||p.distanceToSquared(fx.eye)>SIGHT*SIGHT)continue
+    const n=Math.min(left,Math.ceil(r*.28)),foot=pool.vessel.state===GONE?fx.street(p)+.3:p.y-.2
+    for(let j=0;j<n;j++){
+      const a=j*2.39996+pool.since,d=Math.sqrt((j+.4)/n)*r*.7,own=(j*.618+r*.37)%1
+      const beat=1+.13*Math.sin(now*(5+own*3)+own*40)+.08*Math.sin(now*15+own*90)
+      const high=clamp(r*.95,2.4,15)*(.3+.7*k)*(.7+.6*own)*beat,wide=high*(.62+.3*own)
+      fx.alpha.add('billboard',at.set(p.x+Math.cos(a)*d,foot+high*.46,p.z+Math.sin(a)*d),size.set(wide,high,1),
+        state.set((now*.13+own)%1,own,1.5,2),0xff872a,FIRE,0,.95)
+    }
+    left-=n
+  }
+}
+// Of two fires the larger one gets the flame, or the small ones would take them all.
+function either(list){
+  const a=pick(list),b=pick(list)
+  return b.r>a.r?b:a
+}
 function pools(fx,dt,works,clock){
   const list=works.pools,now=works.arena.time
   trimColumns(fx,works)
-  for(clock.flame-=dt;clock.flame<=0;clock.flame+=1/FLAMES[fx.quality])tongue(fx,list[clock.turn++%list.length],now)
+  for(clock.flame-=dt;clock.flame<=0;clock.flame+=1/FLAMES[fx.quality])tongue(fx,either(list),now)
   for(clock.cloud-=dt;clock.cloud<=0;clock.cloud+=1/CLOUDS[fx.quality]){
     const pool=works.columns[clock.puff++%works.columns.length]
     if(pool)cloud(fx,pool,now)
   }
 }
 function spot(fx,{p,r,vessel}){
-  const a=rand(0,TAU),d=Math.sqrt(Math.random())*r*.82,open=vessel.state===3
+  const a=rand(0,TAU),d=Math.sqrt(Math.random())*r*.82,open=vessel.state===GONE
   return at.set(p.x+Math.cos(a)*d,open?fx.street(p)+rand(.6,1.5+r*.16):p.y+rand(.2,.8),p.z+Math.sin(a)*d)
 }
 function tongue(fx,pool,now){
   const k=strengthOf(pool,now),boils=pool.power>1.1
   if(k<.04)return
-  const size=clamp(pool.r*.52,1.8,9.5)*(.45+.6*k)*rand(.7,1.2),speed=boils?rand(17,29):rand(4,8)+pool.r*.38
+  // Few and large: every explosion of the chain wants a hundred sprites of its own.
+  const size=clamp(pool.r*.86,2.2,14.5)*(.45+.6*k)*rand(.65,1.2),speed=boils?rand(17,29):rand(4,8)+pool.r*.38
   fx.puff(spot(fx,pool),flow.set(signed()*2,speed,signed()*2),size,rand(.6,1.15),0xff8a2c,FIRE,.93,rand(1.5,1.92),rand(1.3,2.3))
 }
 function cloud(fx,pool,now){

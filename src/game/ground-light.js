@@ -145,7 +145,7 @@ export class GroundLight{
     if(o.rubble||o.kind==='section')return this.debris(o,fade)
     if(o.active||o.pile)return
     if(kind==='lamp'){
-      point.set(-3.1,0,0).applyQuaternion(o.q).add(p)
+      point.set(o.reach??-3.1,0,0).applyQuaternion(o.q).add(p)
       point.y=.053
       this.stamp(this.spill,35,point,14,13,.138*fade,0xffd69a)
       point.lerp(p,.8).setY(.238)

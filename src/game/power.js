@@ -7,7 +7,8 @@ import {landAt} from './world.js'
 // anything has changed since the last look.
 //
 // A block hangs on the street cabinets at its kerbs, a quarter of the city on
-// its substation, and all of it on the power station of Dynamo Flats.
+// its substation, and all of it on the power station of Dynamo Flats, which
+// watches over its machines itself (areas/power-plant.js) and calls `cut`.
 export const GRID=64,HALF=32
 const ALL=GRID*GRID
 // Half of a block inside its kerbs.
@@ -54,7 +55,6 @@ export class Power{
     this.faults=new Uint16Array(ALL)
     this.outages=[]
     this.next=Infinity
-    this.look=0
     // What feeds the blocks: {kind,p,cells,alive,obj}, see feed().
     this.sources=[]
     this.cables=[]
@@ -62,7 +62,6 @@ export class Power{
     this.signals=new Uint8Array(ALL).fill(1)
     for(const o of arena.objects??[])if(o.kind==='cabinet')this.cabinet(o)
     for(const yard of arena.city?.substations??[])this.substation(yard)
-    this.station(arena.city)
     if(arena.trafficGrid)arena.trafficGrid.power=this
   }
   lit(x,z){return this.cells[cellAt(x,z)]!==0}
@@ -77,7 +76,8 @@ export class Power{
     this.revision++
   }
 
-  // A cabinet, a substation or the station itself. `cells` go dark with it.
+  // A cabinet or a substation, and `cells` go dark with it. The station comes
+  // here too, so that everybody finds it, but its owner says when it fails.
   feed(kind,p,cells,obj=null){
     const source={kind,p,cells,alive:true,obj}
     this.sources.push(source)
@@ -106,22 +106,11 @@ export class Power{
       this.lose(source)
     }
   }
-  // The power station: the turbine halls of Dynamo Flats, or whatever building
-  // has the mark `feeds:'city'`. There is one such source, with kind 'station'.
-  station(city){
-    const halls=(city?.towers??[]).filter(b=>b.feeds==='city'||b.area==='power'&&b.place==='Turbine hall')
-    this.plant=null
-    if(!halls.length)return
-    const middle=halls.reduce((p,b)=>p.add(vec(b.x,0,b.z)),vec()).divideScalar(halls.length).setY(10)
-    const cells=[]
-    for(let c=0;c<ALL;c++)if(!generator(c))cells.push(c)
-    this.plant={halls,storeys:halls.reduce((n,b)=>n+b.rows.length,0),source:this.feed('station',middle,cells,halls[0])}
-  }
   // The source is gone. `quiet` is for whoever makes the bang himself.
   lose(source,seconds,quiet=false){
     if(!source.alive)return null
     source.alive=false
-    if(!quiet)this.arena.emit('transformerBlow',source.p.clone(),source.kind==='cabinet'?1:source.kind==='substation'?3:6,null,source)
+    if(!quiet)this.arena.emit('transformerBlow',source.p.clone(),source.kind==='cabinet'?1:3,null,source)
     return this.fail(source.cells,source.p,seconds)
   }
 
@@ -188,18 +177,7 @@ export class Power{
       if((this.arena.craters.heightAt(x,z)??0)<SHALLOW)this.lose(source)
     }
   }
-  // A power station that has lost half of its storeys gives no current.
-  inspect(){
-    const {halls,storeys,source}=this.plant
-    if(!source.alive)this.plant=null
-    else if(halls.reduce((n,b)=>n+b.rows.length,0)<storeys*.5)this.lose(source)
-  }
-
   step(){
-    if(this.plant&&this.arena.time>=this.look){
-      this.look=this.arena.time+.5
-      this.inspect()
-    }
     if(this.arena.time<this.next)return
     for(const o of this.outages.filter(o=>o.until<=this.arena.time))this.mend(o)
     this.next=this.outages.reduce((t,o)=>Math.min(t,o.until),Infinity)
