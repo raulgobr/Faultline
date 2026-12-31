@@ -76,6 +76,17 @@ function bounce(arena,craft,p){
   u.body?.applyImpulse(turn.multiplyScalar(u.mass),true)
   craft.strike(8,p.clone(),away.clone())
 }
+function loseBlade(arena,{obj:u,flight:s}){
+  if(s.blades===4){
+    s.side=Math.sign(away.x*v.z-away.z*v.x)||1
+    arena.emit('notice',u.p.clone(),1,null,{text:'Rotor hit',sub:'Losing lift',tone:'bad'})
+  }
+  if(--s.blades>1)breakBlade(arena,u)
+  else{
+    s.blades=0
+    shedRotor(arena,u)
+  }
+}
 function clip(arena,craft,p){
   const {obj:u,flight:s}=craft
   if(arena.time<s.grace)return
@@ -86,15 +97,8 @@ function clip(arena,craft,p){
   if(s.blades===4&&(arena.time<s.mercy||v.length()<EASY))return bounce(arena,craft,p)
   arena.emit('impact',p.clone(),3.4,away.clone())
   arena.emit('spark',p.clone(),3,away.clone())
-  if(s.blades===4){
-    s.side=Math.sign(away.x*v.z-away.z*v.x)||1
-    arena.emit('notice',u.p.clone(),1,null,{text:'Rotor hit',sub:'Losing lift',tone:'bad'})
-  }
-  if(--s.blades>1)breakBlade(arena,u)
-  else{
-    s.blades=0
-    shedRotor(arena,u)
-  }
+  // Whoever cannot be hurt is only pushed away, see strikeCraft() in pilot.js.
+  if(!arena.rules?.invulnerable)loseBlade(arena,craft)
   if(u.body)u.body.applyImpulse(turn.copy(away).multiplyScalar(u.mass*5.5),true)
   craft.strike(62,p.clone(),away.clone())
 }

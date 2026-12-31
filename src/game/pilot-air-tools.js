@@ -62,7 +62,9 @@ export function slowAtEdge(p,wish){
 const room=left=>Math.max(-14,(left+20)*.42)
 
 const walls={tower:true,ground:true,ruin:true,bridge:true,falling:true,section:true,boat:true,structure:true,slip:true}
-export const isSolid=o=>walls[o.kind]===true||massOf(o)>HEAVY
+// The feet and the head of Goliath weigh less than a truck, but three hundred tonnes
+// hold them, for as long as it lives.
+export const isSolid=o=>walls[o.kind]===true||o.kind==='boss'&&o.military||massOf(o)>HEAVY
 // Lamp posts, trees, cars and the like fly out of the way. Returns what that costs.
 export function knock(arena,o,p,v,share=1){
   const mass=massOf(o),speed=v.length()
