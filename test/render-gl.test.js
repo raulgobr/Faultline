@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Program,RenderContext,Target,screenVertex,FRAME_SLOT,LIGHT_SLOT} from '../src/render/gl.js'
 import {frameBlock,lightBlock} from '../src/render/glsl.js'
+import {FRAME_FLOATS} from '../src/render/frame.js'
 import {fakeGL,alive} from './helpers/webgl.js'
 
 const flat='out vec4 c;void main(){c=vec4(1.);}'
@@ -41,8 +42,8 @@ test('Uniform blocks go to fixed slots and are uploaded whole',()=>{
   ctx.quad()
   assert.equal(gl.errors.length,2,'nothing uploaded yet')
   gl.errors.length=0
-  ctx.upload(ctx.frameBuffer,new Float32Array(196))
-  ctx.upload(ctx.lightBuffer,new Uint8Array(32*32+16))
+  ctx.upload(ctx.frameBuffer,new Float32Array(FRAME_FLOATS))
+  ctx.upload(ctx.lightBuffer,new Uint8Array(32*48+16))
   ctx.quad()
   assert.deepEqual(gl.errors,[])
 })

@@ -1,3 +1,4 @@
+import {powerGLSL} from './power-bits.js'
 import {HOME,MAP,SURFACE} from './block-map.js'
 import {wallGLSL} from './block-walls.js'
 import {GRID,LAYERS} from './city-light-schedule.js'
@@ -112,7 +113,14 @@ vec3 cityDiffuse(vec3 m,vec3 n){
 }
 `
 
-export const cityLightGLSL=cityMapGLSL+wallGLSL+`
+// Needs frameBlock, mathGLSL and environmentGLSL.
+export const cityLightGLSL=powerGLSL+cityMapGLSL+wallGLSL+`
+// What windows and shop fronts send into the street. After dark a quarter of
+// the rooms is lit, and nothing where the mains have failed.
+vec3 cityWindows(float day,float lit,float power){
+  return mix(vec3(.012,.011,.01)*day,vec3(.170,.125,.075)*lit*power,hour.x);
+}
+vec3 cityShops(float power){return CITY_SHOPS*mix(.1,1.,power)*mix(1.,.6,nightTime());}
 // Without the volume: the height of the blocks around, and a wall close by.
 vec3 cityOpenSky(vec3 m,vec3 n){
   vec2 at=m.xz+n.xz*9.;
@@ -170,8 +178,10 @@ vec4 cityReflection(vec3 p,vec3 d,float rough){
   vec3 sky=envSpecular(normalize(vec3(back.x,abs(back.y)+.06,back.z)),.1);
   vec3 pane=mix(around,sky,smoothstep(-.12,.3,back.y+(s.p.y-40.)*.004))*mirror+light*.03;
   // Which rooms are lit is drawn from the corner of the island.
-  float lamp=step(hash12(floor(at/vec2(2.,1.))+(corner-vec2(${f(HOME.x0)},${f(HOME.z0)}))*.37),.75);
-  pane+=at.y<1.?CITY_SHOPS*1.7:vec3(.012,.011,.01)*mix(lamp,.75,clamp(h.y*2.,0.,1.));
+  vec2 own=corner-vec2(${f(HOME.x0)},${f(HOME.z0)});
+  float lamp=step(hash12(floor(at/vec2(2.,1.))+own*.37),.75);
+  float power=mains(s.p.xz+CITY_ORIGIN-s.n.xz*3.),lit=step(hash12(floor(at/vec2(2.,1.))+own*.53+6.1),.24);
+  pane+=at.y<1.?cityShops(power)*1.7:cityWindows(mix(lamp,.75,clamp(h.y*2.,0.,1.)),mix(lit,.24,clamp(h.y*2.,0.,1.)),power);
   vec3 front=mix(wall.paint,mix(wall.panel,pane/max(light,vec3(1e-3)),window),open)*light;
   return vec4(front,solid);
 }

@@ -192,7 +192,7 @@ function spire(b,steps,mast){
   b.landmark=true
 }
 
-function fireEscape(f){
+export function fireEscape(f){
   const items=[]
   const rail=(a,b,w=.048)=>items.push(cosmetic(link(a,b,w,iron,M.METAL)))
   items.push(part(0,-1.36,.98,4.48,.105,1.6,iron,M.LOUVER))
