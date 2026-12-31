@@ -28,11 +28,6 @@ import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
 import {fly,flyjet} from './fly.mjs'
 import {landing,sinking} from './landing.mjs'
-import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
-import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
-import {steelstack,steelcrane,steelfire} from './steelwork.mjs'
-import {night,nightfight,nightpower,skylight,nightshore} from './night.mjs'
-import {weather,lightning} from './storm.mjs'
 import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
 import {airport,airportFire} from './area-airport.mjs'
@@ -158,11 +153,7 @@ export const groups={
   streets,
   flood,floodlook,floodforce,
   missions,
-  charges,chargehand,chargefall,chargeblow,
-  night,nightfight,nightpower,nightshore,skylight,
   areaPier,wheelRun,pierBreak,
-  weather,
-  lightning,
   quake,tornado,waterspout,
   areaFort,areaFortNear,
   rail,derail,
@@ -178,8 +169,6 @@ export const groups={
   fighter,
   strike,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
-  refinery,refineryNear,refineryChain,refineryNight,
-  steelstack,steelcrane,steelfire,
   hydrants,mains,gaslines,blackouts,
   hills,hillstank,hillsfall,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),

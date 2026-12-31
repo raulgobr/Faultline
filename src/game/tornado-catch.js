@@ -1,6 +1,7 @@
 import {clamp,vec} from './common.js'
 import {massOf} from './physics.js'
 import {axisAt,radiusAt} from './tornado-wind.js'
+import {letGo} from './steelwork-fall.js'
 
 // What the funnel has picked up. Up to MOST bodies are led around it by the
 // hand: each has a ring it keeps to, climbs while it is held, and is thrown out
@@ -60,7 +61,8 @@ export class Catch{
   }
   wants(o,d){
     const {arena,funnel}=this
-    if(fixed.has(o.kind)||o===arena.held||o.tyres||o.submerged||o.p.y-funnel.p.y>90)return false
+    // Of a crane or a house it takes the pieces that have come off.
+    if(fixed.has(o.kind)&&!(o.kind==='structure'&&o.rubble)||o===arena.held||o.tyres||o.submerged||o.p.y-funnel.p.y>90)return false
     if(o.military&&(o.hp>0||!o.active))return false
     const mass=massOf(o)
     if(mass>HEAVIEST||!(o.body||o.collider||o.colliders))return false
@@ -77,6 +79,7 @@ export class Catch{
     if(!slot)return false
     if(!o.active)arena.activate(o)
     if(!o.body||!o.active)return false
+    if(o.hinge)letGo(o)
     const mass=massOf(o),light=clamp(1-mass/2.6,0,1)
     slot.obj=o
     slot.age=slot.stuck=0
