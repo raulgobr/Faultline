@@ -144,6 +144,7 @@ export class Ground{
     const {p}=body,c=CHEST*3
     this.count=0
     this.meshes.length=0
+    if(this.person.tenant?.sofa)this.sofa(this.person.tenant)
     middle.x=(p[0]+p[3]+p[c])/3;middle.y=(p[1]+p[4]+p[c+1])/3;middle.z=(p[2]+p[5]+p[c+2])/3
     half.x=half.z=REACH;half.y=REACH
     // The first look has to know what broke off in this very tick. Later ones
@@ -158,7 +159,8 @@ export class Ground{
   keep(c,physics){
     const {crowd}=this,obj=physics.targets.get(c.handle)
     if(!obj||physics.walker.ignored(c)||obj.vehicle&&!obj.wrecked||obj.military||obj===crowd.arena.held)return
-    if(obj.rubble&&obj.mass<.02)return
+    // Nobody falls onto the chair that rolls away from below them.
+    if(obj.rubble&&(obj.mass<.02||obj===this.person.tenant?.chair))return
     const e=c.halfExtents?.()
     if(!e){
       // The street inside a crater is a mesh too, but `height` knows it.
@@ -178,6 +180,23 @@ export class Ground{
     if(v&&v.x*v.x+v.y*v.y+v.z*v.z>.04){
       this.next=.03
     }
+  }
+  // For everybody else a sofa is one solid up to its arms. Whoever sat on it has
+  // the cushion below them and the back behind them.
+  sofa({sofa:{p,s},seat,pose:{face:{x,z}}}){
+    const y=seat.p.y,on=seat.on-.01,rear=s.z*.5-.09
+    this.upright(p.x,y+on*.5,p.z,x,z,s.x*.5,on*.5,s.z*.5)
+    this.upright(p.x-x*rear,y+.42,p.z-z*rear,x,z,s.x*.5,.42,.09)
+  }
+  // An upright box that faces the way (x,z).
+  upright(px,py,pz,x,z,hx,hy,hz){
+    const {boxes}=this,at=this.count++*BOX
+    boxes[at]=px;boxes[at+1]=py;boxes[at+2]=pz
+    boxes[at+3]=z;boxes[at+4]=0;boxes[at+5]=-x
+    boxes[at+6]=0;boxes[at+7]=1;boxes[at+8]=0
+    boxes[at+9]=x;boxes[at+10]=0;boxes[at+11]=z
+    boxes[at+12]=hx;boxes[at+13]=hy;boxes[at+14]=hz
+    boxes[at+15]=boxes[at+16]=boxes[at+17]=0
   }
   // Loose things keep moving between two looks.
   follow(dt){

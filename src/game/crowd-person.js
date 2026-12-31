@@ -93,6 +93,8 @@ export class Person{
     // true while they wait for it.
     this.goal=null
     this.carried=null
+    // The resident of an open storey that this was until somebody hit them.
+    this.tenant=null
     // 1 while they push a stretcher, -1 while they pull one.
     this.tow=0
     this.limp=0

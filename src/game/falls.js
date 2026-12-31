@@ -14,6 +14,8 @@ export const NEAR=90,MOVING=24
 const TRUNK=1<<HIP|1<<HIP+1|1<<SHOULDER|1<<SHOULDER+1|1<<CHEST|1<<HEAD
 // Height of the chest below which nobody stands or kneels any more.
 const LOW=.36
+// Hips below this height carry nobody: they sit, squat or kneel.
+const SEATED=.66
 const way=vec(),point=vec()
 
 // Character of one fall. The routes of the crowd draw from streams that have
@@ -142,8 +144,10 @@ export class Falls{
     const hit={a,body,reaction,point,way,dx,dz,side,r,q:chance(a,3),power,impact,off,
       high:(point.y-a.p.y)/body.size,ahead:dx*a.face.x+dz*a.face.z}
     const cause=CAUSES[impact?.weapon??(power===0?'height':null)]??thrown
-    // Somebody on the ground can neither stagger nor drop to the knees.
-    if(cause.stands&&(body.landed||axes[4]<.45))prone(hit)
+    // Somebody on the ground can neither stagger nor drop to the knees, and
+    // neither can somebody on a chair.
+    const sits=(body.p[1]+body.p[4])*.5-a.p.y<SEATED*body.size
+    if(cause.stands&&(body.landed||axes[4]<.45||sits)||sits&&impact?.weapon==='limb')prone(hit)
     else cause(hit)
     if(impact?.point)reaction.hurt(body,point.x,point.y,point.z)
     else reaction.hurt(body,body.p[CHEST*3],body.p[CHEST*3+1]-.06,body.p[CHEST*3+2])
