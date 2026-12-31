@@ -185,7 +185,8 @@ void sheetSurface(inout Surface s,float code){
   s.f0=.085;
   s.normal=normalize(turned(face)+turned(along)*(luck-.5)*.02);
   s.ao=1.;
-  s.emit=vec3(1.,.72,.40)*(1.-steel)*(.04+1.5*climate.x)*(.35+.65*hash12(pane+3.))*step(luck,.8);
+  // The halls are lit as long as the station feeds itself.
+  s.emit=vec3(1.,.72,.40)*(1.-steel)*(.04+1.5*max(climate.x,.7*nightTime()))*(.35+.65*hash12(pane+3.))*step(luck,.8)*mix(.01,1.,mains(w.xz-N.xz*3.));
   s.albedo=mix(s.albedo,vec3(.30,.33,.33),steel);
   s.rough=mix(s.rough,.5,steel);
 }
