@@ -97,3 +97,14 @@ test('marks stay when the player does not want enemies marked, enemies go',()=>{
   assert.deepEqual(draw(marks(),arena,false),['63 m','Hotel'])
   assert.deepEqual(draw([],arena,false),[])
 })
+
+test('Goliath with the ring on its weak spot is not named a second time by its mark',()=>{
+  const {draw}=stage(),knee={p:vec(-3,8,-170),q:rot(),s:vec(2.8,2.8,2.8),v:vec(),hp:900,maxHp:900}
+  const arena={time:1,detail:1,boss:{title:'Goliath',target:knee},response:{level:7,units:[]},crowd:{armed:[]},physics:{ray:()=>null}}
+  const marks=()=>collectMarks(systems([vec(8,16,-178),'Goliath','bad'],[vec(60,10,-60),'Hotel']))
+  const words=draw(marks(),arena)
+  assert.ok(words.includes('GOLIATH')&&words.includes('Hotel'))
+  assert.ok(!words.includes('Goliath'))
+  // Without the ring the mark is all there is.
+  assert.ok(draw(marks(),arena,false).includes('Goliath'))
+})

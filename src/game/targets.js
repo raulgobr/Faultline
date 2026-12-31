@@ -424,7 +424,10 @@ export class Targets{
       boxes.push(square(m.ax,m.ay,11*k))
     }
     for(let i=visible.length-1;i>=0;i--)ring(c,visible[i],k)
-    if(marks.length)drawMarks(this,marks,view.eye,w,h,f,k)
+    // Goliath wears the ring on its weak spot. The mark on its middle would name it twice.
+    const named=visible.some(m=>m.kind==='boss')?arena.boss.title:null
+    const others=named?marks.filter(m=>m.text!==named):marks
+    if(others.length)drawMarks(this,others,view.eye,w,h,f,k)
     let labels=w<650?3:5
     for(const m of visible){
       if(this.label(m,w,h,k)&&--labels===0)break
