@@ -44,7 +44,18 @@ function drop(){
   }
   return {items:[],crown,height:1.1,pace:0,mass:2.6}
 }
-const KINDS={carousel,swings,drop}
+// Cups that turn about themselves while the floor carries them around.
+function cups(){
+  const items=[],crown=[part(0,0,0,11.8,.08,11.8,0xd9c9a4,M.WOOD,ID,'barrel')]
+  for(let i=0;i<8;i++){
+    const color=SEATS[i%4]
+    items.push({r:4.1,a:i/8*TAU,cup:true,turn:i%2?1:-1,mass:.3,size:vec(2,1.1,2),parts:[part(0,-.45,0,2.3,.07,2.3,CREAM,M.PLAIN,ID,'barrel'),part(0,.02,0,1.9,.86,1.9,color,M.PLAIN,ID,'barrel'),
+      part(0,.46,0,2,.07,2,CREAM,M.PLAIN,ID,'barrel'),part(0,.5,0,1.62,.02,1.62,0x3b2f2a,M.PLAIN,ID,'barrel'),part(1.12,.04,0,.62,.62,.9,color,M.PLAIN,ID,'ring'),part(0,.62,0,.5,.06,.5,BRASS,M.METAL,ID,'barrel'),part(0,.55,0,.07,.3,.07,BRASS,M.METAL,ID,'rod')]})
+  }
+  for(let i=0;i<16;i++){const a=i/16*TAU;crown.push(part(Math.sin(a)*5.8,.08,Math.cos(a)*5.8,.12,.12,.12,BULB,M.GLOW,ID,'ball'))}
+  return {items,crown,height:.45,pace:.5}
+}
+const KINDS={carousel,swings,drop,cups}
 // The drop ride: seconds to load, to be pulled up, to wait and to fall.
 const TOP=36,UPWARDS=2.7,LOAD=7,HOLD=2.6,BRAKE=13
 const fallTime=Math.sqrt(2*(TOP-BRAKE)/G),fallSpeed=G*fallTime,brakeTime=2*BRAKE/fallSpeed
@@ -101,6 +112,9 @@ export class Spinner{
         const out=Math.min(1.15,Math.atan(speed*speed*(o.r+o.hang*.55)/G))
         o.p.set(p.x+s*o.r,height+.3,p.z+c*o.r)
         o.q.setFromAxisAngle(UP,a+Math.PI/2).multiply(tilt.setFromAxisAngle(Z,out))
+      }else if(o.cup){
+        o.p.set(p.x+s*o.r,height+.53,p.z+c*o.r)
+        o.q.setFromAxisAngle(UP,o.a*3+this.angle*2.6*o.turn)
       }else{
         o.p.set(p.x+s*o.r,height+.98+Math.sin(this.time*2.1*Math.min(1,speed*3)+o.dip)*.22,p.z+c*o.r)
         o.q.setFromAxisAngle(UP,a+Math.PI/2+Math.PI)

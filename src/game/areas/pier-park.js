@@ -1,7 +1,9 @@
 import {vec,part,rot,link,ID,TAU,MAT as M,placed} from '../common.js'
 import {inscriptions} from '../labels.js'
 import {coaster} from './pier-coaster.js'
-import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,BULB,cosmetic,hull,strings,stall,hut,bench,bin,fence,arch,flagpole} from './pier-kit.js'
+import {helterSkelter,teacups} from './pier-attractions.js'
+import {CORAL,SUN,TEAL,SKY,ROSE,MINT,CREAM,WHITE,STEEL,BULB,cosmetic,hull,strings,hut,bench,bin,fence,arch,flagpole} from './pier-kit.js'
+import {stall} from './pier-stalls.js'
 
 // The park behind the avenue: the wooden coaster, the small rides along a midway
 // and the houses at its south side.
@@ -83,8 +85,17 @@ function houses(kit){
 
 // ---- The midway
 
+export function lawn(kit,x,z,w,d){
+  kit.box(x,.262,z,w,.03,d,LAWN,M.GRASS)
+  for(const s of [-1,1]){
+    kit.box(x,.29,z+s*(d/2+.1),w+.4,.14,.2,CREAM,M.CONCRETE)
+    kit.box(x+s*(w/2+.1),.29,z,.2,.14,d,CREAM,M.CONCRETE)
+  }
+}
 function midway(kit){
   kit.box(604,.236,252,69,.03,150,PATH,M.CONCRETE)
+  // Lawns between the paths, each with a stone edge.
+  for(const [x,z,w,d] of [[577,187,11,17],[633,212,10,42],[577.5,309,9,30],[632,297,14,11],[590,284.5,24,8]])lawn(kit,x,z,w,d)
   kit.box(706,.236,289,134,.03,9,PATH,M.CONCRETE)
   kit.box(706,.234,231,136,.03,101,LAWN,M.GRASS)
   arch(kit,572.5,252,-Math.PI/2,'BRIGHTWATER PIER',{w:14,h:8.8,name:'Park gate'})
@@ -110,9 +121,10 @@ function midway(kit){
 export function park(kit){
   midway(kit)
   houses(kit)
-  const spinners=[carousel(kit,596,208),swings(kit,616,232),dropTower(kit,590,300)],track=coaster(kit)
+  const spinners=[carousel(kit,592,204),swings(kit,616,228),dropTower(kit,590,300),teacups(kit,602,271)],track=coaster(kit)
+  helterSkelter(kit,622,195)
   kit.place('Wild Heron',662,284,'crowd')
-  kit.place('Carousel',596,218,'crowd')
+  kit.place('Carousel',592,214,'crowd')
   kit.place('The Plummet',590,308)
   return {spinners,coaster:track}
 }
