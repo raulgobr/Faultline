@@ -142,7 +142,7 @@ test('vanishing preserves the current star and earned reports without adding uns
   assert.ok(s.r.advance>181)
 })
 
-test('X chooses the most powerful exposed unit, then remaining health, even behind the current view',()=>{
+test('X takes the most dangerous exposed unit, even behind the current view, and keeps it until it is gone',()=>{
   const unit=(kind,hp,x,z)=>({kind,hp,p:vec(x,0,z),v:vec()})
   const tank=unit('tank',240,-26,72)
   const other=unit('tank',200,3,-32)
@@ -151,7 +151,7 @@ test('X chooses the most powerful exposed unit, then remaining health, even behi
   const patrol=unit('patrol',75,0,-4)
   const engine=unit('engine',500,0,-2)
   const walls=new Set()
-  const arena={response:{level:6,units:[patrol,other,carrier,engine,tank,heli]},physics:{
+  const arena={time:0,response:{level:6,units:[patrol,other,carrier,engine,tank,heli]},physics:{
     ray(eye,dir){return walls.has(Math.sign(dir.x))?{obj:{kind:'tower'}}:null}
   }}
   const player={eye:vec(),dir:FORWARD,weapon:1}
@@ -160,26 +160,37 @@ test('X chooses the most powerful exposed unit, then remaining health, even behi
     targets.focus(arena,player)
     return targets.lock
   }
-  assert.equal(lock(),tank)
-  tank.hp=156
-  assert.equal(lock(),other)
+  // The carrier does the most harm, and keeps the lock when it is nearly finished.
+  assert.ok(lock()===carrier)
+  carrier.hp=12
+  assert.ok(lock()===carrier)
+  carrier.wrecked=true
+  // Then the tanks, the closer one first.
+  assert.ok(lock()===other)
+  other.hp=12
+  tank.hp=11
+  assert.ok(lock()===other)
+  // Out of sight for good. The next one waits behind the player.
   walls.add(1)
-  assert.equal(lock(),tank)
-  tank.hp=0
-  assert.equal(lock(),carrier)
-  other.hp=0
-  heli.hp=0
+  arena.time=2
+  assert.ok(lock()===tank)
   walls.clear()
+  assert.ok(lock()===tank)
+  tank.hp=other.hp=0
+  assert.ok(lock()===heli)
+  heli.hp=0
+  assert.ok(lock()===patrol)
   const newTarget=unit('helicopter',111,-10,-20)
   arena.response.units.push(newTarget)
-  assert.equal(lock(),newTarget)
+  assert.ok(lock()===patrol)
+  // Only a fresh start makes a new choice while the old target is still there.
+  targets.releaseRun()
+  assert.ok(lock()===newTarget)
   newTarget.failing=true
-  assert.equal(lock(),carrier)
-  carrier.wrecked=true
-  assert.equal(lock(),patrol)
+  assert.ok(lock()===patrol)
   patrol.hp=0
   newTarget.hp=0
-  assert.equal(lock(),null)
+  assert.ok(lock()===null)
 })
 
 test('one tap turns fully even for a target behind the player, and holding follows motion smoothly',()=>{

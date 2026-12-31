@@ -1,10 +1,17 @@
-# Faultline 0.10.0
+# Faultline 0.10.1
 
 **[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, pictures, sounds, fonts and notices. You can copy that single file to another computer.
 
 Faultline is an original first-person destruction sandbox set in Breakwater City, a fictional waterfront city inspired by New York. Fly between towers, tear out a floor, follow the falling section and see where the damage spreads. **Sandbox** has no time limit. **Time attack** gives you two minutes to build a score.
 
-## What is new in 0.10.0
+## What is new in 0.10.1
+
+- **X stays on its target.** Hold **X** and it locks the most dangerous enemy in clear sight. It stays there until that enemy is gone, then takes the next most dangerous one. A lamp post or a passing car no longer costs you the lock.
+- **X leads properly.** The crosshair keeps up with whatever crosses the view, and it allows for the turn of a jet, so F-16s can be shot down.
+- **X works from vehicles.** From a tank or a ship it used to point over the target.
+- **The gun of the coast guard cutter** hits what you aim at while the ship is moving.
+
+## What was new in 0.10.0
 
 - **Drive what you find.** Stand beside a tank, a car or a ship and press **Z**, and press it again to get out. A tank flattens cars and breaks through walls. A panel shows the condition, the speed and whether the gun is loaded. All of it can be destroyed too, with you inside or not.
 - **Walk into the buildings.** Front doors open by themselves, and broken windows and holes in the front are ways in as well. Stairs lead from floor to floor, past furnished rooms, and out onto the roof.
@@ -33,7 +40,7 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 - Photographed skies and surfaces with soft shadows and reflections. Press **G** to change the lighting.
 - Emergency crews with a job to do, and sound that depends on distance and weight.
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.10.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.10.1** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`: [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
 
 ## First flight
 
@@ -68,7 +75,7 @@ Faultline is an original first-person destruction sandbox set in Breakwater City
 | Open or dismiss the teleport map | M |
 | Move the map marker | Click, arrows for 1 m or Shift + arrows for 10 m |
 | Reappear at the marker | Reappear button, Enter on the map or double-click |
-| Face the strongest exposed enemy | Tap X, or hold X to track |
+| Lock the most dangerous enemy | Hold X to stay on it until it is gone, or tap X to face it |
 | Toggle quarter-speed simulation | T |
 | Show or hide run stats | B |
 | Cycle Clear daylight, Golden hour and After rain with WebGL 2 | G |
@@ -151,13 +158,18 @@ The first patrol takes 15 seconds of simulation time after a report. Separate co
 
 These intervals apply once enough damage has been reported. Patrol officers engage at short range and low altitude. Helicopters and military units can engage higher and farther away. Turrets must turn toward you before firing. A damaged helicopter can trail smoke, shed its rotor and fall. Fire engines respond to fires independently. Your armor recovers after a break in incoming hits. When it runs out, the game redeploys you.
 
-**The F-16s** come in from more than a kilometre away, fire up to two missiles each on the way, pass low overhead and turn around for the next run. A missile follows you while it sees you. The HUD shows **Missile incoming**, a marker shows where it is, and beeps get faster as it comes closer. Break its view with a building, vanish with **V**, or shoot it down: hold **X** to aim at it once it is within 380 m. A direct hit costs about 8% armor. What it hits instead of you takes real damage, and that damage gives you no points and no stars. A jet that is shot down trails smoke and crashes into whatever is below. It is worth 1,500 points.
+**The F-16s** come in from more than a kilometre away, fire up to two missiles each on the way, pass low overhead and turn around for the next run. A missile follows you while it sees you. The HUD shows **Missile incoming**, a marker shows where it is, and beeps get faster as it comes closer. Break its view with a building, vanish with **V**, or shoot it down: once it is within 380 m, press **X** and hold it. A new press takes a missile before anything else. A direct hit costs about 8% armor. What it hits instead of you takes real damage, and that damage gives you no points and no stars. A jet that is shot down trails smoke and crashes into whatever is below. It is worth 1,500 points.
 
 **Smoke empties the streets.** People on the pavement who can see a fire, an explosion or the dust of a collapse are frightened, up to about 180 m away. Buildings hide it from them. They run until it is out of sight and calm down after that. Police cars and fire engines still get through: drivers and pedestrians make way for a siren.
 
 **V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet and out of sight eventually lowers the wanted level.
 
-Red and orange rings mark enemies. Gold marks the current focus. **X** prioritizes missiles and F-16s in range, then tanks, helicopters, armored carriers, soldiers, officers and patrol cars, in that order. Among equal threats, the enemy with the most health left takes priority. A falling helicopter is a last resort. Walls, other people and rubble can block a lock. Release **X** to resume manual aim.
+Red and orange rings mark enemies. Gold marks the current focus. **X** locks the most dangerous enemy in clear sight, also one behind you.
+
+- **The order** is missiles and F-16s within about 400 m, armored carriers, tanks, helicopters, army trucks with soldiers on board, soldiers, officers and patrol cars. It follows what each of them really costs you: a carrier brings three soldiers, who run once it is destroyed, and a tank fires seldom. In a vehicle tanks come before carriers, because one shell does far more to it than light rounds. Whoever is too far away to hit you counts for less. Among equals the closest comes first, and rather one that is in front of you, firing or already damaged.
+- **The lock holds** until the target is destroyed, starts to fall, flies out of reach or stays out of sight for a second and a half. Then the next one gets its turn. Nothing that turns up in the meantime takes the lock away, unless the target is harmless, like an empty vehicle.
+- **Release X** to aim freely. Press it again within five seconds and it goes on with the same target, if that is still in clear sight. Only a missile comes first.
+- Empty vehicles, units on their way home and falling aircraft are locked only when nobody else is left. Walls, other people and rubble can block a lock. If a parked car hides somebody up to the chest, X aims at what shows above it.
 
 **Run stats** also appear on pause and at the end of Time attack. Each vehicle counts once, including secondary wrecks. A building counts at its first collapse and later failures add only newly lost floors. A bridge counts once when no driving route remains across it. Evacuations and fatalities are tracked separately. Fatalities give no damage points.
 
@@ -256,7 +268,7 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
   - Petrol stations: `petrol.js`, `petrol-lots.js` (where they stand), `petrol-model.js`.
   - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `newcomers.js` (cars that replace lost ones), `siren-lane.js`, `shove.js`, `street-graph.js`, `route-legs.js`, `transit.js`, `wheel-hull.js`, `movers.js`, `fleet.js`.
   - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `struggle.js`, `wounded.js`, `blood.js` (how people fall).
-  - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js`, `sighting.js`, `head-mesh.js`, `body-mesh.js`, `weapon-mesh.js`, `shotgun*.js`, `wall-bite.js`, `mask.js`.
+  - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js` (rings and the lock of X), `threat.js` (who is how dangerous), `sighting.js`, `head-mesh.js`, `body-mesh.js`, `weapon-mesh.js`, `shotgun*.js`, `wall-bite.js`, `mask.js`.
   - Pursuit: `response.js` (stars and units), `response-fire.js`, `response-losses.js`, `response-withdraw.js`, `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `pile-queue.js` spreads the models of growing rubble piles over several pictures. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software*.js` are the CPU fallback: `software.js` rasterizes, `software-solids.js`, `software-city.js` and `software-sprites.js` draw shapes, towers and effects, `software-materials.js` bakes the textures.

@@ -25,7 +25,7 @@ const actions=[
   ['Grab / throw',keys('Right click','E')],
   ['Grapple',keys('Hold Q')],
   ['Mask on / off',keys('N')],
-  ['Focus strongest enemy',keys('X')],
+  ['Lock most dangerous enemy',keys('Hold X')],
   ['Slow motion',keys('T')],
   ['Cycle lighting',keys('G')],
   ['Frame times',keys('J')],
@@ -71,7 +71,7 @@ export function controlsPage(touch,icon,buttons){
       ['Mask',`${touch?'Tap the mask button':'Press N'} to see through dust and smoke.`],
       ['Chain collapses','From the starting view, aim about one floor lower and fire two Impulse shots. Watch the tower on the left. A falling section can lodge against it, shear off floors or shower its windows with debris. Press B to check the damage.'],
       ['','Hold the cutter on a broken opening to reach the next support. The meteor marker shows the first obstruction. A wide machine gun sight means the barrel needs to cool. With a melee weapon, the brackets close when your target is in reach.'],
-      ['','Tap X to face the strongest enemy in clear sight. Hold X to keep tracking. Within a class, the healthiest unit takes priority. Vanishing preserves stars. Gunfire reveals your position.'],
+      ['','Hold X to lock the most dangerous enemy in clear sight. The lock stays until that one is gone, then moves on to the next. Press X again when a missile comes. A quick tap just turns you toward it. Vanishing preserves stars. Gunfire reveals your position.'],
       ['','Different buildings count separately. More severe damage brings reinforcements sooner. The timer under the stars shows when the next response is due.'],
       ['','Open the map to disappear and choose a new location. Time keeps moving. The camera button saves a screenshot during play.'],
       ['Time attack',`You have ${RUN_TIME} seconds. Chain hits to multiply your score by up to 8×.`]

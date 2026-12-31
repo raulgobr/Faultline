@@ -1,4 +1,4 @@
-import {vec,clamp,UP,TOOLS} from './common.js'
+import {vec,quat,rot,clamp,UP,TOOLS} from './common.js'
 import {clearAerial} from './navigation.js'
 import {waterPoint} from './world.js'
 import {blame} from './score.js'
@@ -23,11 +23,14 @@ import {helm} from './pilot-boat.js'
 //   hp, maxHp
 //   v         velocity, for sounds and for whoever leads a shot
 //   armed     the trigger belongs to the vehicle. Without it the tool in hand fires
+//   muzzleSpeed  metres per second of what an armed one fires
 //   carry     share of its turning that the view follows: 1 for a car, 0 for a turret
 // The core keeps in it:
 //   strike    (amount,p,dir): damage that the handler finds by itself, like a crash
 //   eye       the camera of the last picture
 //   aim       {p,dist,obj}: the point under the crosshair and what is there
+//   boom      where that camera is from the eyes of the player, seen along the view
+//   mark      the point that X aims at, until the next picture. Else null
 // `arena.physics.driven` is the vehicle. Rays of the player start inside it and
 // pass through, those of everybody else end there.
 
@@ -48,7 +51,7 @@ const SHIELD=3.2          // seconds of protection for somebody who was thrown o
 const controls={side:0,forward:0,rise:0,boost:false,fire:false,second:false}
 const idle={held:()=>false,consumeFire:()=>false,stickX:0,stickY:0}
 const order={origin:null,dir:vec(),weapon:0,fire:false,rate:1}
-const start=vec(),away=vec()
+const start=vec(),away=vec(),line=vec(),lens=vec(),inverse=quat()
 
 function search(arena,player){
   let best=null
@@ -88,7 +91,7 @@ export function board(arena,player){
   const craft=handler.enter(arena,player,obj)
   if(!craft)return false
   letGo(arena,player)
-  player.craft=Object.assign(craft,{handler,obj,name,eye:player.eye.clone(),
+  player.craft=Object.assign(craft,{handler,obj,name,eye:player.eye.clone(),boom:vec(),mark:null,
     strike:(amount,p,dir)=>strikeCraft(arena,player,amount,p,dir),
     aim:{p:player.eye.clone().addScaledVector(player.dir,60),dist:60,obj:null}})
   craft.throttle??=0
@@ -181,8 +184,27 @@ function takeAim(arena,player,craft){
   const hit=arena.physics.ray(start,dir,RANGE,craft.obj,true)
   const sea=waterPoint(start,dir,hit?.dist??RANGE)
   aim.dist=sea?sea.distanceTo(start):hit?.dist??RANGE
-  aim.p.copy(start).addScaledVector(dir,aim.dist)
   aim.obj=sea?null:hit?.obj??null
+  // X leads a target that moves, so the crosshair is beside it. The gun has to point
+  // there at the distance of the target, not at the wall or the sky behind it. As long
+  // as the view still swings over to it, what is under the crosshair counts.
+  const marked=craft.mark?line.subVectors(craft.mark,start).dot(dir):0
+  if(marked>line.length()*ON_MARK&&marked<aim.dist){aim.dist=marked;aim.obj=null}
+  aim.p.copy(start).addScaledVector(dir,aim.dist)
+}
+// Yaw and pitch that put the crosshair on a point. The picture of a vehicle comes from
+// a camera behind it that swings round with the view, so this closes in on the answer.
+const TURNS=5,ON_MARK=.97
+export function bearing({craft,eye},target){
+  const way={yaw:0,pitch:0}
+  lens.copy(eye)
+  for(let i=craft?TURNS:1;i>0;i--){
+    line.subVectors(target,lens).normalize()
+    way.yaw=Math.atan2(-line.x,-line.z)
+    way.pitch=Math.asin(clamp(line.y,-1,1))
+    if(craft)lens.copy(craft.boom).applyQuaternion(rot(way.pitch,way.yaw)).add(eye)
+  }
+  return way
 }
 
 // One step of 60 Hz, in the place of player.move(). `input` is null while the map
@@ -198,9 +220,14 @@ export function drive(arena,player,input,dt){
     // Every other step will do, but not for a shot.
     craft.beat=!craft.beat
     if(craft.beat||controls.fire||controls.second)takeAim(arena,player,craft)
-    const before=craft.carry?headingOf(craft.obj.q):0
+    const before=craft.carry?headingOf(craft.obj.q):0,{yaw,pitch}=player
     craft.handler.step(arena,player,craft,controls,dt)
-    if(craft.carry&&player.craft===craft){
+    if(craft.mark&&player.craft===craft){
+      // The view belongs to X, whatever the road does.
+      player.yaw=yaw
+      player.pitch=pitch
+      player.orient()
+    }else if(craft.carry&&player.craft===craft){
       const turn=headingOf(craft.obj.q)-before
       player.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*craft.carry
       player.orient()
@@ -233,4 +260,6 @@ export function look(arena,player,view,age){
   view.age=age
   craft.handler.view(player,craft,view,arena)
   craft.eye.copy(view.eye)
+  craft.boom.subVectors(view.eye,player.eye).applyQuaternion(inverse.copy(view.q).invert())
+  craft.mark=null
 }

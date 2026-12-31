@@ -1,8 +1,8 @@
 # Faultline restart handoff
 
-Saved 31 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.10.0**, built from nine wishes that the owner sent on the evening of 30 December.
+Saved 31 December 2026. The workspace is `~/Desktop/Destroyer`. This handoff covers version **0.10.1**: the nine wishes that the owner sent on the evening of 30 December (0.10.0), and a new lock for **X** (0.10.1).
 
-**`Faultline.html` in the main folder is version 0.10.0.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the three looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
+**`Faultline.html` in the main folder is version 0.10.1.** Run `npm run build` there after a change to the source. Clear daylight (A) is the default look. **G** cycles the three looks and **J** shows the frame-time panel. Keep the existing storage key `faultline.prefs.v1`, so saved settings and records carry over.
 
 ## Restart
 
@@ -20,7 +20,7 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.10.0**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.10.1**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, the human bodies and their clothes, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
@@ -29,7 +29,27 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 | [Faultline-audit.html](Faultline-audit.html) and [Faultline-Realism-Audit.html](Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working.
+Older builds are in `archive/` (0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working.
+
+## What changed since 0.10.0
+
+The owner's words: "change the way X works on locking on target. it should lock on the most dangerous target first until its gone and then switch to the next one".
+
+- **The lock** (`focus()` and `keep()` in `targets.js`). Up to 0.10.0 every picture chose anew, and the healthiest unit of a class came first. So X left whatever was damaged, and any car that drove through the line cost the lock. Now `held` remembers the target. It ends when the target is destroyed, falls, flies past or stays hidden for 1.5 seconds. Nothing that turns up later takes it away. A new press within 5 seconds goes on with the same target, unless a missile is in reach.
+- **The order** (`threat.js`). It follows the damage that was measured, see the table below, less if the player is out of range of the unit. On foot and in the air carriers come before tanks, in a vehicle it is the other way round: a shell costs it 58, a light round 3.4. Empty vehicles and units on their way home count for almost nothing and give way to anybody who is a danger. Among equals the distance decides, corrected for the direction of the view, for damage and for who is firing. `FIRES_FROM` is also what `canEngage()` in `response.js` uses.
+  What one target costs a player who stands still, in ten seconds of clear sight. Four runs of 40 seconds each at five and six stars:
+
+  | | Missile | Carrier | Tank | Helicopter | Soldier |
+  | --- | --- | --- | --- | --- | --- |
+  | Armor, in the street | 49 | 13.1 | 6.5 | 2.3 | 1.9 |
+  | Armor, hovering at 30 m | 33 | 3.4 | 0.2 | 0.6 | 1.3 |
+  | Points of the vehicle, in a tank | 990 | 76 | 228 | 75 | 29 |
+
+  A carrier counts with its three soldiers, because they run when it is destroyed. Alone it costs 4.7 in the street. The shield lets one hit in 0.22 seconds through, and in this table each target has a shield of its own. Whoever repeats it has to call `player.move()` in every step. Otherwise the push of the first hit stays in `player.velocity` for ever, and everybody aims at a place that the player never reaches.
+- **The upper part.** If something low hides the middle of a target, `check()` tries a point above it and keeps to it.
+- **The aim.** `aimPoint()` closes in on the time of flight and allows for the lift of a jet in a turn. `Player.focus()` moves along with the bearing of the target before it eases, so hardly anything trails.
+- **Vehicles.** The picture comes from a camera behind the vehicle, so `bearing()` in `pilot.js` looks for the direction that puts the crosshair on the target. `craft.mark` gives the gun the distance, and while X is held the view does not turn with the car. That camera sinks and rises with the view, so a tap goes on for 0.15 seconds (`follows()` in `targets.js`). X leads for the gun of a tank that fires.
+- **The deck gun** of the cutter allows for the speed of its own ship. Under way its shells passed 8 m beside the crosshair, now 0.3 m, with X and without.
 
 ## What changed since 0.9.0
 
@@ -83,11 +103,35 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.10.0.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.10.1.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
 6. The tour plays every feature of 0.10.0 with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=tank,ship`.
-7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.9.0/Faultline.html Faultline.html --browser=firefox`.
+7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.10.0/Faultline.html Faultline.html --browser=firefox`.
 8. CPU cost without a browser: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
+
+## Results of 0.10.1
+
+Checked on 31 December 2026 on the same PC and browsers as 0.10.0.
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 1639 of 1639 pass. |
+| `npm run replay`, `check:collapse`, `check:walkers`, `stress` | All pass, with the same baseline of `replay`. |
+| `tools/e2e/play.mjs` | 34 of 34 checks in both browsers, no error from the page or from WebGL. |
+| `tools/e2e/tour.mjs` | 14 of 14 chapters in Firefox. In Chrome the mask chapter failed one contrast check once (43.6 against 44.7) and passed three repeats, the other 13 pass. The chapters tank, ship and boat ran again in both on the final build. |
+| Script per frame, X released and held | Firefox 3.6 and 3.7 ms, Chrome 4.2 and 4.4 ms. |
+
+A bot that holds X and fires the 50 mm, six fights of 45 seconds at four to six stars, the same six for both versions:
+
+| | 0.10.0 | 0.10.1 |
+| --- | --- | --- |
+| Changes of target | 292 | 177 |
+| of them away from a target that was still there | 147 | 10 |
+| Came back to a target it had left | 121 | 6 |
+| Enemies destroyed | 177 | 215 |
+| Armor lost | 184 | 197 |
+
+How far the 50 mm passes from the middle of its target, median: jets at 200 to 430 m 45 m before and 2.2 m now, closer jets 5.8 and 3.2 m, helicopters 0.75 and 0.54 m. The Impulse passes helicopters at 0.7 m instead of 1.4 m.
 
 ## Results of 0.10.0
 
@@ -120,6 +164,7 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 - **Vehicles on their way in.** The last ones of a column can queue in the last street, and a fire engine can stop short of its fire behind army vehicles. The road from the north tunnel into Northbank is solid ground and cannot be cut.
 - **Driving.** Turning the head quickly towards a wall pulls the camera in at once. All windows of a car break together.
 - **Map.** A landing craft at the edge of the map can hide under the mark of a moored ship.
+- **X.** When a jet flies almost straight over the player, the crosshair trails it by up to 9 m for less than half a second. `KEEPS_UP` in `player.js` limits the turn, so that the view does not whip round.
 - A collapse is the heaviest moment. The processor, not the graphics card, sets the frame rate then.
 - With **Quality** set to High instead of Auto nothing is eased, so Firefox can fall to about 30 FPS for some seconds after a large collapse.
 - Nobody has listened to the sounds on speakers yet, neither those of 0.10.0 nor the jets and missiles of 0.9.0. They were measured, not heard.

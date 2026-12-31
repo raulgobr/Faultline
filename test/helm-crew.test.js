@@ -83,6 +83,37 @@ test('the deck gun of the cutter hits what the crosshair is on',t=>{
   assert.ok(!ship.fittings&&ship.parts.some(a=>a.gun))
 })
 
+test('under way the deck gun allows for the speed of its own ship',t=>{
+  const {arena,run,board,player}=harbour(t),ship=board(CUTTER)
+  moveTo(ship,-120,290,0,14)
+  run(1.3,'W ShiftLeft')
+  const mark=vec(ship.p.x+40,WATER,ship.p.z+140),{craft}=player,view={alpha:1},missed=[]
+  assert.ok(!onLand(mark.x,mark.z))
+  const point=()=>{
+    const to=mark.clone().sub(craft.eye).normalize()
+    player.yaw=Math.atan2(-to.x,-to.z)
+    player.pitch=Math.asin(to.y)
+    player.orient()
+    Object.assign(view,{eye:player.eye.clone(),q:player.q.clone()})
+    look(arena,player,view,1/60)
+  }
+  // First the barrel comes round.
+  run(1.7,'W ShiftLeft',point)
+  let known=new Set(arena.projectiles)
+  run(1.5,'W ShiftLeft Fire',()=>{
+    for(const {p,v} of arena.projectiles.filter(shot=>!known.has(shot))){
+      const time=p.distanceTo(craft.aim.p)/v.length()
+      missed.push(p.clone().addScaledVector(v,time).setY(p.y+(v.y-4.905*time)*time).distanceTo(craft.aim.p))
+    }
+    known=new Set(arena.projectiles)
+    point()
+  })
+  assert.ok(speedOf(ship)>9,'under way at '+speedOf(ship).toFixed(1))
+  assert.ok(missed.length>4,missed.length+' shots')
+  const mean=missed.reduce((sum,d)=>sum+d,0)/missed.length
+  assert.ok(mean<.9,'the shells pass '+mean.toFixed(1)+' m beside the crosshair')
+})
+
 test('containers go overboard and float on for a while',t=>{
   const {arena,run}=harbour(t),ship=arena.boats[FREIGHTER],crates=()=>ship.parts.reduce((n,a)=>n+(a.crate??0),0)
   const before=crates()

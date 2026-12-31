@@ -138,7 +138,7 @@ function engineOf(arena,craft,dt){
 // looks into the curve a little.
 function followRoad(player,craft,controls,dt){
   const {obj}=craft,{speed}=obj.tyres
-  if(Math.abs(player.dx||0)+Math.abs(player.dy||0)>4e-4||controls.fire)craft.idle=0
+  if(Math.abs(player.dx||0)+Math.abs(player.dy||0)>4e-4||controls.fire||craft.mark)craft.idle=0
   else craft.idle+=dt
   const spin=obj.body.angvel().y,lean=speed>2?clamp(spin*.2,-.2,.2):0
   const before=craft.lean

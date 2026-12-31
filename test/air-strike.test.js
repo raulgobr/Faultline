@@ -166,6 +166,9 @@ test('a jet that is shot down burns, falls, breaks something and counts once',t=
   assert.ok(u.failing&&u.hp>0&&!u.wrecked)
   assert.equal(r.contact.kind,'fighter')
   const start=u.p.y
+  u.load=7
+  run(.05)
+  assert.ok(u.load<.6,'its wings hardly carry it any more')
   run(12,()=>!u.wrecked)
   assert.ok(u.wrecked&&u.p.y<start-40,'it came down')
   assert.ok(count('blast')>=2)
@@ -177,7 +180,7 @@ test('a jet that is shot down burns, falls, breaks something and counts once',t=
   assert.equal(arena.score.counts.fighter,1)
 })
 
-test('the focus key prefers a close missile, then a close jet, and leaves far ones alone',t=>{
+test('a new choice of X prefers a close missile, then a close jet, and leaves far ones alone',t=>{
   const {arena,player,r}=sky(t)
   const targets=new Targets({getContext:()=>null})
   const at=(kind,p,extra)=>({kind,p,v:vec(),hp:100,maxHp:100,...extra})
@@ -185,14 +188,13 @@ test('the focus key prefers a close missile, then a close jet, and leaves far on
   arena.physics.ray=()=>null
   r.units.push(tank,jet)
   r.missiles.push(missile)
-  targets.focus(arena,player)
-  assert.ok(targets.lock===tank)
+  // X was not in use for a while.
+  const press=()=>{arena.time+=10;targets.focus(arena,player,true);return targets.lock}
+  assert.ok(press()===tank)
   jet.p.set(60,940,-300)
-  targets.focus(arena,player)
-  assert.ok(targets.lock===jet)
+  assert.ok(press()===jet)
   missile.p.set(-90,930,-250)
-  targets.focus(arena,player)
-  assert.ok(targets.lock===missile)
+  assert.ok(press()===missile)
   r.units.length=r.missiles.length=0
 })
 

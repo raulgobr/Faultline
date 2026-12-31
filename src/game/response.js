@@ -13,6 +13,7 @@ import {advanceWrecks} from './unit-wrecks.js'
 import {wreckShapes} from './fighter-wreck.js'
 import {escorted,heldOut,nextOfConvoy,roomForSquad} from './army-arrival.js'
 import {Medics} from './medics.js'
+import {FIRES_FROM} from './threat.js'
 import {RESCUE,launch,rifle,aim,hurt,advanceShots} from './response-fire.js'
 import {period,loseControl,descend,surrender,damage} from './response-losses.js'
 import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response-withdraw.js'
@@ -32,6 +33,8 @@ const delays=[15,30,42,45,51,60,Infinity]
 const HASTY=[5,4,4,4,4,4,Infinity],RUIN=[450,950]
 const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike']
 const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85}
+// The star from which on each of them may fire. The police always may.
+const ENLISTED={helicopter:3,apc:3,tank:4,truck:5,fighter:6}
 const waves=[
   [],
   ['patrol'],
@@ -368,14 +371,8 @@ export class Response {
     if(this.hidden||this.searching||this.lostAt!==undefined||this.arena.time<this.reactAt||
       this.player.arrival>0||!this.level)return false
     const eye=this.player.eye
-    const range=eye.distanceTo(origin)
-    if(kind==='patrol')return range<42 && eye.y-origin.y<12
-    if(kind==='fighter')return this.level>=6 && range<760
-    if(kind==='helicopter')return this.level>=3 && range<198
-    if(kind==='apc')return this.level>=3 && range<125
-    if(kind==='tank')return this.level>=4 && range<154
-    if(kind==='truck')return this.level>=5 && range<135
-    return false
+    if(kind==='patrol'&&eye.y-origin.y>=12)return false
+    return this.level>=(ENLISTED[kind]??1) && eye.distanceTo(origin)<(FIRES_FROM[kind]??0)
   }
 
 

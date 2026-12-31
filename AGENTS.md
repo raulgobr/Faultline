@@ -6,7 +6,7 @@ Read [SESSION_NOTES.md](SESSION_NOTES.md) for the last verified build and handof
 
 - Keep developing **Faultline**, our original first-person destruction sandbox in fictional, New York-inspired Breakwater City. The early reference was a starting point. Continue with the game's own identity, assets and mechanics.
 - Prioritize believable physics, visible consequences, detailed streets and stable frame rates. Preserve collisions with columns and rooftop equipment, damage spreading between buildings, debris left on the ground, physical craters, destructible bridges, dense traffic, evacuation and emergency response.
-- Keep screen shake off, the player very hard to kill, the FPS readout available and screenshots usable during play. Preserve deliberate severity-based escalation, reduced accuracy for distant ground units, enemy identification, strongest-target focus and pursuit after reappearing.
+- Keep screen shake off, the player very hard to kill, the FPS readout available and screenshots usable during play. Preserve deliberate severity-based escalation, reduced accuracy for distant ground units, enemy identification, an X lock that takes the most dangerous target and stays on it until it is gone, and pursuit after reappearing.
 - Give short, honest time estimates when asked. Tell the user when a playable build is ready, even if additional verification continues. Include plain local filenames and controls because links have failed for this user.
 - The user welcomes parallel work on independent tasks. Check the actual session limit and applicable instructions before delegating. Keep heavy tests and browser runs resource-bounded. The PC previously froze during a runaway test.
 - The user explicitly cancelled the shutdown request. Leave the PC on.

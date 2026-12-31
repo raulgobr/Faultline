@@ -215,7 +215,7 @@ test('nine tools have nine slots, and the page tells the new keys and its versio
   for(const text of ['Z Drive','N ','9 Shotgun'])assert.ok(news.includes(text),text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
-  assert.equal(version,'0.10.0')
+  assert.equal(version,'0.10.1')
   assert.ok(lock.version===version&&lock.packages[''].version===version)
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
 })

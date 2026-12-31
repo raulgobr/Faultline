@@ -3,8 +3,12 @@ import {clearAerial} from './navigation.js'
 import {attachGrapple,followGrapple} from './grapple.js'
 import {onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
-import {board,alight} from './pilot.js'
+import {board,alight,bearing} from './pilot.js'
 import {toggleMask,easeMask,maskShare} from './mask.js'
+
+// Radians per second at which X still keeps up with what crosses the view.
+const KEEPS_UP=3
+const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
 
 // Keys that mean nothing to somebody who sits in a vehicle.
 const onFoot=new Set(['KeyF','KeyE','KeyQ','Space'])
@@ -20,6 +24,7 @@ export class Player {
     this.visor=0
     this.traffic=new PlayerTraffic()
     this.craft=null
+    this.sight=null           // where X pointed last
     this.respawn()
   }
   respawn(arena){
@@ -134,15 +139,23 @@ export class Player {
     this.pitch=clamp(this.pitch-this.dy,-1.546,1.546)
     this.orient()
   }
-  focus(target,dt){
+  // `steady` tells that X was on the same target a moment ago.
+  focus(target,dt,steady=false){
     if(!target||target.distanceToSquared(this.eye)<.04)return
-    const to=target.clone().sub(this.eye).normalize()
-    const yaw=Math.atan2(-to.x,-to.z)
-    const delta=Math.atan2(Math.sin(yaw-this.yaw),Math.cos(yaw-this.yaw))
-    // Snap on a tap, then follow motion smoothly while X remains down.
+    const way=bearing(this,target),{yaw,pitch}=way
+    // Move along with it first. To ease alone would trail behind whatever crosses
+    // the view, and behind everything while the player flies.
+    if(steady&&this.sight){
+      const most=dt*KEEPS_UP
+      this.yaw+=clamp(wrap(yaw-this.sight.yaw),-most,most)
+      this.pitch+=clamp(pitch-this.sight.pitch,-most,most)
+    }
+    this.sight=way
+    if(this.craft)this.craft.mark=target.clone()
+    // Snap on a tap, then turn smoothly while X remains down.
     const turn=dt===undefined?1:1-Math.exp(-dt*17)
-    this.yaw+=delta*turn
-    this.pitch=clamp(this.pitch+(Math.asin(clamp(to.y,-1,1))-this.pitch)*turn,-1.546,1.546)
+    this.yaw+=wrap(yaw-this.yaw)*turn
+    this.pitch=clamp(this.pitch+(pitch-this.pitch)*turn,-1.546,1.546)
     this.orient()
   }
   move(dt,input,arena) {

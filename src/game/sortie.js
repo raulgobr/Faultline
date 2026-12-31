@@ -221,7 +221,8 @@ function plunge(response,u,dt){
   f.copy(u.v).normalize()
   u.top.applyAxisAngle(f,u.spin*Math.min(1,age*1.5)*dt)
   // What is left of the lift turns with the wings and soon gives out.
-  u.v.addScaledVector(u.top,GRAVITY*.55*Math.exp(-age*.7)*dt)
+  u.load=.55*Math.exp(-age*.7)
+  u.v.addScaledVector(u.top,GRAVITY*u.load*dt)
   u.v.y-=GRAVITY*1.1*dt
   u.v.multiplyScalar(Math.exp(-.05*dt))
   f.copy(u.v).normalize()

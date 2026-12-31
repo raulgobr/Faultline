@@ -5,7 +5,8 @@ import {GUN,MUZZLE} from './vessels.js'
 // The deck gun of the cutter. While somebody mans it, its housing and its barrel
 // are two objects of their own that ride on the deck, see eachAfloat(). The
 // barrel follows the crosshair, and a shot only leaves when it points there.
-const SPEED=371,RELOAD=.17,LIFE=1.6
+export const DECK_SPEED=371
+const RELOAD=.17,LIFE=1.6
 const SLEW=1.9,RISE=1.4   // radians per second
 const LOW=-.2,HIGH=.95,ARC=2.45
 const ALIGNED=.012,SPREAD=.0022
@@ -60,8 +61,9 @@ export function workDeckGun(arena,player,craft,controls,dt){
   gun.kick=Math.max(0,gun.kick-dt*7)
   pivot.copy(GUN).applyQuaternion(boat.q).add(boat.p)
   wanted.subVectors(craft.aim.p,pivot)
-  // Lift the barrel by what the shell falls on its way.
-  const flight=wanted.length()/SPEED
+  // The shell falls on its way and takes the speed of the ship along. Allow for both.
+  const flight=wanted.length()/DECK_SPEED
+  wanted.addScaledVector(boat.v,-flight)
   wanted.y+=.5*gravity*flight*flight
   wanted.normalize()
   local.copy(wanted).applyQuaternion(inverse.copy(boat.q).invert())
@@ -81,7 +83,7 @@ function fire(arena,player,boat,gun){
   // Nothing stands between the breech and the muzzle and stays unharmed.
   const block=arena.physics.ray(pivot,dir,MUZZLE,boat,true)
   muzzle.copy(pivot).addScaledVector(dir,block?Math.max(0,block.dist-.05):MUZZLE)
-  arena.projectiles.push({kind:'auto',p:muzzle.clone(),v:aim.copy(dir).multiplyScalar(SPEED).add(boat.v).clone(),life:LIFE,mounted:true,heft:HEFT})
+  arena.projectiles.push({kind:'auto',p:muzzle.clone(),v:aim.copy(dir).multiplyScalar(DECK_SPEED).add(boat.v).clone(),life:LIFE,mounted:true,heft:HEFT})
   arena.emit('rifle',muzzle.clone(),3,dir,boat)
   arena.response?.event('shoot',player.eye,1)
 }

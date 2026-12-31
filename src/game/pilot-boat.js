@@ -5,7 +5,7 @@ import {crafts,settle} from './fleet-motion.js'
 import {advanceHull,helms} from './boat-handling.js'
 import {holeIn,nearest,strikeBoat,suffer} from './boat-damage.js'
 import {abandon,castOff,into,outOf} from './boat-crew.js'
-import {manGun,workDeckGun} from './deck-gun.js'
+import {DECK_SPEED,manGun,workDeckGun} from './deck-gun.js'
 import {chase} from './pilot-tools.js'
 
 // Boats and ships that the player steers, see pilot.js for what a handler has to
@@ -88,7 +88,7 @@ export const helm={
     const make=boats[boat.craft],gun=boat.craft==='cutter'?manGun(boat):null
     // The boat has only one strength, whoever takes it away.
     return {
-      maxHp:make.hp,carry:1,armed:!!gun,gun,v:vec(),since:0,look:undefined,
+      maxHp:make.hp,carry:1,armed:!!gun,muzzleSpeed:DECK_SPEED,gun,v:vec(),since:0,look:undefined,
       get hp(){return Math.max(0,boat.hp)*make.hp/boat.maxHp},
       set hp(points){boat.hp=points*boat.maxHp/make.hp}
     }

@@ -6,7 +6,7 @@ import {vec} from './common.js'
 // nothing. Something that is already there must not count as its own cover, so
 // pass it as `self`.
 const WIDE=.35,AT_HAND=14
-const COVER={tower:true,ground:true,ruin:true,bridge:true,falling:true,section:true}
+export const COVER={tower:true,ground:true,ruin:true,bridge:true,falling:true,section:true}
 const ray=vec()
 export function inView(arena,p,height=1.4,self=null){
   const player=arena.response?.player??arena.trafficGrid?.player,eye=player?.eye

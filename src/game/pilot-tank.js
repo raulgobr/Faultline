@@ -97,7 +97,7 @@ export const armour={
     u.mount=guns[u.kind].mount
     mountHull(arena,u,velocity)
     const maxHp=ARMOR[u.kind]
-    return {maxHp,hp:Math.max(1,maxHp*u.hp/(u.maxHp||u.hp)),armed:true,carry:0,v:vec(),bow:u.p.clone(),horn:0,look:0,
+    return {maxHp,hp:Math.max(1,maxHp*u.hp/(u.maxHp||u.hp)),armed:true,muzzleSpeed:guns[u.kind].speed,carry:0,v:vec(),bow:u.p.clone(),horn:0,look:0,
       gun:{wait:.4,pause:0,rounds:0,asked:0,off:0,ready:0,limited:false},state:{}}
   },
   step(arena,player,craft,controls,dt){

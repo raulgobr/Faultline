@@ -54,6 +54,8 @@ export function workGuns(arena,player,craft,controls,dt){
   u.fired=Math.max(0,u.fired-dt*(gun.shell?2.2:9))
   state.wait=Math.max(0,state.wait-dt)
   state.pause=Math.max(0,state.pause-dt)
+  // X leads for the gun that fires.
+  craft.muzzleSpeed=controls.second&&!controls.fire&&gun.shell?COAX.speed:gun.speed
   const off=lay(arena,u,craft,dt)
   state.off=off
   state.ready=gun.shell?1-state.wait/gun.reload:1-state.wait/gun.cool

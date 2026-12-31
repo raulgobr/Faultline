@@ -219,7 +219,7 @@ test('G016 reacquisition uses a different report and a reaction delay, with no f
   assert.ok(by('alert').length===2&&r.level===2&&by('reacquire').length===1)
 })
 
-test('G018 the firing officer pulses without stealing X from the healthiest exposed tank',t=>{
+test('G018 the firing officer pulses without stealing X from the tank that it is on',t=>{
   const {r,player,arena}=scene(t)
   const {targets,strokes,view}=hud()
   r.level=5
@@ -230,17 +230,20 @@ test('G018 the firing officer pulses without stealing X from the healthiest expo
   arena.crowd={armed:new Set([officer])}
   r.units.push(car,tank,other)
   targets.focus(arena,player)
-  assert.ok(targets.lock===tank)
+  assert.ok(targets.lock===other)
   r.rifle(car,officer.p,player.eye.clone().sub(officer.p).normalize(),officer)
   targets.focus(arena,player)
   targets.draw(arena,view(player),player)
-  assert.ok(targets.lock===tank&&strokes.some(s=>s.color==='#fff2c2'))
+  assert.ok(targets.lock===other&&strokes.some(s=>s.color==='#fff2c2'))
   assert.ok(targets.visible.find(m=>m.obj===officer)?.pulse>.95)
   assert.ok(!targets.visible.some(m=>m.obj!==officer&&m.pulse>0))
   arena.time+=.69
-  tank.hp=141
+  other.hp=9
   targets.focus(arena,player)
   assert.ok(targets.lock===other&&targets.candidates.every(m=>!m.pulse))
+  other.hp=0
+  targets.focus(arena,player)
+  assert.ok(targets.lock===tank)
 })
 
 test('G025 dispatch gets three quiet countdown beats and hiding drops any unplayed beats',t=>{

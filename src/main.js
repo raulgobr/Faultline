@@ -99,7 +99,7 @@ input=new Input(graphics.canvas,{
     if(key==='KeyR')motion.discard()
     if(key==='KeyX'){
       // Handle a tap even if both key events fall between rendered frames.
-      const target=targets.focus(arena,player)
+      const target=targets.focus(arena,player,true)
       if(!target)return ui.notify('No exposed enemy in range')
       input.lookX=input.lookY=0
       return player.focus(target)
@@ -436,7 +436,6 @@ function pace(age,now){
 }
 function simulate(steps,dt){
   player.look(dt,input,ui.settings)
-  if(!map.visible&&input.held('KeyX'))player.focus(targets.focus(arena,player),dt)
   // Mouse look and flight remain responsive during time dilation. The rigid
   // body solver and every weapon share a fixed 60 Hz simulation clock.
   if(dt>0&&!map.visible&&!player.craft){
@@ -444,6 +443,11 @@ function simulate(steps,dt){
     const rescue=player.waterRescue
     for(let i=0;i<moves;i++)player.move(dt/moves,input,arena)
     if(player.waterRescue>rescue)ui.notify('Flight engaged over water')
+  }
+  // From where the player is now. The shots of this frame start there.
+  if(!map.visible&&targets.follows(arena,input.held('KeyX'))){
+    const target=targets.focus(arena,player)
+    player.focus(target,dt,targets.steady)
   }
   for(let i=0;i<steps;i++){
     // The picture blends the last two states, so only the last step matters.
