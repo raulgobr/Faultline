@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {vec,quat,seeded} from '../src/game/common.js'
 import {CrowdRig} from '../src/game/crowd-model.js'
 import {Frame} from '../src/game/crowd-rig.js'
-import {BodyPool,restTurns,restJoints,ABOUT,BONE,FLOATS,LEAN,REST} from '../src/game/crowd-bones.js'
+import {BodyPool,restTurns,restJoints,ABOUT,BONE,FLOATS,LEAN,REST,memory} from '../src/game/crowd-bones.js'
 import {Library,FINISH} from '../src/render/people-model.js'
 import {wardrobe} from '../src/game/wardrobe.js'
 import {outfit} from '../src/game/crowd-outfit.js'
@@ -13,7 +13,6 @@ import {crowdShapes} from '../src/game/crowd-mesh.js'
 import {peopleBody} from './helpers/people-body.js'
 
 const {json,data}=peopleBody(),library=new Library(json,data)
-const memory=()=>({lod:-1,brace:0,look:0,yaw:0,lift:0,dust:0,row:-1,serial:-1,posed:-9,hold:0,x:0,y:0,z:0,trunk:null})
 let seed=4
 const person=(more={})=>({id:seed,role:'civilian',p:vec(3,.02,60),face:vec(Math.sin(.7),0,Math.cos(.7)),v:vec(),aim:vec(0,0,1),nozzle:vec(),
   speed:0,phase:0,pending:0,panic:0,recover:0,figure:memory(),style:{...wardrobe('civilian',seeded(seed++)),size:1.04,bag:0},...more})
@@ -135,24 +134,24 @@ test('People with the same model and level lie side by side, and each row knows 
   picture(crowd,1.04)
   assert.equal(pool.people.slice(0,40).filter((_,i)=>about(pool,i,ABOUT.BEFORE)<0).length,5)
 })
-test('Far away a pose serves for a few pictures, carried along with the person and the bag',()=>{
-  const a=person({...poses.walking}),pool=new BodyPool(),rig=new CrowdRig()
+test('Far away a pose serves for a few pictures and goes on at its last speed, with the bag',()=>{
+  const a=person({...poses.walking}),pool=new BodyPool(),rig=new CrowdRig(),hand=BONE.handL*8+2,shin=BONE.shinL*8+4
   a.style.bag=0x334455
-  bones(a,{pool,rig,lod:2,time:1})
-  const row=pool.rows.slice(0,17*8),bag=rig.parts[0].p.clone()
-  a.p.x+=.05
-  a.phase+=.4
-  bones(a,{pool,rig,lod:2,time:1.016})
-  for(let i=0;i<17*8;i++)if(i%8!==3)assert.ok(Math.abs(pool.rows[i]-row[i]-(i%8===0?.05:0))<1e-5,'value '+i)
+  const picture=(time,lod=2)=>{
+    a.p.x+=.02
+    a.phase+=.1
+    bones(a,{pool,rig,lod,time})
+    return [pool.rows.slice(0,17*8),rig.parts[0].p.clone()]
+  }
+  // Two poses tell how fast everything moves.
+  const [first]=picture(1),[second,bag]=picture(1.016),[third,moved]=picture(1.032)
+  assert.ok(Math.abs(second[hand]-first[hand])>.003,'the arms swing')
+  for(let i=0;i<17*8;i++)if(i%8!==3)assert.ok(Math.abs(third[i]-2*second[i]+first[i])<2e-5,'value '+i)
   assert.equal(about(pool,0,ABOUT.BEFORE),0)
-  near(rig.parts[0].p,bag.add(vec(.05,0,0)),1e-4,'bag')
-  // Then the legs move on. Close by they do so in every picture.
-  bones(a,{pool,rig,lod:2,time:1.08})
-  assert.ok(Math.abs(pool.rows[BONE.shinL*8+4]-row[BONE.shinL*8+4])>.01)
-  const before=pool.rows[BONE.shinL*8+4]
-  a.phase+=.4
-  bones(a,{pool,rig,lod:1,time:1.081})
-  assert.ok(Math.abs(pool.rows[BONE.shinL*8+4]-before)>.01)
+  near(moved,bag.add(vec(.02,0,0)),4e-3,'bag')
+  // Close by the legs follow the stride itself in every picture.
+  const [fourth]=picture(1.048,0),on=bones(person({...poses.walking,id:a.id,p:a.p,phase:a.phase,style:a.style})).pool.rows
+  assert.ok(Math.abs(fourth[shin]-on[shin])<1e-6)
 })
 test('The latest three wounds reach the card with place, size, age and bone',()=>{
   const wounds=[[2,9],[2,1],[12,2],[5,3]].map(([bone,at],i)=>({bone,x:.01*i,y:-.05,z:.09,r:.04+i*.01,at}))

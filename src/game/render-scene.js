@@ -46,6 +46,7 @@ import {displayed} from './motion.js'
 import {Tracks,TAG} from './tracks.js'
 import {ruinParts} from './ruin-model.js'
 import {placeFleet} from './fleet-view.js'
+import {DentList} from './car-dents.js'
 import {placeGear} from './medic-gear.js'
 export {exterior} from './tower-parts.js'
 
@@ -72,6 +73,7 @@ export class SceneBatches{
     this.world=new ResidentBatch()
     this.terrain=new Batch()
     this.moving=new Batch()
+    this.dents=new DentList()
     this.rooms=new Batch()
     this.ground=new GroundLight()
     this.shadowCity=this.nearCity=new ResidentBatch()
@@ -144,6 +146,7 @@ export class SceneBatches{
     if(arena.skids)this.ground.skids(arena.skids,eye)
     this.placeRooms(arena.crowd?.occupants)
     this.placeSpans(eye,castShadows)
+    this.dents.clear()
     this.placeCars(this.props.cars,view,detail,castShadows)
     this.placeOthers(this.props.others,view,detail,castShadows)
     if(arena.response?.missiles)this.placeMissiles(arena.response.missiles,view)
@@ -326,6 +329,7 @@ export class SceneBatches{
       // Headlight pools reach well ahead of the car.
       if(dist<reach&&this.visible(dx,-eye.y,dz,16))ground.prop(shown,dist)
       if(!this.visible(dx,dy,dz,12))continue
+      if(o.dents&&dist<TRIM*TRIM)this.dents.add(o.dents,p,q,dist)
       // Turning wheels and fine trim are written part by part, close by.
       const tag=tracks.follow(o,p,q)*TAG
       if(dist<TRIM*TRIM&&o.parts!==o.bodyParts)moving.parts(o.parts,p,q,tag)

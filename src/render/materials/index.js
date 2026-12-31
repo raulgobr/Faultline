@@ -2,6 +2,7 @@ import {streetsGLSL} from './streets.js'
 import {pavingGLSL} from './paving.js'
 import {terrainGLSL} from './terrain.js'
 import {finishGLSL} from './finish.js'
+import {dentsGLSL} from './dents.js'
 import {vehiclesGLSL} from './vehicles.js'
 import {peopleGLSL} from './people.js'
 import {deviceGLSL} from './device.js'
@@ -25,6 +26,7 @@ export const materialSource=[
   terrainGLSL,
   finishGLSL,
   roomToolsGLSL,
+  dentsGLSL,
   vehiclesGLSL,
   peopleGLSL,
   deviceGLSL,
