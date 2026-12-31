@@ -1,5 +1,6 @@
 """Hair: scalps lifted to a style, and long hair as sheets of combed strands."""
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 from anatomy import ramp
 from atlas import HAIR, PLAIN
 from loft import bezier, sheet, tube
@@ -31,7 +32,14 @@ class Scalp:
         skull = Piece('skull', body.points, faces[(p[faces][:, :, 1] > 1.56).all(1)], chart, body.weights)
         skull = skull.compact().smooth(50, .6)
         self.skull = Shape(skull.points, skull.tris)
+        self.skin = Shape(body.points, ref.head[(p[ref.head][:, :, 1] > 1.60).all(1)])
         self.middle = np.array([0, 1.655, body.points[np.unique(faces[head])][:, 2].mean() * .4 + .028])
+
+    def under(self, way):
+        """What locks lie on in these directions from the middle of the head:
+        the smooth skull, or the skin where that lies further out."""
+        far = [((shape.cast(self.middle + way * .24, -way, 0) - self.middle) * way).sum(1) for shape in (self.skull, self.skin)]
+        return self.middle + way * gaussian_filter1d(np.maximum(*far), 1.)[:, None]
 
     def line(self, *, front=1.717, corner=.024, side=1.650, nape=1.560, burn=.030, rough=.0035, seed=1):
         """Distance to the hairline, positive where hair grows."""
@@ -127,8 +135,7 @@ def strands(s, tailor, side, *, part=.018, ends=(1.36, 1.27), lift=.017, face=52
     for v in np.linspace(0, 1, top):
         way = (start * np.sin((1 - v) * angle) + low * np.sin(v * angle)) / np.sin(angle)
         high = .003 + (lift - .003) * ramp(np.array(v), 0, .35) + volume * ramp(np.array(v), .1, .8) + ridge * v
-        p = s.skull.cast(s.middle + way * .24, -way, 0)
-        path.append(p + way * np.reshape(high, (-1, 1)))
+        path.append(s.under(way) + way * np.reshape(high, (-1, 1)))
     hang = path[-1]
     out = unit(hang * [1, 0, 1] - s.middle * [1, 0, 1])
     end = np.interp(u, [0, .2, 1], [ends[0], ends[0] * .8 + ends[1] * .2, ends[1]]) + .006 * lumps(u * 30, u, seed + 2, 5)

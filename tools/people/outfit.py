@@ -20,7 +20,9 @@ def suit(t, *, tie=True, bottom=1.07, hem=.80, hang=.14, gap=.12, legs=(.080, .0
     out = feet(t) + t.cover(t.trousers(cell=LEGS['suit'], tube=legs))
     front = trim.shirt_front(t, bottom, cell=PLAIN[inner])
     t.cover([front])
-    out += [front, trim.shirt_collar(t, gap=gap if tie else .42, finish=AS_PAINTED, cell=PLAIN[inner], leaf=.76, spread=.007)]
+    # A blouse has a plain band: tips would come through the lapels.
+    out += [front, trim.shirt_collar(t, gap=gap, finish=AS_PAINTED, cell=PLAIN[inner], leaf=.76, spread=.007) if tie else
+            trim.stand_collar(t, gap=.42, height=.036, out=.008, finish=AS_PAINTED, cell=PLAIN[inner])]
     if tie:
         out.append(trim.tie(t, bottom - .01, front))
         t.cover(out[-1:])
@@ -48,7 +50,7 @@ def shirt(t, *, sleeve=2.0, legs='jeans', buckle='metal', gap=.36, belt='black',
     """A shirt with a collar, tucked in."""
     out = feet(t) + t.cover(t.trousers(cell=LEGS[legs]))
     arm = (.068, .058, .046) if sleeve > 1 else (.066, .072, .072)
-    out += t.cover(t.top(cell=TOPS['shirt'], sleeve_cell=SLEEVES['suit'], hem=.996, sleeve=sleeve, arm=arm, cuff=cuff if sleeve > 1 else None, sleeve_long=.07 if sleeve > 1 else .02, long=.045,
+    out += t.cover(t.top(cell=TOPS['shirt'], sleeve_cell=SLEEVES['suit'], hem=1.012, sleeve=sleeve, arm=arm, cuff=cuff if sleeve > 1 else None, sleeve_long=.07 if sleeve > 1 else .02, long=.045,
                  hang=.16, tuck=True, neck=(.014, .006), front=wear.placket))
     out.append(trim.shirt_collar(t, gap=gap, finish=COAT, cell=TOPS['shirt']))
     return out + trim.belt(t, y=1.004, cell=PLAIN[belt], buckle=buckle)
@@ -56,7 +58,7 @@ def shirt(t, *, sleeve=2.0, legs='jeans', buckle='metal', gap=.36, belt='black',
 
 def bomber(t):
     out = feet(t, ANKLE, 'boot') + t.cover(t.trousers(cell=LEGS['suit'], tube=(.080, .068, .062)))
-    inner = trim.under(t, hem=.955)
+    inner = trim.under(t, hem=1.0)
     t.cover([inner])
     out += [inner] + t.cover(t.top(cell=TOPS['jacket'], sleeve_cell=SLEEVES['knit'], hem=.93, front=wear.apart(.030, .050), hang=.06, ease=.017, long=.05, pull=.016,
                            arm=(.076, .066, .054), cuff=.039, sleeve_long=.09))

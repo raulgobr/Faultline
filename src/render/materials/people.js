@@ -158,8 +158,12 @@ void locksSurface(inout Surface s,vec3 paint,float px){
   vec3 down=turned(normalize(vec3(o.x*.25,-1.,o.z*.25))),h=normalize(V+sun);
   vec3 best=h-down*dot(h,down);
   s.normal=normalize(mix(s.normal,normalize(best+s.normal*.001),.3*step(0.,dot(best,s.normal))));
-  s.rough=.52+.14*(strand.x-.5)*fine+.1*(wisp.x-.5)*mid;
-  s.f0=.042;
+  // Only some strands shine, the gaps between them do not: black hair gets a
+  // narrow streaky light and no grey cap. The thermal mask takes anything that
+  // mirrors less than .0357 for cloth or skin, see post-mask.js.
+  float shine=smoothstep(.42,.78,strand.x*.5*fine+wisp.x*(1.-.5*fine))*mid;
+  s.rough=mix(.88,.47,shine);
+  s.f0=.037;
 }
 void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
   vec3 who=vec3(seed*7.,seed*3.,seed*11.),c=max(dyed(paint),vec3(.01)),dye=toLinear(tint);

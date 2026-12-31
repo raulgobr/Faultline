@@ -50,33 +50,29 @@ def noise(shape, cells, seed):
     return at(0, 0) * (1 - fy) * (1 - fx) + at(1, 0) * fy * (1 - fx) + at(0, 1) * (1 - fy) * fx + at(1, 1) * fy * fx
 
 
-def eyes(canvas, source):
-    """The iris photograph of the source in four colours."""
-    picture = Image.open(os.path.join(source.data, 'eyes', 'materials', 'brown_eye.png')).convert('RGB')
-    image = np.asarray(picture, float) / 255
-    for cell, colour in zip(EYE, ('brown', 'blue', 'green', 'grey')):
-        canvas.put(cell, iris(image, colour, cell.w * 4))
+def eyes(canvas):
+    for cell, tone in zip(EYE, face.IRIS):
+        canvas.put(cell, iris(tone, cell.w * 4))
 
 
-def iris(image, colour, size):
+def iris(tone, size):
+    """An eyeball from the front: white, iris with a dark rim, pupil."""
     s = (np.arange(size) + .5) / size * 2 - 1
     x, y = np.meshgrid(s, s)
     r = np.hypot(x, y)
     a = np.arctan2(y, x)
-    fibre = noise((size, size), (4, 4), 1) * 0
     fibre = .5 + .5 * np.sin(a * 41 + 3 * np.sin(a * 7)) * np.sin(a * 23 + 1)
-    tone = {'brown': (.20, .115, .06), 'blue': (.21, .30, .41), 'green': (.22, .27, .17), 'grey': (.28, .32, .34)}[colour]
-    out = np.ones((size, size, 3)) * np.array([.80, .77, .74])
+    out = np.ones((size, size, 3)) * np.array([.70, .665, .635])
     out *= (1 - .35 * np.clip(r - .55, 0, 1) ** 1.2)[..., None]
     out[..., 1:] *= (1 - .10 * np.clip(np.abs(x) - .4, 0, 1))[..., None]
     k = np.clip((.47 - r) / .03, 0, 1)[..., None]
-    ring = np.clip((r - .33) / .14, 0, 1)
-    ball = np.array(tone) * (.75 + .6 * fibre[..., None]) * (1.15 - .85 * ring[..., None] ** 2)
+    ring = np.clip((r - .30) / .17, 0, 1)
+    ball = np.array(tone) * (.80 + .45 * fibre[..., None]) * (1.12 - .97 * ring[..., None] ** 1.7)
     out = out * (1 - k) + ball * k
     pupil = np.clip((.19 - r) / .03, 0, 1)[..., None]
     out = out * (1 - pupil) + .02 * pupil
-    # Shade of the upper lid.
-    return out * (1 - .5 * np.clip((-y - .15) / .5, 0, 1))[..., None]
+    # The upper lid and its lashes throw a shadow on it.
+    return out * (1 - .60 * np.clip((.02 - y) / .45, 0, 1))[..., None]
 
 
 def cells():
@@ -121,10 +117,10 @@ def clothes(canvas, dark):
         canvas.put(cell, fabric.lettering(cell, *fabric.WORDS[name]))
 
 
-def paint(source, ground, people, dark):
+def paint(ground, people, dark):
     canvas = Canvas()
     clothes(canvas, dark)
-    eyes(canvas, source)
+    eyes(canvas)
     for number, person in enumerate(people):
         canvas.put(FACES[number], face.paint(ground, person, number, dark.get(f'FACES.{number}'), dark.get(f'ROOTS.{number}')))
     canvas.put(LIMB, limb(LIMB))
