@@ -60,6 +60,11 @@ export class Care extends StretcherTeam{
       sq(b.p.x-u.p.x,b.p.z-u.p.z)<REACH*REACH&&this.sees(b.p)
   }
   get seated(){return this.aboard.length-(this.full&&this.rider?1:0)}
+  // Nobody sits in it: both are in the street, or do not come back.
+  get empty(){
+    const {phase,u}=this
+    return (phase===this.working||phase===this.boarding)&&!!u.crew?.every(a=>a.dead||a.cells.length>0)
+  }
 
   step(dt,t){
     const {u}=this

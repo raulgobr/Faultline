@@ -192,6 +192,8 @@ function carry(scene,targets,obj,a,t,dt){
   start.addScaledVector(down,hit.timeOfImpact)
   arm.subVectors(start,com)
   slip.crossVectors(w,arm).add(v)
+  // The deck of a ship takes along whatever stands on it.
+  if(a.ground?.kind==='boat'&&a.ground.v)slip.sub(a.ground.v)
   const closing=-slip.dot(normal)
   const stiff=1+a.press/sag+Math.max(0,a.press-STOP)*6/sag
   const soft=2*(closing>0?.34:.52)*a.share*mass*Math.sqrt(gravity/sag)
