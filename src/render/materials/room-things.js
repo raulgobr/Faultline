@@ -54,7 +54,8 @@ vec3 screenPicture(vec2 p,float kind,vec2 metres,float px){
     else if(cell.x>.2&&cell.x<.2+.6*hash12(floor(q/vec2(.052,.0125))+kind)&&abs(cell.y-.5)<.22)c=vec3(.2);
     if(p.y>.88)c=vec3(.07,.30,.17);
   }
-  return c;
+  // From further away the lines run together into the tone of the page.
+  return mix(r<.34?vec3(.07):r<.68?vec3(.66):vec3(.72),c,resolved(.011,px));
 }
 void screenSurface(inout Surface s,vec2 p,float kind,vec2 metres,float px){
   s.albedo=vec3(.012);
@@ -95,7 +96,7 @@ void pictureSurface(inout Surface s,RoomFace f,float key){
   }else{
     // A black and white photograph of towers by the water.
     float tower=.1+.6*hash12(vec2(floor(p.x*7.+a),key))*(1.-.5*abs(p.x));
-    float lit=step(.6,hash12(floor(p*vec2(34.,26.))+key));
+    float lit=mix(.4,step(.6,hash12(floor(p*vec2(34.,26.))+key)),resolved(.01,f.px));
     vec3 c=vec3(.42+.2*p.y);
     c=mix(c,vec3(.05+.16*lit),step(p.y,tower)*step(-.35,p.y));
     s.albedo=p.y<-.35?vec3(.12+.1*noise2(p*vec2(5.,40.))):c;
@@ -123,7 +124,7 @@ void boardSurface(inout Surface s,RoomFace f,float key){
   }else if(key<32.){
     // Cork with sheets of paper under coloured pins.
     if(edge_<.022){s.albedo=vec3(.3,.18,.09);return;}
-    s.albedo=base*(.75+.6*noise21(floor(m/.0028)));
+    s.albedo=base*(1.05+.6*(noise21(floor(m/.0028))-.5)*resolved(.0028,px));
     for(int i=0;i<7;i++){
       vec2 o=(hash22(vec2(i,key)*1.7)-.5)*2.*(f.half_-vec2(.13,.16)),h=hash22(vec2(key,i)*2.3);
       vec2 q=m-o;float a=(h.x-.5)*.25;
@@ -339,7 +340,7 @@ void modelSurface(inout Surface s,RoomFace f,float key){
     float r=floor(uv.y*17.);
     vec3 tone=mix(base,stockHue(hash12(vec2(r,key)))*.35+.03,step(.45,hash12(vec2(r+3.,key))));
     weave(s,f,tone,r);
-  }else{s.albedo=vec3(.02);s.emit=vec3(1.,.5,.2)*.8;}
+  }else{s.albedo=vec3(.02);if(powered)s.emit=vec3(1.,.5,.2)*.8;}
 }
 void roomSurface(inout Surface s){
   RoomFace f=roomFace();

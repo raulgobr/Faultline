@@ -138,6 +138,8 @@ void shelfSurface(inout Surface s,RoomFace f){
         tone=thing.rgb*(.72+.28*smoothstep(0.,.05,qy));
         // Gaps between neighbours are dark.
         tone*=mix(1.,smoothstep(0.,.16,min(in_,1.-in_)),.7*resolved(kind.y*.5,px));
+        // Far away the row is one tone.
+        tone=mix(wood*.6,tone,.25+.75*resolved(kind.y*2.,px));
       }
     }
   }

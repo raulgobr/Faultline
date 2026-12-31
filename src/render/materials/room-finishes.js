@@ -77,10 +77,10 @@ void wallCover(inout Surface s,RoomFace f,float code,float up,bool whole){
 }
 // What a hole in a partition shows of its core: two boards with wool between
 // them, or brick.
-void tornCore(inout Surface s,bool thinX,bool masonry){
+void tornCore(inout Surface s,bool thinX,bool masonry,float px){
   float across=abs(thinX?local.x:local.z),skin=.5*(thinX?size.x:size.z)-across;
   vec2 at=vec2(dot(w,vec3(1.,.31,1.)),w.y+.37*w.x);
-  float crumb=noise2(at*61.),fine=noise2(at*190.);
+  float crumb=.5+speck(at,.0164,px),fine=.5+speck(at,.0053,px);
   s.rough=.96;
   if(masonry){
     float joint=smoothstep(.09,.05,abs(fract(w.y/.083)-.5)*.9);
@@ -103,7 +103,7 @@ void roomWall(inout Surface s,RoomFace f){
   bool falls=mover>.5,whole=!falls||size.y>3.5;
   float up=falls?local.y+size.y*.5+(whole?0.:2.2):mod(w.y-.21,4.)-.01;
   if(abs(side)<.5||abs(face.y)>.5){
-    if(cut>0.)tornCore(s,thinX,floor(front/16.)==C_BRICK||floor(back/16.)==C_BRICK);
+    if(cut>0.)tornCore(s,thinX,floor(front/16.)==C_BRICK||floor(back/16.)==C_BRICK,f.px);
     else rolled(s,f,roomPaint[int(mod(front,16.))],.8);
     return;
   }
