@@ -197,6 +197,7 @@ export class Arena {
 
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
+    b.unpaid=!!(this.unpaid||chain?.unpaid)
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
     for (const furniture of exposeOffices(b,tiles,this.storeys)) this.addRubble(furniture,vec(),false)
@@ -282,6 +283,7 @@ export class Arena {
     if (obj.active || obj.rail || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure') return
     if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
+    if(this.unpaid)obj.unpaid=true
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
     }
@@ -319,6 +321,8 @@ export class Arena {
   damageVehicle(obj,p,normal,severity) {
     if(obj.wrecked || !obj.body || severity<.045)return
     this.activate(obj)
+    // Whoever dents it answers for the fire that may follow, see ignite().
+    obj.unpaid=!!this.unpaid
     const amount=Math.min(1-obj.damage,severity)
     if(amount>.01){
       crumple(obj,p,normal,amount)
@@ -347,7 +351,10 @@ export class Arena {
     if(a===this.held || b===this.held)return ram(this,a,b,hit)
     // What a responder's shell broke loose is not the player's doing either,
     // unless the player sends something into it.
-    if((pace(a)>=pace(b)?a:b).unpaid&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+    // A driver who runs into something is nobody's doing but that of whoever
+    // left it there.
+    const [fast,slow]=pace(a)>=pace(b)?[a,b]:[b,a]
+    if((fast.unpaid||!fast.active&&slow.unpaid)&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
       return blame(this,true,()=>this.resolve(a,b,hit))
     }
     if(a.active&&!a.body||b.active&&!b.body)return
