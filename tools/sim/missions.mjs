@@ -14,6 +14,7 @@ import {hurt} from '../../src/game/response-fire.js'
 import {MISSIONS} from '../../src/game/missions-list.js'
 import {MEDALS} from '../../src/game/missions.js'
 import {seeded,vec} from '../../src/game/common.js'
+import {lay} from '../../test/helpers/charges.js'
 
 const dt=1/60,flags=process.argv.slice(2).filter(a=>a.startsWith('--'))
 const ids=process.argv.slice(2).filter(a=>!a.startsWith('--')).join(',').split(',').filter(Boolean)
@@ -36,15 +37,15 @@ class Game{
     stockGarage(arena)
     createSystems(arena,player)
     this.kept={}
-    arena.career={missions:this.kept,credit:n=>{this.paid=n},finish:(id,medal,best)=>{this.kept[id]={medal,best,done:1}}}
+    arena.career={missions:this.kept,points:0,credit(n){this.points+=n},level:()=>0,save(){},finish:(id,medal,best)=>{this.kept[id]={medal,best,done:1}}}
     this.immortal=true
   }
   get missions(){return this.arena.missions}
   get run(){return this.missions.run}
-  step(){
+  step(fire=false){
     const {arena,player}=this
     if(this.immortal)arena.response.hp=100
-    arena.step(dt,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire:false})
+    arena.step(dt,{origin:player.eye,dir:player.dir,weapon:player.weapon,fire,rate:1})
     arena.crowd.step(dt,player.eye,player)
   }
   // Goes on until the mission is over. `each` is called every step with the seconds since the start.
@@ -56,6 +57,15 @@ class Game{
       if(this.run)each?.(this.arena.time-from,n)
       if(++n%300===0&&this.run&&flag('trace'))this.tell(this.arena.time-from)
     }
+  }
+  // One click from `eye` at `at` with the tool in hand.
+  click(eye,at){
+    const {player}=this
+    player.eye.copy(eye)
+    player.dir.subVectors(at,eye).normalize()
+    this.step(true)
+    for(let i=0;i<30;i++)this.step()
+    return this.arena.charges.list.at(-1)
   }
   tell(t){
     const {bar,text}=this.missions.hud(),stars=this.arena.response.level
@@ -110,13 +120,19 @@ const plays={
     })}
   },
   clean:{
-    win:g=>{const b=g.run.goals[0].target??g.found.target;g.play((t,n)=>{
-      if(n<6)g.arena.emit('chargeSet',vec(b.x,2,b.z),1)
-      if(n===90||n>90&&g.every(n,4)&&b.rows.length>4)g.blast({x:b.x,y:3,z:b.z},11)
-    })},
+    win:g=>{
+      const {arena}=g,b=g.found.target,{charges}=arena,n=b.nx-1,m=b.nz-1
+      g.note=()=>`${b.rows.length} storeys, ${arena.falling.length} falling`
+      lay({charges,click:(eye,at)=>g.click(eye,at)},b,[[1,1],[n-1,m-1],[1,m-1],[n-1,1],[2,2],[n-2,m-2]])
+      charges.fire()
+      g.play()
+    },
     lose:g=>g.play((t,n)=>{if(n%20===0)g.arena.emit('chargeSet',g.player.eye.clone(),1)})
   },
-  tanks:{win:g=>rupture(g,g.found.list),lose:outOfTime},
+  tanks:{win:g=>{
+    g.note=()=>`${g.arena.refinery.gone} gone, ${g.arena.refinery.alight.length} alight`
+    g.play((t,n)=>{if(n===60){const {p}=g.found.list[0].obj;g.blast({x:p.x,y:4,z:p.z},12)}})
+  },lose:outOfTime},
   freighter:{
     win:g=>{const {obj}=g.found.target;g.play((t,n)=>{if(g.every(n,.6)&&obj.afloat)g.blast({x:obj.p.x+20*Math.sin(n),y:1,z:obj.p.z-9},9)})},
     lose:outOfTime
