@@ -25,6 +25,7 @@ import {wheels,garage,crowns} from './wheels.mjs'
 import {tank,tankNarrow,tankRubble} from './tank.mjs'
 import {landing,sinking} from './landing.mjs'
 import {land,horizon} from './land.mjs'
+import {airport} from './area-airport.mjs'
 import {night} from './night.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
@@ -135,7 +136,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
   wheels,garage,crowns,
-  land,horizon,
+  land,horizon,airport,
   night,
   fighter,
   strike,

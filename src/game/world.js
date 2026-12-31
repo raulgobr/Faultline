@@ -73,8 +73,9 @@ export const AREAS=[
   {id:'pier',name:'Brightwater Pier',land:EAST,left:9,right:14,top:3,bottom:9,
     streets:[[0,9,3,9],[0,14,3,9],[1,6,9,14],[1,9,9,14],[0,12,3,9]]},
   // Across the new south bridge.
+  // Everything south of the terminal road belongs to the aircraft.
   {id:'airport',name:'Breakwater Field',land:SOUTH,left:-5,right:5,top:9,bottom:14,
-    streets:[[1,9,-5,5],[0,-5,9,11],[0,1,9,11],[0,5,9,11],[1,11,-5,5]]},
+    streets:[[1,9,-5,5],[0,-5,9,10],[0,-1,9,10],[0,1,9,10],[0,3,9,10],[0,5,9,10],[1,10,-5,5]]},
   // Behind Northbank, across the dam.
   {id:'hills',name:'Fernhill',land:HILLS,left:-5,right:7,top:-20,bottom:-16,
     streets:[[1,-16,-5,7],[1,-17,-5,7],[1,-18,-5,7],[1,-19,-5,7],[1,-20,-5,7],

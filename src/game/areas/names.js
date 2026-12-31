@@ -6,7 +6,7 @@ export const streetNames={
   east:[{9:'EASTSIDE AV',10:'LANTERN AV',11:'PAPER AV',12:'DYNAMO AV',13:'INK AV',14:'TERRACE RD'},
     {'-9':'TURBINE ST','-6':'COPPER ST','-3':'SPARK ST','-2':'SILK ST','-1':'LANTERN ST',0:'TEA ST',1:'PEPPER ST',2:'CANDLE ST',3:'GATE ST',
       6:'CARNIVAL ST',9:'BREAKER ST'}],
-  south:[{'-5':'HANGAR RD',1:'ARRIVAL AV',5:'RUNWAY RD'},{9:'AIRPORT RD',11:'TERMINAL RD'}],
+  south:[{'-5':'HANGAR RD','-1':'PROPELLER ST',1:'ARRIVAL AV',3:'CARGO ST',5:'RUNWAY RD'},{9:'AIRPORT RD',10:'TERMINAL RD'}],
   hills:[{'-5':'ALDER LN','-3':'BIRCH LN','-1':'CEDAR LN',1:'HILL RD',3:'HAZEL LN',5:'MAPLE LN',7:'WILLOW LN'},
     {'-16':'SHORE RD','-17':'FERN ST','-18':'IVY ST','-19':'MOSS ST','-20':'RIDGE ST'}]
 }
@@ -21,7 +21,9 @@ export const areaNames={
   power:['DYNAMO FLATS'],
   oldtown:['LANTERN QUARTER'],
   pier:['BRIGHTWATER PIER'],
-  airport:['BREAKWATER FIELD'],
+  airport:['BREAKWATER FIELD','BREAKWATER AIR','SEALARK','IRONSIDE CARGO','DEPARTURES','ARRIVALS','CHECK-IN','GATE 1','GATE 2','GATE 3',
+    'AIRFIELD FIRE RESCUE','FIELD TOWER','HANGAR 1','HANGAR 2','FLYING CLUB','CARGO','AVFUEL','09-27','PARKING','TAXI','NO ENTRY',
+    'HARBOR WINGS HOTEL','CREW HOUSE','CAR RENTAL','WAY OUT'],
   hills:['FERNHILL'],
   streets:Object.values(streetNames).flatMap(axes=>axes.flatMap(names=>Object.values(names)))
 }
