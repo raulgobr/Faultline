@@ -5,7 +5,8 @@ import {Score} from '../src/game/score.js'
 import {makeTower} from '../src/game/district.js'
 import {floorPlan} from '../src/game/floor-plan.js'
 import {furnishStorey} from '../src/game/furnish.js'
-import {resolveContact} from '../src/game/outcomes.js'
+import {resolveContact,rescue} from '../src/game/outcomes.js'
+import {severity} from '../src/game/wounded.js'
 import {fireShell} from '../src/game/shotgun.js'
 import {bladeRay,advanceMelee} from '../src/game/melee.js'
 import {breakAway} from '../src/game/crowd-blast.js'
@@ -168,7 +169,7 @@ test('whoever is hit on a sofa slides off it or stays on the cushion, but never 
     if(!hit?.tenant)continue
     hits++
     resolveContact(crowd,hit,dir,3.8,'auto')
-    const {sofa}=t,{p}=hit.person.ragdoll.body,face=vec(Math.sin(t.seat.yaw),0,Math.cos(t.seat.yaw))
+    const sofa=t.sofa?.solid,{p}=hit.person.ragdoll.body,face=vec(Math.sin(t.seat.yaw),0,Math.cos(t.seat.yaw))
     assert.ok(sofa,'no sofa below the seat')
     let deepest=0
     run(3,()=>{
@@ -242,4 +243,76 @@ test('a chest wound of somebody on a chair is on the chest, and so is that of so
   const other=storey.tenants.find(t=>t.seat.on&&t.pose.figure.brace===1),{size}=other.pose.style
   resolveContact(crowd,{tenant:other,p:other.pose.p.clone().add(vec(0,.8*size,0)),bodyPart:'torso',dist:1},vec(0,0,1),3.8,'auto')
   assert.ok(other.person.wounds.at(-1).bone===2)
+})
+const hips=({ragdoll:{body:{p}}})=>vec((p[0]+p[3])/2,(p[1]+p[4])/2,(p[2]+p[5])/2)
+const graze=(crowd,a)=>resolveContact(crowd,{person:a,p:a.p.clone().setY(a.p.y+.3),bodyPart:'arm'},vec(0,0,1),2.4,'katana')
+test('a second light cut does not put a wounded resident back on the chair',()=>{
+  const {crowd,run,sitting:[t]}=office(),[origin,dir]=ahead(t,1),hit=crowd.personRay(origin,dir,4)
+  resolveContact(crowd,{...hit,bodyPart:'arm'},dir,2.4,'katana')
+  const a=t.person
+  assert.ok(!a.dead&&a.injury.severity===3)
+  run(3)
+  const before=hips(a)
+  graze(crowd,a)
+  assert.ok(hips(a).distanceTo(before)<.05,'the body jumped '+hips(a).distanceTo(before).toFixed(2)+' m')
+  assert.ok(crowd.wounded.filter(b=>b===a).length<=1)
+  run(1)
+  assert.ok(crowd.falls.moving.size<=1)
+})
+test('a resident who was helped to their feet in the street falls there when hit again',()=>{
+  const {crowd,tower,run,sitting:[t]}=office(),a=shoot(crowd,t,.5,.14),dx=tower.x+30-a.p.x,dy=-a.p.y
+  run(2)
+  // As if the storey had broken and they had come down outside.
+  a.ragdoll.body.shift(dx,dy,0)
+  a.p.x+=dx
+  run(2)
+  assert.ok(!a.indoor&&!a.dead)
+  assert.ok(rescue(crowd,a))
+  run(38)
+  assert.ok(!a.dead&&!a.ragdoll,'still on the ground')
+  const {x,z}=a.p
+  crowd.kill(a,vec(0,0,1),3.8,{weapon:'auto',variant:null,bodyPart:'torso',point:a.p.clone().setY(a.p.y+1.2)})
+  assert.ok(Math.hypot(hips(a).x-x,hips(a).z-z)<.5&&hips(a).y<1.3,'the body is back in the house')
+})
+test('somebody laid down without a calculated fall drops when the floor below them breaks',()=>{
+  const {crowd,tower,storey,floor,sitting:[t]}=office(),far=vec(tower.x+130,2,tower.z)
+  crowd.eye.copy(far)
+  const a=shoot(crowd,t,.5,.14),run=n=>{for(let i=0;i<n*60;i++)crowd.step(1/60,far)}
+  assert.ok(a.ragdoll&&!a.ragdoll.ground&&!a.dead)
+  run(1.5)
+  assert.ok(Math.abs(hips(a).y-floor)<.4)
+  tower.rows[storey.f-1].tiles[t.bay].alive=false
+  run(3)
+  assert.ok(hips(a).y<floor-2,'hangs '+(hips(a).y-floor).toFixed(2)+' m from where the floor was')
+})
+test('the dead of a house leave room for the living, and its wounded are not those of the street',()=>{
+  const {crowd,tower,storey,run}=office(),{indoors}=crowd,list=[...storey.tenants]
+  for(const t of list)resolveContact(crowd,{tenant:t,p:t.pose.p.clone().add(vec(0,.9,0)),bodyPart:'leg',dist:1},vec(0,0,1),3.8,'auto')
+  assert.ok(list.length>8&&list.every(t=>t.person.injury.severity===3)&&crowd.indoors===indoors+list.length)
+  const a=crowd.add(vec(tower.x+30,0,0))
+  a.trait=.9
+  assert.equal(severity(crowd,a,true),3)
+  for(const t of list)crowd.kill(t.person,vec(0,0,1),3)
+  assert.equal(crowd.indoors,indoors)
+  run(1)
+  for(const t of list)crowd.remove(crowd.people.indexOf(t.person))
+  assert.equal(crowd.indoors,indoors)
+})
+test('nobody stays lying on the cushion of a sofa that is no longer there',t=>{
+  const {arena,crowd,s,floor,run}=visit(t,26,2)
+  let lying=null
+  for(const who of s.tenants.filter(t=>t.seat.on===.42)){
+    s.alarm=Infinity
+    const [origin,dir]=ahead(who,1),hit=crowd.personRay(origin,dir,1.6)
+    if(hit?.tenant!==who)continue
+    resolveContact(crowd,hit,dir,3.8,'auto')
+    run(4)
+    if(hips(who.person).y>floor+.4)lying??=who
+  }
+  assert.ok(lying,'nobody stayed on a sofa')
+  const box=lying.sofa.solid??lying.sofa,piece=s.goods.find(piece=>piece.solid===box)
+  piece.gone=true
+  arena.indoors.refresh(s)
+  run(3)
+  assert.ok(hips(lying.person).y<floor+.32,'hips '+(hips(lying.person).y-floor).toFixed(2)+' m above the floor')
 })

@@ -22,8 +22,8 @@ const recorder=new CrowdRig()
 // Copy the current limb positions into the start of a fall or a flinch.
 export function recordPose(crowd,a,sample){
   recorder.begin()
-  // Whoever sat in a room begins the fall on the chair.
-  if(a.tenant)recorder.draw(a.tenant.pose,0,a.tenant.pose,sample)
+  // Whoever sat in a room begins the first fall on the chair.
+  if(a.tenant&&!a.ragdoll)recorder.draw(a.tenant.pose,0,a.tenant.pose,sample)
   else recorder.draw(a,0,displayWalk(a,still,crowd.dt,0,crowd.arena.craters),sample)
   return sample
 }

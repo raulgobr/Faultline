@@ -54,7 +54,10 @@ function unseat(crowd,t){
   if(!seat.on||pose.seated<.4||!crowd.arena.addRubble)return
   const chair=s.made.loose.find(a=>!a.on&&Math.hypot(a.p.x-seat.p.x,a.p.z-seat.p.z)<.3)
   if(chair)t.chair=loosen(crowd.arena,s,{thing:chair},vec(-pose.face.x*3.2,.3,-pose.face.z*3.2))
-  else t.sofa=s.made.solids.find(a=>around(a,seat))??null
+  else{
+    const solid=s.made.solids.find(a=>around(a,seat))
+    if(solid)t.sofa=s.goods?.find(piece=>piece.solid===solid)??{solid}
+  }
 }
 // Does somebody on this seat sit inside the solid `a`, deeper than on its top?
 const around=({p,s,q},seat)=>{

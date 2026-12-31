@@ -36,8 +36,14 @@ export function severity(crowd,a,down,surely=false){
   // Inside a house nobody gets up again and walks about.
   if(a.tenant)return 3
   if(!down)return 1
-  const worst=a.role==='civilian'&&(surely||a.trait>=TOUGH)&&!a.indoor&&!a.airborne&&crowd.wounded?.length<MOST
+  const worst=a.role==='civilian'&&(surely||a.trait>=TOUGH)&&!a.indoor&&!a.airborne&&!!crowd.wounded&&inStreet(crowd)<MOST
   return worst?3:2
+}
+// A blast in an office leaves the street its own number of wounded.
+function inStreet({wounded}){
+  let n=0
+  for(const a of wounded)if(!a.tenant)n++
+  return n
 }
 
 // The leg gives way and does not come back.
@@ -98,9 +104,9 @@ export function suffer(crowd,a,dt){
     if(time>=injury.dies){crowd.kill(a,null,0,{weapon:'bleeding',variant:null,bodyPart:null,point:null});return}
     if(a.partner?.act===MOOD.HELPING&&(injury.care+=dt)>CARE)rescue(crowd,a)
     if((injury.cry-=dt)<=0)cry(crowd,a)
-  }else if(!a.partner&&!a.carried&&time>injury.leaves){getUp(crowd,a);return}
+  }else if(!a.partner&&!a.carried&&!a.indoor&&time>injury.leaves){getUp(crowd,a);return}
   if(!f){a.v.set(0,0,0);return}
-  sinking(f,dt)
+  sinking(crowd,a,dt)
   // The ground has opened below somebody who lay still.
   if(a.airborne&&!f.ground)crowd.falls.wake(a)
   if(a.p.distanceToSquared(crowd.eye)<WATCHED**2)move(crowd,a,f,dt)
@@ -245,6 +251,8 @@ export function drip(crowd,a,dt){
 function getUp(crowd,a){
   const {injury}=a
   leave(crowd,a)
+  // From now on one of the people in the street.
+  a.tenant=null
   if(a.ragdoll){
     a.reactionPose=poseOf(a)
     crowd.falls.release(a)

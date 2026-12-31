@@ -16,7 +16,8 @@ export function resolveContact(crowd,hit,direction,power,weapon,variant){
   const limb=bodyPart==='arm'||bodyPart==='leg'||hit.spared
   const previous=a.injury
   if(!hit.stopped)bleed(crowd,a,hit,direction,power,weapon)
-  if(!limb||weapon==='impulse'||previous?.down){
+  // Whoever cannot walk any more does not survive another one, light as it is.
+  if(!limb||weapon==='impulse'||previous?.down||previous?.severity===3){
     return crowd.kill(a,direction,power,{weapon,variant,bodyPart,point:p.clone()})
   }
   // A light graze interrupts a stride. A hard hit, or another hit before

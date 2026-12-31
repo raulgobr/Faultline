@@ -2,6 +2,7 @@ import {vec,ID,H} from './common.js'
 import {pavement} from './crowd-routing.js'
 import {CENTRAL,NORTH,localGrid,northGrid} from './world.js'
 import {JOINTS,CHEST,SHOULDER,KNEE,HEAD} from './ragdoll.js'
+import {onSofa} from './tenants.js'
 
 // Everything that one falling body can touch: the ground below each joint, a
 // few solids nearby and the vehicles around it. Looking for solids costs a
@@ -144,7 +145,8 @@ export class Ground{
     const {p}=body,c=CHEST*3
     this.count=0
     this.meshes.length=0
-    if(this.person.tenant?.sofa)this.sofa(this.person.tenant)
+    const {tenant}=this.person
+    if(tenant&&onSofa(tenant))this.sofa(tenant)
     middle.x=(p[0]+p[3]+p[c])/3;middle.y=(p[1]+p[4]+p[c+1])/3;middle.z=(p[2]+p[5]+p[c+2])/3
     half.x=half.z=REACH;half.y=REACH
     // The first look has to know what broke off in this very tick. Later ones
@@ -183,7 +185,7 @@ export class Ground{
   }
   // For everybody else a sofa is one solid up to its arms. Whoever sat on it has
   // the cushion below them and the back behind them.
-  sofa({sofa:{p,s},seat,pose:{face:{x,z}}}){
+  sofa({sofa:{solid:{p,s}},seat,pose:{face:{x,z}}}){
     const y=seat.p.y,on=seat.on-.01,rear=s.z*.5-.09
     this.upright(p.x,y+on*.5,p.z,x,z,s.x*.5,on*.5,s.z*.5)
     this.upright(p.x-x*rear,y+.42,p.z-z*rear,x,z,s.x*.5,.42,.09)

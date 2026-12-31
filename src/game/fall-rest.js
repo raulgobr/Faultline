@@ -1,6 +1,7 @@
 import {vec} from './common.js'
 import {HIP,SHOULDER,CHEST,JOINTS} from './ragdoll.js'
 import {floorAt} from './fall-ground.js'
+import {onSofa} from './tenants.js'
 
 // Bodies at rest are not calculated. What carries them may go away all the
 // same: a storey breaks, a crater opens, a car drives off. So each of them has
@@ -20,6 +21,8 @@ class Rest{
     this.on=[false,false]
     this.car=null
     this.x=this.z=0
+    // On the sofa where they sat, see Ground.sofa().
+    this.sofa=false
   }
 }
 // The lowest point of the hips or of the chest.
@@ -43,12 +46,14 @@ export function remember(crowd,a){
   }
   rest.car=on&&car&&Math.hypot(car.p.x-a.p.x,car.p.z-a.p.z)<car.s.z*.5+.4?car:null
   if(rest.car){rest.x=car.p.x;rest.z=car.p.z}
+  rest.sofa=on&&!!a.tenant&&onSofa(a.tenant)
 }
 // Is what carried this body still there?
 export function holds(crowd,a){
   const {rest,body}=a.ragdoll
   if(!rest)return true
   if(rest.car)return Math.abs(rest.car.p.x-rest.x)+Math.abs(rest.car.p.z-rest.z)<.05
+  if(rest.sofa&&!(a.tenant&&onSofa(a.tenant)))return false
   let still=false
   for(let k=0;k<2;k++){
     const {x,y,z}=below(body,k),floor=floorAt(crowd,a.indoor,x,y+.1,z)
@@ -96,11 +101,12 @@ export function sink(crowd,a,limb,side){
   way.from.set(p)
   way.t=0
 }
-export function sinking(f,dt){
-  const way=f.sinking
+export function sinking(crowd,a,dt){
+  const f=a.ragdoll,way=f.sinking
   if(!way||way.t>=1)return
   way.t=Math.min(1,way.t+dt/SINKING)
   const {from,to}=way,{p}=f.body,k=way.t*way.t*(3-2*way.t)
   for(let i=0;i<p.length;i++)p[i]=from[i]+(to[i]-from[i])*k
   for(let n=0;n<3;n++)f.body.lengths()
+  if(way.t>=1)remember(crowd,a)
 }

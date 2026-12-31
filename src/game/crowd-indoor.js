@@ -26,7 +26,7 @@ export function support(crowd,a){
   const j=Math.floor((p.z-b.z+b.d*.5)/b.dz)
   if(i<0||j<0||i>=b.nx||j>=b.nz||!b.rows.length){
     a.indoor=null
-    crowd.indoors--
+    if(!a.dead)crowd.indoors--
     if(!a.dead)a.dest=crowd.nearest(p)
     return pavement(p.x,p.z,crowd.arena.craters)
   }
