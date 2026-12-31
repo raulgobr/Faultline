@@ -15,7 +15,9 @@ const lookNames={day:'Clear daylight',gold:'Golden hour',rain:'After rain',night
 // The second one stands across the street, south of the plaza. The corner on
 // the pavement has a view of it that no tree blocks.
 const north=[25.5,37.5,31.4],road=[0,0,40],crown=[28,100,-28]
-const south=[20,8,124.4],above=[17,16,124.4],wall={x:28,z:121.5},pavement={x:10.5,z:101.5}
+// Two places on the wall across the street, seen between a column and a brace of the
+// elevated railway.
+const south=[20,8,124.4],beside=[18.2,9,124.4],wall={x:28,z:121.5},pavement={x:10.5,z:101.5}
 
 // Playwright puts the names of the calls in front of its messages.
 const reason=error=>error.message.split('\n')[0].replace(/^(?:[\w.]+: )+/,'')
@@ -92,7 +94,7 @@ export class Session{
       ['chainsaw',()=>this.blade(7)],
       ['axe',()=>this.blade(8)],
       ['machine-gun',()=>this.ranged(5,south)],
-      ['cutter',()=>this.ranged(2,above)],
+      ['cutter',()=>this.ranged(2,beside)],
       ['street-collapse',()=>this.streetCollapse()],
       ['map',()=>this.map()],
       ['teleport',()=>this.teleport()],
