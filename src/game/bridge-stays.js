@@ -66,7 +66,7 @@ const radius=.12
 // constraint below. The cable can still slide over an edge or into a cut.
 function deckContact(bridge,a,b,fixed){
   if(Math.min(a.y,b.y)>2||Math.max(a.y,b.y)<-5)return
-  const axis=bridge.k===0?'z':'x'
+  const axis=bridge.k%2?'x':'z'
   const start=Math.min(a[axis],b[axis])-.3,end=Math.max(a[axis],b[axis])+.3
   for(const panel of bridge.deck){
     if(!panel.standing||panel.p[axis]+panel.s.z*.5<start||panel.p[axis]-panel.s.z*.5>end)continue
