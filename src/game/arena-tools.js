@@ -201,15 +201,17 @@ export function advanceShots(arena,dt){
     const surface=waterPoint(shot.p,dir,hit?.dist??reach)
     const contact=shot.kind==='impulse'&&arena.crowd?.personRay?.(shot.p,dir,hit?.dist??reach)
     const missile=shot.kind==='impulse'&&intercept(arena,shot.p,dir,hit?.dist??reach,dt)
+    // Upgrades make a bolt or a rock larger, see upgrades.js.
+    const grown=(shot.kind==='impulse'?arena.perks?.blast:arena.perks?.meteor)??1
     shot.life -= dt
-    if (missile) arena.blast(missile,IMPULSE_RADIUS,dir)
+    if (missile) arena.blast(missile,IMPULSE_RADIUS*grown,dir)
     else if (contact) {
       markStrike(arena,contact.p,{person:true})
       resolveContact(arena.crowd,contact,dir,9.5,'impulse')
       arena.emit('contact',contact.p)
-      arena.blast(contact.p,IMPULSE_RADIUS,dir)
+      arena.blast(contact.p,IMPULSE_RADIUS*grown,dir)
     } else if (surface) {
-      const r=shot.kind==='impulse'?5.4:shot.first?12:9
+      const r=(shot.kind==='impulse'?5.4:shot.first?12:9)*grown
       arena.emit('splash',surface,r)
       arena.shock(surface,r*.85,.45)
       bridgeBlast(arena,surface,r*.82)
@@ -217,7 +219,7 @@ export function advanceShots(arena,dt){
       arena.structures?.blast(surface,r*.82)
     } else if (hit) {
       if(shot.kind==='impulse'||shot.first)markStrike(arena,hit.p,hit.obj)
-      const radius = shot.kind==='impulse' ? IMPULSE_RADIUS : shot.first ? 17 : 13
+      const radius = (shot.kind==='impulse' ? IMPULSE_RADIUS : shot.first ? 17 : 13)*grown
       arena.blast(hit.p,radius,dir,hit,null,shot)
       if(shot.kind==='meteor'&&arena.craters&&hit.obj?.kind!=='bridge'&&onLand(hit.p.x,hit.p.z)){
         // A parked car or a loose fragment can be the first object

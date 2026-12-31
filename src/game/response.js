@@ -550,7 +550,7 @@ export class Response {
   step(dt){
     const t=this.arena.time
     this.hit=Math.max(0,this.hit-dt)
-    if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*dt)
+    if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*(this.arena.perks?.repair??1)*dt)
     this.updateLevel()
     this.recycle(t,dt)
     this.reviewParked(t)
