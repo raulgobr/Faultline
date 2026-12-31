@@ -27,7 +27,8 @@ export function loadArms(craft){
     [rack('Rockets',8,.36,1.7,2),gun('Nose gun',.115,.034)]
   craft.muzzleSpeed=jet?CANNON_SPEED:NOSE_SPEED
   craft.lock=null
-  craft.flares={ready:1,left:0,wait:0}
+  // `burst` are those that still follow, not a stock: the panel shows every `left`.
+  craft.flares={ready:1,burst:0,wait:0}
   craft.aiming={at:0,side:1,muzzle:vec()}
   if(!jet)craft.obj.mount=MOUNT
 }
@@ -172,11 +173,11 @@ export function workArms(arena,player,craft,controls,dt){
   flares.wait=Math.max(0,flares.wait-haste)
   flares.ready=1-flares.wait/FLARES.every
   if(craft.wings==='jet'&&controls.rise<0)dropFlares(arena,player,craft)
-  while(flares.left&&arena.time>=flares.next){
-    flares.left--
+  while(flares.burst&&arena.time>=flares.next){
+    flares.burst--
     flares.next+=.09
     from.set(0,-.6,2).applyQuaternion(craft.obj.q).add(craft.obj.p)
-    lightFlare(arena,from,craft.v,flares.left%2?1:-1)
+    lightFlare(arena,from,craft.v,flares.burst%2?1:-1)
   }
 }
 
@@ -187,7 +188,7 @@ export function dropFlares(arena,player,craft){
   if(flares.wait>0)return false
   flares.wait=FLARES.every
   flares.ready=0
-  flares.left=FLARES.burst
+  flares.burst=FLARES.burst
   flares.next=arena.time
   arena.emit('flares',craft.obj.p.clone(),1,null,craft.obj)
   let nearest=null,least=FLARES.range

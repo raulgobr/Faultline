@@ -390,6 +390,8 @@ h2 {
 #panel .guide h3 { margin: 0 0 .3rem }
 .power-guide { display: grid; grid-template-columns: repeat(auto-fit,minmax(17em,1fr)); gap: 2em }
 .guide li span + span { text-align: right }
+.guide li { gap: .6em }
+.guide kbd { white-space: nowrap }
 ul { padding: 0; list-style: none }
 .guide li {
   display: flex;
@@ -789,6 +791,9 @@ kbd + kbd { margin-left: .3em }
   .slot .key { display: none }
   .slot .icon { width: 54% }
   .guide .keys { display: none }
+  /* One table is left there. It fills all columns. */
+  .guide section { break-inside: auto }
+  .guide li { break-inside: avoid }
   #panel-body .guide + .tip { margin-top: .6rem; border-top: 0; padding: 0 }
 }
 @media (pointer:coarse) and (orientation:landscape), (pointer:coarse) and (min-width:721px) {

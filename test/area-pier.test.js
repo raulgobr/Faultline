@@ -292,9 +292,10 @@ test('in the real city a lost trestle throws the train off, and a stand comes do
   assert.deepEqual(up(stand,['deck4','deck5','roof4','roof5']),[false,false,false,false])
   assert.deepEqual(up(stand,['deck0','deck1','deck2','frame1','frame2']),[true,true,true,true,true])
   // They come down for all to see, and do not lie across the gap in one piece.
-  const drop=['deck4','deck5'].map(id=>{const m=stand.ids.get(id),w=m.wreck,at=w?m.c.clone().sub(w.com).applyQuaternion(w.q).add(w.p).y:0;return stand.p.y+m.c.y-at})
-  t.diagnostic(`the decks have come down by ${drop.map(v=>v.toFixed(1)).join(' and ')} m`)
-  assert.ok(drop.every(v=>v>1),'the stand looks as if nothing had happened')
+  const pieces=[...new Set([...a.active,...a.rubble,...a.structures.wrecks])].filter(o=>o.members?.some(m=>/^deck[45]/.test(m.id)))
+  const sum=f=>pieces.reduce((n,o)=>n+f(o),0),mean=sum(o=>o.mass*o.p.y)/sum(o=>o.mass)
+  t.diagnostic(`${pieces.length} pieces of the two decks, ${mean.toFixed(1)} m up on average`)
+  assert.ok(pieces.length>=2&&mean<4.5,'the stand looks as if nothing had happened')
 })
 
 test('a house in its way loses its front, slows the wheel and is not run over whole',t=>{

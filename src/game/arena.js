@@ -356,7 +356,7 @@ export class Arena {
     // A driver who runs into something is nobody's doing but that of whoever
     // left it there.
     const [fast,slow]=pace(a)>=pace(b)?[a,b]:[b,a]
-    if((fast.unpaid||!fast.active&&slow.unpaid)&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
+    if((fast.unpaid||!fast.active&&slow.unpaid||this.flood?.carries(fast))&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
       return blame(this,true,()=>this.resolve(a,b,hit))
     }
     if(a.active&&!a.body||b.active&&!b.body)return

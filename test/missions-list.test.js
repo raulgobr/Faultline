@@ -44,9 +44,9 @@ for(const mission of MISSIONS)test(`"${mission.title}" finds its targets and its
   assert.ok(mission.text.length<150&&mission.reward>0)
 })
 
-test('three buildings in one chain win the domino',()=>{
+test('a building that takes the next one along wins the domino',()=>{
   const {arena,player}=fullCity(),mission=missionOf('domino'),[goal]=mission.goals(mission.find(arena),arena,player)
-  arena.score.chain={id:++arena.score.sequence,buildings:3}
+  arena.score.chain={id:++arena.score.sequence,buildings:2}
   goal.look()
   assert.equal(goal.progress,1)
 })

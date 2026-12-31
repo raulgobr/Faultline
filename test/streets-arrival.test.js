@@ -20,6 +20,7 @@ function city(t,areas,x,z){
   const r=arena.response=new Response(arena,player)
   arena.trafficGrid.player=player
   for(const car of [...arena.cars])if(car.speed)arena.remove(car)
+  arena.trafficGrid.around.waiting.length=0
   arena.trafficGrid.inflow={next:Infinity,gates:[]}
   r.lastKnown.copy(player.eye)
   const step=()=>{

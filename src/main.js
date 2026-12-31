@@ -150,6 +150,7 @@ const pad=new Pad(input,{
   map:mapControls(map,steer),
   wheel:toolWheel(()=>player.weapon),
   seated:()=>!!player.craft,
+  winged:()=>!!player.craft?.wings,
   marked:()=>!!targets.lock
 })
 const rumble=new Rumble(pad,()=>ui.settings.vibration)
@@ -574,7 +575,7 @@ function overlay({arena,player,fx},view){
     melee:arena.melee,targetDistance:aim?.dist??Infinity,reach:tool.reach&&reachOf(arena,tool),
     target:label,cleanView:player.cleanView,hidden:player.vanished,arrival:player.arrival,response:arena.response,
     hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
-    locked:input.locked,firing:input.held('Fire')||input.held('Enter'),
+    locked:input.locked||input.padded,firing:input.held('Fire')||input.held('Enter'),
     craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip,
     rules:arena.rules?.print??'',label:inputLabel
   })

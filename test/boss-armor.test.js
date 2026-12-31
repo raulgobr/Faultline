@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bossRun,vec,dt} from './helpers/boss.js'
 import {ventAt,KNEE,TOUGH} from '../src/game/boss-armor.js'
+import {meetTrains} from '../src/game/boss-crush.js'
+import {createTrain} from '../src/game/train.js'
+import {RAIL} from '../src/game/viaduct-route.js'
 
 const ready=(t,more)=>{
   const run=bossRun(t,{x:0,z:0,...more})
@@ -95,4 +98,26 @@ test('machine gun and grenades of the player reach it through the usual ways',t=
   assert.ok(rounds>10,'rounds took '+rounds)
   assert.ok(bolts>rounds,'bolts took '+bolts)
   assert.ok(run.events.some(e=>e.name==='hit'),'nothing was paid')
+})
+
+test('a train that runs into its leg hurts it badly and leaves the rails',t=>{
+  const run=bossRun(t,{x:60,z:-40,areas:['rail']}),{arena,boss}=run
+  const line=arena.train=createTrain(arena,run.player),[rake]=line.rakes,[car]=rake.cars
+  // One leg stands between the rails.
+  run.ashore(-7,-20)
+  const {knee,ankle}=boss.model.legs.reduce((a,b)=>a.ground.x>b.ground.x?a:b),at=knee.clone().lerp(ankle,.4)
+  car.p.set(at.x,RAIL+1.7,at.z+3)
+  car.q.identity()
+  line.trains[0].v=rake.v=2
+  meetTrains(boss)
+  assert.equal(boss.hp,boss.maxHp,'a slow one did harm')
+  line.trains[0].v=rake.v=14
+  const before=arena.score.counts.train??0
+  arena.unpaid=true
+  meetTrains(boss)
+  arena.unpaid=false
+  assert.ok(boss.hp<boss.maxHp-250,'lost '+(boss.maxHp-boss.hp))
+  assert.ok(!car.rail,'it is still on the rails')
+  // The player did not derail it.
+  assert.equal(arena.score.counts.train??0,before)
 })
