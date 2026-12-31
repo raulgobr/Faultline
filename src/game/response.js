@@ -761,6 +761,11 @@ export class Response {
     }
     const j=this.parked.indexOf(u)
     if(j>=0)this.parked.splice(j,1)
+    // Its wheels may still be on the ramp of the craft that brought it.
+    for(const {rolling} of this.arena.landings??[]){
+      const k=rolling.indexOf(u)
+      if(k>=0)rolling.splice(k,1)
+    }
   }
   damage(u,p,amount,dir=UP,contactImpulse=null){
     if(u===this.player.craft?.obj)return strikeCraft(this.arena,this.player,u.submerged?Infinity:amount,p,dir)

@@ -76,6 +76,11 @@ export class Care{
   }
   get seated(){return this.aboard.length-(this.full&&this.rider?1:0)}
   get crowd(){return this.arena.crowd}
+  // Nobody sits in it: both are in the street, or do not come back.
+  get empty(){
+    const {phase,u}=this
+    return (phase===this.working||phase===this.boarding)&&!!u.crew?.every(a=>a.dead||a.cells.length>0)
+  }
 
   step(dt,t){
     const {u}=this
@@ -152,9 +157,11 @@ export class Care{
     if(u.speed>.3)this.began=t
     this.over=t>this.began+12||u.stopped&&!goOn(this.arena,u)
   }
-  // Shot to pieces, or left behind.
+  // Shot to pieces, left behind, or taken by somebody else.
   lost(){
     const {u,arena}=this
+    this.fear.copy(u.p)
+    this.sendAway()
     if(!(u.hp>0))for(const b of this.aboard)if(!b.dead){
       b.dead=true
       arena.score?.casualty?.(b)
@@ -470,6 +477,8 @@ export class Care{
     if(!b.dead&&b.cells.length)crowd.retreat(b,this.fear)
   }
   strand(){
+    // Half way through the doors, it comes down behind them.
+    if(this.job===this.fetch||this.job===this.load&&this.slide)this.place(this.slide=0)
     if(this.litter)this.medics.strays.push({litter:this.litter,rider:this.rider})
     this.litter=this.rider=null
   }
