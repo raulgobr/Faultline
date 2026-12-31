@@ -1,5 +1,6 @@
 import {clamp,vec,quat} from './common.js'
 import {WATER,onLand} from './world.js'
+import {gravity} from './gravity.js'
 import {displayed} from './motion.js'
 import {TAG} from './tracks.js'
 import {carrierOf,follow,normalOf,poseOn,stick} from './charges-hold.js'
@@ -18,7 +19,6 @@ export const SLOT=9
 export const LIMIT=6
 const REACH=4.5                 // metres of an arm and a step
 const SPEED=14.5,LOFT=2.2       // of a throw, metres a second. It gets 27 m at best
-const GRAVITY=9.81
 const GAP=.35                   // seconds between two of a sequence
 const BEEP=.17                  // seconds that a charge beeps before it goes off
 const PINCH=.19                 // metres beside a charge at which a click still takes it
@@ -159,7 +159,7 @@ export class Charges{
   }
   fly(c,i){
     const {arena}=this,dt=1/60
-    c.v.y-=GRAVITY*dt
+    c.v.y-=gravity*dt
     const reach=c.v.length()*dt
     dir.copy(c.v).normalize()
     const hit=arena.physics.ray(c.p,dir,reach+.04,null,true)

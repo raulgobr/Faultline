@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {A,B,LB,RB,RT,BACK,START,DOWN,RIGHT} from '../src/game/gamepad.js'
+import {A,B,LB,RB,RT,BACK,START,DOWN,RIGHT,Pad} from '../src/game/gamepad.js'
 import {page,standardPad} from './helpers/pad.js'
 
 test('In a menu stick and cross go from button to button, and repeat when held',t=>{
@@ -90,6 +90,12 @@ test('Another window has the focus: the pad plays there',t=>{
   focus(true)
   pads[0].set(RT);play()
   assert.ok(input.held('Fire'))
+})
+
+test('A pad that was touched while the page was still loading is found without its event',t=>{
+  const {input,pads}=page(t)
+  assert.ok(new Pad(input,{where:()=>''},()=>pads).plugged)
+  assert.ok(!new Pad(input,{where:()=>''},()=>[null,null]).plugged)
 })
 
 test('A second pad takes over with the press of a button',t=>{

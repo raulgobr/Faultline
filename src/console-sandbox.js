@@ -8,6 +8,7 @@ const TOGGLES=[['invulnerable','Nothing hurts you or your vehicle'],['endless','
 const EVENTS=[['quake','Earthquake'],['tornado','Tornado'],['flood','Flood wave']]
 // The flood has a system of its own and also comes without the others.
 const isReady=({disasters,flood},kind)=>!flood?.active&&(disasters?.start?!disasters.active:kind==='flood'&&!!flood?.start)
+const isAway=boss=>!!boss?.summon&&(boss.state??'away')==='away'
 const strike=({disasters,flood},kind)=>disasters?.start?disasters.start(kind):flood.start()
 // The letters are the order of the key G.
 const nameOf=look=>look.name.replace(/^\w · /,'')
@@ -33,15 +34,15 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
       <h3>Light and weather</h3>
       ${switchOf('look','Now',looks.map(look=>[look.id,nameOf(look)]),ui?.settings?.look)}
       <h3>Let it happen</h3>
-      <div class="tab-row tab-events">
+      <div class="tab-grid">
         ${EVENTS.map(([kind,title])=>buttonOf(kind,title,isReady(arena,kind))).join('')}
-        ${buttonOf('goliath','Summon Goliath',boss?.summon)}</div>
+        ${buttonOf('goliath','Summon Goliath',isAway(boss))}</div>
       <h3>Start over</h3>
-      <div class="tab-row tab-events">
+      <div class="tab-grid">
         ${buttonOf('repair','Repair the city',restart,' primary')}
         ${buttonOf('normal','Back to normal',changed)}</div>
-      <p class="tab-note">These switches hold for the next city too. ${arena.missions?.run?'The mission that is running brings its own stars. ':''}Changes that
-        make it easier rule out medals and records.</p>`
+      <p class="tab-note">These switches hold for the next city too. ${arena.missions?.run?'The mission that is running brings its own stars. ':''}In a changed
+        city no new record counts, and a mission that became easier gives no medal.</p>`
     const node=id=>root.querySelector(`[data-id="${id}"]`)
     const turn=(name,value)=>{
       rules.set(name,value)

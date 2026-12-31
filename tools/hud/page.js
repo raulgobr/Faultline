@@ -14,6 +14,7 @@ import {Player} from '../../src/game/player.js'
 import {Career} from '../../src/game/career.js'
 import {sampleTab} from '../../src/console.js'
 import {missionsTab} from '../../src/console-missions.js'
+import {Choices,createRules} from '../../src/game/rules.js'
 
 const nothing=()=>{}
 // The bar has to hold ten tools, also in a checkout that has only nine.
@@ -202,6 +203,8 @@ const missions=missionsTab.render
 async function pagesOf(name){
   await city()
   const title=name.endsWith('-title')
+  arena.rules??=createRules(arena,chart.player,new Choices(null))
+  arena.disasters??={start:nothing}
   await menu(title?'menu':'pause')
   missionsTab.render=name.startsWith('console-')?missions:sampleTab.render
   // Cards of every kind: bought, switched off, complete, and too expensive.

@@ -79,8 +79,9 @@ export class Streets extends Share{
     flow.most+=Math.round(this.usual*Math.max(0,share-1))-(this.room??0)
     this.room=Math.round(this.usual*Math.max(0,share-1))
   }
-  placeOf({axis,sign,street,bridge,speed,p,q,s,turn,span}){
-    return turn?.committed||span?null:{axis,sign,street,bridge,speed,x:p.x,z:p.z,floor:p.y-s.y*.5,q:q.clone()}
+  // Not in a turn and not on a bridge, where the lanes swing out.
+  placeOf({axis,sign,street,bridge,speed,p,q,s,turn,span,ramp,deck}){
+    return turn?.committed||span||ramp||deck?null:{axis,sign,street,bridge,speed,x:p.x,z:p.z,floor:p.y-s.y*.5,q:q.clone()}
   }
   // First where somebody drove before, then somewhere in a block that has drivers.
   enter(){
@@ -98,12 +99,11 @@ export class Streets extends Share{
     return false
   }
   put(place,along,gap){
-    const {arena}=this,{axis,sign,street,floor}=place
+    const {arena}=this,{axis,sign,street,floor}=place,x=axis?along*sign:place.x,z=axis?place.z:along*sign
+    if(Math.abs(along-Math.round(along/PITCH)*PITCH)<STOP+HALF||this.taken(street,sign,along,HALF+gap)||!this.clear(x,z,axis,floor))return false
     const flow=arena.trafficGrid?.inflow,serial=flow?flow.serial++:arena.cars.length+2000
-    const car=streetCar(serial,place.speed,this.random),half=car.s.z*.5
-    if(Math.abs(along-Math.round(along/PITCH)*PITCH)<STOP+half||this.taken(street,sign,along,half+gap))return false
-    car.p.set(axis?along*sign:place.x,floor+car.s.y*.5,axis?place.z:along*sign)
-    if(!this.clear(car,axis,half,floor))return false
+    const car=streetCar(serial,place.speed,this.random)
+    car.p.set(x,floor+car.s.y*.5,z)
     Object.assign(car,{axis,sign,street,bridge:place.bridge,q:place.q.clone(),along,velocity:Math.min(place.speed,4)})
     arena.cars.push(car)
     arena.objects.push(car)
@@ -119,12 +119,12 @@ export class Streets extends Share{
     return false
   }
   // Nothing lies on the road, nobody stands on it, and the road is still there.
-  clear(car,axis,half,floor){
-    const {arena,player}=this,{p}=car
-    if(player?.eye&&Math.hypot(player.eye.x-p.x,player.eye.z-p.z)<BESIDE)return false
+  clear(x,z,axis,floor){
+    const {arena,player}=this
+    if(player?.eye&&Math.hypot(player.eye.x-x,player.eye.z-z)<BESIDE)return false
     for(let i=-1;i<2;i++){
-      const off=i*half*.85
-      spot.set(p.x+(axis?off:0),floor+2.6,p.z+(axis?0:off))
+      const off=i*HALF*.85
+      spot.set(x+(axis?off:0),floor+2.6,z+(axis?0:off))
       const hit=arena.physics.ray(spot,down,3.4,null,true)
       if(!hit||Math.abs(hit.p.y-floor)>LEVEL||hit.obj?.vehicle)return false
       at.copy(spot).setY(floor)
@@ -148,12 +148,14 @@ export class Folk extends Share{
     const {crowd}=this.arena,i=crowd.people.indexOf(a)
     if(i>=0)crowd.remove(i)
   }
-  // In an empty city nobody comes out of the buildings or cars either.
+  // In an empty city nobody comes out of the buildings or cars either, and nobody
+  // stands at the windows.
   limit(share){
     const {crowd}=this.arena,room=Math.round(this.usual*Math.max(0,share-1))
     crowd.maxPeople+=room-(this.room??0)
     this.room=room
     crowd.evacuationLimit=share?crowd.maxPeople-RESERVE:-Infinity
+    crowd.occupants.vacant=!share
   }
   placeOf({p,from,dest}){return from&&dest?{p:p.clone(),from,dest}:null}
   enter(){
