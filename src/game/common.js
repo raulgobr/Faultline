@@ -22,7 +22,8 @@ export const TOOLS = [
   {name:'Katana',icon:'katana',color:0x9de7ef,reach:2.25,cooldown:.51,detail:'Slash sideways. Hold to alternate cuts from the right and left.'},
   {name:'Chainsaw',icon:'chainsaw',color:0xffb64a,reach:1.8,cooldown:.12,detail:'Hold to rev the chain and push the bar into contact.'},
   {name:'Axe',icon:'axe',color:0xff895d,reach:2,cooldown:.93,detail:'Bring the axe down in a heavy overhead strike.'},
-  {name:'Pump shotgun',icon:'shotgun',color:0xffa24d,cooldown:.85,detail:'Nine heavy pellets per shell. The closer the target, the worse the damage.'}
+  {name:'Pump shotgun',icon:'shotgun',color:0xffa24d,cooldown:.85,detail:'Nine heavy pellets per shell. The closer the target, the worse the damage.'},
+  {name:'Demolition charges',icon:'charges',color:0xff5b45,cooldown:.2,detail:'Click to stick a charge on a column. Y sets them off in order, hold Y for all at once.'}
 ]
 // A facade panel notes in `glassEdge` which of its edges was torn, 1 to 4, or
 // that only its windows are shot out.

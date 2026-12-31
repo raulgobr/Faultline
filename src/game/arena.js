@@ -286,6 +286,8 @@ export class Arena {
     obj.pile=null
     this.active.add(obj)
     if(obj.station)loosen(this,obj)
+    // A hydrant or a street cabinet comes off its pipe or its cable.
+    obj.uprooted?.(obj)
   }
 
   remove(obj) {
@@ -490,7 +492,7 @@ export class Arena {
     this.rebuild()
     this.indoors?.step(dt)
     if (this.held) this.hold(origin,dir,dt,1/rate)
-    updateSignals(this.lamps,this.time)
+    updateSignals(this.lamps,this.time,this.power)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null

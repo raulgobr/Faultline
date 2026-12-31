@@ -50,7 +50,7 @@ function lay(arena,u,craft,dt){
 
 // `controls.fire` main gun, `controls.second` machine gun beside it.
 export function workGuns(arena,player,craft,controls,dt){
-  const u=craft.obj,gun=guns[u.kind],state=craft.gun
+  const u=craft.obj,gun=guns[u.kind],state=craft.gun,quick=arena.perks?.cooldown??1
   u.fired=Math.max(0,u.fired-dt*(gun.shell?2.2:9))
   state.wait=Math.max(0,state.wait-dt)
   state.pause=Math.max(0,state.pause-dt)
@@ -58,24 +58,24 @@ export function workGuns(arena,player,craft,controls,dt){
   craft.muzzleSpeed=controls.second&&!controls.fire&&gun.shell?COAX.speed:gun.speed
   const off=lay(arena,u,craft,dt)
   state.off=off
-  state.ready=gun.shell?1-state.wait/gun.reload:1-state.wait/gun.cool
+  state.ready=1-state.wait/((gun.shell?gun.reload:gun.cool)*quick)
   state.asked=controls.fire?PATIENCE:Math.max(0,(state.asked??0)-dt)
   const aligned=off<ALIGNED||state.limited&&off<.9
   if(state.asked>0&&!state.wait&&aligned){
     if(!controls.fire)state.asked=0
-    fire(arena,player,craft,gun)
+    fire(arena,player,craft,gun,quick)
   }
   if(!controls.fire&&!gun.shell)state.rounds=0
   if(controls.second&&gun.shell&&!state.pause)coax(arena,u,state)
 }
 
-function fire(arena,player,craft,gun){
+function fire(arena,player,craft,gun,quick){
   const u=craft.obj,state=craft.gun
   const dir=(state.limited?barrel:wanted).clone()
-  if(gun.shell)state.wait=gun.reload
+  if(gun.shell)state.wait=gun.reload*quick
   else{
     state.wait=gun.reload
-    if(++state.rounds>=gun.burst){state.rounds=0;state.wait=gun.cool}
+    if(++state.rounds>=gun.burst){state.rounds=0;state.wait=gun.cool*quick}
   }
   u.fired=1
   const from=clearMuzzle(arena,u,dir)
