@@ -1,10 +1,10 @@
 import {vec,quat,clamp} from '../common.js'
+import {gravity} from '../gravity.js'
 
 // The motion of a big wheel that has come off its axle, as one rigid body: a
 // hoop with two rims. It drops, rolls, rocks from one rim to the other, turns
 // towards the side it leans to, and falls over like a coin. Nothing in here
 // knows about the city. Metres, seconds and tonnes, so energy is in kJ.
-const G=9.81
 // Moments of inertia in units of mass times radius squared. Most of the mass
 // is in the rims, so both are close to those of a hoop (1 and 1/2).
 const AXLE=.8,ACROSS=.42
@@ -79,7 +79,7 @@ export class Roll{
     this.pose()
   }
   drop(dt,ground){
-    this.fall+=G*dt
+    this.fall+=gravity*dt
     this.p.y-=this.fall*dt
     this.angle+=this.spinning*dt
     this.lean+=this.rate*dt
@@ -114,7 +114,7 @@ export class Roll{
     const {radius:r,half:b,speed}=this,a=Math.abs(this.lean),side=Math.sign(this.lean)||Math.sign(this.rate)||1
     const inertia=r*r*(1+ACROSS)+b*b,rolls=speed/r
     // Up to the critical angle its weight brings it back onto both rims.
-    let pull=G*(r*Math.sin(a)-b*Math.cos(a))/inertia
+    let pull=gravity*(r*Math.sin(a)-b*Math.cos(a))/inertia
     if(this.phase==='topple')pull-=2.4*rolls*rolls*Math.sin(a)
     else if(speed<SLOW)pull+=.075*(1-speed/SLOW)+.012
     // While it has way on it, a knock makes it stagger but not fall.
