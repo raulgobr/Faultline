@@ -120,6 +120,9 @@ export class BlockMap{
   // Ground colours never change, so they are painted first and buildings can be
   // erased over them. Then the region goes into the map strip by strip.
   *raise({rect,lands,parts,trees,towers}){
+    // A restart may interrupt this shore at any yield. Remember the area
+    // before the first write so flood() can erase a partial map too.
+    this.land.push(rect)
     const slab=paintWord(0x686663,SURFACE.PAVING,.75)
     for(const l of lands){
       const r=this.rect((l.left+l.right)/2,(l.top+l.bottom)/2,(l.right-l.left)/2,(l.bottom-l.top)/2)
@@ -135,7 +138,6 @@ export class BlockMap{
       this.towers.push(entry)
       yield
     }
-    this.land.push(rect)
     for(let z0=rect.z0;z0<rect.z1;z0+=STRIP){
       const strip={x0:rect.x0,z0,x1:rect.x1,z1:Math.min(rect.z1,z0+STRIP)}
       this.clear(strip)

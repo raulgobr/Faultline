@@ -123,7 +123,8 @@ export function openPage(t,{coarse=false,width=1879,height=922}={}){
   for(const node of page.querySelectorAll('[id]'))byId.set(node.id,node)
   page.body=page.querySelector('body')
   page.documentElement=page.querySelector('html')
-  page.getElementById=id=>byId.get(id)??null
+  // Controls inside a dialog are created each time it opens.
+  page.getElementById=id=>byId.get(id)??page.querySelector('#'+id)
   page.createElement=tag=>new Node(tag)
   const listener={addEventListener(){},removeEventListener(){}}
   const matchMedia=query=>({matches:/coarse/.test(query)?coarse:false,...listener})

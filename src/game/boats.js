@@ -44,15 +44,17 @@ export const vessels=[...courses,...berths,...outerCourses]
 // down evenly and slides sideways to the wall at the end. Returns whether it has
 // arrived. out[4] and out[5] are the direction of the bow.
 export function berthAt(b,clock,out,k=0){
-  const s=Math.min(1,clock/b.time),way=1-(1-s)**2,run=b.x-b.from
-  const t=Math.min(1,Math.max(0,(way-.42)/.58)),slide=t*t*(3-2*t),turn=6*t*(1-t)/.58*(b.z-b.lane)
+  const along=k+(b.alongZ?1:0),across=k+(b.alongZ?0:1)
+  const run=(b.alongZ?b.z:b.x)-b.from,offset=(b.alongZ?b.x:b.z)-b.lane
+  const s=Math.min(1,clock/b.time),way=1-(1-s)**2
+  const t=Math.min(1,Math.max(0,(way-.42)/.58)),slide=t*t*(3-2*t),turn=6*t*(1-t)/.58*offset
   const pace=2*(1-s)/b.time
-  out[k]=b.from+run*way
-  out[k+1]=b.lane+(b.z-b.lane)*slide
-  out[k+2]=run*pace
-  out[k+3]=turn*pace
-  out[k+4]=run
-  out[k+5]=turn
+  out[along]=b.from+run*way
+  out[across]=b.lane+offset*slide
+  out[along+2]=run*pace
+  out[across+2]=turn*pace
+  out[along+4]=run
+  out[across+4]=turn
   return s===1
 }
 // The whole fleet while nothing has disturbed it.

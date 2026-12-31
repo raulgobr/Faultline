@@ -64,7 +64,7 @@ test('no mark while the player has something else to do',()=>{
     ['a shot',s=>s.lessons.heard('shoot'),()=>{},8],
     ['a collapse',s=>{s.arena.falling.push({});s.arena.unsettled=s.arena.time+2},s=>{s.arena.falling.length=0},10],
     ['slow motion',s=>{s.player.slow=true},s=>{s.player.slow=false},0],
-    ['the lock',s=>{s.player.seek={}},s=>{s.player.seek=null},0],
+    ['a nearby vehicle prompt',s=>{s.player.seek={at:1,found:{obj:s.u}}},s=>{s.player.seek={at:1.5,found:null}},0],
     ['the cutter',s=>{s.arena.beam={}},s=>{s.arena.beam=null},0],
     ['a grab',s=>{s.arena.held={}},s=>{s.arena.held=null},0],
     ['a mission',s=>{s.arena.missions.run={}},s=>{s.arena.missions.run=null},0],

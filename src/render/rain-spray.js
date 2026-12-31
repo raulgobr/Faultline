@@ -72,12 +72,12 @@ export class Spray{
   // second. In between only places in the list are remembered, never the cars:
   // nothing here may keep a finished game alive. A place that has got another car
   // meanwhile does no harm, for each one is checked again.
-  gather({arena,eye}){
+  gather({arena,eye,cut}){
     const {cars=NONE,time=0}=arena,units=arena.response?.units??NONE
-    if(!(Math.abs(time-this.looked)<PAUSE))this.scan(cars,time,eye)
+    if(cut||time<this.looked||time-this.looked>=PAUSE)this.scan(cars,time,eye)
     this.count=0
-    for(let i=0;i<this.nearby;i++)this.look(cars[this.near[i]],eye)
-    for(let i=0;i<units.length;i++)this.look(units[i],eye)
+    for(let i=0;i<this.nearby&&this.count<CARS;i++)this.look(cars[this.near[i]],eye)
+    for(let i=0;i<units.length&&this.count<CARS;i++)this.look(units[i],eye)
   }
   scan(cars,time,eye){
     this.looked=time
@@ -85,12 +85,14 @@ export class Spray{
     for(let i=0;i<cars.length&&this.nearby<NEAR;i++)if(within(cars[i].p,eye,REACH+DRIVE))this.near[this.nearby++]=i
   }
   look(o,eye){
-    if(!o||this.count>=CARS||!o.vehicle&&!o.military||!o.q||!o.s||AIRBORNE.has(o.kind)||!within(o.p,eye,REACH)||o.p.y<-1)return
+    // Test speed first. A car waiting for the lights costs little and can still
+    // throw up water the moment it starts, even between two scans.
+    if(!o)return
     const speed=o.active&&o.beforeV?Math.hypot(o.beforeV.x,o.beforeV.z):Math.abs(o.velocity||(o.military?o.speed:0)||0)
-    if(speed>SLOW)this.add(o,speed)
+    if(speed>SLOW&&(o.vehicle||o.military)&&o.q&&o.s&&!AIRBORNE.has(o.kind)&&within(o.p,eye,REACH)&&o.p.y>=-1)this.add(o,speed)
   }
   add(o,speed){
-    const {p,q,s}=o,k=this.count++*4,x=-2*(q.x*q.z+q.w*q.y),z=2*(q.x*q.x+q.y*q.y)-1,flat=Math.hypot(x,z)||1
+    const {p,q,s}=o,k=this.count++*4,x=-2*(q.x*q.z+q.w*q.y),z=2*(q.x*q.x+q.y*q.y)-1,flat=Math.sqrt(x*x+z*z)||1
     this.cars[k]=p.x;this.cars[k+1]=p.y-s.y*.5;this.cars[k+2]=p.z;this.cars[k+3]=speed
     this.ways[k]=x/flat;this.ways[k+1]=z/flat;this.ways[k+2]=s.z*.5;this.ways[k+3]=s.x*.5
   }

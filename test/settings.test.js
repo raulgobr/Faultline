@@ -4,11 +4,21 @@ import {defaults,ranges,restore} from '../src/game/settings.js'
 import {renderSize} from '../src/game/viewport.js'
 
 test('Settings survive a reload and damaged records fall back to defaults',()=>{
-  const chosen={look:'rain',volume:.25,music:.8,sensitivity:1.4,quality:'medium',scale:.75,sharpen:false,fov:88,muted:true,fps:false,targets:false,vibration:false}
+  const chosen={difficulty:'hard',look:'rain',volume:.25,music:.8,sensitivity:1.4,quality:'medium',scale:.75,sharpen:false,fov:88,muted:true,fps:false,targets:false,vibration:false}
   assert.deepEqual(restore(JSON.parse(JSON.stringify(chosen))),chosen)
   for(const bad of [null,undefined,7,'x',[]])assert.deepEqual(restore(bad),defaults)
   const odd=restore({look:'fog',volume:'loud',sensitivity:900,fov:NaN,quality:'ultra',scale:-2,shake:true,sharpen:1})
   assert.deepEqual(odd,{...defaults,sensitivity:ranges.sensitivity[1],scale:ranges.scale[0]})
+})
+
+test('Old saves and invalid difficulty names select Easy without changing other preferences',()=>{
+  assert.equal(defaults.difficulty,'easy')
+  const previous={quality:'medium',sensitivity:1.8,fps:false}
+  assert.deepEqual(restore(previous),{...defaults,...previous})
+  for(const difficulty of ['easy','medium','hard'])assert.equal(restore({...previous,difficulty}).difficulty,difficulty)
+  for(const difficulty of ['extreme','constructor','__proto__',null,2]){
+    assert.deepEqual(restore({...previous,difficulty}),{...defaults,...previous})
+  }
 })
 
 test('The former switch for automatic detail becomes the Auto quality',()=>{

@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {seeded,vec,H} from '../src/game/common.js'
+import {seeded,vec,part,MAT,H} from '../src/game/common.js'
 import {district,makeTower} from '../src/game/district.js'
+import {EAST} from '../src/game/world.js'
 import {BlockMap,MAP,SURFACE} from '../src/render/block-map.js'
 import {hash12,wallOf} from '../src/render/block-walls.js'
 import {LightSchedule,GRID,layerHeight,layerAt} from '../src/render/city-light-schedule.js'
@@ -221,6 +222,25 @@ function rig(quality=2){
   }
   return {gl,light,step,settle}
 }
+test('closing a city drops the towers, spans and unfinished shores but can still erase their map',()=>{
+  const {light,step}=rig(0),{map}=light
+  const deck=Object.assign(part(0,0,-300,8,.2,16,0,MAT.ROAD),{standing:true})
+  const run=arena([block()],{bridges:[{units:[deck],deck:[deck],revision:0}]})
+  run.city.areas=[{land:EAST}]
+  run.city.fixed.push(part(600,0,0,8,.2,16,0,MAT.ROAD))
+  step(run)
+  assert.ok(map.towers.length&&map.spans.length&&map.growing)
+  assert.equal(kindAt(map,0,-300),SURFACE.DECK)
+  map.rising[0].next() // Stop after the first write to the far shore.
+  const far=texel(600,0)
+  assert.notEqual(map.street[far]>>>24,SURFACE.WATER)
+  light.release()
+  assert.ok(!map.city&&!map.towers.length&&!map.spans.length&&!map.growing)
+  step(arena([]))
+  assert.equal(kindAt(map,0,-300),SURFACE.WATER)
+  assert.equal(map.street[far]>>>24,SURFACE.WATER)
+  assert.equal(heightAt(map,28,28),0)
+})
 test('a settled city draws nothing, and damage wakes the light for a few seconds',()=>{
   const b=block(),run=arena([b]),{gl,step,settle}=rig()
   assert.ok(step(run)>40,'the first picture already has settled light')

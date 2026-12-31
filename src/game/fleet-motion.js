@@ -138,7 +138,8 @@ function blocked(arena,boat){
 function tied(boat,dt){
   const {push,drift}=boat
   push.addScaledVector(drift,-dt*.5)
-  drift.z=Math.max(-.2,drift.z)
+  if(boat.course.alongZ)drift.x=Math.max(-.2,drift.x)
+  else drift.z=Math.max(-.2,drift.z)
 }
 function sail(arena,boat,dt){
   if(boat.moored){

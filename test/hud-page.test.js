@@ -13,7 +13,7 @@ import {nearest,drive} from '../src/game/pilot.js'
 import {Guide} from '../src/guide.js'
 import {vec,rot} from '../src/game/common.js'
 import {berths,QUAY} from '../src/game/vessels.js'
-import {stands} from '../src/game/army-post.js'
+import {quarterAt} from '../src/game/navigation.js'
 import {CENTRAL,NORTH,landAt} from '../src/game/world.js'
 
 // The real page with the real HUD code. `play` shows one frame of a run.
@@ -221,12 +221,13 @@ test('every tool has its slot, and the page tells the new keys and its version',
   page.querySelectorAll('[data-command="controls"]')[0].click()
   const help=$('panel-body').textContent
   for(const text of [/Mask on \/ off\s*N/,/Get in \/ out\s*Z/,/Full speed\s*Shift/,/Handbrake \/ ship's horn\s*Space/,
-    /Tanks\s*Plaza beside the start/,/Ships\s*South quay/,/Cars\s*Any street/,/Way in\s*Doors, broken windows/,/Way to the roof\s*Up the stairs/])assert.match(help,text)
+    /Tanks\s*Fort Calder/,/Helicopters\s*Fort Calder/,/Jets\s*Fort Calder/,/Freighter and motorboat\s*South quay/,/Armed cutter\s*Fort Calder/,
+    /Cars\s*Any street/,/Way in\s*Doors, broken windows/,/Way to the roof\s*Up the stairs/])assert.match(help,text)
   const news=page.querySelector('.fresh').textContent.replace(/\s+/g,' ')
   for(const text of ['O Missions','I Upgrades','U Disasters','0 Demolition charges','Z Fly'])assert.ok(news.includes(text),text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
-  assert.equal(version,'0.11.1')
+  assert.equal(version,'0.12.0')
   assert.ok(lock.version===version&&lock.packages[''].version===version)
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
 })
@@ -338,12 +339,17 @@ test('the text of the meteor mark makes room for prompts and panels, its ring st
   assert.ok(label.style.visibility!=='hidden'&&read===before)
 })
 
-test('tanks, ships and petrol stations are where the help page sends the player',()=>{
-  const arena=new Arena('free'),start=new Player().eye
-  const tanks=stands.filter(s=>s.kind==='tank')
-  assert.equal(tanks.filter(s=>Math.hypot(s.x-start.x,s.z-start.z)<45).length,2)
-  assert.equal(tanks.filter(s=>landAt(s.x,s.z)===NORTH).length,1)
-  assert.ok(berths.length===3&&berths.every(b=>landAt(b.x,b.z-14)===CENTRAL&&b.z>QUAY))
+test('tanks, ships and petrol stations are where the help page sends the player',t=>{
+  const arena=new Arena('free',()=>{},false,{areas:['fort']})
+  t.after(()=>arena.dispose())
+  const tanks=arena.city.parked.filter(s=>s.kind==='tank')
+  assert.equal(tanks.length,7)
+  assert.ok(tanks.every(s=>quarterAt(s.x,s.z)?.id==='fort'))
+  assert.equal(berths.length,3)
+  for(const b of berths){
+    if(b.kind==='cutter')assert.equal(quarterAt(b.x-10,b.z)?.id,'fort')
+    else assert.ok(landAt(b.x,b.z-14)===CENTRAL&&b.z>QUAY)
+  }
   assert.equal(arena.petrol.filter(s=>landAt(s.p.x,s.p.z)===CENTRAL).length,2)
   assert.equal(arena.petrol.filter(s=>landAt(s.p.x,s.p.z)===NORTH).length,1)
 })

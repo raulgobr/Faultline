@@ -11,7 +11,7 @@ import {CityMap} from './map.js'
 import {beat,createRun,settle,rehearse,loadWork,cityWork} from './startup.js'
 import {Progress,mark,turn} from './game/progress.js'
 import {NextRun} from './game/next-run.js'
-import {Targets} from './game/targets.js'
+import {Targets,huntedByEnemies} from './game/targets.js'
 import {Input} from './game/input.js'
 import {Pad,inputLabel} from './game/gamepad.js'
 import {Rumble} from './game/pad-rumble.js'
@@ -80,6 +80,7 @@ const ui=createUI({
   start, pause, resume, menu, page:openPage, restart:()=>start(mode),
   change(settings){
     audio.configure(settings)
+    if(arena)arena.difficulty=settings.difficulty
     budget.cut()
     retune()
   },
@@ -384,6 +385,7 @@ function begin(made){
   run.live=true
   faults.reset()
   arena.score.mode=mode
+  arena.difficulty=ui.settings.difficulty
   arena.career=career
   arena.perks?.refresh()
   stats.bind(arena.score)
@@ -554,7 +556,7 @@ function measure(view,age){
 const toward=vec()
 function overlay({arena,player,fx},view){
   const marks=collectMarks(arena),enemies=ui.settings.targets
-  targetCanvas.hidden=player.cleanView||!marks.length&&!(enemies&&arena.response.level)
+  targetCanvas.hidden=player.cleanView||!marks.length&&!(enemies&&huntedByEnemies(arena))
   if(!targetCanvas.hidden)targets.draw(arena,view,player,marks,enemies)
   const tool=TOOLS[player.weapon]
   const solid=arena.held||player.cleanView?null:player.craft?player.craft.aim:arena.physics.ray(player.eye,player.dir,175,null,true)

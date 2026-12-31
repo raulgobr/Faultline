@@ -342,7 +342,8 @@ function retry(arena,o){
   if(!o.cargo.length||futile(arena,o))return false
   const {fx,fz}=bow(o),best=another(arena,o,o.p,Math.atan2(fz,fx))
   if(!best)return false
-  for(const u of o.cargo){u.tries=0;u.leaving=null}
+  // A diversion cannot cancel a unit's recall on a difficulty change.
+  for(const u of o.cargo){u.tries=0;u.leaving=u.recalled||null}
   o.slip=best.slip
   o.drift.set(0,0,0)
   follow(o,come,best.course)

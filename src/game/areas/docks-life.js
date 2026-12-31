@@ -85,5 +85,4 @@ export function fillDocks(kit){
   shipyard(kit)
   forecourt(kit)
   kit.vehicle('patrol',customs.x-22,customs.z-14.6,Math.PI/2)
-  kit.vehicle('truck',-690,140,0)
 }

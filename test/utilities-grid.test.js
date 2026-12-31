@@ -9,7 +9,7 @@ import {TrafficGrid} from '../src/game/traffic.js'
 import {MAT,PITCH,ID,vec} from '../src/game/common.js'
 import {Arena} from '../src/game/arena.js'
 import {Physics} from '../src/game/physics.js'
-import {createSystems,hearSystems} from '../src/game/systems.js'
+import {createSystems,hearSystems,closeSystems} from '../src/game/systems.js'
 
 function scene(city={}){
   const events=[],arena={time:0,objects:city.props??[],city:{props:[],towers:[],structures:[],...city},trafficGrid:new TrafficGrid(),
@@ -17,6 +17,17 @@ function scene(city={}){
   return {arena,events,power:arena.power=createPower(arena),count:kind=>events.filter(e=>e.kind===kind).length}
 }
 const empty=()=>{const city={props:[],fixed:[],towers:[],structures:[]};substations(city);return city}
+
+test('cabinets, transformers and traffic lights let go of the grid at the end of a run',()=>{
+  const city=empty(),cabinet={kind:'cabinet',p:vec(2,0,3)}
+  city.props.push(cabinet)
+  const {arena,power}=scene(city),devices=[cabinet,...city.substations.flatMap(yard=>yard.units)]
+  arena.systems=[power]
+  assert.ok(devices.every(o=>typeof o.uprooted==='function')&&arena.trafficGrid.power===power)
+  closeSystems(arena)
+  assert.ok(devices.every(o=>!o.uprooted)&&!arena.trafficGrid.power)
+  assert.ok(!power.arena&&!power.sources.length&&!power.cables.length)
+})
 
 test('three substations stand on free ground, and only in the city with its new districts',()=>{
   const old=district(),city=empty()

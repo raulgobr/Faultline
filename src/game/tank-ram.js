@@ -208,7 +208,6 @@ const bow={dir,side,half:0,speed:0,stuck:false}
 function clearStreet(arena,u,reach,half,step,stuck){
   const {scene,targets}=arena.physics
   owners=targets
-  found.length=loose.length=0
   box.halfExtents.x=half+.1
   box.halfExtents.z=reach+.1+step*.6
   middle.copy(u.p).addScaledVector(dir,step*.6).y-=.1
@@ -221,6 +220,7 @@ function clearStreet(arena,u,reach,half,step,stuck){
   }
   sweep(arena,u,letUnder)
   for(const o of loose)plough(arena,u,o,stuck)
+  found.length=loose.length=0
 }
 // Debris rolls aside in front of the bow. A slab that is jammed between the hull
 // and a heap is torn loose after a while.

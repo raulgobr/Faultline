@@ -27,6 +27,11 @@ const axis=[{x:0,z:0},{x:0,z:0},{x:0,z:0},{x:0,z:0}]
 const long=vec(),wide=vec(),tall=vec()
 const push={speed:0,room:Infinity,car:null,others:[]}
 
+export function releaseShove(){
+  push.car=null
+  push.others.length=0
+}
+
 // Can this unit move that? The search for a way counts it as lost time only.
 export const pushable=(a,u)=>a.vehicle&&!isTruck(a)&&!!a.body&&(a.active||a.abandoned||helpless(a,u))&&a.fuse==null&&!a.tyres&&
   a.mass<=Math.max(LIGHT,u.mass*SHARE)
@@ -116,8 +121,7 @@ export function shove(arena,u,r,list,p,dt){
   r.pressing=false
   push.speed=u.mass>HEAVY?STRONG:SLOW
   push.room=Infinity
-  push.car=null
-  push.others.length=0
+  releaseShove()
   let kept=0
   for(const h of list){
     const {a}=h

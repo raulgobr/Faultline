@@ -15,7 +15,14 @@ export function flightRun(t,{parked=[],traffic=false,systems=true,areas=false}={
   t.after(()=>arena.dispose())
   const response=arena.response=new Response(arena,player)
   if(!traffic)for(const car of [...arena.cars])arena.remove(car)
-  arena.city.parked=[...areas?arena.city.parked:[],...parked]
+  // The compact flight range has a roof and a ground pad. Runs with real
+  // districts use only their own stands, as in the portable game.
+  const roof=arena.city.towers.find(b=>b.name==='NORTHBANK GENERAL')
+  const pads=areas?arena.city.parked:[
+    {kind:'helicopter',x:roof.x,z:roof.z,yaw:0,paint:'civil',roof},
+    {kind:'helicopter',x:28,z:93.4,yaw:Math.PI*.5,paint:'captured'}
+  ]
+  arena.city.parked=[...pads,...parked]
   const hangar=createHangar(arena,player)
   arena.hangar=hangar
   if(systems)arena.systems=[hangar]

@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
-import {WATER} from '../src/game/world.js'
-import {boatsAt,courses,vessels} from '../src/game/boats.js'
+import {WATER,WEST} from '../src/game/world.js'
+import {boatsAt,courses} from '../src/game/boats.js'
 import {QUAY,berths} from '../src/game/vessels.js'
 import {look,nearest} from '../src/game/pilot.js'
 import {CUTTER,FREIGHTER,LAUNCH,MOTORBOAT,harbour,moveTo,outline,speedOf} from './helpers/harbour.js'
 
-test('three vessels lie at the south quay and wait',t=>{
+test('the cutter waits at Fort Calder and the civilian vessels at the south quay',t=>{
   const {arena,run}=harbour(t)
   assert.deepEqual(arena.garage.filter(a=>a.kind==='boat').map(a=>a.name),['Container ship','Coast guard cutter','Motor boat'])
   run(9)
@@ -16,15 +16,15 @@ test('three vessels lie at the south quay and wait',t=>{
     assert.ok(boat.moored&&!boat.loose&&boat.afloat,boat.craft)
     assert.ok(Math.hypot(boat.p.x-berth.x,boat.p.z-berth.z)<.01)
     // Clear of the wall, and the body is where the picture is.
-    assert.ok(outline(boat).every(([,z])=>z>QUAY+.2),boat.craft+' touches the wall')
+    assert.ok(outline(boat).every(([x,z])=>boat.craft==='cutter'?x>WEST.right+1.8:z>QUAY+.2),boat.craft+' touches the wall')
     assert.ok(vec().copy(boat.body.translation()).distanceTo(boat.p)<.05)
     assert.ok(boat.s.x*.5<=berth.half[0]+.6&&boat.s.z*.5<=berth.half[1]+.1)
   }
 })
 
-test('a cutter that casts off gets clear of the quay and the south bridge',t=>{
-  const {arena,player,run,board}=harbour(t),boat=board(CUTTER),from=boat.p.clone(),{maxHp}=player.craft
-  assert.ok(arena.bridges.some(b=>b.k===2),'without the south bridge this says nothing')
+test('the cutter casts off eastward from Fort Calder and turns into open water',t=>{
+  const {player,run,board}=harbour(t),boat=board(CUTTER),from=boat.p.clone(),{maxHp}=player.craft
+  assert.ok(boat.push.x>0&&boat.push.z===0)
   run(12,'W ShiftLeft A')
   assert.ok(boat.p.distanceTo(from)>45,`only ${boat.p.distanceTo(from).toFixed()} m`)
   // The stern may scrape along the wall as it swings out.
@@ -45,11 +45,11 @@ test('nobody at the wheel, nothing changes',t=>{
 
 test('Z takes the wheel of a boat within reach and of no other',t=>{
   const {arena,player,board}=harbour(t),cutter=arena.boats[CUTTER]
-  player.eye.set(cutter.p.x,2,cutter.p.z-40)
+  player.eye.set(cutter.p.x-40,2,cutter.p.z)
   let said=''
   player.action('KeyZ',arena,{notify:text=>said=text})
   assert.ok(!player.craft&&said)
-  player.eye.set(cutter.p.x,2,cutter.p.z-7)
+  player.eye.set(cutter.p.x-7,2,cutter.p.z)
   arena.time+=1
   assert.equal(nearest(arena,player)?.name,'Coast guard cutter')
   board(CUTTER)

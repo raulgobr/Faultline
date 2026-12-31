@@ -142,13 +142,13 @@ async function wreck(stage,where,arg,slot,seconds=14){
     await stage.wait(slot===5?.1:.45)
   }
 }
-// The tanks at the army posts, and a spot on the ground with a free line to one.
+// The centre tank of the parade ground. Approach from the avenue between the barracks.
 const parkedTank=()=>{
-  const {arena,player:{eye}}=__tour.run(),u=(arena.garage??[]).filter(a=>a.kind==='tank'&&a.obj?.hp>0).map(a=>a.obj)
-    .sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye))[0]
+  const {arena}=__tour.run(),centre=__tour.eye(-680,0,-252),u=(arena.garage??[]).filter(a=>a.kind==='tank'&&a.obj?.hp>0).map(a=>a.obj)
+    .sort((a,b)=>a.p.distanceTo(centre)-b.p.distanceTo(centre))[0]
   if(!u)return null
   for(const reach of [16,12,20,9])for(let i=0;i<12;i++){
-    const a=i*Math.PI/6,x=u.p.x+Math.sin(a)*reach,z=u.p.z+Math.cos(a)*reach
+    const a=i*Math.PI/6,x=u.p.x+Math.cos(a)*reach,z=u.p.z+Math.sin(a)*reach
     if(__tour.clear([x,1.9,z],[u.p.x,u.p.y+.2,u.p.z],4.2))return {order:u.order,p:[u.p.x,u.p.y,u.p.z],spot:[x,z]}
   }
   return {order:u.order,p:[u.p.x,u.p.y,u.p.z],spot:[u.p.x+7,u.p.z+7]}
@@ -173,7 +173,7 @@ export const nearestCraft=()=>{
 export async function destroy(stage){
   const {hands}=stage,parked=await stage.ask(parkedTank)
   let before,now
-  // A tank that stands at an army post, from the street.
+  // A parked tank, from the ground.
   if(!parked)stage.note('no parked tank in this build')
   else{
     before=(await stage.state()).counts

@@ -25,15 +25,23 @@ function settle({arena},u,x,z,yaw=0){
   arena.physics.sync()
 }
 
-test('three empty tanks stand asleep at the army posts, two of them near the start',t=>{
+// Two test depots, one cut off by a bridge failure and one beyond it, in the
+// compact city that has no Fort Calder. Real deployments are in garage-shores.
+function depots(arena){
+  arena.city.parked=[
+    {kind:'tank',x:20.15,z:77.2,yaw:0},
+    {kind:'tank',x:35.85,z:77.2,yaw:0},
+    {kind:'tank',x:36.5,z:-473.4,yaw:-Math.PI/2}
+  ]
+  stockGarage(arena)
+}
+
+test('only the tanks in the district plan are stocked, and rest until needed',t=>{
   const run=tankRun(t,{x:0,z:180}),{arena}=run
   arena.garage=[]
-  stockGarage(arena)
+  depots(arena)
   const tanks=arena.garage.filter(a=>a.kind==='tank')
-  assert.equal(tanks.length,3)
-  const start=vec(3,0,96),far=tanks.map(a=>Math.hypot(a.p.x-start.x,a.p.z-start.z)).sort((a,b)=>a-b)
-  assert.ok(far[1]<170,`${far[1]} m to the second one`)
-  assert.equal(tanks.filter(a=>a.p.z<-462).length,1,'one on Northbank')
+  assert.deepEqual(tanks.map(a=>[a.p.x,a.p.z]),arena.city.parked.map(a=>[a.x,a.z]))
   run.step(1)
   for(const {obj:u} of tanks){
     assert.ok(u.offDuty&&u.hp>0&&u.body&&!arena.active.has(u)||u.body.isSleeping(),'no work for the solver')
@@ -45,7 +53,7 @@ test('three empty tanks stand asleep at the army posts, two of them near the sta
 test('a tank that was lost comes back after a while, but never in sight',t=>{
   const run=tankRun(t,{x:0,z:180}),{arena,player,response}=run
   arena.garage=[]
-  stockGarage(arena)
+  depots(arena)
   // One is blown up, the other one has been driven away.
   const [first,second]=arena.garage.map(({obj})=>({obj,at:obj.p.clone()}))
   const back=({at})=>arena.garage.some(a=>a.obj&&!a.obj.wrecked&&a.p.distanceTo(at)<3)
@@ -69,7 +77,7 @@ test('a tank that was lost comes back after a while, but never in sight',t=>{
 test('a post that no road reaches any more stays empty',t=>{
   const run=tankRun(t,{x:0,z:180}),{arena,player,response}=run
   arena.garage=[]
-  stockGarage(arena)
+  depots(arena)
   // Two are lost, one on the main island and one on Northbank.
   const lost=[arena.garage[0],arena.garage[2]].map(({obj})=>({obj,at:obj.p.clone()}))
   for(const {obj} of lost)response.damage(obj,obj.p.clone(),1e4)

@@ -123,6 +123,11 @@ function parade(kit){
   headquarters(kit,-716.5,AXIS)
   messHall(kit,x,-301)
   for(const s of SIDES)floodlight(kit,x1+1.6,AXIS+s*34,-TURN-s*TURN/2)
+  // The visiting column faces down the avenue, with room between hulls to
+  // board either side. The centre tank has a straight run to the main gate.
+  for(const dz of [0,-14,14])kit.vehicle('tank',-680,AXIS+dz,-TURN)
+  for(const dz of [-28,-21,-7,7,21])kit.vehicle('truck',-680,AXIS+dz,-TURN)
+  for(let i=-4;i<=4;i++)for(const s of SIDES)line(kit,-680,AXIS+i*7+s*2.7,10,.14,YELLOW)
   kit.place('Parade ground',x,AXIS,'place')
   kit.place('Calder headquarters',-716.5,AXIS,'headquarters')
 }
@@ -188,16 +193,23 @@ function stores(kit){
   put(kit,notice(kit,'MOTOR POOL'),CROSS+6.4,-357.5,0)
 }
 const OLIVES=[0x5d6545,0x4f573d,0x747354]
+function pad(kit,x,z,yaw){
+  slab(kit,x-13,z-13,x+13,z+13,PALE,M.CONCRETE,ROAD-.012)
+  ring(kit,x,z,10.4,.42,YELLOW,40)
+  for(const s of SIDES){
+    line(kit,x+s*2.1,z,.8,7.4)
+    for(const t of SIDES)kit.box(x+s*12.4,.33,z+t*12.4,.3,.14,.3,0x8befbf,M.GLOW,undefined,'drum')
+  }
+  line(kit,x,z,3.6,.8)
+  kit.vehicle('helicopter',x,z,yaw)
+}
 function helipads(kit){
   const x=-657
   slab(kit,-646,-421,-609,-411,PALE,M.CONCRETE,ROAD-.016)
-  for(const [i,z] of [-378,-416,-454].entries()){
-    slab(kit,x-13,z-13,x+13,z+13,PALE,M.CONCRETE,ROAD-.012)
-    ring(kit,x,z,10.4,.42,YELLOW,40)
-    for(const s of SIDES){line(kit,x+s*2.1,z,.8,7.4);for(const t of SIDES)kit.box(x+s*12.4,.33,z+t*12.4,.3,.14,.3,0x8befbf,M.GLOW,undefined,'drum')}
-    line(kit,x,z,3.6,.8)
-    if(i!==1)kit.vehicle('helicopter',x,z,i?.5:-.6)
-  }
+  // The inland row faces away from the control tower. The quay row has
+  // open water immediately ahead and stays clear of the landing craft slip.
+  for(const z of [-378,-416,-454])pad(kit,x,z,TURN)
+  for(const z of [-424,-456,-488])pad(kit,-478,z,-TURN)
   slab(kit,x-1.6,-441,x+1.6,-391,PALE,M.CONCRETE,ROAD-.02)
   put(kit,windsock(),-640,-398);put(kit,cans(),-641,-374,.5);put(kit,crates(2,1),-640.5,-458,1.2)
   put(kit,sandbags(2.4,2.8),-641,-436,TURN)
@@ -208,6 +220,24 @@ function helipads(kit){
   put(kit,drums(6),-621,-392,.4);put(kit,crates(3,1),-637,-390,TURN)
   for(const [u,w] of [[-637,-378],[-622,-374],[-624,-452],[-634,-466],[-676,-470],[-650,-476]])kit.tree(u,w,.9+.4*kit.rng())
   kit.place('Calder helipads',x,-416,'helipads')
+  kit.place('Quay helipads',-478,-456,'helipads')
+}
+// Two parallel takeoff lanes along the north quay. The fighters launch east
+// over water. Breakwater Field's longer civilian runway is the landing strip.
+function airstrip(kit){
+  const x0=-780,x1=-468,z=-525.5
+  slab(kit,x0,z-11.8,x1,z+11.8,0x484b4f,M.ROAD,ROAD-.012)
+  for(const s of SIDES){
+    line(kit,(x0+x1)/2,z+s*11.6,x1-x0,.27)
+    for(let x=x0+4;x<x1;x+=12){
+      line(kit,x,z+s*6.4,5,.24)
+      kit.box(x,.33,z+s*11.9,.26,.12,.26,0x89e2ec,M.GLOW,undefined,'drum')
+    }
+    for(let i=0;i<6;i++)line(kit,x0+7,z+s*(1.6+i*1.72),9,1.08)
+    kit.vehicle('jet',-755,z+s*6.4,-TURN)
+  }
+  line(kit,(x0+x1)/2,z,x1-x0,.24,YELLOW)
+  kit.place('Calder airstrip',-732,z,'airstrip')
 }
 function magazines(kit){
   const road=-431
@@ -269,6 +299,7 @@ export function fort(kit){
   motorPool(kit)
   stores(kit)
   helipads(kit)
+  airstrip(kit)
   magazines(kit)
   quay(kit)
   lamps(kit)

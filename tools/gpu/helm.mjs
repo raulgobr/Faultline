@@ -4,10 +4,12 @@ const still=(name,spot,fov=55)=>({shot:name,spot,fov})
 // Cameras in the frame of the boat, on the quay behind it and over the water.
 const cameras=i=>`(()=>{
   const boat=run.arena.boats[${i}],p=boat.p,l=boat.s.x,cos=Math.cos(boat.yaw),sin=Math.sin(boat.yaw)
-  const from=(x,y,z)=>[p.x+cos*x+sin*z,y,p.z-sin*x+cos*z],s=cos>0?1:-1
+  const from=(x,y,z)=>[p.x+cos*x+sin*z,y,p.z-sin*x+cos*z]
+  // The sea is east of Fort Calder and south of the city.
+  const fort=boat.course.alongZ,s=fort||cos<0?-1:1
   run.spots={
-    quay:{eye:[p.x-l*.42*s,2.2,231],target:[p.x+l*.08*s,l*.03,p.z]},
-    street:{eye:[p.x+l*.5*s+6,2.6,214],target:[p.x,l*.05-1,p.z]},
+    quay:{eye:fort?from(-l*.42,2.2,11):[p.x-l*.42*s,2.2,231],target:from(l*.08,l*.03,0)},
+    street:{eye:fort?from(l*.5+6,2.6,33):[p.x+l*.5*s+6,2.6,214],target:[p.x,l*.05-1,p.z]},
     bow:{eye:from(l*.72+4,l*.05-.5,(l*.42+3)*s),target:[p.x,l*.025-2,p.z]},
     stern:{eye:from(-l*.7-4,l*.08+1,(l*.5+3)*s),target:[p.x,l*.03-2,p.z]},
     beam:{eye:from(0,l*.1,(l*.95+6)*s),target:[p.x,l*.05-2,p.z]},
@@ -20,12 +22,15 @@ export const berths=[{tick:20},
   ...look(5,'cutter',['quay','street','bow','stern','beam','air']),
   ...look(6,'motorboat',['quay','street','bow','stern','beam','air'])
 ]
+berths.areas=['fort']
 // Takes the wheel, holds keys for a while and leaves the camera of the player.
 const take=i=>`(async()=>{
   const {arena,player}=run,pilot=await import('/src/game/pilot.js')
   const boat=arena.boats[${i}]
   if(player.craft)pilot.alight(arena,player)
-  player.eye.set(boat.p.x,2.4,boat.p.z-boat.s.z*.5-3)
+  const offset=boat.s.z*.5+3
+  if(boat.course.alongZ)player.eye.set(boat.p.x-offset,2.4,boat.p.z)
+  else player.eye.set(boat.p.x,2.4,boat.p.z-offset)
   return [pilot.board(arena,player),player.craft?.name]
 })()`
 const steer=(seconds,keys,sight=[0,-.12])=>`(async()=>{

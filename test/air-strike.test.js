@@ -180,21 +180,27 @@ test('a jet that is shot down burns, falls, breaks something and counts once',t=
   assert.equal(arena.score.counts.fighter,1)
 })
 
-test('a new choice of X prefers a close missile, then a close jet, and leaves far ones alone',t=>{
+test('a fresh X prefers an incoming missile over a close jet, and ignores a receding missile',t=>{
   const {arena,player,r}=sky(t)
   const targets=new Targets({getContext:()=>null})
   const at=(kind,p,extra)=>({kind,p,v:vec(),hp:100,maxHp:100,...extra})
-  const tank=at('tank',vec(0,900,-120)),jet=at('fighter',vec(60,940,-700)),missile={kind:'missile',p:vec(-90,930,-800),v:vec()}
+  const tank=at('tank',vec(0,900,-120)),jet=at('fighter',vec(60,940,-700))
+  const missile={kind:'missile',p:vec(-90,930,-800),v:vec(0,0,-200),homing:true}
   arena.physics.ray=()=>null
   r.units.push(tank,jet)
   r.missiles.push(missile)
-  // X was not in use for a while.
-  const press=()=>{arena.time+=10;targets.focus(arena,player,true);return targets.lock}
+  const press=()=>{arena.time+=.1;targets.focus(arena,player,true);return targets.lock}
   assert.ok(press()===tank)
   jet.p.set(60,940,-300)
   assert.ok(press()===jet)
+  // The missile turns back and triggers a warning before reaching 380 m.
+  missile.p.set(-90,930,-580)
+  missile.v.subVectors(player.eye,missile.p).setLength(240)
+  assert.ok(press()===missile)
   missile.p.set(-90,930,-250)
   assert.ok(press()===missile)
+  missile.v.negate()
+  assert.ok(press()===jet)
   r.units.length=r.missiles.length=0
 })
 

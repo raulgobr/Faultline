@@ -183,6 +183,17 @@ export class Power{
     for(const o of this.outages.filter(o=>o.until<=this.arena.time))this.mend(o)
     this.next=this.outages.reduce((t,o)=>Math.min(t,o.until),Infinity)
   }
+  dispose(){
+    // A cabinet still in a collision buffer would keep the whole grid alive.
+    for(const source of this.sources){
+      if(source.kind==='cabinet'&&source.obj)source.obj.uprooted=null
+      if(source.units)for(const o of source.units)o.uprooted=null
+    }
+    const grid=this.arena?.trafficGrid
+    if(grid?.power===this)grid.power=null
+    this.sources.length=this.cables.length=this.outages.length=0
+    this.arena=null
+  }
 }
 
 export function createPower(arena,player){

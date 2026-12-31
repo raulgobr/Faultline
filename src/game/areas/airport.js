@@ -14,7 +14,7 @@ import {carPark,forecourt,fences,garden,lodgings,welcome} from './airport-street
 export const GATES=[{x:12,livery:'lark'},{x:56,livery:'bay'},{x:100,livery:'lark'}]
   .map(g=>({...g,z:644,span:35,nose:626,tail:662}))
 export const STANDS=[{x:196,z:641,span:38,nose:661,tail:622},{x:256,z:644,span:35,nose:626,tail:662}]
-export const JETS=[[-262,632],[-214,632]],PADS=[[-116,642],[-84,642]]
+export const APRON_BAYS=[[-262,632],[-214,632]],PADS=[[-116,642],[-84,642]]
 const road={x0:-4,x1:172,z0:610.5,z1:617.5}
 const south=Math.PI
 
@@ -51,8 +51,8 @@ function stands(kit){
 }
 function field(kit){
   controlTower(kit,-52,593)
-  hangar(kit,JETS[0][0],588,{name:'HANGAR 1'})
-  hangar(kit,JETS[1][0],588,{name:'HANGAR 2'})
+  hangar(kit,APRON_BAYS[0][0],588,{name:'HANGAR 1'})
+  hangar(kit,APRON_BAYS[1][0],588,{name:'HANGAR 2'})
   hangar(kit,-157,590,{name:'FLYING CLUB',wide:27,bays:3,spring:5.6,rise:4,skin:0xb7c1b4,band:0xa3492f})
   fireStation(kit,-100,594)
   cargoShed(kit,196,592)
@@ -77,10 +77,6 @@ function fuelFarm(kit){
   // A low wall keeps what leaks from the tanks.
   for(const [x,z,w,d] of [[212,517.6,64,.4],[212,534.4,64,.4],[180,526,.4,17],[244,526,.4,17]])kit.box(x,.52,z,w,.6,d,0xa8a39a,M.CONCRETE)
 }
-function player(kit){
-  for(const [x,z] of JETS)kit.vehicle('jet',x,z,south)
-  for(const [x,z] of PADS)kit.vehicle('helicopter',x,z,south)
-}
 function places(kit){
   for(const [name,x,z,kind] of [['Breakwater Field Terminal',56,576,'crowd'],['Control tower',-52,593,'tower'],['Runway 09',-272,740,'runway'],['Runway 27',272,740,'runway'],
     ['Hangars',-238,612,'hangar'],['Fuel farm',212,530,'fuel'],['Ironside Cargo',196,592,'cargo'],['Airfield Fire Rescue',-100,594,'station'],['Apron',56,668,'apron']])kit.place(name,x,z,kind)
@@ -101,7 +97,6 @@ export function airport(kit){
   fuelFarm(kit)
   for(const x of [-238,-182,-128,-68,-22,34,78,122,166,226,280])floodMast(kit,x,x<-140?618:619.4,0)
   for(const [x,wide] of [[-262,10],[-86,9],[88,9],[262,10]])for(const s of SIDES)runwayBoard(kit,x+s*(wide+3),708,0)
-  player(kit)
   places(kit)
   kit.city.flights={x:0,z:RUNWAY.z}
 }

@@ -1,5 +1,6 @@
 // Everything the player can drive: a parked tank, an enemy tank, a boat, a car.
 import {Wheel,getIn} from './tour-wheel.mjs'
+import {quarterAt} from '../../src/game/navigation.js'
 
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 const drivable=()=>'craft' in __tour.run().player
@@ -61,8 +62,10 @@ export async function tank(stage){
   stage.need(await stage.ask(drivable),'nothing can be driven yet')
   const parked=await stage.ask(garage,'tank')
   stage.need(parked.length,'no parked tank in arena.garage')
-  const {eye}=await stage.state(),near=parked.sort((a,b)=>flat(a.p,eye)-flat(b.p,eye))[0]
-  await hands.jumpTo(near.p[0]+4,near.p[2]+4)
+  // The centre tank on the parade ground looks straight down the avenue to the gate.
+  const centre=[-680,0,-252],near=parked.sort((a,b)=>flat(a.p,centre)-flat(b.p,centre))[0]
+  stage.check(parked.every(({p})=>quarterAt(p[0],p[2])?.id==='fort'),parked.length+' parked tanks at Fort Calder')
+  await hands.jumpTo(near.p[0]+6,near.p[2])
   await stage.wait(1.6)
   await stage.shoot('parked')
   const craft=await getIn(stage,([kind,p])=>{
@@ -71,10 +74,10 @@ export async function tank(stage){
   },['tank',near.p])
   stage.must(craft,'got in with Z',near.p.map(Math.round))
   stage.check(craft.kind==='tank','in a '+craft.name,craft.kind)
-  // From behind the hedge of the plaza, and round the columns of the railway.
   const wheel=new Wheel(stage),metres=await wheel.wander(60,{seconds:30})
   stage.check(metres>=60,'drove '+metres+' m at up to '+wheel.fastest.toFixed(0)+' m/s')
   await stage.shoot('driving')
+  await stage.until(s=>Math.abs(s.craft?.speed)<.5,4,'The tank did not stop')
   await shell(stage)
   await leave(stage)
 }

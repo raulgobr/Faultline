@@ -179,9 +179,12 @@ export class Renderer{
     this.terrain=new CraterMesh()
     this.people.bodies=null
     this.lamps.release()
+    this.indoor.update(null,0)
+    this.blazeMap.update(null)
     this.arena=null
     this.historyVersion=undefined
     this.dust.clear()
+    this.dust.feed=null
     for(const m of [this.cityLight,this.occlusion,this.reflections,this.volume,this.particles,this.rain,this.post])m.release?.()
     this.frame.release()
   }

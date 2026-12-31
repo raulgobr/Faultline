@@ -11,6 +11,13 @@ const setup=`(async()=>{
   const {arena,player,fx}=run
   run.keys=new Set()
   const input={held:k=>run.keys.has(k),stickX:0,stickY:0,consumeFire:()=>run.keys.has('Fire')}
+  // These camera trials run without Fort Calder. Stage the three tanks
+  // here so the plaza, Northbank and Fernhill shots stay reproducible.
+  arena.city.parked.unshift(
+    {kind:'tank',x:20.15,z:77.2,yaw:0},
+    {kind:'tank',x:35.85,z:77.2,yaw:0},
+    {kind:'tank',x:36.5,z:-473.4,yaw:-Math.PI/2}
+  )
   stockGarage(arena)
   // Put a tank anywhere and get in.
   run.take=(x,z,yaw)=>{

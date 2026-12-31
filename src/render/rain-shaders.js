@@ -74,12 +74,15 @@ void main(){
   float pace=mix(.84,1.16,fract(b.y*91.7));
   vec3 ahead=cross(upDir,rightDir),box=vec3(ring.x,ring.x*.8,ring.x),middle=eye+ahead*ring.x*.3;
   vec3 p=middle+mod(vec3(a,b.x)*box+fallen*pace-middle+.5*box,box)-.5*box;
-  if(underCover(p)>.06)return;
   vec3 streak=(rainWay*pace-eyeWay)*ring.w;
   streak*=min(1.,ring.x*.16/max(length(streak),1e-3));
   vec3 head=p-eye,tail=head-streak;
   float near=dot(head,ahead),far=dot(tail,ahead);
   if(min(near,far)<.25)return;
+  // Neither a ring nor its rim may show. Once a drop has faded out it
+  // needs no roof lookup, projection or lighting.
+  float d=length(head),edge=smoothstep(.62,.46,d/ring.x)*(k==0?smoothstep(.3,1.1,d):smoothstep(.16,.34,d/ring.x));
+  if(edge<=0.||underCover(p)>.06)return;
   vec2 lens=vec2(tanX,tanY);
   vec2 q0=vec2(dot(head,rightDir),dot(head,upDir))/(near*lens),q1=vec2(dot(tail,rightDir),dot(tail,upDir))/(far*lens);
   // Thinner than a pixel a drop gets fainter instead of falling apart.
@@ -92,8 +95,6 @@ void main(){
 ${across}
   vec2 q=mix(q0*size,q0*size+way*body,corner.y)+vec2(-way.y,way.x)*(corner.x-.5)*2.*drawn/pixel;
   at=vec2(corner.x*2.-1.,corner.y);
-  // Neither a ring nor its rim may show: the drops fade in with the distance.
-  float d=length(head),edge=smoothstep(.62,.46,d/ring.x)*(k==0?smoothstep(.3,1.1,d):smoothstep(.16,.34,d/ring.x));
   float strong=wide/drawn*edge*mix(.5,.85,fract(b.y*37.1))*(1.-.45*visor);
   tint=vec4(dropLight(p)*strong,strong*.62);
   float w=mix(near,far,corner.y);
@@ -135,14 +136,14 @@ void main(){
   vec3 p=hit.xyz-eye,ahead=cross(upDir,rightDir);
   float deep=dot(p,ahead),d=length(p),reach=cell*float(n)*.5;
   if(deep<.3)return;
+  float strong=smoothstep(reach,reach*.7,d)*(close?1.:smoothstep(${f(LATTICES[0][0]*LATTICES[0][1]*.32)},${f(LATTICES[0][0]*LATTICES[0][1]*.5)},d));
+  if(strong<=0.)return;
   // The view from above is a moment old. Where a car has left meanwhile, nothing
   // but air is at the height of its roof: there the picture is much deeper.
   vec2 seen=vec2(dot(p,rightDir)/tanX,dot(p,upDir)/tanY)/deep*.5+.5;
   float behind=texelFetch(gDepthMap,ivec2(clamp(seen,0.,.9999)*screen.xy),0).r;
   behind=behind>=1.?9e4:proj[3][2]/(proj[2][2]+behind*2.-1.);
   if(all(lessThan(abs(seen-.5),vec2(.5)))&&abs(behind-deep)>.25+deep*.05)return;
-  float strong=smoothstep(reach,reach*.7,d)*(close?1.:smoothstep(${f(LATTICES[0][0]*LATTICES[0][1]*.32)},${f(LATTICES[0][0]*LATTICES[0][1]*.5)},d));
-  if(strong<=0.)return;
   float pixel=2.*tanY*screen.w*deep,size=mix(.028,.075,h.x*h.x)*(close?1.:1.4),drawn=max(size,pixel*1.4);
 ${across}
   at=corner*2.-1.;
@@ -196,11 +197,17 @@ void main(){
   ray/=stretch;
   for(int i=0;i<4;i++){
     float r=30.*exp2(float(i)*.8);
-    vec3 p=eye+ray*r,q=mod(p-fallen*vec3(.8,.9,.8),vec3(2048.));
+    // The sheets are ordered from near to far. Once the nearest edge is
+    // behind a wall, all remaining weights are zero.
+    if(behind<=r*.75)break;
+    vec3 p=eye+ray*r;
+    if(p.y<=-3.)continue;
+    vec3 q=mod(p-fallen*vec3(.8,.9,.8),vec3(2048.));
     // Curtains hang down along the fall and are a few metres wide.
     float sheet=lump(vec3(q.x*.11,q.y*.021,q.z*.11))*.65+lump(vec3(q.x*.31,q.y*.05,q.z*.31)+7.)*.35;
-    sum+=smoothstep(r*.75,r*1.25,behind)*(.35+1.5*smoothstep(.42,.75,sheet))*(p.y>-3.?1.:0.);
+    sum+=smoothstep(r*.75,r*1.25,behind)*(.35+1.5*smoothstep(.42,.75,sheet));
   }
+  if(sum<=0.){color=vec4(0.);return;}
   float a=1.-exp(-sum*rainfall.x*mix(.03,.058,rainfall.y)*(1.-.6*visor));
   color=vec4(hazeSky(ray)*1.12,1.)*a;
 }`

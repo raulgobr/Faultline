@@ -206,6 +206,7 @@ export class GeometryPass{
   release(){
     for(const d of this.lists.values()){this.ctx.gl.deleteBuffer(d.buffer);this.ctx.gl.deleteVertexArray(d.vao)}
     this.lists.clear()
+    this.tremor.loose=this.tremor.sway=null
     this.shoreline.city=null
     this.flood.release()
   }

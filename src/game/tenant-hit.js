@@ -18,7 +18,6 @@ const CHEST=.95,CLEAR=.5
 // The back of a chair, a screen or a thin partition does not stop a shot: so
 // many metres behind the first solid it still finds somebody.
 const THROUGH=.5
-const found={tenant:null,dist:0,bodyPart:null}
 const chest=vec(),way=vec(),start=vec(),inside=vec(),turned=quat()
 
 // The nearest resident on a ray that meets the first solid after `limit` metres.
@@ -26,6 +25,7 @@ const chest=vec(),way=vec(),start=vec(),inside=vec(),turned=quat()
 export function tenantRay(crowd,origin,dir,limit){
   const {storeys}=crowd.arena
   if(!storeys?.length)return null
+  const found=crowd.tenantHit??={tenant:null,dist:0,bodyPart:null}
   limit+=THROUGH
   found.tenant=null
   found.dist=limit

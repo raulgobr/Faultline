@@ -67,13 +67,19 @@ function breakBlade(arena,u){
   u.blades=rest
   u.rotorShed=false
 }
+// A blade strike has its own cost. Include its kick in the expected velocity
+// so bump() only charges for what the solver stops against the hull.
+function recoil({obj:u,flight:s},delta){
+  if(!u.body)return
+  s.v.add(delta)
+  u.body.applyImpulse(delta.multiplyScalar(u.mass),true)
+}
 // Right after the start, or at the speed of a careful hover, it only gets a shove.
 function bounce(arena,craft,p){
-  const {obj:u}=craft
   arena.emit('spark',p.clone(),2.2,away.clone())
   turn.copy(away).multiplyScalar(5)
   turn.y=clamp((hub.y-p.y)*2,-2,3)
-  u.body?.applyImpulse(turn.multiplyScalar(u.mass),true)
+  recoil(craft,turn)
   craft.strike(8,p.clone(),away.clone())
 }
 function loseBlade(arena,{obj:u,flight:s}){
@@ -88,7 +94,7 @@ function loseBlade(arena,{obj:u,flight:s}){
   }
 }
 function clip(arena,craft,p){
-  const {obj:u,flight:s}=craft
+  const {flight:s}=craft
   if(arena.time<s.grace)return
   s.grace=arena.time+GRACE
   away.subVectors(hub,p).setY(0)
@@ -99,7 +105,7 @@ function clip(arena,craft,p){
   arena.emit('spark',p.clone(),3,away.clone())
   // Whoever cannot be hurt is only pushed away, see strikeCraft() in pilot.js.
   if(!arena.rules?.invulnerable)loseBlade(arena,craft)
-  if(u.body)u.body.applyImpulse(turn.copy(away).multiplyScalar(u.mass*5.5),true)
+  recoil(craft,turn.copy(away).multiplyScalar(5.5))
   craft.strike(62,p.clone(),away.clone())
 }
 // Whatever is inside the disc is hit by a blade within a twentieth of a second.

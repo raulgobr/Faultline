@@ -14,6 +14,7 @@ import {wreckShapes} from './fighter-wreck.js'
 import {escorted,heldOut,nextOfConvoy,roomForSquad} from './army-arrival.js'
 import {Medics} from './medics.js'
 import {FIRES_FROM} from './threat.js'
+import {difficultyOf} from './difficulty.js'
 import {RESCUE,launch,rifle,aim,hurt,advanceShots} from './response-fire.js'
 import {period,loseControl,descend,surrender,damage} from './response-losses.js'
 import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response-withdraw.js'
@@ -35,22 +36,9 @@ const labels=['','Patrol dispatched','Police backup','Military support','Tank di
 const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85}
 // The star from which on each of them may fire. The police always may.
 const ENLISTED={helicopter:3,apc:3,tank:4,truck:5,fighter:6}
-const waves=[
-  [],
-  ['patrol'],
-  ['patrol','patrol'],
-  ['patrol','helicopter','apc','patrol'],
-  ['patrol','helicopter','apc','tank','patrol','apc'],
-  ['patrol','helicopter','apc','tank','truck','truck','helicopter','patrol','apc','tank'],
-  ['fighter','fighter','patrol','helicopter','apc','tank','truck','truck','helicopter','tank','apc','helicopter','patrol','tank'],
-  // Most of them make room for the machine in boss.js.
-  ['fighter','helicopter','patrol','apc','tank','truck','helicopter','tank']
-]
-const complements=waves.map(wave=>{
-  const slots={}
-  for(const kind of wave)slots[kind]=(slots[kind]||0)+1
-  return Object.entries(slots)
-})
+// Inbound units are already in the wave, including those on a landing craft.
+// A craft carrying a crew back out can still try a different slip.
+const onDuty=u=>u.hp>0&&!u.offDuty&&(!u.leaving||u.aboard&&!u.recalled)
 
 function reinforcementOrder(target,streets){
   if(target.y>24)return ['helicopter','apc','truck','patrol','tank']
@@ -98,6 +86,7 @@ const SIGHT_COOLDOWN=9
 export class Response {
   constructor(arena,player){
     this.arena=arena
+    this.profile=difficultyOf(arena.difficulty)
     this.player=player
     this.rng=seeded(173912)
     this.lastKnown=player.eye.clone()
@@ -146,6 +135,11 @@ export class Response {
   }
   get pending(){
     return this.hidden||this.searching ? 0 : this.targetLevel-this.level
+  }
+  // Ground units can start the trip shortly before the next star.
+  get dispatchLevel(){
+    const early=this.pending>0&&this.advance-this.arena.time<headstart(this.arena)&&this.arena.bridges?.length
+    return this.level+(early?1:0)
   }
   get label(){
     if(this.arena.time-this.disabled<2.8)return 'Armor restored'
@@ -423,7 +417,31 @@ export class Response {
     this.calls[kind]={since,last:t}
     return t-since<PATIENCE
   }
+  // Keep the first arrivals when the player lowers difficulty. Jets can peel
+  // off immediately. Drivers wait until their wheels are clear of the ramp.
+  updateDifficulty(){
+    const profile=difficultyOf(this.arena.difficulty),previous=this.profile
+    if(profile===previous)return profile
+    this.profile=profile
+    if(profile.patrol>previous.patrol)return profile
+    const {counts}=profile.waves[this.dispatchLevel]
+    const remaining={patrol:counts.patrol??profile.patrol,tank:counts.tank??profile.tank,fighter:counts.fighter??profile.fighter}
+    for(const u of this.units){
+      if(!(u.kind in remaining)||!onDuty(u)||--remaining[u.kind]>=0)continue
+      u.leaving=true
+      u.fired=0
+      if(u.kind==='fighter')u.phase='home'
+      else u.recalled=true
+    }
+    return profile
+  }
   deploy(kind,target,fire=null){
+    // Cover direct calls as well as dispatch, before reserving a road or deck.
+    const limit=this.updateDifficulty()[kind]
+    if(limit){
+      let count=0
+      for(const u of this.units)if(u.kind===kind&&onDuty(u)&&++count>=limit)return null
+    }
     const u=this.spare[kind]??buildUnit(kind)
     const n=++this.serial
     this.spare[kind]=null
@@ -487,24 +505,24 @@ export class Response {
   // take turns.
   reinforcements(){
     // Nobody drives into a flooded city. Helicopters keep coming.
-    const t=this.arena.time,flooded=!!this.arena.flood?.active
+    const t=this.arena.time,flooded=!!this.arena.flood?.active,profile=this.updateDifficulty()
     this.searched=!this.searched&&!flooded&&(this.medics.call(t)||this.callEngine(t))
     if(this.searched)return
-    const early=!!this.pending&&this.advance-t<headstart(this.arena)&&!!this.arena.bridges?.length
-    const level=this.level+(early?1:0)
+    const level=this.dispatchLevel,early=level>this.level
     if(this.hidden||!level||t<this.dispatch)return
+    const wave=profile.waves[level]
     const active=this.strength,eligible=this.eligible
     active.apc=active.patrol=active.helicopter=active.tank=active.fighter=active.truck=eligible.length=0
     active.truck=heldOut(this.arena.crowd)
     let total=0
-    for(const u of this.units)if(u.hp>0&&!RESCUE[u.kind]&&!u.leaving&&!u.escort){
+    for(const u of this.units)if(onDuty(u)&&!RESCUE[u.kind]&&!u.escort){
       active[u.kind]++
       total++
     }
     // A previous tier can still have units withdrawing. Never refill a
     // type at the expense of the current tier's total strength limit.
-    if(total>=waves[level].length)return
-    for(const [kind,count] of complements[level]){
+    if(total>=wave.total)return
+    for(const [kind,count] of wave.slots){
       if(early&&AIR[kind]||kind==='truck'&&!roomForSquad(this.arena.crowd))continue
       if(flooded&&!AIR[kind])continue
       const lead=this.arena.bridges?.length&&!AIR[kind]?headstart(this.arena):0
@@ -527,7 +545,7 @@ export class Response {
     if(u)u.due=early?this.advance:0
     if(this.convoy)escorted(this,kind,u)
     this.rejected[kind]=u?0:t+1.75
-    this.dispatch=t+(u?1.04:.46)
+    this.dispatch=t+(u?profile.interval:.46)
   }
 
   clearance(x,z){
@@ -592,7 +610,7 @@ export class Response {
   reviewParked(t){reviewParked(this,t)}
 
   step(dt){
-    const t=this.arena.time
+    const t=this.arena.time,profile=this.updateDifficulty()
     this.hit=Math.max(0,this.hit-dt)
     if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*(this.arena.perks?.repair??1)*dt)
     this.updateLevel()
@@ -606,7 +624,10 @@ export class Response {
       const u=this.units[i]
       if(u.hp<=0||!u.body){this.units.splice(i,1);continue}
       // Its landing craft moves it, see landing-deck.js.
-      if(u.aboard){this.aim(u,dt);continue}
+      if(u.aboard){
+        if(!u.leaving)this.aim(u,dt)
+        continue
+      }
       // The time that a unit has had begins in the street of the incident.
       if(!coming(u))u.age+=dt
       if(u.kind==='fighter'){
@@ -627,7 +648,7 @@ export class Response {
       }
       const rescue=!!RESCUE[u.kind]
       const far=horizontal(u.p,groundTarget)>(this.searching&&this.areaReported?54:112)
-      const excess=!waves[this.level].includes(u.kind)
+      const excess=!profile.waves[this.level].counts[u.kind]
       const dismiss=u.care ? u.care.over : rescue ? t>this.alarm+11&&!coming(u)||u.age>(this.arena.blaze?.holds(u.p)?240:33) :
         (excess&&u.age>6 || u.age>9&&far&&u.kind!=='helicopter')
       // Cut off or boxed in on the way: it turns back, and another one is called.

@@ -1,4 +1,5 @@
 import {clamp} from './game/common.js'
+import {inputLabel} from './game/input-names.js'
 import {legend,stateColor,gone} from './map-marks.js'
 import {blockName,crossingAt,quarterAt,streetAt} from './game/navigation.js'
 import {EAST,NORTH,SOUTH,WEST,WORLD,landAt,onLand} from './game/world.js'
@@ -19,6 +20,16 @@ const $=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
 const meters=v=>Math.round(v)+' m'
 const landing={air:'Air',street:'Street',roof:'Roof'}
+const touch=()=>globalThis.matchMedia?.('(pointer:coarse)').matches
+function vehicleHint({selected,mode,region,arena,manual,player}){
+  if(selected?.ride){
+    if(mode!=='street')return 'Choose Street to reappear beside the vehicle.'
+    return touch()?'Reappear, then tap the wheel to board.':`Reappear, then press ${inputLabel('KeyZ')} to board.`
+  }
+  if(selected||manual||player.craft||!arena.city.parked?.some(v=>v.area==='fort'))return ''
+  if(region==='overview')return 'Tanks, helicopters and jets start at Fort Calder.'
+  return region==='fort'?'Pick a blue square or use Vehicles to drive.':''
+}
 const OPEN_EVERY=.06,RADAR_EVERY=.095,PROBE_EVERY=.4  // seconds
 // The radar shows this many metres to each side, and more from this speed on.
 const NEAR=67,FAR=110,CRUISE=24,FAST=62
@@ -254,8 +265,8 @@ export class CityMap {
     text($('map-height'),this.mode==='air'?meters(this.height):'Auto')
     $('adjusted').classList.toggle('fallback',fallback)
     const below=target?.mode==='air'&&onLand(p.x,p.z)?this.arena.craters?.heightAt(p.x,p.z):null
-    const exit=depth>1.5?'Hold '+(globalThis.matchMedia?.('(pointer:coarse)').matches?'Rise':'Space')+' to fly out':''
-    const hint=below<-.12?'Crater floor '+(-below).toFixed(1)+' m below street':exit
+    const exit=depth>1.5?'Hold '+(touch()?'Rise':inputLabel('Space'))+' to fly out':''
+    const hint=below<-.12?'Crater floor '+(-below).toFixed(1)+' m below street':exit||vehicleHint(this)
     text($('adjusted'),!target?'Select another point':fallback?(target.reason||landing[this.mode]+' unavailable')+' · '+actual:
       target.adjusted?'Nearest clear landing · '+actual:hint)
     $('jump').disabled=!target

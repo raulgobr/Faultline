@@ -100,8 +100,8 @@ function turnRate(spec,speed){
 // One step. Returns {grip, speed, rough, supports}: how much of the tracks stand on
 // something, the speed along the hull, the share of the full speed that the ground
 // allows, and the objects under it.
-const report={grip:0,speed:0,rough:1,supports:[],climb:0}
 export function rollHull(arena,u,{side,forward,boost},dt,state){
+  const report=state.report??={grip:0,speed:0,rough:1,supports:[],climb:0}
   const spec=chassis[u.kind],{body,mass}=u,{scene,targets}=arena.physics
   const {feet}=spec,rise=u.s.y*.5,wheels=spec.wheels??=feet.filter(f=>!f[3]).length
   const last=state.feet??=new Float32Array(feet.length)

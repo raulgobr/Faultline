@@ -168,7 +168,6 @@ export function oldtown(kit){
   buildLandmarks(kit)
   greenery(kit)
   furnishLanes(kit)
-  kit.vehicle('truck',656,-104,0)
   kit.vehicle('patrol',704,-37.5,quarter)
   kit.vehicle('patrol',752,-37.5,quarter)
   kit.place('Market Square',584,-24,'crowd')

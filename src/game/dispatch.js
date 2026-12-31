@@ -6,7 +6,7 @@ import { legAt } from './route-legs.js'
 import {isTruck} from './automotive-parts.js'
 import { TRACKS } from './street-graph.js'
 import { deckRoom, holds, hurry, reconsider, reversing, ride, swiftness } from './transit.js'
-import { pushable, shove } from './shove.js'
+import { pushable, releaseShove, shove } from './shove.js'
 export { approach, streetAccess, streetTarget } from './corridor.js'
 export { arrive, headstart, homeward } from './arrivals.js'
 export { givenUp } from './transit.js'
@@ -18,8 +18,9 @@ const probe={x:0,z:0,fx:0,fz:0,scale:1}
 // frame still points at cars, their drivers and the sidewalk graph.
 export function releaseDispatch(arena){
   releaseSurvey(arena)
-  // Work list of the last step. It would keep the whole city in memory.
-  within.length=0
+  // Both the last clearance check and the search around a wreck keep cars.
+  within.length=firm.length=0
+  releaseShove()
   siren=driver.p=driver.s=null
 }
 

@@ -212,6 +212,10 @@ export class CityLight{
       .tex('cityVolume',this.volume.texture??this.ctx.black).tex('cityHeight',this.height).tex('cityFacade',this.facade)
   }
   release(){
-    this.map.city=null
+    // Drop the buildings, bridges and unfinished shore generators now.
+    // Only the land rectangles are needed to erase the map on the next run.
+    const {map}=this
+    map.city=null
+    map.towers.length=map.spans.length=map.rising.length=0
   }
 }

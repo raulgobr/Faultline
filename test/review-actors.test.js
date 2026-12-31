@@ -150,8 +150,10 @@ function intoTower(t,kind,{ahead,below,speed},seconds){
   return {run,craft}
 }
 test('the invulnerable helicopter keeps its blades',t=>{
-  const {run,craft}=intoTower(t,'helicopter',{ahead:10,below:14,speed:0},3)
-  assert.ok(run.seen('impact').length>0,'it never got to the wall')
+  // Hit at flight speed. The gentle bounce of a slow rotor does not count
+  // as a hull impact and cannot break a blade even without invulnerability.
+  const {run,craft}=intoTower(t,'helicopter',{ahead:16,below:14,speed:14},3)
+  assert.ok(craft.flight.grace>0&&run.seen('impact').length>0,'the rotor hit the wall')
   assert.equal(craft.flight.blades,4)
   assert.equal(craft.hp,craft.maxHp)
 })

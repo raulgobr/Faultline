@@ -143,7 +143,7 @@ export function power(kit){
   highVoltage(kit)
   windAndSun(kit)
   dress(kit)
-  for(const [kind,x,z,yaw] of [['truck',524,-372,0],['truck',612,-252,0],['truck',620.4,-252,0],['patrol',531,-379,0],['patrol',537.4,-379,0]])kit.vehicle(kind,x,z,yaw)
+  for(const x of [531,537.4])kit.vehicle('patrol',x,-379,0)
   kit.place('Cooling towers',COOLING[1][0],COOLING[1][1])
   kit.place('Turbine hall',HALL_X,STEPS[1])
   kit.place('Switchyard',YARD.x,YARD.rows[1])

@@ -2,7 +2,7 @@ import {vec,FORWARD,UP,clamp,TAU} from './common.js'
 import {crewHeight,hostileCrew} from './crowd.js'
 import {COVER} from './spawn-sight.js'
 import {gravity} from './gravity.js'
-import {THREAT,URGENT,dangerOf,flownPast,nearness} from './threat.js'
+import {THREAT,dangerOf,flownPast,incoming,nearness} from './threat.js'
 import {drawMarks} from '../hud-marks.js'
 
 const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',truck:'ARMY TRUCK',
@@ -13,8 +13,6 @@ const REACH={officer:111,troop:111,fighter:950,missile:950,boss:950},NEARBY=315
 // X stays on its target until that is gone. Only then the next one gets its turn.
 // Seconds for which something may hide it: a column, a lamp post, a passing car.
 const PATIENCE=1.5
-// Another press within these seconds goes on with the same target.
-const MEMORY=5
 // A tap goes on for these seconds in a vehicle. The camera behind it sinks and rises
 // with the view, so the crosshair needs a few steps to come to rest on the target.
 const COMES_ROUND=.15
@@ -32,6 +30,8 @@ const byDanger=(a,b)=>b.danger-a.danger||a.near-b.near
 const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
 const square=(x,y,r)=>({left:x-r,top:y-r,right:x+r,bottom:y+r})
 const axis=vec(),none=[]
+// A last incoming round can outlive the wanted level that launched it.
+export const huntedByEnemies=({response,boss})=>!!(response?.level||boss?.target||response?.missiles?.length)
 
 function stroke(ctx,color,width){
   ctx.strokeStyle=color
@@ -137,10 +137,11 @@ export class Targets{
     if(now>this.lockUntil)this.lock=null
     const list=this.candidates
     list.length=0
-    const response=arena.response
-    if(!response||!response.level&&!arena.boss?.target)return
+    const response=arena.response,boss=arena.boss?.target
+    if(!response||!huntedByEnemies(arena))return
     const consider=(obj,kind,person)=>{
-      if(!obj.p||obj.hp<=0||obj.wrecked)return
+      if(!obj.p||obj.hp<=0||obj.wrecked||obj.friendly||obj.driven||obj.offDuty)return
+      if(player&&(obj===player.craft?.obj||obj.leaving||obj.boss?.state==='leaving'||kind==='fighter'&&obj.phase==='home'))return
       let m=this.cache.get(obj)
       if(!m){
         m={obj,kind,person,point:vec(),delta:vec(),from:vec(),nextCheck:0,clear:false,raised:false}
@@ -155,7 +156,8 @@ export class Targets{
       m.cos=m.delta.dot(dir)/m.dist
       if(player){
         m.danger=dangerOf(kind,obj,m.dist,!!player.craft)
-        m.near=nearness(m,arena.time??0)
+        m.near=kind==='missile'?incoming(m,player.velocity):nearness(m,arena.time??0)
+        if(m.near===Infinity)return
       }
       m.locked=this.lock===obj
       m.score=1-m.cos+Math.min(.112,m.dist*.00067)-(m.locked?.165:0)
@@ -165,11 +167,11 @@ export class Targets{
       m.tint=m.locked?LOCK:person?ORANGE:RED
       list.push(m)
     }
-    if(arena.boss?.target)consider(arena.boss.target,'boss',false)
-    for(const unit of response.units){
+    if(boss)consider(boss,'boss',false)
+    if(response.level)for(const unit of response.units){
       if(NAMES[unit.kind]&&unit.hp>0)consider(unit,unit.kind,false)
     }
-    for(const missile of response.missiles||[])if(!missile.struck)consider(missile,'missile',false)
+    for(const missile of response.missiles||[])if(!missile.struck&&!missile.craft)consider(missile,'missile',false)
     for(const person of arena.crowd?.armed??arena.crowd?.people??[]){
       if(!hostileCrew(person,response))continue
       consider(person,person.role==='patrol'?'officer':'troop',true)
@@ -239,13 +241,14 @@ export class Targets{
     return down||arena.time<this.settles
   }
   focus(arena,player,pressed=false){
-    const now=performance.now(),time=arena.time??0,{eye}=player,{held}=this
+    const now=performance.now(),time=arena.time??0,{eye}=player
     this.collect(arena,eye,player.dir,now,player)
+    const {held}=this
     if(held?.from.distanceToSquared(eye)>JUMP*JUMP)pressed=true
-    // A target that is still there gives way to nobody, with two exceptions: to
-    // a missile when X is pressed again, and to any danger if it is none itself.
-    const rival=this.first(arena,eye,now,held?.worth<THREAT?THREAT:pressed?URGENT:Infinity)
-    const kept=rival?null:this.keep(arena,eye,now,time,pressed)
+    // Every fresh press chooses again. During a hold, only a target picked
+    // for lack of a threat gives way to a new one.
+    const rival=!pressed&&held?.worth<THREAT?this.first(arena,eye,now,THREAT):null
+    const kept=pressed||rival?null:this.keep(arena,eye,now,time)
     const m=rival??kept??this.first(arena,eye,now)
     this.steady=!!m&&this.lock===m.obj
     this.lock=m?.obj??null
@@ -256,7 +259,6 @@ export class Targets{
     if(!kept)this.held={obj:m.obj,worth:0,seenAt:time,from:vec()}
     this.held.from.copy(eye)
     this.held.worth=Math.max(this.held.worth,m.danger)
-    this.held.usedAt=time
     if(pressed&&player.craft)this.settles=time+COMES_ROUND
     this.lockUntil=now+145
     return this.aimPoint(m,player)
@@ -265,20 +267,17 @@ export class Targets{
   first(arena,eye,now,least=0){
     for(const m of this.candidates){
       if(m.danger<least)return null
-      // Pressing again changes over to a missile only, however dangerous another is.
-      if(least===URGENT&&m.kind!=='missile')continue
       if(this.check(arena,eye,m,now,true))return m
     }
     return null
   }
   // The target of the last time, unless it is gone: destroyed, falling, out of
   // reach, or out of sight for too long.
-  keep(arena,eye,now,time,pressed){
+  keep(arena,eye,now,time){
     const {held}=this,m=held&&this.candidates.find(c=>c.obj===held.obj)
     if(!m||m.obj.failing||held.worth>=THREAT&&flownPast(m.kind,m.dist))return null
-    if(pressed&&time-held.usedAt>MEMORY)return null
     if(this.check(arena,eye,m,now,true))held.seenAt=time
-    else if(pressed||time-held.seenAt>PATIENCE)return null
+    else if(time-held.seenAt>PATIENCE)return null
     return m
   }
   // A moving helicopter can cross an entire cockpit width during a round's
@@ -286,10 +285,19 @@ export class Targets{
   aimPoint(m,{eye,weapon,craft}){
     const speed=craft?.armed?craft.muzzleSpeed:ROUNDS[weapon]
     if(!speed||!m.obj.v)return m.point
-    // Seconds until the round and the target are at the same place. The target may
-    // cover more than its own distance in that time, so close in on the answer.
     let flight=0
-    for(let i=0;i<5;i++)flight=Math.min(LONGEST,this.ahead(m,flight).distanceTo(eye)/speed)
+    if(m.kind==='missile'){
+      // The missile can be faster than our bolt. Match its sideways speed
+      // first, then divide the distance by how fast they close head-on.
+      const {v}=m.obj,closing=-v.dot(m.delta)/m.dist
+      const forward=speed*speed-v.lengthSq()+closing*closing
+      const speedTogether=forward>=0?closing+Math.sqrt(forward):0
+      if(speedTogether<=0)return m.point
+      flight=Math.min(LONGEST,m.dist/speedTogether)
+    }else{
+      // Close in on the time of flight, including the turn of a jet.
+      for(let i=0;i<5;i++)flight=Math.min(LONGEST,this.ahead(m,flight).distanceTo(eye)/speed)
+    }
     const point=this.ahead(m,flight)
     // The guns of a vehicle allow for the drop themselves.
     if(weapon===4&&!craft?.armed)point.y+=.5*gravity*flight*flight
@@ -379,7 +387,7 @@ export class Targets{
   // enemies, and also for a player who does not want those marked.
   draw(arena,view,player,marks=none,enemies=true){
     this.clear()
-    const hunted=enemies&&!!(arena.response?.level||arena.boss?.target)
+    const hunted=enemies&&huntedByEnemies(arena)
     if(!hunted&&!marks.length||player.cleanView)return
     const now=performance.now()
     const {canvas,ctx:c,right,forward,up,visible,arrows,boxes}=this

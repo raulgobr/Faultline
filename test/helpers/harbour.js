@@ -28,7 +28,8 @@ export function harbour(t){
   run(dt)
   const board=i=>{
     const boat=arena.boats[i],land=boat.p.z<QUAY+12&&boat.p.z>QUAY
-    player.eye.set(boat.p.x,land?2:boat.p.y+7,boat.p.z-(land?boat.s.z*.5+3:0))
+    if(boat.moored&&boat.course.alongZ)player.eye.set(boat.p.x-7,2,boat.p.z)
+    else player.eye.set(boat.p.x,land?2:boat.p.y+7,boat.p.z-(land?boat.s.z*.5+3:0))
     player.action('KeyZ',arena,{notify(){}})
     return boat
   }

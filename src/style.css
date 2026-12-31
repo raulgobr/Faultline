@@ -438,6 +438,8 @@ kbd + kbd { margin-left: .3em }
   line-height: 1.5;
 }
 .tip b { color: var(--white) }
+#difficulty-limits { margin-top: .55em; padding-top: .65em }
+#difficulty-limits b { white-space: nowrap }
 .tips { columns: 26em 2; column-gap: 2em; margin-top: 1.5em; padding-top: 1.35em; border-top: 1px solid var(--line) }
 .tips .tip { break-inside: avoid; margin: 0 0 .85em; padding: 0; border: 0 }
 #issue { line-height: 1.5; user-select: text }

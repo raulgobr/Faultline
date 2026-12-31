@@ -1,5 +1,8 @@
 // The two aircraft of the player: find one, get in, take off, fly, fire every
 // weapon at something, and come down again alive.
+import {quarterAt} from '../../src/game/navigation.js'
+import {heading} from './pilot.mjs'
+
 const machine=([kind,x,z])=>{
   const {arena:{garage}}=__tour.run(),wide=kind==='jet'?9:8
   const o=garage.map(a=>a.obj).filter(o=>o&&o.kind===(kind==='jet'?'fighter':'helicopter')&&o.hp>0&&o.body)
@@ -14,7 +17,7 @@ const machine=([kind,x,z])=>{
 const flight=()=>{
   const {arena,player}=__tour.run(),c=player.craft
   return c?.wings?{kind:c.wings,p:[c.obj.p.x,c.obj.p.y,c.obj.p.z],speed:Math.hypot(c.v.x,c.v.y,c.v.z),down:c.flight.down??c.flight.ground,height:c.flight.height,
-    power:c.flight.power,hp:c.hp,maxHp:c.maxHp,warning:c.warning,weapons:c.weapons.map(w=>({name:w.name,left:w.left??null,heat:w.heat??null})),
+    power:c.flight.power,hp:c.hp,maxHp:c.maxHp,blades:c.flight.blades,warning:c.warning,weapons:c.weapons.map(w=>({name:w.name,left:w.left??null,heat:w.heat??null})),
     flares:arena.hangar.flares.length,time:arena.time}:null
 }
 // Something solid ahead of the player, within reach of the guns.
@@ -32,6 +35,7 @@ const hits=([time,p,reach])=>__tour.since(time,'blast','impact','pierce','spark'
 async function board(stage,kind,x,z){
   const {hands}=stage,found=await stage.ask(machine,[kind,x,z])
   stage.must(found,'a '+kind+' stands ready')
+  stage.check(quarterAt(found.p[0],found.p[2])?.id==='fort',kind+' at Fort Calder',found.p.map(Math.round))
   await hands.jumpTo(...found.beside)
   await stage.wait(1)
   await hands.aim(found.p,120)
@@ -45,6 +49,16 @@ async function board(stage,kind,x,z){
   stage.must(craft,'Z gets in')
   return craft
 }
+// After turning, line up the crosshair from the chase camera above the cockpit.
+async function sight(stage,target){
+  const eye=await stage.ask(()=>{
+    const p=__tour.run().player.craft?.eye
+    return p&&{x:p.x,y:p.y,z:p.z}
+  })
+  stage.must(eye,'still in the cockpit')
+  const {yaw,pitch}=heading(eye,target)
+  await stage.hands.face(yaw,pitch,0)
+}
 async function shots(stage,name,fire,target,reach){
   const {time}=await stage.state(),before=await stage.ask(flight)
   await fire()
@@ -54,21 +68,25 @@ async function shots(stage,name,fire,target,reach){
   return {before,after}
 }
 
-// --- helicopter: from the plaza over the city to the airfield -------------------------
+// --- helicopter: from the fort over the harbour to the airfield -----------------------
 export async function helicopter(stage){
   const {hands}=stage
   stage.need(await stage.ask(()=>!!__tour.run().arena.hangar),'no aircraft')
-  const start=await board(stage,'helicopter',28,100)
+  const start=await board(stage,'helicopter',-657,-378)
+  stage.check(start.hp===start.maxHp&&start.blades===4,'undamaged on boarding',start.hp+' HP, '+start.blades+' blades')
   await stage.shoot('seat')
   await hands.hold(['Space'],0,()=>stage.until(f=>!f||f.p[1]>105,24,'',flight))
   const up=await stage.ask(flight)
   if(!stage.check(up?.p[1]>90,'Space lifts it to '+Math.round(up?.p[1]??0)+' m','it is at '+Math.round(up?.p[1]??0)+' m, '+(up?.warning??'gone')))return
+  stage.check(up.hp===start.maxHp&&up.blades===4,'undamaged after takeoff',up.hp+' HP, '+up.blades+' blades')
   const target=await stage.ask(prey,[90,300])
   if(stage.check(target,'something to fire at')){
     await hands.aim(target.p,200)
+    await stage.wait(1.4)
+    await sight(stage,target.p)
     await stage.shoot('aim')
     await shots(stage,'rockets',()=>hands.fire(500),target.p,30)
-    await hands.aim(target.p,60)
+    await sight(stage,target.p)
     await shots(stage,'nose gun',()=>hands.hold(['KeyE'],0,()=>stage.wait(1.6)),target.p,30)
   }
   await hands.press('KeyF')
@@ -76,7 +94,7 @@ export async function helicopter(stage){
   await cross(stage,start)
 }
 async function cross(stage,start){
-  const {hands}=stage,goal=[-60,0,715],from=(await stage.ask(flight))?.p
+  const {hands}=stage,goal=[-40,0,745],from=(await stage.ask(flight))?.p
   if(!from)return stage.check(false,'still in the helicopter')
   const way=async()=>{
     const {eye}=await stage.state()
@@ -121,11 +139,11 @@ async function land(stage){
   await stage.shoot('out')
 }
 
-// --- jet: from the airfield out over the water and back -------------------------------
+// --- jet: east from the fort across the channel towards Northbank ---------------------
 export async function jet(stage){
   const {hands}=stage
   stage.need(await stage.ask(()=>!!__tour.run().arena.hangar),'no aircraft')
-  await board(stage,'jet',-214,632)
+  await board(stage,'jet',-755,-519)
   await stage.shoot('seat')
   const from=await stage.ask(flight)
   await hands.face((await stage.state()).yaw,0)
@@ -148,15 +166,13 @@ export async function jet(stage){
 }
 async function climb(stage){
   const {hands}=stage
-  await hands.hold(['KeyW'],0,async()=>{
-    await hands.face((await stage.state()).yaw,.32,200)
-    await stage.until(f=>!f||f.p[1]>150,12,'',flight)
-    // Round to the city.
-    const {eye}=await stage.state()
-    await hands.face(Math.atan2(eye[0],eye[2]),0,300)
-    await stage.wait(5)
-    await stage.shoot('flight')
-  })
+  // The runway already points at the city. Leave time to line up a shot before
+  // reaching the first row of buildings across the channel.
+  await hands.face(-Math.PI/2,.64,120)
+  await stage.until(f=>f.p[1]>110,10,'The jet did not climb',flight)
+  await hands.face(-Math.PI/2,0,60)
+  await hands.hold(['KeyS'],0,()=>stage.wait(.7))
+  await stage.shoot('flight')
   const f=await stage.ask(flight)
   stage.check(f&&f.p[1]>80,'flies at '+Math.round(f?.speed??0)+' m/s, '+Math.round(f?.p[1]??0)+' m up','it crashed')
 }
@@ -164,7 +180,7 @@ async function climb(stage){
 // level flight over whatever lies below.
 async function hunt(stage){
   for(let i=0;i<6;i++){
-    const target=await stage.ask(prey,[480,1500])
+    const target=await stage.ask(prey,[300,850])
     if(target?.ahead>.85)return target
     // Round to the middle of the city.
     const {eye}=await stage.state()
@@ -178,9 +194,17 @@ async function attack(stage){
   if(!stage.check(target,'a house ahead'))return
   await hands.aim(target.p,60)
   await stage.shoot('attack')
+  // The cannon follows the nose. Give the jet time to pitch down and keep the
+  // target under the crosshair through the turn.
+  await stage.wait(.45)
+  await sight(stage,target.p)
   await shots(stage,'cannon',async()=>{
-    await hands.fire(0,()=>stage.wait(.7))
-    await hands.face((await stage.state()).yaw,.42,60)
+    await hands.fire(0,async()=>{
+      await stage.wait(.35)
+      await sight(stage,target.p)
+      await stage.wait(.35)
+    })
+    await hands.face((await stage.state()).yaw,.55,60)
   },target.p,60)
   await stage.until(f=>!f||f.p[1]>190,6,'',flight)
   await hands.face((await stage.state()).yaw,0,60)

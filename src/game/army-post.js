@@ -1,14 +1,8 @@
 import {vec,rot,part,placed,ID,MAT as M} from './common.js'
 import {barrier,cone} from './street-furniture.js'
 
-// The first post is on the plaza beside the start, in the pockets between the
-// flower beds and the fountain. The other is where the bridge reaches Northbank.
-export const stands=[
-  {kind:'tank',x:20.15,z:77.2,yaw:0},
-  {kind:'tank',x:35.85,z:77.2,yaw:0},
-  {kind:'tank',x:36.5,z:-473.4,yaw:-Math.PI/2}
-]
-// What is around them, see armyPosts().
+// Supply posts on the plaza and where the bridge reaches Northbank. All tanks
+// are kept at Fort Calder, see areas/fort.js.
 const camps=[{x:28,z:75.4,yaw:0},{x:28.6,z:-473.4,yaw:-Math.PI/2}]
 
 const sand=[0x9c8f6c,0x8d8160,0xa69a78,0x837856],olive=0x4d5439,shade=0x3b4130

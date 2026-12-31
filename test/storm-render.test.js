@@ -123,3 +123,20 @@ test('The spray goes through all cars of the city four times a second, not in ev
   spray.gather({arena:{...arena,cars:[]},eye})
   assert.equal(spray.count,0)
 })
+test('Wheel spray follows sudden starts and teleports without waiting for the next scan',()=>{
+  const car=x=>({vehicle:true,q:quat(),s:vec(2,1.5,4.6),velocity:0,p:vec(x,.8,0)})
+  const cars=[car(5),car(405)],arena=smallArena({weather:storm(),cars}),eye=vec(0,2,0)
+  const {spray}=smallRenderer().renderer.rain
+  spray.gather({arena,eye})
+  assert.equal(spray.count,0)
+  cars[0].velocity=9
+  cars[1].velocity=12
+  arena.time+=1/60
+  spray.gather({arena,eye})
+  assert.equal(spray.count,1)
+  assert.equal(spray.cars[0],5)
+  eye.x=400
+  spray.gather({arena,eye,cut:true})
+  assert.equal(spray.count,1)
+  assert.equal(spray.cars[0],405)
+})

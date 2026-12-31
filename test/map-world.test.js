@@ -201,6 +201,22 @@ test('a sheet paints its rectangles once, those in the picture first and the res
   assert.deepEqual(plate.soiled.map(a=>a.right).sort((a,b)=>a-b),[-190,20])
 })
 
+test('the map points to Fort Calder and explains how to board a vehicle from its list',t=>{
+  const city={parked:[{area:'fort',kind:'jet'}]}
+  const jet={kind:'jet',name:'Fighter jet',p:vec(-755,2,-519),obj:{kind:'fighter',q:rot(0,-Math.PI/2)}}
+  const {page,arena,player,map,text}=open(t,{city,garage:[jet]})
+  map.show(arena,player)
+  assert.match(text('adjusted'),/jets start at Fort Calder/)
+  map.frame('fort')
+  assert.match(text('adjusted'),/blue square/)
+  const menu=page.getElementById('map-place'),option=menu.options.find(item=>item.textContent==='Fighter jet · Fort Calder')
+  assert.ok(option)
+  menu.onchange({target:option})
+  assert.match(text('adjusted'),/press Z to board/)
+  page.querySelector('[data-landing="air"]').click()
+  assert.match(text('adjusted'),/Choose Street/)
+})
+
 test('places of the districts are listed under their names, with a picture for their kind',t=>{
   const city={places:[{name:'Tank farm',x:-588,z:420,kind:'fuel',area:'refinery'},{name:'Radio mast',x:-745,z:-212,kind:'mast',area:'fort'},
     {name:'IRONSIDE DOCKS',x:-566,z:-38,kind:'district',area:'docks'},{name:'FISH MARKET',x:-600,z:0,kind:'market',area:'docks'},
@@ -226,7 +242,7 @@ test('places of the districts are listed under their names, with a picture for t
   assert.equal(text('map-zone'),'Control tower')
   assert.ok(map.region==='airport'&&map.target.mode==='street'&&Math.hypot(map.target.p.x-20,map.target.p.z-560)<30)
   for(const [kind,picture] of Object.entries({helipads:'pad',bunkers:'star',fuel:'drop',battery:'star',substation:'bolt','container yard':'box',
-    lighthouse:'spire',runway:'plane',school:'civic',nonsense:'flag'}))assert.equal(pictureOf(kind),picture,kind)
+    lighthouse:'spire',runway:'plane',airstrip:'plane',school:'civic',nonsense:'flag'}))assert.equal(pictureOf(kind),picture,kind)
   for(const [name,kind,picture] of [['Water tower','landmark','spire'],['The flare','landmark','works'],['Television mast','landmark','mast'],
     ['Turbine hall','place','bolt'],['Coal pier','place','anchor'],['Market Square','crowd','market'],['Parade ground','place','star'],
     ['Harbour battery','battery','star'],['Slipway','yard','anchor'],['Breakwater Field Terminal','landmark','plane'],
@@ -352,7 +368,8 @@ test('the walker of the seventh star stays on the rim until it is near',t=>{
 })
 
 test('names on the overview never cover each other, and every district can be clicked in any window',t=>{
-  const {arena,player,map,page}=open(t),canvas=page.getElementById('island')
+  const garage=[{kind:'tank',name:'Battle tank',p:vec(-680,1,-238)},{kind:'jet',name:'Fighter jet',p:vec(-755,2,-532)}]
+  const {arena,player,map,page}=open(t,{garage}),canvas=page.getElementById('island')
   for(const size of [286,350,454,599,600,668,740,868]){
     canvas.clientWidth=size
     map.show(arena,player)
@@ -367,6 +384,12 @@ test('names on the overview never cover each other, and every district can be cl
     const pier=names.find(m=>m.region==='pier')
     map.pick(pier.x/size,pier.y/size)
     assert.equal(map.region,'pier')
+    map.show(arena,player)
+    const fort=map.markers.find(m=>m.region==='fort')
+    for(const ride of map.markers.filter(m=>m.place?.ride))
+      assert.ok(Math.abs(ride.y-fort.y)>=(ride.h+fort.h)*.5,size+' px: Calder and '+ride.place.name)
+    map.pick(fort.x/size,fort.y/size)
+    assert.ok(map.region==='fort'&&!map.selected)
     map.hide()
   }
 })

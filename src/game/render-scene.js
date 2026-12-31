@@ -42,7 +42,7 @@ import {castStorey} from './window-holes.js'
 import {PANELS,ROAD,OUTLINE,HULLS} from './movers.js'
 import {GroundLight} from './ground-light.js'
 import {Sightlines} from './occlusion.js'
-import {displayed} from './motion.js'
+import {BLEND_REACH,displayed} from './motion.js'
 import {Tracks,TAG} from './tracks.js'
 import {ruinParts} from './ruin-model.js'
 import {PileQueue} from './pile-queue.js'
@@ -60,7 +60,7 @@ const bodyReach=[52,80,120], roadReach=[102,166,250]
 // Casters that stand still cost nothing per frame, so they reach further.
 const casterReach=[91,177,260], moverShade=[91,134,177], debrisReach=[115,200,320]
 // Cars carry their fine trim only inside this distance (see updateCar).
-const TRIM=48
+const TRIM=48,CAR_RADIUS=12
 // Seconds between two pictures, after which every pile is brought up to date.
 const PAUSE=.25
 // Frames without a change before a bridge counts as standing still.
@@ -334,11 +334,20 @@ export class SceneBatches{
   }
   placeCars(cars,view,detail,castShadows){
     const {eye,ground,moving,shadowObjects,tracks}=this,frame=++this.frame
-    const reach=ground.reach**2,cast=castShadows?moverShade[detail]**2:0
+    const shade=castShadows?moverShade[detail]:0,reach=ground.reach**2,cast=shade**2
+    const blend=view?.motion&&!view.resetMotion&&view.alpha<1
+    const nearby=sq(Math.max(ground.reach,shade)+BLEND_REACH)
     const panels=bodyReach[detail]**2,road=roadReach[detail]**2,boxes=shadowObjects.list('box')
     for(const mover of cars){
-      // Only the pose is blended between two steps. The parts are the car's.
-      const o=mover.body,shown=displayed(o,view),{p,q}=shown
+      const o=mover.body
+      // Skip the history lookup and the blend for distant cars outside the
+      // picture. Allow a full step of travel at the edge and keep offscreen
+      // cars that can still cast a shadow or light the road.
+      if(blend){
+        const x=o.p.x-eye.x,y=o.p.y-eye.y,z=o.p.z-eye.z
+        if(x*x+y*y+z*z>=nearby&&!this.visible(x,y,z,CAR_RADIUS+BLEND_REACH))continue
+      }
+      const shown=blend?displayed(o,view):o,{p,q}=shown
       const dx=p.x-eye.x,dy=p.y-eye.y,dz=p.z-eye.z,dist=dx*dx+dy*dy+dz*dz
       if(dist<cast){
         if(dist<panels||o.caster)shadowObjects.place(mover.car(HULLS,frame),p,q)
@@ -346,7 +355,7 @@ export class SceneBatches{
       }
       // Headlight pools reach well ahead of the car.
       if(dist<reach&&this.visible(dx,-eye.y,dz,16))ground.prop(shown,dist)
-      if(!this.visible(dx,dy,dz,12))continue
+      if(!this.visible(dx,dy,dz,CAR_RADIUS))continue
       if(o.dents&&dist<TRIM*TRIM)this.dents.add(o.dents,p,q,dist)
       // Turning wheels and fine trim are written part by part, close by.
       const tag=tracks.follow(o,p,q)*TAG

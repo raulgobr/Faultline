@@ -72,6 +72,7 @@ export class Arena {
     }
     this.random = seeded(0x24ad7)
     this.time = 0
+    this.difficulty='easy'
     this.score = new Score(mode)
     this.physics = new Physics()
     this.city = district({areas})

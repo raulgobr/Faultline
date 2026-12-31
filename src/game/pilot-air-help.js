@@ -69,7 +69,7 @@ export function makeLessons(arena,player){
     if(career?.change)career.change(record=>{record.flights={...record.flights,...part(record.flights??none)}})
     else own={...own,...part(own)}
   }
-  const busy=()=>!!(arena.response?.level||arena.held||arena.beam||arena.melee||player.seek||player.slow||player.cleanView||
+  const busy=()=>!!(arena.response?.level||arena.held||arena.beam||arena.melee||player.seek?.found||player.slow||player.cleanView||
     arena.falling.length||arena.time<Math.max(loud,arena.unsettled??-Infinity)+CALM||
     arena.missions?.run||arena.disasters?.active||arena.score?.mode==='rush')
   // Something close has been in the sights for longer than a glance, and not `u` itself.

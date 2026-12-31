@@ -1,13 +1,13 @@
 import {PITCH,vec,rot} from './common.js'
 import {buildUnit,updateUnit} from './fleet.js'
-import {armyPosts,stands} from './army-post.js'
+import {armyPosts} from './army-post.js'
 import {UNIFORM} from './wardrobe.js'
 import {inView} from './spawn-sight.js'
 import {survey} from './corridor.js'
 import {edges,gates,lookAtStreets,nodes,reachedAt,resetSearch,spread,startFrom} from './street-graph.js'
 
-// Vehicles that stand empty for the player to take: tanks at two small army posts, and
-// the tanks, carriers, trucks and police cars that the builders of the districts have
+// Vehicles that stand empty for the player to take: the tanks, carriers, trucks
+// and police cars that the builders of the districts have
 // parked (`city.parked`, see kit.vehicle). Aircraft are in hangar.js. They are ordinary
 // parked vehicles: they never shoot, and anybody can destroy them.
 // `arena.garage` lists what can be entered now, {kind,name,p,obj} each, for the
@@ -58,7 +58,7 @@ export function stockGarage(arena){
     arena.physics.mount(o)
   }
   arena.garage??=[]
-  arena.depot={at:0,stands:[...stands,...parked(arena.city)].map((s,i)=>({...s,order:-1-i,asked:0,p:vec(s.x,0,s.z)}))}
+  arena.depot={at:0,stands:parked(arena.city).map((s,i)=>({...s,order:-1-i,asked:0,p:vec(s.x,0,s.z)}))}
   // First every look at the ground, then the vehicles: a ray after each new one would
   // make the physics sort the whole world again every time.
   const list=arena.depot.stands,floors=list.map(s=>floorAt(arena,s))

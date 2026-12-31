@@ -24,7 +24,7 @@ function fort(){
     places:city.places.filter(p=>p.area==='fort'||p.x<-440)}
   return built
 }
-const sizes={tank:[3.52,2.72,7.6],apc:[2.88,2.95,7.15],truck:[2.6,3,8],helicopter:[14.8,3.7,16]}
+const sizes={tank:[3.52,2.72,7.6],apc:[2.88,2.95,7.15],truck:[2.6,3,8],helicopter:[14.8,3.7,16],jet:[9.8,4.88,15.2]}
 
 // Boxes in the world, a little smaller than the thing, so that touching is no overlap.
 const slack=.16
@@ -68,7 +68,7 @@ test('the fort stays inside its budget and is built quickly',t=>{
   assert.ok(structures.length>=20&&structures.length<=40)
   assert.ok(members<=500)
   assert.ok(ground.length<=6000)
-  assert.ok(parked.length>=10&&parked.length<=13)
+  assert.equal(parked.length,26)
   assert.ok(ms<1000)
 })
 
@@ -137,7 +137,7 @@ test('every structure hangs together and every member is carried',()=>{
 
 test('the places have names, and every word is on the list of signs',()=>{
   const kinds=new Set(fort().places.map(p=>p.kind))
-  for(const kind of ['gate','hangars','bunkers','helipads'])assert.ok(kinds.has(kind),kind)
+  for(const kind of ['gate','hangars','bunkers','helipads','airstrip'])assert.ok(kinds.has(kind),kind)
   for(const word of areaNames.fort)assert.match(word,/^[A-Z0-9 +/-]{1,25}$/)
   assert.equal(new Set(areaNames.fort).size,areaNames.fort.length)
   const houses=fort().towers.map(b=>b.name)

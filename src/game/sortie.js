@@ -7,7 +7,7 @@ import {approach,launchMissile} from './missiles.js'
 import {blame} from './score.js'
 import {wreckFighter} from './fighter-wreck.js'
 
-// The two F-16s of the sixth star. Each runs in from far away, fires on the way,
+// The F-16s of the sixth star. Each runs in from far away, fires on the way,
 // roars past the target, pulls up into a hard turn and comes back from another
 // side. The flight is a coordinated turn: lift only ever points out of the top
 // of the aircraft, so it has to roll before it can turn.
@@ -27,14 +27,17 @@ const course=vec(),f=vec(),want=vec(),axis=vec(),right=vec(),nose=vec(),top=vec(
 const heading=(x,z)=>Math.atan2(-x,-z)
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
-// Comes from a side that the player does not watch. The second one joins the
-// first, so that they arrive as a pair.
+// Each newcomer joins the back of the formation. A late replacement starts
+// a fresh run out of sight instead of appearing over the target.
 export function enter(response,u,target,n){
   const {arena}=response,side=n%2?1:-1
-  const lead=response.units.find(a=>a.kind==='fighter'&&!a.failing&&a.phase==='run'&&!a.passes)
+  const jets=response.units.filter(a=>a.kind==='fighter'&&a.hp>0&&!a.leaving&&!a.failing)
+  let band=0,lead
+  while(jets.some(a=>a.band===band))band+=19
+  for(const a of jets)if(a.phase==='run'&&!a.passes&&a.p.distanceToSquared(target)>REACH*REACH)lead=a
   if(lead){
     course.set(lead.v.x,0,lead.v.z).normalize()
-    u.p.copy(lead.p).addScaledVector(course,-90)
+    u.p.copy(lead.p).addScaledVector(course,jets.length>1?-180:-90)
     u.p.x-=course.z*48*side
     u.p.z+=course.x*48*side
     u.p.y+=14
@@ -51,7 +54,7 @@ export function enter(response,u,target,n){
   u.top=vec(0,1,0)
   u.stick={pitch:0,roll:0}
   Object.assign(u,{phase:'run',side,passes:0,stores:STORES,nextShot:0,nextLook:0,nearest:Infinity,climb:-Infinity,
-    speed:CRUISE,burner:.35,load:1,rate:0,lane:side*(14+response.rng()*24),band:lead?19:0,failing:false})
+    speed:CRUISE,burner:.35,load:1,rate:0,lane:side*(14+response.rng()*24),band,failing:false})
   pose(u,1)
   return u
 }
@@ -190,6 +193,10 @@ function engage(response,u,target,away,t){
   const {arena,player,seenAt}=response
   if(u.stores<=0||t<u.nextShot||t<response.nextMissile||away>REACH||away<CLOSE)return
   if(response.hidden||response.level<6||player.arrival>0||t<response.reactAt||!(t-seenAt<MEMORY))return
+  // Extra aircraft sustain the attack without doubling the original pair's
+  // four-missile salvo. Goliath has its own launch schedule.
+  let inbound=0
+  for(const m of response.missiles)if(m.unit?.kind==='fighter'&&++inbound===4)return
   const x=(target.x-u.p.x)/away,z=(target.z-u.p.z)/away
   if(f.set(u.v.x,0,u.v.z).normalize().x*x+f.z*z<.9)return
   const via=approach(arena,u,target)

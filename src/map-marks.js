@@ -113,7 +113,7 @@ const pictures=new Map(Object.entries({
   box:'container warehouse depot store cargo freight stack',drop:'fuel tank oil gas refuel',
   works:'works refinery factory plant industry kiln mill column flare chimney scrap brewery',
   bolt:'power substation turbine transformer dynamo electric switchyard reactor cooling',
-  plane:'runway airport hangar apron terminal plane jet arrivals',pad:'helipad heliport',
+  plane:'runway airstrip airport hangar apron terminal plane jet arrivals',pad:'helipad heliport',
   star:'headquarters barracks fort bunker battery armory army guard base military magazine range police parade obstacle motor',
   mast:'mast radar antenna radio beacon signal',gate:'gate arch temple shrine pagoda',
   wheel:'wheel ferris ride fair carousel coaster amusement arcade attraction heron plummet',flag:'bowl stadium',

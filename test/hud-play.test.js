@@ -6,6 +6,7 @@ import {districts} from '../src/help.js'
 import {TOOLS,vec,rot} from '../src/game/common.js'
 import {Score} from '../src/game/score.js'
 import {looks} from '../src/game/looks.js'
+import {prefsKey} from '../src/game/settings.js'
 import {loadArms} from '../src/game/pilot-air-arms.js'
 import {AREAS} from '../src/game/world.js'
 
@@ -191,6 +192,34 @@ test('the settings have five looks, the music and the gamepad, and setLook takes
   assert.equal(ui.settings.look,looks[0].id)
 })
 
+test('menu and pause share the saved difficulty and show the current pursuit limits',t=>{
+  const {$,ui,read}=open(t),panel=$('panel')
+  const settings=screen=>{
+    ui.show(screen)
+    $(screen).querySelector('[data-command="settings"]').click()
+    return panel.querySelector('select[name="difficulty"]')
+  }
+  const choose=(control,value)=>panel.send('input',{target:{name:control.getAttribute('name'),type:'select-one',value}})
+  const saved=()=>JSON.parse(localStorage.getItem(prefsKey)).difficulty
+  const menu=settings('menu')
+  assert.equal(menu.getAttribute('aria-describedby'),'difficulty-limits')
+  assert.deepEqual(menu.options.map(option=>option.textContent),['Easy','Medium','Hard'])
+  assert.equal(menu.querySelector('[selected]').getAttribute('value'),'easy')
+  assert.match(read('difficulty-limits'),/2 police cars, 3 tanks and 2 F-16s/)
+  choose(menu,'medium')
+  assert.equal(saved(),'medium')
+  assert.match(read('difficulty-limits'),/3 police cars, 4 tanks and 3 F-16s/)
+  ui.useCompatibility()
+  const paused=settings('pause')
+  assert.equal(paused.querySelector('[selected]').getAttribute('value'),'medium')
+  choose(paused,'hard')
+  assert.equal(saved(),'hard')
+  assert.match(read('difficulty-limits'),/4 police cars, 5 tanks and 4 F-16s/)
+  panel.send('click',{target:$('defaults')})
+  assert.equal(saved(),'easy')
+  assert.match(read('difficulty-limits'),/2 police cars, 3 tanks and 2 F-16s/)
+})
+
 test('the help names all eight districts, the new keys and the gamepad',t=>{
   const {page,ui}=open(t)
   ui.show('menu')
@@ -204,5 +233,6 @@ test('the help names all eight districts, the new keys and the gamepad',t=>{
   assert.deepEqual(districts.map(([,name,at])=>name+' '+at).sort(),real)
   assert.match(text,/Airport\s*Breakwater Field, south/)
   for(const part of [/Missions\s*O/,/Upgrades\s*I/,/Sandbox and disasters\s*U/,/Demolition charges\s*0/,/Set them off\s*Y/,/Fly a helicopter or a jet\s*Z/,/Select weapon or power\s*1–0/,/Nose gun\s*E/,/Bombs\s*E/,/Fire\s*RT/,/Flares in an aircraft\s*LBRB/,
-    /0 Demolition charges/,/Helicopters\s*.*army base/i])assert.match(text,part)
+    /0 Demolition charges/,/Helicopters\s*Fort Calder helipads/,/Jets\s*Fort Calder airstrip/,/Armed cutter\s*Fort Calder east quay/,
+    /Vehicles to drive.*Street, then Reappear.*Press Z to board/,/Incoming missiles come first/,/Hold X to stay on your target/])assert.match(text,part)
 })

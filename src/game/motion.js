@@ -4,8 +4,10 @@ import {eachThing} from './medic-gear.js'
 
 // Farthest an object may travel in one step and still be the same motion.
 // Beyond that it was moved to another place and must not sweep across town.
+// The car renderer uses that same distance to bound a blended pose.
+export const BLEND_REACH=3
 // Squared metres. A jet or a missile flies four metres in a step.
-const leap=9, longFall=64
+const leap=BLEND_REACH**2, longFall=64
 const fast=new Set(['falling','section','fighter','missile'])
 const keep=(o,motion)=>motion.save(o)
 
@@ -23,9 +25,7 @@ export class CollapseMotion{
   save(o){
     let h=this.history.get(o)
     if(!h){
-      h={p:vec(),q:quat(),display:Object.create(o)}
-      h.display.p=vec()
-      h.display.q=quat()
+      h={p:vec(),q:quat(),display:null}
       this.history.set(o,h)
     }
     h.p.copy(o.p)
@@ -58,6 +58,13 @@ export class CollapseMotion{
     if(!h||h.step!==this.step||h.parts!==o.parts||h.count!==o.parts?.length)return o
     const moved=h.p.distanceToSquared(o.p)
     if(moved>(fast.has(o.kind)?longFall:leap)||!moved&&h.q.equals(o.q))return o
+    // Keep the previous pose even out of sight, but only allocate a second
+    // pose when something both moves and needs to be drawn between steps.
+    if(!h.display){
+      h.display=Object.create(o)
+      h.display.p=vec()
+      h.display.q=quat()
+    }
     h.display.p.lerpVectors(h.p,o.p,view.alpha)
     h.display.q.copy(h.q).slerp(o.q,view.alpha)
     return h.display

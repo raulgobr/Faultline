@@ -37,7 +37,7 @@ export function castOff(arena,boat){
   // The first boats of the harbour have oval hulls, see sideAt().
   boat.oval=!boat.parts.some(a=>HULLS[a.shape])
   if(boat.craft==='tug')dropBarge(arena,boat)
-  if(boat.moored)boat.push.z+=SHOVE
+  if(boat.moored)boat.push[boat.course.alongZ?'x':'z']+=SHOVE
   if(boat.parts.some(a=>a.rope))boat.parts=boat.parts.filter(a=>!a.rope)
   boat.drift.set(0,0,0)
   boat.moored=false

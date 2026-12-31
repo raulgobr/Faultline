@@ -8,7 +8,7 @@ import {HARBOR} from '../src/game/world.js'
 const near=(a,b,by,what)=>assert.ok(Math.abs(a-b)<=by,`${what}: ${a} is not within ${by} of ${b}`)
 const up=u=>vec(0,1,0).applyQuaternion(u.q)
 
-test('one helicopter waits on the roof of the hospital and one on the plaza, listed for map and prompt',t=>{
+test('flight range fixtures rest on roof and plaza pads and are listed for map and prompt',t=>{
   const {arena,hangar,player,step}=flightRun(t)
   const [roof,plaza]=hangar.stands.map(s=>s.entry?.obj)
   assert.ok(roof&&plaza)

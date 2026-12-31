@@ -1,10 +1,17 @@
-# Faultline 0.11.1
+# Faultline 0.12.0
 
 **[Open Faultline.html](Faultline.html) and choose Play sandbox.** The portable game works offline in a desktop browser. It contains the game code, physics engine, pictures, sounds, fonts and notices. You can copy that single file to another computer.
 
 Faultline is an original first-person destruction sandbox set in Breakwater City, a fictional waterfront city inspired by New York. Fly between towers, tear out a floor, follow the falling section and see where the damage spreads. **Sandbox** has no time limit. **Time attack** gives you two minutes to build a score.
 
-## What is new in 0.11.1
+## What is new in 0.12.0
+
+- **Press X to pick the most dangerous target again.** Incoming missiles take priority, including ones behind you. Hold **X** to keep tracking a target. If a missile appears while you are tracking another enemy, release and press **X** again.
+- **Choose a difficulty** in Settings on the title or pause menu. Easy keeps the previous pursuit balance. Medium and Hard send backup faster and allow more [active pursuers](#pursuit-and-scoring). Your setting is saved in this browser.
+- **Start a flight at Fort Calder.** Press **M**, select a **Helicopter** under **Vehicles to drive**, choose **Street** and click **Reappear**. Press **Z** to board and hold **Space** to lift off. The six helipads have room for the rotors. The fort also has the fighter jets, tanks, armored carriers, army trucks and armed cutter.
+- **Rendering and restarts.** Cars outside the view need less work between physics steps. Rain behind solid surfaces takes fewer shader calculations. Restarting clears more references to vehicles, buildings, lighting and debris from the previous city.
+
+## What was new in 0.11.1
 
 Traffic returns after a flood. Stranded cars get towed out of sight, and drivers gradually return over the next two to three minutes. The tow crews leave wrecks, cars you have driven and anything you are holding or grappling in place.
 
@@ -30,10 +37,10 @@ To try it, choose **Play sandbox**, press **U**, set **Traffic** to **Normal** a
 
 | District | Where | What is there |
 | --- | --- | --- |
-| Fort Calder | Northwest | Army base with tanks and helicopters |
+| Fort Calder | Northwest | Army base, helipads, airstrip, motor pool and east quay |
 | Ironside Docks | West | Container port with cranes |
 | Cinder Point | Southwest | Refinery. Its tanks burn and blow up |
-| Breakwater Field | South | Airport with jets and helicopters |
+| Breakwater Field | South | Civilian airport and long landing runway |
 | Brightwater Pier | Southeast | Fairground with a big wheel |
 | Lantern Quarter | East | Old town |
 | Dynamo Flats | Northeast | Power station. Without it the city goes dark |
@@ -63,8 +70,8 @@ Press **M** to go to any of them.
 
 | What | Where | How |
 | --- | --- | --- |
-| Tanks | Two on the plaza below the start, one where Northbank Bridge reaches Northbank | **Z** beside it. A lost one is replaced after a while. |
-| Ships | At the south quay: a container ship, a coast guard cutter and a motor boat | **Z** from the quay takes the helm. |
+| Tanks | Fort Calder parade ground and motor pool | **Z** beside it. A lost one is replaced after a while. |
+| Ships | Fort Calder east quay for the armed cutter. South quay for the container ship and motorboat | **Z** from the quay takes the helm. |
 | Cars | Any street, parked or moving | **Z** beside it. Whoever sits in it gets out. |
 | Police cars, fire engines, army trucks, ambulances | Where their crew has left them | **Z** beside it. **E** switches the siren on, and traffic makes way. An army truck only has a horn. |
 | Petrol stations | One on the south quay, one on the east quay, one on the Northbank promenade | Shoot a pump from a distance. |
@@ -77,7 +84,7 @@ Press **M** to go to any of them.
 - Photographed skies and surfaces with soft shadows and reflections. Press **G** to change the lighting.
 - Emergency crews with a job to do, and sound that depends on distance and weight.
 
-**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.11.1** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`, including [0.11.0](archive/v0.11.0/Faultline.html), [0.10.1](archive/v0.10.1/Faultline.html), [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
+**Upgrading an open game?** Finish your current run before reloading. The city exists only for that run. Reopen `Faultline.html` and check for **0.12.0** on the menu. [Faultline-City.html](Faultline-City.html) points to the same file in this folder. Older builds stay in `archive/`, including [0.11.1](archive/v0.11.1/Faultline.html), [0.11.0](archive/v0.11.0/Faultline.html), [0.10.1](archive/v0.10.1/Faultline.html), [0.10.0](archive/v0.10.0/Faultline.html), [0.9.0](archive/v0.9.0/Faultline.html), [0.8.0](archive/v0.8.0/Faultline.html), [0.7.5](archive/v0.7.5/Faultline.html), [0.7.4](archive/v0.7.4/Faultline.html), [0.7.3](archive/v0.7.3/Faultline.html) and the [original 0.2.0 city build](archive/v0.2.0/Faultline-City.html).
 
 ## First flight
 
@@ -85,7 +92,7 @@ Press **M** to go to any of them.
 2. **Follow the traffic.** Press **M** and select **Northbank** in the bridge row. Choose **Air**, then **Reappear**. Fly along the deck toward the waterfront. Try **2** on a cable anchorage or **1** on the road between the towers. Watch the deck flex, cars brake and unsupported sections drop into the harbor.
 3. **Explore on foot.** On the map, use **Find a landmark** to select **Linden Gardens** or **Ferry Courts**. Choose **Street** and reappear. Equip the chainsaw with **7**, approach a tree until the reticle brackets close and hold the attack button against the trunk.
 4. **Compare two meteor strikes.** Press **Space** to rise, then **4**. Aim at the metal crown of a building and follow the lead meteor's marker. After cooldown, aim at a clear stretch of road. The roof sheds damaged parts while the street develops a crater you can enter. Hold **Space** to fly out.
-5. **Take a tank.** Two stand on the plaza right below the start. Or press **M**, click a blue square and reappear beside it. Press **Z** to get in. **W** and **S** drive, **A** and **D** steer, and the gun fires where you look. **E** works the machine gun. **Z** lets you out.
+5. **Take a tank.** Press **M**, choose **Battle tank** at Fort Calder and reappear beside it at street level. Press **Z** to get in. **W** and **S** drive, **A** and **D** steer, and the gun fires where you look. **E** works the machine gun. **Z** lets you out.
 6. **Ram a bridge with a ship.** The container ship lies at the south quay and is on the map as well. Press **Z** to take the helm, sail round the west corner of the island and head for West Harbor Bridge at full speed. The deck is only two metres above the water, so nothing fits under it and something has to give. Ships need time to turn, so line up early. **Space** sounds the horn.
 7. **Walk up a building.** Go up to a front door and it slides open. Take the stairs, look around the rooms and step out onto the roof. When the building comes down with you in it, it carries you along and lets you out on the rubble.
 8. **Blow up a petrol station.** The yellow marks on the map show them. Shoot a pump from a distance. The cars at the pumps go up as well.
@@ -116,7 +123,7 @@ Press **M** to go to any of them.
 | Open or dismiss the teleport map | M |
 | Move the map marker | Click, arrows for 1 m or Shift + arrows for 10 m |
 | Reappear at the marker | Reappear button, Enter on the map or double-click |
-| Lock the most dangerous enemy | Hold X to stay on it until it is gone, or tap X to face it |
+| Lock the most dangerous enemy | Tap X to pick the highest threat again. Hold X to keep tracking |
 | Toggle quarter-speed simulation | T |
 | Show or hide run stats | B |
 | Change the light: daylight, golden hour, after rain, night, thunderstorm | G |
@@ -152,7 +159,7 @@ When a vehicle is shot to pieces, you are thrown clear.
 | Aim at the most dangerous enemy | Hold X | Hold X |
 | Get out, also in the air | Z | Z |
 
-Helicopters wait on the plaza, on the roof of the hospital in Northbank, at the army base and at the airport, jets at the airport. The map lists them all. To land a jet, hold S and come in low. Below 70 m the wheels come out once you are slow enough, and a mark shows the start of the runway. If you get out in the air, you glide down, and Space lets you fly on.
+All parked helicopters and jets are at Fort Calder. The two jets point east over the water. Hold **W** and **Shift**, then press **Space** at 225 km/h. To land, hold **S** and come in low over the long runway at Breakwater Field. Below 70 m the wheels come out once you are slow enough, and a mark shows the start of the runway. If you get out in the air, you glide down, and Space lets you fly on.
 
 | Gamepad | |
 | --- | --- |
@@ -215,6 +222,16 @@ The score multiplier increases every three full scoring steps, up to **8×**. Sm
 
 A **chain collapse** follows the physical cause of the damage. A slab or a smaller piece of masonry can break a neighboring building after the combo expires. The HUD shows the connected buildings and lost floors. **B** shows your largest chain alongside the run totals.
 
+Under **Settings → Pursuit → Difficulty**, choose the maximum number of active pursuers at six stars. This includes reinforcements already on the way, including those on landing craft. Parked vehicles waiting for you at the base are separate.
+
+| Difficulty | F-16s | Tanks | Police cars | Minimum time between successful dispatches |
+| --- | ---: | ---: | ---: | ---: |
+| Easy (default) | 2 | 3 | 2 | 1.04 s |
+| Medium | 3 | 4 | 3 | 0.91 s |
+| Hard | 4 | 5 | 4 | 0.80 s |
+
+Switching difficulty while paused applies when you resume. Surplus active units withdraw. Crews already on a landing craft can finish unloading. Each level keeps the same star requirements, armor and reduced accuracy of distant ground fire. The first call still sends a single patrol. At seven stars, fewer new reinforcements are needed alongside Goliath.
+
 The first patrol takes 15 seconds of simulation time after a report. Separate collapses, lost floors, closed bridges, destroyed vehicles and casualties determine the response. Losing seven floors each from three buildings draws a stronger response than losing 21 floors from one. Firing into empty space alone can earn only one star. A countdown under the stars shows the next dispatch and pending levels.
 
 | Stars | Delay from previous level | Response |
@@ -224,14 +241,14 @@ The first patrol takes 15 seconds of simulation time after a report. Separate co
 | 3 | 16.8–42 seconds | Helicopter and armored support |
 | 4 | 18–45 seconds | Tanks |
 | 5 | 20.4–51 seconds | Army trucks with soldiers, and more air support |
-| 6 | 24–60 seconds | Two F-16s with guided missiles, on top of everything else |
+| 6 | 24–60 seconds | F-16s with guided missiles, up to the selected limit |
 | 7 | After a lot more damage | One huge walking machine |
 
 **Tear down a lot of the city and the stars come much faster.** From the third fallen building on every wait gets shorter. From the sixth on, the first patrol leaves after 5 seconds and each further star follows after about 4.
 
 These intervals apply once enough damage has been reported. Patrol officers engage at short range and low altitude. Helicopters and military units can engage higher and farther away. Turrets must turn toward you before firing. A damaged helicopter can trail smoke, shed its rotor and fall. Fire engines respond to fires independently. Your armor recovers after a break in incoming hits. When it runs out, the game redeploys you.
 
-**The F-16s** come in from more than a kilometre away, fire up to two missiles each on the way, pass low overhead and turn around for the next run. A missile follows you while it sees you. The HUD shows **Missile incoming**, a marker shows where it is, and beeps get faster as it comes closer. Break its view with a building, vanish with **V**, or shoot it down: once it is within 380 m, press **X** and hold it. A new press takes a missile before anything else. A direct hit costs about 8% armor. What it hits instead of you takes real damage, and that damage gives you no points and no stars. A jet that is shot down trails smoke and crashes into whatever is below. It is worth 1,500 points.
+**The F-16s** come in from more than a kilometre away, fire up to two missiles each on the way, pass low overhead and turn around for the next run. A missile follows you while it sees you. The HUD shows **Missile incoming**, a marker shows where it is, and beeps get faster as it comes closer. Break its view with a building, vanish with **V**, or shoot it down. Press **X** when the warning sounds and hold it to follow the missile. If several are in clear sight, the one expected to reach you soonest comes first. A direct hit costs about 8% armor. What it hits instead of you takes real damage, and that damage gives you no points and no stars. A jet that is shot down trails smoke and crashes into whatever is below. It is worth 1,500 points.
 
 **Smoke empties the streets.** People on the pavement who can see a fire, an explosion or the dust of a collapse are frightened, up to about 180 m away. Buildings hide it from them. They run until it is out of sight and calm down after that. Police cars and fire engines still get through: drivers and pedestrians make way for a siren.
 
@@ -239,10 +256,10 @@ These intervals apply once enough damage has been reported. Patrol officers enga
 
 Red and orange rings mark enemies. Gold marks the current focus. **X** locks the most dangerous enemy in clear sight, also one behind you.
 
-- **The order** is missiles and F-16s within about 400 m, armored carriers, tanks, helicopters, army trucks with soldiers on board, soldiers, officers and patrol cars. It follows what each of them really costs you: a carrier brings three soldiers, who run once it is destroyed, and a tank fires seldom. In a vehicle tanks come before carriers, because one shell does far more to it than light rounds. Whoever is too far away to hit you counts for less. Among equals the closest comes first, and rather one that is in front of you, firing or already damaged.
+- **The order** starts with incoming missiles, Goliath and nearby armed F-16s, followed by armored carriers, tanks, helicopters, army trucks with soldiers on board, soldiers, officers and patrol cars. It follows what each of them really costs you: a carrier brings three soldiers, who run once it is destroyed, and a tank fires seldom. In a vehicle tanks come before carriers, because one shell does far more to it than light rounds. Whoever is too far away to hit you counts for less. Among equals the closest comes first, and rather one that is in front of you, firing or already damaged.
 - **The lock holds** until the target is destroyed, starts to fall, flies out of reach or stays out of sight for a second and a half. Then the next one gets its turn. Nothing that turns up in the meantime takes the lock away, unless the target is harmless, like an empty vehicle.
-- **Release X** to aim freely. Press it again within five seconds and it goes on with the same target, if that is still in clear sight. Only a missile comes first.
-- Empty vehicles, units on their way home and falling aircraft are locked only when nobody else is left. Walls, other people and rubble can block a lock. If a parked car hides somebody up to the chest, X aims at what shows above it.
+- **Release X** to aim freely. Every new press checks all directions for the most dangerous threat, even immediately after the previous press.
+- X skips withdrawing units and missiles that have passed you. Empty vehicles and falling aircraft are a last resort. Walls, other people and rubble can block a lock. If a parked car hides somebody up to the chest, X aims at what shows above it.
 
 **Run stats** also appear on pause and at the end of Time attack. Each vehicle counts once, including secondary wrecks. A building counts at its first collapse and later failures add only newly lost floors. A bridge counts once when no driving route remains across it. Evacuations and fatalities are tracked separately. Fatalities give no damage points.
 
@@ -303,6 +320,7 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `npm run check:collapse` | Tries several aim directions and burst lengths in fresh cities without responders, crowds or effects. |
 | `npm run check:walkers` | Follows the street population in both districts for a minute. Checks walking distance and survival, vehicle motion and traffic on each bridge. |
 | `npm run stress` | Simulates five minutes of damage in the two core districts. Checks that all four bridges close and score once each, tests craters, debris and crowds, and reaches six stars. Use `npm run stress -- --long` for 15 simulated minutes. |
+| `node --max-old-space-size=512 --expose-gc tools/sim/restart.mjs` | Loads Dynamo Flats, draws one frame and closes the city while keeping the renderer alive. Reports heap use and any tracked objects still held after four collections. Pass a checkout directory to compare an older build in a separate process. |
 | `npm run audit` | Validates the findings and rebuilds `reports/Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
 Results are in [SESSION_NOTES.md](SESSION_NOTES.md). The [interactive audit](reports/Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](reports/Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
@@ -356,7 +374,7 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
   - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `newcomers.js` (cars that replace lost ones), `siren-lane.js`, `shove.js`, `street-graph.js`, `route-legs.js`, `transit.js`, `wheel-hull.js`, `movers.js`, `fleet.js`.
   - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `struggle.js`, `wounded.js`, `blood.js` (how people fall).
   - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js` (rings and the lock of X), `threat.js` (who is how dangerous), `sighting.js`, `head-mesh.js`, `body-mesh.js`, `weapon-mesh.js`, `shotgun*.js`, `wall-bite.js`, `mask.js`.
-  - Pursuit: `response.js` (stars and units), `response-fire.js`, `response-losses.js`, `response-withdraw.js`, `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
+  - Pursuit: `difficulty.js` (dispatch intervals and unit limits), `response.js` (stars and units), `response-fire.js`, `response-losses.js`, `response-withdraw.js`, `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`.
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `pile-queue.js` spreads the models of growing rubble piles over several pictures. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software*.js` are the CPU fallback: `software.js` rasterizes, `software-solids.js`, `software-city.js` and `software-sprites.js` draw shapes, towers and effects, `software-materials.js` bakes the textures.
   - Shared: `common.js` (math, shapes and material numbers), `geometry.js`, `sculpt.js`, `bake.js` (meshes).

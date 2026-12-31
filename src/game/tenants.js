@@ -8,7 +8,7 @@ import {memory} from './crowd-bones.js'
 const MOST=12, REACH=27, NOTICE=5.5
 const smooth=x=>x*x*(3-2*x)
 const wrap=a=>a-TAU*Math.round(a/TAU)
-const none=[], seen=[]
+const none=[]
 
 // Who sits down has put his bag away.
 const unpacked=style=>style.bag?{...style,bag:0,outfit:undefined}:style
@@ -66,6 +66,7 @@ export const alarmOf=(crowd,s)=>Math.min(s.alarm??Infinity,crowd.occupants.walls
 // list serves again for the next picture.
 export function tenantsInView(crowd,view,dt,forward){
   const {storeys,inside}=crowd.arena,{eye}=view
+  const seen=crowd.visibleTenants??=[]
   seen.length=0
   if(!storeys?.length)return seen
   for(const s of storeys){

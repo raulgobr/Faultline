@@ -1,14 +1,15 @@
 # Faultline restart handoff
 
-Saved 31 December 2026 in `~/Desktop/Destroyer`. **Faultline 0.11.1** restores traffic after a flood. It includes the eight districts and all eleven features shipped in 0.11.0.
+Saved 31 December 2026 in `~/Desktop/Destroyer`. **Faultline 0.12.0** adds pursuit difficulty, missile priority on X, a military flight line at Fort Calder and fixes for vehicle impacts, rendering and memory use.
 
-**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.11.1**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
+**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.12.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
 
-Choose **Play sandbox**, press **U**, select **Normal** traffic and click **Flood wave**. Hold **Space** to rise, then watch the streets for two to three minutes after the water drains. **G** cycles the five looks, **J** shows frame times and **K** saves a picture. The default look is Clear daylight.
+In Settings choose Easy, Medium or Hard. Choose **Play sandbox**, press **M**, select a helicopter under **Vehicles to drive**, choose **Street**, then **Reappear**. Press **Z** and hold **Space**. Use **U** to set six stars. Tap **X** when you see a missile warning. Hold **X** to keep tracking. **G** cycles the five looks, **J** shows frame times and **K** saves a picture. The default look is Clear daylight.
 
 ## Release and backup
 
-- The verified game and test tools were built from `55b7d7c` on `fix/flood-traffic`. The shipped copy is on `main`. Its SHA-256 is `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e`. See [the results](#results-of-0111).
+- The 0.12.0 portable game has SHA-256 `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c`. See [the results](#results-of-0120).
+- `archive/v0.11.1/Faultline.html` retains the last 0.11.1 file. Its SHA-256 is `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e`. See [the results](#results-of-0111).
 - `archive/v0.11.0/Faultline.html` retains the last 0.11.0 file, SHA-256 `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
 - The GitHub repository [raulgobr/Faultline](https://github.com/raulgobr/Faultline) is private. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) includes the standalone game, checksums and three ZIP files. See [Folders](README.md#folders) for how to restore the older builds and evidence.
 - Build changes with `npm run build`. The current portable file and shortcut are tracked on `main` from 0.11.1 onward. Use an isolated checkout or extract a Git archive in a temporary directory to test earlier branches without replacing either file.
@@ -23,7 +24,7 @@ Choose **Play sandbox**, press **U**, select **Normal** traffic and click **Floo
 
 - Use all available agents for independent tasks, per the owner. Reserve two physical cores on this PC. Use `nice -n 19 taskset -c 0-3,6-9` for the heavy work. Run the browser checks one at a time when the player is away.
 - `timeout` starts a process group of its own. Check the actual test processes and the result JSON if a parent shell exits. In the 0.11.1 tour the shell exited early and Firefox finished both chapters under the original timeout.
-- Two ideas for more speed are written but not measured: the branches `idea/rain-spray` and `idea/quicker-loading`.
+- The current rain pass checks live wheel speeds and skips occluded rain. The older idea on `idea/rain-spray` could miss cars starting to move. The separate `idea/quicker-loading` branch remains experimental.
 
 ## Restart
 
@@ -41,7 +42,7 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.11.1**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.12.0**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, the human bodies and their clothes, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, module shape, shader and material rules. |
@@ -50,7 +51,14 @@ Restarting Codex needs no game reload. Reloading the game resets the current cit
 | [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+Older builds are in `archive/` (0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+
+## What changed since 0.11.1
+
+- **Lock.** A new press of **X** recalculates the order immediately, even while the previous enemy remains in sight. A hold stays with that enemy. Incoming missiles in clear sight take priority from any direction, including beyond the old 380 m threshold. The closing speed relative to the player gives the order of arrival. A diverted rocket counts only if it can still hit. A returning jet is ignored and a spent one is a fallback. The HUD keeps showing the last missile even after the wanted stars clear.
+- **Difficulty.** `src/game/difficulty.js` contains the waves, dispatch intervals and caps. Under **Settings → Pursuit**, Easy, Medium and Hard allow respectively 2/3/2, 3/4/3 and 4/5/4 active F-16s, tanks and police cars at six stars. First patrol and severity timing are unchanged. Lowering difficulty recalls extra units. Inbound ground vehicles on a ferry count against the limit and can clear the ramp before going home.
+- **The base.** Fort Calder has seven parked tanks, three armored carriers, eight army trucks, six helicopters, two fighters and the armed cutter. Aircraft replacements use the same stands. The cutter at the east quay goes south along the wall and pushes east on departure. Police posts and civilian boats stay in their districts. Breakwater Field keeps its landing runway. Striking a rotor now charges for the blade impact once and still permits actual hull damage.
+- **Memory and drawing.** Clear traffic probes, power callbacks, shadow owners, light map generators and dust references when a run ends. Tank and tenant work buffers belong to their simulation. The renderer avoids blending offscreen car poses beyond lighting and shadow range and avoids allocating display poses until needed. A low-quality restart tolerates a dust grid that was never allocated.
 
 ## What changed since 0.11.0
 
@@ -98,7 +106,7 @@ The owner's words: "do 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12 and also open another 
 
 The owner's words: "change the way X works on locking on target. it should lock on the most dangerous target first until its gone and then switch to the next one".
 
-- **The lock** (`focus()` and `keep()` in `targets.js`). Up to 0.10.0 every picture chose anew, and the healthiest unit of a class came first. So X left whatever was damaged, and any car that drove through the line cost the lock. Now `held` remembers the target. It ends when the target is destroyed, falls, flies past or stays hidden for 1.5 seconds. Nothing that turns up later takes it away. A new press within 5 seconds goes on with the same target, unless a missile is in reach.
+- **The lock** (`focus()` and `keep()` in `targets.js`). Up to 0.10.0 every picture chose anew, and the healthiest unit of a class came first. So X left whatever was damaged, and any car that drove through the line cost the lock. Now `held` remembers the target. It ends when the target is destroyed, falls, flies past or stays hidden for 1.5 seconds. Nothing that turns up later takes it away. The five-second grace on a fresh press was removed in 0.12.0.
 - **The order** (`threat.js`). It follows the damage that was measured, see the table below, less if the player is out of range of the unit. On foot and in the air carriers come before tanks, in a vehicle it is the other way round: a shell costs it 58, a light round 3.4. Empty vehicles and units on their way home count for almost nothing and give way to anybody who is a danger. Among equals the distance decides, corrected for the direction of the view, for damage and for who is firing. `FIRES_FROM` is also what `canEngage()` in `response.js` uses.
   What one target costs a player who stands still, in ten seconds of clear sight. Four runs of 40 seconds each at five and six stars:
 
@@ -166,13 +174,30 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.11.1.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.12.0.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
-6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=tank,ship`. An unknown name prints the list.
-7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.11.0/Faultline.html Faultline.html --browser=firefox`.
+6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=difficulty,missile,helicopter,jet,tank,ship`. An unknown name prints the list.
+7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.11.1/Faultline.html Faultline.html --browser=firefox`.
 8. CPU cost without a browser: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
 9. What the big events cost in the browser: `node tools/e2e/strain.mjs Faultline.html --only=quake,tornado,flood,boss`.
 10. Random play without a browser, which finds crashes and freezes: `node tools/sim/soak.mjs`. Its head explains the options.
+
+## Results of 0.12.0
+
+The [recorded measurements](reports/Faultline-0.12.0.json) cover the portable game on the Ryzen 5 7600 and Radeon RX 7800 XT, with four physical cores available to the tests. Both browsers passed 34 of 34 checks at 1879 × 922 in Clear daylight with Auto quality. Neither reported a page, console or WebGL error. Firefox reported 13 distinct warnings, mostly texture initialization and filtering. Chrome logged an audio autoplay warning.
+
+| Browser and build | Idle FPS | Tower collapse | Aftermath | Meteor | Street collapse | Heap at start / before restart / after restart |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Firefox 162, 0.11.1 | 60 | 49 | 46 | 34 | 50 | 175 / 214 / 290 MB |
+| Firefox 162, 0.12.0 | 60 | 49 | 53 | 47 | 39 | 174 / 209 / 248 MB |
+| Chrome 159, 0.11.1 | 60 | 52 | 57 | 54 | 47 | 182 / 204 / 233 MB |
+| Chrome 159, 0.12.0 | 60 | 56 | 60 | 56 | 50 | 180 / 207 / 234 MB |
+
+These are individual play sessions. Damage varied even on the same route. Firefox lost 29 floors in the first collapse on 0.11.1 and 13 on 0.12.0. Its later street collapse took 25 floors in both runs and slowed from 50 to 39 FPS. The game reached the first playable frame in 2.9 s in Firefox and 2.5 s in Chrome.
+
+- **Memory.** The one-frame test in `tools/sim/restart.mjs` closes Dynamo Flats while part of the shore is still loading. After four collections the Node heap was 177 MiB on 0.11.1 and 49 MiB on 0.12.0. Seven of the 25 watched objects survived on 0.11.1 and none survived on 0.12.0. This test isolates retained references. In Chrome, four successive restarts without combat left about 189 MiB of JavaScript heap and 786–788 MiB of resident renderer memory in both versions.
+- **Cars.** With 420 car models in a seeded test scene, 160 measured frames and shadows on alternate frames, interpolated poses allocated fell from 420 to 174. Median CPU time for that part of drawing dropped from 0.375 to 0.224 ms with identical sampled rendering buffers.
+- **Firefox tour.** All six targeted chapters passed. Settings changed on both menus and survived a restart. Holding X tracked a helicopter through 44 frames of incoming fire. A new press selected the first missile due to arrive, 598 m away behind the camera. The helicopter took off undamaged, fired both weapons, flew 981 m and landed at full health. The jet took off after 105 m, hit with the cannon and dropped three bombs. The tank drove 60 m and hit a building. The cutter cast off and fired seven shells.
 
 ## Results of 0.11.1
 

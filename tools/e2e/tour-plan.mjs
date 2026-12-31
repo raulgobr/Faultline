@@ -5,10 +5,12 @@ import {helicopter,jet} from './tour-air.mjs'
 import {blaze,streets} from './tour-blaze.mjs'
 import {boss} from './tour-boss.mjs'
 import {chargesChapter as charges} from './tour-charges.mjs'
+import {difficulty} from './tour-difficulty.mjs'
 import {disasterChapters} from './tour-disasters.mjs'
 import {districts} from './tour-districts.mjs'
 import {car,hijack,tank} from './tour-drive.mjs'
 import {looks} from './tour-looks.mjs'
+import {missile} from './tour-missile.mjs'
 import {missions,sandbox} from './tour-missions.mjs'
 import {pad} from './tour-pad.mjs'
 import {people,shotgun} from './tour-people.mjs'
@@ -19,11 +21,11 @@ import {ambulance,building,petrol} from './tour-town.mjs'
 import {upgrades} from './tour-upgrades.mjs'
 import {army,bridges,destroy} from './tour-war.mjs'
 
-export const chapters={mask,shotgun,people,tank,hijack,boat,ship,car,building,petrol,ambulance,army,bridges,destroy,
-  ...districts,looks,...disasterChapters,train,blaze,streets,helicopter,jet,pad,missions,charges,upgrades,sandbox,boss}
-export const groups=[['mask','shotgun','people','ambulance','army'],['tank','hijack','car','ship','building'],['boat','petrol','bridges','destroy'],
+export const chapters={mask,shotgun,people,tank,hijack,boat,ship,car,building,petrol,ambulance,army,missile,bridges,destroy,
+  ...districts,looks,...disasterChapters,train,blaze,streets,helicopter,jet,pad,missions,charges,upgrades,sandbox,boss,difficulty}
+export const groups=[['mask','shotgun','people','ambulance','army','missile'],['tank','hijack','car','ship','building'],['boat','petrol','bridges','destroy'],
   [...Object.keys(districts),'looks'],['quake','tornado','flood'],['train','blaze','streets'],['helicopter','jet','pad'],
-  ['missions','charges','upgrades'],['sandbox','boss']]
+  ['missions','charges','upgrades'],['sandbox','boss'],['difficulty']]
 // Goes on in the city of the chapter before. Its limit counts from there.
 export const onward=new Set(Object.keys(districts))
 // Seconds of the city that a chapter may take, if it needs more than usual.

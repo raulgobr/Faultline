@@ -5,7 +5,7 @@ import {district} from '../src/game/district.js'
 import {traffic} from '../src/game/traffic.js'
 import {AREAS} from '../src/game/world.js'
 import {APRON,LINKS,RUNWAY,TAXIWAY} from '../src/game/areas/airport-ground.js'
-import {GATES,JETS,PADS,STANDS} from '../src/game/areas/airport.js'
+import {GATES,APRON_BAYS,PADS,STANDS} from '../src/game/areas/airport.js'
 
 // Breakwater Field as it is built: what stands where, and what stays free.
 const before=district({})
@@ -66,18 +66,12 @@ test('runway, taxiway and the links between them are free of obstacles and of ci
   assert.ok(streets.some(s=>s[0]===0&&s[1]===1&&s[2]===9),'the road from the bridge goes on')
 })
 
-test('two jets and two helicopters stand free, the jets with an open way to the runway',()=>{
-  const jets=city.parked.filter(o=>o.kind==='jet'),helicopters=city.parked.filter(o=>o.kind==='helicopter')
-  assert.equal(jets.length,2)
-  assert.equal(helicopters.length,2)
-  assert.deepEqual(jets.map(o=>[o.x,o.z]),JETS)
-  assert.deepEqual(helicopters.map(o=>[o.x,o.z]),PADS)
-  for(const {x,z,yaw} of jets){
-    assert.ok(Math.abs(Math.cos(yaw)+1)<1e-9,'the nose points south')
-    assert.deepEqual(within({x0:x-8,x1:x+8,z0:z-9,z1:RUNWAY.z}),[],'jet at '+x)
-  }
-  // The rotor turns in a circle of 5.6 m, so nothing may stand within nine.
-  for(const {x,z} of helicopters)assert.deepEqual(within({x0:x-9,x1:x+9,z0:z-9,z1:z+9}),[],'helicopter at '+x)
+test('the civilian airport keeps two landing pads and clear taxi routes from the hangars',()=>{
+  assert.equal(city.parked.filter(o=>o.kind==='jet'||o.kind==='helicopter').length,0)
+  assert.equal(PADS.length,2)
+  assert.equal(APRON_BAYS.length,2)
+  for(const [x,z] of APRON_BAYS)assert.deepEqual(within({x0:x-8,x1:x+8,z0:z-9,z1:RUNWAY.z}),[],'bay at '+x)
+  for(const [x,z] of PADS)assert.deepEqual(within({x0:x-9,x1:x+9,z0:z-9,z1:z+9}),[],'helipad at '+x)
 })
 
 test('parked aircraft keep clear of each other, and every bridge ends at the door of its aircraft',()=>{

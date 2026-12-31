@@ -1,9 +1,9 @@
-// The vessels at the southern quay. The motor boat sails round the point and rams
-// a pier of the western bridge. The container ship casts off, and the cutter has
-// a gun on its deck.
+// The motor boat and freighter leave the south quay. The armed cutter casts off
+// from Fort Calder and fires across the channel.
 import {Wheel} from './tour-wheel.mjs'
+import {CENTRAL,WEST} from '../../src/game/world.js'
+import {quarterAt} from '../../src/game/navigation.js'
 
-const SOUTH=234.4 // metres, the edge of the quay is at 236
 const moored=craft=>{
   const {arena}=__tour.run(),b=(arena.boats??[]).find(b=>b.craft===craft&&b.afloat!==false)
   return b?{...__tour.thing(b),craft:b.craft}:null
@@ -17,10 +17,12 @@ const pier=k=>{
 const drivable=()=>'craft' in __tour.run().player
 // To the edge of the quay beside a vessel, and aboard with Z.
 async function board(stage,vessel,label){
-  const {hands}=stage
-  await hands.jumpTo(vessel.p[0]+3,SOUTH-5)
+  const {hands}=stage,fort=vessel.craft==='cutter',[x,,z]=vessel.p
+  const quay=fort?[WEST.right-2,0,z]:[x,0,CENTRAL.bottom-1.6]
+  if(fort)stage.check(quarterAt(quay[0],z)?.id==='fort'&&Math.abs(x-WEST.right)<10,'the cutter waits at Fort Calder')
+  await hands.jumpTo(quay[0]+(fort?-5:3),quay[2]+(fort?3:-5))
   await stage.wait(1.3)
-  const step=await hands.reachSpot([vessel.p[0],0,SOUTH],{near:2})
+  const step=await hands.reachSpot(quay,{near:2})
   if(!step.arrived)stage.note('only '+step.left.toFixed(1)+' m from the edge of the quay')
   await hands.aim([vessel.p[0],vessel.p[1]+1,vessel.p[2]],150)
   if(label)await stage.shoot(label)
@@ -74,10 +76,11 @@ export async function ship(stage){
   stage.check(wheel.metres>=8,'sailed '+Math.round(wheel.metres)+' m, '+(wheel.fastest*3.6).toFixed(0)+' km/h after 16 s')
   await stage.shoot('freighter')
   await goAshore(stage)
-  const bridge=await board(stage,grey),{time}=await stage.state(),own=new Wheel(stage)
-  await own.to([bridge.p[0]+bridge.forward[0]*60,0,bridge.p[2]+30],{near:12,seconds:7,boost:true})
+  const bridge=await board(stage,grey,'cutter'),{time}=await stage.state(),own=new Wheel(stage)
+  await own.to([bridge.p[0]+30,0,bridge.p[2]+bridge.forward[1]*60],{near:12,seconds:7,boost:true})
+  stage.check(own.metres>=8,'the cutter sailed '+Math.round(own.metres)+' m')
   // Out over the water. The gun follows the crosshair.
-  await hands.face(Math.PI,.02,250).catch(()=>{})
+  await hands.face(-Math.PI/2,.02,250).catch(()=>{})
   await stage.wait(1)
   await hands.fire(0,()=>stage.wait(1.2))
   await stage.shoot('gun')

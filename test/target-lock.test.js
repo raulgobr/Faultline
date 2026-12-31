@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Euler} from 'three'
 import {Targets} from '../src/game/targets.js'
 import {Player} from '../src/game/player.js'
+import {intercept} from '../src/game/missiles.js'
 import {vec,FORWARD} from '../src/game/common.js'
 import {tankRun} from './helpers/tank.js'
 
@@ -105,8 +106,8 @@ test('a carrier costs a walker the most armor, a tank costs a vehicle the most',
   const f=field(),tank=f.unit('tank',10,-40),apc=f.unit('apc',-10,-60)
   is(f.press(),apc)
   f.player.craft={armed:true,muzzleSpeed:430}
-  is(f.press(1),apc,'and it stays on what it has')
-  is(f.press(10),tank)
+  is(f.hold(1),apc,'and it stays on what it has')
+  is(f.press(),tank)
 })
 
 test('a lamp post or a passing car does not cost the lock, a building does after a moment',()=>{
@@ -134,16 +135,88 @@ test('with nobody else in sight the view is free again, and the target comes bac
   is(f.hold(),tank)
 })
 
-test('pressing X again goes on with the same target, a missile excepted',()=>{
+test('every new press of X takes the most dangerous exposed target immediately',()=>{
   const f=field(),heli=f.unit('helicopter',10,-50)
   is(f.press(),heli)
   const tank=f.unit('tank',-6,-40)
-  for(let i=0;i<4;i++)is(f.press(1.5),heli,'press '+i)
+  is(f.hold(.1),heli)
+  is(f.press(),tank)
   const missile=f.unit('missile',4,-200)
   is(f.press(1),missile,'there is no time to lose')
   f.remove(missile)
-  // After a while without X the choice is made anew.
-  is(f.press(30),tank)
+  is(f.press(),tank)
+})
+
+test('incoming missiles outrank Goliath in order of arrival, even behind the player',()=>{
+  const f=field(),boss=f.arena.boss={target:{kind:'boss',p:vec(2,2,-40),hp:100}}
+  is(f.press(),boss.target)
+  const front=f.unit('missile',0,-110,{v:vec(0,0,100),homing:true})
+  const back=f.unit('missile',0,150,{v:vec(0,0,-250),homing:true})
+  is(f.hold(),boss.target)
+  is(f.press(),back)
+  back.struck=true
+  is(f.hold(),front)
+  front.v.z=-100
+  is(f.hold(),boss.target,'the missile has flown by')
+  front.v.z=100
+  f.hidden.add(front)
+  is(f.press(),boss.target,'a missile behind a building is out of sight')
+})
+
+test('missile urgency follows the closing speed relative to a moving player',()=>{
+  const f=field()
+  f.player.velocity=vec(0,0,50)
+  const front=f.unit('missile',0,-80,{v:vec(0,0,120)})
+  const back=f.unit('missile',0,140,{v:vec(0,0,-140)})
+  is(f.press(),back)
+  f.player.velocity.z=-50
+  is(f.press(),front)
+})
+
+test('a closing missile takes priority as soon as the warning sounds, even after the stars clear',()=>{
+  const f=field(),tank=f.unit('tank',0,-20)
+  is(f.press(),tank)
+  const missile=f.unit('missile',0,640,{v:vec(0,0,-200),homing:true})
+  is(f.press(),missile)
+  missile.p.z=380
+  is(f.press(),missile)
+  f.arena.response.level=0
+  is(f.press(),missile)
+  missile.struck=true
+  is(f.hold(),null)
+})
+
+test('X ignores withdrawing units, diverted rockets and the player’s own aircraft',()=>{
+  const f=field(),pilot=f.unit('fighter',30,-120)
+  f.player.craft={obj:pilot}
+  f.unit('missile',0,60,{v:vec(0,0,-220),craft:f.player.craft})
+  f.unit('missile',0,30,{v:vec(0,0,-220),friendly:true})
+  f.unit('missile',80,-30,{v:vec(0,0,120),blind:true})
+  f.unit('missile',30,-40,{v:vec(0,0,-90),homing:true})
+  f.unit('tank',10,-30,{offDuty:true})
+  const heli=f.unit('helicopter',0,-70)
+  is(f.press(),heli)
+  heli.leaving=vec(0,300,600)
+  is(f.hold(),null)
+  is(f.press(),null)
+})
+
+test('an unguided rocket on a collision course is still a threat',()=>{
+  const f=field(),tank=f.unit('tank',0,-20)
+  const missile=f.unit('missile',0,90,{v:vec(0,0,-180),blind:true})
+  is(f.press(),missile)
+  missile.p.x=50
+  is(f.hold(),tank)
+})
+
+test('a jet out of missiles yields to an armed tank and is dropped when it goes home',()=>{
+  const f=field(),jet=f.unit('fighter',0,-110,{stores:0,phase:'break'}),tank=f.unit('tank',0,-60)
+  is(f.press(),tank)
+  f.remove(tank)
+  is(f.press(),jet)
+  jet.phase='home'
+  is(f.hold(),null)
+  is(f.press(),null)
 })
 
 test('a press never turns the view to a target behind a wall',()=>{
@@ -153,11 +226,11 @@ test('a press never turns the view to a target behind a wall',()=>{
   is(f.press(.5),heli)
 })
 
-test('empty vehicles and those on their way home are no danger, and give way to somebody who is',()=>{
+test('empty vehicles are a fallback, and give way to somebody who is a danger',()=>{
   const f=field(),truck=f.unit('truck',0,-15,{squad:{aboard:0}}),car=f.unit('patrol',8,-15,{crew:[{},{}]})
-  const tank=f.unit('tank',-8,-15,{leaving:true})
+  f.unit('tank',-8,-15,{leaving:true})
   const first=f.press()
-  assert.ok([truck,car,tank].includes(first))
+  assert.ok([truck,car].includes(first))
   const officer=f.person('patrol',5,-35)
   is(f.hold(),officer)
   f.remove(officer)
@@ -444,6 +517,25 @@ function passes({f,player,foe,speed,drop,move}){
 const straight=(o,dt)=>o.p.addScaledVector(o.v,dt)
 const GUNS=[[0,156,0],[4,371,9.81]]
 
+test('X puts an Impulse bolt or 50 mm round on an incoming missile faster than the bolt',()=>{
+  for(const [weapon,speed,drop] of GUNS)for(const lateral of [0,32]){
+    const f=field(),{player,arena,targets}=f,dt=1/60
+    player.weapon=weapon
+    const missile=f.unit('missile',0,180,{v:vec(lateral,0,-245),homing:true})
+    const point=targets.focus(arena,player,true)
+    assert.ok(point?.z>0,'the aim stays between the player and the approaching missile')
+    const p=player.eye.clone(),v=point.clone().sub(p).setLength(speed)
+    arena.award=()=>{}
+    for(let i=0;i<60&&missile.p.z>9&&!missile.struck;i++){
+      v.y-=drop*dt
+      intercept(arena,p,v.clone().normalize(),v.length()*dt,dt)
+      p.addScaledVector(v,dt)
+      missile.p.addScaledVector(missile.v,dt)
+    }
+    assert.ok(missile.struck,`weapon ${weapon}, lateral speed ${lateral}`)
+  }
+})
+
 test('the lead is right for slow and for fast rounds, whichever way the target goes',()=>{
   for(const [weapon,speed,drop] of GUNS)for(const v of [vec(17,0,0),vec(-12,9,12),vec(4,-11,-14)]){
     const f=field(),player={eye:vec(0,30,0),dir:vec(0,0,-1),weapon}
@@ -505,12 +597,12 @@ test('who is still too far away to hit the player keeps the lock as well',()=>{
   is(f.hold(1),car)
 })
 
-test('X goes on with the same target for five seconds after it was let go, not longer',()=>{
-  const f=field(),heli=f.unit('helicopter',10,-50)
-  is(f.press(),heli)
-  const tank=f.unit('tank',-6,-40)
-  is(f.press(4.5),heli)
-  is(f.press(5.5),tank)
+test('a fresh press picks the more urgent of two equal threats',()=>{
+  const f=field(),first=f.unit('tank',10,-50),second=f.unit('tank',-6,-80)
+  is(f.press(),first)
+  second.p.z=-20
+  is(f.hold(.1),first)
+  is(f.press(),second)
 })
 
 test('after thirty metres of flight a lamp post still does not cost the lock',()=>{

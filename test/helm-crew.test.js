@@ -50,7 +50,7 @@ for(const [name,i] of [['motor boat',MOTORBOAT],['cutter',CUTTER]])test(`a new $
   lost.sunkAt=-1e3
   run(dt*2)
   const next=arena.boats[i]
-  assert.ok(next!==lost&&!next.moored&&Math.abs(next.p.x-berth.from)<4)
+  assert.ok(next!==lost&&!next.moored&&Math.abs((berth.alongZ?next.p.z:next.p.x)-berth.from)<4)
   let dry=0
   run(berth.time+2,'',()=>{if(outline(next).some(([x,z])=>onLand(x,z,-1.6)))dry++})
   assert.equal(dry,0)

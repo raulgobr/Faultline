@@ -3,6 +3,7 @@ import { TOOLS, cssColor, seeded, clamp } from './game/common.js'
 import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
 import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
 import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
+import {DIFFICULTIES,difficultyOf} from './game/difficulty.js'
 import {makeCraftHUD} from './hud-craft.js'
 import {controlsPage} from './help.js'
 import {makeRoom} from './hud-room.js'
@@ -68,13 +69,16 @@ function settingsPage(prefs,compatibility){
   const range=(key,title) => !(key in defaults)?'':`<label class="setting">${title}
     <input type="range" min="${ranges[key][0]}" max="${ranges[key][1]}" step="${ranges[key][2]}" name="${key}" value="${prefs[key]}">
     <output id="${key}-value"></output></label>`
-  const choice=(key,title,list) => `<label class="setting">${title}
-    <select aria-label="${title}" name="${key}">${list.map(([id,name])=>
+  const choice=(key,title,list,hint) => `<label class="setting">${title}
+    <select aria-label="${title}" name="${key}"${hint?` aria-describedby="${hint}"`:''}>${list.map(([id,name])=>
       `<option value="${id}"${prefs[key]===id?' selected':''}>${name}</option>`).join('')}
     </select></label>`
   const toggle=(key,title)=>!(key in defaults)?'':`<label class="setting">${title}
     <input type="checkbox" class="switch" name="${key}"${prefs[key]?' checked':''}></label>`
   return `
+    <h3>Pursuit</h3>
+    ${choice('difficulty','Difficulty',Object.entries(DIFFICULTIES).map(([id,{label}])=>[id,label]),'difficulty-limits')}
+    <p class="tip" id="difficulty-limits" role="status">At six stars, up to <b id="patrol-limit"></b>, <b id="tank-limit"></b> and <b id="fighter-limit"></b> can pursue you at once.</p>
     <h3>Sound</h3>
     ${range('volume','Master volume')}
     ${range('music','Music')}
@@ -404,6 +408,10 @@ export function createUI(actions,compatibility=false){
   }
   function values(){
     if(!$('volume-value'))return
+    const {patrol,tank,fighter}=difficultyOf(settings.difficulty)
+    write($('patrol-limit'),`${patrol} police cars`)
+    write($('tank-limit'),`${tank} tanks`)
+    write($('fighter-limit'),`${fighter} F-16s`)
     write($('volume-value'),`${Math.round(settings.volume*100)}%`)
     write($('music-value'),settings.music?`${Math.round(settings.music*100)}%`:'Off')
     write($('sensitivity-value'),`${settings.sensitivity.toFixed(2)}×`)

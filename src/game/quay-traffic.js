@@ -232,7 +232,6 @@ export function sideTraffic(city,cars,spawn,net=null){
 const front={lead:null,own:null}
 function lookAhead(car){
   const {quay}=car,loop=quay.loop??quay,fleet=loop.cars
-  front.lead=front.own=null
   if(!loop.passing){
     for(let i=1;i<fleet.length;i++){
       const other=fleet[(car.quayIndex+i)%fleet.length]
@@ -363,6 +362,8 @@ export function sideDriving(car,dt,time,hazards=[],grid,look=dt){
   const v=car.velocity
   lookAhead(car)
   const {lead,own}=front
+  // A single car keeps every other car on its loop and the bridge itself.
+  front.lead=front.own=null
   let speed=Math.min(car.speed*(time<car.panicUntil?1.27:1),approachSpeed(sample.approach))
   if(lead){
     let gap=between(car,lead)

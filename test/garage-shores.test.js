@@ -8,6 +8,7 @@ import {createHangar} from '../src/game/hangar.js'
 import {stockGarage} from '../src/game/garage.js'
 import {alight,board,drive,nearest} from '../src/game/pilot.js'
 import {vec} from '../src/game/common.js'
+import {arrival} from '../src/map-places.js'
 
 await Physics.ready()
 
@@ -35,18 +36,26 @@ function base(t,areas=['fort']){
 }
 const upright=u=>vec(0,1,0).applyQuaternion(u.q).y>.995
 
-test('tanks, carriers, trucks and helicopters of the fort stand free where they were parked, and can be taken',t=>{
-  const run=base(t),{arena,player}=run,plan=arena.city.parked
-  assert.equal(plan.length,12)
+test('all military vehicles of the fort stand free where they were parked, and can be taken',t=>{
+  const run=base(t,true),{arena,player}=run,plan=arena.city.parked.filter(a=>a.kind!=='patrol')
+  assert.equal(plan.length,26)
+  assert.ok(plan.every(a=>a.area==='fort'))
+  assert.equal(arena.garage.filter(a=>a.kind==='patrol').length,5,'civil police cars are still posted')
   run.step(2)
   for(const stand of plan){
     const u=run.at(stand),name=`${stand.kind} at ${stand.x}, ${stand.z}`
-    assert.ok(u&&u.kind===stand.kind,name+' is missing')
+    assert.ok(u&&u.kind===(stand.kind==='jet'?'fighter':stand.kind),name+' is missing')
     assert.ok(Math.hypot(u.p.x-stand.x,u.p.z-stand.z)<.3,name+' was pushed away')
     assert.ok(upright(u)&&u.hp===u.maxHp,name+' is damaged')
     assert.ok(!arena.active.has(u)||u.body.isSleeping()||u.body.linvel().y**2<.01,name+' does not rest')
     run.beside(u)
     assert.ok(nearest(arena,player)?.obj===u,name+' is not offered')
+    const ride=arena.garage.find(a=>a.obj===u),{x,z}=u.p
+    const at=arrival({arena,x,z,mode:'street',selected:{ride,x,z}})
+    assert.ok(at?.mode==='street',name+' has no room to stand')
+    player.eye.copy(at.p)
+    arena.time+=1
+    assert.ok(nearest(arena,player)?.obj===u,name+' cannot be reached from its map marker')
   }
 })
 

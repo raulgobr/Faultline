@@ -109,9 +109,14 @@ test('distant cars use their plain shapes and cast the shadow of their closed bo
   assert.deepEqual(shapes(new Mover({...car,caster:part(0,{shape:'saloonCast'})}),HULLS),['saloonCast:1'])
 })
 
-test('a car is drawn between two physics steps, like everything else that moves',()=>{
-  const body=[part()],car={kind:'car',vehicle:true,p:vec(0,1,-6),q:quat(),s:vec(2,1,4),hulls:[],lights:[],damage:0,
+function vehicle(x,z){
+  const body=[part()]
+  return {kind:'car',vehicle:true,p:vec(x,1,z),q:quat(),s:vec(2,1,4),hulls:[],lights:[],damage:0,
     parts:body,bodyParts:body,roadParts:body,outline:body}
+}
+
+test('a car is drawn between two physics steps, like everything else that moves',()=>{
+  const car=vehicle(0,-6)
   const arena=city([car]),scene=new SceneBatches(),motion=new CollapseMotion(),view={}
   scene.setup(arena)
   motion.frame(view,1)
@@ -121,6 +126,56 @@ test('a car is drawn between two physics steps, like everything else that moves'
   scene.update(arena,camera(),'high',true,view)
   assert.equal(scene.moving.shapes.get('box').array[0],.25)
   assert.equal(car.p.x,1)
+})
+
+test('cars out of sight skip the blend but retain motion history when the camera turns',()=>{
+  const hidden=Array.from({length:80},(_,i)=>vehicle(0,300+i*5)),parked=vehicle(0,-60)
+  const arena=city([...hidden,parked]),cam=camera(),scene=new SceneBatches(),motion=new CollapseMotion(),view={}
+  scene.setup(arena)
+  motion.frame(view,1)
+  motion.beforeStep(arena)
+  for(const car of hidden)car.p.x=2
+  motion.frame(view,.25)
+  const requested=[]
+  motion.pose=function(o,v){requested.push(o);return CollapseMotion.prototype.pose.call(this,o,v)}
+  scene.update(arena,cam,'high',true,view)
+  assert.ok(requested.length===1&&requested[0]===parked)
+  assert.ok(arena.objects.every(o=>!motion.history.get(o).display),'no extra pose for stationary or unseen cars')
+  assert.equal(drawn(scene.moving),1)
+  cam.quaternion=rot(0,Math.PI)
+  scene.update(arena,cam,'high',false,view)
+  assert.equal(drawn(scene.moving),hidden.length)
+  const {array}=scene.moving.shapes.get('box')
+  assert.equal(array[0],.5,'the first visible frame uses the saved physics step')
+  assert.equal(array[7],0,'no previous picture to follow yet')
+  motion.frame(view,.75)
+  scene.update(arena,cam,'high',false,view)
+  assert.equal(array[0],1.5)
+  assert.ok(array[7]>64,'motion vectors resume in the second picture')
+})
+
+test('car culling keeps the blended edge of the picture, offscreen shadows and headlight pools',()=>{
+  const cam=camera(),scene=new SceneBatches(),motion=new CollapseMotion(),view={}
+  scene.camera(cam)
+  const edge=vehicle(300*scene.sx+12*scene.rx-1,-290),shadow=vehicle(0,186),lamp=vehicle(25*scene.sx+14*scene.rx,-15)
+  const arena=city([edge,shadow,lamp])
+  scene.setup(arena)
+  motion.frame(view,1)
+  motion.beforeStep(arena)
+  edge.p.x+=2
+  shadow.p.z+=2
+  lamp.p.x+=1
+  motion.frame(view,.25)
+  scene.update(arena,cam,'high',true,view)
+  assert.equal(drawn(scene.moving),1,'the blended car is still inside the right edge')
+  assert.equal(drawn(scene.shadowObjects),1)
+  assert.equal(scene.shadowObjects.shapes.get('box').array[2],186.5,'the blended car is still within shadow range')
+  motion.frame(view,.75)
+  scene.update(arena,cam,'high',true,view)
+  assert.equal(drawn(scene.moving),0)
+  assert.equal(drawn(scene.shadowObjects),0)
+  scene.update(arena,cam,'high',false,view)
+  assert.ok(drawn(scene.ground.spill)>0,'offscreen headlights reach the road on a frame without new shadows')
 })
 
 test('a ruin that is cleared away leaves the others on the card as they are',()=>{

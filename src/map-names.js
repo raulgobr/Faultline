@@ -10,8 +10,9 @@ import {WIDE,inView,pin,views} from './map-view.js'
 // Names, symbols and the scale, in pixels of the page. What can be clicked is
 // left in `chart.markers` as {x,y,w,h} with a place, a region or a bridge.
 // Where the names of the districts stand on the overview: those of the two old
-// islands in the water beside them, the others clear of parked aircraft.
-const stands={north:[NORTH.left-150,-601],central:[-205,-268,'Island'],fort:[-664,-228,'Calder'],docks:[-664,-95,'Docks'],refinery:[-664,428,'Cinder'],
+// islands in the water beside them, Calder just north of the airstrip to
+// keep the parade ground and the aircraft clickable.
+const stands={north:[NORTH.left-150,-601],central:[-205,-268,'Island'],fort:[-764,-664,'Calder'],docks:[-664,-95,'Docks'],refinery:[-664,428,'Cinder'],
   power:[664,-344,'Dynamo'],oldtown:[664,-8,'Lantern'],pier:[664,428,'Pier'],airport:[0,778,'Airfield'],hills:[56,-983]}
 const banners=quarters.map(q=>{
   const [x,z,short=q.name]=stands[q.id]

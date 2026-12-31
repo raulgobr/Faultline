@@ -24,8 +24,14 @@ test('a car floats up, drifts with the current and comes to rest on the ground',
   drain()
   assert.ok(!flood.active)
   if(car.body){
-    const v=car.body.linvel()
-    assert.ok(Math.hypot(v.x,v.y,v.z)<.3,'it stands still')
+    // drain() skips most of the ebb. Give a car sliding off another car
+    // two seconds of real physics, then check it stays put for half a second.
+    run(2)
+    run(.5,()=>{
+      assert.ok(car.body,'still in the city')
+      const v=car.body.linvel()
+      assert.ok(Math.hypot(v.x,v.y,v.z)<.3,'it stands still')
+    })
     assert.ok(car.p.y<rest+3.2,`it is on the ground or on another car, ${car.p.y.toFixed(1)} m`)
   }
   assert.ok(car.unpaid&&arena.score.total===0,'nobody is paid for it')

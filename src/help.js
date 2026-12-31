@@ -35,7 +35,7 @@ const actions=[
   ['Grab / throw',keys('Right click','E')],
   ['Grapple',keys('Hold Q')],
   ['Mask on / off',keys('N')],
-  ['Lock most dangerous enemy',keys('Hold X')],
+  ['Retarget / track enemy',keys('Tap X','Hold X')],
   ['Slow motion',keys('T')],
   ['Save screenshot / hide HUD',keys('K','H')],
   ['Pause / resume',keys('Esc','P')]
@@ -89,15 +89,16 @@ export const districts=[
   ['Houses and gardens','Fernhill','north']
 ]
 const places=touch=>[
-  ['Tanks','Plaza beside the start'],
-  ['Ships','South quay'],
+  ['Tanks','Fort Calder parade ground'],
+  ['Helicopters','Fort Calder helipads'],
+  ['Jets','Fort Calder airstrip'],
+  ['Armed cutter','Fort Calder east quay'],
+  ['Freighter and motorboat','South quay'],
   ['Cars','Any street'],
-  ['Helicopters','Plaza, army base, airport'],
-  ['Jets','Airport'],
   ['Petrol stations','Two quays, Northbank'],
   ['Way in','Doors, broken windows'],
   ['Way to the roof','Up the stairs'],
-  ['Tanks, ships and petrol','On the map'+(touch?'':' '+keys('M'))],
+  ['Vehicles and petrol','On the map'+(touch?'':' '+keys('M'))],
   ...districts.map(([what,name,side])=>[what,name+', '+side])
 ]
 const tip=(title,text)=>`<p class="tip">${title?`<b>${title}</b> • `:''}${text}</p>`
@@ -121,10 +122,11 @@ export function controlsPage(touch,icon,buttons){
       ['Upgrades',`Whatever you destroy earns points. ${touch?'Spend them under Upgrades in the pause menu':'Press I to spend them'}. You keep what you buy.`],
       ['Charges',`Take ${touch?'the last tool, tap':'tool 0, click'} a column and do the same on more columns.${touch?'':' Step back and press Y. They go off one after the other. Hold Y for all at once.'}`],
       ['Sandbox',`${touch?'Sandbox in the pause menu':'Press U. The page'} sets stars, traffic and gravity, and starts an earthquake, a tornado or a flood wave.`],
-      ['Aircraft',`Stand beside one and ${touch?'tap the wheel button':'press Z. For the jet hold W, then Space'}. Keep an enemy in the crosshair until it is locked, then fire. To land, ${touch?'slow down':'hold S'} and come in low over the runway or a long straight street. You can also get out in the air.`],
+      ['Fort Calder',`${touch?'Open the map':'Press M'} and pick a tank, helicopter, fighter jet or cutter under Vehicles to drive. Choose Street, then Reappear. ${touch?'Tap the wheel button':'Press Z'} to board.`],
+      ['Aircraft',`${touch?'Accelerate straight ahead to take off in a jet':'For a jet, hold W and Shift, then press Space at 225 km/h'}. Keep an enemy in the crosshair until it is locked, then fire. To land, ${touch?'slow down':'hold S'} and come in low over the runway at Breakwater Field. You can also get out in the air.`],
       ['Vehicles',`Stand beside one and ${touch?'tap the wheel button. The left side drives and steers':'press Z'}. Any car will do, whoever sits in it. Police cars and fire engines are free once their crew has left.`],
       // A touch screen has no button for the lock.
-      ...touch?[]:[['Enemies','Hold X to lock the most dangerous one in clear sight. The lock stays until that one is gone, then moves on. Press X again when a missile comes.']],
+      ...touch?[]:[['Enemies','Each tap of X picks the most dangerous threat in sight. Incoming missiles come first. Hold X to stay on your target until it is gone, then track the next one.']],
       ['Stars','More severe damage brings reinforcements sooner. The timer under the stars shows when the next ones are due.'],
       ['Hiding','Open the map to disappear and choose a new place. Your stars stay, and gunfire reveals you.'],
       ['Mask',`${touch?'Tap the mask button':'Press N'} to see through dust and smoke.`],

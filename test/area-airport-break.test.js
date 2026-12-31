@@ -5,7 +5,7 @@ import {vec} from '../src/game/common.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
 import {RUNWAY} from '../src/game/areas/airport-ground.js'
-import {JETS,PADS} from '../src/game/areas/airport.js'
+import {APRON_BAYS} from '../src/game/areas/airport.js'
 
 await Physics.ready()
 
@@ -97,7 +97,7 @@ test('one burning fuel tank reaches the next',t=>{
   assert.ok(second.ids.get('shell').hp<hp||!second.ids.get('shell').standing,'the neighbour feels nothing')
 })
 
-test('in the physics world nothing stands on the runway, and each jet can roll there',t=>{
+test('in the physics world the runway and the route from the hangars are clear',t=>{
   const {arena,find}=airfield(t),{physics}=arena
   // The aircraft are really there: a look across the stands meets one.
   const seen=physics.ray(vec(20,3.6,645),vec(1),60,null,true)
@@ -108,19 +108,27 @@ test('in the physics world nothing stands on the runway, and each jet can roll t
   }
   for(const y of [.8,2,4])for(const across of [-17,-8,0,8,17])
     clear(vec(RUNWAY.x0,y,RUNWAY.z+across),vec(RUNWAY.x1,y,RUNWAY.z+across),'runway')
-  for(const [x,z] of JETS)for(const y of [.8,2,4])for(const u of [-5.4,0,5.4])
-    clear(vec(x+u,y,z+8.6),vec(x+u,y,RUNWAY.z),'way of the jet at '+x)
+  for(const [x,z] of APRON_BAYS)for(const y of [.8,2,4])for(const u of [-5.4,0,5.4])
+    clear(vec(x+u,y,z),vec(x+u,y,RUNWAY.z),'way from hangar at '+x)
 })
 
-test('the jets and helicopters for the player stand on their wheels, and nothing stands in them',t=>{
-  const {arena,run}=airfield(t),stands=arena.hangar.stands.filter(a=>a.z>462)
-  assert.deepEqual(stands.map(a=>[a.x,a.z]).sort(),[...JETS,...PADS].sort())
-  run(4)
+test('all player aircraft have room to take off from the fort, including the full width of both jet lanes',t=>{
+  const arena=new Arena('free',()=>{},false,{areas:['fort']})
+  const player={eye:vec(-657,1.7,-400),dir}
+  createSystems(arena,player)
+  t.after(()=>arena.dispose())
+  const {stands}=arena.hangar
+  assert.equal(stands.length,8)
+  for(let i=0;i<4/stepSize;i++)arena.step(stepSize,{origin:player.eye,dir,weapon:0,fire:false})
   for(const {kind,x,z,entry} of stands){
-    const u=entry?.obj,name=kind+' at '+x
+    const u=entry?.obj,name=kind+' at '+x+', '+z
     assert.ok(u?.body,name+' has no place')
     assert.ok(Math.hypot(u.p.x-x,u.p.z-z)<.4&&vec(0,1).applyQuaternion(u.q).y>.985,name+' slid or fell over')
     assert.ok(u.hp===u.maxHp&&u.p.y<4,name+' is damaged')
+    if(kind==='jet')for(const y of [.8,2,4])for(const across of [-5.4,0,5.4]){
+      const hit=arena.physics.ray(vec(x,y,z+across),vec(1),280,u,true)
+      assert.ok(!hit,`${name} blocked by ${hit?.obj?.kind} after ${hit?.dist} m`)
+    }
     // The rotor needs nine metres around it. Whatever stood in the way of the
     // machine or above it would stop one of these rays.
     const free=kind==='jet'?7.5:9
@@ -128,8 +136,9 @@ test('the jets and helicopters for the player stand on their wheels, and nothing
       const a=i/24*Math.PI*2,hit=arena.physics.ray(vec(u.p.x,y,u.p.z),vec(Math.sin(a),0,Math.cos(a)),free,u)
       assert.ok(!hit,name+' touches '+(hit?.obj?.name??hit?.obj?.kind))
     }
-    for(let dx=-6;dx<=6;dx+=2)for(let dz=-8;dz<=8;dz+=2){
-      const hit=arena.physics.ray(vec(x+dx,30,z+dz),vec(0,-1),40)
+    for(let side=-6;side<=6;side+=2)for(let along=-8;along<=8;along+=2){
+      const top=vec(side,0,along).applyQuaternion(u.q).add(u.p).setY(30)
+      const hit=arena.physics.ray(top,vec(0,-1),40)
       assert.ok(hit&&(hit.obj===u||hit.obj?.kind==='ground'),name+' has '+(hit?.obj?.name??hit?.obj?.kind)+' above it')
     }
   }

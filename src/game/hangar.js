@@ -14,9 +14,6 @@ import {makeLessons} from './pilot-air-help.js'
 // the player fires from one, and whatever falls out of the sky without a pilot, is moved
 // here too. The flying itself is in pilot-air.js.
 const KINDS={helicopter:{name:'Helicopter',hp:125,half:1.85,span:3.2},jet:{name:'Fighter jet',hp:110,half:2.44,span:4.6}}
-// Between the fountain and the bench. Nearer to the street the rotor would turn in a
-// column of the railway, see viaduct-parts.js.
-const PLAZA={kind:'helicopter',x:28,z:93.4,yaw:Math.PI*.5,paint:'captured'}
 const AWAY=80,PAUSE=50      // metres to the player and seconds until a lost one is replaced
 const MOVED=20              // further from its place than this it is gone
 const FULL=65               // metres up to which one shows all its parts
@@ -24,12 +21,9 @@ const LOOK=.5,SCRAP=2.5      // seconds between two looks, and tonnes
 const BUMP=5                // m/s of a jolt that ends the fall of a pilotless helicopter
 
 const from=vec(),down=vec(0,-1,0),spot=vec(),lift=vec(),speed=vec()
-// The roof of the hospital has a pad, and there is room on the plaza. All others are
-// parked by the builders of the districts.
+// The district owns the stands, so a replacement always returns to its base.
 function standsOf(city){
-  const list=(city.parked??[]).filter(a=>KINDS[a.kind]),pad=city.towers.find(b=>b.name==='NORTHBANK GENERAL')
-  if(pad)list.push({kind:'helicopter',x:pad.x,z:pad.z,yaw:0,paint:'civil',roof:pad})
-  if(city.towers.length)list.push(PLAZA)
+  const list=(city.parked??[]).filter(a=>KINDS[a.kind])
   return list.map((a,i)=>({...a,order:-101-i,entry:null,lost:undefined,p:vec(a.x,a.roof?.top??0,a.z)}))
 }
 // The height of the floor where the wheels go, or null while something is in the way.

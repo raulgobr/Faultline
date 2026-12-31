@@ -34,6 +34,13 @@ export function flyHome(response,u,dt,t){
 
 // Back over the bridge. True at its far end, or when nobody can see it.
 export function driveHome(response,u,dt,t){
+  if(u.recalled&&!(u.route?.travel<u.route?.ramp)){
+    // On a difficulty change the original route can still be bringing this
+    // vehicle off a deck. Keep rolling until it can safely turn or park.
+    const {arena}=response
+    u.recalled=false
+    if(arena.crowd?.deployed?.has(u)||arena.crowd?.disembarking?.has(u)||!homeward(arena,u))u.route=null
+  }
   driveUnit(response.arena,u,dt)
   if(u.route&&givenUp(u.route)){
     u.attempts=(u.attempts||0)+1
@@ -49,7 +56,7 @@ export function driveHome(response,u,dt,t){
   }
   u.body.setNextKinematicTranslation(u.p)
   u.body.setNextKinematicRotation(u.q)
-  return u.route.travel>=u.route.lead
+  return !u.recalled&&u.route.travel>=u.route.lead
 }
 
 // The one that nobody would miss: out of the picture, then far away.

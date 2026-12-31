@@ -13,7 +13,9 @@ const views=[
   still('fort-parade',[-624,9,-222],[-712,7,-262],66),
   still('fort-halls',[-618,6,-418],[-566,4,-458],70),
   still('fort-magazines',[-700,15,-402],[-742,1,-440],64),
-  still('fort-pads',[-628,12,-352],[-664,2,-420],66)
+  still('fort-pads',[-628,12,-352],[-664,2,-420],66),
+  still('fort-quay-pads',[-451,14,-398],[-478,2,-456],64),
+  still('fort-airstrip',[-776,9,-525],[-701,2,-526],66)
 ]
 export const areaFort=[{eval:dress},{tick:4},...views]
 areaFort.areas=['fort']
@@ -27,6 +29,7 @@ export const areaFortNear=[{eval:dress},{tick:4},
   still('fort-course',[-690,4,-184],[-650,1,-206],68),
   still('fort-signals',[-715,4,-190],[-750,20,-290],72),
   still('fort-battery',[-466,5,-272],[-484,2,-291],66),
-  still('fort-quay',[-466,6,-352],[-486,1,-388],70)
+  still('fort-quay',[-466,6,-352],[-486,1,-388],70),
+  still('fort-cutter',[-434,5,-191],[-457,0,-208],64)
 ]
 areaFortNear.areas=['fort']

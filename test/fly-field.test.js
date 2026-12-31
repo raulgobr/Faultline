@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {flightRun} from './helpers/flight.js'
 import {vec} from '../src/game/common.js'
 import {turnBack} from '../src/game/pilot-air-tools.js'
-import {WATER,onLand} from '../src/game/world.js'
+import {WATER,onLand,areaAt} from '../src/game/world.js'
 import {arrival} from '../src/map-places.js'
 import {board} from '../src/game/pilot.js'
 
@@ -13,26 +13,26 @@ function shown(run){
   run.hangar.marks((p,text)=>marks.push({text,x:p.x,y:p.y,z:p.z}))
   return {marks,card:run.hangar.hud()}
 }
-const field=t=>{const run=flightRun(t,{areas:['airport']});return {...run,u:run.find('jet',[-214,632])}}
 // Eyes on a place, as one does who wants to get there.
 function head(run,u,[x,y,z]){
   const to=vec(x,y,z).sub(u.p).normalize()
   run.face(Math.atan2(-to.x,-to.z),Math.asin(to.y))
 }
 
-test('the airfield and the army base have their aircraft standing ready',t=>{
+test('only Fort Calder has armed aircraft, all standing ready',t=>{
   const run=flightRun(t,{areas:['airport','fort']}),{hangar}=run
   const list=kind=>hangar.stands.filter(s=>s.kind===kind)
   assert.equal(list('jet').length,2)
   assert.equal(list('helicopter').length,6)
   run.step(1)
   for(const s of hangar.stands){
+    assert.equal(areaAt(s.x,s.z)?.id,'fort')
     assert.ok(s.entry?.obj?.body,`nothing stands at ${s.x}, ${s.z}`)
     assert.ok(Math.abs(s.entry.obj.p.x-s.x)+Math.abs(s.entry.obj.p.z-s.z)<.6,`the one at ${s.x}, ${s.z} has moved`)
   }
 })
 
-test('the mark leads from the start to the plaza, and not after a flight',t=>{
+test('the flight range marks the nearest helicopter at first, and not after a flight',t=>{
   const run=flightRun(t),{player}=run
   player.dir.set(0,.6,-1).normalize()
   run.step(.6)
@@ -67,9 +67,9 @@ test('the card of the helicopter: spin up, lift off, fly, get out',t=>{
   assert.equal(shown(run).card.text,'Z gets you out')
 })
 
-test('a jet takes off from its place at the airfield, comes round and lands on the runway',t=>{
-  const run=field(t),{u,player}=run,craft=run.sit(u)
-  run.face(Math.PI)
+test('a jet takes off at Fort Calder, crosses the city and lands at Breakwater Field',t=>{
+  const run=flightRun(t,{areas:['fort','airport']}),{player}=run,u=run.find('jet'),craft=run.sit(u)
+  assert.ok(Math.abs(player.yaw+Math.PI/2)<.01,'ready to take off eastward')
   run.hold('KeyW','ShiftLeft')
   run.step(1)
   const start=shown(run).card
@@ -79,14 +79,18 @@ test('a jet takes off from its place at the airfield, comes round and lands on t
   assert.equal(shown(run).card.text,'Space lifts off')
   run.hold('KeyW','ShiftLeft','Space')
   run.step(1,()=>craft.flight.ground)
-  assert.ok(!craft.flight.ground&&u.p.z<800,`still on the ground at ${u.p.z}`)
+  assert.ok(!craft.flight.ground&&u.p.x< -500,`still on the ground at ${u.p.x}`)
   assert.equal(craft.hp,craft.maxHp,'nothing in the way')
-  // West over the water, round, and back to the runway from there.
+  // Follow the west channel, then turn east over the water on final approach.
+  const toward=place=>run.step(20,()=>{
+    head(run,u,place)
+    return player.craft===craft&&Math.hypot(place[0]-u.p.x,place[2]-u.p.z)>110
+  })
   run.hold('KeyW')
-  for(const place of [[-420,110,700],[-740,120,650]])
-    run.step(20,()=>{head(run,u,place);return Math.hypot(place[0]-u.p.x,place[2]-u.p.z)>110})
+  for(const place of [[-325,140,-340],[-350,180,210],[-700,150,470]])toward(place)
   assert.ok(player.craft===craft&&craft.hp===craft.maxHp)
   run.hold('KeyS')
+  toward([-730,120,680])
   let aim=null,wheels=false
   run.step(30,()=>{
     const {marks,card}=shown(run),runway=marks.find(m=>m.text==='Runway')
@@ -123,15 +127,16 @@ test('close to the end the pilot is told to get out, and what happens then',t=>{
 })
 
 test('the map sets one down with the aircraft in view, close enough to get in',t=>{
-  const run=flightRun(t,{areas:['airport']}),{arena,player,hangar}=run
-  for(const kind of ['helicopter','jet']){
-    const {entry}=hangar.stands.find(s=>s.kind===kind&&s.z>600),u=entry.obj
+  const run=flightRun(t,{areas:['fort']}),{arena,player,hangar}=run
+  for(const {kind,entry} of hangar.stands){
+    const u=entry.obj
     const at=arrival({arena,x:u.p.x,z:u.p.z,mode:'street',selected:{ride:entry,x:u.p.x,z:u.p.z}})
     const away=Math.hypot(at.p.x-u.p.x,at.p.z-u.p.z)
     assert.ok(away>4.5&&away<9.5,`${kind}: ${away} m`)
     assert.ok(Math.abs(Math.atan2(at.p.x-u.p.x,at.p.z-u.p.z)-at.yaw)<.01,'turned to it')
     player.eye.copy(at.p)
     player.flying=false
+    arena.time+=1
     assert.ok(board(arena,player)&&player.craft.obj===u,kind)
     player.dismount(arena)
   }
