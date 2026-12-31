@@ -10,24 +10,24 @@ const both=(pan,...cents)=>[{pan:-pan,cents},{pan,cents:cents.map(c=>-c-1)}]
 const tones={
   drone(band,note){
     const drift=t=>Math.sin((band.time+t)*.31+note.pitch)
-    band.tone(note,{group:'low',sides:both(.55,-5,4),up:CROSS,off:CROSS,level:.2,cut:t=>250+95*drift(t)+note.pitch*1.3})
+    band.tone(note,{group:'low',sides:both(.55,-5,4),up:CROSS,off:CROSS,level:.085,cut:t=>250+95*drift(t)+note.pitch*1.3})
   },
   // Struck and damped at once.
   pluck(band,note){
     const {open=.5,wet}=note
-    band.tone(note,{group:'low',set:band.hollow,sides:[{pan:0,cents:[-4,5]}],up:.002,fall:.075+.05*open,hold:.12,off:.05,level:.3,q:1.9,grit:1.3,
+    band.tone(note,{group:'low',set:band.hollow,sides:[{pan:0,cents:[-4,5]}],up:.002,fall:.075+.05*open,hold:.12,off:.05,level:.45,q:1.9,grit:1.3,
       cut:t=>170+note.pitch*4+(900+2300*open)*Math.exp(-t/(.028+.03*open))})
-    if(wet)band.tone(note,{group:'air',set:band.hollow,sides:[{pan:0,cents:[0]}],up:.002,fall:.07,hold:0,off:.05,level:.16*wet,cut:()=>1500})
+    if(wet)band.tone(note,{group:'air',set:band.hollow,sides:[{pan:0,cents:[0]}],up:.002,fall:.07,hold:0,off:.05,level:.24*wet,cut:()=>1500})
   },
   bass(band,note){
     const {open=.5}=note,late=note.length*STEP
-    band.tone(note,{group:'low',sides:[{pan:0,cents:[-6,0,6]}],up:.004,fall:.22+late*.5,hold:.5,off:.045,level:.44,q:1.1,grit:2.1,
+    band.tone(note,{group:'low',sides:[{pan:0,cents:[-6,0,6]}],up:.004,fall:.22+late*.5,hold:.5,off:.045,level:.35,q:1.1,grit:2.1,
       cut:t=>190+(380+1100*open)*Math.exp(-t/(.07+late*.25))})
   },
   // A section of short bows, half of it on each side.
   short(band,note){
     const bright=1500+2100*note.level
-    const at=band.tone(note,{group:'body',sides:both(.35,-9,3),up:.011,fall:.085,hold:.26,off:.085,level:.2,q:.8,
+    const at=band.tone(note,{group:'body',sides:both(.35,-9,3),up:.011,fall:.085,hold:.26,off:.085,level:.18,q:.8,
       cut:t=>500+bright*Math.exp(-t/.11)+note.pitch*8})
     // The hair bites before the string speaks.
     const n=Math.round(.03*band.rate),bite=band.clear(0,n)
@@ -36,7 +36,7 @@ const tones={
   },
   long(band,note){
     const {time}=band,seed=note.pitch*1.7
-    band.tone(note,{group:'body',sides:both(.45,-8,-1,7),up:CROSS,off:CROSS,level:.13,
+    band.tone(note,{group:'body',sides:both(.45,-8,-1,7),up:CROSS,off:CROSS,level:.08,
       cut:t=>520+1500*(note.open??.4)+160*Math.sin((time+t)*.7+seed),
       sway:t=>1+.0022*Math.sin((time+t)*33+seed)*(.6+.4*Math.sin((time+t)*1.9+seed))})
   },
@@ -44,18 +44,18 @@ const tones={
   brass(band,note){
     const {open=.5,slow,growl=0}=note,late=note.length*STEP
     band.tone(note,{group:'body',sides:both(.3,-7,2),up:slow?.34:.035,fall:slow?1.6:.16+late*.45,hold:slow?.55:.42,off:slow?.5:.13,
-      level:.27,q:.85,grit:1.7,cut:(t,v)=>150+note.pitch*2+(700+2300*open)*v*v*(1+growl*.4*Math.sin(t*150)),
+      level:.23,q:.85,grit:1.7,cut:(t,v)=>150+note.pitch*2+(700+2300*open)*v*v*(1+growl*.4*Math.sin(t*150)),
       sway:t=>1-.016*Math.exp(-t/.03)})
   },
   horn(band,note){
     const {open=.5}=note,late=note.length*STEP,shake=t=>t>.35?.0035*Math.sin(t*31)*Math.min(1,(t-.35)*3):0
-    band.tone(note,{group:'body',sides:both(.2,-4,3),up:.05,fall:.4+late*.5,hold:.62,off:.16,level:.3,q:.9,grit:1.25,
+    band.tone(note,{group:'body',sides:both(.2,-4,3),up:.05,fall:.4+late*.5,hold:.62,off:.16,level:.265,q:.9,grit:1.25,
       cut:(t,v)=>240+note.pitch*4+(500+1500*open)*v*v,sway:t=>1-.012*Math.exp(-t/.04)+shake(t)})
   },
   // Men who sing without a word.
   choir(band,note){
     const {time}=band,seed=note.pitch*2.3,{hold}=note
-    band.tone(note,{group:'air',sides:both(.4,-11,2,9),up:hold?CROSS:.16,off:hold?CROSS:.3,level:.21,cut:()=>3600,
+    band.tone(note,{group:'air',sides:both(.4,-11,2,9),up:hold?CROSS:.16,off:hold?CROSS:.3,level:.125,cut:()=>3600,
       mouth:[[420,90,1],[760,110,.75],[2450,210,.22],[3100,260,.1]],
       sway:t=>1+.006*Math.sin((time+t)*30+seed)+.003*Math.sin((time+t)*7.3+seed)})
   },
@@ -109,9 +109,9 @@ const noises={
 // name of the drum, its group and its level
 const drum=(name,group,level,pick)=>(band,note)=>band.strike(note,name,group,level,pick)
 const kit={
-  boom(band,note){band.kicks.push({at:band.strike(note,'boom','drums',.62,white()*.5+.5),level:note.level})},
-  drum:drum('drum','drums',.46),snare:drum('snare','drums',.32),brush:drum('brush','drums',.16),
-  tick:drum('tick','drums',.13),hiss:drum('hiss','drums',.12),anvil:drum('anvil','body',.2),
+  boom(band,note){band.kicks.push({at:band.strike(note,'boom','drums',.93,white()*.5+.5),level:note.level})},
+  drum:drum('drum','drums',.5),snare:drum('snare','drums',1.05),brush:drum('brush','drums',.62),
+  tick:drum('tick','drums',.6),hiss:drum('hiss','drums',.45),anvil:drum('anvil','body',.2),
   clang:drum('clang','body',.26),crash:drum('crash','body',.5),beat:drum('beat','low',.6)
 }
 export const sounds={...tones,...noises,...kit}

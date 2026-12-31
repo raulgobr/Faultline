@@ -1,16 +1,19 @@
 import {clamp,EDGE,PITCH,SIDE,UP,vec} from './common.js'
-import {localGrid,northGrid} from './world.js'
+import {northGrid} from './world.js'
 import {end} from './harbor.js'
 import {LiveGrid,SLACK,tileKey} from './crowd-grid.js'
+import {civilNet,crossings,deckAhead,isOpen,junctionAt,lineOf,nextNode,streetAt} from './street-net.js'
+export {streetAt,streetCount,streetsTotal} from './street-net.js'
 
-export const streetCount=SIDE*2+1, laneOffset=1.82
+export const laneOffset=1.82
 export const spanPace=.57
 export const laneIndex=(street,sign)=>street*2+Number(sign>0)
-export const streetsTotal=streetCount*2+northGrid.bottom-northGrid.top+1
-// North-south streets at the same X share hazard bins. East-west lanes
-// keep their original numbers on the island, followed by Northbank.
-export const streetAt=(axis,i)=>!axis?SIDE+i:i<-SIDE?streetCount*2+i-northGrid.top:streetCount+SIDE+i
 const quay=-SIDE*PITCH,arrival=northGrid.bottom*PITCH
+// The streets for a driver whom nobody has told more: the island, Northbank and
+// the bridge between them.
+const oldNet=civilNet({expanded:true,bridges:[{k:0}]})
+// The middle of the lane of a car, and the way from there to its right.
+export const laneCentre=car=>lineOf(car.street)*PITCH+(car.axis?1:-1)*car.sign*laneOffset
 
 // Share the circular road cutouts between approach planning and traffic.
 // The street index uses bounds, the last braking probe uses the actual rim.
@@ -90,15 +93,25 @@ function laneCut(grid,street,key,across,from,to,lane,margin){
   return false
 }
 
-export function nextJunction(car,pos){
-  if(!car.axis&&car.p.z<quay&&car.p.z>arrival)return car.sign*(car.sign<0?arrival:quay)
-  return (Math.floor(pos/PITCH)+1)*PITCH
-}
+// Where the next street crosses or this one ends, in the direction of travel.
+export const nextJunction=(car,pos)=>car.sign*PITCH*nextNode(car.axis,lineOf(car.street),pos*car.sign,car.sign)
 
+// --- on a bridge ----------------------------------------------------------------
+//
+// `d` is always the distance along the road from the middle of the island. The
+// deck begins at EDGE and ends at `end`, on every side.
 const probe=vec()
-function surface(bridge,car,z){
-  if(z> -EDGE||z< -end)return 0
-  return bridge.surfaceAt(probe.set(car.p.x,0,z),.77)
+const outward=car=>crossings[car.bridge.k].dir
+function surface(bridge,car,at){
+  const d=at*crossings[bridge.k].dir
+  if(d<EDGE||d>end)return 0
+  return bridge.surfaceAt(car.axis?probe.set(at,0,car.p.z):probe.set(car.p.x,0,at),.77)
+}
+// Is this car on the road of its bridge, wherever along it?
+export function onBridgeRoad(car){
+  if(!car.bridge)return false
+  const {axis,line}=crossings[car.bridge.k]
+  return car.axis===axis&&Math.abs((axis?car.p.z:car.p.x)-line*PITCH)<=6.6
 }
 
 // On the approaches two lanes zip into one. Keep the longitudinal order
@@ -107,23 +120,25 @@ function surface(bridge,car,z){
 // The outer lanes of the span swing out behind its ends.
 const flare=2.96,swing=32
 const swingAt=d=>clamp(Math.min(d-EDGE,end-d)/swing,0,1)
-export function outsideLane(z){
-  const t=swingAt(-z)
+const outsideLane=d=>{
+  const t=swingAt(d)
   return laneOffset+flare*t*t*(3-2*t)
 }
+// Metres from the middle of the road to the outer lane, where this car is.
+export const laneOutside=car=>outsideLane(Math.abs(car.axis?car.p.x:car.p.z))
 export function bridgeLane(car){
-  const d=-car.p.z
+  const {axis,sign}=car,at=axis?car.p.x:car.p.z,out=outward(car),d=at*out
   const onSpan=d>=EDGE&&d<=end
   if(onSpan||car.span){
     car.span=onSpan
     car.outside??=car.serial%2===0
     car.ramp=0
     if(car.outside){
-      const t=swingAt(d),lane=outsideLane(car.p.z),aside=laneOffset+(car.sway||0)
+      const t=swingAt(d),lane=outsideLane(d),aside=laneOffset+(car.sway||0),right=axis?1:-1
       // Someone who made room for a siren there stays out until the lane does.
-      car.p.x=PITCH-car.sign*Math.max(lane,aside)
-      if(lane>=aside)car.ramp=flare*6*t*(1-t)*(d<(EDGE+end)*.5?1:-1)/swing
-      car.q.setFromAxisAngle(UP,Math.atan2(-car.ramp,-car.sign))
+      car.p[axis?'z':'x']=lineOf(car.street)*PITCH+right*sign*Math.max(lane,aside)
+      if(lane>=aside)car.ramp=right*out*flare*6*t*(1-t)*(d<(EDGE+end)*.5?1:-1)/swing
+      car.q.setFromAxisAngle(UP,axis?Math.atan2(-sign,-car.ramp):Math.atan2(-car.ramp,-sign))
     }
   }
   return onSpan
@@ -133,7 +148,7 @@ export function bridgeLane(car){
 // bridge stream. Preserve their free-flow cruise speed on the far shore.
 export function bridgeSpeed(car,cruise){
   if(car.span)return cruise*spanPace
-  const approach=car.sign<0?EDGE+car.p.z:-end-car.p.z
+  const out=outward(car),d=out*(car.axis?car.p.x:car.p.z),approach=car.sign===out?EDGE-d:d-end
   if(approach<0||approach>31)return cruise
   return Math.min(cruise,Math.sqrt((cruise*spanPace)**2+5.4*approach))
 }
@@ -160,9 +175,9 @@ export function breakingDeck(car,dt){
 // lost. Otherwise they can brake for a washed-out panel ahead and queue.
 export function bridgeClearance(car){
   const b=car.bridge
-  if(!b||car.axis||Math.abs(car.p.x-PITCH)>6.6||car.turn?.travel)return Infinity
-  const z=car.p.z,f=car.sign
-  if(z> -EDGE+36||z< -end-36)return Infinity
+  if(!b||car.turn?.travel||!onBridgeRoad(car))return Infinity
+  const z=car.axis?car.p.x:car.p.z,f=car.sign,d=z*outward(car)
+  if(d<EDGE-36||d>end+36)return Infinity
   bridgeLane(car)
   const axle=car.s.z*.301
   const front=surface(b,car,z+f*axle),rear=surface(b,car,z-f*axle)
@@ -170,7 +185,7 @@ export function bridgeClearance(car){
   if(front||rear||car.deck){
     car.deck=!!(front||rear)
     car.p.y=car.s.y*.5+.035+.5*(front+rear)
-    if(!car.ramp)car.q.setFromAxisAngle(UP,f>0?Math.PI:0)
+    if(!car.ramp)car.q.setFromAxisAngle(UP,car.axis?-f*Math.PI/2:f>0?Math.PI:0)
     const angle=Math.atan2(front-rear,axle*2)*.5
     // Apply pitch around the chassis X axis without changing lane yaw.
     car.q.x=car.q.w*Math.sin(angle);car.q.z=-car.q.y*Math.sin(angle)
@@ -204,87 +219,99 @@ export function planTurn(car,pos,side,crossing,gridState){
   return chooseTurn(car,pos,side,crossing,gridState)
 }
 
+// The stretch of a street that begins at lattice point `at`, seen with this sign.
+const next=(at,sign)=>sign>0?at:at-1
+const deckFrom=(axis,line,at,sign)=>deckAhead(axis,line,next(at,sign))
+const stands=(k,car,grid)=>!!(grid?.bridges?grid.bridges[k]:car.bridge)?.roadOpen
+// Does the street go on there? A bridge only counts for as long as it stands.
+function goesOn(axis,line,at,sign,car,grid){
+  if(!isOpen(grid?.net??oldNet,axis,line,next(at,sign)))return false
+  const k=deckFrom(axis,line,at,sign)
+  return k<0||stands(k,car,grid)
+}
+// The way onto a bridge that begins beside this junction, or 0. So many of the
+// drivers on the waterfront take it: more leave the centre for the north, or
+// Northbank would drain.
+function feeds(axis,at,across,code,car,grid){
+  for(const sign of [-1,1]){
+    const k=deckFrom(axis,at,across,sign)
+    if(k<0||!goesOn(axis,at,across,sign,car,grid))continue
+    const leaving=sign===crossings[k].dir
+    return (k===0&&leaving?code%3>0:code%3===1)?sign:0
+  }
+  return 0
+}
+
+// Nobody else turns onto a bridge.
+const turnsInto=(axis,line,at,sign,car,grid)=>deckFrom(axis,line,at,sign)<0&&goesOn(axis,line,at,sign,car,grid)
+
 // Each lane is offset to the driver's right of the road centre. An arc
 // tangent to both lanes starts just before their projected intersection.
 function chooseTurn(car,pos,side,crossing,gridState){
-  const across=Math.round(car.p[side]/PITCH)
-  const grid=localGrid(car.axis?car.p.z:crossing*car.sign)
-  const through=ontoBridge(car,across,crossing)
-  const forced=atEdge(car,grid,crossing)&&!through
-  const key=car.axis?'x':'z',joint=crossing*car.sign,margin=car.s.x*.5+.52
+  const across=lineOf(car.street),key=car.axis?'x':'z',joint=crossing*car.sign,at=Math.round(joint/PITCH)
+  const on=goesOn(car.axis,across,at,car.sign,car,gridState),through=on&&deckFrom(car.axis,across,at,car.sign)>=0
+  const margin=car.s.x*.5+.52
   const ahead=laneCut(gridState,car.street,key,side,joint,joint+PITCH*car.sign,car.p[side],margin)
-  const code=(car.serial??0)*17+Math.round(crossing/PITCH)*7+across*13+car.axis*3
-  const avenue=!car.axis&&across===1&&car.bridge?.roadOpen
+  const code=Math.abs((car.serial??0)*17+Math.round(crossing/PITCH)*7+across*13+car.axis*3)
+  const avenue=!car.axis&&across===1&&stands(0,car,gridState)
   const entering=avenue&&joint===(car.sign>0?arrival-PITCH:quay+PITCH)
   const exiting=avenue&&joint===(car.sign>0?quay:arrival)
-  // The waterfront streets can feed the bridge directly. A closed
+  // The waterfront streets can feed a bridge directly. A closed
   // span reverts to the ordinary perimeter turn toward the district.
-  // More drivers leave the centre this way, or the north bank would drain.
-  const feeder=car.axis&&joint===PITCH&&car.bridge?.roadOpen&&
-    (across*PITCH===quay?Math.abs(code)%3>0:across*PITCH===arrival&&Math.abs(code)%3===1)
-  if(!ahead&&!forced&&!feeder&&(through||entering||Math.abs(code)%(exiting?3:5)!==0))return
-  const right=car.axis?car.sign:-car.sign
-  const lo=car.axis?grid.top:grid.left,hi=car.axis?grid.bottom:grid.right
+  const feeder=feeds(1-car.axis,at,across,code,car,gridState)
+  if(!ahead&&on&&!feeder&&(through||entering||code%(exiting?3:5)!==0))return
+  const right=car.axis?car.sign:-car.sign,free=sign=>turnsInto(1-car.axis,at,across,sign,car,gridState)
   let sign=code%2?right:-right
-  if(across>=hi)sign=-1
-  if(across<=lo)sign=1
-  if(feeder)sign=across*PITCH===quay?-1:1
+  if(!free(sign))sign=-sign
   if(exiting)sign=right
-  const street=streetAt(1-car.axis,Math.round(crossing/PITCH)*car.sign)
+  if(feeder)sign=feeder
+  else if(!free(sign))return
+  const street=streetAt(1-car.axis,at)
   if(gridState?.cutouts?.length||gridState?.alarm){
     const closed=dir=>laneCut(gridState,street,side,key,car.p[side],car.p[side]+PITCH*dir,
       (crossing+(dir===right?-laneOffset:laneOffset))*car.sign,margin)
     if(closed(sign)){
-      if(across-sign>=lo&&across-sign<=hi&&!closed(-sign))sign=-sign
-      else if(!forced)return
+      if(free(-sign)&&!closed(-sign))sign=-sign
+      else if(on)return
     }
   }
   car.turn=turnRecord(car,pos,side,crossing,street,sign)
   return car.turn
 }
 
-// Streets end at the shore. Only the avenue continues, over the bridge.
-const atEdge=(car,grid,crossing)=>crossing>=(car.axis?car.sign>0?grid.right:-grid.left:car.sign>0?grid.bottom:-grid.top)*PITCH
-const ontoBridge=(car,across,crossing)=>!car.axis&&across===1&&!!car.bridge?.roadOpen&&
-  (car.sign===-1&&crossing===-quay||car.sign===1&&crossing===arrival)
-
 function turnRecord(car,pos,side,crossing,street,sign){
   const left=sign!==(car.axis?car.sign:-car.sign)
   const corner=crossing+(left?laneOffset:-laneOffset)
   const radius=Math.min(corner-pos,(left?8.73:6.42)+(car.kind==='tanker'?1.69:0))
   if(radius<3)return null
-  const junction=car.axis?car.street*streetCount+street:street*streetCount+car.street
+  const line=lineOf(car.street),other=lineOf(street)
+  const junction=car.axis?junctionAt(other,line):junctionAt(line,other)
   // The outer bridge lane still tapers toward the centre when it plans the
   // turn off the span. Start the arc from the lane it will have reached.
-  const origin=car.span&&car.outside?PITCH-car.sign*laneOffset:car.p[side]
+  const origin=car.span&&car.outside?laneCentre(car):car.p[side]
   return {street,sign,junction,left,radius,enter:corner-radius,travel:0,
     length:radius*Math.PI*.5,origin,crossing,corner,committed:false}
 }
 
 // Every way out of the next junction that is open to this driver.
 export function turnOptions(car,pos,side,crossing,gridState){
-  const across=Math.round(car.p[side]/PITCH),grid=localGrid(car.axis?car.p.z:crossing*car.sign)
-  const key=car.axis?'x':'z',joint=crossing*car.sign,margin=car.s.x*.5+.52
-  const lo=car.axis?grid.top:grid.left,hi=car.axis?grid.bottom:grid.right
-  const street=streetAt(1-car.axis,Math.round(crossing/PITCH)*car.sign),right=car.axis?car.sign:-car.sign
+  const across=lineOf(car.street),key=car.axis?'x':'z',joint=crossing*car.sign,at=Math.round(joint/PITCH)
+  const margin=car.s.x*.5+.52,street=streetAt(1-car.axis,at),right=car.axis?car.sign:-car.sign
   const turns=[]
   for(const sign of [right,-right]){
-    if(across+sign<lo||across+sign>hi)continue
+    if(!turnsInto(1-car.axis,at,across,sign,car,gridState))continue
     if(laneCut(gridState,street,side,key,car.p[side],car.p[side]+PITCH*sign,
       (crossing+(sign===right?-laneOffset:laneOffset))*car.sign,margin))continue
     const turn=turnRecord(car,pos,side,crossing,street,sign)
     if(turn)turns.push(turn)
   }
-  return {turns,through:(!atEdge(car,grid,crossing)||ontoBridge(car,across,crossing))&&
+  return {turns,through:goesOn(car.axis,across,at,car.sign,car,gridState)&&
     !laneCut(gridState,car.street,key,side,joint,joint+PITCH*car.sign,car.p[side],margin)}
 }
 
 // The stop line at the far end of the block that begins at this junction.
-export function blockEnd(axis,street,sign,crossing){
-  const z=(crossing+1)*sign
-  if(!axis&&z<quay&&z>arrival)return sign*(sign<0?arrival:quay)-11.35
-  return crossing+PITCH-11.35
-}
+export const blockEnd=(axis,street,sign,crossing)=>
+  sign*PITCH*nextNode(axis,lineOf(street),(crossing+1)*sign,sign)-11.35
 
 // A left turn yields to the opposing flow. Reserve neither a blocked
 // junction nor a lane without enough space to clear the crossing.

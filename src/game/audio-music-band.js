@@ -13,7 +13,8 @@ import {Room} from './audio-music-room.js'
 export const TAIL=BAR         // seconds that ring on behind a bar
 // The groups of the mix, with the share of each that goes to the room.
 const GROUPS={drums:.1,low:.03,body:.26,air:.75}
-const LEVEL=.5,KNEE=.5,CEILING=.95
+// Leaves room above for the loudest beat. The conductor makes up for it.
+const LEVEL=.32,KNEE=.5,CEILING=.95
 
 export class Band{
   constructor(rate,seed=1){

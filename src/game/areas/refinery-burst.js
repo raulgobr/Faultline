@@ -1,12 +1,13 @@
 import {UP,vec,quat,part,rot,TAU,MAT as M} from '../common.js'
 import {paint} from './refinery-parts.js'
 import {burntTank} from './refinery-tanks.js'
+import {giveWay} from '../steelwork-fall.js'
+import {tell} from '../steelwork-damage.js'
 
 // How a vessel comes apart when it goes up. Only a few pieces fly, and they are
 // the ones that people remember: the roof in one sheet, a wall plate or two, a
 // bullet that leaves like a rocket. The rest is gone in the flash, and what was
 // a tank stands in its bund as a ring of torn plates.
-const ALL=1e6                    // more than any member withstands
 const dir=vec(),spin=vec(),at=vec()
 
 export function tearOpen(arena,v){
@@ -14,23 +15,18 @@ export function tearOpen(arena,v){
   if(!structures)return
   if(v.kind==='oil')openTank(arena,structures,v)
   else if(v.kind==='gas')openSphere(arena,structures,v)
-  else if(v.kind==='bell')openBell(arena,structures,v)
-  else breakOff(arena,v.m,at.copy(v.fire),push(arena,v))
+  else if(v.kind==='bell')openBell(structures,v)
+  else throwOff(arena,v.m,push(arena,v))
+  tell(structures,v.s)
 }
-// A member that comes loose, or the piece that it already fell with, gets a speed.
-function throwOff(arena,m,speed,turn){
-  if(m.standing){
-    arena.structures.strike(m,ALL,m.p.clone(),dir.copy(speed).normalize().clone())
-  }
+// A member comes loose in one piece, without the splinters of a hit, and gets a
+// speed. One that fell before gets it as well.
+function throwOff(arena,m,speed,turn=null){
+  if(m.standing)giveWay(arena.structures,m.structure,{p:m.p.clone(),dir:dir.copy(speed).normalize().clone()},m)
   const body=(m.wreck??m).body
-  if(!body)return
+  if(!body||speed.lengthSq()<1)return
   body.setLinvel(speed,true)
-  body.setAngvel(turn,true)
-}
-function breakOff(arena,m,p,speed){
-  if(m.standing)arena.structures.strike(m,ALL,p.clone(),dir.copy(speed).normalize().clone())
-  const body=(m.wreck??m).body
-  if(body&&speed.lengthSq()>1)body.setLinvel(speed,true)
+  if(turn)body.setAngvel(turn,true)
 }
 // Bullets and wagons fly, a column only gives way at its foot.
 function push(arena,v){
@@ -43,7 +39,7 @@ function push(arena,v){
 }
 
 function openTank(arena,structures,v){
-  const walls=v.skin.filter(m=>m.id.includes('wall')),roof=v.skin.find(m=>m.id.endsWith('roof')),count=v.r>8?2:1
+  const walls=v.skin.filter(m=>m.id.includes('wall')),roof=v.skin.find(m=>m.id.endsWith('roof')),count=v.r>13?2:1
   const first=Math.floor(arena.random()*walls.length),flying=[],gone=[]
   walls.forEach((m,i)=>{
     // The plates that fly leave on opposite sides.
@@ -58,11 +54,16 @@ function openTank(arena,structures,v){
     throwOff(arena,m,dir.clone().multiplyScalar(arena.range(9,14)).setY(arena.range(4,8)),spin.crossVectors(UP,dir).multiplyScalar(arena.range(.9,1.8)).clone())
   }
   if(roof?.standing){
-    // It goes up level and then rolls over in the air.
-    const a=arena.range(0,TAU),high=Math.max(13,25-v.r*.45)
-    throwOff(arena,roof,vec(Math.cos(a)*4,high,Math.sin(a)*4),vec(Math.cos(a+1.6),.2,Math.sin(a+1.6)).multiplyScalar(arena.range(.45,.95)))
+    // It rolls over in the air and comes down beside its tank, leaning on the rim
+    // or flat on its back.
+    const a=arena.range(0,TAU),high=Math.max(14,25-v.r*.45),far=(v.r*arena.range(1.15,1.9)+4)/(high*.2)
+    throwOff(arena,roof,vec(Math.cos(a)*far,high,Math.sin(a)*far),vec(Math.sin(a),.12,-Math.cos(a)).multiplyScalar(-arena.range(.75,1.7)))
   }
-  if(v.r>5)structures.add({name:'Burnt tank',category:'structure',area:'refinery',x:v.p.x,y:0,z:v.p.z,yaw:0,members:burntTank(v.r*2,v.top,v.r>8?gone:gone.slice(0,1))})
+  v.gaps=v.r>8?gone:gone.slice(0,1)
+}
+// What is left of a tank stands there once its own blast is over.
+export function leaveRuin(arena,v){
+  if(v.kind==='oil'&&v.r>5)arena.structures?.add({name:'Burnt tank',category:'structure',area:'refinery',x:v.p.x,y:0,z:v.p.z,yaw:0,members:burntTank(v.r*2,v.top,v.gaps)})
 }
 
 // The ball bursts in petals. Two pairs of legs go with it, the others stay.
@@ -83,6 +84,6 @@ function openSphere(arena,structures,v){
   })
 }
 // The bell is gone. Its frame stays, as far as the blast leaves it.
-function openBell(arena,structures,{m}){
+function openBell(structures,{m}){
   if(m.standing)structures.dismount(m)
 }
