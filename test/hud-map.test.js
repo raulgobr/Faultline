@@ -122,8 +122,8 @@ test('an ambulance and a landing craft look different from everything that hunts
   assert.equal(draw(c=>landing(c,{...craft,gone:true},1)).list.length,0)
 })
 
-test('a landing craft shows at the edge of the overview before it reaches the south quay',t=>{
-  const craft={p:vec(40,0,350),q:rot(0,1.57),hp:200,ramp:0,cargo:[]},crew={kind:'truck',hp:90,p:craft.p,v:vec(),aboard:craft}
+test('a landing craft shows at the edge of the overview before it reaches the harbor',t=>{
+  const craft={p:vec(40,0,880),q:rot(0,1.57),hp:200,ramp:0,cargo:[]},crew={kind:'truck',hp:90,p:craft.p,v:vec(),aboard:craft}
   const {map,arena,player}=chart(t,{landings:[craft]}),half=300,seen=[]
   arena.response={units:[crew]}
   // The square goes from 0 to 600 on the page. Where is something red, in these pixels?
@@ -143,11 +143,11 @@ test('a landing craft shows at the edge of the overview before it reaches the so
   // One mark: the hull stands for the trucks on it.
   assert.equal(more.length,0)
   assert.ok(x>300&&x<340&&y>575&&y<597)
-  // In the picture it is where it is, and gone when it is far out.
-  craft.p.set(-290,0,-300)
+  // In the harbor south of the island it is where it is, and gone when it is far out.
+  craft.p.set(40,0,350)
   assert.equal(watch().length,1)
-  assert.ok(seen[0][0]>100&&seen[0][0]<150&&seen[0][1]>240&&seen[0][1]<290)
-  craft.p.set(40,0,900)
+  assert.ok(seen[0][0]>305&&seen[0][0]<320&&seen[0][1]>445&&seen[0][1]<465)
+  craft.p.set(40,0,1000)
   assert.equal(watch().length,0)
 })
 
@@ -176,7 +176,7 @@ test('the cross of a broken bridge lies on its gap, an intact one has none',t=>{
 
 test('the legend draws every kind of mark with the code of the map',t=>{
   const {page}=chart(t),names=page.querySelectorAll('[data-mark]').map(el=>el.dataset.mark)
-  assert.deepEqual([...names].sort(),['ambulance','army','boat','bridge','crew','fire','petrol','police','ride','you'])
+  assert.deepEqual([...names].sort(),['ambulance','army','boat','bridge','crew','dark','fire','flood','goal','petrol','police','ride','tornado','walker','you'])
   for(const name of names){
     const r=recorder()
     legend(r.c,name)
