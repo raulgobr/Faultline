@@ -45,6 +45,7 @@ import {displayed} from './motion.js'
 import {Tracks,TAG} from './tracks.js'
 import {ruinParts} from './ruin-model.js'
 import {placeFleet} from './fleet-view.js'
+import {placeGear} from './medic-gear.js'
 export {exterior} from './tower-parts.js'
 
 const front=vec(), right=vec(), up=vec(), temp=vec(), tq=quat()
@@ -144,6 +145,7 @@ export class SceneBatches{
     this.placeCars(this.props.cars,view,detail,castShadows)
     this.placeOthers(this.props.others,view,detail,castShadows)
     if(arena.response?.missiles)this.placeMissiles(arena.response.missiles,view)
+    placeGear(this,arena,view,castShadows)
     placeFleet(this,arena,view,castShadows)
     if(arena.falling.length)this.sight.update(arena.city.towers,eye)
     for(const body of arena.falling)this.section(displayed(body,view),eye,detail,castShadows,body)

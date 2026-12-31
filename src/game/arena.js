@@ -975,7 +975,7 @@ export class Arena {
     releaseDispatch(this)
     // A results screen, map, or test cleanup hook may outlive this run.
     // Release the city and the callbacks that lead back to it immediately.
-    this.score.onIncident=this.score.onDestroyed=this.score.onCasualty=this.score.onEvacuated=null
+    this.score.onIncident=this.score.onDestroyed=this.score.onCasualty=this.score.onEvacuated=this.score.onRescued=this.score.onHurt=null
     this.physics=this.city=this.trafficGrid=this.emit=null
     this.inside=this.crowd=this.response=this.fx=this.held=this.craters=this.alarm=null
     for(const items of [this.objects,this.lamps,this.cars,this.ruins,this.falling,this.bridges,

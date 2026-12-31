@@ -144,6 +144,7 @@ export function respond(crowd,a,eye,dt,wish){
     wish.set(0,0,0)
     return
   }
+  if(unit.care){unit.care.steer(a,dt,wish);return}
   wish.subVectors(a.station,a.p).setY(0)
   const ready=wish.lengthSq()<1.6
   wish.setLength(ready?0:3.34)
