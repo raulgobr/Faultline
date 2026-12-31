@@ -39,6 +39,7 @@ import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,railnight} from './train.mjs'
 import {areaPier,wheelRun} from './area-pier.mjs'
+import {quake,tornado,waterspout} from './quake.mjs'
 import {areaPower,areaPowerNear,powerFall,powerArc} from './area-power.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
@@ -154,6 +155,7 @@ export const groups={
   flood,floodlook,
   lightning,
   floodforce,
+  quake,tornado,waterspout,
   areaFort,areaFortNear,
   rail,railnight,
   areaPier,wheelRun,
