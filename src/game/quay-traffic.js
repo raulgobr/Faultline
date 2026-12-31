@@ -109,24 +109,25 @@ function straightOn({sign,z,outward},s,lane,out){
 }
 const line=(loop,outward)=>({bridge:loop.bridge,sign:loop.sign,z:loop.z,cars:[],passing:true,loop,outward})
 const straightOf=loop=>loop.straight??=line(loop,false)
-function leave(car){
-  const loop=car.quay,out=loop.outward??=line(loop,true)
-  car.quay=out
+// How long somebody stands there counts from now on, see newcomers.js.
+function changeTo(car,quay){
+  car.quay=quay
   car.quayIndex=-1
-  out.cars.push(car)
-  loop.passing=true
+  car.triedAt=Infinity
+  quay.cars.push(car)
+  quay.loop.passing=true
 }
+const leave=car=>changeTo(car,car.quay.outward??=line(car.quay,true))
 export const inTunnel=car=>Math.abs(car.p.x)>GATE
 export const inLoop=car=>car.quay&&!car.quay.loop&&!car.active&&!!car.body
 // A new car at the gate, on the way to an empty place in the loop.
 export function enter(car,loop,seat){
   const quay=straightOf(loop)
-  Object.assign(car,{quay,bridge:loop.bridge,axis:1,street:loop.cars[0].street,
+  changeTo(car,quay)
+  Object.assign(car,{bridge:loop.bridge,axis:1,street:loop.cars[0].street,
     course:leg+far-GATE,quayIndex:seat,quayLane:seat%2?4.88:laneOffset})
   course(quay,car.course,car.quayLane,sample)
   place(car,sample)
-  quay.cars.push(car)
-  loop.passing=true
 }
 // The next car of the inner lane that comes up to the inner turn drives straight
 // on. It should get over the junction without a stop, because the whole loop
@@ -139,10 +140,8 @@ export function sendAshore(loop,time,grid,urgent){
     if(room<1||room>DECIDE||car.quay!==loop||!inLoop(car)||car.quayLane!==laneOffset||car.velocity<4||full(car,grid))continue
     const line=CROSSING*car.sign,soon=time+(room+taper)/car.velocity
     if(!urgent&&(light(soon,1,line,car.p.z)!==GREEN||light(soon+CLEARS,1,line,car.p.z)!==GREEN))continue
-    car.quay=straightOf(loop)
-    car.quayIndex=-1
-    car.quay.cars.push(car)
-    return loop.passing=true
+    changeTo(car,straightOf(loop))
+    return true
   }
   return false
 }

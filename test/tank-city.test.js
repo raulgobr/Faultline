@@ -46,19 +46,24 @@ test('a tank that was lost comes back after a while, but never in sight',t=>{
   const run=tankRun(t,{x:0,z:180}),{arena,player,response}=run
   arena.garage=[]
   stockGarage(arena)
-  const entry=arena.garage[0],lost=entry.obj,at=lost.p.clone()
-  player.eye.set(at.x+14,6,at.z+14)
-  response.damage(lost,lost.p.clone(),1e4)
-  assert.ok(lost.wrecked)
-  const here=()=>arena.garage.some(a=>a.obj&&!a.obj.wrecked&&a.p.distanceTo(at)<3)
+  // One is blown up, the other one has been driven away.
+  const [first,second]=arena.garage.map(({obj})=>({obj,at:obj.p.clone()}))
+  const back=({at})=>arena.garage.some(a=>a.obj&&!a.obj.wrecked&&a.p.distanceTo(at)<3)
+  response.damage(first.obj,first.obj.p.clone(),1e4)
+  assert.ok(first.obj.wrecked)
+  settle(run,second.obj,0,-20)
+  // From 76 metres above, down on the empty places.
+  player.eye.set(second.at.x,76,second.at.z+8)
+  run.face(0,-1.45)
   run.step(1)
+  assert.ok(!back(first)&&!back(second))
   arena.time+=120
   run.step(1)
-  assert.ok(!here(),'the player looks on')
-  player.eye.set(at.x,30,at.z+(at.z>0?-190:190))
-  run.face(at.z>0?0:Math.PI)
+  assert.ok(!back(first)&&!back(second),'the player looks on')
+  run.face(0,.6)
   run.step(1.2)
-  assert.ok(here())
+  assert.ok(back(first)&&back(second))
+  assert.ok(!second.obj.body,'the old one does not stand somewhere else as well')
 })
 
 test('a post that no road reaches any more stays empty',t=>{
@@ -165,13 +170,19 @@ test('the hull does not tear loose what stands on a landing craft',t=>{
 
 test('people leap aside, and a crushed car empties the street',t=>{
   const run=tankRun(t,{x:0,z:180,traffic:true}),{arena,response,tank,keys}=run,crowd=arena.crowd=new Crowd(arena)
-  for(const c of [...arena.cars])if(Math.abs(c.p.x)<9&&Math.abs(c.p.z-160)<34)arena.remove(c)
-  const walkers=Array.from({length:12},(_,i)=>crowd.add(vec((i%4-1.5)*.7,.02,158-i*2.4)))
+  for(const c of [...arena.cars])if(Math.abs(c.p.x)<9&&Math.abs(c.p.z-145)<44)arena.remove(c)
   run.start()
   keys.add('KeyW')
   const live=()=>crowd.step(1/60,run.player.eye,run.player)
-  run.step(5,live)
-  assert.ok(walkers.filter(a=>a.dead).length<=3,`${walkers.filter(a=>a.dead).length} of 12 were too slow`)
+  run.step(3,live)
+  // They cross in front of it, too late to get out of its way at a walk.
+  const walkers=Array.from({length:12},(_,i)=>crowd.add(vec((i%4-1.5)*.7,.02,tank.p.z-17-i*.8)))
+  const last=walkers.at(-1).p.z
+  let afraid=0
+  run.step(3,()=>{live();afraid=Math.max(afraid,walkers.filter(a=>a.panic>0).length)})
+  assert.ok(tank.p.z<last,'it has passed them all')
+  assert.ok(afraid>=9,`${afraid} of 12 took fright`)
+  assert.ok(walkers.filter(a=>a.dead).length<=1,`${walkers.filter(a=>a.dead).length} of 12 were too slow`)
   assert.ok(response.points>=1,'a stolen tank is reported')
   const {alarm}=arena,zones=alarm.zones.length
   const car=arena.cars.filter(c=>!c.active&&(c.kind==='car'||c.kind==='suv')&&Math.abs(c.p.x)<9&&c.p.z<tank.p.z-8)

@@ -2,8 +2,11 @@ import {vec,seeded} from '../../src/game/common.js'
 import {Person} from '../../src/game/crowd-person.js'
 import {wardrobe} from '../../src/game/wardrobe.js'
 import {outfit} from '../../src/game/crowd-outfit.js'
-import {propel,turnTo,stepOn,captureWalk,displayWalk} from '../../src/game/crowd-motion.js'
+import {propel,turnTo,stepOn,coast,captureWalk,displayWalk} from '../../src/game/crowd-motion.js'
 import {stance,headTurn,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from '../../src/game/crowd-pose.js'
+import {restHand} from '../../src/game/crowd-hands.js'
+import {BodyPool} from '../../src/game/crowd-bones.js'
+import {Frame} from '../../src/game/crowd-rig.js'
 
 // One person on an empty street, moved by the very functions that move the
 // crowd, and all of their joints in the world.
@@ -28,6 +31,19 @@ export function tick(a,wish,look=null){
   turnTo(a,look?heading.copy(look):heading.copy(a.v),dt)
   stepOn(a,dt)
 }
+// One step through the air, and down again.
+export function fly(a){
+  a.clock.now+=dt
+  a.v.y-=9.81*dt
+  a.p.addScaledVector(a.v,dt)
+  if(a.p.y<=.02){
+    a.p.y=.02
+    a.airborne=false
+    a.recover=.3
+    a.v.multiplyScalar(.31).setY(0)
+  }
+  coast(a,dt)
+}
 const now={alpha:1}
 export const NAMES=['hipR','kneeR','ankleR','shoulderR','elbowR','wristR','hipL','kneeL','ankleL','shoulderL','elbowL','wristL','head']
 // World positions in the order of NAMES, with the feet and the pose itself.
@@ -45,6 +61,28 @@ export function joints(a,field=null,view=now){
   }
   list.push(world(vec(g.headX,g.headY,g.headZ)))
   return {list,feet,g:{...g},pose:{speed:pose.speed,phase:pose.phase},face:face.clone(),planted:pose.feet?.map(f=>f.planted>=0&&!f.lift)}
+}
+const pool=new BodyPool(),frame=new Frame()
+// Both hands of a smooth body, the right one first. In the world: the wrist,
+// the tip of the fingers and a point beside the thumb. In the frame of the
+// body, with x counted outwards: where the fingers point and the palm faces.
+// `bend` and `roll` are what the wrist does against the forearm, in degrees.
+export function hands(a){
+  const pose=displayWalk(a,now,dt,0,null),look=outfit(a.style,a.role),{size,width}=a.style,{x:sin,z:cos}=pose.face,g=stance(a,pose,look)
+  headTurn(a,look)
+  frame.size=size
+  frame.heading(sin,cos,0,0)
+  frame.p.set(pose.p.x+g.shift*size*frame.rx,pose.p.y,pose.p.z+g.shift*size*frame.rz)
+  return [-1,1].map(s=>{
+    arm(s,a,pose.face,frame.p,size,width)
+    const palm=pool.arm(frame,shoulder,elbow,wrist,s),turn=palm.q.clone().invert(),at=frame.at(vec(),wrist.x,wrist.y,wrist.z)
+    restHand(palm,s,frame,g)
+    turn.multiply(palm.q)
+    const way=(x,y,z)=>vec(x,y,z).applyQuaternion(palm.q),own=v=>vec(s*(v.x*cos-v.z*sin),v.y,v.x*sin+v.z*cos)
+    const deg=360/Math.PI,roll=Math.atan2(turn.y,turn.w)*deg
+    return {wrist:at,tip:way(0,-.17*size,0).add(at),thumb:way(0,-.08*size,.045*size).add(at),fingers:own(way(0,-1,0)),palm:own(way(-s,0,0)),
+      bend:Math.acos(Math.min(1,Math.hypot(turn.y,turn.w)))*deg,roll:roll>180?roll-360:roll< -180?roll+360:roll}
+  })
 }
 // Angles in degrees, seen from the side: hip and knee flexion, dorsiflexion.
 export function angles({list,feet,face},k){
