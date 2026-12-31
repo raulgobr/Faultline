@@ -1,0 +1,21 @@
+Title
+
+I built a city with 109 destructible buildings. The whole game runs offline from one HTML file.
+
+Post
+
+This is Faultline (Alpha v0.12.0), a first-person destruction sandbox set in Breakwater City. Open Faultline.html in a desktop browser and you're in.
+
+One of my favorite details is what happens if you blow up all four bridges to keep the army off the island. They start bringing vehicles in by boat.
+
+A few things you can try
+
+- Plant charges on individual columns and see if you can tip a tower into its neighbor.
+- Head to Fort Calder to drive a tank, fly a helicopter or fighter jet, or take the armed cutter out into the harbor.
+- Send a tornado down an avenue, flood the streets or trigger an earthquake.
+- Evade police and military patrols on Easy, Medium or Hard. Press X to target the biggest threat, including incoming missiles.
+- Play without a timer, tackle missions or chase a high score in a two-minute run.
+
+The trailer uses in-engine footage with the HUD hidden, staged camera angles and a separate mix of the game's music and sound effects.
+
+What would you try to break first?

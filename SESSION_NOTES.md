@@ -12,6 +12,7 @@ In Settings choose Easy, Medium or Hard. Choose **Play sandbox**, press **M**, s
 - `archive/v0.11.1/Faultline.html` retains the last 0.11.1 file. Its SHA-256 is `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e`. See [the results](#results-of-0111).
 - `archive/v0.11.0/Faultline.html` retains the last 0.11.0 file, SHA-256 `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
 - The GitHub repository [raulgobr/Faultline](https://github.com/raulgobr/Faultline) is private. The [v0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) includes the portable game and checksum. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) keeps the previous game and three ZIP files. See [Folders](README.md#folders) for how to restore the older builds and evidence.
+- The [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt) goes with the 29.9-second 1080p trailer, cover and ten 1440p screenshots in `reports/Reddit-v0.12.0/`. To restore the media, extract [Faultline-v0.12.0-Reddit.zip](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip) from the private release into `reports/`. The owner plans to post it.
 - Build changes with `npm run build`. The current portable file and shortcut are tracked on `main` from 0.11.1 onward. Use an isolated checkout or extract a Git archive in a temporary directory to test earlier branches without replacing either file.
 
 **Open with the owner**
