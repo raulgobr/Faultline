@@ -16,10 +16,7 @@ const LONGEST=15.2
 const RIPPLES=13
 const RIPPLE_STEP=1.24
 
-export const waterGLSL=wakesGLSL+`
-uniform sampler2D shoreMap;  // distance to the nearest wall, see shoreline.js
-uniform vec4 shoreArea;      // centre xz, half extent, metres per unit
-
+const seaGLSL=wakesGLSL+`
 struct Sea{vec2 slope;float height,lost;};
 
 float seaNoise(vec2 p){return noise2(p)*.62+noise2(mat2(1.63,1.21,-1.21,1.63)*p+17.3)*.38;}
@@ -83,11 +80,20 @@ void ripple(inout Sea sea,vec2 p,vec2 dx,vec2 dy,float wind,int count){
   }
 }
 
-float shoreDistance(vec2 p){
+`
+export const shoreGLSL=`
+uniform sampler2D shoreMap;  // distance to the nearest wall, see shoreline.js
+uniform vec4 shoreArea;      // centre xz, half extent, metres per unit
+float wallDistance(sampler2D map,vec2 p){
   vec2 st=(p-shoreArea.xy)/(2.*shoreArea.z)+.5;
   if(shoreArea.z<=0.||any(greaterThan(abs(st-.5),vec2(.499))))return 99.;
-  return texture(shoreMap,st).r*shoreArea.w;
+  return texture(map,st).r*shoreArea.w;
 }
+`
+// What the harbour and a flood have in common. `tilt` is the slope of a larger
+// shape below the waves, `mud` what the water carries, `churn` how much air
+// the front has beaten into it, `drift` how far foam has moved by now.
+const bodyGLSL=`
 
 // Strength of the wind on the water. Gusts darken moving patches, with paws
 // of a few metres at their edges. Slicks are calm lanes that wind along the
@@ -103,17 +109,17 @@ float breeze(vec2 p,out float slick){
   return mix(.80,1.24,smoothstep(.32,.68,gust))*(1.-.42*slick)*(1.+.14*climate.y);
 }
 
-void waterSurface(inout Surface s){
+void waterBody(inout Surface s,float wall,vec2 tilt,float mud,float churn,vec2 drift){
   vec2 p=w.xz,dx=dFdx(w.xz),dy=dFdy(w.xz);
   float wide=max(length(dx),length(dy)),slick,wind=breeze(p,slick);
-  float wall=shoreDistance(p);
   // Walls shelter the chop close by and throw a little of it back.
   wind*=.72+.28*smoothstep(0.,14.,wall);
   vec2 bent=p+(vec2(seaNoise(p*.017),seaNoise(p*.017+31.7))-.5)*7.;
   Sea sea=seaState(bent,dx,dy,wind,quality<.5?15:${WAVES});
   ripple(sea,p+sea.slope*.8,dx,dy,wind,quality<.5?3:quality<1.5?8:${RIPPLES});
 
-  float scum=noise2(p*1.9+sea.slope*2.)*.5+noise2(p*4.7-sea.slope*3.)*.32+noise2(p*11.3)*.18,air=0.;
+  vec2 at=p-drift;
+  float scum=noise2(at*1.9+sea.slope*2.)*.5+noise2(at*4.7-sea.slope*3.)*.32+noise2(at*11.3)*.18,air=0.;
   scum=mix(scum,.5,smoothstep(.12,1.1,wide));
   float froth=splashes(p,sea.slope,air,scum);
   froth=max(froth,wakes(p,wide,sea.slope,air,scum));
@@ -125,12 +131,14 @@ void waterSurface(inout Surface s){
   float line=1.-smoothstep(.06,.34+.5*scum+wide*.6,reach);
   line*=smoothstep(.25,.62,scum+.22*(1.-smoothstep(0.,.3,wall)))*min(1.,.45/max(wide,.01)+.12);
   float strands=(1.-smoothstep(.6,5.5,wall))*smoothstep(.60,.76,scum*.62+.38*noise2(p*vec2(.8,.8)+7.));
-  float foam=clamp(max(froth,max(line*.85,strands*.34)),0.,1.);
+  float foam=clamp(max(max(froth,tornFoam(churn,scum)),max(line*.85,strands*.34)),0.,1.);
+  air=max(air,churn);
 
   // At grazing angles the far side of each wave is hidden. Fold resolved
   // slopes back into view. The lighting pass does the same for those that
   // are lost inside the pixel, see water-light.js.
   float lost=sea.lost+.0016+.0024*wind*wind;
+  sea.slope+=tilt;
   vec2 flatV=V.xz;
   float run=max(length(flatV),1e-4),limit=-max(V.y,1e-3)/run;
   flatV/=run;
@@ -143,11 +151,12 @@ void waterSurface(inout Surface s){
   float silt=texture(turbulence,p*.0017+.43).g;
   vec3 body=mix(vec3(.0100,.0185,.0168),vec3(.0185,.0238,.0180),smoothstep(.3,.7,silt));
   body*=1.+clamp(sea.height*1.4,-.25,.5);
-  body+=vec3(.030,.072,.064)*air*air;
+  body=mix(body,vec3(.098,.071,.044)*(.82+.5*silt+.5*(scum-.5)),mud);
+  body+=mix(vec3(.030,.072,.064),vec3(.085,.070,.050),mud)*air*air;
   // Light that enters and leaves at a shallow angle is mostly turned back.
   float passed=1.-pow(1.-clamp(dot(s.normal,V),0.,1.),5.);
   body*=passed*passed;
-  s.albedo=mix(body,vec3(.50,.53,.52),foam*.92);
+  s.albedo=mix(body,mix(vec3(.50,.53,.52),vec3(.47,.43,.36),mud),foam*.92);
   // The geometry pass widens highlights by the curvature between pixels.
   // This field already accounts for it: take the same amount off first.
   vec3 bx=dFdx(s.normal),by=dFdy(s.normal);
@@ -159,4 +168,9 @@ void waterSurface(inout Surface s){
   s.ao=.42+.58*wall/sqrt(wall*wall+15.);
   s.kind=foam>.7?${KIND.SOLID}:${KIND.WATER};
 }
+`
+// For the flood, which brings a wall distance of its own.
+export const waterBodyGLSL=seaGLSL+shoreGLSL+bodyGLSL
+export const waterGLSL=waterBodyGLSL+`
+void waterSurface(inout Surface s){waterBody(s,wallDistance(shoreMap,w.xz),vec2(0.),0.,0.,vec2(0.));}
 `

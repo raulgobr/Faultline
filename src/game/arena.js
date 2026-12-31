@@ -277,7 +277,7 @@ export class Arena {
   addRubble(obj,velocity,spin){addRubble(this,obj,velocity,spin)}
 
   activate(obj) {
-    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat') return
+    if (obj.active || obj.kind==='ruin' || obj.kind==='bridge' || obj.kind==='boat' || obj.kind==='structure') return
     if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
     if(obj.kind==='lamp')for(const a of obj.parts) {
@@ -288,6 +288,8 @@ export class Arena {
     obj.pile=null
     this.active.add(obj)
     if(obj.station)loosen(this,obj)
+    // A hydrant or a street cabinet comes off its pipe or its cable.
+    obj.uprooted?.(obj)
     if(obj.above)unload(this,obj)
   }
 
@@ -423,6 +425,7 @@ export class Arena {
   land(obj,point,surface,up){land(this,obj,point,surface,up)}
 
   collision(a,b,p,normal,speed,energy,target) {
+    if(a.kind==='structure')return this.structures?.struck(a,b,p,normal,speed,energy)
     if(a.military||a.kind==='bridge'||a.kind==='boat'||a.kind==='tower'||a.kind==='ground'||a.kind==='ruin'||a.kind==='falling')return
     if (!a.active) {
       // Mounted props and guided traffic begin with infinite solver mass.
@@ -492,7 +495,7 @@ export class Arena {
     this.rebuild()
     this.indoors?.step(dt)
     if (this.held) this.hold(origin,dir,dt,1/rate)
-    updateSignals(this.lamps,this.time)
+    updateSignals(this.lamps,this.time,this.power)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null
