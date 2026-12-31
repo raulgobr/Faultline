@@ -27,7 +27,7 @@ export function column({d=4,h=42,slim=.78,color=paint.silver,fuel=11,turn=0}){
     else parts.push(...pipe([[0,y+each,0],[0,y+each+w*.5+.9,0],[x,y+each+w*.5+.9,z],[x,y,z]],big,paint.zinc),thin(can(0,y+each+w*.5+1.5,0,.3,.8,0xff3a22,M.GLOW,'rod')))
     if(i>0&&i%2)parts.push(...pipe([[x,y+each*.4,z],[x*1.9,y+each*.4,z*1.9],[x*1.9,y-each*.3,z*1.9]],.34,paint.rust))
     members.push(member('length'+i,i?['length'+(i-1)]:[],parts,{mass:2.5+d*each*.16,hp:75,hulls:[hull(0,y+each*.5,0,w*.9,each,w*.9)],
-      ...i===1?{fuel,burst:'gas'}:i===n-1?{burst:'steam'}:{}}))
+      ...i===1?{fuel,burst:'gas',vessel:{kind:'column',d,h:each*2}}:i===n-1?{burst:'steam'}:{}}))
   }
   return members
 }
@@ -70,7 +70,7 @@ export function catCracker({fuel=22}={}){
   const reactor=[shaped('worksFunnel',5.5,28.6,0,6.2,6,6.2,paint.zinc),can(5.5,36.2,0,6.2,9,paint.silver),part(5.5,40.7,0,6.2,4,6.2,paint.silver,M.METAL,ID,'orb'),
     ...deck(5.5,40.6,0,8.2),ladder(5.5,32.1,3.2,9),...pipe([[5.5,42.4,0],[5.5,45.2,0],[12.4,45.2,0],[12.4,15.4,0]],1.5,paint.silver)]
   for(const y of [33.6,36.4,39])reactor.push(fine(can(5.5,y,0,6.28,.09,paint.dull)))
-  members.push(member('reactor',['floor'],reactor,{mass:58,hp:120,fuel,burst:'gas',hulls:[hull(5.5,36.4,0,5.4,11,5.4),hull(12.4,30.4,0,1.4,29.6,1.4)]}))
+  members.push(member('reactor',['floor'],reactor,{mass:58,hp:120,fuel,burst:'gas',vessel:{kind:'reactor',d:11,h:40,x:5.5},hulls:[hull(5.5,36.4,0,5.4,11,5.4),hull(12.4,30.4,0,1.4,29.6,1.4)]}))
   // Standpipes, lined with brick and therefore thick.
   members.push(member('riser',['regenerator','reactor'],[tube([-1.6,18,1.4],[5.5,30.6,1.4],1.7,paint.zinc),tube([-1.4,24.4,-1.6],[4.4,34,-1.6],1.4,paint.rust),
     fine(can(-1.6,18,1.4,2.1,.4,paint.dull,M.METAL,'drum'))],{needs:2,mass:9,hp:60}))
@@ -101,7 +101,7 @@ export function heater({w=11,d=7,h=11,stack=17,fuel=10}={}){
     lamp(w*.4,2.4+h*.6+1.4,s*(d*.5+1.2)))
   parts.push(...pipe([[-w*.5,2.4+h*.8,0],[-w*.5-1.4,2.4+h*.8,0],[-w*.5-1.4,.6,0]],.5,paint.silver),ladder(w*.5+.1,.4,0,h+2,QUARTER))
   const top=2.4+h+2.5
-  return [member('firebox',[],parts,{mass:62,hp:100,fuel,hulls:[hull(0,2.4+h*.5,0,w,h,d),hull(0,1.2,0,w,2.4,d*.8)]}),
+  return [member('firebox',[],parts,{mass:62,hp:100,fuel,vessel:{kind:'heater',d:(w+d)*.5,h},hulls:[hull(0,2.4+h*.5,0,w,h,d),hull(0,1.2,0,w,2.4,d*.8)]}),
     member('stack',['firebox'],[can(0,top+stack*.5,0,1.9,stack,paint.zinc),can(0,top+stack-.8,0,2,1.6,paint.soot),can(0,top+.8,0,2.6,1.6,paint.rust),...deck(0,top+stack*.6,0,4)],
       {mass:7,hp:45,burst:'steam'})]
 }
@@ -139,7 +139,7 @@ export function flare({fuel=12}={}){
   }
   members.push(member('drum',[],[lying(8.6,2.6,0,3,8,paint.white),part(4.6,2.6,0,1.8,3,3,paint.white,M.METAL,ID,'orb'),part(12.6,2.6,0,1.8,3,3,paint.white,M.METAL,ID,'orb'),
     box(6.2,.6,0,1,1.2,2.6,paint.concrete,M.CONCRETE),box(11,.6,0,1,1.2,2.6,paint.concrete,M.CONCRETE),...pipe([[4,2.6,0],[1.2,2.6,0],[.2,2.6,0]],.7,paint.rust)],
-  {mass:12,hp:60,fuel,burst:'gas',hulls:[hull(8.6,2.4,0,9.4,3.4,2.7)]}))
+  {mass:12,hp:60,fuel,burst:'gas',vessel:{kind:'drum',d:5,h:4.4,x:8.6},hulls:[hull(8.6,2.4,0,9.4,3.4,2.7)]}))
   return members
 }
 

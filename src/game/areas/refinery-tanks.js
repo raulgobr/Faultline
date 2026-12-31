@@ -15,12 +15,18 @@ function plateHulls(d,h,y,a,half){
   }
   return list
 }
-// Rust that has run down from the rim and from the seams.
+// Rust that has run down from the rim and from the seams: long tongues that
+// end in a point.
+const TONGUES=[paint.rust,paint.scale,0x8a5c3c,0xa88a68]
 function stains(rng,d,h,a,half,much){
-  const list=[]
+  const list=[],r=d*.5+.006
   for(let i=0;i<much;i++){
-    const b=a+(rng()-.5)*half*1.9,from=rng()<.7?h:h*(.35+.5*rng()),long=Math.min(from-.2,h*(.1+rng()*rng()*.62)),r=d*.5+.012
-    list.push(thin(part(Math.sin(b)*r,from-long*.5,Math.cos(b)*r,.07+rng()*rng()*.5,long,.02,rng()<.5?paint.rust:paint.scale,M.METAL,spin(b))))
+    const b=a+(rng()-.5)*half*1.9,seam=Math.floor(rng()*(h/2.35-1))*2.35+2.35,from=rng()<.62?h-.25:Math.min(seam,h-.25)
+    const long=Math.min(from-.3,.7+rng()*rng()*h*.55),color=TONGUES[Math.floor(rng()*4)]
+    for(let k=0;k<2;k++){
+      const c=b+(rng()-.5)*.9/d,down=long*(k?.35+.5*rng():1)
+      list.push(thin(part(Math.sin(c)*r,from-down*.5,Math.cos(c)*r,.12+rng()*.34,down,.03,color,M.METAL,rot(0,c,Math.PI),'cone')))
+    }
   }
   return list
 }
@@ -32,7 +38,7 @@ export function storageTank({d,h,roof='float',color=paint.white,band=null,fuel=2
   for(let i=0;i<n;i++){
     const a=TAU*i/n,wall=(y,w,high,tint)=>shaped(shape,0,y,0,d+w,high,d+w,tint,a)
     const parts=[wall(h*.5,0,h,color),wall(h-.1,.34,.26,paint.dull),wall(.16,.3,.32,paint.stone)]
-    if(band)parts.push(thin(wall(h-1.5,.05,1.5,band)))
+    if(band)parts.push(wall(h-1.5,.05,1.5,band))
     for(let y=2.35;y<h-1;y+=2.35)parts.push(fine(thin(wall(y,.028,.05,0xb9b2a0))))
     parts.push(...stains(rng,d,h,a,half,rust))
     if(i%2===0)parts.push(lamp(Math.sin(a)*(d*.5+.3),h+.5,Math.cos(a)*(d*.5+.3)))
@@ -40,7 +46,7 @@ export function storageTank({d,h,roof='float',color=paint.white,band=null,fuel=2
   }
   // The oil itself. Nothing is seen of it until a plate is gone.
   const deep=h*level,oil=roof==='float'?deep:h*.8
-  members.push(member('oil',[],[can(0,oil*.5+.1,0,d-.8,oil,0x15120f,M.PLAIN)],{hulls:roundHull(0,oil*.5+.1,0,d-.8,oil),mass:40,hp:60,fuel}))
+  members.push(member('oil',[],[can(0,oil*.5+.1,0,d-.8,oil,0x15120f,M.PLAIN)],{hulls:roundHull(0,oil*.5+.1,0,d-.8,oil),mass:40,hp:60,fuel,vessel:{kind:'oil',d,h}}))
   members.push(roof==='float'?floatingRoof(d,h,deep,n):coneRoof(d,h,n))
   const side=stairs+.35
   if(d>17)members.push(member('stairs',['wall'+wallAt(side+.4,n)],[
@@ -108,7 +114,7 @@ export function sphere({d,fuel=24,color=paint.white,name=null}){
     ...topDeck(0,middle+r,0,Math.min(5,d*.3)),...pipe([[0,middle+r+.2,0],[0,middle+r+1.6,0],[r+1.1,middle+r+1.6,0],[r+1.1,.6,0]],.36,paint.zinc),
     shaped('worksStair',0,middle*.5+r*.25,0,d+1.6,middle+r*.5,d+1.6,paint.yellow,2.2)]
   if(name)for(const s of [0,1])parts.push(words(name,0,middle+1.2,(s?-1:1)*(r+.12),d*.46,1.5,paint.red,spin(s*Math.PI)))
-  members.push(member('ball',legs,parts,{needs:3,mass:46,hp:80,fuel,burst:'gas',
+  members.push(member('ball',legs,parts,{needs:3,mass:46,hp:80,fuel,burst:'gas',vessel:{kind:'gas',d,h:middle+r},
     hulls:[hull(0,middle,0,d*.78,d*.6,d*.78),hull(0,middle,0,d*.5,d*.94,d*.5),hull(0,middle,0,d*.96,d*.3,d*.44),hull(0,middle,0,d*.44,d*.3,d*.96)]}))
   return members
 }
@@ -123,7 +129,7 @@ export function bullets({count=4,length=21,d=3.6,pitch=5.6,fuel=13}){
       box(s*length*.3,.85,z,1.1,1.7,d*.86,paint.concrete,M.CONCRETE),thin(lying(s*length*.3,y,z,d+.05,.5,paint.red)))
     parts.push(can(0,y+d*.5+.4,z,.7,1,paint.zinc,M.METAL,'drum'),fine(box(0,y+d*.5+.05,z,length*.5,.1,1.1,paint.iron)),
       ...pipe([[length*.16,y+d*.5,z],[length*.16,y+d*.5+1.3,z],[length*.16,y+d*.5+1.3,-(count*.5)*pitch]],.26,paint.zinc))
-    members.push(member('bullet'+i,[],parts,{mass:19,hp:70,fuel,burst:'gas',hulls:[hull(0,y,z,length,d*.86,d*.86),hull(0,.8,z,length*.7,1.6,d*.7)]}))
+    members.push(member('bullet'+i,[],parts,{mass:19,hp:70,fuel,burst:'gas',vessel:{kind:'bullet',d:d*1.6,h:d+1.5,z},hulls:[hull(0,y,z,length,d*.86,d*.86),hull(0,.8,z,length*.7,1.6,d*.7)]}))
   }
   return members
 }
@@ -156,6 +162,6 @@ export function gasHolder({d=38,h=33,full=.62,fuel=27}){
     parts.push(fine(box(Math.sin(a)*(top*.5+.1),y*.72,Math.cos(a)*(top*.5+.1),.24,y*.5,.3,paint.scale,M.METAL,spin(a))),
       box(Math.sin(a)*(r-.7),y*.97,Math.cos(a)*(r-.7),.5,.6,1.3,paint.iron,M.METAL,spin(a)))
   }
-  members.push(member('bell',[],parts,{hulls:roundHull(0,y*.5,0,d*1.02,y),mass:70,hp:110,fuel,burst:'gas'}))
+  members.push(member('bell',[],parts,{hulls:roundHull(0,y*.5,0,d*1.02,y),mass:70,hp:110,fuel,burst:'gas',vessel:{kind:'bell',d,h:y}}))
   return members
 }

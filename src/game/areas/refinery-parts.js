@@ -20,7 +20,8 @@ export const lying=(x,y,z,d,length,color,along='x',mat=M.METAL,shape='barrel')=>
   part(x,y,z,d,length,d,color,mat,along==='x'?rot(0,0,QUARTER):upright,shape)
 // The outline of a tank wall, a stair or a railing, stretched to its size.
 export const shaped=(shape,x,y,z,w,h,d,color,turn=0,mat=M.METAL)=>part(x,y,z,w,h,d,color,mat,turn?rot(0,turn):ID,shape)
-export const fine=a=>Object.assign(a,{detail:true})
+// What nobody sees from beyond 150 m, and what is too thin to be hit.
+export const fine=a=>Object.assign(a,{fine:true})
 export const thin=a=>Object.assign(a,{cosmetic:true})
 // Pipe work turns its corners in a ball of the same width.
 export function pipe(points,d,color=paint.silver){
@@ -31,7 +32,8 @@ export function pipe(points,d,color=paint.silver){
   }
   return list
 }
-export const lamp=(x,y,z,size=.34)=>thin(part(x,y,z,size,size*.55,size,0xffdca2,M.GLOW))
+// At night they are all that is seen of the works from the island.
+export const lamp=(x,y,z,size=.34)=>part(x,y,z,size,size*.55,size,0xffdca2,M.GLOW)
 export const railing=(x,y,z,d)=>fine(thin(shaped('worksRailing',x,y+.55,z,d,1.1,d,paint.yellow)))
 export const fence=(x,y,z,length,turn=0)=>fine(thin(shaped('worksFence',x,y+.55,z,length,1.1,1,paint.yellow,turn)))
 export const ladder=(x,y,z,h,turn=0,color=paint.yellow)=>fine(thin(shaped('worksLadder',x,y+h*.5,z,1,h,1,color,turn)))
@@ -51,10 +53,14 @@ export const hull=(x,y,z,w,h,d,q=ID)=>({p:vec(x,y,z),s:vec(w,h,d),q})
 // Two crossed boxes stand in for a cylinder.
 export const roundHull=(x,y,z,d,h)=>d<5?[hull(x,y,z,d*.9,h,d*.9)]:[hull(x,y,z,d*.72,h,d*.72),hull(x,y,z,d*.72,h,d*.72,rot(0,QUARTER*.5))]
 export const member=(id,on,parts,rest)=>({id,on,parts,...rest})
+function shifted(vessel,at,q){
+  const {x,y,z}=vec(vessel.x??0,vessel.y??0,vessel.z??0).applyQuaternion(q).add(at)
+  return {...vessel,x,y,z}
+}
 // Moves the members of one model to another place in the same structure. The
 // ids get a prefix, so that several of a kind can share a structure.
 export function moved(members,x,z,prefix='',turn=0){
   const at=vec(x,0,z),q=rot(0,turn),own=new Set(members.map(m=>m.id))
   return members.map(m=>({...m,id:prefix+m.id,on:(m.on??[]).map(id=>own.has(id)?prefix+id:id),
-    parts:placed(m.parts,at,q),...m.hulls&&{hulls:placed(m.hulls,at,q)}}))
+    parts:placed(m.parts,at,q),...m.hulls&&{hulls:placed(m.hulls,at,q)},...m.vessel&&{vessel:shifted(m.vessel,at,q)}}))
 }

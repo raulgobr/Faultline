@@ -39,7 +39,7 @@ export function wagon(i,x,z,fuel=13){
     for(const k of [-1,1])for(const t of [-1,1])parts.push(lying(x+s*4+k*.95,.52,z+t*.75,.92,.14,paint.iron,'z',M.METAL,'drum'))
   }
   parts.push(thin(words('TIDEFUEL',x,2.7,z+1.42,4.2,.62,paint.amber)),thin(words('TIDEFUEL',x,2.7,z-1.42,4.2,.62,paint.amber,spin(Math.PI))))
-  return member('wagon'+i,[],parts,{mass:24,hp:70,fuel,hulls:[hull(x,2.65,z,11,2.5,2.5),hull(x,.8,z,11,1.2,2)]})
+  return member('wagon'+i,[],parts,{mass:24,hp:70,fuel,vessel:{kind:'wagon',d:6,h:4.2,x,z},hulls:[hull(x,2.65,z,11,2.5,2.5),hull(x,.8,z,11,1.2,2)]})
 }
 export function rails(x0,x1,z){
   const list=[part((x0+x1)*.5,.235,z,x1-x0,.05,3.1,0x7d766c,M.ROOF)]
@@ -81,7 +81,7 @@ export function jetty({arms=3,name='JETTY 1'}={}){
     const x=out+8.4,z=(i-(arms-1)*.5)*5.2,color=[paint.red,paint.teal,paint.amber][i%3]
     members.push(member('arm'+i,['head1'],[can(x,3.4,z,.7,6.8,paint.white,M.METAL,'drum'),can(x,.4,z,1.5,.8,paint.iron,M.METAL,'drum'),tube([x-2.2,5.4,z],[x+4.6,13.4,z],.44,color),
       tube([x+4.6,13.4,z],[x+9.4,5.2,z],.38,color),part(x+4.6,13.4,z,1.1,1.1,1.1,paint.iron,M.METAL,ID,'ball'),box(x-2.6,4.9,z,1.6,1.3,1,paint.dull),part(x,6.8,z,1.1,1.1,1.1,paint.iron,M.METAL,ID,'ball')],
-    {mass:4.5,hp:45,fuel:i===1?10:0,burst:'gas',hulls:[hull(x,3.4,z,.9,6.8,.9),hull(x+1.2,9.2,z,.6,11.4,.6,rot(0,0,-.7)),hull(x+7,9.2,z,.5,9.4,.5,rot(0,0,.53))]}))
+    {mass:4.5,hp:45,fuel:i===1?10:0,burst:'gas',vessel:{kind:'arm',d:3,h:9,x,z},hulls:[hull(x,3.4,z,.9,6.8,.9),hull(x+1.2,9.2,z,.6,11.4,.6,rot(0,0,-.7)),hull(x+7,9.2,z,.5,9.4,.5,rot(0,0,.53))]}))
   }
   members[1].parts.push(box(step*1.5,3.4,-3.2,3.6,.8,.1,paint.teal),words(name,step*1.5,3.4,-3.13,3.2,.5,0xf4f2e6),words(name,step*1.5,3.4,-3.27,3.2,.5,0xf4f2e6,spin(Math.PI)))
   return members
@@ -105,7 +105,7 @@ export function coaster({length=74,beam=12.4,fuel=26}={}){
   house.push(along(26,9.4,0,beam*1.04,2.3,4.4,paint.white),along(23.78,9.8,0,beam*.98,1,.05,0x253038,M.GLASS),along(26,10.7,0,beam*1.1,.16,5,paint.dull),
     can(0,deckAt+10,30.6,2.6,4.4,paint.teal),can(0,deckAt+11.4,30.6,2.65,.8,paint.amber),can(0,deckAt+14,26,.24,5,paint.white,M.METAL,'rod'),lamp(0,deckAt+16.6,26,.5))
   for(const s of [-1,1])house.push(lamp(s*beam*.4,deckAt+8.4,22.6,.5),box(s*beam*.44,deckAt+5.6,30,1.4,1.4,4.6,0xd97a35))
-  return [member('hull',[],hullParts,{mass:900,hp:260,fuel,hulls:[hull(0,low+1,5,beam*.94,6.2,length*.84),hull(0,low+1.4,-31,beam*.5,6.4,length*.14)]}),
+  return [member('hull',[],hullParts,{mass:900,hp:260,fuel,vessel:{kind:'ship',d:22,h:6,y:-1,z:-4},hulls:[hull(0,low+1,5,beam*.94,6.2,length*.84),hull(0,low+1.4,-31,beam*.5,6.4,length*.14)]}),
     member('house',['hull'],house,{mass:90,hp:120,hulls:[hull(0,deckAt+4,27,beam*.84,8.2,8.6),hull(0,deckAt+9.4,26,beam*1.04,2.4,4.6)]})]
 }
 
