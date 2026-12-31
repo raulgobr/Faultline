@@ -83,6 +83,14 @@ function wounded(army,a,s){
   }
   return null
 }
+function tend(army,a,s,time){
+  const friend=!s.pressed&&wounded(army,a,s)
+  if(!friend)return false
+  s.friend=friend
+  change(s,AID,time)
+  s.until=time+9
+  return true
+}
 function release(a,s){
   s.friend=null
   if(a.act===MOOD.TREATING)interrupt(a)
@@ -188,7 +196,7 @@ export function think(army,a,s){
   switch(s.duty){
     case RUN:run(a,s,time);break
     case HIDE:hide(army,a,s,time,d);break
-    case PEEK:peek(crowd,a,s,time);break
+    case PEEK:peek(army,a,s,time);break
     case OPEN:if(time>s.until&&s.burst<=0)change(s,SETTLE,time);break
     case TRAVEL:
       if(d<FAR-6&&(s.sees||time-s.since>MARCH)){s.range=d;change(s,SETTLE,time)}
@@ -222,13 +230,7 @@ function hide(army,a,s,time,d){
   if(!post.stands){post.obj=null;change(s,SETTLE,time);return}
   if(s.burst>0)return
   reload(a,s,time)
-  const friend=!s.pressed&&rested>.4&&wounded(army,a,s)
-  if(friend){
-    s.friend=friend
-    change(s,AID,time)
-    s.until=time+9
-    return
-  }
+  if(rested>.4&&tend(army,a,s,time))return
   // Bound forward with the own team, or away from a post that shows nothing.
   // Someone who flies around the cover is no longer kept out by it.
   if(rested>.8&&flanked(post,army.threat)){
@@ -249,12 +251,12 @@ function hide(army,a,s,time,d){
   s.until=time+2.8
   s.seenHere=false
 }
-function peek(crowd,a,s,time){
+function peek(army,a,s,time){
   if(s.sees)s.seenHere=true
-  if(s.burst>0)return
+  if(s.burst>0||tend(army,a,s,time))return
   const done=s.bursts>=2+(s.index&1),blind=!s.sees&&time-s.since>1.1
   if(!done&&!blind&&time<s.until&&s.magazine>0)return
   s.blind=s.seenHere?0:s.blind+1
   change(s,HIDE,time)
-  s.restUntil=time+.6+crowd.rng()*1.3
+  s.restUntil=time+.6+army.crowd.rng()*1.3
 }
