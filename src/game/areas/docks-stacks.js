@@ -79,9 +79,10 @@ export function unstack(arena,obj){
   const {tiers,p,s}=obj
   open(arena,obj,clamp(Math.floor(((obj.touch??p.y)-p.y+s.y*.5)/BOX.high),0,tiers.length-1))
 }
-// What stood on a thing that has been set loose has nothing under it any more.
+// What stood on a thing that has been set loose has nothing under it any more. Of a
+// column that has come apart since it was put there, that is the lowest container.
 export function unload(arena,obj){
-  const next=obj.above.tiers===null&&obj.above.opened||obj.above
+  const next=obj.above.opened??obj.above
   obj.above=null
   if(next.collider)arena.activate(next)
 }

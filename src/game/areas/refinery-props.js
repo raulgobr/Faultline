@@ -38,20 +38,21 @@ function south(kit){
   for(const [x,n] of [[-628,9],[-624,9],[-620,6],[-572,9],[-568,9]])barrels(kit,x,520,n)
   for(const x of [-740,-690,-640,-590,-540])floodlight(kit,x,532,Math.PI,16)
   for(const [i,x] of [-608,-602,-596].entries())exchanger(kit,x,522+i%2,0)
-  for(const x of [-590,-588,-586.4])crate(kit,x,520+kit.rng()*2,1.2+kit.rng()*.7)
+  for(const x of [-590.6,-588,-585.4])crate(kit,x,520+kit.rng()*2,1.2+kit.rng()*.7)
 }
 function tankFarm(kit){
   for(const [i,j,tanks] of FARM){
     const [x0,x1]=CELLS.x[i],[z0,z1]=CELLS.z[j],cx=middle([x0,x1]),cz=middle([z0,z1]),last=tanks[tanks.length>1&&i?tanks.length-1:0]
-    // From the shell to the rack at x -606.5.
-    const edge=i?cx+tanks[0][0]-tanks[0][2].d*.5:cx+last[0]+last[2].d*.5
-    if(!i&&x1-1.6-edge>2)run(kit,edge+.4,x1-1.4,cz+tanks[0][1])
+    // From the shell to the rack at x -606.5, or to the tank that stands in the way.
+    const edge=i?cx+tanks[0][0]-tanks[0][2].d*.5:cx+last[0]+last[2].d*.5,next=!i&&tanks[1]
+    const end=next?cx+next[0]-next[2].d*.5-.4:x1-1.4
+    if(!i&&end-edge>2.2)run(kit,edge+.4,end,cz+tanks[0][1])
     else if(i===1&&edge-x0>2.4)run(kit,x0+1.4,edge-.4,cz+tanks[0][1])
     monitor(kit,x1+(i===0?1.4:-3),z0+3.4,kit.rng()*6)
     hydrant(kit,x0-.9,z0+6);hydrant(kit,x1+.8,z1-6)
     if(j!==1)board(kit,cx-6,j?z1+1:z0-.9,'NO SMOKING',j?0:Math.PI)
   }
-  for(const [x,z,turn] of [[-659.4,392.5,QUARTER],[-607,344.8,0],[-517,392.5,-QUARTER],[-659.4,445,QUARTER],[-517,489,-QUARTER]])floodlight(kit,x,z,turn,16)
+  for(const [x,z,turn] of [[-659.4,392.5,QUARTER],[-612.5,344.8,0],[-517,392.5,-QUARTER],[-659.4,439.5,QUARTER],[-517,489,-QUARTER]])floodlight(kit,x,z,turn,16)
   barrels(kit,-615,392,6);barrels(kit,-560,447,5)
   for(const x of [-652,-641,-575,-566,-549,-528])netting(kit,x,345.6,9.6,0)
 }
@@ -60,7 +61,7 @@ function process(kit){
   for(let i=0;i<6;i++)exchanger(kit,-650+i*12.6,268.8,0)
   for(let i=0;i<4;i++)pump(kit,-566+i*5,270.5,0,paint.green)
   exchanger(kit,-592,280,QUARTER);exchanger(kit,-588,280,QUARTER);exchanger(kit,-592,290,QUARTER);exchanger(kit,-588,290,QUARTER)
-  barrels(kit,-598,268,9);barrels(kit,-541,312,8);barrels(kit,-655,213,5)
+  barrels(kit,-598,264.9,9);barrels(kit,-541,312,8);barrels(kit,-655,213,5)
   pipeStack(kit,-592,303,.1);pipeStack(kit,-592,309,-.05);pipeStack(kit,-540,319,0)
   crate(kit,-585,304);crate(kit,-583,306,1.1);crate(kit,-546,320,1.6)
   for(const [x,z,turn] of [[-660,256,QUARTER],[-600,240.5,0],[-517,268,-QUARTER],[-571,321,Math.PI]])floodlight(kit,x,z,turn,18)
@@ -94,7 +95,7 @@ function gas(kit){
 function quay(kit){
   for(const z of [246,258,439,451])bollard(kit,-464.8,z)
   for(const [x,z,c] of [[-489,214,paint.blue],[-489,217,paint.rust],[-489,220,paint.teal],[-482,215,paint.cream],[-489,412,paint.rust],[-489,415,paint.blue],[-482,414,paint.green]])container(kit,x,z,kit.rng()*.06,c)
-  barrels(kit,-490,270,9);barrels(kit,-487,270,6);barrels(kit,-490,462,8);pipeStack(kit,-484,232,0);pipeStack(kit,-484,428,.05);pipeStack(kit,-484,470,0)
+  barrels(kit,-490,270,9);barrels(kit,-486,270,6);barrels(kit,-490,462,8);pipeStack(kit,-484,232,0);pipeStack(kit,-484,428,.05);pipeStack(kit,-484,470,0)
   crate(kit,-478,216);crate(kit,-476.4,217.4,1.1);crate(kit,-478,411);crate(kit,-486,476,1.7)
   pump(kit,-478,258.6,0,paint.red);pump(kit,-474,258.6,0,paint.red);pump(kit,-478,451.6,0,paint.red);pump(kit,-474,451.6,0,paint.red)
   for(const [x,z] of [[-494,240],[-494,264],[-494,433],[-494,457]])hydrant(kit,x,z)

@@ -4,6 +4,7 @@
 import {H,ID,MAT as M,TAU,part,placed,rot,vec} from '../common.js'
 import {address} from '../boroughs.js'
 import {FAR} from '../far-shore.js'
+import {entrances} from '../floor-plan.js'
 import {customs,sheds} from './docks-plan.js'
 
 const BRICK=0x77503f,CREAM=0xcfc5ac,DARK=0x2f3538,STEEL=0x8b8f8d,AMBER=0xffb35c,IVORY=0xe4dcc8
@@ -12,9 +13,13 @@ const paint=a=>Object.assign(a,{cosmetic:true}),fine=a=>Object.assign(a,{cosmeti
 const isPane=a=>a.mat>=M.FACADE&&a.mat<M.ROOF
 const sheet=(x,y,z,w,h,d,color,q=ID)=>part(x,y,z,w,h,d,color,M.FAR,q,'box',SHEET)
 
+// The houses of a hall stand wall to wall, so there only the two ends have a door.
+const frontsOf=(first,last)=>[0,2,...first?[3]:[],...last?[1]:[]]
 // Calls `dress` for every wall panel: `side` 0 faces +z, 1 +x, 2 -z, 3 -x, `n` counts
-// the bays from the left as one stands before them, `add` hangs parts on the wall.
+// the bays from the left as one stands before them, `add` hangs parts on the wall. At a
+// `door` one can walk in: that bay needs the glass of a porch, see openings.js.
 function walls(b,dress){
+  const doors=entrances(b)
   for(const row of b.rows)for(const tile of row.tiles)if(tile.wall){
     const panes=tile.parts.filter(isPane)
     for(const pane of panes){
@@ -22,7 +27,7 @@ function walls(b,dress){
       const count=side%2?b.nz:b.nx,along=side%2?tile.j:tile.i
       const n=side===0||side===3?along:count-1-along
       const add=parts=>tile.parts.push(...placed(parts,vec(pane.p.x,b.base+row.f*H,pane.p.z),pane.q))
-      dress({f:row.f,side,n,count,pane,tile,add})
+      dress({f:row.f,side,n,count,pane,tile,door:!row.f&&doors.some(d=>d.side===side&&d.i===tile.i&&d.j===tile.j),add})
     }
   }
 }
@@ -103,15 +108,15 @@ function gableWall(b,side,{rise,color,stepped}){
 const DOORS=[0x3f5f5a,0x6b3b2c,0x2f4a5e]
 function brickHall(kit,x,z,{name,first,last,start}){
   const tone=[0x7a5544,0x6c4a3d,0x82604d][start%3]
-  const b=house(kit,x,z,{nx:6,nz:5,levels:2},{name,shade:tone,brick:true})
+  const b=house(kit,x,z,{nx:6,nz:5,levels:2,fronts:frontsOf(first,last)},{name,shade:tone,brick:true})
   b.residential=true
-  walls(b,({f,side,n,count,pane,add})=>{
+  walls(b,({f,side,n,pane,door,add})=>{
     pane.color=tone
     if(f)return add([fine(part(0,.62,.245,4.4,.155,.39,CREAM,M.CONCRETE)),part(0,3.86,.3,5.21,.3,.66,CREAM,M.CONCRETE)])
     pane.mat=M.BRICK
     pane.param=0
-    if(side%2)return n===2&&porch(add)
-    if(n===2)return porch(add)
+    if(door)return porch(add)
+    if(side%2)return
     loadingDoor(kit,add,String((start*4+n)%4+1),DOORS[start%3])
     if(side===2)add([part(0,3.98,1.35,5.21,.12,2.6,0x4b5052,M.METAL,rot(.07)),...[-2.4,2.4].map(s=>fine(part(s,4.3,1.2,.05,.05,2.4,DARK,M.METAL,rot(.3))))])
   })
@@ -124,16 +129,16 @@ function brickHall(kit,x,z,{name,first,last,start}){
   return b
 }
 
-function steelShed(kit,x,z,{name,color,last,front=0,nx=6,nz=5}){
-  const b=house(kit,x,z,{nx,nz,levels:2,style:5},{name,shade:color})
-  walls(b,({f,side,n,count,pane,tile,add})=>{
+function steelShed(kit,x,z,{name,color,first=true,last=true,front=0,nx=6,nz=5}){
+  const b=house(kit,x,z,{nx,nz,levels:2,style:5,fronts:frontsOf(first,last)},{name,shade:color})
+  walls(b,({f,side,n,pane,door,add})=>{
     // A ribbon of windows under the eaves, sheet steel below.
     if(f===1&&n%3!==0){pane.color=0x3a474d;return add([sheet(0,.75,.12,5.21,1.5,.3,color),part(0,1.56,.2,5.21,.12,.34,DARK,M.METAL)])}
     pane.mat=M.FAR
     pane.param=SHEET+(n%5)*.09
     pane.color=color
     if(f)return
-    if(n===2)return porch(add)
+    if(door)return porch(add)
     if(side===front||side===(front+2)%4)loadingDoor(kit,add,String(n%4+1),DOORS[(n+1)%3])
     else if(n%2)add([fine(part(.6,2.2,.3,1.6,1.2,.2,STEEL,M.LOUVER))])
   })
@@ -169,16 +174,16 @@ function clockTower(kit,b){
   return out
 }
 function customsHouse(kit){
-  const {x,z}=customs,b=house(kit,x,z,{nx:6,nz:4,levels:3},{name:'CUSTOMS HOUSE',shade:BRICK,brick:true})
+  const {x,z}=customs,b=house(kit,x,z,{nx:6,nz:4,levels:3,fronts:frontsOf(true,true)},{name:'CUSTOMS HOUSE',shade:BRICK,brick:true})
   b.use='civic'
   b.residential=true
-  walls(b,({f,side,n,count,pane,add})=>{
+  walls(b,({f,pane,door,add})=>{
     pane.color=BRICK
     const band=part(0,3.86,.3,5.21,.28,.7,CREAM,M.CONCRETE)
     if(f)return add([band,fine(part(0,.62,.25,4.4,.16,.4,CREAM,M.CONCRETE)),fine(part(0,3.5,.25,3.6,.3,.36,CREAM,M.CONCRETE))])
     // A brick wall with windows like upstairs, not the shop front of a street.
     pane.param+=1
-    if(n===2)add([part(0,1.6,.24,3.3,3.2,.14,0x1a2830,M.GLASS,ID,'box',3),part(0,1.6,.34,.1,3.2,.08,DARK,M.METAL),
+    if(door)add([part(0,1.6,.24,3.3,3.2,.14,0x1a2830,M.GLASS,ID,'box',3),part(0,1.6,.34,.1,3.2,.08,DARK,M.METAL),
       ...[-1,1].map(s=>part(s*2,1.75,.75,.6,3.5,.6,CREAM,M.CONCRETE,ID,'drum')),part(0,3.7,.8,5.2,.5,1.5,CREAM,M.CONCRETE)])
     else add([part(0,.32,.26,5.21,.64,.44,CREAM,M.CONCRETE),fine(part(0,3.42,.25,4.2,.32,.4,CREAM,M.CONCRETE))])
     add([band])
@@ -197,7 +202,7 @@ function customsHouse(kit){
 }
 
 function fishMarket(kit){
-  const {x,z}=sheds.market,b=steelShed(kit,x,z,{name:'FISH MARKET',color:0x4d7886,nx:3,nz:6,front:1,last:true})
+  const {x,z}=sheds.market,b=steelShed(kit,x,z,{name:'FISH MARKET',color:0x4d7886,nx:3,nz:6,front:1})
   b.use='market'
   const board=s=>placed([part(0,b.top+.9,b.w*.5+.05,13,1.8,.26,0xd9d2bf,M.METAL),kit.sign('FISH MARKET',0,b.top+.92,b.w*.5+.2,11.4,1.2,0x1f5566)],vec(b.x,0,b.z),rot(0,s*TAU/4))
   b.crown.push(...board(1),...board(-1))
@@ -206,9 +211,9 @@ function fishMarket(kit){
 
 export function buildSheds(kit){
   const firms=['MERROW + SONS','TIDEHOUSE','PELLAN STORES'],steel=[0x7b8a86,0x9a8c6b,0x7a5a4a]
-  sheds.north.x.forEach((x,i)=>brickHall(kit,x,sheds.north.z,{name:firms[i],last:i===2,start:i}))
-  sheds.south.x.forEach((x,i)=>steelShed(kit,x,sheds.south.z,{name:'SHED '+(i+1),color:steel[i],last:i===2}))
-  steelShed(kit,sheds.depot.x,sheds.depot.z,{name:'DEPOT',color:0x6f7f8a,last:true})
+  sheds.north.x.forEach((x,i)=>brickHall(kit,x,sheds.north.z,{name:firms[i],first:i===0,last:i===2,start:i}))
+  sheds.south.x.forEach((x,i)=>steelShed(kit,x,sheds.south.z,{name:'SHED '+(i+1),color:steel[i],first:i===0,last:i===2}))
+  steelShed(kit,sheds.depot.x,sheds.depot.z,{name:'DEPOT',color:0x6f7f8a})
   customsHouse(kit)
   fishMarket(kit)
   kit.place('WAREHOUSES',sheds.north.x[1],sheds.north.z,'warehouse')
