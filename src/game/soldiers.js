@@ -35,6 +35,8 @@ export class Soldier{
     this.way=newWay()
     this.steps=this.step=0
     this.node=this.last=null
+    // How fast he may still be when he gets to the goal.
+    this.onward=0
     // Metres to the enemy that he wants next.
     this.range=45
     this.thinkAt=this.since=this.until=this.restUntil=0
