@@ -88,9 +88,9 @@ export function fireShell(arena,origin,dir){
 // All pellets are traced before any of them does damage, so that the solver's
 // broad phase is brought up to date only once.
 function trace(arena,gun,origin,dir){
-  const groups=[],turn=arena.random()*TAU,skip=arena.held
-  for(let i=0;i<PELLETS;i++){
-    const r=CONE*Math.sqrt((i+arena.random()*.98)/PELLETS),angle=turn+i*GOLDEN
+  const groups=[],turn=arena.random()*TAU,skip=arena.held,pellets=arena.perks?.pellets??PELLETS
+  for(let i=0;i<pellets;i++){
+    const r=CONE*Math.sqrt((i+arena.random()*.98)/pellets),angle=turn+i*GOLDEN
     const way=dir.clone().addScaledVector(gun.side,Math.cos(angle)*r).addScaledVector(gun.up,Math.sin(angle)*r).normalize()
     const hit=arena.physics.ray(origin,way,RANGE,skip,true),reach=hit?.dist??RANGE
     if(intercept(arena,origin,way,reach,0))continue

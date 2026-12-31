@@ -125,7 +125,7 @@ export function hurt(response,shot){
   // A very strong shield limits incoming damage even at six stars. Only a
   // missile gets through it at once, and there are never many of those.
   const cap=shot.power??Math.min(power,Math.max(0,2.1*(t-response.lastHurt)))
-  response.hp=Math.max(0,response.hp-cap)
+  response.hp=Math.max(0,response.hp-cap/(response.arena.perks?.armor??1))
   response.hit=.54
   response.lastHurt=t
   response.bearing=Math.atan2(-shot.v.x,shot.v.z)
