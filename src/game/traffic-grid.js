@@ -1,5 +1,5 @@
 import {PITCH,vec} from './common.js'
-import {laneOffset,laneIndex,roadCutouts,axleLost} from './road-course.js'
+import {laneOffset,laneIndex,roadCutouts,axleLost,roadBounds} from './road-course.js'
 import {civilNet,crossings,junctionAt,junctionsTotal,lineOf,streetAt,streetsTotal} from './street-net.js'
 import {Balance} from './traffic-balance.js'
 import {Surroundings} from './traffic-around.js'
@@ -270,8 +270,7 @@ function footprintOf(a){
   if(a.p.y>3.1+(s.x+s.y+s.z)*.5)return null
   const h=Math.abs(x*y+z*w)*s.x+Math.abs(.5-x*x-z*z)*s.y+Math.abs(y*z-x*w)*s.z
   if(a.p.y-h>3.14 || a.p.y+h<.2)return null
-  footprint.rx=Math.abs(.5-y*y-z*z)*s.x+Math.abs(x*y-z*w)*s.y+Math.abs(x*z+y*w)*s.z
-  footprint.rz=Math.abs(x*z-y*w)*s.x+Math.abs(y*z+x*w)*s.y+Math.abs(.5-x*x-y*y)*s.z
+  roadBounds(footprint,s,a.q)
   footprint.bottom=a.p.y-h
   footprint.visible=true
   post(footprint,a)

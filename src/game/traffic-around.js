@@ -3,7 +3,7 @@ import {end as DECK_END} from './harbor.js'
 import {carOf} from './traffic.js'
 import {styleOf} from './automotive-parts.js'
 import {join} from './newcomers.js'
-import {laneCentre} from './road-course.js'
+import {axleLost,laneCentre,roadBounds} from './road-course.js'
 
 // On the shores around the island only those people drive who are near the
 // player. Of everybody else there is a line in a list: what he drives, where and
@@ -35,7 +35,6 @@ const ROOM={ahead:12,behind:7},ASIDE=1.1,BESIDE=45
 const FAR_OFF=24           // no car reaches as far as this
 
 const away=(p,eye)=>Math.hypot(p.x-eye.x,p.z-eye.z)
-const early=(plan,time)=>plan.from>time
 function inPicture(p,eye,dir){
   if(!dir)return false
   const dx=p.x-eye.x,dz=p.z-eye.z,along=dx*dir.x-eye.y*dir.y+dz*dir.z
@@ -44,17 +43,20 @@ function inPicture(p,eye,dir){
 
 // Is the lane free there, and does nothing lie on it? A car of another street, or one
 // that the water has left across the lane, counts with whatever part of it is in there.
-function hasRoom(arena,{kind,speed,axis,sign,street,x,z}){
-  const own=speed?0:styleOf(kind).s.z*.5+.3,ahead=own||ROOM.ahead,behind=own||ROOM.behind
+const bounds={rx:0,rz:0}
+function hasRoom(arena,plan){
+  const {kind,speed,axis,sign,street,x,z}=plan,size=styleOf(kind).s
+  const own=speed?0:size.z*.5+.3,ahead=own||ROOM.ahead,behind=own||ROOM.behind,aside=Math.max(ASIDE,size.x*.5)
+  if(plan.q&&axleLost(arena.craters,{kind,p:plan,q:plan.q,s:size}))return false
   for(const {p,q,s} of arena.cars){
     const dx=p.x-x,dz=p.z-z
     if(Math.abs(dx)>FAR_OFF||Math.abs(dz)>FAR_OFF)continue
-    const fx=Math.abs(2*(q.x*q.z+q.w*q.y)),fz=Math.abs(1-2*(q.x*q.x+q.y*q.y))
-    const wide=(fx*s.z+fz*s.x)*.5,deep=(fz*s.z+fx*s.x)*.5
-    const along=(axis?dx:dz)*sign,half=axis?wide:deep
-    if(Math.abs(axis?dz:dx)<ASIDE+(axis?deep:wide)&&along<half+ahead&&along> -half-behind)return false
+    roadBounds(bounds,s,q)
+    const along=(axis?dx:dz)*sign,half=axis?bounds.rx:bounds.rz
+    if(Math.abs(axis?dz:dx)<aside+(axis?bounds.rz:bounds.rx)&&along<half+ahead&&along> -half-behind)return false
   }
-  for(const {p,rx,rz} of arena.trafficGrid.streets[street])if(Math.abs(p.x-x)<rx+6&&Math.abs(p.z-z)<rz+6)return false
+  // A parked car in a yard can be off the street grid entirely.
+  if(street>=0)for(const {p,rx,rz} of arena.trafficGrid.streets[street])if(Math.abs(p.x-x)<rx+6&&Math.abs(p.z-z)<rz+6)return false
   return true
 }
 // Nobody appears on a deck that has lost anything.
@@ -92,9 +94,11 @@ export class Surroundings{
   step(arena,eye){
     const dir=arena.trafficGrid.player?.dir??null,{waiting}=this,moved=Math.abs(eye.x-this.x)+Math.abs(eye.z-this.z)
     this.pace+=(Math.min(moved,LEAP)*STEPS-this.pace)*.03
-    if(moved>LEAP){
+    if(moved>LEAP&&!arena.flood?.active){
       this.hasten()
-      for(let i=waiting.length-1;i>=0;i--)if(!early(waiting[i],arena.time)&&away(waiting[i],eye)<AT_ONCE)this.enter(arena,i)
+      // Drivers returning after the flood have a start time. They always
+      // go through the visibility checks below, even during a map jump.
+      for(let i=waiting.length-1;i>=0;i--)if(waiting[i].from==null&&away(waiting[i],eye)<AT_ONCE)this.enter(arena,i)
     }
     this.x=eye.x
     this.z=eye.z
@@ -109,9 +113,9 @@ export class Surroundings{
     for(let n=Math.min(LINES,waiting.length);n>0&&most>0&&tries>0&&waiting.length;n--){
       if(++this.line>=waiting.length)this.line=0
       const plan=waiting[this.line],d=away(plan,eye),seen=inPicture(plan,eye,dir)
-      if(early(plan,arena.time)||d>=(seen?AHEAD:BEHIND)&&!(plan.back<=arena.time&&d<EVER+GONE-AHEAD))continue
+      if(plan.from>arena.time||d>=(seen?AHEAD:BEHIND)&&!(plan.back<=arena.time&&d<EVER+GONE-AHEAD))continue
       // Whoever found his place taken before does not appear in front of the player.
-      if((d<BESIDE||seen&&d<AT_ONCE)&&!(this.rush>0))continue
+      if((!this.rush||plan.from!=null)&&(d<BESIDE||seen&&d<AT_ONCE))continue
       if(this.enter(arena,this.line))most--
       else tries--
     }

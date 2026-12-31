@@ -194,10 +194,16 @@ export function traffic(city) {
 
 // Somebody from that list gets into his car, see traffic-around.js. Only who is
 // `listed` goes back into it, and who parked has a height and a heading of his own.
-export function carOf({kind,paint,serial,axis,sign,street,speed,x,y,z,q,outside,listed=true},grid){
+export function carOf({kind,paint,serial,axis,sign,street,speed,x,y,z,q,outside,listed=true,refuel},grid){
   const car=new StreetCar(paint,kind,serial,!!speed)
   Object.assign(car,{p:vec(x,y??car.s.y*.5+.035,z),q:q?.clone()??rot(0,yawOf({axis,sign})),axis,sign,street,serial,speed,velocity:speed,
     vehicle:true,peers:[],listed,outside})
+  // A returning customer can still be rammed against the pump (petrol.js).
+  const pump=refuel?.pump
+  if(pump?.station.alive&&!pump.active){
+    car.station=pump.station
+    car.refuel=refuel
+  }
   car.bridge=grid.deckOf(car)
   approach(car)
   return car

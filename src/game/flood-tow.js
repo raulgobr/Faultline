@@ -5,7 +5,7 @@ import {listOf} from './traffic-around.js'
 
 // After a flood the cars stand where the water has left them, many of them across a
 // lane. While the mud dries they are towed, and whoever drove or parked in these
-// streets before comes back in a car. Both happens little by little and where nobody
+// streets before comes back in a car. Both happen little by little and where nobody
 // looks. Wrecks stay where they are, like all that has been destroyed.
 const CLOSE=45            // metres from the player within which every car stays
 const JUNCTION=18         // metres from the middle of a junction in which nobody sets off
@@ -17,9 +17,12 @@ const SHUFFLE=.618        // so that neighbours do not come back one after the o
 function homeOf(car){
   const line=listOf(car)
   // At a kerb or a petrol pump, exactly as before.
-  if(!car.speed)return {...line,listed:car.listed,y:car.p.y,q:car.q.clone()}
-  const along=car.axis?'x':'z',block=Math.floor(line[along]/PITCH)*PITCH
-  return {...line,[car.axis?'z':'x']:laneCentre(car),[along]:block+clamp(line[along]-block,JUNCTION,PITCH-JUNCTION)}
+  if(!car.speed)return {...line,listed:car.listed,y:car.p.y,q:car.q.clone(),refuel:car.refuel}
+  // Until the turn ends the lane is still the incoming one. The arc can
+  // cross the last junction of that street, with only water beyond it.
+  const along=car.axis?'x':'z',at=car.turn?.travel?car.sign*car.turn.enter:line[along]
+  const block=Math.floor(at/PITCH)*PITCH
+  return {...line,[car.axis?'z':'x']:laneCentre(car),[along]:block+clamp(at-block,JUNCTION,PITCH-JUNCTION)}
 }
 
 export class Towing{

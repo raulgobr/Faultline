@@ -52,6 +52,13 @@ export function nearbyCutouts(field,p,reach,into){
   }
 }
 
+// Half the width and depth of a body on the road, including any tilt.
+// Both moving drivers and new arrivals need the same clearance.
+export function roadBounds(out,s,{x,y,z,w}){
+  out.rx=Math.abs(.5-y*y-z*z)*s.x+Math.abs(x*y-z*w)*s.y+Math.abs(x*z+y*w)*s.z
+  out.rz=Math.abs(x*z-y*w)*s.x+Math.abs(y*z+x*w)*s.y+Math.abs(.5-x*x-y*y)*s.z
+}
+
 // Center checks miss the leading axle of a bus or an engine parked
 // across the lip. Match the wheelbase and sample both sides of the track.
 export function axleLost(field,u){

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {PITCH,rot,vec} from '../src/game/common.js'
 import {Towing} from '../src/game/flood-tow.js'
 import {laneCentre} from '../src/game/road-course.js'
+import {streetAt} from '../src/game/street-net.js'
 import {carOf} from '../src/game/traffic.js'
 import {line as lineAt,street} from './helpers/one-street.js'
 
@@ -69,6 +70,56 @@ test('the switch of the sandbox counts for those who come back',()=>{
     tow.begin(lost,150)
     assert.equal(waiting.length,count,`${count} at ${traffic}`)
   }
+})
+
+test('a map jump, another flood or a change of traffic cannot rush a return into view',()=>{
+  const {arena,cars,eye,around,run}=street([lineAt(150,1,{from:20})])
+  run(18)
+  eye.z=130
+  run(2.2)
+  assert.equal(cars.length,0,'still close when the driver is due')
+  eye.z=240
+  run(3)
+  around.hasten()
+  run(1)
+  assert.equal(cars.length,0,'in sight on landing and after the traffic switch')
+  arena.flood={active:true}
+  eye.z=40
+  run(1)
+  assert.equal(cars.length,0,'another flood has started')
+  arena.flood.active=false
+  run(1)
+  assert.equal(cars.length,1,'far enough behind on dry ground')
+})
+
+test('a refinery tanker returns to its off-road bay only while the ground is intact',()=>{
+  const {arena,cars,eye,around,run}=street([])
+  eye.set(-708,2,200)
+  arena.trafficGrid.around=around
+  const tanker=carOf(lineAt(287.7,1,{x:-708,y:1.835,q:rot(0,Math.PI/2),kind:'tanker',
+    axis:1,street:streetAt(1,5),speed:0,listed:false}),arena.trafficGrid)
+  assert.equal(tanker.street,-1)
+  const tow=new Towing(arena)
+  tow.keep(tanker)
+  tow.begin([],150)
+  arena.craters={list:[{}],heightAt:()=>-2}
+  run(15)
+  assert.equal(cars.length,0)
+  arena.craters=null
+  run(1)
+  assert.equal(cars.length,1)
+  assert.ok(cars[0].p.distanceTo(tanker.p)<1e-6&&cars[0].q.angleTo(tanker.q)<1e-6)
+})
+
+test('a truck needs its full width beside a stranded car',()=>{
+  const {arena,cars,run}=street([lineAt(120,1,{kind:'armytruck'})])
+  const beside=carOf(lineAt(120,1,{x:.38,speed:0}),arena.trafficGrid)
+  cars.push(beside)
+  run(1)
+  assert.equal(cars.length,1)
+  beside.p.x+=1
+  run(1)
+  assert.equal(cars.length,2)
 })
 
 test('nobody is back before his time, close to the player or on top of a car that lies across the lane',()=>{
