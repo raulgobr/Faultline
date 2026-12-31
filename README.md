@@ -323,11 +323,11 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `node --max-old-space-size=512 --expose-gc tools/sim/restart.mjs` | Loads Dynamo Flats, draws one frame and closes the city while keeping the renderer alive. Reports heap use and any tracked objects still held after four collections. Pass a checkout directory to compare an older build in a separate process. |
 | `npm run audit` | Validates the findings and rebuilds `reports/Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
-Results are in [SESSION_NOTES.md](SESSION_NOTES.md). The [interactive audit](reports/Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](reports/Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
+See the [0.12.0 test results](SESSION_NOTES.md#results-of-0120) and [recorded measurements](reports/Faultline-0.12.0.json) for the frame rates, memory use and gameplay checks. The [interactive audit](reports/Faultline-audit.html) is an earlier report with its own measurements. The [0.7.5 realism results](reports/Faultline-Realism-Results.html) are packaged by `python3 audit/realism-075/build.py` from the saved evidence in [audit/realism-075/README.md](audit/realism-075/README.md).
 
 ### Folders
 
-The [private 0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) includes the offline game and three optional ZIP files. To restore the historical files in a fresh clone, extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests. Use `SHA256SUMS.txt` to check the downloads.
+The [private 0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) includes the offline game and its checksum. The [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has the previous game and three optional ZIP files. To restore the historical files in a fresh clone, save that previous game as `archive/v0.11.1/Faultline.html` and extract the ZIP files into the project folder. `Faultline-archive.zip` contains earlier games, `Faultline-reports.zip` contains reports and audit evidence, and `Faultline-captures.zip` contains early screenshots and graphics tests. Use each release’s `SHA256SUMS.txt` to check its downloads.
 
 | Name | What is in it |
 | --- | --- |
