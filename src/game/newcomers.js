@@ -1,6 +1,7 @@
-import {EDGE,seeded} from './common.js'
+import {EDGE,PITCH,UP,seeded} from './common.js'
 import {end as DECK_END} from './harbor.js'
-import {laneOffset} from './road-course.js'
+import {laneCentre,laneOffset,yawOf} from './road-course.js'
+import {leadsTo,shoreOf,tunnels} from './traffic-balance.js'
 import {GATE,enter,inLoop,inTunnel,sendAshore} from './quay-traffic.js'
 import {streetCar} from './traffic.js'
 import {inView} from './spawn-sight.js'
@@ -14,6 +15,9 @@ import {inView} from './spawn-sight.js'
 // Seconds between two looks at the traffic, between two cars at one gate, and
 // between two that leave the same road. Some always stay on it. When many are
 // missing they also stop at a red light on the way.
+//
+// Where the streets go on behind a bridge there is no such road. A new car then
+// drives in through the tunnel that has the emptiest shore in front of it.
 const BEAT=.6,HEADWAY=3.6,PAUSE=3,FEW=20,MANY=12
 // An emergency vehicle in the tunnel goes first.
 const CLEAR=46
@@ -26,11 +30,19 @@ const PATIENCE=25
 const working=car=>!!car.speed&&!car.active&&!car.abandoned&&!!car.body
 const away=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 
-function begin({cars,bridges}){
-  const flow={next:0,serial:cars.length,streets:0,most:cars.length+EXTRA,random:seeded(40391),gates:[]}
+function begin({cars,bridges,trafficGrid:grid}){
+  const flow={next:0,serial:cars.length,streets:0,most:cars.length+EXTRA,random:seeded(40391),gates:[],tunnels:[]}
   for(const car of cars){
     flow.serial=Math.max(flow.serial,(car.serial??0)+1)
     if(car.speed&&!car.quay)flow.streets++
+  }
+  const {net,balance}=grid
+  if(net){
+    const {waiting}=grid.around
+    balance.begin(cars,working,waiting)
+    flow.tunnels=tunnels(net)
+    flow.most+=waiting.length
+    for(const {serial} of waiting)flow.serial=Math.max(flow.serial,serial+1)
   }
   for(const bridge of bridges){
     const loop=cars.find(c=>c.quay?.bridge===bridge)?.quay
@@ -83,11 +95,38 @@ function admit(arena,flow,gate,seat){
   const {loop}=gate,serial=flow.serial++
   const car=streetCar(serial,8.7+flow.random()*2.45,flow.random)
   enter(car,loop,seat)
+  join(arena,car)
+  gate.nextCar=arena.time+HEADWAY
+}
+export function join(arena,car){
   arena.cars.push(car)
+  // One may have left in this very step, then the number is the same.
+  arena.trafficGrid.count=-1
   arena.objects.push(car)
   arena.physics.attach(car,true)
   arena.physics.guides?.adopt(car)
-  gate.nextCar=arena.time+HEADWAY
+}
+
+// Metres from the mouth of the tunnel to a car that sets off, and to the one
+// that left before it.
+const DEEP=4,BEHIND=17
+const freight={0:'suv',1:'lorry',3:'van'}
+function comeIn(arena,flow){
+  const {time,trafficGrid:{balance,bridges}}=arena
+  const waits=shore=>flow.tunnels.find(g=>time>=g.nextCar&&leadsTo(g,shore,bridges)),errand=balance.emptiest(waits)
+  if(errand<0)return
+  const gate=waits(errand)
+  const {axis,line,sign,street,at}=gate,{last}=gate
+  const mouth={x:axis?at:line*PITCH,z:axis?line*PITCH:at}
+  if(last&&!last.active&&last.body&&away(last.p,mouth)<BEHIND||arena.response?.units.some(u=>!u.aboard&&away(u.p,mouth)<CLEAR))return
+  const serial=flow.serial++,car=streetCar(serial,8.7+flow.random()*2.45,flow.random,serial%4?undefined:freight[gate.k])
+  Object.assign(car,{axis,sign,street,errand:shoreOf(axis?at+sign*20:mouth.x,axis?mouth.z:at+sign*20)===errand?-1:errand})
+  car.q.setFromAxisAngle(UP,yawOf(car))
+  car.p.set(axis?at-sign*DEEP:laneCentre(car),car.s.y*.5+.035,axis?laneCentre(car):at-sign*DEEP)
+  join(arena,car)
+  balance.now[errand]++
+  gate.last=car
+  gate.nextCar=time+HEADWAY
 }
 
 // Who is on the straight way between the tunnel and the first street? Whoever
@@ -112,10 +151,16 @@ export function replaceLost(arena){
   const share=arena.rules?.traffic??1 // a switch of the sandbox, see rules-town.js
   if(!grid||!bridges?.length||!share&&grid.inflow)return
   const flow=grid.inflow??=begin(arena)
-  if(time<flow.next||!flow.gates.length)return
+  if(time<flow.next||!flow.gates.length&&!flow.tunnels?.length)return
   flow.next=time+BEAT
   const viewer=arena.response?.player??grid.player,eye=viewer&&!viewer.vanished?viewer.eye:null
-  let missing=Math.round(flow.streets*share)
+  const full=cars.length+(grid.around?.waiting.length??0)>=flow.most
+  if(flow.tunnels?.length){
+    const {balance}=grid
+    balance.count(cars,working,grid.around.waiting)
+    if(balance.sum()<Math.floor(balance.total*share)&&(!full||forget(arena,eye)))comeIn(arena,flow)
+  }
+  let missing=flow.tunnels?.length?0:Math.round(flow.streets*share)
   for(const car of cars)if(working(car)&&(!car.quay||car.quay.loop&&car.quayIndex<0))missing--
   for(const gate of flow.gates){
     const {loop}=gate
@@ -128,7 +173,7 @@ export function replaceLost(arena){
     }
     if(time<gate.nextCar)continue
     const seat=loop.cars.findIndex((c,i)=>(c.quay!==loop||!inLoop(c))&&!loop.straight?.cars.some(a=>a.quayIndex===i))
-    if(seat<0||!ready(arena,gate)||cars.length>=flow.most&&!forget(arena,eye))continue
+    if(seat<0||!ready(arena,gate)||full&&!forget(arena,eye))continue
     admit(arena,flow,gate,seat)
   }
 }
