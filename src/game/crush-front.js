@@ -1,5 +1,6 @@
 import {H,clamp,vec,quat} from './common.js'
 import {bayLoad} from './masonry.js'
+import {gravity,weight} from './gravity.js'
 
 // Contact between severed blocks and whatever is below or beside them. A
 // column cannot push back harder than the load that buckles it, so a contact
@@ -7,7 +8,8 @@ import {bayLoad} from './masonry.js'
 // Above it the bay folds, gives up a fixed amount of work, and is gone. The
 // speed of a collapse, its lean and the storey where it stops all follow from
 // that one rule. Units are metres, seconds, tonnes and kilonewtons.
-const gravity=9.81
+// The gravity that the city was built for.
+const BUILT=9.81
 const passes=5
 const roughness=.55
 // Depth of a bay, as a fraction, at which nothing is left to compress.
@@ -50,11 +52,15 @@ export function design(b){
     floorMass:mass/Math.max(1,bays)*b.nx*b.nz,capacity:Math.max(1,capacity)}
 }
 
+// Whoever changes the gravity of a city wants to see its towers fall all the same.
+// So everything carries as much more or less as it weighs, and a collapse on the
+// moon takes the same course in its own time.
 export function columnStrength(b,f,tile){
-  if(tile.yields)return tile.yields
+  if(tile.yields)return tile.yields*weight
   const {floors,floorMass,capacity}=design(b)
   const storeys=Math.max(leastStoreys,floors-f)
-  return tile.yields=gravity*floorMass*storeys*tile.strength/capacity*(.8+.4*grain(b,f,tile.i,tile.j))*favour(b,tile)
+  tile.yields=BUILT*floorMass*storeys*tile.strength/capacity*(.8+.4*grain(b,f,tile.i,tile.j))*favour(b,tile)
+  return tile.yields*weight
 }
 // The load of a one-sided cut has been running down the columns on that side.
 // They are the first to go in every storey below as well, so a building that
@@ -68,7 +74,7 @@ function favour(b,tile){
   return 1-(side>0?tired:rested)*amount*side
 }
 // Walls and floor edges are far easier to punch in than to compress.
-export const wallStrength=(b,f,tile)=>950*(.55+.45*tile.strength)*(.75+.5*grain(b,f,tile.i,tile.j,1))
+export const wallStrength=(b,f,tile)=>950*weight*(.55+.45*tile.strength)*(.75+.5*grain(b,f,tile.i,tile.j,1))
 
 // Where the probe in hand is and which way it faces. A block has hundreds of
 // them in every step, and numbers passed one by one would all become garbage.

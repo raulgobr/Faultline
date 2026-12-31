@@ -5,7 +5,7 @@ import {SHEET,cladding,pale} from './power-coal.js'
 
 // Everything around the power block that is neither a building nor high
 // voltage: wind and sun on the north shore, gas turbines, tanks, silos, filters.
-const white=0xd8dbd8,steel=0x3f5663,dark=0x2e3a41,concrete=0xa9a498,red=0xa8392c
+const white=0xd8dbd8,steel=0x4e595e,dark=0x32393d,concrete=0xa9a498,red=0xa8392c
 export const CELLS=120          // solar cells, see render/materials/plant.js
 const Z90=rot(0,0,TAU/4)
 const sheet=(x,y,z,w,h,d,color,q=ID)=>part(x,y,z,w,h,d,color,M.LOUVER,q,'box',SHEET)
@@ -36,7 +36,8 @@ export function windTurbine(name,x,z,yaw){
   members.push({id:'nacelle',parts:[part(0,HUB.y,-1.2,3.2,3.3,9.4,white,M.CAB,ID,'trim'),part(0,HUB.y+1.8,-4.4,.12,1,.12,dark,M.METAL),
     part(0,HUB.y+1.95,-3,.5,.6,.5,0xff3f19,M.GLOW,ID,'drum')],hulls:[hull(0,HUB.y,-1.2,3.2,3.3,9.4)],mass:24,hp:26,on:['tube2'],fuel:3.5})
   const blades=[0,1,2].map(i=>({p:vec(0,BLADE/2+.7,0).applyQuaternion(rot(0,0,i*TAU/3)).add(vec(0,HUB.y,HUB.z)),s:vec(1.7,BLADE,.5),q:rot(0,0,i*TAU/3)}))
-  members.push({id:'rotor',parts:placed(rotorParts(),vec(0,HUB.y,HUB.z)),hulls:[hull(0,HUB.y,HUB.z,2.2,2.2,2.2),...blades],mass:15,hp:20,on:['nacelle']})
+  // It has no parts of its own while it turns, see power-plant.js.
+  members.push({id:'rotor',parts:[],hulls:[hull(0,HUB.y,HUB.z,2.2,2.2,2.2),...blades],mass:15,hp:20,on:['nacelle']})
   return {name,category:'mast',role:'wind',x,z,yaw,members}
 }
 
@@ -73,7 +74,7 @@ export function oilTank(name,x,z,r,high,color,words=null){
     part(0,high+.75,0,r*1.2,.5,r*1.2,color,M.METAL,ID,'barrel'),part(0,.2,0,2*r+1.2,.5,2*r+1.2,concrete,M.CONCRETE,ID,'barrel')]
   for(const y of [.35,.7])parts.push(part(0,high*y,0,2*r+.14,.16,2*r+.14,0x8b9496,M.METAL,ID,'barrel'))
   parts.push(part(0,high/2+.4,-r-.35,.65,high+.6,.55,0x77807f,M.LOUVER))
-  if(words)parts.push(words)
+  if(words)parts.push(...words)
   // Three boxes make a cylinder that is round enough to lean on.
   const hulls=[0,1,2].map(i=>hull(0,high/2+.3,0,2*r*.97,high,r*1.06,rot(0,i*TAU/6)))
   return {name,category:'tank',role:'tank',x,z,yaw:0,members:[{id:'tank',parts,hulls,mass:Math.round(r*r*high*.8),hp:44,on:[],fuel:15,burst:'gas'}]}

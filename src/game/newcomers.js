@@ -109,12 +109,13 @@ function sendBack(arena,cars,eye,out){
 
 export function replaceLost(arena){
   const {trafficGrid:grid,cars,bridges,time}=arena
-  if(!grid||!bridges?.length)return
+  const share=arena.rules?.traffic??1 // a switch of the sandbox, see rules-town.js
+  if(!grid||!bridges?.length||!share&&grid.inflow)return
   const flow=grid.inflow??=begin(arena)
   if(time<flow.next||!flow.gates.length)return
   flow.next=time+BEAT
   const viewer=arena.response?.player??grid.player,eye=viewer&&!viewer.vanished?viewer.eye:null
-  let missing=flow.streets
+  let missing=Math.round(flow.streets*share)
   for(const car of cars)if(working(car)&&(!car.quay||car.quay.loop&&car.quayIndex<0))missing--
   for(const gate of flow.gates){
     const {loop}=gate

@@ -1,6 +1,7 @@
 import {MAT,UP,vec,quat,clamp,link} from './common.js'
 import {WATER} from './world.js'
 import {deckCell,stretchStay} from './bridge-model.js'
+import {gravity} from './gravity.js'
 
 // Each end retains its own length. The sudden loss of tension retracts a
 // short length into its socket, then the severed strand swings under gravity.
@@ -108,7 +109,7 @@ function drape({points,last,rest},anchor,dt,b){
     const p=points[i],v=delta.subVectors(p,last[i]).multiplyScalar(p.y<WATER?.81:.997)
     last[i].copy(p)
     p.add(v)
-    p.y-=9.81*dt*dt
+    p.y-=gravity*dt*dt
   }
   for(let j=0;j<4;j++){
     for(let i=1;i<=nodes;i++){

@@ -6,6 +6,7 @@ import {assistCrew,holdCordon,standDown} from './crew-duty.js'
 import {nozzle} from './soldier-pose.js'
 import {maneuver} from './soldier-moves.js'
 import {halted,muster,unload} from './army-arrival.js'
+import {gravity} from './gravity.js'
 
 export {nozzle}
 const probe=vec(),heading=vec()
@@ -115,7 +116,7 @@ export function firefight(crowd,a,dt,wish){
   end.x+=(crowd.rng()-.5)*r*.59
   end.z+=(crowd.rng()-.5)*r*.59
   const flight=clamp(dist/28,.11,1.84)
-  const rise=4.905*flight*flight
+  const rise=.5*gravity*flight*flight
   const obstruction=traceWater(physics,a,end,rise)
   if(obstruction)end.copy(obstruction.p)
   const ratio=end.distanceTo(a.nozzle)/Math.max(1,dist)

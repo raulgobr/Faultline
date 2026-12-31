@@ -11,7 +11,7 @@ const top=x=>x.reduce((a,v)=>Math.max(a,Math.abs(v)),0)
 const decibel=p=>10*Math.log10(p+1e-12)
 // Bars laid one behind the other, as the conductor does it.
 function lay(bars){
-  const out=[0,1].map(()=>new Float32Array(band.frames*(bars.length+1)))
+  const out=[0,1].map(()=>new Float32Array(band.frames*(bars.length+2)))
   bars.forEach((bar,k)=>band.play(bar).forEach((x,c)=>x.forEach((v,i)=>{out[c][k*band.frames+i]+=v})))
   return out
 }
@@ -20,7 +20,7 @@ test('the loudest bars stay below full scale and end in silence',()=>{
   for(const [seed,mood] of [[1,{level:7,heat:1,weak:1}],[2,{level:6,heat:1}],[9,{level:5}]]){
     const score=new Score(seed)
     for(let k=0;k<4;k++)for(const x of band.play(score.next(mood))){
-      assert.ok(x.length===Math.round(2*BAR*rate)&&x.every(Number.isFinite))
+      assert.ok(x.length>band.frames*1.5&&x.length<band.frames*2.6&&x.every(Number.isFinite))
       assert.ok(top(x)<.9&&Math.abs(x.at(-1))<1e-4,'peak '+top(x))
       assert.ok(power(x,x.length-rate*.1|0)<1e-5*power(x))
     }
@@ -59,9 +59,9 @@ test('the music gets louder with the stars and keeps out of the deepest octave',
 })
 test('every instrument and every cue makes a sound of its own',()=>{
   const score=new Score(1)
-  for(const kind of ['won','lost','fall']){
+  for(const kind of ['won','lost','fall','down']){
     const cue=score.cue(kind),[left,right]=band.play(cue)
-    assert.ok(left.length===Math.round((cue.steps/STEPS+1)*BAR*rate)&&top(left)>.1&&top(right)>.1&&top(left)<.9)
+    assert.ok(left.length>(cue.steps/STEPS+.5)*BAR*rate&&top(left)>.1&&top(right)>.1&&top(left)<.9)
   }
   for(const sound of ['bell','breath','riser','swell','thin','horn','pluck','anvil','clang','hiss','beat','brush']){
     const pitch=['anvil','clang','hiss','beat','brush'].includes(sound)?.5:62

@@ -1,5 +1,5 @@
 import {clamp} from './common.js'
-import {CENTRAL,NORTH,limitToLand,localGrid,northGrid} from './world.js'
+import {keepAshore} from './crowd-streets.js'
 import {TILE,tile,tileKey,cell} from './crowd-grid.js'
 import {SIDE_CLEARANCE} from './crowd-traffic.js'
 import {insertFallen,avoidFallen,blocksWalker,clearFallen,fallenDepth} from './crowd-routing.js'
@@ -199,7 +199,7 @@ const PINCHED=.27
 export function constrain(crowd,a){
   const p=a.p
   let wreck=null
-  limitToLand(p,localGrid(p.z)===northGrid?NORTH:CENTRAL,2)
+  keepAshore(p,2)
   if(crowd.looseObstacles&&!a.dead){
     const bin=crowd.bins.get(tile(p.x,p.z))
     if(bin)for(let i=bin.fixed;i<bin.movers;i++){

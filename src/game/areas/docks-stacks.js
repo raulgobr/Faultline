@@ -26,7 +26,6 @@ const lines=[
   {color:0x6a4231,share:4},{color:0x3d5c47,share:3},{color:0x9c7330,share:2},{color:0x4d6074,share:3},{color:0x6f6b63,share:2}
 ]
 const shares=lines.flatMap((a,i)=>Array(a.share).fill(i))
-export const lineNames=lines.filter(a=>a.name).map(a=>a.name)
 
 // Sun and salt take the strength out of a paint, on every box a little more or less.
 function faded(color,rng){

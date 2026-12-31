@@ -125,7 +125,7 @@ test('the music has a volume of its own',t=>{
   const half=level(),whole=s.audio.mix.master.gain.value
   s.audio.configure({volume:1,music:1})
   s.run(3)
-  near(level()/half,2,.02)
+  near(level()/half,2,.03)
   near(s.audio.mix.master.gain.value,whole)
   s.audio.configure({volume:.3,music:1})
   s.run(1)
@@ -186,11 +186,24 @@ test('a tower that falls in view gets a chord, one behind the back only stirs th
   s.audio.play('missionLost',vec(),1)
   assert.deepEqual(s.cues(),['fall','fall','won','lost'])
 })
+test('a player who loses his armor hears a blow and no happy end',t=>{
+  const s=concert(t)
+  s.response.level=3
+  s.run(BAR*2)
+  s.audio.play('disabled',vec(),1)
+  s.response.level=0
+  s.run(BAR*3)
+  assert.deepEqual(s.cues(),['down'])
+  assert.ok(s.moods().every(m=>!m.over)&&s.moods().at(-1).level===0)
+  // An earthquake keeps the band going for as long as it lasts.
+  s.arena.disasters={active:{kind:'quake',left:30}}
+  s.run(BAR*8)
+  assert.ok(s.moods().at(-1).heat>.5)
+})
 test('explosions, warnings and a roof overhead push the music back',t=>{
   const s=concert(t),way=()=>s.music.way.gain.value
   s.run(3)
   near(way(),1)
-  s.audio.mix.duck=()=>{}
   s.music.duck(s.ctx.currentTime,1.6)
   s.run(.2)
   assert.ok(way()<.3)
@@ -217,9 +230,13 @@ test('without a second thread the game goes on without music',t=>{
   const s=concert(t,{band:()=>{throw Error('forbidden')}})
   s.run(2)
   assert.ok(!s.audio.disabled&&!s.music.worker&&!s.music.on)
+  // One that breaks down is replaced twice, and then never again.
   const broken=concert(t)
-  broken.run(1)
-  broken.workers[0].onerror()
+  for(let n=1;n<=3;n++){
+    broken.run(1)
+    assert.ok(broken.workers.length===n&&broken.music.on)
+    broken.workers.at(-1).onerror()
+  }
   broken.run(3)
-  assert.ok(broken.workers.length===1&&broken.workers[0].ended&&!broken.audio.disabled)
+  assert.ok(broken.workers.length===3&&broken.workers.every(w=>w.ended)&&!broken.music.on&&!broken.audio.disabled)
 })

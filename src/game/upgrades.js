@@ -28,7 +28,7 @@ const TICK=1.5,SAVE=30    // seconds between two payments, and between two write
 
 // The space keeps a number and its unit on one line.
 const metres=(m,digits=1)=>+m.toFixed(digits)+'\u00a0m'
-const [,,,,GUN,KATANA,SAW,AXE]=TOOLS
+const [,,,,,KATANA,SAW,AXE]=TOOLS
 const ROUND=.0335         // heat of one round of the machine gun
 
 // What level 1, 2, 3... costs. The cheapest one is there after two or three minutes. All of
@@ -46,7 +46,7 @@ export const UPGRADES=[
   {id:'meteor',group:'Weapons',prices:DEAR,perk:'meteor',name:'Meteor size',icon:'meteor',values:[1.1,1.2,1.3],
     effect:k=>`The first rock blasts ${metres(17*k)}, the other five ${metres(13*k)}.`},
   {id:'barrel',group:'Weapons',prices:CHEAP,perk:'heat',name:'Barrel cooling',icon:'auto',values:[.85,.7,.6,.5],
-    effect:k=>`${Math.ceil(1/(ROUND*k))} rounds in one burst, ${(Math.ceil(1/(ROUND*k))*GUN.cooldown).toFixed(1)} seconds, before the gun overheats.`},
+    effect:k=>`${Math.ceil(1/(ROUND*k))} rounds in one burst before the gun overheats.`},
   {id:'shells',group:'Weapons',prices:FAIR,perk:'pellets',name:'Shotgun shells',icon:'shotgun',values:[11,13,15,18],
     effect:n=>`${n} heavy pellets in every shell.`},
   {id:'blades',group:'Weapons',prices:CHEAP,perk:'reach',name:'Blade reach',icon:'katana',values:[1.15,1.3,1.5],

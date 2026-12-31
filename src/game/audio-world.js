@@ -6,34 +6,41 @@ import {Giant} from './audio-giant.js'
 import {Mains} from './audio-mains.js'
 import {Wings,Apron} from './audio-wings.js'
 import {Ambience} from './audio-ambience.js'
+import {Fair} from './audio-fair.js'
 
-// Whole houses on fire. Every storey that burns adds to one deep roar, which
-// comes from where most of the heat is. Single flames are in audio-scape.js.
+// Whole houses and oil tanks on fire. All that burns adds to one deep roar,
+// which comes from where most of the heat is. Single flames are in
+// audio-scape.js.
+const BLAZE=['blaze','blaze draught','blaze crackle']
 export class Blazes{
-  constructor(){this.at={x:0,y:0,z:0};this.from={level:1,high:1,rate:1,pan:0,distance:0,cut:20000};this.reset()}
-  reset(){this.on=false}
+  constructor(){
+    this.at={x:0,y:0,z:0}
+    this.from={level:1,high:1,rate:1,pan:0,distance:0,cut:20000}
+    this.heat=0
+  }
+  // `bays` rooms burn around p. What is far away counts as little as it is heard.
+  add(eye,p,bays){
+    if(!p||!(bays>0))return
+    const {at}=this,near=bays*carry(Math.hypot(p.x-eye.x,p.y-eye.y,p.z-eye.z))**2
+    this.heat+=near
+    at.x+=p.x*near
+    at.y+=p.y*near
+    at.z+=p.z*near
+  }
   step(ear,loops,arena,t){
-    const fires=arena?.blaze?.fires
-    let heat=0,x=0,y=0,z=0
-    if(fires)for(const f of fires){
-      const p=f.eye??f.p,bays=finite(f.count,finite(f.size,8))
-      if(!p||!(bays>0))continue
-      const near=bays*carry(Math.hypot(p.x-ear.eye.x,p.y-ear.eye.y,p.z-ear.eye.z))**2
-      heat+=near;x+=p.x*near;y+=p.y*near;z+=p.z*near
-    }
-    if(!(heat>0)){
-      if(this.on)for(const name of ['blaze','blaze draught','blaze crackle'])if(loops.live.has(name))loops.set(name,{level:0,smooth:.6})
-      this.on=false
-      return
-    }
-    this.on=true
-    const {at,from}=this
-    at.x=x/heat;at.y=y/heat;at.z=z/heat
+    const {at,from}=this,houses=arena?.blaze?.fires,tanks=arena?.refinery?.alight
+    this.heat=at.x=at.y=at.z=0
+    if(houses)for(const fire of houses)this.add(ear.eye,fire.eye,finite(fire.count))
+    if(tanks)for(const tank of tanks)this.add(ear.eye,tank.fire,finite(tank.r)*4)
+    const {heat}=this
+    if(!heat)return loops.hush(BLAZE,.6)
+    at.x/=heat
+    at.y/=heat
+    at.z/=heat
     afar(ear,at,8,from)
     // The sum above has lost its share to the distance already.
-    const {high}=from,force=limit((heat/26)**.5,0,1.25)
+    const {high}=from,force=limit((heat/26)**.5,0,1.25),lick=.86+.14*Math.sin(t*3.1+2*Math.sin(t*1.3))
     from.level=ear.home&&from.cut<1000?.6:1
-    const lick=.86+.14*Math.sin(t*3.1+2*Math.sin(t*1.3))
     loops.set('blaze',{texture:'roar',hz:125,q:.14,level:.95*force*lick,pitch:.92-.16*force,smooth:.3,from,solid:true,send:.12})
     loops.set('blaze draught',{texture:'air',hz:430,q:.5,level:.3*force*high*lick,smooth:.3,from})
     loops.set('blaze crackle',{texture:'crackle',hz:1500,q:.3,level:.95*force*high,smooth:.2,from})
@@ -46,7 +53,7 @@ export class Blazes{
 export class World{
   constructor(){
     Object.assign(this,{weather:new Weather(),havoc:new Havoc(),railway:new Railway(),giant:new Giant(),mains:new Mains(),
-      wings:new Wings(),apron:new Apron(),blazes:new Blazes(),ambience:new Ambience()})
+      wings:new Wings(),apron:new Apron(),blazes:new Blazes(),ambience:new Ambience(),fair:new Fair()})
   }
   reset(){for(const part of Object.values(this))part.reset?.()}
   // `loud` is the level of the event at one metre.
@@ -63,9 +70,10 @@ export class World{
   }
   ground(ear,loops,arena,player,t){
     this.havoc.step(ear,loops,arena,player,t)
-    this.railway.step(ear,loops,arena,player,t)
+    this.railway.step(ear,loops,arena,t)
     this.giant.step(ear,loops,arena,t)
     this.mains.step(ear,loops,arena,t)
     this.apron.step(ear,loops,arena,player)
+    this.fair.step(ear,loops,arena,t)
   }
 }
