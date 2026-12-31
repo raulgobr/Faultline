@@ -163,7 +163,7 @@ void clothSurface(inout Surface s,vec3 paint,float px,bool legs){
   float bent=smoothstep(.05,.5,bending);
   vec4 crease=grain3(vec3(local.x*11.,local.y*31.+local.x*13.,local.z*11.)+who);
   vec4 drape=grain3(vec3(local.x*21.+local.y*4.,local.y*5.5,local.z*21.)-who);
-  relief(s,crease.yzw*vec3(.05,.15,.05)*(.25+bent)+drape.yzw*vec3(.09,.03,.09));
+  relief(s,crease.yzw*vec3(.08,.24,.08)*(.3+bent)+drape.yzw*vec3(.15,.05,.15));
   s.ao*=1.-.26*(.3+bent)*smoothstep(.5,.2,crease.x)-.14*smoothstep(.45,.15,drape.x);
   float thread=resolved(.0028,px);
   if(legs&&dye.b>dye.r*1.75&&dye.b<.3&&dye.b>.03){
@@ -191,6 +191,28 @@ void leatherSurface(inout Surface s,vec3 paint,float px){
   s.rough=mix(sport?.68:.4,.85,sole);
   s.f0=.04;
 }
+// How far this place is from the middle of a strap, in metres. o counts from
+// between the hip joints. A backpack has two, down the chest and back under
+// the arms. A satchel hangs from the right shoulder across to the left hip.
+float strapAt(vec3 o){
+  if(strap<0.)return abs(dot(o.xy-vec2(.16,.02),vec2(.875,.484)));
+  float x=abs(o.x),around=mix(atan(x,o.z)*.153,x,smoothstep(.26,.36,o.y));
+  return abs(length(min(vec2(around-.195,o.y-.2),vec2(0.)))-.09);
+}
+void strapSurface(inout Surface s,float px){
+  if(strap==0.||worn.w<.5||worn.y>.6)return;
+  // Padded on the shoulder, webbing further down.
+  float d=strapAt(worn.xyz),wide=strap<0.?.018:mix(.011,.024,smoothstep(.12,.26,worn.y));
+  if(d>wide+.02)return;
+  float on=(1.-smoothstep(wide-.5*px,wide+.5*px,d))*smoothstep(.5,.6,worn.w),seam=abs(d-wide+.0045);
+  // It lies on the cloth: rounded at the edge, with a little shade beside it.
+  vec2 e=vec2(.002,0.);
+  vec3 out_=(vec3(strapAt(worn.xyz+e.xyy),strapAt(worn.xyz+e.yxy),strapAt(worn.xyz+e.yyx))-d)/e.x;
+  relief(s,-out_*1.3*on*smoothstep(wide-.006,wide,d)*resolved(.012,px));
+  s.ao*=1.-.5*(1.-on)*smoothstep(wide+.016,wide,d);
+  s.albedo=mix(s.albedo,max(toLinear(webbing),vec3(.012))*(1.+.7*smoothstep(.0012,.0005,seam)*resolved(.003,px)),on);
+  s.rough=mix(s.rough,.72,on);
+}
 // Up to three wounds. A stain soaks through the cloth from the middle, runs
 // down a little, shines while it is wet and turns brown in a minute or two.
 void bleed(inout Surface s){
@@ -201,12 +223,14 @@ void bleed(inout Surface s){
     vec4 spot=texelFetch(bonesNow,ivec2(34+i,row),0);
     if(spot.w<=0.||share[i]<.02)continue;
     vec3 d=local-spot.xyz;
-    float grown_=1.-.68*exp(-age[i]*.16),run=d.y<0.?1./(1.+.9*grown_):1.;
+    // Some threads let it run down further than others.
+    float grown_=1.-.68*exp(-age[i]*.16),thread=smoothstep(.42,.8,grain3(vec3(local.x*88.,local.y*5.,local.z*88.)+seed).x);
+    float run=d.y<0.?1./(1.+grown_*(.5+2.2*thread)):1.;
     float far=length(d*vec3(1.,run,1.))/(spot.w*grown_*(.72+.42*fray.x+.16*fine));
     float soaked=(1.-smoothstep(.74,1.,far))*smoothstep(.02,.3,share[i]),deep=1.-smoothstep(.1,.42,far);
     float dry=smoothstep(12.,95.,age[i]);
-    vec3 blood=mix(vec3(.13,.0035,.003),vec3(.032,.008,.006),dry)*(1.-.55*deep);
-    s.albedo=mix(s.albedo,s.albedo*vec3(.2,.02,.02)+blood,soaked*(.82+.16*deep));
+    vec3 blood=mix(vec3(.072,.0022,.002),vec3(.022,.0062,.0045),dry)*(1.-.6*deep);
+    s.albedo=mix(s.albedo,s.albedo*vec3(.16,.012,.012)+blood,soaked*(.86+.13*deep));
     s.rough=mix(s.rough,mix(.2+.16*fine,.72,dry),soaked*(.55+.45*deep));
     s.f0=mix(s.f0,.045,soaked);
   }
@@ -225,6 +249,7 @@ void bodySurface(inout Surface s){
     s.rough=finish==6.?.09:finish==7.?.62:.75;
     if(finish!=6.)relief(s,grain3(local*vec3(150.,130.,150.)).yzw*.04*resolved(.007,px));
   }
+  strapSurface(s,px);
   bleed(s);
   if(finish==6.)return;
   // Rain darkens cloth. Powder settles on shoulders and in folds, and what a

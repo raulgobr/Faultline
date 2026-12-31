@@ -7,17 +7,18 @@ export {strideLength,grounded} from './crowd-gait.js'
 // How bodies get going, turn and stop, on the simulation clock, and the pose
 // in between two decisions for the display. Legs can only push so hard: in
 // m/s², and rad/s and rad/s² for turning round.
-const CALM={push:4.4,brake:4.4,turn:2.7,twist:20},FEAR={push:13,brake:6,turn:5.8,twist:55},LEAP={push:30,brake:30,turn:5.8,twist:55}
+const CALM={push:4.4,brake:4.4,turn:2.7,twist:20},FEAR={push:13,brake:8,turn:5.8,twist:55}
+const DRILLED={push:13,brake:10,turn:6.5,twist:60},LEAP={push:30,brake:30,turn:5.8,twist:55}
 // How fast the body leans into it, and how fast the head goes round.
 const LEAN=50,ROUSE=4.5
-const vigour=a=>a.dodge?LEAP:a.panic>0||a.role!=='civilian'?FEAR:CALM
+const vigour=a=>a.dodge?LEAP:a.role!=='civilian'?DRILLED:a.panic>0?FEAR:CALM
 export function propel(a,wish,dt){
   // Whoever comes out of a door may be moved again within the same instant.
   if(!(dt>0))return
   const {v}=a,limit=vigour(a),k=1-Math.exp(-dt*9),off=Math.abs(a.turn)
   // Whoever has to turn round slows down first, and sets off once they face
   // the new way. Nobody walks backwards into it.
-  const ready=off>.6&&limit!==LEAP?Math.max(limit===FEAR?.45:.2,1.3-.5*off):1
+  const ready=off>.6&&limit!==LEAP?Math.max(limit===CALM?.2:.45,1.3-.5*off):1
   let x=wish.x*ready-v.x,z=wish.z*ready-v.z
   const d=Math.sqrt(x*x+z*z)*k,most=limit.push*dt,share=d>most?k*most/d:k
   x*=share

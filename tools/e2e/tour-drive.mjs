@@ -105,3 +105,60 @@ export async function hijack(stage){
   stage.note(now?'armour '+Math.round(now.hp)+' of '+Math.round(now.maxHp):'it was lost')
   if(now)await leave(stage)
 }
+
+// --- car ------------------------------------------------------------------------------
+// The nearest sound car that stands or crawls, with a free line to it.
+const standingCar=()=>{
+  const {arena,player:{eye}}=__tour.run()
+  let best=null
+  for(const c of arena.cars){
+    if(c.wrecked||!c.body||c.kind==='tanker'||c.damage>.1||Math.abs(Number(c.velocity)||0)>1.5)continue
+    const d=c.p.distanceTo(eye)
+    if(d<60&&(!best||d<best.d)&&__tour.clear([eye.x,eye.y,eye.z],[c.p.x,c.p.y+.2,c.p.z],3))best={...__tour.thing(c),d}
+  }
+  return best
+}
+// Something solid ahead that does not give way, with a run-up to it.
+const wallAhead=()=>{
+  const {arena,player}=__tour.run(),{obj}=player.craft,[fx,fz]=__tour.forward(obj),from=player.eye.clone().set(obj.p.x,obj.p.y+.3,obj.p.z)
+  let best=null
+  for(let i=-12;i<=12;i++){
+    const a=Math.atan2(fx,fz)+i*Math.PI/12,dir=player.eye.clone().set(Math.sin(a),0,Math.cos(a))
+    const hit=arena.physics.ray(from,dir,60,obj,false)
+    if(!hit||hit.dist<12||hit.obj?.kind!=='tower')continue
+    const worth=Math.abs(hit.dist-26)+Math.abs(i)*7
+    if(!best||worth<best.worth)best={worth,dist:hit.dist,p:[hit.p.x+dir.x*6,hit.p.y,hit.p.z+dir.z*6]}
+  }
+  return best
+}
+export async function car(stage){
+  const {hands}=stage
+  stage.need(await stage.ask(drivable),'nothing can be driven yet')
+  await hands.jumpTo(8,57)
+  await stage.wait(1.3)
+  const craft=await getIn(stage,standingCar)
+  stage.need(craft,'Z next to a car did nothing')
+  stage.check(craft.kind!=='tank','got into a '+craft.name+' with Z')
+  await stage.shoot('in')
+  const wheel=new Wheel(stage),metres=await wheel.wander(80,{seconds:16,half:1.2})
+  stage.check(metres>=60&&wheel.fastest>8,'drove '+metres+' m at up to '+Math.round(wheel.fastest*3.6)+' km/h')
+  await stage.shoot('driving')
+  const before=await stage.state()
+  if(!stage.check(before.craft,'still at the wheel'))return
+  // Into a wall, on purpose.
+  let hit=null
+  const tries=[]
+  for(let round=0;round<4&&!hit;round++){
+    const wall=await stage.ask(wallAhead)
+    if(!wall){tries.push('no wall');await wheel.wander(20,{seconds:4,half:1.2});continue}
+    const how=await wheel.to(wall.p,{near:3,seconds:7,stop:c=>c.hp<before.craft.hp*.985})
+    const {craft:now}=await stage.state()
+    tries.push(Math.round(wall.dist)+' m: '+how)
+    if(!now||now.hp<before.craft.hp*.985)hit={now}
+  }
+  if(stage.check(hit,'a crash against a wall leaves dents',tries.join(', '))){
+    await stage.shoot('crash')
+    stage.note(hit.now?'car at '+Math.round(100*hit.now.hp/hit.now.maxHp)+' %':'car lost')
+  }
+  if((await stage.state()).craft)await leave(stage)
+}

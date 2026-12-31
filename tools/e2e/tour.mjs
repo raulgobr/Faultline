@@ -4,7 +4,8 @@
 // SKIP means that the build does not have the feature yet.
 //   node tools/e2e/tour.mjs Faultline.html --browser=firefox
 //   node tools/e2e/tour.mjs Faultline.html --only=tank,boat --out=/tmp/tour
-// Without --only, three groups play at the same time in two browsers.
+// Without --only, three groups play at the same time in two browsers. --strict is
+// for the finished version: then SKIP counts as FAIL.
 // Exit code: 0 nothing failed, 1 something failed, 2 could not run.
 import {spawn} from 'node:child_process'
 import {accessSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
@@ -17,12 +18,13 @@ import {openFirefox} from './firefox.mjs'
 import {crowded,phaseStats,table} from './report.mjs'
 import {chapters,groups} from './tour-plan.mjs'
 import {readTourOptions,tourUsage} from './tour-options.mjs'
+import {slack} from './tour-slack.mjs'
 import {Skip,Stage} from './tour-stage.mjs'
 import {pause,within} from './wait.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url))
 const openers={firefox:openFirefox,chrome:openChrome}
-const longest=60 // seconds a chapter may take, without opening the browser
+const longest=60 // seconds a chapter may take on a free machine, without opening the browser
 const together=2 // browsers at a time
 // Each script is a call of its own. Without the semicolon they would be one.
 const probe=()=>['tour-probe.js','probe.js'].map(name=>readFileSync(join(here,name),'utf8')).join(';\n')
@@ -37,23 +39,24 @@ async function play(names,options){
   try{
     for(const name of names){
       if(!driver?.alive()){await driver?.close();driver=await open()}
-      const result=await chapter(driver,name,{out,url})
+      const result=await chapter(driver,name,{out,url,strict:options.strict})
       results.push(result)
       console.log(line(result))
     }
   }finally{await driver?.close()}
   return {browser:driver?.version,renderer:driver?.renderer,results}
 }
-async function chapter(driver,name,{out,url}){
+async function chapter(driver,name,{out,url,strict}){
   const stage=new Stage(driver,{name,out}),from=Date.now(),busy=[loadavg()[0]],seen=driver.issues.length
+  const limit=Math.round(longest*slack())
   let verdict='PASS',reason=''
   try{
     await within((async()=>{
       await stage.fresh(url)
       await chapters[name](stage)
-    })(),longest*1000,'The chapter took longer than '+longest+' s')
+    })(),limit*1000,'The chapter took longer than '+limit+' s')
   }catch(error){
-    verdict=error instanceof Skip?'SKIP':'FAIL'
+    verdict=error instanceof Skip&&!strict?'SKIP':'FAIL'
     reason=oneLine(error.message)
   }
   await stage.driver.release()
@@ -88,7 +91,7 @@ const line=r=>'  '+r.verdict+'  '+r.name.padEnd(10)+String(r.seconds).padStart(3
 
 function spawnGroup(names,options,index){
   const args=[fileURLToPath(import.meta.url),options.file,'--browser='+options.browser,'--only='+names.join(),
-    '--out='+options.out,'--w='+options.width,'--h='+options.height,'--part='+index]
+    '--out='+options.out,'--w='+options.width,'--h='+options.height,'--part='+index,...(options.strict?['--strict']:[])]
   const child=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe']})
   for(const stream of [child.stdout,child.stderr])
     createInterface({input:stream}).on('line',text=>{if(/^ {2}(PASS|FAIL|SKIP)/.test(text)||stream===child.stderr)console.log(text)})

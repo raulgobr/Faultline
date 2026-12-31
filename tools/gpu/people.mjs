@@ -2,7 +2,7 @@
 // and a fixed cast is posed on it, so two builds can be compared directly.
 // The camera stands at the south end. Everyone is lit from behind the lens.
 const south=100
-const clear=`(async()=>{
+export const clear=`(async()=>{
   const {nozzle}=await import('/src/game/crowd-crews.js')
   const {arena}=run,{crowd}=arena,mid=vec(0,0,72)
   const away=o=>!o.vehicle||o.p.distanceTo(mid)>62

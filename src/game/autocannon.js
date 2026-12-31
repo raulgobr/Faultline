@@ -142,7 +142,8 @@ export function advanceRound(arena,shot,dt){
   }
   if(hit){
     markStrike(arena,hit.p,hit.obj)
-    strike(arena,hit,dir)
+    // The shell of a deck gun does the work of two rounds.
+    for(let i=shot.heft??1;i>0;i--)strike(arena,hit,dir)
     return false
   }
   shot.p.addScaledVector(shot.v,dt)

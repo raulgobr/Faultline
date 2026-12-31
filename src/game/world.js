@@ -6,12 +6,15 @@ export const NORTH={left:-124,right:236,top:-740,bottom:-462}
 export const WEST_PAD={left:-476,right:-462,top:34,bottom:78}
 export const EAST_PAD={left:462,right:476,top:-78,bottom:-34}
 export const WORLD={left:WEST_PAD.left,right:EAST_PAD.right,top:NORTH.top,bottom:EDGE}
+// The player and the boats may also go out on the water south of the island, up
+// to the piers of the far shore.
+export const HARBOR={...WORLD,bottom:332}
 export const northGrid={left:-2,right:4,top:-13,bottom:-9}
 export const mainGrid={left:-4,right:4,top:-4,bottom:4}
 
 const within=(b,x,z,m)=>x>=b.left+m&&x<=b.right-m&&z>=b.top+m&&z<=b.bottom-m
 export const onNorthbank=(x,z,margin=0)=>within(NORTH,x,z,margin)
-export const inWorld=(x,z,margin=0)=>within(WORLD,x,z,margin)
+export const inWorld=(x,z,margin=0)=>within(HARBOR,x,z,margin)
 export function landAt(x,z,margin=0){
   if(within(CENTRAL,x,z,margin))return CENTRAL
   if(within(NORTH,x,z,margin))return NORTH

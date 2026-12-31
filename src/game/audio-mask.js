@@ -1,5 +1,5 @@
-import {limit,finite,random} from './audio-space.js'
-import {MID,rand,white,pole,ring,burst,wander,drive,finish} from './audio-paint.js'
+import {TAU,limit,finite,random} from './audio-space.js'
+import {MID,rand,ring,burst,hiss,wander,drive,finish} from './audio-paint.js'
 import {gasp} from './audio-people.js'
 
 // The breathing mask: rubber, straps and valves when it goes on or off, and
@@ -63,31 +63,23 @@ export const gear={
   }},
   // Air is drawn through a canister of felt and coal: an even hiss, coloured by
   // the hollow of the mask. The valve ticks as it opens.
-  inhale:{count:3,seconds:1.35,rate:MID,late:true,paint(out,rate){
-    const swirl=wander(17,rate),k=pole(3100,rate),low=pole(520,rate),k2=pole(1150,rate),low2=pole(560,rate)
-    let a=0,b=0,c=0,d=0
-    for(let i=0;i<out.length;i++){
-      const u=i/out.length,x=white(),flow=Math.min(1,u/.2)*Math.min(1,(1-u)/.28)
-      a+=(x-a)*k;b+=(a-b)*low
-      c+=(x-c)*k2;d+=(c-d)*low2
-      out[i]=((a-b)*.55+(c-d)*1.5*(.8+.2*u))*flow*flow*(3-2*flow)*(1+.12*swirl(1))
+  inhale:{count:2,seconds:1.35,rate:MID,late:true,paint(out,rate){
+    const swirl=wander(17,rate),draw=u=>{
+      const flow=Math.min(1,u/.2)*Math.min(1,(1-u)/.28)
+      return flow*flow*(3-2*flow)*(1+.12*swirl(32))
     }
+    hiss(out,0,out.length,rate,520,3100,.55,draw)
+    hiss(out,0,out.length,rate,560,1150,1.5,u=>draw(u)*(.8+.2*u))
     valve(out,rate,.03,.1)
     finish(out,rate,.95,.04)
   }},
   // It leaves through a flap at the chin: darker, stronger at the start, with
   // the flap fluttering in the stream.
-  exhale:{count:3,seconds:1.5,rate:MID,late:true,paint(out,rate){
-    const flap=rand(27,36),swirl=wander(12,rate),k=pole(900,rate),low=pole(210,rate),k2=pole(2300,rate),low2=pole(1300,rate)
-    let a=0,b=0,c=0,d=0,phase=0
-    for(let i=0;i<out.length;i++){
-      const u=i/out.length,x=white(),flow=Math.min(1,u/.07)*(1-u)**1.7
-      phase+=flap*(1-.35*u)/rate
-      const flutter=1-.38*Math.exp(-u*4)*(.5+.5*Math.cos(phase*2*Math.PI))
-      a+=(x-a)*k;b+=(a-b)*low
-      c+=(x-c)*k2;d+=(c-d)*low2
-      out[i]=((a-b)*1.5+(c-d)*.35)*flow*flutter*(1+.15*swirl(1))
-    }
+  exhale:{count:2,seconds:1.5,rate:MID,late:true,paint(out,rate){
+    const flap=rand(27,36)*1.5,swirl=wander(12,rate),press=u=>
+      Math.min(1,u/.07)*(1-u)**1.7*(1-.38*Math.exp(-u*4)*(.5+.5*Math.cos(TAU*flap*u*(1-.17*u))))*(1+.15*swirl(32))
+    hiss(out,0,out.length,rate,210,900,1.5,press)
+    hiss(out,0,out.length,rate,1300,2300,.35,press)
     valve(out,rate,.01,.07)
     finish(out,rate,.95,.04)
   }}
@@ -102,7 +94,7 @@ export const breathing={
 }
 
 // Seconds after which the ear has got used to it, and the share that is left.
-const NOTICED=7,SETTLED=15,LEFT=.3
+const NOTICED=7,SETTLED=15,LEFT=.2
 // Metres a second on foot from which somebody runs.
 const RUN=9
 const ease=(from,to,dt,time)=>to+(from-to)*Math.exp(-dt/time)
@@ -115,7 +107,11 @@ export class Breath{
     this.time=this.due=null
     this.out=false
   }
-  startle(power=1){this.fright=Math.min(1,this.fright+.35+.4*finite(power,1))}
+  // A hit takes the breath away: the next one comes at once.
+  startle(power,t){
+    this.fright=Math.min(1,this.fright+.35+.4*power)
+    if(this.due!==null&&t>this.due-3)this.due=Math.min(this.due,t+.3)
+  }
   // Returns whether the mask is on.
   step(ear,player,t){
     const dt=limit(t-(this.time??t),0,.25)

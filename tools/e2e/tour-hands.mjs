@@ -2,6 +2,7 @@
 // knows exactly where the player stands and looks, so it can hit a person at
 // ten metres, follow a staircase and keep a tank on the road.
 import {Pilot,heading} from './pilot.mjs'
+import {clockIn,slack} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
@@ -56,7 +57,7 @@ export class Hands extends Pilot{
   }
   // Like `until`, for the state of the city.
   async reach(test,ms,message){
-    const end=Date.now()+ms
+    const end=clockIn(ms/1000)
     for(;;){
       const state=await this.state()
       if(state&&test(state))return state
@@ -69,7 +70,7 @@ export class Hands extends Pilot{
   // The goal may move: then it is a question that is asked again and again. `keys`
   // stay down. Ends near the goal, or says how far it got.
   async walkTo(goal,{near=.7,keys=['KeyW'],seconds=12,pitch=0,stop}={}){
-    const ask=typeof goal==='function'?goal:()=>goal,end=Date.now()+seconds*1000
+    const ask=typeof goal==='function'?goal:()=>goal,end=clockIn(seconds)
     let best=Infinity,movedAt=Date.now(),state=await this.state(),arrived=false,at=await ask()
     const way=()=>heading({x:state.eye[0],y:0,z:state.eye[2]},[at[0],0,at[2]]).yaw
     if(at&&flat(state.eye,at)>near)await this.face(way(),pitch,90)
@@ -80,12 +81,36 @@ export class Hands extends Pilot{
         const left=flat(state.eye,at)
         if(left<=near||stop?.(state)){arrived=true;break}
         if(left<best-.15){best=left;movedAt=Date.now()}
-        else if(Date.now()-movedAt>patience)break
+        else if(Date.now()-movedAt>patience*slack())break
         await this.lean(way()-state.yaw,pitch-state.pitch)
         if(typeof goal==='function')at=await ask()
       }
     }finally{for(const code of keys)await this.driver.keyUp(code)}
     return {state,arrived,left:at?flat(state.eye,at):null}
+  }
+  // Fly to a point in the air or beside something at sea, which may move. W only
+  // carries the player along the ground, so Space and C correct the height.
+  async flyTo(goal,{near=3,seconds=12,fast=60,stop}={}){
+    const ask=typeof goal==='function'?goal:()=>goal,end=clockIn(seconds),down=new Set()
+    const keys=async(...wanted)=>{
+      for(const code of [...down])if(!wanted.includes(code)){down.delete(code);await this.driver.keyUp(code)}
+      for(const code of wanted)if(!down.has(code)){down.add(code);await this.driver.keyDown(code)}
+    }
+    let state=await this.state(),at=await ask()
+    if(!state.flying)await this.press('KeyF')
+    try{
+      while(at&&Date.now()<end){
+        state=await this.state()
+        const left=flat(state.eye,at),rise=at[1]-state.eye[1]
+        if(left<=near&&Math.abs(rise)<1.2||stop?.(state))return {state,arrived:true,left}
+        const {yaw}=heading({x:state.eye[0],y:0,z:state.eye[2]},[at[0],0,at[2]]),off=wrap(yaw-state.yaw)
+        const ahead=left>near&&(left<8?Math.abs(off)<.3:Math.abs(off)<.9)
+        await keys(...(ahead?['KeyW']:[]),...(ahead&&left>fast?['ShiftLeft']:[]),...(Math.abs(rise)>.9?[rise>0?'Space':'KeyC']:[]))
+        await this.lean(off,-.1-state.pitch,1)
+        at=await ask()
+      }
+    }finally{await keys()}
+    return {state,arrived:false,left:at?flat(state.eye,at):null}
   }
   async walk(points,options){
     let step
@@ -95,12 +120,13 @@ export class Hands extends Pilot{
     }
     return {...step,index:points.length}
   }
-  // One small correction of the view while the keys stay down.
+  // One small correction of the view while the keys stay down. The next look at
+  // the state must see it, or slow frames would correct the same error twice.
   async lean(yaw,pitch,most=.5){
     const limit=v=>Math.max(-most,Math.min(most,v))
     const dx=Math.round(-limit(wrap(yaw))/.00208),dy=Math.round(-limit(pitch)/.00208)
     if(dx||dy)await this.driver.nudge(Math.max(-230,Math.min(230,dx)),Math.max(-200,Math.min(200,dy)))
-    await pause(30)
+    await this.frame(1)
   }
 
   // Travel by the map: open it, click on the spot, choose the height, confirm.
@@ -125,6 +151,13 @@ export class Hands extends Pilot{
       if(flat(state.eye,[x,0,z])<8)return state
     }
     return state
+  }
+  // Travel to a bridge with the button that the map has for it.
+  async jumpToBridge(k,kind='air'){
+    await this.openMap()
+    await this.click('[data-map-bridge="'+k+'"]')
+    await this.reappear(kind)
+    return this.state()
   }
   async reappear(kind){
     await this.click('[data-landing="'+kind+'"]')

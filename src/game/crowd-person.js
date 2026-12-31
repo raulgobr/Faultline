@@ -4,10 +4,11 @@ import {MOOD} from './crowd-mood.js'
 export const UNIFORMED={engine:true,patrol:true,apc:true,truck:true,ambulance:true}
 // Roles that carry a gun and use it.
 export const ARMED={patrol:true,apc:true,truck:true}
-export const crewHeight=a=>(a.style?.size||1)*1.02-Math.min(.28,a.recover||0)
+export const crewHeight=a=>(a.style?.size||1)*(1.02-.36*(a.crouch||0)*(1-(a.prone||0))-.78*(a.prone||0))-Math.min(.28,a.recover||0)
+// Soldiers fight on after their truck has gone.
 export function hostileCrew(a,response){
-  return !a.dead&&ARMED[a.role]&&response?.level>0&&a.unit?.hp>0&&
-    response.units.includes(a.unit)
+  return !a.dead&&ARMED[a.role]&&response?.level>0&&(!!a.soldier||a.unit?.hp>0&&
+    response.units.includes(a.unit))
 }
 
 const UNSET=1<<29
@@ -133,9 +134,18 @@ export class Person{
     this.think=0
     this.patience=0
     this.searched=0
+    // Soldiers: orders and post (see soldiers.js), and from 0 to 1 how far they
+    // are down on one knee or on the belly. Leaning goes from -1 to 1.
+    this.soldier=null
+    this.crouch=0
+    this.prone=0
+    this.lean=0
     // A fall.
     this.fallPose=null
     this.impactBody=null
+    // Joints on their way down or on the ground, and blood on the clothes.
+    this.ragdoll=null
+    this.wounds=null
     this.fallDir=null
     this.deathAge=0
     this.deathGroundAge=0
