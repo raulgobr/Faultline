@@ -122,7 +122,7 @@ export function evacuate(crowd,a,dt,wish){
   if(crowd.nearFire(p))avoidFire(crowd,a,wish)
   else if(a.heatSight)a.heatSight=null
   wish.clampLength(0,a.act&&a.wait>0&&!a.crossing?SHUFFLE:speed*1.14)
-  if(crowd.yielding)yieldToPlayer(crowd,crowd.path,a,wish)
+  if(crowd.yielding&&yieldToPlayer(crowd,crowd.path,a,wish))a.dodge=true
 }
 
 export function safeArrival(crowd,a){

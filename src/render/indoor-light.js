@@ -9,7 +9,8 @@ import {LAMPS,STOREYS,roomLight,lampHarm,lampPower,glazing} from '../game/room-l
 //
 // The table is a float texture of WIDTH texels a row. Row 0 holds two texels
 // for every storey, each other row one room.
-const ROOMS=33,WIDTH=16+2*LAMPS
+const ROOMS=33
+export const WIDTH=16+2*LAMPS
 
 export const indoorGLSL=`
 uniform sampler2D indoorMap;

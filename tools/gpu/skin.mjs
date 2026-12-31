@@ -27,7 +27,7 @@ const setup=`(async()=>{
       a.v.copy(a.face).multiplyScalar(speed)
       a.threat.copy(p).addScaledVector(ahead,12).setY(9)
       if(state==='cower')a.figure=Object.assign(a.figure||{},{lod:-1,brace:1,look:0,yaw:0,lift:0})
-      if(state==='aim'){a.aiming=true;a.aim.copy(a.face).add(vec(0,.06,0)).normalize();nozzle(a)}
+      if(state==='aim'){a.aiming=true;a.figure=Object.assign(a.figure||{},{lod:-1,brace:0,look:0,yaw:0,lift:0,raise:1});a.aim.copy(a.face).add(vec(0,.06,0)).normalize();nozzle(a)}
       if(state==='fallen')Object.assign(a,{dead:true,deathAge:rest.deathAge??3,deathGroundAge:2.4,fallDir:a.face.clone().multiplyScalar(rest.back?-1:1),coverage:1})
       return a
     })
@@ -53,10 +53,16 @@ export const skin=[
     stage(place,line(4,3,2.4,'run')),shot('run',place,2.4),
     stage(place,[[-.75,1.15,12,'stand',0,{seed:2}],[-.25,1.15,-28,'stand',0,{seed:9}],[.25,1.15,50,'stand',0,{seed:17}],[.75,1.15,-8,'stand',0,{seed:33}]]),
     shot('faces',place,1.15,{height:1.62,aim:1.52}),
+    stage(place,[[-1.2,2,70,'stand',0,{seed:5,seated:1}],[-.3,2,-15,'stand',0,{seed:12,seated:1}],[.6,2,30,'stand',0,{seed:21,seated:1}],[1.5,2,-100,'stand',0,{seed:33,seated:1}]]),
+    shot('sit',place,2,{height:1.25,aim:.75}),
     stage(place,line(7,8,6,'walk')),shot('walk6',place,6),
     stage(place,line(12,16,25,'walk')),shot('walk25',place,25,{fov:22}),
     stage(place,[[-2.4,3,20,'aim',0,{role:'patrol'}],[-1.2,3,-34,'aim',0,{role:'apc'}],[0,3,62,'aim',0,{role:'truck'}],[1.2,3,10,'stand',0,{role:'engine'}],[2.4,3,-20,'stand',0,{role:'ambulance'}]]),
     shot('crews',place,3.2,{fov:64}),
+    stage(place,[[-1.5,2.1,-78,'aim',0,{role:'apc'}],[-.5,2.1,-20,'aim',0,{role:'truck'}],[.6,2.1,30,'stand',0,{role:'apc',seed:3}],[1.6,2.1,-50,'run',.3,{role:'truck'}]]),
+    shot('rifles',place,2.2,{fov:62,aim:1.15}),
+    stage(place,[[-1.4,2,-80,'aim',0,{role:'patrol',seed:1}],[-.4,2,-25,'aim',0,{role:'patrol',seed:4}],[.6,2,-30,'aim',0,{role:'engine'}],[1.5,2,20,'walk',.2,{role:'patrol',seed:9}]]),
+    shot('police',place,2.2,{fov:62,aim:1.15}),
     stage(place,[[-1.5,2.4,80,'fallen',0,{seed:4}],[.2,3,100,'fallen',0,{seed:11,back:true}],[1.7,2.5,-60,'fallen',0,{seed:23,back:true}],[-.4,4.3,200,'fallen',0,{seed:30,deathAge:.3}]]),
     {eval:'run.hurt()'},shot('fallen',place,2.7,{height:1.7,aim:.2}),
     stage(place,line(4,2.8,2.2,'stand')),{eval:'run.hurt()'},shot('wounds',place,2.2,{height:1.5,aim:1.05})

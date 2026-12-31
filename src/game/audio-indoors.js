@@ -1,5 +1,5 @@
-import {TAU,limit,finite,random} from './audio-space.js'
-import {MID,rand,white,pole,ring,burst,shock,wander,finish} from './audio-paint.js'
+import {limit,finite,random} from './audio-space.js'
+import {LOW,MID,rand,white,pole,ring,burst,hiss,hum,shock,wander,finish} from './audio-paint.js'
 import {floorPlan} from './floor-plan.js'
 
 // Inside a building: the sound of the rooms, steps on stone, carpet and
@@ -19,13 +19,7 @@ export const interiors={
     }
     foot(0,1,rand(980,1350))
     foot(rand(.055,.085),rand(.3,.5),rand(1300,1750))
-    const from=step(.03,rate),k=pole(5200,rate),low=pole(1900,rate)
-    let a=0,b=0
-    for(let i=from;i<out.length;i++){
-      const t=(i-from)/rate
-      a+=(white()-a)*k;b+=(a-b)*low
-      out[i]+=(a-b)*.16*Math.exp(-(((t-.04)/.028)**2))
-    }
+    hiss(out,step(.03,rate),step(.12,rate),rate,1900,5200,.16,u=>Math.exp(-(((u-.33)/.23)**2)))
     finish(out,rate)
   }},
   // Carpet takes the click. What is left is weight and brushing.
@@ -33,41 +27,26 @@ export const interiors={
     ring(out,0,rate,rand(74,92),.02,.8)
     burst(out,0,rate,300,.016,.9)
     burst(out,step(rand(.06,.09),rate),rate,360,.014,.4)
-    const k=pole(1700,rate),low=pole(420,rate)
-    let a=0,b=0
-    for(let i=0;i<out.length;i++){
-      const t=i/rate
-      a+=(white()-a)*k;b+=(a-b)*low
-      out[i]+=(a-b)*.34*(Math.exp(-t/.018)+.7*Math.exp(-(((t-.09)/.035)**2)))
-    }
+    hiss(out,0,out.length,rate,420,1700,.34,u=>Math.exp(-u*14)+.7*Math.exp(-(((u-.35)/.135)**2)))
     finish(out,rate)
   }},
   // Two heavy panes on rollers. A small motor starts, pulls them along their
   // rail and brakes before the end.
-  glassDoor:{count:2,seconds:.95,rate:MID,late:true,paint(out,rate){
-    const k=pole(2600,rate),low=pole(420,rate),deep=pole(190,rate),rough=wander(38,rate),run=.72
-    let a=0,b=0,c=0,turn=0,joint=.05
-    for(let i=0;i<out.length;i++){
-      const t=i/rate,u=t/run,pace=limit(u/.2,0,1)*limit((1.04-u)/.3,0,1)
-      if(pace>0){
-        const x=white()
-        a+=(x-a)*k;b+=(a-b)*low;c+=(x-c)*deep
-        turn+=TAU*(205+225*pace)/rate
-        const whirr=Math.sin(turn+.9*Math.sin(turn*.5))+.4*Math.sin(turn*3.02+1.2)+.2*Math.sin(turn*6.01)
-        out[i]+=pace*(whirr*.055+(a-b)*(.2+.09*rough(1))+c*.7)
-      }
-      // The rollers cross the joints of the rail.
-      if(t>joint&&t<run){
-        joint+=rand(.075,.13)
-        burst(out,i,rate,1500,.0035,.16*pace)
-        ring(out,i,rate,rand(300,380),.01,.12*pace)
-      }
+  glassDoor:{count:2,seconds:.95,rate:LOW,late:true,paint(out,rate){
+    const run=.72,n=step(run,rate),rough=wander(38,rate),pace=u=>limit(u/.2,0,1)*limit((1.04-u)/.3,0,1)
+    hum(out,0,n,rate,u=>205+225*pace(u),u=>.055*pace(u),[[1,1],[1.5,.35],[3.02,.4],[6.01,.2]])
+    hiss(out,0,n,rate,420,2600,1,u=>pace(u)*(.2+.09*rough(32)))
+    hiss(out,0,n,rate,20,190,.7,pace)
+    // The rollers cross the joints of the rail.
+    for(let t=.05;t<run;t+=rand(.075,.13)){
+      const at=step(t,rate),level=pace(t/run)
+      burst(out,at,rate,1500,.0035,.16*level)
+      ring(out,at,rate,rand(300,380),.01,.12*level)
     }
     // The latch lets go, and rubber meets rubber.
     ring(out,0,rate,1850,.004,.2);burst(out,0,rate,3400,.002,.3)
-    const end=step(run,rate)
-    ring(out,end,rate,88,.028,.42);burst(out,end,rate,420,.016,.4)
-    ring(out,end,rate,rand(520,600),.014,.09)
+    ring(out,n,rate,88,.028,.42);burst(out,n,rate,420,.016,.4)
+    ring(out,n,rate,rand(520,600),.014,.09)
     finish(out,rate,.95,.03)
   }}
 }
@@ -76,16 +55,20 @@ export const interiors={
 // their own reflections. Seconds until it has fallen by sixty decibels.
 export const ROOM=.75
 export function room(left,right,rate){
+  const block=64,fall=Math.exp(-6.9*block/rate/ROOM)
   for(const [side,out] of [left,right].entries()){
-    let a=0,b=0,c=0
-    for(let i=0;i<out.length;i++){
-      const t=i/rate,k=pole(900+6800*Math.exp(-t/.13),rate),deep=.02
-      const x=white()
-      a+=((Math.abs(x)<.12+t*14?x:0)-a)*k;b+=(a-b)*k;c+=(b-c)*deep
-      out[i]=(b-c)*Math.exp(-t*6.9/ROOM)*Math.min(1,t/.002)/Math.sqrt(k/(2-k))
+    let a=0,b=0,c=0,level=1
+    for(let at=0;at<out.length;at+=block,level*=fall){
+      // Every reflection takes some of the highs, and there are more of them.
+      const t=at/rate,k=pole(900+6800*Math.exp(-t/.13),rate),dense=.12+t*14,amp=level*Math.min(1,.2+t/.002)/Math.sqrt(k/(2-k))
+      for(let i=at,end=Math.min(out.length,at+block);i<end;i++){
+        const x=white()
+        a+=((x<dense&&x>-dense?x:0)-a)*k;b+=(a-b)*k;c+=(b-c)*.02
+        out[i]=(b-c)*amp
+      }
     }
     // Walls and ceiling answer one by one before the rest closes in.
-    for(const [t,level] of [[.0061,.9],[.0098,-.8],[.0143,.7],[.0192,-.55],[.0271,.45]])shock(out,step(t*(side?1.13:1),rate),rate,.0004,level*3)
+    for(const [t,part] of [[.0061,.9],[.0098,-.8],[.0143,.7],[.0192,-.55],[.0271,.45]])shock(out,step(t*(side?1.13:1),rate),rate,.0004,part*3)
   }
 }
 

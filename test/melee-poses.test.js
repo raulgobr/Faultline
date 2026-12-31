@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {vec,UP} from '../src/game/common.js'
 import {Crowd} from '../src/game/crowd.js'
 import {pavement} from '../src/game/crowd-routing.js'
+import {NEUTRAL} from '../src/game/crowd-manner.js'
 
 function fixture(){
   const scored=[],events=[]
@@ -13,6 +14,8 @@ function fixture(){
     const a=crowd.add(vec(x,pavement(x,z,arena.craters),z),role)
     a.style.size=1
     a.style.width=.402
+    // Upright on both feet, so that only the hit decides how they go down.
+    a.style.manner=NEUTRAL
     a.phase=Math.PI*.5
     return a
   }

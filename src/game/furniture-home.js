@@ -25,6 +25,7 @@ function living(room,style){
     if(!room.against(side,2.3,deep,k=>{
       k.model('sofa',0,0,.5,sofa,{variant:Math.floor(rng()*8)})
       k.solid(0,.32,.47,2.1,.64,.86)
+      if(rng()<.5)k.person(rng()<.5?-.5:.5,.59,.42,false)
       const {ox,oz,turn}=k
       k.at(...frontOf(k,0,1.55),turn)
       rug(k,2.3,1.7,pick(rng,RUGS),Math.floor(rng()*64))

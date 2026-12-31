@@ -102,6 +102,7 @@ export class AudioFX {
     if(!this.ctx&&['click','start'].includes(kind))this.unlock()
     if(!this.ready)return
     const recipe=recipes[kind]
+    if(kind==='armor')this.breath.startle(size,this.ctx.currentTime)
     if(position&&this.eye){
       this.notice(kind,position,size,obj,dir)
       if(kind==='dust')this.collapse.dust(position,size,this.range(position))
@@ -121,8 +122,7 @@ export class AudioFX {
   }
   // What an event means beyond its own sound.
   notice(kind,p,size,obj,dir){
-    if(kind==='armor')this.breath.startle(size)
-    else if(kind==='petrolBurn')this.torches.light(p,size,obj,this.ctx.currentTime)
+    if(kind==='petrolBurn')this.torches.light(p,size,obj,this.ctx.currentTime)
     else if(kind==='rifle'){
       const bullet=passing(p,dir,this.eye)
       if(bullet)this.expect('bulletPass',bullet.p,bullet.miss,null,bullet.after)
@@ -232,7 +232,8 @@ export class AudioFX {
       this.home=arena?.inside?.tower??null
       this.room=this.surroundings(this.towers)
       if(this.home)Object.assign(this.room,{inside:1,hard:hardness(arena.inside,eye)})
-      this.built=limit((this.room.gain-.021)/.16,0,1)
+      // No street answers in a room.
+      this.built=this.home?0:limit((this.room.gain-.021)/.16,0,1)
       this.mix.room(this.room,t,this.detail)
     }
     if(fx?.contacts?.length){

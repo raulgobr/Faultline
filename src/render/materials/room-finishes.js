@@ -203,7 +203,8 @@ void hungCeiling(inout Surface s,RoomFace f,float kind){
   dent(s,f,vec2(speck(at+4.,.0036,f.px))*.5*(1.-rail)+step(.93,r)*(hash22(i)-.5)*.02);
 }
 void rawFloor(inout Surface s,RoomFace f){
-  vec2 at=w.xz;
+  // Also the front of a stair, which must not show the floor in stripes.
+  vec2 at=abs(face.y)>.5?w.xz:vec2(abs(face.x)>.5?w.z:w.x,w.y);
   s.albedo=base;
   pbr(s,CONCRETE,at/3.,f.t,f.b,.75);
   s.albedo*=.82+.3*noise2(at*.5)-.12*smoothstep(.55,.75,noise2(at*1.3));

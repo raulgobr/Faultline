@@ -64,6 +64,7 @@ function desk(k,style,rng,name){
     const {ox,oz,turn}=k
     k.at(...frontOf(k,s*.62,-.55),turn+(rng()-.5)*.8)
     k.free(.6,1.1,.6,()=>k.model('officeChair',0,0,0,style.chair))
+    if(s<0||rng()<.4)k.person(0,.04)
     k.at(ox,oz,turn)
   }
   papers(k,rng,0,.758,.05,3)
@@ -79,6 +80,7 @@ function seating(room,style,x,z,color){
     if(wide)rug(k,2.7,2.5,pick(rng,[0x6d6a62,0x8b7c66,0x44525a]),Math.floor(rng()*64))
     k.model('sofa',0,0,wide?-.85:0,color,{variant:Math.floor(rng()*8)})
     k.solid(0,.32,wide?-.88:-.03,2.1,.64,.86)
+    if(rng()<.55)k.person(rng()<.5?-.5:.5,wide?-.76:.09,.42,false)
     if(!wide)return
     k.soft(ROOM.STONE,0,.33,.18,.95,.06,.6,style.deskStone,2)
     k.box(ROOM.STEEL,0,.16,.18,.7,.3,.36,0x2a2c2e)
