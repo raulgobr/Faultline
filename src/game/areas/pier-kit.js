@@ -126,3 +126,11 @@ export function arch(kit,x,z,yaw,text,{w=13,h=8.4,color=CORAL,second=SUN,name=te
     {id:'left',parts:lattice(-1),mass:3.2,on:[]},{id:'right',parts:lattice(1),mass:3.2,on:[]},
     {id:'beam',parts:beam,mass:2.6,on:['left','right'],needs:2,hulls:[hull(0,h+.77,0,w+2.2,2,.7)]}]})
 }
+
+// Cars whose owners are at the fair, as [x, height of the ground, z, turn]. traffic.js
+// makes real ones of them.
+const MODELS=['car','suv','hatch','cab']
+export function parkCars(kit,places){
+  const customers=places.map(([x,y,z,turn],i)=>({p:vec(x,y,z),turn,kind:MODELS[i%4]}))
+  kit.city.yards=[...kit.city.yards??[],{customers}]
+}

@@ -22,6 +22,8 @@ import {roomShelvesGLSL} from './room-shelves.js'
 import {roomThingsGLSL} from './room-things.js'
 import {bloodGLSL} from './blood.js'
 import {plantGLSL} from './plant.js'
+import {tanksGLSL} from './tanks.js'
+import {RUNS} from '../../game/areas/refinery-shapes.js'
 
 // All material functions, and the switch that picks one per part.
 export const materialSource=[
@@ -48,7 +50,8 @@ export const materialSource=[
   roomShelvesGLSL,
   roomThingsGLSL,
   bloodGLSL,
-  plantGLSL
+  plantGLSL,
+  tanksGLSL
 ].join('\n')
 export const materialMain=`
   if(id>=10.&&id<=15.)facadeSurface(s);
@@ -73,6 +76,7 @@ export const materialMain=`
   else if(id==21.)tyreSurface(s);
   else if(id==8.)glassSurface(s);
   else if(id==37.)personSurface(s);
+  else if(id==6.&&seed>=${RUNS}.)tankSurface(s);
   else if(id==6.||id==19.||id==22.)metalSurface(s);
   else if(id==7.&&seed==7.)paperSurface(s);
   else if(id==7.)glowSurface(s);

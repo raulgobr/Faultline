@@ -12,9 +12,11 @@ import {windowOf} from './blaze-crews.js'
 // flames. From far away a few large ones stand for all of them.
 const CLOSE=75,NEAR=170,FAR=330,SIGHT=1100
 const FLAMES=[26,80,150]     // in one picture, by detail
-const PUFFS=[3,9,16]         // from the windows, per second, for the whole city
-const COLUMN=[1.5,3,4.6]     // large clouds above the fire, per second
-const WINDOW=.95             // metres above its floor where a flame starts
+const PUFFS=[4,11,19]        // from the windows, per second, for the whole city
+const COLUMN=[1.1,2,2.9]     // large clouds above the fire, per second
+const FOOT=1.5               // metres above its floor where a flame starts, inside the bright window
+const NONE=.34               // share of the burning windows without a flame of their own
+const GAP=.9                 // metres before the wall, clear of the ribs that some facades have
 const at=vec(),flow=vec(),out=vec(),size=vec(),state=quat()
 const chance=n=>{const v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v)}
 const burns=s=>s===BURN||s===FEEBLE
@@ -34,33 +36,35 @@ function anyWindow(fire,tries=5){
 // Away from the wall behind `at`, which windowOf() has put in front of it.
 const outward=tile=>out.set(at.x-tile.p.x,0,at.z-tile.p.z).normalize()
 
-// Black smoke that rolls out of a window and up along the wall.
+// Black smoke that rolls out of a window and up along the wall. Every other
+// cloud leaves as a flame and turns black on its way.
 function smoke(fx,fire){
-  const n=anyWindow(fire)
+  const n=anyWindow(fire,2)
   if(n<0)return
-  const tile=fire.tile(n),feeble=fire.stage[n]===FEEBLE
+  const tile=fire.tile(n),feeble=fire.stage[n]===FEEBLE,hot=!feeble&&Math.random()<.5
   // Clouds thin out where they touch a wall, so they start clear of it.
-  windowOf(fire.b,tile,at,feeble?1.4:2.5).y+=rand(1,3.4)
+  windowOf(fire.b,tile,at,feeble?1.5:hot?2:3.4).y+=rand(.6,3.4)
   outward(tile)
-  flow.set(out.x*rand(1.6,3.8)+signed(),rand(4,8),out.z*rand(1.6,3.8)+signed())
-  const s=lobe(fx,at,flow,feeble?rand(1.6,2.6):rand(4.4,7.4),feeble?rand(4,6):rand(7,12),.2,feeble?.1:rand(.1,.42),feeble?3:rand(6,9),pick(SOOT))
-  s.swell=1.7
-  s.opacity=feeble?.45:.8
+  flow.set(out.x*rand(2,4.6)+signed()*1.4,rand(4,8.5),out.z*rand(2,4.6)+signed()*1.4)
+  const s=lobe(fx,at,flow,feeble?rand(1.8,3):rand(4.6,8.4),feeble?rand(4,6):rand(7,12),hot?rand(.45,.9):.2,
+    feeble?.1:hot?rand(.62,.92):rand(.08,.3),feeble?3:rand(8,12),pick(SOOT))
+  s.swell=1.6
+  s.opacity=feeble?.45:.86
 }
 // The column over the city. It starts where the fire burns highest, leans with
 // the wind and takes in the smoke of all windows below.
 function column(fx,arena,fire,heavy){
   const tile=fire.top<0?null:fire.tile(fire.top)
   if(!tile?.alive)return
-  const wind=arena.weather?.wind,big=rand(7,11)+7*heavy
-  windowOf(fire.b,tile,at,big*.42)
+  const wind=arena.weather?.wind,big=rand(11,17)+11*heavy
+  windowOf(fire.b,tile,at,big*.4)
   outward(tile)
   const side=signed()*(3+7*heavy)
   at.set(at.x-out.z*side,at.y+rand(3,9),at.z+out.x*side)
-  flow.set((wind?.x??0)*.5+out.x*2+signed()*1.5,rand(7,10),(wind?.z??0)*.5+out.z*2+signed()*1.5)
-  const s=lobe(fx,at,flow,big,rand(16,24),.15,.1,rand(9,13)+4*heavy,pick(SOOT))
-  s.swell=.8
-  s.opacity=.55+.35*heavy
+  flow.set((wind?.x??0)*.4+out.x*2+signed()*1.5,rand(8,12),(wind?.z??0)*.4+out.z*2+signed()*1.5)
+  const s=lobe(fx,at,flow,big,rand(24,38),.15,.1,rand(18,27)+9*heavy,pick(SOOT))
+  s.swell=.7
+  s.opacity=.55+.38*heavy
 }
 function sparks(fx,fire){
   const n=anyWindow(fire,2)
@@ -109,12 +113,15 @@ function step(fx,dt,arena){
   }
 }
 
-// One upright flame. The shader moves its tongues.
+// One upright flame on its foot at p. The shader moves its tongues.
 function flame(fx,p,wide,height,seed,time){
+  p.y+=height*.5
   fx.alpha.add('billboard',p,size.set(wide,height,1),state.set((time*.13+seed)%1,seed,1.5,2),0xff872a,FIRE,0,.95)
 }
-// Two tongues in every window close by, one in those farther off, and one large
-// one for every few windows of a distant fire.
+// Tongues of very different height lick up from the burning windows, over two or
+// three storeys. Some windows have none but the glow behind them. Close by there
+// are two tongues in each. Of a distant fire one large flame stands for every few
+// windows.
 function flames(fx,fire,eye,distance,most){
   const {b,N}=fire,time=fx.time,skip=distance<NEAR?1:distance<FAR?2:4,twice=distance<CLOSE
   const grow=1+(skip-1)*.42
@@ -122,21 +129,23 @@ function flames(fx,fire,eye,distance,most){
   for(let k=0;k<fire.count&&drawn+1<most;k++){
     const n=fire.live[k],glow=fire.glow(n)
     if(glow<.2||!burns(fire.stage[n]))continue
-    const f=n/N|0,tile=fire.tile(n)
-    if(!tile?.alive||!tile.wall||skip>1&&(f+tile.i+tile.j)%skip)continue
-    windowOf(b,tile,at,.35)
+    const f=n/N|0,tile=fire.tile(n),seed=chance(n+b.index*7)
+    if(!tile?.alive||!tile.wall||(skip>1?(f+tile.i+tile.j)%skip:seed<NONE))continue
+    windowOf(b,tile,at,GAP)
     outward(tile)
     // Whoever stands behind the house sees none of this wall.
     if((eye.x-at.x)*out.x+(eye.z-at.z)*out.z<-2)continue
-    const seed=chance(n+b.index*7)
-    for(let half=twice?-1:0;half<=(twice?1:0);half+=2){
-      const own=half>0?chance(n*3+b.index):seed
-      const beat=1+.13*Math.sin(time*(5+own*3)+own*40)+.08*Math.sin(time*15+own*90)
-      const height=(4.2+3.6*own)*(.35+.65*glow)*beat*grow,wide=(twice?1.75:2.5)*(1+.45*seed)*(.6+.4*glow)*grow
-      size.set(at.x-out.z*half*1.25,tile.p.y-2+WINDOW+height*.5,at.z+out.x*half*1.25)
-      flame(fx,flow.copy(size),wide,height,own,time)
+    const strong=(.4+.6*glow)*grow,foot=tile.p.y-2+FOOT
+    const beat=1+.12*Math.sin(time*(4+seed*3)+seed*40)+.07*Math.sin(time*13+seed*90)
+    if(!twice){
+      flame(fx,flow.set(at.x,foot,at.z),(3.5+1.7*seed)*strong,(5.2+8.6*seed*seed)*strong*beat,seed,time)
       drawn++
-      if(!twice)break
+      continue
+    }
+    for(let half=-1;half<=1;half+=2){
+      const own=half>0?chance(n*3+b.index):seed,aside=half*(.9+.7*own)
+      flame(fx,flow.set(at.x-out.z*aside,foot,at.z+out.x*aside),(2.3+1.4*own)*strong,(3.6+7.6*own*own)*strong*(half>0?2-beat:beat),own,time)
+      drawn++
     }
   }
   return drawn

@@ -54,7 +54,8 @@ const placeOf=wheel=>wheel.origin?.z??0
 // long row, like a belt, and get a negative radius.
 function runningGear({kind,wheels,s:{z}}){
   let radius=.34,first=-z*.31,last=z*.31
-  if(kind==='tanker'){radius=-.5;first=-3.4;last=3.7}
+  if(kind==='tanker'||kind==='lorry'){radius=-.5;first=-3.4;last=3.7}
+  else if(kind==='armytruck'){radius=-.55;first=-2.8;last=2.8}
   else if(wheels){
     first=last=0
     for(const w of wheels){first=Math.min(first,placeOf(w));last=Math.max(last,placeOf(w))}

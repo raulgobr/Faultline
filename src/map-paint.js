@@ -2,7 +2,7 @@ import {PITCH,TAU,clamp} from './game/common.js'
 import {AREAS,CENTRAL,DAMS,LANDS,LINKS,NORTH,OUTER_ROADS,WORLD,landAt,mainGrid,northGrid} from './game/world.js'
 import {quarters} from './game/navigation.js'
 import {circle,rect,road} from './map-marks.js'
-import {fill,groundOf,propsOf,steelOf} from './map-outlines.js'
+import {fill,settle,sortParts,sortSteel,stands} from './map-outlines.js'
 
 // Everything of the map that stands still, seen from above: water, lands,
 // streets, parks, buildings, steel, craters and rubble. It is painted into the
@@ -17,17 +17,17 @@ const street='#101d2a',kerb='#526575',line='#45525d',shade='#162531'
 export const damaged=t=>t.top<t.startHeight-.5||t.rows.some(row=>row.scar>0||row.pitted)
 const meets=(b,x,z,w,d)=>x+w*.5>b.left&&x-w*.5<b.right&&z+d*.5>b.top&&z-d*.5<b.bottom
 
-// Sorts the things of a city by the land they are on, once.
+// Sorts the things of a city by the land they are on, once. `raw` waits to be
+// worked on, see settle().
 export function survey(arena){
-  const {city}=arena,plots=new Map(LANDS.map(land=>[land,{towers:[],trees:[],parks:[],ground:[],goods:[],steel:[]}]))
+  const {city}=arena,plots=new Map(LANDS.map(land=>[land,{towers:[],trees:[],parks:[],ground:[],goods:[],steel:[],raw:[]}]))
   const at=p=>plots.get(landAt(p.x,p.z))
   for(const t of city.towers)at(t)?.towers.push(t)
   for(const p of city.parks??[])at(p)?.parks.push({x:p.x,z:p.z,w:39,d:39,court:courtAt(city,p)})
   for(const a of city.landmarks??[])if(a.kind==='park')at(a)?.parks.push({x:a.x,z:a.z,w:a.w||37,d:a.d||37,lawn:true})
   for(const a of city.props??[])if(a.kind==='tree')at(a.p)?.trees.push(a.p)
-  groundOf(city,plots)
-  propsOf(city,plots)
-  steelOf(city,arena.structures,plots)
+  sortParts(city,plots)
+  sortSteel(city.structures??[],arena.structures?.list??[],plots)
   return {city,arena,plots}
 }
 const courtAt=(city,p)=>!!city.landmarks?.find(a=>a.x===p.x&&a.z===p.z)?.name.endsWith('Courts')
@@ -207,6 +207,7 @@ function letters(c,land){
 
 function paintLand(c,{city,arena,plots},land,box,scale){
   const fine=scale>=FINE,plot=plots.get(land)
+  settle(plot)
   shore(c,land,fine)
   streets(c,land,box,fine)
   if(land===NORTH)promenade(c,land)
@@ -219,8 +220,8 @@ function paintLand(c,{city,arena,plots},land,box,scale){
   for(const a of plot.goods)if(a.size*scale>1.1&&meets(box,a.x,a.z,a.w,a.d))fill(c,a)
   for(const t of plot.towers)if(!t.rows.length&&meets(box,t.x,t.z,t.w,t.d))rect(c,t.x,t.z,t.w,t.d,'#453938')
   basins(c,arena.craters,land,box)
-  for(const {outlines,standing} of plot.steel)for(const a of outlines)
-    if(a.size*scale>.9&&meets(box,a.x,a.z,a.w,a.d)&&standing(a.member))fill(c,a)
+  for(const {outlines,live} of plot.steel)for(const a of outlines)
+    if(a.size*scale>.9&&meets(box,a.x,a.z,a.w,a.d)&&stands(live,a.member))fill(c,a)
   for(const t of plot.towers)if(t.rows.length&&meets(box,t.x,t.z,t.w+4,t.d+4))tower(c,t,fine)
   for(const heap of arena.ruins??[])
     if(landAt(heap.p.x,heap.p.z)===land&&meets(box,heap.p.x,heap.p.z,heap.s.x,heap.s.z))rubble(c,heap)

@@ -150,9 +150,23 @@ test('the band hears of stars, hiding, wounds and the end of a chase',t=>{
   response.searching=false;response.level=0
   s.run(BAR*4)
   assert.equal(s.moods().filter(m=>m.over).length,1)
-  s.arena.boss={hp:900}
+})
+test('the giant has its theme for as long as it is alive, and one fanfare when it falls',t=>{
+  const s=concert(t),{arena,response}=s,last=()=>s.moods().at(-1)
+  response.level=3
+  arena.boss={alive:true,state:'hunt',hp:900,maxHp:900,p:vec(0,0,-300)}
   s.run(BAR*2)
   assert.equal(last().level,7)
+  // It may withdraw and keep its armor. Then nobody is there any more.
+  Object.assign(arena.boss,{alive:false,state:'away'})
+  s.run(BAR*2)
+  assert.equal(last().level,3)
+  // First it gives way. Its magazines go up later, and are no second victory.
+  for(const size of [1,2,3]){
+    s.audio.play('bossFall',vec(0,20,-300),size)
+    s.run(1)
+  }
+  assert.deepEqual(s.cues(),['won'])
 })
 test('the music reaches a new star together with it',t=>{
   const s=concert(t),{response,arena}=s

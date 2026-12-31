@@ -1,7 +1,7 @@
 import {vec,rot,part,placed,link,quat,ID,TAU,MAT as M} from '../common.js'
 import {basket} from '../northbank-parks.js'
 import {timberHouse} from './hills-houses.js'
-import {QUARTER,WHITE,STONE,IRON,PINE,fine,box,member,slope,turnSlope} from './hills-carpentry.js'
+import {QUARTER,WHITE,STONE,IRON,fine,box,member,slope,turnSlope} from './hills-carpentry.js'
 import {PICKET} from './hills-shapes.js'
 
 // A plot of Fernhill: the house, its drive and path, and the garden around it.
@@ -42,7 +42,7 @@ export class Plot{
 // A run along u from u0 to u1, or along v if `side` is given as its u.
 function run(plot,from,to,unit,make,side=null,v=0){
   const long=Math.abs(to-from),n=Math.max(1,Math.round(long/unit))
-  if(long<1.2)return
+  if(long<2.2)return
   for(let i=0;i<n;i++){
     const t=from+(i+.5)*(to-from)/n
     make(side===null?t:side,side===null?v:t,long/n,side===null?0:TAU/4)
@@ -100,10 +100,6 @@ export function trampoline(plot,u,v){
     detail.push(link(vec(x,2.5,z),vec(X,2.5,Z),.03,0x2f6fa8,M.METAL),link(vec(x,1.7,z),vec(X,1.7,Z),.015,0x33383b),link(vec(x,1.25,z),vec(X,1.25,Z),.015,0x33383b))
   }
   plot.prop('trampoline',u,v,vec(3.7,2.55,3.7),parts,.085,{detail,hulls:[box(0,.86,0,3.4,.16,3.4),box(-1.7,1.2,0,.1,2.4,.1),box(1.7,1.2,0,.1,2.4,.1),box(0,1.2,-1.7,.1,2.4,.1),box(0,1.2,1.7,.1,2.4,.1)]})
-}
-export function grill(plot,u,v){
-  plot.prop('grill',u,v,vec(.62,1.1,.62),[part(0,.86,0,.6,.42,.6,0x24282a,M.METAL,ID,'ball'),part(0,1.07,0,.16,.05,.06,0x9a7a52,M.WOOD),
-    ...[0,1,2].map(i=>link(vec(0,.75,0),vec(Math.sin(i*2.1)*.28,0,Math.cos(i*2.1)*.28),.035,0x8f979b,M.METAL))],.02)
 }
 export function lounger(plot,u,v,turn,color){
   plot.prop('lounger',u,v,vec(.7,.72,1.9),[part(0,.3,.25,.64,.07,1.3,color),part(0,.5,-.62,.64,.07,.75,color,M.PLAIN,rot(-.75)),

@@ -109,6 +109,20 @@ test('a new city is started for a tab on the title page, a running one goes on',
   assert.ok(then===begin&&!$('console').open)
 })
 
+test('the late word of the browser about closing leaves a console alone that is open again',t=>{
+  const {$,ui,show}=open(t),frame=$('console'),late=()=>{for(const heard of frame.listeners.close)heard({})}
+  show('missions',{menu:true})
+  ui.show('pause')
+  assert.ok(!frame.open)
+  show('upgrades',{menu:true})
+  late()
+  assert.ok(frame.open&&$('console-body').textContent)
+  // Closed by the browser itself, it lets go of its page.
+  frame.close()
+  late()
+  assert.equal($('console-body').textContent,'')
+})
+
 test('the arrow keys walk through a page, and refreshing keeps the focus on the same button',t=>{
   const {page,show,press,drawn}=open(t)
   show('upgrades')

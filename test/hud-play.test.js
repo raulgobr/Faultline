@@ -196,7 +196,13 @@ test('the help names all eight districts, the new keys and the gamepad',t=>{
   ui.show('menu')
   page.querySelectorAll('[data-command="controls"]')[0].click()
   const text=page.getElementById('panel-body').textContent
-  assert.deepEqual(districts.map(([name])=>name).sort(),Object.values(AREAS).map(area=>area.name).sort())
+  const side=({left,right,top,bottom})=>{
+    const x=left+right,z=top+bottom,far=Math.max(Math.abs(x),Math.abs(z))/3
+    return (z<-far?'north':z>far?'south':'')+(x<-far?'west':x>far?'east':'')
+  }
+  const real=Object.values(AREAS).map(area=>area.name+' '+side(area)).sort()
+  assert.deepEqual(districts.map(([,name,at])=>name+' '+at).sort(),real)
+  assert.match(text,/Airport\s*Breakwater Field, south/)
   for(const part of [/Missions\s*O/,/Upgrades\s*I/,/Sandbox and disasters\s*U/,/Demolition charges\s*0/,/Set them off\s*Y/,/Fly a helicopter or a jet\s*Z/,/Select weapon or power\s*1–0/,/Nose gun\s*E/,/Bombs\s*E/,/Fire\s*RT/,
     /0 Demolition charges/,/Helicopters\s*Army base/])assert.match(text,part)
 })

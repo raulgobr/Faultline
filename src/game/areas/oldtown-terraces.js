@@ -7,8 +7,7 @@ import {wallOf} from './oldtown-houses.js'
 // Two houses share three members to keep hundreds of metres of them cheap: a
 // front with one end wall, a back with the other, and the roof that needs both.
 const FACADE=M.FACADE+2,quarter=TAU/4,glass=0x24343d,socle=0x8b8274
-export const PAIR=16.8
-const DEEP=7.2,HOUSE=PAIR/2,RISE=2.9
+const PAIR=16.8,DEEP=7.2,HOUSE=PAIR/2,RISE=2.9,YARD=4.4
 const fine=(...a)=>Object.assign(part(...a),{fine:true})
 const roofOf=tile=>(tile>>16)>(tile&255)+40?CLAY:SLATE
 // Walls are thin boxes to the physics, so somebody can stand between them.
@@ -30,6 +29,31 @@ function front(n,h,tones){
 }
 const back=(n,h,tones)=>[pane(0,.15-DEEP/2,PAIR,h,tones[0].color,1+(97+n%16)*36+12,Math.PI),
   pane(.15-PAIR/2,0,DEEP-.6,h,tones[0].color,1+(97+n%16)*36+18,-quarter)]
+
+// Behind the back wall and gone with it: two kitchens under one lean-to roof,
+// garden walls, a fence with a gate, and washing or a bush. `last` closes the row.
+const cloths=[0xe8e2d2,0x7fa3b8,0xc9685a]
+function yard(n,tones,last){
+  const z=-DEEP/2,end=z-YARD+.08,out=[],hulls=[box(0,1.5,z-1.6,6.84,3,3.2)]
+  tones.forEach((paint,k)=>{
+    const s=k?1:-1,x=s*1.72,wall=wallOf(paint.color)
+    out.push(part(x,1.35,z-1.6,3.4,2.7,3.2,paint.color,wall),part(x,2.86,z-.8,3.4,.34,1.6,paint.color,wall),
+      part(x+s*.6,1.12,z-3.22,.95,2.2,.06,paint.door),part(x-s*.75,1.6,z-3.21,.8,.9,.05,glass,M.GLASS))
+    const fence=part(s*(PAIR/4+.65),.78,end,PAIR/2-1.3,1.1,.1,0x6b5238,M.WOOD)
+    out.push(fence)
+    hulls.push(fence)
+  })
+  out.push(part(0,3.03,z-1.62,7.1,.14,3.6,tones[0].tile,M.ROOF,rot(-.2),'box',roofOf(tones[0].tile)))
+  for(const s of last?[-1,1]:[-1]){
+    const wall=part(s*(PAIR/2-.12),.9,z-YARD/2,.24,1.8,YARD,0x8a5542,M.BRICK)
+    out.push(wall)
+    hulls.push(wall)
+  }
+  if(n%2)for(let i=0;i<3;i++)out.push(fine(-6.6+i*.9,.66,z-2.4+(i&1)*.7,1.3,1,1.3,[0x657766,0x72806a,0x5c6e61][i],M.TREE,rot(-.45,i*2.4+n),'leaf',n*3+i))
+  else out.push(fine(5.9,1.95,z-2.2,3.8,.02,.02,0xd8d2c4),...[4.1,7.75].map(x=>fine(x,1.05,z-2.2,.08,2.1,.08,0x6b5238,M.WOOD)),
+    ...cloths.map((color,i)=>fine(4.8+i*1.1,1.5,z-2.2,.8,.86,.03,color)))
+  return {parts:out,hulls:hulls.map(({p,s,q})=>({p,s,q}))}
+}
 
 const stack=(x,y,z)=>[part(x,y,z,.8,1.9,1.1,0x8a5542,M.BRICK),part(x,y+1,z,.96,.14,1.26,0x55504a,M.CONCRETE),
   fine(x,y+1.25,z-.25,.26,.4,.26,0xa4553a,M.PLAIN,ID,'drum'),fine(x,y+1.25,z+.25,.26,.4,.26,0xa4553a,M.PLAIN,ID,'drum')]
@@ -70,15 +94,39 @@ function gabled(h,tones){
 }
 
 const typeOf=n=>({lift:n%3===1?1:2,gable:n%4===2})
-// `count` pairs around (x,z), the first with number n.
-export function terraceRow(kit,x,z,yaw,count,n){
+// `count` pairs around (x,z), the first with number n. `yards` tells which of
+// them have one.
+function terraceRow(kit,x,z,yaw,count,n,yards){
   const members=[],plan=Array.from({length:count},(_,i)=>typeOf(n+i))
   plan.forEach(({lift,gable},i)=>{
     const h=lift*3.9,m=n+i,tones=[paints[m*2%8],paints[(m*2+5)%8]],at=vec((i-(count-1)/2)*PAIR,0,0)
     const lower=o=>!o||o.gable||o.lift<lift,roof=gable?gabled(h,tones):ridged(h,tones,[lower(plan[i-1]),lower(plan[i+1])])
     const add=(id,parts,hulls,more)=>members.push({id:id+i,parts:placed(parts,at),hulls:hulls.map(a=>({...a,p:a.p.clone().add(at)})),brittle:true,on:[],...more})
-    for(const [id,parts] of [['front',front(m,h,tones)],['back',back(m,h,tones)]])add(id,parts,solidWalls(parts),{mass:15*lift,hp:165*lift})
+    const behind=yards[i]?yard(m,tones,!yards[i+1]):{parts:[],hulls:[]},walls={front:front(m,h,tones),back:back(m,h,tones)}
+    add('front',walls.front,solidWalls(walls.front),{mass:15*lift,hp:165*lift})
+    add('back',[...walls.back,...behind.parts],[...solidWalls(walls.back),...behind.hulls],{mass:15*lift,hp:165*lift})
     add('roof',roof.parts,roof.hulls,{mass:14,hp:170,on:['front'+i,'back'+i],needs:2})
   })
   return kit.structure({name:'OLD TERRACE',category:'structure',x,z,yaw,members})
+}
+
+// The ground under a row or a yard, w along the row and d across it.
+export const plotOf=(x,z,w,d,yaw)=>Math.abs(Math.sin(yaw))>.5?{x0:x-d/2,x1:x+d/2,z0:z-w/2,z1:z+w/2}:{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2}
+const meets=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.z0<b.z1&&a.z1>b.z0
+// All rows, each a middle, a number of pairs and a turn. A pair has a yard where
+// there is room: at the corners, where two rows meet, the ends go without.
+export function buildTerraces(kit,rows,taken){
+  const busy=[...taken,...rows.map(([x,z,count,yaw])=>plotOf(x,z,count*PAIR,DEEP,yaw))]
+  let n=0
+  for(const [x,z,count,yaw] of rows){
+    const yards=Array.from({length:count},(_,i)=>{
+      const at=vec((i-(count-1)/2)*PAIR,0,-(DEEP+YARD)/2-.1).applyQuaternion(rot(0,yaw)).add(vec(x,0,z)),own=plotOf(at.x,at.z,PAIR,YARD,yaw)
+      if(busy.some(b=>meets(own,b)))return false
+      busy.push(own)
+      kit.box(at.x,.255,at.z,own.x1-own.x0-.3,.06,own.z1-own.z0-.3,0x70834a,M.GRASS)
+      return true
+    })
+    terraceRow(kit,x,z,yaw,count,n,yards)
+    n+=count
+  }
 }

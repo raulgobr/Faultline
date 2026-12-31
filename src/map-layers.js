@@ -3,7 +3,7 @@ import {LANDS,onLand} from './game/world.js'
 import {crossingAt,crossings} from './game/navigation.js'
 import {arrow,blaze,carriage,circle,color,landing as lander,rect,road,stateColor,tornado,unit,walker} from './map-marks.js'
 import {SEA} from './map-paint.js'
-import {inView} from './map-view.js'
+import {inView,pin} from './map-view.js'
 
 // Everything of the map that moves or changes from one moment to the next. It is
 // drawn over the sheets of map-sheets.js in every picture.
@@ -135,18 +135,18 @@ function traffic(c,arena,view,k,clock,wide){
 
 export const giant=arena=>{
   const a=arena.boss
-  return a?.p&&a.hp>0&&a.state!=='asleep'&&a.state!=='gone'?a:null
+  return a?.p&&a.hp>0&&a.alive!==false?a:null
 }
 export const twister=arena=>{
   const a=arena.disasters?.active
   return a?.kind==='tornado'&&a.p?a:null
 }
-// The two largest dangers stay on the rim of the picture when they are outside.
-function dangers(c,arena,view,k,clock){
-  const rim=view.r-13*k
+// The two largest dangers are drawn over everything else, and stay on the rim of
+// the picture while they are outside.
+export function drawDangers(c,arena,view,k,clock){
   for(const [who,draw] of [[twister(arena),tornado],[giant(arena),walker]])if(who){
-    const x=clamp(who.p.x,view.x-rim,view.x+rim),z=clamp(who.p.z,view.z-rim,view.z+rim)
-    draw(c,x,z,x===who.p.x&&z===who.p.z?k:k*.72,clock)
+    const {x,z,inside}=pin(view,who.p,15*k)
+    draw(c,x,z,inside?k:k*.72,clock)
   }
 }
 
@@ -156,7 +156,6 @@ export function drawLayers(c,arena,view,k,clock,wide=false){
   for(const b of bridges(arena))drawBridge(c,b,view,k)
   trains(c,arena,view,k)
   traffic(c,arena,view,k,clock,wide)
-  dangers(c,arena,view,k,clock)
 }
 
 export function locator(c,player,k){

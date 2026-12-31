@@ -2,6 +2,7 @@ import {MAT,UP,clamp,distanceToBox,part,quat,vec} from './common.js'
 import {blame} from './score.js'
 import {breakUp,cutUp,giveWay,landed,letGo,toFrame} from './steelwork-fall.js'
 import {burning,rupture} from './steelwork-fire.js'
+import {isTimber,splinters} from './timber.js'
 
 // What a structure takes from the tools, from blasts and from whatever runs into it.
 // Every amount is in the unit of the strength of a member: an explosive bolt does 100
@@ -53,6 +54,7 @@ export function tell(sys,s){
   arena.score.destroy(s)
 }
 function chips(arena,m,p,dir){
+  if(isTimber(m))return splinters(arena,m,p,dir)
   const color=m.parts[0]?.color??0x8a8c8e,count=clamp(Math.round(Math.sqrt(m.mass)*.6),2,5)
   for(let i=0;i<count;i++){
     const s=m.brittle?vec(arena.range(.4,1.4),arena.range(.2,.7),arena.range(.4,1.1)):vec(arena.range(.1,.2),arena.range(.5,1.8),arena.range(.1,.2))

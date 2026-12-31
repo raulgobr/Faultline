@@ -7,6 +7,9 @@ import {lineRoom} from '../src/game/junctions.js'
 import {light,updateSignals} from '../src/game/signals.js'
 import {TrafficGrid} from '../src/game/traffic.js'
 import {MAT,PITCH,ID,vec} from '../src/game/common.js'
+import {Arena} from '../src/game/arena.js'
+import {Physics} from '../src/game/physics.js'
+import {createSystems,hearSystems} from '../src/game/systems.js'
 
 function scene(city={}){
   const events=[],arena={time:0,objects:city.props??[],city:{props:[],towers:[],structures:[],...city},trafficGrid:new TrafficGrid(),
@@ -42,20 +45,40 @@ test('a substation that loses one of its transformers darkens a quarter for good
   assert.ok(!power.lit(-28,-28),'the quarter came back on its own')
 })
 
-test('the whole city goes dark when the halls of its power station come down',()=>{
-  const hall=z=>({area:'power',place:'Turbine hall',x:534,z,rows:Array(5).fill(0)}),halls=[hall(-470),hall(-436),hall(-400)]
+test('the power station answers for itself, and only generators outlive it',()=>{
+  // Two watchers over the same halls would black out the city twice.
+  const hall=z=>({area:'power',name:'TURBINE HALL',place:'Turbine hall',x:534,z,rows:Array(5).fill(0)}),halls=[hall(-470),hall(-436),hall(-400)]
   const {arena,power,count}=scene({towers:halls}),run=()=>{arena.time+=1;power.step()}
-  const [station]=power.sources
-  assert.ok(power.sources.length===1&&station.kind==='station'&&station.alive&&Math.abs(station.p.x-534)<1)
+  assert.equal(power.sources.length,0)
+  const station=power.feed('station',vec(540,6,-300),[])
+  for(const b of halls)b.rows.length=0
   run()
-  halls[0].rows.length=0;run()
-  assert.ok(power.lit(28,28)&&station.alive,'one of three halls is enough')
-  halls[1].rows.length=1;run()
+  assert.ok(station.alive&&power.lit(28,28)&&count('transformerBlow')===0,'the grid looks after the halls as well')
+  power.cut(station.p.x,station.p.z,Infinity)
   const dark=power.cells.reduce((n,c)=>n+!c,0)
   assert.ok(!station.alive&&dark>64*64*.9&&dark<64*64,'no generator has started')
-  run();run()
+  arena.time=9999;power.step()
+  assert.ok(!power.lit(28,28),'the city came back on its own')
   assert.equal(count('powerDown'),1)
-  assert.equal(count('transformerBlow'),1)
+})
+
+test('Dynamo Flats is one source, and its fall one bang and one blackout',async t=>{
+  await Physics.ready()
+  const heard=[],a=new Arena('free',(kind,p,size,dir,obj)=>{
+    heard.push(kind==='transformerBlow'?kind+size:kind)
+    if(a.listeners)hearSystems(a,kind,p,size,dir,obj)
+  },false,{areas:['power']})
+  createSystems(a,null)
+  t.after(()=>a.dispose())
+  const input={origin:vec(380,40,-330),dir:vec(0,1,0),weapon:0,fire:false},run=seconds=>{for(let i=0;i<seconds*60;i++)a.step(1/60,input)}
+  const stations=a.power.sources.filter(s=>s.kind==='station'),count=kind=>heard.filter(k=>k===kind).length
+  assert.equal(stations.length,1)
+  run(.1)
+  for(const b of a.plant.halls)b.rows.length=1
+  run(1.2)
+  assert.ok(!a.plant.live&&!stations[0].alive&&!a.power.lit(28,28))
+  assert.equal(count('transformerBlow6'),1)
+  assert.equal(count('powerDown'),1)
 })
 
 test('the traffic lights around a dark block go out and come back with the power',()=>{
