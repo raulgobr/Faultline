@@ -35,11 +35,13 @@ export class CollapseMotion{
     h.step=this.step
   }
   // Call right before the last step of a frame, when that frame or the next
-  // one will blend. A 60 Hz display never does and skips the whole cost.
+  // one will blend. A 60 Hz display that keeps up never does and skips the
+  // whole cost. Every picture that comes late pays it, so the thousands of
+  // things that stand in the streets and cannot have moved are left out.
   beforeStep(arena){
     this.step++
     for(const o of arena.falling)this.save(o)
-    for(const o of arena.objects||arena.rubble)this.save(o)
+    for(const o of arena.objects||arena.rubble)if(!o.rooted)this.save(o)
     if(arena.response?.missiles)for(const o of arena.response.missiles)this.save(o)
     eachAfloat(arena,keep,this)
     eachThing(arena,keep,this)
