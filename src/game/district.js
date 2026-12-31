@@ -267,7 +267,7 @@ function streetLamp(hasArm,detail) {
     }
     parts.push(part(0,4.52,0,.36,.78,.34,0x454d50,M.METAL))
     detail.push(part(-.18,4.52,0,.023,.66,.283,0x333b40,M.LOUVER))
-  }else{
+  }else if(hasArm!==null){
     // At crossings without an overhead mast the same phases are visible
     // on a thinner unit strapped directly to the existing lamp post.
     parts.push(part(-.11,5.72,0,.411,.1,.99,0xeaa236,M.PLAIN,rot(-HALF_PI,-HALF_PI)))
