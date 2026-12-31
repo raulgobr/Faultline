@@ -122,7 +122,7 @@ test('In heavy traffic the nearest twenty count, and whoever left the list is le
 
 // A point of the world as the shader sees it from the first body.
 const local=({data},p)=>[0,4,8].map(o=>data[o]*p.x+data[o+1]*p.y+data[o+2]*p.z+data[o+3])
-const [HALF,WARMTH,ALONG,WHEELS]=[14,15,17,23]
+const [HALF,WARMTH,ALONG,RADIUS,FIRST,LAST,WHEELS]=[14,15,17,20,21,22,23]
 test('Engines are in front in cars, in the back of tanks and at the stern of ships',()=>{
   const turn=rot(0,.7,0),at=(s,more)=>({p:vec(4,1,-30),q:turn,s,hp:50,occupied:true,...more})
   const front=(o,x,z)=>vec(x,0,z).applyQuaternion(turn).add(o.p)
@@ -136,6 +136,19 @@ test('Engines are in front in cars, in the back of tanks and at the stern of shi
     assert.ok(Math.abs(warm.data[ALONG])<warm.data[HALF],o.kind+' has its engine outside')
   }
   assert.ok(FLOATS===24&&list({cars:[tank]}).data[WARMTH]>0&&list({cars:[sedan]}).data[WARMTH]===0)
+})
+test('Wheels glow where the model has them, and only what drives has any',()=>{
+  const at=(kind,more)=>({...(buildUnit(kind)),p:vec(0,1,-30),q:quat(),v:vec(0,0,-9),hp:100,military:true,...more})
+  const gear=o=>{const {data}=list({response:{units:[o]}});return [RADIUS,FIRST,LAST].map(i=>data[i])}
+  const [radius,first,last]=gear(at('ambulance')),axles=buildUnit('ambulance').wheels.map(w=>w.origin.z)
+  assert.ok(radius>.3&&Math.abs(first-Math.min(...axles))<1e-4&&Math.abs(last-Math.max(...axles))<1e-4)
+  // Tracks and rows of wheels are one long belt.
+  assert.ok(['engine','truck','apc','tank'].every(kind=>gear(at(kind))[0]<-.3))
+  assert.ok([at('helicopter'),at('fighter'),car(0,-30,{kind:'boat',s:vec(10,3,10.4)})].every(o=>gear(o)[0]===0))
+  // A model that keeps its wheels in another way does no harm.
+  for(const wheels of [[],[{}],[{radius:.5}],null])assert.ok(gear(at('tank',{kind:'walker',wheels})).every(Number.isFinite))
+  const {data}=list({response:{units:[at('tank',{aboard:{}})]}}),{data:rolling}=list({response:{units:[at('tank')]}})
+  assert.ok(data[WHEELS]<rolling[WHEELS],'the belts of a tank on a ferry are cold')
 })
 test('Rolling heats the wheels, fire heats everything, and the nearest flames count',()=>{
   const slow=car(0,-20,{occupied:true}),quick=car(0,-20,{occupied:true,velocity:9})
