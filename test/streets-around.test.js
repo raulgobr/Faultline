@@ -47,7 +47,8 @@ test('drivers come to life around the player, far out or behind his back, and at
     step(1/60,()=>{
       for(const c of arena.cars)if(!known.has(c)){
         known.add(c)
-        assert.ok(away(c.p,player.eye)>415,`${away(c.p,player.eye).toFixed(0)} m away`)
+        // He flies, at 120 metres a second.
+        assert.ok(away(c.p,player.eye)>395,`${away(c.p,player.eye).toFixed(0)} m away`)
       }
     })
   }
