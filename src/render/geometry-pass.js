@@ -3,6 +3,7 @@ import {materialUniforms,materialCommon,PBR_LAYERS} from './materials/common.js'
 import {materialSource,materialMain} from './materials/index.js'
 import {leafSway} from './materials/foliage.js'
 import {boatSail} from './materials/wakes.js'
+import {wetGLSL} from './rain-wet.js'
 import {Shoreline} from './materials/shoreline.js'
 import {indexed} from './indexed.js'
 import {geometry} from '../game/geometry.js'
@@ -102,7 +103,7 @@ vec3 N,V,base;
 vec2 plane;
 float dist;
 bool torn;
-`+materialCommon+materialSource+`
+`+materialCommon+materialSource+wetGLSL+`
 void main(){
   ${coverage}
   if(dugOut())discard;
@@ -120,6 +121,7 @@ void main(){
   Surface s=Surface(base,.8,0.,.04,N,vec3(0.),1.,mover>.5?4:0);
   ${materialMain}
   weather(s);
+  rainOn(s);
   // Curvature inside a pixel becomes roughness, so highlights never sparkle.
   vec3 dx=dFdx(s.normal),dy=dFdy(s.normal);
   float a=s.rough*s.rough;
@@ -263,6 +265,7 @@ export class GeometryPass{
     for(const name of ['turbulence','labels','leaves','interiors','stores','glassMap'])p.tex(name,t[name])
     p.tex('pbrColor',t.pbrColor,gl.TEXTURE_2D_ARRAY).tex('pbrDetail',t.pbrDetail,gl.TEXTURE_2D_ARRAY).set('pbrMean',t.pbrMean)
     this.shoreline.bind(p,frame)
+    this.rain?.wet(p)
     p.set('ripples',fx.ripples??stillWater)
     if(this.openStoreys)p.set('openStorey',this.openStoreys)
     const {dents}=scene
