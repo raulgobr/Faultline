@@ -2,17 +2,22 @@
 // knows exactly where the player stands and looks, so it can hit a person at
 // ten metres, follow a staircase and keep a tank on the road.
 import {Pilot,heading} from './pilot.mjs'
-import {clockIn,slack} from './tour-slack.mjs'
+import {cityClock,clockIn} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle))
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 // The map shows these squares, see `views` in src/map.js.
 const views={central:{x:0,z:0,r:257},north:{x:56,z:-601,r:198}}
-const aligned=.004,patience=1700
+const aligned=.004,patience=1.7 // seconds without coming nearer
 
 export class Hands extends Pilot{
-  state(){return this.driver.evaluate(()=>window.__tour.state())}
+  // `limit`: how old the city may get in this chapter.
+  async state(){
+    const state=await this.driver.evaluate(()=>window.__tour.state())
+    if(state?.time>this.limit)throw Error('The chapter took longer than '+this.limit+' s of the city')
+    return state
+  }
   // The mouse and the keys reach the city with the next frame, not before.
   frame(count=2){
     return this.driver.evaluate(count=>new Promise(done=>{
@@ -70,18 +75,19 @@ export class Hands extends Pilot{
   // The goal may move: then it is a question that is asked again and again. `keys`
   // stay down. Ends near the goal, or says how far it got.
   async walkTo(goal,{near=.7,keys=['KeyW'],seconds=12,pitch=0,stop}={}){
-    const ask=typeof goal==='function'?goal:()=>goal,end=clockIn(seconds)
-    let best=Infinity,movedAt=Date.now(),state=await this.state(),arrived=false,at=await ask()
+    const ask=typeof goal==='function'?goal:()=>goal
+    let best=Infinity,state=await this.state(),arrived=false,at=await ask(),movedAt=state.time
+    const over=cityClock(state.time,seconds)
     const way=()=>heading({x:state.eye[0],y:0,z:state.eye[2]},[at[0],0,at[2]]).yaw
     if(at&&flat(state.eye,at)>near)await this.face(way(),pitch,90)
     for(const code of keys)await this.driver.keyDown(code)
     try{
-      while(at&&Date.now()<end){
+      while(at&&!over(state.time)){
         state=await this.state()
         const left=flat(state.eye,at)
         if(left<=near||stop?.(state)){arrived=true;break}
-        if(left<best-.15){best=left;movedAt=Date.now()}
-        else if(Date.now()-movedAt>patience*slack())break
+        if(left<best-.15){best=left;movedAt=state.time}
+        else if(state.time-movedAt>patience)break
         await this.lean(way()-state.yaw,pitch-state.pitch)
         if(typeof goal==='function')at=await ask()
       }
@@ -91,15 +97,16 @@ export class Hands extends Pilot{
   // Fly to a point in the air or beside something at sea, which may move. W only
   // carries the player along the ground, so Space and C correct the height.
   async flyTo(goal,{near=3,seconds=12,fast=60,stop}={}){
-    const ask=typeof goal==='function'?goal:()=>goal,end=clockIn(seconds),down=new Set()
+    const ask=typeof goal==='function'?goal:()=>goal,down=new Set()
     const keys=async(...wanted)=>{
       for(const code of [...down])if(!wanted.includes(code)){down.delete(code);await this.driver.keyUp(code)}
       for(const code of wanted)if(!down.has(code)){down.add(code);await this.driver.keyDown(code)}
     }
     let state=await this.state(),at=await ask()
+    const over=cityClock(state.time,seconds)
     if(!state.flying)await this.press('KeyF')
     try{
-      while(at&&Date.now()<end){
+      while(at&&!over(state.time)){
         state=await this.state()
         const left=flat(state.eye,at),rise=at[1]-state.eye[1]
         if(left<=near&&Math.abs(rise)<1.2||stop?.(state))return {state,arrived:true,left}

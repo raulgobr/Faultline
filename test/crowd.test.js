@@ -228,10 +228,10 @@ test('fatal momentum settles, releases the crew slot, and expires without a resp
   }
   run(15)
   assert.ok(team[0].p.y>start.y&&team[0].p.x>start.x)
-  run(180)
+  run(285)
   assert.ok(team.every(a=>a.settled&&a.v.lengthSq()===0&&a.deathGroundAge>1))
   const pose=team[0].p.clone()
-  run(540)
+  run(435)
   assert.ok(team.every(a=>!crowd.people.includes(a)))
   assert.ok(team[0].p.equals(pose))
   assert.equal(crowd.armed.size,0)

@@ -187,7 +187,7 @@ void facadeStorey(inout Surface s,Site a){
     if(real>0.){
       // An open storey: leave clear glass out and let the room show.
       float stay=paneMirror(fres),through=glass*real*(1.-c.amount)*((1.-k.hole)*(1.-stay)+k.hole);
-      if(ign(gl_FragCoord.xy,frameIndex)<through)discard;
+      if(ign(gl_FragCoord.xy,quality>.5?frameIndex:0.)<through)discard;
       sumLost=through;
       m.f0=mix(l.f0,min(1.,fres/mix(stay,1.,c.amount)),real);
       inside*=1.-real;

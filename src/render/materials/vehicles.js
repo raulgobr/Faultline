@@ -58,7 +58,7 @@ void redLens(inout Surface s,float px){
   s.f0=.05;
 }
 void paintSurface(inout Surface s){
-  float px=pixelSize(),nv=clamp(dot(s.normal,V),0.,1.),dent=crumpled();
+  float px=pixelSize(),dent=crumpled()+dented(s),nv=clamp(dot(s.normal,V),0.,1.);
   float low=min(base.r,min(base.g,base.b)),top=max(base.r,max(base.g,base.b));
   float car=fract(dot(tint.rgb,vec3(31.7,17.3,53.9))+floor(max(tint.a-1.,0.))*.618),shell=step(3.5,size.z);
   bool trim=top<.0125,lens=base.r>.12&&base.g<.012;

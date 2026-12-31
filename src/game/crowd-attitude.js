@@ -4,13 +4,23 @@ import {smooth} from './crowd-gait.js'
 
 // What the hands and the trunk are busy with while the legs stand or walk.
 // Every attitude is one row of numbers, so easing from one into the next is
-// the same sum for all of them. A hand is a weight, a place and the way its
-// elbow points, all counted outwards from its own side of the body. Places
-// move with the chest, `floor` ties them to the ground under the hips.
-const HAND=7
-export const RIGHT=HAND,SQUAT=14,TILT=15,LEAN=16,TWIST=17,NOD=18,GAZE=19,SHRUG=20,KNEEL=21,FLOOR=22,PHONE=23
-const SIZE=24
-const FREE=[0,.2,0,.05,.5,-1,-.5]
+// the same sum for all of them. A hand is a weight, a place, the way its elbow
+// points and a grip, all counted outwards from its own side of the body.
+// Places move with the chest, `floor` ties them to the ground under the hips.
+const HAND=14
+export const GRIP=7,FACE=13,RIGHT=HAND
+export const SQUAT=28,TILT=29,LEAN=30,TWIST=31,NOD=32,GAZE=33,SHRUG=34,KNEEL=35,FLOOR=36,PHONE=37
+const SIZE=38
+// A grip says where the fingers are drawn to from the line of the forearm,
+// the longer the firmer, then where the palm faces, and 1 if place and grip
+// are counted from the middle of the skull: they stay there when it turns.
+const HANG=[0,0,0,-1,0,-.5,0],POCKET=[0,-1,.2,-1,0,0,0],BODY=[0,0,0,0,-.1,-1,0],FOLDED=[-.3,0,-.6,0,-.2,-1,0]
+const HIP=[-.2,-.1,.9,-1,0,-.3,0],LOW=[-.3,-.6,0,0,0,-1,0],BACK=[-.2,-.5,.1,0,0,-1,0]
+const SCREEN=[0,.5,.3,0,.5,-.85,0],EAR=[-.35,1.2,-.6,-1,0,-.15,1],LENS=[.1,.5,-.1,0,.1,-1,0]
+const MOUTH=[-.2,.4,-.1,0,.1,-1,1],FIST=[-.7,.2,0,0,-.1,-1,1],BROW=[-1.1,-.5,.35,0,-1,.15,1],CROWN=[-.9,.2,-.2,-.3,-1,0,1]
+const OVER=[-.5,.1,-.6,-.2,-1,0,1],AWAY=[0,1.2,-.2,0,.1,1,0],KNEE=[-.25,0,.6,0,-.7,-.7,0],DOWN=[0,.3,.7,0,-1,.1,0]
+const OPEN=[.1,.1,.4,-.6,.8,-.1,0],POINTED=[0,0,0,-.5,-.85,0,0],BAR=[-.2,-.5,.2,-.3,-1,0,0]
+const FREE=[0,.2,0,.05,.5,-1,-.5,...HANG]
 function row(main,other,body={}){
   const q=new Float64Array(SIZE)
   // The left hand comes first. Most people do things with the right one.
@@ -32,45 +42,48 @@ const rows=[row()],pace=[2.4]
 // `quick`: how many of these changes fit into a second.
 const add=(quick,main,other,body)=>{rows.push(row(main,other,body));pace.push(quick);return rows.length-1}
 export const NONE=0
-const CROSSED=add(1.5,[1,-.1,.335,.17,.9,-1,.25],[1,-.085,.275,.2,.9,-1,.3],{tilt:-.02})
-const HIPS=add(1.5,[1,.17,.085,.02,1,.05,-.45],[1,.17,.085,.02,1,.05,-.45],{tilt:-.03})
-const ONE_HIP=add(1.5,[1,.17,.085,.02,1,.05,-.45],null,{lean:-.03})
-const POCKETS=add(1.6,[1,.185,-.015,.07,.55,-.2,-1],[1,.185,-.015,.07,.55,-.2,-1],{shrug:.012,tilt:.02})
-const ONE_POCKET=add(1.6,[1,.185,-.015,.07,.55,-.2,-1])
-const CLASPED=add(1.5,[1,.035,.012,.185,.8,-.3,-.5],[1,.02,0,.2,.8,-.3,-.5])
-const BEHIND=add(1.5,[1,.03,.045,-.16,.9,-.1,-.4],[1,.04,.06,-.17,.9,-.1,-.4],{tilt:-.04})
-const READ=add(1.7,[1,.045,.34,.26,.5,-1,-.1],null,{nod:.4,tilt:.03,phone:1})
-const TYPE=add(1.7,[1,.045,.32,.26,.5,-1,-.1],[1,.03,.315,.265,.5,-1,-.1],{nod:.42,tilt:.04,phone:1})
-const CALL=add(1.8,[1,.125,.612,.055,.45,-1,.25],null,{nod:.05,phone:1})
-const STRAP=add(1.6,[1,.1,.39,.125,.55,-1,-.1])
-const FILM=add(2,[1,.05,.51,.34,.55,-1,.1],null,{phone:1})
-const FILM_BOTH=add(2,[1,.065,.52,.34,.7,-1,.1],[1,.085,.47,.33,.7,-1,.1],{phone:1})
-const POINT=add(2.6,[1,.16,.48,.56,.5,-1,0],null,{twist:.1})
-const SHADE=add(2.2,[1,.1,.755,.13,1,-.1,.2],null)
-const GASP=add(3,[1,.075,.565,.135,.5,-1,.2],[1,.07,.55,.14,.5,-1,.2],{shrug:.02})
-const HEAD=add(2.6,[1,.1,.8,.02,1,.1,.1],[1,.1,.8,.02,1,.1,.1],{tilt:-.03})
-const FREEZE=add(4,[1,.17,.33,.27,.5,-1,-.2],[1,.18,.3,.25,.5,-1,-.2],{shrug:.03,tilt:-.07,squat:.05})
-const COUGH=add(2.6,[1,.03,.585,.145,.6,-1,.3],[1,.07,.17,.15,.7,-.6,-.4],{tilt:.3,nod:.2,squat:.07})
-const SLEEVE=add(2.6,[1,-.1,.625,.17,.8,.25,.9],null,{tilt:.16,nod:.12})
-const WINDED=add(1.5,[1,.13,.53,.24,.7,.1,-.7],[1,.13,.53,.24,.7,.1,-.7],{squat:.3,tilt:.95,nod:-.45,floor:1})
-const HELP=add(2.2,[1,.06,.62,.5,.6,-.6,-.5],[1,.1,.56,.48,.6,-.6,-.5],{squat:.35,tilt:.55,floor:1})
-const TREAT=add(1.8,[1,.09,.36,.5,.6,-.3,-.6],[1,.1,.33,.47,.6,-.3,-.6],{squat:1,kneel:1,tilt:.33,floor:1})
-const SEARCH=add(1.8,[1,.15,.24,.56,.6,-.2,-.6],[1,.17,.2,.52,.6,-.2,-.6],{squat:1,kneel:1,tilt:.42,floor:1})
-const BELT=add(1.6,[1,.135,.06,.115,.8,-.1,-.8],[1,.135,.06,.115,.8,-.1,-.8],{tilt:-.03})
-const HALT=add(2.4,[1,.2,.47,.46,.5,-1,-.1],[1,.135,.06,.115,.8,-.1,-.8])
-const CROUCH=add(3,[1,.055,.8,.04,.9,.3,.7],[1,.055,.79,.03,.9,.3,.7],{squat:1.15,tilt:.3,nod:.35})
-const HUDDLE=add(2.4,[1,-.03,.27,.31,.9,-.4,.4],[1,-.02,.22,.33,.9,-.4,.4],{squat:1.2,tilt:.25,nod:.1})
-const TALK=add(2,[1,.13,.24,.22,.6,-1,-.4],[1,.14,.17,.2,.6,-1,-.4])
-const TALK_ONE=add(2,[1,.13,.26,.23,.6,-1,-.4],[1,.185,-.015,.07,.55,-.2,-1])
+const CROSSED=add(1.5,[1,-.1,.335,.17,.9,-1,.25,...FOLDED],[1,-.085,.275,.2,.9,-1,.3,...FOLDED],{tilt:-.02})
+const HIPS=add(1.5,[1,.17,.085,.02,1,.05,-.45,...HIP],[1,.17,.085,.02,1,.05,-.45,...HIP],{tilt:-.03})
+const ONE_HIP=add(1.5,[1,.17,.085,.02,1,.05,-.45,...HIP],null,{lean:-.03})
+const POCKETS=add(1.6,[1,.185,-.015,.07,.55,-.2,-1,...POCKET],[1,.185,-.015,.07,.55,-.2,-1,...POCKET],{shrug:.012,tilt:.02})
+const ONE_POCKET=add(1.6,[1,.185,-.015,.07,.55,-.2,-1,...POCKET])
+const CLASPED=add(1.5,[1,.035,.012,.185,.8,-.3,-.5,...LOW],[1,.02,0,.2,.8,-.3,-.5,...LOW])
+const BEHIND=add(1.5,[1,.03,.045,-.16,.9,-.1,-.4,...BACK],[1,.04,.06,-.17,.9,-.1,-.4,...BACK],{tilt:-.04})
+const READ=add(1.7,[1,.045,.34,.26,.5,-1,-.1,...SCREEN],null,{nod:.4,tilt:.03,phone:1})
+const TYPE=add(1.7,[1,.045,.32,.26,.5,-1,-.1,...SCREEN],[1,.03,.315,.265,.5,-1,-.1,...SCREEN],{nod:.42,tilt:.04,phone:1})
+const CALL=add(1.8,[1,.13,-.094,.035,.45,-1,.25,...EAR],null,{nod:.05,phone:1})
+const STRAP=add(1.6,[1,.1,.39,.125,.55,-1,-.1,...LOW])
+const FILM=add(2,[1,.05,.51,.34,.55,-1,.1,...LENS],null,{phone:1})
+const FILM_BOTH=add(2,[1,.065,.52,.34,.7,-1,.1,...LENS],[1,.085,.47,.33,.7,-1,.1,...LENS],{phone:1})
+const POINT=add(2.6,[1,.16,.48,.56,.5,-1,0,...POINTED],null,{twist:.1})
+const SHADE=add(2.2,[1,.11,.06,.07,1,-.1,.2,...BROW],null)
+const GASP=add(3,[1,.06,-.145,.105,.5,-1,.2,...MOUTH],[1,.055,-.16,.11,.5,-1,.2,...MOUTH],{shrug:.02})
+const HEAD=add(2.6,[1,.1,.09,-.005,1,.1,.1,...CROWN],[1,.1,.09,-.005,1,.1,.1,...CROWN],{tilt:-.03})
+const FREEZE=add(4,[1,.17,.33,.27,.5,-1,-.2,...AWAY],[1,.18,.3,.25,.5,-1,-.2,...AWAY],{shrug:.03,tilt:-.07,squat:.05})
+const COUGH=add(2.6,[1,.055,-.1,.13,.6,-1,.3,...FIST],[1,.07,.17,.15,.7,-.6,-.4,...BODY],{tilt:.3,nod:.2,squat:.07})
+const SLEEVE=add(2.6,[1,-.1,-.08,.145,.8,.25,.9,0,0,0,0,-.3,-1,1],null,{tilt:.16,nod:.12})
+const WINDED=add(1.5,[1,.13,.53,.24,.7,.1,-.7,...KNEE],[1,.13,.53,.24,.7,.1,-.7,...KNEE],{squat:.3,tilt:.95,nod:-.45,floor:1})
+const HELP=add(2.2,[1,.06,.62,.5,.6,-.6,-.5,...OPEN],[1,.1,.56,.48,.6,-.6,-.5,...OPEN],{squat:.35,tilt:.55,floor:1})
+const TREAT=add(1.8,[1,.09,.36,.5,.6,-.3,-.6,...DOWN],[1,.1,.33,.47,.6,-.3,-.6,...DOWN],{squat:1,kneel:1,tilt:.33,floor:1})
+const SEARCH=add(1.8,[1,.15,.24,.56,.6,-.2,-.6,...DOWN],[1,.17,.2,.52,.6,-.2,-.6,...DOWN],{squat:1,kneel:1,tilt:.42,floor:1})
+const BELT=add(1.6,[1,.135,.06,.115,.8,-.1,-.8,...LOW],[1,.135,.06,.115,.8,-.1,-.8,...LOW],{tilt:-.03})
+const HALT=add(2.4,[1,.2,.47,.46,.5,-1,-.1,...AWAY],[1,.135,.06,.115,.8,-.1,-.8,...LOW])
+const CROUCH=add(3,[1,.055,.1,.02,.9,.3,.7,...OVER],[1,.055,.09,.01,.9,.3,.7,...OVER],{squat:1.15,tilt:.3,nod:.35})
+const HUDDLE=add(2.4,[1,-.03,.27,.31,.9,-.4,.4,...BODY],[1,-.02,.22,.33,.9,-.4,.4,...BODY],{squat:1.2,tilt:.25,nod:.1})
+const TALK=add(2,[1,.13,.24,.22,.6,-1,-.4,...OPEN],[1,.14,.17,.2,.6,-1,-.4,...OPEN])
+const TALK_ONE=add(2,[1,.13,.26,.23,.6,-1,-.4,...OPEN],[1,.185,-.015,.07,.55,-.2,-1,...POCKET])
 // Holds up somebody who limps, and the arm of the one who is held.
-const CARRY=add(1.8,[1,-.32,.38,-.09,.4,-1,-.6],[1,.05,.4,.2,.6,-1,-.2],{lean:-.06})
-const HELD=add(1.8,[1,.42,.47,.05,.3,-.7,-1],[1,.04,.12,.16,.7,-.6,-.4],{lean:.1,tilt:.08,nod:.12})
+const CARRY=add(1.8,[1,-.32,.38,-.09,.4,-1,-.6,-.3,0,.4,0,0,1,0],[1,.05,.4,.2,.6,-1,-.2,...BODY],{lean:-.06})
+const HELD=add(1.8,[1,.42,.47,.05,.3,-.7,-1,0,-.8,.6,-.3,-.5,-.8,0],[1,.04,.12,.16,.7,-.6,-.4,...BODY],{lean:.1,tilt:.08,nod:.12})
+// Both hands on the bars of a stretcher in front, and one on a bar behind.
+const PUSH=add(2.4,[1,.25,0,.28,.5,-.4,-1,...BAR],[1,.25,0,.28,.5,-.4,-1,...BAR],{tilt:.15})
+const PULL=add(2.4,[1,.25,-.22,-.28,.4,-.2,-1,...BAR],null,{tilt:.05})
 const LEFT=rows.map(mirror)
 export const REST=rows[NONE]
 // Which hand does it is a matter of habit. Two who walk arm in arm use the one
 // on the side of the other: these rows have the patient on the left.
 const table=(a,who,id)=>(id===CARRY?a.grip>0:id===HELD?!(a.grip>0):who.hand<0)?rows:LEFT
-export const ATTITUDES={CROSSED,HIPS,POCKETS,READ,CALL,FILM,FILM_BOTH,POINT,GASP,FREEZE,COUGH,SLEEVE,WINDED,HELP,TREAT,SEARCH,HALT,CROUCH,TALK,CARRY,HELD}
+export const ATTITUDES={PUSH,PULL,CROSSED,HIPS,POCKETS,READ,CALL,FILM,FILM_BOTH,POINT,GASP,FREEZE,COUGH,SLEEVE,WINDED,HELP,TREAT,SEARCH,HALT,CROUCH,TALK,CARRY,HELD}
 
 // Something else every few seconds, the same for everyone who looks.
 export function chance(n){
@@ -114,6 +127,7 @@ function choose(a,pose,who,now,wind){
   if(a.seated||a.airborne||a.injury||a.down>0)return NONE
   if(a.escort)return a.limp>0?HELD:CARRY
   if(a.act)return busy(a,who,now)
+  if(a.tow)return a.tow>0?PUSH:PULL
   const {speed}=pose
   if(a.mood===MOOD.COUGHING)return speed>1.1||who.habit>.6?SLEEVE:COUGH
   if(a.phone)return CALL
@@ -130,11 +144,12 @@ function choose(a,pose,who,now,wind){
 
 // What one person does right now. `q` is a row as above. `share` is how far
 // the present attitude has replaced the one before.
-// The other four go from 0 to 1: how far the knees give after a landing, how
-// far the legs hang in the air, how much a leg is spared, and fear.
+// The others go from 0 to 1: how far the knees give after a landing, how far
+// the legs hang in the air and the arms fly up, how much a leg is spared, and
+// fear.
 // `most` and `least` say how high and how low the hips can be by now, `m` is
 // the memory that knows it.
-export const poise={q:rows[0],id:0,share:1,wind:0,give:0,air:0,limp:0,fear:0,nod:0,most:9,least:-9,m:null}
+export const poise={q:rows[0],id:0,share:1,wind:0,give:0,air:0,fling:0,limp:0,fear:0,nod:0,most:9,least:-9,m:null}
 // Metres per second that a body can rise and sink at.
 const RISE=1.3,SINK=1.2
 const give=a=>a.injury||!a.recover?0:Math.min(1,a.recover/.48)
@@ -148,7 +163,7 @@ export function glimpse(a,pose,who,now,far=false){
   poise.share=1
   poise.wind=0
   poise.give=give(a)
-  poise.air=a.airborne?1:0
+  poise.air=poise.fling=a.airborne?1:0
   poise.limp=spared(a)
   poise.fear=a.panic>0?1:0
   poise.nod=a.nod||0
@@ -174,7 +189,7 @@ export function attitude(a,pose,who,now){
       m.eased=1
       m.wind=0
       m.give=give(a)
-      m.air=a.airborne?1:0
+      m.air=m.fling=a.airborne?1:0
       m.limp=spared(a)
       m.fear=a.panic>0?1:0
       m.nod=a.nod||0
@@ -186,6 +201,7 @@ export function attitude(a,pose,who,now){
   poise.wind=m.wind
   poise.give=smooth(m.give)
   poise.air=smooth(m.air)
+  poise.fling=smooth(m.fling)
   poise.limp=m.limp
   poise.fear=m.fear
   poise.nod=m.nod
@@ -201,6 +217,7 @@ function live(m,a,pose,who,now,dt){
   m.wind=clamp(m.wind+dt*(pose.speed>2.6?.16:-.045),0,1)
   m.give=towards(m.give,give(a),dt*5)
   m.air=towards(m.air,a.airborne?1:0,dt*6)
+  m.fling=towards(m.fling,a.airborne?1:0,dt*2.9)
   m.limp=towards(m.limp,spared(a),dt*1.6)
   m.fear=towards(m.fear,a.panic>0?1:0,dt*2.5)
   m.nod=towards(m.nod,a.nod||0,dt*3)
@@ -220,13 +237,18 @@ function leave(m,id,held){
   m.id=id
   m.eased=0
 }
+// How high the skull is above the hips, and the arc of a hand, for a metre up.
+const SKULL=.7,ARC=1.2
 function blend({from,blend:q,eased},to){
   const s=smooth(eased)
   for(let i=0;i<SIZE;i++)q[i]=from[i]+(to[i]-from[i])*s
-  // A free hand has no place of its own. It comes from, or goes to, its swing.
   for(let h=0;h<=HAND;h+=HAND){
     const base=from[h]?to[h]?null:from:to
+    // A free hand has no place of its own. It comes from, or goes to, its
+    // swing. Otherwise a hand that goes up or down keeps clear of the body:
+    // close to the shoulder the elbow would have to whip round.
     if(base)for(let i=1;i<HAND;i++)q[h+i]=base[h+i]
+    else q[h+3]+=ARC*s*(1-s)*Math.abs(to[h+2]-from[h+2]+SKULL*(to[h+FACE]-from[h+FACE]))
   }
 }
 
