@@ -26,6 +26,8 @@ layout(std140) uniform Frame{
   vec3 rightDir; float tanX;    // camera axes and tangents of the half angles
   vec3 upDir; float tanY;
   float quality, slow, frameIndex, cameraCut; // quality 0 low, 1 medium, 2 high
+  vec4 hour;                    // night, thunderstorm, lightning right now, share of the city with power
+  uvec4 powerBits[32];          // blocks with power, see power-bits.js
 };
 `
 

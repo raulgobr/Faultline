@@ -121,9 +121,11 @@ export class Arena {
     const ground = {kind:'ground'}
     for (const a of this.city.fixed) {
       // Raised walkways and the low plinth in the open plaza.
-      if (a.mat===MAT.PAVING || (a.mat===MAT.CONCRETE && a.s.x>=1 && a.p.y>.25 && a.p.y<1 && a.s.z>1)) {
+      // Low ones give way to craters. What the shores mark as `solid` and is
+      // taller is a wall at the edge of the land.
+      if (a.mat===MAT.PAVING || a.solid&&a.s.y<.8 || (a.mat===MAT.CONCRETE && a.s.x>=1 && a.p.y>.25 && a.p.y<1 && a.s.z>1)) {
         this.craters.mount(a,ground)
-      }
+      }else if(a.solid)ph.solid(a.p,a.s,ground,a.q)
     }
     for (const b of this.city.towers) {
       b.kind = 'tower'
