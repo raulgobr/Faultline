@@ -1,4 +1,5 @@
 import {vec,quat,clamp} from './common.js'
+import {gravity} from './gravity.js'
 import {onLand} from './world.js'
 import {pavement} from './crowd-routing.js'
 import {abandonCar,retireDriver} from './drivers.js'
@@ -19,7 +20,6 @@ const LIGHT=new Set(['bin','newsbox','bags','cone','barrier','cafe','vendor','pi
 const HEAVIEST=.3
 // A body displaces this share of its box. Tanks take in water at once.
 const FULLNESS=.45,OPEN={tank:.35,apc:.6}
-const GRAVITY=9.81
 const LOOKS=8             // cars are looked at once in so many steps, things in LOOKS*12
 const TURNS=3,IDLE=24     // steps between two pushes, for what moves and what lies still
 const AIR=new Set(['helicopter','fighter'])
@@ -186,7 +186,7 @@ export class Floats{
     if(o.resting&&!o.hung&&!swims&&drag*rel<3.2)return
     o.hung=false
     const share=drag*dt/(1+drag*dt)
-    const lift=Math.min(24,GRAVITY*wet/draft)*Math.min(1,deep/.3)
+    const lift=Math.min(24,gravity*wet/draft)*Math.min(1,deep/.3)
     speed.set(v.x+rx*share,v.y+(lift-v.y*(swims?2.6:1.2))*dt,v.z+rz*share)
     if(speed.y>4.5)speed.y=4.5
     body.setLinvel(speed,true)

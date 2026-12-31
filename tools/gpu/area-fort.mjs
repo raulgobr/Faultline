@@ -1,17 +1,11 @@
-// Fort Calder, the army base on the north-west shore. As long as nobody builds
-// the parked vehicles of the districts, `dress` draws them into the ground.
+// Fort Calder, the army base on the north-west shore, with the vehicles that stand
+// there for the player.
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 const dress=`(async()=>{
-  const {arena}=run,{placed,rot}=await import('/src/game/common.js'),{buildUnit}=await import('/src/game/fleet.js')
-  const {city}=arena,units=[...arena.objects,...arena.response?.parked||[]]
-  let count=0
-  for(const v of city.parked){
-    if(v.area!=='fort'||units.some(o=>o.vehicle&&Math.hypot(o.p.x-v.x,o.p.z-v.z)<2))continue
-    const u=buildUnit(v.kind)
-    for(const a of placed(u.parts,vec(v.x,u.s.y*.5+.26,v.z),rot(0,v.yaw||0)))city.fixed.push(a)
-    count++
-  }
-  return {drawn:count,structures:arena.structures?.list.length,props:city.props.length}
+  const {arena}=run,{stockGarage}=await import('/src/game/garage.js')
+  stockGarage(arena)
+  const here=arena.garage.filter(a=>a.p.x<-440&&a.p.z<-160).map(a=>a.kind)
+  return {planned:arena.city.parked.length,here:here.join(' '),structures:arena.structures?.list.length,props:arena.city.props.length}
 })()`
 const views=[
   still('fort-air',[-470,210,-90],[-650,0,-345],62),

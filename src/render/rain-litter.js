@@ -69,7 +69,7 @@ void main(){
   mat3 m=turned(axis,brolly?1.7+.5*sin(beat*1.3):beat*mix(1.,5.,airborne)*airborne+h.z*6.*airborne)*turned(vec3(0.,1.,0.),h.w*50.+beat*.4);
   w=p+m*(q*size)+vec3(0.,brolly?.32:.01,0.);
   vec3 leaf=mix(mix(vec3(.30,.20,.045),vec3(.34,.10,.03),h.y),vec3(.10,.15,.035),step(.6,h.x));
-  tint=vec4(brolly?vec3(.022,.024,.032):paper?mix(vec3(.47,.455,.41),vec3(.34,.35,.345),h.x):leaf,brolly?2.:paper?1.:0.);
+  tint=vec4(brolly?vec3(.022,.024,.032):paper?mix(vec3(.36,.345,.305),vec3(.25,.255,.25),h.x):leaf,brolly?2.:paper?1.:0.);
   gl_Position=viewProj*vec4(w,1.);
 }`
 const fragment=frameBlock+mathGLSL+surfaceGLSL+`

@@ -1,5 +1,6 @@
 import {clamp,vec,quat} from './common.js'
 import {WATER,onLand} from './world.js'
+import {gravity} from './gravity.js'
 import {displayed} from './motion.js'
 import {TAG} from './tracks.js'
 import {carrierOf,follow,normalOf,poseOn,stick} from './charges-hold.js'
@@ -7,6 +8,7 @@ import {blow} from './charges-cut.js'
 import {forecast,heading} from './charges-plan.js'
 import {Hint} from './charges-hint.js'
 import {placedParts} from './charges-model.js'
+import {inputLabel} from './input-names.js'
 
 // Demolition charges, the tenth tool. A click sticks one on whatever is under
 // the crosshair within reach, or throws it. Y sets them off in the order they
@@ -17,7 +19,6 @@ export const SLOT=9
 export const LIMIT=6
 const REACH=4.5                 // metres of an arm and a step
 const SPEED=14.5,LOFT=2.2       // of a throw, metres a second. It gets 27 m at best
-const GRAVITY=9.81
 const GAP=.35                   // seconds between two of a sequence
 const BEEP=.17                  // seconds that a charge beeps before it goes off
 const PINCH=.19                 // metres beside a charge at which a click still takes it
@@ -40,6 +41,7 @@ export class Charges{
     this.held=false
     this.ticks=0
     this.plan=null
+    this.aimed=null
     this.stale=false
     this.hint=new Hint(arena)
     this.placedAt=this.thrownAt=this.takenAt=this.pressedAt=this.refusedAt=-9
@@ -77,8 +79,8 @@ export class Charges{
     if(!c.counted)this.arena.emit('chargeSet',c.p.clone(),1,normalOf(c,vec()),hit.obj)
     c.counted=true
   }
-  // A click on a charge that nothing hides takes it back into the bag.
-  takeBack(origin,way,sight){
+  // The charge under the crosshair, if nothing hides it.
+  aimedAt(origin,way,sight){
     let best=null,least=PINCH
     for(const c of this.list){
       if(!c.hold)continue
@@ -91,7 +93,12 @@ export class Charges{
       const beside=spot.addScaledVector(way,-along).length()
       if(beside<least){least=beside;best=c}
     }
-    if(!best||this.run)return false
+    return best
+  }
+  // A click on a charge takes it back into the bag.
+  takeBack(origin,way,sight){
+    const best=this.run?null:this.aimedAt(origin,way,sight)
+    if(!best)return false
     this.list.splice(this.list.indexOf(best),1)
     this.stale=true
     this.takenAt=this.arena.time
@@ -122,7 +129,11 @@ export class Charges{
   step(){
     const {arena,list}=this
     this.ticks++
-    if(this.inHand&&this.ticks%8===0)this.hint.look(this.player)
+    if(this.inHand&&this.ticks%8===0){
+      const {eye,dir:way}=this.player
+      this.hint.look(this.player)
+      this.aimed=list.length?this.aimedAt(eye,way,Math.min(REACH,this.hint.sight)):null
+    }
     if(list.length)for(let i=list.length-1;i>=0;i--)this.advance(list[i],i)
     if(this.run)this.sequence()
     if(!this.stale)return
@@ -148,7 +159,7 @@ export class Charges{
   }
   fly(c,i){
     const {arena}=this,dt=1/60
-    c.v.y-=GRAVITY*dt
+    c.v.y-=gravity*dt
     const reach=c.v.length()*dt
     dir.copy(c.v).normalize()
     const hit=arena.physics.ray(c.p,dir,reach+.04,null,true)
@@ -216,20 +227,29 @@ export class Charges{
     return best
   }
 
+  // The card says all that he has to know: where, what will happen, which key.
   hud(){
-    const {list,limit,run,plan,arena}=this,n=list.length
+    const {list,limit,run,arena}=this,n=list.length
     if(run)return {id:'charges',title:`Charge ${Math.min(run.shot+1,run.all)} of ${run.all}`,text:'Stand clear',bar:run.shot/run.all,tone:'warn'}
     if(!n&&!this.inHand)return null
-    const card={id:'charges',title:`Charges ${n}/${limit}`,text:n?'Y to set off':'Click a column',tone:n?'warn':'info'}
-    if(arena.time-this.refusedAt<1.2)return {...card,text:'All are out · Y to set off',tone:'bad'}
-    if(!plan)return card
-    const falls=heading(plan)
-    return {...card,text:`Y to set off · ${falls?falls==='straight down'?'comes straight down':`falls ${falls}`:'the building will stand'}`,
-      bar:clamp(plan.share,0,1),tone:falls?'good':'warn'}
+    const key=inputLabel('KeyY'),click=inputLabel('Fire'),title=`Charges ${n}/${limit}`
+    if(!n)return {id:'charges',title,text:`${click} on a column. Red ones carry the most.`,tone:'info'}
+    if(arena.time-this.refusedAt<1.2)return {id:'charges',title,text:`All are out. ${key} to set off.`,tone:'bad'}
+    const how=this.inHand&&list.includes(this.aimed)?`${key} to set off. ${click} takes this one back.`:
+      n>1?`${key} to set off in order, hold ${key} for all at once.`:`${key} to set off.`
+    return this.outcome({id:'charges',title,text:how,tone:'warn'})
   }
+  outcome(card){
+    const {plan}=this
+    if(!plan)return card
+    const falls=heading(plan),what=!falls?'The building will stand':falls==='straight down'?'Comes straight down':`Falls ${falls}`
+    return {...card,text:`${what}. ${card.text}`,bar:clamp(plan.share,0,1),tone:falls?'good':'warn'}
+  }
+  // The place in the sequence. It stays the same while they go off.
+  numberOf(i){return i+1+(this.run?.shot??0)}
   marks(add){
     if(!this.inHand&&!this.run)return
-    for(let i=0;i<this.list.length;i++)add(this.list[i].p,String(i+1),'warn')
+    for(let i=0;i<this.list.length;i++)add(this.list[i].p,String(this.numberOf(i)),'warn')
   }
 
   draw(scene,view,castShadows){
@@ -242,7 +262,7 @@ export class Charges{
       if(carrier?.rail)trail(carrier,view,spot)
       const dx=spot.x-eye.x,dy=spot.y-eye.y,dz=spot.z-eye.z
       if(dx*dx+dy*dy+dz*dz>FAR*FAR||!scene.visible(dx,dy,dz,.3))continue
-      const model=scene.model(placedParts(i+1,this.lit(c,i)))
+      const model=scene.model(placedParts(this.numberOf(i),this.lit(c,i)))
       moving.place(model,spot,lean,tracks.follow(c,spot,lean)*TAG)
       if(castShadows)shadowObjects.place(model,spot,lean)
     }
@@ -255,7 +275,7 @@ export class Charges{
   }
   dispose(){
     this.list.length=0
-    this.run=this.plan=this.player=this.arena=null
+    this.run=this.plan=this.aimed=this.player=this.arena=null
     this.hint.dispose()
   }
 }

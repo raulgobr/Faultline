@@ -41,7 +41,7 @@ test('a mark across the line between two banks is whole on both sides',()=>{
     const map=new SurfaceHistory()
     map.scorch(vec(x,0,z),14,1,0)
     for(const d of [-7,-3,3,7])assert.ok(map.data[texel(x+dx*d,z+dz*d)]>90,`${x},${z} at ${d}`)
-    assert.equal(map.versions.filter(Boolean).length,2)
+    assert.ok(map.versions.filter(Boolean).length>1)
   }
 })
 

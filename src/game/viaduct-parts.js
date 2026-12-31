@@ -10,6 +10,9 @@ const GRATE=0x3b4340
 const LIT=0xffe2ad,CREAM=0xd9cfb4,TILE=0x9c9a92,SIGN=0x20362f,YELLOW=0xd9a92b
 // Half the length of a sleeper, and how far the walkway beside it reaches.
 const TIE=1.36,WALK=2.42
+// Metres between what is solid of two neighbours. Tight ones would wedge into an
+// arch and stay up there without the girder between them.
+const OPEN=.3
 const hull=(x,y,z,w,h,d,q=ID)=>({p:vec(x,y,z),s:vec(w,h,d),q})
 const fine=a=>Object.assign(a,{detail:true})
 const trim=a=>Object.assign(a,{detail:true,cosmetic:true})
@@ -101,7 +104,7 @@ export function span({from,length,cross}){
       const z=(i-bays/2)*long/bays,sign=i%2?1:-1
       list.push(fine(link(vec(-.9*sign,BEAM+.12,z),vec(.9*sign,BEAM+.12,z+long/bays),.08,SHADE,M.METAL,'box')))
     }
-    const deck=hull((TIE-WALK)/2,(BEAM+RAIL)/2,0,TIE+WALK,RAIL-BEAM,long)
+    const deck=hull((TIE-WALK)/2,(BEAM+RAIL)/2,0,TIE+WALK,RAIL-BEAM,long-OPEN)
     const at=turned({parts:list,hulls:[deck]},vec(c.x,0,c.z),c.yaw)
     parts.push(...at.parts)
     hulls.push(...at.hulls)
@@ -139,7 +142,7 @@ export function platform({from,length},end,name){
       part(BACK-.03,PLATFORM+1.52,z,.03,.86,step-.12,0x90a5a8,M.GLASS))
   }
   parts.push(part(BACK-.03,PLATFORM+2.05,0,.14,.08,length,PAINT,M.METAL))
-  const hulls=[hull(mid,PLATFORM-.3,0,wide,.6,length),hull(BACK-.03,PLATFORM+1.02,0,.12,2.04,length)]
+  const hulls=[hull(mid,PLATFORM-.3,0,wide,.6,length-OPEN),hull(BACK-.03,PLATFORM+1.02,0,.12,2.04,length-OPEN)]
   if(!end)for(const z of [-7.4,7.4])parts.push(...bench(z))
   else parts.push(...bench(end*3.2),letters(name,BACK-.075,PLATFORM+1.03,-end*3.2,.3,rot(0,-Math.PI/2)))
   return turned({parts,hulls},vec(c.x,0,c.z),heading(c.dx,c.dz))
@@ -169,7 +172,7 @@ export function canopy({from,length},end,name){
   }
   parts.push(...board(name,shift,end?3.6:4.4))
   if(!end)parts.push(...board(name,shift-8.6,4.4),...board(name,shift+8.6,4.4))
-  const hulls=[hull((1.95+BACK+.2)/2,EAVES+.08,shift,BACK+.2-1.95,.2,long)]
+  const hulls=[hull((1.95+BACK+.2)/2,EAVES+.08,shift,BACK+.2-1.95,.2,long-OPEN)]
   return turned({parts,hulls},vec(c.x,0,c.z),heading(c.dx,c.dz))
 }
 

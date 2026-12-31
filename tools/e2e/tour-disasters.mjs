@@ -38,7 +38,7 @@ async function disaster(stage,kind){
   // On the pavement at the plaza, where the owner would stand.
   await hands.jumpTo(10.5,101.5)
   await stage.wait(1.5)
-  const calm=await cost(stage,4),before=await stage.ask(()=>__tour.tally()),{time}=await stage.state()
+  const calm=await cost(stage,4),before=await stage.ask(()=>__tour.tally()),was=await stage.state(),{time}=was
   await openPage(stage,'KeyU')
   await pick(stage,kind)
   await closePage(stage)
@@ -60,6 +60,13 @@ async function disaster(stage,kind){
   stage.note('calm '+priced(calm)+', during '+priced(wild))
   stage.check(wild.cpu<calm.cpu*2.6+6,'it stays playable',wild.cpu+' ms a picture against '+calm.cpu)
   await ending(stage,kind,{before,over,rest,start:first[0].t})
+  await blameless(stage,was)
+}
+// Nobody has fired a shot, so nothing of this may count for the player.
+async function blameless(stage,was){
+  const {score,level,counts}=await stage.state()
+  const paid=Object.entries(counts).map(([kind,n])=>[kind,n-(was.counts[kind]??0)]).filter(([,n])=>n>0).map(([kind,n])=>n+' '+kind)
+  stage.check(score-was.score<1&&!level,'nobody blames the player for it',Math.round(score-was.score)+' damage points and '+level+' stars for the player: '+paid.join(', '))
 }
 async function worst(stage,kind,before){
   if(kind==='flood'){

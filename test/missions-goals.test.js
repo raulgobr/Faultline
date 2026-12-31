@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
-import {blackout,board,chain,charges,craftOf,destroy,happens,hunt,kills,last,reach,spare,stars,unbroken,unharmed} from '../src/game/missions-goals.js'
+import {blackout,board,chain,charges,craftOf,destroy,happens,harmless,hunt,kills,last,reach,spare,stars,unbroken} from '../src/game/missions-goals.js'
 import {GONE,MISSING,boat,bridges,building,crowded,openBridge,parked,standing,structures,tanks,towerTarget} from '../src/game/missions-targets.js'
 import {pass,rings} from '../src/game/missions-gates.js'
 import {cityOf,tower} from './helpers/mission-city.js'
@@ -117,25 +117,18 @@ test('charges are counted, one that is taken back is free again, one too many lo
   assert.equal(goal.failed,'You set more than 2 charges')
 })
 
-test('no civilian may die, those from before do not count',()=>{
-  const {arena}=cityOf()
-  arena.score.fatalities.civilian=4
-  const goal=unharmed(arena)
-  goal.look()
-  assert.equal(goal.failed,'')
-  arena.score.fatalities.civilian=5
-  goal.look()
-  assert.equal(goal.failed,'A civilian died')
-})
-
-test('where a few may die the card counts them, and one too many loses',()=>{
-  const {arena}=cityOf(),goal=unharmed(arena,2)
-  arena.score.fatalities.civilian=2
-  goal.look()
-  assert.deepEqual([goal.text,goal.failed],['Civilians killed: 2, at most 2',''])
-  arena.score.fatalities.civilian=3
-  goal.look()
-  assert.equal(goal.failed,'3 civilians died')
+test('only civilians under the blade of the player count, everybody once',()=>{
+  const goal=harmless(1),hit=(person,kind='bladeHit')=>goal.hear(kind,vec(),2,null,{kind:'katana',person})
+  const [first,second]=[{role:'civilian'},{role:'civilian'}]
+  hit(null)
+  hit({role:'civilian',occupation:'patrol'})
+  hit(first)
+  hit(first)
+  assert.deepEqual([goal.text,goal.failed],['Civilians cut: 1, at most 1',''])
+  hit(second,'casualty')
+  assert.equal(goal.failed,'','a wreck is nobody\'s blade')
+  hit(second)
+  assert.equal(goal.failed,'You cut 2 civilians')
 })
 
 test('the walker is called at once, and again when it has gone home',()=>{

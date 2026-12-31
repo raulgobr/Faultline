@@ -10,8 +10,10 @@ const PAVED=.262,LINK=14
 const east=-quarter
 // Cars that stand at a kerb or in a bay, see traffic().
 const stop=(kit,kind,x,z,turn)=>{
-  kit.city.yards??=[]
-  kit.city.yards.push({customers:[{kind,p:vec(x,.23,z),turn}]})
+  const yards=kit.city.yards??=[]
+  let own=yards.find(a=>a.area===kit.area.id)
+  if(!own)yards.push(own={area:kit.area.id,customers:[]})
+  own.customers.push({kind,p:vec(x,.23,z),turn})
 }
 const flatOf=kit=>(x0,x1,z0,z1,color=0xb7aea2)=>kit.box((x0+x1)/2,PAVED-.06,(z0+z1)/2,x1-x0,.12,z1-z0,color,M.PAVING)
 
@@ -26,7 +28,7 @@ export function forecourt(kit){
   kit.box(56,.3,573.5,152,.12,.34,STONE,M.CONCRETE)
   for(let x=-14;x<126;x+=7)paint(x,x+.14,569.2,572.6,CHALK,.268)
   paint(-14,126,569.1,569.24,CHALK,.268)
-  for(const [x,kind] of [[28,'cab'],[42,'cab'],[84,'cab'],[105,'suv']])stop(kit,kind,x,570.9,east)
+  for(const [x,kind] of [[15,'hatch'],[28,'cab'],[42,'cab'],[84,'cab'],[105,'suv']])stop(kit,kind,x,570.9,east)
   busShelter(kit,-14,575.8,Math.PI)
   busShelter(kit,126,575.8,Math.PI)
   taxiSign(kit,24.4,574.6)
@@ -40,6 +42,9 @@ export function forecourt(kit){
 }
 
 // ---- a car park with four rows between two streets ----
+// Who stands in which bay, from the ring road to the terminal.
+const PARKED=[[[3,'car'],[4,'suv'],[11,'hatch'],[19,'car']],[[8,'van'],[21,'car']],[[6,'suv'],[15,'car'],[16,'hatch']],
+  [[2,'car'],[4,'suv'],[5,'hatch'],[9,'car'],[13,'car'],[14,'van'],[22,'cab'],[24,'suv']]]
 export function carPark(kit,x0,x1){
   const {pave,paint}=layers(kit),z0=516.2,z1=547.8,bay=2.75,n=Math.floor((x1-x0-9)/bay),left=(x0+x1-n*bay)/2
   pave(x0,x1,z0,z1,ASPHALT,.256)
@@ -58,8 +63,8 @@ export function carPark(kit,x0,x1){
   barrier(kit,x1-10,548.6,0)
   for(const x of [x0+2.2,x1-2.2])kit.prop('sign',x,549.4,vec(.4,3.4,.4),[
     part(0,1.7,0,.12,3.4,.12,STEEL,M.METAL,undefined,'rod'),part(0,3,0,3,.7,.14,NAVY,M.METAL),kit.sign('PARKING',0,3,.085,2.4,.44,CHALK)],undefined,null,.24)
-  // Most people park close to the doors.
-  for(const [kind,row,i] of [['car',3,4],['suv',3,6],['hatch',3,13],['van',2,9],['car',1,21],['cab',3,24]]){
+  // Most people park close to the doors, the rest along the ring road.
+  for(const [row,bays] of PARKED.entries())for(const [i,kind] of bays){
     const [a,b,open]=rows[row]
     stop(kit,kind,left+(i+.5)*bay,(a+b)/2,open>0?0:Math.PI)
   }

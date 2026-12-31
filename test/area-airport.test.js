@@ -102,6 +102,6 @@ test('taxis wait at the kerb and cars stand in the car park, clear of everything
   const cars=traffic(city).filter(c=>Math.abs(c.p.x)<290&&c.p.z>510&&c.p.z<576&&!c.speed)
   const kerb=cars.filter(c=>c.p.z>568&&c.p.z<573.4),lot=cars.filter(c=>c.p.x>68&&c.p.x<156&&c.p.z<549)
   assert.ok(kerb.filter(c=>c.kind==='cab').length>=3,kerb.length+' cars at the kerb')
-  assert.ok(lot.length>=5,lot.length+' cars in the car park')
+  assert.ok(lot.length>=15,lot.length+' cars in the car park')
   for(const c of [...kerb,...lot])assert.deepEqual(within(footprint(c.p,c.s,c.q)),[],c.kind+' at '+c.p.x.toFixed(0))
 })

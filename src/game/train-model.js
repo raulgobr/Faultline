@@ -100,7 +100,15 @@ function ends(){
   }
   return list
 }
+// What the lamps in the car shine on is bright by itself at night. The city
+// outside has no light for it.
+const dimmed=(color,k)=>[16,8,0].reduce((sum,bit)=>sum|Math.round((color>>bit&255)*k)<<bit,0)
+const lampLit=(a,k=.34)=>a.mat===M.GLOW||a.mat===M.METAL?a:{...a,color:dimmed(a.color,k),mat:M.GLOW}
 function inside(glow){
+  const list=cabin(glow)
+  return glow?list.map(a=>lampLit(a)):list
+}
+function cabin(glow){
   const list=[part(0,FLOOR,0,WIDE-.12,.07,LONG-.14,0x55585a),
     part(0,EAVE-.03,0,WIDE-.12,.04,LONG-.14,glow?0x9a8f7a:0xd3cfc4,glow?M.GLOW:M.PLAIN)]
   for(const x of [-.62,.62])list.push(part(x,EAVE-.08,0,.2,.05,LONG-1.4,0xfff0cf,M.GLOW))
@@ -173,6 +181,6 @@ export function carShell(livery,glow){
   return shells.get(key)
 }
 export const carRiders=seed=>{
-  const {parts,count}=riders(seeded(seed))
-  return {parts:lowered(parts),count}
+  const {parts,count}=riders(seeded(seed)),seated=lowered(parts)
+  return {parts:seated,lit:seated.map(a=>lampLit(a,.2)),count}
 }

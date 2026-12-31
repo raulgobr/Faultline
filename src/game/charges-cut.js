@@ -18,7 +18,9 @@ const DENT=.95                    // damage to the car it sits on
 const PLATE=170                   // hit points of an armoured vehicle
 const HULL=15                     // times the beam of the cutter, on a ship
 const DECK=2.2                    // times the beam of the cutter, on a bridge
-const STEEL=340                   // strength of the member of a structure, see steelwork-damage.js
+const STEEL=340                   // strength that it takes from any part of a structure, see steelwork-damage.js
+const BEAM=2.2                    // tonnes a metre, the heaviest leg or beam that one charge cuts through
+const SHAFT=.35                   // share of anything thicker: three do for the foot of a chimney
 const LEAVE=3.4                   // m/s that throw a railway car off its track, see train-wreck.js
 const normal=vec(),into=vec()
 
@@ -47,7 +49,7 @@ function strike(arena,{obj,house,row,tile,block},p,n,dir,later,chain){
   if(obj.kind==='ground')return scorch(arena,p,n)
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'cut',dir,DECK)
   if(obj.kind==='boat')return boatShot(arena,hit,'cut',dir,HULL)
-  if(obj.kind==='structure')return arena.structures?.shot?.({...hit,obj:pieceOf(obj)??obj},STEEL,dir)
+  if(obj.kind==='structure')return cutMember(arena,hit,dir)
   if(obj.kind==='falling')return obj.damage?.(p,2.6,dir)
   if(obj.kind==='ruin')return arena.emit('dust',p.clone(),2.4,n)
   if(obj.military)return arena.response?.damage(obj,p,PLATE,dir)
@@ -86,6 +88,14 @@ function cutHouse(arena,b,row,tile,p,later,chain){
 function straighten(b,joint){
   if(b.leaning&&!b.leaning.planned)return
   b.leaning=isLevel(b,joint)?{dir:joint.dir.clone(),amount:0,planned:true}:null
+}
+
+// The leg of a harbour crane withstands fifteen bolts, but it is slender, and a
+// charge is made to cut such a thing in two.
+function cutMember(arena,hit,dir){
+  const m=hit.obj,piece=pieceOf(m)
+  const share=clamp(BEAM*(m.long??0)/m.mass,SHAFT,1)
+  return arena.structures?.shot?.({...hit,obj:piece??m},piece?STEEL:Math.max(STEEL,share*(m.maxHp??0)),dir)
 }
 
 function scorch(arena,p,n){

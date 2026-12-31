@@ -52,23 +52,29 @@ function touches(hull,p,r){
   local.copy(p).sub(hull.p).applyQuaternion(back.copy(hull.q).conjugate())
   return Math.abs(local.x)<hull.s.x*.5+r&&Math.abs(local.y)<hull.s.y*.5+r&&Math.abs(local.z)<hull.s.z*.5+r
 }
-// Points along a part, and how thick it is there.
-function* beads(o,a){
-  const s=a.s,long=Math.max(s.x,s.y,s.z),axis=s.x===long?'x':s.y===long?'y':'z'
-  const thick=Math.max(...['x','y','z'].filter(k=>k!==axis).map(k=>s[k]))*.5,n=Math.max(1,Math.ceil(long/Math.max(.5,thick*1.6)))
+const cell=v=>Math.floor(v/CELL),keyOf=(x,z)=>cell(x)*4096+cell(z)
+// A part is looked at in points along its length, as thick as it is there.
+function reaches(o,a,grid){
+  if(a.detail)return false
+  const {x,y,z}=a.s,long=Math.max(x,y,z),axis=x===long?'x':y===long?'y':'z'
+  const thick=.5*(axis==='x'?Math.max(y,z):axis==='y'?Math.max(x,z):Math.max(x,y))
+  const n=Math.max(1,Math.ceil(long/Math.max(.5,thick*1.6))),r=Math.min(thick,o.kind==='tree'?1.5:9)+PLAY
   for(let i=0;i<n;i++){
     at.set(0,0,0)[axis]=long*((i+.5)/n-.5)
-    yield [at.applyQuaternion(a.q).add(a.p).applyQuaternion(o.q).add(o.p),Math.min(thick,o.kind==='tree'?1.5:9)]
+    at.applyQuaternion(a.q).add(a.p).applyQuaternion(o.q).add(o.p)
+    const near=grid.get(keyOf(at.x,at.z))
+    if(near)for(const h of near)if(touches(h,at,r))return true
   }
+  return false
 }
 export function clearWay(city,list){
-  const grid=new Map(),key=(x,z)=>Math.floor(x/CELL)*4096+Math.floor(z/CELL)
+  const grid=new Map()
   const enter=h=>{
     const r=Math.hypot(h.s.x,h.s.z)*.5+1.6
-    for(let x=h.p.x-r;x<h.p.x+r+CELL;x+=CELL)for(let z=h.p.z-r;z<h.p.z+r+CELL;z+=CELL){
-      const k=key(x,z)
-      if(!grid.has(k))grid.set(k,new Set())
-      grid.get(k).add(h)
+    for(let i=cell(h.p.x-r);i<=cell(h.p.x+r);i++)for(let k=cell(h.p.z-r);k<=cell(h.p.z+r);k++){
+      const near=grid.get(i*4096+k)
+      if(near)near.push(h)
+      else grid.set(i*4096+k,[h])
     }
   }
   for(const m of list)m.hulls.forEach(enter)
@@ -77,17 +83,9 @@ export function clearWay(city,list){
     const p=along(a.from+d)
     enter({p:vec(p.x,RAIL+1.9,p.z),s:vec(3.4,4.1,3.4),q:quat()})
   }
-  const blocked=o=>nearLine(o.p.x,o.p.z)&&(o.parts??[]).some(a=>{
-    if(a.detail)return false
-    for(const [p,r] of beads(o,a)){
-      const near=grid.get(key(p.x,p.z))
-      if(near)for(const h of near)if(touches(h,p,r+PLAY))return true
-    }
-    return false
-  })
-  const gone=city.props.filter(blocked)
-  if(gone.length)city.props=city.props.filter(o=>!gone.includes(o))
-  return gone
+  const gone=new Set(city.props.filter(o=>nearLine(o.p.x,o.p.z)&&o.parts?.some(a=>reaches(o,a,grid))))
+  if(gone.size)city.props=city.props.filter(o=>!gone.has(o))
+  return [...gone]
 }
 
 const moved=(list,x,z)=>list.map(a=>({...a,p:vec(a.p.x-x,a.p.y,a.p.z-z)}))

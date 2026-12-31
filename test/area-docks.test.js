@@ -104,8 +104,12 @@ test('a blast loosens every container that it reaches and leaves the others in t
   const arena=harbor(t),{stacks}=arena.city
   run(arena,.2)
   const total=()=>arena.objects.reduce((n,o)=>n+(o.tiers?.length??(o.kind==='container'?1:0)),0),before=total(),columns=stacks.length
-  const target=stacks.filter(o=>o.tiers.length>=4&&o.p.x>-662&&o.p.x<-535)[5]
-  arena.blast(target.p.clone().setY(3),7)
+  const target=stacks.filter(o=>o.tiers.length>=4&&o.p.x>-662&&o.p.x<-535)[5],at=target.p.clone(),high=target.tiers.length
+  arena.blast(at.clone().setY(3),7)
+  // It goes off between the two at the bottom. They fly too, not only the upper half.
+  const hit=boxes(arena).filter(o=>Math.hypot(o.p.x-at.x,o.p.z-at.z)<.1).sort((a,b)=>a.p.y-b.p.y)
+  assert.equal(hit.length,high)
+  assert.ok(hit[0].active&&hit[1].active,'the two at the bottom go as well')
   assert.equal(total(),before,'no container is lost or made twice')
   assert.ok(stacks.length<columns&&stacks.length>columns-30,columns-stacks.length+' columns came apart')
   assert.ok(boxes(arena).filter(o=>o.active).length>5)

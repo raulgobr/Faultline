@@ -11,7 +11,7 @@ import {coverGLSL} from './rain-cover.js'
 
 // Boxes around the camera that the drops come through again and again:
 // metres, how many at full strength, millimetres wide, seconds of exposure.
-export const RINGS=[[5,900,1.3,.018],[15,7200,2,.024],[42,15000,3.2,.032]]
+export const RINGS=[[5,900,1.3,.018],[15,7200,2.6,.024],[42,15000,5.6,.032]]
 export const DROPS=RINGS.reduce((sum,r)=>sum+r[1],0)
 // Lattices of places on the ground: metres apart, places to each side.
 export const LATTICES=[[.36,56],[1.05,64]]
@@ -148,8 +148,8 @@ ${across}
   at=corner*2.-1.;
   vec3 q=p+(rightDir*at.x+upDir*at.y)*drawn+vec3(0.,.004,0.);
   burst=vec4(age,h.y,clamp(-p.y/d,.12,1.),pixel/drawn);
-  strong*=min(1.,size/drawn*1.25)*(1.-.5*visor);
-  tint=vec4(dropLight(hit.xyz+vec3(0.,.1,0.))*strong*.7,strong*.42);
+  strong*=min(1.,size/drawn)*(1.-.5*visor)*(close?1.:.75);
+  tint=vec4(dropLight(hit.xyz+vec3(0.,.1,0.))*strong*.55,strong*.36);
   gl_Position=vec4(vec2(dot(q,rightDir)/tanX,dot(q,upDir)/tanY),0.,max(dot(q,ahead),.05));
 }`
 export const splashFragment=frameBlock+mathGLSL+readDepthGLSL+`

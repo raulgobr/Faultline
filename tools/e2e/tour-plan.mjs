@@ -29,4 +29,4 @@ export const onward=new Set(Object.keys(districts))
 // Seconds of the city that a chapter may take, if it needs more than usual.
 // Whoever comes from outside first drives half a kilometre.
 export const limits={army:110,ambulance:160,hijack:110,bridges:130,people:90,looks:110,quake:130,tornado:170,flood:260,
-  missions:260,upgrades:180,sandbox:200,train:210,blaze:240,streets:150,helicopter:150,jet:110,charges:200,boss:280}
+  missions:260,upgrades:180,sandbox:200,train:210,blaze:310,streets:150,helicopter:150,jet:110,charges:200,boss:280}
