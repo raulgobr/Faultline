@@ -79,8 +79,9 @@ export function place(a,chest,p){
       way.lerpVectors(level,way,share).normalize()
     }
   }
-  const flat=Math.sqrt(way.x*way.x+way.z*way.z)
-  if(flat>1e-4)gun.heading(way.x/flat,way.z/flat,0,-Math.atan2(way.y,flat))
+  // Straight up or down has no heading of its own, the person has one.
+  const flat=Math.sqrt(way.x*way.x+way.z*way.z),pitch=-Math.atan2(way.y,flat)
+  flat>1e-4?gun.heading(way.x/flat,way.z/flat,0,pitch):gun.heading(a.face.x,a.face.z,0,pitch)
   gun.p.copy(bore)
 }
 
@@ -105,6 +106,8 @@ export function grasp(palm,s,frame,loose){
 }
 
 const METAL=0x2b2e32,STEEL=0xa9afb4
+// The dull finish of service weapons, see src/render/materials/device.js.
+const DULL=4
 const near={
   rifle:[['rifleMetal',METAL,MAT.DEVICE],['rifleGrip',0,MAT.DEVICE]],
   shotgun:[['shotgunMetal',METAL,MAT.DEVICE],['shotgunGrip',0,MAT.DEVICE]],
@@ -112,18 +115,20 @@ const near={
   branch:[['branch',STEEL,MAT.METAL]]
 }
 const far={rifle:[['rifleFar',METAL,MAT.DEVICE]],shotgun:[['shotgunFar',METAL,MAT.DEVICE]],pistol:near.pistol,branch:near.branch}
+// In the distance: width, height and length of a bar, its middle, its colour.
+const BAR=[.045,.08,.78,-.012,.06,METAL]
+const bars={rifle:BAR,shotgun:BAR,pistol:[.03,.1,.2,-.03,.15,METAL],branch:[.07,.1,.36,-.02,.018,STEEL]}
 // Two parts from close by, one from further off, one bar in the distance.
 export function show(rig,lod){
   if(lod===2){
-    if(!specs[held].long)return
-    const m=rig.take('box',METAL,.045,.08,.78,0,MAT.PLAIN)
-    gun.at(m.p,0,-.012,.06)
+    const [w,h,d,y,z,paint]=bars[held],m=rig.take('box',paint,w,h,d,0,MAT.PLAIN)
+    gun.at(m.p,0,y,z)
     m.q.copy(gun.q)
     return
   }
   const pieces=weaponPieces()
   for(const [shape,paint,mat] of (lod?far:near)[held]){
-    const {p,s}=pieces[shape],m=rig.take(shape,paint||color,s[0],s[1],s[2],paint?0:2,mat)
+    const {p,s}=pieces[shape],m=rig.take(shape,paint||color,s[0],s[1],s[2],mat===MAT.DEVICE?DULL:0,mat)
     gun.at(m.p,p[0],p[1],p[2])
     m.q.copy(gun.q)
   }
