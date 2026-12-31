@@ -1483,7 +1483,7 @@
     "pass": 2882,
     "fail": 0
   },
-  "simulation": "The replay matches the baseline that was recorded again for this version: 54 impacts on 7 buildings, 36 floors. All 24 cases of the collapse check finished, and 1,040 people walked at least 10 m. The stress run held six stars for its five minutes and then failed its last check, because 25 units were there at once and its limit was 24. 15 of them were on duty, as many as in the first two minutes of the same run with 0.12.0, 3 came to the rescue and 7 were driving home. Four other scenarios of two minutes gave 20 to 23 units at once in 0.12.0 and 20 to 22 in 0.13.0, with 14 on duty at most and escorts not counted. The limit is 30 now. After a restart no old city stayed in memory.",
+  "simulation": "The replay matches the baseline that was recorded again for this version: 54 impacts on 7 buildings, 36 floors. All 24 cases of the collapse check finished, and 1,040 people walked at least 10 m. The stress run held six stars for its five minutes and then failed its last check, because 25 units were there at once and its limit was 24. 15 of them were on duty, as many as in the first two minutes of the same run with 0.12.0, 3 came to the rescue and 7 were driving home. Four other scenarios of two minutes gave 20 to 23 units at once in 0.12.0 and 20 to 22 in 0.13.0, with 14 on duty at most and escorts not counted. The limit is 30 now, and the repeated run passes. After a restart no old city stayed in memory.",
   "replay": {
     "impacts": 54,
     "chips": 40,
