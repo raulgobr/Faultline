@@ -3,6 +3,7 @@ import {vec,quat,clamp,damp,UP} from './common.js'
 import {gravity} from './physics.js'
 import {shedRotor} from './fleet.js'
 import {headingOf} from './pilot-tools.js'
+import {WATER,onLand} from './world.js'
 import {CEILING,isSolid,knock,slowAtEdge,tellEdge} from './pilot-air-tools.js'
 
 // How the player's helicopter flies. The body stays an ordinary one that the solver
@@ -20,12 +21,15 @@ const TURN=1.9              // rad/s
 const HALF=1.85             // metres from its middle down to the wheels
 const HUB=2.33,DISC=7.15    // the rotor, from the middle of the body
 const FEEL=70               // how far down it looks for the ground
+const SPRAY=2.4             // metres above the water at which it stops sinking
 const SOFT=4.6,HARD=2.7     // a bump up to this speed is free, and what more costs
 const LIMP=-6.4,WHIRL=2.9   // with a broken rotor it sinks and spins this fast
 const GRACE=.45             // seconds between two strikes of the blades
+const MERCY=8,EASY=8        // seconds after a start, and m/s, up to which the blades only bounce off
+const CLEAR=2.4             // metres that the tilted rotor keeps from the ground
 
-export const rotorState=()=>({power:0,down:true,rest:0,height:0,floor:vec(),v:vec(),known:false,blades:4,grace:0,spin:0,side:1,
-  chop:0,wash:0,keep:null,started:false})
+export const rotorState=()=>({power:0,down:true,wet:false,rest:0,height:0,floor:vec(),v:vec(),known:false,blades:4,grace:0,spin:0,side:1,
+  chop:0,wash:0,keep:null,mercy:0,started:false})
 
 const v=vec(),w=vec(),up=vec(),ask=vec(),lean=vec(),turn=vec(),down=vec(0,-1,0),hub=vec(),away=vec()
 const disc=new R.Cylinder(.16,DISC)
@@ -48,7 +52,9 @@ function bump(arena,craft){
 }
 function feel(arena,craft){
   const {obj:u,flight:s}=craft,hit=arena.physics.ray(u.p,down,FEEL,u,true)
-  s.height=hit?Math.max(0,hit.dist-HALF):FEEL
+  const ground=hit?Math.max(0,hit.dist-HALF):FEEL,sea=onLand(u.p.x,u.p.z)?FEEL:Math.max(0,u.p.y-HALF-WATER)
+  s.wet=sea<ground
+  s.height=Math.min(ground,sea)
   if(hit)s.floor.copy(hit.p)
   s.level=!!hit&&hit.normal.y>.8
 }
@@ -61,6 +67,15 @@ function breakBlade(arena,u){
   u.blades=rest
   u.rotorShed=false
 }
+// Right after the start, or at the speed of a careful hover, it only gets a shove.
+function bounce(arena,craft,p){
+  const {obj:u}=craft
+  arena.emit('spark',p.clone(),2.2,away.clone())
+  turn.copy(away).multiplyScalar(5)
+  turn.y=clamp((hub.y-p.y)*2,-2,3)
+  u.body?.applyImpulse(turn.multiplyScalar(u.mass),true)
+  craft.strike(8,p.clone(),away.clone())
+}
 function clip(arena,craft,p){
   const {obj:u,flight:s}=craft
   if(arena.time<s.grace)return
@@ -68,6 +83,7 @@ function clip(arena,craft,p){
   away.subVectors(hub,p).setY(0)
   if(away.lengthSq()<.01)away.set(0,0,1)
   away.normalize()
+  if(s.blades===4&&(arena.time<s.mercy||v.length()<EASY))return bounce(arena,craft,p)
   arena.emit('impact',p.clone(),3.4,away.clone())
   arena.emit('spark',p.clone(),3,away.clone())
   if(s.blades===4){
@@ -102,14 +118,19 @@ function sweepDisc(arena,craft){
 }
 
 // Weight on the wheels and off again.
-function settle(craft,controls,dt){
+function settle(arena,craft,controls,dt){
   const {flight:s}=craft
   if(s.down){
-    if(controls.rise>0&&s.power>=READY&&s.blades===4){s.down=false;s.rest=0;s.keep=null}
+    if(controls.rise>0&&s.power>=READY&&s.blades===4){
+      s.down=false
+      s.rest=0
+      s.keep=null
+      s.mercy=arena.time+MERCY
+    }
     return
   }
   const asks=controls.rise>0||!controls.rise&&(controls.forward||controls.side)
-  const still=s.height<.35&&v.lengthSq()<6&&(s.blades<4||!asks)
+  const still=!s.wet&&s.height<.35&&v.lengthSq()<6&&(s.blades<4||!asks)
   s.rest=still?s.rest+dt:0
   if(s.rest>.22)s.down=true
 }
@@ -120,7 +141,9 @@ function steer(arena,craft,controls,yaw,dt){
   const ahead=controls.forward*top*(controls.forward<0?ASTERN:1),aside=controls.side*top*SLIP
   ask.set(-sin*ahead+cos*aside,0,-cos*ahead-sin*aside)
   if(slowAtEdge(u.p,ask)>3)tellEdge(arena,craft)
-  const most=PUSH*gravity*Math.tan(controls.boost?LEAN_MORE:LEAN)
+  // Close to the ground it tilts less, or the blades would mow what stands there.
+  const tilt=Math.min(controls.boost?LEAN_MORE:LEAN,Math.asin(clamp((s.height+HALF+HUB-CLEAR)/DISC,0,1)))
+  const most=PUSH*gravity*Math.tan(tilt)
   // An acceleration from here on, with what the air takes.
   ask.x=(ask.x-v.x)*1.15+v.x*DRAG
   ask.z=(ask.z-v.z)*1.15+v.z*DRAG
@@ -138,8 +161,9 @@ function climbRate(arena,craft,controls){
     if(s.keep===null&&Math.abs(v.y)<1)s.keep=u.p.y
     if(s.keep!==null)climb=clamp((s.keep-u.p.y)*1.3,-4,4)
   }
-  // It touches down gently, however long the key is held.
-  if(climb<0)climb=Math.max(climb,-1.3-s.height*.85)
+  // It touches down gently, however long the key is held, and not at all on water.
+  if(s.wet)climb=Math.max(climb,(SPRAY-s.height)*1.1)
+  else if(climb<0)climb=Math.max(climb,-1.3-s.height*.85)
   const left=(CEILING-u.p.y)*.4
   if(climb>left){
     climb=left
@@ -161,7 +185,7 @@ export function flyRotor(arena,player,craft,controls,dt){
   }
   s.power=Math.min(1,s.power+dt/SPOOL)
   up.copy(UP).applyQuaternion(u.q)
-  settle(craft,controls,dt)
+  settle(arena,craft,controls,dt)
   const yaw=headingOf(u.q)
   let thrust=0
   if(s.down){

@@ -156,7 +156,7 @@ export function createHangar(arena,player){
       if(arena.time<next)return
       next=arena.time+LOOK
       tend()
-      lessons.look(stands,LOOK)
+      lessons.look(stands)
     },
     // The player jumped out in mid-air.
     abandon({obj:u}){
@@ -189,6 +189,7 @@ export function createHangar(arena,player){
         if(scene.visible(spot.x-eye.x,spot.y-eye.y,spot.z-eye.z,2))moving.parts(shapeOf(shot),spot,shot.q,tracks.follow(shot,spot,shot.q)*TAG)
       }
     },
+    event:kind=>lessons.heard(kind),
     hud:()=>lessons.card(),
     marks(add){
       const lock=player.craft?.lock

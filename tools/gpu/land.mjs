@@ -29,11 +29,11 @@ export const land=Object.assign([
   still('d4-gate-west-air',[-700,75,40],[-840,0,56]),
   still('d5-gate-north-air',[70,75,-1030],[56,0,-1180]),
   {eval:dig},
-  still('e1-crater-west',[-575,7,72],[-597,-1,56]),
-  still('e2-crater-east',[622,7,-40],[600,-1,-56]),
-  still('e3-crater-dam',[67,8,-721],[56,-1,-742]),
+  still('e1-crater-west',[-568,10,56],[-596,-1,56]),
+  still('e2-crater-east',[628,10,-56],[600,-1,-56]),
+  still('e3-crater-dam',[56,10,-714],[56,-1,-742]),
   still('e4-soot-south',[19,9,682],[0,0,660]),
-  still('e5-soot-hills',[71,8,-910],[56,0,-930])
+  still('e5-soot-hills',[56,10,-902],[56,0,-930])
 ],{areas:true})
 // The horizon from the outer edges and from the middle of the city.
 export const horizon=Object.assign([
