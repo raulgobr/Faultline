@@ -24,6 +24,22 @@ test('an engine runs only while somebody drives, and climbs through its gears',t
   s.run(2)
   assert.ok(!s.audio.loops.live.has('own engine')&&!s.audio.loops.live.has('own road'))
 })
+test('the car at the wheel is no passing traffic, also when it has just been one',t=>{
+  const s=stage(t),drives=(x,z)=>({kind:'car',p:vec(x,1,z),velocity:14,axis:0,sign:1}),own=drives(1,-4)
+  s.arena.cars=[own]
+  s.arena.physics={driven:null}
+  s.run(1)
+  assert.ok(s.loop('motor')&&s.loop('tyres'))
+  // The city is searched for the nearest car a few times a second only.
+  s.arena.physics.driven=own
+  s.run(.1)
+  assert.ok(!s.loop('motor')&&!s.loop('tyres'))
+  s.run(2)
+  assert.ok(!s.loop('motor')&&!s.loop('tyres'))
+  s.arena.cars.push(drives(12,-9))
+  s.run(1)
+  assert.ok(s.loop('motor')&&s.loop('tyres'))
+})
 test('a gear box shifts up under load and never runs beyond its limit',()=>{
   const box=new Gearbox(),spec=engineOf({kind:'car'}),shifts=[]
   for(let v=0,gear=0;v<40;v+=.06){
