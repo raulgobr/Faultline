@@ -17,7 +17,7 @@ const CRUSH=.36           // strength lost per root of a kilojoule, like boatImp
 const ABSORB=9000         // most energy that one blow takes out of a ship
 const PAUSE=.24           // seconds between two blows on the same thing
 const lands=[CENTRAL,NORTH,WEST_PAD,EAST_PAD]
-const solidKinds={bridge:true,boat:true,landing:true}
+const solidKinds={bridge:true,boat:true}
 
 const at=vec(),n=vec(),lever=vec(),middle=vec(),turned=quat(),half=vec(),struck=vec(),found=[]
 const cube=new R.Cuboid(1,1,1)
@@ -222,21 +222,24 @@ function contact(arena,boat,owner,collider,depth){
     depth=Math.min(depth,.3)
   }
   if(owner.kind==='bridge')return againstBridge(arena,boat,owner,collider,depth)
+  // The ramp of a landing craft is a body of its own, and shows its own holes.
+  const skin=owner
+  if(owner.ship)owner=owner.ship
   const rec=boat.helm.hits.get(owner)
   boat.p.addScaledVector(n,depth*(owner.mass>boat.mass*4?1:owner.mass/(owner.mass+boat.mass)))
   const {speed,energy}=meet(boat,1,owner.mass?owner:null)
   if(speed<GENTLE||rec?.until>arena.time)return speed>.3&&rub(arena,boat,speed)
   ready(arena,boat,owner)
   crash(arena,boat,energy,.6)
-  if(owner.kind==='boat')return ramBoat(arena,owner,energy)
+  if(owner.kind==='boat')return ramBoat(arena,owner,energy,skin)
   // Everything else that floats or drives has points of its own.
   arena.response?.damage?.(owner,at.clone(),Math.sqrt(energy)*3,n.clone().negate())
 }
-function ramBoat(arena,other,energy){
+function ramBoat(arena,other,energy,skin){
   if(!other.afloat)return
   const loss=Math.sqrt(energy)*CRUSH
   other.spin.x+=Math.sign((at.x-other.p.x)*Math.sin(other.yaw)+(at.z-other.p.z)*Math.cos(other.yaw))*.12*Math.min(1,loss/other.maxHp)
-  strikeBoat(arena,other,at.clone(),n.clone().negate(),loss,loss>9?clamp(loss*.3,4,14):0,loss>other.maxHp)
+  strikeBoat(arena,other,at.clone(),n.clone().negate(),loss,loss>9?clamp(loss*.3,4,14):0,loss>other.maxHp,skin)
 }
 // A bridge takes what a hull can give, blow after blow. A ship with more than that
 // goes on through what it broke, and grinds to a halt at what still stands.

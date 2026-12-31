@@ -76,7 +76,7 @@ function freighter(side){
   strut(vec(2.6,15.4,0),vec(29,14.1,0),.85,buff);strut(vec(0,16.3,0),vec(-.4,20.6,0),.55,buff)
   strut(vec(-.4,20.5,0),vec(28.4,14.7,0),.09,DARK,'rod');add(28.2,13.1,0,.7,1.4,.7,DARK)
   add(33.2,4.6,0,2.4,1.3,5.2,GREY);add(36,8.4,0,.34,8.6,.34,WHITE);add(-40.4,4.5,0,1.4,1.5,8.2,GREY)
-  moor(side,4.6,[[37,4.4,47],[-41,5.4,-51],[19,6.9,5],[-27,6.9,-13]],10.1)
+  moor(side,4.6,[[37,4.4,47],[-41,5.4,-51],[19,6.9,9],[-27,6.9,-14]],10.1)
   return out
 }
 
@@ -140,7 +140,7 @@ export function quayParts(){
     add(x,.72,QUAY-2.2,.42,.56,.42,0x2b3133,M.METAL,ID,'drum');add(x,1.04,QUAY-2.2,.62,.16,.62,0x2b3133,M.METAL,ID,'drum')
   }
   const [ship,boat,small]=berths
-  for(const x of [47,-51,5,-13])bollard(ship.x+x)
+  for(const x of [47,-51,9,-14])bollard(ship.x+x)
   for(const x of [17,-19,-3])bollard(boat.x-x)
   const fender=(x,r)=>add(x,-2.3,QUAY+r*.5,r,2.6,r,0x1d2022,M.WALL,ID,'drum')
   for(let i=0;i<8;i++)fender(ship.x-34+i*9,.62)

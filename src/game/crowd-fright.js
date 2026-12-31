@@ -5,19 +5,22 @@ import {chance} from './crowd-attitude.js'
 // Sudden things that pass over whatever somebody is doing: the start at a
 // bang, a look back while running, a stumble, and going down on hands and
 // knees. All of it follows from the clock and from when it happened.
-const START=.1,HOLD=.24,OVER=.85
-export const fright={jolt:0,side:0,ahead:0,back:0,stumble:0,down:0,up:0}
+// At a bang the head goes down first, and the hands follow.
+const START=.17,HANDS=.29,HOLD=.36,OVER=.95
+export const fright={jolt:0,hands:0,side:0,ahead:0,back:0,stumble:0,down:0,up:0}
 const ramp=x=>smooth(clamp(x,0,1))
 
 export function frighten(a,pose,who,now){
-  fright.jolt=fright.back=fright.stumble=fright.down=0
+  fright.jolt=fright.hands=fright.back=fright.stumble=fright.down=0
   const age=a.jolt>0?now-a.jolt:OVER
   if(age>=0&&age<OVER){
     // Where it came from, seen from this person: 1 is their left, or ahead.
     const {joltX:x,joltZ:z}=a,{face}=pose,k=Math.sqrt(x*x+z*z)||1
     fright.side=(x*face.z-z*face.x)/k
     fright.ahead=(x*face.x+z*face.z)/k
-    fright.jolt=k*(a.role==='civilian'?.75+.4*who.habit:.45)*ramp(age/START)*(1-ramp((age-HOLD)/(OVER-HOLD)))
+    const much=k*(a.role==='civilian'?.75+.4*who.habit:.45)*(1-ramp((age-HOLD)/(OVER-HOLD)))
+    fright.jolt=much*ramp(age/START)
+    fright.hands=much*ramp(age/HANDS)
   }
   if(a.down>0){
     const since=now-a.fell

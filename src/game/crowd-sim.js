@@ -1,9 +1,11 @@
 import {vec,UP,TAU,PITCH,EDGE,seeded,seededChoice,clamp} from './common.js'
 import {onLand} from './world.js'
-import {TILE,TileGrid,tile,cell,sidewalks} from './crowd-grid.js'
+import {TILE,TileGrid,LiveGrid,tile,cell,sidewalks} from './crowd-grid.js'
 import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {ImpactBody,slideBody} from './crowd-impact.js'
 import {Falls,NEAR} from './falls.js'
+import {Blood} from './blood.js'
+import {suffer,leave} from './wounded.js'
 import {FallPose} from './crowd-model.js'
 import {personContact} from './person-contact.js'
 import {recoverContact} from './outcomes.js'
@@ -58,7 +60,11 @@ export class CrowdSim{
     this.armed=new Set()
     this.strikes=new Set()
     this.falls=new Falls(this)
-    this.hitBins=new TileGrid()
+    this.blood=new Blood(this)
+    // Who lies on the ground alive, see wounded.js.
+    this.wounded=[]
+    this.lastCry=0
+    this.hitBins=new LiveGrid()
     this.scan=0
     this.queue=[]
     this.occupants=new Occupants(arena.city.towers,wardrobe,arena.score)
@@ -180,18 +186,19 @@ export class CrowdSim{
     const x0=Math.floor((x-LIMBS)/TILE),x1=Math.floor((x+LIMBS)/TILE)
     const z0=Math.floor((z-LIMBS)/TILE),z1=Math.floor((z+LIMBS)/TILE)
     const lo=x0*128+z0, hi=x1*128+z1
+    this.hitBins.place(a)
     if(a.lo===lo&&a.hi===hi)return
     this.unindex(a)
     a.lo=lo
     a.hi=hi
     for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
-      this.hitBins.add(i*128+j,a)
+      this.hitBins.enter(i*128+j,a)
       a.cells.push(i*128+j)
     }
   }
   unindex(a){
     if(!a.cells)return
-    for(const key of a.cells)this.hitBins.delete(key,a)
+    for(const key of a.cells)this.hitBins.leave(key,a)
     a.cells.length=0
   }
   remove(index){
@@ -205,6 +212,7 @@ export class CrowdSim{
     this.armed.delete(a)
     this.strikes.delete(a)
     this.falls.release(a)
+    leave(this,a)
     this.people.splice(index,1)
   }
   // Walk only the cells crossed by the projectile, in order. Even a long
@@ -284,6 +292,7 @@ export class CrowdSim{
     a.dead=true
     a.due=0
     forget(this,a)
+    leave(this,a)
     if(a.resident)this.occupants.status(a.resident,'dead')
     this.arena.score?.casualty?.(a)
     this.unindex(a)
@@ -406,6 +415,7 @@ export class CrowdSim{
   move(a,dt,eye){
     const p=a.p
     if(a.recover>0)a.recover=Math.max(0,a.recover-dt)
+    if(a.injury?.severity===3){suffer(this,a,dt);return}
     if(a.injury){
       recoverContact(this,a,dt)
       if(!a.injury||a.injury.duration-a.injury.remaining>=.2)a.reactionPose=null

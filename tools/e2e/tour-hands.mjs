@@ -112,6 +112,20 @@ export class Hands extends Pilot{
     }finally{await keys()}
     return {state,arrived:false,left:at?flat(state.eye,at):null}
   }
+  // Get to a place on the ground however it goes: the map may put the player in
+  // the air above a crowded street, and a car may stand in the way.
+  async reachSpot(goal,{near=1.5,rounds=4,seconds=6}={}){
+    let step=null
+    for(let round=0;round<rounds;round++){
+      const {flying,eye}=await this.state()
+      if(flying&&eye[1]<6)await this.press('KeyF')
+      const far=flat(eye,goal)>14
+      step=await this.walkTo(goal,{near,seconds,keys:far?['ShiftLeft','KeyW']:['KeyW']})
+      if(step.arrived)break
+      await this.hold([round%2?'KeyA':'KeyD'],350)
+    }
+    return step
+  }
   async walk(points,options){
     let step
     for(const [i,point] of points.entries()){

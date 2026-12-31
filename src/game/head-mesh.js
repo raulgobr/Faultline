@@ -45,6 +45,30 @@ const visor=egg(0,.044,.122,.07,.0075,.062)
 const hatDome=above(blend(.012,swell(skull,.026),egg(0,.085,-.004,.09,.062,.112),bone(0,.142,-.07,0,.146,.06,.014)),.034)
 const brim=egg(0,.037,.012,.118,.0085,.156)
 
+// A combat helmet: a shell that is high over the face and low over the ears
+// and the neck. Its rim turns in, so nobody looks through it from below.
+function shell(){
+  const out=new Sculpt(),columns=22,rise=[0,.07,.2,.36,.54,.72,.88,1],[rx,ry,rz]=[.112,.128,.134],high=.012
+  const at=(i,k,inner=1)=>{
+    const a=i*2*Math.PI/columns,side=Math.min(1,max(0,(Math.min(a,2*Math.PI-a)-.82)/.5)),low=.036-.078*side*side*(3-2*side)
+    const first=Math.asin((low-high)/ry),e=first+(Math.PI/2-first)*rise[k],wide=(1+.05*(1-rise[k])**6)*inner
+    const x=rx*cos(e)*sin(a),y=ry*sin(e),z=rz*cos(e)*cos(a),n=1/sqrt((x/rx/rx)**2+(y/ry/ry)**2+(z/rz/rz)**2)
+    return [x*wide,y+high,z*wide,x/rx/rx*n,y/ry/ry*n,z/rz/rz*n,i/columns]
+  }
+  const under=p=>[p[0],p[1],p[2],0,-1,0,p[6]]
+  for(let i=0;i<columns;i++){
+    for(let k=0;k<rise.length-1;k++){
+      const [p,r,q,s]=[at(i,k),at(i+1,k),at(i,k+1),at(i+1,k+1)]
+      out.tri(p,r,q)
+      out.tri(q,r,s)
+    }
+    const [p,r,q,s]=[at(i,0),at(i+1,0),at(i,0,.88),at(i+1,0,.88)].map(under)
+    out.tri(p,q,r)
+    out.tri(q,s,r)
+  }
+  return out
+}
+
 export function headShapes(){
   const hair=(field,rows=hairRows)=>new Sculpt().wrap(field,rows,hairColumns,{reach:.3,top:'flat'}).finish(box)
   const eye=(cx,cy,w,h)=>s=>(u,v)=>{
@@ -68,6 +92,7 @@ export function headShapes(){
     hairBob:hair(bob,[[-.128],[-.1],[-.066],[-.032],[.004],[.034],...hairTop]),
     hairLong:hair(long,[[-.29,0,0,-.088],[-.22,0,0,-.088],[-.15,0,0,-.076],[-.09,0,0,-.03],[-.04],[.004],[.034],...hairTop]),
     hairTied:hair(tied),hairCurls:hair(curls),
+    combat:shell().finish([0,.055,0,.25,.2,.29]),
     cap:new Sculpt().wrap(capDome,[[.04],[.062],[.075,16],[.075,38],[.075,72]],16,{reach:.2,bottom:'flat',top:'flat'})
       .wrap(visor,[[.043,-50,0,.122],[.044,0,0,.122],[.045,50,0,.122]],14,{reach:.2,bottom:'flat',top:'flat'}).finish([0,.085,.03,.19,.11,.29]),
     helmet:new Sculpt().wrap(hatDome,[[.036],[.062],[.078,18],[.078,40],[.078,72]],18,{reach:.25,bottom:'flat',top:'flat'})

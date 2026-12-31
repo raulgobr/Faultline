@@ -329,7 +329,7 @@ export class Ragdoll{
   // Lift what is below the ground. Friction takes back the sideways part of
   // the step, up to a share of the depth that was corrected.
   ground(){
-    const {p,o,base,radius,slope,sloped}=this,grips=this.drive&&this.time<this.drive.awake?STAND:GRIP
+    const {p,o,base,radius,slope,sloped,drive}=this,grips=drive&&!drive.slides&&this.time<drive.awake?STAND:GRIP
     for(let i=0,j=0;i<JOINTS;i++,j+=3){
       let deep=base[i]+radius[i]-p[j+1]
       if(deep<=0)continue

@@ -193,6 +193,10 @@ export class Physics {
     this.dirty=true
     return c
   }
+  // Falling blocks and debris go through a player who rides down with them.
+  pass(loose){
+    this.walker.groups=groups(WORLD,loose?WORLD|SOLID:WORLD|SOLID|RUBBLE|LIGHT|FALLING)
+  }
   release(c){
     this.targets.delete(c.handle)
     this.features.delete(c.handle)

@@ -121,7 +121,7 @@ const battle={sim:true,shooter:plaza,aim:[25.5,37.5,31.4],fire:36,seconds:18,eye
     fuel:m.momentary(11,14),peak:m.peak(0,18)})}
 
 export const arsenal={
-  'new-guns':parade([['shotgun'],['pump'],['shellDrop',1,1.6],['rifle',1,12],['rifle',1.8,2],['rifle',1.4,2],['bulletPass',.8,2],['bulletPass',6,7],['tankShot'],
+  'new-guns':parade([['shotgun'],['pump'],['shellDrop',1,1.6],['rifle',1,12],['rifle',1.8,2],['rifle',1.4,2],['rifle',3,3],['bulletPass',.8,2],['bulletPass',6,7],['tankShot'],
     ['petrolBurn',6,18],['petrolBlast',22,40],['petrolBlast',22,120],['petrolBlast',10,40]],5),
   'references':parade(reference,5),
   'rifle-far':parade(FAR,2),
