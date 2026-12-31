@@ -97,8 +97,9 @@ export function terrace(kit,x,z,count,dx,dz,turn,color){
 }
 export function lanterns(kit,x0,z0,x1,z1,count){
   for(let i=0;i<count;i++){
-    const t=count>1?i/(count-1):.5
-    stand(kit,lanternPost(),x0+(x1-x0)*t,z0+(z1-z0)*t)
+    const t=count>1?i/(count-1):.5,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t
+    // The lamps and signals of the street come first.
+    if(!kit.city.props.some(o=>Math.hypot(o.p.x-x,o.p.z-z)<3))stand(kit,lanternPost(),x,z)
   }
 }
 export const furnish={

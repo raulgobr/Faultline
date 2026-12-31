@@ -116,7 +116,7 @@ function buildLandmarks(kit){
   bandstand(kit,588,112)
 }
 
-function lawn(kit,x,z,w,d){kit.box(x,.235,z,w,.05,d,0x70834a,M.GRASS)}
+function lawn(kit,x,z,w,d){kit.box(x,.255,z,w,.06,d,0x70834a,M.GRASS)}
 function greenery(kit){
   const rng=seeded(5113),plane=(x,z,k=1.1)=>kit.tree(x+(rng()-.5)*.8,z+(rng()-.5)*.8,k+rng()*.25,'plane')
   for(let z=-160;z<=160;z+=13)if(z<-116||z>8)plane(491.6,z)
@@ -157,10 +157,13 @@ function furnishLanes(kit){
   furnish.board(kit,480.6,-29,-quarter)
 }
 
-// Everything inside the kerbs is setts, see setts.js in the renderer.
-function cobble({city,area}){
-  const p=56,pave=a=>a.mat===M.PAVING&&a.p.x>area.left*p&&a.p.x<area.right*p&&a.p.z>area.top*p&&a.p.z<area.bottom*p
-  for(const a of city.fixed)if(pave(a))a.param=1
+// Setts from the pavement inwards, see setts.js in the renderer.
+const PAVEMENT=4.1
+function cobble(kit){
+  for(const {x0,x1,z0,z1,street} of kit.lots){
+    const [w,s,e,n]=street.map(on=>on?PAVEMENT:0),a=x0+w,b=x1-e,c=z0+n,d=z1-s
+    kit.box((a+b)*.5,.235,(c+d)*.5,b-a,.03,d-c,0xa79a88,M.PAVING).param=1
+  }
 }
 export function oldtown(kit){
   cobble(kit)

@@ -1,5 +1,6 @@
 import {streetsGLSL} from './streets.js'
 import {pavingGLSL} from './paving.js'
+import {settsGLSL} from './setts.js'
 import {terrainGLSL} from './terrain.js'
 import {finishGLSL} from './finish.js'
 import {dentsGLSL} from './dents.js'
@@ -12,6 +13,7 @@ import {woundsGLSL} from './wounds.js'
 import {facadesGLSL} from './facades.js'
 import {waterGLSL} from './water.js'
 import {foliageGLSL} from './foliage.js'
+import {cargoGLSL} from './cargo.js'
 import {skylineGLSL} from './skyline.js'
 import {roomToolsGLSL} from './room-tools.js'
 import {roomFinishesGLSL} from './room-finishes.js'
@@ -23,6 +25,7 @@ import {bloodGLSL} from './blood.js'
 export const materialSource=[
   streetsGLSL,
   pavingGLSL,
+  settsGLSL,
   terrainGLSL,
   finishGLSL,
   roomToolsGLSL,
@@ -36,6 +39,7 @@ export const materialSource=[
   facadesGLSL,
   waterGLSL,
   foliageGLSL,
+  cargoGLSL,
   skylineGLSL,
   roomFinishesGLSL,
   roomShelvesGLSL,
@@ -47,6 +51,7 @@ export const materialMain=`
   else if(id==40.)roomSurface(s);
   else if(id==2.)roadSurface(s);
   else if(id==17.&&seed==18.)deckSurface(s);
+  else if(id==3.&&seed>.5)settsSurface(s);
   else if(id==3.)pavingSurface(s);
   else if(id==18.)markSurface(s);
   else if(id==47.)bloodSurface(s);

@@ -9,6 +9,8 @@ import {Drive,Convoy} from './audio-drive.js'
 import {Torches,passing} from './audio-arms.js'
 import {Breath} from './audio-mask.js'
 import {Steps,hardness} from './audio-indoors.js'
+import {World} from './audio-world.js'
+import {Later} from './audio-later.js'
 import {recipes,loudness,nameOf} from './audio-recipes.js'
 import {siren,scrape,rumble,screen} from './audio-sources.js'
 import {inTunnel} from './outer-roads.js'
@@ -26,6 +28,8 @@ const PAINT=6                     // milliseconds of synthesis per slice
 // Fifteen metres from one bare wall to the other: every sound flies back and
 // forth, and the whole tube rings longer than a dense street.
 const TUBE={left:{delay:.039,gain:.86},right:{delay:.047,gain:.86},gain:.2}
+// What burns on after its event, see Torches in audio-arms.js.
+const FLAMES={petrolBurn:true,gasJet:true}
 const clock=()=>globalThis.performance?.now?.()??Date.now()
 
 export class AudioFX {
@@ -48,6 +52,8 @@ export class AudioFX {
     this.torches=new Torches()
     this.breath=new Breath()
     this.steps=new Steps()
+    this.world=new World()
+    this.later=new Later(workshop)
     this.scape=quiet()
     this.towers=null
     this.built=0
@@ -66,6 +72,7 @@ export class AudioFX {
       if(!this.ctx){
         const ctx=new Context(),bank={},mix=new Mix(ctx)
         Object.assign(this,{ctx,bank,mix,voices:new Voices(ctx,mix,bank),loops:new Loops(ctx,mix,bank)})
+        this.voices.want=this.loops.want=name=>this.later.want(name)
         mix.level(this.volume*VOLUME,.004)
         this.order()
       }
@@ -135,6 +142,7 @@ export class AudioFX {
     if(kind==='armor')this.breath.startle(size,this.ctx.currentTime)
     if(position&&this.eye){
       this.notice(kind,position,size,obj,dir)
+      this.world.notice(this,kind,position,size,obj,recipe?loudness(recipe,size,obj):0,this.ctx.currentTime)
       if(kind==='dust')this.collapse.dust(position,size,this.range(position))
       else if(recipe?.feed)this.collapse.hit(position,recipe.feed(obj),this.range(position))
     }
@@ -152,7 +160,7 @@ export class AudioFX {
   }
   // What an event means beyond its own sound.
   notice(kind,p,size,obj,dir){
-    if(kind==='petrolBurn')this.torches.light(p,size,obj,this.ctx.currentTime)
+    if(FLAMES[kind])this.torches.light(p,size,obj,this.ctx.currentTime)
     else if(kind==='rifle'){
       const bullet=passing(p,dir,this.eye)
       if(bullet)this.expect('bulletPass',bullet.p,bullet.miss,null,bullet.after)
@@ -183,7 +191,7 @@ export class AudioFX {
       if(!(e.rough>AUDIBLE))break
       // Buildings only make a sound weaker, so most losers are known before
       // the search for a way around them.
-      if(started<most&&!this.covered(e.recipe,e.rough,t+(e.distance/SOUND+e.after)/this.voices.rate)){
+      if(started<most&&!this.covered(e.recipe,e.rough,t+(this.way(e.recipe,e.distance)+e.after)/this.voices.rate)){
         e.place=place(this,e.p,this.towers,{exposed:e.recipe.exposed,radius:e.radius})
         e.level=loudness(e.recipe,e.size,e.obj,e.place)*e.recipe.weight
         if(this.strike(e,t)){started++;continue}
@@ -197,8 +205,10 @@ export class AudioFX {
     const last=this.last[recipe.family]
     return !!last&&Math.abs(at-last.at)<recipe.gate&&level<last.level*LOUDER||this.voices.masks(level,at)
   }
+  // Seconds that a sound is on its way. The storm holds its thunder back itself.
+  way(recipe,distance){return recipe.prompt?0:distance/SOUND}
   strike({recipe,size,obj,place:where,level,after=0},t){
-    const {voices}=this,delay=where?(where.distance/SOUND+after)/voices.rate:0,at=t+delay
+    const {voices}=this,delay=where?(this.way(recipe,where.distance)+after)/voices.rate:0,at=t+delay
     const kind=recipe.family,near=recipe.at==='ear'||recipe.near?.(size)
     if(this.covered(recipe,level,at)||!voices.admit({kind,level,sources:recipe.sources,most:recipe.most},t))return false
     const voice=voices.open({kind,level,fade:recipe.fade,place:where,delay,send:recipe.send,
@@ -258,6 +268,7 @@ export class AudioFX {
     this.voices.cap=CAP[this.detail]
     this.nextUpdate=t+TICKS[this.detail]
     this.track(eye,t)
+    this.later.step(this.ctx,this.bank,t)
     if(t>=(this.nextReflection||0)){
       this.nextReflection=t+.26
       this.towers=outlines(arena?.city?.towers)
@@ -276,11 +287,17 @@ export class AudioFX {
     // frame pays for both. Tools in hand and whatever flies past at half the
     // speed of sound respond on every tick.
     this.turn=!this.turn
-    if(this.turn)this.wreckage(arena,t)
-    else soundscape(this,this.loops,this.scape,arena,fx,{t,drive:limit(speed/55,0,1),built:this.built,inside:this.room?.inside})
+    if(this.turn){
+      this.wreckage(arena,t)
+      this.world.sky(this,this.loops,arena,player,t)
+    }else{
+      soundscape(this,this.loops,this.scape,arena,fx,{t,drive:limit(speed/55,0,1),built:this.built,inside:this.room?.inside})
+      this.world.ground(this,this.loops,arena,player,t)
+    }
     this.flight.step(this,this.loops,arena?.response,t,this.voices.rate)
     this.voices.floor=Math.max(this.falling,this.flight.loud)
     this.drive.step(this.loops,player,t)
+    this.world.hands(this,this.loops,player,t)
     this.steps.step(this,arena,player,t)
     this.mix.hood(this.breath.step(this,player,t),t)
     tools(this.loops,{t,beam,held,melee:arena?.melee})
@@ -305,6 +322,7 @@ export class AudioFX {
     this.convoy.reset()
     this.breath.reset()
     this.steps.reset()
+    this.world.reset()
     this.home=null
     this.falling=0
     this.scape=quiet()

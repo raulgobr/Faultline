@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {seeded,vec} from '../src/game/common.js'
-import {Chains,LiveGrid,SLACK,TILE} from '../src/game/crowd-grid.js'
+import {Chains,LiveGrid,SLACK,TILE,tileKey} from '../src/game/crowd-grid.js'
 import {CrowdSim} from '../src/game/crowd-sim.js'
 import {crossingRoom} from '../src/game/road-course.js'
 
@@ -59,7 +59,7 @@ test('The chains and the bins of the live grid name the same people',()=>{
     crowd.index(a)
   }
   for(let x=-8;x<8;x++)for(let z=-8;z<8;z++){
-    const key=x*128+z,bin=hitBins.get(key)??[]
+    const key=tileKey(x,z),bin=hitBins.get(key)??[]
     assert.deepEqual(members(hitBins.chains,LiveGrid.at(key)),bin.map(a=>a.id).sort((a,b)=>a-b))
   }
   for(const a of people){
@@ -81,9 +81,9 @@ test('Someone who leaves the grid is on no chain, and a late arrival gets a plac
 })
 
 test('Somebody far out over the bay is found in a bin and breaks no chain',()=>{
-  const crowd=register(),stray=walker(1,-900,0)
+  const crowd=register(),stray=walker(1,-9000,0)
   crowd.index(stray)
-  assert.ok(crowd.hitBins.get(Math.floor(-900/TILE)*128+0)[0]===stray)
+  assert.ok(crowd.hitBins.get(tileKey(Math.floor(-9000/TILE),0))[0]===stray)
   crowd.unindex(stray)
   assert.equal(crowd.hitBins.size,0)
 })
