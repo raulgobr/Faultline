@@ -11,6 +11,7 @@ from fit import fit
 from reduce import reduce
 
 LEVELS = (5000, 1400, 350)
+WAIST = .955
 
 
 def bent(points, weights, joints):
@@ -25,51 +26,95 @@ def bent(points, weights, joints):
 CLOTH = ('legs', 'top', 'dress', 'shirtfront', 'under', 'glove')
 
 
+def on_arm(weights):
+    return weights[:, 5:11].sum(1)
+
+
 class Cover:
     """One garment that hides what is below it."""
 
     def __init__(self, pieces):
         base = np.cumsum([0] + [len(p.points) for p in pieces])
         points = np.concatenate([p.points for p in pieces])
-        tris = np.concatenate([p.tris + b for p, b in zip(pieces, base)])
-        self.shape = Shape(points, tris)
+        # Hems lie on the inside, the garment ends where they begin.
+        tris = np.concatenate([(p.tris + b)[(p.fold[p.tris] < .5).all(1)] for p, b in zip(pieces, base)])
+        # Hands hang inside the outline of a coat, but only sleeves cover arms.
+        arm = on_arm(np.concatenate([p.weights for p in pieces]))[tris]
+        parts = [tris[(arm < .7).all(1)], tris[(arm > .3).all(1)]]
+        self.parts = [Shape(points, part) if len(part) else None for part in parts]
         _, first, back = np.unique(np.round(points * 1e5).astype(np.int64), axis=0, return_index=True, return_inverse=True)
         e, count, _ = edges_of(first[back.reshape(-1)][tris])
-        self.edge = points[np.unique(e[count == 1])]
+        border = np.unique(e[count == 1])
+        self.edge, self.rim = points[border], on_arm(np.concatenate([p.weights for p in pieces]))[border]
 
-    def over(self, p):
+    def look(self, p, arm):
+        """Signed distance to the cloth, direction away from the body, distance to the nearest point."""
+        away, out, near = np.full(len(p), 9.), np.tile([0., 1, 0], (len(p), 1)), np.full(len(p), 9.)
+        for shape, mine in zip(self.parts, (arm <= .5, arm > .5)):
+            if shape is not None and mine.any():
+                away[mine], out[mine] = shape.distance(p[mine])
+                near[mine] = shape.tree.query(p[mine])[0]
+        return away, out, near
+
+    def over(self, p, arm):
         """Whether the cloth lies over these points. Next to its edge it does not."""
-        away, _ = self.shape.distance(p)
-        near, _ = self.shape.tree.query(p)
+        away, _, near = self.look(p, arm)
         rim, _ = cKDTree(self.edge).query(p)
-        return (away < .012) & (near < .05) & (near < rim - .0015)
+        return (away < .012) & (near < np.where(arm > .5, .05, .13)) & (near < rim - .0015)
 
 
-def sink(lower, upper, *, drop=.045, deep=.012):
+def sink(lower, upper, *, drop=.045, deep=.012, stay=0.):
     """Keeps a lower layer from showing through the cloth above it: covered
-    points move inwards, and what is far from any edge is not kept at all."""
+    points move inwards, and what is far from any edge is not kept at all.
+    Below the height `stay` everything is kept, because coats fall open there.
+    Returns for each piece which of its faces are only kept for that reason."""
     families = list(dict.fromkeys(p.name.split('.')[0] for p in upper))
     covers = [Cover([p for p in upper if p.name.split('.')[0] == name]) for name in families]
     if not lower or not covers:
-        return
+        return []
     # An edge below another garment is no place to look through.
     edges = []
     for cover in covers:
         hidden = np.zeros(len(cover.edge), bool)
         for other in covers:
             if other is not cover:
-                hidden |= other.over(cover.edge)
+                hidden |= other.over(cover.edge, cover.rim)
         edges.append(cover.edge[~hidden])
     edge = cKDTree(np.concatenate(edges))
+    inner = []
     for piece in lower:
-        covered = np.any([c.over(piece.points) for c in covers], axis=0)
+        arm = on_arm(piece.weights)
+        over = np.array([c.over(piece.points, arm) for c in covers])
+        covered = over.any(0)
         far, _ = edge.query(piece.points)
-        piece.points = piece.points - piece.normal() * (covered * (.001 + deep * ramp(far, .003, .035)))[:, None]
+        # Away from the cloth above, not along the own normal: hems are turned over.
+        inwards = -np.array([c.look(piece.points, arm)[1] for c in covers])[over.argmax(0), np.arange(len(far))]
+        piece.points = piece.points + inwards * (covered * (.001 + deep * ramp(far, .003, .035)))[:, None]
         piece.normals = None
-        gone = (covered & (far > drop))[piece.tris].all(1)
+        below = (covered & (far > drop))[piece.tris].all(1)
+        gone = below & (piece.points[:, 1] > stay)[piece.tris].all(1)
         if gone.any() and not gone.all():
-            keep = piece.keep(~gone)
-            piece.points, piece.tris, piece.chart, piece.weights, piece.detail = keep.points, keep.tris, keep.chart, keep.weights, keep.detail
+            become(piece, piece.keep(~gone))
+            below = below[~gone]
+        inner.append(below)
+    return inner
+
+
+def become(piece, other):
+    for name in ('points', 'tris', 'chart', 'weights', 'detail', 'fold'):
+        setattr(piece, name, getattr(other, name))
+
+
+def near_only(pieces, lower, inner):
+    """What only shows when a coat falls open is left out of the far level."""
+    for piece, faces in zip(lower, inner):
+        if faces.all():
+            piece.levels = (0, 1)
+        elif faces.any():
+            part = piece.keep(faces)
+            part.name, part.levels = piece.name + '.inner', (0, 1)
+            pieces.append(part)
+            become(piece, piece.keep(~faces))
 
 
 def layers(pieces):
@@ -77,9 +122,11 @@ def layers(pieces):
     below trousers."""
     family = lambda p: p.name.split('.')[0]
     part = lambda *names: [p for p in pieces if family(p) in names]
-    top = part('top')
+    top = part('top', 'dress')
     if top and min(p.points[:, 1].min() for p in top) < .955:
-        sink(part('legs', 'under', 'shirtfront'), top, drop=.06, deep=.014)
+        sink(part('under', 'shirtfront'), top, drop=.06, deep=.014)
+        legs = part('legs')
+        near_only(pieces, legs, sink(legs, top, drop=.06, deep=.012, stay=WAIST))
     elif top:
         sink(top, part('legs'), drop=.03, deep=.010)
     skin = [p for p in pieces if p.name.startswith('skin')]
@@ -158,7 +205,8 @@ def finish_mesh(mesh, points, tris, label, normals):
             first = chart[:, :1, 0]
             chart[:, :, 0] -= np.round((chart[:, :, 0] - first) / p.period) * p.period
             chart[:, :, 0] -= np.floor(chart[:, :, 0].mean(1) / p.period)[:, None] * p.period
-        chart = chart.reshape(-1, 2)
+        # A large face on the seam of a ring must not reach into the next cell.
+        chart = np.clip(chart.reshape(-1, 2), -.012, 1.012)
         uv[at] = p.cell.uv(chart[:, 0], chart[:, 1])
         finish[at] = p.finish
         if p.sharp:
@@ -179,6 +227,9 @@ def open_faces(mesh):
     family = {}
     layer = np.array([family.setdefault(p.name.split('.')[0], len(family)) for p in mesh.pieces])[mesh.label]
     sky, seen = light.exposure(mesh.points, mesh.tris, layer)
+    # Trousers stay whole under a coat, somebody may sit or lie in it.
+    legs = np.array([p.name.startswith('legs') for p in mesh.pieces])[mesh.label]
+    keep |= legs & (mesh.points[mesh.tris][:, :, 1].min(1) < WAIST)
     keep |= seen > .02
     for _ in range(2):
         near = np.zeros(len(mesh.points), bool)

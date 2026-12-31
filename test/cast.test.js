@@ -124,16 +124,22 @@ test('left is +X and every limb is moved by its own bones',()=>{
     }
   })
 })
-test('normals have unit length and point away from the body',()=>{
+test('normals have unit length and point away from the trunk or from their own arm or leg',()=>{
+  const LIMBS=new Set([5,6,8,9,11,12,14,15])
   every((l,k,m)=>{
     let out=0
     for(let i=0;i<l.count;i++){
       const n=l.n[i],length=Math.hypot(...n)
       if(Math.abs(length-1)>.03)assert.fail(`${m.name} level ${k}: normal of length ${length}`)
-      const [a,b,c]=[0,1,2].map(j=>l.p[i][j]-[0,l.p[i][1],.02][j])
-      if(n[0]*a+n[1]*b+n[2]*c>0)out++
+      const [x,y,z]=l.p[i],bone=l.bones[i][l.weights[i].indexOf(Math.max(...l.weights[i]))]
+      let cx=0,cz=.02
+      if(LIMBS.has(bone)){
+        const a=m.joints[bone],b=m.joints[bone+1],t=(a[1]-y)/(a[1]-b[1])
+        cx=a[0]+(b[0]-a[0])*t;cz=a[2]+(b[2]-a[2])*t
+      }
+      if(n[0]*(x-cx)+n[2]*(z-cz)>0)out++
     }
-    assert.ok(out/l.count>.6,`${m.name} level ${k}: ${out} of ${l.count}`)
+    assert.ok(out/l.count>.62,`${m.name} level ${k}: ${out} of ${l.count}`)
   })
 })
 test('near models have a face with eyes, hair or a hat, clothes and shoes',()=>{
@@ -166,6 +172,37 @@ test('no trousers show through a jacket, and no skin through trousers',()=>{
       if(cover&&r>cover+.004)poking++
     }
     assert.ok(poking<=2,`${m.name}: ${poking} points of the trousers outside of the jacket`)
+  }
+})
+// Bare skin of the trunk: arms and hands hang beside the hips.
+const bare=(l,i)=>l.finish[i]===FINISH.skin&&l.bones[i].reduce((sum,b,j)=>sum+(b>4&&b<11?l.weights[i][j]:0),0)<128
+test('no skin is left below the clothes at the hips, where it came through while running and sitting',()=>{
+  for(const m of models)m.levels.forEach((l,k)=>{
+    const left=l.p.filter((p,i)=>bare(l,i)&&p[1]>.80&&p[1]<1.05).length
+    assert.equal(left,0,`${m.name} level ${k}: ${left} points of skin at the hips`)
+  })
+})
+test('the neck reaches down into every collar, so that no dark gap shows between them',()=>{
+  const SECTORS=16,DEEP=.015
+  for(const m of models){
+    const [near]=m.levels,edge=new Array(SECTORS).fill(0),skin=new Array(SECTORS).fill(9),hidden=new Array(SECTORS).fill(false)
+    const look=([x,y,z],isSkin,isHair)=>{
+      const middle=.005+(y-1.45)*.24,s=Math.floor((Math.atan2(x,z-middle)/(2*Math.PI)+1)*SECTORS)%SECTORS
+      if(y<1.36||y>1.62||Math.hypot(x,z-middle)>.115)return
+      // Nobody sees the neck below long hair or a mask.
+      if(isHair?y<1.48:!isSkin&&y>1.55)hidden[s]=true
+      else if(isSkin)skin[s]=Math.min(skin[s],y)
+      else if(!isHair&&y<1.54)edge[s]=Math.max(edge[s],y)
+    }
+    // Faces are large at the neck, so points all over them are looked at.
+    for(let i=0;i<near.index.length;i+=3){
+      const t=near.index.slice(i,i+3),[a,b,c]=t.map(j=>near.p[j]),finish=near.finish[t[0]]
+      if(Math.max(a[1],b[1],c[1])<1.36||finish===FINISH.eyes)continue
+      for(let u=0;u<=8;u++)for(let v=0;v<=8-u;v++)look(a.map((x,k)=>(x*(8-u-v)+b[k]*u+c[k]*v)/8),bare(near,t[0]),finish===FINISH.hair)
+    }
+    edge.forEach((y,s)=>{
+      if(y&&!hidden[s])assert.ok(skin[s]<y-DEEP,`${m.name}: the skin ends at ${skin[s].toFixed(3)} m, the collar at ${y.toFixed(3)} m in direction ${s}`)
+    })
   }
 })
 test('pictures exist, are 1024 pixels wide and the whole set stays small',()=>{

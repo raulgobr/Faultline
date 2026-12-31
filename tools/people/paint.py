@@ -9,7 +9,10 @@ from PIL import Image
 from scipy.ndimage import zoom
 import atlas
 import fabric
+import face
+from anatomy import ramp
 from atlas import SIZE, SHEETS, EYE, HAIR, FACES, HAND, LIMB
+from bake import raster
 
 
 class Canvas:
@@ -62,7 +65,7 @@ def iris(image, colour, size):
     a = np.arctan2(y, x)
     fibre = noise((size, size), (4, 4), 1) * 0
     fibre = .5 + .5 * np.sin(a * 41 + 3 * np.sin(a * 7)) * np.sin(a * 23 + 1)
-    tone = {'brown': (.30, .17, .09), 'blue': (.30, .42, .55), 'green': (.33, .38, .24), 'grey': (.38, .42, .44)}[colour]
+    tone = {'brown': (.20, .115, .06), 'blue': (.21, .30, .41), 'green': (.22, .27, .17), 'grey': (.28, .32, .34)}[colour]
     out = np.ones((size, size, 3)) * np.array([.80, .77, .74])
     out *= (1 - .35 * np.clip(r - .55, 0, 1) ** 1.2)[..., None]
     out[..., 1:] *= (1 - .10 * np.clip(np.abs(x) - .4, 0, 1))[..., None]
@@ -78,8 +81,20 @@ def iris(image, colour, size):
 
 def cells():
     """All cells that get baked shade, by name."""
-    groups = dict(TOPS=atlas.TOPS, LEGS=atlas.LEGS, SLEEVES=atlas.SLEEVES)
+    groups = dict(TOPS=atlas.TOPS, LEGS=atlas.LEGS, SLEEVES=atlas.SLEEVES, FACES=dict(enumerate(atlas.FACES)), SKIN=dict(hand=atlas.HAND))
     return {f'{group}.{name}': cell for group, table in groups.items() for name, cell in table.items()}
+
+
+def roots(ref, number, field):
+    """The distance to the hairline as a picture of this person's face."""
+    if field is None:
+        return {}
+    tris, _, chart = ref.unrolled()
+    tris = tris[:ref.outer_count]
+    corners = chart[tris]
+    corners[:, :, 0] -= np.round(corners[:, :, 0] - corners[:, :1, 0])
+    picture, _ = raster(atlas.FACES[number], corners, field[tris][..., None], wrap=True)
+    return {f'ROOTS.{number}': picture[..., 0].astype(np.float32)}
 
 
 def finer(picture, scale):
@@ -106,12 +121,60 @@ def clothes(canvas, dark):
         canvas.put(cell, fabric.lettering(cell, *fabric.WORDS[name]))
 
 
-def paint(source, ref, people, dark):
+def paint(source, ground, people, dark):
     canvas = Canvas()
     clothes(canvas, dark)
     eyes(canvas, source)
-    for cell in [*FACES, HAND, LIMB]:
-        canvas.put(cell, .5 + .03 * (noise((cell.h, cell.w), (24, 24), 5) - .5))
-    strands = noise((HAIR.h * 2, HAIR.w * 2), (2, 170), 3) * .5 + noise((HAIR.h * 2, HAIR.w * 2), (3, 60), 4) * .5
-    canvas.put(HAIR, .28 + .44 * strands)
+    for number, person in enumerate(people):
+        canvas.put(FACES[number], face.paint(ground, person, number, dark.get(f'FACES.{number}'), dark.get(f'ROOTS.{number}')))
+    canvas.put(LIMB, limb(LIMB))
+    canvas.put(HAND, hand(HAND, dark.get('SKIN.hand')))
+    canvas.put(HAIR, locks(HAIR))
     return canvas
+
+
+def limb(cell):
+    return .5 * (1 + .05 * (noise((cell.h, cell.w), (24, 24), 5) - .5))[..., None] * np.ones(3)
+
+
+def hand(cell, shade, fine=3):
+    """Back of the hand and palm share one picture: gaps between the fingers,
+    folds over the joints, red knuckles, light nails."""
+    s, t = cell.grid(fine)
+    k = np.ones(s.shape + (3,))
+    k *= (1 + .07 * (noise(s.shape, (30, 26), 6) - .5) + .05 * (noise(s.shape, (9, 9), 7) - .5))[..., None]
+    red = np.exp(-((t - .52) / .05) ** 2) * .7 + np.exp(-((t - .70) / .035) ** 2) + ramp(t, .80, .92) * .8
+    k *= 1 - red[..., None] * [.0, .085, .08]
+    for middle in (.505, .685, .70, .805):
+        fold = np.exp(-((t - middle - .006 * np.sin(s * 40)) / .0065) ** 2)
+        k *= 1 - fold[..., None] * [.19, .27, .27]
+    if shade is not None:
+        k *= face.warm(finer(np.clip(shade * 1.42 - .37, .12, 1.05), fine))
+    return .5 * k
+
+
+def locks(cell, fine=4):
+    """Combed hair: fine strands in locks that overlap, never quite straight."""
+    s, t = cell.grid(fine)
+    size = s.shape
+    wave = .010 * (noise(size, (3, 24), 11) - .5) + .004 * (noise(size, (6, 90), 12) - .5)
+    out = np.ones(size)
+    for count, seed, deep in ((46, 13, .20), (83, 14, .16)):
+        place = (s + wave + .5 * (noise(size, (1, 14), seed) - .5) / count) * count
+        lock = np.floor(place)
+        across = place - lock
+        rng = np.random.default_rng(seed)
+        tone, length = rng.random(count + 8), rng.random(count + 8)
+        k = lock.astype(int) % (count + 8)
+        gap = np.minimum(across, 1 - across)
+        shown = .35 + .65 * ramp(np.abs(t - length[k]), .0, .30)
+        out *= 1 - deep * 1.3 * ramp(gap, .16, .0) * shown
+        out *= 1 + deep * (tone[k] - .5) * (1 - .5 * ramp(gap, .15, 0))
+    column = (s + wave * 1.3) % 1
+    for count, seed, deep in ((420, 15, .20), (900, 16, .14)):
+        row = np.random.default_rng(seed).random((3, count))
+        at = lambda r: np.interp(column.ravel() * count, np.arange(count), row[r]).reshape(size)
+        blend = ramp(t, .2, .8)
+        out *= 1 + deep * (at(0) * (1 - blend) + at(1) * blend - .5)
+    out *= 1.06 - .20 * ramp(t, .35, 1.)
+    return .5 * np.clip(out, .3, 1.5)[..., None] * [1.0, .995, .985]

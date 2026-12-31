@@ -32,7 +32,7 @@ FACES = [Cell(0, 256 * (i % 4), 256 * (i // 4), 256, 256, 3) for i in range(15)]
 HAND = Cell(0, 768, 768, 128, 128, 3)
 LIMB = Cell(0, 896, 768, 128, 128, 3)
 EYE = [Cell(0, 768 + 64 * i, 896, 64, 64, 2) for i in range(4)]
-HAIR = Cell(0, 768, 960, 256, 64, 2)
+HAIR = Cell(1, 64, 896, 512, 64, 2)
 
 TOPS = {name: Cell(1, 256 * (i % 4), 256 * (i // 4), 256, 256, 6) for i, name in enumerate(
     ('suit', 'coat', 'hoodie', 'jacket', 'shirt', 'tee', 'work', 'dress'))}
