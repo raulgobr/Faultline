@@ -2,6 +2,11 @@ import {vec,clamp} from './common.js'
 import {onLand} from './world.js'
 import {FloodField,COURSES} from './flood-field.js'
 import {APPEARS,CREST,DRAIN,EBB,FAR,NEAR,RISE,STAND,arrivalAlong,currentAt,drained,fallenBack,smooth,surfaceAt} from './flood-wave.js'
+import {Floats} from './flood-float.js'
+import {Swimmers} from './flood-people.js'
+import {Bather} from './flood-player.js'
+import {Afloat} from './flood-boats.js'
+import {Breach} from './flood-damage.js'
 
 // The flood wave: sirens, the sea draws back, a wall of water runs over the
 // land, the streets stand under water for a while and run dry again. Started
@@ -19,8 +24,12 @@ const DRIES=150
 
 export class Flood{
   constructor(arena,player){
-    Object.assign(this,{name:'flood',arena,player,parts:[]})
+    Object.assign(this,{name:'flood',arena,player})
     this.origin=vec()
+    // What the water does to things, houses, boats, people and the player.
+    this.floats=new Floats(this)
+    this.boats=new Afloat(this)
+    this.parts=[this.floats,new Breach(this),this.boats,new Swimmers(this),new Bather(this)]
     this.reset()
   }
   reset(){
@@ -94,16 +103,16 @@ export class Flood{
   depthAt(x,z){return this.active?Math.max(0,this.levelAt(x,z)):0}
   // Metres per second at the surface.
   flowAt(x,z,out){
+    return this.active&&this.levelAt(x,z)>0?this.current(x,z,out):out.set(0,0,0)
+  }
+  // The same for whoever knows already that there is water.
+  current(x,z,out){
     const {field,time}=this
-    if(!this.active||this.levelAt(x,z)<=0)return out.set(0,0,0)
     return field.heading(x,z,out).multiplyScalar(currentAt(time-field.arrival(x,z),time,field.along(x,z),this.ebb))
   }
 
   step(dt){
-    if(!this.active){
-      if(this.mud>0)this.mud=Math.max(0,this.mud-dt/DRIES)
-      return
-    }
+    if(!this.active)return this.after(dt)
     const {arena,field}=this
     this.time+=dt
     if(!field.ready&&field.advance(ROWS))this.ebb=clamp(field.arrival(this.origin.x,this.origin.z),arrivalAlong(0),60)+STAND
@@ -112,10 +121,25 @@ export class Flood{
     for(let i=0;i<this.parts.length;i++)this.parts[i].step(dt)
     if(this.time>this.ebb+DRAIN+EBB)this.stop()
   }
+  // Mud dries, boats lie on land, lost cars are towed away.
+  after(dt){
+    if(this.boats.ashore.length)this.boats.hold()
+    if(!(this.mud>0))return
+    this.mud=Math.max(0,this.mud-dt/DRIES)
+    if((this.towing=(this.towing??0)-dt)<0){
+      this.towing=1
+      this.floats.tidy()
+    }
+  }
+  // Rectangles that stop a boat over flooded land, null for the usual shore.
+  banks(boat){return this.boats.banks(boat)}
   // The ground of a fallen building is a street like any other.
   reopen(){
     this.revision=this.arena.revision
-    for(const b of this.field.towers)if(!b.rows.length)this.field.collapse(b)
+    for(const b of this.field.towers)if(!b.rows.length){
+      this.field.collapse(b)
+      this.boats.reopen()
+    }
   }
   watch(){
     const {arena,time,field}=this,eye=arena.viewer??this.origin

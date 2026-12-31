@@ -39,7 +39,7 @@ function city(t,x,z,empty=true){
     const b=arena.bridges.find(b=>b.k===k)
     // From one parapet to the other, or the units find a way past the hole.
     for(const side of [0,-5,5]){
-      const p=k===0?vec(b.origin.x+side,.12,-at):vec(k===1?-at:at,.12,b.origin.z+side)
+      const p=k%2?vec(k===1?-at:at,.12,b.origin.z+side):vec(b.origin.x+side,.12,k?at:-at)
       arena.blast(p,17,down)
       for(let j=0;j<12;j++)step()
     }
@@ -126,7 +126,8 @@ test('a unit on the panel that breaks goes down with it',t=>{
 
 test('with all bridges cut nobody reaches the island by road, and Northbank keeps its causeway',t=>{
   const {arena,r,cut,step}=city(t,6,96)
-  for(const k of [0,1,3])cut(k,349)
+  // The one to the south is new and has to go as well.
+  for(const {k} of arena.bridges)cut(k,349)
   for(let i=0;i<90;i++)step()
   assert.ok(arena.bridges.every(b=>!b.roadOpen))
   const boat=r.deploy('patrol',r.lastKnown)

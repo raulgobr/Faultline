@@ -16,7 +16,7 @@ function town(gaps=[]){
   return {towers}
 }
 function scene(options={},city=town()){
-  const cues=[],arena={city,revision:0,time:0,viewer:vec(0,1.7,0),emit:(kind,p,size,dir,obj)=>cues.push({kind,p,size,obj})}
+  const cues=[],arena={city,revision:0,time:0,cars:[],objects:[],active:new Set(),viewer:vec(0,1.7,0),emit:(kind,p,size,dir,obj)=>cues.push({kind,p,size,obj})}
   const flood=new Flood(arena,{eye:arena.viewer,dir:vec(0,0,1)})
   assert.ok(flood.start({from:'south',...options}))
   const until=t=>{while(flood.active&&flood.time<t)flood.step(dt)}

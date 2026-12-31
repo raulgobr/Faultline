@@ -8,6 +8,8 @@ export const CORAL=0xd0604c,SUN=0xdfa83f,TEAL=0x46958f,CREAM=0xeadfc4,SKY=0x5381
 export const PAINTS=[CORAL,SUN,TEAL,SKY,ROSE,MINT]
 export const BULB=0xffcf7e,STEEL=0x37464c,WOOD=0xa9825a,WHITE=0xf0ebdf
 export const cosmetic=a=>Object.assign(a,{cosmetic:true})
+// Leaning concrete is drawn as rubble unless it says that it is whole.
+export const whole=a=>Object.assign(a,{param:1024})
 export const facing=q=>typeof q==='number'?rot(0,q):q
 // A wall that a structure or a prop is solid with, as a plain box.
 export const hull=(x,y,z,w,h,d,q=ID)=>({p:vec(x,y,z),s:vec(w,h,d),q})
@@ -63,26 +65,6 @@ export function strings(kit,points,options){
   for(let i=1;i<points.length;i++)garland(kit,...points[i-1],...points[i],{...options,flags:options?.mix?i%2===0:options?.flags})
 }
 
-// Open stall with a counter, a striped awning and its name in lights.
-export function stall(kit,x,z,yaw,text,color,{w=3.4,d=2.5,floor=.22,second=CREAM,goods=SUN}={}){
-  const h=2.72,parts=[
-    part(0,.52,d*.5-.1,w,1.04,.14,color,M.WOOD),part(0,1.07,d*.5-.06,w+.1,.08,.5,WOOD,M.WOOD),
-    part(0,1.36,-d*.5+.05,w,2.72,.1,second,M.WOOD),part(0,.09,0,w,.12,d,WOOD,M.WOOD),part(0,h+.05,-.1,w+.1,.1,d+.1,color,M.PLAIN),
-    part(0,h+.5,d*.5-.02,w*.96,.72,.12,color,M.PLAIN),kit.sign(text,0,h+.5,d*.5+.05,Math.min(w*.86,.34*text.length),.42,WHITE),
-    ...stripes(w+.3,1.35,h-.12,d*.5+.5,color,second,.42)]
-  const detail=[...bulbRow(w*.94,h+.92,d*.5+.02,.36),...bulbRow(w*.94,h+.1,d*.5+.05,.36)]
-  for(const s of [-1,1]){
-    parts.push(part(s*(w*.5-.05),1.36,0,.1,2.72,d,second,M.WOOD))
-    detail.push(part(s*w*.27,1.34,d*.5-.05,.5,.46,.34,goods,M.PLAIN),part(s*w*.27,1.62,d*.5-.05,.54,.08,.38,WHITE,M.PLAIN))
-  }
-  detail.push(part(0,1.9,-d*.5+.13,w*.8,.05,.26,WOOD,M.WOOD))
-  for(let i=0;i<5;i++)detail.push(part((i-2)*w*.16,2.05,-d*.5+.16,.22,.26,.2,PAINTS[i],M.PLAIN,ID,'drum'))
-  const o=kit.prop('stall',x,z,vec(w,3.6,d),parts,facing(yaw),detail,floor)
-  o.mass=.85
-  o.hulls=[part(0,-1.27,d*.5-.1,w,1.06,.3,0),part(0,-.44,-d*.5+.05,w,2.72,.12,0),part(0,.98,0,w,.14,d,0),
-    ...[-1,1].map(s=>part(s*(w*.5-.05),-.44,0,.12,2.72,d,0))]
-  return o
-}
 // A hut to stand in, for tickets or for changing at the beach.
 export function hut(kit,x,z,yaw,color,{text=null,w=2.1,h=2.35,d=2,floor=.22}={}){
   const parts=[part(0,h*.5,0,w,h,d,color,M.WOOD),part(0,h*.44,d*.5+.02,w*.4,h*.82,.06,WHITE,M.WOOD)]
@@ -143,4 +125,12 @@ export function arch(kit,x,z,yaw,text,{w=13,h=8.4,color=CORAL,second=SUN,name=te
   return kit.structure({name,category:'structure',x,z,yaw,members:[
     {id:'left',parts:lattice(-1),mass:3.2,on:[]},{id:'right',parts:lattice(1),mass:3.2,on:[]},
     {id:'beam',parts:beam,mass:2.6,on:['left','right'],needs:2,hulls:[hull(0,h+.77,0,w+2.2,2,.7)]}]})
+}
+
+// Cars whose owners are at the fair, as [x, height of the ground, z, turn]. traffic.js
+// makes real ones of them.
+const MODELS=['car','suv','hatch','cab']
+export function parkCars(kit,places){
+  const customers=places.map(([x,y,z,turn],i)=>({p:vec(x,y,z),turn,kind:MODELS[i%4]}))
+  kit.city.yards=[...kit.city.yards??[],{customers}]
 }

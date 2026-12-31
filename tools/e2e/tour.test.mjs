@@ -1,18 +1,22 @@
 // The parts of the tour that need no browser: command line, picture measures,
 // limits, steering, the way through a building and the leash of a chapter.
+import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {districts} from './tour-districts.mjs'
 import {clarity,share,bloody} from './tour-image.mjs'
-import {Hands} from './tour-hands.mjs'
+import {Hands,mapOf} from './tour-hands.mjs'
 import {readTourOptions} from './tour-options.mjs'
 import {stains,target} from './tour-people.mjs'
-import {chapters,groups} from './tour-plan.mjs'
+import {chapters,groups,limits,onward} from './tour-plan.mjs'
 import {openPlan,wayAround,wayIn,wayOut,flight} from './tour-route.mjs'
 import {cityClock,slack} from './tour-slack.mjs'
 import {leash} from './tour-stage.mjs'
 import {craftAt,nearestCraft} from './tour-war.mjs'
 import {bearing} from './tour-wheel.mjs'
 import {vec} from '../../src/game/common.js'
+import {LANDS} from '../../src/game/world.js'
+import {views} from '../../src/map-view.js'
 
 const picture=(width,height,color)=>{
   const data=new Uint8Array(width*height*3)
@@ -20,9 +24,26 @@ const picture=(width,height,color)=>{
   return {width,height,channels:3,data}
 }
 
-test('every chapter plays in exactly one of three groups',()=>{
+test('every chapter plays in exactly one group, and none waits for an unknown one',()=>{
   assert.deepEqual(groups.flat().sort(),Object.keys(chapters).sort())
-  assert.equal(groups.length,3)
+  for(const name of [...onward,...Object.keys(limits)])assert.ok(chapters[name],name)
+})
+// The probe runs in the page and cannot import anything.
+const probed=(name,file='tour-probe.js')=>{
+  const text=readFileSync(new URL(file,import.meta.url),'utf8')
+  return JSON.parse(text.match(new RegExp('const '+name+'=(\\[[\\s\\S]*?\\])\\n(?! *\\[)'))[1])
+}
+test('the probe knows the islands and the wanted levels of the game',()=>{
+  assert.deepEqual(probed('lands'),LANDS.map(({left,right,top,bottom})=>[left,right,top,bottom]))
+  const levels=readFileSync(new URL('../../src/game/response.js',import.meta.url),'utf8').match(/const ratings=(\[.*?\])/)[1]
+  assert.deepEqual(probed('ratings'),JSON.parse(levels))
+})
+test('some map shows every place on land, the closest one that does',()=>{
+  for(const {left,right,top,bottom} of LANDS)for(const u of [.1,.5,.9])for(const v of [.1,.5,.9])
+    assert.ok(mapOf(left+(right-left)*u,top+(bottom-top)*v),'no map for '+[left,top,u,v])
+  assert.equal(mapOf(0,0)[0],'central')
+  assert.equal(mapOf(-640,-280)[0],'fort')
+  for(const name of Object.keys(districts))assert.ok(views[name],name)
 })
 test('the command line takes known chapters only',()=>{
   const known=['tank','boat']

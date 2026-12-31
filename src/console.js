@@ -132,8 +132,9 @@ export function makeConsole(sound){
   body.addEventListener('click',event=>{if(event.target.closest('button,input'))sound('click')})
   $('console-close').onclick=()=>{sound('click');back()}
   frame.addEventListener('cancel',event=>event.preventDefault())
-  // A browser may close it on its own, for example with the gesture to go back.
-  frame.addEventListener('close',()=>{if(shown)back()})
+  // A browser may close it on its own, for example with the gesture to go back. The
+  // word of it comes a little late, when the console may be open again.
+  frame.addEventListener('close',()=>{if(shown&&!frame.open)back()})
 
   return {
     get open(){return !!shown},

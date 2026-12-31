@@ -10,10 +10,11 @@ const dt=1/60
 const body=()=>({setNextKinematicTranslation(){},setNextKinematicRotation(){},setLinvel(){},setAngvel(){},enableCcd(){},
   setLinearDamping(){},linvel:()=>vec(),angvel:()=>vec(),isSleeping:()=>true,isKinematic:()=>true})
 
-export function rescueScene(eye=vec(2,3,150)){
+// `areas` are districts from AREAS in world.js.
+export function rescueScene(eye=vec(2,3,150),areas=[]){
   const events=[],score=new Score('free')
   const player={eye,yaw:0,pitch:0,dir:vec(0,0,-1),velocity:vec(),arrival:0,vanished:false}
-  const arena={time:0,score,city:{towers:[],props:[]},cars:[],objects:[],active:new Set(),ruins:[],falling:[],bridges:[],
+  const arena={time:0,score,areas,city:{towers:[],props:[],areas},cars:[],objects:[],active:new Set(),ruins:[],falling:[],bridges:[],
     fx:{fires:[]},detail:2,craters:null,
     physics:{ray:()=>null,attach(u){u.body=body()},awaken(){}},
     emit(kind,p,size=1,dir,obj){

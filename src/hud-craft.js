@@ -39,7 +39,7 @@ export const enterText=vehicle=>words[familyOf(vehicle)].enter
 const loaded=craft=>craft.reload??craft.gun?.ready
 
 export function makeCraftHUD(){
-  const panel=$('craft'),prompt=$('ride-prompt'),also=$('also'),gun=$('craft-gun'),tools=$('loadout')
+  const hud=$('hud'),panel=$('craft'),prompt=$('ride-prompt'),also=$('also'),gun=$('craft-gun'),tools=$('loadout')
   const life=gauge($('craft-life').firstElementChild),load=gauge($('craft-load').firstElementChild),air=makeAirPanel()
   let craft=null,family='car',since=0,low=null,lastNear=null,offer='',reloading=false
   function enter(next,time){
@@ -50,11 +50,13 @@ export function makeCraftHUD(){
     // The trigger belongs to the vehicle now, or at least there is no room for a blade.
     tools.classList.toggle('stowed',!!craft?.armed)
     tools.classList.toggle('seated',!!craft&&!craft.armed)
+    if(craft)family=familyOf(craft)
+    const flies=!!craft&&(family==='helicopter'||family==='jet')
+    hud.classList.toggle('airborne',flies)
     if(!craft)return
-    family=familyOf(craft)
     write($('craft-name'),craft.name||'Vehicle')
     show(gun,Number.isFinite(loaded(craft)))
-    air.enter(craft,family==='helicopter'||family==='jet'?family:null)
+    air.enter(craft,flies?family:null)
   }
   function instruments(state,key){
     const share=craft.maxHp>0?craft.hp/craft.maxHp:1

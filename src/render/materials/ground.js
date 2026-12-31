@@ -69,6 +69,26 @@ Grain grain(int layer,vec2 p,float metres,float cells,vec4 d){
 // ground nearby in centimetres, soak how wet the pores are, porous how much
 // a soaked surface darkens. Lighting then finds the reflections by itself.
 float pooled=0.;
+// Streets that a broken hydrant wets, see effects-utilities.js. Two rows each:
+// x, z, radius, strength of the spot, then where the water runs along the kerb.
+uniform vec4 soaked[16];
+float drenched(vec2 p){
+  float wet=0.;
+  if(soaked[0].w<=0.)return wet;
+  for(int i=0;i<8;i++){
+    vec4 spot=soaked[2*i],run=soaked[2*i+1];
+    if(spot.w<=0.)break;
+    vec2 q=p-spot.xy;
+    float reach=spot.z*(1.+.22*sin(atan(q.y,q.x)*3.+spot.x)+.13*sin(atan(q.y,q.x)*7.+spot.y));
+    wet=max(wet,spot.w*(1.-smoothstep(reach*.55,reach,length(q))));
+    float l=length(run.zw);
+    if(l<.1)continue;
+    q=p-run.xy;
+    float along=clamp(dot(q,run.zw)/l,0.,l),wide=.55+.5*sin(along*.9+spot.x)*sin(along*.37)+.5*(1.-along/l);
+    wet=max(wet,spot.w*(1.-smoothstep(wide*.6,wide+.35,length(q-run.zw/l*along)))*(1.-smoothstep(l-3.,l,along)));
+  }
+  return wet;
+}
 void flood(inout Surface s,float depth,float soak,float porous,float film){
   float pool=smoothstep(0.,.2,depth);
   soak=max(soak,pool);
@@ -207,7 +227,7 @@ void weather(inout Surface s){
   float cover=1.-exp(-4.6*dust*max(.15,1.+1.5*(fleck.g-.5)+1.3*(drift.r-.5)+1.2*hollow));
   cover*=(mover>.5?.72:.96)*(1.-.62*cleared)*(1.-.9*pooled);
   float mud=climate.z*step(.5,up.y);
-  vec3 powder=vec3(.43,.405,.365)*(.86+.28*fleck.b)*mix(1.,.45,mud);
+  vec3 powder=mix(vec3(.43,.405,.365),vec3(.255,.185,.115),silt)*(.86+.28*fleck.b)*mix(1.,.45,mud);
   s.albedo=mix(s.albedo,powder,cover);
   s.rough=mix(s.rough,mix(.97,.5,mud),cover);
   s.f0=mix(s.f0,.035,cover*(1.-s.metal));

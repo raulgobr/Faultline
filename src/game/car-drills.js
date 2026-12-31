@@ -1,5 +1,7 @@
 import {PITCH,UP,clamp,vec} from './common.js'
-import {crossingRoom,follow,laneIndex,laneOffset,laneOutside,placeOnArc} from './road-course.js'
+import {crossingRoom,follow,laneIndex,laneOffset,laneOutside,onBridgeRoad,placeOnArc} from './road-course.js'
+import {crossings} from './street-net.js'
+import {isTruck} from './automotive-parts.js'
 import {playerRoom} from './player-traffic.js'
 import {tileKey} from './crowd-grid.js'
 
@@ -71,8 +73,8 @@ function advanceBack(car,d,dt,grid){
 // The whole manoeuvre needs an empty stretch of both lanes, and oncoming
 // drivers need room to stop for it. Emergency vehicles go first.
 export function canTurnBack(car,grid,units=[]){
-  if(car.kind==='tanker'||car.quay||car.span||car.deck||car.turn?.committed)return false
-  if(car.bridge&&!car.axis&&Math.abs(car.p.x-PITCH)<7&&car.p.z<-PITCH*4+4)return false
+  if(isTruck(car)||car.quay||car.span||car.deck||car.turn?.committed)return false
+  if(onBridgeRoad(car)&&(car.axis?car.p.x:car.p.z)*crossings[car.bridge.k].dir>PITCH*4-4)return false
   const at=car.along,block=at-Math.floor(at/PITCH)*PITCH
   if(block<13.5||block>42.9)return false
   const lane=grid.lanes[laneIndex(car.street,car.sign)],sweep=sweepAhead+Math.abs(car.lean)*4.3

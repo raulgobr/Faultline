@@ -1,4 +1,4 @@
-import {EDGE,quat,vec} from './common.js'
+import {EDGE,clamp,quat,vec} from './common.js'
 import {landAt} from './world.js'
 import {end as DECK_END} from './harbor.js'
 import {course,distance,flows,streetTarget} from './corridor.js'
@@ -106,13 +106,21 @@ export function deckRoom(r){
 // Speed for the road ahead: bends, and the calmer pace of the last street.
 // Whoever was called before the star fell due does not get there before it.
 const NO_SLOWER=8
-export function hurry(r,due=0){
+export function hurry(r,due=0,swift=1){
   if(r.travel>=r.lead)return r.cruise
   const calm=Math.sqrt(r.cruise**2+1.3*r.brake*(r.lead-r.travel))
-  let top=paceLimit(r,Math.min(r.haste,calm),r.brake*.8,r.grip)
+  let top=paceLimit(r,Math.min(r.haste*swift,calm),r.brake*.8,r.grip)
   if(due>0)top=Math.min(top,Math.max(NO_SLOWER,(r.length-r.travel)/due))
   if(r.bypass)top=Math.min(top,Math.max(9,r.bypass.ramp*Math.sqrt(r.grip/(6*Math.abs(r.bypass.offset)))))
   return top
+}
+// The tunnels are far out. So whoever comes in drives faster up to where the
+// player can make him out, and at the pace of the city from there on.
+const SWIFT=.65,NEAR=240,FAR=400
+export function swiftness(arena,u){
+  const player=arena.trafficGrid?.player
+  if(!player||u.route.out||u.errand)return 1
+  return 1+SWIFT*clamp((Math.hypot(player.eye.x-u.p.x,player.eye.z-u.p.z)-NEAR)/(FAR-NEAR),0,1)
 }
 export const reversing=r=>legAt(r,r.travel).way<0
 

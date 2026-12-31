@@ -58,7 +58,7 @@ export function more(count,n,text,marks=undefined){
   })
 }
 // Rows of the score, see DESTRUCTION in score.js.
-export const kills=(arena,kind,n,text)=>more(()=>arena.score.counts[kind]??0,n,text)
+export const kills=(arena,kind,n,text,marks)=>more(()=>arena.score.counts[kind]??0,n,text,marks)
 // `n` buildings in one chain reaction that begins after the start.
 export function chain({score},n,text){
   const first=score.sequence
@@ -79,6 +79,23 @@ export function happens(event,text,{share:near=()=>0,marks}={}){
     hear(kind){if(kind===event)this.progress=1},
     look(){if(this.progress<1)this.progress=clamp(near(),0,NEARLY)},
     marks
+  })
+}
+// The walker of the seventh star, see boss.js. It is called at once, and again when it
+// has gone home because it could not find anybody.
+const AGAIN=3
+export function hunt(arena,boss){
+  let due=0
+  return goal(`Bring down ${boss.title}`,{
+    hear(kind){if(kind==='bossFall')this.progress=1},
+    look(){
+      if(this.progress===1)return
+      if(boss.state==='away'&&arena.time>=due){
+        due=arena.time+AGAIN
+        boss.summon()
+      }
+      this.progress=boss.hp>0?clamp(1-boss.hp/boss.maxHp,0,NEARLY):0
+    }
   })
 }
 // Time that has to pass. For somebody who hides the clock waits.
@@ -109,7 +126,10 @@ export const craftOf=(...kinds)=>craft=>!!craft&&(kinds.includes(craft.obj?.kind
 export function board(player,ride,text,target=null){
   return goal(text,{
     look(){if(ride(player.craft))this.progress=1},
-    marks(add){if(target?.at)add(target.at,target.name,'info')}
+    marks(add){
+      const at=target?.at
+      if(at)add(at,target.name,'info')
+    }
   })
 }
 // Get to a place, on foot, in the air or in a certain vehicle.
@@ -157,11 +177,16 @@ export function spare(list,text,why=null){
 export const unbroken=()=>rule('Your armor must hold',{
   hear(kind){if(kind==='disabled')this.failed='Your armor broke'}
 })
-export function unharmed({score},text='No civilian may die',most=0){
-  const from=score.fatalities.civilian
-  return rule(text,{
+// `most` civilians may die. Wrecks fly and burst, so a few are nobody's intention.
+export function unharmed({score},most=0){
+  const from=score.fatalities.civilian,say=n=>most?`Civilians killed: ${n}, at most ${most}`:'No civilian may die'
+  let seen=0
+  return rule(say(0),{
     look(){
       const lost=score.fatalities.civilian-from
+      if(lost===seen)return
+      seen=lost
+      this.text=say(lost)
       if(lost>most)this.failed=lost>1?`${lost} civilians died`:'A civilian died'
     }
   })
