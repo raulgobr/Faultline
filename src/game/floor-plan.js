@@ -148,7 +148,7 @@ function terrace(sheet,ground,style,rng){
   // Ends of the house. The street doors of its short fronts are on this side.
   for(const end of [0,1]){
     const l0=end?line(nl-1):-L,l1=end?L:line(1)
-    sheet.join(sheet.room(ground?'shop':end?'kitchen':'flat',p0,S,l0,l1),aisle,1.2)
+    sheet.join(sheet.room(ground?style.corner:end?'kitchen':'flat',p0,S,l0,l1),aisle,1.2)
   }
   for(let n=1;n<nl-1;n++){
     const entrance=ground&&door.l>line(n)&&door.l<line(n+1)
@@ -243,16 +243,18 @@ function spine(sheet,ground,style,rng){
   }
 }
 
-// What the rooms of a tower are for.
+// What the rooms of a tower are for. Shops need shop windows: in a `plain`
+// building people live or work on the ground floor too.
 function character(b){
   const middle=['office','office','meeting','kitchen']
   const home=!!b.residential||b.use==='housing'||b.name==='HOTEL'
-  const trade=b.residential||b.use||b.index%3===0
+  const trade=!b.plain&&(b.residential||b.use||b.index%3===0)
   return {
     home,
     inner:home?'store':'meeting',
+    corner:b.plain?home?'flat':'office':'shop',
     middle:rng=>middle[Math.floor(rng()*middle.length)],
-    street:rng=>trade?'shop':rng()<.6?'office':'store'
+    street:rng=>trade?'shop':b.plain&&home?'flat':rng()<.6?'office':'store'
   }
 }
 

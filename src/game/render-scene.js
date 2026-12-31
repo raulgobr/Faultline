@@ -389,6 +389,7 @@ export class SceneBatches{
   castOther(o){
     const shadow=this.shadowObjects
     if(o.kind==='tree')treeView(shadow,o,1)
+    else if(o.kind==='structure')shadow.place(this.model(o.casters),o.p,o.q)
     else if(o.casters)shadow.parts(o.casters,o.p,o.q)
     else if(o.kind==='lamp'||o.kind==='sculpture')shadow.parts(o.parts,o.p,o.q)
     else if(o.military&&o.hulls){

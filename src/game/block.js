@@ -233,6 +233,7 @@ function inherit(child,s,tiles){
   child.axis.copy(s.axis)
   child.dir.copy(s.dir)
   child.chain=s.chain
+  child.unpaid=s.unpaid
   child.age=s.age
   for(const tile of tiles){
     const skin=s.skins.get(tile)

@@ -220,7 +220,7 @@ void facadeInside(inout Surface s,Site a){
     s.albedo=roomPaint[int(mod(a.lot,3.)<1.?0.:mod(a.lot,3.)<2.?1.:15.)];
     pbr(s,PLASTER,a.metres*.5,a.along,a.up,.35);
     s.rough=.82;
-    if(a.level<.5)openStreetInside(s,a,real);
+    if(a.level<.5&&!a.plain)openStreetInside(s,a,real);
     else openStoreyInside(s,a,real);
     if(a.damage>.5)tearEdge(s,s.emit,a,vec2(fract(uv.x)*a.width,fract(uv.y)*4.),a.h*vec2(a.width,4.));
     return;
@@ -246,7 +246,7 @@ void facadeSurface(inout Surface s){
   }
   Site a=facadeSite();
   if(face.z<-.8){facadeInside(s,a);return;}
-  if(a.level<.5)facadeStreet(s,a);
+  if(a.level<.5&&!a.plain)facadeStreet(s,a);
   else facadeStorey(s,a);
   burnFacade(s,a);
   if(a.damage>.5)tearEdge(s,s.emit,a,vec2(fract(uv.x)*a.width,fract(uv.y)*4.),a.h*vec2(a.width,4.));

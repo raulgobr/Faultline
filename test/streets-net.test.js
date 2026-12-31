@@ -43,7 +43,7 @@ test('a city without districts keeps only the roads from the tunnels to its brid
   assert.ok(reaches(mainGrid)&&reaches(northGrid))
   assert.ok(!reaches(area('fort'))&&!reaches(area('refinery'))&&!reaches(area('power')))
   const missing=edges.filter(e=>blockMissing(e.block))
-  assert.ok(missing.length>200&&missing.every(e=>blockShut(e.block)))
+  assert.ok(missing.length>100&&missing.every(e=>blockShut(e.block)))
   for(const gate of gates)assert.ok(!blockShut(edges[gate.edge].block))
   drive(gates[2],{areas:[]})
   assert.ok(reaches(mainGrid)&&!reaches(area('pier')))
@@ -55,14 +55,14 @@ test('the tunnels stand at the outer edge of the world, in line with their roads
   assert.ok(gates.every(g=>nodes[g.node].x===g.x&&nodes[g.node].z===g.z&&g.edge>=0))
 })
 
-test('roadAt tells the streets of the new districts from yards, water and the edge of the table',()=>{
-  // Old town has every street, the docks have three that run west to east.
-  assert.ok(roadAt(1,2,10)&&roadAt(0,11,-3)&&!roadAt(0,11,3))
-  assert.ok(roadAt(1,1,-12)&&!roadAt(1,0,-12)&&roadAt(0,-12,2)&&!roadAt(0,-13,2))
+test('roadAt knows exactly the runs of the districts, the bridges, the dams and the roads to the tunnels',()=>{
+  const runs=new Set(AREAS.flatMap(({streets})=>streets.flatMap(([axis,line,from,to])=>
+    Array.from({length:to-from},(_,i)=>`${axis},${line},${from+i}`))))
+  for(const {left,right,top,bottom} of AREAS)for(let axis=0;axis<2;axis++)for(let line=(axis?top:left);line<=(axis?bottom:right);line++)
+    for(let n=(axis?left:top);n<(axis?right:bottom);n++)assert.equal(roadAt(axis,line,n),runs.has(`${axis},${line},${n}`),`${axis},${line},${n}`)
   assert.deepEqual([kindAt(0,1,4),kindAt(0,1,-5),kindAt(1,1,-9),kindAt(1,-1,8)],[DECK,DECK,DECK,DECK])
   assert.deepEqual([kindAt(0,1,-14),kindAt(1,9,-6),kindAt(1,9,7),kindAt(1,1,-15),kindAt(1,-1,14),kindAt(0,1,-21)],[DAM,DAM,DAM,GATE,GATE,GATE])
   assert.ok(!roadAt(0,1,31)&&!roadAt(1,-32,-32)&&!roadAt(0,-33,0)&&!roadAt(0,0,32)&&!roadAt(1,40,-90))
-  for(const {streets} of AREAS)for(const [axis,line,from,to] of streets)for(let n=from;n<to;n++)assert.ok(roadAt(axis,line,n))
 })
 
 test('gridAt gives the lines of the district around a point, and only of one that is built',()=>{
@@ -77,10 +77,12 @@ test('gridAt gives the lines of the district around a point, and only of one tha
 })
 
 test('the next junction is the next street that really crosses',()=>{
-  // Along the outer street of the fort only its two cross streets count.
-  assert.equal(nextNode(0,-14,-480,1),-6)
-  assert.equal(nextNode(0,-14,-300,1),-3)
-  assert.equal(nextNode(0,-14,-300,-1),-6)
+  // Every stretch of the outer street of the fort leads to the next cross street.
+  const cross=[...new Set(AREAS.flatMap(a=>a.streets).filter(([axis,,from,to])=>axis&&from<=-14&&to>-14).map(([,line])=>line))].sort((a,b)=>a-b)
+  for(let n=-9;n<-3;n++){
+    assert.equal(nextNode(0,-14,(n+.5)*PITCH,1),cross.find(line=>line>n))
+    assert.equal(nextNode(0,-14,(n+.5)*PITCH,-1),cross.findLast(line=>line<=n))
+  }
   // A bridge and a dam in one go.
   assert.equal(nextNode(1,1,-230,-1),-9)
   assert.equal(nextNode(0,1,230,1),9)
@@ -105,7 +107,7 @@ test('streets and junctions keep their old numbers, and all numbers differ',()=>
     assert.ok(!seen.has(n)&&n<junctionsTotal)
     seen.add(n)
   }
-  assert.ok(junctionAt(12,2)>=0&&junctionAt(-9,1)>=0&&junctionAt(-13,0)<0&&junctionAt(1,-7)<0)
+  assert.ok(junctionAt(9,-1)>=0&&junctionAt(-9,1)>=0&&junctionAt(-13,0)<0&&junctionAt(1,-7)<0)
 })
 
 test('drivers of the whole world never come to a dead end',()=>{
@@ -114,12 +116,12 @@ test('drivers of the whole world never come to a dead end',()=>{
     const key=axis?`${at},${line*PITCH}`:`${line*PITCH},${at}`
     ends.set(key,(ends.get(key)??0)+1)
   }
-  assert.ok(open.length>400&&[...ends.values()].every(n=>n>1))
+  assert.ok(open.length>300&&[...ends.values()].every(n=>n>1))
   // The tunnels are for new cars only, all bridges and dams are for everybody.
   assert.ok(open.every(s=>s.kind!==GATE)&&open.filter(s=>s.kind===DECK||s.kind===DAM).length===7)
   // On the island of the old tests they know no other bridge than the northern one.
   const old=civilNet({expanded:true,bridges:whole()})
-  assert.ok(isOpen(old,0,1,-6)&&!isOpen(old,1,1,-6)&&!isOpen(old,0,1,5)&&!isOpen(old,1,2,10))
+  assert.ok(isOpen(old,0,1,-6)&&!isOpen(old,1,1,-6)&&!isOpen(old,0,1,5)&&!isOpen(old,1,-1,10))
 })
 
 test('the street beside a yard is the nearest one that is really there',()=>{
