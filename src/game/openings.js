@@ -113,7 +113,7 @@ export const lastFlight=b=>floorPlan(b).storeys-(b.head?1:2)
 export const pierced=(b,row)=>!!b.well&&row.f<=lastFlight(b)
 
 // The house over the stairs is built with the roof. Whatever stood in its
-// room or before its door gives way.
+// room or before its door gives way. A pitched roof has no way out.
 export function fitRoof(b){
   if(b.landmark||b.pitched||b.crown.some(a=>a.mat===M.MARK&&a.shape==='box'&&a.s.z>8))return
   const plan=floorPlan(b),well=new Well(plan.core)
