@@ -23,6 +23,12 @@ const AHEAD=[0,.3,.6]     // seconds, so that the camera has moved before it get
 const DOWN=6,UP=1.1       // how fast it moves there and back, per second
 const REST=.9             // seconds without anything in the way before it goes back
 const AGAIN=.4,MOVED=6    // seconds and metres until it looks around again
+const PACE=8              // m/s, the most by which it glides behind a car. More behind a ship
+
+export function glide(from,to,rate,dt,far=0){
+  const most=Math.max(PACE,far)*dt
+  return from+clamp(damp(from,to,rate,dt)-from,-most,most)
+}
 
 const at=vec(),turn=quat(),from=vec(),to=vec(),way=vec(),local=vec(),inverse=quat()
 
@@ -63,6 +69,13 @@ function wayOut({p,q,s},start,dir){
   local.copy(dir).applyQuaternion(inverse)
   const out=(o,d,h)=>Math.abs(d)<1e-6?Infinity:(Math.sign(d)*h-o)/d
   return Math.min(out(x,local.x,hx),out(y,local.y,hy),out(z,local.z,hz))
+}
+
+// The lens needs this much around a hull. Above the roof a little less will do.
+const BESIDE=.5,OVER=.3
+export function offHull({p,q,s},eye){
+  const {x,y,z}=local.subVectors(eye,p).applyQuaternion(inverse.copy(q).invert())
+  return Math.abs(x)>s.x*.5+BESIDE||Math.abs(z)>s.z*.5+BESIDE||y>s.y*.5+OVER
 }
 
 // `free(arena,from,way,far)` tells how far the lens gets before it meets a wall. After
@@ -157,8 +170,8 @@ export class LensRoom{
       if(!i&&same&&this.room===Infinity)return
     }
   }
-  // Lowers the two ends of the line, of which `pivot` is `rise` metres above the middle
-  // of the hull. For `reach` see chase().
+  // Finds `lower`, the metres by which both ends of the line have to come down, eased.
+  // `pivot` is `rise` metres above the middle of the hull. For `reach` see chase().
   settle(arena,craft,pivot,goal,rise,reach,dt){
     const {obj}=craft,speed=Math.abs(craft.speed||0),{time}=arena
     const full=goal.distanceTo(pivot),wheels=obj.p.y-obj.s.y*.5,first=this.arena!==arena
@@ -180,9 +193,7 @@ export class LensRoom{
     this.quiet=this.pick||this.far<full?0:this.quiet+dt
     const back=this.pick<this.lower
     if(first)this.lower=this.pick
-    else if(!back||this.pick||this.quiet>REST)this.lower=damp(this.lower,this.pick,back?UP:DOWN,dt)
+    else if(!back||this.pick||this.quiet>REST)this.lower=glide(this.lower,this.pick,back?UP:DOWN,dt)
     if(this.lower<.004)this.lower=0
-    pivot.y-=Math.min(this.lower,rise)
-    goal.y-=this.lower
   }
 }

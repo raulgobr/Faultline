@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Crowd} from '../src/game/crowd.js'
+import {GONE} from '../src/game/remains.js'
 import {Arena} from '../src/game/arena.js'
 import {Physics} from '../src/game/physics.js'
 import {Targets} from '../src/game/targets.js'
@@ -206,7 +207,7 @@ test('a grazing ray crosses a grid edge, while a near miss and a shorter segment
   assert.ok(crowd.personRay(vec(2,1,17),dir,3).person===a)
 })
 
-test('fatal momentum settles, releases the crew slot, and expires without a respawn or duplicate shot',()=>{
+test('fatal momentum settles, releases the crew slot, and leaves without a respawn or duplicate shot',()=>{
   const {arena,crowd,run,events}=fixture()
   const unit={p:vec(0,1,3),kind:'patrol',hp:100,stopped:true}
   arena.response.units.push(unit)
@@ -232,6 +233,10 @@ test('fatal momentum settles, releases the crew slot, and expires without a resp
   assert.ok(team.every(a=>a.settled&&a.v.lengthSq()===0&&a.deathGroundAge>1))
   const pose=team[0].p.clone()
   run(435)
+  // They stay until their place is needed, see remains.js.
+  assert.ok(team.every(a=>crowd.people.includes(a)))
+  for(const a of team)a.deathAge=GONE
+  run(1)
   assert.ok(team.every(a=>!crowd.people.includes(a)))
   assert.ok(team[0].p.equals(pose))
   assert.equal(crowd.armed.size,0)

@@ -1,5 +1,6 @@
 import {vec} from './common.js'
 import {pavement} from './crowd-routing.js'
+import {onLand} from './world.js'
 import {Army,MOST,SQUAD} from './soldiers.js'
 import {LEDGE,gateOpen,openGate,standUp} from './army-truck.js'
 
@@ -7,8 +8,12 @@ import {LEDGE,gateOpen,openGate,standUp} from './army-truck.js'
 // and eight people who jump down behind each truck, one after another.
 const from=vec(),leap=vec(),spot=vec()
 const FLIGHT=.62,HURRY=1.9,HOP=1.1,STUCK=2.5
-// A truck that is held up this long, and this close, lets everybody off there.
-const PATIENCE=4,WALK=118
+// Everybody gets off where the truck is held up, unless the way on foot is
+// longer than this. Held up means slower than this over some seconds, because
+// in a queue it moves on by a length now and then. Far away they wait longer.
+const WALK=118,SLOW=1.6,PATIENCE=1.5,PER_METRE=.035
+// Seconds that the driver keeps the brake on for whoever is next.
+const BRAKE=1.6
 
 export function muster(crowd,unit){
   crowd.army??=new Army(crowd)
@@ -41,13 +46,29 @@ function jump(crowd,unit,squad){
   return null
 }
 
-// Traffic, wrecks or the truck in front may keep it from its place.
+// Can the crew of this unit get out here? Traffic, wrecks or a tank in front may
+// keep a squad from its place, and then it walks. Nobody gets off on the deck of
+// a landing craft, and a bridge has no pavement for people.
 export function halted(crowd,unit){
-  const {squad}=unit,{lastKnown}=crowd.arena.response
-  if(unit.stopped)return true
-  if(!squad)return false
-  if(!(unit.speed<.3)||Math.hypot(unit.p.x-lastKnown.x,unit.p.z-lastKnown.z)>WALK)squad.rolling=crowd.time
-  return crowd.time-squad.rolling>PATIENCE
+  const {squad}=unit
+  if(!squad)return !unit.aboard&&unit.stopped
+  const ashore=!unit.aboard&&onLand(unit.p.x,unit.p.z,3)
+  if(!ashore)squad.fromX=Infinity
+  return ashore&&(unit.stopped||heldUp(crowd,unit,squad))
+}
+function heldUp({arena,time},{p},squad){
+  const {lastKnown}=arena.response,walk=Math.hypot(p.x-lastKnown.x,p.z-lastKnown.z)
+  if(walk>WALK){
+    squad.fromX=Infinity
+    return false
+  }
+  const patience=PATIENCE+walk*PER_METRE
+  if(Math.hypot(p.x-squad.fromX,p.z-squad.fromZ)>SLOW*patience){
+    squad.fromX=p.x
+    squad.fromZ=p.z
+    squad.rolling=time
+  }
+  return time-squad.rolling>patience
 }
 
 // Returns true once the bed is empty. The tailgate comes down first.
@@ -55,12 +76,14 @@ export function unload(crowd,unit,job){
   const {time}=crowd,squad=unit.squad
   if(job.opened===undefined){
     job.opened=time
+    unit.holdUntil=time+STUCK+BRAKE
     if(unit.gate)openGate(unit)
   }
   if(time<job.next||unit.gate&&!gateOpen(unit)&&time-job.opened<STUCK)return false
   job.next=time+.2
   // Everybody gets off, however full the street is, but never more than MOST.
   if(crowd.army.men.length>=MOST||squad.aboard&&!jump(crowd,unit,squad))return false
+  unit.holdUntil=squad.aboard?time+BRAKE:0
   job.next=time+.32+.2*crowd.rng()
   if(squad.aboard)return false
   if(unit.route)unit.route.staged=false

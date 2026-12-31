@@ -5,6 +5,7 @@ import {Arena} from '../src/game/arena.js'
 import {Player} from '../src/game/player.js'
 import {floorPlan} from '../src/game/floor-plan.js'
 import {breakTile} from '../src/game/structure.js'
+import {destination,relocate} from '../src/game/navigation.js'
 import {H,UP,vec} from '../src/game/common.js'
 
 before(()=>Physics.ready())
@@ -18,8 +19,8 @@ function visit(t,index,floor){
   player.flying=false
   player.eye=vec((room.x0+room.x1)/2,b.base+floor*H+1.7,(room.z0+room.z1)/2)
   arena.trafficGrid.player=player
-  const run=(steps,each)=>{for(let i=0;i<steps;i++){
-    player.move(stepSize,still,arena)
+  const run=(steps,each,input=still)=>{for(let i=0;i<steps;i++){
+    player.move(stepSize,input,arena)
     arena.step(stepSize,{origin:player.eye,dir:player.dir,weapon:0,fire:false})
     if(each?.()===false)return
   }}
@@ -68,4 +69,72 @@ test('whoever has left the building is not taken along',t=>{
   run(2)
   cut(arena,b,2)
   run(240,()=>assert.ok(!ride.holding))
+})
+
+// Under way in a storey that has broken away.
+function falling(t){
+  const all=visit(t,26,5),{arena,b,run}=all,{ride}=arena.indoors
+  run(50)
+  cut(arena,b,2)
+  run(240,()=>!ride.block)
+  run(3)
+  assert.ok(ride.block&&ride.loose,'the building has him')
+  return {...all,ride}
+}
+const free=(arena,ride)=>!ride.holding&&!ride.loose&&!ride.cargo.length&&!arena.inside
+
+test('the way back to the plaza ends the ride',t=>{
+  const {arena,player,run,ride}=falling(t)
+  assert.ok(player.respawn(arena))
+  const there=player.eye.clone()
+  run(1)
+  assert.ok(free(arena,ride))
+  run(60)
+  assert.ok(player.eye.distanceTo(there)<.5,'he stays there')
+})
+
+test('a jump on the map ends the ride, and he stands in the street',t=>{
+  const {arena,player,run,ride}=falling(t)
+  const target=destination(arena,3,96,'street')
+  assert.ok(relocate(arena,player,target))
+  run(60)
+  assert.ok(free(arena,ride))
+  assert.ok(!player.flying&&player.grounded&&player.eye.distanceTo(target.p)<.5)
+})
+
+test('he can fly out of a building that is coming down with him',t=>{
+  const {arena,player,run,ride}=falling(t),{y}=player.eye
+  player.action('Space',arena,{notify(){}},{play(){}})
+  let halts=0
+  const last=player.eye.clone()
+  run(150,i=>{
+    halts+=Number(ride.holding||player.eye.distanceTo(last)<.01)
+    last.copy(player.eye)
+  },{...still,held:k=>k==='Space'})
+  assert.ok(player.eye.y>y+25,'rose from '+y+' to '+player.eye.y)
+  assert.ok(halts<2,'without a halt: '+halts)
+  assert.ok(free(arena,ride))
+})
+
+test('neither a flyer nor a driver is carried',t=>{
+  const {arena,b,player,run}=visit(t,26,5),{ride}=arena.indoors
+  run(50)
+  player.flying=true
+  const {x,y,z}=player.eye
+  cut(arena,b,2)
+  let through=false
+  run(300,()=>{
+    through||=ride.loose
+    assert.ok(!ride.block)
+  })
+  assert.ok(through,'the storey went past him')
+  assert.ok(Math.hypot(player.eye.x-x,player.eye.y-y,player.eye.z-z)<3,'he hovers where he was')
+  assert.ok(!ride.holding&&!ride.loose)
+  // A vehicle that he enters on the way down is his own again.
+  ride.block=arena.falling[0]??{layers:[]}
+  ride.climbing=ride.loose=true
+  player.craft={obj:{}}
+  arena.indoors.step(stepSize)
+  assert.ok(!ride.holding&&!ride.loose)
+  player.craft=null
 })

@@ -3,6 +3,7 @@ import {Ragdoll,HIP,SHOULDER,CHEST,HEAD,ANKLE,axes} from './ragdoll.js'
 import {Ground,ashore} from './fall-ground.js'
 import {Reaction,PROPPED,RAISED} from './fall-reactions.js'
 import {CAUSES,prone,thrown} from './fall-causes.js'
+import {remember,sink} from './fall-rest.js'
 import {advance} from './fall-blows.js'
 
 // Everybody who goes down near the player has a body of joints. This module
@@ -32,6 +33,8 @@ export class Fall{
     this.age=0
     this.turn=1
     this.gaze=null
+    // What carries it, and how it sinks down far away, see fall-rest.js.
+    this.rest=this.sinking=null
     // What the current blow has taken so far, and for how long. See fall-blows.js.
     this.blow=this.blowing=0
   }
@@ -62,11 +65,25 @@ export class Falls{
     this.equip(a,f)
     return true
   }
+  // Somebody whose fall nobody calculates lies there all the same, see sink().
+  lay(a,sample,limb,side){
+    const f=this.bodies.pop()??new Fall()
+    f.body.begin(sample,a.face,a.style.width,0,0,0)
+    f.gaze=sample.gaze
+    f.rest=null
+    a.ragdoll=f
+    this.down.add(a)
+    sink(this.crowd,a,limb,side)
+    a.airborne=false
+    a.settled=true
+    a.v.set(0,0,0)
+  }
   equip(a,f){
     f.ground=(this.grounds.pop()??new Ground()).attach(this.crowd,a)
     f.reaction??=this.reactions.pop()??new Reaction()
     f.body.world=f.ground
     f.body.drive=f.reaction
+    if(f.sinking)f.sinking.t=1
     f.blow=f.blowing=0
     this.moving.add(a)
     a.settled=false
@@ -157,8 +174,9 @@ export class Falls{
     if(force)this.thud(a,f,force)
     this.root(a,f)
     if(!a.dead){body.still=0;return}
-    if(body.landed>1)this.crowd.blood?.pool(a)
-    if(body.still>.3&&body.quiet>.12||body.still>1.5||body.landed>7)this.sleep(a)
+    const rests=body.still>.3&&body.quiet>.12||body.still>1.5||body.landed>7
+    if(rests||body.landed>1)this.crowd.blood?.pool(a)
+    if(rests)this.sleep(a)
   }
   // Every blow is heard for itself, by its force: the knees, then the trunk, or
   // the bonnet and then the street.
@@ -181,6 +199,7 @@ export class Falls{
   }
   sleep(a){
     const f=a.ragdoll
+    if(f.ground)remember(this.crowd,a)
     f.body.rest()
     f.body.world=f.body.drive=null
     if(f.ground){f.ground.reset();this.grounds.push(f.ground);f.ground=null}

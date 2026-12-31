@@ -60,7 +60,7 @@ export function board(o,u){
   u.deck=o.room-u.s.z*.5
   o.room-=u.s.z+GAP
   u.route=null
-  u.speed=0
+  u.speed=u.tries=0
   u.stopped=false
   u.v=vec()
   o.cargo.push(u)

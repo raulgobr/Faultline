@@ -1,10 +1,9 @@
 import {vec,clamp} from './common.js'
 import {MOOD} from './crowd-mood.js'
 import {pavement} from './crowd-routing.js'
-import {tile} from './crowd-grid.js'
 import {FLOOR,BAY} from './ambulance.js'
 import {Litter,RAISED,LOWERED,LENGTH} from './medic-gear.js'
-import {Team,HALF,BEHIND,WIDE,near,smooth} from './medic-steps.js'
+import {Team,HALF,BEHIND,WIDE,near,smooth,lag,sq} from './medic-steps.js'
 import {release} from './crew-duty.js'
 import {takeBody,ride} from './medic-rider.js'
 
@@ -12,7 +11,7 @@ import {takeBody,ride} from './medic-rider.js'
 // and back. Each job is a method, and `this.job` is the one at hand.
 const {TREATING}=MOOD
 const OUT=HALF+LENGTH+.5 // its middle, once it stands behind the vehicle
-const GRIP=.3 // from the end of the stretcher to whoever pulls it
+const GRIP=.43 // from the end of the stretcher to whoever holds it there
 // Seconds after which they make do with where they have got to, and the
 // metres from the doors within which that will do.
 const LATE=40,CLOSE=5
@@ -49,6 +48,7 @@ export class StretcherTeam extends Team{
     this.slide=Math.max(0,this.slide-dt/1.4)
     this.place(this.slide)
     this.go(this.mateGoal,this.at(0,Math.max(BEHIND,OUT+(BAY-OUT)*smooth(this.slide)+LENGTH+GRIP)),2,.1,0,null,true)
+    mate.tow=-1
     if(this.slide)return
     this.aim(b)
     this.enter(this.bring,t)
@@ -65,6 +65,7 @@ export class StretcherTeam extends Team{
     if(this.given(b))return this.giveUp(t)
     this.attend(b)
     this.go(this.mateGoal,this.park,3.1,.3)
+    mate.tow=-1
     this.tow(mate,-1,dt)
     if(near(mate,this.mateGoal)||t>this.began+LATE)this.enter(this.lift,t)
   }
@@ -133,12 +134,14 @@ export class StretcherTeam extends Team{
     if(near(lead,this.leadGoal)||late)this.enter(this.roll,t)
   }
   roll(dt,t){
-    const {litter,lead}=this,late=t>this.began+LATE
+    const {litter,lead,mate}=this,late=t>this.began+LATE
     this.lostRider()
     this.open=true
     this.go(this.leadGoal,this.at(0,HALF+.65),this.rider?2.2:2.8,.3)
     this.tow(lead,1,dt)
-    this.go(this.mateGoal,litter.at(0,-LENGTH-GRIP,spot),3,.06,0,null,true)
+    this.go(this.mateGoal,litter.at(0,lag(lead.speed)-LENGTH-GRIP,spot),3.4,.06,0,null,true)
+    lead.tow=-1
+    mate.tow=this.holds(mate)?1:0
     if(!near(lead,this.leadGoal)&&!late||this.angle<WIDE-.1)return
     // No way through. The next crew may have more luck.
     if(late&&lead.p.distanceTo(this.at(0,HALF))>CLOSE){
@@ -148,17 +151,19 @@ export class StretcherTeam extends Team{
     this.slide=0
     this.enter(this.load,t)
   }
-  // In through the doors, head first. Nothing interrupts these two seconds.
+  // In through the doors, head first, as soon as somebody is there to push.
+  // Nothing interrupts these few seconds.
   load(dt,t){
-    const {litter}=this
+    const {litter,mate}=this
     this.go(this.leadGoal,this.at(1.65,HALF+.8),2.4,.3)
-    if(this.slide===0&&t<this.began+.9){
+    mate.tow=this.slide<.85&&this.holds(mate)?1:0
+    if(this.slide===0&&(t<this.began+.9||!this.holds(mate)&&t<this.began+4)){
       const k=Math.min(1,dt/Math.max(dt,this.began+.9-t))
       litter.p.lerp(this.at(0,OUT),k)
       litter.dir.lerp(ahead.set(0,0,-1).applyQuaternion(this.u.q),k).setY(0).normalize()
       this.settle(dt)
     }else{
-      this.slide=Math.min(1,this.slide+dt/1.7)
+      this.slide=Math.min(1,this.slide+dt/2.1)
       this.place(this.slide)
     }
     const rear=this.slide?OUT+(BAY-OUT)*smooth(this.slide):OUT
@@ -180,31 +185,27 @@ export class StretcherTeam extends Team{
     this.enter(this.seek,t)
   }
 
+  // Close enough to the foot end to have their hands on it.
+  holds(a){
+    const {x,z}=this.litter.at(0,-LENGTH-GRIP,spot)
+    return sq(a.p.x-x,a.p.z-z)<.35**2
+  }
   clatter(){this.arena.emit?.('stretcher',this.litter.p.clone(),1)}
   // The stretcher behind whoever holds this end of it.
   tow(a,end,dt){
     const {litter}=this,x=litter.p.x+litter.dir.x*LENGTH*end-a.p.x,z=litter.p.z+litter.dir.z*LENGTH*end-a.p.z
     const l=Math.hypot(x,z)
     if(l>GRIP)litter.pull(a.p.x+x/l*GRIP,a.p.z+z/l*GRIP,end)
-    this.swerve(litter.at(0,0,spot),dt)
-    this.swerve(litter.at(0,-LENGTH*end,spot),dt)
+    this.swerve(0,dt)
+    this.swerve(-LENGTH*end,dt)
     this.settle(dt)
   }
-  // What is towed cuts every corner. Whoever walks at the other end keeps it
-  // out of the cars there.
-  swerve(p,dt){
-    const {road,bins}=this.crowd,list=road.around(p),bin=bins.get(tile(p.x,p.z))
-    if(list)for(let i=0;i<list.length;i++)if(road.noticed(list[i],p))this.giveWay(p,road.cars[list[i]],dt)
-    if(bin)for(let i=bin.movers;i<bin.length;i++)this.giveWay(p,bin[i],dt)
-  }
-  giveWay(p,car,dt){
-    if(car.p.y-car.s.y*.5>1.4)return
-    const {q}=car,c=1-2*q.y*q.y,s=2*q.w*q.y,dx=p.x-car.p.x,dz=p.z-car.p.z
-    const x=dx*c-dz*s,z=dx*s+dz*c,wide=car.s.x*.5+SLIM-Math.abs(x),long=car.s.z*.5+SLIM-Math.abs(z)
-    if(wide<=0||long<=0)return
-    const across=wide<long,k=Math.min(SWERVE*dt,across?wide:long)*Math.sign(across?x:z)
-    this.litter.p.x+=across?k*c:k*s
-    this.litter.p.z+=across?-k*s:k*c
+  // Whoever walks at the other end keeps it out of the cars there.
+  swerve(along,dt){
+    const {p}=this.litter,{x,z}=this.litter.at(0,along,spot)
+    this.clearCars(spot,SLIM,SWERVE*dt)
+    p.x+=spot.x-x
+    p.z+=spot.z-z
   }
   settle(dt){
     const {litter}=this,ground=pavement(litter.p.x,litter.p.z,this.arena.craters)
@@ -231,7 +232,7 @@ export class StretcherTeam extends Team{
       this.place(this.slide=0)
       if(litter.rider)ride(litter)
     }
-    if(litter)this.medics.strays.push({litter,rider:this.rider})
+    if(litter)this.medics.strays.push({litter,rider:this.rider,since:this.arena.time})
     this.litter=this.rider=null
   }
 }

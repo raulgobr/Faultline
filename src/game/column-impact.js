@@ -53,7 +53,8 @@ function hollow(tile,root,pit){
     center[k]=clamp(center[k],-edge,edge)
   }
   pit.p.copy(center).applyQuaternion(root.q).add(root.p)
-  const earlier=tile.parts.find(a=>a.pitting&&a.pit.root===root&&a.pit.normal.dot(pit.normal)>.96&&
+  // Pellets leave marks on a bay as well, and those have no pit.
+  const earlier=tile.parts.find(a=>a.pit?.root===root&&a.pit.normal.dot(pit.normal)>.96&&
     a.pit.p.distanceToSquared(pit.p)<pit.a*pit.a*.74)
   if(earlier)tile.parts=tile.parts.filter(a=>a.pit!==earlier.pit)
   pit.depth=Math.min(root.s[w]*.45,pit.depth+(earlier?.pit.depth??0)*.62)

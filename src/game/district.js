@@ -79,7 +79,7 @@ function roofParts(b,rng) {
         box(i*2.7,.45,-d*.34,2.48,.9,1.55,0x949491,M.LOUVER)
       }
     }
-    box(w*.2+s*.3,.34,0,.24,.24,d*.69,0xbdb6a9,M.METAL,X90,'rod')
+    box(w*.2+s*.3,.34,0,.24,.24,d*.69,0xbdb6a9,M.METAL)
   }
   return parts
 }

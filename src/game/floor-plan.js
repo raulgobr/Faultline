@@ -37,6 +37,7 @@ class Sheet{
     this.cells=[]
     this.joins=[]
     this.pillars=[]
+    this.rise=1               // the flights begin at the end of the well with the lower l
     for(const s of new Set([1,ns-2]))for(const l of new Set([1,nl-2]))
       this.pillars.push([(s+.5-ns/2)*BAY,(l+.5-nl/2)*BAY])
   }
@@ -134,6 +135,8 @@ function terrace(sheet,ground,style,rng){
   const aisle=sheet.room('corridor',p0,p1,line(1),line(nl-1))
   const street=()=>ground?style.street(rng):'flat'
   const wide=nl===4,stair=nl===5?2:nl===6?3:1,hall=nl===5?1:2
+  // Their door is at the other end in the houses of four bays.
+  sheet.rise=wide?-1:1
   const well=sheet.well=wide
     ?sheet.room('stairs',-S-half,-S-half+WELL,line(1),line(2))
     :sheet.room('stairs',back,p0,line(stair),line(stair+1))
@@ -299,7 +302,7 @@ class FloorPlan{
     const x=(x0+x1)/2,z=(z0+z1)/2
     return {i:Math.floor((x-b.x+b.w/2)/BAY),j:Math.floor((z-b.z+b.d/2)/BAY),x,z,w:x1-x0,d:z1-z0,
       // The flights run along `along`. The door is at the end it comes from.
-      along:this.heading('l',1),across:this.heading('s',1)}
+      along:this.heading('l',this.sheets[0].rise),across:this.heading('s',1)}
   }
   sheet(f){return this.sheets[f?1+(f*5+this.b.index)%3:0]}
   rooms(f){
