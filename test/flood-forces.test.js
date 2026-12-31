@@ -34,23 +34,23 @@ test('a car floats up, drifts with the current and comes to rest on the ground',
 test('nobody pays for what the wave knocks over, and nobody calls the police',t=>{
   const {arena,flood,player,run}=town(t,{police:true})
   run(dt)
-  // Two cars that run into others, first while the flood is on its way.
+  // A car slides from the middle of the avenue into a lamp post.
+  const nearest=list=>list.sort((a,b)=>flat(a.p,player.eye)-flat(b.p,player.eye))[0]
   const crash=()=>{
-    const [fast,slow]=arena.cars.filter(c=>!c.active&&c.body&&!c.wrecked&&onLand(c.p.x,c.p.z,20)).sort((a,b)=>flat(a.p,player.eye)-flat(b.p,player.eye))
-    arena.activate(fast)
-    const way=slow.p.clone().sub(fast.p).setY(0).normalize()
-    fast.p.copy(slow.p).addScaledVector(way,-6)
-    fast.p.y+=.3
-    fast.body.setTranslation(fast.p,true)
-    fast.body.setLinvel(way.multiplyScalar(24),true)
-    run(.6)
+    const car=nearest(arena.cars.filter(c=>!c.active&&c.body&&!c.wrecked)),lamp=nearest(arena.objects.filter(o=>o.kind==='lamp'&&!o.active&&Math.abs(o.p.x)<16))
+    arena.activate(car)
+    car.p.set(STREET+Math.sign(lamp.p.x)*2,car.s.y*.5+.4,lamp.p.z)
+    car.body.setTranslation(car.p,true)
+    car.body.setLinvel({x:Math.sign(lamp.p.x)*24,y:0,z:0},true)
+    run(.9)
+    return lamp.active
   }
   flood.start({from:'south'})
-  crash()
+  assert.ok(crash(),'the lamp post is down')
   assert.ok(arena.score.total===0,`no points, ${arena.score.total}`)
   assert.ok(arena.response.points===0&&arena.response.level===0,'no stars')
   flood.stop()
-  crash()
+  assert.ok(crash(),'the next one too')
   assert.ok(arena.score.total>0,'the same crash counts on a dry day')
 })
 
