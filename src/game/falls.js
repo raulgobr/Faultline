@@ -65,6 +65,7 @@ export class Falls{
     f.reaction??=this.reactions.pop()??new Reaction()
     f.body.world=f.ground
     f.body.drive=f.reaction
+    f.blow=f.blowing=0
     this.moving.add(a)
     a.settled=false
     a.due=0
