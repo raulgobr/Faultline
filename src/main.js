@@ -3,6 +3,7 @@ import './map.css'
 import './pad.css'
 import {createUI} from './ui.js'
 import {texts} from './hud-room.js'
+import {collectMarks} from './hud-marks.js'
 import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
@@ -548,8 +549,9 @@ function measure(view,age){
 }
 const toward=vec()
 function overlay({arena,player,fx},view){
-  targetCanvas.hidden=!ui.settings.targets||player.cleanView||!arena.response.level
-  if(!targetCanvas.hidden)targets.draw(arena,view,player)
+  const marks=collectMarks(arena),enemies=ui.settings.targets
+  targetCanvas.hidden=player.cleanView||!marks.length&&!(enemies&&arena.response.level)
+  if(!targetCanvas.hidden)targets.draw(arena,view,player,marks,enemies)
   const tool=TOOLS[player.weapon]
   const solid=arena.held||player.cleanView?null:player.craft?player.craft.aim:arena.physics.ray(player.eye,player.dir,175,null,true)
   const target=solid?.obj

@@ -1,22 +1,7 @@
 // Cinder Point, the refinery: from the streets, among the columns, from the air,
 // and a fire that runs through the tank farm.
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
-// The systems of the city hear what it emits, as in main.js. Without them the
-// structures would be missing, so they are painted onto the ground.
-const live={eval:`import('/src/game/systems.js').then(async s=>{
-  const {arena,player}=run,say=arena.emit
-  s.createSystems(arena,player)
-  arena.emit=(...a)=>{say(...a);s.hearSystems(arena,...a)}
-  if(!arena.structures){
-    const {placed,rot,vec}=await import('/src/game/common.js')
-    for(const d of arena.city.structures)for(const m of d.members)arena.city.fixed.push(...placed(m.parts,vec(d.x,0,d.z),rot(0,d.yaw||0)))
-  }
-  // The painted skyline of the old shore stands here until the land strand moves it.
-  const {city}=arena,away=a=>a.sector===undefined||a.p.x>-455||Math.abs(a.p.z)>640
-  city.fixed=city.fixed.filter(away)
-  return Object.keys(arena).filter(k=>arena.systems.some(o=>o.name===k))
-})`}
-const group=steps=>Object.assign([live,{tick:4},...steps],{areas:['refinery']})
+const group=steps=>Object.assign([{tick:4},...steps],{areas:['refinery']})
 
 export const refinery=group([
   still('ref-over',[-420,150,95],[-640,0,340],62),

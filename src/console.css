@@ -40,7 +40,7 @@
   display:flex;flex-direction:column;gap:.45em;min-width:0;padding:.95em 1.1em 1em;text-align:left;
   background:#0b1722c4;border:1px solid var(--line);border-left:3px solid #aac9db73;
 }
-.tab-card h4{margin:0;font-size:1.1em;font-weight:800;line-height:1.25;letter-spacing:.02em}
+.tab-card :is(h4,strong){margin:0;font-size:1.1rem;font-weight:800;line-height:1.25;letter-spacing:.02em;color:var(--white)}
 .tab-card p{color:#c3d2de;font-size:.93em;line-height:1.42}
 .tab-card.on{border-left-color:var(--amber);background:#2a221699}
 .tab-card.done{border-left-color:#67dbc6}
@@ -51,7 +51,8 @@
 #console-body>.tab-row{padding:.35em 0;flex-wrap:wrap}
 #console-body>.tab-row+.tab-row{border-top:1px solid var(--line)}
 #console-body>label.tab-row{cursor:pointer}
-.tab-card .tab-row{margin-top:auto;padding-top:.4em;min-height:2.8em;font-size:.93em;color:#c3d2de}
+.tab-card .tab-row{min-height:2.1em;font-size:.93em;color:#c3d2de}
+.tab-card .tab-row:last-child{margin-top:auto;padding-top:.4em;min-height:2.8em}
 .tab-button{
   padding:.56em 1.1em .6em;font-weight:700;line-height:1.15;letter-spacing:.03em;text-align:center;
   color:var(--white);background:#1f3040;border:1px solid #e8f4ff5c;
@@ -67,20 +68,19 @@ input.tab-switch:checked{background:#ffb23724;border-color:var(--amber)}
 input.tab-switch:checked::before{transform:translateX(1.3em);background:var(--amber)}
 .tab-note{color:#bac9d4;font-size:.91em;line-height:1.5}
 .tab-note.warn{color:#ffb18b}
-*+.tab-note{margin-top:.9em}
+#console-body>*+.tab-note,#console-body>.tab-note+*{margin-top:.9em}
 /* The letter tells the medals apart where the colour does not. */
 .medal{
-  display:inline-grid;place-items:center;flex:none;width:2em;height:2em;border-radius:50%;
-  font:800 1em/1 Ubuntu,sans-serif;color:#1b150a;border:2px dashed #aac9db73;
+  display:inline-grid;place-items:center;place-content:center;flex:none;width:2rem;height:2rem;border-radius:50%;
+  font:800 0/1 Ubuntu,sans-serif;color:#1b150a;border:2px dashed #aac9db73;overflow:hidden;
 }
-.medal[data-medal="1"],.medal.bronze{--metal:#d98f55;--mark:"B"}
-.medal[data-medal="2"],.medal.silver{--metal:#d3dee7;--mark:"S"}
-.medal[data-medal="3"],.medal.gold{--metal:#ffc741;--mark:"G"}
-.medal:is([data-medal="1"],[data-medal="2"],[data-medal="3"],.bronze,.silver,.gold){
-  background:radial-gradient(circle at 34% 28%,#fff9,transparent 55%),var(--metal);border:2px solid #0007;
-  box-shadow:0 0 0 2px var(--metal);
+.medal[data-medal=bronze]{--metal:#d98f55;--mark:"B"}
+.medal[data-medal=silver]{--metal:#d3dee7;--mark:"S"}
+.medal[data-medal=gold]{--metal:#ffc741;--mark:"G"}
+.medal:is([data-medal=bronze],[data-medal=silver],[data-medal=gold]){
+  background:radial-gradient(circle at 34% 28%,#fff9,transparent 55%),var(--metal);border:2px solid #0007;box-shadow:0 0 0 2px var(--metal);
 }
-.medal:is([data-medal="1"],[data-medal="2"],[data-medal="3"],.bronze,.silver,.gold)::before{content:var(--mark)}
+.medal:is([data-medal=bronze],[data-medal=silver],[data-medal=gold])::before{content:var(--mark);font-size:1rem}
 .tab-pips{display:inline-flex;gap:.28em}
 .tab-pips i{width:.95em;height:.55em;background:#33454f;transform:skew(-18deg)}
 .tab-pips i.on{background:var(--amber)}
