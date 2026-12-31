@@ -2,7 +2,7 @@ import {PITCH} from './common.js'
 import {laneIndex,clearTurn,turnOptions,turnerRoom,blockEnd} from './road-course.js'
 import {overrun} from './traffic-grid.js'
 import {arcRoom} from './obstacles.js'
-import {light} from './signals.js'
+import {halting,light} from './signals.js'
 
 // Bumper to bumper distance in a standing queue, and how far past the middle
 // of a junction the last bumper has to be to leave the crosswalk usable.
@@ -98,6 +98,7 @@ export function lineRoom(car,crossing,gap,pos,key,side,time,braking,grid,look,dt
   let {turn}=car
   let stop=state===0||state===1&&gap>=v*v/(2*braking)
   if(turn?.committed)return Infinity
+  if(grid?.power&&!grid.power.signalled(car.axis?line:car.p.x,car.axis?car.p.z:line)&&halting(car,crossing,gap,time))stop=true
   if(turn){
     if(gap<29){
       // The last chance for a left turn is the end of the green light, when

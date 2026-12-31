@@ -15,14 +15,30 @@ const alphabet={
   '8':'0e11110e11110e','9':'0e11110f01010e','+':'0004041f040400'
 }
 export const businesses=['LUMEN','NORTH','HELIX','ATLAS','LEVEL','MERIT','CROWN','MIRA','PORT','SOLAR','HOTEL','HAVEN']
-const streets=['BAY ST','PINE ST','PEARL ST','PARK ST','BROAD ST','21 ST','28 ST','34 ST','42 ST']
-const avenues=['WEST AV','9 AV','8 AV','7 AV','6 AV','5 AV','LEX AV','2 AV','EAST AV']
+export const streets=['BAY ST','PINE ST','PEARL ST','PARK ST','BROAD ST','21 ST','28 ST','34 ST','42 ST']
+export const avenues=['WEST AV','9 AV','8 AV','7 AV','6 AV','5 AV','LEX AV','2 AV','EAST AV']
 const plates=['LFG-3814','JZT-6527','KGA-5931','HDX-8847','HLF-0376','JLB-3208',
   'KDK-8052','JAG-7025','HEC-4362','KUX-1638','LPN-7726','LGZ-4783']
 // Keep all existing sign, plate and instrument indices stable. Northbank
 // street names run south to north, and avenues run west to east.
 export const northStreets=['TIDE ST','LINDEN ST','FERRY ST','ORCHARD ST','UNION ST']
 export const northAvenues=['WATER AV','CEDAR AV','BELL AV','BRIDGE AV','CIVIC AV','QUAY AV','REEF AV']
+// The streets of the new shores, only for the map: signs would need a line of the
+// mask each. A list follows the lines of the lattice from the one given first,
+// [those along z from west to east, those along x from north to south], also for
+// lines that have no street yet.
+export const shoreStreets={
+  west:[{first:-14,names:['Tunnel Rd','Siding Ln','Ironworks Rd','Shunter Ln','Tally Ln','West Quay Rd']},
+    {first:-9,names:['Rampart Rd','Sentry Ln','Muster Ln','Parade Rd','Barrack Ln','Armory Ln','Gatehouse Rd','Rope Ln','Winch Ln','Crane Ln',
+      'Weighbridge Rd','Pallet Ln','Boundary Rd','Flange Ln','Boiler Ln','Furnace Rd','Valve Ln','Flare Ln','Cinder Dam Rd']}],
+  east:[{first:9,names:['East Quay Rd','Wick Ln','Paper Ln','Lantern Rd','Kite Ln','Hillfoot Rd']},
+    {first:-9,names:['Pylon Rd','Relay Ln','Fuse Ln','Turbine Rd','Coil Ln','Switch Ln','Dynamo Rd','Tea Ln','Gate St','Silk Ln',
+      'Drum Ln','Plum Ln','Market Rd','Carousel Ln','Candy Ln','Boardwalk Rd','Gull Ln','Shell Ln','Pier Dam Rd']}],
+  south:[{first:-5,names:['Hangar Rd','Rivet Ln','Windsock Ln','Beacon Ln','Baggage Ln','Meadow Ln','Terminal Rd','Layover Ln','Cargo Ln','Fuel Ln','Tower Rd']},
+    {first:9,names:['Perimeter Rd','Arrivals Ln','Apron Rd','Runway Rd','Threshold Ln','South Fence Rd']}],
+  hills:[{first:-5,names:['Alder Av','Aster Ln','Briar Av','Bracken Ln','Clover Av','Daisy Ln','Dam Av','Elder Ln','Foxglove Av','Heather Ln','Juniper Av','Laurel Ln','Maple Av']},
+    {first:-20,names:['Ridge St','Birch St','Willow St','Hazel St','Shore St']}]
+}
 const northSigns=[
   'NORTHBANK','NORTHBANK GENERAL','UNION HOSPITAL','HOSPITAL','EMERGENCY','URGENT CARE','IMAGING','PHARMACY',
   'QUAY MARKET','HARBOR FOODS','FRESH','BAKERY','CAFE','BOOKS','CYCLE','DELI','FERRY HOUSE',

@@ -9,6 +9,7 @@ import {KIND} from '../glsl.js'
 //   3 punched brick           4 balcony flats      5 dark bronze grid
 //   6 blank wall or steel     7 copper roof        8 ground     9 containers
 //  10 deckhouse of a boat   11 burnt steel     12 containers on a deck
+//  13 one container         14 corrugated sheet, both in cargo.js
 export const skylineGLSL=`
 // Share of the pixel inside the opening lo..hi of a grid with period one.
 vec2 openShare(vec2 x,vec2 px,vec2 lo,vec2 hi){
@@ -125,6 +126,8 @@ void farPlain(inout Surface s,float style,float lot){
   if(style==10.){farCabin(s);return;}
   if(style==11.){farBurnt(s,lot);return;}
   if(style==12.){farCrate(s,lot);return;}
+  if(style==13.){cargoBox(s,lot);return;}
+  if(style==14.){cargoSheet(s,lot);return;}
   if(style==8.){farGround(s,lot);return;}
   if(style==9.){farCargo(s,lot);return;}
   // Stains stay where they are on the plating of a boat under way.
