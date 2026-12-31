@@ -71,22 +71,23 @@ function wallSpray(fx,p,wide,dir){
 // wears off like that.
 function layMud(fx,flood,eye){
   if(state.done)return
-  const {history}=fx,{size}=history,half=size/2,{field}=flood
   if(!state.row){state.x=Math.round(eye.x);state.z=Math.round(eye.z)}
-  for(let n=0;n<MUD_ROWS;n++){
-    const dz=state.row++-MUD_REACH,z=state.z+dz,north=z<-349?1:0,j=z+half+600*north
-    if(state.row>MUD_REACH*2){state.done=true;break}
-    if(j<0||j>=size)continue
-    const span=Math.floor(Math.sqrt(MUD_REACH*MUD_REACH-dz*dz))
-    for(let dx=-span;dx<span;dx++){
-      const x=state.x+dx,i=x+half
-      if(i<0||i>=size||field.ashore(x,z)<.5)continue
-      const edge=1-(dx*dx+dz*dz)/(MUD_REACH*MUD_REACH)
-      const patch=.55+.25*Math.sin(x*.31+Math.sin(z*.17)*2.1)+.2*Math.sin(z*.43-x*.09)
-      history.powder(4*(i+j*size)+1+north*size*size*4,150*patch*Math.min(1,edge*3))
-    }
+  const {field}=flood,wide=MUD_REACH*MUD_REACH
+  const thick=(x,z)=>{
+    if(field.ashore(x,z)<.5)return 0
+    const edge=1-((x-state.x)**2+(z-state.z)**2)/wide
+    const patch=.55+.25*Math.sin(x*.31+Math.sin(z*.17)*2.1)+.2*Math.sin(z*.43-x*.09)
+    return 150*patch*Math.min(1,edge*3)
   }
-  history.version++
+  for(let n=0;n<MUD_ROWS;n++){
+    const dz=state.row++-MUD_REACH
+    if(dz>MUD_REACH){
+      state.done=true
+      return
+    }
+    const span=Math.floor(Math.sqrt(wide-dz*dz))
+    fx.history.silt(state.z+dz,state.x-span,state.x+span,thick)
+  }
 }
 
 export const floodEffects={

@@ -28,6 +28,7 @@ export const BANKS=[
 // What falls close to the line between two parts goes into both banks, or it
 // would end there in a straight edge.
 const touches=(b,p,r)=>p.x+r>b.left&&p.x-r<b.right&&p.z+r>b.top&&p.z-r<b.bottom
+const SEAM=2               // metres that both banks hold along such a line
 const directions=Array.from({length:12},(_,i)=>vec(Math.cos(TAU*i/12),0,Math.sin(TAU*i/12)))
 // Seconds between two fading steps. Powder lies for about two minutes until
 // wind and tyres have cleared it. Soot stays for good.
@@ -87,6 +88,20 @@ export class SurfaceHistory{
     if(amount<.6)return
     if(!this.data[k])this.dust.push(k)
     this.data[k]=Math.min(239,this.data[k]+Math.round(amount))
+  }
+  // What water leaves on the ground along one row from west to east, a metre at a
+  // time. `thick` tells how much lies at a place.
+  silt(z,from,to,thick){
+    for(let n=0;n<BANKS.length;n++){
+      const b=BANKS[n],j=Math.floor(z-b.z)+half
+      if(j<0||j>=size||z<b.top-SEAM||z>b.bottom+SEAM)continue
+      const left=Math.max(from,b.left-SEAM,b.x-half),right=Math.min(to,b.right+SEAM,b.x+half)
+      if(left>=right)continue
+      const row=n*bankSize+4*j*size+1
+      for(let x=left;x<right;x++)this.powder(row+4*(Math.floor(x-b.x)+half),thick(x,z))
+      this.versions[n]++
+    }
+    this.version++
   }
   // Something heavy hit the street and threw up powder right there. A large
   // collapse reports hundreds of hits, so only 48 of them wait their turn.
