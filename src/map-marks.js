@@ -82,7 +82,8 @@ export function symbol(c,place,x,y,r){
   c.restore()
 }
 
-// Units of the response. `k` metres are one pixel.
+// Units of the response. `k` metres are one pixel. Triangles are the army.
+const army=new Set(['tank','apc','truck'])
 export function unit(c,u,k){
   if(u.hp<=0)return
   const {x,z}=u.p,tint=u.kind==='engine'||u.kind==='ambulance'?color.rescue:color.enemy
@@ -97,6 +98,9 @@ export function unit(c,u,k){
     shape(c,[[0,-8],[6,6],[0,3],[-6,6]],tint)
   }else if(u.kind==='ambulance'){
     for(const [w,fill] of [[4.2,'#15141c'],[2.9,tint]]){rect(c,0,0,w,w+6,fill);rect(c,0,0,w+6,w,fill)}
+  }else if(army.has(u.kind)){
+    shape(c,[[0,-6.9],[6.6,4.7],[-6.6,4.7]],'#15141c')
+    shape(c,[[0,-5],[4.9,3.7],[-4.9,3.7]],tint)
   }else{
     c.rotate(Math.PI/4)
     rect(c,0,0,6.6,6.6,'#15141c')
@@ -106,12 +110,12 @@ export function unit(c,u,k){
 }
 
 // A landing craft in its true size, but never smaller than a mark. Its ramp is
-// at the front, which is +x of the vessel.
+// at the front, which is +x of the vessel. It stands for the vehicles on its deck.
 const LENGTH=26
-export function landing(c,o,k){
+export function landing(c,o,k,atX=o.p.x,atZ=o.p.z){
   if(o.hp<=0||o.gone)return
   const {x,y,z,w}=o.q,scale=Math.max(1,17*k/LENGTH)
-  c.save();c.translate(o.p.x,o.p.z)
+  c.save();c.translate(atX,atZ)
   c.rotate(Math.atan2(2*(x*z-w*y),1-2*(y*y+z*z)))
   c.scale(scale,scale)
   shape(c,[[-14.4,-6],[8.6,-6],[14.4,-4],[14.4,4],[8.6,6],[-14.4,6]],'#15141c')
@@ -146,7 +150,8 @@ export function blaze(c,x,z,r){
 const here={x:0,y:0,z:0},level={x:0,y:0,z:0,w:1}
 const samples={
   you:c=>arrow(c,1),
-  force:c=>unit(c,{kind:'patrol',p:here},1),
+  police:c=>unit(c,{kind:'patrol',p:here},1),
+  army:c=>unit(c,{kind:'tank',p:here},1),
   crew:c=>unit(c,{kind:'engine',p:here},1),
   ambulance:c=>unit(c,{kind:'ambulance',p:here},1),
   fire:c=>blaze(c,0,0,2.9),

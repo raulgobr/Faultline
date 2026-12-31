@@ -25,7 +25,7 @@ function house(){
     return Object.values(packed)
   }
   const announce=f=>{
-    const s={b,f,plan:floorPlan(b),row:b.rows[f],made:null,goods:null,parts:[],lamps:[],version:0}
+    const s={b,f,plan:floorPlan(b),row:b.rows[f],made:null,shell:[],goods:null,parts:[],lamps:[],version:0}
     arena.indoors.storeys.add(s)
     return s
   }
@@ -54,7 +54,7 @@ test('a storey that breaks is packed again with what is left',()=>{
   const before=boxes()
   s.parts=s.parts.slice(0,s.parts.length>>1)
   s.version++
-  assert.deepEqual(picture(2),[1,1,1])
+  assert.deepEqual(picture(2),[1,1,0],'the rest of the tower keeps its shadow')
   assert.ok(boxes()<before-50)
 })
 test('the shadow of a tower stays whole at its corners while storeys open and close',()=>{

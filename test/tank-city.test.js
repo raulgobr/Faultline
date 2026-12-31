@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {place,tankRun} from './helpers/tank.js'
-import {alight,board,nearest} from '../src/game/pilot.js'
+import {harborRun} from './helpers/harbor-run.js'
+import {alight,board,drive,nearest} from '../src/game/pilot.js'
 import {Crowd} from '../src/game/crowd.js'
 import {stockGarage} from '../src/game/garage.js'
 import {SLOT} from '../src/game/shotgun.js'
@@ -60,6 +61,27 @@ test('a tank that was lost comes back after a while, but never in sight',t=>{
   assert.ok(here())
 })
 
+test('a post that no road reaches any more stays empty',t=>{
+  const run=tankRun(t,{x:0,z:180}),{arena,player,response}=run
+  arena.garage=[]
+  stockGarage(arena)
+  // Two are lost, one on the main island and one on Northbank.
+  const lost=[arena.garage[0],arena.garage[2]].map(({obj})=>({obj,at:obj.p.clone()}))
+  for(const {obj} of lost)response.damage(obj,obj.p.clone(),1e4)
+  const back=({at})=>arena.garage.some(a=>a.obj&&!a.obj.wrecked&&a.p.distanceTo(at)<3)
+  const wait=()=>{arena.time+=60;run.step(1)}
+  for(const bridge of arena.bridges)bridge.roadOpen=false
+  player.eye.set(-200,30,-200)
+  run.face(Math.PI/2)
+  wait()
+  wait()
+  assert.ok(!back(lost[0]),'all bridges are down')
+  assert.ok(back(lost[1]),'the causeway in the north still stands')
+  arena.bridges.find(b=>b.k===1).roadOpen=true
+  wait()
+  assert.ok(back(lost[0]))
+})
+
 test('the crew of an enemy tank climbs out, and the forces send another one',t=>{
   const run=tankRun(t,{x:0,z:180}),{arena,player,response}=run,crowd=arena.crowd=new Crowd(arena)
   const u=response.deploy('tank',vec(3,1.7,150))
@@ -106,6 +128,39 @@ test('a tank whose crew has left is taken as it is, and one on a landing craft i
   run.step(.5)
   arena.time+=1
   assert.ok(nearest(arena,player)?.obj===u,'it waits where he left it')
+})
+
+test('a tank on a landing craft is out of reach, and unharmed, until it is ashore',t=>{
+  const {arena,player,response,run,call}=harborRun(t),dt=1/60
+  Object.assign(player,{orient(){},q:null})
+  const u=call('tank'),[craft]=arena.landings,hp=craft.hp
+  const beside=()=>{
+    player.eye.copy(u.p).add(vec(3,1,0))
+    arena.time+=1
+  }
+  run(6)
+  beside()
+  assert.ok(u.aboard===craft&&nearest(arena,player)?.obj!==u&&!board(arena,player))
+  assert.ok(craft.cargo.includes(u)&&response.units.includes(u))
+  assert.ok(run(90,()=>!u.aboard&&u.route&&!craft.rolling.includes(u)),'it comes ashore')
+  assert.ok(craft.hp===hp&&u.hp===u.maxHp)
+  beside()
+  assert.ok(board(arena,player)&&player.craft.obj===u)
+  const input={held:k=>k==='KeyW',consumeFire:()=>false,stickX:0,stickY:0}
+  for(let i=0;i<120;i++)arena.step(dt,drive(arena,player,input,dt))
+  assert.ok(player.craft&&u.body&&!u.route&&u.hp===u.maxHp&&craft.hp===hp)
+})
+
+test('the hull does not tear loose what stands on a landing craft',t=>{
+  const run=tankRun(t,{x:0,z:180}),{keys,response,put,tank}=run
+  const cargo=put('patrol',0,160,Math.PI/2)
+  cargo.aboard={}
+  response.units.push(cargo)
+  run.start()
+  keys.add('KeyW')
+  run.step(3.5)
+  assert.ok(tank.p.z<168)
+  assert.ok(!cargo.active&&cargo.hp===cargo.maxHp,`${cargo.hp} of ${cargo.maxHp}`)
 })
 
 test('people leap aside, and a crushed car empties the street',t=>{

@@ -39,6 +39,7 @@ export const bayAt=hit=>hit.tile?.alive && hit.row ? hit : nearestTile(hit.obj,h
 // Returns true once the bay behind it is gone.
 export function bore(arena,hit,dir,amount=1,mark=markColumn){
   const {p,obj}=hit
+  if(hit.fitting&&arena.indoors.strike(hit,dir,amount))return true
   const picked=bayAt(hit)
   if(!picked)return true
   const {row,tile}=picked
@@ -78,6 +79,7 @@ export function shellStrike(arena,hit,dir){
   arena.unpaid=true
   try{
     if(!car){
+      if(hit.fitting&&arena.indoors.strike(hit,dir,2))return true
       const bay=bayAt(hit)
       if(!bay||!withstands(obj,bay))return false
       for(let i=0;i<2&&!bore(arena,hit,dir);i++);
@@ -97,7 +99,7 @@ const LIGHT=.25,ARMOUR={tank:.02,apc:.07}
 function strike(arena,hit,dir,light=false){
   const {p,obj}=hit,share=light?LIGHT:1
   const normal=facing(hit,dir)
-  arena.emit('pierce',p.clone(),obj.kind==='tower'?2.8:1.8,normal)
+  arena.emit('pierce',p.clone(),hit.fitting?1:obj.kind==='tower'?2.8:1.8,normal)
   if(obj.kind==='ground'||obj.kind==='ruin')return
   if(obj.kind==='bridge')return bridgeShot(arena,hit,'round',dir)
   if(obj.kind==='boat')return boatShot(arena,hit,'round',dir)

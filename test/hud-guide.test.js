@@ -96,6 +96,24 @@ test('nobody who wears the mask, has found it, or stands in a room is told about
   assert.equal(watch(guide,run,60,8.3).tips,0)
 })
 
+test('the first step into a tower says once in a run where the stairs lead',()=>{
+  const run=scene(),guide=new Guide(()=>null),line='The stairs lead up to the roof'
+  assert.deepEqual(watch(guide,run,1).news,[])
+  // Whoever lands on an upper floor through a window has other things to see.
+  run.arena.inside={floor:7}
+  assert.deepEqual(watch(guide,run,1,1).news,[])
+  run.arena.inside={floor:0}
+  assert.deepEqual(watch(guide,run,1,2).news,[line])
+  run.arena.inside=null
+  watch(guide,run,1,3)
+  run.arena.inside={floor:0}
+  assert.deepEqual(watch(guide,run,1,4).news,[])
+  // A new city, a new run.
+  const next=scene()
+  next.arena.inside={floor:0}
+  assert.deepEqual(watch(guide,next,1,5).news,[line])
+})
+
 test('the last bridge to fall is news once, also when none was driven on before',()=>{
   const bridges=[{roadOpen:true},{roadOpen:true},{roadOpen:false}],run=scene({bridges})
   const guide=new Guide(()=>null)

@@ -1,5 +1,6 @@
-// The motor boat at the southern quay: get in, sail round the point and ram a
-// pier of the western bridge at full speed.
+// The vessels at the southern quay. The motor boat sails round the point and rams
+// a pier of the western bridge. The container ship casts off, and the cutter has
+// a gun on its deck.
 import {Wheel} from './tour-wheel.mjs'
 
 const SOUTH=234.4 // metres, the edge of the quay is at 236
@@ -13,21 +14,31 @@ const pier=k=>{
   const u=b.units.filter(u=>u.role==='pier').sort((a,b)=>Math.hypot(a.p.x-from.x,a.p.z-from.z)-Math.hypot(b.p.x-from.x,b.p.z-from.z))[0]
   return {p:[u.p.x,u.p.y,u.p.z],condition:u.condition,standing:!!u.standing}
 }
-export async function boat(stage){
+const drivable=()=>'craft' in __tour.run().player
+// To the edge of the quay beside a vessel, and aboard with Z.
+async function board(stage,vessel,label){
   const {hands}=stage
-  stage.need(await stage.ask(()=>'craft' in __tour.run().player),'nothing can be driven yet')
-  const ship=await stage.ask(moored,'motorboat')
-  stage.need(ship,'no motor boat at a quay')
-  await hands.jumpTo(ship.p[0]+3,SOUTH-5)
+  await hands.jumpTo(vessel.p[0]+3,SOUTH-5)
   await stage.wait(1.3)
-  const step=await hands.reachSpot([ship.p[0],0,SOUTH],{near:2})
+  const step=await hands.reachSpot([vessel.p[0],0,SOUTH],{near:2})
   if(!step.arrived)stage.note('only '+step.left.toFixed(1)+' m from the edge of the quay')
-  await hands.aim([ship.p[0],ship.p[1]+1,ship.p[2]],150)
-  await stage.shoot('quay')
+  await hands.aim([vessel.p[0],vessel.p[1]+1,vessel.p[2]],150)
+  if(label)await stage.shoot(label)
   await hands.press('KeyZ')
   const on=await hands.reach(s=>s.craft,1500,'').catch(()=>null)
-  stage.must(on,'got into the motor boat with Z')
-  stage.note('steering a '+on.craft.name)
+  stage.must(on?.craft.craft===vessel.craft,'got aboard with Z, steering a '+on?.craft.name,'wanted a '+vessel.craft)
+  return on.craft
+}
+async function goAshore(stage){
+  await stage.hands.press('KeyZ')
+  stage.check(await stage.hands.reach(s=>!s.craft,1500,'').catch(()=>null),'Z lets the player out')
+}
+export async function boat(stage){
+  const {hands}=stage
+  stage.need(await stage.ask(drivable),'nothing can be driven yet')
+  const small=await stage.ask(moored,'motorboat')
+  stage.need(small,'no motor boat at a quay')
+  await board(stage,small,'quay')
   const wheel=new Wheel(stage)
   // Along the quay, round the south-western point and north to the bridge.
   for(const [i,[x,z]] of [[-60,266],[-232,268],[-288,226]].entries()){
@@ -47,9 +58,30 @@ export async function boat(stage){
   // A pier shrugs off a motor boat. Only a ship breaks one.
   stage.note('pier at '+Math.round(is.condition*100)+' %')
   if(!now.craft){stage.note('the boat was lost');return}
-  await hands.press('KeyZ')
-  const out=await hands.reach(s=>!s.craft,1500,'').catch(()=>null)
-  stage.check(out,'Z lets the player out')
+  await goAshore(stage)
   await stage.wait(1)
   stage.check((await stage.state()).eye[1]>0,'dry, above the water')
+}
+
+export async function ship(stage){
+  const {hands}=stage
+  stage.need(await stage.ask(drivable),'nothing can be driven yet')
+  const big=await stage.ask(moored,'freighter'),grey=await stage.ask(moored,'cutter')
+  stage.need(big&&grey,'no ships at a quay')
+  // 4200 tonnes gather way slowly.
+  const helm=await board(stage,big),wheel=new Wheel(stage)
+  await wheel.to([helm.p[0]+helm.forward[0]*150,0,helm.p[2]+26],{near:20,seconds:16,boost:true,patience:9000})
+  stage.check(wheel.metres>=8,'sailed '+Math.round(wheel.metres)+' m, '+(wheel.fastest*3.6).toFixed(0)+' km/h after 16 s')
+  await stage.shoot('freighter')
+  await goAshore(stage)
+  const bridge=await board(stage,grey),{time}=await stage.state(),own=new Wheel(stage)
+  await own.to([bridge.p[0]+bridge.forward[0]*60,0,bridge.p[2]+30],{near:12,seconds:7,boost:true})
+  // Out over the water. The gun follows the crosshair.
+  await hands.face(Math.PI,.02,250).catch(()=>{})
+  await stage.wait(1)
+  await hands.fire(0,()=>stage.wait(1.2))
+  await stage.shoot('gun')
+  const shots=(await stage.events(time,'rifle')).filter(e=>e.of==='boat').length
+  stage.check(shots>=4,'the deck gun fired '+shots+' shells')
+  await goAshore(stage)
 }
