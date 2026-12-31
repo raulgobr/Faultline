@@ -206,7 +206,7 @@ function row(kit){
   for(const [z,color] of [[211.5,SUN],[284.5,MINT],[321,ROSE]])stall(kit,515,z,-Math.PI/2,color===SUN?'RING TOSS':color===MINT?'LEMON ICE':'HOT CORN',color)
   for(const z of [213,249,287,323])kit.tree(547,z,.8+.3*kit.rng())
   strings(kit,[[546,222],[546,236],[546,250],[546,264],[546,278]],{h:4.8,mix:true,colors:[TEAL,SUN]})
-  for(const [x,z] of [[543,216],[543,254],[543,290]])bench(kit,x,z,Math.PI/2,CORAL)
+  for(const [x,z] of [[543,216],[543.6,254],[543,290]])bench(kit,x,z,Math.PI/2,CORAL)
   return [arcade,fun]
 }
 

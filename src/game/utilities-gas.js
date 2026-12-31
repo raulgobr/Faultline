@@ -99,8 +99,10 @@ export class Gas{
   pop(chain){
     const {x,z}=chain.shafts[chain.next],p=vec(x,0,z)
     chain.at+=BEAT
-    blame(this.arena,chain.unpaid,()=>this.lift(p))
-    if(chain.next===chain.cellar)this.cellar(p)
+    blame(this.arena,chain.unpaid,()=>{
+      this.lift(p)
+      if(chain.next===chain.cellar)this.cellar(p)
+    })
     if(++chain.next===chain.shafts.length)this.chain=null
   }
   lift(p){

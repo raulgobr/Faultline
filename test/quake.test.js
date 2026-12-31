@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Quake,rhythm,swell,weakness} from '../src/game/quake.js'
 import {Cracks,inStreet} from '../src/game/quake-cracks.js'
 import {MOOD} from '../src/game/crowd-mood.js'
+import {crushCar} from '../src/game/tank-ram.js'
 import {seeded,vec} from '../src/game/common.js'
 import {emptyCity,struckCity} from './helpers/disaster-city.js'
 
@@ -147,4 +148,14 @@ test('a building with the player in it is spared, and so is one next door',()=>{
     assert.ok(!victims.includes(home)&&!victims.includes(arena.city.towers[1]))
     assert.ok(victims.length>=3)
   }
+})
+
+test('steel that lands on a car in moving traffic flattens it',async t=>{
+  const {arena,run}=await struckCity(t)
+  run(.2)
+  const car=arena.cars.find(c=>!c.active&&c.body&&c.kind==='car'&&c.hulls.length>c.colliders.length)
+  assert.ok(car,'one that still follows its lane')
+  assert.ok(crushCar(arena,car))
+  assert.equal(car.colliders.length,car.hulls.length)
+  assert.ok(car.active&&car.wrecked&&car.s.y<.5,car.s.y+' m high')
 })
