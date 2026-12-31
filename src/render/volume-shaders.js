@@ -1,4 +1,5 @@
-import {frameBlock,mathGLSL} from './glsl.js'
+import {frameBlock,lightBlock,mathGLSL} from './glsl.js'
+import {beamAirGLSL} from './light-beams.js'
 import {shadowGLSL} from './shadows.js'
 import {environmentGLSL,cityLightGLSL} from './modules.js'
 import {hazeGLSL} from './volume-haze.js'
@@ -28,7 +29,7 @@ void main(){
 }
 `
 export const LAMPS=4
-export const marchShader=({steps,shafts,relief})=>frameBlock+mathGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+dustGLSL+distanceGLSL+`
+export const marchShader=({steps,shafts,relief})=>frameBlock+lightBlock+mathGLSL+beamAirGLSL+shadowGLSL+environmentGLSL+cityLightGLSL+hazeGLSL+dustGLSL+distanceGLSL+`
 in vec2 uv;
 layout(location=0) out vec4 scatter;  // light added by the air, share of the scene that shows through
 layout(location=1) out float front;   // distance that represents this pixel when the camera moves
@@ -140,6 +141,7 @@ void main(){
   }
   float clear=exp(-depth),share=(1.-clear)/max(total,1e-9);
   vec3 air=hazeSky(dir)*share*behind+hazeSun(dir)*share*lit;
+  if(lightCount.w>0)air+=beamAir(eye,dir,min(limit,mix(900.,mean,1.-dust.a)),noise);
   scatter=vec4(dust.rgb*mix(1.,clear,clamp(mean/reach,0.,1.))+air,dust.a*clear);
   front=min(mix(limit,mean,1.-dust.a),4e4);
 }

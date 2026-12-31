@@ -3,6 +3,7 @@ import {floorPlan,shelterPath} from './evacuation.js'
 import {pavement} from './crowd-routing.js'
 import {propel,turnTo,stepOn} from './crowd-motion.js'
 import {blame} from './score.js'
+import {gravity} from './gravity.js'
 
 const wish=vec()
 const sq=(x,z)=>x*x+z*z
@@ -40,7 +41,7 @@ export function support(crowd,a){
 function drop(crowd,a,y,dt){
   if(a.p.y<=y+.05&&!(a.airborne&&a.v.y<0))return true
   a.airborne=true
-  a.v.y-=9.81*dt
+  a.v.y-=gravity*dt
   a.p.y=Math.max(y,a.p.y+a.v.y*dt)
   if(a.p.y>y)return false
   if(a.v.y< -13.5){

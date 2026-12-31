@@ -3,7 +3,8 @@ import { RUN_TIME } from './common.js'
 export const DESTRUCTION={
   tower:'Buildings',floors:'Floors lost',bridge:'Bridges',helicopter:'Helicopters',fighter:'F-16s',tank:'Tanks',
   patrol:'Police cars',apc:'Armored carriers',engine:'Fire engines',tanker:'Fuel tankers',boat:'Boats',traffic:'Civilian cars',
-  truck:'Army trucks',ambulance:'Ambulances',landing:'Landing craft',petrol:'Petrol stations'
+  truck:'Army trucks',ambulance:'Ambulances',landing:'Landing craft',petrol:'Petrol stations',
+  structure:'Structures',crane:'Cranes',tankfarm:'Fuel tanks',train:'Train cars',aircraft:'Aircraft',boss:'Walkers'
 }
 export const FATALITIES={
   civilian:'Civilians',officer:'Police officers',trooper:'Soldiers',firefighter:'Firefighters',medic:'Paramedics'

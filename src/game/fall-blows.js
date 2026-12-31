@@ -1,11 +1,11 @@
 import {W,HIP,SHOULDER,KNEE,CHEST,HEAD} from './ragdoll.js'
+import {gravity} from './gravity.js'
 
 // How hard a falling body is stopped. Gravity and muscles change the motion of
 // the trunk a little from tick to tick. The street, a wall or a bonnet change
 // it at once, and that is what can be heard. Hands and feet weigh too little.
 const HEAVY=[HIP,HIP+1,SHOULDER,SHOULDER+1,KNEE,KNEE+1,CHEST,HEAD]
 const ALL=HEAVY.reduce((sum,i)=>sum+1/W[i],0),SHARE=HEAVY.map(i=>1/W[i]/ALL),BITS=HEAVY.reduce((bits,i)=>bits|1<<i,0)
-const GRAVITY=9.81
 // More than so many metres a second within a second is a blow. What follows
 // within a moment belongs to it, and below SOFT it is only a rustle.
 const SUDDEN=27,MOMENT=.045,SOFT=1.1
@@ -25,7 +25,7 @@ export function advance(f,dt,damping){
   motion(body.v,from)
   body.advance(dt,damping)
   motion(body.v,to)
-  const jolt=Math.hypot(to[0]-from[0],to[1]-from[1]+GRAVITY*dt,to[2]-from[2])
+  const jolt=Math.hypot(to[0]-from[0],to[1]-from[1]+gravity*dt,to[2]-from[2])
   if((f.blow||body.touched&BITS)&&jolt>SUDDEN*dt){
     f.blow+=jolt
     f.blowing+=dt

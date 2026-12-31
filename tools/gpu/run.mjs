@@ -1,5 +1,5 @@
 // Usage: node tools/gpu/run.mjs <group[,group]> [--out=dir] [--look=day] [--quality=high]
-//        [--w=1600] [--h=900] [--settle=32] [--only=name,name] [--mask=1] [--bench] [--passes] [--play]
+//        [--w=1600] [--h=900] [--settle=32] [--only=name,name] [--mask=1] [--bench] [--passes] [--play] [--areas=docks,fort]
 // Drives a headless Chrome on the real GPU through the DevTools protocol.
 // No packages are needed beyond the Vite dependency the project already has.
 import {spawn} from 'node:child_process'
@@ -74,14 +74,16 @@ try{
   for(let i=0;i<200&&!await evaluate('!!window.lab').catch(()=>false);i++)await new Promise(d=>setTimeout(d,100))
   const info=await evaluate('lab.ready')
   console.log(info.renderer)
-  const common={look:args.look||'day',quality:args.quality||'high',settle:Number(args.settle||32)}
+  const common={quality:args.quality||'high',settle:Number(args.settle||32),...args.look&&{look:args.look}}
   if(args.mask)common.mask=Number(args.mask)
   if(args.w)common.w=Number(args.w)
   if(args.h)common.h=Number(args.h)
   const only=args.only&&String(args.only).split(',')
   const log=[]
   for(const name of names){
-    await evaluate('lab.reset()')
+    // The districts on the shores: --areas or --areas=docks,fort, or groups[name].areas.
+    const areas=args.areas===true?true:args.areas?String(args.areas).split(','):groups[name].areas??false
+    await evaluate(`lab.reset(${JSON.stringify({areas})})`)
     for(const step of groups[name]){
       if(step.tick)log.push({group:name,...await evaluate(`lab.tick(${step.tick},${JSON.stringify({fire:step.fire||0,weapon:step.weapon||0})})`)})
       if(step.aim)await evaluate(`lab.aim(${JSON.stringify(step.aim[0])},${JSON.stringify(step.aim[1])})`)

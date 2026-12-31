@@ -1,7 +1,7 @@
 import {clamp,ID,quat,UP,vec} from './common.js'
 import {WORLD} from './world.js'
 import {crewHeight} from './crowd-person.js'
-import {TILE} from './crowd-grid.js'
+import {TILE,tileKey} from './crowd-grid.js'
 import {swung} from './held-impact.js'
 import {resolveContact} from './outcomes.js'
 
@@ -21,7 +21,7 @@ function someoneNear(grid,p,reach){
   const x0=Math.floor((p.x-reach)/TILE),x1=Math.floor((p.x+reach)/TILE)
   const z0=Math.floor((p.z-reach)/TILE),z1=Math.floor((p.z+reach)/TILE)
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-    const bin=grid.get(x*128+z)
+    const bin=grid.get(tileKey(x,z))
     if(!bin)continue
     for(let i=0;i<bin.length;i++){
       const q=bin[i].p,dx=q.x-p.x
@@ -150,12 +150,14 @@ function trace(crowd,obj,v,w,dt,minSpeed,vehicle=false,load=false){
   const x0=Math.max(-edgeCell,Math.floor((p.x-reach)/TILE)),x1=Math.min(edgeCell,Math.floor((p.x+reach)/TILE))
   const z0=Math.max(-edgeCell,Math.floor((p.z-reach)/TILE)),z1=Math.min(edgeCell,Math.floor((p.z+reach)/TILE))
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-    const bin=crowd.hitBins.get(x*128+z)
+    const bin=crowd.hitBins.get(tileKey(x,z))
     if(!bin)continue
     // A hit takes the person out of this bin, and the last one fills the gap.
     for(let i=bin.length-1;i>=0;i--){
       const a=bin[i]
       if(!a||a.dead||a.p.y>p.y+reach+.4||a.p.y+2.1<p.y-reach)continue
+      // Things that float only push whoever swims beside them.
+      if(crowd.arena.flood?.active&&crowd.arena.flood.depthAt(a.p.x,a.p.z)>.25)continue
       const size=a.style.size
       arm.subVectors(a.p,p)
       arm.y+=crewHeight(a)-.095*size

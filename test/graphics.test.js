@@ -5,12 +5,13 @@ import {looks,lighting} from '../src/game/looks.js'
 import {geometry} from '../src/game/geometry.js'
 
 test('Appearance order, weather controls and the canopy mesh',()=>{
-  assert.deepEqual(looks.map(a=>a.id),['day','gold','rain'])
+  assert.deepEqual(looks.map(a=>a.id),['day','gold','rain','night','storm'])
   assert.equal(lighting().id,'day')
   assert.equal(lighting('invalid').id,'day')
   for(const look of looks){
     assert.equal(look.climate.length,4)
     assert.ok(look.sun[1]>0&&look.climate.every(Number.isFinite))
+    for(const k of ['night','storm'])assert.ok(look[k]>=0&&look[k]<=1,look.id+' '+k)
   }
   const leaf=geometry().leaf
   assert.ok(leaf.length===24*3*8&&leaf.every(Number.isFinite))

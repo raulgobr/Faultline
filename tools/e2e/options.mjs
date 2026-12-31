@@ -4,7 +4,7 @@ export const usage=`Usage: node tools/e2e/play.mjs <game.html> [options]
   --browser=both       firefox, chrome or both
   --seconds=45         length of the play session. Longer sessions measure longer
   --w=1879 --h=922     size of the browser window's content
-  --look=day           day, gold or rain
+  --look=day           day, gold, rain, night or storm
   --out=dir            pictures and result.json, tools/e2e/out/latest by default
   --save=file.json     also write the numbers to this file
   --max-<limit>=N      fail above N. Limits per phase, in ms or frames:
@@ -18,7 +18,7 @@ the old one and the new one right after each other, then compare them:
   node tools/e2e/play.mjs archive/v0.7.5/Faultline.html --save=tools/e2e/baseline-0.7.5.json
   node tools/e2e/play.mjs Faultline.html --save=new.json
   node tools/e2e/compare.mjs tools/e2e/baseline-0.7.5.json new.json`
-const choices={browser:['firefox','chrome','both'],look:['day','gold','rain']}
+const choices={browser:['firefox','chrome','both'],look:['day','gold','rain','night','storm']}
 const numbers={seconds:[20,600],w:[640,4096],h:[360,2400]}
 
 export function parseOptions(argv){

@@ -1,8 +1,8 @@
 import {clamp} from './common.js'
-import {TILE,tile} from './crowd-grid.js'
+import {TILE,tile,tileKey} from './crowd-grid.js'
 import {pavement,skirtCrater} from './crowd-routing.js'
 
-const sq=(x,z)=>x*x+z*z
+const sq=(x,z)=>x*x+z*z,NONE=[]
 export function cutsPath(b,x,z,rx=0,rz=0){
   const dx=Math.abs(x-b.x)-rx,dz=Math.abs(z-b.z)-rz
   if(b.crater)return sq(Math.max(0,dx),Math.max(0,dz))<b.rx*b.rx
@@ -24,7 +24,7 @@ function linkClear(piles,a,b){
   const x0=Math.floor((x-rx)/TILE),x1=Math.floor((x+rx)/TILE)
   const z0=Math.floor((z-rz)/TILE),z1=Math.floor((z+rz)/TILE)
   for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
-    const bin=piles.get(i*128+j)
+    const bin=piles.get(tileKey(i,j))
     if(bin)for(const h of bin)if(cutsPath(h,x,z,rx,rz))return false
   }
   return true
@@ -34,7 +34,7 @@ function insertPile(piles,b){
   const {rx,rz}=b
   const x0=Math.floor((b.x-rx-4)/TILE),x1=Math.floor((b.x+rx+4)/TILE)
   const z0=Math.floor((b.z-rz-4)/TILE),z1=Math.floor((b.z+rz+4)/TILE)
-  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)piles.add(x*128+z,b)
+  for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)piles.add(tileKey(x,z),b)
 }
 const same=(b,heap)=>b.heap===heap&&b.x===heap.p.x&&b.z===heap.p.z&&
   b.rx===heap.s.x*.5+.4&&b.rz===heap.s.z*.5+.4
@@ -98,9 +98,13 @@ export function updatePiles(crowd){
     const r=radius+.44
     insertPile(crowd.piles,{x,z,rx:r,rz:r,crater:true})
   }
-  // All sidewalk links are axis-aligned, so their extents are exact.
-  for(const n of crowd.nodes){
-    n.open=crowd.pileCount?n.links.filter(({p})=>linkClear(crowd.piles,n.p,p)):null
+  // All sidewalk links are axis-aligned, so their extents are exact. A district
+  // without a ruin or a crater keeps all of its links.
+  const list=cuts?craters.list:NONE
+  for(const {nodes,left,right,top,bottom} of crowd.quarters){
+    const near=b=>b.x>left&&b.x<right&&b.z>top&&b.z<bottom
+    const touched=bounds.some(near)||list.some(near)
+    for(const n of nodes)n.open=!crowd.pileCount?null:touched?n.links.filter(({p})=>linkClear(crowd.piles,n.p,p)):n.links
   }
   if(crowd.pileCount)for(const a of crowd.people)reroute(crowd,a,changed&&cuts)
 }
