@@ -2,7 +2,7 @@
 // slip, the lighthouse on the south corner and the gate of the lorries. Structures
 // of members, see steelwork.js.
 import {ID,MAT as M,TAU,link,part,rot,vec} from '../common.js'
-import {gate,light,slip} from './docks-plan.js'
+import {TOP,gate,light,slip} from './docks-plan.js'
 import {beam,box,hull,member,trim} from './docks-cranes.js'
 
 const LEAD=0x8c4330,PLATE=0x6f7577,WOOD=0x7a5c3c,STEEL=0x8b8f8d,DARK=0x3a4246,CREAM=0xcfc8b6,LAMP=0xffb35c
@@ -52,7 +52,7 @@ function vessel(kit){
     parts.push(link(vec(X+s*.6,.2,d-4),vec(X+s*.6,7.4,d+4),.07,STEEL,M.METAL))
     members.push(member('staging'+s+d,[],2.4,110,parts,[hull(X,4.4,d,1.3,6.4,8.6)]))
   }
-  kit.structure({name:'HULL 114',category:'structure',x,z,yaw:0,members})
+  kit.structure({name:'HULL 114',category:'structure',x,y:TOP,z,yaw:0,members})
   kit.place('SLIPWAY',x,z,'yard')
 }
 
@@ -72,7 +72,7 @@ function lighthouse(kit){
       box(Math.sin(a+TAU/16)*2.68,23.25,Math.cos(a+TAU/16)*2.68,2.2,.06,.06,DARK,M.METAL,rot(0,a+TAU/16)))
   }
   members.push(member('lantern',['high'],14,340,top,[hull(0,22.1,0,5.2,.4,5.2),hull(0,24.2,0,2.6,4,2.6)]))
-  kit.structure({name:'LIGHTHOUSE',category:'structure',x,z,yaw:0,members})
+  kit.structure({name:'LIGHTHOUSE',category:'structure',x,y:TOP,z,yaw:0,members})
   kit.place('LIGHTHOUSE',x,z,'landmark')
 }
 
@@ -85,7 +85,7 @@ function truckGate(kit){
   for(const d of [-10.5,-3.5,3.5,10.5])roof.push(box(d,5.8,0,.4,.09,5.4,LAMP,M.GLOW),
     kit.sign('TRUCKS ONLY',d,5.35,4.7,2.6,.4,0xf0d69a),box(d,6.1,-4.9,.5,.5,.2,d<0?0x53d06a:0xd8432c,M.GLOW,ID,'drum'))
   members.push(member('roof',posts.map((_,i)=>'post'+i),26,700,roof,[hull(0,6.3,0,32,.9,9.4)],{needs:3}))
-  kit.structure({name:'TRUCK GATE',category:'structure',x,z,yaw:0,members})
+  kit.structure({name:'TRUCK GATE',category:'structure',x,y:TOP,z,yaw:0,members})
   kit.place('TRUCK GATE',x,z,'gate')
 }
 
