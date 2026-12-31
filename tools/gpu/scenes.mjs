@@ -1,6 +1,7 @@
 // Named cameras and scripted events shared by every capture.
 // Group: one fresh seeded city. Steps run in order.
 import {people} from './people.mjs'
+import {crowdWest,crowdEast,crowdSouth,crowdNight} from './crowd.mjs'
 import {skin} from './skin.mjs'
 import {gait} from './gait.mjs'
 import {fighter} from './fighter.mjs'
@@ -30,14 +31,18 @@ import {charges,chargehand,chargefall,chargeblow} from './charges.mjs'
 import {refinery,refineryNear,refineryChain,refineryNight} from './area-refinery.mjs'
 import {steelwork,steelstack,steelcrane,steelfire} from './steelwork.mjs'
 import {night,nightfight,nightpower,skylight} from './night.mjs'
-import {weather} from './storm.mjs'
-import {flood,floodlook} from './flood.mjs'
+import {weather,lightning} from './storm.mjs'
+import {flood,floodlook,floodforce} from './flood.mjs'
 import {land,horizon} from './land.mjs'
-import {airport} from './area-airport.mjs'
+import {airport,airportFire} from './area-airport.mjs'
+import {hydrants,mains,gaslines,blackouts} from './utilities.mjs'
+import {hills,hillstank,hillsfall} from './area-hills.mjs'
+import {oldtown} from './area-oldtown.mjs'
 import {docks} from './area-docks.mjs'
 import {areaFort,areaFortNear} from './area-fort.mjs'
 import {rail,railnight} from './train.mjs'
 import {areaPier,wheelRun} from './area-pier.mjs'
+import {areaPower,areaPowerNear,powerFall,powerArc} from './area-power.mjs'
 const still=(name,eye,target,fov=63,extra={})=>({shot:name,eye,target,fov,...extra})
 
 // One vehicle at a time on an open stretch of the east waterfront, in full
@@ -147,22 +152,30 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
   charges,chargehand,chargefall,chargeblow,
+  areaPier,wheelRun,
   night,nightfight,nightpower,skylight,
   weather,
   flood,floodlook,
+  lightning,
+  floodforce,
   areaFort,areaFortNear,
   rail,railnight,
-  areaPier,wheelRun,
   wheels,garage,crowns,
-  land,horizon,airport,
+  land,horizon,crowdWest,crowdEast,crowdSouth,crowdNight,airport,
+  airportFire,
   docks,
+  areaPower,areaPowerNear,powerFall,powerArc,
   fly,flyjet,
+  oldtown,
   fighter,
   strike,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,blazefall,blazequick,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,refineryChain,refineryNight,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,steelwork,steelstack,steelcrane,steelfire,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
-  people,boats,craft,twins,smoke,roads,petrol,petrolfire,blaze,blazefall,blazequick,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
+  hydrants,mains,gaslines,blackouts,people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,refinery,refineryNear,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
+  hills,hillstank,hillsfall,
+  people,boats,craft,twins,smoke,roads,petrol,petrolfire,rooms,storeys,residents,shotgun,berths,wheel,ambulance,skin,mask,fall,gait,doors,truck:truckShow,soldiers:soldierPoses,army:armyAction,storm:armyStorm,rescue,tank,tankNarrow,tankRubble,track,losses,gunner,spray,heat,steelwork,steelstack,steelcrane,steelfire,refinery,refineryNear,refineryChain,refineryNight,landing,sinking,petrolsoot,roomRocket,roomShells,roomFronts,roomProbe,tenantHit,shotpeople,ram,shotwalls,shotdents,
   showroom:showroom([['car'],['suv'],['cab'],['hatch',4],['van',5.4],['tanker',9.4]]),
   damage:showroom([['car:corner'],['car:roof'],['car:wreck'],['suv:corner'],['suv:wreck']]),
   units:showroom([['patrol',4.9],['engine',10.6],['apc',7.2],['tank',7.6],['helicopter',12]]),

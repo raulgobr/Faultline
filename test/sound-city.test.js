@@ -336,6 +336,7 @@ test('a city without any of it costs no source, and a scene with all of it stays
     arena.detail=detail
     run(3)
     assert.ok(audio.loops.live.size<=BEDS[2]&&!audio.disabled)
+    if(detail===2)assert.ok(own.filter(name=>audio.loops.live.has(name)).length>=6)
   }
   audio.pause()
   ctx.advance(.3)

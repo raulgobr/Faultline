@@ -4,7 +4,7 @@ import {gravity} from './physics.js'
 // Water that leaves the pipes: the columns over broken hydrants and the mains
 // that fill a crater. All of it costs nothing while every pipe is whole.
 export const JETS=12
-const POOLS=10
+const POOLS=24
 const HEIGHT=10.8,LIFE=[72,118]
 const RISE=.7,FADE=11             // seconds until the column stands, and to die down
 const LOOK=.2                     // how often a jet looks for what it hits
@@ -16,6 +16,7 @@ export const MAIN_DEPTH=-1.5
 // The water stops just below the street.
 const BRIM=-.24
 const GUTTER=30,CREEP=1.5         // metres of wet gutter, and how fast it gets there
+const DRIES=55
 
 const at=vec(),push=vec(),local=vec(),spin=quat()
 
@@ -38,9 +39,11 @@ export class Water{
     this.jets=[]
     // {x,z,radius,floor,level,age,life,flow,p}: `flow` is 1 while the main runs.
     this.pools=[]
+    // Streets that dry again after a jet: {p,gutter,wet} with wet from 1 to 0.
+    this.damp=[]
     this.pressure=1
   }
-  get busy(){return this.jets.length>0||this.pools.length>0}
+  get busy(){return this.jets.length>0||this.pools.length>0||this.damp.length>0}
 
   // A hydrant is gone. Its stump gives a minute or two of water.
   burst(p,life=LIFE[0]+(LIFE[1]-LIFE[0])*this.random()){
@@ -50,7 +53,7 @@ export class Water{
       jets.splice(jets.indexOf(weak),1)
     }
     const jet={p:vec(p.x,ground+.12,p.z),age:0,life,height:0,top:0,force:.93+.17*this.random(),
-      hold:null,look:0,gutter:this.gutter(p),wave:this.random()*7}
+      hold:null,look:0,gutter:this.gutter(p),wet:0,wave:this.random()*7}
     jets.push(jet)
     arena.emit('hydrantBurst',jet.p.clone(),1,null,jet)
     arena.crowd?.nearby(jet.p,15,a=>arena.crowd.alarm(a,jet.p))
@@ -72,12 +75,22 @@ export class Water{
     for(let i=0;i<jets.length;i++)if(this.run(jets[i],dt))jets[n++]=jets[i]
     jets.length=n
     for(let i=0;i<this.pools.length;i++)this.well(this.pools[i],dt)
+    if(this.damp.length)this.dry(dt)
+  }
+  dry(dt){
+    for(const a of this.damp)a.wet-=dt/DRIES
+    while(this.damp.length&&this.damp[0].wet<=0)this.damp.shift()
   }
   run(jet,dt){
-    if((jet.age+=dt)>=jet.life)return false
+    if((jet.age+=dt)>=jet.life){
+      this.damp.push(jet)
+      if(this.damp.length>JETS)this.damp.shift()
+      return false
+    }
+    jet.wet=Math.min(1,jet.age/5)
     const rise=Math.min(1,jet.age/RISE),fall=Math.min(1,(jet.life-jet.age)/FADE)
     jet.height=HEIGHT*jet.force*this.pressure*rise*(2-rise)*Math.sqrt(fall)*(1+.035*Math.sin(jet.age*5.3+jet.wave))
-    jet.gutter.long=Math.min(GUTTER,jet.age*CREEP)*Math.sqrt(fall)
+    jet.gutter.long=Math.min(GUTTER,jet.age*CREEP)
     if((jet.look-=dt)<=0){
       jet.look+=LOOK
       this.strike(jet)
@@ -153,7 +166,10 @@ export class Water{
   // The deeper it gets, the wider the bowl and the slower the water climbs.
   well(pool,dt){
     pool.age+=dt
-    if(pool.share>=1){pool.flow=Math.max(0,pool.flow-dt*.12);return}
+    if(pool.share>=1){
+      if(pool.flow>0)pool.flow=Math.max(0,pool.flow-dt*.12)
+      return
+    }
     pool.flow=1
     pool.share=Math.min(1,pool.share+dt/(14+pool.radius*2.4))
     pool.level=pool.floor+(BRIM-pool.floor)*Math.sqrt(pool.share)

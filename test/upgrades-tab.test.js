@@ -27,6 +27,7 @@ function open(t,{disk={},city=true}={}){
     lit:id=>card(id).querySelectorAll('.on').filter(node=>node.tagName==='I').length}
 }
 const upgrade=id=>UPGRADES.find(u=>u.id===id)
+const price=(id,level=0)=>priceAt(upgrade(id),level),shown=n=>n.toLocaleString('en-US')
 
 test('every upgrade has a card with an icon, its levels, the effect now and next, and its price',t=>{
   const {body,card,balance}=open(t,{disk:{points:9000}})
@@ -42,37 +43,37 @@ test('every upgrade has a card with an icon, its levels, the effect now and next
 })
 
 test('what is too expensive cannot be bought and says how many points are missing',t=>{
-  const {at,career,emitted}=open(t,{disk:{points:3100}})
-  assert.equal(at('buy-impulse').textContent,'4,900 missing')
+  const points=price('blades')+100,{at,career,emitted}=open(t,{disk:{points}})
+  assert.equal(at('buy-impulse').textContent,shown(price('impulse')-points)+' missing')
   assert.ok(at('buy-impulse').attributes.has('disabled'))
-  assert.ok(!at('buy-blades').attributes.has('disabled'),'3,000 are enough for this one')
+  assert.ok(!at('buy-blades').attributes.has('disabled'),'it is enough for this one')
   // A script or a slow click may still get through to it.
   at('buy-impulse').onclick()
-  assert.deepEqual([career.points,career.owned,emitted],[3100,{},[]])
+  assert.deepEqual([career.points,career.owned,emitted],[points,{},[]])
 })
 
 test('a purchase counts at once in the running city, is heard, and draws the card and the balance again',t=>{
-  const {at,arena,career,emitted,balance,lit,page}=open(t,{disk:{points:30000}})
+  const {at,arena,career,emitted,balance,lit,page}=open(t,{disk:{points:price('impulse')+price('impulse',1)+7}})
   arena.perks.refresh()
   assert.equal(arena.perks.blast,1)
   at('buy-impulse').focus()
   at('buy-impulse').click()
-  assert.equal(arena.perks.blast,1.1)
+  assert.equal(arena.perks.blast,valueAt(upgrade('impulse'),1))
   assert.equal(emitted.length,1)
   assert.equal(emitted[0].type,'upgrade')
   assert.deepEqual(emitted[0].data,{id:'impulse',level:1})
-  assert.equal(balance(),'22,000 points')
+  assert.equal(balance(),shown(price('impulse',1)+7)+' points')
   assert.equal(lit('impulse'),1)
   assert.ok(page.activeElement===at('buy-impulse'),'Enter buys the next level')
   at('buy-impulse').click()
-  assert.deepEqual([arena.perks.blast,career.level('impulse'),career.points],[1.2,2,2000])
+  assert.deepEqual([arena.perks.blast,career.level('impulse'),career.points],[valueAt(upgrade('impulse'),2),2,7])
   assert.deepEqual(JSON.parse(localStorage.getItem(careerKey)).owned,{impulse:2})
 })
 
 test('the title page sells without a city, and the next run starts with it',t=>{
-  const {at,career}=open(t,{city:false,disk:{points:5000}})
+  const {at,career}=open(t,{city:false,disk:{points:price('blades')+50}})
   at('buy-blades').click()
-  assert.deepEqual([career.points,career.level('blades')],[2000,1])
+  assert.deepEqual([career.points,career.level('blades')],[50,1])
   const arena={career:new Career(localStorage),score:{total:0}}
   arena.perks=createUpgrades(arena,null)
   arena.perks.refresh()
@@ -113,9 +114,9 @@ test('a career is deleted by a second click after a pause, never by a double cli
 })
 
 test('a purchase in another tab of the browser shows here, but nothing is drawn once the console is closed',t=>{
-  const {page,career,body,lit,balance}=open(t,{disk:{points:9000}})
+  const {page,career,body,lit,balance}=open(t,{disk:{points:price('impulse')+1000}})
   const other=new Career(localStorage)
-  assert.ok(other.buy('impulse',priceAt(upgrade('impulse'),0)))
+  assert.ok(other.buy('impulse',price('impulse')))
   career.refresh()
   assert.equal(lit('impulse'),1)
   assert.equal(balance(),'1,000 points')
@@ -123,4 +124,33 @@ test('a purchase in another tab of the browser shows here, but nothing is drawn 
   career.refresh()
   assert.equal(body.textContent,'')
   assert.equal(career.watchers.size,0)
+})
+
+test('after a purchase the focus stays on its card, and pressing on does not switch it off again',t=>{
+  let now=5000
+  t.mock.method(performance,'now',()=>now)
+  // Enough for one of the cheapest, so that every other button for one goes out with it.
+  const {at,page,career}=open(t,{disk:{points:price('blades'),owned:{armor:1}}})
+  at('buy-blades').focus()
+  at('buy-blades').click()
+  assert.ok(page.activeElement===at('use-blades'),'the focus went to '+page.activeElement?.dataset?.id)
+  const press=()=>{const box=at('use-blades');box.checked=!career.active('blades');box.onchange();return at('use-blades')}
+  now+=300
+  assert.equal(press().checked,true)
+  assert.equal(career.active('blades'),1)
+  now+=1500
+  press()
+  assert.equal(career.active('blades'),0)
+})
+
+test('the button that deletes a career never gets the focus by itself',async t=>{
+  const {at,page,career}=open(t,{disk:{points:500,missions:{pier:{medal:3,best:9,done:2}}}})
+  assert.equal(page.activeElement.id,'tab-upgrades','there is nothing to choose yet')
+  at('reset').focus()
+  await new Promise(done=>setTimeout(done,5))
+  assert.ok(!at('reset').attributes.has('disabled'),'but it can be reached')
+  // Somebody buys and spends in another tab, and this page is drawn again.
+  page.activeElement=at('buy-blades')
+  career.refresh()
+  assert.ok(page.activeElement!==at('reset'))
 })

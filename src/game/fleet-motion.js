@@ -53,7 +53,7 @@ export function hullBoxes(parts){
 export function afloat({craft,parts,size,beat}){
   const [l,h,b]=size
   return {kind:'boat',craft,make:crafts[craft],parts,hulls:hullBoxes(parts),beat,
-    p:vec(0,WATER,0),q:quat(),v:vec(),s:vec(l,h,b),yaw:0,list:0,trim:0,draft:0,lean:0,pitch:0,lift:0,
+    p:vec(0,WATER,0),q:quat(),v:vec(),s:vec(l,h,b),yaw:0,list:0,trim:0,draft:0,lean:0,pitch:0,lift:0,raise:0,
     rock:vec(),spin:vec(),push:vec(),drift:vec(),fires:[],marks:0,age:0,under:false}
 }
 export function createBoat(i,clock=0){
@@ -71,7 +71,8 @@ export function createBoat(i,clock=0){
 // turn, lifts its bow and rises when the player drives it.
 export function settle(o,time){
   const beat=time*.9+o.beat,calm=1-Math.min(1,o.draft/4)
-  o.p.y=WATER+.09*Math.sin(beat*.61)-o.draft+o.lift
+  // `raise` is what a flood adds to the level of the harbour, see flood-boats.js.
+  o.p.y=WATER+o.raise+.09*Math.sin(beat*.61)-o.draft+o.lift
   angles.set(-(.018*Math.sin(beat)*calm+o.list+o.lean+o.rock.x),o.yaw,.010*Math.sin(beat*.83+1)*calm+o.trim+o.pitch+o.rock.z)
   o.q.setFromEuler(angles)
 }

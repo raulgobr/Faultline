@@ -96,6 +96,13 @@ export function container(color,kit,text){
   if(text)for(const s of SIDES)parts.push(...placed([kit.sign(text,0,h*.66,w/2+.03,2.5,.42,IVORY)],vec(),turned(s)))
   return model('container',w,h,l,2.4,parts,{detail})
 }
+// The set that keeps the signals on the air when the city is dark.
+export function generator(){
+  const parts=[part(0,.16,0,1.5,.2,3.2,DARK,M.METAL),part(0,1,0,1.44,1.5,3.1,OLIVE,M.METAL),part(0,1.79,0,1.5,.1,3.2,DEEP,M.METAL),
+    part(.4,2.15,-1,.14,.7,.14,DARK,M.METAL,ID,'drum'),part(-.35,1.88,.7,.6,.08,.9,DARK,M.LOUVER)]
+  for(const s of SIDES)parts.push(part(s*.73,1.05,.5,.03,.9,1.5,DEEP,M.LOUVER),part(s*.73,1.1,-.95,.03,.6,.7,SAND,M.METAL))
+  return model('generator',1.5,1.9,3.2,1.9,parts)
+}
 // A net on poles over a parking place of nine metres square.
 export function camouflage(){
   const poles=[]

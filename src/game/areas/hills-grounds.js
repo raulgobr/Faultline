@@ -34,7 +34,7 @@ export function churchyard(kit,x0,x1,z0,z1){
     const x=x0+3+i*(x1-x0-6)/6,z=row<2?z0+3.5+row*5.4:z1-1.6-(row-2)*5.4
     k++
     // Old rows have gaps.
-    if((i*5+row*3)%7===2||(i+row*2)%9===4)continue
+    if((i*5+row*3)%7===2||(i+row*2)%5===4)continue
     gravestone(kit,x+Math.sin(k*2.1)*.4,z,k)
     surface(kit,x+Math.sin(k*2.1)*.4,z+1.25,.95,1.9,0x5f7440,M.GRASS,.262)
   }
@@ -102,6 +102,17 @@ export function field(kit,x,z,w=100,d=58){
     const a=(i+.5)*TAU/20
     kit.fixed(part(x+Math.sin(a)*8.6,.266,z+Math.cos(a)*8.6,2.8,.014,.12,0xe8e5da,M.MARK,rot(0,a)))
   }
+}
+// The track around it: two straights and two bends of red cinder.
+export function running(kit,x,z,w,d){
+  const lane=5.4,r=d/2-lane/2,half=(w-d)/2,red=0xa4573c
+  for(const s of [-1,1])surface(kit,x,z+s*r,half*2,lane,red,M.CONCRETE,.254)
+  const n=14,long=2*r*Math.tan(Math.PI/n/2)*1.06+.6
+  for(const s of [-1,1])for(let i=0;i<n;i++){
+    const a=(i+.5)*Math.PI/n,out=vec(Math.sin(a)*s,0,Math.cos(a))
+    kit.fixed(part(x+s*half+out.x*r,.2385,z+out.z*r,long,.028,lane,red,M.CONCRETE,rot(0,Math.atan2(out.x,out.z))))
+  }
+  for(const s of [-1,1])for(const k of [-1,1])kit.box(x,.262,z+s*r+k*lane/6,half*2,.012,.07,0xe8e5da,M.MARK)
 }
 function goal(kit,x,z,turn){
   const parts=[link(vec(-3.6,2.4,0),vec(3.6,2.4,0),.12,WHITE,M.METAL)],detail=[]
