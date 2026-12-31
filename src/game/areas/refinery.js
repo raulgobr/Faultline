@@ -82,6 +82,9 @@ function racks(kit){
   add(kit,'Pipe rack east','structure',-537,252,pipeRack({from:-72,to:72,skip:[shift(east,-537)],bent:10}))
   // Between the bunds. Local x points north here.
   const north=z=>375-z
+  const lamp=kit.city.props.find(o=>o.kind==='lamp'&&Math.abs(o.p.x+606.5)<4&&Math.abs(o.p.z-336)<9)
+  // The street lamp at this crossing would stand between the pipes.
+  if(lamp)lamp.p.x-=6
   add(kit,'Pipe rack south','structure',-606.5,375,pipeRack({from:north(441),to:north(256),skip:[[north(south[1]),north(south[0])]],bent:10}),QUARTER)
   add(kit,'Gas main','structure',-660,445,pipeRack({from:-29,to:50,skip:[shift(west,-660)],bent:10,high:false}))
   add(kit,'Oil main','structure',-540,445,pipeRack({from:-62,to:75,skip:[shift(east,-540)],bent:10,high:false}))
