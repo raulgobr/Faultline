@@ -4,9 +4,14 @@ import {Batch} from './batches.js'
 
 const point=vec(),dims=vec(),q=quat()
 // The far shoreline is static. Bake the actual stepped roofs and wings in
-// a separate sun view once per city, independent of main-camera culling.
+// a separate sun view once per city, independent of main-camera culling. SHORE
+// counts in texels, whose size in metres does not depend on how much is covered.
+// It reaches as far as the wooded ridges behind the last houses.
+const TEXEL={x:2.515625,y:2.109375}
+export const SHORE={width:2688,height:1024,left:-1274,top:440}
 export function shoreSun(sun){
-  const light=new OrthographicCamera(-2576,2576,1080,-1080,1,5510)
+  const {width,height,left,top}=SHORE,{x,y}=TEXEL
+  const light=new OrthographicCamera(left*x,(left+width)*x,top*y,(top-height)*y,-400,5900)
   light.position.copy(sun).multiplyScalar(2755).add(vec(0,128,0))
   light.lookAt(0,128,0)
   light.updateMatrixWorld()

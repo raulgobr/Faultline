@@ -102,6 +102,7 @@ export function streetAt(x,z){
 export function canStand(arena,eye){
   const physics=arena.physics
   physics.guides?.near(eye,2)
+  physics.mounting?.reach(eye,2)
   physics.sync()
   const at=eye.clone().setY(eye.y-.73)
   return !physics.scene.intersectionWithShape(at,ID,capsule,undefined,undefined,physics.probe)
