@@ -54,7 +54,8 @@ class StreetCar {
     this.leaf=null
     this.tyres=null
     this.turn=this.planned=this.queueContact=null
-    this.span=this.deck=this.active=this.sliced=false
+    this.span=this.deck=this.active=false
+    this.rhythm=0
     this.outside=this.bystander=this.detailed=this.braking=undefined
     this.flash=false
     this.quay=null

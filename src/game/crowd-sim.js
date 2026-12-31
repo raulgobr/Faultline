@@ -41,6 +41,8 @@ const LIMBS=1.25
 // to half of `near`, every second one up to `near` and every third one up to
 // `far`. Nobody beyond `drawn` is displayed, so nothing is interpolated there.
 const reach=[{near:30,far:67,drawn:80},{near:47,far:95,drawn:113},{near:62,far:118,drawn:158}]
+// Metres from a vehicle in a hurry at which nobody misses a moment.
+const RUSH=120
 
 // Everyone on foot: who they are, where they are and what they do next.
 // The Crowd class adds outfits and draws them.
@@ -71,6 +73,7 @@ export class CrowdSim{
     this.hitBins=new LiveGrid()
     this.scan=0
     this.queue=[]
+    this.rush=[]
     this.occupants=new Occupants(arena.city.towers,wardrobe,arena.score)
     this.indoors=0
     this.evacuation=new WeakMap()
@@ -512,9 +515,25 @@ export class CrowdSim{
   // resolve on the fixed clock, including their line-of-sight rays.
   span(a,d){
     if(a.role!=='civilian'||a.airborne||a.indoor||a.injury||d<bands.near)return 1
-    const period=d<bands.middle?2:d<bands.far||a.panic>0?3:6
+    let period=d<bands.middle?2:d<bands.far||a.panic>0?3:6
+    if(period===6&&d>bands.drawn&&this.undisturbed(a))period=12
     const span=period-(a.id+this.tick)%period
     return a.heardAt>0?Math.min(span,this.ticksUntil(a.heardAt)):span
+  }
+  // Far beyond the last one who is drawn, on a quiet pavement, and with no
+  // vehicle of the emergency services or landing craft anywhere near.
+  undisturbed(a){
+    if(a.crossing||a.dodge||a.heardAt>0)return false
+    const {rush}=this,{x,z}=a.p
+    for(let i=0;i<rush.length;i++)if(sq(rush[i].p.x-x,rush[i].p.z-z)<RUSH*RUSH)return false
+    return true
+  }
+  // Who may come along quickly in the next moment.
+  hurry({response,landings}){
+    const {rush}=this
+    rush.length=0
+    if(response)for(const u of response.units)if(!u.stopped&&u.hp>0)rush.push(u)
+    if(landings)for(const o of landings)rush.push(o)
   }
   ticksUntil(time){
     return Math.max(1,Math.ceil((time-this.time)/this.dt-1e-6))
@@ -536,6 +555,7 @@ export class CrowdSim{
       refreshLoose(this)
     }
     this.road.update(this.arena.cars||NONE)
+    this.hurry(this.arena)
     if(this.queue.length)this.release()
     this.deploy()
     this.advance(dt,eye,reach[detail])
@@ -544,6 +564,7 @@ export class CrowdSim{
     bands.near=(near*.5)**2
     bands.middle=near**2
     bands.far=far**2
+    bands.drawn=(drawn+20)**2
     const {people,tick,time}=this,seen=(drawn+8)**2
     let frightened=0,source
     watch(this.falls,tick)
@@ -587,7 +608,7 @@ export class CrowdSim{
     }
   }
 }
-const bands={near:0,middle:0,far:0}
+const bands={near:0,middle:0,far:0,drawn:0}
 
 function openNode(nodes,p){
   let best=null,d=Infinity
