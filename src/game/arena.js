@@ -81,6 +81,8 @@ export class Arena {
     this.trafficGrid = new TrafficGrid(car=>this.activate(car),this.city)
     this.alarm = this.trafficGrid.alarm = new DriverAlarm(this)
     this.objects = [...this.city.props, ...this.cars]
+    // Trees, lamps and benches stand where they are until activate() frees them.
+    for(const o of this.city.props)o.rooted=!(o.active||o.vehicle||o.military||o.rubble)
     openStations(this)
     this.lamps = this.city.props.filter(a=>a.kind==='lamp')
     updateSignals(this.lamps,0)
@@ -285,6 +287,7 @@ export class Arena {
     this.physics.mounting?.reach(obj.p,LOOSE)
     if(obj.tiers)unstack(this,obj)
     this.physics.awaken(obj)
+    obj.rooted=false
     if(this.unpaid)obj.unpaid=true
     if(obj.kind==='lamp')for(const a of obj.parts) {
       if(a.mat===MAT.GLOW){a.mat=MAT.PLAIN;a.color=0x32353a}
@@ -509,7 +512,7 @@ export class Arena {
     this.rebuild()
     this.indoors?.step(dt)
     if (this.held) this.hold(origin,dir,dt,1/rate)
-    updateSignals(this.lamps,this.time,this.power)
+    updateSignals(this.lamps,this.time,this.power,this.physics.steps)
     this.trafficGrid.update(this.active,this.held,this.response?.units,this.ruins,this.cars,this.crowd?.hitBins,this.craters)
     const player=this.trafficGrid.player
     const playerTraffic=player&&!player.vanished?player.traffic:null
@@ -524,7 +527,7 @@ export class Arena {
     }
     for(const a of this.active){
       if(a.body.isSleeping()){
-        a.beforeV=null
+        if(a.beforeV!==null)a.beforeV=null
         continue
       }
       const v=a.body.linvel()
@@ -550,6 +553,13 @@ export class Arena {
     if(this.falling.length)this.unsettled=this.time+2
     for (const a of this.active) {
       const resting=a.body.isSleeping()
+      // Most of the rubble has lain still since the last step. Its place is
+      // known and nothing but time can still do anything to it.
+      if(resting&&a.resting){
+        if(a.driver&&a.occupied)advanceDriver(this,a)
+        if(a.kind==='section'&&!a.submerged&&this.time>a.breakAt)this.split(a)
+        continue
+      }
       if(!resting&&a.crushed&&a.beforeV&&!a.thrown&&a!==this.held){
         // Intersecting slabs can receive a large separation impulse when
         // their supporting floor vanishes. Keep the positional correction,
@@ -563,7 +573,7 @@ export class Arena {
         }
       }
       else if(!resting&&a.beforeV&&!a.thrown&&!a.military&&a!==this.held&&this.time<this.unsettled)settle(a)
-      if(!resting||!a.resting)this.physics.read(a)
+      this.physics.read(a)
       if(resting && a.vehicle)a.velocity=0
       a.resting=resting
       if(a.p.y<WATER&&a!==this.held&&!a.submerged&&!onLand(a.p.x,a.p.z)){

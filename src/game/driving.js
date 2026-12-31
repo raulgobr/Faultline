@@ -154,7 +154,10 @@ function outOfSight(player,{x,y,z},origin,d){
 function rhythm(car,d,origin,arena){
   const near=d<attentive,{trafficGrid:grid}=arena,{player}=grid
   const seldom=(near?d>beside&&!player?.traffic?.aboard:d>remote)&&outOfSight(player,car.p,origin,d)
-  if(near&&!seldom||car.active||car.serial==null||car.speed&&(car.nerve?.drill||!grid.quiet(car)))return 1
+  if(near&&!seldom||car.active||car.serial==null||car.speed&&car.nerve?.drill)return 1
+  // From afar nobody can tell whether a driver looks at the rubble ahead sixty
+  // or thirty times a second. After a collapse they make two decisions in five.
+  if(car.speed&&!grid.quiet(car))return near?1:2
   const often=near?1:stride
   return seldom&&!(car.speed&&(car.nerve||car.sway||car.lean||inTheWay(car,arena)))?often*2:often
 }
@@ -168,7 +171,10 @@ export function advanceTraffic(arena,dt,origin){
   replaceLost(arena)
   grid.around?.step(arena,origin)
   for(let i=0;i<cars.length;i++){
-    const car=cars[i],d=car.p.distanceToSquared(origin)
+    const car=cars[i]
+    // Far away it is enough to ask in every other tick whether this has changed.
+    if(car.rhythm>=stride&&!car.active&&(tick+car.serial&1)){coast(car,dt);continue}
+    const d=car.p.distanceToSquared(origin)
     if(watch&&d<attentive)watch.watch(car,player.eye)
     const ticks=rhythm(car,d,origin,arena),phase=(tick+car.serial)%ticks
     // Whoever has to look more often from now on does so right away.

@@ -34,9 +34,17 @@ export function halting(car,crossing,gap,time){
   return true
 }
 
+// The city has about a thousand lamps. A run turns to a quarter of them in each
+// step, always neighbours together, so that a block is only packed once for the
+// picture. Nobody sees that a light changes three steps late.
+export const SHARES=4
 // `power` knows which crossings have electricity, null means all of them.
-export function updateSignals(lamps,time,power=null) {
-  for(const lamp of lamps) {
+// With a `turn` only the share of the lamps whose turn it is gets looked at.
+export function updateSignals(lamps,time,power=null,turn=-1) {
+  const share=turn%SHARES,all=turn<0
+  const from=all?0:Math.floor(lamps.length*share/SHARES),to=all?lamps.length:Math.floor(lamps.length*(share+1)/SHARES)
+  for(let i=from;i<to;i++) {
+    const lamp=lamps[i]
     // A standing lamp never moves or turns, so its place in the cycle is fixed.
     if(lamp.beat===undefined){
       const axis=Math.abs(1-2*lamp.q.y*lamp.q.y)>.5 ? 1:0
