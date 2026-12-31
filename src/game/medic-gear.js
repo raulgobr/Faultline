@@ -31,6 +31,8 @@ function cloth(props,from,to,hem,floor,slope){
   },{up:true,h:.012,k:.012})
 }
 const edge=x=>.09-.55*Math.max(0,Math.abs(x)-.25)
+// The same with a real body below it, arms and all, see medic-rider.js.
+const TUCKED=[...BODY.map(([x,z,h,r])=>[x,z,h+.125,r]),...[-.3,-.15,0,.15].flatMap(z=>[-1,1].map(s=>[s*.235,z,.245,.05]))]
 
 let shapes=null
 export function gearShapes(){
@@ -44,8 +46,8 @@ export function gearShapes(){
     litterWheels:tyres(.075),
     litterPillow:block([0,.125,-.78],[.4,.07,.3],.03),
     // Turned down over the chest. Head and shoulders stay free.
-    litterBlanket:cloth(BODY.map(([x,z,h,r])=>[x,z,h+.09,r]),-.52,.94,.33,edge,1.5),
-    litterStrap:merge(...[-.2,.44].map(z=>cloth(BODY.map(([x,a,h,r])=>[x,a,h+.098,r]),z-.03,z+.03,.3,x=>edge(x)+.008,1.5))),
+    litterBlanket:cloth(TUCKED,-.52,.95,.33,edge,1.5),
+    litterStrap:merge(...[-.2,.44].map(z=>cloth(TUCKED.map(([x,a,h,r])=>[x,a,h+.008,r]),z-.03,z+.03,.3,x=>edge(x)+.008,1.5))),
     shroud:cloth([...HEAD,...BODY],-1.06,.98,.5,()=>.012,1.15),
     shroudOnLitter:cloth([...HEAD,...BODY].map(([x,z,h,r])=>[x,z,h+.09,r]),-.99,.95,.33,edge,1.5),
     medicBag:block([0,.15,0],[.24,.27,.46],.05),
@@ -77,14 +79,8 @@ function chassis(height){
 }
 let bare=null
 const deck=()=>bare??=[piece('litterFrame',STEEL,M.METAL),piece('litterPad',PAD),piece('litterPillow',LINEN)]
-// Blanket, straps, and what can be seen of the person above them.
-function lying(person){
-  const {skin=0xb08a74,hair=0x302a2b,coat=0x46584b}=person?.style??{}
-  const ball=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,M.PLAIN,undefined,'ball')
-  return [...deck(),piece('litterBlanket',BLANKET),piece('litterStrap',STRAP),
-    ball(0,.245,-.79,.165,.2,.225,skin),ball(0,.225,-.845,.185,.2,.2,hair),ball(0,.2,-.655,.12,.1,.12,skin),
-    ball(0,.2,-.53,.46,.17,.26,coat)]
-}
+let made=null
+const tucked=()=>made??=[...deck(),piece('litterBlanket',BLANKET),piece('litterStrap',STRAP)]
 const covered=()=>[...deck(),piece('shroudOnLitter',SHROUD)]
 const bagParts=()=>[piece('medicBag',BAG),piece('medicBagTrim',STRIPE),piece('medicBagGrip',STRAP)]
 let bagModel=null,shroudModel=null
@@ -104,11 +100,21 @@ export class Litter{
     this.p=vec()
     this.dir=vec(0,0,-1)
     this.height=RAISED
-    this.load=null
+    // What lies under the blanket or the sheet, and the person that it is with
+    // the joints from where they were picked up. `lifted` goes from 0 to 1.
+    this.load=this.rider=null
+    this.from=new Float64Array(48)
+    this.lifted=1
   }
   carry(load){
     this.load=load
-    this.deck.parts=!load?deck():load.shroud?covered():lying(load)
+    this.deck.parts=!load?deck():load.shroud?covered():tucked()
+  }
+  clear(){
+    if(this.rider)this.rider.carried=null
+    this.rider=null
+    this.lifted=1
+    this.carry(null)
   }
   // Raise or lower the deck, at most .8 m/s. Returns true when it is there.
   level(height,dt){

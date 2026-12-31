@@ -270,7 +270,9 @@ export class Session{
   }
 
   // The hand tools need a wall within two metres. Falling debris may have opened
-  // the shop front, so walk on until something solid is in reach.
+  // the shop front, so walk on until something solid is in reach. A passer-by
+  // is in reach too and may leap aside before the axe comes down, so a blow
+  // that met nothing counts as a failure only at the third attempt.
   async blade(slot){
     const {pilot}=this
     if(slot===6){
@@ -278,16 +280,22 @@ export class Session{
       await pilot.face(Math.PI,0,150)
     }
     await pilot.equip(slot)
-    const {tool,reach}=await pilot.until(h=>h.reach,900,'Slot '+slot+' is not a hand tool')
-    if(reach!=='In reach')await pilot.hold(['KeyW'],0,()=>
+    const {tool}=await pilot.until(h=>h.reach,900,'Slot '+slot+' is not a hand tool')
+    for(let blows=1;blows<=3;blows++){
+      const contact=await this.blow(tool)
+      if(contact)return tool+': '+contact+(blows>1?' at blow '+blows:'')
+    }
+    throw Error('The '+tool+' touched nothing')
+  }
+  async blow(tool){
+    const {pilot}=this
+    if((await pilot.hud()).reach!=='In reach')await pilot.hold(['KeyW'],0,()=>
       pilot.until(h=>h.reach==='In reach',4000,'No wall within reach of the '+tool))
     // The contact of the tool before has to fade first.
     await pilot.until(h=>!/hit$/i.test(h.prompt),4000,'The last contact stayed on screen')
-    let contact=''
-    await pilot.fire(0,async()=>{
-      contact=(await pilot.until(h=>/hit$/i.test(h.prompt),1500,'The '+tool+' touched nothing')).prompt
-    })
-    return tool+': '+contact
+    let met=null
+    await pilot.fire(0,async()=>{met=await pilot.until(h=>/hit$/i.test(h.prompt),1500,'').catch(()=>null)})
+    return met?.prompt
   }
   async ranged(slot,target){
     const {pilot}=this

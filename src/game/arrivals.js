@@ -1,24 +1,24 @@
 import {EDGE,PITCH,UP,quat,vec} from './common.js'
 import {localGrid} from './world.js'
 import {end as DECK_END,span as DECK} from './harbor.js'
-import {JOINT,LANE,approach,course,directions,distance,driving,lastStreet,streetTarget,survey} from './corridor.js'
-import {inView} from './spawn-sight.js'
+import {JOINT,LANE,approach,course,directions,driving,lastStreet,streetTarget,survey} from './corridor.js'
 import {Way} from './route-legs.js'
 import {blockShut,edgeAt,edges,entering,gates,lookAtStreets,nodes,reachedAt,resetSearch,shutBlock,spread,
   startFrom,wayInto,wayTo} from './street-graph.js'
 import {ferryOver} from './landing-craft.js'
 
 // Land vehicles come into the city where a road leads into it: over one of the
-// harbour bridges or the causeway in the north. They never appear in a street.
-// With no road left they come on a landing craft.
+// harbour bridges or the causeway in the north. They begin inside a tunnel on
+// the far shore, see outer-roads.js, and never appear in a street. With no road
+// left they come on a landing craft.
 //
 // Speed with the siren on in m/s, and the sideways grip in m/s² that sets how
 // fast each kind takes a bend.
 const CALM=13,HASTE={patrol:31,ambulance:29,engine:25,truck:25,apc:26,tank:21}
 const GRIP={patrol:6.6,ambulance:5.6,tank:5}
-// Nobody is seen coming in from nearer than this. A queue at the gate keeps
-// this distance between two vehicles.
-const WITNESS=250,QUEUE=13
+// Metres between two vehicles that wait in the tunnel, and places for them. No
+// car may be next to one.
+const QUEUE=13,PLACES=5,ALONGSIDE=8.5
 // Bends begin behind the stop lines, past the bumpers of whoever waits there.
 // To the right that leaves less room, even less into a lane.
 const RADIUS=10.6,RIGHT=9,INTO_LANE=7.6
@@ -33,16 +33,13 @@ const haste=u=>HASTE[u.kind]??24
 // Where the next vehicle starts on this road, behind any that wait there.
 function queueAt(arena,gate,u){
   const {x:fx,z:fz}=directions[gate.dir]
-  for(let back=0;back<5;back++){
+  for(let back=0;back<PLACES;back++){
     const x=gate.x-fx*back*QUEUE,z=gate.z-fz*back*QUEUE
-    const taken=arena.response?.units.some(a=>a!==u&&!a.aboard&&Math.hypot(a.p.x-x,a.p.z-z)<QUEUE-1)
-    if(!taken)return {x,z,fx,fz}
+    const close=(a,reach)=>Math.hypot(a.p.x-x,a.p.z-z)<reach
+    if(!arena.response?.units.some(a=>a!==u&&!a.aboard&&close(a,QUEUE-1))&&
+      !arena.cars.some(c=>close(c,ALONGSIDE)))return {x,z,fx,fz}
   }
   return null
-}
-function witnessed(arena,at,u){
-  const eye=arena.response?.player?.eye
-  return !!eye&&distance(eye,at)<WITNESS&&inView(arena,at,u.s.y*.6)
 }
 
 // Straight on to a point. Whoever is beside its line changes over on the way,
@@ -127,10 +124,11 @@ function setOff(arena,u,{way,tail},target){
   u.stopped=u.reversing=false
 }
 
-// Seconds until a vehicle can be at the start of a last street.
-const arrival=pace=>(p,first)=>{
+// Seconds until a vehicle can be at the start of a last street. `begun` lets
+// the last street be the first one as well.
+const arrival=(pace,begun)=>(p,first)=>{
   const edge=edgeAt(p.x,p.z,dirOf(first.x,first.z))
-  return edge<0?Infinity:entering(edge,pace)+JOINT/pace
+  return edge<0?Infinity:entering(edge,pace,begun)+JOINT/pace
 }
 const lastEdge=tail=>edgeAt(tail.start.x,tail.start.z,dirOf(tail.first.x,tail.first.z))
 
@@ -154,7 +152,7 @@ export function arrive(arena,u,target,sequence,fire=null,patient=false){
   gates.forEach((gate,i)=>{
     if(blockShut(edges[gate.edge].block))return
     const at=queueAt(arena,gate,u)
-    if(!at||patient&&witnessed(arena,at,u)){held=true;return}
+    if(!at){held=true;return}
     starts.set(gate.edge,at)
     // Spread a wave over the roads that take about the same time.
     startFrom(gate.edge,(sequence+i)%3*1.3)
@@ -178,7 +176,8 @@ export function arrive(arena,u,target,sequence,fire=null,patient=false){
 
 // A way for a unit that is in the streets already, on along its own street or
 // back after a turn in three moves. Without a target it leads out of the city.
-function wayFrom(arena,u,target,onward){
+// `stuck` says that something right in front of it is in the way.
+function wayFrom(arena,u,target,onward,stuck){
   const {x:qx,y:qy,z:qz,w:qw}=u.q,fx=-2*(qx*qz+qw*qy),fz=2*(qx*qx+qy*qy)-1
   const {x,z}=u.p,dir=dirOf(fx,fz),f=directions[dir],ahead=edgeAt(x,z,dir)
   if(ahead<0||fx*f.x+fz*f.z<.97)return null
@@ -206,24 +205,26 @@ function wayFrom(arena,u,target,onward){
   }
   const way=new Way(x,z,f.x,f.z)
   if(!list.length)return null
-  if(edges[list[0]].dir!==dir)way.turnRound(way.asideOf(nodes[to].x,nodes[to].z)<0?-1:1,ABOUT)
+  if(edges[list[0]].dir!==dir)way.turnRound(way.asideOf(nodes[to].x,nodes[to].z)<0?-1:1,ABOUT,stuck)
   return pave(way,steps(list),tail)?{way,tail}:null
 }
 
-// Blocked, cut off, or the target has moved on. The street ahead counts as
-// shut from here to the obstacle.
+// The street ahead counts as shut from here to the obstacle. False when that
+// is the street in which the vehicle stands: then it can only turn round.
+function shutAhead(u){
+  const r=u.route,here=edgeAt(u.p.x,u.p.z,dirOf(-2*u.q.y*u.q.w,2*u.q.y*u.q.y-1))
+  const p=course(r,Math.min(r.length,r.travel+r.half+9)),there=edgeAt(p.x,p.z,dirOf(p.fx,p.fz))
+  if(there<0)return false
+  shutBlock(edges[there].block)
+  return here>=0&&edges[there].block!==edges[here].block
+}
+
+// Blocked, cut off, or the target has moved on.
 export function seekAnotherWay(arena,u,target=u.route.target,stuck=true){
   const r=u.route
   target=streetTarget(target)
   lookAtStreets(arena,survey(arena).list,u)
-  const here=edgeAt(u.p.x,u.p.z,dirOf(-2*u.q.y*u.q.w,2*u.q.y*u.q.y-1))
-  let onward=true
-  if(stuck){
-    const p=course(r,Math.min(r.length,r.travel+r.half+9)),there=edgeAt(p.x,p.z,dirOf(p.fx,p.fz))
-    if(there<0||here<0||edges[there].block===edges[here].block)onward=false
-    if(there>=0)shutBlock(edges[there].block)
-  }
-  const found=wayFrom(arena,u,target,onward)
+  const found=wayFrom(arena,u,target,!stuck||shutAhead(u),stuck)
   if(!found)return false
   const {travel}=r
   setOff(arena,u,found,target)
@@ -233,17 +234,18 @@ export function seekAnotherWay(arena,u,target=u.route.target,stuck=true){
 }
 
 // Out of the city over a bridge, with the crew aboard.
-export function homeward(arena,u){
+export function homeward(arena,u,stuck=false){
   if(!arena.bridges?.length)return false
   lookAtStreets(arena,survey(arena).list,u)
-  const found=wayFrom(arena,u,null,true)
+  const found=wayFrom(arena,u,null,!stuck||shutAhead(u),stuck)
   if(!found)return false
   setOff(arena,u,found,u.p)
   return true
 }
 
 // The ramp of a landing craft is down: from there up to the street and on to
-// the target. The unit keeps its height until it is on the quay.
+// the target. The craft sets the height until all wheels are on the street.
+const ONTO_STREET=6
 export function ashore(arena,u,slip,target){
   const {x,z,dx,dz}=slip,dir=dirOf(dx,dz),pace=haste(u)
   const to=nodes.findIndex(n=>Math.abs((n.x-x)*dz-(n.z-z)*dx)<4&&(n.x-x)*dx+(n.z-z)*dz>0&&Math.hypot(n.x-x,n.z-z)<PITCH*.6)
@@ -255,13 +257,11 @@ export function ashore(arena,u,slip,target){
     if(d!==(dir+2)%4)startFrom(edge,d===dir?0:2)
   })
   spread(pace)
-  const street=lastStreet(arena,u,target,u.order??0,null,arrival(pace))
+  const street=lastStreet(arena,u,target,u.order??0,null,arrival(pace,true))
   if(!street)return false
-  const way=new Way(u.p.x,u.p.z,dx,dz),climb=way.metresTo(x,z)+u.s.z*.5,tail=trim(street)
-  if(!pave(way,[{dir,to},...steps(wayInto(lastEdge(street),pace))],tail))return false
+  const way=new Way(u.p.x,u.p.z,dx,dz),ramp=way.metresTo(x,z)+ONTO_STREET+u.s.z*.5,tail=trim(street)
+  if(!pave(way,[{dir,to},...steps(wayInto(lastEdge(street),pace,true))],tail))return false
   setOff(arena,u,{way,tail},target)
-  u.route.ramp={from:u.p.y,length:Math.max(1,climb)}
-  u.speed=0
-  u.v.set(0,0,0)
+  u.route.ramp=ramp
   return true
 }

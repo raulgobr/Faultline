@@ -30,19 +30,12 @@ const breaking=(bridge,at,reach)=>{
   return false
 }
 
-// Follow the road over a deck and up a ramp. False when the ground under one
-// of the axles is gone: then the vehicle has to fall.
+// Follow the road over a deck. False when the ground under one of the axles is
+// gone: then the vehicle has to fall.
 export function ride(arena,u,r){
-  const {x,z}=u.p,{ramp}=r
-  if(ramp){
-    const t=r.travel/ramp.length
-    if(t>=1)r.ramp=null
-    const at=u.s.y*.5+.035,k=Math.min(1,t)
-    u.p.y=ramp.from+(at-ramp.from)*k*k*(3-2*k)
-    tilt.setFromAxisAngle(X,Math.atan2((at-ramp.from)*6*k*(1-k),ramp.length))
-    u.q.multiply(tilt)
-    return true
-  }
+  const {x,z}=u.p
+  // The landing craft holds the wheels on its ramp, see landing-deck.js.
+  if(r.travel<r.ramp)return true
   if(inland(x,z,u.s.z*.5)){
     if(r.lifted){
       u.p.y=u.s.y*.5+.035
@@ -124,12 +117,18 @@ function goal(arena,u){
   const {response}=arena
   return response&&!response.hidden&&response.lastKnown||u.route.target
 }
+// The deck ahead has a gap that nobody gets around.
+const cutOff=r=>!r.bypass&&r.decks.some(d=>d.gap<Infinity&&d.gap>r.travel-r.half)
+// Whoever is boxed in for this long gives up. In front of a gap there is less
+// to wait for, once no other way was found.
+const BOXED_IN=20,NO_WAY=5
+export const givenUp=r=>r.waiting>NO_WAY&&(r.waiting>BOXED_IN||!!r.decks&&cutOff(r))
 export function reconsider(arena,u){
   const r=u.route,{time}=arena
   if(time<r.nextLook||r.out)return false
   r.nextLook=time+BEAT+(u.order??0)%5*.07
   if(arena.planned===time)return false
-  const cut=r.decks.some(d=>d.gap<Infinity&&d.gap>r.travel-r.half&&!r.bypass)
+  const cut=cutOff(r)
   const stuck=r.waiting>(r.block&&flows(r.block)?QUEUED:PATIENCE)||cut&&u.speed<.5
   const target=goal(arena,u),moved=distance(streetTarget(target),r.target)>MOVED&&r.travel<r.lead-20
   if(!stuck&&!moved)return false

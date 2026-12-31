@@ -9,9 +9,11 @@ export {rescue} from './wounded.js'
 export function resolveContact(crowd,hit,direction,power,weapon,variant){
   const {person:a,p,bodyPart}=hit
   if(!a||a.dead)return false
-  const limb=bodyPart==='arm'||bodyPart==='leg'
+  // A shell can leave a hit in the body that is survived (`spared`), one that
+  // a vest has caught (`stopped`), and legs that will not carry (`swept`).
+  const limb=bodyPart==='arm'||bodyPart==='leg'||hit.spared
   const previous=a.injury
-  bleed(crowd,a,hit,direction,power,weapon)
+  if(!hit.stopped)bleed(crowd,a,hit,direction,power,weapon)
   if(!limb||weapon==='impulse'||previous?.down){
     return crowd.kill(a,direction,power,{weapon,variant,bodyPart,point:p.clone()})
   }
@@ -23,8 +25,8 @@ export function resolveContact(crowd,hit,direction,power,weapon,variant){
   if(!previous)crowd.arena.score?.hurt?.(a)
   const side=Math.sign((p.x-a.p.x)*a.face.z-(p.z-a.p.z)*a.face.x)||(a.id%2?1:-1)
   crowd.captureReaction?.(a)
-  const grade=severity(crowd,a,down)
-  a.injury={down,bodyPart,side,duration,remaining:duration,pause,
+  const grade=severity(crowd,a,down,hit.swept)
+  a.injury={down,bodyPart:bodyPart==='leg'?bodyPart:'arm',side,duration,remaining:duration,pause,
     severity:grade,bleeding:[0,.35,.65,1][grade],dies:Infinity,treated:false}
   a.due=0
   a.recover=Math.max(a.recover,pause)

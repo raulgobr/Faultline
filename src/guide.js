@@ -1,8 +1,9 @@
 import {clamp} from './game/common.js'
 
 // What the HUD tells the player unasked: which vehicle can be entered here, that
-// a mask helps in thick dust, and what has changed for good in the city. It looks
-// around four times a second and does nothing in between.
+// a mask helps in thick dust, where the stairs of a building lead, and what has
+// changed for good in the city. It looks around four times a second and does
+// nothing in between.
 const LOOK=.25
 const THICK=.4            // share of the full cloud that takes the view away
 const STIFLED=2           // seconds in it before the mask is mentioned
@@ -40,6 +41,7 @@ export class Guide{
     this.tip=false         // time to mention the mask
     this.breath=this.told=0
     this.until=this.again=-Infinity
+    this.indoors=false
     this.stranded=!!arena&&allBridgesDown(arena)
     this.burnt=arena?burntStations(arena):0
   }
@@ -73,6 +75,10 @@ export class Guide{
     }
     const burnt=burntStations(arena),more=burnt>this.burnt
     this.burnt=burnt
-    return more?'Petrol station destroyed':''
+    if(more)return 'Petrol station destroyed'
+    // Said once, at the bottom of the first stairs.
+    if(this.indoors||arena.inside?.floor!==0)return ''
+    this.indoors=true
+    return 'The stairs lead up to the roof'
   }
 }

@@ -16,7 +16,7 @@ function complaints(gl){
 }
 // Nine people on the road in front of the camera, near and far.
 function street(options={}){
-  const gl=fakeGL(),people={...peopleBody(),pictures:[]}
+  const gl=fakeGL(),people={...peopleBody(),pictures:[],...options.people}
   const renderer=new Renderer(gl,{...images(),people:options.plain?null:people})
   const arena=smallArena({score:new Score(),cars:[]}),crowd=arena.crowd=new Crowd(arena)
   while(crowd.people.length)crowd.remove(crowd.people.length-1)
@@ -96,6 +96,17 @@ test('Without models people are drawn from parts, and nothing of the bodies runs
   assert.ok(renderer.scene.moving.shapes.get('boot').count>0)
   assert.deepEqual(complaints(gl),[])
   assert.ok(arena.crowd.rig.bodies===null)
+})
+test('A damaged file of people costs their smooth bodies, one warning and nothing else',t=>{
+  const warn=t.mock.method(console,'warn',()=>{}),{data}=peopleBody()
+  const {gl,renderer,crowd,picture}=street({people:{data:data.subarray(0,data.length>>1)}})
+  // The renderer asks again as soon as all pictures are there.
+  renderer.people.furnish({...peopleBody(),data:data.subarray(0,9),pictures:[]})
+  assert.equal(warn.mock.callCount(),1)
+  assert.equal(renderer.people.library,null)
+  assert.equal(picture().length,0)
+  assert.ok(crowd.parts.some(p=>p.shape==='boot'))
+  assert.deepEqual(complaints(gl),[])
 })
 test('Leaving a city lets go of its people',()=>{
   const {gl,renderer,picture}=street()

@@ -9,7 +9,7 @@ const wish=vec(),swirl=vec()
 export function liftPeople(crowd,p,tightening,dt){
   const grip=1-Math.exp(-7*dt)
   crowd.nearby(p,REACH,a=>{
-    if(a.indoor||a.impactBody)return
+    if(a.indoor||a.ragdoll)return
     const distance=wish.subVectors(p,a.p).length()
     if(distance>REACH||distance<.01)return
     wish.multiplyScalar(1/distance)

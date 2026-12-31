@@ -1,5 +1,6 @@
-import {PITCH} from './common.js'
+import {PITCH,vec} from './common.js'
 import {localGrid} from './world.js'
+import {pavement} from './crowd-routing.js'
 import * as roads from './dispatch.js'
 import {LANE} from './corridor.js'
 
@@ -59,4 +60,20 @@ export function goOn(arena,u){
     travel:0,cruise:CRUISE,accel:ACCEL,brake:BRAKE,cooldown:0,waiting:0}
   u.stopped=u.reversing=false
   return true
+}
+
+// Out of a vehicle that lies on its side or its roof: two places beside it
+// where there is room to stand, or null for now.
+export function exits(crowd,u){
+  const axis=vec(0,0,1).applyQuaternion(u.q).setY(0),reach=Math.max(u.s.x,u.s.y)*.5+.6,free=[]
+  if(axis.lengthSq()<.1)axis.set(1,0,0)
+  axis.normalize()
+  for(const along of [-1.9,0,1.9])for(const side of [-1,1]){
+    const p=vec(u.p.x+axis.x*along+axis.z*side*reach,0,u.p.z+axis.z*along-axis.x*side*reach)
+    p.y=pavement(p.x,p.z,crowd.arena.craters)
+    if(crowd.exitBlocked(p,.52,u))continue
+    free.push(p)
+    if(free.length===2)return free
+  }
+  return null
 }
