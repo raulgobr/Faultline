@@ -63,7 +63,7 @@ export function boards(plot,from,to,{v,side=null,color=0x8d7355}){
   },side,v)
 }
 export function hedge(plot,from,to,{v,side=null,high=1.1}){
-  run(plot,from,to,12,(u,w,long,turn)=>{
+  run(plot,from,to,15,(u,w,long,turn)=>{
     const n=Math.max(3,Math.round(long/.95)),s=long/n
     const parts=[part(0,high*.36,0,long*.96,high*.6,.5,0x3c4a2c,M.BARK)]
     for(let i=0;i<n;i++){
@@ -139,7 +139,7 @@ export function pool(plot,u,v,w=7,d=3.6){
 plot.lay([part(-w/2-.3,.3,0,1.7,.07,.44,0xe9e6dc),part(-w/2-.8,.14,0,.4,.26,.4,0x9fb2ba,M.METAL)],u,v)
 }
 // Beds of vegetables between boards.
-export function beds(plot,u,v,n=2){
+export function beds(plot,u,v,n=1){
   for(let i=0;i<n;i++){
     const parts=[part(0,.13,0,1.2,.26,3.2,DECK,M.WOOD),part(0,.25,0,1.06,.05,3.06,SOIL,M.BARK)]
     for(let k=0;k<5;k++)parts.push(part(0,.42,(k-2)*.6,.9,.36,.62,LEAVES[(k+i)%4],M.TREE,rot(-1.3,k,0),'leaf',.7+k*.3))

@@ -1,6 +1,6 @@
 import {MAT as M,ID,part,rot,vec} from '../common.js'
 import {ARCH,archAt} from './airport-mesh.js'
-import {AMBER,BLACK,CHALK,FLOOR,GALV,SAFETY,SIDES,SILVER,STEEL,STONE,TEAL,WHITE,YELLOW,
+import {AMBER,BLACK,CHALK,FLOOR,GALV,NAVY,SAFETY,SIDES,SILVER,STEEL,STONE,TEAL,WHITE,YELLOW,
   hull,lamp,member,piece,quarter,rod,trim,tyre} from './airport-parts.js'
 
 // The passenger building: a glass hall under five vaults, between two wings of
@@ -76,7 +76,8 @@ function gallery(i){
 // Letters that stand free on the edge of the roof.
 function name(kit){
   const y=12.7,z=-18.3,wide=22
-  return member('title',1.1,60,[trim(kit.sign('BREAKWATER FIELD',0,y+1.12,z-.12,wide-1,2.1,CHALK,rot(0,Math.PI))),
+  return member('title',1.6,60,[trim(kit.sign('BREAKWATER FIELD',0,y+1.2,z-.13,wide-1.6,1.7,CHALK,rot(0,Math.PI))),
+    part(0,y+1.18,z,wide,2.3,.16,NAVY,M.PLAIN),
     part(0,y,z,wide,.2,.24,FRAME,M.METAL),part(0,y+2.28,z,wide,.1,.12,FRAME,M.METAL),
     ...[-10.8,-6.24,0,6.24,10.8].flatMap(x=>{
       const foot=crownOf(((x/W+.5)%1+1)%1-.5)+.6
@@ -107,6 +108,8 @@ export function wings(kit){
     const b=kit.tower(HALL.x+s*half,HALL.z+2.35,{nx:6,nz:5,levels:2,style:0,
       site:{kind:'office',name:s<0?'ARRIVALS':'DEPARTURES',color:TEAL,tint:0x86a9b0}})
     b.landmark=true
+    // Only the coping stays: the plant in the middle would stick out of the vaults.
+    b.crown=b.crown.filter(a=>Math.abs(a.p.x-b.x)>b.w*.47||Math.abs(a.p.z-b.z)>b.d*.47)
     const wide=b.w/3
     for(let i=0;i<3;i++){
       const x=b.x+(i-1)*wide

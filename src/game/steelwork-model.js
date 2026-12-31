@@ -1,5 +1,4 @@
 import {ID,MAT,TAU,clamp,part,quat,rot,vec} from './common.js'
-import {DESTRUCTION} from './score.js'
 
 // A structure as the game knows it: the definition of its builder, turned into
 // members with a place in the world, a weight, and links to what carries them.
@@ -72,7 +71,7 @@ export function makeMember(structure,def){
   const m={kind:'structure',structure,id:def.id,parts:def.parts,shapes:hulls,box,c:box.p,s:box.s,mass,hp,maxHp:hp,
     names:def.on??[],on:[],holds:[],needs:def.needs??1,fuel:def.fuel??0,burst:def.burst??null,joint:def.joint??1,spin:def.spin??null,
     // Concrete and brick break in pieces, steel stays in one.
-    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??0,standing:true,footed:true,wreck:null,marks:null,
+    brittle:def.brittle??weigh(def.parts.filter(masonry))>drawn*.5,hollow:def.hollow??0,standing:true,footed:true,cuts:0,wreck:null,marks:null,
     p:vec(),q:quat(),collider:null,colliders:null,body:null}
   m.hulls=hulls
   place(structure,m)
@@ -85,9 +84,13 @@ function place(structure,m){
   m.hulls=m.shapes.map(h=>({p:h.p.clone().sub(m.c),s:h.s,q:h.q,round:h.round}))
 }
 
+// The row of the statistics that a category counts in.
+const ROWS=new Map([['tank','tankfarm'],...['crane','tankfarm','train','aircraft','boss'].map(a=>[a,a])])
+export const rowOf=category=>ROWS.get(category)??'structure'
+
 export function buildStructure(def){
-  const category=Object.hasOwn(DESTRUCTION,def.category)?def.category:'structure'
-  const s={kind:category,category,name:def.name??'',area:def.area,def,p:vec(def.x??0,def.y??0,def.z??0),q:rot(0,def.yaw??0),
+  const category=def.category??'structure'
+  const s={kind:rowOf(category),category,name:def.name??'',area:def.area,def,p:vec(def.x??0,def.y??0,def.z??0),q:rot(0,def.yaw??0),
     members:[],ids:new Map(),down:false,mass:0,share:1,radius:0,height:0,revision:0,spins:false}
   for(const a of def.members){
     const m=makeMember(s,a)

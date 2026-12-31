@@ -34,6 +34,7 @@ export class Fire{
     this.age=this.idle=0
     this.saved=0                        // bays that the hoses have put out
     this.dry=false                      // there is no water nearby
+    this.doomed=false                   // it will not stand much longer
     this.unpaid=unpaid
     this.chain=chain
     // Old houses have timber floors. They burn through in half the time.

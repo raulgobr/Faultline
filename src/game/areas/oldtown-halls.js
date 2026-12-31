@@ -21,7 +21,7 @@ function blade(kit,out,f,levels){
   for(const s of [-1,1]){
     for(const z of [.48,2.22])out.push(trimming(part(s*.225,2,z,.04,4,.09,warm,M.GLOW)))
     if(f===levels-1)out.push(kit.sign('PALACE',s*.23,2,1.35,3.3,.86,0xffefcf,rot(0,s*quarter).multiply(rot(0,0,quarter))))
-    else out.push(trimming(part(s*.23,2,1.35,1.1,.02,1.1,0xd2a13c,M.GLOW,rot(0,0,quarter),'drum')))
+    else out.push(trimming(part(s*.17,2,1.35,1.1,.14,1.1,0xd2a13c,M.GLOW,rot(0,0,quarter),'drum')))
   }
 }
 export function dressTheatre(kit,b,party=[]){
@@ -52,7 +52,7 @@ export function dressTheatre(kit,b,party=[]){
 const pitch=.27
 export function dressCourthouse(kit,b){
   const color=0xd9cfba,trim=0xe9e1cf
-  for(const {f,side,i,across,mount} of bare(b,{name:'COURTHOUSE',use:'civic',color,trim,fronts:[0,2]})){
+  for(const {f,side,i,across,mount} of bare(b,{name:'COURTHOUSE',use:'civic',color,trim,fronts:[0,2],brick:false})){
     const out=[],house={color,trim,door:0x5a3a24},front=side===2,k=i-across/2+.5,porch=front&&Math.abs(k)<2
     if(f)windows(out,house,f,i)
     else out.push(trimming(part(0,.45,.26,5.2,.9,.2,stone,M.CONCRETE)))

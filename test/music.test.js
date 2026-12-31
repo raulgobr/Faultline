@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {vec} from '../src/game/common.js'
 import {AudioFX} from '../src/game/audio.js'
 import {Tape} from '../src/game/audio-music.js'
-import {BAR,BEAT} from '../src/game/audio-music-theme.js'
+import {BAR,BEAT,RATE} from '../src/game/audio-music-theme.js'
 import {defaults,restore} from '../src/game/settings.js'
 import {FakeAudioContext,installAudio} from './helpers/fake-audio.js'
 import {dt,stage} from './helpers/sound-stage.js'
@@ -11,13 +11,14 @@ import {dt,stage} from './helpers/sound-stage.js'
 // The mixer on a stand-in device with a band that plays nothing but silence.
 // It answers `slack` frames after an order, and says what it was told.
 function concert(t,{slack=6,settings={},band}={}){
-  const {ctx,restore:back}=installAudio(new FakeAudioContext()),orders=[],mail=[],workers=[]
+  const {ctx,restore:back}=installAudio(new FakeAudioContext()),orders=[],mail=[],workers=[],returned=[]
   const hire=()=>{
     const worker={ended:false,terminate(){this.ended=true},postMessage(m){
-      if(m.rate)return
+      if(m.sheets)returned.push(m.sheets)
+      if(m.ticket===undefined)return
       orders.push(m)
-      const data=[0,1].map(()=>new Float32Array(2*BAR*48000))
-      mail.push({left:slack,worker,data:{ticket:m.ticket,cue:!!m.cue,seconds:m.cue?2*BAR:BAR,data}})
+      const data=[0,1].map(()=>new Float32Array(2*BAR*RATE))
+      mail.push({left:slack,worker,data:{ticket:m.ticket,cue:!!m.cue,seconds:m.cue?2*BAR:BAR,length:1.5*BAR*RATE,data}})
     }}
     workers.push(worker)
     return worker
@@ -43,7 +44,7 @@ function concert(t,{slack=6,settings={},band}={}){
     }
   }
   const moods=()=>orders.filter(o=>o.mood).map(o=>o.mood),cues=()=>orders.filter(o=>o.cue).map(o=>o.cue)
-  return {ctx,audio,music:audio.music,arena,player,response,eye,run,orders,moods,cues,workers,starts,bars:()=>starts.filter(a=>!a.cue)}
+  return {ctx,audio,music:audio.music,arena,player,response,eye,run,orders,moods,cues,workers,returned,starts,bars:()=>starts.filter(a=>!a.cue)}
 }
 const near=(a,b,by=1e-6)=>assert.ok(Math.abs(a-b)<by,a+' is not '+b)
 
@@ -60,8 +61,9 @@ test('one bar follows the other on the beat, ordered a second before it begins',
   const bars=s.bars()
   assert.ok(bars.length>=6&&s.workers.length===1)
   for(let i=1;i<bars.length;i++)near(bars[i].at-bars[i-1].at,BAR)
-  // Two bars overlap, and what has rung out is let go.
-  assert.ok(s.music.takes.size<=3)
+  // Two bars overlap, and what has rung out is let go. The band gets its sheets
+  // back, so nobody has to clear up after it.
+  assert.ok(s.music.takes.size<=3&&s.returned.length===bars.length&&bars[0].buffer.length===1.5*BAR*RATE)
   assert.ok([...s.music.takes].every(a=>a.node.buffer===a.buffer))
 })
 test('a late bar holds the music up but never doubles or drops a beat',t=>{

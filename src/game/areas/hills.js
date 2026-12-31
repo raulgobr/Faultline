@@ -1,9 +1,9 @@
-import {vec,part,ID,TAU,MAT as M} from '../common.js'
+import {vec,rot,ID,TAU,MAT as M} from '../common.js'
 import {Plot,homestead,PAVEMENT,FLOOR,hedge,boards,pool,trampoline,swings,grill,lounger,dining,hoop,gnome,beds,roundPool} from './hills-plots.js'
 import {villa,school} from './hills-villas.js'
 import {church,shops,diner,bleachers} from './hills-centre.js'
 import {mast,waterTower,barn,silo,wires,pavilion} from './hills-works.js'
-import {surface,seat,churchyard,playground,court,field,tent,fireplace,caravan,crops,bale,townSign} from './hills-grounds.js'
+import {surface,seat,churchyard,playground,court,field,running,tent,fireplace,caravan,crops,bale,townSign} from './hills-grounds.js'
 
 // Fernhill, the suburb behind Northbank. The dam comes in from the south at
 // x=56 and Hill Road runs through the middle to the tunnel in the north. To its
@@ -14,7 +14,7 @@ const asphalt=0x5f6167,SEAT=[0x2f6f8f,0xb8503a,0x6b7f3a]
 
 // What people have behind and beside their houses, in turn.
 const yards=[
-  p=>{trampoline(p.plot,p.free,p.back);dining(p.plot,p.free+p.toHouse*5,p.back-1,0xb8503a)},
+  p=>{trampoline(p.plot,p.free,p.back)},
   p=>{swings(p.plot,p.free,p.back,0)},
   p=>{beds(p.plot,p.free,p.back-1);gnome(p.plot,p.free+p.toHouse*3.6,p.plot.walk+1.4)},
   p=>{dining(p.plot,p.free,p.back,0x2f6f8f);if(p.house.hand>0)grill(p.plot,p.free+p.toHouse*3,p.back)},
@@ -75,7 +75,7 @@ function brick(kit,x,z,face,wide,color){
 // The fence between two rows of gardens, with a gap here and there.
 function back(kit,x0,x1,z){
   const plot=new Plot(kit,(x0+x1)/2,z,0,x1-x0,1,0),n=Math.round((x1-x0)/19)
-  for(let i=0;i<n;i++)if(i%2)boards(plot,-(x1-x0)/2+i*19+1,-(x1-x0)/2+i*19+17,{v:0,color:[0x8d7355,0x7b6a55,0x9a8468][i%3]})
+  for(let i=0;i<n;i++)if(i%3===1)boards(plot,-(x1-x0)/2+i*19+1,-(x1-x0)/2+i*19+17,{v:0,color:[0x8d7355,0x7b6a55,0x9a8468][i%3]})
 }
 function eastRows(kit){
   const near=97/3,far=209/6
@@ -123,14 +123,27 @@ function close(kit){
   for(const [face,at,z,s] of plan)home(kit,at,z,face,22.5,33,s,{walk:1.9,back:6.6,fence:null})
   home(kit,x,end-r+.4,0,30,24,style('moss'),{walk:.6,back:5.4,fence:null,tree:false})
 }
+// Tall trees along the pavements, a little off the straight line.
+function avenue(kit,x0,x1,z,gap,skip=()=>false){
+  for(let x=x0,n=0;x<=x1;x+=gap,n++)if(!skip(x))kit.tree(x+kit.rng()*3-1.5,z+kit.rng()-.5,1.1+.4*kit.rng(),['plane','oak','linden','plane'][n%4])
+}
 function farm(kit){
   kit.structure({...barn(),x:-128,y:FLOOR,z:-1068,yaw:TAU/4})
   kit.structure({...silo(),x:-128,y:FLOOR,z:-1083,yaw:0})
   crops(kit,-160,-1086,34,40,0x7f8f3c)
   crops(kit,-160,-1040,34,32,0x4f7038,1.3)
+  // A pond in the pasture, with stones around it.
+  kit.box(-82,.25,-1093,19,.05,13,0x7a8a4a,M.GRASS,ID,'drum')
+  kit.box(-82,.272,-1093,16,.03,10,0x3f6f73,M.GLASS,ID,'drum')
+  for(let i=0;i<11;i++){
+    const a=i*.571,r=1+.1*Math.sin(i*2.3)
+    kit.box(-82+Math.sin(a)*8.4*r,.3,-1093+Math.cos(a)*5.5*r,.9,.5,.7,[0x8c8a84,0x77766f][i%2],M.WALL,rot(0,i),'rock')
+  }
+  avenue(kit,-262,-172,-1027,30,x=>x>-190)
+  avenue(kit,-70,-44,-1106,13)
   surface(kit,-122,-1050,5,60,0x9a8a6d,M.BARK,.258)
   surface(kit,-112,-1068,16,16,0x9a8a6d,M.BARK,.259)
-  for(const [x,z,q] of [[-106,-1086,.3],[-103,-1083,1.2],[-107,-1082,2.1],[-118,-1052,.8],[-101,-1040,.4],[-88,-1046,1.7],[-94,-1034,2.6]])bale(kit,x,z,q)
+  for(const [x,z,q] of [[-106,-1086,.3],[-107,-1082,2.1],[-118,-1052,.8],[-101,-1040,.4],[-88,-1046,1.7],[-94,-1034,2.6]])bale(kit,x,z,q)
   const plot=new Plot(kit,-96,-1064,0,1,1,0)
   boards(plot,-10,26,{v:0,color:0xe2ddd0})
   boards(plot,-10,26,{v:-42,color:0xe2ddd0})
@@ -148,13 +161,31 @@ function centre(kit){
   school(kit,176,-926)
   court(kit,160,-962)
   court(kit,182,-962)
-  field(kit,318,-957,112,62)
-  kit.structure({...bleachers(),x:318,y:FLOOR,z:-919,yaw:TAU/2})
+  field(kit,314,-957,84,46)
+  running(kit,314,-957,124,64)
+  surface(kit,176,-909.5,34,5,0xc7bfae,M.CONCRETE,.262)
+  surface(kit,206,-945,2.4,40,0xbba88a,M.CONCRETE,.262)
+  avenue(kit,140,250,-993,27)
+  avenue(kit,136,246,-906,55)
+  kit.structure({...bleachers(),x:314,y:FLOOR,z:-919,yaw:TAU/2})
 }
 function carPark(kit,x,z,w,d){
   surface(kit,x,z,w,d,asphalt,M.ROAD,.258,.04)
   for(const s of [-1,1])for(let i=0;i<=13;i++)kit.box(x+s*(w/2-3),.262,z-d/2+3.5+i*3,5.4,.014,.11,0xd8d5cd,M.MARK)
   for(const s of [-1,1])kit.box(x+s*(w/2+.1),.3,z,.2,.14,d,0xbeb9b1,M.CONCRETE)
+  // A planted strip between the two rows, and a hedge toward Hill Road.
+  surface(kit,x,z,2.4,d-9,0x6f8248,M.GRASS,.3,.08)
+  for(const k of [-1,0,1])kit.tree(x,z+k*13.5,.95+.2*kit.rng(),'pear')
+  const edge=new Plot(kit,x-w/2-1.6,z,1,d,1,0)
+  hedge(edge,-d/2+1,-6,{v:0,high:.8})
+  hedge(edge,6,d/2-1,{v:0,high:.8})
+  // Customers. The first row stands with the nose to the shops.
+  const kinds=['car','suv','hatch','car','van','cab'],customers=[]
+  for(let i=0;i<13;i++)for(const s of [-1,1]){
+    if((i*7+(s>0?3:0))%11>(s>0?6:3))continue
+    customers.push({p:vec(x+s*(w/2-3),.25,z-d/2+5+i*3),turn:s*(i%5===2?-1:1)*TAU/4,kind:kinds[(i+(s>0?0:4))%6]})
+  }
+  ;(kit.city.yards??=[]).push({customers})
 }
 function park(kit){
   playground(kit,-26,-980)
@@ -168,7 +199,7 @@ function park(kit){
 function heights(kit){
   const tank=waterTower(kit)
   kit.structure({...tank,x:88,y:FLOOR,z:-1093,yaw:0})
-  kit.structure({...mast(),x:-222,y:FLOOR,z:-1062,yaw:0})
+  kit.structure({...mast(),x:-222,y:FLOOR,z:-1058,yaw:0})
   // The camp lies among the trees beside the water tower.
   for(const [x,z,q,c] of [[118,-1086,.5,0xc8702f],[126,-1096,1.7,0x4f7a5b],[138,-1084,-.6,0x3f6a94],[146,-1098,2.4,0xb9a24a]])tent(kit,x,z,q,c)
   fireplace(kit,131,-1089)
@@ -199,6 +230,5 @@ export function hills(kit){
   shore(kit)
   lines(kit)
   for(const [name,x,z,kind] of [['Fernhill church',31,-908,'crowd'],['Fernhill shops',100,-960,'crowd'],['Fernhill school',176,-912,'crowd'],['Playground',-26,-967,'crowd'],
-    ['Water tower',88,-1093,'landmark'],['Television mast',-222,-1062,'landmark'],['Farm',-128,-1062,'place'],['Diner',84,-909,'place']])kit.place(name,x,z,kind)
+    ['Water tower',88,-1093,'landmark'],['Television mast',-222,-1058,'landmark'],['Farm',-128,-1062,'place'],['Diner',84,-909,'place']])kit.place(name,x,z,kind)
 }
-export {vec,part}
