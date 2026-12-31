@@ -349,7 +349,8 @@ export function ram(arena,u,ground,throttle,turning,dt,state){
   }
   const {response}=arena
   if(response){
-    for(const o of response.units)if(o!==u&&o.body&&!o.rotor&&o.kind!=='fighter'&&inLane(o,u,reach+LOOK+step,half))meetUnit(arena,u,o,pace,pressing)
+    // What stands on a landing craft belongs to it, see landing-deck.js.
+    for(const o of response.units)if(o!==u&&o.body&&!o.rotor&&o.kind!=='fighter'&&!o.aboard&&inLane(o,u,reach+LOOK+step,half))meetUnit(arena,u,o,pace,pressing)
     for(const o of response.parked)if(o!==u&&o.body&&!o.rotor&&inLane(o,u,reach+LOOK+step,half))meetUnit(arena,u,o,pace,pressing)
     for(const {u:o} of response.wrecks)if(o!==u&&o.body&&inLane(o,u,reach+LOOK+step,half))meetCar(arena,u,o,pace,step,pressing)
   }
