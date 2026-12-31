@@ -17,6 +17,7 @@ import {Environment,CityLight,Occlusion,Reflections,Volume,Dust,Particles,Post} 
 import {BlazeMap} from './blaze-map.js'
 import {SceneBatches} from '../game/render-scene.js'
 import {CraterMesh} from '../game/crater-mesh.js'
+import {PAGES} from '../game/crater-map.js'
 import {buildModels} from '../game/geometry.js'
 import {lighting} from '../game/looks.js'
 
@@ -31,11 +32,12 @@ export class DataMap{
     this.texture=ctx.gl.createTexture()
     this.write(1,1,new Uint8Array(4))
   }
-  write(width,height,data){
+  // Once it has its size, the first `rows` are enough if no others have changed.
+  write(width,height,data,rows=height){
     const gl=this.ctx.gl,mode=this.smooth?gl.LINEAR:gl.NEAREST
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D,this.texture)
-    if(this.width===width&&this.height===height&&data)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,data)
+    if(this.width===width&&this.height===height&&data)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,rows,gl.RGBA,gl.UNSIGNED_BYTE,data)
     else{
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,data)
       for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,mode],[gl.TEXTURE_MAG_FILTER,mode],
@@ -184,7 +186,8 @@ export class Renderer{
     // Craters first: they may call for a shadow pass, and the scene collects
     // fresh casters only when one is due.
     if(this.terrain.update(arena.craters)){
-      this.cutMap.write(512,1024,this.terrain.mask)
+      const {data,rows}=this.terrain.map
+      this.cutMap.write(PAGES.size,PAGES.size,data,rows)
       this.shadows.invalidate()
     }
     this.terrain.nearby(view.eye,view.quality)
@@ -229,7 +232,7 @@ export class Renderer{
     this.geometry.openStoreys=this.indoor.open
     ctx.mark('geometry')
     this.geometry.renderRooms(frame,scene.rooms)
-    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples},weapon,this.historyMap.texture,this.cutMap.texture)
+    this.geometry.render(frame,scene,this.terrain,{opaque:fx.opaque??none,ripples:fx.ripples,soaked:fx.soaked},weapon,this.historyMap.texture,this.cutMap.texture)
     this.people.render(frame,this.historyMap.texture)
     this.particles.geometry?.(frame,fx)
     this.rain.geometry(frame,this.cityLight)

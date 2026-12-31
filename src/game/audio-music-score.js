@@ -34,7 +34,7 @@ const hush={low:.3,snare:0,toms:0,metal:.25,bass:.4,brass:0,ticks:.6}
 // By night there is more air between fewer players.
 const dark={drone:.75,pads:.5,toms:.7,metal:.6,strings:.85,bells:1.15,ticks:1.05,choir:.8}
 // Evens out what the players add up to at each star.
-export const trims=[.69,.81,.91,.89,.81,.82,.75,.86]
+const trims=[.69,.81,.91,.89,.81,.82,.75,.86]
 const mix=(a,b,x)=>a+(b-a)*x
 // The same chord, some semitones higher.
 const shifted=({root,tones},by)=>({root:(root+by+12)%12,tones:tones.map(n=>(n+by+12)%12)})

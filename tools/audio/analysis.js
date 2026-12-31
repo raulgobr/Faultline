@@ -70,10 +70,17 @@ export function centroid(s,from=0,to=Infinity){
   return total?Math.round(weighted/total*s.rate/s.size):0
 }
 
-// ITU-R BS.1770 momentary loudness. K-weighting coefficients for 48 kHz.
-function weighted(x){
-  const stages=[[1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585],
-    [1,-2,1,-1.99004745483398,.99007225036621]]
+// ITU-R BS.1770 momentary loudness. The standard only lists its K-weighting for
+// 48 kHz, these are the same two filters for any rate.
+function kWeighting(rate){
+  const shelf=Math.tan(Math.PI*1681.974450955533/rate),high=10**(3.999843853973347/20),band=high**.4996667741545416
+  const q=shelf/.7071752369554196,a=1+q+shelf*shelf
+  const pass=Math.tan(Math.PI*38.13547087602444/rate),p=pass/.5003270373238773,c=1+p+pass*pass
+  return [[(high+band*q+shelf*shelf)/a,2*(shelf*shelf-high)/a,(high-band*q+shelf*shelf)/a,2*(shelf*shelf-1)/a,(1-q+shelf*shelf)/a],
+    [1,-2,1,2*(pass*pass-1)/c,(1-p+pass*pass)/c]]
+}
+function weighted(x,rate){
+  const stages=kWeighting(rate)
   let input=x
   for(const [b0,b1,b2,a1,a2] of stages){
     const y=new Float64Array(x.length)
@@ -88,7 +95,7 @@ function weighted(x){
   return input
 }
 export function loudness(left,right,rate){
-  const a=weighted(left),b=weighted(right),block=Math.round(rate*.4),hop=Math.round(rate*.1)
+  const a=weighted(left,rate),b=weighted(right,rate),block=Math.round(rate*.4),hop=Math.round(rate*.1)
   let top=-Infinity
   const curve=[]
   for(let at=0;at+block<=a.length;at+=hop){
@@ -103,7 +110,7 @@ export function loudness(left,right,rate){
 
 // Questions about a stretch of time, for scenes that check themselves.
 export function questions(left,right,rate,report){
-  const a=weighted(left),b=weighted(right)
+  const a=weighted(left,rate),b=weighted(right,rate)
   const spectrum=(from,to,size)=>{
     const sum=new Float64Array(size/2),first=Math.max(0,Math.round(from*rate)),count=Math.min(size,Math.round((to-from)*rate))
     for(const channel of [left,right]){

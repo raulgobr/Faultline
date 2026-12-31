@@ -41,9 +41,10 @@ export class Room{
     }
     return x
   }
-  // Adds the reply to `send` to the two channels of `out`, and uses up `send`.
-  reply(send,out){
-    const length=out[0].length>>1,feeds=send.map((x,side)=>this.diffuse(x,side,length)),{lines,keep,back,sum,block}=this
+  // Adds the reply to `n` samples of `send` to the two channels of `out`, and
+  // uses up `send`.
+  reply(send,out,n){
+    const length=n>>1,feeds=send.map((x,side)=>this.diffuse(x,side,length)),{lines,keep,back,sum,block}=this
     const k=pole(DAMP,this.rate),at=lines.map(()=>0),dull=lines.map(()=>0),ears=[0,1].map(()=>new Float32Array(length+1))
     for(const line of lines)line.fill(0)
     for(let from=0;from<length;from+=block){

@@ -82,12 +82,12 @@ const hunters=[['tank',0,-1.6,-60],['truck',7,-5,-70],['patrol',-7,-6,-62],['apc
 // Places that the systems have marked: in front, beside each other, behind and far away.
 const places=[['Hotel Ferry House',-9,6,-70,'bad'],['Union Hospital',6,8,-75,'good'],['Truck 1',2,-3,-55,'warn'],['1',-14,0,-30,'info'],['2',-12.5,0,-30,'info'],
   ['Landing zone',500,0,-20,'info'],['Freighter',-60,-50,900,'bad'],['Train',-900,30,300,'warn']].map(([text,x,y,z,tone])=>({p:vec(x,60+y,z),delta:vec(),text,tone}))
-function hunt(state,on,marks){
+function hunt(state,on,marks,enemies=true){
   labels.length=0
   targets.clear()
   targets.measureAt=0
   document.getElementById('targets').hidden=!on
-  if(on)targets.draw({time:10,detail:1,response:{level:5,units:hunters},crowd:{armed:[]},physics:{ray:()=>null}},state.view,{cleanView:false},[...marks])
+  if(on)targets.draw({time:10,detail:1,response:{level:5,units:hunters},crowd:{armed:[]},physics:{ray:()=>null}},state.view,{cleanView:false},[...marks],enemies)
 }
 function closeMap(){
   document.body.classList.remove('mapping')
@@ -137,7 +137,7 @@ let arena,chart
 async function city(){
   if(arena)return
   await Physics.ready()
-  arena=new Arena('free',nothing,true)
+  arena=new Arena('free',nothing,true,{areas:true})
   arena.fx={fires:[{p:vec(-84,20,28)},{p:vec(140,12,-84)}]}
   const eye=vec(3,66,96)
   arena.response={level:5,missiles:[],units:[['patrol',-56,60],['tank',56,30],['truck',112,-30],['helicopter',20,-90],['engine',-84,56],
@@ -165,17 +165,33 @@ async function map(name){
     bridges[1].deck[9].cells[2].alive=false
   }
   if(name==='map-down')for(const b of bridges)breakBridge(b,6,9)
+  trouble(name==='map-trouble')
+  const from=performance.now()
   chart.show(arena,chart.player)
-  const region={'map-central':'central','map-north':'north','map-bridge':'bridge'+bridges[0].k}[name]
-  if(region)chart.frame(region)
+  opened.push(Math.round((performance.now()-from)*10)/10)
+  const region=name==='map-bridge'?'bridge'+bridges[0].k:name.slice(4)
+  if(document.querySelector(`[data-map-region="${region}"],[data-map-bridge="${region.slice(6)}"]`))chart.frame(region)
   chart.draw(arena,chart.player,true)
+}
+// Milliseconds that the map took to open, each time.
+const opened=[]
+// Everything at once that systems can put on the map.
+const goal=vec(-672,0,-300)
+function trouble(on){
+  const cells=new Uint8Array(4096).fill(1)
+  for(let i=-3;i<2;i++)for(let j=0;j<4;j++)cells[(i+32)*64+j+32]=0
+  Object.assign(arena,!on?{power:null,flood:null,boss:null,disasters:null,train:null,systems:null}:{
+    power:{cells,revision:1},flood:{active:true,depthAt:(x,z)=>x>462?Math.max(0,(z+80)/90):0},
+    boss:{name:'Goliath',p:vec(112,0,-600),hp:700,maxHp:900,state:'walk'},disasters:{active:{kind:'tornado',left:40,p:vec(-60,0,660)}},
+    train:{trains:[{cars:[0,1,2,3].map(i=>({p:vec(-28,9,150-i*17)}))}],stations:[]},
+    systems:[{marks(add){add(goal,'Magazines','warn');add(vec(300,0,504),'Convoy','bad')}}]})
 }
 async function menu(name){
   closeMap()
   ui.show(name==='pause'||name==='end'?name:'menu',score)
   board.show(name==='pause'?'pause':'menu')
   ui.progress(1)
-  if(name==='controls')document.querySelector('[data-command="controls"]').click()
+  if(name==='controls'||name==='settings')document.querySelector('[data-command="'+name+'"]').click()
 }
 // The console over the pause screen, or over the title page with `-title` at the
 // end. The state "console" shows the sample of all classes instead of the missions.
@@ -190,19 +206,61 @@ async function pagesOf(name){
   ui.openPage(name.match(/missions|upgrades|sandbox/)?.[0]??'missions',{career,ui,menu:true,close:nothing,play:nothing,
     arena:title?null:arena,player:title?null:chart.player})
 }
-async function radar(){
+async function radar(name){
   await city()
   hud('plain')
   chart.visible=false
   const player=Object.assign(new Player(),{eye:vec(40,2,84)})
   arena.petrol[0].p.set(28,0,56)
-  chart.draw(arena,player,true)
+  trouble(name==='radar-far')
+  // Over the harbor to the west at the speed of a jet.
+  if(name==='radar-far')player.eye.set(-430,60,20),player.velocity.set(-60,0,0)
+  for(let i=0;i<60;i++)chart.draw(arena,player,true)
+}
+// Milliseconds: one picture of the radar and of the open map, and a building
+// that loses a storey while the map is open.
+async function mapCost(){
+  await city()
+  const player=Object.assign(new Player(),{eye:vec(40,2,84)}),out={}
+  const run=(n,step)=>{
+    const from=performance.now()
+    for(let i=0;i<n;i++)step(i)
+    // Reads a pixel back, or the browser would only have written a list.
+    chart.mini.getImageData(0,0,1,1);chart.full.getImageData(0,0,1,1)
+    return Math.round((performance.now()-from)/n*100)/100
+  }
+  trouble(false)
+  chart.releaseRun()
+  out.firstRadar=run(1,()=>chart.draw(arena,player,true))
+  out.warm=run(300,()=>chart.draw(arena,player,true))
+  out.radar=run(300,()=>chart.draw(arena,player,true))
+  out.radarWalking=run(300,i=>{player.eye.x=40-i*.6;chart.draw(arena,player,true)})
+  out.opening=run(1,()=>chart.show(arena,player))
+  out.overview=run(60,()=>chart.draw(arena,player,true))
+  out.district=run(1,()=>{chart.frame('oldtown');chart.draw(arena,player,true)})
+  out.districtNext=run(60,()=>chart.draw(arena,player,true))
+  out.hills=run(1,()=>{chart.frame('hills');chart.draw(arena,player,true)})
+  chart.frame('central');chart.draw(arena,player,true)
+  out.zoom=run(30,i=>{chart.closer(i%2?1.1:.9);chart.draw(arena,player,true)})
+  const {towers}=arena.city
+  out.damage=run(10,i=>{
+    towers[i].rows.pop();arena.revision++
+    if(chart.watch)chart.watch.due=0
+    chart.nextBase=0
+    chart.draw(arena,player,true)
+  })
+  chart.releaseRun()
+  out.coldOpening=run(1,()=>chart.show(arena,player))
+  chart.hide()
+  return out
 }
 
 const panels={
   hud:[...texts,'reticle'],
   menu:['menu','footer','utilities','news']
 }
+// Panels whose words have to stay on their plate.
+const plates=new Set(['craft','banner','place','response'])
 // Pairs of panels that cover each other, and what reaches over the edge.
 function problems(kind){
   const found=[],list=[]
@@ -215,7 +273,7 @@ function problems(kind){
     if(!node||!node.offsetParent&&getComputedStyle(node).position!=='fixed')continue
     if(getComputedStyle(node).visibility==='hidden')continue
     for(const b of boxes(node))if(b.width>1&&b.height>1)list.push({id,b})
-    if(node.scrollWidth>node.clientWidth+1)found.push(id+' is too narrow for its words')
+    if(plates.has(id)&&node.scrollWidth>node.clientWidth+1)found.push(id+' is too narrow for its words')
   }
   for(const button of document.querySelectorAll('#touch button')){
     const b=button.getBoundingClientRect()
@@ -237,34 +295,52 @@ function problems(kind){
   return found
 }
 // Microseconds that one update of the HUD takes on foot, with the marker of the
-// meteor moving, and in a vehicle whose speed and gun change all the time.
+// meteor moving, in a vehicle whose speed and gun change all the time, in a jet,
+// and with five systems that have a card. `enemies` is a picture with the labels of
+// six of them, `marks` one with eight marks.
 function cost(){
+  // Once for nothing, so that the first one does not pay for the compiler.
   const n=4000,state={...fresh(),response:{level:0,label:'',hp:100,lastHurt:-99,pending:0,advance:0,hit:0,contact:null,arena:{time:10}}}
   const run=change=>{
     const from=performance.now()
     for(let i=0;i<n;i++){change(i);ui.update(state)}
     return Math.round((performance.now()-from)/n*1e4)/10
   }
+  run(()=>{state.time=60})
   const foot=run(()=>{state.time=60}),craft=tank(),p=vec(0,60,-20)
   state.meteor={p,distance:20,early:false,live:false}
   const meteor=run(i=>{p.x=Math.sin(i/40)*3;state.meteor.distance=20+i%9})
   state.meteor=null
   state.craft=craft
-  return {foot,meteor,driving:run(i=>{craft.speed=8+Math.sin(i/30)*4;craft.reload=i%168/168})}
+  const driving=run(i=>{craft.speed=8+Math.sin(i/30)*4;craft.reload=i%168/168})
+  const plane=state.craft=jet()
+  const flying=run(i=>{plane.speed=200+Math.sin(i/30)*40;plane.height=300+i%200;plane.weapons[0].ready=i%7/7})
+  state.craft=null
+  const job={...mission}
+  state.response.arena.systems=says(set,fire,boss,job,flood)
+  const cards=run(i=>{state.time=60+i/60;job.timer=100-i/60%90;job.bar=i%600/600})
+  const canvas=(enemies,marks)=>{
+    const from=performance.now()
+    for(let i=0;i<400;i++)hunt(state,true,marks,enemies)
+    return Math.round((performance.now()-from)/400*1e4)/10
+  }
+  return {foot,meteor,driving,flying,cards,enemies:canvas(true,[]),marks:canvas(false,places)}
 }
 window.lab={
   cost,
-  names:[...Object.keys(states),'stats','radar','map','map-broken','map-down','map-central','map-north','map-bridge','menu','controls','pause','end',
+  mapCost,
+  opened,
+  names:[...Object.keys(states),'stats','radar','radar-far','map','map-broken','map-down','map-trouble','map-central','map-north','map-bridge','menu','controls','settings','pause','end',
     'console','console-missions','console-upgrades','console-sandbox','console-missions-title'],
   async show(name){
-    const kind=name.startsWith('map')?'map':['menu','controls','pause','end'].includes(name)?'menu':'hud'
+    const kind=name.startsWith('map')?'map':['menu','controls','settings','pause','end'].includes(name)?'menu':'hud'
     if(name.startsWith('console'))await pagesOf(name)
     else if(kind==='map')await map(name)
     else if(kind==='menu')await menu(name)
-    else if(name==='radar')await radar()
+    else if(name.startsWith('radar'))await radar(name)
     else hud(name)
     await document.fonts.ready
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
-    return problems(name==='controls'||name.startsWith('console')?'':kind)
+    return problems(['controls','settings'].includes(name)||name.startsWith('console')?'':kind)
   }
 }

@@ -1,4 +1,4 @@
-import {ID,MAT as M,part,seeded} from './common.js'
+import {ID,MAT as M,clamp,part,seeded,vec} from './common.js'
 import {onLand} from './world.js'
 import {PipeNet} from './utilities-net.js'
 import {Water} from './utilities-water.js'
@@ -9,13 +9,17 @@ import {Gas} from './utilities-gas.js'
 // `jets`, `pools`, `leaks` (hissing, or in flames when `lit`) and `chain`.
 //
 // How likely each blow is to open the gas line. An ordinary rampage of five
-// minutes should see two or three leaks, so that they stay a surprise.
-export const ODDS={crater:.2,tower:.075,quake:.5}
+// minutes should see two or three leaks, so that they stay a surprise. After
+// each of them there is a pause, and then the odds grow back to these: whoever
+// wrecks the city at twice the pace gets hardly more of them.
+export const ODDS={crater:.08,tower:.03,quake:.5}
+const PAUSE=55,RIPE=60            // seconds
 const GAS_DEPTH=-1.2              // craters above this leave the line alone
 const HEAVY=9,UNDERFOOT=7.5       // a falling block this heavy, this near to it
-const PAUSE=38                    // seconds of peace after a leak
 const SEEN=130                    // from here nobody makes out a stump
-const RIM=0x55585a
+const AFAR=420                    // and from here no longer the water in a crater
+const RIM=0x55585a,MURKY=0x3f5a58
+const at=vec(),flat=vec()
 
 export class Utilities{
   constructor(arena){
@@ -53,7 +57,7 @@ export class Utilities{
     if(!p)return
     if(kind==='excavate')this.dig(p,size)
     else if(kind==='impact'&&obj?.kind==='falling'){if(size>=HEAVY&&p.y<4)this.crush(p,size)}
-    else if(kind==='quakeStart')this.shake(p)
+    else if(kind==='quakeStart')this.shake(p,obj?.echo?3:7)
     if(this.gas.leaks.length)this.gas.hear(kind,p,size)
   }
   dig(p,radius){
@@ -67,15 +71,16 @@ export class Utilities{
   }
   // `runs`: how often the fire then follows the line.
   rupture(pipe,odds,runs){
-    const {arena,gas}=this
-    if(gas.chain||arena.time<this.quietUntil||this.random()>=odds)return null
+    const {arena,gas}=this,due=clamp((arena.time-this.quietUntil)/RIPE,0,1)
+    if(gas.chain||this.random()>=odds*due)return null
     const leak=gas.open(pipe,{runs:this.random()<runs})
     if(leak)this.quietUntil=arena.time+PAUSE
     return leak
   }
-  // An earthquake breaks lines around the place for half a minute.
-  shake(p){
-    for(let i=0;i<7;i++){
+  // An earthquake breaks lines around the place for half a minute, and an
+  // aftershock (`echo`) some more.
+  shake(p,tries){
+    for(let i=0;i<tries;i++){
       const a=this.random()*6.283,d=30+190*Math.sqrt(this.random())
       if(this.random()<ODDS.quake)this.shaken.push({at:this.arena.time+2+26*this.random(),x:p.x+Math.cos(a)*d,z:p.z+Math.sin(a)*d})
     }
@@ -88,6 +93,11 @@ export class Utilities{
 
   draw(scene,view){
     const {eye}=view
+    for(const a of this.pools){
+      const dx=a.x-eye.x,dz=a.z-eye.z,far=dx*dx+dz*dz
+      // The ground around the crater hides the rim of the disc.
+      if(far<AFAR*AFAR&&scene.visible(dx,a.level-eye.y,dz,a.radius))scene.moving.add('drum',at.set(a.x,a.level-.03,a.z),flat.set(a.radius*2,.06,a.radius*2),ID,MURKY,M.GLASS)
+    }
     for(const a of this.stumps){
       if((a.x-eye.x)**2+(a.z-eye.z)**2<SEEN*SEEN&&scene.visible(a.p.x-eye.x,a.p.y-eye.y,a.p.z-eye.z,.5))scene.moving.parts(a.parts,a.p)
     }

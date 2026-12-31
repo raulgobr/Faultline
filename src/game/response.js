@@ -25,13 +25,13 @@ const severity={
   truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:45,aircraft:95,
   civilian:9,officer:17,trooper:17,firefighter:13,medic:13
 }
-const ratings=[0,1,205,430,745,1130,1650]
-const delays=[15,30,42,45,51,60,Infinity]
+const ratings=[0,1,205,430,745,1130,1650,2600]
+const delays=[15,30,42,45,51,60,90,Infinity]
 // Someone who tears down a lot of the city does not have to wait for the next
 // star. From about three buildings on every interval shrinks, down to these
 // seconds at about six.
-const HASTY=[5,4,4,4,4,4,Infinity],RUIN=[450,950]
-const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike']
+const HASTY=[5,4,4,4,4,4,60,Infinity],RUIN=[450,950]
+const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike','Goliath deployed']
 const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85}
 // The star from which on each of them may fire. The police always may.
 const ENLISTED={helicopter:3,apc:3,tank:4,truck:5,fighter:6}
@@ -42,7 +42,9 @@ const waves=[
   ['patrol','helicopter','apc','patrol'],
   ['patrol','helicopter','apc','tank','patrol','apc'],
   ['patrol','helicopter','apc','tank','truck','truck','helicopter','patrol','apc','tank'],
-  ['fighter','fighter','patrol','helicopter','apc','tank','truck','truck','helicopter','tank','apc','helicopter','patrol','tank']
+  ['fighter','fighter','patrol','helicopter','apc','tank','truck','truck','helicopter','tank','apc','helicopter','patrol','tank'],
+  // Most of them make room for the machine in boss.js.
+  ['fighter','helicopter','patrol','apc','tank','truck','helicopter','tank']
 ]
 const complements=waves.map(wave=>{
   const slots={}
@@ -137,7 +139,9 @@ export class Response {
   get targetLevel(){
     if(this.fixed>=0)return this.fixed
     let target=this.level
-    while(target<6 && this.points>=ratings[target+1])target++
+    // The seventh star is a machine, and there is only one of it.
+    const top=this.arena.boss?.ready?7:6
+    while(target<top && this.points>=ratings[target+1])target++
     return target
   }
   get pending(){
@@ -194,7 +198,7 @@ export class Response {
   schedule(){
     // Keep the 15 second first report. Multiple serious incidents can
     // shorten later dispatches, with a lower limit on each interval.
-    const excess=this.level>0&&this.level<6?this.points/ratings[this.level+1]-1:0
+    const excess=this.level>0&&this.level<7?this.points/ratings[this.level+1]-1:0
     const rate=1+clamp(excess*.78,0,1.5)
     const haste=clamp((this.points-RUIN[0])/(RUIN[1]-RUIN[0]),0,1)
     const wait=delays[this.level]/rate
@@ -211,6 +215,18 @@ export class Response {
     this.points=Math.min(4500,Math.max(1,this.points+amount))
     this.schedule()
     this.lastAct=t
+    this.coolAt=t+17
+  }
+
+  // The army has played its last card and falls back to this many stars.
+  stoodDown(level){
+    if(this.level<=level)return
+    const t=this.arena.time
+    this.level=level
+    this.points=ratings[level]
+    this.minorDamage=this.warning=0
+    this.since=t
+    this.schedule()
     this.coolAt=t+17
   }
 
@@ -266,6 +282,10 @@ export class Response {
       observer.y+=height
       const d=sight.subVectors(player.eye,observer).length()
       return d<=range&&(d<.1||!cover(arena,observer,sight.multiplyScalar(1/d),d-.06,unit))
+    }
+    if(arena.boss?.alive){
+      this.hadObservers=true
+      if(arena.boss.watching)return true
     }
     for(const u of this.units){
       if(u.hp<=0||!vision[u.kind]||u.failing||u.leaving||u.dislodged&&!u.stopped||!u.p)continue
@@ -484,6 +504,8 @@ export class Response {
     if(total>=waves[level].length)return
     for(const [kind,count] of complements[level]){
       if(early&&AIR[kind]||kind==='truck'&&!roomForSquad(this.arena.crowd))continue
+      // Nobody drives into a flooded city. Helicopters keep coming.
+      if(this.arena.flood?.active&&!AIR[kind])continue
       const lead=this.arena.bridges?.length&&!AIR[kind]?headstart(this.arena):0
       if(active[kind]<count&&!(t<this.reserve[kind]-lead))eligible.push(kind)
     }

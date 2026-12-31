@@ -1,6 +1,7 @@
 import {vec,H} from './common.js'
 import {cell,curbWalk} from './crowd-grid.js'
 import {pavementBeyond} from './crowd-streets.js'
+import {entrances} from './floor-plan.js'
 import {crewHeight} from './crowd-person.js'
 import {exposedRooms} from './interior.js'
 import {outerSide,planExit,canWaitForDoor} from './evacuation.js'
@@ -13,7 +14,7 @@ import {hearIndoors} from './tenant-hit.js'
 const danger={blast:55,collapse:71,impact:38,shatter:31,crumple:13,well:44,fire:22,shoot:23,
   auto:24,shotgun:27,pierce:24,enemyShot:21,rifle:24,cannon:38,tankShot:38,meteor:48,arrival:12,casualty:19,sawStart:14,bladeHit:8,
   creak:40,crushFront:58,facadeBurst:26,petrolBurn:46,petrolBlast:95,
-  gasBurst:42,transformerBlow:24}
+  gasBurst:42,transformerBlow:24,steelGroan:34,steelBreak:20,trainDerail:46,chargeBlow:30,floorCave:30}
 const empties={blast:true,collapse:true,shatter:true,impact:true,fire:true}
 const sq=(x,z)=>x*x+z*z
 const ahead=vec(),behind=vec()
@@ -74,13 +75,16 @@ function hear(crowd,p,limit,wave=0){
   })
 }
 
-// The side of a building on a shore that is closest to a street.
-const SIDES=[['x',1],['x',-1],['z',1],['z',-1]]
-function streetSide(b){
+// The door of a building on a shore from which it is closest to a street, with
+// nothing in the way. Sides as in floor-plan.js: +z, +x, -z, -x.
+const SIDES=[['z',1],['x',1],['z',-1],['x',-1]],BLOCKED=200,NO_STREET=400
+function streetSide(b,solids){
   let best=SIDES[0],least=Infinity
-  for(const way of SIDES){
-    const line=pavementBeyond(b,way[0],way[1]),away=line===null?Infinity:Math.abs(line-b[way[0]])
-    if(away<least){least=away;best=way}
+  for(const {side,p,dir} of entrances(b)){
+    const way=SIDES[side],line=pavementBeyond(b,...way),away=line===null?NO_STREET:Math.abs(line-b[way[0]])
+    const x=p.x+dir.x*1.4,z=p.z+dir.z*1.4,far=line===null?4:away-(way[0]==='x'?b.w:b.d)*.5-1.4
+    const cost=away+(solids.blocked(x,z,x+dir.x*far,z+dir.z*far,.4)?BLOCKED:0)
+    if(cost<least){least=cost;best=way}
   }
   return best
 }
@@ -101,7 +105,7 @@ function emptyLobby(crowd,tower,p,distance){
   // Route evacuees to an exterior door on their own side of the block.
   let place=tower.x!==block?.x?'x':tower.z!==block?.z?'z':crowd.rng()<.5?'x':'z'
   let side=Math.sign(tower[place]-block?.[place])||Math.sign(tower[place]-p[place])||1
-  if(block?.shore)[place,side]=streetSide(tower)
+  if(block?.shore)[place,side]=streetSide(tower,block.solids)
   for(let i=0;i<n;i++)crowd.schedule(tower,p,.28+i*.38+crowd.rng()*.31,{place,side})
 }
 
@@ -132,8 +136,9 @@ function leapOut(crowd,tower,p){
 
 export function event(crowd,kind,p,size=1,dir=null,obj=null){
   if(kind==='collapse'&&p)crowd.spectacle={p:p.clone(),until:crowd.time+5}
-  const minor=kind==='impact'&&size<5
-  const radius=minor?14:danger[kind]
+  // Where a crane comes down, dozens of members break in the same moment.
+  const light=kind==='impact'&&size<5,minor=light||kind==='steelBreak'
+  const radius=light?14:danger[kind]
   if(!radius||!p)return
   if(minor){
     if(crowd.time<crowd.nextMinor)return

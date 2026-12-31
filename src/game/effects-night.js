@@ -36,7 +36,7 @@ function draw(fx,arena,view){
 function drawPositions(fx,u,view,time){
   const {p,q}=displayed(u,view),far=p0.copy(p).distanceTo(view.eye),size=Math.max(.42,far*.0046)
   for(const [at,color] of POSITIONS)billboard(fx.glow,place.copy(at).applyQuaternion(q).add(p),size,color,CORE,.62)
-  if((time*1.1+u.band)%1<.09)billboard(fx.glow,place.copy(TAIL).applyQuaternion(q).add(p),size*1.9,0xf4f8ff,CORE,.95)
+  if((time*1.1+(u.band??0))%1<.09)billboard(fx.glow,place.copy(TAIL).applyQuaternion(q).add(p),size*1.9,0xf4f8ff,CORE,.95)
 }
 
 // The craft of the player shines where he looks. A car has its head lamps.
@@ -47,6 +47,7 @@ const SHAPES={fighter:'jet',plane:'jet',helicopter:'helicopter',boat:'boat',land
 function drawCraft(fx,player,arena,view,dark){
   const o=player?.craft?.obj,lamp=CRAFT[SHAPES[o?.kind]]
   if(!lamp||!o.p)return
+  if(o.kind==='helicopter')drawPositions(fx,o,view,arena.time)
   const {p,q}=displayed(o,view)
   if(lamp.nose)p0.copy(lamp.nose).applyQuaternion(q).add(p)
   else p0.copy(p).addScaledVector(player.dir,o.s.x*.3).setY(p.y+o.s.y*.5+1.4)
@@ -57,7 +58,9 @@ function drawCraft(fx,player,arena,view,dark){
 
 // Real light in front of the few cars close by. The others have a picture of
 // it on the road, see ground-light.js, which nobody can tell apart from afar.
-const shines=o=>o.p&&!o.wrecked&&!(o.damage>.5)&&!(o.hp<=0)&&!o.parked&&o.kind!=='tank'&&o.q.x*o.q.x+o.q.z*o.q.z<.1
+// A car needs somebody at the wheel, and has to stand on its wheels.
+const shines=o=>o.p&&!o.wrecked&&!(o.damage>.5)&&!(o.hp<=0)&&o.occupied!==false&&!o.abandoned&&o.kind!=='tank'&&
+  o.q.x*o.q.x+o.q.z*o.q.z<.1
 function keep(o,d){
   if(d>=nearest[HEADLAMPS-1].d)return
   let i=HEADLAMPS-1

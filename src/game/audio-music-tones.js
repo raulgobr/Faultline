@@ -1,10 +1,13 @@
 import {white,pole,ring,burst} from './audio-paint.js'
-import {STEP} from './audio-music-theme.js'
+import {BAR,STEP} from './audio-music-theme.js'
 import {GRAIN,hertz,throat} from './audio-music-wave.js'
 
 // The instruments. Each of them plays one note of the score on the band, which
 // lends it oscillators, filters and envelopes, see audio-music-band.js.
 const CROSS=.3                // seconds in which held notes change over
+// Whatever bends the pitch of a held note turns a whole number of times in a
+// bar. Otherwise the next bar meets the note out of step and cancels it.
+const TURN=2*Math.PI/BAR
 const both=(pan,...cents)=>[{pan:-pan,cents},{pan,cents:cents.map(c=>-c-1)}]
 
 const tones={
@@ -38,7 +41,7 @@ const tones={
     const {time}=band,seed=note.pitch*1.7
     band.tone(note,{group:'body',sides:both(.45,-8,-1,7),up:CROSS,off:CROSS,level:.08,
       cut:t=>520+1500*(note.open??.4)+160*Math.sin((time+t)*.7+seed),
-      sway:t=>1+.0022*Math.sin((time+t)*33+seed)*(.6+.4*Math.sin((time+t)*1.9+seed))})
+      sway:t=>1+.0022*Math.sin((time+t)*11*TURN+seed)*(.6+.4*Math.sin((time+t)*TURN+seed))})
   },
   // Two rows of low brass. It gets brighter as it gets louder.
   brass(band,note){
@@ -57,14 +60,14 @@ const tones={
     const {time}=band,seed=note.pitch*2.3,{hold}=note
     band.tone(note,{group:'air',sides:both(.4,-11,2,9),up:hold?CROSS:.16,off:hold?CROSS:.3,level:.125,cut:()=>3600,
       mouth:[[420,90,1],[760,110,.75],[2450,210,.22],[3100,260,.1]],
-      sway:t=>1+.006*Math.sin((time+t)*30+seed)+.003*Math.sin((time+t)*7.3+seed)})
+      sway:t=>1+.006*Math.sin((time+t)*10*TURN+seed)+.003*Math.sin((time+t)*2*TURN+seed)})
   },
   // Very high strings close to the bridge.
   thin(band,note){
     const {time}=band,seed=note.pitch*3.1,{hold}=note
     band.tone(note,{group:'air',sides:both(.3,-7,4),up:hold?CROSS:.6,off:hold?CROSS:.6,level:.045,
       cut:t=>1900+500*Math.sin((time+t)*.9+seed)+420*Math.sin((time+t)*56+seed),
-      sway:t=>1+.004*Math.sin((time+t)*37+seed)})
+      sway:t=>1+.004*Math.sin((time+t)*13*TURN+seed)})
   },
   // A bell of cracked iron with felt on the hammer.
   bell(band,note){

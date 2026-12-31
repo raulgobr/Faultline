@@ -91,9 +91,10 @@ export class Missions{
     if(arena.time>=run.next)this.look(run)
   }
   grant(){
-    const {id,at}=wish
+    const {id,at}=wish,{arena,player}=this
     wish=null
-    if(Date.now()-at<STALE)this.start(id)
+    if(Date.now()-at<STALE&&!this.start(id))arena.emit('notice',player.eye.clone(),1,null,
+      {text:missionOf(id)?.title??'Mission',sub:'What it needs is not in this city',tone:'warn'})
   }
   look(run){
     const {time}=this.arena,dt=time-run.seen
@@ -174,12 +175,16 @@ export class Missions{
     const {run}=this
     if(run)for(const goal of run.goals)if(goal.draw&&goal.progress<1)goal.draw(scene)
   }
-  // The place of the next goal, and what has to stay whole.
+  // The place of the next goal, and what has to stay whole. Asked with every picture.
   marks(add){
     const {run}=this
     if(!run)return
-    run.goals.find(goal=>!goal.keep&&goal.progress<1)?.marks?.(add)
-    for(const goal of run.goals)if(goal.keep)goal.marks?.(add)
+    let next=null
+    for(const goal of run.goals){
+      if(goal.keep)goal.marks?.(add)
+      else if(!next&&goal.progress<1)next=goal
+    }
+    next?.marks?.(add)
   }
   hud(){
     const {run}=this

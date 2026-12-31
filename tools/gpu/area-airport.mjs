@@ -22,5 +22,27 @@ export const airport=Object.assign([
   still('west',[-300,70,720],[-120,0,590],64),
   still('east',[300,55,700],[150,0,580],64),
   still('fuel',[170,7,556],[216,4,526],62),
-  still('carpark',[-52,6,556],[0,1,530],66)
+  still('carpark',[60,5,556],[112,1,530],66),
+  still('garden',[36,2,512],[0,5,533],64),
+  still('welcome',[57.8,1.9,456],[74,3,484],66),
+  still('jets',[-236,3,652],[-250,2,618],66),
+  still('gear',[63,1.7,656],[56,2.4,640],60)
+],{areas:['airport']})
+
+// The airliner in the middle is shot at the root of its wing, then the control
+// tower loses its shaft. The code runs in the page, see lab.js.
+const act=code=>({eval:`(()=>{const {arena}=run,{structures}=arena,find=n=>structures.list.find(s=>s.name===n);${code};return structures.wrecks.size})()`})
+const bolt=(ship,id)=>act(`const m=find('${ship}').ids.get('${id}');for(let i=0;i<4&&m.standing;i++)arena.blast(m.p.clone().setY(m.p.y+.4),9.65,vec(0,-1),null)`)
+const film=(name,eye,target,fov=60)=>still(name,eye,target,fov)
+export const airportFire=Object.assign([
+  {tick:4},bolt('BREAKWATER AIR','wingR'),{tick:14},
+  film('fire0',[92,7,668],[58,3,642]),{tick:40},
+  film('fire1',[92,7,668],[58,3,642]),bolt('BREAKWATER AIR','mid'),{tick:20},
+  film('fire2',[92,7,668],[58,3,642]),{tick:70},
+  film('fire3',[92,7,668],[58,3,642]),{tick:330},
+  film('fire4',[92,7,668],[58,3,642]),film('fire4near',[74,2,654],[58,2,640],64),
+  act(`const m=find('Control tower').ids.get('shaft1');structures.strike(m,m.maxHp+80,m.p.clone(),vec(.8,0,.6))`),{tick:70},
+  film('tower1',[4,3,650],[-46,20,596],70),{tick:80},
+  film('tower2',[4,3,650],[-46,14,596],70),{tick:300},
+  film('tower3',[4,3,650],[-40,6,600],70)
 ],{areas:['airport']})
