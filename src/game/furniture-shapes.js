@@ -259,5 +259,6 @@ function bake(){
   return baked
 }
 export const roomShapes=()=>(baked??bake()).shapes
+export const roomsBaked=()=>!!baked
 // Middle and size of a model in its own metres.
 export const roomBox=name=>(baked??bake()).boxes[name]
