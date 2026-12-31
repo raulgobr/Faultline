@@ -4,6 +4,7 @@ import {Arena} from '../src/game/arena.js'
 import {MAT,PITCH,SIDE,UP,rot,vec} from '../src/game/common.js'
 import {Physics,stepSize as dt} from '../src/game/physics.js'
 import {traffic,TrafficGrid,drive,crumple,crashSeverity,updateCar,signalPhase} from '../src/game/traffic.js'
+import {tileKey} from '../src/game/crowd-grid.js'
 
 await Physics.ready()
 const samples=traffic().filter(a=>a.speed)
@@ -28,7 +29,7 @@ function world(t){
 test('R015 ordinary traffic stops short of an occupied crossing and gently restarts',()=>{
   const c=vehicle(),grid=new TrafficGrid()
   const person={p:vec(-1.82,.02,18),v:vec()}
-  const bins=new Map([[-127,[person]]])
+  const bins=new Map([[tileKey(-1,1),[person]]])
   assert.equal(signalPhase(0,0),0)
   assert.equal(signalPhase(11,1),0)
   for(let i=0;i<220;i++){
@@ -51,7 +52,7 @@ test('R015 ordinary traffic stops short of an occupied crossing and gently resta
 test('R015 a pedestrian stepping into the lane gets priority, but airborne and off-lane actors do not',()=>{
   const c=vehicle(),grid=new TrafficGrid()
   const person={p:vec(-4.75,.02,11),v:vec(2.15,0,0)}
-  grid.update([],null,[],[],[c],new Map([[-128,[person]]]))
+  grid.update([],null,[],[],[c],new Map([[tileKey(-1,0),[person]]]))
   drive(c,dt,0,[],grid)
   assert.ok(c.accel<0)
   person.airborne=true
@@ -241,7 +242,7 @@ test('R015 and R046 a turning taxi waits for a walker outside the initial tangen
   c.street=SIDE*3+1
   c.q=rot(0,-Math.PI/2)
   const walker={p:vec(PITCH-1.82,.02,9.42),v:vec()}
-  const bins=new Map([[512,[walker]]])
+  const bins=new Map([[tileKey(4,0),[walker]]])
   for(let i=0;i<420;i++){
     grid.update([],null,[],[],[c],bins)
     drive(c,dt,11+i*dt,[],grid)

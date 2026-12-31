@@ -10,7 +10,7 @@ import {Pilot,plaza} from './pilot.mjs'
 const playing=['#hud-score','#fps','#mode-label','#tool-name','#altitude','#armor-value']
 const texts={menu:['#main-list','.version','.tagline'],playing,pause:['#pause h2','#pause-list'],
   map:['#city-map h2','#map-zone','#jump'],panel:['#panel-title','#panel-body h3']}
-const lookNames={day:'Clear daylight',gold:'Golden hour',rain:'After rain'}
+const lookNames={day:'Clear daylight',gold:'Golden hour',rain:'After rain',night:'Night',storm:'Thunderstorm'}
 // Points around the start, in metres. The lab scenes use the same first tower.
 // The second one stands across the street, south of the plaza. The corner on
 // the pavement has a view of it that no tree blocks.
@@ -367,15 +367,19 @@ export class Session{
     return meter.split('\n')[0].replace(/\s+/g,' ')
   }
   async lighting(){
-    const {pilot}=this
-    await pilot.press('KeyG')
-    const {meter}=await pilot.until(h=>/After rain/.test(h.meter),1500,'G did not change the lighting')
-    await pause(300)
-    await this.shoot('rain')
+    const {pilot}=this,lines=[]
+    // The step before chose the golden hour. G goes on from there.
+    for(const name of ['rain','night','storm']){
+      await pilot.press('KeyG')
+      const {meter}=await pilot.until(h=>h.meter.includes(lookNames[name]),1500,'G did not change the lighting to '+name)
+      await pause(300)
+      await this.shoot(name)
+      lines.push(meter.split('\n')[0].replace(/\s+/g,' '))
+    }
     await pilot.press('KeyG')
     await pilot.until(h=>/Clear daylight/.test(h.meter),1500,'G did not return to daylight')
     await pilot.press('KeyJ')
-    return meter.split('\n')[0].replace(/\s+/g,' ')
+    return lines.join(', ')
   }
   async captureImage(){
     const {saved}=this.driver,before=saved.length

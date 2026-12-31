@@ -38,7 +38,7 @@ class Sheet{
     this.joins=[]
     this.pillars=[]
     this.rise=1               // the flights begin at the end of the well with the lower l
-    for(const s of new Set([1,ns-2]))for(const l of new Set([1,nl-2]))
+    if(ns>2&&nl>2)for(const s of new Set([1,ns-2]))for(const l of new Set([1,nl-2]))
       this.pillars.push([(s+.5-ns/2)*BAY,(l+.5-nl/2)*BAY])
   }
   room(use,s0,s1,l0,l1){
@@ -125,23 +125,23 @@ function studio(sheet,aisle,[s0,s1,l0,l1],end){
   sheet.join(kitchen,room,1.6)
 }
 
-// Row houses are three bays deep. The stairs stand behind the middle column
-// line, beside a passage that runs the length of the house.
+// Row houses are two or three bays deep. The stairs stand behind the middle
+// column line, beside a passage that runs the length of the house, or at the
+// outer wall where the house has no such line.
 const passage=[.42,.42+AISLE+.06]
 function terrace(sheet,ground,style,rng){
-  const {nl,S,L,door}=sheet,[p0,p1]=passage,back=p0-WELL
+  const {ns,nl,S,L,door}=sheet,[p0,p1]=passage,back=p0-WELL
   // First and last bay line of the passage, the hall, the stairs.
   const line=n=>(n-nl/2)*BAY
   const aisle=sheet.room('corridor',p0,p1,line(1),line(nl-1))
   const street=()=>ground?style.street(rng):'flat'
-  const wide=nl===4,stair=nl===5?2:nl===6?3:1,hall=nl===5?1:2
+  const wide=nl===4,outer=wide||ns===2,stair=wide?1:nl===5?2:3,hall=nl===5?1:2
   // Their door is at the other end in the houses of four bays.
   sheet.rise=wide?-1:1
-  const well=sheet.well=wide
-    ?sheet.room('stairs',-S-half,-S-half+WELL,line(1),line(2))
-    :sheet.room('stairs',back,p0,line(stair),line(stair+1))
+  const s0=outer?-S-half:back
+  const well=sheet.well=sheet.room('stairs',s0,s0+WELL,line(stair),line(stair+1))
   // The hall in front of the stairs is open to the passage.
-  const landing=sheet.room(ground?'lobby':'corridor',wide?-S:back,p0,line(hall),line(hall+1))
+  const landing=sheet.room(ground?'lobby':'corridor',outer?-S:back,p0,line(hall),line(hall+1))
   sheet.join(landing,aisle,0)
   sheet.join(well,landing,1.14,well.s0+LEADS)
 
@@ -157,44 +157,89 @@ function terrace(sheet,ground,style,rng){
   }
   // The other side.
   const west=(use,s1,l0,l1)=>sheet.room(use,-S,s1,l0,l1)
-  if(wide){
-    const side=sheet.room(ground?'store':'kitchen',-S-half+WELL,p0,line(1),line(2))
+  if(outer){
+    const side=sheet.room(ground?'store':'kitchen',well.s1,p0,line(stair),line(stair+1))
     sheet.join(side,aisle)
-    sheet.join(west(street(),p0,-L,line(1)),side)
-    sheet.join(west(street(),p0,line(3),L),landing)
-    return
+    if(wide){
+      sheet.join(west(street(),p0,-L,line(1)),side)
+      sheet.join(west(street(),p0,line(3),L),landing)
+      return
+    }
+  }else{
+    const front=west(ground?'lobby':'flat',back,line(hall),line(hall+1))
+    sheet.join(front,landing,ground?0:.98)
+    const beside=west(ground?nl===5?'lobby':'store':'bath',back,line(stair),line(stair+1))
+    sheet.join(beside,front,ground&&nl===5?0:.9)
   }
-  const front=west(ground?'lobby':'flat',back,line(hall),line(hall+1))
-  sheet.join(front,landing,ground?0:.98)
-  const beside=west(ground?nl===5?'lobby':'store':'bath',back,line(stair),line(stair+1))
-  sheet.join(beside,front,ground&&nl===5?0:.9)
-  const north=west(street(),p0,-L,line(hall)),south=west(street(),p0,line(stair+1),L)
-  sheet.join(north,landing)
-  sheet.join(south,aisle)
+  sheet.join(west(street(),p0,-L,line(hall)),landing)
+  for(const [n0,n1] of chunks(stair+1,nl))sheet.join(west(street(),p0,line(n0),n1===nl?L:line(n1)),aisle)
 }
 
-// Four bays: one corridor from end to end with rooms on both sides.
+// Bays from..to cut into pieces of two, the last one up to three long.
+function chunks(from,to){
+  const out=[]
+  for(let n=from;n<to;){
+    const next=to-n<=3?to:n+2
+    out.push([n,next])
+    n=next
+  }
+  return out
+}
+
+// Small houses, two or three bays long. The stairs stand at the west wall
+// behind the hall, and the rooms open into each other.
+function cottage(sheet,ground,style,rng){
+  const {ns,nl,S,L}=sheet,front=(nl/2-1)*BAY,back=front-BAY
+  const west=-S-half+WELL,[c1,c2]=ns===2?[0,S]:[-BAY/2,BAY/2]
+  const use=()=>ground?style.street(rng):style.home?'flat':style.middle(rng)
+  sheet.rise=-1
+  const well=sheet.well=sheet.room('stairs',-S-half,west,back,front)
+  const hall=sheet.room(ground?'lobby':'corridor',-S,ground?c1:west,front,L)
+  sheet.join(well,hall,1.14,well.s0+LEADS)
+  // The front: one room beside the hall, two in a house of three bays.
+  const first=sheet.room(use(),hall.s1,ground?S:c2,front,L)
+  sheet.join(first,hall,ground?1.4:.98)
+  if(!ground&&c2<S)sheet.join(sheet.room(use(),c2,S,front,L),first)
+  // Beside the stairs, and behind them.
+  const middle=sheet.room(ground?'store':'kitchen',west,c2,back,front)
+  sheet.join(middle,ground?hall:first,.9)
+  const beside=c2<S?sheet.room(use(),c2,S,back,front):null
+  if(beside)sheet.join(beside,middle)
+  if(nl<3)return
+  sheet.join(sheet.room(use(),-S,c1,-L,back),middle,.9)
+  sheet.join(sheet.room(use(),c1,c2,-L,back),middle)
+  if(beside)sheet.join(sheet.room(use(),c2,S,-L,back),beside)
+}
+
+// Four bays, and long halls of any width: one corridor from end to end with
+// rooms on both sides.
 function spine(sheet,ground,style,rng){
-  const {nl,S,L,door}=sheet,line=n=>(n-nl/2)*BAY,e=AISLE/2,back=-e-WELL
+  const {ns,nl,S,L,door}=sheet,line=n=>(n-nl/2)*BAY,e=AISLE/2
   const aisle=sheet.room('corridor',-e,e,-L,L)
-  const well=sheet.well=sheet.room('stairs',back,-e,line(3),line(4))
-  const landing=sheet.room(ground?'lobby':'corridor',ground?-S:back,-e,line(2),line(3))
+  // The stairs keep to the outer wall where a bay line or a column would run
+  // through their place beside the corridor, or a column through the landing.
+  const apart=ns%2===1||nl===4||sheet.pillars.some(([s,l])=>l>line(3)&&l<line(4)&&s>-e-WELL-.5&&s<-e)
+  const from=apart?-S-half:-e-WELL,to=from+WELL
+  const well=sheet.well=sheet.room('stairs',from,to,line(3),line(4))
+  const landing=sheet.room(ground?'lobby':'corridor',ground||apart?-S:from,-e,line(2),line(3))
   sheet.join(landing,aisle,0)
   sheet.join(well,landing,1.14,well.s0+LEADS)
-  const beside=sheet.room(ground?'store':'meeting',-S,back,line(3),line(4))
-  if(ground)sheet.join(beside,landing)
+  const beside=apart?sheet.room(ground?'store':'meeting',to,-e,line(3),line(4)):
+    sheet.room(ground?'store':'meeting',-S,from,line(3),line(4))
+  if(apart)sheet.join(beside,aisle)
+  else if(ground)sheet.join(beside,landing)
   else{
-    const middle=sheet.room('office',-S,back,line(2),line(3))
+    const middle=sheet.room('office',-S,from,line(2),line(3))
     sheet.join(middle,landing)
     sheet.join(beside,middle)
   }
   const use=()=>ground?style.street(rng):style.middle(rng)
   sheet.join(sheet.room(use(),-S,-e,-L,line(2)),aisle)
-  sheet.join(sheet.room(use(),-S,-e,line(4),L),aisle)
-  const cuts=[-L,line(1),line(2),line(3),line(4),line(5),L]
+  for(const [n0,n1] of chunks(4,nl))sheet.join(sheet.room(use(),-S,-e,line(n0),n1===nl?L:line(n1)),aisle)
   for(let n=0;n<nl;n++){
-    const entrance=ground&&(n===0||n===nl-1||door.l>cuts[n]&&door.l<cuts[n+1])
-    sheet.join(sheet.room(entrance?'lobby':use(),e,S,cuts[n],cuts[n+1]),aisle,entrance?0:.98)
+    const l0=n?line(n):-L,l1=n===nl-1?L:line(n+1)
+    const entrance=ground&&(n===0||n===nl-1||door.l>l0&&door.l<l1)
+    sheet.join(sheet.room(entrance?'lobby':use(),e,S,l0,l1),aisle,entrance?0:.98)
   }
 }
 
@@ -226,7 +271,8 @@ function doorPlace(sheet,edge,width,at){
 }
 
 // The street doors stand in the third bay of each front. A front that faces
-// the other half of a pair of houses has only a gap before it.
+// the other half of a pair of houses has only a gap before it. The builder of
+// a row can name the sides with doors himself: `b.fronts`, a list of sides.
 export function entrances(b){
   const list=[],toward=x=>{
     const off=x-(Math.floor(x/PITCH)+.5)*PITCH
@@ -237,7 +283,7 @@ export function entrances(b){
   const x=b.x+(i+.5)*BAY-b.w/2,z=b.z+(j+.5)*BAY-b.d/2
   for(let side=0;side<4;side++){
     const alongX=side%2===0,sign=side<2?1:-1
-    if((alongX?pz:px)===sign)continue
+    if(b.fronts?!b.fronts.includes(side):(alongX?pz:px)===sign)continue
     list.push({side,i:alongX?i:sign>0?b.nx-1:0,j:alongX?sign>0?b.nz-1:0:j,
       p:alongX?vec(x,b.base,b.z+sign*b.d/2):vec(b.x+sign*b.w/2,b.base,z),
       dir:alongX?vec(0,0,sign):vec(sign,0,0),width:1.8,height:2.6})
@@ -254,10 +300,13 @@ class FloorPlan{
     const small=Math.min(nx,nz)
     // Only the round plan may be mirrored, the others follow the doors.
     this.turn=turn
-    this.flip=small>4&&b.index%4>1?-1:1
+    const large=Math.max(nx,nz),round=small>4&&large<7
+    this.flip=round&&b.index%4>1?-1:1
     this.doors=entrances(b)
     const front=turn?(this.flip>0?3:1):(this.flip>0?2:0)
-    const main=this.doors.findIndex(d=>small>4?d.side===front:small>3?d.side%2===0:turn?d.side%2===0:d.side%2===1)
+    let main=this.doors.findIndex(d=>round?d.side===front:small>3?d.side%2===0:turn?d.side%2===0:d.side%2===1)
+    // The hall of a small house lies on its west side, that is at -s.
+    if(large<4)main=Math.max(main,this.doors.findIndex(d=>d.side===(turn?2:3)))
     if(main>0)this.doors.unshift(...this.doors.splice(main,1))
     this.door=this.doors[0]
     this.style=character(b)
@@ -271,7 +320,7 @@ class FloorPlan{
     const {b,turn,flip}=this
     const ns=turn?b.nz:b.nx,nl=turn?b.nx:b.nz,at=n=>(Math.min(2,n-1)+.5-n/2)*BAY
     const sheet=new Sheet(ns,nl,{s:at(ns),l:at(nl)*flip})
-    const layout=ns>4?ring:ns===4?spine:terrace
+    const layout=ns>3?nl>6||ns===4?spine:ring:nl<4?cottage:terrace
     layout(sheet,ground,this.style,this.random)
     for(const join of sheet.joins){
       join.edge=border(join.a,join.b)

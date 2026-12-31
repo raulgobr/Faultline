@@ -1,6 +1,6 @@
 import {vec,UP,TAU,PITCH,EDGE,seeded,seededChoice,clamp} from './common.js'
 import {onLand} from './world.js'
-import {TILE,TileGrid,LiveGrid,tile,cell,sidewalks} from './crowd-grid.js'
+import {TILE,TileGrid,LiveGrid,tile,tileKey,cell,sidewalks} from './crowd-grid.js'
 import {Person,adopt,crewHeight,ARMED} from './crowd-person.js'
 import {slideBody} from './crowd-impact.js'
 import {Falls,NEAR} from './falls.js'
@@ -167,7 +167,7 @@ export class CrowdSim{
     const x0=Math.floor((p.x-r)/TILE),x1=Math.floor((p.x+r)/TILE)
     const z0=Math.floor((p.z-r)/TILE),z1=Math.floor((p.z+r)/TILE)
     for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-      const bin=this.hitBins.get(x*128+z)
+      const bin=this.hitBins.get(tileKey(x,z))
       if(bin)for(const a of bin){
         if(!a.dead&&Math.abs(a.p.y-p.y)<1.9&&sq(a.p.x-p.x,a.p.z-p.z)<(r+.34)**2)return true
       }
@@ -194,15 +194,16 @@ export class CrowdSim{
     const {x,z}=a.p
     const x0=Math.floor((x-LIMBS)/TILE),x1=Math.floor((x+LIMBS)/TILE)
     const z0=Math.floor((z-LIMBS)/TILE),z1=Math.floor((z+LIMBS)/TILE)
-    const lo=x0*128+z0, hi=x1*128+z1
+    const lo=tileKey(x0,z0),hi=tileKey(x1,z1)
     this.hitBins.place(a)
     if(a.lo===lo&&a.hi===hi)return
     this.unindex(a)
     a.lo=lo
     a.hi=hi
     for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
-      this.hitBins.enter(i*128+j,a)
-      a.cells.push(i*128+j)
+      const key=tileKey(i,j)
+      this.hitBins.enter(key,a)
+      a.cells.push(key)
     }
   }
   unindex(a){
@@ -235,7 +236,7 @@ export class CrowdSim{
     const scan=++this.scan
     let person=null,bodyPart=null,enter=0
     while(enter<limit){
-      const bin=this.hitBins.get(x*128+z)
+      const bin=this.hitBins.get(tileKey(x,z))
       if(bin)for(const a of bin){
         if(a.scan===scan||a.dead)continue
         a.scan=scan
@@ -257,7 +258,7 @@ export class CrowdSim{
     const z0=Math.floor((p.z-radius)/TILE),z1=Math.floor((p.z+radius)/TILE)
     const scan=++this.scan
     for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-      const bin=this.hitBins.get(x*128+z)
+      const bin=this.hitBins.get(tileKey(x,z))
       if(bin)for(let i=bin.length-1;i>=0;i--){
         const a=bin[i]
         if(!a||a.scan===scan||a.dead)continue

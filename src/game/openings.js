@@ -118,7 +118,7 @@ export function fitRoof(b){
   if(b.landmark||b.crown.some(a=>a.mat===M.MARK&&a.shape==='box'&&a.s.z>8))return
   const plan=floorPlan(b),well=new Well(plan.core)
   // A tank on legs would stand in the doorway of the narrowest houses.
-  if(Math.min(b.nx,b.nz)===3&&Math.max(b.nx,b.nz)===4)b.crown=b.crown.filter(a=>!a.tankAssembly)
+  if(Math.min(b.nx,b.nz)<4&&Math.max(b.nx,b.nz)<5)b.crown=b.crown.filter(a=>!a.tankAssembly)
   const free=box=>!b.crown.some(a=>!a.cosmetic&&a.s.y>.3&&quarter(a)&&a.p.y-a.s.y/2<b.top+1.9&&carveBox(a,box))
   let reach=1.4,head
   for(;reach<9;reach+=.6){
