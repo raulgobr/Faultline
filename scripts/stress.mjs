@@ -53,7 +53,7 @@ try {
       }
       dir = aim.sub(origin).normalize()
       // Include traffic, cable and water entry while the deployment wave
-      // is active, then revisit the city with all three crossings cut.
+      // is active, then revisit the city with every crossing cut.
       if(tick%3600===800){
         const crossing=arena.bridges.find(b=>b.roadOpen)
         if(crossing){
@@ -129,7 +129,9 @@ try {
     }
   }
   assert.equal(peakStars,6)
-  assert.equal(arena.score.counts.bridge,3,'all crossings lose support')
+  assert.equal(arena.bridges.length,4,'the city includes the south crossing')
+  assert.ok(arena.bridges.every(b=>!b.roadOpen),'all crossings lose support')
+  assert.equal(arena.score.counts.bridge,arena.bridges.length,'each crossing scores once')
   assert.ok(arena.craters.cellCount>0,'Street excavations from live shots')
   assert.ok(arena.ruins.length>0,'Lasting rubble from real collapses')
   // The units of six stars, their escorts, ambulances and fire engines, and those on
