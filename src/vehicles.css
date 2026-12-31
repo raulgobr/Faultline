@@ -28,12 +28,18 @@
 .touch-control[data-key=KeyN]{right:calc(var(--right) + var(--dia) * 1.32);bottom:calc(var(--bottom) + var(--dia) * 2.75)}
 .touch-control[data-key=KeyZ]{right:calc(var(--right) + var(--dia) * 2.72);bottom:calc(var(--bottom) + var(--dia) * 1.45)}
 /* The tools rest while the trigger belongs to the vehicle. */
-#loadout.stowed #tools{opacity:.42}
+#loadout.stowed #tools,#loadout.seated .slot.sharp{opacity:.42}
 #loadout.stowed #tool-name,#loadout.stowed #tool-reach{visibility:hidden}
+@media (max-width:870px) and (orientation:landscape){
+  /* In a small window the tools take the whole lower edge. */
+  #craft{bottom:calc(var(--bottom) + var(--box) + 1.9rem)}
+  #mask-state span{display:none}
+}
 @media (pointer:coarse){
   /* The thumbs need the lower corners. */
   #craft{right:auto;bottom:auto;left:var(--left);top:calc(var(--top) + 6.6rem);width:clamp(146px,21vw,215px);font-size:.74em;gap:.45em}
   #craft-exit{display:none}
+  #mask-state span{display:block}
 }
 @media (pointer:coarse) and (orientation:portrait){
   #craft{top:calc(var(--top) + 7.9rem)}

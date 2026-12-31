@@ -13,6 +13,7 @@ import {nearest,drive} from '../src/game/pilot.js'
 import {Guide} from '../src/guide.js'
 import {vec,rot} from '../src/game/common.js'
 import {berths,QUAY} from '../src/game/vessels.js'
+import {stands} from '../src/game/army-post.js'
 import {CENTRAL,NORTH,landAt} from '../src/game/world.js'
 
 // The real page with the real HUD code. `play` shows one frame of a run.
@@ -21,7 +22,7 @@ function open(t,options){
   const nothing=()=>{},ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,menu:nothing,change:nothing,sound:nothing,
     size:()=>({width:1879,height:922})})
   const response={level:0,hp:100,label:'',pending:0,hit:0,contact:null,lastHurt:-Infinity,arena:{time:10}}
-  const state={view:{fov:72},simTime:10,strikes:[],spread:0,throwState:null,meteor:null,edgeAim:false,fps:60,score:new Score('free'),
+  const state={view:{eye:vec(0,60,0),q:rot(),fov:72,aspect:2},simTime:10,strikes:[],spread:0,throwState:null,meteor:null,edgeAim:false,fps:60,score:new Score('free'),
     weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,flying:true,slow:false,holding:false,tether:false,melee:null,
     targetDistance:Infinity,target:'',cleanView:false,hidden:false,arrival:0,response,hit:0,yaw:0,height:66,speed:0,time:20,
     locked:true,firing:false,craft:null,near:null,mask:false,tip:false}
@@ -187,7 +188,7 @@ test('an unchanged picture writes nothing to the vehicle panel, the prompts and 
 test('every kind of unit has a name when it is hit, also one the table does not know',t=>{
   const {play,read,state}=open(t)
   const hit=(kind,hp=50)=>{
-    state.response.contact={kind,hp,maxHp:100,until:20}
+    state.response.contact={kind,hp,maxHp:100,p:vec(0,58,-50),until:20}
     play({})
     return read('prompt')
   }
@@ -219,23 +220,108 @@ test('nine tools have nine slots, and the page tells the new keys and its versio
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
 })
 
-test('the text of the meteor mark makes room for prompts and panels, its ring stays',t=>{
-  const {$,play}=open(t),mark=$('meteor-mark'),label=mark.firstElementChild
-  const box=(left,top)=>()=>({left,top,right:left+160,bottom:top+24,width:160,height:24})
-  const view={eye:vec(),q:rot(),fov:72,aspect:2},meteor={p:vec(0,-4,-20),distance:20,early:true,live:false}
-  label.getBoundingClientRect=box(860,520)
-  play({weapon:3,view,meteor})
-  assert.ok(mark.shown&&label.style.visibility!=='hidden')
-  $('prompts').getBoundingClientRect=box(900,510)
-  play({near:tank()})
-  assert.ok(mark.shown&&label.style.visibility==='hidden')
-  label.getBoundingClientRect=box(860,440)
+test('a hit shows the condition of its target only in the picture, or after a shot of the player',t=>{
+  const {play,read,state}=open(t),view={eye:vec(0,2,0),q:rot(),fov:72,aspect:2}
+  const hit=(p,o)=>{
+    state.response.contact={kind:'tank',hp:52,maxHp:100,p,until:10.6,...o}
+    play({view,strikes:[]})
+    return read('prompt')
+  }
+  assert.equal(hit(vec(4,1,-60)),'Tank / 52%')
+  // Behind him, beside the picture, too far away: rubble falls on it, not his business.
+  for(const p of [vec(4,1,60),vec(150,1,-20),vec(0,1,-380)]){
+    state.response.contact=null
+    play({})
+    assert.equal(hit(p),'')
+  }
+  // A shell of his own counts wherever it lands, and for as long as any other hit.
+  const far=vec(30,1,-420)
+  state.response.contact={kind:'tank',hp:40,maxHp:100,p:far,until:10.6}
+  play({strikes:[{p:vec(31,2,-418),direct:true,time:10}]})
+  assert.equal(read('prompt'),'Tank / 40%')
+  play({strikes:[]})
+  assert.equal(read('prompt'),'Tank / 40%')
+  state.response.arena.time=10.7
   play({})
-  assert.notEqual(label.style.visibility,'hidden')
+  assert.equal(read('prompt'),'')
+  state.response.arena.time=10
 })
 
-test('ships and petrol stations are where the help page sends the player',()=>{
-  const arena=new Arena('free')
+test('no sight of a tool that cannot be fired from the seat',t=>{
+  const {$,play}=open(t),view={eye:vec(),q:rot(),fov:72,aspect:2}
+  const meteor={p:vec(0,-4,-20),distance:20,early:false,live:false},pump=TOOLS.findIndex(tool=>tool.icon==='shotgun')
+  const ring=()=>$('dispersion').shown,mark=()=>$('meteor-mark').shown,cannon=()=>$('reticle').classList.contains('cannon')
+  // On foot and in a car they are there, in a tank the trigger belongs to its gun.
+  for(const [craft,on] of [[null,true],[taxi(),true],[tank({armed:true}),false],[null,true]]){
+    play({craft,view,weapon:pump,spread:.01,meteor:null})
+    assert.equal(ring(),on)
+    play({weapon:4})
+    assert.ok(ring()===on&&cannon()===on&&$('barrel').shown===on)
+    play({weapon:3,meteor})
+    assert.equal(mark(),on)
+  }
+})
+
+test('blades look put away in a car, and all tools do in a tank',t=>{
+  const {$,play}=open(t),slots=[...$('tools').children],has=name=>$('loadout').classList.contains(name)
+  assert.deepEqual(slots.map(el=>el.classList.contains('sharp')),TOOLS.map(tool=>!!tool.reach))
+  play({craft:taxi()})
+  assert.ok(has('seated')&&!has('stowed'))
+  play({craft:tank({armed:true})})
+  assert.ok(!has('seated')&&has('stowed'))
+  play({craft:null})
+  assert.ok(!has('seated')&&!has('stowed'))
+})
+
+test('damage tells the HUD where the thing is that was hit',()=>{
+  const arena={time:3,award(){},emit(){}},response={player:{},arena},u={kind:'tank',military:true,body:{},hp:100,maxHp:240,p:vec(7,1,-9)}
+  Response.prototype.damage.call(response,u,vec(7,2,-9),20)
+  assert.ok(response.contact.p===u.p&&response.contact.hp===80&&response.contact.until>3)
+})
+
+test('rubble on something out of sight does not take the place of what is being shot at',t=>{
+  const {play,read,state}=open(t),view={eye:vec(0,2,0),q:rot(),fov:72,aspect:2},near=vec(0,20,-80)
+  const contact=(kind,p,hp)=>({kind,hp,maxHp:100,p,until:10.6})
+  state.response.contact=contact('helicopter',near,70)
+  play({view})
+  state.response.contact=contact('tank',vec(0,1,90),30)
+  play({})
+  assert.equal(read('prompt'),'Helicopter / 70%')
+  // It goes with him when he turns away, and a new run starts without it.
+  play({view:{...view,q:rot(0,Math.PI)}})
+  assert.equal(read('prompt'),'')
+  play({view})
+  state.response={...state.response,contact:null,arena:{time:0}}
+  play({response:state.response})
+  assert.equal(read('prompt'),'')
+})
+
+test('the text of the meteor mark makes room for prompts and panels, its ring stays',t=>{
+  const {$,play}=open(t),mark=$('meteor-mark'),label=mark.firstElementChild
+  const view={eye:vec(),q:rot(),fov:72,aspect:2},meteor={p:vec(0,-4,-20),distance:20,early:true,live:false}
+  Object.assign(label,{offsetWidth:160,offsetHeight:24})
+  let read=0
+  const place=(left,top)=>{
+    $('prompts').getBoundingClientRect=()=>{read++;return {left,top,right:left+200,bottom:top+70,width:200,height:70}}
+  }
+  // The ring is 14 percent below the middle of 1879 by 922 pixels, the text above it.
+  place(840,700)
+  play({weapon:3,view,meteor,time:30})
+  assert.ok(mark.shown&&label.style.visibility!=='hidden')
+  place(840,500)
+  play({near:tank(),time:31.1})
+  assert.ok(mark.shown&&label.style.visibility==='hidden')
+  // Turned a little, the text is beside them. Nothing is measured again for that.
+  const before=read
+  play({meteor:{...meteor,p:vec(9,-4,-20)},time:31.2})
+  assert.ok(label.style.visibility!=='hidden'&&read===before)
+})
+
+test('tanks, ships and petrol stations are where the help page sends the player',()=>{
+  const arena=new Arena('free'),start=new Player().eye
+  const tanks=stands.filter(s=>s.kind==='tank')
+  assert.equal(tanks.filter(s=>Math.hypot(s.x-start.x,s.z-start.z)<45).length,2)
+  assert.equal(tanks.filter(s=>landAt(s.x,s.z)===NORTH).length,1)
   assert.ok(berths.length===3&&berths.every(b=>landAt(b.x,b.z-14)===CENTRAL&&b.z>QUAY))
   assert.equal(arena.petrol.filter(s=>landAt(s.p.x,s.p.z)===CENTRAL).length,2)
   assert.equal(arena.petrol.filter(s=>landAt(s.p.x,s.p.z)===NORTH).length,1)
