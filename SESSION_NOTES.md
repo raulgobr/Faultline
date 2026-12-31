@@ -150,7 +150,7 @@ Checked on 31 December 2026 on the same PC and browsers as 0.10.1.
 
 | Check | Result |
 | --- | --- |
-| Tests, `npm test` | 2,602 of 2,602 passed on `4f3e55f` (19:00). Small repairs followed, each with its own tests |
+| Tests, `npm test` | 2,605 of 2,605 pass on the shipped code, in 6 minutes on a quiet PC with three parts side by side |
 | Collapse replay | Repeats itself exactly. Against 0.10.1: 56 impacts on other buildings instead of 53, 33 floors as before |
 | `npm run stress`, collapse and walker checks | Pass |
 | Play test in Firefox, 1879 × 922 | 34 of 34 checks, no errors. On a quiet PC 60 FPS standing still, 49 while a tower falls, 55 after it, 53 in a meteor strike, 47 while a tower falls across the street. Loading 2.7 s |
