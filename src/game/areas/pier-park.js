@@ -33,7 +33,7 @@ function swings(kit,x,z){
   for(let i=0;i<18;i++){const a=i*.9;mast.push(cosmetic(part(...rim(a,.8-i*.012,.9+i*.6),.17,.17,.17,BULB,M.GLOW,ID,'ball')))}
   const def=kit.structure({name:'Swan Swings',category:'structure',x,z,yaw:0,members:[
     {id:'mast',parts:mast,mass:7,on:[],hulls:[hull(0,6,0,1.4,12,1.4)]},{id:'top',parts:top,mass:.8,on:['mast'],hulls:[hull(0,14.4,0,1,1.2,1)]}]})
-  for(let i=0;i<6;i++){const a=(i+.5)/6*TAU;fence(kit,x+Math.sin(a-.5)*12.4,z+Math.cos(a-.5)*12.4,x+Math.sin(a+.4)*12.4,z+Math.cos(a+.4)*12.4,{color:SKY})}
+  for(let i=0;i<4;i++){const a=(i+.5)/4*TAU;fence(kit,x+Math.sin(a-.5)*12.4,z+Math.cos(a-.5)*12.4,x+Math.sin(a+.4)*12.4,z+Math.cos(a+.4)*12.4,{color:SKY})}
   return {kind:'swings',x,z,def,member:'mast',seed:2}
 }
 function dropTower(kit,x,z){
@@ -97,7 +97,7 @@ function midway(kit){
   for(const z of [245,259])strings(kit,[[582,z],[594,z],[606,z],[618,z]],{h:5,mix:true,colors:[CORAL,SUN]})
   strings(kit,[[575,284],[588,284],[601,284]],{h:5,colors:[TEAL,SUN],flags:true})
   strings(kit,[[656,285.2],[670,285.2],[684,285.2],[698,285.2],[712,285.2],[726,285.2],[740,285.2]],{h:4.8,mix:true,colors:[SKY,SUN]})
-  for(let i=0;i<9;i++)bench(kit,590+(i%3)*14,248+Math.floor(i/3)*4-(i%3===1?0:.6),i%2?Math.PI:0,[TEAL,CORAL,SUN][i%3])
+  for(let i=0;i<6;i++)bench(kit,590+(i%3)*14,249+Math.floor(i/3)*6-(i%3===1?0:.6),i>2?Math.PI:0,[TEAL,CORAL,SUN][i%3])
   for(const [x,z] of [[585,247],[603,257],[619,247],[634,284],[690,286.4],[730,286.4]])bin(kit,x,z,CORAL)
   for(const [x,z,s] of [[572,182,1],[572,198,.9],[572,216,1],[636,182,1],[634,204,.9],[636,222,.8],[573,322,.9],[640,322,.9],[642,300,.8],[658,318,.8]])kit.tree(x,z,s)
   for(const [x,z] of [[690,214],[704,222],[722,212],[676,222],[735,222],[668,208],[716,247.5],[690,247.5]])kit.tree(x,z,.65+.25*kit.rng())

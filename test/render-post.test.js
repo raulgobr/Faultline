@@ -70,12 +70,13 @@ test('Each look has its own grade and light meter, and the shader text is comple
   assert.ok(!/undefined|NaN|--|\+-/.test(toneGLSL))
 })
 test('Exposure follows the scene part of the way and stays inside the limits of the look',()=>{
-  for(const m of Object.values(METERS)){
+  for(const [look,m] of Object.entries(METERS)){
     assert.ok(Math.abs(exposureFor(m.level,m)-m.exposure)<1e-9)
     assert.ok(exposureFor(m.level+.5,m)<m.exposure&&exposureFor(m.level-.5,m)>m.exposure)
-    // Even a fireball across the whole view takes less than a stop.
+    // Even a fireball across the whole view takes less than a stop. At night
+    // it is the only strong light, and the eye closes by up to two.
     const blinded=exposureFor(9,m)/m.exposure,dark=exposureFor(-20,m)/m.exposure
-    assert.ok(blinded>.5&&blinded<1&&dark<2.4&&dark>1)
+    assert.ok(blinded>(look==='night'?.25:.5)&&blinded<1&&dark<2.4&&dark>1,look)
   }
   // Rain has the shortest way up, so it never brightens into a dull day.
   assert.ok(METERS.rain.darker<METERS.day.darker)

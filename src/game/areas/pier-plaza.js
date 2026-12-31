@@ -82,7 +82,7 @@ export function plaza(kit){
   const posts=Array.from({length:9},(_,i)=>{const a=.62+i*(TAU-1.24)/8;return [x+Math.sin(a)*21.2,z-Math.cos(a)*21.2]})
   for(let i=1;i<posts.length;i++)garland(kit,...posts[i-1],...posts[i],{h:5.4,flags:i%3===2,colors:[CORAL,SUN]})
   for(let i=0;i<8;i++){const a=.5+i*.75;bench(kit,x+Math.sin(a)*18.8,z-Math.cos(a)*18.8,-a+Math.PI*2,[TEAL,CORAL][i%2])}
-  for(const a of [1,2.2,4.1,5.3])bin(kit,x+Math.sin(a)*20.4,z-Math.cos(a)*20.4,SUN)
+  for(const a of [1.6,4.7])bin(kit,x+Math.sin(a)*20.4,z-Math.cos(a)*20.4,SUN)
   for(const s of [-1,1])for(let i=0;i<2;i++)flagpole(kit,x+s*(12+i*5),z-30,[SUN,CORAL,TEAL,SKY][i+(s>0?2:0)],{h:10})
   kit.place('Brightwater Wheel',x,z+16,'crowd')
   return {x,z,frame:wheelFrame(kit),ramp:22,course:560}

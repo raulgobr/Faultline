@@ -8,8 +8,8 @@ const solid=(x,y,z,w,h,d,color,style=BLANK,shape='box',q=ID)=>part(x,y,z,w,h,d,c
 const strut=(a,b,width,color)=>({...link(a,b,width,color,M.FAR,'box'),param:BLANK,fine:true})
 const beacon=(x,y,z)=>({...part(x,y,z,.9,.9,.9,0xff4a2c,M.GLOW),fine:true})
 
-// A ship-to-shore gantry with its boom over the water, at -Z.
-export function craneParts(x,z,rng){
+// A ship-to-shore gantry with its boom `reach` metres over the water, at -Z.
+export function craneParts(x,z,rng,reach=46){
   const color=seededChoice(rng,[0x2f5f86,0xb8502f,0x39627f]),out=[],raised=rng()<.3
   for(const s of [-1,1]){
     for(const d of [0,22])out.push(solid(x+s*9,19,z+d,1.7,38,1.7,color))
@@ -18,7 +18,7 @@ export function craneParts(x,z,rng){
   }
   for(const d of [0,22])out.push(solid(x,39,z+d,19,2,1.6,color),solid(x,3,z+d,19,1.8,1.8,color))
   out.push(solid(x,41,z+20,5,2.6,40,color),solid(x,45.5,z+27,7,6,12,0xd4d2c8))
-  const tip=raised?vec(x,83,z-12):vec(x,41,z-46)
+  const tip=raised?vec(x,83,z-12):vec(x,41,z-reach)
   out.push(strut(vec(x-2,41,z),tip.clone().add(vec(-2,0,0)),2,color),strut(vec(x+2,41,z),tip.clone().add(vec(2,0,0)),2,color))
   for(const s of [-1,1])out.push(strut(vec(x+s*8,39,z),vec(x+s*1.5,63,z+3),1.1,color))
   out.push(strut(vec(x,63,z+3),tip.clone().lerp(vec(x,41,z),.25),.5,color),strut(vec(x,63,z+3),vec(x,42,z+38),.5,color))

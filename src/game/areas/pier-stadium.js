@@ -138,7 +138,7 @@ function entrance(kit){
   }
   for(const s of [-1,1]){
     hut(kit,x-4,z+s*9.5,-Math.PI/2,TEAL,{text:'TICKETS'})
-    for(let i=0;i<3;i++)flagpole(kit,x+1.5,z+s*(15+i*5.5),[CORAL,SUN,SKY][i],{h:8.5})
+    for(let i=0;i<2;i++)flagpole(kit,x+1.5,z+s*(15+i*7),[CORAL,SUN,SKY][i],{h:8.5})
     bench(kit,x-5,z+s*14,-Math.PI/2,TEAL)
     bin(kit,x-5,z+s*16.4,CORAL)
   }

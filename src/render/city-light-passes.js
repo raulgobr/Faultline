@@ -105,13 +105,16 @@ vec3 arriving(vec3 o,vec3 d){
   if(job.w<.5)around=skyIrradiance(s.n)*.35;
   vec3 light=sunColor*max(dot(s.n,sun),0.)*s.sunlit+around;
   if(s.kind==${SURFACE.WATER})return waterGlow(d,light);
+  float power=mains(s.p.xz+CITY_ORIGIN-s.n.xz*3.);
+  // Street lamps light the pavement and the walls up to their own height.
+  if(hour.x>0.)light+=vec3(.150,.104,.058)*(hour.x*power*exp(-max(0.,s.p.y-3.)*.2));
   if(s.kind<${SURFACE.TOWER})return s.paint*light;
   if(r.side==3)return .24*light;
   // Panes throw part of the sun and sky back into the street, blinds behind
   // them a little more.
   CityWall wall=cityWall(s.kind,s.paint);
   float open=1.-2.*wall.pier/wall.bay.x,glass=.25*(wall.head-wall.sill);
-  return mix(wall.paint,mix(wall.panel,vec3(.08+1.05*wall.glass),glass),open)*light+(s.p.y<4.2?CITY_SHOPS:vec3(.004));
+  return mix(wall.paint,mix(wall.panel,vec3(.08+1.05*wall.glass),glass),open)*light+(s.p.y<4.2?cityShops(power):mix(vec3(.004),vec3(.021,.0155,.0095)*power,hour.x));
 }
 void main(){
   ivec2 px=ivec2(gl_FragCoord.xy);

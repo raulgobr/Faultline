@@ -12,6 +12,7 @@ import {woundsGLSL} from './wounds.js'
 import {facadesGLSL} from './facades.js'
 import {waterGLSL} from './water.js'
 import {foliageGLSL} from './foliage.js'
+import {cargoGLSL} from './cargo.js'
 import {skylineGLSL} from './skyline.js'
 import {roomToolsGLSL} from './room-tools.js'
 import {roomFinishesGLSL} from './room-finishes.js'
@@ -36,6 +37,7 @@ export const materialSource=[
   facadesGLSL,
   waterGLSL,
   foliageGLSL,
+  cargoGLSL,
   skylineGLSL,
   roomFinishesGLSL,
   roomShelvesGLSL,

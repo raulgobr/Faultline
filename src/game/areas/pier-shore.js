@@ -37,7 +37,7 @@ function beach(kit){
     const row=i%2,px=467.5+row*6+kit.rng()*2,pz=184+i*5.1+kit.rng()*1.5,color=PAINTS[i%6]
     parasol(kit,px,pz,color)
     deckchair(kit,px-1.3,pz-1.1,-Math.PI/2+.2,color)
-    if(i%3)deckchair(kit,px-1.2,pz+1.1,-Math.PI/2-.15,PAINTS[(i+2)%6])
+    if(i%3===1)deckchair(kit,px-1.2,pz+1.1,-Math.PI/2-.15,PAINTS[(i+2)%6])
   }
   for(let i=0;i<9;i++)hut(kit,481.4,292+i*3.5,-Math.PI/2,PAINTS[i%6],{floor:.32})
   for(const at of [214,302])lifeguard(kit,470,at)
@@ -70,7 +70,7 @@ function boardwalk(kit){
     strings(kit,every.map(i=>[486.2,z0+6+i*28.6]),{h:5.4,floor:DECK,mix:true,colors:[CORAL,SUN]})
     for(const i of every){
       bench(kit,487.6,z0+13+i*25,-Math.PI/2,[TEAL,CORAL,SUN][i%3])
-      if(i%2)bin(kit,487.4,z0+15.6+i*25,CORAL)
+      if(i%3===1)bin(kit,487.4,z0+15.6+i*25,CORAL)
     }
   }
   const stalls=[['HOT CORN',SUN,192],['LEMON ICE',MINT,214],['CANDY CLOUD',ROSE,286],['FRIED DOUGH',TEAL,318],['LEMON ICE',SKY,366],['HOT CORN',CORAL,434]]
