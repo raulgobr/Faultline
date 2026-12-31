@@ -1,4 +1,5 @@
 import {ROOM,PAINTS,COVER,STOCK,BIT} from '../../game/room-kinds.js'
+import {CLEAR} from '../../game/floor-plan.js'
 
 // What all finishes inside buildings share: the plane of a face in metres,
 // joints, grain. Patterns are measured on the part and fade out before they
@@ -12,6 +13,7 @@ ${names('R_',ROOM)}
 ${names('C_',COVER)}
 ${names('K_',STOCK)}
 ${names('B_',BIT)}
+const float R_CLEAR=${CLEAR.toFixed(3)};  // metres from floor to slab
 const vec3 roomPaint[${PAINTS.length}]=vec3[${PAINTS.length}](${paints.join(',')});
 
 struct RoomFace{

@@ -1,6 +1,6 @@
 import {vec,quat,UP} from './common.js'
 import {displayed} from './motion.js'
-import {intact} from './indoor-damage.js'
+import {intact} from './indoor-pieces.js'
 
 // A building that comes down takes its visitor along. The piece that holds his
 // storey carries him, everything else that falls passes him by, and in the end

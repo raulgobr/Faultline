@@ -8,7 +8,8 @@ const swingAxis=vec(),lateral=vec(),vertical=vec()
 
 function material(hit){
   if(hit.person)return 'person'
-  const {obj,part}=hit,mat=part?.mat
+  const {obj,part,fitting}=hit,mat=part?.mat
+  if(fitting?.goods)return 'wood'
   if(mat===MAT.GLASS||mat>=MAT.FACADE&&mat<MAT.ROOF)return 'glass'
   if(mat===MAT.WOOD||mat===MAT.BARK||mat==null&&timber.has(obj.kind))return 'wood'
   if(obj.vehicle||obj.military||steel.has(obj.kind)||mat===MAT.METAL||
