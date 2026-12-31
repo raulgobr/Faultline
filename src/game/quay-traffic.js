@@ -2,7 +2,7 @@ import {EDGE,PITCH,SIDE,UP,clamp,quat,seeded,vec} from './common.js'
 import {end} from './harbor.js'
 import {axleLost,crossingRoom,follow,laneIndex,laneOffset} from './road-course.js'
 import {lineRoom} from './junctions.js'
-import {OUTER} from './street-net.js'
+import {OUTER,crossings,isOpen} from './street-net.js'
 import {light} from './signals.js'
 import {playerRoom} from './player-traffic.js'
 
@@ -195,9 +195,13 @@ function settleIn(car,grid){
 const LAST_LOOK=taper+9
 const approachSpeed=d=>Math.sqrt(turnSpeed**2+2*3.4*d)
 
-export function sideTraffic(city,cars,spawn){
+// With streets on the far shore the cars of `net` drive over the bridge, and
+// nobody turns round at its end.
+export function sideTraffic(city,cars,spawn,net=null){
   for(const bridge of city.bridges||[]){
     if(bridge.k!==1&&bridge.k!==3)continue
+    const {axis,line,dir}=crossings[bridge.k]
+    if(net&&isOpen(net,axis,line,dir*5))continue
     const loop={bridge,sign:bridge.k===1?-1:1,z:bridge.origin.z,cars:[]}
     const random=seeded(90863+bridge.k)
     const count=30,spacing=length/count

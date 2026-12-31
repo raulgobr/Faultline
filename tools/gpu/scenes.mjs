@@ -13,6 +13,7 @@ import {fall} from './fall.mjs'
 import {tenantHit} from './tenant-hit.mjs'
 import {ambulance,rescue} from './medics.mjs'
 import {roads} from './roads.mjs'
+import {streets} from './streets.mjs'
 import {petrol,petrolfire,petrolsoot} from './petrol.mjs'
 import {doors} from './doors.mjs'
 import {blaze,blazefall,blazequick} from './blaze.mjs'
@@ -153,6 +154,7 @@ const powderReport=`(()=>{const d=run.fx.history.data;let n=0,sum=0,max=0,at=0
   for(let i=0;i<512*512;i++){const g=d[i*4+1];if(g){n++;sum+=g;if(g>max){max=g;at=i}}}
   return {squareMetres:n,mean:sum/Math.max(n,1),max,x:at%512-256,z:Math.floor(at/512)-256}})()`
 export const groups={
+  streets,
   flood,floodlook,floodforce,
   missions,
   charges,chargehand,chargefall,chargeblow,
