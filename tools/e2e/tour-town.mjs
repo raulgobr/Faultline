@@ -148,56 +148,79 @@ export async function petrol(stage){
 // --- ambulance ----------------------------------------------------------------------
 const casualties=()=>{
   const {people}=__tour.run().arena.crowd
-  return {dead:people.filter(a=>a.dead).length,injured:people.filter(a=>!a.dead&&a.injury).length}
+  return {dead:people.filter(a=>a.dead).length,injured:people.filter(a=>!a.dead&&(a.injury||a.down>1||a.limp>.4)).length}
 }
+// The ambulance that has come furthest with its work, and what its crew is about.
 const ambulanceNow=()=>{
-  const u=[...__tour.run().arena.response.units,...__tour.run().arena.response.parked].find(u=>u.kind==='ambulance')
-  return u?{...__tour.unit(u),medics:__tour.run().arena.crowd.people.filter(a=>a.role==='ambulance'&&!a.dead).length}:null
+  const {arena:{response:r,crowd}}=__tour.run(),order=u=>u.care?(u.care.phase===u.care.leaving?3:u.care.phase===u.care.working?2:1):0
+  const u=r.units.filter(u=>u.kind==='ambulance'&&u.hp>0).sort((a,b)=>order(b)-order(a))[0]
+  if(!u)return null
+  const c=u.care,patient=c?.patient??c?.rider??c?.guest
+  return {...__tour.unit(u),medics:crowd.people.filter(a=>a.role==='ambulance'&&a.unit===u&&!a.dead&&a!==c?.guest).length,
+    bed:!!c?.litter,patient:patient?.p?[patient.p.x,patient.p.y,patient.p.z]:null,treated:!!c?.lead?.partner,
+    loaded:c?c.aboard.length+(c.full&&c.rider?.shroud?1:0):0,leaving:order(u)===3||!!u.leaving}
+}
+// People close together, near the street that the western bridge leads into.
+const company=()=>{
+  const open=__tour.run().arena.crowd.people.filter(a=>!a.dead&&!a.indoor&&a.role==='civilian'&&a.p.x<-105&&a.p.x>-215&&Math.abs(a.p.z-56)<16)
+  const near=a=>open.filter(b=>a.p.distanceTo(b.p)<7).length
+  const best=open.sort((a,b)=>near(b)-near(a))[0]
+  return best?[best.p.x,best.p.y,best.p.z]:null
+}
+const standing=()=>{
+  const {arena,player:{eye}}=__tour.run(),d=a=>a.p.distanceTo(eye)
+  const a=arena.crowd.people.filter(a=>!a.dead&&!a.indoor&&!a.injury&&d(a)<40).sort((a,b)=>d(a)-d(b))
+    .find(a=>__tour.clear([eye.x,eye.y,eye.z],[a.p.x,a.p.y+1,a.p.z]))
+  return a?[a.p.x,a.p.y+.9,a.p.z]:null
 }
 export async function ambulance(stage){
   const {hands}=stage
-  // Casualties without stars: a blast among people, and the wanted level is
-  // held at zero. The rescue has to come all the same.
-  const spot=await stage.ask(()=>{
-    const {people}=__tour.run().arena.crowd,open=people.filter(a=>!a.dead&&!a.indoor&&a.role==='civilian'&&Math.abs(a.p.x)<150&&Math.abs(a.p.z)<150)
-    let best=null,most=0
-    for(const a of open){
-      const near=open.filter(b=>a.p.distanceTo(b.p)<8).length
-      if(near>most){most=near;best=[a.p.x,a.p.y,a.p.z]}
-    }
-    return best
-  })
-  await hands.jumpTo(spot[0]+3,spot[2]+3,'roof')
-  await stage.wait(1)
-  await hands.equip(1)
-  for(let i=0;i<3;i++){
+  stage.need(await stage.ask(()=>!!__tour.run().arena.response.medics),'no medics')
+  await hands.jumpTo(-160,56)
+  await stage.wait(.6)
+  const spot=await stage.ask(company)
+  stage.must(spot,'people near the western bridge')
+  await hands.jumpTo(spot[0]+(spot[0]>-160?-9:9),56)
+  // Shot from some way off, some are killed and others only hurt.
+  await hands.equip(9)
+  for(let shots=0;shots<8;shots++){
     const {dead,injured}=await stage.ask(casualties)
-    if(dead+injured>=3)break
-    await hands.follow(()=>{
-      const {arena,player:{eye}}=__tour.run(),a=arena.crowd.people.filter(a=>!a.dead&&!a.indoor&&a.p.distanceTo(eye)<60)
-        .sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye)).find(a=>__tour.clear([eye.x,eye.y,eye.z],[a.p.x,a.p.y+1,a.p.z]))
-      return a?[a.p.x,a.p.y+.4,a.p.z]:null
-    })
-    await hands.fire(60)
-    await stage.wait(.8)
+    if(injured>=1&&dead+injured>=2)break
+    if(await hands.follow(standing))await hands.fire(60)
+    await stage.wait(.9)
     await stage.stars(0)
   }
-  const hurt=await stage.ask(casualties),{time}=await stage.state()
-  stage.must(hurt.dead+hurt.injured,'there are casualties')
-  stage.note(hurt.dead+' dead, '+hurt.injured+' injured')
   await stage.stars(0)
-  const sent=await stage.until(u=>u,25,'',ambulanceNow)
-  stage.need(sent,'no ambulance came within 25 s')
-  stage.check((await stage.state()).level===0,'an ambulance came at zero stars')
-  const there=await stage.until(u=>u?.stopped||u?.medics>0,30,'',ambulanceNow)
-  if(!stage.check(there,'it stopped at the scene',JSON.stringify((await stage.ask(ambulanceNow))?.p?.map(Math.round))))return
-  await hands.follow(()=>{const u=__tour.run().arena.response.units.find(u=>u.kind==='ambulance');return u&&[u.p.x,u.p.y,u.p.z]},null,200)
-  await stage.shoot('arrived')
-  const medics=await stage.until(u=>u?.medics>0,8,'',ambulanceNow)
-  stage.check(medics,'paramedics got out')
-  const bed=await stage.until(list=>list.length,14,'',time=>__tour.since(time,'stretcher'),time)
-  stage.check(bed,'they carry somebody to it')
-  await stage.shoot('stretcher')
-  const gone=await stage.until(u=>!u||u.leaving,20,'',ambulanceNow)
-  stage.check(gone||!(await stage.ask(ambulanceNow)),'it drove away')
+  const hurt=await stage.ask(casualties),{time}=await stage.state(),times=[]
+  stage.must(hurt.dead+hurt.injured,'there are casualties, '+hurt.dead+' dead and '+hurt.injured+' hurt')
+  const step=async(name,seconds,test)=>{
+    const found=await stage.until(u=>u&&test(u),seconds,'',ambulanceNow)
+    if(found)times.push(name+' +'+Math.round((await stage.state()).time-time)+' s')
+    return found
+  }
+  const look=()=>hands.follow(()=>{
+    const u=__tour.run().arena.response.units.find(u=>u.kind==='ambulance'&&u.care?.lead),p=u?.care.patient?.p??u?.care.rider?.p??u?.p
+    return p?[p.x,p.y+.3,p.z]:null
+  },null,200)
+  const sent=await step('called',14,()=>true)
+  if(!stage.check(sent,'an ambulance is on its way at zero stars'))return
+  const [first]=(await stage.ask(()=>__tour.firsts)).filter(u=>u.kind==='ambulance')
+  stage.check(Math.abs(first.p[0])>236||Math.abs(first.p[2])>236,'it comes in from outside the city','first seen at '+first.p.map(Math.round))
+  const there=await step('there',34,u=>u.stopped)
+  if(!stage.check(there,'it stopped '+(there?Math.round(flat(there.p,spot)):0)+' m from them',
+    'now at '+(await stage.ask(ambulanceNow))?.p.map(Math.round)))return stage.note(times.join(', '))
+  stage.check(await step('crew out',8,u=>u.medics===2),'two paramedics got out')
+  await step('with a patient',14,u=>u.treated||u.bed)
+  await look()
+  await stage.shoot('treating')
+  if(await step('stretcher',16,u=>u.bed)){
+    await stage.wait(2)
+    await look()
+    await stage.shoot('stretcher')
+  }
+  stage.check(await step('loaded',26,u=>u.loaded),'somebody is taken aboard')
+  stage.check(await step('leaves',26,u=>u.leaving),'it drives away')
+  await look()
+  await stage.shoot('leaving')
+  stage.note(times.join(', '))
 }

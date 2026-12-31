@@ -76,10 +76,7 @@ export async function bridges(stage){
   const {hands}=stage
   stage.need(await stage.ask(()=>Array.isArray(__tour.run().arena.landings)),'no landing craft')
   let down=0
-  for(const k of [1,0,3]){
-    if(await breakBridge(stage,k))down++
-    if(k===1)await stage.shoot('broken')
-  }
+  for(const k of [1,0,3])if(await breakBridge(stage,k))down++
   stage.must(down===3,'all three bridges are broken',down+' of 3')
   await hands.jumpTo(0,60)
   const {time}=await stage.state()
@@ -99,8 +96,11 @@ export async function bridges(stage){
     return u&&__tour.unit(u)
   })
   if(stage.check(ashore,'the vehicle drives ashore')){
+    // From above, or the edge of the roof hides it.
+    await hands.jumpTo(...beside(slip),'air')
     await hands.follow(()=>{
-      const u=__tour.run().arena.response.units.find(u=>!u.aboard&&!['helicopter','fighter'].includes(u.kind))
+      const {arena,player:{eye}}=__tour.run(),u=arena.response.units.filter(u=>!u.aboard&&!['helicopter','fighter'].includes(u.kind))
+        .sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye))[0]
       return u?[u.p.x,u.p.y,u.p.z]:null
     },null,150)
     await stage.shoot('ashore')
@@ -108,6 +108,16 @@ export async function bridges(stage){
   const firsts=(await stage.ask(()=>__tour.firsts)).filter(u=>u.t>=time&&LAND.includes(u.kind)),wild=firsts.filter(u=>!u.aboard&&!u.water)
   stage.check(!wild.length,firsts.length+' land vehicles, every one first seen on a craft',wild.length+' appeared on land: '+
     wild.map(u=>u.kind).join(' ')+' at '+places(wild.map(u=>u.p)))
+  // By now the dust over the first bridge has come down.
+  await hands.jumpToBridge(1)
+  await hands.aim((await stage.ask(gap,1))??[-350,2,56],150)
+  await stage.shoot('broken')
+}
+// The middle of what is missing from a bridge.
+const gap=k=>{
+  const down=__tour.run().arena.bridges.find(b=>b.k===k).units.filter(u=>u.role==='deck'&&!u.standing)
+  const middle=axis=>down.reduce((sum,u)=>sum+(u.home??u.p)[axis],0)/down.length
+  return down.length?[middle('x'),1,middle('z')]:null
 }
 // A little inland of a slip and off its axis.
 const beside=([x,z])=>[Math.max(-222,Math.min(222,x+(Math.abs(x)>Math.abs(z)?-Math.sign(x)*14:22))),
@@ -154,15 +164,14 @@ export async function destroy(stage){
   await stage.shoot('boat')
   let now=(await stage.state()).counts
   stage.check(sunk&&now.boat>before.boat,'sank a boat',sunk?'not counted':'still afloat')
-  // An enemy tank, from the street.
-  await hands.jumpTo(0,60)
+  // An enemy tank, from above the end of the western bridge, where it comes in.
+  await hands.jumpTo(-205,56,'air')
   await stage.stars(4)
   const tank=await stage.until(u=>u,30,'',()=>{
-    const {arena,player:{eye}}=__tour.run(),u=arena.response.units.find(u=>u.kind==='tank'&&u.hp>0&&!u.aboard&&u.p.distanceTo(eye)<130)
+    const {arena,player:{eye}}=__tour.run(),u=arena.response.units.find(u=>u.kind==='tank'&&u.hp>0&&!u.aboard&&u.p.distanceTo(eye)<190)
     return u&&__tour.unit(u)
   })
   if(stage.check(tank,'an enemy tank came')){
-    if(flat((await stage.state()).eye,tank.p)>45)await hands.jumpTo(tank.p[0]+20,tank.p[2],'roof')
     before=(await stage.state()).counts
     const gone=await wreck(stage,unitAt,tank.order,1,14)
     await stage.shoot('tank')
