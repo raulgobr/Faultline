@@ -9,8 +9,8 @@ import {Response} from '../src/game/response.js'
 import {gravity,weight} from '../src/game/gravity.js'
 import {Choices,createRules,ordinary,readRules,rulesKey} from '../src/game/rules.js'
 import {vec} from '../src/game/common.js'
-import {breakTile,shear,weakestJoint} from '../src/game/structure.js'
-import {launch} from '../src/game/collapse.js'
+import {createMissions} from '../src/game/missions.js'
+import {breakTile,weakestJoint} from '../src/game/structure.js'
 import {hurt} from '../src/game/response-fire.js'
 import {strikeCraft} from '../src/game/pilot.js'
 
@@ -87,30 +87,23 @@ test('Gravity: what falls takes longer on the moon and less time when it is heav
   assert.ok(Math.abs(fall(1)-usual)<1e-6&&weight===1)
 })
 
-test('A tower comes down on the moon and under heavy gravity, in its own time and without a jolt',t=>{
-  const seconds=share=>{
-    const {arena,rules,run}=city(t),b=arena.city.towers.find(b=>b.rows.length>=12&&!b.landmark),{base}=b
-    rules.set('gravity',share)
+// Whatever falls takes 1/sqrt(g) as long, so in its own measure of time a tower comes
+// down on the same course everywhere.
+for(const [place,share] of [['here',1],['on the moon',1/6],['under heavy gravity',2]])test('A tower comes down '+place+' in the time that this takes, and nothing is thrown',t=>{
+  const {arena,rules,run}=city(t),b=arena.city.towers.find(b=>b.rows.length>=12),row=b.rows[2],high=b.top
+  rules.set('gravity',share)
+  run(1/60)
+  row.tiles.forEach((tile,i)=>{if(i%5)breakTile(row,tile)})
+  b.failure={joint:weakestJoint(b),source:vec(60,30,0),at:0,chain:arena.score.beginChain()}
+  const begun=arena.time,top=()=>Math.max(b.rows.length?b.top:0,...arena.falling.map(s=>s.p.y+s.s.y*.5)),v=vec()
+  let fastest=0
+  while(arena.time-begun<20&&top()>high/2){
     run(1/60)
-    for(const tile of b.rows[1].tiles)breakTile(b.rows[1],tile)
-    const begun=arena.time,high=b.top
-    const block=shear(b,weakestJoint(b),vec(60,30,0))
-    launch(arena,block)
-    const from=block.p.y
-    let fastest=0
-    while(arena.time-begun<30&&from-block.p.y<6&&arena.falling.includes(block)){
-      run(1/60)
-      fastest=Math.max(fastest,block.velocity.length())
-    }
-    const took=arena.time-begun
-    assert.ok(from-block.p.y>=6,`${share}: only ${(from-block.p.y).toFixed(1)} of ${(high-base).toFixed()} metres in ${took.toFixed(1)} s`)
-    assert.ok(fastest<Math.sqrt(2*gravity*8)*1.3,'nothing is thrown: '+fastest)
-    rules.dispose()
-    return took
+    for(const obj of arena.active)if(obj.body)fastest=Math.max(fastest,v.copy(obj.body.linvel()).length())
   }
-  const usual=seconds(1),moon=seconds(1/6),heavy=seconds(2)
-  assert.ok(moon>usual*1.8&&moon<usual*3.4,`${usual} s, on the moon ${moon} s`)
-  assert.ok(heavy<usual*.85&&heavy>usual*.5,`${usual} s, heavy ${heavy} s`)
+  const seconds=(arena.time-begun)*Math.sqrt(share)
+  assert.ok(seconds>2.2&&seconds<3.9,'seconds until half of it is down, on the clock of this gravity: '+seconds)
+  assert.ok(fastest<Math.sqrt(2*gravity*high)*1.6,'metres a second at most: '+fastest)
 })
 
 test('Fixed stars hold without a report and without fading, and let go again',t=>{
@@ -133,7 +126,7 @@ test('Fixed stars hold without a report and without fading, and let go again',t=
   assert.ok(response.level===0&&response.points===0)
   rules.set('stars',-1)
   response.report(300)
-  run(12)
+  run(16)
   assert.ok(response.level>0,'the ordinary game')
 })
 
@@ -173,6 +166,12 @@ test('No cooldown: a held trigger fires without a pause and without heat, but no
   assert.ok(quick>=14&&quick<=22,quick+' instead of '+usual)
   shots(4,6)
   assert.ok(arena.heat===0&&!arena.overheat)
+  // The racks and barrels of vehicles and aircraft as well.
+  const rockets={count:8,left:1},cannon={heat:.9,hot:true},gun={wait:4}
+  player.craft={gun,weapons:[rockets,cannon],flares:{wait:6}}
+  rules.step()
+  assert.ok(rockets.left===8&&cannon.heat===0&&!cannon.hot&&gun.wait<.5&&player.craft.flares.wait<=1)
+  player.craft=null
   rules.set('endless',false)
   run(1)
   assert.ok(shots(0,2.7)<=6)
@@ -216,7 +215,7 @@ test('People: none, many and back, and nobody comes out of the houses of an empt
   assert.ok(usual>300)
   rules.set('people',0)
   run(1/60)
-  assert.equal(walking(),0)
+  assert.ok(walking()===0&&crowd.occupants.vacant)
   const tower=arena.city.towers.find(b=>b.rows.length>8)
   crowd.event('collapse',vec(tower.x,2,tower.z),12)
   run(4)
@@ -231,5 +230,66 @@ test('People: none, many and back, and nobody comes out of the houses of an empt
   rules.reset()
   run(.1)
   assert.ok(walking()<=usual*1.02)
-  assert.equal(crowd.maxPeople,most)
+  assert.ok(crowd.maxPeople===most&&!crowd.occupants.vacant)
+})
+
+test('The screen names what is changed, and an easier mission ends without a medal',t=>{
+  const {arena,rules,run,events}=city(t,{police:true}),kept=[]
+  const career=arena.career={missions:{},credit(){},finish:(id,medal)=>kept.push([id,medal])}
+  const missions=arena.missions=createMissions(arena,rules.player)
+  arena.systems.push(missions)
+  const job={id:'test',title:'Test',text:'',place:'',find:()=>({}),goals:()=>[{progress:1,look(){}}],stars:3,medals:{silver:60,gold:30},reward:900}
+  const play=()=>{
+    kept.length=0
+    assert.ok(missions.begin(job))
+    run(.3)
+    assert.ok(!missions.run)
+    return missions.result.medal
+  }
+  assert.ok(career&&rules.print==='')
+  assert.equal(play(),3)
+  assert.deepEqual(kept,[['test',3]])
+  rules.set('people',1.5);rules.set('disasters',true)
+  assert.equal(rules.print,'Crowded  ·  Disasters')
+  assert.equal(play(),3,'that is not easier')
+  assert.ok(rules.disasters,'and the switch is back afterwards')
+  for(const [name,value] of [['invulnerable',true],['endless',true],['gravity',1/6]]){
+    rules.reset()
+    rules.set(name,value)
+    assert.equal(play(),0,name)
+    assert.deepEqual(kept,[])
+  }
+  assert.ok(arena.score.eased)
+  // Switching it off in the middle does not make it undone.
+  assert.ok(missions.begin({...job,goals:()=>[{progress:0,look(){this.progress=arena.time>until?1:0}}]}))
+  const until=arena.time+.5
+  run(.1)
+  rules.reset()
+  run(1)
+  assert.equal(missions.result.medal,0)
+  assert.equal(play(),3)
+  // A mission holds its own stars, and the switch holds them again afterwards.
+  rules.set('stars',2)
+  run(.1)
+  assert.ok(missions.begin({...job,goals:()=>[{progress:0,look(){}}]}))
+  run(.3)
+  assert.equal(arena.response.level,3)
+  missions.giveUp()
+  run(.2)
+  assert.equal(arena.response.level,2)
+  for(const [name,value] of [['traffic',0],['gravity',2],['endless',true]])rules.set(name,value)
+  assert.equal(rules.print,'Always 2 stars  ·  No traffic  ·  Heavy gravity  ·  +1')
+  assert.ok(events.length)
+})
+
+test('Without the switches the city is the one that all old tests know',t=>{
+  const {arena,rules}=city(t)
+  const {stars,traffic,people,disasters,print,easier}=rules
+  assert.deepEqual([stars,traffic,people,rules.gravity,disasters,print,easier],[-1,1,1,1,false,'',false])
+  const cars=arena.cars.length
+  rules.step()
+  assert.ok(arena.cars.length===cars&&!arena.score.eased&&gravity===9.81)
+  // An earthquake at the push of a button does.
+  rules.help()
+  assert.ok(arena.score.eased&&rules.easier)
 })

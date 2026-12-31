@@ -37,6 +37,7 @@ export class LampField{
     this.lamps=[]
     this.city=null
     this.count=this.next=0
+    this.owners=new Map()
   }
   // Collects the lamp posts of a city: every one with a lit head.
   enter(arena,power){
@@ -104,7 +105,7 @@ export class LampField{
         first=Math.min(first,row);last=Math.max(last,row)
       }
     }
-    if(last>=0)this.write(first,last+1,true)
+    if(last>=0)this.write(first,last+1)
   }
   light(lamp,i,lit){
     lamp.lit=lit

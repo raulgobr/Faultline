@@ -116,7 +116,7 @@ export class Player {
       if(!this.flying||this.grounded)this.velocity.y=14
       this.flying=true
     }else if(key==='KeyQ'){
-      const hit=arena.physics.ray(this.eye,this.dir,290,arena.held)
+      const hit=arena.physics.ray(this.eye,this.dir,290*(arena.perks?.grapple??1),arena.held)
       if(!hit){this.tether=null;ui.notify('Aim at a surface to grapple');return}
       this.anchor=attachGrapple(hit)
       // Recheck the exact attachment when one half-lane is torn away,
@@ -178,7 +178,7 @@ export class Player {
     const forward=held('KeyW')-held('KeyS')-input.stickY
     const ascend=held('Space')-(this.waterGuard?0:held('KeyC'))
     const sprint=held('ShiftLeft')||held('ShiftRight')
-    const speed=this.flying?(sprint?57:22):(sprint?15:7.8)
+    const speed=this.flying?(sprint?57:22)*(arena.perks?.speed??1):(sprint?15:7.8)
     const v=this.velocity
     // A step or a rising terrace can lift the character. It contributes
     // to the measured speed for that frame, never to a second jump.
@@ -190,7 +190,7 @@ export class Player {
     const desired=vec(side,0,-forward).applyAxisAngle(vec(0,1,0),this.yaw)
     if(this.flying)desired.y=ascend
     desired.clampLength(0,1).multiplyScalar(speed)
-    if(this.tether)desired.multiplyScalar(.72).add(this.tether.clone().sub(this.eye).setLength(57))
+    if(this.tether)desired.multiplyScalar(.72).add(this.tether.clone().sub(this.eye).setLength(57*(arena.perks?.grapple??1)**.5))
     if(this.waterRescue>0){
       v.y=Math.max(0,v.y)
       desired.y=Math.max(this.eye.y<2.5?7.2:0,desired.y)

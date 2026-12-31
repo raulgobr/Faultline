@@ -141,6 +141,8 @@ export class Pad{
     for(const type of ['keydown','pointerdown','wheel'])
       window.addEventListener(type,event=>{if(own(event))this.yield()},{capture:true,passive:true})
     window.addEventListener('mousemove',event=>{if(own(event))this.budge(event)},{capture:true,passive:true})
+    // Its event comes once. Somebody may have touched it while the page was loading.
+    if([...this.source()].some(usable))this.plug()
   }
 
   plug(){

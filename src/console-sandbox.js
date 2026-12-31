@@ -30,15 +30,15 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
       <h3>Light and weather</h3>
       ${switchOf('look','Now',looks.map(look=>[look.id,nameOf(look)]),ui?.settings?.look)}
       <h3>Let it happen</h3>
-      <div class="tab-row tab-events">
+      <div class="tab-grid">
         ${EVENTS.map(([kind,title])=>buttonOf(kind,title,disasters?.start&&!disasters.active)).join('')}
         ${buttonOf('goliath','Summon Goliath',boss?.summon)}</div>
       <h3>Start over</h3>
-      <div class="tab-row tab-events">
+      <div class="tab-grid">
         ${buttonOf('repair','Repair the city',restart,' primary')}
         ${buttonOf('normal','Back to normal',changed)}</div>
-      <p class="tab-note">These switches hold for the next city too. ${arena.missions?.run?'The mission that is running brings its own stars. ':''}Changes that
-        make it easier rule out medals and records.</p>`
+      <p class="tab-note">These switches hold for the next city too. ${arena.missions?.run?'The mission that is running brings its own stars. ':''}In a changed
+        city no new record counts, and a mission that became easier gives no medal.</p>`
     const node=id=>root.querySelector(`[data-id="${id}"]`)
     const turn=(name,value)=>{
       rules.set(name,value)

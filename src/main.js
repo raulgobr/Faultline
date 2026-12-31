@@ -3,6 +3,7 @@ import './map.css'
 import './pad.css'
 import {createUI} from './ui.js'
 import {texts} from './hud-room.js'
+import {collectMarks} from './hud-marks.js'
 import {Scoreboard} from './stats.js'
 import {Graphics} from './graphics.js'
 import {Capture} from './capture.js'
@@ -22,7 +23,7 @@ import {lighting} from './game/looks.js'
 import {StepClock} from './game/clock.js'
 import {FrameBudget,tiers} from './game/performance.js'
 import {CollapseMotion} from './game/motion.js'
-import {bladeRay} from './game/melee.js'
+import {bladeRay,reachOf} from './game/melee.js'
 import {Faults} from './faults.js'
 import {Guide} from './guide.js'
 import {stepSize} from './game/physics.js'
@@ -207,9 +208,17 @@ function protectRun(event){
   event.returnValue=true
 }
 
+// Points of this run go to the career, and the career goes to the storage.
+function bank(){
+  arena?.perks?.settle()
+  career.save()
+}
+window.addEventListener('pagehide',bank)
+
 function changeScreen(next) {
   cancelAnimationFrame(frameId)
   if(map.visible)leaveMap(false,false)
+  if(next!=='playing')bank()
   screen=next
   if(next==='playing'||next==='pause')window.addEventListener('beforeunload',protectRun)
   else window.removeEventListener('beforeunload',protectRun)
@@ -372,6 +381,7 @@ function begin(made){
   faults.reset()
   arena.score.mode=mode
   arena.career=career
+  arena.perks?.refresh()
   stats.bind(arena.score)
   elapsed=0
   changeScreen('playing')
@@ -484,6 +494,7 @@ function pace(age,now){
 }
 function simulate(steps,dt){
   arena.look=ui.settings.look
+  if(arena.charges)arena.charges.held=input.held('KeyY')
   player.look(dt,input,ui.settings)
   // Mouse look and flight remain responsive during time dilation. The rigid
   // body solver and every weapon share a fixed 60 Hz simulation clock.
@@ -538,13 +549,14 @@ function measure(view,age){
 }
 const toward=vec()
 function overlay({arena,player,fx},view){
-  targetCanvas.hidden=!ui.settings.targets||player.cleanView||!arena.response.level
-  if(!targetCanvas.hidden)targets.draw(arena,view,player)
+  const marks=collectMarks(arena),enemies=ui.settings.targets
+  targetCanvas.hidden=player.cleanView||!marks.length&&!(enemies&&arena.response.level)
+  if(!targetCanvas.hidden)targets.draw(arena,view,player,marks,enemies)
   const tool=TOOLS[player.weapon]
   const solid=arena.held||player.cleanView?null:player.craft?player.craft.aim:arena.physics.ray(player.eye,player.dir,175,null,true)
   const target=solid?.obj
   const aim=tool.reach&&!arena.held&&!player.cleanView&&!player.vanished&&!player.craft?
-    bladeRay(arena,player.eye,player.dir,tool.reach,solid):solid
+    bladeRay(arena,player.eye,player.dir,reachOf(arena,tool),solid):solid
   // From the seat of a car a meteor goes to what is under the crosshair, see command() in pilot.js.
   const sight=player.craft?toward.subVectors(player.craft.aim.p,player.eye).normalize():player.dir
   const label=target?.vehicle?'vehicle':['desk','chair'].includes(target?.kind)?target.kind:''
@@ -557,10 +569,10 @@ function overlay({arena,player,fx},view){
     edgeAim:input.edgeAim,
     fps:ui.settings.fps?budget.fps:null,score:arena.score,weapon:player.weapon,cooldowns:arena.cooldowns,heat:arena.heat,overheat:arena.overheat,
     flying:player.flying,slow:player.slow,holding:!!arena.held,tether:!!player.tether,
-    melee:arena.melee,targetDistance:aim?.dist??Infinity,
+    melee:arena.melee,targetDistance:aim?.dist??Infinity,reach:tool.reach&&reachOf(arena,tool),
     target:label,cleanView:player.cleanView,hidden:player.vanished,arrival:player.arrival,response:arena.response,
     hit:fx.hit,yaw:player.yaw,height:player.eye.y,speed:player.velocity.length(),time:elapsed,
-    locked:input.locked,firing:input.held('Fire')||input.held('Enter'),
+    locked:input.locked||input.padded,firing:input.held('Fire')||input.held('Enter'),
     craft:player.craft,near:guide.near,mask:player.mask,tip:guide.tip,
     rules:arena.rules?.print??'',label:inputLabel
   })

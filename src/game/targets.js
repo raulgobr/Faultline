@@ -3,6 +3,7 @@ import {crewHeight,hostileCrew} from './crowd.js'
 import {COVER} from './spawn-sight.js'
 import {gravity} from './gravity.js'
 import {THREAT,URGENT,dangerOf,flownPast,nearness} from './threat.js'
+import {drawMarks} from '../hud-marks.js'
 
 const NAMES={patrol:'PATROL',helicopter:'HELICOPTER',apc:'APC',tank:'TANK',officer:'OFFICER',troop:'TROOPER',truck:'ARMY TRUCK',
   fighter:'F-16',missile:'MISSILE'}
@@ -30,7 +31,7 @@ const byPriority=(a,b)=>a.score-b.score
 const byDanger=(a,b)=>b.danger-a.danger||a.near-b.near
 const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
 const square=(x,y,r)=>({left:x-r,top:y-r,right:x+r,bottom:y+r})
-const axis=vec()
+const axis=vec(),none=[]
 
 function stroke(ctx,color,width){
   ctx.strokeStyle=color
@@ -357,9 +358,12 @@ export class Targets{
     this.boxes.push(...this.reserved)
   }
 
-  draw(arena,view,player){
+  // `marks` are places in the city, see hud-marks.js. They are there without any
+  // enemies, and also for a player who does not want those marked.
+  draw(arena,view,player,marks=none,enemies=true){
     this.clear()
-    if(!arena.response?.level||player.cleanView)return
+    const hunted=enemies&&!!arena.response?.level
+    if(!hunted&&!marks.length||player.cleanView)return
     const now=performance.now()
     const {canvas,ctx:c,right,forward,up,visible,arrows,boxes}=this
     const w=canvas.clientWidth||globalThis.innerWidth||canvas.width
@@ -376,10 +380,10 @@ export class Targets{
     right.set(1,0,0).applyQuaternion(view.q)
     up.copy(UP).applyQuaternion(view.q)
     forward.copy(FORWARD).applyQuaternion(view.q)
-    this.collect(arena,view.eye,forward,now)
+    if(hunted)this.collect(arena,view.eye,forward,now)
     this.probes=arena.detail===0?2:4
     visible.length=arrows.length=boxes.length=0
-    for(const m of this.candidates){
+    if(hunted)for(const m of this.candidates){
       const inside=this.project(m,w,h,f,k)
       if(!inside&&m.person)continue
       if(!this.check(arena,view.eye,m,now))continue
@@ -389,7 +393,7 @@ export class Targets{
         boxes.push(square(m.x,m.y,m.r*.87))
       }else if(arrows.length<5&&!arrows.some(b=>Math.hypot(m.ax-b.ax,m.ay-b.ay)<39*k))arrows.push(m)
     }
-    if(!visible.length&&!arrows.length)return
+    if(!visible.length&&!arrows.length&&!marks.length)return
     this.ink=true
     c.setTransform(width/w,0,0,height/h,0,0)
     c.lineJoin='round'
@@ -403,6 +407,7 @@ export class Targets{
       boxes.push(square(m.ax,m.ay,11*k))
     }
     for(let i=visible.length-1;i>=0;i--)ring(c,visible[i],k)
+    if(marks.length)drawMarks(this,marks,view.eye,w,h,f,k)
     let labels=w<650?3:5
     for(const m of visible){
       if(this.label(m,w,h,k)&&--labels===0)break

@@ -1,10 +1,18 @@
 import {TAU,limit} from './audio-space.js'
-import {HI,MID,LOW,reseed,white,rand,pole,ring,burst,shock,wander,stone,drive,finish,endless} from './audio-paint.js'
+import {HI,MID,LOW,reseed,white,rand,pole,ring,burst,shock,wander,stone,rolling,drive,finish,endless} from './audio-paint.js'
 import {armory} from './audio-arms.js'
 import {motors,machinery} from './audio-engines.js'
 import {voices} from './audio-people.js'
 import {gear} from './audio-mask.js'
 import {interiors,room,ROOM} from './audio-indoors.js'
+import {steel} from './audio-steel.js'
+import {mains} from './audio-mains.js'
+import {storm} from './audio-storm.js'
+import {havoc} from './audio-havoc.js'
+import {rails} from './audio-rails.js'
+import {wings} from './audio-wings.js'
+import {giant} from './audio-giant.js'
+import {places} from './audio-places.js'
 
 // Every sound starts from the buffers painted here when the player first
 // unlocks audio. The game ships no recordings. One-shots carry their own
@@ -66,18 +74,7 @@ export const oneShots={
   roll:{count:3,seconds:4.4,rate:LOW,paint(out,rate){
     const arrivals=[{at:0,rise:.05,fall:.42,level:1}]
     for(let at=.24;at<3;at+=rand(.19,.56))arrivals.push({at,rise:rand(.03,.12),fall:rand(.16,.5),level:rand(.25,1.1)*Math.exp(-at/1.05)})
-    let a=0,b=0,c=0,k=0,amp=0
-    for(let i=0;i<out.length;i++){
-      if(i%32===0){
-        const t=i/rate
-        k=pole(74+210*Math.exp(-t/.8),rate)
-        amp=0
-        for(const p of arrivals)if(t>=p.at)amp+=p.level*Math.min(1,(t-p.at)/p.rise)*Math.exp(-(t-p.at)/p.fall)
-        amp*=1.9/Math.sqrt(k/(2-k))
-      }
-      a+=(white()-a)*k;b+=(a-b)*k;c+=(b-c)*k
-      out[i]=(b+c)*amp
-    }
+    rolling(out,rate,arrivals,t=>74+210*Math.exp(-t/.8))
     drive(out,1.1)
     finish(out,rate)
   }},
@@ -339,6 +336,9 @@ export const loops={
 }
 Object.assign(loops,motors)
 Object.assign(oneShots,armory,machinery,voices,gear,interiors)
+// What many games never need: a storm, the railway, a cockpit. Each pack is made
+// after the start, see audio-later.js. What has a `count` is a one-shot.
+export const packs={steel,mains,storm,havoc,rails,wings,giant,places}
 
 // Diffuse reply of a dense street. Early returns are sparse and bright, the
 // tail closes in and loses its highs. Both ears get their own reflections.
@@ -361,31 +361,31 @@ export function street(left,right,rate){
 
 export function paint(entry,rate=entry.rate){
   const out=new Float32Array(Math.floor(entry.seconds*rate))
-  if(loops[entry.name]===entry&&!entry.exact)endless(out,rate,entry.paint,entry.turns)
-  else entry.paint(out,rate)
+  if(entry.count||entry.exact)entry.paint(out,rate)
+  else endless(out,rate,entry.paint,entry.turns)
   return out
 }
-for(const [name,entry] of Object.entries(loops))entry.name=name
 
 function reply(name,draw,seconds,rate){
   const data=[0,1].map(()=>new Float32Array(Math.floor(rate*seconds)))
   draw(...data,rate)
   return {name,rate,data}
 }
+function* takes(entries){
+  for(const [name,entry] of entries)
+    for(let i=0;i<(entry.count||1);i++)yield {name,rate:entry.rate,data:[paint(entry)],take:!!entry.count}
+}
 // All recordings, one at a time. The loops used by the menus come first and
 // what is only heard later in a run comes last. The replies of the city have
 // the rate of the device. `take` marks a one-shot, which comes several times.
-export function* recordings(rate,seed=Math.random()*0x7fffffff){
+// With `pack` only the recordings of that pack are made.
+export function* recordings(rate,seed=Math.random()*0x7fffffff,pack=null){
   reseed(seed)
-  const some=function*(late){
-    for(const [name,entry] of [...Object.entries(loops),...Object.entries(oneShots)]){
-      if(!!entry.late!==late)continue
-      for(let i=0;i<(entry.count||1);i++)yield {name,rate:entry.rate,data:[paint(entry)],take:!!entry.count}
-    }
-  }
-  yield* some(false)
+  if(pack)return yield* takes(Object.entries(packs[pack]))
+  const all=[...Object.entries(loops),...Object.entries(oneShots)]
+  yield* takes(all.filter(([,entry])=>!entry.late))
   yield reply('street',street,REPLY,rate)
-  yield* some(true)
+  yield* takes(all.filter(([,entry])=>entry.late))
   yield reply('room',room,ROOM,rate)
 }
 // Puts a recording on its shelf. One-shots become lists of takes.
@@ -397,8 +397,8 @@ export function shelve(ctx,bank,{name,rate,data,take}){
 }
 // Fills a bank on this thread. The caller decides how many to paint in one
 // go, so unlocking the sound does not hold up a menu.
-export function* painter(ctx,bank,seed){
-  for(const recording of recordings(ctx.sampleRate,seed)){
+export function* painter(ctx,bank,seed,pack){
+  for(const recording of recordings(ctx.sampleRate,seed,pack)){
     shelve(ctx,bank,recording)
     yield recording.name
   }

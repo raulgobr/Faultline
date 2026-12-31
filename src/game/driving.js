@@ -1,6 +1,6 @@
 import {PITCH,clamp} from './common.js'
 import {planTurn,travelLane,follow,crossingRoom,nextJunction,turnerRoom,
-  bridgeClearance,bridgeLane,bridgeSpeed,axleLost,breakingDeck} from './road-course.js'
+  bridgeClearance,bridgeLane,bridgeSpeed,axleLost,breakingDeck,onBridgeRoad} from './road-course.js'
 import {sideDriving,sideCoast} from './quay-traffic.js'
 import {playerRoom} from './player-traffic.js'
 import {arcRoom,obstruction} from './obstacles.js'
@@ -73,7 +73,7 @@ export function drive(car,dt,time,hazards=none,grid,look=dt) {
   const fz=turn?.travel?2*car.q.y*car.q.y-1:car.axis?0:car.sign
   const hasty=time<car.panicUntil
   let target=hasty?car.speed*1.52:car.speed
-  if(car.bridge&&!car.axis&&Math.abs(car.p.x-PITCH)<6.6)target=bridgeSpeed(car,target)
+  if(onBridgeRoad(car))target=bridgeSpeed(car,target)
   if(turn){
     const turnSpeed=Math.sqrt(turn.radius*(truck?2.36:3.47))
     target=Math.min(target,Math.sqrt(turnSpeed**2+2*braking*Math.max(0,turn.enter-pos)))

@@ -144,6 +144,7 @@ const lost=({obj})=>!obj.body||!!obj.wrecked||!!obj.submerged||obj.hp<=0
 export function strikeCraft(arena,player,amount,p,dir=UP){
   const {craft}=player
   if(!craft||!(amount>0)||arena.rules?.invulnerable)return
+  amount/=arena.perks?.hull??1
   craft.hp=Math.max(0,craft.hp-amount)
   craft.handler.hurt?.(arena,player,craft,amount,p,dir)
   if(craft.hp>0||player.craft!==craft)return

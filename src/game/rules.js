@@ -26,14 +26,18 @@ export const choicesOf={
   disasters:[[false,'Off'],[true,'On','Disasters']]
 }
 const names=Object.keys(ordinary)
-// Changes that nobody owes a medal or a record to. All the others help somewhere:
-// less traffic opens the roads, more of it is more to hit, and debris that falls
-// slower spares what has to stay whole.
-const fair={stars:n=>n<0||n>4,people:n=>n>0,disasters:()=>true}
-const helps=(name,value)=>value!==ordinary[name]&&!fair[name]?.(value)
+const PRINTED=3           // changes named on the screen, the others are counted
+// Changes to which nobody owes the medal of a mission, which has stars of its own.
+// All the others help somewhere: less traffic opens the roads, more of it is more to
+// hit, and debris that falls slower spares what has to stay whole.
+const fair={stars:()=>true,people:n=>n>0,disasters:()=>true}
+const eases=values=>names.some(name=>values[name]!==ordinary[name]&&!fair[name]?.(values[name]))
+// Points against the clock can only be compared in the same city. What a disaster
+// destroys gives none.
+const differs=values=>names.some(name=>name!=='disasters'&&values[name]!==ordinary[name])
 // Seconds between two uses without any cooldown, by slot. A held trigger must not
 // start a salvo of rocks with every step.
-const BREATH=[.16,0,.55,.7,.07,0,0,0,.24,.3,.3,.3]
+const BREATH=[.16,0,.6,1,.07,0,0,0,.24,.2,.2,.2],SHELL=.35,FLARE=1
 
 const allowed=(name,value)=>!!choicesOf[name]?.some(([v])=>v===value)
 // A damaged or foreign record must never keep the game from starting.
@@ -87,8 +91,12 @@ export class Rules{
     this.choices.reset()
     this.adopt()
   }
-  // Something else from the sandbox does the work of the player, like a tornado.
-  help(){this.easier=true}
+  // Something else from the sandbox does the work of the player, like a tornado, or
+  // brings more to earn, like Goliath.
+  help(){
+    this.easier=true
+    if(this.arena.score)this.arena.score.eased=true
+  }
 
   // The city behind the title page was made before the last switch was turned. So
   // each one looks for itself what holds now.
@@ -99,17 +107,17 @@ export class Rules{
     // A mission has stars of its own, see missions-terms.js.
     if(!this.mission)Object.assign(this,{stars,disasters})
     if(this.invulnerable&&arena.response)arena.response.hp=100
-    this.print=names.map(name=>choicesOf[name].find(([v])=>v===values[name])[2]).filter(Boolean).join('  ·  ')
-    if(this.lighter(values))this.easier=true
-    if(arena.score&&names.some(name=>helps(name,values[name])))arena.score.eased=true
+    const words=names.map(name=>choicesOf[name].find(([v])=>v===values[name])[2]).filter(Boolean),more=words.length-PRINTED
+    this.print=words.slice(0,PRINTED).join('  ·  ')+(more>0?'  ·  +'+more:'')
+    if(eases(values))this.easier=true
+    if(arena.score&&differs(values))arena.score.eased=true
   }
-  lighter(values){return names.some(name=>name!=='stars'&&helps(name,values[name]))}
 
   step(){
     const {arena,choices}=this,running=!!arena.missions?.run
     if(running!==this.mission){
       this.mission=running
-      if(running)this.easier=this.lighter(choices.values)
+      if(running)this.easier=eases(choices.values)
       else this.revision=-1
     }
     if(this.revision!==choices.revision)this.adopt()
@@ -126,10 +134,19 @@ export class Rules{
     if(world&&world.y!==-gravity)world.y=-gravity
   }
   refresh(){
-    const {arena,player}=this,{cooldowns}=arena,gun=player?.craft?.gun
+    const {arena,player}=this,{cooldowns}=arena,craft=player?.craft
     arena.heat=arena.overheat=0
     for(let i=0;i<cooldowns.length;i++)if(cooldowns[i]>BREATH[i])cooldowns[i]=BREATH[i]
-    if(gun?.wait>BREATH[0])gun.wait=BREATH[0]
+    if(!craft)return
+    const {gun,weapons,flares}=craft
+    if(gun?.wait>SHELL)gun.wait=SHELL
+    if(flares?.wait>FLARE)flares.wait=FLARE
+    // Racks and barrels of an aircraft, see pilot-air-arms.js.
+    if(weapons)for(let i=0;i<weapons.length;i++){
+      const w=weapons[i]
+      if(w.count)w.left=w.count
+      else{w.heat=0;w.hot=false}
+    }
   }
   dispose(){setGravity(1)}
 }

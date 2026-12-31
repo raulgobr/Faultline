@@ -8,7 +8,7 @@ import {openSlips} from './slipway.js'
 import {outerRoads} from './outer-roads.js'
 import {createBridge} from './bridge-model.js'
 import {tree} from './flora.js'
-import {FAR,farShore} from './far-shore.js'
+import {farShore} from './far-shore.js'
 import {boatParts} from './boats.js'
 import {quayParts} from './vessels.js'
 import {dressStreets} from './street-plan.js'
@@ -16,6 +16,7 @@ import {petrolStations} from './petrol-lots.js'
 import {fitRoof,pierced,slabPieces} from './openings.js'
 import {dressBuilding} from './northbank-buildings.js'
 import {buildAreas} from './areas/index.js'
+import {substations} from './utilities-yards.js'
 
 const GLASS = [0x537487,0x44627a,0x3c5965,0x637886,0x546979,0x83969a]
 // Gravel, old gravel, a pale membrane, bitumen felt. The roof material reads
@@ -395,26 +396,6 @@ function bridges(city) {
     box(EDGE+6,-2.57,EDGE+6,21,5,21,0x988d7e)
     box(EDGE+16,-2.65,EDGE+8,4,4.53,27,0x665f58)
     if(road!==null)city.bridges.push(createBridge(k,road))
-
-    if(k===1||k===3){
-      // Outer ferry terminals continue into the distant port, beyond
-      // the end of the player-accessible loading pier.
-      box(road,-2.36,511,44,4.72,98,0x766f64,M.CONCRETE)
-      box(road,.022,511,15,.04,98,0x323940)
-      for(const side of [-1,1]){
-        box(road+10.7*side,.10,511,6.42,.20,98,0x978d7b,M.CONCRETE)
-        for(let i=0;i<5;i++){
-          const x=road+side*9.36,z=466+16*i
-          box(x,3.8,z,.18,7.6,.18,0x323e48,M.METAL)
-          box(x-side*.81,7.55,z,1.96,.14,.26,0x555f63,M.METAL)
-          box(x-side*1.7,7.48,z,.73,.11,.44,0xffddb4,M.GLOW)
-          box(road+side*.17,.064,z,.10,.01,16,0xe2af43)
-        }
-        for(let i=0;i<4;i++)box(road+side*16,-.28,466+i*13,1.62,1.11,1.82,0x292d30,M.METAL)
-        box(road+side*16,3.12,483,7.31,6.24,21,0x835b40,M.FAR,FAR.BRICK+.41)
-        box(road+side*16,6.29,483,7.85,.29,21.8,0x505751,M.METAL)
-      }
-    }
     fixed.push(...placed(shore,vec(),rot(0,k*HALF_PI)),...farShore(k,road))
   }
 }
@@ -444,11 +425,14 @@ export function district({expanded=true,areas=false}={}) {
   furniture(city)
   dressStreets(city)
   bridges(city)
-  outerRoads(city)
+  outerRoads(city,areas)
   if(expanded)northbank(city,makeTower,tree,streetLamp,streetSign)
   petrolStations(city)
   openSlips(city)
-  if(expanded&&areas)buildAreas(city,areas,{makeTower,dressBuilding,tree,streetLamp,streetSign})
+  if(expanded&&areas){
+    substations(city)
+    buildAreas(city,areas,{makeTower,dressBuilding,tree,streetLamp,streetSign})
+  }
   for(const b of city.towers)fitRoof(b)
   return city
 }
