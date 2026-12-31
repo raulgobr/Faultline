@@ -43,9 +43,11 @@ function carLayout({x,y,z}){
   other[3]=x*.42;other[4]=-z*.31;other[5]=z*.31
   return other
 }
-// Everything that floats has its engine near the stern, at the water line.
+// Everything that floats has its engine near the stern, at the water line. On
+// a motor boat it hangs over the stern.
 function hullLayout({x,z}){
-  other[0]=1.2;other[1]=x*.27;other[2]=clamp(z*.5,1.8,7)
+  const small=x<12
+  other[0]=small?.8:1.2;other[1]=x*(small?.55:.27);other[2]=small?.9:clamp(z*.5,1.8,7)
   other[3]=other[4]=other[5]=0
   return other
 }
@@ -118,7 +120,7 @@ export class WarmBodies{
     this.row(o+4,2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),p)
     const [height,along,reach,track,first,last]=plan??(floats?hullLayout(s):carLayout(s))
     const wreck=!!body.wrecked,fire=burning(fires,body),half=floats?s.y*1.6:s.y*.5
-    data[o+12]=floats?s.z*.5:s.x*.5;data[o+13]=half;data[o+14]=floats?s.x*.5:s.z*.5
+    data[o+12]=floats?s.z*.5:s.x*.5;data[o+13]=half;data[o+14]=floats?s.x*.5+.6:s.z*.5
     data[o+15]=fire?1:wreck?.44:body.military?.22:0
     data[o+16]=floats?height:height-half;data[o+17]=along;data[o+18]=reach
     data[o+19]=fire?1:wreck?.6:body.moored?.35:body.occupied||body.hp>0?.8:.5
