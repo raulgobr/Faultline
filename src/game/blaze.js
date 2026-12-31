@@ -2,7 +2,7 @@ import {seeded,vec} from './common.js'
 import {Fire,BURN,SMOULDER,FEEBLE,OUT,COLD,BAYS,LEVELS,MOST} from './blaze-fire.js'
 import {burnBay,burnTime} from './blaze-spread.js'
 import {inspect} from './blaze-steel.js'
-import {hose,report,withdraw,windowOf} from './blaze-crews.js'
+import {drown,hose,report,withdraw,windowOf} from './blaze-crews.js'
 import {blameless,blasted,firstBay,hear} from './blaze-causes.js'
 import {Soot} from './blaze-soot.js'
 
@@ -103,7 +103,8 @@ export class Blaze{
   }
   // The slow part, once a second for each building.
   look(fire,seconds){
-    const {b}=fire
+    const {b}=fire,{flood}=this.arena
+    if(flood?.active)drown(this,fire,flood.levelAt(b.x,b.z))
     fire.idle=fire.count?0:fire.idle+seconds
     if(!b.rows.length||fire.idle>REST){this.close(fire);return}
     if(!fire.count){withdraw(this,fire);return}
@@ -112,12 +113,15 @@ export class Blaze{
     this.jump(fire)
     inspect(this,fire,seconds)
   }
-  // The highest flame, where everybody looks.
+  // The highest window that burns, where everybody looks.
   watch(fire){
     let top=-1
-    for(let i=0;i<fire.count;i++)if(fire.live[i]>top&&fire.stage[fire.live[i]]===BURN)top=fire.live[i]
-    const tile=top>=0?fire.tile(top):null
-    if(tile?.alive)fire.eye.copy(tile.p)
+    for(let i=0;i<fire.count;i++){
+      const n=fire.live[i]
+      if(n>top&&fire.stage[n]===BURN&&fire.tile(n)?.wall)top=n
+    }
+    fire.top=top
+    if(top>=0)fire.eye.copy(fire.tile(top).p)
   }
   // Across a narrow gap the heat sets the next house on fire.
   jump(fire){
@@ -154,6 +158,10 @@ export class Blaze{
     for(const fire of this.fires)for(const f of fire.posts)
       if(f.p.y<=28&&(f.p.x-p.x)**2+(f.p.z-p.z)**2<60*60)return true
     return false
+  }
+  // Whoever is close should run, and whoever is not should look there.
+  marks(add){
+    for(const {b,doomed} of this.fires)if(doomed)add(at.set(b.x,b.top+5,b.z),'About to fall','bad')
   }
   dispose(){
     for(const fire of this.fires)withdraw(this,fire)

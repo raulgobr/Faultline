@@ -1,5 +1,6 @@
-import {EDGE,clamp} from './common.js'
-import {landAt} from './world.js'
+import {EDGE,PITCH,clamp} from './common.js'
+import {end} from './harbor.js'
+import {WORLD,landAt} from './world.js'
 import {inView} from './spawn-sight.js'
 
 // The way of a landing craft over the water. A course is a smooth line that is
@@ -16,16 +17,15 @@ export const CRUISE=14,THRUST=1.7
 // Metres of water that the middle of a hull keeps from everything built. The
 // last run to the quay is a little closer at its end than any turn may be.
 export const CLEAR=18
-const FAIRWAY={left:-440,right:440,top:-725,bottom:330}
 // Outer corners of the main island, and the bridges that cut the harbour in
-// three: no course leads under one, standing or not.
-const CORNER=[EDGE-4.5,EDGE+16.5],BRIDGE=8
+// four: no course leads under one, standing or not. The dams are land.
+const CORNER=[EDGE-4.5,EDGE+16.5],BRIDGE=8,SPAN=end+8
 export function openWater(x,z,margin=CLEAR){
-  if(x<FAIRWAY.left||x>FAIRWAY.right||z<FAIRWAY.top||z>FAIRWAY.bottom||landAt(x,z,-margin))return false
+  if(x<WORLD.left+margin||x>WORLD.right-margin||z<WORLD.top+margin||z>WORLD.bottom-margin||landAt(x,z,-margin))return false
   const ax=Math.abs(x),az=Math.abs(z)
   if(ax>CORNER[0]-margin&&ax<CORNER[1]+margin&&az>CORNER[0]-margin&&az<CORNER[1]+margin)return false
-  if(z<-EDGE&&z>-470&&Math.abs(x-56)<BRIDGE+margin)return false
-  return !(ax>EDGE&&Math.abs(z-(x<0?56:-56))<BRIDGE+margin)
+  if(az>EDGE&&az<SPAN&&Math.abs(x-PITCH)<BRIDGE+margin)return false
+  return !(ax>EDGE&&ax<SPAN&&Math.abs(z-(x<0?PITCH:-PITCH))<BRIDGE+margin)
 }
 
 // Take the edge off where a straight line becomes a bend, as a rudder does.

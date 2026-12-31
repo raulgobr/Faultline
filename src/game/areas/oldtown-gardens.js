@@ -13,16 +13,19 @@ function cobble(kit){
     setts(kit,(a+b)*.5,(c+d)*.5,b-a,d-c)
   }
 }
-// A lawn with two ways across it and a bed of flowers in every quarter.
+// A lawn with two ways across it and three beds of flowers in every quarter.
 const bloom=[0xa8485e,0xc9a13c,0x8a5c9a,0xb9603a]
+function bed(kit,x,z,w,d,n){
+  kit.box(x,.27,z,w,.08,d,0xb7aa92,M.CONCRETE)
+  kit.box(x,.3,z,w-.3,.08,d-.3,bloom[n%4],M.GRASS).param=1
+}
 function garden(kit,x,z,w,d,n=0){
   lawn(kit,x,z,w,d)
   setts(kit,x,z,2.6,d,.275)
   setts(kit,x,z,w,2.6,.274)
   for(const s of [-1,1])for(const t of [-1,1]){
     const px=x+s*(w*.25+.6),pz=z+t*(d*.25+.6)
-    kit.box(px,.27,pz,w*.2,.08,d*.18,0xb7aa92,M.CONCRETE)
-    kit.box(px,.3,pz,w*.2-.3,.08,d*.18-.3,bloom[(n+s+(t+1)*.5+4)%4],M.GRASS).param=1
+    for(let k=-1;k<2;k++)bed(kit,px,pz+k*d*.075,w*.2,1.5,n+s+(t+1)*.5+k+5)
   }
 }
 // Strips of vegetables between the yards. See beds.js in the renderer.
@@ -45,14 +48,24 @@ function park(kit,x,z,w,d){
   }
 }
 
+// Lawns with flowers along the quay and ways between them to the water.
+function promenade(kit){
+  for(let i=0;i<5;i++){
+    const z=57+i*22
+    lawn(kit,482.8,z,10.6,16)
+    for(const s of [-1,1])bed(kit,482.8,z+s*4.8,7.6,1.7,i+s+4)
+  }
+}
+
 export function ground(kit){
   cobble(kit)
+  promenade(kit)
   park(kit,588,112,122,64)
   garden(kit,566,-122,72,42,0);garden(kit,728,-112,64,54,1);garden(kit,728,112,66,62,2)
   garden(kit,728,14,66,34,3);garden(kit,547,16,40,30,1)
   // The churchyard, the yards behind the shops, and vegetables.
-  lawn(kit,578,24,12,40);lawn(kit,598,24,12,40);lawn(kit,537,-16,22,24);lawn(kit,639,-18,22,20)
-  plots(kit,638,14,26,24,0);plots(kit,622,-140,30,12,2);plots(kit,620,-94,14,10,4)
+  lawn(kit,578,24,12,40);lawn(kit,598,24,12,40);lawn(kit,537,-16,22,24);lawn(kit,638,-18,20,20)
+  plots(kit,636,14,24,24,0);plots(kit,622,-138,30,12,2);plots(kit,620,-94,14,10,4)
 }
 
 // Trees of the gardens: middle, reach and number, then the ring of the park.

@@ -1,6 +1,7 @@
 // Shared by everything that lies on the ground: photographs without visible
 // repeats, standing water, the cut-out above craters, and the soot and powder
 // that past collapses left behind. Needs materialCommon.
+import {PAGES} from '../../game/crater-map.js'
 const layingGLSL=`
 const vec3 EAST=vec3(1.,0.,0.),SOUTH=vec3(0.,0.,1.);
 vec3 hash32(vec2 p){
@@ -67,6 +68,26 @@ Grain grain(int layer,vec2 p,float metres,float cells,vec4 d){
 // ground nearby in centimetres, soak how wet the pores are, porous how much
 // a soaked surface darkens. Lighting then finds the reflections by itself.
 float pooled=0.;
+// Streets that a broken hydrant wets, see effects-utilities.js. Two rows each:
+// x, z, radius, strength of the spot, then where the water runs along the kerb.
+uniform vec4 soaked[16];
+float drenched(vec2 p){
+  float wet=0.;
+  if(soaked[0].w<=0.)return wet;
+  for(int i=0;i<8;i++){
+    vec4 spot=soaked[2*i],run=soaked[2*i+1];
+    if(spot.w<=0.)break;
+    vec2 q=p-spot.xy;
+    float reach=spot.z*(1.+.22*sin(atan(q.y,q.x)*3.+spot.x)+.13*sin(atan(q.y,q.x)*7.+spot.y));
+    wet=max(wet,spot.w*(1.-smoothstep(reach*.55,reach,length(q))));
+    float l=length(run.zw);
+    if(l<.1)continue;
+    q=p-run.xy;
+    float along=clamp(dot(q,run.zw)/l,0.,l),wide=.55+.5*sin(along*.9+spot.x)*sin(along*.37)+.5*(1.-along/l);
+    wet=max(wet,spot.w*(1.-smoothstep(wide*.6,wide+.35,length(q-run.zw/l*along)))*(1.-smoothstep(l-3.,l,along)));
+  }
+  return wet;
+}
 void flood(inout Surface s,float depth,float soak,float porous,float film){
   float pool=smoothstep(0.,.2,depth);
   soak=max(soak,pool);
@@ -81,12 +102,17 @@ void flood(inout Surface s,float depth,float soak,float porous,float film){
   s.normal=normalize(mix(mix(s.normal,N,soak*.42),calm,pool));
 }
 
-// Crater field. Red and green mark the two triangles of a square metre that
-// were dug up, blue holds the depth of the damage at its corners.
+// Crater field, see crater-map.js. Red and green mark the two triangles of a
+// square metre that were dug up, blue holds the depth of the damage at its
+// corners. Where nothing was dug one look at the table is enough.
 float excavated(vec2 p){
-  vec2 a=p+vec2(256.,768.);
-  if(min(a.x,a.y)<0.||a.x>=511.||a.y>=1023.)return 0.;
+  vec2 a=p+vec2(${PAGES.left*16}.,${PAGES.top*16}.);
+  if(min(a.x,a.y)<0.||max(a.x,a.y)>=${PAGES.table*16}.)return 0.;
   ivec2 i=ivec2(a);
+  vec2 entry=texelFetch(excavationMap,i>>4,0).rg;
+  int page=int(entry.x*255.+entry.y*65280.+.5)-1;
+  if(page<0)return 0.;
+  i=(i&15)+ivec2(page%${PAGES.across},page/${PAGES.across})*${PAGES.page}+ivec2(0,${PAGES.table});
   vec2 f=fract(a);
   vec3 o=texelFetch(excavationMap,i,0).rgb;
   float s=f.x+f.y;
@@ -193,7 +219,7 @@ void weather(inout Surface s){
   float cover=1.-exp(-4.6*dust*max(.15,1.+1.5*(fleck.g-.5)+1.3*(drift.r-.5)+1.2*hollow));
   cover*=(mover>.5?.72:.96)*(1.-.62*cleared)*(1.-.9*pooled);
   float mud=climate.z*step(.5,up.y);
-  vec3 powder=vec3(.43,.405,.365)*(.86+.28*fleck.b)*mix(1.,.45,mud);
+  vec3 powder=mix(vec3(.43,.405,.365),vec3(.255,.185,.115),silt)*(.86+.28*fleck.b)*mix(1.,.45,mud);
   s.albedo=mix(s.albedo,powder,cover);
   s.rough=mix(s.rough,mix(.97,.5,mud),cover);
   s.f0=mix(s.f0,.035,cover*(1.-s.metal));

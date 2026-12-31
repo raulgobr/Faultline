@@ -87,7 +87,7 @@ export function flightEnvelope(arena,x,z,dx=0,dz=0,distance=0,altitude=Infinity)
     roof(r.p.x,r.p.z,r.s.x*.5,r.s.z*.5,r.p.y+r.s.y+6)
   }
   for(const bridge of arena.bridges||[]){
-    const eastWest=bridge.k!==0
+    const eastWest=bridge.k%2===1
     for(const tower of bridge.pylons){
       let top=0
       for(const leg of tower.legs)if(leg.standing)top=Math.max(top,leg.top)

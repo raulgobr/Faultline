@@ -2,6 +2,7 @@ import {vec,rand,TAU} from './common.js'
 import {CORE,GLOW,SMOKE,signed} from './effects-kinds.js'
 import {hue} from './effects-lights.js'
 import {dust} from './effects-dust.js'
+import {normalOf} from './charges-hold.js'
 
 // Demolition charges. A cutting charge is a white crack and a jet of sparks and
 // grit away from the column, then grey smoke that hangs at the place. It has
@@ -13,9 +14,7 @@ function chargeSet(fx,p,r,dir){
   fx.spray('spark',at.copy(p).addScaledVector(dir,.05),5,.06,2.4,dir)
 }
 function chargeBeep(fx,p,r,dir){
-  at.copy(p).addScaledVector(dir,.16)
-  fx.lit.add(at,3.2,hue.RED)
-  fx.puff(at,flow.set(0,0,0),.34,.13,0xff4030,GLOW,.9)
+  fx.puff(at.copy(p).addScaledVector(dir,.12),flow.set(0,0,0),.34,.13,0xff4030,GLOW,.9)
 }
 function chargeBlow(fx,p,r,dir){
   at.copy(p).addScaledVector(dir,.35)
@@ -38,4 +37,18 @@ function chargeBlow(fx,p,r,dir){
   dust(fx,p,2.1,dir,.6)
 }
 
-export const chargeEffects={cues:{chargeSet,chargeBeep,chargeBlow}}
+// The red lamps throw a little light on what the charges sit on.
+const SEEN=45
+function draw(fx,arena){
+  const system=arena.charges
+  if(!system)return
+  const {list}=system
+  for(let i=0;i<list.length;i++){
+    const c=list[i]
+    if(!system.lit(c,i)||c.p.distanceToSquared(fx.eye)>SEEN*SEEN)continue
+    normalOf(c,flow)
+    fx.lit.add(at.copy(c.p).addScaledVector(flow,.2),system.run&&!i?1.7:.45,hue.RED)
+  }
+}
+
+export const chargeEffects={cues:{chargeSet,chargeBeep,chargeBlow},draw}

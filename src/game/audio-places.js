@@ -124,7 +124,5 @@ export const residents={
     s.take('knock',{level:.3,rate:.7,at:random(.2,.4)})
   }},
   steam:{...far,sources:1,loud:()=>.4,play(s){s.sweep('air',2600,3600,.3,random(1.2,2.6),0,.12,.45,.6)}},
-  boarding:{...far,gate:6,sources:1,send:.9,loud:()=>.3,play(s){s.take('gong',{level:.28})}},
-  // Cars and wheels of the fair, and whoever screams on the way down for fun.
-  thrill:{...far,gate:2,sources:1,send:.4,loud:()=>.3,play(s){s.take('cries',{level:.24,rate:random(1.05,1.16)})}}
+  boarding:{...far,gate:6,sources:1,send:.9,loud:()=>.3,play(s){s.take('gong',{level:.28})}}
 }

@@ -27,6 +27,15 @@ export const flood=[
   {eval:'run.at(run.flood.ebb+17)'},view('draining',...street,70),
   {eval:'run.at(run.flood.ebb+60)'},view('after',...street,70),view('after-harbor',[40,9,238],[-60,-3,520],60)
 ]
+// What it does to cars, people and houses, seen by somebody over the crossing.
+export const floodforce=[
+  {eval:begin('south','0,14,-20')},
+  until(0,34),view('front',[-3,5,-16],[1,4,60],70),
+  until(0,-20,.6),view('hit',[-5,13,-40],[3,3,40],70),
+  until(0,0,7),view('swept',[-5,11,30],[1,1,-50],66),
+  until(0,0,22),view('adrift',[-5,8,-30],[2,.5,-100],66),
+  {eval:'run.at(run.flood.ebb+45)'},view('stranded',[-5,8,-30],[2,.5,-100],66),view('mud',[-4,2.2,10],[3,0,40],66)
+]
 // The two moments that decide the look, for quick changes of the shader.
 export const floodlook=[
   {eval:begin('south','0,40,-60')},

@@ -5,7 +5,7 @@ import {DARK,DEEP,GALV,IVORY,OLIVE,SAND,STONE} from './fort-steel.js'
 // Loose things in the yards of Fort Calder. Each model stands on y=0 around its
 // own origin, masses are in tonnes, `hulls` replace the plain box of a body that
 // is mostly air.
-const RED=0xb23322,LAMP=0xffefcb,WOOD=0x8a7048,BEAM=0x6f5a3c,LINK=0x7d8783
+const RED=0xb23322,LAMP=0xffefcb,WOOD=0x8a7048,BEAM=0x6f5a3c,LINK=0x5d6663
 const X90=rot(Math.PI/2),Z90=rot(0,0,Math.PI/2),SIDES=[-1,1]
 const sacks=[0x9c8f6c,0x8d8160,0xa69a78,0x837856]
 const model=(kind,w,h,d,mass,parts,{detail,hulls,casters}={})=>({kind,s:vec(w,h,d),mass,parts,detail,hulls,casters})
@@ -23,7 +23,7 @@ export function put(kit,m,x,z,yaw=0,floor=.22){
 // Chain link between five posts, with three strands of wire on arms that lean
 // out towards +z. From more than a few steps away the mesh is only a veil.
 export function fence(length){
-  const parts=[seen(part(0,1.18,0,length,2.16,.02,LINK,M.PLAIN),.3)],detail=[],bay=length/5
+  const parts=[seen(part(0,1.18,0,length,2.16,.02,LINK,M.PLAIN),.22)],detail=[],bay=length/5
   for(let i=0;i<5;i++){
     const x=(i-2)*bay
     parts.push(part(x,1.25,0,.09,2.5,.09,GALV,M.METAL,ID,'rod'))
@@ -96,6 +96,13 @@ export function container(color,kit,text){
   if(text)for(const s of SIDES)parts.push(...placed([kit.sign(text,0,h*.66,w/2+.03,2.5,.42,IVORY)],vec(),turned(s)))
   return model('container',w,h,l,2.4,parts,{detail})
 }
+// The set that keeps the signals on the air when the city is dark.
+export function generator(){
+  const parts=[part(0,.16,0,1.5,.2,3.2,DARK,M.METAL),part(0,1,0,1.44,1.5,3.1,OLIVE,M.METAL),part(0,1.79,0,1.5,.1,3.2,DEEP,M.METAL),
+    part(.4,2.15,-1,.14,.7,.14,DARK,M.METAL,ID,'drum'),part(-.35,1.88,.7,.6,.08,.9,DARK,M.LOUVER)]
+  for(const s of SIDES)parts.push(part(s*.73,1.05,.5,.03,.9,1.5,DEEP,M.LOUVER),part(s*.73,1.1,-.95,.03,.6,.7,SAND,M.METAL))
+  return model('generator',1.5,1.9,3.2,1.9,parts)
+}
 // A net on poles over a parking place of nine metres square.
 export function camouflage(){
   const poles=[]
@@ -117,6 +124,24 @@ export function flagpole(high,color,mark){
   const parts=[part(0,.2,0,.9,.4,.9,STONE,M.CONCRETE,ID,'drum'),part(0,high/2,0,.13,high,.13,IVORY,M.METAL,ID,'rod'),part(0,high+.08,0,.24,.24,.24,0xc9a24a,M.METAL,ID,'ball'),
     shaped('fortFlag',.08,high-.2,0,color,M.PLAIN,ID,1.15),shaped('fortBadge',.08,high-.2,0,mark,M.PLAIN,ID,1.15)]
   return model('flagpole',.2,high,.2,.21,parts,{casters:parts.slice(0,4)})
+}
+// A field gun of the last century on a plinth, with its trail to the back (-z).
+export function fieldGun(){
+  const parts=[part(0,.3,0,3,.6,5.2,STONE,M.CONCRETE),part(0,.64,0,3.2,.12,5.4,SAND,M.CONCRETE)],lift=rot(Math.PI/2-.14)
+  for(const s of SIDES)parts.push(part(s*.95,1.35,.2,1.34,.5,1.34,0x1c1e20,M.TIRE,Z90,'ring'),part(s*.95,1.35,.2,1.1,.1,1.1,OLIVE,M.METAL,Z90,'drum'),
+    link(vec(s*.3,1.3,0),vec(s*.75,.8,-2.4),.16,OLIVE,M.METAL))
+  parts.push(part(0,1.35,.2,1.8,.16,.16,DEEP,M.METAL),part(0,1.75,.42,1.9,1.1,.08,OLIVE,M.METAL,rot(-.16)),part(0,2.03,1.35,.24,3.1,.24,DEEP,M.METAL,lift,'barrel'),
+    part(0,1.76,-.35,.42,1.2,.42,DEEP,M.METAL,lift,'barrel'),part(0,2.25,2.9,.32,.3,.32,DARK,M.METAL,lift,'barrel'))
+  return model('gun',3.2,2.6,5.4,9,parts,{hulls:[part(0,.35,0,3.2,.7,5.4),part(0,1.55,.2,2.3,1.5,1.4),{...part(0,2.03,1.6,.24,3,.24),q:lift}]})
+}
+// A clipped hedge along x, or along z. It is part of the ground, like the
+// hedges in the parks of the island.
+export function hedge(kit,x,z,length,along=true){
+  const n=Math.max(2,Math.round(length/1.7)),step=length/n,w=step*1.36
+  for(let i=0;i<n;i++){
+    const at=(i+.5-n/2)*step,seed=.5+kit.rng()*2.2,q=turned(along?0:1).multiply(rot(-1.39,i%2?Math.PI:0,(seed-1.6)*.14))
+    kit.fixed(part(x+(along?at:0),.36,z+(along?0:at),w,.84+seed*.12,.92/w,i%3?0x51673e:0x6d7a40,M.TREE,q,'leaf',seed))
+  }
 }
 // A covered stand with four steps, facing +z.
 export function stand(){

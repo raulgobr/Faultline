@@ -27,14 +27,27 @@ export function collectMarks(arena){
   return found
 }
 
+// Asking for the width of a text is slow in Firefox, and most of them come again in
+// the next picture. All go once the letters have another size.
+const widths=new Map(),KEPT=300
+let letters=0
+function widthOf(c,text,k){
+  if(k!==letters||widths.size>KEPT){
+    widths.clear()
+    letters=k
+  }
+  let width=widths.get(text)
+  if(width===undefined)widths.set(text,width=c.measureText(text).width)
+  return width
+}
 const near=(a,b)=>a.dist-b.dist
 const free=(box,boxes)=>!boxes.some(b=>box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top)
 export const rangeText=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'
 
 // The words with their middle at x and their foot at y, unless something is there.
 function plate(c,m,x,y,k,boxes,limits){
-  const range=rangeText(m.dist),name=c.measureText(m.text).width,gap=m.text?9*k:0
-  const width=Math.ceil(name+gap+c.measureText(range).width+13*k),height=20*k
+  const range=rangeText(m.dist),name=widthOf(c,m.text,k),gap=m.text?9*k:0
+  const width=Math.ceil(name+gap+widthOf(c,range,k)+13*k),height=20*k
   const left=Math.round(x-width*.5),top=Math.round(y-height)
   const box={left:left-3,top:top-3,right:left+width+3,bottom:top+height+3}
   if(box.left<limits.left||box.right>limits.right||box.top<limits.top||box.bottom>limits.bottom||!free(box,boxes))return false
@@ -74,7 +87,7 @@ function badge(c,m,k){
   c.strokeStyle=TINT[m.tone]
   c.stroke()
   c.fillStyle='#fff'
-  c.fillText(m.text,m.x-c.measureText(m.text).width*.5,y+k)
+  c.fillText(m.text,m.x-widthOf(c,m.text,k)*.5,y+k)
 }
 function pointer(c,m,x,y,angle,k){
   const dx=Math.cos(angle),dy=Math.sin(angle)

@@ -21,6 +21,7 @@ import {roomFinishesGLSL} from './room-finishes.js'
 import {roomShelvesGLSL} from './room-shelves.js'
 import {roomThingsGLSL} from './room-things.js'
 import {bloodGLSL} from './blood.js'
+import {plantGLSL} from './plant.js'
 
 // All material functions, and the switch that picks one per part.
 export const materialSource=[
@@ -46,7 +47,8 @@ export const materialSource=[
   roomFinishesGLSL,
   roomShelvesGLSL,
   roomThingsGLSL,
-  bloodGLSL
+  bloodGLSL,
+  plantGLSL
 ].join('\n')
 export const materialMain=`
   if(id>=10.&&id<=15.)facadeSurface(s);
@@ -57,6 +59,7 @@ export const materialMain=`
   else if(id==3.)pavingSurface(s);
   else if(id==18.)markSurface(s);
   else if(id==47.)bloodSurface(s);
+  else if(plantPart(mod(seed,1024.)))plantSurface(s);
   else if(w.y<.4&&device<.5&&groundPart(s))streetPart=true;
   else if(id==33.&&seed>.5)bedSurface(s,seed>1.5);
   else if(id==33.)turfSurface(s);

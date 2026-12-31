@@ -15,7 +15,7 @@ export const refineryNear=group([
   still('ref-bund',[-606,2,345],[-634,7,368],70),
   still('ref-stairs',[-608.6,2,396],[-634,8,417],66),
   still('ref-cracker',[-583,2,268],[-556,20,290],74),
-  still('ref-jetty',[-470,3,226],[-430,5,256],70),
+  still('ref-jetty',[-471,3.4,414],[-428,5,452],70),
   still('ref-lorries',[-690,2,302],[-714,3,290],66),
   still('ref-flare',[-500,2,498],[-481,34,528],76),
   still('ref-rail',[-694,2,470],[-724,4,479],66)

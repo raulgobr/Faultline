@@ -137,7 +137,8 @@ test('R050 every approach, footing and pier uses the dimensions of its reflectio
       for(const side of [-1,1])shape(tower,x+8*side,24,z,k)
     }
   }
-  assert.equal(roads.filter(x=>x!==null).length,3)
+  assert.equal(city.bridges.length,4)
+  assert.ok(roads.every(x=>Math.abs(x)===56))
   // Reflections trace against the block map: same outline, in cells of a metre.
   const map=new BlockMap()
   map.update({city,bridges:city.bridges,revision:1})
