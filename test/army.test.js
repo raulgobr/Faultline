@@ -141,3 +141,35 @@ test('ARMY-10 a squad stays in its truck on the deck of a landing craft and on a
   run(6)
   assert.equal(b.squad.aboard,8)
 })
+
+test('ARMY-11 in stop-and-go traffic the squad gets off and walks, on a free road it stays seated',t=>{
+  const s=armyScene(t),{run}=s,u=s.truck(1.9,-88)
+  u.stopped=false
+  u.route=null
+  // Every three seconds the queue moves on by one length.
+  const creep=time=>{
+    u.speed=s.arena.time<u.holdUntil?0:time%3<1?3:0
+    u.p.z+=u.speed*dt
+  }
+  run(15,creep)
+  assert.equal(s.army.men.length,8)
+  const b=s.truck(-54,-110)
+  b.stopped=false
+  b.route=null
+  b.speed=6
+  run(12,()=>{b.p.z+=b.speed*dt})
+  assert.equal(b.squad.aboard,8)
+})
+
+test('ARMY-12 the convoy sets off before a tank that is called at the same time',t=>{
+  const {r,run}=armyScene(t),calls=[],deploy=r.deploy.bind(r)
+  r.dispatch=0
+  r.deploy=(kind,...rest)=>{
+    const u=deploy(kind,...rest)
+    if(u)calls.push(kind)
+    return u
+  }
+  run(20)
+  assert.ok(calls.includes('tank'))
+  assert.ok(calls.lastIndexOf('truck')<calls.indexOf('tank'),calls.join(' '))
+})

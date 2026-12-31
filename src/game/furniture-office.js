@@ -9,7 +9,7 @@ export function workplace(k,rng,style,x,z,turn,{tidy=.5}={}){
   const {ox,oz,turn:base}=k,at=k.place(x,0,z),person=rng()<.45
   k.at(at.x,at.z,base+turn)
   k.model('desk',0,0,0,style.desk,{variant:style.deskKind})
-  if(rng()<.93)k.model('workset',(rng()-.5)*.3,.742,.02,0,{variant:Math.floor(rng()*8)+(rng()<.72?8:0),turn:(rng()-.5)*.24})
+  if(rng()<.93)k.toss(k.model('workset',(rng()-.5)*.3,.742,.02,0,{variant:Math.floor(rng()*8)+(rng()<.72?8:0),turn:(rng()-.5)*.24}))
   if(rng()<.55)k.box(ROOM.CABINET,rng()<.5?-.5:.5,.31,-.02,.4,.56,.52,style.metal,33)
   if(rng()>tidy*.7)papers(k,rng,.48,.742,.05,2+Math.floor(rng()*3))
   if(rng()<.5)mug(k,rng,-.5+rng()*.12,.742,.1)
@@ -22,16 +22,18 @@ export function workplace(k,rng,style,x,z,turn,{tidy=.5}={}){
 }
 const frontOf=(k,x,z)=>{const p=k.place(x,0,z);return [p.x,p.z]}
 
-// Two rows of desks face to face with a low screen between them.
+// Two rows of desks face to face with low screens between them. Each pair
+// breaks on its own.
 function bench(room,x,z,pairs,turn,style,tidy){
   const {rng}=room,w=pairs*1.62
   return room.island(x,z,w,2.9,turn,k=>{
-    for(let i=0;i<pairs;i++)for(const s of [0,1]){
+    for(let i=0;i<pairs;i++)k.whole(()=>{
       const at=((i+.5)/pairs-.5)*w
-      workplace(k,rng,style,s?-at:at,s?-.41:.41,s?TAU/2:0,{tidy})
-    }
-    k.box(ROOM.FABRIC,0,.98,0,w-.06,.42,.03,style.screenCloth,0)
-  },{h:.76,gap:.02,solid:false})&&(room.kit.at(x,z,turn),room.kit.solid(0,.38,0,w,.76,1.62),true)
+      for(const s of [0,1])workplace(k,rng,style,at,s?-.41:.41,s?TAU/2:0,{tidy})
+      k.box(ROOM.FABRIC,at,.98,0,w/pairs-.03,.42,.03,style.screenCloth,0)
+      k.solid(at,.38,0,w/pairs,.76,1.62)
+    })
+  },{gap:.02,solid:false})
 }
 export function office(room,style){
   const {rng,kit}=room,tidy=style.tidy
@@ -79,7 +81,8 @@ function smallOffice(room,style){
         k.free(.5,.9,.5,()=>k.model('chair',0,0,0,style.chair))
         k.at(ox,oz,turn)
       }
-    },{gap:.05,solid:false})&&(kit.at(room.x,room.z,turn),kit.solid(0,.38,.1,1.6,.76,.8))
+      k.solid(0,.38,.1,1.6,.76,.8)
+    },{gap:.05,solid:false})
   }else for(const side of room.walls({windows:true}).slice(0,3)){
     // Desks along the walls, the screen toward the wall.
     room.against(side,1.7,1.5,k=>{
@@ -87,7 +90,8 @@ function smallOffice(room,style){
       k.at(...frontOf(k,0,.42),turn)
       workplace(k,rng,style,0,0,0,{tidy:style.tidy})
       k.at(ox,oz,turn)
-    },{solid:false,front:0,want:(rng()-.5)*1.5})&&kit.solid(0,.38,.42,1.6,.76,.8)
+      k.solid(0,.38,.42,1.6,.76,.8)
+    },{solid:false,front:0,want:(rng()-.5)*1.5})
   }
   room.corner(.55,k=>loosePlant(k,rng,1.3+rng()*.5))
   walls(room,style)

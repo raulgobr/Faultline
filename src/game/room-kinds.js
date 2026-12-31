@@ -1,3 +1,5 @@
+import {MAT} from './common.js'
+
 // Finishes inside buildings. `param` of a part with MAT.ROOM is its kind plus
 // 64 times a variant. render/materials/rooms.js reads both and takes the
 // numbers and paints from this file.
@@ -13,6 +15,19 @@ export const PAINTS=[0xe9e5dc,0xd8d2c4,0xc9cdca,0xb7c1bb,0x8fa39a,0x5f7772,0xa9b
 export const COVER={PAINT:0,TILES:1,SLATS:2,MARBLE:3,BRICK:4,BOARDS:5,PAPER:6,DADO:7}
 export const wallCode=(paint,cover=0)=>paint+16*cover
 export const wallParam=(front,back)=>finish(ROOM.WALL,front+128*back)
+// A piece of a torn wall, whose edges show its core.
+export const cutWall=param=>param%1048576+1048576
+
+// The same part without power. Lamps and screens go dark, the rest stays as
+// it is.
+const POWERED=new Set(['globe','pendant','tableLamp','floorLamp','workset'])
+export function dead({mat,shape,param}){
+  const kind=param%64,variant=Math.floor(param/64)
+  if(mat!==MAT.ROOM)return param
+  if(kind===ROOM.SCREEN)return finish(kind)
+  if(variant<32&&(kind===ROOM.LAMP||kind===ROOM.MODEL&&POWERED.has(shape)))return finish(kind,variant+32)
+  return param
+}
 
 // What stands on the boards of a ROOM.SHELF.
 export const STOCK={BOOKS:0,GROCERY:1,BOTTLES:2,FOLDED:3,RECORDS:4,FILES:5,DECOR:6,BREAD:7,EMPTY:8,CHILLED:9,BOXES:10}

@@ -9,7 +9,7 @@ import {arrive,driveUnit} from '../src/game/dispatch.js'
 const dt=1/60,TARGET=vec(-60,1.67,-30)
 const make=(kind,order)=>({...buildUnit(kind),military:true,hp:100,order})
 // Only the western road leads into this city.
-const scene=()=>({objects:[],time:0,ruins:[],bridges:[createBridge(1,roads[1])]})
+const scene=()=>({objects:[],cars:[],time:0,ruins:[],bridges:[createBridge(1,roads[1])]})
 // A burnt-out car. It keeps the cruising speed of its driver.
 const wreck=(x,z,yaw=Math.PI/2)=>({kind:'cab',vehicle:true,active:true,speed:8.5,mass:1.5,
   p:vec(x,.96,z),s:vec(2.1,1.6,4.6),q:quat().setFromAxisAngle(UP,yaw)})
@@ -68,4 +68,16 @@ test('a carrier and two trucks stay together from the gate to the last street',(
   })
   assert.ok(widest<75&&tightest>3,`${tightest.toFixed(1)} to ${widest.toFixed(1)} m`)
   assert.ok(units.every(u=>Math.abs(u.p.x)<236&&u.p.distanceTo(TARGET)<200))
+})
+
+test('a truck brakes while people jump off its bed and drives on after that',()=>{
+  const arena=scene(),truck=send(arena,'truck')
+  drive(arena,[truck],3)
+  assert.ok(truck.speed>8)
+  truck.holdUntil=arena.time+6
+  drive(arena,[truck],5)
+  const {x}=truck.p
+  assert.ok(truck.speed<.05)
+  drive(arena,[truck],4)
+  assert.ok(truck.speed>4&&Math.abs(truck.p.x-x)>4)
 })

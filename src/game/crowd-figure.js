@@ -5,6 +5,7 @@ import {outfit} from './crowd-outfit.js'
 import {BodyPool,memory} from './crowd-bones.js'
 import {clock} from './crowd-pose.js'
 import {tenantsInView} from './tenants.js'
+import {ride} from './medic-rider.js'
 
 // Everything the street crowd shows: which people are in view, at which level
 // of detail and in which pose. The simulation in crowd.js never reads this.
@@ -114,6 +115,7 @@ export function drawCrowd(crowd,view){
       Math.abs(shift.dot(right))>depth*horizontal+2))continue
     if(d>144&&!person.jet&&occupants.sight.hidden(shift.x,shift.y+.87,shift.z,1.3,1.48,1.3))continue
     const lod=level(react(crowd,person,dt),d,full,medium)
+    if(person.carried?.deck)ride(person.carried,view)
     if(library)queued(library,person,lod)
     else rig.draw(person,lod,displayWalk(person,view,crowd.dt,lod,field))
     if(person.jet){

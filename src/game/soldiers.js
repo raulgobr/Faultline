@@ -62,7 +62,10 @@ export class Soldier{
 class Squad{
   constructor(unit,time){
     this.unit=unit
+    // Since when, and from where on, the truck hardly gets any further.
     this.rolling=time
+    this.fromX=Infinity
+    this.fromZ=0
     this.men=[]
     this.aboard=SQUAD
     // The team that moves now, and since when.

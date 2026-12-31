@@ -47,8 +47,9 @@ export function makeCraftHUD(){
     since=time
     reloading=false
     show(panel,!!craft)
-    // The trigger belongs to the vehicle now.
+    // The trigger belongs to the vehicle now, or at least there is no room for a blade.
     tools.classList.toggle('stowed',!!craft?.armed)
+    tools.classList.toggle('seated',!!craft&&!craft.armed)
     if(!craft)return
     family=familyOf(craft)
     write($('craft-name'),craft.name||'Vehicle')

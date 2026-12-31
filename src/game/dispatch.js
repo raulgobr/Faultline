@@ -8,6 +8,7 @@ import { TRACKS } from './street-graph.js'
 import { deckRoom, hurry, reconsider, reversing, ride } from './transit.js'
 export { approach, streetAccess, streetTarget } from './corridor.js'
 export { arrive, homeward } from './arrivals.js'
+export { givenUp } from './transit.js'
 
 const fromLane=[SHOULDER-LANE,-2*LANE],fromCurb=[LANE-SHOULDER,-LANE-SHOULDER]
 const probe={x:0,z:0,fx:0,fz:0,scale:1}
@@ -387,7 +388,9 @@ export function driveUnit(arena,u,dt) {
   let gap=clearance(r,near,Math.min(remaining,underway?Math.max(25,u.speed**2/(2*r.brake)+12):25))
   if(bypass(r,near,gap,remaining-r.merge))gap=Infinity
   else if(underway)gap+=leadRun(r,gap)
-  const room=Math.min(gap,remaining,r.skid?Infinity:footRoom(arena,u,r),r.decks?.length?deckRoom(r):Infinity)
+  // Nobody drives on while people jump off the bed, see army-arrival.js.
+  const room=arena.time<u.holdUntil?0:
+    Math.min(gap,remaining,r.skid?Infinity:footRoom(arena,u,r),r.decks?.length?deckRoom(r):Infinity)
   let target=Math.min(underway?hurry(r,(u.due??0)+2-arena.time):r.cruise,Math.sqrt(2*r.brake*room))
   if(!underway&&r.travel<r.exit){
     const entry=Math.max(0,r.enter-r.travel)

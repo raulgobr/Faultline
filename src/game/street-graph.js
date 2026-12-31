@@ -224,11 +224,12 @@ export function wayTo(edge){
   return way.reverse()
 }
 // The last street may be blocked further on, behind the place to stop. So look
-// at the ways that lead to its beginning.
+// at the ways that lead to its beginning. With `begun` the search may have
+// started right there.
 let last=-1
-export function entering(edge,pace){
+export function entering(edge,pace,begun=false){
   const {from,dir,twin}=edges[edge],{out}=nodes[from]
-  let best=Infinity
+  let best=begun&&before[edge]<0?clock[edge]:Infinity
   last=-1
   for(let d=0;d<4;d++){
     if(out[d]<0||out[d]===edge)continue
@@ -239,7 +240,7 @@ export function entering(edge,pace){
   }
   return best
 }
-export function wayInto(edge,pace){
-  entering(edge,pace)
-  return last<0?[]:[...wayTo(last),edge]
+export function wayInto(edge,pace,begun=false){
+  const seconds=entering(edge,pace,begun)
+  return last<0?seconds<Infinity?[edge]:[]:[...wayTo(last),edge]
 }

@@ -8,6 +8,8 @@ import {furnishing} from './furnish.js'
 import {Ride} from './ride.js'
 import {flights,lastLanding,stairLamps,stairLights,openLeaf} from './stairs.js'
 import {openTower,closeTower,gatesOf,drawLeaves,lastFlight} from './openings.js'
+import {bayAt,breaks,intact,mark,WALLS,GOODS,LOOSE,ALL} from './indoor-pieces.js'
+import {loosen,strikeInside,takeInside,blastInside} from './indoor-damage.js'
 
 const DOORSTEP=12, BRUSH=3, LEAVE=40  // metres: to a door, to a wall, and away
 const SEEN=150, KEPT=5                // a hole shows the rooms behind it from afar: metres, storeys
@@ -17,7 +19,8 @@ const CALLER=2.4                     // and when a soldier is this near
 const LOOK=6                         // steps between two looks around
 const ROOMS=5                        // furnished in one step
 const plaster=0xd9d5cb
-const THROWN=9                       // pieces of furniture that one hit sets loose
+const THROWN=9                       // pieces of furniture that one broken bay sets loose
+const WORN=12                        // damaged storeys that are remembered after they close
 const CUT=0, MESH=1, READY=2, LEAVING=3   // what is done next with an open tower
 const none=[]
 
@@ -42,9 +45,10 @@ const away=(b,eye)=>Math.max(Math.abs(eye.x-b.x)-b.w/2,Math.abs(eye.z-b.z)-b.d/2
 // that carries each piece. The furnishing draws the walls.
 function shellOf(b,f,plan){
   const y=b.base+f*H,{core}=plan,pieces=[],home=core.i*b.nz+core.j
-  for(const w of plan.walls(f)){
+  for(const [k,w] of plan.walls(f).entries()){
     const wall=part((w.x0+w.x1)/2,y+(w.y0+w.y1)/2,(w.z0+w.z1)/2,w.x1-w.x0,w.y1-w.y0,w.z1-w.z0,plaster,M.WALL)
-    pieces.push({bay:w.i*b.nz+w.j,drawn:null,solid:wall})
+    wall.wall=k
+    pieces.push({bay:w.i*b.nz+w.j,drawn:null,solid:wall,wall:true})
   }
   const {stairs}=b.well,last=lastFlight(b)
   const add=({parts,solids})=>{
@@ -57,21 +61,13 @@ function shellOf(b,f,plan){
   if(f===last&&b.head)add({parts:[openLeaf(stairs,y+H)],solids:none})
   return pieces
 }
-const bayAt=(b,p)=>clamp(Math.floor((p.x-b.x+b.w/2)/b.dx),0,b.nx-1)*b.nz+clamp(Math.floor((p.z-b.z+b.d/2)/b.dz),0,b.nz-1)
-
-// A chair, a plant or a printer as a body of its own, from the parts that are
-// drawn for it in the world.
-function bodyOf({first,count,p,s,q},parts){
-  const back=q.clone().invert()
-  return {kind:'rubble',p:p.clone(),s:s.clone(),q:q.clone(),rubble:true,active:true,
-    parts:parts.slice(first,first+count).map(a=>({...a,p:a.p.clone().sub(p).applyQuaternion(back),q:back.clone().multiply(a.q)}))}
-}
 
 export class Indoors{
   constructor(arena){
     this.arena=arena
     this.open=[]              // {b,plan,phase,cache,storeys:Map}
     this.storeys=new Set()    // {b,f,plan,parts,lamps,loose,version,distance}
+    this.worn=[]              // rows whose rooms are kept with their damage
     this.where={tower:null,floor:0}
     this.ride=new Ride(arena)
     this.count=0
@@ -80,7 +76,8 @@ export class Indoors{
     const {arena}=this,player=arena.trafficGrid?.player,eye=player?.eye
     if(!eye)return
     this.ride.step(player,dt)
-    if(this.count++%LOOK===0)this.look(eye)
+    // The bow of a tank is at the wall long before its driver.
+    if(this.count++%LOOK===0)this.look(player.craft?.bow??eye)
     this.locate(eye)
     if(!this.open.length)return
     let busy=false
@@ -163,7 +160,7 @@ export class Indoors{
     if(o.cache!==b.shapeCache){
       o.cache=b.shapeCache
       for(const [f,s] of storeys)if(f>top||s.row!==b.rows[f])this.drop(o,f)
-      else s.stale=true
+      else{s.stale=true;s.layers=ALL}
     }
     if(top<0)return false
     const at=clamp(Math.floor((eye.y-FEET+.3-b.base)/H),0,top)
@@ -173,10 +170,8 @@ export class Indoors{
       if(f<0||f>top)continue
       let s=storeys.get(f)
       if(!s){
-        s={b,f,plan:o.plan,row:b.rows[f],shell:shellOf(b,f,o.plan),goods:null,made:null,parts:none,lamps:none,
-          colliders:[null,null],stale:false,version:0,distance:0,bare:!b.rows[f].furnished}
-        // It has furniture of its own. A hole in it must not bring any other.
-        s.row.furnished=true
+        s=b.rows[f].worn??{b,f,plan:o.plan,row:b.rows[f],shell:shellOf(b,f,o.plan),goods:null,made:null,parts:none,lamps:none,
+          colliders:[null,null,null],stale:false,layers:ALL,version:0,distance:0}
         storeys.set(f,s)
         this.storeys.add(s)
         this.mesh(s,0,s.shell)
@@ -186,19 +181,26 @@ export class Indoors{
       if(!s.goods){
         s.goods=this.goodsOf(s)
         this.mesh(s,1,s.goods)
+        this.mesh(s,2,s.goods)
         this.show(s)
         return true
       }
-      if(s.stale){
-        s.stale=false
-        this.shed(s)
-        this.mesh(s,0,s.shell)
-        this.mesh(s,1,s.goods)
-        this.show(s)
-        return true
-      }
+      if(s.stale){this.refresh(s);return true}
     }
+    // One that is seen through a hole from afar.
+    for(const s of storeys.values())if(s.stale&&s.goods){this.refresh(s);return true}
     return false
+  }
+  // After a hit. `layers` says which collision meshes are out of date.
+  refresh(s){
+    if(s.layers===ALL)this.shed(s)
+    const {layers}=s
+    s.stale=false
+    s.layers=ALL
+    if(layers&WALLS)this.mesh(s,0,s.shell)
+    if(layers&GOODS)this.mesh(s,1,s.goods)
+    if(layers&LOOSE)this.mesh(s,2,s.goods)
+    this.show(s)
   }
   // A few rooms a step.
   furnish(s){
@@ -212,47 +214,61 @@ export class Indoors{
     }
   }
   goodsOf({b,made}){
-    const goods=made.parts.map(a=>({bay:a.bay?a.bay[0]*b.nz+a.bay[1]:bayAt(b,a.p),drawn:a,solid:null}))
-    for(const a of made.solids)goods.push({bay:bayAt(b,a.p),drawn:null,solid:a})
-    return goods
+    const goods=made.parts.map(a=>({bay:a.bay?a.bay[0]*b.nz+a.bay[1]:bayAt(b,a.p),drawn:a,solid:null,wall:!!a.bay}))
+    for(const a of made.solids)goods.push({bay:bayAt(b,a.p),drawn:null,solid:a,goods:true})
+    return mark(goods,made,p=>bayAt(b,p))
   }
   // What hangs in a broken bay, or stood on a floor that has gone, is gone.
   holds({b,f,row},bay){
     if(bay<0)return true
     return row.tiles[bay].alive&&(!f||b.rows[f-1].tiles[bay].alive)
   }
-  // Collision mesh 0 holds walls and stairs, mesh 1 the furniture.
+  // Collision mesh 0 holds walls and stairs, mesh 1 the heavy furniture and
+  // mesh 2 what stands about loose, which only shots and the grab meet.
   mesh(s,layer,pieces){
     const {physics}=this.arena,items=[]
-    for(const {bay,solid} of pieces)if(solid&&this.holds(s,bay)){
+    for(const piece of pieces){
+      const {bay,solid}=piece
+      if(!solid||layer&&!(piece.thing||piece.lamp)!==(layer===1)||!intact(s,piece)||!this.holds(s,bay))continue
       const tile=s.row.tiles[bay]
-      items.push({row:s.row,tile,part:solid.color===undefined?tile.slab:solid,geometry:solid})
+      items.push({row:s.row,tile,part:breaks(piece)||solid.color!==undefined?solid:tile.slab,geometry:solid,fitting:piece,storey:s})
     }
     if(s.colliders[layer])physics.release(s.colliders[layer])
-    s.colliders[layer]=items.length?physics.annex(s.b,items):null
+    s.colliders[layer]=items.length?physics.annex(s.b,items,layer===2):null
   }
   // What the renderer draws and which lamps burn.
   show(s){
     s.parts=[]
-    for(const list of [s.shell,s.goods])for(const {bay,drawn} of list)if(drawn&&this.holds(s,bay))s.parts.push(drawn)
+    for(const list of [s.shell,s.goods])for(const piece of list)if(piece.drawn&&intact(s,piece)&&this.holds(s,piece.bay))s.parts.push(piece.drawn)
     s.lamps=s.made.lamps.filter(lamp=>this.holds(s,bayAt(s.b,lamp.p)))
     s.version++
     this.arena.storeys=[...this.storeys]
   }
   // Light furniture of a bay that has just broken tumbles out of it.
   shed(s){
-    const {made,b}=s
     let left=THROWN
-    s.gone??=new Set()
-    for(const thing of made.loose)if(!s.gone.has(thing)&&!this.holds(s,bayAt(b,thing.p))){
-      s.gone.add(thing)
-      if(left-->0)this.arena.addRubble(bodyOf(thing,made.parts),vec(),false)
+    for(const thing of s.made.loose)if(!s.gone?.has(thing)&&!this.holds(s,bayAt(s.b,thing.p))){
+      if(left-->0)loosen(this.arena,s,{thing},vec(),false)
+      else (s.gone??=new Set()).add(thing)
     }
+  }
+  // Blows from weapons. See indoor-damage.js for what they answer.
+  strike(hit,dir,amount){return strikeInside(this.arena,hit,dir,amount)}
+  take(hit,dir){return takeInside(this.arena,hit,dir)}
+  blast(center,radius){if(this.storeys.size)blastInside(this.arena,this.storeys,center,radius)}
+  // What has been broken in a storey is still broken when he comes back.
+  keep(s){
+    s.stale=true
+    s.layers=GOODS|LOOSE
+    if(s.row.worn)return
+    s.row.worn=s
+    if(this.worn.push(s.row)>WORN)this.worn.shift().worn=null
   }
   drop(o,f){
     const s=o.storeys.get(f)
-    if(s.bare)s.row.furnished=false
     for(const c of s.colliders)if(c)this.arena.physics.release(c)
+    s.colliders.fill(null)
+    if(s.wreckage)this.keep(s)
     o.storeys.delete(f)
     this.storeys.delete(s)
     this.arena.storeys=[...this.storeys]
@@ -276,6 +292,7 @@ export class Indoors{
   dispose(){
     this.open.length=0
     this.storeys.clear()
+    this.worn.length=0
     this.arena.storeys=none
     this.arena=null
   }

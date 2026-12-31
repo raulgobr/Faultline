@@ -4,6 +4,7 @@ import {createBridge} from '../src/game/bridge-model.js'
 import {roads} from '../src/game/harbor.js'
 import {traffic,TrafficGrid,drive} from '../src/game/traffic.js'
 import {SirenLane} from '../src/game/siren-lane.js'
+import {inTunnel} from '../src/game/quay-traffic.js'
 
 const dt=1/60,HALF=1.35,LONG=3.8,GATE=590
 const guide={setNextKinematicTranslation(){},setNextKinematicRotation(){}}
@@ -28,6 +29,8 @@ function convoy(k,seconds,{first,every}){
     grid.update([],null,[],[],cars)
     sirens.update(live,grid)
     const hazards=boxes.filter(b=>live.includes(b.unit))
+    // Whoever gives way into the tunnel is gone, see newcomers.js.
+    for(const c of cars)if(c.quay?.outward&&inTunnel(c))c.active=true
     for(const c of cars)if(!c.active&&drive(c,dt,time,hazards,grid)){
       seen.crashed++
       c.active=true

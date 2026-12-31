@@ -22,6 +22,7 @@ export function manGun(boat){
   boat.parts=boat.parts.filter(a=>!a.gun)
   boat.fittings=[fitting(boat,parts.filter(a=>!a.box)),fitting(boat,parts.filter(a=>a.box))]
   boat.stow=()=>stow(boat,gun)
+  // The belt never runs out, so the gauge on screen (`ready`) stays full.
   const gun={yaw:0,pitch:0,wait:.3,kick:0,ready:1,off:0,limited:false}
   carry(boat,gun)
   return gun
@@ -57,7 +58,6 @@ export function workDeckGun(arena,player,craft,controls,dt){
   if(!boat.fittings)return
   gun.wait=Math.max(0,gun.wait-dt)
   gun.kick=Math.max(0,gun.kick-dt*7)
-  gun.ready=1-gun.wait/RELOAD
   pivot.copy(GUN).applyQuaternion(boat.q).add(boat.p)
   wanted.subVectors(craft.aim.p,pivot)
   // Lift the barrel by what the shell falls on its way.

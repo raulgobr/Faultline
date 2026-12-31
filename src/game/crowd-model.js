@@ -5,6 +5,7 @@ import {PartPool,Frame,SKIN,HAIR,COAT,CLOTH,SHOE} from './crowd-rig.js'
 import {stance,headTurn,turnChest,turnHead,leg,arm,hipJoint,knee,ankle,sole,shoulder,elbow,wrist} from './crowd-pose.js'
 import {drawFallen} from './crowd-fallen.js'
 import {LEAN,BONE} from './crowd-bones.js'
+import {restHand} from './crowd-hands.js'
 import * as weapon from './crowd-weapons.js'
 import {equip,wearHat} from './crowd-gear.js'
 
@@ -164,9 +165,10 @@ export class CrowdRig extends PartPool{
   // It lies in the palm with the screen towards the eyes, or on the ear.
   phone(palm,size){
     const m=this.take('trim',0x15181e,.072*size,.148*size,.012*size,0,MAT.PLAIN)
-    offset.subVectors(skull.p,palm.p)
+    body.at(m.p,wrist.x,wrist.y,wrist.z).add(offset.set(0,-.062*size,0).applyQuaternion(palm.q))
+    offset.subVectors(skull.p,m.p)
     const d=offset.length()||1,flat=Math.sqrt(offset.x*offset.x+offset.z*offset.z)||1
-    m.p.copy(palm.p).addScaledVector(offset,.03*size/d)
+    m.p.addScaledVector(offset,.03*size/d)
     m.q.copy(seat.heading(offset.x/flat,offset.z/flat,0,-Math.atan2(offset.y,flat)).q)
   }
   office(station,lod){
@@ -246,6 +248,7 @@ export class CrowdRig extends PartPool{
       else{
         const palm=this.arms(body,style,look,s,lod)
         if(holds)weapon.grasp(palm,s,body,!bodies)
+        else if(bodies&&lod<2)restHand(palm,s,body,g)
         if(g.phone&&s===g.hand&&lod<2)this.phone(palm,size)
       }
     }

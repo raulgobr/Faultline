@@ -173,7 +173,7 @@ function avoidPeople(crowd,a,p,wish,bin){
 export function avoid(crowd,a,wish,canStop){
   a.dodge=false
   const p=a.p,key=tile(p.x,p.z)
-  const goal=a.soldier?a.soldier.goal:a.role==='civilian'?a.exit||a.spot||a.dest?.p:null
+  const goal=a.goal??(a.soldier?a.soldier.goal:a.role==='civilian'?a.exit||a.spot||a.dest?.p:null)
   const folk=crowd.hitBins.get(key)
   if(folk)avoidPeople(crowd,a,p,wish,folk)
   const {road}=crowd,traffic=road.around(p)
@@ -189,7 +189,9 @@ export function avoid(crowd,a,wish,canStop){
   // Between two wrecks the distance that people like to keep from both can
   // close a gap that is wide enough. Whoever is held there squeezes through.
   if(a.squeeze<=crowd.time)for(let i=fixed;i<movers;i++)if(blocksWalker(bin[i],p,crowd.arena))avoidFallen(bin[i],p,wish)
-  for(let i=movers;i<bin.length;i++)if(avoidVehicle(bin[i],p,wish,canStop,goal))a.dodge=true
+  // Paramedics have to get close to their own ambulance, see medic-steps.js.
+  const own=a.goal?a.unit:null
+  for(let i=movers;i<bin.length;i++)if(bin[i]!==own&&avoidVehicle(bin[i],p,wish,canStop,goal))a.dodge=true
 }
 
 // Deeper than this inside the margin of a wreck, there is no room for a body.

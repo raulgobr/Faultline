@@ -80,6 +80,33 @@ test('Smooth bodies and bodies made of parts hold the weapon in the same place',
     assert.ok(x.shape===y.shape&&x.p.distanceTo(y.p)<1e-6&&x.q.angleTo(y.q)<1e-6)
   }
 })
+test('Whoever aims straight up or down holds the weapon by their own front, not by that of the last person',()=>{
+  const side=vec(face.z,0,-face.x)
+  for(const [role,tool] of [['patrol','pistol'],['engine','branch']])for(const s of [1,-1]){
+    const a=person(role,{aiming:true,aim:vec(0,s,0)})
+    a.style.outfit.tool=tool
+    const turns=[face.clone().negate(),side].map(other=>{
+      drawn(person('truck',{aiming:true,aim:other.clone()}))
+      return drawn(a).guns[0].q.clone()
+    })
+    assert.ok(turns[0].angleTo(turns[1])<1e-6,`${tool} depends on who came before, ${turns[0].angleTo(turns[1])}`)
+    assert.ok(vec(0,0,1).applyQuaternion(turns[0]).y*s>.999,tool+' points the right way')
+    assert.ok(vec(1,0,0).applyQuaternion(turns[0]).dot(side)>.999,tool+' lies across the front')
+  }
+})
+test('Every weapon in hand is still there at the farthest level, as one simple bar',()=>{
+  for(const [role,tool] of [['patrol','pistol'],['patrol','shotgun'],['apc','rifle'],['engine','branch']]){
+    const a=person(role,{aiming:true})
+    a.style.outfit.tool=tool
+    const before=drawn(person(role,{aiming:false,occupation:role,role:'civilian'}),{lod:2}).rig.parts.length
+    const {rig}=drawn(a,{lod:2}),bars=rig.parts.filter(m=>m.shape==='box')
+    assert.equal(rig.parts.length,before+1,tool)
+    assert.equal(bars.length,1,tool)
+    const near=drawn(a).guns,[bar]=bars,long=Math.max(bar.s.x,bar.s.y,bar.s.z),real=Math.max(...near.map(m=>Math.max(m.s.x,m.s.y,m.s.z)))
+    assert.ok(long>real*.8&&long<real*1.4,`${tool} ${long} for ${real}`)
+    assert.ok(bar.p.distanceTo(near[0].p)<.25,tool)
+  }
+})
 test('A rifle comes up within a third of a second, without a jump',()=>{
   const a=person('truck'),crowd={people:[a],time:3,dt:1/60,jets:[],rig:new CrowdRig(),occupants:{build(){}},cutCount:0,arena:{detail:2},bodies:null}
   const view={eye:vec(3,1.6,55),q:quat().setFromAxisAngle(vec(0,1,0),Math.PI),fov:72,aspect:1.7,people:library}

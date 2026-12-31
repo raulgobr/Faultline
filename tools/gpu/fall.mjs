@@ -46,10 +46,14 @@ const brave="run.cast.forEach((a,i)=>{a.trait=.47+i*.11})"
 export const fall=[
   {tick:4},{eval:setup},
   act(`run.row([90,-90,20,180,60]);run.each((a,i)=>run.shoot(i,[.96,-.05,.1],3.8,'auto'))`),...film('bullet'),
+  // Chest, belly, back, shoulder and flank, all by rounds that fly to the right.
+  act(`run.row([-90,-90,90,-90,180],{seed:33,gap:2.3});const at=[[1.33],[1.02],[1.3],[1.4,.17],[1.2]];run.each((a,i)=>run.shoot(i,[1,-.04,.02],3.8,'auto',{height:at[i][0],side:at[i][1]??0}))`),...film('places',{fov:38}),
+  act(`run.row([-90,-90,-90,-90,-90],{seed:52,gap:2.3});run.each((a,i)=>run.shoot(i,[1,-.04,.02],3.8,'auto',{height:1.34}))`),...film('front',{fov:38}),
   act(`run.row([90,-90,20,180,60],{seed:40});run.each((a,i)=>run.shoot(i,[-.96,-.05,.1],3.8,'auto',{height:1.6,part:'head'}))`),...film('head'),
   act(`run.row([90,-90,20,180,60],{seed:80});run.each((a,i)=>run.shoot(i,[.96,0,.1],7,'shotgun'))`),...film('shotgun'),
   act(`run.row([90,-90,20,180,60],{seed:120});arena.crowd.impact(vec(-7,.4,${south-7}),14,14)`.replace('arena.crowd','run.arena.crowd')),...film('blast',{eye:[1.5,1.9,south+4],target:[1.5,.9,south-7]}),
   act(`run.row([90,-90,20,180,60],{seed:20});run.each((a,i)=>run.shoot(i,[.7,0,.3],2.4,'katana',{variant:i%2?'slash':'reverse'}))`),...film('katana'),
+  act(`run.row([-90,-60,-120,-90,90],{seed:90,gap:2.1});run.each((a,i)=>i<3?run.shoot(i,[.8,-.66,.1],4.1,'axe',{height:1.45,side:i===1?.15:-.12,variant:'heavy'}):run.shoot(i,[1,-.05,0],1.65,'chainsaw',{height:1.05,variant:'thrust'}))`),...film('axe',{fov:36}),
   act(`run.row([90,-90,20,180,60],{seed:60});run.each((a,i)=>run.shoot(i,[.96,0,.1],3.8,'auto',{height:.5,side:.09,part:'leg'}))`),...film('leg'),
   act(`run.row([90,-90,20,180,60],{seed:60});${brave};run.each((a,i)=>run.shoot(i,[.96,0,.1],3.8,'auto',{height:.62,side:.09,part:i===1?'arm':'leg'}))`),
   ...film('wounded',{moments:long,eye:[0,2.3,south],target:[0,.3,south-7.2],fov:36}),
