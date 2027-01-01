@@ -117,6 +117,4 @@ export function gear(kit){
   beacon(kit)
   powerHouse(kit)
   culverts(kit)
-  kit.place('Radar',...SITES.radar,'tower')
-  kit.place('Weather station',...SITES.weather,'station')
 }

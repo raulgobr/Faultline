@@ -1,8 +1,9 @@
 import {vec,rot,part,placed,ID,MAT as M} from './common.js'
 import {barrier,cone} from './street-furniture.js'
 
-// Supply posts on the plaza and where the bridge reaches Northbank. All tanks
-// are kept at Fort Calder, see areas/fort.js.
+// Supply posts on the plaza and where the bridge reaches Northbank. The soldiers in the
+// trucks of the army load up there: once the crates and drums of one are gone the next
+// truck takes longer, see command.js. All tanks are kept at Fort Calder, see areas/fort.js.
 const camps=[{x:28,z:75.4,yaw:0},{x:28.6,z:-473.4,yaw:-Math.PI/2}]
 
 const sand=[0x9c8f6c,0x8d8160,0xa69a78,0x837856],olive=0x4d5439,shade=0x3b4130
@@ -47,25 +48,40 @@ function net(){
 const GROUND=.22
 // Sacks, crates, drums and a net between the stands. They are street furniture
 // like any other: one blast and they fly. The seeded city knows nothing of them.
-export function armyPosts(){
-  const props=[]
-  for(const camp of camps){
-    const turn=rot(0,camp.yaw),put=(m,x,z,yaw=0)=>{
-      const p=vec(x,0,z).applyQuaternion(turn).add(vec(camp.x,GROUND+m.s.y*.5,camp.z)),down=vec(0,-m.s.y*.5,0)
-      const o={kind:m.kind,p,q:rot(0,camp.yaw+yaw),s:m.s,mass:m.mass,parts:placed(m.parts,down)}
-      if(m.detail?.length)o.streetDetail=placed(m.detail,down)
-      if(m.hulls)o.hulls=placed(m.hulls,down)
-      props.push(o)
+// Puts them up, with a mark on the map. `arena.supplies` is {x,z,goods} of each, and what
+// has been moved or destroyed leaves `goods`.
+export function stockPosts(arena){
+  arena.supplies=camps.map(({x,z})=>({x,z,goods:new Set(),down:false}))
+  for(const [i,camp] of camps.entries()){
+    const {goods}=arena.supplies[i]
+    arena.city?.places?.push({name:'Supply post',x:camp.x,z:camp.z,kind:'supply'})
+    for(const o of campOf(camp)){
+      if(o.kind==='crates'||o.kind==='drums'){
+        goods.add(o)
+        o.uprooted=()=>goods.delete(o)
+      }
+      arena.objects.push(o)
+      arena.physics.mount(o)
     }
-    put(sandbags(2.7),-3,-1.7,Math.PI/2)
-    put(sandbags(2.7),3,-1.7,Math.PI/2)
-    put(net(),0,.4,Math.PI/2)
-    put(crates(),-1.15,.5,.2)
-    put(crates(),-.1,.9,1.4)
-    put(drums(),1.3,.6)
-    put(barrier(true),0,-3.1,Math.PI/2)
-    put(cone(),-1.5,-3)
-    put(cone(),1.5,-3)
   }
+}
+function campOf(camp){
+  const props=[],turn=rot(0,camp.yaw)
+  const put=(m,x,z,yaw=0)=>{
+    const p=vec(x,0,z).applyQuaternion(turn).add(vec(camp.x,GROUND+m.s.y*.5,camp.z)),down=vec(0,-m.s.y*.5,0)
+    const o={kind:m.kind,p,q:rot(0,camp.yaw+yaw),s:m.s,mass:m.mass,parts:placed(m.parts,down)}
+    if(m.detail?.length)o.streetDetail=placed(m.detail,down)
+    if(m.hulls)o.hulls=placed(m.hulls,down)
+    props.push(o)
+  }
+  put(sandbags(2.7),-3,-1.7,Math.PI/2)
+  put(sandbags(2.7),3,-1.7,Math.PI/2)
+  put(net(),0,.4,Math.PI/2)
+  put(crates(),-1.15,.5,.2)
+  put(crates(),-.1,.9,1.4)
+  put(drums(),1.3,.6)
+  put(barrier(true),0,-3.1,Math.PI/2)
+  put(cone(),-1.5,-3)
+  put(cone(),1.5,-3)
   return props
 }

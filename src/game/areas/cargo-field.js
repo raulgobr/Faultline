@@ -37,7 +37,6 @@ function testStand(kit){
   kit.structure({name:'Engine test stand',category:'structure',x,y:FLOOR,z,yaw:0,members,engine:true})
   blastFence(kit,x,z+23,0,4)
   for(const s of SIDES)for(const v of [-24,-21,-18])cone(kit,x+s*9,z+v)
-  kit.place('Engine test stand',x,z,'works')
 }
 function wash(kit){
   const {x,z}=WASH
@@ -46,7 +45,6 @@ function wash(kit){
   for(let i=0;i<3;i++)loose(kit,'crate',x-6+i*5.4,z+34,[3.6,4.4,3.6],[part(0,2,0,3.4,4,3.4,WHITE,M.CAB,ID,'barrel'),part(0,4.15,0,3.45,.5,3.45,0x2c6386,M.CAB,ID,'cone'),part(0,1.5,0,3.44,.5,3.44,0x2c6386,M.CAB,ID,'barrel'),works('worksValve',0xb5291c,{at:vec(0,.5,1.8)})],0,5)
   for(let i=0;i<6;i++)loose(kit,'barrel',x+10+(i%3)*.7,z+30+Math.floor(i/3)*.7,[.6,.88,.6],[works('oilDrum',0x2c6386)],i,.19)
   sign(kit,'DE-ICING',x+13,z-36,Math.PI)
-  kit.place('De-icing',x,z,'works')
 }
 function sign(kit,text,x,z,yaw,wide=Math.max(3.4,text.length*.52)){
   const q=rot(0,Math.PI)
@@ -70,7 +68,6 @@ function wrecks(kit){
     kit.structure({name:n?'Old airliner in pieces':'Cut airliner',category:'aircraft',x,y:FLOOR,z,yaw:0,members})
   }
   for(let i=0;i<5;i++)thing(kit,'bigMotor',0x6f6a62,x-9+i*4.6,z-3.4+(i%2)*1.2,[3.4,3.8,5.6],1.5+i*.3,4)
-  kit.place('Aircraft graveyard',x,z,'landmark')
 }
 
 // A steel hull that burns every day, a house of containers to climb through, basins.
@@ -85,7 +82,6 @@ function drills(kit){
   }
   for(let i=0;i<4;i++)loose(kit,'crate',x+6+i*2.8,z-19,[2.4,1.5,2.4],[...[0,1,2].map(k=>works('worksPallet',0x5a4632,{at:vec(0,k*.15),k:1.8})),part(0,.95,0,1.9,.9,1.9,0x2b2623,M.WOOD)],i*.4,.4)
   sign(kit,'FIRE STATION 2',x-2,z-23,Math.PI,7)
-  kit.place('Fire training ground',x,z,'works')
 }
 // Six containers on top of each other, black around the doors, with stairs outside.
 function burnHouse(kit,x,z){
@@ -116,7 +112,6 @@ function club(kit){
   kit.tower(x+26,z0+100,{nx:2,nz:3,levels:1,style:5,site:{name:'FLYING CLUB WEST',kind:'office',color:0x2c6386,tint:0x9a8f7c}})
   for(const z of [842,863])bench(kit,x+18,z,-quarter)
   for(const [u,v] of [[34,94],[34,110],[20,118],[30,122]])kit.tree(x+u,z0+v,.8+kit.rng()*.3)
-  kit.place('Flying club west',x+18,z0+70,'airport')
 }
 // Two business jets wait for their owners, and a helicopter for the player.
 function businessJets(kit){

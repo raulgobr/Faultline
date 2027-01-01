@@ -17,6 +17,9 @@ export function airfield(kit){
   gear(kit)
   edge(kit,lights)
   remoteStands(kit)
+  // Two F-16s of the army on an apron of their own. Nobody gets into them, and what burns
+  // here is not replaced, see hangar.js.
+  for(const side of [-1,1])kit.vehicle('jet',-526,1250+side*5.6,Math.PI/2,{locked:true})
   for(const {names,x0,x1,z} of RUNWAYS){
     kit.place('Runway '+names[0],x0+20,z,'runway')
     kit.place('Runway '+names[1],x1-20,z,'runway')

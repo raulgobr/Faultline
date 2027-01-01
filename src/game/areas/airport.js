@@ -66,6 +66,8 @@ function field(kit){
   cargoShed(kit,196,592)
   for(const [x,z,yaw,paint] of [[-168,624,2.7,[0xf2efe6,0xc0392b]],[-154,622,3.3,[0xf2efe6,0x1f5d8c]],[-168,642,2.9,[0xe8c33a,0x26343c]],[-152,641,3.5,[0xf2efe6,0x2f7a4b]]])kite(kit,x,z,yaw,paint)
   for(const [x,z] of PADS)pad(kit,x,z)
+  // One for sightseers, see "Borrowed wings" in operations-airport.js.
+  kit.vehicle('helicopter',...PADS[0],Math.PI,{paint:'civil'})
   radarTower(kit,-128,782)
   windsock(kit,-262,786,-1.25)
   windsock(kit,214,786,-1.25)

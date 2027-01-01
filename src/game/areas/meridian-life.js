@@ -3,13 +3,12 @@ import {OpenFloors} from './meridian-floors.js'
 import {Lift} from './meridian-lift.js'
 
 // What goes on in Meridian, the system `arena.meridian`: the lift of the needle, its
-// mast that carries the radar and the radio of the police, and the glass of the
-// towers that are no blocks of bays. Blasts and the shock wave of the reactor break
-// it, the side that looks at them first.
-//   .silent       seconds that radar and radio are still dead, 0 as a rule
+// mast, and the glass of the towers that are no blocks of bays. Blasts and the shock wave
+// of the reactor break it, the side that looks at them first. What the police lose with
+// the mast is in command.js.
+//   .silent       seconds that the radar still shows nothing but snow, 0 as a rule
 //   .rod(eye,rng) the top of the mast for a thunderstorm, or null
-const SILENCE=60                 // seconds without the mast
-const FLICKER=1.1                // after lightning
+const FLICKER=1.1                // seconds of snow after lightning, and when the mast breaks off
 const CATCH=900,LUCK=.4          // metres from which the storm finds the mast, and how often
 const REACH=2.3                  // how much further than its damage a blast breaks glass
 const WAVE=1500                  // metres that the shock wave of the reactor breaks glass
@@ -24,7 +23,7 @@ class Meridian{
     this.arena=arena
     this.player=player
     this.silent=0
-    this.dead=false              // the mast is down, and that has been told
+    this.dead=false              // the mast is down
     this.shaken=false            // the needle has lost a piece: look at the mast
     this.cut=false               // its shaft is broken, and that has been told
     this.needle=towers.find(s=>s.def.role==='needle')
@@ -80,8 +79,7 @@ class Meridian{
   }
   step(dt){
     const {arena,player,queue}=this
-    if(this.silent>0&&!(this.silent=Math.max(0,this.silent-dt))&&this.dead&&player)
-      arena.emit('notice',player.eye.clone(),1,null,{text:'Radio is back',sub:'Radar works, and police see as far as before',tone:'info'})
+    this.silent=Math.max(0,this.silent-dt)
     if(this.shaken)this.listen()
     while(this.open.length)this.floors.furnish(this.open.pop())
     this.sweep(arena.reactor)
@@ -113,8 +111,7 @@ class Meridian{
     if(!this.cut&&this.needle.members.some(m=>m.id.startsWith('shaft')&&!m.standing))this.fell()
     if(this.dead||this.mast.every(m=>m.standing))return
     this.dead=true
-    this.silent=SILENCE
-    this.arena.emit('notice',this.needle.p.clone().setY(200),1,null,{text:'Radio silence',sub:'No radar for a minute, but police see less far',tone:'warn'})
+    this.silent=FLICKER
   }
   struck(p){
     const {needle,arena}=this
@@ -128,10 +125,6 @@ class Meridian{
     return {structure:needle,p:vec(needle.p.x,needle.p.y+needle.height,needle.p.z)}
   }
   draw(scene){this.lift?.draw(scene)}
-  hud(){
-    if(this.silent>FLICKER)return {id:'silence',title:'Radio silence',text:'No radar. The police lose sight of you sooner',timer:this.silent,tone:'info'}
-    return this.lift?.card()??null
-  }
   dispose(){this.sheets.length=this.queue.length=0;this.wave=null}
 }
 export function createMeridian(arena,player){

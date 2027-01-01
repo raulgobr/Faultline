@@ -25,7 +25,8 @@ import {drawTraffic} from './airtraffic-view.js'
 //            or blocked (a wreck stands there)
 //   strips   the two runways: {id,z,blocks}, blocks are places x that are not free
 //   shut     what nobody can get through: A, a crossing (200, 560, 920) or a lane
-//   closed   null or why: reactor, airspace, flood, storm, dark, runway, taxiway, tower, called
+//   closed   null or why: reactor, airspace, flood, storm, dark, runway, taxiway, called, and
+//            for the rest of the run tower or fallen
 //   divert(reason)   nobody lands any more until reopen(). 'reactor': everybody leaves, and
 //                    it opens by itself when that is over
 //   near(p,r)        planes on the ground or in the air within r metres

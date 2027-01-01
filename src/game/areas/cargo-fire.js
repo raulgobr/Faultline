@@ -49,11 +49,10 @@ export class FuelFarm extends Works{
   goUp(v,now){
     super.goUp(v,now)
     if(this.streams.length>=MOST)return
-    const {arena}=this,first=!this.streams.length
-    this.last=first?now:this.last
+    const {arena}=this
+    if(!this.streams.length)this.last=now
     // To the middle of the field, where the lanes meet.
     this.streams.push({x:v.p.x+arena.range(-7,7),z:FARM.z-FARM.gap/2-15,way:0,speed:arena.range(...SPEED),bend:arena.range(-.5,.5),phase:arena.range(0,6),unpaid:v.unpaid})
-    if(first)arena.emit('notice',v.p,1,null,{text:'Burning fuel leaks out',sub:'It runs to the planes and lights what it meets',tone:'warn'})
   }
   // A few metres a second, in bends. Every few metres it leaves a pool that burns on.
   run(){
@@ -100,7 +99,6 @@ export class FuelFarm extends Works{
     const air=arena.airtraffic
     for(const plane of air?.near(p,r+REACH+WINGS)??[])if(air.damage.gap(plane,p)<REACH)air.damage.harm(plane,SCORCH,p.clone(),null)
   }
-  hud(){return this.streams.length&&!this.alight.length?{id:this.name,title:HOME.title,text:'Burning fuel runs to the apron',bar:this.gone/this.vessels.length,tone:'bad'}:super.hud()}
   dispose(){
     this.streams.length=0
     super.dispose()
