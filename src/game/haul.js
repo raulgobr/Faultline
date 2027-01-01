@@ -85,7 +85,7 @@ export class Haul{
   leave(){
     this.halve()
     const {arena,safe,best}=this,{counts,mode}=arena.score,buildings=counts?.tower??0
-    if(mode!=='rush'&&(safe||buildings))arena.career?.note?.({points:safe,stars:best,buildings})
+    if(mode!=='rush'&&(safe||buildings))arena.career?.note?.({points:safe,stars:best,buildings,...arena.districts&&{districts:arena.districts.down}})
   }
 }
 

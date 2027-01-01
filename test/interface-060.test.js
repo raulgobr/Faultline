@@ -255,11 +255,11 @@ test('G029 only walkers in the grounded path yield, without displacing the camer
   assert.ok(walk(false,true,7.8)<.2)
 })
 
-test('G030 residents count only on safe sidewalk arrival, once across later alarms without points',()=>{
-  const b=tower(),c=street(b),score=c.arena.score
+test('G030 residents count only on safe sidewalk arrival, once across later alarms, and pay once',()=>{
+  const b=Object.assign(tower(),{kind:'tower'}),c=street(b),score=c.arena.score
   let calls=0
   const onArrival=score.evacuate.bind(score)
-  score.evacuate=person=>{calls++;return onArrival(person)}
+  score.evacuate=(...all)=>{calls++;return onArrival(...all)}
   const job=c.schedule(b,vec(28,1,28),.1,{place:'x',side:1})
   assert.ok(job)
   c.queue.length=0
@@ -279,7 +279,7 @@ test('G030 residents count only on safe sidewalk arrival, once across later alar
   c.alarm(a,b.rows[0].tiles[0].p)
   c.add(vec(10.74,.22,28))
   for(let i=0;i<1000;i++)c.step(dt,eye)
-  assert.ok(calls===1&&score.evacuated===1&&score.total===0)
+  assert.ok(calls===1&&score.evacuated===1&&score.total===500,'paid once as well, see OUT in pay.js')
 })
 
 test('G011 stepping up onto new rubble records the vertical step without converting it into a launch',t=>{

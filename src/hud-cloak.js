@@ -8,9 +8,10 @@ const show=(node,on)=>{if(node.hidden===on)node.hidden=!on}
 const LAST=2              // seconds before the end that stand out
 
 // The bar is there only while the charge is in use or not full. The seconds stand beside it
-// as long as they run, after that it is enough to see how far it has refilled.
+// as long as they run, after that it is enough to see how far it has refilled. Returns
+// whether it is there.
 export function makeCloak(){
-  const box=$('cloak'),[,bar,number]=box.children,{style}=bar.firstElementChild
+  const box=$('cloak'),[bar,number]=box.children,{style}=bar.firstElementChild
   let ending=false
   return cloak=>{
     const on=!!cloak?.hunted&&(cloak.counting||cloak.left<HOLDS)
@@ -21,10 +22,11 @@ export function makeCloak(){
       box.classList.toggle('ending',last)
       $('phase').classList.toggle('ending',last)
     }
-    if(!on)return
+    if(!on)return false
     const width=`scaleX(${(cloak.left/HOLDS).toFixed(2)})`
     if(style.transform!==width)style.transform=width
     write(number,cloak.counting?Math.ceil(cloak.left)+' s':'')
+    return true
   }
 }
 

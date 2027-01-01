@@ -24,21 +24,22 @@ function freshFolder(path){
   return path
 }
 const collect=()=>{
-  const {frames,long,longTasks,lost,canvas,hud}=window.__e2e
-  return {frames,long,longTasks,lost,canvas:canvas(),mode:hud().mode}
+  const {frames,long,longTasks,lost,canvas}=window.__e2e
+  return {frames,long,longTasks,lost,canvas:canvas()}
 }
 const texts=(issues,kind)=>[...new Set(issues.filter(i=>i.kind===kind).map(i=>i.text.replace(/\s+/g,' ').slice(0,300)))]
 
 async function playIn(name,options){
   const out=freshFolder(join(options.out,name)),busy=[loadavg()[0]]
-  const probe=readFileSync(join(here,'probe.js'),'utf8')
+  // `__quiet`: nothing of the tester runs in every frame while frame rates are measured.
+  const probe=['window.__quiet=true',...['tour-probe.js','probe.js'].map(name=>readFileSync(join(here,name),'utf8'))].join(';\n')
   const driver=await openers[name]({width:options.w,height:options.h,probe,downloads:out})
   const session=new Session(driver,{...options,out,log:step=>
-    console.log('  '+(step.ok?'ok    ':'FAILED')+' '+step.name.padEnd(16)+step.seconds.toFixed(1).padStart(5)+' s  '+step.note)})
+    console.log('  '+(step.ok?'ok    ':'FAILED')+' '+step.name.padEnd(10)+step.seconds.toFixed(1).padStart(5)+' s  '+step.note)})
   try{
     // The path is not resolved: a shortcut has to work as a shortcut.
     // Most steps take the same time however long the measured phases are.
-    await within(session.run(pathToFileURL(options.file).href),(options.seconds*2+120)*1000,'The session took too long')
+    await within(session.run(pathToFileURL(options.file).href),(options.seconds*2+270)*1000,'The session took too long')
       .catch(error=>session.steps.push({name:'finish',ok:false,note:error.message}))
     const samples=await within(driver.evaluate(collect),10000,'The page stopped answering')
       .catch(error=>{session.steps.push({name:'answer',ok:false,note:error.message});return null})
@@ -49,11 +50,11 @@ async function playIn(name,options){
 
 function summarize(driver,session,samples,options,busy){
   const {loads={},heap}=session,{issues}=driver
-  const live=samples??{frames:[],long:[],longTasks:false,lost:0,canvas:{live:false,renderer:''},mode:''}
+  const live=samples??{frames:[],long:[],longTasks:false,lost:0,canvas:{live:false,renderer:''}}
   const shots=session.captured?[...session.shots,{name:'saved picture',file:session.captured,place:'file',boxes:[]}]:session.shots
   const run={browser:driver.version,renderer:driver.renderer||live.canvas.renderer,version:session.version??'',
-    width:options.w,height:options.h,look:options.look,seconds:options.seconds,threads:availableParallelism(),
-    busy:busy.map(v=>Number(v.toFixed(1))),mode:live.mode,canvas:live.canvas,
+    width:options.w,height:options.h,seconds:options.seconds,threads:availableParallelism(),
+    busy:busy.map(v=>Number(v.toFixed(1))),canvas:live.canvas,
     load:{menu:loads.menu,start:loads.start,total:loads.menu+loads.start,restart:loads.restart},heap,
     errors:{page:texts(issues,'page'),console:texts(issues,'console'),webgl:session.glErrors,lost:live.lost,
       warnings:texts(issues,'warning')},
@@ -96,7 +97,8 @@ async function main(){
   const played=Object.values(runs)
   for(const run of played)console.log('\n'+describe(run))
   for(const name of skipped)console.log('\nNOT TESTED in '+name+'. The reason is at the top.')
-  const result={version:played[0].version,seconds:options.seconds,size:[options.w,options.h],look:options.look,
+  // Every page begins on a clear day, see probe.js.
+  const result={version:played[0].version,seconds:options.seconds,size:[options.w,options.h],look:'day',
     threads:availableParallelism(),skipped,
     runs:Object.fromEntries(Object.entries(runs).map(([name,run])=>[name,compact(run)]))}
   console.log('\n'+JSON.stringify(result))

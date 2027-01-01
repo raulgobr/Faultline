@@ -80,21 +80,6 @@ test('opened from a menu, Escape leads back to that menu',t=>{
   assert.equal($('console-back').textContent,'Back to the game')
 })
 
-test('the pause menu offers all three pages, the title page missions and upgrades',t=>{
-  const {$,ui,calls,show,press}=open(t),row=id=>$(id).querySelector('.choice-row').children.map(b=>b.dataset.command)
-  assert.deepEqual(row('pause-list'),['missions','upgrades','sandbox'])
-  assert.deepEqual(row('main-list'),['missions','upgrades'])
-  $('pause-list').querySelector('[data-command="upgrades"]').click()
-  press('KeyU')
-  assert.deepEqual(calls,['page upgrades','page sandbox'])
-  ui.show('menu')
-  // No city, so nothing to switch in one.
-  assert.ok(!press('KeyU'))
-  show('sandbox',{arena:null,player:null,menu:true})
-  assert.deepEqual([...$('console-tabs').children].filter(b=>b.shown).map(b=>b.dataset.page),['missions','upgrades'])
-  assert.ok($('console').open)
-})
-
 test('a new city is started for a tab on the title page, a running one goes on',t=>{
   const {$,show,drawn,calls}=open(t),arena={},player={}
   let got=null

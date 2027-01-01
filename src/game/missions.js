@@ -1,38 +1,24 @@
-import {MISSIONS,missionOf} from './missions-list.js'
+import {missionOf} from './missions-list.js'
 import {absent} from './missions-targets.js'
-import {Terms,bring} from './missions-terms.js'
+import {MEDALS,Toll,allowance,medalOf,wanting} from './missions-medals.js'
+import {Offers,placesOf} from './missions-offers.js'
 
-// Jobs for the player, with goals, a clock and a medal. One runs at a time, in
-// the city as it is, and afterwards play simply goes on. What there is to do is
-// in missions-list.js, how it is measured in missions-goals.js.
+// The operations: jobs with goals and a medal, in the city as it is. One runs at a time,
+// in the middle of the hunt. It moves nobody, changes no stars and takes no tool away, and
+// afterwards play simply goes on. Where they wait for the player is in missions-offers.js,
+// what there is to do in missions-list.js, how it is measured in missions-goals.js and what
+// it was worth in missions-medals.js.
 const LOOK=.1              // seconds between two looks at the goals
-// What was to be spared counts as spared once nothing has been falling for so
-// many seconds, or after the longer time.
+// What was to be spared counts as spared, and who was hurt is known, once nothing has been
+// falling for so many seconds, or after the longer time.
 const CALM=2.4,LONGEST=14
 const SHARE=[0,1,1.5,2]    // of the reward, by medal
-const AGAIN=1/3            // of it for a medal that the player has already
-const HURRY=15             // seconds from which the clock turns red
 const LINES=4              // on the card
-const STALE=90e3           // milliseconds that a wish for the next city holds
-export const MEDALS=['','Bronze','Silver','Gold']
+// Whoever gets nowhere and stays this far from all of its places for so many seconds has
+// other plans.
+const FAR=400,GONE_FOR=60
+export {MEDALS}
 export const READY='ready',RUNNING='running',CLOSED='closed'
-const ENEMIES=['patrol','apc','tank','truck','helicopter','fighter','landing']
-const losses=({counts})=>ENEMIES.reduce((n,kind)=>n+(counts[kind]??0),0)
-
-// The career keeps the highest number of each mission. So a time is kept as what
-// is left of an hour, in tenths of a second.
-const HOUR=36000
-const record=({medals},value)=>medals.by?value:Math.max(1,HOUR-Math.round(value*10))
-export const bestOf=({medals},kept)=>medals.by?kept:(HOUR-kept)/10
-export function medalOf({medals:{by,silver,gold}},value){
-  const reached=least=>by?value>=least:value<=least
-  return reached(gold)?3:reached(silver)?2:1
-}
-
-// A mission for the next city, because its target is gone in this one. The city
-// that the player gets to see first takes it up.
-let wish=null
-export function playNext(id){wish={id,at:Date.now()}}
 
 export class Missions{
   constructor(arena,player){
@@ -41,12 +27,19 @@ export class Missions{
     this.player=player
     this.run=null
     this.result=null       // how the last one ended
+    this.done=new Set()    // the ids of this run, each of them pays once
+    this.waiting=new Offers(this)
   }
-  // For the list in the console: what can be played now, and if not, why.
-  offers(){return MISSIONS.map(mission=>({mission,state:this.stateOf(mission),record:this.arena.career?.missions?.[mission.id]??null}))}
+  // What the key E does here, {text,act} or null, see prompt.js.
+  get offer(){return this.run?null:this.waiting.offer}
+  // The free sandbox has none, and the last act leaves no time for them.
+  get open(){
+    const {score,ending}=this.arena
+    return score.mode==='free'&&!score.ended&&ending?.state!=='act'&&ending?.state!=='over'
+  }
   stateOf(mission){
     if(this.run?.mission===mission)return RUNNING
-    if(this.arena.score.mode==='rush'||this.arena.score.ended)return CLOSED
+    if(!this.open||this.done.has(mission.id))return CLOSED
     const found=mission.find(this.arena)
     return absent(found)?found:READY
   }
@@ -57,21 +50,19 @@ export class Missions{
     return !!mission&&this.begin(mission)
   }
   begin(mission){
-    const {arena,player}=this
+    const {arena,player}=this,{time}=arena
     if(this.run)this.giveUp()
     if(this.stateOf(mission)!==READY)return false
-    const found=mission.find(arena),scene=mission.scene?.(found,arena)
-    if(scene&&!bring(arena,player,scene))return false
-    const terms=new Terms(arena,player,mission)
-    // Whoever is still around looks for the player here.
-    arena.response?.remember?.()
-    const {time}=arena
+    const found=mission.find(arena),goals=mission.goals(found,arena,player)
+    this.waiting.clear()
     this.result=null
-    this.run={mission,terms,goals:mission.goals(found,arena,player),begun:time,until:mission.time?time+mission.time:Infinity,
-      seen:time,next:time,reached:null,calm:time,losses:losses(arena.score),announced:false}
+    this.run={mission,found,goals,places:placesOf(mission,found,arena,player),toll:new Toll(arena,goals.flatMap(goal=>goal.targets??[])),
+      begun:time,seen:time,next:time,reached:null,calm:time,
+      near:time,measured:time,at:player.eye.clone(),most:0,causes:0,escaped:0,died:0}
+    this.tell('missionStart',mission)
     return true
   }
-  // Without a banner: the player knows.
+  // Without a word: the player has gone somewhere else.
   giveUp(){
     const {run,arena}=this
     if(!run)return
@@ -82,46 +73,56 @@ export class Missions{
   step(){
     const {run,arena}=this
     if(!run){
-      if(wish&&arena.career)this.grant()
-      return
-    }
-    run.terms.step()
-    if(arena.time>=run.next)this.look(run)
-  }
-  grant(){
-    const {id,at}=wish,{arena,player}=this
-    wish=null
-    if(Date.now()-at<STALE&&!this.start(id))arena.emit('notice',player.eye.clone(),1,null,
-      {text:missionOf(id)?.title??'Mission',sub:'It cannot start: its target is not in this city',tone:'warn'})
+      if(this.open)this.waiting.step()
+      else this.waiting.clear()
+    }else if(arena.score.ended)this.giveUp()
+    else if(arena.time>=run.next)this.look(run)
   }
   look(run){
     const {time}=this.arena,dt=time-run.seen
     run.seen=time
     run.next=time+LOOK
-    if(!run.announced)this.announce(run)
-    run.terms.look()
-    let open=0
+    let open=0,sum=0
     for(const goal of run.goals){
       if(goal.keep||goal.progress<1)goal.look(dt)
       if(goal.failed)return this.lose(run,goal.failed)
-      if(!goal.keep&&goal.progress<1)open++
+      if(goal.keep)continue
+      sum+=goal.progress
+      if(goal.progress<1)open++
+    }
+    if(sum>run.most){
+      run.most=sum
+      run.near=time
+      run.at.copy(this.player.eye)
     }
     if(!open)this.settle(run)
-    else if(time>=run.until){
-      if(run.mission.late==='won')this.win(run)
-      else this.lose(run,'Out of time')
-    }
+    else if(this.left(run))this.giveUp()
   }
-  announce(run){
-    const {mission}=run
-    run.announced=true
-    this.tell('missionStart',mission.title,mission.brief,mission)
+  // Has the player been away for too long? Asked once a second.
+  left(run){
+    const {time}=this.arena
+    if(time<run.measured)return false
+    run.measured=time+1
+    if(this.away(run)<FAR)run.near=time
+    return time-run.near>GONE_FOR
   }
-  // The clock stops with the last goal. What still falls may hit what had to stay whole.
+  // Metres to its place, to where the player has last got on with it, or to whatever is
+  // still to be done, whichever is the closest.
+  away(run){
+    const {eye}=this.player
+    let least=Infinity
+    const measure=p=>{least=Math.min(least,Math.hypot(p.x-eye.x,p.z-eye.z))}
+    measure(run.at)
+    run.places.forEach(measure)
+    for(const goal of run.goals)if(goal.keep||goal.progress<1)goal.marks?.(measure)
+    return least
+  }
+  // What still falls after the last goal may hit what had to stay whole, or somebody in the
+  // street.
   settle(run){
     const {time,falling}=this.arena
     run.reached??=time
-    if(run.goals.some(goal=>goal.slow)){
+    if(!run.mission.medal||run.goals.some(goal=>goal.slow)){
       if(falling?.some(s=>!s.hanging))run.calm=time
       const from=Math.max(run.reached,run.calm)
       if(time-from<CALM&&time-run.reached<LONGEST)return
@@ -130,53 +131,52 @@ export class Missions{
   }
 
   win(run){
-    const {arena}=this,{mission}=run,{career}=arena,seconds=(run.reached??arena.time)-run.begun
-    const value=mission.medals.by?losses(arena.score)-run.losses:seconds
-    // Whoever turns on the switches of the sandbox plays for fun, see rules.js.
-    const eased=!!arena.rules?.easier,medal=eased?0:medalOf(mission,value),known=career?.missions?.[mission.id]?.medal??0
-    const points=Math.round(mission.reward*(medal>known?SHARE[medal]:AGAIN*SHARE[medal||1])/50)*50
+    const {arena}=this,{mission,toll}=run
+    Object.assign(run,{causes:Math.max(1,toll.attacks),escaped:toll.escaped,died:toll.died})
+    const medal=medalOf(run,arena),want=wanting(run,medal)
     this.close(run)
+    this.done.add(mission.id)
+    const points=this.pay(Math.round(mission.reward*SHARE[medal]/50)*50)
+    arena.career?.finish(mission.id,medal,0)
+    this.result={mission,medal,seconds:(run.reached??arena.time)-run.begun,points,why:want}
+    this.tell('missionWon',mission,`${MEDALS[medal]}, ${points.toLocaleString('en-US')} points${want&&'. '+want}`,medal)
+  }
+  // While the hunt is on the reward is a part of the haul, and can still be lost.
+  pay(points){
+    const {haul,career}=this.arena
+    if(haul?.add)return haul.add(points)??points
     career?.credit(points)
-    if(medal)career?.finish(mission.id,medal,record(mission,value))
-    this.result={mission,medal,seconds,points,why:eased?'done with the sandbox switches, so without a medal':''}
-    this.tell('missionWon','Mission complete',`${medal?MEDALS[medal]+' medal and':'No medal,'} ${points.toLocaleString('en-US')} points`,mission,medal||1)
+    return points
   }
   lose(run,why){
     const {mission}=run
     this.close(run)
     this.result={mission,medal:0,seconds:this.arena.time-run.begun,points:0,why}
-    this.tell('missionLost','Mission failed',why+', so no points',mission)
+    this.tell('missionLost',mission,why)
   }
-  // To the sounds and to the banner.
-  tell(kind,text,sub,mission,size=1){
-    const {arena,player}=this,tone={missionStart:'info',missionWon:'good',missionLost:'bad'}[kind]
+  // To the sounds, and with words to the news.
+  tell(kind,mission,sub='',size=1){
+    const {arena,player}=this,lost=kind==='missionLost'
     arena.emit(kind,player.eye.clone(),size,null,mission)
-    arena.emit('notice',player.eye.clone(),size,null,{text,sub,tone})
+    if(sub)arena.emit('notice',player.eye.clone(),size,null,{text:mission.title+(lost?' failed':''),sub,tone:lost?'bad':'good'})
   }
   close(run){
     this.run=null
     for(const goal of run.goals)goal.end?.()
-    run.terms.release()
   }
 
   event(kind,p,size,dir,obj){
     const {run}=this
-    if(run)for(const goal of run.goals)goal.hear?.(kind,p,size,dir,obj)
-  }
-  // Tools and vehicles that this mission does without.
-  action(key,player,ui){
-    const why=this.run?.terms.refuse(key)
-    if(why)ui?.notify?.(why)
-    return !!why
-  }
-  draw(scene){
-    const {run}=this
-    if(run)for(const goal of run.goals)if(goal.draw&&goal.progress<1)goal.draw(scene)
-  }
-  // The place of the next goal, and what has to stay whole. Asked with every picture.
-  marks(add){
-    const {run}=this
     if(!run)return
+    if(kind==='casualty')run.toll.mourn(p)
+    else if(run.reached===null)run.toll.hear(kind,p,size,dir)
+    for(const goal of run.goals)goal.hear?.(kind,p,size,dir,obj)
+  }
+  // The place of the next goal, and what has to stay whole. With none running, where one
+  // waits, but a newcomer has his first target to look for. Asked with every picture.
+  marks(add){
+    const {run,arena}=this
+    if(!run)return void (arena.firstTarget?.active||this.waiting.marks(add))
     let next=null
     for(const goal of run.goals){
       if(goal.keep)goal.marks?.(add)
@@ -187,15 +187,14 @@ export class Missions{
   hud(){
     const {run}=this
     if(!run)return null
-    const {goals,mission,until,reached}=run,aims=goals.filter(goal=>!goal.keep),open=aims.filter(goal=>goal.progress<1)
-    const clock=open.map(goal=>goal.left?.()).find(Number.isFinite)??until-(reached??this.arena.time)
-    const lines=open.concat(goals.filter(goal=>goal.keep)).slice(0,LINES).map(goal=>goal.text)
+    const {goals,mission}=run,aims=goals.filter(goal=>!goal.keep),open=aims.filter(goal=>goal.progress<1)
+    const lines=[...open,...goals.filter(goal=>goal.keep)].map(goal=>goal.text).concat(allowance(run)||[]).slice(0,LINES)
     return {id:'mission',title:mission.title,text:open.length?lines.join('\n'):'Done. Wait until the dust has settled.',
-      bar:aims.reduce((sum,goal)=>sum+goal.progress,0)/aims.length,timer:clock<Infinity?Math.max(0,clock):undefined,
-      tone:!open.length?'good':clock<HURRY?'bad':'info'}
+      bar:aims.reduce((sum,goal)=>sum+goal.progress,0)/aims.length,tone:open.length?'info':'good'}
   }
   dispose(){
     this.run=this.result=null
+    this.waiting.clear()
     this.arena=this.player=null
   }
 }

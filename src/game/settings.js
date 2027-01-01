@@ -5,9 +5,11 @@ import {DIFFICULTIES} from './difficulty.js'
 // Everything the player can choose. Stored as one record in the browser.
 export const prefsKey='faultline.prefs.v1'
 export const qualities=[['auto','Auto'],['high','High'],['medium','Medium'],['low','Low']]
-// `since` is the version that wrote the record.
+// `since` is the version that wrote the record, `look` the light of the free sandbox,
+// `start` the place where a run begins, '' for the plaza, `mask` whether the dust mask goes
+// on by itself, and `times` shows the frame times.
 export const defaults={since:16,difficulty:'easy',look:AUTO,volume:.6,music:.5,sensitivity:1,quality:'auto',scale:1,sharpen:true,
-  fov:72,muted:false,fps:true,targets:true,vibration:true}
+  fov:72,muted:false,fps:true,targets:true,vibration:true,start:'',mask:true,times:false}
 export const ranges={volume:[0,1,.05],music:[0,1,.05],sensitivity:[.25,2.5,.05],fov:[55,95,1],scale:[.5,1.5,.05]}
 
 // Accept only known names with sensible values. A damaged or older record

@@ -9,16 +9,15 @@ import {Response} from '../src/game/response.js'
 import {gravity,weight} from '../src/game/gravity.js'
 import {Choices,createRules,ordinary,readRules,rulesKey} from '../src/game/rules.js'
 import {vec} from '../src/game/common.js'
-import {createMissions} from '../src/game/missions.js'
 import {breakTile,weakestJoint} from '../src/game/structure.js'
 import {hurt} from '../src/game/response-fire.js'
 import {strikeCraft} from '../src/game/pilot.js'
 
 await Physics.ready()
 const memory=(text=null)=>({text,getItem(){return this.text},setItem(key,value){assert.equal(key,rulesKey);this.text=value}})
-// A city with the systems that a switch reaches.
+// A free sandbox with the systems that a switch reaches.
 function city(t,{crowd=false,police=false}={}){
-  const events=[],arena=new Arena('free',(kind,p,size)=>events.push([kind,size])),player=new Player()
+  const events=[],arena=new Arena('sandbox',(kind,p,size)=>events.push([kind,size])),player=new Player()
   t.after(()=>{rules.dispose();arena.dispose()})
   if(crowd)arena.crowd=new Crowd(arena)
   if(police)arena.response=new Response(arena,player)
@@ -255,63 +254,33 @@ test('People: none, many and back, and nobody comes out of the houses of an empt
   assert.ok(crowd.maxPeople===most&&!crowd.occupants.vacant)
 })
 
-test('The screen names what is changed, and an easier mission ends without a medal',t=>{
-  const {arena,rules,run,events}=city(t,{police:true}),kept=[]
-  const career=arena.career={missions:{},credit(){},finish:(id,medal)=>kept.push([id,medal])}
-  const missions=arena.missions=createMissions(arena,rules.player)
-  arena.systems.push(missions)
-  const job={id:'test',title:'Test',text:'',place:'',find:()=>({}),goals:()=>[{progress:1,look(){}}],stars:3,medals:{silver:60,gold:30},reward:900}
-  const play=()=>{
-    kept.length=0
-    assert.ok(missions.begin(job))
-    run(.3)
-    assert.ok(!missions.run)
-    return missions.result.medal
-  }
-  assert.ok(career&&rules.print==='')
-  assert.equal(play(),3)
-  assert.deepEqual(kept,[['test',3]])
+test('The screen names three of the changes and counts the others',t=>{
+  const {rules}=city(t)
+  assert.equal(rules.print,'')
   rules.set('people',1.5);rules.set('disasters',true)
   assert.equal(rules.print,'Crowded  ·  Disasters')
-  assert.equal(play(),3,'that is not easier')
-  assert.ok(rules.disasters,'and the switch is back afterwards')
-  for(const [name,value] of [['invulnerable',true],['endless',true],['gravity',1/6]]){
-    rules.reset()
-    rules.set(name,value)
-    assert.equal(play(),0,name)
-    assert.deepEqual(kept,[])
-  }
-  assert.ok(arena.score.eased)
-  // Switching it off in the middle does not make it undone.
-  assert.ok(missions.begin({...job,goals:()=>[{progress:0,look(){this.progress=arena.time>until?1:0}}]}))
-  const until=arena.time+.5
-  run(.1)
   rules.reset()
-  run(1)
-  assert.equal(missions.result.medal,0)
-  assert.equal(play(),3)
-  // A mission holds its own stars, and the switch holds them again afterwards.
-  rules.set('stars',2)
-  run(.1)
-  assert.ok(missions.begin({...job,goals:()=>[{progress:0,look(){}}]}))
-  run(.3)
-  assert.equal(arena.response.level,3)
-  missions.giveUp()
-  run(.2)
-  assert.equal(arena.response.level,2)
-  for(const [name,value] of [['traffic',0],['gravity',2],['endless',true]])rules.set(name,value)
+  for(const [name,value] of [['stars',2],['traffic',0],['gravity',2],['endless',true]])rules.set(name,value)
   assert.equal(rules.print,'Always 2 stars  ·  No traffic  ·  Heavy gravity  ·  +1')
-  assert.ok(events.length)
 })
 
-test('Without the switches the city is the one that all old tests know',t=>{
-  const {arena,rules}=city(t)
-  const {stars,traffic,people,disasters,print,easier}=rules
-  assert.deepEqual([stars,traffic,people,rules.gravity,disasters,print,easier],[-1,1,1,1,false,'',false])
+test('A run of Lifelines plays by the ordinary rules, and the next sandbox by the switches again',t=>{
+  const {arena,rules,choices,run}=city(t,{police:true}),holds=()=>Object.fromEntries(Object.keys(ordinary).map(name=>[name,rules[name]]))
   const cars=arena.cars.length
-  rules.step()
-  assert.ok(arena.cars.length===cars&&!arena.score.eased&&gravity===9.81)
-  // An earthquake at the push of a button does.
-  rules.help()
-  assert.ok(arena.score.eased&&rules.easier)
+  run(1/60)
+  assert.deepEqual(holds(),ordinary)
+  assert.ok(arena.cars.length===cars&&gravity===9.81)
+  for(const [name,value] of [['stars',4],['gravity',2],['invulnerable',true]])rules.set(name,value)
+  run(.2)
+  assert.ok(arena.response.level===4&&weight===2)
+  arena.score.mode='free'
+  run(.2)
+  assert.deepEqual(holds(),ordinary)
+  assert.ok(rules.print===''&&weight===1&&arena.response.level===0)
+  choices.set('people',0)
+  run(.1)
+  assert.equal(rules.people,1)
+  arena.score.mode='sandbox'
+  run(.1)
+  assert.deepEqual(holds(),{...ordinary,stars:4,gravity:2,invulnerable:true,people:0})
 })

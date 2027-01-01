@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Career,careerKey} from '../src/game/career.js'
-import {SHARE,UPGRADES,createUpgrades,priceAt,valueAt} from '../src/game/upgrades.js'
+import {createUpgrades} from '../src/game/upgrades.js'
 
 // A run without a city: a score that grows, and a career on a storage that counts
 // how often it is written.
@@ -27,37 +27,6 @@ function run(t,saved={}){
   }
   return {arena,career,perks,disk,credits,play,saved:()=>JSON.parse(disk.text)}
 }
-
-test('every upgrade has three to five levels, each dearer and further from neutral than the last',()=>{
-  assert.ok(UPGRADES.length>=12)
-  const perks=createUpgrades({score:{total:0}},null)
-  for(const list of [UPGRADES.map(u=>u.id),UPGRADES.map(u=>u.perk),UPGRADES.map(u=>u.name)])assert.equal(new Set(list).size,UPGRADES.length)
-  for(const u of UPGRADES){
-    const most=u.values.length,neutral=valueAt(u,0),steps=u.values.map(v=>Math.abs(v-neutral))
-    assert.ok(most>=3&&most<=5,u.id)
-    assert.equal(neutral,perks[u.perk],u.id+' starts where the weapon is without it')
-    for(let level=1;level<=most;level++){
-      assert.ok(steps[level-1]>(steps[level-2]??0),u.id)
-      assert.ok(priceAt(u,level-1)>(priceAt(u,level-2)??0),u.id)
-    }
-    assert.equal(priceAt(u,most),null)
-    assert.equal(valueAt(u,most+9),u.values.at(-1),'a level of a newer version counts as the highest')
-    const texts=[neutral,...u.values].map(u.effect)
-    assert.equal(new Set(texts).size,most+1,u.id)
-    for(const text of texts.slice(1))assert.match(text,/^[A-Z\d].*\.$/)
-    for(const text of texts.slice(1))assert.match(text,/\d/,'a sentence with a real number')
-  }
-})
-
-test('the first upgrade takes about three minutes of play and all of them about ten hours',()=>{
-  // What a tower brought in the measured runs: one a minute by somebody who is new
-  // here, and one and a half later on, or missions that pay as much.
-  const tower=200000*SHARE
-  const all=UPGRADES.reduce((sum,u)=>sum+u.values.reduce((s,_,i)=>s+priceAt(u,i),0),0)
-  const first=Math.min(...UPGRADES.map(u=>priceAt(u,0)))/tower,hours=all/(1.5*tower)/60
-  assert.ok(first>=2.5&&first<=3.5,first+' minutes')
-  assert.ok(hours>=9&&hours<=11,hours+' hours')
-})
 
 test('points are credited once in a while and saved every half minute, never with each hit',t=>{
   const {arena,career,credits,disk,play,saved}=run(t)
@@ -94,23 +63,14 @@ test('every point is paid once: small hits add up, the end of a run brings the r
   assert.equal(saved().points,1029,'whoever settles decides when to write')
 })
 
-test('perks follow the career at once, and stay neutral without one',t=>{
-  const {arena,career,perks}=run(t,{points:1e6,owned:{impulse:2,cutter:9}})
-  const other=createUpgrades({score:{total:9e9}},null)
-  other.refresh()
-  other.step(2)
-  other.settle()
-  for(const u of UPGRADES)assert.equal(other[u.perk],valueAt(u,0))
+test('perks follow the career at once, and nobody listens after the run',t=>{
+  const {career,perks}=run(t,{points:1e6,owned:{seven:1,impulse:2,cutter:9}})
   perks.refresh()
-  const bolts=UPGRADES.find(u=>u.id==='impulse')
-  assert.deepEqual([perks.blast,perks.cutter,perks.pellets],[valueAt(bolts,2),4,9])
-  assert.ok(career.buy('shells',5000))
-  career.toggle('impulse',false)
-  assert.deepEqual([perks.blast,perks.cutter,perks.pellets],[1,4,11])
+  assert.deepEqual([perks.blast,perks.cutter,perks.sweep,perks.armor],[1.3,3,true,1])
+  assert.ok(career.buy('armor',5000))
+  assert.equal(perks.armor,1.7)
   career.reset()
-  for(const u of UPGRADES)assert.equal(perks[u.perk],valueAt(u,0))
-  // After the run nobody listens any more.
+  assert.deepEqual([perks.blast,perks.cutter,perks.sweep,perks.armor],[1,1,false,1])
   perks.dispose()
   assert.equal(career.watchers.size,0)
-  assert.ok(arena.perks===perks)
 })

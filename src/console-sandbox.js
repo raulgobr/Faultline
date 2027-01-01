@@ -1,8 +1,9 @@
 import {choicesOf} from './game/rules.js'
 import {choices} from './game/looks.js'
 
-// Switches of the sandbox and the disasters. The console calls render() each time the
-// tab is opened. What the switches do is in game/rules.js.
+// Switches of the free sandbox and the disasters. Only there the console offers this tab,
+// and it calls render() each time the tab is opened. What the switches do is in
+// game/rules.js.
 const ROWS=[['stars','Police stars'],['traffic','Traffic'],['people','People'],['gravity','Gravity']]
 const TOGGLES=[['invulnerable','Nothing hurts you or your vehicle'],['endless','No cooldown and no heat'],['disasters','Disasters come by themselves']]
 const EVENTS=[['quake','Earthquake'],['tornado','Tornado'],['flood','Flood wave']]
@@ -17,10 +18,10 @@ const switchOf=(id,title,options,chosen)=>`<div class="tab-row"><span>${title}</
   ${options.map(([value,name],i)=>`<button data-id="${id}-${i}" aria-pressed="${value===chosen}">${name}</button>`).join('')}</div></div>`
 const toggleOf=(id,title,on)=>`<label class="tab-row"><span>${title}</span>
   <input type="checkbox" class="tab-switch" data-id="${id}"${on?' checked':''}></label>`
-const buttonOf=(id,title,ready,look='')=>`<button class="tab-button${look}" data-id="${id}"${ready?'':' disabled'}>${title}</button>`
+const buttonOf=(id,title,ready)=>`<button class="tab-button" data-id="${id}"${ready?'':' disabled'}>${title}</button>`
 
 export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
-  render(root,{arena,ui,close,restart,refresh}){
+  render(root,{arena,ui,close,refresh}){
     const {rules}=arena??{}
     if(!rules){
       root.textContent='There is no city to change.'
@@ -38,11 +39,8 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
         ${EVENTS.map(([kind,title])=>buttonOf(kind,title,isReady(arena,kind))).join('')}
         ${buttonOf('goliath','Summon Goliath',isAway(boss))}</div>
       <h3>Start over</h3>
-      <div class="tab-grid">
-        ${buttonOf('repair','Repair the city',restart,' primary')}
-        ${buttonOf('normal','Back to normal',changed)}</div>
-      <p class="tab-note">These switches hold for the next city too. ${arena.missions?.run?'The mission that is running brings its own stars. ':''}In a changed
-        city no new record counts, and a mission that became easier gives no medal.</p>`
+      <div class="tab-grid">${buttonOf('normal','Back to normal',changed)}</div>
+      <p class="tab-note">The switches stay as they are for your next sandbox. A run with points always plays by the ordinary rules.</p>`
     const node=id=>root.querySelector(`[data-id="${id}"]`)
     const turn=(name,value)=>{
       rules.set(name,value)
@@ -53,13 +51,11 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
     choices.forEach((look,i)=>{node('look-'+i).onclick=()=>{ui?.setLook?.(look.id);refresh()}})
     // Whatever begins now should be seen.
     const happen=begin=>{
-      rules.help()
       close()
       begin()
     }
     for(const [kind] of EVENTS)node(kind).onclick=()=>happen(()=>strike(arena,kind))
     node('goliath').onclick=()=>happen(()=>boss.summon())
-    node('repair').onclick=()=>restart()
     node('normal').onclick=()=>{rules.reset();refresh()}
   }
 }

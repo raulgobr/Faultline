@@ -14,14 +14,14 @@ import {createSystems} from '../../src/game/systems.js'
 import {Lifelines} from '../../src/game/lifelines.js'
 import {Player} from '../../src/game/player.js'
 import {Career} from '../../src/game/career.js'
-import {sampleTab} from '../../src/console.js'
-import {missionsTab} from '../../src/console-missions.js'
 import {Choices,createRules} from '../../src/game/rules.js'
+import {DISTRICTS} from '../../src/game/districts-list.js'
+import {storyOf} from '../../src/result.js'
 
 const nothing=()=>{}
 // The bar has to hold ten tools, also in a checkout that has only nine.
 if(TOOLS.length<10)TOOLS.push({...TOOLS[0],name:'Demolition charges',icon:'charges',color:0xff5b3c})
-const ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,menu:nothing,change:nothing,sound:nothing,
+const ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,next:nothing,menu:nothing,change:nothing,sound:nothing,
   size:()=>({width:innerWidth,height:innerHeight})})
 const board=new Scoreboard()
 const score=new Score('free')
@@ -99,7 +99,7 @@ const states={
   // The charge for vanishing: the last seconds of it, and on its way back.
   hidden:[{...wanted,hidden:true,systems:says(mission,flood),cloak:{hunted:true,counting:true,left:1.3}}],
   refill:[{...wanted,systems:says(mission,flood,boss),cloak:{hunted:true,counting:false,left:3.1}}],
-  rush:[{...wanted,haul:null,rush:true,systems:says(boss),banner:{text:'The seventh star',sub:'Goliath is coming: bring it down',tone:'bad'}}],
+  act:[{...wanted,level:7,systems:says(boss),banner:{text:'The seventh star',sub:'Goliath is coming: bring it down',tone:'bad'}}],
   marks:[{...wanted,near:tank(),flying:false,systems:says(mission,set)}],
   heli:[{craft:heli(),flying:false},{time:60,...wanted,systems:says(mission)}],
   'heli-in':[{craft:heli({speed:0,height:0}),flying:false}],
@@ -131,7 +131,7 @@ function closeMap(){
 function hud(name){
   closeMap()
   score.chainTime=score.chain=0
-  score.mode=(states[name]??[]).some(change=>change.rush)?'rush':'free'
+  score.mode='free'
   score.total=name==='start'?0:48250
   score.multiplier=(states[name]??[]).find(c=>c.series)?.series??(name==='busy'?6:1)
   score.comboTime=2
@@ -142,11 +142,6 @@ function hud(name){
   if(board.expanded)board.toggle()
   // A clean picture takes the news of the state before away.
   ui.update({...state,response,cleanView:true})
-  if(name==='stats'){
-    Object.assign(score.counts,{tower:14,floors:213,bridge:3,tank:4,truck:6,petrol:2,traffic:87})
-    Object.assign(score.fatalities,{civilian:31,trooper:12})
-    board.toggle()
-  }
   for(const {note,toast,banner,place,systems,cloak,haul,target1,hold,series,...change} of states[name]??[{}]){
     for(const key of Object.keys(response))if(key in change)response[key]=change[key]
     Object.assign(response.arena,{systems:systems??null,cloak:cloak??null})
@@ -238,31 +233,35 @@ function trouble(on){
     boss:{name:'Goliath',p:vec(112,0,-600),hp:700,maxHp:900,state:'walk'},disasters:{active:{kind:'tornado',left:40,p:vec(-60,0,660)}},
     systems:[{marks(add){add(goal,'Magazines','warn');add(vec(300,0,504),'Convoy','bad')}}]})
 }
+// A run that has just ended, with everything that the last page can tell.
+const ended={how:'both',factor:3,points:412350,districts:11,buildings:143,floors:2210,chain:9,bridges:3,army:61,out:1840,best:38400,
+  seconds:2520,city:1,marks:['districts','chain','best'],story:storyOf({boss:{p:vec()},districts:{near:()=>DISTRICTS[5],
+    list:DISTRICTS.slice(0,11).map((d,at)=>({...d,at,down:true}))}},{how:'both'})}
 async function menu(name){
   closeMap()
   const screen=name.startsWith('pause')?'pause':name==='end'?'end':'menu'
-  score.mode=name==='pause-rush'||name==='end'?'rush':'free'
-  score.total=48250
+  score.mode=name==='pause-sandbox'?'sandbox':'free'
   const haul={safe:name==='pause-new'?0:12400,hunted:name==='pause-hunted'||name==='pause-new',worth:4210,factor:1.75,last:null}
-  ui.show(screen,score,{haul,last:name==='menu-last'?{points:12400,stars:4,buildings:9}:undefined})
-  board.show(screen)
+  const career=name==='menu-last'?{last:{points:52300,stars:4,buildings:31,districts:4},fallen:{central:2,north:1,hills:1}}:{}
+  ui.show(screen,score,{haul,tour:name==='pause-hunted'?2:1,result:ended,career})
+  board.show(screen==='end'?'menu':screen)
   ui.progress(1)
   if(name==='controls'||name==='settings')document.querySelector('[data-command="'+name+'"]').click()
 }
-// The console over the pause screen, or over the title page with `-title` at the
-// end. The state "console" shows the sample of all classes instead of the missions.
-const missions=missionsTab.render
+// The pages of the one window behind Tab, `page-map`, `page-career` and `page-statistics`,
+// and the buttons of the free sandbox, `page-sandbox`.
 async function pagesOf(name){
   await city()
-  const title=name.endsWith('-title')
+  const id=name.slice(5)
   arena.rules??=createRules(arena,chart.player,new Choices(null))
+  arena.score.mode=name.includes('sandbox')?'sandbox':'free'
   arena.disasters??={start:nothing}
-  await menu(title?'menu':'pause')
-  missionsTab.render=name.startsWith('console-')?missions:sampleTab.render
-  // Cards of every kind: bought, switched off, complete, and too expensive.
-  const career=Object.assign(new Career(null),{points:12400,earned:30000,owned:{impulse:2,cutter:3,barrel:1,shells:1},off:{barrel:1}})
-  ui.openPage(name.match(/missions|upgrades|sandbox/)?.[0]??'missions',{career,ui,menu:true,close:nothing,play:nothing,
-    arena:title?null:arena,player:title?null:chart.player})
+  await menu(id==='sandbox'?'pause-sandbox':'pause')
+  Object.assign(score.counts,{tower:14,floors:213,bridge:3,tank:4,truck:6,petrol:2,traffic:87})
+  Object.assign(score.fatalities,{civilian:31,trooper:12})
+  // Cards of every kind: bought, complete, and too expensive.
+  const career=Object.assign(new Career(null),{points:12400,earned:30000,owned:{impulse:2,cutter:3}})
+  ui.openPage(id,{career,ui,score,menu:true,close:nothing,play:nothing,arena,player:chart.player})
 }
 async function radar(name){
   await city()
@@ -388,17 +387,17 @@ window.lab={
   cost,
   mapCost,
   opened,
-  names:[...Object.keys(states),'stats','radar','radar-far','map','map-broken','map-down','map-trouble','map-seen','map-hearts','map-central','map-north','map-bridge','menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-rush','end',
-    'console','console-missions','console-upgrades','console-sandbox','console-missions-title'],
+  names:[...Object.keys(states),'radar','radar-far','map','map-broken','map-down','map-trouble','map-seen','map-hearts','map-central','map-north','map-bridge','menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-sandbox','end',
+    'page-map','page-career','page-statistics','page-sandbox'],
   async show(name){
-    const kind=name.startsWith('map')?'map':['menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-rush','end'].includes(name)?'menu':'hud'
-    if(name.startsWith('console'))await pagesOf(name)
+    const kind=name.startsWith('map')?'map':['menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-sandbox','end'].includes(name)?'menu':'hud'
+    if(name.startsWith('page-'))await pagesOf(name)
     else if(kind==='map')await map(name)
     else if(kind==='menu')await menu(name)
     else if(name.startsWith('radar'))await radar(name)
     else hud(name)
     await document.fonts.ready
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
-    return problems(['controls','settings'].includes(name)||name.startsWith('console')?'':kind)
+    return problems(['controls','settings'].includes(name)||name.startsWith('page-')?'':kind)
   }
 }

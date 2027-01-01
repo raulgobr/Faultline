@@ -109,7 +109,6 @@ export class Tornado{
     this.touched.clear()
     this.near.length=0
     this.arena.emit('tornadoEnd',this.p.clone(),this.r)
-    if(this.left<=0)this.tell('The tornado breaks up','Everything that it carried falls down now','good')
   }
   tell(text,sub,tone){this.arena.emit('notice',this.p.clone(),1,null,{text,sub,tone})}
   card(){

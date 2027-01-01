@@ -336,7 +336,7 @@ export class Wild{
   buy(){
     const {career}=this.game,u=this.pick(UPGRADES),level=career.level(u.id),price=priceAt(u,level)
     career.credit(80000)
-    if(this.chance(.2))career.toggle(u.id,this.chance(.5))
+    if(this.chance(.5))career.deed(u.id)
     return u.id+' '+(price!==null&&career.buy(u.id,price,level))
   }
   summon(){return this.arena.boss.summon()}

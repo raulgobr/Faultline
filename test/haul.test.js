@@ -179,28 +179,11 @@ async function hunt(){
   assert.equal(arena.haul.worth,1750)
   return arena
 }
-test('the star switch of the sandbox is no way out, not even while the game stands still',async()=>{
-  for(const turn of [rules=>rules.set('stars',-1),rules=>rules.reset()]){
-    const arena=await hunt()
-    arena.rules.set('stars',3)
-    turn(arena.rules)
-    arena.haul.step()
-    assert.equal(arena.response.level,0)
-    assert.deepEqual([arena.haul.safe,arena.haul.last.kind],[875,'half'])
-    closeSystems(arena)
-  }
-})
 
-test('a mission that finds no place for the player leaves the hunt as it is',async()=>{
-  const arena=await hunt(),{scene}=arena.physics
-  const mission={id:'trial',find:()=>({}),scene:()=>({x:0,z:0,mode:'street'}),goals:()=>[],time:60}
-  // Something solid is everywhere.
-  scene.intersectionWithShape=()=>({})
-  assert.equal(arena.missions.begin(mission),false)
-  delete scene.intersectionWithShape
-  assert.deepEqual([arena.response.level,arena.haul.worth],[4,1750])
-  assert.ok(arena.missions.begin({...mission,scene:undefined}))
-  assert.deepEqual([arena.response.level,arena.haul.safe],[0,875])
+test('an operation begins without a change to the stars or the haul',async()=>{
+  const arena=await hunt(),goal={text:'',progress:0,look(){}}
+  assert.ok(arena.missions.begin({id:'trial',title:'Trial',find:()=>({}),goals:()=>[goal]}))
+  assert.deepEqual([arena.response.level,arena.haul.worth,arena.haul.safe],[4,1750,0])
   closeSystems(arena)
 })
 

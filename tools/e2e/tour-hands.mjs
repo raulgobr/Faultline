@@ -1,8 +1,9 @@
 // The tour plays with the same keys and mouse as the pilot of the play test. It
 // knows exactly where the player stands and looks, so it can hit a person at
 // ten metres, follow a staircase and keep a tank on the road.
+import {slotOf} from '../../src/game/slots.js'
 import {views} from '../../src/map-view.js'
-import {Pilot,heading,upright} from './pilot.mjs'
+import {Pilot,heading,plaza,upright} from './pilot.mjs'
 import {cityClock,clockIn} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
@@ -63,11 +64,45 @@ export class Hands extends Pilot{
     const {yaw}=await this.state()
     return this.face(yaw,pitch??0,0)
   }
-  async equip(slot){
-    if((await this.state()).weapon===slot-1)return
-    // The tenth tool lies on the key 0.
-    await this.press('Digit'+slot%10)
-    await this.reach(s=>s.weapon===slot-1,1500,'Key '+slot+' did not change the tool')
+  // `tool` counts from one, like TOOLS in common.js. Four blades share the key 6, and each
+  // press of it takes the next one.
+  async equip(tool){
+    const key=slotOf(tool-1)+1
+    for(let i=0;i<5;i++){
+      const {weapon}=await this.state()
+      if(weapon===tool-1)return
+      await this.press('Digit'+key)
+      await this.reach(s=>s.weapon!==weapon,1500,'Key '+key+' did not change the tool')
+    }
+    throw Error('Key '+key+' never brought tool '+tool)
+  }
+  // Hold the trigger until this many shots left the barrel. The pause after each of them
+  // begins anew, so slow frames cannot change the count.
+  async shots(count){
+    let fired=0,last=(await this.state()).cooldown
+    await this.fire(0,()=>this.reach(({cooldown})=>{
+      if(cooldown>last+.1)fired++
+      last=cooldown
+      return fired>=count
+    },6000,'The weapon did not fire '+count+' times'))
+  }
+  // Space takes off and C comes down. Up to 0.16.0 there was F for both.
+  async takeOff(){
+    if((await this.state()).flying)return
+    await this.hold(['Space'],0,()=>this.reach(s=>s.flying&&!s.grounded,2500,'Space did not take off'))
+  }
+  async land(){
+    return this.hold(['KeyC'],0,()=>this.reach(s=>s.grounded&&!s.flying,9000,'C did not bring the player to the ground'))
+  }
+  // Whoever is seen pays for this as he does for a jump on the map, see reappear(). So R
+  // goes on until it works.
+  async returnToPlaza(){
+    const home=s=>Math.hypot(s.eye[0]-plaza.x,s.eye[2]-plaza.z)<2&&Math.abs(wrap(s.yaw-plaza.yaw))<.02,end=clockIn(60)
+    for(;;){
+      await this.press('KeyR')
+      const state=await this.reach(home,1500,'R did not return the player to the plaza').catch(error=>{if(Date.now()>end)throw error})
+      if(state)return state
+    }
   }
   // Like `until`, for the state of the city.
   async reach(test,ms,message){
@@ -115,7 +150,7 @@ export class Hands extends Pilot{
     }
     let state=await this.state(),at=await ask()
     const over=cityClock(state.time,seconds)
-    if(!state.flying)await this.press('KeyF')
+    await this.takeOff()
     try{
       while(at&&!over(state.time)){
         state=await this.state()
@@ -136,7 +171,7 @@ export class Hands extends Pilot{
     let step=null
     for(let round=0;round<rounds;round++){
       const {flying,eye}=await this.state()
-      if(flying&&eye[1]<6)await this.press('KeyF')
+      if(flying&&eye[1]<6)await this.land()
       const far=flat(eye,goal)>14
       step=await this.walkTo(goal,{near,seconds,keys:far?['ShiftLeft','KeyW']:['KeyW']})
       if(step.arrived)break

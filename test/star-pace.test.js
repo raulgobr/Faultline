@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {Score} from '../src/game/score.js'
 import {Response} from '../src/game/response.js'
 import {Player} from '../src/game/player.js'
-import {Terms} from '../src/game/missions-terms.js'
 import {hurt} from '../src/game/response-fire.js'
 
 const dt=1/60
@@ -191,7 +190,7 @@ test('three beeps announce every star, in its last three seconds and at no other
   }
 })
 
-test('stars that the sandbox or a mission holds never wait',()=>{
+test('stars that the sandbox holds never wait',()=>{
   const rules={stars:5},run=hunt({rules})
   run.step(dt)
   assert.equal(run.r.level,5)
@@ -201,12 +200,7 @@ test('stars that the sandbox or a mission holds never wait',()=>{
   rules.stars=6
   run.step(dt)
   assert.equal(run.r.level,6)
-  rules.stars=-1
-  const terms=new Terms(run.arena,run.player,{stars:4})
-  run.step(dt)
-  assert.equal(run.r.level,4)
   assert.equal(run.of('dispatchWarning').length,0)
-  terms.release()
 })
 
 test('after the armor broke the first star comes as quickly as at the beginning',()=>{

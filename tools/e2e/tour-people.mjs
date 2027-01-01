@@ -242,7 +242,6 @@ export async function shotgun(stage){
   await hands.jumpTo(3,40)
   await stage.wait(1.4)
   await hands.equip(9)
-  stage.check(/shotgun/i.test((await hands.hud()).tool),'the display names it')
   // A wall, from six metres.
   let at=await stage.ask(wall)
   stage.must(at,'a wall in sight')

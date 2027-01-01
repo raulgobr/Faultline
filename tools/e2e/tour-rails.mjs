@@ -25,7 +25,7 @@ async function ride(stage){
   const there=await hands.flyTo(()=>stage.ask(roof,[k,1]),{near:.9,seconds:22})
   if(!stage.check(there.arrived,'reached the roof of a car',Math.round(there.left??-1)+' m short'))return
   // Whoever comes down onto something stops flying by himself.
-  if((await stage.state()).flying)await hands.press('KeyF')
+  if((await stage.state()).flying)await hands.land()
   const stands=await stage.until(s=>s.grounded&&!s.flying,4,'')
   if(!stage.check(stands&&stands.eye[1]>RAIL+2,'stands on it, '+stands?.eye[1].toFixed(1)+' m up','eye at '+(await stage.state()).eye.map(v=>v.toFixed(1))))return
   await stage.until(list=>list[k]?.v>5,25,'',trains)

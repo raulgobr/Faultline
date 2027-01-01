@@ -1,5 +1,4 @@
-import { RUN_TIME } from './common.js'
-import { BASE, CAUSE, CHAIN, CLEAN, PLAN, RUSH, SERIES, WORK } from './pay.js'
+import { BASE, CALMER, CAUSE, CHAIN, CLEAN, EMPTY, OUT, PLAN, SERIES, WORK } from './pay.js'
 
 export const DESTRUCTION={
   tower:'Buildings',floors:'Floors lost',bridge:'Bridges',helicopter:'Helicopters',fighter:'F-16s',tank:'Tanks',
@@ -52,20 +51,20 @@ export function nobodys(arena,fast,slow){
   if(fast.active&&fast.unpaid===false||fast===arena.physics.driven)return false
   return !!(slow.unpaid??slow.latest?.chain?.unpaid??arena.disasters?.upsets)
 }
-// By its place in the chain, and more if that was planned. A building that still stands
-// has no place, and everything else has none either.
-const rank=(own,cause)=>own?.place?CHAIN[Math.min(own.place,CHAIN.length)-1]*(PLAN[cause]??1):1
+// By its place in the chain, and more if that was planned or if nobody was inside. A building
+// that still stands has no place, and everything else has none either.
+const rank=(own,cause)=>own?.place?CHAIN[Math.min(own.place,CHAIN.length)-1]*(PLAN[cause]??1)*(own.empty?EMPTY:1):1
 const personnel={patrol:'officer',apc:'trooper',engine:'firefighter',truck:'trooper',ambulance:'medic',civilian:'civilian'}
 
 export class Score {
   constructor(mode='free'){
-    this.mode=mode
-    this.left=RUN_TIME
+    this.mode=mode            // 'free' for a run, or 'sandbox', which counts but pays nothing
     this.total=0
     this.counts=Object.fromEntries(Object.keys(DESTRUCTION).map(key=>[key,0]))
     this.fatalities=Object.fromEntries(Object.keys(FATALITIES).map(key=>[key,0]))
     this.counted=new WeakSet()
     this.lostFloors=new WeakMap()
+    this.opened=new WeakMap() // whether nobody was in a building when its first floor went
     this.safe=new WeakSet()
     this.evacuated=0
     this.saved=new WeakSet()
@@ -76,7 +75,6 @@ export class Score {
     this.treating=new WeakSet()
     this.chain=null
     this.chainTime=0
-    this.chains=0
     this.bestChain=0
     this.sequence=0
     this.links=new WeakMap()
@@ -84,12 +82,11 @@ export class Score {
     this.floors=0
     this.collapses=0
     this.vehicles=0
-    this.hits=0
     this.progress=0
     this.multiplier=1
     this.peak=1
     this.comboTime=0
-    this.ended=false
+    this.ended=false          // by ending.js
   }
   // Keep the cause on physical fragments, independent of the combo clock.
   // Weak membership avoids retaining buildings in a saved results screen.
@@ -109,10 +106,18 @@ export class Score {
   }
   // Whether this building has lost a floor in that chain.
   lost(chain,building){return !!this.links.get(chain)?.get(building)?.place}
-  evacuate(person){
+  // Asked once for each building, by isEmpty() from vacancy.js. Whoever comes back later
+  // for the rest of it finds it as it was then.
+  empty(building){
+    if(!this.opened.has(building))this.opened.set(building,!!this.isEmpty?.(building))
+    return this.opened.get(building)
+  }
+  // `from` is the building, or the car or train that somebody has left. Only a building pays.
+  evacuate(person,from){
     if(this.ended||!person||person.dead||this.safe.has(person))return false
     this.safe.add(person)
     this.evacuated++
+    if(from?.kind==='tower')this.total+=OUT
     this.onEvacuated?.(person)
     return true
   }
@@ -127,6 +132,7 @@ export class Score {
   }
   destroy(object,floors=0,chain){
     if(this.ended||!object)return
+    let share=1
     if(object.kind==='tower'&&floors>0){
       // The same structure can shear several times. Use the actual change
       // in height so duplicate notifications cannot add phantom floors.
@@ -136,7 +142,9 @@ export class Score {
         if(floors<=0)return
         this.lostFloors.set(object,lost)
       }
+      const empty=this.empty(object)
       if(chain?.unpaid)return
+      if(empty)share=CALMER
       this.floors+=floors
       this.counts.floors+=floors
       const own=this.member(chain,object)
@@ -144,9 +152,10 @@ export class Score {
         chain.floors+=floors
         if(!own.place){
           own.place=++chain.buildings
-          if(chain.buildings===2)this.chains++
+          own.empty=empty
           // Its wounds until now were paid like those of any other building.
-          this.pay(chain,this.mode==='rush'?0:Math.round(own.points*(rank(own,chain.cause)-1)))
+          this.pay(chain,Math.round(own.points*(rank(own,chain.cause)-1)))
+          if(empty)this.onEmpty?.(object)
         }
         if(chain.buildings>=2){
           this.chain=chain
@@ -155,7 +164,7 @@ export class Score {
         }
       }
       this.onDestroyed?.('floors',floors)
-      this.onIncident?.('floors',floors)
+      this.onIncident?.('floors',floors,share)
     }
     if(this.counted.has(object))return
     const key=Object.hasOwn(DESTRUCTION,object.kind)?object.kind:object.vehicle?'traffic':null
@@ -163,7 +172,7 @@ export class Score {
     this.counted.add(object)
     this.counts[key]++
     this.onDestroyed?.(key,1)
-    this.onIncident?.(key,1)
+    this.onIncident?.(key,1,share)
   }
   hurt(person){
     if(!this.ended&&!this.treating.has(person)){
@@ -214,37 +223,28 @@ export class Score {
     if(this.ended||value<=0)return 0
     if(event==='vehicle')this.vehicles++
     if(event==='collapse')this.collapses++
-    const rush=this.mode==='rush',{chip,per,gain,most}=rush?RUSH:SERIES
+    const {chip,per,gain,most}=SERIES
     // Chips and breakaway props contribute a part of a step.
-    if(rush||this.isStep(event,deed,building))this.progress+=event==='hit'&&value<100?chip:1
+    if(this.isStep(event,deed,building))this.progress+=event==='hit'&&value<100?chip:1
     this.multiplier=Math.min(most,1+gain*Math.floor(this.progress/per))
     this.peak=Math.max(this.peak,this.multiplier)
     const own=this.member(deed,building),{cause}=deed??{},series=Math.max(this.multiplier,WORK[cause]??1)
-    const points=Math.round(value*(rush?this.multiplier:BASE*(CAUSE[cause]??1)*rank(own,cause)*series))
-    this.pay(deed,points,own)
+    this.pay(deed,Math.round(value*BASE*(CAUSE[cause]??1)*rank(own,cause)*series),own)
     this.comboTime=3.5
-    this.hits++
-    return rush?points:value*this.multiplier
+    return value*this.multiplier
   }
   // Pays for everything in a chain once more, without a step and without a hit.
   payAgain(chain){
-    if(this.ended||this.mode==='rush')return 0
+    if(this.ended)return 0
     const points=Math.round(chain.points*CLEAN)
     this.total+=points
     return points
   }
   tick(seconds){
     this.chainTime=Math.max(0,this.chainTime-seconds)
-    if(this.mode==='rush'){
-      this.left=Math.max(0,this.left-seconds)
-      // Repeated fixed-frame subtraction can leave picoseconds on the clock.
-      if(this.left<1e-8)this.left=0
-      this.ended=this.left===0
-    }
     this.comboTime=Math.max(0,this.comboTime-seconds)
     if(this.comboTime<1e-8){
       this.comboTime=0
-      this.hits=0
       this.progress=0
       this.multiplier=1
       this.series=new WeakSet()

@@ -120,7 +120,8 @@ function strike(arena,hit,dir,light=false){
     if(obj.vehicle&&!obj.wrecked){
       arena.damageVehicle(obj,p,normal,.315*share)
       obj.boreHits=(obj.boreHits||0)+share
-      if(obj.boreHits>=(obj.kind==='tanker'?2:3))arena.ignite(obj,.12)
+      // One is enough with the gift of Cinder Point, see gifts.js.
+      if(obj.boreHits>=(arena.gifts?.has('refinery')?1:obj.kind==='tanker'?2:3))arena.ignite(obj,.12)
     }else if(obj.kind==='section' && !obj.thrown){
       obj.breakAt=Math.min(obj.breakAt,arena.time+.12)
     }

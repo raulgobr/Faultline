@@ -96,8 +96,9 @@ export async function novice(){
     }
     arena.haul.leave()
     arena.perks.settle()
-    const earned=career.earned-before
-    return {who:'novice',seed,seconds,stars,earned,perMinute:Math.round(earned*60/seconds)}
+    const earned=career.earned-before,list=arena.districts?.list??[]
+    return {who:'novice',seed,seconds,stars,earned,perMinute:Math.round(earned*60/seconds),
+      districts:list.filter(d=>d.down).length,cuts:list.flatMap(d=>d.lines).filter(l=>l.state!=='on').length}
   }finally{
     Math.random=random
     if(game.arena)game.close()

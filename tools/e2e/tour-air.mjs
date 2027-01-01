@@ -40,13 +40,13 @@ async function board(stage,kind,x,z){
   await stage.wait(1)
   await hands.aim(found.p,120)
   await stage.shoot('parked')
-  const offer=()=>stage.until(s=>/Z/.test(s.ride),1,'',()=>__tour.screen())
+  const offer=()=>stage.until(s=>s.ride,1,'',()=>__tour.screen())
   if(!await offer())await hands.walkTo(found.p,{near:kind==='jet'?5:3.4,seconds:5})
   const says=await offer()
   stage.check(says,'the display offers "'+says?.ride+'"')
-  await hands.press('KeyZ')
+  await hands.press('KeyE')
   const craft=await stage.until(f=>f?.kind===kind,3,'',flight)
-  stage.must(craft,'Z gets in')
+  stage.must(craft,'E gets in')
   return craft
 }
 // After turning, line up the crosshair from the chase camera above the cockpit.
@@ -87,7 +87,7 @@ export async function helicopter(stage){
     await stage.shoot('aim')
     await shots(stage,'rockets',()=>hands.fire(500),target.p,30)
     await sight(stage,target.p)
-    await shots(stage,'nose gun',()=>hands.hold(['KeyE'],0,()=>stage.wait(1.6)),target.p,30)
+    await shots(stage,'nose gun',()=>hands.fire(0,()=>stage.wait(1.6),'right'),target.p,30)
   }
   await hands.press('KeyF')
   stage.check(await stage.until(f=>f?.flares>0,2,'',flight),'F throws flares')
@@ -132,7 +132,7 @@ async function land(stage){
   }
   const f=await stage.ask(flight)
   stage.check(f?.down&&f.hp>f.maxHp*.6,'landed, '+Math.round(100*(f?.hp??0)/(f?.maxHp??1))+' % of its strength left',JSON.stringify(f&&{down:f.down,height:f.height,hp:f.hp}))
-  await hands.press('KeyZ')
+  await hands.press('KeyE')
   await stage.wait(1.2)
   const {craft,armor,eye}=await stage.state()
   stage.check(!craft&&armor>0,'got out beside it, eye '+eye[1].toFixed(1)+' m up')
@@ -155,7 +155,7 @@ export async function jet(stage){
   await hands.face((await stage.state()).yaw,.35,200)
   await stage.until(f=>!f||f.height>120||f.p[1]>150,8,'',flight)
   const before=await stage.state()
-  await hands.press('KeyZ')
+  await hands.press('KeyE')
   await stage.wait(1)
   const out=await stage.state()
   stage.check(!out.craft&&out.flying&&out.eye[1]>20,'bailed out '+Math.round(before.eye[1])+' m up',JSON.stringify({craft:!!out.craft,eye:out.eye.map(Math.round)}))
@@ -214,7 +214,7 @@ async function attack(stage){
   }
   await stage.until(()=>true,6,'',land)
   const {time}=await stage.state()
-  await hands.hold(['KeyE'],0,()=>stage.wait(.9))
+  await hands.fire(0,()=>stage.wait(.9),'right')
   const bombs=await stage.events(time,'bombDrop')
   if(!stage.check(bombs.length,bombs.length+' bombs fall','no bomb fell, '+JSON.stringify((await stage.ask(flight))?.weapons??'out of the jet')))return
   const blast=await stage.until(list=>list.length,14,'',time=>__tour.since(time,'blast').filter(e=>e.size>=9),time)

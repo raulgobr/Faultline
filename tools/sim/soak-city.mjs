@@ -62,8 +62,9 @@ export class Game{
   }
   static ready(){return Physics.ready()}
 
-  // `areas`: true for all districts, or a list of them, which is a lot faster.
-  open(areas=true){
+  // `areas`: true for all districts, or a list of them, which is a lot faster. `mode` as in
+  // main.js: the switches only work in the free sandbox.
+  open(areas=true,mode='free'){
     const player=this.player=new Player(),fx=this.fx=new Effects()
     this.device=new Device()
     this.live=false
@@ -83,7 +84,8 @@ export class Game{
       arena.dust.step(dt,arena)
     }
     this.live=true
-    arena.career=this.career
+    arena.score.mode=mode
+    arena.career=mode==='sandbox'?null:this.career
     arena.perks?.refresh()
     this.keys.hold()
     this.mapOpen=false

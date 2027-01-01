@@ -27,26 +27,6 @@ function running(score,cause,...buildings){
   return chain
 }
 
-// --- time attack -----------------------------------------------------------------------
-
-test('time attack keeps the prices and the multiplier that it had in 0.14.0',()=>{
-  const score=new Score('rush'),b=tower(),chain=running(score,'meteor',tower(),b)
-  let progress=0,total=0
-  for(const [value,event] of [[125,'structure'],[60,'hit'],[750,'vehicle'],[10680,'collapse'],[99,'hit'],[100,'hit'],[75,'structure'],[3000,'vehicle'],
-    [375,'hit'],[2000,'structure'],[750,'vehicle'],[60,'hit'],[620,'vehicle'],[125,'structure'],[125,'structure'],[125,'structure'],[125,'structure'],
-    [125,'structure'],[125,'structure'],[125,'structure'],[125,'structure'],[125,'structure'],[125,'structure'],[125,'structure'],[125,'structure']]){
-    progress+=event==='hit'&&value<100?.25:1
-    const multiplier=Math.min(8,1+Math.floor(progress/3)),points=Math.round(value*multiplier)
-    total+=points
-    assert.equal(score.add(value,event,chain,b),points,'what the city hears')
-    assert.equal(score.multiplier,multiplier)
-    assert.equal(score.total,total)
-  }
-  assert.equal(score.multiplier,8)
-  assert.equal(score.payAgain(chain),0,'no bonus either')
-  assert.equal(score.total,total)
-})
-
 // --- the series ------------------------------------------------------------------------
 
 test('a building is one step of a series, however many awards it brings',()=>{
@@ -155,19 +135,17 @@ test('in a chain the second building pays double, the third and all others tripl
 })
 
 test('what a building has paid before its first floor goes counts for the chain as well',()=>{
-  for(const mode of ['free','rush']){
-    const score=new Score(mode),[a,b,c]=[1,2,3].map(tower),chain=running(score,undefined,a)
-    score.add(1000,'structure',chain,b)
-    score.add(1000,'structure',chain,c)
-    const before=score.total,{points}=chain,wound=Math.round(1000*BASE)
-    score.destroy(b,3,chain)
-    assert.equal(score.total-before,mode==='rush'?0:wound,'twice as much for the second')
-    score.destroy(c,3,chain)
-    assert.equal(score.total-before,mode==='rush'?0:3*wound,'three times as much for the third')
-    score.destroy(b,2,chain)
-    assert.equal(score.total-before,mode==='rush'?0:3*wound,'only once')
-    assert.equal(chain.points-points,score.total-before)
-  }
+  const score=new Score(),[a,b,c]=[1,2,3].map(tower),chain=running(score,undefined,a)
+  score.add(1000,'structure',chain,b)
+  score.add(1000,'structure',chain,c)
+  const before=score.total,{points}=chain,wound=Math.round(1000*BASE)
+  score.destroy(b,3,chain)
+  assert.equal(score.total-before,wound,'twice as much for the second')
+  score.destroy(c,3,chain)
+  assert.equal(score.total-before,3*wound,'three times as much for the third')
+  score.destroy(b,2,chain)
+  assert.equal(score.total-before,3*wound,'only once')
+  assert.equal(chain.points-points,score.total-before)
 })
 
 test('the bonus pays for everything in the chain once more, without a hit or a step',()=>{
@@ -175,10 +153,10 @@ test('the bonus pays for everything in the chain once more, without a hit or a s
   score.add(10680,'collapse',chain,b)
   score.add(60,'hit',chain)
   score.add(750,'vehicle')
-  const {total,hits,progress}=score,{points}=chain
+  const {total,progress}=score,{points}=chain
   assert.equal(points,Math.round(10680*BASE*PLAN.charge)+Math.round(60*BASE))
   assert.equal(score.payAgain(chain),points)
-  assert.ok(score.total===total+points&&score.hits===hits&&score.progress===progress)
+  assert.ok(score.total===total+points&&score.progress===progress)
   score.ended=true
   assert.equal(score.payAgain(chain),0,'not after the end of the run')
 })

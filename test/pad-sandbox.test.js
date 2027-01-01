@@ -10,9 +10,9 @@ import {openPage} from './helpers/page.js'
 // the buttons want from the game.
 function open(t,more={}){
   const page=openPage(t),root=page.createElement('div'),asked=[]
-  const arena={score:{},...more},rules=arena.rules=createRules(arena,null,new Choices(null))
+  const arena={score:{mode:'sandbox'},...more},rules=arena.rules=createRules(arena,null,new Choices(null))
   const ui={settings:{look:looks[0].id},setLook(id){asked.push('look '+id);ui.settings.look=id}}
-  const context={arena,ui,close:()=>asked.push('close'),restart:()=>asked.push('restart'),refresh:()=>sandboxTab.render(root,context)}
+  const context={arena,ui,close:()=>asked.push('close'),refresh:()=>sandboxTab.render(root,context)}
   context.refresh()
   const node=id=>root.querySelector(`[data-id="${id}"]`),pressed=id=>node(id).getAttribute('aria-pressed')==='true'
   return {root,arena,rules,asked,context,node,pressed}
@@ -62,27 +62,24 @@ test('The cross goes through every line of the tab, also from the left end of a 
   assert.ok(document.activeElement===node('people-2'))
 })
 
-test('Light, weather and a new city ask the game',t=>{
+test('Light and weather ask the game',t=>{
   const {asked,node,pressed}=open(t)
   node('look-1').click()
   assert.ok(pressed('look-1')&&!pressed('look-0'))
   node('look-5').click()
   assert.ok(pressed('look-5')&&!pressed('look-1'))
-  node('repair').click()
-  assert.deepEqual(asked,['look '+looks[1].id,'look '+AUTO,'restart'])
+  assert.deepEqual(asked,['look '+looks[1].id,'look '+AUTO])
 })
 
-test('Events close the console before they begin, wait for each other and count for no record',t=>{
+test('Events close the console before they begin and wait for each other',t=>{
   const quiet=open(t)
   for(const id of ['quake','tornado','flood','goliath'])assert.ok(quiet.node(id).attributes.has('disabled'),id+' without its system')
   const {arena,asked,context,node}=open(t,{disasters:{active:null,start(kind){asked.push(kind);this.active={kind}}},boss:{state:'away',summon(){asked.push('goliath');this.state='rising'}}})
   for(const kind of ['quake','tornado','flood']){
     arena.disasters.active=null
-    arena.score.eased=false
     context.refresh()
     node(kind).click()
     assert.deepEqual(asked.splice(0),['close',kind])
-    assert.ok(arena.score.eased)
     context.refresh()
     assert.ok(node('quake').attributes.has('disabled'),'one at a time')
   }

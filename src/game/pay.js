@@ -26,11 +26,15 @@ export const PLAN={charge:3.8}
 export const WORK={cutter:3.3,auto:3.6}
 export const CLEAN=1            // times more for a demolition that hurt nobody else
 export const CHAIN=[1,2,3]      // the first, the second, and every further building of a chain
+// A building that everybody has left before its first floor goes pays so many times as much,
+// and counts for the stars only this share. One with people in it never pays less for that.
+export const EMPTY=2,CALMER=.5
+// For everybody who gets out of a building: five points. With ten it was a fifth of what a
+// slow beginner earned in three minutes, which is no small bonus any more.
+export const OUT=500
 // The multiplier of a series of hits: `gain` more for every `per` steps, `most` at the top.
 // A small thing like a street lamp is only a `chip` of a step.
 export const SERIES={chip:.25,per:2,gain:.5,most:3}
-// Time attack has the prices of 0.14.0 and its multiplier.
-export const RUSH={chip:.25,per:3,gain:1,most:8}
 // What arena.deed is while one of these tools is at work, see blame() in score.js. For
 // cutter and machine gun only a collapse that they begin is work: a street full of cars
 // takes them no time at all.

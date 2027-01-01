@@ -71,10 +71,7 @@ test('A thunderstorm comes at most once in a round, never in the first five minu
   const same=seed=>JSON.stringify(course(run({random:seeded(seed)}),3000))
   assert.equal(same(5),same(5))
 })
-test('Time stands still in time attack and while a look is chosen',()=>{
-  const rush=run({mode:'rush'})
-  rush.go(600)
-  assert.ok(rush.arena.look==='day'&&!rush.arena.light&&!rush.told.length)
+test('Time stands still while a look is chosen',()=>{
   const r=run()
   r.go(330)
   const {left}=r.day
