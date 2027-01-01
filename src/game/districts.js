@@ -1,6 +1,7 @@
 import {PITCH,clamp,vec} from './common.js'
 import {AREAS,CENTRAL,NORTH,areaAt,landAt} from './world.js'
 import {DISTRICTS} from './districts-list.js'
+import {Watch} from './districts-lines.js'
 
 // Which districts of the city still work, `arena.districts`:
 //
@@ -11,6 +12,7 @@ import {DISTRICTS} from './districts-list.js'
 //   .down        how many have fallen
 //   .of(id)      one of them, .at(x,z) the one at a place, .near(x,z) the nearest
 //   .hides(p)    whether a place lies in a fallen one, where nobody looks for the player
+//   .dry(p)      whether hydrants and mains give no water there
 //   .left(d)     how many more lines have to go
 //   .cut(id,line,p,dead)   a line goes, for good if `dead`
 //   .mend(id,line)         it works again, unless it is dead or the district is down
@@ -18,7 +20,8 @@ import {DISTRICTS} from './districts-list.js'
 //
 // A line is 'on', 'cut' (a branch, which a van repairs, see repairs.js) or 'dead' (its heart
 // is gone). A district falls with more than half of its lines, with a heart that lies in it, or
-// with half of its floors, and never comes back. What cuts a line is in districts-lines.js.
+// with half of its floors, and never comes back: dark, dry, and nobody repairs anything there.
+// What cuts a line, and what a cut does to the blocks and the pipes, is in districts-lines.js.
 // Events, all with the place and size 1: `lineCut` and `lineBack` with {district,line} and
 // `districtDown` with the district.
 export const ON='on',CUT='cut',DEAD='dead'
@@ -36,6 +39,7 @@ export class Districts{
     this.arena=arena
     this.player=player
     this.revision=0
+    this.watch=null              // what looks after the lines, see districts-lines.js
     const known=new Set((arena.areas??[]).map(a=>a.id)),{expanded}=arena.city??{}
     this.list=DISTRICTS.filter(({id})=>id==='central'||id==='north'&&expanded||known.has(id)).map(row=>({...row,
       lines:row.lines.map(id=>({id,state:ON,p:null,since:0})),box:boxOf(row.id),floors:0,fallen:0,down:false,at:0,why:''}))
@@ -55,6 +59,10 @@ export class Districts{
     return best
   }
   hides(p){return !!this.at(p.x,p.z)?.down}
+  dry(p){
+    const district=this.at(p.x,p.z)
+    return !!district&&!!this.watch?.dry(district)
+  }
   left(d){return d.down?0:Math.max(0,d.needs-d.lines.filter(l=>l.state!==ON).length)}
 
   cut(id,line,p=null,dead=false){
@@ -92,9 +100,17 @@ export class Districts{
     this.arena.emit('districtDown',this.middle(district),1,null,district)
   }
   middle({box:{left,right,top,bottom}}){return vec((left+right)/2,0,(top+bottom)/2)}
-  dispose(){this.arena=this.player=null}
+  step(){this.watch?.step()}
+  event(kind,p,size,dir,obj){this.watch?.event(kind,p,size,obj)}
+  dispose(){
+    this.watch?.dispose()
+    this.arena=this.player=this.watch=null
+  }
 }
 
 export function createDistricts(arena,player){
-  return new Districts(arena,player)
+  const districts=arena.districts=new Districts(arena,player)
+  // All that the lines hang on is there by now, see the order in systems.js.
+  districts.watch=new Watch(districts)
+  return districts
 }

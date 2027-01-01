@@ -62,7 +62,7 @@ for(let i=0;i<seconds/dt;i++){
 const shown=['excavate','hydrantBurst','mainBurst','gasLeak','gasBurst','coverBurst','ignite','transformerBlow','powerDown','powerUp']
 console.log(`${shots} shots in ${seconds} s, seed ${seed}, ran ${((performance.now()-began)/1000).toFixed(0)} s`)
 console.log(shown.map(k=>`${k} ${counts[k]??0}`).join(', '))
-console.log(`gas at ${when.gas.join(', ')||'-'} s, rows of covers ${u.gas.chains}, at most ${peak} jets`)
+console.log(`gas at ${when.gas.join(', ')||'-'} s, at most ${peak} jets`)
 // The median, because other work on this machine interrupts single steps.
 steps.sort((a,b)=>a-b)
 const share=f=>(steps[Math.floor(steps.length*f)]??0).toFixed(4)

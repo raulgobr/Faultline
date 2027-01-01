@@ -164,17 +164,22 @@ export class Water{
       return old
     }
     const pipe=this.net.near('water',p.x,p.z,radius*.62)
-    if(!pipe||floorAt(pipe.x,pipe.z)>MAIN_DEPTH)return null
+    if(!pipe||floorAt(pipe.x,pipe.z)>MAIN_DEPTH||arena.districts?.dry?.(pipe))return null
     if(pools.length>=POOLS)pools.shift()
     const pool={x:p.x,z:p.z,radius,floor,level:floor+.05,share:0,age:0,flow:1,p:vec(pipe.x,floorAt(pipe.x,pipe.z),pipe.z)}
     pools.push(pool)
     arena.emit('hydrantBurst',pool.p.clone(),2,null,pool)
     return pool
   }
+  // No more water comes to these places: the columns die down and no crater fills further.
+  shut(there){
+    for(const jet of this.jets)if(there(jet.p))jet.life=Math.min(jet.life,jet.age+FADE)
+    for(const pool of this.pools)if(there(pool))pool.shut=true
+  }
   // The deeper it gets, the wider the bowl and the slower the water climbs.
   well(pool,dt){
     pool.age+=dt
-    if(pool.share>=1){
+    if(pool.shut||pool.share>=1){
       if(pool.flow>0)pool.flow=Math.max(0,pool.flow-dt*.12)
       return
     }

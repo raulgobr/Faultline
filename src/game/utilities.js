@@ -7,7 +7,8 @@ import {Gas} from './utilities-gas.js'
 
 // Hydrants, water mains and gas lines under the streets. Whoever breaks the
 // ground or knocks a hydrant over lets them out. The rest of the game reads
-// `jets`, `pools`, `leaks` (hissing, or in flames when `lit`) and `chain`.
+// `jets`, `pools` and `leaks` (hissing, or in flames when `lit`). Where a district has
+// lost its water, see districts.js, hydrants and mains stay dry.
 //
 // How likely each blow is to open the gas line. An ordinary rampage of five
 // minutes should see two or three leaks, so that they stay a surprise. After
@@ -39,15 +40,15 @@ export class Utilities{
   get jets(){return this.water.jets}
   get pools(){return this.water.pools}
   get leaks(){return this.gas.leaks}
-  get chain(){return this.gas.chain}
   get flames(){return this.gas.flames}
   depthAt(x,z){return this.water.depthAt(x,z)}
 
   // A hydrant comes off its pipe, once.
   shear(o){
     o.uprooted=null
-    const {x,z}=o.p,jet=this.water.burst(o.p)
-    this.stumps.push({p:jet.p,parts:[part(0,-.02,0,.36,.16,.36,RIM,M.METAL,ID,'drum'),part(0,.05,0,.2,.06,.2,0x17191a,M.PLAIN,ID,'drum')],x,z})
+    const {arena}=this,{x,z}=o.p
+    if(!arena.districts?.dry?.(o.p))this.water.burst(o.p)
+    this.stumps.push({p:vec(x,arena.streetHeight(o.p)+.12,z),parts:[part(0,-.02,0,.36,.16,.36,RIM,M.METAL,ID,'drum'),part(0,.05,0,.2,.06,.2,0x17191a,M.PLAIN,ID,'drum')],x,z})
   }
   step(dt){
     if(this.water.busy)this.water.step(dt)
