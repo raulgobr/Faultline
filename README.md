@@ -1,4 +1,4 @@
-# Faultline · Alpha v0.15.0
+# Faultline · Alpha v0.15.1
 
 **[Download Faultline.html · 83.9 MB](https://github.com/raulgobr/Faultline/releases/download/v0.14.0/Faultline.html)** · [30-second trailer of 0.12.0](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
 
@@ -156,7 +156,7 @@ To try it, choose **Play sandbox**, press **U**, set **Traffic** to **Normal** a
 
 </details>
 
-**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.15.0** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) has the 0.14.0 game, and the [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
+**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.15.1** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) has the 0.14.0 game, and the [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
 
 ## First flight
 
@@ -207,7 +207,7 @@ To try it, choose **Play sandbox**, press **U**, set **Traffic** to **Normal** a
 | Show or hide the frame-time panel | J |
 | Save a PNG without the HUD during play | K or the camera button |
 | Save a PNG without the HUD or weapon | Shift + K |
-| Toggle the HUD and weapon | H |
+| Hide or show the display. The weapon stays | H |
 | Recapture the mouse | L or click the game |
 | Pause or resume | Esc or P |
 

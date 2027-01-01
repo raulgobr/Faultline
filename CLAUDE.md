@@ -6,7 +6,7 @@
 
 Read the opening of [SESSION_NOTES.md](SESSION_NOTES.md) for the latest handoff, then follow the owner's current request. Check `git status --short --branch` before editing. The [player guide](README.md#how-to-play) and [source guide](README.md#source-guide) cover the game and its implementation.
 
-**Alpha v0.15.0** is in place on this PC, not pushed and not released. [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) is the last release, since 1 January 2027. Continue from `main`. The owner has ordered five steps and wants to play each before the next begins, see the [next steps](SESSION_NOTES.md#next-steps). The two `idea/` branches are older experiments. The owner will post the [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt).
+**Alpha v0.15.1** is in place on this PC, not pushed and not released. [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) is the last release, since 1 January 2027. Continue from `main`. The owner has ordered five steps and wants to play each before the next begins, see the [next steps](SESSION_NOTES.md#next-steps). The two `idea/` branches are older experiments. The owner will post the [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt).
 
 The player opens the tracked **`Faultline.html`** directly in a desktop browser. Keep it self-contained and offline. Edit source, then generate the HTML with `npm run build`. Keep `Faultline-City.html` as a relative symlink to `Faultline.html`. Avoid cleaning ignored files wholesale because `archive/` and `reports/` contain local builds and evidence.
 

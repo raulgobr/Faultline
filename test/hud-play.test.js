@@ -151,6 +151,7 @@ test('cards of the systems reach the screen, and the small print of the sandbox 
 })
 
 test('news goes with the HUD in a clean picture, and with the city when a new run begins',t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
   const {$,ui,play}=open(t)
   ui.banner({text:'Mission complete',tone:'good'})
   play({time:30})
@@ -163,6 +164,26 @@ test('news goes with the HUD in a clean picture, and with the city when a new ru
   ui.show('playing',score)
   play({score,time:0})
   assert.ok(!$('banner').shown)
+})
+
+test('H takes the display away and says how it comes back, and nothing else is told meanwhile',t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const {$,ui,play,read}=open(t)
+  play({time:40})
+  assert.ok($('hud').shown&&!$('toast').shown)
+  play({time:40.1,cleanView:true})
+  assert.ok(!$('hud').shown&&$('toast').shown)
+  assert.match(read('toast'),/Press H/)
+  play({time:40.2,cleanView:true})
+  assert.ok($('toast').shown,'it stays for more than one frame')
+  ui.notify('Petrol station destroyed')
+  play({time:40.3,cleanView:true})
+  assert.ok(!$('toast').shown)
+  play({time:41,cleanView:false})
+  assert.ok($('hud').shown)
+  play({time:42,cleanView:true})
+  play({time:42.1,cleanView:false})
+  assert.ok(!$('toast').shown,'the line goes with the key')
 })
 
 test('an easier run sets no record',t=>{

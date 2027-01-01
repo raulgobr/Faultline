@@ -257,7 +257,10 @@ async function play(then){
   if(screen==='playing')then?.(arena,player)
 }
 function pause() {
-  if(screen==='playing')changeScreen('pause')
+  if(screen!=='playing')return
+  // Whoever looks for the lost display presses Esc. After that it is there again.
+  player.cleanView=false
+  changeScreen('pause')
 }
 function resume() {
   if(screen!=='pause')return
@@ -548,7 +551,8 @@ function paint({arena,player,fx,device},view,dt){
   view.people=graphics.people
   arena.crowd.build(view)
   const weapon=device.update(dt,elapsed,view.aspect,player,arena)
-  const visibleWeapon=player.cleanView||capture.clean||player.vanished||player.craft?null:weapon
+  // H takes the display away, never the weapon: that looks like a fault of the game.
+  const visibleWeapon=capture.clean||player.vanished||player.craft?null:weapon
   const effects=fx.build(arena,view,player)
   return graphics.draw(arena,view,effects,visibleWeapon)
 }

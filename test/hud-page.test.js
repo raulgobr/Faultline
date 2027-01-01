@@ -219,7 +219,7 @@ test('every tool has its slot, and the page tells the keys and its version',t=>{
     /Cars\s*Any street/,/Way in\s*Doors, broken windows/,/Way to the roof\s*Up the stairs/])assert.match(help,text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
-  assert.equal(version,'0.15.0')
+  assert.equal(version,'0.15.1')
   assert.ok(lock.version===version&&lock.packages[''].version===version)
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
 })

@@ -353,6 +353,9 @@ function makeHUD(){
   }
 }
 
+// The key H lies right above N, the mask, and whoever slips has to find back.
+const BARE='Display off. Press H to bring it back',BARE_SHOWN=5000
+
 export function createUI(actions,compatibility=false){
   menus()
   const touch=window.matchMedia('(pointer:coarse)')
@@ -481,11 +484,19 @@ export function createUI(actions,compatibility=false){
   }
   function update(state){
     score=state.score
-    if($('hud').hidden!==state.cleanView)$('hud').hidden=state.cleanView
     if(state.cleanView){
-      $('toast').hidden=true
-      news.clear()
+      if(!$('hud').hidden){
+        $('hud').hidden=true
+        news.clear()
+        notify(BARE,BARE_SHOWN)
+      }
+      // Nothing else is told over a picture without a display.
+      if($('toast').textContent!==BARE)$('toast').hidden=true
       return
+    }
+    if($('hud').hidden){
+      $('hud').hidden=false
+      if($('toast').textContent===BARE)notify('')
     }
     news.step(state.time)
     drawHUD(state,touch.matches)

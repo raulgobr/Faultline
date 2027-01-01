@@ -45,7 +45,7 @@ const actions=[
   ['Mask on / off',keys('N')],
   ['Retarget / track enemy',keys('Tap X','Hold X')],
   ['Slow motion',keys('T')],
-  ['Save screenshot / hide HUD',keys('K','H')],
+  ['Save screenshot / display on and off',keys('K','H')],
   ['Pause / resume',keys('Esc','P')]
 ]
 const driving=[

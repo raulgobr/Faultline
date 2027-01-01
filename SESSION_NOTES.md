@@ -1,12 +1,12 @@
 # Faultline project handoff
 
-Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.15.0** is step 1 of five of the order "Lifelines": something to lose. Points earned with stars are a haul that is safe only after the escape. City, tools and keys are those of 0.14.0.
+Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.15.1** is step 1 of five of the order "Lifelines": something to lose. Points earned with stars are a haul that is safe only after the escape. City, tools and keys are those of 0.14.0.
 
-**Current state.** 0.15.0 is in place as `Faultline.html` and committed on `main` on this PC only. It is neither pushed nor released. [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) at `fdda32d` is the last release on GitHub. The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner, each time. The owner posts the Reddit draft of 0.12.0.
+**Current state.** 0.15.1 is in place as `Faultline.html` and committed on `main` on this PC only. It is neither pushed nor released. [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) at `fdda32d` is the last release on GitHub. The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner, each time. The owner posts the Reddit draft of 0.12.0.
 
 **Where to start.** Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md). Both lead to this file. Read [Next steps](#next-steps), [What changed since 0.14.0](#what-changed-since-0140) and [Known weak spots](#known-weak-spots) before the first change.
 
-**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.15.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
+**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.15.1**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
 
 To see what is new, choose **Play sandbox** and shoot twice at the mark. Go on until there are stars, look at the line under them, then get out of sight until they are gone.
 
@@ -25,7 +25,8 @@ Branches on this PC: `v0.15`, `v0.14` and `v0.13` hold the single steps of these
 
 ## Release and backup
 
-- The 0.15.0 portable game has SHA-256 `5beb19771d15041c7fa7b21655746decc28cb876f47ae7e1dd496e97e6679141`. See [the results](#results-of-0150).
+- The 0.15.1 portable game has SHA-256 `c2da7b6dcb1b72b8d147b6727befd155d623f4bbbb172ed03d28f4035759bc3f`. It is 0.15.0 with one repair: the key H hides the display, no longer the weapon as well, a line names the key that brings it back, and so does a pause. The owner met it after the explosion of the reactor. In tests in both browsers the explosion alone hides nothing. The game asks for the mask then, with N, and H lies right above it, so most likely it was a slip.
+- `archive/v0.15.0/Faultline.html` retains 0.15.0, SHA-256 `5beb19771d15041c7fa7b21655746decc28cb876f47ae7e1dd496e97e6679141`. See [the results](#results-of-0150).
 - `archive/v0.14.0/Faultline.html` retains the released 0.14.0 file, SHA-256 `247ee035ae8f414ec54aef726fc09e999e40636dc87b2ad7941341a096ab53f0`. See [the results](#results-of-0140).
 - `archive/v0.13.0/Faultline.html` retains the last 0.13.0 file, SHA-256 `3b66a432d2b2d0d4be0628fcfe5db3a2dc42e1a889bb2d41a320c2fbc8b41b3f`. See [the results](#results-of-0130).
 - `archive/v0.12.0/Faultline.html` has SHA-256 `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c`, `archive/v0.11.1/Faultline.html` has `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e` and `archive/v0.11.0/Faultline.html` has `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
@@ -61,7 +62,7 @@ cd ~/Desktop/Destroyer && claude
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.15.0**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.15.1**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, models and people, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, the large land, baked models, module shape, shader and material rules. |
@@ -71,7 +72,7 @@ cd ~/Desktop/Destroyer && claude
 | [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.14.0, 0.13.0, 0.12.0, 0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+Older builds are in `archive/` (0.15.0, 0.14.0, 0.13.0, 0.12.0, 0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
 
 ## What changed since 0.14.0
 
@@ -360,7 +361,7 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.15.0.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.15.1.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`; `--areas=highmoor` builds that district only and loads much faster; the group `round` walks past everything that is built and prints every error), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
 6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=difficulty,missile,helicopter,jet,tank,ship`. An unknown name prints the list.
 7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.14.0/Faultline.html Faultline.html --browser=firefox --warm`.
