@@ -1,3 +1,4 @@
+import {giftsTab} from './console-gifts.js'
 import {missionsTab} from './console-missions.js'
 import {upgradesTab} from './console-upgrades.js'
 import {sandboxTab} from './console-sandbox.js'
@@ -63,7 +64,7 @@ export const sampleTab={id:'sample',title:'Sample',key:'',
   }
 }
 
-const pages={career:[upgradesTab,missionsTab,recordsTab],statistics:[statsTab],sandbox:[sandboxTab]}
+const pages={career:[upgradesTab,missionsTab,recordsTab,giftsTab],statistics:[statsTab],sandbox:[sandboxTab]}
 const $=id=>document.getElementById(id)
 const heading=text=>Object.assign(document.createElement('h2'),{textContent:text})
 export {pageOf}

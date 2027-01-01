@@ -334,7 +334,8 @@ export class Response {
         this.lostAt=t
         this.lostIn=this.veiled?lostWords(this.arena,this.player.eye):''
       }
-      if((t-this.lostAt)*this.lines.haste(this.player.eye)<2.4)return
+      // Without their radio nobody passes on where he has just been.
+      if(this.command?.radio!==false&&(t-this.lostAt)*this.lines.haste(this.player.eye)<2.4)return
       this.searching=true
       this.areaReported=false
       this.areaHint=null

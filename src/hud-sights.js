@@ -11,7 +11,7 @@ const show=(node,on)=>{if(node.hidden===on)node.hidden=!on}
 const GUN=4,HITS=new Set([1,2])   // tools whose hits flash in the crosshair
 
 const unitNames={helicopter:'Helicopter',apc:'Armored carrier',patrol:'Patrol',tank:'Tank',engine:'Fire engine',fighter:'F-16',boss:'Goliath',
-  truck:'Army truck',ambulance:'Ambulance',landing:'Landing craft',boat:'Boat',petrol:'Petrol station'}
+  truck:'Army truck',ambulance:'Ambulance',landing:'Landing craft',boat:'Boat',petrol:'Petrol station',works:'Repair van'}
 const unitName=kind=>unitNames[kind]??kind[0].toUpperCase()+kind.slice(1)
 
 function placeMark(el,p,view,atEdge=false){

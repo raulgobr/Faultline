@@ -9,8 +9,8 @@ const TONES=new Set(['info','warn','good','bad'])
 export const toneOf=tone=>TONES.has(tone)?tone:'info'
 // What can hurt the player, in this order if two are equally bad.
 const DANGERS=['missile','reactor','dam','flood','disaster','quarry','boss']
-// What he has in hand, and how the thing works that he sits in.
-const HELPS=['charges','flight','cableway']
+// What he has in hand, how the thing works that he sits in, and how far his fire has come.
+const HELPS=['charges','flight','cableway','wildfire']
 const NONE=Infinity
 
 const isDanger=card=>card.tone==='bad'||card.tone==='warn'

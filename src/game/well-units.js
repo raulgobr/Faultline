@@ -6,7 +6,7 @@ import {release} from './dispatch.js'
 // fights for a moment, then his craft tips over and goes round with the rest. What is too
 // heavy for that, like a tank, is pinned down for three seconds with a silent gun.
 const GRASP=20                // metres
-const LIGHT={patrol:0,ambulance:0,truck:1,engine:1}   // what flies, and from which step of `perks.drag` on
+const LIGHT={patrol:0,ambulance:0,works:0,truck:1,engine:1}   // what flies, and from which step of `perks.drag` on
 const HEAVY=2                 // the step that it takes for everything else
 const PIN=3,QUIET=.25         // seconds that a heavy one is held, and until it may aim again
 const DRAW=64                 // m/s² on a helicopter, whose pilot flies against it

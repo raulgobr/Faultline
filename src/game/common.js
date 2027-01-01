@@ -28,7 +28,6 @@ export const TOOLS = [
 // A facade panel notes in `glassEdge` which of its edges was torn, 1 to 4, or
 // that only its windows are shot out.
 export const SHOT_OUT = 5
-export const RUN_TIME = 120
 export const ARMOR_DELAY = 3.1
 export function seeded(seed) {
   return () => {

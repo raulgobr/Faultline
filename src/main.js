@@ -137,8 +137,6 @@ input=new Input(graphics.canvas,{
       return vanish(!player.vanished)
     }
     if(player.vanished&&['Fire','Enter','KeyE','KeyZ'].includes(key))vanish(false)
-    // The map alone, until the window with all its pages takes the key further up.
-    if(key==='Tab')return openMap()
     if(key==='Second'){
       if(player.vanished)vanish(false)
       // With charges in hand the right button sets them off, like the old Y.

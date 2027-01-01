@@ -17,6 +17,7 @@ import {Glass,Sheet,Watch,fit,landsNear,plateOf} from './map-sheets.js'
 import {CLOSEST,WIDE,aim,inView,reveal,views,zoom} from './map-view.js'
 import {listen} from './map-input.js'
 import {snow} from './map-snow.js'
+import {drawWind} from './map-wind.js'
 import {fillHead,pageBeside} from './window-tabs.js'
 import {spare} from './game/spare.js'
 
@@ -352,6 +353,7 @@ export class CityMap {
     drawDistricts(c,arena,view,k,{wide:view.r>WIDE})
     drawLayers(c,arena,view,k,t,this.region==='overview')
     drawLife(c,arena,view,k,t)
+    drawWind(c,arena,view,k)
     this.size=size
     annotate(c,this,{arena,player},view,size,true)
     drawVans(c,arena,view,k,this.markers.filter(m=>m.region),size)

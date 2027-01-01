@@ -19,7 +19,7 @@ import {Wheel,getIn} from './tour-wheel.mjs'
 import {pause} from './wait.mjs'
 
 // What has to be readable on a picture of each page.
-const texts={menu:['#main-list','.version'],playing:['#fps'],window:['[role="tablist"]'],pause:['#pause h2','#pause-list'],
+const texts={menu:['#main-list','.version'],playing:['#fps'],map:['#map-tabs'],console:['#console-tabs'],pause:['#pause h2','#pause-list'],
   end:['#end h2','#end-list'],panel:['#panel-title']}
 const PAGES=['Map','Career','Statistics']
 const MOST=10             // things on the screen, in peace and in a fight
@@ -53,7 +53,8 @@ export class Session{
   async shoot(name){
     const from=await this.time()
     const overlays=await this.driver.evaluate(texts=>{
-      const hud=window.__e2e.hud(),place=hud.panel?'panel':hud.tabs.length?'window':hud.screen
+      const hud=window.__e2e.hud(),half=document.getElementById('city-map').hidden?'console':'map'
+      const place=hud.panel?'panel':hud.tabs.length?half:hud.screen
       return {place,boxes:window.__e2e.overlays(texts[place]??[])}
     },texts)
     const file=join(this.out,String(this.shots.length+1).padStart(2,'0')+'-'+name+'.png')
@@ -230,7 +231,8 @@ export class Session{
   }
   async car(){
     const {hands,stage}=this
-    await this.go(8,57)
+    // Two streets west of the tower that the lesson has just felled. Beside it the rubble holds every car.
+    await this.go(-104,57)
     const craft=await getIn(stage,standingCar)
     must(craft,'E got the player into no car')
     const metres=await new Wheel(stage).wander(25,{seconds:7,half:1.2})
@@ -296,13 +298,15 @@ export class Session{
     must(enemies,'Nobody came')
     return 'up to '+enemies+' enemies, '+things
   }
-  // In the middle of the fight the lights go out around him, and they lose him.
+  // In the middle of the fight the lights go out around him. Whoever stands in the open is still
+  // seen, but from now on they lose him twice as fast.
   async district(){
-    const {stage}=this,{here,down,list,watched}=await stage.ask(districts),{name,needs,lines}=list.find(d=>d.id===here)
+    const {stage}=this,{here,down,list}=await stage.ask(districts),{name,needs,lines}=list.find(d=>d.id===here)
     await stage.ask(cut,[here,...lines.filter(l=>l.state==='on').map(l=>l.id).slice(0,needs)])
     await stage.until(d=>d.down>down&&d.hides,3,name+' did not fall',districts)
-    await stage.until(d=>!d.watched,10,'They still see the player in the fallen '+name,districts)
-    return name+' is down'+(watched?', and they lost the player':', but nobody had seen the player before')
+    const haste=await stage.ask(()=>{const {arena,player:{eye}}=__tour.run();return arena.response.lines.haste(eye)})
+    must(haste>=2,'They lose the player in the fallen '+name+' only '+haste+' times as fast')
+    return name+' is down, and they lose the player there '+haste+' times as fast'
   }
   async country(){
     const {stage}=this

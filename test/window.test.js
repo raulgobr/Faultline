@@ -79,14 +79,18 @@ test('Tab and Esc close the window on every page, a held key does nothing, and t
   assert.equal(heard(),'turn map,turn statistics','the switches are not for this run')
 })
 
-test('the career page has the upgrades, the operations and the records, and hears nothing more once it is closed',t=>{
+test('the career page has the upgrades, the operations, the records and the gifts, and hears nothing more once it is closed',t=>{
   const {$,ui,career,context}=open(t)
   career.records={districts:7,floors:1874}
   ui.openPage('career',context)
   const parts=$('console-body').querySelectorAll('.tab-part')
-  assert.deepEqual(parts.map(part=>part.dataset.part),['upgrades','missions','records'])
-  assert.equal($('console-body').querySelectorAll('h2').length,3)
+  assert.deepEqual(parts.map(part=>part.dataset.part),['upgrades','missions','records','gifts'])
+  assert.equal($('console-body').querySelectorAll('h2').length,4)
   assert.deepEqual(parts[2].querySelectorAll('dd').map(node=>node.textContent),['7','0','1,874','0','0','0','0','0'])
+  // What he has comes first, then what is still to be had.
+  const gifts=parts[3].querySelectorAll('[data-gift]')
+  assert.equal(gifts.length,18)
+  assert.ok(gifts.every(node=>node.classList.contains('locked')))
   assert.ok(career.watchers.size>0)
   ui.navigate('back')
   career.refresh()

@@ -219,12 +219,13 @@ export class Hands extends Pilot{
     }
     return state
   }
-  // Travel to a bridge with the button that the map has for it.
+  // Travel to the middle of a bridge. The map has no button for that any more.
   async jumpToBridge(k,kind='air'){
-    await this.openMap()
-    await this.click('[data-map-bridge="'+k+'"]')
-    await this.reappear(kind)
-    return this.state()
+    const [x,z]=await this.driver.evaluate(k=>{
+      const decks=__tour.run().arena.bridges.find(b=>b.k===k).units.filter(u=>u.role==='deck').map(u=>u.home??u.p)
+      return ['x','z'].map(axis=>decks.reduce((sum,p)=>sum+p[axis],0)/decks.length)
+    },k)
+    return this.jumpTo(x,z,kind)
   }
   // The button of a district puts the marker on the crossing nearest to its middle.
   async jumpToDistrict(id,kind='street'){
