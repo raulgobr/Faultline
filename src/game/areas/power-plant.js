@@ -16,6 +16,7 @@ import {crack,redLamps} from './reactor-signs.js'
 //
 //   .live                    the station feeds the city
 //   .share                   how close it is to its end, from 0 to 1
+//   .lost                    which of the four transformers are gone
 //   .source                  its place in the power grid, see ../power.js. It is
 //                            over with the first cut of the whole city, by whomever
 //   .shells .lines .rotors   the moving parts
@@ -24,11 +25,10 @@ import {crack,redLamps} from './reactor-signs.js'
 //   .lamps                   the red lamps that turn while there is an alarm
 //   .control                 the building from which all of it is run
 //
-// Each of the four transformers in the switchyard feeds a part of the city.
-// Without one of them its part is dark for a while. Without three of them, or
-// without the halls, the domes or the step-up transformers, all of it is.
-const REGIONS=[[640,0,190],[640,336,170],[90,0,150],[56,-600,170]]
-const REPAIR=80                  // seconds until the others have taken over
+// Each of the four transformers in the switchyard feeds a quarter of the city, which is
+// dark for good without it: districts-lines.js looks at `lost`. Without three of them, or
+// without the halls, the domes or the step-up transformers, all of the city is.
+const TRANSFORMERS=4
 const TURN=1.25                  // rad/s of a rotor
 const SHOCK=[.12,.55],JUMP=19,CATCH=.62   // seconds, metres and odds of an arc to the next switch
 const FAR=1500                   // metres, a rotor is seen over the whole bay
@@ -68,7 +68,7 @@ export class Plant{
     this.lamps=redLamps(this.domes,towers.filter(b=>b.area==='power'&&b.redLamp))
     this.control=towers.find(b=>b.area==='power'&&b.works==='control')??null
     this.tested=0
-    this.lost=REGIONS.map(()=>false)
+    this.lost=Array(TRANSFORMERS).fill(false)
     this.arcs=[]
     this.soaked=0
     for(const s of own)for(const m of s.members)if(m.parts.some(a=>a.water))this.drains(m)
@@ -125,20 +125,18 @@ export class Plant{
     if(this.source?.alive===false)return this.fail()
     const {arena,bank,steps}=this,up=(s,id)=>!!s.ids.get(id)?.standing,whole=b=>b.rows.length>this.full.get(b)*.6
     let left=0
-    REGIONS.forEach(([x,z,r],i)=>{
-      if(up(bank,'tank#'+i)){left++;return}
-      if(this.lost[i])return
+    for(let i=0;i<TRANSFORMERS;i++){
+      if(up(bank,'tank#'+i)){left++;continue}
+      if(this.lost[i])continue
       this.lost[i]=true
-      const p=bank.ids.get('tank#'+i).p
-      arena.emit('transformerBlow',p.clone(),4,null,this)
-      arena.power?.cut(x,z,r,REPAIR)
-    })
+      arena.emit('transformerBlow',bank.ids.get('tank#'+i).p.clone(),4,null,this)
+    }
     const girders=this.yard.reduce((n,s)=>n+s.members.reduce((k,m)=>k+(intact(m,'beam')?1:0),0),0)
     const fed=STEPS.filter((z,i)=>up(steps,'tank#'+i)).length
     // Each of these is enough for its end: no more than one transformer, no step-up
     // transformer, too few girders, one hall, and no reactor that makes steam.
     const lost=(all,now,last=0)=>(all-now)/(all-last),beams=YARD.bays*YARD.rows.length,{halls,domes}=this
-    this.share=Math.min(1,Math.max(lost(REGIONS.length,left,1),lost(STEPS.length,fed),lost(beams,girders,beams*.45),
+    this.share=Math.min(1,Math.max(lost(TRANSFORMERS,left,1),lost(STEPS.length,fed),lost(beams,girders,beams*.45),
       lost(halls.length,halls.filter(whole).length,1),lost(domes.length,domes.filter(d=>this.steams(d)).length)))
     if(this.share===1)this.fail()
   }

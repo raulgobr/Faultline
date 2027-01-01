@@ -198,7 +198,7 @@ test('the switchyard reports its loss, and the city goes dark',async t=>{
   }
   lose(0)
   assert.ok(heard.includes('transformerBlow'))
-  assert.ok(!power.lit(640,0),'its part of the city is dark')
+  assert.deepEqual(plant.lost,[true,false,false,false],'whom it fed is in districts-lines.js')
   assert.ok(power.lit(0,0)&&plant.live)
   lose(1)
   lose(2)
@@ -216,10 +216,10 @@ test('without two of its three halls the station stops',async t=>{
   plant.halls[2].rows.length=2
   run(.6)
   assert.ok(!plant.live&&!a.power.lit(0,0))
-  // The city goes dark once, with one bang.
-  assert.equal(a.power.outages.length,1)
+  // The city goes dark once, with one bang. Its own district falls with it, see districts-lines.js.
+  assert.equal(a.power.outages.filter(o=>o.cells.length>1000).length,1)
   assert.equal(heard.filter(kind=>kind==='transformerBlow').length,1)
-  assert.equal(heard.filter(kind=>kind==='notice').length,0,'what it means is told by lifelines.js')
+  assert.equal(heard.filter(kind=>kind==='notice').length,0,'what it means is told by districts-news.js')
 })
 
 test('a station that somebody else cuts off stops as well',async t=>{
@@ -229,7 +229,7 @@ test('a station that somebody else cuts off stops as well',async t=>{
   run(.05)
   assert.ok(!plant.live)
   assert.equal(a.power.outages.length,1)
-  assert.equal(heard.filter(kind=>kind==='notice').length,0,'what it means is told by lifelines.js')
+  assert.equal(heard.filter(kind=>kind==='notice').length,0,'what it means is told by districts-news.js')
 })
 
 test('a falling pylon takes its wires down, and they come to rest',async t=>{

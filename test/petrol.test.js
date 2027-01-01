@@ -134,16 +134,6 @@ test('a tanker over the fillers goes up with the tanks, a far station does not',
   assert.ok(!one.alive&&tanker.wrecked,'the tanker at the fillers survived')
   assert.ok(two.alive&&!s.a.leaks.has(two))
 })
-test('stations next to each other light one another',t=>{
-  const s=scene(t),[one,two]=s.a.petrol
-  two.tank.copy(one.tank).add(vec(-45,0,0))
-  s.a.activate(s.pumps[0])
-  s.run(9,()=>!one.alive)
-  assert.ok(two.alive)
-  s.run(1.5,()=>!two.alive)
-  assert.ok(!two.alive)
-  assert.equal(s.a.score.counts.petrol,2)
-})
 
 test('a station counts once, and only when the player had a hand in it',t=>{
   const s=scene(t),[one,two]=s.a.petrol

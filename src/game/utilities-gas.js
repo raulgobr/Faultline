@@ -26,7 +26,6 @@ export class Gas{
     this.leaks=[]
     this.chain=null
     this.flames=0
-    this.chains=0                 // rows so far, for the statistics of a run
   }
   get busy(){return this.leaks.length>0||this.chain!==null}
   between([a,b]){return a+(b-a)*this.random()}
@@ -91,7 +90,6 @@ export class Gas{
     const shafts=ways[1].length>ways[0].length?ways[1]:ways[0]
     if(shafts.length<2)return null
     const count=Math.min(shafts.length,COVERS-1+Math.round(this.random()))
-    this.chains++
     return this.chain={shafts:shafts.slice(0,count),next:0,at:this.arena.time+.9,unpaid:leak.unpaid,
       // Which one of them breaks into a cellar.
       cellar:this.random()<.6?Math.floor(this.random()*count):-1}

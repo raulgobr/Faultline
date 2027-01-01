@@ -27,6 +27,7 @@ Paths start at the project root. Find a symptom with `rg -i 'radar' docs/areas.m
 | Sight lost in a blackout or smoke | `src/game/visibility.js`, `src/game/response.js` | `test/links-visibility.test.js`, `test/pursuit.test.js` |
 | [Supply losses](player.md#what-the-hunt-lives-on) and wave sizes | `src/game/lifelines.js` (`HEARTS`, `left`) → `src/game/response.js` | `test/lifelines.test.js` |
 | Fort Calder radar and air support | `src/game/areas/fort-steel.js`, `src/game/command.js` | `test/area-fort.test.js`, `test/links-command.test.js` |
+| A district falls, its lines and its dark blocks | `src/game/districts-lines.js` (what cuts what), `src/game/districts-causes.js`, `src/game/districts.js` | `test/districts-lines.test.js`, `test/districts.test.js` |
 | Cinder Point fuel and Dynamo Flats power | `src/game/areas/refinery.js`, `src/game/areas/power.js`, `src/game/power.js` | `test/links-fuel.test.js`, `test/links-city.test.js` |
 | News and reasons under the stars | `src/hud-news.js`, `src/game/star-reasons.js`, `src/game/lifelines.js` (`cause`) | `test/hud-news.test.js`, `test/star-reasons.test.js` |
 | Map rings for the three hearts | `src/map-hearts.js`, `src/map-marks.js` | `test/map-hearts.test.js` |
@@ -64,7 +65,7 @@ These relationships are easy to miss in a search for imports. Paths here start i
 
 - **Run cleanup**. Creation and disposal follow `game/systems.js`’s `makers` order. Keep upgrades before haul so the last payment settles. Check `upgrades.test.js` and `haul.test.js`.
 - **Supply sites**. `startup.js` creates the response before the city systems. `game/lifelines.js` discovers sites on a later step. Each new `HEARTS` ID needs an icon in `map-marks.js`’s `organs`. Keep `AERIALS` and `game/command.js`’s `POSTS` aligned with structure names and part IDs in `game/areas/fort-steel.js`.
-- **Blackouts**. Use `Power.cut` and `restore` in `game/power.js` so overlapping faults and the revision stay correct. `map-layers.js` and `render/power-bits.js` cache by revision and share the grid dimensions.
+- **Blackouts**. Use `Power.cut` and `restore` in `game/power.js`, and `hold` and `relight` for a whole district, so overlapping faults and the revision stay correct. Renaming a structure can take the last thing from a line of its district: `game/districts-causes.js` finds them by name. `map-layers.js` and `render/power-bits.js` cache by revision and share the grid dimensions.
 - **Weapon order**. Moving a slot in `game/common.js`’s `TOOLS` affects `arena-tools.js`, `device.js`, `autocannon.js`, `shotgun.js`, `charges.js`, `missions-list.js` and `upgrades.js` in `game/`. Check `missions-list.test.js` and `upgrades-weapons.test.js`.
 - **Model packing**. Register new sets in `render/art.js`. The loader and `../scripts/standalone.mjs` share this list. Missing binaries can be skipped. The [renderer guide](../src/render/README.md#baked-models) documents the optional `airfield` set, which warns in Firefox and uses plain shapes. Run `models-file.test.js`.
 - **Source-based tests**. Before moving or reformatting `main.js` functions, check `vanish.test.js` and `soak-guide.test.js`. They extract function text including indentation.

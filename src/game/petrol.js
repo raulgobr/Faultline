@@ -12,8 +12,8 @@ import {explodeCar} from './car-wreck.js'
 const FUSE=[3,8],HURRY=[1.2,2.6]
 // Blasts from this radius on break the slab above the tanks.
 const STRONG=12
-// Metres from the middle of the explosion.
-export const REACH={people:23,cars:40,towers:47,chain:62}
+// Metres from the middle of the explosion. No station lights the next one, 320 m away.
+export const REACH={people:23,cars:40,towers:47}
 const PUDDLES=5,SPREAD=.62
 const out=vec(),arm=vec(),low=vec(),centre=vec()
 
@@ -205,9 +205,6 @@ function burst(arena,station,p){
   }
   arena.blast(p.clone(),13)
   launch(arena,station,p)
-  for(const other of arena.petrol){
-    if(other.alive&&other.tank.distanceTo(p)<REACH.chain)rupture(arena,other,arena.range(.45,1.1))
-  }
 }
 function dig(arena,station){
   const bowl=arena.craters?.hit(station.tank,16,true)

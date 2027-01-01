@@ -8,7 +8,8 @@ import {landAt} from './world.js'
 //
 // A block hangs on the street cabinets at its kerbs, a quarter of the city on
 // its substation, and all of it on the power station of Dynamo Flats, which
-// watches over its machines itself (areas/power-plant.js) and calls `cut`.
+// watches over its machines itself (areas/power-plant.js) and calls `cut`. What
+// keeps a whole district dark is in districts-lines.js: it calls `hold`.
 export const GRID=64,HALF=32
 const ALL=GRID*GRID
 // Half of a block inside its kerbs.
@@ -24,6 +25,12 @@ export const crossingAt=(x,z)=>(Math.round(x/PITCH)+HALF)*GRID+Math.round(z/PITC
 export const cellAt=(x,z)=>(Math.floor(x/PITCH)+HALF)*GRID+Math.floor(z/PITCH)+HALF
 export const cellMiddle=(cell,out=vec())=>out.set((Math.floor(cell/GRID)-HALF+.5)*PITCH,0,(cell%GRID-HALF+.5)*PITCH)
 
+// The blocks between these lines of the lattice.
+export function cellsIn({left,right,top,bottom}){
+  const cells=[]
+  for(let i=left;i<right;i++)for(let j=top;j<bottom;j++)cells.push((i+HALF)*GRID+j+HALF)
+  return cells
+}
 // Blocks that a circle on the street plan touches. The one it lies in is
 // always among them.
 export function cellsAround(x,z,radius=0){
@@ -42,8 +49,8 @@ export function cellsAround(x,z,radius=0){
 }
 
 // About one block in fifteen has a generator in its basement. It only starts
-// when the whole city is dark.
-const generator=cell=>(Math.imul(cell+7,0x9e3779b1)>>>16)%15===0
+// when a whole district is dark.
+export const generator=cell=>(Math.imul(cell+7,0x9e3779b1)>>>16)%15===0
 
 export class Power{
   constructor(arena){
@@ -123,7 +130,7 @@ export class Power{
     return this.fail(cells.filter(c=>!generator(c)),vec(x,0,z),seconds)
   }
   fail(cells,p,seconds=cells.length>PATCHABLE?Infinity:PATCHED){
-    const {outages,faults}=this,until=this.arena.time+seconds
+    const {outages}=this,until=this.arena.time+seconds
     // A storm that cuts the same line again and again is one outage. A part of a larger
     // one that stays dark for longer is one of its own, or all of it would wait for that.
     const known=outages.find(o=>(o.until>=until||o.cells.length===cells.length)&&o.cells.length>=cells.length&&cells.every(c=>o.has.has(c)))
@@ -131,7 +138,11 @@ export class Power{
       known.until=Math.max(known.until,until)
       return known
     }
-    const outage={p:p.clone(),cells,has:new Set(cells),until}
+    return this.hold(cells,p,until)
+  }
+  // An outage of its own, whatever else is dark there, until somebody ends it.
+  hold(cells,p,until=Infinity){
+    const {outages,faults}=this,outage={p:p.clone(),cells,has:new Set(cells),until}
     let dark=0
     for(const c of cells){
       faults[c]++
@@ -165,6 +176,22 @@ export class Power{
     if(!back)return
     this.rewire(outage.cells)
     this.arena.emit('powerUp',outage.p.clone(),back,null,outage)
+  }
+  // These blocks have current again, whatever was broken on the way to them. An outage
+  // that reaches further goes on in the others.
+  relight(cells,p){
+    const own=new Set(cells),back=[]
+    this.outages=this.outages.filter(o=>{
+      const rest=o.cells.filter(c=>!own.has(c))
+      if(rest.length===o.cells.length)return true
+      for(const c of o.cells)if(own.has(c)&&!--this.faults[c]){this.cells[c]=1;back.push(c)}
+      o.cells=rest
+      o.has=new Set(rest)
+      return rest.length>0
+    })
+    if(!back.length)return
+    this.rewire(back)
+    this.arena.emit('powerUp',p.clone(),back.length,null,null)
   }
 
   // A crater that reaches down to the cable of a cabinet cuts it.

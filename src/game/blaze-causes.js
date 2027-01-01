@@ -93,7 +93,7 @@ export function hear(blaze,kind,p,size,dir,obj){
 export function blameless({arena,bolt},p){
   return !!arena.unpaid||!!bolt&&arena.time<bolt.until&&Math.hypot(p.x-bolt.x,p.z-bolt.z)<BOLT
 }
-export const driedUp=(blaze,p)=>blaze.dry.some(h=>Math.hypot(h.x-p.x,h.z-p.z)<DRY)
+export const driedUp=(blaze,p)=>!!blaze.arena?.districts?.dry?.(p)||blaze.dry.some(h=>Math.hypot(h.x-p.x,h.z-p.z)<DRY)
 
 // The bay that catches fire first: the nearest one that still stands.
 export function firstBay(b,p){
