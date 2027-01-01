@@ -53,7 +53,6 @@ export class Air{
     // From the open sea in the west or the east, out of sight.
     const side=b.p.x<eye.x?-1:1,x=eye.x+side*FAR,z=clamp(eye.z-120,-1500,-300)
     free.start(x,z,this.water(x,z,b.p))
-    if(free===this.fleet[0]&&!this.losses)arena.emit('notice',b.p.clone(),1,null,{text:'Water bomber on its way',sub:'It scoops water and drops it on the forest fire',tone:'info'})
   }
   // With the lake behind Stillwater Dam as long as it is one.
   waters(){

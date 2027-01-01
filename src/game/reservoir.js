@@ -1,6 +1,6 @@
 import {vec,clamp} from './common.js'
 import {RESERVOIR} from './terrain.js'
-import {dropLake,setLake} from './world.js'
+import {FARM_ROAD,dropLake,setLake} from './world.js'
 import {AXIS,CREST,LEVEL,ROWS,SIDE,STEP,angleAt,blocks,inWorldOf,innerRadius} from './reservoir-plan.js'
 import {damCode} from './reservoir-shapes.js'
 import {ReservoirField} from './reservoir-field.js'
@@ -19,7 +19,8 @@ import {PowerHouse} from './reservoir-power.js'
 //   breaking  the middle bursts, block after block (reservoir-breach.js)
 //   running   the lake runs out down the valley (reservoir-field.js, -wave.js)
 //   empty     mud, a wide brook, and no power from the turbines
-// The contract with all others: arena.reservoir={level,broken,depthAt(x,z)}.
+// The contract with all others: arena.reservoir={level,broken,depthAt(x,z)}. It is broken
+// from the moment the wall bursts, and for good.
 const SHUT=CREST+1.6
 const LOOK=.25                  // seconds between two looks at the wall
 const ENOUGH=6,GONE=2           // blocks' worth of damage, or blocks missing, that it stands
@@ -29,6 +30,8 @@ const WANTED=360                // with the 75 for a structure that makes three 
 const HEARD=1500                // metres from the wall within which it is told
 // Where nobody drives any more: the farm road by the channel and the edge of Goldfield.
 const SHUT_ROAD=[[470,-1008,112],[604,-1020,84],[742,-1008,92]],SHUT_FOR=240,MOUTH=vec(484,0,-1060)
+// What the wave leaves of that road: holes of this size, a moment after the front.
+const TORN=[500,530,561],HOLE=22,AFTER=1.2,ROAD=(FARM_ROAD.top+FARM_ROAD.bottom)/2
 
 export class Reservoir{
   constructor(arena,player,dam){
@@ -41,6 +44,7 @@ export class Reservoir{
     this.power=new PowerHouse(this)
     this.state='whole'
     this.flooded=false
+    this.torn=0                 // holes in the farm road so far
     this.clock=this.time=this.hurt=0
     this.sills=new Float32Array(2*SIDE+1).fill(SHUT)
     this.sill=k=>this.sills[k+SIDE]
@@ -54,7 +58,7 @@ export class Reservoir{
     setLake(this.surface)
   }
   get level(){return this.field.level}
-  get broken(){return this.state==='running'||this.state==='empty'}
+  get broken(){return this.flooded}
   depthAt(x,z){return this.field.depthAt(x,z)}
   // Whether the player is near enough to be told about it.
   get near(){
@@ -90,12 +94,23 @@ export class Reservoir{
     field.front.step(dt)
     field.step(dt)
     wave.step(dt)
+    this.tear()
     if(this.state!=='running'||!wave.over)return
     // The water stands still now, and so does everything here.
     this.state='empty'
     field.sleep()
     wave.settle()
     this.waters.end()
+  }
+
+  // The farm road goes with the wave, and nobody builds it again.
+  tear(){
+    const {arena,field:{front},torn}=this
+    if(torn===TORN.length||!(front.since(TORN[torn],ROAD)>AFTER))return
+    const p=vec(TORN[this.torn++],0,ROAD)
+    const bowl=arena.craters?.hit(p,HOLE)
+    if(bowl)arena.excavate?.(bowl,p)
+    arena.country?.shut('farm',p)
   }
 
   // What the wall has lost. A few blocks' worth is nothing to it, then it cracks.
@@ -168,7 +183,7 @@ export class Reservoir{
     this.wave.begin(this.field.front)
     this.waters.begin()
     arena.emit('damBreak',vec(AXIS.x,16,AXIS.z-innerRadius(12)),1,vec(0,0,1),dam)
-    if(this.near)arena.emit('notice',vec(AXIS.x,20,AXIS.z-60),1,null,{text:'The dam has broken',sub:'The lake floods the valley: get to high ground',tone:'bad'})
+    if(this.near)arena.emit('notice',vec(AXIS.x,20,AXIS.z-60),1,null,{text:'The dam has broken',sub:'The wave takes the farm road: get to high ground',tone:'bad'})
     if(dam.down)return
     dam.down=true
     if(arena.unpaid)return
@@ -194,11 +209,7 @@ export class Reservoir{
     if(this.state==='cracked')return {...card,text:'The wall is cracking',bar:clamp(this.left/WARNING,0,1),timer:Math.max(0,Math.ceil(this.left))}
     if(this.state!=='breaking'&&this.state!=='running')return null
     const away=this.wave.ahead
-    return {...card,tone:away<Infinity?'bad':'warn',text:away<Infinity?`The wave is here in ${Math.ceil(away)} s`:`The lake is running out: ${Math.round(this.wave.left*100)} %`,
-      bar:this.wave.left}
-  }
-  marks(add){
-    if(this.state==='cracked'&&this.near)add(this.faceOf(this.worst,mark),'Dam','bad')
+    return away<Infinity?{...card,text:`The wave is here in ${Math.ceil(away)} s`,bar:this.wave.left}:null
   }
   dispose(){
     dropLake(this.surface)

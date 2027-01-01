@@ -107,7 +107,7 @@ export class Town{
   look(seconds){
     const {fire}=this,{arena}=fire
     this.villages??=VILLAGES.filter(v=>arena.city?.towers?.some(b=>flatAt(b.x,b.z)===v.land)||arena.structures?.list.some(s=>flatAt(s.p.x,s.p.z)===v.land))
-      .map(v=>({...v,away:Infinity,danger:false,thanked:false,lost:0,helped:0,own:0}))
+      .map(v=>({...v,away:Infinity,danger:false,thanked:false,lost:0,own:0}))
     this.threat=null
     if(this.alight.length)this.spent()
     for(const v of this.villages){
@@ -116,13 +116,12 @@ export class Town{
       v.away=Math.max(0,away)
       if(!v.danger&&v.away<WARN){
         v.danger=true
-        v.helped=fire.saved
         v.own=fire.own
         v.lost=0
         fire.watch.alarm(v)
       }else if(v.danger&&(v.away>CALM||!fire.burning)){
         v.danger=false
-        fire.watch.clear(v,fire.saved-v.helped,fire.own-v.own)
+        fire.watch.clear(v,fire.own-v.own)
       }
       if(v.danger&&(!this.threat||v.away<this.threat.away))this.threat=v
     }

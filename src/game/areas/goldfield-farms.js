@@ -208,13 +208,9 @@ export class Farms{
     for(let i=0;i<this.doors.length;i++)this.doors[i].draw(scene,castShadows)
     if(this.grain.heaps.length)this.grain.draw(scene,this.arena.time)
   }
-  marks(add){
-    const {alight}=this.fire
-    if(alight.length>5)add(mark.copy(alight[0].p).setY(alight[0].p.y+9),'Farm on fire','bad')
-  }
   dispose(){this.arena=null}
 }
-const mark=vec(),way=vec()
+const way=vec()
 
 const seen=(scene,p,r,far=FAR)=>{
   const {eye}=scene,x=p.x-eye.x,y=p.y-eye.y,z=p.z-eye.z,d=x*x+y*y+z*z

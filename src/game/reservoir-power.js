@@ -1,11 +1,9 @@
-import {vec} from './common.js'
-import {landAt} from './world.js'
-import {GRID,cellMiddle} from './power.js'
+import {blocksOf} from './north-line.js'
 
 // The power house at the foot of Stillwater Dam. Its turbines light the villages in the
 // mountains and the farms: they go dark when the house is lost, when the line over the
 // ridge is cut, and when there is no lake any more.
-const SERVED=new Set(['highmoor','goldfield','quarry'])
+const SERVED=['highmoor','goldfield','quarry']
 const LOOK=.5,RUNNING=2         // seconds between two looks, and turbines that it takes
 
 export class PowerHouse{
@@ -14,12 +12,7 @@ export class PowerHouse{
     Object.assign(this,{reservoir,arena,clock:0,hall:find('powerhouse'),line:find('pylon'),source:null})
     if(!this.hall)return
     this.turbines=this.hall.members.filter(m=>m.id.startsWith('turbine'))
-    const cells=[],p=vec()
-    for(let c=0;c<GRID*GRID;c++){
-      cellMiddle(c,p)
-      if(SERVED.has(landAt(p.x,p.z)?.id))cells.push(c)
-    }
-    this.source=arena.power?.feed('dam',this.hall.p.clone().setY(6),cells,this.hall)??null
+    this.source=arena.power?.feed('dam',this.hall.p.clone().setY(6),blocksOf(...SERVED),this.hall)??null
     if(this.source)this.source.name='Stillwater Dam'
   }
   // Share of the turbines that still turn.

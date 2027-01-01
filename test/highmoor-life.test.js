@@ -70,7 +70,6 @@ test('a burning chalet raises the alarm, and the bell tolls until it is over',t=
   assert.ok(town.alarm&&town.lit.has(s))
   assert.ok(count('churchBell')>4,count('churchBell')+' strokes of the bell')
   assert.ok(count('alphorn')>=1)
-  assert.equal(count('notice'),1)
   arena.timber.list.length=0
   run(9)
   assert.ok(!town.alarm&&!town.bell.rope)

@@ -293,6 +293,7 @@ export class Craters{
     this.physics.mounting?.reach(p,(maxRadius+span)*1.5)
     let target=-1,nearest=Infinity
     for(const [i,b] of this.list.entries()){
+      if(!b.depth)continue        // rock on a road, see country.js
       const d=(b.x-p.x)**2+(b.z-p.z)**2
       if(d<nearest&&d<(b.radius*.62)**2){nearest=d;target=i}
     }

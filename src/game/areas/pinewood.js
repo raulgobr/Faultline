@@ -6,6 +6,7 @@ import {burner,dustHouse,gate,hall,loadedTrailer,logCrane} from './pinewood-mill
 import {village,conifer,firewood,growth,park,patch,puddle,table} from './pinewood-town.js'
 import {logCabin} from './pinewood-cabins.js'
 import {camp,lookout} from './pinewood-camp.js'
+import {northLine} from '../north-line.js'
 import {BELT,FLOOR,HALL,LEFT,LINE,PILES,POND,RIGHT,SAW_AT} from './pinewood-plan.js'
 
 // Pinewood, a timber town in the forest: the sawmill between its yards, the log
@@ -99,6 +100,7 @@ export function pinewood(kit){
   village(kit)
   camp(kit)
   lookout(kit)
+  kit.structure(northLine())
   kit.place('PINEWOOD TIMBER',HALL.x,HALL.z,'landmark')
   kit.place(kit.area.name,(kit.area.left+kit.area.right)*28,(kit.area.top+kit.area.bottom)*28)
 }

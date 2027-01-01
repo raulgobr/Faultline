@@ -170,10 +170,10 @@ test('nothing of the quarry stands on a road around it, and no belt has its legs
 })
 
 test('the countdown is only told in the pit, and goes on when the player comes back',t=>{
-  const {quarry,player,alone}=pit(t),told=()=>{let n=0;quarry.marks(()=>n++);return n+(quarry.hud()?1:0)}
+  const {quarry,player,alone}=pit(t),told=()=>{let n=0;quarry.marks(()=>n++);return n}
   quarry.blasting.at=.01
   alone(3)
-  assert.equal(told(),2)
+  assert.equal(told(),1)
   player.eye.set(0,2,0)
   alone(1)
   const {left}=quarry.blasting
@@ -182,7 +182,7 @@ test('the countdown is only told in the pit, and goes on when the player comes b
   assert.equal(quarry.blasting.left,left)
   player.eye.set(930,3,-1480)
   alone(3)
-  assert.ok(told()===2&&quarry.blasting.left<left)
+  assert.ok(told()===1&&quarry.blasting.left<left)
 })
 
 test('the pit has room for the trucks: their way stays clear of everything that stands there',t=>{

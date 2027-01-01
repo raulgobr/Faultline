@@ -8,7 +8,7 @@ import {HUT,SHOTS,TONGUE} from './quarry-plan.js'
 // or shoots the store of explosives, has the blast at once.
 //   state  'wait' until `at`, 'warn' until the charges go, 'fire', 'clear'
 const FIRST=55,PAUSE=[170,230]       // seconds until the first one, and between two
-export const WARN=21             // seconds of siren
+const WARN=21                    // seconds of siren
 const GAP=.17,CLEAR=11           // seconds between two slabs, and until the all-clear
 const HORNS=[21,20.2,19.4,10,9.2,3.2,2.2,1.2]   // seconds before it, at which the horn sounds
 const NEAR=520                       // metres, farther away nobody would notice
@@ -16,6 +16,7 @@ const PUSH=6.5                       // m/s that the charges give the rock
 const TOUCH=5                        // metres at which another explosion sets them off
 const SPLIT=7                        // slabs of the great face that one blast takes
 const STORE=[[0,0,24],[.16,7,15],[.34,-8,16],[.55,3,13],[.8,-4,18]]   // seconds, metres aside, size
+const SLIDES=1.9                     // seconds until the hillside above the road follows
 const ZERO=quat(),PINK=0xd8643a,CORD=0xe3b13a
 
 export class Blasting{
@@ -55,7 +56,6 @@ export class Blasting{
     this.state='warn'
     this.left=WARN
     this.horn=0
-    this.arena.emit('notice',this.centre(),1,null,{text:'Quarry blast in 20 seconds',sub:'Keep clear: the marked rock comes down',tone:'warn'})
   }
   centre(){return this.charges.length?this.charges[this.charges.length>>1].p.clone():vec(TONGUE.x0,10,(TONGUE.z0+TONGUE.z1)/2)}
   // `paid` if the player has set it off.
@@ -103,12 +103,12 @@ export class Blasting{
       const reach=TOUCH+size*.25
       for(const c of this.charges)if(c.m.standing&&c.p.distanceToSquared(p)<reach*reach)return this.fire(!this.arena.unpaid)
     }
-    if(kind==='steelBreak'&&obj?.id==='store'&&obj.structure?.def?.role==='store')this.burst(p)
+    if(kind==='steelBreak'&&obj?.id==='store'&&obj.structure?.def?.role==='store')this.burst(p,obj.structure)
   }
   // The whole store: one explosion after the other, and the rock around it comes down.
-  burst(p){
+  burst(p,s){
     if(this.store)return
-    this.store={p:p.clone(),at:this.arena.time,next:0,unpaid:!!this.arena.unpaid}
+    this.store={p:p.clone(),at:this.arena.time,next:0,unpaid:!!this.arena.unpaid,s,slid:false}
     this.paid=!this.arena.unpaid
     this.arena.emit('quarryBlast',p.clone(),60,null,this)
   }
@@ -118,6 +118,9 @@ export class Blasting{
       const [,aside,size]=STORE[store.next++],a=store.next*2.4
       blame(arena,store.unpaid,()=>arena.blast(vec(store.p.x+Math.cos(a)*aside,1.6,store.p.z+Math.sin(a)*aside),size,null,null,null,null))
     }
+    if(store.slid||arena.time-store.at<SLIDES)return
+    store.slid=true
+    blame(arena,store.unpaid,()=>this.falls.slide(store.s))
   }
   // Holes with their caps and the cord from one to the next, on the row that is loaded.
   draw(scene){

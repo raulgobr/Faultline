@@ -43,18 +43,18 @@ test('a car stops at an old tree, and at speed it takes a thin one with it',asyn
 
 test('a tree that falls over a road lies there where drivers see it',async()=>{
   const w=await woodland(),{arena,forest,trees}=w,road=LANDS.find(a=>a.id==='woodRoad')
-  // North of the road and near enough to reach over it.
-  const i=w.find(k=>trees.x[k]>road.left+20&&trees.x[k]<road.right-20&&trees.z[k]<road.top&&trees.size[k]>20&&road.top-trees.z[k]<11)
+  // South of the road, as the power line runs on the other side, and tall enough to reach over it.
+  const i=w.find(k=>trees.x[k]>road.left+20&&trees.x[k]<road.right-20&&trees.z[k]>road.bottom&&trees.size[k]>20&&trees.z[k]-road.bottom<trees.size[k]*.75)
   assert.ok(i>=0)
   const see=vec(trees.x[i]+20,4,(road.top+road.bottom)*.5)
   w.run(.1,see)
-  forest.fell(i,vec(0,0,1))
+  forest.fell(i,vec(0,0,-1))
   w.run(25,see)
   const log=w.fallen(i)<0?[...arena.active].find(o=>o.wild):null
   assert.ok(log,'it is still a thing that the arena knows')
   assert.ok(log.body.isSleeping()||log.speedBefore<.3,'and lies still')
   const top=vec(0,log.s.y*.4,0).applyQuaternion(log.q).add(log.p)
-  assert.ok(top.z>road.top-2&&top.y<4,'across the road, its top at '+top.z.toFixed(0)+' behind '+road.top)
+  assert.ok(top.z<road.bottom+2&&top.y<4,'across the road, its top at '+top.z.toFixed(0)+' before '+road.bottom)
   arena.dispose()
 })
 

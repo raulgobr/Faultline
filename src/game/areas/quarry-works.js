@@ -1,8 +1,9 @@
 import {vec,quat,TAU} from '../common.js'
 import {stone} from './quarry-models.js'
 import {Falls} from './quarry-falls.js'
-import {Blasting,WARN} from './quarry-blast.js'
+import {Blasting} from './quarry-blast.js'
 import {Haul} from './quarry-haul.js'
+import {Loads} from './quarry-load.js'
 import {CYCLE,FULL,PIECES,TIPS,drawn,frames,poseAt,setFrames} from './quarry-digger.js'
 import {Crew} from './quarry-crew.js'
 import {crush} from './quarry-crush.js'
@@ -16,13 +17,13 @@ import {DIGGER,PIT,middle} from './quarry-plan.js'
 // belts, the blasts and everything that falls. The builder of the district is in
 // quarry.js. While the player is far away nothing of it moves, and a step costs a
 // few comparisons.
-//   .digger .haul .blasting .falls     its parts, each in a file of its own
+//   .digger .haul .blasting .falls .loads   its parts, each in a file of its own
 //   .running                           there is current, and nobody has sounded the siren
 //   .busy                              the player is near enough for all of it to move
 const NEAR=460,FAR=520            // metres around the pit
 const PIECE=3                     // metres of stones that one model shows on a belt
 const SPEED=1.9                   // m/s of the belts
-const TOLD=240                    // metres from the pit within which the countdown shows
+const TOLD=120                    // metres from the middle of the pit within which the countdown shows
 const FAINT=900                   // metres from the pit at which its small things are still seen
 const SIGHT=230                   // metres at which stones on a belt are still seen
 const TONES=[0x9a958b,0xa49e92,0x8e897f,0xb9ab8c]
@@ -45,6 +46,7 @@ export class Quarry{
     this.falls=new Falls(arena,by('rock'))
     this.blasting=new Blasting(arena,by('rock'),this.falls,this.middle)
     this.haul=new Haul(arena)
+    this.loads=new Loads(arena,this.player)
     this.heaps=new Heaps(arena,by('heap')[0])
     this.crew=new Crew(arena,by('rock'),by('store')[0])
     this.digger=this.excavator(by('digger')[0])
@@ -72,6 +74,7 @@ export class Quarry{
     this.heaps.step(eye)
     this.crew.step(this.busy?eye:null)
     if(this.blasting.store)this.blasting.chain()
+    this.loads.step(dt)
     if(!this.busy)return
     this.blasting.step(dt,true)
     const running=this.running
@@ -84,6 +87,7 @@ export class Quarry{
   }
   event(kind,p,size,dir,obj){
     if(kind==='blast')this.heaps.event(p,size)
+    this.loads.event(kind,size,obj)
     // Steel legs have a joint, and stairs that come off as easily are no legs.
     if(kind==='steelBreak'&&obj?.joint===0&&LEGS.test(obj.id)&&obj.structure?.area==='quarry')this.burst.push(obj)
     // Pale dust, not the black one of coal that `burst` knows by itself.
@@ -205,14 +209,8 @@ export class Quarry{
       if(id==='bucket'&&d.full&&seen)moving.place(scene.model(d.scoop),p,turn.copy(q))
     }
   }
-  // The countdown, for whoever is in the pit.
-  hud(){
-    const {state,left}=this.blasting
-    if(state!=='warn'||this.away>TOLD)return null
-    return {id:'quarry',title:'GREYROCK QUARRY',tone:left<5?'bad':'warn',text:'Blasting. Keep clear of the marked rock',bar:Math.min(1,left/WARN),timer:Math.max(0,Math.ceil(left))}
-  }
+  // The countdown, for whoever is near enough to be hit. The siren tells everybody else.
   marks(add){
-    // The siren waits while the player is far away, so nobody is told there.
     if(this.blasting.state==='warn'&&this.away<=TOLD)add(this.blasting.centre(),'Blast in '+Math.max(1,Math.ceil(this.blasting.left))+' s','warn')
   }
   dispose(){this.arena=this.player=null}

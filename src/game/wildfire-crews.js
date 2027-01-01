@@ -34,23 +34,24 @@ export class Crews{
       }
     }
   }
-  // Twice a second: which squares, and whether anybody has to be called.
-  look(seconds){
+  // Twice a second: which squares, and whether anybody has to be called. `seen`: somebody
+  // has reported the fire.
+  look(seconds,seen=true){
     const {fire,posts}=this,{front,arena}=fire,list=arena.fx?.fires
     if(!list)return
     if(!this.near&&front.count)this.survey()
-    for(let i=posts.length-1;i>=0;i--)if(!(front.slot?.[posts[i].k]>=0)&&!this.place(posts[i])){
+    for(let i=posts.length-1;i>=0;i--)if(!(front.slot?.[posts[i].k]>=0)&&!(seen&&this.place(posts[i]))){
       const at=list.indexOf(posts[i])
       if(at>=0)list.splice(at,1)
       posts.splice(i,1)
     }
-    if(posts.length<MOST&&front.count){
+    if(seen&&posts.length<MOST&&front.count){
       const f=post()
       if(this.place(f)){posts.push(f);list.push(f)}
     }
     // Somebody may have cleared the list, when a new city was built for example.
     for(const f of posts)if(!list.includes(f))list.push(f)
-    if(!posts.length||(this.calls-=seconds)>0)return
+    if(!seen||!posts.length||(this.calls-=seconds)>0)return
     this.calls=CALL
     arena.response?.event?.('fire',posts[0].p,6)
   }

@@ -2,18 +2,18 @@ import {vec} from './common.js'
 import {Air} from './wildfire-air.js'
 import {Crews} from './wildfire-crews.js'
 
-// The answer of the city: the rangers see the smoke, the crews drive as close as
-// the roads go, and the flying boat fetches water, see waterbomber.js. This file
-// also says what the player reads about it.
+// The answer of the city: the fire watch above Pinewood sees the smoke, the crews drive
+// as close as the roads go, and the flying boat fetches water, see waterbomber.js. With
+// the cabin of the watch gone nobody reports a fire in the wood, and nobody comes. This
+// file also says what the player reads about it.
 const NEWS=60               // seconds between two notices
 const GATHERS=2.6           // seconds without another village in danger until the news are told
 const LARGE=14              // squares from which on it is a forest fire
-const NEAR=620              // metres from which the card shows
 const HECTARE=160,PAY=6,MOST=60 // points, seconds between two payments, hectares that are paid
 const WANTED=5              // what a hectare adds to the report, a house is 125
-const SAVED=4000,WORK=6     // points for a village, squares put out from which on it was saved
-const OWN=12                // squares that the player has to put out or clear for the points
-const WINDS=['east','southeast','south','southwest','west','northwest','north','northeast']
+const SAVED=4000            // points for a village
+const OWN=12                // squares that the player has to put out or clear for them
+const LINE=180              // metres from the flames to a pylon from which on the card tells of it
 const ARROWS='→↘↓↙←↖↑↗'
 const at=vec()
 
@@ -30,7 +30,6 @@ export class Watch{
     this.known=false          // that there is a forest fire
     this.fresh=false          // and that the news have not told of it yet
     this.threatened=new Set() // villages that they have not named yet
-    this.saved=[]
     this.payAt=PAY
     this.paid=0
     this.owed=0
@@ -40,16 +39,22 @@ export class Watch{
   }
   // Once somebody has seen the smoke.
   look(seconds){
-    const {front,plumes}=this.fire
+    const {front,plumes,arena}=this.fire
     if(!this.known&&front.count>=LARGE&&plumes.list[0]){
       this.known=true
-      this.fresh=this.due()
+      this.fresh=arena.time-this.newsAt>NEWS
+      if(this.fresh)this.newsAt=arena.time
     }else if(this.known&&!front.count)this.known=this.fresh=false
     if(this.fresh||this.threatened.size)this.warn()
-    if(this.saved.length)this.praise()
     if((this.payAt-=seconds)<=0){this.payAt=PAY;this.pay()}
-    this.air.look(seconds,this.known)
-    this.crews.look(seconds)
+    const seen=!this.blind
+    this.air.look(seconds,this.known&&seen)
+    this.crews.look(seconds,seen)
+  }
+  // Whether somebody has taken out the watch. A country without one is looked after.
+  get blind(){
+    this.cabin??=this.fire.arena.structures?.list?.find(s=>s.def.role==='firewatch')?.ids.get('cabin')
+    return !!this.cabin&&!this.cabin.standing
   }
   get busy(){return this.air.busy||this.crews.posts.length>0}
   step(dt){
@@ -69,19 +74,12 @@ export class Watch{
     arena.award(p,Math.round(HECTARE*n),'fire')
     arena.response?.report?.(WANTED*n)
   }
+  // Where the wind blows, as an arrow.
   wind(){
-    const {x,z}=this.fire.arena.weather?.wind??{x:1,z:0},n=(Math.round(Math.atan2(z,x)/(Math.PI/4))+8)%8
-    return {name:WINDS[n],arrow:ARROWS[n]}
+    const {x,z}=this.fire.arena.weather?.wind??{x:1,z:0}
+    return ARROWS[(Math.round(Math.atan2(z,x)/(Math.PI/4))+8)%8]
   }
   tell(p,text,sub,tone){this.fire.arena.emit('notice',p,1,null,{text,sub,tone})}
-  // Whether it is time for news about the woods again. The siren of Pinewood asks as well,
-  // since it sounds for the same flames.
-  due(){
-    const {time}=this.fire.arena
-    if(time-this.newsAt<=NEWS)return false
-    this.newsAt=time
-    return true
-  }
   alarm(v){
     this.newsAt=this.fire.arena.time
     this.threatened.add(v)
@@ -96,32 +94,21 @@ export class Watch{
     this.threatened.clear()
     if(n>2)this.tell(middle(list[0]),`Fire heads for ${n} places`,sentence(namesOf(list)),'warn')
     else if(n)this.tell(middle(list[0]),'Fire heads for '+namesOf(list),'Houses burn next if nobody puts it out','warn')
-    else if(fresh&&plumes.list[0])this.tell(plumes.list[0].p.clone(),'Forest fire','The wind drives it '+this.wind().name,'warn')
+    else if(fresh&&plumes.list[0]&&!this.blind)this.tell(plumes.list[0].p.clone(),'Forest fire reported','Fire engines and a flying boat leave for it','warn')
   }
   // Paid once for each village, and never to whoever has burnt the woods himself.
-  clear(v,helped,own){
-    const {arena}=this.fire
-    if(v.lost>2||helped+own<WORK)return
-    if(own>=OWN&&!v.thanked&&!this.paid){v.thanked=true;arena.award(middle(v),SAVED,'rescue')}
-    this.saved.push(v)
+  clear(v,own){
+    if(v.lost>2||own<OWN||v.thanked||this.paid)return
+    v.thanked=true
+    this.fire.arena.award(middle(v),SAVED,'rescue')
   }
-  // With the last flame all of them are out of danger in the same moment.
-  praise(){
-    const list=this.saved.splice(0),burnt=list.reduce((sum,v)=>sum+v.lost,0)
-    this.tell(middle(list[0]),sentence(namesOf(list))+(list.length>1?' are saved':' is saved'),
-      burnt?`Only ${burnt} ${burnt>1?'houses':'house'} burned`:'Not one house burned','good')
-  }
+  // What the fire is about to do: to a village, or to the power line in the wood.
   card(){
-    const {fire}=this,{player,town,plumes,front}=fire,v=town.threat
-    if(!front.count||!player?.eye)return null
-    const b=plumes.nearest(player.eye)
-    if(!b)return null
-    const d=Math.hypot(b.p.x-player.eye.x,b.p.z-player.eye.z)-b.wide
-    if(!v&&d>NEAR)return null
-    const wind=this.wind(),ha=fire.hectares
-    return {id:'wildfire',title:v?v.name+' in danger':'Forest fire',
-      text:(ha<10?ha.toFixed(1):Math.round(ha))+' ha burnt · wind '+wind.arrow+' '+wind.name+(v?' · '+Math.round(v.away)+' m to go':''),
-      bar:v?1-Math.min(1,v.away/140):Math.min(1,front.count/300),tone:v?'bad':'warn'}
+    const {fire}=this,{town,front}=fire,v=town.threat,away=fire.country?.line?.away??Infinity
+    if(!front.count||!fire.player?.eye||!v&&away>LINE)return null
+    const wind='wind '+this.wind()
+    if(v&&v.away<away)return {id:'wildfire',title:v.name+' in danger',text:Math.round(v.away)+' m to the houses · '+wind,bar:1-Math.min(1,v.away/140),tone:'bad'}
+    return {id:'wildfire',title:'Forest fire',text:Math.round(away)+' m to the power line · '+wind,bar:1-Math.min(1,away/LINE),tone:'warn'}
   }
   marks(add){
     const {fire}=this

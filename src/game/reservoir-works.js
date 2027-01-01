@@ -1,8 +1,8 @@
 import {ID,TAU,MAT as M,link,part,placed,rot,vec} from './common.js'
 import {inscriptions} from './labels.js'
-import {beam,join,ladder,railing} from './steelwork-parts.js'
-import {model,PYLON} from './areas/power-shapes.js'
-import {fireWall,galvanised,insulator,transformer} from './areas/power-yard.js'
+import {join,ladder,railing} from './steelwork-parts.js'
+import {pylonLine} from './pylon-line.js'
+import {fireWall,transformer} from './areas/power-yard.js'
 import {groundAt} from './world.js'
 import {AXIS,CREST,LEVEL,RADIUS,STEP,innerRadius,round} from './reservoir-plan.js'
 import {shaped} from './reservoir-models.js'
@@ -118,46 +118,10 @@ function intake(){
 }
 
 // --- the line to the farms -----------------------------------------------------------
-const SIZE=.58
 export const LINE=[[541,-1262],[551,-1212],[575,-1168],[604,-1141]]
-const YAWS=LINE.map(([x,z],i)=>{
-  const [ax,az]=LINE[Math.max(0,i-1)],[bx,bz]=LINE[Math.min(LINE.length-1,i+1)]
-  return Math.atan2(bx-ax,bz-az)
-})
-const arms=PYLON.arms.flatMap(([y,long])=>[-1,1].map(s=>vec(s*long,y-PYLON.string,0)))
-const tips=i=>[...arms,vec(0,PYLON.peak,0)].map(p=>p.clone().multiplyScalar(SIZE).applyQuaternion(rot(0,YAWS[i])).add(vec(LINE[i][0],groundAt(...LINE[i]),LINE[i][1])))
-function wires(from,to,thick=.06){
-  const parts=[]
-  from.forEach((a,k)=>{
-    const b=to[k],n=7,sag=a.distanceTo(b)**2/1400
-    const at=t=>a.clone().lerp(b,t).setY(a.y+(b.y-a.y)*t-4*sag*t*(1-t))
-    for(let i=0;i<n;i++)parts.push(link(at(i/n),at((i+1)/n),thick,0x33393c,M.METAL,'rod'))
-  })
-  return parts
-}
-function line(){
-  const [ox,oz]=LINE[0],members=[],origin=vec(ox,0,oz),shift=vec(-ox,0,-oz)
-  LINE.forEach(([x,z],i)=>{
-    const p=vec(x-ox,groundAt(x,z)-.3,z-oz),q=rot(0,YAWS[i]),set=parts=>placed(parts.map(a=>({...a,p:a.p.clone().multiplyScalar(SIZE),s:a.s.clone().multiplyScalar(SIZE)})),p,q)
-    const foot=PYLON.foot,blocks=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>part(a*foot,.2,b*foot,1.6,1.4,1.6,0xa9a498,M.CONCRETE)),strings=[]
-    for(const [y,long] of PYLON.arms)for(const s of [-1,1])strings.push(insulator(s*long,y+.1-PYLON.string,0,PYLON.string,0x9fb0ab,ID,1.6))
-    const box=(y0,y1,w)=>({p:p.clone().setY(p.y+(y0+y1)/2*SIZE),s:vec(w,(y1-y0)*SIZE,w),q})
-    members.push({id:'foot'+i,parts:set([model('pylonFoot',galvanised),...blocks]),hulls:[box(0,16,3)],mass:4,hp:40},
-      {id:'waist'+i,parts:set([model('pylonWaist',galvanised)]),hulls:[box(16,30,1.7)],mass:2.4,hp:32,on:['foot'+i]},
-      {id:'head'+i,parts:set([model('pylonHead',galvanised),...strings]),hulls:[box(30,45,1.2),{p:p.clone().setY(p.y+36*SIZE),s:vec(8,1,.6),q}],mass:2.4,hp:30,on:['waist'+i]})
-    if(!i)return
-    const from=tips(i-1),to=tips(i)
-    members.push(span('span'+i,wires(from,to),from[2],to[2],['head'+(i-1),'head'+i],origin,shift))
-  })
-  // From the transformers up to the first pylon.
-  const top=tips(0),low=[526.5,532,537.5].flatMap(x=>[vec(x-.8,YARD.y+4,-1294.2),vec(x+.8,YARD.y+4,-1294.2)])
-  members.push(span('drop',wires(top.slice(0,6),low,.05),top[2],low[2],['head0'],origin,shift))
-  return {name:'Stillwater line',category:'mast',role:'pylon',area:'reservoir',x:ox,y:0,z:oz,yaw:0,members}
-}
-function span(id,parts,a,b,on,origin,shift){
-  const box=beam(a.clone().sub(origin),b.clone().sub(origin),.2).hulls
-  return {id,parts:placed(parts,shift),hulls:box,mass:.5,hp:14,on,needs:on.length,joint:0,brittle:false}
-}
+// From the transformers up to the first pylon.
+const LOW=[526.5,532,537.5].flatMap(x=>[vec(x-.8,YARD.y+4,-1294.2),vec(x+.8,YARD.y+4,-1294.2)])
+const line=()=>pylonLine({name:'Stillwater line',role:'pylon',area:'reservoir',at:LINE,low:LOW})
 
 // --- all of it ------------------------------------------------------------------------
 // Oil transformers in the size of a small station.

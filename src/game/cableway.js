@@ -11,6 +11,7 @@ import {Glider} from './cableway-glider.js'
 import {Summit} from './cableway-dome.js'
 import {SUMMIT} from './cableway-summit.js'
 import {Avalanche} from './cableway-avalanche.js'
+import {Rescue} from './cableway-rescue.js'
 import {DUCKS,Guests,alight,arrive,ridersInView} from './cableway-riders.js'
 import {SPEED} from './reactor.js'
 import {lighting} from './looks.js'
@@ -28,11 +29,15 @@ import {lighting} from './looks.js'
 //   cabins   [west,east], see cableway-cabin.js      ropes   see cableway-ropes.js
 //   halt     why nothing runs as it should: null,'storm','power','fire','alarm' or 'broken'
 //   ride     the player in a cabin, see cableway-ride.js
+//   bound    helicopters that fly to people who hang here, see cableway-rescue.js
 const STORM=.32,CALM=.18                  // of arena.weather.storm
 const PATIENCE=13,PAUSE=8                 // seconds until the emergency drive takes over
+const DARK=170                            // the same without power, if the player is not in a cabin
 const WATCH=15                            // steps between two looks at the towers
 const HOT=.32,BURNS=75                    // heat of a wood under a rope, seconds that it bears it
 const BOLT=9.65
+// The current comes from the village: the station stands on a block just outside of it.
+const MAINS={x:STATIONS[0].x,z:STATIONS[0].z+30}
 
 class Line{
   constructor(arena,player){
@@ -55,9 +60,11 @@ class Line{
     this.summit=new Summit(this)
     this.guests=new Guests(this)
     this.snow=new Avalanche(this)
+    this.rescue=new Rescue(this)
     this.night=false
   }
 
+  get bound(){return this.rescue.bound}
   // ---- the service
   // Whether a cabin in a station closes its doors now.
   mayLeave(cabin){
@@ -84,7 +91,7 @@ class Line{
     }
     const waited=this.arena.time-this.since
     if(this.halt==='storm')return 5
-    if(this.halt==='power')return waited<PATIENCE?0:CRAWL
+    if(this.halt==='power')return waited<(this.ride.cabin||this.ride.roof?PATIENCE:DARK)?0:CRAWL
     if(this.halt==='broken')return waited<PAUSE?0:CRAWL
     // Away from a fire as fast as it can.
     return Infinity
@@ -104,7 +111,7 @@ class Line{
   reasonNow(){
     const {arena}=this
     if(this.halt==='broken')return 'broken'
-    if(arena.power&&!arena.power.lit(STATIONS[0].x,STATIONS[0].z))return 'power'
+    if(arena.power&&!arena.power.lit(MAINS.x,MAINS.z))return 'power'
     if(arena.disasters?.active||arena.reactor&&['critical','blast'].includes(arena.reactor.state))return 'alarm'
     const storm=arena.weather?.storm??0
     if(storm>(this.halt==='storm'?CALM:STORM))return 'storm'
@@ -137,6 +144,7 @@ class Line{
     this.ride.step(dt)
     this.summit.step(dt)
     this.snow.step(dt)
+    this.rescue.step(dt)
     if(eye&&eye.y>SUMMIT.y-3)this.glider.watch()
   }
   // Several times a second: what holds the ropes, and whether anything runs at all.
@@ -147,6 +155,7 @@ class Line{
     this.snow.watch()
     this.stop(this.reasonNow())
     this.summit.watch(eye,this.night)
+    this.rescue.watch(eye)
     // Whoever waits on a platform calls the cabin that stands there.
     if(eye)for(const c of this.cabins)if(c.station&&c.p.distanceToSquared(eye)<150)this.call(c)
   }
@@ -292,11 +301,12 @@ class Line{
     if(cabin?.state==='stuck')return card('The brake on the rope holds. Jump with Space','warn')
     if(why)return card(this.halt==='power'&&this.arena.time-this.since>PATIENCE?'No power. Emergency drive':why,'warn')
     if(!cabin)return card(this.cabins.some(c=>c.station&&Math.hypot(c.p.x-eye.x,c.p.z-eye.z)<16)?'Step in. The doors close when you are inside':'The next cabin is on its way')
-    return card(cabin.state==='dock'?STATIONS[cabin.at].name:'Next stop: '+STATIONS[cabin.goal].name)
+    return null
   }
   marks(add){for(const c of this.cabins)if(c.state==='fall')add(c.wreck.p,'CABIN','warn')}
   dispose(){
     this.ropes.dispose()
+    this.rescue.dispose()
     for(const c of this.cabins)if(c.body&&c.hanging)this.arena.physics.remove(c)
     this.arena=this.player=null
   }

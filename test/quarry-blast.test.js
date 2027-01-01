@@ -87,7 +87,9 @@ test('the store of explosives goes up in one blast after the other',t=>{
   step(1.4)
   const big=heard.filter(a=>a.kind==='blast'&&a.size>=13)
   assert.ok(big.length>=5,`${big.length} large explosions`)
-  assert.ok(big.every(a=>Math.hypot(a.p.x-HUT.x,a.p.z-HUT.z)<20))
+  // The loaded truck beside it goes up as well.
+  const truck=heard.find(a=>a.kind==='loadBlast')
+  assert.ok(big.every(a=>Math.hypot(a.p.x-HUT.x,a.p.z-HUT.z)<20||a.p.distanceTo(truck.p)<1))
   assert.ok(heard.some(a=>a.kind==='quarryBlast'&&a.size===60))
   assert.ok(Math.max(...big.map(a=>a.size))>=24)
 })

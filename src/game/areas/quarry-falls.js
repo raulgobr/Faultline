@@ -1,8 +1,9 @@
 import {vec,quat,clamp,UP} from '../common.js'
 import {blame} from '../score.js'
+import {groundAt} from '../world.js'
 import {QUARRY,stone} from './quarry-models.js'
 import {FRESH,RUBBLE,faceName,muck} from './quarry-rock.js'
-import {PITCH} from './quarry-plan.js'
+import {PITCH,SLIDE} from './quarry-plan.js'
 
 // What becomes of a slab of the face that has lost its hold: six boulders of up to a
 // hundred tonnes tumble down, dust rolls out, and at the foot a heap grows that stays.
@@ -15,9 +16,13 @@ const DROP=.8,GROW=1.5           // seconds until the heap begins to grow, and u
 const NEXT=PITCH*.9              // metres within which a second fall raises the same heap
 const SMALL=.55,STEP=.17,LARGE=1.05   // size of a heap, of what another slab adds, and its limit
 const DEPTH=4.1                  // metres that a heap of size 1 lies below the ground at first
+const OUT=[1.2,3.4],REACH=OUT[0]+OUT[1]*LARGE   // metres from the face to its middle, by its size
+const SHUT=[40,90],WHOLE=11      // metres and seconds that drivers stay away from the dust, half of the road
 // Most of what shows on a boulder broke a moment ago and is paler than the old face.
 const BOULDERS=[0xb3ada0,0xa39f95,0x9a958a]
-const Z=vec(0,0,1),out=vec(),at=vec()
+const ROLLING=9                  // boulders on the hillside above the road
+const BANK=[[-8,1.5],[-.5,-2],[7,1],[13.5,-2.5]] // metres from its middle: a heap from kerb to kerb
+const Z=vec(0,0,1),WEST=vec(-1),out=vec(),at=vec()
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 
 export class Falls{
@@ -70,19 +75,36 @@ export class Falls{
       parts:[stone(name,BOULDERS[Math.floor(arena.random()*3)],{k:[s.x*1.1/w,s.y*1.12/h,s.z*1.1/d]})],
       originTower:m.structure,breakUntil:arena.time+.5},speed,false)
   }
+  // The hillside beside Quarry Road, loose since the store went up: it comes down over the
+  // road and stays there. No car gets to the quarry after that.
+  slide(store){
+    const {arena}=this,{x,z,from}=SLIDE,p=vec(x,0,z)
+    for(let i=0;i<ROLLING;i++){
+      at.set(from+arena.range(-5,5),0,z+arena.range(-10,10))
+      at.y=groundAt(at.x,at.z)+arena.range(2,4)
+      out.set(arena.range(-13,-7),arena.range(0,3),arena.range(-2,2))
+      this.boulder(at.clone(),quat(),vec(arena.range(1.8,3.4),arena.range(1.6,2.8),arena.range(1.8,3.2)),out,{structure:store})
+    }
+    arena.emit('quarryFall',vec(from-12,3,z),9,WEST.clone(),null)
+    for(const [u,v] of BANK)this.pile(vec(x+u+REACH,0,z+v),WEST,LARGE)
+    arena.alarm?.shut(p,SHUT[0],SHUT[1])
+    arena.country?.block('quarry',p,WHOLE)
+    arena.emit('notice',p,1,null,{text:'Rock on the quarry road',sub:'No car gets up to the quarry any more',tone:'good'})
+  }
   // The heap comes up out of the ground while the dust hides it, and is solid then.
-  pile(foot,n){
+  // One of this size at once, or a little more with every slab.
+  pile(foot,n,size=0){
     const {arena}=this,old=this.heaps.find(h=>Math.abs(h.y-foot.y)<2&&near(h.foot,foot)<NEXT)
     const h=old??{foot:foot.clone(),y:foot.y,n:n.clone(),turn:Math.atan2(n.x,n.z)+(arena.random()-.5)*.3,k:SMALL-STEP,name:arena.random()<.5?'qrMuck':'qrMuckB',s:null}
     if(h.k>=LARGE)return
-    h.k+=STEP
+    h.k=size||h.k+STEP
     h.grows=arena.time+DROP
     h.model=[...muck(vec(),h.turn,{name:h.name,k:h.k}).parts]
     h.p??=vec()
     if(!old)this.heaps.push(h)
   }
   place(h,sunk){
-    return h.p.copy(h.foot).addScaledVector(h.n,1.2+3.4*h.k).setY(h.y+(h.y<1?.2:0)-sunk*DEPTH*h.k)
+    return h.p.copy(h.foot).addScaledVector(h.n,OUT[0]+OUT[1]*h.k).setY(h.y+(h.y<1?.2:0)-sunk*DEPTH*h.k)
   }
   grow(h){
     const {arena}=this,k=(arena.time-h.grows)/GROW

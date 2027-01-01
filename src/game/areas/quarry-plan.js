@@ -57,6 +57,10 @@ export const STOCK={x:970,z:-1541,rows:4,count:5,apart:6,pitch:3.5,high:1.42}
 export const PILES=[...HEAPS,...Array.from({length:BAYS.count},(_,i)=>({x:BAYS.x+(i+.5)*BAYS.wide,z:BAYS.z+5.3,r:4.3,look:4+i}))]
 export const POND={x:978,z:-1428,w:38,d:28}
 export const HUT={x:985,z:-1470}
+// Two haul trucks with explosives for the next blasts: beside the store and at the gate.
+export const LOADED=[{x:951,z:-1450,yaw:0},{x:868,z:-1418,yaw:Math.PI}]
+// Where the hillside comes down on Quarry Road when the store goes up, and from where.
+export const SLIDE={x:840,z:-1346,from:871}
 export const SHELTER={x:954,z:-1520,yaw:.35},CRATE={x:979.8,y:.25,z:-1467.6}
 // The cement works, from the preheater in the north to the silos by the gate.
 export const CEMENT={
