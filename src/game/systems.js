@@ -46,6 +46,12 @@ import {createPinewood} from './areas/pinewood-life.js'
 import {createTimberFire} from './timber-fire.js'
 import {createMeridian} from './areas/meridian-life.js'
 import {createRockfall} from './footing-rocks.js'
+import {createDistricts} from './districts.js'
+import {createRepairs} from './repairs.js'
+import {createGifts} from './gifts.js'
+import {createDeeds} from './deeds.js'
+import {createEnding} from './ending.js'
+import {createGoal} from './goal.js'
 
 // Everything that goes on in the city beside its forces and its crowd. A
 // system is one object with a `name`, under which the arena knows it
@@ -64,7 +70,7 @@ const makers=[createRules,createUpgrades,createHaul,createCloak,createFirstTarge
   createReservoir,createForest,createWildfire,createWildlife,createLivestock,createBirds,createSealife,createReactor,
   createAirfield,createAirTraffic,createRamp,createCableway,createHalls,createBaggage,createCover,createQuarry,
   createTimberFire,createPinewood,createMeridian,
-  createRockfall]
+  createRockfall,createDistricts,createRepairs,createGifts,createDeeds,createEnding,createGoal]
 
 export function createSystems(arena,player){
   const list=arena.systems=[]

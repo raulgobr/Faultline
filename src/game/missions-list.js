@@ -4,6 +4,9 @@ import {GONE,MISSING,absent,all,around,boat,bridges,building,crowded,ferrisWheel
 import {blackout,board,chain,charges,craftOf,destroy,happens,harmless,hunt,kills,last,reach,spare,stars,unbroken} from './missions-goals.js'
 import {convoy} from './missions-convoy.js'
 import {pass,rings} from './missions-gates.js'
+import {AIRPORT} from './operations-airport.js'
+import {COUNTRY} from './operations-country.js'
+import {QUARTER} from './operations-quarter.js'
 
 // All missions. A mission is data and three short functions:
 //   id, title, text   what the player reads, one or two plain sentences
@@ -183,6 +186,7 @@ export const MISSIONS=[
     goals:(_,a)=>[stars(a.response,5,20,'Stars')],
     // Five stars take at least 115 seconds from the first report, see LASTS in
     // response.js, unless the reactor blows up.
-    time:360,medals:{silver:190,gold:165},reward:2500}
+    time:360,medals:{silver:190,gold:165},reward:2500},
+  ...AIRPORT,...COUNTRY,...QUARTER
 ]
 export const missionOf=id=>MISSIONS.find(m=>m.id===id)
