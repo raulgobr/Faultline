@@ -20,5 +20,6 @@ audit/media/
 audit/preview.mp4
 audit/realism-*/frames/
 graphics-lab/
+tools/e2e/out/
 tools/gpu/out/
 tools/hud/out/

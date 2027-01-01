@@ -15,9 +15,10 @@ Phases: idle collapse after meteor street
 
 Frame times only mean something on a quiet machine. To judge a new build, record
 the old one and the new one right after each other, then compare them:
-  node tools/e2e/play.mjs archive/v0.7.5/Faultline.html --save=tools/e2e/baseline-0.7.5.json
-  node tools/e2e/play.mjs Faultline.html --save=new.json
-  node tools/e2e/compare.mjs tools/e2e/baseline-0.7.5.json new.json`
+  out=$(mktemp -d) || exit 1
+  node tools/e2e/play.mjs archive/v0.15.1/Faultline.html --browser=firefox --out="$out/old"
+  node tools/e2e/play.mjs Faultline.html --browser=firefox --out="$out/new"
+  node tools/e2e/compare.mjs "$out/old/result.json" "$out/new/result.json"`
 const choices={browser:['firefox','chrome','both'],look:['day','gold','rain','night','storm']}
 const numbers={seconds:[20,600],w:[640,4096],h:[360,2400]}
 

@@ -1,0 +1,22 @@
+# Default ripgrep searches only. Pass a file directly or use rg --no-ignore-dot.
+/Faultline.html
+/Faultline-City.html
+/archive/
+
+# Compiled reports and measurements. Keep guides, templates and probes searchable.
+/reports/Faultline*.html
+/reports/Faultline-*.json
+/audit/realism-*/index.json
+/audit/realism-*/evidence/*.json
+/audit/results-*/*.json
+
+# Baked game data. The generators live in tools/.
+/src/game/terrain-data.js
+/src/game/terrain-far-data.js
+/src/game/terrain-trails.js
+/src/assets/people.json
+/src/assets/people.bin
+/src/assets/people-*.webp
+/src/assets/models/*.bin
+/public/art/**/*.webp
+/public/fonts/*.ttf

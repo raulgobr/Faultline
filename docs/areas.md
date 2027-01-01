@@ -1,0 +1,70 @@
+# Find the code and a test
+
+Paths start at the project root. Find a symptom with `rg -i 'radar' docs/areas.md`. Pick the matching test. The [source guide](source.md#source-guide) lists related modules.
+
+## From the menu to a new run
+
+| Problem | Start here | Example tests |
+| --- | --- | --- |
+| Loading stalls or restart reuses the city | `src/startup.js`, `src/game/next-run.js` | `test/startup.test.js`, `test/next-run.test.js` |
+| Menu version or HUD | `index.html`, `src/main.js`, `src/ui.js` | `test/hud-page.test.js` |
+| Key bindings and screenshot shortcuts | `src/game/input.js`, `src/capture.js`, `src/help.js` | `test/interface-060.test.js` |
+| First target or mission completion | `src/game/first-target.js`, `src/game/missions-goals.js` | `test/first-target.test.js`, `test/missions-goals.test.js` |
+| M map destinations and landing | `src/map-places.js`, `src/game/navigation.js` | `test/map-travel.test.js` |
+| Take a parked vehicle or lift off | `src/game/garage.js`, `src/game/hangar.js`, `src/game/pilot-air.js` | `test/garage-shores.test.js`, `test/fly-liftoff.test.js` |
+| Points earned and haul at risk | `src/game/pay.js`, `src/game/score.js`, `src/game/haul.js` | `test/pay.test.js`, `test/haul.test.js` |
+| Settings or upgrades lost on reload | `src/game/settings.js`, `src/game/career.js` | `test/settings.test.js`, `test/upgrades-career.test.js` |
+
+## Pursuit and Lifelines
+
+| Problem | Start here | Example tests |
+| --- | --- | --- |
+| X missile priority or held target lock | `src/game/targets.js` (`focus`), `src/game/threat.js` | `test/target-lock.test.js` |
+| Screen shake or crosshair moves | `src/game/player.js` (`view`) | `test/response-priority.test.js` |
+| Player armor or distant accuracy | `src/game/response-fire.js`, `src/game/response.js` | `test/difficulty.test.js`, `test/air-strike.test.js` |
+| Star timing and difficulty caps | `src/game/response.js`, `src/game/difficulty.js` | `test/star-pace.test.js`, `test/difficulty.test.js` |
+| V, R or map travel costs a charge | `src/main.js` (`exposed`, `vanish`), `src/game/cloak.js` | `test/cloak.test.js`, `test/vanish.test.js` |
+| Sight lost in a blackout or smoke | `src/game/visibility.js`, `src/game/response.js` | `test/links-visibility.test.js`, `test/pursuit.test.js` |
+| [Supply losses](player.md#what-the-hunt-lives-on) and wave sizes | `src/game/lifelines.js` (`HEARTS`, `left`) → `src/game/response.js` | `test/lifelines.test.js` |
+| Fort Calder radar and air support | `src/game/areas/fort-steel.js`, `src/game/command.js` | `test/area-fort.test.js`, `test/links-command.test.js` |
+| Cinder Point fuel and Dynamo Flats power | `src/game/areas/refinery.js`, `src/game/areas/power.js`, `src/game/power.js` | `test/links-fuel.test.js`, `test/links-city.test.js` |
+| News and reasons under the stars | `src/hud-news.js`, `src/game/star-reasons.js`, `src/game/lifelines.js` (`cause`) | `test/hud-news.test.js`, `test/star-reasons.test.js` |
+| Map rings for the three hearts | `src/map-hearts.js`, `src/map-marks.js` | `test/map-hearts.test.js` |
+
+## City and simulation
+
+| Problem | Start here | Example tests |
+| --- | --- | --- |
+| Frame timing or system update order | `src/game/clock.js`, `src/game/arena.js`, `src/game/systems.js` | `test/clock.test.js`, `test/arena.test.js` |
+| Ironside Docks west wall or district limits | `src/game/world.js` (`ROOMS`, `AREAS`), `src/game/areas/index.js` | `test/map-world.test.js`, `test/area-docks.test.js` |
+| Weapons, structural cuts and blasts | `src/game/arena-tools.js`, `src/game/arena-blast.js` | `test/demolition-score.test.js` |
+| Shots miss columns or rooftop equipment | `src/game/column-impact.js`, `src/game/meteor-roof.js` | `test/column-impact.test.js`, `test/meteor-roof.test.js` |
+| Falling floors and debris in craters | `src/game/physics.js`, `src/game/collapse.js`, `src/game/craters.js` | `test/collapse.test.js`, `test/excavated-debris.test.js` |
+| Traffic after road or bridge damage | `src/game/traffic.js`, `src/game/bridge-collapse.js` | `test/crater-routing.test.js`, `test/links-bridges.test.js` |
+| Evacuation and emergency response | `src/game/crowd-exodus.js`, `src/game/dispatch.js` | `test/crowd-exodus.test.js`, `test/dispatch.test.js` |
+| Breakwater International flights and stands | `src/game/airfield-plan.js`, `src/game/airtraffic.js`, `src/game/ramp.js` | `test/airtraffic.test.js`, `test/ramp-stands.test.js` |
+| Forest fire or fleeing animals | `src/game/wildfire.js`, `src/game/wildlife-herd.js` | `test/wildfire-world.test.js`, `test/animals-herd.test.js` |
+| Slopes and cable cars | `src/game/terrain.js`, `src/game/footing-walk.js`, `src/game/cableway.js` | `test/footing-walk.test.js`, `test/cableway-break.test.js` |
+| Reactor blast or dam breach | `src/game/reactor-front.js`, `src/game/reservoir-breach.js` | `test/meltdown-blast.test.js`, `test/reservoir-wave.test.js` |
+
+## Rendering and generated files
+
+| Problem | Start here | Example tests |
+| --- | --- | --- |
+| WebGL [frame](../src/render/README.md#frame) or CPU fallback | `src/graphics.js`, `src/render/renderer.js`, `src/game/software.js` | `test/render-renderer.test.js`, `test/software-collapse.test.js` |
+| FPS, detail and draw distance | `src/game/performance.js`, `src/game/render-scene.js` | `test/performance.test.js` |
+| Day, night and [light changes](../src/render/README.md#changes-of-light) | `src/game/daytime.js`, `src/game/looks.js` | `test/daytime.test.js`, `test/light-change.test.js` |
+| Close-up models or people | `src/game/close-ups.js`, `src/render/people-file.js` | `test/models-file.test.js`, `test/people-file.test.js` |
+
+Edit the generators in `tools/models/`, `tools/people/` or `tools/terrain/`. For changed assets, follow the [model](../src/render/README.md#baked-models) or [terrain](../src/render/README.md#the-open-country) instructions to regenerate binary assets or height data before building `Faultline.html`. Keep the existing `cabin` and `docks` binaries until their generators are fixed.
+
+## Files that change together
+
+These relationships are easy to miss in a search for imports. Paths here start in `src/`.
+
+- **Run cleanup**. Creation and disposal follow `game/systems.js`’s `makers` order. Keep upgrades before haul so the last payment settles. Check `upgrades.test.js` and `haul.test.js`.
+- **Supply sites**. `startup.js` creates the response before the city systems. `game/lifelines.js` discovers sites on a later step. Each new `HEARTS` ID needs an icon in `map-marks.js`’s `organs`. Keep `AERIALS` and `game/command.js`’s `POSTS` aligned with structure names and part IDs in `game/areas/fort-steel.js`.
+- **Blackouts**. Use `Power.cut` and `restore` in `game/power.js` so overlapping faults and the revision stay correct. `map-layers.js` and `render/power-bits.js` cache by revision and share the grid dimensions.
+- **Weapon order**. Moving a slot in `game/common.js`’s `TOOLS` affects `arena-tools.js`, `device.js`, `autocannon.js`, `shotgun.js`, `charges.js`, `missions-list.js` and `upgrades.js` in `game/`. Check `missions-list.test.js` and `upgrades-weapons.test.js`.
+- **Model packing**. Register new sets in `render/art.js`. The loader and `../scripts/standalone.mjs` share this list. Missing binaries can be skipped. The [renderer guide](../src/render/README.md#baked-models) documents the optional `airfield` set, which warns in Firefox and uses plain shapes. Run `models-file.test.js`.
+- **Source-based tests**. Before moving or reformatting `main.js` functions, check `vanish.test.js` and `soak-guide.test.js`. They extract function text including indentation.

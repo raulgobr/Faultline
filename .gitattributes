@@ -1,2 +1,6 @@
 # Preserve the exact bytes of the offline build and omit its embedded data from diffs.
 /Faultline.html -text -diff linguist-generated=true
+
+# tools/terrain/bake.mjs writes two packed strings per file. Use git diff --text to inspect them.
+/src/game/terrain-data.js -diff
+/src/game/terrain-far-data.js -diff

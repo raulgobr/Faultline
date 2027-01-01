@@ -1,24 +1,11 @@
 // Drives the Firefox build that Playwright already installed on this computer.
 // It starts with an empty temporary profile, so the player's own Firefox, its
 // settings and its saved records are never opened.
-import {createRequire} from 'node:module'
-import {existsSync} from 'node:fs'
-import {homedir} from 'node:os'
 import {join} from 'node:path'
+import {playwright} from '../shell/browser.mjs'
+export {MissingBrowser} from '../shell/browser.mjs'
 import {guard} from './guard.mjs'
 import {pause} from './wait.mjs'
-
-const folder=process.env.PLAYWRIGHT_CORE||join(homedir(),'.npm/_npx/31e32ef8478fbf80/node_modules/playwright-core')
-export class MissingBrowser extends Error{}
-
-function loadPlaywright(){
-  if(!existsSync(join(folder,'package.json')))
-    throw new MissingBrowser('playwright-core is missing at '+folder+'. Set PLAYWRIGHT_CORE to its folder to test in Firefox.')
-  const {firefox}=createRequire(import.meta.url)(folder)
-  if(!existsSync(firefox.executablePath()))
-    throw new MissingBrowser('The Firefox build for Playwright is missing at '+firefox.executablePath())
-  return firefox
-}
 
 // Playwright makes the empty profile itself. Have it do so where guard.mjs looks.
 async function inFolder(folder,launch){
@@ -31,7 +18,7 @@ async function inFolder(folder,launch){
 }
 
 export async function openFirefox({width,height,probe,downloads}){
-  const issues=[],saved=[],heaps=[],firefox=loadPlaywright(),shelter=guard()
+  const issues=[],saved=[],heaps=[],{firefox}=playwright('firefox'),shelter=guard()
   let tail=''
   // A server exposes the process, whose collector log holds the heap size.
   // Firefox has no page interface for that number.
