@@ -8,7 +8,8 @@ import {parseOptions} from './options.mjs'
 import {Pilot,heading} from './pilot.mjs'
 import {limitVerdicts,percentile,phaseStats,pictureProblems,verdicts} from './report.mjs'
 import {changes,unfair} from './compare.mjs'
-import {gain} from './session.mjs'
+import {SHARES} from './session.mjs'
+import {Hands} from './tour-hands.mjs'
 import {pause} from './wait.mjs'
 import {restore} from '../../src/game/settings.js'
 import {parse} from '../../test/helpers/page.js'
@@ -106,7 +107,7 @@ test('percentiles never read past the last sample',()=>{
 })
 
 const healthy=()=>({errors:{page:[],console:[],webgl:[],lost:0,warnings:['slow path']},canvas:{live:true},
-  renderer:'AMD Radeon RX 7800 XT',mode:'Sandbox',steps:[{name:'walk',ok:true,note:''}],pictures:[],
+  renderer:'AMD Radeon RX 7800 XT',steps:[{name:'walk',ok:true,note:''}],pictures:[],
   load:{total:3000,restart:400},heap:{start:80,end:95},phases:{idle:{p95:17,worst:33},collapse:{p95:40,worst:90}}})
 const failed=list=>list.filter(v=>!v.ok).map(v=>v.name)
 test('passes a healthy run and names each kind of failure',()=>{
@@ -115,7 +116,6 @@ test('passes a healthy run and names each kind of failure',()=>{
   assert.deepEqual(broken(r=>r.errors.page.push('boom')),['no page errors'])
   assert.deepEqual(broken(r=>{r.errors.lost=1}),['graphics context kept'])
   assert.deepEqual(broken(r=>{r.renderer='llvmpipe (LLVM 20)'}),['graphics card in use'])
-  assert.deepEqual(broken(r=>{r.mode='Sandbox · CPU'}),['graphics card in use'])
   assert.deepEqual(broken(r=>{r.renderer=''}),['graphics card in use'])
   assert.deepEqual(broken(r=>{r.steps[0].ok=false}),['step walk'])
 })
@@ -129,6 +129,9 @@ test('applies limits to every phase or to one',()=>{
   assert.deepEqual(check({worst:100}),[])
 })
 
+test('the five scenes share the seconds of the option',()=>{
+  assert.equal(Number(Object.values(SHARES).reduce((a,b)=>a+b,0).toFixed(6)),1)
+})
 test('reads options and refuses mistakes',()=>{
   const options=parseOptions(['a.html','--browser=chrome','--max-p95=20','--max-p95.collapse=30','--seconds=60'])
   assert.deepEqual([options.file,options.browser,options.seconds,options.w],['a.html','chrome',60,1879])
@@ -179,27 +182,16 @@ function probed(html,storage){
     readFileSync(new URL('probe.js',import.meta.url),'utf8'))(window,document,class{},()=>({visibility:'',opacity:'1'}),{now:()=>0},storage)
   return window.__e2e
 }
-const list=(cars=0,floors=0,away=0)=>`<div><div data-stat="traffic"><b>${cars}</b><span>90</span></div>
-  <div data-stat="floors"><b>${floors}</b><span>1,200</span></div><div data-stat="evacuated"><b>${away}</b><span>7</span></div></div>`
-const old=(damage,...counts)=>probed(`<div id="hud-score"><span id="damage">${damage}</span></div>${list(...counts)}`).hud()
-const fresh=(haul,factor='×1.00',...counts)=>probed(`<div id="rush-score" hidden><span id="damage">0</span></div>
-  <div id="haul"${haul?'':' hidden'}><strong id="haul-worth">${haul||'0'}</strong><b id="haul-factor">${factor}</b></div>${list(...counts)}`).hud()
-
-test('a hit counts by the number of the old display and by the haul of the new one',()=>{
-  assert.equal(gain(old('4,210'),old('5,102')),892)
-  assert.equal(gain(fresh('1,204'),fresh('1,217')),13)
-  assert.equal(gain(fresh(''),fresh('9')),9,'the first star came in between')
-  assert.equal(gain(fresh('252','×2.50'),fresh('255','×2.50')),1,'a single point is a hit')
-  // Without a star there is no number at all, and a hidden one is none.
-  assert.equal(gain(fresh('','×1.00',1),fresh('','×1.00',3)),0)
-})
-test('one more star raises the haul, and that is no hit',()=>{
-  assert.ok(gain(fresh('101'),fresh('126','×1.25'))<=0)
-  assert.equal(gain(fresh('101'),fresh('151','×1.25')),20)
-})
-test('the list counts what is lost, in this run and without those who got away',()=>{
-  assert.equal(old('12',3,'1,021',55).losses,1024)
-  assert.equal(fresh('12','×1.00',3,'1,021',55).losses,1024)
+test('counts what stands on the screen, and finds a button by its words',()=>{
+  const probe=probed(`<section id="hud"><canvas id="targets"></canvas><canvas id="radar"></canvas><div id="fps">60 FPS</div><div id="impacts"><i hidden>x</i><b></b></div>
+    <div id="goal"><h3>Breakwater</h3><i>Power</i></div><div id="armor" hidden>80 %</div></section>
+    <div role="tab" aria-selected="false">Map</div><div role="tab" aria-selected="true">Career</div>`)
+  assert.deepEqual(probe.things(),['radar','fps','goal'],'neither the canvas over everything nor what is empty or hidden')
+  assert.deepEqual([probe.says('Breakwater'),probe.says('80 %')],[true,false])
+  const {tabs,tab,screen}=probe.hud()
+  assert.deepEqual([tabs,tab,screen],[['Map','Career'],'Career','playing'])
+  const {text,at}=probe.find('[role="tab"]','map')
+  assert.deepEqual([text,at,probe.find('[role="tab"]','time attack')],['Map',[45,10],null])
 })
 test('a line that only newer versions have is looked at there alone',()=>{
   const names=['#pause','#run-safe?'],boxes=html=>probed(html).overlays(names).map(({selector,shown,text})=>[selector,shown,text])
@@ -232,16 +224,12 @@ test('a jump waits until the map allows it',async()=>{
   assert.equal(await pilot.reappear('roof'),-.18)
   assert.deepEqual(clicks,[['[data-landing="roof"]',0],['#jump',4]])
 })
-test('R goes on until the player is back at the plaza',async()=>{
-  const pilot=new Pilot({})
-  let presses=0
-  pilot.press=async()=>{presses++}
-  pilot.until=async(test,ms,message)=>{
-    if(presses<3)throw Error(message)
-    return {moved:5}
-  }
-  assert.deepEqual(await pilot.returnToPlaza(),{moved:5})
-  assert.equal(presses,3,'it was refused twice')
+test('a shot counts when its pause begins anew',async()=>{
+  const hands=new Hands({mouseDown:async()=>{},mouseUp:async()=>{}}),left=[0,.5,.3,.1,.5,.2,.5]
+  let looks=0
+  hands.state=async()=>({cooldown:left[looks++]})
+  await hands.shots(3)
+  assert.equal(looks,7)
 })
 test('G goes on until the look is chosen, not until it looks like it',async()=>{
   const order=['day','gold','rain','night','storm','auto']

@@ -65,7 +65,9 @@ async function blow(stage,house,laid){
   await hands.jumpTo(...(spot?.at??[house.x+70,house.z]))
   await hands.aim([house.x,Math.min(house.top*.45,30),house.z],120)
   const floors=await stage.ask(index=>__tour.floors(index),house.index),{time,counts}=await stage.state()
-  await hands.press('KeyY')
+  // The right button sets them off as long as charges are in hand.
+  await hands.equip(10)
+  await hands.fire(60,null,'right')
   const blown=await stage.until(list=>list.length>=laid.count,laid.count*.5+3,'',time=>__tour.since(time,'chargeBlow'),time)??await stage.events(time,'chargeBlow')
   const gaps=blown.slice(1).map((e,i)=>e.t-blown[i].t)
   stage.check(blown.length===laid.count,blown.length+' go off, '+(gaps.reduce((a,b)=>a+b,0)/(gaps.length||1)).toFixed(2)+' s apart',blown.length+' of '+laid.count)

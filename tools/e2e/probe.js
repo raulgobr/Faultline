@@ -1,5 +1,5 @@
-// Runs inside the page before the game's own scripts. It only watches: the
-// tester plays through real keyboard and mouse events and never calls the game.
+// Runs inside the page before the game's own scripts and only watches: frames, errors and
+// what the page shows. What goes on in the city tells tour-probe.js.
 (()=>{
   // Since 0.16.0 time and weather change by themselves. Pictures and frame times of two
   // versions only compare in the same light, so every page begins on a clear day and stays
@@ -10,8 +10,7 @@
     localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),look:'day',since:16}))
   }catch{} // An empty page has no storage.
 
-  const probe=window.__e2e={frames:[],long:[],moved:[0,0],movedAt:0,pose:null,gl:null,lost:0,
-    longTasks:false,menuAt:0,clickAt:0,playAt:0}
+  const probe=window.__e2e={frames:[],long:[],gl:null,lost:0,longTasks:false,menuAt:0,clickAt:0,playAt:0}
   const screen=()=>document.body?.dataset.screen
 
   // One row per displayed frame: when it began, how long it stayed on screen
@@ -40,32 +39,12 @@
   HTMLCanvasElement.prototype.getContext=function(type,...rest){
     const context=getContext.call(this,type,...rest)
     if(this.id==='game'&&type==='webgl2')probe.gl=context
-    if(['radar','island'].includes(this.id)&&context&&!context.watched)watchMap(context)
     return context
-  }
-  // Both maps draw the player last, as translate(x,z) and rotate(-yaw). Reading
-  // those two calls gives a position without a handle inside the game.
-  function watchMap(context){
-    const {translate,rotate}=context
-    let at=null
-    context.watched=true
-    context.translate=function(x,y){at=[x,y];return translate.call(this,x,y)}
-    context.rotate=function(angle){
-      if(at)probe.pose={x:at[0],z:at[1],yaw:-angle,at:performance.now()}
-      return rotate.call(this,angle)
-    }
   }
   window.addEventListener('webglcontextlost',()=>{probe.lost++},true)
   window.addEventListener('click',event=>{
-    if(event.target.closest?.('[data-command]'))probe.clickAt=performance.now()
+    if(event.target.closest?.('button'))probe.clickAt=performance.now()
   },true)
-  document.addEventListener('mousemove',event=>{
-    if(!document.pointerLockElement)return
-    probe.moved[0]+=event.movementX
-    probe.moved[1]+=event.movementY
-    probe.movedAt=performance.now()
-  },true)
-
   const node=id=>document.getElementById(id)
   const visible=element=>{
     if(!element||element.closest('[hidden]'))return false
@@ -73,30 +52,29 @@
     return style.visibility!=='hidden'&&style.opacity!=='0'&&box.width>0&&box.height>0
   }
   const text=id=>visible(node(id))?node(id).textContent.trim():''
-  const digits=value=>Number(String(value??'').replace(/[^\d]/g,'')||0)
-  const charge=()=>Number(document.querySelector('#tools .recharge')?.style.transform.match(/scaleY\((.+)\)/)?.[1]??0)
-  const stat=key=>digits(document.querySelector('[data-stat="'+key+'"] b')?.textContent)
-  // All that the list behind B counts in this run. Whoever got away is in it too, but no loss.
-  const losses=()=>[...document.querySelectorAll('[data-stat]')].filter(row=>!/evacuated|rescued/.test(row.dataset.stat))
-    .reduce((sum,row)=>sum+digits(row.querySelector('b')?.textContent),0)
-  // Up to 0.14.0 `damage` is the number for everything. Since then only a time attack has
-  // it. The sandbox shows the haul instead, as long as there are stars.
-  probe.hud=()=>({
-    now:performance.now(),screen:screen(),version:node('footer')?.querySelector('.version')?.textContent.trim()??'',
-    damage:digits(text('damage')),haul:digits(text('haul-worth')),factor:Number(text('haul-factor').slice(1))||1,
-    losses:losses(),towers:stat('tower'),floors:stat('floors'),
-    safe:text('run-safe'),open:text('run-haul'),last:text('last-run'),
-    height:Number(node('altitude')?.textContent.match(/(-?\d+) m/)?.[1]??NaN),
-    ground:/^Ground/.test(node('altitude')?.textContent??''),
-    tool:text('tool-name'),reach:text('tool-reach'),motion:text('motion'),prompt:text('prompt'),
-    mode:text('mode-label'),fps:text('fps'),meter:text('frame-meter'),armor:text('armor-value'),
-    stars:document.querySelectorAll('#stars .on').length,
-    marker:text('meteor-mark'),map:visible(node('city-map')),place:text('map-zone'),coords:text('map-coords'),
-    jump:!node('jump')?.disabled,
-    panel:!!node('panel')?.open,issue:text('issue'),
-    locked:!!document.pointerLockElement,focus:document.hasFocus(),
-    pose:probe.pose,moved:probe.moved.slice(),movedAt:probe.movedAt,charge:charge()
-  })
+  const label=e=>((e.getAttribute('aria-label')??'')+' '+e.textContent).replace(/\s+/g,' ').trim()
+  probe.hud=()=>{
+    const tabs=[...document.querySelectorAll('[role="tab"]')].filter(visible),open=tabs.find(e=>e.getAttribute('aria-selected')==='true')
+    return {screen:screen(),version:node('footer')?.querySelector('.version')?.textContent.trim()??'',
+      map:visible(node('city-map')),jump:!node('jump')?.disabled,panel:!!node('panel')?.open,issue:text('issue'),
+      tabs:tabs.map(label),tab:open?label(open):'',locked:!!document.pointerLockElement}
+  }
+  // A button or a tab by the words on it, wherever it stands. `at` is its middle.
+  probe.find=(selector,words)=>{
+    const fits=new RegExp(words,'i'),e=[...document.querySelectorAll(selector)].find(e=>visible(e)&&fits.test(label(e)))
+    if(!e)return null
+    e.scrollIntoView?.({block:'nearest'})
+    const {x,y,width,height}=e.getBoundingClientRect()
+    return {text:label(e),ready:!e.disabled,at:[x+width/2,y+height/2]}
+  }
+  probe.words=selector=>[...document.querySelectorAll(selector)].filter(visible).map(label)
+  const display=()=>[...node('hud').querySelectorAll('*')].filter(visible)
+  probe.says=words=>display().some(e=>e.textContent.includes(words))
+  // What the player has before his eyes during play: the parts of the display that are shown
+  // and hold something. The canvas for the rings around targets covers everything and is none.
+  const holds=e=>/^(canvas|svg|img|button)$/i.test(e.tagName)||!e.children.length&&!!e.textContent.trim()
+  probe.things=()=>[...node('hud').children].filter(e=>e.id!=='targets'&&visible(e)&&
+    [e,...e.querySelectorAll('*')].some(part=>visible(part)&&holds(part))).map(e=>e.id||e.className)
   // Text that has to be readable on top of the picture, with its place on screen. One with
   // a question mark is looked at only in versions that have it.
   const present=selector=>!selector.endsWith('?')||!!document.querySelector(selector.slice(0,-1))

@@ -14,13 +14,12 @@ import {openChrome} from './chrome.mjs'
 import {findPage,mainThreadMs} from './cpu.mjs'
 import {openFirefox} from './firefox.mjs'
 import {crowded,phaseStats,table} from './report.mjs'
+import {corner,fell,fight,north,south,street} from './scenes.mjs'
 import {Stage} from './tour-stage.mjs'
 import {pause,within} from './wait.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url)),openers={firefox:openFirefox,chrome:openChrome}
 const usage=`Usage: node tools/e2e/rate.mjs <old.html> [new.html] [--browser=firefox] [--rounds=1] [--w=1879] [--h=922] [--warm]`
-// Points inside the two towers, see session.mjs, and the pavement between them.
-const north=[25.5,37.5,31.4],south=[20,8,124.4],corner=[10.5,101.5]
 const phases={street:10,collapse:15,fight:20} // seconds
 const WARM=100                                // seconds of the first game with --warm
 
@@ -60,51 +59,6 @@ class Meter{
     return stats
   }
 }
-const until=async(end,action)=>{while(Date.now()<end)await action();return true}
-
-async function street(hands,seconds){
-  const end=Date.now()+seconds*1000
-  await hands.driver.keyDown('KeyW')
-  try{
-    for(let turn=0;Date.now()<end;turn++){
-      await hands.turn([.9,-.5,1.1,-1.5][turn%4],0,700)
-      await pause(Math.min(900,Math.max(0,end-Date.now())))
-    }
-  }finally{await hands.driver.keyUp('KeyW')}
-}
-// Bolts into the tower, until its floors come off.
-async function fell(stage,target,seconds){
-  const {hands}=stage,end=Date.now()+seconds*1000,{counts}=await stage.state()
-  await hands.equip(1)
-  for(let bolts=0;bolts<8&&Date.now()<end-2500;bolts++){
-    await hands.aim(target,bolts?0:150)
-    await hands.shots(1)
-    if(bolts&&(await stage.state()).counts.floors-counts.floors>=4)break
-  }
-  await until(end,()=>pause(50))
-}
-// Bursts at whoever is nearest, always on the move. Returns the most enemies
-// that were there at once: a fight against nobody says nothing.
-async function fight(stage,seconds){
-  const {hands}=stage,end=Date.now()+seconds*1000
-  let most=0
-  await hands.equip(5)
-  for(let i=0;Date.now()<end;i++){
-    await hands.driver.keyDown(i%2?'KeyA':'KeyD')
-    try{
-      await hands.follow(()=>{
-        const {arena,player}=__tour.run(),near=arena.response.units.filter(u=>u.hp>0)
-          .sort((a,b)=>a.p.distanceToSquared(player.eye)-b.p.distanceToSquared(player.eye))[0]
-        return near?[near.p.x,near.p.y,near.p.z]:null
-      },null,120)
-      await hands.fire(650)
-      most=Math.max(most,(await stage.state()).units)
-      await pause(Math.min(350,Math.max(0,end-Date.now())))
-    }finally{await hands.driver.keyUp(i%2?'KeyA':'KeyD')}
-  }
-  return most
-}
-
 // A whole game, from the menu to the fight. Returns the most enemies at once.
 async function game(file,stage,meter){
   const {hands}=stage

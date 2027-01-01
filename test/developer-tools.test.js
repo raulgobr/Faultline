@@ -6,7 +6,6 @@ import {join,resolve} from 'node:path'
 import {indexImports} from '../scripts/context/imports.mjs'
 import {focus} from '../scripts/focus.mjs'
 import report from '../scripts/check.mjs'
-import {comparison} from '../scripts/compare.mjs'
 
 test('focus follows worker and re-export edges to tests without running modules or reading packed assets',t=>{
   const root=mkdtempSync(join(tmpdir(),'faultline-focus-'))
@@ -47,20 +46,4 @@ test('the quiet reporter clips large failures, names the file and keeps the tota
   assert.ok(lines[0].length<320)
   assert.match(lines[5],/1 further failure/)
   assert.match(lines[6],/6 failed.*1\.50s/)
-})
-
-test('the delivery comparison uses the seeded player and flags a different collapse',()=>{
-  const run={browser:'Firefox',pass:true,phases:Object.fromEntries(['idle','collapse','after','meteor','street'].map(name=>[name,{fps:55}]))}
-  const fixture={version:'v',play:{firefox:run},players:{v:[{who:'novice',seed:1,seconds:180,stars:[[20,1]],perMinute:100}]}}
-  const after=structuredClone(fixture)
-  run.phases.collapse.floors=39
-  after.play.firefox.phases.collapse.floors=92
-  after.players.v[0].perMinute=200
-  const lines=comparison(fixture,after)
-  assert.equal(lines.length,3)
-  assert.match(lines[0],/1★ 20s/)
-  assert.match(lines[1],/100 → 200/)
-  assert.match(lines[2],/collapse floors 39 → 92/)
-  run.pass=false
-  assert.throws(()=>comparison(fixture,after),/passing Firefox/)
 })

@@ -7,6 +7,7 @@ import {Hands} from './tour-hands.mjs'
 import {cityClock,clockIn} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
+const BUTTONS=['left','right']
 // The build does not have this feature yet. That is no failure.
 export class Skip extends Error{}
 const round=v=>Math.round(v*10)/10
@@ -17,7 +18,7 @@ export function leash(driver){
   const held=new Set()
   const own={over:false,held,release:async()=>{
     own.over=true
-    for(const code of held)await (code==='mouse'?driver.mouseUp():driver.keyUp(code)).catch(()=>{})
+    for(const code of held)await (BUTTONS.includes(code)?driver.mouseUp(code):driver.keyUp(code)).catch(()=>{})
     held.clear()
   }}
   for(const name of Object.keys(driver)){
@@ -26,8 +27,8 @@ export function leash(driver){
       if(own.over)return Promise.reject(Error('The chapter is over'))
       if(name==='keyDown')held.add(args[0])
       if(name==='keyUp')held.delete(args[0])
-      if(name==='mouseDown')held.add('mouse')
-      if(name==='mouseUp')held.delete('mouse')
+      if(name==='mouseDown')held.add(args[0]??'left')
+      if(name==='mouseUp')held.delete(args[0]??'left')
       return driver[name](...args)
     }
   }
@@ -35,10 +36,11 @@ export function leash(driver){
 }
 
 export class Stage{
-  constructor(driver,{name,out,limit}){
+  // `sandbox`: plays in the free sandbox, where everything is open and has its button.
+  constructor(driver,{name,out,limit,sandbox=false}){
     this.driver=leash(driver)
     this.hands=new Hands(this.driver)
-    Object.assign(this,{name,out,limit,notes:[],failed:[],pictures:[],holds:[]})
+    Object.assign(this,{name,out,limit,sandbox,notes:[],failed:[],pictures:[],holds:[]})
   }
   // Runs in the page. It may use window.__tour, and returns plain data.
   ask(fn,arg){return this.driver.evaluate(fn,arg)}
@@ -57,14 +59,14 @@ export class Stage{
     if(!ok)throw new Skip(feature)
   }
 
-  // Open the game, or take a new city if it is already running.
+  // Open the game, or take a new city if one of the same kind is already running.
   async fresh(url){
     const {driver,hands}=this
     const again=await this.again().catch(()=>false)
     if(!again){
       await driver.open(url)
       await this.wall(()=>this.ask(()=>window.__e2e?.menuAt).catch(()=>0),20,'The title screen did not appear')
-      await hands.click('[data-command="free"]')
+      await this.begin()
     }
     await this.wall(()=>this.ask(()=>{
       const {issue}=window.__e2e.hud()
@@ -77,6 +79,12 @@ export class Stage{
     this.from=await this.ask(()=>performance.now())
     hands.limit=this.limit
   }
+  // The first button of the title page begins a run. Up to 0.16.0 that was the free sandbox
+  // as well, and there was no other.
+  async begin(){
+    const first=()=>this.hands.click('#main-list button')
+    return this.sandbox?this.hands.push('free sandbox').catch(first):first()
+  }
   // Go on in the city of the chapter before. The limit counts from here.
   async goOn(url){
     const state=await this.ask(()=>window.__tour?.state()??null).catch(()=>null)
@@ -87,6 +95,7 @@ export class Stage{
   async again(){
     const {hands}=this,hud=await hands.hud()
     if(hud.issue||!['playing','pause'].includes(hud.screen))return false
+    if(this.sandbox!==(await this.ask(()=>window.__tour.run()?.arena.score.mode)==='sandbox'))return false
     if(hud.map)await hands.press('Escape')
     if(hud.screen==='playing')await hands.press('Escape')
     await hands.until(h=>h.screen==='pause',2500,'Escape did not pause')
@@ -157,9 +166,6 @@ export class Stage{
     return lost()
   }
   // On foot and standing, wherever the last step ended.
-  async reachGround(){
-    if((await this.state()).flying)await this.hands.press('KeyF')
-    return this.hands.reach(s=>s.grounded&&!s.flying,9000,'The player did not get to the ground')
-  }
+  reachGround(){return this.hands.land()}
   distance(a,b){return round(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))}
 }

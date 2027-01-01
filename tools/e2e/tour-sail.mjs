@@ -15,7 +15,7 @@ const pier=k=>{
   return {p:[u.p.x,u.p.y,u.p.z],condition:u.condition,standing:!!u.standing}
 }
 const drivable=()=>'craft' in __tour.run().player
-// To the edge of the quay beside a vessel, and aboard with Z.
+// To the edge of the quay beside a vessel, and aboard with E.
 async function board(stage,vessel,label){
   const {hands}=stage,fort=vessel.craft==='cutter',[x,,z]=vessel.p
   const quay=fort?[WEST.right-2,0,z]:[x,0,CENTRAL.bottom-1.6]
@@ -26,14 +26,14 @@ async function board(stage,vessel,label){
   if(!step.arrived)stage.note('only '+step.left.toFixed(1)+' m from the edge of the quay')
   await hands.aim([vessel.p[0],vessel.p[1]+1,vessel.p[2]],150)
   if(label)await stage.shoot(label)
-  await hands.press('KeyZ')
+  await hands.press('KeyE')
   const on=await hands.reach(s=>s.craft,1500,'').catch(()=>null)
-  stage.must(on?.craft.craft===vessel.craft,'got aboard with Z, steering a '+on?.craft.name,'wanted a '+vessel.craft)
+  stage.must(on?.craft.craft===vessel.craft,'got aboard with E, steering a '+on?.craft.name,'wanted a '+vessel.craft)
   return on.craft
 }
 async function goAshore(stage){
-  await stage.hands.press('KeyZ')
-  stage.check(await stage.hands.reach(s=>!s.craft,1500,'').catch(()=>null),'Z lets the player out')
+  await stage.hands.press('KeyE')
+  stage.check(await stage.hands.reach(s=>!s.craft,1500,'').catch(()=>null),'E lets the player out')
 }
 export async function boat(stage){
   const {hands}=stage

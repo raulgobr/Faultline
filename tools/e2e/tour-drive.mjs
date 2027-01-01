@@ -21,8 +21,8 @@ const mark=()=>{
 
 async function leave(stage){
   const {hands}=stage,before=await stage.state()
-  await hands.press('KeyZ')
-  const state=await hands.reach(s=>!s.craft,1500,'Z did not let the player out')
+  await hands.press('KeyE')
+  const state=await hands.reach(s=>!s.craft,1500,'E did not let the player out')
   await stage.wait(.4)
   const now=await stage.state(),gap=flat(now.eye,before.craft.p)
   stage.check(gap<14,'out beside it at '+gap.toFixed(1)+' m',now.eye.map(Math.round))
@@ -72,7 +72,7 @@ export async function tank(stage){
     const best=__tour.run().arena.garage.filter(a=>a.kind===kind&&a.obj).sort((a,b)=>Math.hypot(a.p.x-p[0],a.p.z-p[2])-Math.hypot(b.p.x-p[0],b.p.z-p[2]))[0]
     return best&&__tour.thing(best.obj)
   },['tank',near.p])
-  stage.must(craft,'got in with Z',near.p.map(Math.round))
+  stage.must(craft,'got in with E',near.p.map(Math.round))
   stage.check(craft.kind==='tank','in a '+craft.name,craft.kind)
   const wheel=new Wheel(stage),metres=await wheel.wander(60,{seconds:30})
   stage.check(metres>=60,'drove '+metres+' m at up to '+wheel.fastest.toFixed(0)+' m/s')
@@ -108,7 +108,7 @@ export async function hijack(stage){
   await stage.shoot('enemy')
   await hands.jumpTo(there.p[0]-(there.forward[1]*6),there.p[2]+there.forward[0]*6)
   const craft=await getIn(stage,enemyTank)
-  stage.must(craft,'took it with Z',JSON.stringify(await stage.ask(enemyTank))?.slice(0,160))
+  stage.must(craft,'took it with E',JSON.stringify(await stage.ask(enemyTank))?.slice(0,160))
   const enemies=await stage.ask(()=>__tour.run().arena.response.units.includes(__tour.run().player.craft.obj))
   stage.check(!enemies,'it no longer fights for them')
   const wheel=new Wheel(stage),metres=await wheel.wander(35,{seconds:14})
@@ -121,7 +121,7 @@ export async function hijack(stage){
 
 // --- car ------------------------------------------------------------------------------
 // The nearest sound car that stands or crawls, with a free line to it.
-const standingCar=()=>{
+export const standingCar=()=>{
   const {arena,player:{eye}}=__tour.run()
   let best=null
   for(const c of arena.cars){
@@ -151,7 +151,7 @@ export async function car(stage){
   await stage.wait(1.3)
   const craft=await getIn(stage,standingCar)
   stage.need(craft,'Z next to a car did nothing')
-  stage.check(craft.kind!=='tank','got into a '+craft.name+' with Z')
+  stage.check(craft.kind!=='tank','got into a '+craft.name+' with E')
   await stage.shoot('in')
   const wheel=new Wheel(stage),metres=await wheel.wander(80,{seconds:16,half:1.2})
   stage.check(metres>=60&&wheel.fastest>8,'drove '+metres+' m at up to '+Math.round(wheel.fastest*3.6)+' km/h')

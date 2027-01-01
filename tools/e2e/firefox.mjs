@@ -119,8 +119,8 @@ function controls(page,width,height){
       base={x:Math.max(1,Math.min(width-2,from.x+dx)),y:Math.max(1,Math.min(height-2,from.y+dy))}
       await page.mouse.move(base.x,base.y)
     },
-    mouseDown:()=>page.mouse.down(),
-    mouseUp:()=>page.mouse.up(),
+    mouseDown:(button='left')=>page.mouse.down({button}),
+    mouseUp:(button='left')=>page.mouse.up({button}),
     screenshot:()=>page.screenshot({type:'png',timeout:15000})
   }
 }
