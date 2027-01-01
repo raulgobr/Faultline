@@ -4,7 +4,7 @@ import {createUpgrades} from '../src/game/upgrades.js'
 // The city has to stand the strongest weapons there are: what the tests of the arena
 // expect of breaches, collapses, wells, meteors, chain reactions and debris also holds
 // when everything is bought.
-const perks=createUpgrades({career:{active:()=>20},score:{total:0}},null)
+const perks=createUpgrades({score:{mode:'sandbox'}},null)
 perks.refresh()
 Arena.prototype.perks=perks
 for(const name of ['arena','impulse-roof','shotgun-people'])await import(`./${name}.test.js`)

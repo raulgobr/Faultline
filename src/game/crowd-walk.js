@@ -180,5 +180,5 @@ export function safeArrival(crowd,a){
   if(crowd.parkedOver(p,.47))return
   a.evacuating=null
   if(a.resident)crowd.occupants.status(a.resident,'evacuated')
-  crowd.arena.score?.evacuate?.(a)
+  crowd.arena.score?.evacuate?.(a,b)
 }
