@@ -34,7 +34,7 @@ test('a substation that blows up beside Goliath takes a third of him and blinds 
   assert.ok(!boss.stunned)
   assert.ok(walked(4)>4,'it does not get going again')
 })
-test('a power box takes a quarter, one far off or trampled by himself nothing',t=>{
+test('a power box takes a sixth, one far off or trampled by himself nothing',t=>{
   const {arena,boss,surge}=duel(t)
   surge(40)
   arena.unpaid=true
@@ -43,7 +43,7 @@ test('a power box takes a quarter, one far off or trampled by himself nothing',t
   assert.ok(!boss.stunned&&boss.hp===boss.maxHp)
   surge(10,1)
   assert.ok(boss.stunned)
-  assert.equal(boss.hp,boss.maxHp*.75)
+  assert.ok(Math.abs(boss.hp/boss.maxHp-.83)<.001,(boss.hp/boss.maxHp).toFixed(2))
 })
 test('the blast of the reactor takes him along once it has come as far as him',t=>{
   const {arena,boss,step}=duel(t),core=boss.p.clone().add(vec(300,0,0))

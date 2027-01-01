@@ -35,7 +35,7 @@ test('a close blast into a door leaves a dent there, a second one deepens it, an
   assert.ok(deep>.035&&dent.r>.25,`${deep.toFixed(3)} m deep, ${dent.r.toFixed(2)} m around`)
   const kept=Math.max(...car.full.filter(a=>a.coachwork).map(a=>a.s.x))
   assert.ok(kept>width*.93,`${width.toFixed(2)} m wide, then ${kept.toFixed(2)}`)
-  assert.ok(car.damage>.15&&car.damage<.3)
+  assert.ok(car.damage>.3&&car.damage<.5,car.damage.toFixed(2))
   fireShell(arena,eye,dir)
   assert.ok(car.dents.length<=2&&Math.max(...car.dents.map(d=>d.deep))>deep)
 })

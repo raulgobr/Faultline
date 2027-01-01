@@ -53,7 +53,8 @@ test('a live lead meteor aimed at a landmark mast hits the forecast point and da
   assert.ok(parts.length<=12&&parts.every(o=>o.originTower===b&&o.body.isDynamic()))
   assert.ok(parts.some(o=>Math.abs(o.body.linvel().x)>1))
   assert.ok(events.some(e=>e.kind==='blast'&&e.p.distanceTo(hit.p)<.05))
-  assert.ok(events.some(e=>e.kind==='dust'&&Math.abs(e.p.y-b.top)<2))
+  // What stood on the roof goes first, and its dust is above the roof.
+  assert.ok(events.some(e=>e.kind==='dust'&&e.p.y>b.top-2&&e.p.y<hit.p.y))
 })
 
 test('a secondary meteor into a high metal collar breaks supported bays while an ordinary blast stays local',t=>{

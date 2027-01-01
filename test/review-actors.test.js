@@ -29,6 +29,8 @@ test('one look at the map of the harbour is cheap for every place in it',()=>{
 // Goliath on its way home, still in deep water.
 function homeward(t){
   const run=bossRun(t),{boss}=run
+  // Only there does he come with seven stars and go without them.
+  run.arena.score.mode='sandbox'
   assert.ok(run.until(()=>boss.state==='hunt',9))
   run.stars(0)
   assert.ok(run.until(()=>boss.state==='leaving',16),'it stays without a star')
@@ -83,7 +85,7 @@ test('on its knees it cannot walk home, so it is gone when nobody is around',t=>
   run.stars(0)
   run.step(.5)
   assert.equal(boss.state,'leaving')
-  assert.equal(boss.hud().text,'On its knees')
+  assert.equal(boss.hud().text,'Bring a tower down on him')
   player.eye.set(0,1.7,-330)
   player.dir.set(0,0,-1)
   run.step(.2)

@@ -81,10 +81,10 @@ export class Repairs{
 
   event(kind,p,size=1,dir=null,obj=null){
     if(kind==='repairStart'){
-      if(this.heard(p))this.say(p,`Repair van at ${obj.district.name}`,BACK[obj.line.id],'warn')
+      if(obj?.line&&this.heard(p))this.say(p,`Repair van at ${obj.district.name}`,BACK[obj.line.id],'warn')
       return
     }
-    if(kind==='districtDown')this.exodus.leave(obj)
+    if(kind==='districtDown'&&obj?.box)this.exodus.leave(obj)
     const reach=this.vans.length&&p?SCARE[kind]:0
     // Cars that bump into each other are no reason to run.
     if(reach)for(const job of this.vans)job.scare(p,kind==='impact'?reach*Math.min(1,size/5):reach)

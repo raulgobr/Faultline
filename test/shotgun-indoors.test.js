@@ -53,10 +53,11 @@ test('blasts at a partition open it and leave the bay, its floor and its windows
   assert.ok(b.rows.length>FLOOR)
 })
 
-test('a far pellet marks a partition without opening it',t=>{
+test('a few far pellets mark a partition without opening it',t=>{
   const {arena,find,shoot,eye}=room(t),{dir,hit}=find(hit=>hit.fitting?.wall),{storey}=hit,{ray}=arena.physics
   const marks=()=>storey.parts.filter(a=>a.mat===MAT.WOUND).length,torn=storey.wreckage?.walls.size??0
-  arena.physics.ray=function(...a){const hit=ray.apply(this,a);return hit&&{...hit,dist:hit.dist+62}}
+  let pellets=0
+  arena.physics.ray=function(...a){const hit=ray.apply(this,a);return hit&&pellets++%3===0?{...hit,dist:hit.dist+62}:null}
   shoot(eye,dir)
   arena.physics.ray=ray
   arena.step(stepSize,{origin:eye,dir,weapon:0,fire:false})

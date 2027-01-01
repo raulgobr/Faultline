@@ -34,7 +34,7 @@ export class Offers{
   step(){
     const {entries,missions}=this,entry=entries[this.turn]
     this.turn=(this.turn+1)%entries.length
-    if(missions.arena.time<entry.due)return
+    if(!missions.player||missions.arena.time<entry.due)return
     this.survey(entry)
     this.choose()
   }

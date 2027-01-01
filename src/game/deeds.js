@@ -73,7 +73,7 @@ class Deeds{
     }
   }
   land(dt){
-    const {craft}=this.player
+    const {craft}=this.player??{}
     if(craft!==this.craft){
       this.craft=craft
       this.air=0

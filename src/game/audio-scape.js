@@ -89,16 +89,19 @@ function hazards(loops,sources){
   loops.set('shards',{texture:'grit',hz:4200,q:.7,level:.5,smooth:.05,from:glass})
 }
 
+// The loops of one tool do not fade at the same moment. As long as one of them sounds, all
+// are told that it is over, or the last one would go on for ever.
+const sounds=({live},...names)=>names.some(name=>live.has(name))
 // `heat` of the cutter: its beam rises in pitch and stutters before it goes out.
 export function tools(loops,{t,beam,held,melee,heat=0}){
   const saw=melee?.kind==='chainsaw'?melee:null
-  if(beam||loops.live.has('beam')){
+  if(beam||sounds(loops,'beam','beam core')){
     const power=beam?1-.5*limit(heat*5-4,0,1)*Math.max(0,Math.sin(61*t)):0
     loops.set('beam',{texture:'air',hz:2300+1500*heat*heat+Math.sin(79*t)*430,q:1.8,level:.23*power,smooth:.018})
     loops.set('beam core',{texture:'air',hz:476+210*heat,level:.21*power,smooth:.029})
   }
   if(held||loops.live.has('field'))loops.set('field',{texture:'bass',hz:136+Math.sin(11*t)*18,level:held?.32:0,smooth:.055})
-  if(!saw&&!loops.live.has('saw'))return
+  if(!saw&&!sounds(loops,'saw','chain','teeth'))return
   const load=saw?.contact||0,rev=saw?.running?1:0,pitch=.77+rev*(1.79-.38*load+.056*Math.sin(39*t))
   loops.set('saw',{texture:'motor',hz:140+226*rev-76*load,q:.7,level:saw?.11+.31*rev:0,smooth:.076,pitch,solid:true})
   loops.set('chain',{texture:'air',hz:1960+1420*rev-620*load,q:2.1,level:rev*(.17+.19*load),smooth:.049,pitch,solid:true})

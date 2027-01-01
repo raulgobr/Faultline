@@ -4,7 +4,7 @@ import {Arena} from '../src/game/arena.js'
 import {vec} from '../src/game/common.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
-import {inTheWay} from '../src/game/airtraffic-ground.js'
+import {PIT,inTheWay} from '../src/game/airtraffic-ground.js'
 import {AIR} from '../src/game/airtraffic-motion.js'
 
 await Physics.ready()
@@ -121,5 +121,8 @@ test('the lorries take away every heavy piece that is in the way, also a wing th
   for(let i=0;i<90;i++){airtraffic.time+=i?1:80;watch.next=0;watch.step()}
   assert.equal(heavy(true).length,0)
   assert.ok(beside.every(w=>arena.structures.wrecks.has(w)),'a ruin that was in nobody\'s way is gone')
-  assert.ok(strips.every(a=>!a.blocks.length)&&!airtraffic.closed,'a runway stays closed')
+  assert.ok(strips.every(a=>!a.blocks.length),'a runway stays closed')
+  // Where the plane has dug a deep hole nobody can roll any more, and nobody fills it.
+  const pit=arena.craters.list.some(c=>c.depth>=PIT&&inTheWay(c.x,c.z,c.radius))
+  assert.equal(!airtraffic.closed,!pit)
 })

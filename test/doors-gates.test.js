@@ -18,6 +18,8 @@ test('an entrance keeps what was shot out of it when the building closes',t=>{
   const parts=gate.closed.length
   // The window beside the door, and the column behind the front.
   const aim=door.p.clone().addScaledVector(along,1.9)
+  // From close by one shell would take the whole bay.
+  him.eye.addScaledVector(door.dir,8)
   him.look(aim.x,aim.z,b.base+1.7)
   him.live(3,null,SHOTGUN)
   him.live(50)

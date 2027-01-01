@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Tornado,quarter} from '../src/game/tornado.js'
 import {HEIGHT,axisAt,gale,radiusAt} from '../src/game/tornado-wind.js'
 import {MOST} from '../src/game/tornado-catch.js'
+import {OUT} from '../src/game/pay.js'
 import {vec} from '../src/game/common.js'
 import {inWorld} from '../src/game/world.js'
 import {blame} from '../src/game/score.js'
@@ -141,7 +142,7 @@ test('a light house is taken apart, a tower loses glass and front and stands as 
 })
 
 test('people are swept up a few metres, set down again, and nobody is charged for them',async t=>{
-  const {arena,disasters,free,run}=await struckCity(t,{crowd:true,eye:vec(3,66,96)})
+  const {arena,disasters,run}=await struckCity(t,{crowd:true,eye:vec(3,66,96)})
   disasters.start('tornado',{at:{x:0,z:150},passes:8})
   const storm=disasters.run,{crowd}=arena,flown=new Set()
   const walkers=crowd.people.filter(a=>!a.indoor&&a.p.y<2)
@@ -162,7 +163,10 @@ test('people are swept up a few metres, set down again, and nobody is charged fo
   run(7)
   assert.ok(![...flown].some(a=>a.airborne&&!a.indoor),'nobody hangs in the air')
   assert.ok([...flown].some(a=>!a.dead),'most get up again')
-  assert.ok(free(),'wanted '+arena.response.points)
+  // What is paid is for those who got out of a building.
+  const {score,response}=arena
+  assert.ok(score.total<=OUT*score.evacuated&&response.points===0,'paid '+score.total+', wanted '+response.points)
+  assert.ok(Object.values(score.counts).every(n=>!n))
 })
 
 test('helicopters go down in it, light units are wrecked, a tank only waits',async t=>{

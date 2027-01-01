@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
 import {Physics} from '../src/game/physics.js'
-import {fireShell} from '../src/game/shotgun.js'
+import {LOAD,fireShell} from '../src/game/shotgun.js'
 import {SHEET,bite,solidWall} from '../src/game/wall-bite.js'
 import {MAT,vec} from '../src/game/common.js'
 
@@ -56,9 +56,11 @@ test('a column on the street loses its skin in a crater and is still a column',t
   assert.ok(mark&&mark.param>=SOLID&&mark.param<PANE)
   assert.ok(mark.s.x>.4&&mark.s.x<=hit.part.s.x+1e-6,'as wide as the column at most')
   assert.ok(hit.tile.parts.includes(hit.part)&&hit.tile.parts.length-parts<=2)
-  // It takes more than one magazine, unlike a wall.
-  for(let n=0;n<4;n++)fireShell(arena,eye,dir)
+  // The third shell brings it down. A wall goes with the first.
+  fireShell(arena,eye,dir)
   assert.ok(hit.tile.alive)
+  fireShell(arena,eye,dir)
+  assert.ok(!hit.tile.alive)
 })
 
 test('sheet metal gets one hole for each pellet, a glass panel one wide break',t=>{
@@ -66,7 +68,7 @@ test('sheet metal gets one hole for each pellet, a glass panel one wide break',t
   const board=find([3.45],({hit,wall})=>wall.kind===SHEET&&hit.part.s.x>2)
   fireShell(arena,board.eye,board.dir)
   const holes=marks(board)
-  assert.ok(holes.length>=4&&holes.length<=9&&holes.every(a=>a.s.x<.1&&a.param>=SHEET&&a.param<SOLID))
+  assert.ok(holes.length>=8&&holes.length<=LOAD&&holes.every(a=>a.s.x<.1&&a.param>=SHEET&&a.param<SOLID))
   const panel=find([23.6,27.6],({wall})=>wall.kind===PANE&&wall.down+wall.up>.6&&Math.min(wall.left,wall.right)>.4)
   fireShell(arena,panel.eye,panel.dir)
   const broken=marks(panel)
