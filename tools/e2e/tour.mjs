@@ -16,7 +16,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {openChrome} from './chrome.mjs'
 import {openFirefox} from './firefox.mjs'
 import {crowded,phaseStats,table} from './report.mjs'
-import {chapters,groups,limits,onward} from './tour-plan.mjs'
+import {chapters,groups,inSandbox,limits,onward} from './tour-plan.mjs'
 import {readTourOptions,tourUsage} from './tour-options.mjs'
 import {slack} from './tour-slack.mjs'
 import {Skip,Stage} from './tour-stage.mjs'
@@ -50,7 +50,7 @@ async function play(names,options){
   return {browser:driver?.version,renderer:driver?.renderer,results}
 }
 async function chapter(driver,name,{out,url,strict}){
-  const limit=limits[name]??longest,stage=new Stage(driver,{name,out,limit}),from=Date.now(),busy=[loadavg()[0]],seen=driver.issues.length
+  const limit=limits[name]??longest,stage=new Stage(driver,{name,out,limit,sandbox:inSandbox.has(name)}),from=Date.now(),busy=[loadavg()[0]],seen=driver.issues.length
   // By the clock it only ends when the page hangs.
   const hang=Math.round((limit*3+60)*slack())
   let verdict='PASS',reason=''

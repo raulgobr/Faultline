@@ -59,7 +59,7 @@ export function verdicts(run){
     ['no console errors',!errors.console.length,errors.console[0]],
     ['no WebGL errors',!errors.webgl.length,errors.webgl.join(', ')],
     ['graphics context kept',!errors.lost&&canvas.live,errors.lost?'lost '+errors.lost+' times':'the WebGL canvas is gone'],
-    ['graphics card in use',!!run.renderer&&!software.test(run.renderer)&&!/CPU/.test(run.mode),(run.renderer||'no graphics card found')+' '+run.mode],
+    ['graphics card in use',!!run.renderer&&!software.test(run.renderer),run.renderer||'no graphics card found'],
     ['pictures show the game',!pictures.length,pictures.slice(0,4).join('; ')]
   ]
   for(const {name,ok,note} of steps)list.push(['step '+name,ok,note])

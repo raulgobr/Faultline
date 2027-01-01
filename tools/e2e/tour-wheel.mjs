@@ -114,7 +114,7 @@ function beside({p,size,forward:[fx,fz]},eye){
   const out=(size?.[0]??2.5)*.5+1.6
   return [1,-1].map(s=>[p[0]-fz*s*out,0,p[2]+fx*s*out]).sort((a,b)=>flat(a,eye)-flat(b,eye))[0]
 }
-// Stand beside a vehicle, look at it and get in with Z. It may still be rolling,
+// Stand beside a vehicle, look at it and get in with E. It may still be rolling,
 // so go after it. Returns the craft.
 export async function getIn(stage,where,arg){
   const {hands}=stage
@@ -123,7 +123,7 @@ export async function getIn(stage,where,arg){
     if(!thing)return null
     const {eye,flying}=await stage.state(),far=flat(eye,thing.p)
     // The map may have left the player in the air.
-    if(flying)await hands.press('KeyF')
+    if(flying)await hands.land()
     if(far>(thing.size?.[0]??2.5)*.5+4.2){
       const rolls=Math.abs(thing.speed??0)>2
       await hands.walkTo(async()=>{
@@ -133,7 +133,7 @@ export async function getIn(stage,where,arg){
     }
     const now=await stage.ask(where,arg)
     if(now)await hands.aim([now.p[0],now.p[1]+.3,now.p[2]],80).catch(()=>{})
-    await hands.press('KeyZ')
+    await hands.press('KeyE')
     const state=await hands.reach(s=>s.craft,900,'').catch(()=>null)
     if(state)return state.craft
   }

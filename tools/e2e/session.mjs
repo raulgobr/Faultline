@@ -1,57 +1,59 @@
-// One scripted visit to the city, in the order a player would try things.
-// Each step acts through the keyboard and mouse, checks what the HUD says
-// happened, then takes a picture. A failed step is noted and play goes on.
+// One visit to the city, in the order in which a player gets to know it: a run from its first
+// minute to the last act, the next city of the tour and the free sandbox. It acts through the
+// keyboard and the mouse, and lets happen what would take a quarter of an hour, see city.mjs.
+// A failed step is noted and the visit goes on.
 import {writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {LAST_ACT} from '../../src/game/districts-list.js'
+import {SLOTS} from '../../src/game/slots.js'
+import {books,card,cut,districts,drop,ending,fell as fall,later,lesson,offered,operations,slay,vans} from './city.mjs'
 import {findPage,mainThreadMs} from './cpu.mjs'
+import {plaza} from './pilot.mjs'
+import {corner,fell,fight,north,south,street} from './scenes.mjs'
+import {hold} from './steady.mjs'
+import {standingCar} from './tour-drive.mjs'
+import {marked} from './tour-haul.mjs'
+import {slack} from './tour-slack.mjs'
+import {Stage} from './tour-stage.mjs'
+import {Wheel,getIn} from './tour-wheel.mjs'
 import {pause} from './wait.mjs'
-import {Pilot,plaza} from './pilot.mjs'
 
-const playing=['#hud-score','#fps','#mode-label','#tool-name','#altitude','#armor-value']
-const texts={menu:['#main-list','.version','.tagline','#last-run?'],playing,pause:['#pause h2','#pause-list','#run-safe?'],
-  map:['#city-map h2','#map-zone','#jump'],panel:['#panel-title','#panel-body h3']}
-const lookNames={day:'Clear daylight',gold:'Golden hour',rain:'After rain',night:'Night',storm:'Thunderstorm'}
-// Points around the start, in metres. The lab scenes use the same first tower.
-// The second one stands across the street, south of the plaza. The corner on
-// the pavement has a view of it that no tree blocks.
-const north=[25.5,37.5,31.4],road=[0,0,40],crown=[28,100,-28]
-// Two places on the wall across the street, seen between a column and a brace of the
-// elevated railway.
-const south=[20,8,124.4],beside=[18.2,9,124.4],wall={x:28,z:121.5},pavement={x:10.5,z:101.5}
-
-// What the display counts for a hit: all damage up to 0.14.0, the haul since then. One more
-// star raises the haul without any hit, so its factor does not count.
-const earned=({damage,haul,factor})=>damage+haul/factor
-export const gain=(before,now)=>Math.round(earned(now)-earned(before))
-const told=(before,now)=>(now.damage?'score':'haul')+' +'+gain(before,now)
-
+// What has to be readable on a picture of each page.
+const texts={menu:['#main-list','.version'],playing:['#fps'],window:['[role="tablist"]'],pause:['#pause h2','#pause-list'],
+  end:['#end h2','#end-list'],panel:['#panel-title']}
+const PAGES=['Map','Career','Statistics']
+const MOST=10             // things on the screen, in peace and in a fight
+const PLACES=4            // operations that the visit goes to until one is offered
+// What each scene takes of the seconds in which frame rates are measured.
+export const SHARES={street:.2,collapse:.3,fight:.3,forest:.1,airport:.1}
+// Two places far out, where the camera stands still: the wood of Pinewood and the gates.
+const COUNTRY={forest:{eye:[170,3,-1190],target:[150,14,-1330]},airport:{eye:[500,2.2,830],target:[430,6,770]}}
+const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 // Playwright puts the names of the calls in front of its messages.
 const reason=error=>error.message.split('\n')[0].replace(/^(?:[\w.]+: )+/,'')
+function must(ok,why){if(!ok)throw Error(why)}
 
 export class Session{
-  constructor(driver,{seconds,look,out,log}){
-    Object.assign(this,{driver,look,out,log,pilot:new Pilot(driver)})
-    this.scale=seconds/45
+  constructor(driver,{seconds,out,log}){
+    const stage=new Stage(driver,{name:'play',out})
+    Object.assign(this,{driver,stage,hands:stage.hands,seconds,out,log})
     this.steps=[];this.shots=[];this.spans=[];this.holds=[];this.glErrors=[];this.heap={};this.cpu={};this.floors={}
   }
   time(){return this.driver.evaluate(()=>performance.now())}
   // Frames between the two marks count towards the named phase.
   async measure(name,action){
     const from=await this.time(),spent=mainThreadMs(this.page)
-    try{return await action()}finally{
+    try{return await action(this.seconds*SHARES[name])}finally{
       this.spans.push([name,from,await this.time()])
       this.cpu[name]=(this.cpu[name]??0)+mainThreadMs(this.page)-spent
     }
   }
-  async wait(seconds){await pause(seconds*1000*this.scale)}
-
   // Taking a picture stalls the page. Remember when, so the report can leave
   // those frames out of the timings.
   async shoot(name){
     const from=await this.time()
     const overlays=await this.driver.evaluate(texts=>{
-      const hud=window.__e2e.hud()
-      const place=hud.panel?'panel':hud.map?'map':hud.screen
+      const hud=window.__e2e.hud(),place=hud.panel?'panel':hud.tabs.length?'window':hud.screen
       return {place,boxes:window.__e2e.overlays(texts[place]??[])}
     },texts)
     const file=join(this.out,String(this.shots.length+1).padStart(2,'0')+'-'+name+'.png')
@@ -59,12 +61,12 @@ export class Session{
     this.shots.push({name,file,...overlays})
     this.holds.push([from,await this.time()])
   }
-  async step(name,action,{shot=true}={}){
+  async step(name,action){
     const step={name,ok:true,note:'',seconds:0},from=Date.now()
     try{step.note=await action()||''}
     catch(error){step.ok=false;step.note=reason(error)}
     try{
-      if(shot)await this.shoot(name)
+      await this.shoot(name)
       this.glErrors.push(...await this.driver.evaluate(()=>window.__e2e.glErrors()))
     }catch(error){step.ok=false;step.note=[step.note,reason(error)].filter(Boolean).join('. ')}
     step.seconds=(Date.now()-from)/1000
@@ -74,354 +76,305 @@ export class Session{
   }
 
   async run(url){
-    const opened=await this.step('title',()=>this.title(url))
-    const started=opened.ok&&await this.step('start',()=>this.start())
+    const opened=await this.step('title',()=>this.title(url)),started=opened.ok&&await this.step('start',()=>this.start())
     if(!started?.ok)return this
-    for(const [name,action,options] of this.script()){
+    for(const [name,action] of this.script()){
       if(!this.driver.alive())throw Error('The browser closed before the step '+name)
-      await this.step(name,action,options)
+      await this.step(name,action)
     }
     return this
   }
+  // For the first minute and a half the graphics driver goes on compiling shaders, so the
+  // measured scenes come after everything that only has to work.
   script(){
     return [
-      ['look',()=>this.lookAround()],
-      ['drop',()=>this.drop()],
-      ['idle',()=>this.idle()],
-      ['walk',()=>this.walk()],
-      ['sprint',()=>this.sprint()],
-      ['jump',()=>this.jump()],
-      ['fly',()=>this.fly()],
+      ['calm',()=>this.calm()],
+      ['lesson',()=>this.lesson()],
+      ['window',()=>this.window()],
+      ['move',()=>this.move()],
+      ['tools',()=>this.tools()],
+      ['car',()=>this.car()],
+      ['line',()=>this.line()],
+      ['van',()=>this.van()],
+      ['operation',()=>this.operation()],
+      ['street',()=>this.street()],
       ['collapse',()=>this.collapse()],
-      ['after',()=>this.after()],
-      ['meteor',()=>this.meteor()],
-      ['grapple',()=>this.grapple()],
-      ['katana',()=>this.blade(6)],
-      ['chainsaw',()=>this.blade(7)],
-      ['axe',()=>this.blade(8)],
-      ['machine-gun',()=>this.ranged(5,south)],
-      ['cutter',()=>this.ranged(2,beside)],
-      ['street-collapse',()=>this.streetCollapse()],
-      ['map',()=>this.map()],
-      ['teleport',()=>this.teleport()],
-      ['slow-motion',()=>this.slowMotion()],
+      ['fight',()=>this.fight()],
+      ['district',()=>this.district()],
+      ['country',()=>this.country()],
       ['pause',()=>this.pauseGame()],
-      ['settings',()=>this.settings()],
-      ['resume',()=>this.resume()],
-      ['lighting',()=>this.lighting()],
-      ['capture',()=>this.captureImage(),{shot:false}],
-      ['restart',()=>this.restart()]
+      ['last-act',()=>this.lastAct()],
+      ['result',()=>this.result()],
+      ['sandbox',()=>this.sandbox()]
     ]
   }
 
+  // --- the beginning --------------------------------------------------------------
   async title(url){
-    await this.driver.open(url)
-    for(let i=0;i<300&&!await this.driver.evaluate(()=>window.__e2e?.menuAt).catch(()=>0);i++)await pause(50)
-    const hud=await this.pilot.hud()
-    if(hud.screen!=='menu')throw Error('The title screen did not appear')
-    this.version=hud.version.match(/[\d.]+/)?.[0]??''
-    // The day is chosen already, see probe.js.
-    if(this.look!=='day')await this.setUp({look:lookNames[this.look]})
-    return [hud.version,hud.last].filter(Boolean).join('. ')
-  }
-  async setUp({look,quality}){
-    await this.pilot.click('[data-screen="pause"] #pause-list [data-command="settings"],[data-screen="menu"] #main-list [data-command="settings"]')
-    await this.pilot.until(h=>h.panel,1500,'Settings did not open')
-    if(quality)await this.pilot.choose('[name="quality"]',quality)
-    if(look)await this.pilot.choose('[name="look"]',await this.optionFor('look',look))
-    return this.driver.evaluate(()=>['look','quality'].map(name=>
-      document.querySelector('[name="'+name+'"]').selectedOptions[0].textContent.trim()).join(', '))
-  }
-  optionFor(name,label){
-    return this.driver.evaluate(([name,label])=>
-      [...document.querySelector('[name="'+name+'"]').options].find(o=>o.textContent.includes(label))?.value,[name,label])
-  }
-  async closePanel(){
-    await this.pilot.press('Escape')
-    await this.pilot.until(h=>!h.panel,1500,'Settings did not close')
+    const {driver,hands,stage}=this
+    await driver.open(url)
+    await stage.wall(()=>driver.evaluate(()=>window.__e2e?.menuAt).catch(()=>0),20,'The title page did not appear')
+    const {version}=await hands.hud(),words=await driver.evaluate(()=>window.__e2e.words('#main-list button'))
+    this.version=version.match(/[\d.]+/)?.[0]??''
+    must(words.some(w=>/free sandbox/i.test(w)),'No free sandbox among '+words.join(', '))
+    must(!words.some(w=>/time attack/i.test(w)),'Time attack is still there')
+    return version+': '+words.join(', ')
   }
   async start(){
-    if((await this.pilot.hud()).panel)await this.closePanel()
-    await this.pilot.click('[data-command="free"]')
+    const {driver,hands,stage}=this
+    await stage.begin()
     await this.firstFrame()
-    this.loads=await this.driver.evaluate(()=>({menu:window.__e2e.menuAt,start:window.__e2e.playAt-window.__e2e.clickAt}))
-    const hud=await this.pilot.capture(plaza.pitch)
-    if(Math.abs(hud.height-plaza.y)>2)throw Error('Play began at '+hud.height+' m instead of '+plaza.y+' m')
-    await pause(500)
-    this.heap.start=await this.driver.heap()
-    this.page=findPage(this.driver.pid)
+    this.loads=await driver.evaluate(()=>({menu:window.__e2e.menuAt,start:window.__e2e.playAt-window.__e2e.clickAt}))
+    await hands.capture(plaza.pitch)
+    const {mode,tour}=await stage.ask(books),{eye}=await stage.state()
+    must(mode==='free'&&tour===1,'It began as '+mode+', city '+tour)
+    must(Math.abs(eye[1]-plaza.y)<2,'Play began at '+Math.round(eye[1])+' m instead of '+plaza.y+' m')
+    this.heap.start=await driver.heap()
+    this.page=findPage(driver.pid)
     return 'first frame after '+Math.round(this.loads.start)+' ms'
   }
-  async firstFrame(){
-    for(let i=0;i<600;i++){
-      const state=await this.driver.evaluate(()=>({at:window.__e2e.playAt,issue:window.__e2e.hud().issue}))
-      if(state.at)return
-      if(state.issue)throw Error(state.issue)
-      await pause(50)
+  firstFrame(){
+    return this.stage.wall(()=>this.driver.evaluate(()=>{
+      const {issue}=window.__e2e.hud()
+      if(issue)throw Error(issue)
+      return window.__e2e.playAt&&window.__tour.state()?.time>0
+    }),40,'No city to play in')
+  }
+  // Whoever is seen waits for up to 40 seconds until the map takes him along.
+  async go(x,z){
+    await this.stage.stars(0)
+    return this.hands.jumpTo(x,z)
+  }
+  async home(){
+    await this.stage.stars(0)
+    return this.hands.returnToPlaza()
+  }
+  async things(){
+    const things=await this.driver.evaluate(()=>window.__e2e.things())
+    must(things.length<=MOST,things.length+' things on the screen: '+things.join(', '))
+    return things.length+' things on the screen: '+things.join(', ')
+  }
+  // The tools show up for two seconds after a change. After that only the calm screen is left.
+  async calm(){
+    const {driver:{saved},hands,stage}=this,before=saved.length
+    await stage.wait(4)
+    await hands.press('KeyK')
+    for(let i=0;i<100&&saved.length===before;i++)await pause(50)
+    must(saved.length>before,'K saved no picture')
+    this.captured=saved.at(-1)
+    const first=await stage.ask(card)
+    must(first?.shown,first?'The goal "'+first.title+'" is not on the screen':'The run has no goal')
+    return 'goal "'+first.title+'", '+await this.things()
+  }
+  // The first tower is marked. Once it is down, the goal is a district with its lamps.
+  async lesson(){
+    const {stage}=this,[mark]=await stage.ask(lesson)
+    must(mark,'No first target is marked')
+    const floors=await stage.fell((await stage.ask(marked,mark)).p,{seconds:12})
+    must(floors,'The first target lost no floor')
+    const next=await stage.until(c=>c?.shown&&c.lamps.length,15,'No district with lamps is the goal after that',card)
+    return floors+' floors, then "'+next.title+'" with '+next.lamps.length+' lamps'
+  }
+  async window(){
+    const {hands}=this
+    await hands.press('Tab')
+    const {tabs}=await hands.until(h=>h.tabs.length,2000,'Tab opened no window')
+    for(const name of PAGES){
+      await hands.push(name,'[role="tab"]')
+      await hands.until(h=>h.tab.includes(name),1500,'The page '+name+' did not open')
+      await this.shoot(name.toLowerCase())
     }
-    throw Error('No playable frame within 30 s')
+    must(tabs.length===PAGES.length,'The window has the pages '+tabs.join(', '))
+    await hands.press('Tab')
+    await hands.until(h=>!h.tabs.length&&h.screen==='playing',2000,'Tab did not close the window')
+    await hands.capture(0)
+    const {eye}=await this.go(...corner),off=Math.hypot(eye[0]-corner[0],eye[2]-corner[1])
+    must(off<12,'The map put the player '+Math.round(off)+' m away from the marker')
+    return tabs.join(', ')+', and the map takes the player along'
   }
 
-  async lookAround(){
-    const {pose}=await this.pilot.hud()
-    await this.pilot.face(pose.yaw+.75,.12,500)
-    await this.pilot.face(pose.yaw-.5,-.1,600)
-    return 'turned 72 degrees and back'
+  // --- hands and feet -----------------------------------------------------------------
+  async metres(keys,ms){
+    const {eye}=await this.stage.state()
+    await this.hands.hold(keys,ms)
+    const now=(await this.stage.state()).eye
+    return {along:Math.round(flat(now,eye)),up:Math.round(now[1]-eye[1])}
   }
-  async drop(){
-    const {pilot}=this
-    await pilot.press('KeyF')
-    // The elevated railway runs below the start. Its track is a landing as well.
-    const {height}=await pilot.until(h=>h.ground,6000,'The player did not land')
-    await pilot.face(0,.02,200)
-    // Leave the traffic lane for the pavement beside the plaza, past the row of
-    // solid objects along the kerb. Slow frames cover less ground per press.
-    let {hud}=await pilot.travel(['KeyD'],950)
-    for(let i=0;i<9&&hud.pose.x<10.3;i++)hud=(await pilot.travel(['KeyD'],120)).hud
-    if(height>3)await pilot.until(h=>h.ground&&h.height<=3,4000,'The player did not get down from the track')
-    return 'standing at '+Math.round(hud.pose.x)+', '+Math.round(hud.pose.z)
+  async move(){
+    const {hands}=this
+    await hands.land()
+    await hands.face(0,.05)
+    const walk=await this.metres(['KeyW'],1200),sprint=await this.metres(['ShiftLeft','KeyW'],1200)
+    must(walk.along>=4&&sprint.along>=8,'Walked '+walk.along+' m and sprinted '+sprint.along+' m')
+    await hands.takeOff()
+    const flight=await this.metres(['Space','ShiftLeft','KeyW'],1500)
+    must(flight.up>=20,'Climbed only '+flight.up+' m')
+    for(const slow of [true,false]){
+      await hands.press('KeyT')
+      await hands.reach(s=>!!s.slow===slow,1500,'T did not '+(slow?'slow time':'restore it'))
+    }
+    await hands.land()
+    return 'walked '+walk.along+' m, sprinted '+sprint.along+' m, flew up '+flight.up+' m, slow motion'
   }
-  async idle(){
-    await this.measure('idle',()=>this.wait(5))
-    const hud=await this.pilot.hud()
-    return hud.fps+', armor '+hud.armor
+  async tools(){
+    const {hands}=this
+    for(const [i,{name,tools}] of SLOTS.entries()){
+      await hands.press('Digit'+(i+1))
+      await hands.reach(s=>tools.includes(s.weapon),1500,'Key '+(i+1)+' did not bring the slot '+name)
+    }
+    await hands.press('Digit6')
+    const {weapon}=await hands.reach(s=>SLOTS[5].tools.includes(s.weapon),1500,'Key 6 did not go back to the blades')
+    await hands.press('Digit6')
+    await hands.reach(s=>s.weapon!==weapon&&SLOTS[5].tools.includes(s.weapon),1500,'Key 6 did not take the next blade')
+    return SLOTS.map(slot=>slot.name).join(', ')
   }
-  async walk(){
-    const {metres,hud}=await this.pilot.travel(['KeyW'],1300)
-    if(metres<5||!hud.ground)throw Error('Walked only '+metres.toFixed(1)+' m')
-    return metres.toFixed(1)+' m'
-  }
-  async sprint(){
-    const {metres}=await this.pilot.travel(['ShiftLeft','KeyW'],1100)
-    if(metres<9)throw Error('Sprinted only '+metres.toFixed(1)+' m')
-    return metres.toFixed(1)+' m'
-  }
-  async jump(){
-    const from=await this.pilot.hud()
-    await this.pilot.press('Space',60)
-    const hud=await this.pilot.until(h=>h.height>from.height,900,'Space did not lift the player')
-    return 'rose to '+hud.height+' m'
-  }
-  async fly(){
-    await this.pilot.face(0,.1,150)
-    const {climb,metres}=await this.pilot.travel(['Space','ShiftLeft','KeyW'],1500)
-    if(climb<25)throw Error('Climbed only '+climb+' m')
-    return 'up '+climb+' m, forward '+Math.round(metres)+' m'
+  async car(){
+    const {hands,stage}=this
+    await this.go(8,57)
+    const craft=await getIn(stage,standingCar)
+    must(craft,'E got the player into no car')
+    const metres=await new Wheel(stage).wander(25,{seconds:7,half:1.2})
+    must(metres>8,'The '+craft.name+' drove only '+metres+' m')
+    await this.shoot('driving')
+    await hands.press('KeyE')
+    await hands.reach(s=>!s.craft,1500,'E did not let the player out')
+    return craft.name+', '+metres+' m, in and out with E'
   }
 
-  // The first-flight example from the README: two bolts, a floor below the
-  // opening view, bring the upper half of the tower down.
+  // --- the city and its districts -----------------------------------------------------
+  async street(){
+    await this.go(...corner)
+    await this.measure('street',seconds=>street(this.hands,seconds))
+  }
   async collapse(){
-    const {pilot}=this
-    await pilot.returnToPlaza()
-    await pilot.press('Digit1')
-    await pilot.aim(north,200)
-    const before=await pilot.hud()
-    let bolts=0
-    await this.measure('collapse',async()=>{
-      bolts=await this.fireUntilFall(before.floors)
-      await this.wait(.5)
-      await this.shoot('collapse-early')
-      await this.wait(1.5)
-      await this.shoot('collapse-late')
-      await this.wait(3.6)
-    })
-    return this.fallen('collapse',before,bolts)
+    const {stage}=this
+    await this.home()
+    let floors=await this.measure('collapse',seconds=>fell(stage,north,seconds/2))
+    await this.shoot('tower')
+    await this.go(...corner)
+    floors+=await this.measure('collapse',seconds=>fell(stage,south,seconds/2))
+    this.floors.collapse=floors
+    must(floors>=8,'Two towers lost only '+floors+' floors')
+    return floors+' floors'
   }
-  // Chance decides whether the second bolt is enough. A player adds another
-  // one when the tower still stands, and so does the tester.
-  async fireUntilFall(floors){
-    let bolts=0
-    while(bolts<8){
-      const next=bolts?1:2
-      await this.pilot.shots(next)
-      bolts+=next
-      if(await this.pilot.until(h=>h.floors-floors>=4,1600,'').catch(()=>null))break
+  async line(){
+    const {stage}=this,{here,list}=await stage.ask(districts),{name,lines}=list.find(d=>d.id===here)
+    const {id}=lines.find(l=>l.state==='on')
+    must(await stage.ask(cut,[here,id]),'The line '+id+' of '+name+' could not be cut')
+    const now=await stage.until(c=>c?.shown&&c.lamps.find(l=>l.id===id)?.state==='cut',6,'The lamp '+id+' of '+name+' stayed lit',card)
+    return '"'+now.title+'": '+now.lamps.map(l=>l.id+' '+l.state).join(', ')
+  }
+  async van(){
+    const {stage}=this
+    await stage.ask(later,240)
+    const [van]=await stage.until(list=>list.length,40,'No van came for the cut line',vans)
+    await stage.until(list=>!list.length||flat(list[0].p,van.p)>4,20,'The van stands still',vans)
+    return 'one for '+van.line+', '+van.state
+  }
+  async operation(){
+    const {hands,stage}=this,tried=[]
+    let said=null
+    for(const {id,p} of (await stage.ask(operations)).slice(0,PLACES)){
+      await this.go(...p)
+      said=await stage.until(o=>o.text,4,'',offered)
+      if(said)break
+      tried.push(id)
     }
-    return bolts
+    must(said,'No operation is offered at the places of '+tried.join(', '))
+    await hands.press('KeyE')
+    const {run}=await stage.until(o=>o.run,3,'E did not start "'+said.text+'"',offered),now=await stage.ask(card)
+    await this.shoot('started')
+    await stage.ask(drop)
+    return '"'+said.text+'" starts '+run+', goal "'+now?.title+'"'
   }
-  // How much came down decides how much work the phase was, so keep the number.
-  async fallen(phase,before,bolts){
-    const hud=await this.pilot.hud(),floors=this.floors[phase]=hud.floors-before.floors
-    if(floors<4)throw Error(bolts+' bolts removed only '+floors+' floors')
-    return bolts+' bolts, '+floors+' floors, armor '+hud.armor+', '+hud.stars+' stars'
+  async fight(){
+    const {stage}=this
+    await this.go(...corner)
+    await stage.stars(5)
+    await pause(5000)
+    const enemies=await this.measure('fight',seconds=>fight(stage,seconds)),things=await this.things()
+    must(enemies,'Nobody came')
+    return 'up to '+enemies+' enemies, '+things
   }
-  async after(){
-    await this.measure('after',()=>this.wait(4))
-    return (await this.pilot.hud()).fps
+  // In the middle of the fight the lights go out around him, and they lose him.
+  async district(){
+    const {stage}=this,{here,down,list,watched}=await stage.ask(districts),{name,needs,lines}=list.find(d=>d.id===here)
+    await stage.ask(cut,[here,...lines.filter(l=>l.state==='on').map(l=>l.id).slice(0,needs)])
+    await stage.until(d=>d.down>down&&d.hides,3,name+' did not fall',districts)
+    await stage.until(d=>!d.watched,10,'They still see the player in the fallen '+name,districts)
+    return name+' is down'+(watched?', and they lost the player':', but nobody had seen the player before')
   }
-  async meteor(){
-    const {pilot}=this
-    await pilot.equip(4)
-    await pilot.aim(road,250)
-    const before=await pilot.hud()
-    await this.measure('meteor',async()=>{
-      await pilot.fire(60)
-      await pause(1100)
-      await this.shoot('meteor-impact')
-      await pause(1300)
-    })
-    // Without a star there is no haul. Then the list behind B has to count more.
-    const hud=await pilot.hud(),lost=hud.losses-before.losses
-    if(gain(before,hud)<=0&&lost<=0)throw Error('The meteors did no damage')
-    return told(before,hud)+', '+lost+' more in the list'
-  }
-  async grapple(){
-    const {pilot}=this
-    await pilot.aim(crown,250)
-    const from=await pilot.hud()
-    let during
-    await pilot.hold(['KeyQ'],0,async()=>{
-      during=await pilot.until(h=>/Grappling/.test(h.motion),900,'Q did not attach a grapple')
-      await pause(700)
-    })
-    await pause(130)
-    const metres=pilot.distance(await pilot.hud(),from.pose)
-    if(metres<10)throw Error('The grapple moved the player only '+metres.toFixed(1)+' m')
-    return during.motion+', '+Math.round(metres)+' m'
-  }
-
-  // The hand tools need a wall within two metres. Falling debris may have opened
-  // the shop front, so walk on until something solid is in reach. A passer-by
-  // is in reach too and may leap aside before the axe comes down, so a blow
-  // that met nothing counts as a failure only at the third attempt.
-  async blade(slot){
-    const {pilot}=this
-    if(slot===6){
-      await pilot.jumpTo(wall.x,wall.z)
-      await pilot.face(Math.PI,0,150)
+  async country(){
+    const {stage}=this
+    await stage.stars(0)
+    for(const [name,place] of Object.entries(COUNTRY)){
+      await stage.ask(hold,{...place,seconds:999})
+      await pause(2500)
+      await this.measure(name,seconds=>pause(seconds*1000))
+      await this.shoot(name)
     }
-    await pilot.equip(slot)
-    const {tool}=await pilot.until(h=>h.reach,900,'Slot '+slot+' is not a hand tool')
-    for(let blows=1;blows<=3;blows++){
-      const contact=await this.blow(tool)
-      if(contact)return tool+': '+contact+(blows>1?' at blow '+blows:'')
-    }
-    throw Error('The '+tool+' touched nothing')
-  }
-  async blow(tool){
-    const {pilot}=this
-    if((await pilot.hud()).reach!=='In reach')await pilot.hold(['KeyW'],0,()=>
-      pilot.until(h=>h.reach==='In reach',4000,'No wall within reach of the '+tool))
-    // The contact of the tool before has to fade first.
-    await pilot.until(h=>!/hit$/i.test(h.prompt),4000,'The last contact stayed on screen')
-    let met=null
-    await pilot.fire(0,async()=>{met=await pilot.until(h=>/hit$/i.test(h.prompt),1500,'').catch(()=>null)})
-    return met?.prompt
-  }
-  // A few rounds into a wall show only in the haul, and that begins with the first star. It
-  // comes after fifteen seconds of the city, and each journey by map begins them again. So
-  // wait before the journey. A busy machine needs much longer for them by the clock.
-  async ranged(slot,target){
-    const {pilot}=this
-    await pilot.until(h=>h.damage||h.stars,45000,'No star came after all the damage')
-    if(slot===5)await pilot.jumpTo(pavement.x,pavement.z)
-    await pilot.equip(slot)
-    const before=await pilot.aim(target,200)
-    await pilot.fire(900)
-    const hud=await pilot.until(h=>gain(before,h)>0,2500,before.tool+' did no damage')
-    return hud.tool+': '+told(before,hud)
-  }
-  // Stand on the pavement while the tower across the street comes down. The
-  // gravity well usually does it alone, otherwise finish with the bolts.
-  async streetCollapse(){
-    const {pilot}=this
-    await pilot.equip(3)
-    const before=await pilot.aim(south,200)
-    let bolts=0
-    await this.measure('street',async()=>{
-      await pilot.fire(60)
-      const fell=await pilot.until(h=>h.floors-before.floors>=4,6000,'').catch(()=>null)
-      if(!fell){
-        await pilot.equip(1)
-        bolts=await this.fireUntilFall(before.floors)
-      }
-      await this.wait(.7)
-      await this.shoot('street-falling')
-      await this.wait(3)
-    })
-    return 'gravity well and '+await this.fallen('street',before,bolts)
-  }
-
-  async map(){
-    await this.pilot.openMap()
-    await this.pilot.choose('#map-place','Linden Gardens')
-    const hud=await this.pilot.until(h=>/Linden Gardens/.test(h.place),1200,'The list did not select a landmark')
-    return hud.place.replace(/\s+/g,' ')
-  }
-  async teleport(){
-    const hud=await this.pilot.reappear('street')
-    if(Math.hypot(hud.pose.x+28,hud.pose.z+588)>45)throw Error('Arrived at '+Math.round(hud.pose.x)+', '+Math.round(hud.pose.z))
-    return 'Northbank at '+Math.round(hud.pose.x)+', '+Math.round(hud.pose.z)
-  }
-  async slowMotion(){
-    const {pilot}=this
-    await pilot.press('KeyT')
-    await pilot.until(h=>/Slow motion/.test(h.motion),900,'T did not slow time')
-    await pause(400)
-    await this.shoot('slowed')
-    await pilot.press('KeyT')
-    await pilot.until(h=>!/Slow motion/.test(h.motion),900,'T did not restore time')
-    return 'on and off'
+    await stage.ask(()=>{__places.pose=null})
   }
   async pauseGame(){
-    await this.pilot.press('Escape')
-    const {safe,open}=await this.pilot.until(h=>h.screen==='pause',1500,'Escape did not pause')
-    return ['paused',safe,open].filter(Boolean).join('. ')
+    const {hands}=this
+    await hands.press('Escape')
+    await hands.until(h=>h.screen==='pause',2000,'Escape did not pause')
+    await this.shoot('paused')
+    await hands.click('#pause-list [data-command="settings"]')
+    await hands.until(h=>h.panel,2000,'The settings did not open')
+    await this.shoot('settings')
+    await hands.press('Escape')
+    await hands.until(h=>!h.panel,2000,'The settings did not close')
+    await hands.click('#pause-list [data-command="resume"]')
+    await hands.until(h=>h.screen==='playing',2000,'The game did not go on')
+    await hands.capture(0)
   }
-  async settings(){
-    return this.setUp({look:lookNames.gold,quality:'medium'})
+
+  // --- the end --------------------------------------------------------------------------
+  async lastAct(){
+    const {stage}=this
+    await this.home()
+    await stage.ask(fall,LAST_ACT)
+    await stage.until(e=>e.state==='act',6,LAST_ACT+' fallen districts began no last act',ending)
+    const {level,far}=await stage.until(e=>e.goliath==='hunt',45,'Goliath did not come',ending)
+    return 'Goliath is '+Math.round(far)+' m away, '+level+' stars'
   }
-  async resume(){
-    const {pilot}=this
-    await this.closePanel()
-    await pilot.click('[data-command="resume"]')
-    await pilot.until(h=>h.screen==='playing',1500,'Resume did not continue')
-    await pilot.capture(0)
-    await pilot.press('KeyJ')
-    const {meter}=await pilot.until(h=>/Golden hour.*(medium|low)/i.test(h.meter),2500,'The new look or quality did not apply')
-    return meter.split('\n')[0].replace(/\s+/g,' ')
-  }
-  async lighting(){
-    const {pilot}=this,lines=[]
-    // The step before chose the golden hour. G goes on from there.
-    for(const name of ['rain','night','storm']){
-      await pilot.press('KeyG')
-      const {meter}=await pilot.until(h=>h.meter.includes(lookNames[name]),1500,'G did not change the lighting to '+name)
-      await pause(300)
-      await this.shoot(name)
-      lines.push(meter.split('\n')[0].replace(/\s+/g,' '))
-    }
-    await pilot.chooseLook('day')
-    await pilot.until(h=>/Clear daylight/.test(h.meter),1500,'G did not return to daylight')
-    await pilot.press('KeyJ')
-    return lines.join(', ')
-  }
-  async captureImage(){
-    const {saved}=this.driver,before=saved.length
-    await this.pilot.press('KeyK')
-    for(let i=0;i<100&&saved.length===before;i++)await pause(50)
-    if(saved.length===before)throw Error('K saved no picture')
-    this.captured=saved.at(-1)
-    return 'saved a PNG'
-  }
-  async restart(){
-    const {pilot}=this
-    this.heap.end=await this.driver.heap()
-    await pilot.press('Escape')
-    await pilot.until(h=>h.screen==='pause',1500,'Escape did not pause')
-    await this.setUp({look:lookNames[this.look],quality:'high'})
-    await this.closePanel()
-    await this.driver.evaluate(()=>{window.__e2e.playAt=0})
-    await pilot.click('[data-command="restart"]')
+  async result(){
+    const {driver,hands,stage}=this
+    must(await stage.ask(slay)==='falling','Goliath did not fall')
+    await hands.until(h=>h.screen==='end',60000*slack(),'No result page after the fall of Goliath')
+    await this.shoot('end')
+    const [words]=await driver.evaluate(()=>window.__e2e.words('#end'))
+    this.heap.end=await driver.heap()
+    await driver.evaluate(()=>{window.__e2e.playAt=0})
+    await hands.push('next city')
     await this.firstFrame()
-    this.loads.restart=await this.driver.evaluate(()=>window.__e2e.playAt-window.__e2e.clickAt)
-    const hud=await pilot.capture(plaza.pitch)
-    const kept=['damage','haul','floors','towers','stars'].filter(name=>hud[name]).map(name=>hud[name]+' '+name)
-    if(kept.length)throw Error('The new city kept '+kept.join(', '))
-    if(Math.abs(hud.height-plaza.y)>2)throw Error('Play began at '+hud.height+' m')
-    await pause(400)
-    this.heap.restart=await this.driver.heap()
-    return 'clean city after '+Math.round(this.loads.restart)+' ms'
+    this.loads.restart=await driver.evaluate(()=>window.__e2e.playAt-window.__e2e.clickAt)
+    await hands.capture(plaza.pitch)
+    const {tour,buildings,down}=await stage.ask(books)
+    must(tour===2&&!buildings&&!down,'City '+tour+' of the tour began with '+buildings+' buildings and '+down+' districts down')
+    this.heap.restart=await driver.heap()
+    return words.slice(0,160)
+  }
+  async sandbox(){
+    const {driver,hands,stage}=this
+    await hands.press('Escape')
+    await hands.until(h=>h.screen==='pause',2000,'Escape did not pause')
+    await hands.click('#pause-list [data-command="menu"]')
+    await hands.until(h=>h.screen==='menu',2500,'The title page did not come back')
+    await driver.evaluate(()=>{window.__e2e.playAt=0})
+    await hands.push('free sandbox')
+    await this.firstFrame()
+    await hands.capture(plaza.pitch)
+    const before=await stage.ask(books)
+    must(before.mode==='sandbox','It began as '+before.mode)
+    const lost=await fell(stage,north,8),{points,earned}=await stage.ask(books)
+    must(lost,'No floor fell')
+    must(!points&&earned===before.earned,'The free sandbox paid '+(points||earned-before.earned)+' points')
+    const count=selector=>driver.evaluate(selector=>window.__e2e.words(selector).length,selector)
+    await hands.press('KeyU')
+    await stage.wall(()=>count('[data-id]'),5,'The free sandbox has no page with buttons')
+    must(await count('[data-id="quake"]'),'No button starts an earthquake')
+    return lost+' floors and no points, '+await count('[data-id]')+' buttons'
   }
 }

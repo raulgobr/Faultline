@@ -18,11 +18,11 @@ const FRAME=.05           // seconds that the last picture of a line may be off
 // What may take the place of a line that nobody has read yet: the answer to a key at any
 // time, everything else only if it matters more.
 const RANK={answer:0,danger:0,news:1,chain:1,hint:2,place:3}
-// Keys that say something whatever happens around the player. E and Q need the empty sky.
-const ANSWERED=['KeyX','KeyE','KeyQ','ControlLeft','KeyR','KeyG']
+// Keys that say something whatever happens around the player.
+const ANSWERED=['KeyX','KeyR']
 // Boxes that only arrange others. Everything else with an id is one thing on the screen.
-const BOXES=['hud','hud-score','rush-score','readings','hud-mode','mode','response','cards','prompts','player-state','flight','loadout','tool-caption','utilities']
-const SKY=1.35,UP=72      // how steep the view goes up, and how high above a train the player appears
+const BOXES=['hud','hud-score','readings','response','cards','prompts','player-state','flight','loadout','tool-caption','utilities']
+const UP=72               // how high above a train the player appears
 
 // --- asked inside the page ---------------------------------------------------------------
 
@@ -182,20 +182,17 @@ async function minute(stage,time){
   await stage.ask(fan,HASTE)
   await sayKey(stage,'KeyX')
   await tower(stage)
-  await intoTheSky(stage)
   const lit=await light(stage)
   stage.check(lit&&(await stage.events(time,'petrolBlast')).length,'a petrol station blows up and a house burns')
   await stage.shoot('fire')
   stage.check(await derail(stage),'a train leaves its track')
   await stage.shoot('train')
-  await sayKey(stage,'ControlLeft')
   const count=await burning(stage)
   stage.check(count>=EARNEST,'the fire grows to '+count+' bays','that is less than '+EARNEST)
   const star=await stage.until(s=>s.level,10,'')
   stage.check(star,'the police are after the player')
   await sayKey(stage,'KeyR')
   await stage.wait(1)
-  await sayKey(stage,'KeyG')
   await stage.wait(2.5)
 }
 // The marked tower. Two bolts bring it down.
@@ -222,12 +219,6 @@ async function burning(stage){
     await stage.fell(house.p,{seconds:5})
     await stage.wait(1)
   }
-}
-async function intoTheSky(stage){
-  const {hands}=stage
-  await hands.face((await stage.state()).yaw,SKY)
-  await sayKey(stage,'KeyE')
-  await sayKey(stage,'KeyQ')
 }
 // A gravity well beside a train plucks its cars off the rails.
 async function derail(stage){

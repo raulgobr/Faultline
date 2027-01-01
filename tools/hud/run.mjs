@@ -26,7 +26,9 @@ const publicUrl=pathToFileURL(join(root,'public')).href
 const bundle=async(entry,extra={})=>(await build({entryPoints:[join(root,entry)],bundle:true,write:false,format:'iife',
   logLevel:'warning',external:['/fonts/*','/art/*'],loader:{'.webp':'dataurl','.bin':'binary','.json':'json'},
   define:{'import.meta.env.BASE_URL':'"/"'},...extra})).outputFiles[0].text
-const styles=(await Promise.all(['src/style.css','src/map.css'].map(file=>bundle(file)))).join('\n')
+// The same style sheets as the game, in the same order.
+const sheets=[...readFileSync(join(root,'src/main.js'),'utf8').matchAll(/^import '\.\/(.+\.css)'/gm)].map(([,name])=>'src/'+name)
+const styles=(await Promise.all(sheets.map(file=>bundle(file)))).join('\n')
   // Firefox takes no font from another folder of the disk, so the page brings its own.
   .replace(/url\("?\/([^")]+)"?\)/g,(_,path)=>'url("'+(path.endsWith('.ttf')?
     'data:font/ttf;base64,'+readFileSync(join(root,'public',path)).toString('base64'):publicUrl+'/'+path)+'")')
