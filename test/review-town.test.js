@@ -50,7 +50,7 @@ test('who had no room before does not appear in front of the player',()=>{
 })
 
 function docks(t){
-  const arena=new Arena('free',()=>{},false,{areas:['docks']}),player=new Player()
+  const arena=new Arena('sandbox',()=>{},false,{areas:['docks']}),player=new Player()
   const crowd=arena.crowd=new Crowd(arena),rules=arena.rules=createRules(arena,player,new Choices({getItem:()=>null,setItem(){}}))
   t.after(()=>{rules.dispose();arena.dispose()})
   arena.systems=[rules]

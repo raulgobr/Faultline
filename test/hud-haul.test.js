@@ -2,12 +2,12 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {openPage} from './helpers/page.js'
 import {createUI} from '../src/ui.js'
-import {lineOf,pauseLines,titleLine} from '../src/hud-haul.js'
+import {lineOf} from '../src/hud-haul.js'
 import {TOOLS,vec,rot} from '../src/game/common.js'
 import {Score} from '../src/game/score.js'
 
 // What can be lost on the real page: the haul under the stars, why a star came and when
-// it is over, the first thing to do, and what the pause page and the title page say.
+// it is over, and the first thing to do.
 const FRAME=1/60
 function open(t,{mode='free',label,...options}={}){
   const page=openPage(t,options),$=id=>page.getElementById(id),nothing=()=>{}
@@ -235,11 +235,11 @@ test('a chain says what its next building pays, in a time attack how many floors
   assert.equal(note('rush',3),'Chain of 3 buildings 41 floors')
 })
 
-test('the sandbox has no damage number, only a series while there is one',t=>{
+test('hits that follow each other quickly are a series, and only then the screen says so',t=>{
   const {$,play,read,score}=open(t)
   score.total=48250
   play()
-  assert.ok(!$('damage').shown&&!$('series').shown)
+  assert.ok(!$('series').shown)
   assert.ok($('fps').shown&&$('tally-btn').shown)
   Object.assign(score,{multiplier:3,comboTime:1.75})
   play()
@@ -248,68 +248,6 @@ test('the sandbox has no damage number, only a series while there is one',t=>{
   score.multiplier=1
   play()
   assert.ok(!$('series').shown)
-})
-
-test('a time attack keeps its number with the multiplier beside it, its clock and no haul',t=>{
-  const {$,play,read,score}=open(t,{mode:'rush'})
-  score.total=48250
-  Object.assign(score,{multiplier:3,comboTime:1.75})
-  play()
-  assert.equal(read('damage'),'48,250')
-  assert.equal(read('combo'),'×3')
-  assert.equal($('chain').style.transform,'scaleX(0.5)')
-  assert.ok($('timer').shown&&!$('series').shown&&!$('haul').shown)
-})
-
-test('the number of a time attack is gone again in the next sandbox',t=>{
-  const {$,ui,state}=open(t,{mode:'rush'})
-  assert.ok($('damage').shown)
-  state.score=new Score('free')
-  ui.show('playing',state.score)
-  ui.update(state)
-  assert.ok(!$('damage').shown&&!$('timer').shown)
-})
-
-test('the pause page says what is safe and what is not',t=>{
-  const {$,ui,score,read,haul}=open(t)
-  Object.assign(haul,{safe:12400})
-  ui.show('pause',score,{haul})
-  assert.equal(read('run-safe'),'This run: 12,400 points are safe')
-  assert.ok(!$('run-haul').shown)
-  Object.assign(haul,{hunted:true,worth:4210})
-  ui.show('pause',score,{haul})
-  assert.equal(read('run-haul'),'Haul: 4,210 points, not safe yet. Restart, leave or start a mission, and half of it is lost.')
-  // The sandbox page has called the hunt off, and the player comes back from it.
-  Object.assign(haul,{safe:14505,hunted:false,worth:0})
-  $('console').send('close')
-  assert.equal(read('run-safe'),'This run: 14,505 points are safe')
-  assert.ok(!$('run-haul').shown)
-  // A page that was not told about a haul does not repeat an old one.
-  ui.show('pause',score)
-  assert.ok(!$('run-safe').shown&&!$('run-haul').shown)
-})
-
-test('the lines of the pause page count right, and a time attack has only its number',()=>{
-  const free={mode:'free',total:9e5}
-  assert.deepEqual(pauseLines(free,{safe:1,hunted:true,worth:1}),
-    ['This run: 1 point is safe','Haul: 1 point, not safe yet. Restart, leave or start a mission, and half of it is lost.'])
-  assert.deepEqual(pauseLines(free,{safe:0,hunted:true,worth:0}),['This run: no points are safe yet',''])
-  assert.deepEqual(pauseLines(free,undefined),['',''])
-  assert.deepEqual(pauseLines({mode:'rush',total:48250},{safe:7,hunted:true,worth:9}),['This run: 48,250 damage',''])
-})
-
-test('the title page tells the last run, or what to do for somebody new',t=>{
-  const {ui,read}=open(t),fresh='One tower is marked. Two shots bring it down.'
-  ui.show('menu')
-  assert.equal(read('last-run'),fresh)
-  ui.show('menu',undefined,{last:{points:12400,stars:4,buildings:9}})
-  assert.equal(read('last-run'),'Last run: 12,400 points, 4 stars, 9 buildings')
-  // An error shows the title page too, and knows nothing about the run.
-  ui.show('menu')
-  assert.equal(read('last-run'),'Last run: 12,400 points, 4 stars, 9 buildings')
-  assert.equal(titleLine(undefined),fresh)
-  assert.equal(titleLine({points:1,stars:1,buildings:1}),'Last run: 1 point, 1 star, 1 building')
-  assert.equal(titleLine({points:0,stars:0,buildings:0}),'Last run: no points, no stars, no buildings')
 })
 
 test('the haul has a name for screen readers and does not talk all the time',t=>{

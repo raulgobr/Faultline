@@ -2,8 +2,7 @@ import {AUTO,choices,looks} from './game/looks.js'
 import { TOOLS, cssColor, seeded, clamp } from './game/common.js'
 import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
 import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
-import {defaults,prefsKey,qualities,ranges,restore} from './game/settings.js'
-import {DIFFICULTIES,difficultyOf} from './game/difficulty.js'
+import {defaults,prefsKey,restore} from './game/settings.js'
 import {makeCraftHUD} from './hud-craft.js'
 import {controlsPage} from './help.js'
 import {makeRoom} from './hud-room.js'
@@ -11,23 +10,19 @@ import {icon} from './hud-icons.js'
 import {makeConsole,pageOf} from './console.js'
 import {makeCards} from './hud-cards.js'
 import {makeNews} from './hud-news.js'
-import {lineOf,makeHaul,pauseLines,titleLine} from './hud-haul.js'
+import {lineOf,makeHaul} from './hud-haul.js'
 import {makeCloak} from './hud-cloak.js'
 import {keyName,renameKeys} from './hud-keys.js'
 import {showFocus,steer} from './hud-focus.js'
+import {lists,offerStarts,pauseLines,settingsPage,titleLine,windowName} from './pages.js'
+import {resultPage} from './result.js'
 
 const $ = id => document.getElementById(id)
 const write = (node,text) => { if(node.textContent!==text) node.textContent=text }
 // A line without words takes no room.
 const tell = (node,text) => { node.hidden=!text; if(text)write(node,text) }
-const fmt = new Intl.NumberFormat('en-US')
-function timeLeft(seconds) {
-  const t = Math.ceil(seconds)
-  return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`
-}
 
 const STARS = 7
-const bestKey = 'faultline.rush.v1'
 const touchControls = [
   ['Fire','fire','Fire / strike'],['KeyE','grab','Grab / throw'],['KeyQ','grapple','Hold to grapple'],
   ['Space','up','Rise'],['KeyC','down','Descend'],['KeyT','clock','Slow motion'],['KeyV','vanish','Vanish / reappear'],
@@ -43,21 +38,9 @@ function save(key,value) {
   try { localStorage.setItem(key,JSON.stringify(value)) } catch { /* Private browsing. */ }
 }
 
-function button(label,graphic,command,isPrimary=false) {
-  return `<button class="choice${isPrimary?' primary':''}" data-command="${command}">
-    ${icon(graphic)}<span>${label}</span>${isPrimary ? icon('next') : ''}
-  </button>`
-}
-// The pages of the console, side by side to save height.
-const pages=[['Missions','missions','O'],['Upgrades','upgrades','I'],['Sandbox','sandbox','U']]
-const pageRow=list=>`<div class="choice-row">${list.map(([label,id,key])=>
-  `<button class="choice" data-command="${id}">${icon(id)}<span>${label}</span><kbd>${key}</kbd></button>`).join('')}</div>`
+// The buttons of every page, see pages.js.
 function menus() {
-  const options = button('Controls','controls','controls') + button('Settings','settings','settings')
-  const home = button('Main menu','exit','menu')
-  $('main-list').innerHTML = button('Play sandbox','play','free',true) + button('Time attack','timer','rush') + pageRow(pages.slice(0,2)) + options
-  $('pause-list').innerHTML = button('Resume','play','resume',true) + pageRow(pages) + button('Restart','retry','restart') + options + home
-  $('end-list').innerHTML = button('Play again','retry','restart',true) + home
+  for(const [id,html] of Object.entries(lists))$(id).innerHTML=html
   document.querySelectorAll('[data-icon]').forEach(node=>{node.innerHTML=icon(node.dataset.icon)})
   // A sparse, deterministic layer of embers over the cover art.
   const rng=seeded(2754)
@@ -66,41 +49,6 @@ function menus() {
     dot.style.cssText=`left:${rng()*97}%;bottom:${rng()**2*67}%;--s:${.45+rng()*.83};--t:${8+rng()*12}s;--d:-${rng()*19}s`
     $('embers').append(dot)
   }
-}
-
-function settingsPage(prefs,compatibility){
-  // A preference that another part of the game brings along has its line once it is there.
-  const range=(key,title) => !(key in defaults)?'':`<label class="setting">${title}
-    <input type="range" min="${ranges[key][0]}" max="${ranges[key][1]}" step="${ranges[key][2]}" name="${key}" value="${prefs[key]}">
-    <output id="${key}-value"></output></label>`
-  const choice=(key,title,list,hint) => `<label class="setting">${title}
-    <select aria-label="${title}" name="${key}"${hint?` aria-describedby="${hint}"`:''}>${list.map(([id,name])=>
-      `<option value="${id}"${prefs[key]===id?' selected':''}>${name}</option>`).join('')}
-    </select></label>`
-  const toggle=(key,title)=>!(key in defaults)?'':`<label class="setting">${title}
-    <input type="checkbox" class="switch" name="${key}"${prefs[key]?' checked':''}></label>`
-  return `
-    <h3>Pursuit</h3>
-    ${choice('difficulty','Difficulty',Object.entries(DIFFICULTIES).map(([id,{label}])=>[id,label]),'difficulty-limits')}
-    <p class="tip" id="difficulty-limits" role="status">At six stars, up to <b id="patrol-limit"></b>, <b id="tank-limit"></b> and <b id="fighter-limit"></b> can pursue you at once.</p>
-    <h3>Sound</h3>
-    ${range('volume','Master volume')}
-    ${range('music','Music')}
-    ${toggle('muted','Mute audio')}
-    <h3>Camera</h3>
-    ${range('sensitivity','Look sensitivity')}
-    ${range('fov','Field of view')}
-    ${toggle('vibration','Gamepad vibration')}
-    <h3>Graphics</h3>
-    ${compatibility?'<p class="tip">Simple graphics use Low detail. Enable WebGL 2 for lighting and quality options.</p>':
-    `${choice('look','Lighting',choices.map(({id,name})=>[id,name]))}
-    ${choice('quality','Quality',qualities)}
-    ${range('scale','Render scale')}
-    ${toggle('sharpen','Sharpen image')}
-    <p class="tip">Auto lowers the resolution first and effects second to hold 60 FPS. During play, press G to switch lighting and J to show frame times.</p>`}
-    ${toggle('fps','Show FPS')}
-    ${toggle('targets','Mark enemies')}
-    <button id="defaults"  class="link">Restore defaults</button>`
 }
 
 function placeMark(el,p,view,atEdge=false){
@@ -204,19 +152,12 @@ function bladeHUD(state,tool){
   return impact>.07?surfaces[melee.material]||'Hit':''
 }
 
-// The number is the result of a time attack and stands nowhere else. The sandbox tells
-// only that hits follow each other quickly, for as long as they do.
-function scoreHUD(score,rush){
-  const series=score.multiplier>1,times='×'+score.multiplier
-  $('timer').hidden=$('rush-score').hidden=!rush
-  $('series').hidden=rush||!series
-  if(rush){
-    write($('damage'),fmt.format(score.total))
-    write($('combo'),series?times:'')
-    write($('remaining'),timeLeft(score.left))
-    $('timer').classList.toggle('urgent',score.left<=15)
-  }else if(series)write($('series').firstElementChild,'Series '+times)
-  $(rush?'chain':'series-left').style.transform=`scaleX(${clamp(score.comboTime/3.5,0,1)})`
+// Hits follow each other quickly. That is told for as long as they do.
+function scoreHUD(score){
+  const series=score.multiplier>1
+  $('series').hidden=!series
+  if(series)write($('series').firstElementChild,'Series ×'+score.multiplier)
+  $('series-left').style.transform=`scaleX(${clamp(score.comboTime/3.5,0,1)})`
 }
 
 function makeHUD(){
@@ -234,7 +175,7 @@ function makeHUD(){
   const [maskButton,rideButton]=[...$('touch').children].slice(-2)
   const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom(),cards=makeCards(),haul=makeHaul(),cloak=makeCloak()
   const satchel=TOOLS.findIndex(tool=>tool.icon==='charges')
-  let lastWeapon=-1, lastStars=-1, lastTrigger, lastMask=false, lastGrip='E', lastRush=false
+  let lastWeapon=-1, lastStars=-1, lastTrigger, lastMask=false, lastGrip='E'
   return (state,touch)=>{
     // The gamepad was picked up or put down: its buttons have other names.
     const key=state.label??keyName
@@ -244,7 +185,6 @@ function makeHUD(){
     }
     cards(state.response?.arena,state.time)
     const {view,score,weapon,cooldowns,holding,slow,flying,tether,hit,height,firing,time,target,locked,craft,mask} = state
-    const rush = score.mode==='rush'
     const r=state.response, level=r?.level||0
     if(level!==lastStars){
       lastStars=level
@@ -274,9 +214,8 @@ function makeHUD(){
     cloak(r?.arena.cloak)
     $('fps').hidden=state.fps===null
     if(state.fps!==null)write($('fps'),(state.fps||'–')+' FPS')
-    if(rush!==lastRush)$('hud').classList.toggle('rush',lastRush=rush)
-    scoreHUD(score,rush)
-    write($('mode-label'),(rush?'Time attack':'Sandbox')+(view.software?' · CPU':''))
+    scoreHUD(score)
+    write($('mode-label'),[score.mode==='sandbox'?'Free sandbox':'',view.software?'CPU':''].filter(Boolean).join(' · '))
     $('rules').hidden=!state.rules
     if(state.rules)write($('rules'),state.rules)
     const tool=TOOLS[weapon]
@@ -351,8 +290,7 @@ export function createUI(actions,compatibility=false){
   // The speaker control can still opt into audio for the current session.
   if(compatibility)settings.muted=true
   const drawHUD=makeHUD()
-  let score, latest, stakes, practising=false
-  let best=load(bestKey)||0
+  let score, career, stakes, practising=false
   const panel=$('panel')
   const sfx=kind=>actions.sound(kind)
   const board=makeConsole(sfx),news=makeNews()
@@ -399,10 +337,6 @@ export function createUI(actions,compatibility=false){
   }
   function values(){
     if(!$('volume-value'))return
-    const {patrol,tank,fighter}=difficultyOf(settings.difficulty)
-    write($('patrol-limit'),`${patrol} police cars`)
-    write($('tank-limit'),`${tank} tanks`)
-    write($('fighter-limit'),`${fighter} F-16s`)
     write($('volume-value'),`${Math.round(settings.volume*100)}%`)
     write($('music-value'),settings.music?`${Math.round(settings.music*100)}%`:'Off')
     write($('sensitivity-value'),`${settings.sensitivity.toFixed(2)}×`)
@@ -421,19 +355,29 @@ export function createUI(actions,compatibility=false){
     actions.change(settings)
   }
   // What is safe and what is not. A page of the console can change that while the game
-  // stands still, for example with the switch for the stars.
+  // stands still.
   function renderStakes(){
-    const [safe,open]=pauseLines(score,stakes)
+    const [where,safe,open]=pauseLines(score,...stakes)
+    write($('pause-mode'),where)
     tell($('run-safe'),safe)
     tell($('run-haul'),open)
+    write($('pause-list').querySelector('[data-command="window"]').querySelector('span'),windowName(score))
   }
-  $('console').addEventListener('close',renderStakes)
-  // `haul` is what can be lost in this run, and `last` how the one before it went.
-  function show(screen,current,{haul,last}={}){
+  // The line about the next run, and the places where it may begin.
+  function renderTitle(){
+    write($('last-run'),titleLine(career))
+    offerStarts($('start-row'),$('start-at'),career,settings)
+  }
+  const renders={menu:renderTitle,pause:renderStakes}
+  $('console').addEventListener('close',()=>renders[document.body.dataset.screen]?.())
+  // The title page knows from the career how the last run went and where the next one may
+  // begin. `haul` is what can be lost in this one, `tour` the number of its city, and
+  // `result` what the last page shows.
+  function show(screen,current,{haul,tour,result,career:known}={}){
     // Another city: whatever was still to be told about the last one is over.
     if(current&&current!==score)news.clear()
     if(current)score=current
-    if(last)latest=last
+    if(known)career=known
     if(panel.open)panel.close()
     board.hide()
     news.answer('')
@@ -446,25 +390,9 @@ export function createUI(actions,compatibility=false){
       if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur()
       return
     }
-    if(screen==='menu')write($('last-run'),titleLine(latest))
-    if(screen==='pause'){
-      write($('pause-mode'),score?.mode==='rush'?'Time attack':'Sandbox')
-      stakes=haul
-      renderStakes()
-    }
-    if(screen==='end' && score){
-      // Switches of the sandbox can make a run easier. That is no record.
-      const record=score.total>best&&!score.eased
-      if(record){best=score.total;save(bestKey,best)}
-      $('results').innerHTML=`
-        <span class="final-score">${fmt.format(score.total)}</span>
-        <span class="record">${record?'New personal best':'Personal best  /  '+fmt.format(best)}</span>
-        <div class="summary">
-          <span><b>${score.counts.tower}</b>Buildings</span>
-          <span><b>${score.vehicles}</b>Vehicles</span>
-          <span><b>×${score.peak}</b>Best combo</span>
-        </div>`
-    }
+    stakes=[haul,tour]
+    renders[screen]?.()
+    if(screen==='end')resultPage($('end'),result)
   }
   function update(state){
     score=state.score
@@ -490,12 +418,15 @@ export function createUI(actions,compatibility=false){
     switch(name){
       case 'controls': showPanel('Controls',controlsPage(touch.matches,icon,touchControls));break
       case 'settings': showPanel('Settings',settingsPage(settings,compatibility));values();break
-      case 'free':case 'rush':actions.start(name);break
+      case 'free':case 'sandbox':actions.start(name);break
       case 'pause':actions.pause();break
       case 'resume':actions.resume();break
       case 'restart':actions.restart();break
+      case 'next':actions.next();break
       case 'menu':actions.menu();break
-      case 'missions':case 'upgrades':case 'sandbox':actions.page?.(name);break
+      case 'career':actions.page?.(name);break
+      // In the free sandbox the window begins with its switches.
+      case 'window':actions.page?.(score?.mode==='sandbox'?'sandbox':'map');break
     }
   }
   // One step with a gamepad, on whatever menu is open: up, down, left, right,
@@ -537,6 +468,10 @@ export function createUI(actions,compatibility=false){
       if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)panel.close()
     }
   })
+  $('start-at').onchange=event=>{
+    settings.start=event.target.value
+    change()
+  }
   panel.addEventListener('input',event=>{
     const {type,name,value,checked}=event.target
     if(!(name in defaults))return
@@ -585,11 +520,13 @@ export function createUI(actions,compatibility=false){
       if(!event.repeat)actions.resume()
       return
     }
-    const page=pageOf(event.code)
-    if(page&&!event.repeat&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&$(screen).querySelector('[data-command="'+page+'"]')){
+    // Tab opens the window as it does in the city. So do its old letters, which no text names.
+    const plain=!event.repeat&&!event.shiftKey&&!event.ctrlKey&&!event.altKey&&!event.metaKey
+    const page=plain&&screen!=='end'&&pageOf(event.code)
+    if(page||plain&&screen==='pause'&&event.code==='Tab'){
       event.preventDefault()
       event.stopImmediatePropagation()
-      command(page)
+      page?actions.page?.(page):command('window')
     }else if(arrows[event.key]){
       event.preventDefault()
       navigate(arrows[event.key])
@@ -609,11 +546,18 @@ export function createUI(actions,compatibility=false){
     change()
     notify(chosen.name)
   }
+  // The light of a run changes by itself.
   function cycleLighting(){
+    if(score?.mode!=='sandbox')return
     const list=offered()
     setLook(list[(list.findIndex(l=>l.id===settings.look)+1)%list.length].id)
   }
-  return {settings, show, update, notify, progress, practise, error, cycleLighting, setLook, navigate, banner:news.add,
+  // A key that turns a switch of the settings.
+  function toggle(name){
+    settings[name]=!settings[name]
+    change()
+  }
+  return {settings, show, update, notify, progress, practise, error, cycleLighting, setLook, toggle, navigate, banner:news.add,
     openPage:(id,context)=>board.show(id,context),
     useCompatibility(){compatibility=true}}
 }

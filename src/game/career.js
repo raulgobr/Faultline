@@ -26,8 +26,8 @@ export function readCareer(saved){
   const {led,helicopter,jet}=saved.flights??{}
   if(led||helicopter||jet)out.flights={led:count(led),helicopter:count(helicopter),jet:count(jet)}
   // How the last run went, for the title page.
-  const last=saved.last??{},points=count(last.points),buildings=count(last.buildings)
-  if(points||buildings)out.last={points,stars:Math.min(STARS,count(last.stars)),buildings}
+  const last=saved.last??{},points=count(last.points),buildings=count(last.buildings),districts=count(last.districts)
+  if(points||buildings)out.last={points,stars:Math.min(STARS,count(last.stars)),buildings,...districts&&{districts}}
   return out
 }
 

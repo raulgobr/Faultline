@@ -126,7 +126,7 @@ body:not([data-screen="pause"]):not([data-screen="end"]) .shade { display: none 
   filter: drop-shadow(0 3px 12px #02050840);
 }
 #wordmark { display: block; width: 100%; height: auto }
-.tagline, .eyebrow, .score-title {
+.tagline, .eyebrow {
   display: flex;
   align-items: center;
   gap: .95em;
@@ -276,27 +276,6 @@ h2 {
 #run-safe, #run-haul { max-width: min(38em, 100vw - 2 * var(--side)); font-size: 1.06rem; line-height: 1.5; text-transform: none }
 #run-haul { color: #ffc977; text-wrap: balance }
 #pause p + .choices { margin-top: 1.5em }
-#end h2 { margin-bottom: .17em }
-#results { margin: 0 0 2.25em; width: var(--choice-w) }
-.final-score {
-  display: block;
-  line-height: 1.1;
-  letter-spacing: -.045em;
-  font-weight: 800;
-  font-size: 3.1em;
-  color: var(--amber);
-}
-.record { font: 500 .95rem var(--mono); letter-spacing: .11em }
-.summary {
-  display: flex;
-  justify-content: space-between;
-  font-size: .75rem;
-  letter-spacing: .09em;
-  margin-top: 1.9em;
-  padding-top: 1.2em;
-  border-top: 1px solid var(--line);
-}
-.summary b { display: block; font-size: 1.65em; font-weight: 700 }
 
 /* Layered menus keep the city in view while the simulation pauses. */
 #panel {
@@ -442,8 +421,6 @@ kbd + kbd { margin-left: .3em }
   line-height: 1.5;
 }
 .tip b { color: var(--white) }
-#difficulty-limits { margin-top: .55em; padding-top: .65em }
-#difficulty-limits b { white-space: nowrap }
 .tips { columns: 26em 2; column-gap: 2em; margin-top: 1.5em; padding-top: 1.35em; border-top: 1px solid var(--line) }
 .tips .tip { break-inside: avoid; margin: 0 0 .85em; padding: 0; border: 0 }
 #issue { line-height: 1.5; user-select: text }
@@ -477,50 +454,6 @@ kbd + kbd { margin-left: .3em }
   user-select: none;
 }
 #hud-score { position: absolute; left: var(--left); top: var(--top) }
-#rush-score { width: max-content }
-.score-title { color: #fff; font-size: .79em; letter-spacing: .16em; gap: .75em }
-.score-title .slashes { color: var(--amber) }
-.points { display: flex; align-items: center; gap: .8rem; margin: .25em 0 .45em }
-#damage {
-  font: 800 2.65em/1 Ubuntu, sans-serif;
-  letter-spacing: -.02em;
-  font-variation-settings: "wdth" 84;
-  font-variant-numeric: tabular-nums;
-}
-#combo {
-  background: var(--amber);
-  color: #131313;
-  font-size: 1.14em;
-  letter-spacing: .015em;
-  font-weight: 800;
-  padding: .07em .4em .1em;
-  text-shadow: none;
-  transform: skew(-9deg);
-}
-#combo:empty { display: none }
-#chain {
-  display: block;
-  background: var(--amber);
-  height: max(2px,.21em);
-  transform-origin: left center;
-}
-#timer {
-  position: absolute;
-  top: var(--top);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .55em;
-  padding: .4em 1.25em;
-  background: #05111dcf;
-  border-bottom: 2px solid currentColor;
-  color: var(--amber);
-}
-#remaining { font: 700 1.6em/1.2 var(--mono); color: white; letter-spacing: .045em }
-#timer.urgent { color: #ff714e }
-#timer.urgent #remaining { color: currentColor }
 #hud-mode { right: var(--right); top: var(--top); gap: 1.3em }
 #mode-label { font-size: .8em; letter-spacing: .15em }
 #pause-btn { width: max(38px, 2.52rem) }
@@ -731,8 +664,7 @@ kbd + kbd { margin-left: .3em }
   .location .icon { width: 1.1rem; height: 1.1rem }
   .version { font-size: .73rem }
   #pause, #end { top: 50%; bottom: auto; transform: translateY(-50%) }
-  #pause .choices, #end .choices { margin-top: 1rem }
-  #results { margin-bottom: 1em }
+  #pause .choices { margin-top: 1rem }
 }
 @media (max-height: 570px) and (orientation:landscape) {
   :root {
@@ -754,16 +686,12 @@ kbd + kbd { margin-left: .3em }
   #pause h2 { margin-top: 0 }
   #run-safe, #run-haul { line-height: 1.35 }
   #pause p + .choices { margin-top: .7em }
-  #results { margin-bottom: 1.25em }
-  .summary { margin-top: 1.3em; padding-top: 1em }
-  .final-score { font-size: 2em }
 }
 @media (max-height: 355px) and (orientation:landscape), (max-width: 560px) and (orientation:landscape) {
   #footer { display: none }
   .brand { margin-bottom: 1.4rem }
   .menu { top: 50% }
   .tagline { font-size: min(.73rem,1.75vw); letter-spacing: .13em }
-  #end { font-size: .86rem }
 }
 @media (pointer:coarse) {
   #touch { display: block }
@@ -792,10 +720,6 @@ kbd + kbd { margin-left: .3em }
 }
 @media (max-width: 720px) and (orientation:portrait) {
   #hud { --x: 4vw; --y: 3.1vh; --box: clamp(42px,14vw,61px); --slot-gap: clamp(3px,.8vw,5px) }
-  #damage { font-size: 1.72em }
-  .points { gap: .42rem }
-  #combo { font-size: .86em }
-  #timer { padding: .44em .68em; font-size: .87em; left: 54% }
   #player-state { top: calc(var(--top) + 5.8rem); bottom: auto }
   #player-state div { display: none }
   #touch { position: absolute; inset: 0 0 calc(var(--box) + 2.7rem) }
@@ -805,7 +729,6 @@ kbd + kbd { margin-left: .3em }
 }
 @media (max-width: 685px) and (orientation:landscape) {
   #hud { --box: 40px; --x: 1.8vw; --y: 3vh; --slot-gap: 3px; --dia: clamp(30px,7.3vw,39px) }
-  #damage { font-size: 1.94em }
   #tool-caption { margin-bottom: .35rem; letter-spacing: .08em }
 }
 @media (max-width: 785px) and (orientation:landscape) and (pointer:fine) {

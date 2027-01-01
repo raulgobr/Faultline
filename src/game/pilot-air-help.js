@@ -71,9 +71,10 @@ export function makeLessons(arena,player){
     if(career?.change)career.change(record=>{record.flights={...record.flights,...part(record.flights??none)}})
     else own={...own,...part(own)}
   }
+  // The free sandbox leads nobody anywhere, and knows no career that tells who has flown.
   const busy=()=>!!(arena.response?.level||arena.held||arena.beam||arena.melee||player.seek?.found||player.slow||player.cleanView||
     arena.falling.length||arena.time<Math.max(loud,arena.unsettled??-Infinity)+CALM||
-    arena.missions?.run||arena.disasters?.active||arena.score?.mode==='rush')
+    arena.missions?.run||arena.disasters?.active||arena.score?.mode==='sandbox')
   // Something close has been in the sights for longer than a glance, and not `u` itself.
   function aiming(u){
     const hit=arena.physics.ray(player.eye,player.dir,AIM,null,true)

@@ -1,8 +1,8 @@
 import {clockText} from './hud-cards.js'
 
 // What the player can lose, see game/haul.js: the number under the stars while he is
-// hunted, the line that tells why a star came or when the last one goes, and what the
-// pause page and the title page say about his points.
+// hunted, and the line that tells why a star came or when the last one goes. What the
+// pause page and the title page say about his points is in pages.js.
 const $=id=>document.getElementById(id)
 const write=(node,text)=>{if(node.textContent!==text)node.textContent=text}
 const show=(node,on)=>{if(node.hidden===on)node.hidden=!on}
@@ -64,17 +64,3 @@ export function lineOf(response){
   if(unseen<Infinity)return [(label==='Searching'?'Unseen':label)+' · safe in '+clockText(unseen),'told']
   return reason&&arena.time-reasonAt<TOLD?[reason,'told']:[label,'']
 }
-
-const count=(n,word)=>(n?fmt.format(n):'no')+' '+word+(n===1?'':'s')
-// The two lines of the pause page. In a time attack nothing can be lost.
-export function pauseLines(score,haul){
-  if(score?.mode==='rush')return ['This run: '+fmt.format(score.total)+' damage','']
-  if(!haul)return ['','']
-  const {safe,hunted,worth}=haul
-  return [`This run: ${count(safe,'point')} ${safe===1?'is':'are'} safe${safe?'':' yet'}`,
-    hunted&&worth?`Haul: ${count(worth,'point')}, not safe yet. Restart, leave or start a mission, and half of it is lost.`:'']
-}
-// The title page. Somebody who has never played learns there what comes first.
-export const titleLine=last=>last?
-  `Last run: ${count(last.points,'point')}, ${count(last.stars,'star')}, ${count(last.buildings,'building')}`:
-  'One tower is marked. Two shots bring it down.'

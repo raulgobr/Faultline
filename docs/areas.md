@@ -8,6 +8,8 @@ Paths start at the project root. Find a symptom with `rg -i 'radar' docs/areas.m
 | --- | --- | --- |
 | Loading stalls or restart reuses the city | `src/startup.js`, `src/game/next-run.js` | `test/startup.test.js`, `test/next-run.test.js` |
 | Menu version or HUD | `index.html`, `src/main.js`, `src/ui.js` | `test/hud-page.test.js` |
+| Title, pause, settings and the page after the end | `src/pages.js`, `src/result.js`, `src/pages.css`, `src/main.js` (`begin`, `finish`) | `test/pages.test.js` |
+| Switches of the free sandbox | `src/game/rules.js`, `src/console-sandbox.js` | `test/pad-rules.test.js`, `test/pad-sandbox.test.js` |
 | Key bindings and screenshot shortcuts | `src/game/input.js`, `src/capture.js`, `src/help.js` | `test/interface-060.test.js` |
 | First target or mission completion | `src/game/first-target.js`, `src/game/missions-goals.js` | `test/first-target.test.js`, `test/missions-goals.test.js` |
 | M map destinations and landing | `src/map-places.js`, `src/game/navigation.js` | `test/map-travel.test.js` |
