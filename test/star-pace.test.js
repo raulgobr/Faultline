@@ -12,9 +12,9 @@ const LASTS=[20,25,30,35,40]
 const near=(a,b,message)=>assert.ok(Math.abs(a-b)<=dt*1.5,`${message??''} ${a} instead of ${b}`)
 
 // Only the stars, without a city and without anybody who comes. `seen` says whether they see the player.
-function hunt({rules,boss}={}){
+function hunt({rules}={}){
   const events=[],player=new Player(),score=new Score()
-  const arena={score,rules,boss,time:0,emit(kind,p,size){events.push({kind,size,at:arena.time})}}
+  const arena={score,rules,time:0,emit(kind,p,size){events.push({kind,size,at:arena.time})}}
   const r=arena.response=new Response(arena,player)
   const run={
     arena,player,score,r,seen:true,
@@ -50,14 +50,6 @@ test('whoever tears down half the city at once still gets to know every star',()
   assert.equal(times.length,6)
   near(times[0],5,'the first star')
   for(const [i,lasts] of LASTS.entries())near(times[i+1]-times[i],lasts,`star ${i+2} after`)
-})
-
-test('the seventh star keeps its own wait',()=>{
-  const run=hunt({boss:{ready:true}})
-  run.r.report(4500)
-  run.until(6)
-  const from=run.arena.time
-  near(run.until(7)-from,90/(1+(4500/2600-1)*.78))
 })
 
 test('less damage than that waits as long as ever',()=>{

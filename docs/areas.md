@@ -22,9 +22,9 @@ Paths start at the project root. Find a symptom with `rg -i 'radar' docs/areas.m
 | X missile priority or held target lock | `src/game/targets.js` (`focus`), `src/game/threat.js` | `test/target-lock.test.js` |
 | Screen shake or crosshair moves | `src/game/player.js` (`view`) | `test/response-priority.test.js` |
 | Player armor or distant accuracy | `src/game/response-fire.js`, `src/game/response.js` | `test/difficulty.test.js`, `test/air-strike.test.js` |
-| Star timing and difficulty caps | `src/game/response.js`, `src/game/difficulty.js` | `test/star-pace.test.js`, `test/difficulty.test.js` |
+| Star timing, last act, tour and difficulty caps | `src/game/response-stars.js`, `src/game/difficulty.js` | `test/star-pace.test.js`, `test/hunt-districts.test.js` |
 | V, R or map travel costs a charge | `src/main.js` (`exposed`, `vanish`), `src/game/cloak.js` | `test/cloak.test.js`, `test/vanish.test.js` |
-| Sight lost in a blackout or smoke | `src/game/visibility.js`, `src/game/response.js` | `test/links-visibility.test.js`, `test/pursuit.test.js` |
+| Sight lost in a blackout, smoke or a stolen car | `src/game/visibility.js`, `src/game/response-sight.js` | `test/links-visibility.test.js`, `test/pursuit.test.js` |
 | [Supply losses](player.md#what-the-hunt-lives-on) and wave sizes | `src/game/lifelines.js` (`HEARTS`, `left`) → `src/game/response.js` | `test/lifelines.test.js` |
 | Fort Calder radar and air support | `src/game/areas/fort-steel.js`, `src/game/command.js` | `test/area-fort.test.js`, `test/links-command.test.js` |
 | Cinder Point fuel and Dynamo Flats power | `src/game/areas/refinery.js`, `src/game/areas/power.js`, `src/game/power.js` | `test/links-fuel.test.js`, `test/links-city.test.js` |

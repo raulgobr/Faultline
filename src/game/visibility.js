@@ -18,6 +18,7 @@ const NIGHT=.6,BLACKOUT=.6      // share between the lamps, and the same again w
 const BRIGHT=17,FADES=30        // metres from a street lamp: full light, and none of it
 const HIGH=13                   // metres above the ground that this light reaches
 const OWN=.9,SKY=.8,SOARING=40  // lamps of a vehicle, and somebody who flies that high at night
+const UNLIT=.5                  // share of the day without a lamp, a fire or headlights close by
 const GLARE=11                  // metres around a flame that are as bright as day
 const MIST=.8,RAIN=.75
 export const THICK=.4           // a cloud that nobody looks through
@@ -127,9 +128,12 @@ export function visibility(arena,p){
 export function sightRange(arena,p,range,unit=null){
   const s=look(arena,p),{time}=arena
   if(time<s.shown)return range
-  const bright=s.dark===1||time<s.lit||unit?.kind==='helicopter'&&shinesOn(unit,p)
+  if(arena.response?.disguise?.on)return 0
+  const air=unit?.kind==='helicopter',bright=s.dark===1||time<s.lit||air&&shinesOn(unit,p)
   const seen=range*Math.max(LEAST,s.veil*(bright?1:s.dark))
-  return s.cloud>THICK?Math.min(seen,CLOSE):seen
+  // Over streets without current a pilot sees no more at night than what his light touches.
+  const blind=air&&!bright&&s.dark<UNLIT&&arena.power?.lit(p.x,p.z)===false
+  return s.cloud>THICK||blind?Math.min(seen,CLOSE):seen
 }
 // What keeps him out of sight here, in the words of the radio.
 const LOST={dust:'Lost in the dust',smoke:'Lost in the smoke',dark:'Lost in the dark',trees:'Lost among the trees',

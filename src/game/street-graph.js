@@ -179,6 +179,7 @@ export function lookAtStreets(arena,list,unit){
     shut[i]=open||through(firm,cell,size)?0:1
     delay[i]=lost+load[i]*BUSY
   }
+  arena.response?.lines?.closeStreets?.(unit)
 }
 export const blockShut=id=>shut[id]===1
 export const shutBlock=id=>{if(id>=0)shut[id]=1}

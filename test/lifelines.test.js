@@ -8,9 +8,8 @@ import {Score} from '../src/game/score.js'
 import {stockGarage} from '../src/game/garage.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
 import {vec} from '../src/game/common.js'
-import {LONGER,Lifelines,SHARE,SOONER} from '../src/game/lifelines.js'
+import {LONGER,SHARE,SOONER} from '../src/game/lifelines.js'
 import {GONE} from '../src/game/areas/refinery-fire.js'
-import {blast} from './helpers/meltdown.js'
 
 await Physics.ready()
 const dt=1/60,IDS=['command','fuel','power']
@@ -75,15 +74,11 @@ function city(t,areas=['fort','refinery','power']){
     return arena.time-from
   }
   const parked=kind=>arena.garage.filter(e=>e.kind===kind&&e.obj.hp>0).map(e=>e.obj)
-  const told=text=>news.filter(a=>a.text===text),heart=id=>lines.hearts.find(h=>h.id===id)
+  const heart=id=>lines.hearts.find(h=>h.id===id)
   pass(1)
-  return {arena,player,r,lines,news,pass,strike,burst,steel,kill,wave,call,firstCar,parked,told,heart}
+  return {arena,player,r,lines,news,pass,strike,burst,steel,kill,wave,call,firstCar,parked,heart}
 }
-const LINES={
-  command:['Fort Calder is silent','No more tanks or helicopters'],
-  fuel:['Cinder Point burns','Half as many tanks come, and late'],
-  power:['Dynamo Flats is dead','In dark streets they lose you sooner']
-}
+const LOSS={command:'No more tanks or helicopters',fuel:'Half as many tanks come, and late',power:'In dark streets they lose you sooner'}
 // The waves of Easy and Hard, what each heart leaves of them, and the line under the stars.
 const WAVES={
   easy:{4:{patrol:2,helicopter:1,apc:2,tank:1},5:{patrol:2,helicopter:2,apc:2,tank:2,truck:2},6:{fighter:2,patrol:2,helicopter:3,apc:2,tank:3,truck:2}},
@@ -109,16 +104,17 @@ const LABELS={
 const sorted=o=>Object.entries(o).sort(([a],[b])=>a<b?-1:1)
 const same=(a,b,message)=>assert.deepEqual(sorted(a),sorted(b),message)
 
-for(const id of IDS)test(`${LINES[id][0]}: its part is missing for the rest of the run, and one line says so`,t=>{
-  const {arena,r,lines,news,pass,kill,wave,told}=city(t)
+for(const id of IDS)test(`without its heart of ${id} the hunt lacks that part for the rest of the run`,t=>{
+  const {arena,r,lines,news,pass,kill,wave}=city(t)
   const all=waves=>{for(const [difficulty,levels] of Object.entries(waves))for(const [n,units] of Object.entries(levels))same(wave(+n,difficulty),units,`${n} stars on ${difficulty}`)}
   all(WAVES)
   assert.ok(!IDS.some(a=>lines.dead(a)))
-  assert.equal(news.length,0)
   kill[id]()
   pass(1)
   assert.deepEqual(IDS.filter(a=>lines.dead(a)),[id])
-  assert.deepEqual(news.filter(a=>Object.values(LINES).some(([text])=>a.text===text)).map(a=>[a.text,a.sub,a.tone]),[[...LINES[id],'good']])
+  // The districts tell it, with these words for what the hunt has lost.
+  assert.equal(news.length,0)
+  assert.equal(lines.loss(id),LOSS[id])
   all(AFTER[id])
   // Under the stars stands why, as long as nobody of them is there.
   for(const [difficulty,levels] of Object.entries(LABELS[id]))for(const [n,text] of Object.entries(levels)){
@@ -131,8 +127,6 @@ for(const id of IDS)test(`${LINES[id][0]}: its part is missing for the rest of t
   pass(1200)
   arena.rules={stars:6}
   all(AFTER[id])
-  assert.equal(told(LINES[id][0]).length,1)
-  for(const old of ['Radar dome down','Fuel runs short','Fort Calder weakened','City blackout'])assert.equal(told(old).length,0)
   // The map shows all three, and what has become of them.
   assert.deepEqual(lines.hearts.map(h=>h.id),IDS)
   for(const h of lines.hearts)assert.ok(h.name&&h.feeds.length<=48&&h.p.x**2+h.p.z**2>1e5&&h.dead===(h.id===id)&&h.share===(h.id===id?1:0),h.id)
@@ -187,7 +181,7 @@ test('whoever is in the street already goes on, and the line under the stars doe
 })
 
 test('the map tells how far each of them is, and two aerials of the fort are not enough',t=>{
-  const {arena,lines,pass,strike,burst,steel,told,heart}=city(t),{refinery,plant}=arena
+  const {arena,lines,pass,strike,burst,steel,heart}=city(t),{refinery,plant}=arena
   const step=()=>{plant.step(dt);pass(1)}
   strike(steel('Radome').ids.get('ball'))
   refinery.gone=Math.floor(refinery.vessels.length*SHARE)-1
@@ -206,17 +200,15 @@ test('the map tells how far each of them is, and two aerials of the fort are not
   strike(steel('Search radar').ids.get('deck'))
   for(const s of plant.yard)for(const m of s.members)if(m.id.startsWith('beam'))strike(m)
   step()
-  assert.ok(lines.dead('command')&&told(LINES.command[0]).length===1)
+  assert.ok(lines.dead('command'))
   assert.ok(heart('power').share===1&&lines.dead('power')&&!plant.live)
 })
 
-test('with all three dead, and not by the player, the police come as soon as ever and the rest of a wave is filled',t=>{
-  const {arena,lines,pass,kill,wave,firstCar,told}=city(t),whole=firstCar()
-  arena.unpaid=true
+test('with all three dead the police come as soon as ever, and the rest of a wave is filled',t=>{
+  const {lines,pass,kill,wave,firstCar}=city(t),whole=firstCar()
   for(const id of IDS)kill[id]()
-  arena.unpaid=false
   pass(1)
-  for(const id of IDS)assert.deepEqual(told(LINES[id][0]).map(a=>[lines.dead(id),a.tone]),[[true,'info']],id)
+  assert.ok(IDS.every(id=>lines.dead(id)))
   const dead=firstCar()
   assert.ok(Math.abs(whole-dead)<.1,`${dead} s instead of ${whole} s`)
   same(wave(1),{patrol:1})
@@ -239,21 +231,6 @@ test('a city without these places hunts as before, and in a storm no helicopter 
   assert.ok(r.units.some(u=>u.kind==='helicopter'&&!u.leaving))
   arena.weather.storm=.3
   same(wave(6),whole)
-})
-
-test('the blast of the reactor kills the station with one line',async t=>{
-  const {a,player,run,boom}=await blast(t,vec(0,40,900)),news=[],{emit}=a
-  a.emit=(kind,p,size,dir,obj)=>{if(kind==='notice')news.push(obj);emit(kind,p,size,dir,obj)}
-  const lines=new Lifelines(a)
-  Object.assign(a.response,{player,lines,step(){lines.step()}})
-  run(.5)
-  boom()
-  const before=news.length
-  run(6)
-  assert.ok(lines.dead('power')&&!a.plant.live)
-  // What the wave does to the woods and the bridges is news of its own.
-  const about=news.slice(before).filter(n=>/Dynamo|grid|blackout|current/i.test(n.text+' '+n.sub))
-  assert.deepEqual(about.map(n=>[n.text,n.tone]),[[LINES.power[0],'good']])
 })
 
 // --- what stands at the fort ------------------------------------------------------
@@ -292,7 +269,7 @@ test('one raid makes one line, and the silent fort none for what it does not sen
   for(const u of parked('tank').slice(0,2))lines.lose({kind:'tank',p:u.p})
   kill.command()
   pass(5)
-  assert.deepEqual(news.slice(1).map(a=>a.text),[LINES.command[0]])
+  assert.equal(news.length,1)
 })
 test('what a tornado does at the fort is told in another tone, and so is a raid only if nobody helped it',()=>{
   for(const [blames,tone] of [[[true],'info'],[[true,false],'good'],[[false,true],'good']]){
@@ -349,7 +326,7 @@ test('without the fort every star lasts ten seconds longer, the one of the momen
   run.step(3)
   const due=r.advance
   r.warning=2
-  r.lines.hearts=[{id:'command',lost:()=>1,hit:()=>[],left:{}}]
+  r.lines.hearts=[{id:'command',lost:()=>1,left:{}}]
   r.lines.step()
   near(r.advance,due+LONGER,1e-9)
   assert.equal(r.warning,0,'the three beeps come again')

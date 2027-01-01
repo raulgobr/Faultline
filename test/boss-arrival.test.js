@@ -19,34 +19,6 @@ test('the machine costs nothing and is nowhere until it is called',t=>{
   assert.equal(boss.model,null)
 })
 
-test('the seventh star waits for a machine that is ready',t=>{
-  const {arena,response,boss}=bossRun(t,{level:0})
-  response.level=6
-  response.points=4500
-  assert.equal(response.targetLevel,7)
-  boss.readyAt=arena.time+100
-  assert.equal(response.targetLevel,6)
-  arena.boss=null
-  assert.equal(response.targetLevel,6)
-})
-
-test('a long sixth star brings the seventh, and with it the machine',t=>{
-  const run=bossRun(t,{level:0}),{response,boss,arena}=run
-  response.level=6
-  response.points=4500
-  response.lastKnown.copy(run.player.eye)
-  response.since=arena.time
-  response.schedule()
-  const wait=response.advance-arena.time
-  assert.ok(wait>40&&wait<=90,'waits '+wait)
-  run.step(wait-2,()=>{response.coolAt=arena.time+20})
-  assert.equal(response.level,6)
-  run.step(3,()=>{response.coolAt=arena.time+20})
-  assert.equal(response.level,7)
-  assert.equal(boss.state,'rising')
-  assert.equal(response.label,'Goliath deployed')
-})
-
 test('fixed stars and a mission can call it, but there is only one',t=>{
   const run=bossRun(t,{level:0}),{boss,arena}=run
   assert.equal(boss.summon(),true)
