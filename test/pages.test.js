@@ -113,7 +113,7 @@ test('the last page tells how it went, marks what beats an earlier run, and lead
   assert.equal(read('end-title'),'Goliath is down')
   assert.equal(read('end-story'),`${c.name} fell first, and 2 more districts followed. Goliath fell on Dynamo Flats.`)
   assert.ok(a.name!==b.name&&read('end-points')==='52,300'&&read('end-factor')==='×2 for Goliath')
-  assert.equal(read('end-next'),'City 2 pays ×1.25 and sends one wave more.')
+  assert.equal(read('end-next'),'City 2 pays ×1.25 and sends one more of them with every star.')
   const rows=[...$('end-rows').children]
   assert.deepEqual(rows.map(row=>row.querySelector('dd').textContent),['3','40','610','5','1','22','310','9,000'])
   // Nothing is a record that equals the old one, or that nobody has ever done before.

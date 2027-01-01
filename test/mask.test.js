@@ -122,6 +122,20 @@ test('In heavy traffic the nearest twenty count, and whoever left the list is le
   assert.ok(warm.count===2&&warm.bodies.items.slice(2).every(o=>o===null)&&warm.data===data)
 })
 
+test('All cars of the city are asked four times a second, and at once after a jump or in a new city',()=>{
+  const near=car(0,-20,{occupied:true}),far=car(0,-900,{occupied:true}),cars=[near,far],warm=new WarmBodies()
+  let asked=0
+  Object.defineProperty(far,'p',{get(){asked++;return vec(0,.8,-900)}})
+  for(let i=0;i<15;i++)warm.gather({cars,time:i/60},view)
+  assert.ok(asked<=2&&holds(warm,[near]))
+  warm.gather({cars,time:.3},view)
+  assert.ok(asked>2&&holds(warm,[near]))
+  warm.gather({cars,time:.31},{...view,eye:vec(0,1.8,-890)})
+  assert.ok(holds(warm,[far]))
+  warm.gather({cars:[near],time:0},view)
+  assert.ok(holds(warm,[near]))
+})
+
 // A point of the world as the shader sees it from the first body.
 const local=({data},p)=>[0,4,8].map(o=>data[o]*p.x+data[o+1]*p.y+data[o+2]*p.z+data[o+3])
 const [HALF,WARMTH,ALONG,RADIUS,FIRST,LAST,WHEELS]=[14,15,17,20,21,22,23]

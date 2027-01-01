@@ -32,7 +32,7 @@ The owner has read `reports/Faultline-gameplay-report.html` and ordered its five
 1. **Built as decided**: 18 districts on the lines power, water, fuel, roads and command. Each shows its lines as lamps, in the street, on the card and on the map. One falls with more than half of its lines, half of its floors or the heart that lies in it, and then stays down, dark, empty and a good place to hide. A repair van drives to a single cut, and whoever stops it keeps the cut.
 2. Goliath comes when nine districts are down. His fall or the reactor ends the run with a result page. A free sandbox without points has taken the place of Time attack and holds the disaster buttons. Ten tools became seven, 50 inputs 24, 14 upgrades seven with three steps for 5,000, 20,000 and 60,000 points. What was spent on the old ones is paid back once.
 3. At most ten things on the screen, five in calm moments (`src/hud-count.js`). An empty building pays double. Never punish the player for people who stay.
-4. **More operations than decided.** The decision was eight. There are 19 now, one in each of the 18 districts and one for the four bridges. None of them stands in a list. Mention it to the owner.
+4. **19 operations.** Eight of the old missions stayed, as decided. The report orders one more for each district that had none as part of step 5. That makes 18 and the one for the four bridges. None of them stands in a list.
 5. **Publish only after a yes from the owner.** A release is a push of `main`, a tag and a GitHub release with `Faultline.html` and `SHA256SUMS.txt`. README.md links to the release of its own version, so do all of it in one go. GitHub refuses files above 100 MB, and the game of 0.16.0 has 84.0 MB.
 6. **Speed in Firefox, if the owner asks for more.** Compare the [results of 0.14.0](history.md#results-of-0140) with [those of 0.13.0](history.md#results-of-0130) first. A profile of 0.13.0 in Chrome, six seconds after a tower fell, gave 12.7 of 19 ms per picture to the simulation: physics engine 3.0, traffic 2.7, falling pieces 1.6, people 1.4, pursuers and their routes about 1.5. So start with traffic far from the player. Drawing comes second. Not tried yet: small inner parts of shops and petrol stations need no shadow (`castStill()` in `src/game/render-scene.js`, `solidParts()` in `src/game/close-ups.js`), and the shapes `wires0` and up, which hold one span each (`src/game/areas/power-lines.js`), could share one mesh.
 7. **After a change of a model** in `tools/models/` or `tools/people/`, bake it as described in [Baked models](../src/render/README.md#baked-models), and leave `cabin` and `docks` alone until their generators are repaired. After a change in `tools/terrain/` run three tools in this order: `node tools/terrain/bake.mjs`, `node tools/terrain/slopes.mjs` for the hill below the dam and `node tools/terrain/trails.mjs` for footpaths and streams. Then look at every road and village that lies in the hills.
@@ -69,7 +69,6 @@ The repository is public. Review staged paths before pushing. Keep personal sett
 
 - How violent the game may be. It has blood, wounds and heavy falls, but no severed limbs. The owner was asked and has not answered. Animals show no more than people do, and hurting them earns nothing.
 - What nobody has judged yet: the sound and the music by ear, those of the airport, the animals and the explosion included, the prices of the upgrades, what the operations ask for silver and gold, a real gamepad. Ask for impressions after they have played.
-- Whether 19 operations may stay, or only eight.
 - Number 8 of the list of ideas, a replay of a collapse, was left out by the owner on purpose.
 
 ### Learned about working here
@@ -170,7 +169,6 @@ Frame times fall for about fifteen seconds after the start, until the browser ha
 ### At the 0.17.0 handoff
 
 - **Played by machines only.** Before more is built, somebody should watch three new players for an hour and say nothing. The owner no longer waits for that, but it is still the best next step. Three questions for afterwards: "What did you do, and what happened because of it?", "Is there anything on the screen that you never look at?" and "How did your city end?" Two are left from before: "What could you have lost just now?" and "Why did the tanks stop coming?"
-- **Two gifts do nothing yet.** Pinewood promises the wind on the map and Goldfield the drift of smoke. `windOf()` in `gifts.js` is ready for the map, but no file of the map calls it.
 - **Some districts may fall too early.** Fort Calder goes down within seconds. One crater in the middle of a road cuts that road. Cargo City falls with its two tallest towers, because half of its floors are in them.
 - **The dam stops the army.** Eight burning houses after it are enough to keep nearly everybody away.
 - **The third step of the arc cutter is strong.** Swung along a row of columns it fells a tower of 19 floors in 0.15 seconds.

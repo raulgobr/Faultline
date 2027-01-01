@@ -47,6 +47,6 @@ export function resultPage(root,{how,factor,points,seconds,city=1,story,marks=[]
   write('end-story',story)
   write('end-points',fmt.format(points))
   write('end-factor',`×${factor} ${REASONS[how]}`)
-  write('end-next',`City ${city+1} pays ${payOf(city+1)}${city<GROWS?' and sends one wave more':''}.`)
+  write('end-next',`City ${city+1} pays ${payOf(city+1)}${city<GROWS?' and sends one more of them with every star':''}.`)
   root.querySelector('#end-rows').innerHTML=ROWS.map(([id,label])=>rowOf(id,label,numbers[id],marks.includes(id))).join('')
 }

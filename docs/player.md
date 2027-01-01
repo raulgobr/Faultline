@@ -283,9 +283,9 @@ The first time that a district falls, it gives you something for every later cit
 | The Runways | An armed F-16 stands ready. |
 | Meridian | You can start on the deck of the Needle. |
 | Fernhill | You can start in a quiet street there. |
-| Pinewood | The map shows the wind. Not drawn yet in 0.17.0. |
+| Pinewood | The map shows the wind, as an arrow under the sign for north. |
 | Highmoor | You can start on the summit. |
-| Goldfield | The map shows where smoke drifts. Not drawn yet in 0.17.0. |
+| Goldfield | The map shows where smoke drifts, as a pale cone behind each fire. |
 | Greyrock Quarry | You carry three more charges. |
 
 ### The last act

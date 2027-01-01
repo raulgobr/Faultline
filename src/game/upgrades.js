@@ -47,7 +47,7 @@ export const UPGRADES=[
     [{sweep:true},'One sweep cuts a whole row of columns.']]},
   {id:'well',name:'Gravity well',icon:'well',deed:'three enemies caught in one well',steps:[
     [{well:1.2},`It pulls from ${metres(44)} around.`],
-    [{drag:1},'It drags police cars and trucks along.'],
+    [{drag:1},'It drags trucks along too, not only police cars.'],
     [{drag:2},'It drags helicopters too, and holds tanks for three seconds.']]},
   {id:'charges',name:'Charges',icon:'charges',deed:'a demolition that hurt no other building',steps:[
     [{charges:9},'You can set 9 charges at once.'],

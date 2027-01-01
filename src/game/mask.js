@@ -50,6 +50,9 @@ export const maskShare=({visor})=>visor*visor*(3-2*visor)
 // picture while the mask is worn, and costs nothing otherwise.
 export const BODIES=20,FLAMES=8,CREW=16,FLOATS=24
 const REACH=230,BEHIND=9
+// Hundreds of cars are on the roads and few of them are near. Which ones changes slowly, so
+// all of them are asked only now and then, and at once after a jump.
+const ASK=.25,MARGIN=30   // seconds between two times, and metres that one may come closer
 // Engines on the road, nose at -z, in metres: height, place along the body from
 // its middle, reach.
 const engines={
@@ -141,13 +144,27 @@ export class WarmBodies{
     this.crew=0
     this.bodies=new Nearest(BODIES)
     this.fires=new Nearest(FLAMES)
+    this.round={cars:null,from:vec(),until:0,near:[]}
   }
   get count(){return this.bodies.count}
   get burning(){return this.fires.count}
   // Who was warm in the last picture belongs to a city that is over.
   forget(){
     for(const list of [this.bodies,this.fires]){list.count=0;list.settle()}
+    this.round.cars=null
+    this.round.near.length=0
     this.crew=0
+  }
+  carsNear({cars=none,time=0}){
+    const {round,eye}=this,{near,from}=round
+    if(round.cars===cars&&time<round.until&&time>=round.until-ASK&&from.distanceToSquared(eye)<MARGIN*MARGIN/4)return near
+    round.cars=cars
+    round.until=time+ASK
+    from.copy(eye)
+    near.length=0
+    const far=(REACH+MARGIN)**2
+    for(const car of cars)if((car.p.x-eye.x)**2+(car.p.z-eye.z)**2<far)near.push(car)
+    return near
   }
   // Whatever has gone under is as cold as the river. A `weight` below 1 counts
   // as nearer.
@@ -164,7 +181,7 @@ export class WarmBodies{
     ahead.copy(FORWARD).applyQuaternion(view.q)
     if(own)this.consider(own)
     // Parked cars have been cold for hours.
-    for(const car of arena.cars??none)if(car!==own&&(car.occupied||car.wrecked||car.speed>0))this.consider(car)
+    for(const car of this.carsNear(arena))if(car!==own&&(car.occupied||car.wrecked||car.speed>0))this.consider(car)
     for(const u of response?.units??none)this.consider(u,.5)
     for(const {u} of response?.wrecks??none)this.consider(u,.7)
     for(const boat of arena.boats??none)if(boat!==own)this.consider(boat)

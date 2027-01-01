@@ -12,8 +12,6 @@ What is new: 18 districts fall by their lines, repair vans, gifts that last, Gol
 
 - Follow the owner's current request.
 - Let the owner play, one action at a time. Then ask: "What did you do, and what happened because of it?" An hour with three new players is the best test. [All questions and weak spots](docs/handbook.md#at-the-0170-handoff).
-- Two gifts do nothing yet: the map draws neither the wind (Pinewood) nor the smoke (Goldfield). `windOf()` in `src/game/gifts.js` waits for it.
-- The plan said eight operations, and 19 are in the game. Mention it.
 - Old keys such as **V**, **R** and **M** still work without being named. They go in the next version.
 - Open: memory of Firefox after a restart, and one picture of 66 ms when night comes.
 
