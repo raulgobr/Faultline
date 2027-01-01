@@ -1,6 +1,19 @@
 # Faultline · Earlier versions
 
-[Current version](../README.md#what-is-new-in-0160) · [Player guide](../README.md#how-to-play) · [Downloads and archives](../README.md#folders)
+[Current version](../README.md#what-is-new-in-0170) · [Player guide](../README.md#how-to-play) · [Downloads and archives](../README.md#folders)
+
+## What was new in 0.16.0
+
+The hunt lives on the same lines as the city. Three places feed it, and what you destroy there is missing from everything that comes after you, for the rest of the run. Weapons, vehicles and missions are those of 0.15.0.
+
+| What | How it works |
+| --- | --- |
+| Three hearts of the hunt | **Fort Calder** commands it, **Cinder Point** gives it fuel and **Dynamo Flats** the power for its cameras. Destroy one and it stays dead until you restart. Without the fort no tank and no helicopter comes. [What each of them costs the hunt](player.md#what-the-hunt-lives-on). |
+| One line of news | News, hints and the names of the districts stand in one place in the upper middle, one at a time. The news says what happened and what follows from it, such as **Cinder Point burns · Half as many tanks come, and late**. News stands until you have had time to read it. Only a danger or the answer to a key interrupts it. |
+| Vanishing has a price | While somebody sees you, **V** hides you for 8 seconds at most. A jump on the map takes the whole charge, and so does **R**, the way back to the plaza. A small bar under the stars shows it. It fills up again in 40 seconds. Out of their sight all of this is free, and without stars there is no limit. |
+| Day, night and weather | They change by themselves. In the dark and in a thunderstorm they see you from about half as far, and in the storm no helicopter takes off. **G** holds the light that you like. **Changes by itself** is the sixth choice. |
+| Water and power | At Brightwater Pier the big wheel runs out and the coaster stops when the power fails, and they go on when it is back. The people in the gondolas wave for help, and one of the two fire engines of the city is tied up there for about three minutes, until its crew has brought them down. A car that ends up in a flooded crater stalls for good. Trucks and tanks drive on. |
+| Less on the screen | Five places for messages are one now. The reports **House on fire**, **Track broken**, **Train derailed** and **Petrol station destroyed** are gone, because you can see all that. |
 
 ## What was new in 0.15.0
 

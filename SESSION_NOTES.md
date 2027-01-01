@@ -1,17 +1,22 @@
-# Faultline handoff to Claude · 1 January 2027
+# Faultline handoff · 1 January 2027, after 0.17.0
 
-**Codex → Claude Code.** Continue on `main` in `~/Desktop/Destroyer`. Maintenance is complete. There are no pending edits or running tests. Wait for the owner's next request. Read [AGENTS.md](AGENTS.md) once through `CLAUDE.md`. The owner approved this handoff push only. Any further GitHub action needs a new yes.
+Claude Code has the project, on `main` in `~/Desktop/Destroyer`. Only one of Claude and Codex works in this folder at a time. Read [AGENTS.md](AGENTS.md) once, then wait for the owner's next request.
 
-**Alpha 0.16.0** is the last [release](https://github.com/raulgobr/Faultline/releases/tag/v0.16.0), commit `7c7314b9` on `main`. Open **Desktop → Destroyer → Faultline.html**. Reloading resets the city. Preferences and records use `faultline.prefs.v1`.
+**Alpha 0.17.0** has steps 3, 4 and 5 of the plan **Lifelines**. All five steps are built. The owner ordered the last three together on 1 January 2027, 18:05, and lifted both stops. Open **Desktop → Destroyer → Faultline.html** and choose **Play**. Reloading resets the city. Progress is stored as `faultline.prefs.v1`.
 
-Claude finished Lifelines step 2. Fort Calder, Cinder Point and Dynamo Flats now supply the hunt. Vanishing in sight costs a charge. News, daylight and weather change during play.
+**Not on GitHub yet.** The last [release](https://github.com/raulgobr/Faultline/releases/tag/v0.16.0) is 0.16.0. README.md already links to a release of 0.17.0, so push, tag and release belong together and need a fresh yes.
 
-Codex finished the navigation, documentation and test cleanup in `2ec500f8`. Game code and the portable build are unchanged. The serial suite, four new tooling tests and all 34 Firefox checks passed. The restored novice comparison matched every star time and 1,497 career points/min. [Verification details](docs/history.md#maintenance-check-after-0160) include the FPS caveat. The APC test now guards the shipped 10,774 triangles against further growth. Its original 9,000 target remains open.
+What is new: 18 districts fall by their lines, repair vans, gifts that last, Goliath after the ninth district, a result page and a next city, seven tools, 24 inputs, one window on **Tab**, seven upgrades, operations on the spot, a free sandbox. Time attack, the list of missions and the grapple are gone.
 
 ## Next steps
 
-- Follow the owner's current request. Steps 1 and 2 of five are complete. **Wait for explicit permission before step 3, Districts fall.** Start with Breakwater and Dynamo Flats only. Stop there until the owner reports an hour with three new players.
-- After each step give the playable build, one play question and three before/after lines for stars, points and FPS. Open questions from steps 1 and 2 are “What could you have lost just now?” and “Why did the tanks stop coming?” Fort difficulty and the charge for R remain undecided.
-- [Ordered plan and play checks](docs/handbook.md#lifelines) · [Step 2 contracts](docs/history.md#what-changed-since-0150) · [Results](docs/history.md#results-of-0160) · [Known issues](docs/handbook.md#known-weak-spots). Firefox restart memory needs repeated measurements. The earlier collapse comparison used 39 vs 92 fallen floors and cannot establish a regression.
+- Follow the owner's current request.
+- Let the owner play, one action at a time. Then ask: "What did you do, and what happened because of it?" An hour with three new players is the best test. [All questions and weak spots](docs/handbook.md#at-the-0170-handoff).
+- Two gifts do nothing yet: the map draws neither the wind (Pinewood) nor the smoke (Goldfield). `windOf()` in `src/game/gifts.js` waits for it.
+- The plan said eight operations, and 19 are in the game. Mention it.
+- Old keys such as **V**, **R** and **M** still work without being named. They go in the next version.
+- Open: memory of Firefox after a restart, and one picture of 66 ms when night comes.
 
-Use `npm run -s focus -- <topic>` or the [area guide](docs/areas.md), then `npm run -s focus -- --changed` after edits. Use [the short test and delivery commands](docs/handbook.md#how-to-verify-a-change). Old scratch worktrees and experimental branches are separate from this checkout.
+[Plan and decisions](docs/handbook.md#lifelines) · [Contracts between the modules](docs/history.md#what-changed-since-0160) · [Results](docs/history.md#results-of-0170) · [Short test and delivery commands](docs/handbook.md#how-to-verify-a-change)
+
+Use `npm run -s focus -- <topic>` or the [area guide](docs/areas.md), then `npm run -s focus -- --changed` after edits.
