@@ -33,7 +33,7 @@ export class Rider{
     this.away=Math.max(0,this.away-dt)
     if(player.craft){this.cabin=this.roof=null;return}
     if(cabin){
-      if(cabin.state==='wreck'||player.flying||player.tether)return this.leave()
+      if(cabin.state==='wreck'||player.flying)return this.leave()
       return this.place()
     }
     this.roof=null
@@ -75,7 +75,7 @@ export class Rider{
   walk(player,dt,input){
     const {cabin,at}=this
     if(!cabin||player!==this.player||player.craft)return false
-    if(player.flying||player.tether){this.leave();return false}
+    if(player.flying){this.leave();return false}
     if(cabin.wreck)return true
     const held=k=>Number(input.held(k)),side=held('KeyD')-held('KeyA')+(input.stickX||0),ahead=held('KeyS')-held('KeyW')+(input.stickY||0)
     const speed=(held('ShiftLeft')||held('ShiftRight')?QUICK:WALK)*dt/Math.max(1,Math.hypot(side,ahead))

@@ -1,5 +1,6 @@
 import {vec,clamp,FORWARD} from './common.js'
 import {displayed} from './motion.js'
+import {THICK,cloudAt} from './visibility.js'
 
 // The vision mask: a long-wave infrared camera in front of the eyes, which
 // sees through dust, smoke and mist. `player.mask` says whether it is worn.
@@ -7,9 +8,34 @@ import {displayed} from './motion.js'
 
 // Seconds to pull it down or to push it up, by the clock of the player.
 export const WEAR=.25
-export function toggleMask(player,arena){
+// `byHand` is the key. What it says holds until thick air has come and gone.
+export function toggleMask(player,arena,byHand=false){
   player.mask=!player.mask
+  player.maskByHand=byHand
   arena.emit(player.mask?'maskOn':'maskOff',player.eye.clone())
+}
+// Nobody has to think of it: it goes on by itself in air that stays thick for a second, and
+// off again in air that stays clear. Between the two nothing changes, or it would flicker
+// at the edge of a cloud. Called with the seconds of the player.
+const LOOK=.5,SURE=3      // seconds between two looks, and how many of them have to agree
+const CLEAR=.12           // less than this is clear air, more than THICK is thick
+export function mindMask(player,arena,dt,wanted=true){
+  const air=player.air??={wait:0,thick:0,clear:0,met:false}
+  air.wait-=dt
+  if(air.wait>0)return
+  air.wait=LOOK
+  // The dust outside does not matter behind a wall, and nobody has eyes who has vanished.
+  const murk=player.vanished||arena.inside?0:cloudAt(arena,player.eye)
+  air.thick=murk>THICK?air.thick+1:0
+  air.clear=murk<CLEAR?air.clear+1:0
+  air.met||=!!air.thick
+  if(air.thick>=SURE&&wanted&&!player.mask&&!player.maskByHand){
+    toggleMask(player,arena)
+    air.own=true
+  }
+  if(air.clear<SURE||!air.met)return
+  if(player.mask&&(wanted||air.own))toggleMask(player,arena)
+  air.met=air.own=player.maskByHand=false
 }
 export function easeMask(player,dt){
   const step=Math.max(0,dt)/WEAR

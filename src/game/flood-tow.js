@@ -64,7 +64,7 @@ export class Towing{
   }
   unseen(car){
     const {arena}=this,{p}=car,{viewer}=arena
-    if(car===arena.held||car===arena.trafficGrid?.player?.anchor?.obj||car.fuse!=null)return false
+    if(car===arena.held||car.fuse!=null)return false
     if(viewer&&(p.x-viewer.x)**2+(p.z-viewer.z)**2<CLOSE*CLOSE)return false
     return !inView(arena,p,p.y+.6,car)
   }

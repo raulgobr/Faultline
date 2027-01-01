@@ -80,10 +80,10 @@ test('with an empty charge V says when it is ready, and throws nobody out of a v
   const {seats}=player
   pressV()
   assert.ok(!player.vanished)
-  assert.deepEqual(said,['They see you: V is ready in 5 s'])
+  assert.deepEqual(said,['They see you: vanishing is ready in 5 s'])
   wait(3)
   pressV()
-  assert.equal(said.at(-1),'They see you: V is ready in 2 s')
+  assert.equal(said.at(-1),'They see you: vanishing is ready in 2 s')
   assert.equal(player.seats,seats)
   wait(2.1)
   pressV()
@@ -138,7 +138,7 @@ test('after a paid jump far away nothing says that they see him, and V and the m
   near.wait(1.1)
   near.pressV()
   assert.ok(!near.player.vanished)
-  assert.deepEqual(near.said,['They see you: V is ready in 4 s'])
+  assert.deepEqual(near.said,['They see you: vanishing is ready in 4 s'])
 })
 
 test('when the charge runs out behind the map he stands there as before, and closing it changes nothing',()=>{
@@ -261,7 +261,7 @@ test('R in their sight takes the whole charge, and waits until it is full again'
   const {seats}=player
   pressR()
   assert.ok(!player.eye.equals(PLAZA))
-  assert.deepEqual([said.at(-1),player.seats],['They see you: R is ready in 36 s',seats],'and nobody is thrown out of a vehicle')
+  assert.deepEqual([said.at(-1),player.seats],['They see you: the jump is ready in 36 s',seats],'and nobody is thrown out of a vehicle')
   wait(36.1)
   pressR()
   assert.ok(player.eye.equals(PLAZA))
@@ -274,7 +274,7 @@ test('whoever vanished in their sight gets no jump with R either',()=>{
   wait(1)
   pressR()
   assert.ok(player.vanished&&cloak.counting&&!player.eye.equals(PLAZA))
-  assert.equal(said.at(-1),'They saw you vanish: R is ready in 47 s')
+  assert.equal(said.at(-1),'They saw you vanish: the jump is ready in 47 s')
 })
 
 test('an R that finds no room costs nothing',()=>{

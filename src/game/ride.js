@@ -87,7 +87,6 @@ export class Ride{
     this.calm=0
     this.pass(true)
     this.pack()
-    player.tether=null
   }
   // Walls and furniture that still hang on the piece that carries him.
   pack(){

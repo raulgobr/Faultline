@@ -24,9 +24,8 @@ test('whole cars are towed where nobody looks, but no wreck and nothing that bel
   const {arena,cars,put,tow}=yard()
   const gone={behind:put(0,60),far:put(0,170)}
   const stays={ahead:put(0,-60),close:put(0,30),wreck:put(0,65,{wrecked:true}),old:put(0,300,{wrecked:true}),driven:put(0,80,{driven:true}),held:put(0,90),
-    burning:put(0,70,{fuse:2}),roped:put(0,100)}
+    burning:put(0,70,{fuse:2})}
   arena.held=stays.held
-  arena.trafficGrid.player.anchor={obj:stays.roped}
   tow.begin([...cars],10)
   for(let i=0;i<600;i++)tow.step(1/60)
   for(const [name,car] of Object.entries(gone))assert.ok(!cars.includes(car),name+' is gone')

@@ -4,7 +4,6 @@ import {vec,seeded} from '../src/game/common.js'
 import {Physics} from '../src/game/physics.js'
 import {Craters} from '../src/game/craters.js'
 import {Arena} from '../src/game/arena.js'
-import {Player} from '../src/game/player.js'
 import {deposit,settleRuins} from '../src/game/ruins.js'
 import {ruinParts} from '../src/game/ruin-model.js'
 import {destination} from '../src/game/navigation.js'
@@ -31,15 +30,7 @@ function settle(a){
   assert.fail('Rubble did not finish settling')
 }
 const ray=(a,x,z=0)=>a.physics.ray(vec(x,12,z),down,40)
-function grip(a,x,z=0){
-  const p=new Player()
-  p.eye=vec(x,12,z)
-  p.dir=down
-  p.action('KeyQ',a,{notify(){}},{play(){}})
-  return p
-}
-
-test('GRO-01 broad slabs stay within one climbing step of solid cover and grapple rays',t=>{
+test('GRO-01 broad slabs stay within one climbing step of solid cover',t=>{
   const a=scene(t)
   for(const [i,volume] of [4,35,120,795].entries()){
     const pile=deposit(a,vec(0,0,i*35),volume)
@@ -60,7 +51,6 @@ test('GRO-01 broad slabs stay within one climbing step of solid cover and grappl
         if(j===0&&k===0){
           const cover=a.physics.responseRay(vec(x,12,z),down,40)
           assert.ok(cover.obj===pile&&Math.abs(cover.p.y-hit.p.y)<.001)
-          assert.ok(Math.abs(grip(a,x,z).tether.y-hit.p.y)<.001)
         }
       }
     }
@@ -69,27 +59,6 @@ test('GRO-01 broad slabs stay within one climbing step of solid cover and grappl
     assert.ok(visible>plates.length*15)
     assert.ok(pile.colliders.length===pile.steps.length)
   }
-})
-
-test('GRO-02 a grapple follows the crest through undercuts and releases if buried',t=>{
-  const a=scene(t)
-  const pile=deposit(a,vec(8.5),120)
-  settle(a)
-  const hook=grip(a,8.5),road=grip(a,0),far=grip(a,-55)
-  for(let i=0;i<3;i++){
-    assert.ok(a.craters.hit(ray(a,0).p,17))
-    settle(a)
-    for(const player of [hook,road,far])player.followAnchor(a.craters)
-    assert.ok(!road.tether&&far.tether)
-    assert.ok(hook.anchor?.obj===pile&&pile.fill>2)
-    assert.ok(Math.abs(ray(a,8.5).p.y-hook.tether.y)<.001)
-  }
-  const growing=deposit(a,vec(-72),75)
-  const center=grip(a,-72),shoulder=grip(a,-72+growing.s.x*.5-.17)
-  settle(a)
-  center.followAnchor(a.craters)
-  shoulder.followAnchor(a.craters)
-  assert.ok(!center.tether&&shoulder.anchor?.obj===growing)
 })
 
 test('GRO-03 the plaza plinth keeps its curved footprint before and after a side cut',t=>{

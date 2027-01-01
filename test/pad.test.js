@@ -65,7 +65,7 @@ test('A trigger holds on until it is clearly let go, and an axis that never rest
 
 test('Every button presses the key that does the same, for as long as it is held',t=>{
   const {input,press,pads,play,seen}=page(t)
-  const keys=[[A,'Space'],[B,'KeyC'],[X,'KeyZ'],[RT,'Fire'],[LT,'KeyE'],[BACK,'KeyM'],[UP,'KeyT'],[LEFT,'KeyN'],[RIGHT,'KeyG'],[DOWN,'KeyY']]
+  const keys=[[A,'Space'],[B,'KeyC'],[X,'KeyE'],[RT,'Fire'],[LT,'Second'],[BACK,'Tab'],[UP,'KeyT'],[DOWN,'KeyK'],[LEFT,'KeyN'],[RIGHT,'KeyG']]
   for(const [button,key] of keys){
     pads[0].set(button)
     play(.2)
@@ -134,7 +134,7 @@ test('Whoever moved last is in charge: names of buttons, the arrow and the captu
   doc.pointerLockElement=null
   press(A)
   assert.ok(pad.active&&input.padded&&doc.body.classList.contains('padded'))
-  assert.equal(inputLabel('KeyE'),'LT')
+  assert.equal(inputLabel('KeyE'),'Ⓧ')
   input.lock()
   assert.equal(seen.locks,1,'no message about a captured mouse')
   doc.send('mousemove',{target:canvas,buttons:0,clientX:3,clientY:200})
@@ -162,9 +162,11 @@ test('Whoever moved last is in charge: names of buttons, the arrow and the captu
 })
 
 test('Prompts name the buttons of the pad in hand, and keys that no button has',()=>{
-  const names=id=>{showDevice(padName(id));return ['Space','KeyZ','Fire','KeyE','ShiftLeft','KeyN','Move','KeyV','KeyR'].map(inputLabel)}
-  assert.deepEqual(names('Xbox Wireless Controller'),['Ⓐ','Ⓧ','RT','LT','LS','D-pad ←','Left stick','Ⓨ + ↑','R'])
-  assert.deepEqual(names('054c-0ce6-DualSense Wireless Controller'),['✕','□','R2','L2','L3','D-pad ←','Left stick','△ + ↑','R'])
+  const names=id=>{showDevice(padName(id));return ['Space','KeyE','Fire','Second','ShiftLeft','KeyK','Move','Tab','KeyJ'].map(inputLabel)}
+  assert.deepEqual(names('Xbox Wireless Controller'),['Ⓐ','Ⓧ','RT','LT','LS','D-pad ↓','Left stick','Back','J'])
+  assert.deepEqual(names('054c-0ce6-DualSense Wireless Controller'),['✕','□','R2','L2','L3','D-pad ↓','Left stick','Create','J'])
+  // An old key goes by the name of the one that does the same today.
+  assert.deepEqual(['KeyZ','KeyY','KeyM','KeyP'].map(inputLabel),['□','L2','Create','Options'])
   assert.deepEqual(names('Pro Controller (Vendor: 057e Product: 2009)').slice(0,4),['Ⓑ','Ⓨ','ZR','ZL'])
   // The foot of the console tells how to steer it.
   const foot=()=>['Escape','Arrows','Enter'].map(inputLabel)
@@ -173,10 +175,10 @@ test('Prompts name the buttons of the pad in hand, and keys that no button has',
   assert.deepEqual(foot(),['Ⓑ','D-pad','Ⓐ'])
   showDevice(null)
   assert.deepEqual(foot(),['Esc','Arrows','Enter'])
-  assert.deepEqual(['Fire','Move','Look','Tools','Escape','ShiftLeft','Digit1','KeyM'].map(inputLabel),['Click','WASD','Mouse','1–0','Esc','Shift','1','M'])
+  assert.deepEqual(['Fire','Second','Move','Look','Tools','Escape','ShiftLeft','Digit1','KeyM'].map(inputLabel),['Click','Right click','WASD','Mouse','1–7','Esc','Shift','1','Tab'])
 })
 
-test('Y takes the next tool, and held it opens a wheel with four more keys',t=>{
+test('Y takes the next tool, and held it opens a wheel with the seven slots',t=>{
   const {press,pads,play,stick,seen,input}=page(t)
   press(Y,.1)
   assert.deepEqual([seen.cycles,seen.wheel],[[1],[]])
@@ -187,13 +189,15 @@ test('Y takes the next tool, and held it opens a wheel with four more keys',t=>{
   play(.1)
   assert.equal(input.lookX,0,'the view stands still')
   stick('right',0,0)
-  press(UP)
-  assert.deepEqual(seen.presses,['KeyV'])
   pads[0].set(Y,0)
   play()
-  assert.deepEqual([seen.presses,seen.cycles,seen.wheel],[['KeyV','Digit0'],[1],['open','close']])
-  press(UP)
-  assert.equal(seen.presses.at(-1),'KeyT')
+  assert.deepEqual([seen.presses,seen.cycles,seen.wheel],[['Digit7'],[1],['open','close']])
+  // Nobody who only had a look gets another tool.
+  pads[0].set(Y)
+  play(.4)
+  pads[0].set(Y,0)
+  play()
+  assert.deepEqual([seen.presses,seen.wheel.length],[['Digit7'],4])
 })
 
 test('The shoulder buttons change the tool, and throw flares in an aircraft, where the tools rest',t=>{

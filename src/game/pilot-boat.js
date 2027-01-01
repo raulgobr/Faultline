@@ -11,7 +11,7 @@ import {chase} from './pilot-tools.js'
 // Boats and ships that the player steers, see pilot.js for what a handler has to
 // do. How a hull answers is in boat-handling.js, what it runs into in
 // boat-contact.js, and how it leaves its course in boat-crew.js.
-const REACH=10            // metres from the hull or the wheelhouse within which Z works
+const REACH=10            // metres from the hull or the wheelhouse within which E works
 //   hp     about four times what the same boat takes in other hands
 //   seat   eyes of whoever steers, in the space of the boat. Enemies aim here
 //   horn   how big the ship sounds

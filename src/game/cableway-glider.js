@@ -65,7 +65,7 @@ export class Glider{
   fly(player,dt,input){
     if(!this.on||player!==this.player)return false
     const {arena}=this.line,held=k=>Number(input.held(k))
-    if(!player.flying||player.craft||player.tether||held('Space')||held('KeyC')||held('KeyQ')){this.release();return false}
+    if(!player.flying||player.craft||held('Space')||held('KeyC')){this.release();return false}
     const side=held('KeyD')-held('KeyA')+(input.stickX||0),pull=held('KeyW')-held('KeyS')-(input.stickY||0)
     const {wind,storm=0}=arena.weather??{},eye=player.eye,rough=storm*(Math.sin(arena.time*2.3)+Math.sin(arena.time*3.7))*.12
     const bank=clamp(wrap(this.yaw-player.yaw)*1.5+side*.55+rough,-BANK,BANK)

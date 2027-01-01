@@ -23,7 +23,7 @@ const NAMES={car:'Sedan',cab:'Taxi',suv:'SUV',hatch:'Hatchback',van:'Van',tanker
 // Points of a sound vehicle in the hands of the player.
 const HEALTH={car:200,cab:200,suv:240,hatch:180,van:250,tanker:260,patrol:290,ambulance:300,engine:560,truck:480,
   lorry:420,armytruck:480,logger:460,tipper:520,straw:380,bus:480,camper:260,...rampHealth,...quarryHealth,tractor:420,combine:620,groomer:520}
-const REACH=3.5           // metres from the body within which Z works
+const REACH=3.5           // metres from the body within which E works
 const BROKEN=.94          // a car with this much damage burns
 const WEAK=.4             // below this share of its points the engine loses power
 const LEAK=.12            // below this one it burns down by itself

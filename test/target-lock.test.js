@@ -379,7 +379,7 @@ test('X leads for the gun of the tank that fires',t=>{
     return point.distanceTo(player.eye)/(point.distanceTo(heli.p)/60)
   }
   assert.ok(Math.abs(speed()-430)<5)
-  keys.add('KeyE')
+  keys.add('Second')
   assert.ok(Math.abs(speed()-371)<5,'the machine gun beside it')
   keys.add('Fire')
   assert.ok(Math.abs(speed()-430)<5,'both at once')

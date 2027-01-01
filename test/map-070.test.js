@@ -54,21 +54,6 @@ test('Harbor destinations use local blocks, real landings, Northbank roofs and s
   assert.ok(inWorld(reset.x,reset.z,1.5)&&reset.y===83)
 })
 
-test('A grapple releases only when its own bridge patch disappears',t=>{
-  const a=scene(t,[0]),p=new Player(),d=a.bridges[0].deck[9]
-  p.eye.copy(d.cells[2].p).setY(12)
-  p.dir.set(0,-1,0)
-  p.action('KeyQ',a,{notify(){}},{play(){}})
-  assert.ok(p.anchor?.obj===d)
-  for(const i of [4,2]){
-    d.cells[i].alive=false
-    buildDeck(d)
-    a.physics.mountBridge(d)
-    p.followAnchor()
-    assert.ok(!!p.tether===(i===4))
-  }
-})
-
 test('All three spans support arrivals and distinguish a damaged cell from a closed deck',t=>{
   const a=scene(t,[0,1,3]),player=new Player()
   for(const b of a.bridges){
@@ -250,15 +235,8 @@ test('Crater reconfirmation waits for the physical floor and refreshes the map a
   chart.show(a,p)
   chart.moveTo(0,0)
   const street=chart.target
-  const grapple=new Player()
-  grapple.eye.set(0,12,0)
-  grapple.dir.set(0,-1,0)
-  grapple.action('KeyQ',a,{notify(){}},{play(){}})
-  assert.ok(grapple.anchor?.obj?.kind==='ground')
   field.list.push(bowl)
   field.revision++
-  grapple.followAnchor(field)
-  assert.ok(!grapple.tether)
   // A stale piece of pavement at the former street level is unsafe.
   assert.ok(!relocate(a,p,street))
   const rerouted=destination(a,0,0,'street')

@@ -54,17 +54,11 @@ export function tracer(fx,shot,view,from=null){
   if(distance<90)fx.lit.add(p,heavy?9:3,hue.SPARK)
 }
 
-// Everything the player holds or fires: cutter beam, tether, grip, muzzle.
-function drawTools(fx,arena,view,player,right){
-  const {glow,opaque}=fx,soft=fx.software
+// Everything the player holds or fires: cutter beam, grip, muzzle.
+function drawTools(fx,arena,player,right){
+  const {glow}=fx,soft=fx.software
   if(arena.beam){
     drawRay(fx,arena,muzzle)
-  }
-  if(player.tether){
-    const a=temp.set(-.36,-.67,-.39).applyQuaternion(view.q).add(view.eye)
-    beam(opaque,a,player.tether,.05,AMBER,1)
-    beam(glow,a,player.tether,.09,0xffdb79,.28)
-    billboard(glow,player.tether,soft?2.1:.5,AMBER,CORE,1)
   }
   if(arena.held){
     const o=arena.held,d=Math.max(o.s.x,o.s.y,o.s.z)
@@ -126,7 +120,7 @@ export function drawWeapons(fx,arena,view,player,camera){
     else onScreen(MUZZLE,arena.time-(arena.shotgun?.firedAt??-9),view.aspect||16/9,view.fov||72,muzzle)
     muzzle.applyQuaternion(view.q).add(view.eye)
   }
-  drawTools(fx,arena,view,player,camera.right)
+  drawTools(fx,arena,player,camera.right)
   if(arena.shotgun)drawShells(fx.opaque,arena.shotgun.shells,arena.time,view.eye)
   drawEmbers(fx,arena,player,muzzle)
   for(const shot of arena.projectiles){

@@ -101,7 +101,7 @@ export class Wild{
     player.pitch=Math.max(-1.546,Math.min(1.546,Math.asin(d.y/n)+this.range(-spread,spread)))
     player.orient()
   }
-  tool(i){this.game.press('Digit'+(i+1)%10)}
+  tool(i){this.player.take(i,this.arena,this.game.sound.audio)}
   random(...keys){return keys.filter(()=>this.chance(.4))}
 
   // --- What he does --------------------------------------------------------
@@ -145,19 +145,19 @@ export class Wild{
     if(!a||player.craft)return
     if(a.p.distanceTo(player.eye)>120)this.go(a.p.x+12,a.p.z+9,'air',a.p.y+9)
     this.aim(a.p)
-    this.game.press('KeyE')
+    this.game.press('Second')
     for(let i=this.range(10,120);i>0;i--){
       keys.lookX=this.range(-30,30)
       keys.lookY=this.range(-12,12)
       keys.hold(...this.random('KeyW','Space','ShiftLeft'))
       yield
     }
-    this.game.press('KeyE')
+    this.game.press('Second')
     yield
   }
   *charge(){
     const {arena,player,game:{keys}}=this
-    if(player.craft)this.game.press('KeyZ')
+    if(player.craft)this.game.press('KeyE')
     this.tool(CHARGES)
     const b=this.pick(arena.city.towers.filter(b=>b.rows.length))
     for(let n=this.range(1,8);b?.rows.length&&n>0;n--){
@@ -174,8 +174,8 @@ export class Wild{
     }
     if(this.chance(.7))this.go(b.x+this.range(-50,50),b.z+60)
     if(this.chance(.15))yield* this.wait(5)
-    this.game.press('KeyY')
-    if(this.chance(.4))keys.hold('KeyY')
+    this.game.press('Second')
+    if(this.chance(.4))keys.hold('Second')
     yield* this.wait(this.range(.5,4))
   }
   *hide(){
@@ -227,7 +227,7 @@ export class Wild{
       this.beside(u)
       yield
       this.beside(u)
-      this.game.press('KeyZ')
+      this.game.press('KeyE')
       if(!player.craft)return
     }
     this.note('ride '+player.craft.name)
@@ -241,14 +241,14 @@ export class Wild{
     }
     for(let n=this.range(2,9);n>0&&player.craft===craft;n--){
       const a=this.chance(.5)&&this.thing(true)
-      const go=this.chance(.8)?['KeyW']:['KeyS'],more=this.random('KeyA','KeyD','ShiftLeft','Fire','Space','KeyE')
+      const go=this.chance(.8)?['KeyW']:['KeyS'],more=this.random('KeyA','KeyD','ShiftLeft','Fire','Space','Second')
       for(let i=this.range(20,160);i>0&&player.craft===craft;i--){
         keys.hold(...go,...more)
         if(a&&a.p)this.aim(a.p,.02)
         else keys.lookX=this.range(-9,9)
         yield
       }
-      if(this.chance(.2))this.game.press(this.pick(['KeyF','KeyR','KeyQ','Space','KeyT']))
+      if(this.chance(.2))this.game.press(this.pick(['KeyF','KeyR','Second','Space','KeyT']))
     }
     if(player.craft!==craft)return
     if(this.chance(.4)){
@@ -261,7 +261,7 @@ export class Wild{
         yield
       }
     }
-    if(this.chance(.7)&&player.craft)this.game.press('KeyZ')
+    if(this.chance(.7)&&player.craft)this.game.press('KeyE')
   }
   beside(u){
     const {player}=this,side=(u.s?.x??3)*.5+1.1
@@ -342,9 +342,8 @@ export class Wild{
   summon(){return this.arena.boss.summon()}
   weather(){return this.game.look=this.pick([...looks.map(l=>l.id),'storm'])}
   key(){
-    const key=this.pick(['KeyT','KeyN','KeyH','KeyF','KeyQ','KeyR','Space','KeyZ'])
+    const key=this.pick(['KeyT','KeyN','KeyH','KeyF','KeyR','Space','KeyE','Second'])
     this.game.press(key)
-    if(key==='KeyQ')this.game.keys.down.add('KeyQ')
     return key
   }
 }

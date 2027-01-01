@@ -1,8 +1,11 @@
 import {clamp} from './common.js'
+import {OLD} from './input-names.js'
 
-const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','ShiftLeft',
-  'ShiftRight','ControlLeft','ControlRight','Space','KeyQ','KeyC','KeyE','KeyF','KeyT','KeyR','KeyH','KeyM','KeyK','KeyV','KeyN','KeyZ',
-  'Digit0','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','KeyP','KeyG','KeyJ','KeyL','KeyX','KeyB','KeyY','KeyO','KeyI','KeyU','Escape','Enter'])
+// Everything that the game listens to. With the left button (`Fire`), the right one
+// (`Second`) and the wheel of the mouse that makes 24 inputs, and help.js names them all.
+export const KEYS=['Escape','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Tab','KeyW','KeyA','KeyS','KeyD',
+  'KeyE','KeyT','KeyF','KeyK','ShiftLeft','ShiftRight','KeyX','KeyC','Space']
+const gameKeys=new Set([...KEYS,...Object.keys(OLD)])
 export class Input {
   constructor(canvas,actions){
     this.canvas=canvas
@@ -26,6 +29,7 @@ export class Input {
         return
       }
       if(e.code==='PrintScreen' || e.metaKey)this.captureUntil=performance.now()+2400
+      if(e.code==='Tab')return this.tab(e)
       if(!this.active||e.defaultPrevented||!gameKeys.has(e.code)||e.altKey||e.metaKey)return
       if(e.code==='Escape'||e.code==='KeyP'){
         if(!e.repeat)this.actions.pause()
@@ -95,12 +99,20 @@ export class Input {
     document.addEventListener('mousedown',e=>{
       if(!this.active||!this.locked)return
       if(e.button===0)this.press('Fire')
-      if(e.button===2)this.press('KeyE')
+      if(e.button===2)this.press('Second')
     })
     document.addEventListener('mouseup',e=>{
       if(e.button===0)this.release('Fire',this.keys)
-      if(e.button===2)this.release('KeyE',this.keys)
+      if(e.button===2)this.release('Second',this.keys)
     })
+  }
+  // While the game runs Tab never moves the frame around the buttons of the page. That goes
+  // for the whole press, also once it has opened the window. With Ctrl it is the browser's.
+  tab(e){
+    if(!e.repeat)this.tabbed=this.active&&!e.defaultPrevented
+    if(!this.tabbed)return
+    e.preventDefault()
+    if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey)this.press('Tab')
   }
   bindCanvas(canvas){
     if(this.canvas!==canvas){
@@ -244,7 +256,7 @@ export class Input {
       this.cursor=null
       if(e.button===0||e.button===2)this.lock()
       if(e.button===2){
-        p.code='KeyE'
+        p.code='Second'
         this.press(p.code)
       }else if(e.button===0){
         p.code='Fire'

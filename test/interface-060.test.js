@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {vec,rot,seeded} from '../src/game/common.js'
+import {vec,seeded} from '../src/game/common.js'
 import {Physics} from '../src/game/physics.js'
 import {makeTower} from '../src/game/district.js'
 import {Player} from '../src/game/player.js'
@@ -38,6 +38,7 @@ function browser(t){
       }}
   }
   const doc=element(),win=element(),canvas=element(),nodes={}
+  win.performance=performance // the physics library takes the clock from the window
   doc.getElementById=id=>nodes[id]??=element()
   doc.querySelectorAll=()=>[]
   doc.hasFocus=()=>true
@@ -127,33 +128,6 @@ test('G022 thumb drift stays neutral, scales radially to full movement and stops
   finger('pointerup',145,200)
   assert.ok(input.stickX===0&&input.stickY===0&&input.stick.hidden)
   input.disable()
-})
-
-test('G006 grapple follows a vehicle rotation and releases when a body or tower bay disappears',t=>{
-  const b=tower(),a=scene(t,b),p=new Player()
-  const vehicle={kind:'car',p:vec(2,1,-1),q:rot(0,0),body:{}}
-  const moving={physics:{ray:()=>({p:vec(3,1,-1),obj:vehicle})}}
-  action(p,moving,'KeyQ')
-  vehicle.p.set(14,.8,11)
-  vehicle.q=rot(0,Math.PI*.5)
-  p.view({})
-  assert.ok(p.tether.distanceTo(vec(14,.8,10))<1e-6)
-  vehicle.body=null
-  p.view({})
-  assert.ok(!p.tether)
-  p.eye.set(b.x,6,b.z+b.d)
-  p.dir.set(0,0,-1)
-  const support=a.physics.ray(p.eye,p.dir)
-  action(p,a,'KeyQ')
-  assert.ok(p.tether&&support.tile.alive)
-  support.tile.alive=false
-  p.move(dt,keys('KeyQ'),a)
-  assert.ok(!p.tether)
-  support.tile.alive=true
-  action(p,a,'KeyQ')
-  b.rows.splice(support.row.f)
-  p.view({})
-  assert.ok(!p.tether)
 })
 
 test('G007 map previews actual fallback height and waits if a roof changes before arrival',t=>{
@@ -306,23 +280,6 @@ test('G030 residents count only on safe sidewalk arrival, once across later alar
   c.add(vec(10.74,.22,28))
   for(let i=0;i<1000;i++)c.step(dt,eye)
   assert.ok(calls===1&&score.evacuated===1&&score.total===500,'paid once as well, see OUT in pay.js')
-})
-
-test('G006 a moving section keeps its grip through bearing loss and releases when that hull breaks',()=>{
-  const p=new Player()
-  const slab={p:vec(2,0,0),s:vec(4,.3,4)}
-  const other={p:vec(-2,0,0),s:vec(4,.3,4)}
-  const section={kind:'falling',body:{},hulls:[slab,other],p:vec(10,20,6),q:rot(0,0)}
-  const arena={physics:{ray:()=>({p:vec(12,20.15,6),obj:section})}}
-  action(p,arena,'KeyQ')
-  section.released=true
-  section.p.setY(15)
-  section.q=rot(0,Math.PI*.5)
-  p.view({})
-  assert.ok(p.tether?.distanceTo(vec(10,15.15,4))<1e-6)
-  section.hulls=[other]
-  p.view({})
-  assert.ok(!p.tether)
 })
 
 test('G011 stepping up onto new rubble records the vertical step without converting it into a launch',t=>{

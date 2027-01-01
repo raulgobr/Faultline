@@ -184,11 +184,11 @@ test('helicopters go down in it, light units are wrecked, a tank only waits',asy
   assert.equal(arena.score.total,0)
 })
 
-test('on foot the player is pulled in and thrown out, holds on with the grapple, and lives',()=>{
-  const ride=tether=>{
-    const {player,disasters,run,events}=emptyCity(5)
+test('on foot the player is pulled in and thrown out, finds shelter indoors, and lives',()=>{
+  const ride=inside=>{
+    const {arena,player,disasters,run,events}=emptyCity(5)
     player.eye.set(0,1.7,0)
-    player.tether=tether
+    arena.inside=inside
     disasters.start('tornado',{at:{x:26,z:0}})
     const storm=disasters.run,from=player.eye.clone()
     storm.walk=()=>{}
@@ -202,11 +202,11 @@ test('on foot the player is pulled in and thrown out, holds on with the grapple,
     })
     return {far,high,fast,events,drift:storm.drift.length()}
   }
-  const loose=ride(null),held=ride(vec(0,30,0))
+  const loose=ride(null),held=ride({floor:0})
   assert.ok(loose.far>12,'pulled '+loose.far.toFixed(1)+' m')
   assert.ok(loose.high>4&&loose.high<45,'up to '+loose.high.toFixed(1)+' m')
   assert.ok(loose.fast<34)
-  assert.ok(held.far<loose.far*.45,'with the grapple '+held.far.toFixed(1)+' m')
+  assert.ok(held.far<loose.far*.45,'indoors '+held.far.toFixed(1)+' m')
   assert.ok(!loose.events.some(e=>e.kind==='hurt'))
 })
 

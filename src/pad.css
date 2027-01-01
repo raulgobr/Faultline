@@ -18,11 +18,9 @@
 .pad-wheel-tool .icon{width:56%;height:auto}
 .pad-wheel-tool.on{color:var(--power);border:2px solid var(--power);background:#13283a;transform:translate(-50%,-50%) scale(1.18)}
 .pad-wheel-name{
-  position:absolute;left:0;top:-3.1em;width:9.5em;transform:translateX(-50%);
+  position:absolute;left:0;top:0;width:9.5em;transform:translate(-50%,-50%);
   font-size:.95em;line-height:1.2;text-align:center;height:2.4em;display:grid;place-items:center;
 }
-.pad-wheel-more{
-  position:absolute;left:0;top:-.35em;transform:translateX(-50%);display:grid;gap:.18em;
-  font-size:.76em;color:#c4d4e0;white-space:nowrap;
-}
-.pad-wheel-more kbd{margin-right:.5em;min-width:1.5em;display:inline-block;text-align:center}
+
+/* The page "Controls" has both lists, see help.js. */
+body:not(.padded) .pad-guide,.padded .key-guide{display:none}

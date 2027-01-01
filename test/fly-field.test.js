@@ -64,7 +64,7 @@ test('the card of the helicopter: spin up, lift off, fly, get out',t=>{
   run.hold('KeyC')
   run.step(14,()=>!run.player.craft.flight.down)
   run.step(.1)
-  assert.equal(shown(run).card.text,'Z gets you out')
+  assert.equal(shown(run).card.text,'E gets you out')
 })
 
 test('a jet takes off at Fort Calder, crosses the city and lands at Breakwater Field',t=>{
@@ -108,14 +108,14 @@ test('a jet takes off at Fort Calder, crosses the city and lands at Breakwater F
   assert.ok(Math.abs(u.p.z-1064)<24&&Math.abs(u.p.x)<925,`stopped at ${u.p.x}, ${u.p.z}`)
   assert.ok(craft.hp>craft.maxHp*.9,`${craft.hp} left`)
   run.step(.1)
-  assert.equal(shown(run).card.text,'Z gets you out')
+  assert.equal(shown(run).card.text,'E gets you out')
 })
 
 test('close to the end the pilot is told to get out, and what happens then',t=>{
   const run=flightRun(t),u=run.find('helicopter',[28,93.4]),craft=run.launch(u,vec(0,120,190),0)
   craft.hp=craft.maxHp*.2
   run.step(.1)
-  assert.equal(craft.warning,'On fire. Z to bail out')
+  assert.equal(craft.warning,'On fire. E to bail out')
   run.player.dismount(run.arena)
   const [notice]=run.seen('notice').slice(-1)
   assert.equal(notice.obj.text,'Bailed out')

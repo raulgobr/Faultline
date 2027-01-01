@@ -22,7 +22,7 @@ function press(kind,keys){
 }
 const down=n=>Array(n).fill(true),up=n=>Array(n).fill(false)
 
-test('E honks, and once more every moment while it is held',()=>{
+test('the right button honks, and once more every moment while it is held',()=>{
   assert.equal(press('car',up(5)).sent,0)
   assert.equal(press('van',[...down(2),...up(3)]).sent,1)
   assert.equal(press('truck',down(13)).sent,3)
@@ -75,17 +75,17 @@ test('traffic moves over for the police car that the player drives, as long as i
   let calm=0,moved=0
   run(1.5,'',()=>{calm=Math.max(calm,most())})
   assert.ok(ahead().length>0&&calm<.1)
-  run(.1,'KeyE')
+  run(.1,'Second')
   assert.ok(player.craft.siren)
   run(4,'',()=>{moved=Math.max(moved,most())})
   assert.ok(moved>.5,`moved over by ${moved.toFixed(2)} m`)
-  run(.1,'KeyE')
+  run(.1,'Second')
   assert.ok(!player.craft.siren)
 })
-test('an ordinary car honks on E',t=>{
+test('an ordinary car honks',t=>{
   const world=town(t)
   atTheWheel(world)
-  world.run(1,'KeyE')
+  world.run(1,'Second')
   assert.equal(world.count('horn'),2)
   assert.ok(!world.player.craft.siren)
 })

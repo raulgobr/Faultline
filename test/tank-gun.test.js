@@ -38,7 +38,7 @@ test('the main gun needs 2.8 seconds, the machine gun beside it fires in between
   assert.equal(run.seen('tankShot').length,2)
   keys.delete('Fire')
   assert.equal(run.seen('rifle').length,0)
-  keys.add('KeyE')
+  keys.add('Second')
   run.step(1)
   const rounds=run.seen('rifle').length
   assert.ok(rounds>8&&rounds<16,'rounds '+rounds)

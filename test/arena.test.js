@@ -72,7 +72,7 @@ test('exposed office furniture rests on its floor, can be grabbed and can be thr
   assert.equal(events('throw').length,1)
 })
 
-test('the player lands, launches, grapples toward a wall and returns to the plaza',t=>{
+test('the player lands with C, launches with Space and returns to the plaza',t=>{
   const {arena}=setup(t)
   const player=new Player()
   const action=code=>player.action(code,arena,{notify(){}},{play(){}})
@@ -86,15 +86,6 @@ test('the player lands, launches, grapples toward a wall and returns to the plaz
   action('Space')
   move(24,'Space')
   assert.ok(player.flying && !player.grounded && player.eye.y>6)
-  action('KeyR')
-  action('KeyQ')
-  const anchor=player.tether.clone()
-  assert.ok(player.eye.distanceTo(anchor)>50)
-  move(90,'KeyQ')
-  assert.ok(player.eye.distanceTo(anchor)<5)
-  assert.ok(player.eye.z>anchor.z)
-  move(1)
-  assert.equal(player.tether,null)
   action('KeyR')
   assert.ok(player.eye.equals(entry().origin))
   assert.ok(player.dir.equals(entry().dir))

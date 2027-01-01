@@ -81,7 +81,7 @@ test('the map, R and a new run find the player on foot',t=>{
   assert.ok(Math.hypot(player.eye.x-56,player.eye.z+30)<30)
   run.start()
   // Keys of somebody on foot do nothing harmful in the seat.
-  for(const key of ['KeyF','KeyE','KeyQ','Space'])player.action(key,arena,{notify(){}},null)
+  for(const key of ['KeyF','Second','Space'])player.action(key,arena,{notify(){}},null)
   assert.ok(player.craft&&!player.flying&&!arena.held)
   player.action('KeyR',arena,{notify(){}},null)
   assert.equal(player.craft,null)

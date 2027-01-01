@@ -52,7 +52,7 @@ export function page(t,options={}){
     cycle(step){seen.cycles.push(step)}
   })
   t.after(()=>{clearTimeout(input.pauseTimer);showDevice(null)})
-  const world={place:'play',seated:false,marked:true,tool:2}
+  const world={place:'play',seated:false,marked:true,tool:-1}
   const pads=options.pads??[standardPad()]
   const pad=new Pad(input,{
     where:()=>world.place,
@@ -61,7 +61,7 @@ export function page(t,options={}){
     scroll(dy){seen.scrolled+=dy},
     map:{move(x,y){seen.map.push(['move',x,y])},go(){seen.map.push(['go'])},close(){seen.map.push(['close'])},
       region(step){seen.map.push(['region',step])},steer(way){seen.map.push([way])}},
-    wheel:{open(){seen.wheel.push('open');world.tool=2},point(x,y){if(Math.hypot(x,y)>.45)world.tool=x>0?3:9},
+    wheel:{open(){seen.wheel.push('open');world.tool=-1},point(x,y){if(Math.hypot(x,y)>.45)world.tool=x>0?3:6},
       close(){seen.wheel.push('close');return world.tool}},
     seated:()=>world.seated,
     winged:()=>world.winged,
