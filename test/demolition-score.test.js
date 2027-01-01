@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {Score} from '../src/game/score.js'
-import {SERIES} from '../src/game/pay.js'
+import {OUT,SERIES} from '../src/game/pay.js'
 import {breakTile,chipSection,shear,weakestJoint} from '../src/game/structure.js'
 import {makeTower} from '../src/game/district.js'
 import {FORWARD,seeded,vec} from '../src/game/common.js'
@@ -77,7 +77,6 @@ test('G013 a delayed wall strike inherits its source after combo expiry and neve
   assert.ok(chain.points>points&&chain.floors===floors)
   assert.ok(a.score.counts.floors===floors+separate.floors)
   assert.equal(a.score.bestChain,2)
-  assert.equal(a.score.chains,1)
   a.score.destroy(other,100,chain)
   a.score.destroy(b,100,chain)
   assert.equal(chain.floors,floors)
@@ -98,7 +97,7 @@ test('G027 repeated surface hits build a smaller combo than equal-time structura
     chips.tick(.1)
     frames.tick(.1)
   }
-  assert.ok(chips.hits===frames.hits&&chips.progress===frames.progress*.25)
+  assert.equal(chips.progress,frames.progress*.25)
   assert.ok(chips.multiplier<frames.multiplier&&chips.total<frames.total)
   assert.equal(frames.counts.tower+chips.counts.tower,0)
   for(let i=0;i<90;i++)frames.add(125,'structure')
@@ -107,13 +106,15 @@ test('G027 repeated surface hits build a smaller combo than equal-time structura
   assert.ok(frames.progress===0&&frames.multiplier===1)
 })
 
-test('evacuation notifies exactly once with the updated tally and no combo points',()=>{
-  const s=new Score('rush'),person={role:'civilian'}
+test('whoever gets out is counted once, for a small bonus and without a step of the series',()=>{
+  const s=new Score(),person={role:'civilian'},driver={role:'civilian'},house={kind:'tower'}
   let arrived=0
   s.onEvacuated=p=>{assert.ok(p===person);arrived=s.evacuated}
-  assert.ok(s.evacuate(person))
-  assert.ok(!s.evacuate(person)&&!s.evacuate({dead:true}))
-  s.tick(120)
-  assert.ok(!s.evacuate({}))
-  assert.ok(s.evacuated===1&&arrived===1&&s.total===0&&s.hits===0)
+  assert.ok(s.evacuate(person,house))
+  assert.ok(!s.evacuate(person,house)&&!s.evacuate({dead:true},house))
+  assert.ok(arrived===1&&s.total===OUT&&s.progress===0)
+  s.onEvacuated=null
+  assert.ok(s.evacuate(driver,{w:2,d:4})&&s.evacuated===2&&s.total===OUT,'a driver counts and pays nothing')
+  s.ended=true
+  assert.ok(!s.evacuate({},house)&&s.evacuated===2)
 })

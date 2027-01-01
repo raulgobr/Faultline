@@ -151,6 +151,8 @@ export class Occupants{
     person.away=true
   }
   detachRoom(b,bay,now){
+    // Whoever had time to leave is out and not missing, see vacancy.js.
+    const fate=this.score?.isEmpty?.(b)?'evacuated':'displaced'
     for(const person of bay.people){
       if(person.detached||person.status==='dead'||person.status==='evacuated')continue
       person.detached=true
@@ -167,7 +169,7 @@ export class Occupants{
         job.cancelled=true
         person.trip=null
       }
-      this.status(person,'displaced')
+      this.status(person,fate)
     }
   }
   lostSupports(block,broken,now){

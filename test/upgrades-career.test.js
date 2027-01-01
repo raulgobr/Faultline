@@ -13,6 +13,8 @@ function drive(text=null){
   return disk
 }
 const saved=disk=>JSON.parse(disk.text)
+// What the storage holds of the upgrades, without the mark that the old ones are paid back.
+const owned=disk=>{const {seven,...rest}=saved(disk).owned;assert.equal(seven,1);return rest}
 
 test('two tabs add up their points and neither erases what the other bought',()=>{
   const disk=drive(),first=new Career(disk),second=new Career(disk)
@@ -25,7 +27,7 @@ test('two tabs add up their points and neither erases what the other bought',()=
   assert.ok(first.buy('impulse',8000))
   second.credit(100)
   second.save()
-  assert.deepEqual(saved(disk).owned,{impulse:1})
+  assert.deepEqual(owned(disk),{impulse:1})
   assert.equal(second.points,2600)
   assert.equal(second.level('impulse'),1)
   assert.equal(saved(disk).earned,10600,'what was earned is never spent')
@@ -41,38 +43,35 @@ test('a level that another tab has bought meanwhile is not paid twice',()=>{
   assert.deepEqual([second.level('armor'),second.points],[1,12000],'but it knows now')
   assert.equal(second.buy('armor',20000),false,'too expensive')
   assert.equal(second.buy('armor',Number.NaN),false)
+  assert.equal(second.buy('armor',null),false)
   assert.ok(second.buy('armor',12000))
   assert.deepEqual([saved(disk).owned.armor,saved(disk).points],[2,0])
 })
 
 test('damaged, foreign and older records start a career instead of an error',()=>{
-  const empty={points:0,earned:0,owned:{},off:{},missions:{}}
-  for(const text of ['{"points":12','null','17','"points"','[4,5]','[]','{"points":"many","owned":"axe","missions":[1,null],"off":3}',
+  const empty={points:0,earned:0,owned:{},missions:{},deeds:{},fallen:{}}
+  for(const text of ['{"points":12','null','17','"points"','[4,5]','[]','{"points":"many","owned":"axe","missions":[1,null],"deeds":3,"fallen":"x"}',
     '{"points":-5,"earned":null,"owned":{"impulse":-1,"blades":"x"},"missions":{"a":7}}']){
     const career=new Career(drive(text))
-    const {points,earned,owned,off,missions}=career
-    assert.deepEqual({points,earned,owned,off,missions},empty,text)
+    const {points,earned,owned,missions,deeds,fallen}=career
+    assert.deepEqual({points,earned,owned,missions,deeds,fallen},empty,text)
     career.credit(3)
     career.save()
     assert.equal(saved(career.store).points,3)
   }
-  const wild=readCareer(JSON.parse('{"points":1e300,"owned":{"impulse":1e99,"from2027":3,"__proto__":{"x":1}},"off":{"impulse":true,"unknown":1},"missions":{"__proto__":{"medal":3}}}'))
+  const wild=readCareer(JSON.parse('{"points":1e300,"owned":{"seven":1,"impulse":1e99,"from2029":3},"missions":{"__proto__":{"medal":3}},"records":{"floors":2.9,"out":-1}}'))
   assert.equal(wild.points,1e9)
-  assert.deepEqual(wild.owned,{impulse:20,from2027:3},'an upgrade of a newer version is kept')
-  assert.deepEqual(wild.off,{impulse:1})
+  assert.deepEqual(wild.owned,{impulse:20,from2029:3},'an upgrade of a newer version is kept')
   assert.equal(wild.missions.medal,undefined)
-  // The first version knew no switches.
-  const older=new Career(drive('{"points":50,"earned":60,"owned":{"well":2},"missions":{"pier":{"medal":2,"best":10,"done":1}}}'))
-  assert.deepEqual([older.points,older.earned,older.active('well'),older.missions.pier.medal],[50,60,2,2])
+  assert.deepEqual([wild.records.floors,wild.records.out,wild.records.best],[2,0,0])
 })
 
 test('without storage everything works until the page is closed',t=>{
   const career=new Career(null)
   career.credit(9000)
   assert.ok(career.buy('impulse',8000))
-  career.toggle('impulse',false)
   career.save()
-  assert.deepEqual([career.points,career.level('impulse'),career.active('impulse')],[1000,1,0])
+  assert.deepEqual([career.points,career.level('impulse')],[1000,1])
   // Some browsers throw as soon as somebody asks for the storage.
   const before=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
   Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw new Error('SecurityError')}})
@@ -86,40 +85,40 @@ test('without storage everything works until the page is closed',t=>{
 test('a storage that refuses to be written loses nothing in this tab, and gets all of it later',()=>{
   const disk=drive(JSON.stringify({points:9000})),career=new Career(disk)
   disk.broken=true
-  assert.ok(career.buy('blades',3000))
+  assert.ok(career.buy('well',3000))
   career.credit(500)
   career.save()
-  assert.ok(career.buy('grapple',3000))
-  assert.deepEqual([career.points,career.level('blades'),career.level('grapple')],[3500,1,1])
+  assert.ok(career.buy('flight',3000))
+  assert.deepEqual([career.points,career.level('well'),career.level('flight')],[3500,1,1])
   assert.equal(saved(disk).points,9000)
   disk.broken=false
   career.save()
-  assert.deepEqual([saved(disk).points,saved(disk).owned],[3500,{blades:1,grapple:1}])
+  assert.deepEqual([saved(disk).points,owned(disk)],[3500,{well:1,flight:1}])
 })
 
-test('an upgrade can be switched off without selling it',()=>{
-  const disk=drive(JSON.stringify({points:0,owned:{well:3}})),career=new Career(disk)
-  career.toggle('well',false)
-  assert.deepEqual([career.level('well'),career.active('well'),new Career(disk).active('well')],[3,0,0])
-  career.toggle('well',true)
-  career.toggle('impulse',false)
-  assert.equal(new Career(disk).active('well'),3)
-  assert.deepEqual(saved(disk).off,{},'what nobody owns cannot be off')
+test('districts are counted, and of every run only the best is kept',()=>{
+  const disk=drive(),career=new Career(disk)
+  career.fell('docks')
+  career.fell('docks')
+  assert.deepEqual(career.record({districts:4,floors:90,chain:2,out:12,how:'goliath'}),['districts','floors','chain','out'])
+  assert.deepEqual(career.record({districts:3,floors:91,chain:2}),['floors'])
+  const {fallen,records}=new Career(disk)
+  assert.deepEqual([fallen,records],[{docks:2},{districts:4,buildings:0,floors:91,chain:2,bridges:0,army:0,out:12,best:0}])
 })
 
-test('a reset deletes points, upgrades and medals in every tab',t=>{
-  const heard={},disk=drive(JSON.stringify({points:700,owned:{armor:4},missions:{pier:{medal:3,best:1,done:1}}}))
+test('a reset deletes points, upgrades, deeds and medals in every tab',t=>{
+  const heard={},disk=drive(JSON.stringify({points:700,owned:{seven:1,armor:2},deeds:{armor:1},missions:{pier:{medal:3,best:1,done:1}}}))
   globalThis.addEventListener=(kind,fn)=>{(heard[kind]??=[]).push(fn)}
   t.after(()=>{delete globalThis.addEventListener})
   const first=new Career(disk),second=new Career(disk),told=[]
-  second.watch(career=>told.push(career.active('armor')))
+  second.watch(career=>told.push(career.level('armor')))
   second.credit(40)
   first.reset()
-  assert.deepEqual([first.points,first.owned,first.missions],[0,{},{}])
+  assert.deepEqual([first.points,first.owned,first.deeds,first.missions],[0,{},{},{}])
   // The browser tells the other tab.
   for(const fn of heard.storage)fn({key:careerKey})
   assert.deepEqual(told,[0])
   assert.deepEqual([second.points,second.level('armor')],[40,0],'what it has earned since then stays')
   second.save()
-  assert.deepEqual([saved(disk).points,saved(disk).owned],[40,{}])
+  assert.deepEqual([saved(disk).points,owned(disk)],[40,{}])
 })

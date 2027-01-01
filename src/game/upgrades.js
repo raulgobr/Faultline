@@ -1,80 +1,88 @@
-import {TOOLS} from './common.js'
+import {FREE_STEPS} from './career.js'
 import {SHARE} from './pay.js'
+import {watchVacancy} from './vacancy.js'
 
 // What the player has bought, as numbers that weapons and armor read at the place
-// where they are used: `arena.perks?.blast??1`. Without upgrades every one of them
-// is neutral, and the game plays exactly as it does without this file.
-const NEUTRAL={
-  damage:1,     // for weapons without a number of their own, no upgrade changes it yet
-  blast:1,      // radius of the impulse bolts
-  cutter:1,     // bays that a pulse of the arc cutter takes in a row
-  well:1,       // radii and pull of the gravity well
-  meteor:1,     // radii of the meteors
-  heat:1,       // what a round adds to the heat of the machine gun
-  pellets:9,    // in a shell of the shotgun, nine of them do what they always did
-  reach:1,      // of the blades
-  armor:1,      // a hit costs the player this many times less
-  repair:1,     // speed at which the armor comes back
-  speed:1,      // of flight
-  grapple:1,    // range of the grapple, its pull grows by the root of this
-  charges:6,    // demolition charges that can be set at once
-  hull:1,       // a hit costs the vehicle of the player this many times less
-  cooldown:1    // seconds between two shots of a tank or of an aircraft
+// where they are used: `arena.perks?.blast??1`. This is where everybody begins.
+const START={
+  blast:1,        // radius of the impulse bolts
+  pierce:false,   // a bolt goes through one wall before it bursts
+  cutter:1,       // bays that a pulse of the arc cutter takes in a row
+  sweep:false,    // and a whole row of columns in one sweep
+  well:1,         // radii and pull of the gravity well
+  drag:0,         // what it drags along: 1 police cars and trucks, 2 also helicopters, and it holds tanks for three seconds
+  charges:6,      // demolition charges that can be set at once
+  order:false,    // they go off in the order that the player chose
+  armor:1,        // a hit costs the player this many times less
+  repair:1,       // speed at which the armor comes back
+  hull:1,         // a hit costs the vehicle of the player this many times less
+  speed:1,        // of flight
+  slow:6,         // seconds of slow motion
+  escape:1,       // share of the time until they have lost him
+  disguise:0,     // seconds that a stolen vehicle fools them
+  haven:false     // the haul is safe on reaching a fallen district
 }
+// Upgrades that are gone: everybody has their best from the start.
+const FREE={meteor:1.3,heat:.5,pellets:18,reach:1.5,cooldown:.62,grapple:2}
 
 export {SHARE} from './pay.js'
 const TICK=1.5,SAVE=30    // seconds between two payments, and between two writes
 
 // The space keeps a number and its unit on one line.
-const metres=(m,digits=1)=>+m.toFixed(digits)+'\u00a0m'
-const [,,,,,KATANA,SAW,AXE]=TOOLS
-const ROUND=.0335         // heat of one round of the machine gun
-
-// What level 1, 2, 3... costs. Three towers pay for the first one. All of them come to 1.8
-// million points: ten hours at one and a half towers a minute, or with missions between them.
-// Somebody who does nothing but shoot is several times as fast.
-const CHEAP=[6000,12000,25000,50000],FAIR=[8000,18000,38000,75000],DEAR=[10000,25000,55000,110000,200000]
-// `values` are the numbers of level 1, 2, 3... for the perk of that name. `effect` says
-// in a sentence what a value means, with the numbers that the weapon really has.
+const metres=m=>m+'\u00a0m'
+// Three towers pay for a first step. All 21 come to 595,000 points.
+const PRICES=[5000,20000,60000]
+// `steps` are the perks of step 1, 2 and 3, each with one sentence that says what it brings.
+// The third one is a new ability and asks for `deed` as well, see deeds.js.
 // Bolts stop at 1.3: with 1.4 twice as many towers came down in the same salvo, and a step
 // took 40 percent longer than without the upgrade. With 1.3 it was 5 percent.
 export const UPGRADES=[
-  {id:'impulse',group:'Weapons',prices:DEAR,perk:'blast',name:'Impulse charge',icon:'impulse',values:[1.08,1.15,1.22,1.3],
-    effect:k=>`Bolts break everything within ${metres(9.65*k)}.`},
-  {id:'cutter',group:'Weapons',prices:FAIR,perk:'cutter',name:'Arc cutter depth',icon:'cutter',values:[2,3,4],
-    effect:k=>`The beam takes ${k} ${k>1?'bays':'bay'} in a row with every pulse.`},
-  {id:'well',group:'Weapons',prices:DEAR,perk:'well',name:'Gravity well',icon:'well',values:[1.1,1.2,1.3],
-    effect:k=>`Pulls from ${metres(37*k,0)} around and ends in a blast of ${metres(21*k)}.`},
-  {id:'meteor',group:'Weapons',prices:DEAR,perk:'meteor',name:'Meteor size',icon:'meteor',values:[1.1,1.2,1.3],
-    effect:k=>`The first rock blasts ${metres(17*k)}, the other five ${metres(13*k)}.`},
-  {id:'barrel',group:'Weapons',prices:CHEAP,perk:'heat',name:'Barrel cooling',icon:'auto',values:[.85,.7,.6,.5],
-    effect:k=>`${Math.ceil(1/(ROUND*k))} rounds in one burst before the gun overheats.`},
-  {id:'shells',group:'Weapons',prices:FAIR,perk:'pellets',name:'Shotgun shells',icon:'shotgun',values:[11,13,15,18],
-    effect:n=>`${n} heavy pellets in every shell.`},
-  {id:'blades',group:'Weapons',prices:CHEAP,perk:'reach',name:'Blade reach',icon:'katana',values:[1.15,1.3,1.5],
-    effect:k=>`Katana ${metres(KATANA.reach*k,2)}, axe ${metres(AXE.reach*k,2)}, chainsaw ${metres(SAW.reach*k,2)}.`},
-  {id:'armor',group:'You',prices:DEAR,perk:'armor',name:'Armor plates',icon:'armor',values:[1.2,1.4,1.7,2,2.5],
-    effect:k=>k>1?`Every hit costs ${Math.round(100-100/k)}% less armor.`:'Hits cost their full share of armor.'},
-  {id:'repair',group:'You',prices:CHEAP,perk:'repair',name:'Self repair',icon:'retry',values:[1.25,1.5,2,2.5],
-    effect:k=>`Armor comes back at ${+(12*k).toFixed(1)}% a second.`},
-  {id:'flight',group:'You',prices:FAIR,perk:'speed',name:'Flight speed',icon:'flight',values:[1.1,1.2,1.3,1.4],
-    effect:k=>`${metres(22*k)}/s in flight, ${metres(57*k)}/s with Shift.`},
-  {id:'grapple',group:'You',prices:CHEAP,perk:'grapple',name:'Grapple',icon:'grapple',values:[1.25,1.5,2],
-    effect:k=>`Holds on to surfaces ${metres(290*k,0)} away and pulls at ${metres(57*k**.5,0)}/s.`},
-  {id:'charges',group:'Weapons',prices:FAIR,perk:'charges',name:'Demolition charges',icon:'charges',values:[8,10,12,15],
-    effect:n=>`${n} charges can be set at once.`},
-  {id:'hull',group:'Vehicles',prices:FAIR,perk:'hull',name:'Vehicle armor',icon:'wheel',values:[1.25,1.5,1.8,2.2],
-    effect:k=>`A tank you drive takes ${Math.round(960*k)} points of damage, other vehicles gain as much.`},
-  {id:'loader',group:'Vehicles',prices:FAIR,perk:'cooldown',name:'Quick loader',icon:'timer',values:[.88,.78,.7,.62],
-    effect:k=>`A tank fires every ${(2.8*k).toFixed(1)} s, aircraft weapons take ${k<1?Math.round(100*k)+'% of the usual time':'their usual time'}.`}
-]
-export const valueAt=(upgrade,level)=>level>0?upgrade.values[Math.min(level,upgrade.values.length)-1]:NEUTRAL[upgrade.perk]
+  {id:'impulse',name:'Impulse',icon:'impulse',deed:'three buildings in one chain',steps:[
+    [{blast:1.14},`A bolt breaks everything within ${metres(11)}.`],
+    [{blast:1.3},`A bolt breaks everything within ${metres(12.5)}.`],
+    [{pierce:true},'A bolt goes through one wall before it bursts.']]},
+  {id:'cutter',name:'Arc cutter',icon:'cutter',deed:'a crane or a bridge cut down with the arc cutter',steps:[
+    [{cutter:2},'The beam cuts twice as deep.'],
+    [{cutter:3},'The beam cuts three times as deep.'],
+    [{sweep:true},'One sweep cuts a whole row of columns.']]},
+  {id:'well',name:'Gravity well',icon:'well',deed:'three enemies caught in one well',steps:[
+    [{well:1.2},`It pulls from ${metres(44)} around.`],
+    [{drag:1},'It drags police cars and trucks along.'],
+    [{drag:2},'It drags helicopters too, and holds tanks for three seconds.']]},
+  {id:'charges',name:'Charges',icon:'charges',deed:'a demolition that hurt no other building',steps:[
+    [{charges:9},'You can set 9 charges at once.'],
+    [{charges:12},'You can set 12 charges at once.'],
+    [{charges:15,order:true},'You can set 15, and they go off in the order that you choose.']]},
+  {id:'armor',name:'Armor',icon:'armor',deed:'a knee of Goliath broken',steps:[
+    [{armor:1.7},'Plates: every hit costs 41% less armor.'],
+    [{repair:2},'Your armor comes back twice as fast.'],
+    [{hull:1.8},'The vehicle that you drive gets plates as well.']]},
+  {id:'flight',name:'Flight',icon:'flight',deed:'a stolen helicopter landed',steps:[
+    [{speed:1.14},`You fly up to ${metres(65)} a second.`],
+    [{speed:1.26},`You fly up to ${metres(72)} a second.`],
+    [{speed:1.4,slow:12},`You fly up to ${metres(80)} a second, and slow motion lasts 12 seconds.`]]},
+  {id:'getaway',name:'Getaway',icon:'vanish',deed:'six stars shaken off',steps:[
+    [{escape:.8},'They lose you a fifth sooner.'],
+    [{disguise:180},'A stolen vehicle fools them for three minutes.'],
+    [{haven:true},'Your haul is safe as soon as you reach a fallen district.']]}
+].map(({steps,...u})=>({...u,prices:PRICES,steps:steps.map(([perks,text])=>({perks,text}))}))
+
+export const STEPS=PRICES.length
 // Null when there is nothing left to buy.
-export const priceAt=(upgrade,level)=>level<upgrade.values.length?upgrade.prices[level]:null
+export const priceAt=(upgrade,step)=>upgrade.prices[step]??null
+export const needsDeed=step=>step>=FREE_STEPS&&step<STEPS
+// The perks of somebody who has bought `stepOf(id)` steps of each.
+export function perksOf(stepOf){
+  const bought=UPGRADES.flatMap(u=>u.steps.slice(0,stepOf(u.id)).map(step=>step.perks))
+  return Object.assign({...START,...FREE},...bought)
+}
 
 export function createUpgrades(arena,player){
+  const unwatch=watchVacancy(arena)
   let career=null,stop=null,wait=0,paid=0,savedAt=0
-  const perks={name:'perks',...NEUTRAL,
+  // The free sandbox has everything and pays nothing. It leaves the career alone.
+  const isFree=()=>arena.score.mode==='sandbox'
+  const perks={name:'perks',...perksOf(()=>0),
     // What was bought before the run or during it counts from now on.
     refresh(){
       if(arena.career!==career){
@@ -82,10 +90,11 @@ export function createUpgrades(arena,player){
         career=arena.career??null
         stop=career?.watch?.(perks.refresh)
       }
-      for(const u of UPGRADES)perks[u.perk]=valueAt(u,career?.active?.(u.id)??0)
+      Object.assign(perks,perksOf(id=>isFree()?STEPS:career?.level?.(id)??0))
     },
     // Pays what has become safe since the last time, see haul.js.
     settle(){
+      if(isFree())return
       const {haul,score}=arena
       haul?.step()
       const due=(haul?haul.safe:Math.floor(score.total*SHARE))-paid
@@ -97,7 +106,7 @@ export function createUpgrades(arena,player){
       if((wait-=dt)>0)return
       wait=TICK
       if(arena.career!==career)perks.refresh()
-      if(!career)return
+      if(!career||isFree())return
       perks.settle()
       const now=performance.now()
       if(now-savedAt<SAVE*1000)return
@@ -106,10 +115,11 @@ export function createUpgrades(arena,player){
     },
     // The city closes the systems in their order, so the haul is still there.
     dispose(){
-      arena.haul?.leave()
+      if(!isFree())arena.haul?.leave()
       perks.settle()
       career?.save()
       stop?.()
+      unwatch()
       career=stop=null
     }
   }

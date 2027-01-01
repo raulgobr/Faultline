@@ -5,7 +5,7 @@ import { Physics,stepSize } from '../src/game/physics.js'
 import { Player } from '../src/game/player.js'
 import { Response } from '../src/game/response.js'
 import { DESTRUCTION, Score } from '../src/game/score.js'
-import { FORWARD,H,RUN_TIME,UP,vec } from '../src/game/common.js'
+import { FORWARD,H,UP,vec } from '../src/game/common.js'
 
 await Physics.ready()
 
@@ -24,7 +24,7 @@ test('only newly lost floors count even if the same shear is reported twice',()=
 })
 
 test('fatalities are separate from points and are recorded once by original role',()=>{
-  const score=new Score('rush')
+  const score=new Score()
   const deaths=[]
   score.onCasualty=(key,amount)=>deaths.push([key,amount])
   for(const occupation of ['civilian','patrol','apc','engine']){
@@ -35,8 +35,7 @@ test('fatalities are separate from points and are recorded once by original role
   assert.deepEqual(score.fatalities,{civilian:1,officer:1,trooper:1,firefighter:1,medic:0})
   assert.deepEqual(score.counts,empty())
   assert.equal(score.total,0)
-  assert.equal(score.hits,0)
-  score.tick(RUN_TIME)
+  score.ended=true
   score.casualty({role:'patrol'})
   assert.equal(score.fatalities.officer,1)
   assert.deepEqual(deaths,[['civilian',1],['officer',1],['trooper',1],['firefighter',1]])
@@ -234,13 +233,12 @@ test('a scored breach is separate from the collapse and mixed combos track physi
   assert.ok(a.score.counts.tower>0 && a.score.counts.floors>1)
 })
 
-test('Time Attack freezes all tallies and a fresh arena starts with zero counts',t=>{
-  const rush=scene(t,'rush')
+test('the end of a run freezes all tallies and a fresh arena starts with zero counts',t=>{
+  const rush=scene(t)
   const car=rush.a.cars.find(c=>c.kind==='car')
   rush.a.wreck(car)
   rush.expect({traffic:1})
-  rush.a.score.tick(RUN_TIME)
-  assert.ok(rush.a.score.ended)
+  rush.a.score.ended=true
   const points=rush.a.score.total
   rush.run(12,{fire:true})
   rush.a.score.destroy(rush.a.city.towers[0],3)
