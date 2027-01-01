@@ -43,15 +43,14 @@ test('without the mains the lift creeps down and does not start again',t=>{
   assert.ok(lift.h===0&&lift.resting&&lift.rider===null,'it waits at the street')
 })
 
-test('when the mast of the needle comes down, radar and police radio are dead for a minute',t=>{
+test('when the mast of the needle comes down the radar flickers, and what the police lose is told by others',t=>{
   const {arena,heard,meridian}=town(t),{needle}=meridian
-  assert.ok(meridian.silent===0)
+  assert.equal(meridian.silent,0)
   arena.structures.strike(needle.ids.get('mast2'),1e4,needle.ids.get('mast2').p.clone(),vec(1,0,0))
   run(meridian,.1)
-  assert.ok(meridian.silent>55,'silent for '+meridian.silent)
-  assert.ok(heard.some(([kind,,,,news])=>kind==='notice'&&news.text==='Radio silence'))
-  run(meridian,62)
-  assert.ok(meridian.silent===0,'the spare mast has taken over')
+  assert.ok(meridian.silent>.5&&heard.every(([kind])=>kind!=='notice'))
+  run(meridian,2)
+  assert.equal(meridian.silent,0)
 })
 
 test('the shock wave of the reactor breaks the glass that looks at it, the near side first',t=>{

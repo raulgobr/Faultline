@@ -125,8 +125,5 @@ export class Lift{
     if(d>SEEN*SEEN||!scene.visible(this.p.x-eye.x,this.p.y-eye.y,this.p.z-eye.z,3))return
     placeMoving(scene,this.resting?this.open:this.shut,this.p,this.q,scene.tracks.follow(this,this.p,this.q)*TAG,false)
   }
-  card(){
-    return this.rider?{id:'lift',title:this.goal?'Lift to the Sky Deck':'Lift to the street',text:Math.round(this.h)+' m',bar:this.h/TOP,tone:'info'}:null
-  }
 }
 const SEEN=700,back=quat()

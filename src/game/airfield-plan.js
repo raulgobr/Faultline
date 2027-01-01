@@ -86,7 +86,9 @@ export const APRONS=[
   {id:'jets',x0:-980,x1:-952,z0:640,z1:742},
   {id:'wash',x0:-787,x1:-713,z0:796,z1:852},
   {id:'wrecks',x0:-510,x1:-450,z0:864,z1:914},
-  {id:'stand',x0:-869,x1:-836,z0:846,z1:907}
+  {id:'stand',x0:-869,x1:-836,z0:846,z1:907},
+  // Two fighters of the army, ready for the south runway.
+  {id:'alert',x0:-545,x1:-512,z0:1238.5,z1:1261.5}
 ]
 // Roads for the vehicles of the field, along x (axis 1) or z (axis 0), with white
 // edges. The ring track along the fence is bare asphalt and has none.

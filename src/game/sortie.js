@@ -12,12 +12,15 @@ import {wreckFighter} from './fighter-wreck.js'
 // The F-16s of the sixth star. Each runs in from far away, fires on the way,
 // roars past the target, pulls up into a hard turn and comes back from another
 // side. The flight is a coordinated turn: lift only ever points out of the top
-// of the aircraft, so it has to roll before it can turn.
+// of the aircraft, so it has to roll before it can turn. Once there is no runway or no
+// tower for them, see command.js, the last of them come in over the sea from a field
+// far in the south, for a single pass.
 const GRAVITY=9.81
 const CRUISE=150,DASH=188    // m/s
 const PULL=7.4*GRAVITY
 const ROLL=3.7               // rad/s
 const FAR=1250               // where they come from and vanish
+const ABROAD=2200,SEAWARD=.8 // and the last ones: metres, and radians to both sides of south
 const EXTEND=640             // a pass ends this far behind the target
 const PASS=520               // turning away further out than this is no pass
 const OVER=26,SPAN=15        // clearance above and beside the roofs
@@ -33,7 +36,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // Each newcomer joins the back of the formation. A late replacement starts
 // a fresh run out of sight instead of appearing over the target.
 export function enter(response,u,target,n){
-  const {arena}=response,side=n%2?1:-1
+  const {arena}=response,side=n%2?1:-1,last=!!response.command?.launch()
   const jets=response.units.filter(a=>a.kind==='fighter'&&a.hp>0&&!a.leaving&&!a.failing)
   let band=0,lead
   while(jets.some(a=>a.band===band))band+=19
@@ -45,10 +48,10 @@ export function enter(response,u,target,n){
     u.p.z+=course.x*48*side
     u.p.y+=14
   }else{
-    const first=response.rng()*Math.PI*2
+    const first=response.rng()*Math.PI*2,far=last?ABROAD:FAR
     for(let i=0;i<9;i++){
-      const angle=first+i*2.4
-      u.p.set(target.x+Math.sin(angle)*FAR,target.y+150,target.z-Math.cos(angle)*FAR)
+      const turn=first+i*2.4,angle=last?Math.PI+Math.sin(turn)*SEAWARD:turn
+      u.p.set(target.x+Math.sin(angle)*far,target.y+150,target.z-Math.cos(angle)*far)
       if(!inView(arena,u.p,u.p.y))break
     }
     course.set(target.x-u.p.x,0,target.z-u.p.z).normalize()
@@ -56,7 +59,7 @@ export function enter(response,u,target,n){
   u.v.copy(course).multiplyScalar(CRUISE)
   u.top=vec(0,1,0)
   u.stick={pitch:0,roll:0}
-  Object.assign(u,{phase:'run',side,passes:0,stores:STORES,nextShot:0,nextLook:0,nearest:Infinity,climb:-Infinity,
+  Object.assign(u,{phase:'run',side,last,passes:0,stores:STORES,nextShot:0,nextLook:0,nearest:Infinity,climb:-Infinity,
     speed:CRUISE,burner:.35,load:1,rate:0,lane:side*(14+response.rng()*24),band,failing:false})
   pose(u,1)
   return u
@@ -150,7 +153,7 @@ function plan(response,u,target,away){
   const dx=target.x-u.p.x,dz=target.z-u.p.z,d=Math.max(1,away)
   if(u.phase==='break'){
     if(away<EXTEND)return u.out
-    u.phase=u.stores>0&&response.level>=6?'run':'home'
+    u.phase=u.stores>0&&!u.last&&response.level>=6?'run':'home'
     u.side*=-1
     u.nearest=Infinity
   }

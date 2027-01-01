@@ -19,7 +19,6 @@ export function repairs(kit){
   benches(kit,open)
   sprayed(kit,paint.x,paint.z+6)
   benches(kit,paint)
-  kit.place('Repair hangar',open.x,open.z,'works')
   parked(kit,['pushback',open.x+20,open.z+58,2.7],['service',open.x-30,open.z-26,.4],['pushback',paint.x-18,paint.z+60,2.6])
 }
 // A storey of scaffolding, or a few on top of each other.

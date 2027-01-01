@@ -21,11 +21,11 @@ function head(run,u,[x,y,z]){
 
 test('only Fort Calder has armed aircraft, all standing ready',t=>{
   const run=flightRun(t,{areas:['airport','fort']}),{hangar}=run
-  const list=kind=>hangar.stands.filter(s=>s.kind===kind)
+  const armed=hangar.stands.filter(s=>s.paint!=='civil'),list=kind=>armed.filter(s=>s.kind===kind)
   assert.equal(list('jet').length,2)
   assert.equal(list('helicopter').length,6)
   run.step(1)
-  for(const s of hangar.stands){
+  for(const s of armed){
     assert.equal(areaAt(s.x,s.z)?.id,'fort')
     assert.ok(s.entry?.obj?.body,`nothing stands at ${s.x}, ${s.z}`)
     assert.ok(Math.abs(s.entry.obj.p.x-s.x)+Math.abs(s.entry.obj.p.z-s.z)<.6,`the one at ${s.x}, ${s.z} has moved`)

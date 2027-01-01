@@ -1,6 +1,6 @@
 import {MAT as M,TAU,clamp,part,rot,vec} from '../common.js'
 import {stand} from './concourse-shapes.js'
-import {DECK,PIER} from './concourse-plan.js'
+import {DECK,LINE,PIER} from './concourse-plan.js'
 import {FLIGHT,LOOP,PACE,TREAD,WALK} from './concourse-ways.js'
 import {flightsOn} from './concourse-boards.js'
 import {blame} from '../score.js'
@@ -17,6 +17,8 @@ const FLOORS=/^(deck|floor|run|drive|slab|platform)\d*$/
 const DROP=.43                     // seconds until a floor of the car park meets the cars below it
 const PANES=/^(pane|view|glass|upper|doors)/
 const near=(o,eye,r)=>(o.x-eye.x)**2+(o.z-eye.z)**2<r*r
+const SHOTS=new Set(['shoot','auto','shotgun','blast'])
+const BESIDE=70                    // metres from the line of the hall where everybody hears a shot
 const BAGS=[0x23394d,0x7c2f28,0x2f5c46,0x1d1e20,0x8a6b3f,0x57606a,0xa8562c]
 
 // Where a bag is after `s` metres on the loop: x, z and the way it looks.
@@ -101,8 +103,10 @@ class Concourse{
     }
   }
 
-  // A plane that comes down, or a roof: everybody out.
+  // A shot beside it, a plane that comes down, or a roof: everybody out. And once Breakwater
+  // International has fallen nobody has a flight to wait for.
   event(kind,p,size,dir,obj){
+    if(kind==='districtDown'?obj?.id===this.plan.area:SHOTS.has(kind)&&this.hears(p))this.warn()
     if(kind==='steelGroan'&&obj?.members&&obj.structure?.area===this.plan.area)this.spill(obj)
     if(kind==='steelBreak'&&obj?.structure?.area===this.plan.area&&PANES.test(obj.id??''))this.rain(obj,p,dir)
     if(kind==='planeCrash'&&p&&near(this.plan,p,900))this.warn()
@@ -143,6 +147,7 @@ class Concourse{
         if(o.vehicle&&Math.abs(o.p.x-p.x)<s.x*.5&&Math.abs(o.p.z-p.z)<s.z*.5&&o.p.y<foot&&o.p.y>foot-3.2)crushCar(arena,o)
     })
   }
+  hears(p){return !!p&&Math.abs(p.z-LINE)<BESIDE&&Math.abs(p.x-this.plan.x)<this.plan.reach}
   warn(){
     const quiet=this.alarm<=0
     this.alarm=ALARM

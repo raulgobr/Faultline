@@ -1,16 +1,18 @@
-import {vec} from './common.js'
 import {lighting} from './looks.js'
 import {RUNWAYS} from './airfield-plan.js'
 import {TYPES} from './airliner-types.js'
-import {A,EXITS,departurePath,paceOf} from './airtraffic-plan.js'
-import {inTheWay,onRunway,shuts} from './airtraffic-ground.js'
+import {EXITS,departurePath,paceOf} from './airtraffic-plan.js'
+import {PIT,inTheWay,onRunway,shuts} from './airtraffic-ground.js'
 import {AIR} from './airtraffic-motion.js'
 import {leave,stripOf} from './airtraffic-control.js'
 import {follow} from './airtraffic-path.js'
 
 // The eyes of the tower: what lies on the runways and taxiways, and whether anybody may
 // fly at all. While one runway is blocked the other one serves for both. Lorries take
-// the wrecks away as soon as nobody is shooting beside them.
+// the wrecks away as soon as nobody is shooting beside them. Without a tower, and once one
+// of its districts has fallen, the airport stays closed for the rest of the run. Whoever is
+// on the way to it turns away to the south. Nobody has to read of any of this: planes that
+// do not land lead to nothing. What the army loses with the tower is in command.js.
 const LOOK=.6                           // seconds between two looks
 const FIELD={x:985,near:690,far:1425}   // metres, what belongs to the airport
 const PATIENT=12                        // seconds that the only way to the stands may be shut
@@ -19,7 +21,6 @@ const SCRAP=.6                          // tonnes of a piece that stops one
 const HEAVY=3                           // tonnes of a vehicle that breaks a landing gear
 const FLAME=1.5                         // metres of a fire that holds up traffic
 const CREW=75,ALONE=120                 // seconds until the lorries come, metres they keep away from the player
-const VAN=150                           // seconds without a tower
 const MEND=150                          // seconds until a hole is filled
 const CALM=14                           // seconds without a reason before it opens again
 const MELTS=new Set(['alarm','critical','blast'])
@@ -29,17 +30,7 @@ const STARS=4                           // of the response, from which the airsp
 const DEEP=.5                           // metres of water on the runway
 const STORM=1500                        // metres to a tornado
 const ON=.35                            // how dark it has to be for the lights to matter
-// What the player reads about it. Of the reactor, the tornado and the fall of the tower
-// others tell in the same moment, see reactor.js, tornado.js and command.js.
-const REASONS={
-  reactor:null,storm:null,tower:null,
-  airspace:['Airspace closed','No new planes while you have four stars or more'],
-  flood:['Airport closed','No flights until the water is gone'],
-  dark:['Runway lights out','No planes land or take off in the dark'],
-  runway:['Both runways blocked','No flights until trucks have cleared them'],
-  taxiway:['Taxiway blocked','No flights until trucks have cleared it'],
-  called:['Airport closed','Arriving planes turn away']
-}
+const DISTRICTS=['airfield','concourse','cargo']
 const spot={k:0}
 
 const sizeOf=w=>Math.min(12,Math.max(w.s.x,w.s.z)*.4)
@@ -47,7 +38,7 @@ const inField=(x,z)=>Math.abs(x)<FIELD.x&&z>FIELD.near&&z<FIELD.far
 
 export class Watch{
   constructor(traffic){
-    Object.assign(this,{traffic,things:[],next:0,calm:0,until:0,called:null,alarm:false,announced:false,cab:null,silent:null,through:0,mended:new WeakSet(),litter:new WeakMap(),told:new Map(),holes:new Map()})
+    Object.assign(this,{traffic,things:[],next:0,calm:0,until:0,called:null,alarm:false,cab:null,through:0,mended:new WeakSet(),litter:new WeakMap(),holes:new Map()})
     traffic.lookout=plane=>this.lookout(plane)
   }
   event(kind){
@@ -57,8 +48,8 @@ export class Watch{
   }
   close(reason){
     if(reason==='meltdown'||reason==='reactor')this.alarm=true
-    // Whether the control tower stands is seen from here, see mute().
-    else if(reason!=='tower')this.called=reason in REASONS?reason:'called'
+    // Whether the control tower stands is seen from here, see over().
+    else if(reason!=='tower')this.called='called'
     this.next=0
   }
   open(){this.called=null}
@@ -100,6 +91,8 @@ export class Watch{
     if(MELTS.has(reactor?.state)){this.alarm=true;this.until=traffic.time+(reactor.state==='blast'?ASHES:0)}
     else if(reactor&&traffic.time>=this.until)this.alarm=false
     if(this.alarm)return 'reactor'
+    const over=this.over()
+    if(over)return over
     if((arena.response?.level??0)>=STARS)return 'airspace'
     if(arena.flood?.active&&RUNWAYS.some(r=>arena.flood.depthAt(0,r.z)>DEEP))return 'flood'
     const storm=disasters?.active
@@ -112,43 +105,23 @@ export class Watch{
     const {shut}=traffic
     if(!shut.has('A')&&!EXITS.every(x=>shut.has(x)))this.through=traffic.time
     else if(traffic.time-this.through>PATIENT)return 'taxiway'
-    return this.mute()?'tower':this.called
+    return this.called
   }
-  // The control tower has fallen, and nobody has taken over yet in a van beside the runway.
-  mute(){
-    const {arena,time}=this.traffic,def=arena.city?.flightTower
-    if(!def||!arena.structures)return false
-    this.cab??=arena.structures.list.find(s=>s.def===def)?.ids?.get('cab')
-    if(!this.cab||this.cab.standing)return false
-    this.silent??=time
-    return time-this.silent<VAN
+  // Nobody guides the planes any more, or nobody is left to board them.
+  over(){
+    const {arena}=this.traffic,def=arena.city?.flightTower
+    if(arena.districts&&DISTRICTS.some(id=>arena.districts.of(id)?.down))return 'fallen'
+    if(def&&arena.structures)this.cab??=arena.structures.list.find(s=>s.def===def)?.ids?.get('cab')
+    return this.cab&&!this.cab.standing?'tower':null
   }
   decide(){
     const {traffic}=this,reason=this.reason()
     if(reason){
       this.calm=traffic.time+CALM
-      if(reason!==traffic.closed){
-        traffic.closed=reason
-        if(REASONS[reason]){this.say(reason,...REASONS[reason],'warn');this.announced=true}
-      }
-    }else if(traffic.closed&&traffic.time>this.calm){
-      traffic.closed=null
-      // Nobody has to read of an end whose beginning was not told here.
-      if(this.announced)this.say('open','Airport open again','Planes land and take off','info')
-      this.announced=false
-    }
-    if(!traffic.closed)for(const strip of traffic.strips)if(strip.blocks.length&&!strip.shut)
-      this.say(strip.id,`Runway ${strip.runway.names.join('/')} blocked`,'All planes use the other one for now','warn')
-    for(const strip of traffic.strips)strip.shut=strip.blocks.length>0
+      traffic.closed=reason
+    }else if(traffic.time>this.calm)traffic.closed=null
     if(traffic.closed)this.divert()
     this.swap()
-  }
-  // Only for somebody who is near enough to care, and not again and again.
-  say(key,text,sub,tone){
-    const {traffic}=this,{arena}=traffic,{viewer}=arena
-    if(!viewer||traffic.time<(this.told.get(key)??0)||(key!=='airspace'&&Math.hypot(viewer.x,viewer.z-1000)>1500))return
-    this.told.set(key,traffic.time+60)
-    arena.emit('notice',vec(0,2,A),1,null,{text,sub,tone})
   }
   // Whoever is still far out turns away, whoever is about to land does so.
   divert(){
@@ -215,7 +188,7 @@ export class Watch{
       else if(quiet(w.p,this.litter.get(w),CREW)){arena.structures.discard(w);break}
     }
     for(const c of arena.craters?.list??[]){
-      if(this.mended.has(c)||c.radius<HOLE)continue
+      if(this.mended.has(c)||c.radius<HOLE||c.depth>=PIT)continue
       if(!this.holes.has(c))this.holes.set(c,traffic.time)
       if(quiet(c,this.holes.get(c),MEND)){this.mended.add(c);this.holes.delete(c)}
     }

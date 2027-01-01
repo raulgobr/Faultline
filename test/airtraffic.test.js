@@ -177,31 +177,33 @@ test('the airport opens again once the reactor is under control, and some time a
   }
 })
 
-test('the airport tells why it is closed, but not what others have told in the same moment',()=>{
-  const {t}=airport(),{arena}=t,news=[],wait=seconds=>{for(let i=0;i<seconds*4;i++){t.time+=.25;t.watch.decide()}}
-  arena.viewer={x:0,y:2,z:1000}
-  arena.emit=(kind,p,size,dir,obj)=>{if(kind==='notice')news.push(obj.text)}
+test('the airspace opens again after the hunt, but never without a tower or once one of its districts has fallen',()=>{
+  const {t,events}=airport(),{arena}=t,cab={standing:true},down=new Set(),wait=seconds=>{for(let i=0;i<seconds*4;i++){t.time+=.25;t.watch.decide()}}
   arena.response={level:4}
+  arena.districts={of:id=>({down:down.has(id)})}
+  arena.city={flightTower:{}}
+  arena.structures={list:[{def:arena.city.flightTower,ids:new Map([['cab',cab]])}],wrecks:new Set()}
   wait(1)
-  assert.deepEqual(news.splice(0),['Airspace closed'])
+  assert.equal(t.closed,'airspace')
   arena.response.level=0
   wait(20)
-  assert.deepEqual(news.splice(0),['Airport open again'])
-  arena.disasters={active:{kind:'tornado',p:{x:0,z:1100}}}
-  wait(1)
-  assert.equal(t.closed,'storm')
-  arena.disasters=null
-  wait(20)
   assert.equal(t.closed,null)
-  assert.deepEqual(news.splice(0),[],'of this end nobody has to read')
-  arena.city={flightTower:{}}
-  arena.structures={list:[{def:arena.city.flightTower,ids:new Map([['cab',{standing:false}]])}]}
-  wait(1)
+  for(const id of ['airfield','concourse','cargo']){
+    down.add(id)
+    wait(200)
+    assert.equal(t.closed,'fallen',id)
+    down.clear()
+    wait(20)
+    assert.equal(t.closed,null)
+  }
+  cab.standing=false
+  wait(200)
   assert.equal(t.closed,'tower')
-  arena.reactor={state:'alarm'}
-  wait(1)
-  assert.equal(t.closed,'reactor')
-  assert.deepEqual(news,[])
+  // Whoever was on the way turns away and flies off to the south.
+  const coming=t.planes.filter(a=>a.state==='approach'||a.state==='around'),away=t.planes.filter(a=>a.state==='leaving')
+  assert.ok(away.length&&coming.every(a=>a.cleared),`${away.length} leave, ${coming.length} come`)
+  assert.ok(away.every(({path})=>follow(path,path.long,{}).z>5000))
+  assert.ok(events.every(e=>e.kind!=='notice'),'nobody has to read of it')
 })
 
 test('wrecks in a lane and on stands hold nobody up for good, even if nobody takes them away',()=>{

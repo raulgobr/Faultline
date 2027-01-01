@@ -68,12 +68,13 @@ test('the lanes in front of the old terminal are free of obstacles and of civil 
   assert.ok(streets.some(s=>s[0]===0&&s[1]===1&&s[2]===9),'the road from the bridge goes on')
 })
 
-test('the civilian airport keeps two landing pads and clear taxi routes from the hangars',()=>{
-  assert.equal(city.parked.filter(o=>o.kind==='jet'||o.kind==='helicopter').length,0)
+test('the civilian airport keeps two landing pads, one with a helicopter, and clear taxi routes from the hangars',()=>{
+  const craft=city.parked.filter(o=>o.kind==='jet'||o.kind==='helicopter')
+  assert.ok(craft.length===1&&craft[0].paint==='civil'&&craft[0].x===PADS[0][0]&&craft[0].z===PADS[0][1])
   assert.equal(PADS.length,2)
   assert.equal(APRON_BAYS.length,2)
   for(const [x,z] of APRON_BAYS)assert.deepEqual(within({x0:x-8,x1:x+8,z0:z-9,z1:lane('N').at}),[],'bay at '+x)
-  for(const [x,z] of PADS)assert.deepEqual(within({x0:x-9,x1:x+9,z0:z-9,z1:z+9}),[],'helipad at '+x)
+  for(const [x,z] of PADS.slice(1))assert.deepEqual(within({x0:x-9,x1:x+9,z0:z-9,z1:z+9}),[],'helipad at '+x)
 })
 
 test('parked aircraft keep clear of each other, and every bridge ends at the door of its aircraft',()=>{

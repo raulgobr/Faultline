@@ -10,6 +10,10 @@ const OWNERS={A:'A',C1:'A',C4:200,C5:560,C6:920,N:'N',N1:'N',N2:'N',N3:'N',P1:'P
 const ways=LANES.filter(a=>OWNERS[a.id]).map(({id,axis,at,from,to})=>({to:OWNERS[id],x0:axis?from:at-GEAR,x1:axis?to:at+GEAR,z0:axis?at-GEAR:from,z1:axis?at+GEAR:to}))
 
 export const onRunway=(runway,x,z,r)=>Math.abs(z-runway.z)<WIDE+r&&Math.abs(x)<ENDS
+// A hole this deep ends a runway and is never filled in the same run. Every meteor digs one.
+// The line of The Runways is cut at the same depth, see districts-causes.js.
+export const PIT=1.4            // metres
+export const isBroken=(runway,holes)=>holes.some(c=>c.depth>=PIT&&onRunway(runway,c.x,c.z,0))
 // Adds to `shut` what it closes: A for everybody, 200, 560 or 920 for a crossing, or the
 // name of a lane between the buildings. Says whether that is anything at all.
 export function shuts(x,z,r,shut){

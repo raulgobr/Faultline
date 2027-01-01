@@ -66,7 +66,8 @@ export function createHangar(arena,player){
     updateUnit(u,0,arena.time,FORWARD)
     stand.lost=undefined
     stand.entry={kind,name,p:u.p,obj:u}
-    arena.garage.push(stand.entry)
+    // Nobody gets into one that is locked.
+    if(!stand.locked)arena.garage.push(stand.entry)
     return true
   }
   function strike(entry){
@@ -82,7 +83,7 @@ export function createHangar(arena,player){
       if(entry&&!ok)strike(entry)
       if(mine||ok&&!flightless(u)&&Math.abs(u.p.x-stand.x)+Math.abs(u.p.z-stand.z)<MOVED){stand.lost=undefined;continue}
       stand.lost??=arena.time
-      if(arena.time-stand.lost<PAUSE||!unseen(stand.p)||ok&&!unseen(u.p,u))continue
+      if(stand.locked||arena.time-stand.lost<PAUSE||!unseen(stand.p)||ok&&!unseen(u.p,u))continue
       if(ok){
         arena.remove(u)
         strike(entry)

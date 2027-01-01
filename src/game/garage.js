@@ -1,6 +1,6 @@
 import {PITCH,vec,rot} from './common.js'
 import {buildUnit,updateUnit} from './fleet.js'
-import {armyPosts} from './army-post.js'
+import {stockPosts} from './army-post.js'
 import {UNIFORM} from './wardrobe.js'
 import {inView} from './spawn-sight.js'
 import {survey} from './corridor.js'
@@ -53,10 +53,7 @@ function fill(arena,stand,floor=floorAt(arena,stand)){
 const parked=city=>(city?.parked??[]).filter(a=>NAMES[a.kind])
 // Once, before the first picture of a run.
 export function stockGarage(arena){
-  for(const o of armyPosts()){
-    arena.objects.push(o)
-    arena.physics.mount(o)
-  }
+  stockPosts(arena)
   arena.garage??=[]
   arena.depot={at:0,stands:parked(arena.city).map((s,i)=>({...s,order:-1-i,asked:0,p:vec(s.x,0,s.z)}))}
   // First every look at the ground, then the vehicles: a ray after each new one would

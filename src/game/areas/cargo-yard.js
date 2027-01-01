@@ -21,7 +21,6 @@ export function yard(kit){
   cars(customers)
   power(kit)
   ;(kit.city.yards??=[]).push({area:kit.area.id,customers})
-  kit.place('Lorry yard',(YARD[0]+YARD[1])/2,578,'place')
 }
 function paving(kit){
   const {pave,paint}=layers(kit)
@@ -69,7 +68,6 @@ function buses(kit){
   }
   kit.structure({name:'Bus depot',category:'structure',x:-872,y:FLOOR,z:566,yaw:0,members})
   busShelter(kit,-820,606,Math.PI);busShelter(kit,-430,606,Math.PI)
-  kit.place('Bus depot',-872,572,'place')
 }
 function houses(kit){
   const house=(x,z,nx,nz,levels,style,name,color,tint)=>kit.tower(x,z,{nx,nz,levels,style,site:{name,kind:'office',color,tint}})
@@ -79,7 +77,6 @@ function houses(kit){
   for(const x of [-440,-432,-416,-408])bench(kit,x,599,Math.PI)
   for(const x of [-396,-446,-722,-762])kit.tree(x,600.5,.9+kit.rng()*.3)
   kit.vehicle('patrol',-360,594,Math.PI)
-  kit.place('Canteen',-424,585,'place')
 }
 function cars(customers){
   for(const [i,[x,z]] of [[-990.6,561],[-985,561],[-976.6,561],[-968.2,561],[-954.2,561],[-945.8,561],[-990.6,590],[-979.4,590],[-965.4,590],[-951.4,590],[-937.4,590],[-929,590]].entries())

@@ -5,7 +5,7 @@ import {FORWARD,vec} from '../src/game/common.js'
 import {Physics} from '../src/game/physics.js'
 import {Response} from '../src/game/response.js'
 import {createStructures} from '../src/game/steelwork.js'
-import {DELAY,SILENCE} from '../src/game/command.js'
+import {DELAY,LATER} from '../src/game/command.js'
 
 await Physics.ready()
 
@@ -55,7 +55,7 @@ test('without radar and tower aircraft take 40 seconds longer, and the cars of t
   const {wait,fell,dome,tower,news,calls}=scene()
   fell(dome)
   fell(tower)
-  assert.deepEqual(news,['Control tower down'])
+  assert.deepEqual(news,['The control tower is silent'])
   const jet=wait('fighter')
   assert.ok(Math.abs(jet-DELAY)<3,`${jet} s`)
   assert.ok(calls.find(a=>a.kind==='patrol').at<8)
@@ -105,19 +105,20 @@ test('the dome of the fort, the tower of the airport and the mast of Fernhill ar
   }
   look()
   look()
-  assert.deepEqual(news.filter(a=>a.endsWith('down')),['Control tower down','Television mast down'])
-  assert.ok(r.command.lost===1&&r.command.silent)
+  assert.deepEqual(news.filter(a=>/tower|Television/.test(a)),['The control tower is silent','Television is off the air'])
+  assert.ok(r.command.lost===1&&r.command.down('mast')&&r.command.radio)
 })
 
-// Somebody at three stars, and the mast that stands or has just fallen.
-function onAir({fallen,level=3}){
-  const all=scene({level}),{arena,r,news}=all,mast={name:'Television mast',ids:new Map([['mast8',{standing:true}]])}
-  arena.structures.list.push(mast)
+const NEEDLE='The Needle',TELEVISION='Television mast'
+// Somebody at three stars. Both masts stand, or one of them has just fallen.
+function onAir({fallen='',level=3}={}){
+  const all=scene({level}),{arena,r,news}=all,masts=new Map([[NEEDLE,'mast6'],[TELEVISION,'mast8']].map(([name,id])=>[name,{name,ids:new Map([[id,{standing:true}]])}]))
+  arena.structures.list.push(...masts.values())
   const pass=seconds=>{for(let i=0;i<seconds*4;i++){arena.time+=.25;r.command.step();r.updateLevel();r.search(arena.time)}}
   pass(1)
-  mast.ids.get('mast8').standing=!fallen
+  if(fallen)for(const part of masts.get(fallen).ids.values())part.standing=false
   pass(1)
-  assert.deepEqual(news,fallen?['Television mast down']:[])
+  assert.equal(news.length,fallen?1:0)
   r.coolAt=1e9
   // A chase that has just lost him.
   const lose=()=>{
@@ -128,24 +129,29 @@ function onAir({fallen,level=3}){
   }
   return {...all,pass,lose}
 }
-test('without the television mast the search after a lost chase expands up to a minute later',()=>{
-  const told=onAir({fallen:false})
+test('without the radio of the Needle nobody hears any more where somebody who got away was seen',()=>{
+  const told=onAir()
   told.lose()
   told.pass(7)
-  assert.ok(told.r.areaReported,'as ever with the mast')
-  const {r,news,pass,lose}=onAir({fallen:true})
+  assert.ok(told.r.command.radio&&told.r.areaReported,'as ever with the Needle')
+  const {r,pass,lose}=onAir({fallen:NEEDLE})
   lose()
-  pass(SILENCE-10)
-  assert.ok(r.searching&&!r.areaReported)
-  pass(8)
-  assert.ok(r.areaReported)
-  assert.equal(SILENCE,60)
-  assert.ok(news.length===1&&r.command.lost===0)
+  pass(90)
+  assert.ok(!r.command.radio&&r.searching&&!r.areaReported&&r.command.lost===0)
 })
-test('the fallen mast never holds back the hunt for somebody who reappears, fires or is seen',()=>{
+test('without the television mast each next star takes ten seconds longer, however often they report',()=>{
+  const due=fallen=>{
+    const {r,arena,pass}=onAir({fallen,level:2})
+    Object.assign(r,{points:210,since:arena.time,starAt:arena.time})
+    for(let i=0;i<4;i++){r.report(1);pass(.5)}
+    return r.advance-r.since
+  }
+  assert.ok(Math.abs(due(TELEVISION)-due('')-LATER)<.01)
+})
+test('the fallen Needle never holds back the hunt for somebody who reappears, fires or is seen',()=>{
   const spot=vec(300,2,-180)
   // Reappeared, with V or from the map: word of the quarter takes six seconds as ever.
-  for(const fallen of [false,true]){
+  for(const fallen of ['',NEEDLE]){
     const {r,player,pass}=onAir({fallen})
     player.vanished=true
     r.event('vanish',player.eye.clone(),3)
@@ -159,12 +165,12 @@ test('the fallen mast never holds back the hunt for somebody who reappears, fire
     pass(2)
     assert.ok(r.areaReported&&r.lastKnown.distanceTo(spot)<60,'the mast held the search back')
   }
-  const shot=onAir({fallen:true})
+  const shot=onAir({fallen:NEEDLE})
   shot.lose()
   shot.player.eye.copy(spot)
   shot.r.event('auto',spot,1)
   assert.ok(!shot.r.searching&&shot.r.lastKnown.equals(spot))
-  const seen=onAir({fallen:true})
+  const seen=onAir({fallen:NEEDLE})
   seen.lose()
   seen.r.units.push({kind:'tank',hp:100,s:vec(3,3,7),p:seen.player.eye.clone().add(vec(40,0,0))})
   seen.pass(1)
@@ -180,5 +186,5 @@ test('the first police car comes as soon without the television mast as with it'
     assert.equal(calls[0]?.kind,'patrol')
     return calls[0].at-from
   }
-  assert.equal(first(true),first(false))
+  assert.equal(first(TELEVISION),first(''))
 })
