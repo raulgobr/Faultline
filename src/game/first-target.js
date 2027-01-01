@@ -1,8 +1,9 @@
 import {vec} from './common.js'
 
-// The first thing to do in a run: one marked tower, one sentence, two shots. It is the
-// tall one to the right of where a run begins. Two bolts of the Impulse tool at this wall
-// take away what carries the west side, so it falls across the street onto the next tower.
+// The first thing to do in a run: one marked tower, one sentence, two shots. goal.js puts
+// the sentence on its card, and the ring at the tower comes from here. It is the tall one
+// to the right of where a run begins. Two bolts of the Impulse tool at this wall take away
+// what carries the west side, so it falls across the street onto the next tower.
 const PLACE={x:84,z:28},FLOOR=5
 // Where to hit that wall, in metres from its middle, as long as this bay of it stands. The
 // second hole belongs beside the first: a bolt that flies through the same one only breaks
@@ -28,13 +29,13 @@ export class FirstTarget{
     this.over=false         // for the rest of this run
     this.look()
   }
-  // Time attack and missions have goals of their own. With another gravity or with
-  // earthquakes nobody knows where the tower comes down.
+  // A free sandbox asks for nothing, and an operation has a goal of its own. With another
+  // gravity or with earthquakes nobody knows where the tower comes down.
   get active(){
     const {score,missions,rules}=this.arena
-    return !this.over&&score.mode!=='rush'&&!missions?.run&&(rules?.gravity??1)===1&&!rules?.disasters
+    return !this.over&&score.mode!=='sandbox'&&!missions?.run&&(rules?.gravity??1)===1&&!rules?.disasters
   }
-  get line(){return this.hit?'One more shot at the ring':'Two shots at the ring. The tower falls on the next one'}
+  get line(){return this.hit?'One more shot at the ring.':'Two shots at the ring. The tower falls on the next one.'}
 
   // The mark moves on when it is hit and the tower still stands.
   look(){

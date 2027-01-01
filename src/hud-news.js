@@ -1,6 +1,4 @@
 import {clamp} from './game/common.js'
-import {CENTRAL,NATURE,NORTH,areaAt,landAt} from './game/world.js'
-import {countryName,sightAt} from './game/country-places.js'
 import {toneOf} from './hud-cards.js'
 
 // The one line that tells the player something, in the upper middle: what happened, and
@@ -17,8 +15,7 @@ const KINDS={
   danger:{rank:0,most:2,fresh:7},
   news:{rank:1,most:3,fresh:20},
   chain:{rank:1,most:1,fresh:8},
-  hint:{rank:2,most:2,fresh:30},
-  place:{rank:3,most:1,fresh:5}
+  hint:{rank:2,most:1,fresh:12}
 }
 // Nothing stands for longer than it takes to read it, in seconds.
 const NOTICED=1.1,WORD=.3,LEAST=2.2,MOST=6
@@ -35,7 +32,8 @@ const before=(a,b)=>hadItsTime(a)-hadItsTime(b)||KINDS[a.kind].rank-KINDS[b.kind
 // `kind` it is and has no tone of its own.
 const makeNote=({kind,text='',sub='',key='',tone})=>({kind:kind??(tone==='bad'?'danger':'news'),text,sub,key,
   tone:kind?'':toneOf(tone),turn:0,waited:0,seen:0,long:readingTime(text+' '+sub)})
-const capOf=(code,touch,name)=>!touch?name(code):code==='Fire'?'Tap Fire':''
+// On a touch screen there are no keys to name.
+const capOf=(code,touch,name)=>touch?'':name(code)
 
 // Writes to the page only what has changed.
 function makeLine(){
@@ -70,10 +68,9 @@ function makeLine(){
 }
 
 export function makeNews(){
-  const draw=makeLine(),district=makeDistricts(),queue=[]
-  // These stand for as long as there is a reason for them.
-  const chain=makeNote({kind:'chain'}),mask=makeNote({kind:'hint',key:'KeyN'}),target=makeNote({kind:'hint',key:'Fire'})
-  const standing=[chain,mask,target]
+  const draw=makeLine(),queue=[]
+  // This one stands for as long as buildings take each other down.
+  const chain=makeNote({kind:'chain'})
   let now=null,answer=null,timer,last=0,wall=0,turns=0,silent=false
   // `note` is {text,sub,tone} or {kind,text,sub,key}, and all but the text may be missing.
   // While the map is open nobody reads this line but the city goes on. So the clock on the
@@ -85,19 +82,16 @@ export function makeNews(){
     const waiting=queue.filter(a=>a!==now&&a.kind===made.kind)
     if(waiting.length>KINDS[made.kind].most)queue.splice(queue.indexOf(waiting[0]),1)
   }
-  function stand(note,text,sub=''){
-    if(note.text===text&&note.sub===sub)return
-    // What counts up in sight goes on. Out of sight it has to be read once more.
-    if(note!==now)Object.assign(note,{turn:++turns,seen:0})
-    Object.assign(note,{text,sub,long:readingTime(text+' '+sub)})
-  }
-  // What the last building of a chain has paid, see game/pay.js. A time attack pays all
-  // alike. A chain that is over before anybody could read of it is told afterwards.
+  // What the last building of a chain has paid, see game/pay.js. A chain that is over
+  // before anybody could read of it is told afterwards.
   function count({score}){
-    const {buildings,floors}=score.chainTime>0&&score.chain||{}
+    const {buildings}=score.chainTime>0&&score.chain||{}
     if(!buildings&&chain.text&&!wasRead(chain))add(chain)
-    stand(chain,buildings?'Chain of '+buildings+' buildings':'',
-      !buildings?'':score.mode==='rush'?floors+' floors':buildings>2?'triple pay':'double pay')
+    const text=buildings?'Chain of '+buildings+' buildings':'',sub=!buildings?'':buildings>2?'triple pay':'double pay'
+    if(chain.text===text&&chain.sub===sub)return
+    // What counts up in sight goes on. Out of sight it has to be read once more.
+    if(chain!==now)Object.assign(chain,{turn:++turns,seen:0})
+    Object.assign(chain,{text,sub,long:readingTime(text+' '+sub)})
   }
   function age(passed){
     if(now)now.seen+=Math.min(passed,GAP)
@@ -109,8 +103,10 @@ export function makeNews(){
   }
   function choose(){
     let best=answer
-    if(!answer&&!silent)for(const list of [queue,standing])for(const note of list)
-      if(note.text&&(!best||before(note,best)<0))best=note
+    if(!answer&&!silent){
+      if(chain.text)best=chain
+      for(const note of queue)if(!best||before(note,best)<0)best=note
+    }
     if(best===now)return
     // What has been read is done. What was covered too early begins anew later.
     if(now&&!wasRead(now))now.seen=0
@@ -120,6 +116,8 @@ export function makeNews(){
   return {
     add,
     get answering(){return answer?.text??''},
+    // Whether there is a line on the screen.
+    get standing(){return !!(answer??now)},
     // Stands at once, also where no run goes on. `time` in milliseconds, Infinity until
     // the next answer. Without a text the line is empty until the next picture of the run.
     answer(text,time=1000*readingTime(text)){
@@ -130,54 +128,21 @@ export function makeNews(){
     },
     clear(){
       queue.length=0
-      for(const note of standing)note.text=''
+      chain.text=''
       now=null
       if(!answer)draw(null)
     },
     // Every picture of the run. `name` tells how a key is called.
     step(state,touch,name){
-      const {time,view:{eye},response}=state,{firstTarget,reactor}=response?.arena??{},passed=Math.max(0,time-last)
+      const {time,response}=state,passed=Math.max(0,time-last)
       last=time
       wall=performance.now()
       // Nobody reads while the reactor goes up. What happens meanwhile is told afterwards.
-      silent=!!reactor?.blinds
+      silent=!!response?.arena?.reactor?.blinds
       age(passed)
-      const place=district(eye.x,eye.z,time)
-      if(place)add({kind:'place',text:place})
       count(state)
-      stand(mask,state.tip&&!state.mask?'Put on the mask':'')
-      stand(target,firstTarget?.active?firstTarget.line:'')
       choose()
       draw(now,touch,name)
     }
-  }
-}
-
-const LOOK=.5             // seconds between two looks. Twice the same counts
-const AGAIN=25            // before the same one is worth telling again
-const mainland=new Map([[CENTRAL,'Breakwater'],[NORTH,'Northbank']])
-// Out in the country it is a summit, a lake or a range of hills, also on the road
-// through it.
-const countryAt=(x,z)=>z<NATURE.bottom&&(landAt(x,z)||sightAt(x,z))?countryName(x,z).zone:''
-export const districtAt=(x,z)=>areaAt(x,z)?.name??mainland.get(landAt(x,z))??countryAt(x,z)
-
-// The name of the district that the player has just come to, once, and '' otherwise.
-function makeDistricts(){
-  const told=new Map()
-  let last=-Infinity,here='',seen=''
-  return (x,z,time)=>{
-    if(time<last){
-      // A new run begins at the plaza. Nobody has to be told.
-      here=seen=''
-      told.clear()
-    }else if(time<last+LOOK)return ''
-    last=time
-    const name=districtAt(x,z),sure=name===seen
-    seen=name
-    if(!name||!sure||name===here)return ''
-    const first=!here,again=time-told.get(name)<AGAIN
-    here=name
-    told.set(name,time)
-    return first||again?'':name
   }
 }

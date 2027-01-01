@@ -46,7 +46,7 @@ export class Scoreboard {
   bind(score){
     this.score=score
     this.expanded=false
-    this.button.setAttribute('aria-pressed','false')
+    this.button?.setAttribute('aria-pressed','false')
     this.recent=''
     this.saved=totals()??this.saved
     score.onEvacuated=()=>score.onDestroyed('evacuated',1)
@@ -83,7 +83,6 @@ export class Scoreboard {
       row.classList.toggle('scored',count>0)
       row.hidden=rare.has(key)&&!count&&!this.saved[key]
     }
-    $('tally-last').textContent=this.recent||'Stats'
     const best=$('best-collapse')
     best.hidden=!(this.score.bestChain>=2)
     if(!best.hidden)best.textContent='Largest chain   /   '+this.score.bestChain+' buildings'
@@ -100,7 +99,7 @@ export class Scoreboard {
   }
   toggle(){
     this.expanded=!this.expanded
-    this.button.setAttribute('aria-pressed',String(this.expanded))
+    this.button?.setAttribute('aria-pressed',String(this.expanded))
     this.show(this.screen)
   }
   show(screen){

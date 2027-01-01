@@ -7,21 +7,20 @@ import {TOOLS,vec,rot} from '../src/game/common.js'
 import {Score} from '../src/game/score.js'
 
 // What can be lost on the real page: the haul under the stars, why a star came and when
-// it is over, the first thing to do, and what the pause page and the title page say.
+// it is over, and what a chain pays.
 const FRAME=1/60
 function open(t,{mode='free',label,...options}={}){
   const page=openPage(t,options),$=id=>page.getElementById(id),nothing=()=>{}
   const ui=createUI({start:nothing,pause:nothing,resume:nothing,restart:nothing,menu:nothing,change:nothing,sound:nothing,
     size:()=>({width:1879,height:922})})
-  const haul={points:0,factor:1,worth:0,safe:0,hunted:false,last:null},firstTarget={active:false,line:''}
-  const arena={time:10,systems:[],haul,firstTarget}
+  const haul={points:0,factor:1,worth:0,safe:0,hunted:false,last:null},arena={time:10,systems:[],haul}
   const response={level:0,hp:100,label:'',hit:0,contact:null,lastHurt:-Infinity,incoming:Infinity,
     reason:'',reasonAt:-Infinity,unseen:Infinity,arena}
+  arena.response=response
   const score=new Score(mode)
   const state={view:{eye:vec(0,60,0),q:rot(),fov:72,aspect:2},simTime:10,strikes:[],spread:0,throwState:null,meteor:null,edgeAim:false,fps:60,
-    score,weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,flying:true,slow:false,holding:false,tether:false,melee:null,
-    targetDistance:Infinity,target:'',cleanView:false,hidden:false,arrival:0,response,hit:0,yaw:0,height:66,speed:0,time:20,
-    locked:true,firing:false,craft:null,near:null,mask:false,tip:false,label}
+    score,weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,slow:false,holding:false,prompt:null,melee:null,
+    targetDistance:Infinity,cleanView:false,hidden:false,response,hit:0,yaw:0,height:66,time:20,locked:true,firing:false,craft:null,label}
   ui.show('playing',score)
   // `seconds` of frames with the haul as `change` leaves it.
   const play=(change={},seconds=FRAME)=>{
@@ -34,7 +33,7 @@ function open(t,{mode='free',label,...options}={}){
   }
   const read=id=>$(id).shown?$(id).textContent.replace(/\s+/g,' ').trim():''
   play()
-  return {page,$,ui,state,score,arena,haul,firstTarget,response,play,read}
+  return {page,$,ui,state,score,arena,haul,response,play,read}
 }
 
 test('the haul is on the screen only while there is something to lose',t=>{
@@ -132,7 +131,7 @@ test('another city begins without the number of the last one',t=>{
   assert.equal($('haul-worth').textContent,'0')
 })
 
-test('one line under the haul: a new star says for seven seconds why it came, then what the city sends',t=>{
+test('one line under the haul: a new star says for seven seconds why it came, then who comes, and then it is quiet',t=>{
   const {$,play,read,response,arena}=open(t),line=()=>read('dispatch'),told=()=>$('dispatch').classList.contains('told')
   assert.equal(line(),'')
   Object.assign(response,{level:2,label:'Police backup',reason:'Two buildings down',reasonAt:arena.time})
@@ -142,24 +141,26 @@ test('one line under the haul: a new star says for seven seconds why it came, th
   assert.equal(line(),'Two buildings down')
   play({},1.5)
   assert.deepEqual([line(),told()],['Police backup',false])
+  play({},7)
+  assert.equal(line(),'')
   Object.assign(response,{level:3,reason:'Bridge lost',reasonAt:arena.time})
   play()
   assert.equal(line(),'Bridge lost')
-  Object.assign(response,{incoming:3,label:'Missile incoming'})
-  play()
-  assert.deepEqual([line(),told(),$('dispatch').classList.contains('alarm')],['Missile incoming',false,true])
+  // The missile has a card of its own.
+  Object.assign(response,{incoming:300,label:'Missile incoming'})
+  play({},8)
+  assert.ok(line()===''&&/^Missile 300 m/.test(read('danger')))
 })
 
 test('while nobody sees the player the line counts down to safety, rounded up, whatever the reason was',()=>{
-  const at=(unseen,more)=>lineOf({label:'Searching',incoming:Infinity,unseen,reason:'Bridge lost',reasonAt:9,arena:{time:10},...more})[0]
+  const at=(unseen,more)=>lineOf({level:3,label:'Searching',incoming:Infinity,unseen,reason:'Bridge lost',reasonAt:9,arena:{time:10},...more})[0]
   assert.equal(at(16.2),'Unseen · safe in 0:17')
   assert.equal(at(17),'Unseen · safe in 0:17')
   assert.equal(at(64),'Unseen · safe in 1:04')
   assert.equal(at(.01),'Unseen · safe in 0:01')
-  assert.equal(at(17,{label:'Lost in the dust'}),'Lost in the dust · safe in 0:17')
   assert.equal(at(Infinity),'Bridge lost')
-  assert.equal(at(Infinity,{reasonAt:3}),'Searching')
-  assert.equal(at(Infinity,{reason:''}),'Searching')
+  assert.equal(at(Infinity,{reasonAt:2}),'Searching')
+  assert.equal(at(Infinity,{level:0}),'')
   // A city from before there were reasons, and none at all.
   assert.deepEqual(lineOf({level:0,arena:{time:10}}),['',''])
   assert.deepEqual(lineOf(null),['',''])
@@ -172,102 +173,17 @@ test('the next star is not announced any more',t=>{
   assert.ok(!/next star|pending/i.test(page.getElementById('response').textContent))
 })
 
-test('the first target is one sentence with the key to fire, for as long as it stands',t=>{
-  const {$,play,read,firstTarget}=open(t)
-  assert.equal(read('news'),'')
-  Object.assign(firstTarget,{active:true,line:'Two shots bring down the marked tower'})
-  play()
-  assert.equal(read('news'),'Click Two shots bring down the marked tower')
-  play({},60)
-  assert.ok($('news').shown,'it waits for the player')
-  firstTarget.active=false
-  play()
-  assert.ok(!$('news').shown)
-})
-
-test('the sentence names the button of a gamepad and the finger of a touch screen',t=>{
-  const pad=open(t,{label:code=>({Fire:'RT'})[code]??code})
-  Object.assign(pad.firstTarget,{active:true,line:'Two shots'})
-  pad.play()
-  assert.equal(pad.read('news'),'RT Two shots')
-  const hand=open(t,{coarse:true,width:844,height:390})
-  Object.assign(hand.firstTarget,{active:true,line:'Two shots'})
-  hand.play()
-  assert.equal(hand.read('news'),'Tap Fire Two shots')
-})
-
-test('the sentence makes room for a chain and for a message, and comes back',t=>{
-  const {ui,play,read,score,firstTarget}=open(t)
-  Object.assign(firstTarget,{active:true,line:'Two shots'})
-  score.chain={buildings:2,floors:20}
-  score.chainTime=4
-  play()
-  assert.match(read('news'),/^Chain/)
-  score.chainTime=0
-  play({},4)
-  assert.equal(read('news'),'Click Two shots')
-  ui.notify('Clear daylight',Infinity)
-  play()
-  assert.equal(read('news'),'Clear daylight')
-})
-
-test('a run without a first target has no sentence, and no list of keys either',t=>{
-  const {$,play,arena,state,ui}=open(t)
-  delete arena.firstTarget
-  state.time=1
-  ui.update(state)
-  assert.ok(!$('news').shown)
-  play({},3)
-  assert.ok(!$('news').shown)
-})
-
-test('a chain says what its next building pays, in a time attack how many floors it took',t=>{
-  const note=(mode,buildings)=>{
-    const {play,read,score}=open(t,{mode})
+test('a chain says what its next building pays',t=>{
+  const note=buildings=>{
+    const {play,read,score}=open(t)
     score.chain={buildings,floors:41}
     score.chainTime=4
     play()
     return read('news')
   }
-  assert.equal(note('free',2),'Chain of 2 buildings double pay')
-  assert.equal(note('free',3),'Chain of 3 buildings triple pay')
-  assert.equal(note('free',5),'Chain of 5 buildings triple pay')
-  assert.equal(note('rush',3),'Chain of 3 buildings 41 floors')
-})
-
-test('the sandbox has no damage number, only a series while there is one',t=>{
-  const {$,play,read,score}=open(t)
-  score.total=48250
-  play()
-  assert.ok(!$('damage').shown&&!$('series').shown)
-  assert.ok($('fps').shown&&$('tally-btn').shown)
-  Object.assign(score,{multiplier:3,comboTime:1.75})
-  play()
-  assert.equal(read('series'),'Series ×3')
-  assert.equal($('series').lastElementChild.style.transform,'scaleX(0.5)')
-  score.multiplier=1
-  play()
-  assert.ok(!$('series').shown)
-})
-
-test('a time attack keeps its number with the multiplier beside it, its clock and no haul',t=>{
-  const {$,play,read,score}=open(t,{mode:'rush'})
-  score.total=48250
-  Object.assign(score,{multiplier:3,comboTime:1.75})
-  play()
-  assert.equal(read('damage'),'48,250')
-  assert.equal(read('combo'),'×3')
-  assert.equal($('chain').style.transform,'scaleX(0.5)')
-  assert.ok($('timer').shown&&!$('series').shown&&!$('haul').shown)
-})
-
-test('the number of a time attack is gone again in the next sandbox',t=>{
-  const {$,ui,state}=open(t,{mode:'rush'})
-  assert.ok($('damage').shown)
-  state.score=new Score('free')
-  ui.show('playing',state.score)
-  ui.update(state)
-  assert.ok(!$('damage').shown&&!$('timer').shown)
+  assert.equal(note(2),'Chain of 2 buildings double pay')
+  assert.equal(note(3),'Chain of 3 buildings triple pay')
+  assert.equal(note(5),'Chain of 5 buildings triple pay')
 })
 
 test('the pause page says what is safe and what is not',t=>{
@@ -289,13 +205,12 @@ test('the pause page says what is safe and what is not',t=>{
   assert.ok(!$('run-safe').shown&&!$('run-haul').shown)
 })
 
-test('the lines of the pause page count right, and a time attack has only its number',()=>{
+test('the lines of the pause page count right',()=>{
   const free={mode:'free',total:9e5}
   assert.deepEqual(pauseLines(free,{safe:1,hunted:true,worth:1}),
     ['This run: 1 point is safe','Haul: 1 point, not safe yet. Restart, leave or start a mission, and half of it is lost.'])
   assert.deepEqual(pauseLines(free,{safe:0,hunted:true,worth:0}),['This run: no points are safe yet',''])
   assert.deepEqual(pauseLines(free,undefined),['',''])
-  assert.deepEqual(pauseLines({mode:'rush',total:48250},{safe:7,hunted:true,worth:9}),['This run: 48,250 damage',''])
 })
 
 test('the title page tells the last run, or what to do for somebody new',t=>{

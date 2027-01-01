@@ -6,8 +6,8 @@ import {vec,TAU} from './game/common.js'
 // same ones.
 export const TINT={info:'#8fe5fa',warn:'#ffb545',good:'#67dbc6',bad:'#ff6b57'}
 const PLATE='#0b131fed',INK='#130d16df'
-const MOST=10,EDGE=4      // marks in the picture, and at its edge
-const BADGE=2             // letters up to which a mark is a number on its spot
+const MOST=4,EDGE=2       // marks with words in the picture, and at its edge
+const BADGE=2,BADGES=15   // letters up to which a mark is a number on its spot, and how many of those
 const CROSS=26             // half the width that a mark must not come into, see clear()
 const RING=14              // radius of a ring around a spot to hit
 const TURN=TAU/40,TURNS=5 // steps along the edge to get off a panel
@@ -44,7 +44,9 @@ function widthOf(c,text,k){
   if(width===undefined)widths.set(text,width=c.measureText(text).width)
   return width
 }
-const near=(a,b)=>a.dist-b.dist
+// There is room for few of them. What has to be hit comes first, then a danger, then the nearest.
+const weight=m=>m.ring?0:m.tone==='bad'?1:2
+const first=(a,b)=>weight(a)-weight(b)||a.dist-b.dist
 const free=(box,boxes)=>!boxes.some(b=>box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top)
 export const rangeText=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'
 
@@ -135,14 +137,14 @@ function clear(m,w,h,k){
 // is the length of the lens in pixels, `k` the size of the HUD.
 export function drawMarks(t,marks,eye,w,h,f,k){
   const {ctx:c,right,up,forward,boxes}=t,limits={left:3,top:4,right:w-3,bottom:h-4}
-  let shown=0,edge=0
+  let shown=0,edge=0,badges=0
   for(const m of marks)m.dist=m.delta.subVectors(m.p,eye).length()
-  for(const m of marks.sort(near)){
+  for(const m of marks.sort(first)){
     const dx=m.delta.dot(right),dy=-m.delta.dot(up),z=m.delta.dot(forward),small=m.text.length>0&&m.text.length<=BADGE
     m.x=w*.5+dx*f/z
     m.y=h*.5+dy*f/z
     if(z>.14&&m.x>6*k&&m.x<w-6*k&&m.y>30*k&&m.y<h-6*k){
-      if(shown++>=MOST)continue
+      if(small?badges++>=BADGES:shown++>=MOST)continue
       if(!m.ring)clear(m,w,h,k)
       if(small)badge(c,m,k)
       else{
