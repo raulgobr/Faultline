@@ -2,7 +2,8 @@ import {vec} from './common.js'
 
 // What keeps the cores of Dynamo Flats cool, and what a blow does to the domes over
 // them. The cooling towers and the pumps lie in one circuit, so the weaker of the two
-// counts. The pumps run on the current of the grid and, once that is gone, on diesels.
+// counts. The pumps run on the current of the grid and, once that is gone, on two diesel
+// engines. Without either nothing moves the water, and the cores are lost in seconds.
 export const NEED=.6           // share of the cooling that the cores cannot do without
 const WORKS=.7                 // share of its members with which a machine still works
 const CREW=.12,CREWS=3         // what a fire engine at the core adds, and how many count
@@ -87,6 +88,7 @@ export class Cooling{
     this.domes=(domes.length?domes:arena.plant?.boilers??[]).map(o=>new Dome(o))
     this.quiet=0           // until then nobody dares to come close
     this.crews=0
+    this.engines=0         // diesels that still run
     this.look()
   }
   scare(){this.quiet=this.arena.time+SCARED}
@@ -95,7 +97,10 @@ export class Cooling{
     this.tower=share(this.towers)
     // Running down on the diesels alone is enough for one circuit and a half.
     this.current=!home||(arena.power?.lit(home.x,home.z)??true)
-    const drive=this.current?1:this.diesels.length?share(this.diesels):0
+    this.engines=0
+    for(const m of this.diesels)if(m.works())this.engines++
+    const drive=this.current?1:this.diesels.length?this.engines/this.diesels.length:0
+    this.dry=!drive        // not one pump turns
     this.pump=Math.min(share(this.pumps),drive)
     this.own=Math.min(this.tower,this.pump)
     this.crews=0

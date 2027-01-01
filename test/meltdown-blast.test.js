@@ -70,7 +70,7 @@ test('no step has more to do than its share, and only so many things fly',async 
   assert.ok(reactor.front>=REACH&&reactor.front<REACH+SPEED*2.5,'done at '+reactor.front.toFixed())
 })
 
-test('the city stays dark, the score has one row for it and the stars go to the top',async t=>{
+test('the city stays dark, and the score has one row for it',async t=>{
   const {a,reactor,run,boom,heard}=await blast(t,vec(330,40,-330))
   boom()
   run(2)
@@ -81,7 +81,8 @@ test('the city stays dark, the score has one row for it and the stars go to the 
   assert.equal(a.power.lit(20,20),false)
   assert.equal(a.score.counts.reactor,1)
   assert.ok(a.score.total>=25000)
-  assert.equal(a.response.level,6)
+  // A run ends with it, so nobody else is called.
+  assert.equal(a.response.level,2)
   assert.equal(heard.filter(k=>k==='reactorBlast').length,1)
   assert.ok(!reactor.arena.plant.live)
 })

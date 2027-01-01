@@ -21,6 +21,9 @@ import {WIDE,Zone} from './reactor-zone.js'
 // heavy, goes at once. Then there are 25 seconds to get away (reactor-escape.js), the
 // blast that runs out over land and water (reactor-front.js), and ground that nobody
 // goes back to (reactor-zone.js).
+//
+// It is one of the two ends of a run, see ending.js, and has no button. Cut the power of
+// the city, destroy the two diesel engines, and the core goes up. Each step names the next.
 // Events: reactorAlarm, reactorCritical, reactorBlast at the core with size 1, and
 // reactorFront when the shock wave passes the player, with its force from 0 to 1.
 export const COUNTDOWN=25
@@ -29,6 +32,7 @@ export const REACH=720              // metres that it does harm
 export const SAFE=400               // metres that the notices tell people to run
 const LOOK=.25                      // seconds between two looks at the machines
 const MELTS=75,CALMS=55             // seconds from cold to lost without any cooling, and back
+const DRY=20                        // and while no pump turns at all
 const LEAST=.3                      // of that pace when only a little is missing
 const WARM=.12                      // heat at which the sirens start
 const HEAVY=10                      // metres of a blast that breaks into a dome
@@ -37,6 +41,12 @@ const SURE=13                       // a blast as large as this needs no such wi
 const SETTLES=15                    // seconds in which the last ruins come to rest
 const BLINDS=1000                   // metres of the shock wave in which nobody can think of anything else, six seconds
 const POINTS=25000
+const NAMED=600,ABOVE=9             // metres from which the engines have a name, and how high it stands
+// What keeps the core cool in a dark city, by the number of engines that run.
+const STEPS=[['Nothing cools the core any more','It blows up in less than a minute','bad'],
+  ['One diesel engine keeps the core cool','Destroy it and the core blows up','warn'],
+  ['The reactor runs on two diesel engines','Destroy both and the core blows up','warn']]
+const SPARE=['Both diesel engines are gone','Without the power of the city the core blows up','warn']
 const heavy={bombDrop:true,meteor:true,planeCrash:true}
 const spot=vec()
 
@@ -59,6 +69,7 @@ export class Reactor{
     this.wait=0
     this.heavy=-1
     this.told=0
+    this.news=null
     this.unpaid=false
     this.escape=this.wave=this.zone=this.rest=this.surge=null
   }
@@ -101,9 +112,10 @@ export class Reactor{
     this.wait=LOOK
     for(let i=0;i<cooling.domes.length;i++)if(cooling.domes[i].open())return this.lose(cooling.domes[i],cooling.blameless(cooling.domes[i]))
     const have=cooling.look()
+    this.hint()
     if(have<NEED){
       const lack=(NEED-have)/NEED
-      this.heat=Math.min(1,this.heat+past/MELTS*(LEAST+(1-LEAST)*lack))
+      this.heat=Math.min(1,this.heat+past/(cooling.dry?DRY:MELTS)*(LEAST+(1-LEAST)*lack))
     }else if(this.heat)this.heat=Math.max(0,this.heat-past/CALMS*(.4+.6*(have-NEED)/(1-NEED)))
     if(this.heat>=1)return this.lose(null,cooling.blameless(null))
     if(this.state==='running'){
@@ -111,11 +123,19 @@ export class Reactor{
     }else if(!this.heat)this.calm()
     else this.call(have)
   }
+  // One step further to the end of the core, or one back.
+  hint(){
+    const {current,engines,diesels}=this.cooling,news=!current?STEPS[engines]:engines?null:SPARE
+    if(!diesels.length||news===this.news)return
+    this.news=news
+    if(news)this.tell(...news)
+  }
   warn(){
     this.state='alarm'
     this.told=0
     this.arena.emit('reactorAlarm',this.p.clone(),1)
-    this.tell('Reactor overheats','If the fire engines fail, it blows up','bad')
+    // Whoever has stopped the last pump knows it already.
+    if(!this.cooling.dry)this.tell('Reactor overheats','If the fire engines fail, it blows up','bad')
     this.escape??=new Escape(this)
   }
   calm(){
@@ -196,7 +216,8 @@ export class Reactor{
     if(!this.unpaid){
       arena.award(this.p.clone(),POINTS,'reactor')
       arena.score.destroy({kind:'reactor'})
-      this.stars()
+      // A run ends with it, see ending.js.
+      if(arena.score.mode==='sandbox')this.stars()
     }
     // All of its lines are gone, and nobody is left to mend them.
     arena.power?.cut(this.p.x,this.p.z,Infinity,Infinity)
@@ -240,12 +261,19 @@ export class Reactor{
   }
   marks(add){
     const {state,p,cooling}=this
+    if(this.armed&&!cooling.current)this.engines(add)
     if(state==='alarm')add(spot.copy(cooling.domes[0].p).setY(cooling.domes[0].height+6),'Reactor '+Math.round(this.heat*100)+'%','bad')
     else if(state==='critical'){
       add(spot.copy(p).setY(p.y+30),'Meltdown '+Math.ceil(this.left)+' s','bad')
       this.escape.marks(add)
     }
     this.zone?.marks(add)
+  }
+  // What is left to destroy, for whoever stands near it in the dark city.
+  engines(add){
+    const {cooling,player}=this
+    if(!player?.eye||this.distance(player.eye)>NAMED)return
+    for(const m of cooling.diesels)if(m.works())add(spot.copy(m.s.p).setY(m.s.p.y+ABOVE),'Diesel engine keeps the core cool','warn')
   }
   // For the map, see drawDangers() in map-layers.js.
   get rings(){

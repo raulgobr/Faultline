@@ -73,7 +73,7 @@ test('one broken knee makes it limp, a second one makes it kneel',t=>{
   run.step(4)
   const whole=speed(5)
   breakKnee(0)
-  assert.match(boss.hud().text,/knee/i)
+  assert.match(run.heard('notice').at(-1).obj.text,/broken knee/)
   run.step(2)
   const lame=speed(5)
   assert.ok(whole>3.4,'walks at '+whole)
@@ -84,6 +84,8 @@ test('one broken knee makes it limp, a second one makes it kneel',t=>{
   assert.ok(boss.p.y<10.5,'still stands at '+boss.p.y)
   assert.equal(boss.state,'hunt')
   assert.ok(boss.broken===2)
+  // Each is an event of its own, for the deeds.
+  assert.equal(run.heard('bossKnee').length,2)
 })
 
 test('machine gun and grenades of the player reach it through the usual ways',t=>{
