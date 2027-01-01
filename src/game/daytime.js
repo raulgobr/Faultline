@@ -4,8 +4,7 @@ import {AUTO,lighting} from './looks.js'
 // The time of day and the weather of a run. It begins in clear daylight and stays there
 // for five minutes, then evening comes, night, a morning after rain and the next day. Now
 // and then a thunderstorm moves in between, at most one in such a round. The clock is that
-// of the simulation. It stands still in time attack, where everybody has the same light,
-// and while the player has chosen a look.
+// of the simulation. It stands still while the player has chosen a look, in the free sandbox.
 //
 //   follow(choice)  what the player has chosen: one of the looks holds the time, 'auto'
 //                   lets it run. Returns {look,light}
@@ -63,7 +62,7 @@ export class Daytime{
     return {look:arena.look,light:arena.light}
   }
   step(dt){
-    if(!this.auto||this.arena.score?.mode==='rush')return
+    if(!this.auto)return
     const {look}=this
     this.advance(dt)
     this.follow(AUTO)

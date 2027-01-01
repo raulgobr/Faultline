@@ -2,7 +2,7 @@
 // stay off them. Reading the layout of a page is slow, so it happens when one of
 // them has changed its size, and once a second in case one has moved.
 export const texts=['hud-score','hud-mode','response','mini','armor','player-state','loadout','craft',
-  'prompts','news','timer','tally','frame-meter']
+  'prompts','news','tally','frame-meter']
 const LASTS=1             // seconds
 
 export function makeRoom(){

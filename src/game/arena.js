@@ -41,8 +41,7 @@ import { unstack, unload } from './areas/docks-stacks.js'
 // Things thrown out over the water exist as far as the boats go.
 const REACH = 104
 
-// Simulation runs on the fixed physics clock. The real-time score timer is
-// independent, so engaging slow time never gives extra time in Time Attack.
+// Simulation runs on the fixed physics clock. Slow motion gives it fewer steps.
 // Cars and trees caught between a falling block and the street are pressed
 // flat, not shot up, away or into the road by the solver pushing the shapes
 // apart. Nothing leaves a collapse much faster than a falling floor.

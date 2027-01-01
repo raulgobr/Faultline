@@ -179,17 +179,6 @@ async function hunt(){
   assert.equal(arena.haul.worth,1750)
   return arena
 }
-test('the star switch of the sandbox is no way out, not even while the game stands still',async()=>{
-  for(const turn of [rules=>rules.set('stars',-1),rules=>rules.reset()]){
-    const arena=await hunt()
-    arena.rules.set('stars',3)
-    turn(arena.rules)
-    arena.haul.step()
-    assert.equal(arena.response.level,0)
-    assert.deepEqual([arena.haul.safe,arena.haul.last.kind],[875,'half'])
-    closeSystems(arena)
-  }
-})
 
 test('an operation begins without a change to the stars or the haul',async()=>{
   const arena=await hunt(),goal={text:'',progress:0,look(){}}

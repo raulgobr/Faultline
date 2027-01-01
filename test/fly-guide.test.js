@@ -69,7 +69,7 @@ test('no mark while the player has something else to do',()=>{
     ['a grab',s=>{s.arena.held={}},s=>{s.arena.held=null},0],
     ['a mission',s=>{s.arena.missions.run={}},s=>{s.arena.missions.run=null},0],
     ['an earthquake',s=>{s.arena.disasters.active={}},s=>{s.arena.disasters.active=null},0],
-    ['time attack',s=>{s.arena.score.mode='rush'},s=>{s.arena.score.mode='free'},0],
+    ['the free sandbox',s=>{s.arena.score.mode='sandbox'},s=>{s.arena.score.mode='free'},0],
     ['something in the sights',s=>{s.arena.physics.hit=solid;s.look()},s=>{s.arena.physics.hit=null},0]
   ]){
     const s=setting()

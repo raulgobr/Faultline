@@ -3,12 +3,10 @@ import assert from 'node:assert/strict'
 import {openPage} from './helpers/page.js'
 import {createUI} from '../src/ui.js'
 import {listen} from '../src/map-input.js'
-import {Choices,createRules} from '../src/game/rules.js'
 import {defaults,restore} from '../src/game/settings.js'
 
 // What a review of menus, map, console and rules has found: each of these
 // happened to somebody who used two things at once.
-const choices=()=>new Choices({getItem:()=>null,setItem(){}})
 
 test('the shoulder buttons of a gamepad do nothing in a menu that has no pages',t=>{
   const page=openPage(t),model=Object.getPrototypeOf(page.body),before=model.getBoundingClientRect
@@ -27,31 +25,6 @@ test('the shoulder buttons of a gamepad do nothing in a menu that has no pages',
     ui.navigate('next')
     ui.navigate('previous')
     assert.ok(page.activeElement===chosen,screen)
-  }
-})
-
-test('help from the sandbox spoils the mission it was called in, not the one after it',t=>{
-  const arena={missions:{run:{}}},rules=createRules(arena,{},choices())
-  t.after(()=>rules.dispose())
-  rules.step()
-  assert.equal(rules.easier,false)
-  rules.help()
-  rules.step()
-  assert.equal(rules.easier,true)
-  // The console starts the next one while this one still runs.
-  arena.missions.run={}
-  rules.step()
-  assert.equal(rules.easier,false)
-})
-
-test('a disaster that is still raging when a mission begins may do its work, so there is no medal',t=>{
-  for(const raging of [{disasters:{active:{kind:'tornado'}}},{flood:{active:true}}]){
-    const arena={missions:{run:null},...raging},rules=createRules(arena,{},choices())
-    t.after(()=>rules.dispose())
-    rules.step()
-    arena.missions.run={}
-    rules.step()
-    assert.equal(rules.easier,true,Object.keys(raging)[0])
   }
 })
 

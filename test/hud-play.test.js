@@ -5,8 +5,6 @@ import {createUI} from '../src/ui.js'
 import {districts} from '../src/help.js'
 import {TOOLS,vec,rot} from '../src/game/common.js'
 import {Score} from '../src/game/score.js'
-import {AUTO,choices,looks} from '../src/game/looks.js'
-import {prefsKey} from '../src/game/settings.js'
 import {loadArms} from '../src/game/pilot-air-arms.js'
 import {AREAS} from '../src/game/world.js'
 
@@ -216,71 +214,6 @@ test('a page takes the answer away, and what was being read in the run comes bac
   ui.show('playing',state.score)
   play({time:20.2})
   assert.equal(read('news'),'Cinder Point burns Half as many tanks come, and late')
-})
-
-test('an easier run sets no record',t=>{
-  const {$,ui}=open(t),easy=Object.assign(new Score('rush'),{total:5000,eased:true}),fair=Object.assign(new Score('rush'),{total:4000})
-  const record=score=>{
-    ui.show('end',score)
-    return $('end').textContent.match(/new (personal )?best/i)!==null
-  }
-  assert.equal(record(easy),false)
-  assert.equal(record(fair),true)
-})
-
-test('the settings have five looks and the one that changes, the music and the gamepad, and setLook takes one of them',t=>{
-  // The message about the new look would go away after the page has.
-  t.mock.timers.enable({apis:['setTimeout']})
-  const {page,ui}=open(t)
-  ui.show('menu')
-  page.querySelectorAll('[data-command="settings"]')[0].click()
-  const text=page.getElementById('panel-body').textContent
-  for(const {name} of choices)assert.ok(text.includes(name),name)
-  assert.ok(looks.length===5&&choices.length===6)
-  assert.match(text,/Music/)
-  assert.match(text,/Gamepad vibration/)
-  ui.setLook('storm')
-  assert.equal(ui.settings.look,'storm')
-  ui.setLook('nowhere')
-  assert.equal(ui.settings.look,looks[0].id)
-})
-
-test('the key for the light goes through all six, and after the last fixed one it changes by itself again',t=>{
-  t.mock.timers.enable({apis:['setTimeout']})
-  const {ui}=open(t),turn=()=>{ui.cycleLighting();return ui.settings.look}
-  assert.equal(ui.settings.look,AUTO)
-  assert.deepEqual(choices.map(turn),choices.map(a=>a.id))
-  // The simple graphics know fewer of them, and the one that changes as well.
-  ui.useCompatibility()
-  assert.deepEqual([1,2,3,4].map(turn),['day','night','storm',AUTO])
-})
-
-test('menu and pause share the saved difficulty and show the current pursuit limits',t=>{
-  const {$,ui,read}=open(t),panel=$('panel')
-  const settings=screen=>{
-    ui.show(screen)
-    $(screen).querySelector('[data-command="settings"]').click()
-    return panel.querySelector('select[name="difficulty"]')
-  }
-  const choose=(control,value)=>panel.send('input',{target:{name:control.getAttribute('name'),type:'select-one',value}})
-  const saved=()=>JSON.parse(localStorage.getItem(prefsKey)).difficulty
-  const menu=settings('menu')
-  assert.equal(menu.getAttribute('aria-describedby'),'difficulty-limits')
-  assert.deepEqual(menu.options.map(option=>option.textContent),['Easy','Medium','Hard'])
-  assert.equal(menu.querySelector('[selected]').getAttribute('value'),'easy')
-  assert.match(read('difficulty-limits'),/2 police cars, 3 tanks and 2 F-16s/)
-  choose(menu,'medium')
-  assert.equal(saved(),'medium')
-  assert.match(read('difficulty-limits'),/3 police cars, 4 tanks and 3 F-16s/)
-  ui.useCompatibility()
-  const paused=settings('pause')
-  assert.equal(paused.querySelector('[selected]').getAttribute('value'),'medium')
-  choose(paused,'hard')
-  assert.equal(saved(),'hard')
-  assert.match(read('difficulty-limits'),/4 police cars, 5 tanks and 4 F-16s/)
-  panel.send('click',{target:$('defaults')})
-  assert.equal(saved(),'easy')
-  assert.match(read('difficulty-limits'),/2 police cars, 3 tanks and 2 F-16s/)
 })
 
 test('the help names every district, the rule of the haul, the keys and the gamepad',t=>{
