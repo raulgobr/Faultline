@@ -79,10 +79,11 @@ export class Roads{
       if(d>far[part[i]])far[part[i]]=d
     }
     this.size=0
-    for(let i=0;i<n;i++){
-      const safe=gaps[i]>=Math.min(reach+MARGIN,far[part[i]]-LAST)
-      cost[i]=safe?0:Infinity
-      if(safe)this.push(i,0)
+    for(let i=0;i<n;i++)cost[i]=gaps[i]>=Math.min(reach+MARGIN,far[part[i]]-LAST)?0:Infinity
+    // A search begins at the safe corners next to one that is not. All others know enough.
+    for(let i=0;i<n;i++)if(!cost[i])for(let k=first[i];k<first[i+1];k++)if(cost[to[k]]){
+      this.push(i,0)
+      break
     }
     while(this.size){
       const c=this.worth[0],i=this.pop()

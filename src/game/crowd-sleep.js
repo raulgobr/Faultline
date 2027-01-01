@@ -218,23 +218,27 @@ export class Sleep{
   }
   // Nobody is left there for the rest of the run, asleep or not.
   vacate({x,z},reach){
-    const {list,places}=this
+    const {places}=this
+    for(let i=this.list.length-1;i>=0;i--)if((places[i*FIELDS]-x)**2+(places[i*FIELDS+1]-z)**2<=reach*reach)this.strike(i)
+  }
+  // A district has fallen: whoever `goes` of those asleep in this box is gone for good.
+  desert({left,right,top,bottom},goes){
+    const {places,list}=this
     for(let i=list.length-1;i>=0;i--){
-      if((places[i*FIELDS]-x)**2+(places[i*FIELDS+1]-z)**2>reach*reach)continue
-      const last=list.pop(),n=list.length
-      if(i===n)continue
+      const x=places[i*FIELDS],z=places[i*FIELDS+1]
+      if(x>=left&&x<=right&&z>=top&&z<=bottom&&goes(list[i]))this.strike(i)
+    }
+  }
+  // Out of the list. The last one gets the place.
+  strike(i){
+    const {list,places}=this,a=list[i],last=list.pop(),n=list.length
+    if(i<n){
       list[i]=last
       places.copyWithin(i*FIELDS,n*FIELDS,n*FIELDS+FIELDS)
     }
+    return a
   }
-  wake(i){
-    const {crowd,list,places}=this,a=list[i],last=list.pop(),n=list.length
-    if(i<n){
-      list[i]=last
-      for(let k=0;k<FIELDS;k++)places[i*FIELDS+k]=places[n*FIELDS+k]
-    }
-    this.bring(a)
-  }
+  wake(i){this.bring(this.strike(i))}
   // A ruin may have closed the way in the meantime.
   look(a){
     const {crowd}=this

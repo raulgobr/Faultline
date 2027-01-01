@@ -9,7 +9,7 @@ const WORDS={
   petrol:['Petrol station blown up','petrol stations gone'],tankfarm:['Fuel tank blown up','fuel tanks blown up'],
   traffic:['Car wrecked','cars wrecked'],tanker:['Fuel tanker blown up','tankers blown up'],train:['Train car wrecked','train cars wrecked'],
   patrol:['Police car destroyed','police cars wrecked'],engine:['Fire engine destroyed','fire engines wrecked'],
-  ambulance:['Ambulance destroyed','ambulances wrecked'],truck:['Army truck destroyed','army trucks wrecked'],
+  ambulance:['Ambulance destroyed','ambulances wrecked'],works:['Repair van destroyed','repair vans wrecked'],truck:['Army truck destroyed','army trucks wrecked'],
   apc:['APC destroyed','APCs destroyed'],tank:['Tank destroyed','tanks destroyed'],
   helicopter:['Helicopter shot down','helicopters down'],fighter:['F-16 shot down','F-16s shot down'],
   aircraft:['Aircraft destroyed','aircraft destroyed'],boat:['Boat sunk','boats sunk'],landing:['Landing craft sunk','landing craft sunk'],

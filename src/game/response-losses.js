@@ -11,7 +11,7 @@ import {RESCUE} from './response-fire.js'
 import {gravity} from './gravity.js'
 
 // Seconds before a lost unit of a kind is replaced.
-export const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9}
+export const period={patrol:10,engine:7,helicopter:18,apc:13,tank:15,fighter:16,truck:14,ambulance:9,works:9}
 
 export function loseControl(response,u,dir){
   // Drop the autopilot permanently. From here on only momentum, the

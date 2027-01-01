@@ -71,6 +71,7 @@ export function cabin(serial,style,driver){
 const SERVICE={
   patrol:{room:'car',model:'saloon',kit:'patrolKit',person:'Officer',coat:0x1f2c47,seat:specs.saloon.seat,scale:[1.09,1.11,1.0632],shift:-.0316},
   ambulance:{room:'van',model:'van',kit:'vanThings0',person:'Medic',coat:0x2c5a4c,seat:specs.van.seat,scale:[1.02,1.05,1.06],shift:-.491},
+  works:{room:'van',model:'van',kit:'vanThings0',person:'Courier',coat:0xe0772c,seat:specs.van.seat,scale:PLAIN,shift:0},
   engine:{room:'heavy',model:'crew',person:'Firefighter',coat:0x3a3a36,seat:seated('crew'),scale:PLAIN,shift:0},
   // The farmers of Goldfield, see farm-machines.js.
   tractor:{room:'heavy',model:'farmTractor',person:'Courier',coat:0x4f6a8c,seat:{head:2.33,x:0,z:.768-PITCH},scale:PLAIN,shift:0},

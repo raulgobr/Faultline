@@ -285,6 +285,13 @@ void glowSurface(inout Surface s){
     s.rough=.12;
     return;
   }
+  if(seed==50.){
+    // The lamps of the lines at the entries of a district run on a battery. Any
+    // brighter, and their colors would turn white.
+    s.albedo=base*.2;
+    s.emit=base*mix(2.6,.55,nightTime());
+    return;
+  }
   if(w.y>14.&&base.r>.9&&base.g<.12){
     // Beacons on masts swell and fade.
     s.albedo=base*.3;

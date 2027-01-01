@@ -42,6 +42,9 @@ export class TrafficGrid {
   constructor(release,city=null){
     this.release=release
     this.net=this.bridges=this.decks=this.unlit=this.balance=this.around=null
+    // The streets inside of fallen districts, shut(axis,line,n), see district-exodus.js.
+    this.shut=null
+    this.shunned=false
     if(city?.areas?.length)this.cover(city)
     this.tick=0
     this.cars=this.alarm=null

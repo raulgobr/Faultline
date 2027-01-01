@@ -52,6 +52,8 @@ class StreetCar {
     this.refused=this.tries=this.triedAt=this.warned=0
     // The shore for which somebody has come into the city, see traffic-balance.js.
     this.errand=-1
+    // Out of a district that has fallen: for good, as soon as nobody looks.
+    this.leaving=false
     this.nerve=null
     this.sway=this.lean=this.door=0
     this.obstacle=Infinity

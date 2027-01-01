@@ -29,11 +29,11 @@ import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response
 // same tower add only newly lost floors. An arcade combo never changes this.
 const severity={
   tower:125,floors:3,bridge:160,traffic:14,tanker:42,patrol:38,apc:65,engine:35,tank:93,helicopter:80,fighter:120,boat:55,
-  truck:70,ambulance:35,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:45,aircraft:95,reactor:2600,
+  truck:70,ambulance:35,works:30,landing:90,petrol:90,structure:75,crane:90,tankfarm:90,train:45,aircraft:95,reactor:2600,
   civilian:9,officer:17,trooper:17,firefighter:13,medic:13
 }
 const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike','Goliath deployed']
-const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85}
+const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85,works:70}
 // The star from which on each of them may fire. The police always may.
 const ENLISTED={helicopter:3,apc:3,tank:4,truck:5,fighter:6}
 // Inbound units are already in the wave, including those on a landing craft.

@@ -152,8 +152,14 @@ dress.apron=style=>{
   style.coat=nth(style,APRON)
   style.pants=nth(style,APRON,5)
 }
+// The two of a repair van, see repairs-crew.js: all in orange, so that they stand out.
+dress.works=style=>{
+  dress.worker(style)
+  style.coat=WORK[0]
+  style.pants=WORK_LEGS[0]
+}
 // What nobody wears at work, for the choice among the bodies of the renderer.
-const TOUGH={worker:true,apron:true,soldier:true,timber:true,farmer:true,ranger:true,hiker:true,skier:true,camper:true}
+const TOUGH={worker:true,works:true,apron:true,soldier:true,timber:true,farmer:true,ranger:true,hiker:true,skier:true,camper:true}
 // Nobody goes bare-legged in the snow.
 const COLD={skier:true,guest:true,villager:true},BARE={athlete:true,teacher:true}
 export const unfit=(style,clothes,name)=>TOUGH[style.trade]===true&&(clothes==='dress'||clothes==='coat')||COLD[style.trade]===true&&BARE[name]===true
@@ -173,6 +179,12 @@ export const trades={
     trades.worker(style,look,roll)
     look.hat=roll(7)?'muffs':'cap'
     look.hatColor=roll(2)?0x1b1d20:0xc9541f
+    look.gloves='dark'
+  },
+  works(style,look,roll){
+    trades.worker(style,look,roll)
+    look.hatColor=HELMETS[1]
+    look.vest=SAFETY[1]
     look.gloves='dark'
   },
   worker(style,look,roll){
