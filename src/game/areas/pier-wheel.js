@@ -76,6 +76,7 @@ export class Wheel{
     this.lit=true                         // whether it has current, see pier-rides.js
     this.pace=1                           // the share of its speed: without current it runs out
     this.crank=false                      // whether a crew turns it by hand, see pier-riders.js
+    this.frail=false                      // one hit takes it off its axle, see gifts-places.js
     this.roll=null
     this.p=vec(x,HUB,z)
     this.q=quat()
@@ -126,6 +127,7 @@ export class Wheel{
       if(d<least){least=d;best=tub}
     }
     if(best)this.shed(best,dir?out.copy(dir).multiplyScalar(5):null)
+    if(this.frail)this.release()
     this.arena.emit('spark',p.clone(),1.4,UP)
   }
   // A blast near the wheel. The bearings are the business of the structure.
@@ -133,6 +135,7 @@ export class Wheel{
     if(this.gone||p.distanceToSquared(this.p)>(RIM+radius+4)**2)return
     for(const tub of this.tubs)if(tub.on&&tub.p.distanceToSquared(p)<(radius*.8+1.5)**2)
       this.shed(tub,out.subVectors(tub.p,p).setLength(7).setY(3))
+    if(this.frail)this.release()
   }
 
   // Which way it leans when only one frame has given way: 0 for both.

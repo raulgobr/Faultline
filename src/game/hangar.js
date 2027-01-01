@@ -23,9 +23,9 @@ const BUMP=5                // m/s of a jolt that ends the fall of a pilotless h
 const from=vec(),down=vec(0,-1,0),spot=vec(),lift=vec(),speed=vec()
 // The district owns the stands, so a replacement always returns to its base.
 function standsOf(city){
-  const list=(city.parked??[]).filter(a=>KINDS[a.kind])
-  return list.map((a,i)=>({...a,order:-101-i,entry:null,lost:undefined,p:vec(a.x,a.roof?.top??0,a.z)}))
+  return (city.parked??[]).filter(a=>KINDS[a.kind]).map(standOf)
 }
+const standOf=(a,i)=>({...a,order:-101-i,entry:null,lost:undefined,p:vec(a.x,a.roof?.top??0,a.z)})
 // The height of the floor where the wheels go, or null while something is in the way.
 function floorOf(arena,{x,z,yaw,kind,roof}){
   const {span}=KINDS[kind]
@@ -145,6 +145,12 @@ export function createHangar(arena,player){
   for(const stand of stands)fill(stand)
   return {
     name:'hangar',stands,shots,flares,falling,
+    // One more place from now on, see gifts-places.js. Returns what stands there, or null.
+    add(place){
+      const stand=standOf(place,stands.length)
+      stands.push(stand)
+      return fill(stand)?stand.entry.obj:null
+    },
     step(dt){
       if(shots.length||flares.length)advanceFlight(arena,this,dt)
       if(falling.length)advanceFalls(dt)

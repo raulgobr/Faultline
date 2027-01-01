@@ -56,10 +56,11 @@ export function stack(kit,x,z,boxes,turn=0,floor=.22){
   return o
 }
 
-// One container that nothing holds together with its neighbours any more.
+// One container that nothing holds together with its neighbours any more. Some hold a
+// gift, see gifts-places.js.
 function single(o,a,p,q){
   return Object.assign(o,{kind:'container',p,q,s:vec(BOX.long,BOX.high,BOX.wide),parts:a.parts,mass:a.mass,hold:HOLD,
-    tiers:null,above:null,active:false})
+    tiers:null,above:null,active:false,uprooted:a.gift??null})
 }
 // The column becomes its containers, from the ground up. `keep` is the tier that
 // goes on as the object the column was, so that whoever has hit it can push it.
