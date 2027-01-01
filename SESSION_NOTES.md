@@ -4,6 +4,13 @@ Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.16.0** is step 2 of
 
 **Current state.** [v0.16.0](https://github.com/raulgobr/Faultline/releases/tag/v0.16.0) is in place as `Faultline.html`, pushed on `main` and released on GitHub. The owner had ordered this push and this release for the moment when step 2 is finished. Each further one needs a new yes. The release before is [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) at `fdda32d`. 0.15.0 and 0.15.1 were never released, and their changes are part of this one. The [repository](https://github.com/raulgobr/Faultline) is public. The owner posts the Reddit draft of 0.12.0.
 
+**Handed to Codex** on 1 January 2027, about 17:15, for work that the owner names in the session. Claude has stopped and changes nothing until the owner says so. The working folder is clean, nothing is half done and no test is running. `main` is ahead of GitHub only by these notes.
+
+- The task of the owner comes first. Step 3 begins only when they say so.
+- The owner has not answered yet: the test questions of step 1 ("What could you have lost just now?") and step 2 (below), whether Fort Calder should be tougher, and whether **R** should go on costing the charge.
+- Nobody has looked into two things yet: the memory after a restart, see the [weak spots](#known-weak-spots), and a fair comparison of the frame rate during a collapse. In the last one 92 floors fell instead of 39.
+- `git worktree list` names folders under `/tmp` from the steps before. Nothing in them is needed. Work in this folder or in a worktree of your own.
+
 **Where to start.** Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md). Both lead to this file. Read [Next steps](#next-steps), [What changed since 0.15.0](#what-changed-since-0150) and [Known weak spots](#known-weak-spots) before the first change.
 
 **Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.16.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
@@ -654,6 +661,7 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 - **In the air the tanks are hardly missed,** because they cannot aim that high. What one notices up there is that the helicopters stay away.
 - **"Public enemy" in gold** (165 seconds) is out of reach once the fort is silent, because each star then lasts ten seconds longer.
 - **The display is fuller than ordered for step 4:** 14 things in a calm moment and 13 to 17 in a busy one. On a phone held sideways the bar of the charge pushes one card under the buttons V and N.
+- **Memory after a restart.** In Firefox 345 MB, with 0.15.1 it was 311, one run each. It may be chance. If it grows with every restart, a city that is gone is still held somewhere.
 - **Small things around the light.** One picture takes 66 ms when night comes, at every change, also on a quiet PC. Nobody has looked for the reason yet. People who are out of view when the rain stops keep their umbrellas open, 11 to 17 of them in one count. The light between the houses follows the sky two to three seconds late. The skies of two looks at once need about 60 MB more memory on the graphics card. The airport closes for a tornado and for dark runways, but not for a thunderstorm.
 - **Small things around power and water.** A police car that has drowned keeps its siren, its crew and its headlight beam, and the map may still offer it. Riders of a wheel that is blown up vanish and are not counted. From close by the bulbs on the pier stay lit without current.
 

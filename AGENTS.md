@@ -11,8 +11,14 @@ Read [SESSION_NOTES.md](SESSION_NOTES.md) for the last verified build and handof
 - The user asks to always use as many agents as the session supports for independent work. Check the actual session limit and applicable instructions before delegating. Coordinate a single queue for heavy tests and browser runs. Use low priority, at most four physical cores, timeouts and bounded logs. The PC previously froze during a runaway test.
 - The user explicitly cancelled the shutdown request. Leave the PC on.
 
+- **Few tests.** They cost the user a lot of tokens, so do only the most important tenth. While building, run the test files of what has changed. Before a delivery, run the whole suite once, one play test of the finished page in Firefox, which they play in, and one comparison of stars, points and frame rate. Say in one line what was left out.
+- **Nothing goes to GitHub without a yes from the user, each time.** That covers pushes, tags, releases and posts. Commit on this PC without asking.
+- Be brief. Give one step at a time when the user has to do something, and do everything yourself that you can.
+- The order "Lifelines" leads the work: five steps, of which 1 and 2 are done. Begin step 3 only when the user says so, see [Next steps](SESSION_NOTES.md#next-steps).
+
 ## Working in this folder
 
+- [CLAUDE.md](CLAUDE.md) has the table of source files by area, the quick test command and the steps for shipping a version. They hold for every tool.
 - The user opens `Faultline.html` directly from **Desktop → Destroyer**. `Faultline-City.html` is a relative symlink to it. Keep that shortcut working. Older builds are in `archive/`.
 - The user wants a tidy root folder. It holds the game, the guides, the configuration and the source folders, nothing else. Reports, pictures and videos go to `reports/`, older builds to `archive/`, everything temporary outside the project.
 - Edit the source and build with `npm run build` when shipping game changes. Check the portable file in a browser. Use `npm run audit` for the separate HTML report. Rebuilding the report packages existing evidence and does not rerun measurements.
