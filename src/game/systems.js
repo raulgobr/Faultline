@@ -1,4 +1,6 @@
 import {createRules} from './rules.js'
+import {createHaul} from './haul.js'
+import {createFirstTarget} from './first-target.js'
 import {createUpgrades} from './upgrades.js'
 import {createStructures} from './steelwork.js'
 import {createPower} from './power.js'
@@ -54,7 +56,7 @@ import {createRockfall} from './footing-rocks.js'
 //   marks(add)                    add(p,text,tone) for places on screen and map
 //   dispose()
 // A maker may return null while there is nothing to do in this city.
-const makers=[createRules,createUpgrades,createStructures,createPower,createUtilities,createBlaze,createCharges,
+const makers=[createRules,createUpgrades,createHaul,createFirstTarget,createStructures,createPower,createUtilities,createBlaze,createCharges,
   createTrain,createWeather,createFlood,createDisasters,createHangar,createBoss,createMissions,
   createRefinery,createFuelFarm,createCargoWorks,createRides,createBerths,createPlant,createFlights,createFarms,createHighmoor,createConcourse,
   createReservoir,createForest,createWildfire,createWildlife,createLivestock,createBirds,createSealife,createReactor,

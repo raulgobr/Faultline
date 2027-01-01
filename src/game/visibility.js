@@ -132,8 +132,8 @@ export function sightRange(arena,p,range,unit=null){
   return s.cloud>THICK?Math.min(seen,CLOSE):seen
 }
 // What keeps him out of sight here, in the words of the radio.
-const LOST={dust:'Lost you in the dust',smoke:'Lost you in the smoke',dark:'Lost you in the dark',trees:'Lost you among the trees',
-  rain:'Lost you in the rain',mist:'Lost you in the mist','':''}
+const LOST={dust:'Lost in the dust',smoke:'Lost in the smoke',dark:'Lost in the dark',trees:'Lost among the trees',
+  rain:'Lost in the rain',mist:'Lost in the mist','':''}
 export const lostWords=(arena,p)=>LOST[look(arena,p).why]
 
 // Everybody hears a shot and sees where it came from. A blast only lights him up.

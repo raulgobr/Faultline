@@ -111,7 +111,7 @@ function cave(blaze,fire,f,count){
   }
   if(!tiles.length)return false
   const p=tiles[0].p.clone()
-  fire.chain??=arena.score?.beginChain(fire.unpaid)
+  fire.chain??=arena.score?.beginChain(fire.unpaid,fire.cause)
   arena.emit('floorCave',p.clone(),4+tiles.length*2,null,b)
   // A floor that sinks throws nothing about.
   blame(arena,fire.unpaid,()=>arena.wound(b,tiles,p,'cut',fire.chain))

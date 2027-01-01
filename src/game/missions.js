@@ -60,11 +60,9 @@ export class Missions{
     const {arena,player}=this
     if(this.run)this.giveUp()
     if(this.stateOf(mission)!==READY)return false
-    const found=mission.find(arena),terms=new Terms(arena,player,mission),scene=mission.scene?.(found,arena)
-    if(scene&&!bring(arena,player,scene)){
-      terms.release()
-      return false
-    }
+    const found=mission.find(arena),scene=mission.scene?.(found,arena)
+    if(scene&&!bring(arena,player,scene))return false
+    const terms=new Terms(arena,player,mission)
     // Whoever is still around looks for the player here.
     arena.response?.remember?.()
     const {time}=arena

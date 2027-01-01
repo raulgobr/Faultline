@@ -1,0 +1,2520 @@
+{
+ "version": "0.15.0",
+ "sha256": "5beb19771d15041c7fa7b21655746decc28cb876f47ae7e1dd496e97e6679141",
+ "bytes": 83959746,
+ "date": "1 January 2027",
+ "players": {
+  "method": "Simulated players in the real city without the outer districts, easy. 0.14.0 as released, 0.15.0 at commit 8ef9a9cd",
+  "0.14.0": [
+   {
+    "who": "bolts",
+    "seed": 1,
+    "seconds": 180,
+    "perMinute": 1771840,
+    "career": 53155,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      15.7,
+      2
+     ],
+     [
+      19.7,
+      3
+     ],
+     [
+      23.7,
+      4
+     ],
+     [
+      27.7,
+      5
+     ],
+     [
+      31.7,
+      6
+     ],
+     [
+      89.1,
+      7
+     ],
+     [
+      166.9,
+      0
+     ],
+     [
+      174.9,
+      1
+     ],
+     [
+      178.9,
+      2
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 166.9,
+      "seconds": 155.3,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       11.6,
+       15.7,
+       19.7,
+       23.7,
+       27.7,
+       31.7,
+       89.1
+      ],
+      "hp": 0,
+      "points": 47550
+     },
+     {
+      "from": 174.9,
+      "to": 180.8,
+      "seconds": 6,
+      "end": "open",
+      "top": 2,
+      "stars": [
+       174.9,
+       178.9
+      ],
+      "hp": 100,
+      "points": 1164
+     }
+    ]
+   },
+   {
+    "who": "bolts",
+    "seed": 2,
+    "seconds": 180,
+    "perMinute": 1630907,
+    "career": 48927,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      17.5,
+      2
+     ],
+     [
+      21.5,
+      3
+     ],
+     [
+      25.5,
+      4
+     ],
+     [
+      29.5,
+      5
+     ],
+     [
+      33.7,
+      6
+     ],
+     [
+      94.8,
+      7
+     ],
+     [
+      138.1,
+      0
+     ],
+     [
+      151.9,
+      1
+     ],
+     [
+      155.9,
+      2
+     ],
+     [
+      159.9,
+      3
+     ],
+     [
+      163.9,
+      4
+     ],
+     [
+      167.9,
+      5
+     ],
+     [
+      171.9,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 138.1,
+      "seconds": 125.2,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       12.9,
+       17.5,
+       21.5,
+       25.5,
+       29.5,
+       33.7,
+       94.8
+      ],
+      "hp": 0,
+      "points": 34341
+     },
+     {
+      "from": 151.9,
+      "to": 180.8,
+      "seconds": 28.9,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       151.9,
+       155.9,
+       159.9,
+       163.9,
+       167.9,
+       171.9
+      ],
+      "hp": 83,
+      "points": 8698
+     }
+    ]
+   },
+   {
+    "who": "bolts",
+    "seed": 3,
+    "seconds": 180,
+    "perMinute": 1700497,
+    "career": 51014,
+    "stars": [
+     [
+      11.1,
+      1
+     ],
+     [
+      15.7,
+      2
+     ],
+     [
+      19.7,
+      3
+     ],
+     [
+      23.7,
+      4
+     ],
+     [
+      27.7,
+      5
+     ],
+     [
+      31.7,
+      6
+     ],
+     [
+      135.2,
+      7
+     ],
+     [
+      154.7,
+      0
+     ],
+     [
+      168.6,
+      1
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.1,
+      "to": 154.7,
+      "seconds": 143.6,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       11.1,
+       15.7,
+       19.7,
+       23.7,
+       27.7,
+       31.7,
+       135.2
+      ],
+      "hp": 0,
+      "points": 43035
+     },
+     {
+      "from": 168.6,
+      "to": 180.8,
+      "seconds": 12.3,
+      "end": "open",
+      "top": 1,
+      "stars": [
+       168.6
+      ],
+      "hp": 100,
+      "points": 1768
+     }
+    ]
+   },
+   {
+    "who": "fighter",
+    "seed": 1,
+    "seconds": 180,
+    "perMinute": 1020637,
+    "career": 30619,
+    "stars": [
+     [
+      8.9,
+      1
+     ],
+     [
+      12.9,
+      2
+     ],
+     [
+      16.9,
+      3
+     ],
+     [
+      20.9,
+      4
+     ],
+     [
+      24.9,
+      5
+     ],
+     [
+      29,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 8.9,
+      "to": 180.8,
+      "seconds": 171.9,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       8.9,
+       12.9,
+       16.9,
+       20.9,
+       24.9,
+       29
+      ],
+      "hp": 68,
+      "points": 28127
+     }
+    ]
+   },
+   {
+    "who": "novice",
+    "seed": 1,
+    "seconds": 180,
+    "perMinute": 266378,
+    "career": 7991,
+    "stars": [
+     [
+      25.8,
+      1
+     ],
+     [
+      65.6,
+      2
+     ],
+     [
+      112.8,
+      3
+     ],
+     [
+      128.1,
+      4
+     ],
+     [
+      132.1,
+      5
+     ],
+     [
+      146.4,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.8,
+      "to": 180.8,
+      "seconds": 155,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       25.8,
+       65.6,
+       112.8,
+       128.1,
+       132.1,
+       146.4
+      ],
+      "hp": 72,
+      "points": 7897
+     }
+    ]
+   },
+   {
+    "who": "novice",
+    "seed": 2,
+    "seconds": 180,
+    "perMinute": 647665,
+    "career": 19429,
+    "stars": [
+     [
+      25.5,
+      1
+     ],
+     [
+      34.3,
+      2
+     ],
+     [
+      47.7,
+      3
+     ],
+     [
+      61.7,
+      4
+     ],
+     [
+      81.4,
+      5
+     ],
+     [
+      124,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.5,
+      "to": 180.8,
+      "seconds": 155.3,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       25.5,
+       34.3,
+       47.7,
+       61.7,
+       81.4,
+       124
+      ],
+      "hp": 68,
+      "points": 18874
+     }
+    ]
+   },
+   {
+    "who": "novice",
+    "seed": 3,
+    "seconds": 180,
+    "perMinute": 467964,
+    "career": 14038,
+    "stars": [
+     [
+      25.2,
+      1
+     ],
+     [
+      42.9,
+      2
+     ],
+     [
+      52.1,
+      3
+     ],
+     [
+      56.1,
+      4
+     ],
+     [
+      77.9,
+      5
+     ],
+     [
+      173,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.2,
+      "to": 180.8,
+      "seconds": 155.6,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       25.2,
+       42.9,
+       52.1,
+       56.1,
+       77.9,
+       173
+      ],
+      "hp": 50,
+      "points": 13716
+     }
+    ]
+   },
+   {
+    "who": "runner",
+    "seed": 1,
+    "seconds": 300,
+    "perMinute": 613103,
+    "career": 30655,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      15.7,
+      2
+     ],
+     [
+      19.7,
+      3
+     ],
+     [
+      23.7,
+      4
+     ],
+     [
+      27.7,
+      5
+     ],
+     [
+      56.6,
+      4
+     ],
+     [
+      65.6,
+      3
+     ],
+     [
+      74.6,
+      2
+     ],
+     [
+      83.7,
+      1
+     ],
+     [
+      92.7,
+      0
+     ],
+     [
+      100.3,
+      1
+     ],
+     [
+      104.3,
+      2
+     ],
+     [
+      108.4,
+      3
+     ],
+     [
+      112.4,
+      4
+     ],
+     [
+      131.7,
+      3
+     ],
+     [
+      140.7,
+      2
+     ],
+     [
+      149.7,
+      1
+     ],
+     [
+      158.7,
+      0
+     ],
+     [
+      173.4,
+      1
+     ],
+     [
+      192.4,
+      2
+     ],
+     [
+      220.4,
+      3
+     ],
+     [
+      240.8,
+      4
+     ],
+     [
+      244.8,
+      5
+     ],
+     [
+      248.8,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 92.7,
+      "seconds": 81.1,
+      "end": "gone",
+      "top": 5,
+      "stars": [
+       11.6,
+       15.7,
+       19.7,
+       23.7,
+       27.7
+      ],
+      "hp": 100,
+      "points": 4808,
+      "fled": 19.7,
+      "hidden": 73
+     },
+     {
+      "from": 100.3,
+      "to": 158.7,
+      "seconds": 58.4,
+      "end": "gone",
+      "top": 4,
+      "stars": [
+       100.3,
+       104.3,
+       108.4,
+       112.4
+      ],
+      "hp": 100,
+      "points": 964,
+      "fled": 108.4,
+      "hidden": 50.3
+     },
+     {
+      "from": 173.4,
+      "to": 300.8,
+      "seconds": 127.5,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       173.4,
+       192.4,
+       220.4,
+       240.8,
+       244.8,
+       248.8
+      ],
+      "hp": 68,
+      "points": 17519,
+      "fled": 220.4,
+      "hidden": 80.4
+     }
+    ]
+   },
+   {
+    "who": "runner",
+    "seed": 2,
+    "seconds": 300,
+    "perMinute": 228012,
+    "career": 11400,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      17.5,
+      2
+     ],
+     [
+      21.5,
+      3
+     ],
+     [
+      25.5,
+      4
+     ],
+     [
+      45.4,
+      3
+     ],
+     [
+      54.4,
+      2
+     ],
+     [
+      63.4,
+      1
+     ],
+     [
+      72.4,
+      0
+     ],
+     [
+      81.3,
+      1
+     ],
+     [
+      85.3,
+      2
+     ],
+     [
+      89.3,
+      3
+     ],
+     [
+      93.3,
+      4
+     ],
+     [
+      97.3,
+      5
+     ],
+     [
+      183.2,
+      4
+     ],
+     [
+      223.5,
+      3
+     ],
+     [
+      232.5,
+      2
+     ],
+     [
+      241.5,
+      1
+     ],
+     [
+      250.5,
+      0
+     ],
+     [
+      263.1,
+      1
+     ],
+     [
+      267.2,
+      2
+     ],
+     [
+      271.2,
+      3
+     ],
+     [
+      275.2,
+      4
+     ],
+     [
+      295.2,
+      3
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 72.4,
+      "seconds": 59.6,
+      "end": "gone",
+      "top": 4,
+      "stars": [
+       12.9,
+       17.5,
+       21.5,
+       25.5
+      ],
+      "hp": 100,
+      "points": 3550,
+      "fled": 21.5,
+      "hidden": 50.9
+     },
+     {
+      "from": 81.3,
+      "to": 250.5,
+      "seconds": 169.2,
+      "end": "gone",
+      "top": 5,
+      "stars": [
+       81.3,
+       85.3,
+       89.3,
+       93.3,
+       97.3
+      ],
+      "hp": 100,
+      "points": 1626,
+      "fled": 89.3,
+      "hidden": 161.2
+     },
+     {
+      "from": 263.1,
+      "to": 300.8,
+      "seconds": 37.7,
+      "end": "open",
+      "top": 4,
+      "stars": [
+       263.1,
+       267.2,
+       271.2,
+       275.2
+      ],
+      "hp": 100,
+      "points": 1307,
+      "fled": 271.2,
+      "hidden": 29.6
+     }
+    ]
+   },
+   {
+    "who": "stayer",
+    "seed": 1,
+    "seconds": 300,
+    "perMinute": 1781839,
+    "career": 89091,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      15.6,
+      2
+     ],
+     [
+      19.6,
+      3
+     ],
+     [
+      23.6,
+      4
+     ],
+     [
+      27.6,
+      5
+     ],
+     [
+      31.6,
+      6
+     ],
+     [
+      89,
+      7
+     ],
+     [
+      100.1,
+      0
+     ],
+     [
+      117.3,
+      1
+     ],
+     [
+      144.1,
+      2
+     ],
+     [
+      152.3,
+      3
+     ],
+     [
+      156.3,
+      4
+     ],
+     [
+      160.3,
+      5
+     ],
+     [
+      164.3,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 100.1,
+      "seconds": 88.5,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       11.6,
+       15.6,
+       19.6,
+       23.6,
+       27.6,
+       31.6,
+       89
+      ],
+      "hp": 0,
+      "points": 31705
+     },
+     {
+      "from": 117.3,
+      "to": 300.8,
+      "seconds": 183.5,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       117.3,
+       144.1,
+       152.3,
+       156.3,
+       160.3,
+       164.3
+      ],
+      "hp": 54,
+      "points": 52072
+     }
+    ]
+   },
+   {
+    "who": "stayer",
+    "seed": 2,
+    "seconds": 300,
+    "perMinute": 1680320,
+    "career": 84016,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      17.5,
+      2
+     ],
+     [
+      21.5,
+      3
+     ],
+     [
+      25.5,
+      4
+     ],
+     [
+      29.5,
+      5
+     ],
+     [
+      43.1,
+      6
+     ],
+     [
+      100.4,
+      7
+     ],
+     [
+      116.1,
+      0
+     ],
+     [
+      132.5,
+      1
+     ],
+     [
+      136.6,
+      2
+     ],
+     [
+      148.1,
+      3
+     ],
+     [
+      152.9,
+      4
+     ],
+     [
+      156.9,
+      5
+     ],
+     [
+      160.9,
+      6
+     ],
+     [
+      283.1,
+      0
+     ],
+     [
+      299.6,
+      1
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 116.1,
+      "seconds": 103.3,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       12.9,
+       17.5,
+       21.5,
+       25.5,
+       29.5,
+       43.1,
+       100.4
+      ],
+      "hp": 0,
+      "points": 33664
+     },
+     {
+      "from": 132.5,
+      "to": 283.1,
+      "seconds": 150.6,
+      "end": "broke",
+      "top": 6,
+      "stars": [
+       132.5,
+       136.6,
+       148.1,
+       152.9,
+       156.9,
+       160.9
+      ],
+      "hp": 0,
+      "points": 43935
+     },
+     {
+      "from": 299.6,
+      "to": 300.8,
+      "seconds": 1.3,
+      "end": "open",
+      "top": 1,
+      "stars": [
+       299.6
+      ],
+      "hp": 100,
+      "points": 108
+     }
+    ]
+   }
+  ],
+  "0.15.0": [
+   {
+    "who": "bolts",
+    "seed": 1,
+    "seconds": 180,
+    "perMinute": 1859798,
+    "career": 55793,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      86.6,
+      4
+     ],
+     [
+      121.6,
+      5
+     ],
+     [
+      161.6,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 180.8,
+      "seconds": 169.3,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       11.6,
+       31.6,
+       56.6,
+       86.6,
+       121.6,
+       161.6
+      ],
+      "hp": 68,
+      "points": 53529,
+      "factor": 2.25
+     }
+    ],
+    "haul": {
+     "worth": 120441,
+     "raw": 53529,
+     "factor": 2.25,
+     "saved": 0,
+     "lost": 0,
+     "open": 120441,
+     "safe": 2264
+    }
+   },
+   {
+    "who": "bolts",
+    "seed": 2,
+    "seconds": 180,
+    "perMinute": 1601824,
+    "career": 48054,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      32.9,
+      2
+     ],
+     [
+      57.9,
+      3
+     ],
+     [
+      91.3,
+      4
+     ],
+     [
+      126.3,
+      5
+     ],
+     [
+      166.4,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 180.8,
+      "seconds": 167.9,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       12.9,
+       32.9,
+       57.9,
+       91.3,
+       126.3,
+       166.4
+      ],
+      "hp": 94,
+      "points": 46744,
+      "factor": 2.25
+     }
+    ],
+    "haul": {
+     "worth": 105173,
+     "raw": 46743,
+     "factor": 2.25,
+     "saved": 0,
+     "lost": 0,
+     "open": 105173,
+     "safe": 1311
+    }
+   },
+   {
+    "who": "bolts",
+    "seed": 3,
+    "seconds": 180,
+    "perMinute": 1665336,
+    "career": 49960,
+    "stars": [
+     [
+      11.1,
+      1
+     ],
+     [
+      31.1,
+      2
+     ],
+     [
+      56.1,
+      3
+     ],
+     [
+      86.2,
+      4
+     ],
+     [
+      121.2,
+      5
+     ],
+     [
+      161.2,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.1,
+      "to": 180.8,
+      "seconds": 169.7,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       11.1,
+       31.1,
+       56.1,
+       86.2,
+       121.2,
+       161.2
+      ],
+      "hp": 74,
+      "points": 47409,
+      "factor": 2.25
+     }
+    ],
+    "haul": {
+     "worth": 106669,
+     "raw": 47408,
+     "factor": 2.25,
+     "saved": 0,
+     "lost": 0,
+     "open": 106669,
+     "safe": 2551
+    }
+   },
+   {
+    "who": "fighter",
+    "seed": 1,
+    "seconds": 180,
+    "perMinute": 1700965,
+    "career": 51028,
+    "stars": [
+     [
+      8.9,
+      1
+     ],
+     [
+      28.9,
+      2
+     ],
+     [
+      53.9,
+      3
+     ],
+     [
+      84,
+      4
+     ],
+     [
+      119,
+      5
+     ],
+     [
+      160.5,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 8.9,
+      "to": 180.8,
+      "seconds": 171.9,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       8.9,
+       28.9,
+       53.9,
+       84,
+       119,
+       160.5
+      ],
+      "hp": 92,
+      "points": 48461,
+      "factor": 2.25
+     }
+    ],
+    "haul": {
+     "worth": 109036,
+     "raw": 48460,
+     "factor": 2.25,
+     "saved": 0,
+     "lost": 0,
+     "open": 109036,
+     "safe": 2568
+    }
+   },
+   {
+    "who": "novice",
+    "seed": 1,
+    "seconds": 180,
+    "perMinute": 149771,
+    "career": 4493,
+    "stars": [
+     [
+      25.8,
+      1
+     ],
+     [
+      65.6,
+      2
+     ],
+     [
+      112.2,
+      3
+     ],
+     [
+      142.2,
+      4
+     ],
+     [
+      177.2,
+      5
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.8,
+      "to": 180.8,
+      "seconds": 155,
+      "end": "open",
+      "top": 5,
+      "stars": [
+       25.8,
+       65.6,
+       112.2,
+       142.2,
+       177.2
+      ],
+      "hp": 96,
+      "points": 4327,
+      "factor": 2
+     }
+    ],
+    "haul": {
+     "worth": 8653,
+     "raw": 4326,
+     "factor": 2,
+     "saved": 0,
+     "lost": 0,
+     "open": 8653,
+     "safe": 166
+    }
+   },
+   {
+    "who": "novice",
+    "seed": 2,
+    "seconds": 180,
+    "perMinute": 344022,
+    "career": 10320,
+    "stars": [
+     [
+      25.5,
+      1
+     ],
+     [
+      45.5,
+      2
+     ],
+     [
+      71.6,
+      3
+     ],
+     [
+      101.6,
+      4
+     ],
+     [
+      136.6,
+      5
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.5,
+      "to": 180.8,
+      "seconds": 155.3,
+      "end": "open",
+      "top": 5,
+      "stars": [
+       25.5,
+       45.5,
+       71.6,
+       101.6,
+       136.6
+      ],
+      "hp": 86,
+      "points": 9549,
+      "factor": 2
+     }
+    ],
+    "haul": {
+     "worth": 19098,
+     "raw": 9549,
+     "factor": 2,
+     "saved": 0,
+     "lost": 0,
+     "open": 19098,
+     "safe": 771
+    }
+   },
+   {
+    "who": "novice",
+    "seed": 3,
+    "seconds": 180,
+    "perMinute": 524993,
+    "career": 15749,
+    "stars": [
+     [
+      25.2,
+      1
+     ],
+     [
+      45.2,
+      2
+     ],
+     [
+      70.2,
+      3
+     ],
+     [
+      100.3,
+      4
+     ],
+     [
+      135.3,
+      5
+     ],
+     [
+      175.3,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.2,
+      "to": 180.8,
+      "seconds": 155.6,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       25.2,
+       45.2,
+       70.2,
+       100.3,
+       135.3,
+       175.3
+      ],
+      "hp": 79,
+      "points": 15261,
+      "factor": 2.25
+     }
+    ],
+    "haul": {
+     "worth": 34337,
+     "raw": 15260,
+     "factor": 2.25,
+     "saved": 0,
+     "lost": 0,
+     "open": 34337,
+     "safe": 488
+    }
+   },
+   {
+    "who": "runner",
+    "seed": 1,
+    "seconds": 300,
+    "perMinute": 720104,
+    "career": 36005,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      91.9,
+      2
+     ],
+     [
+      100.9,
+      1
+     ],
+     [
+      110,
+      0
+     ],
+     [
+      122.1,
+      1
+     ],
+     [
+      142.1,
+      2
+     ],
+     [
+      167.1,
+      3
+     ],
+     [
+      204,
+      4
+     ],
+     [
+      239,
+      5
+     ],
+     [
+      279.1,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 110,
+      "seconds": 98.4,
+      "end": "gone",
+      "top": 3,
+      "stars": [
+       11.6,
+       31.6,
+       56.6
+      ],
+      "hp": 100,
+      "points": 21445,
+      "factor": 1.5,
+      "fled": 56.6,
+      "hidden": 53.4,
+      "haul": {
+       "kind": "safe",
+       "worth": 32167,
+       "raw": 21445,
+       "factor": 1.5,
+       "saved": 32167,
+       "lost": 0
+      }
+     },
+     {
+      "from": 122.1,
+      "to": 300.8,
+      "seconds": 178.7,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       122.1,
+       142.1,
+       167.1,
+       204,
+       239,
+       279.1
+      ],
+      "hp": 68,
+      "points": 10615,
+      "factor": 2.25,
+      "fled": 167.1,
+      "hidden": 133.7
+     }
+    ],
+    "haul": {
+     "worth": 56051,
+     "raw": 32060,
+     "factor": 2.25,
+     "saved": 32167,
+     "lost": 0,
+     "open": 23884,
+     "safe": 36111
+    }
+   },
+   {
+    "who": "runner",
+    "seed": 2,
+    "seconds": 300,
+    "perMinute": 792762,
+    "career": 39638,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      33.9,
+      2
+     ],
+     [
+      59,
+      3
+     ],
+     [
+      90.2,
+      4
+     ],
+     [
+      139.7,
+      3
+     ],
+     [
+      148.7,
+      2
+     ],
+     [
+      157.7,
+      1
+     ],
+     [
+      166.7,
+      0
+     ],
+     [
+      180.2,
+      1
+     ],
+     [
+      200.2,
+      2
+     ],
+     [
+      225.2,
+      3
+     ],
+     [
+      255.9,
+      2
+     ],
+     [
+      264.9,
+      1
+     ],
+     [
+      274,
+      0
+     ],
+     [
+      285.1,
+      1
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 166.7,
+      "seconds": 153.8,
+      "end": "gone",
+      "top": 4,
+      "stars": [
+       12.9,
+       33.9,
+       59,
+       90.2
+      ],
+      "hp": 100,
+      "points": 17323,
+      "factor": 1.75,
+      "fled": 59,
+      "hidden": 107.7,
+      "haul": {
+       "kind": "safe",
+       "worth": 30315,
+       "raw": 17323,
+       "factor": 1.75,
+       "saved": 30315,
+       "lost": 0
+      }
+     },
+     {
+      "from": 180.2,
+      "to": 274,
+      "seconds": 93.7,
+      "end": "gone",
+      "top": 3,
+      "stars": [
+       180.2,
+       200.2,
+       225.2
+      ],
+      "hp": 100,
+      "points": 13770,
+      "factor": 1.5,
+      "fled": 225.2,
+      "hidden": 48.8,
+      "haul": {
+       "kind": "safe",
+       "worth": 20655,
+       "raw": 13770,
+       "factor": 1.5,
+       "saved": 20655,
+       "lost": 0
+      }
+     },
+     {
+      "from": 285.1,
+      "to": 300.8,
+      "seconds": 15.7,
+      "end": "open",
+      "top": 1,
+      "stars": [
+       285.1
+      ],
+      "hp": 100,
+      "points": 2609,
+      "factor": 1
+     }
+    ],
+    "haul": {
+     "worth": 53578,
+     "raw": 33701,
+     "factor": 1.75,
+     "saved": 50970,
+     "lost": 0,
+     "open": 2608,
+     "safe": 56905
+    }
+   },
+   {
+    "who": "stayer",
+    "seed": 1,
+    "seconds": 300,
+    "perMinute": 1819320,
+    "career": 90965,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      86.6,
+      4
+     ],
+     [
+      121.6,
+      5
+     ],
+     [
+      161.6,
+      6
+     ],
+     [
+      226.8,
+      7
+     ],
+     [
+      238.9,
+      0
+     ],
+     [
+      257.1,
+      1
+     ],
+     [
+      277.1,
+      2
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 238.9,
+      "seconds": 227.4,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       11.6,
+       31.6,
+       56.6,
+       86.6,
+       121.6,
+       161.6,
+       226.8
+      ],
+      "hp": 0,
+      "points": 77272,
+      "factor": 2.5,
+      "haul": {
+       "kind": "half",
+       "worth": 193179,
+       "raw": 77271,
+       "factor": 2.5,
+       "saved": 96589,
+       "lost": 96590
+      }
+     },
+     {
+      "from": 257.1,
+      "to": 300.8,
+      "seconds": 43.8,
+      "end": "open",
+      "top": 2,
+      "stars": [
+       257.1,
+       277.1
+      ],
+      "hp": 84,
+      "points": 8903,
+      "factor": 1.25
+     }
+    ],
+    "haul": {
+     "worth": 204307,
+     "raw": 86173,
+     "factor": 2.5,
+     "saved": 96589,
+     "lost": 96590,
+     "open": 11128,
+     "safe": 101380
+    }
+   },
+   {
+    "who": "stayer",
+    "seed": 2,
+    "seconds": 300,
+    "perMinute": 1595723,
+    "career": 79786,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      33.9,
+      2
+     ],
+     [
+      59,
+      3
+     ],
+     [
+      89,
+      4
+     ],
+     [
+      124,
+      5
+     ],
+     [
+      164,
+      6
+     ],
+     [
+      221.3,
+      7
+     ],
+     [
+      248.6,
+      0
+     ],
+     [
+      268,
+      1
+     ],
+     [
+      288,
+      2
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 248.6,
+      "seconds": 235.7,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       12.9,
+       33.9,
+       59,
+       89,
+       124,
+       164,
+       221.3
+      ],
+      "hp": 0,
+      "points": 68278,
+      "factor": 2.5,
+      "haul": {
+       "kind": "half",
+       "worth": 170693,
+       "raw": 68277,
+       "factor": 2.5,
+       "saved": 85346,
+       "lost": 85347
+      }
+     },
+     {
+      "from": 268,
+      "to": 300.8,
+      "seconds": 32.8,
+      "end": "open",
+      "top": 2,
+      "stars": [
+       268,
+       288
+      ],
+      "hp": 85,
+      "points": 8385,
+      "factor": 1.25
+     }
+    ],
+    "haul": {
+     "worth": 181174,
+     "raw": 76662,
+     "factor": 2.5,
+     "saved": 85346,
+     "lost": 85347,
+     "open": 10481,
+     "safe": 88469
+    }
+   }
+  ]
+ },
+ "tools": {
+  "method": "The same tower of 14 floors with each tool, 0.15.0 at commit 53fb9496. Without what a demolition earns once more if it hurts nobody else",
+  "0.14.0": [
+   {
+    "tool": "Impulse",
+    "floors": 14,
+    "left": 0,
+    "seconds": 1.8,
+    "shots": 3,
+    "paid": 141445,
+    "points": 1414,
+    "combo": 8,
+    "bodies": 208
+   },
+   {
+    "tool": "Arc cutter",
+    "floors": 14,
+    "left": 0,
+    "seconds": 2.3,
+    "shots": null,
+    "paid": 202995,
+    "points": 2030,
+    "combo": 8,
+    "bodies": 219
+   },
+   {
+    "tool": "Gravity well",
+    "floors": 14,
+    "left": 0,
+    "seconds": 14.7,
+    "shots": 3,
+    "paid": 433040,
+    "points": 4330,
+    "combo": 8,
+    "bodies": 340
+   },
+   {
+    "tool": "Meteor strike",
+    "floors": 14,
+    "left": 10,
+    "seconds": 13.2,
+    "shots": 2,
+    "paid": 308965,
+    "points": 3090,
+    "combo": 8,
+    "bodies": 347
+   },
+   {
+    "tool": "50 mm machine gun",
+    "floors": 14,
+    "left": 1,
+    "seconds": 12.3,
+    "shots": null,
+    "paid": 160785,
+    "points": 1608,
+    "combo": 8,
+    "bodies": 212
+   },
+   {
+    "tool": "Demolition charges",
+    "floors": 14,
+    "left": 0,
+    "seconds": 2.8,
+    "shots": 6,
+    "paid": 39045,
+    "points": 390,
+    "combo": 5,
+    "bodies": 51
+   }
+  ],
+  "0.15.0": [
+   {
+    "tool": "Impulse",
+    "floors": 14,
+    "left": 0,
+    "seconds": 1.8,
+    "shots": 3,
+    "paid": 168017,
+    "points": 1680,
+    "combo": 2.5,
+    "bodies": 208
+   },
+   {
+    "tool": "Arc cutter",
+    "floors": 14,
+    "left": 0,
+    "seconds": 2.3,
+    "shots": null,
+    "paid": 199062,
+    "points": 1991,
+    "combo": 2,
+    "bodies": 219
+   },
+   {
+    "tool": "Meteor strike",
+    "floors": 14,
+    "left": 10,
+    "seconds": 13.2,
+    "shots": 2,
+    "paid": 169269,
+    "points": 1693,
+    "combo": 3,
+    "bodies": 347
+   },
+   {
+    "tool": "50 mm machine gun",
+    "floors": 14,
+    "left": 1,
+    "seconds": 12.3,
+    "shots": null,
+    "paid": 163660,
+    "points": 1637,
+    "combo": 1.5,
+    "bodies": 213
+   },
+   {
+    "tool": "Demolition charges",
+    "floors": 14,
+    "left": 0,
+    "seconds": 2.8,
+    "shots": 6,
+    "paid": 111396,
+    "points": 1114,
+    "combo": 1,
+    "bodies": 51
+   },
+   {
+    "tool": "Gravity well",
+    "floors": 14,
+    "left": 0,
+    "seconds": 14.7,
+    "shots": 3,
+    "paid": 203661,
+    "points": 2037,
+    "combo": 3,
+    "bodies": 283
+   }
+  ]
+ },
+ "play": {
+  "firefox": {
+   "browser": "Firefox 162.0",
+   "renderer": "AMD Radeon RX 7800 XT (radeonsi, navi32, LLVM 20.1.2, DRM 3.64, 7.0.0-56-generic)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 892,
+    "start": 5359,
+    "total": 6251,
+    "restart": 2176
+   },
+   "heap": {
+    "start": 210,
+    "end": 246,
+    "restart": 298
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 15
+   },
+   "busy": [
+    17.3,
+    9.1
+   ],
+   "phases": {
+    "idle": {
+     "frames": 294,
+     "fps": 60,
+     "median": 17.1,
+     "p95": 17.1,
+     "p99": 17.5,
+     "worst": 17.5,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 12,
+     "workP95": 15.3,
+     "cpu": 12.6
+    },
+    "collapse": {
+     "frames": 334,
+     "fps": 49,
+     "median": 17.1,
+     "p95": 34.1,
+     "p99": 50.2,
+     "worst": 67.3,
+     "over16": 65,
+     "over33": 9,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 13.1,
+     "workP95": 28.2,
+     "cpu": 15.9,
+     "floors": 29
+    },
+    "after": {
+     "frames": 152,
+     "fps": 38,
+     "median": 33.1,
+     "p95": 34.2,
+     "p99": 50.3,
+     "worst": 66.4,
+     "over16": 77,
+     "over33": 7,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 21.6,
+     "workP95": 32.8,
+     "cpu": 24.2
+    },
+    "meteor": {
+     "frames": 82,
+     "fps": 34,
+     "median": 33.2,
+     "p95": 50.2,
+     "p99": 66.5,
+     "worst": 66.5,
+     "over16": 53,
+     "over33": 7,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 24.5,
+     "workP95": 35.1,
+     "cpu": 27.8
+    },
+    "street": {
+     "frames": 154,
+     "fps": 27,
+     "median": 33.2,
+     "p95": 67.4,
+     "p99": 132.8,
+     "worst": 166.5,
+     "over16": 119,
+     "over33": 40,
+     "long": 9,
+     "longest": 147,
+     "workMedian": 28.5,
+     "workP95": 59.2,
+     "cpu": 34.7,
+     "floors": 24
+    }
+   }
+  },
+  "chrome": {
+   "browser": "Chrome 159.0.8154.112",
+   "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 445,
+    "start": 4434,
+    "total": 4879,
+    "restart": 1701
+   },
+   "heap": {
+    "start": 250,
+    "end": 287,
+    "restart": 324
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 2
+   },
+   "busy": [
+    8.8,
+    7.2
+   ],
+   "phases": {
+    "idle": {
+     "frames": 293,
+     "fps": 60,
+     "median": 16.7,
+     "p95": 16.7,
+     "p99": 16.8,
+     "worst": 33.4,
+     "over16": 2,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.3,
+     "workP95": 13.9,
+     "cpu": 11.9
+    },
+    "collapse": {
+     "frames": 362,
+     "fps": 53,
+     "median": 16.7,
+     "p95": 33.3,
+     "p99": 33.4,
+     "worst": 50,
+     "over16": 42,
+     "over33": 3,
+     "long": 2,
+     "longest": 56,
+     "workMedian": 14.1,
+     "workP95": 26.8,
+     "cpu": 15.8,
+     "floors": 36
+    },
+    "after": {
+     "frames": 209,
+     "fps": 53,
+     "median": 16.7,
+     "p95": 33.3,
+     "p99": 33.4,
+     "worst": 33.4,
+     "over16": 27,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 17.7,
+     "workP95": 22.1,
+     "cpu": 19
+    },
+    "meteor": {
+     "frames": 109,
+     "fps": 45,
+     "median": 16.7,
+     "p95": 33.4,
+     "p99": 50,
+     "worst": 50.1,
+     "over16": 32,
+     "over33": 4,
+     "long": 1,
+     "longest": 52,
+     "workMedian": 19.6,
+     "workP95": 29.1,
+     "cpu": 22.2
+    },
+    "street": {
+     "frames": 200,
+     "fps": 42,
+     "median": 16.7,
+     "p95": 33.4,
+     "p99": 49.9,
+     "worst": 83.3,
+     "over16": 79,
+     "over33": 4,
+     "long": 1,
+     "longest": 78,
+     "workMedian": 21.4,
+     "workP95": 31.3,
+     "cpu": 23.8,
+     "floors": 23
+    }
+   }
+  },
+  "0.14.0 firefox": {
+   "browser": "Firefox 162.0",
+   "renderer": "AMD Radeon RX 7800 XT (radeonsi, navi32, LLVM 20.1.2, DRM 3.64, 7.0.0-56-generic)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 1128,
+    "start": 5137,
+    "total": 6265,
+    "restart": 2242
+   },
+   "heap": {
+    "start": 206,
+    "end": 239,
+    "restart": 298
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 16
+   },
+   "busy": [
+    7.2,
+    6
+   ],
+   "phases": {
+    "idle": {
+     "frames": 291,
+     "fps": 59,
+     "median": 17,
+     "p95": 17.1,
+     "p99": 33.4,
+     "worst": 34.1,
+     "over16": 5,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 12.5,
+     "workP95": 16.2,
+     "cpu": 13
+    },
+    "collapse": {
+     "frames": 337,
+     "fps": 49,
+     "median": 17.1,
+     "p95": 33.2,
+     "p99": 50.2,
+     "worst": 67.3,
+     "over16": 65,
+     "over33": 7,
+     "long": 1,
+     "longest": 51,
+     "workMedian": 13.1,
+     "workP95": 25.5,
+     "cpu": 15.8,
+     "floors": 13
+    },
+    "after": {
+     "frames": 163,
+     "fps": 41,
+     "median": 17.1,
+     "p95": 34.1,
+     "p99": 50.3,
+     "worst": 150.7,
+     "over16": 67,
+     "over33": 3,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 19.6,
+     "workP95": 27.6,
+     "cpu": 21.8
+    },
+    "meteor": {
+     "frames": 96,
+     "fps": 40,
+     "median": 17.1,
+     "p95": 34.2,
+     "p99": 83.4,
+     "worst": 83.4,
+     "over16": 37,
+     "over33": 4,
+     "long": 4,
+     "longest": 65,
+     "workMedian": 17.9,
+     "workP95": 36,
+     "cpu": 21.9
+    },
+    "street": {
+     "frames": 161,
+     "fps": 28,
+     "median": 33.2,
+     "p95": 66.3,
+     "p99": 116.6,
+     "worst": 117.4,
+     "over16": 123,
+     "over33": 41,
+     "long": 8,
+     "longest": 114,
+     "workMedian": 28,
+     "workP95": 49.5,
+     "cpu": 33.3,
+     "floors": 24
+    }
+   }
+  }
+ },
+ "tests": {
+  "files": 512,
+  "passed": 3658,
+  "failed": 0,
+  "failedFiles": [],
+  "commit": "53fb9496"
+ },
+ "firstTarget": {
+  "trials": 160,
+  "fell": 159,
+  "fellWithoutTheCracks": 143,
+  "method": "careless shots up to 2.6 m to the side and 2 m above or below the ring"
+ },
+ "replay": {
+  "version": "0.15.0",
+  "contact": {
+   "impacts": 51,
+   "chips": 37,
+   "breaks": 14,
+   "slabs": 10,
+   "loose": 4,
+   "bays": 38,
+   "buildings": 5,
+   "floors": 33,
+   "bestChain": 2,
+   "piles": 24
+  },
+  "measured": {
+   "rise": 2.96,
+   "up": 6.23,
+   "width": 4.32,
+   "longest": 2.93,
+   "crashes": 42,
+   "pieces": 218
+  },
+  "note": "With the old pace of the stars the same code gives the numbers of 0.14.0 to the last digit"
+ },
+ "collapseCheck": {
+  "cases": 24,
+  "finished": 24
+ },
+ "walkers": {
+  "people": 1040,
+  "walked10m": 1040,
+  "seconds": 60
+ },
+ "stress": {
+  "seconds": 300,
+  "sixStarsAt": [
+   150,
+   180
+  ],
+  "failedChecks": 0,
+  "mostUnits": 28,
+  "limit": 30,
+  "mostUnits0140": 22
+ },
+ "tour": {
+  "browser": "Firefox",
+  "haul": {
+   "passed": true,
+   "secondStarAfter": 20.0,
+   "safeIn": 47,
+   "madeSafe": 2876,
+   "factor": 1.25,
+   "brokenArmorTook": 262,
+   "of": 524
+  },
+  "upgrades": {
+   "passed": true,
+   "earned": 7130,
+   "spent": 6000
+  }
+ },
+ "rate": {
+  "method": "Second game of the same page in Firefox, 0.14.0 first, then 0.15.0, times in milliseconds",
+  "floorsDown": {
+   "0.14.0": 105,
+   "0.15.0": 105
+  },
+  "mostEnemies": {
+   "0.14.0": 13,
+   "0.15.0": 9
+  },
+  "scenes": {
+   "street": {
+    "0.14.0": {
+     "fps": 60.0,
+     "median": 17.1,
+     "slow5": 17.1,
+     "worst": 67.3,
+     "script": 8.1,
+     "scriptSlow5": 12.4,
+     "cpuPerFrame": 9.3,
+     "citySpeedPercent": 99.0
+    },
+    "0.15.0": {
+     "fps": 60.0,
+     "median": 17.1,
+     "slow5": 17.1,
+     "worst": 33.2,
+     "script": 9.0,
+     "scriptSlow5": 12.5,
+     "cpuPerFrame": 10.2,
+     "citySpeedPercent": 100.0
+    }
+   },
+   "collapse": {
+    "0.14.0": {
+     "fps": 45.0,
+     "median": 17.1,
+     "slow5": 34.1,
+     "worst": 83.4,
+     "script": 17.3,
+     "scriptSlow5": 28.1,
+     "cpuPerFrame": 19.0,
+     "citySpeedPercent": 74.0
+    },
+    "0.15.0": {
+     "fps": 44.0,
+     "median": 17.1,
+     "slow5": 34.1,
+     "worst": 67.3,
+     "script": 17.0,
+     "scriptSlow5": 27.6,
+     "cpuPerFrame": 18.2,
+     "citySpeedPercent": 73.0
+    }
+   },
+   "fight": {
+    "0.14.0": {
+     "fps": 52.0,
+     "median": 17.1,
+     "slow5": 33.2,
+     "worst": 117.5,
+     "script": 15.0,
+     "scriptSlow5": 22.0,
+     "cpuPerFrame": 17.4,
+     "citySpeedPercent": 86.0
+    },
+    "0.15.0": {
+     "fps": 48.0,
+     "median": 17.1,
+     "slow5": 34.1,
+     "worst": 83.4,
+     "script": 13.8,
+     "scriptSlow5": 24.9,
+     "cpuPerFrame": 17.0,
+     "citySpeedPercent": 82.0
+    }
+   }
+  }
+ }
+}

@@ -10,6 +10,7 @@ import {deposit,catchRoof} from './ruins.js'
 import {layDown} from './spoil.js'
 import {abandon} from './front.js'
 import {weigh} from './block.js'
+import {remember} from './score.js'
 
 // Loose masonry with its own rigid body. Everything here has already left a
 // building. What is still attached to one belongs to collapse.js.
@@ -237,6 +238,7 @@ export function addRubble(arena,obj,velocity,spin=true){
   if(onLand(obj.p.x,obj.p.z))obj.p.y=Math.max(obj.p.y,arena.streetHeight(obj.p)+halfExtent(obj.s,obj.q,UP)+.012)
   if(obj.crushed&&obj.masonry)clearFloor(arena,obj)
   obj.unpaid??=!!arena.unpaid
+  if(obj.deed===undefined)remember(arena,obj,obj.chain??arena.deed)
   arena.objects.push(obj)
   arena.active.add(obj)
   const body = arena.physics.attach(obj)

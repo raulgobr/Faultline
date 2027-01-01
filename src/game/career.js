@@ -3,7 +3,7 @@
 // Several tabs may be open with one storage. So every change is made to what the
 // storage holds at that moment, never to what this tab remembers of it.
 export const careerKey='faultline.career.v1'
-const LIMIT=1e9,HIGHEST=20
+const LIMIT=1e9,HIGHEST=20,STARS=7
 const count=v=>Number.isFinite(v)?Math.min(LIMIT,Math.max(0,Math.floor(v))):0
 // Reading the property alone throws where the browser blocks it.
 function browserStore(){try{return globalThis.localStorage??null}catch{return null}}
@@ -25,6 +25,9 @@ export function readCareer(saved){
   // Which aircraft the player has flown, and how often the way to one was shown.
   const {led,helicopter,jet}=saved.flights??{}
   if(led||helicopter||jet)out.flights={led:count(led),helicopter:count(helicopter),jet:count(jet)}
+  // How the last run went, for the title page.
+  const last=saved.last??{},points=count(last.points),buildings=count(last.buildings)
+  if(points||buildings)out.last={points,stars:Math.min(STARS,count(last.stars)),buildings}
   return out
 }
 
@@ -47,8 +50,8 @@ export class Career{
       const text=this.store.getItem(careerKey)
       if(text)return readCareer(JSON.parse(text))
     }catch{/* damaged or blocked */}
-    const {points,earned,owned,off,missions,flights}=this
-    return readCareer({points:points-this.pending,earned:earned-this.pending,owned,off,missions,flights})
+    const {points,earned,owned,off,missions,flights,last}=this
+    return readCareer({points:points-this.pending,earned:earned-this.pending,owned,off,missions,flights,last})
   }
   // Applies `work` to the newest record, together with the points of this tab.
   // It returns false to change nothing else.
@@ -122,6 +125,7 @@ export class Career{
       record.missions[id]={medal:Math.max(old.medal,medal),best:Math.max(old.best,count(score)),done:old.done+1}
     })
   }
+  note(last){this.change(record=>{record.last=last})}
   // Points, upgrades and medals. The tally of all runs is not part of it.
   reset(){this.change(record=>{Object.assign(record,readCareer(null))})}
 }

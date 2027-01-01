@@ -5,7 +5,8 @@ import {Craters} from './craters.js'
 import {Mounting,isGround,LOOSE} from './mounting.js'
 import { district } from './district.js'
 import { Physics, gravity, halfExtent, massOf } from './physics.js'
-import { Score, blame, nobodys } from './score.js'
+import { Score, blame, deedOf, nobodys, remember } from './score.js'
+import { DEEDS } from './pay.js'
 import { GuidedCars } from './guided-cars.js'
 import { DriverAlarm } from './driver-alarm.js'
 import { advanceTraffic, traffic, updateSignals, crumple, TrafficGrid, crashSeverity } from './traffic.js'
@@ -74,6 +75,7 @@ export class Arena {
     this.time = 0
     this.difficulty='easy'
     this.score = new Score(mode)
+    this.deed = null
     this.physics = new Physics()
     this.city = district({areas})
     this.areas=this.city.areas
@@ -147,11 +149,11 @@ export class Arena {
     return vec(this.range(-1,1),this.range(-1,1),this.range(-1,1)).setLength(size)
   }
 
-  award(p,points,category,chain) {
-    if(this.unpaid||chain?.unpaid)return
-    const before = this.score.total
-    this.score.add(points,category,chain)
-    if (this.score.total>before) this.emit('hit',p.clone(),this.score.total-before)
+  // `deed` is the chain that this belongs to, if it is not what is at work right now.
+  award(p,points,category,deed,building) {
+    if(this.unpaid||deed?.unpaid)return
+    const size=this.score.add(points,category,deed??this.deed,building)
+    if(size)this.emit('hit',p.clone(),size)
   }
 
   grab(origin,dir){return grab(this,origin,dir)}
@@ -175,9 +177,9 @@ export class Arena {
     this.emit('excavate',point.clone(),bowl.radius,UP)
   }
 
-  cut(hit,dir){return cut(this,hit,dir)}
+  cut(hit,dir){return blame(this,false,()=>cut(this,hit,dir),DEEDS.cutter)}
   exactHit(hit,tiles){exactHit(this,hit,tiles)}
-  advanceWells(dt){advanceWells(this,dt)}
+  advanceWells(dt){if(this.wells.length)blame(this,false,()=>advanceWells(this,dt),DEEDS.well)}
   blast(p,radius,dir,hit,source,projectile){blast(this,p,radius,dir,hit,source,projectile)}
 
   // Whoever pushed a body last answers for what it hits.
@@ -185,6 +187,7 @@ export class Arena {
     // The rails hold a train until a push is strong enough, see train-wreck.js.
     if(obj.rail)return obj.rail.push(obj,impulse,point)
     obj.unpaid=!!this.unpaid
+    remember(this,obj)
     obj.body.applyImpulseAtPoint(impulse,point,true)
     // Thin sheets have very little inertia about one axis. Limit rotation
     // to what the solver can resolve in a single fixed step.
@@ -202,6 +205,8 @@ export class Arena {
   wound(b,tiles,p,source,chain,isolated) {
     if (!tiles.length) return
     if(chain?.unpaid&&!this.unpaid)return blame(this,true,()=>this.wound(b,tiles,p,source,chain,isolated))
+    // A collapse that is at work takes this building along.
+    if(this.deed?.id)chain??=this.deed
     b.unpaid=!!this.unpaid
     isolated??=detachUnsupported(b,tiles)
     scars(b,tiles)
@@ -211,7 +216,7 @@ export class Arena {
     const size = Math.min(7,Math.sqrt(tiles.length)*1.2)
     this.emit('shatter',p.clone(),size,outward,breakMix(tiles,b))
     this.crowd?.uncover?.(b,tiles)
-    this.award(p,tiles.reduce((v,t)=>v+(t.wall?125:75),0),'structure',chain)
+    this.award(p,tiles.reduce((v,t)=>v+(t.wall?125:75),0),'structure',chain,b)
     // Nothing is left of a storey that has lost its last bay.
     if(!b.front)lower(this,b,chain)
     const joint = weakestJoint(b)
@@ -224,7 +229,7 @@ export class Arena {
       }
       // The first failing strike owns delayed shears, even when a later
       // impact accelerates the collapse or hits a different storey.
-      chain=b.failure?.chain??chain??this.score.beginChain(this.unpaid)
+      chain=b.failure?.chain??chain??this.score.beginChain(this.unpaid,this.deed?.cause??this.deed?.begins)
       b.failure = {joint,source:p.clone(),at,chain}
     } else if (isolated.length && b.failure) {
       // The released corner can unload a marginal joint during its
@@ -337,6 +342,7 @@ export class Arena {
     this.activate(obj)
     // Whoever dents it answers for the fire that may follow, see ignite().
     obj.unpaid=!!this.unpaid
+    remember(this,obj)
     const amount=Math.min(1-obj.damage,severity)
     if(amount>.01){
       crumple(obj,p,normal,amount)
@@ -362,6 +368,7 @@ export class Arena {
 
   resolve(a,b,hit) {
     if(!a || !b)return
+    this.deed=null
     if(a===this.held || b===this.held)return ram(this,a,b,hit)
     // What a responder's shell broke loose is not the player's doing either,
     // unless the player sends something into it.
@@ -369,6 +376,7 @@ export class Arena {
     if((nobodys(this,fast,slow)||this.flood?.carries(fast))&&!this.unpaid&&!(a.thrown>0||b.thrown>0)){
       return blame(this,true,()=>this.resolve(a,b,hit))
     }
+    this.deed=deedOf(this,fast)
     if(a.active&&!a.body||b.active&&!b.body)return
     const {point,normal}=hit
     // Retain the actual contact patch even for soft landings, or for a
@@ -603,6 +611,7 @@ export class Arena {
       else if (!a.submerged&&a.kind==='section' && this.time>a.breakAt) this.split(a)
     }
     for (const [a,b,contact] of contacts)this.resolve(a,b,contact)
+    this.deed=null
     this.rebuild()
     playerTraffic?.finish(this,player)
     if(this.systems)for(let i=0;i<this.systems.length;i++)this.systems[i].step?.(dt)

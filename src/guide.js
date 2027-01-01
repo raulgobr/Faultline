@@ -4,13 +4,15 @@ export {dustAt}
 
 // What the HUD tells the player unasked: which vehicle can be entered here, that
 // a mask helps in thick dust, where the stairs of a building lead, that missions
-// and upgrades exist, and what has changed for good in the city. It looks around
-// four times a second and does nothing in between.
+// and upgrades exist, how the haul becomes safe, and what has changed for good in
+// the city. It looks around four times a second and does nothing in between.
 const LOOK=.25
 const STIFLED=2           // seconds in it before the mask is mentioned
 const SHOWN=5,PAUSE=20    // seconds on screen, and before it may come back
 const TIMES=2             // hints in one run
 const SETTLED=75          // seconds of looking around before missions are mentioned
+const KEEPING=300         // points in the haul before it is said how to keep them
+const READ=5              // seconds that a line of news has for itself
 const FIRST=Math.min(...UPGRADES.map(u=>u.prices[0])) // points for the cheapest upgrade
 const none=[]
 
@@ -39,7 +41,8 @@ export class Guide{
     this.until=this.again=-Infinity
     this.indoors=false
     this.began=null        // when the player started to look around
-    this.rich=this.idle=false // told about upgrades and missions
+    this.rich=this.idle=this.taught=false // told about upgrades, missions and the haul
+    this.quiet=-Infinity   // until then the last line is being read
     this.stranded=!!arena&&allBridgesDown(arena)
     this.burnt=arena?burntStations(arena):0
   }
@@ -51,7 +54,17 @@ export class Guide{
     this.last=now
     this.near=player.craft?null:this.nearest(arena,player)
     this.breathe(arena,player,now,passed<Infinity?Math.min(passed,2*LOOK):0)
-    return this.news(arena)||this.offer(arena,now)
+    const line=this.news(arena)||this.offer(arena,now)||this.teach(arena,now)
+    if(line)this.quiet=now+READ
+    return line
+  }
+  // Whoever has got away with a haul knows how. A time attack has none.
+  teach({haul,score},now){
+    if(haul?.last?.kind==='safe')this.taught=true
+    if(this.taught||!haul?.hunted||haul.worth<KEEPING||score?.mode==='rush')return ''
+    if(this.tip||now<this.quiet)return ''
+    this.taught=true
+    return 'Get out of sight until the stars are gone, and the haul is yours'
   }
   // Whoever has bought something or finished a mission knows the way. Nobody has
   // the time for either while the clock of a time attack runs.

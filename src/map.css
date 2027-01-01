@@ -10,10 +10,10 @@
 #stars .icon{width:1.28rem;height:1.28rem;color:#fcf9ebae;fill:#09111c80}
 #stars .on{color:#ffb13a;fill:#ffb13a}
 #response.high #stars .on{color:#ff6b41;fill:currentColor}
-#dispatch{font-size:.72em;letter-spacing:.13em;text-shadow:0 1px 4px #071323,0 1px 7px #000}
-#dispatch.alarm{color:#fff;background:#b8231ae6;padding:.16em .5em;border-right:2px solid #ffd23b;text-shadow:none}
-#response-eta{font:650 .83em/1.26 var(--mono);letter-spacing:.01em;text-transform:none;
-  color:#ffd699;background:#081621ce;padding:.16em .5em;border-right:2px solid #ffb13a}
+/* Below the haul the sky may be bright, so the line has a plate. */
+#dispatch:not(:empty){font-size:.72em;letter-spacing:.13em;padding:.2em .6em;background:#081621ce;border-right:2px solid #aac9dba6;text-shadow:none;white-space:nowrap}
+#dispatch.alarm{color:#fff;background:#b8231ae6;border-right-color:#ffd23b}
+#dispatch.told{font:650 .83em/1.26 var(--mono);letter-spacing:.01em;text-transform:none;color:#ffd699;padding:.16em .5em;border-right-color:#ffb13a}
 #mini{position:absolute;bottom:calc(var(--bottom) + 4.1em);left:var(--left);overflow:hidden;
   width:clamp(115px,min(12.4vw,20.7vh),220px);aspect-ratio:1.1;
   background:#0b152aab;border:1px solid #ffffff63;box-shadow:0 4px 24px #01081154}
@@ -133,7 +133,6 @@
 #map-clock::before{content:"";background:#8cdbc1;width:.54em;height:.54em;display:inline-block;border-radius:50%;margin-right:.52em}
 @media (max-width:1000px){
   .map-frame{grid-template-columns:min(54vw,calc(100dvh - 9.5rem)) minmax(242px,1fr);gap:2.1rem}
-  #hints{font-size:.77em;gap:.89em}
 }
 @media (max-width:1120px),(max-height:559px){
   .map-bridges button{flex-direction:column;gap:.19em;padding:.35em 0;font-size:.91em}
@@ -162,13 +161,12 @@
 @media (max-height:620px) and (orientation:landscape){
   #mini{width:clamp(63px,13vw,105px)}
   .touch-control[data-key=KeyV]{bottom:calc(var(--bottom) + var(--dia) * 2.75);right:calc(var(--right) + var(--dia)*1.32)}
-  #hints{top:calc(var(--top) + 4.7rem);font-size:.77em}
   #stars .icon{width:1.08rem;height:1.08rem}
 }
 @media (pointer:coarse){
   #map-place{font-size:max(.96em,16px);height:clamp(36px,5dvh,52px);padding:0 2.45em}
   #mini{bottom:calc(var(--bottom) + 7.3em);width:clamp(66px,12vw,110px)}
-  #mini kbd{display:none}
+  #mini kbd,#tally-btn kbd{display:none}
   #armor{bottom:calc(var(--bottom) + 5.3em);min-width:clamp(86px,14vw,125px);font-size:.8em}
 }
 @media (max-width:925px) and (orientation:portrait){
@@ -177,12 +175,11 @@
   .map-main{width:min(100%,max(218px,calc(100dvh - 27em - 87px)));margin:auto}
 }
 @media (max-width:850px) and (orientation:portrait){
-  #hints{top:calc(var(--top) + 7.7rem)}
   #player-state{top:calc(var(--top) + 6.6rem)}
   #mini{bottom:calc(var(--bottom) + var(--box) + 10rem);width:clamp(72px,21vw,116px)}
   #armor{bottom:calc(var(--bottom) + var(--box) + 8.3rem);min-width:clamp(78px,24vw,127px)}
   #stars .icon{width:1.12rem;height:1.12rem}
-  #dispatch{font-size:.65em}
+  #dispatch:not(:empty){font-size:.65em}
 }
 @media (max-width:560px) and (orientation:landscape){
   .map-frame{gap:1em;grid-template-columns:min(49vw,max(210px,calc(100dvh - 94px))) minmax(0,1fr)}
@@ -204,7 +201,12 @@
   font:700 clamp(11px,.88rem,16px)/1.13 var(--mono);letter-spacing:.04em;
   color:#e4faff;background:#091724bf;border-left:2px solid #78dff7;text-shadow:none}
 #targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#readings{display:flex;align-items:stretch;gap:6px;position:absolute;top:100%;margin-top:.39rem;left:0;white-space:nowrap;letter-spacing:0}
+#readings{display:flex;align-items:stretch;gap:6px;width:max-content;white-space:nowrap;letter-spacing:0}
+#rush-score:not([hidden])+#readings{margin-top:.39rem}
+/* Hits that follow each other quickly, and how long the next one may take. */
+#series{position:relative;width:max-content;margin-top:6px;padding:.2rem .5rem .36rem .42rem;font:700 clamp(11px,.88rem,16px)/1.13 var(--mono);
+  letter-spacing:.04em;color:#ffd699;background:#091724bf;border-left:2px solid var(--amber);text-shadow:none}
+#series i{position:absolute;inset:auto 0 0;height:3px;background:var(--amber);transform-origin:left center}
 #readings #fps{margin-top:0;display:grid;place-items:center}
 #tally-btn{display:flex;align-items:center;gap:.45em;font:600 clamp(11px,.83rem,16px)/1 var(--mono);
   background:#091724bf;color:#e4ebf2;padding:.22em .55em;text-transform:uppercase;letter-spacing:.045em}
@@ -240,10 +242,10 @@
 #hud:has(#tally-btn[aria-pressed=true]) #hints{display:none}
 @media (min-width:781px) and (min-height:586px){
   #tally:not(.review){top:calc(6vh + 6.1rem);font-size:min(.88rem,1.63vh);padding:.75em 1.2em;max-height:none}
-  #tally:not(.review) #tally-board div{padding:.112em 0}
+  #tally:not(.review) #tally-board div{padding:.08em 0}
   #tally:not(.review) .tally-head{margin-bottom:.58em}
   #tally.review{max-height:92vh;font-size:min(1rem,1.76vh)}
-  #tally.review #tally-board div{padding:.25em 0}
+  #tally.review #tally-board div{padding:.2em 0}
   /* The list needs the room. The map folds up to its button. */
   #hud:has(#tally-btn[aria-pressed=true]) #mini{width:5.7rem;height:1.75rem}
   #hud:has(#tally-btn[aria-pressed=true]) #mini span{inset:0;justify-content:center}

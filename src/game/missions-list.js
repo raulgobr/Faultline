@@ -158,6 +158,8 @@ export const MISSIONS=[
     find:a=>needs(a.response,()=>({})),
     scene:()=>({x:3,y:66,z:96,look:{x:40,y:10,z:-20}}),
     goals:(_,a)=>[stars(a.response,5,20,'Stars')],
-    time:360,medals:{silver:190,gold:130},reward:2500}
+    // Five stars take at least 115 seconds from the first report, see LASTS in
+    // response.js, unless the reactor blows up.
+    time:360,medals:{silver:190,gold:165},reward:2500}
 ]
 export const missionOf=id=>MISSIONS.find(m=>m.id===id)

@@ -1,7 +1,7 @@
 import {vec,ID,UP,MAT,clamp,toVec} from './common.js'
 import {detachPanels} from './traffic.js'
 import {driverImpact} from './drivers.js'
-import {blame} from './score.js'
+import {blame,deedOf} from './score.js'
 import {CHARRED} from './finishes.js'
 
 // Whoever hit or moved a vehicle last is credited with its loss, unless that
@@ -11,7 +11,7 @@ const nobodysLoss=(arena,car)=>car.unpaid??(car!==arena.physics.driven&&arena.di
 export function writeOff(arena,car){
   if(arena.unpaid||nobodysLoss(arena,car))return
   arena.score.destroy(car)
-  arena.award(car.p,car.kind==='tanker'||car.kind==='fueller'?3000:750,'vehicle')
+  arena.award(car.p,car.kind==='tanker'||car.kind==='fueller'?3000:750,'vehicle',deedOf(arena,car))
 }
 
 // Nothing is left of its colours and lights.
@@ -27,7 +27,7 @@ export function charShell(obj){
 // The tank goes up. What the explosion breaks belongs to the same cause.
 export function explodeCar(arena,obj){
   if(obj.wrecked||!obj.body)return
-  blame(arena,nobodysLoss(arena,obj),()=>explode(arena,obj))
+  blame(arena,nobodysLoss(arena,obj),()=>explode(arena,obj),deedOf(arena,obj))
 }
 function explode(arena,obj){
   arena.activate(obj)

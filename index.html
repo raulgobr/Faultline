@@ -57,8 +57,8 @@
     <nav id="main-list" class="choices" aria-label="Game menu"></nav>
   </main>
   <footer id="footer">
-    <span class="version">Alpha <b>/</b> v0.14.0</span>
-    <span class="fresh"><b>New</b><span><kbd>M</kbd> International airport</span><span>Meridian, the new town</span><span>Mountains and cable cars</span><span>Forest fires</span><span>Animals</span><span>Reactor meltdown</span></span>
+    <span class="version">Alpha <b>/</b> v0.15.0</span>
+    <span id="last-run"></span>
     <span class="location"><span data-icon="pin"></span>Breakwater City</span>
   </footer>
 
@@ -71,6 +71,8 @@
   <section id="pause" class="menu" aria-label="Pause menu" hidden>
     <p class="eyebrow"><span class="slashes"></span><span id="pause-mode"></span></p>
     <h2>Paused</h2>
+    <p id="run-safe" hidden></p>
+    <p id="run-haul" hidden></p>
     <nav id="pause-list" class="choices" aria-label="Pause options"></nav>
   </section>
   <section id="end" class="menu" aria-label="Time attack results" hidden>
@@ -83,13 +85,16 @@
   <section id="hud" hidden aria-label="Game information">
     <canvas id="targets" aria-hidden="true"></canvas>
     <div id="hud-score">
-      <span class="score-title"><span class="slashes"></span>Damage</span>
-      <div class="points"><span id="damage">0</span><span id="combo"></span></div>
-      <span id="chain"></span>
+      <div id="rush-score" hidden>
+        <span class="score-title"><span class="slashes"></span>Damage</span>
+        <div class="points"><span id="damage">0</span><span id="combo"></span></div>
+        <span id="chain"></span>
+      </div>
       <div id="readings">
         <span id="fps" aria-label="Frames per second">– FPS</span>
         <button id="tally-btn" data-key="KeyB" title="Run stats (B)" aria-label="Toggle run stats" aria-pressed="false"><kbd data-code="KeyB">B</kbd><span id="tally-last">Stats</span></button>
       </div>
+      <div id="series" hidden><span></span><i id="series-left"></i></div>
     </div>
     <div id="frame-meter" hidden></div>
     <div id="timer" hidden><span data-icon="timer"></span><span id="remaining"></span></div>
@@ -100,8 +105,10 @@
     </div>
     <div id="response" aria-label="Wanted level">
       <div id="stars"></div>
+      <div id="haul" role="group" aria-label="Haul, points that are not safe yet" hidden>
+        <span>Haul</span><strong id="haul-worth">0</strong><b id="haul-factor"></b>
+      </div>
       <span id="dispatch"></span>
-      <span id="response-eta" hidden></span>
       <div id="cards"></div>
     </div>
     <div id="incoming" hidden></div>
@@ -173,7 +180,7 @@
       <div id="tool-caption"><span id="tool-name"></span><span id="tool-reach" hidden></span></div>
       <div id="tools" role="group" aria-label="Weapons and powers"></div>
     </div>
-    <div id="hints"></div>
+    <div id="hints" hidden><kbd></kbd> <span></span></div>
     <div id="touch"></div>
     <div id="stick" hidden><div id="stick-thumb"></div></div>
   </section>

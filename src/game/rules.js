@@ -109,6 +109,8 @@ export class Rules{
     // A mission has stars of its own, see missions-terms.js. Whoever lets go of the
     // switch is rid of the police that it brought.
     if(!this.mission){
+      // The page may be open for several turns of it, and the game stands still meanwhile.
+      if(stars!==this.held)arena.haul?.giveUp('The hunt is called off')
       if(this.held>0&&stars<0)arena.response?.fix(0)
       this.held=stars
       Object.assign(this,{stars,disasters})

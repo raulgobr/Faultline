@@ -63,11 +63,11 @@
 @media (pointer:coarse) and (max-height:620px) and (orientation:landscape){
   #player-state{top:var(--top);left:calc(var(--left) + 9.8rem)}
 }
-/* New keys on the start screen, where there is room for them and a keyboard. */
-.fresh{display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6em 1.5em;margin:0 auto;padding:.72em 1.15em;font-size:.86rem;font-weight:600;
-  letter-spacing:.03em;text-transform:none;color:#eef4f7;background:#07121dd9;border-left:3px solid var(--amber)}
-.fresh b{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
-.fresh>*{white-space:nowrap}
-.fresh kbd{margin-right:.35em}
-@media (min-width:1000px) and (min-height:571px){.fresh{display:flex}}
-@media (pointer:coarse){.fresh{display:none}}
+/* One line on the title page: how the last run went, or what to do in the first one. */
+#last-run{margin:0 auto;padding:.72em 1.15em;font-size:.95rem;font-weight:600;letter-spacing:.03em;text-transform:none;white-space:nowrap;
+  color:#eef4f7;background:#07121dd9;border-left:3px solid var(--amber)}
+@media (max-width:720px) and (orientation:portrait){
+  /* It takes a row of its own above the other two. */
+  #footer{flex-wrap:wrap;gap:1em}
+  #last-run{order:-1;width:100%;padding:.5em .8em}
+}

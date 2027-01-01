@@ -38,14 +38,37 @@ const boss={id:'boss',title:'The walker',text:'Aim for the joints of its legs',b
 const set={id:'charges',title:'Charges 4/6',text:'Y to set off · falls east',bar:.55,tone:'good'}
 const fire={id:'blaze',title:'Helix Tower burns',text:'9 floors on fire',bar:.35,tone:'warn'}
 const says=(...cards)=>cards.map(card=>({hud:()=>card,marks(){}}))
-const wanted={level:5,label:'Army deployed',hp:64,lastHurt:9.4,pending:1,advance:31}
+const wanted={level:5,label:'Army deployed',hp:64,lastHurt:9.4,haul:{hunted:true,worth:17480,factor:2}}
+const SENTENCE='Two shots at the ring. The tower falls on the next one'
+const one={level:1,label:'Patrol dispatched',haul:{hunted:true,worth:1328,factor:1}}
 const fresh=()=>({view:{fov:72,eye:vec(0,60,0),q:rot(),aspect:innerWidth/innerHeight},simTime:10,strikes:[],spread:0,throwState:null,
   meteor:null,edgeAim:false,fps:60,score,weapon:0,cooldowns:TOOLS.map(()=>0),heat:0,overheat:0,flying:true,slow:false,holding:false,
   tether:false,melee:null,targetDistance:Infinity,target:'',cleanView:false,hidden:false,arrival:0,hit:0,yaw:0,height:66,speed:0,
   time:20,locked:true,firing:false,craft:null,near:null,mask:false,tip:false})
 // One entry is a list of frames, each a change to the one before.
 const states={
-  start:[{time:1}],
+  start:[{time:1,target1:SENTENCE}],
+  calm:[{}],
+  one:[{...one,reason:'Building down'}],
+  'one-quiet':[{...one}],
+  four:[{level:4,label:'Tank division',hp:81,lastHurt:9.4,haul:{hunted:true,worth:4210,factor:1.75},reason:'Two buildings down'}],
+  six:[{level:6,label:'F-16 air strike',hp:64,lastHurt:9.4,haul:{hunted:true,worth:128450,factor:2.25},reason:'Armored carrier destroyed',
+    systems:says(flood,fire)}],
+  'four-quiet':[{level:4,label:'Tank division',hp:81,lastHurt:9.4,haul:{hunted:true,worth:4210,factor:1.75}}],
+  five:[{level:6,label:'F-16 air strike',haul:{hunted:true,worth:48250,factor:2.25}}],
+  million:[{level:6,label:'F-16 air strike',haul:{hunted:true,worth:1284500,factor:2.25}}],
+  searched:[{level:3,label:'Searching',haul:{hunted:true,worth:4210,factor:1.5},unseen:16.4}],
+  'searched-long':[{level:3,label:'Lost among the trees',haul:{hunted:true,worth:4210,factor:1.5},unseen:36.4}],
+  safe:[{level:3,haul:{hunted:true,worth:4210,factor:1.75}},{level:0,label:'',haul:{hunted:false,worth:0,factor:1,last:{kind:'safe',points:4210,at:10}},
+    banner:{text:'Haul safe',sub:'4,210 points at ×1.75',tone:'good'}}],
+  half:[{level:6,haul:{hunted:true,worth:4210,factor:1.75}},{level:0,label:'',hp:100,haul:{hunted:false,worth:0,factor:1,last:{kind:'half',points:2105,at:10}},
+    banner:{text:'You were stopped',sub:'Half the haul is lost: 2,105 points',tone:'bad'}}],
+  raised:[{level:3,haul:{hunted:true,worth:4210,factor:1.5}},{level:4,label:'Tank division',reason:'Bridge lost',haul:{hunted:true,worth:4210,factor:1.75},hold:true}],
+  chain:[{level:2,label:'Police backup',haul:{hunted:true,worth:3984,factor:1.25},note:true,series:4}],
+  'chain-target':[{level:1,label:'Patrol dispatched',haul:{hunted:true,worth:384,factor:1},target1:SENTENCE,banner:{text:'Haul safe',sub:'4,210 points at ×1.75',tone:'good'}}],
+  'tank-half':[{craft:tank(),flying:false,level:6,haul:{hunted:true,worth:4210,factor:1.75}},{time:60,level:0,label:'',haul:{hunted:false,worth:0,factor:1,last:{kind:'half',points:2105,at:10}},
+    banner:{text:'You were stopped',sub:'Half the haul is lost: 2,105 points',tone:'bad'}}],
+  learn:[{level:1,label:'Patrol dispatched',haul:{hunted:true,worth:328,factor:1},toast:'Get out of sight until the stars are gone, and the haul is yours'}],
   plain:[{}],
   near:[{near:tank(),target:'vehicle',flying:false,height:2}],
   board:[{near:tank(),flying:false},{craft:tank({reload:1}),near:null}],
@@ -67,8 +90,8 @@ const states={
   cards:[{...wanted,level:7,systems:says(set,fire,boss,mission,flood),rules:'No police · Moon gravity',place:'Lantern Quarter',
     banner:{text:'Mission complete',sub:'Good neighbor  ·  Gold medal  ·  +12,000 points',tone:'good'},note:true,toast:'Petrol station destroyed'}],
   // The longest words of the search and of the news about what the army lacks.
-  lost:[{...wanted,label:'Lost you among the trees',pending:0,banner:{text:'Fort Calder weakened',sub:'Fewer trucks, helicopters and jets for 5 minutes',tone:'good'}}],
-  rush:[{...wanted,rush:true,systems:says(boss),banner:{text:'The seventh star',sub:'They have built something for people like you',tone:'bad'}}],
+  lost:[{...wanted,label:'Lost among the trees',pending:0,banner:{text:'Fort Calder weakened',sub:'Fewer trucks, helicopters and jets for 5 minutes',tone:'good'}}],
+  rush:[{...wanted,haul:null,rush:true,systems:says(boss),banner:{text:'The seventh star',sub:'They have built something for people like you',tone:'bad'}}],
   marks:[{...wanted,near:tank(),flying:false,systems:says(mission,set)}],
   heli:[{craft:heli(),flying:false},{time:60,...wanted,systems:says(mission)}],
   'heli-in':[{craft:heli({speed:0,height:0}),flying:false}],
@@ -102,12 +125,12 @@ function hud(name){
   score.chainTime=score.chain=0
   score.mode=(states[name]??[]).some(change=>change.rush)?'rush':'free'
   score.total=name==='start'?0:48250
-  score.multiplier=name==='busy'?6:1
+  score.multiplier=(states[name]??[]).find(c=>c.series)?.series??(name==='busy'?6:1)
   score.comboTime=2
   board.bind(score)
   ui.show('playing',score)
   board.show('playing')
-  const state=fresh(),response={level:0,label:'',hp:100,lastHurt:-99,pending:0,advance:0,hit:0,contact:null,incoming:Infinity,arena:{time:10,systems:null}}
+  const state=fresh(),response={level:0,label:'',hp:100,lastHurt:-99,hit:0,contact:null,incoming:Infinity,unseen:Infinity,reason:'',reasonAt:9,arena:{time:10,systems:null,haul:{hunted:false,worth:0,factor:1,last:null},firstTarget:{active:false,line:''}}}
   if(board.expanded)board.toggle()
   // A clean picture takes the news of the state before away.
   ui.update({...state,response,cleanView:true})
@@ -117,15 +140,20 @@ function hud(name){
     Object.assign(score.fatalities,{civilian:31,trooper:12})
     board.toggle()
   }
-  for(const {note,toast,banner,place,systems,...change} of states[name]??[{}]){
+  for(const {note,toast,banner,place,systems,haul,target1,hold,series,...change} of states[name]??[{}]){
     for(const key of Object.keys(response))if(key in change)response[key]=change[key]
     response.arena.systems=systems??null
+    if(haul)Object.assign(response.arena.haul,haul)
+    Object.assign(response.arena.firstTarget,{active:!!target1,line:target1??''})
     if(banner)ui.banner(banner)
     Object.assign(state,change,{response})
     delete state.label
     if(note){score.chain={buildings:3,floors:41};score.chainTime=4}
     ui.update(state)
-    if(toast)ui.notify(toast,Infinity)
+    // Long enough for the number to arrive, unless the moment itself is the picture.
+    for(let i=0;i<(hold?0:40);i++){state.time+=.05;ui.update(state)}
+    if(banner&&!hold)state.time-=2
+    if(toast){ui.notify(toast,Infinity);ui.update(state)}
     if(place){
       document.getElementById('place').hidden=false
       document.getElementById('place').lastElementChild.textContent=place
@@ -194,8 +222,12 @@ function trouble(on){
 }
 async function menu(name){
   closeMap()
-  ui.show(name==='pause'||name==='end'?name:'menu',score)
-  board.show(name==='pause'?'pause':'menu')
+  const screen=name.startsWith('pause')?'pause':name==='end'?'end':'menu'
+  score.mode=name==='pause-rush'||name==='end'?'rush':'free'
+  score.total=48250
+  const haul={safe:name==='pause-new'?0:12400,hunted:name==='pause-hunted'||name==='pause-new',worth:4210,factor:1.75,last:null}
+  ui.show(screen,score,{haul,last:name==='menu-last'?{points:12400,stars:4,buildings:9}:undefined})
+  board.show(screen)
   ui.progress(1)
   if(name==='controls'||name==='settings')document.querySelector('[data-command="'+name+'"]').click()
 }
@@ -338,10 +370,10 @@ window.lab={
   cost,
   mapCost,
   opened,
-  names:[...Object.keys(states),'stats','radar','radar-far','map','map-broken','map-down','map-trouble','map-central','map-north','map-bridge','menu','controls','settings','pause','end',
+  names:[...Object.keys(states),'stats','radar','radar-far','map','map-broken','map-down','map-trouble','map-central','map-north','map-bridge','menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-rush','end',
     'console','console-missions','console-upgrades','console-sandbox','console-missions-title'],
   async show(name){
-    const kind=name.startsWith('map')?'map':['menu','controls','settings','pause','end'].includes(name)?'menu':'hud'
+    const kind=name.startsWith('map')?'map':['menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-rush','end'].includes(name)?'menu':'hud'
     if(name.startsWith('console'))await pagesOf(name)
     else if(kind==='map')await map(name)
     else if(kind==='menu')await menu(name)

@@ -1,4 +1,4 @@
-# Faultline · Alpha v0.14.0
+# Faultline · Alpha v0.15.0
 
 **[Download Faultline.html · 83.9 MB](https://github.com/raulgobr/Faultline/releases/download/v0.14.0/Faultline.html)** · [30-second trailer of 0.12.0](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4) · [Controls](#controls) · [Weapons](#weapons-and-powers) · [Troubleshooting](#graphics-saves-and-recovery) · [Build from source](#development)
 
@@ -8,7 +8,7 @@ Faultline is a first-person destruction sandbox set in Breakwater City. Fly betw
 
 1. **Download [Faultline.html](https://github.com/raulgobr/Faultline/releases/download/v0.14.0/Faultline.html)** or choose it under **Assets** on the [release page](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0). This one file contains the entire game and works offline.
 2. **Open the downloaded file** in a recent desktop version of Chrome or Firefox. Double-click it in Downloads or drag it into a browser window. A keyboard, mouse and hardware acceleration give the best experience.
-3. **Choose Play sandbox** for a city with no time limit. You start hovering above the plaza with **1 · Impulse** equipped. Aim one floor lower on the tower ahead, hold the left mouse button for two shots, then release. Turn slightly left and press **T** to watch the collapse in slow motion. Press **T** again to return to full speed.
+3. **Choose Play sandbox** for a city with no time limit. You start hovering above the plaza with **1 · Impulse** equipped. Aim at the orange ring low on the tower to your right and **left-click** twice. The tower falls across the street onto the next one. Press **T** to watch in slow motion, and **T** again to return to full speed.
 
 [![An Impulse blast tears through a glass tower in Breakwater City. Download the 30-second gameplay trailer.](reports/preview-0.12.0.jpg)](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Trailer.mp4)
 
@@ -17,18 +17,34 @@ Faultline is a first-person destruction sandbox set in Breakwater City. Fly betw
 | Try this | How |
 | --- | --- |
 | Fly over the city | Move with **WASD**, aim with the **mouse**, hold **Shift** to boost, **Space** to rise and **C** to descend. Press **L** if you lose mouse control. |
+| Get away with it | Once the first star appears, what you earn goes into the **haul** under the stars. It is yours when the last star is gone. So get out of sight, behind buildings or in the dust. Or press **V**, fly away unseen and press **V** again: the stars only fade once you are back. |
 | Make a crater | Press **4**, aim at the street and **left-click**. Use **1–0** or the mouse wheel to change tools. |
 | Fly a helicopter | Press **M**. Open **Vehicles & landmarks** and choose **Helicopter · Fort Calder** under **Vehicles to drive**. Select **Street → Reappear**, press **Z** to board and hold **Space** while the rotor spins up. |
 | Ride up the mountain | Press **M**, choose **Highmoor** and double-click the street in front of the cable car. Walk into a cabin and it takes you to the summit. Run over the end of the glider ramp there to sail back down. |
 | Drive a tank | Follow the same map steps with **Battle tank · Fort Calder**. Press **Z** to board, **WASD** to drive and **left-click** to fire. **Z** gets you out. |
-| Change the rules | Press **U** to trigger a tornado, flood or earthquake. For uninterrupted demolition, set **Police stars → None**. Choose **Back to normal** to restore the default rules. |
+| Change the rules | Press **U** to trigger a tornado, flood or earthquake. For uninterrupted demolition, set **Police stars → None** before the first star appears. Later it costs half of your haul. Choose **Back to normal** to restore the default rules. |
 | Reset or pause | **R** returns you to the plaza with all the damage intact. **Esc** opens the pause menu. Choose **Controls** for help or **Restart** for a fresh city. |
 
 For a challenge, choose **Missions** or try to beat your best score in a two-minute **Time attack**. **Settings → Pursuit → Difficulty** offers Easy, Medium and Hard. Easy is the default.
 
 [More things to try](#first-flight) · [Vehicles](#vehicle-controls) · [Aircraft](#aircraft-controls) · [Districts and bridges](#districts-bridges-and-terrain) · [Pursuit and scoring](#pursuit-and-scoring)
 
-## What is new in 0.14.0
+## What is new in 0.15.0
+
+Something to lose. While you have stars, the points that you earn go into your **haul**. It is yours only when the last star is gone. The city, the tools and the keys are those of 0.14.0.
+
+| What | How it works |
+| --- | --- |
+| The first target | One tower is marked with a ring when a run begins, and one sentence says what to do. Two shots at the ring bring it down. |
+| The haul | It stands under the stars. Each further star raises its factor by 0.25, from ×1 at one star to ×2.5 at seven, for everything in it. Get out of sight until the last star is gone, and it is safe. If your armor breaks, half of it is lost. What was safe before stays safe. |
+| Stars with a reason | Each star says why it came, and the next one takes at least 20 to 40 seconds. While they search for you, the same place tells how long you still have to stay out of sight. |
+| Pay for a plan | A building brought down with demolition charges pays three times as much as in 0.14.0, and twice that if no other building loses a floor. In a chain the second building pays double and every further one triple. Meteor and gravity well pay about half of what they did. |
+| Less on the screen | The countdown to the next star and the row of keys are gone, and only **Time attack** still shows the damage number. The pause page shows what is safe in this run and what is not, and the title page how the last run went. |
+
+<details>
+<summary>Earlier releases</summary>
+
+## What was new in 0.14.0
 
 The world is almost four times as large. The city has an international airport in the south and a new town in the east, and behind Fernhill the roads climb through farmland and forest into the mountains. Press **M** to go anywhere. The controls are those of 0.13.0.
 
@@ -46,9 +62,6 @@ The world is almost four times as large. The city has an international airport i
 | Hiding | Everywhere | In the dark, in smoke and mist and under trees police and army see you from less far. Shots and lamps give you away. |
 | Animals | Woods, pastures, streets and the bay | Deer, boars, foxes, hares, wolves and bears. Cows, sheep, goats, horses, hens, dogs and cats. Birds, ducks and dolphins. They run from noise, fire and you. |
 | Map and radar | **M** | The whole world with hills, contour lines, woods, roads and footpaths. Airliners, forest fires, burnt land and the danger circle of the reactor are on it while they last. |
-
-<details>
-<summary>Earlier releases</summary>
 
 ## What was new in 0.13.0
 
@@ -143,11 +156,11 @@ To try it, choose **Play sandbox**, press **U**, set **Traffic** to **Normal** a
 
 </details>
 
-**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.14.0** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) has the 0.13.0 game, and the [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
+**Upgrading?** Finish your current run before reloading. The city resets on reload. Reopen `Faultline.html` and check for **v0.15.0** on the menu. The [previous release](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) has the 0.14.0 game, and the [0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) an [archive of earlier builds](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-archive.zip).
 
 ## First flight
 
-1. **Try a chain collapse.** From the opening view, aim about one floor lower on the tower ahead. Hold the left mouse button until the second Impulse bolt fires, then release. Turn slightly left and press **T** to watch the upper floors hit the next building in slow motion. Press **T** again to restore normal speed and **B** to see the damage.
+1. **Try a chain collapse.** Shoot twice at the orange ring on the tower to your right. The tower falls across the street and takes the next one with it. Press **T** while it falls to watch in slow motion, **T** again to restore normal speed and **B** to see the damage. Then the first patrol comes. From now on your points go into the [haul](#pursuit-and-scoring). Get out of sight to keep it, or stay and earn more.
 2. **Follow the traffic.** Press **M** and select **Northbank** in the bridge row. Choose **Air**, then **Reappear**. Fly along the deck toward the waterfront. Try **2** on a cable anchorage or **1** on the road between the towers. Watch the deck flex, cars brake and unsupported sections drop into the harbor.
 3. **Explore on foot.** On the map, use **Vehicles & landmarks** to select **Linden Gardens** or **Ferry Courts**. Choose **Street** and reappear. Equip the chainsaw with **7**, approach a tree until the reticle brackets close and hold the attack button against the trunk.
 4. **Compare two meteor strikes.** Press **Space** to rise, then **4**. Aim at the metal crown of a building and follow the lead meteor's marker. After cooldown, aim at a clear stretch of road. The roof sheds damaged parts while the street develops a crater you can enter. Hold **Space** to fly out.
@@ -331,9 +344,23 @@ Rooftop masts, collars and machinery can intercept a meteor high above the occup
 
 ## Pursuit and scoring
 
-The score multiplier increases every three full scoring steps, up to **8×**. Small chips and minor prop hits contribute a quarter step each. Score again within **3.5 seconds** to keep the combo. The combo clock and Time attack timer use real time, including slow motion and map use. Pausing stops them.
+**Your haul.** Without stars every point is safe at once. From the first star on, what you earn goes into the haul, which stands under the stars with its factor: ×1.00 at one star and 0.25 more for each further one. The highest star of the hunt counts for everything in the haul, also while the stars fade. The haul is safe when the last star is gone. Half of it is lost when your armor breaks. The same happens when you restart, leave, start a mission or change **Police stars** on the sandbox page while you are hunted. Only safe points can buy upgrades. Stars that you set on the sandbox page never fade, and some missions set stars too. With such stars there is no haul, and every point is safe at once. Rewards of missions are always safe.
 
-A **chain collapse** follows the physical cause of the damage. A slab or a smaller piece of masonry can break a neighboring building after the combo expires. The HUD shows the connected buildings and lost floors. **B** shows your largest chain alongside the run totals.
+**What pays.** Damage is worth points, and a plan makes more of them:
+
+| What you do | What it pays |
+| --- | --- |
+| Bring a building down with demolition charges | More than three times as much for the same damage. Twice that if it is down to a low stump and only buildings with your charges in them have lost a floor. |
+| Let a building fall on others | The second one double, the third and every further one three times as much. |
+| Meteor strike, gravity well | Half for the same damage. They need no plan. |
+| Keep hitting, each time within 3.5 seconds (**Series** on the screen) | ×1.5 from the second hit, ×2 from the fourth, ×2.5 from the sixth, ×3 from the eighth. A small thing like a street lamp is a quarter of a hit. A building counts once, and a whole collapse is one hit. |
+| Bring a building down with the arc cutter or the machine gun | At least ×3.3 or ×3.6, even without a series, because it takes so long. |
+
+The same tower of 14 floors brings about 1,350 points with Impulse, 1,900 with the arc cutter, 1,600 with the machine gun, 1,900 with meteors and 1,650 with the gravity well. With charges it brings 2,450 if no other building loses a floor, and 1,225 if one does. The prices above and the series are already in these numbers: many hits make a long series, charges make none.
+
+**Time attack** has none of this, no haul and no marked tower. There every third hit in a row raises the multiplier by one, up to **×8**.
+
+A **chain collapse** follows the physical cause of the damage. A slab or a smaller piece of masonry can break a neighboring building even after the series has ended. The screen shows how many buildings the chain has and what the last one pays, for example **Chain of 3 buildings · triple pay**. **B** shows your largest chain alongside the run totals.
 
 Under **Settings → Pursuit → Difficulty**, choose the maximum number of active pursuers at six stars. This includes reinforcements already on the way, including those on landing craft. Parked vehicles waiting for you at the base are separate.
 
@@ -345,23 +372,23 @@ Under **Settings → Pursuit → Difficulty**, choose the maximum number of acti
 
 Switching difficulty while paused applies when you resume. Surplus active units withdraw. Crews already on a landing craft can finish unloading. Each level keeps the same star requirements, armor and reduced accuracy of distant ground fire. The first call still sends a single patrol. At seven stars, fewer new reinforcements are needed alongside Goliath.
 
-The first patrol takes 15 seconds of simulation time after a report. Separate collapses, lost floors, closed bridges, destroyed vehicles and casualties determine the response. Losing seven floors each from three buildings draws a stronger response than losing 21 floors from one. Firing into empty space alone can earn only one star. A countdown under the stars shows the next dispatch and pending levels.
+The first patrol is sent 15 seconds of game time after the first report, or after as little as 5 if you tear down a lot at once. Separate collapses, lost floors, closed bridges, destroyed vehicles and casualties determine the response. Losing seven floors each from three buildings draws a stronger response than losing 21 floors from one. Firing into empty space alone can earn only one star. Under the stars you read why the latest one came.
 
-| Stars | Delay from previous level | Response |
-| --- | --- | --- |
-| 1 | 15 seconds from first report | Patrol |
-| 2 | 12–30 seconds | Police backup |
-| 3 | 16.8–42 seconds | Helicopter and armored support |
-| 4 | 18–45 seconds | Tanks |
-| 5 | 20.4–51 seconds | Army trucks with soldiers, and more air support |
-| 6 | 24–60 seconds | F-16s with guided missiles, up to the selected limit |
-| 7 | After a lot more damage | One huge walking machine |
+| Stars | After the star before | Factor of the haul | Response |
+| --- | --- | ---: | --- |
+| 1 | 5–15 seconds from the first report | ×1.00 | Patrol |
+| 2 | 20–30 seconds | ×1.25 | Police backup |
+| 3 | 25–42 seconds | ×1.50 | Helicopter and armored support |
+| 4 | 30–45 seconds | ×1.75 | Tanks |
+| 5 | 35–51 seconds | ×2.00 | Army trucks with soldiers, and more air support |
+| 6 | 40–60 seconds | ×2.25 | F-16s with guided missiles, up to the selected limit |
+| 7 | After a lot more damage | ×2.50 | One huge walking machine |
 
-**Tear down a lot of the city and the stars come much faster.** From the third fallen building on every wait gets shorter. From the sixth on, the first patrol leaves after 5 seconds and each further star follows after about 4.
+**Tear down a lot of the city and the stars come faster.** From the third fallen building on every wait gets shorter, down to the first number in the table. So somebody who tears down everything in sight has six stars after not quite three minutes.
 
-These intervals apply once enough damage has been reported. Patrol officers engage at short range and low altitude. Helicopters and military units can engage higher and farther away. Turrets must turn toward you before firing. A damaged helicopter can trail smoke, shed its rotor and fall. Fire engines respond to fires independently. Your armor recovers after a break in incoming hits. When it runs out, the game redeploys you.
+These intervals apply once enough damage has been reported. Patrol officers engage at short range and low altitude. Helicopters and military units can engage higher and farther away. Turrets must turn toward you before firing. A damaged helicopter can trail smoke, shed its rotor and fall. Fire engines respond to fires independently. Your armor recovers after a break in incoming hits. When it runs out, you are stopped: half of the haul is lost, the stars are gone, and you start again above the plaza.
 
-**The F-16s** come in from more than a kilometre away, fire up to two missiles each on the way, pass low overhead and turn around for the next run. A missile follows you while it sees you. The HUD shows **Missile incoming**, a marker shows where it is, and beeps get faster as it comes closer. Break its view with a building, vanish with **V**, or shoot it down. Press **X** when the warning sounds and hold it to follow the missile. If several are in clear sight, the one expected to reach you soonest comes first. A direct hit costs about 8% armor. What it hits instead of you takes real damage, and that damage gives you no points and no stars. A jet that is shot down trails smoke and crashes into whatever is below. It is worth 1,500 points.
+**The F-16s** come in from more than a kilometre away, fire up to two missiles each on the way, pass low overhead and turn around for the next run. A missile follows you while it sees you. The HUD shows **Missile incoming**, a marker shows where it is, and beeps get faster as it comes closer. Break its view with a building, vanish with **V**, or shoot it down. Press **X** when the warning sounds and hold it to follow the missile. If several are in clear sight, the one expected to reach you soonest comes first. A direct hit costs about 8% armor. What it hits instead of you takes real damage, and that damage gives you no points and no stars. A jet that is shot down trails smoke and crashes into whatever is below. It brings about 84 points at six stars, and more in a series of hits.
 
 **What you destroy is missing later.**
 
@@ -375,7 +402,7 @@ These intervals apply once enough damage has been reported. Patrol officers enga
 
 **Smoke empties the streets.** People on the pavement who can see a fire, an explosion or the dust of a collapse are frightened, up to about 180 m away. Buildings hide it from them. They run until it is out of sight and calm down after that. Police cars and fire engines still get through: drivers and pedestrians make way for a siren.
 
-**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet and out of sight eventually lowers the wanted level. In the dark, in mist, in smoke and under trees they see you from less far. A fire close by and the lamps of your own vehicle give you away.
+**V** and **M** preserve your stars while you disappear. Vanishing releases held objects and grapples. Pursuers search around your last known location, then widen their search after you return. They can spot you again or trace your gunfire. A melee hit on a person or response unit also gives away your position. Staying quiet and out of sight lowers the wanted level. The first star goes about 20 seconds after they have lost sight of you, or 38 seconds after you reappear from **V** or **M**. Each further star goes 9 seconds later. While you are invisible, the stars stand still. The line under the stars counts down to the moment when the haul is safe. In the dark, in mist, in smoke and under trees they see you from less far. A fire close by and the lamps of your own vehicle give you away.
 
 Red and orange rings mark enemies. Gold marks the current focus. **X** locks the most dangerous enemy in clear sight, also one behind you.
 
@@ -384,7 +411,7 @@ Red and orange rings mark enemies. Gold marks the current focus. **X** locks the
 - **Release X** to aim freely. Every new press checks all directions for the most dangerous threat, even immediately after the previous press.
 - X skips withdrawing units and missiles that have passed you. Empty vehicles and falling aircraft are a last resort. Walls, other people and rubble can block a lock. If a parked car hides somebody up to the chest, X aims at what shows above it.
 
-**Run stats** also appear on pause and at the end of Time attack. Each vehicle counts once, including secondary wrecks. A building counts at its first collapse and later failures add only newly lost floors. A bridge counts once when no driving route remains across it. Evacuations and fatalities are tracked separately. Fatalities give no damage points.
+**Run stats** also appear on pause and at the end of Time attack. Each vehicle counts once, including secondary wrecks. A building counts at its first collapse and later failures add only newly lost floors. A bridge counts once when no driving route remains across it. Evacuations and fatalities are tracked separately. Fatalities give no points.
 
 **The lower part of B shows current conditions.** Injured counts people still recovering from a nonfatal strike, including those walking again. Trapped counts drivers waiting for a safe way out of a damaged vehicle. Displaced counts residents with missing floor support whose fate remains unknown. These counts give no points and stay out of lifetime totals. A driver or resident counts as evacuated once on reaching a safe sidewalk. Someone evacuated earlier can die later in the same run.
 
@@ -438,7 +465,7 @@ For a broader check, run each command separately. The simulation scripts run wit
 
 | Command | What it checks |
 | --- | --- |
-| `npm test` | Runs test files one at a time with a 512 MiB JavaScript old-space limit per process. |
+| `npm test` | Runs test files one at a time with a limit of 1.5 GB of JavaScript memory per process. |
 | `npm run replay` | Replays two Impulse shots over 890 steps and checks fragment motion and neighboring impacts against `scripts/replay-baseline.json`. `npm run replay -- --record` stores a new baseline. |
 | `npm run check:collapse` | Tries several aim directions and burst lengths in fresh cities without responders, crowds or effects. |
 | `npm run check:walkers` | Follows the street population in both districts for a minute. Checks walking distance and survival, vehicle motion and traffic on each bridge. |
@@ -446,7 +473,7 @@ For a broader check, run each command separately. The simulation scripts run wit
 | `node --max-old-space-size=512 --expose-gc tools/sim/restart.mjs` | Loads Dynamo Flats, draws one frame and closes the city while keeping the renderer alive. Reports heap use and any tracked objects still held after four collections. Pass a checkout directory to compare an older build in a separate process. |
 | `npm run audit` | Validates the findings and rebuilds `reports/Faultline-audit.html` from the saved frames, templates and measurements in `audit/`. Rebuilding does not remeasure anything. |
 
-See the [0.14.0 test results](SESSION_NOTES.md#results-of-0140) and their [recorded measurements](reports/Faultline-0.14.0.json) for the frame rates and gameplay checks, and the [0.13.0 results](SESSION_NOTES.md#results-of-0130) with their [recorded measurements](reports/Faultline-0.13.0.json) to compare. The [0.7.5 realism results](reports/Faultline-Realism-Results.md) describe the earlier [audit evidence](audit/realism-075/README.md). For the interactive report or to run `npm run audit` in a fresh clone, extract [Faultline-reports.zip](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-reports.zip) into the project folder first. It contains the saved images and video used by the audit.
+See the [0.15.0 test results](SESSION_NOTES.md#results-of-0150) and their [recorded measurements](reports/Faultline-0.15.0.json) for stars, points, frame rates and gameplay checks. See the [0.14.0 results](SESSION_NOTES.md#results-of-0140) with their [recorded measurements](reports/Faultline-0.14.0.json) and the [0.13.0 results](SESSION_NOTES.md#results-of-0130) with their [recorded measurements](reports/Faultline-0.13.0.json) to compare. The [0.7.5 realism results](reports/Faultline-Realism-Results.md) describe the earlier [audit evidence](audit/realism-075/README.md). For the interactive report or to run `npm run audit` in a fresh clone, extract [Faultline-reports.zip](https://github.com/raulgobr/Faultline/releases/download/v0.11.1/Faultline-reports.zip) into the project folder first. It contains the saved images and video used by the audit.
 
 ### Folders
 
@@ -494,7 +521,7 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
 - `src/graphics.js` owns the canvas and the WebGL context, loads the pictures, and switches to the CPU renderer when WebGL is missing or lost.
 - `src/faults.js` skips a frame that throws an error, and ends the run only when errors keep coming.
 - `src/capture.js` saves screenshots as PNG files, with or without the HUD.
-- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` and `src/hud-air.js` have the prompts and the panel for vehicles, `src/hud-cards.js` the cards on the right, `src/hud-news.js` the news and the names of the districts, `src/hud-marks.js` the marks on places, `src/hud-keys.js` the names of the keys, `src/hud-room.js` knows where the words of the HUD are, `src/console.js` is the frame of the pages Missions, Upgrades and Sandbox, `src/help.js` has the page with all controls, `src/guide.js` decides when a hint is due.
+- `src/ui.js`, `src/map.js`, `src/stats.js`, the style sheets and `index.html` hold the menus, HUD, map, settings and reports. `src/hud-craft.js` and `src/hud-air.js` have the prompts and the panel for vehicles, `src/hud-haul.js` the haul, the line under the stars and the points on the pause and title page, `src/hud-cards.js` the cards on the right, `src/hud-news.js` the news and the names of the districts, `src/hud-marks.js` the marks on places, `src/hud-keys.js` the names of the keys, `src/hud-room.js` knows where the words of the HUD are, `src/console.js` is the frame of the pages Missions, Upgrades and Sandbox, `src/help.js` has the page with all controls, `src/guide.js` decides when a hint is due.
 - The map has files of its own. `src/map.js` shows the opened map and the radar. `src/map-sheets.js` keeps what stands still as pictures and repaints only the pieces that have changed. `src/map-paint.js`, `src/map-relief.js`, `src/map-country.js`, `src/map-lines.js` and `src/map-airfield.js` paint those pictures. `src/map-layers.js` and `src/map-live.js` draw what moves, `src/map-marks.js` the symbols, `src/map-names.js` the names and `src/map-legend.js` the legend. `src/map-places.js` lists where one can travel to.
 - `src/assets/people.bin` and `people.json` hold the models of the people, `src/assets/models/*.bin` the detailed models of everything else.
 - `src/render/` is the deferred renderer. Its passes, module shape and shader rules are in [src/render/README.md](src/render/README.md). `src/render/materials/` has one file per family of surfaces.
@@ -516,7 +543,8 @@ Each tool lives in `tools/`. Browser tools start a headless browser on the graph
   - Vehicles: `automotive*.js`, `traffic*.js`, `quay-traffic.js`, `junctions.js`, `obstacles.js`, `driving.js`, `guided-cars.js`, `car-*.js` (doors, panels, explosions), `driver-alarm.js`, `player-traffic.js`, `newcomers.js` (cars that replace lost ones), `siren-lane.js`, `shove.js`, `street-graph.js`, `route-legs.js`, `transit.js`, `wheel-hull.js`, `movers.js`, `fleet*.js`, `automotive-country.js` (lorries, buses, tractors and campers), `district-traffic.js` (which cars belong to which district), `farm-machines.js`, `helicopter-*.js`, `rail-shapes.js` (the baked pieces of the railway), `truck-*.js` (what the tanker and the trucks share), `cabin-*.js` (the inside of cars and who drives them).
   - People: `crowd*.js` (simulation, routing, mood, reactions, crews, bodies, outfits; `crowd-exodus.js` knows the way out of a place in danger), `smoke-sight.js` (who sees which smoke), `wardrobe.js`, `walker.js`, `person-contact.js`, `street-population.js`, `occupants.js`, `drivers.js`, `evacuation.js`, `ragdoll.js`, `fall*.js`, `struggle.js`, `wounded.js`, `blood.js` (how people fall).
   - Weapons: `device.js`, `autocannon.js`, `melee*.js`, `grapple.js`, `gun.js`, `targets.js` (rings and the lock of X), `threat.js` (who is how dangerous), `sighting.js`, `head-mesh.js`, `body-mesh.js`, `weapon-mesh.js`, `shotgun*.js`, `wall-bite.js`, `mask.js`.
-  - Pursuit: `difficulty.js` (dispatch intervals and unit limits), `response.js` (stars and units), `response-fire.js`, `response-losses.js`, `response-withdraw.js`, `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `score.js`, `stations.js` (police, fire and rescue stations of the new districts), `fort-strength.js`, `fuel.js`, `command.js` (what the army lacks once its places are destroyed), `visibility.js` (how well the player can be seen).
+  - Pursuit: `difficulty.js` (dispatch intervals and unit limits), `response.js` (stars and units), `star-reasons.js` (why a star came), `response-fire.js`, `response-losses.js`, `response-withdraw.js`, `arrivals.js` (the way into the city), `landing-*.js` and `slipway.js` (boats that bring vehicles), `army-*.js`, `soldier*.js`, `ambulance.js`, `medic*.js`, `sortie.js` (how the F-16s fly), `missiles.js`, `fighter-*.js` (their models), `unit-wrecks.js`, `dispatch.js`, `corridor.js`, `spawn-sight.js`, `crew-duty.js`, `hazards.js`, `fire-access.js`, `fire-avoidance.js`, `outcomes.js`, `stations.js` (police, fire and rescue stations of the new districts), `fort-strength.js`, `fuel.js`, `command.js` (what the army lacks once its places are destroyed), `visibility.js` (how well the player can be seen).
+  - Points: `score.js` (damage, series and chains), `pay.js` (all prices), `haul.js` (what is safe and what can be lost), `charges-clean.js` (whether a demolition hurt another building), `first-target.js` (the marked tower), `upgrades.js` and `career.js` (what was bought and what is saved).
   - Effects and sound: `effects*.js`, `audio*.js`, `dust-feed.js`, `labels.js`.
   - Drawing support: `render-scene.js`, `batches.js` and `resident-batch.js` prepare the lists of objects the renderer draws. `static-sectors.js` holds what never moves in pieces that are only drawn when they are in view, `afar.js` leaves only the large parts of what is far away, `ground-cells.js` only the road markings around the player, and `land-casters.js` packs the shadows of the whole land. `pile-queue.js` spreads the models of growing rubble piles over several pictures. `occlusion.js` and `shadow-projection.js` leave out what cannot be seen. `motion.js` and `tracks.js` tell the temporal filter where moving bodies were a picture ago. `ground-light.js` and `history-map.js` mark the ground. `software*.js` are the CPU fallback: `software.js` rasterizes, `software-solids.js`, `software-city.js` and `software-sprites.js` draw shapes, towers and effects, `software-materials.js` bakes the textures.
   - Close views: `close-ups.js` (which shapes have a detailed twin), `finishes.js` (the numbers of the surfaces a baked model can name), `model-file.js` (the file format), `close-bays.js` and `close-facades.js` (detailed windows and walls on the towers near the player), `close-towers.js` and `masonry-bays.js` (which models the glass and the brick towers use), `front-fittings.js` (fire escapes, balconies, air conditioners), `portal.js` (street doors), `shop-bays.js` (shops with goods and a room behind), `room-close.js` (furniture near the player), `greens.js` and `meadow.js` (grass, hedges and flower beds).

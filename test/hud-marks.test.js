@@ -72,6 +72,20 @@ test('a mark moves above the crosshair instead of covering it',()=>{
   }
 })
 
+test('a ring stays on its spot, also under the crosshair, and its words stand above it',()=>{
+  const {draw,plates,rings}=stage(),[still]=collectMarks(systems([vec(1,2,3),'Plain']))
+  assert.equal(still.ring,false)
+  // Half a metre at 50 m is about six pixels, far inside of what other marks keep free.
+  for(const [x,y] of [[0,10],[.5,9.5],[-.5,10.5],[6,4]]){
+    draw(collectMarks(systems([vec(x,y,-50),'Shoot here','warn',true])))
+    const f=H/2/Math.tan(36*Math.PI/180),[ring]=rings
+    assert.ok(Math.abs(ring.x-W/2-x*f/50)<.01&&Math.abs(ring.y-H/2+(y-10)*f/50)<.01,[x,y].join())
+    if(plates.length)assert.ok(plates[0].bottom<=ring.y-ring.r)
+  }
+  draw(collectMarks(systems([vec(0,10,-50),'Shoot here','warn',true])))
+  assert.equal(plates.length,1,'the words are there when the aim is right')
+})
+
 test('the number of a charge stands on its spot only, and ten marks are enough',()=>{
   const {draw,rings}=stage()
   assert.deepEqual(draw(collectMarks(systems([vec(3,10,-20),'1'],[vec(4,10,20),'2']))),['1'])

@@ -157,7 +157,7 @@ test('all settings keep severity timing, distant misses and player armor',()=>{
     r.report(125)
     assert.equal(r.advance,15)
     r.report(1700)
-    for(const [i,time] of [5,9,13,17,21,25].entries()){
+    for(const [i,time] of [5,25,50,80,115,155].entries()){
       assert.equal(r.advance,time)
       r.arena.time=time
       r.updateLevel()

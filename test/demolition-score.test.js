@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
 import {Physics,stepSize} from '../src/game/physics.js'
 import {Score} from '../src/game/score.js'
+import {SERIES} from '../src/game/pay.js'
 import {breakTile,chipSection,shear,weakestJoint} from '../src/game/structure.js'
 import {makeTower} from '../src/game/district.js'
 import {FORWARD,seeded,vec} from '../src/game/common.js'
@@ -101,7 +102,7 @@ test('G027 repeated surface hits build a smaller combo than equal-time structura
   assert.ok(chips.multiplier<frames.multiplier&&chips.total<frames.total)
   assert.equal(frames.counts.tower+chips.counts.tower,0)
   for(let i=0;i<90;i++)frames.add(125,'structure')
-  assert.equal(frames.multiplier,8)
+  assert.equal(frames.multiplier,SERIES.most)
   frames.tick(3.5)
   assert.ok(frames.progress===0&&frames.multiplier===1)
 })

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Arena} from '../src/game/arena.js'
 import {Craters} from '../src/game/craters.js'
 import {Score} from '../src/game/score.js'
+import {BASE} from '../src/game/pay.js'
 import {Physics,halfExtent,stepSize as dt} from '../src/game/physics.js'
 import {TrafficGrid,traffic} from '../src/game/traffic.js'
 import {district} from '../src/game/district.js'
@@ -143,7 +144,7 @@ test('without its bearings the wheel drops, rolls up the avenue, falls over and 
   assert.ok(wheel.roll.speed>4&&wheel.roll.speed<12)
   assert.ok(wheel.tubs.some(o=>!o.on),'no gondola was torn off')
   const paid=a.score.total-before
-  assert.ok(paid>=PRICE&&paid<PRICE*2,`${paid} points`)
+  assert.ok(paid>=PRICE*BASE&&paid<PRICE*BASE*2,`${paid} points`)
   assert.equal(count('notice'),1)
   run(90,()=>wheel.gone)
   assert.ok(wheel.gone,'it never comes to rest')
@@ -151,7 +152,7 @@ test('without its bearings the wheel drops, rolls up the avenue, falls over and 
   const after=a.score.total
   wheel.release()
   run(6)
-  assert.ok(a.score.total-after<PRICE*.5,'it was paid for again')
+  assert.ok(a.score.total-after<PRICE*BASE*.5,'it was paid for again')
   // The pieces come to rest on the ground, none of them sinks into it or flies off.
   assert.ok(wheel.pieces.every(o=>o.p.y>-.5&&o.p.y<9&&o.p.distanceTo(wheel.p)<60))
   assert.ok(events.every(e=>!e.p||Number.isFinite(e.p.x+e.p.y+e.p.z)))

@@ -91,6 +91,7 @@ const ui=createUI({
     audio.play(kind)
   }
 },graphics.software)
+ui.show('menu',undefined,{last:career.last})
 audio.configure(ui.settings)
 
 input=new Input(graphics.canvas,{
@@ -212,21 +213,23 @@ function protectRun(event){
   event.returnValue=true
 }
 
-// Points of this run go to the career, and the career goes to the storage.
-function bank(){
+// What is safe of this run goes to the career, and the career goes to the storage. Whoever
+// leaves while he is hunted leaves half of the haul behind.
+function bank(leaving){
+  if(leaving)arena?.haul?.leave()
   arena?.perks?.settle()
   career.save()
 }
-window.addEventListener('pagehide',bank)
+window.addEventListener('pagehide',()=>bank(true))
 
 function changeScreen(next) {
   cancelAnimationFrame(frameId)
   if(map.visible)leaveMap(false,false)
-  if(next!=='playing')bank()
+  if(next!=='playing')bank(next==='menu')
   screen=next
   if(next==='playing'||next==='pause')window.addEventListener('beforeunload',protectRun)
   else window.removeEventListener('beforeunload',protectRun)
-  ui.show(next,arena?.score)
+  ui.show(next,arena?.score,{haul:arena?.haul,last:career.last})
   stats.show(next)
   if(next==='playing'){
     input.enable()

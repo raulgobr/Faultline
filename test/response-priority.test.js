@@ -86,12 +86,10 @@ test('the more of the city is gone, the sooner the next star comes',()=>{
   for(let i=1;i<times.length;i++)for(const [star,at] of times[i-1].entries()){
     assert.ok(times[i][star]<=at+1e-9,'star '+(star+1)+' after '+times[i][star]+' s instead of '+at)
   }
-  // From six on, everything comes within half a minute, still star by star.
+  // From six on nothing holds up the next star but the time that each of them lasts
+  // at least, see star-pace.test.js.
   assert.equal(times.at(-1).length,6)
-  for(const at of times.slice(4)){
-    assert.ok(at.at(-1)<30,'last star after '+at.at(-1))
-    assert.ok(at.every((time,i)=>!i||time-at[i-1]>=4-1e-9))
-  }
+  for(const at of times.slice(4))assert.deepEqual(at,[5,25,50,80,115,155].slice(0,at.length))
 })
 
 test('destruction during the wait brings the next star forward',()=>{

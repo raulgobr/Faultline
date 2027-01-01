@@ -1,4 +1,4 @@
-import {UPGRADES,SHARE,valueAt,priceAt} from './game/upgrades.js'
+import {UPGRADES,valueAt,priceAt} from './game/upgrades.js'
 import {icon} from './hud-icons.js'
 
 // What can be bought with points. The frame around it, see console.js, shows how many
@@ -32,7 +32,7 @@ function card(u,career){
       ${buyButton(u,level,price,career.points)}</div>
   </article>`
 }
-const page=career=>`<p class="tab-note">Every ${1/SHARE} points of damage earn one point here, and missions pay extra. What you buy stays yours in every run.</p>
+const page=career=>`<p class="tab-note">Only points that are safe count here. Shake off the last star and your haul is among them. Missions pay extra. What you buy stays yours in every run.</p>
   ${GROUPS.map(group=>`<h3>${group}</h3>
   <div class="tab-grid">${UPGRADES.filter(u=>u.group===group).map(u=>card(u,career)).join('')}</div>`).join('')}
   <h3>Start over</h3>

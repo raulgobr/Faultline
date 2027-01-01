@@ -1,4 +1,5 @@
 import {TOOLS,cssColor,RUN_TIME} from './game/common.js'
+import {STEP} from './game/haul.js'
 import {COUNTDOWN,SAFE} from './game/reactor.js'
 
 // The page "Controls": every key, how to drive, and where the city keeps what
@@ -7,17 +8,12 @@ const keys=(...names)=>names.map(k=>`<kbd>${k}</kbd>`).join('')
 const table=(title,rows,kind='')=>`<section class="${kind}"><h3>${title}</h3><ul>${rows
   .map(([name,text])=>`<li><span>${name}</span><span>${text}</span></li>`).join('')}</ul></section>`
 
-// What this version has brought comes first. Nobody looks for it among the rest.
-const fresh=[
-  ['Cable car to the summit','Walk in, Highmoor'],
-  ['Hang glider','Run off the ramp, summit'],
-  ['Glass lift','Walk in, The Needle'],
-  ['Airliners','Breakwater International'],
-  ['Haul truck, bulldozer','Greyrock Quarry'],
-  ['Tractor, harvester','Goldfield'],
-  ['Nuclear reactor','Dynamo Flats'],
-  ['Lake behind a dam','Above Goldfield'],
-  ['Forests that burn','North of Northbank']
+// The rule of the game comes first. Nobody looks for it among the keys.
+const stake=[
+  ['Points with stars','Your haul'],
+  ['Each further star','+'+STEP*100+'% for all of it'],
+  ['Last star gone','The haul is safe'],
+  ['Armor broken','Half of it is lost']
 ]
 const extras=[
   ['Missions',keys('O')],
@@ -114,10 +110,13 @@ const places=touch=>[
   ['Jets','Fort Calder airstrip'],
   ['Armed cutter','Fort Calder east quay'],
   ['Freighter and motorboat','South quay'],
+  ['Haul truck, bulldozer','Greyrock Quarry'],
+  ['Tractor, harvester','Goldfield'],
   ['Cars','Any street'],
   ['Petrol stations','Two quays, Northbank'],
   ['Way in','Doors, broken windows'],
   ['Way to the roof','Up the stairs'],
+  ['Glass lift','Walk in, The Needle'],
   ['Vehicles and petrol','On the map'+(touch?'':' '+keys('M'))]
 ]
 const quarters=districts.map(([what,name,side])=>[what,name+', '+side])
@@ -129,7 +128,7 @@ export function controlsPage(touch,icon,buttons){
     touch?'':keys((i+1)%10)+' '}${tool.name}${tool.reach?` <small>${tool.reach} m</small>`:''}</b>${tool.detail}</span></li>`
   return `
     <div class="guide">
-      ${table('New',fresh)}${table('Movement',movement,'keys')}
+      ${table('Your haul',stake)}${table('Movement',movement,'keys')}
       ${table('Actions',actions,'keys')}${table('Missions and more',extras,'keys')}${table('Gamepad',gamepad,'keys')}
       ${table('In a vehicle',driving,'keys')}${table('Helicopter',helicopter,'keys')}${table('Jet (F-16)',jet,'keys')}
       ${table('Where to find it',places(touch))}${table('Districts',quarters)}</div>
@@ -139,8 +138,8 @@ export function controlsPage(touch,icon,buttons){
     <ul class="power-guide">${TOOLS.map(power).join('')}</ul>
     <div class="tips">${[
       ['Missions',`${touch?'Open them from the pause menu':'Press O'} and choose one. It takes you to the right place. A better medal pays more points.`],
-      ['Upgrades',`Whatever you destroy earns points. ${touch?'Spend them under Upgrades in the pause menu':'Press I to spend them'}. You keep what you buy.`],
-      ['Charges',`Take ${touch?'the last tool, tap':'tool 0, click'} a column and do the same on more columns.${touch?'':' Step back and press Y. They go off one after the other. Hold Y for all at once.'}`],
+      ['Upgrades',`Points that are safe buy upgrades. ${touch?'Open Upgrades in the pause menu':'Press I'}. You keep what you buy.`],
+      ['Charges',`Take ${touch?'the last tool, tap':'tool 0, click'} a column and do the same on more columns.${touch?'':' Step back and press Y. They go off one after the other. Hold Y for all at once.'} In the sandbox a planned collapse pays more than three times as much, and twice that if no other building loses a floor.`],
       ['Sandbox',`${touch?'Sandbox in the pause menu':'Press U. The page'} sets stars, traffic and gravity, and starts an earthquake, a tornado or a flood wave.`],
       ['Fort Calder',`${touch?'Open the map':'Press M'} and pick a tank, helicopter, fighter jet or cutter under Vehicles to drive. Choose Street, then Reappear. ${touch?'Tap the wheel button':'Press Z'} to board.`],
       ['Aircraft',`${touch?'Accelerate straight ahead to take off in a jet':'For a jet, hold W and Shift, then press Space at 225 km/h'}. Keep an enemy in the crosshair until it is locked, then fire. To land, ${touch?'slow down':'hold S'} and come in low over one of the two runways south of the airport. You can also get out in the air.`],
@@ -151,12 +150,12 @@ export function controlsPage(touch,icon,buttons){
       ['Vehicles',`Stand beside one and ${touch?'tap the wheel button. The left side drives and steers':'press Z'}. Any car will do, whoever sits in it. Police cars and fire engines are free once their crew has left.`],
       // A touch screen has no button for the lock.
       ...touch?[]:[['Enemies','Each tap of X picks the most dangerous threat in sight. Incoming missiles come first. Hold X to stay on your target until it is gone, then track the next one.']],
-      ['Stars','More severe damage brings reinforcements sooner. The timer under the stars shows when the next ones are due.'],
+      ['Stars','More severe damage brings reinforcements sooner. Under the stars you read why the last one came. While they search for you, it says how long you still have to stay out of sight.'],
       ['Supplies','Tanks, trucks and aircraft that you blow up at Fort Calder are missing in the waves for five minutes. Without the tanks of Cinder Point the army takes longer to arrive.'],
       ['Hiding','Open the map to disappear and choose a new place. Your stars stay, and gunfire reveals you. In the dark, in smoke and under trees they see you from less far. Aircraft come later and see less without the radar dome of Fort Calder and the control tower of the airport.'],
       ['Mask',`${touch?'Tap the mask button':'Press N'} to see through dust and smoke.`],
       ['Weapons','Hold the cutter on a broken opening to reach the next support. A wide machine gun sight means the barrel needs to cool. With a melee weapon, the brackets close when your target is in reach.'],
-      ['Chain collapses','From the starting view, aim about one floor lower and fire two Impulse shots. Watch the tower on the left.'],
+      ['Series and chains','In the sandbox, hits that follow within 3.5 seconds are a series and pay up to three times as much. When a building falls on another one, the second pays double and each further one three times as much.'],
       ['Time attack',`You have ${RUN_TIME} seconds. Chain hits to multiply your score by up to 8×.`]
     ].map(([title,text])=>tip(title,text)).join('')}</div>`
 }

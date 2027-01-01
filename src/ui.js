@@ -11,11 +11,14 @@ import {icon} from './hud-icons.js'
 import {makeConsole,pageOf} from './console.js'
 import {makeCards} from './hud-cards.js'
 import {makeBanner,makePlace} from './hud-news.js'
+import {lineOf,makeHaul,pauseLines,titleLine} from './hud-haul.js'
 import {keyName,renameKeys} from './hud-keys.js'
 import {showFocus,steer} from './hud-focus.js'
 
 const $ = id => document.getElementById(id)
 const write = (node,text) => { if(node.textContent!==text) node.textContent=text }
+// A line without words takes no room.
+const tell = (node,text) => { node.hidden=!text; if(text)write(node,text) }
 const fmt = new Intl.NumberFormat('en-US')
 function timeLeft(seconds) {
   const t = Math.ceil(seconds)
@@ -200,6 +203,21 @@ function bladeHUD(state,tool){
   return impact>.07?surfaces[melee.material]||'Hit':''
 }
 
+// The number is the result of a time attack and stands nowhere else. The sandbox tells
+// only that hits follow each other quickly, for as long as they do.
+function scoreHUD(score,rush){
+  const series=score.multiplier>1,times='×'+score.multiplier
+  $('timer').hidden=$('rush-score').hidden=!rush
+  $('series').hidden=rush||!series
+  if(rush){
+    write($('damage'),fmt.format(score.total))
+    write($('combo'),series?times:'')
+    write($('remaining'),timeLeft(score.left))
+    $('timer').classList.toggle('urgent',score.left<=15)
+  }else if(series)write($('series').firstElementChild,'Series '+times)
+  $(rush?'chain':'series-left').style.transform=`scaleX(${clamp(score.comboTime/3.5,0,1)})`
+}
+
 function makeHUD(){
   $('stars').innerHTML=icon('star').repeat(STARS)
   $('touch').innerHTML=touchControls.map(([code,image,label])=>
@@ -213,9 +231,9 @@ function makeHUD(){
   const slots=[...$('tools').children]
   const trigger=$('touch').firstElementChild
   const [maskButton,rideButton]=[...$('touch').children].slice(-2)
-  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom(),cards=makeCards(),place=makePlace()
+  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom(),cards=makeCards(),place=makePlace(),haul=makeHaul()
   const satchel=TOOLS.findIndex(tool=>tool.icon==='charges')
-  let lastWeapon=-1, lastTouch, lastHint, lastStars=-1, lastTrigger, lastMask=false, lastGrip='E', lastRush=false
+  let lastWeapon=-1, lastStars=-1, lastTrigger, lastMask=false, lastGrip='E', lastRush=false
   return (state,touch)=>{
     // The gamepad was picked up or put down: its buttons have other names.
     const key=state.label??keyName
@@ -249,25 +267,14 @@ function makeHUD(){
       $('incoming').style.transform='rotate('+(r.bearing+state.yaw)+'rad)'
     }
     $('phase').hidden=!state.hidden
-    write($('dispatch'),state.hidden?'Invisible':r?.label||'')
-    $('dispatch').classList.toggle('alarm',!state.hidden&&r?.incoming<Infinity)
-    const pending=r?.pending||0
-    $('response-eta').hidden=!pending
-    if(pending){
-      const eta=Math.max(1,Math.ceil(r.advance-r.arena.time))
-      write($('response-eta'),'Next star in '+eta+'s'+(pending>1?'  ·  '+pending+' pending':''))
-    }
+    const [line,tone]=state.hidden?['Invisible','']:lineOf(r)
+    write($('dispatch'),line)
+    for(const kind of ['alarm','told'])$('dispatch').classList.toggle(kind,tone===kind)
+    haul(r?.arena,time)
     $('fps').hidden=state.fps===null
     if(state.fps!==null)write($('fps'),(state.fps||'–')+' FPS')
-    write($('damage'),fmt.format(score.total))
-    write($('combo'),score.multiplier>1?`×${score.multiplier}`:'')
-    $('chain').style.transform=`scaleX(${clamp(score.comboTime/3.5,0,1)})`
     if(rush!==lastRush)$('hud').classList.toggle('rush',lastRush=rush)
-    $('timer').hidden=!rush
-    if(rush){
-      write($('remaining'),timeLeft(score.left))
-      $('timer').classList.toggle('urgent',score.left<=15)
-    }
+    scoreHUD(score,rush)
     write($('mode-label'),(rush?'Time attack':'Sandbox')+(view.software?' · CPU':''))
     $('rules').hidden=!state.rules
     if(state.rules)write($('rules'),state.rules)
@@ -275,9 +282,10 @@ function makeHUD(){
     if(!tool.reach||holding)$('hit').style.opacity=weapon===1||weapon===2?hit||0:0
     const bladeContact=bladeHUD(state,tool)
     impactHUD(state,room)
+    // What the last building of a chain has paid, see game/pay.js. A time attack pays all alike.
     const chain=score.chainTime>0&&score.chain
-    $('collapse-note').hidden=!chain
-    if(chain)write($('collapse-note'),'Chain collapse   /   '+chain.buildings+' buildings  ·  '+chain.floors+' floors')
+    tell($('collapse-note'),chain?'Chain of '+chain.buildings+' buildings · '+
+      (rush?chain.floors+' floors':chain.buildings>2?'triple pay':'double pay'):'')
     $('reticle').classList.toggle('active',firing)
     if(weapon!==lastWeapon){
       $('hud').style.setProperty('--selected',cssColor(tool.color))
@@ -335,16 +343,12 @@ function makeHUD(){
     $('prompt').classList.toggle('contact',!!bladeContact&&!damaged)
     write($('prompt'),holding?release:damaged||bladeContact||grab)
     $('capture-hint').hidden=!(state.edgeAim&&!touch&&!locked)
-    const hint = touch?'touch':locked?'mouse':'drag'
-    const showHint=time<8 && !score.total && !state.edgeAim && !chain && !state.hidden && !holding && !tether && !slow && $('toast').hidden
-    if(showHint!==lastHint || (showHint&&hint!==lastTouch)){
-      $('hints').hidden=!showHint
-      if(showHint)$('hints').innerHTML=touch
-        ? 'Left side to move · Right side to aim'
-        : [['Move','Move'],['Look','Aim'],['Fire','Attack'],['Tools','Equip'],['KeyE','Grab'],['KeyZ','Drive'],['KeyN','Mask'],['KeyM','Map'],['KeyO','Missions']]
-          .map(([code,word])=>`<span><kbd data-code="${code}">${hint==='drag'&&code==='Look'?'Drag':key(code)}</kbd> ${word}</span>`).join('')
-      lastHint=showHint
-      lastTouch=hint
+    // What to do first. It makes room for everything else that is told up there.
+    const first=r?.arena.firstTarget, goal=first?.active&&!chain&&$('toast').hidden
+    if($('hints').hidden===!!goal)$('hints').hidden=!goal
+    if(goal){
+      write($('hints').firstElementChild,touch?'Tap Fire':key('Fire'))
+      write($('hints').lastElementChild,first.line)
     }
   }
 }
@@ -357,7 +361,7 @@ export function createUI(actions,compatibility=false){
   // The speaker control can still opt into audio for the current session.
   if(compatibility)settings.muted=true
   const drawHUD=makeHUD()
-  let score, toastTimer
+  let score, latest, stakes, toastTimer
   let best=load(bestKey)||0
   const panel=$('panel')
   const sfx=kind=>actions.sound(kind)
@@ -429,10 +433,20 @@ export function createUI(actions,compatibility=false){
     save(prefsKey,settings)
     actions.change(settings)
   }
-  function show(screen,current){
+  // What is safe and what is not. A page of the console can change that while the game
+  // stands still, for example with the switch for the stars.
+  function renderStakes(){
+    const [safe,open]=pauseLines(score,stakes)
+    tell($('run-safe'),safe)
+    tell($('run-haul'),open)
+  }
+  $('console').addEventListener('close',renderStakes)
+  // `haul` is what can be lost in this run, and `last` how the one before it went.
+  function show(screen,current,{haul,last}={}){
     // Another city: whatever was still to be told about the last one is over.
     if(current&&current!==score)news.clear()
     if(current)score=current
+    if(last)latest=last
     if(panel.open)panel.close()
     board.hide()
     $('toast').hidden=true
@@ -445,7 +459,12 @@ export function createUI(actions,compatibility=false){
       if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur()
       return
     }
-    if(screen==='pause')write($('pause-mode'),score?.mode==='rush'?'Time attack':'Sandbox')
+    if(screen==='menu')write($('last-run'),titleLine(latest))
+    if(screen==='pause'){
+      write($('pause-mode'),score?.mode==='rush'?'Time attack':'Sandbox')
+      stakes=haul
+      renderStakes()
+    }
     if(screen==='end' && score){
       // Switches of the sandbox can make a run easier. That is no record.
       const record=score.total>best&&!score.eased

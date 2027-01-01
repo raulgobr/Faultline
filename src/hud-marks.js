@@ -9,18 +9,21 @@ const PLATE='#0b131fed',INK='#130d16df'
 const MOST=10,EDGE=4      // marks in the picture, and at its edge
 const BADGE=2             // letters up to which a mark is a number on its spot
 const CROSS=26             // half the width that a mark must not come into, see clear()
+const RING=14              // radius of a ring around a spot to hit
 const TURN=TAU/40,TURNS=5 // steps along the edge to get off a panel
 
 const pool=[],found=[]
-function add(p,text='',tone='info'){
+// With `ring` the mark is the spot itself, for whoever has to hit exactly there.
+function add(p,text='',tone='info',ring=false){
   if(!p||!Number.isFinite(p.x+p.y+p.z))return
-  const m=pool[found.length]??=({p:vec(),delta:vec(),text:'',tone:'',dist:0,x:0,y:0})
+  const m=pool[found.length]??=({p:vec(),delta:vec(),text:'',tone:'',ring:false,dist:0,x:0,y:0})
   m.p.set(p.x,p.y,p.z)
   m.text=String(text)
   m.tone=tone in TINT?tone:'info'
+  m.ring=ring
   found.push(m)
 }
-// Every mark of this moment as {p,text,tone}. The list is good until the next call.
+// Every mark of this moment as {p,text,tone,ring}. The list is good until the next call.
 export function collectMarks(arena){
   found.length=0
   const systems=arena?.systems
@@ -78,6 +81,15 @@ function pin(c,m,k){
   c.closePath()
   outlined(c,TINT[m.tone],3*k)
 }
+function circle(c,m,k){
+  c.beginPath()
+  c.arc(m.x,m.y,RING*k,0,TAU)
+  for(const [style,width] of [[INK,5*k],[TINT[m.tone],2.5*k]]){
+    c.lineWidth=width
+    c.strokeStyle=style
+    c.stroke()
+  }
+}
 function badge(c,m,k){
   const y=m.y-13*k
   c.beginPath()
@@ -131,11 +143,12 @@ export function drawMarks(t,marks,eye,w,h,f,k){
     m.y=h*.5+dy*f/z
     if(z>.14&&m.x>6*k&&m.x<w-6*k&&m.y>30*k&&m.y<h-6*k){
       if(shown++>=MOST)continue
-      clear(m,w,h,k)
+      if(!m.ring)clear(m,w,h,k)
       if(small)badge(c,m,k)
       else{
-        pin(c,m,k)
-        plate(c,m,Math.min(Math.max(m.x,60*k),w-60*k),m.y-15*k,k,boxes,limits)
+        if(m.ring)circle(c,m,k)
+        else pin(c,m,k)
+        plate(c,m,Math.min(Math.max(m.x,60*k),w-60*k),m.y-(m.ring?RING+12:15)*k,k,boxes,limits)
       }
     }else if(!small&&edge<EDGE&&aside(c,m,Math.atan2(dy+Math.max(0,-z)*.6,dx),w,h,k,boxes,limits))edge++
   }

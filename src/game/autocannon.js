@@ -57,7 +57,7 @@ export function bore(arena,hit,dir,amount=1,mark=markColumn){
       arena.changed.add(obj)
       arena.rebuild()
     }else arena.revision++
-    arena.award(p,42)
+    arena.award(p,42,'hit',undefined,obj)
   }
   return !tile.alive
 }

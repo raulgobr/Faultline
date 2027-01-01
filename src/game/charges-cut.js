@@ -6,6 +6,7 @@ import {boatShot} from './boat-damage.js'
 import {shaken} from './petrol.js'
 import {cutRow,isLevel} from './charges-plan.js'
 import {normalOf,pieceOf} from './charges-hold.js'
+import {blame} from './score.js'
 
 // What a charge does when it goes off. It cuts what it sits on. The blast
 // around it is small: panes, people and cars close by feel it, and the city
@@ -27,6 +28,9 @@ const normal=vec(),into=vec()
 // `later` is when the last charge of the same sequence goes off in this house,
 // `chain` the incident that all of them belong to.
 export function blow(arena,c,later,chain){
+  blame(arena,false,()=>goOff(arena,c,later,chain),chain)
+}
+function goOff(arena,c,later,chain){
   const {hold}=c,p=c.p.clone(),n=normalOf(c,normal).clone(),dir=into.copy(n).negate().clone()
   arena.emit('chargeBlow',p.clone(),1,n.clone(),hold?.obj??null)
   arena.crowd?.impact?.(p,SPLINTERS,HARM,null)

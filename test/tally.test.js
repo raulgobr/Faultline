@@ -212,9 +212,12 @@ test('a scored breach is separate from the collapse and mixed combos track physi
   for(let i=0;i<14;i++){
     run(26)
     if(i===3){
-      assert.ok(a.score.multiplier>1)
+      // All of this was one building, which is one step. A car is the next.
+      const {progress}=a.score
+      assert.ok(progress>=1)
       const car=a.cars.find(c=>c.kind==='suv' && !c.wrecked)
       a.wreck(car)
+      assert.ok(a.score.progress>=progress+1&&a.score.multiplier>1,a.score.progress+' steps')
     }
     const lost=a.city.towers.map((b,j)=>original[j]-b.rows.length)
     // A car that ends up under a building is gone from the street, but counts.

@@ -7,6 +7,7 @@ import {advanceMelee} from './melee.js'
 import {resolveContact} from './outcomes.js'
 import { halfExtent, stepSize } from './physics.js'
 import { breakTile, nearestTile } from './structure.js'
+import { DEEDS } from './pay.js'
 import { follow, RAM_SPEED } from './held-impact.js'
 import { bridgeBlast } from './bridge-damage.js'
 import { boatBlast } from './boat-damage.js'
@@ -73,6 +74,7 @@ export function grab(arena,origin,dir){
   obj.thrown = 0
   obj.grip = null
   obj.unpaid = false
+  obj.deed = null
   arena.physics.hold(obj,true)
   obj.body.setAngvel(arena.scatter(.6),true)
   arena.emit('grab',obj.p.clone(),1)
@@ -195,6 +197,7 @@ export function advanceShots(arena,dt){
   }
   for (let j=arena.projectiles.length-1;j>=0;j--) {
     const shot = arena.projectiles[j]
+    arena.deed=DEEDS[shot.kind]??null
     if(shot.kind==='auto'){
       if(!advanceRound(arena,shot,dt))arena.projectiles.splice(j,1)
       continue
@@ -245,4 +248,5 @@ export function advanceShots(arena,dt){
     }
     arena.projectiles.splice(j,1)
   }
+  arena.deed=null
 }

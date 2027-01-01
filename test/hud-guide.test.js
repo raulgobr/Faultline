@@ -163,3 +163,49 @@ test('missions are mentioned after a while, unless one runs, was done, or the cl
   assert.deepEqual(lines(town({missions:{convoy:{medal:1}}})),[])
   assert.deepEqual(lines(town({points:cheapest*3},{mode:'rush'})),[])
 })
+
+const keep='Get out of sight until the stars are gone, and the haul is yours'
+const hunt=(worth,more)=>({hunted:true,worth,last:null,...more})
+
+test('a haul worth keeping says once in a run how it becomes safe',()=>{
+  const guide=new Guide(()=>null),run=town({})
+  run.arena.haul=hunt(0)
+  assert.deepEqual(watch(guide,run,2).news,[])
+  run.arena.haul.worth=299
+  assert.deepEqual(watch(guide,run,2,2).news,[])
+  run.arena.haul.worth=300
+  assert.deepEqual(watch(guide,run,20,4).news,[keep])
+  // Half of it was lost, and the next hunt begins. It has been said.
+  run.arena.haul=hunt(900,{last:{kind:'half',points:150,at:24}})
+  assert.deepEqual(watch(guide,run,10,24).news,[])
+  const next=town({})
+  next.arena.haul=hunt(500)
+  assert.deepEqual(watch(guide,next,10,34).news,[keep])
+})
+
+test('nobody who has made a haul safe, and nobody in a time attack, is told how',()=>{
+  const safe={kind:'safe',points:120,at:3},run=town({}),guide=new Guide(()=>null)
+  run.arena.haul=hunt(0,{hunted:false,last:safe})
+  watch(guide,run,1)
+  run.arena.haul=hunt(4000,{last:{kind:'half',points:10,at:9}})
+  assert.deepEqual(watch(guide,run,20,1).news,[])
+  const rush=town({},{mode:'rush'})
+  rush.arena.haul=hunt(4000)
+  assert.deepEqual(watch(new Guide(()=>null),rush,20).news,[])
+})
+
+test('the haul waits until another line has been read, and until the hint about the mask is gone',()=>{
+  const guide=new Guide(()=>null),run=town({points:cheapest})
+  run.arena.haul=hunt(500)
+  const [first,...others]=watch(guide,run,3).news
+  assert.ok(upgrades.test(first)&&!others.length)
+  assert.deepEqual(watch(guide,run,7,3).news,[keep])
+
+  const dusty=town({}),other=new Guide(()=>null)
+  dusty.arena.crowd.smoke.plumes.push(cloud())
+  watch(other,dusty,3)
+  assert.ok(other.tip)
+  dusty.arena.haul=hunt(500)
+  assert.deepEqual(watch(other,dusty,1,3).news,[])
+  assert.deepEqual(watch(other,dusty,9,4).news,[keep])
+})

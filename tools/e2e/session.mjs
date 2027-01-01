@@ -8,7 +8,7 @@ import {pause} from './wait.mjs'
 import {Pilot,plaza} from './pilot.mjs'
 
 const playing=['#hud-score','#fps','#mode-label','#tool-name','#altitude','#armor-value']
-const texts={menu:['#main-list','.version','.tagline'],playing,pause:['#pause h2','#pause-list'],
+const texts={menu:['#main-list','.version','.tagline','#last-run?'],playing,pause:['#pause h2','#pause-list','#run-safe?'],
   map:['#city-map h2','#map-zone','#jump'],panel:['#panel-title','#panel-body h3']}
 const lookNames={day:'Clear daylight',gold:'Golden hour',rain:'After rain',night:'Night',storm:'Thunderstorm'}
 // Points around the start, in metres. The lab scenes use the same first tower.
@@ -18,6 +18,12 @@ const north=[25.5,37.5,31.4],road=[0,0,40],crown=[28,100,-28]
 // Two places on the wall across the street, seen between a column and a brace of the
 // elevated railway.
 const south=[20,8,124.4],beside=[18.2,9,124.4],wall={x:28,z:121.5},pavement={x:10.5,z:101.5}
+
+// What the display counts for a hit: all damage up to 0.14.0, the haul since then. One more
+// star raises the haul without any hit, so its factor does not count.
+const earned=({damage,haul,factor})=>damage+haul/factor
+export const gain=(before,now)=>Math.round(earned(now)-earned(before))
+const told=(before,now)=>(now.damage?'score':'haul')+' +'+gain(before,now)
 
 // Playwright puts the names of the calls in front of its messages.
 const reason=error=>error.message.split('\n')[0].replace(/^(?:[\w.]+: )+/,'')
@@ -115,7 +121,7 @@ export class Session{
     if(hud.screen!=='menu')throw Error('The title screen did not appear')
     this.version=hud.version.match(/[\d.]+/)?.[0]??''
     if(this.look!=='day')await this.setUp({look:lookNames[this.look]})
-    return hud.version
+    return [hud.version,hud.last].filter(Boolean).join('. ')
   }
   async setUp({look,quality}){
     await this.pilot.click('[data-screen="pause"] #pause-list [data-command="settings"],[data-screen="menu"] #main-list [data-command="settings"]')
@@ -254,9 +260,10 @@ export class Session{
       await this.shoot('meteor-impact')
       await pause(1300)
     })
-    const hud=await pilot.hud()
-    if(hud.damage<=before.damage)throw Error('The meteors did no damage')
-    return 'score +'+(hud.damage-before.damage)
+    // Without a star there is no haul. Then the list behind B has to count more.
+    const hud=await pilot.hud(),lost=hud.losses-before.losses
+    if(gain(before,hud)<=0&&lost<=0)throw Error('The meteors did no damage')
+    return told(before,hud)+', '+lost+' more in the list'
   }
   async grapple(){
     const {pilot}=this
@@ -301,14 +308,18 @@ export class Session{
     await pilot.fire(0,async()=>{met=await pilot.until(h=>/hit$/i.test(h.prompt),1500,'').catch(()=>null)})
     return met?.prompt
   }
+  // A few rounds into a wall show only in the haul, and that begins with the first star. It
+  // comes after fifteen seconds of the city, and each journey by map begins them again. So
+  // wait before the journey. A busy machine needs much longer for them by the clock.
   async ranged(slot,target){
     const {pilot}=this
+    await pilot.until(h=>h.damage||h.stars,45000,'No star came after all the damage')
     if(slot===5)await pilot.jumpTo(pavement.x,pavement.z)
     await pilot.equip(slot)
     const before=await pilot.aim(target,200)
     await pilot.fire(900)
-    const hud=await pilot.until(h=>h.damage>before.damage,1500,before.tool+' did no damage')
-    return hud.tool+': score +'+(hud.damage-before.damage)
+    const hud=await pilot.until(h=>gain(before,h)>0,2500,before.tool+' did no damage')
+    return hud.tool+': '+told(before,hud)
   }
   // Stand on the pavement while the tower across the street comes down. The
   // gravity well usually does it alone, otherwise finish with the bolts.
@@ -354,8 +365,8 @@ export class Session{
   }
   async pauseGame(){
     await this.pilot.press('Escape')
-    await this.pilot.until(h=>h.screen==='pause',1500,'Escape did not pause')
-    return 'paused'
+    const {safe,open}=await this.pilot.until(h=>h.screen==='pause',1500,'Escape did not pause')
+    return ['paused',safe,open].filter(Boolean).join('. ')
   }
   async settings(){
     return this.setUp({look:lookNames.gold,quality:'medium'})
@@ -405,7 +416,8 @@ export class Session{
     await this.firstFrame()
     this.loads.restart=await this.driver.evaluate(()=>window.__e2e.playAt-window.__e2e.clickAt)
     const hud=await pilot.capture(plaza.pitch)
-    if(hud.damage||hud.floors)throw Error('The new city kept a score of '+hud.damage)
+    const kept=['damage','haul','floors','towers','stars'].filter(name=>hud[name]).map(name=>hud[name]+' '+name)
+    if(kept.length)throw Error('The new city kept '+kept.join(', '))
     if(Math.abs(hud.height-plaza.y)>2)throw Error('Play began at '+hud.height+' m')
     await pause(400)
     this.heap.restart=await this.driver.heap()

@@ -41,6 +41,7 @@ export class Fire{
     this.doomed=false                   // it will not stand much longer
     this.unpaid=unpaid
     this.chain=chain
+    this.cause=undefined                // what has lit it, for the price of a collapse
     // Old houses have timber floors. They burn through in half the time.
     this.pace=clamp(2.05-.066*(floors-3),.88,2.05)
     this.next=rng()

@@ -1,14 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {deflateSync} from 'node:zlib'
 import {contrast,decodePng,difference,sceneProblem,sceneStats} from './image.mjs'
 import {parseOptions} from './options.mjs'
 import {heading} from './pilot.mjs'
 import {limitVerdicts,percentile,phaseStats,pictureProblems,verdicts} from './report.mjs'
 import {changes,unfair} from './compare.mjs'
+import {gain} from './session.mjs'
 import {pause} from './wait.mjs'
+import {parse} from '../../test/helpers/page.js'
 
 // A small PNG writer. Rows cycle through all five filters that a browser may use.
 function encode(width,height,paint,channels=3){
@@ -163,6 +165,47 @@ test('warns when one of the two runs shared the machine with other programs',()=
   assert.match(unfair(at(40),at(3)),/old run only/)
   assert.match(unfair(at(2),at(40)),/new run only/)
   assert.match(unfair(at(40),at(50)),/both runs/)
+})
+
+// The probe runs in the page and cannot import anything. Here it reads a page that is
+// only text: everything that is not hidden counts as visible.
+function probed(html){
+  const page=parse(html),node=Object.getPrototypeOf(page),box={x:0,y:0,width:90,height:20}
+  node.getBoundingClientRect=()=>box
+  const document=Object.assign(page,{getElementById:id=>page.querySelector('#'+id),addEventListener(){},hasFocus:()=>true,
+    body:{dataset:{screen:'playing'}}}),window={requestAnimationFrame(){},addEventListener(){}}
+  new Function('window','document','HTMLCanvasElement','getComputedStyle','performance',
+    readFileSync(new URL('probe.js',import.meta.url),'utf8'))(window,document,class{},()=>({visibility:'',opacity:'1'}),{now:()=>0})
+  return window.__e2e
+}
+const list=(cars=0,floors=0,away=0)=>`<div><div data-stat="traffic"><b>${cars}</b><span>90</span></div>
+  <div data-stat="floors"><b>${floors}</b><span>1,200</span></div><div data-stat="evacuated"><b>${away}</b><span>7</span></div></div>`
+const old=(damage,...counts)=>probed(`<div id="hud-score"><span id="damage">${damage}</span></div>${list(...counts)}`).hud()
+const fresh=(haul,factor='×1.00',...counts)=>probed(`<div id="rush-score" hidden><span id="damage">0</span></div>
+  <div id="haul"${haul?'':' hidden'}><strong id="haul-worth">${haul||'0'}</strong><b id="haul-factor">${factor}</b></div>${list(...counts)}`).hud()
+
+test('a hit counts by the number of the old display and by the haul of the new one',()=>{
+  assert.equal(gain(old('4,210'),old('5,102')),892)
+  assert.equal(gain(fresh('1,204'),fresh('1,217')),13)
+  assert.equal(gain(fresh(''),fresh('9')),9,'the first star came in between')
+  assert.equal(gain(fresh('252','×2.50'),fresh('255','×2.50')),1,'a single point is a hit')
+  // Without a star there is no number at all, and a hidden one is none.
+  assert.equal(gain(fresh('','×1.00',1),fresh('','×1.00',3)),0)
+})
+test('one more star raises the haul, and that is no hit',()=>{
+  assert.ok(gain(fresh('101'),fresh('126','×1.25'))<=0)
+  assert.equal(gain(fresh('101'),fresh('151','×1.25')),20)
+})
+test('the list counts what is lost, in this run and without those who got away',()=>{
+  assert.equal(old('12',3,'1,021',55).losses,1024)
+  assert.equal(fresh('12','×1.00',3,'1,021',55).losses,1024)
+})
+test('a line that only newer versions have is looked at there alone',()=>{
+  const names=['#pause','#run-safe?'],boxes=html=>probed(html).overlays(names).map(({selector,shown,text})=>[selector,shown,text])
+  assert.deepEqual(boxes('<h2 id="pause">Paused</h2>'),[['#pause',true,'Paused']])
+  assert.deepEqual(boxes('<h2 id="pause">Paused</h2><p id="run-safe">This run: 9 points are safe</p>'),
+    [['#pause',true,'Paused'],['#run-safe',true,'This run: 9 points are safe']])
+  assert.deepEqual(boxes('<h2 id="pause">Paused</h2><p id="run-safe" hidden></p>').at(-1),['#run-safe',false,''])
 })
 
 test('a killed tester leaves neither its browser nor the profile behind',async()=>{

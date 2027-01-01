@@ -15,6 +15,7 @@ import {tornRoof} from './wreckage.js'
 import {bridgeContact} from './bridge-contact.js'
 import {bridgeBlast,bridgeShot} from './bridge-damage.js'
 import {gravity} from './gravity.js'
+import {charge} from './score.js'
 
 // How a building comes down. The failed storey is crushed between the block
 // above and the stump below, the front then eats its way through whichever
@@ -51,7 +52,7 @@ export function collapse(arena,b){
   arena.changed.add(b)
   const p=vec(b.x,b.top+H*.5,b.z),floors=1+s.layers.length
   arena.score.destroy(b,floors,chain)
-  arena.award(p,2000+floors*620,'collapse',chain)
+  arena.award(p,2000+floors*620,'collapse',chain,b)
   arena.emit('collapse',p.clone(),b.w*.56,s.dir,s)
   arena.emit('dust',p.clone(),b.w*.48,s.dir)
   const spark=seam.tiles.find(t=>t.alive&&t.wall&&b.rows.at(-1)?.tiles[t.i*b.nz+t.j].alive)
@@ -129,7 +130,7 @@ function strikeBlock(arena,s,at,radius,dir,round){
   if(s.hulls.length)reattach(arena,s)
   else arena.crash(s,at,null)
   arena.emit('shatter',at.clone(),Math.min(radius,7),at.clone().sub(s.p).normalize(),breakMix(tiles,b))
-  arena.award(at,tiles.length*75,'structure')
+  arena.award(at,tiles.length*75,'structure',undefined,b)
   for(const t of tiles.slice(0,Math.min(5,direct))){
     const a=t.parts.find(part=>!part.detail)||t.slab
     const p=a.p.clone().sub(s.center).applyQuaternion(s.q).add(s.p)
@@ -140,12 +141,9 @@ function strikeBlock(arena,s,at,radius,dir,round){
   return true
 }
 
-// Whoever started a chain of damage is paid for everything in it. Nobody is
-// for what the missiles of the city's own forces have started.
 const FREE={unpaid:true}
-const charge=(arena,chain)=>{arena.unpaid=!!chain?.unpaid}
 export function advanceFalls(arena,dt){
-  try{advance(arena,dt)}finally{arena.unpaid=false}
+  try{advance(arena,dt)}finally{charge(arena,null)}
 }
 function advance(arena,dt){
   for(const b of arena.city.towers){
@@ -162,7 +160,7 @@ function advance(arena,dt){
       bury(arena,b)
     }
   }
-  arena.unpaid=false
+  charge(arena,null)
   emptyQueue(arena)
   if(!arena.falling.length)return
   flattenCars(arena,dt)
@@ -187,7 +185,7 @@ function advance(arena,dt){
     charge(arena,s.chain)
     follow(arena,s,contacts)
   }
-  arena.unpaid=false
+  charge(arena,null)
   flushStruck(arena)
   forgetContacts()
 }

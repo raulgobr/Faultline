@@ -27,6 +27,19 @@ test('stars of a mission hold, whatever the response would do with them',()=>{
   assert.ok(player.weapon===0)
 })
 
+test('the stars that a mission held are gone with it, those that came by themselves are not',()=>{
+  const fixed=[],response={...wanted(),fix(level){fixed.push(level);this.level=level}},{missions,pass}=cityOf({response})
+  missions.begin(missionWith(()=>[plain()],{stars:5}))
+  pass(.2)
+  assert.equal(response.level,5)
+  missions.giveUp()
+  assert.deepEqual([response.level,fixed],[0,[0]])
+  missions.begin(missionWith(()=>[plain()],{}))
+  response.level=3
+  missions.giveUp()
+  assert.deepEqual([response.level,fixed],[3,[0]])
+})
+
 test('the switches of the sandbox wait for the end of the mission',()=>{
   const rules={stars:3,disasters:true},{missions,pass}=cityOf({response:wanted(),rules})
   missions.begin(missionWith(()=>[plain()],{stars:0}))

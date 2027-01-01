@@ -2,9 +2,10 @@
 // fire it, and find points and purchase again after the page was loaded anew.
 import {closePage,openPage,pick} from './tour-page.mjs'
 
+// `open` is the haul, which can be spent only once the last star is gone.
 const career=()=>{
-  const {career,perks}=__tour.run().arena
-  return {points:Math.floor(career?.points??0),level:career?.level('barrel')??0,heat:perks?.heat??1}
+  const {career,perks,haul}=__tour.run().arena
+  return {points:Math.floor(career?.points??0),open:haul?.worth??0,level:career?.level('barrel')??0,heat:perks?.heat??1}
 }
 const price=()=>{
   const card=document.querySelector('#console-body [data-id="buy-barrel"]')?.closest('.tab-card')
@@ -19,8 +20,8 @@ const prey=()=>{
   return b?{index:b.index,p:[b.x,b.base+Math.min(b.top-b.base,14),b.z],top:[b.x,b.top-1,b.z]}:null
 }
 async function earn(stage,wanted,seconds){
-  const {hands}=stage,{time}=await stage.state()
-  for(let i=0;(await stage.ask(career)).points<wanted&&(await stage.state()).time<time+seconds;i++){
+  const {hands}=stage,{time}=await stage.state(),enough=({points,open})=>points+open>=wanted
+  for(let i=0;!enough(await stage.ask(career))&&(await stage.state()).time<time+seconds;i++){
     const target=await stage.ask(prey)
     if(!target)break
     await hands.equip(4)
@@ -31,7 +32,9 @@ async function earn(stage,wanted,seconds){
     await hands.aim(target.p)
     await hands.fire(0,()=>stage.wait(1.4))
   }
-  return stage.ask(career)
+  // The chapter about the haul shakes the stars off as a player does.
+  await stage.stars(0)
+  return await stage.until(c=>!c.open&&c.points>=wanted,4,'',career)??stage.ask(career)
 }
 // Rounds until the barrel is too hot, with the trigger held down.
 async function burst(stage){

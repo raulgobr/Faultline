@@ -67,9 +67,16 @@
   const digits=value=>Number(String(value??'').replace(/[^\d]/g,'')||0)
   const charge=()=>Number(document.querySelector('#tools .recharge')?.style.transform.match(/scaleY\((.+)\)/)?.[1]??0)
   const stat=key=>digits(document.querySelector('[data-stat="'+key+'"] b')?.textContent)
+  // All that the list behind B counts in this run. Whoever got away is in it too, but no loss.
+  const losses=()=>[...document.querySelectorAll('[data-stat]')].filter(row=>!/evacuated|rescued/.test(row.dataset.stat))
+    .reduce((sum,row)=>sum+digits(row.querySelector('b')?.textContent),0)
+  // Up to 0.14.0 `damage` is the number for everything. Since then only a time attack has
+  // it. The sandbox shows the haul instead, as long as there are stars.
   probe.hud=()=>({
     now:performance.now(),screen:screen(),version:node('footer')?.querySelector('.version')?.textContent.trim()??'',
-    damage:digits(node('damage')?.textContent),towers:stat('tower'),floors:stat('floors'),
+    damage:digits(text('damage')),haul:digits(text('haul-worth')),factor:Number(text('haul-factor').slice(1))||1,
+    losses:losses(),towers:stat('tower'),floors:stat('floors'),
+    safe:text('run-safe'),open:text('run-haul'),last:text('last-run'),
     height:Number(node('altitude')?.textContent.match(/(-?\d+) m/)?.[1]??NaN),
     ground:/^Ground/.test(node('altitude')?.textContent??''),
     tool:text('tool-name'),reach:text('tool-reach'),motion:text('motion'),prompt:text('prompt'),
@@ -80,8 +87,10 @@
     locked:!!document.pointerLockElement,focus:document.hasFocus(),
     pose:probe.pose,moved:probe.moved.slice(),movedAt:probe.movedAt,charge:charge()
   })
-  // Text that has to be readable on top of the picture, with its place on screen.
-  probe.overlays=selectors=>selectors.map(selector=>{
+  // Text that has to be readable on top of the picture, with its place on screen. One with
+  // a question mark is looked at only in versions that have it.
+  const present=selector=>!selector.endsWith('?')||!!document.querySelector(selector.slice(0,-1))
+  probe.overlays=names=>names.filter(present).map(name=>name.replace('?','')).map(selector=>{
     const element=document.querySelector(selector),shown=visible(element)
     const {x,y,width,height}=element?.getBoundingClientRect()??{}
     return {selector,shown,text:element?.textContent.trim().slice(0,60)??'',box:[x,y,width,height]}

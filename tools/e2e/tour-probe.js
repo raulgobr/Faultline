@@ -41,9 +41,10 @@
     tour.alarm=null
     if(!response?.report)return
     const {report}=response
-    response.report=function(amount){
+    // With the amount comes what happened. The next star names it.
+    response.report=function(amount,...what){
       const quiet=!this.points
-      report.call(this,amount)
+      report.call(this,amount,...what)
       if(!quiet||!this.points||tour.alarm)return
       const calls=Error().stack.split('\n').map(l=>l.trim().replace(/^at /,'').split(/[@ (]/)[0]).filter(n=>n&&n!=='Error')
       tour.alarm={t:this.arena.time,amount,from:calls.slice(1,10).join(' < ')}
@@ -174,7 +175,7 @@
     const {response:r,time}=tour.run().arena
     r.points=ratings[n]
     r.level=n
-    r.since=r.lastAct=time
+    r.since=r.starAt=r.lastAct=time
     r.searching=false
     r.lostAt=undefined
     r.remember()

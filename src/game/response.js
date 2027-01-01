@@ -19,6 +19,7 @@ import {difficultyOf} from './difficulty.js'
 import {giveAway,lightUp,lostWords,sightRange} from './visibility.js'
 import {Command} from './command.js'
 import {FortStrength} from './fort-strength.js'
+import {StarReasons} from './star-reasons.js'
 import {Fuel} from './fuel.js'
 import {RESCUE,launch,rifle,aim,hurt,advanceShots} from './response-fire.js'
 import {period,loseControl,descend,surrender,damage} from './response-losses.js'
@@ -35,8 +36,12 @@ const ratings=[0,1,205,430,745,1130,1650,2600]
 const delays=[15,30,42,45,51,60,90,Infinity]
 // Someone who tears down a lot of the city does not have to wait for the next
 // star. From about three buildings on every interval shrinks, down to these
-// seconds at about six.
-const HASTY=[5,4,4,4,4,4,60,Infinity],RUIN=[450,950]
+// seconds at about six. Three are just enough for the beeps before a star.
+const HASTY=[5,3,3,3,3,3,60,Infinity],RUIN=[450,950]
+// But every star lasts at least so long, or nobody would get to know it. This counts
+// from the moment when it came. The wait above begins anew whenever they find the
+// player again.
+const LASTS=[0,20,25,30,35,40,0,0]
 const labels=['','Patrol dispatched','Police backup','Military support','Tank division','Army deployed','F-16 air strike','Goliath deployed']
 const health={patrol:75,engine:95,helicopter:125,apc:160,tank:240,fighter:110,truck:130,ambulance:85}
 // The star from which on each of them may fire. The police always may.
@@ -54,7 +59,7 @@ function reinforcementOrder(target,streets){
   return ['patrol','apc','truck','tank','helicopter']
 }
 
-const weapons=new Set(['shoot','auto','shotgun','throw','well','meteor','cutterPulse','melee'])
+const guns=new Set(['shoot','auto','shotgun']),weapons=new Set([...guns,'throw','well','meteor','cutterPulse','melee'])
 const horizontal=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const AIR={helicopter:true,fighter:true}
 // A star does not fade while the first ones are on their way, for this long.
@@ -83,7 +88,8 @@ function coversFire(u,fire,t){
   const spot=u.stopped?u.p:u.route?.goal
   return !!spot&&fireReachable(fire,spare.set(spot.x,0,spot.z))
 }
-// Seconds between the last confirmed sighting and the first fading star.
+// Seconds between the last confirmed sighting and the first fading star, and from
+// each star to the next.
 const SIGHT_COOLDOWN=9
 const SILENT=.35          // share of their sight that counts while the radio is dead
 
@@ -126,8 +132,9 @@ export class Response {
     // Somebody would see the player by day, and what the radio says about it.
     this.veiled=false
     this.lostIn=''
-    this.since=this.minorDamage=0
-    arena.score.onIncident=(kind,n)=>this.report((severity[kind]||0)*n)
+    this.since=this.starAt=this.minorDamage=0
+    this.reasons=new StarReasons()
+    arena.score.onIncident=(kind,n)=>this.report((severity[kind]||0)*n,kind,n)
     this.medics=new Medics(this)
     // A fire that every engine goes to first, {life,p,until}.
     this.urgent=null
@@ -156,12 +163,23 @@ export class Response {
     return this.level+(early?1:0)
   }
   get label(){
-    if(this.arena.time-this.disabled<2.8)return 'Armor restored'
     if(!this.level)return this.points>0?'Report pending':''
     if(this.incoming<Infinity)return 'Missile incoming'
     if(this.searching)return this.areaReported?'Search expanding':this.lostIn||'Searching'
     // With fixed stars the seventh stays while the machine lies in the street.
     return labels[this.level===7&&!this.arena.boss?.alive?6:this.level]
+  }
+
+  // Why the latest star has come, in two or three words, and when that was. Held stars
+  // have no reason, even if the player had earned just as many.
+  get reason(){return this.level&&this.fixed<0?this.reasons.text:''}
+  get reasonAt(){return this.reason?this.reasons.at:-Infinity}
+  // Seconds until the last star is gone if nobody sees the player until then. Infinity
+  // while they see him, and without a star. It only begins with the search: in the
+  // moments before, behind every corner, nobody has lost him yet.
+  get unseen(){
+    if(!this.searching||!this.level||this.hidden||this.fixed>=0)return Infinity
+    return Math.max(0,this.coolAt-this.arena.time)+(this.level-1)*SIGHT_COOLDOWN
   }
 
   // The first call of a run would build its vehicle and run the whole search
@@ -196,14 +214,14 @@ export class Response {
       else this.remember()
       // Firing reveals your location and warrants a patrol. Shooting
       // into the sky cannot accumulate a military response.
-      this.report(0)
+      this.report(0,guns.has(kind)?'shots':'damage')
     }else if(kind==='hit'&&!this.searching){
       // Small hits can help a report along, but windows and cosmetic
       // damage alone can never escalate past the first star.
       const raw=size/Math.max(1,this.arena.score.multiplier)
       const amount=Math.max(0,Math.min(3,raw/600,65-this.minorDamage))
       this.minorDamage+=amount
-      this.report(amount)
+      this.report(amount,'damage')
     }
   }
 
@@ -214,16 +232,20 @@ export class Response {
     const rate=1+clamp(excess*.78,0,1.5)
     const haste=clamp((this.points-RUIN[0])/(RUIN[1]-RUIN[0]),0,1)
     const wait=delays[this.level]/rate
-    this.advance=this.since+(haste?wait+(Math.min(wait,HASTY[this.level])-wait)*haste:wait)
+    const next=this.since+(haste?wait+(Math.min(wait,HASTY[this.level])-wait)*haste:wait)
+    this.advance=Math.max(next,this.starAt+LASTS[this.level])
   }
 
-  report(amount){
+  // `n` of a `kind`, for the words that go with the next star, see star-reasons.js.
+  report(amount,kind='',n=1){
     const t=this.arena.time
     if(this.hidden||this.searching||this.arena.unpaid||t-this.disabled<3||this.arena.score.ended||this.fixed>=0)return
     if(!this.points){
       this.since=t
       this.remember()
+      this.reasons.clear()
     }
+    this.reasons.add(kind,n,amount)
     this.points=Math.min(4500,Math.max(1,this.points+amount))
     this.schedule()
     this.lastAct=t
@@ -237,7 +259,8 @@ export class Response {
     this.level=level
     this.points=ratings[level]
     this.minorDamage=this.warning=0
-    this.since=t
+    this.since=this.starAt=t
+    this.reasons.clear()
     this.schedule()
     this.coolAt=t+17
   }
@@ -267,7 +290,11 @@ export class Response {
     // starts from the old coordinates even if the player crossed the island.
     // Preserve earned reports along with the stars. A hidden player
     // cannot generate new identification from a delayed impact.
-    this.since=t
+    // The very first report goes on all the same: whoever hops from tower to
+    // tower by map would never have a star, and nothing to lose. If it has been
+    // due for long, there is still time for the three beeps.
+    if(this.level)this.since=t
+    else this.starAt=Math.max(this.starAt,t+3)
     this.schedule()
     this.coolAt=t+38
     this.hit=0
@@ -389,10 +416,14 @@ export class Response {
     this.level=level
     this.points=ratings[level]
     this.warning=0
-    this.since=this.arena.time
+    this.since=this.starAt=this.arena.time
     this.coolAt=this.since+17
     this.schedule()
     this.remember()
+    // Nothing has caused stars that are held. In the ordinary game only a reactor brings
+    // them all at once, and by then most players are far away and out of sight.
+    if(this.fixed>=0||!rises)this.reasons.clear()
+    else this.reasons.explain(this.since,'reactor')
     if(rises)this.arena.emit('alert',this.player.eye.clone(),level)
     if(level)return
     this.hadObservers=this.searching=false
@@ -422,7 +453,8 @@ export class Response {
       }
       this.warning=0
       this.level++
-      this.since=t
+      this.since=this.starAt=t
+      this.reasons.explain(t)
       this.schedule()
       this.coolAt=t+17
       this.arena.emit('alert',this.player.eye.clone(),this.level)
@@ -431,9 +463,10 @@ export class Response {
       this.level--
       this.points=ratings[this.level]
       this.minorDamage=0
-      this.since=t
+      this.since=this.starAt=t
+      this.reasons.clear()
       this.schedule()
-      this.coolAt=t+9
+      this.coolAt=t+SIGHT_COOLDOWN
       if(!this.level){
         this.hadObservers=this.searching=false
         this.lostAt=undefined

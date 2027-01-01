@@ -1,4 +1,5 @@
 import {TOOLS} from './common.js'
+import {SHARE} from './pay.js'
 
 // What the player has bought, as numbers that weapons and armor read at the place
 // where they are used: `arena.perks?.blast??1`. Without upgrades every one of them
@@ -21,9 +22,7 @@ const NEUTRAL={
   cooldown:1    // seconds between two shots of a tank or of an aircraft
 }
 
-// Points for the career per point of damage. A tower that comes down is worth 180,000 to
-// 220,000 of them with all that it takes along, which makes 2,000 points here.
-export const SHARE=1/100
+export {SHARE} from './pay.js'
 const TICK=1.5,SAVE=30    // seconds between two payments, and between two writes
 
 // The space keeps a number and its unit on one line.
@@ -85,9 +84,11 @@ export function createUpgrades(arena,player){
       }
       for(const u of UPGRADES)perks[u.perk]=valueAt(u,career?.active?.(u.id)??0)
     },
-    // Pays for the damage since the last time.
+    // Pays what has become safe since the last time, see haul.js.
     settle(){
-      const due=Math.floor(arena.score.total*SHARE)-paid
+      const {haul,score}=arena
+      haul?.step()
+      const due=(haul?haul.safe:Math.floor(score.total*SHARE))-paid
       if(!career||due<=0)return
       paid+=due
       career.credit(due)
@@ -103,7 +104,9 @@ export function createUpgrades(arena,player){
       savedAt=now
       career.save()
     },
+    // The city closes the systems in their order, so the haul is still there.
     dispose(){
+      arena.haul?.leave()
       perks.settle()
       career?.save()
       stop?.()

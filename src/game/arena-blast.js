@@ -11,6 +11,7 @@ import { shaken } from './petrol.js'
 import { breaks } from './indoor-pieces.js'
 import { openStacks } from './areas/docks-stacks.js'
 import { adrift,graspUnits } from './well-units.js'
+import { remember } from './score.js'
 
 // One car blowing up beside another lifts it no faster than this.
 const carLift=5.5
@@ -107,6 +108,7 @@ export function advanceWells(arena,dt){
       const velocity = toVec(a.body.linvel()).lerp(target,1-Math.exp(-7*dt))
       a.body.setLinvel(velocity,true)
       a.unpaid=false
+      remember(arena,a)
     }
     if(arena.crowd)liftPeople(arena.crowd,p,tightening,dt)
   }

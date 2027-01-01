@@ -10,6 +10,7 @@ import {blast} from '../src/game/arena-blast.js'
 import {closeSystems,createSystems,hearSystems} from '../src/game/systems.js'
 import {H,seeded,suiteAddress,vec} from '../src/game/common.js'
 import {createBlaze} from '../src/game/blaze.js'
+import {DEEDS} from '../src/game/pay.js'
 import {BURN,OUT,SMOULDER,SOAKED,MOST} from '../src/game/blaze-fire.js'
 import {HEIGHT,WIDTH,lotOf} from '../src/game/blaze-soot.js'
 
@@ -142,6 +143,33 @@ test('a close building catches fire, one across the street does not',()=>{
   assert.equal(s.z.of(far),null)
   // The same cause, so the same chain of damage.
   assert.ok(s.z.of(close).chain===s.z.of(b).chain)
+})
+
+test('a collapse through fire begins with what has lit the fire',()=>{
+  const light=(s,b,deed)=>{
+    s.a.deed=deed
+    s.z.ignite(b,vec(b.x+b.w*.5,b.base+10,b.z),4)
+    s.a.deed=null
+  }
+  for(const [deed,cause] of [[DEEDS.meteor,'meteor'],[null,'']]){
+    // The steel of the house gives way, or the fire has reached the next one before.
+    const alone=house(5,5,8),s=stage([alone])
+    light(s,alone,deed)
+    s.run(900,()=>!!alone.failure)
+    assert.equal(alone.failure?.chain.cause??'nothing',cause)
+    const b=house(5,5,14),close=house(5,5,14,{x:31,index:13}),two=stage([b,close])
+    light(two,b,deed)
+    two.run(400,()=>two.z.of(close))
+    assert.equal(two.z.of(close)?.chain.cause??'nothing',cause)
+  }
+  // A fire of the city's own forces becomes the player's as soon as he adds to it.
+  const b=house(5,5,8),s=stage([b])
+  s.a.unpaid=true
+  light(s,b,null)
+  s.a.unpaid=false
+  light(s,b,DEEDS.well)
+  s.run(900,()=>!!b.failure)
+  assert.ok(b.failure.chain.cause==='well'&&!b.failure.chain.unpaid)
 })
 
 test('no more than eight houses and 400 bays burn at once',()=>{

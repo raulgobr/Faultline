@@ -1,39 +1,35 @@
 # Faultline project handoff
 
-Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.14.0** adds a large airport with traffic in the air, open country with mountains up to 502 m, forests that burn, animals, a new town and a nuclear power station that can blow up. Weapons and controls are those of 0.13.0. The pursuit follows the same rules, but it now depends on what is left of the city.
+Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.15.0** is step 1 of five of the order "Lifelines": something to lose. Points earned with stars are a haul that is safe only after the escape. City, tools and keys are those of 0.14.0.
 
-**Current state.** [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) is released on GitHub since 1 January 2027 and in place as `Faultline.html`. The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner, each time. The release before is [v0.13.0](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) at `82785da`. The owner posts the Reddit draft of 0.12.0.
+**Current state.** 0.15.0 is in place as `Faultline.html` and committed on `main` on this PC only. It is neither pushed nor released. [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) at `fdda32d` is the last release on GitHub. The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner, each time. The owner posts the Reddit draft of 0.12.0.
 
-**Where to start.** Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md). Both lead to this file. Read [Next steps](#next-steps), [What changed since 0.13.0](#what-changed-since-0130) and [Known weak spots](#known-weak-spots) before the first change.
+**Where to start.** Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md). Both lead to this file. Read [Next steps](#next-steps), [What changed since 0.14.0](#what-changed-since-0140) and [Known weak spots](#known-weak-spots) before the first change.
 
-**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.14.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
+**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.15.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
 
-To see what is new, choose **Play sandbox**, press **M** for the map and double-click a place to reappear there.
-
-- **The Runways** and **Breakwater International**: an aircraft lands or starts every minute or so, and the stands are at work.
-- **Highmoor**: take the cable car to the summit, then run over the end of the glider ramp, or blow up the snow at the western edge.
-- **Pinewood**: set fire to the edge of the wood and wait. The first flying boat comes after about 70 seconds.
-- **Stillwater Dam**, in the hills north of Goldfield: shoot at the wall until it cracks, and leave the valley.
-- **Dynamo Flats**: take out the cooling towers, the pumps and the diesels. From the countdown on there are 25 seconds to get 400 m away.
+To see what is new, choose **Play sandbox** and shoot twice at the mark. Go on until there are stars, look at the line under them, then get out of sight until they are gone.
 
 ## Next steps
 
-The owner ordered the contents of 0.14.0 and, after them, a full HTML report on how the parts of the game could connect better and what should go.
+The owner has read `reports/Faultline-gameplay-report.html` and ordered its five steps, in this order, with a stop after each: a playable build, one test question, and the numbers for stars, points and frame rate before and after in three lines. Each step has to take away more than it adds.
 
-1. **The gameplay report** is `reports/Faultline-gameplay-report.html` on this PC. Its list of decisions is the basis for the version after this one. Go through it with the owner before anything new is built.
-2. **Publish only after a yes from the owner.** A release is a push of `main`, a tag and a GitHub release with `Faultline.html` and `SHA256SUMS.txt`. README.md links to the release of its own version, so its download links work only after that. Do all of it in one go.
-3. **Watch the size.** GitHub warns about files above 50 MB and refuses them above 100 MB. The game has 83.9 MB, nearly all of it models and pictures.
-4. **Speed in Firefox, if the owner asks for more.** Compare the [results of 0.14.0](#results-of-0140) with [those of 0.13.0](#results-of-0130) first. A profile of 0.13.0 in Chrome, six seconds after a tower fell, gave 12.7 of 19 ms per picture to the simulation: physics engine 3.0, traffic 2.7, falling pieces 1.6, people 1.4, pursuers and their routes about 1.5. So start with traffic far from the player. Drawing comes second. Not tried yet: small inner parts of shops and petrol stations need no shadow (`castStill()` in `src/game/render-scene.js`, `solidParts()` in `src/game/close-ups.js`), and the shapes `wires0` and up, which hold one span each (`src/game/areas/power-lines.js`), could share one mesh.
-5. **After a change of a model** in `tools/models/` or `tools/people/`, bake it as described in [Baked models](src/render/README.md#baked-models), and leave `cabin` and `docks` alone until their generators are repaired. After a change in `tools/terrain/` run three tools in this order: `node tools/terrain/bake.mjs`, `node tools/terrain/slopes.mjs` for the hill below the dam and `node tools/terrain/trails.mjs` for footpaths and streams. Then look at every road and village that lies in the hills.
+1. **Step 1, "Something to lose", is this version.** The question for the owner: "What could you have lost just now?" It works when the answer is "my haul" or the number. Do not begin step 2 before they have played it and say so.
+2. **Steps 2 to 5** stand in the report with every change and its reason. The decisions of the owner on them: 18 districts hang on power, water, fuel, roads and command, and one falls when more than half of its lines are cut or half of its floors lie on the ground. A heart stays dead for the run, a single cut is mended by a van that can be stopped. Goliath comes when nine districts are down, and his fall or the reactor ends the run with a result page. "Free sandbox" without points replaces Time attack, with the disaster buttons. Ten tools become seven, 50 inputs 24, 19 missions eight operations, 14 upgrades seven with three steps (5,000, 20,000 and 60,000 points, what was spent is paid back). At most ten things on the screen, five in calm moments. Vanishing and the map jump use a charge of 8 seconds while a hunter sees the player. An empty building pays double. Never punish the player for people who stay.
+3. **Before step 3 goes beyond two districts**, wait for the owner's notes from an hour with three new players.
+4. **Publish only after a yes from the owner.** A release is a push of `main`, a tag and a GitHub release with `Faultline.html` and `SHA256SUMS.txt`. The download links in README.md still lead to v0.14.0, so change them in the same go. GitHub refuses files above 100 MB, and the game has 83.9 MB.
+5. **Speed in Firefox, if the owner asks for more.** Compare the [results of 0.14.0](#results-of-0140) with [those of 0.13.0](#results-of-0130) first. A profile of 0.13.0 in Chrome, six seconds after a tower fell, gave 12.7 of 19 ms per picture to the simulation: physics engine 3.0, traffic 2.7, falling pieces 1.6, people 1.4, pursuers and their routes about 1.5. So start with traffic far from the player. Drawing comes second. Not tried yet: small inner parts of shops and petrol stations need no shadow (`castStill()` in `src/game/render-scene.js`, `solidParts()` in `src/game/close-ups.js`), and the shapes `wires0` and up, which hold one span each (`src/game/areas/power-lines.js`), could share one mesh.
+6. **After a change of a model** in `tools/models/` or `tools/people/`, bake it as described in [Baked models](src/render/README.md#baked-models), and leave `cabin` and `docks` alone until their generators are repaired. After a change in `tools/terrain/` run three tools in this order: `node tools/terrain/bake.mjs`, `node tools/terrain/slopes.mjs` for the hill below the dam and `node tools/terrain/trails.mjs` for footpaths and streams. Then look at every road and village that lies in the hills.
 
-Branches on this PC: `v0.14` holds the single steps of this version and `v0.13` those of the one before, each with every state of the model files. `main` has the result of a version as one commit. `docks-step2` is an unfinished second step for Ironside Docks, neither baked nor tested. Do not push any of the three.
+Branches on this PC: `v0.15`, `v0.14` and `v0.13` hold the single steps of these versions, the last two with every state of the model files. `main` has the result of a version as one commit. `docks-step2` is an unfinished second step for Ironside Docks, neither baked nor tested. Do not push any of them.
 
 ## Release and backup
 
-- The 0.14.0 portable game has SHA-256 `247ee035ae8f414ec54aef726fc09e999e40636dc87b2ad7941341a096ab53f0`. See [the results](#results-of-0140).
+- The 0.15.0 portable game has SHA-256 `5beb19771d15041c7fa7b21655746decc28cb876f47ae7e1dd496e97e6679141`. See [the results](#results-of-0150).
+- `archive/v0.14.0/Faultline.html` retains the released 0.14.0 file, SHA-256 `247ee035ae8f414ec54aef726fc09e999e40636dc87b2ad7941341a096ab53f0`. See [the results](#results-of-0140).
 - `archive/v0.13.0/Faultline.html` retains the last 0.13.0 file, SHA-256 `3b66a432d2b2d0d4be0628fcfe5db3a2dc42e1a889bb2d41a320c2fbc8b41b3f`. See [the results](#results-of-0130).
 - `archive/v0.12.0/Faultline.html` has SHA-256 `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c`, `archive/v0.11.1/Faultline.html` has `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e` and `archive/v0.11.0/Faultline.html` has `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
-- The [v0.13.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) has the previous game and its checksum. The [v0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has that game, its checksum, the trailer and the media pack. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has that game and three ZIP files with older builds and evidence. See [Folders](README.md#folders).
+- The [v0.14.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) and the [v0.13.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) have those games and their checksums. The [v0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has that game, its checksum, the trailer and the media pack. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has that game and three ZIP files with older builds and evidence. See [Folders](README.md#folders).
 - The [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt), the trailer and the screenshots show 0.12.0. To restore the media, extract [Faultline-v0.12.0-Reddit.zip](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip) into `reports/`.
 - Build changes with `npm run build`. The portable file and the shortcut are tracked on `main` from 0.11.1 onward. Test other branches in a checkout of their own, so that neither file is replaced.
 
@@ -65,17 +61,46 @@ cd ~/Desktop/Destroyer && claude
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.14.0**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.15.0**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, models and people, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, the large land, baked models, module shape, shader and material rules. |
-| `reports/Faultline-gameplay-report.html` | How the parts of the game work together, what should go and what the owner has to decide. Basis of the next version. |
+| `reports/Faultline-gameplay-report.html` | How the parts of the game work together, what should go, and the five steps. The owner has decided, see [Next steps](#next-steps). |
 | [reports/Faultline-Report-0.8.0.html](reports/Faultline-Report-0.8.0.html) | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
 | [reports/Faultline-Realism-Results.html](reports/Faultline-Realism-Results.html) | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
 | [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.13.0, 0.12.0, 0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+Older builds are in `archive/` (0.14.0, 0.13.0, 0.12.0, 0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+
+## What changed since 0.14.0
+
+Step 1 of the order of 1 January 2027. Nothing else was touched: armour, damage, repair, tools, keys and the thresholds of the pursuit are those of 0.14.0.
+
+- **The haul** (`haul.js`). Points earned while there are stars are held back. Each star above the first adds 0.25 to the factor of everything in the haul, and the highest star of the hunt counts to the end. The last star gone makes it safe. Broken armour halves it, and so does every other way out of a hunt: a restart, the menu, closing the page, the start of a mission, stars fixed on the sandbox page. Otherwise each of these would be a free escape. Points without stars are safe at once. With fixed stars there is no haul, because they never fade.
+- **Who pays whom.** `arena.haul.step()` decides, `upgrades.js` pays what is `safe` into the career. Nothing else may pay for damage. `systems.js` lists upgrades before the haul, because they close in that order and the last payment needs it. Rewards of missions and what was bought are untouched.
+- **Prices in one place** (`pay.js`). The game still counts damage, and the stars see nothing but that. `score.js` multiplies it by `BASE`, the factor of the series, the price of what was at work (`CAUSE`, half for meteor and gravity well) and the place of the building in its chain. A building that loses a floor through demolition charges counts 3.8 times as much on top (`PLAN`), everything around it does not. `haul.js` takes a hundredth of the result (`SHARE`) as points. A collapse that begins with the arc cutter or the machine gun counts at least like a series of 3.3 or 3.6 (`WORK`). `arena.deed` says what is at work, beside `arena.unpaid`: one of the `DEEDS` in `pay.js`, or the chain of a collapse that is still running. `blame(arena, unpaid, work, deed)` and `charge(arena, chain)` set both, and debris and cars keep the deed that set them in motion for 20 seconds (`MEMORY` in `score.js`). One collapse is one step of a series now, whatever it crushes, and a building counts once in a series. `charges-clean.js` judges a demolition once nothing of it has been falling for 2.4 seconds: if only houses with a charge in them have lost floors and one of them is down to a low stump, everything in the chain is paid once more. Time attack keeps the prices of 0.14.0.
+- **Reasons and pace of the stars** (`star-reasons.js`, `response.js`). Every star lasts at least 20, 25, 30, 35 and 40 seconds before the second to sixth one (`LASTS` in `response.js`), counted from the moment when it came. The thresholds are untouched. A journey by map no longer restarts the clock of the very first report: whoever hopped from tower to tower had four or five of them down before the first star, and all of it safe. `StarReasons` notes what is reported since the last star and names the weightiest of it: "Two buildings down", "Police car destroyed". Civilians are named only if nothing else happened. After the police have found the player again, a star that is due comes after 3 seconds instead of 4, or the next search would begin first each time. "Armor restored" after a defeat is gone.
+- **The first target** (`first-target.js`). The tower of 25 storeys at (84, 28), to the right of the start. Two bolts of the Impulse tool at the sixth floor of its west wall fell it across the street onto the tower of 19 storeys at (28, 28), which comes down as well. The mark is a ring on the exact spot (fourth argument of `marks(add)`), because an arrow moves above the crosshair, and moves beside the first hole. That hole cracks the columns (`tower.frail`, read by `weakestJoint()`): without it a second bolt through the same hole left the tower standing in the real game. In trials with a careless second shot it fell in 159 of 160 cases, without the cracks in 143, and never after one bolt. It is over for good when the tower falls, another building is down, a star comes before the first hit, a mission starts, the player is more than 260 m away, 90 seconds have passed, or the sandbox page has another gravity or lets disasters come by themselves. No petrol station can be hit from the start with two bolts.
+- **The screen.** `hud-haul.js` draws the haul and says what the one line under it tells: a missile in the air, else "Unseen · safe in 0:17", else for seven seconds why the star came, else what the city sends. The pause page says what is safe and what is not, the title page how the last run went. Gone are the damage number, the countdown to the next star, the row of nine keys and the line "New". In the first second the screen has 13 things and 31 words instead of 14 and 43.
+- **Time attack** keeps its number, its clock, its prices and its records, without haul and first target. It goes in a later step.
+
+| Name | What it says |
+| --- | --- |
+| `arena.haul` | `points`, `factor`, `worth` (what the escape would bring), `safe` (of this run), `hunted`, `last` |
+| `arena.response` | `reason`, `reasonAt`, and `unseen`: seconds until the last star is gone, `Infinity` while somebody sees the player or without a star |
+| `arena.firstTarget` | `active`, `line` |
+| `career.last` | `points`, `stars`, `buildings` of the last run, for the title page |
+
+**Learned in this step**
+
+- **Whatever ends a hunt is an escape.** Each way out needs its price: restart, menu, closing the page, a mission, the stars of the sandbox. Five ways turned out to be free, and two reviews and a browser test found them: the switch for the stars while the game stands still, a mission that finds no place, a mission with six stars given up at once, V or a journey by map before the first star.
+- **Try the first minute in the browser, as somebody who does not aim again.** In the model city the tower fell in 29 of 30 cases. In the first real run it stood, because the second bolt flew through the same hole. In the picture one also saw that the mark moved above the crosshair.
+- **Arenas without a player exist.** The tests and the tools make them. A system that asks for `player.eye` when it begins breaks them.
+- **The collapse replay follows the pace of the stars.** Two seconds before its end other vehicles are in the street than before, and the physics is chaotic. With the old `LASTS` and `HASTY` in `response.js` it matches the baseline of 0.14.0 to the last digit, so no physics has changed.
+- **Cutter and machine gun have a minimum, no extra factor.** Until 0.14.0 their many small hits filled the multiplier. One collapse is one hit now, so `WORK` lets a collapse that they begin count at least like a series of 3.3 or 3.6. A first version multiplied by 2.6 instead. On top of a running series that paid 83 % more than 0.14.0.
+- **`arena.deed` is as treacherous as `arena.unpaid`.** What happens later, a fire, a car that rolls on, a held object, has to remember by itself what began it, and must forget it again.
+- **One browser at a time, and not beside the test suite.** Together they took four times as long, and time limits ended runs in which nothing was wrong. `flock` on one file is enough for a queue.
 
 ## What changed since 0.13.0
 
@@ -335,10 +360,10 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.14.0.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.15.0.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`; `--areas=highmoor` builds that district only and loads much faster; the group `round` walks past everything that is built and prints every error), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
 6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=difficulty,missile,helicopter,jet,tank,ship`. An unknown name prints the list.
-7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.13.0/Faultline.html Faultline.html --browser=firefox`.
+7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.14.0/Faultline.html Faultline.html --browser=firefox --warm`.
 8. CPU cost without a browser: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
 9. What the big events cost in the browser: `node tools/e2e/strain.mjs Faultline.html --only=quake,tornado,flood,boss,apron,woods,dam,reactor`.
 10. Random play without a browser, which finds crashes, freezes and old cities that stay in memory: `node tools/sim/soak.mjs 1 180 --city=60 --areas=20`. Its head explains the options. Take a new number for the first one each time. Four at once need about four minutes.
@@ -346,6 +371,36 @@ The pass table with file names is in `src/render/README.md`.
 Frame times fall for about fifteen seconds after the start, until the browser has compiled the busy code: from 17 to 5 ms of script per picture in Chrome, in 0.12.0 as well as in 0.13.0. Standing still in a street, both versions cost the same after that. The first phases of the play test and of the rate tool lie inside this time, and the phases of the play test last only two to four seconds. So compare two builds with the same tool in the same minutes, and look at the later phases of the rate tool first.
 
 **The graphics driver needs longer than the browser.** After every start of a browser Mesa compiles better versions of the shaders on four threads of its own (`sh_opt` in `top -H`) and does not keep them on disk. With 0.13.0 that ends 55 to 65 seconds after the start, with 0.14.0 after 70 to 80. On a test that may use only four cores it slows every function of the game by up to 1.4 times, and for hours it looked like a slower game. `node tools/e2e/rate.mjs old.html new.html --warm` plays a whole game first and measures the second one in the same page. Look at the number of floors as well: the same bolts bring down 39 floors in one run and 105 in the next, and only runs with about the same number can be compared.
+
+## Results of 0.15.0
+
+Checked on 1 January 2027 on a Ryzen 5 7600 and Radeon RX 7800 XT with Firefox 162 and Chrome 159 at 1879 × 922, the Clear daylight look and Quality on Auto, on four of the six cores. See [the recorded measurements](reports/Faultline-0.15.0.json). Play tests and frame rates are from the finished page. The test suite ran on `53fb949`. After it only three sentences in the help and on the pause page and one line break changed, with their tests. The simulated players ran on `8ef9a9c`, before the last change of the prices, which concerns demolition charges and cars that were hit long ago.
+
+**Before and after.** Simulated players in the real city without the outer districts, on Easy. "New" misses often and looks around, "best" never stops shooting. Three runs each of the new and the best player, two each of the last two.
+
+| | 0.14.0 | 0.15.0 |
+| --- | --- | --- |
+| Stars, best player: seconds until the first to the sixth | 12, 16, 20, 24, 28, 32 | 12, 32, 57, 87, 122, 162 |
+| Stars, new player | 26, 43, 52, 62, 81, 146 | 26, 46, 72, 102, 137, not within three minutes |
+| Career points a minute, new player | 4,679 (2,664 to 6,476) | 3,440 (1,497 to 5,885) |
+| Career points a minute, best player | 17,005 (16,309 to 17,718) | 18,628 (17,966 to 20,828) |
+| Fights the police with Impulse, one run | 10,206 | 19,029 |
+| Runs away at three stars, five minutes | 4,206 (2,280 to 6,131) | 10,626 (9,611 to 11,642) |
+| Stays until the armor breaks, five minutes | 17,311 (16,803 to 17,818) | 20,065 (18,742 to 21,389), and 85,347 and 96,590 points lost in one blow |
+| One tower of 14 floors: Impulse, cutter, machine gun | 1,414, 2,030, 1,608 | 1,680, 1,991, 1,637 |
+| The same tower: meteor, gravity well, charges | 3,090, 4,330, 390 | 1,693, 2,037, 1,114, and as much again if no other building is hurt |
+
+**Does it pay to escape?** The player who runs at three stars got away in three of five hunts, two were still going on at the end, and they earn two and a half times as much as before. The one who never hides still earns most, although half of the haul goes at once when their armor breaks after four minutes. An escape at that moment would have brought twice what was left. A new player gets a quarter less if the run ends with an open haul. These players are machines that hit nearly everything, so hear what people say before a number changes: `KEPT` and `STEP` in `haul.js`, `LASTS` in `response.js`, everything in `pay.js`.
+
+| Check | Result |
+| --- | --- |
+| Game tests, `npm test` | All 3,658 tests in 512 files passed, each file in a process of its own. That took 14 minutes beside other work, with three to eight processes at a time. |
+| First target | 160 trials with careless shots, up to 2.6 m to the side and 2 m above or below the ring: the tower fell in 159 of them, always west onto the next one. One bolt alone never felled it. |
+| Collapse replay, `check:collapse`, `check:walkers`, `stress` | The replay has a new baseline: 51 impacts on 5 buildings, 33 floors. It differs from 0.14.0 only because the stars come later and other vehicles are in the street. With the old pace of the stars the same code gives the result of 0.14.0 to the last digit. All 24 cases of the collapse check finished. All 1,040 people walked at least 10 m within a minute. The stress run held six stars without a failed check, with 28 units at most (limit 30, 22 in 0.14.0). |
+| Play test in Firefox | 34 of 34 checks passed. FPS standing, collapse, aftermath, meteor and street collapse: 60, 49, 38, 34, 27. 0.14.0 right after it: 59, 49, 41, 40, 28. Here the same two bolts brought down 29 floors instead of 13, so more rubble lay about. Memory of the game at the start, at the end and after a restart: 210, 246, 298 MB (0.14.0: 206, 239, 298). No page, console or WebGL error. A run on the build before, beside the test suite and the simulated players, ran out of time in two checks. |
+| Play test in Chrome | 34 of 34 checks passed. FPS in the same five phases: 60, 53, 53, 45, 42. Memory 250, 287, 324 MB. No page, console or WebGL error. |
+| Tour of features in Firefox, chapters "haul" and "upgrades" | "haul" passed on `53fb949`: the tower fell with the second bolt, star 1 said "Two buildings down", star 2 came 20.0 s later, "Unseen · safe in 0:47" took 47 s, 2,876 points were made safe, broken armor took 262 of 524, and the title page told the run correctly. "upgrades" passed on an earlier build of the same afternoon. No page, console or WebGL error. |
+| Frame rate against 0.14.0, second game of the same page, Firefox | 0.14.0 first, then 0.15.0, with 105 floors down in each: street 60 and 60 FPS, script 8.1 and 9.0 ms; collapse 45 and 44 FPS, script 17.3 and 17.0 ms; fight 52 and 48 FPS, script 15.0 and 13.8 ms, with up to 13 and 9 enemies at once. |
 
 ## Results of 0.14.0
 
@@ -491,6 +546,14 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 
 ## Known weak spots
 
+**At the 0.15.0 handoff.**
+
+- **Played by machines only.** Simulated players and browser tests have measured the haul. Whether it makes anybody nervous is the question for the owner.
+- **V and M still end every hunt for nothing.** Press **V** with two stars, fly to a quiet place and press **V** again: 47 seconds later the haul is safe. The charge for vanishing is ordered and belongs to step 2.
+- **Bridges, cranes and other steelwork that fall later pay the plain price**, whatever brought them down. That belongs to the districts of step 3.
+- **"Public enemy" has a shortcut.** A meteor on a dome of the reactor brings six stars at once, 25 seconds later, when the core blows up. So gold is possible in about a minute. It was so before.
+
+
 **At the 0.14.0 handoff.**
 
 - **Played by machines only.** Each place was looked at in test pictures and each system has tests. No person has played a long run across the whole land yet, and nobody has listened to the new sounds.
@@ -584,7 +647,7 @@ The project uses Node.js 22.12+, Vite 7, Three.js 0.180 and Rapier 0.21. See the
 | --- | --- |
 | `npm ci` then `npm run dev` | Install and run the development server on loopback. |
 | `npm test -- test/melee-models.test.js` | Example targeted test. |
-| `npm test` | Full serial suite with a 512 MiB JavaScript heap limit per process. |
+| `npm test` | Full serial suite with a limit of 1.5 GB of JavaScript memory per process. |
 | `npm run replay` | Two-shot collapse and neighbouring damage against stored measurements. |
 | `npm run check:collapse` and `npm run check:walkers` | Run separately: collapse trials and street activity. |
 | `npm run stress` or `npm run stress -- --long` | Five or fifteen simulated minutes without rendering. |

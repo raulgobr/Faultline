@@ -60,7 +60,7 @@ function strikeWall(arena,w,hit,dir,amount){
   w.strain(.012)
   if(area>.3)w.chunk(k,hit.p,wide,dir.clone().multiplyScalar(2+3*arena.random()))
   burst(arena,hit.p,.7+2*wide,against(hit,dir),GYPSUM)
-  arena.award(hit.p,torn?5:20,'structure')
+  arena.award(hit.p,torn?5:20,'structure',undefined,hit.storey.b)
 }
 function strikePiece(arena,w,hit,dir,amount){
   const piece=w.pieces.get(hit.fitting.solid.piece)
@@ -80,11 +80,11 @@ function strikePiece(arena,w,hit,dir,amount){
   const colors=w.colors(piece),left=w.wreck(piece,dir.clone().multiplyScalar(1.6+2.8*amount),2,2)
   w.strain(.008)
   burst(arena,left?.p??hit.p,1.3+.9*Math.min(1.2,amount),against(hit,dir),colors)
-  arena.award(hit.p,35,'structure')
+  arena.award(hit.p,35,'structure',undefined,hit.storey.b)
 }
 function knock(arena,w,hit,dir,amount){
   w.toss(hit.fitting.thing,dir.clone().multiplyScalar(1.4+Math.min(9,8*amount)).add(vec(0,.8+2*Math.min(1,amount),0)))
-  arena.award(hit.p,10,'structure')
+  arena.award(hit.p,10,'structure',undefined,hit.storey.b)
 }
 function shootLamp(arena,w,hit){
   w.douse(hit.fitting.lamp)

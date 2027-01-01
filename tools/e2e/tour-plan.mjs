@@ -9,6 +9,7 @@ import {difficulty} from './tour-difficulty.mjs'
 import {disasterChapters} from './tour-disasters.mjs'
 import {districts} from './tour-districts.mjs'
 import {car,hijack,tank} from './tour-drive.mjs'
+import {haul} from './tour-haul.mjs'
 import {looks} from './tour-looks.mjs'
 import {missile} from './tour-missile.mjs'
 import {missions,sandbox} from './tour-missions.mjs'
@@ -22,13 +23,13 @@ import {upgrades} from './tour-upgrades.mjs'
 import {army,bridges,destroy} from './tour-war.mjs'
 
 export const chapters={mask,shotgun,people,tank,hijack,boat,ship,car,building,petrol,ambulance,army,missile,bridges,destroy,
-  ...districts,looks,...disasterChapters,train,blaze,streets,helicopter,jet,pad,missions,charges,upgrades,sandbox,boss,difficulty}
+  ...districts,looks,...disasterChapters,train,blaze,streets,helicopter,jet,pad,missions,charges,upgrades,sandbox,boss,haul,difficulty}
 export const groups=[['mask','shotgun','people','ambulance','army','missile'],['tank','hijack','car','ship','building'],['boat','petrol','bridges','destroy'],
   [...Object.keys(districts),'looks'],['quake','tornado','flood'],['train','blaze','streets'],['helicopter','jet','pad'],
-  ['missions','charges','upgrades'],['sandbox','boss'],['difficulty']]
+  ['missions','charges','upgrades'],['sandbox','boss'],['haul','difficulty']]
 // Goes on in the city of the chapter before. Its limit counts from there.
 export const onward=new Set(Object.keys(districts))
 // Seconds of the city that a chapter may take, if it needs more than usual.
 // Whoever comes from outside first drives half a kilometre.
 export const limits={army:110,ambulance:160,hijack:110,bridges:130,people:90,looks:110,quake:130,tornado:170,flood:370,
-  missions:260,upgrades:180,sandbox:200,train:210,blaze:310,streets:150,helicopter:150,jet:110,charges:200,boss:280}
+  missions:260,upgrades:180,sandbox:200,train:210,blaze:310,streets:150,helicopter:150,jet:110,charges:200,boss:280,haul:190}

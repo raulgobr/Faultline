@@ -4,6 +4,7 @@ import {gravity,halfExtent} from './physics.js'
 import {crushGroup} from './crush.js'
 import {grain} from './crush-front.js'
 import {deposit,heap} from './ruins.js'
+import {charge} from './score.js'
 
 // What a crushed bay turns into. A few recognisable pieces are thrown out
 // through the facade. Everything else is spoil that ends up in the pile.
@@ -81,7 +82,7 @@ export function emptyQueue(arena){
   for(const {obj,plate,push,speed,s,b} of queue.splice(0,perStep)){
     const v=push.clone().multiplyScalar(speed)
     v.y=Math.min(0,s.velocity.y*(speed>9?.12:.45))
-    arena.unpaid=!!s.chain?.unpaid
+    charge(arena,s.chain)
     if(plate){
       const piece=arena.piece(plate,v)
       piece.originTower=b

@@ -5,6 +5,7 @@ import {displayed} from './motion.js'
 import {TAG} from './tracks.js'
 import {carrierOf,follow,normalOf,poseOn,stick} from './charges-hold.js'
 import {blow} from './charges-cut.js'
+import {Demolition} from './charges-clean.js'
 import {forecast,heading} from './charges-plan.js'
 import {Hint} from './charges-hint.js'
 import {placedParts} from './charges-model.js'
@@ -37,6 +38,7 @@ export class Charges{
     this.player=player??null
     this.list=[]
     this.run=null
+    this.pending=[]        // demolitions that have not settled yet, see charges-clean.js
     // Whether Y is still down, see simulate in main.js.
     this.held=false
     this.ticks=0
@@ -119,8 +121,14 @@ export class Charges{
     const {arena}=this
     this.pressedAt=arena.time
     this.held=false
-    this.run={at:arena.time+GAP,beeped:false,opening:true,gap:GAP,shot:0,all:this.list.length,chain:arena.score.beginChain(!!arena.unpaid)}
+    const work=this.demolition()
+    this.run={at:arena.time+GAP,beeped:false,opening:true,gap:GAP,shot:0,all:this.list.length,work,chain:work.chain}
     this.beep(this.list[0])
+  }
+  demolition(){
+    const {arena}=this,work=new Demolition(arena,arena.score.beginChain(!!arena.unpaid,'charge'))
+    this.pending.push(work)
+    return work
   }
   beep(c){
     this.run.beeped=true
@@ -137,6 +145,7 @@ export class Charges{
     }
     if(list.length)for(let i=list.length-1;i>=0;i--)this.advance(list[i],i)
     if(this.run)this.sequence()
+    if(this.pending.length)this.judge()
     if(!this.stale)return
     this.stale=false
     this.plan=this.outlook()
@@ -146,7 +155,7 @@ export class Charges{
     if(c.due<=arena.time){
       this.list.splice(i,1)
       this.stale=true
-      return blow(arena,c,0,arena.score.beginChain(!!arena.unpaid))
+      return this.blow(c,0,this.demolition())
     }
     if(!c.hold)return this.fly(c,i)
     if(follow(arena,c,(this.ticks+i)%CHECK===0))return
@@ -192,7 +201,18 @@ export class Charges{
     run.shot++
     run.beeped=gap<BEEP
     this.stale=true
-    blow(arena,c,this.lastIn(c.hold?.house),run.chain)
+    this.blow(c,this.lastIn(c.hold?.house),run.work)
+  }
+  blow(c,later,work){
+    work.add(c.hold?.house)
+    blow(this.arena,c,later,work.chain)
+  }
+  judge(){
+    this.pending=this.pending.filter(work=>{
+      if(work===this.run?.work||!work.settled())return true
+      work.reward()
+      return false
+    })
   }
   // When the last charge that is still to come in this house goes off.
   lastIn(house){
@@ -275,7 +295,7 @@ export class Charges{
     return (arena.time*1.1+i*.13)%1<.16
   }
   dispose(){
-    this.list.length=0
+    this.list.length=this.pending.length=0
     this.run=this.plan=this.aimed=this.player=this.arena=null
     this.hint.dispose()
   }

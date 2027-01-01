@@ -272,6 +272,10 @@ h2 {
   text-transform: uppercase;
   margin: .14em 0 .45em;
 }
+#pause h2:has(+ :not([hidden])) { margin-bottom: .2em }
+#run-safe, #run-haul { max-width: min(38em, 100vw - 2 * var(--side)); font-size: 1.06rem; line-height: 1.5; text-transform: none }
+#run-haul { color: #ffc977; text-wrap: balance }
+#pause p + .choices { margin-top: 1.5em }
 #end h2 { margin-bottom: .17em }
 #results { margin: 0 0 2.25em; width: var(--choice-w) }
 .final-score {
@@ -486,6 +490,7 @@ kbd + kbd { margin-left: .3em }
   user-select: none;
 }
 #hud-score { position: absolute; left: var(--left); top: var(--top) }
+#rush-score { width: max-content }
 .score-title { color: #fff; font-size: .79em; letter-spacing: .16em; gap: .75em }
 .score-title .slashes { color: var(--amber) }
 .points { display: flex; align-items: center; gap: .8rem; margin: .25em 0 .45em }
@@ -656,16 +661,18 @@ kbd + kbd { margin-left: .3em }
 }
 #hints {
   top: max(14vh,calc(var(--top) + 5.2rem));
-  display: flex;
-  gap: 1.45em;
+  width: max-content;
+  max-width: 46vw;
   background: #07131ddb;
-  padding: .75em 1.25em;
-  font-size: .87em;
+  border-left: 3px solid var(--amber);
+  padding: .6em 1.1em;
+  font-size: 1.06em;
   font-weight: 600;
-  letter-spacing: .03em;
+  letter-spacing: .02em;
   text-transform: none;
+  white-space: normal;
 }
-#hints kbd { margin-right: .38em }
+#hints kbd { margin-right: .45em; color: var(--amber) }
 #touch { display: none }
 .touch-control {
   display: grid;
@@ -771,6 +778,9 @@ kbd + kbd { margin-left: .3em }
   #footer { bottom: 4.3vh }
   .version, .location { font-size: .77rem }
   h2 { font-size: 12.5vh; margin-bottom: .38em }
+  #pause h2 { margin-top: 0 }
+  #run-safe, #run-haul { line-height: 1.35 }
+  #pause p + .choices { margin-top: .7em }
   #results { margin-bottom: 1.25em }
   .summary { margin-top: 1.3em; padding-top: 1em }
   .final-score { font-size: 2em }
@@ -787,7 +797,6 @@ kbd + kbd { margin-left: .3em }
   #hud { --x: 2.45vw; --y: 3.8vh; --box: clamp(45px,6.45vw,68px); --slot-gap: clamp(3px,.66vw,7px) }
   #player-state { top: calc(var(--top) + 5.2rem); bottom: auto }
   #player-state div { display: none }
-  #hints { top: calc(var(--top) + 5.2rem) }
   #toast { top: 28% }
   #tools .slot { aspect-ratio: 1 }
   .slot .key { display: none }
@@ -815,14 +824,6 @@ kbd + kbd { margin-left: .3em }
   .points { gap: .42rem }
   #combo { font-size: .86em }
   #timer { padding: .44em .68em; font-size: .87em; left: 54% }
-  #hints {
-    top: calc(var(--top) + 4.3rem);
-    width: 96%;
-    font-size: .79em;
-    justify-content: center;
-    gap: .83em;
-    flex-wrap: wrap;
-  }
   #player-state { top: calc(var(--top) + 5.8rem); bottom: auto }
   #player-state div { display: none }
   #touch { position: absolute; inset: 0 0 calc(var(--box) + 2.7rem) }
@@ -832,7 +833,6 @@ kbd + kbd { margin-left: .3em }
 }
 @media (max-width: 685px) and (orientation:landscape) {
   #hud { --box: 40px; --x: 1.8vw; --y: 3vh; --slot-gap: 3px; --dia: clamp(30px,7.3vw,39px) }
-  #hints { font-size: .85em; gap: .73em; padding: .7em; max-width: 92%; flex-wrap: wrap; justify-content: center }
   #damage { font-size: 1.94em }
   #tool-caption { margin-bottom: .35rem; letter-spacing: .08em }
 }
@@ -850,20 +850,8 @@ kbd + kbd { margin-left: .3em }
   #hud #armor { bottom: calc(var(--bottom) + var(--dia) + 1.7rem) }
   #hud #mini { bottom: calc(var(--bottom) + var(--dia) + 3.5rem) }
 }
-@media (max-width: 940px) and (orientation:landscape), (max-height: 585px) and (orientation:landscape) {
-  #hud #hints {
-    top: calc(var(--top) + 7.8rem);
-    max-width: min(88vw,34em);
-    flex-wrap: wrap;
-    gap: .55em .85em;
-    justify-content: center;
-  }
-}
 @media (max-height: 475px) and (orientation:landscape) {
   body[data-screen=playing] #tally:not(.review) { max-height: calc(90vh - clamp(72px,9vw,100px)) }
-}
-@media (max-height: 360px) and (orientation:landscape) {
-  #hints span:nth-child(n+5) { display: none }
 }
 @media (prefers-reduced-motion: reduce) {
   #embers, #loading .slashes { display: none }

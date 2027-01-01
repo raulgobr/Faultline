@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {districts} from './tour-districts.mjs'
+import {amount,clock,facts,goal,marked,prey,strike} from './tour-haul.mjs'
 import {clarity,share,bloody} from './tour-image.mjs'
 import {Hands,mapOf} from './tour-hands.mjs'
 import {readTourOptions} from './tour-options.mjs'
@@ -16,6 +17,7 @@ import {craftAt,nearestCraft} from './tour-war.mjs'
 import {bearing} from './tour-wheel.mjs'
 import {vec} from '../../src/game/common.js'
 import {LANDS} from '../../src/game/world.js'
+import {parse} from '../../test/helpers/page.js'
 import {views} from '../../src/map-view.js'
 
 const picture=(width,height,color)=>{
@@ -37,6 +39,29 @@ test('the probe knows the islands and the wanted levels of the game',()=>{
   assert.deepEqual(probed('lands'),LANDS.map(({left,right,top,bottom})=>[left,right,top,bottom]))
   const levels=readFileSync(new URL('../../src/game/response.js',import.meta.url),'utf8').match(/const ratings=(\[.*?\])/)[1]
   assert.deepEqual(probed('ratings'),JSON.parse(levels))
+})
+// The probe with a city of our own, and after its first look at it.
+async function probing(arena){
+  const window={addEventListener(){},requestAnimationFrame(work){window.next=work}},promise={all:async list=>list}
+  new Function('window','Promise','console',readFileSync(new URL('tour-probe.js',import.meta.url),'utf8'))(window,promise,{})
+  const run={live:true,player:{eye:vec()},arena:{physics:{},emit(){},time:40,...arena}}
+  run.arena.response.arena=run.arena
+  await promise.all([run])
+  window.next()
+  return {tour:window.__tour,run}
+}
+test('the probe listens to reports and passes on all that they say',async()=>{
+  const heard=[],response={points:0,units:[],report(...what){heard.push(what);this.points=1}}
+  const {run,tour}=await probing({response})
+  run.arena.response.report(125,'tower',1)
+  assert.deepEqual(heard,[[125,'tower',1]],'a star is explained by what was reported')
+  assert.equal(tour.alarm.amount,125)
+})
+test('stars that the probe sets have just come, as real ones',async()=>{
+  const response={points:0,level:0,units:[],remember(){},schedule(){this.planned=[this.level,this.starAt]},report(){}},{tour}=await probing({response})
+  tour.stars(3)
+  assert.deepEqual([response.level,response.points,response.starAt,response.coolAt],[3,430,40,940])
+  assert.deepEqual(response.planned,[3,40],'the next one waits as long as after a real star')
 })
 test('only cars still driving count as moving traffic after a flood',()=>{
   const car=more=>({vehicle:true,body:{},speed:9,p:vec(),...more})
@@ -106,6 +131,73 @@ const inPage=(arena,ask,{eye=vec(0,1.8,0),clear=()=>true}={})=>{
   globalThis.__tour={run:()=>({arena,player:{eye}}),clear}
   try{return ask()}finally{delete globalThis.__tour}
 }
+// --- the haul ---
+test('a line of the screen gives its first number and its time',()=>{
+  assert.equal(amount('Haul safe: 4,210 points at ×1.25'),4210)
+  assert.equal(amount('This run: 1,012,400 points are safe'),1012400)
+  assert.equal(amount('This run: no points are safe yet'),0)
+  assert.equal(clock('Lost in the dust · safe in 0:47'),47)
+  assert.equal(clock('Unseen · safe in 1:04'),64)
+  assert.ok(Number.isNaN(clock('Patrol dispatched')))
+})
+test('the screen is read where it shows something, and nowhere else',()=>{
+  const page=parse(`<div id="response"><div id="haul"><span>Haul</span> <strong id="haul-worth">4,210</strong><b id="haul-factor">×1.25</b></div>
+    <span id="dispatch">Unseen · safe in 0:47</span></div>
+    <div id="banner"><strong>Haul safe</strong><span>12 points</span></div><div id="hints" hidden><kbd>Click</kbd> <span>Two shots</span></div>
+    <section hidden><p id="run-safe">This run: 9 points are safe</p></section>`)
+  Object.getPrototypeOf(page).getClientRects=function(){return this.shown?[{}]:[]}
+  const document={getElementById:id=>page.querySelector('#'+id),querySelectorAll:()=>[]},tour={},read=()=>tour.screen()
+  new Function('window','navigator','document',readFileSync(new URL('tour-probe-city.js',import.meta.url),'utf8'))({__tour:tour},{},document)
+  assert.deepEqual(read().haul,{worth:'4,210',factor:'×1.25'})
+  assert.equal(read().answer,'Unseen · safe in 0:47')
+  assert.equal(read().banner,'Haul safe: 12 points')
+  page.querySelector('#banner').children[1].textContent=''
+  assert.equal(read().banner,'Haul safe')
+  assert.deepEqual([read().first,read().paused.safe,read().paused.open,read().last],['','','',''])
+  page.querySelector('#haul').hidden=true
+  page.querySelector('#hints').hidden=false
+  assert.deepEqual([read().haul,read().answer,read().first],[null,'Unseen · safe in 0:47','Click Two shots'])
+})
+test('the chapter shoots where the game puts its mark, and asks a city without one',()=>{
+  const wall={p:vec(25,37,40)},house=(index,x,z,floors=12)=>({index,x,z,w:20,d:20,base:0,top:48,rows:Array(floors).fill({})})
+  const a=house(3,25,31),b=house(4,90,31),city={towers:[b,a]},screen=()=>({first:'Click Two shots'})
+  const ask=(arena,question,arg,at=vec(3,66,96))=>inPage({time:2,city,...arena},()=>{
+    Object.assign(globalThis.__tour,{screen,eye:vec})
+    return question(arg)
+  },{eye:at})
+  const firstTarget={active:true,line:'Two shots',marks:add=>add(vec(25,37,40),'Target','warn')}
+  assert.deepEqual(ask({firstTarget},goal),{time:2,active:true,line:'Two shots',says:'Click Two shots',marks:[[25,37,40]]})
+  assert.deepEqual(ask({firstTarget:{...firstTarget,active:false}},goal).marks,[])
+  assert.deepEqual(ask({},goal).active,false)
+  // The mark itself, unless it stands on the roof or something is in the way.
+  const sees=obj=>({physics:{ray:()=>obj&&{obj,p:wall.p}}})
+  assert.deepEqual(ask(sees(a),marked,[25,37,40]),{index:3,floors:12,p:[25,37,40]})
+  assert.deepEqual(ask(sees(b),marked,[25,60,40]).p,[25,24,31])
+  // The next house is the slimmest one that a bolt reaches, and never the same twice.
+  const broad={...house(5,40,60),d:31},low=house(6,10,40,8),all={towers:[low,broad,b,a]},reaches=(...list)=>{
+    const open=[...list]
+    return {city:all,physics:{ray:()=>({obj:open.shift()})}}
+  }
+  assert.equal(ask(reaches(a),prey,[]).index,3)
+  assert.deepEqual(ask(reaches(null,null,null,b),prey,[]),{index:4,p:[90,48*.35,31]},'something stands in front of the first one')
+  assert.equal(ask(reaches(broad),prey,[3,4]).index,5)
+  assert.equal(ask(reaches(),prey,[3,4,5]),null,'the low one is not worth a bolt')
+})
+test('the chapter knows what a broken armor has cost, and waits until the player can be hit',()=>{
+  let safe=100
+  const response={level:3,reason:'Bridge lost',hp:80,disabled:-Infinity,hurt(){
+    if(!this.open)return
+    this.disabled=7;this.level=0;safe+=2105
+    haul.last={kind:'half',points:2105,at:7};haul.worth=0
+  }},haul={worth:4210,best:3,last:null,get safe(){return safe}},arena={time:7,haul,response}
+  const ask=question=>inPage(arena,()=>{globalThis.__tour.screen=()=>'screen';return question()})
+  assert.deepEqual(ask(facts),{time:7,level:3,reason:'Bridge lost',worth:4210,safe:100,best:3,last:null,screen:'screen'})
+  // A hit that does not count leaves the armor as it was, or the next soldier would break it.
+  assert.equal(ask(strike),null)
+  assert.equal(response.hp,80)
+  response.open=true
+  assert.deepEqual(ask(strike),{worth:4210,level:0,kept:2105,last:{kind:'half',points:2105,at:7}})
+})
 test('the aim goes down with somebody who falls, and not through a tree',()=>{
   const a={id:7,p:vec(0,0,-10),v:vec(2,0,0)}
   let height=1.7

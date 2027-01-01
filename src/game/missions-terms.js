@@ -26,6 +26,8 @@ export class Terms{
     this.tools=tools
     this.onFoot=onFoot
     this.weapon=player.weapon
+    // Nobody saves his haul by turning to something else.
+    arena.haul?.giveUp('A mission ends the hunt')
     pardon(arena.response)
     // Goliath from the sandbox goes home. A mission brings its own enemies.
     if(arena.boss)arena.boss.called=false
@@ -73,8 +75,11 @@ export class Terms{
     return !TOOLS[at]||this.tools.includes(at)?'':'This mission: '+this.tools.map(i=>TOOLS[i].name).join(', ')
   }
   release(){
-    const {rules}=this.arena
+    const {rules,response}=this.arena
     if(rules&&this.before)Object.assign(rules,this.before)
+    // The stars that it held were a condition. Nobody goes on with a factor for the haul
+    // that he has not earned.
+    if(this.stars>0)response?.fix?.(0)
     if(this.tools)this.player.weapon=this.weapon
   }
 }

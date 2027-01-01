@@ -6,13 +6,20 @@
   const shown=node=>!!node&&!node.hidden&&node.getClientRects().length>0
   const words=node=>node?.textContent.replace(/\s+/g,' ').trim()??''
 
-  // What the screen says besides the numbers: cards, name of the district, page.
+  const read=id=>{
+    const node=document.getElementById(id)
+    return shown(node)?words(node):''
+  }
+  // What the screen says besides the numbers: cards, name of the district, page. `haul` is
+  // what stands under the stars, `answer` the line below it, `paused` those on the pause page.
   tour.screen=()=>({
     cards:[...document.querySelectorAll('#cards .card')].filter(shown).map(({children:[title,clock,text]})=>
       ({title:words(title),clock:shown(clock)?words(clock):'',text:words(text)})),
-    banner:shown(document.getElementById('banner'))?words(document.getElementById('banner')):'',
-    place:shown(document.getElementById('place'))?words(document.getElementById('place')):'',
-    ride:shown(document.getElementById('ride-prompt'))?words(document.getElementById('ride-prompt')):'',
+    banner:shown(document.getElementById('banner'))?[...document.getElementById('banner').children].map(words).filter(Boolean).join(': '):'',
+    place:read('place'),ride:read('ride-prompt'),first:read('hints'),last:read('last-run'),
+    haul:read('haul')?{worth:read('haul-worth'),factor:read('haul-factor')}:null,
+    answer:read('dispatch'),
+    paused:{safe:read('run-safe'),open:read('run-haul')},
     page:document.getElementById('console')?.open?words(document.querySelector('#console-tabs [aria-selected="true"] span')):''
   })
   // The buttons and switches of the open page, by the name that the page gives them.

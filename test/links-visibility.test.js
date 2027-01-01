@@ -107,7 +107,7 @@ test('a tank loses the player when the light goes out, the radio says why, and o
   assert.ok(!r.canEngage('tank',u.p,u)&&!r.searching)
   advance(3.6)
   assert.ok(r.searching)
-  assert.equal(r.label,'Lost you in the dark')
+  assert.equal(r.label,'Lost in the dark')
   assert.ok(r.lastKnown.distanceTo(player.eye)<.01)
   advance(9.8)
   assert.equal(r.label,'Search expanding')

@@ -255,11 +255,12 @@ test('G025 dispatch gets three quiet countdown beats and hiding drops any unplay
   for(const time of [12.9,13,14,15,28])advance(time)
   assert.ok(by('dispatchWarning').length===1&&r.level===0)
   player.vanished=false
+  // The first star was due long ago. It leaves just the time for the three beats.
   advance(29)
-  assert.ok(r.advance===44)
-  for(const time of [40.9,41,41.01,42,42.4,43,43.99])advance(time)
+  assert.ok(r.advance===32)
+  for(const time of [29.01,30,30.4,31,31.99])advance(time)
   assert.ok(r.level===0&&by('dispatchWarning').map(e=>e.size).join(',')==='1,1,2,3')
-  advance(44)
+  advance(32)
   assert.ok(by('alert').length===1&&r.level===1)
 })
 

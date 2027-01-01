@@ -89,7 +89,8 @@ export function detachUnsupported(b,broken) {
 
 // Weigh the intact floors from the roof down. A breach shifts the center of
 // resistance away from the dead load. Where columns no longer line up, the
-// intervening slab must also carry bending loads between adjacent bays.
+// intervening slab must also carry bending loads between adjacent bays. `frail`
+// is the share of its columns that a tower can spare less than the others.
 export function weakestJoint(b) {
   let weakest = null
   const N = b.nx*b.nz
@@ -121,7 +122,7 @@ export function weakestJoint(b) {
       const pressure = Math.min(.145, mass/N*.006)
       const bending = Math.min(.12, Math.hypot(dir.x/b.w,dir.z/b.d)*.45)
       const reserve = mass<N ? .085*(1-mass/N) : 0
-      const failure = row===b.unsupported ? 1 : loss+pressure+bending+.055*offset/divisor-.565-reserve
+      const failure = row===b.unsupported ? 1 : loss+pressure+bending+.055*offset/divisor+(b.frail??0)-.565-reserve
       if (failure >= 0 && (!weakest || failure>weakest.failure)) {
         const delay = clamp(.33-failure*.48-pressure*.7,.085,.31)
         weakest = {row,failure,delay,dir:dir.normalize(),loss,eccentricity}

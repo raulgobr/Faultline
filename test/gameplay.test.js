@@ -47,12 +47,13 @@ test('ending a run releases the city, physics references and listeners while ret
   targets.focus(a,player)
   assert.ok(targets.candidates.length)
   a.score.add(100)
+  const {total}=a.score
   a.dispose()
   targets.releaseRun()
   assert.ok(!a.physics&&!a.city&&!a.crowd&&!a.response&&!a.score.onIncident)
   assert.ok(!physics.scene&&!physics.targets.size&&!physics.features.size)
   assert.ok(!targets.lock&&!targets.candidates.length&&!a.objects.length)
-  assert.equal(a.score.total,100)
+  assert.ok(total>0&&a.score.total===total)
   // The scene's cleanup hook calls dispose again.
 })
 

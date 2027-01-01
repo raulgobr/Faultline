@@ -4,6 +4,7 @@ import {vec} from '../src/game/common.js'
 import {LANDS,NATURE} from '../src/game/world.js'
 import {heightAt} from '../src/game/terrain.js'
 import {woodland} from './helpers/forest.js'
+import {BASE} from '../src/game/pay.js'
 
 // What the rest of the world does to the wood, and what the wood does to it.
 const level=({trees},i)=>Math.hypot(heightAt(trees.x[i]+9,trees.z[i])-heightAt(trees.x[i]-9,trees.z[i]),heightAt(trees.x[i],trees.z[i]+9)-heightAt(trees.x[i],trees.z[i]-9))/18<.12
@@ -105,7 +106,7 @@ test('the log of a burning tree is black and cools down, and a tree is paid for 
   arena.blast(p.clone().add(vec(4,1,0)),11)
   w.run(14,p.clone().add(vec(0,3,30)))
   const fell=standing.filter(k=>w.fallen(k)>=0).length,first=arena.score.total-paid
-  assert.ok(fell>0&&first>=60*fell&&first<=60*fell+120,fell+' trees for '+first)
+  assert.ok(fell>0&&first>=60*BASE*fell&&first<=(60*fell+120)*BASE,fell+' trees for '+first)
   arena.dispose()
 })
 

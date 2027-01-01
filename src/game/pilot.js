@@ -100,6 +100,7 @@ export function board(arena,player){
   craft.hp??=craft.maxHp??=100
   craft.v??=vec()
   arena.physics.driven=obj
+  obj.deed=null
   player.seek=null
   player.flying=player.grounded=player.waterGuard=false
   player.waterRescue=0

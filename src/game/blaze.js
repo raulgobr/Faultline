@@ -53,10 +53,12 @@ export class Blaze{
     if(!fire){
       if(this.fires.length>=HOUSES)return null
       fire=this.open(b,unpaid,null)
+      fire.cause=this.arena.deed?.cause
     }else if(!unpaid&&fire.unpaid){
       // Now it is the player's fire as well.
       fire.unpaid=false
       fire.chain=null
+      fire.cause=this.arena.deed?.cause
     }
     if(heat>=2)fire.fuelled=true
     if(fire.stage[n]!==COLD)return fire
@@ -157,7 +159,7 @@ export class Blaze{
       const along=wind?((b.x-p.x)*wind.x+(b.z-p.z)*wind.z)/Math.max(1,Math.hypot(b.x-p.x,b.z-p.z))*.06:0
       if(this.rng()>SPARKS*(1-d/(JUMP+2))*this.outside*fire.pace*Math.max(.3,1+along))continue
       if(this.fires.length>=HOUSES||this.full())return
-      fire.chain??=this.arena.score?.beginChain(fire.unpaid)
+      fire.chain??=this.arena.score?.beginChain(fire.unpaid,fire.cause)
       const next=this.open(b,fire.unpaid,fire.chain),bay=firstBay(b,p)
       next.kindle(bay,SMOULDER,8)
       this.alight++
