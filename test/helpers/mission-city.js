@@ -2,7 +2,7 @@ import {vec} from '../../src/game/common.js'
 import {Score} from '../../src/game/score.js'
 import {Missions} from '../../src/game/missions.js'
 
-// A city without physics, just enough for the goals of the missions: towers are lists of
+// A city without physics, just enough for the goals of the operations: towers are lists of
 // rows, and whoever tests takes them away. `emitted` keeps the names of the events.
 export function tower(x,z,floors,more={}){
   return {x,z,w:20,d:20,top:floors*3.2,rows:Array.from({length:floors},(_,i)=>i),floorsAtStart:floors,name:'',...more}
@@ -29,6 +29,6 @@ export function cityOf(more={}){
   }
   return {arena,player,missions:arena.missions,emitted,notices,pass}
 }
-// A mission as short as possible around goals of one's own.
-export const missionWith=(goals,more={})=>({id:'trial',title:'Trial',text:'A trial.',place:'Here',find:()=>({}),
-  goals,time:60,medals:{silver:20,gold:10},reward:1000,...more})
+// An operation as short as possible around goals of one's own.
+export const missionWith=(goals,more={})=>({id:'trial',district:'central',title:'Trial',brief:'Try it',find:()=>({}),
+  goals,reward:1000,...more})

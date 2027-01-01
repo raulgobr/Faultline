@@ -191,16 +191,10 @@ test('the star switch of the sandbox is no way out, not even while the game stan
   }
 })
 
-test('a mission that finds no place for the player leaves the hunt as it is',async()=>{
-  const arena=await hunt(),{scene}=arena.physics
-  const mission={id:'trial',find:()=>({}),scene:()=>({x:0,z:0,mode:'street'}),goals:()=>[],time:60}
-  // Something solid is everywhere.
-  scene.intersectionWithShape=()=>({})
-  assert.equal(arena.missions.begin(mission),false)
-  delete scene.intersectionWithShape
-  assert.deepEqual([arena.response.level,arena.haul.worth],[4,1750])
-  assert.ok(arena.missions.begin({...mission,scene:undefined}))
-  assert.deepEqual([arena.response.level,arena.haul.safe],[0,875])
+test('an operation begins without a change to the stars or the haul',async()=>{
+  const arena=await hunt(),goal={text:'',progress:0,look(){}}
+  assert.ok(arena.missions.begin({id:'trial',title:'Trial',find:()=>({}),goals:()=>[goal]}))
+  assert.deepEqual([arena.response.level,arena.haul.worth,arena.haul.safe],[4,1750,0])
   closeSystems(arena)
 })
 

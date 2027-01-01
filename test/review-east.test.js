@@ -11,7 +11,6 @@ import {Train} from '../src/game/areas/pier-train.js'
 import {buildStructure} from '../src/game/steelwork-model.js'
 import {createPower} from '../src/game/power.js'
 import {createSystems,hearSystems} from '../src/game/systems.js'
-import {missionOf} from '../src/game/missions-list.js'
 import {rotorParts} from '../src/game/areas/power-machines.js'
 
 // Faults that a review of Dynamo Flats, the Lantern Quarter, Brightwater Pier and
@@ -153,15 +152,6 @@ test('the train of the coaster does not hang in the air, however far away the pl
   hit(named('Wild Heron').find(s=>s.ids.has('bent17')).ids.get('bent17'))
   run(1.5)
   assert.ok(train.gone,'it hangs over the gap')
-})
-
-test('a coaster is not a train of the elevated line',()=>{
-  const [goal]=missionOf('train').goals({},{train:{trains:[]}})
-  goal.hear('trainDerail',vec(),4,UP,null)
-  goal.look(.1)
-  assert.ok(goal.progress<1)
-  goal.hear('trainDerail',vec(),4,UP,{kind:'train'})
-  assert.equal(goal.progress,1)
 })
 
 test('a closed row of the Lantern Quarter breaks under fire, and the houses next door stay',async t=>{

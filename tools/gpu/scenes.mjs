@@ -93,7 +93,6 @@ import {boss,bossClose,bossStreet,bossWater,bossFight,bossFall} from './boss.mjs
 import {powerClose} from './power.mjs'
 import {meridian,meridianFall,meridianInside,meridianNight} from './meridian.mjs'
 import {quarryPit,quarryShot,quarryWorks,quarryYard,quarryBreak,quarrySiren} from './quarry.mjs'
-import {missions} from './missions.mjs'
 import {masonry} from './masonry.mjs'
 import {lorries} from './trucks.mjs'
 import {curtain} from './curtain.mjs'
@@ -250,7 +249,6 @@ export const groups={
   steelstack,steelcrane,steelfire,steelburst,
   streets,countryRoads,
   flood,floodlook,floodforce,
-  missions,
   furniture,
   swatch,
   areaPier,wheelRun,pierBreak,
