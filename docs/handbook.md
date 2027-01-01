@@ -47,7 +47,7 @@ The repository is public. Review staged paths before pushing. Keep personal sett
 
 ## Release and backup
 
-- The 0.17.0 portable game has SHA-256 `@@SHA@@`. See [the results](history.md#results-of-0170).
+- The 0.17.0 portable game has SHA-256 `d3b02391c079716ebe02ecd8286e7b5c6d46e7cdd33adf8785f67ea6dfec5b4e`. See [the results](history.md#results-of-0170).
 - `archive/` keeps the builds before it, each as `Faultline.html` in a folder with its name:
 
   | Folder | SHA-256 | |

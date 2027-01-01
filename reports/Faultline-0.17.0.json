@@ -1,0 +1,358 @@
+{
+ "version": "0.17.0",
+ "sha256": "d3b02391c079716ebe02ecd8286e7b5c6d46e7cdd33adf8785f67ea6dfec5b4e",
+ "bytes": 84054553,
+ "date": "1 January 2027",
+ "players": {
+  "0.17.0": [
+   {
+    "who": "novice",
+    "seed": 1,
+    "seconds": 180,
+    "stars": [
+     [
+      25.8,
+      1
+     ],
+     [
+      52.8,
+      2
+     ],
+     [
+      118.8,
+      3
+     ],
+     [
+      148.8,
+      4
+     ]
+    ],
+    "earned": 9639,
+    "perMinute": 3213,
+    "districts": 0,
+    "cuts": 1
+   }
+  ]
+ },
+ "play": {
+  "firefox": {
+   "browser": "Firefox 162.0",
+   "renderer": "AMD Radeon RX 7800 XT (radeonsi, navi32, LLVM 20.1.2, DRM 3.64, 7.0.0-56-generic)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 827,
+    "start": 5236,
+    "total": 6063,
+    "restart": 833
+   },
+   "heap": {
+    "start": 205,
+    "end": 387,
+    "restart": 243
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 15
+   },
+   "busy": [
+    5,
+    3.8
+   ],
+   "phases": {
+    "street": {
+     "frames": 393,
+     "fps": 44,
+     "median": 17.1,
+     "p95": 33.3,
+     "p99": 49.3,
+     "worst": 282.9,
+     "over16": 121,
+     "over33": 4,
+     "long": 1,
+     "longest": 251,
+     "workMedian": 15.8,
+     "workP95": 25.3,
+     "cpu": 18.5
+    },
+    "collapse": {
+     "frames": 655,
+     "fps": 49,
+     "median": 17.1,
+     "p95": 33.2,
+     "p99": 50.2,
+     "worst": 66.4,
+     "over16": 140,
+     "over33": 11,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 14.4,
+     "workP95": 21.6,
+     "cpu": 16,
+     "floors": 25
+    },
+    "fight": {
+     "frames": 582,
+     "fps": 43,
+     "median": 17.1,
+     "p95": 34.2,
+     "p99": 50.2,
+     "worst": 66.3,
+     "over16": 207,
+     "over33": 21,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 17.6,
+     "workP95": 25.4,
+     "cpu": 19.2
+    },
+    "forest": {
+     "frames": 270,
+     "fps": 60,
+     "median": 17.1,
+     "p95": 17.1,
+     "p99": 17.1,
+     "worst": 17.1,
+     "over16": 0,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.9,
+     "workP95": 15.2,
+     "cpu": 12.5
+    },
+    "airport": {
+     "frames": 243,
+     "fps": 54,
+     "median": 17.1,
+     "p95": 33.2,
+     "p99": 34.1,
+     "worst": 50.2,
+     "over16": 25,
+     "over33": 1,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 16.2,
+     "workP95": 20.4,
+     "cpu": 16.8
+    }
+   }
+  }
+ },
+ "rate": {
+  "unit": "milliseconds",
+  "runs": [
+   {
+    "browser": "firefox",
+    "size": "1879 x 922",
+    "game": "the second one after the start of the browser",
+    "page": "three small guards before the delivered one",
+    "floors": {
+     "v0.16.0": {
+      "floorsDown": 105,
+      "mostEnemies": 6
+     },
+     "v0.17.0": {
+      "floorsDown": 103,
+      "mostEnemies": 7
+     }
+    },
+    "phases": [
+     {
+      "phase": "street",
+      "version": "v0.16.0",
+      "fps": 60.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 49.2,
+      "script": 9.0,
+      "scriptSlow5": 12.0,
+      "cpuPerFrame": 9.9,
+      "citySpeed": 99.0
+     },
+     {
+      "phase": "street",
+      "version": "v0.17.0",
+      "fps": 60.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 66.3,
+      "script": 8.7,
+      "scriptSlow5": 12.3,
+      "cpuPerFrame": 9.7,
+      "citySpeed": 99.0
+     },
+     {
+      "phase": "collapse",
+      "version": "v0.16.0",
+      "fps": 43.0,
+      "median": 17.1,
+      "slow5": 34.2,
+      "worst": 66.4,
+      "script": 17.6,
+      "scriptSlow5": 27.7,
+      "cpuPerFrame": 18.7,
+      "citySpeed": 72.0
+     },
+     {
+      "phase": "collapse",
+      "version": "v0.17.0",
+      "fps": 44.0,
+      "median": 17.1,
+      "slow5": 34.1,
+      "worst": 67.3,
+      "script": 17.5,
+      "scriptSlow5": 29.0,
+      "cpuPerFrame": 18.7,
+      "citySpeed": 74.0
+     },
+     {
+      "phase": "fight",
+      "version": "v0.16.0",
+      "fps": 42.0,
+      "median": 17.1,
+      "slow5": 49.3,
+      "worst": 133.6,
+      "script": 16.7,
+      "scriptSlow5": 28.4,
+      "cpuPerFrame": 20.2,
+      "citySpeed": 73.0
+     },
+     {
+      "phase": "fight",
+      "version": "v0.17.0",
+      "fps": 52.0,
+      "median": 17.1,
+      "slow5": 33.2,
+      "worst": 50.2,
+      "script": 14.6,
+      "scriptSlow5": 25.5,
+      "cpuPerFrame": 17.2,
+      "citySpeed": 86.0
+     }
+    ]
+   },
+   {
+    "browser": "firefox",
+    "size": "1879 x 922",
+    "game": "the second one after the start of the browser",
+    "page": "before the mask asked only near cars",
+    "floors": {
+     "v0.16.0": {
+      "floorsDown": 64,
+      "mostEnemies": 13
+     },
+     "v0.17.0": {
+      "floorsDown": 92,
+      "mostEnemies": 9
+     }
+    },
+    "phases": [
+     {
+      "phase": "street",
+      "version": "v0.16.0",
+      "fps": 59.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 50.2,
+      "script": 9.5,
+      "scriptSlow5": 13.5,
+      "cpuPerFrame": 10.8,
+      "citySpeed": 99.0
+     },
+     {
+      "phase": "street",
+      "version": "v0.17.0",
+      "fps": 60.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 34.1,
+      "script": 9.1,
+      "scriptSlow5": 12.5,
+      "cpuPerFrame": 10.1,
+      "citySpeed": 99.0
+     },
+     {
+      "phase": "collapse",
+      "version": "v0.16.0",
+      "fps": 44.0,
+      "median": 17.1,
+      "slow5": 34.1,
+      "worst": 67.3,
+      "script": 17.0,
+      "scriptSlow5": 27.0,
+      "cpuPerFrame": 18.3,
+      "citySpeed": 73.0
+     },
+     {
+      "phase": "collapse",
+      "version": "v0.17.0",
+      "fps": 43.0,
+      "median": 17.1,
+      "slow5": 34.2,
+      "worst": 66.4,
+      "script": 17.4,
+      "scriptSlow5": 27.4,
+      "cpuPerFrame": 18.0,
+      "citySpeed": 72.0
+     },
+     {
+      "phase": "fight",
+      "version": "v0.16.0",
+      "fps": 55.0,
+      "median": 17.1,
+      "slow5": 33.2,
+      "worst": 50.2,
+      "script": 13.1,
+      "scriptSlow5": 20.9,
+      "cpuPerFrame": 15.7,
+      "citySpeed": 91.0
+     },
+     {
+      "phase": "fight",
+      "version": "v0.17.0",
+      "fps": 43.0,
+      "median": 17.1,
+      "slow5": 50.2,
+      "worst": 116.5,
+      "script": 16.1,
+      "scriptSlow5": 32.1,
+      "cpuPerFrame": 19.7,
+      "citySpeed": 71.0
+     }
+    ]
+   }
+  ]
+ },
+ "tests": {
+  "files": 533,
+  "passed": 3739,
+  "failed": 0,
+  "failedFiles": []
+ },
+ "lines": {
+  "method": "A simulated player with the first tool alone who goes for the lines and never for a heart, easy, seed 1",
+  "seconds": 793,
+  "shots": 484,
+  "cuts": 17,
+  "down": [
+   [
+    206,
+    "airfield"
+   ],
+   [
+    445,
+    "hills"
+   ],
+   [
+    541,
+    "fort"
+   ]
+  ],
+  "lowestArmor": 75,
+  "points": 21472
+ }
+}

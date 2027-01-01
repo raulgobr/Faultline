@@ -384,12 +384,12 @@ Checked on 1 January 2027 on a Ryzen 5 7600 and Radeon RX 7800 XT, on four of th
 
 | | Result |
 | --- | --- |
-| Game tests, `npm run check -- --all` | @@TESTS@@ |
-| Play test of the finished page in Firefox | @@PLAY@@ |
-| Stars, simulated new player, before and after | @@STARS@@ |
-| Points, simulated new player, before and after | @@POINTS@@ |
-| FPS in Firefox, before and after | @@FPS@@ |
-| SHA-256 of `Faultline.html` | `@@SHA@@` |
+| Game tests, `npm run check -- --all` | 3,739 of 3,739 tests in 533 files, in groups on four cores. The first run found 20 failures: four missing guards, a saw that could go on sounding, and tests of older rules. |
+| Play test of the finished page in Firefox | 26 of 26 checks, no page, console or WebGL errors. Ready 5.2 s after Play, a new city in 0.8 s. Memory 205 MB at the start, 387 MB at the end, 243 MB after the restart. Four things on the screen in calm, five in the fight. |
+| Stars, simulated new player, before and after | 1 to 4 stars after 26, 66, 112 and 142 s before, after 26, 53, 119 and 149 s now. A fifth star came after 177 s before and not within three minutes now. |
+| Points, simulated new player, before and after | 1,497 a minute before, 3,213 now, because empty buildings pay double. Another simulated player with the first tool alone, who goes for lines and never for a heart, cut 17 lines and brought down three districts in 13 minutes. |
+| FPS in Firefox, before and after | Second game of the same page, 0.16.0 first, one run each with 105 and 103 floors down: street 60 and 60 FPS, script 9.0 and 8.7 ms; collapse 43 and 44 FPS, script 17.6 and 17.5 ms; fight 42 and 52 FPS, script 16.7 and 14.6 ms. An earlier pair gave 55 and 43 FPS in the fight, because a tower was still coming down in the second one. The play test, in the first game of the page, had 44, 49, 43, 60 and 54 FPS in street, collapse, fight, forest and airport. |
+| SHA-256 of `Faultline.html` | `d3b02391c079716ebe02ecd8286e7b5c6d46e7cdd33adf8785f67ea6dfec5b4e` |
 
 ## Results of 0.16.0
 
