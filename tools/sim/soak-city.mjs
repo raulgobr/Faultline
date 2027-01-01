@@ -130,6 +130,7 @@ export class Game{
       return target&&player.focus(target)
     }
     if(key==='KeyV'){
+      if(arena.cloak?.readyIn>0)return
       player.dismount(arena)
       return this.vanish(!player.vanished)
     }
@@ -140,6 +141,7 @@ export class Game{
   vanish(on){
     const {arena,player}=this
     if(on===player.vanished)return
+    if(on)arena.cloak?.hide(()=>this.exposed())
     player.vanished=on
     if(on){
       arena.melee=null
@@ -155,16 +157,25 @@ export class Game{
     }else player.arrival=Math.max(player.arrival,1.5)
     arena.emit(on?'vanish':'arrival',player.eye.clone(),3)
   }
+  exposed(){
+    const {player}=this
+    this.vanish(false)
+    if(this.mapOpen)player.resume({...this.stance,vanished:false,arrival:player.arrival})
+  }
   openMap(on){
     if(on===this.mapOpen)return
+    const {arena,player}=this
     if(on){
-      this.stance=this.player.stance()
-      this.vanish(true)
-      this.map.show(this.arena,this.player)
+      this.stance=player.stance()
+      if(!arena.cloak?.readyIn)this.vanish(true)
+      arena.cloak?.open()
+      this.map.show(arena,player)
     }else{
       this.map.hide()
-      this.vanish(this.stance.vanished)
-      this.player.resume(this.stance)
+      if(player.vanished){
+        this.vanish(this.stance.vanished)
+        player.resume(this.stance)
+      }
     }
     this.mapOpen=on
   }

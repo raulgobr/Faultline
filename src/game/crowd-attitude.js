@@ -79,6 +79,8 @@ const TALK_ONE=add(2,[1,.13,.26,.23,.6,-1,-.4,...OPEN],[1,.185,-.015,.07,.55,-.2
 const STICK=[0,1.2,.1,-.2,0,-1,0]
 const MARSHAL=add(2.4,[1,.3,.72,.1,1,-.35,-.1,...STICK],[1,.3,.72,.1,1,-.35,-.1,...STICK],{tilt:-.03})
 const REACH=add(1.8,[1,.05,.78,.26,.8,-.5,0,0,1,0,0,0,1,0],[1,.05,.7,.24,.8,-.5,0,0,1,0,0,0,1,0],{tilt:-.06,nod:-.5})
+// One arm up, from side to side. `a.wave` says how far it has come up from the lap.
+const WAVE=add(2.4,[1,.3,.84,.12,1,-.35,-.1,...AWAY],null)
 // Holds up somebody who limps, and the arm of the one who is held. The near
 // hand is round their waist, the far one keeps their hand on the shoulder.
 const CARRY=add(1.8,[1,-.1,.49,.22,.5,-1,-.2,...BODY],[1,.5,.14,-.13,.3,-.6,-1,.3,0,.4,0,0,1,0],{lean:-.06})
@@ -146,6 +148,7 @@ function habit(who,style){
 }
 function choose(a,pose,who,now,wind){
   if(a.airborne||a.injury||a.down>0)return NONE
+  if(a.wave)return WAVE
   if(a.seated)return a.act===MOOD.WAITING&&a.lap?from(SEATED,slot(who,now,.5)):NONE
   if(a.escort)return a.limp>0?HELD:CARRY
   if(a.figure?.brolly>.4)return UMBRELLA
@@ -305,6 +308,9 @@ export function gesture(out,s,a,who,now){
     const k=share*(.5-.5*Math.cos(now*3.6))
     out.x+=s*.2*k
     out.y-=.34*k
+  }else if(id===WAVE&&main){
+    out.x+=s*.13*a.wave*wave(t*5.2)
+    out.y-=.62*(1-a.wave)
   }else if(id===HALT&&main)out.z+=.03*share*wave(t*4.2)
 }
 // Three or four coughs in a row, then a breath. From 0 to 1.

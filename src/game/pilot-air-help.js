@@ -153,7 +153,7 @@ export function makeLessons(arena,player){
     out(name,lost){
       if(player.eye.y-groundAt(player.eye.x,player.eye.z)<14)return
       arena.emit('notice',player.eye.clone(),1,null,{text:lost?name+' lost':'Bailed out',
-        sub:`You glide down. ${inputLabel('Space')} flies on`,tone:lost?'bad':'info'})
+        sub:`You glide down, ${inputLabel('Space')} flies on`,tone:lost?'bad':'info'})
     }
   }
 }

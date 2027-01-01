@@ -2,6 +2,7 @@ import {PITCH,clamp} from './game/common.js'
 import {CENTRAL,LANDS,NATURE,landAt} from './game/world.js'
 import {blockName,destination,quarterAt,quarters} from './game/navigation.js'
 import {SIGHTS} from './game/country-places.js'
+import {heartsOf} from './map-hearts.js'
 
 // What the map can take the player to: buildings and parks with a name, petrol
 // stations, the places that the districts have registered, stations of the
@@ -11,7 +12,8 @@ const sentence=kind=>kind.replace(/[-_]/g,' ').replace(/^./,c=>c.toUpperCase())
 // Words that tell the player nothing beyond the name.
 const VAGUE=new Set(['place','landmark','crowd','strip','queue','seat','works','henyard'])
 // What a place is, unless its name says so already.
-export function category({name,kind}){
+export function category({name,kind,heart}){
+  if(heart)return sentence(heart.id)
   if(categories[kind])return categories[kind]
   const stem=kind.toLowerCase().replace(/s$/,'')
   return VAGUE.has(kind)||name.toLowerCase().includes(stem)?'':sentence(kind)
@@ -38,7 +40,9 @@ const stops=({train})=>(train?.stations??[]).map(s=>{
 }).filter(Boolean)
 const SAME=30                    // metres between two names for one lookout
 export function fixedPlaces(arena){
-  const list=[...landmarks(arena.city),...petrol(arena),...registered(arena.city),...stops(arena)]
+  // A heart of the hunt takes the place of the sign with its name.
+  const hearts=heartsOf(arena),signs=registered(arena.city).filter(a=>!hearts.some(h=>h.name===a.name))
+  const list=[...hearts,...landmarks(arena.city),...petrol(arena),...signs,...stops(arena)]
   // What a builder has put up at the dam or on a lookout has the better place.
   const known=new Set(list.map(a=>a.name.toLowerCase()))
   const built=a=>known.has(a.name.toLowerCase())||a.kind==='lookout'&&list.some(b=>Math.hypot(b.x-a.x,b.z-a.z)<SAME)
@@ -152,6 +156,8 @@ export function arrival(chart){
   if(target?.mode==='street'){
     const dx=target.p.x-tx,dz=target.p.z-faceZ
     target.yaw=dx*dx+dz*dz>1?Math.atan2(dx,dz):0
+    // Any clear spot in front of a heart will do. The map rather tells what it is for.
+    if(selected.heart)target.adjusted=false
   }
   return target
 }

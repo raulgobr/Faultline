@@ -1,9 +1,7 @@
 /* Vehicles that the player drives, the mask, and the hints about both. */
-#ride-prompt,#also,#tip{background:#07121dc7;padding:.24em .7em;border-left:2px solid var(--amber)}
-#ride-prompt,#also{color:#fff}
+#ride-prompt,#also{color:#fff;background:#07121dc7;padding:.24em .7em;border-left:2px solid var(--amber)}
 #also{white-space:pre}
 #prompt:not(:empty){background:#07121d99;padding:.12em .6em}
-#tip{color:#ffe0a8}
 #mask-state{display:flex;align-items:center;gap:.5em;margin-left:.75em;padding-left:1.1em;border-left:1px solid #ffffff52;color:#9be8d6}
 #mask-state .icon{width:1.35em;height:1.35em}
 #mask-state span{display:block}
@@ -48,10 +46,6 @@
 }
 @media (pointer:coarse) and (orientation:portrait){
   #craft{top:calc(var(--top) + 7.9rem)}
-  #toast{top:30%}
-}
-@media (pointer:coarse) and (orientation:landscape){
-  #toast{top:21%}
 }
 @media (max-width:720px) and (orientation:portrait){
   .touch-control[data-key=KeyN]{right:var(--right);bottom:calc(var(--bottom) + var(--dia) * 4.2)}

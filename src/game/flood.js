@@ -62,7 +62,7 @@ export class Flood{
     this.ebb=arrivalAlong(0)+4+STAND
     for(const part of this.parts)part.begin?.()
     arena.emit('floodWarning',this.origin.clone().setY(2),1)
-    arena.emit('notice',this.origin.clone(),1,null,{text:'FLOOD WAVE',sub:`It comes from ${FROM[this.from]}. Get off the ground`,tone:'bad'})
+    arena.emit('notice',this.origin.clone(),1,null,{text:'FLOOD WAVE',sub:`It comes from ${FROM[this.from]}: get off the ground`,tone:'bad'})
     return true
   }
   stop(){

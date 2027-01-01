@@ -81,7 +81,7 @@ class Meridian{
   step(dt){
     const {arena,player,queue}=this
     if(this.silent>0&&!(this.silent=Math.max(0,this.silent-dt))&&this.dead&&player)
-      arena.emit('notice',player.eye.clone(),1,null,{text:'Radio is back',sub:'Police and radar use the spare mast on the island',tone:'info'})
+      arena.emit('notice',player.eye.clone(),1,null,{text:'Radio is back',sub:'Radar works, and police see as far as before',tone:'info'})
     if(this.shaken)this.listen()
     while(this.open.length)this.floors.furnish(this.open.pop())
     this.sweep(arena.reactor)
@@ -114,7 +114,7 @@ class Meridian{
     if(this.dead||this.mast.every(m=>m.standing))return
     this.dead=true
     this.silent=SILENCE
-    this.arena.emit('notice',this.needle.p.clone().setY(200),1,null,{text:'Radio silence',sub:'The mast of the Needle is down. No radar and no police radio for a minute',tone:'warn'})
+    this.arena.emit('notice',this.needle.p.clone().setY(200),1,null,{text:'Radio silence',sub:'No radar for a minute, but police see less far',tone:'warn'})
   }
   struck(p){
     const {needle,arena}=this

@@ -104,7 +104,7 @@ export function damage(response,u,p,amount,dir=UP,contactImpulse=null){
   u.military=false
   u.wrecked=u.hit=true
   if(!u.offDuty)response.reserve[u.kind]=t+period[u.kind]
-  else response.fort?.lose(u)
+  else response.lines?.lose(u)
   u.crew=null
   response.arena.activate(u)
   if(!u.failing&&!u.dislodged)u.body.setLinvel(u.v,true)

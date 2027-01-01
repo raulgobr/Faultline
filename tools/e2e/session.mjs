@@ -120,6 +120,7 @@ export class Session{
     const hud=await this.pilot.hud()
     if(hud.screen!=='menu')throw Error('The title screen did not appear')
     this.version=hud.version.match(/[\d.]+/)?.[0]??''
+    // The day is chosen already, see probe.js.
     if(this.look!=='day')await this.setUp({look:lookNames[this.look]})
     return [hud.version,hud.last].filter(Boolean).join('. ')
   }
@@ -391,7 +392,7 @@ export class Session{
       await this.shoot(name)
       lines.push(meter.split('\n')[0].replace(/\s+/g,' '))
     }
-    await pilot.press('KeyG')
+    await pilot.chooseLook('day')
     await pilot.until(h=>/Clear daylight/.test(h.meter),1500,'G did not return to daylight')
     await pilot.press('KeyJ')
     return lines.join(', ')

@@ -134,7 +134,7 @@ test('trains brake in time for a gap that is far enough away, all of them',()=>{
   const {s}=rake
   run(5)
   assert.equal(rake.s,s,'it went on without a track')
-  assert.equal(events.filter(e=>e.kind==='notice').length,1)
+  assert.ok(!events.some(e=>e.kind==='notice'),'everybody sees it')
 })
 
 test('trains stand without current and go on when it is back',()=>{

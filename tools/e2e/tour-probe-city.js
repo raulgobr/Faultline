@@ -10,13 +10,20 @@
     const node=document.getElementById(id)
     return shown(node)?words(node):''
   }
-  // What the screen says besides the numbers: cards, name of the district, page. `haul` is
-  // what stands under the stars, `answer` the line below it, `paused` those on the pause page.
+  // What is told at this moment, as the key to press, what happened and what follows from
+  // it. Since 0.16.0 one line has all of that. Before it were six places, often two at once.
+  const PLACES={news:'',banner:'news',toast:'answer',tip:'hint',hints:'hint','collapse-note':'chain',place:'place'}
+  const told=([id,kind])=>{
+    const node=document.getElementById(id),parts=[...node.children].filter(shown).map(words).filter(Boolean)
+    return {kind:kind||node.dataset.kind,text:parts.length?parts.join(': '):words(node)}
+  }
+  tour.news=()=>Object.entries(PLACES).filter(([id])=>shown(document.getElementById(id))).map(told)
+  // What the screen says besides the numbers: news, cards, page. `haul` is what stands
+  // under the stars, `answer` the line below it, `paused` those on the pause page.
   tour.screen=()=>({
     cards:[...document.querySelectorAll('#cards .card')].filter(shown).map(({children:[title,clock,text]})=>
       ({title:words(title),clock:shown(clock)?words(clock):'',text:words(text)})),
-    banner:shown(document.getElementById('banner'))?[...document.getElementById('banner').children].map(words).filter(Boolean).join(': '):'',
-    place:read('place'),ride:read('ride-prompt'),first:read('hints'),last:read('last-run'),
+    news:tour.news(),ride:read('ride-prompt'),last:read('last-run'),
     haul:read('haul')?{worth:read('haul-worth'),factor:read('haul-factor')}:null,
     answer:read('dispatch'),
     paused:{safe:read('run-safe'),open:read('run-haul')},

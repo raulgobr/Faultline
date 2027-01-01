@@ -1,5 +1,5 @@
 import {clamp,vec} from './common.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 import {GRID,cellAt} from './power.js'
 import {shinesOn} from './searchlights.js'
 import {flatAt,groundAt} from './world.js'
@@ -105,7 +105,7 @@ function look(arena,p){
   if(time<s.next&&s.p.distanceToSquared(p)<MOVED*MOVED)return s
   s.next=time+AGAIN
   s.p.copy(p)
-  const {night,climate}=lighting(arena.look),up=p.y-groundAt(p.x,p.z),rain=arena.weather?.rain??0
+  const {night,climate}=lightOf(arena),up=p.y-groundAt(p.x,p.z),rain=arena.weather?.rain??0
   s.dark=night?1-night*(1-lightOn(arena,s,p,up)):1
   s.cloud=smokeAt(arena,p)
   // Every night is a little hazy, and that alone hides nobody.

@@ -5,11 +5,12 @@ import {existsSync,readFileSync} from 'node:fs'
 import {deflateSync} from 'node:zlib'
 import {contrast,decodePng,difference,sceneProblem,sceneStats} from './image.mjs'
 import {parseOptions} from './options.mjs'
-import {heading} from './pilot.mjs'
+import {Pilot,heading} from './pilot.mjs'
 import {limitVerdicts,percentile,phaseStats,pictureProblems,verdicts} from './report.mjs'
 import {changes,unfair} from './compare.mjs'
 import {gain} from './session.mjs'
 import {pause} from './wait.mjs'
+import {restore} from '../../src/game/settings.js'
 import {parse} from '../../test/helpers/page.js'
 
 // A small PNG writer. Rows cycle through all five filters that a browser may use.
@@ -169,13 +170,13 @@ test('warns when one of the two runs shared the machine with other programs',()=
 
 // The probe runs in the page and cannot import anything. Here it reads a page that is
 // only text: everything that is not hidden counts as visible.
-function probed(html){
+function probed(html,storage){
   const page=parse(html),node=Object.getPrototypeOf(page),box={x:0,y:0,width:90,height:20}
   node.getBoundingClientRect=()=>box
   const document=Object.assign(page,{getElementById:id=>page.querySelector('#'+id),addEventListener(){},hasFocus:()=>true,
     body:{dataset:{screen:'playing'}}}),window={requestAnimationFrame(){},addEventListener(){}}
-  new Function('window','document','HTMLCanvasElement','getComputedStyle','performance',
-    readFileSync(new URL('probe.js',import.meta.url),'utf8'))(window,document,class{},()=>({visibility:'',opacity:'1'}),{now:()=>0})
+  new Function('window','document','HTMLCanvasElement','getComputedStyle','performance','localStorage',
+    readFileSync(new URL('probe.js',import.meta.url),'utf8'))(window,document,class{},()=>({visibility:'',opacity:'1'}),{now:()=>0},storage)
   return window.__e2e
 }
 const list=(cars=0,floors=0,away=0)=>`<div><div data-stat="traffic"><b>${cars}</b><span>90</span></div>
@@ -208,6 +209,51 @@ test('a line that only newer versions have is looked at there alone',()=>{
   assert.deepEqual(boxes('<h2 id="pause">Paused</h2><p id="run-safe" hidden></p>').at(-1),['#run-safe',false,''])
 })
 
+test('every page begins on a clear day that stays, and keeps what else was saved',()=>{
+  const key='faultline.prefs.v1',saved={},storage={getItem:name=>saved[name]??null,setItem:(name,text)=>{saved[name]=text}}
+  probed('<p></p>',storage)
+  assert.equal(restore(JSON.parse(saved[key])).look,'day','the game takes it for a choice')
+  saved[key]='{"look":"night","volume":0.3}'
+  probed('<p></p>',storage)
+  const {look,volume}=JSON.parse(saved[key])
+  assert.deepEqual([look,volume],['day',.3])
+  // An empty page has no storage, and the browser says so with an error.
+  assert.ok(probed('<p></p>',{getItem(){throw Error('denied')}}).hud())
+})
+test('a jump waits until the map allows it',async()=>{
+  const pilot=new Pilot({}),clicks=[]
+  let hud={map:true,jump:false},looks=0
+  pilot.hud=async()=>({...hud,jump:++looks>3})
+  pilot.click=async selector=>{
+    clicks.push([selector,looks])
+    if(selector==='#jump')hud={map:false}
+  }
+  pilot.capture=async pitch=>pitch
+  assert.equal(await pilot.reappear('roof'),-.18)
+  assert.deepEqual(clicks,[['[data-landing="roof"]',0],['#jump',4]])
+})
+test('R goes on until the player is back at the plaza',async()=>{
+  const pilot=new Pilot({})
+  let presses=0
+  pilot.press=async()=>{presses++}
+  pilot.until=async(test,ms,message)=>{
+    if(presses<3)throw Error(message)
+    return {moved:5}
+  }
+  assert.deepEqual(await pilot.returnToPlaza(),{moved:5})
+  assert.equal(presses,3,'it was refused twice')
+})
+test('G goes on until the look is chosen, not until it looks like it',async()=>{
+  const order=['day','gold','rain','night','storm','auto']
+  let at=4,presses=0
+  const pilot=new Pilot({evaluate:async()=>order[at]})
+  pilot.press=async()=>{at=(at+1)%order.length;presses++}
+  await pilot.chooseLook('day')
+  assert.equal(presses,2,'the light that changes by itself is bright as well')
+  await pilot.chooseLook('day')
+  assert.equal(presses,2)
+  await assert.rejects(pilot.chooseLook('fog'),/did not bring/)
+})
 test('a killed tester leaves neither its browser nor the profile behind',async()=>{
   // One process stands in for the tester, and its sleeping child for a browser.
   const script=`import {guard} from ${JSON.stringify(new URL('./guard.mjs',import.meta.url).href)}

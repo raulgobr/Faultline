@@ -14,12 +14,10 @@ export function loseSpan(line,i){
   line.gone[i]=1
   // A train that falls there later is the doing of whoever broke the track.
   line.foreign[i]=line.arena.unpaid?1:0
-  const {arena}=line,{from,length}=SPANS[i],first=!line.broken
+  const {arena}=line,{from,length}=SPANS[i]
   along(from+length/2,place)
-  const at=vec(place.x,RAIL,place.z)
   line.broken=true
-  arena.emit('trackBreak',at,length*.3,null,line)
-  if(first)arena.emit('notice',at.clone(),1,null,{text:'Track broken',sub:'The Loop Line has stopped',tone:'warn'})
+  arena.emit('trackBreak',vec(place.x,RAIL,place.z),length*.3,null,line)
 }
 
 const standing=(block,id)=>!!block?.ids.get(id)?.standing

@@ -1,5 +1,5 @@
 import {choicesOf} from './game/rules.js'
-import {looks} from './game/looks.js'
+import {choices} from './game/looks.js'
 
 // Switches of the sandbox and the disasters. The console calls render() each time the
 // tab is opened. What the switches do is in game/rules.js.
@@ -32,7 +32,7 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
       ${ROWS.map(([id,title])=>switchOf(id,title,choicesOf[id],values[id])).join('')}
       ${TOGGLES.map(([id,title])=>toggleOf(id,title,values[id])).join('')}
       <h3>Light and weather</h3>
-      ${switchOf('look','Now',looks.map(look=>[look.id,nameOf(look)]),ui?.settings?.look)}
+      ${switchOf('look','Now',choices.map(look=>[look.id,nameOf(look)]),ui?.settings?.look)}
       <h3>Let it happen</h3>
       <div class="tab-grid">
         ${EVENTS.map(([kind,title])=>buttonOf(kind,title,isReady(arena,kind))).join('')}
@@ -50,7 +50,7 @@ export const sandboxTab={id:'sandbox',title:'Sandbox',key:'U',
     }
     for(const [id] of ROWS)choicesOf[id].forEach(([value],i)=>{node(id+'-'+i).onclick=()=>turn(id,value)})
     for(const [id] of TOGGLES)node(id).onchange=event=>turn(id,event.target.checked)
-    looks.forEach((look,i)=>{node('look-'+i).onclick=()=>{ui?.setLook?.(look.id);refresh()}})
+    choices.forEach((look,i)=>{node('look-'+i).onclick=()=>{ui?.setLook?.(look.id);refresh()}})
     // Whatever begins now should be seen.
     const happen=begin=>{
       rules.help()

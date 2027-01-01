@@ -125,7 +125,7 @@ export function swiftness(arena,u){
   const player=arena.trafficGrid?.player
   if(!player||u.route.out||u.errand)return 1
   const far=clamp((Math.hypot(player.eye.x-u.p.x,player.eye.z-u.p.z)-NEAR)/(FAR-NEAR),0,1)
-  const swift=(1+SWIFT*far)*(arena.response?.fuel?.pace(u.kind)??1)
+  const swift=(1+SWIFT*far)*(arena.response?.lines?.pace(u.kind)??1)
   return arena.power&&!arena.power.signalled(u.p.x,u.p.z)?swift*GROPING:swift
 }
 export const reversing=r=>legAt(r,r.travel).way<0

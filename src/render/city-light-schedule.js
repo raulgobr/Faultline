@@ -21,6 +21,8 @@ const AFTER_FADE=5
 const SIDE=GRID.block*GRID.cell
 // Metres around the player that settle together. What is farther waits.
 const NEAR=600,LATER=8
+// While the sky changes: metres from the player at which a block has its turn half as often.
+const OFTEN=60
 const MOST=16
 const wrap=(v,n)=>((v%n)+n)%n
 
@@ -31,6 +33,8 @@ export class LightSchedule{
     this.age=new Int16Array(GRID.blocks)
     this.goal=new Uint8Array(GRID.blocks).fill(SETTLED)
     this.sweeps=new Uint16Array(GRID.blocks)
+    this.turn=0
+    this.turns=new Uint32Array(GRID.blocks)  // when each had its last one
     this.jobs=[]
     // The places of a picture are used over and over.
     this.pool=Array.from({length:MOST},()=>({x:0,z:0,weight:0,sweep:0}))
@@ -86,21 +90,23 @@ export class LightSchedule{
   }
   weight(age){return age<0?FADE_WEIGHT:age<FRESH?1:1/(age-FRESH+2)}
   // The most urgent blocks: unlit or outdated before settled, near before far.
-  // The list belongs to the schedule and holds until the next call.
-  pick(count,eye){
+  // The list belongs to the schedule and holds until the next call. While the sky is
+  // `turning` into another one no block is ever done, and all take turns.
+  pick(count,eye,turning=false){
     const {jobs,best,rank}=this
     jobs.length=0
     if(!this.pending)return jobs
     let found=0
+    this.turn++
     for(let i=0;i<GRID.blocks;i++){
       const age=this.age[i]
       if(age>=this.goal[i])continue
       const u=i%GRID.across,v=(i-u)/GRID.across,x=this.x+wrap(u-this.x,GRID.across),z=this.z+wrap(v-this.z,GRID.down)
       const dx=(x+.5)*SIDE+MAP.left-eye.x,dz=(z+.5)*SIDE+MAP.top-eye.z
       const away=Math.sqrt(dx*dx+dz*dz),far=Math.min(away,NEAR)+Math.max(0,away-NEAR)*LATER
-      // Blocks without any light come first. Outdated ones take turns, so a
-      // collapse refreshes evenly.
-      const own=age===0?away-1e4:age<0?(age+FADE)*140+far-900:age*140+far
+      // Blocks without any light come first, and new land is in sight only after its second
+      // turn, see `dark`. Outdated ones take turns, so a collapse refreshes evenly.
+      const own=age===0||turning&&age>0&&age<FRESH?away-1e4:turning?(this.turns[i]-this.turn)/(OFTEN+away):age<0?(age+FADE)*140+far-900:age*140+far
       if(found===count&&own>=rank[found-1])continue
       let at=found<count?found++:found-1
       for(;at>0&&rank[at-1]>own;at--){rank[at]=rank[at-1];best[at]=best[at-1]}
@@ -115,7 +121,8 @@ export class LightSchedule{
       job.weight=this.weight(age)
       job.sweep=this.sweeps[i]
       this.sweeps[i]=(this.sweeps[i]+1)%4096
-      this.age[i]=age===-1?AFTER_FADE:age+1
+      this.turns[i]=this.turn
+      this.age[i]=age===-1?AFTER_FADE:turning&&age<0?age:age+1
     }
     return jobs
   }

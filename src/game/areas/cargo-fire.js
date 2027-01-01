@@ -9,7 +9,7 @@ import {FARM} from './cargo-plan.js'
 // The fuel farm of the large airport. Its tanks go up one after another like those at
 // Cinder Point. What was in them runs over the wall and north, burning, to the apron:
 // whatever stands on its way catches fire, and the planes there carry fuel of their own.
-const HOME={name:'fuelfarm',area:'cargo',title:'FUEL FARM',alarm:'FIRE AT THE FUEL FARM',holds:p=>p.x<-380&&p.x>-780&&p.z>740&&p.z<960}
+const HOME={name:'fuelfarm',area:'cargo',title:'FUEL FARM',alarm:'Fire at the fuel farm',holds:p=>p.x<-380&&p.x>-780&&p.z>740&&p.z<960}
 const APRON=742                  // the fuel stops at the gates of the halls
 const SPEED=[2.6,4.4],STEP=6.4   // metres a second, and between two pools
 const BURNS=[26,38]              // seconds that one pool burns
@@ -53,7 +53,7 @@ export class FuelFarm extends Works{
     this.last=first?now:this.last
     // To the middle of the field, where the lanes meet.
     this.streams.push({x:v.p.x+arena.range(-7,7),z:FARM.z-FARM.gap/2-15,way:0,speed:arena.range(...SPEED),bend:arena.range(-.5,.5),phase:arena.range(0,6),unpaid:v.unpaid})
-    if(first)arena.emit('notice',v.p,1,null,{text:'BURNING FUEL RUNS TO THE APRON',sub:'Everything in its way catches fire',tone:'bad'})
+    if(first)arena.emit('notice',v.p,1,null,{text:'Burning fuel leaks out',sub:'It runs to the planes and lights what it meets',tone:'warn'})
   }
   // A few metres a second, in bends. Every few metres it leaves a pool that burns on.
   run(){

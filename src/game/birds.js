@@ -147,7 +147,10 @@ export class Birds{
       const dx=f.lx-eye.x,dz=f.lz-eye.z,x=f.x-eye.x,z=f.z-eye.z,far=REACH[f.kind]*1.3+(f.mode==='vee'||f.mode==='cloud'?420:40)
       f.far=Math.min(dx*dx+dz*dz,x*x+z*z)>FAR*FAR
       if(f.leaving||f.mode==='vee'||f.mode==='cloud'?dx*dx+dz*dz>far*far||f.leaving&&f.age>45:x*x+z*z>far*far)this.dismiss(f)
+      // The light may have changed since they came.
+      else if(f.mode==='cloud'&&!this.sky.dusk)leave(pool,f)
       else if(f.place&&!f.leaving&&(this.sky.wet||this.sky.night&&f.place.fits!=='perch'&&!f.place.afloat))flee(this,f,f.x,f.z,20)
+      else if(f.place)f.place.asleep=this.sky.night
     }
     if(this.sky.wet||this.arena.time<this.silentUntil){this.fresh=false;return}
     // Somebody who was carried off to another place finds it as if it had always been there.
@@ -176,7 +179,6 @@ export class Birds{
   // Geese on their way south, and the cloud of starlings at dusk.
   visitors(eye){
     const {pool,sky,arena,cloud}=this
-    if(cloud&&!sky.dusk&&!cloud.leaving)leave(pool,cloud)
     if(sky.night)return
     if(this.time>this.geeseAt&&pool.left>16){
       this.geeseAt=this.time+GEESE[0]+pool.dice()*(GEESE[1]-GEESE[0])

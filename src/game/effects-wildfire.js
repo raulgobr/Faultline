@@ -2,7 +2,7 @@ import {clamp,pick,quat,rand,vec,TAU,MAT} from './common.js'
 import {FIRE,GLOW,SMOKE,signed} from './effects-kinds.js'
 import {hue} from './effects-lights.js'
 import {SHARD} from './effects-shards.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 import {CELL} from './terrain.js'
 import {WOOD} from './wildfire-land.js'
 import {Columns} from './wildfire-smoke.js'
@@ -267,7 +267,7 @@ function draw(fx,arena,view,camera){
   const fire=arena.wildfire
   picture.order.length=0
   if(!fire?.active)return
-  const night=lighting(view.look).night
+  const night=lightOf(view).night
   if(!fx.software){
     flames(fx,fire,camera,view.eye)
     line(fx,fire,camera,view.eye,night)
@@ -280,7 +280,7 @@ function draw(fx,arena,view,camera){
 // Far smoke belongs behind every cloud that is nearer.
 function behind(fx,arena,view,camera){
   const columns=arena.wildfire?.columns
-  if(columns?.list.length)columns.draw(fx,view,camera,lighting(view.look).night)
+  if(columns?.list.length)columns.draw(fx,view,camera,lightOf(view).night)
   if(arena.wildfire?.watch.air.busy)pour(fx,arena.wildfire,view,camera)
 }
 

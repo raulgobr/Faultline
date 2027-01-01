@@ -5,12 +5,16 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {districts} from './tour-districts.mjs'
 import {amount,clock,facts,goal,marked,prey,strike} from './tour-haul.mjs'
+import {counts,seconds,veil} from './tour-hide.mjs'
 import {clarity,share,bloody} from './tour-image.mjs'
 import {Hands,mapOf} from './tour-hands.mjs'
+import {called,fallen,fullest,hunt,sendHome} from './tour-lines.mjs'
 import {readTourOptions} from './tour-options.mjs'
 import {stains,target} from './tour-people.mjs'
 import {chapters,groups,limits,onward} from './tour-plan.mjs'
+import {cutShort,late,needed} from './tour-quiet.mjs'
 import {openPlan,wayAround,wayIn,wayOut,flight} from './tour-route.mjs'
+import {course} from './tour-sky.mjs'
 import {cityClock,slack} from './tour-slack.mjs'
 import {leash} from './tour-stage.mjs'
 import {craftAt,nearestCraft} from './tour-war.mjs'
@@ -62,6 +66,11 @@ test('stars that the probe sets have just come, as real ones',async()=>{
   tour.stars(3)
   assert.deepEqual([response.level,response.points,response.starAt,response.coolAt],[3,430,40,940])
   assert.deepEqual(response.planned,[3,40],'the next one waits as long as after a real star')
+  response.hadObservers=true
+  tour.stars(4)
+  assert.equal(response.hadObservers,true,'the same hunt goes on')
+  tour.stars(0)
+  assert.equal(response.hadObservers,false,'in the next one nobody has found the player yet')
 })
 test('only cars still driving count as moving traffic after a flood',()=>{
   const car=more=>({vehicle:true,body:{},speed:9,p:vec(),...more})
@@ -140,33 +149,53 @@ test('a line of the screen gives its first number and its time',()=>{
   assert.equal(clock('Unseen · safe in 1:04'),64)
   assert.ok(Number.isNaN(clock('Patrol dispatched')))
 })
-test('the screen is read where it shows something, and nowhere else',()=>{
-  const page=parse(`<div id="response"><div id="haul"><span>Haul</span> <strong id="haul-worth">4,210</strong><b id="haul-factor">×1.25</b></div>
-    <span id="dispatch">Unseen · safe in 0:47</span></div>
-    <div id="banner"><strong>Haul safe</strong><span>12 points</span></div><div id="hints" hidden><kbd>Click</kbd> <span>Two shots</span></div>
-    <section hidden><p id="run-safe">This run: 9 points are safe</p></section>`)
+// The second script of the tour on a page that is only text. What is not hidden is visible.
+const reading=html=>{
+  const page=parse(html),tour={}
   Object.getPrototypeOf(page).getClientRects=function(){return this.shown?[{}]:[]}
-  const document={getElementById:id=>page.querySelector('#'+id),querySelectorAll:()=>[]},tour={},read=()=>tour.screen()
+  const document={getElementById:id=>page.querySelector('#'+id),querySelectorAll:()=>[]}
   new Function('window','navigator','document',readFileSync(new URL('tour-probe-city.js',import.meta.url),'utf8'))({__tour:tour},{},document)
-  assert.deepEqual(read().haul,{worth:'4,210',factor:'×1.25'})
-  assert.equal(read().answer,'Unseen · safe in 0:47')
-  assert.equal(read().banner,'Haul safe: 12 points')
-  page.querySelector('#banner').children[1].textContent=''
-  assert.equal(read().banner,'Haul safe')
-  assert.deepEqual([read().first,read().paused.safe,read().paused.open,read().last],['','','',''])
-  page.querySelector('#haul').hidden=true
-  page.querySelector('#hints').hidden=false
-  assert.deepEqual([read().haul,read().answer,read().first],[null,'Unseen · safe in 0:47','Click Two shots'])
+  return {tour,node:id=>page.querySelector('#'+id)}
+}
+test('the screen is read where it shows something, and nowhere else',()=>{
+  const {tour,node}=reading(`<div id="response"><div id="haul"><span>Haul</span> <strong id="haul-worth">4,210</strong><b id="haul-factor">×1.25</b></div>
+    <span id="dispatch">Unseen · safe in 0:47</span></div><section hidden><p id="run-safe">This run: 9 points are safe</p></section>`)
+  assert.deepEqual(tour.screen().haul,{worth:'4,210',factor:'×1.25'})
+  assert.equal(tour.screen().answer,'Unseen · safe in 0:47')
+  const {paused,last,news}=tour.screen()
+  assert.deepEqual([paused.safe,paused.open,last,news],['','','',[]])
+  node('haul').hidden=true
+  assert.equal(tour.screen().haul,null)
+})
+test('the news are read from their one line, with key and effect',()=>{
+  const {tour,node}=reading('<div id="news" data-kind="news"><kbd hidden></kbd> <strong>Haul safe</strong> <span>12 points</span></div>')
+  assert.deepEqual(tour.news(),[{kind:'news',text:'Haul safe: 12 points'}])
+  const [key,title,effect]=node('news').children
+  Object.assign(node('news').dataset,{kind:'hint'})
+  Object.assign(key,{hidden:false,textContent:'N'})
+  title.textContent='Put on the mask'
+  effect.hidden=true
+  assert.deepEqual(tour.news(),[{kind:'hint',text:'N: Put on the mask'}])
+  node('news').hidden=true
+  assert.deepEqual(tour.news(),[])
+})
+test('an older page has six places for them, and may say two things at once',()=>{
+  const {tour,node}=reading(`<div id="banner"><strong>Haul safe</strong><span>12 points</span></div><div id="toast" hidden>Back at the plaza</div>
+    <div id="hints"><kbd>Click</kbd> <span>Two shots</span></div><div id="place" hidden><span></span><span>Fernhill</span></div>`)
+  assert.deepEqual(tour.news(),[{kind:'news',text:'Haul safe: 12 points'},{kind:'hint',text:'Click: Two shots'}])
+  for(const id of ['banner','hints'])node(id).hidden=true
+  for(const id of ['toast','place'])node(id).hidden=false
+  assert.deepEqual(tour.news(),[{kind:'answer',text:'Back at the plaza'},{kind:'place',text:'Fernhill'}])
 })
 test('the chapter shoots where the game puts its mark, and asks a city without one',()=>{
   const wall={p:vec(25,37,40)},house=(index,x,z,floors=12)=>({index,x,z,w:20,d:20,base:0,top:48,rows:Array(floors).fill({})})
-  const a=house(3,25,31),b=house(4,90,31),city={towers:[b,a]},screen=()=>({first:'Click Two shots'})
+  const a=house(3,25,31),b=house(4,90,31),city={towers:[b,a]},news=()=>[{kind:'place',text:'Breakwater'},{kind:'hint',text:'Click: Two shots'}]
   const ask=(arena,question,arg,at=vec(3,66,96))=>inPage({time:2,city,...arena},()=>{
-    Object.assign(globalThis.__tour,{screen,eye:vec})
+    Object.assign(globalThis.__tour,{news,eye:vec})
     return question(arg)
   },{eye:at})
   const firstTarget={active:true,line:'Two shots',marks:add=>add(vec(25,37,40),'Target','warn')}
-  assert.deepEqual(ask({firstTarget},goal),{time:2,active:true,line:'Two shots',says:'Click Two shots',marks:[[25,37,40]]})
+  assert.deepEqual(ask({firstTarget},goal),{time:2,active:true,line:'Two shots',says:'Click: Two shots',marks:[[25,37,40]]})
   assert.deepEqual(ask({firstTarget:{...firstTarget,active:false}},goal).marks,[])
   assert.deepEqual(ask({},goal).active,false)
   // The mark itself, unless it stands on the roof or something is in the way.
@@ -197,6 +226,58 @@ test('the chapter knows what a broken armor has cost, and waits until the player
   assert.equal(response.hp,80)
   response.open=true
   assert.deepEqual(ask(strike),{worth:4210,level:0,kept:2105,last:{kind:'half',points:2105,at:7}})
+})
+// --- the lines of the hunt ---
+test('the chapter knows who has been sent since, and what a heart says about itself',()=>{
+  const firsts=[{kind:'tank',t:3},{kind:'patrol',t:5},{kind:'tank',t:6},{kind:'tank',t:7}]
+  const lines={hearts:[{id:'fuel',name:'Cinder Point',p:vec(),feeds:'Fuel',share:.61,dead:true},{id:'power',name:'Dynamo Flats',share:0}]}
+  const ask=question=>inPage({response:{level:4,lines}},()=>{
+    Object.assign(globalThis.__tour,{firsts,screen:()=>({answer:'Few tanks'})})
+    return question()
+  })
+  assert.deepEqual(ask(()=>called(5)),{tank:2})
+  assert.deepEqual(ask(()=>called(0)),{tank:3,patrol:1})
+  assert.deepEqual(ask(()=>called(9)),{})
+  const units=[{kind:'tank'},{kind:'apc'}]
+  inPage({response:{units}},sendHome)
+  assert.deepEqual(units,[{kind:'tank',leaving:true,recalled:true,fired:0},{kind:'apc'}])
+  assert.deepEqual(ask(hunt),{level:4,answer:'Few tanks',hearts:[{id:'fuel',name:'Cinder Point',dead:true,share:.61},{id:'power',name:'Dynamo Flats',dead:false,share:0}]})
+})
+test('the fort is hit at each of its three aerials, and the refinery where most can burn',()=>{
+  const mast=(area,house,ball)=>({area,name:'Radome',ids:new Map([['house',{standing:house}],['ball',{standing:ball}]])})
+  const ask=(question,arg,arena)=>inPage(arena,()=>question(arg))
+  const aerials={structures:{list:[mast('airfield',false,false),mast('fort',false,true)]}}
+  assert.equal(ask(fallen,['Radome','ball'],aerials),false,'neither another part nor another place counts')
+  assert.equal(ask(fallen,['Radome','house'],aerials),true)
+  const tank=(x,state,top=20)=>({p:vec(x,0,0),state,top,near:[]}),[a,b,c,d]=[tank(1,0),tank(2,0,8),tank(3,0),tank(4,2)]
+  a.near=[d,c].map(to=>({to}))
+  b.near=[a,c].map(to=>({to}))
+  assert.deepEqual(ask(fullest,null,{refinery:{gone:1,vessels:[a,b,c,d]}}),{gone:1,of:4,p:[2,4,0]},'one that burns already does not count')
+  assert.equal(ask(fullest,null,{refinery:{gone:1,vessels:[d]}}).p,null)
+})
+// --- the charge ---
+test('the charge is read from the game and from the screen',()=>{
+  const nodes={jump:{disabled:true,textContent:' Ready in\n 32 s '},cloak:{textContent:'V4 s'}},{document}=globalThis
+  const ask=()=>inPage({time:9,cloak:{left:3.2,counting:true,jumpIn:31.6},response:{watched:false}},()=>{
+    globalThis.__tour.news=()=>[{kind:'answer',text:'Not yet'}]
+    return veil()
+  })
+  globalThis.document={getElementById:id=>nodes[id]??null}
+  try{
+    assert.deepEqual(ask(),{time:9,gone:false,left:3.2,counting:true,jumpIn:31.6,watched:false,meter:'V4 s',button:'Ready in 32 s',ready:false,news:'Not yet'})
+    nodes.cloak.hidden=true
+    assert.equal(ask().meter,'','what is hidden still has its last words')
+  }finally{globalThis.document=document}
+  assert.deepEqual(['V4 s','Ready in 32 s','8.5'].map(seconds),[4,32,8.5])
+  assert.ok(Number.isNaN(seconds('Reappear')))
+})
+test('a countdown goes from the full charge to the last second, and never up',()=>{
+  assert.ok(counts([8,8,7,6,5,4,3,2,1,1]))
+  assert.ok(!counts([]),'nothing was shown')
+  assert.ok(!counts([8,7,6,5]),'it stopped half way')
+  assert.ok(!counts([8,7,8,4,1]),'it went up')
+  assert.ok(!counts([40,39,20,8,1]),'another number')
+  assert.ok(!counts([8,NaN,4,1]),'it was gone in between')
 })
 test('the aim goes down with somebody who falls, and not through a tree',()=>{
   const a={id:7,p:vec(0,0,-10),v:vec(2,0,0)}
@@ -258,4 +339,25 @@ test('the way in ends in the stairwell, and every flight joins the next',async t
   for(let f=0;f<7;f++)assert.ok(near(flight(plan,f).at(-1),flight(plan,f+1)[0])<2,'flight '+f)
   assert.ok(Math.abs(flight(plan,7).at(-1)[1]-(tower.base+32))<1e-6)
   assert.ok(near(flight(plan,7).at(-1),wayOut(plan)[0])<2)
+})
+test('a line is cut short unless an answer or something more important takes its place',()=>{
+  const line=(kind,from,to,more)=>({kind,text:'Half the haul is gone',from,to,...more})
+  const pair=(kind,next,more)=>cutShort([line(kind,0,1000,more),line(next,1010,9000)],9000).length
+  assert.equal(needed('Half the haul is gone'),2.45)
+  assert.deepEqual([pair('news','news'),pair('news','place'),pair('hint','place')],[1,1,1])
+  assert.deepEqual([pair('news','answer'),pair('news','danger'),pair('hint','news'),pair('place','chain')],[0,0,0,0])
+  assert.deepEqual([pair('hint','hint'),pair('answer','answer'),pair('news','news',{away:true}),pair('answer','place')],[0,0,0,1])
+  // Alone on the screen, only a hint may go early. The last one may still stand.
+  assert.deepEqual([cutShort([line('news',0,1000)],9000).length,cutShort([line('hint',0,1000)],9000).length,cutShort([line('news',0,1000)],1000).length],[1,0,0])
+})
+test('an answer is late when a picture without it came first',()=>{
+  const key=(ms,pictures)=>({ms,pictures})
+  assert.equal(late([key(12,1),key(180,1),key(90,4)]).length,0)
+  assert.equal(late([key(180,2),key(null,60)]).length,2)
+})
+test('the course of a change tells a step from a slope',()=>{
+  const rows=Array.from({length:46},(_,i)=>[i*100,i,i/45]),jump=rows.map(([at,s])=>[at,s,s<23?0:1])
+  const {before,middle,after,steepest}=course(rows,[0,4500])
+  assert.deepEqual([before[0],after[0],Math.abs(middle[0]-.5)<.02,steepest<.03],[0,1,true,true])
+  assert.equal(course(jump,[0,4500]).steepest,1)
 })

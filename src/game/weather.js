@@ -1,5 +1,5 @@
 import {UP,clamp,vec} from './common.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 import {Strikes} from './weather-strike.js'
 import {drift} from './weather-drift.js'
 
@@ -37,7 +37,7 @@ const share=y=>STREETS+(1-STREETS)*ease(5,75,y)
 
 export function createWeather(arena,player){
   const strikes=new Strikes(arena,player)
-  let look,wet=0,storm=0,since=0,fresh=true
+  let light,wet=0,storm=0,since=0,fresh=true
   const weather={
     name:'weather',wind:vec(),air:vec(),rain:0,gust:0,storm:0,flash:0,bolt:strikes.bolt,drifted:vec(),fallen:0,
     // The wind at one height, into `out`.
@@ -47,12 +47,16 @@ export function createWeather(arena,player){
     // Whether rain gets to this place: nothing but the sky is above it.
     reaches(p){return !arena.physics?.ray(above.copy(p).setY(p.y+1.2),UP,ROOFS)},
     step(dt){
-      if(look!==arena.look||look===undefined){
-        const asked=lighting(look=arena.look??'day')
-        storm=asked.storm??0
+      const now=lightOf(arena)
+      if(now!==light){
+        light=now
+        // One that moves in by itself closes the sky first, then the rain begins. It
+        // goes the same way: the rain stops before the clouds open.
+        storm=light.to?ease(.5,1,light.storm):light.storm
         // The street is wet, but nothing falls before a cloud covers the sky.
-        wet=storm?0:asked.climate[1]>.9&&asked.climate[2]>.9?1:0
-        since=0
+        const damp=!storm&&light.climate[1]>.9&&light.climate[2]>.9?1:0
+        if(damp>wet)since=0
+        wet=damp
       }
       // A city that begins in a storm has had it for a while.
       const change=fresh?1:dt/CHANGE

@@ -211,7 +211,8 @@ export function drawCrowd(crowd,view){
     if(library)visible(pose,lod)
     else rig.draw(pose,lod)
   }
-  // So do those in the cable cars and on the summit, and who drives on the apron.
+  // So do those in the cable cars and on the summit, who drives on the apron, and who sits
+  // in the rides of the pier.
   const aboard=riders=>{
     if(riders)for(const {pose,lod} of riders){
       pose.figure.gap=pose.p.distanceToSquared(view.eye)/(zoom*zoom)
@@ -221,6 +222,7 @@ export function drawCrowd(crowd,view){
   }
   aboard(crowd.arena.cableway?.people(view,forward,dt))
   aboard(crowd.arena.ramp?.people(view,forward))
+  aboard(crowd.arena.rides?.people(view,forward,dt))
   if(library){
     approach(crowd,bands[detail].close,dt)
     for(let i=0;i<seen.length;i+=2)queued(library,seen[i],seen[i+1],medium*PLAIN,crowd.time)

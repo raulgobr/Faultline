@@ -143,7 +143,7 @@ export class Exodus{
   event(kind,p,obj){
     if(!p)return
     if(kind==='damBreak')this.wave()
-    else if(kind==='alarm'&&obj&&obj===this.crowd.arena.city.concourse)this.keep('hall',HALL,8)
+    else if(kind==='terminalAlarm'&&obj&&obj===this.crowd.arena.city.concourse)this.keep('hall',HALL,8)
     else if(kind==='planeCrash')this.keep('plane',[p.x,p.z],10)
     else if(kind==='reactorAlarm'||kind==='reactorCritical')this.keep('meltdown',[p.x,p.z],12)
   }

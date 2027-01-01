@@ -1,4 +1,4 @@
-import {looks,lighting} from './game/looks.js'
+import {AUTO,choices,looks} from './game/looks.js'
 import { TOOLS, cssColor, seeded, clamp } from './game/common.js'
 import { armorStatus, coneRadius, projectSight } from './game/sighting.js'
 import { CONE, SLOT as SHOTGUN } from './game/shotgun.js'
@@ -10,8 +10,9 @@ import {makeRoom} from './hud-room.js'
 import {icon} from './hud-icons.js'
 import {makeConsole,pageOf} from './console.js'
 import {makeCards} from './hud-cards.js'
-import {makeBanner,makePlace} from './hud-news.js'
+import {makeNews} from './hud-news.js'
 import {lineOf,makeHaul,pauseLines,titleLine} from './hud-haul.js'
+import {makeCloak} from './hud-cloak.js'
 import {keyName,renameKeys} from './hud-keys.js'
 import {showFocus,steer} from './hud-focus.js'
 
@@ -92,7 +93,7 @@ function settingsPage(prefs,compatibility){
     ${toggle('vibration','Gamepad vibration')}
     <h3>Graphics</h3>
     ${compatibility?'<p class="tip">Simple graphics use Low detail. Enable WebGL 2 for lighting and quality options.</p>':
-    `${choice('look','Lighting',looks.map(({id,name})=>[id,name]))}
+    `${choice('look','Lighting',choices.map(({id,name})=>[id,name]))}
     ${choice('quality','Quality',qualities)}
     ${range('scale','Render scale')}
     ${toggle('sharpen','Sharpen image')}
@@ -231,7 +232,7 @@ function makeHUD(){
   const slots=[...$('tools').children]
   const trigger=$('touch').firstElementChild
   const [maskButton,rideButton]=[...$('touch').children].slice(-2)
-  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom(),cards=makeCards(),place=makePlace(),haul=makeHaul()
+  const vehicle=makeCraftHUD(),contactText=makeContactText(),room=makeRoom(),cards=makeCards(),haul=makeHaul(),cloak=makeCloak()
   const satchel=TOOLS.findIndex(tool=>tool.icon==='charges')
   let lastWeapon=-1, lastStars=-1, lastTrigger, lastMask=false, lastGrip='E', lastRush=false
   return (state,touch)=>{
@@ -242,7 +243,6 @@ function makeHUD(){
       renameKeys(key)
     }
     cards(state.response?.arena,state.time)
-    place(state.view.eye.x,state.view.eye.z,state.time)
     const {view,score,weapon,cooldowns,holding,slow,flying,tether,hit,height,firing,time,target,locked,craft,mask} = state
     const rush = score.mode==='rush'
     const r=state.response, level=r?.level||0
@@ -271,6 +271,7 @@ function makeHUD(){
     write($('dispatch'),line)
     for(const kind of ['alarm','told'])$('dispatch').classList.toggle(kind,tone===kind)
     haul(r?.arena,time)
+    cloak(r?.arena.cloak)
     $('fps').hidden=state.fps===null
     if(state.fps!==null)write($('fps'),(state.fps||'–')+' FPS')
     if(rush!==lastRush)$('hud').classList.toggle('rush',lastRush=rush)
@@ -282,10 +283,6 @@ function makeHUD(){
     if(!tool.reach||holding)$('hit').style.opacity=weapon===1||weapon===2?hit||0:0
     const bladeContact=bladeHUD(state,tool)
     impactHUD(state,room)
-    // What the last building of a chain has paid, see game/pay.js. A time attack pays all alike.
-    const chain=score.chainTime>0&&score.chain
-    tell($('collapse-note'),chain?'Chain of '+chain.buildings+' buildings · '+
-      (rush?chain.floors+' floors':chain.buildings>2?'triple pay':'double pay'):'')
     $('reticle').classList.toggle('active',firing)
     if(weapon!==lastWeapon){
       $('hud').style.setProperty('--selected',cssColor(tool.color))
@@ -330,9 +327,6 @@ function makeHUD(){
       $('mask-state').hidden=!mask
       maskButton.classList.toggle('on',lastMask)
     }
-    const tip=state.tip&&!mask
-    if($('tip').hidden===!!tip)$('tip').hidden=!tip
-    if(tip)write($('tip'),touch?'Put on the mask':key('KeyN')+'  •  Put on the mask')
     const seat=!!(craft||state.near)
     if(rideButton.hidden===seat)rideButton.hidden=!seat
     const grab=target&&!craft?(touch?'Grab ':key('KeyE')+'  •  Grab ')+target:''
@@ -343,13 +337,6 @@ function makeHUD(){
     $('prompt').classList.toggle('contact',!!bladeContact&&!damaged)
     write($('prompt'),holding?release:damaged||bladeContact||grab)
     $('capture-hint').hidden=!(state.edgeAim&&!touch&&!locked)
-    // What to do first. It makes room for everything else that is told up there.
-    const first=r?.arena.firstTarget, goal=first?.active&&!chain&&$('toast').hidden
-    if($('hints').hidden===!!goal)$('hints').hidden=!goal
-    if(goal){
-      write($('hints').firstElementChild,touch?'Tap Fire':key('Fire'))
-      write($('hints').lastElementChild,first.line)
-    }
   }
 }
 
@@ -364,20 +351,17 @@ export function createUI(actions,compatibility=false){
   // The speaker control can still opt into audio for the current session.
   if(compatibility)settings.muted=true
   const drawHUD=makeHUD()
-  let score, latest, stakes, toastTimer
+  let score, latest, stakes, practising=false
   let best=load(bestKey)||0
   const panel=$('panel')
   const sfx=kind=>actions.sound(kind)
-  const board=makeConsole(sfx),news=makeBanner()
-  // `time` in milliseconds, Infinity until the next message.
-  function notify(message,time=2400){
-    clearTimeout(toastTimer)
-    write($('toast'),message)
-    $('toast').hidden=!message
-    if(time<Infinity)toastTimer=setTimeout(()=>{$('toast').hidden=true},time)
-  }
+  const board=makeConsole(sfx),news=makeNews()
+  // A text answers a key and stands at once, for `time` milliseconds. Anything else is a
+  // hint of guide.js and waits for its turn.
+  const notify=(message,time)=>message.text?news.add(message):news.answer(message,time)
   // The browser prepares the HUD at its first display. Show it unseen.
   function practise(on){
+    practising=on
     document.body.classList.toggle('practice',on)
     if(document.body.dataset.screen!=='playing')$('hud').hidden=!on
   }
@@ -452,7 +436,7 @@ export function createUI(actions,compatibility=false){
     if(last)latest=last
     if(panel.open)panel.close()
     board.hide()
-    $('toast').hidden=true
+    news.answer('')
     document.body.dataset.screen=screen
     for(const id of ['menu','loading','pause','end'])$(id).hidden=screen!==id
     $('hud').hidden=screen!=='playing'
@@ -491,14 +475,14 @@ export function createUI(actions,compatibility=false){
         notify(BARE,BARE_SHOWN)
       }
       // Nothing else is told over a picture without a display.
-      if($('toast').textContent!==BARE)$('toast').hidden=true
+      if(news.answering!==BARE)news.answer('')
       return
     }
     if($('hud').hidden){
       $('hud').hidden=false
-      if($('toast').textContent===BARE)notify('')
+      if(news.answering===BARE)news.answer('')
     }
-    news.step(state.time)
+    if(!practising)news.step(state,touch.matches,state.label??keyName)
     drawHUD(state,touch.matches)
   }
 
@@ -618,15 +602,16 @@ export function createUI(actions,compatibility=false){
   renderFullscreen()
   show('menu')
   // Simple graphics only know daylight and a darker palette for night and storm.
-  const choices=()=>compatibility?looks.filter(l=>l.id==='day'||l.night):looks
+  const offered=()=>compatibility?choices.filter(l=>l.id==='day'||l.id===AUTO||l.night):choices
   function setLook(id){
-    const {name}=lighting(settings.look=(choices().find(l=>l.id===id)??lighting('day')).id)
+    const chosen=offered().find(l=>l.id===id)??looks[0]
+    settings.look=chosen.id
     change()
-    notify(name)
+    notify(chosen.name)
   }
   function cycleLighting(){
-    const list=choices()
-    setLook(list[(list.indexOf(lighting(settings.look))+1)%list.length].id)
+    const list=offered()
+    setLook(list[(list.findIndex(l=>l.id===settings.look)+1)%list.length].id)
   }
   return {settings, show, update, notify, progress, practise, error, cycleLighting, setLook, navigate, banner:news.add,
     openPage:(id,context)=>board.show(id,context),

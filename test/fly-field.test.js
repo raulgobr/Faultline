@@ -183,7 +183,7 @@ test('a helicopter stops behind the west shore, where the world ends',t=>{
   run.step(12,()=>run.player.craft===craft)
   assert.equal(run.player.craft,craft,'it was taken out of the world')
   assert.ok(inWorld(u.p.x,u.p.z,-60),`${u.p.x}, ${u.p.z}`)
-  assert.ok(run.seen('notice').some(e=>e.obj?.text==='Edge of the city'))
+  assert.ok(run.seen('notice').some(e=>e.obj?.text==='Edge of the map'))
 })
 
 test('right after the start the blades bounce off what they touch, later they break',t=>{

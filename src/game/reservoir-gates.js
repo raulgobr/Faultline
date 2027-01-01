@@ -34,9 +34,7 @@ export class Gates{
   turn(open){
     const {reservoir}=this
     this.open=open
-    if(!reservoir.near)return
-    reservoir.arena.emit('steelGroan',this.falls[BAYS].from.clone(),6,null,null)
-    if(open)reservoir.arena.emit('notice',this.falls[BAYS].from.clone(),1,null,{text:'Stillwater opens its gates',sub:'The lake is full after the rain',tone:'bad'})
+    if(reservoir.near)reservoir.arena.emit('steelGroan',this.falls[BAYS].from.clone(),6,null,null)
   }
   move(dt){
     const goal=this.open?1:0

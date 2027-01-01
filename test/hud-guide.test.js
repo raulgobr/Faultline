@@ -6,18 +6,19 @@ import {Guide,dustAt} from '../src/guide.js'
 
 const FRAME=1/60
 const cloud=o=>({kind:'dust',x:0,z:0,r:30,top:40,far:150,reach:150,...o})
-function scene({plumes=[],bridges=[],petrol}={}){
-  const arena={time:0,crowd:{smoke:{plumes}},city:{bridges},bridges,petrol}
+function scene({plumes=[]}={}){
+  const arena={time:0,crowd:{smoke:{plumes}}}
   const player={eye:vec(0,1.7,0),dir:vec(0,0,-1),craft:null,vanished:false}
   return {arena,player}
 }
-// Plays `seconds` of frames and collects what the guide has to say.
+// Plays `seconds` of frames and collects what the guide has to say, the key first.
 function watch(guide,{arena,player},seconds,from=0){
   const news=[]
   let tips=0,shown=false
   for(let i=0;i<Math.round(seconds/FRAME);i++){
-    const line=guide.look(arena,player,from+i*FRAME)
-    if(line)news.push(line)
+    const hint=guide.look(arena,player,from+i*FRAME)
+    if(hint)news.push([hint.key,hint.text,hint.sub].filter(Boolean).join(' · '))
+    assert.ok(!hint||hint.kind==='hint')
     if(guide.tip&&!shown)tips++
     shown=guide.tip
   }
@@ -115,27 +116,6 @@ test('the first step into a tower says once in a run where the stairs lead',()=>
   assert.deepEqual(watch(guide,next,1,5).news,[line])
 })
 
-test('the last bridge to fall is news once, also when none was driven on before',()=>{
-  const bridges=[{roadOpen:true},{roadOpen:true},{roadOpen:false}],run=scene({bridges})
-  const guide=new Guide(()=>null)
-  assert.deepEqual(watch(guide,run,1).news,[])
-  bridges[0].roadOpen=false
-  assert.deepEqual(watch(guide,run,1,1).news,[])
-  bridges[1].roadOpen=false
-  assert.deepEqual(watch(guide,run,9,2).news,['All bridges down: the army lands by boat'])
-})
-
-test('each petrol station that burns down is news once, and a city without any is fine',()=>{
-  const petrol=[{name:'Quay Fuel',alive:true},{name:'Harbor Gas',alive:true}],run=scene({petrol})
-  const guide=new Guide(()=>null)
-  assert.deepEqual(watch(guide,run,1).news,[])
-  petrol[0].alive=false
-  assert.deepEqual(watch(guide,run,2,1).news,['Petrol station destroyed'])
-  petrol[1].alive=false
-  assert.deepEqual(watch(guide,run,2,3).news,['Petrol station destroyed'])
-  assert.deepEqual(watch(new Guide(()=>null),scene(),1).news,[])
-})
-
 // A city with a career. `more` goes into the career.
 function town(more,{mode='free',run=null}={}){
   const made=scene()
@@ -143,7 +123,7 @@ function town(more,{mode='free',run=null}={}){
   return made
 }
 const cheapest=Math.min(...UPGRADES.map(upgrade=>upgrade.prices[0]))
-const upgrades=/upgrade: press I/,missions=/Missions are waiting: press O/
+const upgrades=/^KeyI · Enough points for an upgrade/,missions=/^KeyO · Missions are waiting/
 
 test('enough points for the first upgrade are news once, not for somebody who has bought one',()=>{
   const guide=new Guide(()=>null),poor=town({points:cheapest-1})
@@ -164,7 +144,7 @@ test('missions are mentioned after a while, unless one runs, was done, or the cl
   assert.deepEqual(lines(town({points:cheapest*3},{mode:'rush'})),[])
 })
 
-const keep='Get out of sight until the stars are gone, and the haul is yours'
+const keep='Get out of sight until the stars are gone · Then the haul is yours'
 const hunt=(worth,more)=>({hunted:true,worth,last:null,...more})
 
 test('a haul worth keeping says once in a run how it becomes safe',()=>{
@@ -192,20 +172,4 @@ test('nobody who has made a haul safe, and nobody in a time attack, is told how'
   const rush=town({},{mode:'rush'})
   rush.arena.haul=hunt(4000)
   assert.deepEqual(watch(new Guide(()=>null),rush,20).news,[])
-})
-
-test('the haul waits until another line has been read, and until the hint about the mask is gone',()=>{
-  const guide=new Guide(()=>null),run=town({points:cheapest})
-  run.arena.haul=hunt(500)
-  const [first,...others]=watch(guide,run,3).news
-  assert.ok(upgrades.test(first)&&!others.length)
-  assert.deepEqual(watch(guide,run,7,3).news,[keep])
-
-  const dusty=town({}),other=new Guide(()=>null)
-  dusty.arena.crowd.smoke.plumes.push(cloud())
-  watch(other,dusty,3)
-  assert.ok(other.tip)
-  dusty.arena.haul=hunt(500)
-  assert.deepEqual(watch(other,dusty,1,3).news,[])
-  assert.deepEqual(watch(other,dusty,9,4).news,[keep])
 })

@@ -174,8 +174,8 @@ export class CrowdSim{
     this.index(a)
     return a
   }
-  occupied(p,r,ignore=null){
-    if(this.buried(p)||!onLand(p.x,p.z,1)&&!inCountry(p.x,p.z))return true
+  occupied(p,r,ignore=null,pits=false){
+    if(this.buried(p,pits)||!onLand(p.x,p.z,1)&&!inCountry(p.x,p.z))return true
     const block=this.blocks.get(cell(p.x,p.z))
     if(block)for(const tower of block.towers){
       if(tower===ignore||!tower.rows.length)continue
@@ -203,8 +203,8 @@ export class CrowdSim{
     }
     return false
   }
-  exitBlocked(p,r,ignore){
-    if(this.occupied(p,r,ignore))return true
+  exitBlocked(p,r,ignore,pits){
+    if(this.occupied(p,r,ignore,pits))return true
     // The local bins handle ordinary walkers and parked objects. A quick
     // vertical probe also catches fresh debris before the next bin update.
     const hit=this.arena.physics?.ray?.(above.copy(p).addScaledVector(UP,1.74),down,1.68,ignore,true)
@@ -383,7 +383,7 @@ export class CrowdSim{
   deploy(){deploy(this)}
   firefight(a,dt){firefight(this,a,dt,wish)}
   route(a){route(this,a)}
-  buried(p){return buried(this,p)}
+  buried(p,pits){return buried(this,p,pits)}
   updatePiles(){updatePiles(this)}
   refreshBins(){refreshBins(this)}
   avoid(a,wish,canStop){avoid(this,a,wish,canStop)}

@@ -19,7 +19,7 @@ void main(){
   float far=length(to),pixel=2.*tanY*screen.w*far;
   gl_Position=vec4(2.,2.,2.,1.);
   if(lamp.w<=0.||far>1500.)return;
-  float clear=exp(-hazeDepth(eye,lamp.xyz)*.8)*throughDust(eye,lamp.xyz);
+  float clear=exp(-hazeDepth(eye,lamp.xyz)*.8)*throughDust(eye,lamp.xyz)*lampOn(lamp.xz);
   bool warning=lamp.w>1.5&&lamp.w<2.5;
   // Seen from above, the head hides its lens and the pavement shines instead.
   float below=smoothstep(-.35,.25,-to.y/far);

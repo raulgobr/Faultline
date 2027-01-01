@@ -65,7 +65,8 @@ function exitPoint(arena,car){
     if(!land||!walkable.has(land)&&!arena.crowd.blocks?.get(cell(spot.x,spot.z))?.shore)continue
     spot.y=pavement(spot.x,spot.z,arena.craters)
     if(Math.abs(spot.y-(car.p.y-car.s.y*.5))>.52)continue
-    if(arena.crowd.exitBlocked(spot,.5,car))continue
+    // Nobody stays in a car that is full of water, even at the bottom of a crater.
+    if(arena.crowd.exitBlocked(spot,.5,car,!!car.stalled))continue
     if(arena.fx?.fires?.some(f=>f.life>0&&spot.distanceToSquared(f.p)<(f.r+.62)**2))continue
     // Check the route through the door as well as the landing. A wall
     // may fit entirely between two otherwise unoccupied points.

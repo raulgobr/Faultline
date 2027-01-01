@@ -1,6 +1,6 @@
 import {limit,finite} from './audio-space.js'
 import {coarse} from './audio-mix.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 import {BAR,BEAT,RATE} from './audio-music-theme.js'
 
 // The conductor. It tells the composer how the game stands, and lays one bar
@@ -129,7 +129,7 @@ export class Music{
     const over=!level&&this.stars>0&&!this.downed
     this.stars=level
     this.downed=false
-    return {level,over,hunted:!!(player?.vanished||response?.searching),heat:this.heat,weak:this.weak,night:finite(lighting(arena?.look).night)}
+    return {level,over,hunted:!!(player?.vanished||response?.searching),heat:this.heat,weak:this.weak,night:finite(lightOf(arena).night)}
   }
   order(arena,player,t){
     this.ordered=true

@@ -57,7 +57,7 @@
     <nav id="main-list" class="choices" aria-label="Game menu"></nav>
   </main>
   <footer id="footer">
-    <span class="version">Alpha <b>/</b> v0.15.1</span>
+    <span class="version">Alpha <b>/</b> v0.16.0</span>
     <span id="last-run"></span>
     <span class="location"><span data-icon="pin"></span>Breakwater City</span>
   </footer>
@@ -109,6 +109,7 @@
         <span>Haul</span><strong id="haul-worth">0</strong><b id="haul-factor"></b>
       </div>
       <span id="dispatch"></span>
+      <div id="cloak" hidden><kbd data-code="KeyV">V</kbd><span><i></i></span><b></b></div>
       <div id="cards"></div>
     </div>
     <div id="incoming" hidden></div>
@@ -120,9 +121,6 @@
     <div id="phase" hidden></div>
     <div id="impacts" aria-hidden="true"><i hidden></i><i hidden></i><i hidden></i></div>
     <div id="meteor-mark" hidden><span></span></div>
-    <div id="banner" role="status" hidden><strong></strong><span></span></div>
-    <div id="collapse-note" hidden></div>
-    <div id="place" hidden><span data-icon="pin"></span><span></span></div>
     <div id="reticle" aria-hidden="true">
       <i id="dispersion" hidden></i>
       <svg viewBox="0 0 50 50">
@@ -154,7 +152,6 @@
       <div id="prompt"></div>
       <div id="ride-prompt" hidden></div>
       <div id="also" hidden></div>
-      <div id="tip" hidden></div>
       <div id="capture-hint" hidden><kbd>L</kbd> Recapture mouse</div>
     </div>
     <div id="player-state">
@@ -180,7 +177,6 @@
       <div id="tool-caption"><span id="tool-name"></span><span id="tool-reach" hidden></span></div>
       <div id="tools" role="group" aria-label="Weapons and powers"></div>
     </div>
-    <div id="hints" hidden><kbd></kbd> <span></span></div>
     <div id="touch"></div>
     <div id="stick" hidden><div id="stick-thumb"></div></div>
   </section>
@@ -232,7 +228,7 @@
       <div class="map-details">
         <header><span class="slashes"></span> Breakwater City <button id="map-close" aria-label="Close map" data-icon="close"></button></header>
         <h2>Teleport</h2>
-        <p class="map-tip">Click to preview a spot, double-click to reappear there. Wheel to zoom, drag to look around. You're invisible while the map is open.</p>
+        <p class="map-tip">Click to preview a spot, double-click to reappear there. Wheel to zoom, drag to look around.</p>
         <div class="map-places">
           <span data-icon="pin"></span>
           <select id="map-place" aria-label="Choose a vehicle or landmark"><option value="" disabled selected>Vehicles &amp; landmarks</option></select>
@@ -247,7 +243,8 @@
         </div>
         <label id="altitude-row">Altitude <input type="range" id="map-alt" min="4" max="230" step="1" value="72"><output id="map-height"></output></label>
         <p id="adjusted"></p>
-        <button id="jump" class="choice primary"><span data-icon="jump"></span>Reappear<span data-icon="next"></span></button>
+        <button id="jump" class="choice primary"><span data-icon="jump"></span><b id="jump-label">Reappear</b><span data-icon="next"></span></button>
+        <p id="jump-cost"></p>
         <div class="map-legend">
           <span><canvas data-mark="you" width="48" height="48"></canvas>You</span>
           <span data-when="ride" hidden><canvas data-mark="ride" width="48" height="48"></canvas>Free to drive</span>
@@ -261,6 +258,7 @@
           <span data-when="bridge" hidden><canvas data-mark="bridge" width="48" height="48"></canvas>Bridge down</span>
           <span data-when="plane" hidden><canvas data-mark="plane" width="48" height="48"></canvas>Airliner</span>
           <span data-when="goal" hidden><canvas data-mark="goal" width="48" height="48"></canvas>Goal</span>
+          <span data-when="heart" hidden><canvas data-mark="heart" width="48" height="48"></canvas>Feeds the hunt</span>
           <span data-when="walker" hidden><canvas data-mark="walker" width="48" height="48"></canvas>Goliath</span>
           <span data-when="tornado" hidden><canvas data-mark="tornado" width="48" height="48"></canvas>Tornado</span>
           <span data-when="flood" hidden><canvas data-mark="flood" width="48" height="48"></canvas>Flood</span>
@@ -272,7 +270,7 @@
       </div>
     </div>
   </section>
-  <div id="toast" role="status" hidden></div>
+  <div id="news" role="status" hidden><kbd hidden></kbd> <strong></strong> <span></span></div>
 
   <dialog id="panel" aria-labelledby="panel-title">
     <header>

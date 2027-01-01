@@ -7,7 +7,7 @@ import {watchTrack} from './train-track.js'
 import {CHASSIS} from './train-dents.js'
 import {blame} from './score.js'
 import {TAG} from './tracks.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 import {displayed} from './motion.js'
 
 // The elevated railway. While a car is on the rails its place follows from one
@@ -168,7 +168,7 @@ function hear(line,kind,p,size,dir,obj){
 const poseP=vec(),poseQ=quat()
 function draw(line,scene,view,cast){
   const {eye,moving,shadowObjects,tracks}=scene
-  const glow=lighting(view.look).night>.3,late=view.alpha==null||view.resetMotion?0:(1-view.alpha)/60
+  const glow=lightOf(view).night>.3,late=view.alpha==null||view.resetMotion?0:(1-view.alpha)/60
   for(const rake of line.rakes)for(let k=0;k<rake.cars.length;k++){
     const car=rake.cars[k],shell=carShell(car.train.livery,glow)
     let {p,q}=car

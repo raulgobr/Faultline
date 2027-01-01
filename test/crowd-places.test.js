@@ -95,6 +95,22 @@ test('a line moves up when the first one has been served, and the last place is 
   assert.ok(second.stay===places[0]&&flat(second,places[0].p)<.6,'the second one is the first now')
 })
 
+test('whoever goes home for the night leaves the line to the others',async()=>{
+  // Nobody vanishes closer to the player than this.
+  const {arena,crowd}=await built(['airport']),eye=vec(56,1.7,690)
+  run(crowd,1,eye)
+  const places=crowd.spots.near.filter(g=>g.line).flatMap(g=>g.places),waiting=places.filter(held).map(p=>p.who)
+  arena.look='night'
+  run(crowd,9,eye)
+  const gone=waiting.filter(a=>!crowd.people.includes(a))
+  assert.ok(gone.length>0,'some of them are at home')
+  assert.ok(places.every(({who})=>!gone.includes(who)),'and nobody stands behind their empty place')
+  arena.look='day'
+  run(crowd,9,eye)
+  assert.ok(gone.some(a=>crowd.people.includes(a)),'they come back by day')
+  assert.ok(crowd.people.every(a=>a.act!==MOOD.WAITING||a.stay),'and walk on')
+})
+
 test('a bang empties the lines and the seats at once, and the places are free again',async()=>{
   const {crowd}=await built(['airport']),eye=vec(56,1.7,590)
   run(crowd,1,eye)
@@ -242,10 +258,10 @@ test('the alarm of the terminal sends everybody out through the doors, and nobod
   run(crowd,1,HALL)
   const inside=a=>a.p.x>405&&a.p.x<815&&a.p.z>640&&a.p.z<700,before=crowd.people.filter(a=>inside(a)&&a.role==='civilian')
   assert.ok(before.length>150,`${before.length} in the hall`)
-  crowd.event('alarm',vec(610,8,750),3,null,{})
+  crowd.event('terminalAlarm',vec(610,8,750),3,null,{})
   run(crowd,1,HALL)
   assert.equal(crowd.exodus.zones.length,0,'the alarm of something else')
-  crowd.event('alarm',vec(610,8,750),3,null,arena.city.concourse)
+  crowd.event('terminalAlarm',vec(610,8,750),3,null,arena.city.concourse)
   run(crowd,50,HALL)
   const left=before.filter(a=>inside(a)&&!a.dead).length
   assert.ok(left<before.length*.25,`${left} of ${before.length} are still in there`)

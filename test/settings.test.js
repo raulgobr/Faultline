@@ -4,7 +4,7 @@ import {defaults,ranges,restore} from '../src/game/settings.js'
 import {renderSize} from '../src/game/viewport.js'
 
 test('Settings survive a reload and damaged records fall back to defaults',()=>{
-  const chosen={difficulty:'hard',look:'rain',volume:.25,music:.8,sensitivity:1.4,quality:'medium',scale:.75,sharpen:false,fov:88,muted:true,fps:false,targets:false,vibration:false}
+  const chosen={since:16,difficulty:'hard',look:'rain',volume:.25,music:.8,sensitivity:1.4,quality:'medium',scale:.75,sharpen:false,fov:88,muted:true,fps:false,targets:false,vibration:false}
   assert.deepEqual(restore(JSON.parse(JSON.stringify(chosen))),chosen)
   for(const bad of [null,undefined,7,'x',[]])assert.deepEqual(restore(bad),defaults)
   const odd=restore({look:'fog',volume:'loud',sensitivity:900,fov:NaN,quality:'ultra',scale:-2,shake:true,sharpen:1})

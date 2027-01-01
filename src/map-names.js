@@ -1,6 +1,7 @@
 import {clamp} from './game/common.js'
 import {crossings} from './game/navigation.js'
 import {TINT,collectMarks} from './hud-marks.js'
+import {drawHeart,heartsOf,settleHearts,wordsOf} from './map-hearts.js'
 import {nameplates} from './map-layout.js'
 import {bridgeGap,closed,goal,rect,road,stateColor,symbol,tintOf} from './map-marks.js'
 import {OFFSHORE,bridges,crossingState,giant} from './map-layers.js'
@@ -12,19 +13,47 @@ import {WIDE,inView,pin,views} from './map-view.js'
 // Pixels below which a map has no room for whole names.
 const COMPACT=600
 
-function chip(pen,name,x,y,w,h,tint){
-  const {c}=pen
+const letters=size=>'650 '+size+'px Ubuntu, sans-serif'
+// What a place does stands below its name, in two rows if it is long.
+function rowsOf({c,size,font,small},text){
+  c.font=letters(small)
+  const long=c.measureText(text).width>size*.24,mid=text.length/2
+  c.font=letters(font)
+  if(!long)return [text]
+  const cut=[...text.matchAll(/ /g)].map(a=>a.index).reduce((a,b)=>Math.abs(b-mid)<Math.abs(a-mid)?b:a)
+  return [text.slice(0,cut),text.slice(cut+1)]
+}
+// How large the plate of a name is, with the rows below it.
+function plateSize({c,font,small},name,rows=[]){
+  const w=c.measureText(name).width
+  if(!rows.length)return {w:w+13,h:font+7}
+  c.font=letters(small)
+  const most=Math.max(w,...rows.map(a=>c.measureText(a).width))
+  c.font=letters(font)
+  return {w:most+13,h:font+rows.length*(small+1)+9}
+}
+function chip(pen,name,x,y,w,h,tint,rows=[]){
+  const {c,font,small}=pen,top=y-h*.5+font*.5+4
   rect(c,x,y,w,h,'#051522eb')
   rect(c,x-w/2+1,y,2,h,tint)
   c.fillStyle=tint
-  c.fillText(name,x+1,y,w-8)
+  c.fillText(name,x+1,rows.length?top:y,w-8)
+  if(!rows.length)return
+  c.font=letters(small)
+  c.fillStyle='#c3d2de'
+  rows.forEach((a,i)=>c.fillText(a,x+1,top+font*.5+small*.5+2+i*(small+1),w-8))
+  c.font=letters(font)
 }
 
-// The names of the districts, each with a line to its place if it had to move.
-function districts(pen,view){
-  const {c,size,font,sx,sy,markers}=pen,compact=size<COMPACT,half=size*.5
-  const list=nameplates(size,size/(2*view.r),compact,text=>({w:Math.min(size*.27,c.measureText(text).width+13),h:font+(compact?6:8)}),
-    crossings.map(a=>spanOf(a,size,view)))
+// The names of the districts, each with a line to its place if it had to move. Below the
+// three that feed the hunt stands what they give it. Only for the dots of the old town
+// does no name make room, there are too many of them.
+function districts(pen,view,hearts,marks){
+  const {c,size,font,sx,sy,markers,px}=pen,compact=size<COMPACT,half=size*.5
+  const words=compact?{}:Object.fromEntries(hearts.map(({place})=>[place.region,rowsOf(pen,wordsOf(place))]))
+  const list=nameplates(size,px,compact,(text,rows)=>rows?plateSize(pen,text,rows):{w:Math.min(size*.27,c.measureText(text).width+13),h:font+(compact?6:8)},
+    [...crossings.map(a=>spanOf(a,size,view)),...hearts.map(({place,dx,dy,half})=>({x:place.x+dx/px,z:place.z+dy/px,w:2*half,h:2*half})),
+      ...marks.filter(a=>a.r>DOT).map(({place:{x,z},half})=>({x,z,w:2*half,h:2*half}))],words)
   const shown=list.filter(a=>Math.abs(sx(a.x)+a.dx-half)<half+a.w*.5&&Math.abs(sy(a.z)+a.dy-half)<half+a.h*.5)
   for(const {x,z,dx,dy,w,h} of shown){
     const u=Math.abs(dx)-w*.5,v=Math.abs(dy)-h*.5
@@ -32,9 +61,9 @@ function districts(pen,view){
     road(c,sx(x),sy(z),dx-Math.sign(dx)*Math.min(Math.abs(dx),w*.5),dy-Math.sign(dy)*Math.min(Math.abs(dy),h*.5),1.2,'#d7f0fa99')
     rect(c,sx(x),sy(z),4,4,'#d7f0fa')
   }
-  for(const {region,text,x,z,dx,dy,w,h} of shown){
+  for(const {region,text,words,x,z,dx,dy,w,h} of shown){
     const marker={region,x:sx(x)+dx,y:sy(z)+dy,w,h}
-    chip(pen,text,marker.x,marker.y,w,h,'#d7f0fa')
+    chip(pen,text,marker.x,marker.y,w,h,'#d7f0fa',words)
     markers.push(marker)
   }
 }
@@ -70,17 +99,28 @@ function crossingNames(pen,view,wide,arena){
 // Symbols of the places. From far away the list of the districts would cover
 // them, so there it is only vehicles, petrol and the landmarks of the islands.
 const DOT=2.6
-function places(pen,chart,view,wide,full){
-  const {c,size,sx,sy,radius,markers,driven}=pen,visible=[],far=wide&&view.r>NAMED
+// What is drawn at this zoom, also around the picture: {place,x,y,r,half} in pixels.
+function marksOf(pen,chart,view,wide,full){
+  const {size,sx,sy,radius,driven}=pen,list=[],far=wide&&view.r>NAMED,reach=radius+4
   for(const place of chart.places){
-    if(place.ride&&(!usable(place.ride)||driven&&place.ride.obj===driven))continue
-    if(wide&&place.area&&place!==chart.selected)continue
+    if(place.heart||place.ride&&(!usable(place.ride)||driven&&place.ride.obj===driven))continue
+    const chosen=place===chart.selected
+    if(wide&&place.area&&!chosen)continue
     // Ships lie just outside the square. Their marks stay on its edge.
-    const pinned=full&&chart.region==='overview'&&place.ride,reach=radius+4
-    if(!inView(view,place.x,place.z,pinned?OFFSHORE:0))continue
+    const pinned=full&&chart.region==='overview'&&place.ride,shown=inView(view,place.x,place.z,pinned?OFFSHORE:0)
+    if(!full&&!shown)continue
     const x=pinned?clamp(sx(place.x),reach,size-reach):sx(place.x),y=pinned?clamp(sy(place.z),reach,size-reach):sy(place.z)
     // In the old town they would cover each other: there a dot has to do.
-    const small=far&&!place.wide&&!place.ride&&place.kind!=='petrol'&&place!==chart.selected,r=small?DOT:radius
+    const r=far&&!place.wide&&!place.ride&&place.kind!=='petrol'&&!chosen?DOT:radius
+    // Vehicles side by side are one mark from far away.
+    if(wide&&place.ride&&!chosen&&list.some(m=>m.place.ride&&Math.abs(m.x-x)<2*r&&Math.abs(m.y-y)<2*r))continue
+    list.push({place,x,y,r,half:r+1,shown})
+  }
+  return list
+}
+function places(pen,chart,view,wide,full,marks){
+  const {c,markers}=pen,visible=[]
+  for(const {place,x,y,r,shown} of marks)if(shown){
     symbol(c,place,x,y,r)
     if(!full)continue
     const marker={x,y,w:2*r+6,h:2*r+6,place}
@@ -88,6 +128,28 @@ function places(pen,chart,view,wide,full){
     if(place.wide||!wide&&view.k==null)visible.push({...marker,name:place.name,tint:tintOf(place)})
   }
   return visible
+}
+
+// The three places that feed the hunt, each where no other mark is in its way. On the radar
+// they just stand on their place.
+function hearts({sx,sy,radius},arena,marks,full){
+  const list=heartsOf(arena)
+  if(!list.length||!full)return settleHearts(list,[],radius,sx,sy)
+  const goals=collectMarks(arena).map(({p})=>({x:sx(p.x),y:sy(p.z),half:(radius+.6)*1.25}))
+  return settleHearts(list,[...marks,...goals],radius,sx,sy)
+}
+function drawHearts(pen,view,wide,full,list){
+  const {c,sx,sy,markers}=pen,named=[]
+  for(const {place,dx,dy,r,half} of list)if(inView(view,place.x,place.z)){
+    const x=sx(place.x)+dx,y=sy(place.z)+dy
+    if(Math.hypot(dx,dy)>half)road(c,sx(place.x),sy(place.z),dx,dy,1.2,tintOf(place))
+    drawHeart(c,place,x,y,r)
+    if(!full)continue
+    const marker={x,y,w:2*half+4,h:2*half+4,place}
+    markers.push(marker)
+    if(!wide)named.push({...marker,name:place.name,words:rowsOf(pen,wordsOf(place)),tint:tintOf(place)})
+  }
+  return named
 }
 
 // What missions and other systems point at, the same marks as on the screen. On
@@ -113,16 +175,19 @@ function goals(pen,arena,view,wide,full){
 // Prefer horizontal labels, then shoulder labels when two uses face each other
 // across a street. Never cover another landmark or landing.
 const shoulders=[[1,0],[-1,0],[0,-1],[0,1],[.62,1],[-.62,-1]]
+// The plate of a heart is larger and tries the other two corners as well.
+const around=[...shoulders,[.62,-1],[-.62,1]]
 function labels(pen,chart,list){
-  const {c,size,font,sx,sy,radius,markers,eye}=pen,occupied=markers.slice(),h=font+7,gap=radius+4
+  const {size,sx,sy,markers,eye}=pen,occupied=markers.slice()
   for(const p of [chart.target?.p,eye])if(p)occupied.push({x:sx(p.x),y:sy(p.z),w:30,h:30})
   for(const m of list){
-    const w=c.measureText(m.name).width+13
-    for(const [dx,dy] of shoulders){
+    // One pixel more than what is asked for below, or its own symbol would be in the way.
+    const {w,h}=plateSize(pen,m.name,m.words),gap=m.w*.5+2
+    for(const [dx,dy] of m.words?around:shoulders){
       const x=m.x+dx*(w*.5+gap),y=m.y+dy*(h*.5+gap)
       if(x<w*.5+4||x>size-w*.5-4||y<h*.5+4||y>size-h*.5-4)continue
       if(occupied.some(o=>Math.abs(o.x-x)<(o.w+w)*.5+1&&Math.abs(o.y-y)<(o.h+h)*.5+1))continue
-      chip(pen,m.name,x,y,w,h,m.tint)
+      chip(pen,m.name,x,y,w,h,m.tint,m.words)
       occupied.push({x,y,w,h})
       markers.push({x,y,w,h,place:m.place,goal:m.goal})
       break
@@ -143,17 +208,18 @@ function ruler(pen,view,px){
 export function annotate(c,chart,{arena,player},view,size,full){
   const px=size/(view.r*2),mid=size*.5,wide=full&&view.r>WIDE,{markers}=chart
   const radius=!full?5:wide?clamp(size*.009,4.7,7):clamp(size*.015,7,10),font=wide?clamp(size*.0158,10,14.5):clamp(size*.022,11,16)
-  const pen={c,size,font,radius,markers,eye:player.eye,driven:player.craft?.obj,
+  const pen={c,size,font,small:Math.max(10,font*.84),radius,markers,px,eye:player.eye,driven:player.craft?.obj,
     sx:x=>mid+(x-view.x)*px,sy:z=>mid+(z-view.z)*px}
   const ratio=c.canvas.width/size
   if(full)markers.length=0
   c.save()
   c.setTransform(ratio,0,0,ratio,0,0)
   c.textAlign='center';c.textBaseline='middle'
-  c.font='650 '+font+'px Ubuntu, sans-serif'
-  if(wide)districts(pen,view)
+  c.font=letters(font)
+  const marks=marksOf(pen,chart,view,wide,full),fed=hearts(pen,arena,marks,full)
+  if(wide)districts(pen,view,fed,marks)
   if(full&&(wide||view.k!=null))crossingNames(pen,view,wide,arena)
-  const named=places(pen,chart,view,wide,full)
+  const plain=places(pen,chart,view,wide,full,marks),named=[...drawHearts(pen,view,wide,full,fed),...plain]
   if(wide)for(const b of bridges(arena)){
     const gap=bridgeGap(b)
     if(gap)closed(c,pen.sx(gap.x),pen.sy(gap.z),radius+1)

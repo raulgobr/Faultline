@@ -4,7 +4,7 @@
 import {clarity} from './tour-image.mjs'
 
 const NAMES=['day','gold','rain','night','storm']
-const corner=[10.5,101.5],view={yaw:-.335,pitch:.1}
+export const corner=[10.5,101.5],view={yaw:-.335,pitch:.1}
 const sky=()=>{
   const {arena}=__tour.run(),{look,weather:w}=arena
   return {look:typeof look==='string'?look:look?.id,rain:Number(w?.rain??0),wind:Number(w?.wind?.length?.()??w?.wind??0)}
@@ -18,17 +18,15 @@ async function see(stage,name){
 export async function looks(stage){
   const {hands}=stage,seen={}
   await hands.jumpTo(...corner)
-  const first=(await stage.ask(sky)).look
-  for(let i=0;i<NAMES.length;i++){
-    const {look}=await stage.ask(sky)
-    seen[look]=await see(stage,look)
-    if(look==='storm')await storm(stage)
-    await hands.press('KeyG')
-    stage.check(await stage.until(s=>s.look!==look,3,'',sky),'G leaves '+look)
+  for(const name of NAMES){
+    await hands.chooseLook(name)
+    const now=await stage.until(s=>s.look===name,3,'',sky)
+    if(!stage.check(now,'G shows '+name,(await stage.ask(sky)).look))continue
+    seen[name]=await see(stage,name)
+    if(name==='storm')await storm(stage)
   }
-  const missing=NAMES.filter(name=>!seen[name])
-  stage.check(!missing.length,'G shows '+Object.keys(seen).join(', '),'never '+missing.join(', '))
-  stage.check((await stage.ask(sky)).look===first,'and comes back to '+first)
+  await hands.chooseLook('day')
+  stage.check(await stage.until(s=>s.look==='day',3,'',sky),'and comes back to the day')
   const {day,night,storm:wild,rain}=seen
   stage.note('brightness '+Object.entries(seen).map(([name,s])=>name+' '+s.mean).join(', '))
   if(day&&night)stage.check(night.mean<day.mean*.6&&night.mean>9,'night is dark but not black',night.mean+' against '+day.mean)

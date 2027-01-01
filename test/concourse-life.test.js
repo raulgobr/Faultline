@@ -98,8 +98,10 @@ test('a plane that comes down near by raises the alarm once and clears the board
   life.event('planeCrash',vec(700,0,1064),12)
   life.event('planeCrash',vec(640,0,1064),12)
   assert.ok(life.alarm>60)
-  assert.equal(told.filter(a=>a[0]==='terminalAlarm').length,1)
-  assert.equal(told.filter(a=>a[0]==='notice'&&/Evacuation/.test(a[4]?.sub)).length,1)
+  // People leave only for the alarm of their own building, see crowd-exodus.js.
+  const alarms=told.filter(a=>a[0]==='terminalAlarm')
+  assert.equal(alarms.length,1)
+  assert.ok(alarms[0][4]===arena.city.concourse,'an alarm of something else')
   assert.ok(words(true).filter(w=>w==='CANCELLED'||w==='DIVERTED').length===14)
   for(let i=0;i<60*120;i++)life.step(1/60)
   assert.equal(life.alarm,0)

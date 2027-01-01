@@ -1,4 +1,4 @@
-import {PITCH,clamp,quat,vec} from './common.js'
+import {MAT,PITCH,clamp,quat,vec} from './common.js'
 import {gravity} from './physics.js'
 import {soak,windowOf} from './blaze-crews.js'
 
@@ -18,6 +18,11 @@ export const MAIN_DEPTH=-1.5
 const BRIM=-.24
 const GUTTER=30,CREEP=1.5         // metres of wet gutter, and how fast it gets there
 const DRIES=55
+// Metres of water around its wheels that drown the engine of a car. Whatever weighs more
+// than WADES tonnes stands high enough and drives on.
+const DEEP=.5,WADES=4
+const GLANCE=.25                  // seconds between two looks at the cars in the craters
+const CURRENT=3                   // seconds that the lamps outlive the engine
 
 const at=vec(),push=vec(),local=vec(),spin=quat()
 
@@ -43,6 +48,7 @@ export class Water{
     // Streets that dry again after a jet: {p,gutter,wet} with wet from 1 to 0.
     this.damp=[]
     this.pressure=1
+    this.glance=0
   }
   get busy(){return this.jets.length>0||this.pools.length>0||this.damp.length>0}
 
@@ -76,6 +82,7 @@ export class Water{
     for(let i=0;i<jets.length;i++)if(this.run(jets[i],dt))jets[n++]=jets[i]
     jets.length=n
     for(let i=0;i<this.pools.length;i++)this.well(this.pools[i],dt)
+    if(this.pools.length&&(this.glance-=dt)<=0)this.drown()
     if(this.damp.length)this.dry(dt)
   }
   dry(dt){
@@ -184,6 +191,30 @@ export class Water{
     }
     return 0
   }
+  // Does this car stand so deep in a crater that its engine takes in water?
+  swamps(o){
+    const {pools}=this
+    if(!pools.length||!o.vehicle&&!o.military||!o.body||o.wrecked||o.mass>WADES)return false
+    const {p,s}=o
+    return pools.some(a=>(p.x-a.x)**2+(p.z-a.z)**2<a.radius*a.radius&&a.level-p.y+s.y*.5>DEEP)
+  }
+  // Cars on the road stop at a crater, so whatever lies in one has fallen or was pushed in
+  // and is a loose body. It stalls for good, which is nobody's deed and pays nothing. The
+  // driver gets out by himself, see drivers.js, and the player has a few seconds more, see
+  // pilot-car.js.
+  drown(){
+    const {arena}=this
+    this.glance=GLANCE
+    for(const o of arena.active){
+      if(!o.stalled){if(o!==arena.physics.driven&&this.swamps(o))o.stalled=arena.time}
+      else if(!o.dark&&arena.time>o.stalled+CURRENT)goDark(o)
+    }
+  }
+}
+// The battery is flat: no lamp, no beacon and no sign is lit any more.
+function goDark(o){
+  o.dark=true
+  for(const a of o.full??o.parts)if(a.mat===MAT.GLOW)Object.assign(a,{mat:MAT.PLAIN,color:0x20232b})
 }
 
 // Water takes the life out of the fires around it, as the hoses do.

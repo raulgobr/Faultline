@@ -177,6 +177,33 @@ test('the airport opens again once the reactor is under control, and some time a
   }
 })
 
+test('the airport tells why it is closed, but not what others have told in the same moment',()=>{
+  const {t}=airport(),{arena}=t,news=[],wait=seconds=>{for(let i=0;i<seconds*4;i++){t.time+=.25;t.watch.decide()}}
+  arena.viewer={x:0,y:2,z:1000}
+  arena.emit=(kind,p,size,dir,obj)=>{if(kind==='notice')news.push(obj.text)}
+  arena.response={level:4}
+  wait(1)
+  assert.deepEqual(news.splice(0),['Airspace closed'])
+  arena.response.level=0
+  wait(20)
+  assert.deepEqual(news.splice(0),['Airport open again'])
+  arena.disasters={active:{kind:'tornado',p:{x:0,z:1100}}}
+  wait(1)
+  assert.equal(t.closed,'storm')
+  arena.disasters=null
+  wait(20)
+  assert.equal(t.closed,null)
+  assert.deepEqual(news.splice(0),[],'of this end nobody has to read')
+  arena.city={flightTower:{}}
+  arena.structures={list:[{def:arena.city.flightTower,ids:new Map([['cab',{standing:false}]])}]}
+  wait(1)
+  assert.equal(t.closed,'tower')
+  arena.reactor={state:'alarm'}
+  wait(1)
+  assert.equal(t.closed,'reactor')
+  assert.deepEqual(news,[])
+})
+
 test('wrecks in a lane and on stands hold nobody up for good, even if nobody takes them away',()=>{
   const lanes=['P1','P2','P3','N'].map(id=>t=>{
     let plane=null

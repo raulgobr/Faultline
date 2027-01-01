@@ -198,10 +198,4 @@ export class Hands extends Pilot{
     await this.reappear(kind)
     return this.state()
   }
-  async reappear(kind){
-    await this.click('[data-landing="'+kind+'"]')
-    await this.click('#jump')
-    await this.until(h=>!h.map,1500,'Reappear did not close the map')
-    return this.capture({street:0,roof:-.18,air:-.32}[kind])
-  }
 }

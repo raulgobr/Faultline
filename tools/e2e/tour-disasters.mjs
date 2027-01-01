@@ -46,7 +46,7 @@ async function disaster(stage,kind){
   stage.must(first,'it begins')
   const says=await stage.until(s=>s.cards.length,4,'',()=>__tour.screen())
   const notes=(await stage.events(time,'notice')).map(e=>e.text).filter(Boolean)
-  stage.check(notes.length||says?.banner,'warning: '+[...notes,...(says?.cards??[]).map(c=>c.title+' '+c.clock+' '+c.text)].join(' / '),'no words on the screen')
+  stage.check(notes.length||says?.news.length,'warning: '+[...notes,...(says?.cards??[]).map(c=>c.title+' '+c.clock+' '+c.text)].join(' / '),'no words on the screen')
   await stage.until(()=>false,Math.max(.5,peak-5-((await stage.state()).time-first[0].t)),'')
   await face(stage,kind)
   await stage.shoot('coming')

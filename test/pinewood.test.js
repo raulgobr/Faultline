@@ -7,6 +7,7 @@ import {blame} from '../src/game/score.js'
 import {rot,vec} from '../src/game/common.js'
 import {createSystems} from '../src/game/systems.js'
 import {LINE,SAW_AT,TOWER} from '../src/game/areas/pinewood-plan.js'
+import {PINEWOOD} from '../src/game/world.js'
 
 // The timber town: its saw, its trunks, its fires and its siren.
 await Physics.ready()
@@ -112,6 +113,26 @@ test('the siren sounds for a fire in the town and somebody in the watch tower se
   a.structures.strike(horn,1e4,horn.p.clone(),vec(1,0,0))
   run(a,1)
   assert.equal(alarm.on,false)
+})
+test('the siren and the watch of the forest fires tell of the same flames only once',()=>{
+  const {pinewood:{alarm},wildfire:{watch}}=town(),{right,top,bottom}=PINEWOOD,told=()=>heard.splice(0).filter(a=>a[0]==='notice').map(a=>a[4].sub)
+  alarm.nearest={p:vec(right+300,20,(top+bottom)/2)}
+  heard.length=0
+  watch.newsAt=-Infinity
+  alarm.report(300)
+  assert.deepEqual(told(),['Fire 300 m to the east, the watch marks it'])
+  alarm.report(300)
+  assert.deepEqual(told(),[],'a minute has not passed yet')
+  watch.newsAt=-Infinity
+  alarm.report(90)
+  assert.deepEqual(told(),['Fire 90 m to the east, the watch marks it'],'no forest burns, so nobody else tells of it')
+  const {arena}=alarm,{wildfire}=arena
+  watch.newsAt=-Infinity
+  arena.wildfire={watch,burning:20}
+  alarm.report(90)
+  arena.wildfire=wildfire
+  assert.deepEqual(told(),[],'the watch says itself that the town is in danger')
+  watch.newsAt=-Infinity
 })
 test('flames and sparks of the forest take hold of a cabin, and the town counts it',()=>{
   const a=town(),cabin=a.structures.list.filter(s=>s.name==='Log cabin'&&s.members.every(m=>m.standing))[1],wall=cabin.ids.get('left')

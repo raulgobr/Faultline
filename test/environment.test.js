@@ -117,6 +117,34 @@ test('a look change unpacks and blurs the picture once and publishes its light',
   assert.deepEqual(values.horizonColor,skies.gold.horizon)
 })
 
+test('a picture goes to the card once, and the next sky is made in pieces that no frame feels',()=>{
+  const {ctx,count}=recorder(),environment=new Environment(ctx),at=(share,more)=>({from:{id:'day'},to:{id:'gold'},share,sunny:.5,...more})
+  environment.setLook('day',{})
+  environment.keep('gold',{})
+  environment.setLook('gold',{})
+  environment.setLook('day',{})
+  assert.equal(count('texSubImage2D'),2)
+  const {shown,spare,mixed}=environment.filter
+  let before=count('quad'),most=0,pictures=0
+  while(environment.texture===shown){
+    environment.turn(at(.001))
+    most=Math.max(most,count('quad')-before)
+    before=count('quad')
+    pictures++
+  }
+  // The small levels of the mixture go together, everything else a band at a time.
+  assert.ok(most<=SKY_LEVELS-1&&pictures>20&&pictures<90,pictures+' pictures')
+  assert.ok(environment.texture===mixed&&environment.filter.beat===3,'the whole map is mixed before anybody sees it')
+  // The sun of the look that holds most of the sky, as much of it as gets through.
+  environment.turn(at(.6))
+  assert.deepEqual(environment.sun,skies.gold.sun)
+  assert.deepEqual(environment.sunColor,skies.gold.sunColor.map(v=>v*.5))
+  environment.arrive('gold')
+  assert.ok(environment.texture===spare)
+  assert.deepEqual([...environment.sh],[...new Float32Array(skies.gold.sh.flat())])
+  assert.deepEqual(environment.sunColor,skies.gold.sunColor)
+})
+
 test('without a picture or with an unknown name a look still has light',()=>{
   const {ctx,values,count}=recorder(),environment=new Environment(ctx)
   environment.setLook('rain')

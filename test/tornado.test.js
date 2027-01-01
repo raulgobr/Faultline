@@ -63,7 +63,7 @@ test('the banner says where it comes from, and the card how far away it is',()=>
   assert.ok(events.find(e=>e.kind==='notice').obj.sub.includes(side))
   assert.equal(quarter(vec(),vec(0,0,-9)),'north')
   assert.equal(quarter(vec(),vec(9,0,0)),'east')
-  assert.equal(quarter(vec(),vec(-9,0,9)),'south-west')
+  assert.equal(quarter(vec(),vec(-9,0,9)),'southwest')
   run(3)
   assert.match(disasters.hud().text,/\d+ m, coming closer/)
   assert.equal(disasters.hud().timer,67)

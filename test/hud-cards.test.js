@@ -2,7 +2,6 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {openPage} from './helpers/page.js'
 import {choose,clockText,makeCards} from '../src/hud-cards.js'
-import {districtAt,makeBanner,makePlace} from '../src/hud-news.js'
 
 // The HUD as it is during play.
 function playing(t){
@@ -54,75 +53,4 @@ test('the systems are asked a few times a second and the elements are used again
 
 test('a clock runs out at zero and shows minutes and seconds',()=>{
   assert.deepEqual([134,59.2,.4,0,-3].map(clockText),['2:14','1:00','0:01','0:00','0:00'])
-})
-
-test('news comes one after the other, faster when more is waiting, and never twice',t=>{
-  const page=playing(t),news=makeBanner(),node=page.getElementById('banner')
-  const says=()=>node.shown?node.children[0].textContent:''
-  news.add({text:'Mission complete',sub:'Gold medal',tone:'good'})
-  news.add({text:'Mission complete',sub:'Gold medal',tone:'good'})
-  news.add({text:'Power out',tone:'bad'})
-  news.step(10)
-  assert.equal(says(),'Mission complete')
-  assert.ok(node.dataset.tone==='good'&&node.children[1].shown)
-  news.step(11)
-  assert.equal(says(),'Mission complete')
-  news.step(12.5)
-  assert.ok(says()==='Power out'&&!node.children[1].shown)
-  // The last one stays longer. The clock of the run stands still in a pause.
-  news.step(15)
-  news.step(15)
-  assert.equal(says(),'Power out')
-  news.step(16.6)
-  assert.equal(says(),'')
-})
-
-test('old news is dropped before new news has to wait for long, and a new run starts without any',t=>{
-  const page=playing(t),news=makeBanner(),node=page.getElementById('banner'),seen=[]
-  for(const text of ['a','b','c','d','e'])news.add({text})
-  for(let time=0;time<20;time+=.1){
-    news.step(time)
-    const text=node.shown?node.children[0].textContent:''
-    if(text&&seen.at(-1)!==text)seen.push(text)
-  }
-  assert.deepEqual(seen,['c','d','e'])
-  news.add({text:'x'})
-  news.step(21)
-  news.add({text:'y'})
-  news.clear()
-  assert.ok(!node.shown)
-  news.step(22)
-  assert.ok(!node.shown)
-  news.add({text:'first of the next run'})
-  news.step(0)
-  assert.ok(node.shown)
-  news.add(null)
-  news.add({sub:'no words'})
-})
-
-test('the name of a district appears on entering it, not at the start and not at once again',t=>{
-  const page=playing(t),place=makePlace(),node=page.getElementById('place')
-  const go=(x,z,from,seconds)=>{
-    let shown=''
-    for(let i=0;i<=seconds*10;i++){
-      place(x,z,from+i/10)
-      if(node.shown)shown=node.lastElementChild.textContent
-    }
-    return shown
-  }
-  assert.equal(districtAt(616,0),'Lantern Quarter')
-  assert.equal(districtAt(0,0),'Breakwater')
-  assert.equal(districtAt(56,-600),'Northbank')
-  assert.equal(districtAt(-350,0),'')
-  assert.equal(go(0,0,0,5),'')
-  assert.equal(go(-350,0,6,3),'')
-  assert.equal(go(-616,0,10,3),'Ironside Docks')
-  assert.equal(go(-616,0,16,3),'')
-  // One step over the border and back is not worth a word.
-  place(-616,-200,19.5)
-  assert.equal(go(-616,0,20,2),'')
-  assert.equal(go(-616,-300,23,2),'Fort Calder')
-  assert.equal(go(-616,0,28,2),'')
-  assert.equal(go(-616,-300,60,2),'Fort Calder')
-  assert.equal(go(616,0,0,3),'')
 })

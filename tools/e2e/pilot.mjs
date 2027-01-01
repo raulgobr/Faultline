@@ -1,5 +1,6 @@
 // The tester's hands and eyes: real keys, real mouse motion and the text on the
 // HUD. Position and heading come from the minimap, see probe.js.
+import {slack} from './tour-slack.mjs'
 import {pause} from './wait.mjs'
 
 const radians=.00208 // One pixel of mouse travel at the default sensitivity.
@@ -146,10 +147,15 @@ export class Pilot{
     const to=await this.until(h=>h.pose.at>released.now,3000,'The minimap stopped')
     return {hud:to,metres:this.distance(to,from.pose),climb:to.height-from.height}
   }
+  // Whoever is seen pays for this as he does for a jump on the map, see reappear(). So R
+  // goes on until it works.
   async returnToPlaza(){
-    await this.press('KeyR')
-    const hud=await this.until(h=>h.pose&&this.distance(h,plaza)<2&&Math.abs(wrap(h.pose.yaw-plaza.yaw))<.02,1500,
-      'R did not return the player to the plaza')
+    const home=h=>h.pose&&this.distance(h,plaza)<2&&Math.abs(wrap(h.pose.yaw-plaza.yaw))<.02,end=Date.now()+60000*slack()
+    let hud
+    while(!hud){
+      await this.press('KeyR')
+      hud=await this.until(home,1500,'R did not return the player to the plaza').catch(error=>{if(Date.now()>end)throw error})
+    }
     this.know(plaza,hud.moved)
     return hud
   }
@@ -172,6 +178,8 @@ export class Pilot{
   async reappear(kind){
     const pitch={street:0,roof:-.18,air:-.32}[kind]
     await this.click('[data-landing="'+kind+'"]')
+    // Since 0.16.0 whoever is seen pays for it, and is ready again after 40 seconds.
+    await this.until(h=>h.jump,60000*slack(),'Reappear stayed disabled')
     await this.click('#jump')
     await this.until(h=>!h.map,1500,'Reappear did not close the map')
     return this.capture(pitch)
@@ -185,6 +193,17 @@ export class Pilot{
     })
     await this.clickAt(left+width*(x/mapReach+1)/2,top+height*(z/mapReach+1)/2)
     return this.reappear(kind)
+  }
+  // G until this look is chosen. The light alone does not tell: since 0.16.0 one of the
+  // choices lets it change by itself, and that one begins with the day as well.
+  async chooseLook(id){
+    const chosen=()=>this.driver.evaluate(()=>JSON.parse(localStorage.getItem('faultline.prefs.v1'))?.look)
+    for(let i=0;i<8;i++){
+      if(await chosen()===id)return
+      await this.press('KeyG')
+      await pause(250)
+    }
+    throw Error('G did not bring the look '+id)
   }
   // A closed list follows the arrow keys in every browser.
   async choose(selector,value){

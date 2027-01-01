@@ -25,9 +25,9 @@ export const facts=()=>{
 }
 // The first target: its sentence, what the screen makes of it, and the places it marks.
 export const goal=()=>{
-  const {arena}=__tour.run(),{firstTarget:f}=arena,marks=[]
+  const {arena}=__tour.run(),{firstTarget:f}=arena,marks=[],hints=__tour.news().filter(n=>n.kind==='hint')
   if(f?.active)f.marks?.(({x,y,z})=>marks.push([x,y,z]))
-  return {time:arena.time,active:!!f?.active,line:f?.line??'',says:__tour.screen().first,marks}
+  return {time:arena.time,active:!!f?.active,line:f?.line??'',says:hints.map(n=>n.text).join(' / '),marks}
 }
 // The house at a mark, and where to aim: at the mark itself if a bolt from here gets there.
 export const marked=([x,y,z])=>{
@@ -74,13 +74,13 @@ export async function haul(stage){
 }
 
 async function firstTarget(stage){
-  const {hands}=stage,first=await stage.until(f=>f.active&&f.says,6,'',goal)
+  const {hands}=stage,first=await stage.until(f=>f.active&&f.says.includes(f.line),6,'',goal)
   // Without one the rest of the chapter can still be played, with a house of its own.
   if(!stage.check(first?.marks.length===1,'one tower is marked',JSON.stringify(await stage.ask(goal)))){
     stage.must(await anyHouse(stage),'a house comes down')
     return
   }
-  stage.check(first.says.includes(first.line)&&first.time<10,'after '+first.time.toFixed(1)+' s the screen says "'+first.says+'"',first.line)
+  stage.check(first.time<10,'after '+first.time.toFixed(1)+' s the screen says "'+first.says+'"')
   const house=await stage.ask(marked,first.marks[0])
   await hands.equip(1)
   await hands.aim(house.p,200)
@@ -96,7 +96,7 @@ async function firstTarget(stage){
   await stage.wait(4)
   const left=await stage.ask(index=>__tour.floors(index),house.index)
   stage.check(down&&left<house.floors,'the second bolt brings it down, '+((down?.time??NaN)-time).toFixed(1)+' s after the first, '+left+' of '+house.floors+' floors stand')
-  stage.check(!(await stage.ask(()=>__tour.screen())).first,'the sentence is gone')
+  stage.check(!(await stage.ask(goal)).says.includes(second?.line??first.line),'the sentence is gone')
   await stage.shoot('down')
 }
 // The star, the reason that stands under it, and the factor that it brings.
@@ -145,7 +145,8 @@ async function resume(stage){
   await hands.until(h=>h.screen==='playing',2500,'Resume did not continue')
   await hands.capture(-.1)
 }
-const banner=async(stage,words)=>(await stage.until(s=>words.test(s.banner),8,'',()=>__tour.screen()))?.banner??''
+// The piece of news with these words in it, as it stands on the screen.
+const readNews=async(stage,words)=>(await stage.until(list=>list.some(n=>words.test(n.text)),8,'',()=>__tour.news()))?.find(n=>words.test(n.text)).text??''
 
 async function escape(stage,before){
   await resume(stage)
@@ -162,9 +163,9 @@ async function escape(stage,before){
   stage.must(safe,'the stars went out','still hunted after '+patience+' s')
   const took=safe.time-from.time
   stage.check(Math.abs(took-told)<2,'they took '+Math.round(took)+' s, as the screen had said','it said '+told)
-  const says=await banner(stage,/safe/i),{points}=safe.last
+  const says=await readNews(stage,/haul safe/i),{points}=safe.last
   await stage.shoot('safe')
-  stage.check(amount(says)===points&&near(points,stood),'the banner says "'+says+'"',points+' points, '+stood+' stood there')
+  stage.check(amount(says)===points&&near(points,stood),'the news says "'+says+'"',points+' points, '+stood+' stood there')
   const {safe:sum}=await paused(stage,'counted')
   stage.check(near(sum,before.safe+points),'and they are counted',before.safe+' and '+points+' make '+sum)
   await resume(stage)
@@ -177,9 +178,9 @@ async function stopped(stage){
   const hit=await stage.until(null,6,'The armor did not break',strike),{points,kind}=hit.last
   stage.check(!hit.level&&kind==='half'&&near(points,hit.worth/2)&&near(hit.kept,hit.worth/2),
     'a broken armor costs '+points+' of '+hit.worth+' points',JSON.stringify(hit))
-  const says=await banner(stage,/half the haul/i)
+  const says=await readNews(stage,/half the haul/i)
   await stage.shoot('stopped')
-  stage.check(amount(says)===points,'the banner says "'+says+'"')
+  stage.check(amount(says)===points,'the news says "'+says+'"')
 }
 async function leave(stage){
   const {hands}=stage,{safe,best}=await paused(stage,'end'),{counts}=await stage.state(),run=[safe,best,counts.tower].join()

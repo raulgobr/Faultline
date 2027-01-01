@@ -18,9 +18,8 @@ import {FIRES_FROM} from './threat.js'
 import {difficultyOf} from './difficulty.js'
 import {giveAway,lightUp,lostWords,sightRange} from './visibility.js'
 import {Command} from './command.js'
-import {FortStrength} from './fort-strength.js'
 import {StarReasons} from './star-reasons.js'
-import {Fuel} from './fuel.js'
+import {LONGER,Lifelines} from './lifelines.js'
 import {RESCUE,launch,rifle,aim,hurt,advanceShots} from './response-fire.js'
 import {period,loseControl,descend,surrender,damage} from './response-losses.js'
 import {depart,flyHome,driveHome,idlest,standDown,reviewParked} from './response-withdraw.js'
@@ -132,15 +131,14 @@ export class Response {
     // Somebody would see the player by day, and what the radio says about it.
     this.veiled=false
     this.lostIn=''
-    this.since=this.starAt=this.minorDamage=0
+    this.since=this.starAt=this.minorDamage=this.faded=0
     this.reasons=new StarReasons()
     arena.score.onIncident=(kind,n)=>this.report((severity[kind]||0)*n,kind,n)
     this.medics=new Medics(this)
     // A fire that every engine goes to first, {life,p,until}.
     this.urgent=null
     this.command=new Command(arena)
-    this.fort=new FortStrength(arena)
-    this.fuel=new Fuel(arena)
+    this.lines=new Lifelines(arena)
   }
 
   get hidden(){return this.player.vanished}
@@ -162,12 +160,18 @@ export class Response {
     const early=this.pending>0&&this.advance-this.arena.time<headstart(this.arena)&&this.arena.bridges?.length
     return this.level+(early?1:0)
   }
+  // Whether one of them has the player in sight at this moment. Nobody does before the
+  // first of them has arrived, and behind the next corner nobody does either.
+  get watched(){
+    return !!this.level&&!this.hidden&&this.hadObservers&&!this.searching&&this.lostAt===undefined
+  }
   get label(){
     if(!this.level)return this.points>0?'Report pending':''
     if(this.incoming<Infinity)return 'Missile incoming'
     if(this.searching)return this.areaReported?'Search expanding':this.lostIn||'Searching'
     // With fixed stars the seventh stays while the machine lies in the street.
-    return labels[this.level===7&&!this.arena.boss?.alive?6:this.level]
+    const level=this.level===7&&!this.arena.boss?.alive?6:this.level
+    return this.lines.cause(level,this.profile.waves[level].counts)||labels[level]
   }
 
   // Why the latest star has come, in two or three words, and when that was. Held stars
@@ -179,7 +183,7 @@ export class Response {
   // moments before, behind every corner, nobody has lost him yet.
   get unseen(){
     if(!this.searching||!this.level||this.hidden||this.fixed>=0)return Infinity
-    return Math.max(0,this.coolAt-this.arena.time)+(this.level-1)*SIGHT_COOLDOWN
+    return (Math.max(0,this.coolAt-this.arena.time)+(this.level-1)*SIGHT_COOLDOWN)/this.lines.haste(this.player.eye)
   }
 
   // The first call of a run would build its vehicle and run the whole search
@@ -233,7 +237,8 @@ export class Response {
     const haste=clamp((this.points-RUIN[0])/(RUIN[1]-RUIN[0]),0,1)
     const wait=delays[this.level]/rate
     const next=this.since+(haste?wait+(Math.min(wait,HASTY[this.level])-wait)*haste:wait)
-    this.advance=Math.max(next,this.starAt+LASTS[this.level])
+    // Without the fort nobody asks for more as quickly.
+    this.advance=Math.max(next,this.starAt+LASTS[this.level])+(this.level&&this.lines.dead('command')?LONGER:0)
   }
 
   // `n` of a `kind`, for the words that go with the next star, see star-reasons.js.
@@ -394,7 +399,7 @@ export class Response {
         this.lostAt=t
         this.lostIn=this.veiled?lostWords(this.arena,this.player.eye):''
       }
-      if(t-this.lostAt<2.4)return
+      if((t-this.lostAt)*this.lines.haste(this.player.eye)<2.4)return
       this.searching=true
       this.areaReported=false
       this.areaHint=null
@@ -403,8 +408,8 @@ export class Response {
       this.coolAt=Math.max(this.coolAt||0,t+17)
     }
     // Only reports about somebody who got away can wait for the television mast, never
-    // those about somebody who reappears.
-    if(!this.areaReported&&t-this.reveal>=6&&!(this.lostAt!==undefined&&this.command.silent)){
+    // those about somebody who reappears. Without the fort nobody collects any of them.
+    if(!this.areaReported&&t-this.reveal>=6&&!this.lines.dead('command')&&!(this.lostAt!==undefined&&this.command.silent)){
       this.areaReported=true
       if(this.areaHint)this.lastKnown.copy(this.areaHint)
     }
@@ -430,9 +435,12 @@ export class Response {
     this.lostAt=undefined
   }
   updateLevel(){
-    const t=this.arena.time
+    const t=this.arena.time,passed=t-this.faded
+    this.faded=t
     if(this.wasHidden!==!!this.hidden)this.phase(!!this.hidden)
     if(this.hidden)return
+    // In a block without current the end of the search comes closer by more than the clock.
+    if(this.searching)this.coolAt-=passed*(this.lines.haste(this.player.eye)-1)
     const {fixed}=this
     if(fixed>=0&&fixed!==this.level&&t-this.disabled>=3)this.fix(fixed)
     if(this.level)this.search(t)
@@ -602,11 +610,13 @@ export class Response {
     // A previous tier can still have units withdrawing. Never refill a
     // type at the expense of the current tier's total strength limit.
     if(total>=wave.total)return
+    const storm=this.arena.weather?.storm>.5
     for(const [kind,count] of wave.slots){
       if(early&&AIR[kind]||kind==='truck'&&!roomForSquad(this.arena.crowd))continue
-      if(flooded&&!AIR[kind])continue
+      // In a storm no helicopter takes off. Those in the air go on.
+      if(flooded&&!AIR[kind]||storm&&kind==='helicopter')continue
       const lead=this.arena.bridges?.length&&!AIR[kind]?headstart(this.arena):0
-      if(active[kind]<count-this.fort.short(kind)&&!(t<this.reserve[kind]-lead)&&!(AIR[kind]&&this.command.late(kind,t)))eligible.push(kind)
+      if(active[kind]<this.lines.left(kind,count)&&!(t<this.reserve[kind]-lead)&&!(AIR[kind]&&this.command.late(kind,t)))eligible.push(kind)
     }
     if(!eligible.length)return
     if(eligible.length>1){
@@ -694,8 +704,7 @@ export class Response {
     this.hit=Math.max(0,this.hit-dt)
     if(t-this.lastHurt>ARMOR_DELAY)this.hp=Math.min(100,this.hp+(this.hidden?24:12)*(this.arena.perks?.repair??1)*dt)
     this.command.step()
-    this.fort.step()
-    this.fuel.step()
+    this.lines.step()
     this.updateLevel()
     this.recycle(t,dt)
     this.reviewParked(t)

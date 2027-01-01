@@ -1,6 +1,6 @@
 import {limit,finite} from './audio-space.js'
 import {HI,MID,LOW,rand,ring,burst,hiss,shock,wander,rolling,howl,step,drive,finish} from './audio-paint.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 
 // Weather: thunder, rain on the street, on a roof and on the car, and wind that
 // finds the edges of the houses.
@@ -130,7 +130,7 @@ export class Weather{
     this.pitch=roof?pitch:this.pitch||pitch
   }
   step(ear,loops,arena,player,t){
-    const look=lighting(arena?.look),wind=arena?.weather?.wind,rain=limit(finite(arena?.weather?.rain),0,1)
+    const look=lightOf(arena),wind=arena?.weather?.wind,rain=limit(finite(arena?.weather?.rain),0,1)
     const blow=wind?Math.hypot(finite(wind.x),finite(wind.z)):0
     this.gale=limit(Math.max(.5*finite(arena?.weather?.storm,finite(look?.storm)),(blow-CALM)/16),0,1.2)
     const dt=limit(t-(this.time??t),0,.25)

@@ -5,6 +5,7 @@ import {breakWindows,dropCornice,dropTank,giveWay,sideTowards,soundness,stripRoo
 import {Catch} from './tornado-catch.js'
 import {axisAt,gale,radiusAt} from './tornado-wind.js'
 import {unroof} from './timber.js'
+import {inputLabel} from './input-names.js'
 
 // A tornado. It forms far out, if possible over the water, walks towards the
 // player at 10 to 16 metres a second, passes beside them after half a minute
@@ -22,7 +23,7 @@ const LIFTED=16                   // people in the air at once
 const HIGH=80                     // metres up to which it tears at a front
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-const names=['north','north-west','west','south-west','south','south-east','east','north-east']
+const names=['north','northwest','west','southwest','south','southeast','east','northeast']
 // The part of the city that somebody at `eye` sees it come from.
 export function quarter(eye,p){
   const turn=Math.atan2(-(p.x-eye.x),-(p.z-eye.z))
@@ -102,14 +103,14 @@ export class Tornado{
   begin(){
     const {arena,eye}=this
     arena.emit('tornadoStart',this.p.clone(),this.r)
-    this.tell('TORNADO',`It comes from the ${quarter(eye,this.p)}. Hold on with Q`,'bad')
+    this.tell('TORNADO',`It comes from the ${quarter(eye,this.p)}: hold on with ${inputLabel('KeyQ')}`,'bad')
   }
   stop(){
     this.catch.letGo()
     this.touched.clear()
     this.near.length=0
     this.arena.emit('tornadoEnd',this.p.clone(),this.r)
-    if(this.left<=0)this.tell('The tornado breaks up','What it carried is coming down','good')
+    if(this.left<=0)this.tell('The tornado breaks up','Everything that it carried falls down now','good')
   }
   tell(text,sub,tone){this.arena.emit('notice',this.p.clone(),1,null,{text,sub,tone})}
   card(){

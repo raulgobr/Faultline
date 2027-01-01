@@ -447,19 +447,6 @@ kbd + kbd { margin-left: .3em }
 .tips { columns: 26em 2; column-gap: 2em; margin-top: 1.5em; padding-top: 1.35em; border-top: 1px solid var(--line) }
 .tips .tip { break-inside: avoid; margin: 0 0 .85em; padding: 0; border: 0 }
 #issue { line-height: 1.5; user-select: text }
-#toast {
-  position: absolute;
-  left: 50%;
-  top: 21%;
-  max-width: 90%;
-  transform: translateX(-50%);
-  color: var(--white);
-  background: #0c151eef;
-  text-align: center;
-  padding: .66em 1.3em;
-  border-left: 3px solid var(--amber);
-  pointer-events: none;
-}
 
 /* HUD stays independent of the render resolution. */
 .practice #hud { opacity: .003; pointer-events: none }
@@ -541,7 +528,7 @@ kbd + kbd { margin-left: .3em }
 #barrel { height: 4px; background: #04111fab; width: min(45%,11rem); margin: 0 auto .6em }
 #barrel div { background: linear-gradient(90deg, #ffc361,#ff511f); width: 100%;height:100%; transform-origin: left center }
 .slot[data-key="Digit5"] .recharge {background:#ff762770}
-#reticle, #prompts, #hints {
+#reticle, #prompts {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -659,20 +646,6 @@ kbd + kbd { margin-left: .3em }
   text-shadow: 0 0 3px black;
   color: #fff;
 }
-#hints {
-  top: max(14vh,calc(var(--top) + 5.2rem));
-  width: max-content;
-  max-width: 46vw;
-  background: #07131ddb;
-  border-left: 3px solid var(--amber);
-  padding: .6em 1.1em;
-  font-size: 1.06em;
-  font-weight: 600;
-  letter-spacing: .02em;
-  text-transform: none;
-  white-space: normal;
-}
-#hints kbd { margin-right: .45em; color: var(--amber) }
 #touch { display: none }
 .touch-control {
   display: grid;
@@ -797,7 +770,6 @@ kbd + kbd { margin-left: .3em }
   #hud { --x: 2.45vw; --y: 3.8vh; --box: clamp(45px,6.45vw,68px); --slot-gap: clamp(3px,.66vw,7px) }
   #player-state { top: calc(var(--top) + 5.2rem); bottom: auto }
   #player-state div { display: none }
-  #toast { top: 28% }
   #tools .slot { aspect-ratio: 1 }
   .slot .key { display: none }
   .slot .icon { width: 54% }
@@ -879,16 +851,14 @@ kbd + kbd { margin-left: .3em }
   content:"";position:absolute;left:50%;top:-10px;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);
   border:solid currentColor;border-width:0 3px 3px 0;
 }
-#meteor-mark span,#armor-wait,#capture-hint,#collapse-note {
+#meteor-mark span,#armor-wait,#capture-hint {
   position:absolute;white-space:nowrap;line-height:1.25;font:650 clamp(10px,.8rem,15px)/1.24 var(--mono);
   background:#061523da;letter-spacing:.035em;padding:.35em .6em;
 }
 #meteor-mark span { bottom:calc(100% + 13px);left:50%;transform:translateX(-50%) }
 #meteor-mark.left span { right:0;left:auto;transform:none }
 #meteor-mark.right span { left:0;transform:none }
-#capture-hint,#collapse-note { transform:translateX(-50%);left:50%;text-transform:none }
-#capture-hint { position:static;transform:none;color:var(--white) }
-#collapse-note { top:max(14vh,calc(var(--top) + 4.4rem));color:#ffcb78;border-left:2px solid currentColor }
+#capture-hint { position:static;text-transform:none;color:var(--white) }
 #prompt.blocked { color:#ffb18b;background:#200d05bb;padding:.25em .6em }
 #life { position:relative }
 #repair-line {
@@ -900,7 +870,6 @@ kbd + kbd { margin-left: .3em }
 #tally-board [data-stat=evacuated].scored b { color:#87ead4 }
 #best-collapse { margin-top:.4em;color:#ffca69;font:600 .85em var(--mono);letter-spacing:.035em }
 @media(max-width:780px),(max-height:540px) {
-  #collapse-note { top:calc(50% - 6.45em);font-size:10px;letter-spacing:0 }
   #armor-wait { font-size:10px }
   #meteor-mark {width:23px}
 }

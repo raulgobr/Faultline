@@ -1,5 +1,6 @@
 import {createRules} from './rules.js'
 import {createHaul} from './haul.js'
+import {createCloak} from './cloak.js'
 import {createFirstTarget} from './first-target.js'
 import {createUpgrades} from './upgrades.js'
 import {createStructures} from './steelwork.js'
@@ -8,6 +9,7 @@ import {createUtilities} from './utilities.js'
 import {createBlaze} from './blaze.js'
 import {createCharges} from './charges.js'
 import {createTrain} from './train.js'
+import {createDaytime} from './daytime.js'
 import {createWeather} from './weather.js'
 import {createFlood} from './flood.js'
 import {createDisasters} from './disasters.js'
@@ -56,8 +58,8 @@ import {createRockfall} from './footing-rocks.js'
 //   marks(add)                    add(p,text,tone) for places on screen and map
 //   dispose()
 // A maker may return null while there is nothing to do in this city.
-const makers=[createRules,createUpgrades,createHaul,createFirstTarget,createStructures,createPower,createUtilities,createBlaze,createCharges,
-  createTrain,createWeather,createFlood,createDisasters,createHangar,createBoss,createMissions,
+const makers=[createRules,createUpgrades,createHaul,createCloak,createFirstTarget,createStructures,createPower,createUtilities,createBlaze,createCharges,
+  createTrain,createDaytime,createWeather,createFlood,createDisasters,createHangar,createBoss,createMissions,
   createRefinery,createFuelFarm,createCargoWorks,createRides,createBerths,createPlant,createFlights,createFarms,createHighmoor,createConcourse,
   createReservoir,createForest,createWildfire,createWildlife,createLivestock,createBirds,createSealife,createReactor,
   createAirfield,createAirTraffic,createRamp,createCableway,createHalls,createBaggage,createCover,createQuarry,

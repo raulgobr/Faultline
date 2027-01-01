@@ -224,9 +224,9 @@ function releaseShaft(a,s){
 
 // Police, army and traffic have to go round from now on. That is worth a word.
 function tell(a,b,u){
-  const all=a.bridges??[],open=all.filter(o=>o.roadOpen).length,name=crossings.find(c=>c.k===b.k)?.name
-  if(name)a.emit('notice',u.p.clone(),1,null,{text:name+' is cut',
-    sub:open?`${open} of ${all.length} ways into the centre left`:'No way into the centre left'})
+  const open=(a.bridges??[]).filter(o=>o.roadOpen).length,name=crossings.find(c=>c.k===b.k)?.name
+  if(name)a.emit('notice',u.p.clone(),1,null,{text:name+' is cut',tone:'info',
+    sub:open>1?`Police and army use the other ${open}`:open?'One bridge is left for police and army':'No bridge is left: the army lands by boat'})
 }
 function checkLanes(a,b){
   if(!b.roadOpen)return

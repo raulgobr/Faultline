@@ -10,8 +10,9 @@ import {TOWER} from './pinewood-plan.js'
 const ALARM=400,CALM=520          // metres from the edge of the town
 const EVERY=8.4                   // seconds that one howl of the siren lasts
 const LOOK=.7,NEAR=700            // metres from the tower at which its news are still of use
+const CLOSE=200                   // metres within which others tell of the flames, see report()
 const REPORTS=1500,MOST=8,SAME=70 // metres around the tower, marks, metres between two columns
-const HOUR=['north','north-east','east','south-east','south','south-west','west','north-west']
+const HOUR=['north','northeast','east','southeast','south','southwest','west','northwest']
 const at=vec()
 const outside=(x,z)=>Math.hypot(Math.max(PINEWOOD.left-x,0,x-PINEWOOD.right),Math.max(PINEWOOD.top-z,0,z-PINEWOOD.bottom))
 export const bearing=(x,z)=>HOUR[(Math.round(Math.atan2(x,-z)/(Math.PI/4))+8)%8]
@@ -84,11 +85,15 @@ export class Alarm{
     this.howl=EVERY
     this.arena.emit('townSiren',this.horn.p.clone(),1,null,this.horn)
   }
+  // Of flames that come close to the town the watch of the forest fires tells by itself,
+  // see wildfire-watch.js, and it may just have told of those farther away as well.
   report(d){
-    const {arena,nearest}=this
+    const {arena,nearest}=this,watch=arena.wildfire?.watch
+    if(d&&watch&&(d<CLOSE&&arena.wildfire.burning||!watch.due()))return
     const x=nearest.p.x-(PINEWOOD.left+PINEWOOD.right)/2,z=nearest.p.z-(PINEWOOD.top+PINEWOOD.bottom)/2
+    const far=Math.max(10,Math.round(d/10)*10),marked=this.cabin?.standing?', the watch marks it':''
     arena.emit('notice',this.horn.p.clone(),1,null,{text:'Pinewood sounds the siren',tone:'warn',
-      sub:d?`Fire watch: smoke ${Math.max(10,Math.round(d/10)*10)} m to the ${bearing(x,z)}`:'A house in the town is on fire'})
+      sub:d?`Fire ${far} m to the ${bearing(x,z)}${marked}`:'A house in the town burns, the next may follow'})
   }
   marks(add){
     const {columns}=this

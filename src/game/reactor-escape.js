@@ -17,7 +17,7 @@ const safe=vec()
 
 // The street that comes closest to the core. A hose needs no more than that, the
 // plant has pipes of its own, and no engine gets in between the domes.
-function kerbOf({x,z}){
+export function kerbOf({x,z}){
   const kerb=vec(x,.4,z)
   let least=Infinity
   for(const {axis,line,low,high} of stretches){

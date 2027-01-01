@@ -34,7 +34,7 @@ export function lampsOf(structures){
   return list
 }
 export function drawLamps(fx,lamps,power,view){
-  const dark=darkness(view.look)
+  const dark=darkness(view)
   if(!(dark>0))return
   for(let i=0;i<lamps.length;i++){
     const l=lamps[i],d=l.p.distanceToSquared(view.eye)

@@ -143,7 +143,7 @@ export class GroundLight{
           point.y=wild?heightAt(point.x,point.z)+.05:y+.001
           this.stamp(this.shade,35,point,.79,1.12,.93*amount,0x020303,q)
         }
-        if(o.wrecked||o.damage>.5||o.hp<=0||kind==='tank')continue
+        if(o.wrecked||o.dark||o.damage>.5||o.hp<=0||kind==='tank')continue
         point.set(side*w*.349,0,-length*.5-3.78).applyQuaternion(yaw).add(p)
         point.y=wild?heightAt(point.x,point.z)+.07:y+.012
         this.stamp(this.spill,36,point,4.8,8.52,.234*amount,0xffedce,q)

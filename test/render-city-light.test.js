@@ -262,6 +262,61 @@ test('a slow sun fades the light over, a new time of day replaces it at once',()
   assert.ok(step(run,dusk)>40)
   assert.deepEqual(gl.errors,[])
 })
+test('a time of day that changes by itself never makes all light anew in one picture',()=>{
+  const run=arena([block()]),{gl,light,step,settle}=rig(),look={to:{}}
+  step(run)
+  settle(run)
+  const noon=vec(-.13,.94,.37).normalize(),dusk=vec(.8,.24,-.55).normalize(),sunColor=[0,0,0]
+  let most=0
+  for(let i=0;i<60;i++)most=Math.max(most,step(run,{look,sunColor:[4,3.9,3.6].map(v=>v*(1-i/60))}))
+  // The sun moves while it is hidden. Its shade follows band by band, one picture after
+  // the new shadow of the mountains.
+  most=Math.max(most,step(run,{look,sun:dusk,sunColor}))
+  assert.equal(light.band,0)
+  most=Math.max(most,step(run,{look,sun:dusk,sunColor}))
+  assert.equal(light.band,1)
+  for(let i=0;i<20;i++)most=Math.max(most,step(run,{look,sun:dusk,sunColor}))
+  for(let i=0;i<60;i++)most=Math.max(most,step(run,{look,sun:dusk,sunColor:[2,1.5,.8].map(v=>v*i/60)}))
+  assert.ok(most<=4,most+' passes in one picture')
+  const last={sun:dusk,sunColor:[2,1.5,.8]}
+  assert.ok(step(run,last)<=4&&settle(run,last)>100,'and goes on until it has settled')
+  assert.equal(step(run,last),0)
+  // What the player chooses is still there at once.
+  assert.ok(step(run,{sun:noon})>40)
+  assert.deepEqual(gl.errors,[])
+})
+test('new land comes into sight within a moment, also while the light changes',()=>{
+  const run=arena([block()]),{light,step,settle}=rig(1),{schedule}=light
+  step(run)
+  settle(run)
+  assert.ok(!schedule.dark)
+  const change=i=>step(run,{look:{to:{}},sunColor:[4,3.9,3.6].map(v=>v*Math.max(0,1-i/600))})
+  for(let i=0;i<30;i++)change(i)
+  for(let i=0;i<24;i++)schedule.age[i]=schedule.sweeps[i]=0
+  let pictures=0
+  while(schedule.dark&&pictures<900)change(30+pictures++)
+  assert.ok(pictures>3&&pictures<30,pictures+' pictures')
+})
+test('while the light changes every block has its turn, and no picture takes on more than its share',()=>{
+  for(const [quality,share] of [[1,3],[2,5]]){
+    const run=arena([block()]),{light,step}=rig(quality),{schedule}=light,pick=schedule.pick.bind(schedule),turns=new Uint16Array(GRID.blocks)
+    for(let i=0;i<300;i++)step(run)
+    let most=0
+    schedule.pick=(...a)=>{
+      const jobs=pick(...a)
+      most=Math.max(most,jobs.length)
+      for(const j of jobs)turns[j.z*GRID.across+j.x]++
+      return jobs
+    }
+    // One change of 45 seconds with thirty pictures in each.
+    for(let i=0;i<1350;i++)step(run,{look:{to:{}},sunColor:[4,3.9,3.6].map(v=>v*Math.max(0,1-i/600))})
+    assert.equal(most,share)
+    // A turn takes a quarter of the old light away. Near ones come often, so the streets
+    // around the player follow without steps.
+    const here=turns[Math.floor(-MAP.top/64)*GRID.across+Math.floor(-MAP.left/64)]
+    assert.ok(Math.min(...turns)>=2&&here>20,Math.min(...turns)+' turns far away, '+here+' here')
+  }
+})
 test('low quality only keeps the map, and a better setting fills the volume before it is seen',()=>{
   const run=arena([block()]),{gl,light,step}=rig(0)
   assert.equal(step(run),2)

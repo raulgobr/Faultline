@@ -219,7 +219,7 @@ test('without two of its three halls the station stops',async t=>{
   // The city goes dark once, with one bang.
   assert.equal(a.power.outages.length,1)
   assert.equal(heard.filter(kind=>kind==='transformerBlow').length,1)
-  assert.equal(heard.filter(kind=>kind==='notice').length,1)
+  assert.equal(heard.filter(kind=>kind==='notice').length,0,'what it means is told by lifelines.js')
 })
 
 test('a station that somebody else cuts off stops as well',async t=>{
@@ -229,7 +229,7 @@ test('a station that somebody else cuts off stops as well',async t=>{
   run(.05)
   assert.ok(!plant.live)
   assert.equal(a.power.outages.length,1)
-  assert.equal(heard.filter(kind=>kind==='notice').length,1)
+  assert.equal(heard.filter(kind=>kind==='notice').length,0,'what it means is told by lifelines.js')
 })
 
 test('a falling pylon takes its wires down, and they come to rest',async t=>{

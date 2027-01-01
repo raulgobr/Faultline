@@ -55,7 +55,7 @@ export class Blasting{
     this.state='warn'
     this.left=WARN
     this.horn=0
-    this.arena.emit('notice',this.centre(),1,null,{text:'Blasting in 20 seconds',sub:'Greyrock Quarry: keep clear of the marked rock',tone:'warn'})
+    this.arena.emit('notice',this.centre(),1,null,{text:'Quarry blast in 20 seconds',sub:'Keep clear: the marked rock comes down',tone:'warn'})
   }
   centre(){return this.charges.length?this.charges[this.charges.length>>1].p.clone():vec(TONGUE.x0,10,(TONGUE.z0+TONGUE.z1)/2)}
   // `paid` if the player has set it off.

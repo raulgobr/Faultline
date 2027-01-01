@@ -121,4 +121,7 @@ test('a pole that falls takes the current from the farms, and the arm over the f
   }
   assert.equal(shown('day',null),0)
   assert.ok(shown('night',null)>20&&shown('night',arena.power)<shown('night',null)-4,shown('night',arena.power)+' of '+shown('night',null)+' lamps still burn')
+  // While night falls they get brighter with every picture.
+  const shine=night=>{let sum=0;drawLamps({lit:{add:(p,k)=>{sum+=k}},glow:{add(){}}},arena.farms.lamps,null,{eye,look:'gold',light:{night,storm:0}});return sum}
+  assert.ok(shine(1)>200&&Math.abs(shine(.4)-shine(1)*.4)<1e-6)
 })

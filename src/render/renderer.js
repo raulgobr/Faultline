@@ -24,8 +24,12 @@ import {CraterMesh} from '../game/crater-mesh.js'
 import {PAGES} from '../game/crater-map.js'
 import {buildModels} from '../game/geometry.js'
 import {lighting} from '../game/looks.js'
+import {between} from '../game/daytime.js'
+import {vec} from '../game/common.js'
 
 const none={shapes:new Map()}
+const SOON=.02                  // share of a change that may pass between two pictures
+const place=vec()
 
 // A small data texture that is rewritten when the city changes. It starts as
 // one black texel, so shaders may read it before there is any data.
@@ -84,6 +88,7 @@ export class Renderer{
     this.ground=new GroundPass(ctx,this.geometry)
     this.shadows=new Shadows(ctx)
     this.ridge=new RidgeShade(ctx)
+    this.ridgeDue=false            // it waits for the next picture
     this.shade=new Shade(ctx,this.ridge)
     this.lights=new Lights(ctx)
     this.lighting=new Lighting(ctx)
@@ -150,6 +155,7 @@ export class Renderer{
     this.resize(quality);yield 'images'
     this.dust.allocate(quality);yield 'dust'
     this.particles.noise?.texture;yield 'noise'
+    yield* this.skies()
     this.setLook(look);yield 'sky'
     this.ctx.verify()
   }
@@ -162,16 +168,46 @@ export class Renderer{
   get profile(){return this.ctx.profile}
   // The GPU lab sets this to force a fresh shadow pass.
   set nextShadow(v){this.shadows.invalidate()}
-  setLook(id){
-    const look=lighting(id)
-    if(this.look===look)return
+  // All pictures of the sky, and one change from a look to another: nothing of it happens
+  // for the first time while somebody plays.
+  *skies(){
+    const {environment,ctx}=this
+    for(const [id,image] of Object.entries(ctx.images.skies??{})){
+      environment.keep(id,image)
+      image?.close?.()
+      yield 'sky picture'
+    }
+    ctx.images.skies=null
+    environment.setLook('day')
+    environment.turn(between(lighting('day'),lighting('night'),.5),true)
+    yield 'sky change'
+  }
+  // A look that somebody has chosen is there at once. A change from one to another that
+  // comes by itself, `light`, has no cut: everything slides, and the sun moves while it
+  // is hidden, see game/daytime.js.
+  setLook(id,light=null){
+    const look=light??lighting(id),{look:was,environment}=this
+    if(this.ridgeDue){this.ridgeDue=false;this.ridge.setSun(this.frame.sun)}
+    if(was===look)return
     this.look=look
-    this.environment.setLook(look.id,this.ctx.images.skies?.[look.id])
-    this.frame.sun.set(...(this.environment.sun??look.sun)).normalize()
-    this.frame.sunColor=this.environment.sunColor
-    this.frame.sunOn=1
-    this.shadows.setSun(this.frame.sun)
-    this.ridge.setSun(this.frame.sun)
+    // While the map is open there are no pictures. Then the sky has to catch up in one.
+    if(look.to&&(was===look.from||was?.to===look.to&&was.from===look.from))environment.turn(look,look.share-(was.share??0)>SOON)
+    else if(was?.to===look&&was.share>1-SOON)environment.arrive(look.id)
+    else this.cut(look)
+    const {sun}=this.frame,[x,y,z]=environment.sun
+    this.frame.sunColor=environment.sunColor
+    if(sun.equals(place.set(x,y,z).normalize()))return
+    sun.copy(place)
+    // Nobody misses the shadows of a hidden sun. So its new ones come one after the other.
+    const hidden=look.sunny===0
+    this.shadows.setSun(sun,hidden)
+    if(hidden)this.ridgeDue=true
+    else this.ridge.setSun(sun)
+  }
+  cut(look){
+    const {id}=look.from??look
+    this.environment.setLook(id,this.ctx.images.skies?.[id])
+    if(look.to)this.environment.turn(look,true)
     this.post.reset?.()
     this.frame.index=0
   }
@@ -248,7 +284,7 @@ export class Renderer{
     // Before anything else: this replaces the scene and starts a new history.
     if(arena!==this.arena)this.enter(arena)
     const {ctx,frame,scene}=this,gl=this.gl
-    this.setLook(view.look)
+    this.setLook(view.look,view.light)
     frame.begin(arena,view,this.look,gl.drawingBufferWidth,gl.drawingBufferHeight,this.post.temporal!==false)
     frame.hold(weapon?.pose??null)
     this.resize(frame.quality)

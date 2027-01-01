@@ -174,41 +174,41 @@ test('the next star is not announced any more',t=>{
 
 test('the first target is one sentence with the key to fire, for as long as it stands',t=>{
   const {$,play,read,firstTarget}=open(t)
-  assert.equal(read('hints'),'')
+  assert.equal(read('news'),'')
   Object.assign(firstTarget,{active:true,line:'Two shots bring down the marked tower'})
   play()
-  assert.equal(read('hints'),'Click Two shots bring down the marked tower')
+  assert.equal(read('news'),'Click Two shots bring down the marked tower')
   play({},60)
-  assert.ok($('hints').shown,'it waits for the player')
+  assert.ok($('news').shown,'it waits for the player')
   firstTarget.active=false
   play()
-  assert.ok(!$('hints').shown)
+  assert.ok(!$('news').shown)
 })
 
 test('the sentence names the button of a gamepad and the finger of a touch screen',t=>{
   const pad=open(t,{label:code=>({Fire:'RT'})[code]??code})
   Object.assign(pad.firstTarget,{active:true,line:'Two shots'})
   pad.play()
-  assert.equal(pad.read('hints'),'RT Two shots')
+  assert.equal(pad.read('news'),'RT Two shots')
   const hand=open(t,{coarse:true,width:844,height:390})
   Object.assign(hand.firstTarget,{active:true,line:'Two shots'})
   hand.play()
-  assert.equal(hand.read('hints'),'Tap Fire Two shots')
+  assert.equal(hand.read('news'),'Tap Fire Two shots')
 })
 
 test('the sentence makes room for a chain and for a message, and comes back',t=>{
-  const {$,ui,play,score,firstTarget}=open(t)
+  const {ui,play,read,score,firstTarget}=open(t)
   Object.assign(firstTarget,{active:true,line:'Two shots'})
   score.chain={buildings:2,floors:20}
   score.chainTime=4
   play()
-  assert.ok(!$('hints').shown&&$('collapse-note').shown)
+  assert.match(read('news'),/^Chain/)
   score.chainTime=0
-  play()
-  assert.ok($('hints').shown)
+  play({},4)
+  assert.equal(read('news'),'Click Two shots')
   ui.notify('Clear daylight',Infinity)
   play()
-  assert.ok(!$('hints').shown)
+  assert.equal(read('news'),'Clear daylight')
 })
 
 test('a run without a first target has no sentence, and no list of keys either',t=>{
@@ -216,9 +216,9 @@ test('a run without a first target has no sentence, and no list of keys either',
   delete arena.firstTarget
   state.time=1
   ui.update(state)
-  assert.ok(!$('hints').shown)
+  assert.ok(!$('news').shown)
   play({},3)
-  assert.ok(!$('hints').shown)
+  assert.ok(!$('news').shown)
 })
 
 test('a chain says what its next building pays, in a time attack how many floors it took',t=>{
@@ -227,12 +227,12 @@ test('a chain says what its next building pays, in a time attack how many floors
     score.chain={buildings,floors:41}
     score.chainTime=4
     play()
-    return read('collapse-note')
+    return read('news')
   }
-  assert.equal(note('free',2),'Chain of 2 buildings · double pay')
-  assert.equal(note('free',3),'Chain of 3 buildings · triple pay')
-  assert.equal(note('free',5),'Chain of 5 buildings · triple pay')
-  assert.equal(note('rush',3),'Chain of 3 buildings · 41 floors')
+  assert.equal(note('free',2),'Chain of 2 buildings double pay')
+  assert.equal(note('free',3),'Chain of 3 buildings triple pay')
+  assert.equal(note('free',5),'Chain of 5 buildings triple pay')
+  assert.equal(note('rush',3),'Chain of 3 buildings 41 floors')
 })
 
 test('the sandbox has no damage number, only a series while there is one',t=>{

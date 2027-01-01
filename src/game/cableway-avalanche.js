@@ -66,7 +66,7 @@ export class Avalanche{
     if(!this.broken.size&&!this.queue.length){
       this.unpaid=!!arena.unpaid
       const at=this.building.members[i].p
-      if(player?.eye.distanceTo(at)<HEARD)arena.emit('notice',at.clone(),1,null,{text:'Avalanche',sub:'The snow on the summit has broken loose',tone:'warn'})
+      if(player?.eye.distanceTo(at)<HEARD)arena.emit('notice',at.clone(),1,null,{text:'Avalanche',sub:'It runs down to Highmoor: get out of its way',tone:'warn'})
       this.targets=arena.structures.list.filter(s=>s!==this.building&&s.p.x>-260&&s.p.x<120&&s.p.z<-1500&&s.p.z>SUMMIT.z)
     }
     this.queue.push({i,at:arena.time+wait})

@@ -2,6 +2,7 @@
 // are gone, and what it takes to destroy a tank, a boat and a landing craft.
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 const LAND=['patrol','engine','apc','tank','truck','ambulance']
+const RISE=30             // metres above a roof that show the street behind its edge
 const places=ps=>ps.map(p=>p.map(Math.round).join(' ')).join(' | ')
 
 // --- five stars ------------------------------------------------------------------
@@ -101,8 +102,10 @@ export async function bridges(stage){
     return u&&__tour.unit(u)
   })
   if(stage.check(ashore,'the vehicle drives ashore')){
-    // From above, or the edge of the roof hides it.
-    await hands.jumpTo(...beside(slip),'air')
+    // From above, or the edge of the roof hides it. So many see him by now that a second
+    // jump would take longer than flying up there.
+    const {eye:[,roof]}=await stage.state()
+    await hands.hold(['ShiftLeft','Space'],0,()=>stage.until(s=>s.eye[1]>roof+RISE,6,''))
     await hands.follow(()=>{
       const {arena,player:{eye}}=__tour.run(),u=arena.response.units.filter(u=>!u.aboard&&!['helicopter','fighter'].includes(u.kind))
         .sort((a,b)=>a.p.distanceTo(eye)-b.p.distanceTo(eye))[0]
@@ -113,7 +116,9 @@ export async function bridges(stage){
   const firsts=(await stage.ask(()=>__tour.firsts)).filter(u=>u.t>=time&&LAND.includes(u.kind)),wild=firsts.filter(u=>!u.aboard&&!u.water)
   stage.check(!wild.length,firsts.length+' land vehicles, every one first seen on a craft',wild.length+' appeared on land: '+
     wild.map(u=>u.kind).join(' ')+' at '+places(wild.map(u=>u.p)))
-  // By now the dust over the first bridge has come down.
+  // By now the dust over the first bridge has come down. Nobody hunts him any more, so he
+  // may jump at once.
+  await stage.stars(0)
   await hands.jumpToBridge(1)
   await hands.aim((await stage.ask(gap,1))??[-350,2,56],150)
   await stage.shoot('broken')

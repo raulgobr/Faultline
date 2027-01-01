@@ -154,7 +154,13 @@ export class LampField{
 }
 
 // Most lamps are warm. A few streets have had theirs replaced by white ones.
+// While night falls they come on one after the other, each when it is dark enough for it.
 export const lampHueGLSL=`
+float lampOn(vec2 xz){
+  if(hour.x>.58)return 1.;
+  float own=.06+.46*fract(sin(dot(floor(xz),vec2(41.31,289.17)))*43758.5453);
+  return smoothstep(own,own+.04,hour.x);
+}
 vec3 lampHue(vec2 xz){
   float street=fract(sin(dot(floor(xz/56.+.5),vec2(12.9898,78.233)))*43758.5453);
   return mix(mix(vec3(1.,.66,.34),vec3(1.,.76,.47),street*1.6),vec3(.93,.95,.90),step(.78,street));
@@ -187,7 +193,7 @@ bool lampNear(vec3 p,int i,out vec3 L,out vec3 power){
   L=d*inversesqrt(d2);
   // The head throws its light down and sideways, next to nothing above itself.
   float window=1.-d2/(LAMP_REACH*LAMP_REACH),beam=.05+.95*smoothstep(-.04,.46,L.y);
-  power=lampHue(lamp.xz)*(${POWER}.*lamp.w*window*window*beam/(d2+1.));
+  power=lampHue(lamp.xz)*(${POWER}.*lamp.w*lampOn(lamp.xz)*window*window*beam/(d2+1.));
   return true;
 }
 `

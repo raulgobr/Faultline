@@ -35,6 +35,7 @@ const HEAVY=10                      // metres of a blast that breaks into a dome
 const RIPE=16                       // seconds that a bomb or a rock is on its way
 const SURE=13                       // a blast as large as this needs no such witness
 const SETTLES=15                    // seconds in which the last ruins come to rest
+const BLINDS=1000                   // metres of the shock wave in which nobody can think of anything else, six seconds
 const POINTS=25000
 const heavy={bombDrop:true,meteor:true,planeCrash:true}
 const spot=vec()
@@ -67,6 +68,8 @@ export class Reactor{
   // Whether it goes up, or has just done so, and nobody is to blame: it is a disaster like
   // any other then, see `upsets` in disasters.js.
   get upsets(){return this.unpaid&&!this.armed&&((this.zone?.age??0)<FLIGHT||this.arena.score?.total===0)}
+  // The first seconds of the explosion. They need no words, see hud-news.js.
+  get blinds(){return this.state==='blast'&&this.front<BLINDS}
   distance(p){return Math.hypot(p.x-this.p.x,p.z-this.p.z)}
   tell(text,sub,tone){this.arena.emit('notice',this.p.clone(),1,null,{text,sub,tone})}
   closed(p){
@@ -112,12 +115,12 @@ export class Reactor{
     this.state='alarm'
     this.told=0
     this.arena.emit('reactorAlarm',this.p.clone(),1)
-    this.tell('REACTOR ALARM',this.cooling.fault()+' at Dynamo Flats. The core is heating up','bad')
+    this.tell('Reactor overheats','If the fire engines fail, it blows up','bad')
     this.escape??=new Escape(this)
   }
   calm(){
     this.state='running'
-    this.tell('Reactor under control','The crews have cooled it down','good')
+    this.tell('Reactor under control','It is cool again','good')
   }
   // The station calls every engine that is free, and its own people run.
   call(have){
@@ -167,7 +170,7 @@ export class Reactor{
     this.wave=new Front(this)
     this.said=COUNTDOWN
     arena.emit('reactorCritical',this.p.clone(),1)
-    this.tell('MELTDOWN IN 25 SECONDS',`Get ${SAFE} metres away from the reactor`,'bad')
+    this.tell('MELTDOWN IN 25 SECONDS',`Get ${SAFE} meters away from the reactor`,'bad')
   }
   count(dt){
     this.left=Math.max(0,this.left-dt)
@@ -177,7 +180,8 @@ export class Reactor{
     if(this.said>10&&this.left<=10){
       this.said=10
       const {eye}=this.player??{},d=eye?this.distance(eye):SAFE
-      this.tell('10 SECONDS',d<SAFE?`Still ${Math.ceil((SAFE-d)/10)*10} metres to go`:'You are out of the worst of it',d<SAFE?'bad':'warn')
+      if(d<SAFE)this.tell('10 SECONDS LEFT',`Run, still ${Math.ceil((SAFE-d)/10)*10} meters to safety`,'bad')
+      else this.tell('10 seconds to the blast','You are far enough away','warn')
     }
     if(!this.left)this.blow()
   }

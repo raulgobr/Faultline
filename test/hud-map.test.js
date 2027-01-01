@@ -176,11 +176,11 @@ test('the cross of a broken bridge lies on its gap, an intact one has none',t=>{
 
 test('the legend draws every kind of mark with the code of the map',t=>{
   const {page}=chart(t),names=page.querySelectorAll('[data-mark]').map(el=>el.dataset.mark)
-  assert.deepEqual([...names].sort(),['ambulance','army','boat','bridge','burnt','crew','dark','fire','flood','goal','petrol','plane','police','reactor','ride','tornado','walker','you'])
+  assert.deepEqual([...names].sort(),['ambulance','army','boat','bridge','burnt','crew','dark','fire','flood','goal','heart','petrol','plane','police','reactor','ride','tornado','walker','you'])
   for(const name of names){
     const r=recorder()
     legend(r.c,name)
     assert.ok(r.list.length>0,name)
   }
-  assert.ok(page.querySelector('.map-legend').textContent.replace(/\s+/g,' ').length<160)
+  assert.ok(page.querySelector('.map-legend').textContent.replace(/\s+/g,' ').length<175)
 })

@@ -63,7 +63,7 @@ export class Zone{
       this.inside=true
       if(!this.warned){
         this.warned=true
-        reactor.tell('RADIATION','Your armor does not recover here','bad')
+        reactor.tell('Radiation','Your armor does not recover, only aircraft come','bad')
       }
     }
     if((this.tick-=dt)<=0){

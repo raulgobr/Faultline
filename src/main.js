@@ -124,6 +124,9 @@ input=new Input(graphics.canvas,{
       return player.focus(target)
     }
     if(key==='KeyV'){
+      // Nothing left to vanish with. Whoever sits in a vehicle stays there.
+      const wait=arena.cloak?.refusal(inputLabel('KeyV'),arena.cloak.readyIn)
+      if(wait)return ui.notify(wait)
       player.dismount(arena)
       return vanish(!player.vanished)
     }
@@ -139,8 +142,11 @@ let stance=null
 const map=new CityMap({
   close:()=>leaveMap(false),
   jump:target=>{
-    if(relocate(arena,player,target))leaveMap(true)
-    else map.refresh()
+    // Asked before he lands, since nobody has him in sight right after that.
+    const {cloak}=arena,costs=cloak?.seen
+    if(!relocate(arena,player,target))return map.refresh()
+    if(costs)cloak.spend()
+    leaveMap(true)
   }
 })
 const pad=new Pad(input,{
@@ -160,6 +166,7 @@ const rumble=new Rumble(pad,()=>ui.settings.vibration)
 
 function vanish(on){
   if(on===player.vanished)return
+  if(on)arena.cloak?.hide(exposed)
   player.vanished=on
   if(on){
     arena.melee=null
@@ -175,10 +182,20 @@ function vanish(on){
   }else player.arrival=Math.max(player.arrival,1.5)
   arena.emit(on?'vanish':'arrival',player.eye.clone(),3)
 }
+// The charge is used up, and they see the player again. Behind the open map he then stands as
+// he stood before, and the map tells him.
+function exposed(){
+  vanish(false)
+  if(map.visible)player.resume({...stance,vanished:false,arrival:player.arrival})
+  else arena.emit('notice',player.eye.clone(),1,null,
+    {text:'You are visible again',sub:'The charge is full again in 40 seconds',tone:'bad'})
+}
 function openMap(){
   if(map.visible||screen!=='playing')return
   stance=player.stance()
-  vanish(true)
+  // Seen, and with an empty charge, he stays visible behind the map.
+  if(!arena.cloak?.readyIn)vanish(true)
+  arena.cloak?.open()
   // The map skips the camera mix while the city keeps simulating.
   // Fade active voices here so a rev or cutting loop cannot latch.
   audio.pause()
@@ -192,7 +209,9 @@ function leaveMap(jumped,resumeInput=true){
   budget.cut()
   motion.discard()
   document.body.classList.remove('mapping')
-  if(!jumped){
+  // Whoever is visible by now has run out of charge, or something has moved him meanwhile.
+  // What he was before the map opened does not count any more.
+  if(!jumped&&player.vanished){
     vanish(stance.vanished)
     player.resume(stance)
   }
@@ -452,7 +471,7 @@ function compose(player,rendering){
   const view=player.view(ui.settings),{width,height}=graphics.canvas
   view.quality=rendering.quality
   view.lod=rendering.lod
-  view.look=ui.settings.look
+  Object.assign(view,arena?.daytime?.follow(ui.settings.look)??{look:lighting(ui.settings.look).id})
   view.sharpen=ui.settings.sharpen
   view.software=graphics.software
   view.aspect=width/height
@@ -508,7 +527,7 @@ function pace(age,now){
   return rendering
 }
 function simulate(steps,dt){
-  arena.look=ui.settings.look
+  arena.daytime.follow(ui.settings.look)
   if(arena.charges)arena.charges.held=input.held('KeyY')
   player.look(dt,input,ui.settings)
   // Mouse look and flight remain responsive during time dilation. The rigid
@@ -519,6 +538,8 @@ function simulate(steps,dt){
     for(let i=0;i<moves;i++)player.move(dt/moves,input,arena)
     if(player.waterRescue>rescue)ui.notify('Flight engaged over water')
   }
+  // He may be seen behind the open map, and is not protected there for longer than elsewhere.
+  if(map.visible&&!player.craft)player.arrival=Math.max(0,player.arrival-dt)
   // From where the player is now. The shots of this frame start there.
   if(!map.visible&&targets.follows(arena,input.held('KeyX'))){
     const target=targets.focus(arena,player)

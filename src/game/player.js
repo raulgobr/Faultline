@@ -6,6 +6,7 @@ import {limitToWorld,onLand} from './world.js'
 import {PlayerTraffic} from './player-traffic.js'
 import {board,alight,bearing} from './pilot.js'
 import {toggleMask,easeMask,maskShare} from './mask.js'
+import {inputLabel} from './input-names.js'
 import {stride,swim} from './footing-walk.js'
 import {inCountry,skyLift} from './terrain-contact.js'
 
@@ -85,14 +86,24 @@ export class Player {
   }
   // Out of the vehicle, if there is one.
   dismount(arena){return alight(arena,this)}
+  // Back to the plaza. That is a jump like the one on the map, and costs the same while
+  // somebody watches, see cloak.js. Whoever has to wait stays in the vehicle.
+  goBack(arena,ui){
+    const {cloak}=arena,costs=cloak?.seen,wait=cloak?.refusal(inputLabel('KeyR'),cloak.jumpIn)
+    if(wait)return ui.notify(wait)
+    this.dismount(arena)
+    if(!this.respawn(arena))return ui.notify('Plaza obstructed')
+    if(costs)cloak.spend()
+    ui.notify('Back at the plaza')
+  }
   action(key,arena,ui,audio){
     if(key==='KeyZ'){
       if(!this.dismount(arena)&&!board(arena,this))ui.notify('No vehicle in reach')
       return
     }
+    if(key==='KeyR')return this.goBack(arena,ui)
     if(this.craft){
-      if(key==='KeyR')this.dismount(arena)
-      else if(onFoot.has(key))return
+      if(onFoot.has(key))return
       // No room for a swing, see command() in pilot.js.
       else if((key==='Fire'||key==='Enter')&&!this.craft.armed&&TOOLS[this.weapon]?.reach)ui.notify('Blades stay stowed in vehicles')
     }
@@ -131,9 +142,6 @@ export class Player {
       if(hit.obj?.kind==='ground')this.anchor.groundRevision=arena.craters?.revision
       this.flying=true
       audio.play('grapple')
-    }else if(key==='KeyR'){
-      if(this.respawn(arena))ui.notify('Back at the plaza')
-      else ui.notify('Plaza obstructed')
     }
   }
   look(dt,input,settings){

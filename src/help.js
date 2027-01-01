@@ -1,6 +1,7 @@
 import {TOOLS,cssColor,RUN_TIME} from './game/common.js'
 import {STEP} from './game/haul.js'
 import {COUNTDOWN,SAFE} from './game/reactor.js'
+import {FILLS,HOLDS} from './game/cloak.js'
 
 // The page "Controls": every key, how to drive, and where the city keeps what
 // is worth trying. Facts of the city in here are checked by test/hud-page.test.js.
@@ -22,7 +23,7 @@ const extras=[
   ['Demolition charges',keys('0')],
   ['Set them off',keys('Y')],
   ['Fly a helicopter or a jet',keys('Z')],
-  ['Night and thunderstorm',keys('G')]
+  ['Hold the light or let it change',keys('G')]
 ]
 const movement=[
   ['Move',keys('W','A','S','D')],
@@ -31,7 +32,7 @@ const movement=[
   ['Launch / rise',keys('Space')],
   ['Descend',keys('C')],
   ['Toggle flight',keys('F')],
-  ['Return to spawn',keys('R')],
+  ['Back to the plaza',keys('R')],
   ['Teleport map',keys('M')],
   ['Run stats / frame times',keys('B','J')],
   ['Restore mouse aim',keys('L')],
@@ -151,8 +152,9 @@ export function controlsPage(touch,icon,buttons){
       // A touch screen has no button for the lock.
       ...touch?[]:[['Enemies','Each tap of X picks the most dangerous threat in sight. Incoming missiles come first. Hold X to stay on your target until it is gone, then track the next one.']],
       ['Stars','More severe damage brings reinforcements sooner. Under the stars you read why the last one came. While they search for you, it says how long you still have to stay out of sight.'],
-      ['Supplies','Tanks, trucks and aircraft that you blow up at Fort Calder are missing in the waves for five minutes. Without the tanks of Cinder Point the army takes longer to arrive.'],
-      ['Hiding','Open the map to disappear and choose a new place. Your stars stay, and gunfire reveals you. In the dark, in smoke and under trees they see you from less far. Aircraft come later and see less without the radar dome of Fort Calder and the control tower of the airport.'],
+      ['What feeds the hunt','Three places, marked on the map, and what you destroy there is missing for the rest of the run. Without the radar, dome and mast of Fort Calder no tank and no helicopter comes. Without most of the tanks of Cinder Point half as many come, and late. Without the power station at Dynamo Flats they lose you sooner in dark streets.'],
+      ['Hiding',`Out of their sight you can vanish, jump on the map and go back to the plaza for nothing. While they see you, vanishing lasts ${HOLDS} seconds and a jump takes the whole charge. It refills in ${FILLS}. Your stars stay, and gunfire reveals you.`],
+      ['Night and weather','They change by themselves. In the dark, in rain, in smoke and under trees they see you from less far, and in a storm no helicopter takes off.'],
       ['Mask',`${touch?'Tap the mask button':'Press N'} to see through dust and smoke.`],
       ['Weapons','Hold the cutter on a broken opening to reach the next support. A wide machine gun sight means the barrel needs to cool. With a melee weapon, the brackets close when your target is in reach.'],
       ['Series and chains','In the sandbox, hits that follow within 3.5 seconds are a series and pay up to three times as much. When a building falls on another one, the second pays double and each further one three times as much.'],

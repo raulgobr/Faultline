@@ -4,6 +4,7 @@ import {HAUL,armsFor} from './crowd-haul.js'
 import {MOOD,begin,goTo,moveOn} from './crowd-mood.js'
 import {stepOn,turnTo} from './crowd-motion.js'
 import {FURNITURE,benchPlaces} from './crowd-furniture.js'
+import {UNSET} from './crowd-person.js'
 import {onDuty} from './crowd-folk.js'
 
 // Places where people stay for a while: in line in front of a counter, on a seat, at a
@@ -158,6 +159,8 @@ export class Spots{
       place.who=null
     }
     if(!g.line)return
+    // Whoever is at home for the night has left the line to the others.
+    for(const {who} of places)if(who?.lo===UNSET)moveOn(crowd,who)
     this.forward(places)
     const first=places[0].who
     if(!g.serve||!first||first.act!==WAITING)return

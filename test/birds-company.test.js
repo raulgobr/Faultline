@@ -97,6 +97,18 @@ test('at dusk a cloud of starlings folds over the town and leaves again with the
   t.run(90)
   assert.ok(!f.alive||f.mode!=='cloud')
 })
+test('the cloud of starlings does not stay in a storm that follows the evening',()=>{
+  const t=town()
+  t.arena.look='gold'
+  t.run(3)
+  const {cloud}=t.birds
+  assert.ok(cloud,'a cloud at dusk')
+  t.arena.look='storm'
+  t.run(1)
+  assert.ok(!cloud.alive||cloud.leaving,'it flies away from the rain')
+  t.run(60)
+  assert.equal(t.birds.cloud,null,'and is gone a minute later')
+})
 test('geese pass in a V behind the one that leads',()=>{
   const t=town()
   t.birds.geeseAt=0

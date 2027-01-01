@@ -79,10 +79,8 @@ class CargoWorks{
     if(g.lost||!faulty)return g.runs||g.due<Infinity?this.halt(g):undefined
     if(!power.lit(TOWER.x,TOWER.z)){
       if(g.runs)this.light(g)     // another line failed while it ran
-      else if(g.due===Infinity){
-        g.due=now+this.arena.range(...CRANK)
-        this.arena.emit('notice',g.p,1,null,{text:'EMERGENCY GENERATOR',sub:'The tower gets its own power'})
-      }else if(now>=g.due){
+      else if(g.due===Infinity)g.due=now+this.arena.range(...CRANK)
+      else if(now>=g.due){
         g.runs=true
         g.since=now
         this.light(g)

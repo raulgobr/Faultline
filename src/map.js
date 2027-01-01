@@ -4,10 +4,12 @@ import {legend,lossOf,stateColor} from './map-marks.js'
 import {blockName,crossingAt,quarterAt,streetAt} from './game/navigation.js'
 import {EAST,NATURE,NORTH,SOUTH,WEST,WORLD,flatAt,landAt} from './game/world.js'
 import {bridges,coastBearing,crossingState,drawDangers,drawLayers,locator,sight} from './map-layers.js'
+import {heartHint} from './map-hearts.js'
 import {annotate,hit} from './map-names.js'
 import {backdrop,damaged} from './map-paint.js'
 import {arrival,doorstep,fixedPlaces,menuGroups,vehicles} from './map-places.js'
 import {inLegend} from './map-legend.js'
+import {jumpWords} from './hud-cloak.js'
 import {drawLife,drawWild} from './map-live.js'
 import {reliefMap} from './map-relief.js'
 import {Glass,Sheet,Watch,fit,landsNear,plateOf} from './map-sheets.js'
@@ -210,6 +212,7 @@ export class CityMap {
     this.moveTo(view.x+(2*u-1)*view.r,view.z+(2*v-1)*view.r)
   }
   go(){
+    if(this.arena.cloak?.jumpIn>0)return
     const preview=this.target
     this.refresh()
     // Reconfirm the replacement landing if a roof, street or deck disappears
@@ -275,10 +278,19 @@ export class CityMap {
     $('adjusted').classList.toggle('fallback',fallback)
     const below=target?.mode==='air'&&flatAt(p.x,p.z)?this.arena.craters?.heightAt(p.x,p.z):null
     const exit=depth>1.5?'Hold '+(touch()?'Rise':inputLabel('Space'))+' to fly out':''
-    const hint=below<-.12?'Crater floor '+(-below).toFixed(1)+' m below street':exit||vehicleHint(this)
+    const hint=below<-.12?'Crater floor '+(-below).toFixed(1)+' m below street':exit||heartHint(landmark)||vehicleHint(this)
     text($('adjusted'),!target?'Select another point':fallback?(target.reason||landing[this.mode]+' unavailable')+' · '+actual:
       target.adjusted?'Nearest clear landing · '+actual:hint)
-    $('jump').disabled=!target
+    this.offer()
+  }
+  // What the jump costs at this moment, or how long it is not possible yet. The seconds run
+  // on, so this is looked up for every picture.
+  offer(){
+    const {cloak}=this.arena,[button,sentence,tone]=jumpWords(cloak)
+    text($('jump-label'),button)
+    text($('jump-cost'),sentence)
+    for(const name of ['good','warn','bad'])$('jump-cost').classList.toggle(name,name===tone)
+    $('jump').disabled=!this.target||cloak?.jumpIn>0
   }
 
   // Looks what has changed in the city and marks it on all sheets.
@@ -350,6 +362,7 @@ export class CityMap {
     drawDangers(c,arena,view,k,t)
     locator(c,player,k)
     if(this.target)sight(c,this.target,k,t)
+    this.offer()
     const time=Math.ceil(arena.score.left)
     text($('map-clock'),arena.score.mode==='rush'?Math.floor(time/60)+':'+String(time%60).padStart(2,'0'):'Live')
   }

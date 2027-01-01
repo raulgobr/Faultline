@@ -130,7 +130,7 @@ class Ramp{
       // The trigger belongs to the cannon.
       craft.armed=true
       craft.muzzleSpeed=FOAM
-      this.arena.emit('notice',craft.obj.p,1,null,{text:'Foam cannon',sub:'Hold the fire button. Foam puts out fires on the field and in the city.',tone:'calm'})
+      this.arena.emit('notice',craft.obj.p,1,null,{text:'Foam cannon',sub:'Hold the fire button to put out fires',tone:'calm'})
     }
     this.brigade.cannon(craft.obj,craft.aim.p,controls.fire,dt)
     craft.obj.unit.siren=!!craft.siren

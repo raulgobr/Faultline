@@ -9,6 +9,13 @@ export const looks=[
   {id:'night',name:'D · Night',sun:[-.46,.57,-.68],climate:[1,.2,.4,.1],night:1,storm:0},
   {id:'storm',name:'E · Thunderstorm',sun:[.36,.62,.7],climate:[.3,1,1,.06],night:.6,storm:1}
 ]
+// The sixth choice, and the one that the game begins with: see daytime.js. Whoever
+// asks for the light of this id gets clear daylight, with which every run begins.
+export const AUTO='auto'
+export const choices=[...looks,{id:AUTO,name:'F · Changes by itself'}]
 export function lighting(id){
   return looks.find(look=>look.id===id)??looks[0]
 }
+// The light of this moment for an arena or a view: while one look turns into the next,
+// the numbers between the two. Whoever draws or plays something asks here.
+export const lightOf=o=>o?.light??lighting(o?.look)

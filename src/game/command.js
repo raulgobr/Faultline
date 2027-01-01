@@ -4,7 +4,8 @@
 // hides. Nobody builds them up again in the same run. And the television mast of
 // Fernhill carries the reports of the people: for a minute after its fall the search for
 // somebody who got away does not expand. Whoever reappears, fires or is seen is hunted
-// as quickly as with it. Where there are no such places everything is as ever.
+// as quickly as with it. Where there are no such places everything is as ever. What all of
+// Fort Calder is worth is in lifelines.js.
 export const DELAY=40            // seconds later without both
 const NARROW=.5                  // share of the range in a search that goes with both
 const LOOK=.5                    // seconds between two looks
@@ -14,7 +15,8 @@ export const SILENCE=60          // seconds without the mast
 const named=(list,name)=>list.find(s=>s.name===name)
 // The new tower of the airport, or the old one where that is missing.
 const POSTS=[
-  {text:'Radar dome down',part:list=>named(list,'Radome')?.ids.get('ball')},
+  // One of the three aerials of the fort. Only the end of all of them is in the news.
+  {part:list=>named(list,'Radome')?.ids.get('ball')},
   {text:'Control tower down',part:(list,city)=>(list.find(s=>s.def===city?.flightTower)??named(list,'Control tower'))?.ids.get('cab')},
   {text:'Television mast down',mast:true,part:list=>named(list,'Television mast')?.ids.get('mast8')}
 ]
@@ -45,7 +47,7 @@ export class Command{
     post.down=true
     if(post.mast)this.silentUntil=arena.time+SILENCE
     else this.lost=Math.min(1,this.lost+1/GUIDES)
-    arena.emit('notice',arena.response.player.eye.clone(),1,null,{text:post.text,
+    if(post.text)arena.emit('notice',arena.response.player.eye.clone(),1,null,{text:post.text,
       sub:post.mast?'For 1 minute the search for you does not expand':'Aircraft arrive later and search half blind'})
   }
   get silent(){return this.arena.time<this.silentUntil}

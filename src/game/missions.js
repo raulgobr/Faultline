@@ -92,7 +92,7 @@ export class Missions{
     const {id,at}=wish,{arena,player}=this
     wish=null
     if(Date.now()-at<STALE&&!this.start(id))arena.emit('notice',player.eye.clone(),1,null,
-      {text:missionOf(id)?.title??'Mission',sub:'What it needs is not in this city',tone:'warn'})
+      {text:missionOf(id)?.title??'Mission',sub:'It cannot start: its target is not in this city',tone:'warn'})
   }
   look(run){
     const {time}=this.arena,dt=time-run.seen
@@ -115,7 +115,7 @@ export class Missions{
   announce(run){
     const {mission}=run
     run.announced=true
-    this.tell('missionStart',mission.title,mission.text,mission)
+    this.tell('missionStart',mission.title,mission.brief,mission)
   }
   // The clock stops with the last goal. What still falls may hit what had to stay whole.
   settle(run){
@@ -139,13 +139,13 @@ export class Missions{
     career?.credit(points)
     if(medal)career?.finish(mission.id,medal,record(mission,value))
     this.result={mission,medal,seconds,points,why:eased?'done with the sandbox switches, so without a medal':''}
-    this.tell('missionWon','Mission complete',`${mission.title}  ·  ${medal?MEDALS[medal]+' medal':'No medal'}  ·  +${points.toLocaleString('en-US')} points`,mission,medal||1)
+    this.tell('missionWon','Mission complete',`${medal?MEDALS[medal]+' medal and':'No medal,'} ${points.toLocaleString('en-US')} points`,mission,medal||1)
   }
   lose(run,why){
     const {mission}=run
     this.close(run)
     this.result={mission,medal:0,seconds:this.arena.time-run.begun,points:0,why}
-    this.tell('missionLost','Mission failed',`${mission.title}  ·  ${why}`,mission)
+    this.tell('missionLost','Mission failed',why+', so no points',mission)
   }
   // To the sounds and to the banner.
   tell(kind,text,sub,mission,size=1){

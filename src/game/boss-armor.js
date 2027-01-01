@@ -55,8 +55,8 @@ function lame(boss,i,p){
   boss.paid(()=>arena.award(leg.knee,1500,'boss'))
   const kneels=boss.broken>1&&!boss.walk.kneeling
   if(kneels)boss.kneel()
-  arena.emit('notice',leg.knee.clone(),1,null,{text:kneels?'Goliath is on its knees':'Knee broken',
-    sub:kneels?'It cannot walk any more':'It is limping. One more and it kneels',tone:'good'})
+  arena.emit('notice',leg.knee.clone(),1,null,{text:kneels?'Goliath is on its knees':'Goliath has a broken knee',
+    sub:kneels?'It cannot walk, but its guns still fire':'It limps at half speed: one more and it kneels',tone:'good'})
 }
 
 // Every kind of damage ends up here, see damage() in response-losses.js. One explosion

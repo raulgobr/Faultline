@@ -21,6 +21,8 @@ const PARCEL=1<<18
 // Changes of the sun: turn as one minus the cosine, brightness as a share.
 // Below the first pair nobody sees them, above the second it is a new look.
 const DRIFT={turn:1.5e-5,shift:.02},SWITCH={turn:.003,shift:.2}
+// The shade of a sun that has moved while it was hidden is made in so many bands.
+const BANDS=16
 // Metres per second at which light spreads over land that has come in.
 const SPREAD=220
 
@@ -74,6 +76,8 @@ export class CityLight{
     this.work.resize(...WORK_SIZE)
     this.lastUpload=-1
     this.shadeHeight=0
+    this.band=BANDS
+    this.sliding=false
   }
   storage(format,levels){
     const gl=this.ctx.gl,texture=gl.createTexture(),smooth=levels>1
@@ -95,7 +99,7 @@ export class CityLight{
   }
   update(frame){
     const {arena,sun}=frame,gl=this.ctx.gl
-    const moved=this.map.city!==arena.city,turned=this.compare(frame)
+    const moved=this.map.city!==arena.city,turned=this.slide(frame,this.compare(frame))
     let changes=[]
     if(!moved)this.follow(frame)
     if(moved||frame.cut||this.map.growing||frame.time-this.lastUpload>MAP_DELAY||frame.time<this.lastUpload){
@@ -112,7 +116,7 @@ export class CityLight{
     // Shops, lamps and windows of these blocks have just gone dark or lit up.
     const power=frame.power?.changed
     if(power)this.schedule.disturb([{x0:power.x0-MAP.left,x1:power.x1-MAP.left,z0:power.z0-MAP.top,z1:power.z1-MAP.top}],sun)
-    if(!changes.length&&!turned&&!this.schedule.pending)return
+    if(!changes.length&&!turned&&!this.schedule.pending&&this.band===BANDS)return
     gl.disable(gl.DEPTH_TEST)
     gl.depthMask(false)
     if(changes.length||turned){
@@ -120,6 +124,10 @@ export class CityLight{
       if(moved||turned>1){this.schedule.reset();this.filled=false}
       else if(turned)this.schedule.fade()
       else if(!this.map.moving)this.schedule.disturb(changes,sun)
+    }
+    if(this.band<BANDS){
+      if(this.band>=0)this.castBand(this.band)
+      this.band++
     }
     if(this.quality>0)this.refresh(frame)
     gl.depthMask(true)
@@ -160,6 +168,17 @@ export class CityLight{
     this.sunlight=[sun.x,sun.y,sun.z,...sunColor]
     return result
   }
+  // A time of day that changes by itself never makes all light anew at once. The light
+  // follows the sky, and the sun moves while no ray of it gets through.
+  slide({look},turned){
+    const was=this.sliding
+    this.sliding=!!look?.to
+    if(!was&&!this.sliding||turned>1&&!this.sliding)return turned
+    // The mountains get their new shadow with the next picture, see renderer.js.
+    if(turned>1)this.band=-1
+    this.schedule.fade()
+    return 0
+  }
   // An empty volume is filled at once, so that the first picture already shows
   // settled light. That takes a few milliseconds. A camera cut may also take
   // a little more than a normal frame.
@@ -170,7 +189,7 @@ export class CityLight{
     this.filled=true
   }
   sweep(count,eye){
-    const jobs=this.schedule.pick(count,eye)
+    const jobs=this.schedule.pick(count,eye,this.sliding)
     if(!jobs.length)return
     const {gl,empty}=this.ctx,data=this.jobData
     for(let i=0;i<jobs.length;i++){
@@ -229,11 +248,17 @@ export class CityLight{
   // was before a tower fell. Without rectangles all of them are made again.
   castShade(rects,sun){
     if(rects&&!rects.length)return
-    const {ctx,map}=this,{frame}=map,gl=ctx.gl,high=Math.max(map.ceiling,this.shadeHeight)
-    const [x,z,w,d]=rects?shadeOf(rects,sun,high,frame):[frame.x,frame.z,MAP.width,MAP.depth]
-    const boxes=frame.stored({x0:x,z0:z,x1:x+w,z1:z+d})
-    const draw=()=>{for(const r of boxes){gl.scissor(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);ctx.quad()}}
+    const {map}=this,{frame}=map,high=Math.max(map.ceiling,this.shadeHeight)
     this.shadeHeight=map.ceiling
+    this.shadeBox(rects?shadeOf(rects,sun,high,frame):[frame.x,frame.z,MAP.width,MAP.depth])
+  }
+  castBand(i){
+    const {frame}=this.map,high=MAP.depth/BANDS
+    this.shadeBox([frame.x,frame.z+i*high,MAP.width,high])
+  }
+  shadeBox([x,z,w,d]){
+    const {ctx,map}=this,{frame}=map,gl=ctx.gl,boxes=frame.stored({x0:x,z0:z,x1:x+w,z1:z+d})
+    const draw=()=>{for(const r of boxes){gl.scissor(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);ctx.quad()}}
     gl.enable(gl.SCISSOR_TEST)
     this.shade.bind()
     this.ridge.bind(this.shadeProgram.use()).tex('cityHeight',this.height).tex('cityFacade',this.facade).set('cityCeiling',map.ceiling).set('cityWindow',frame.x,frame.z)

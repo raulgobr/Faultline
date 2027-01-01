@@ -13,6 +13,8 @@ import {crush,resting,slam} from './pier-crush.js'
 // it drops off its axle, rolls down the ramp of its station and away through the
 // streets, sheds its gondolas, falls over and breaks into pieces.
 export const HUB=30,TURNING=-.13          // m above the street, radians a second (48 s a turn)
+const RUNOUT=9                            // seconds from full speed to a standstill, and back
+const CRANK=TAU/170/-TURNING              // the share of its speed by hand: 170 s a turn
 const RIM=WHEEL.radius+.15,HALF=WHEEL.half+.2,MASS=118,TUB_MASS=1.4,ARC_MASS=6.4,HUB_MASS=22
 export const PRICE=4000
 const NEAR=420                            // metres at which its shape follows it for rays and shots
@@ -71,6 +73,9 @@ export class Wheel{
     this.mass=MASS
     this.state='turning'
     this.angle=seed*.37
+    this.lit=true                         // whether it has current, see pier-rides.js
+    this.pace=1                           // the share of its speed: without current it runs out
+    this.crank=false                      // whether a crew turns it by hand, see pier-riders.js
     this.roll=null
     this.p=vec(x,HUB,z)
     this.q=quat()
@@ -93,6 +98,8 @@ export class Wheel{
   }
   get loose(){return this.state!=='turning'}
   get gone(){return this.state==='wreck'}
+  // Without current, with people in it who cannot get off.
+  get stuck(){return !this.lit&&!this.loose&&this.pace<CRANK+.01&&this.tubs.some(o=>o.on&&!o.empty)}
   get velocity(){return this.roll?speed.set(-Math.sin(this.roll.heading),0,-Math.cos(this.roll.heading)).multiplyScalar(this.roll.speed):speed.set(0,0,0)}
 
   embody(){
@@ -134,7 +141,7 @@ export class Wheel{
     const {arena}=this
     this.state='rolling'
     this.unpaid=!!arena.unpaid
-    this.roll=new Roll({radius:RIM,half:HALF,mass:MASS,p:this.p,angle:this.angle,turning:TURNING,ramp:this.ramp})
+    this.roll=new Roll({radius:RIM,half:HALF,mass:MASS,p:this.p,angle:this.angle,turning:TURNING*this.pace,ramp:this.ramp})
     this.roll.lean=.004*(side||1)
     this.roll.rate=side?side*.02:.003
     if(!this.paid&&!this.unpaid){
@@ -143,7 +150,7 @@ export class Wheel{
       arena.score?.destroy?.({kind:'structure',name:this.name})
     }
     arena.emit('steelBreak',this.p.clone(),9,UP,this)
-    arena.emit('notice',this.p.clone(),1,null,{text:'THE WHEEL IS LOOSE',sub:'It has come off its axle and rolls north',tone:'warn'})
+    arena.emit('notice',this.p.clone(),1,null,{text:'The Ferris wheel is loose',sub:'It rolls north and crushes what is in its way',tone:'warn'})
     return true
   }
 
@@ -151,7 +158,9 @@ export class Wheel{
     if(this.gone)return
     this.count++
     if(!this.roll){
-      this.angle+=TURNING*dt
+      const most=dt/RUNOUT
+      this.pace+=clamp((this.lit?1:this.crank?CRANK:0)-this.pace,-most,most)
+      this.angle+=TURNING*this.pace*dt
       if(near&&this.count%4===0){this.pose();this.follow()}
       return
     }

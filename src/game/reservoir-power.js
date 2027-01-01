@@ -36,7 +36,7 @@ export class PowerHouse{
     if(up>=RUNNING&&whole&&!reservoir.broken)return
     arena.power.lose(this.source,Infinity)
     if(reservoir.near&&!reservoir.broken&&reservoir.state==='whole')
-      arena.emit('notice',this.source.p.clone(),1,null,{text:'Stillwater is off the grid',sub:'Highmoor, Goldfield and the quarry are dark',tone:'bad'})
+      arena.emit('notice',this.source.p.clone(),1,null,{text:'Stillwater is off the grid',sub:'Highmoor, Goldfield and the quarry stay dark',tone:'warn'})
   }
   dispose(){this.arena=this.reservoir=this.hall=this.line=this.source=null}
 }

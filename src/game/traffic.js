@@ -56,6 +56,9 @@ class StreetCar {
     this.sway=this.lean=this.door=0
     this.obstacle=Infinity
     this.abandoned=false
+    // When deep water has killed the engine, and whether the lamps are out by now.
+    this.stalled=0
+    this.dark=false
     this.leaf=null
     this.tyres=null
     this.turn=this.planned=this.queueContact=null

@@ -36,7 +36,7 @@ test('no mission can hang: the time runs out, with the reason in the banner',()=
   pass(61)
   assert.ok(missions.run===null)
   assert.ok(emitted.includes('missionLost'))
-  assert.deepEqual([notices[1].text,notices[1].sub],['Mission failed','Trial  ·  Out of time'])
+  assert.deepEqual([notices[1].text,notices[1].sub],['Mission failed','Out of time, so no points'])
   assert.equal(arena.career.points,0)
   for(const mission of MISSIONS)assert.ok(mission.time>0||mission.id==='siege',mission.id+' has an end')
 })
@@ -120,6 +120,14 @@ test('medals go by time, or by the number of enemies',()=>{
   assert.deepEqual([90,60,30].map(s=>medalOf(timed,s)),[1,2,3])
   assert.deepEqual([0,8,20].map(n=>medalOf(counted,n)),[1,2,3])
   for(const {id,medals} of MISSIONS)assert.ok(medals.by?medals.gold>medals.silver:medals.gold<medals.silver,id)
+})
+
+test('every mission says at its start in one line what there is to do',()=>{
+  const {missions,notices,pass}=cityOf()
+  missions.begin(missionWith(()=>[plain()],{brief:'Bring it down'}))
+  pass(.2)
+  assert.deepEqual([notices[0].text,notices[0].sub],['Trial','Bring it down'])
+  for(const {id,title,brief} of MISSIONS)assert.ok(title.length<=28&&brief.length<=48&&/^[A-Z0-9].*[^.]$/.test(brief),id+': '+brief)
 })
 
 test('without a mission a step does nothing at all',()=>{

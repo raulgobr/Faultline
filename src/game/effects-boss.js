@@ -6,7 +6,7 @@ import {hue} from './effects-lights.js'
 import {shockRing} from './effects-dust.js'
 import {explosion} from './effects-fire.js'
 import {ventAt} from './boss-armor.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 
 // The machine of the seventh star: steam and heat before the shot, the shot itself,
 // dust under its feet, the light that it searches with, and its end.
@@ -119,7 +119,7 @@ export const bossEffects={
     const boss=arena.boss,model=boss?.model
     if(!model||!boss.alive||!boss.guns)return
     const {eye}=view,g=boss.guns
-    light(fx,arena,boss,eye,lighting(view.look).night)
+    light(fx,arena,boss,eye,lightOf(view).night)
     if(g.charge>.02)charge(fx,arena,boss,eye)
     if(g.vents>.2)for(const w of model.wings){
       ventAt(w,to)

@@ -15,7 +15,6 @@ import {openFirefox} from './firefox.mjs'
 import {table} from './report.mjs'
 import {cost,hold} from './steady.mjs'
 import {Stage} from './tour-stage.mjs'
-import {pause} from './wait.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url)),openers={firefox:openFirefox,chrome:openChrome}
 const roof={eye:[14,62,112],target:[8,24,10]},plaza={eye:[14,3,104],target:[4,12,30]}
@@ -90,18 +89,10 @@ function readOptions(argv){
   return options
 }
 
-async function changeLook(stage,look){
-  for(let i=0;i<8;i++){
-    if(await stage.ask(()=>__tour.run().arena.look)===look)return
-    await stage.hands.press('KeyG')
-    await pause(250)
-  }
-  throw Error('G did not bring the look '+look)
-}
 async function run(stage,page,name,options){
   const {at,look='day',begin,arg,until,after=1,seconds=options.seconds}=events[name]
   await stage.fresh(pathToFileURL(options.file).href)
-  await changeLook(stage,look)
+  await stage.hands.chooseLook(look)
   await stage.ask(hold,{...at,seconds:999})
   await stage.wait(1.5)
   if(begin&&!await stage.ask(begin,arg))throw Error('It did not begin')

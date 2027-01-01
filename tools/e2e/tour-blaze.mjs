@@ -5,11 +5,11 @@ import {closePage,openPage,pick} from './tour-page.mjs'
 import {outlook} from './tour-spots.mjs'
 
 // Every house on fire: how many bays, how high up, and which storeys.
-const fires=()=>__tour.run().arena.blaze.fires.map(f=>{
+export const fires=()=>__tour.run().arena.blaze.fires.map(f=>{
   const floors=new Set()
   f.stage.forEach((s,n)=>{if(s===2)floors.add(Math.floor(n/f.N))})
   const list=[...floors].sort((a,b)=>a-b)
-  return {index:f.b.index,name:f.b.name??'',count:f.count,burning:list.length,top:list.at(-1)??-1,low:list[0]??-1,floors:f.b.rows.length,age:f.age,
+  return {index:f.b.index,name:f.b.name??'',doomed:f.doomed,count:f.count,burning:list.length,top:list.at(-1)??-1,low:list[0]??-1,floors:f.b.rows.length,age:f.age,
     p:[f.b.x,f.b.base,f.b.z],high:f.b.top-f.b.base,wide:Math.max(f.b.w,f.b.d)/2}
 })
 // A petrol station with a high house close by, and a pump of it.
@@ -20,7 +20,7 @@ const pumps=()=>{
     return {p:[pump.p.x,pump.p.y+.3,pump.p.z],high:Math.max(0,...near.map(b=>b.rows.length)),near:near.length}
   }).filter(s=>s.near).sort((a,b)=>b.high-a.high)
 }
-async function light(stage){
+export async function light(stage){
   const {hands}=stage
   for(const station of (await stage.ask(pumps)).slice(0,3)){
     const spot=await stage.ask(outlook,{p:[station.p[0],0,station.p[2]],high:3,wide:3})
@@ -55,7 +55,7 @@ export async function blaze(stage){
 // Follows a fire for up to three minutes, or until half of the house is down.
 async function burn(stage,first,now,look){
   const story=[],{time}=await stage.state()
-  let last=await now()??first,top=last.top
+  let last=await now()??first,top=last.top,doomed=false
   for(let i=0;i<15&&last.floors>first.floors*.5;i++){
     story.push(Math.round(last.age)+' s: '+last.count+' bays, storeys '+(last.low+1)+' to '+(last.top+1))
     await stage.wait(12)
@@ -64,6 +64,7 @@ async function burn(stage,first,now,look){
     if(!next){story.push('out');break}
     last=next
     top=Math.max(top,last.top)
+    doomed||=last.doomed
   }
   const left=await stage.ask(index=>__tour.floors(index),first.index)
   await look()
@@ -71,8 +72,9 @@ async function burn(stage,first,now,look){
   stage.note((first.name||'a house')+' with '+first.floors+' storeys, '+story.filter((_,i)=>i%3===0).join('; ')+', '+left+' storeys left')
   const engines=await stage.ask(([x,,z])=>__tour.run().arena.response.units.filter(u=>u.kind==='engine').map(u=>Math.round(Math.hypot(u.p.x-x,u.p.z-z))),first.p)
   stage.note(engines.length?engines.length+' fire engines, '+engines.join(' and ')+' m away':'no fire engine by then')
-  const said=(await stage.events(time-20,'notice')).map(e=>e.text).filter(t=>/fire|fall/i.test(t??''))
-  stage.check(said.length,'the display says "'+said.join('", "')+'"','no word about it on the display')
+  // Anybody sees that it burns. That its frame gives way in a moment nobody sees.
+  const said=(await stage.events(time-20,'notice')).map(e=>e.text).filter(t=>/about to fall/i.test(t??''))
+  stage.check(said.length||!doomed,said.length?'the display says "'+said.join('", "')+'"':'its frame holds, and nobody is warned','its frame gives way without a word')
   stage.check(top>first.top+1||left<first.floors,'the fire climbs from storey '+(first.top+1)+' to '+(top+1),'still at storey '+(top+1))
 }
 
@@ -137,10 +139,7 @@ async function digGas(stage){
 const lamps=image=>1000*share(image,(r,g,b)=>r>150&&r-b>50,[.2,.2,.33,.5])
 async function cutPower(stage){
   const {hands}=stage
-  for(let i=0;i<5&&await stage.ask(()=>__tour.run().arena.look!=='night');i++){
-    await hands.press('KeyG')
-    await stage.wait(.5)
-  }
+  await hands.chooseLook('night')
   const at=await stage.ask(yard)
   if(!stage.check(at,'a substation'))return
   const side=at.p[0]>0?-1:1

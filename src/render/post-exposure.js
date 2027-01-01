@@ -16,7 +16,14 @@ export const METERS={
   night:{level:-5.3,darker:1.2,brighter:3.2,exposure:2,open:.13,hold:.07},
   storm:{level:-3.5,darker:1,brighter:1.6,exposure:1.25,open:.15,hold:.06}
 }
-export const meterFor=look=>METERS[look?.id]??METERS.day
+const meterOf=look=>METERS[look?.id]??METERS.day
+// Between two looks every number lies between theirs, the exposure in even stops.
+export function meterFor(look){
+  if(!look?.to)return meterOf(look)
+  const a=meterOf(look.from),b=meterOf(look.to),t=look.share
+  const between=Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+(b[k]-a[k])*t]))
+  return {...between,exposure:a.exposure**(1-t)*b.exposure**t}
+}
 // Seconds until nine tenths of a change in brightness are absorbed.
 export const ADAPT={bright:.6,dark:1.2}
 // The vision mask changes the scene at once, dust and all. For as long as that

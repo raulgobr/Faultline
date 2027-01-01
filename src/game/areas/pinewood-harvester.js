@@ -29,7 +29,7 @@ export class Harvester{
     if(!forest)return
     if(!this.told){
       this.told=true
-      arena.emit('notice',machine.p.clone(),1,null,{text:'Timber harvester',sub:'Its saw takes down every tree that the head reaches'})
+      arena.emit('notice',machine.p.clone(),1,null,{text:'Timber harvester',sub:'Its saw fells every tree you drive up to',tone:'info'})
     }
     at.fromArray(HEAD).applyQuaternion(machine.q).add(machine.p)
     this.best=-1

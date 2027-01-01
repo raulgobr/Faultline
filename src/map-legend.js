@@ -1,5 +1,6 @@
 import {bridges,crossingState,darkBlocks,giant,twister} from './map-layers.js'
 import {collectMarks} from './hud-marks.js'
+import {heartsOf} from './map-hearts.js'
 import {inView} from './map-view.js'
 
 // The legend explains what is in the picture at this moment, and nothing else.
@@ -25,6 +26,7 @@ const shown={
   bridge:({arena,view})=>bridges(arena).some(b=>b.deck&&crossingState(b)==='Closed'&&b.deck.some(u=>u.cells?.[0]&&inView(view,u.cells[0].p.x,u.cells[0].p.z,RIM))),
   plane:({arena,view})=>some(arena.airtraffic?.planes,view),
   goal:({arena,view})=>some(collectMarks(arena),view),
+  heart:({arena,view})=>some(heartsOf(arena),view,a=>!a.heart.dead),
   walker:({arena})=>!!giant(arena),
   tornado:({arena})=>!!twister(arena),
   flood:({arena})=>!!arena.flood?.active,

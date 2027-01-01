@@ -1,8 +1,8 @@
-/* The haul, cards, news, the name of the district, and the panel of what flies. All plates
-   are dark with bright words, so they can be read by day, at night and in a storm. */
+/* The haul, cards, the news line, and the panel of what flies. All plates are dark with
+   bright words, so they can be read by day, at night and in a storm. */
 /* :where() counts for nothing, so that the tone of a card or of the news wins. */
-:where(#cards,#banner,#craft-warning){--tone:#8fe5fa}
-:where(#haul){--tone:var(--amber)}
+:where(#cards,#craft-warning){--tone:#8fe5fa}
+:where(#haul,#news){--tone:var(--amber)}
 [data-tone=info]{--tone:#8fe5fa}
 [data-tone=warn]{--tone:#ffb545}
 [data-tone=good]{--tone:#67dbc6}
@@ -47,29 +47,24 @@
 /* A tone that is bad news has to be seen from the corner of the eye. */
 .card[data-tone=bad]{background:#2a0f10e6}
 
-/* In the upper middle, well above the crosshair. */
-#banner{
-  position:absolute;left:50%;top:var(--top);transform:translateX(-50%);display:grid;justify-items:center;gap:.14em;
-  max-width:min(46vw,44rem);padding:.5em 1.6em .62em;text-align:center;text-shadow:none;
-  background:linear-gradient(90deg,#07121d00,#07121de0 14% 86%,#07121d00);border:solid transparent;border-width:2px 0;
-  border-image:linear-gradient(90deg,transparent,var(--tone) 25% 75%,transparent) 1;animation:announce .28s ease-out;
+/* All that is told, in the upper middle: under the clock of a time attack and well above the
+   crosshair. It is not a part of the HUD, since it also answers without one. */
+#news{
+  position:absolute;left:50%;top:max(14.4vh,calc(env(safe-area-inset-top) + 6.4rem));transform:translateX(-50%);
+  width:max-content;max-width:46vw;padding:.55em 1.1em .6em;text-align:center;white-space:nowrap;pointer-events:none;
+  font-size:1.12em;font-weight:600;line-height:1.3;letter-spacing:.02em;color:#fff;background:#07131de6;border-left:3px solid var(--tone);
 }
-#banner strong{font-size:1.6em;font-weight:800;line-height:1.12;letter-spacing:.055em;font-variation-settings:"wdth" 87;color:var(--tone)}
-#banner span{font-size:.92em;font-weight:600;line-height:1.3;letter-spacing:.02em;text-transform:none;color:#fff}
-@keyframes announce{from{opacity:0;transform:translate(-50%,-.6em)}}
-/* The clock of a time attack is there as well, and the news stands where the note was. */
-#hud.rush #banner{top:calc(var(--top) + 3.4rem)}
-#hud.rush #banner:not([hidden])~#collapse-note{visibility:hidden}
-
-/* Above the radar, where the player looks to see where he is. */
-#place{
-  position:absolute;left:var(--left);bottom:calc(var(--bottom) + 4.1em + clamp(115px,min(12.4vw,20.7vh),220px)/1.1 + .55em);
-  display:flex;align-items:center;gap:.5em;font-size:1.12em;font-weight:800;letter-spacing:.08em;white-space:nowrap;
-  padding:.24em .75em .28em .5em;background:#07121dc7;border-left:3px solid var(--amber);animation:arrive .3s ease-out;
-}
-#place .icon{width:1.1em;height:1.1em;color:var(--amber)}
-@keyframes arrive{from{opacity:0;transform:translateX(-.8em)}}
-#hud:has(#tally-btn[aria-pressed=true]) #place{display:none}
+#news kbd{margin-right:.35em;color:var(--amber)}
+#news strong{font-weight:600}
+#news:is([data-kind=danger],[data-kind=news],[data-kind=chain]) strong{font-weight:800;letter-spacing:.03em;color:var(--tone)}
+#news span::before{content:'·';margin:0 .4em 0 .15em;color:var(--tone)}
+/* What does not fit on one line stands below it. */
+#news.two{white-space:normal;text-wrap:balance}
+#news.two span{display:block}
+#news.two span::before{content:none}
+.mapping #news{display:none}
+/* On a page it stays clear of the title and of the buttons. */
+body:not([data-screen=playing]) #news{top:max(.4rem,env(safe-area-inset-top))}
 
 #mode{display:grid;justify-items:end;gap:.2em;text-align:right}
 #rules{
@@ -99,13 +94,10 @@
   #haul b{font-size:1em}
   /* Little room: two lines a card, and only the two most urgent. */
   #cards{width:clamp(150px,23vw,210px);gap:.3rem}
-  #toast{max-width:46vw}
   .card{padding:.36em .6em .42em}
   .card p{-webkit-line-clamp:2}
   .card:nth-child(3){display:none}
-  #banner{max-width:42vw;padding:.3em 1.1em .4em}
-  #banner strong{font-size:1.2em}
-  #banner span{font-size:.84em}
+  #news{padding:.36em .9em .42em;font-size:1em}
   #rules{max-width:13em}
   /* The panel of an aircraft is tall. What to do next is on the page Missions as well. */
   #hud.airborne :is(.card p,.card:nth-child(n+2)){display:none}
@@ -118,27 +110,18 @@
   #haul{margin:0}
   #cards{margin-top:.1rem}
   .card{padding:.18em .6em .24em}
-  #hints{font-size:.92em}
 }
 @media (max-width:1000px) and (orientation:portrait){
   /* Nothing is free between the two upper corners. Whatever is told stands below them. */
-  :is(#hud,#hud.rush) #banner{top:max(24%,calc(var(--top) + 12rem));width:max-content;max-width:92vw}
-  #hints,#toast{top:max(34.5%,17.5rem);max-width:88vw}
-}
-@media (max-width:720px) and (orientation:portrait){
-  #hints,#toast{top:max(34.5%,16.4rem);font-size:.92em}
-}
-@media (max-height:620px) and (orientation:landscape){
-  #place{bottom:calc(var(--bottom) + 4.1em + clamp(63px,13vw,105px)/1.1 + .5em);font-size:.95em}
+  #news{top:max(34.5%,17rem);max-width:88vw}
+  body:not([data-screen=playing]) #news{top:5.4rem}
 }
 @media (pointer:coarse){
-  #place{display:none}
   #cards{font-size:.88em}
   /* The thumbs are right below, so there is room for the title and the clock only. */
   .card:nth-child(n+2),.card p,.card-bar,#hud.airborne #craft-weapons{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  #banner,#place{animation:none}
   .card-bar i{transition:none}
   #haul.raised b{transform:skew(-9deg)}
 }

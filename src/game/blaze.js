@@ -4,7 +4,6 @@ import {burnBay,burnTime,rekindle} from './blaze-spread.js'
 import {inspect} from './blaze-steel.js'
 import {drown,hose,report,withdraw,windowOf} from './blaze-crews.js'
 import {blameless,blasted,firstBay,hear,nextBay} from './blaze-causes.js'
-import {tell} from './blaze-news.js'
 import {Soot} from './blaze-soot.js'
 import {above} from './terrain-contact.js'
 
@@ -20,6 +19,8 @@ const SOUND=.55           // seconds between two windows that burst, for ears an
 const JUMP=12             // metres of street that a fire can cross
 const MANY=6              // bays that one cause can light
 const SPARKS=.034         // chance per second right next to it
+const TALL=9              // storeys that make a tower of a house
+const APART=9             // seconds between two warnings that one will fall
 const at=vec()
 
 export class Blaze{
@@ -36,7 +37,7 @@ export class Blaze{
     this.bolt=null
     this.outside=this.inside=this.damp=1
     this.quiet=0
-    this.newsAt=0         // when the player may hear of a fire again
+    this.warnAt=0         // when the player may be warned again
   }
   full(){return this.alight>=MOST}
   of(b){return this.fires.find(fire=>fire.b===b)??null}
@@ -134,7 +135,16 @@ export class Blaze{
     report(this,fire,seconds)
     this.jump(fire)
     inspect(this,fire,seconds)
-    tell(this,fire)
+    this.warn(fire)
+  }
+  // Everybody sees that it burns. That its frame gives way in a moment nobody sees.
+  warn(fire){
+    const {arena}=this
+    if(!fire.doomed||fire.warned||arena.time<this.warnAt)return
+    fire.warned=true
+    this.warnAt=arena.time+APART
+    arena.emit('notice',fire.eye.clone(),1,null,
+      {text:(fire.b.levels>=TALL?'Tower':'House')+' about to fall',sub:'Its frame is burnt out. Keep your distance',tone:'bad'})
   }
   // The highest window that burns, where everybody looks.
   watch(fire){

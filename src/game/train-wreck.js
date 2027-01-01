@@ -54,10 +54,7 @@ export function derail(line,car,push,point=null){
   car.unpaid=!!arena.unpaid
   line.wrecks.push(car)
   line.derailed++
-  if(!train.derailed){
-    train.derailed=true
-    arena.emit('notice',car.p.clone(),1,null,{text:'Train derailed',sub:train.name+' has left the track',tone:'warn'})
-  }
+  train.derailed=true
   arena.emit('trainDerail',car.p.clone(),3+Math.min(5,rake.v*.4),v.clone(),car)
   if(!arena.unpaid)arena.score.destroy(car)
   arena.award(car.p,650,'train')

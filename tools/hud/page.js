@@ -3,6 +3,7 @@
 import {createUI} from '../../src/ui.js'
 import {texts} from '../../src/hud-room.js'
 import {CityMap} from '../../src/map.js'
+import {views} from '../../src/map-view.js'
 import {Scoreboard} from '../../src/stats.js'
 import {Targets} from '../../src/game/targets.js'
 import {TOOLS,vec,rot} from '../../src/game/common.js'
@@ -10,6 +11,7 @@ import {Score} from '../../src/game/score.js'
 import {Physics} from '../../src/game/physics.js'
 import {Arena} from '../../src/game/arena.js'
 import {createSystems} from '../../src/game/systems.js'
+import {Lifelines} from '../../src/game/lifelines.js'
 import {Player} from '../../src/game/player.js'
 import {Career} from '../../src/game/career.js'
 import {sampleTab} from '../../src/console.js'
@@ -65,10 +67,9 @@ const states={
     banner:{text:'You were stopped',sub:'Half the haul is lost: 2,105 points',tone:'bad'}}],
   raised:[{level:3,haul:{hunted:true,worth:4210,factor:1.5}},{level:4,label:'Tank division',reason:'Bridge lost',haul:{hunted:true,worth:4210,factor:1.75},hold:true}],
   chain:[{level:2,label:'Police backup',haul:{hunted:true,worth:3984,factor:1.25},note:true,series:4}],
-  'chain-target':[{level:1,label:'Patrol dispatched',haul:{hunted:true,worth:384,factor:1},target1:SENTENCE,banner:{text:'Haul safe',sub:'4,210 points at ×1.75',tone:'good'}}],
   'tank-half':[{craft:tank(),flying:false,level:6,haul:{hunted:true,worth:4210,factor:1.75}},{time:60,level:0,label:'',haul:{hunted:false,worth:0,factor:1,last:{kind:'half',points:2105,at:10}},
     banner:{text:'You were stopped',sub:'Half the haul is lost: 2,105 points',tone:'bad'}}],
-  learn:[{level:1,label:'Patrol dispatched',haul:{hunted:true,worth:328,factor:1},toast:'Get out of sight until the stars are gone, and the haul is yours'}],
+  learn:[{level:1,label:'Patrol dispatched',haul:{hunted:true,worth:328,factor:1},toast:{kind:'hint',text:'Get out of sight until the stars are gone',sub:'Then the haul is yours'}}],
   plain:[{}],
   near:[{near:tank(),target:'vehicle',flying:false,height:2}],
   board:[{near:tank(),flying:false},{craft:tank({reload:1}),near:null}],
@@ -79,7 +80,7 @@ const states={
   mask:[{mask:true,flying:false,height:2}],
   helm:[{craft:boat({name:'Landing craft',reload:1}),mask:true,flying:false},{time:60}],
   busy:[{craft:tank({hp:40}),mask:true,flying:false},{time:60,...wanted,...unit('truck'),slow:true,note:true,
-    toast:'All bridges down: the army lands by boat'}],
+    toast:'They saw you vanish: R is ready in 38 s'}],
   hit:[{...wanted,...unit('ambulance'),near:boat(),tip:true,edgeAim:true,locked:false,slow:true,tether:true}],
   blade:[{weapon:6,targetDistance:1,near:car()}],
   // The worst places for texts that move: right on the lines below the crosshair.
@@ -87,11 +88,18 @@ const states={
   enemies:[{...wanted,near:tank(),target:'vehicle',tip:true,locked:false,flying:false}],
   // New in 0.11: cards, news, marks on places, the name of a district, aircraft.
   card:[{systems:says(mission)}],
-  cards:[{...wanted,level:7,systems:says(set,fire,boss,mission,flood),rules:'No police · Moon gravity',place:'Lantern Quarter',
-    banner:{text:'Mission complete',sub:'Good neighbor  ·  Gold medal  ·  +12,000 points',tone:'good'},note:true,toast:'Petrol station destroyed'}],
-  // The longest words of the search and of the news about what the army lacks.
-  lost:[{...wanted,label:'Lost among the trees',pending:0,banner:{text:'Fort Calder weakened',sub:'Fewer trucks, helicopters and jets for 5 minutes',tone:'good'}}],
-  rush:[{...wanted,haul:null,rush:true,systems:says(boss),banner:{text:'The seventh star',sub:'They have built something for people like you',tone:'bad'}}],
+  cards:[{...wanted,level:7,systems:says(set,fire,boss,mission,flood),rules:'No police · Moon gravity',
+    banner:{text:'Mission complete',sub:'Gold medal and 12,000 points',tone:'good'}}],
+  district:[{...wanted,place:'oldtown'}],
+  answer:[{...wanted,systems:says(mission),toast:'Aim at a vehicle, object or building'}],
+  // The longest words of all news, of the search, and of what the army lacks.
+  news:[{...wanted,systems:says(mission),banner:{text:'Fire heads for Goldfield and the quarry',sub:'Houses burn next if nobody puts it out',tone:'warn'}}],
+  lost:[{...wanted,label:'Lost among the trees',pending:0,banner:{text:'Dynamo Flats is dead',sub:'In dark streets they lose you sooner',tone:'good'}}],
+  cause:[{...wanted,level:4,label:'Few tanks: the refinery burns',banner:{text:'Cinder Point burns',sub:'Half as many tanks come, and late',tone:'good'}}],
+  // The charge for vanishing: the last seconds of it, and on its way back.
+  hidden:[{...wanted,hidden:true,systems:says(mission,flood),cloak:{hunted:true,counting:true,left:1.3}}],
+  refill:[{...wanted,systems:says(mission,flood,boss),cloak:{hunted:true,counting:false,left:3.1}}],
+  rush:[{...wanted,haul:null,rush:true,systems:says(boss),banner:{text:'The seventh star',sub:'Goliath is coming: bring it down',tone:'bad'}}],
   marks:[{...wanted,near:tank(),flying:false,systems:says(mission,set)}],
   heli:[{craft:heli(),flying:false},{time:60,...wanted,systems:says(mission)}],
   'heli-in':[{craft:heli({speed:0,height:0}),flying:false}],
@@ -130,34 +138,34 @@ function hud(name){
   board.bind(score)
   ui.show('playing',score)
   board.show('playing')
-  const state=fresh(),response={level:0,label:'',hp:100,lastHurt:-99,hit:0,contact:null,incoming:Infinity,unseen:Infinity,reason:'',reasonAt:9,arena:{time:10,systems:null,haul:{hunted:false,worth:0,factor:1,last:null},firstTarget:{active:false,line:''}}}
+  const state=fresh(),response={level:0,label:'',hp:100,lastHurt:-99,hit:0,contact:null,incoming:Infinity,unseen:Infinity,reason:'',reasonAt:9,arena:{time:10,systems:null,cloak:null,haul:{hunted:false,worth:0,factor:1,last:null},firstTarget:{active:false,line:''}}}
   if(board.expanded)board.toggle()
   // A clean picture takes the news of the state before away.
   ui.update({...state,response,cleanView:true})
-  document.getElementById('place').hidden=true
   if(name==='stats'){
     Object.assign(score.counts,{tower:14,floors:213,bridge:3,tank:4,truck:6,petrol:2,traffic:87})
     Object.assign(score.fatalities,{civilian:31,trooper:12})
     board.toggle()
   }
-  for(const {note,toast,banner,place,systems,haul,target1,hold,series,...change} of states[name]??[{}]){
+  for(const {note,toast,banner,place,systems,cloak,haul,target1,hold,series,...change} of states[name]??[{}]){
     for(const key of Object.keys(response))if(key in change)response[key]=change[key]
-    response.arena.systems=systems??null
+    Object.assign(response.arena,{systems:systems??null,cloak:cloak??null})
     if(haul)Object.assign(response.arena.haul,haul)
     Object.assign(response.arena.firstTarget,{active:!!target1,line:target1??''})
-    if(banner)ui.banner(banner)
     Object.assign(state,change,{response})
     delete state.label
     if(note){score.chain={buildings:3,floors:41};score.chainTime=4}
     ui.update(state)
     // Long enough for the number to arrive, unless the moment itself is the picture.
     for(let i=0;i<(hold?0:40);i++){state.time+=.05;ui.update(state)}
-    if(banner&&!hold)state.time-=2
-    if(toast){ui.notify(toast,Infinity);ui.update(state)}
+    // Whoever comes to another district reads its name after the second look.
     if(place){
-      document.getElementById('place').hidden=false
-      document.getElementById('place').lastElementChild.textContent=place
+      const {x,z}=views[place]
+      state.view.eye.set(x,60,z)
+      for(let i=0;i<2;i++){state.time+=.6;ui.update(state)}
     }
+    if(banner){ui.banner(banner);ui.update(state)}
+    if(toast){ui.notify(toast,Infinity);ui.update(state)}
   }
   // Several times, since only four lines of sight are tested in one picture.
   for(let i=0;i<3;i++)hunt(state,name==='enemies'||name==='marks',name==='marks'?places:[])
@@ -183,6 +191,8 @@ async function city(){
   chart=new CityMap({close:nothing,jump:nothing})
   chart.player=Object.assign(new Player(),{eye})
   if(!arena.systems)createSystems(arena,chart.player)
+  arena.response.lines=new Lifelines(arena)
+  arena.response.lines.step()
   quiet=Object.fromEntries(['power','flood','boss','disasters','train','systems'].map(k=>[k,arena[k]]))
 }
 function breakBridge(b,from,to){
@@ -200,6 +210,14 @@ async function map(name){
   }
   if(name==='map-down')for(const b of bridges)breakBridge(b,6,9)
   trouble(name==='map-trouble')
+  // Seen, and with hardly anything left for a jump.
+  const seen=name==='map-seen'
+  arena.response.watched=seen
+  Object.assign(arena.cloak,{left:seen?.6:8})
+  // One heart of the hunt is dead, and the next one on its way.
+  const [fort,works]=arena.response.lines.hearts,hurt=name==='map-hearts'
+  Object.assign(fort,{dead:hurt,share:hurt?1:0})
+  works.share=hurt?.45:0
   const from=performance.now()
   chart.show(arena,chart.player)
   opened.push(Math.round((performance.now()-from)*10)/10)
@@ -300,7 +318,7 @@ const panels={
   menu:['menu','footer','utilities','news']
 }
 // Panels whose words have to stay on their plate.
-const plates=new Set(['craft','banner','place','response'])
+const plates=new Set(['craft','news','response'])
 // Pairs of panels that cover each other, and what reaches over the edge.
 function problems(kind){
   const found=[],list=[]
@@ -370,7 +388,7 @@ window.lab={
   cost,
   mapCost,
   opened,
-  names:[...Object.keys(states),'stats','radar','radar-far','map','map-broken','map-down','map-trouble','map-central','map-north','map-bridge','menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-rush','end',
+  names:[...Object.keys(states),'stats','radar','radar-far','map','map-broken','map-down','map-trouble','map-seen','map-hearts','map-central','map-north','map-bridge','menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-rush','end',
     'console','console-missions','console-upgrades','console-sandbox','console-missions-title'],
   async show(name){
     const kind=name.startsWith('map')?'map':['menu','menu-last','controls','settings','pause','pause-hunted','pause-new','pause-rush','end'].includes(name)?'menu':'hud'

@@ -16,7 +16,7 @@ const spot=vec()
 
 export class Harm{
   constructor(wild){
-    Object.assign(this,{wild,turn:0,noted:-60})
+    Object.assign(this,{wild,turn:0})
   }
   event(kind,p,size,dir,obj){
     if(!p)return
@@ -51,13 +51,9 @@ export class Harm{
       this.fell(a)
     }
   }
-  // Quietly noted, and never more than once in a while.
   fell(a){
     const {wild}=this
     wild.cry('animalFall',a.x,a.y,a.z,MEASURES[a.kind].tall,{species:a.species})
-    if(wild.time-this.noted<60)return
-    this.noted=wild.time
-    wild.arena.emit('notice',vec(a.x,a.y,a.z),1,null,{text:'Wildlife hurt',sub:'No points for that.',tone:'info'})
   }
   step(dt){
     const {wild}=this,{arena,player}=wild,{craft}=player

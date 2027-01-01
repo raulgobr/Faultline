@@ -1,0 +1,4011 @@
+{
+ "version": "0.16.0",
+ "sha256": "b39397e8a5779a7bd8620dbe0398e85cf03b85a7895a14b7e3dca2bb05428793",
+ "bytes": 83985136,
+ "date": "1 January 2027",
+ "players": {
+  "method": "Simulated players in the real city without the outer districts, easy. 0.16.0 at commit c89dedf0",
+  "0.15.0": [
+   {
+    "who": "bolts",
+    "seed": 1,
+    "seconds": 180,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      86.6,
+      4
+     ],
+     [
+      121.6,
+      5
+     ],
+     [
+      161.6,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 180.8,
+      "seconds": 169.3,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       11.6,
+       31.6,
+       56.6,
+       86.6,
+       121.6,
+       161.6
+      ],
+      "hp": 68,
+      "points": 53529,
+      "factor": 2.25
+     }
+    ],
+    "earned": 55793,
+    "perMinute": 18598
+   },
+   {
+    "who": "bolts",
+    "seed": 2,
+    "seconds": 180,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      32.9,
+      2
+     ],
+     [
+      57.9,
+      3
+     ],
+     [
+      91.3,
+      4
+     ],
+     [
+      126.3,
+      5
+     ],
+     [
+      166.4,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 180.8,
+      "seconds": 167.9,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       12.9,
+       32.9,
+       57.9,
+       91.3,
+       126.3,
+       166.4
+      ],
+      "hp": 94,
+      "points": 46744,
+      "factor": 2.25
+     }
+    ],
+    "earned": 48054,
+    "perMinute": 16018
+   },
+   {
+    "who": "bolts",
+    "seed": 3,
+    "seconds": 180,
+    "stars": [
+     [
+      11.1,
+      1
+     ],
+     [
+      31.1,
+      2
+     ],
+     [
+      56.1,
+      3
+     ],
+     [
+      86.2,
+      4
+     ],
+     [
+      121.2,
+      5
+     ],
+     [
+      161.2,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.1,
+      "to": 180.8,
+      "seconds": 169.7,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       11.1,
+       31.1,
+       56.1,
+       86.2,
+       121.2,
+       161.2
+      ],
+      "hp": 74,
+      "points": 47409,
+      "factor": 2.25
+     }
+    ],
+    "earned": 49960,
+    "perMinute": 16653
+   },
+   {
+    "who": "fighter",
+    "seed": 1,
+    "seconds": 180,
+    "stars": [
+     [
+      8.9,
+      1
+     ],
+     [
+      28.9,
+      2
+     ],
+     [
+      53.9,
+      3
+     ],
+     [
+      84,
+      4
+     ],
+     [
+      119,
+      5
+     ],
+     [
+      160.5,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 8.9,
+      "to": 180.8,
+      "seconds": 171.9,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       8.9,
+       28.9,
+       53.9,
+       84,
+       119,
+       160.5
+      ],
+      "hp": 92,
+      "points": 48461,
+      "factor": 2.25
+     }
+    ],
+    "earned": 51028,
+    "perMinute": 17009
+   },
+   {
+    "who": "novice",
+    "seed": 1,
+    "seconds": 180,
+    "stars": [
+     [
+      25.8,
+      1
+     ],
+     [
+      65.6,
+      2
+     ],
+     [
+      112.2,
+      3
+     ],
+     [
+      142.2,
+      4
+     ],
+     [
+      177.2,
+      5
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.8,
+      "to": 180.8,
+      "seconds": 155,
+      "end": "open",
+      "top": 5,
+      "stars": [
+       25.8,
+       65.6,
+       112.2,
+       142.2,
+       177.2
+      ],
+      "hp": 96,
+      "points": 4327,
+      "factor": 2
+     }
+    ],
+    "earned": 4493,
+    "perMinute": 1498
+   },
+   {
+    "who": "novice",
+    "seed": 2,
+    "seconds": 180,
+    "stars": [
+     [
+      25.5,
+      1
+     ],
+     [
+      45.5,
+      2
+     ],
+     [
+      71.6,
+      3
+     ],
+     [
+      101.6,
+      4
+     ],
+     [
+      136.6,
+      5
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.5,
+      "to": 180.8,
+      "seconds": 155.3,
+      "end": "open",
+      "top": 5,
+      "stars": [
+       25.5,
+       45.5,
+       71.6,
+       101.6,
+       136.6
+      ],
+      "hp": 86,
+      "points": 9549,
+      "factor": 2
+     }
+    ],
+    "earned": 10320,
+    "perMinute": 3440
+   },
+   {
+    "who": "novice",
+    "seed": 3,
+    "seconds": 180,
+    "stars": [
+     [
+      25.2,
+      1
+     ],
+     [
+      45.2,
+      2
+     ],
+     [
+      70.2,
+      3
+     ],
+     [
+      100.3,
+      4
+     ],
+     [
+      135.3,
+      5
+     ],
+     [
+      175.3,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.2,
+      "to": 180.8,
+      "seconds": 155.6,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       25.2,
+       45.2,
+       70.2,
+       100.3,
+       135.3,
+       175.3
+      ],
+      "hp": 79,
+      "points": 15261,
+      "factor": 2.25
+     }
+    ],
+    "earned": 15749,
+    "perMinute": 5250
+   },
+   {
+    "who": "runner",
+    "seed": 1,
+    "seconds": 300,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      91.9,
+      2
+     ],
+     [
+      100.9,
+      1
+     ],
+     [
+      110,
+      0
+     ],
+     [
+      122.1,
+      1
+     ],
+     [
+      142.1,
+      2
+     ],
+     [
+      167.1,
+      3
+     ],
+     [
+      204,
+      4
+     ],
+     [
+      239,
+      5
+     ],
+     [
+      279.1,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 110,
+      "seconds": 98.4,
+      "end": "gone",
+      "top": 3,
+      "stars": [
+       11.6,
+       31.6,
+       56.6
+      ],
+      "hp": 100,
+      "points": 21445,
+      "factor": 1.5,
+      "fled": 56.6,
+      "hidden": 53.4,
+      "haul": {
+       "kind": "safe",
+       "worth": 32167,
+       "raw": 21445,
+       "factor": 1.5,
+       "saved": 32167,
+       "lost": 0
+      }
+     },
+     {
+      "from": 122.1,
+      "to": 300.8,
+      "seconds": 178.7,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       122.1,
+       142.1,
+       167.1,
+       204,
+       239,
+       279.1
+      ],
+      "hp": 68,
+      "points": 10615,
+      "factor": 2.25,
+      "fled": 167.1,
+      "hidden": 133.7
+     }
+    ],
+    "earned": 36005,
+    "perMinute": 7201
+   },
+   {
+    "who": "runner",
+    "seed": 2,
+    "seconds": 300,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      33.9,
+      2
+     ],
+     [
+      59,
+      3
+     ],
+     [
+      90.2,
+      4
+     ],
+     [
+      139.7,
+      3
+     ],
+     [
+      148.7,
+      2
+     ],
+     [
+      157.7,
+      1
+     ],
+     [
+      166.7,
+      0
+     ],
+     [
+      180.2,
+      1
+     ],
+     [
+      200.2,
+      2
+     ],
+     [
+      225.2,
+      3
+     ],
+     [
+      255.9,
+      2
+     ],
+     [
+      264.9,
+      1
+     ],
+     [
+      274,
+      0
+     ],
+     [
+      285.1,
+      1
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 166.7,
+      "seconds": 153.8,
+      "end": "gone",
+      "top": 4,
+      "stars": [
+       12.9,
+       33.9,
+       59,
+       90.2
+      ],
+      "hp": 100,
+      "points": 17323,
+      "factor": 1.75,
+      "fled": 59,
+      "hidden": 107.7,
+      "haul": {
+       "kind": "safe",
+       "worth": 30315,
+       "raw": 17323,
+       "factor": 1.75,
+       "saved": 30315,
+       "lost": 0
+      }
+     },
+     {
+      "from": 180.2,
+      "to": 274,
+      "seconds": 93.7,
+      "end": "gone",
+      "top": 3,
+      "stars": [
+       180.2,
+       200.2,
+       225.2
+      ],
+      "hp": 100,
+      "points": 13770,
+      "factor": 1.5,
+      "fled": 225.2,
+      "hidden": 48.8,
+      "haul": {
+       "kind": "safe",
+       "worth": 20655,
+       "raw": 13770,
+       "factor": 1.5,
+       "saved": 20655,
+       "lost": 0
+      }
+     },
+     {
+      "from": 285.1,
+      "to": 300.8,
+      "seconds": 15.7,
+      "end": "open",
+      "top": 1,
+      "stars": [
+       285.1
+      ],
+      "hp": 100,
+      "points": 2609,
+      "factor": 1
+     }
+    ],
+    "earned": 39638,
+    "perMinute": 7928
+   },
+   {
+    "who": "stayer",
+    "seed": 1,
+    "seconds": 300,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      86.6,
+      4
+     ],
+     [
+      121.6,
+      5
+     ],
+     [
+      161.6,
+      6
+     ],
+     [
+      226.8,
+      7
+     ],
+     [
+      238.9,
+      0
+     ],
+     [
+      257.1,
+      1
+     ],
+     [
+      277.1,
+      2
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 238.9,
+      "seconds": 227.4,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       11.6,
+       31.6,
+       56.6,
+       86.6,
+       121.6,
+       161.6,
+       226.8
+      ],
+      "hp": 0,
+      "points": 77272,
+      "factor": 2.5,
+      "haul": {
+       "kind": "half",
+       "worth": 193179,
+       "raw": 77271,
+       "factor": 2.5,
+       "saved": 96589,
+       "lost": 96590
+      }
+     },
+     {
+      "from": 257.1,
+      "to": 300.8,
+      "seconds": 43.8,
+      "end": "open",
+      "top": 2,
+      "stars": [
+       257.1,
+       277.1
+      ],
+      "hp": 84,
+      "points": 8903,
+      "factor": 1.25
+     }
+    ],
+    "earned": 90965,
+    "perMinute": 18193
+   },
+   {
+    "who": "stayer",
+    "seed": 2,
+    "seconds": 300,
+    "stars": [
+     [
+      12.9,
+      1
+     ],
+     [
+      33.9,
+      2
+     ],
+     [
+      59,
+      3
+     ],
+     [
+      89,
+      4
+     ],
+     [
+      124,
+      5
+     ],
+     [
+      164,
+      6
+     ],
+     [
+      221.3,
+      7
+     ],
+     [
+      248.6,
+      0
+     ],
+     [
+      268,
+      1
+     ],
+     [
+      288,
+      2
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 12.9,
+      "to": 248.6,
+      "seconds": 235.7,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       12.9,
+       33.9,
+       59,
+       89,
+       124,
+       164,
+       221.3
+      ],
+      "hp": 0,
+      "points": 68278,
+      "factor": 2.5,
+      "haul": {
+       "kind": "half",
+       "worth": 170693,
+       "raw": 68277,
+       "factor": 2.5,
+       "saved": 85346,
+       "lost": 85347
+      }
+     },
+     {
+      "from": 268,
+      "to": 300.8,
+      "seconds": 32.8,
+      "end": "open",
+      "top": 2,
+      "stars": [
+       268,
+       288
+      ],
+      "hp": 85,
+      "points": 8385,
+      "factor": 1.25
+     }
+    ],
+    "earned": 79786,
+    "perMinute": 15957
+   },
+   {
+    "who": "jumper",
+    "seed": 1,
+    "seconds": 300,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      196,
+      2
+     ],
+     [
+      205,
+      1
+     ],
+     [
+      214,
+      0
+     ],
+     [
+      226.1,
+      1
+     ],
+     [
+      246.1,
+      2
+     ],
+     [
+      271.8,
+      3
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 214,
+      "seconds": 202.4,
+      "end": "gone",
+      "top": 3,
+      "stars": [
+       11.6,
+       31.6,
+       56.6
+      ],
+      "hp": 100,
+      "points": 21607,
+      "factor": 1.5,
+      "fled": 56.6,
+      "hidden": 157.4,
+      "haul": {
+       "kind": "safe",
+       "worth": 32410,
+       "raw": 21607,
+       "factor": 1.5,
+       "saved": 32410,
+       "lost": 0
+      }
+     },
+     {
+      "from": 226.1,
+      "to": 300.8,
+      "seconds": 74.7,
+      "end": "open",
+      "top": 3,
+      "stars": [
+       226.1,
+       246.1,
+       271.8
+      ],
+      "hp": 100,
+      "points": 8845,
+      "factor": 1.5,
+      "fled": 271.8,
+      "hidden": 29
+     }
+    ],
+    "earned": 43995,
+    "deaths": 0,
+    "moves": 10,
+    "perMinute": 8799
+   },
+   {
+    "who": "vanisher",
+    "seed": 1,
+    "seconds": 300,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 300.8,
+      "seconds": 289.2,
+      "end": "open",
+      "top": 3,
+      "stars": [
+       11.6,
+       31.6,
+       56.6
+      ],
+      "hp": 100,
+      "points": 21591,
+      "factor": 1.5,
+      "fled": 252.4,
+      "hidden": 48.4
+     }
+    ],
+    "earned": 18444,
+    "deaths": 0,
+    "moves": 9,
+    "perMinute": 3689
+   }
+  ],
+  "0.16.0": [
+   {
+    "who": "bolts",
+    "seed": 1,
+    "seconds": 180,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      86.6,
+      4
+     ],
+     [
+      121.6,
+      5
+     ],
+     [
+      161.7,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 180.8,
+      "seconds": 169.2,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       11.6,
+       31.6,
+       56.6,
+       86.6,
+       121.6,
+       161.7
+      ],
+      "hp": 65,
+      "points": 52529,
+      "factor": 2.25
+     }
+    ],
+    "earned": 61346,
+    "deaths": 0,
+    "moves": 0,
+    "perMinute": 20449
+   },
+   {
+    "who": "jumper",
+    "seed": 1,
+    "seconds": 300,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      102.2,
+      2
+     ],
+     [
+      111.3,
+      1
+     ],
+     [
+      165.8,
+      0
+     ],
+     [
+      177.7,
+      1
+     ],
+     [
+      200.9,
+      2
+     ],
+     [
+      226.9,
+      3
+     ],
+     [
+      266.3,
+      4
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 165.8,
+      "seconds": 154.3,
+      "end": "gone",
+      "top": 3,
+      "stars": [
+       11.6,
+       31.6,
+       56.6
+      ],
+      "hp": 100,
+      "points": 21133,
+      "factor": 1.5,
+      "fled": 56.6,
+      "hidden": 109.2,
+      "haul": {
+       "kind": "safe",
+       "worth": 31700,
+       "raw": 21133,
+       "factor": 1.5,
+       "saved": 31700,
+       "lost": 0
+      }
+     },
+     {
+      "from": 177.7,
+      "to": 300.8,
+      "seconds": 123.1,
+      "end": "open",
+      "top": 4,
+      "stars": [
+       177.7,
+       200.9,
+       226.9,
+       266.3
+      ],
+      "hp": 100,
+      "points": 19672,
+      "factor": 1.75,
+      "fled": 226.9,
+      "hidden": 73.9
+     }
+    ],
+    "earned": 53386,
+    "deaths": 0,
+    "moves": 9,
+    "perMinute": 10677
+   },
+   {
+    "who": "novice",
+    "seed": 1,
+    "seconds": 180,
+    "stars": [
+     [
+      25.8,
+      1
+     ],
+     [
+      65.6,
+      2
+     ],
+     [
+      112.2,
+      3
+     ],
+     [
+      142.2,
+      4
+     ],
+     [
+      177.2,
+      5
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 25.8,
+      "to": 180.8,
+      "seconds": 155,
+      "end": "open",
+      "top": 5,
+      "stars": [
+       25.8,
+       65.6,
+       112.2,
+       142.2,
+       177.2
+      ],
+      "hp": 96,
+      "points": 4327,
+      "factor": 2
+     }
+    ],
+    "earned": 4492,
+    "deaths": 0,
+    "moves": 0,
+    "perMinute": 1497
+   },
+   {
+    "who": "runner",
+    "seed": 1,
+    "seconds": 300,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      91.9,
+      2
+     ],
+     [
+      100.9,
+      1
+     ],
+     [
+      110,
+      0
+     ],
+     [
+      122.1,
+      1
+     ],
+     [
+      142.1,
+      2
+     ],
+     [
+      167.1,
+      3
+     ],
+     [
+      204,
+      4
+     ],
+     [
+      239,
+      5
+     ],
+     [
+      279.1,
+      6
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 110,
+      "seconds": 98.4,
+      "end": "gone",
+      "top": 3,
+      "stars": [
+       11.6,
+       31.6,
+       56.6
+      ],
+      "hp": 100,
+      "points": 21445,
+      "factor": 1.5,
+      "fled": 56.6,
+      "hidden": 53.4,
+      "haul": {
+       "kind": "safe",
+       "worth": 32167,
+       "raw": 21445,
+       "factor": 1.5,
+       "saved": 32167,
+       "lost": 0
+      }
+     },
+     {
+      "from": 122.1,
+      "to": 300.8,
+      "seconds": 178.7,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       122.1,
+       142.1,
+       167.1,
+       204,
+       239,
+       279.1
+      ],
+      "hp": 68,
+      "points": 10615,
+      "factor": 2.25,
+      "fled": 167.1,
+      "hidden": 133.7
+     }
+    ],
+    "earned": 48053,
+    "deaths": 0,
+    "moves": 19,
+    "perMinute": 9611
+   },
+   {
+    "who": "stayer",
+    "seed": 1,
+    "seconds": 300,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      86.6,
+      4
+     ],
+     [
+      121.6,
+      5
+     ],
+     [
+      161.6,
+      6
+     ],
+     [
+      224,
+      7
+     ],
+     [
+      236.7,
+      0
+     ],
+     [
+      253.8,
+      1
+     ],
+     [
+      276.8,
+      2
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 236.7,
+      "seconds": 225.1,
+      "end": "broke",
+      "top": 7,
+      "stars": [
+       11.6,
+       31.6,
+       56.6,
+       86.6,
+       121.6,
+       161.6,
+       224
+      ],
+      "hp": 0,
+      "points": 75556,
+      "factor": 2.5,
+      "haul": {
+       "kind": "half",
+       "worth": 188890,
+       "raw": 75556,
+       "factor": 2.5,
+       "saved": 94445,
+       "lost": 94445
+      }
+     },
+     {
+      "from": 253.8,
+      "to": 300.8,
+      "seconds": 47,
+      "end": "open",
+      "top": 2,
+      "stars": [
+       253.8,
+       276.8
+      ],
+      "hp": 92,
+      "points": 11674,
+      "factor": 1.25
+     }
+    ],
+    "earned": 106764,
+    "deaths": 1,
+    "moves": 0,
+    "perMinute": 21353
+   },
+   {
+    "who": "vanisher",
+    "seed": 1,
+    "seconds": 300,
+    "stars": [
+     [
+      11.6,
+      1
+     ],
+     [
+      31.6,
+      2
+     ],
+     [
+      56.6,
+      3
+     ],
+     [
+      149.8,
+      4
+     ],
+     [
+      188.4,
+      5
+     ],
+     [
+      228.4,
+      6
+     ],
+     [
+      298,
+      5
+     ]
+    ],
+    "hunts": [
+     {
+      "from": 11.6,
+      "to": 300.8,
+      "seconds": 289.3,
+      "end": "open",
+      "top": 6,
+      "stars": [
+       11.6,
+       31.6,
+       56.6,
+       149.8,
+       188.4,
+       228.4
+      ],
+      "hp": 75,
+      "points": 21599,
+      "factor": 2.25,
+      "fled": 232.5,
+      "hidden": 68.3
+     }
+    ],
+    "earned": 26563,
+    "deaths": 0,
+    "moves": 7,
+    "perMinute": 5313
+   }
+  ]
+ },
+ "hunt": {
+  "method": "Units in action at held stars with one heart dead, three minutes each",
+  "0.15.0": [
+   {
+    "key": "hunt-5-all-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "all",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 56.8,
+    "killed": {
+     "command": {
+      "dead": true,
+      "own": true,
+      "told": null,
+      "seconds": 3.3,
+      "shots": 4
+     },
+     "fuel": {
+      "dead": true,
+      "own": true,
+      "told": null,
+      "seconds": 44.2,
+      "shots": 4
+     },
+     "power": {
+      "dead": true,
+      "own": true,
+      "told": null,
+      "seconds": 2.5,
+      "shots": 3
+     }
+    },
+    "alive": [],
+    "level": 5,
+    "action": {
+     "patrol": 0.78,
+     "helicopter": 1.74,
+     "apc": 1.43,
+     "tank": 0.55,
+     "truck": 1.37
+    },
+    "way": {
+     "patrol": 1.15,
+     "helicopter": 0.03,
+     "apc": 0.56,
+     "tank": 1.39,
+     "truck": 0.6
+    },
+    "soldiers": 9.57,
+    "called": {
+     "apc": 2,
+     "truck": 2,
+     "tank": 3,
+     "patrol": 2,
+     "helicopter": 2,
+     "engine": 2,
+     "ambulance": 2
+    },
+    "lost": {
+     "trooper": 1
+    },
+    "first": {
+     "helicopter": 23.5,
+     "apc": 48.5,
+     "truck": 55.5,
+     "tank": 80.5,
+     "patrol": 106.5
+    },
+    "total": 5.86,
+    "low": 0,
+    "high": 9,
+    "most": 9,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.87,
+    "minutes": [
+     1.6,
+     19.7,
+     25
+    ],
+    "fire": {
+     "enemyShot": 1312,
+     "cannon": 25,
+     "rifle": 2260,
+     "armor": 383
+    },
+    "armor": 53.4,
+    "broke": 1,
+    "thrown": 0,
+    "near": 5.86,
+    "news": [
+     [
+      2.1,
+      "Radar dome down / Aircraft arrive later and search half blind"
+     ],
+     [
+      4.4,
+      "FIRE AT CINDER POINT / It spreads from tank to tank"
+     ],
+     [
+      37.9,
+      "House on fire / It climbs from floor to floor"
+     ],
+     [
+      48.6,
+      "Fuel runs short / The army drives on rations now"
+     ],
+     [
+      50.4,
+      "City blackout / Dynamo Flats is off the grid"
+     ],
+     [
+      50.4,
+      "EMERGENCY GENERATOR / The tower gets its own power"
+     ],
+     [
+      57.3,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ],
+     [
+      87.9,
+      "House on fire / It climbs from floor to floor"
+     ],
+     [
+      138.2,
+      "House on fire / It climbs from floor to floor"
+     ],
+     [
+      169,
+      "Petrol stations are dry / They burn, but they do not blow up any more"
+     ],
+     [
+      188.2,
+      "House about to fall / Its frame is burnt out. Keep your distance"
+     ],
+     [
+      201,
+      "Track broken / The Loop Line has stopped"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-5-none-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "none",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 6.8,
+    "killed": {},
+    "alive": [
+     "command",
+     "fuel",
+     "power"
+    ],
+    "level": 5,
+    "action": {
+     "patrol": 0.7,
+     "helicopter": 1.9,
+     "apc": 1.05,
+     "tank": 0.89,
+     "truck": 0.71
+    },
+    "way": {
+     "patrol": 1.2,
+     "helicopter": 0.04,
+     "apc": 0.94,
+     "tank": 1.03,
+     "truck": 0.75
+    },
+    "soldiers": 10.86,
+    "called": {
+     "apc": 3,
+     "truck": 2,
+     "helicopter": 2,
+     "tank": 3,
+     "patrol": 4
+    },
+    "lost": {},
+    "first": {
+     "helicopter": 7.5,
+     "apc": 30.5,
+     "tank": 48,
+     "truck": 52,
+     "patrol": 115.5
+    },
+    "total": 5.26,
+    "low": 2,
+    "high": 9,
+    "most": 9,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.96,
+    "minutes": [
+     3.2,
+     21.1,
+     24.1
+    ],
+    "fire": {
+     "enemyShot": 1581,
+     "cannon": 2,
+     "rifle": 2261,
+     "armor": 436
+    },
+    "armor": 57.5,
+    "broke": 1,
+    "thrown": 0,
+    "near": 5.26,
+    "news": [
+     [
+      7.4,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-3-none-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 3,
+    "dead": "none",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 6.8,
+    "killed": {},
+    "alive": [
+     "command",
+     "fuel",
+     "power"
+    ],
+    "level": 3,
+    "action": {
+     "patrol": 1.58,
+     "helicopter": 0.97,
+     "apc": 0.82
+    },
+    "way": {
+     "patrol": 0.39,
+     "helicopter": 0.02,
+     "apc": 0.18
+    },
+    "soldiers": 0,
+    "called": {
+     "apc": 1,
+     "helicopter": 1,
+     "patrol": 2
+    },
+    "lost": {},
+    "first": {
+     "helicopter": 4.5,
+     "apc": 33,
+     "patrol": 34.5
+    },
+    "total": 3.37,
+    "low": 1,
+    "high": 4,
+    "most": 4,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.95,
+    "minutes": [
+     2.1,
+     4,
+     4
+    ],
+    "fire": {
+     "enemyShot": 1171,
+     "armor": 340
+    },
+    "armor": 37.4,
+    "broke": 1,
+    "thrown": 0,
+    "near": 3.37,
+    "news": []
+   },
+   {
+    "key": "hunt-5-none-street-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "none",
+    "how": "street",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 6.8,
+    "killed": {},
+    "alive": [
+     "command",
+     "fuel",
+     "power"
+    ],
+    "level": 5,
+    "action": {
+     "patrol": 1.52,
+     "helicopter": 1.84,
+     "apc": 1.54,
+     "tank": 0.74,
+     "truck": 1.51
+    },
+    "way": {
+     "patrol": 0.41,
+     "helicopter": 0.06,
+     "apc": 0.42,
+     "tank": 0.68,
+     "truck": 0.46
+    },
+    "soldiers": 10.68,
+    "called": {
+     "apc": 2,
+     "truck": 2,
+     "tank": 2,
+     "patrol": 2,
+     "helicopter": 2
+    },
+    "lost": {},
+    "first": {
+     "helicopter": 12,
+     "patrol": 37,
+     "apc": 37.5,
+     "truck": 40,
+     "tank": 47
+    },
+    "total": 7.16,
+    "low": 2,
+    "high": 9,
+    "most": 9,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.91,
+    "minutes": [
+     3.6,
+     24.9,
+     25
+    ],
+    "fire": {
+     "enemyShot": 1882,
+     "cannon": 34,
+     "rifle": 1856,
+     "armor": 511
+    },
+    "armor": 66.4,
+    "broke": 2,
+    "thrown": 0,
+    "near": 7.16,
+    "news": [
+     [
+      7.4,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-5-none-high-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "none",
+    "how": "high",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 6.8,
+    "killed": {},
+    "alive": [
+     "command",
+     "fuel",
+     "power"
+    ],
+    "level": 5,
+    "action": {
+     "patrol": 1.47,
+     "helicopter": 1.96,
+     "apc": 1.59,
+     "tank": 1.41,
+     "truck": 1.36
+    },
+    "way": {
+     "patrol": 0.44,
+     "helicopter": 0.03,
+     "apc": 0.38,
+     "tank": 0.5,
+     "truck": 0.59
+    },
+    "soldiers": 11.36,
+    "called": {
+     "helicopter": 2,
+     "apc": 2,
+     "truck": 2,
+     "patrol": 2,
+     "tank": 2
+    },
+    "lost": {},
+    "first": {
+     "helicopter": 3,
+     "apc": 29.5,
+     "truck": 41,
+     "tank": 44,
+     "patrol": 45.5
+    },
+    "total": 7.79,
+    "low": 2,
+    "high": 10,
+    "most": 10,
+    "alone": 0,
+    "longest": 0,
+    "seen": 1,
+    "minutes": [
+     5.9,
+     25.5,
+     26
+    ],
+    "fire": {
+     "enemyShot": 1616,
+     "rifle": 1988,
+     "armor": 242
+    },
+    "armor": 31.1,
+    "broke": 1,
+    "thrown": 0,
+    "near": 7.79,
+    "news": [
+     [
+      7.4,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-4-none-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 4,
+    "dead": "none",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 6.8,
+    "killed": {},
+    "alive": [
+     "command",
+     "fuel",
+     "power"
+    ],
+    "level": 4,
+    "action": {
+     "patrol": 1.6,
+     "helicopter": 0.97,
+     "apc": 1.65,
+     "tank": 0.75
+    },
+    "way": {
+     "patrol": 0.34,
+     "helicopter": 0.02,
+     "apc": 0.34,
+     "tank": 0.23
+    },
+    "soldiers": 0,
+    "called": {
+     "apc": 2,
+     "helicopter": 1,
+     "tank": 1,
+     "patrol": 2
+    },
+    "lost": {},
+    "first": {
+     "helicopter": 5.5,
+     "apc": 30,
+     "patrol": 34,
+     "tank": 44.5
+    },
+    "total": 4.98,
+    "low": 1,
+    "high": 6,
+    "most": 6,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.94,
+    "minutes": [
+     2.9,
+     6,
+     6
+    ],
+    "fire": {
+     "enemyShot": 2035,
+     "cannon": 3,
+     "armor": 426
+    },
+    "armor": 46.8,
+    "broke": 1,
+    "thrown": 0,
+    "near": 4.98,
+    "news": [
+     [
+      7.4,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ]
+    ]
+   }
+  ],
+  "0.16.0": [
+   {
+    "key": "hunt-3-command-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 3,
+    "dead": "command",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 10.2,
+    "killed": {
+     "command": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 3.3,
+      "shots": 4
+     }
+    },
+    "alive": [
+     "fuel",
+     "power"
+    ],
+    "level": 3,
+    "action": {
+     "patrol": 1.68,
+     "apc": 0.88
+    },
+    "way": {
+     "patrol": 0.29,
+     "apc": 0.13
+    },
+    "soldiers": 0,
+    "called": {
+     "apc": 1,
+     "patrol": 2
+    },
+    "lost": {},
+    "first": {
+     "apc": 22.5,
+     "patrol": 24.5
+    },
+    "total": 2.56,
+    "low": 0,
+    "high": 3,
+    "most": 3,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.83,
+    "minutes": [
+     1.7,
+     3,
+     3
+    ],
+    "fire": {
+     "enemyShot": 933,
+     "armor": 159
+    },
+    "armor": 17.5,
+    "broke": 0,
+    "thrown": 0,
+    "near": 2.56,
+    "news": [
+     [
+      3.6,
+      "Fort Calder is silent / No more tanks or helicopters"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-5-command-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "command",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 10.2,
+    "killed": {
+     "command": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 3.3,
+      "shots": 4
+     }
+    },
+    "alive": [
+     "fuel",
+     "power"
+    ],
+    "level": 5,
+    "action": {
+     "patrol": 1.59,
+     "apc": 1.68,
+     "truck": 1.52
+    },
+    "way": {
+     "patrol": 0.36,
+     "apc": 0.31,
+     "truck": 0.45
+    },
+    "soldiers": 11.26,
+    "called": {
+     "apc": 2,
+     "truck": 2,
+     "patrol": 2
+    },
+    "lost": {},
+    "first": {
+     "apc": 22.5,
+     "patrol": 36.5,
+     "truck": 42.5
+    },
+    "total": 4.79,
+    "low": 0,
+    "high": 6,
+    "most": 6,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.83,
+    "minutes": [
+     4.2,
+     22,
+     22
+    ],
+    "fire": {
+     "enemyShot": 1668,
+     "rifle": 1902,
+     "armor": 375
+    },
+    "armor": 48.2,
+    "broke": 1,
+    "thrown": 0,
+    "near": 4.79,
+    "news": [
+     [
+      3.6,
+      "Fort Calder is silent / No more tanks or helicopters"
+     ],
+     [
+      10.4,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-5-command-street-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "command",
+    "how": "street",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 10.2,
+    "killed": {
+     "command": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 3.3,
+      "shots": 4
+     }
+    },
+    "alive": [
+     "fuel",
+     "power"
+    ],
+    "level": 5,
+    "action": {
+     "patrol": 1.51,
+     "apc": 1.72,
+     "truck": 1.52
+    },
+    "way": {
+     "patrol": 0.44,
+     "apc": 0.25,
+     "truck": 0.46
+    },
+    "soldiers": 11.31,
+    "called": {
+     "apc": 2,
+     "truck": 2,
+     "patrol": 2
+    },
+    "lost": {},
+    "first": {
+     "apc": 22.5,
+     "patrol": 24.5,
+     "truck": 41.5
+    },
+    "total": 4.76,
+    "low": 0,
+    "high": 6,
+    "most": 6,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.83,
+    "minutes": [
+     4.5,
+     21.7,
+     22
+    ],
+    "fire": {
+     "enemyShot": 1320,
+     "rifle": 1870,
+     "armor": 451
+    },
+    "armor": 62.4,
+    "broke": 2,
+    "thrown": 0,
+    "near": 4.76,
+    "news": [
+     [
+      3.6,
+      "Fort Calder is silent / No more tanks or helicopters"
+     ],
+     [
+      10.4,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-5-command-high-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "command",
+    "how": "high",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 10.2,
+    "killed": {
+     "command": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 3.3,
+      "shots": 4
+     }
+    },
+    "alive": [
+     "fuel",
+     "power"
+    ],
+    "level": 5,
+    "action": {
+     "patrol": 1.54,
+     "apc": 1.66,
+     "truck": 1.25
+    },
+    "way": {
+     "patrol": 0.4,
+     "apc": 0.33,
+     "truck": 0.72
+    },
+    "soldiers": 9.09,
+    "called": {
+     "apc": 2,
+     "truck": 2,
+     "patrol": 2,
+     "ambulance": 1
+    },
+    "lost": {},
+    "first": {
+     "apc": 25,
+     "patrol": 40.5,
+     "truck": 65
+    },
+    "total": 4.46,
+    "low": 0,
+    "high": 6,
+    "most": 6,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.83,
+    "minutes": [
+     1.6,
+     17,
+     22
+    ],
+    "fire": {
+     "enemyShot": 1133,
+     "rifle": 1935,
+     "armor": 172
+    },
+    "armor": 24.8,
+    "broke": 0,
+    "thrown": 0,
+    "near": 4.46,
+    "news": [
+     [
+      3.6,
+      "Fort Calder is silent / No more tanks or helicopters"
+     ],
+     [
+      10.4,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-4-command-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 4,
+    "dead": "command",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 10.2,
+    "killed": {
+     "command": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 3.3,
+      "shots": 4
+     }
+    },
+    "alive": [
+     "fuel",
+     "power"
+    ],
+    "level": 4,
+    "action": {
+     "patrol": 1.61,
+     "apc": 1.69
+    },
+    "way": {
+     "patrol": 0.36,
+     "apc": 0.3
+    },
+    "soldiers": 0,
+    "called": {
+     "apc": 2,
+     "patrol": 2
+    },
+    "lost": {},
+    "first": {
+     "apc": 22.5,
+     "patrol": 32.5
+    },
+    "total": 3.3,
+    "low": 0,
+    "high": 4,
+    "most": 4,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.83,
+    "minutes": [
+     1.9,
+     4,
+     4
+    ],
+    "fire": {
+     "enemyShot": 1779,
+     "armor": 333
+    },
+    "armor": 36.6,
+    "broke": 1,
+    "thrown": 0,
+    "near": 3.3,
+    "news": [
+     [
+      3.6,
+      "Fort Calder is silent / No more tanks or helicopters"
+     ],
+     [
+      10.4,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-5-fuel-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "fuel",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 61.8,
+    "killed": {
+     "fuel": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 55,
+      "shots": 4
+     }
+    },
+    "alive": [
+     "command",
+     "power"
+    ],
+    "level": 5,
+    "action": {
+     "patrol": 0.92,
+     "helicopter": 1.91,
+     "apc": 1.65,
+     "tank": 0.64,
+     "truck": 0.79
+    },
+    "way": {
+     "patrol": 1,
+     "helicopter": 0.04,
+     "apc": 0.34,
+     "tank": 0.34,
+     "truck": 0.19
+    },
+    "soldiers": 5.7,
+    "called": {
+     "apc": 2,
+     "truck": 1,
+     "helicopter": 2,
+     "tank": 1,
+     "patrol": 2
+    },
+    "lost": {
+     "trooper": 1
+    },
+    "first": {
+     "helicopter": 6.5,
+     "apc": 27.5,
+     "truck": 37,
+     "patrol": 43.5,
+     "tank": 65
+    },
+    "total": 5.92,
+    "low": 2,
+    "high": 8,
+    "most": 8,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.96,
+    "minutes": [
+     4.5,
+     14.9,
+     15.5
+    ],
+    "fire": {
+     "enemyShot": 1521,
+     "cannon": 1,
+     "rifle": 1408,
+     "armor": 417
+    },
+    "armor": 53.9,
+    "broke": 1,
+    "thrown": 0,
+    "near": 5.92,
+    "news": [
+     [
+      1.1,
+      "FIRE AT CINDER POINT / It spreads from tank to tank"
+     ],
+     [
+      55.5,
+      "Cinder Point burns / Half as many tanks come, and late"
+     ],
+     [
+      62.2,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ],
+     [
+      75.9,
+      "House about to fall / Its frame is burnt out. Keep your distance"
+     ],
+     [
+      175.9,
+      "Petrol stations are dry / They burn, but they do not blow up any more"
+     ]
+    ]
+   },
+   {
+    "key": "hunt-5-all-stand-1-180",
+    "targets": 3,
+    "part": "hunt",
+    "stars": 5,
+    "dead": "all",
+    "how": "stand",
+    "seed": 1,
+    "seconds": 180,
+    "ready": 68.5,
+    "killed": {
+     "command": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 3.3,
+      "shots": 4
+     },
+     "fuel": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 55,
+      "shots": 4
+     },
+     "power": {
+      "dead": true,
+      "own": true,
+      "told": true,
+      "seconds": 3.3,
+      "shots": 4
+     }
+    },
+    "alive": [],
+    "level": 5,
+    "action": {
+     "patrol": 1.42,
+     "apc": 1.49,
+     "truck": 0.72
+    },
+    "way": {
+     "patrol": 0.54,
+     "apc": 0.5,
+     "truck": 0.26
+    },
+    "soldiers": 5.04,
+    "called": {
+     "apc": 2,
+     "truck": 1,
+     "patrol": 2,
+     "engine": 3
+    },
+    "lost": {},
+    "first": {
+     "apc": 45,
+     "truck": 50,
+     "patrol": 51.5
+    },
+    "total": 3.63,
+    "low": 0,
+    "high": 5,
+    "most": 5,
+    "alone": 0,
+    "longest": 0,
+    "seen": 0.71,
+    "minutes": [
+     0.9,
+     12.1,
+     13
+    ],
+    "fire": {
+     "enemyShot": 803,
+     "rifle": 1363,
+     "armor": 340
+    },
+    "armor": 46.1,
+    "broke": 1,
+    "thrown": 0,
+    "near": 3.63,
+    "news": [
+     [
+      3.6,
+      "Fort Calder is silent / No more tanks or helicopters"
+     ],
+     [
+      4.4,
+      "FIRE AT CINDER POINT / It spreads from tank to tank"
+     ],
+     [
+      58.6,
+      "Cinder Point burns / Half as many tanks come, and late"
+     ],
+     [
+      61.5,
+      "EMERGENCY GENERATOR / The tower gets its own power"
+     ],
+     [
+      61.7,
+      "Dynamo Flats is dead / In dark streets they lose you sooner"
+     ],
+     [
+      68.8,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ],
+     [
+      79.4,
+      "House about to fall / Its frame is burnt out. Keep your distance"
+     ],
+     [
+      165.3,
+      "House about to fall / Its frame is burnt out. Keep your distance"
+     ],
+     [
+      175,
+      "House about to fall / Its frame is burnt out. Keep your distance"
+     ],
+     [
+      178.9,
+      "Petrol stations are dry / They burn, but they do not blow up any more"
+     ],
+     [
+      184.1,
+      "House about to fall / Its frame is burnt out. Keep your distance"
+     ]
+    ]
+   }
+  ]
+ },
+ "heart": {
+  "method": "The way to a dead heart from the start of a run",
+  "0.15.0": [
+   {
+    "key": "heart-command-0-1",
+    "part": "heart",
+    "id": "command",
+    "tool": "Impulse",
+    "seed": 1,
+    "metres": 70,
+    "trip": 751,
+    "flight": 15.4,
+    "start": 0,
+    "began": 17.2,
+    "dead": true,
+    "seconds": 3.7,
+    "shots": 5,
+    "stars": 0,
+    "earned": 1,
+    "points": 102,
+    "heat": 153,
+    "later": {
+     "stars": 1,
+     "earned": 1,
+     "points": 102,
+     "heat": 162
+    },
+    "starts": [
+     [
+      32.5,
+      1
+     ]
+    ],
+    "lowest": 100,
+    "broke": 0,
+    "counts": {
+     "structure": 1
+    },
+    "reactor": "running",
+    "gone": 0,
+    "others": [],
+    "news": [
+     [
+      19.9,
+      "Radar dome down / Aircraft arrive later and search half blind"
+     ]
+    ],
+    "targets": 2
+   },
+   {
+    "key": "heart-power-0-1",
+    "part": "heart",
+    "id": "power",
+    "tool": "Impulse",
+    "seed": 1,
+    "metres": 70,
+    "trip": 690,
+    "flight": 14.8,
+    "start": 0,
+    "began": 16.6,
+    "dead": true,
+    "seconds": 4.4,
+    "shots": 6,
+    "stars": 0,
+    "earned": 1,
+    "points": 230,
+    "heat": 82,
+    "later": {
+     "stars": 1,
+     "earned": 1,
+     "points": 309,
+     "heat": 107
+    },
+    "starts": [
+     [
+      31.9,
+      1
+     ]
+    ],
+    "lowest": 100,
+    "broke": 0,
+    "counts": {
+     "traffic": 1,
+     "structure": 1
+    },
+    "reactor": "running",
+    "gone": 0,
+    "others": [],
+    "news": [
+     [
+      20.5,
+      "City blackout / Dynamo Flats is off the grid"
+     ],
+     [
+      20.5,
+      "EMERGENCY GENERATOR / The tower gets its own power"
+     ],
+     [
+      47.6,
+      "House on fire / It climbs from floor to floor"
+     ]
+    ]
+   }
+  ],
+  "0.16.0": [
+   {
+    "key": "heart-command-0-1",
+    "targets": 3,
+    "part": "heart",
+    "id": "command",
+    "tool": "Impulse",
+    "seed": 1,
+    "metres": 70,
+    "trip": 777,
+    "flight": 15.9,
+    "start": 0,
+    "began": 17.7,
+    "dead": true,
+    "seconds": 4.9,
+    "shots": 6,
+    "stars": 0,
+    "earned": 1,
+    "points": 51,
+    "heat": 123,
+    "later": {
+     "stars": 1,
+     "earned": 1,
+     "points": 53,
+     "heat": 123
+    },
+    "starts": [
+     [
+      33,
+      1
+     ]
+    ],
+    "lowest": 100,
+    "broke": 0,
+    "counts": {
+     "structure": 1
+    },
+    "reactor": "running",
+    "gone": 0,
+    "others": [],
+    "news": [
+     [
+      22.5,
+      "Fort Calder is silent / No more tanks or helicopters"
+     ]
+    ]
+   },
+   {
+    "key": "heart-power-0-1",
+    "targets": 3,
+    "part": "heart",
+    "id": "power",
+    "tool": "Impulse",
+    "seed": 1,
+    "metres": 70,
+    "trip": 690,
+    "flight": 14.8,
+    "start": 0,
+    "began": 16.6,
+    "dead": true,
+    "seconds": 4.4,
+    "shots": 6,
+    "stars": 0,
+    "earned": 1,
+    "points": 230,
+    "heat": 82,
+    "later": {
+     "stars": 1,
+     "earned": 1,
+     "points": 309,
+     "heat": 107
+    },
+    "starts": [
+     [
+      31.9,
+      1
+     ]
+    ],
+    "lowest": 100,
+    "broke": 0,
+    "counts": {
+     "traffic": 1,
+     "structure": 1
+    },
+    "reactor": "running",
+    "gone": 0,
+    "others": [],
+    "news": [
+     [
+      20.5,
+      "EMERGENCY GENERATOR / The tower gets its own power"
+     ],
+     [
+      20.9,
+      "Dynamo Flats is dead / In dark streets they lose you sooner"
+     ]
+    ]
+   },
+   {
+    "key": "heart-fuel-0-1",
+    "targets": 3,
+    "part": "heart",
+    "id": "fuel",
+    "tool": "Impulse",
+    "seed": 1,
+    "metres": 70,
+    "trip": 576,
+    "flight": 12.4,
+    "start": 0,
+    "began": 14.3,
+    "dead": true,
+    "seconds": 42.9,
+    "shots": 18,
+    "stars": 2,
+    "earned": 5,
+    "points": 5168,
+    "heat": 1416,
+    "later": {
+     "stars": 4,
+     "earned": 6,
+     "points": 8559,
+     "heat": 2145
+    },
+    "starts": [
+     [
+      29.3,
+      1
+     ],
+     [
+      49.3,
+      2
+     ],
+     [
+      74.3,
+      3
+     ],
+     [
+      104.3,
+      4
+     ]
+    ],
+    "lowest": 92,
+    "broke": 0,
+    "counts": {
+     "structure": 9,
+     "tankfarm": 15
+    },
+    "reactor": "running",
+    "gone": 0.98,
+    "others": [],
+    "news": [
+     [
+      14.8,
+      "FIRE AT CINDER POINT / It spreads from tank to tank"
+     ],
+     [
+      57.1,
+      "Cinder Point burns / Half as many tanks come, and late"
+     ],
+     [
+      104.7,
+      "AIRSPACE CLOSED / Aeroplanes in the air land or turn away"
+     ],
+     [
+      104.9,
+      "House about to fall / Its frame is burnt out. Keep your distance"
+     ]
+    ]
+   }
+  ]
+ },
+ "chase": {
+  "method": "Seconds from the last sight until the last star is gone",
+  "0.15.0": [
+   {
+    "key": "chase-2-lit-far-1",
+    "part": "chase",
+    "stars": 2,
+    "where": "lit",
+    "how": "far",
+    "seed": 1,
+    "start": 2,
+    "watched": true,
+    "hunters": [
+     "patrol",
+     "patrol"
+    ],
+    "lit": true,
+    "dark": null,
+    "away": 380,
+    "seconds": 28.5,
+    "whole": 28.6,
+    "again": 0,
+    "moves": 0,
+    "search": 2.5,
+    "promised": 26,
+    "fades": [
+     [
+      19.5,
+      1
+     ],
+     [
+      28.5,
+      0
+     ]
+    ],
+    "top": 2,
+    "hid": [
+     -196,
+     1.9,
+     -214
+    ],
+    "endsLit": true
+   },
+   {
+    "key": "chase-4-cabinet-run-1",
+    "part": "chase",
+    "stars": 4,
+    "where": "cabinet",
+    "how": "run",
+    "seed": 1,
+    "start": 4,
+    "watched": true,
+    "hunters": [
+     "tank",
+     "patrol",
+     "apc",
+     "patrol",
+     "apc",
+     "helicopter"
+    ],
+    "lit": false,
+    "dark": {
+     "boxes": 3,
+     "left": 1
+    },
+    "away": 230,
+    "seconds": 46.6,
+    "whole": 54.1,
+    "again": 3,
+    "moves": 2,
+    "search": 2.5,
+    "promised": 44,
+    "fades": [
+     [
+      19.5,
+      3
+     ],
+     [
+      28.5,
+      2
+     ],
+     [
+      37.6,
+      1
+     ],
+     [
+      46.6,
+      0
+     ]
+    ],
+    "top": 4,
+    "hid": [
+     -196,
+     5.6,
+     11
+    ],
+    "endsLit": true
+   }
+  ],
+  "0.16.0": [
+   {
+    "key": "chase-2-station-far-1",
+    "part": "chase",
+    "stars": 2,
+    "where": "station",
+    "how": "far",
+    "seed": 1,
+    "start": 2,
+    "watched": true,
+    "hunters": [
+     "patrol",
+     "patrol"
+    ],
+    "lit": true,
+    "dark": {
+     "dead": true,
+     "own": true,
+     "told": true,
+     "seconds": 2.5,
+     "shots": 3
+    },
+    "away": 380,
+    "seconds": 28.5,
+    "whole": 28.7,
+    "again": 0,
+    "moves": 0,
+    "search": 2.5,
+    "promised": 26,
+    "fades": [
+     [
+      19.5,
+      1
+     ],
+     [
+      28.5,
+      0
+     ]
+    ],
+    "top": 2,
+    "hid": [
+     -196,
+     1.9,
+     -214
+    ],
+    "endsLit": true
+   },
+   {
+    "key": "chase-2-lit-far-1",
+    "part": "chase",
+    "stars": 2,
+    "where": "lit",
+    "how": "far",
+    "seed": 1,
+    "start": 2,
+    "watched": true,
+    "hunters": [
+     "patrol",
+     "patrol"
+    ],
+    "lit": true,
+    "dark": null,
+    "away": 380,
+    "seconds": 28.5,
+    "whole": 28.6,
+    "again": 0,
+    "moves": 0,
+    "search": 2.5,
+    "promised": 26,
+    "fades": [
+     [
+      19.5,
+      1
+     ],
+     [
+      28.5,
+      0
+     ]
+    ],
+    "top": 2,
+    "hid": [
+     -196,
+     1.9,
+     -214
+    ],
+    "endsLit": true
+   },
+   {
+    "key": "chase-2-station-far-2",
+    "part": "chase",
+    "stars": 2,
+    "where": "station",
+    "how": "far",
+    "seed": 2,
+    "start": 2,
+    "watched": true,
+    "hunters": [
+     "patrol",
+     "patrol"
+    ],
+    "lit": false,
+    "dark": {
+     "dead": true,
+     "own": true,
+     "told": true,
+     "seconds": 2.5,
+     "shots": 3
+    },
+    "away": 410,
+    "seconds": 19,
+    "whole": 19.1,
+    "again": 0,
+    "moves": 0,
+    "search": 1.7,
+    "promised": 17.3,
+    "fades": [
+     [
+      13,
+      1
+     ],
+     [
+      19,
+      0
+     ]
+    ],
+    "top": 2,
+    "hid": [
+     196,
+     1.9,
+     214
+    ],
+    "endsLit": false
+   }
+  ]
+ },
+ "play": {
+  "firefox": {
+   "browser": "Firefox 162.0",
+   "renderer": "AMD Radeon RX 7800 XT (radeonsi, navi32, LLVM 20.1.2, DRM 3.64, 7.0.0-56-generic)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 779,
+    "start": 4815,
+    "total": 5594,
+    "restart": 2307
+   },
+   "heap": {
+    "start": 209,
+    "end": 248,
+    "restart": 345
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 15
+   },
+   "busy": [
+    3,
+    5.2
+   ],
+   "phases": {
+    "idle": {
+     "frames": 290,
+     "fps": 59,
+     "median": 17.1,
+     "p95": 17.2,
+     "p99": 33.4,
+     "worst": 34.2,
+     "over16": 5,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 12.8,
+     "workP95": 15.8,
+     "cpu": 13.4
+    },
+    "collapse": {
+     "frames": 336,
+     "fps": 49,
+     "median": 17.1,
+     "p95": 34.1,
+     "p99": 50.3,
+     "worst": 67.3,
+     "over16": 64,
+     "over33": 9,
+     "long": 1,
+     "longest": 51,
+     "workMedian": 13,
+     "workP95": 27,
+     "cpu": 15.4,
+     "floors": 16
+    },
+    "after": {
+     "frames": 152,
+     "fps": 38,
+     "median": 32.6,
+     "p95": 50.2,
+     "p99": 50.3,
+     "worst": 50.3,
+     "over16": 77,
+     "over33": 9,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 20.4,
+     "workP95": 29.7,
+     "cpu": 22.7
+    },
+    "meteor": {
+     "frames": 83,
+     "fps": 35,
+     "median": 33.2,
+     "p95": 50.2,
+     "p99": 99.5,
+     "worst": 99.5,
+     "over16": 50,
+     "over33": 7,
+     "long": 1,
+     "longest": 77,
+     "workMedian": 25.1,
+     "workP95": 37.8,
+     "cpu": 26.5
+    },
+    "street": {
+     "frames": 165,
+     "fps": 28,
+     "median": 33.2,
+     "p95": 67.3,
+     "p99": 99.4,
+     "worst": 133.2,
+     "over16": 126,
+     "over33": 33,
+     "long": 10,
+     "longest": 80,
+     "workMedian": 27.3,
+     "workP95": 55.3,
+     "cpu": 31,
+     "floors": 24
+    }
+   }
+  },
+  "chrome": {
+   "browser": "Chrome 159.0.8154.112",
+   "renderer": "ANGLE (AMD, AMD Radeon RX 7800 XT (radeonsi navi32 LLVM 20.1.2), OpenGL 4.6)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 497,
+    "start": 4548,
+    "total": 5044,
+    "restart": 1717
+   },
+   "heap": {
+    "start": 251,
+    "end": 282,
+    "restart": 325
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 2
+   },
+   "busy": [
+    5.2,
+    6.2
+   ],
+   "phases": {
+    "idle": {
+     "frames": 292,
+     "fps": 59,
+     "median": 16.7,
+     "p95": 16.8,
+     "p99": 33.4,
+     "worst": 33.4,
+     "over16": 3,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 11.2,
+     "workP95": 14.5,
+     "cpu": 11.9
+    },
+    "collapse": {
+     "frames": 365,
+     "fps": 54,
+     "median": 16.7,
+     "p95": 33.3,
+     "p99": 49.9,
+     "worst": 50.1,
+     "over16": 40,
+     "over33": 4,
+     "long": 1,
+     "longest": 55,
+     "workMedian": 13.6,
+     "workP95": 25.8,
+     "cpu": 15.5,
+     "floors": 33
+    },
+    "after": {
+     "frames": 202,
+     "fps": 51,
+     "median": 16.7,
+     "p95": 33.4,
+     "p99": 33.4,
+     "worst": 33.4,
+     "over16": 35,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 18.8,
+     "workP95": 24,
+     "cpu": 19.6
+    },
+    "meteor": {
+     "frames": 101,
+     "fps": 42,
+     "median": 16.7,
+     "p95": 33.4,
+     "p99": 49.9,
+     "worst": 49.9,
+     "over16": 40,
+     "over33": 2,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 20.8,
+     "workP95": 31.5,
+     "cpu": 23.8
+    },
+    "street": {
+     "frames": 190,
+     "fps": 41,
+     "median": 16.7,
+     "p95": 33.4,
+     "p99": 50.1,
+     "worst": 66.6,
+     "over16": 79,
+     "over33": 5,
+     "long": 1,
+     "longest": 70,
+     "workMedian": 22,
+     "workP95": 32.3,
+     "cpu": 24.1,
+     "floors": 23
+    }
+   }
+  },
+  "0.15.1 firefox": {
+   "browser": "Firefox 162.0",
+   "renderer": "AMD Radeon RX 7800 XT (radeonsi, navi32, LLVM 20.1.2, DRM 3.64, 7.0.0-56-generic)",
+   "pass": true,
+   "failed": [],
+   "load": {
+    "menu": 785,
+    "start": 5257,
+    "total": 6042,
+    "restart": 2157
+   },
+   "heap": {
+    "start": 206,
+    "end": 242,
+    "restart": 311
+   },
+   "errors": {
+    "page": 0,
+    "console": 0,
+    "webgl": 0,
+    "lost": 0,
+    "warnings": 16
+   },
+   "busy": [
+    6,
+    5.6
+   ],
+   "phases": {
+    "idle": {
+     "frames": 293,
+     "fps": 59,
+     "median": 17.1,
+     "p95": 17.1,
+     "p99": 33.2,
+     "worst": 33.6,
+     "over16": 3,
+     "over33": 0,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 12.3,
+     "workP95": 16,
+     "cpu": 13
+    },
+    "collapse": {
+     "frames": 333,
+     "fps": 49,
+     "median": 17.1,
+     "p95": 33.7,
+     "p99": 50.2,
+     "worst": 66.3,
+     "over16": 65,
+     "over33": 8,
+     "long": 2,
+     "longest": 55,
+     "workMedian": 13.7,
+     "workP95": 28.8,
+     "cpu": 16.4,
+     "floors": 29
+    },
+    "after": {
+     "frames": 151,
+     "fps": 38,
+     "median": 33.1,
+     "p95": 34.2,
+     "p99": 50.3,
+     "worst": 50.3,
+     "over16": 83,
+     "over33": 5,
+     "long": 0,
+     "longest": 0,
+     "workMedian": 22.7,
+     "workP95": 30.5,
+     "cpu": 24.8
+    },
+    "meteor": {
+     "frames": 76,
+     "fps": 31,
+     "median": 33.2,
+     "p95": 50.3,
+     "p99": 83.4,
+     "worst": 83.4,
+     "over16": 53,
+     "over33": 16,
+     "long": 1,
+     "longest": 66,
+     "workMedian": 26,
+     "workP95": 39,
+     "cpu": 29.9
+    },
+    "street": {
+     "frames": 157,
+     "fps": 27,
+     "median": 33.2,
+     "p95": 67.3,
+     "p99": 100.5,
+     "worst": 132.7,
+     "over16": 117,
+     "over33": 44,
+     "long": 8,
+     "longest": 81,
+     "workMedian": 27.1,
+     "workP95": 52.1,
+     "cpu": 32.7,
+     "floors": 25
+    }
+   }
+  }
+ },
+ "tests": {
+  "files": 522,
+  "passed": 3786,
+  "failed": 0,
+  "failedFiles": [],
+  "commit": "de19aa67"
+ },
+ "replay": {
+  "version": "0.15.0",
+  "contact": {
+   "impacts": 51,
+   "chips": 37,
+   "breaks": 14,
+   "slabs": 10,
+   "loose": 4,
+   "bays": 38,
+   "buildings": 5,
+   "floors": 33,
+   "bestChain": 2,
+   "piles": 24
+  },
+  "measured": {
+   "rise": 2.96,
+   "up": 6.23,
+   "width": 4.32,
+   "longest": 2.93,
+   "crashes": 42,
+   "pieces": 218
+  },
+  "note": "The same numbers as in 0.15.0, to the last digit"
+ },
+ "collapseCheck": {
+  "cases": 24,
+  "finished": 24
+ },
+ "walkers": {
+  "people": 1040,
+  "samples": [
+   {
+    "seconds": 10,
+    "alive": 1040,
+    "walking": 931,
+    "moved5m": 1023,
+    "travel10m": 942,
+    "streetParts": 389,
+    "indoorDrawn": 390,
+    "MiB": 427
+   },
+   {
+    "seconds": 20,
+    "alive": 1040,
+    "walking": 880,
+    "moved5m": 1035,
+    "travel10m": 1004,
+    "streetParts": 445,
+    "indoorDrawn": 390,
+    "MiB": 428
+   },
+   {
+    "seconds": 30,
+    "alive": 1040,
+    "walking": 879,
+    "moved5m": 1038,
+    "travel10m": 1030,
+    "streetParts": 437,
+    "indoorDrawn": 390,
+    "MiB": 430
+   },
+   {
+    "seconds": 40,
+    "alive": 1040,
+    "walking": 911,
+    "moved5m": 1040,
+    "travel10m": 1039,
+    "streetParts": 451,
+    "indoorDrawn": 390,
+    "MiB": 430
+   },
+   {
+    "seconds": 50,
+    "alive": 1040,
+    "walking": 898,
+    "moved5m": 1040,
+    "travel10m": 1040,
+    "streetParts": 387,
+    "indoorDrawn": 390,
+    "MiB": 431
+   },
+   {
+    "seconds": 60,
+    "alive": 1040,
+    "walking": 891,
+    "moved5m": 1040,
+    "travel10m": 1040,
+    "streetParts": 271,
+    "indoorDrawn": 390,
+    "MiB": 432
+   }
+  ]
+ },
+ "stress": {
+  "seconds": 300,
+  "samples": [
+   {
+    "seconds": 30,
+    "score": 806019,
+    "peakRubble": 195,
+    "ruins": 17,
+    "rssMiB": 626,
+    "peakStars": 1,
+    "peakUnits": 7,
+    "objects": 4925,
+    "falling": 1,
+    "crowd": 1132,
+    "colliders": 8225,
+    "bridges": 1,
+    "craters": 7,
+    "cells": 680
+   },
+   {
+    "seconds": 60,
+    "score": 2777432,
+    "peakRubble": 195,
+    "ruins": 67,
+    "rssMiB": 706,
+    "peakStars": 3,
+    "peakUnits": 9,
+    "objects": 4918,
+    "falling": 14,
+    "crowd": 1146,
+    "colliders": 9253,
+    "bridges": 1,
+    "craters": 17,
+    "cells": 1736
+   },
+   {
+    "seconds": 90,
+    "score": 3694318,
+    "peakRubble": 195,
+    "ruins": 100,
+    "rssMiB": 734,
+    "peakStars": 4,
+    "peakUnits": 12,
+    "objects": 4818,
+    "falling": 13,
+    "crowd": 1164,
+    "colliders": 9855,
+    "bridges": 2,
+    "craters": 19,
+    "cells": 1926
+   },
+   {
+    "seconds": 120,
+    "score": 6332620,
+    "peakRubble": 195,
+    "ruins": 120,
+    "rssMiB": 765,
+    "peakStars": 4,
+    "peakUnits": 16,
+    "objects": 4761,
+    "falling": 14,
+    "crowd": 1187,
+    "colliders": 10428,
+    "bridges": 2,
+    "craters": 29,
+    "cells": 2640
+   },
+   {
+    "seconds": 150,
+    "score": 7407064,
+    "peakRubble": 195,
+    "ruins": 120,
+    "rssMiB": 780,
+    "peakStars": 5,
+    "peakUnits": 18,
+    "objects": 4740,
+    "falling": 18,
+    "crowd": 1148,
+    "colliders": 10893,
+    "bridges": 3,
+    "craters": 33,
+    "cells": 3017
+   },
+   {
+    "seconds": 180,
+    "score": 8396766,
+    "peakRubble": 195,
+    "ruins": 120,
+    "rssMiB": 788,
+    "peakStars": 6,
+    "peakUnits": 20,
+    "objects": 4714,
+    "falling": 28,
+    "crowd": 1169,
+    "colliders": 11284,
+    "bridges": 3,
+    "craters": 39,
+    "cells": 3533
+   },
+   {
+    "seconds": 210,
+    "score": 9437114,
+    "peakRubble": 195,
+    "ruins": 120,
+    "rssMiB": 803,
+    "peakStars": 6,
+    "peakUnits": 23,
+    "objects": 4675,
+    "falling": 25,
+    "crowd": 1155,
+    "colliders": 11555,
+    "bridges": 4,
+    "craters": 46,
+    "cells": 4020
+   },
+   {
+    "seconds": 240,
+    "score": 11132457,
+    "peakRubble": 195,
+    "ruins": 120,
+    "rssMiB": 815,
+    "peakStars": 6,
+    "peakUnits": 24,
+    "objects": 4622,
+    "falling": 28,
+    "crowd": 1100,
+    "colliders": 12133,
+    "bridges": 4,
+    "craters": 56,
+    "cells": 5061
+   },
+   {
+    "seconds": 270,
+    "score": 11928076,
+    "peakRubble": 195,
+    "ruins": 120,
+    "rssMiB": 816,
+    "peakStars": 6,
+    "peakUnits": 24,
+    "objects": 4586,
+    "falling": 29,
+    "crowd": 1061,
+    "colliders": 12348,
+    "bridges": 4,
+    "craters": 60,
+    "cells": 5410
+   },
+   {
+    "seconds": 300,
+    "score": 13038619,
+    "peakRubble": 195,
+    "ruins": 120,
+    "rssMiB": 818,
+    "peakStars": 6,
+    "peakUnits": 28,
+    "objects": 4562,
+    "falling": 36,
+    "crowd": 932,
+    "colliders": 12632,
+    "bridges": 4,
+    "craters": 65,
+    "cells": 5804
+   }
+  ]
+ },
+ "rate": {
+  "unit": "milliseconds",
+  "runs": [
+   {
+    "browser": "firefox",
+    "size": "1879 x 922",
+    "game": "the second one after the start of the browser",
+    "floors": {
+     "v0.15.1": {
+      "floorsDown": 39,
+      "mostEnemies": 15
+     },
+     "v0.16.0": {
+      "floorsDown": 92,
+      "mostEnemies": 6
+     }
+    },
+    "phases": [
+     {
+      "phase": "street",
+      "version": "v0.15.1",
+      "fps": 60.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 33.2,
+      "script": 8.3,
+      "scriptSlow5": 11.3,
+      "cpuPerFrame": 9.2,
+      "citySpeed": 100.0
+     },
+     {
+      "phase": "street",
+      "version": "v0.16.0",
+      "fps": 60.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 34.2,
+      "script": 8.4,
+      "scriptSlow5": 11.6,
+      "cpuPerFrame": 9.5,
+      "citySpeed": 99.0
+     },
+     {
+      "phase": "collapse",
+      "version": "v0.15.1",
+      "fps": 52.0,
+      "median": 17.1,
+      "slow5": 33.2,
+      "worst": 50.2,
+      "script": 15.2,
+      "scriptSlow5": 22.0,
+      "cpuPerFrame": 16.2,
+      "citySpeed": 87.0
+     },
+     {
+      "phase": "collapse",
+      "version": "v0.16.0",
+      "fps": 44.0,
+      "median": 17.1,
+      "slow5": 34.1,
+      "worst": 67.3,
+      "script": 16.2,
+      "scriptSlow5": 26.7,
+      "cpuPerFrame": 17.6,
+      "citySpeed": 73.0
+     },
+     {
+      "phase": "fight",
+      "version": "v0.15.1",
+      "fps": 57.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 100.7,
+      "script": 11.6,
+      "scriptSlow5": 17.2,
+      "cpuPerFrame": 13.9,
+      "citySpeed": 96.0
+     },
+     {
+      "phase": "fight",
+      "version": "v0.16.0",
+      "fps": 58.0,
+      "median": 17.1,
+      "slow5": 17.1,
+      "worst": 50.2,
+      "script": 12.1,
+      "scriptSlow5": 17.1,
+      "cpuPerFrame": 14.3,
+      "citySpeed": 97.0
+     }
+    ],
+    "order": [
+     "v0.15.1",
+     "v0.16.0"
+    ]
+   }
+  ]
+ },
+ "tour": [
+  {
+   "name": "lines",
+   "verdict": "PASS",
+   "reason": "",
+   "notes": [
+    "four stars bring 1 helicopter, 2 apc, 1 patrol, 1 tank",
+    "the search radar is down",
+    "the radome is down",
+    "the radio mast is down",
+    "Fort Calder feeds the hunt no longer",
+    "one line says \"Fort Calder is silent: No more tanks or helicopters\"",
+    "under the stars stands \"No tanks: Fort Calder is down\"",
+    "five stars bring 1 apc, 2 truck, no tank and no helicopter"
+   ],
+   "seconds": 135,
+   "frames": {
+    "slow": [
+     {
+      "from": 97045.38,
+      "ms": 711,
+      "t": 22,
+      "p": [
+       10,
+       2,
+       101
+      ],
+      "kinds": {
+       "arrival": 1,
+       "excavate": 1,
+       "blast": 1
+      }
+     },
+     {
+      "from": 58886.52,
+      "ms": 416,
+      "t": 5.6,
+      "p": [
+       -757,
+       72,
+       -284
+      ],
+      "kinds": {
+       "arrival": 1
+      }
+     },
+     {
+      "from": 44097.22,
+      "ms": 304,
+      "t": 1.1,
+      "p": [
+       3,
+       66,
+       96
+      ],
+      "kinds": {}
+     }
+    ],
+    "city": 36,
+    "fps": 23,
+    "median": 33.6,
+    "p95": 83.3,
+    "worst": 716.7,
+    "script": 28.7,
+    "scriptP95": 63.1
+   },
+   "busy": [
+    17,
+    21.8
+   ]
+  },
+  {
+   "name": "fuel",
+   "verdict": "PASS",
+   "reason": "",
+   "notes": [
+    "25 of 41 tanks are gone after 47 s",
+    "Cinder Point feeds the hunt no longer",
+    "one line says \"Cinder Point burns: Half as many tanks come, and late\"",
+    "under the stars stands \"No tanks: the refinery burns\"",
+    "five stars bring 1 apc, 1 truck, 1 tank, 2 helicopter, half as many tanks as 2"
+   ],
+   "seconds": 209,
+   "frames": {
+    "slow": [
+     {
+      "from": 171988.74,
+      "ms": 926,
+      "t": 49,
+      "p": [
+       10,
+       2,
+       101
+      ],
+      "kinds": {
+       "arrival": 1
+      }
+     },
+     {
+      "from": 45848.42,
+      "ms": 663,
+      "t": 1.1,
+      "p": [
+       -640,
+       72,
+       350
+      ],
+      "kinds": {
+       "arrival": 1
+      }
+     },
+     {
+      "from": 147089.34,
+      "ms": 336,
+      "t": 40.9,
+      "p": [
+       -640,
+       72,
+       350
+      ],
+      "kinds": {
+       "petrolBlast": 1,
+       "tankRupture": 1,
+       "hit": 1
+      }
+     }
+    ],
+    "city": 63,
+    "fps": 23,
+    "median": 33.7,
+    "p95": 83.2,
+    "worst": 933.6,
+    "script": 30.9,
+    "scriptP95": 62.8
+   },
+   "busy": [
+    16.6,
+    19.1
+   ]
+  },
+  {
+   "name": "hide",
+   "verdict": "PASS",
+   "reason": "",
+   "notes": [
+    "V hides the player",
+    "without stars it lasts longer than 8 s and costs nothing",
+    "seen by them, V uses up the charge",
+    "after 8.0 s they see him again",
+    "the display counts from 8 to 1",
+    "and he is told \"You are visible again: The charge is full again in 40 seconds\"",
+    "a second V is refused with \"They see you: V is ready in 5 s\"",
+    "and so is R, with \"They see you: R is ready in 39 s\"",
+    "the map says \"Ready in 38 s\"",
+    "seen and with the full charge the jump works",
+    "after 38 s",
+    "and never before, while they see him",
+    "0 % of the time nobody saw him, and it would have been free",
+    "the jump takes the whole charge",
+    "out of their sight V still hides him"
+   ],
+   "seconds": 111,
+   "frames": {
+    "slow": [
+     {
+      "from": 12013.64,
+      "ms": 513,
+      "t": 1.3,
+      "p": [
+       10,
+       2,
+       101
+      ],
+      "kinds": {
+       "arrival": 1
+      }
+     },
+     {
+      "from": 102203.08,
+      "ms": 357,
+      "t": 83.7,
+      "p": [
+       56,
+       2,
+       -1008
+      ],
+      "kinds": {
+       "spark": 1,
+       "arrival": 1
+      }
+     }
+    ],
+    "city": 91,
+    "fps": 54,
+    "median": 17.1,
+    "p95": 33.2,
+    "worst": 516.9,
+    "script": 9.3,
+    "scriptP95": 15.9
+   },
+   "busy": [
+    8.9,
+    7.3
+   ]
+  },
+  {
+   "name": "sky",
+   "verdict": "PASS",
+   "reason": "",
+   "notes": [
+    "a new player begins in daylight that changes by itself",
+    "four held stars bring a helicopter by day after 5.0 s",
+    "day-to-gold: no jump in the middle, 1.0 beside 1.0",
+    "gold-to-night: no jump in the middle, 0.8 beside 0.8",
+    "the line says \"Night falls: In the dark they see you about half as far\"",
+    "night-to-storm: no jump in the middle, 0.8 beside 0.8",
+    "the line says \"A storm comes in: Helicopters stay on the ground\"",
+    "in the storm 5 are after the player within 7.0 s and no helicopter comes",
+    "storm-to-rain: no jump in the middle, 0.6 beside 0.8",
+    "after the storm one takes off",
+    "rain-to-day: no jump in the middle, 0.9 beside 0.9",
+    "all five looks come in turn, brightness day 87, gold 86, night 47, storm 32, rain 79",
+    "a round leaves 0.1 MB behind",
+    "and nothing on the graphics card but 4 buffers",
+    "each press of G holds a look and says its name: day, gold, rain, night, storm",
+    "the sixth press gives the light back to the clock",
+    "all numbers of the light move in small steps, at most 0.10 in a second of the day",
+    "no frame stands out",
+    "each change, longest frame (right before it, the first time) and numbers before, in the middle and after:\n  day to gold    33.2 ms (33.1, 34.1)   evening 0 0.5 1, wet 0 0.16 0.32, sun 1.05 0 0.98\n  gold to night  17.1 ms (17.1, 34.1)   clouds 0 0.1 0.2, wet 0.32 0.36 0.4, sun 0.98 0 0.1, night 0 0.5 1\n  night to storm 17.3 ms (17.1, 34.1)   evening 1 0.65 0.3, clouds 0.2 0.6 1, wet 0.4 0.7 1, sun 0.1 0 0.06, night 1 0.8 0.6, storm 0 0.49 1\n  storm to rain  17.1 ms (17.1, 34.1)   evening 0.3 0.15 0, sun 0.06 0 0.12, night 0.6 0.3 0, storm 1 0.5 0\n  rain to day    17.1 ms (17.1, 34.1)   clouds 1 0.5 0, wet 1 0.5 0, sun 0.12 0 1.05\n"
+   ],
+   "seconds": 127,
+   "frames": {
+    "slow": [
+     {
+      "from": 26752.04,
+      "ms": 299,
+      "t": 1.4,
+      "p": [
+       10,
+       2,
+       101
+      ],
+      "kinds": {
+       "arrival": 1
+      }
+     }
+    ],
+    "city": 87,
+    "fps": 57,
+    "median": 17.1,
+    "p95": 17.1,
+    "worst": 283.3,
+    "script": 9.7,
+    "scriptP95": 12.7
+   },
+   "busy": [
+    1.2,
+    1.6
+   ]
+  },
+  {
+   "name": "quiet",
+   "verdict": "PASS",
+   "reason": "",
+   "notes": [
+    "none of the six old places is left",
+    "a tower falls",
+    "a petrol station blows up and a house burns",
+    "a train leaves its track",
+    "the fire grows to 11 bays",
+    "the police are after the player",
+    "never two things at once",
+    "every line stood long enough to be read",
+    "each key has its answer within 100 ms or in the very next picture: X 14 ms, E 19 ms, Q 16 ms, ControlLeft 27 ms, R 63 ms, G 43 ms",
+    "the fire, the station and the train are not news",
+    "whoever comes to another district reads its name: Northbank",
+    "on the screen in a calm moment 14 things: targets fps tally-btn mode-label capture-btn pause-btn stars armor mini reticle altitude tool-name tools news",
+    "in this minute 13 to 17, 15.5 on average. The most: fps tally-btn series mode-label capture-btn pause-btn stars haul dispatch armor mini impacts reticle altitude tool-name tools news",
+    "at other times also targets",
+    "all that was told:\n    at s stood  need  kind    tone  line\n     0.0   0.0   4.5 hint   -    Click: Two shots at the ring. The tower falls on the next one\n     0.0   2.6   2.5 answer -    No exposed enemy in range\n     2.2   0.7   3.0 hint   -    Click: One more shot at the ring\n     2.9   0.6   3.0 answer -    Aim at a vehicle, object or building\n     3.5   0.7   2.7 answer -    Aim at a surface to grapple\n     4.4   1.6   2.7 answer -    Aim at a surface to grapple\n     5.3   2.2   1.4 place  -    Northbank\n     8.2   2.9   2.7 chain  -    Chain of 2 buildings: double pay\n     9.6   1.3   3.7 hint   -    I: Enough points for an upgrade: On the pause page\n    10.5   1.4   3.7 hint   -    I: Enough points for an upgrade: On the pause page\n    11.2   2.9   2.7 answer -    Use C to descend while moving\n    12.7   5.3   4.7 hint   -    Get out of sight until the stars are gone: Then the haul is yours\n    17.2   2.3   2.2 answer -    Back at the plaza\n    18.9   2.3   2.2 answer -    B · Golden hour\n    20.2   4.5   2.7 chain  -    Chain of 2 buildings: double pay\n"
+   ],
+   "seconds": 59,
+   "frames": {
+    "slow": [
+     {
+      "from": 19110.44,
+      "ms": 380,
+      "t": 7.3,
+      "p": [
+       -56,
+       2,
+       -494
+      ],
+      "kinds": {
+       "arrival": 1
+      }
+     }
+    ],
+    "city": 25,
+    "fps": 30,
+    "median": 33.2,
+    "p95": 66.6,
+    "worst": 382.6,
+    "script": 25.6,
+    "scriptP95": 46.8
+   },
+   "busy": [
+    6.9,
+    8
+   ]
+  }
+ ]
+}

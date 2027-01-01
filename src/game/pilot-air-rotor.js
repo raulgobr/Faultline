@@ -85,7 +85,7 @@ function bounce(arena,craft,p){
 function loseBlade(arena,{obj:u,flight:s}){
   if(s.blades===4){
     s.side=Math.sign(away.x*v.z-away.z*v.x)||1
-    arena.emit('notice',u.p.clone(),1,null,{text:'Rotor hit',sub:'Losing lift',tone:'bad'})
+    arena.emit('notice',u.p.clone(),1,null,{text:'Rotor hit',sub:'It sinks and spins: set it down or get out',tone:'bad'})
   }
   if(--s.blades>1)breakBlade(arena,u)
   else{

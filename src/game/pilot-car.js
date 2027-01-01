@@ -27,6 +27,7 @@ const REACH=3.5           // metres from the body within which Z works
 const BROKEN=.94          // a car with this much damage burns
 const WEAK=.4             // below this share of its points the engine loses power
 const LEAK=.12            // below this one it burns down by itself
+const DROWNS=5            // seconds in deep water until it is dead for good
 const ROLLING=16          // seconds that a car without a driver is followed
 const DOOR=.85
 const IDLE=1.1            // seconds without the mouse before the view follows the road
@@ -46,7 +47,7 @@ function deserted(arena,u){
 }
 // Not on the deck of a landing craft, which would go on moving it.
 function usable(arena,o){
-  if(!drives[o.kind]||!o.body||o.aboard||o.wrecked||o.submerged||o.fuse!=null||o===arena.held)return false
+  if(!drives[o.kind]||!o.body||o.aboard||o.wrecked||o.submerged||o.stalled||o.fuse!=null||o===arena.held)return false
   if(!o.vehicle)return o.hp>0&&deserted(arena,o)
   return o.damage<BROKEN
 }
@@ -136,9 +137,21 @@ function engineOf(arena,craft,dt){
     }
     craft.strike(craft.maxHp*LEAK*dt/7,craft.obj.p)
   }
-  if(share>WEAK)return 1
+  const left=Math.min(share,breath(arena,craft,dt))
+  if(craft.obj.stalled)return 0
+  if(left>WEAK)return 1
   const cough=Math.sin(arena.time*23)*Math.sin(arena.time*7.1)
-  return cough>.35+share?.15:.45+share
+  return cough>.35+left?.15:.45+left
+}
+// In the deep water of a crater it stutters more and more. Back on dry ground it recovers.
+function breath(arena,craft,dt){
+  const {obj}=craft,deep=!!arena.utilities?.water.swamps(obj)
+  craft.wet=deep?craft.wet+dt:Math.max(0,craft.wet-dt)
+  if(craft.wet>DROWNS&&!obj.stalled){
+    obj.stalled=arena.time
+    arena.emit('notice',obj.p.clone(),1,null,{text:'The engine has drowned',sub:'It will not start again: get out',tone:'bad'})
+  }
+  return craft.wet?WEAK*(1-craft.wet/DROWNS):1
 }
 
 // The view turns with the car (`carry`). Left alone, it comes round behind it and
@@ -217,7 +230,7 @@ export const wheels={
     putOn(arena,obj)
     rolling.push({obj,craft,until:0})
     seatOf(obj,player.eye)
-    return Object.assign(craft,{carry:1,v:vec(),idle:IDLE,lean:0,burning:false,horn:0,look:0,rub:0,smoke:0})
+    return Object.assign(craft,{carry:1,v:vec(),idle:IDLE,lean:0,burning:false,horn:0,look:0,rub:0,smoke:0,wet:0})
   },
   step(arena,player,craft,controls,dt){
     const {obj}=craft

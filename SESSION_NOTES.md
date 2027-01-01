@@ -1,36 +1,50 @@
 # Faultline project handoff
 
-Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.15.1** is step 1 of five of the order "Lifelines": something to lose. Points earned with stars are a haul that is safe only after the escape. City, tools and keys are those of 0.14.0.
+Saved 1 January 2027 in `~/Desktop/Destroyer`. **Faultline 0.16.0** is step 2 of five of the order "Lifelines": the hunt lives on the same lines as the city. Fort Calder, Cinder Point and Dynamo Flats feed it, and what is destroyed there is missing for the rest of the run. One line of news says so, vanishing in front of the hunters costs a charge, and day, night and weather change by themselves. Map, tools, vehicles and missions are those of 0.15.1.
 
-**Current state.** 0.15.1 is in place as `Faultline.html` and committed on `main` on this PC only. It is neither pushed nor released. [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) at `fdda32d` is the last release on GitHub. The [repository](https://github.com/raulgobr/Faultline) is public. Pushing and publishing need a yes from the owner, each time. The owner posts the Reddit draft of 0.12.0.
+**Current state.** [v0.16.0](https://github.com/raulgobr/Faultline/releases/tag/v0.16.0) is in place as `Faultline.html`, pushed on `main` and released on GitHub. The owner had ordered this push and this release for the moment when step 2 is finished. Each further one needs a new yes. The release before is [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) at `fdda32d`. 0.15.0 and 0.15.1 were never released, and their changes are part of this one. The [repository](https://github.com/raulgobr/Faultline) is public. The owner posts the Reddit draft of 0.12.0.
 
-**Where to start.** Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md). Both lead to this file. Read [Next steps](#next-steps), [What changed since 0.14.0](#what-changed-since-0140) and [Known weak spots](#known-weak-spots) before the first change.
+**Where to start.** Codex reads [AGENTS.md](AGENTS.md) and Claude Code reads [CLAUDE.md](CLAUDE.md). Both lead to this file. Read [Next steps](#next-steps), [What changed since 0.15.0](#what-changed-since-0150) and [Known weak spots](#known-weak-spots) before the first change.
 
-**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.15.1**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
+**Open `Faultline.html` in Desktop → Destroyer.** The menu reads **v0.16.0**. The shortcut `Faultline-City.html` points to the same file. Finish the current run before reloading. The city resets on reload. Saved preferences and records still use `faultline.prefs.v1`.
 
-To see what is new, choose **Play sandbox** and shoot twice at the mark. Go on until there are stars, look at the line under them, then get out of sight until they are gone.
+To see what is new, choose **Play sandbox**, press **M** for the map and double-click a place to reappear there.
+
+- **Cinder Point**, from the air: throw meteors (**4**) at the large tanks until a line says that it burns. Then fight in the old city and count the tanks at four and five stars.
+- **Fort Calder**: bring down the radio mast, the white radar dome and the search radar with its turning dish. They stand in a row along the west side, the dish at the northern end. From then on neither a tank nor a helicopter comes, and the line under the stars says why.
+- **V** with stars: once in front of them, while the bar under the stars runs out, and once behind a building, where it is free. A jump on the map and **R** follow the same rule.
+- **Evening** comes after five minutes and night two and a half minutes later. **G** holds a light, and its sixth choice lets the day run again.
 
 ## Next steps
 
 The owner has read `reports/Faultline-gameplay-report.html` and ordered its five steps, in this order, with a stop after each: a playable build, one test question, and the numbers for stars, points and frame rate before and after in three lines. Each step has to take away more than it adds.
 
-1. **Step 1, "Something to lose", is this version.** The question for the owner: "What could you have lost just now?" It works when the answer is "my haul" or the number. Do not begin step 2 before they have played it and say so.
-2. **Steps 2 to 5** stand in the report with every change and its reason. The decisions of the owner on them: 18 districts hang on power, water, fuel, roads and command, and one falls when more than half of its lines are cut or half of its floors lie on the ground. A heart stays dead for the run, a single cut is mended by a van that can be stopped. Goliath comes when nine districts are down, and his fall or the reactor ends the run with a result page. "Free sandbox" without points replaces Time attack, with the disaster buttons. Ten tools become seven, 50 inputs 24, 19 missions eight operations, 14 upgrades seven with three steps (5,000, 20,000 and 60,000 points, what was spent is paid back). At most ten things on the screen, five in calm moments. Vanishing and the map jump use a charge of 8 seconds while a hunter sees the player. An empty building pays double. Never punish the player for people who stay.
-3. **Before step 3 goes beyond two districts**, wait for the owner's notes from an hour with three new players.
-4. **Publish only after a yes from the owner.** A release is a push of `main`, a tag and a GitHub release with `Faultline.html` and `SHA256SUMS.txt`. The download links in README.md still lead to v0.14.0, so change them in the same go. GitHub refuses files above 100 MB, and the game has 83.9 MB.
-5. **Speed in Firefox, if the owner asks for more.** Compare the [results of 0.14.0](#results-of-0140) with [those of 0.13.0](#results-of-0130) first. A profile of 0.13.0 in Chrome, six seconds after a tower fell, gave 12.7 of 19 ms per picture to the simulation: physics engine 3.0, traffic 2.7, falling pieces 1.6, people 1.4, pursuers and their routes about 1.5. So start with traffic far from the player. Drawing comes second. Not tried yet: small inner parts of shops and petrol stations need no shadow (`castStill()` in `src/game/render-scene.js`, `solidParts()` in `src/game/close-ups.js`), and the shapes `wires0` and up, which hold one span each (`src/game/areas/power-lines.js`), could share one mesh.
-6. **After a change of a model** in `tools/models/` or `tools/people/`, bake it as described in [Baked models](src/render/README.md#baked-models), and leave `cabin` and `docks` alone until their generators are repaired. After a change in `tools/terrain/` run three tools in this order: `node tools/terrain/bake.mjs`, `node tools/terrain/slopes.mjs` for the hill below the dam and `node tools/terrain/trails.mjs` for footpaths and streams. Then look at every road and village that lies in the hills.
+1. **Step 2, "They live on the same lines", is this version.** The question for the owner: "Why did the tanks stop coming?" It works when they name the refinery or the fort without help.
+2. **Step 3, "Districts fall", is next and waits for their word.** Two districts first, Breakwater and Dynamo Flats. Each shows its lines as small lamps. One falls when more than half of its lines are cut or half of its floors lie on the ground: it goes dark, empties and hides the player, and the map shows it by its color. A repair van drives to a single cut. Whoever stops the van keeps the cut. The hint about missions goes, and so do the water towers without water. The question then: "What did you do, and what happened because of it?" It works when the player names a chain of two links without help.
+3. **Stop at these two districts** until the owner has notes from an hour with three new players. If the lamps turn into a checklist, make the lines visible in the street first.
+4. **Decisions of the owner on the steps 3 to 5**, all with their reasons in the report: 18 districts hang on power, water, fuel, roads and command. Goliath comes when nine of them are down, and his fall or the reactor ends the run with a result page. "Free sandbox" without points replaces Time attack, with the disaster buttons. Ten tools become seven, 50 inputs 24, 19 missions eight operations, 14 upgrades seven with three steps (5,000, 20,000 and 60,000 points, what was spent is paid back). At most ten things on the screen, five in calm moments. 0.16.0 has 14 in a calm moment and 13 to 17 in a busy one, counted in the browser. An empty building pays double. Never punish the player for people who stay.
+5. **Publish only after a yes from the owner.** A release is a push of `main`, a tag and a GitHub release with `Faultline.html` and `SHA256SUMS.txt`. README.md links to the release of its own version, so do all of it in one go. GitHub refuses files above 100 MB, and the game has 84.0 MB.
+6. **Speed in Firefox, if the owner asks for more.** Compare the [results of 0.14.0](#results-of-0140) with [those of 0.13.0](#results-of-0130) first. A profile of 0.13.0 in Chrome, six seconds after a tower fell, gave 12.7 of 19 ms per picture to the simulation: physics engine 3.0, traffic 2.7, falling pieces 1.6, people 1.4, pursuers and their routes about 1.5. So start with traffic far from the player. Drawing comes second. Not tried yet: small inner parts of shops and petrol stations need no shadow (`castStill()` in `src/game/render-scene.js`, `solidParts()` in `src/game/close-ups.js`), and the shapes `wires0` and up, which hold one span each (`src/game/areas/power-lines.js`), could share one mesh.
+7. **After a change of a model** in `tools/models/` or `tools/people/`, bake it as described in [Baked models](src/render/README.md#baked-models), and leave `cabin` and `docks` alone until their generators are repaired. After a change in `tools/terrain/` run three tools in this order: `node tools/terrain/bake.mjs`, `node tools/terrain/slopes.mjs` for the hill below the dam and `node tools/terrain/trails.mjs` for footpaths and streams. Then look at every road and village that lies in the hills.
 
-Branches on this PC: `v0.15`, `v0.14` and `v0.13` hold the single steps of these versions, the last two with every state of the model files. `main` has the result of a version as one commit. `docks-step2` is an unfinished second step for Ironside Docks, neither baked nor tested. Do not push any of them.
+Branches on this PC: `v0.16`, `v0.15`, `v0.14` and `v0.13` hold the single steps of these versions, the last two with every state of the model files. `main` has the result of a version as one commit. `docks-step2` is an unfinished second step for Ironside Docks, neither baked nor tested. Do not push any of them.
 
 ## Release and backup
 
-- The 0.15.1 portable game has SHA-256 `c2da7b6dcb1b72b8d147b6727befd155d623f4bbbb172ed03d28f4035759bc3f`. It is 0.15.0 with one repair: the key H hides the display, no longer the weapon as well, a line names the key that brings it back, and so does a pause. The owner met it after the explosion of the reactor. In tests in both browsers the explosion alone hides nothing. The game asks for the mask then, with N, and H lies right above it, so most likely it was a slip.
-- `archive/v0.15.0/Faultline.html` retains 0.15.0, SHA-256 `5beb19771d15041c7fa7b21655746decc28cb876f47ae7e1dd496e97e6679141`. See [the results](#results-of-0150).
-- `archive/v0.14.0/Faultline.html` retains the released 0.14.0 file, SHA-256 `247ee035ae8f414ec54aef726fc09e999e40636dc87b2ad7941341a096ab53f0`. See [the results](#results-of-0140).
-- `archive/v0.13.0/Faultline.html` retains the last 0.13.0 file, SHA-256 `3b66a432d2b2d0d4be0628fcfe5db3a2dc42e1a889bb2d41a320c2fbc8b41b3f`. See [the results](#results-of-0130).
-- `archive/v0.12.0/Faultline.html` has SHA-256 `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c`, `archive/v0.11.1/Faultline.html` has `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e` and `archive/v0.11.0/Faultline.html` has `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59`.
-- The [v0.14.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) and the [v0.13.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) have those games and their checksums. The [v0.12.0 release](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has that game, its checksum, the trailer and the media pack. The [v0.11.1 release](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) has that game and three ZIP files with older builds and evidence. See [Folders](README.md#folders).
+- The 0.16.0 portable game has SHA-256 `b39397e8a5779a7bd8620dbe0398e85cf03b85a7895a14b7e3dca2bb05428793`. See [the results](#results-of-0160).
+- `archive/` keeps the builds before it, each as `Faultline.html` in a folder with its name:
+
+  | Folder | SHA-256 | |
+  | --- | --- | --- |
+  | `v0.15.1` | `c2da7b6dcb1b72b8d147b6727befd155d623f4bbbb172ed03d28f4035759bc3f` | 0.15.0 with one repair: the key H hides the display, no longer the weapon as well, and a line names the key that brings it back |
+  | `v0.15.0` | `5beb19771d15041c7fa7b21655746decc28cb876f47ae7e1dd496e97e6679141` | [Results](#results-of-0150) |
+  | `v0.14.0` | `247ee035ae8f414ec54aef726fc09e999e40636dc87b2ad7941341a096ab53f0` | The released file, [results](#results-of-0140) |
+  | `v0.13.0` | `3b66a432d2b2d0d4be0628fcfe5db3a2dc42e1a889bb2d41a320c2fbc8b41b3f` | The last file of 0.13.0, [results](#results-of-0130) |
+  | `v0.12.0` | `d80d4fe0fd97cef276d2bcc03492d53e230bd8345156c884ab58cfa303885f2c` | [Results](#results-of-0120) |
+  | `v0.11.1` | `611d802c90dff95ad6e572c20ffade4e2f90e62860c8a383f36b33c6f5293a3e` | [Results](#results-of-0111) |
+  | `v0.11.0` | `3123946267b9de6415544a73bdad02f6340aa4810cbb40dec29ef239f8b83c59` | [Results](#results-of-0110) |
+
+- On GitHub the releases [v0.16.0](https://github.com/raulgobr/Faultline/releases/tag/v0.16.0), [v0.14.0](https://github.com/raulgobr/Faultline/releases/tag/v0.14.0) and [v0.13.0](https://github.com/raulgobr/Faultline/releases/tag/v0.13.0) have their game and its checksum. [v0.12.0](https://github.com/raulgobr/Faultline/releases/tag/v0.12.0) has the trailer and the media pack as well, and [v0.11.1](https://github.com/raulgobr/Faultline/releases/tag/v0.11.1) three ZIP files with older builds and evidence. See [Folders](README.md#folders).
 - The [Reddit draft](reports/Reddit-v0.12.0/Reddit-post.txt), the trailer and the screenshots show 0.12.0. To restore the media, extract [Faultline-v0.12.0-Reddit.zip](https://github.com/raulgobr/Faultline/releases/download/v0.12.0/Faultline-v0.12.0-Reddit.zip) into `reports/`.
 - Build changes with `npm run build`. The portable file and the shortcut are tracked on `main` from 0.11.1 onward. Test other branches in a checkout of their own, so that neither file is replaced.
 
@@ -42,7 +56,8 @@ Branches on this PC: `v0.15`, `v0.14` and `v0.13` hold the single steps of these
 
 **Learned about working here**
 
-- Use all available agents for independent tasks, per the owner. Reserve two physical cores on this PC. Use `nice -n 19 taskset -c 0-3,6-9` for the heavy work. Run the browser checks one at a time when the player is away.
+- **Few tests.** The owner asked on 1 January 2027 to do only the most important tenth of the checks, because they cost a lot of tokens. While building, run the test files of what has changed. Before a delivery, run the whole suite once, one play test of the finished page in Firefox and one comparison of stars, points and frame rate. Leave out the rest and say so in one line.
+- Use all available agents for independent tasks, per the owner. Leave two physical cores to the owner: `nice -n 19 taskset -c 0-3,6-9` for the heavy work. Run the browser checks one at a time.
 - For 0.13.0 about fifty agents worked at the same time, for 0.14.0 about forty. What made that possible: one written brief, a file format and a kit of small pieces before anything else, a git worktree and files of its own for each agent, a queue for every script and browser, and one lead who merged every few minutes. In 0.14.0 the brief also held contracts between the systems (what `arena.forest` or `arena.airtraffic` offers), so that each side could start with a small stand-in for the other.
 - `timeout` starts a process group of its own. Check the actual test processes and the result JSON if a parent shell exits.
 - The current rain pass checks live wheel speeds and skips occluded rain. The older idea on `idea/rain-spray` could miss cars starting to move. The separate `idea/quicker-loading` branch remains experimental.
@@ -62,17 +77,53 @@ cd ~/Desktop/Destroyer && claude
 
 | File in Desktop → Destroyer | Purpose |
 | --- | --- |
-| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.15.1**. |
+| [Faultline.html](Faultline.html) | Offline game. The menu shows **0.16.0**. |
 | [README.md](README.md) | Owner guide: controls, gameplay, settings, tools, source guide, build and test commands. |
 | [ARTWORK.md](ARTWORK.md) | Generated pictures, photographed skies and surfaces, models and people, with sources and licences. |
 | [src/render/README.md](src/render/README.md) | Renderer passes, the large land, baked models, module shape, shader and material rules. |
 | `reports/Faultline-gameplay-report.html` | How the parts of the game work together, what should go, and the five steps. The owner has decided, see [Next steps](#next-steps). |
-| [reports/Faultline-Report-0.8.0.html](reports/Faultline-Report-0.8.0.html) | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
-| [reports/Faultline-Realism-Results.html](reports/Faultline-Realism-Results.html) | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
-| [reports/Faultline-audit.html](reports/Faultline-audit.html) and [reports/Faultline-Realism-Audit.html](reports/Faultline-Realism-Audit.html) | Earlier audits. Keep their measurements separate from 0.8.0. |
+| `reports/Faultline-Report-0.8.0.html` | Audit of 0.7.5, results of 0.8.0 and the engine verdict. Its measurements are in `audit/results-080/`. |
+| `reports/Faultline-Realism-Results.html` | 0.7.5 before-and-after report. Its evidence is in `audit/realism-075/`. |
+| `reports/Faultline-audit.html` and `reports/Faultline-Realism-Audit.html` | Earlier audits. Keep their measurements separate from 0.8.0. |
 | [audit/study.json](audit/study.json) and [audit/findings.json](audit/findings.json) | Saved measurements and the finding register. |
 
-Older builds are in `archive/` (0.15.0, 0.14.0, 0.13.0, 0.12.0, 0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. The root folder was tidied on 31 December 2026: reports, pictures and the video moved to `reports/`, the two builds without a version number to `archive/older-builds/`, early test pictures to `archive/test-screenshots/`. See [Folders](README.md#folders).
+Older builds are in `archive/` (0.15.1, 0.15.0, 0.14.0, 0.13.0, 0.12.0, 0.11.1, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.5, 0.7.4, 0.7.3 and 0.2.0). `Faultline-City.html` is a relative symlink to `Faultline.html`. Keep it working. Keep the root folder tidy: reports, pictures and videos go to `reports/`, the two builds without a version number are in `archive/older-builds/` and early test pictures in `archive/test-screenshots/`. See [Folders](README.md#folders).
+
+## What changed since 0.15.0
+
+Step 2 of the order of 1 January 2027. Armor, damage, repair, tools, prices, the thresholds of the stars and the limits of the difficulty are those of 0.15.0. 0.15.1 in between had one repair, the key H.
+
+- **Three hearts** (`lifelines.js`). The table `HEARTS` holds everything about them: the place, how much of it is gone, how many of each kind still come, and the words for the map, the news and the line under the stars. The player guide has [the rules](README.md#what-the-hunt-lives-on). Fort Calder is dead when the dish of its "Search radar", the ball of its "Radome" and the top of its "Radio mast" are down (`AERIALS`), Cinder Point when 60 % of its tanks are gone (`SHARE`), Dynamo Flats when `plant.live` is false. Nothing recovers during a run, and held stars and Time attack follow the same rules. Whoever is on the way goes on, and the first patrol car always comes. Small test cities have no hearts, so everything is as ever there.
+- **What a dead heart does.** `response.js` asks `lines.left(kind,n)` whenever it calls somebody. So a heart only ever takes away, and the limits of the difficulty stay as they are. Without the fort each star lasts `LONGER` (10 seconds), and nobody collects reports, so the search stays where it began. Without the refinery the army is 30 % longer on its way (`RATIONED`), a convoy brings no armored carrier on top of its usual strength (`nextOfConvoy()` in `army-arrival.js`), and after two minutes (`DRY`) petrol stations burn but no longer blow up. In every block without current `haste(p)` is 1.5 (`SOONER`): the hunters lose the player sooner there, and the search ends sooner. One cabinet that breaks is enough for that, with Dynamo Flats intact. `response.unseen` has this in it and stays true to the second.
+- **Losses at the fort stay.** Vehicles blown up where they stand are missing for the whole run, no longer for five minutes. `ARMY` says how many a wave is short of at most: 3 tanks, 3 trucks, 4 helicopters and 2 jets, in proportion to what has burned. All that burns within three seconds makes one line of news (`COLLECT`). The mission "Two aces" cannot start while no jet can come, on Easy that is once both have burned there. `fort-strength.js` and `fuel.js` are gone. `command.js` is left with the television mast of Fernhill and with the two that guide the aircraft, the radar dome of the fort and the control tower of the airport. Without one of these aircraft come 20 seconds later and find a hiding player from three quarters of the range. Without both it is 40 seconds and half the range. Nothing is said when the dome falls, because it is one of the three aerials that count for the heart.
+- **Cause and effect in words.** A heart that dies sends one line of news. When a star comes and the unit it is named after is missing, `cause()` puts "No tanks: Fort Calder is down" under the stars, in place of the usual words.
+- **The price of vanishing** (`cloak.js`, `hud-cloak.js`, `vanish()`, `exposed()` and `openMap()` in `main.js`, `goBack()` in `player.js`). `cloak.hide()` runs right before the player turns invisible and decides whether it costs: only if somebody watches at that moment. The charge holds 8 seconds (`HOLDS`) and fills in 40 (`FILLS`). A jump on the map and **R** need a full one and take all of it. Whatever else puts the player somewhere, such as broken armor or a mission, costs nothing. After each return the hunters need 2.6 seconds until they look again. So for three seconds (`DOUBT`) the charge asks whether anybody could see the player (`response.sighted()`). In front of a tank the next **V** costs, behind a wall and far away it is free. `open()` sets a full charge aside when the map opens. Otherwise V and then the map would be a jump for less. A charge that runs out behind the open map leaves the map open and the player visible.
+- **One line of news** (`hud-news.js`, `#news` in `index.html`). An answer to a key stands at once. After it come dangers, news and chains, hints, and the names of districts. A text stands 1.1 seconds and 0.3 more for each word, at least 2.2 and at most 6 (`readingTime()`). Nothing cuts news short but a danger or an answer to a key. Hints and names of districts make room for news as well. Whatever had to go before 70 % of its time comes back, unless it is no news any more. While the reactor goes up the line is silent and tells afterwards what happened meanwhile. Whoever has something to tell calls `arena.emit('notice',p,size,null,{text,sub,tone})` or `ui.notify()` as before.
+- **Every message says what follows from it.** `text` tells what happened, `sub` what the player can do or has to expect. Most of them were written anew for that. Only what can kill within seconds still stands in capitals. A mission has a `brief` of at most 48 letters for the line at its start (`missions-list.js`).
+- **Day, night and weather** (`daytime.js`, `looks.js`). `settings.look` has a sixth value, `auto`, and it is the default. The day lasts 300 seconds, evening 150, night 240, the morning after rain 150, and in six of ten rounds a storm of 120 comes after the day or after the night. Each change takes 45 seconds. The clock is that of the simulation. It stands still in Time attack and while the player holds a look, and goes on from there. A saved record without `since` that says `day` becomes `auto` once, because that was the old default. Each change that matters for the hunt says so in one line, the evening says nothing, and with the police switched off nobody is told. The whole city lives through the change now, so birds on a ledge wake up in the morning and people who go home for the night leave their place in a line. `test/light-round.test.js` takes the city through all five looks and back and asks whether anything of a look stays behind.
+- **The light between two looks.** `arena.look` and `view.look` are always one of the five names, so whoever reads them needs no change. Whoever draws asks `lightOf(arena)` or `lightOf(view)`. How sky, sun and city light follow is in [Changes of light](src/render/README.md#changes-of-light).
+- **In a storm no helicopter takes off.** Those in the air go on (`weather.storm` in `response.js`).
+- **Brightwater Pier hangs on the current** (`areas/pier-wheel.js`, `areas/pier-train.js`, `areas/pier-spinners.js`). Without it the big wheel runs out within nine seconds, the train of the coaster hangs on its chain or stops in the brakes, and the other rides come to rest. All of them go on when the current is back. The drop ride is never stopped in its fall. People sit in the gondolas and on the drop ride (`areas/pier-riders.js`). While their ride hangs they wave and call, and after six seconds one of the two fire engines of the city is called to them. Its crew turns the wheel by hand, one turn in 170 seconds, until everybody is down, and then goes home. Nobody is called again until the current has been back. The reactor goes first.
+- **Cars drown in a flooded crater** (`drown()` and `swamps()` in `utilities-water.js`). With more than half a meter of water above its underside a car stalls for good, its lamps go out three seconds later and the driver gets out. Whatever weighs more than four tonnes wades through. The car of the player stutters for five seconds first (`breath()` in `pilot-car.js`). Nobody is paid for it, and only the driver of his own car is told.
+- **People leave the terminal.** Its alarm sends everybody out through the doors. Since 0.14.0 the crowd had waited for an event with another name (`crowd-exodus.js`), so nobody had ever left.
+- **The hearts on the map** (`src/map-hearts.js`, `heart()` in `src/map-marks.js`). A red mark for each, whose ring empties with what is destroyed there. A dead one is grey and struck through. Below its name stands what it gives the hunt, and after its end what the hunt has to do without. From far away vehicles that stand side by side are one mark now.
+- **Gone.** The reports "House on fire", "Tower on fire", "Track broken", "Train derailed", "Petrol station destroyed" and "City blackout", because one sees all that. So are those from which nothing follows: the gates of the dam, hurt animals, the emergency generators, and the evacuation of the terminal and the airport. Of the fires only "about to fall" is left (`warn()` in `blaze.js`), because nobody can see it. Also gone are the banner, the name of the place, the toast, the tip, the note about a chain and the row for hints, which stood in different places of the screen.
+
+| Name | What it says |
+| --- | --- |
+| `arena.response.lines` | `dead(id)` for `command`, `fuel` and `power`, `hearts` with `id`, `name`, `feeds`, `p`, `dead` and `share`, then `left(kind,n)`, `cause(stars,counts)`, `pace(kind)` and `haste(p)` |
+| `arena.response` | `watched`: somebody has the player in sight at this moment. `sighted()` looks anew, also while nobody has begun to search. `unseen` as before |
+| `arena.cloak` | `left` (0 to 8 seconds), `counting`, `seen`, `hunted`, and the seconds until V and a jump or R work: `readyIn` and `jumpIn`. `refusal(label,seconds)` is the answer to a key that has to wait |
+| `arena.daytime` | `follow(choice)`, `at(seconds)` to put the clock somewhere, `look` |
+| `arena.light`, `view.light` | The numbers of the light during a change, otherwise null |
+
+**Learned in this step**
+
+- **Ask before anything changes.** Whether a jump costs something has to be asked before the player lands. Right after that nobody has them in sight, and every jump would be free.
+- **Not seen yet is not unseen.** After each return the hunters need a moment until they look. Whoever asks what they have noticed gives away a free V in that moment. Whoever counts the moment as seen refuses one where nobody is near. The right question is whether anybody could see the player.
+- **What changes by itself reaches everybody who remembers.** Until now the light changed only with **G**, and nobody had noticed that birds slept on for good and that a line kept the places of people who had gone home. Whoever reads `arena.look` has to read it again and again.
+- **Two suns cannot be mixed.** Those of two looks stand far apart. So the first one hides, the other one comes out, and the shadows turn while no ray gets through.
+- **The response is older than the city.** It is made before the structures of a run. So `Lifelines` looks for its places in its first step and not in its constructor.
 
 ## What changed since 0.14.0
 
@@ -124,7 +175,7 @@ Every place of 0.13.0 stands where it stood. The airport goes on to the south, t
 - **Work at the stands** (`ramp*.js`). Tugs, loaders, tankers, buses and jet bridges work at the docked aircraft near the player. They are ordinary vehicles, so they can be hit, blocked and driven.
 - **The reactor** (`reactor*.js`, `effects-reactor*.js`, `src/render/nuke*.js`). Cooling below 60 % heats the cores. 75 seconds without any cooling melt them, and a dome that bursts goes at once. After a countdown of 25 seconds a front runs out at 170 m/s. The list of what it breaks is prepared during the countdown, and each step spends at most 3.5 ms on it. Nothing stays within 200 m, nor anywhere else on Dynamo Flats. A swell runs out into the bay (`reactor-surge.js`).
 - **The dam** (`reservoir*.js`). Nothing is calculated before the wall breaks. Then the lake runs out through the gap in a grid of water columns. The wave ahead of it is a front whose arrival and height are known for every place from the start. The shader bends the water by the same numbers.
-- **The city and its pursuers** (`stations.js`, `fuel.js`, `fort-strength.js`, `command.js`, `visibility.js`). What is destroyed in one place is missing in another. These rules only ever weaken the pursuit, and the limits of the difficulty stay as they were.
+- **The city and its pursuers** (`stations.js`, `command.js`, `visibility.js`). What is destroyed in one place is missing in another. 0.16.0 has built on this, see [What changed since 0.15.0](#what-changed-since-0150).
 - **New events.** `touchdown`, `takeoff`, `planeHit`, `planeFall`, `planeCrash`, `treeFall`, `treeBurn`, `forestFire`, `waterDrop`, `animalFlee`, `animalCall`, `birdsRise`, `damCrack`, `damBreak`, `cableSnap`, `avalanche`, `quarryBlast`, `reactorAlarm`, `reactorCritical`, `reactorBlast` and `reactorFront`. `arena.emit()` passes each of them to the effects (`cues`), the sound, the crowd, the police and every system that has `event()`. So a new listener needs no change where the event is made.
 
 | Subject | Code (in `src/game/` if no folder is named) | Worth knowing |
@@ -162,7 +213,7 @@ Every place of 0.13.0 stands where it stood. The airport goes on to the south, t
 | Crowd | `crowd-exodus.js`, `crowd-roads.js`, `crowd-gates.js`, `crowd-spots.js`, `crowd-trails.js`, `crowd-baggage.js`, `crowd-haul.js` | A zone such as the reactor or the valley gives every corner of the pavements the way out. Nobody searches a way on his own. |
 | Map | `src/map*.js` | Relief, contour lines and woods are painted once. Airliners, fires, burnt land and the circle of the reactor are live marks. |
 | Sound | `audio-airfield.js`, `audio-airliners.js`, `audio-animals.js`, `audio-blast.js`, `audio-meltdown.js`, `audio-country.js`, `audio-outdoors.js`, `audio-mountain.js`, `audio-works.js`, `audio-wildfire.js`, `audio-timber.js`, `audio-cargo.js` | All of it is calculated, no recordings. A worker makes the long ones during play. `audio-recipes.js` joins the lists: an event has one recipe, and a second one of that name hides the first (`test/sound-land.test.js` finds it). A mixer belongs to one city: after a restart its gains have to be set again. |
-| Pursuit links | `fort-strength.js`, `fuel.js`, `command.js`, `visibility.js`, `well-units.js`, `stations.js` | Vehicles destroyed at Fort Calder are missing from attacks for five minutes. With 60 % of the tanks at Cinder Point gone the army drives slower, and two minutes later petrol stations are dry. Without radar dome and control tower aircraft come later and see less. Without the television mast of Fernhill the search does not widen for a minute, and a large transformer that blows up stops Goliath for six seconds. Darkness, smoke and woods hide the player. |
+| Pursuit links | `lifelines.js`, `command.js`, `visibility.js`, `well-units.js`, `stations.js` | The three hearts are those of [0.16.0](#what-changed-since-0150). Without the control tower of the airport aircraft come later and see less. Without the television mast of Fernhill the search does not widen for a minute, and a large transformer that blows up stops Goliath for six seconds. Darkness, smoke and woods hide the player. |
 
 ### Lessons of this version
 
@@ -242,19 +293,18 @@ The owner's words: "make way more detailed all vehicles and individuals, trees a
 ## What changed since 0.11.1
 
 - **Lock.** Every new press of **X** ranks the enemies again, also while the last one is still in sight. Holding **X** stays with one enemy. Incoming missiles in clear sight come first, from any direction and distance, ordered by the time to impact. A returning jet is ignored and a spent one is a fallback.
-- **Difficulty** (`src/game/difficulty.js`). At six stars Easy, Medium and Hard allow 2/3/2, 3/4/3 and 4/5/4 active F-16s, tanks and police cars. The caps include vehicles on their way, also those on a landing craft. Lowering the difficulty recalls the surplus. The first patrol and the timing of the stars are the same on all levels.
+- **Difficulty** (`src/game/difficulty.js`). The player guide has [the limits](README.md#pursuit-and-scoring). They include vehicles on their way, also those on a landing craft. Lowering the difficulty recalls the surplus. The first patrol and the timing of the stars are the same on all levels.
 - **The base.** Fort Calder has seven parked tanks, three armored carriers, eight army trucks, six helicopters, two fighters and the armed cutter. A rotor that strikes something charges for the blade once and still permits damage to the hull.
-- **Map edge.** The concrete wall west of Rampart Road in Ironside Docks is the outer limit of the city by design. The buildings beyond it are scenery.
 - **Memory and drawing.** The end of a run clears traffic probes, power callbacks, shadow owners, light map generators and dust references. The renderer allocates poses for display only when it needs them.
 
 ## What changed since 0.11.0
 
-The flood in 0.11.0 could leave 124 cars across the lanes near the player. Five minutes later only 22 of 186 cars were moving, down from 78 of 190 before the wave. The old browser check passed even once when only one car moved.
+The flood in 0.11.0 could leave 124 cars across the lanes near the player. Five minutes later only 22 of 186 cars were moving, down from 78 of 190 before the wave.
 
-- `flood-tow.js` saves the lane or parking space before the water takes a car. Over the first 67.5 seconds after drainage, towing checks each stranded vehicle once. It retries cars within 45 m, in sight, held, grappled or about to explode. Wrecks and cars the player has driven are exempt from flood towing.
-- `traffic-around.js` admits returning drivers between 12 and 150 seconds after drainage, or later if the road stays blocked, visible or too close. The same rules apply to these drivers during a map jump or traffic change. Another flood suspends arrivals. `newcomers.js` accounts for the cars awaiting collection so the replacement queue does not accidentally cause old wrecks to be removed.
-- Cars swept away during turns return on the incoming block, including at a quay. `roadBounds()` in `road-course.js` gives the same rotated vehicle dimensions to drivers and to the placement check. Parked cars keep their height and heading, avoid new craters and can return off the street grid, including at the Cinder Point loading rack. A customer returning to an intact pump can still be rammed into it.
-- `tools/e2e/tour-disasters.mjs` checks walkers after drainage and measures traffic again 90 seconds after that first sample. The probe counts cars with drivers that actually move over eight seconds. `tour-missions.mjs` waits for a hover before switching off flight to measure gravity.
+- `flood-tow.js` remembers the lane or parking space before the water takes a car, and tows it back out of sight once the water is gone. Wrecks and cars the player has driven stay.
+- `traffic-around.js` lets drivers return between 12 and 150 seconds after drainage, or later if the road is blocked, visible or too close. Another flood suspends arrivals. `newcomers.js` counts the cars that wait to be collected, so that the queue for replacements does not remove old wrecks.
+- `roadBounds()` in `road-course.js` gives drivers and the placement check the same turned dimensions of a vehicle. Parked cars keep their height and heading, avoid new craters and can return off the street grid.
+- The tour counts cars with drivers that really move over eight seconds, again 90 seconds after the first sample (`tools/e2e/tour-disasters.mjs`). An older check had passed when only one car moved.
 
 ## What changed since 0.10.1
 
@@ -338,7 +388,7 @@ The owner asked for four things: "people should panic when they see the smoke", 
 
 ## What changed since 0.7.5
 
-- **Renderer** (`src/render/`). A deferred HDR renderer with ambient occlusion, contact shadows, screen-space reflections, a city light volume, a temporal filter, auto exposure, bloom and a tone curve. Smoke, fire, sparks and glass shards are lit volumes. The standing city stays on the graphics card between frames.
+- **Renderer** (`src/render/`), see [its guide](src/render/README.md). The standing city stays on the graphics card between frames.
 - **Light and sky.** Each look uses a photographed sky from Poly Haven (CC0), packed by `tools/art/build-sky.py`. The game draws the sun disc itself.
 - **Surfaces.** Sixteen photographed PBR materials (`public/art/pbr/`). Trees come from six species with a leaf atlas.
 - **Traffic and harbour.** Road cars use lofted bodies. Distant traffic runs at a quarter rate.
@@ -348,7 +398,7 @@ The owner asked for four things: "people should panic when they see the smoke", 
 
 ## How the frame is drawn
 
-1. Shadow maps are drawn for the sun and for each flash, then the room interiors. The near map and the wide one take turns, each about every 30 ms. The third one holds the whole land. It is drawn when the look changes, and three seconds after something large came down.
+1. Shadow maps are drawn for the sun and for each flash, then the room interiors. The near map and the wide one take turns, each about every 30 ms. The third one holds the whole land. It is drawn when the sun has moved, which it does out of sight in the middle of a change of light, and three seconds after something large came down.
 2. The geometry pass fills albedo, normal, emission and depth, using the photographed surfaces. First come the lists of the standing world that are in view, then the open country, the flood and the lake, then what moves. People and wild animals are bent in the vertex shader from a texture with their bones, for this picture and the one before.
 3. Occlusion, city light, reflections and per-pixel sunlight are computed from those buffers. Sunlight asks the shadow maps and the table of the mountain ridges.
 4. Lighting adds sun, sky, bounced light and the lamps of open storeys to one HDR image. Ground light, haze, the lamps of the runways, the explosion of the reactor, dust and particles are blended into it. With the mask on, `post-mask.js` replaces this by heat.
@@ -361,17 +411,63 @@ The pass table with file names is in `src/render/README.md`.
 1. Run the test files nearest to the change first, for example `npm test -- test/render-renderer.test.js` or `npm test -- test/render-glsl.test.js`. Compare IDs or booleans, never whole physics worlds.
 2. Run `npm test` (serial, one file at a time).
 3. Run `npm run replay` (compares with `scripts/replay-baseline.json`; after an intended change of the collapse, record a new one with `npm run replay -- --record`), `npm run check:collapse`, `npm run check:walkers` and `npm run stress` one at a time. They need no browser.
-4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.15.1.
+4. Run `npm run build`, then open the new `Faultline.html` and check the menu reads 0.16.0.
 5. Graphics and sound checks need a browser on a quiet machine. Use `node tools/gpu/run.mjs city` (the groups are listed in `tools/gpu/scenes.mjs`; `--areas=highmoor` builds that district only and loads much faster; the group `round` walks past everything that is built and prints every error), `node tools/sky/run.mjs`, `node tools/audio/run.mjs` or `node tools/e2e/play.mjs Faultline.html --browser=both`.
-6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=difficulty,missile,helicopter,jet,tank,ship`. An unknown name prints the list.
-7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.14.0/Faultline.html Faultline.html --browser=firefox --warm`.
+6. The tour plays every feature with keys and mouse: `node tools/e2e/tour.mjs Faultline.html --browser=firefox`, or single chapters with `--only=lines,fuel,hide,sky,quiet`, which are those of 0.16.0. An unknown name prints the list.
+7. Frame rate against an older build, in turns within the same minutes: `node tools/e2e/rate.mjs archive/v0.15.1/Faultline.html Faultline.html --browser=firefox --warm`.
 8. CPU cost without a browser: `node tools/sim/bench.mjs` and `node tools/sim/draw.mjs --against=<folder>`. The ratio holds on a busy machine; absolute numbers do not.
 9. What the big events cost in the browser: `node tools/e2e/strain.mjs Faultline.html --only=quake,tornado,flood,boss,apron,woods,dam,reactor`.
 10. Random play without a browser, which finds crashes, freezes and old cities that stay in memory: `node tools/sim/soak.mjs 1 180 --city=60 --areas=20`. Its head explains the options. Take a new number for the first one each time. Four at once need about four minutes.
+11. Hold the light still for every comparison, because it changes by itself now: save `{"look":"day","since":16}` as `faultline.prefs.v1` before the page loads, or choose **Clear daylight** in the settings. The browser tools do so by themselves. Older builds ignore `since`. In a test `arena.daytime.at(seconds)` puts the clock where you need it.
 
 Frame times fall for about fifteen seconds after the start, until the browser has compiled the busy code: from 17 to 5 ms of script per picture in Chrome, in 0.12.0 as well as in 0.13.0. Standing still in a street, both versions cost the same after that. The first phases of the play test and of the rate tool lie inside this time, and the phases of the play test last only two to four seconds. So compare two builds with the same tool in the same minutes, and look at the later phases of the rate tool first.
 
 **The graphics driver needs longer than the browser.** After every start of a browser Mesa compiles better versions of the shaders on four threads of its own (`sh_opt` in `top -H`) and does not keep them on disk. With 0.13.0 that ends 55 to 65 seconds after the start, with 0.14.0 after 70 to 80. On a test that may use only four cores it slows every function of the game by up to 1.4 times, and for hours it looked like a slower game. `node tools/e2e/rate.mjs old.html new.html --warm` plays a whole game first and measures the second one in the same page. Look at the number of floors as well: the same bolts bring down 39 floors in one run and 105 in the next, and only runs with about the same number can be compared.
+
+## Results of 0.16.0
+
+Checked on 1 January 2027 on a Ryzen 5 7600 and Radeon RX 7800 XT with Firefox 162 and Chrome 159 at 1879 × 922, the Clear daylight look and Quality on Auto, on four of the six cores. See [the recorded measurements](reports/Faultline-0.16.0.json).
+
+**Before and after.** The simulated players of the [results of 0.15.0](#results-of-0150), in the real city without the outer districts, on Easy and by day. Each of them plays once in both versions with the same dice, so only the change itself can make a difference.
+
+| | 0.15.0 | 0.16.0 |
+| --- | --- | --- |
+| Stars, best player: seconds until the first to the sixth | 12, 32, 57, 87, 122, 162 | 12, 32, 57, 87, 122, 162 |
+| Stars, new player: seconds until the first to the fifth | 26, 66, 112, 142, 177 | 26, 66, 112, 142, 177 |
+| Career points a minute, new player | 1,497 | 1,497 |
+| Career points a minute, best player | 20,828 | 20,449 |
+| Runs away at three stars, five minutes | 9,611 | 9,611 |
+| Stays until the armor breaks, five minutes | 21,389 | 21,353 |
+| Escapes with V, five minutes | 3,689 | 5,313 |
+| Escapes with the map, five minutes | 8,799 | 10,677 |
+
+Whoever touches none of the three places has the same game as before. What changes is the escape in plain sight. Of nine jumps on the map five worked, where all ten had worked before. The player with **V** was never rid of the hunters in either version, but now the stars climb to the sixth within five minutes. Before, they stopped at the third, probably because staying away cost nothing.
+
+What the three places are worth shows here:
+
+**The hunt with a heart dead.** Somebody hovers 20 m above a crossing of the old city for three minutes with held stars and does not shoot. Means at each moment, on Easy. The first number is 0.15.0 with everything in place, the second 0.16.0 after the end of the place.
+
+| Stars | Dead | Tanks | Helicopters | All hunters | Armor lost in a minute |
+| ---: | --- | --- | --- | --- | --- |
+| 3 | Fort Calder | 0 → 0 | 1.0 → 0 | 3.4 → 2.6 | 37 → 18 % |
+| 4 | Fort Calder | 0.8 → 0 | 1.0 → 0 | 5.0 → 3.3 | 47 → 37 % |
+| 5 | Fort Calder | 0.9 → 0 | 1.9 → 0 | 5.3 → 4.8 | 58 → 48 % |
+| 5 | Cinder Point | 0.9 → 0.6 | 1.9 → 1.9 | 5.3 → 5.9 | 58 → 54 % |
+| 5 | all three | 0.9 → 0 | 1.9 → 0 | 5.3 → 3.6 | 58 → 46 % |
+
+Without the fort the first hunter needs 22 seconds to get there instead of 5 to 8. On the pavement no tank shell falls any more, where there were eleven a minute, and five stars cost 62 % of the armor in a minute instead of 66. Sixty meters up it is 25 instead of 31 %. With all three places dead the first hunter comes after 45 seconds. Each number is one run. The same hunt in 0.15.0 differs from run to run by 29 to 37 % at three stars, 35 to 47 at four and 57 to 63 at five, so the difference is clear at three stars, visible at five and not proven at four.
+
+| Check | Result |
+| --- | --- |
+| Game tests, `npm test` | All 3,786 tests in 522 files passed, each file in a process of its own. That took 14 minutes beside other work, with six processes at a time. One test of the end of the station failed at first, because its city has no hearts of the hunt. It was repaired, and the 18 files around the last repairs ran once more. |
+| The way to a dead heart, from the start of a run | From the start above the plaza, with Impulse alone. Fort Calder: 16 s of flight, then 4.9 s and 6 shots for all three targets. Dynamo Flats: 15 s, then 4.4 s and 6 shots. Cinder Point: 12 s, then 43 s and 18 shots, with two stars by then. |
+| From the last sight until the last star is gone, at two stars by day | 28.5 s in a lit block, as in 0.15.0, and 19.0 s in a dark one. After the end of Dynamo Flats one block in fifteen keeps its light and its 28.5 s, because a tower there has a generator of its own. |
+| Collapse replay, `check:collapse`, `check:walkers`, `stress` | The replay gives the numbers of 0.15.0 to the last digit: 51 impacts on 5 buildings, 33 floors. All 24 cases of the collapse check finished. All 1,040 people walked at least 10 m within a minute. The stress run went on for five minutes, two of them at six stars, without a failed check and with 28 units at most (limit 30). |
+| Play test in Firefox | 34 of 34 checks passed. FPS standing, collapse, aftermath, meteor and street collapse: 59, 49, 38, 35, 28. 0.15.1 right after it: 59, 49, 38, 31, 27. Memory of the game at the start, at the end and after a restart: 209, 248, 345 MB (0.15.1: 206, 242, 311). Errors of page, console and WebGL: 0. |
+| Play test in Chrome | 34 of 34 checks passed. FPS in the same five phases: 59, 54, 51, 42, 41. Memory 251, 282, 325 MB. Errors of page, console and WebGL: 0. |
+| Tour of features in Firefox, chapters `lines`, `fuel`, `hide`, `sky` and `quiet` | All five passed on the released page, without an error of page, console or WebGL. `lines`: when the three aerials are down, five stars bring armored carriers and trucks, no tank and no helicopter. `fuel`: 25 of the 41 tanks are gone after 47 s, and then half as many tanks come. `hide`: in their sight **V** hides the player for 8.0 s, a second **V**, **R** and the map have to wait for the charge, and out of their sight it is free. `sky`: all five looks come in turn, no picture jumps where one gives way to the other, no helicopter takes off in the storm. `quiet`: never two lines at once, and each key has its answer within 100 ms or in the very next picture. |
+| Frame rate against 0.15.1, second game of the same page, Firefox | 0.15.1 first, then 0.16.0, one run each: street 60 and 60 FPS, script 8.3 and 8.4 ms; collapse 52 and 44 FPS, script 15.2 and 16.2 ms, but with 39 and 92 floors down, so the two cannot be compared (0.15.0 ran at 44 FPS with 105 floors down); fight 57 and 58 FPS, script 11.6 and 12.1 ms, with up to 15 and 6 enemies at once. |
+| Size of `Faultline.html` | 84.0 MB (0.15.1: 83.9 MB) |
 
 ## Results of 0.15.0
 
@@ -547,13 +643,25 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 
 ## Known weak spots
 
+**At the 0.16.0 handoff.**
+
+- **Played by machines only.** Tests show that the tanks stay away and that a line says why. Whether a person notices is the question for the owner.
+- **The hunt can become thin.** On Easy no tank comes at four stars without Cinder Point, and one at five and six. Without Fort Calder none comes at all, nor any helicopter. The numbers stand in one table, `HEARTS` in `lifelines.js`. Change them only after somebody has played.
+- **Only three places count.** The dam, the bridges, the runways and the Needle feed nobody yet, and Goliath depends on no heart. That belongs to later steps.
+- **Behind a corner V stays free.** Somebody who presses it where nobody sees them may stay away for as long as they like. The charge only ends the escape in plain sight, as ordered.
+- **With all three places dead the hunt is at its thinnest.** At five stars the first hunter comes after 45 seconds, then four units are there at a time.
+- **The fort falls quickly.** Dish, dome and mast go down within five seconds and six shots, after a flight of 16 seconds. So the heaviest part of the hunt can be gone before the first star. `AERIALS` in `lifelines.js` names what counts. The owner has been asked whether it should take more.
+- **In the air the tanks are hardly missed,** because they cannot aim that high. What one notices up there is that the helicopters stay away.
+- **"Public enemy" in gold** (165 seconds) is out of reach once the fort is silent, because each star then lasts ten seconds longer.
+- **The display is fuller than ordered for step 4:** 14 things in a calm moment and 13 to 17 in a busy one. On a phone held sideways the bar of the charge pushes one card under the buttons V and N.
+- **Small things around the light.** One picture takes 66 ms when night comes, at every change, also on a quiet PC. Nobody has looked for the reason yet. People who are out of view when the rain stops keep their umbrellas open, 11 to 17 of them in one count. The light between the houses follows the sky two to three seconds late. The skies of two looks at once need about 60 MB more memory on the graphics card. The airport closes for a tornado and for dark runways, but not for a thunderstorm.
+- **Small things around power and water.** A police car that has drowned keeps its siren, its crew and its headlight beam, and the map may still offer it. Riders of a wheel that is blown up vanish and are not counted. From close by the bulbs on the pier stay lit without current.
+
 **At the 0.15.0 handoff.**
 
-- **Played by machines only.** Simulated players and browser tests have measured the haul. Whether it makes anybody nervous is the question for the owner.
-- **V and M still end every hunt for nothing.** Press **V** with two stars, fly to a quiet place and press **V** again: 47 seconds later the haul is safe. The charge for vanishing is ordered and belongs to step 2.
+- **Played by machines only.** Simulated players and browser tests have measured the haul. Whether it makes anybody nervous is for a person to say.
 - **Bridges, cranes and other steelwork that fall later pay the plain price**, whatever brought them down. That belongs to the districts of step 3.
 - **"Public enemy" has a shortcut.** A meteor on a dome of the reactor brings six stars at once, 25 seconds later, when the core blows up. So gold is possible in about a minute. It was so before.
-
 
 **At the 0.14.0 handoff.**
 
@@ -585,8 +693,6 @@ Loading on a busy PC, 0.9.0 against 0.10.0: the menu after 1.1 and 1.9 s in Fire
 - **Damage.** Broken concrete on one column beside a shop looked dark green. Dented paint shows lines like those of a jigsaw (`vehicles.js`), and the roof and doors of a crushed car stay smooth.
 - **Shops.** The windows beside a street door change at 12 m.
 
-**From 0.12.0.** The street collapse in Firefox ran at 39 FPS instead of 50 in one comparison. Repeat comparable runs before drawing a conclusion.
-
 The lists below are historical observations for future investigation. Reproduce them on the current build before treating them as bugs. Offscreen car interpolation, cleanup of vehicle references, rain rendering and helicopter takeoff all changed in [0.12.0](#what-changed-since-0111).
 
 ### Known limitations carried over from 0.11.0
@@ -605,7 +711,6 @@ The lists below are historical observations for future investigation. Reproduce 
 - **Gamepad.** Tested with a simulated one, never with a real one. It only vibrates in Chrome.
 - **Fire and smoke.** Large flames close by show a grid of dots while the resolution is reduced, and black smoke comes as single balls.
 - **Sound and music** were measured, not heard. With the map open, loops hold their last level.
-- **Random play** (`tools/sim/soak.mjs`) found no freeze and no exception, but it only covers about 12 minutes of game time, 2 of them with all districts and full traffic. Lists that grow were not checked. After a restart the tool still found one old city in memory. 0.14.0 repaired that, see [its results](#results-of-0140). Memory did not grow over four cities.
 - **Simple renderer.** Its night and its flood were seen in test pictures only, never in a browser. String lights, coaster timber, track and pylons are solid boxes there, and it leaves the overhead wires out.
 - **Low quality.** The beams of headlights pass through houses.
 - **Graphics cards** that cannot hold a texture of 6144 pixels have no fallback for the light map of the whole world.
@@ -631,7 +736,6 @@ The lists below are historical observations for future investigation. Reproduce 
 - **X.** When a jet flies almost straight over the player, the crosshair trails it by up to 9 m for less than half a second. `KEEPS_UP` in `player.js` limits the turn, so that the view does not whip round.
 - A collapse is the heaviest moment. The processor, not the graphics card, sets the frame rate then.
 - With **Quality** set to High instead of Auto nothing is eased, so Firefox can fall to about 30 FPS for some seconds after a large collapse.
-- Nobody has listened to the sounds on speakers yet, neither those of 0.10.0 nor the jets and missiles of 0.9.0. They were measured, not heard.
 - Boats that are frightened speed up or stop, but never turn. Swimmers cannot be hit.
 - A roof spire that stays on a small falling remnant can swing much too fast and throw its pieces (`splitCrown()` in `block.js`, `shedRoof()` in `roof-support.js`).
 - The simple renderer (no WebGL 2) has neither the lighting looks and photographed skies nor rooms, smooth bodies and the heat picture. It draws people from simple parts.

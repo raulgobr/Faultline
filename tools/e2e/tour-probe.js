@@ -62,7 +62,7 @@
       tour.counts[kind]=(tour.counts[kind]||0)+1
       if(tour.events.length>=remembered)tour.events.splice(0,remembered>>1)
       tour.events.push({kind,t:arena.time,p:p?[p.x,p.y,p.z]:null,size:Number(size)||0,of:obj?.kind??null,
-        text:typeof obj?.text==='string'?obj.text:null})
+        text:typeof obj?.text==='string'?obj.text:null,...(obj?.sub&&{sub:obj.sub})})
       return emit(kind,p,size,dir,obj)
     }
   }
@@ -173,6 +173,9 @@
   const ratings=[0,1,205,430,745,1130,1650,2600]
   tour.stars=n=>{
     const {response:r,time}=tour.run().arena
+    // As when a hunt ends by itself: in the next one nobody has found the player yet, so
+    // nobody can lose him either.
+    if(!n||!r.level)r.hadObservers=false
     r.points=ratings[n]
     r.level=n
     r.since=r.starAt=r.lastAct=time

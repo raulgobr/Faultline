@@ -120,6 +120,16 @@ test('storm and night send them away, only ledges keep their sleepers',()=>{
   place.fits='perch'
   assert.equal(birds.open(place),true)
 })
+test('on their ledge they doze off when night falls and wake up by day',()=>{
+  const t=town(),{place}=settle(t),{arena}=t
+  place.fits='perch'
+  for(const look of ['night','day','night','gold']){
+    arena.look=look
+    t.run(1)
+    assert.equal(place.asleep,look==='night','asleep in the light of '+look)
+  }
+  assert.ok(place.flock,'and nobody has left')
+})
 test('after the reactor blast nobody lives around it and the rest is silent for minutes',()=>{
   const t=town(),f=settle(t),{birds,pool,arena}=t
   birds.event('reactorBlast',vec(300,0,84),1)

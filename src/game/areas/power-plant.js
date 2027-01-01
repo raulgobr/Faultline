@@ -6,7 +6,7 @@ import {coolingWater} from './power-cooling.js'
 import {VAULT} from './reactor-building.js'
 import {HUB,rotorParts} from './power-machines.js'
 import {BLADE} from './power-shapes.js'
-import {YARD} from './power-lines.js'
+import {STEPS,YARD} from './power-lines.js'
 import {crack,redLamps} from './reactor-signs.js'
 
 // Dynamo Flats while it runs, and what the city loses with it: turning rotors,
@@ -15,6 +15,7 @@ import {crack,redLamps} from './reactor-signs.js'
 // happens in the reactors when nothing cools them any more is in ../reactor.js.
 //
 //   .live                    the station feeds the city
+//   .share                   how close it is to its end, from 0 to 1
 //   .source                  its place in the power grid, see ../power.js. It is
 //                            over with the first cut of the whole city, by whomever
 //   .shells .lines .rotors   the moving parts
@@ -72,6 +73,7 @@ export class Plant{
     this.soaked=0
     for(const s of own)for(const m of s.members)if(m.parts.some(a=>a.water))this.drains(m)
     this.seen=-1
+    this.share=0
     this.live=true
     // The only station of the grid. The missions find it there as well.
     this.source=arena.power?.feed('station',vec(YARD.x,6,YARD.rows[1]),[],this)??null
@@ -132,12 +134,17 @@ export class Plant{
       arena.power?.cut(x,z,r,REPAIR)
     })
     const girders=this.yard.reduce((n,s)=>n+s.members.reduce((k,m)=>k+(intact(m,'beam')?1:0),0),0)
-    const fed=[0,1,2].some(i=>up(steps,'tank#'+i))
-    if(left>1&&fed&&girders>YARD.bays*YARD.rows.length*.45&&this.halls.filter(whole).length>1&&this.domes.some(d=>this.steams(d)))return
-    this.fail()
+    const fed=STEPS.filter((z,i)=>up(steps,'tank#'+i)).length
+    // Each of these is enough for its end: no more than one transformer, no step-up
+    // transformer, too few girders, one hall, and no reactor that makes steam.
+    const lost=(all,now,last=0)=>(all-now)/(all-last),beams=YARD.bays*YARD.rows.length,{halls,domes}=this
+    this.share=Math.min(1,Math.max(lost(REGIONS.length,left,1),lost(STEPS.length,fed),lost(beams,girders,beams*.45),
+      lost(halls.length,halls.filter(whole).length,1),lost(domes.length,domes.filter(d=>this.steams(d)).length)))
+    if(this.share===1)this.fail()
   }
   // The city loses its light. The blocks with a generator of their own keep it.
-  // If somebody else has cut the whole city, the bang and the outage are his.
+  // If somebody else has cut the whole city, the bang and the outage are his. What it
+  // means for the hunt is told by lifelines.js.
   fail(){
     const {arena,source}=this,p=vec(YARD.x,6,YARD.rows[1])
     this.live=false
@@ -145,7 +152,6 @@ export class Plant{
       arena.emit('transformerBlow',p,6,null,this)
       arena.power.cut(p.x,p.z,Infinity)
     }
-    arena.emit('notice',p.clone(),1,null,{text:'City blackout',sub:'Dynamo Flats is off the grid',tone:'bad'})
   }
 
   // What breaks in the yard while there is current short-circuits, and now and

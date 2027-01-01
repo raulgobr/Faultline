@@ -19,7 +19,7 @@ function fullCity(){
     refinery:{vessels:Array.from({length:9},(_,i)=>({p:vec(-600,0,300+20*i),r:8,top:12,state:0}))},
     train:{trains:[{name:'Loop A',derailed:false,p:vec(0,8,0)}]},
     power:{revision:0,cells:new Uint8Array(4096).fill(1),sources:[{kind:'station',alive:true,p:vec(640,6,-330)}]},
-    response:{level:0,points:0,hp:100,missiles:[],units:[],deploy:()=>null},
+    response:{level:0,points:0,hp:100,missiles:[],units:[],deploy:()=>null,lines:{left:(kind,n)=>n}},
     charges:{},hangar:{},garage:[pad.entry],rides:{wheel:{loose:false,p:vec(560,30,382)}},
     boss:{title:'Goliath',state:'away',alive:false,hp:0,maxHp:100,summon(){this.state='rising';return true}}
   })
@@ -42,6 +42,15 @@ for(const mission of MISSIONS)test(`"${mission.title}" finds its targets and its
   // Every one has an end: a time of its own, or a goal that counts it.
   assert.ok(mission.time>0||goals.some(goal=>goal.left?.()>0))
   assert.ok(mission.text.length<150&&mission.reward>0)
+})
+
+test('two aces need jets that can still come, and no other mission waits for what the hunt has lost',()=>{
+  const {arena}=fullCity(),{lines}=arena.response,aces=missionOf('aces')
+  lines.left=()=>1
+  assert.ok(!absent(aces.find(arena)),'one after the other is enough')
+  lines.left=()=>0
+  assert.deepEqual(MISSIONS.filter(m=>absent(m.find(arena))).map(m=>m.id),['aces'])
+  assert.equal(aces.find(arena),GONE)
 })
 
 test('a building that takes the next one along wins the domino',()=>{

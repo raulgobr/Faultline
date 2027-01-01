@@ -55,7 +55,7 @@ test('without radar and tower aircraft take 40 seconds longer, and the cars of t
   const {wait,fell,dome,tower,news,calls}=scene()
   fell(dome)
   fell(tower)
-  assert.deepEqual(news,['Radar dome down','Control tower down'])
+  assert.deepEqual(news,['Control tower down'])
   const jet=wait('fighter')
   assert.ok(Math.abs(jet-DELAY)<3,`${jet} s`)
   assert.ok(calls.find(a=>a.kind==='patrol').at<8)
@@ -63,9 +63,9 @@ test('without radar and tower aircraft take 40 seconds longer, and the cars of t
   assert.ok(wait('helicopter')<6)
 })
 test('one of the two costs half, one lost aircraft waits again, and no place tells its end twice',()=>{
-  const {arena,r,wait,fell,dome,news}=scene({level:3})
-  fell(dome)
-  fell(dome)
+  const {arena,r,wait,fell,tower,news}=scene({level:3})
+  fell(tower)
+  fell(tower)
   assert.equal(news.length,1)
   const first=wait('helicopter')
   assert.ok(Math.abs(first-DELAY/2)<3,`${first} s`)
@@ -105,7 +105,7 @@ test('the dome of the fort, the tower of the airport and the mast of Fernhill ar
   }
   look()
   look()
-  assert.deepEqual(news.filter(a=>a.endsWith('down')),['Radar dome down','Control tower down','Television mast down'])
+  assert.deepEqual(news.filter(a=>a.endsWith('down')),['Control tower down','Television mast down'])
   assert.ok(r.command.lost===1&&r.command.silent)
 })
 

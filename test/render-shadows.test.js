@@ -70,6 +70,17 @@ test('A change of the city, a teleport, a cut and a new sun each ask for shadows
   shadows.reset({city:{fixed:[]}})
   assert.deepEqual(step(1.007,vec(14,6,0)),['shore','city','near'],'a new city')
 })
+test('A sun that moves while it is hidden asks for one map in each picture',()=>{
+  const {shadows,frame,step}=setup()
+  step(1)
+  frame.sun.set(.3,.6,-.5).normalize()
+  shadows.setSun(frame.sun,true)
+  assert.deepEqual([step(1.01),step(1.02),step(1.03),step(1.035)],[['near'],['city'],['shore'],[]])
+  // In full view nothing can wait.
+  frame.sun.set(-.3,.6,-.5).normalize()
+  shadows.setSun(frame.sun)
+  assert.deepEqual(step(1.036),['shore','city','near'])
+})
 test('A change of quality resizes the maps once and draws them again',()=>{
   const {gl,shadows,step}=setup()
   step(1)

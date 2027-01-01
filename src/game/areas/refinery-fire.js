@@ -18,7 +18,7 @@ const LOOK=.2                    // seconds between two looks at the vessels
 const BRAND=[42,120],LUCK=.36    // a burning scrap flies this far, and how often one does
 const centre=vec(),weigh=pool=>pool.r*pool.power+pool.since*.35
 // The same chain burns in every place that holds fuel, see cargo-fire.js for the airport.
-const HOME={name:'refinery',area:'refinery',title:'CINDER POINT',alarm:'FIRE AT CINDER POINT',holds:p=>p.x<-400&&p.z>150&&p.z<560}
+const HOME={name:'refinery',area:'refinery',title:'CINDER POINT',alarm:'Fire at Cinder Point',holds:p=>p.x<-400&&p.z>150&&p.z<560}
 
 export function createRefinery(arena){
   if(!arena.structures?.list||!arena.city.areas?.some(a=>a.id==='refinery'))return null

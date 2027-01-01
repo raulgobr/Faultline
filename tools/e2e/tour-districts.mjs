@@ -59,7 +59,7 @@ async function visit(stage,id){
   // The display tells a change of district, so it has to know the one before.
   await stage.until(s=>s.time>2.5,4,'')
   const {eye,flying}=await hands.jumpToDistrict(id),at=eye.map(Math.round)
-  const told=await stage.until(s=>new RegExp(name,'i').test(s.place),5,'',()=>__tour.screen())
+  const told=await stage.until(news=>news.some(n=>n.kind==='place'&&n.text.toLowerCase().includes(name.toLowerCase())),8,'',()=>__tour.news())
   stage.check(!flying&&eye[1]<4,'on the ground at '+at,'at '+at+(flying?', flying':''))
   stage.check(told,'the display says '+name)
   await stage.shoot('arrival')

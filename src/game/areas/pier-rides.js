@@ -2,6 +2,7 @@ import {blame} from '../score.js'
 import {Wheel} from './pier-wheel.js'
 import {Train} from './pier-train.js'
 import {Spinner} from './pier-spinners.js'
+import {Riders,Rescue} from './pier-riders.js'
 import {drawPlanks} from './pier-planks.js'
 
 // Everything of the amusement park that moves by itself. The builder of the
@@ -27,6 +28,8 @@ export function createRides(arena,player){
   const wheel=plan.wheel?new Wheel(arena,plan.wheel):null
   const train=plan.coaster?new Train(arena,{...plan.coaster,holds,foreign}):null
   const spinners=(plan.spinners??[]).map(o=>new Spinner(arena,{...o,holds,foreign}))
+  const all=[wheel,train,...spinners].filter(Boolean)
+  const riders=new Riders(arena,{wheel,spinners}),rescue=new Rescue(arena,{wheel,train,spinners})
   let look=0
   const lit=p=>arena.power?.lit(p.x,p.z)??true
 
@@ -36,19 +39,26 @@ export function createRides(arena,player){
     if(!left||!right)blame(arena,foreign(arena,frame),()=>wheel.release(left?1:right?-1:0))
   }
   return {
-    name:'rides',wheel,train,spinners,
+    name:'rides',wheel,train,spinners,riders,rescue,
     step(dt){
       const eye=arena.viewer
       look-=dt
       const check=look<=0
-      if(check)look=WAKE
+      if(check){
+        look=WAKE
+        for(const o of all)o.lit=lit(o.home??o.middle??o.p)
+      }
       if(wheel&&!wheel.gone){
         if(check&&!wheel.loose)bearings()
         wheel.step(dt,away(eye,wheel.p)<WHEEL_NEAR**2,player?.craft??null)
       }
       train?.step(dt,away(eye,train.middle)<RIDE_NEAR**2,check)
       for(let i=0;i<spinners.length;i++)spinners[i].step(dt,away(eye,spinners[i].p)<RIDE_NEAR**2,check)
+      if(!check)return
+      riders.call(WAKE)
+      rescue.look(WAKE)
     },
+    people(view,forward,dt){return riders.people(view,forward,dt)},
     // A blast tears off gondolas. The structures see to their own members.
     event(kind,p,size){
       if(kind!=='blast'||!p)return
@@ -57,7 +67,7 @@ export function createRides(arena,player){
       if(wheel&&!wheel.loose)look=Math.min(look,.05)
     },
     draw(scene,view,cast){
-      wheel?.draw(scene,view,cast,lit(wheel.home))
+      wheel?.draw(scene,view,cast,wheel.lit)
       train?.draw(scene,view,cast)
       for(const s of spinners)s.draw(scene,view,cast)
       drawPlanks(scene)

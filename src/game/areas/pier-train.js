@@ -14,6 +14,7 @@ import {CAR,piece} from './pier-shapes.js'
 const GAP=3.25                    // metres from one car to the next
 const CHAIN=4.4,BRAKES=3.1        // m/s on the lift hill and into the station
 const FRICTION=.21,AIR=.0011,CRAWL=4.2
+const CATCH=1.9,DRAG=.3           // how hard chain and brakes hold it without current
 const WAIT=11                     // seconds at the platform
 const MASS=1.3
 const PRICE=600
@@ -46,6 +47,8 @@ export class Train{
     this.at=station
     this.v=0
     this.wait=WAIT*.5
+    this.lit=true                 // whether it has current, see pier-rides.js
+    this.empty=false              // after a crew has helped everybody out of it
     this.gone=false
     this.broken=new Uint8Array(spans.length)
     this.cars=Array.from({length:cars},(_,i)=>({p:vec(),q:quat(),parts:model(COLORS[i%4],i===0),s:this.s,body:null}))
@@ -70,6 +73,8 @@ export class Train{
       c.body=c.collider=null
     }
   }
+  // On its chain or before its brakes. At the platform everybody gets off.
+  get stuck(){return !this.lit&&!this.v&&!this.gone&&!this.empty&&this.at!==this.station}
   pose(){
     for(let i=0;i<this.cars.length;i++)this.line.place(this.at-i*GAP,this.cars[i].p,this.cars[i].q)
   }
@@ -83,7 +88,7 @@ export class Train{
     if(this.gone)return
     // Whoever is far away sees it stand still, but not in the air.
     if(!near||this.wait>0){
-      if(near)this.wait-=dt
+      if(near&&this.lit)this.wait-=dt
       if(check)this.stand()
       return
     }
@@ -103,6 +108,12 @@ export class Train{
   }
   drive(dt){
     const {line,at:s,lift,brakes}=this
+    // Without current the chain stands still and the brakes are shut. In between
+    // the train needs nobody.
+    if(!this.lit&&(s<lift||s>brakes)){
+      this.v=Math.max(0,this.v-(this.v*CATCH+DRAG)*dt)
+      return
+    }
     // The weight of all cars pulls, not only that of the first.
     let slope=0
     for(let i=0;i<this.cars.length;i++)slope+=line.slope(s-i*GAP)

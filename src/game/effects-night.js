@@ -1,6 +1,6 @@
 import {BEAM} from './helicopter-shapes.js'
 import {vec,quat} from './common.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 import {displayed} from './motion.js'
 import {hue} from './effects-lights.js'
 import {billboard} from './effects-draw.js'
@@ -16,16 +16,16 @@ const p0=vec(),way=vec(),place=vec(),turn=quat()
 const nearest=Array.from({length:HEADLAMPS},()=>({o:null,d:0}))
 // Red on the left, green on the right, a white flash at the tail.
 const POSITIONS=[[vec(-3.17,-.5,-.42),0xff2a1c],[vec(3.17,-.5,-.42),0x35ff8a]],TAIL=vec(0,2.82,8.94)
-export const darkness=look=>{const {night,storm}=lighting(look);return Math.max(night,storm*.6)}
+export const darkness=o=>{const {night,storm}=lightOf(o);return Math.max(night,storm*.6)}
 
 function step(fx,dt,arena){
   const r=arena.response
-  if(!r||!(darkness(arena.look??fx.look)>0))return
+  if(!r||!(darkness(arena.look?arena:fx)>0))return
   for(const u of r.units)if(carries(u))stepSearchlight(u,r,arena,dt)
 }
 function draw(fx,arena,view){
   fx.look=view.look
-  const dark=darkness(view.look),r=arena.response
+  const dark=darkness(view),r=arena.response
   if(!dark)return
   for(const u of r?.units??[])if(carries(u)){
     drawSearchlight(fx,u,view,dark)

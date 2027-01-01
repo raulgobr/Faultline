@@ -1,4 +1,4 @@
-import {vec,quat,part,placed,rot,ID,TAU,UP,MAT as M} from '../common.js'
+import {vec,quat,clamp,part,placed,rot,ID,TAU,UP,MAT as M} from '../common.js'
 import {displayed} from '../motion.js'
 import {blame} from '../score.js'
 import {TAG} from '../tracks.js'
@@ -13,6 +13,8 @@ const BRASS=0xc99a3f,CREAM=0xf0e6cf,BULB=0xffce7a
 const HIDES=[0xf0e9da,0x8d5a3c,0x3e3a38,0xc9a06a],SADDLES=[0xc9503d,0x3f7f9f,0xdba23a,0x4f8a5c]
 const SEATS=[0xd5604a,0xe2a93b,0x3f9a96,0x4c7fb0]
 const DIPS=[0,.9,2.1,3.3,4.4,5.2]
+const HALT=1.2                    // seconds in which its clock stops without current
+const LOWERED=.25                 // how fast a crew lets the drop ride down again, as a share of its way up
 
 const spot=vec(),tilt=quat(),Z=vec(0,0,1)
 
@@ -65,6 +67,7 @@ const KINDS={carousel,swings,drop,cups}
 const TOP=36,UPWARDS=2.7,LOAD=7,HOLD=2.6,BRAKE=13
 const fallTime=Math.sqrt(2*(TOP-BRAKE)/G),fallSpeed=G*fallTime,brakeTime=2*BRAKE/fallSpeed
 const ROUND=LOAD+TOP/UPWARDS+HOLD+fallTime+brakeTime
+const falls=t=>t%ROUND>=ROUND-fallTime-brakeTime
 export function dropHeight(t){
   t%=ROUND
   if(t<LOAD)return 0
@@ -82,29 +85,43 @@ export class Spinner{
   constructor(arena,{kind,x,z,def,member,holds,foreign,seed=0}){
     Object.assign(this,{arena,kind,def,member,holds,foreign,...KINDS[kind]()})
     this.name=kind
+    // Without current its bulbs are out. Those on the close-up always shine, see finishes.js.
+    this.dull=Object.assign(this.crown.filter(o=>o.mat!==M.GLOW),{closeUp:this.crown.closeUp})
     this.p=vec(x,this.height,z)
     this.q=quat()
     this.s=vec(13,3,13)
     this.time=seed*7.3
     this.angle=seed
     this.speed=0
+    this.lit=true                 // whether it has current, see pier-rides.js
+    this.rate=1                   // of its clock
+    this.crank=this.empty=false   // whether a crew is at work, and has brought everybody down
+    this.gallop=0                 // how far the horses are
     this.sway=0
     this.gone=false
     this.near=false
     for(const o of this.items){o.p=vec();o.q=quat();o.s=o.size}
     this.pose()
   }
+  // Up in the air, where nobody gets off.
+  get stuck(){return !this.lit&&this.rate<=0&&!this.gone&&!this.empty&&this.p.y>this.height+1}
   step(dt,near,check){
     if(this.gone)return
     const {arena,def}=this
     if(check&&!this.holds(arena,def,this.member))return blame(arena,this.foreign(arena,def),()=>this.scatter())
     this.near=near
     if(!near)return
-    this.time+=dt
+    // Without current the winch of the drop ride holds it where it is. Once it falls
+    // nothing does, and the brakes at the foot of the tower are magnets.
+    const drop=this.kind==='drop',runs=this.lit||drop&&falls(this.time),back=drop&&this.crank&&this.time%ROUND>LOAD
+    this.rate+=clamp((runs?1:back?-LOWERED:0)-this.rate,-dt/HALT,dt/HALT)
+    this.time+=dt*this.rate
     // Runs for a while, slows down, lets people off and starts again.
-    const t=this.time%52,goal=this.kind==='drop'||t>40?0:this.pace
+    const t=this.time%52,goal=drop||!this.lit||t>40?0:this.pace
     this.speed+=(goal-this.speed)*Math.min(1,.35*dt)
+    if(!goal&&this.speed<.004)this.speed=0
     this.angle=(this.angle+this.speed*dt)%TAU
+    this.gallop+=2.1*Math.min(1,this.speed*3)*dt
     this.pose()
   }
   pose(){
@@ -122,7 +139,7 @@ export class Spinner{
         o.p.set(p.x+s*o.r,height+.53,p.z+c*o.r)
         o.q.setFromAxisAngle(UP,o.a*3+this.angle*2.6*o.turn)
       }else{
-        o.p.set(p.x+s*o.r,height+.98+Math.sin(this.time*2.1*Math.min(1,speed*3)+o.dip)*.22,p.z+c*o.r)
+        o.p.set(p.x+s*o.r,height+.98+Math.sin(this.gallop+o.dip)*.22,p.z+c*o.r)
         o.q.setFromAxisAngle(UP,a+Math.PI/2+Math.PI)
       }
     }
@@ -159,7 +176,7 @@ export class Spinner{
       placeMoving(scene,parts,p,q,scene.tracks.follow(o,p,q)*TAG,scene.closeTo(p.distanceToSquared(eye),radius))
       if(shadow)scene.shadowObjects.place(scene.model(parts),p,q)
     }
-    place(this,this.crown,6.5)
+    place(this,this.lit?this.crown:this.dull,6.5)
     if(near)for(const o of this.items)place(o,o.parts,o.hang??1.2)
   }
 }

@@ -33,15 +33,19 @@ function crossings(t){
   return {a,bridges,news,cut}
 }
 
-test('whoever cuts a bridge reads its name and how many ways into the centre are left, once',t=>{
+test('whoever cuts a bridge reads its name and which way police and army take now, once',t=>{
   const {a,bridges,news,cut}=crossings(t)
   assert.equal(bridges.length,4)
   cut(bridges[0])
   assert.ok(!bridges[0].roadOpen)
-  assert.deepEqual(news,[{text:'Northbank Bridge is cut',sub:'3 of 4 ways into the centre left'}])
-  for(let i=0;i<30;i++)a.step(stepSize,{origin:vec(0,60,0),dir:vec(0,1)})
+  assert.deepEqual(news,[{text:'Northbank Bridge is cut',sub:'Police and army use the other 3',tone:'info'}])
+  const rest=()=>{for(let i=0;i<30;i++)a.step(stepSize,{origin:vec(0,60,0),dir:vec(0,1)})}
+  rest()
   assert.equal(news.length,1)
-  bridges[1].roadOpen=bridges[2].roadOpen=false
+  bridges[1].roadOpen=false
+  cut(bridges[2])
+  assert.equal(news.at(-1).sub,'One bridge is left for police and army')
+  rest()
   cut(bridges[3])
-  assert.deepEqual(news.at(-1),{text:'East Harbor Bridge is cut',sub:'No way into the centre left'})
+  assert.deepEqual(news.at(-1),{text:'East Harbor Bridge is cut',sub:'No bridge is left: the army lands by boat',tone:'info'})
 })

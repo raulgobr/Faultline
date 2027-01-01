@@ -87,7 +87,7 @@ class Goliath{
     }
     this.place()
     arena.emit('bossArrive',vec(from.x,WATER,from.z),1,null,this)
-    arena.emit('notice',player.eye.clone(),1,null,{text:'Goliath',sub:'Something is rising from the harbor',tone:'bad'})
+    arena.emit('notice',player.eye.clone(),1,null,{text:'Goliath',sub:'It rises from the harbor and comes for you',tone:'bad'})
     return true
   }
   step(dt){
@@ -246,7 +246,7 @@ class Goliath{
     const again=this.stunned
     this.stunnedUntil=arena.time+STUNNED
     guns.cooledAt=Math.max(guns.cooledAt,this.stunnedUntil)
-    if(!again)arena.emit('notice',this.p.clone(),1,null,{text:'Goliath stands still',sub:'The surge has opened its cooling vents',tone:'good'})
+    if(!again)arena.emit('notice',this.p.clone(),1,null,{text:'Goliath stands still',sub:`Blind for ${STUNNED} seconds: hit its open vents`,tone:'good'})
   }
   // Arcs run over its steel until its own current is back.
   arcs(t){

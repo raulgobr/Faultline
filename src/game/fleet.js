@@ -206,7 +206,7 @@ export function updateUnit(u,dt,time,dir) {
   if(u.gate&&alive)poseTruck(u,dt)
   const beat=Math.floor(time*15)%10
   for(const {a,c,group} of u.strobes) {
-    const on=alive && !u.offDuty && (group===2?beat===0:group===3?beat===2||beat===7:
+    const on=alive && !u.offDuty && !u.dark && (group===2?beat===0:group===3?beat===2||beat===7:
       group===0?beat===0||beat===2:beat===5||beat===7)
     a.mat=on?M.GLOW:M.PLAIN
     a.color=on?c:(c&0xfcfcfc)>>>2

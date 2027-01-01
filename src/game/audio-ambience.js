@@ -1,7 +1,7 @@
 import {limit,finite,random,afar} from './audio-space.js'
 import {AREAS,areaAt,landAt} from './world.js'
 import {PITCH} from './common.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 
 // The districts on the shores when nothing happens. Each has a few beds, which
 // are loops, and calls, which are single sounds now and then. They swell while
@@ -96,7 +96,7 @@ export class Ambience{
   }
   look(ear,arena,t){
     this.next=t+LOOK
-    const {eye}=ear,{state,near}=this,look=lighting(arena.look),here=areaAt(eye.x,eye.z),high=1/(1+(Math.max(0,eye.y-8)/70)**2)
+    const {eye}=ear,{state,near}=this,look=lightOf(arena),here=areaAt(eye.x,eye.z),high=1/(1+(Math.max(0,eye.y-8)/70)**2)
     for(const a of AREAS){
       const share=a===here?1:1/(1+(outside(a,eye.x,eye.z)/REACH)**2)
       near.set(a.id,share<.04?0:share*high)

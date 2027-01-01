@@ -43,7 +43,7 @@ export async function train(stage){
   await ride(stage)
   await derail(stage)
 }
-async function derail(stage){
+export async function derail(stage){
   const {hands}=stage,{time}=await stage.state()
   await hands.jumpTo(28,56,'air')
   await hands.equip(4)

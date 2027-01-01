@@ -5,7 +5,7 @@ import {createUI} from '../src/ui.js'
 import {districts} from '../src/help.js'
 import {TOOLS,vec,rot} from '../src/game/common.js'
 import {Score} from '../src/game/score.js'
-import {looks} from '../src/game/looks.js'
+import {AUTO,choices,looks} from '../src/game/looks.js'
 import {prefsKey} from '../src/game/settings.js'
 import {loadArms} from '../src/game/pilot-air-arms.js'
 import {AREAS} from '../src/game/world.js'
@@ -128,7 +128,7 @@ test('prompts, panel and page name the buttons of a gamepad while it is in use, 
   play({label:pad,target:'vehicle',near:helicopter(),tip:true})
   assert.equal(read('prompt'),'LT • Grab vehicle')
   assert.equal(read('ride-prompt'),'X • Fly helicopter')
-  assert.equal(read('tip'),'D-pad ← • Put on the mask')
+  assert.equal(read('news'),'D-pad ← Put on the mask')
   assert.equal(map(),'Back')
   play({craft:helicopter(),near:null,target:'',tip:false})
   assert.equal(rows($)[0],'RT|Rockets|6')
@@ -155,35 +155,67 @@ test('news goes with the HUD in a clean picture, and with the city when a new ru
   const {$,ui,play}=open(t)
   ui.banner({text:'Mission complete',tone:'good'})
   play({time:30})
-  assert.ok($('banner').shown)
+  assert.ok($('news').shown)
   play({time:30.1,cleanView:true})
   play({time:30.2,cleanView:false})
-  assert.ok(!$('banner').shown)
+  assert.ok(!$('news').shown)
   ui.banner({text:'Old news'})
   const score=new Score('free')
   ui.show('playing',score)
   play({score,time:0})
-  assert.ok(!$('banner').shown)
+  assert.ok(!$('news').shown)
 })
 
 test('H takes the display away and says how it comes back, and nothing else is told meanwhile',t=>{
   t.mock.timers.enable({apis:['setTimeout']})
   const {$,ui,play,read}=open(t)
   play({time:40})
-  assert.ok($('hud').shown&&!$('toast').shown)
+  assert.ok($('hud').shown&&!$('news').shown)
   play({time:40.1,cleanView:true})
-  assert.ok(!$('hud').shown&&$('toast').shown)
-  assert.match(read('toast'),/Press H/)
+  assert.ok(!$('hud').shown&&$('news').shown)
+  assert.match(read('news'),/Press H/)
+  ui.banner({text:'Tower about to fall',tone:'bad'})
   play({time:40.2,cleanView:true})
-  assert.ok($('toast').shown,'it stays for more than one frame')
-  ui.notify('Petrol station destroyed')
+  assert.match(read('news'),/Press H/,'it stays for more than one frame, whatever happens')
+  ui.notify('No vehicle in reach')
   play({time:40.3,cleanView:true})
-  assert.ok(!$('toast').shown)
+  assert.ok(!$('news').shown)
   play({time:41,cleanView:false})
   assert.ok($('hud').shown)
+  assert.equal(read('news'),'Tower about to fall','still news')
   play({time:42,cleanView:true})
   play({time:42.1,cleanView:false})
-  assert.ok(!$('toast').shown,'the line goes with the key')
+  assert.ok(!$('news').shown,'the line goes with the key')
+})
+
+test('the pictures that a city draws behind the title page tell nothing there',t=>{
+  const {$,ui,play,read,state,response}=open(t)
+  ui.show('menu')
+  ui.practise(true)
+  response.arena.firstTarget={active:true,line:'Two shots bring down the marked tower'}
+  play({time:20.5})
+  assert.ok(!$('news').shown)
+  ui.practise(false)
+  assert.ok(!$('news').shown)
+  ui.show('playing',state.score)
+  play({time:21})
+  assert.equal(read('news'),'Click Two shots bring down the marked tower')
+})
+
+test('a page takes the answer away, and what was being read in the run comes back with it',t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const {ui,play,read,state}=open(t)
+  ui.banner({text:'Cinder Point burns',sub:'Half as many tanks come, and late'})
+  play({time:20.1})
+  ui.notify('Clear daylight')
+  assert.equal(read('news'),'Clear daylight')
+  ui.show('pause',state.score)
+  assert.equal(read('news'),'')
+  ui.notify('Fullscreen unavailable')
+  assert.equal(read('news'),'Fullscreen unavailable')
+  ui.show('playing',state.score)
+  play({time:20.2})
+  assert.equal(read('news'),'Cinder Point burns Half as many tanks come, and late')
 })
 
 test('an easier run sets no record',t=>{
@@ -196,21 +228,31 @@ test('an easier run sets no record',t=>{
   assert.equal(record(fair),true)
 })
 
-test('the settings have five looks, the music and the gamepad, and setLook takes one of them',t=>{
+test('the settings have five looks and the one that changes, the music and the gamepad, and setLook takes one of them',t=>{
   // The message about the new look would go away after the page has.
   t.mock.timers.enable({apis:['setTimeout']})
   const {page,ui}=open(t)
   ui.show('menu')
   page.querySelectorAll('[data-command="settings"]')[0].click()
   const text=page.getElementById('panel-body').textContent
-  for(const {name} of looks)assert.ok(text.includes(name),name)
-  assert.equal(looks.length,5)
+  for(const {name} of choices)assert.ok(text.includes(name),name)
+  assert.ok(looks.length===5&&choices.length===6)
   assert.match(text,/Music/)
   assert.match(text,/Gamepad vibration/)
   ui.setLook('storm')
   assert.equal(ui.settings.look,'storm')
   ui.setLook('nowhere')
   assert.equal(ui.settings.look,looks[0].id)
+})
+
+test('the key for the light goes through all six, and after the last fixed one it changes by itself again',t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const {ui}=open(t),turn=()=>{ui.cycleLighting();return ui.settings.look}
+  assert.equal(ui.settings.look,AUTO)
+  assert.deepEqual(choices.map(turn),choices.map(a=>a.id))
+  // The simple graphics know fewer of them, and the one that changes as well.
+  ui.useCompatibility()
+  assert.deepEqual([1,2,3,4].map(turn),['day','night','storm',AUTO])
 })
 
 test('menu and pause share the saved difficulty and show the current pursuit limits',t=>{

@@ -21,8 +21,8 @@ export function tellEdge(arena,craft,high=false){
   const {flight:s}=craft
   if(arena.time<(s.told??0))return
   s.told=arena.time+NOTICE
-  arena.emit('notice',craft.obj.p.clone(),1,null,high?{text:'Ceiling',sub:'The air is too thin up here',tone:'info'}:
-    {text:'Edge of the city',sub:'Turning back',tone:'info'})
+  arena.emit('notice',craft.obj.p.clone(),1,null,high?{text:'Thin air',sub:'It cannot climb any higher here',tone:'info'}:
+    {text:'Edge of the map',sub:'It cannot fly any farther out',tone:'info'})
 }
 
 // The steepest climb from which it can still level out below the ceiling.

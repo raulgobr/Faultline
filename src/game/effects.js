@@ -2,7 +2,7 @@ import {Batch} from './geometry.js'
 import {SurfaceHistory} from './history-map.js'
 import {groundAt,onLand} from './world.js'
 import {above,earthAt,groundUnder,inCountry} from './terrain-contact.js'
-import {lighting} from './looks.js'
+import {lightOf,lighting} from './looks.js'
 import {vec,rand,clamp,pick,seeded,UP,FORWARD,CYAN} from './common.js'
 import {SMOKE,GLOW,CORE,WAVE,ASH,signed} from './effects-kinds.js'
 import {Shards} from './effects-shards.js'
@@ -164,7 +164,7 @@ export class Effects{
     this.setting=view.quality==='low'?0:view.quality==='medium'?1:2
     this.quality=Math.min(this.setting,arena.detail??2)
     this.software=!!view.software
-    const look=lighting(view.look)
+    const look=lightOf(view)
     this.sun.set(...look.sun).normalize()
     camera.tanY=Math.tan((view.fov||72)*Math.PI/360)
     camera.tanX=camera.tanY*(view.aspect||globalThis.innerWidth/globalThis.innerHeight||16/9)

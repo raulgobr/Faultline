@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {sandboxTab} from '../src/console-sandbox.js'
 import {Choices,choicesOf,createRules,ordinary} from '../src/game/rules.js'
-import {looks} from '../src/game/looks.js'
+import {AUTO,looks} from '../src/game/looks.js'
 import {steer} from '../src/hud-focus.js'
 import {openPage} from './helpers/page.js'
 
@@ -41,7 +41,7 @@ test('Every switch shows what holds, works at once, and one button undoes them a
 test('The cross goes through every line of the tab, also from the left end of a switch',t=>{
   const {root,node}=open(t),lines=root.querySelectorAll('.tab-row,.tab-grid')
   // Laid out as on the screen: switches end at the right edge, buttons fill their line.
-  const widths={9:51,3:79,5:117}
+  const widths={9:51,3:79,6:117}
   const put=(n,left,width,line,high)=>{n.getBoundingClientRect=()=>({left,right:left+width,top:line*52,bottom:line*52+high,width,height:high})}
   lines.forEach((line,i)=>{
     put(line,316,1247,i,46)
@@ -66,8 +66,10 @@ test('Light, weather and a new city ask the game',t=>{
   const {asked,node,pressed}=open(t)
   node('look-1').click()
   assert.ok(pressed('look-1')&&!pressed('look-0'))
+  node('look-5').click()
+  assert.ok(pressed('look-5')&&!pressed('look-1'))
   node('repair').click()
-  assert.deepEqual(asked,['look '+looks[1].id,'restart'])
+  assert.deepEqual(asked,['look '+looks[1].id,'look '+AUTO,'restart'])
 })
 
 test('Events close the console before they begin, wait for each other and count for no record',t=>{

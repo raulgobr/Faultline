@@ -295,19 +295,14 @@ test('what is left standing burns on at the top',()=>{
   assert.equal(s.z.alight,fire.count)
 })
 
-test('the player hears once that a tower burns and once that it will fall',()=>{
-  const told=heat=>{
-    const news=[],b=house(5,5,9),s=stage([b])
-    s.a.emit=(kind,p,size,dir,obj)=>{if(kind==='notice')news.push({at:s.a.time,...obj})}
-    s.z.ignite(b,wall(b,2),heat)
-    s.run(400,()=>b.failure)
-    return {news,b,s}
-  }
-  const {news,b,s}=told(1)
+test('a fire says nothing until the frame is burnt out, and then once that the house will fall',()=>{
+  const news=[],b=house(5,5,9),s=stage([b])
+  s.a.emit=(kind,p,size,dir,obj)=>{if(kind==='notice')news.push({at:s.a.time,...obj})}
+  s.z.ignite(b,wall(b,2),1)
+  s.run(400,()=>b.failure)
   assert.ok(b.failure)
-  assert.deepEqual(news.map(n=>n.tone),['warn','bad'])
-  assert.ok(news[0].at>10&&news[1].at<s.a.time-8,`${news.map(n=>n.at)} and the end at ${s.a.time}`)
-  assert.match(news[1].text,/about to fall/)
+  assert.deepEqual(news.map(n=>[n.text,n.tone]),[['Tower about to fall','bad']])
+  assert.ok(news[0].at<s.a.time-8,`at ${news[0].at}, and the end at ${s.a.time}`)
 })
 
 test('the soot lies under the address of the panels and stays when the glow is gone',()=>{

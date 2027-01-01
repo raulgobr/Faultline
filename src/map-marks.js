@@ -172,12 +172,12 @@ export function pictureOf(kind='',name='',area=''){
 }
 
 // What has become of a place, in one word. Nothing is wrong with it while that is empty.
-export const lossOf=({tower,blocked,station})=>tower?(tower.rows.length?'':'Lost'):blocked?.()?'Closed':
-  station?.alive===false?'Destroyed':station?.dry?'Dry':''
+export const lossOf=({tower,blocked,station,heart})=>tower?(tower.rows.length?'':'Lost'):blocked?.()?'Closed':
+  station?.alive===false?'Destroyed':station?.dry?'Dry':heart?.dead?'Dead for this run':''
 export const gone=place=>!!lossOf(place)
 export function tintOf(place){
   if(gone(place))return lost
-  const picture=place.kind==='gate'?null:color[place.kind]
+  const picture=place.heart?color.enemy:place.kind==='gate'?null:color[place.kind]
   return picture??color[pictureOf(place.kind,place.name,place.area)]??color.flag
 }
 // All labels use CSS pixels. Their hit areas use the same positions, even
@@ -202,6 +202,21 @@ export function goal(c,x,y,r,tone){
   shape(c,[[0,-10],[10,0],[0,10],[-10,0]],ink)
   shape(c,[[0,-7.8],[7.8,0],[0,7.8],[-7.8,0]],tint)
   circle(c,0,0,2.6,ink)
+  c.restore()
+}
+// One of the three places that feed the hunt, in the red of everything that hunts the
+// player. The ring around it empties with what is destroyed there. A dead one is struck
+// through from the left above, since the bolt runs the other way. `r` is the disc.
+const organs={command:'mast',fuel:'drop',power:'bolt'}
+export function heart(c,{id,share,dead},x,y,r){
+  const tint=dead?lost:color.enemy
+  c.save();c.translate(x,y);c.scale(r/8,r/8)
+  circle(c,0,0,12,ink)
+  circle(c,0,0,7.6,tint)
+  glyphs[organs[id]](c,tint)
+  circle(c,0,0,10,null,tint+'40',1.7)
+  if(dead)for(const [w,line] of [[4,ink],[2,'#eef3f5']])road(c,-8,-8,16,16,w,line)
+  else{c.beginPath();c.arc(0,0,10,-TAU/4,TAU*(.75-share));c.lineWidth=1.9;c.strokeStyle='#ffd9d4';c.stroke()}
   c.restore()
 }
 // The machine of the seventh star: larger than everything else that hunts you.
@@ -335,6 +350,7 @@ const samples={
   boat:c=>landing(c,{p:here,q:level},.6),
   bridge:c=>closed(c,0,0,7.2),
   goal:c=>goal(c,0,0,7,'info'),
+  heart:c=>heart(c,{id:'fuel',share:.3},0,0,6.4),
   walker:c=>walker(c,0,0,.76),
   tornado:c=>tornado(c,0,0,.62,.4),
   flood(c){rect(c,0,0,15,11,'#3d9fc4');for(const y of [-2,2])road(c,-5.5,y,11,0,1.5,'#c8ecf7')},

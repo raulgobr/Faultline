@@ -43,7 +43,7 @@ The land measures 3 x 3.9 km. What nobody can see from where the player stands c
 - **Static sectors** (`src/game/static-sectors.js`): a wood, a hillside or a dam comes as batches with a ball around each. Those out of view or beyond their `reach` are left out. A system offers them with `sectors(scene)`, a district with `kit.sector()`.
 - **Distance bands**: towers have four levels (`tower-parts.js`; the last one begins at 820 m on high), structures three (`steelwork-view.js`), street furniture keeps its large parts only (`street-props.js`). `afar.js` decides what is left of any list of parts. Markings, kerbs and gratings are in the lists only around the player (`ground-cells.js`).
 - **Light between the houses** (`block-map.js`, `city-light*.js`): a window of 1664 x 2048 m at one metre per texel that moves with the player in steps of 384 and 512 m (`block-frame.js`). Its store wraps around, so a place keeps its texel and only the new strip is drawn, spread over some dozen pictures. Over the island it lies where it always did. Outside it the light is that of an open field.
-- **Shadows** (`shadows.js`): the near map, the wide one (522 x 446 m around the player, as high as the slope he stands on) and one of the whole land with two metres per texel (`src/game/land-casters.js`). That one is drawn once for a look and again three seconds after something large has come down.
+- **Shadows** (`shadows.js`): the near map, the wide one (522 x 446 m around the player, as high as the slope he stands on) and one of the whole land with two metres per texel (`src/game/land-casters.js`). That one is drawn once for a place of the sun and again three seconds after something large has come down.
 - **Shadow of the mountains** (`ridge-shade.js`): the shadow maps hold what stands on the ground, but not the ground. One sweep for each look works out the height below which a ridge keeps the sun out, every 16 m. `ridgeLight(p)` in `shade.js` reads it once per pixel.
 - **Lamps** (`lamp-field.js`): the table reaches over the whole land, and its strip of lamps holds 8,192 of them. A cell keeps the twelve that light it most.
 - **Horizon**: the sea ends where `hazeDepth` in `volume-haze.js` has hidden it, 13 km away. Sky pixels fade into the same haze.
@@ -245,7 +245,9 @@ Chunks that other modules export for the lighting, volume and particle shaders:
 
 `src/game/looks.js` gives every look a share of `night` and of `storm`. Both are in the frame block as `hour`
 (x night, y storm, z lightning of this moment from `arena.weather.flash`, w share of the city with power). By day, at
-sunset and after rain `hour` is zero, and everything below is multiplied by it, so those looks do not change.
+sunset and after rain `hour` is zero, and everything below is multiplied by it, so those looks do not change. On the way
+from one look to the next it lies between the two, see [Changes of light](#changes-of-light). Lamps come on one after the
+other between .06 and .56 of `hour.x`, see `lampOn`.
 
 - `environment-night.js` paints the two skies on the graphics card into the same map that holds the photographs. Their
   harmonics and averages are read back with the lab group `skylight` in `tools/gpu/night.mjs`. After a change of the
@@ -260,6 +262,32 @@ sunset and after rain `hour` is zero, and everything below is multiplied by it, 
   `src/game/searchlights.js` and `effects-night.js` use it for helicopters, vehicles and the craft of the player.
 - Lit windows: `materials/facade-rooms.js` (rooms), `skyline.js` (far away), `facade-street.js` (shops). The light between
   the buildings knows about them (`cityWindows`, `cityShops`) and is traced again around a block that loses its power.
+
+## Changes of light
+
+A look that somebody chooses is there at once (`cut()` in `renderer.js`). A change that comes by itself during a run takes
+45 seconds and has no cut. `between()` in `src/game/daytime.js` mixes two looks, and `view.light` carries the result: the numbers
+of this moment, `from`, `to`, `share` from 0 to 1, and `sunny`, how much of the sun gets through. `lightOf(view)` in
+`src/game/looks.js` gives it, or the look itself while nothing changes.
+
+- **The sun** does not wander. The first one fades as if behind a cloud, the other one takes its place while no ray gets
+  through (`HIDDEN` in `daytime.js`), and then it comes out. `setLook()` hands the new direction to `shadows.js` and
+  `ridge-shade.js` at that moment only. So the large shadow map is drawn once, and nobody sees the shadows jump. Each map
+  gets a picture of its own.
+- **The sky** (`environment.js`, `environment-filter.js`). All photographs go to the graphics card while the game loads, and the
+  three maps are there from the start: the sky on show, the next one and the mixture. The next sky is made beside the one on
+  show, one piece with each picture. Then the two are mixed level by level, the large level in two pictures and the others in a
+  third. The harmonics for diffuse light and the averages are mixed with the same weights. The night is fifteen times darker
+  than the evening, so `partsOf()` moves the brightness in steps that look even to the eye. `glareOf()` hides the sun in
+  either picture together with its light, so nobody sees two of them, or one among the stars.
+- **The light in the streets** (`slide()` in `city-light.js`) follows all the way. All blocks take turns until the end, the near
+  ones more often (`OFTEN` in `city-light-schedule.js`), and a picture never takes on more of them than after a collapse. The
+  shade of a sun in a new place is made in 16 bands (`BANDS`).
+- **Lamps** come on one after the other while it gets dark (`lampOn()` in `lamp-field.js`).
+- Exposure, color grade and haze lie between those of the two looks (`meterFor()`, `gradeFor()`, `hazeLayers()`).
+
+Whatever depends on the look reads it from `hour` in a shader, from `frame.look` in a pass and from `lightOf(view)` in the game
+code, never from the id. `lighting(view.look)` jumps in the middle of a change.
 
 ## The great explosion
 

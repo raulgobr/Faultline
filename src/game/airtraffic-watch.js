@@ -29,10 +29,16 @@ const STARS=4                           // of the response, from which the airsp
 const DEEP=.5                           // metres of water on the runway
 const STORM=1500                        // metres to a tornado
 const ON=.35                            // how dark it has to be for the lights to matter
+// What the player reads about it. Of the reactor, the tornado and the fall of the tower
+// others tell in the same moment, see reactor.js, tornado.js and command.js.
 const REASONS={
-  reactor:['AIRPORT EVACUATED','Everything that can fly takes off'],airspace:['AIRSPACE CLOSED','Aeroplanes in the air land or turn away'],
-  flood:['AIRPORT CLOSED','Water on the runways'],storm:['AIRPORT CLOSED','A tornado comes near the field'],
-  dark:['RUNWAY LIGHTS OUT','Nobody lands in the dark'],runway:['AIRPORT CLOSED','Both runways are blocked'],taxiway:['AIRPORT CLOSED','The taxiway is blocked'],tower:['CONTROL TOWER DOWN','Nobody lands until somebody has taken over'],called:['AIRPORT CLOSED','Arrivals turn away']
+  reactor:null,storm:null,tower:null,
+  airspace:['Airspace closed','No new planes while you have four stars or more'],
+  flood:['Airport closed','No flights until the water is gone'],
+  dark:['Runway lights out','No planes land or take off in the dark'],
+  runway:['Both runways blocked','No flights until trucks have cleared them'],
+  taxiway:['Taxiway blocked','No flights until trucks have cleared it'],
+  called:['Airport closed','Arriving planes turn away']
 }
 const spot={k:0}
 
@@ -41,7 +47,7 @@ const inField=(x,z)=>Math.abs(x)<FIELD.x&&z>FIELD.near&&z<FIELD.far
 
 export class Watch{
   constructor(traffic){
-    Object.assign(this,{traffic,things:[],next:0,calm:0,until:0,called:null,alarm:false,cab:null,silent:null,through:0,mended:new WeakSet(),litter:new WeakMap(),told:new Map(),holes:new Map()})
+    Object.assign(this,{traffic,things:[],next:0,calm:0,until:0,called:null,alarm:false,announced:false,cab:null,silent:null,through:0,mended:new WeakSet(),litter:new WeakMap(),told:new Map(),holes:new Map()})
     traffic.lookout=plane=>this.lookout(plane)
   }
   event(kind){
@@ -52,7 +58,7 @@ export class Watch{
   close(reason){
     if(reason==='meltdown'||reason==='reactor')this.alarm=true
     // Whether the control tower stands is seen from here, see mute().
-    else if(reason!=='tower')this.called=REASONS[reason]?reason:'called'
+    else if(reason!=='tower')this.called=reason in REASONS?reason:'called'
     this.next=0
   }
   open(){this.called=null}
@@ -123,14 +129,16 @@ export class Watch{
       this.calm=traffic.time+CALM
       if(reason!==traffic.closed){
         traffic.closed=reason
-        this.say(reason,...REASONS[reason],'warn')
+        if(REASONS[reason]){this.say(reason,...REASONS[reason],'warn');this.announced=true}
       }
     }else if(traffic.closed&&traffic.time>this.calm){
       traffic.closed=null
-      this.say('open','AIRPORT OPEN','Aeroplanes land and start again','good')
+      // Nobody has to read of an end whose beginning was not told here.
+      if(this.announced)this.say('open','Airport open again','Planes land and take off','info')
+      this.announced=false
     }
     if(!traffic.closed)for(const strip of traffic.strips)if(strip.blocks.length&&!strip.shut)
-      this.say(strip.id,`RUNWAY ${strip.runway.names.join('/')} BLOCKED`,'Arrivals go round, the other one serves for both','warn')
+      this.say(strip.id,`Runway ${strip.runway.names.join('/')} blocked`,'All planes use the other one for now','warn')
     for(const strip of traffic.strips)strip.shut=strip.blocks.length>0
     if(traffic.closed)this.divert()
     this.swap()

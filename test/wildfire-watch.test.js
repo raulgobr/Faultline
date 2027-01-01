@@ -4,6 +4,7 @@ import {seeded,vec} from '../src/game/common.js'
 import {CELL,heightAt} from '../src/game/terrain.js'
 import {PINEWOOD} from '../src/game/world.js'
 import {GRASS,NONE,WOOD} from '../src/game/wildfire-land.js'
+import {VILLAGES} from '../src/game/wildfire-town.js'
 import {createWildfire} from '../src/game/wildfire.js'
 import {ignite,kindleRuins} from '../src/game/effects-fire.js'
 
@@ -153,7 +154,8 @@ function danger(){
 test('whoever blows out the flames in front of a village has saved it, and is paid once',()=>{
   const {fire,p,light,said,paid,run}=danger()
   light()
-  assert.equal(said(/in danger/),1)
+  assert.equal(said(/^Fire heads for Pinewood$/),1)
+  assert.equal(said(/Forest fire/),0,'the same flames are told of twice')
   fire.event('blast',p,40)
   run(8)
   assert.equal(fire.burning,0)
@@ -164,6 +166,38 @@ test('whoever blows out the flames in front of a village has saved it, and is pa
   run(8)
   assert.equal(said(/is saved/),2)
   assert.equal(paid(),1)
+})
+// The watch alone, with villages that come into danger and out of it on command.
+function warned(...names){
+  const {arena,fire}=country(),{watch}=fire,news=[]
+  arena.emit=(kind,p,size,dir,obj)=>{if(kind==='notice')news.push([obj.text,obj.sub])}
+  const wait=seconds=>{for(let i=0;i<seconds*2;i++){arena.time+=.5;watch.look(.5)}}
+  return {arena,watch,news,wait,villages:names.map(name=>({...VILLAGES.find(v=>v.name===name),danger:true,lost:0}))}
+}
+test('villages that come into danger one after the other are named in one message, and so are those that are saved',()=>{
+  const {watch,news,wait,villages:[goldfield,quarry]}=warned('Goldfield','Greyrock Quarry')
+  watch.alarm(goldfield)
+  wait(2)
+  watch.alarm(quarry)
+  wait(2)
+  assert.equal(news.length,0,'another one may still follow')
+  wait(1)
+  assert.deepEqual(news.splice(0),[['Fire heads for Goldfield and the quarry','Houses burn next if nobody puts it out']])
+  goldfield.lost=1
+  for(const v of [goldfield,quarry])watch.clear(v,9,0)
+  wait(20)
+  assert.deepEqual(news,[['Goldfield and the quarry are saved','Only 1 house burned']])
+})
+test('after the explosion of a reactor one message names every village that is still in danger',()=>{
+  const {arena,watch,news,wait,villages}=warned('Greyrock Quarry','Goldfield','Fernhill','Highmoor')
+  arena.reactor={blinds:true}
+  for(const v of villages){watch.alarm(v);wait(.5)}
+  wait(5)
+  assert.equal(news.length,0,'nobody reads anything in that light')
+  villages[3].danger=false
+  arena.reactor.blinds=false
+  wait(20)
+  assert.deepEqual(news,[['Fire heads for 3 places','The quarry, Goldfield and Fernhill']])
 })
 test('a village that the brigade has saved earns the player nothing',()=>{
   const {fire,p,light,said,paid,run}=danger()

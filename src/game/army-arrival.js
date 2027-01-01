@@ -92,7 +92,8 @@ export function unload(crowd,unit,job){
 
 // A convoy starts when it would be the turn of a truck: an armored carrier,
 // then the trucks behind it from the same side. Without a vacant place for a
-// carrier the first truck brings one of its own, on top of the usual strength.
+// carrier the first truck brings one of its own, on top of the usual strength. There is
+// no fuel for that one once the refinery is gone, see lifelines.js.
 const TOGETHER=13,MORE=5
 export function nextOfConvoy(response,eligible){
   const t=response.arena.time,truck=eligible.includes('truck')
@@ -100,8 +101,9 @@ export function nextOfConvoy(response,eligible){
   if(convoy&&(!truck||t>convoy.until))convoy=response.convoy=null
   if(!convoy){
     if(eligible[0]!=='truck')return null
-    const led=response.units.some(u=>u.escort&&u.hp>0&&!u.leaving)
-    convoy=response.convoy={sequence:response.serial+1,led,calling:false,extra:!eligible.includes('apc'),until:t+TOGETHER}
+    const extra=!eligible.includes('apc')
+    const led=extra&&response.lines.dead('fuel')||response.units.some(u=>u.escort&&u.hp>0&&!u.leaving)
+    convoy=response.convoy={sequence:response.serial+1,led,calling:false,extra,until:t+TOGETHER}
   }
   convoy.calling=true
   return convoy.led?'truck':'apc'

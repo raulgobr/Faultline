@@ -20,7 +20,20 @@ export function drawSprites(renderer,ctx,fx,view){
 // place of the light that this renderer does not calculate. Flames, tracers
 // and lamps are painted on top and shine all the more.
 const DARK={night:{veil:'#070b1cb8',sky:'#04071aeb',weapon:'#070b1c70'},storm:{veil:'#0d141c7a',sky:'#1b242ddb',weapon:'#0d141c4d'}}
-export const darkFor=view=>DARK[view?.look]??null
+const channels=hex=>[1,3,5,7].map(i=>parseInt(hex.slice(i,i+2),16))
+// Between two looks the veil lies between theirs. By day there is none, so it only gets thinner.
+function veilOf(a,b,share){
+  const from=channels(a??b),to=channels(b??a)
+  if(!a)from[3]=0
+  if(!b)to[3]=0
+  return '#'+from.map((v,i)=>Math.round(v+(to[i]-v)*share).toString(16).padStart(2,'0')).join('')
+}
+export function darkFor(view){
+  const {light}=view??{}
+  if(!light)return DARK[view?.look]??null
+  const a=DARK[light.from.id],b=DARK[light.to.id]
+  return a||b?Object.fromEntries(['veil','sky','weapon'].map(k=>[k,veilOf(a?.[k],b?.[k],light.share)])):null
+}
 // Colours only what has been painted into this canvas so far.
 export function veil(c,color,w,h){
   c.globalCompositeOperation='source-atop'

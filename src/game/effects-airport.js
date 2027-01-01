@@ -4,7 +4,7 @@ import {AIR} from './airtraffic-motion.js'
 import {billboard} from './effects-draw.js'
 import {CORE,FIRE,GLOW,SMOKE} from './effects-kinds.js'
 import {hue} from './effects-lights.js'
-import {lighting} from './looks.js'
+import {lightOf} from './looks.js'
 
 // What is seen of the aeroplanes beside their bodies: smoke of the tyres when they
 // touch down, spray and dust behind the reversers, their lights, and the trail of one
@@ -88,7 +88,7 @@ const FINE={nav:.0016,beacon:.0026,strobe:.0042,landing:.0042,taxi:.0016}
 function draw(fx,arena,view,camera){
   const t=arena.airtraffic
   if(!t)return
-  const {eye}=view,dark=lighting(view.look).night,{time}=t
+  const {eye}=view,dark=lightOf(view).night,{time}=t
   for(const plane of t.planes){
     const far=plane.p.distanceTo(eye)
     // By day only what is meant to be seen by day.

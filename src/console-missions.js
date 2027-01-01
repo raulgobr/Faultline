@@ -65,7 +65,7 @@ function card(offer,context){
   node.append(head,make('p','',mission.text),make('span','tab-note',`${mission.place}  ·  from ${points(mission.reward)}`),foot)
   return node
 }
-// How the last one ended, for whoever missed the banner.
+// How the last one ended, for whoever missed the news.
 function news(result){
   if(!result)return 'A mission starts at once and brings you to its place. Afterwards play goes on in the same city.'
   const {mission,medal,seconds,why}=result

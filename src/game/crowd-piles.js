@@ -10,10 +10,11 @@ export function cutsPath(b,x,z,rx=0,rz=0){
 }
 
 
-export function buried(crowd,p){
+// With `pits` a crater is no obstacle: whoever gets out of a car in there walks up its slope.
+export function buried(crowd,p,pits=false){
   if(!crowd.pileCount)return false
   const bin=crowd.piles.get(tile(p.x,p.z))
-  if(bin)for(const b of bin)if(cutsPath(b,p.x,p.z))return true
+  if(bin)for(const b of bin)if(!(pits&&b.crater)&&cutsPath(b,p.x,p.z))return true
   return false
 }
 // Only test the local bins along a link. A late-game walk should not

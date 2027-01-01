@@ -102,6 +102,7 @@ export class Shadows{
     this.lastEye=vec(1e9,0,0)
     this.due=-1
     this.rest=false                // the wide map is still to come
+    this.calm=0                    // pictures until the third one has to come
     this.limit=limits(gl).size
   }
   sampler(filter,mode){
@@ -126,9 +127,11 @@ export class Shadows{
     if(this.flash.resize(s.flash*3,s.flash*2))this.flashViews.valid=false
     this.texels=[NEAR_HALF*2/near,CITY[0]/city,1/shore,1/s.flash]
   }
-  setSun(sun){
+  // All three maps in this picture, or one in each while the sun is hidden.
+  setSun(sun,hidden=false){
     if(this.sun?.equals(sun))return
     this.sun=sun.clone()
+    this.calm=hidden?2:0
     const l=this.light
     l.position.copy(sun).multiplyScalar(400)
     l.position.y+=39
@@ -164,7 +167,7 @@ export class Shadows{
       this.sx=sx;this.sz=sz
       const sy=Math.round(Math.max(0,heightAt(sx,sz))/STEP*2)*STEP*.5
       frame.sunVP[1].multiplyMatrices(this.centred,this.offset.makeTranslation(-sx,-sy,-sz))
-      this.due=-1
+      this.due=this.calm?0:-1
     }
     if(this.land)frame.sunVP[2].copy(this.shoreVP??=landSun(this.sun,this.land.points))
     if(frame.cut||this.lastEye.distanceToSquared(frame.eye)>64)this.due=-1
@@ -178,7 +181,8 @@ export class Shadows{
   render(frame,scene,terrain,draw,people=null){
     const gl=this.ctx.gl
     gl.enable(gl.POLYGON_OFFSET_FILL)
-    if(this.land)this.castLand(frame,draw)
+    if(this.calm)this.calm--
+    else if(this.land)this.castLand(frame,draw)
     // The two maps take turns, so that no picture has to bear both.
     if(this.isDue(frame.time)){
       const all=this.due<0

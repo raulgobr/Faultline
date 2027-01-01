@@ -135,7 +135,8 @@ vec3 nightSky(vec3 d){
       n+=s*mix(mix(hash12(k),hash12(k+vec2(1.,0.)),f.x),mix(hash12(k+vec2(0.,1.)),hash12(k+1.),f.x),f.y);
       g=g*2.1+5.3;s*=.5;
     }
-    float disc=1.-smoothstep(.94,1.06,r2);
+    // While night falls this is still the place of the sun.
+    float disc=(1.-smoothstep(.94,1.06,r2))*smoothstep(.58,.95,hour.x);
     c=mix(c,vec3(1.25,1.22,1.12)*mix(.42,1.,smoothstep(.36,.58,n))*sqrt(max(.15,1.-r2*.6)),disc);
   }
   return c*clear;

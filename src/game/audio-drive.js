@@ -79,7 +79,7 @@ export class Drive{
     this.time=t
     const craft=player?.craft
     // What flies has an engine of its own kind, see audio-wings.js.
-    if(!craft?.obj||!(finite(craft.hp,1)>0)||aircraft(craft.obj))return this.stop(loops)
+    if(!craft?.obj||!(finite(craft.hp,1)>0)||craft.obj.stalled||aircraft(craft.obj))return this.stop(loops)
     if(craft!==this.craft){
       // Another engine, so none of the old recordings goes on.
       for(const name of OWN)loops.leave(name)

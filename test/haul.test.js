@@ -107,7 +107,7 @@ test('half of the haul is lost when the armor breaks, and nothing that was safe'
   assert.equal(arena.career.points,1500)
   stars(1)
   defeat()
-  assert.deepEqual(news[1],{text:'You were stopped',sub:'',tone:'bad'})
+  assert.deepEqual(news[1],{text:'You were stopped',sub:'You are back with full armor',tone:'bad'})
 })
 
 test('leaving is no way out: half of the haul is lost, once',()=>{
@@ -155,7 +155,7 @@ test('stars that the sandbox or a mission holds are no hunt',()=>{
   stars(6)
   assert.deepEqual([haul.hunted,haul.worth,haul.safe],[false,0,700])
   defeat()
-  assert.deepEqual([haul.safe,news[0].text,news[0].sub],[700,'You were stopped',''])
+  assert.deepEqual([haul.safe,news[0].text,news[0].sub],[700,'You were stopped','You are back with full armor'])
   // The switch is turned in the middle of a hunt.
   arena.response.fixed=-1
   stars(3)
@@ -220,7 +220,7 @@ test('Time attack knows no haul',()=>{
   assert.deepEqual([haul.hunted,haul.worth,haul.safe],[false,0,900])
   defeat()
   arena.perks.settle()
-  assert.deepEqual([arena.career.points,news[0].sub],[900,''])
+  assert.deepEqual([arena.career.points,news[0].sub],[900,'You are back with full armor'])
   haul.leave()
   assert.equal(arena.career.last,undefined,'the title page tells of free play only')
 })

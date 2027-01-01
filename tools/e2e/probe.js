@@ -1,6 +1,15 @@
 // Runs inside the page before the game's own scripts. It only watches: the
 // tester plays through real keyboard and mouse events and never calls the game.
 (()=>{
+  // Since 0.16.0 time and weather change by themselves. Pictures and frame times of two
+  // versions only compare in the same light, so every page begins on a clear day and stays
+  // there until the test chooses something else. Without `since` the day would count as the
+  // old default that nobody has chosen, and give way. Older versions ignore that word.
+  try{
+    const key='faultline.prefs.v1'
+    localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),look:'day',since:16}))
+  }catch{} // An empty page has no storage.
+
   const probe=window.__e2e={frames:[],long:[],moved:[0,0],movedAt:0,pose:null,gl:null,lost:0,
     longTasks:false,menuAt:0,clickAt:0,playAt:0}
   const screen=()=>document.body?.dataset.screen
@@ -80,9 +89,10 @@
     height:Number(node('altitude')?.textContent.match(/(-?\d+) m/)?.[1]??NaN),
     ground:/^Ground/.test(node('altitude')?.textContent??''),
     tool:text('tool-name'),reach:text('tool-reach'),motion:text('motion'),prompt:text('prompt'),
-    mode:text('mode-label'),fps:text('fps'),toast:text('toast'),meter:text('frame-meter'),armor:text('armor-value'),
-    chain:text('collapse-note'),stars:document.querySelectorAll('#stars .on').length,
+    mode:text('mode-label'),fps:text('fps'),meter:text('frame-meter'),armor:text('armor-value'),
+    stars:document.querySelectorAll('#stars .on').length,
     marker:text('meteor-mark'),map:visible(node('city-map')),place:text('map-zone'),coords:text('map-coords'),
+    jump:!node('jump')?.disabled,
     panel:!!node('panel')?.open,issue:text('issue'),
     locked:!!document.pointerLockElement,focus:document.hasFocus(),
     pose:probe.pose,moved:probe.moved.slice(),movedAt:probe.movedAt,charge:charge()

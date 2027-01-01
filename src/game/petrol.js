@@ -97,7 +97,7 @@ function shear(arena,station,pump){
   if(!station.alive||pump.jet)return
   blameFor(arena,station)
   const foot=pump.p.clone().addScaledVector(UP,-pump.s.y*.5)
-  // What is left in the pipe burns. Nothing below it could blow up, see fuel.js.
+  // What is left in the pipe burns. Nothing below it could blow up, see lifelines.js.
   if(station.dry){
     pump.jet={p:foot,out:true}
     arena.emit('fire',foot,1.7)

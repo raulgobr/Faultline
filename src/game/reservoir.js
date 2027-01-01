@@ -144,7 +144,7 @@ export class Reservoir{
     this.closeRoad()
     if(!this.near)return
     arena.emit('floodWarning',vec(RESERVOIR.dam.x,20,RESERVOIR.dam.z+60),1)
-    arena.emit('notice',p.clone(),1,null,{text:'DAM CRACKING',sub:'Stillwater Dam will not hold. Get out of the valley',tone:'bad'})
+    arena.emit('notice',p.clone(),1,null,{text:'Dam cracking',sub:'It breaks in seconds: get out of the valley',tone:'bad'})
   }
   // Whoever drives on the farm road hears the sirens, and nobody else turns into it.
   closeRoad(){
@@ -168,7 +168,7 @@ export class Reservoir{
     this.wave.begin(this.field.front)
     this.waters.begin()
     arena.emit('damBreak',vec(AXIS.x,16,AXIS.z-innerRadius(12)),1,vec(0,0,1),dam)
-    if(this.near)arena.emit('notice',vec(AXIS.x,20,AXIS.z-60),1,null,{text:'THE DAM HAS BROKEN',sub:'The lake is coming down the valley',tone:'bad'})
+    if(this.near)arena.emit('notice',vec(AXIS.x,20,AXIS.z-60),1,null,{text:'The dam has broken',sub:'The lake floods the valley: get to high ground',tone:'bad'})
     if(dam.down)return
     dam.down=true
     if(arena.unpaid)return

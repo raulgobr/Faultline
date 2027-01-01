@@ -37,8 +37,8 @@ export class Fire{
     this.saved=0                        // bays that the hoses have put out
     this.dry=false                      // there is no water nearby
     this.fuelled=false                  // petrol, kerosene or a warhead has lit it
-    this.told=0                         // what the player has heard: 1 it burns, 2 it will fall
     this.doomed=false                   // it will not stand much longer
+    this.warned=false                   // and the player has heard of it
     this.unpaid=unpaid
     this.chain=chain
     this.cause=undefined                // what has lit it, for the price of a collapse

@@ -68,13 +68,14 @@ export class Quake{
       this.shocks=Array.from({length:count},(_,i)=>arena.time+this.seconds+7+(i+.25+.6*arena.random())*46/count)
     }
     arena.emit('quakeStart',p.clone(),this.force,null,{seconds:this.seconds,echo:this.echo})
-    this.tell(this.echo?'AFTERSHOCK':'EARTHQUAKE',this.echo?'What is cracked may still fall':'Keep away from tall buildings','bad')
+    if(this.echo)this.tell('Aftershock','Cracked buildings may still fall','bad')
+    else this.tell('EARTHQUAKE','Weak buildings fall: keep away from tall ones','bad')
   }
   stop(){
     const {arena}=this
     this.sway.power=0
     arena.emit('quakeEnd',this.p.clone(),this.force,null,{echo:this.echo})
-    if(!this.echo&&this.left<=0)this.tell('The shaking stops','Aftershocks will follow','warn')
+    if(!this.echo&&this.left<=0)this.tell('The shaking stops','Weaker shocks follow within the next minute','warn')
   }
   tell(text,sub,tone){this.arena.emit('notice',this.p.clone(),1,null,{text,sub,tone})}
   card(){

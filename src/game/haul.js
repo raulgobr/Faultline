@@ -67,13 +67,13 @@ export class Haul{
     return this.end(KEPT,'half')
   }
   tell(text,sub,tone){this.arena.emit('notice',this.player.eye.clone(),1,null,{text,sub,tone})}
-  lost(points){return points?'Half the haul is lost: '+pointsText(points):''}
+  lost(points){return 'Half the haul is lost: '+pointsText(points)}
 
   event(kind){
     if(kind!=='disabled')return
     const points=this.halve()
     // A mission says itself that it has failed.
-    if(points||!this.arena.missions?.run)this.tell('You were stopped',this.lost(points),'bad')
+    if(points||!this.arena.missions?.run)this.tell('You were stopped',points?this.lost(points):'You are back with full armor','bad')
   }
   // Something else ends the hunt than an escape, a mission for instance.
   giveUp(text){

@@ -26,7 +26,12 @@ export const GRADES={
   night:{lift:1.13,power:1.14,saturation:1.1,shade:[.90,.985,1.12],light:[1.02,1,.965]},
   storm:{lift:1.12,power:1.2,saturation:.93,shade:[.95,1,1.06],light:[1,1,1]}
 }
-export const gradeFor=look=>GRADES[look?.id]??GRADES.day
+const gradeOf=look=>GRADES[look?.id]??GRADES.day
+export function gradeFor(look){
+  if(!look?.to)return gradeOf(look)
+  const a=gradeOf(look.from),b=gradeOf(look.to),mix=(v,w)=>v+(w-v)*look.share
+  return Object.fromEntries(Object.keys(a).map(k=>[k,Array.isArray(a[k])?a[k].map((v,i)=>mix(v,b[k][i])):mix(a[k],b[k])]))
+}
 
 const times=(m,v)=>[0,1,2].map(i=>m[i]*v[0]+m[3+i]*v[1]+m[6+i]*v[2])
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]

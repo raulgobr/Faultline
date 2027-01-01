@@ -12,10 +12,11 @@ const float HAZE_REACH=${HAZE_REACH}.;
 vec4 hazeLayers(){
   vec4 day=vec4(.00005,55.,.00016,950.),gold=vec4(.0017,42.,.0003,620.),rain=vec4(.0031,24.,.00095,380.);
   vec4 h=mix(mix(day,gold,climate.x),rain,climate.y);
-  if(hour.x<=0.)return h;
+  float dark=max(hour.x,hour.y);
+  if(dark<=0.)return h;
   // Mist hangs low over the streets at night. A storm drives it everywhere.
   vec4 night=vec4(.0012,24.,.0002,480.),storm=vec4(.0013,48.,.00058,420.);
-  return mix(night,storm,hour.y);
+  return mix(h,mix(night,storm,hour.y),dark);
 }
 float hazeAt(float y){
   vec4 h=hazeLayers();

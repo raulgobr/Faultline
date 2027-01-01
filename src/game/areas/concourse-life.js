@@ -105,9 +105,9 @@ class Concourse{
   event(kind,p,size,dir,obj){
     if(kind==='steelGroan'&&obj?.members&&obj.structure?.area===this.plan.area)this.spill(obj)
     if(kind==='steelBreak'&&obj?.structure?.area===this.plan.area&&PANES.test(obj.id??''))this.rain(obj,p,dir)
-    if(kind==='planeCrash'&&p&&near(this.plan,p,900))this.warn(p)
-    else if(kind==='timberFire'&&obj?.structure?.area===this.plan.area)this.warn(p)
-    else if(kind==='steelBreak'&&obj?.structure?.area===this.plan.area&&/^(trunk|crown|roof|deck)/.test(obj.id??''))this.warn(p)
+    if(kind==='planeCrash'&&p&&near(this.plan,p,900))this.warn()
+    else if(kind==='timberFire'&&obj?.structure?.area===this.plan.area)this.warn()
+    else if(kind==='steelBreak'&&obj?.structure?.area===this.plan.area&&/^(trunk|crown|roof|deck)/.test(obj.id??''))this.warn()
   }
   // A wall of glass comes down in shards over its whole height.
   rain({p:place,s,standing},hit,dir){
@@ -143,14 +143,10 @@ class Concourse{
         if(o.vehicle&&Math.abs(o.p.x-p.x)<s.x*.5&&Math.abs(o.p.z-p.z)<s.z*.5&&o.p.y<foot&&o.p.y>foot-3.2)crushCar(arena,o)
     })
   }
-  warn(p){
+  warn(){
     const quiet=this.alarm<=0
     this.alarm=ALARM
-    if(!quiet)return
-    const at=this.spot.set(this.plan.x,8,this.plan.z)
-    this.arena.emit('terminalAlarm',at.clone(),3,null,this.plan)
-    if(p&&near(this.plan,this.arena.viewer??this.player?.eye??p,400))
-      this.arena.emit('notice',at.clone(),1,null,{text:'BREAKWATER INTERNATIONAL',sub:'Evacuation of the terminal',tone:'warn'})
+    if(quiet)this.arena.emit('terminalAlarm',vec(this.plan.x,8,this.plan.z),3,null,this.plan)
   }
 
   draw(scene){

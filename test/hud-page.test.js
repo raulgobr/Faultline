@@ -175,16 +175,16 @@ test('the mask is named beside the flight state, and the hint gives its key',t=>
   const {play,read}=open(t)
   assert.equal(read('mask-state'),'')
   play({tip:true})
-  assert.equal(read('tip'),'N • Put on the mask')
+  assert.equal(read('news'),'N Put on the mask')
   play({mask:true})
-  assert.equal(read('tip'),'')
+  assert.equal(read('news'),'')
   assert.equal(read('mask-state'),'Mask on')
   play({mask:false,tip:false})
   assert.equal(read('mask-state'),'')
 })
 
 test('an unchanged picture writes nothing to the vehicle panel, the prompts and the mask',t=>{
-  const {$,play}=open(t),nodes=['craft','ride-prompt','tip','mask-state'].map($)
+  const {$,play}=open(t),nodes=['craft','ride-prompt','news','mask-state'].map($)
   play({craft:tank({reload:.5}),mask:true,time:50})
   const before=nodes.map(n=>n.total)
   for(let i=1;i<=60;i++)play({time:50+i/60})
@@ -219,7 +219,7 @@ test('every tool has its slot, and the page tells the keys and its version',t=>{
     /Cars\s*Any street/,/Way in\s*Doors, broken windows/,/Way to the roof\s*Up the stairs/])assert.match(help,text)
   const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
   const lock=JSON.parse(readFileSync(new URL('../package-lock.json',import.meta.url)))
-  assert.equal(version,'0.15.1')
+  assert.equal(version,'0.16.0')
   assert.ok(lock.version===version&&lock.packages[''].version===version)
   assert.ok(page.querySelector('.version').textContent.includes('v'+version))
 })
@@ -358,7 +358,7 @@ test('a touch screen has a button for the mask and one for the vehicle when ther
   play({craft:null})
   assert.ok(!button('KeyZ').shown)
   play({mask:false,tip:true})
-  assert.equal($('tip').textContent,'Put on the mask')
+  assert.equal(read('news'),'Put on the mask')
 })
 
 test('the stats list everything that can be destroyed and everybody who can die',t=>{

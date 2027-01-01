@@ -156,12 +156,6 @@ export class Stage{
     }
     return lost()
   }
-  // The clean view hides the display and the tool in hand.
-  async clean(during){
-    await this.hands.press('KeyH')
-    await this.hands.until(()=>true,0,'')
-    try{return await during()}finally{await this.hands.press('KeyH')}
-  }
   // On foot and standing, wherever the last step ended.
   async reachGround(){
     if((await this.state()).flying)await this.hands.press('KeyF')

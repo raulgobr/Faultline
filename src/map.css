@@ -34,9 +34,21 @@
 #incoming::before{content:"";position:absolute;left:-51px;top:-85px;width:102px;height:53px;
   border-top:4px solid #ff6a45;border-radius:100% 100% 0 0;filter:drop-shadow(0 0 8px #f32d0a)}
 #phase{background:radial-gradient(ellipse,transparent 35%,#42bec622 75%,#5ae5ff4d);box-shadow:inset 0 0 16px #91e3ff52}
+/* What is left of the charge for vanishing, see hud-cloak.js. In its last seconds the rim of
+   the screen changes as well, since nobody looks up there while flying away. */
+#phase.ending{background:radial-gradient(ellipse,transparent 35%,#ff9a2e26 75%,#ff8a1f5c);box-shadow:inset 0 0 16px #ffb13a73}
+#cloak{display:flex;align-items:center;gap:.5em;padding:.26em .5em;background:#081621ce;border-right:2px solid #8fe5fa;text-shadow:none}
+#cloak kbd{font-size:.72em}
+#cloak span{width:clamp(74px,6.4vw,118px);height:.45em;background:#33454f}
+#cloak i{display:block;height:100%;background:#82d8ef;transform-origin:left center}
+#cloak b{min-width:1.9em;font:700 .95em/1 var(--mono);letter-spacing:0;text-transform:none;text-align:right}
+#cloak b:empty{display:none}
+#cloak.ending{border-right-color:#ffb13a}
+#cloak.ending i{background:#ffb13a}
+#cloak.ending b{color:#ffd28a}
 .touch-control[data-key=KeyV]{right:var(--right);bottom:calc(var(--bottom) + var(--dia) * 3.09)}
 /* District chart and live teleport. The map stays square at every zoom. */
-.mapping #hud,.mapping #toast{display:none!important}
+.mapping #hud{display:none!important}
 #city-map{
   position:fixed;inset:0;display:grid;place-items:center;place-items:safe center;
   overflow:auto;overscroll-behavior:contain;
@@ -121,10 +133,18 @@
 #adjusted{min-height:3em;line-height:1.26;color:#9eb8cb;font-size:.84em;padding-top:.45em}
 #adjusted.fallback{color:#ffbf59;font-weight:600}
 #jump{width:100%;height:clamp(44px,6.2vh,72px);text-transform:uppercase}
-#jump:disabled{opacity:.42}
+/* It counts down on a dark plate, where that can be read. */
+#jump:disabled{color:#cfdbe4;background:#22343f}
+#jump:disabled::before{display:none}
 #jump span{display:grid;place-items:center}
-#jump span:nth-child(2){margin-left:auto}
-.map-legend{display:grid;grid-template-columns:repeat(3,minmax(0,auto));justify-content:space-between;align-content:start;min-height:7.3em;gap:.42em .5em;margin-top:1.3em;color:#bed0df}
+#jump span:last-child{margin-left:auto}
+#jump b{font-weight:inherit}
+/* Always room for two lines, so that the button stays under the mouse when the words change. */
+#jump-cost{min-height:3.2em;padding-top:.5em;line-height:1.3;color:#9eb8cb;font-size:.84em}
+#jump-cost.good{color:#8fe3b4}
+#jump-cost.warn{color:#ffbf59}
+#jump-cost.bad{color:#ff9a80}
+.map-legend{display:grid;grid-template-columns:repeat(3,minmax(0,auto));justify-content:space-between;align-content:start;min-height:7.3em;gap:.42em .5em;margin-top:.6em;color:#bed0df}
 .map-legend span:not([hidden]){display:flex;align-items:center;gap:.4em;font-size:.86em;white-space:nowrap}
 .map-legend canvas{width:1.5em;height:1.5em;flex:none}
 .map-details footer{display:flex;align-items:center;justify-content:space-between;margin-top:1.38em;padding-top:1.11em;border-top:1px solid var(--line);color:#a6bdc9;font-size:.89em}
@@ -238,8 +258,7 @@
   padding-top:.45em;color:#d4dfeb;font-size:.81em}
 #tally-people b{font-family:var(--mono);color:#ffc15a}
 .tally-columns{font-size:.72em;letter-spacing:.11em;font-weight:600;text-transform:uppercase;color:#92a8b8;margin-bottom:.62em}
-.mapping #tally,body[data-screen=playing] #hud[hidden]~#tally,
-#hud:has(#tally-btn[aria-pressed=true]) #hints{display:none}
+.mapping #tally,body[data-screen=playing] #hud[hidden]~#tally{display:none}
 @media (min-width:781px) and (min-height:586px){
   #tally:not(.review){top:calc(6vh + 6.1rem);font-size:min(.88rem,1.63vh);padding:.75em 1.2em;max-height:none}
   #tally:not(.review) #tally-board div{padding:.08em 0}
